@@ -103,12 +103,12 @@ test('Dataset every month from 2025-01 to 2026-12 has claims and dated records, 
     assert.equal(/Overlaps the/.test(g.reason), notes.TRIPS.some(t => t.from <= g.to && t.to >= g.from), g.from + ' names a trip exactly when one overlaps');
   }
   assert.deepEqual([c.provenance.real, c.provenance.mixed, c.provenance.synthetic], [0, 0, c.totals.records]);
-  assert.ok(c.sources.every(s => s.kind === 'synthetic'));
+  assert.deepEqual(c.sources.map(s => s.kind), ['mixed', 'synthetic', 'mixed']);
   const later = lib.dated(files.full).filter(i => ms(i.at) >= ms(lib.REFERENCE)).length;
   assert.equal(c.partitions[1].records, later);
   assert.equal(c.monthly.reduce((s, m) => s + m.records_after_reference_clock, 0), later);
-  const anchor = c.gaps.find(g => g.kind === 'real_data_anchor');
-  assert.ok(anchor && anchor.reason.includes(PROPOSAL) && /PR #64/.test(anchor.reason) && /line 103/.test(anchor.reason) && /no crawling or copied content/.test(anchor.reason) && /agreed by the maintainer on December 8, 2026/.test(anchor.status));
+  const anchor = c.gaps.find(g => g.kind === 'household_records');
+  assert.ok(anchor && anchor.reason.includes(PROPOSAL) && /PR #64/.test(anchor.reason) && /line 103/.test(anchor.reason) && /no crawling or copied content/.test(anchor.reason) && /changed work against the approved proposal/.test(anchor.reason) && /agreed by the maintainer on December 8, 2026/.test(anchor.status));
   assert.match(c.provenance.code_sets, /^None\./);
   assert.deepEqual(c.provenance.real_public_facts[0].dates, [...notes.OFFICE_CLOSED]);
 });
@@ -373,9 +373,9 @@ test('Dataset a missing or unparseable occurrence date is reported by ID and exc
   assert.equal(compute(pending).invalid.length, 0, 'an unprocessed claim needs none');
 });
 
-test('Dataset provenance is synthetic throughout, and hashes follow the bytes read, so one added newline or an edit changes them, the bundle and the report', () => {
+test('Dataset provenance names the replay synthetic and the two seeds mixed, and hashes follow the bytes read, so one added newline or an edit changes them, the bundle and the report', () => {
   const c = compute(files);
-  assert.deepEqual(c.sources.map(x => x.file + ' ' + x.kind), [lib.FILES.base + ' synthetic', lib.FILES.replay + ' synthetic', lib.FILES.full + ' synthetic']);
+  assert.deepEqual(c.sources.map(x => x.file + ' ' + x.kind), [lib.FILES.base + ' mixed', lib.FILES.replay + ' synthetic', lib.FILES.full + ' mixed']);
   for (const x of c.sources) assert.equal(x.sha256, lib.sha256(x.file));
   const read = lib.load(), base = read.bytes[lib.FILES.base];
   assert.equal(lib.digestOf(base), lib.sha256(lib.FILES.base));
@@ -709,7 +709,7 @@ test('Dataset office visits are at least four days apart for each member, routin
   assert.ok(lib.collisions(copy, steps).some(p => p.includes('cl-next') && /less than 4 days apart/.test(p)));
 });
 
-test('Dataset report wording: counts take the singular for one, a gap at the window edge says so, the authorizations never used are stated as a gap, the fixture checker allows exactly the three declared sources, and the method hashes cover the App code that writes the records', () => {
+test('Dataset report wording: counts take the singular for one, a gap at the window edge says so, the authorizations never used are stated as a gap, the fixture checker allows exactly the seven declared sources, and the method hashes cover the App code that writes the records', () => {
   const md = fs.readFileSync(lib.file(OUT.md), 'utf8');
   assert.doesNotMatch(md, /undefined|NaN|arrived on none|(?<![\d.])\b1 [a-z ]*(?:requests|dates|days|expirys|overdues|decisions|withdrawals|appeals|claims)\b|expirys|overdues/);
   assert.doesNotMatch(JSON.stringify(compute(files)), /(?<![\d.])\b1 days\b/);
@@ -897,14 +897,14 @@ test('Dataset an appeal window\'s opening and closing are listed apart, each tra
 });
 
 test('Dataset an appeal filed, withdrawn and filed again at one instant is traced through its own name: the export before it lists both appeals', () => {
-  const log = structuredClone(files.replay), k = log.steps.findIndex(x => x.tool === P + 'appeals.file.confirm' && x.args.target_id === 'cl-90'), first = log.steps[k];
-  const filed = files.full.appeals.find(a => a.target.id === 'cl-90').appeal_id, again = 'ap-' + (Number(filed.slice(3)) + 1);
+  const log = structuredClone(files.replay), k = log.steps.findIndex(x => x.tool === P + 'appeals.file.confirm' && x.args.target_id === 'cl-95'), first = log.steps[k];
+  const filed = files.full.appeals.find(a => a.target.id === 'cl-95').appeal_id, again = 'ap-' + (Number(filed.slice(3)) + 1);
   for (const x of log.steps.slice(k + 1)) for (const o of [x.args, x.payload]) if (o && o.appeal_id === filed) o.appeal_id = again;
   log.steps.splice(k + 1, 0, { id: 's-w1', at: first.at, by: first.by, tool: P + 'appeals.withdraw.confirm', args: { appeal_id: filed } }, { id: 's-w2', at: first.at, by: first.by, tool: first.tool, args: structuredClone(first.args) });
   const full = generate.selectEnd(lib.replay(files.base, log.steps).data), mutated = { ...files, replay: log, full };
-  assert.deepEqual(full.appeals.filter(a => a.target.id === 'cl-90').map(a => a.status), ['withdrawn', 'overturned']);
+  assert.deepEqual(full.appeals.filter(a => a.target.id === 'cl-95').map(a => a.status), ['withdrawn', 'overturned']);
   const s = asOf('2026-11-01', mutated), end = replayInApp(s, s.events.map(event => ({ kind: 'event', event }))).end;
-  const listed = s.differences_from_dataset.after_staged_events.filter(x => x.record.startsWith('appeal:claim:cl-90@'));
+  const listed = s.differences_from_dataset.after_staged_events.filter(x => x.record.startsWith('appeal:claim:cl-95@'));
   assert.deepEqual(listed.map(x => [x.record.replace(/^.*@[^#]*/, ''), x.change]), [['', 'missing'], ['#1', 'missing']], 'both appeals are listed under their own names');
   assert.ok(listed.every(x => x.because.includes(first.id)), 'each cites the first filing');
   const names = new Set(s.differences_from_dataset.after_staged_events.map(x => nameOf(x.record)));
@@ -954,10 +954,10 @@ test('Dataset at the window start the other-coverage notices cite the skipped at
     assert.ok(users.every(e => pa.via.includes(e)), 'pa-4 is traced to the claims that use its units');
     assert.deepEqual(pa.because.filter(id => !list.find(x => users.includes(x.record)).because.includes(id)), [], 'pa-4 cites the steps that change those claims');
   }
-  const noon = asOf('2026-04-23T12:00:00-04:00', files), cost = noon.differences_from_dataset.after_staged_events.find(x => /^notice:eob_available\|claim:cl-69\|/.test(x.record));
-  assert.ok(cost && cost.change === 'changed' && cost.fields.includes('fields') && cost.via.includes('eob:cl-69:v1'), 'the cl-69 notice with another member cost is listed');
+  const noon = asOf('2026-04-23T12:00:00-04:00', files), cost = noon.differences_from_dataset.after_staged_events.find(x => /^notice:eob_available\|claim:cl-83\|/.test(x.record));
+  assert.ok(cost && cost.change === 'changed' && cost.fields.includes('fields') && cost.via.includes('eob:cl-83:v1'), 'the cl-83 notice with another member cost is listed');
   const full = project(files.full, END_READ), mine = replayInApp(noon, noon.events.map(event => ({ kind: 'event', event }))).end;
-  const costOf = d => d.notices.filter(n => n.kind === 'notice.eob_available' && n.subject.id === 'cl-69').map(n => n.fields.member_cost_cents);
+  const costOf = d => d.notices.filter(n => n.kind === 'notice.eob_available' && n.subject.id === 'cl-83').map(n => n.fields.member_cost_cents);
   assert.notDeepEqual(costOf(mine), costOf(full));
 });
 
@@ -1061,12 +1061,12 @@ test('Dataset every representative label holds for the record it names, and a la
     [/^emergency billed without the emergency flag, appeal withdrawn after the corrected claim$/, c => c.lines.every(l => !l.emergency && l.service_id === 'svc-er-visit') && appeals(c).some(a => a.status === 'withdrawn') && lib.corrections(F, steps).get([...lib.corrections(F, steps).keys()][0]) === c.claim_id],
     [/^therapy session after the authorization ended, appealed$/, c => v(c, 1).lines.some(l => l.reason === 'prior_auth_missing' && line(c, l).service_id === 'svc-physical-therapy') && appeals(c).length > 0],
     [/^surgery( meeting the deductible)?$/, (c, m) => c.lines.some(l => l.service_id === 'svc-arthroscopy') && Boolean(m[1]) === reaches(c, 'deductible')],
-    [/^physical therapy session reaching (\w+ \w+)'s out-of-pocket maximum for (\d{4})$/, (c, m) => reaches(c, 'oop', m[1], Number(m[2])) && c.lines.some(l => l.service_id === 'svc-physical-therapy')],
+    [/^knee arthroscopy reaching (\w+ \w+)'s out-of-pocket maximum for (\d{4})$/, (c, m) => reaches(c, 'oop', m[1], Number(m[2])) && c.lines.some(l => l.service_id === 'svc-arthroscopy')],
     [/^one claim posting to two plan years$/, c => new Set(c.lines.map(l => l.service_date.slice(0, 4))).size === 2],
     [/^emergency at an out-of-network hospital, paid at in-network cost sharing$/, c => prov(c).kind === 'hospital' && !prov(c).in_network && c.lines.every(l => l.emergency) && v(c, 1).lines.every(l => l.status === 'paid')],
     [/^other coverage answered as secondary$/, c => req(c, r => r.answer === 'other_secondary')],
     [/^accident questions answered as not an accident$/, c => req(c, r => r.answer === 'not_accident')],
-    [/^routine office visit paid with a copay$/, c => c.lines.length === 1 && c.lines[0].service_id === 'svc-office-visit' && v(c, 1).lines[0].status === 'paid' && v(c, 1).lines[0].copay_cents > 0],
+    [/^office visit paid with a copay$/, c => c.lines.length === 1 && c.lines[0].service_id === 'svc-office-visit' && v(c, 1).lines[0].status === 'paid' && v(c, 1).lines[0].copay_cents > 0],
     [/^nurse phone consultation priced below the copay$/, c => v(c, 1).lines.some(l => line(c, l).service_id === 'svc-phone-consult' && l.copay_cents === l.allowed_cents && l.allowed_cents < F.plan.years[line(c, l).service_date.slice(0, 4)].copays.office)],
     [/^lab work toward the deductible$/, c => v(c, 1).lines.some(l => svc(line(c, l).service_id).category === 'lab' && l.deductible_cents > 0)],
     [/^coinsurance after the deductible was met$/, c => latest(c).lines.some(l => l.coinsurance_cents > 0 && l.deductible_cents === 0)],
@@ -1119,7 +1119,7 @@ test('Dataset the generator check reads the visit kind, episode and course from 
   const sick = [line('svc-office-visit', '2025-05-27', 21000)];
   assert.ok(checked([bill(1, '2025-05-29T10:00:00-04:00', 'm-3', 'pv-1', sick, { visit: 'sick' })]).some(p => p.includes('m-3 2025-05 has 2 sick visits: ' + may.payload.claim_id + ', cl-901')), 'a second sick visit in a month is caught');
   assert.ok(checked([bill(1, '2025-05-29T10:00:00-04:00', 'm-3', 'pv-1', sick, {})]).some(p => p.includes('cl-901 names no kind of visit')), 'a claim without its kind of visit is caught');
-  assert.ok(checked([bill(1, '2025-05-29T10:00:00-04:00', 'm-3', 'pv-1', sick, { visit: 'physical' })]).some(p => p.includes('cl-901 is labelled a physical visit')), 'a sick visit labelled as a physical is caught');
+  assert.ok(checked([bill(1, '2025-05-29T10:00:00-04:00', 'm-3', 'pv-1', sick, { visit: 'cholesterol' })]).some(p => p.includes('cl-901 is labelled a cholesterol visit')), 'a sick visit labelled as a cholesterol follow-up is caught');
   const regular = steps.filter(x => x.visit === 'labs' && x.payload.member_id === 'm-1'), moved = regular[2];
   assert.ok(checked([{ ...structuredClone(moved), id: 's-904', payload: { ...structuredClone(moved.payload), claim_id: 'cl-904', lines: moved.payload.lines.map(l => ({ ...l, service_date: lib.addDays(l.service_date, 30) })) }, at: toIso(ms(moved.at) + 30 * 86400000) }]).some(p => /m-1 has lab visits on .* days apart, not 12 to 14 weeks/.test(p)), 'an extra regular visit for Jordan between two others is caught');
   const routine = steps.find(x => x.episode === 'injury:m-3:2026-01-05');
@@ -1150,12 +1150,12 @@ test('Dataset the generator check binds a course to its own authorizations, coun
   assert.deepEqual(checked(() => {}), [], 'the committed replay passes');
   caught(add([bill(1, '2026-06-15T10:00:00-04:00', 'm-2', 'pv-3', [line('svc-physical-therapy', '2026-06-09', 16500), line('svc-physical-therapy', '2026-06-11', 16500)], { visit: 'therapy', course: 'casey-knee-preop' })]), /the course m-2 casey-knee-preop has 2 sessions outside its authorizations \(pa-6\)/, 'sessions under another course\'s authorization are caught');
   caught(list => { delete list.find(x => x.operation === 'pa.submitted' && x.payload.pa_id === 'pa-12').course; }, /pa-12 requests therapy without naming its course/, 'a therapy request without its course is caught');
-  const c90 = files.full.claims.find(c => c.claim_id === 'cl-90');
-  assert.deepEqual(checked(add([{ id: 's-905', at: '2026-11-13T10:00:00-05:00', by: 'infra', operation: 'claim.received', payload: { claim_id: 'cl-905', member_id: c90.member_id, provider_id: c90.provider_id, lines: c90.lines.map(l => ({ line_id: l.line_id, service_id: l.service_id, service_date: l.service_date, units: l.units, billed_cents: l.billed_cents, emergency: l.emergency, possible_accident: l.possible_accident })) }, visit: 'therapy', course: 'jordan-back', corrects: 'cl-90' }])), [], 'a valid correction of cl-90 counts its sessions once');
-  caught(list => { claimStep(list, 'cl-66').payload.provider_id = 'pv-1'; }, /cl-66 bills svc-arthroscopy at pv-1, a prescriber, which does not provide it/, 'a surgery billed by the family practice is caught');
+  const c95 = files.full.claims.find(c => c.claim_id === 'cl-95');
+  assert.deepEqual(checked(add([{ id: 's-905', at: '2026-11-13T10:00:00-05:00', by: 'infra', operation: 'claim.received', payload: { claim_id: 'cl-905', member_id: c95.member_id, provider_id: c95.provider_id, lines: c95.lines.map(l => ({ line_id: l.line_id, service_id: l.service_id, service_date: l.service_date, units: l.units, billed_cents: l.billed_cents, emergency: l.emergency, possible_accident: l.possible_accident })) }, visit: 'therapy', course: 'jordan-back', corrects: 'cl-95' }])), [], 'a valid correction of cl-95 counts its sessions once');
+  caught(list => { claimStep(list, 'cl-65').payload.provider_id = 'pv-1'; }, /cl-65 bills svc-arthroscopy at pv-1, a prescriber, which does not provide it/, 'a surgery billed by the family practice is caught');
   assert.deepEqual(checked(list => { claimStep(list, 'cl-3').payload.lines.reverse(); }), [], 'a lab visit with its lines in the other order passes');
-  caught(list => { claimStep(list, 'cl-22').visit = 'follow-up'; }, /m-3 has 0 checkup visits in 2025, not 1/, 'a missing yearly checkup is caught');
-  caught(list => { list.splice(list.indexOf(claimStep(list, 'cl-93')), 1); }, /m-1's last regular visit, 2026-08-06, is more than 14 weeks before 2026-12-31/, 'a missing last regular visit is caught');
+  caught(list => { claimStep(list, 'cl-22').visit = 'follow-up'; }, /m-3 has 0 allergy visits in 2025, not 1/, 'a missing yearly allergy visit is caught');
+  caught(list => { list.splice(list.indexOf(claimStep(list, 'cl-99')), 1); }, /m-1's last regular visit, 2026-08-06, is more than 14 weeks before 2026-12-31/, 'a missing last regular visit is caught');
   const early = structuredClone(files.full);
   early.claims = early.claims.filter(c => c.claim_id !== 'cl-3');
   assert.ok(lib.visitProblems(early, steps, generate.VISITS).some(p => /m-1's first regular visit, 2025-04-17, is more than 14 weeks after 2025-01-01/.test(p)), 'a missing first regular visit is caught');
@@ -1188,7 +1188,7 @@ test('Dataset the generator check binds a story episode to its member and first 
   const knee = [line('svc-specialist-visit', '2025-12-16', 33500, { possible_accident: true }), line('svc-xray', '2025-12-16', 15800, { possible_accident: true })];
   caught(add([bill(1, '2025-12-19T10:00:00-05:00', 'm-3', 'pv-2', knee, { visit: 'injury', episode: 'casey-knee' })]), /cl-901 names the episode casey-knee, which is m-2's, but bills m-3/, 'Riley\'s injury under Casey\'s episode is caught');
   caught(add([bill(1, '2026-01-30T10:00:00-05:00', 'm-2', 'pv-2', [line('svc-specialist-visit', '2026-01-27', 33500, { possible_accident: true })], { visit: 'injury', episode: 'casey-knee' })]), /casey-knee of m-2 has 2 injury visits from 2026-01-27, 2026-02-04, not one first visit/, 'a second first visit in a story episode is caught');
-  assert.deepEqual(checked(list => { claimStep(list, 'cl-66').payload.provider_id = 'pv-6'; }), [], 'the surgery billed by the other hospital passes');
+  assert.deepEqual(checked(list => { claimStep(list, 'cl-65').payload.provider_id = 'pv-6'; }), [], 'the surgery billed by the other hospital passes');
   caught(add([bill(2, '2026-03-09T10:00:00-04:00', 'm-2', 'pv-1', [line('svc-office-visit', '2026-03-06', 21500)], { visit: 'follow-up' })]), /cl-52 is labelled a follow-up visit, but no semaglutide request of its own from pv-1 follows it within 10 days/, 'two follow-ups before one renewal are caught');
   caught(list => { claimStep(list, 'cl-23').visit = 'labs'; }, /m-2 has 2 labs visits in 2025, not 1: cl-1, cl-23/, 'the work-up counted as a lab visit is caught');
   caught(list => { claimStep(list, 'cl-23').visit = 'labs'; }, /pa-3, a first semaglutide request, has no work-up visit of its own/, 'a first request without its work-up is caught');
@@ -1213,4 +1213,119 @@ test('Dataset out-of-network statements and replies come in more than one wordin
   assert.notEqual(notes.STATEMENTS.out_of_network({ member: c.member_id, provider, lines, orderer, ordered, variant: 0 }), notes.STATEMENTS.out_of_network({ member: c.member_id, provider, lines, orderer, ordered, variant: 1 }));
   x.statements[0].text = notes.STATEMENTS.out_of_network({ member: c.member_id, provider, lines, orderer, ordered: lib.addDays(ordered, -60), variant: 1 });
   assert.ok(notes.problems(copy).some(p => p.startsWith(a.appeal_id + ' statement')), 'the second wording with a wrong order date is caught');
+});
+
+test('Dataset the plan terms, the providers and the drug-list entry are the published facts, and the report labels them by record kind and month from the values themselves', () => {
+  const real = require('../dataset/real.cjs'), terms = (ded, oop) => ({ deductible: { individual_cents: ded, family_cents: ded * 2 }, oop_max: { individual_cents: oop, family_cents: oop * 2 }, coinsurance_pct: 25, copays: { office: 3000, specialist: 6000, therapy: 3000 } });
+  const published = { 2025: terms(150000, 780000), 2026: terms(200000, 820000), 2027: terms(250000, 860000) };
+  for (const [name, seed] of [['base', files.base], ['full', files.full], ['fixture', lib.read('fixtures/minimal.json')]]) {
+    assert.deepEqual(Object.keys(seed.plan.years), Object.keys(published), name);
+    for (const [year, y] of Object.entries(seed.plan.years)) for (const key of Object.keys(published[year])) assert.deepEqual(y[key], published[year][key], name + ' ' + year + ' ' + key);
+    assert.deepEqual(seed.providers.map(x => [x.provider_id, x.specialty, (x.address || {}).state]), [['pv-1', 'Family Medicine', 'TN'], ['pv-2', 'Orthopaedic Surgery', 'TN'], ['pv-3', 'Clinic/Center, Physical Therapy', 'TN'], ['pv-4', 'General Acute Care Hospital', 'TN'], ['pv-5', 'Radiology, Diagnostic Radiology', 'TN'], ['pv-6', 'General Acute Care Hospital', 'TN']], name);
+    assert.deepEqual(seed.services.filter(x => x.drug_list).map(x => [x.service_id, x.drug_list]), [['svc-semaglutide-1', { tier: 3, marks: ['PA', 'QL'] }]], name);
+  }
+  const shares = c => Object.fromEntries(c.kinds.map(k => [k.kind, [k.public, k.records, k.real, k.mixed, k.filled, k.synthetic]]));
+  const data = compute(files).real_data, n = key => files.full[key].length, own = key => [false, n(key), 0, 0, 0, n(key)];
+  assert.deepEqual(shares(data), {
+    plan_terms: [true, 3, 3, 0, 0, 0], provider: [true, 6, 0, 6, 0, 0], drug_list: [true, 1, 1, 0, 0, 0], service: [true, 14, 0, 0, 0, 14], pa_list: [true, 3, 1, 1, 0, 1],
+    member: own('members'), coverage: own('coverage'), accumulator: own('accumulators'), claim: own('claims'), information_request: own('info_requests'), eob: own('eobs'), prior_authorization: own('pas'), appeal: own('appeals'), appeal_window: own('windows'), grant: own('grants'), notice: own('notices'),
+  });
+  for (const k of data.kinds) assert.ok(k.real + k.mixed + k.filled + k.synthetic === k.records && k.reason.length > 40, k.kind + ' is labelled in full, with a reason');
+  assert.deepEqual(data.kinds.find(k => k.kind === 'provider').changed, ['name', 'address.street', 'address.town']);
+  assert.deepEqual(data.kinds.find(k => k.kind === 'provider').synthetic_fields, ['in_network']);
+  assert.deepEqual(['kept', 'mapped'].map(key => data.kinds.find(k => k.kind === 'provider')[key]), [['specialty', 'address.state'], ['kind']]);
+  assert.deepEqual(data.kinds.find(k => k.kind === 'plan_terms').anonymised, ['plan.name']);
+  assert.deepEqual(data.kinds.find(k => k.kind === 'pa_list').rules.map(r => [r.service_id, r.label, r.source_ids]), [['svc-physical-therapy', 'synthetic', []], ['svc-arthroscopy', 'mixed', ['insurer-prior-authorization-list']], ['svc-semaglutide-1', 'real', ['insurer-drug-list']]]);
+  assert.ok(data.kinds.find(k => k.kind === 'pa_list').rules.every(r => r.reason.length > 40), 'each rule has its reason');
+  assert.deepEqual(data.months.map(m => m.month), lib.months());
+  const publicKinds = data.kinds.filter(k => k.public).map(k => k.kind);
+  for (const m of data.months) {
+    assert.deepEqual(Object.keys(m), ['month', ...publicKinds], 'every public kind is counted in ' + m.month);
+    assert.deepEqual([m.plan_terms, m.provider, m.drug_list, m.service, m.pa_list].map(t => [t.real, t.mixed, t.filled, t.synthetic]), [[1, 0, 0, 0], [0, 6, 0, 0], m.month >= '2026-01' ? [1, 0, 0, 0] : [0, 0, 1, 0], [0, 0, 0, 14], m.month === '2026-12' ? [1, 1, 0, 1] : m.month >= '2026-01' ? [1, 0, 1, 1] : [0, 0, 2, 1]], m.month);
+  }
+  const md = fs.readFileSync(lib.file(OUT.md), 'utf8');
+  assert.ok(md.includes('| Month | Plan terms | Providers | Drug list | Services and fees | Prior-authorization list | Household\'s dated entries |'));
+  assert.ok(md.includes('| 2025-01 | 1 of 1 real | 6 of 6 mixed | 1 of 1 filled | 14 of 14 synthetic | 2 of 3 filled, 1 of 3 synthetic | '), 'the report gives each kind its own share');
+  for (const [name, seed, requests] of [['full', files.full, ['cl-65', 'cl-93', 'pa-5', 'pa-8', 'pa-13']], ['fixture', lib.read('fixtures/minimal.json'), ['pa-5']]]) {
+    const asked = real.requestsOf(seed, 'svc-arthroscopy');
+    assert.deepEqual(asked.map(r => r.id), requests, name);
+    assert.ok(asked.every(r => r.member_id === 'm-2' && r.age >= 18), name + ': the published rule is for adults, and only an adult asks');
+  }
+  const edited = change => { const full = structuredClone(files.full); change(full); return shares(real.compute(full)); };
+  assert.deepEqual(edited(f => { f.plan.years['2026'].deductible.individual_cents += 1; }).plan_terms, [true, 3, 2, 0, 0, 1], 'a changed deductible is no longer real');
+  assert.deepEqual(edited(f => { f.plan.years['2025'].copays.emergency = 25000; }).plan_terms, [true, 3, 2, 0, 0, 1], 'an added copay is no longer real');
+  assert.deepEqual(edited(f => { f.providers[0].specialty = 'Pediatrics'; delete f.providers[1].address; }).provider, [true, 6, 0, 4, 0, 2], 'a provider without its registry facts is synthetic');
+  assert.deepEqual(edited(f => { f.services.find(x => x.drug_list).drug_list.tier = 2; }).drug_list, [true, 1, 0, 0, 0, 1], 'another tier is not the list\'s');
+  assert.deepEqual(edited(f => { f.services.find(x => x.drug_list).drug_list.marks = ['QL']; }).pa_list, [true, 3, 0, 1, 0, 2], 'a drug the list does not mark for prior authorization has no published rule');
+  assert.deepEqual(edited(f => { f.pas.find(x => x.pa_id === 'pa-8').member_id = 'm-3'; }).pa_list, [true, 3, 1, 0, 0, 2], 'a child\'s arthroscopy request is not under the published rule');
+  assert.deepEqual(edited(f => { f.plan.pa_services.push('svc-knee-mri'); }).pa_list, [true, 4, 1, 1, 0, 2], 'a rule with no recorded source is synthetic');
+});
+
+test('Dataset every collected source is declared once with its address, terms and date, in the report with its hashes, in the contribution file and in an as-of bundle', () => {
+  const data = compute(files).real_data, declared = lib.read('contribution/dataset.json'), md = fs.readFileSync(lib.file(OUT.md), 'utf8'), ids = ['cms-exchange-puf', 'insurer-benefit-summaries', 'provider-registry', 'insurer-drug-list', 'insurer-prior-authorization-list'];
+  assert.deepEqual(data.sources.map(x => x.source_id), ids);
+  assert.deepEqual(declared.sources.filter(x => x.kind === 'collected').map(x => x.source_id), ids);
+  for (const x of data.sources) {
+    const c = declared.sources.find(y => y.source_id === x.source_id);
+    assert.deepEqual([c.uri, c.usage, c.collection.collected_at.slice(0, 10), x.collected], [x.url, 'permitted', '2026-12-12', '2026-12-12'], x.source_id);
+    assert.ok(/^https:\/\//.test(x.url) && c.license.length > 20 && x.terms.length > 40 && declared.record_source_ids.includes(x.source_id), x.source_id + ' has its address and terms');
+    assert.ok(x.files.length > 0 && x.files.every(f => /^[0-9a-f]{64}$/.test(f.sha256) && f.bytes > 0 && md.includes(f.sha256)), x.source_id + ' has its hashes in the report');
+  }
+  assert.equal(new Set(data.sources.flatMap(x => x.files.map(f => f.sha256))).size, 15, 'fifteen different hashes');
+  assert.deepEqual(data.sources[3].files.map(f => [f.name, f.pages]), [['Prescription Drug List, 2026, January edition', 53], ...[['January', 11], ['February', 2], ['May', 1], ['July', 1]].map(([month, pages]) => ['Update effective ' + month + ' 1, 2026', pages])], 'the January list with the four updates of the year');
+  const updates = ['-TN', '-Eff02012026', '-Eff05012026', '-Eff07012026'].map(end => 'https://www.uhc.com/content/dam/uhcdotcom/en/Pharmacy/PDFs/IFP-PY2026-Updates-to-your-Prescription-Drug-List' + end + '.pdf');
+  assert.deepEqual(data.sources[3].files.map(f => f.url), [undefined, ...updates], 'no address of the list\'s own file was recorded');
+  for (const url of updates) assert.ok(declared.sources.find(y => y.source_id === 'insurer-drug-list').description.includes(url), url + ' is in the contribution file');
+  assert.deepEqual(data.sources[4].files.map(f => [f.url, f.pages]), [['https://www.uhcprovider.com/content/dam/provider/docs/public/prior-auth/exchanges/UHC-Exchange-Plans-Advance-Notification-PA-Eff-12-1-26.pdf', 34]]);
+  for (const x of data.sources) for (const f of x.files) assert.ok(!f.url || md.includes('| ' + (f.name.includes(f.year) ? '' : f.year + ' ') + f.name + ', ' + f.url + ' |'), f.name + ' stands in the report with its address');
+  const summaries = ['2025', '2026'].map(y => 'https://www.uhc.com/ifp/sbc.69443TN0140016-01.en.' + y + '.pdf');
+  assert.deepEqual(data.sources[1].files.map(f => f.url), summaries);
+  for (const url of summaries) assert.ok(md.includes(url) && declared.sources.find(y => y.source_id === 'insurer-benefit-summaries').description.includes(url), url + ' is in the report and in the contribution file');
+  assert.equal(data.sources[0].files.filter(f => f.citation && md.includes(f.citation)).length, 6, 'each CMS file is cited');
+  assert.ok(md.includes('Plan terms taken from the CMS Exchange public use files, for a fictional plan; not CMS data.'));
+  assert.deepEqual(data.local_collection.raw_files, 44);
+  assert.deepEqual(asOf('2026-11-01', files).bundle.dataset.record_source_ids, ['delivery-dataset', ...ids]);
+});
+
+test('Dataset no member has more than twenty therapy visits in a plan year, and Casey reaches the out-of-pocket maximum in a surgery, after which care costs her nothing', () => {
+  const visits = seed => seed.claims.flatMap(c => c.lines.filter(l => l.service_id === 'svc-physical-therapy').map(l => c.member_id + ' ' + l.service_date.slice(0, 4))).reduce((m, k) => ({ ...m, [k]: (m[k] || 0) + 1 }), {});
+  assert.ok(Object.values(visits(files.full)).every(x => x <= 20), JSON.stringify(visits(files.full)));
+  assert.deepEqual(lib.therapyLoad(files.full, steps), []);
+  const more = structuredClone(files.full), last = more.claims.filter(c => c.member_id === 'm-2' && c.lines.some(l => l.service_id === 'svc-physical-therapy')).at(-1);
+  more.claims.push({ ...structuredClone(last), claim_id: 'cl-more' });
+  assert.deepEqual(lib.therapyLoad(more, steps), ['m-2 in 2026 has ' + (visits(files.full)['m-2 2026'] + last.lines.length) + ' therapy visits']);
+  const log = structuredClone(files.replay), from = steps.find(x => x.operation === 'claim.received' && x.payload.claim_id === last.claim_id);
+  log.steps.push({ ...structuredClone(from), id: 's-more', at: toIso(ms(log.steps.at(-1).at) + 1), payload: { ...structuredClone(from.payload), claim_id: 'cl-more' } });
+  const live = lib.replay(files.base, log.steps).data;
+  assert.ok(generate.check(files.base, log, generate.selectEnd(live), live, lib.read('fixtures/minimal.json')).some(x => /at most 20 physical therapy visits a plan year: m-2 in 2026 has 2\d therapy visits/.test(x)), 'the generator refuses more than twenty');
+  const sum = files.full.accumulators.find(a => a.member_id === 'm-2' && a.plan_year === 2026), now = asOf(lib.REFERENCE, files).data, at = now.accumulators.find(a => a.member_id === 'm-2' && a.plan_year === 2026);
+  assert.deepEqual([at.deductible_cents, at.oop_cents, sum.oop_cents], [200000, 820000, 820000]);
+  const free = now.eobs.filter(e => e.claim_id !== 'cl-93' && e.ledger_before['2026'] && e.ledger_before['2026'].member.oop_cents === 820000).flatMap(e => e.lines.filter(l => l.status === 'paid'));
+  assert.ok(free.length >= 5 && free.every(l => l.copay_cents + l.deductible_cents + l.coinsurance_cents === 0), 'paid lines after the maximum cost her nothing');
+});
+
+test('Dataset no text of the three dataset files, the fixture or the report carries a telephone number, a postal code, a marketplace plan number or a registry number, and a planted one is caught', () => {
+  const { contact, coded, NPI } = require('../dev/check-fixture.cjs'), seeds = [files.base, files.replay, files.full, lib.read('fixtures/minimal.json')];
+  for (const seed of seeds) assert.deepEqual(strings(seed).filter(x => contact(x) || coded(x) || NPI.test(x)), []);
+  for (const planted of ['(555) 010-0199', '555-010-0199', 'Wrenmoor, TN 00000', '00000TN0000000', 'https://example.com/plan', 'desk@example.invalid']) assert.ok(contact(planted), planted);
+  assert.ok(NPI.test('1000000000'), 'a ten-digit provider number');
+  const report = fs.readFileSync(lib.file(OUT.md), 'utf8') + JSON.stringify(compute(files).real_data) + fs.readFileSync(lib.file('contribution/dataset.json'), 'utf8') + fs.readFileSync(lib.file('README.md'), 'utf8');
+  const summaryLength = 'https://www.uhc.com/ifp/sbc.69443TN0140016-01.en.2025.pdf'.length;
+  const elsewhere = report.replace(/https:\/\/www\.uhc\.com\/ifp\/sbc\.69443TN0140016-01\.en\.202[56]\.pdf/g, '');
+  assert.equal((report.length - elsewhere.length) / summaryLength, 6, 'the two published addresses of the summaries, in the report twice and in the contribution file');
+  assert.doesNotMatch(elsewhere, /\b\d{5}[A-Z]{2}\d{7}\b|\b[12]\d{9}\b|\(\d{3}\)\s?\d{3}-\d{4}/);
+});
+
+test('Dataset no visit, service or text of the dataset or the fixture is named as preventive care, which the plan covers at no charge, and a planted name is caught', () => {
+  const history = require('../dev/generate-history.cjs'), kinds = [...lib.VISIT_KINDS, ...Object.keys(history.VISITS)];
+  assert.deepEqual(lib.preventive(files.full, steps), []);
+  assert.deepEqual(lib.preventive(files.base, []), []);
+  assert.deepEqual(lib.preventive(lib.read('fixtures/minimal.json'), kinds.map(k => ({ id: k, visit: k }))), []);
+  for (const name of ['physical', 'annual physical', 'checkup', 'check-up', 'well-child', 'wellness', 'preventive', 'screening', 'immunization', 'flu shot', 'routine']) assert.equal(lib.preventive({}, [{ id: 's-1', visit: name }]).length, 1, name);
+  for (const name of ['cholesterol', 'allergy', 'svc-physical-therapy', 'Physical therapy session', 'Clinic/Center, Physical Therapy']) assert.deepEqual(lib.preventive({}, [{ id: 's-1', visit: name }]), [], name);
+  const yearly = files.full.claims.filter(c => ['cholesterol', 'allergy'].includes((steps.find(x => x.operation === 'claim.received' && x.payload.claim_id === c.claim_id) || {}).visit));
+  assert.deepEqual(yearly.map(c => [c.claim_id, c.member_id, c.lines.map(l => l.service_id).join('+')]), [['cl-22', 'm-3', 'svc-office-visit'], ['cl-26', 'm-2', 'svc-office-visit+svc-lipid-panel'], ['cl-27', 'm-1', 'svc-office-visit+svc-lipid-panel'], ['cl-43', 'm-2', 'svc-office-visit+svc-lipid-panel'], ['cl-61', 'm-1', 'svc-office-visit+svc-lipid-panel'], ['cl-80', 'm-3', 'svc-office-visit']]);
+  const log = structuredClone(files.replay);
+  log.steps.find(x => x.operation === 'claim.received' && x.payload.claim_id === 'cl-26').visit = 'physical';
+  assert.ok(generate.check(files.base, log, generate.selectEnd(lib.replay(files.base, log.steps).data), lib.replay(files.base, log.steps).data, lib.read('fixtures/minimal.json')).some(x => /named as preventive care.*says “physical”/.test(x)), 'the generator refuses a physical');
 });

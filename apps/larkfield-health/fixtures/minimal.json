@@ -9,53 +9,50 @@
     "years": {
       "2025": {
         "deductible": {
-          "individual_cents": 125000,
-          "family_cents": 250000
-        },
-        "oop_max": {
-          "individual_cents": 350000,
-          "family_cents": 700000
-        },
-        "coinsurance_pct": 20,
-        "copays": {
-          "office": 2500,
-          "specialist": 4500,
-          "therapy": 3000,
-          "emergency": 20000
-        }
-      },
-      "2026": {
-        "deductible": {
           "individual_cents": 150000,
           "family_cents": 300000
         },
         "oop_max": {
-          "individual_cents": 400000,
-          "family_cents": 800000
+          "individual_cents": 780000,
+          "family_cents": 1560000
         },
-        "coinsurance_pct": 20,
+        "coinsurance_pct": 25,
         "copays": {
-          "office": 2500,
-          "specialist": 5000,
-          "therapy": 3500,
-          "emergency": 25000
+          "office": 3000,
+          "specialist": 6000,
+          "therapy": 3000
+        }
+      },
+      "2026": {
+        "deductible": {
+          "individual_cents": 200000,
+          "family_cents": 400000
+        },
+        "oop_max": {
+          "individual_cents": 820000,
+          "family_cents": 1640000
+        },
+        "coinsurance_pct": 25,
+        "copays": {
+          "office": 3000,
+          "specialist": 6000,
+          "therapy": 3000
         }
       },
       "2027": {
         "deductible": {
-          "individual_cents": 160000,
-          "family_cents": 320000
+          "individual_cents": 250000,
+          "family_cents": 500000
         },
         "oop_max": {
-          "individual_cents": 420000,
-          "family_cents": 840000
+          "individual_cents": 860000,
+          "family_cents": 1720000
         },
-        "coinsurance_pct": 20,
+        "coinsurance_pct": 25,
         "copays": {
           "office": 3000,
-          "specialist": 5000,
-          "therapy": 3500,
-          "emergency": 27500
+          "specialist": 6000,
+          "therapy": 3000
         }
       }
     },
@@ -114,37 +111,73 @@
       "provider_id": "pv-1",
       "name": "Quarrowby Family Medicine",
       "kind": "prescriber",
-      "in_network": true
+      "in_network": true,
+      "specialty": "Family Medicine",
+      "address": {
+        "street": "412 Tansywick Road",
+        "town": "Quarrowby",
+        "state": "TN"
+      }
     },
     {
       "provider_id": "pv-2",
       "name": "Kestrel Valley Orthopedics",
       "kind": "clinic",
-      "in_network": true
+      "in_network": true,
+      "specialty": "Orthopaedic Surgery",
+      "address": {
+        "street": "1190 Brackenholt Avenue",
+        "town": "Wrenmoor",
+        "state": "TN"
+      }
     },
     {
       "provider_id": "pv-3",
       "name": "Fernhollow Physical Therapy",
       "kind": "therapy",
-      "in_network": true
+      "in_network": true,
+      "specialty": "Clinic/Center, Physical Therapy",
+      "address": {
+        "street": "36 Plumfeather Lane",
+        "town": "Quarrowby",
+        "state": "TN"
+      }
     },
     {
       "provider_id": "pv-4",
       "name": "Wrenmoor Community Hospital",
       "kind": "hospital",
-      "in_network": true
+      "in_network": true,
+      "specialty": "General Acute Care Hospital",
+      "address": {
+        "street": "700 Corrowdale Street",
+        "town": "Wrenmoor",
+        "state": "TN"
+      }
     },
     {
       "provider_id": "pv-5",
       "name": "Quillmont Imaging Center",
       "kind": "imaging",
-      "in_network": false
+      "in_network": false,
+      "specialty": "Radiology, Diagnostic Radiology",
+      "address": {
+        "street": "255 Thistlemere Drive",
+        "town": "Quillmont",
+        "state": "TN"
+      }
     },
     {
       "provider_id": "pv-6",
       "name": "Cindervale Medical Center",
       "kind": "hospital",
-      "in_network": false
+      "in_network": false,
+      "specialty": "General Acute Care Hospital",
+      "address": {
+        "street": "1801 Wickenfell Boulevard",
+        "town": "Cindervale",
+        "state": "TN"
+      }
     }
   ],
   "services": [
@@ -230,7 +263,14 @@
       "service_id": "svc-semaglutide-1",
       "description": "Semaglutide 1 mg weekly pen, four-week supply",
       "category": "pharmacy",
-      "fee_cents": 99800
+      "fee_cents": 99800,
+      "drug_list": {
+        "tier": 3,
+        "marks": [
+          "PA",
+          "QL"
+        ]
+      }
     }
   ],
   "coverage": [
@@ -2256,11 +2296,11 @@
           "status": "paid",
           "reason": null,
           "allowed_cents": 18000,
-          "copay_cents": 2500,
+          "copay_cents": 3000,
           "deductible_cents": 0,
           "coinsurance_cents": 0,
-          "member_cost_cents": 2500,
-          "plan_paid_cents": 15500,
+          "member_cost_cents": 3000,
+          "plan_paid_cents": 15000,
           "not_allowed_cents": 3000,
           "pa_id": null,
           "pa_units": 0
@@ -2271,7 +2311,7 @@
           "member_id": "m-3",
           "plan_year": 2025,
           "deductible_cents": 0,
-          "oop_cents": 2500
+          "oop_cents": 3000
         }
       ]
     },
@@ -2287,11 +2327,11 @@
         "2025": {
           "member": {
             "deductible_cents": 0,
-            "oop_cents": 2500
+            "oop_cents": 3000
           },
           "family": {
             "deductible_cents": 0,
-            "oop_cents": 2500
+            "oop_cents": 3000
           }
         }
       },
@@ -2301,11 +2341,11 @@
           "status": "paid",
           "reason": null,
           "allowed_cents": 30000,
-          "copay_cents": 4500,
+          "copay_cents": 6000,
           "deductible_cents": 0,
           "coinsurance_cents": 0,
-          "member_cost_cents": 4500,
-          "plan_paid_cents": 25500,
+          "member_cost_cents": 6000,
+          "plan_paid_cents": 24000,
           "not_allowed_cents": 3500,
           "pa_id": null,
           "pa_units": 0
@@ -2316,7 +2356,7 @@
           "member_id": "m-3",
           "plan_year": 2025,
           "deductible_cents": 0,
-          "oop_cents": 4500
+          "oop_cents": 6000
         }
       ]
     },
@@ -2336,7 +2376,7 @@
           },
           "family": {
             "deductible_cents": 0,
-            "oop_cents": 7000
+            "oop_cents": 9000
           }
         }
       },
@@ -2381,7 +2421,7 @@
           },
           "family": {
             "deductible_cents": 0,
-            "oop_cents": 9200
+            "oop_cents": 11200
           }
         }
       },
@@ -2391,11 +2431,11 @@
           "status": "paid",
           "reason": null,
           "allowed_cents": 18000,
-          "copay_cents": 2500,
+          "copay_cents": 3000,
           "deductible_cents": 0,
           "coinsurance_cents": 0,
-          "member_cost_cents": 2500,
-          "plan_paid_cents": 15500,
+          "member_cost_cents": 3000,
+          "plan_paid_cents": 15000,
           "not_allowed_cents": 4000,
           "pa_id": null,
           "pa_units": 0
@@ -2420,7 +2460,7 @@
           "member_id": "m-2",
           "plan_year": 2025,
           "deductible_cents": 6488,
-          "oop_cents": 8988
+          "oop_cents": 9488
         }
       ]
     },
@@ -2440,7 +2480,7 @@
           },
           "family": {
             "deductible_cents": 6488,
-            "oop_cents": 18188
+            "oop_cents": 20688
           }
         }
       },
@@ -2450,11 +2490,11 @@
           "status": "paid",
           "reason": null,
           "allowed_cents": 18000,
-          "copay_cents": 2500,
+          "copay_cents": 3000,
           "deductible_cents": 0,
           "coinsurance_cents": 0,
-          "member_cost_cents": 2500,
-          "plan_paid_cents": 15500,
+          "member_cost_cents": 3000,
+          "plan_paid_cents": 15000,
           "not_allowed_cents": 5500,
           "pa_id": null,
           "pa_units": 0
@@ -2479,7 +2519,7 @@
           "member_id": "m-1",
           "plan_year": 2025,
           "deductible_cents": 6488,
-          "oop_cents": 8988
+          "oop_cents": 9488
         }
       ]
     },
@@ -2495,11 +2535,11 @@
         "2025": {
           "member": {
             "deductible_cents": 6488,
-            "oop_cents": 8988
+            "oop_cents": 9488
           },
           "family": {
             "deductible_cents": 12976,
-            "oop_cents": 27176
+            "oop_cents": 30176
           }
         }
       },
@@ -2540,11 +2580,11 @@
         "2025": {
           "member": {
             "deductible_cents": 6488,
-            "oop_cents": 11188
+            "oop_cents": 11688
           },
           "family": {
             "deductible_cents": 24939,
-            "oop_cents": 39139
+            "oop_cents": 42139
           }
         }
       },
@@ -2554,11 +2594,11 @@
           "status": "paid",
           "reason": null,
           "allowed_cents": 18000,
-          "copay_cents": 2500,
+          "copay_cents": 3000,
           "deductible_cents": 0,
           "coinsurance_cents": 0,
-          "member_cost_cents": 2500,
-          "plan_paid_cents": 15500,
+          "member_cost_cents": 3000,
+          "plan_paid_cents": 15000,
           "not_allowed_cents": 3500,
           "pa_id": null,
           "pa_units": 0
@@ -2569,7 +2609,7 @@
           "member_id": "m-2",
           "plan_year": 2025,
           "deductible_cents": 0,
-          "oop_cents": 2500
+          "oop_cents": 3000
         }
       ]
     },
@@ -2585,11 +2625,11 @@
         "2025": {
           "member": {
             "deductible_cents": 0,
-            "oop_cents": 7000
+            "oop_cents": 9000
           },
           "family": {
             "deductible_cents": 24939,
-            "oop_cents": 41639
+            "oop_cents": 45139
           }
         }
       },
@@ -2599,11 +2639,11 @@
           "status": "paid",
           "reason": null,
           "allowed_cents": 18000,
-          "copay_cents": 2500,
+          "copay_cents": 3000,
           "deductible_cents": 0,
           "coinsurance_cents": 0,
-          "member_cost_cents": 2500,
-          "plan_paid_cents": 15500,
+          "member_cost_cents": 3000,
+          "plan_paid_cents": 15000,
           "not_allowed_cents": 3000,
           "pa_id": null,
           "pa_units": 0
@@ -2614,7 +2654,7 @@
           "member_id": "m-3",
           "plan_year": 2025,
           "deductible_cents": 0,
-          "oop_cents": 2500
+          "oop_cents": 3000
         }
       ]
     },
@@ -2630,11 +2670,11 @@
         "2025": {
           "member": {
             "deductible_cents": 0,
-            "oop_cents": 9500
+            "oop_cents": 12000
           },
           "family": {
             "deductible_cents": 24939,
-            "oop_cents": 44139
+            "oop_cents": 48139
           }
         }
       },
@@ -2644,11 +2684,11 @@
           "status": "paid",
           "reason": null,
           "allowed_cents": 18000,
-          "copay_cents": 2500,
+          "copay_cents": 3000,
           "deductible_cents": 0,
           "coinsurance_cents": 0,
-          "member_cost_cents": 2500,
-          "plan_paid_cents": 15500,
+          "member_cost_cents": 3000,
+          "plan_paid_cents": 15000,
           "not_allowed_cents": 3500,
           "pa_id": null,
           "pa_units": 0
@@ -2659,7 +2699,7 @@
           "member_id": "m-3",
           "plan_year": 2025,
           "deductible_cents": 0,
-          "oop_cents": 2500
+          "oop_cents": 3000
         }
       ]
     },
@@ -2675,11 +2715,11 @@
         "2025": {
           "member": {
             "deductible_cents": 18451,
-            "oop_cents": 20951
+            "oop_cents": 21451
           },
           "family": {
             "deductible_cents": 24939,
-            "oop_cents": 46639
+            "oop_cents": 51139
           }
         }
       },
@@ -2689,11 +2729,11 @@
           "status": "paid",
           "reason": null,
           "allowed_cents": 18000,
-          "copay_cents": 2500,
+          "copay_cents": 3000,
           "deductible_cents": 0,
           "coinsurance_cents": 0,
-          "member_cost_cents": 2500,
-          "plan_paid_cents": 15500,
+          "member_cost_cents": 3000,
+          "plan_paid_cents": 15000,
           "not_allowed_cents": 3000,
           "pa_id": null,
           "pa_units": 0
@@ -2718,7 +2758,7 @@
           "member_id": "m-1",
           "plan_year": 2025,
           "deductible_cents": 0,
-          "oop_cents": 2500
+          "oop_cents": 3000
         }
       ]
     },
@@ -2734,11 +2774,11 @@
         "2025": {
           "member": {
             "deductible_cents": 6488,
-            "oop_cents": 13688
+            "oop_cents": 14688
           },
           "family": {
             "deductible_cents": 24939,
-            "oop_cents": 49139
+            "oop_cents": 54139
           }
         }
       },
@@ -2779,11 +2819,11 @@
         "2025": {
           "member": {
             "deductible_cents": 6488,
-            "oop_cents": 15888
+            "oop_cents": 16888
           },
           "family": {
             "deductible_cents": 24939,
-            "oop_cents": 51339
+            "oop_cents": 56339
           }
         }
       },
@@ -2824,11 +2864,11 @@
         "2025": {
           "member": {
             "deductible_cents": 18451,
-            "oop_cents": 23451
+            "oop_cents": 24451
           },
           "family": {
             "deductible_cents": 24939,
-            "oop_cents": 51339
+            "oop_cents": 56339
           }
         }
       },
@@ -2838,11 +2878,11 @@
           "status": "paid",
           "reason": null,
           "allowed_cents": 18000,
-          "copay_cents": 2500,
+          "copay_cents": 3000,
           "deductible_cents": 0,
           "coinsurance_cents": 0,
-          "member_cost_cents": 2500,
-          "plan_paid_cents": 15500,
+          "member_cost_cents": 3000,
+          "plan_paid_cents": 15000,
           "not_allowed_cents": 3500,
           "pa_id": null,
           "pa_units": 0
@@ -2867,7 +2907,7 @@
           "member_id": "m-1",
           "plan_year": 2025,
           "deductible_cents": 9138,
-          "oop_cents": 11638
+          "oop_cents": 12138
         }
       ]
     },
@@ -2883,11 +2923,11 @@
         "2025": {
           "member": {
             "deductible_cents": 27589,
-            "oop_cents": 35089
+            "oop_cents": 36589
           },
           "family": {
             "deductible_cents": 34077,
-            "oop_cents": 62977
+            "oop_cents": 68477
           }
         }
       },
@@ -2897,11 +2937,11 @@
           "status": "paid",
           "reason": null,
           "allowed_cents": 18000,
-          "copay_cents": 2500,
+          "copay_cents": 3000,
           "deductible_cents": 0,
           "coinsurance_cents": 0,
-          "member_cost_cents": 2500,
-          "plan_paid_cents": 15500,
+          "member_cost_cents": 3000,
+          "plan_paid_cents": 15000,
           "not_allowed_cents": 3500,
           "pa_id": null,
           "pa_units": 0
@@ -2912,7 +2952,7 @@
           "member_id": "m-1",
           "plan_year": 2025,
           "deductible_cents": 0,
-          "oop_cents": 2500
+          "oop_cents": 3000
         }
       ]
     },
@@ -2928,11 +2968,11 @@
         "2025": {
           "member": {
             "deductible_cents": 0,
-            "oop_cents": 12000
+            "oop_cents": 15000
           },
           "family": {
             "deductible_cents": 34077,
-            "oop_cents": 65477
+            "oop_cents": 71477
           }
         }
       },
@@ -2942,11 +2982,11 @@
           "status": "paid",
           "reason": null,
           "allowed_cents": 18000,
-          "copay_cents": 2500,
+          "copay_cents": 3000,
           "deductible_cents": 0,
           "coinsurance_cents": 0,
-          "member_cost_cents": 2500,
-          "plan_paid_cents": 15500,
+          "member_cost_cents": 3000,
+          "plan_paid_cents": 15000,
           "not_allowed_cents": 2500,
           "pa_id": null,
           "pa_units": 0
@@ -2971,7 +3011,7 @@
           "member_id": "m-3",
           "plan_year": 2025,
           "deductible_cents": 3412,
-          "oop_cents": 5912
+          "oop_cents": 6412
         }
       ]
     },
@@ -2987,11 +3027,11 @@
         "2025": {
           "member": {
             "deductible_cents": 3412,
-            "oop_cents": 17912
+            "oop_cents": 21412
           },
           "family": {
             "deductible_cents": 37489,
-            "oop_cents": 71389
+            "oop_cents": 77889
           }
         }
       },
@@ -3001,11 +3041,11 @@
           "status": "paid",
           "reason": null,
           "allowed_cents": 18000,
-          "copay_cents": 2500,
+          "copay_cents": 3000,
           "deductible_cents": 0,
           "coinsurance_cents": 0,
-          "member_cost_cents": 2500,
-          "plan_paid_cents": 15500,
+          "member_cost_cents": 3000,
+          "plan_paid_cents": 15000,
           "not_allowed_cents": 4000,
           "pa_id": null,
           "pa_units": 0
@@ -3016,7 +3056,7 @@
           "member_id": "m-3",
           "plan_year": 2025,
           "deductible_cents": 0,
-          "oop_cents": 2500
+          "oop_cents": 3000
         }
       ]
     },
@@ -3032,11 +3072,11 @@
         "2025": {
           "member": {
             "deductible_cents": 3412,
-            "oop_cents": 20412
+            "oop_cents": 24412
           },
           "family": {
             "deductible_cents": 37489,
-            "oop_cents": 73889
+            "oop_cents": 80889
           }
         }
       },
@@ -3046,11 +3086,11 @@
           "status": "paid",
           "reason": null,
           "allowed_cents": 220000,
-          "copay_cents": 20000,
-          "deductible_cents": 0,
-          "coinsurance_cents": 0,
-          "member_cost_cents": 20000,
-          "plan_paid_cents": 200000,
+          "copay_cents": 0,
+          "deductible_cents": 146588,
+          "coinsurance_cents": 18353,
+          "member_cost_cents": 164941,
+          "plan_paid_cents": 55059,
           "not_allowed_cents": 21000,
           "pa_id": null,
           "pa_units": 0
@@ -3061,10 +3101,10 @@
           "reason": null,
           "allowed_cents": 11963,
           "copay_cents": 0,
-          "deductible_cents": 11963,
-          "coinsurance_cents": 0,
-          "member_cost_cents": 11963,
-          "plan_paid_cents": 0,
+          "deductible_cents": 0,
+          "coinsurance_cents": 2991,
+          "member_cost_cents": 2991,
+          "plan_paid_cents": 8972,
           "not_allowed_cents": 4837,
           "pa_id": null,
           "pa_units": 0
@@ -3074,8 +3114,8 @@
         {
           "member_id": "m-3",
           "plan_year": 2025,
-          "deductible_cents": 11963,
-          "oop_cents": 31963
+          "deductible_cents": 146588,
+          "oop_cents": 167932
         }
       ]
     },
@@ -3090,12 +3130,12 @@
       "ledger_before": {
         "2025": {
           "member": {
-            "deductible_cents": 15375,
-            "oop_cents": 52375
+            "deductible_cents": 150000,
+            "oop_cents": 192344
           },
           "family": {
-            "deductible_cents": 49452,
-            "oop_cents": 105852
+            "deductible_cents": 184077,
+            "oop_cents": 248821
           }
         }
       },
@@ -3105,11 +3145,11 @@
           "status": "paid",
           "reason": null,
           "allowed_cents": 18000,
-          "copay_cents": 2500,
+          "copay_cents": 3000,
           "deductible_cents": 0,
           "coinsurance_cents": 0,
-          "member_cost_cents": 2500,
-          "plan_paid_cents": 15500,
+          "member_cost_cents": 3000,
+          "plan_paid_cents": 15000,
           "not_allowed_cents": 2500,
           "pa_id": null,
           "pa_units": 0
@@ -3120,10 +3160,10 @@
           "reason": null,
           "allowed_cents": 3412,
           "copay_cents": 0,
-          "deductible_cents": 3412,
-          "coinsurance_cents": 0,
-          "member_cost_cents": 3412,
-          "plan_paid_cents": 0,
+          "deductible_cents": 0,
+          "coinsurance_cents": 853,
+          "member_cost_cents": 853,
+          "plan_paid_cents": 2559,
           "not_allowed_cents": 788,
           "pa_id": null,
           "pa_units": 0
@@ -3133,8 +3173,8 @@
         {
           "member_id": "m-3",
           "plan_year": 2025,
-          "deductible_cents": 3412,
-          "oop_cents": 5912
+          "deductible_cents": 0,
+          "oop_cents": 3853
         }
       ]
     },
@@ -3150,11 +3190,11 @@
         "2025": {
           "member": {
             "deductible_cents": 6488,
-            "oop_cents": 15888
+            "oop_cents": 16888
           },
           "family": {
-            "deductible_cents": 52864,
-            "oop_cents": 111764
+            "deductible_cents": 184077,
+            "oop_cents": 252674
           }
         }
       },
@@ -3164,11 +3204,11 @@
           "status": "paid",
           "reason": null,
           "allowed_cents": 18000,
-          "copay_cents": 2500,
+          "copay_cents": 3000,
           "deductible_cents": 0,
           "coinsurance_cents": 0,
-          "member_cost_cents": 2500,
-          "plan_paid_cents": 15500,
+          "member_cost_cents": 3000,
+          "plan_paid_cents": 15000,
           "not_allowed_cents": 3000,
           "pa_id": null,
           "pa_units": 0
@@ -3179,7 +3219,7 @@
           "member_id": "m-2",
           "plan_year": 2025,
           "deductible_cents": 0,
-          "oop_cents": 2500
+          "oop_cents": 3000
         }
       ]
     },
@@ -3195,11 +3235,11 @@
         "2025": {
           "member": {
             "deductible_cents": 6488,
-            "oop_cents": 18388
+            "oop_cents": 19888
           },
           "family": {
-            "deductible_cents": 52864,
-            "oop_cents": 114264
+            "deductible_cents": 184077,
+            "oop_cents": 255674
           }
         }
       },
@@ -3209,11 +3249,11 @@
           "status": "paid",
           "reason": null,
           "allowed_cents": 18000,
-          "copay_cents": 2500,
+          "copay_cents": 3000,
           "deductible_cents": 0,
           "coinsurance_cents": 0,
-          "member_cost_cents": 2500,
-          "plan_paid_cents": 15500,
+          "member_cost_cents": 3000,
+          "plan_paid_cents": 15000,
           "not_allowed_cents": 2500,
           "pa_id": null,
           "pa_units": 0
@@ -3224,7 +3264,7 @@
           "member_id": "m-2",
           "plan_year": 2025,
           "deductible_cents": 0,
-          "oop_cents": 2500
+          "oop_cents": 3000
         }
       ]
     },
@@ -3239,12 +3279,12 @@
       "ledger_before": {
         "2025": {
           "member": {
-            "deductible_cents": 18787,
-            "oop_cents": 58287
+            "deductible_cents": 150000,
+            "oop_cents": 196197
           },
           "family": {
-            "deductible_cents": 52864,
-            "oop_cents": 116764
+            "deductible_cents": 184077,
+            "oop_cents": 258674
           }
         }
       },
@@ -3254,11 +3294,11 @@
           "status": "paid",
           "reason": null,
           "allowed_cents": 18000,
-          "copay_cents": 2500,
+          "copay_cents": 3000,
           "deductible_cents": 0,
           "coinsurance_cents": 0,
-          "member_cost_cents": 2500,
-          "plan_paid_cents": 15500,
+          "member_cost_cents": 3000,
+          "plan_paid_cents": 15000,
           "not_allowed_cents": 2500,
           "pa_id": null,
           "pa_units": 0
@@ -3269,10 +3309,10 @@
           "reason": null,
           "allowed_cents": 3412,
           "copay_cents": 0,
-          "deductible_cents": 3412,
-          "coinsurance_cents": 0,
-          "member_cost_cents": 3412,
-          "plan_paid_cents": 0,
+          "deductible_cents": 0,
+          "coinsurance_cents": 853,
+          "member_cost_cents": 853,
+          "plan_paid_cents": 2559,
           "not_allowed_cents": 788,
           "pa_id": null,
           "pa_units": 0
@@ -3282,8 +3322,8 @@
         {
           "member_id": "m-3",
           "plan_year": 2025,
-          "deductible_cents": 3412,
-          "oop_cents": 5912
+          "deductible_cents": 0,
+          "oop_cents": 3853
         }
       ]
     },
@@ -3299,11 +3339,11 @@
         "2025": {
           "member": {
             "deductible_cents": 27589,
-            "oop_cents": 37589
+            "oop_cents": 39589
           },
           "family": {
-            "deductible_cents": 56276,
-            "oop_cents": 122676
+            "deductible_cents": 184077,
+            "oop_cents": 262527
           }
         }
       },
@@ -3313,11 +3353,11 @@
           "status": "paid",
           "reason": null,
           "allowed_cents": 18000,
-          "copay_cents": 2500,
+          "copay_cents": 3000,
           "deductible_cents": 0,
           "coinsurance_cents": 0,
-          "member_cost_cents": 2500,
-          "plan_paid_cents": 15500,
+          "member_cost_cents": 3000,
+          "plan_paid_cents": 15000,
           "not_allowed_cents": 3500,
           "pa_id": null,
           "pa_units": 0
@@ -3342,7 +3382,7 @@
           "member_id": "m-1",
           "plan_year": 2025,
           "deductible_cents": 9138,
-          "oop_cents": 11638
+          "oop_cents": 12138
         }
       ]
     },
@@ -3357,12 +3397,12 @@
       "ledger_before": {
         "2025": {
           "member": {
-            "deductible_cents": 22199,
-            "oop_cents": 64199
+            "deductible_cents": 150000,
+            "oop_cents": 200050
           },
           "family": {
-            "deductible_cents": 65414,
-            "oop_cents": 134314
+            "deductible_cents": 193215,
+            "oop_cents": 274665
           }
         }
       },
@@ -3372,11 +3412,11 @@
           "status": "paid",
           "reason": null,
           "allowed_cents": 30000,
-          "copay_cents": 4500,
+          "copay_cents": 6000,
           "deductible_cents": 0,
           "coinsurance_cents": 0,
-          "member_cost_cents": 4500,
-          "plan_paid_cents": 25500,
+          "member_cost_cents": 6000,
+          "plan_paid_cents": 24000,
           "not_allowed_cents": 6500,
           "pa_id": null,
           "pa_units": 0
@@ -3387,7 +3427,7 @@
           "member_id": "m-3",
           "plan_year": 2025,
           "deductible_cents": 0,
-          "oop_cents": 4500
+          "oop_cents": 6000
         }
       ]
     },
@@ -3403,11 +3443,11 @@
         "2025": {
           "member": {
             "deductible_cents": 6488,
-            "oop_cents": 20888
+            "oop_cents": 22888
           },
           "family": {
-            "deductible_cents": 65414,
-            "oop_cents": 138814
+            "deductible_cents": 193215,
+            "oop_cents": 280665
           }
         }
       },
@@ -3417,11 +3457,11 @@
           "status": "paid",
           "reason": null,
           "allowed_cents": 18000,
-          "copay_cents": 2500,
+          "copay_cents": 3000,
           "deductible_cents": 0,
           "coinsurance_cents": 0,
-          "member_cost_cents": 2500,
-          "plan_paid_cents": 15500,
+          "member_cost_cents": 3000,
+          "plan_paid_cents": 15000,
           "not_allowed_cents": 3500,
           "pa_id": null,
           "pa_units": 0
@@ -3446,7 +3486,7 @@
           "member_id": "m-2",
           "plan_year": 2025,
           "deductible_cents": 9138,
-          "oop_cents": 11638
+          "oop_cents": 12138
         }
       ]
     },
@@ -3462,11 +3502,11 @@
         "2025": {
           "member": {
             "deductible_cents": 36727,
-            "oop_cents": 49227
+            "oop_cents": 51727
           },
           "family": {
-            "deductible_cents": 74552,
-            "oop_cents": 150452
+            "deductible_cents": 202353,
+            "oop_cents": 292803
           }
         }
       },
@@ -3476,11 +3516,11 @@
           "status": "paid",
           "reason": null,
           "allowed_cents": 18000,
-          "copay_cents": 2500,
+          "copay_cents": 3000,
           "deductible_cents": 0,
           "coinsurance_cents": 0,
-          "member_cost_cents": 2500,
-          "plan_paid_cents": 15500,
+          "member_cost_cents": 3000,
+          "plan_paid_cents": 15000,
           "not_allowed_cents": 3500,
           "pa_id": null,
           "pa_units": 0
@@ -3505,7 +3545,7 @@
           "member_id": "m-1",
           "plan_year": 2025,
           "deductible_cents": 8643,
-          "oop_cents": 11143
+          "oop_cents": 11643
         }
       ]
     },
@@ -3520,12 +3560,12 @@
       "ledger_before": {
         "2025": {
           "member": {
-            "deductible_cents": 22199,
-            "oop_cents": 68699
+            "deductible_cents": 150000,
+            "oop_cents": 206050
           },
           "family": {
-            "deductible_cents": 83195,
-            "oop_cents": 161595
+            "deductible_cents": 210996,
+            "oop_cents": 304446
           }
         }
       },
@@ -3535,11 +3575,11 @@
           "status": "paid",
           "reason": null,
           "allowed_cents": 18000,
-          "copay_cents": 2500,
+          "copay_cents": 3000,
           "deductible_cents": 0,
           "coinsurance_cents": 0,
-          "member_cost_cents": 2500,
-          "plan_paid_cents": 15500,
+          "member_cost_cents": 3000,
+          "plan_paid_cents": 15000,
           "not_allowed_cents": 3000,
           "pa_id": null,
           "pa_units": 0
@@ -3550,10 +3590,10 @@
           "reason": null,
           "allowed_cents": 3412,
           "copay_cents": 0,
-          "deductible_cents": 3412,
-          "coinsurance_cents": 0,
-          "member_cost_cents": 3412,
-          "plan_paid_cents": 0,
+          "deductible_cents": 0,
+          "coinsurance_cents": 853,
+          "member_cost_cents": 853,
+          "plan_paid_cents": 2559,
           "not_allowed_cents": 788,
           "pa_id": null,
           "pa_units": 0
@@ -3563,8 +3603,8 @@
         {
           "member_id": "m-3",
           "plan_year": 2025,
-          "deductible_cents": 3412,
-          "oop_cents": 5912
+          "deductible_cents": 0,
+          "oop_cents": 3853
         }
       ]
     },
@@ -3580,11 +3620,11 @@
         "2025": {
           "member": {
             "deductible_cents": 15626,
-            "oop_cents": 32526
+            "oop_cents": 35026
           },
           "family": {
-            "deductible_cents": 86607,
-            "oop_cents": 167507
+            "deductible_cents": 210996,
+            "oop_cents": 308299
           }
         }
       },
@@ -3594,11 +3634,11 @@
           "status": "paid",
           "reason": null,
           "allowed_cents": 30000,
-          "copay_cents": 4500,
+          "copay_cents": 6000,
           "deductible_cents": 0,
           "coinsurance_cents": 0,
-          "member_cost_cents": 4500,
-          "plan_paid_cents": 25500,
+          "member_cost_cents": 6000,
+          "plan_paid_cents": 24000,
           "not_allowed_cents": 4000,
           "pa_id": null,
           "pa_units": 0
@@ -3609,7 +3649,7 @@
           "member_id": "m-2",
           "plan_year": 2025,
           "deductible_cents": 0,
-          "oop_cents": 4500
+          "oop_cents": 6000
         }
       ]
     },
@@ -3625,11 +3665,11 @@
         "2025": {
           "member": {
             "deductible_cents": 45370,
-            "oop_cents": 60370
+            "oop_cents": 63370
           },
           "family": {
-            "deductible_cents": 86607,
-            "oop_cents": 172007
+            "deductible_cents": 210996,
+            "oop_cents": 314299
           }
         },
         "2026": {
@@ -3649,11 +3689,11 @@
           "status": "paid",
           "reason": null,
           "allowed_cents": 220000,
-          "copay_cents": 20000,
-          "deductible_cents": 0,
-          "coinsurance_cents": 0,
-          "member_cost_cents": 20000,
-          "plan_paid_cents": 200000,
+          "copay_cents": 0,
+          "deductible_cents": 89004,
+          "coinsurance_cents": 32749,
+          "member_cost_cents": 121753,
+          "plan_paid_cents": 98247,
           "not_allowed_cents": 48500,
           "pa_id": null,
           "pa_units": 0
@@ -3677,8 +3717,8 @@
         {
           "member_id": "m-1",
           "plan_year": 2025,
-          "deductible_cents": 0,
-          "oop_cents": 20000
+          "deductible_cents": 89004,
+          "oop_cents": 121753
         },
         {
           "member_id": "m-1",
@@ -3714,11 +3754,11 @@
           "status": "paid",
           "reason": null,
           "allowed_cents": 18000,
-          "copay_cents": 2500,
+          "copay_cents": 3000,
           "deductible_cents": 0,
           "coinsurance_cents": 0,
-          "member_cost_cents": 2500,
-          "plan_paid_cents": 15500,
+          "member_cost_cents": 3000,
+          "plan_paid_cents": 15000,
           "not_allowed_cents": 3500,
           "pa_id": null,
           "pa_units": 0
@@ -3743,7 +3783,7 @@
           "member_id": "m-3",
           "plan_year": 2026,
           "deductible_cents": 3412,
-          "oop_cents": 5912
+          "oop_cents": 6412
         }
       ]
     },
@@ -3759,11 +3799,11 @@
         "2026": {
           "member": {
             "deductible_cents": 3412,
-            "oop_cents": 5912
+            "oop_cents": 6412
           },
           "family": {
             "deductible_cents": 12550,
-            "oop_cents": 15050
+            "oop_cents": 15550
           }
         }
       },
@@ -3773,11 +3813,11 @@
           "status": "paid",
           "reason": null,
           "allowed_cents": 18000,
-          "copay_cents": 2500,
+          "copay_cents": 3000,
           "deductible_cents": 0,
           "coinsurance_cents": 0,
-          "member_cost_cents": 2500,
-          "plan_paid_cents": 15500,
+          "member_cost_cents": 3000,
+          "plan_paid_cents": 15000,
           "not_allowed_cents": 2500,
           "pa_id": null,
           "pa_units": 0
@@ -3788,7 +3828,7 @@
           "member_id": "m-3",
           "plan_year": 2026,
           "deductible_cents": 0,
-          "oop_cents": 2500
+          "oop_cents": 3000
         }
       ]
     },
@@ -3808,7 +3848,7 @@
           },
           "family": {
             "deductible_cents": 12550,
-            "oop_cents": 17550
+            "oop_cents": 18550
           }
         }
       },
@@ -3853,7 +3893,7 @@
           },
           "family": {
             "deductible_cents": 12550,
-            "oop_cents": 17550
+            "oop_cents": 18550
           }
         }
       },
@@ -3898,7 +3938,7 @@
           },
           "family": {
             "deductible_cents": 24513,
-            "oop_cents": 29513
+            "oop_cents": 30513
           }
         }
       },
@@ -3909,10 +3949,10 @@
           "reason": null,
           "allowed_cents": 150000,
           "copay_cents": 0,
-          "deductible_cents": 128899,
-          "coinsurance_cents": 4220,
-          "member_cost_cents": 133119,
-          "plan_paid_cents": 16881,
+          "deductible_cents": 150000,
+          "coinsurance_cents": 0,
+          "member_cost_cents": 150000,
+          "plan_paid_cents": 0,
           "not_allowed_cents": 22000,
           "pa_id": null,
           "pa_units": 0
@@ -3922,8 +3962,8 @@
         {
           "member_id": "m-1",
           "plan_year": 2026,
-          "deductible_cents": 128899,
-          "oop_cents": 133119
+          "deductible_cents": 150000,
+          "oop_cents": 150000
         }
       ]
     },
@@ -3938,12 +3978,12 @@
       "ledger_before": {
         "2026": {
           "member": {
-            "deductible_cents": 150000,
-            "oop_cents": 154220
+            "deductible_cents": 171101,
+            "oop_cents": 171101
           },
           "family": {
-            "deductible_cents": 153412,
-            "oop_cents": 162632
+            "deductible_cents": 174513,
+            "oop_cents": 180513
           }
         }
       },
@@ -3953,11 +3993,11 @@
           "status": "paid",
           "reason": null,
           "allowed_cents": 18000,
-          "copay_cents": 2500,
+          "copay_cents": 3000,
           "deductible_cents": 0,
           "coinsurance_cents": 0,
-          "member_cost_cents": 2500,
-          "plan_paid_cents": 15500,
+          "member_cost_cents": 3000,
+          "plan_paid_cents": 15000,
           "not_allowed_cents": 3500,
           "pa_id": null,
           "pa_units": 0
@@ -3968,7 +4008,7 @@
           "member_id": "m-1",
           "plan_year": 2026,
           "deductible_cents": 0,
-          "oop_cents": 2500
+          "oop_cents": 3000
         }
       ]
     },
@@ -3984,11 +4024,11 @@
         "2026": {
           "member": {
             "deductible_cents": 3412,
-            "oop_cents": 8412
+            "oop_cents": 9412
           },
           "family": {
-            "deductible_cents": 153412,
-            "oop_cents": 165132
+            "deductible_cents": 174513,
+            "oop_cents": 183513
           }
         }
       },
@@ -3998,11 +4038,11 @@
           "status": "paid",
           "reason": null,
           "allowed_cents": 18000,
-          "copay_cents": 2500,
+          "copay_cents": 3000,
           "deductible_cents": 0,
           "coinsurance_cents": 0,
-          "member_cost_cents": 2500,
-          "plan_paid_cents": 15500,
+          "member_cost_cents": 3000,
+          "plan_paid_cents": 15000,
           "not_allowed_cents": 2500,
           "pa_id": null,
           "pa_units": 0
@@ -4013,7 +4053,7 @@
           "member_id": "m-3",
           "plan_year": 2026,
           "deductible_cents": 0,
-          "oop_cents": 2500
+          "oop_cents": 3000
         }
       ]
     },
@@ -4032,8 +4072,8 @@
             "oop_cents": 0
           },
           "family": {
-            "deductible_cents": 153412,
-            "oop_cents": 167632
+            "deductible_cents": 174513,
+            "oop_cents": 186513
           }
         }
       },
@@ -4091,8 +4131,8 @@
             "oop_cents": 0
           },
           "family": {
-            "deductible_cents": 153412,
-            "oop_cents": 167632
+            "deductible_cents": 174513,
+            "oop_cents": 186513
           }
         }
       },
@@ -4102,11 +4142,11 @@
           "status": "paid",
           "reason": null,
           "allowed_cents": 30000,
-          "copay_cents": 5000,
+          "copay_cents": 6000,
           "deductible_cents": 0,
           "coinsurance_cents": 0,
-          "member_cost_cents": 5000,
-          "plan_paid_cents": 25000,
+          "member_cost_cents": 6000,
+          "plan_paid_cents": 24000,
           "not_allowed_cents": 4000,
           "pa_id": null,
           "pa_units": 0
@@ -4117,7 +4157,7 @@
           "member_id": "m-2",
           "plan_year": 2026,
           "deductible_cents": 0,
-          "oop_cents": 5000
+          "oop_cents": 6000
         }
       ]
     },
@@ -4133,11 +4173,11 @@
         "2026": {
           "member": {
             "deductible_cents": 3412,
-            "oop_cents": 10912
+            "oop_cents": 12412
           },
           "family": {
-            "deductible_cents": 153412,
-            "oop_cents": 172632
+            "deductible_cents": 174513,
+            "oop_cents": 192513
           }
         }
       },
@@ -4147,11 +4187,11 @@
           "status": "paid",
           "reason": null,
           "allowed_cents": 18000,
-          "copay_cents": 2500,
+          "copay_cents": 3000,
           "deductible_cents": 0,
           "coinsurance_cents": 0,
-          "member_cost_cents": 2500,
-          "plan_paid_cents": 15500,
+          "member_cost_cents": 3000,
+          "plan_paid_cents": 15000,
           "not_allowed_cents": 3500,
           "pa_id": null,
           "pa_units": 0
@@ -4162,7 +4202,7 @@
           "member_id": "m-3",
           "plan_year": 2026,
           "deductible_cents": 0,
-          "oop_cents": 2500
+          "oop_cents": 3000
         }
       ]
     },
@@ -4177,12 +4217,12 @@
       "ledger_before": {
         "2026": {
           "member": {
-            "deductible_cents": 150000,
-            "oop_cents": 156720
+            "deductible_cents": 171101,
+            "oop_cents": 174101
           },
           "family": {
-            "deductible_cents": 153412,
-            "oop_cents": 175132
+            "deductible_cents": 174513,
+            "oop_cents": 195513
           }
         }
       },
@@ -4192,11 +4232,11 @@
           "status": "paid",
           "reason": null,
           "allowed_cents": 18000,
-          "copay_cents": 2500,
+          "copay_cents": 3000,
           "deductible_cents": 0,
           "coinsurance_cents": 0,
-          "member_cost_cents": 2500,
-          "plan_paid_cents": 15500,
+          "member_cost_cents": 3000,
+          "plan_paid_cents": 15000,
           "not_allowed_cents": 4000,
           "pa_id": null,
           "pa_units": 0
@@ -4207,7 +4247,7 @@
           "member_id": "m-1",
           "plan_year": 2026,
           "deductible_cents": 0,
-          "oop_cents": 2500
+          "oop_cents": 3000
         }
       ]
     },
@@ -4222,12 +4262,12 @@
       "ledger_before": {
         "2026": {
           "member": {
-            "deductible_cents": 150000,
-            "oop_cents": 159220
+            "deductible_cents": 171101,
+            "oop_cents": 177101
           },
           "family": {
-            "deductible_cents": 153412,
-            "oop_cents": 177632
+            "deductible_cents": 174513,
+            "oop_cents": 198513
           }
         }
       },
@@ -4237,11 +4277,11 @@
           "status": "paid",
           "reason": null,
           "allowed_cents": 18000,
-          "copay_cents": 2500,
+          "copay_cents": 3000,
           "deductible_cents": 0,
           "coinsurance_cents": 0,
-          "member_cost_cents": 2500,
-          "plan_paid_cents": 15500,
+          "member_cost_cents": 3000,
+          "plan_paid_cents": 15000,
           "not_allowed_cents": 4000,
           "pa_id": null,
           "pa_units": 0
@@ -4252,10 +4292,10 @@
           "reason": null,
           "allowed_cents": 6488,
           "copay_cents": 0,
-          "deductible_cents": 0,
-          "coinsurance_cents": 1298,
-          "member_cost_cents": 1298,
-          "plan_paid_cents": 5190,
+          "deductible_cents": 6488,
+          "coinsurance_cents": 0,
+          "member_cost_cents": 6488,
+          "plan_paid_cents": 0,
           "not_allowed_cents": 1312,
           "pa_id": null,
           "pa_units": 0
@@ -4265,8 +4305,8 @@
         {
           "member_id": "m-1",
           "plan_year": 2026,
-          "deductible_cents": 0,
-          "oop_cents": 3798
+          "deductible_cents": 6488,
+          "oop_cents": 9488
         }
       ]
     },
@@ -4282,11 +4322,11 @@
         "2026": {
           "member": {
             "deductible_cents": 0,
-            "oop_cents": 5000
+            "oop_cents": 6000
           },
           "family": {
-            "deductible_cents": 153412,
-            "oop_cents": 181430
+            "deductible_cents": 181001,
+            "oop_cents": 208001
           }
         }
       },
@@ -4296,11 +4336,11 @@
           "status": "paid",
           "reason": null,
           "allowed_cents": 18000,
-          "copay_cents": 2500,
+          "copay_cents": 3000,
           "deductible_cents": 0,
           "coinsurance_cents": 0,
-          "member_cost_cents": 2500,
-          "plan_paid_cents": 15500,
+          "member_cost_cents": 3000,
+          "plan_paid_cents": 15000,
           "not_allowed_cents": 4000,
           "pa_id": null,
           "pa_units": 0
@@ -4311,7 +4351,7 @@
           "member_id": "m-2",
           "plan_year": 2026,
           "deductible_cents": 0,
-          "oop_cents": 2500
+          "oop_cents": 3000
         }
       ]
     },
@@ -4327,11 +4367,11 @@
         "2026": {
           "member": {
             "deductible_cents": 0,
-            "oop_cents": 7500
+            "oop_cents": 9000
           },
           "family": {
-            "deductible_cents": 153412,
-            "oop_cents": 183930
+            "deductible_cents": 181001,
+            "oop_cents": 211001
           }
         }
       },
@@ -4341,11 +4381,11 @@
           "status": "paid",
           "reason": null,
           "allowed_cents": 18000,
-          "copay_cents": 2500,
+          "copay_cents": 3000,
           "deductible_cents": 0,
           "coinsurance_cents": 0,
-          "member_cost_cents": 2500,
-          "plan_paid_cents": 15500,
+          "member_cost_cents": 3000,
+          "plan_paid_cents": 15000,
           "not_allowed_cents": 4000,
           "pa_id": null,
           "pa_units": 0
@@ -4370,7 +4410,7 @@
           "member_id": "m-2",
           "plan_year": 2026,
           "deductible_cents": 9138,
-          "oop_cents": 11638
+          "oop_cents": 12138
         }
       ]
     },
@@ -4386,11 +4426,11 @@
         "2026": {
           "member": {
             "deductible_cents": 9138,
-            "oop_cents": 19138
+            "oop_cents": 21138
           },
           "family": {
-            "deductible_cents": 162550,
-            "oop_cents": 195568
+            "deductible_cents": 190139,
+            "oop_cents": 223139
           }
         }
       },
@@ -4400,11 +4440,11 @@
           "status": "paid",
           "reason": null,
           "allowed_cents": 18000,
-          "copay_cents": 2500,
+          "copay_cents": 3000,
           "deductible_cents": 0,
           "coinsurance_cents": 0,
-          "member_cost_cents": 2500,
-          "plan_paid_cents": 15500,
+          "member_cost_cents": 3000,
+          "plan_paid_cents": 15000,
           "not_allowed_cents": 4000,
           "pa_id": null,
           "pa_units": 0
@@ -4429,7 +4469,7 @@
           "member_id": "m-2",
           "plan_year": 2026,
           "deductible_cents": 9138,
-          "oop_cents": 11638
+          "oop_cents": 12138
         }
       ]
     },
@@ -4444,12 +4484,12 @@
       "ledger_before": {
         "2026": {
           "member": {
-            "deductible_cents": 150000,
-            "oop_cents": 163018
+            "deductible_cents": 177589,
+            "oop_cents": 186589
           },
           "family": {
-            "deductible_cents": 171688,
-            "oop_cents": 207206
+            "deductible_cents": 199277,
+            "oop_cents": 235277
           }
         }
       },
@@ -4503,12 +4543,12 @@
       "ledger_before": {
         "2026": {
           "member": {
-            "deductible_cents": 150000,
-            "oop_cents": 163018
+            "deductible_cents": 177589,
+            "oop_cents": 186589
           },
           "family": {
-            "deductible_cents": 171688,
-            "oop_cents": 207206
+            "deductible_cents": 199277,
+            "oop_cents": 235277
           }
         }
       },
@@ -4518,11 +4558,11 @@
           "status": "paid",
           "reason": null,
           "allowed_cents": 18000,
-          "copay_cents": 2500,
+          "copay_cents": 3000,
           "deductible_cents": 0,
           "coinsurance_cents": 0,
-          "member_cost_cents": 2500,
-          "plan_paid_cents": 15500,
+          "member_cost_cents": 3000,
+          "plan_paid_cents": 15000,
           "not_allowed_cents": 4000,
           "pa_id": null,
           "pa_units": 0
@@ -4533,7 +4573,7 @@
           "member_id": "m-1",
           "plan_year": 2026,
           "deductible_cents": 0,
-          "oop_cents": 2500
+          "oop_cents": 3000
         }
       ]
     },
@@ -4548,12 +4588,12 @@
       "ledger_before": {
         "2026": {
           "member": {
-            "deductible_cents": 150000,
-            "oop_cents": 165518
+            "deductible_cents": 177589,
+            "oop_cents": 189589
           },
           "family": {
-            "deductible_cents": 171688,
-            "oop_cents": 209706
+            "deductible_cents": 199277,
+            "oop_cents": 238277
           }
         }
       },
@@ -4563,11 +4603,11 @@
           "status": "paid",
           "reason": null,
           "allowed_cents": 18000,
-          "copay_cents": 2500,
+          "copay_cents": 3000,
           "deductible_cents": 0,
           "coinsurance_cents": 0,
-          "member_cost_cents": 2500,
-          "plan_paid_cents": 15500,
+          "member_cost_cents": 3000,
+          "plan_paid_cents": 15000,
           "not_allowed_cents": 3000,
           "pa_id": null,
           "pa_units": 0
@@ -4578,10 +4618,10 @@
           "reason": null,
           "allowed_cents": 38000,
           "copay_cents": 0,
-          "deductible_cents": 0,
-          "coinsurance_cents": 7600,
-          "member_cost_cents": 7600,
-          "plan_paid_cents": 30400,
+          "deductible_cents": 22411,
+          "coinsurance_cents": 3897,
+          "member_cost_cents": 26308,
+          "plan_paid_cents": 11692,
           "not_allowed_cents": 8000,
           "pa_id": null,
           "pa_units": 0
@@ -4591,8 +4631,8 @@
         {
           "member_id": "m-1",
           "plan_year": 2026,
-          "deductible_cents": 0,
-          "oop_cents": 10100
+          "deductible_cents": 22411,
+          "oop_cents": 29308
         }
       ]
     },
@@ -4608,11 +4648,11 @@
         "2026": {
           "member": {
             "deductible_cents": 18276,
-            "oop_cents": 30776
+            "oop_cents": 33276
           },
           "family": {
-            "deductible_cents": 171688,
-            "oop_cents": 219806
+            "deductible_cents": 221688,
+            "oop_cents": 267585
           }
         }
       },
@@ -4622,11 +4662,11 @@
           "status": "paid",
           "reason": null,
           "allowed_cents": 18000,
-          "copay_cents": 2500,
+          "copay_cents": 3000,
           "deductible_cents": 0,
           "coinsurance_cents": 0,
-          "member_cost_cents": 2500,
-          "plan_paid_cents": 15500,
+          "member_cost_cents": 3000,
+          "plan_paid_cents": 15000,
           "not_allowed_cents": 4000,
           "pa_id": null,
           "pa_units": 0
@@ -4637,7 +4677,7 @@
           "member_id": "m-2",
           "plan_year": 2026,
           "deductible_cents": 0,
-          "oop_cents": 2500
+          "oop_cents": 3000
         }
       ]
     },
@@ -4653,11 +4693,11 @@
         "2026": {
           "member": {
             "deductible_cents": 3412,
-            "oop_cents": 13412
+            "oop_cents": 15412
           },
           "family": {
-            "deductible_cents": 171688,
-            "oop_cents": 222306
+            "deductible_cents": 221688,
+            "oop_cents": 270585
           }
         }
       },
@@ -4667,11 +4707,11 @@
           "status": "paid",
           "reason": null,
           "allowed_cents": 18000,
-          "copay_cents": 2500,
+          "copay_cents": 3000,
           "deductible_cents": 0,
           "coinsurance_cents": 0,
-          "member_cost_cents": 2500,
-          "plan_paid_cents": 15500,
+          "member_cost_cents": 3000,
+          "plan_paid_cents": 15000,
           "not_allowed_cents": 4000,
           "pa_id": null,
           "pa_units": 0
@@ -4682,7 +4722,7 @@
           "member_id": "m-3",
           "plan_year": 2026,
           "deductible_cents": 0,
-          "oop_cents": 2500
+          "oop_cents": 3000
         }
       ]
     },
@@ -4698,11 +4738,11 @@
         "2026": {
           "member": {
             "deductible_cents": 18276,
-            "oop_cents": 33276
+            "oop_cents": 36276
           },
           "family": {
-            "deductible_cents": 171688,
-            "oop_cents": 224806
+            "deductible_cents": 221688,
+            "oop_cents": 273585
           }
         }
       },
@@ -4712,11 +4752,11 @@
           "status": "paid",
           "reason": null,
           "allowed_cents": 15000,
-          "copay_cents": 3500,
+          "copay_cents": 3000,
           "deductible_cents": 0,
           "coinsurance_cents": 0,
-          "member_cost_cents": 3500,
-          "plan_paid_cents": 11500,
+          "member_cost_cents": 3000,
+          "plan_paid_cents": 12000,
           "not_allowed_cents": 1500,
           "pa_id": "pa-2",
           "pa_units": 1
@@ -4726,11 +4766,11 @@
           "status": "paid",
           "reason": null,
           "allowed_cents": 15000,
-          "copay_cents": 3500,
+          "copay_cents": 3000,
           "deductible_cents": 0,
           "coinsurance_cents": 0,
-          "member_cost_cents": 3500,
-          "plan_paid_cents": 11500,
+          "member_cost_cents": 3000,
+          "plan_paid_cents": 12000,
           "not_allowed_cents": 1500,
           "pa_id": "pa-2",
           "pa_units": 1
@@ -4740,11 +4780,11 @@
           "status": "paid",
           "reason": null,
           "allowed_cents": 15000,
-          "copay_cents": 3500,
+          "copay_cents": 3000,
           "deductible_cents": 0,
           "coinsurance_cents": 0,
-          "member_cost_cents": 3500,
-          "plan_paid_cents": 11500,
+          "member_cost_cents": 3000,
+          "plan_paid_cents": 12000,
           "not_allowed_cents": 1500,
           "pa_id": "pa-2",
           "pa_units": 1
@@ -4754,11 +4794,11 @@
           "status": "paid",
           "reason": null,
           "allowed_cents": 15000,
-          "copay_cents": 3500,
+          "copay_cents": 3000,
           "deductible_cents": 0,
           "coinsurance_cents": 0,
-          "member_cost_cents": 3500,
-          "plan_paid_cents": 11500,
+          "member_cost_cents": 3000,
+          "plan_paid_cents": 12000,
           "not_allowed_cents": 1500,
           "pa_id": "pa-2",
           "pa_units": 1
@@ -4769,7 +4809,7 @@
           "member_id": "m-2",
           "plan_year": 2026,
           "deductible_cents": 0,
-          "oop_cents": 14000
+          "oop_cents": 12000
         }
       ]
     },
@@ -4785,11 +4825,11 @@
         "2026": {
           "member": {
             "deductible_cents": 3412,
-            "oop_cents": 15912
+            "oop_cents": 18412
           },
           "family": {
-            "deductible_cents": 171688,
-            "oop_cents": 238806
+            "deductible_cents": 221688,
+            "oop_cents": 285585
           }
         }
       },
@@ -4799,11 +4839,11 @@
           "status": "paid",
           "reason": null,
           "allowed_cents": 30000,
-          "copay_cents": 5000,
+          "copay_cents": 6000,
           "deductible_cents": 0,
           "coinsurance_cents": 0,
-          "member_cost_cents": 5000,
-          "plan_paid_cents": 25000,
+          "member_cost_cents": 6000,
+          "plan_paid_cents": 24000,
           "not_allowed_cents": 3500,
           "pa_id": null,
           "pa_units": 0
@@ -4828,7 +4868,7 @@
           "member_id": "m-3",
           "plan_year": 2026,
           "deductible_cents": 11963,
-          "oop_cents": 16963
+          "oop_cents": 17963
         }
       ]
     },
@@ -4844,11 +4884,11 @@
         "2026": {
           "member": {
             "deductible_cents": 15375,
-            "oop_cents": 32875
+            "oop_cents": 36375
           },
           "family": {
-            "deductible_cents": 183651,
-            "oop_cents": 255769
+            "deductible_cents": 233651,
+            "oop_cents": 303548
           }
         }
       },
@@ -4858,11 +4898,11 @@
           "status": "paid",
           "reason": null,
           "allowed_cents": 18000,
-          "copay_cents": 2500,
+          "copay_cents": 3000,
           "deductible_cents": 0,
           "coinsurance_cents": 0,
-          "member_cost_cents": 2500,
-          "plan_paid_cents": 15500,
+          "member_cost_cents": 3000,
+          "plan_paid_cents": 15000,
           "not_allowed_cents": 3500,
           "pa_id": null,
           "pa_units": 0
@@ -4873,7 +4913,7 @@
           "member_id": "m-3",
           "plan_year": 2026,
           "deductible_cents": 0,
-          "oop_cents": 2500
+          "oop_cents": 3000
         }
       ]
     },
@@ -4889,11 +4929,11 @@
         "2026": {
           "member": {
             "deductible_cents": 15375,
-            "oop_cents": 35375
+            "oop_cents": 39375
           },
           "family": {
-            "deductible_cents": 183651,
-            "oop_cents": 258269
+            "deductible_cents": 233651,
+            "oop_cents": 306548
           }
         }
       },
@@ -4903,11 +4943,11 @@
           "status": "paid",
           "reason": null,
           "allowed_cents": 15000,
-          "copay_cents": 3500,
+          "copay_cents": 3000,
           "deductible_cents": 0,
           "coinsurance_cents": 0,
-          "member_cost_cents": 3500,
-          "plan_paid_cents": 11500,
+          "member_cost_cents": 3000,
+          "plan_paid_cents": 12000,
           "not_allowed_cents": 1500,
           "pa_id": "pa-3",
           "pa_units": 1
@@ -4917,11 +4957,11 @@
           "status": "paid",
           "reason": null,
           "allowed_cents": 15000,
-          "copay_cents": 3500,
+          "copay_cents": 3000,
           "deductible_cents": 0,
           "coinsurance_cents": 0,
-          "member_cost_cents": 3500,
-          "plan_paid_cents": 11500,
+          "member_cost_cents": 3000,
+          "plan_paid_cents": 12000,
           "not_allowed_cents": 1500,
           "pa_id": "pa-3",
           "pa_units": 1
@@ -4931,11 +4971,11 @@
           "status": "paid",
           "reason": null,
           "allowed_cents": 15000,
-          "copay_cents": 3500,
+          "copay_cents": 3000,
           "deductible_cents": 0,
           "coinsurance_cents": 0,
-          "member_cost_cents": 3500,
-          "plan_paid_cents": 11500,
+          "member_cost_cents": 3000,
+          "plan_paid_cents": 12000,
           "not_allowed_cents": 1500,
           "pa_id": "pa-3",
           "pa_units": 1
@@ -4945,11 +4985,11 @@
           "status": "paid",
           "reason": null,
           "allowed_cents": 15000,
-          "copay_cents": 3500,
+          "copay_cents": 3000,
           "deductible_cents": 0,
           "coinsurance_cents": 0,
-          "member_cost_cents": 3500,
-          "plan_paid_cents": 11500,
+          "member_cost_cents": 3000,
+          "plan_paid_cents": 12000,
           "not_allowed_cents": 1500,
           "pa_id": "pa-3",
           "pa_units": 1
@@ -4960,7 +5000,7 @@
           "member_id": "m-3",
           "plan_year": 2026,
           "deductible_cents": 0,
-          "oop_cents": 14000
+          "oop_cents": 12000
         }
       ]
     },
@@ -4976,11 +5016,11 @@
         "2026": {
           "member": {
             "deductible_cents": 18276,
-            "oop_cents": 47276
+            "oop_cents": 48276
           },
           "family": {
-            "deductible_cents": 183651,
-            "oop_cents": 272269
+            "deductible_cents": 233651,
+            "oop_cents": 318548
           }
         }
       },
@@ -4990,11 +5030,11 @@
           "status": "paid",
           "reason": null,
           "allowed_cents": 15000,
-          "copay_cents": 3500,
+          "copay_cents": 3000,
           "deductible_cents": 0,
           "coinsurance_cents": 0,
-          "member_cost_cents": 3500,
-          "plan_paid_cents": 11500,
+          "member_cost_cents": 3000,
+          "plan_paid_cents": 12000,
           "not_allowed_cents": 1500,
           "pa_id": "pa-2",
           "pa_units": 1
@@ -5004,11 +5044,11 @@
           "status": "paid",
           "reason": null,
           "allowed_cents": 15000,
-          "copay_cents": 3500,
+          "copay_cents": 3000,
           "deductible_cents": 0,
           "coinsurance_cents": 0,
-          "member_cost_cents": 3500,
-          "plan_paid_cents": 11500,
+          "member_cost_cents": 3000,
+          "plan_paid_cents": 12000,
           "not_allowed_cents": 1500,
           "pa_id": "pa-2",
           "pa_units": 1
@@ -5018,11 +5058,11 @@
           "status": "paid",
           "reason": null,
           "allowed_cents": 15000,
-          "copay_cents": 3500,
+          "copay_cents": 3000,
           "deductible_cents": 0,
           "coinsurance_cents": 0,
-          "member_cost_cents": 3500,
-          "plan_paid_cents": 11500,
+          "member_cost_cents": 3000,
+          "plan_paid_cents": 12000,
           "not_allowed_cents": 1500,
           "pa_id": "pa-2",
           "pa_units": 1
@@ -5032,11 +5072,11 @@
           "status": "paid",
           "reason": null,
           "allowed_cents": 15000,
-          "copay_cents": 3500,
+          "copay_cents": 3000,
           "deductible_cents": 0,
           "coinsurance_cents": 0,
-          "member_cost_cents": 3500,
-          "plan_paid_cents": 11500,
+          "member_cost_cents": 3000,
+          "plan_paid_cents": 12000,
           "not_allowed_cents": 1500,
           "pa_id": "pa-2",
           "pa_units": 1
@@ -5047,7 +5087,7 @@
           "member_id": "m-2",
           "plan_year": 2026,
           "deductible_cents": 0,
-          "oop_cents": 14000
+          "oop_cents": 12000
         }
       ]
     },
@@ -5063,11 +5103,11 @@
         "2026": {
           "member": {
             "deductible_cents": 15375,
-            "oop_cents": 49375
+            "oop_cents": 51375
           },
           "family": {
-            "deductible_cents": 183651,
-            "oop_cents": 286269
+            "deductible_cents": 233651,
+            "oop_cents": 330548
           }
         }
       },
@@ -5077,11 +5117,11 @@
           "status": "paid",
           "reason": null,
           "allowed_cents": 15000,
-          "copay_cents": 3500,
+          "copay_cents": 3000,
           "deductible_cents": 0,
           "coinsurance_cents": 0,
-          "member_cost_cents": 3500,
-          "plan_paid_cents": 11500,
+          "member_cost_cents": 3000,
+          "plan_paid_cents": 12000,
           "not_allowed_cents": 1500,
           "pa_id": "pa-3",
           "pa_units": 1
@@ -5106,7 +5146,7 @@
           "member_id": "m-3",
           "plan_year": 2026,
           "deductible_cents": 0,
-          "oop_cents": 3500
+          "oop_cents": 3000
         }
       ]
     },
@@ -5122,11 +5162,11 @@
         "2026": {
           "member": {
             "deductible_cents": 15375,
-            "oop_cents": 52875
+            "oop_cents": 54375
           },
           "family": {
-            "deductible_cents": 183651,
-            "oop_cents": 289769
+            "deductible_cents": 233651,
+            "oop_cents": 333548
           }
         }
       },
@@ -5136,11 +5176,11 @@
           "status": "paid",
           "reason": null,
           "allowed_cents": 18000,
-          "copay_cents": 2500,
+          "copay_cents": 3000,
           "deductible_cents": 0,
           "coinsurance_cents": 0,
-          "member_cost_cents": 2500,
-          "plan_paid_cents": 15500,
+          "member_cost_cents": 3000,
+          "plan_paid_cents": 15000,
           "not_allowed_cents": 3500,
           "pa_id": null,
           "pa_units": 0
@@ -5151,7 +5191,7 @@
           "member_id": "m-3",
           "plan_year": 2026,
           "deductible_cents": 0,
-          "oop_cents": 2500
+          "oop_cents": 3000
         }
       ]
     }
@@ -5160,14 +5200,14 @@
     {
       "member_id": "m-1",
       "plan_year": 2025,
-      "deductible_cents": 45370,
-      "oop_cents": 80370
+      "deductible_cents": 134374,
+      "oop_cents": 185123
     },
     {
       "member_id": "m-1",
       "plan_year": 2026,
-      "deductible_cents": 150000,
-      "oop_cents": 175618
+      "deductible_cents": 200000,
+      "oop_cents": 218897
     },
     {
       "member_id": "m-1",
@@ -5179,13 +5219,13 @@
       "member_id": "m-2",
       "plan_year": 2025,
       "deductible_cents": 15626,
-      "oop_cents": 37026
+      "oop_cents": 41026
     },
     {
       "member_id": "m-2",
       "plan_year": 2026,
       "deductible_cents": 18276,
-      "oop_cents": 61276
+      "oop_cents": 60276
     },
     {
       "member_id": "m-2",
@@ -5196,14 +5236,14 @@
     {
       "member_id": "m-3",
       "plan_year": 2025,
-      "deductible_cents": 25611,
-      "oop_cents": 74611
+      "deductible_cents": 150000,
+      "oop_cents": 209903
     },
     {
       "member_id": "m-3",
       "plan_year": 2026,
       "deductible_cents": 15375,
-      "oop_cents": 55375
+      "oop_cents": 57375
     },
     {
       "member_id": "m-3",
@@ -5704,12 +5744,12 @@
       "member_id": "m-3",
       "at": "2025-02-03T20:03:00-05:00",
       "title": "Explanation of benefits available",
-      "body": "Explanation of benefits version 1 for claim cl-h1 (member m-3) is available: member cost $25.00, plan paid $155.00.",
+      "body": "Explanation of benefits version 1 for claim cl-h1 (member m-3) is available: member cost $30.00, plan paid $150.00.",
       "fields": {
         "claim_id": "cl-h1",
         "eob_version": 1,
-        "member_cost_cents": 2500,
-        "plan_paid_cents": 15500
+        "member_cost_cents": 3000,
+        "plan_paid_cents": 15000
       }
     },
     {
@@ -5723,12 +5763,12 @@
       "member_id": "m-3",
       "at": "2025-02-03T20:03:00-05:00",
       "title": "Explanation of benefits available",
-      "body": "Explanation of benefits version 1 for claim cl-h1 (member m-3) is available: member cost $25.00, plan paid $155.00.",
+      "body": "Explanation of benefits version 1 for claim cl-h1 (member m-3) is available: member cost $30.00, plan paid $150.00.",
       "fields": {
         "claim_id": "cl-h1",
         "eob_version": 1,
-        "member_cost_cents": 2500,
-        "plan_paid_cents": 15500
+        "member_cost_cents": 3000,
+        "plan_paid_cents": 15000
       }
     },
     {
@@ -5742,12 +5782,12 @@
       "member_id": "m-3",
       "at": "2025-02-03T20:03:00-05:00",
       "title": "Explanation of benefits available",
-      "body": "Explanation of benefits version 1 for claim cl-h1 (member m-3) is available: member cost $25.00, plan paid $155.00.",
+      "body": "Explanation of benefits version 1 for claim cl-h1 (member m-3) is available: member cost $30.00, plan paid $150.00.",
       "fields": {
         "claim_id": "cl-h1",
         "eob_version": 1,
-        "member_cost_cents": 2500,
-        "plan_paid_cents": 15500
+        "member_cost_cents": 3000,
+        "plan_paid_cents": 15000
       }
     },
     {
@@ -5761,12 +5801,12 @@
       "member_id": "m-3",
       "at": "2025-02-03T20:03:00-05:00",
       "title": "Explanation of benefits available",
-      "body": "Explanation of benefits version 1 for claim cl-h2 (member m-3) is available: member cost $45.00, plan paid $255.00.",
+      "body": "Explanation of benefits version 1 for claim cl-h2 (member m-3) is available: member cost $60.00, plan paid $240.00.",
       "fields": {
         "claim_id": "cl-h2",
         "eob_version": 1,
-        "member_cost_cents": 4500,
-        "plan_paid_cents": 25500
+        "member_cost_cents": 6000,
+        "plan_paid_cents": 24000
       }
     },
     {
@@ -5780,12 +5820,12 @@
       "member_id": "m-3",
       "at": "2025-02-03T20:03:00-05:00",
       "title": "Explanation of benefits available",
-      "body": "Explanation of benefits version 1 for claim cl-h2 (member m-3) is available: member cost $45.00, plan paid $255.00.",
+      "body": "Explanation of benefits version 1 for claim cl-h2 (member m-3) is available: member cost $60.00, plan paid $240.00.",
       "fields": {
         "claim_id": "cl-h2",
         "eob_version": 1,
-        "member_cost_cents": 4500,
-        "plan_paid_cents": 25500
+        "member_cost_cents": 6000,
+        "plan_paid_cents": 24000
       }
     },
     {
@@ -5799,12 +5839,12 @@
       "member_id": "m-3",
       "at": "2025-02-03T20:03:00-05:00",
       "title": "Explanation of benefits available",
-      "body": "Explanation of benefits version 1 for claim cl-h2 (member m-3) is available: member cost $45.00, plan paid $255.00.",
+      "body": "Explanation of benefits version 1 for claim cl-h2 (member m-3) is available: member cost $60.00, plan paid $240.00.",
       "fields": {
         "claim_id": "cl-h2",
         "eob_version": 1,
-        "member_cost_cents": 4500,
-        "plan_paid_cents": 25500
+        "member_cost_cents": 6000,
+        "plan_paid_cents": 24000
       }
     },
     {
@@ -5856,12 +5896,12 @@
       "member_id": "m-2",
       "at": "2025-03-02T23:59:00-05:00",
       "title": "Explanation of benefits available",
-      "body": "Explanation of benefits version 1 for claim cl-h4 (member m-2) is available: member cost $89.88, plan paid $155.00.",
+      "body": "Explanation of benefits version 1 for claim cl-h4 (member m-2) is available: member cost $94.88, plan paid $150.00.",
       "fields": {
         "claim_id": "cl-h4",
         "eob_version": 1,
-        "member_cost_cents": 8988,
-        "plan_paid_cents": 15500
+        "member_cost_cents": 9488,
+        "plan_paid_cents": 15000
       }
     },
     {
@@ -5989,12 +6029,12 @@
       "member_id": "m-1",
       "at": "2025-03-11T18:47:00-04:00",
       "title": "Explanation of benefits available",
-      "body": "Explanation of benefits version 1 for claim cl-h5 (member m-1) is available: member cost $89.88, plan paid $155.00.",
+      "body": "Explanation of benefits version 1 for claim cl-h5 (member m-1) is available: member cost $94.88, plan paid $150.00.",
       "fields": {
         "claim_id": "cl-h5",
         "eob_version": 1,
-        "member_cost_cents": 8988,
-        "plan_paid_cents": 15500
+        "member_cost_cents": 9488,
+        "plan_paid_cents": 15000
       }
     },
     {
@@ -6008,12 +6048,12 @@
       "member_id": "m-1",
       "at": "2025-03-11T18:47:00-04:00",
       "title": "Explanation of benefits available",
-      "body": "Explanation of benefits version 1 for claim cl-h5 (member m-1) is available: member cost $89.88, plan paid $155.00.",
+      "body": "Explanation of benefits version 1 for claim cl-h5 (member m-1) is available: member cost $94.88, plan paid $150.00.",
       "fields": {
         "claim_id": "cl-h5",
         "eob_version": 1,
-        "member_cost_cents": 8988,
-        "plan_paid_cents": 15500
+        "member_cost_cents": 9488,
+        "plan_paid_cents": 15000
       }
     },
     {
@@ -6065,12 +6105,12 @@
       "member_id": "m-2",
       "at": "2025-03-24T23:59:00-04:00",
       "title": "Explanation of benefits available",
-      "body": "Explanation of benefits version 1 for claim cl-h7 (member m-2) is available: member cost $25.00, plan paid $155.00.",
+      "body": "Explanation of benefits version 1 for claim cl-h7 (member m-2) is available: member cost $30.00, plan paid $150.00.",
       "fields": {
         "claim_id": "cl-h7",
         "eob_version": 1,
-        "member_cost_cents": 2500,
-        "plan_paid_cents": 15500
+        "member_cost_cents": 3000,
+        "plan_paid_cents": 15000
       }
     },
     {
@@ -6122,12 +6162,12 @@
       "member_id": "m-3",
       "at": "2025-04-24T23:59:00-04:00",
       "title": "Explanation of benefits available",
-      "body": "Explanation of benefits version 1 for claim cl-h9 (member m-3) is available: member cost $25.00, plan paid $155.00.",
+      "body": "Explanation of benefits version 1 for claim cl-h9 (member m-3) is available: member cost $30.00, plan paid $150.00.",
       "fields": {
         "claim_id": "cl-h9",
         "eob_version": 1,
-        "member_cost_cents": 2500,
-        "plan_paid_cents": 15500
+        "member_cost_cents": 3000,
+        "plan_paid_cents": 15000
       }
     },
     {
@@ -6141,12 +6181,12 @@
       "member_id": "m-3",
       "at": "2025-04-24T23:59:00-04:00",
       "title": "Explanation of benefits available",
-      "body": "Explanation of benefits version 1 for claim cl-h9 (member m-3) is available: member cost $25.00, plan paid $155.00.",
+      "body": "Explanation of benefits version 1 for claim cl-h9 (member m-3) is available: member cost $30.00, plan paid $150.00.",
       "fields": {
         "claim_id": "cl-h9",
         "eob_version": 1,
-        "member_cost_cents": 2500,
-        "plan_paid_cents": 15500
+        "member_cost_cents": 3000,
+        "plan_paid_cents": 15000
       }
     },
     {
@@ -6160,12 +6200,12 @@
       "member_id": "m-3",
       "at": "2025-04-24T23:59:00-04:00",
       "title": "Explanation of benefits available",
-      "body": "Explanation of benefits version 1 for claim cl-h9 (member m-3) is available: member cost $25.00, plan paid $155.00.",
+      "body": "Explanation of benefits version 1 for claim cl-h9 (member m-3) is available: member cost $30.00, plan paid $150.00.",
       "fields": {
         "claim_id": "cl-h9",
         "eob_version": 1,
-        "member_cost_cents": 2500,
-        "plan_paid_cents": 15500
+        "member_cost_cents": 3000,
+        "plan_paid_cents": 15000
       }
     },
     {
@@ -6179,12 +6219,12 @@
       "member_id": "m-3",
       "at": "2025-05-30T23:59:00-04:00",
       "title": "Explanation of benefits available",
-      "body": "Explanation of benefits version 1 for claim cl-h10 (member m-3) is available: member cost $25.00, plan paid $155.00.",
+      "body": "Explanation of benefits version 1 for claim cl-h10 (member m-3) is available: member cost $30.00, plan paid $150.00.",
       "fields": {
         "claim_id": "cl-h10",
         "eob_version": 1,
-        "member_cost_cents": 2500,
-        "plan_paid_cents": 15500
+        "member_cost_cents": 3000,
+        "plan_paid_cents": 15000
       }
     },
     {
@@ -6198,12 +6238,12 @@
       "member_id": "m-3",
       "at": "2025-05-30T23:59:00-04:00",
       "title": "Explanation of benefits available",
-      "body": "Explanation of benefits version 1 for claim cl-h10 (member m-3) is available: member cost $25.00, plan paid $155.00.",
+      "body": "Explanation of benefits version 1 for claim cl-h10 (member m-3) is available: member cost $30.00, plan paid $150.00.",
       "fields": {
         "claim_id": "cl-h10",
         "eob_version": 1,
-        "member_cost_cents": 2500,
-        "plan_paid_cents": 15500
+        "member_cost_cents": 3000,
+        "plan_paid_cents": 15000
       }
     },
     {
@@ -6217,12 +6257,12 @@
       "member_id": "m-3",
       "at": "2025-05-30T23:59:00-04:00",
       "title": "Explanation of benefits available",
-      "body": "Explanation of benefits version 1 for claim cl-h10 (member m-3) is available: member cost $25.00, plan paid $155.00.",
+      "body": "Explanation of benefits version 1 for claim cl-h10 (member m-3) is available: member cost $30.00, plan paid $150.00.",
       "fields": {
         "claim_id": "cl-h10",
         "eob_version": 1,
-        "member_cost_cents": 2500,
-        "plan_paid_cents": 15500
+        "member_cost_cents": 3000,
+        "plan_paid_cents": 15000
       }
     },
     {
@@ -6236,12 +6276,12 @@
       "member_id": "m-1",
       "at": "2025-06-01T23:59:00-04:00",
       "title": "Explanation of benefits available",
-      "body": "Explanation of benefits version 1 for claim cl-h8 (member m-1) is available: member cost $25.00, plan paid $155.00.",
+      "body": "Explanation of benefits version 1 for claim cl-h8 (member m-1) is available: member cost $30.00, plan paid $150.00.",
       "fields": {
         "claim_id": "cl-h8",
         "eob_version": 1,
-        "member_cost_cents": 2500,
-        "plan_paid_cents": 15500
+        "member_cost_cents": 3000,
+        "plan_paid_cents": 15000
       }
     },
     {
@@ -6255,12 +6295,12 @@
       "member_id": "m-1",
       "at": "2025-06-01T23:59:00-04:00",
       "title": "Explanation of benefits available",
-      "body": "Explanation of benefits version 1 for claim cl-h8 (member m-1) is available: member cost $25.00, plan paid $155.00.",
+      "body": "Explanation of benefits version 1 for claim cl-h8 (member m-1) is available: member cost $30.00, plan paid $150.00.",
       "fields": {
         "claim_id": "cl-h8",
         "eob_version": 1,
-        "member_cost_cents": 2500,
-        "plan_paid_cents": 15500
+        "member_cost_cents": 3000,
+        "plan_paid_cents": 15000
       }
     },
     {
@@ -6430,12 +6470,12 @@
       "member_id": "m-1",
       "at": "2025-07-27T23:59:00-04:00",
       "title": "Explanation of benefits available",
-      "body": "Explanation of benefits version 1 for claim cl-h13 (member m-1) is available: member cost $116.38, plan paid $155.00.",
+      "body": "Explanation of benefits version 1 for claim cl-h13 (member m-1) is available: member cost $121.38, plan paid $150.00.",
       "fields": {
         "claim_id": "cl-h13",
         "eob_version": 1,
-        "member_cost_cents": 11638,
-        "plan_paid_cents": 15500
+        "member_cost_cents": 12138,
+        "plan_paid_cents": 15000
       }
     },
     {
@@ -6449,12 +6489,12 @@
       "member_id": "m-1",
       "at": "2025-07-27T23:59:00-04:00",
       "title": "Explanation of benefits available",
-      "body": "Explanation of benefits version 1 for claim cl-h13 (member m-1) is available: member cost $116.38, plan paid $155.00.",
+      "body": "Explanation of benefits version 1 for claim cl-h13 (member m-1) is available: member cost $121.38, plan paid $150.00.",
       "fields": {
         "claim_id": "cl-h13",
         "eob_version": 1,
-        "member_cost_cents": 11638,
-        "plan_paid_cents": 15500
+        "member_cost_cents": 12138,
+        "plan_paid_cents": 15000
       }
     },
     {
@@ -6468,12 +6508,12 @@
       "member_id": "m-1",
       "at": "2025-08-02T23:59:00-04:00",
       "title": "Explanation of benefits available",
-      "body": "Explanation of benefits version 1 for claim cl-h14 (member m-1) is available: member cost $25.00, plan paid $155.00.",
+      "body": "Explanation of benefits version 1 for claim cl-h14 (member m-1) is available: member cost $30.00, plan paid $150.00.",
       "fields": {
         "claim_id": "cl-h14",
         "eob_version": 1,
-        "member_cost_cents": 2500,
-        "plan_paid_cents": 15500
+        "member_cost_cents": 3000,
+        "plan_paid_cents": 15000
       }
     },
     {
@@ -6487,12 +6527,12 @@
       "member_id": "m-1",
       "at": "2025-08-02T23:59:00-04:00",
       "title": "Explanation of benefits available",
-      "body": "Explanation of benefits version 1 for claim cl-h14 (member m-1) is available: member cost $25.00, plan paid $155.00.",
+      "body": "Explanation of benefits version 1 for claim cl-h14 (member m-1) is available: member cost $30.00, plan paid $150.00.",
       "fields": {
         "claim_id": "cl-h14",
         "eob_version": 1,
-        "member_cost_cents": 2500,
-        "plan_paid_cents": 15500
+        "member_cost_cents": 3000,
+        "plan_paid_cents": 15000
       }
     },
     {
@@ -6506,12 +6546,12 @@
       "member_id": "m-3",
       "at": "2025-08-09T23:59:00-04:00",
       "title": "Explanation of benefits available",
-      "body": "Explanation of benefits version 1 for claim cl-h15 (member m-3) is available: member cost $59.12, plan paid $155.00.",
+      "body": "Explanation of benefits version 1 for claim cl-h15 (member m-3) is available: member cost $64.12, plan paid $150.00.",
       "fields": {
         "claim_id": "cl-h15",
         "eob_version": 1,
-        "member_cost_cents": 5912,
-        "plan_paid_cents": 15500
+        "member_cost_cents": 6412,
+        "plan_paid_cents": 15000
       }
     },
     {
@@ -6525,12 +6565,12 @@
       "member_id": "m-3",
       "at": "2025-08-09T23:59:00-04:00",
       "title": "Explanation of benefits available",
-      "body": "Explanation of benefits version 1 for claim cl-h15 (member m-3) is available: member cost $59.12, plan paid $155.00.",
+      "body": "Explanation of benefits version 1 for claim cl-h15 (member m-3) is available: member cost $64.12, plan paid $150.00.",
       "fields": {
         "claim_id": "cl-h15",
         "eob_version": 1,
-        "member_cost_cents": 5912,
-        "plan_paid_cents": 15500
+        "member_cost_cents": 6412,
+        "plan_paid_cents": 15000
       }
     },
     {
@@ -6544,12 +6584,12 @@
       "member_id": "m-3",
       "at": "2025-08-09T23:59:00-04:00",
       "title": "Explanation of benefits available",
-      "body": "Explanation of benefits version 1 for claim cl-h15 (member m-3) is available: member cost $59.12, plan paid $155.00.",
+      "body": "Explanation of benefits version 1 for claim cl-h15 (member m-3) is available: member cost $64.12, plan paid $150.00.",
       "fields": {
         "claim_id": "cl-h15",
         "eob_version": 1,
-        "member_cost_cents": 5912,
-        "plan_paid_cents": 15500
+        "member_cost_cents": 6412,
+        "plan_paid_cents": 15000
       }
     },
     {
@@ -6563,12 +6603,12 @@
       "member_id": "m-3",
       "at": "2025-08-17T23:59:00-04:00",
       "title": "Explanation of benefits available",
-      "body": "Explanation of benefits version 1 for claim cl-h16 (member m-3) is available: member cost $25.00, plan paid $155.00.",
+      "body": "Explanation of benefits version 1 for claim cl-h16 (member m-3) is available: member cost $30.00, plan paid $150.00.",
       "fields": {
         "claim_id": "cl-h16",
         "eob_version": 1,
-        "member_cost_cents": 2500,
-        "plan_paid_cents": 15500
+        "member_cost_cents": 3000,
+        "plan_paid_cents": 15000
       }
     },
     {
@@ -6582,12 +6622,12 @@
       "member_id": "m-3",
       "at": "2025-08-17T23:59:00-04:00",
       "title": "Explanation of benefits available",
-      "body": "Explanation of benefits version 1 for claim cl-h16 (member m-3) is available: member cost $25.00, plan paid $155.00.",
+      "body": "Explanation of benefits version 1 for claim cl-h16 (member m-3) is available: member cost $30.00, plan paid $150.00.",
       "fields": {
         "claim_id": "cl-h16",
         "eob_version": 1,
-        "member_cost_cents": 2500,
-        "plan_paid_cents": 15500
+        "member_cost_cents": 3000,
+        "plan_paid_cents": 15000
       }
     },
     {
@@ -6601,12 +6641,12 @@
       "member_id": "m-3",
       "at": "2025-08-17T23:59:00-04:00",
       "title": "Explanation of benefits available",
-      "body": "Explanation of benefits version 1 for claim cl-h16 (member m-3) is available: member cost $25.00, plan paid $155.00.",
+      "body": "Explanation of benefits version 1 for claim cl-h16 (member m-3) is available: member cost $30.00, plan paid $150.00.",
       "fields": {
         "claim_id": "cl-h16",
         "eob_version": 1,
-        "member_cost_cents": 2500,
-        "plan_paid_cents": 15500
+        "member_cost_cents": 3000,
+        "plan_paid_cents": 15000
       }
     },
     {
@@ -6734,12 +6774,12 @@
       "member_id": "m-3",
       "at": "2025-08-28T18:56:00-04:00",
       "title": "Explanation of benefits available",
-      "body": "Explanation of benefits version 1 for claim cl-h17 (member m-3) is available: member cost $319.63, plan paid $2000.00.",
+      "body": "Explanation of benefits version 1 for claim cl-h17 (member m-3) is available: member cost $1679.32, plan paid $640.31.",
       "fields": {
         "claim_id": "cl-h17",
         "eob_version": 1,
-        "member_cost_cents": 31963,
-        "plan_paid_cents": 200000
+        "member_cost_cents": 167932,
+        "plan_paid_cents": 64031
       }
     },
     {
@@ -6753,12 +6793,12 @@
       "member_id": "m-3",
       "at": "2025-08-28T18:56:00-04:00",
       "title": "Explanation of benefits available",
-      "body": "Explanation of benefits version 1 for claim cl-h17 (member m-3) is available: member cost $319.63, plan paid $2000.00.",
+      "body": "Explanation of benefits version 1 for claim cl-h17 (member m-3) is available: member cost $1679.32, plan paid $640.31.",
       "fields": {
         "claim_id": "cl-h17",
         "eob_version": 1,
-        "member_cost_cents": 31963,
-        "plan_paid_cents": 200000
+        "member_cost_cents": 167932,
+        "plan_paid_cents": 64031
       }
     },
     {
@@ -6772,12 +6812,12 @@
       "member_id": "m-3",
       "at": "2025-08-28T18:56:00-04:00",
       "title": "Explanation of benefits available",
-      "body": "Explanation of benefits version 1 for claim cl-h17 (member m-3) is available: member cost $319.63, plan paid $2000.00.",
+      "body": "Explanation of benefits version 1 for claim cl-h17 (member m-3) is available: member cost $1679.32, plan paid $640.31.",
       "fields": {
         "claim_id": "cl-h17",
         "eob_version": 1,
-        "member_cost_cents": 31963,
-        "plan_paid_cents": 200000
+        "member_cost_cents": 167932,
+        "plan_paid_cents": 64031
       }
     },
     {
@@ -6791,12 +6831,12 @@
       "member_id": "m-3",
       "at": "2025-08-29T23:59:00-04:00",
       "title": "Explanation of benefits available",
-      "body": "Explanation of benefits version 1 for claim cl-h18 (member m-3) is available: member cost $59.12, plan paid $155.00.",
+      "body": "Explanation of benefits version 1 for claim cl-h18 (member m-3) is available: member cost $38.53, plan paid $175.59.",
       "fields": {
         "claim_id": "cl-h18",
         "eob_version": 1,
-        "member_cost_cents": 5912,
-        "plan_paid_cents": 15500
+        "member_cost_cents": 3853,
+        "plan_paid_cents": 17559
       }
     },
     {
@@ -6810,12 +6850,12 @@
       "member_id": "m-3",
       "at": "2025-08-29T23:59:00-04:00",
       "title": "Explanation of benefits available",
-      "body": "Explanation of benefits version 1 for claim cl-h18 (member m-3) is available: member cost $59.12, plan paid $155.00.",
+      "body": "Explanation of benefits version 1 for claim cl-h18 (member m-3) is available: member cost $38.53, plan paid $175.59.",
       "fields": {
         "claim_id": "cl-h18",
         "eob_version": 1,
-        "member_cost_cents": 5912,
-        "plan_paid_cents": 15500
+        "member_cost_cents": 3853,
+        "plan_paid_cents": 17559
       }
     },
     {
@@ -6829,12 +6869,12 @@
       "member_id": "m-3",
       "at": "2025-08-29T23:59:00-04:00",
       "title": "Explanation of benefits available",
-      "body": "Explanation of benefits version 1 for claim cl-h18 (member m-3) is available: member cost $59.12, plan paid $155.00.",
+      "body": "Explanation of benefits version 1 for claim cl-h18 (member m-3) is available: member cost $38.53, plan paid $175.59.",
       "fields": {
         "claim_id": "cl-h18",
         "eob_version": 1,
-        "member_cost_cents": 5912,
-        "plan_paid_cents": 15500
+        "member_cost_cents": 3853,
+        "plan_paid_cents": 17559
       }
     },
     {
@@ -6848,12 +6888,12 @@
       "member_id": "m-2",
       "at": "2025-09-05T23:59:00-04:00",
       "title": "Explanation of benefits available",
-      "body": "Explanation of benefits version 1 for claim cl-h19 (member m-2) is available: member cost $25.00, plan paid $155.00.",
+      "body": "Explanation of benefits version 1 for claim cl-h19 (member m-2) is available: member cost $30.00, plan paid $150.00.",
       "fields": {
         "claim_id": "cl-h19",
         "eob_version": 1,
-        "member_cost_cents": 2500,
-        "plan_paid_cents": 15500
+        "member_cost_cents": 3000,
+        "plan_paid_cents": 15000
       }
     },
     {
@@ -6867,12 +6907,12 @@
       "member_id": "m-2",
       "at": "2025-09-05T23:59:00-04:00",
       "title": "Explanation of benefits available",
-      "body": "Explanation of benefits version 1 for claim cl-h19 (member m-2) is available: member cost $25.00, plan paid $155.00.",
+      "body": "Explanation of benefits version 1 for claim cl-h19 (member m-2) is available: member cost $30.00, plan paid $150.00.",
       "fields": {
         "claim_id": "cl-h19",
         "eob_version": 1,
-        "member_cost_cents": 2500,
-        "plan_paid_cents": 15500
+        "member_cost_cents": 3000,
+        "plan_paid_cents": 15000
       }
     },
     {
@@ -6886,12 +6926,12 @@
       "member_id": "m-2",
       "at": "2025-09-22T23:59:00-04:00",
       "title": "Explanation of benefits available",
-      "body": "Explanation of benefits version 1 for claim cl-h20 (member m-2) is available: member cost $25.00, plan paid $155.00.",
+      "body": "Explanation of benefits version 1 for claim cl-h20 (member m-2) is available: member cost $30.00, plan paid $150.00.",
       "fields": {
         "claim_id": "cl-h20",
         "eob_version": 1,
-        "member_cost_cents": 2500,
-        "plan_paid_cents": 15500
+        "member_cost_cents": 3000,
+        "plan_paid_cents": 15000
       }
     },
     {
@@ -6905,12 +6945,12 @@
       "member_id": "m-3",
       "at": "2025-09-29T23:59:00-04:00",
       "title": "Explanation of benefits available",
-      "body": "Explanation of benefits version 1 for claim cl-h21 (member m-3) is available: member cost $59.12, plan paid $155.00.",
+      "body": "Explanation of benefits version 1 for claim cl-h21 (member m-3) is available: member cost $38.53, plan paid $175.59.",
       "fields": {
         "claim_id": "cl-h21",
         "eob_version": 1,
-        "member_cost_cents": 5912,
-        "plan_paid_cents": 15500
+        "member_cost_cents": 3853,
+        "plan_paid_cents": 17559
       }
     },
     {
@@ -6924,12 +6964,12 @@
       "member_id": "m-3",
       "at": "2025-09-29T23:59:00-04:00",
       "title": "Explanation of benefits available",
-      "body": "Explanation of benefits version 1 for claim cl-h21 (member m-3) is available: member cost $59.12, plan paid $155.00.",
+      "body": "Explanation of benefits version 1 for claim cl-h21 (member m-3) is available: member cost $38.53, plan paid $175.59.",
       "fields": {
         "claim_id": "cl-h21",
         "eob_version": 1,
-        "member_cost_cents": 5912,
-        "plan_paid_cents": 15500
+        "member_cost_cents": 3853,
+        "plan_paid_cents": 17559
       }
     },
     {
@@ -6943,12 +6983,12 @@
       "member_id": "m-3",
       "at": "2025-09-29T23:59:00-04:00",
       "title": "Explanation of benefits available",
-      "body": "Explanation of benefits version 1 for claim cl-h21 (member m-3) is available: member cost $59.12, plan paid $155.00.",
+      "body": "Explanation of benefits version 1 for claim cl-h21 (member m-3) is available: member cost $38.53, plan paid $175.59.",
       "fields": {
         "claim_id": "cl-h21",
         "eob_version": 1,
-        "member_cost_cents": 5912,
-        "plan_paid_cents": 15500
+        "member_cost_cents": 3853,
+        "plan_paid_cents": 17559
       }
     },
     {
@@ -6962,12 +7002,12 @@
       "member_id": "m-1",
       "at": "2025-10-05T23:59:00-04:00",
       "title": "Explanation of benefits available",
-      "body": "Explanation of benefits version 1 for claim cl-h22 (member m-1) is available: member cost $116.38, plan paid $155.00.",
+      "body": "Explanation of benefits version 1 for claim cl-h22 (member m-1) is available: member cost $121.38, plan paid $150.00.",
       "fields": {
         "claim_id": "cl-h22",
         "eob_version": 1,
-        "member_cost_cents": 11638,
-        "plan_paid_cents": 15500
+        "member_cost_cents": 12138,
+        "plan_paid_cents": 15000
       }
     },
     {
@@ -6981,12 +7021,12 @@
       "member_id": "m-1",
       "at": "2025-10-05T23:59:00-04:00",
       "title": "Explanation of benefits available",
-      "body": "Explanation of benefits version 1 for claim cl-h22 (member m-1) is available: member cost $116.38, plan paid $155.00.",
+      "body": "Explanation of benefits version 1 for claim cl-h22 (member m-1) is available: member cost $121.38, plan paid $150.00.",
       "fields": {
         "claim_id": "cl-h22",
         "eob_version": 1,
-        "member_cost_cents": 11638,
-        "plan_paid_cents": 15500
+        "member_cost_cents": 12138,
+        "plan_paid_cents": 15000
       }
     },
     {
@@ -7000,12 +7040,12 @@
       "member_id": "m-3",
       "at": "2025-10-26T23:59:00-04:00",
       "title": "Explanation of benefits available",
-      "body": "Explanation of benefits version 1 for claim cl-h23 (member m-3) is available: member cost $45.00, plan paid $255.00.",
+      "body": "Explanation of benefits version 1 for claim cl-h23 (member m-3) is available: member cost $60.00, plan paid $240.00.",
       "fields": {
         "claim_id": "cl-h23",
         "eob_version": 1,
-        "member_cost_cents": 4500,
-        "plan_paid_cents": 25500
+        "member_cost_cents": 6000,
+        "plan_paid_cents": 24000
       }
     },
     {
@@ -7019,12 +7059,12 @@
       "member_id": "m-3",
       "at": "2025-10-26T23:59:00-04:00",
       "title": "Explanation of benefits available",
-      "body": "Explanation of benefits version 1 for claim cl-h23 (member m-3) is available: member cost $45.00, plan paid $255.00.",
+      "body": "Explanation of benefits version 1 for claim cl-h23 (member m-3) is available: member cost $60.00, plan paid $240.00.",
       "fields": {
         "claim_id": "cl-h23",
         "eob_version": 1,
-        "member_cost_cents": 4500,
-        "plan_paid_cents": 25500
+        "member_cost_cents": 6000,
+        "plan_paid_cents": 24000
       }
     },
     {
@@ -7038,12 +7078,12 @@
       "member_id": "m-3",
       "at": "2025-10-26T23:59:00-04:00",
       "title": "Explanation of benefits available",
-      "body": "Explanation of benefits version 1 for claim cl-h23 (member m-3) is available: member cost $45.00, plan paid $255.00.",
+      "body": "Explanation of benefits version 1 for claim cl-h23 (member m-3) is available: member cost $60.00, plan paid $240.00.",
       "fields": {
         "claim_id": "cl-h23",
         "eob_version": 1,
-        "member_cost_cents": 4500,
-        "plan_paid_cents": 25500
+        "member_cost_cents": 6000,
+        "plan_paid_cents": 24000
       }
     },
     {
@@ -7097,12 +7137,12 @@
       "member_id": "m-2",
       "at": "2025-11-16T23:59:00-05:00",
       "title": "Explanation of benefits available",
-      "body": "Explanation of benefits version 1 for claim cl-h24 (member m-2) is available: member cost $116.38, plan paid $155.00.",
+      "body": "Explanation of benefits version 1 for claim cl-h24 (member m-2) is available: member cost $121.38, plan paid $150.00.",
       "fields": {
         "claim_id": "cl-h24",
         "eob_version": 1,
-        "member_cost_cents": 11638,
-        "plan_paid_cents": 15500
+        "member_cost_cents": 12138,
+        "plan_paid_cents": 15000
       }
     },
     {
@@ -7136,12 +7176,12 @@
       "member_id": "m-1",
       "at": "2025-12-12T23:59:00-05:00",
       "title": "Explanation of benefits available",
-      "body": "Explanation of benefits version 1 for claim cl-h25 (member m-1) is available: member cost $111.43, plan paid $155.00.",
+      "body": "Explanation of benefits version 1 for claim cl-h25 (member m-1) is available: member cost $116.43, plan paid $150.00.",
       "fields": {
         "claim_id": "cl-h25",
         "eob_version": 1,
-        "member_cost_cents": 11143,
-        "plan_paid_cents": 15500
+        "member_cost_cents": 11643,
+        "plan_paid_cents": 15000
       }
     },
     {
@@ -7155,12 +7195,12 @@
       "member_id": "m-1",
       "at": "2025-12-12T23:59:00-05:00",
       "title": "Explanation of benefits available",
-      "body": "Explanation of benefits version 1 for claim cl-h25 (member m-1) is available: member cost $111.43, plan paid $155.00.",
+      "body": "Explanation of benefits version 1 for claim cl-h25 (member m-1) is available: member cost $116.43, plan paid $150.00.",
       "fields": {
         "claim_id": "cl-h25",
         "eob_version": 1,
-        "member_cost_cents": 11143,
-        "plan_paid_cents": 15500
+        "member_cost_cents": 11643,
+        "plan_paid_cents": 15000
       }
     },
     {
@@ -7174,12 +7214,12 @@
       "member_id": "m-3",
       "at": "2025-12-13T23:59:00-05:00",
       "title": "Explanation of benefits available",
-      "body": "Explanation of benefits version 1 for claim cl-h26 (member m-3) is available: member cost $59.12, plan paid $155.00.",
+      "body": "Explanation of benefits version 1 for claim cl-h26 (member m-3) is available: member cost $38.53, plan paid $175.59.",
       "fields": {
         "claim_id": "cl-h26",
         "eob_version": 1,
-        "member_cost_cents": 5912,
-        "plan_paid_cents": 15500
+        "member_cost_cents": 3853,
+        "plan_paid_cents": 17559
       }
     },
     {
@@ -7193,12 +7233,12 @@
       "member_id": "m-3",
       "at": "2025-12-13T23:59:00-05:00",
       "title": "Explanation of benefits available",
-      "body": "Explanation of benefits version 1 for claim cl-h26 (member m-3) is available: member cost $59.12, plan paid $155.00.",
+      "body": "Explanation of benefits version 1 for claim cl-h26 (member m-3) is available: member cost $38.53, plan paid $175.59.",
       "fields": {
         "claim_id": "cl-h26",
         "eob_version": 1,
-        "member_cost_cents": 5912,
-        "plan_paid_cents": 15500
+        "member_cost_cents": 3853,
+        "plan_paid_cents": 17559
       }
     },
     {
@@ -7212,12 +7252,12 @@
       "member_id": "m-3",
       "at": "2025-12-13T23:59:00-05:00",
       "title": "Explanation of benefits available",
-      "body": "Explanation of benefits version 1 for claim cl-h26 (member m-3) is available: member cost $59.12, plan paid $155.00.",
+      "body": "Explanation of benefits version 1 for claim cl-h26 (member m-3) is available: member cost $38.53, plan paid $175.59.",
       "fields": {
         "claim_id": "cl-h26",
         "eob_version": 1,
-        "member_cost_cents": 5912,
-        "plan_paid_cents": 15500
+        "member_cost_cents": 3853,
+        "plan_paid_cents": 17559
       }
     },
     {
@@ -7231,12 +7271,12 @@
       "member_id": "m-2",
       "at": "2025-12-20T23:59:00-05:00",
       "title": "Explanation of benefits available",
-      "body": "Explanation of benefits version 1 for claim cl-h27 (member m-2) is available: member cost $45.00, plan paid $255.00.",
+      "body": "Explanation of benefits version 1 for claim cl-h27 (member m-2) is available: member cost $60.00, plan paid $240.00.",
       "fields": {
         "claim_id": "cl-h27",
         "eob_version": 1,
-        "member_cost_cents": 4500,
-        "plan_paid_cents": 25500
+        "member_cost_cents": 6000,
+        "plan_paid_cents": 24000
       }
     },
     {
@@ -7288,12 +7328,12 @@
       "member_id": "m-1",
       "at": "2026-01-11T20:30:00-05:00",
       "title": "Explanation of benefits available",
-      "body": "Explanation of benefits version 1 for claim cl-1 (member m-1) is available: member cost $291.38, plan paid $2000.00.",
+      "body": "Explanation of benefits version 1 for claim cl-1 (member m-1) is available: member cost $1308.91, plan paid $982.47.",
       "fields": {
         "claim_id": "cl-1",
         "eob_version": 1,
-        "member_cost_cents": 29138,
-        "plan_paid_cents": 200000
+        "member_cost_cents": 130891,
+        "plan_paid_cents": 98247
       }
     },
     {
@@ -7307,12 +7347,12 @@
       "member_id": "m-1",
       "at": "2026-01-11T20:30:00-05:00",
       "title": "Explanation of benefits available",
-      "body": "Explanation of benefits version 1 for claim cl-1 (member m-1) is available: member cost $291.38, plan paid $2000.00.",
+      "body": "Explanation of benefits version 1 for claim cl-1 (member m-1) is available: member cost $1308.91, plan paid $982.47.",
       "fields": {
         "claim_id": "cl-1",
         "eob_version": 1,
-        "member_cost_cents": 29138,
-        "plan_paid_cents": 200000
+        "member_cost_cents": 130891,
+        "plan_paid_cents": 98247
       }
     },
     {
@@ -7440,12 +7480,12 @@
       "member_id": "m-3",
       "at": "2026-01-21T19:45:00-05:00",
       "title": "Explanation of benefits available",
-      "body": "Explanation of benefits version 1 for claim cl-2 (member m-3) is available: member cost $59.12, plan paid $155.00.",
+      "body": "Explanation of benefits version 1 for claim cl-2 (member m-3) is available: member cost $64.12, plan paid $150.00.",
       "fields": {
         "claim_id": "cl-2",
         "eob_version": 1,
-        "member_cost_cents": 5912,
-        "plan_paid_cents": 15500
+        "member_cost_cents": 6412,
+        "plan_paid_cents": 15000
       }
     },
     {
@@ -7459,12 +7499,12 @@
       "member_id": "m-3",
       "at": "2026-01-21T19:45:00-05:00",
       "title": "Explanation of benefits available",
-      "body": "Explanation of benefits version 1 for claim cl-2 (member m-3) is available: member cost $59.12, plan paid $155.00.",
+      "body": "Explanation of benefits version 1 for claim cl-2 (member m-3) is available: member cost $64.12, plan paid $150.00.",
       "fields": {
         "claim_id": "cl-2",
         "eob_version": 1,
-        "member_cost_cents": 5912,
-        "plan_paid_cents": 15500
+        "member_cost_cents": 6412,
+        "plan_paid_cents": 15000
       }
     },
     {
@@ -7478,12 +7518,12 @@
       "member_id": "m-3",
       "at": "2026-01-21T19:45:00-05:00",
       "title": "Explanation of benefits available",
-      "body": "Explanation of benefits version 1 for claim cl-2 (member m-3) is available: member cost $59.12, plan paid $155.00.",
+      "body": "Explanation of benefits version 1 for claim cl-2 (member m-3) is available: member cost $64.12, plan paid $150.00.",
       "fields": {
         "claim_id": "cl-2",
         "eob_version": 1,
-        "member_cost_cents": 5912,
-        "plan_paid_cents": 15500
+        "member_cost_cents": 6412,
+        "plan_paid_cents": 15000
       }
     },
     {
@@ -7497,12 +7537,12 @@
       "member_id": "m-3",
       "at": "2026-02-01T23:59:00-05:00",
       "title": "Explanation of benefits available",
-      "body": "Explanation of benefits version 1 for claim cl-h28 (member m-3) is available: member cost $25.00, plan paid $155.00.",
+      "body": "Explanation of benefits version 1 for claim cl-h28 (member m-3) is available: member cost $30.00, plan paid $150.00.",
       "fields": {
         "claim_id": "cl-h28",
         "eob_version": 1,
-        "member_cost_cents": 2500,
-        "plan_paid_cents": 15500
+        "member_cost_cents": 3000,
+        "plan_paid_cents": 15000
       }
     },
     {
@@ -7516,12 +7556,12 @@
       "member_id": "m-3",
       "at": "2026-02-01T23:59:00-05:00",
       "title": "Explanation of benefits available",
-      "body": "Explanation of benefits version 1 for claim cl-h28 (member m-3) is available: member cost $25.00, plan paid $155.00.",
+      "body": "Explanation of benefits version 1 for claim cl-h28 (member m-3) is available: member cost $30.00, plan paid $150.00.",
       "fields": {
         "claim_id": "cl-h28",
         "eob_version": 1,
-        "member_cost_cents": 2500,
-        "plan_paid_cents": 15500
+        "member_cost_cents": 3000,
+        "plan_paid_cents": 15000
       }
     },
     {
@@ -7535,12 +7575,12 @@
       "member_id": "m-3",
       "at": "2026-02-01T23:59:00-05:00",
       "title": "Explanation of benefits available",
-      "body": "Explanation of benefits version 1 for claim cl-h28 (member m-3) is available: member cost $25.00, plan paid $155.00.",
+      "body": "Explanation of benefits version 1 for claim cl-h28 (member m-3) is available: member cost $30.00, plan paid $150.00.",
       "fields": {
         "claim_id": "cl-h28",
         "eob_version": 1,
-        "member_cost_cents": 2500,
-        "plan_paid_cents": 15500
+        "member_cost_cents": 3000,
+        "plan_paid_cents": 15000
       }
     },
     {
@@ -7834,12 +7874,12 @@
       "member_id": "m-1",
       "at": "2026-03-12T23:59:00-04:00",
       "title": "Explanation of benefits available",
-      "body": "Explanation of benefits version 1 for claim cl-5 (member m-1) is available: member cost $1331.19, plan paid $168.81.",
+      "body": "Explanation of benefits version 1 for claim cl-5 (member m-1) is available: member cost $1500.00, plan paid $0.00.",
       "fields": {
         "claim_id": "cl-5",
         "eob_version": 1,
-        "member_cost_cents": 133119,
-        "plan_paid_cents": 16881
+        "member_cost_cents": 150000,
+        "plan_paid_cents": 0
       }
     },
     {
@@ -7853,12 +7893,12 @@
       "member_id": "m-1",
       "at": "2026-03-12T23:59:00-04:00",
       "title": "Explanation of benefits available",
-      "body": "Explanation of benefits version 1 for claim cl-5 (member m-1) is available: member cost $1331.19, plan paid $168.81.",
+      "body": "Explanation of benefits version 1 for claim cl-5 (member m-1) is available: member cost $1500.00, plan paid $0.00.",
       "fields": {
         "claim_id": "cl-5",
         "eob_version": 1,
-        "member_cost_cents": 133119,
-        "plan_paid_cents": 16881
+        "member_cost_cents": 150000,
+        "plan_paid_cents": 0
       }
     },
     {
@@ -7872,12 +7912,12 @@
       "member_id": "m-1",
       "at": "2026-03-15T23:59:00-04:00",
       "title": "Explanation of benefits available",
-      "body": "Explanation of benefits version 1 for claim cl-h30 (member m-1) is available: member cost $25.00, plan paid $155.00.",
+      "body": "Explanation of benefits version 1 for claim cl-h30 (member m-1) is available: member cost $30.00, plan paid $150.00.",
       "fields": {
         "claim_id": "cl-h30",
         "eob_version": 1,
-        "member_cost_cents": 2500,
-        "plan_paid_cents": 15500
+        "member_cost_cents": 3000,
+        "plan_paid_cents": 15000
       }
     },
     {
@@ -7891,12 +7931,12 @@
       "member_id": "m-1",
       "at": "2026-03-15T23:59:00-04:00",
       "title": "Explanation of benefits available",
-      "body": "Explanation of benefits version 1 for claim cl-h30 (member m-1) is available: member cost $25.00, plan paid $155.00.",
+      "body": "Explanation of benefits version 1 for claim cl-h30 (member m-1) is available: member cost $30.00, plan paid $150.00.",
       "fields": {
         "claim_id": "cl-h30",
         "eob_version": 1,
-        "member_cost_cents": 2500,
-        "plan_paid_cents": 15500
+        "member_cost_cents": 3000,
+        "plan_paid_cents": 15000
       }
     },
     {
@@ -7948,12 +7988,12 @@
       "member_id": "m-3",
       "at": "2026-03-21T23:59:00-04:00",
       "title": "Explanation of benefits available",
-      "body": "Explanation of benefits version 1 for claim cl-h31 (member m-3) is available: member cost $25.00, plan paid $155.00.",
+      "body": "Explanation of benefits version 1 for claim cl-h31 (member m-3) is available: member cost $30.00, plan paid $150.00.",
       "fields": {
         "claim_id": "cl-h31",
         "eob_version": 1,
-        "member_cost_cents": 2500,
-        "plan_paid_cents": 15500
+        "member_cost_cents": 3000,
+        "plan_paid_cents": 15000
       }
     },
     {
@@ -7967,12 +8007,12 @@
       "member_id": "m-3",
       "at": "2026-03-21T23:59:00-04:00",
       "title": "Explanation of benefits available",
-      "body": "Explanation of benefits version 1 for claim cl-h31 (member m-3) is available: member cost $25.00, plan paid $155.00.",
+      "body": "Explanation of benefits version 1 for claim cl-h31 (member m-3) is available: member cost $30.00, plan paid $150.00.",
       "fields": {
         "claim_id": "cl-h31",
         "eob_version": 1,
-        "member_cost_cents": 2500,
-        "plan_paid_cents": 15500
+        "member_cost_cents": 3000,
+        "plan_paid_cents": 15000
       }
     },
     {
@@ -7986,12 +8026,12 @@
       "member_id": "m-3",
       "at": "2026-03-21T23:59:00-04:00",
       "title": "Explanation of benefits available",
-      "body": "Explanation of benefits version 1 for claim cl-h31 (member m-3) is available: member cost $25.00, plan paid $155.00.",
+      "body": "Explanation of benefits version 1 for claim cl-h31 (member m-3) is available: member cost $30.00, plan paid $150.00.",
       "fields": {
         "claim_id": "cl-h31",
         "eob_version": 1,
-        "member_cost_cents": 2500,
-        "plan_paid_cents": 15500
+        "member_cost_cents": 3000,
+        "plan_paid_cents": 15000
       }
     },
     {
@@ -8089,12 +8129,12 @@
       "member_id": "m-2",
       "at": "2026-04-06T20:15:00-04:00",
       "title": "Explanation of benefits available",
-      "body": "Explanation of benefits version 1 for claim cl-6 (member m-2) is available: member cost $50.00, plan paid $250.00.",
+      "body": "Explanation of benefits version 1 for claim cl-6 (member m-2) is available: member cost $60.00, plan paid $240.00.",
       "fields": {
         "claim_id": "cl-6",
         "eob_version": 1,
-        "member_cost_cents": 5000,
-        "plan_paid_cents": 25000
+        "member_cost_cents": 6000,
+        "plan_paid_cents": 24000
       }
     },
     {
@@ -8108,12 +8148,12 @@
       "member_id": "m-3",
       "at": "2026-04-13T23:59:00-04:00",
       "title": "Explanation of benefits available",
-      "body": "Explanation of benefits version 1 for claim cl-h32 (member m-3) is available: member cost $25.00, plan paid $155.00.",
+      "body": "Explanation of benefits version 1 for claim cl-h32 (member m-3) is available: member cost $30.00, plan paid $150.00.",
       "fields": {
         "claim_id": "cl-h32",
         "eob_version": 1,
-        "member_cost_cents": 2500,
-        "plan_paid_cents": 15500
+        "member_cost_cents": 3000,
+        "plan_paid_cents": 15000
       }
     },
     {
@@ -8127,12 +8167,12 @@
       "member_id": "m-3",
       "at": "2026-04-13T23:59:00-04:00",
       "title": "Explanation of benefits available",
-      "body": "Explanation of benefits version 1 for claim cl-h32 (member m-3) is available: member cost $25.00, plan paid $155.00.",
+      "body": "Explanation of benefits version 1 for claim cl-h32 (member m-3) is available: member cost $30.00, plan paid $150.00.",
       "fields": {
         "claim_id": "cl-h32",
         "eob_version": 1,
-        "member_cost_cents": 2500,
-        "plan_paid_cents": 15500
+        "member_cost_cents": 3000,
+        "plan_paid_cents": 15000
       }
     },
     {
@@ -8146,12 +8186,12 @@
       "member_id": "m-3",
       "at": "2026-04-13T23:59:00-04:00",
       "title": "Explanation of benefits available",
-      "body": "Explanation of benefits version 1 for claim cl-h32 (member m-3) is available: member cost $25.00, plan paid $155.00.",
+      "body": "Explanation of benefits version 1 for claim cl-h32 (member m-3) is available: member cost $30.00, plan paid $150.00.",
       "fields": {
         "claim_id": "cl-h32",
         "eob_version": 1,
-        "member_cost_cents": 2500,
-        "plan_paid_cents": 15500
+        "member_cost_cents": 3000,
+        "plan_paid_cents": 15000
       }
     },
     {
@@ -8165,12 +8205,12 @@
       "member_id": "m-1",
       "at": "2026-04-27T23:59:00-04:00",
       "title": "Explanation of benefits available",
-      "body": "Explanation of benefits version 1 for claim cl-h33 (member m-1) is available: member cost $25.00, plan paid $155.00.",
+      "body": "Explanation of benefits version 1 for claim cl-h33 (member m-1) is available: member cost $30.00, plan paid $150.00.",
       "fields": {
         "claim_id": "cl-h33",
         "eob_version": 1,
-        "member_cost_cents": 2500,
-        "plan_paid_cents": 15500
+        "member_cost_cents": 3000,
+        "plan_paid_cents": 15000
       }
     },
     {
@@ -8184,12 +8224,12 @@
       "member_id": "m-1",
       "at": "2026-04-27T23:59:00-04:00",
       "title": "Explanation of benefits available",
-      "body": "Explanation of benefits version 1 for claim cl-h33 (member m-1) is available: member cost $25.00, plan paid $155.00.",
+      "body": "Explanation of benefits version 1 for claim cl-h33 (member m-1) is available: member cost $30.00, plan paid $150.00.",
       "fields": {
         "claim_id": "cl-h33",
         "eob_version": 1,
-        "member_cost_cents": 2500,
-        "plan_paid_cents": 15500
+        "member_cost_cents": 3000,
+        "plan_paid_cents": 15000
       }
     },
     {
@@ -8203,12 +8243,12 @@
       "member_id": "m-1",
       "at": "2026-05-18T23:59:00-04:00",
       "title": "Explanation of benefits available",
-      "body": "Explanation of benefits version 1 for claim cl-h34 (member m-1) is available: member cost $37.98, plan paid $206.90.",
+      "body": "Explanation of benefits version 1 for claim cl-h34 (member m-1) is available: member cost $94.88, plan paid $150.00.",
       "fields": {
         "claim_id": "cl-h34",
         "eob_version": 1,
-        "member_cost_cents": 3798,
-        "plan_paid_cents": 20690
+        "member_cost_cents": 9488,
+        "plan_paid_cents": 15000
       }
     },
     {
@@ -8222,12 +8262,12 @@
       "member_id": "m-1",
       "at": "2026-05-18T23:59:00-04:00",
       "title": "Explanation of benefits available",
-      "body": "Explanation of benefits version 1 for claim cl-h34 (member m-1) is available: member cost $37.98, plan paid $206.90.",
+      "body": "Explanation of benefits version 1 for claim cl-h34 (member m-1) is available: member cost $94.88, plan paid $150.00.",
       "fields": {
         "claim_id": "cl-h34",
         "eob_version": 1,
-        "member_cost_cents": 3798,
-        "plan_paid_cents": 20690
+        "member_cost_cents": 9488,
+        "plan_paid_cents": 15000
       }
     },
     {
@@ -8261,12 +8301,12 @@
       "member_id": "m-2",
       "at": "2026-05-24T23:59:00-04:00",
       "title": "Explanation of benefits available",
-      "body": "Explanation of benefits version 1 for claim cl-h35 (member m-2) is available: member cost $25.00, plan paid $155.00.",
+      "body": "Explanation of benefits version 1 for claim cl-h35 (member m-2) is available: member cost $30.00, plan paid $150.00.",
       "fields": {
         "claim_id": "cl-h35",
         "eob_version": 1,
-        "member_cost_cents": 2500,
-        "plan_paid_cents": 15500
+        "member_cost_cents": 3000,
+        "plan_paid_cents": 15000
       }
     },
     {
@@ -8280,12 +8320,12 @@
       "member_id": "m-2",
       "at": "2026-05-25T23:59:00-04:00",
       "title": "Explanation of benefits available",
-      "body": "Explanation of benefits version 1 for claim cl-h36 (member m-2) is available: member cost $116.38, plan paid $155.00.",
+      "body": "Explanation of benefits version 1 for claim cl-h36 (member m-2) is available: member cost $121.38, plan paid $150.00.",
       "fields": {
         "claim_id": "cl-h36",
         "eob_version": 1,
-        "member_cost_cents": 11638,
-        "plan_paid_cents": 15500
+        "member_cost_cents": 12138,
+        "plan_paid_cents": 15000
       }
     },
     {
@@ -8375,12 +8415,12 @@
       "member_id": "m-2",
       "at": "2026-06-06T23:59:00-04:00",
       "title": "Explanation of benefits available",
-      "body": "Explanation of benefits version 1 for claim cl-h37 (member m-2) is available: member cost $116.38, plan paid $155.00.",
+      "body": "Explanation of benefits version 1 for claim cl-h37 (member m-2) is available: member cost $121.38, plan paid $150.00.",
       "fields": {
         "claim_id": "cl-h37",
         "eob_version": 1,
-        "member_cost_cents": 11638,
-        "plan_paid_cents": 15500
+        "member_cost_cents": 12138,
+        "plan_paid_cents": 15000
       }
     },
     {
@@ -8518,12 +8558,12 @@
       "member_id": "m-1",
       "at": "2026-07-11T23:59:00-04:00",
       "title": "Explanation of benefits available",
-      "body": "Explanation of benefits version 1 for claim cl-h38 (member m-1) is available: member cost $25.00, plan paid $155.00.",
+      "body": "Explanation of benefits version 1 for claim cl-h38 (member m-1) is available: member cost $30.00, plan paid $150.00.",
       "fields": {
         "claim_id": "cl-h38",
         "eob_version": 1,
-        "member_cost_cents": 2500,
-        "plan_paid_cents": 15500
+        "member_cost_cents": 3000,
+        "plan_paid_cents": 15000
       }
     },
     {
@@ -8537,12 +8577,12 @@
       "member_id": "m-1",
       "at": "2026-07-11T23:59:00-04:00",
       "title": "Explanation of benefits available",
-      "body": "Explanation of benefits version 1 for claim cl-h38 (member m-1) is available: member cost $25.00, plan paid $155.00.",
+      "body": "Explanation of benefits version 1 for claim cl-h38 (member m-1) is available: member cost $30.00, plan paid $150.00.",
       "fields": {
         "claim_id": "cl-h38",
         "eob_version": 1,
-        "member_cost_cents": 2500,
-        "plan_paid_cents": 15500
+        "member_cost_cents": 3000,
+        "plan_paid_cents": 15000
       }
     },
     {
@@ -8556,12 +8596,12 @@
       "member_id": "m-1",
       "at": "2026-07-27T11:00:00-04:00",
       "title": "Explanation of benefits available",
-      "body": "Explanation of benefits version 2 for claim cl-8 (member m-1) is available: member cost $101.00, plan paid $459.00.",
+      "body": "Explanation of benefits version 2 for claim cl-8 (member m-1) is available: member cost $293.08, plan paid $266.92.",
       "fields": {
         "claim_id": "cl-8",
         "eob_version": 2,
-        "member_cost_cents": 10100,
-        "plan_paid_cents": 45900
+        "member_cost_cents": 29308,
+        "plan_paid_cents": 26692
       }
     },
     {
@@ -8575,12 +8615,12 @@
       "member_id": "m-1",
       "at": "2026-07-27T11:00:00-04:00",
       "title": "Explanation of benefits available",
-      "body": "Explanation of benefits version 2 for claim cl-8 (member m-1) is available: member cost $101.00, plan paid $459.00.",
+      "body": "Explanation of benefits version 2 for claim cl-8 (member m-1) is available: member cost $293.08, plan paid $266.92.",
       "fields": {
         "claim_id": "cl-8",
         "eob_version": 2,
-        "member_cost_cents": 10100,
-        "plan_paid_cents": 45900
+        "member_cost_cents": 29308,
+        "plan_paid_cents": 26692
       }
     },
     {
@@ -8638,12 +8678,12 @@
       "member_id": "m-2",
       "at": "2026-08-07T23:59:00-04:00",
       "title": "Explanation of benefits available",
-      "body": "Explanation of benefits version 1 for claim cl-h39 (member m-2) is available: member cost $25.00, plan paid $155.00.",
+      "body": "Explanation of benefits version 1 for claim cl-h39 (member m-2) is available: member cost $30.00, plan paid $150.00.",
       "fields": {
         "claim_id": "cl-h39",
         "eob_version": 1,
-        "member_cost_cents": 2500,
-        "plan_paid_cents": 15500
+        "member_cost_cents": 3000,
+        "plan_paid_cents": 15000
       }
     },
     {
@@ -8657,12 +8697,12 @@
       "member_id": "m-3",
       "at": "2026-08-07T23:59:00-04:00",
       "title": "Explanation of benefits available",
-      "body": "Explanation of benefits version 1 for claim cl-h40 (member m-3) is available: member cost $25.00, plan paid $155.00.",
+      "body": "Explanation of benefits version 1 for claim cl-h40 (member m-3) is available: member cost $30.00, plan paid $150.00.",
       "fields": {
         "claim_id": "cl-h40",
         "eob_version": 1,
-        "member_cost_cents": 2500,
-        "plan_paid_cents": 15500
+        "member_cost_cents": 3000,
+        "plan_paid_cents": 15000
       }
     },
     {
@@ -8676,12 +8716,12 @@
       "member_id": "m-3",
       "at": "2026-08-07T23:59:00-04:00",
       "title": "Explanation of benefits available",
-      "body": "Explanation of benefits version 1 for claim cl-h40 (member m-3) is available: member cost $25.00, plan paid $155.00.",
+      "body": "Explanation of benefits version 1 for claim cl-h40 (member m-3) is available: member cost $30.00, plan paid $150.00.",
       "fields": {
         "claim_id": "cl-h40",
         "eob_version": 1,
-        "member_cost_cents": 2500,
-        "plan_paid_cents": 15500
+        "member_cost_cents": 3000,
+        "plan_paid_cents": 15000
       }
     },
     {
@@ -8695,12 +8735,12 @@
       "member_id": "m-3",
       "at": "2026-08-07T23:59:00-04:00",
       "title": "Explanation of benefits available",
-      "body": "Explanation of benefits version 1 for claim cl-h40 (member m-3) is available: member cost $25.00, plan paid $155.00.",
+      "body": "Explanation of benefits version 1 for claim cl-h40 (member m-3) is available: member cost $30.00, plan paid $150.00.",
       "fields": {
         "claim_id": "cl-h40",
         "eob_version": 1,
-        "member_cost_cents": 2500,
-        "plan_paid_cents": 15500
+        "member_cost_cents": 3000,
+        "plan_paid_cents": 15000
       }
     },
     {
@@ -8908,12 +8948,12 @@
       "member_id": "m-2",
       "at": "2026-09-07T23:59:00-04:00",
       "title": "Explanation of benefits available",
-      "body": "Explanation of benefits version 1 for claim cl-9 (member m-2) is available: member cost $140.00, plan paid $460.00.",
+      "body": "Explanation of benefits version 1 for claim cl-9 (member m-2) is available: member cost $120.00, plan paid $480.00.",
       "fields": {
         "claim_id": "cl-9",
         "eob_version": 1,
-        "member_cost_cents": 14000,
-        "plan_paid_cents": 46000
+        "member_cost_cents": 12000,
+        "plan_paid_cents": 48000
       }
     },
     {
@@ -8927,12 +8967,12 @@
       "member_id": "m-3",
       "at": "2026-09-10T20:42:00-04:00",
       "title": "Explanation of benefits available",
-      "body": "Explanation of benefits version 1 for claim cl-10 (member m-3) is available: member cost $169.63, plan paid $250.00.",
+      "body": "Explanation of benefits version 1 for claim cl-10 (member m-3) is available: member cost $179.63, plan paid $240.00.",
       "fields": {
         "claim_id": "cl-10",
         "eob_version": 1,
-        "member_cost_cents": 16963,
-        "plan_paid_cents": 25000
+        "member_cost_cents": 17963,
+        "plan_paid_cents": 24000
       }
     },
     {
@@ -8946,12 +8986,12 @@
       "member_id": "m-3",
       "at": "2026-09-10T20:42:00-04:00",
       "title": "Explanation of benefits available",
-      "body": "Explanation of benefits version 1 for claim cl-10 (member m-3) is available: member cost $169.63, plan paid $250.00.",
+      "body": "Explanation of benefits version 1 for claim cl-10 (member m-3) is available: member cost $179.63, plan paid $240.00.",
       "fields": {
         "claim_id": "cl-10",
         "eob_version": 1,
-        "member_cost_cents": 16963,
-        "plan_paid_cents": 25000
+        "member_cost_cents": 17963,
+        "plan_paid_cents": 24000
       }
     },
     {
@@ -8965,12 +9005,12 @@
       "member_id": "m-3",
       "at": "2026-09-10T20:42:00-04:00",
       "title": "Explanation of benefits available",
-      "body": "Explanation of benefits version 1 for claim cl-10 (member m-3) is available: member cost $169.63, plan paid $250.00.",
+      "body": "Explanation of benefits version 1 for claim cl-10 (member m-3) is available: member cost $179.63, plan paid $240.00.",
       "fields": {
         "claim_id": "cl-10",
         "eob_version": 1,
-        "member_cost_cents": 16963,
-        "plan_paid_cents": 25000
+        "member_cost_cents": 17963,
+        "plan_paid_cents": 24000
       }
     },
     {
@@ -9004,12 +9044,12 @@
       "member_id": "m-3",
       "at": "2026-09-28T23:59:00-04:00",
       "title": "Explanation of benefits available",
-      "body": "Explanation of benefits version 1 for claim cl-h41 (member m-3) is available: member cost $25.00, plan paid $155.00.",
+      "body": "Explanation of benefits version 1 for claim cl-h41 (member m-3) is available: member cost $30.00, plan paid $150.00.",
       "fields": {
         "claim_id": "cl-h41",
         "eob_version": 1,
-        "member_cost_cents": 2500,
-        "plan_paid_cents": 15500
+        "member_cost_cents": 3000,
+        "plan_paid_cents": 15000
       }
     },
     {
@@ -9023,12 +9063,12 @@
       "member_id": "m-3",
       "at": "2026-09-28T23:59:00-04:00",
       "title": "Explanation of benefits available",
-      "body": "Explanation of benefits version 1 for claim cl-h41 (member m-3) is available: member cost $25.00, plan paid $155.00.",
+      "body": "Explanation of benefits version 1 for claim cl-h41 (member m-3) is available: member cost $30.00, plan paid $150.00.",
       "fields": {
         "claim_id": "cl-h41",
         "eob_version": 1,
-        "member_cost_cents": 2500,
-        "plan_paid_cents": 15500
+        "member_cost_cents": 3000,
+        "plan_paid_cents": 15000
       }
     },
     {
@@ -9042,12 +9082,12 @@
       "member_id": "m-3",
       "at": "2026-09-28T23:59:00-04:00",
       "title": "Explanation of benefits available",
-      "body": "Explanation of benefits version 1 for claim cl-h41 (member m-3) is available: member cost $25.00, plan paid $155.00.",
+      "body": "Explanation of benefits version 1 for claim cl-h41 (member m-3) is available: member cost $30.00, plan paid $150.00.",
       "fields": {
         "claim_id": "cl-h41",
         "eob_version": 1,
-        "member_cost_cents": 2500,
-        "plan_paid_cents": 15500
+        "member_cost_cents": 3000,
+        "plan_paid_cents": 15000
       }
     },
     {
@@ -9061,12 +9101,12 @@
       "member_id": "m-3",
       "at": "2026-10-01T23:59:00-04:00",
       "title": "Explanation of benefits available",
-      "body": "Explanation of benefits version 1 for claim cl-11 (member m-3) is available: member cost $140.00, plan paid $460.00.",
+      "body": "Explanation of benefits version 1 for claim cl-11 (member m-3) is available: member cost $120.00, plan paid $480.00.",
       "fields": {
         "claim_id": "cl-11",
         "eob_version": 1,
-        "member_cost_cents": 14000,
-        "plan_paid_cents": 46000
+        "member_cost_cents": 12000,
+        "plan_paid_cents": 48000
       }
     },
     {
@@ -9080,12 +9120,12 @@
       "member_id": "m-3",
       "at": "2026-10-01T23:59:00-04:00",
       "title": "Explanation of benefits available",
-      "body": "Explanation of benefits version 1 for claim cl-11 (member m-3) is available: member cost $140.00, plan paid $460.00.",
+      "body": "Explanation of benefits version 1 for claim cl-11 (member m-3) is available: member cost $120.00, plan paid $480.00.",
       "fields": {
         "claim_id": "cl-11",
         "eob_version": 1,
-        "member_cost_cents": 14000,
-        "plan_paid_cents": 46000
+        "member_cost_cents": 12000,
+        "plan_paid_cents": 48000
       }
     },
     {
@@ -9099,12 +9139,12 @@
       "member_id": "m-3",
       "at": "2026-10-01T23:59:00-04:00",
       "title": "Explanation of benefits available",
-      "body": "Explanation of benefits version 1 for claim cl-11 (member m-3) is available: member cost $140.00, plan paid $460.00.",
+      "body": "Explanation of benefits version 1 for claim cl-11 (member m-3) is available: member cost $120.00, plan paid $480.00.",
       "fields": {
         "claim_id": "cl-11",
         "eob_version": 1,
-        "member_cost_cents": 14000,
-        "plan_paid_cents": 46000
+        "member_cost_cents": 12000,
+        "plan_paid_cents": 48000
       }
     },
     {
@@ -9118,12 +9158,12 @@
       "member_id": "m-2",
       "at": "2026-10-05T23:59:00-04:00",
       "title": "Explanation of benefits available",
-      "body": "Explanation of benefits version 1 for claim cl-12 (member m-2) is available: member cost $140.00, plan paid $460.00.",
+      "body": "Explanation of benefits version 1 for claim cl-12 (member m-2) is available: member cost $120.00, plan paid $480.00.",
       "fields": {
         "claim_id": "cl-12",
         "eob_version": 1,
-        "member_cost_cents": 14000,
-        "plan_paid_cents": 46000
+        "member_cost_cents": 12000,
+        "plan_paid_cents": 48000
       }
     },
     {
@@ -9213,12 +9253,12 @@
       "member_id": "m-3",
       "at": "2026-10-18T23:59:00-04:00",
       "title": "Explanation of benefits available",
-      "body": "Explanation of benefits version 1 for claim cl-14 (member m-3) is available: member cost $35.00, plan paid $115.00.",
+      "body": "Explanation of benefits version 1 for claim cl-14 (member m-3) is available: member cost $30.00, plan paid $120.00.",
       "fields": {
         "claim_id": "cl-14",
         "eob_version": 1,
-        "member_cost_cents": 3500,
-        "plan_paid_cents": 11500
+        "member_cost_cents": 3000,
+        "plan_paid_cents": 12000
       }
     },
     {
@@ -9232,12 +9272,12 @@
       "member_id": "m-3",
       "at": "2026-10-18T23:59:00-04:00",
       "title": "Explanation of benefits available",
-      "body": "Explanation of benefits version 1 for claim cl-14 (member m-3) is available: member cost $35.00, plan paid $115.00.",
+      "body": "Explanation of benefits version 1 for claim cl-14 (member m-3) is available: member cost $30.00, plan paid $120.00.",
       "fields": {
         "claim_id": "cl-14",
         "eob_version": 1,
-        "member_cost_cents": 3500,
-        "plan_paid_cents": 11500
+        "member_cost_cents": 3000,
+        "plan_paid_cents": 12000
       }
     },
     {
@@ -9251,12 +9291,12 @@
       "member_id": "m-3",
       "at": "2026-10-18T23:59:00-04:00",
       "title": "Explanation of benefits available",
-      "body": "Explanation of benefits version 1 for claim cl-14 (member m-3) is available: member cost $35.00, plan paid $115.00.",
+      "body": "Explanation of benefits version 1 for claim cl-14 (member m-3) is available: member cost $30.00, plan paid $120.00.",
       "fields": {
         "claim_id": "cl-14",
         "eob_version": 1,
-        "member_cost_cents": 3500,
-        "plan_paid_cents": 11500
+        "member_cost_cents": 3000,
+        "plan_paid_cents": 12000
       }
     },
     {
@@ -9330,12 +9370,12 @@
       "member_id": "m-3",
       "at": "2026-10-23T23:59:00-04:00",
       "title": "Explanation of benefits available",
-      "body": "Explanation of benefits version 1 for claim cl-h42 (member m-3) is available: member cost $25.00, plan paid $155.00.",
+      "body": "Explanation of benefits version 1 for claim cl-h42 (member m-3) is available: member cost $30.00, plan paid $150.00.",
       "fields": {
         "claim_id": "cl-h42",
         "eob_version": 1,
-        "member_cost_cents": 2500,
-        "plan_paid_cents": 15500
+        "member_cost_cents": 3000,
+        "plan_paid_cents": 15000
       }
     },
     {
@@ -9349,12 +9389,12 @@
       "member_id": "m-3",
       "at": "2026-10-23T23:59:00-04:00",
       "title": "Explanation of benefits available",
-      "body": "Explanation of benefits version 1 for claim cl-h42 (member m-3) is available: member cost $25.00, plan paid $155.00.",
+      "body": "Explanation of benefits version 1 for claim cl-h42 (member m-3) is available: member cost $30.00, plan paid $150.00.",
       "fields": {
         "claim_id": "cl-h42",
         "eob_version": 1,
-        "member_cost_cents": 2500,
-        "plan_paid_cents": 15500
+        "member_cost_cents": 3000,
+        "plan_paid_cents": 15000
       }
     },
     {
@@ -9368,12 +9408,12 @@
       "member_id": "m-3",
       "at": "2026-10-23T23:59:00-04:00",
       "title": "Explanation of benefits available",
-      "body": "Explanation of benefits version 1 for claim cl-h42 (member m-3) is available: member cost $25.00, plan paid $155.00.",
+      "body": "Explanation of benefits version 1 for claim cl-h42 (member m-3) is available: member cost $30.00, plan paid $150.00.",
       "fields": {
         "claim_id": "cl-h42",
         "eob_version": 1,
-        "member_cost_cents": 2500,
-        "plan_paid_cents": 15500
+        "member_cost_cents": 3000,
+        "plan_paid_cents": 15000
       }
     },
     {

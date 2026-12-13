@@ -9,6 +9,7 @@ const { eventTargets } = require('../src/guards.cjs');
 const { relation, inForceAt } = require('../src/authority.cjs');
 const { appealable } = require('../src/appeals.cjs');
 const lib = require('./lib.cjs');
+const COLLECTED = require('./real.cjs').SOURCES.map(s => s.source_id);
 
 const OPEN_PA = ['pending', 'info_requested'], OPEN_APPEAL = ['under_review', 'info_requested'];
 const OWNER = lib.OWNER;
@@ -430,13 +431,13 @@ function scenario(data, at, later, files) {
 
 function bundle(data, at, applied, withheld, timers, files) {
   const declared = lib.read('contribution/dataset.json'), bytes = lib.bytesOf(files);
-  const sources = ['delivery-dataset'];
+  const sources = ['delivery-dataset', ...COLLECTED];
   return {
     dataset: {
       schema_version: declared.schema_version,
       dataset_id: data.seed_id,
       version: declared.version,
-      description: 'As-of selection of the Larkfield delivery dataset ' + lib.SEED_IDS.full + ' at ' + at + ': the household, the plan, the providers and services, and every record dated before that instant. All records are synthetic. Claims, prior authorizations and appeals still open at that instant have only the history they had then (see open_items in the selection).',
+      description: 'As-of selection of the Larkfield delivery dataset ' + lib.SEED_IDS.full + ' at ' + at + ': the household, the plan, the providers and services, and every record dated before that instant. The plan terms, the providers\' specialties and state and the drug-list entry come from the collected public sources; every record of the household is synthetic. Claims, prior authorizations and appeals still open at that instant have only the history they had then (see open_items in the selection).',
       record_source_ids: sources,
       sources: declared.sources.filter(s => sources.includes(s.source_id)),
       transformations: ['Replayed the ' + applied + ' steps of ' + lib.FILES.replay + ' (sha256 ' + lib.digestOf(bytes[lib.FILES.replay]) + ') dated before ' + at + ' over ' + lib.FILES.base + ' (sha256 ' + lib.digestOf(bytes[lib.FILES.base]) + ') through the App handlers, then committed the ' + timers + ' timers due before that instant as the App\'s next write would; the ' + withheld + ' later steps are withheld.'],

@@ -3,8 +3,8 @@ const { byId, sortBy } = require('./util.cjs');
 const { ms, planYear } = require('./time.cjs');
 const { inForceAt } = require('./authority.cjs');
 
-const providerView = p => ({ provider_id: p.provider_id, name: p.name, kind: p.kind, in_network: p.in_network });
-const serviceView = s => ({ service_id: s.service_id, description: s.description, category: s.category });
+const providerView = p => ({ provider_id: p.provider_id, name: p.name, kind: p.kind, in_network: p.in_network, ...(p.specialty === undefined ? {} : { specialty: p.specialty }), ...(p.address === undefined ? {} : { address: { street: p.address.street, town: p.address.town, state: p.address.state } }) });
+const serviceView = s => ({ service_id: s.service_id, description: s.description, category: s.category, ...(s.drug_list === undefined ? {} : { drug_list: { tier: s.drug_list.tier, marks: [...s.drug_list.marks] } }) });
 const eobLine = l => ({ line_id: l.line_id, status: l.status, reason: l.reason, allowed_cents: l.allowed_cents, copay_cents: l.copay_cents, deductible_cents: l.deductible_cents, coinsurance_cents: l.coinsurance_cents,
   member_cost_cents: l.member_cost_cents, plan_paid_cents: l.plan_paid_cents, not_allowed_cents: l.not_allowed_cents, pa_id: l.pa_id, pa_units: l.pa_units });
 

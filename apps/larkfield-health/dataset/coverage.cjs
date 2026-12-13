@@ -8,6 +8,7 @@ const { relation } = require('../src/authority.cjs');
 const { money } = require('../src/util.cjs');
 const lib = require('./lib.cjs');
 const notes = require('./notes.cjs');
+const real = require('./real.cjs');
 const { PLAN_LATE, SEED, backlogs } = require('./generate.cjs');
 const { asOf } = require('./as-of.cjs');
 const { lowerFirst } = notes;
@@ -21,7 +22,7 @@ const NAMES = {
 const { ZONE, FIRST, LAST, START, END, REFERENCE, FILES } = lib;
 
 const OUT = { json: 'dataset/COVERAGE.json', md: 'dataset/COVERAGE.md' };
-const METHOD = ['dataset/lib.cjs', 'dataset/notes.cjs', 'dataset/generate.cjs', 'dataset/as-of.cjs', 'dataset/coverage.cjs', 'plugin.cjs', ...fs.readdirSync(path.join(lib.ROOT, 'src')).filter(f => f.endsWith('.cjs')).sort().map(f => 'src/' + f)];
+const METHOD = ['dataset/lib.cjs', 'dataset/notes.cjs', 'dataset/real.cjs', 'dataset/generate.cjs', 'dataset/as-of.cjs', 'dataset/coverage.cjs', 'plugin.cjs', ...fs.readdirSync(path.join(lib.ROOT, 'src')).filter(f => f.endsWith('.cjs')).sort().map(f => 'src/' + f)];
 const INSTANTS = ['2026-01-01', REFERENCE, '2026-12-15', END];
 const PROPOSAL = 'https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/blob/c0f566a3c5be418cd0c971d58e4144cb8085d25a/proposals/environment/larkfield-health.md';
 const DAY = 86400000;
@@ -34,7 +35,7 @@ const instantsOf = files => [timerInstant(files), ...INSTANTS.map(lib.instant)].
 const GAP_DAYS = 7;
 const KINDS = [...lib.KINDS.map(k => ({ ...k, source: FILES.full })), { kind: 'replay_step', source: FILES.replay, list: 'steps', id: 'steps[].id', date_field: 'at' }];
 const ROLES = {
-  [FILES.base]: 'Seed at the window start ' + START + ': the household, the plan with its 2025 to 2027 benefit years, the six providers and fourteen services of the fixture, coverage unknown for every member and year, accumulators at zero; no records.',
+  [FILES.base]: 'Seed at the window start ' + START + ': the household, the plan with its 2025 to 2027 benefit years (published terms), the six providers (derived from registry entries) and fourteen services of the fixture, coverage unknown for every member and year, accumulators at zero; no records.',
   [FILES.replay]: 'Every committed step in time order: the household members\' tool calls and Infra events, each with its time.',
   [FILES.full]: 'Seed at ' + END + ', the state after every step with the timers due before that instant committed: all records of the window.',
 };
@@ -159,7 +160,7 @@ function representative(seed) {
     find('accident questions answered as not an accident', c => req(c, r => r.answer === 'not_accident')),
     find('received and not yet reviewed at the window end', c => c.status === 'received'),
     find('waiting for answers at the window end', c => c.status === 'pending_info'),
-    find('routine office visit paid with a copay', c => c.lines.length === 1 && c.lines[0].service_id === 'svc-office-visit' && lines(c).every(l => l.status === 'paid' && l.copay_cents > 0) && !req(c, () => true)),
+    find('office visit paid with a copay', c => c.lines.length === 1 && c.lines[0].service_id === 'svc-office-visit' && lines(c).every(l => l.status === 'paid' && l.copay_cents > 0) && !req(c, () => true)),
     find('nurse phone consultation priced below the copay', c => c.lines.some(l => l.service_id === 'svc-phone-consult') && lines(c).some(l => l.status === 'paid' && l.copay_cents === l.allowed_cents)),
     find('lab work toward the deductible', c => lines(c).some(l => l.deductible_cents > 0 && l.coinsurance_cents === 0 && seed.services.find(x => x.service_id === c.lines.find(y => y.line_id === l.line_id).service_id).category === 'lab') && !req(c, () => true)),
     find('coinsurance after the deductible was met', c => latest(c).some(l => l.coinsurance_cents > 0 && l.deductible_cents === 0)),
@@ -192,7 +193,7 @@ function compute(files = lib.load()) {
   const perDate = Object.fromEntries([...all].sort().map(d => [d, { records: 0, claims: 0, replay_steps: 0 }]));
   for (const i of counted) { if (i.source === FILES.full) perDate[i.date].records++; if (i.kind === 'claim') perDate[i.date].claims++; if (i.kind === 'replay_step') perDate[i.date].replay_steps++; }
   const bytes = lib.bytesOf(files);
-  const sources = [FILES.base, FILES.replay, FILES.full].map(file => ({ file, role: ROLES[file], kind: 'synthetic', bytes: Buffer.byteLength(bytes[file]), sha256: lib.digestOf(bytes[file]) }));
+  const sources = [FILES.base, FILES.replay, FILES.full].map(file => ({ file, role: ROLES[file], kind: file === FILES.replay ? 'synthetic' : 'mixed', bytes: Buffer.byteLength(bytes[file]), sha256: lib.digestOf(bytes[file]) }));
   const kinds = KINDS.map(k => { const list = counted.filter(i => i.kind === k.kind); return { ...k, records: list.length, ...span(list) }; });
   const full = files.full;
   const catalogCount = full.members.length + full.providers.length + full.services.length + Object.keys(full.plan.years).length;
@@ -210,7 +211,7 @@ function compute(files = lib.load()) {
     method: METHOD.map(file => ({ file, sha256: lib.sha256(file) })),
     record_kinds: kinds,
     exclusions: [
-      { records: 'members[], providers[], services[] and plan.years in ' + FILES.full, count: catalogCount, reason: 'Household, provider, service and benefit rows with no occurrence date; they are the fixture\'s and do not change in the window.' },
+      { records: 'members[], providers[], services[] and plan.years in ' + FILES.full, count: catalogCount, reason: 'Household, provider, service and benefit rows with no occurrence date; they are the fixture\'s and do not change in the window. The published ones among them are labelled and counted by month in Real and synthetic.' },
       { records: 'accumulators[] in ' + FILES.full, count: full.accumulators.length, reason: 'Running totals per member and plan year with no date; their changes are the EOB postings, which are dated.' },
       { records: 'coverage[] rows still unknown', count: full.coverage.filter(c => c.status === 'unknown').length, reason: 'No attestation, so no date (the 2027 rows, and any member-year never answered).' },
       { records: 'PA withdrawals', count: full.pas.filter(p => p.status === 'withdrawn').length, reason: 'The App records a withdrawn PA\'s status without a time; the withdrawal is the pa.withdrawn step in ' + FILES.replay + ', counted there.' },
@@ -234,18 +235,19 @@ function compute(files = lib.load()) {
     latest: span(counted).latest,
     provenance: {
       real: 0, synthetic: records.length, mixed: 0,
-      note: 'Every dated record and step is synthetic, written by the App while dataset/generate.cjs replayed it; none was collected or observed, including those dated at or after the reference clock. The three files are synthetic throughout: the household, plan, providers and services are the fixture\'s invented catalog.',
-      code_sets: 'None. Services keep the fixture\'s plain descriptions; no procedure, diagnosis, drug or provider code set (CPT, HCPCS, ICD-10, NDC, NPI or similar) appears or is used.',
+      note: 'Every dated record and step is the household\'s own and synthetic, written by the App while dataset/generate.cjs replayed it; none was collected or observed, including those dated at or after the reference clock. The records without a date that a plan publishes are real or derived from real entries: the plan terms, the providers and the drug-list entry, labelled by kind and month in real_data; two of the three prior-authorization rules stand in published lists, one of them with an age condition that the App leaves out; the services, their fees and the rule for outpatient therapy are synthetic, each with its reason there.',
+      code_sets: 'None. Services keep the fixture\'s plain descriptions; no procedure, diagnosis, drug or provider code set (CPT, HCPCS, ICD-10, NDC, NPI or similar) appears in a record. The registry\'s taxonomy is used in words only (a provider\'s specialty), without its codes or any registry number.',
       real_public_facts: [
-        { fact: 'U.S. federal holidays of 2025 and 2026 as observed (5 U.S.C. 6103), plus December 24', dates: [...notes.OFFICE_CLOSED], used_for: 'The calendar of the providers\' offices and the plan: visits, claim intake, PA submissions and plan decisions fall on weekdays outside these dates. Not stored in any record.' },
+        { fact: 'U.S. federal holidays of 2025 and 2026 as observed (5 U.S.C. 6103), plus December 24', dates: [...notes.OFFICE_CLOSED], used_for: 'The calendar of the providers\' offices and the plan: scheduled visits, claim intake, PA submissions and plan decisions fall on weekdays outside these dates; an emergency may fall on any day. Not stored in any record.' },
         { fact: 'America/New_York daylight-saving rules from the IANA time zone database, as Node.js applies them', used_for: 'The offset of every timestamp; the App\'s own time functions use the same rules.' },
       ],
       app_policy: 'The deadline lengths (3-day review, 45-day request expiry, 15-day PA decision, 30- and 60-day appeal decisions, 72-hour expedite, 180-day appeal window) are the App\'s policy, modelled on U.S. employer-plan rules as the approved proposal states; they are business logic, not data, and the dataset only follows them.',
     },
     partitions: [
-      { partition: 'synthetic, dated before the reference clock', from: START, to: REFERENCE, records: records.filter(i => !after(i)).length, replay_steps: counted.filter(i => i.kind === 'replay_step' && !after(i)).length },
-      { partition: 'synthetic, dated at or after the reference clock: generated, never observed', from: REFERENCE, to: END, records: records.filter(after).length, replay_steps: counted.filter(i => i.kind === 'replay_step' && after(i)).length },
+      { partition: 'household records, synthetic, dated before the reference clock', from: START, to: REFERENCE, records: records.filter(i => !after(i)).length, replay_steps: counted.filter(i => i.kind === 'replay_step' && !after(i)).length },
+      { partition: 'household records, synthetic, dated at or after the reference clock: generated, never observed', from: REFERENCE, to: END, records: records.filter(after).length, replay_steps: counted.filter(i => i.kind === 'replay_step' && after(i)).length },
     ],
+    real_data: real.compute(full),
     monthly,
     months_without_claims: monthly.filter(m => m.claims === 0).map(m => m.month),
     household: {
@@ -257,7 +259,7 @@ function compute(files = lib.load()) {
       measures: measures(full),
     },
     gaps: [
-      { kind: 'real_data_anchor', period: '2026-11', status: 'stated gap, labelled synthetic history agreed by the maintainer on December 8, 2026', reason: 'There is no real health-plan record to collect: claims, EOBs, prior authorizations and appeals are a real member\'s protected health information, the reference product shows them only inside a signed-in member account, and the approved proposal (PR #64, ' + PROPOSAL + ' at the approved revision) describes a synthetic plan with the reference site as a workflow reference only (line 6), excludes data collection (line 103: "N/A: no crawling or copied content; record public workflow references") and calls for synthetic data with no real people, brands or member data (line 104). No real data anchors November 2026 or any other month; every dated record of the window is synthetic.' },
+      { kind: 'household_records', period: '2025-01 to 2026-12', status: 'stated gap, labelled synthetic history agreed by the maintainer on December 8, 2026', reason: 'There is no real record of a household to collect: claims, EOBs, information requests, prior authorizations, appeals, grants and notices are a real member\'s protected health information, and the reference product shows them only inside a signed-in member account. Every dated record of the window is therefore synthetic. What a plan publishes is real or derived from real entries since December 12, 2026, except the services with their fees and the prior-authorization rule for outpatient therapy, which have no public source (real_data); that collection is changed work against the approved proposal (PR #64, ' + PROPOSAL + ' at the approved revision), whose line 103 says "N/A: no crawling or copied content; record public workflow references". Its line 104 (no real people, brands or member data) still holds.' },
       { kind: 'mail_history', status: 'stated gap', reason: 'The ' + full.notices.length + ' notices are in the App\'s own notice log only; the dataset holds no Mail history for them. Mail is optional, and the Mail sender treats notices present in a loaded seed as history.' },
       ...unusedAuthorizations(full),
       ...gaps(new Set(records.map(i => i.date)), full),
@@ -355,6 +357,8 @@ async function demonstrate(runtimeDir, files) {
   }
 }
 
+const PUBLIC = [['plan_terms', 'Plan terms'], ['provider', 'Providers'], ['drug_list', 'Drug list'], ['service', 'Services and fees'], ['pa_list', 'Prior-authorization list']];
+const share = t => { const all = t.real + t.mixed + t.filled + t.synthetic; return ['real', 'mixed', 'filled', 'synthetic'].filter(k => t[k]).map(k => t[k] + ' of ' + all + ' ' + k).join(', ') || '—'; };
 const table = (head, rows) => ['| ' + head.join(' | ') + ' |', '| ' + head.map(() => '---').join(' | ') + ' |', ...rows.map(r => '| ' + r.join(' | ') + ' |')].join('\n');
 function render(report) {
   const k = Object.fromEntries(report.record_kinds.map(x => [x.kind, x]));
@@ -394,7 +398,53 @@ function render(report) {
     '',
     '## Real and synthetic',
     '',
-    '- Files: `' + FILES.base + '`, `' + FILES.replay + '` and `' + FILES.full + '` are synthetic throughout; nothing in them is mixed or reused.',
+    'Plan terms taken from the CMS Exchange public use files, for a fictional plan; not CMS data. Of what a plan publishes, the plan terms and the drug-list entry are real, the providers are derived from real entries, and the services with their fees are synthetic; each prior-authorization rule is labelled by itself. The household\'s own records are synthetic.',
+    '',
+    'The same records with a label each, the check of these labels and the drawn examples beside their source: [`evidence/data/real-data-report.html`](../evidence/data/real-data-report.html), explained in [`evidence/data/record-kinds.md`](../evidence/data/record-kinds.md).',
+    '',
+    '### By record kind',
+    '',
+    table(['Record kind', 'Found at', 'Public', 'Records', 'Real', 'Mixed', 'Filled', 'Synthetic', 'Sources', 'Kept as published', 'Changed or synthetic fields', 'Note or reason'], report.real_data.kinds.map(x => [x.kind, '`' + x.seed_path + '`', x.public ? 'yes' : 'no', String(x.records), String(x.real), String(x.mixed), String(x.filled), String(x.synthetic), (x.source_ids || []).map(s => '`' + s + '`').join(', ') || '—', (x.kept || []).join(', ') || '—', [...(x.anonymised || []).map(f => f + ' (anonymised: an invented name)'), ...(x.mapped || []).map(f => f + ' (mapped by the App from the taxonomy)'), ...(x.changed || []).map(f => f + ' (invented)'), ...(x.left_out || []).map(f => f + ' (left out)'), ...(x.synthetic_fields || []).map(f => f + ' (synthetic)')].join(', ') || '—', x.reason])),
+    '',
+    'Prior-authorization rules:',
+    '',
+    table(['Service', 'Label', 'Source', 'In force from', 'Reason'], report.real_data.kinds.find(x => x.kind === 'pa_list').rules.map(r => ['`' + r.service_id + '`', r.label, r.source_ids.map(x => '`' + x + '`').join(', ') || '—', r.effective || '—', r.reason])),
+    '',
+    '### By month',
+    '',
+    report.real_data.month_rule,
+    '',
+    table(['Month', ...PUBLIC.map(([, title]) => title), 'Household\'s dated entries'], report.real_data.months.map((x, i) => [x.month, ...PUBLIC.map(([kind]) => share(x[kind])), report.monthly[i].synthetic + ' synthetic'])),
+    '',
+    'Share of each public kind over the 24 months (records in force, counted month by month):',
+    '',
+    table(['Record kind', 'Real or mixed', 'Filled', 'Synthetic'], PUBLIC.map(([kind, title]) => {
+      const sum = (...keys) => report.real_data.months.reduce((n, m) => n + keys.reduce((k, key) => k + m[kind][key], 0), 0), all = sum('real', 'mixed', 'filled', 'synthetic'), of = n => n + ' of ' + all + ' (' + Math.round(n * 100 / all) + '%)';
+      return [title, of(sum('real', 'mixed')), of(sum('filled')), of(sum('synthetic'))];
+    })),
+    '',
+    '### Sources collected',
+    '',
+    table(['Source', 'Publisher and address', 'Collected', 'Used for', 'Terms'], report.real_data.sources.map(s => ['`' + s.source_id + '`: ' + s.title, s.publisher + ', ' + s.url, s.collected, s.used_for, s.terms])),
+    '',
+    table(['Source', 'File', 'Rows or pages', 'Bytes', 'SHA-256'], report.real_data.sources.flatMap(s => s.files.map(f => ['`' + s.source_id + '`', (f.year && f.url && !f.name.includes(f.year) ? f.year + ' ' : '') + f.name + (f.url ? ', ' + f.url : ''), f.queries ? f.rows + ' rows, ' + f.distinct_organisations + ' distinct active organisations' : f.pages ? f.pages + (f.pages === 1 ? ' page' : ' pages') : f.rows + ' rows', String(f.bytes), '`' + f.sha256 + '`' + (f.hash_rule ? ' (' + f.hash_rule + ')' : '')]))),
+    '',
+    'Citations:',
+    '',
+    ...report.real_data.sources.flatMap(s => s.files.filter(f => f.citation).map(f => '- ' + f.citation)),
+    '',
+    '### Collected locally, and how the seed\'s records were chosen',
+    '',
+    '- Collected on ' + report.real_data.local_collection.collected + ': ' + report.real_data.local_collection.raw_files + ' raw files, ' + report.real_data.local_collection.bytes + ' bytes: ' + Object.entries(report.real_data.local_collection.records).map(([what, list]) => what + ' ' + list.join(', ')).join('; ') + '. ' + report.real_data.local_collection.kept,
+    '- Plan terms: ' + report.real_data.selection.plan_terms,
+    '- Providers: ' + report.real_data.selection.provider,
+    '- Drug list: ' + report.real_data.selection.drug_list,
+    '- Prior-authorization rules: ' + report.real_data.selection.pa_list,
+    '- Printed but not modelled: ' + report.real_data.not_modelled,
+    '',
+    '### Dated entries, code sets and other public facts',
+    '',
+    '- Files: `' + FILES.replay + '` is synthetic throughout; `' + FILES.base + '` and `' + FILES.full + '` hold the published plan terms, the derived providers and the drug-list entry beside synthetic records.',
     '- Dated entries: real ' + report.provenance.real + ', synthetic ' + report.provenance.synthetic + ', mixed ' + report.provenance.mixed + '. ' + report.provenance.note,
     '- Code sets: ' + report.provenance.code_sets,
     ...report.provenance.real_public_facts.map(f => '- Real public fact: ' + f.fact + (f.dates ? ' (' + f.dates.join(', ') + ')' : '') + '. Used for: ' + f.used_for),
@@ -404,7 +454,7 @@ function render(report) {
     '',
     '## Monthly coverage',
     '',
-    table(['Month', 'Claims', 'Processed', 'Requests', 'Answers', 'Expiries', 'Attestations', 'EOBs', 'PAs', 'PA steps', 'Appeals', 'Appeal steps', 'Windows', 'Grants', 'Notices', 'Dated entries', 'Replay steps', 'Distinct dates (entries)', 'Distinct dates (with replay log)', 'After reference clock', 'Real', 'Synthetic'],
+    table(['Month', 'Claims', 'Processed', 'Requests', 'Answers', 'Expiries', 'Attestations', 'EOBs', 'PAs', 'PA steps', 'Appeals', 'Appeal steps', 'Windows', 'Grants', 'Notices', 'Dated entries', 'Replay steps', 'Distinct dates (entries)', 'Distinct dates (with replay log)', 'After reference clock', 'Real (dated)', 'Synthetic (dated)'],
       report.monthly.map(x => [x.month, x.claims, x.claim_processings, x.info_requests, x.info_answers, x.info_expirys, x.attestations, x.eobs, x.pas, x.pa_info_requests + x.pa_expedites + x.pa_expedite_decisions + x.pa_decisions + x.pa_overdues + x.pa_expirys + x.covered_submissions, x.appeals, x.appeal_statements + x.appeal_info_requests + x.appeal_decisions + x.appeal_withdrawals + x.appeal_overdues, x.appeal_windows + x.window_closing_notices, x.grants + x.grant_revocations, x.notices, x.records, x.replay_steps, x.distinct_dates, x.distinct_dates_with_replay_log, x.records_after_reference_clock, x.real, x.synthetic].map(String))),
     '',
     'PA steps counts information requests, expedites and their decisions, decisions, overdue times, expiries and covered submissions; appeal steps counts statements (the first is filed with the appeal), information requests, decisions, withdrawals and overdue times; windows counts appeal windows opened and closing notices sent; grants counts grants given and revoked. Per-date counts are in `COVERAGE.json` (`dates`).',
@@ -425,7 +475,7 @@ function render(report) {
     '',
     '## Gaps',
     '',
-    ...report.gaps.map(g => g.kind === 'real_data_anchor' ? '- No real health-plan records (' + g.period + ' anchor; ' + g.status + '): ' + g.reason : g.kind === 'mail_history' ? '- No Mail history (' + g.status + '): ' + g.reason : g.kind === 'unused_authorizations' ? '- Authorizations never used (' + g.status + '): ' + g.reason : '- ' + g.from + ' to ' + g.to + ' (' + g.days + ' days without any App record): ' + g.reason),
+    ...report.gaps.map(g => g.kind === 'household_records' ? '- No real household records (' + g.period + '; ' + g.status + '): ' + g.reason : g.kind === 'mail_history' ? '- No Mail history (' + g.status + '): ' + g.reason : g.kind === 'unused_authorizations' ? '- Authorizations never used (' + g.status + '): ' + g.reason : '- ' + g.from + ' to ' + g.to + ' (' + g.days + ' days without any App record): ' + g.reason),
     '',
     '## Representative records',
     '',

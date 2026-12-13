@@ -1,6 +1,6 @@
 {
   "schema": "larkfield.gui-evidence.v1",
-  "captured_on": "2026-12-09",
+  "captured_on": "2026-12-13",
   "command": "node apps/larkfield-health/evidence/tools/gui.cjs --width 390",
   "width": 390,
   "rendering": "Chromium launched with --disable-gpu --num-raster-threads=1 --disable-partial-raster so repeated captures rasterize the same pixels; screenshots are taken with animations disabled",
@@ -10,7 +10,7 @@
   "app": "larkfield-health",
   "app_version": "1.0.0",
   "app_load_digest": {
-    "sha256": "d6da19a7c0b16d37e87ef77f07f51614516d1b8cfd58f94d8cdac7b1c6d6082a",
+    "sha256": "d7e0ed303492f080bc476cdb47192007f537093bf8ea4b69efbdb1841f0e0669",
     "files": 48,
     "includes": [
       "app.json",
@@ -318,7 +318,7 @@
     "page_errors": []
   },
   "outline_check": {
-    "rule": "Every step names the element it checks; it must be on the page and on screen, and after the screenshot the PNG is decoded and points every 3 px along each side of the outline (3 px wide, drawn just inside the element's edge so that a scrolling parent cannot clip it), leaving out 12 px at each rounded corner, are sampled: at least one side must have 8 or more points inside the image, 80% or more of them in the outline colour #d9480f (each channel within 24); a side can be off screen or covered by a neighbouring pane when the element is larger than the view",
+    "rule": "Every step names the element it checks; it must be on the page and on screen, and after the screenshot the PNG is decoded and points every 3 px along each side of the outline (3 px wide, drawn just inside the element's edge, or up to 12 px away from it where it would cover text there; the glyphs and field contents the page shows are measured first, and a picture whose outline would cover text stops the capture), leaving out 12 px at each rounded corner, are sampled: at least one side must have 8 or more points inside the image, 80% or more of them in the outline colour #d9480f (each channel within 24); a side can be off screen or covered by a neighbouring pane when the element is larger than the view",
     "screenshots_checked": 104,
     "all_four_sides_drawn": 64,
     "fewer_sides_drawn": [

@@ -1026,7 +1026,7 @@ async function pageChecks(t) {
     }
     for (const [part, tool, empty, text] of [
       ['claims', 'claims.list', ['claims'], /Cindervale|Quillmont|Kestrel|cl-/], ['pas', 'pa.list', ['pas'], /data-pa=|pa-5|pa-s1|Semaglutide 1 mg/], ['appeals', 'appeals.list', ['appeals'], /statement:|withdraw:|data-appeal=/],
-      ['grants', 'grants.list', ['grants'], /data-grant-state/], ['plans', 'plan.get', ['amounts', 'plans', 'family'], /\$4,000\.00|data-coverage/]
+      ['grants', 'grants.list', ['grants'], /data-grant-state/], ['plans', 'plan.get', ['amounts', 'plans', 'family'], /\$8,200\.00|data-coverage/]
     ]) for (const how of ['left out of a successful list', 'denied by Larkfield', 'new data and policy']) {
       const before = await ready();
       if (how.startsWith('left')) { hidden = [L(tool)]; await failedRefresh('members.list', 2); }
@@ -2363,6 +2363,12 @@ async function pageChecks(t) {
     await p.locator('[data-' + kind + '="' + id + '"]').waitFor();
   }, null, list, 40);
 
+  const placeText = a => [a?.street, a?.town, a?.state].join(', ');
+  const SPECIALTY_WORDS = { 'Clinic/Center, Physical Therapy': 'Physical Therapy', 'Radiology, Diagnostic Radiology': 'Diagnostic Radiology', 'Family Medicine': 'Family Medicine', 'Orthopaedic Surgery': 'Orthopaedic Surgery', 'General Acute Care Hospital': 'General Acute Care Hospital' };
+  const providerPair = p => ['Provider', SPECIALTY_WORDS[p.specialty] + placeText(p.address)];
+  const MARK_WORDS = { PA: 'prior authorization required', QL: 'quantity limit' };
+  const drugPairs = s => s.category === 'pharmacy' ? [['Plan’s drug list', 'Tier ' + s.drug_list?.tier + (s.drug_list?.marks || []).map(m => MARK_WORDS[m]).join(' · ').replace(/^./, x => x.toUpperCase())]] : [];
+
   const claimWant = (c, members, now) => {
     const e = eobNow(c), denied = deniedIn(e), all = !!e && denied === e.lines.length, owes = ownerWords(members, c.member_id), w = c.appeal_window;
     const outcome = o => !o ? 'Not processed yet' : o.status === 'denied' ? 'Denied: ' + REASONS[o.reason] : 'Paid · member cost ' + cents(o.member_cost_cents) + ' · plan paid ' + cents(o.plan_paid_cents) + (o.pa_id ? ' · covered by a prior authorization (' + unitsText(o.pa_units) + ')' : '');
@@ -2371,7 +2377,7 @@ async function pageChecks(t) {
       strip: c.status === 'pending_info' ? 'Waiting for answers' : c.status === 'received' ? 'In review' : denied ? (all ? 'All lines denied' : denied + ' of ' + e.lines.length + ' lines denied') + ' · processed' : 'Processed',
       summary: [...(denied ? [['Not allowed, whole claim', cents(e.totals.not_allowed_cents)], ['Member cost, paid lines only', cents(e.totals.member_cost_cents) + (all ? ' (no paid lines)' : '')]] : []),
         ...(e ? [['Total billed', cents(e.totals.billed_cents)], ['Allowed', cents(e.totals.allowed_cents)], ['Plan paid', cents(e.totals.plan_paid_cents)], ...(denied ? [] : [['Not allowed', cents(e.totals.not_allowed_cents)]])] : []),
-        ['Received', atText(c.received_at)], [c.status === 'received' ? 'Review due' : c.status === 'pending_info' ? 'Reviewed (waiting for answers)' : 'Reviewed', atText(c.review_at)]],
+        ['Received', atText(c.received_at)], [c.status === 'received' ? 'Review due' : c.status === 'pending_info' ? 'Reviewed (waiting for answers)' : 'Reviewed', atText(c.review_at)], providerPair(c.provider)],
       help: denied ? 'summary' : e ? 'eob' : null, helps: e ? 1 : 0,
       services: c.lines.map(l => ['Line ' + l.position + ' · ' + l.service.description, dateText(l.service_date) + ' · ' + unitsText(l.units) + ' · billed ' + cents(l.billed_cents) + (l.emergency ? ' · emergency' : '') + (l.possible_accident ? ' · may be accident-related' : ''), outcome(l.outcome)]),
       eobs: [...c.eobs].sort((a, b) => b.version - a.version).map((x, i) => {
@@ -2428,7 +2434,7 @@ async function pageChecks(t) {
       hero: [p.service.description, whoOf(members, p.member_id) + ' · ' + p.provider.name + (p.provider.in_network ? '' : ' (out of network)'), ...(open ? [dayText(p.due_at), dueByText(p.due_at)] : [PA_WORDS[p.status], ...(p.approved ? [spanText(p.approved)] : p.decided_at ? ['Decided ' + atText(p.decided_at)] : [])])],
       strip: PA_WORDS[p.status] + (p.overdue && open ? ' · decision overdue' : ''),
       summary: [['Requested', spanText(p.requested)], ...(p.approved ? [['Approved', spanText(p.approved) + ' (ends 11:59 PM on the last day)'], ['Units used', p.units_used + ' of ' + p.approved.units]] : []), ['Submitted', atText(p.submitted_at)],
-        ['Decision due', atText(p.due_at) + (p.overdue && open ? ' · overdue since ' + atText(p.overdue_at) : '')], ...(p.decided_at ? [['Decided', atText(p.decided_at)]] : []), ...(p.expired_at ? [['Ended', atText(p.expired_at)]] : [])],
+        ['Decision due', atText(p.due_at) + (p.overdue && open ? ' · overdue since ' + atText(p.overdue_at) : '')], ...(p.decided_at ? [['Decided', atText(p.decided_at)]] : []), ...(p.expired_at ? [['Ended', atText(p.expired_at)]] : []), providerPair(p.provider), ...drugPairs(p.service)],
       parts: ['summary', ...(p.info_requests.length ? ['Information the plan asked for'] : []), 'Expedited review', ...(p.covered_submissions.length ? ['Later requests this approval already covers'] : []), ...(w || p.appeal_ids.length ? ['appeals'] : [])],
       links: p.appeal_ids.map(a => { const x = appeals.find(y => y.appeal_id === a); return [a, x ? 'Appeal · ' + appealWords(x) + ' Filed ' + atText(x.filed_at) : 'Appeal Not loaded', x ? 'BUTTON' : 'DIV']; }),
       reference: null
@@ -5096,6 +5102,49 @@ async function pageChecks(t) {
     return problems;
   };
 
+  const directoryRows = async () => {
+    const problems = [], say = text => problems.push(text), fixture = read('fixtures/minimal.json');
+    const rows = () => page.evaluate(() => { const art = document.querySelector('.page article'), t = n => n ? n.textContent.trim() : null; return art ? { name: t(art.querySelector('.hero > div')), rows: [...art.querySelectorAll('.directory')].map(n => {
+      const s = n.lastElementChild, small = s.querySelector('small'), box = x => { const r = document.createRange(); r.selectNodeContents(x); return r.getBoundingClientRect(); };
+      const a = n.firstElementChild.getBoundingClientRect(), b = s.getBoundingClientRect(), c = small?.getBoundingClientRect(), words = [s.firstChild, small].filter(Boolean).map(box), edge = n.getBoundingClientRect().right;
+      return { in: n.closest('[data-summary]') ? 'summary' : 'elsewhere', label: t(n.firstElementChild), value: t(s.firstChild), small: t(small), under: !!c && c.top >= b.top + 8, below: b.top >= a.bottom - 1, left: words.every(w => Math.abs(w.left - a.left) < 2), right: words.every(w => Math.abs(w.right - edge) < 2),
+        smaller: !!small && parseFloat(getComputedStyle(small).fontSize) < parseFloat(getComputedStyle(s).fontSize), light: !!small && Number(getComputedStyle(small).fontWeight) < Number(getComputedStyle(s).fontWeight) };
+    }) } : null; });
+    const drugs = { 'svc-semaglutide-1': ['Plan’s drug list', 'Tier 3', 'Prior authorization required · quantity limit'] };
+    const wanted = (provider, service) => {
+      const p = fixture.providers.find(x => x.provider_id === provider), line = p.specialty ? [['Provider', SPECIALTY_WORDS[p.specialty], [p.address.street, p.address.town, p.address.state].join(', ')]] : [];
+      return [...line, ...(drugs[service] ? [drugs[service]] : [])];
+    };
+    if (!fixture.providers.every(p => SPECIALTY_WORDS[p.specialty] && p.address)) say('a provider of the fixture has no known specialty or no address, so this proves too little');
+    if (fixture.providers.filter(p => SPECIALTY_WORDS[p.specialty] !== p.specialty).length !== 2) say('not two providers have a specialty in two parts, so this proves too little');
+    const widthsSeen = [], size = page.viewportSize();
+    for (const width of [1280, 390]) {
+      await page.setViewportSize({ width, height: width === 390 ? 844 : 900 });
+      await start();
+      const { claims, pas } = await agentNow(), seenProviders = new Set();
+      for (const [kind, list, key] of [['claim', claims, 'claim_id'], ['pa', pas, 'pa_id']]) for (const x of list) {
+        const provider = x.provider.provider_id;
+        if (kind === 'claim' && seenProviders.has(provider)) continue;
+        if (kind === 'claim') seenProviders.add(provider);
+        await open(kind, x[key]);
+        const seen = await rows(), want = wanted(provider, kind === 'pa' ? x.service.service_id : null), where = x[key] + ' at ' + width;
+        if (!same(seen?.rows.map(r => [r.label, r.value, r.small]), want)) { say(where + ': ' + JSON.stringify(seen?.rows) + ', but the fixture gives ' + JSON.stringify(want)); continue; }
+        for (const r of seen.rows) if (r.in !== 'summary' || !r.under || !r.smaller || !r.light || (width === 390 ? !r.below || !r.left : !r.right || r.below)) say(where + ', ' + r.label + ': placed wrongly: ' + JSON.stringify(r));
+        widthsSeen.push(width);
+      }
+      if (seenProviders.size !== fixture.providers.length) say('at ' + width + ' the claims name ' + [...seenProviders].join(', ') + ', not every provider, so this proves too little');
+      if (!pas.some(x => drugs[x.service.service_id]) || !pas.some(x => !drugs[x.service.service_id])) say('the authorizations do not hold a drug and something else, so this proves too little');
+    }
+    const bare = structuredClone(stage.data);
+    for (const p of bare.providers) { delete p.specialty; delete p.address; }
+    for (const s of bare.services) delete s.drug_list;
+    await start(undefined, { data: { providers: bare.providers, services: bare.services } });
+    for (const [kind, id] of [['claim', 'cl-14'], ['pa', 'pa-1']]) { await open(kind, id); const seen = await rows(); if (!seen || seen.rows.length) say(id + ' of a plan without directory facts: ' + JSON.stringify(seen)); }
+    if (size) await page.setViewportSize(size);
+    await start();
+    return problems;
+  };
+
   await build();
   return [
     ['frame: only the App’s own styles; Home opens first with its counts; a band, a centred column, a bar with three tabs, one open page, a title and a way back everywhere; list buttons never stay disabled; focus outlines on the band have a contrast of 3:1', frame],
@@ -5155,6 +5204,7 @@ async function pageChecks(t) {
     ['eob-table: from 761 px, when its card has room, each explanation of benefits is a table with column and row headers, one row per service line with its billed amount first, then the values the stacked rows print, and a Total row equal to the column sums, whose billed amount is the claim’s total billed; under the table no row repeats a figure of the Total row, and a version with a denied line says that member cost counts the paid lines only; below 761 px and with large text the stacked rows and the summary rows show as before', eobTable],
     ['band-element: the band is an element of its own, first in the page’s grid, spanning the title, search box, Refresh and status rows at full width in the band colour, on every page and record; no pseudo-element draws it', bandElement],
     ['host-words: a Host error without a code is shown in plain words (the request timed out, Larkfield is not available, the connection dropped) in the banner, an alert and a failed load, and no page or record names MCP', hostWords],
+    ['directory-rows: on every authorization and on one claim of each provider, the summary ends with the specific part of the provider’s specialty (its last part, such as “Physical Therapy”) and, smaller under it, the address as the fixture gives them; only the authorization of the drug then shows its tier and the drug list’s marks in words; at 1280 the values stand right, at 390 under their labels; data without these facts shows no such row', directoryRows],
     ['notice-page: a note about a closed form stays on the page it was made on, also after a Refresh, and goes for good when the person moves to another page or opens that form again', noticePage],
   ].map(([name, run]) => ({ name, run }));
 }

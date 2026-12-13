@@ -1,11 +1,11 @@
 {
   "schema": "larkfield.dataset-evidence.v1",
-  "captured_on": "2026-12-09",
+  "captured_on": "2026-12-13",
   "command": "node apps/larkfield-health/evidence/tools/dataset.cjs",
   "helper": "apps/larkfield-health/dev/load-dataset.cjs",
   "app": "larkfield-health",
   "app_version": "1.0.0",
-  "app_load_digest": "d6da19a7c0b16d37e87ef77f07f51614516d1b8cfd58f94d8cdac7b1c6d6082a",
+  "app_load_digest": "d7e0ed303492f080bc476cdb47192007f537093bf8ea4b69efbdb1841f0e0669",
   "host": {
     "runtime_version": "1.6.0",
     "runtime_tree_sha256": "7b2cb05fd841e0b8ab12206757f5f47e61e51a98d285ee0f79662bfb41b90ab9",
@@ -29,7 +29,7 @@
     "1280x900",
     "390x844"
   ],
-  "checks_passed": 19,
+  "checks_passed": 21,
   "console_errors": {
     "seen": 0,
     "unexpected": [],
@@ -40,27 +40,38 @@
       "id": "full",
       "says": "The whole delivery dataset at its clock, 2027-01-01 00:00 in New York: the selection at the window’s end, equal to `dataset/full.json` apart from its seed ID",
       "command": "node apps/larkfield-health/dev/load-dataset.cjs <run>",
-      "seed_id": "larkfield-delivery-asof-20270101T050000.000Z-804b325bb2f3",
+      "seed_id": "larkfield-delivery-asof-20270101T050000.000Z-8b8df1ee8a1d",
       "virtual_now": "2027-01-01T00:00:00-05:00",
-      "steps_applied": 167,
+      "steps_applied": 180,
       "steps_withheld": 0,
-      "records": 744,
+      "records": 790,
       "core_clock": "2027-01-01T00:00:00-05:00"
     },
     {
       "id": "as-of-2026-11-18",
       "says": "The delivery dataset as of 2026-11-18 12:00 in New York, the instant the dataset’s documentation uses: only the steps dated before it",
       "command": "node apps/larkfield-health/dev/load-dataset.cjs <run> --at 2026-11-18T12:00:00-05:00",
-      "seed_id": "larkfield-delivery-asof-20261118T170000.000Z-bb3befaaf9c2",
+      "seed_id": "larkfield-delivery-asof-20261118T170000.000Z-d961b3bf0003",
       "virtual_now": "2026-11-18T12:00:00-05:00",
-      "steps_applied": 160,
-      "steps_withheld": 7,
-      "records": 720,
+      "steps_applied": 172,
+      "steps_withheld": 8,
+      "records": 760,
       "core_clock": "2026-11-18T12:00:00-05:00"
+    },
+    {
+      "id": "as-of-2026-05-15",
+      "says": "The delivery dataset as of 2026-05-15 12:00 in New York, while Casey Hale’s act grant of April 27, 2026 lets Jordan see Casey’s records: only the steps dated before it, for the prior authorization of the drug",
+      "command": "node apps/larkfield-health/dev/load-dataset.cjs <run> --at 2026-05-15T12:00:00-04:00",
+      "seed_id": "larkfield-delivery-asof-20260515T160000.000Z-c462e5732da8",
+      "virtual_now": "2026-05-15T12:00:00-04:00",
+      "steps_applied": 118,
+      "steps_withheld": 62,
+      "records": 526,
+      "core_clock": "2026-05-15T12:00:00-04:00"
     }
   ],
-  "pages": 16,
-  "screenshots": 32,
+  "pages": 17,
+  "screenshots": 34,
   "records": [
     {
       "load": "full",
@@ -105,8 +116,8 @@
       "load": "full",
       "id": "claim",
       "page": "One claim",
-      "opened": "#/claims/cl-94",
-      "address": "#/claims/cl-94",
+      "opened": "#/claims/cl-100",
+      "address": "#/claims/cl-100",
       "shows": "One claim, the newest processed one: Quarrowby Family Medicine, 1 line, 1 explanation of benefits",
       "check": "The newest processed claim shows every line claims.get returns",
       "screenshots": {
@@ -146,7 +157,7 @@
       "page": "Plan & costs",
       "opened": "#/plan",
       "address": "#/plan",
-      "shows": "Plan & costs, 2027: deductible remaining $1,600.00 (Jordan Hale, $0.00 used), $1,600.00 (Riley Hale, $0.00 used)",
+      "shows": "Plan & costs, 2027: deductible remaining $2,500.00 (Jordan Hale, $0.00 used), $2,500.00 (Riley Hale, $0.00 used)",
       "check": "Plan & costs opens on the plan year plan.get gives without a year, with the amounts it returns",
       "screenshots": {
         "390": "390/full-plan.png",
@@ -209,8 +220,8 @@
       "load": "as-of-2026-11-18",
       "id": "claim",
       "page": "One claim",
-      "opened": "#/claims/cl-93",
-      "address": "#/claims/cl-93",
+      "opened": "#/claims/cl-99",
+      "address": "#/claims/cl-99",
       "shows": "One claim, the newest processed one: Quarrowby Family Medicine, 2 lines, 1 explanation of benefits",
       "check": "The newest processed claim shows every line claims.get returns",
       "screenshots": {
@@ -250,7 +261,7 @@
       "page": "Plan & costs",
       "opened": "#/plan",
       "address": "#/plan",
-      "shows": "Plan & costs, 2026: deductible remaining $1,071.96 (Jordan Hale, $428.04 used), $1,049.73 (Riley Hale, $450.27 used)",
+      "shows": "Plan & costs, 2026: deductible remaining $1,663.34 (Jordan Hale, $336.66 used), $336.66 (Riley Hale, $1,663.34 used). The family deductible, $4,000.00, was met on 2026-08-31 (eob-82), so the laboratory line of the newest processed claim (cl-99, eob-100) carries $22.85 coinsurance and no deductible, although $1,663.34 of Jordan Hale’s own deductible remained",
       "check": "Plan & costs opens on the plan year plan.get gives without a year, with the amounts it returns",
       "screenshots": {
         "390": "390/as-of-2026-11-18-plan.png",
@@ -268,6 +279,19 @@
       "screenshots": {
         "390": "390/as-of-2026-11-18-family.png",
         "1280": "1280/as-of-2026-11-18-family.png"
+      }
+    },
+    {
+      "load": "as-of-2026-05-15",
+      "id": "pa-drug",
+      "page": "One prior authorization, for the drug",
+      "opened": "#/prior-authorizations/pa-7",
+      "address": "#/prior-authorizations/pa-7",
+      "shows": "One prior authorization, approved: Semaglutide 1 mg weekly pen, four-week supply for Casey Hale; the plan’s drug list entry: tier 3, prior authorization required, quantity limit",
+      "check": "The drug’s request shows the tier and requirement marks, and the provider’s specialty and address, that pa.list returns",
+      "screenshots": {
+        "390": "390/as-of-2026-05-15-pa-drug.png",
+        "1280": "1280/as-of-2026-05-15-pa-drug.png"
       }
     }
   ]

@@ -84,9 +84,9 @@ const TIMELINE = [
 ];
 
 const ROUTINE = {
-  'm-1': { weight: 3, from: { 2025: '2025-01-02', 2026: '2026-01-12' }, kinds: [['sick', 4], ['labs', 2], ['specialist', 1], ['xray', 1], ['phone', 1]], physical: { 2025: '03', 2026: '05' } },
-  'm-2': { weight: 3, from: { 2025: '2025-01-02', 2026: '2026-04-07' }, kinds: [['sick', 4], ['labs', 2], ['specialist', 2], ['phone', 1]], physical: { 2025: '02' } },
-  'm-3': { weight: 4, from: { 2025: '2025-01-02', 2026: '2026-01-22' }, kinds: [['sick', 5], ['strep', 2], ['specialist', 1]], physical: { 2025: '08', 2026: '08' } },
+  'm-1': { weight: 3, from: { 2025: '2025-01-02', 2026: '2026-01-12' }, kinds: [['sick', 4], ['labs', 2], ['specialist', 1], ['xray', 1], ['phone', 1]], yearly: { kind: 'cholesterol', 2025: '03', 2026: '05' } },
+  'm-2': { weight: 3, from: { 2025: '2025-01-02', 2026: '2026-04-07' }, kinds: [['sick', 4], ['labs', 2], ['specialist', 2], ['phone', 1]], yearly: { kind: 'cholesterol', 2025: '02' } },
+  'm-3': { weight: 4, from: { 2025: '2025-01-02', 2026: '2026-01-22' }, kinds: [['sick', 5], ['strep', 2], ['specialist', 1]], yearly: { kind: 'allergy', 2025: '08', 2026: '08' } },
 };
 const VISITS = {
   sick: { provider: 'pv-1', lines: [['svc-office-visit', [20500, 21000, 21500, 22000]]] },
@@ -95,8 +95,8 @@ const VISITS = {
   phone: { provider: 'pv-1', lines: [['svc-phone-consult', [2400]]] },
   specialist: { provider: 'pv-4', lines: [['svc-specialist-visit', [33500, 34000, 36500]]] },
   xray: { provider: 'pv-4', lines: [['svc-xray', [14500, 15800, 16800]]] },
-  physical: { provider: 'pv-1', lines: [['svc-office-visit', [22000, 23500]], ['svc-lipid-panel', [7200, 7800]]] },
-  checkup: { provider: 'pv-1', lines: [['svc-office-visit', [21500, 22000]]] },
+  cholesterol: { provider: 'pv-1', lines: [['svc-office-visit', [22000, 23500]], ['svc-lipid-panel', [7200, 7800]]] },
+  allergy: { provider: 'pv-1', lines: [['svc-office-visit', [21500, 22000]]] },
 };
 const EVENING = [1110, 1330];
 
@@ -124,15 +124,15 @@ function routineVisits() {
       const year = Number(month.slice(0, 4)), from = ROUTINE[member].from[year];
       if (service < from || used.has(member + ' ' + service)) continue;
       used.add(member + ' ' + service);
-      const visit = VISITS[kind], minor = member === 'm-3';
-      const lines = (kind === 'physical' && minor ? VISITS.checkup : visit).lines.map(([service_id, prices]) => [service_id, service, R.pick(prices)]);
+      const visit = VISITS[kind];
+      const lines = visit.lines.map(([service_id, prices]) => [service_id, service, R.pick(prices)]);
       out.push({ at: received + ' ' + clockOf(R.between(480, 1050)), do: 'claim', member, provider: visit.provider, lines, routine: kind });
       return;
     }
   };
   for (let month = FROM.slice(0, 7); month <= ROUTINE_TO; month = nextMonth(month)) {
     const year = Number(month.slice(0, 4)), last = month + '-' + pad(monthDays(month));
-    for (const [member, r] of Object.entries(ROUTINE)) if (r.physical[year] === month.slice(5)) addVisit(member, 'physical', month);
+    for (const [member, r] of Object.entries(ROUTINE)) if (r.yearly[year] === month.slice(5)) addVisit(member, r.yearly.kind, month);
     const count = year === 2025 ? R.between(1, 3) : R.between(1, 2);
     for (let i = 0; i < count; i++) {
       const eligible = Object.entries(ROUTINE).filter(([, r]) => r.from[year] <= last).map(([m, r]) => [m, r.weight]);

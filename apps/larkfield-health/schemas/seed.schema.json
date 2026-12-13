@@ -95,7 +95,9 @@
                 "additionalProperties": false
               },
               "coinsurance_pct": {
-                "const": 20
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 100
               },
               "copays": {
                 "type": "object",
@@ -217,6 +219,36 @@
           },
           "in_network": {
             "type": "boolean"
+          },
+          "specialty": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 120
+          },
+          "address": {
+            "type": "object",
+            "properties": {
+              "street": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 120
+              },
+              "town": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 80
+              },
+              "state": {
+                "type": "string",
+                "pattern": "^[A-Z]{2}$"
+              }
+            },
+            "required": [
+              "street",
+              "town",
+              "state"
+            ],
+            "additionalProperties": false
           }
         },
         "required": [
@@ -265,6 +297,35 @@
                 "type": "null"
               }
             ]
+          },
+          "drug_list": {
+            "type": "object",
+            "properties": {
+              "tier": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 9
+              },
+              "marks": {
+                "type": "array",
+                "items": {
+                  "enum": [
+                    "PA",
+                    "QL",
+                    "ST",
+                    "SP",
+                    "MME",
+                    "7D"
+                  ]
+                },
+                "maxItems": 6
+              }
+            },
+            "required": [
+              "tier",
+              "marks"
+            ],
+            "additionalProperties": false
           }
         },
         "required": [

@@ -1,0 +1,385 @@
+{
+  "schema": "pale.real-data.v1",
+  "app": "larkfield-health",
+  "timezone": "America/New_York",
+  "product": "the UnitedHealthcare member app",
+  "seed_files": [
+    "evidence/data/seeds/fixture.json",
+    "evidence/data/seeds/dataset.json"
+  ],
+  "labels": "evidence/data/labels.json",
+  "kinds": [
+    {
+      "kind": "plan_terms",
+      "path": "plan.years",
+      "id_field": "record_id",
+      "date_field": "year_starts",
+      "identifying_fields": [
+        "plan_id",
+        "plan_name",
+        "insurer",
+        "product_id",
+        "network_id",
+        "urls"
+      ],
+      "public": true,
+      "time_sensitive": false
+    },
+    {
+      "kind": "provider",
+      "path": "providers",
+      "id_field": "provider_id",
+      "date_field": null,
+      "distribution_fields": [
+        "specialty"
+      ],
+      "identifying_fields": [
+        "name",
+        "official",
+        "phone",
+        "street",
+        "town",
+        "postal_code",
+        "registry_number",
+        "urls"
+      ],
+      "public": true,
+      "time_sensitive": false
+    },
+    {
+      "kind": "drug_list",
+      "path": "drug_list",
+      "id_field": "record_id",
+      "date_field": null,
+      "distribution_fields": [
+        "tier"
+      ],
+      "identifying_fields": [
+        "brand"
+      ],
+      "public": true,
+      "time_sensitive": false
+    },
+    {
+      "kind": "service",
+      "path": "services",
+      "id_field": "service_id",
+      "date_field": null,
+      "text_fields": [
+        "description"
+      ],
+      "text_policy": "rewritten",
+      "identifying_fields": [
+        "plan_id"
+      ],
+      "public": true,
+      "time_sensitive": false
+    },
+    {
+      "kind": "pa_list",
+      "path": "plan.pa_services",
+      "id_field": "record_id",
+      "date_field": null,
+      "public": true,
+      "time_sensitive": false
+    },
+    {
+      "kind": "member",
+      "path": "members",
+      "id_field": "member_id",
+      "date_field": null,
+      "people_fields": [
+        "name"
+      ],
+      "people": "invented",
+      "public": false,
+      "reason": "A member's own record: protected health information that a plan shows only in a signed-in member account, so none can be collected."
+    },
+    {
+      "kind": "coverage",
+      "path": "coverage",
+      "id_field": "record_id",
+      "date_field": null,
+      "public": false,
+      "reason": "A member's own record: protected health information that a plan shows only in a signed-in member account, so none can be collected."
+    },
+    {
+      "kind": "accumulator",
+      "path": "accumulators",
+      "id_field": "record_id",
+      "date_field": null,
+      "public": false,
+      "reason": "Running totals of the household's own synthetic claims, computed by the App from the real plan terms."
+    },
+    {
+      "kind": "claim",
+      "path": "claims",
+      "id_field": "claim_id",
+      "date_field": "received_at",
+      "public": false,
+      "reason": "A member's own record: protected health information that a plan shows only in a signed-in member account, so none can be collected."
+    },
+    {
+      "kind": "information_request",
+      "path": "info_requests",
+      "id_field": "info_request_id",
+      "date_field": "opened_at",
+      "public": false,
+      "reason": "A member's own record: protected health information that a plan shows only in a signed-in member account, so none can be collected."
+    },
+    {
+      "kind": "eob",
+      "path": "eobs",
+      "id_field": "eob_id",
+      "date_field": "issued_at",
+      "public": false,
+      "reason": "A member's own record: protected health information that a plan shows only in a signed-in member account, so none can be collected. Its amounts are computed by the App from the real plan terms and the synthetic fees."
+    },
+    {
+      "kind": "prior_authorization",
+      "path": "pas",
+      "id_field": "pa_id",
+      "date_field": "submitted_at",
+      "public": false,
+      "reason": "A member's own record: protected health information that a plan shows only in a signed-in member account, so none can be collected."
+    },
+    {
+      "kind": "appeal",
+      "path": "appeals",
+      "id_field": "appeal_id",
+      "date_field": "filed_at",
+      "public": false,
+      "reason": "A member's own record: protected health information that a plan shows only in a signed-in member account, so none can be collected."
+    },
+    {
+      "kind": "appeal_window",
+      "path": "windows",
+      "id_field": "record_id",
+      "date_field": "notice_at",
+      "public": false,
+      "reason": "A member's own record: protected health information that a plan shows only in a signed-in member account, so none can be collected."
+    },
+    {
+      "kind": "grant",
+      "path": "grants",
+      "id_field": "grant_id",
+      "date_field": "created_at",
+      "public": false,
+      "reason": "A member's own record: protected health information that a plan shows only in a signed-in member account, so none can be collected."
+    },
+    {
+      "kind": "notice",
+      "path": "notices",
+      "id_field": "notice_id",
+      "date_field": "at",
+      "public": false,
+      "reason": "A member's own record: protected health information that a plan shows only in a signed-in member account, so none can be collected."
+    }
+  ],
+  "selection": "Plan terms: the one EPO of the reference product's insurer in the household's state that is offered in 2025, 2026 and 2027 with flat copays for primary care, specialist and therapy visits in each year; its first network tier, unchanged. Providers: for each of the App's six, the first entry of its specialty (for the second hospital the second entry) in the plan's state and the towns queried, among the entries last updated before 2025-01-01, sorted by the SHA-256 of a fixed salt and the registry number. Drug list: the one entry of the App's prior-authorization drug. Prior-authorization rules: the App's three services, each looked up in the published lists. Services: the App's own fourteen, written for this package. Both seeds hold the same public records. The counts at each step are in dataset/COVERAGE.md.",
+  "product_counts": [
+    {
+      "kind": "plan_terms",
+      "query": "Plan Attributes files of 2025, 2026 and 2027: the insurer's medical plans for individuals in the household's state, standard on-Exchange variant",
+      "count": 40,
+      "captured": "2026-12-12"
+    }
+  ],
+  "clocks": {
+    "evidence/data/seeds/fixture.json": "2026-11-18T12:00:00-05:00",
+    "evidence/data/seeds/dataset.json": "2027-01-01T00:00:00-05:00"
+  },
+  "product_domains": [
+    "uhc.com",
+    "uhcprovider.com",
+    "unitedhealthcare.com",
+    "myuhc.com"
+  ],
+  "pictures": {
+    "policy": "No record holds a picture. The pictures in evidence/data/examples show drawn records beside their source, masked; they are evidence, not data.",
+    "licence": null
+  },
+  "note": "Written by evidence/tools/real-data.cjs. The two files in evidence/data/seeds hold the delivered seeds with every record kind as a list; evidence/data/record-kinds.md says what differs. Sources are declared in contribution/dataset.json. local_collection, local_distributions and leak_scan are written by collect_stats.py on the contributor's machine.",
+  "local_collection": [
+    {
+      "kind": "service",
+      "records": 203,
+      "pages": 3,
+      "raw_files": 3,
+      "raw_bytes": 36421389,
+      "raw_list_sha256": "caa599e29a4157718e2fe93b9b51c597345323b9b782b3a29d26f9f999173706",
+      "by_source": {
+        "cms-exchange-puf": 203
+      },
+      "by_month": {
+        "2025-01": 68,
+        "2026-01": 68,
+        "2027-01": 67
+      },
+      "dates": [
+        "2026-12-12"
+      ]
+    },
+    {
+      "kind": "plan_terms",
+      "records": 42,
+      "pages": 5,
+      "raw_files": 5,
+      "raw_bytes": 3720475,
+      "raw_list_sha256": "56d2178284d1fb4f1977a6c4ff417230ed3305bda42e9cf755eb96808951c0b0",
+      "by_source": {
+        "cms-exchange-puf": 40,
+        "insurer-benefit-summaries": 2
+      },
+      "by_month": {
+        "2025-01": 13,
+        "2026-01": 13,
+        "2027-01": 16
+      },
+      "dates": [
+        "2026-12-12"
+      ]
+    },
+    {
+      "kind": "provider",
+      "records": 679,
+      "pages": 30,
+      "raw_files": 30,
+      "raw_bytes": 1311988,
+      "raw_list_sha256": "103e661aa938cf58a91680c1fe3b795b1d6cbcaa68dbb29c6d516c4de4bb0d08",
+      "by_source": {
+        "provider-registry": 679
+      },
+      "by_month": {
+        "2026-12": 679
+      },
+      "dates": [
+        "2026-12-12"
+      ]
+    },
+    {
+      "kind": "drug_list",
+      "records": 2045,
+      "pages": 1,
+      "raw_files": 1,
+      "raw_bytes": 1730715,
+      "raw_list_sha256": "aff998fc95ee9d3e962483bee657d48cf4521faf703a2bf610a9d59de6e2046e",
+      "by_source": {
+        "insurer-drug-list": 2045
+      },
+      "by_month": {
+        "2026-12": 2045
+      },
+      "dates": [
+        "2026-12-12"
+      ]
+    },
+    {
+      "kind": "pa_list",
+      "records": 55,
+      "pages": 1,
+      "raw_files": 1,
+      "raw_bytes": 922833,
+      "raw_list_sha256": "753a22f64bcae839eea43077e893be53d8afe75a15882ed6372a6fbd334457a6",
+      "by_source": {
+        "insurer-prior-authorization-list": 55
+      },
+      "by_month": {
+        "2026-12": 55
+      },
+      "dates": [
+        "2026-12-12"
+      ]
+    }
+  ],
+  "local_distributions": {
+    "provider": {
+      "specialty": {
+        "Emergency Medicine": 8,
+        "Family Medicine": 199,
+        "Clinic/Center, Physical Therapy": 106,
+        "Family Medicine, Addiction Medicine": 12,
+        "Orthopaedic Surgery": 75,
+        "General Acute Care Hospital": 81,
+        "Clinic/Center, Urgent Care": 14,
+        "Radiology, Diagnostic Radiology": 58,
+        "Specialist": 1,
+        "Internal Medicine": 19,
+        "General Acute Care Hospital, Critical Access": 4,
+        "Family Medicine, Sports Medicine": 3,
+        "General Acute Care Hospital, Children": 2,
+        "Chiropractor": 3,
+        "Hospitalist": 5,
+        "Surgery, Trauma Surgery": 1,
+        "Durable Medical Equipment & Medical Supplies": 5,
+        "Radiology, Vascular & Interventional Radiology": 1,
+        "Orthopaedic Surgery, Orthopaedic Surgery of the Spine": 1,
+        "Clinic/Center, Rehabilitation": 2,
+        "no wording in the answer": 10,
+        "Clinic/Center, Radiology": 1,
+        "Podiatrist, Foot & Ankle Surgery": 1,
+        "Clinic/Center, Multi-Specialty": 12,
+        "General Practice": 2,
+        "Clinic/Center, Primary Care": 3,
+        "General Acute Care Hospital, Rural": 1,
+        "Surgery": 2,
+        "Clinic/Center, Adult Mental Health": 1,
+        "Orthopaedic Surgery, Pediatric Orthopaedic Surgery": 1,
+        "Family Medicine, Geriatric Medicine": 5,
+        "Internal Medicine, Geriatric Medicine": 1,
+        "Clinic/Center, Rural Health": 2,
+        "Plastic Surgery": 1,
+        "Clinic/Center, Infusion Therapy": 1,
+        "Clinic/Center, Health Services": 1,
+        "Physical Therapy Assistant": 2,
+        "Family Medicine, Adult Medicine": 8,
+        "Physical Therapist": 5,
+        "Clinic/Center, Magnetic Resonance Imaging (MRI)": 1,
+        "Speech-Language Pathologist,  ": 1,
+        "Orthopaedic Surgery, Sports Medicine": 1,
+        "Internal Medicine, Hematology & Oncology": 2,
+        "Internal Medicine, Pulmonary Disease": 2,
+        "Pediatrics": 1,
+        "Nurse Practitioner, Family": 2,
+        "Physiological Laboratory": 1,
+        "Clinic/Center, Occupational Medicine": 2,
+        "Preventive Medicine, Public Health & General Preventive Medicine": 1,
+        "Counselor, Mental Health": 1,
+        "Clinic/Center, Rehabilitation, Substance Use Disorder": 1,
+        "Psychiatry & Neurology, Addiction Medicine": 1,
+        "Preventive Medicine, Occupational Medicine": 1,
+        "Family Medicine, Hospice and Palliative Medicine": 1
+      }
+    },
+    "drug_list": {
+      "tier": {
+        "1": 534,
+        "2": 622,
+        "3": 351,
+        "4": 362,
+        "5": 176
+      }
+    }
+  },
+  "leak_scan": {
+    "run_at": "2026-12-13",
+    "terms": 7233,
+    "hits": 0,
+    "covers": [
+      "brand",
+      "insurer",
+      "name",
+      "network_id",
+      "official",
+      "phone",
+      "plan_id",
+      "plan_name",
+      "postal_code",
+      "product_id",
+      "registry_number",
+      "street",
+      "town",
+      "urls"
+    ]
+  }
+}

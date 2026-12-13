@@ -1145,12 +1145,17 @@ function claimHero(c){
  if(e)return recordHero(c.provider.name,sub,money(e.totals.member_cost_cents),owes(c.member_id),false);
  return recordHero(c.provider.name,sub,'Not processed yet',null,true);
 }
+const placeOf=a=>[a.street,a.town,a.state].join(', ');
+const MARKS={PA:'prior authorization required',QL:'quantity limit',ST:'step therapy',SP:'specialty medication',MME:'morphine milligram equivalent','7D':'7-day limit'};
+const drugRow=s=>s.drug_list?el('div',{class:'metadata-line directory','data-drug-tier':String(s.drug_list.tier)},el('span',{},'Plan’s drug list'),el('strong',{},'Tier '+s.drug_list.tier,s.drug_list.marks.length?el('small',{},cap(s.drug_list.marks.map(m=>MARKS[m]||m).join(' · '))):null)):null;
+const specialtyOf=p=>(p.specialty||'').split(',').pop().trim();
+const providerRow=p=>p.specialty||p.address?el('div',{class:'metadata-line directory','data-provider':p.provider_id},el('span',{},'Provider'),el('strong',{},specialtyOf(p),p.address?el('small',{},placeOf(p.address)):null)):null;
 function claimSummary(c){
  const [tone,text]=claimTone(c),e=currentEob(c),no=deniedLines(c).length>0;
  return el('section',{class:'card flush','data-summary':c.claim_id},strip(tone,text,'div'),el('div',{class:'record-pad'},
   no?[pairs({'data-denied-totals':'true'},metadata('Not allowed, whole claim',money(e.totals.not_allowed_cents)),metadata('Member cost, paid lines only',money(e.totals.member_cost_cents)+(allDenied(c)?' (no paid lines)':''))),help()]:null,
   pairs({},e?[metadata('Total billed',money(e.totals.billed_cents)),metadata('Allowed',money(e.totals.allowed_cents)),metadata('Plan paid',money(e.totals.plan_paid_cents)),no?null:metadata('Not allowed',money(e.totals.not_allowed_cents))]:null,
-   metadata('Received',at(c.received_at)),metadata(c.status==='received'?'Review due':c.status==='pending_info'?'Reviewed (waiting for answers)':'Reviewed',at(c.review_at)))));
+   metadata('Received',at(c.received_at)),metadata(c.status==='received'?'Review due':c.status==='pending_info'?'Reviewed (waiting for answers)':'Reviewed',at(c.review_at)),providerRow(c.provider))));
 }
 function claimView(ui,c){
  const eobs=[...c.eobs].sort((a,b)=>b.version-a.version);
@@ -1214,7 +1219,7 @@ function paView(ui,p){
    p.approved?el('div',{class:'metadata-line','data-units-used':String(p.units_used)},el('span',{},'Units used'),el('strong',{},p.units_used+' of '+p.approved.units)):null,
    metadata('Submitted',at(p.submitted_at)),
    el('div',{class:'metadata-line','data-due':p.due_at},el('span',{},'Decision due'),el('strong',{},at(p.due_at)+(p.overdue&&open?' · overdue since '+at(p.overdue_at):''))),
-   p.decided_at?metadata('Decided',at(p.decided_at)):null,p.expired_at?metadata('Ended',at(p.expired_at)):null))),
+   p.decided_at?metadata('Decided',at(p.decided_at)):null,p.expired_at?metadata('Ended',at(p.expired_at)):null,providerRow(p.provider),drugRow(p.service)))),
   orphanNote(p.approvals),
   card('Information the plan asked for',p.info_requests.map(r=>metadata(at(r.at),r.text))),
   card('Expedited review',p.expedite?[metadata('Requested',at(p.expedite.requested_at)),p.expedite.reason?metadata('Reason',p.expedite.reason):null,metadata('Plan’s answer',p.expedite.status==='open'?'Waiting':p.expedite.status==='approved'?'Granted '+at(p.expedite.decided_at):'Not granted '+at(p.expedite.decided_at))]:null,

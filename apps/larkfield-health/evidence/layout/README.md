@@ -6,14 +6,14 @@ The repository's GUI layout comparison ([`skills/env/skills/gui-layout-compare`]
 
 | Item | Value |
 | --- | --- |
-| App | `apps/larkfield-health` 1.0.0, in the commit of the pull request that carries this file; App load digest `d6da19a7c0b16d37e87ef77f07f51614516d1b8cfd58f94d8cdac7b1c6d6082a` (`node apps/larkfield-health/evidence/tools/digest.cjs`, the same digest as every capture in [`../`](../README.md)) |
+| App | `apps/larkfield-health` 1.0.0, in the commit of the pull request that carries this file; App load digest `d7e0ed303492f080bc476cdb47192007f537093bf8ea4b69efbdb1841f0e0669` (`node apps/larkfield-health/evidence/tools/digest.cjs`, the same digest as every capture in [`../`](../README.md)) |
 | Host | the shared Web Host `runtime/web/server.cjs` of public runtime 1.6.0 (runtime tree `7b2cb05fd841e0b8ab12206757f5f47e61e51a98d285ee0f79662bfb41b90ab9`), Core API 1.2.0 |
 | Browser | Chromium 141.0.7390.37 through the repository's pinned Playwright 1.56.1 |
 | Viewports | 1280 × 900 and 390 × 844, the viewports of every capture of Larkfield's pages in this evidence |
 
 ## Why every pair is N/A
 
-Every page that Larkfield's workflows follow is a page of the reference product's member account: the member's Home, cards, claims and one claim, prior authorizations, appeals, plan balances, the other-coverage question and family access. They show a member's private health-plan records and open only for a member enrolled in one of the reference insurer's plans, and no such account was used. No page was saved, so nothing from the original product is kept outside the repository either. The approved proposal named the reference product's member web portal, and the pages follow its member app instead, for the same reason (the portal opens only for an enrolled member, and the publisher's store images show the app); the maintainer agreed to this change of reference on December 8, 2026, together with N/A for every pair below and the exception for the November 2026 real-source anchor ([`../../dataset/COVERAGE.md`](../../dataset/COVERAGE.md)).
+Every page that Larkfield's workflows follow is a page of the reference product's member account: the member's Home, cards, claims and one claim, prior authorizations, appeals, plan balances, the other-coverage question and family access. They show a member's private health-plan records and open only for a member enrolled in one of the reference insurer's plans, and no such account was used. No page of the account was saved. What was collected for the data on December 12, 2026 (the insurer's public documents, the CMS files and the registry's answers) stays on the contributor's machine, and only facts extracted from it ship in the seeds; the providers' names, streets and towns are invented. The approved proposal named the reference product's member web portal, and the pages follow its member app instead, for the same reason (the portal opens only for an enrolled member, and the publisher's store images show the app); the maintainer agreed to this change of reference on December 8, 2026, together with N/A for every pair below and the exception for the November 2026 real-source anchor of the household's records ([`../../dataset/COVERAGE.md`](../../dataset/COVERAGE.md)).
 
 ## The pairs, and the alternative proposed for each
 

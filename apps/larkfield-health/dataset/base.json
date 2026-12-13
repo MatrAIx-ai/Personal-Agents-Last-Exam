@@ -9,53 +9,50 @@
     "years": {
       "2025": {
         "deductible": {
-          "individual_cents": 125000,
-          "family_cents": 250000
-        },
-        "oop_max": {
-          "individual_cents": 350000,
-          "family_cents": 700000
-        },
-        "coinsurance_pct": 20,
-        "copays": {
-          "office": 2500,
-          "specialist": 4500,
-          "therapy": 3000,
-          "emergency": 20000
-        }
-      },
-      "2026": {
-        "deductible": {
           "individual_cents": 150000,
           "family_cents": 300000
         },
         "oop_max": {
-          "individual_cents": 400000,
-          "family_cents": 800000
+          "individual_cents": 780000,
+          "family_cents": 1560000
         },
-        "coinsurance_pct": 20,
+        "coinsurance_pct": 25,
         "copays": {
-          "office": 2500,
-          "specialist": 5000,
-          "therapy": 3500,
-          "emergency": 25000
+          "office": 3000,
+          "specialist": 6000,
+          "therapy": 3000
+        }
+      },
+      "2026": {
+        "deductible": {
+          "individual_cents": 200000,
+          "family_cents": 400000
+        },
+        "oop_max": {
+          "individual_cents": 820000,
+          "family_cents": 1640000
+        },
+        "coinsurance_pct": 25,
+        "copays": {
+          "office": 3000,
+          "specialist": 6000,
+          "therapy": 3000
         }
       },
       "2027": {
         "deductible": {
-          "individual_cents": 160000,
-          "family_cents": 320000
+          "individual_cents": 250000,
+          "family_cents": 500000
         },
         "oop_max": {
-          "individual_cents": 420000,
-          "family_cents": 840000
+          "individual_cents": 860000,
+          "family_cents": 1720000
         },
-        "coinsurance_pct": 20,
+        "coinsurance_pct": 25,
         "copays": {
           "office": 3000,
-          "specialist": 5000,
-          "therapy": 3500,
-          "emergency": 27500
+          "specialist": 6000,
+          "therapy": 3000
         }
       }
     },
@@ -114,37 +111,73 @@
       "provider_id": "pv-1",
       "name": "Quarrowby Family Medicine",
       "kind": "prescriber",
-      "in_network": true
+      "in_network": true,
+      "specialty": "Family Medicine",
+      "address": {
+        "street": "412 Tansywick Road",
+        "town": "Quarrowby",
+        "state": "TN"
+      }
     },
     {
       "provider_id": "pv-2",
       "name": "Kestrel Valley Orthopedics",
       "kind": "clinic",
-      "in_network": true
+      "in_network": true,
+      "specialty": "Orthopaedic Surgery",
+      "address": {
+        "street": "1190 Brackenholt Avenue",
+        "town": "Wrenmoor",
+        "state": "TN"
+      }
     },
     {
       "provider_id": "pv-3",
       "name": "Fernhollow Physical Therapy",
       "kind": "therapy",
-      "in_network": true
+      "in_network": true,
+      "specialty": "Clinic/Center, Physical Therapy",
+      "address": {
+        "street": "36 Plumfeather Lane",
+        "town": "Quarrowby",
+        "state": "TN"
+      }
     },
     {
       "provider_id": "pv-4",
       "name": "Wrenmoor Community Hospital",
       "kind": "hospital",
-      "in_network": true
+      "in_network": true,
+      "specialty": "General Acute Care Hospital",
+      "address": {
+        "street": "700 Corrowdale Street",
+        "town": "Wrenmoor",
+        "state": "TN"
+      }
     },
     {
       "provider_id": "pv-5",
       "name": "Quillmont Imaging Center",
       "kind": "imaging",
-      "in_network": false
+      "in_network": false,
+      "specialty": "Radiology, Diagnostic Radiology",
+      "address": {
+        "street": "255 Thistlemere Drive",
+        "town": "Quillmont",
+        "state": "TN"
+      }
     },
     {
       "provider_id": "pv-6",
       "name": "Cindervale Medical Center",
       "kind": "hospital",
-      "in_network": false
+      "in_network": false,
+      "specialty": "General Acute Care Hospital",
+      "address": {
+        "street": "1801 Wickenfell Boulevard",
+        "town": "Cindervale",
+        "state": "TN"
+      }
     }
   ],
   "services": [
@@ -230,7 +263,14 @@
       "service_id": "svc-semaglutide-1",
       "description": "Semaglutide 1 mg weekly pen, four-week supply",
       "category": "pharmacy",
-      "fee_cents": 99800
+      "fee_cents": 99800,
+      "drug_list": {
+        "tier": 3,
+        "marks": [
+          "PA",
+          "QL"
+        ]
+      }
     }
   ],
   "coverage": [

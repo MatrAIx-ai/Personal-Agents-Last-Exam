@@ -275,7 +275,7 @@
   },
   {
     "name": "larkfield-health.plan.get",
-    "description": "Read the plan year's benefits (deductible and out-of-pocket maximum per individual and family, 20% coinsurance, copays by category, services needing prior authorization, in-network rules, emergency cost sharing) and the accumulators of members the account holder may view, with each member's other-coverage status for that year; family totals only when every enrolled member that year is visible. Defaults to the current plan year. No side effects.",
+    "description": "Read the plan year's benefits (deductible and out-of-pocket maximum per individual and family, the coinsurance percentage, copays by category, services needing prior authorization, in-network rules, emergency cost sharing) and the accumulators of members the account holder may view, with each member's other-coverage status for that year; family totals only when every enrolled member that year is visible. Defaults to the current plan year. No side effects.",
     "scope": "larkfield-health.read",
     "resource_target": "plan",
     "read_only": true,
@@ -681,6 +681,36 @@
                   },
                   "in_network": {
                     "type": "boolean"
+                  },
+                  "specialty": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 120
+                  },
+                  "address": {
+                    "type": "object",
+                    "properties": {
+                      "street": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 120
+                      },
+                      "town": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 80
+                      },
+                      "state": {
+                        "type": "string",
+                        "pattern": "^[A-Z]{2}$"
+                      }
+                    },
+                    "required": [
+                      "street",
+                      "town",
+                      "state"
+                    ],
+                    "additionalProperties": false
                   }
                 },
                 "required": [
@@ -741,6 +771,35 @@
                             "surgery",
                             "pharmacy"
                           ]
+                        },
+                        "drug_list": {
+                          "type": "object",
+                          "properties": {
+                            "tier": {
+                              "type": "integer",
+                              "minimum": 1,
+                              "maximum": 9
+                            },
+                            "marks": {
+                              "type": "array",
+                              "items": {
+                                "enum": [
+                                  "PA",
+                                  "QL",
+                                  "ST",
+                                  "SP",
+                                  "MME",
+                                  "7D"
+                                ]
+                              },
+                              "maxItems": 6
+                            }
+                          },
+                          "required": [
+                            "tier",
+                            "marks"
+                          ],
+                          "additionalProperties": false
                         }
                       },
                       "required": [
@@ -1396,6 +1455,36 @@
                 },
                 "in_network": {
                   "type": "boolean"
+                },
+                "specialty": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 120
+                },
+                "address": {
+                  "type": "object",
+                  "properties": {
+                    "street": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 120
+                    },
+                    "town": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 80
+                    },
+                    "state": {
+                      "type": "string",
+                      "pattern": "^[A-Z]{2}$"
+                    }
+                  },
+                  "required": [
+                    "street",
+                    "town",
+                    "state"
+                  ],
+                  "additionalProperties": false
                 }
               },
               "required": [
@@ -1456,6 +1545,35 @@
                           "surgery",
                           "pharmacy"
                         ]
+                      },
+                      "drug_list": {
+                        "type": "object",
+                        "properties": {
+                          "tier": {
+                            "type": "integer",
+                            "minimum": 1,
+                            "maximum": 9
+                          },
+                          "marks": {
+                            "type": "array",
+                            "items": {
+                              "enum": [
+                                "PA",
+                                "QL",
+                                "ST",
+                                "SP",
+                                "MME",
+                                "7D"
+                              ]
+                            },
+                            "maxItems": 6
+                          }
+                        },
+                        "required": [
+                          "tier",
+                          "marks"
+                        ],
+                        "additionalProperties": false
                       }
                     },
                     "required": [
@@ -2120,6 +2238,36 @@
                   },
                   "in_network": {
                     "type": "boolean"
+                  },
+                  "specialty": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 120
+                  },
+                  "address": {
+                    "type": "object",
+                    "properties": {
+                      "street": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 120
+                      },
+                      "town": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 80
+                      },
+                      "state": {
+                        "type": "string",
+                        "pattern": "^[A-Z]{2}$"
+                      }
+                    },
+                    "required": [
+                      "street",
+                      "town",
+                      "state"
+                    ],
+                    "additionalProperties": false
                   }
                 },
                 "required": [
@@ -2151,6 +2299,35 @@
                       "surgery",
                       "pharmacy"
                     ]
+                  },
+                  "drug_list": {
+                    "type": "object",
+                    "properties": {
+                      "tier": {
+                        "type": "integer",
+                        "minimum": 1,
+                        "maximum": 9
+                      },
+                      "marks": {
+                        "type": "array",
+                        "items": {
+                          "enum": [
+                            "PA",
+                            "QL",
+                            "ST",
+                            "SP",
+                            "MME",
+                            "7D"
+                          ]
+                        },
+                        "maxItems": 6
+                      }
+                    },
+                    "required": [
+                      "tier",
+                      "marks"
+                    ],
+                    "additionalProperties": false
                   }
                 },
                 "required": [
@@ -2601,6 +2778,36 @@
                 },
                 "in_network": {
                   "type": "boolean"
+                },
+                "specialty": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 120
+                },
+                "address": {
+                  "type": "object",
+                  "properties": {
+                    "street": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 120
+                    },
+                    "town": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 80
+                    },
+                    "state": {
+                      "type": "string",
+                      "pattern": "^[A-Z]{2}$"
+                    }
+                  },
+                  "required": [
+                    "street",
+                    "town",
+                    "state"
+                  ],
+                  "additionalProperties": false
                 }
               },
               "required": [
@@ -2632,6 +2839,35 @@
                     "surgery",
                     "pharmacy"
                   ]
+                },
+                "drug_list": {
+                  "type": "object",
+                  "properties": {
+                    "tier": {
+                      "type": "integer",
+                      "minimum": 1,
+                      "maximum": 9
+                    },
+                    "marks": {
+                      "type": "array",
+                      "items": {
+                        "enum": [
+                          "PA",
+                          "QL",
+                          "ST",
+                          "SP",
+                          "MME",
+                          "7D"
+                        ]
+                      },
+                      "maxItems": 6
+                    }
+                  },
+                  "required": [
+                    "tier",
+                    "marks"
+                  ],
+                  "additionalProperties": false
                 }
               },
               "required": [
@@ -7192,6 +7428,36 @@
                   },
                   "in_network": {
                     "type": "boolean"
+                  },
+                  "specialty": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 120
+                  },
+                  "address": {
+                    "type": "object",
+                    "properties": {
+                      "street": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 120
+                      },
+                      "town": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 80
+                      },
+                      "state": {
+                        "type": "string",
+                        "pattern": "^[A-Z]{2}$"
+                      }
+                    },
+                    "required": [
+                      "street",
+                      "town",
+                      "state"
+                    ],
+                    "additionalProperties": false
                   }
                 },
                 "required": [
@@ -7252,6 +7518,35 @@
                             "surgery",
                             "pharmacy"
                           ]
+                        },
+                        "drug_list": {
+                          "type": "object",
+                          "properties": {
+                            "tier": {
+                              "type": "integer",
+                              "minimum": 1,
+                              "maximum": 9
+                            },
+                            "marks": {
+                              "type": "array",
+                              "items": {
+                                "enum": [
+                                  "PA",
+                                  "QL",
+                                  "ST",
+                                  "SP",
+                                  "MME",
+                                  "7D"
+                                ]
+                              },
+                              "maxItems": 6
+                            }
+                          },
+                          "required": [
+                            "tier",
+                            "marks"
+                          ],
+                          "additionalProperties": false
                         }
                       },
                       "required": [
@@ -7953,6 +8248,36 @@
                 },
                 "in_network": {
                   "type": "boolean"
+                },
+                "specialty": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 120
+                },
+                "address": {
+                  "type": "object",
+                  "properties": {
+                    "street": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 120
+                    },
+                    "town": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 80
+                    },
+                    "state": {
+                      "type": "string",
+                      "pattern": "^[A-Z]{2}$"
+                    }
+                  },
+                  "required": [
+                    "street",
+                    "town",
+                    "state"
+                  ],
+                  "additionalProperties": false
                 }
               },
               "required": [
@@ -8013,6 +8338,35 @@
                           "surgery",
                           "pharmacy"
                         ]
+                      },
+                      "drug_list": {
+                        "type": "object",
+                        "properties": {
+                          "tier": {
+                            "type": "integer",
+                            "minimum": 1,
+                            "maximum": 9
+                          },
+                          "marks": {
+                            "type": "array",
+                            "items": {
+                              "enum": [
+                                "PA",
+                                "QL",
+                                "ST",
+                                "SP",
+                                "MME",
+                                "7D"
+                              ]
+                            },
+                            "maxItems": 6
+                          }
+                        },
+                        "required": [
+                          "tier",
+                          "marks"
+                        ],
+                        "additionalProperties": false
                       }
                     },
                     "required": [
@@ -8699,6 +9053,36 @@
                 },
                 "in_network": {
                   "type": "boolean"
+                },
+                "specialty": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 120
+                },
+                "address": {
+                  "type": "object",
+                  "properties": {
+                    "street": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 120
+                    },
+                    "town": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 80
+                    },
+                    "state": {
+                      "type": "string",
+                      "pattern": "^[A-Z]{2}$"
+                    }
+                  },
+                  "required": [
+                    "street",
+                    "town",
+                    "state"
+                  ],
+                  "additionalProperties": false
                 }
               },
               "required": [
@@ -8730,6 +9114,35 @@
                     "surgery",
                     "pharmacy"
                   ]
+                },
+                "drug_list": {
+                  "type": "object",
+                  "properties": {
+                    "tier": {
+                      "type": "integer",
+                      "minimum": 1,
+                      "maximum": 9
+                    },
+                    "marks": {
+                      "type": "array",
+                      "items": {
+                        "enum": [
+                          "PA",
+                          "QL",
+                          "ST",
+                          "SP",
+                          "MME",
+                          "7D"
+                        ]
+                      },
+                      "maxItems": 6
+                    }
+                  },
+                  "required": [
+                    "tier",
+                    "marks"
+                  ],
+                  "additionalProperties": false
                 }
               },
               "required": [

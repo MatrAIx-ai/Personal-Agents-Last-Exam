@@ -41,7 +41,7 @@ const WORKFLOWS = [
     ] },
   { name: 'Claims and the plan’s questions', help: ['02', '03', '04', '05', '06'],
     none: 'None. No image shows the page of one claim, a question from the plan or an explanation of benefits.',
-    differs: 'Larkfield’s own layout for one claim: the provider and person on the band with a large figure (the member cost, “Not processed yet” or the denied lines), then the totals, the plan’s questions, the services, every explanation of benefits (in a wide window such as 1280 px, a table with one row per service line, the billed amount first, then a column per amount, and a Total row, with nothing under it that repeats the Total row; at 390 px its lines are stacked, followed by its totals) and the appeal window.',
+    differs: 'Larkfield’s own layout for one claim: the provider and person on the band with a large figure (the member cost, “Not processed yet” or the denied lines), then the totals with the provider’s specialty and address in one quiet line, the plan’s questions, the services, every explanation of benefits (in a wide window such as 1280 px, a table with one row per service line, the billed amount first, then a column per amount, and a Total row, with nothing under it that repeats the Total row; at 390 px its lines are stacked, followed by its totals) and the appeal window.',
     rows: [
       { row: 'Claims: the list', shots: ['claims', 'claims-waiting', 'claims-processed'], ref: img('a8') + ' (phone) and ' + img('g11') + ' (tablet).',
         matches: 'Back and the title on the dark band (claims-waiting); sideways tabs with the current one underlined; a count of claims shown with a filter at the right; cards on grey with a coloured status strip at the top, then lines in the places of the provider, the person and the date of service (covered in the image, so only their places are compared), and the labels for the amount billed and what the member owes (the image’s amounts are covered). On a phone the last tab is cut off at the edge, as in App Store 8.',
@@ -66,12 +66,13 @@ const WORKFLOWS = [
     rows: steps('12', 1, 7).map(x => x.step === '12.5' ? { ...x, differs: CLOCK } : x) },
   { name: 'Prior authorizations and expedite', help: ['09', '10'],
     none: 'None. No image shows a prior authorization; ' + img('a7') + ' and ' + img('g13') + ' only show a row “Rx prior authorization” in the pharmacy menu.',
-    differs: 'Larkfield’s own list and page, in the style of its claims: a status strip, the service, person and provider, the requested or approved units and dates, the decision due, expedited review and the appeal form.',
+    differs: 'Larkfield’s own list and page, in the style of its claims: a status strip, the service, person and provider, the requested or approved units and dates, the decision due, the provider’s specialty and address in one quiet line, for a drug its tier and requirements on the plan’s drug list, expedited review and the appeal form.',
     rows: [
       { row: 'Prior authorizations: the list', shots: ['pas'] },
       { row: 'One prior authorization, pending', shots: ['pa-pending'] },
       { row: 'One prior authorization, approved', shots: ['pa-approved'] },
       { row: 'One prior authorization, denied, with the appeal form', shots: ['pa-denied'] },
+      { row: 'One prior authorization for a drug on the plan’s drug list', shots: ['pa-drug'] },
       { row: 'One prior authorization that has ended', shots: ['pa-expired'] },
       ...steps('07', 1, 6)
     ] },

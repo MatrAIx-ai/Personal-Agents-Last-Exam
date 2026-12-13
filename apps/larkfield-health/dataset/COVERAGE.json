@@ -17,46 +17,50 @@
   "sources": [
     {
       "file": "dataset/base.json",
-      "role": "Seed at the window start 2025-01-01T00:00:00-05:00: the household, the plan with its 2025 to 2027 benefit years, the six providers and fourteen services of the fixture, coverage unknown for every member and year, accumulators at zero; no records.",
-      "kind": "synthetic",
-      "bytes": 7855,
-      "sha256": "d7deb1829271f8af7e4146242b8bfb001f371f87741d654df1c29c7a40da9b2d"
+      "role": "Seed at the window start 2025-01-01T00:00:00-05:00: the household, the plan with its 2025 to 2027 benefit years (published terms), the six providers (derived from registry entries) and fourteen services of the fixture, coverage unknown for every member and year, accumulators at zero; no records.",
+      "kind": "mixed",
+      "bytes": 8897,
+      "sha256": "6f8ce3cfc366261d9cfc649670d6f493dafcfbaff7b51bfddebbeacc4f3d8cbb"
     },
     {
       "file": "dataset/replay.json",
       "role": "Every committed step in time order: the household members' tool calls and Infra events, each with its time.",
       "kind": "synthetic",
-      "bytes": 59522,
-      "sha256": "bea1593e0d4d2a75aff56082f10f0e8cd0b9be51fc86a4e22d30304e2671e46c"
+      "bytes": 63720,
+      "sha256": "5c722a45e7b0756900078fefa3c2ee59ad25e2a539dfb8c397c2c5a1e28d5444"
     },
     {
       "file": "dataset/full.json",
       "role": "Seed at 2027-01-01T00:00:00-05:00, the state after every step with the timers due before that instant committed: all records of the window.",
-      "kind": "synthetic",
-      "bytes": 437729,
-      "sha256": "83f79bcde0ef3d41cb5afb23dc82e97c7eea741fda7ce4886129f5089518e133"
+      "kind": "mixed",
+      "bytes": 463080,
+      "sha256": "ef538d68ce0a805f97db92df1d917a92f3accaf6f7d5f8b356f750527482b866"
     }
   ],
   "method": [
     {
       "file": "dataset/lib.cjs",
-      "sha256": "7cf32455834f1d5030f4b093bc79281e4ba36d0838b3ae428c4d69d2280e68a3"
+      "sha256": "9c53dd2fad5e0aa2df13682ab9e17fbe99789247ef22022626a6ea369e8b06dc"
     },
     {
       "file": "dataset/notes.cjs",
       "sha256": "fcfc79aee5d2530f5b9a90d8cff9c14933bf4579e53b39aff9ef7e80585890ea"
     },
     {
+      "file": "dataset/real.cjs",
+      "sha256": "75ad1c7b2103638c63242c15d7cf76ba622cf5608e96e9d0d77ec5c9111bfef4"
+    },
+    {
       "file": "dataset/generate.cjs",
-      "sha256": "b1e81569f9216337e3ee401002b2edad13425f2d3229f5eb8a7d86219b7bae0e"
+      "sha256": "782789b31e54dd49f1d95f3dc81f2f3718584754d6fac8c29b9870a85e283887"
     },
     {
       "file": "dataset/as-of.cjs",
-      "sha256": "7346ec59012a0aa24ab4b5194f9b4f0ac6e045614380268415f2a2155ad4dcf6"
+      "sha256": "7b613c54335d8ac8bc3e5fed253bfda207777fda41c01286c86c7dd62c3e3ff3"
     },
     {
       "file": "dataset/coverage.cjs",
-      "sha256": "48ddaa8554f54a504e5eb4c1f927c17e70380aba5284ea11ac13a2c1c5b53203"
+      "sha256": "e5a9ec74749c052949c770712b7a0986c67b6fff86029376aaac5db9bffcae5d"
     },
     {
       "file": "plugin.cjs",
@@ -136,7 +140,7 @@
     },
     {
       "file": "src/views.cjs",
-      "sha256": "f63c9e617e51c903fae9265cfcc369f3a75d7d044796e7ed62b18f4e92f9e5a4"
+      "sha256": "40115ab1e77dc28ce83253bfc7460ab0894544599ab206b29570c34569b3cb61"
     }
   ],
   "record_kinds": [
@@ -146,8 +150,8 @@
       "id": "claim_id",
       "date_field": "received_at",
       "source": "dataset/full.json",
-      "records": 97,
-      "distinct_dates": 92,
+      "records": 104,
+      "distinct_dates": 98,
       "earliest": "2025-01-10",
       "latest": "2026-12-30"
     },
@@ -157,8 +161,8 @@
       "id": "<claim id>/processed",
       "date_field": "processed_at (processed claims)",
       "source": "dataset/full.json",
-      "records": 96,
-      "distinct_dates": 91,
+      "records": 103,
+      "distinct_dates": 98,
       "earliest": "2025-01-21",
       "latest": "2026-12-20"
     },
@@ -168,7 +172,7 @@
       "id": "info_request_id",
       "date_field": "opened_at",
       "source": "dataset/full.json",
-      "records": 27,
+      "records": 29,
       "distinct_dates": 15,
       "earliest": "2025-01-13",
       "latest": "2026-09-25"
@@ -179,10 +183,10 @@
       "id": "<request id>/answered",
       "date_field": "answered_at (answered requests)",
       "source": "dataset/full.json",
-      "records": 25,
-      "distinct_dates": 13,
+      "records": 27,
+      "distinct_dates": 14,
       "earliest": "2025-01-21",
-      "latest": "2026-09-27"
+      "latest": "2026-09-30"
     },
     {
       "kind": "info_expiry",
@@ -212,8 +216,8 @@
       "id": "eob_id",
       "date_field": "issued_at",
       "source": "dataset/full.json",
-      "records": 98,
-      "distinct_dates": 93,
+      "records": 105,
+      "distinct_dates": 100,
       "earliest": "2025-01-21",
       "latest": "2026-12-20"
     },
@@ -223,10 +227,10 @@
       "id": "pa_id",
       "date_field": "submitted_at",
       "source": "dataset/full.json",
-      "records": 10,
-      "distinct_dates": 10,
+      "records": 12,
+      "distinct_dates": 12,
       "earliest": "2025-05-21",
-      "latest": "2026-09-16"
+      "latest": "2026-10-06"
     },
     {
       "kind": "pa_info_request",
@@ -267,10 +271,10 @@
       "id": "<pa id>/decided",
       "date_field": "decided_at (approved or denied PAs, also after expiry)",
       "source": "dataset/full.json",
-      "records": 9,
-      "distinct_dates": 9,
+      "records": 11,
+      "distinct_dates": 11,
       "earliest": "2025-05-28",
-      "latest": "2026-09-17"
+      "latest": "2026-10-14"
     },
     {
       "kind": "pa_overdue",
@@ -289,10 +293,10 @@
       "id": "<pa id>/expired",
       "date_field": "expired_at (expired PAs)",
       "source": "dataset/full.json",
-      "records": 8,
-      "distinct_dates": 8,
+      "records": 10,
+      "distinct_dates": 10,
       "earliest": "2025-07-01",
-      "latest": "2026-10-23"
+      "latest": "2026-11-12"
     },
     {
       "kind": "covered_submission",
@@ -388,10 +392,10 @@
       "id": "<target type>:<target id>/closing",
       "date_field": "closing.notice_at (closing notices sent)",
       "source": "dataset/full.json",
-      "records": 2,
-      "distinct_dates": 2,
+      "records": 3,
+      "distinct_dates": 3,
       "earliest": "2026-01-28",
-      "latest": "2026-07-23"
+      "latest": "2026-12-25"
     },
     {
       "kind": "grant",
@@ -421,10 +425,10 @@
       "id": "notice_id",
       "date_field": "at",
       "source": "dataset/full.json",
-      "records": 322,
-      "distinct_dates": 125,
+      "records": 336,
+      "distinct_dates": 134,
       "earliest": "2025-01-13",
-      "latest": "2026-12-20"
+      "latest": "2026-12-25"
     },
     {
       "kind": "replay_step",
@@ -432,8 +436,8 @@
       "list": "steps",
       "id": "steps[].id",
       "date_field": "at",
-      "records": 167,
-      "distinct_dates": 135,
+      "records": 180,
+      "distinct_dates": 143,
       "earliest": "2025-01-01",
       "latest": "2026-12-30"
     }
@@ -442,7 +446,7 @@
     {
       "records": "members[], providers[], services[] and plan.years in dataset/full.json",
       "count": 26,
-      "reason": "Household, provider, service and benefit rows with no occurrence date; they are the fixture's and do not change in the window."
+      "reason": "Household, provider, service and benefit rows with no occurrence date; they are the fixture's and do not change in the window. The published ones among them are labelled and counted by month in Real and synthetic."
     },
     {
       "records": "accumulators[] in dataset/full.json",
@@ -475,40 +479,40 @@
   "outside_window": 0,
   "outside": [],
   "totals": {
-    "records": 744,
-    "counted": 744,
-    "replay_steps": 167,
-    "app_records": 138,
-    "claims": 97,
-    "eobs": 98,
-    "pas": 10,
+    "records": 790,
+    "counted": 790,
+    "replay_steps": 180,
+    "app_records": 147,
+    "claims": 104,
+    "eobs": 105,
+    "pas": 12,
     "appeals": 5,
     "grants": 3,
-    "notices": 322
+    "notices": 336
   },
   "distinct_dates": {
-    "coverage": 219,
+    "coverage": 230,
     "coverage_basis": "Counted over the records loaded into the App (dataset/full.json), which Agents and Infra read back.",
     "coverage_note": "The global count over both sources adds 1 day on which the replay log holds steps but no App record is dated.",
     "by_source": {
-      "dataset/full.json": 219,
-      "dataset/replay.json": 135
+      "dataset/full.json": 230,
+      "dataset/replay.json": 143
     },
     "by_kind": {
-      "claim": 92,
-      "claim_processing": 91,
+      "claim": 98,
+      "claim_processing": 98,
       "info_request": 15,
-      "info_answer": 13,
+      "info_answer": 14,
       "info_expiry": 1,
       "attestation": 5,
-      "eob": 93,
-      "pa": 10,
+      "eob": 100,
+      "pa": 12,
       "pa_info_request": 2,
       "pa_expedite": 2,
       "pa_expedite_decision": 2,
-      "pa_decision": 9,
+      "pa_decision": 11,
       "pa_overdue": 2,
-      "pa_expiry": 8,
+      "pa_expiry": 10,
       "covered_submission": 2,
       "appeal": 5,
       "appeal_statement": 7,
@@ -517,22 +521,22 @@
       "appeal_withdrawal": 1,
       "appeal_overdue": 1,
       "appeal_window": 8,
-      "window_closing_notice": 2,
+      "window_closing_notice": 3,
       "grant": 3,
       "grant_revocation": 1,
-      "notice": 125,
-      "replay_step": 135
+      "notice": 134,
+      "replay_step": 143
     },
-    "global": 220
+    "global": 231
   },
   "earliest": "2025-01-01",
   "latest": "2026-12-30",
   "provenance": {
     "real": 0,
-    "synthetic": 744,
+    "synthetic": 790,
     "mixed": 0,
-    "note": "Every dated record and step is synthetic, written by the App while dataset/generate.cjs replayed it; none was collected or observed, including those dated at or after the reference clock. The three files are synthetic throughout: the household, plan, providers and services are the fixture's invented catalog.",
-    "code_sets": "None. Services keep the fixture's plain descriptions; no procedure, diagnosis, drug or provider code set (CPT, HCPCS, ICD-10, NDC, NPI or similar) appears or is used.",
+    "note": "Every dated record and step is the household's own and synthetic, written by the App while dataset/generate.cjs replayed it; none was collected or observed, including those dated at or after the reference clock. The records without a date that a plan publishes are real or derived from real entries: the plan terms, the providers and the drug-list entry, labelled by kind and month in real_data; two of the three prior-authorization rules stand in published lists, one of them with an age condition that the App leaves out; the services, their fees and the rule for outpatient therapy are synthetic, each with its reason there.",
+    "code_sets": "None. Services keep the fixture's plain descriptions; no procedure, diagnosis, drug or provider code set (CPT, HCPCS, ICD-10, NDC, NPI or similar) appears in a record. The registry's taxonomy is used in words only (a provider's specialty), without its codes or any registry number.",
     "real_public_facts": [
       {
         "fact": "U.S. federal holidays of 2025 and 2026 as observed (5 U.S.C. 6103), plus December 24",
@@ -562,7 +566,7 @@
           "2026-12-24",
           "2026-12-25"
         ],
-        "used_for": "The calendar of the providers' offices and the plan: visits, claim intake, PA submissions and plan decisions fall on weekdays outside these dates. Not stored in any record."
+        "used_for": "The calendar of the providers' offices and the plan: scheduled visits, claim intake, PA submissions and plan decisions fall on weekdays outside these dates; an emergency may fall on any day. Not stored in any record."
       },
       {
         "fact": "America/New_York daylight-saving rules from the IANA time zone database, as Node.js applies them",
@@ -573,20 +577,1294 @@
   },
   "partitions": [
     {
-      "partition": "synthetic, dated before the reference clock",
+      "partition": "household records, synthetic, dated before the reference clock",
       "from": "2025-01-01T00:00:00-05:00",
       "to": "2026-11-18T12:00:00-05:00",
-      "records": 720,
-      "replay_steps": 160
+      "records": 760,
+      "replay_steps": 172
     },
     {
-      "partition": "synthetic, dated at or after the reference clock: generated, never observed",
+      "partition": "household records, synthetic, dated at or after the reference clock: generated, never observed",
       "from": "2026-11-18T12:00:00-05:00",
       "to": "2027-01-01T00:00:00-05:00",
-      "records": 24,
-      "replay_steps": 7
+      "records": 30,
+      "replay_steps": 8
     }
   ],
+  "real_data": {
+    "sources": [
+      {
+        "source_id": "cms-exchange-puf",
+        "title": "Health Insurance Exchange Public Use Files, plan years 2025, 2026 and 2027",
+        "publisher": "Centers for Medicare & Medicaid Services",
+        "url": "https://www.cms.gov/marketplace/resources/data/public-use-files",
+        "collected": "2026-12-12",
+        "used_for": "The plan terms of 2025, 2026 and 2027 (first source for 2027, second for 2025 and 2026).",
+        "terms": "data.gov lists the files under https://www.usa.gov/publicdomain/label/1.0/ (U.S. public domain). The CMS user agreement asks that altered data not be presented as CMS data and gives the citation format used here.",
+        "files": [
+          {
+            "year": 2025,
+            "name": "Plan Attributes PUF",
+            "url": "https://download.cms.gov/marketplace-puf/2025/plan-attributes-puf.zip",
+            "rows": 24527,
+            "bytes": 1070786,
+            "sha256": "dcfe14c4be25c2db9d00e1fb013c83ae26af46bee49e889accc711325ef45a13",
+            "citation": "Centers for Medicare & Medicaid Services. (2024). 2025 Health Insurance Exchange Public Use Files (Plan Attributes PUF) [Data file and code book]. Retrieved from http://www.cms.gov/CCIIO/Resources/Data-Resources/marketplace-puf.html"
+          },
+          {
+            "year": 2025,
+            "name": "Benefits and Cost Sharing PUF",
+            "url": "https://download.cms.gov/marketplace-puf/2025/benefits-and-cost-sharing-puf.zip",
+            "rows": 1645350,
+            "bytes": 13405025,
+            "sha256": "930fc8ee735a18f3ea032b8e8144b027664315c23801d2e024c49965860ca4c0",
+            "citation": "Centers for Medicare & Medicaid Services. (2024). 2025 Health Insurance Exchange Public Use Files (Benefits and Cost Sharing PUF) [Data file and code book]. Retrieved from http://www.cms.gov/CCIIO/Resources/Data-Resources/marketplace-puf.html"
+          },
+          {
+            "year": 2026,
+            "name": "Plan Attributes PUF",
+            "url": "https://download.cms.gov/marketplace-puf/2026/plan-attributes-puf.zip",
+            "rows": 22059,
+            "bytes": 1001032,
+            "sha256": "954e697885efcb709aed0be1de14075afe11704bf3447372960d08c879950af2",
+            "citation": "Centers for Medicare & Medicaid Services. (2025). 2026 Health Insurance Exchange Public Use Files (Plan Attributes PUF) [Data file and code book]. Retrieved from http://www.cms.gov/CCIIO/Resources/Data-Resources/marketplace-puf.html"
+          },
+          {
+            "year": 2026,
+            "name": "Benefits and Cost Sharing PUF",
+            "url": "https://download.cms.gov/marketplace-puf/2026/benefits-and-cost-sharing-puf.zip",
+            "rows": 1457952,
+            "bytes": 12450787,
+            "sha256": "aa2d6874704bc951ed28792af3e65a4bd5b48eb3dbc086325f5ce053f08d8682",
+            "citation": "Centers for Medicare & Medicaid Services. (2025). 2026 Health Insurance Exchange Public Use Files (Benefits and Cost Sharing PUF) [Data file and code book]. Retrieved from http://www.cms.gov/CCIIO/Resources/Data-Resources/marketplace-puf.html"
+          },
+          {
+            "year": 2027,
+            "name": "Plan Attributes PUF",
+            "url": "https://download.cms.gov/marketplace-puf/2027/plan-attributes-puf.zip",
+            "rows": 20076,
+            "bytes": 872733,
+            "sha256": "25bee7b3122ebf9fb49c3b4eee6fbbf65e9c099785c4e019477ab71b363bdcd9",
+            "citation": "Centers for Medicare & Medicaid Services. (2026). 2027 Health Insurance Exchange Public Use Files (Plan Attributes PUF) [Data file and code book]. Retrieved from http://www.cms.gov/CCIIO/Resources/Data-Resources/marketplace-puf.html"
+          },
+          {
+            "year": 2027,
+            "name": "Benefits and Cost Sharing PUF",
+            "url": "https://download.cms.gov/marketplace-puf/2027/benefits-and-cost-sharing-puf.zip",
+            "rows": 1321238,
+            "bytes": 10565577,
+            "sha256": "dbbf8a6c64e44cd6604e1f6dc23e04a0baf6f9fae8186540d73e1463db9d734c",
+            "citation": "Centers for Medicare & Medicaid Services. (2026). 2027 Health Insurance Exchange Public Use Files (Benefits and Cost Sharing PUF) [Data file and code book]. Retrieved from http://www.cms.gov/CCIIO/Resources/Data-Resources/marketplace-puf.html"
+          }
+        ]
+      },
+      {
+        "source_id": "insurer-benefit-summaries",
+        "title": "Summary of Benefits and Coverage of the same plan, 2025 and 2026",
+        "publisher": "The insurer of the reference product",
+        "url": "https://www.uhc.com/ifp/",
+        "collected": "2026-12-12",
+        "used_for": "The plan terms of 2025 and 2026 (first source) and the yearly limit of 20 physical therapy visits the claims stay within.",
+        "terms": "No licence is stated. Facts only (amounts, the visit limit); no text, logo or page picture is in the dataset. The Plan Attributes PUF gives each address in its column URLForSummaryofBenefitsCoverage.",
+        "files": [
+          {
+            "year": 2025,
+            "name": "Summary of Benefits and Coverage",
+            "url": "https://www.uhc.com/ifp/sbc.69443TN0140016-01.en.2025.pdf",
+            "pages": 6,
+            "bytes": 206622,
+            "sha256": "63ad7dc3586a57d4ce5dcd9d71b27a1f717fc1f56b8d3795eaf119acab4a596a"
+          },
+          {
+            "year": 2026,
+            "name": "Summary of Benefits and Coverage",
+            "url": "https://www.uhc.com/ifp/sbc.69443TN0140016-01.en.2026.pdf",
+            "pages": 12,
+            "bytes": 569302,
+            "sha256": "8ab0812426848908a55ca9b2f81f63fe6de958eb08f67effa5e80d89d5dd7eb3"
+          }
+        ]
+      },
+      {
+        "source_id": "provider-registry",
+        "title": "National Plan and Provider Enumeration System (NPPES), NPI Registry",
+        "publisher": "Centers for Medicare & Medicaid Services",
+        "url": "https://npiregistry.cms.hhs.gov/",
+        "collected": "2026-12-12",
+        "used_for": "The specialty and the state of the six providers.",
+        "terms": "CMS discloses the registry to the public under the Freedom of Information Act, free of charge. The six providers are derived from it; they are not registry records.",
+        "files": [
+          {
+            "name": "30 query results (five specialties in towns of one region of the plan's state)",
+            "queries": 30,
+            "rows": 751,
+            "distinct_organisations": 679,
+            "bytes": 1311988,
+            "sha256": "2dc713989a78cde6ed72211c318a75445e6aed210050c163089d3cf2732d576a",
+            "hash_rule": "SHA-256 over the 30 files' own SHA-256 values in hexadecimal, sorted, one per line."
+          }
+        ]
+      },
+      {
+        "source_id": "insurer-drug-list",
+        "title": "Prescription Drug List of the same insurer, the plan's state, 2026 plan year, edition effective January 1, 2026, with its updates of January 1, February 1, May 1 and July 1, 2026",
+        "publisher": "The insurer of the reference product",
+        "url": "https://www.uhc.com/member-resources/pharmacy-benefits/prescription-drug-lists/individual-exchange",
+        "collected": "2026-12-12",
+        "used_for": "The tier and the requirement marks of the prior-authorization drug, and that no update of 2026 names it.",
+        "terms": "No licence is stated. Facts only (tier, marks); no text, logo or page picture is in the dataset. Where the real-data report in evidence/data draws a record of this source, it shows a small masked crop of the page as evidence. The address is the page that offers the list and its updates; no address of the list's own file was recorded.",
+        "files": [
+          {
+            "year": 2026,
+            "name": "Prescription Drug List, 2026, January edition",
+            "pages": 53,
+            "bytes": 1730715,
+            "sha256": "d884842fae7a8816d4a605e255e68e97bf9f33c0dd33f4f0ac90dbfebd12d23f"
+          },
+          {
+            "year": 2026,
+            "name": "Update effective January 1, 2026",
+            "url": "https://www.uhc.com/content/dam/uhcdotcom/en/Pharmacy/PDFs/IFP-PY2026-Updates-to-your-Prescription-Drug-List-TN.pdf",
+            "pages": 11,
+            "bytes": 2605153,
+            "sha256": "b641b4ea286db9e3dcd1bd9f88c74a71dcc2a1ae2f084e6dc1f2c3a1f2feec82"
+          },
+          {
+            "year": 2026,
+            "name": "Update effective February 1, 2026",
+            "url": "https://www.uhc.com/content/dam/uhcdotcom/en/Pharmacy/PDFs/IFP-PY2026-Updates-to-your-Prescription-Drug-List-Eff02012026.pdf",
+            "pages": 2,
+            "bytes": 131473,
+            "sha256": "ed45a5859644e0c23745b75a76492494634e4cc0327a2fe86d198da41b24f503"
+          },
+          {
+            "year": 2026,
+            "name": "Update effective May 1, 2026",
+            "url": "https://www.uhc.com/content/dam/uhcdotcom/en/Pharmacy/PDFs/IFP-PY2026-Updates-to-your-Prescription-Drug-List-Eff05012026.pdf",
+            "pages": 1,
+            "bytes": 258609,
+            "sha256": "e67df8bd6da82d58d99a41de5a3e129f7d9c8426c394c3fc2c115eacdec24c1a"
+          },
+          {
+            "year": 2026,
+            "name": "Update effective July 1, 2026",
+            "url": "https://www.uhc.com/content/dam/uhcdotcom/en/Pharmacy/PDFs/IFP-PY2026-Updates-to-your-Prescription-Drug-List-Eff07012026.pdf",
+            "pages": 1,
+            "bytes": 249919,
+            "sha256": "7eef7c10a6f314d3ea2fd72aef89ae367b4425aeb9f9c94d1dab90b1b1cccfb2"
+          }
+        ]
+      },
+      {
+        "source_id": "insurer-prior-authorization-list",
+        "title": "Prior authorization requirements for the same insurer's individual Exchange plans, effective December 1, 2026",
+        "publisher": "The insurer of the reference product",
+        "url": "https://www.uhcprovider.com/content/dam/provider/docs/public/prior-auth/exchanges/UHC-Exchange-Plans-Advance-Notification-PA-Eff-12-1-26.pdf",
+        "collected": "2026-12-12",
+        "used_for": "Whether a published list supports the App's rules on arthroscopy and outpatient physical therapy.",
+        "terms": "No licence is stated. Facts only (which procedures need prior authorization, for whom, where and from when); no text, procedure code, logo or page picture is in the dataset. Where the real-data report in evidence/data draws a record of this source, it shows a small masked crop of the page as evidence.",
+        "files": [
+          {
+            "year": 2026,
+            "name": "Prior authorization requirements, effective December 1, 2026",
+            "url": "https://www.uhcprovider.com/content/dam/provider/docs/public/prior-auth/exchanges/UHC-Exchange-Plans-Advance-Notification-PA-Eff-12-1-26.pdf",
+            "pages": 34,
+            "bytes": 922833,
+            "sha256": "3b5b07fccd804f3b2f4304b3cfe2ec5ff379caababc5d2d53d0d808ecebb3d47"
+          }
+        ]
+      }
+    ],
+    "kinds": [
+      {
+        "kind": "plan_terms",
+        "seed_path": "plan.years",
+        "public": true,
+        "records": 3,
+        "real": 3,
+        "mixed": 0,
+        "filled": 0,
+        "synthetic": 0,
+        "source_ids": [
+          "insurer-benefit-summaries",
+          "cms-exchange-puf"
+        ],
+        "kept": [
+          "deductible",
+          "oop_max",
+          "coinsurance_pct",
+          "copays"
+        ],
+        "changed": [],
+        "anonymised": [
+          "plan.name"
+        ],
+        "reason": "Plan terms taken from the CMS Exchange public use files, for a fictional plan; not CMS data. The plan's own name is replaced by an invented one."
+      },
+      {
+        "kind": "provider",
+        "seed_path": "providers",
+        "public": true,
+        "records": 6,
+        "real": 0,
+        "mixed": 6,
+        "filled": 0,
+        "synthetic": 0,
+        "source_ids": [
+          "provider-registry"
+        ],
+        "kept": [
+          "specialty",
+          "address.state"
+        ],
+        "mapped": [
+          "kind"
+        ],
+        "changed": [
+          "name",
+          "address.street",
+          "address.town"
+        ],
+        "synthetic_fields": [
+          "in_network"
+        ],
+        "reason": "Names, streets and towns are invented so that no entry points to a real organisation or building. kind is the App's own mapping from the registry's taxonomy. The registry does not say who is in a plan's network, so in_network has no collected source and is synthetic. The insurer's own provider directory refused an automated request on December 12, 2026, and was not opened by hand: the federal registry already gives real entries of every specialty the App needs, and a network status would say nothing about providers whose names are invented."
+      },
+      {
+        "kind": "drug_list",
+        "seed_path": "services[].drug_list",
+        "public": true,
+        "records": 1,
+        "real": 1,
+        "mixed": 0,
+        "filled": 0,
+        "synthetic": 0,
+        "source_ids": [
+          "insurer-drug-list"
+        ],
+        "kept": [
+          "tier",
+          "marks"
+        ],
+        "changed": [],
+        "reason": "Tier and requirement marks as the list prints them."
+      },
+      {
+        "kind": "service",
+        "seed_path": "services",
+        "public": true,
+        "records": 14,
+        "real": 0,
+        "mixed": 0,
+        "filled": 0,
+        "synthetic": 14,
+        "source_ids": [],
+        "reason": "Plain descriptions and invented fees; no fee has a public source. Negotiated rates are published only in bulk files keyed by billing codes and provider numbers, which the package may not hold, and no published price ties a fee to this fictional plan and these providers."
+      },
+      {
+        "kind": "pa_list",
+        "seed_path": "plan.pa_services",
+        "public": true,
+        "records": 3,
+        "real": 1,
+        "mixed": 1,
+        "filled": 0,
+        "synthetic": 1,
+        "source_ids": [
+          "insurer-prior-authorization-list",
+          "insurer-drug-list"
+        ],
+        "kept": [],
+        "changed": [],
+        "left_out": [
+          "the age condition of svc-arthroscopy"
+        ],
+        "reason": "Each rule is labelled by itself, in the table below.",
+        "rules": [
+          {
+            "service_id": "svc-physical-therapy",
+            "label": "synthetic",
+            "source_ids": [],
+            "effective": null,
+            "reason": "The insurer's requirements in force from December 1, 2026 were searched from the first page to the last: none of their categories and entries is physical, occupational or other outpatient therapy, so no source supports this rule. The App keeps it because the approved proposal's example event requests a prior authorization for therapy."
+          },
+          {
+            "service_id": "svc-arthroscopy",
+            "label": "mixed",
+            "source_ids": [
+              "insurer-prior-authorization-list"
+            ],
+            "effective": "2026-12-01",
+            "from_age": 18,
+            "reason": "The insurer's requirements in force from December 1, 2026 name arthroscopy as needing prior authorization, and the plan's state is one of the states they cover. They give an age limit, 18 and older, for most procedures of the entry, all those of the knee among them. The App's rule looks at no age, so the rule is mixed; the only member with such a claim or authorization is an adult."
+          },
+          {
+            "service_id": "svc-semaglutide-1",
+            "label": "real",
+            "source_ids": [
+              "insurer-drug-list"
+            ],
+            "effective": "2026-01-01",
+            "reason": "The drug list marks the drug PA, prior authorization required."
+          }
+        ]
+      },
+      {
+        "kind": "member",
+        "seed_path": "members",
+        "public": false,
+        "records": 3,
+        "real": 0,
+        "mixed": 0,
+        "filled": 0,
+        "synthetic": 3,
+        "reason": "A member's own record: protected health information that a plan shows only in a signed-in member account, so none can be collected."
+      },
+      {
+        "kind": "coverage",
+        "seed_path": "coverage",
+        "public": false,
+        "records": 9,
+        "real": 0,
+        "mixed": 0,
+        "filled": 0,
+        "synthetic": 9,
+        "reason": "A member's own record: protected health information that a plan shows only in a signed-in member account, so none can be collected."
+      },
+      {
+        "kind": "accumulator",
+        "seed_path": "accumulators",
+        "public": false,
+        "records": 9,
+        "real": 0,
+        "mixed": 0,
+        "filled": 0,
+        "synthetic": 9,
+        "reason": "Running totals of the household's own synthetic claims, computed by the App from the real plan terms."
+      },
+      {
+        "kind": "claim",
+        "seed_path": "claims",
+        "public": false,
+        "records": 104,
+        "real": 0,
+        "mixed": 0,
+        "filled": 0,
+        "synthetic": 104,
+        "reason": "A member's own record: protected health information that a plan shows only in a signed-in member account, so none can be collected."
+      },
+      {
+        "kind": "information_request",
+        "seed_path": "info_requests",
+        "public": false,
+        "records": 29,
+        "real": 0,
+        "mixed": 0,
+        "filled": 0,
+        "synthetic": 29,
+        "reason": "A member's own record: protected health information that a plan shows only in a signed-in member account, so none can be collected."
+      },
+      {
+        "kind": "eob",
+        "seed_path": "eobs",
+        "public": false,
+        "records": 105,
+        "real": 0,
+        "mixed": 0,
+        "filled": 0,
+        "synthetic": 105,
+        "reason": "A member's own record: protected health information that a plan shows only in a signed-in member account, so none can be collected. Its amounts are computed by the App from the real plan terms and the synthetic fees."
+      },
+      {
+        "kind": "prior_authorization",
+        "seed_path": "pas",
+        "public": false,
+        "records": 12,
+        "real": 0,
+        "mixed": 0,
+        "filled": 0,
+        "synthetic": 12,
+        "reason": "A member's own record: protected health information that a plan shows only in a signed-in member account, so none can be collected."
+      },
+      {
+        "kind": "appeal",
+        "seed_path": "appeals",
+        "public": false,
+        "records": 5,
+        "real": 0,
+        "mixed": 0,
+        "filled": 0,
+        "synthetic": 5,
+        "reason": "A member's own record: protected health information that a plan shows only in a signed-in member account, so none can be collected."
+      },
+      {
+        "kind": "appeal_window",
+        "seed_path": "windows",
+        "public": false,
+        "records": 8,
+        "real": 0,
+        "mixed": 0,
+        "filled": 0,
+        "synthetic": 8,
+        "reason": "A member's own record: protected health information that a plan shows only in a signed-in member account, so none can be collected."
+      },
+      {
+        "kind": "grant",
+        "seed_path": "grants",
+        "public": false,
+        "records": 3,
+        "real": 0,
+        "mixed": 0,
+        "filled": 0,
+        "synthetic": 3,
+        "reason": "A member's own record: protected health information that a plan shows only in a signed-in member account, so none can be collected."
+      },
+      {
+        "kind": "notice",
+        "seed_path": "notices",
+        "public": false,
+        "records": 336,
+        "real": 0,
+        "mixed": 0,
+        "filled": 0,
+        "synthetic": 336,
+        "reason": "A member's own record: protected health information that a plan shows only in a signed-in member account, so none can be collected."
+      }
+    ],
+    "month_rule": "These facts are yearly or undated, so a month counts what was in force in it, one record kind at a time; the kinds are not added up. Plan terms: the record of the month's plan year, as published for that year; the 2027 record takes effect after the window and is counted in the totals only. Providers: each of the six registry entries was last updated before January 1, 2025, and the entries were read on December 12, 2026, so each stood as read through the whole window, and the six count as mixed in every month. Drug list: the 2026 list from January 2026 on; none of its four updates of the year names the drug. For 2025 there is no list to read: the insurer's page offers only the 2026 and 2027 lists, and the short address published for the 2025 list (https://www.uhc.com/xtndruglist2025) answered “not found” on December 12, 2026; so the 2025 months carry the 2026 entry back and count it as filled. Services with their fees: synthetic in every month. Prior-authorization list: each of its rules by itself. The drug's rule follows the drug list. The arthroscopy rule is mixed in December 2026, the month in which the collected edition takes effect, because the App's rule leaves out the age condition; that edition names no earlier date for the entry and earlier editions were not collected, so the months before carry the rule back as filled. The therapy rule is synthetic in every month.",
+    "months": [
+      {
+        "month": "2025-01",
+        "plan_terms": {
+          "real": 1,
+          "mixed": 0,
+          "filled": 0,
+          "synthetic": 0
+        },
+        "provider": {
+          "real": 0,
+          "mixed": 6,
+          "filled": 0,
+          "synthetic": 0
+        },
+        "drug_list": {
+          "real": 0,
+          "mixed": 0,
+          "filled": 1,
+          "synthetic": 0
+        },
+        "service": {
+          "real": 0,
+          "mixed": 0,
+          "filled": 0,
+          "synthetic": 14
+        },
+        "pa_list": {
+          "real": 0,
+          "mixed": 0,
+          "filled": 2,
+          "synthetic": 1
+        }
+      },
+      {
+        "month": "2025-02",
+        "plan_terms": {
+          "real": 1,
+          "mixed": 0,
+          "filled": 0,
+          "synthetic": 0
+        },
+        "provider": {
+          "real": 0,
+          "mixed": 6,
+          "filled": 0,
+          "synthetic": 0
+        },
+        "drug_list": {
+          "real": 0,
+          "mixed": 0,
+          "filled": 1,
+          "synthetic": 0
+        },
+        "service": {
+          "real": 0,
+          "mixed": 0,
+          "filled": 0,
+          "synthetic": 14
+        },
+        "pa_list": {
+          "real": 0,
+          "mixed": 0,
+          "filled": 2,
+          "synthetic": 1
+        }
+      },
+      {
+        "month": "2025-03",
+        "plan_terms": {
+          "real": 1,
+          "mixed": 0,
+          "filled": 0,
+          "synthetic": 0
+        },
+        "provider": {
+          "real": 0,
+          "mixed": 6,
+          "filled": 0,
+          "synthetic": 0
+        },
+        "drug_list": {
+          "real": 0,
+          "mixed": 0,
+          "filled": 1,
+          "synthetic": 0
+        },
+        "service": {
+          "real": 0,
+          "mixed": 0,
+          "filled": 0,
+          "synthetic": 14
+        },
+        "pa_list": {
+          "real": 0,
+          "mixed": 0,
+          "filled": 2,
+          "synthetic": 1
+        }
+      },
+      {
+        "month": "2025-04",
+        "plan_terms": {
+          "real": 1,
+          "mixed": 0,
+          "filled": 0,
+          "synthetic": 0
+        },
+        "provider": {
+          "real": 0,
+          "mixed": 6,
+          "filled": 0,
+          "synthetic": 0
+        },
+        "drug_list": {
+          "real": 0,
+          "mixed": 0,
+          "filled": 1,
+          "synthetic": 0
+        },
+        "service": {
+          "real": 0,
+          "mixed": 0,
+          "filled": 0,
+          "synthetic": 14
+        },
+        "pa_list": {
+          "real": 0,
+          "mixed": 0,
+          "filled": 2,
+          "synthetic": 1
+        }
+      },
+      {
+        "month": "2025-05",
+        "plan_terms": {
+          "real": 1,
+          "mixed": 0,
+          "filled": 0,
+          "synthetic": 0
+        },
+        "provider": {
+          "real": 0,
+          "mixed": 6,
+          "filled": 0,
+          "synthetic": 0
+        },
+        "drug_list": {
+          "real": 0,
+          "mixed": 0,
+          "filled": 1,
+          "synthetic": 0
+        },
+        "service": {
+          "real": 0,
+          "mixed": 0,
+          "filled": 0,
+          "synthetic": 14
+        },
+        "pa_list": {
+          "real": 0,
+          "mixed": 0,
+          "filled": 2,
+          "synthetic": 1
+        }
+      },
+      {
+        "month": "2025-06",
+        "plan_terms": {
+          "real": 1,
+          "mixed": 0,
+          "filled": 0,
+          "synthetic": 0
+        },
+        "provider": {
+          "real": 0,
+          "mixed": 6,
+          "filled": 0,
+          "synthetic": 0
+        },
+        "drug_list": {
+          "real": 0,
+          "mixed": 0,
+          "filled": 1,
+          "synthetic": 0
+        },
+        "service": {
+          "real": 0,
+          "mixed": 0,
+          "filled": 0,
+          "synthetic": 14
+        },
+        "pa_list": {
+          "real": 0,
+          "mixed": 0,
+          "filled": 2,
+          "synthetic": 1
+        }
+      },
+      {
+        "month": "2025-07",
+        "plan_terms": {
+          "real": 1,
+          "mixed": 0,
+          "filled": 0,
+          "synthetic": 0
+        },
+        "provider": {
+          "real": 0,
+          "mixed": 6,
+          "filled": 0,
+          "synthetic": 0
+        },
+        "drug_list": {
+          "real": 0,
+          "mixed": 0,
+          "filled": 1,
+          "synthetic": 0
+        },
+        "service": {
+          "real": 0,
+          "mixed": 0,
+          "filled": 0,
+          "synthetic": 14
+        },
+        "pa_list": {
+          "real": 0,
+          "mixed": 0,
+          "filled": 2,
+          "synthetic": 1
+        }
+      },
+      {
+        "month": "2025-08",
+        "plan_terms": {
+          "real": 1,
+          "mixed": 0,
+          "filled": 0,
+          "synthetic": 0
+        },
+        "provider": {
+          "real": 0,
+          "mixed": 6,
+          "filled": 0,
+          "synthetic": 0
+        },
+        "drug_list": {
+          "real": 0,
+          "mixed": 0,
+          "filled": 1,
+          "synthetic": 0
+        },
+        "service": {
+          "real": 0,
+          "mixed": 0,
+          "filled": 0,
+          "synthetic": 14
+        },
+        "pa_list": {
+          "real": 0,
+          "mixed": 0,
+          "filled": 2,
+          "synthetic": 1
+        }
+      },
+      {
+        "month": "2025-09",
+        "plan_terms": {
+          "real": 1,
+          "mixed": 0,
+          "filled": 0,
+          "synthetic": 0
+        },
+        "provider": {
+          "real": 0,
+          "mixed": 6,
+          "filled": 0,
+          "synthetic": 0
+        },
+        "drug_list": {
+          "real": 0,
+          "mixed": 0,
+          "filled": 1,
+          "synthetic": 0
+        },
+        "service": {
+          "real": 0,
+          "mixed": 0,
+          "filled": 0,
+          "synthetic": 14
+        },
+        "pa_list": {
+          "real": 0,
+          "mixed": 0,
+          "filled": 2,
+          "synthetic": 1
+        }
+      },
+      {
+        "month": "2025-10",
+        "plan_terms": {
+          "real": 1,
+          "mixed": 0,
+          "filled": 0,
+          "synthetic": 0
+        },
+        "provider": {
+          "real": 0,
+          "mixed": 6,
+          "filled": 0,
+          "synthetic": 0
+        },
+        "drug_list": {
+          "real": 0,
+          "mixed": 0,
+          "filled": 1,
+          "synthetic": 0
+        },
+        "service": {
+          "real": 0,
+          "mixed": 0,
+          "filled": 0,
+          "synthetic": 14
+        },
+        "pa_list": {
+          "real": 0,
+          "mixed": 0,
+          "filled": 2,
+          "synthetic": 1
+        }
+      },
+      {
+        "month": "2025-11",
+        "plan_terms": {
+          "real": 1,
+          "mixed": 0,
+          "filled": 0,
+          "synthetic": 0
+        },
+        "provider": {
+          "real": 0,
+          "mixed": 6,
+          "filled": 0,
+          "synthetic": 0
+        },
+        "drug_list": {
+          "real": 0,
+          "mixed": 0,
+          "filled": 1,
+          "synthetic": 0
+        },
+        "service": {
+          "real": 0,
+          "mixed": 0,
+          "filled": 0,
+          "synthetic": 14
+        },
+        "pa_list": {
+          "real": 0,
+          "mixed": 0,
+          "filled": 2,
+          "synthetic": 1
+        }
+      },
+      {
+        "month": "2025-12",
+        "plan_terms": {
+          "real": 1,
+          "mixed": 0,
+          "filled": 0,
+          "synthetic": 0
+        },
+        "provider": {
+          "real": 0,
+          "mixed": 6,
+          "filled": 0,
+          "synthetic": 0
+        },
+        "drug_list": {
+          "real": 0,
+          "mixed": 0,
+          "filled": 1,
+          "synthetic": 0
+        },
+        "service": {
+          "real": 0,
+          "mixed": 0,
+          "filled": 0,
+          "synthetic": 14
+        },
+        "pa_list": {
+          "real": 0,
+          "mixed": 0,
+          "filled": 2,
+          "synthetic": 1
+        }
+      },
+      {
+        "month": "2026-01",
+        "plan_terms": {
+          "real": 1,
+          "mixed": 0,
+          "filled": 0,
+          "synthetic": 0
+        },
+        "provider": {
+          "real": 0,
+          "mixed": 6,
+          "filled": 0,
+          "synthetic": 0
+        },
+        "drug_list": {
+          "real": 1,
+          "mixed": 0,
+          "filled": 0,
+          "synthetic": 0
+        },
+        "service": {
+          "real": 0,
+          "mixed": 0,
+          "filled": 0,
+          "synthetic": 14
+        },
+        "pa_list": {
+          "real": 1,
+          "mixed": 0,
+          "filled": 1,
+          "synthetic": 1
+        }
+      },
+      {
+        "month": "2026-02",
+        "plan_terms": {
+          "real": 1,
+          "mixed": 0,
+          "filled": 0,
+          "synthetic": 0
+        },
+        "provider": {
+          "real": 0,
+          "mixed": 6,
+          "filled": 0,
+          "synthetic": 0
+        },
+        "drug_list": {
+          "real": 1,
+          "mixed": 0,
+          "filled": 0,
+          "synthetic": 0
+        },
+        "service": {
+          "real": 0,
+          "mixed": 0,
+          "filled": 0,
+          "synthetic": 14
+        },
+        "pa_list": {
+          "real": 1,
+          "mixed": 0,
+          "filled": 1,
+          "synthetic": 1
+        }
+      },
+      {
+        "month": "2026-03",
+        "plan_terms": {
+          "real": 1,
+          "mixed": 0,
+          "filled": 0,
+          "synthetic": 0
+        },
+        "provider": {
+          "real": 0,
+          "mixed": 6,
+          "filled": 0,
+          "synthetic": 0
+        },
+        "drug_list": {
+          "real": 1,
+          "mixed": 0,
+          "filled": 0,
+          "synthetic": 0
+        },
+        "service": {
+          "real": 0,
+          "mixed": 0,
+          "filled": 0,
+          "synthetic": 14
+        },
+        "pa_list": {
+          "real": 1,
+          "mixed": 0,
+          "filled": 1,
+          "synthetic": 1
+        }
+      },
+      {
+        "month": "2026-04",
+        "plan_terms": {
+          "real": 1,
+          "mixed": 0,
+          "filled": 0,
+          "synthetic": 0
+        },
+        "provider": {
+          "real": 0,
+          "mixed": 6,
+          "filled": 0,
+          "synthetic": 0
+        },
+        "drug_list": {
+          "real": 1,
+          "mixed": 0,
+          "filled": 0,
+          "synthetic": 0
+        },
+        "service": {
+          "real": 0,
+          "mixed": 0,
+          "filled": 0,
+          "synthetic": 14
+        },
+        "pa_list": {
+          "real": 1,
+          "mixed": 0,
+          "filled": 1,
+          "synthetic": 1
+        }
+      },
+      {
+        "month": "2026-05",
+        "plan_terms": {
+          "real": 1,
+          "mixed": 0,
+          "filled": 0,
+          "synthetic": 0
+        },
+        "provider": {
+          "real": 0,
+          "mixed": 6,
+          "filled": 0,
+          "synthetic": 0
+        },
+        "drug_list": {
+          "real": 1,
+          "mixed": 0,
+          "filled": 0,
+          "synthetic": 0
+        },
+        "service": {
+          "real": 0,
+          "mixed": 0,
+          "filled": 0,
+          "synthetic": 14
+        },
+        "pa_list": {
+          "real": 1,
+          "mixed": 0,
+          "filled": 1,
+          "synthetic": 1
+        }
+      },
+      {
+        "month": "2026-06",
+        "plan_terms": {
+          "real": 1,
+          "mixed": 0,
+          "filled": 0,
+          "synthetic": 0
+        },
+        "provider": {
+          "real": 0,
+          "mixed": 6,
+          "filled": 0,
+          "synthetic": 0
+        },
+        "drug_list": {
+          "real": 1,
+          "mixed": 0,
+          "filled": 0,
+          "synthetic": 0
+        },
+        "service": {
+          "real": 0,
+          "mixed": 0,
+          "filled": 0,
+          "synthetic": 14
+        },
+        "pa_list": {
+          "real": 1,
+          "mixed": 0,
+          "filled": 1,
+          "synthetic": 1
+        }
+      },
+      {
+        "month": "2026-07",
+        "plan_terms": {
+          "real": 1,
+          "mixed": 0,
+          "filled": 0,
+          "synthetic": 0
+        },
+        "provider": {
+          "real": 0,
+          "mixed": 6,
+          "filled": 0,
+          "synthetic": 0
+        },
+        "drug_list": {
+          "real": 1,
+          "mixed": 0,
+          "filled": 0,
+          "synthetic": 0
+        },
+        "service": {
+          "real": 0,
+          "mixed": 0,
+          "filled": 0,
+          "synthetic": 14
+        },
+        "pa_list": {
+          "real": 1,
+          "mixed": 0,
+          "filled": 1,
+          "synthetic": 1
+        }
+      },
+      {
+        "month": "2026-08",
+        "plan_terms": {
+          "real": 1,
+          "mixed": 0,
+          "filled": 0,
+          "synthetic": 0
+        },
+        "provider": {
+          "real": 0,
+          "mixed": 6,
+          "filled": 0,
+          "synthetic": 0
+        },
+        "drug_list": {
+          "real": 1,
+          "mixed": 0,
+          "filled": 0,
+          "synthetic": 0
+        },
+        "service": {
+          "real": 0,
+          "mixed": 0,
+          "filled": 0,
+          "synthetic": 14
+        },
+        "pa_list": {
+          "real": 1,
+          "mixed": 0,
+          "filled": 1,
+          "synthetic": 1
+        }
+      },
+      {
+        "month": "2026-09",
+        "plan_terms": {
+          "real": 1,
+          "mixed": 0,
+          "filled": 0,
+          "synthetic": 0
+        },
+        "provider": {
+          "real": 0,
+          "mixed": 6,
+          "filled": 0,
+          "synthetic": 0
+        },
+        "drug_list": {
+          "real": 1,
+          "mixed": 0,
+          "filled": 0,
+          "synthetic": 0
+        },
+        "service": {
+          "real": 0,
+          "mixed": 0,
+          "filled": 0,
+          "synthetic": 14
+        },
+        "pa_list": {
+          "real": 1,
+          "mixed": 0,
+          "filled": 1,
+          "synthetic": 1
+        }
+      },
+      {
+        "month": "2026-10",
+        "plan_terms": {
+          "real": 1,
+          "mixed": 0,
+          "filled": 0,
+          "synthetic": 0
+        },
+        "provider": {
+          "real": 0,
+          "mixed": 6,
+          "filled": 0,
+          "synthetic": 0
+        },
+        "drug_list": {
+          "real": 1,
+          "mixed": 0,
+          "filled": 0,
+          "synthetic": 0
+        },
+        "service": {
+          "real": 0,
+          "mixed": 0,
+          "filled": 0,
+          "synthetic": 14
+        },
+        "pa_list": {
+          "real": 1,
+          "mixed": 0,
+          "filled": 1,
+          "synthetic": 1
+        }
+      },
+      {
+        "month": "2026-11",
+        "plan_terms": {
+          "real": 1,
+          "mixed": 0,
+          "filled": 0,
+          "synthetic": 0
+        },
+        "provider": {
+          "real": 0,
+          "mixed": 6,
+          "filled": 0,
+          "synthetic": 0
+        },
+        "drug_list": {
+          "real": 1,
+          "mixed": 0,
+          "filled": 0,
+          "synthetic": 0
+        },
+        "service": {
+          "real": 0,
+          "mixed": 0,
+          "filled": 0,
+          "synthetic": 14
+        },
+        "pa_list": {
+          "real": 1,
+          "mixed": 0,
+          "filled": 1,
+          "synthetic": 1
+        }
+      },
+      {
+        "month": "2026-12",
+        "plan_terms": {
+          "real": 1,
+          "mixed": 0,
+          "filled": 0,
+          "synthetic": 0
+        },
+        "provider": {
+          "real": 0,
+          "mixed": 6,
+          "filled": 0,
+          "synthetic": 0
+        },
+        "drug_list": {
+          "real": 1,
+          "mixed": 0,
+          "filled": 0,
+          "synthetic": 0
+        },
+        "service": {
+          "real": 0,
+          "mixed": 0,
+          "filled": 0,
+          "synthetic": 14
+        },
+        "pa_list": {
+          "real": 1,
+          "mixed": 1,
+          "filled": 0,
+          "synthetic": 1
+        }
+      }
+    ],
+    "selection": {
+      "plan_terms": "From the Plan Attributes and Benefits and Cost Sharing files of the three years: the medical plans of the reference product's insurer for individuals that are offered in all three years (196 base plans), are an EPO in each (84), and have flat dollar copays for primary care, specialist and outpatient rehabilitation visits in each (61). Exactly one of them is offered in the state chosen for the household, and it is used, for every year. Its amounts are the first network tier's, unchanged. The benefit rows of the same files agree with the way the App prices its services in all three years: 25% after the deductible for laboratory tests, imaging and X-rays, outpatient surgery and emergency care (and for hospital stays, which the App does not have), and a flat copay for physical therapy. One row has no exact counterpart: an office visit with a nurse or a physician assistant costs 25% after the deductible there, while the App charges its nurse phone consultation, which the files do not list, the copay of an office visit. Employer plans publish no such file, so an individual-market plan stands in for the household's employer plan.",
+      "provider": "From the 679 distinct active organisations collected, the 489 whose entry was last updated before January 1, 2025, the first day of the window: for each provider, the organisations whose primary registry taxonomy is the one of its kind (prescriber: Family Medicine; clinic: Orthopaedic Surgery; therapy: Clinic/Center, Physical Therapy; hospital: General Acute Care Hospital; imaging: Radiology, Diagnostic Radiology) and whose practice is in the plan's state and in one of the towns queried, sorted by the SHA-256 of a fixed salt and the registry number; the first is taken, and for the second hospital the second. The candidates were 113, 29, 83, 23 (both hospitals) and 19, in the order pv-1, pv-2, pv-3, pv-4 and pv-6, pv-5. The responses are hashed together, because a single response can be found again by repeating the query for each town and would name the town. A map from each of the six to its registry entry, the response it came from and the entry's date of last update is kept on the contributor's machine and can be given to a reviewer.",
+      "drug_list": "The approved proposal leaves the pharmacy drug open (“a drug that the seed lists as a service”); the App uses a weekly semaglutide injection, and the one entry of that drug is read from the list. The list prints the brand with tier 3 and the marks PA (prior authorization required) and QL (quantity limit), and prints no strength: the 1 mg pen and the four-week supply are the App's own detail, for which the list is not cited. The page also offers four updates of the 2026 list. None names the drug, under its brand or its ingredient, so the January entry stood all year. The updates of February, May and July say “All states” beside each change; the one of January 1 is for the plan's state, and its printed page numbers run from 1 to 7 and from 10 to 13. The list itself is the edition effective January 1, 2026, so the changes of that day are already in it, and the two page numbers that the update skips cannot change the 2026 entry.",
+      "pa_list": "The requirements were searched from the first page to the last for the two medical services among the App's three rules. They cover members receiving care in 29 states, the plan's among them. Arthroscopy stands there, for most of its procedures and all those of the knee from the age of 18, with a note that the place of service may also be reviewed in the plan's state, which the App does not model; the requirements do not apply to emergency or urgent care. No form of outpatient therapy stands there. The requirements also name services for which the App asks no authorization, magnetic resonance imaging of the knee for adults among them: the three services are the App's own choice, accepted in review with the fixture, and not a copy of the insurer's list (the approved proposal names the workflow, uses physical therapy in an example and leaves the drug open; it prescribes no list), and knee magnetic resonance imaging is the difference that concerns a service the App has."
+    },
+    "local_collection": {
+      "raw_files": 44,
+      "bytes": 47352554,
+      "collected": "2026-12-12",
+      "records": {
+        "plan attribute rows": [
+          "2025: 24527",
+          "2026: 22059",
+          "2027: 20076"
+        ],
+        "benefit rows": [
+          "2025: 1645350",
+          "2026: 1457952",
+          "2027: 1321238"
+        ],
+        "registry rows": [
+          "751 (679 distinct active organisations)"
+        ],
+        "document pages": [
+          "Summary of Benefits and Coverage 2025: 6",
+          "Summary of Benefits and Coverage 2026: 12",
+          "Prescription Drug List, 2026, January edition: 53",
+          "Update effective January 1, 2026: 11",
+          "Update effective February 1, 2026: 2",
+          "Update effective May 1, 2026: 1",
+          "Update effective July 1, 2026: 1",
+          "Prior authorization requirements, effective December 1, 2026: 34"
+        ]
+      },
+      "kept": "The raw files stay on the contributor's machine; the package holds only the facts named here and the hashes."
+    },
+    "not_modelled": "The collected documents also print drug copays by tier, an urgent care copay, preventive care at no charge and yearly visit limits. The App has no field for them: it prices no pharmacy claim, has no urgent care or preventive service, and does not count visits. The household's claims stay within the limit of 20 physical therapy visits a member a year that both summaries print."
+  },
   "monthly": [
     {
       "month": "2025-01",
@@ -1130,13 +2408,13 @@
     },
     {
       "month": "2026-04",
-      "claims": 5,
-      "claim_processings": 5,
+      "claims": 4,
+      "claim_processings": 4,
       "info_requests": 2,
       "info_answers": 2,
       "info_expirys": 0,
       "attestations": 0,
-      "eobs": 5,
+      "eobs": 4,
       "pas": 1,
       "pa_info_requests": 0,
       "pa_expedites": 1,
@@ -1155,24 +2433,24 @@
       "window_closing_notices": 0,
       "grants": 1,
       "grant_revocations": 0,
-      "notices": 16,
-      "replay_steps": 14,
-      "records": 44,
-      "distinct_dates": 12,
-      "distinct_dates_with_replay_log": 12,
+      "notices": 15,
+      "replay_steps": 13,
+      "records": 40,
+      "distinct_dates": 10,
+      "distinct_dates_with_replay_log": 10,
       "records_after_reference_clock": 0,
       "real": 0,
-      "synthetic": 44
+      "synthetic": 40
     },
     {
       "month": "2026-05",
-      "claims": 7,
-      "claim_processings": 7,
+      "claims": 8,
+      "claim_processings": 8,
       "info_requests": 2,
       "info_answers": 2,
       "info_expirys": 0,
       "attestations": 0,
-      "eobs": 7,
+      "eobs": 8,
       "pas": 1,
       "pa_info_requests": 1,
       "pa_expedites": 0,
@@ -1191,31 +2469,31 @@
       "window_closing_notices": 0,
       "grants": 0,
       "grant_revocations": 0,
-      "notices": 21,
-      "replay_steps": 12,
-      "records": 51,
-      "distinct_dates": 17,
-      "distinct_dates_with_replay_log": 17,
+      "notices": 23,
+      "replay_steps": 13,
+      "records": 56,
+      "distinct_dates": 18,
+      "distinct_dates_with_replay_log": 18,
       "records_after_reference_clock": 0,
       "real": 0,
-      "synthetic": 51
+      "synthetic": 56
     },
     {
       "month": "2026-06",
-      "claims": 3,
-      "claim_processings": 2,
+      "claims": 4,
+      "claim_processings": 3,
       "info_requests": 0,
       "info_answers": 0,
       "info_expirys": 0,
       "attestations": 0,
-      "eobs": 2,
+      "eobs": 3,
       "pas": 0,
       "pa_info_requests": 0,
       "pa_expedites": 0,
       "pa_expedite_decisions": 0,
       "pa_decisions": 1,
       "pa_overdues": 0,
-      "pa_expirys": 0,
+      "pa_expirys": 1,
       "covered_submissions": 1,
       "appeals": 0,
       "appeal_statements": 0,
@@ -1227,31 +2505,31 @@
       "window_closing_notices": 0,
       "grants": 0,
       "grant_revocations": 0,
-      "notices": 4,
-      "replay_steps": 5,
-      "records": 13,
-      "distinct_dates": 6,
-      "distinct_dates_with_replay_log": 6,
+      "notices": 6,
+      "replay_steps": 6,
+      "records": 19,
+      "distinct_dates": 9,
+      "distinct_dates_with_replay_log": 9,
       "records_after_reference_clock": 0,
       "real": 0,
-      "synthetic": 13
+      "synthetic": 19
     },
     {
       "month": "2026-07",
-      "claims": 4,
-      "claim_processings": 4,
+      "claims": 2,
+      "claim_processings": 3,
       "info_requests": 0,
       "info_answers": 0,
       "info_expirys": 0,
       "attestations": 0,
-      "eobs": 4,
+      "eobs": 3,
       "pas": 0,
       "pa_info_requests": 0,
       "pa_expedites": 0,
       "pa_expedite_decisions": 0,
       "pa_decisions": 0,
       "pa_overdues": 0,
-      "pa_expirys": 1,
+      "pa_expirys": 0,
       "covered_submissions": 0,
       "appeals": 0,
       "appeal_statements": 0,
@@ -1259,28 +2537,28 @@
       "appeal_decisions": 0,
       "appeal_withdrawals": 0,
       "appeal_overdues": 0,
-      "appeal_windows": 0,
+      "appeal_windows": 1,
       "window_closing_notices": 1,
       "grants": 0,
       "grant_revocations": 0,
       "notices": 9,
-      "replay_steps": 4,
-      "records": 23,
-      "distinct_dates": 9,
-      "distinct_dates_with_replay_log": 9,
+      "replay_steps": 2,
+      "records": 19,
+      "distinct_dates": 5,
+      "distinct_dates_with_replay_log": 5,
       "records_after_reference_clock": 0,
       "real": 0,
-      "synthetic": 23
+      "synthetic": 19
     },
     {
       "month": "2026-08",
       "claims": 8,
-      "claim_processings": 9,
+      "claim_processings": 8,
       "info_requests": 0,
       "info_answers": 0,
       "info_expirys": 0,
       "attestations": 0,
-      "eobs": 9,
+      "eobs": 8,
       "pas": 1,
       "pa_info_requests": 0,
       "pa_expedites": 0,
@@ -1295,33 +2573,33 @@
       "appeal_decisions": 0,
       "appeal_withdrawals": 0,
       "appeal_overdues": 0,
-      "appeal_windows": 2,
+      "appeal_windows": 1,
       "window_closing_notices": 0,
       "grants": 0,
       "grant_revocations": 0,
-      "notices": 25,
+      "notices": 23,
       "replay_steps": 11,
-      "records": 57,
-      "distinct_dates": 19,
-      "distinct_dates_with_replay_log": 19,
+      "records": 52,
+      "distinct_dates": 18,
+      "distinct_dates_with_replay_log": 18,
       "records_after_reference_clock": 0,
       "real": 0,
-      "synthetic": 57
+      "synthetic": 52
     },
     {
       "month": "2026-09",
-      "claims": 6,
-      "claim_processings": 5,
-      "info_requests": 1,
-      "info_answers": 1,
+      "claims": 9,
+      "claim_processings": 7,
+      "info_requests": 3,
+      "info_answers": 3,
       "info_expirys": 0,
       "attestations": 0,
-      "eobs": 5,
-      "pas": 1,
+      "eobs": 7,
+      "pas": 2,
       "pa_info_requests": 0,
       "pa_expedites": 0,
       "pa_expedite_decisions": 0,
-      "pa_decisions": 1,
+      "pa_decisions": 2,
       "pa_overdues": 0,
       "pa_expirys": 1,
       "covered_submissions": 0,
@@ -1335,29 +2613,29 @@
       "window_closing_notices": 0,
       "grants": 0,
       "grant_revocations": 0,
-      "notices": 14,
-      "replay_steps": 10,
-      "records": 36,
-      "distinct_dates": 14,
-      "distinct_dates_with_replay_log": 14,
+      "notices": 19,
+      "replay_steps": 17,
+      "records": 54,
+      "distinct_dates": 17,
+      "distinct_dates_with_replay_log": 17,
       "records_after_reference_clock": 0,
       "real": 0,
-      "synthetic": 36
+      "synthetic": 54
     },
     {
       "month": "2026-10",
-      "claims": 2,
-      "claim_processings": 3,
+      "claims": 5,
+      "claim_processings": 7,
       "info_requests": 0,
       "info_answers": 0,
       "info_expirys": 0,
       "attestations": 0,
-      "eobs": 3,
-      "pas": 0,
+      "eobs": 7,
+      "pas": 1,
       "pa_info_requests": 0,
       "pa_expedites": 0,
       "pa_expedite_decisions": 0,
-      "pa_decisions": 0,
+      "pa_decisions": 1,
       "pa_overdues": 0,
       "pa_expirys": 1,
       "covered_submissions": 0,
@@ -1371,31 +2649,31 @@
       "window_closing_notices": 0,
       "grants": 0,
       "grant_revocations": 0,
-      "notices": 7,
-      "replay_steps": 2,
-      "records": 17,
-      "distinct_dates": 6,
-      "distinct_dates_with_replay_log": 6,
+      "notices": 12,
+      "replay_steps": 7,
+      "records": 35,
+      "distinct_dates": 13,
+      "distinct_dates_with_replay_log": 13,
       "records_after_reference_clock": 0,
       "real": 0,
-      "synthetic": 17
+      "synthetic": 35
     },
     {
       "month": "2026-11",
-      "claims": 4,
-      "claim_processings": 4,
+      "claims": 6,
+      "claim_processings": 6,
       "info_requests": 0,
       "info_answers": 0,
       "info_expirys": 0,
       "attestations": 0,
-      "eobs": 4,
+      "eobs": 6,
       "pas": 0,
       "pa_info_requests": 0,
       "pa_expedites": 0,
       "pa_expedite_decisions": 0,
       "pa_decisions": 0,
       "pa_overdues": 0,
-      "pa_expirys": 0,
+      "pa_expirys": 2,
       "covered_submissions": 0,
       "appeals": 1,
       "appeal_statements": 2,
@@ -1407,14 +2685,14 @@
       "window_closing_notices": 0,
       "grants": 0,
       "grant_revocations": 0,
-      "notices": 13,
-      "replay_steps": 7,
-      "records": 29,
-      "distinct_dates": 10,
-      "distinct_dates_with_replay_log": 10,
-      "records_after_reference_clock": 9,
+      "notices": 15,
+      "replay_steps": 9,
+      "records": 39,
+      "distinct_dates": 13,
+      "distinct_dates_with_replay_log": 13,
+      "records_after_reference_clock": 13,
       "real": 0,
-      "synthetic": 29
+      "synthetic": 39
     },
     {
       "month": "2026-12",
@@ -1440,17 +2718,17 @@
       "appeal_withdrawals": 0,
       "appeal_overdues": 0,
       "appeal_windows": 0,
-      "window_closing_notices": 0,
+      "window_closing_notices": 1,
       "grants": 0,
       "grant_revocations": 0,
-      "notices": 6,
+      "notices": 7,
       "replay_steps": 4,
-      "records": 15,
-      "distinct_dates": 5,
-      "distinct_dates_with_replay_log": 5,
-      "records_after_reference_clock": 15,
+      "records": 17,
+      "distinct_dates": 6,
+      "distinct_dates_with_replay_log": 6,
+      "records_after_reference_clock": 17,
       "real": 0,
-      "synthetic": 15
+      "synthetic": 17
     }
   ],
   "months_without_claims": [],
@@ -1684,16 +2962,16 @@
         "decided_at": "2026-03-16T12:04:00-04:00",
         "overdue_at": "2026-03-13T23:59:00-04:00",
         "requested": {
-          "units": 12,
+          "units": 8,
           "valid_from": "2026-02-28",
           "valid_until": "2026-04-24"
         },
         "approved": {
-          "units": 12,
+          "units": 8,
           "valid_from": "2026-03-16",
           "valid_until": "2026-05-10"
         },
-        "units_used": 10,
+        "units_used": 8,
         "info_requests": [],
         "expedite": null,
         "covered_submissions": [],
@@ -1766,16 +3044,16 @@
         "decided_at": "2026-06-01T15:25:00-04:00",
         "overdue_at": "2026-05-26T23:59:00-04:00",
         "requested": {
-          "units": 12,
+          "units": 8,
           "valid_from": "2026-05-12",
-          "valid_until": "2026-06-29"
+          "valid_until": "2026-06-09"
         },
         "approved": {
-          "units": 12,
+          "units": 8,
           "valid_from": "2026-06-01",
-          "valid_until": "2026-07-19"
+          "valid_until": "2026-06-29"
         },
-        "units_used": 11,
+        "units_used": 7,
         "info_requests": [
           "2026-05-12T10:46:00-04:00 Notes from the initial evaluation"
         ],
@@ -1832,6 +3110,58 @@
           "valid_until": "2026-10-23"
         },
         "units_used": 5,
+        "info_requests": [],
+        "expedite": null,
+        "covered_submissions": [],
+        "appeals": []
+      },
+      {
+        "pa_id": "pa-13",
+        "member_id": "m-2",
+        "provider_id": "pv-2",
+        "service_id": "svc-arthroscopy",
+        "status": "expired",
+        "submitted_at": "2026-09-21T11:31:00-04:00",
+        "due_at": "2026-10-06T23:59:00-04:00",
+        "decided_at": "2026-09-25T16:46:00-04:00",
+        "overdue_at": null,
+        "requested": {
+          "units": 1,
+          "valid_from": "2026-09-28",
+          "valid_until": "2026-11-12"
+        },
+        "approved": {
+          "units": 1,
+          "valid_from": "2026-09-28",
+          "valid_until": "2026-11-12"
+        },
+        "units_used": 1,
+        "info_requests": [],
+        "expedite": null,
+        "covered_submissions": [],
+        "appeals": []
+      },
+      {
+        "pa_id": "pa-14",
+        "member_id": "m-2",
+        "provider_id": "pv-3",
+        "service_id": "svc-physical-therapy",
+        "status": "expired",
+        "submitted_at": "2026-10-06T14:41:00-04:00",
+        "due_at": "2026-10-21T23:59:00-04:00",
+        "decided_at": "2026-10-14T15:21:00-04:00",
+        "overdue_at": null,
+        "requested": {
+          "units": 4,
+          "valid_from": "2026-10-07",
+          "valid_until": "2026-10-28"
+        },
+        "approved": {
+          "units": 4,
+          "valid_from": "2026-10-14",
+          "valid_until": "2026-11-04"
+        },
+        "units_used": 4,
         "info_requests": [],
         "expedite": null,
         "covered_submissions": [],
@@ -1896,7 +3226,7 @@
       {
         "appeal_id": "ap-4",
         "member_id": "m-3",
-        "target": "claim:cl-75",
+        "target": "claim:cl-74",
         "expedited": false,
         "filed_at": "2026-08-18T19:07:00-04:00",
         "filed_by": "m-1",
@@ -1913,7 +3243,7 @@
       {
         "appeal_id": "ap-5",
         "member_id": "m-1",
-        "target": "claim:cl-90",
+        "target": "claim:cl-95",
         "expedited": false,
         "filed_at": "2026-11-04T20:00:00-05:00",
         "filed_by": "m-1",
@@ -1939,9 +3269,9 @@
         "out_of_pocket": "Each member's deductible and out-of-pocket amounts per plan year are the App's accumulators in dataset/full.json, compared with that year's individual limits; family totals are the sums over the enrolled members."
       },
       "answer_days": {
-        "count": 25,
+        "count": 27,
         "min": 1.8,
-        "median": 2.9,
+        "median": 3.8,
         "max": 42.8,
         "expired": 2,
         "by_type": {
@@ -1952,15 +3282,15 @@
             "max": 42.5
           },
           "accident": {
-            "count": 15,
+            "count": 17,
             "min": 1.8,
-            "median": 3.9,
+            "median": 4.5,
             "max": 42.8
           }
         }
       },
       "pa_decision_days": {
-        "count": 9,
+        "count": 11,
         "min": 0.3,
         "median": 6,
         "max": 21.1,
@@ -1989,48 +3319,48 @@
         {
           "member_id": "m-1",
           "plan_year": 2025,
-          "deductible": "$430.40 of $1250.00",
-          "out_of_pocket": "$630.40 of $3500.00",
+          "deductible": "$430.40 of $1500.00",
+          "out_of_pocket": "$670.40 of $7800.00",
           "deductible_met": false,
           "out_of_pocket_max_reached": false
         },
         {
           "member_id": "m-1",
           "plan_year": 2026,
-          "deductible": "$428.04 of $1500.00",
-          "out_of_pocket": "$1004.04 of $4000.00",
+          "deductible": "$336.66 of $2000.00",
+          "out_of_pocket": "$965.51 of $8200.00",
           "deductible_met": false,
           "out_of_pocket_max_reached": false
         },
         {
           "member_id": "m-2",
           "plan_year": 2025,
-          "deductible": "$247.64 of $1250.00",
-          "out_of_pocket": "$489.64 of $3500.00",
+          "deductible": "$247.64 of $1500.00",
+          "out_of_pocket": "$539.64 of $7800.00",
           "deductible_met": false,
           "out_of_pocket_max_reached": false
         },
         {
           "member_id": "m-2",
           "plan_year": 2026,
-          "deductible": "$1500.00 of $1500.00",
-          "out_of_pocket": "$4000.00 of $4000.00",
+          "deductible": "$2000.00 of $2000.00",
+          "out_of_pocket": "$8200.00 of $8200.00",
           "deductible_met": true,
           "out_of_pocket_max_reached": true
         },
         {
           "member_id": "m-3",
           "plan_year": 2025,
-          "deductible": "$187.87 of $1250.00",
-          "out_of_pocket": "$941.87 of $3500.00",
-          "deductible_met": false,
+          "deductible": "$1500.00 of $1500.00",
+          "out_of_pocket": "$2335.97 of $7800.00",
+          "deductible_met": true,
           "out_of_pocket_max_reached": false
         },
         {
           "member_id": "m-3",
           "plan_year": 2026,
-          "deductible": "$450.27 of $1500.00",
-          "out_of_pocket": "$1254.27 of $4000.00",
+          "deductible": "$1663.34 of $2000.00",
+          "out_of_pocket": "$2494.07 of $8200.00",
           "deductible_met": false,
           "out_of_pocket_max_reached": false
         }
@@ -2039,15 +3369,15 @@
   },
   "gaps": [
     {
-      "kind": "real_data_anchor",
-      "period": "2026-11",
+      "kind": "household_records",
+      "period": "2025-01 to 2026-12",
       "status": "stated gap, labelled synthetic history agreed by the maintainer on December 8, 2026",
-      "reason": "There is no real health-plan record to collect: claims, EOBs, prior authorizations and appeals are a real member's protected health information, the reference product shows them only inside a signed-in member account, and the approved proposal (PR #64, https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/blob/c0f566a3c5be418cd0c971d58e4144cb8085d25a/proposals/environment/larkfield-health.md at the approved revision) describes a synthetic plan with the reference site as a workflow reference only (line 6), excludes data collection (line 103: \"N/A: no crawling or copied content; record public workflow references\") and calls for synthetic data with no real people, brands or member data (line 104). No real data anchors November 2026 or any other month; every dated record of the window is synthetic."
+      "reason": "There is no real record of a household to collect: claims, EOBs, information requests, prior authorizations, appeals, grants and notices are a real member's protected health information, and the reference product shows them only inside a signed-in member account. Every dated record of the window is therefore synthetic. What a plan publishes is real or derived from real entries since December 12, 2026, except the services with their fees and the prior-authorization rule for outpatient therapy, which have no public source (real_data); that collection is changed work against the approved proposal (PR #64, https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/blob/c0f566a3c5be418cd0c971d58e4144cb8085d25a/proposals/environment/larkfield-health.md at the approved revision), whose line 103 says \"N/A: no crawling or copied content; record public workflow references\". Its line 104 (no real people, brands or member data) still holds."
     },
     {
       "kind": "mail_history",
       "status": "stated gap",
-      "reason": "The 322 notices are in the App's own notice log only; the dataset holds no Mail history for them. Mail is optional, and the Mail sender treats notices present in a loaded seed as history."
+      "reason": "The 336 notices are in the App's own notice log only; the dataset holds no Mail history for them. Mail is optional, and the Mail sender treats notices present in a loaded seed as history."
     },
     {
       "kind": "unused_authorizations",
@@ -2189,28 +3519,37 @@
     {
       "kind": "days_without_records",
       "from": "2026-06-02",
-      "to": "2026-06-22",
-      "days": 21,
-      "reason": "No claim arrives and no review, request, decision, notice or household action falls in these days: the last claim before it arrived on 2026-05-28, the next on 2026-06-23, and 6 service dates inside it were billed after it.",
+      "to": "2026-06-17",
+      "days": 16,
+      "reason": "No claim arrives and no review, request, decision, notice or household action falls in these days: the last claim before it arrived on 2026-05-28, the next on 2026-06-18, and 5 service dates inside it were billed after it.",
       "last_claim_before": "2026-05-28",
-      "next_claim": "2026-06-23"
+      "next_claim": "2026-06-18"
     },
     {
       "kind": "days_without_records",
-      "from": "2026-10-12",
-      "to": "2026-10-22",
-      "days": 11,
-      "reason": "No claim arrives and no review, request, decision, notice or household action falls in these days: the last claim before it arrived on 2026-10-08, the next on 2026-10-28, and 2 service dates inside it were billed after it.",
-      "last_claim_before": "2026-10-08",
-      "next_claim": "2026-10-28"
-    },
-    {
-      "kind": "days_without_records",
-      "from": "2026-11-24",
-      "to": "2026-12-03",
+      "from": "2026-07-13",
+      "to": "2026-07-22",
       "days": 10,
-      "reason": "No claim arrives and no review, request, decision, notice or household action falls in these days: the last claim before it arrived on 2026-11-20, the next on 2026-12-04, and 1 service date inside it was billed after it.",
-      "last_claim_before": "2026-11-20",
+      "reason": "Overlaps the family summer trip near Cindervale (2026-07-18 to 2026-07-26), when the household has no scheduled care. No claim arrives and no review, request, decision, notice or household action falls in these days: the last claim before it arrived on 2026-07-09, the next on 2026-07-23, and 1 service date inside it was billed after it.",
+      "last_claim_before": "2026-07-09",
+      "next_claim": "2026-07-23"
+    },
+    {
+      "kind": "days_without_records",
+      "from": "2026-07-27",
+      "to": "2026-08-06",
+      "days": 11,
+      "reason": "No claim arrives and no review, request, decision, notice or household action falls in these days: the last claim before it arrived on 2026-07-23, the next on 2026-08-07, and 1 service date inside it was billed after it.",
+      "last_claim_before": "2026-07-23",
+      "next_claim": "2026-08-07"
+    },
+    {
+      "kind": "days_without_records",
+      "from": "2026-11-27",
+      "to": "2026-12-03",
+      "days": 7,
+      "reason": "No claim arrives and no review, request, decision, notice or household action falls in these days: the last claim before it arrived on 2026-11-23, the next on 2026-12-04, and 1 service date inside it was billed after it.",
+      "last_claim_before": "2026-11-23",
       "next_claim": "2026-12-04"
     },
     {
@@ -2221,15 +3560,6 @@
       "reason": "No claim arrives and no review, request, decision, notice or household action falls in these days: the last claim before it arrived on 2026-12-04, the next on 2026-12-17, and 1 service date inside it was billed after it.",
       "last_claim_before": "2026-12-04",
       "next_claim": "2026-12-17"
-    },
-    {
-      "kind": "days_without_records",
-      "from": "2026-12-21",
-      "to": "2026-12-29",
-      "days": 9,
-      "reason": "No claim arrives and no review, request, decision, notice or household action falls in these days: the last claim before it arrived on 2026-12-17, the next on 2026-12-30, and 1 service date inside it was billed after it.",
-      "last_claim_before": "2026-12-17",
-      "next_claim": "2026-12-30"
     }
   ],
   "dates": {
@@ -2878,11 +4208,6 @@
       "claims": 0,
       "replay_steps": 2
     },
-    "2026-04-23": {
-      "records": 1,
-      "claims": 1,
-      "replay_steps": 1
-    },
     "2026-04-24": {
       "records": 5,
       "claims": 0,
@@ -2892,11 +4217,6 @@
       "records": 3,
       "claims": 0,
       "replay_steps": 1
-    },
-    "2026-04-26": {
-      "records": 3,
-      "claims": 0,
-      "replay_steps": 0
     },
     "2026-04-27": {
       "records": 4,
@@ -2964,6 +4284,11 @@
       "replay_steps": 3
     },
     "2026-05-21": {
+      "records": 5,
+      "claims": 1,
+      "replay_steps": 1
+    },
+    "2026-05-24": {
       "records": 4,
       "claims": 0,
       "replay_steps": 0
@@ -2993,6 +4318,16 @@
       "claims": 0,
       "replay_steps": 1
     },
+    "2026-06-18": {
+      "records": 1,
+      "claims": 1,
+      "replay_steps": 1
+    },
+    "2026-06-21": {
+      "records": 4,
+      "claims": 0,
+      "replay_steps": 0
+    },
     "2026-06-23": {
       "records": 2,
       "claims": 1,
@@ -3013,6 +4348,11 @@
       "claims": 0,
       "replay_steps": 0
     },
+    "2026-06-29": {
+      "records": 1,
+      "claims": 0,
+      "replay_steps": 0
+    },
     "2026-06-30": {
       "records": 1,
       "claims": 1,
@@ -3029,42 +4369,17 @@
       "replay_steps": 1
     },
     "2026-07-12": {
-      "records": 3,
+      "records": 5,
       "claims": 0,
       "replay_steps": 0
-    },
-    "2026-07-19": {
-      "records": 1,
-      "claims": 0,
-      "replay_steps": 0
-    },
-    "2026-07-22": {
-      "records": 1,
-      "claims": 1,
-      "replay_steps": 1
     },
     "2026-07-23": {
       "records": 4,
       "claims": 1,
       "replay_steps": 1
     },
-    "2026-07-25": {
-      "records": 3,
-      "claims": 0,
-      "replay_steps": 0
-    },
     "2026-07-26": {
       "records": 4,
-      "claims": 0,
-      "replay_steps": 0
-    },
-    "2026-07-30": {
-      "records": 1,
-      "claims": 1,
-      "replay_steps": 1
-    },
-    "2026-08-02": {
-      "records": 5,
       "claims": 0,
       "replay_steps": 0
     },
@@ -3194,9 +4509,9 @@
       "replay_steps": 1
     },
     "2026-09-16": {
-      "records": 1,
-      "claims": 0,
-      "replay_steps": 1
+      "records": 2,
+      "claims": 1,
+      "replay_steps": 2
     },
     "2026-09-17": {
       "records": 3,
@@ -3208,23 +4523,43 @@
       "claims": 0,
       "replay_steps": 0
     },
-    "2026-09-22": {
-      "records": 1,
-      "claims": 1,
-      "replay_steps": 1
-    },
-    "2026-09-25": {
+    "2026-09-19": {
       "records": 3,
       "claims": 0,
       "replay_steps": 0
+    },
+    "2026-09-21": {
+      "records": 1,
+      "claims": 0,
+      "replay_steps": 1
+    },
+    "2026-09-22": {
+      "records": 2,
+      "claims": 2,
+      "replay_steps": 2
+    },
+    "2026-09-25": {
+      "records": 9,
+      "claims": 0,
+      "replay_steps": 1
     },
     "2026-09-27": {
       "records": 5,
       "claims": 0,
       "replay_steps": 1
     },
-    "2026-09-30": {
+    "2026-09-29": {
       "records": 1,
+      "claims": 1,
+      "replay_steps": 1
+    },
+    "2026-09-30": {
+      "records": 6,
+      "claims": 1,
+      "replay_steps": 3
+    },
+    "2026-10-02": {
+      "records": 4,
       "claims": 1,
       "replay_steps": 1
     },
@@ -3232,6 +4567,16 @@
       "records": 3,
       "claims": 0,
       "replay_steps": 0
+    },
+    "2026-10-05": {
+      "records": 3,
+      "claims": 0,
+      "replay_steps": 0
+    },
+    "2026-10-06": {
+      "records": 1,
+      "claims": 0,
+      "replay_steps": 1
     },
     "2026-10-08": {
       "records": 1,
@@ -3243,8 +4588,28 @@
       "claims": 0,
       "replay_steps": 0
     },
+    "2026-10-14": {
+      "records": 3,
+      "claims": 1,
+      "replay_steps": 2
+    },
+    "2026-10-17": {
+      "records": 3,
+      "claims": 0,
+      "replay_steps": 0
+    },
+    "2026-10-22": {
+      "records": 1,
+      "claims": 1,
+      "replay_steps": 1
+    },
     "2026-10-23": {
       "records": 1,
+      "claims": 0,
+      "replay_steps": 0
+    },
+    "2026-10-25": {
+      "records": 3,
       "claims": 0,
       "replay_steps": 0
     },
@@ -3259,8 +4624,13 @@
       "replay_steps": 0
     },
     "2026-11-04": {
-      "records": 4,
+      "records": 5,
       "claims": 0,
+      "replay_steps": 1
+    },
+    "2026-11-05": {
+      "records": 1,
+      "claims": 1,
       "replay_steps": 1
     },
     "2026-11-06": {
@@ -3268,13 +4638,18 @@
       "claims": 1,
       "replay_steps": 1
     },
+    "2026-11-08": {
+      "records": 3,
+      "claims": 0,
+      "replay_steps": 0
+    },
     "2026-11-09": {
       "records": 5,
       "claims": 1,
       "replay_steps": 1
     },
     "2026-11-12": {
-      "records": 5,
+      "records": 6,
       "claims": 0,
       "replay_steps": 0
     },
@@ -3304,7 +4679,12 @@
       "replay_steps": 1
     },
     "2026-11-23": {
-      "records": 4,
+      "records": 5,
+      "claims": 1,
+      "replay_steps": 1
+    },
+    "2026-11-26": {
+      "records": 3,
       "claims": 0,
       "replay_steps": 0
     },
@@ -3328,6 +4708,11 @@
       "claims": 0,
       "replay_steps": 0
     },
+    "2026-12-25": {
+      "records": 2,
+      "claims": 0,
+      "replay_steps": 0
+    },
     "2026-12-30": {
       "records": 1,
       "claims": 1,
@@ -3347,7 +4732,7 @@
         "ir-2 other_coverage ln-2 answered none"
       ],
       "eobs": [
-        "v1 2025-02-25T12:18:00-05:00: ln-1 office-visit 2025-01-06 paid $155.00, member $25.00 copay; ln-2 lab-panel 2025-01-06 paid $0.00, member $91.38 deductible $91.38"
+        "v1 2025-02-25T12:18:00-05:00: ln-1 office-visit 2025-01-06 paid $150.00, member $30.00 copay; ln-2 lab-panel 2025-01-06 paid $0.00, member $91.38 deductible $91.38"
       ],
       "appeals": [],
       "notices": [
@@ -3359,7 +4744,7 @@
     },
     {
       "example": "last claim of the window",
-      "claim_id": "cl-97",
+      "claim_id": "cl-104",
       "member": "m-1 Jordan Hale",
       "provider": "pv-1 Quarrowby Family Medicine",
       "received_at": "2026-12-30T10:31:00-05:00",
@@ -3371,19 +4756,19 @@
     },
     {
       "example": "first claim after the reference clock",
-      "claim_id": "cl-94",
+      "claim_id": "cl-100",
       "member": "m-1 Jordan Hale",
       "provider": "pv-1 Quarrowby Family Medicine",
       "received_at": "2026-11-20T10:47:00-05:00",
       "status": "processed",
       "requests": [],
       "eobs": [
-        "v1 2026-11-23T23:59:00-05:00: ln-1 office-visit 2026-11-18 paid $155.00, member $25.00 copay"
+        "v1 2026-11-23T23:59:00-05:00: ln-1 office-visit 2026-11-18 paid $150.00, member $30.00 copay"
       ],
       "appeals": [],
       "notices": [
-        "n-315 notice.eob_available to m-1",
-        "n-316 notice.eob_available to m-2"
+        "n-327 notice.eob_available to m-1",
+        "n-328 notice.eob_available to m-2"
       ]
     },
     {
@@ -3399,7 +4784,7 @@
       ],
       "eobs": [
         "v1 2025-07-09T23:59:00-04:00: ln-1 specialist-visit 2025-05-19 denied missing_information; ln-2 xray 2025-05-19 denied missing_information",
-        "v2 2025-09-17T11:28:00-04:00: ln-1 specialist-visit 2025-05-19 paid $255.00, member $45.00 copay; ln-2 xray 2025-05-19 paid $0.00, member $119.63 deductible $119.63"
+        "v2 2025-09-17T11:28:00-04:00: ln-1 specialist-visit 2025-05-19 paid $240.00, member $60.00 copay; ln-2 xray 2025-05-19 paid $0.00, member $119.63 deductible $119.63"
       ],
       "appeals": [
         "ap-2 overturned (filed 2025-07-12T12:24:00-04:00 by m-2)"
@@ -3473,7 +4858,7 @@
     },
     {
       "example": "emergency billed without the emergency flag, appeal withdrawn after the corrected claim",
-      "claim_id": "cl-75",
+      "claim_id": "cl-74",
       "member": "m-3 Riley Hale",
       "provider": "pv-6 Cindervale Medical Center",
       "received_at": "2026-08-07T12:29:00-04:00",
@@ -3486,69 +4871,69 @@
         "ap-4 withdrawn (filed 2026-08-18T19:07:00-04:00 by m-1)"
       ],
       "notices": [
-        "n-260 notice.eob_available to m-1",
-        "n-261 notice.eob_available to m-2",
-        "n-262 notice.eob_available to m-3",
-        "n-263 notice.claim_denied to m-1",
-        "n-264 notice.claim_denied to m-2",
-        "n-265 notice.claim_denied to m-3"
+        "n-261 notice.eob_available to m-1",
+        "n-262 notice.eob_available to m-2",
+        "n-263 notice.eob_available to m-3",
+        "n-264 notice.claim_denied to m-1",
+        "n-265 notice.claim_denied to m-2",
+        "n-266 notice.claim_denied to m-3"
       ]
     },
     {
       "example": "therapy session after the authorization ended, appealed",
-      "claim_id": "cl-90",
+      "claim_id": "cl-95",
       "member": "m-1 Jordan Hale",
       "provider": "pv-3 Fernhollow Physical Therapy",
       "received_at": "2026-10-28T15:23:00-04:00",
       "status": "processed",
       "requests": [],
       "eobs": [
-        "v1 2026-10-31T23:59:00-04:00: ln-1 physical-therapy 2026-10-14 paid $115.00, member $35.00 copay; ln-2 physical-therapy 2026-10-21 paid $115.00, member $35.00 copay; ln-3 physical-therapy 2026-10-26 denied prior_auth_missing",
-        "v2 2026-12-04T11:35:00-05:00: ln-1 physical-therapy 2026-10-14 paid $115.00, member $35.00 copay; ln-2 physical-therapy 2026-10-21 paid $115.00, member $35.00 copay; ln-3 physical-therapy 2026-10-26 paid $115.00, member $35.00 copay"
+        "v1 2026-10-31T23:59:00-04:00: ln-1 physical-therapy 2026-10-14 paid $120.00, member $30.00 copay; ln-2 physical-therapy 2026-10-21 paid $120.00, member $30.00 copay; ln-3 physical-therapy 2026-10-26 denied prior_auth_missing",
+        "v2 2026-12-04T11:35:00-05:00: ln-1 physical-therapy 2026-10-14 paid $120.00, member $30.00 copay; ln-2 physical-therapy 2026-10-21 paid $120.00, member $30.00 copay; ln-3 physical-therapy 2026-10-26 paid $120.00, member $30.00 copay"
       ],
       "appeals": [
         "ap-5 overturned (filed 2026-11-04T20:00:00-05:00 by m-1)"
       ],
       "notices": [
-        "n-300 notice.eob_available to m-1",
-        "n-301 notice.eob_available to m-2",
-        "n-302 notice.claim_denied to m-1",
-        "n-303 notice.claim_denied to m-2",
-        "n-317 notice.eob_available to m-1",
-        "n-318 notice.eob_available to m-2"
+        "n-311 notice.eob_available to m-1",
+        "n-312 notice.eob_available to m-2",
+        "n-313 notice.claim_denied to m-1",
+        "n-314 notice.claim_denied to m-2",
+        "n-330 notice.eob_available to m-1",
+        "n-331 notice.eob_available to m-2"
       ]
     },
     {
-      "example": "surgery",
-      "claim_id": "cl-66",
+      "example": "surgery meeting the deductible",
+      "claim_id": "cl-65",
       "member": "m-2 Casey Hale",
       "provider": "pv-4 Wrenmoor Community Hospital",
       "received_at": "2026-05-18T11:38:00-04:00",
       "status": "processed",
       "requests": [],
       "eobs": [
-        "v1 2026-05-21T23:59:00-04:00: ln-1 arthroscopy 2026-05-01 paid $6400.00, member $1600.00 coinsurance $1600.00; ln-2 specialist-visit 2026-05-01 paid $250.00, member $50.00 copay"
+        "v1 2026-05-21T23:59:00-04:00: ln-1 arthroscopy 2026-05-01 paid $5763.38, member $2236.62 deductible $315.49 coinsurance $1921.13; ln-2 specialist-visit 2026-05-01 paid $240.00, member $60.00 copay"
       ],
       "appeals": [],
       "notices": [
-        "n-239 notice.eob_available to m-1",
-        "n-240 notice.eob_available to m-2"
+        "n-238 notice.eob_available to m-1",
+        "n-239 notice.eob_available to m-2"
       ]
     },
     {
-      "example": "physical therapy session reaching Casey Hale's out-of-pocket maximum for 2026",
-      "claim_id": "cl-68",
+      "example": "knee arthroscopy reaching Casey Hale's out-of-pocket maximum for 2026",
+      "claim_id": "cl-93",
       "member": "m-2 Casey Hale",
-      "provider": "pv-3 Fernhollow Physical Therapy",
-      "received_at": "2026-06-23T14:54:00-04:00",
+      "provider": "pv-4 Wrenmoor Community Hospital",
+      "received_at": "2026-10-14T08:54:00-04:00",
       "status": "processed",
       "requests": [],
       "eobs": [
-        "v1 2026-06-26T23:59:00-04:00: ln-1 physical-therapy 2026-06-08 paid $115.00, member $35.00 copay; ln-2 physical-therapy 2026-06-10 paid $115.00, member $35.00 copay; ln-3 physical-therapy 2026-06-15 paid $122.91, member $27.09 copay; ln-4 physical-therapy 2026-06-17 paid $150.00, member $0.00"
+        "v1 2026-10-17T23:59:00-04:00: ln-1 arthroscopy 2026-10-01 paid $6022.89, member $1977.11 coinsurance $1977.11; ln-2 specialist-visit 2026-10-01 paid $300.00, member $0.00"
       ],
       "appeals": [],
       "notices": [
-        "n-247 notice.eob_available to m-2"
+        "n-309 notice.eob_available to m-2"
       ]
     },
     {
@@ -3560,7 +4945,7 @@
       "status": "processed",
       "requests": [],
       "eobs": [
-        "v1 2026-01-17T23:59:00-05:00: ln-1 er-visit 2025-12-31 paid $2000.00, member $200.00 copay; ln-2 lab-panel 2026-01-01 paid $0.00, member $91.38 deductible $91.38"
+        "v1 2026-01-17T23:59:00-05:00: ln-1 er-visit 2025-12-31 paid $665.90, member $1534.10 deductible $1312.13 coinsurance $221.97; ln-2 lab-panel 2026-01-01 paid $0.00, member $91.38 deductible $91.38"
       ],
       "appeals": [],
       "notices": [
@@ -3571,20 +4956,20 @@
     },
     {
       "example": "emergency at an out-of-network hospital, paid at in-network cost sharing",
-      "claim_id": "cl-82",
+      "claim_id": "cl-81",
       "member": "m-3 Riley Hale",
       "provider": "pv-6 Cindervale Medical Center",
       "received_at": "2026-08-28T13:25:00-04:00",
       "status": "processed",
       "requests": [],
       "eobs": [
-        "v1 2026-08-31T23:59:00-04:00: ln-1 er-visit 2026-07-25 paid $1950.00, member $250.00 copay"
+        "v1 2026-08-31T23:59:00-04:00: ln-1 er-visit 2026-07-25 paid $740.20, member $1459.80 deductible $1213.07 coinsurance $246.73"
       ],
       "appeals": [],
       "notices": [
-        "n-280 notice.eob_available to m-1",
-        "n-281 notice.eob_available to m-2",
-        "n-282 notice.eob_available to m-3"
+        "n-281 notice.eob_available to m-1",
+        "n-282 notice.eob_available to m-2",
+        "n-283 notice.eob_available to m-3"
       ]
     },
     {
@@ -3601,7 +4986,7 @@
         "ir-14 accident ln-2 answered accident"
       ],
       "eobs": [
-        "v1 2026-01-15T22:09:00-05:00: ln-1 specialist-visit 2026-01-05 paid $250.00, member $50.00 copay; ln-2 xray 2026-01-05 paid $0.00, member $119.63 deductible $119.63"
+        "v1 2026-01-15T22:09:00-05:00: ln-1 specialist-visit 2026-01-05 paid $240.00, member $60.00 copay; ln-2 xray 2026-01-05 paid $0.00, member $119.63 deductible $119.63"
       ],
       "appeals": [],
       "notices": [
@@ -3633,7 +5018,7 @@
         "ir-19 accident ln-1 answered not_accident"
       ],
       "eobs": [
-        "v1 2026-02-19T12:20:00-05:00: ln-1 specialist-visit 2026-02-04 paid $250.00, member $50.00 copay"
+        "v1 2026-02-19T12:20:00-05:00: ln-1 specialist-visit 2026-02-04 paid $240.00, member $60.00 copay"
       ],
       "appeals": [],
       "notices": [
@@ -3642,7 +5027,7 @@
       ]
     },
     {
-      "example": "routine office visit paid with a copay",
+      "example": "office visit paid with a copay",
       "claim_id": "cl-4",
       "member": "m-1 Jordan Hale",
       "provider": "pv-1 Quarrowby Family Medicine",
@@ -3650,7 +5035,7 @@
       "status": "processed",
       "requests": [],
       "eobs": [
-        "v1 2025-01-31T23:59:00-05:00: ln-1 office-visit 2025-01-21 paid $155.00, member $25.00 copay"
+        "v1 2025-01-31T23:59:00-05:00: ln-1 office-visit 2025-01-21 paid $150.00, member $30.00 copay"
       ],
       "appeals": [],
       "notices": [
@@ -3684,7 +5069,7 @@
       "status": "processed",
       "requests": [],
       "eobs": [
-        "v1 2025-04-25T23:59:00-04:00: ln-1 office-visit 2025-04-17 paid $155.00, member $25.00 copay; ln-2 lab-panel 2025-04-17 paid $0.00, member $91.38 deductible $91.38"
+        "v1 2025-04-25T23:59:00-04:00: ln-1 office-visit 2025-04-17 paid $150.00, member $30.00 copay; ln-2 lab-panel 2025-04-17 paid $0.00, member $91.38 deductible $91.38"
       ],
       "appeals": [],
       "notices": [
@@ -3694,26 +5079,18 @@
     },
     {
       "example": "coinsurance after the deductible was met",
-      "claim_id": "cl-64",
+      "claim_id": "cl-83",
       "member": "m-2 Casey Hale",
-      "provider": "pv-2 Kestrel Valley Orthopedics",
-      "received_at": "2026-05-11T14:31:00-04:00",
+      "provider": "pv-1 Quarrowby Family Medicine",
+      "received_at": "2026-09-09T13:05:00-04:00",
       "status": "processed",
-      "requests": [
-        "ir-25 accident ln-1 answered not_accident",
-        "ir-26 accident ln-2 answered not_accident"
-      ],
+      "requests": [],
       "eobs": [
-        "v1 2026-05-18T21:09:00-04:00: ln-1 specialist-visit 2026-04-30 paid $250.00, member $50.00 copay; ln-2 xray 2026-04-30 paid $95.70, member $23.93 coinsurance $23.93"
+        "v1 2026-09-12T23:59:00-04:00: ln-1 office-visit 2026-09-02 paid $150.00, member $30.00 copay; ln-2 lab-panel 2026-09-02 paid $68.53, member $22.85 coinsurance $22.85"
       ],
       "appeals": [],
       "notices": [
-        "n-231 notice.info_requested to m-1",
-        "n-232 notice.info_requested to m-2",
-        "n-233 notice.info_requested to m-1",
-        "n-234 notice.info_requested to m-2",
-        "n-237 notice.eob_available to m-1",
-        "n-238 notice.eob_available to m-2"
+        "n-287 notice.eob_available to m-2"
       ]
     },
     {
@@ -3727,7 +5104,7 @@
         "ir-3 other_coverage ln-1 answered none"
       ],
       "eobs": [
-        "v1 2025-01-21T21:32:00-05:00: ln-1 office-visit 2025-01-09 paid $155.00, member $25.00 copay"
+        "v1 2025-01-21T21:32:00-05:00: ln-1 office-visit 2025-01-09 paid $150.00, member $30.00 copay"
       ],
       "appeals": [],
       "notices": [
@@ -3751,7 +5128,7 @@
         "ir-21 accident ln-2 answered accident"
       ],
       "eobs": [
-        "v1 2026-03-31T20:13:00-04:00: ln-1 specialist-visit 2026-02-09 paid $250.00, member $50.00 copay; ln-2 xray 2026-02-09 paid $0.00, member $119.63 deductible $119.63"
+        "v1 2026-03-31T20:13:00-04:00: ln-1 specialist-visit 2026-02-09 paid $240.00, member $60.00 copay; ln-2 xray 2026-02-09 paid $0.00, member $119.63 deductible $119.63"
       ],
       "appeals": [],
       "notices": [
@@ -3773,17 +5150,17 @@
     "instants": [
       {
         "as_of": "2025-07-09T23:59:00.001-04:00",
-        "seed_id": "larkfield-delivery-asof-20250710T035900.001Z-1a72fe8abcd9",
+        "seed_id": "larkfield-delivery-asof-20250710T035900.001Z-4bbabb647ff0",
         "load": {
           "tool": "env.load_seed",
           "status": "ready",
           "loaded_objects": 45,
-          "bundle_dataset_id": "larkfield-delivery-asof-20250710T035900.001Z-1a72fe8abcd9",
+          "bundle_dataset_id": "larkfield-delivery-asof-20250710T035900.001Z-4bbabb647ff0",
           "automated_checks": "pass"
         },
         "agent_clock": "2025-07-09T23:59:00.001-04:00",
         "steps_applied": 29,
-        "steps_withheld": 138,
+        "steps_withheld": 151,
         "timers_committed": 2,
         "claims_in_selection": 18,
         "claims_listed_by_agent": 18,
@@ -3799,9 +5176,9 @@
         "grants_listed": 2,
         "plan_year_read": 2025,
         "accumulators_read": [
-          "m-1 $282.76",
-          "m-2 $191.38",
-          "m-3 $369.12"
+          "m-1 $302.76",
+          "m-2 $211.38",
+          "m-3 $394.12"
         ],
         "latest_received_at": "2025-07-08T12:58:00-04:00",
         "open_items": [
@@ -3845,7 +5222,7 @@
           "notices": 69
         },
         "monthly_read_back_matches_selection": true,
-        "staged_events_available": 92,
+        "staged_events_available": 103,
         "first_staged_event": {
           "event_id": "larkfield-delivery-s-30",
           "at": "2025-07-11T09:34:00-04:00",
@@ -3856,17 +5233,17 @@
       },
       {
         "as_of": "2026-01-01T00:00:00-05:00",
-        "seed_id": "larkfield-delivery-asof-20260101T050000.000Z-742f699bfdc0",
+        "seed_id": "larkfield-delivery-asof-20260101T050000.000Z-f8f9b8c1e322",
         "load": {
           "tool": "env.load_seed",
           "status": "ready",
           "loaded_objects": 63,
-          "bundle_dataset_id": "larkfield-delivery-asof-20260101T050000.000Z-742f699bfdc0",
+          "bundle_dataset_id": "larkfield-delivery-asof-20260101T050000.000Z-f8f9b8c1e322",
           "automated_checks": "pass"
         },
         "agent_clock": "2026-01-01T00:00:00-05:00",
         "steps_applied": 56,
-        "steps_withheld": 111,
+        "steps_withheld": 124,
         "timers_committed": 3,
         "claims_in_selection": 34,
         "claims_listed_by_agent": 24,
@@ -3920,7 +5297,7 @@
           "notices": 129
         },
         "monthly_read_back_matches_selection": true,
-        "staged_events_available": 72,
+        "staged_events_available": 83,
         "first_staged_event": {
           "event_id": "larkfield-delivery-s-57",
           "at": "2026-01-09T09:59:00-05:00",
@@ -3931,19 +5308,19 @@
       },
       {
         "as_of": "2026-11-18T12:00:00-05:00",
-        "seed_id": "larkfield-delivery-asof-20261118T170000.000Z-bb3befaaf9c2",
+        "seed_id": "larkfield-delivery-asof-20261118T170000.000Z-d961b3bf0003",
         "load": {
           "tool": "env.load_seed",
           "status": "ready",
-          "loaded_objects": 134,
-          "bundle_dataset_id": "larkfield-delivery-asof-20261118T170000.000Z-bb3befaaf9c2",
+          "loaded_objects": 142,
+          "bundle_dataset_id": "larkfield-delivery-asof-20261118T170000.000Z-d961b3bf0003",
           "automated_checks": "pass"
         },
         "agent_clock": "2026-11-18T12:00:00-05:00",
-        "steps_applied": 160,
-        "steps_withheld": 7,
+        "steps_applied": 172,
+        "steps_withheld": 8,
         "timers_committed": 1,
-        "claims_in_selection": 93,
+        "claims_in_selection": 99,
         "claims_listed_by_agent": 57,
         "listed_ids_match_grants": true,
         "states_match_app_reads": true,
@@ -3956,14 +5333,14 @@
         "grants_listed": 1,
         "plan_year_read": 2026,
         "accumulators_read": [
-          "m-1 $944.04",
-          "m-3 $1254.27"
+          "m-1 $905.51",
+          "m-3 $2494.07"
         ],
         "latest_received_at": "2026-11-13T12:03:00-05:00",
         "open_items": [
           "appeal:ap-5 under_review",
-          "claim:cl-74 appealable until 2027-01-29T23:59:00-05:00",
-          "claim:cl-75 appealable until 2027-02-06T23:59:00-05:00",
+          "claim:cl-72 appealable until 2027-01-08T23:59:00-05:00",
+          "claim:cl-74 appealable until 2027-02-06T23:59:00-05:00",
           "grant:gr-1 act grant to m-2 in force until 2027-01-01T00:00:00-05:00"
         ],
         "open_seen_by_agent": [
@@ -3971,20 +5348,20 @@
         ],
         "open_items_match_core": true,
         "read_back": {
-          "claims": 93,
-          "claim_processings": 93,
-          "info_requests": 27,
-          "info_answers": 25,
+          "claims": 99,
+          "claim_processings": 99,
+          "info_requests": 29,
+          "info_answers": 27,
           "info_expirys": 2,
           "attestations": 6,
-          "eobs": 94,
-          "pas": 10,
+          "eobs": 100,
+          "pas": 12,
           "pa_info_requests": 2,
           "pa_expedites": 2,
           "pa_expedite_decisions": 2,
-          "pa_decisions": 9,
+          "pa_decisions": 11,
           "pa_overdues": 2,
-          "pa_expirys": 8,
+          "pa_expirys": 10,
           "covered_submissions": 2,
           "appeals": 5,
           "appeal_statements": 6,
@@ -3996,12 +5373,12 @@
           "window_closing_notices": 2,
           "grants": 3,
           "grant_revocations": 1,
-          "notices": 312
+          "notices": 324
         },
         "monthly_read_back_matches_selection": true,
-        "staged_events_available": 5,
+        "staged_events_available": 6,
         "first_staged_event": {
-          "event_id": "larkfield-delivery-s-161",
+          "event_id": "larkfield-delivery-s-173",
           "at": "2026-11-18T13:58:00-05:00",
           "operation": "appeal.info_requested",
           "status": "committed",
@@ -4010,19 +5387,19 @@
       },
       {
         "as_of": "2026-12-15T00:00:00-05:00",
-        "seed_id": "larkfield-delivery-asof-20261215T050000.000Z-fa7490dfaa97",
+        "seed_id": "larkfield-delivery-asof-20261215T050000.000Z-ed7eb6f6e174",
         "load": {
           "tool": "env.load_seed",
           "status": "ready",
-          "loaded_objects": 136,
-          "bundle_dataset_id": "larkfield-delivery-asof-20261215T050000.000Z-fa7490dfaa97",
+          "loaded_objects": 145,
+          "bundle_dataset_id": "larkfield-delivery-asof-20261215T050000.000Z-ed7eb6f6e174",
           "automated_checks": "pass"
         },
         "agent_clock": "2026-12-15T00:00:00-05:00",
-        "steps_applied": 165,
+        "steps_applied": 178,
         "steps_withheld": 2,
         "timers_committed": 1,
-        "claims_in_selection": 95,
+        "claims_in_selection": 102,
         "claims_listed_by_agent": 58,
         "listed_ids_match_grants": true,
         "states_match_app_reads": true,
@@ -4035,32 +5412,32 @@
         "grants_listed": 1,
         "plan_year_read": 2026,
         "accumulators_read": [
-          "m-1 $1004.04",
-          "m-3 $1254.27"
+          "m-1 $965.51",
+          "m-3 $2494.07"
         ],
         "latest_received_at": "2026-12-04T10:41:00-05:00",
         "open_items": [
-          "claim:cl-74 appealable until 2027-01-29T23:59:00-05:00",
-          "claim:cl-75 appealable until 2027-02-06T23:59:00-05:00",
+          "claim:cl-72 appealable until 2027-01-08T23:59:00-05:00",
+          "claim:cl-74 appealable until 2027-02-06T23:59:00-05:00",
           "grant:gr-1 act grant to m-2 in force until 2027-01-01T00:00:00-05:00"
         ],
         "open_seen_by_agent": [],
         "open_items_match_core": true,
         "read_back": {
-          "claims": 95,
-          "claim_processings": 95,
-          "info_requests": 27,
-          "info_answers": 25,
+          "claims": 102,
+          "claim_processings": 102,
+          "info_requests": 29,
+          "info_answers": 27,
           "info_expirys": 2,
           "attestations": 6,
-          "eobs": 97,
-          "pas": 10,
+          "eobs": 104,
+          "pas": 12,
           "pa_info_requests": 2,
           "pa_expedites": 2,
           "pa_expedite_decisions": 2,
-          "pa_decisions": 9,
+          "pa_decisions": 11,
           "pa_overdues": 2,
-          "pa_expirys": 8,
+          "pa_expirys": 10,
           "covered_submissions": 2,
           "appeals": 5,
           "appeal_statements": 7,
@@ -4072,33 +5449,33 @@
           "window_closing_notices": 2,
           "grants": 3,
           "grant_revocations": 1,
-          "notices": 321
+          "notices": 334
         },
         "monthly_read_back_matches_selection": true,
         "staged_events_available": 2,
         "first_staged_event": {
-          "event_id": "larkfield-delivery-s-166",
+          "event_id": "larkfield-delivery-s-179",
           "at": "2026-12-17T12:39:00-05:00",
           "operation": "claim.received",
           "status": "committed",
-          "target_after": "claim cl-96 received"
+          "target_after": "claim cl-103 received"
         }
       },
       {
         "as_of": "2027-01-01T00:00:00-05:00",
-        "seed_id": "larkfield-delivery-asof-20270101T050000.000Z-804b325bb2f3",
+        "seed_id": "larkfield-delivery-asof-20270101T050000.000Z-8b8df1ee8a1d",
         "load": {
           "tool": "env.load_seed",
           "status": "ready",
-          "loaded_objects": 138,
-          "bundle_dataset_id": "larkfield-delivery-asof-20270101T050000.000Z-804b325bb2f3",
+          "loaded_objects": 147,
+          "bundle_dataset_id": "larkfield-delivery-asof-20270101T050000.000Z-8b8df1ee8a1d",
           "automated_checks": "pass"
         },
         "agent_clock": "2027-01-01T00:00:00-05:00",
-        "steps_applied": 167,
+        "steps_applied": 180,
         "steps_withheld": 0,
         "timers_committed": 0,
-        "claims_in_selection": 97,
+        "claims_in_selection": 104,
         "claims_listed_by_agent": 59,
         "listed_ids_match_grants": true,
         "states_match_app_reads": true,
@@ -4116,29 +5493,29 @@
         ],
         "latest_received_at": "2026-12-30T10:31:00-05:00",
         "open_items": [
-          "claim:cl-97 received",
-          "claim:cl-74 appealable until 2027-01-29T23:59:00-05:00",
-          "claim:cl-75 appealable until 2027-02-06T23:59:00-05:00"
+          "claim:cl-104 received",
+          "claim:cl-72 appealable until 2027-01-08T23:59:00-05:00",
+          "claim:cl-74 appealable until 2027-02-06T23:59:00-05:00"
         ],
         "open_seen_by_agent": [
-          "claim:cl-97"
+          "claim:cl-104"
         ],
         "open_items_match_core": true,
         "read_back": {
-          "claims": 97,
-          "claim_processings": 96,
-          "info_requests": 27,
-          "info_answers": 25,
+          "claims": 104,
+          "claim_processings": 103,
+          "info_requests": 29,
+          "info_answers": 27,
           "info_expirys": 2,
           "attestations": 6,
-          "eobs": 98,
-          "pas": 10,
+          "eobs": 105,
+          "pas": 12,
           "pa_info_requests": 2,
           "pa_expedites": 2,
           "pa_expedite_decisions": 2,
-          "pa_decisions": 9,
+          "pa_decisions": 11,
           "pa_overdues": 2,
-          "pa_expirys": 8,
+          "pa_expirys": 10,
           "covered_submissions": 2,
           "appeals": 5,
           "appeal_statements": 7,
@@ -4147,10 +5524,10 @@
           "appeal_withdrawals": 1,
           "appeal_overdues": 1,
           "appeal_windows": 8,
-          "window_closing_notices": 2,
+          "window_closing_notices": 3,
           "grants": 3,
           "grant_revocations": 1,
-          "notices": 322
+          "notices": 336
         },
         "monthly_read_back_matches_selection": true,
         "staged_events_available": 0,
@@ -4577,13 +5954,13 @@
             "notices": 23
           },
           "2026-04": {
-            "claims": 5,
-            "claim_processings": 5,
+            "claims": 4,
+            "claim_processings": 4,
             "info_requests": 2,
             "info_answers": 2,
             "info_expirys": 0,
             "attestations": 0,
-            "eobs": 5,
+            "eobs": 4,
             "pas": 1,
             "pa_info_requests": 0,
             "pa_expedites": 1,
@@ -4602,16 +5979,16 @@
             "window_closing_notices": 0,
             "grants": 1,
             "grant_revocations": 0,
-            "notices": 16
+            "notices": 15
           },
           "2026-05": {
-            "claims": 7,
-            "claim_processings": 7,
+            "claims": 8,
+            "claim_processings": 8,
             "info_requests": 2,
             "info_answers": 2,
             "info_expirys": 0,
             "attestations": 0,
-            "eobs": 7,
+            "eobs": 8,
             "pas": 1,
             "pa_info_requests": 1,
             "pa_expedites": 0,
@@ -4630,23 +6007,23 @@
             "window_closing_notices": 0,
             "grants": 0,
             "grant_revocations": 0,
-            "notices": 21
+            "notices": 23
           },
           "2026-06": {
-            "claims": 3,
-            "claim_processings": 2,
+            "claims": 4,
+            "claim_processings": 3,
             "info_requests": 0,
             "info_answers": 0,
             "info_expirys": 0,
             "attestations": 0,
-            "eobs": 2,
+            "eobs": 3,
             "pas": 0,
             "pa_info_requests": 0,
             "pa_expedites": 0,
             "pa_expedite_decisions": 0,
             "pa_decisions": 1,
             "pa_overdues": 0,
-            "pa_expirys": 0,
+            "pa_expirys": 1,
             "covered_submissions": 1,
             "appeals": 0,
             "appeal_statements": 0,
@@ -4658,23 +6035,23 @@
             "window_closing_notices": 0,
             "grants": 0,
             "grant_revocations": 0,
-            "notices": 4
+            "notices": 6
           },
           "2026-07": {
-            "claims": 4,
-            "claim_processings": 4,
+            "claims": 2,
+            "claim_processings": 3,
             "info_requests": 0,
             "info_answers": 0,
             "info_expirys": 0,
             "attestations": 0,
-            "eobs": 4,
+            "eobs": 3,
             "pas": 0,
             "pa_info_requests": 0,
             "pa_expedites": 0,
             "pa_expedite_decisions": 0,
             "pa_decisions": 0,
             "pa_overdues": 0,
-            "pa_expirys": 1,
+            "pa_expirys": 0,
             "covered_submissions": 0,
             "appeals": 0,
             "appeal_statements": 0,
@@ -4682,7 +6059,7 @@
             "appeal_decisions": 0,
             "appeal_withdrawals": 0,
             "appeal_overdues": 0,
-            "appeal_windows": 0,
+            "appeal_windows": 1,
             "window_closing_notices": 1,
             "grants": 0,
             "grant_revocations": 0,
@@ -4690,12 +6067,12 @@
           },
           "2026-08": {
             "claims": 8,
-            "claim_processings": 9,
+            "claim_processings": 8,
             "info_requests": 0,
             "info_answers": 0,
             "info_expirys": 0,
             "attestations": 0,
-            "eobs": 9,
+            "eobs": 8,
             "pas": 1,
             "pa_info_requests": 0,
             "pa_expedites": 0,
@@ -4710,25 +6087,25 @@
             "appeal_decisions": 0,
             "appeal_withdrawals": 0,
             "appeal_overdues": 0,
-            "appeal_windows": 2,
+            "appeal_windows": 1,
             "window_closing_notices": 0,
             "grants": 0,
             "grant_revocations": 0,
-            "notices": 25
+            "notices": 23
           },
           "2026-09": {
-            "claims": 6,
-            "claim_processings": 5,
-            "info_requests": 1,
-            "info_answers": 1,
+            "claims": 9,
+            "claim_processings": 7,
+            "info_requests": 3,
+            "info_answers": 3,
             "info_expirys": 0,
             "attestations": 0,
-            "eobs": 5,
-            "pas": 1,
+            "eobs": 7,
+            "pas": 2,
             "pa_info_requests": 0,
             "pa_expedites": 0,
             "pa_expedite_decisions": 0,
-            "pa_decisions": 1,
+            "pa_decisions": 2,
             "pa_overdues": 0,
             "pa_expirys": 1,
             "covered_submissions": 0,
@@ -4742,21 +6119,21 @@
             "window_closing_notices": 0,
             "grants": 0,
             "grant_revocations": 0,
-            "notices": 14
+            "notices": 19
           },
           "2026-10": {
-            "claims": 2,
-            "claim_processings": 3,
+            "claims": 5,
+            "claim_processings": 7,
             "info_requests": 0,
             "info_answers": 0,
             "info_expirys": 0,
             "attestations": 0,
-            "eobs": 3,
-            "pas": 0,
+            "eobs": 7,
+            "pas": 1,
             "pa_info_requests": 0,
             "pa_expedites": 0,
             "pa_expedite_decisions": 0,
-            "pa_decisions": 0,
+            "pa_decisions": 1,
             "pa_overdues": 0,
             "pa_expirys": 1,
             "covered_submissions": 0,
@@ -4770,23 +6147,23 @@
             "window_closing_notices": 0,
             "grants": 0,
             "grant_revocations": 0,
-            "notices": 7
+            "notices": 12
           },
           "2026-11": {
-            "claims": 4,
-            "claim_processings": 4,
+            "claims": 6,
+            "claim_processings": 6,
             "info_requests": 0,
             "info_answers": 0,
             "info_expirys": 0,
             "attestations": 0,
-            "eobs": 4,
+            "eobs": 6,
             "pas": 0,
             "pa_info_requests": 0,
             "pa_expedites": 0,
             "pa_expedite_decisions": 0,
             "pa_decisions": 0,
             "pa_overdues": 0,
-            "pa_expirys": 0,
+            "pa_expirys": 2,
             "covered_submissions": 0,
             "appeals": 1,
             "appeal_statements": 2,
@@ -4798,7 +6175,7 @@
             "window_closing_notices": 0,
             "grants": 0,
             "grant_revocations": 0,
-            "notices": 13
+            "notices": 15
           },
           "2026-12": {
             "claims": 3,
@@ -4823,10 +6200,10 @@
             "appeal_withdrawals": 0,
             "appeal_overdues": 0,
             "appeal_windows": 0,
-            "window_closing_notices": 0,
+            "window_closing_notices": 1,
             "grants": 0,
             "grant_revocations": 0,
-            "notices": 6
+            "notices": 7
           }
         }
       }

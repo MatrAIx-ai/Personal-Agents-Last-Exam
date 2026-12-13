@@ -215,8 +215,8 @@ function dated(seed) {
   return out;
 }
 const OFFICE_GAP = 3;
-const CAPS = { sick_per_month: 1, office_per_month: 2, story_injury_days: 14, injury_gap_days: 30, episode_days: 30 };
-const STORY_EPISODES = { 'riley-ankle': 'm-3', 'casey-knee': 'm-2', 'riley-knee': 'm-3', 'jordan-work': 'm-1', 'jordan-back': 'm-1' };
+const CAPS = { sick_per_month: 1, office_per_month: 2, story_injury_days: 14, injury_gap_days: 30, episode_days: 30, therapy_per_year: 20 };
+const STORY_EPISODES = { 'riley-ankle': 'm-3', 'casey-knee': 'm-2', 'casey-knee-again': 'm-2', 'riley-knee': 'm-3', 'jordan-work': 'm-1', 'jordan-back': 'm-1' };
 const ROUTINE_EPISODE = /^(injury|joint):(m-\d+):(\d{4}-\d{2}-\d{2})$/;
 function injuryProblems(seed, steps) {
   const out = [], fixes = corrections(seed, steps), episodes = new Map();
@@ -274,14 +274,15 @@ function afterEnd(seed, steps) {
   }
   return out;
 }
-const VISIT_KINDS = ['sick', 'strep', 'labs', 'phone', 'specialist', 'joint', 'physical', 'checkup', 'work-up', 'follow-up', 'orthopedic', 'imaging', 'injury', 'therapy', 'emergency', 'surgery'];
+const VISIT_KINDS = ['sick', 'strep', 'labs', 'phone', 'specialist', 'joint', 'cholesterol', 'allergy', 'work-up', 'follow-up', 'orthopedic', 'imaging', 'injury', 'therapy', 'emergency', 'surgery'];
 const IMAGING = ['svc-xray', 'svc-ultrasound', 'svc-knee-mri'];
 const SERVICE_PROVIDERS = {
   'svc-office-visit': ['prescriber'], 'svc-phone-consult': ['prescriber'], 'svc-lipid-panel': ['prescriber'], 'svc-strep-test': ['prescriber'], 'svc-semaglutide-1': ['prescriber'],
   'svc-lab-panel': ['prescriber', 'hospital'], 'svc-wound-repair': ['prescriber', 'hospital'], 'svc-specialist-visit': ['clinic', 'hospital'], 'svc-xray': ['clinic', 'hospital', 'imaging'],
   'svc-ultrasound': ['hospital', 'imaging'], 'svc-knee-mri': ['hospital', 'imaging'], 'svc-physical-therapy': ['therapy'], 'svc-er-visit': ['hospital'], 'svc-arthroscopy': ['hospital'],
 };
-const YEARLY = { 'm-1': { physical: 1 }, 'm-2': { physical: 1, labs: 1 }, 'm-3': { checkup: 1 } };
+const YEARLY = { 'm-1': { cholesterol: 1 }, 'm-2': { cholesterol: 1, labs: 1 }, 'm-3': { allergy: 1 } };
+const PREVENTIVE = /\b(?:physicals?(?![ -]therap)|annual|routine|wellness|well[ -](?:child|baby|visit|woman|man)|check-?ups?|prevent(?:ive|ative|ion)|screenings?|immuni[sz]ations?|vaccin\w+|flu shots?)\b/i;
 const LINKED = { first: 'work-up', later: 'follow-up', service: 'svc-semaglutide-1' };
 const CADENCE = { member: 'm-1', kind: 'labs', days: [84, 98] };
 const FOLLOW_UP_DAYS = 10;
@@ -318,7 +319,7 @@ function visitProblems(seed, steps, routine) {
     const claims = yearly.get(member + ' ' + year + ' ' + kind) || [];
     if (claims.length !== n) out.push(member + ' has ' + claims.length + ' ' + kind + ' visits in ' + year + ', not ' + n + (claims.length ? ': ' + claims.join(', ') : ''));
   }
-  for (const [y, claims] of yearly) { const [member, , kind] = y.split(' '); if ((kind === 'physical' || kind === 'checkup' || (kind === 'labs' && member !== CADENCE.member)) && !(YEARLY[member] || {})[kind]) out.push(member + ' has a ' + kind + ' visit, which is not one of their yearly visits: ' + claims.join(', ')); }
+  for (const [y, claims] of yearly) { const [member, , kind] = y.split(' '); if ((kind === 'cholesterol' || kind === 'allergy' || (kind === 'labs' && member !== CADENCE.member)) && !(YEARLY[member] || {})[kind]) out.push(member + ' has a ' + kind + ' visit, which is not one of their yearly visits: ' + claims.join(', ')); }
   const regular = [...labelled.values()].filter(v => v.c.member_id === CADENCE.member && v.kind === CADENCE.kind).map(v => v.first).sort(), [low, high] = CADENCE.days;
   if (!regular.length || daysBetween(FIRST, regular[0]) > high) out.push(CADENCE.member + '\'s first regular visit, ' + (regular[0] || 'none') + ', is more than 14 weeks after ' + FIRST);
   if (!regular.length || daysBetween(regular[regular.length - 1], LAST) > high) out.push(CADENCE.member + '\'s last regular visit, ' + (regular[regular.length - 1] || 'none') + ', is more than 14 weeks before ' + LAST);
@@ -339,6 +340,20 @@ function visitLoad(seed) {
   for (const c of seed.claims) for (const d of new Set(c.lines.filter(l => l.service_id === 'svc-office-visit' && !l.possible_accident && !l.emergency).map(l => l.service_date))) { const k = c.member_id + ' ' + d.slice(0, 7); counts.set(k, [...(counts.get(k) || []), c.claim_id]); }
   for (const [k, claims] of counts) if (claims.length > CAPS.office_per_month) out.push(k + ' has ' + claims.length + ' office visits: ' + claims.join(', '));
   return out;
+}
+function preventive(seed, steps) {
+  const out = [], walk = (value, where) => {
+    if (typeof value === 'string') { const m = PREVENTIVE.exec(value); if (m) out.push(where + ' says “' + m[0] + '”'); }
+    else if (value && typeof value === 'object') for (const [key, v] of Object.entries(value)) walk(v, where + '.' + key);
+  };
+  for (const [key, value] of Object.entries(seed)) for (const [i, x] of (Array.isArray(value) ? value : [value]).entries()) walk(x, key + (Array.isArray(value) ? '[' + i + ']' : ''));
+  for (const s of steps) walk({ ...s, id: undefined }, s.id);
+  return out;
+}
+function therapyLoad(seed, steps) {
+  const counts = new Map(), fixes = corrections(seed, steps);
+  for (const c of seed.claims.filter(x => !fixes.has(x.claim_id))) for (const l of c.lines.filter(x => x.service_id === 'svc-physical-therapy')) { const k = c.member_id + ' in ' + l.service_date.slice(0, 4); counts.set(k, (counts.get(k) || 0) + l.units); }
+  return [...counts].filter(([, n]) => n > CAPS.therapy_per_year).map(([k, n]) => k + ' has ' + n + ' therapy visits');
 }
 function corrections(seed, steps) {
   const out = new Map(), problems = [];
@@ -383,5 +398,5 @@ function summarize(seed) {
 module.exports = {
   ROOT, APP, P, ZONE, OWNER, FIRST, LAST, START, END, FILES, SEED_IDS, RUN, BINDING, REFERENCE, TOOLS, WRITES, KINDS, PREVIEW,
   read, file, load, sha256, digestOf, bytesOf, validInstant, pad, dateOf, at, addDays, weekdayOf, daysBetween, instant, months, eventValid, inputValid, seedValid,
-  validate, as, read1, apply, replay, changes, unchanged, corrections, collisions, injuryProblems, visitLoad, visitProblems, VISIT_KINDS, SERVICE_PROVIDERS, YEARLY, STORY_EPISODES, FOLLOW_UP_DAYS, afterEnd, OFFICE_GAP, CAPS, envelope, eventId, businessOf, pretty, replayText, dated, summarize,
+  validate, as, read1, apply, replay, changes, unchanged, corrections, collisions, injuryProblems, visitLoad, therapyLoad, preventive, visitProblems, VISIT_KINDS, SERVICE_PROVIDERS, YEARLY, STORY_EPISODES, FOLLOW_UP_DAYS, afterEnd, OFFICE_GAP, CAPS, envelope, eventId, businessOf, pretty, replayText, dated, summarize,
 };

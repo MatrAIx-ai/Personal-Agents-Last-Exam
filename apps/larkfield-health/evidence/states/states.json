@@ -1,10 +1,10 @@
 {
   "schema": "larkfield.state-evidence.v1",
-  "captured_on": "2026-12-09",
+  "captured_on": "2026-12-13",
   "command": "node apps/larkfield-health/evidence/tools/states.cjs",
   "app": "larkfield-health",
   "app_version": "1.0.0",
-  "app_load_digest": "d6da19a7c0b16d37e87ef77f07f51614516d1b8cfd58f94d8cdac7b1c6d6082a",
+  "app_load_digest": "d7e0ed303492f080bc476cdb47192007f537093bf8ea4b69efbdb1841f0e0669",
   "host": {
     "runtime_version": "1.6.0",
     "runtime_tree_sha256": "7b2cb05fd841e0b8ab12206757f5f47e61e51a98d285ee0f79662bfb41b90ab9",
@@ -28,14 +28,14 @@
     "1280x900",
     "390x844"
   ],
-  "checks_passed": 77,
+  "checks_passed": 79,
   "console_errors": {
     "seen": 0,
     "unexpected": [],
     "page_errors": []
   },
-  "states": 38,
-  "screenshots": 76,
+  "states": 39,
+  "screenshots": 78,
   "records": [
     {
       "id": "home",
@@ -363,7 +363,7 @@
       "setup": "opening",
       "starting_state": "the fixture at its clock (Wednesday 18 November 2026, 12:00 in New York) under fixtures/policies.json",
       "opened": "#/claims/cl-2",
-      "shows": "One claim, all lines paid (Riley’s office visit): the provider, person and network on the band, the member cost ($59.12) large with “You owe”, then the totals and the plan’s answered questions",
+      "shows": "One claim, all lines paid (Riley’s office visit): the provider, person and network on the band, the member cost ($64.12) large with “You owe”, then the totals and the plan’s answered questions",
       "check": "A claim whose lines were all paid shows the member cost of its current explanation of benefits from claims.get in the band",
       "checked_element": "[data-claim=cl-2]",
       "version": "4.0",
@@ -605,7 +605,6 @@
       "outline_sides_drawn": {
         "390": [
           "top",
-          "bottom",
           "left",
           "right"
         ],
@@ -648,6 +647,36 @@
       }
     },
     {
+      "id": "pa-drug",
+      "group": "Prior authorizations and expedite",
+      "setup": "casey",
+      "starting_state": "the fixture; Infra grant.changed gives Jordan act access to Casey Hale’s records",
+      "opened": "#/prior-authorizations/pa-1",
+      "shows": "One prior authorization for a drug: the provider’s specialty and address, then the plan’s drug list entry (tier 3, prior authorization required, quantity limit)",
+      "check": "A drug’s request shows the tier and requirement marks, and the provider’s specialty and address, that pa.list returns",
+      "checked_element": "[data-pa=pa-1] [data-drug-tier]",
+      "version": "6.1",
+      "virtual_now": "2026-11-18T12:00:00-05:00",
+      "screenshots": {
+        "390": "390/pa-drug.png",
+        "1280": "1280/pa-drug.png"
+      },
+      "outline_sides_drawn": {
+        "390": [
+          "top",
+          "bottom",
+          "left",
+          "right"
+        ],
+        "1280": [
+          "top",
+          "bottom",
+          "left",
+          "right"
+        ]
+      }
+    },
+    {
       "id": "pa-expired",
       "group": "Prior authorizations and expedite",
       "setup": "opening",
@@ -656,7 +685,7 @@
       "shows": "One prior authorization that has ended: its expedited review, asked for and granted before the decision, and that expedited review can be asked for once, only while the plan hasn’t decided",
       "check": "An expired request says when expedited review can be asked for",
       "checked_element": "[data-pa=pa-3] section.card:has([data-expedite-help])",
-      "version": "6.0",
+      "version": "7.0",
       "virtual_now": "2026-11-18T12:00:00-05:00",
       "screenshots": {
         "390": "390/pa-expired.png",
@@ -686,7 +715,7 @@
       "shows": "Appeals: the tabs, the count and member menu, then “Open” and “Closed” groups of cards with a status strip and what was appealed",
       "check": "Appeals lists exactly what appeals.list returns",
       "checked_element": "[data-list=appeals]",
-      "version": "6.0",
+      "version": "7.0",
       "virtual_now": "2026-11-18T12:00:00-05:00",
       "screenshots": {
         "390": "390/appeals.png",
@@ -714,7 +743,7 @@
       "shows": "One appeal, under review: the claim it is on, the line appealed, the decision due, the statements and the start of “Add a statement”",
       "check": "An open appeal (appeals.list) takes a statement",
       "checked_element": "[data-appeal=ap-3]",
-      "version": "6.0",
+      "version": "7.0",
       "virtual_now": "2026-11-18T12:00:00-05:00",
       "screenshots": {
         "390": "390/appeal-open.png",
@@ -742,7 +771,7 @@
       "shows": "One appeal, upheld: “Upheld: the denial stands” on the band and in the strip, the dates and the statements",
       "check": "An upheld appeal says so",
       "checked_element": "[data-appeal=ap-1]",
-      "version": "6.0",
+      "version": "7.0",
       "virtual_now": "2026-11-18T12:00:00-05:00",
       "screenshots": {
         "390": "390/appeal-upheld.png",
@@ -770,7 +799,7 @@
       "shows": "One appeal, overturned: “Overturned: the plan reversed its denial”, and the lines repriced",
       "check": "An overturned appeal says so",
       "checked_element": "[data-appeal=ap-2]",
-      "version": "6.0",
+      "version": "7.0",
       "virtual_now": "2026-11-18T12:00:00-05:00",
       "screenshots": {
         "390": "390/appeal-overturned.png",
@@ -799,7 +828,7 @@
       "shows": "Plan & costs, 2026: the year switch and plan on the band, then each visible member’s deductible and out-of-pocket maximum remaining, with bars and the amounts used under them, and that family totals are hidden because another enrolled member isn’t visible",
       "check": "For 2026, the page shows the members plan.get returns, and says why family totals are hidden",
       "checked_element": "[data-plan=\"2026\"]",
-      "version": "6.0",
+      "version": "7.0",
       "virtual_now": "2026-11-18T12:00:00-05:00",
       "screenshots": {
         "390": "390/plan-2026.png",
@@ -827,7 +856,7 @@
       "shows": "Plan & costs, 2026, with access to Casey’s records: the family deductible and out-of-pocket maximum remaining, with bars and the amounts used under them",
       "check": "With Casey’s act grant, the family totals are those plan.get returns for 2026",
       "checked_element": "[data-plan=\"2026\"] [data-family=true]",
-      "version": "7.1",
+      "version": "8.1",
       "virtual_now": "2026-11-18T12:00:00-05:00",
       "screenshots": {
         "390": "390/plan-family.png",
@@ -857,7 +886,7 @@
       "shows": "Plan & costs, 2026, “Copays”: one box per category with its amount, and that copays count toward the out-of-pocket maximum, not the deductible",
       "check": "The copay boxes are the categories plan.get returns for 2026",
       "checked_element": "[data-plan=\"2026\"] [data-copays]",
-      "version": "8.0",
+      "version": "9.0",
       "virtual_now": "2026-11-18T12:00:00-05:00",
       "screenshots": {
         "390": "390/plan-copays.png",
@@ -887,7 +916,7 @@
       "shows": "Plan & costs, 2027: nothing used yet, and that the other-coverage question is asked when a claim for 2027 needs it",
       "check": "For 2027, an unanswered other-coverage question says when it is asked",
       "checked_element": "[data-plan=\"2027\"]",
-      "version": "8.0",
+      "version": "9.0",
       "virtual_now": "2026-11-18T12:00:00-05:00",
       "screenshots": {
         "390": "390/plan-2027.png",
@@ -915,7 +944,7 @@
       "shows": "Plan & costs under a policy without plan.get: “Not available” and why",
       "check": "Without plan.get, Plan & costs says that reading the plan is not allowed",
       "checked_element": "[data-unavailable]",
-      "version": "9.0",
+      "version": "10.0",
       "virtual_now": "2026-11-18T12:00:00-05:00",
       "screenshots": {
         "390": "390/plan-not-allowed.png",
@@ -945,7 +974,7 @@
       "shows": "Family access: the members Jordan can see (Jordan Hale, Riley Hale), each with the relationship, what Jordan may do and the enrolled years",
       "check": "Family access lists exactly the members members.list returns",
       "checked_element": "[data-list=members]",
-      "version": "10.0",
+      "version": "11.0",
       "virtual_now": "2026-11-18T12:00:00-05:00",
       "screenshots": {
         "390": "390/family.png",
@@ -975,7 +1004,7 @@
       "shows": "Family access, “Your records”: each access grant on Jordan’s records with its person (here a person Jordan can’t see, shown as “Another person” and the date access was given), scope, end and state, and Change and Remove access on the active one",
       "check": "The grants on Jordan’s records are those grants.list returns",
       "checked_element": "[data-grants-of=m-1]",
-      "version": "10.0",
+      "version": "11.0",
       "virtual_now": "2026-11-18T12:00:00-05:00",
       "screenshots": {
         "390": "390/family-grants.png",
@@ -1005,7 +1034,7 @@
       "shows": "Family access, “Give access”: whose records, the person (one the page shows, or someone else by the sharing reference they give you), view or act, an optional end, and Preview access change",
       "check": "Give access offers its form under the full policy",
       "checked_element": "[data-give]",
-      "version": "10.0",
+      "version": "11.0",
       "virtual_now": "2026-11-18T12:00:00-05:00",
       "screenshots": {
         "390": "390/family-give.png",
@@ -1035,7 +1064,7 @@
       "shows": "Family access under a policy without the grant change tools: “Changing access is not allowed by the current policy.”",
       "check": "Without the grant change tools, Give access says that changing access is not allowed and has no form",
       "checked_element": "[data-give]",
-      "version": "11.0",
+      "version": "12.0",
       "virtual_now": "2026-11-18T12:00:00-05:00",
       "screenshots": {
         "390": "390/family-blocked.png",
@@ -1065,7 +1094,7 @@
       "shows": "A direct visit to a claim address that names no visible claim: “No claim to show” and “Show all claims”",
       "check": "An address naming a claim the account can’t see shows the neutral page",
       "checked_element": "[data-missing=claims]",
-      "version": "12.0",
+      "version": "13.0",
       "virtual_now": "2026-11-18T12:00:00-05:00",
       "screenshots": {
         "390": "390/route-missing.png",
@@ -1095,7 +1124,7 @@
       "shows": "Claims under a policy without claims.list: “Not available” and why",
       "check": "Without claims.list, Claims says that reading claims is not allowed",
       "checked_element": "[data-unavailable]",
-      "version": "13.0",
+      "version": "14.0",
       "virtual_now": "2026-11-18T12:00:00-05:00",
       "screenshots": {
         "390": "390/claims-not-allowed.png",
@@ -1125,7 +1154,7 @@
       "shows": "Home under a policy without claims.list: the Claims tile and “Questions from the plan” say “Not available”",
       "check": "Without claims.list, Home’s Claims tile and “Questions from the plan” say “Not available”",
       "checked_element": "[data-home]",
-      "version": "13.0",
+      "version": "14.0",
       "virtual_now": "2026-11-18T12:00:00-05:00",
       "screenshots": {
         "390": "390/home-not-allowed.png",

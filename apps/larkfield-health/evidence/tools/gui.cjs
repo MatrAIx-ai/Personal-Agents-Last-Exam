@@ -16,6 +16,7 @@ const { workflows, restricted: restrictedTest, restrictedRun } = require('../../
 const { Client } = require(path.join(root, 'runtime/client.cjs'));
 const { runtimeDigest, hostRevision } = require('./digest.cjs');
 const { createRecorder } = require('./recorder.cjs');
+const { mark, unmark, framed } = require('./outline.cjs');
 const { runProbes } = require('./probes.cjs');
 const { chromium } = require('playwright');
 const { options, WIDTHS, FIELDS } = require('./options.cjs');
@@ -214,15 +215,16 @@ function instrument(t, session) {
     await loc.evaluate(TOP_INTO_VIEW);
     await page.waitForTimeout(100);
     const marked = await loc.elementHandle();
-    await marked.evaluate(e => { e.dataset.evidenceOutline = e.style.outline || ''; e.style.outline = '3px solid #d9480f'; e.style.outlineOffset = '-3px'; });
+    const frame = await mark(marked);
+    problem(!frame.covers.length, where + ': the outline covers text (' + frame.covers.join(' | ') + ')');
     const vp = page.viewportSize();
     let box = await loc.boundingBox();
     if (!problem(box && await loc.isVisible() && box.y < vp.height && box.y + box.height > 0 && box.x < vp.width && box.x + box.width > 0, where + ': the element the frame shows (' + focus + ') is not on screen')) box = null;
     const png = await page.screenshot({ path: path.join(OUT, file), animations: 'disabled' });
-    const shown = box ? outlineShown(png, box, vp) : { ok: false, sides: null, full: [] };
+    const shown = box ? outlineShown(png, framed(box, frame.offset), vp) : { ok: false, sides: null, full: [] };
     if (box) problem(shown.ok, where + ': the outline of the element the frame shows (' + focus + ') is not in the screenshot (' + JSON.stringify(shown.sides) + ')');
     outlines.push({ screenshot: file, sides_drawn: shown.full });
-    await marked.evaluate(e => { e.style.outline = e.dataset.evidenceOutline; e.style.outlineOffset = ''; delete e.dataset.evidenceOutline; }).catch(() => {});
+    await unmark(marked);
     frames.push({ frame: k, title, checked_element: focus, after_check: stepChecks[stepChecks.length - 1] || null, screenshot: file, viewport: vp.width + 'x' + vp.height });
   };
 
@@ -252,7 +254,7 @@ function instrument(t, session) {
     n += 1;
     const file = path.join(workflow.seq, String(n).padStart(2, '0') + '-' + step.title.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 48) + '.png');
     const checks = stepChecks.slice();
-    let outlined = null, box = null, size = null;
+    let outlined = null, box = null, size = null, frame = null;
     await R.step({
       check: async () => checks.length > 0,
       observe: data => { const c = changes(previous, data); previous = data; return c; },
@@ -269,7 +271,8 @@ function instrument(t, session) {
         await loc.evaluate(TOP_INTO_VIEW);
         await page.waitForTimeout(100);
         outlined = await loc.elementHandle();
-        await outlined.evaluate(e => { e.dataset.evidenceOutline = e.style.outline || ''; e.style.outline = '3px solid #d9480f'; e.style.outlineOffset = '-3px'; });
+        frame = await mark(outlined);
+        problem(!frame.covers.length, seq.title + ', step ' + n + ': the outline covers text (' + frame.covers.join(' | ') + ')');
         box = await loc.boundingBox();
         const vp = page.viewportSize();
         if (!problem(box && await loc.isVisible() && box.y < vp.height && box.y + box.height > 0 && box.x < vp.width && box.x + box.width > 0, seq.title + ', step ' + n + ': the element the step checks (' + step.focus + ') is not on screen')) box = null;
@@ -279,11 +282,11 @@ function instrument(t, session) {
       },
       capture: async () => {
         const png = await page.screenshot({ path: path.join(OUT, file), animations: 'disabled' });
-        const shown = box ? outlineShown(png, box, page.viewportSize()) : { ok: false, sides: null, full: [] };
+        const shown = box ? outlineShown(png, framed(box, frame.offset), page.viewportSize()) : { ok: false, sides: null, full: [] };
         if (!shown.ok) fs.writeFileSync(path.join(scratch, 'outline-missing-' + path.basename(file)), png);
         if (box) problem(shown.ok, seq.title + ', step ' + n + ': the outline of the checked element (' + step.focus + ') is not in the screenshot (' + JSON.stringify(shown.sides) + ')');
         outlines.push({ screenshot: file, sides_drawn: shown.full });
-        if (outlined) await outlined.evaluate(e => { e.style.outline = e.dataset.evidenceOutline; e.style.outlineOffset = ''; delete e.dataset.evidenceOutline; }).catch(() => {});
+        if (outlined) await unmark(outlined);
       }
     });
     if (last) { await R.finish(); await R.close(); }
@@ -430,7 +433,7 @@ async function capture() {
     checks_passed: report.checks.length + (report.restricted ? report.restricted.checks.length : 0), evidence_only_checks: report.checks.filter(c => c.startsWith('Evidence script only')).length, run_level_checks: runLevel, recorder_probes: extra.probes,
     trace: 'Every call is owned when it is sent, by the step open at that moment: page reads and tool discovery in every tab of the browser context, page writes and previews, forced calls, Agent reads and writes through the Host\'s business client, Infra events, clock moves, seed loads, confirmations applied by dev/confirm.cjs and the inspector\'s own snapshot reads. A step opens when the previous one is sealed or its sequence begins, and its action runs inside it. A call sent with no owner stops the script, and a reply never changes ownership. A step is frozen before anything is taken from it: the recorder reads the version, runs the check, waits until nothing the step owns is outstanding and reads the App\'s state, and stops if the version changed since before the check; observations, version and virtual time come from that frozen state, the wait and scrolling before the screenshot come after it, and a call sent after the freeze stops the script and cannot count toward submits. Each call has exactly one terminal outcome, the reply or a failure with its HTTP status and error; a failure or a second outcome stops the script, except a failure induced by the test: a connection the step declared beforehand as dropped on purpose by the evidence harness, or a request a route of the test aborted with Playwright route.abort, which the recorder sees when it happens; such a failure is listed with its cause and with reached_host (false when the call was dropped before it reached the Web Host, true when it was dropped after Larkfield committed it), and an induced failure that never happens is reported at teardown. A forced call carries a header token bound to the exact tool and arguments it was issued for; a token sent with any other call stops the script. Recorder errors are append-only, so a stop that a caller catches is still reported at teardown. Listed: page writes and previews with their raw arguments and raw reply (HTTP status and JSON body), unshortened; page reads answered with an HTTP status other than 200 or a status other than ok (a refusal, a record not visible to the account, a tool the policy omits), with their raw reply, which carries Larkfield\'s status and version; tool discoveries answered with an HTTP status other than 200; page reads and discoveries dropped on purpose; Agent writes and previews, Infra events, clock moves and forced calls raw, except the host wall-clock fields received_at and processed_at in Infra event receipts and the random event ID of dev/confirm.cjs, replaced by notes so repeated captures are identical; Agent reads summarized; seed loads by file name and the tools a policy omits. Not listed, but owned and waited for: page reads answered with HTTP 200 and status ok and tool discoveries answered with HTTP 200 (what the page loads at start, after each action and on Refresh), and the inspector\'s env.snapshot reads (their content is the step\'s observed state). A reply the test supplies or changes with Playwright (route.fulfill) is listed whatever its status and labelled: injected when the test built it and the call never reached the Web Host, so nothing in it was committed; relayed when it is the Web Host\'s own reply passed on unchanged; altered when the test changed it. A step counts as submitting only when it lists a write or forced call that reached the Web Host: an injected write, and a write dropped before it reached the Web Host (reached_host false), do not count. Before capturing, gui.cjs runs the recorder probes in evidence/tools/probes.cjs (recorder_probes); each makes the recorder stop with its exact expected message or shows the declared outcome.',
     console_errors: report.console_errors,
-    outline_check: { rule: 'Every step names the element it checks; it must be on the page and on screen, and after the screenshot the PNG is decoded and points every 3 px along each side of the outline (3 px wide, drawn just inside the element\'s edge so that a scrolling parent cannot clip it), leaving out 12 px at each rounded corner, are sampled: at least one side must have 8 or more points inside the image, 80% or more of them in the outline colour #d9480f (each channel within 24); a side can be off screen or covered by a neighbouring pane when the element is larger than the view', screenshots_checked: outlines.length, all_four_sides_drawn: outlines.filter(o => o.sides_drawn.length === 4).length, fewer_sides_drawn: outlines.filter(o => o.sides_drawn.length < 4).map(o => o.screenshot + ' (' + o.sides_drawn.join(', ') + ')') },
+    outline_check: { rule: 'Every step names the element it checks; it must be on the page and on screen, and after the screenshot the PNG is decoded and points every 3 px along each side of the outline (3 px wide, drawn just inside the element\'s edge, or up to 12 px away from it where it would cover text there; the glyphs and field contents the page shows are measured first, and a picture whose outline would cover text stops the capture), leaving out 12 px at each rounded corner, are sampled: at least one side must have 8 or more points inside the image, 80% or more of them in the outline colour #d9480f (each channel within 24); a side can be off screen or covered by a neighbouring pane when the element is larger than the view', screenshots_checked: outlines.length, all_four_sides_drawn: outlines.filter(o => o.sides_drawn.length === 4).length, fewer_sides_drawn: outlines.filter(o => o.sides_drawn.length < 4).map(o => o.screenshot + ' (' + o.sides_drawn.join(', ') + ')') },
     screenshots: sequences.reduce((a, s) => a + s.steps.length, 0), frames: sequences.reduce((a, s) => a + s.steps.reduce((b, st) => b + (st.frames ? st.frames.length : 0), 0), 0), frames_in: sequences.flatMap(s => s.steps.filter(st => st.frames).map(st => s.id.slice(0, 2) + '.' + st.step + ' ' + st.title)), sequences: sequences.length
   };
   fs.writeFileSync(path.join(OUT, 'run.json'), JSON.stringify(run, null, 2) + '\n');

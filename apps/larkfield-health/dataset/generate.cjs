@@ -25,8 +25,8 @@ const VISITS = {
   phone: { provider: 'pv-1', lines: [['svc-phone-consult', [2400, 2600]]] },
   specialist: { provider: 'pv-4', lines: [['svc-specialist-visit', [33500, 34000, 36500]]] },
   joint: { provider: 'pv-2', lines: [['svc-specialist-visit', [33500, 34000]], ['svc-xray', [14500, 15800]]], accident: true },
-  physical: { provider: 'pv-1', lines: [['svc-office-visit', [22000, 23500]], ['svc-lipid-panel', [7200, 7800]]] },
-  checkup: { provider: 'pv-1', lines: [['svc-office-visit', [21500, 22000]]] },
+  cholesterol: { provider: 'pv-1', lines: [['svc-office-visit', [22000, 23500]], ['svc-lipid-panel', [7200, 7800]]] },
+  allergy: { provider: 'pv-1', lines: [['svc-office-visit', [21500, 22000]]] },
 };
 const CAUSE_WEIGHTS = { 'm-1': [['home', 4], ['sport', 2], ['work', 4]], 'm-2': [['home', 3], ['sport', 2]], 'm-3': [['school', 3], ['sport', 4], ['home', 2]] };
 const LAG = { 'pv-1': [2, 6], 'pv-2': [3, 8], 'pv-3': [2, 5], 'pv-4': [4, 12], 'pv-5': [5, 12], 'pv-6': [7, 16] };
@@ -421,7 +421,8 @@ function simulate(options = {}) {
     const H = stream('story:riley-knee'), game = H.pick(daysOf('2026-01-10', '2026-02-21').filter(d => notes.weekday(d) === 6 && !away('m-3', d)));
     const J = stream('story:jordan-work'), cut = J.pick(daysOf('2025-03-03', '2026-05-29').filter(d => officeDay(d) && !away('m-1', d)));
     const B = stream('story:jordan-back'), back = B.pick(daysOf('2026-08-24', '2026-09-18').filter(officeDay));
-    return { ankle, kneeCause, knee, game, cut, back, injuries: [{ member: 'm-3', date: ankle }, { member: 'm-2', date: knee }, { member: 'm-3', date: game }, { member: 'm-1', date: cut }, { member: 'm-1', date: back }] };
+    const Q = stream('story:casey-knee-again'), fall = Q.pick(daysOf('2026-08-22', '2026-09-05').filter(d => notes.weekday(d) === 6));
+    return { ankle, kneeCause, knee, fall, game, cut, back, injuries: [{ member: 'm-3', date: ankle }, { member: 'm-2', date: knee }, { member: 'm-2', date: fall }, { member: 'm-3', date: game }, { member: 'm-1', date: cut }, { member: 'm-1', date: back }] };
   }
   function routine() {
     for (const member of ['m-1', 'm-2', 'm-3']) {
@@ -445,7 +446,7 @@ function simulate(options = {}) {
       };
       for (const year of [2025, 2026]) {
         const d = someDay(year + '-' + pad(member === 'm-3' ? R.between(6, 8) : R.between(2, 10)), true);
-        if (d) take(d, member === 'm-3' ? 'checkup' : 'physical');
+        if (d) take(d, member === 'm-3' ? 'allergy' : 'cholesterol');
         if (member === 'm-2') { const d2 = someDay(year + '-' + pad(R.between(1, 11)), true); if (d2) take(d2, 'labs'); }
       }
       if (member === 'm-1') {
@@ -568,20 +569,24 @@ function simulate(options = {}) {
         event(u, 'pa.withdrawn', { pa_id: pa });
         schedule(officeTimeAfter(K, u, K.between(1, 3)), w => {
           const from2 = addDays(localDate(w), 2);
-          submitPa(w, { key: 'casey-knee-preop', member: 'm-2', provider: 'pv-3', service: 'svc-physical-therapy', units: 12, from: from2, until: addDays(from2, 55), approve: 1, onApproved: (x, pt) => preop(x, pt) });
+          submitPa(w, { key: 'casey-knee-preop', member: 'm-2', provider: 'pv-3', service: 'svc-physical-therapy', units: 8, from: from2, until: addDays(from2, 55), approve: 1, onApproved: (x, pt) => preop(x, pt) });
         });
       });
     });
-    const surgery = x => {
-      const day = free('m-2', 'pv-4', officeAfter(addDays(localDate(x), 1), K.between(2, 5)));
-      schedule(householdAfter('m-2', K, x), y => event(y, 'grant.changed', { grant_id: grantId(), member_id: 'm-2', grantor_id: 'm-2', grantee_id: 'm-1', scope: 'act', expires_at: toIso(fromLocal(addDays(day, 56), '00:00')), status: 'active' }));
+    const over = options.surgery ? options.surgery === 'overturned' : stream('story:casey-surgery-appeal').chance(OVERTURN.expedited_surgery);
+    const operate = (R, x, followUp, units, weeks, granted) => {
+      const day = free('m-2', 'pv-4', officeAfter(addDays(localDate(x), 1), R.between(2, 5)));
+      if (granted) schedule(householdAfter('m-2', R, x), y => event(y, 'grant.changed', { grant_id: grantId(), member_id: 'm-2', grantor_id: 'm-2', grantee_id: 'm-1', scope: 'act', expires_at: toIso(fromLocal(addDays(day, 56), '00:00')), status: 'active' }));
       recovery.push([fromLocal(day, '00:00'), fromLocal(addDays(day, 42), '00:00')]);
-      encounter({ member: 'm-2', provider: 'pv-4', kind: 'surgery', lines: [['svc-arthroscopy', day, billed(K, [912000, 948000], 2026)], ['svc-specialist-visit', day, billed(K, [36500, 38000], 2026)]] });
-      schedule(officeAt(K, officeAfter(day, K.between(3, 6))), y => {
+      encounter({ member: 'm-2', provider: 'pv-4', kind: 'surgery', lines: [['svc-arthroscopy', day, billed(R, [912000, 948000], 2026)], ['svc-specialist-visit', day, billed(R, [36500, 38000], 2026)]] });
+      const V = stream('check:' + followUp);
+      for (const after of [10, 42]) encounter({ member: 'm-2', provider: 'pv-2', kind: 'orthopedic', lines: [['svc-specialist-visit', free('m-2', 'pv-2', officeAfter(addDays(day, after), V.between(0, 3))), billed(V, [33500, 34000], 2026)]] });
+      schedule(officeAt(R, officeAfter(day, R.between(3, 6))), y => {
         const from3 = addDays(localDate(y), 1);
-        submitPa(y, { key: 'casey-knee-postop', member: 'm-2', provider: 'pv-3', service: 'svc-physical-therapy', units: 12, from: from3, until: addDays(from3, 48), approve: 1, onApproved: (z, pt2) => course('m-2', pt2, z, { skip: 0.12 }) });
+        submitPa(y, { key: followUp, member: 'm-2', provider: 'pv-3', service: 'svc-physical-therapy', units, from: from3, until: addDays(from3, weeks * 7), approve: 1, onApproved: (z, pt2) => course('m-2', pt2, z, { skip: 0.12 }) });
       });
     };
+    const surgery = x => operate(K, x, 'casey-knee-postop', 8, 4, true);
     const preop = (t, pt) => {
       const lock = free('m-2', 'pv-2', officeAfter(addDays(localDate(t), K.between(30, 38)), 0));
       course('m-2', pt, t, { skip: 0.1, stop: lock });
@@ -595,14 +600,13 @@ function simulate(options = {}) {
           onDenied: (x, pa) => schedule(householdAfter('m-2', K, x), y => {
             const appeal = call(y, 'm-2', 'appeals.file.confirm', { target_type: 'pa', target_id: pa, statement: STATEMENTS.pa_arthroscopy({ provider: surgeon, seen: lock }), expedited: true, urgency_attested: true }).appeal;
             const R = stream('plan:appeal:casey-knee-surgery-2');
-            const over = options.surgery ? options.surgery === 'overturned' : stream('story:casey-surgery-appeal').chance(OVERTURN.expedited_surgery);
             schedule(Math.min(planAfter(R, y, 0), ms(appeal.due_at) - 2 * HOUR), z => {
               if (over) { event(z, 'appeal.decided', { appeal_id: appeal.appeal_id, outcome: 'overturned', units: 1, valid_until: addDays(localDate(z), 30) }); surgery(z); return; }
               event(z, 'appeal.decided', { appeal_id: appeal.appeal_id, outcome: 'upheld' });
               const M = stream('story:casey-more-therapy');
               schedule(officeAt(M, officeAfter(localDate(z), M.between(1, 3))), w => {
                 const from4 = addDays(localDate(w), 1);
-                submitPa(w, { key: 'casey-knee-more-therapy', member: 'm-2', provider: 'pv-3', service: 'svc-physical-therapy', units: 8, from: from4, until: addDays(from4, 34), approve: 1, onApproved: (x, pt) => course('m-2', pt, x, { skip: 0.1 }) });
+                submitPa(w, { key: 'casey-knee-more-therapy', member: 'm-2', provider: 'pv-3', service: 'svc-physical-therapy', units: 4, from: from4, until: addDays(from4, 34), approve: 1, onApproved: (x, pt) => course('m-2', pt, x, { skip: 0.1 }) });
               });
               schedule(officeAt(K, officeAfter(localDate(z), K.between(25, 35))), w => {
                 const from2 = localDate(w);
@@ -613,6 +617,20 @@ function simulate(options = {}) {
         });
       });
     };
+    if (over) {
+      const Q = stream('story:casey-knee-again');
+      encounter({ episode: 'casey-knee-again', member: 'm-2', provider: 'pv-4', kind: 'injury', cause: 'sport', lines: [['svc-er-visit', pre.fall, billed(Q, [236000, 244000], 2026), { emergency: true, accident: true }], ['svc-xray', pre.fall, billed(Q, [15800, 16800], 2026), { emergency: true, accident: true }]] });
+      const seen2 = free('m-2', 'pv-2', officeAfter(addDays(pre.fall, 1), Q.between(1, 3)));
+      encounter({ member: 'm-2', provider: 'pv-2', kind: 'orthopedic', lines: [['svc-specialist-visit', seen2, billed(Q, [33500, 34000], 2026)]] });
+      const mri2 = free('m-2', 'pv-4', officeAfter(seen2, Q.between(3, 6)));
+      encounter({ member: 'm-2', provider: 'pv-4', kind: 'imaging', lines: [['svc-knee-mri', mri2, billed(Q, [172000, 180000], 2026)]] });
+      const review2 = free('m-2', 'pv-2', officeAfter(mri2, Q.between(2, 4)));
+      encounter({ member: 'm-2', provider: 'pv-2', kind: 'orthopedic', lines: [['svc-specialist-visit', review2, billed(Q, [33500, 34000], 2026)]] });
+      schedule(officeAt(Q, officeAfter(review2, 1)), t => {
+        const from = addDays(localDate(t), 7);
+        submitPa(t, { key: 'casey-knee-surgery-again', member: 'm-2', provider: 'pv-2', service: 'svc-arthroscopy', units: 1, from, until: addDays(from, 45), approve: 1, decideDays: [2, 5], onApproved: x => operate(Q, x, 'casey-knee-postop-again', 4, 3, false) });
+      });
+    }
     const C = stream('story:corrected-claim');
     const urgent = C.pick(daysOf('2026-07-19', '2026-07-25'));
     const er = billed(C, [241000, 248000], 2026);
@@ -680,7 +698,11 @@ function check(base, log, end, live, reference) {
   expect(kinds.length === 0, 'every claim names its kind of visit, which fits its services and provider, a member has at most ' + lib.CAPS.sick_per_month + ' sick visit a month and their yearly visits, Jordan\'s lab visits are 12 to 14 weeks apart from the window start to its end, and each semaglutide request has its own work-up or follow-up visit before it: ' + kinds.join('; '));
   expect(late.length === 0, 'every therapy claim and request names its course, and a course has at most one session outside its own authorizations, its last, after one ends, counting a corrected session once: ' + late.join('; '));
   expect(hurt.length === 0, 'every injury names its episode, whose name, member and dates fit the claim, two injuries of one member are more than ' + lib.CAPS.story_injury_days + ' days apart, two routine injuries more than ' + lib.CAPS.injury_gap_days + ' days apart and a member has at most one routine injury a quarter: ' + hurt.join('; '));
+  const therapy = lib.therapyLoad(end, log.steps);
+  expect(therapy.length === 0, 'a member has at most ' + lib.CAPS.therapy_per_year + ' physical therapy visits a plan year: ' + therapy.join('; '));
   expect(load.length === 0, 'a member has at most ' + lib.CAPS.office_per_month + ' office visits a month, apart from injuries: ' + load.join('; '));
+  const preventive = lib.preventive(end, log.steps);
+  expect(preventive.length === 0, 'no visit, service or text is named as preventive care, which the plan covers at no charge and the App does not price: ' + preventive.join('; '));
   const clash = lib.collisions(end, log.steps);
   expect(clash.length === 0, 'no member has two visits billed at one provider on one day, nor two office visits on one day: ' + clash.join('; '));
   const missing = variety(end, log.steps);

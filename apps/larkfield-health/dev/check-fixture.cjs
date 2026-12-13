@@ -10,6 +10,7 @@ const { TITLES } = require('../src/notices.cjs');
 const { ms, toIso, localDate, endOfDay, DAY } = require('../src/time.cjs');
 const { WIRE } = require('../tests/walkthrough.cjs');
 const { build, GRANTS_ISSUED, HISTORY, TIMELINE_NOTICE, LIVE_ID, SEED, FROM, TASK_FROM, ROUTINE_TO, routineVisits } = require('./generate-history.cjs');
+const { preventive } = require('../dataset/lib.cjs');
 
 const APP = 'larkfield-health', P = APP + '.';
 const SEP = "[\\s.&'’/-]*";
@@ -42,6 +43,11 @@ const CODES = [/\b\d{5}\b/g, /\b\d{4}[FT]\b/g, /\b[A-V]\d{4}\b/g, /\b[A-Z]\d[0-9
 const LAB_TERMS = new Set(['B12', 'A1C', 'H1N1', 'H3N2', 'H5N1', 'G6PD', 'A1AT', 'H2O', 'D3', 'B6', 'T3', 'T4']);
 const coded = text => CODES.some(re => [...text.matchAll(re)].some(m => !LAB_TERMS.has(m[0].toUpperCase())));
 const NPI = /\b\d{10}\b/;
+const COLLECTED = ['cms-exchange-puf', 'insurer-benefit-summaries', 'provider-registry', 'insurer-drug-list', 'insurer-prior-authorization-list'];
+const CONTACT = [/(?:\(\d{3}\)\s?|\b\d{3}[-. ])\d{3}[-. ]\d{4}\b/, /\b[A-Z]{2},?\s+\d{5}(?:-\d{4})?\b/, /\b\d{5}[A-Z]{2}\d{7}\b/, /\b(?:https?:\/\/|www\.)/i, /\S@\S+\.\S/];
+const contact = text => CONTACT.some(re => re.test(text));
+const SPECIALTIES = { prescriber: 'Family Medicine', clinic: 'Orthopaedic Surgery', therapy: 'Clinic/Center, Physical Therapy', hospital: 'General Acute Care Hospital', imaging: 'Radiology, Diagnostic Radiology' };
+const STREET = /^\d{1,4} [A-Z][a-z]+ (?:Road|Avenue|Lane|Street|Drive|Boulevard)$/;
 const ISO = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(?::\d{2}(?:\.\d{1,3})?)?(?:Z|[+-]\d{2}:\d{2})?$/;
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
 const H_ID = /\b(?:cl|ir|eob|ap|gr|pa|n)-h\d+\b/;
@@ -152,7 +158,7 @@ function replay(seed, ctx, steps) {
   return { out, failed: null };
 }
 
-function check(seed, { clock, binding, scenario, walkthrough, spec, dataset, bytes, raw }) {
+function check(seed, { clock, binding, scenario, walkthrough, spec, dataset, bytes, raw, visits }) {
   const problems = [];
   const expect = (ok, message) => { if (!ok) problems.push(message); };
   const guard = (name, fn) => { try { fn(); } catch (e) { problems.push('the ' + name + ' checks could not run: ' + e.message); } };
@@ -178,10 +184,12 @@ function check(seed, { clock, binding, scenario, walkthrough, spec, dataset, byt
   expect(seed.approvals.length === 0, 'no approvals');
   expect(bytes < MIB, 'fixture under 1 MiB');
   const all = strings(seed);
-  const titles = [seed.plan.name, ...seed.members.map(m => m.name), ...seed.providers.map(p => p.name), ...seed.services.map(x => x.description)];
+  const placed = p => [p.name, p.specialty || '', ...(p.address ? [p.address.street, p.address.town] : [])];
+  const titles = [seed.plan.name, ...seed.members.map(m => m.name), ...seed.providers.flatMap(placed), ...seed.services.map(x => x.description)];
   expect(!all.some(s => BRANDS.test(s)) && !titles.some(s => NAME_BRANDS.test(s)), 'no insurer, health-system, hospital-chain, PBM, pharmacy, lab or drug-brand names and no billing-code system names');
-  const named = [seed.plan.name, ...seed.providers.map(p => p.name), ...seed.services.map(s => s.description), ...seed.pas.flatMap(p => [...p.info_requests.map(r => r.text), ...(p.expedite && p.expedite.reason ? [p.expedite.reason] : [])]), ...seed.appeals.flatMap(a => [...a.statements, ...a.info_requests].map(x => x.text))];
+  const named = [seed.plan.name, ...seed.providers.flatMap(placed), ...seed.services.map(s => s.description), ...seed.pas.flatMap(p => [...p.info_requests.map(r => r.text), ...(p.expedite && p.expedite.reason ? [p.expedite.reason] : [])]), ...seed.appeals.flatMap(a => [...a.statements, ...a.info_requests].map(x => x.text))];
   expect(!named.some(coded) && !all.some(s => NPI.test(s)), 'no procedure, supply or diagnosis codes in names, descriptions or texts, and no ten-digit provider numbers anywhere');
+  expect(!all.some(contact), 'no telephone number, postal code, marketplace plan number, web address or e-mail address anywhere');
 
   const people = new Map(binding.people.map(p => [p.person_id, p.name]));
   const [m1, m2, m3] = ['m-1', 'm-2', 'm-3'].map(member);
@@ -196,10 +204,17 @@ function check(seed, { clock, binding, scenario, walkthrough, spec, dataset, byt
   expect(seed.providers.length === 6 && JSON.stringify(seed.providers.map(p => p.provider_id)) === JSON.stringify(['pv-1', 'pv-2', 'pv-3', 'pv-4', 'pv-5', 'pv-6']), 'six providers pv-1 to pv-6');
   const oon = seed.providers.filter(p => !p.in_network);
   expect(oon.length === 2 && oon.every(p => ['imaging', 'hospital'].includes(p.kind)) && by('providers', 'provider_id', 'pv-2')?.in_network === true && seed.providers.some(p => ['prescriber', 'pharmacy'].includes(p.kind) && p.in_network), 'two out-of-network facilities, pv-2 in network and a prescriber in network');
+  expect(seed.providers.every(p => p.specialty === SPECIALTIES[p.kind] && p.address && STREET.test(p.address.street) && /^[A-Z][a-z]+$/.test(p.address.town) && p.address.state === 'TN'), 'every provider has the registry specialty of its kind and an address of a house number and street, a town and the plan\'s state');
   expect(JSON.stringify((binding.objects || {})[APP]) === JSON.stringify(seed.providers.map(p => p.provider_id)), 'the binding lists the six providers as shared objects');
   const svc = id => by('services', 'service_id', id);
   expect(svc('svc-knee-mri') && svc('svc-physical-therapy') && seed.plan.pa_services.includes('svc-physical-therapy') && !seed.plan.pa_services.includes('svc-knee-mri') && seed.services.every(s => Number.isInteger(s.fee_cents) && s.fee_cents > 0), 'services with fees, among them svc-knee-mri and the PA-listed svc-physical-therapy');
   expect(seed.plan.pa_services.some(id => svc(id)?.category === 'pharmacy') && seed.pas.some(p => svc(p.service_id)?.category === 'pharmacy'), 'a PA-listed pharmacy service and a pharmacy PA');
+  const therapy = {};
+  for (const c of seed.claims) for (const l of c.lines) if (l.service_id === 'svc-physical-therapy') { const k = c.member_id + ' ' + l.service_date.slice(0, 4); therapy[k] = (therapy[k] || 0) + l.units; }
+  expect(Object.values(therapy).every(n => n <= 20), 'no member has more than twenty physical therapy visits in a plan year: ' + JSON.stringify(therapy));
+  expect(seed.services.every(x => JSON.stringify(x.drug_list) === (x.service_id === 'svc-semaglutide-1' ? '{"tier":3,"marks":["PA","QL"]}' : undefined)), 'the PA-listed pharmacy service alone carries the drug list\'s tier and marks');
+  const prevented = preventive(seed, visits.map(v => ({ id: 'history visit ' + v.at, visit: v.routine })));
+  expect(prevented.length === 0, 'no visit, service or text is named as preventive care: ' + prevented.join('; '));
 
   const timeline = seed.claims.filter(c => !history(c.claim_id)), hist = seed.claims.filter(c => history(c.claim_id));
   expect(JSON.stringify(timeline.map(c => c.claim_id)) === JSON.stringify(TIMELINE_CLAIMS), 'exactly sixteen task-timeline claims, cl-1 to cl-17 without cl-7');
@@ -207,7 +222,8 @@ function check(seed, { clock, binding, scenario, walkthrough, spec, dataset, byt
   expect(['received', 'pending_info', 'processed'].every(s => timeline.some(c => c.status === s)), 'task-timeline claims received, pending information and processed');
   const paid = seed.eobs.flatMap(e => e.lines).filter(l => l.status === 'paid');
   expect(paid.some(l => l.copay_cents > 0) && paid.some(l => l.deductible_cents > 0) && paid.some(l => l.coinsurance_cents > 0), 'paid lines with a copay, a deductible and coinsurance');
-  expect(paid.some(l => l.copay_cents > 0 && l.copay_cents === l.allowed_cents) && paid.some(l => l.coinsurance_cents > 0 && ((l.allowed_cents - l.deductible_cents) * 20) % 100 >= 50 && l.coinsurance_cents === half(l.allowed_cents - l.deductible_cents, 20)), 'a copay capped at a smaller allowed amount and a coinsurance rounded up from half a cent or more');
+  const roundedUp = (e, l) => { const line = claim(e.claim_id)?.lines.find(x => x.line_id === l.line_id), pct = seed.plan.years[line?.service_date.slice(0, 4)]?.coinsurance_pct, share = l.allowed_cents - l.deductible_cents; return pct !== undefined && l.status === 'paid' && l.coinsurance_cents > 0 && (share * pct) % 100 >= 50 && l.coinsurance_cents === half(share, pct); };
+  expect(paid.some(l => l.copay_cents > 0 && l.copay_cents === l.allowed_cents) && seed.eobs.some(e => e.lines.some(l => roundedUp(e, l))), 'a copay capped at a smaller allowed amount and a coinsurance rounded up from half a cent or more');
   const lineOf = (c, id) => c.lines.find(l => l.line_id === id);
   const emergency = seed.eobs.filter(e => { const c = claim(e.claim_id); return c && e.lines.some(l => l.status === 'paid' && lineOf(c, l.line_id).emergency); }).map(e => claim(e.claim_id));
   expect(emergency.some(c => !history(c.claim_id)) && emergency.some(c => !by('providers', 'provider_id', c.provider_id).in_network), 'a paid task-timeline emergency, and an emergency paid at an out-of-network hospital');
@@ -313,7 +329,7 @@ function check(seed, { clock, binding, scenario, walkthrough, spec, dataset, byt
   expect(ms(scenario.at) >= t && recorded, 'the example claim in examples/scenario.json comes after the fixture clock and is recorded');
 
   const sources = new Map(dataset.sources.map(s => [s.source_id, s]));
-  expect(JSON.stringify(dataset.sources.map(s => s.source_id)) === JSON.stringify(['authored', 'generated-history', 'delivery-dataset']) && ['authored', 'generated-history'].every(id => sources.get(id).kind === 'synthetic' && dataset.record_source_ids.includes(id)) && sources.get('delivery-dataset').kind === 'synthetic', 'contribution/dataset.json lists the authored and generated-history sources');
+  expect(JSON.stringify(dataset.sources.map(s => s.source_id)) === JSON.stringify(['authored', 'generated-history', 'delivery-dataset', ...COLLECTED]) && COLLECTED.every(id => sources.get(id).kind === 'collected' && sources.get(id).uri && sources.get(id).collection && dataset.record_source_ids.includes(id)) && ['authored', 'generated-history'].every(id => sources.get(id).kind === 'synthetic' && dataset.record_source_ids.includes(id)) && sources.get('delivery-dataset').kind === 'synthetic', 'contribution/dataset.json lists the authored and generated-history sources, the delivery dataset and the five collected public sources');
   const generation = sources.get('generated-history')?.generation;
   expect(generation && generation.tool === 'dev/generate-history.cjs' && generation.method === 'script' && generation.seed === String(SEED) && JSON.stringify(generation.parameters) === JSON.stringify({ from: FROM, to: now, routine_until: ROUTINE_TO, routine_visits: String(routineVisits().length), seed: String(SEED) }), 'contribution/dataset.json states the generator, its seed, start, end and routine visits as dev/generate-history.cjs runs them');
   expect(dataset.expected_counts.records === plugin.records(seed).length, 'dataset record count matches');
@@ -325,6 +341,7 @@ function load() {
   return {
     seed: read('fixtures/minimal.json'),
     options: {
+      visits: routineVisits(),
       clock: read('fixtures/clock.json'), binding: read('fixtures/binding.json'), scenario: read('examples/scenario.json'), walkthrough: read('examples/walkthrough.json'), spec: read('tests/spec-events.json'),
       dataset: read('contribution/dataset.json'), bytes: fs.statSync(path.join(root, 'fixtures/minimal.json')).size, raw: fs.readFileSync(path.join(root, 'fixtures/minimal.json'), 'utf8'),
     },
@@ -338,4 +355,4 @@ if (require.main === module) {
   const split = (list, key) => list.filter(r => HISTORY.test(r[key])).length + ' history, ' + list.filter(r => !HISTORY.test(r[key])).length + ' task timeline';
   console.log('fixture ok: ' + seed.claims.length + ' claims (' + split(seed.claims, 'claim_id') + '), ' + seed.eobs.length + ' EOBs, ' + seed.pas.length + ' PAs, ' + seed.appeals.length + ' appeals, ' + seed.grants.length + ' grants, ' + seed.notices.length + ' notices (' + split(seed.notices, 'notice_id') + '), ' + options.bytes + ' bytes');
 }
-module.exports = { check, load, BRANDS, NAME_BRANDS, CODES, LAB_TERMS, coded, expectedPricing, recipientsAt, replay, WIRE };
+module.exports = { check, load, BRANDS, NAME_BRANDS, CODES, LAB_TERMS, NPI, coded, contact, expectedPricing, recipientsAt, replay, WIRE };

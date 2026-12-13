@@ -35,9 +35,13 @@ test('Fixture the household, plan and providers are the ones the README describe
     ['m-2', 'Casey Hale', 'spouse', '1986-09-02', false, [], [2025, 2026, 2027]],
     ['m-3', 'Riley Hale', 'child', '2015-05-20', true, ['m-1', 'm-2'], [2025, 2026, 2027]],
   ]);
-  assert.deepEqual(SEED.providers.map(p => [p.provider_id, p.name, p.kind, p.in_network]), [
-    ['pv-1', 'Quarrowby Family Medicine', 'prescriber', true], ['pv-2', 'Kestrel Valley Orthopedics', 'clinic', true], ['pv-3', 'Fernhollow Physical Therapy', 'therapy', true],
-    ['pv-4', 'Wrenmoor Community Hospital', 'hospital', true], ['pv-5', 'Quillmont Imaging Center', 'imaging', false], ['pv-6', 'Cindervale Medical Center', 'hospital', false],
+  assert.deepEqual(SEED.providers.map(p => [p.provider_id, p.name, p.kind, p.in_network, p.specialty, p.address]), [
+    ['pv-1', 'Quarrowby Family Medicine', 'prescriber', true, 'Family Medicine', { street: '412 Tansywick Road', town: 'Quarrowby', state: 'TN' }],
+    ['pv-2', 'Kestrel Valley Orthopedics', 'clinic', true, 'Orthopaedic Surgery', { street: '1190 Brackenholt Avenue', town: 'Wrenmoor', state: 'TN' }],
+    ['pv-3', 'Fernhollow Physical Therapy', 'therapy', true, 'Clinic/Center, Physical Therapy', { street: '36 Plumfeather Lane', town: 'Quarrowby', state: 'TN' }],
+    ['pv-4', 'Wrenmoor Community Hospital', 'hospital', true, 'General Acute Care Hospital', { street: '700 Corrowdale Street', town: 'Wrenmoor', state: 'TN' }],
+    ['pv-5', 'Quillmont Imaging Center', 'imaging', false, 'Radiology, Diagnostic Radiology', { street: '255 Thistlemere Drive', town: 'Quillmont', state: 'TN' }],
+    ['pv-6', 'Cindervale Medical Center', 'hospital', false, 'General Acute Care Hospital', { street: '1801 Wickenfell Boulevard', town: 'Cindervale', state: 'TN' }],
   ]);
   assert.deepEqual([SEED.seed_id, SEED.plan.plan_id, SEED.plan.name], ['larkfield-household-1', 'plan-epo', 'Larkfield EPO Plan']);
   assert.deepEqual(SEED.services.map(x => [x.service_id, x.description, x.category, x.fee_cents]), [
@@ -48,9 +52,9 @@ test('Fixture the household, plan and providers are the ones the README describe
     ['svc-arthroscopy', 'Knee arthroscopy', 'surgery', 800000], ['svc-semaglutide-1', 'Semaglutide 1 mg weekly pen, four-week supply', 'pharmacy', 99800],
   ]);
   assert.deepEqual(Object.entries(SEED.plan.years).map(([y, p]) => [y, p.deductible.individual_cents, p.deductible.family_cents, p.oop_max.individual_cents, p.oop_max.family_cents, p.coinsurance_pct, p.copays]), [
-    ['2025', 125000, 250000, 350000, 700000, 20, { office: 2500, specialist: 4500, therapy: 3000, emergency: 20000 }],
-    ['2026', 150000, 300000, 400000, 800000, 20, { office: 2500, specialist: 5000, therapy: 3500, emergency: 25000 }],
-    ['2027', 160000, 320000, 420000, 840000, 20, { office: 3000, specialist: 5000, therapy: 3500, emergency: 27500 }],
+    ['2025', 150000, 300000, 780000, 1560000, 25, { office: 3000, specialist: 6000, therapy: 3000 }],
+    ['2026', 200000, 400000, 820000, 1640000, 25, { office: 3000, specialist: 6000, therapy: 3000 }],
+    ['2027', 250000, 500000, 860000, 1720000, 25, { office: 3000, specialist: 6000, therapy: 3000 }],
   ]);
   assert.deepEqual(SEED.plan.pa_services, ['svc-physical-therapy', 'svc-arthroscopy', 'svc-semaglutide-1']);
   assert.deepEqual(SEED.claims.filter(c => !HISTORY.test(c.claim_id)).map(c => [c.claim_id, c.member_id, c.status]), [
@@ -61,7 +65,7 @@ test('Fixture the household, plan and providers are the ones the README describe
   assert.deepEqual(SEED.appeals.map(a => [a.appeal_id, a.target.id, a.status, a.lines, a.statements[0].by]), [['ap-1', 'cl-3', 'upheld', ['ln-1'], 'm-1'], ['ap-2', 'cl-8', 'overturned', ['ln-1', 'ln-2'], 'm-2'], ['ap-3', 'cl-14', 'under_review', ['ln-2'], 'm-1']]);
   assert.deepEqual(SEED.grants.map(g => [g.grant_id, g.member_id, g.grantee_id, g.scope, g.expires_at, g.status]), [['gr-h1', 'm-1', 'm-2', 'act', '2027-01-01T00:00:00-05:00', 'active'], ['gr-h2', 'm-2', 'm-1', 'view', null, 'revoked'], ['gr-1', 'm-2', 'm-1', 'view', '2026-04-01T00:00:00-04:00', 'active']]);
   const cl1 = find(SEED.eobs, 'claim_id', 'cl-1');
-  assert.deepEqual([cl1.lines, cl1.postings], [[paid('ln-1', 220000, 20000, 0, 0, 268500), paid('ln-2', 9138, 0, 9138, 0, 11800)], [{ member_id: 'm-1', plan_year: 2025, deductible_cents: 0, oop_cents: 20000 }, { member_id: 'm-1', plan_year: 2026, deductible_cents: 9138, oop_cents: 9138 }]]);
+  assert.deepEqual([cl1.lines, cl1.postings], [[paid('ln-1', 220000, 0, 89004, 32749, 268500), paid('ln-2', 9138, 0, 9138, 0, 11800)], [{ member_id: 'm-1', plan_year: 2025, deductible_cents: 89004, oop_cents: 121753 }, { member_id: 'm-1', plan_year: 2026, deductible_cents: 9138, oop_cents: 9138 }]]);
 });
 
 test('Fixture the independent repricing accepts a PA approved at the same instant as the last answer, in either order, by the approval mark', () => {
@@ -125,7 +129,7 @@ test('Fixture at the clock the account holder sees only what the grants allow, c
   };
   assert.equal(answer('ln-1', '2026-11-18T19:00:00-05:00').claim.status, 'pending_info');
   const done = answer('ln-2', '2026-11-18T19:05:00-05:00').claim;
-  assert.deepEqual([done.status, done.eobs.map(e => [e.eob_id, e.lines.map(l => [l.line_id, l.status, l.copay_cents, l.coinsurance_cents])])], ['processed', [['eob-14', [['ln-1', 'paid', 5000, 0], ['ln-2', 'paid', 0, 2393]]]]]);
+  assert.deepEqual([done.status, done.eobs.map(e => [e.eob_id, e.lines.map(l => [l.line_id, l.status, l.copay_cents, l.coinsurance_cents])])], ['processed', [['eob-14', [['ln-1', 'paid', 6000, 0], ['ln-2', 'paid', 0, 2991]]]]]);
   assert.deepEqual(f.data().notices.slice(SEED.notices.length).map(n => [n.notice_id, n.kind, n.subject.id, n.recipient_id]), [['n-1', 'notice.eob_available', 'cl-13', 'm-1'], ['n-2', 'notice.eob_available', 'cl-13', 'm-2']]);
   assert.deepEqual(f.data().approvals.map(a => a.approval_id), ['cf-1', 'cf-2']);
   f.setNow('2026-11-18T19:10:00-05:00');
