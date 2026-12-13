@@ -34,6 +34,8 @@ function rng(label) {
 }
 const int = (r, lo, hi) => lo + Math.floor(r() * (hi - lo + 1));
 const pick = (r, list) => list[Math.floor(r() * list.length)];
+// Fisher-Yates with one draw per position, so the order does not depend on how the engine sorts.
+const shuffle = (r, list) => { const a = [...list]; for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
 const pad = n => String(n).padStart(2, '0');
 const offsetMin = (zone, t) => {
   const p = Object.fromEntries(new Intl.DateTimeFormat('en-US', {timeZone:zone, hourCycle:'h23', year:'numeric', month:'2-digit', day:'2-digit',
@@ -426,7 +428,7 @@ function household(name) {
     // Schedules one or more itineraries for the legs on the date; returns flight IDs per itinerary.
     const sk = F[m.id].skyline, used = flightNumbers[m.id] = flightNumbers[m.id] || new Set(sk.data.flights.map(f => f.id));
     const itineraries = [], count = opts.count ?? int(r, 2, 3);
-    const slots = [[6, 9], [10, 13], [14, 17], [18, 21]].sort(() => r() - 0.5).slice(0, count).sort((a, b) => a[0] - b[0]);
+    const slots = shuffle(r, [[6, 9], [10, 13], [14, 17], [18, 21]]).slice(0, count).sort((a, b) => a[0] - b[0]);
     const flights = [];
     for (const [lo, hi] of slots) {
       let t = local(AP[legs[0][0]].timezone, date, pad(int(r, lo, hi)) + ':' + pick(r, ['00', '05', '15', '20', '30', '35', '45', '50']));

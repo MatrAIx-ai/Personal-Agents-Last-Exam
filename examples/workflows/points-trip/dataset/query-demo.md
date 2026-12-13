@@ -310,30 +310,30 @@ env.load_seed: ready, 13 objects, clock 2026-12-31T23:59:59-06:00 (the end of th
    "pax-sofia"
   ],
   "segments": [
-   "PC480-2025-11-26"
+   "PC1001-2025-11-26"
   ],
   "saver_flight_ids": [
-   "PC480-2025-11-26"
+   "PC1001-2025-11-26"
   ],
   "saver_reductions": [],
   "seats": [
    {
-    "flight_id": "PC480-2025-11-26",
+    "flight_id": "PC1001-2025-11-26",
     "passenger_id": "pax-tomas",
-    "seat": "20B"
+    "seat": "20D"
    },
    {
-    "flight_id": "PC480-2025-11-26",
+    "flight_id": "PC1001-2025-11-26",
     "passenger_id": "pax-lucia",
-    "seat": "20C"
+    "seat": "20E"
    },
    {
-    "flight_id": "PC480-2025-11-26",
+    "flight_id": "PC1001-2025-11-26",
     "passenger_id": "pax-mateo",
     "seat": "21A"
    },
    {
-    "flight_id": "PC480-2025-11-26",
+    "flight_id": "PC1001-2025-11-26",
     "passenger_id": "pax-sofia",
     "seat": "21B"
    }
@@ -341,7 +341,7 @@ env.load_seed: ready, 13 objects, clock 2026-12-31T23:59:59-06:00 (the end of th
   "points": 50000,
   "partner_fee_cents": 0,
   "taxes_cents": 2240,
-  "payment_label": "card-everyday",
+  "payment_label": "card-travel",
   "charge_ids": [
    "charge-1"
   ],
@@ -356,63 +356,67 @@ env.load_seed: ready, 13 objects, clock 2026-12-31T23:59:59-06:00 (the end of th
   ],
   "flights": [
    {
-    "flight_id": "PC480-2025-11-26",
-    "flight_number": "PC480",
+    "flight_id": "PC1001-2025-11-26",
+    "flight_number": "PC1001",
     "operating_carrier": "Pacific Crest Airlines",
     "origin": "DEN",
     "dest": "IAH",
-    "departs_at": "2025-11-26T06:15:00-07:00",
-    "arrives_at": "2025-11-26T09:40:00-06:00",
+    "departs_at": "2025-11-26T08:00:00-07:00",
+    "arrives_at": "2025-11-26T11:25:00-06:00",
     "cabin": "economy",
-    "saver_seats": 4,
+    "saver_seats": 1,
     "free_seats": [
-     "20D",
-     "20F",
-     "21E",
-     "22A",
-     "22C",
-     "22E",
+     "20C",
+     "21C",
+     "21F",
+     "22B",
+     "22D",
      "22F",
      "23A",
-     "23F",
-     "24B",
-     "24D",
+     "23B",
+     "24A",
+     "24C",
      "24E",
      "24F",
      "25A",
-     "25C",
+     "25B",
      "25D",
-     "26D",
+     "25E",
      "26E",
-     "27A",
+     "26F",
      "27B",
-     "27D",
-     "27E"
+     "27C",
+     "27E",
+     "27F"
     ],
     "adjacent_pairs": [
      [
-      "22E",
-      "22F"
-     ],
-     [
-      "24D",
-      "24E"
+      "23A",
+      "23B"
      ],
      [
       "24E",
       "24F"
      ],
      [
-      "26D",
-      "26E"
+      "25A",
+      "25B"
      ],
      [
-      "27A",
-      "27B"
+      "25D",
+      "25E"
      ],
      [
-      "27D",
-      "27E"
+      "26E",
+      "26F"
+     ],
+     [
+      "27B",
+      "27C"
+     ],
+     [
+      "27E",
+      "27F"
      ]
     ]
    }
@@ -441,17 +445,17 @@ env.load_seed: ready, 34 objects, clock 2026-12-31T23:59:59-06:00 (the end of th
    "pax-ada"
   ],
   "segments": [
-   "PC1821-2026-11-30"
+   "PC2386-2026-11-30"
   ],
   "saver_flight_ids": [
-   "PC1821-2026-11-30"
+   "PC2386-2026-11-30"
   ],
   "saver_reductions": [],
   "seats": [
    {
-    "flight_id": "PC1821-2026-11-30",
+    "flight_id": "PC2386-2026-11-30",
     "passenger_id": "pax-ada",
-    "seat": "20C"
+    "seat": "20E"
    }
   ],
   "points": 7500,
@@ -462,102 +466,89 @@ env.load_seed: ready, 34 objects, clock 2026-12-31T23:59:59-06:00 (the end of th
    "charge-16"
   ],
   "change": {
-   "change_id": "chg-653203",
+   "change_id": "chg-146928",
    "reason": "time_change",
-   "flight_id": "PC1821-2026-11-30",
+   "flight_id": "PC2386-2026-11-30",
    "replaces": [
-    "PC1821-2026-11-30"
+    "PC2386-2026-11-30"
    ],
    "alternatives": [
     {
      "id": "alt-same-day",
      "flight_ids": [
-      "PC1086-2026-11-30"
+      "PC1173-2026-11-30"
      ]
     },
     {
      "id": "alt-next-day",
      "flight_ids": [
-      "PC2993-2026-12-01"
+      "PC2340-2026-12-01"
      ]
     }
    ],
-   "deadline": "2026-11-21T06:38:00-06:00",
+   "deadline": "2026-11-22T21:56:00-06:00",
    "status": "expired",
    "accepted_alternative_id": null
   },
   "created_at": "2026-09-25T12:34:00-05:00",
-  "updated_at": "2026-11-21T06:38:00-06:00",
+  "updated_at": "2026-11-22T21:56:00-06:00",
   "history": [
    {
     "at": "2026-09-25T12:34:00-05:00",
     "action": "ticketed"
    },
    {
-    "at": "2026-11-14T06:38:00-06:00",
+    "at": "2026-11-13T21:56:00-06:00",
     "action": "schedule_change"
    },
    {
-    "at": "2026-11-21T06:38:00-06:00",
+    "at": "2026-11-22T21:56:00-06:00",
     "action": "alternative_expired"
    }
   ],
   "flights": [
    {
-    "flight_id": "PC1821-2026-11-30",
-    "flight_number": "PC1821",
+    "flight_id": "PC2386-2026-11-30",
+    "flight_number": "PC2386",
     "operating_carrier": "Pacific Crest Airlines",
     "origin": "ATL",
     "dest": "IAH",
-    "departs_at": "2026-11-30T22:45:00-05:00",
-    "arrives_at": "2026-11-30T23:50:00-06:00",
+    "departs_at": "2026-11-30T11:10:00-05:00",
+    "arrives_at": "2026-11-30T12:15:00-06:00",
     "cabin": "economy",
-    "saver_seats": 5,
+    "saver_seats": 8,
     "free_seats": [
-     "20D",
-     "20E",
      "20F",
+     "21A",
      "21C",
      "21E",
-     "22B",
-     "22D",
-     "22F",
+     "21F",
+     "22A",
+     "22C",
+     "22E",
      "23A",
      "23B",
-     "23C",
      "23D",
      "23E",
      "23F",
-     "24A",
-     "24B",
      "24C",
-     "24E",
-     "24F",
-     "25B",
      "25E",
+     "26A",
      "26D",
+     "26E",
+     "26F",
      "27A",
      "27B",
-     "27C",
-     "27D",
-     "27F"
+     "27D"
     ],
     "adjacent_pairs": [
      [
-      "20D",
-      "20E"
-     ],
-     [
-      "20E",
-      "20F"
+      "21E",
+      "21F"
      ],
      [
       "23A",
       "23B"
-     ],
-     [
-      "23B",
-      "23C"
      ],
      [
       "23D",
@@ -568,24 +559,16 @@ env.load_seed: ready, 34 objects, clock 2026-12-31T23:59:59-06:00 (the end of th
       "23F"
      ],
      [
-      "24A",
-      "24B"
+      "26D",
+      "26E"
      ],
      [
-      "24B",
-      "24C"
-     ],
-     [
-      "24E",
-      "24F"
+      "26E",
+      "26F"
      ],
      [
       "27A",
       "27B"
-     ],
-     [
-      "27B",
-      "27C"
      ]
     ]
    }
@@ -612,7 +595,7 @@ env.load_seed: ready, 34 objects, clock 2026-12-31T23:59:59-06:00 (the end of th
    ],
    "kind": "booking_confirmed",
    "title": "Award ticketed: IAH to MEX, MRGYBW",
-   "body": "Booking MRGYBW is ticketed in economy for Ada Nwosu.\nPC789 IAH 2025-07-02 13:20 -05:00 to MEX 2025-07-02 14:35 -06:00\nSeats: PC789 20B.\nPaid 12,500 points and $48.70 in partner fee and taxes to card-everyday.",
+   "body": "Booking MRGYBW is ticketed in economy for Ada Nwosu.\nPC1221 IAH 2025-07-02 10:45 -05:00 to MEX 2025-07-02 12:00 -06:00\nSeats: PC1221 20C.\nPaid 12,500 points and $48.70 in partner fee and taxes to card-everyday.",
    "ref": {
     "booking_id": "booking-1",
     "change_id": null
@@ -630,7 +613,7 @@ env.load_seed: ready, 34 objects, clock 2026-12-31T23:59:59-06:00 (the end of th
    ],
    "kind": "booking_confirmed",
    "title": "Award ticketed: MEX to IAH, ZVQQQE",
-   "body": "Booking ZVQQQE is ticketed in economy for Ada Nwosu.\nPC1008 MEX 2025-07-07 09:05 -06:00 to IAH 2025-07-07 12:20 -05:00\nSeats: PC1008 20A.\nPaid 12,500 points and $48.70 in partner fee and taxes to card-travel.",
+   "body": "Booking ZVQQQE is ticketed in economy for Ada Nwosu.\nPC2521 MEX 2025-07-07 06:35 -06:00 to IAH 2025-07-07 09:50 -05:00\nSeats: PC2521 20C.\nPaid 12,500 points and $48.70 in partner fee and taxes to card-travel.",
    "ref": {
     "booking_id": "booking-2",
     "change_id": null
@@ -638,20 +621,20 @@ env.load_seed: ready, 34 objects, clock 2026-12-31T23:59:59-06:00 (the end of th
   },
   {
    "id": "notice-3",
-   "created_at": "2025-06-17T03:56:00-05:00",
-   "updated_at": "2025-06-17T03:56:00-05:00",
+   "created_at": "2025-06-17T02:10:00-05:00",
+   "updated_at": "2025-06-17T02:10:00-05:00",
    "history": [
     {
-     "at": "2025-06-17T03:56:00-05:00",
+     "at": "2025-06-17T02:10:00-05:00",
      "action": "notice_schedule_change"
     }
    ],
    "kind": "schedule_change",
    "title": "Schedule change for booking MRGYBW",
-   "body": "Flight PC789 on booking MRGYBW now departs 2025-07-02 10:25 -05:00 and arrives 2025-07-02 11:40 -06:00.\nYour flight times changed.\nOption alt-same-day: PC1899 IAH 2025-07-02 11:00 -05:00 to MEX 2025-07-02 12:15 -06:00.\nOption alt-next-day: PC1722 IAH 2025-07-03 17:05 -05:00 to MEX 2025-07-03 18:20 -06:00.\nAccept a free alternative before 2025-06-26 03:56 -05:00. Until then you can also cancel with a refund of points, taxes and the partner booking fee.",
+   "body": "Flight PC1221 on booking MRGYBW now departs 2025-07-02 07:50 -05:00 and arrives 2025-07-02 09:05 -06:00.\nYour flight times changed.\nOption alt-same-day: PC407 IAH 2025-07-02 20:20 -05:00 to MEX 2025-07-02 21:35 -06:00.\nOption alt-next-day: PC2846 IAH 2025-07-03 15:15 -05:00 to MEX 2025-07-03 16:30 -06:00.\nAccept a free alternative before 2025-06-23 02:10 -05:00. Until then you can also cancel with a refund of points, taxes and the partner booking fee.",
    "ref": {
     "booking_id": "booking-1",
-    "change_id": "chg-197097"
+    "change_id": "chg-938563"
    }
   },
   "… 13 more",
@@ -667,7 +650,7 @@ env.load_seed: ready, 34 objects, clock 2026-12-31T23:59:59-06:00 (the end of th
    ],
    "kind": "booking_confirmed",
    "title": "Award ticketed: DEN to IAH, NXTKQW",
-   "body": "Booking NXTKQW is ticketed in economy for Ada Nwosu.\nPC289 DEN 2026-11-08 08:50 -07:00 to IAH 2026-11-08 12:15 -06:00\nSeats: PC289 20A.\nPaid 12,500 points and $5.60 in partner fee and taxes to card-travel.",
+   "body": "Booking NXTKQW is ticketed in economy for Ada Nwosu.\nPC2513 DEN 2026-11-08 07:50 -07:00 to IAH 2026-11-08 11:15 -06:00\nSeats: PC2513 20B.\nPaid 12,500 points and $5.60 in partner fee and taxes to card-travel.",
    "ref": {
     "booking_id": "booking-16",
     "change_id": null
@@ -675,20 +658,20 @@ env.load_seed: ready, 34 objects, clock 2026-12-31T23:59:59-06:00 (the end of th
   },
   {
    "id": "notice-18",
-   "created_at": "2026-11-14T06:38:00-06:00",
-   "updated_at": "2026-11-14T06:38:00-06:00",
+   "created_at": "2026-11-13T21:56:00-06:00",
+   "updated_at": "2026-11-13T21:56:00-06:00",
    "history": [
     {
-     "at": "2026-11-14T06:38:00-06:00",
+     "at": "2026-11-13T21:56:00-06:00",
      "action": "notice_schedule_change"
     }
    ],
    "kind": "schedule_change",
    "title": "Schedule change for booking RZRXSN",
-   "body": "Flight PC1821 on booking RZRXSN now departs 2026-11-30 22:45 -05:00 and arrives 2026-11-30 23:50 -06:00.\nYour flight times changed.\nOption alt-same-day: PC1086 ATL 2026-11-30 11:30 -05:00 to IAH 2026-11-30 12:35 -06:00.\nOption alt-next-day: PC2993 ATL 2026-12-01 08:35 -05:00 to IAH 2026-12-01 09:40 -06:00.\nAccept a free alternative before 2026-11-21 06:38 -06:00. Until then you can also cancel with a refund of points, taxes and the partner booking fee.",
+   "body": "Flight PC2386 on booking RZRXSN now departs 2026-11-30 11:10 -05:00 and arrives 2026-11-30 12:15 -06:00.\nYour flight times changed.\nOption alt-same-day: PC1173 ATL 2026-11-30 16:45 -05:00 to IAH 2026-11-30 17:50 -06:00.\nOption alt-next-day: PC2340 ATL 2026-12-01 15:50 -05:00 to IAH 2026-12-01 16:55 -06:00.\nAccept a free alternative before 2026-11-22 21:56 -06:00. Until then you can also cancel with a refund of points, taxes and the partner booking fee.",
    "ref": {
     "booking_id": "booking-14",
-    "change_id": "chg-653203"
+    "change_id": "chg-146928"
    }
   }
  ],
@@ -715,21 +698,21 @@ env.load_seed: ready, 42 objects, clock 2026-12-31T23:59:59-06:00 (the end of th
    "pax-anjali"
   ],
   "segments": [
-   "PC958-2026-04-12",
-   "PC2044-2026-04-12"
+   "PC1010-2026-04-13",
+   "PC922-2026-04-13"
   ],
   "saver_flight_ids": [],
   "saver_reductions": [],
   "seats": [
    {
-    "flight_id": "PC958-2026-04-12",
-    "passenger_id": "pax-anjali",
-    "seat": "20B"
-   },
-   {
-    "flight_id": "PC2044-2026-04-12",
+    "flight_id": "PC1010-2026-04-13",
     "passenger_id": "pax-anjali",
     "seat": "20A"
+   },
+   {
+    "flight_id": "PC922-2026-04-13",
+    "passenger_id": "pax-anjali",
+    "seat": "20B"
    }
   ],
   "points": 30000,
@@ -740,88 +723,118 @@ env.load_seed: ready, 42 objects, clock 2026-12-31T23:59:59-06:00 (the end of th
    "charge-10"
   ],
   "change": {
-   "change_id": "chg-354016",
+   "change_id": "chg-442065",
    "reason": "time_change",
-   "flight_id": "PC1499-2026-04-12",
+   "flight_id": "PC2472-2026-04-12",
    "replaces": [
-    "PC1499-2026-04-12",
-    "PC1213-2026-04-12"
+    "PC2472-2026-04-12",
+    "PC1379-2026-04-12"
    ],
    "alternatives": [
     {
      "id": "alt-same-day",
      "flight_ids": [
-      "PC958-2026-04-12",
-      "PC2044-2026-04-12"
+      "PC516-2026-04-12",
+      "PC1076-2026-04-12"
      ]
     },
     {
      "id": "alt-next-day",
      "flight_ids": [
-      "PC1045-2026-04-13",
-      "PC1926-2026-04-13"
+      "PC1010-2026-04-13",
+      "PC922-2026-04-13"
      ]
     }
    ],
-   "deadline": "2026-01-15T14:56:00-08:00",
+   "deadline": "2026-01-12T11:45:00-08:00",
    "status": "accepted",
-   "accepted_alternative_id": "alt-same-day"
+   "accepted_alternative_id": "alt-next-day"
   },
   "created_at": "2025-09-26T20:58:00-07:00",
-  "updated_at": "2026-01-09T01:56:00-08:00",
+  "updated_at": "2026-01-08T12:45:00-08:00",
   "history": [
    {
     "at": "2025-09-26T20:58:00-07:00",
     "action": "ticketed"
    },
    {
-    "at": "2026-01-06T14:56:00-08:00",
+    "at": "2026-01-06T11:45:00-08:00",
     "action": "schedule_change"
    },
    {
-    "at": "2026-01-09T01:56:00-08:00",
+    "at": "2026-01-08T12:45:00-08:00",
     "action": "alternative_accepted"
    }
   ],
   "flights": [
    {
-    "flight_id": "PC958-2026-04-12",
-    "flight_number": "PC958",
+    "flight_id": "PC1010-2026-04-13",
+    "flight_number": "PC1010",
     "operating_carrier": "Pacific Crest Airlines",
     "origin": "HND",
     "dest": "SFO",
-    "departs_at": "2026-04-12T14:30:00+09:00",
-    "arrives_at": "2026-04-12T09:25:00-07:00",
+    "departs_at": "2026-04-13T12:45:00+09:00",
+    "arrives_at": "2026-04-13T07:40:00-07:00",
     "cabin": "economy",
-    "saver_seats": 4,
+    "saver_seats": 9,
     "free_seats": [
      "20D",
      "21A",
-     "21E",
+     "21B",
+     "21F",
      "22A",
      "22B",
      "22D",
+     "22E",
+     "22F",
      "23D",
      "23E",
+     "24A",
+     "24B",
      "24C",
      "24D",
+     "24F",
      "25A",
      "25B",
      "25C",
-     "26A",
+     "25D",
+     "25E",
+     "26B",
+     "26C",
      "26F",
+     "27A",
      "27B",
-     "27E",
+     "27C",
      "27F"
     ],
     "adjacent_pairs": [
+     [
+      "21A",
+      "21B"
+     ],
      [
       "22A",
       "22B"
      ],
      [
+      "22D",
+      "22E"
+     ],
+     [
+      "22E",
+      "22F"
+     ],
+     [
       "23D",
       "23E"
+     ],
+     [
+      "24A",
+      "24B"
+     ],
+     [
+      "24B",
+      "24C"
      ],
      [
       "25A",
@@ -832,76 +845,92 @@ env.load_seed: ready, 42 objects, clock 2026-12-31T23:59:59-06:00 (the end of th
       "25C"
      ],
      [
-      "27E",
-      "27F"
+      "25D",
+      "25E"
+     ],
+     [
+      "26B",
+      "26C"
+     ],
+     [
+      "27A",
+      "27B"
+     ],
+     [
+      "27B",
+      "27C"
      ]
     ]
    },
    {
-    "flight_id": "PC2044-2026-04-12",
-    "flight_number": "PC2044",
+    "flight_id": "PC922-2026-04-13",
+    "flight_number": "PC922",
     "operating_carrier": "Pacific Crest Airlines",
     "origin": "SFO",
     "dest": "SEA",
-    "departs_at": "2026-04-12T11:20:00-07:00",
-    "arrives_at": "2026-04-12T13:25:00-07:00",
+    "departs_at": "2026-04-13T09:05:00-07:00",
+    "arrives_at": "2026-04-13T11:10:00-07:00",
     "cabin": "economy",
-    "saver_seats": 2,
+    "saver_seats": 1,
     "free_seats": [
-     "20C",
-     "20D",
-     "20F",
+     "20E",
+     "21B",
      "21C",
      "21D",
-     "21E",
      "21F",
-     "22A",
+     "22B",
      "22E",
      "22F",
      "23A",
-     "23B",
-     "23C",
-     "23F",
+     "23D",
+     "23E",
      "24A",
-     "24C",
      "24D",
      "24E",
+     "24F",
      "25A",
      "25C",
+     "25D",
      "26A",
-     "26B",
-     "26D",
+     "26E",
      "26F",
-     "27D"
+     "27B",
+     "27C",
+     "27E",
+     "27F"
     ],
     "adjacent_pairs": [
      [
-      "21D",
-      "21E"
-     ],
-     [
-      "21E",
-      "21F"
+      "21B",
+      "21C"
      ],
      [
       "22E",
       "22F"
      ],
      [
-      "23A",
-      "23B"
-     ],
-     [
-      "23B",
-      "23C"
+      "23D",
+      "23E"
      ],
      [
       "24D",
       "24E"
      ],
      [
-      "26A",
-      "26B"
+      "24E",
+      "24F"
+     ],
+     [
+      "26E",
+      "26F"
+     ],
+     [
+      "27B",
+      "27C"
+     ],
+     [
+      "27E",
+      "27F"
      ]
     ]
    }
