@@ -1,11 +1,15 @@
 'use strict';
 const crypto=require('node:crypto');
+const {isDeepStrictEqual}=require('node:util');
 const clone=x=>JSON.parse(JSON.stringify(x));
 const digest=x=>crypto.createHash('sha256').update(JSON.stringify(x)).digest('hex');
 function fail(message){throw Object.assign(Error(message),{code:'invalid_event'});}
 function applyEvent(ctx,data,event){
  if(ctx.role!=='infra')fail('Only Infra may apply controller-owned events.');
- const r=data.records;if(r.event_log.some(x=>x.event_id===event.event_id))return data;
+ const r=data.records;
+ if(!event||typeof event.event_id!=='string'||!event.event_id||typeof event.at!=='string'||!/(?:Z|[+-]\d\d:\d\d)$/.test(event.at)||!Number.isFinite(Date.parse(event.at))||!event.payload||typeof event.payload!=='object'||Array.isArray(event.payload))fail('Invalid controller event envelope.');
+ const prior=r.event_log.find(x=>x.event_id===event.event_id);
+ if(prior){if(prior.at!==event.at||prior.operation!==event.operation||!isDeepStrictEqual(prior.payload,event.payload))fail('Controller event ID conflict.');return data;}
  if(r.event_log.length&&Date.parse(event.at)<Date.parse(r.event_log.at(-1).at))fail('Controller events must be time ordered.');
  const p=clone(event.payload);
  if(event.operation==='release-workspace.merge'){if(r.merge)fail('Merge record is immutable once set.');r.merge={...p,merged_at:event.at,status:'merged'};}
