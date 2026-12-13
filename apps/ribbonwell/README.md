@@ -104,7 +104,8 @@ Third implementation review, as handled:
 2. **Messages.** No error code is shown on the page. Forms check required fields, numbers and links before sending ("Enter a name."). Server messages are in plain words with times in the page's format and zone ("It is now Wed, Nov 18, 2026, 12:00 PM Eastern Time."). The codes are unchanged for the Agent.
 3. **Navigation.** A new page starts at its top. An unknown list or exchange address says "not found". A member search that matches several lists offers a choice (`#/find/<text>`).
 4. **Wording and layout.** Dates are in United States format with 12-hour times; the zone is named in words. The tab title is the page and "Ribbonwell". Row labels and buttons no longer break inside a word at narrow widths.
-5. **Browser checks added.** Confirming Leave, a successful draw with three people, the 800 px width, and the items above; 59 checks in `tests/web.browser.cjs`.
+5. **Browser checks added.** Confirming Leave, a successful draw with three people, the 800 px width, and the items above; 61 checks in `tests/web.browser.cjs`.
+6. **Exchange labels (re-review of 12 December).** On an exchange page the label column is wide enough for "Must not draw each other", and at phone width a label wraps between words. Two browser checks assert that no label runs into its value, at 1280 px and at 390 px.
 
 Second implementation review, as handled:
 
