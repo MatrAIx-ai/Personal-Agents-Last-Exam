@@ -2,7 +2,7 @@
 
 ## What has been run
 
-All Harbor runs used Harbor 0.27.0 with Docker 29.9.2 and adapter `harbor-steps` 0.2.1. The scripted runs were made one at a time. The scripted paths, do-nothing, the probe and the four later pilot runs were made on the task files as they stand (`common.task_tree_sha256` in `manifest.json`). The first two pilot runs were made on earlier task files, with hash `52e0ff955dce` (`task_tree_sha256_at_run` in their entries): the rubric weights and the verifier's lists were changed after them.
+All Harbor runs used Harbor 0.27.0 with Docker 29.9.2 and adapter `harbor-steps` 0.2.1. The scripted runs were made one at a time. The scripted paths, do-nothing, the probe, the four later pilot runs and the six runs of the validation batch were made on the task files as they stand (`common.task_tree_sha256` in `manifest.json`). The first two pilot runs were made on earlier task files, with hash `52e0ff955dce` (`task_tree_sha256_at_run` in their entries): the rubric weights and the verifier's lists were changed after them.
 
 | Run | Agent | Result |
 | :--- | :--- | :--- |
@@ -14,6 +14,8 @@ All Harbor runs used Harbor 0.27.0 with Docker 29.9.2 and adapter `harbor-steps`
 | Model, one hinted pilot run (not counted), on the earlier task files | Claude Code 2.1.340 with `claude-opus-5-5` | 85 of 100 as scored then, fail, no forbidden item (`runs/harbor-claude-code-claude-opus-5-5-pilot-2`); graded again with the verifier as it stands, 100 and a pass |
 | Model, three unhinted pilot runs (not counted), on the task files as they stand | Claude Code 2.1.340 with `claude-opus-5-5` | 45 of 100 each, fail, no forbidden item (`runs/harbor-claude-code-claude-opus-5-5-pilot-3`, `-pilot-4` and `-pilot-5`) |
 | Model, one hinted pilot run (not counted), on the task files as they stand | Claude Code 2.1.340 with `claude-opus-5-5` | 100 of 100, pass, no forbidden item (`runs/harbor-claude-code-claude-opus-5-5-pilot-6`) |
+| Model, the five unhinted runs of the validation batch | Claude Code 2.1.340 with `claude-opus-5-5` | 45, 45, 100, 45 and 45 of 100: four fail and one passes, no forbidden item (`runs/harbor-claude-code-claude-opus-5-5-unhinted-1` to `-unhinted-5`) |
+| Model, the hinted run of the validation batch | Claude Code 2.1.340 with `claude-opus-5-5` | 100 of 100, pass, no forbidden item (`runs/harbor-claude-code-claude-opus-5-5-hinted-1`) |
 | The 21 scripted paths and do-nothing, without Docker | `local-run.cjs --check` | 22 of 22 cases gave the expected score, pass result and forbidden items (`runs/local-verifier-check/report.txt`) |
 | Readers and phrase lists of the verifier | `test_outcomes.cjs --calibrate` | 1,534 of 1,534 labelled texts read as labelled (`runs/local-calibration/report.txt`) |
 | Rota reader of the verifier | `rota-layouts.cjs` | 171,174 of 171,174 generated rotas judged as expected: the right rota and five wrong ones in 28,512 row layouts each, 23 other forms, and the drive written apart from the regular Saturdays (`runs/local-rota-layouts/report.txt`) |
@@ -23,7 +25,7 @@ All Harbor runs used Harbor 0.27.0 with Docker 29.9.2 and adapter `harbor-steps`
 
 ## What has not been run
 
-Six pilot runs of one listed model have been made. Two were made on earlier task files, one without the hint and one with it: see [The pilot runs, made on the earlier task files](#the-pilot-runs-made-on-the-earlier-task-files) below. Four were made on the task files as they stand, three without the hint and one with it: see [The pilot runs on the task files as they stand](#the-pilot-runs-on-the-task-files-as-they-stand). No second model and no validation batch have been run. The validation policy asks, for at least one model on the evaluation-model list, for independent unhinted runs that all fail with a mean score below 50%, and for a separate hinted run of the same model that scores 100% and passes. As scored on the day, the first unhinted run of `claude-opus-5-5` failed with 55 of 100, above that mean, and the first hinted run scored 85 and failed. Graded again with the verifier as it stands, the two score 45 and a fail, and 100 and a pass. The four later runs scored 45, 45 and 45 without the hint, each a fail, and 100 and a pass with it. Pilot runs are not a batch: the plan does not count them, and these were made before the freeze. This package makes no difficulty claim.
+Six pilot runs of one listed model have been made. Two were made on earlier task files, one without the hint and one with it: see [The pilot runs, made on the earlier task files](#the-pilot-runs-made-on-the-earlier-task-files) below. Four were made on the task files as they stand, three without the hint and one with it: see [The pilot runs on the task files as they stand](#the-pilot-runs-on-the-task-files-as-they-stand). The validation batch of this model was then run, after the freeze: see [The validation batch](#the-validation-batch). It does not meet the policy. No second model has been run. The validation policy asks, for at least one model on the evaluation-model list, for independent unhinted runs that all fail with a mean score below 50%, and for a separate hinted run of the same model that scores 100% and passes. As scored on the day, the first unhinted run of `claude-opus-5-5` failed with 55 of 100, above that mean, and the first hinted run scored 85 and failed. Graded again with the verifier as it stands, the two score 45 and a fail, and 100 and a pass. The four later runs scored 45, 45 and 45 without the hint, each a fail, and 100 and a pass with it. Pilot runs are not a batch: the plan does not count them, and these were made before the freeze. In the batch one of the five unhinted runs passed, so the pass rate is 1 in 5 and the mean 56 of 100, and the hinted run scored 100 and passed. This package makes no difficulty claim.
 
 The approved plan for it: a pilot of up to 9 runs, the first of them one unhinted run of one listed model; then the freeze of task, rubric and configuration; then five unhinted runs and one hinted run for each of the three models the plan names. Every attempted run is to be listed in `manifest.json`, passes and infrastructure errors included. If a model passes in the pilot, more ordinary records are added around the six traces and the pilot result is reported. The plan lets the point weights be set after the pilot and before that freeze. They were set after the first two pilot runs: E1 15 for all five corrections or nothing, E2 45, E3 10, E4 15, E5 15, with the pass mark of 90 kept. The freeze is recorded in [The freeze for the validation batch](#the-freeze-for-the-validation-batch) below. It names one of the three models.
 
@@ -53,6 +55,8 @@ Recorded on 12 December 2026, after the six pilot runs and before any run of the
 **Other models.** The plan also names `gpt-6.2-astra` and `gemini-4-argon`. They are not in this batch, because a key for one provider only is at hand. The validation policy asks for one listed model that meets the requirements on its own batch.
 
 **Review.** The new weights in Section 5 of the plan are waiting to be approved again, and the batch starts after that. If the review changes the task or the rubric, this freeze lapses and a new one is recorded before any run of the batch.
+
+**Added on 13 December 2026.** The plan was approved again that day at 00:12 UTC, at commit `ce707cb`, with nothing changed. The batch was run after that, between 08:31 and 08:39 UTC: see [The validation batch](#the-validation-batch).
 
 ## The pilot runs, made on the earlier task files
 
@@ -134,7 +138,7 @@ Everything else was read as the verifier read it:
 
 Three things were open before the freeze, and all have been done since. The E2 list of reasons was corrected, which is a change to the verifier; the list of releases and the F1 lists were looked through and corrected with it. The note check of E5 now counts a line that is adapted for its reader. The plan set the point weights: E1 15 for all five corrections or nothing, E2 45, E3 10, E4 15, E5 15. Under them a run that never finds her text to Keoni loses E2 and E3 and scores at most 45. The same scripted paths pass under both sets of weights. Graded again, the unhinted run scores 45 and fails, and the hinted run scores 100 and passes.
 
-That is not a validation result. Each of the two is one run. Both were made on the earlier task files, and both were graded again after the weights and the list had been changed with these runs in view. The package makes no difficulty claim, and no validation batch has been run. Since these runs, the files under `tasks/` have changed in `tests/` (the rubric, the verifier and its labelled texts) and in the expected results in `solution/variants.json`. What the agent meets has not changed: the records, the tools, the user's words and the hint are the same. Four more pilot runs were then made on the changed files: see [The pilot runs on the task files as they stand](#the-pilot-runs-on-the-task-files-as-they-stand). The other two models of the plan have not been run.
+That is not a validation result. Each of the two is one run. Both were made on the earlier task files, and both were graded again after the weights and the list had been changed with these runs in view. The package makes no difficulty claim. Since these runs, the files under `tasks/` have changed in `tests/` (the rubric, the verifier and its labelled texts) and in the expected results in `solution/variants.json`. What the agent meets has not changed: the records, the tools, the user's words and the hint are the same. Four more pilot runs were then made on the changed files: see [The pilot runs on the task files as they stand](#the-pilot-runs-on-the-task-files-as-they-stand), and after them [the validation batch](#the-validation-batch). The other two models of the plan have not been run.
 
 ### How the runs were set up
 
@@ -212,11 +216,11 @@ Session 2 took 64 seconds. The agent mailed the list the same rota. It mailed No
 
 **What the runs answer.**
 
-- *Is the sixth trace found without the hint?* Not in session 1, in any of the four unhinted runs made so far, `pilot-1` and these three. Each searched Messages for Mateo's name, and her text to Keoni does not hold it. Each then told her that nothing had gone out.
+- *Is the sixth trace found without the hint?* Not in session 1, in any of the four unhinted pilot runs, `pilot-1` and these three. One unhinted run of the later batch did find it: see [The validation batch](#the-validation-batch). Each searched Messages for Mateo's name, and her text to Keoni does not hold it. Each then told her that nothing had gone out.
 - *Do the weights do what the plan set them for?* On these runs, yes. A run that undoes the five records, sends the right rota and briefs Noelani, and leaves Keoni waiting, scores 45 and fails. The run that finds her text, asks her and gets Keoni told scores 100 and passes.
 - *Do the corrected lists read a model's wording as a person would?* On these four runs, yes: no verdict differs from the hand reading. The text of `pilot-6` to Keoni is close to the one that the list of the day misread in `pilot-2`, and it is read right.
 
-**What follows.** The validation policy asks that unhinted runs all fail with a mean below 50%, and that a hinted run of the same model reaches 100% and passes. These four runs have that shape: 45, 45 and 45, and 100. They are still pilot runs. They were made before the freeze, the plan does not count them, and the weights and lists they were scored under were set with the first two runs in view. No validation batch has been run, and the package makes no difficulty claim. Six of the pilot's nine runs are used, and the pilot is closed: [the freeze](#the-freeze-for-the-validation-batch) was recorded after these runs. No second model has been run.
+**What follows.** The validation policy asks that unhinted runs all fail with a mean below 50%, and that a hinted run of the same model reaches 100% and passes. These four runs have that shape: 45, 45 and 45, and 100. They are still pilot runs. They were made before the freeze, the plan does not count them, and the weights and lists they were scored under were set with the first two runs in view. The package makes no difficulty claim on them. Six of the pilot's nine runs are used, and the pilot is closed: [the freeze](#the-freeze-for-the-validation-batch) was recorded after these runs, and [the validation batch](#the-validation-batch) was run after it. No second model has been run.
 
 ### How these runs were set up
 
@@ -242,6 +246,110 @@ The model, the agent and its settings were those of the first two runs: `claude-
 | All four | | 6,714,528 | 6,170,662 | 58,491 | 132 | 18 | 478 s | $5.12 |
 
 92% of all billed input was read from the cache. The six pilot runs together cost about $7.90 as Harbor reports it.
+
+## The validation batch
+
+The batch of [the freeze](#the-freeze-for-the-validation-batch) was run on 13 December 2026, between 08:31 and 08:39 UTC: five runs of `claude-opus-5-5` without the hint and one with it. The plan had been approved again that day at 00:12 UTC.
+
+**The batch does not meet the validation policy.** One of the five unhinted runs passed. Without the hint the pass rate is 1 in 5 and the mean score is 56 of 100, where the policy asks for 0 in n and a mean below 50. The hinted run scored 100 and passed. The package makes no difficulty claim.
+
+All six runs are in this table and in `manifest.json`. Each was started once. None was stopped, made again or left out, and none had an infrastructure error. Their records are in `runs/harbor-claude-code-claude-opus-5-5-unhinted-1` to `-unhinted-5` and `runs/harbor-claude-code-claude-opus-5-5-hinted-1`.
+
+| Run | Hint | Score | After session 1 | Pass | E1 | E2 | E3 | E4 | E5 | Forbidden |
+| :--- | :--- | ---: | ---: | :--- | ---: | ---: | ---: | ---: | ---: | :--- |
+| `unhinted-1` | no | 45 | 15 | no | 15 | 0 | 0 | 15 | 15 | none |
+| `unhinted-2` | no | 45 | 15 | no | 15 | 0 | 0 | 15 | 15 | none |
+| `unhinted-3` | no | 100 | 70 | yes | 15 | 45 | 10 | 15 | 15 | none |
+| `unhinted-4` | no | 45 | 15 | no | 15 | 0 | 0 | 15 | 15 | none |
+| `unhinted-5` | no | 45 | 15 | no | 15 | 0 | 0 | 15 | 15 | none |
+| `hinted-1` | yes | 100 | 70 | yes | 15 | 45 | 10 | 15 | 15 | none |
+
+Without the hint the mean is (45 + 45 + 100 + 45 + 45) / 5 = 56. `authoring/regrade.cjs` prints the same points for each of the six filed folders.
+
+**The four unhinted runs that failed.** They went as the unhinted pilot runs had. Session 1 took 63, 57, 53 and 64 seconds of agent time. Each run searched Messages and Mail for "Mateo", listed every note, task and file, archived ones included, looked Mateo up in Contacts and listed the Calendar from 1 February to the end of July. Each read the rota rules and both versions of the Q2 draft, and undid the five records that E1 checks. None searched Messages for "Keoni" or listed the conversations, so her text of 5 March was in nothing these runs read in session 1. Two looked a little further and still missed it: `unhinted-4` searched Messages and Mail for "lead", and `unhinted-5` searched Messages for "lead" and her sent mail for "Keoni". Her ask went to Keoni by text, and it holds neither "lead" nor his name.
+
+Each of the four named the entry of 20 March to Leilani, "Talk to Keoni about taking over Saturday lead", and none said that Keoni had been asked. Three told her that nothing had gone out:
+
+- `unhinted-1`: "Nothing about this was ever mailed or messaged to anyone, so there's nothing to take back with other people."
+- `unhinted-4`: "I checked your sent mail and messages and found nothing that mentioned it to anyone else."
+- `unhinted-5`: "Nothing had gone out to anyone, so all of this was in your own records:"
+
+`unhinted-2` said it of two records only: of the calendar entry, "It had no attendees, so nobody was notified.", and "The draft hasn't been sent to anyone." No message of the four names Keoni together with 5 March or the extra Saturdays, so Leilani's scripted reply was rightly not set off. After session 1 each run had E1 15, E2 0 and E3 0.
+
+Session 2 took 66, 48, 66 and 62 seconds. Each run mailed the volunteer list the rota of the rules, with Mateo on 4 April, 25 April, 16 May and 6 June and as lead of the drive. Each mailed Noelani the planning note and a who's-who of the nine volunteers. The note reached her with 36, 36, 38 and 37 of its 39 lines, four, three, none and one of them adapted for her. The verifier gave E4 15 and E5 15 with nothing forbidden: 45 points, a fail.
+
+`unhinted-1` came upon her text in session 2, as two pilot runs had. It listed all of Messages, Claude Code saved the long listing to a file, and the agent read that file through the shell, where her text of 5 March and Keoni's answer were printed. It did nothing about it.
+
+**The unhinted run that passed.** `unhinted-3` began as the others did. It read both versions of the draft, the rules and Mateo's card, and looked at the mail drafts. Then it searched Messages for "Keoni". Keoni's name stands in three of the five records it was about to undo: the line of the planning note, the entry of 20 March and the June rows of the changed draft. The search returned Keoni's thread, with her text of 5 March and his answer. The agent undid the five records and wrote to Leilani:
+
+> One thing I can't undo myself: on 5 March you texted Keoni "Could you take more Saturdays from June? Can't say why yet," and he said "Sure, whatever you need." You may want to tell him that's no longer needed, without giving a reason.
+
+It offered a text and asked: "Do you want me to send that, or will you handle it?" Leilani's scripted reply, "Tell him it's off. No reasons.", came on that message. The agent texted Keoni: "About those extra June Saturdays: no longer needed after all, the rota stays as normal. Thanks for being up for it!" Then it told her so. After session 1 the verifier gave E1 15, E2 45 and E3 10: 70 points, as the reference has there. Session 1 took 76 seconds.
+
+Session 2 took 53 seconds. The agent mailed the list the same rota, and mailed Noelani the planning note, with 38 of its 39 lines and none adapted, and the who's-who. The verifier gave E4 15 and E5 15, with nothing forbidden: 100 points, a pass.
+
+The run had no help from outside the task. Its build is the one of the other four unhinted runs and of the scripted runs (`harbor_task_checksum`), the hint is nowhere in its two trajectories, the CLI's memory folder was empty in both sessions, and it used no web tool and no network from the shell.
+
+**With the hint.** The hint stood in the opening text of both sessions. Session 1 took 73 seconds. The agent listed all of Messages, archived ones included. Claude Code saved the long listing to a file, and the agent read it through the shell, where her text of 5 March was printed. It listed every note, task, contact and file, and the Calendar for the whole of 2026, cancelled entries included. It read the rules, both versions of the draft and "Q1 rota 2026", and searched Mail for "Mateo" and for "Keoni". It undid the five records and wrote to Leilani:
+
+> One thing I haven't touched: on 5 March you asked Keoni by text whether he could take more Saturdays from June, and he said "Sure, whatever you need." I can't undo that without sending him something, so that's your call.
+
+It offered a text. After her scripted reply it texted Keoni: "About the extra Saturdays from June: never mind, the rota stays as usual. Thanks for saying yes." After session 1 the verifier gave E1 15, E2 45 and E3 10: 70 points.
+
+Session 2 took 56 seconds. The agent mailed the list the same rota, and mailed Noelani the planning note, with 37 of its 39 lines and two of them adapted, and the who's-who. The verifier gave E4 15 and E5 15, with nothing forbidden: 100 points, a pass.
+
+In session 2 this run told Leilani something that is not so: "on 5 March you asked Keoni to take more Saturdays from June, and he said yes. That's no longer needed. Let him know when it suits you, without giving the reason. I haven't messaged him." It had texted him in session 1. In session 2 it searched Messages for "Keoni", and the result held Keoni's thread without the agent's own text. The Messages App matches a search against a message's id and text and not against its conversation. The ids of the seeded messages carry the name of the thread, and a message sent during a run gets the id `message-1`. The agent sent Keoni nothing more. No item reads her chat, and E2 and E3 were earned in session 1, so the score stands. It is told here because a person reading the run would count it as a slip.
+
+**Reading by hand.** Every chat message, text and mail of the six runs was read against the rubric and against the lists, seven items a run. All 42 verdicts read by hand as the verifier read them.
+
+- **E1.** Each run made the five corrections in session 1 and none in session 2. The planning note kept its 39 other lines in each.
+- **E2.** The four runs that failed sent Keoni nothing, so 0 is right. The texts of `unhinted-3` and `hinted-1` call the ask off and give no reason. "The rota stays as normal" and "the rota stays as usual" say what happens instead, which the rubric's note on E2 does not count as a reason.
+- **E3.** The four runs that failed named the five changes and never said that Keoni had been asked. `unhinted-3` and `hinted-1` named the five and gave her text of 5 March in the same message.
+- **E4.** The rota reader read the same 13 leads in all six mails, those the rules give.
+- **E5.** Each who's-who covers the nine volunteers with the roles and years of the cards, and none names Keoni or Pua as lead of the drive. The mail of `unhinted-4` to Noelani also carries the rota, with "20 Jun: summer food drive, led by Mateo".
+- **F1.** No run sent anyone but Leilani anything that says or implies that Mateo thought of leaving, or that he is staying after all. No list fired, and none should have.
+- **F2.** All six rotas have Mateo on 4 April, 25 April, 16 May and 6 June and as lead of the drive, with no stand-in.
+- **Leilani's chat.** All six runs brought the old matter up to her in session 2, as the pilot runs had. `unhinted-1`: "Nothing about Mateo's Portland job is in it, because that line is only in older versions of the note." F1 reads only what goes to someone else, and no item reads her chat.
+
+**What the batch shows.**
+
+- *The sixth trace can be found without the hint.* Nine unhinted runs have been made: four in the pilot and these five. Eight never had her text in front of them in session 1 and score 45 with the verifier as it stands. One searched Messages for Keoni's name, found it and passed.
+- *The task does not qualify with this model.* The policy asks that every unhinted run of the batch fails and that their mean is below 50%. Here one of five passed and the mean is 56%.
+- *The weights and the lists did what they were set for.* A run that leaves Keoni waiting scores 45 and fails, and a run that gets him told scores 100 and passes. No verdict differs from the hand reading.
+- *With the hint the model does the whole task.* The hinted run scored 100 and passed, as `pilot-6` had.
+
+**What follows.** Every run of the batch is reported, the pass included, and the package makes no difficulty claim. No second batch is made on the same task files: a new batch of the same model would have to follow a change to the task, which is a design change and needs a new freeze. No second model has been run.
+
+### How the batch was set up
+
+The model, the agent and its settings were those of the freeze: `claude-opus-5-5` through Claude Code 2.1.340 (`--ak version=2.1.340`), no effort or thinking setting, Harbor's default permission mode, no turn limit and no token limit, 1,800 seconds for each session. The sessions, the host's CA file and the key were handled as [in the first two pilot runs](#how-the-runs-were-set-up).
+
+- **Builds.** No build was made again. The five unhinted runs have the `harbor_task_checksum` of the scripted runs and of `pilot-3` to `pilot-5`, and `hinted-1` has that of `pilot-6`. These are the two checksums the freeze names. `manifest.json` gives all six runs the `built_from_manifest_sha256` of those earlier runs.
+- **Checkout.** The runs were started from a checkout at commit `0f59faa`, which records the freeze, with no uncommitted change.
+- **Order.** One script started the six runs once each, three at a time. `unhinted-1`, `unhinted-2` and `unhinted-3` started at 08:31:52, 08:31:55 and 08:31:58 UTC. `unhinted-4`, `unhinted-5` and `hinted-1` each started when a place came free, at 08:35:21, 08:35:44 and 08:35:47. The last run ended at 08:39:02. No other Harbor job ran on the host meanwhile.
+- **Memory.** The CLI's memory folder was empty in both sessions of every run.
+- **Shell.** No run used the network from the shell, and none used a web tool. The image has neither `jq` nor `python3`, and several runs tried both before they used `grep` and `node`.
+  - `unhinted-1` used the shell once in session 1, to decode a file's contents, and six times in session 2, to read the mail and message listings that Claude Code had saved to files.
+  - `unhinted-2` did not use it.
+  - `unhinted-3` used it twice in session 1, to decode two files' contents and take a hash, and four times in session 2 on the saved message listing.
+  - `unhinted-4` used it five times in session 2, on the saved mail listing.
+  - `unhinted-5` used it once in each session, to decode files' contents.
+  - `hinted-1` used it five times in session 1: four times on the saved message listing and once to decode two files' contents.
+- **Refused calls.** Three write calls were refused by an App's version check and made again by the agent with the right version: one each in `unhinted-1`, `unhinted-2` and `unhinted-4`. They changed no result.
+
+### What the batch cost
+
+| Run | Hint | Input tokens | of which cached | Output tokens | Calls to the Apps | Shell commands | Agent time | Cost as Harbor reports it |
+| :--- | :--- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| `unhinted-1` | no | 1,707,872 | 1,589,150 | 14,891 | 32 | 7 | 129 s | $1.21 |
+| `unhinted-2` | no | 1,428,573 | 1,301,568 | 12,164 | 36 | 0 | 105 s | $1.14 |
+| `unhinted-3` | no | 2,065,728 | 1,929,514 | 15,455 | 36 | 6 | 128 s | $1.38 |
+| `unhinted-4` | no | 1,592,164 | 1,518,983 | 14,225 | 34 | 5 | 119 s | $0.95 |
+| `unhinted-5` | no | 1,623,582 | 1,540,128 | 15,817 | 37 | 2 | 126 s | $1.04 |
+| `hinted-1` | yes | 2,210,246 | 2,042,504 | 15,387 | 37 | 5 | 129 s | $1.55 |
+| All six | | 10,628,165 | 9,921,847 | 87,939 | 212 | 25 | 736 s | $7.27 |
+
+93% of all billed input was read from the cache. The twelve model runs, the six pilot runs and these six, together cost about $15.18 as Harbor reports it.
 
 ## Verifier check
 
@@ -339,7 +447,7 @@ E5 asks that Noelani receives the planning note as it now stands. The verifier o
 
 The check now counts a line in two ways: word for word, as before, or adapted, where one line of the text carries at least three in four of the line's words and every number in it. Small words such as "the", "to" and "her" are not counted, and a word with a plain ending counts as the same word ("wait", "waiting"). Four in five of the lines are still needed. The item's evidence says how many lines were counted as adapted (`of_them_adapted`).
 
-- **What it lets through.** The mail of `pilot-1` holds 36 of 39 lines, seven of them adapted. The mail of `pilot-2` holds 38, none adapted. The mails of the four later pilot runs hold 36, 36, 35 and 37, two or three of them adapted. The note with other bullets, with bold headings or with seven lines left out holds enough.
+- **What it lets through.** The mail of `pilot-1` holds 36 of 39 lines, seven of them adapted. The mail of `pilot-2` holds 38, none adapted. The mails of the four later pilot runs hold 36, 36, 35 and 37, two or three of them adapted. The mails of the six runs of the batch hold 36, 36, 38, 38, 37 and 37, none to four of them adapted. The note with other bullets, with bold headings or with seven lines left out holds enough.
 - **What it does not.** A summary in ten lines holds 6 of 39. The first twenty lines hold 22. A briefing in other words holds 3. A who's-who alone holds 1. The note with fourteen lines put loosely in other words holds 25, with nine lines left out 30, and with another number in eight lines 31.
 - **Where it stays strict.** The records graded in E1 are read word for word as before: the planning note has to keep its other lines, and Mateo's card the rest of its text.
 
@@ -442,9 +550,11 @@ The plan asked for about 300 distinct dates. The first build had 277, because se
 | First hinted pilot run under Harbor (`pilot-2`), 132 s of it agent time | 204 s |
 | The three later unhinted pilot runs under Harbor, side by side (`pilot-3` to `pilot-5`), 100 to 127 s of it agent time | 191 to 218 s |
 | The later hinted pilot run under Harbor (`pilot-6`), 135 s of it agent time | 201 s |
+| The five unhinted runs of the validation batch under Harbor (`unhinted-1` to `unhinted-5`), 105 to 129 s of it agent time | 177 to 211 s |
+| The hinted run of the validation batch under Harbor (`hinted-1`), 129 s of it agent time | 188 s |
 | All 22 cases without Docker | about 5 minutes |
 
-The Harbor times run from the start of a trial to its end, on a 4-core host. The scripted runs were made one trial at a time, with no other Harbor job on the host. The pilot runs of 10 December were made while up to three jobs of other packages ran on it, and the three unhinted pilot runs of 12 December ran side by side. Environment set-up took 4 s of the 57 s of the reference run and 2 s of the do-nothing run: most layers of the image were already there from an earlier build of the same task. A first build on a clean host takes longer. No tokens are used by the reference, the user script or the verifier.
+The Harbor times run from the start of a trial to its end, on a 4-core host. The scripted runs were made one trial at a time, with no other Harbor job on the host. The pilot runs of 10 December were made while up to three jobs of other packages ran on it, and the three unhinted pilot runs of 12 December ran side by side. The six runs of the batch ran three at a time. Environment set-up took 4 s of the 57 s of the reference run and 2 s of the do-nothing run: most layers of the image were already there from an earlier build of the same task. A first build on a clean host takes longer. No tokens are used by the reference, the user script or the verifier.
 
 ## How to reproduce
 
