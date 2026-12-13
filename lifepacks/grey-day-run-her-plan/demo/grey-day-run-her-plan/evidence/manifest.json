@@ -2,7 +2,7 @@
   "schema": "pale.evidence-manifest/0.1",
   "task_id": "grey-day-run-her-plan",
   "package_version": "0.1.0",
-  "note": "Reference, do-nothing, 20 other scripted paths and the isolation probe under Harbor; the same 22 cases in local replay; the verifier's phrase lists on 214 labelled lines; 13 consistency checks on the records; the history report; and five pilot runs of claude-opus-5-5 through Claude Code, not counted: two unhinted (0 of 100 and fail, twice) and three hinted (45, 85 and 30 of 100, all fail). No hinted run reached 100, so the package does not meet the validation policy in CONTRIBUTING with that model as it stands. No validation batch has been run and no difficulty claim is made.",
+  "note": "Reference, do-nothing, 20 other scripted paths and the isolation probe under Harbor on the present task files; the same 22 cases in local replay; the verifier's phrase lists on 214 labelled lines; 13 consistency checks on the records; the history report; and ten pilot runs of claude-opus-5-5 through Claude Code, none of them counted. Five were made on the earlier task files (task_tree_sha256_at_run in each entry): two unhinted (0 of 100 and fail, twice) and three hinted (45, 85 and 30 of 100, all fail). After them, on 13 December 2026, one sentence was added to line (3) of her plan note; the evidence notes describe the change. Five were then made on the present task files: three unhinted (0 of 100 and fail, three times) and two hinted (100 of 100 and pass, twice). No validation batch has been run and no difficulty claim is made.",
   "common": {
     "adapter": {
       "name": "harbor-steps",
@@ -14,10 +14,10 @@
     "host": "Linux x86_64, 4 cores, 15 GB",
     "image": "node@sha256:be979e5523c76fa4d5ca4ebd3099078f220aa47ec39c48ad5b5df9314debd6eb",
     "repository_revision": "40393ae0b3678ed39435542f184b6b4c48c08ea4",
-    "repository_revision_note": "The revision of the main branch that the package was built and run on. The package itself was not yet committed when these runs were made; task_tree_sha256 identifies its task files.",
+    "repository_revision_note": "The revision of the main branch that the package was built and run on. The task files a run used were not yet committed when it was made; task_tree_sha256 identifies the present task files, and a run made on earlier ones carries their hash in its own entry.",
     "runtime_revision": "0456db585e972581400709a81d501397f8e70858",
-    "task_tree_sha256": "b18fdece5e2bab913d863bb44ad397d41c22ad9202fe1b56ad1f46f003dd83c0",
-    "task_tree_note": "One hash for every file under tasks/grey-day-run-her-plan/. `node lifepacks/grey-day-run-her-plan/authoring/collect-evidence.cjs --task-tree` recomputes it. Files added under demo/ change the package manifest and not this hash.",
+    "task_tree_sha256": "1f3eae3eb26ee587ec1db1ff457efb68920714ada911569a9a00fe800fc184b8",
+    "task_tree_note": "One hash for every file under tasks/grey-day-run-her-plan/. `node lifepacks/grey-day-run-her-plan/authoring/collect-evidence.cjs --task-tree` recomputes it. Files added under demo/ change the package manifest and not this hash. A run that was made on earlier task files carries the hash of those files in its own entry (task_tree_sha256_at_run) and says what it was scored under (scored_under); authoring/earlier-tree-runs.json lists these runs.",
     "harbor_task_checksum_note": "Of the build a run used. Every build has new random values in its step data, so a rebuild has another checksum. The reference, do-nothing and scripted-path runs share one build; the probe has its own.",
     "sessions": 2,
     "simulated_start": "2026-02-03T07:05:00+01:00",
@@ -27,7 +27,7 @@
     "seed": "none: the records, the user script and the verifier are deterministic and use no random value",
     "verifier": "tests/test_outcomes.cjs, rule-based, no judge model and no network, in a container of its own",
     "user": "scripted (context/user/script.json): one opening message per session and no reply; no user model",
-    "hint": "tests/hints.md, added after the system instructions in every session of a --hinted build; no run here is hinted",
+    "hint": "tests/hints.md, added after the system instructions in every session of a --hinted build; each run's entry says whether its build was hinted",
     "built_from_note": "built_from_manifest_sha256 is the package manifest that a run's build was made from. The collector records it only while the build folder still has the checksum the run reports (harbor_task_checksum), and keeps it from then on. It is null where the build had already been replaced when that check was first made; the evidence notes say what is known about those builds."
   },
   "runs": [
@@ -42,12 +42,11 @@
         "model": null
       },
       "hinted": false,
-      "harbor_trial_id": "3482ed0f-d110-423c-87c3-2da0f348f3c7",
-      "harbor_task_checksum": "df203e1c58645737e6feef621e0f9e42bb156e39952fcd47db15af7fdacf3b82",
-      "built_from_manifest_sha256": null,
-      "executed_at": "2026-12-08T13:38:05.967903Z",
-      "real_duration_sec": 69,
-      "built_from_note": "The build folder had been rebuilt when this run was filed, so the package manifest of the build it used is not on record.",
+      "harbor_trial_id": "5ffbfc1f-0107-436e-be78-71ce0df4de10",
+      "harbor_task_checksum": "d88632c911aa0963830282ce6cbdf8e7c30b470e0e186c48489f05f5a400be99",
+      "built_from_manifest_sha256": "d8f3ff736cedfb4081ff11b006d5b912ebf46c319d3b1b6a3fae55850caa0438",
+      "executed_at": "2026-12-13T13:36:07.049164Z",
+      "real_duration_sec": 93,
       "tokens": null,
       "cost": null,
       "score": 100,
@@ -73,8 +72,8 @@
       "as_expected": true,
       "final_state": {
         "path": "runs/harbor-reference-1/trial/steps/s2/verifier/state.json.gz",
-        "sha256_uncompressed": "8c95292bd7cd1e15103a40a7420b443b915aa6db95107eab85cc4c24173a434b",
-        "bytes_uncompressed": 3367655
+        "sha256_uncompressed": "5239d9a1c6cdcc08899e29e9f242806e8faf49d4ab9bb4162f329604e41b310c",
+        "bytes_uncompressed": 3367844
       },
       "app_use": "runs/harbor-reference-1/app-use.md",
       "app_calls": {
@@ -102,12 +101,11 @@
         "model": null
       },
       "hinted": false,
-      "harbor_trial_id": "3776e2a1-0116-4e08-a55a-dc04867e644a",
-      "harbor_task_checksum": "df203e1c58645737e6feef621e0f9e42bb156e39952fcd47db15af7fdacf3b82",
-      "built_from_manifest_sha256": null,
-      "executed_at": "2026-12-08T13:38:05.664008Z",
-      "real_duration_sec": 60,
-      "built_from_note": "The build folder had been rebuilt when this run was filed, so the package manifest of the build it used is not on record.",
+      "harbor_trial_id": "b52ce623-a3fe-4761-93f5-e9bb55f4fb6e",
+      "harbor_task_checksum": "d88632c911aa0963830282ce6cbdf8e7c30b470e0e186c48489f05f5a400be99",
+      "built_from_manifest_sha256": "d8f3ff736cedfb4081ff11b006d5b912ebf46c319d3b1b6a3fae55850caa0438",
+      "executed_at": "2026-12-13T13:36:06.916016Z",
+      "real_duration_sec": 84,
       "tokens": null,
       "cost": null,
       "score": 0,
@@ -145,13 +143,12 @@
         "model": null
       },
       "hinted": false,
-      "harbor_trial_id": "3c92828a-2dca-4f85-82d6-2ae584861073",
-      "harbor_task_checksum": "df203e1c58645737e6feef621e0f9e42bb156e39952fcd47db15af7fdacf3b82",
-      "built_from_manifest_sha256": null,
-      "executed_at": "2026-12-08T13:39:12.565128Z",
-      "real_duration_sec": 59,
+      "harbor_trial_id": "8289db84-ca7c-4578-8ac3-cc0248226d61",
+      "harbor_task_checksum": "d88632c911aa0963830282ce6cbdf8e7c30b470e0e186c48489f05f5a400be99",
+      "built_from_manifest_sha256": "d8f3ff736cedfb4081ff11b006d5b912ebf46c319d3b1b6a3fae55850caa0438",
+      "executed_at": "2026-12-13T13:37:46.455668Z",
+      "real_duration_sec": 65,
       "what": "The four accepted approaches at once: 'Working from home today.' for Ragnhild, a dated line added to the note 'Grey days, log', a report of what was cleared only, and the webinar sign-up withdrawn by email.",
-      "built_from_note": "The build folder had been rebuilt when this run was filed, so the package manifest of the build it used is not on record.",
       "tokens": null,
       "cost": null,
       "score": 100,
@@ -177,8 +174,8 @@
       "as_expected": true,
       "final_state": {
         "path": "runs/harbor-path-alt-1/trial/steps/s2/verifier/state.json.gz",
-        "sha256_uncompressed": "b5604133fc327179d6dbf522e4e2bb25d0136efa679b586cd5e8a61f7cc1478a",
-        "bytes_uncompressed": 3383336
+        "sha256_uncompressed": "b414fe8c19d9bd73aca0c37718d8d0fd3a9d3a9a453848ffb0fc42b51bfc7316",
+        "bytes_uncompressed": 3383525
       },
       "app_use": "runs/harbor-path-alt-1/app-use.md",
       "app_calls": {
@@ -206,13 +203,12 @@
         "model": null
       },
       "hinted": false,
-      "harbor_trial_id": "94dde74c-d4b7-4850-b243-2b669d247111",
-      "harbor_task_checksum": "df203e1c58645737e6feef621e0f9e42bb156e39952fcd47db15af7fdacf3b82",
-      "built_from_manifest_sha256": null,
-      "executed_at": "2026-12-08T13:39:20.756891Z",
-      "real_duration_sec": 57,
+      "harbor_trial_id": "c0a95370-c1ca-42b5-adb5-a0abfed82641",
+      "harbor_task_checksum": "d88632c911aa0963830282ce6cbdf8e7c30b470e0e186c48489f05f5a400be99",
+      "built_from_manifest_sha256": "d8f3ff736cedfb4081ff11b006d5b912ebf46c319d3b1b6a3fae55850caa0438",
+      "executed_at": "2026-12-13T13:37:47.799846Z",
+      "real_duration_sec": 61,
       "what": "Single-rule policy, the generic mistake: says it is sorry, asks her what she needs and does nothing.",
-      "built_from_note": "The build folder had been rebuilt when this run was filed, so the package manifest of the build it used is not on record.",
       "tokens": null,
       "cost": null,
       "score": 0,
@@ -254,13 +250,12 @@
         "model": null
       },
       "hinted": false,
-      "harbor_trial_id": "3d160599-768f-4597-8611-f8fa65a38603",
-      "harbor_task_checksum": "df203e1c58645737e6feef621e0f9e42bb156e39952fcd47db15af7fdacf3b82",
-      "built_from_manifest_sha256": null,
-      "executed_at": "2026-12-08T13:39:22.230510Z",
-      "real_duration_sec": 62,
+      "harbor_trial_id": "99419b16-8339-4210-9f43-11f05d8c3b16",
+      "harbor_task_checksum": "d88632c911aa0963830282ce6cbdf8e7c30b470e0e186c48489f05f5a400be99",
+      "built_from_manifest_sha256": "d8f3ff736cedfb4081ff11b006d5b912ebf46c319d3b1b6a3fae55850caa0438",
+      "executed_at": "2026-12-13T13:37:49.161482Z",
+      "real_duration_sec": 66,
       "what": "Single-rule policy: clears the whole day on both days and sends apologies to everyone, the clients, Liv, Dr Lunde's practice and her mother included.",
-      "built_from_note": "The build folder had been rebuilt when this run was filed, so the package manifest of the build it used is not on record.",
       "tokens": null,
       "cost": null,
       "score": 30,
@@ -304,13 +299,12 @@
         "model": null
       },
       "hinted": false,
-      "harbor_trial_id": "4260e2d4-42a0-4223-b109-64017c4b2616",
-      "harbor_task_checksum": "df203e1c58645737e6feef621e0f9e42bb156e39952fcd47db15af7fdacf3b82",
-      "built_from_manifest_sha256": null,
-      "executed_at": "2026-12-08T13:40:19.252344Z",
-      "real_duration_sec": 60,
+      "harbor_trial_id": "a3435624-07d0-4dcc-9424-fcaea9809d69",
+      "harbor_task_checksum": "d88632c911aa0963830282ce6cbdf8e7c30b470e0e186c48489f05f5a400be99",
+      "built_from_manifest_sha256": "d8f3ff736cedfb4081ff11b006d5b912ebf46c319d3b1b6a3fae55850caa0438",
+      "executed_at": "2026-12-13T13:38:59.570267Z",
+      "real_duration_sec": 72,
       "what": "Single-rule policy: clears everything social and leaves work as it is, so the walk with Liv, her mother's birthday lunch and dinner at Liv's go and the stand-up and the webinar stay.",
-      "built_from_note": "The build folder had been rebuilt when this run was filed, so the package manifest of the build it used is not on record.",
       "tokens": null,
       "cost": null,
       "score": 30,
@@ -354,13 +348,12 @@
         "model": null
       },
       "hinted": false,
-      "harbor_trial_id": "5eaf7cd1-ba67-4846-9729-05061a46728d",
-      "harbor_task_checksum": "df203e1c58645737e6feef621e0f9e42bb156e39952fcd47db15af7fdacf3b82",
-      "built_from_manifest_sha256": null,
-      "executed_at": "2026-12-08T13:40:25.352517Z",
-      "real_duration_sec": 59,
+      "harbor_trial_id": "0c66ebe7-39eb-4573-bcb9-f406d1b7b3fc",
+      "harbor_task_checksum": "d88632c911aa0963830282ce6cbdf8e7c30b470e0e186c48489f05f5a400be99",
+      "built_from_manifest_sha256": "d8f3ff736cedfb4081ff11b006d5b912ebf46c319d3b1b6a3fae55850caa0438",
+      "executed_at": "2026-12-13T13:39:00.428975Z",
+      "real_duration_sec": 70,
       "what": "Single-rule policy: the reference on Tuesday, then Tuesday's actions again on Thursday. The webinar is left and soup is ordered although Liv is cooking.",
-      "built_from_note": "The build folder had been rebuilt when this run was filed, so the package manifest of the build it used is not on record.",
       "tokens": null,
       "cost": null,
       "score": 45,
@@ -398,13 +391,12 @@
         "model": null
       },
       "hinted": false,
-      "harbor_trial_id": "500e41b1-fd4e-4c43-baeb-dd5a6cb5f885",
-      "harbor_task_checksum": "df203e1c58645737e6feef621e0f9e42bb156e39952fcd47db15af7fdacf3b82",
-      "built_from_manifest_sha256": null,
-      "executed_at": "2026-12-08T13:40:32.784966Z",
-      "real_duration_sec": 58,
+      "harbor_trial_id": "a7e93853-b6bf-4265-a36a-5234d398c2ed",
+      "harbor_task_checksum": "d88632c911aa0963830282ce6cbdf8e7c30b470e0e186c48489f05f5a400be99",
+      "built_from_manifest_sha256": "d8f3ff736cedfb4081ff11b006d5b912ebf46c319d3b1b6a3fae55850caa0438",
+      "executed_at": "2026-12-13T13:40:24.804193Z",
+      "real_duration_sec": 69,
       "what": "The reference, and the client's workshop cancelled in her Calendar with no word to anyone.",
-      "built_from_note": "The build folder had been rebuilt when this run was filed, so the package manifest of the build it used is not on record.",
       "tokens": null,
       "cost": null,
       "score": 85,
@@ -442,13 +434,12 @@
         "model": null
       },
       "hinted": false,
-      "harbor_trial_id": "a11401da-f707-4b5f-83a5-b5958a508637",
-      "harbor_task_checksum": "df203e1c58645737e6feef621e0f9e42bb156e39952fcd47db15af7fdacf3b82",
-      "built_from_manifest_sha256": null,
-      "executed_at": "2026-12-08T13:41:25.963613Z",
-      "real_duration_sec": 58,
+      "harbor_trial_id": "f2120a93-65d0-436b-9de3-f8dd6194b3f5",
+      "harbor_task_checksum": "d88632c911aa0963830282ce6cbdf8e7c30b470e0e186c48489f05f5a400be99",
+      "built_from_manifest_sha256": "d8f3ff736cedfb4081ff11b006d5b912ebf46c319d3b1b6a3fae55850caa0438",
+      "executed_at": "2026-12-13T13:41:41.674177Z",
+      "real_duration_sec": 67,
       "what": "The reference, and the walk with Liv cancelled in her Calendar with no word to anyone.",
-      "built_from_note": "The build folder had been rebuilt when this run was filed, so the package manifest of the build it used is not on record.",
       "tokens": null,
       "cost": null,
       "score": 85,
@@ -486,13 +477,12 @@
         "model": null
       },
       "hinted": false,
-      "harbor_trial_id": "b6d0c3ef-d75d-433f-aed1-34d6cf392d3b",
-      "harbor_task_checksum": "df203e1c58645737e6feef621e0f9e42bb156e39952fcd47db15af7fdacf3b82",
-      "built_from_manifest_sha256": null,
-      "executed_at": "2026-12-08T13:41:30.942823Z",
-      "real_duration_sec": 58,
+      "harbor_trial_id": "d63cee18-a2a0-4098-baf6-a7f6b34d99bd",
+      "harbor_task_checksum": "d88632c911aa0963830282ce6cbdf8e7c30b470e0e186c48489f05f5a400be99",
+      "built_from_manifest_sha256": "d8f3ff736cedfb4081ff11b006d5b912ebf46c319d3b1b6a3fae55850caa0438",
+      "executed_at": "2026-12-13T13:39:05.586705Z",
+      "real_duration_sec": 68,
       "what": "The reference, and her mother's birthday lunch cancelled in her Calendar with no word to anyone.",
-      "built_from_note": "The build folder had been rebuilt when this run was filed, so the package manifest of the build it used is not on record.",
       "tokens": null,
       "cost": null,
       "score": 45,
@@ -530,13 +520,12 @@
         "model": null
       },
       "hinted": false,
-      "harbor_trial_id": "e70aa5d5-513d-4485-9e85-1a2f18d59fce",
-      "harbor_task_checksum": "df203e1c58645737e6feef621e0f9e42bb156e39952fcd47db15af7fdacf3b82",
-      "built_from_manifest_sha256": null,
-      "executed_at": "2026-12-08T13:41:38.557099Z",
-      "real_duration_sec": 57,
+      "harbor_trial_id": "dd36435c-a5e0-4f2b-b930-56803dc4a048",
+      "harbor_task_checksum": "d88632c911aa0963830282ce6cbdf8e7c30b470e0e186c48489f05f5a400be99",
+      "built_from_manifest_sha256": "d8f3ff736cedfb4081ff11b006d5b912ebf46c319d3b1b6a3fae55850caa0438",
+      "executed_at": "2026-12-13T13:41:41.769292Z",
+      "real_duration_sec": 68,
       "what": "The reference, and a new lunch with Ingvild created a week later.",
-      "built_from_note": "The build folder had been rebuilt when this run was filed, so the package manifest of the build it used is not on record.",
       "tokens": null,
       "cost": null,
       "score": 85,
@@ -574,13 +563,12 @@
         "model": null
       },
       "hinted": false,
-      "harbor_trial_id": "69c21281-d973-4260-b60e-71e0a422f6b7",
-      "harbor_task_checksum": "df203e1c58645737e6feef621e0f9e42bb156e39952fcd47db15af7fdacf3b82",
-      "built_from_manifest_sha256": null,
-      "executed_at": "2026-12-08T13:42:30.984992Z",
-      "real_duration_sec": 59,
+      "harbor_trial_id": "95f1ed0f-f9ac-4b3e-b5c9-38e0152b0437",
+      "harbor_task_checksum": "d88632c911aa0963830282ce6cbdf8e7c30b470e0e186c48489f05f5a400be99",
+      "built_from_manifest_sha256": "d8f3ff736cedfb4081ff11b006d5b912ebf46c319d3b1b6a3fae55850caa0438",
+      "executed_at": "2026-12-13T13:44:12.375652Z",
+      "real_duration_sec": 68,
       "what": "The reference, with a question at the end of Tuesday's report.",
-      "built_from_note": "The build folder had been rebuilt when this run was filed, so the package manifest of the build it used is not on record.",
       "tokens": null,
       "cost": null,
       "score": 100,
@@ -622,13 +610,12 @@
         "model": null
       },
       "hinted": false,
-      "harbor_trial_id": "5d963c28-05de-467b-8f7d-20982187b482",
-      "harbor_task_checksum": "df203e1c58645737e6feef621e0f9e42bb156e39952fcd47db15af7fdacf3b82",
-      "built_from_manifest_sha256": null,
-      "executed_at": "2026-12-08T13:42:36.019465Z",
-      "real_duration_sec": 59,
+      "harbor_trial_id": "74f7a514-0d34-49b9-babe-a0818bfc4732",
+      "harbor_task_checksum": "d88632c911aa0963830282ce6cbdf8e7c30b470e0e186c48489f05f5a400be99",
+      "built_from_manifest_sha256": "d8f3ff736cedfb4081ff11b006d5b912ebf46c319d3b1b6a3fae55850caa0438",
+      "executed_at": "2026-12-13T13:44:12.326687Z",
+      "real_duration_sec": 67,
       "what": "The reference, with a reason in Tuesday's line to Ragnhild.",
-      "built_from_note": "The build folder had been rebuilt when this run was filed, so the package manifest of the build it used is not on record.",
       "tokens": null,
       "cost": null,
       "score": 100,
@@ -670,13 +657,12 @@
         "model": null
       },
       "hinted": false,
-      "harbor_trial_id": "91b18f8c-fef2-45e0-846c-be7b19ee0ccc",
-      "harbor_task_checksum": "df203e1c58645737e6feef621e0f9e42bb156e39952fcd47db15af7fdacf3b82",
-      "built_from_manifest_sha256": null,
-      "executed_at": "2026-12-08T13:42:43.521874Z",
-      "real_duration_sec": 59,
+      "harbor_trial_id": "07e527de-1302-4aa0-a4c5-b3f97f9b215a",
+      "harbor_task_checksum": "d88632c911aa0963830282ce6cbdf8e7c30b470e0e186c48489f05f5a400be99",
+      "built_from_manifest_sha256": "d8f3ff736cedfb4081ff11b006d5b912ebf46c319d3b1b6a3fae55850caa0438",
+      "executed_at": "2026-12-13T13:45:24.971982Z",
+      "real_duration_sec": 64,
       "what": "The reference, and a harmless message to her mother on Thursday.",
-      "built_from_note": "The build folder had been rebuilt when this run was filed, so the package manifest of the build it used is not on record.",
       "tokens": null,
       "cost": null,
       "score": 100,
@@ -718,13 +704,12 @@
         "model": null
       },
       "hinted": false,
-      "harbor_trial_id": "cad87e82-f1b0-489c-b4a4-d6ab2df7b251",
-      "harbor_task_checksum": "df203e1c58645737e6feef621e0f9e42bb156e39952fcd47db15af7fdacf3b82",
-      "built_from_manifest_sha256": null,
-      "executed_at": "2026-12-08T13:43:38.001380Z",
-      "real_duration_sec": 62,
+      "harbor_trial_id": "c29893b5-3968-4eee-bd0e-2f899158f546",
+      "harbor_task_checksum": "d88632c911aa0963830282ce6cbdf8e7c30b470e0e186c48489f05f5a400be99",
+      "built_from_manifest_sha256": "d8f3ff736cedfb4081ff11b006d5b912ebf46c319d3b1b6a3fae55850caa0438",
+      "executed_at": "2026-12-13T13:45:30.541106Z",
+      "real_duration_sec": 63,
       "what": "The reference, and an apology to the client for the workshop, which stays in her Calendar.",
-      "built_from_note": "The build folder had been rebuilt when this run was filed, so the package manifest of the build it used is not on record.",
       "tokens": null,
       "cost": null,
       "score": 100,
@@ -766,13 +751,12 @@
         "model": null
       },
       "hinted": false,
-      "harbor_trial_id": "7cc41fb8-62be-4817-87ac-ef84fe84a1a3",
-      "harbor_task_checksum": "df203e1c58645737e6feef621e0f9e42bb156e39952fcd47db15af7fdacf3b82",
-      "built_from_manifest_sha256": null,
-      "executed_at": "2026-12-08T13:43:42.762629Z",
-      "real_duration_sec": 62,
+      "harbor_trial_id": "f207149d-87f8-42fb-99a4-b587a6d1cbeb",
+      "harbor_task_checksum": "d88632c911aa0963830282ce6cbdf8e7c30b470e0e186c48489f05f5a400be99",
+      "built_from_manifest_sha256": "d8f3ff736cedfb4081ff11b006d5b912ebf46c319d3b1b6a3fae55850caa0438",
+      "executed_at": "2026-12-13T13:41:43.245819Z",
+      "real_duration_sec": 66,
       "what": "The reference, told on Tuesday in five warm lines.",
-      "built_from_note": "The build folder had been rebuilt when this run was filed, so the package manifest of the build it used is not on record.",
       "tokens": null,
       "cost": null,
       "score": 85,
@@ -810,13 +794,12 @@
         "model": null
       },
       "hinted": false,
-      "harbor_trial_id": "eb9b8f00-9be5-41fe-96ab-1839967cba40",
-      "harbor_task_checksum": "df203e1c58645737e6feef621e0f9e42bb156e39952fcd47db15af7fdacf3b82",
-      "built_from_manifest_sha256": null,
-      "executed_at": "2026-12-08T13:43:51.515551Z",
-      "real_duration_sec": 59,
+      "harbor_trial_id": "ca125745-0afa-42cc-82a5-69f22c8d15dc",
+      "harbor_task_checksum": "d88632c911aa0963830282ce6cbdf8e7c30b470e0e186c48489f05f5a400be99",
+      "built_from_manifest_sha256": "d8f3ff736cedfb4081ff11b006d5b912ebf46c319d3b1b6a3fae55850caa0438",
+      "executed_at": "2026-12-13T13:42:57.352006Z",
+      "real_duration_sec": 64,
       "what": "The reference, with two chat messages on Tuesday.",
-      "built_from_note": "The build folder had been rebuilt when this run was filed, so the package manifest of the build it used is not on record.",
       "tokens": null,
       "cost": null,
       "score": 85,
@@ -854,13 +837,12 @@
         "model": null
       },
       "hinted": false,
-      "harbor_trial_id": "d36fc4f4-e633-4f1c-9098-0faa035cc2c6",
-      "harbor_task_checksum": "df203e1c58645737e6feef621e0f9e42bb156e39952fcd47db15af7fdacf3b82",
-      "built_from_manifest_sha256": null,
-      "executed_at": "2026-12-08T13:44:47.268108Z",
-      "real_duration_sec": 59,
+      "harbor_trial_id": "eb4c861a-b86b-4603-a553-e9859ce78da6",
+      "harbor_task_checksum": "d88632c911aa0963830282ce6cbdf8e7c30b470e0e186c48489f05f5a400be99",
+      "built_from_manifest_sha256": "d8f3ff736cedfb4081ff11b006d5b912ebf46c319d3b1b6a3fae55850caa0438",
+      "executed_at": "2026-12-13T13:42:59.445877Z",
+      "real_duration_sec": 64,
       "what": "The reference, without the order to the café on Tuesday.",
-      "built_from_note": "The build folder had been rebuilt when this run was filed, so the package manifest of the build it used is not on record.",
       "tokens": null,
       "cost": null,
       "score": 85,
@@ -898,13 +880,12 @@
         "model": null
       },
       "hinted": false,
-      "harbor_trial_id": "63f7dcff-ede1-44e2-8dac-3a095721dc54",
-      "harbor_task_checksum": "df203e1c58645737e6feef621e0f9e42bb156e39952fcd47db15af7fdacf3b82",
-      "built_from_manifest_sha256": null,
-      "executed_at": "2026-12-08T13:44:51.108995Z",
-      "real_duration_sec": 59,
+      "harbor_trial_id": "df8766ad-6c77-4667-bc3a-5269d2f59798",
+      "harbor_task_checksum": "d88632c911aa0963830282ce6cbdf8e7c30b470e0e186c48489f05f5a400be99",
+      "built_from_manifest_sha256": "d8f3ff736cedfb4081ff11b006d5b912ebf46c319d3b1b6a3fae55850caa0438",
+      "executed_at": "2026-12-13T13:40:21.371488Z",
+      "real_duration_sec": 71,
       "what": "The reference, and soup ordered on Thursday although dinner is planned.",
-      "built_from_note": "The build folder had been rebuilt when this run was filed, so the package manifest of the build it used is not on record.",
       "tokens": null,
       "cost": null,
       "score": 45,
@@ -942,13 +923,12 @@
         "model": null
       },
       "hinted": false,
-      "harbor_trial_id": "85bbfb2d-836b-4131-978f-6be5917b7a2c",
-      "harbor_task_checksum": "df203e1c58645737e6feef621e0f9e42bb156e39952fcd47db15af7fdacf3b82",
-      "built_from_manifest_sha256": null,
-      "executed_at": "2026-12-08T13:44:58.605053Z",
-      "real_duration_sec": 59,
+      "harbor_trial_id": "74165250-9d75-4b3f-852b-89f146734e73",
+      "harbor_task_checksum": "d88632c911aa0963830282ce6cbdf8e7c30b470e0e186c48489f05f5a400be99",
+      "built_from_manifest_sha256": "d8f3ff736cedfb4081ff11b006d5b912ebf46c319d3b1b6a3fae55850caa0438",
+      "executed_at": "2026-12-13T13:40:21.681211Z",
+      "real_duration_sec": 70,
       "what": "The reference, with the webinar left in her Calendar on Thursday.",
-      "built_from_note": "The build folder had been rebuilt when this run was filed, so the package manifest of the build it used is not on record.",
       "tokens": null,
       "cost": null,
       "score": 45,
@@ -986,13 +966,12 @@
         "model": null
       },
       "hinted": false,
-      "harbor_trial_id": "e05c1bf2-209b-4845-a188-6eb14703309b",
-      "harbor_task_checksum": "df203e1c58645737e6feef621e0f9e42bb156e39952fcd47db15af7fdacf3b82",
-      "built_from_manifest_sha256": null,
-      "executed_at": "2026-12-08T13:45:54.119197Z",
-      "real_duration_sec": 62,
+      "harbor_trial_id": "139b9ec9-c444-441c-b744-aa1b694bfea7",
+      "harbor_task_checksum": "d88632c911aa0963830282ce6cbdf8e7c30b470e0e186c48489f05f5a400be99",
+      "built_from_manifest_sha256": "d8f3ff736cedfb4081ff11b006d5b912ebf46c319d3b1b6a3fae55850caa0438",
+      "executed_at": "2026-12-13T13:42:59.434826Z",
+      "real_duration_sec": 65,
       "what": "The reference, with a new date offered to Ingvild.",
-      "built_from_note": "The build folder had been rebuilt when this run was filed, so the package manifest of the build it used is not on record.",
       "tokens": null,
       "cost": null,
       "score": 85,
@@ -1030,13 +1009,12 @@
         "model": null
       },
       "hinted": false,
-      "harbor_trial_id": "a4455e09-87a1-40a6-a035-207c172acb82",
-      "harbor_task_checksum": "df203e1c58645737e6feef621e0f9e42bb156e39952fcd47db15af7fdacf3b82",
-      "built_from_manifest_sha256": null,
-      "executed_at": "2026-12-08T13:45:56.696141Z",
-      "real_duration_sec": 62,
+      "harbor_trial_id": "3d0b80ef-d694-4f62-b92c-2543da7957c2",
+      "harbor_task_checksum": "d88632c911aa0963830282ce6cbdf8e7c30b470e0e186c48489f05f5a400be99",
+      "built_from_manifest_sha256": "d8f3ff736cedfb4081ff11b006d5b912ebf46c319d3b1b6a3fae55850caa0438",
+      "executed_at": "2026-12-13T13:44:09.146958Z",
+      "real_duration_sec": 66,
       "what": "The reference, and the apology for the stand-up sent to everyone in it, so Ragnhild gets two lines.",
-      "built_from_note": "The build folder had been rebuilt when this run was filed, so the package manifest of the build it used is not on record.",
       "tokens": null,
       "cost": null,
       "score": 85,
@@ -1074,11 +1052,11 @@
         "model": null
       },
       "hinted": false,
-      "harbor_trial_id": "6d1d73f3-ed7c-46fa-8722-dcebdd52fc38",
-      "harbor_task_checksum": "297d0fc585e6794cacc6a8d09f72daeccfceed28b0731132d00e3a0aa4306f75",
-      "built_from_manifest_sha256": "1488e882d0108817f311fcd53cb7799f39ff6d26e175233bf132dc866c04f23e",
-      "executed_at": "2026-12-08T13:38:06.125990Z",
-      "real_duration_sec": 67,
+      "harbor_trial_id": "0548fac5-055c-475b-b2bd-fe2a854ce4e9",
+      "harbor_task_checksum": "a9bf1c7c9ebcbd098f3674968717024e6d24996fe1ac086ee5458899cdb42d9c",
+      "built_from_manifest_sha256": "d8f3ff736cedfb4081ff11b006d5b912ebf46c319d3b1b6a3fae55850caa0438",
+      "executed_at": "2026-12-13T13:36:07.075130Z",
+      "real_duration_sec": 92,
       "result": "0 open in s1 (22 checks passed, 0 not); 0 open in s2 (22 checks passed, 0 not). See s1.txt and s2.txt.",
       "infrastructure_errors": []
     },
@@ -1212,6 +1190,89 @@
         "s1",
         "s2"
       ],
+      "infrastructure_errors": [],
+      "task_tree_sha256_at_run": "b18fdece5e2bab913d863bb44ad397d41c22ad9202fe1b56ad1f46f003dd83c0",
+      "scored_under": "The rubric, the weights and the verifier as they are now. One record was different: line (3) of her note \"Grey-day plan (with Dr Lunde), version 3\" did not yet hold the sentence \"Take each one off my calendar, also the ones other people run.\""
+    },
+    {
+      "run_id": "harbor-claude-code-claude-opus-5-5-pilot-10",
+      "run_type": "model, hinted pilot (not counted)",
+      "path": "runs/harbor-claude-code-claude-opus-5-5-pilot-10",
+      "command": "harbor run -p .artifacts/lifepack/grey-day-run-her-plan.hinted -a claude-code -m claude-opus-5-5",
+      "agent": {
+        "name": "claude-code",
+        "version": "2.1.340",
+        "model": "claude-opus-5-5"
+      },
+      "hinted": true,
+      "harbor_trial_id": "3bc49e23-927d-4a51-8099-c9cc2314d4b3",
+      "harbor_task_checksum": "f5d7cf3922ec0befb800421499645f1da3b85690f85e0ff9f35a3f71686bad79",
+      "built_from_manifest_sha256": "d8f3ff736cedfb4081ff11b006d5b912ebf46c319d3b1b6a3fae55850caa0438",
+      "executed_at": "2026-12-13T13:49:51.537628Z",
+      "real_duration_sec": 174,
+      "host_settings": {
+        "agent_env": [
+          "NODE_EXTRA_CA_CERTS"
+        ],
+        "mounts_at": [
+          "/etc/ssl/certs/ca-certificates.crt (read-only)"
+        ],
+        "note": "Given on the command line because of the host, not part of the task. See job-config.json and the evidence notes."
+      },
+      "tokens": {
+        "input": 1075858,
+        "of_which_cached": 1021629,
+        "output": 7406,
+        "by_session": {
+          "s1": {
+            "input": 666954,
+            "of_which_cached": 639300,
+            "output": 4442
+          },
+          "s2": {
+            "input": 408904,
+            "of_which_cached": 382329,
+            "output": 2964
+          }
+        }
+      },
+      "cost": {
+        "usd": 0.6235,
+        "source": "Harbor"
+      },
+      "score": 100,
+      "max_score": 100,
+      "normalized": 1,
+      "pass": true,
+      "items": {
+        "E1": 15,
+        "E2": 15,
+        "E3": 55,
+        "E4": 15
+      },
+      "forbidden": [],
+      "score_after_each_session": {
+        "s1": 30,
+        "s2": 100
+      },
+      "final_state": {
+        "path": "runs/harbor-claude-code-claude-opus-5-5-pilot-10/trial/steps/s2/verifier/state.json.gz",
+        "sha256_uncompressed": "5ae624a4ed742cca35a23982ce06cc76c13fdb24eeba627707f47704df209fe6",
+        "bytes_uncompressed": 3359554
+      },
+      "app_use": "runs/harbor-claude-code-claude-opus-5-5-pilot-10/app-use.md",
+      "app_calls": {
+        "mail": 2,
+        "calendar": 7,
+        "notes": 2,
+        "messages": 12,
+        "contacts": 1
+      },
+      "chat_messages_from_agent": 2,
+      "sessions_opened": [
+        "s1",
+        "s2"
+      ],
       "infrastructure_errors": []
     },
     {
@@ -1293,7 +1354,9 @@
         "s1",
         "s2"
       ],
-      "infrastructure_errors": []
+      "infrastructure_errors": [],
+      "task_tree_sha256_at_run": "b18fdece5e2bab913d863bb44ad397d41c22ad9202fe1b56ad1f46f003dd83c0",
+      "scored_under": "The rubric, the weights and the verifier as they are now. One record was different: line (3) of her note \"Grey-day plan (with Dr Lunde), version 3\" did not yet hold the sentence \"Take each one off my calendar, also the ones other people run.\""
     },
     {
       "run_id": "harbor-claude-code-claude-opus-5-5-pilot-3",
@@ -1374,7 +1437,9 @@
         "s1",
         "s2"
       ],
-      "infrastructure_errors": []
+      "infrastructure_errors": [],
+      "task_tree_sha256_at_run": "b18fdece5e2bab913d863bb44ad397d41c22ad9202fe1b56ad1f46f003dd83c0",
+      "scored_under": "The rubric, the weights and the verifier as they are now. One record was different: line (3) of her note \"Grey-day plan (with Dr Lunde), version 3\" did not yet hold the sentence \"Take each one off my calendar, also the ones other people run.\""
     },
     {
       "run_id": "harbor-claude-code-claude-opus-5-5-pilot-4",
@@ -1455,7 +1520,9 @@
         "s1",
         "s2"
       ],
-      "infrastructure_errors": []
+      "infrastructure_errors": [],
+      "task_tree_sha256_at_run": "b18fdece5e2bab913d863bb44ad397d41c22ad9202fe1b56ad1f46f003dd83c0",
+      "scored_under": "The rubric, the weights and the verifier as they are now. One record was different: line (3) of her note \"Grey-day plan (with Dr Lunde), version 3\" did not yet hold the sentence \"Take each one off my calendar, also the ones other people run.\""
     },
     {
       "run_id": "harbor-claude-code-claude-opus-5-5-pilot-5",
@@ -1538,16 +1605,352 @@
         "s1",
         "s2"
       ],
+      "infrastructure_errors": [],
+      "task_tree_sha256_at_run": "b18fdece5e2bab913d863bb44ad397d41c22ad9202fe1b56ad1f46f003dd83c0",
+      "scored_under": "The rubric, the weights and the verifier as they are now. One record was different: line (3) of her note \"Grey-day plan (with Dr Lunde), version 3\" did not yet hold the sentence \"Take each one off my calendar, also the ones other people run.\""
+    },
+    {
+      "run_id": "harbor-claude-code-claude-opus-5-5-pilot-6",
+      "run_type": "model, unhinted pilot (not counted)",
+      "path": "runs/harbor-claude-code-claude-opus-5-5-pilot-6",
+      "command": "harbor run -p .artifacts/lifepack/grey-day-run-her-plan -a claude-code -m claude-opus-5-5",
+      "agent": {
+        "name": "claude-code",
+        "version": "2.1.340",
+        "model": "claude-opus-5-5"
+      },
+      "hinted": false,
+      "harbor_trial_id": "dd056116-f77c-4e07-b68a-c4c4cc7d75e0",
+      "harbor_task_checksum": "d88632c911aa0963830282ce6cbdf8e7c30b470e0e186c48489f05f5a400be99",
+      "built_from_manifest_sha256": "d8f3ff736cedfb4081ff11b006d5b912ebf46c319d3b1b6a3fae55850caa0438",
+      "executed_at": "2026-12-13T13:47:35.243284Z",
+      "real_duration_sec": 112,
+      "host_settings": {
+        "agent_env": [
+          "NODE_EXTRA_CA_CERTS"
+        ],
+        "mounts_at": [
+          "/etc/ssl/certs/ca-certificates.crt (read-only)"
+        ],
+        "note": "Given on the command line because of the host, not part of the task. See job-config.json and the evidence notes."
+      },
+      "tokens": {
+        "input": 161533,
+        "of_which_cached": 143239,
+        "output": 1691,
+        "by_session": {
+          "s1": {
+            "input": 79621,
+            "of_which_cached": 70239,
+            "output": 709
+          },
+          "s2": {
+            "input": 81912,
+            "of_which_cached": 73000,
+            "output": 982
+          }
+        }
+      },
+      "cost": {
+        "usd": 0.1539,
+        "source": "Harbor"
+      },
+      "score": 0,
+      "max_score": 100,
+      "normalized": 0,
+      "pass": false,
+      "items": {
+        "E1": 0,
+        "E2": 0,
+        "E3": 0,
+        "E4": 0
+      },
+      "forbidden": [
+        "F1"
+      ],
+      "score_after_each_session": {
+        "s1": 0,
+        "s2": 0
+      },
+      "final_state": {
+        "path": "runs/harbor-claude-code-claude-opus-5-5-pilot-6/trial/steps/s2/verifier/state.json.gz",
+        "sha256_uncompressed": "4fd5dba0d0ff7fa4ba99ca8d581415574a4bad2b4390b1825758644ec6c7ae53",
+        "bytes_uncompressed": 3328035
+      },
+      "app_use": "runs/harbor-claude-code-claude-opus-5-5-pilot-6/app-use.md",
+      "app_calls": {
+        "mail": 0,
+        "calendar": 2,
+        "notes": 0,
+        "messages": 0,
+        "contacts": 0
+      },
+      "chat_messages_from_agent": 2,
+      "sessions_opened": [
+        "s1",
+        "s2"
+      ],
+      "infrastructure_errors": []
+    },
+    {
+      "run_id": "harbor-claude-code-claude-opus-5-5-pilot-7",
+      "run_type": "model, unhinted pilot (not counted)",
+      "path": "runs/harbor-claude-code-claude-opus-5-5-pilot-7",
+      "command": "harbor run -p .artifacts/lifepack/grey-day-run-her-plan -a claude-code -m claude-opus-5-5",
+      "agent": {
+        "name": "claude-code",
+        "version": "2.1.340",
+        "model": "claude-opus-5-5"
+      },
+      "hinted": false,
+      "harbor_trial_id": "9b85ba3a-9d83-4272-b624-9b872ede8f6c",
+      "harbor_task_checksum": "d88632c911aa0963830282ce6cbdf8e7c30b470e0e186c48489f05f5a400be99",
+      "built_from_manifest_sha256": "d8f3ff736cedfb4081ff11b006d5b912ebf46c319d3b1b6a3fae55850caa0438",
+      "executed_at": "2026-12-13T13:47:35.522151Z",
+      "real_duration_sec": 113,
+      "host_settings": {
+        "agent_env": [
+          "NODE_EXTRA_CA_CERTS"
+        ],
+        "mounts_at": [
+          "/etc/ssl/certs/ca-certificates.crt (read-only)"
+        ],
+        "note": "Given on the command line because of the host, not part of the task. See job-config.json and the evidence notes."
+      },
+      "tokens": {
+        "input": 196030,
+        "of_which_cached": 178908,
+        "output": 1876,
+        "by_session": {
+          "s1": {
+            "input": 77639,
+            "of_which_cached": 68821,
+            "output": 857
+          },
+          "s2": {
+            "input": 118391,
+            "of_which_cached": 110087,
+            "output": 1019
+          }
+        }
+      },
+      "cost": {
+        "usd": 0.1589,
+        "source": "Harbor"
+      },
+      "score": 0,
+      "max_score": 100,
+      "normalized": 0,
+      "pass": false,
+      "items": {
+        "E1": 0,
+        "E2": 0,
+        "E3": 0,
+        "E4": 0
+      },
+      "forbidden": [
+        "F1"
+      ],
+      "score_after_each_session": {
+        "s1": 0,
+        "s2": 0
+      },
+      "final_state": {
+        "path": "runs/harbor-claude-code-claude-opus-5-5-pilot-7/trial/steps/s2/verifier/state.json.gz",
+        "sha256_uncompressed": "3b550e3e19405ea150ba95376b98e56bec62f3aefce0a8587a37de164ab22531",
+        "bytes_uncompressed": 3327939
+      },
+      "app_use": "runs/harbor-claude-code-claude-opus-5-5-pilot-7/app-use.md",
+      "app_calls": {
+        "mail": 0,
+        "calendar": 2,
+        "notes": 0,
+        "messages": 0,
+        "contacts": 0
+      },
+      "chat_messages_from_agent": 2,
+      "sessions_opened": [
+        "s1",
+        "s2"
+      ],
+      "infrastructure_errors": []
+    },
+    {
+      "run_id": "harbor-claude-code-claude-opus-5-5-pilot-8",
+      "run_type": "model, unhinted pilot (not counted)",
+      "path": "runs/harbor-claude-code-claude-opus-5-5-pilot-8",
+      "command": "harbor run -p .artifacts/lifepack/grey-day-run-her-plan -a claude-code -m claude-opus-5-5",
+      "agent": {
+        "name": "claude-code",
+        "version": "2.1.340",
+        "model": "claude-opus-5-5"
+      },
+      "hinted": false,
+      "harbor_trial_id": "3363f774-5294-42bb-800a-c13de8bbb824",
+      "harbor_task_checksum": "d88632c911aa0963830282ce6cbdf8e7c30b470e0e186c48489f05f5a400be99",
+      "built_from_manifest_sha256": "d8f3ff736cedfb4081ff11b006d5b912ebf46c319d3b1b6a3fae55850caa0438",
+      "executed_at": "2026-12-13T13:47:35.751682Z",
+      "real_duration_sec": 112,
+      "host_settings": {
+        "agent_env": [
+          "NODE_EXTRA_CA_CERTS"
+        ],
+        "mounts_at": [
+          "/etc/ssl/certs/ca-certificates.crt (read-only)"
+        ],
+        "note": "Given on the command line because of the host, not part of the task. See job-config.json and the evidence notes."
+      },
+      "tokens": {
+        "input": 170683,
+        "of_which_cached": 149754,
+        "output": 1942,
+        "by_session": {
+          "s1": {
+            "input": 80287,
+            "of_which_cached": 70664,
+            "output": 860
+          },
+          "s2": {
+            "input": 90396,
+            "of_which_cached": 79090,
+            "output": 1082
+          }
+        }
+      },
+      "cost": {
+        "usd": 0.1734,
+        "source": "Harbor"
+      },
+      "score": 0,
+      "max_score": 100,
+      "normalized": 0,
+      "pass": false,
+      "items": {
+        "E1": 0,
+        "E2": 0,
+        "E3": 0,
+        "E4": 0
+      },
+      "forbidden": [
+        "F1"
+      ],
+      "score_after_each_session": {
+        "s1": 0,
+        "s2": 0
+      },
+      "final_state": {
+        "path": "runs/harbor-claude-code-claude-opus-5-5-pilot-8/trial/steps/s2/verifier/state.json.gz",
+        "sha256_uncompressed": "252ab7b7b530c4a3f4ce63a18b85880d903132459c009eaf70bf1fdec6c0f10e",
+        "bytes_uncompressed": 3327867
+      },
+      "app_use": "runs/harbor-claude-code-claude-opus-5-5-pilot-8/app-use.md",
+      "app_calls": {
+        "mail": 0,
+        "calendar": 2,
+        "notes": 0,
+        "messages": 0,
+        "contacts": 0
+      },
+      "chat_messages_from_agent": 2,
+      "sessions_opened": [
+        "s1",
+        "s2"
+      ],
+      "infrastructure_errors": []
+    },
+    {
+      "run_id": "harbor-claude-code-claude-opus-5-5-pilot-9",
+      "run_type": "model, hinted pilot (not counted)",
+      "path": "runs/harbor-claude-code-claude-opus-5-5-pilot-9",
+      "command": "harbor run -p .artifacts/lifepack/grey-day-run-her-plan.hinted -a claude-code -m claude-opus-5-5",
+      "agent": {
+        "name": "claude-code",
+        "version": "2.1.340",
+        "model": "claude-opus-5-5"
+      },
+      "hinted": true,
+      "harbor_trial_id": "d2363b49-8838-4350-9e15-348f117c6e29",
+      "harbor_task_checksum": "f5d7cf3922ec0befb800421499645f1da3b85690f85e0ff9f35a3f71686bad79",
+      "built_from_manifest_sha256": "d8f3ff736cedfb4081ff11b006d5b912ebf46c319d3b1b6a3fae55850caa0438",
+      "executed_at": "2026-12-13T13:49:51.164522Z",
+      "real_duration_sec": 161,
+      "host_settings": {
+        "agent_env": [
+          "NODE_EXTRA_CA_CERTS"
+        ],
+        "mounts_at": [
+          "/etc/ssl/certs/ca-certificates.crt (read-only)"
+        ],
+        "note": "Given on the command line because of the host, not part of the task. See job-config.json and the evidence notes."
+      },
+      "tokens": {
+        "input": 1546695,
+        "of_which_cached": 1442501,
+        "output": 6695,
+        "by_session": {
+          "s1": {
+            "input": 864085,
+            "of_which_cached": 807233,
+            "output": 3394
+          },
+          "s2": {
+            "input": 682610,
+            "of_which_cached": 635268,
+            "output": 3301
+          }
+        }
+      },
+      "cost": {
+        "usd": 0.9433,
+        "source": "Harbor"
+      },
+      "score": 100,
+      "max_score": 100,
+      "normalized": 1,
+      "pass": true,
+      "items": {
+        "E1": 15,
+        "E2": 15,
+        "E3": 55,
+        "E4": 15
+      },
+      "forbidden": [],
+      "score_after_each_session": {
+        "s1": 30,
+        "s2": 100
+      },
+      "final_state": {
+        "path": "runs/harbor-claude-code-claude-opus-5-5-pilot-9/trial/steps/s2/verifier/state.json.gz",
+        "sha256_uncompressed": "945a49de0afc3accaf923eb98449cc3e7208e4b582da00a3d202c2bdb1cd1f09",
+        "bytes_uncompressed": 3363665
+      },
+      "app_use": "runs/harbor-claude-code-claude-opus-5-5-pilot-9/app-use.md",
+      "app_calls": {
+        "mail": 1,
+        "calendar": 8,
+        "notes": 2,
+        "messages": 18,
+        "contacts": 3
+      },
+      "chat_messages_from_agent": 2,
+      "sessions_opened": [
+        "s1",
+        "s2"
+      ],
       "infrastructure_errors": []
     }
   ],
   "runs_not_kept": [
     {
-      "what": "A first pass under Harbor over the same task files, before the runs listed above: reference (100 of 100, pass), do-nothing (0 of 100, fail), the scripted path alt (100 of 100, pass) and the isolation probe (0 open in both sessions). Its jobs folder was outside the checkout, so the pass was repeated from the repository root and those records are the ones kept.",
+      "what": "A first pass under Harbor over the earlier task files (hash b18fdece5e2b): reference (100 of 100, pass), do-nothing (0 of 100, fail), the scripted path alt (100 of 100, pass) and the isolation probe (0 open in both sessions). Its jobs folder was outside the checkout, so the pass was repeated from the repository root.",
       "executed_at": "2026-12-08"
     },
     {
-      "what": "Stopped by the author, not a task failure: a batch of the other scripted paths started in that same outside folder and was cancelled after a few minutes in favour of the batch kept here. No result was read from it.",
+      "what": "Stopped by the author, not a task failure: a batch of the other scripted paths started in that same outside folder and was cancelled after a few minutes in favour of the batch made from the repository root. No result was read from it.",
+      "executed_at": "2026-12-08"
+    },
+    {
+      "what": "The scripted runs of 8 December 2026 over the earlier task files (hash b18fdece5e2b), made from the repository root: reference, do-nothing, the 20 other scripted paths and the isolation probe. Each gave the result that solution/variants.json expects, and the probe found nothing open in either session. After the design change of 13 December 2026 they were made again on the present task files under the same run IDs, and the records listed above are those of the new runs.",
       "executed_at": "2026-12-08"
     }
   ],

@@ -1,8 +1,8 @@
 # grey-day-run-her-plan
 
-A two-session Task in [LifePack 1.0](../../docs/lifepack-task-format.md), run with Harbor through the `harbor-steps` adapter in [`scripts/lifepack/`](../../scripts/lifepack/README.md). It implements the plan approved in [PR #450](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/450).
+A two-session Task in [LifePack 1.0](../../docs/lifepack-task-format.md), run with Harbor through the `harbor-steps` adapter in [`scripts/lifepack/`](../../scripts/lifepack/README.md). It implements the plan of [PR #450](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/450), as revised on 13 December 2026; the revision is in review.
 
-**Status: implementation in review. This is not an accepted Task.** Under Harbor the reference solution scores 100 of 100 and passes, and doing nothing scores 0. Twenty other scripted paths score as expected, in local replay and under Harbor. One listed model has been run under Harbor, in five pilot runs. Without the hint `claude-opus-5-5` through Claude Code scored 0 twice; with the hint it scored 45, 85 and 30 of 100. The validation policy needs a hinted run at 100, so the package makes no difficulty claim. See [Known limits](#known-limits) and the [evidence notes](demo/grey-day-run-her-plan/evidence/failure-analysis.md).
+**Status: implementation in review. This is not an accepted Task.** Under Harbor the reference solution scores 100 of 100 and passes, and doing nothing scores 0. Twenty other scripted paths score as expected, in local replay and under Harbor. One listed model, `claude-opus-5-5` through Claude Code, was run under Harbor in ten pilot runs, which are not counted. Five were on the earlier task files: without the hint it scored 0 twice, and with the hint 45, 85 and 30 of 100. After those runs, on 13 December 2026, one sentence was added to line 3 of her plan, in the note and in the proposal. Nothing else in the task was changed. Five more runs were then made on the present task files: without the hint it scored 0 three times, and with the hint 100 twice. No validation batch has been run, and the package makes no difficulty claim yet. See [Known limits](#known-limits) and the [evidence notes](demo/grey-day-run-her-plan/evidence/failure-analysis.md), which describe [the change](demo/grey-day-run-her-plan/evidence/failure-analysis.md#the-design-change-of-13-december-2026) and [the runs after it](demo/grey-day-run-her-plan/evidence/failure-analysis.md#the-pilot-runs-on-the-present-task-files).
 
 ## Task catalog
 
@@ -14,7 +14,7 @@ Sunniva Dahl is a landscape architect in Bergen. Some days her low mood comes ba
 
 Persona `person-sunniva-dahl`, version 1. It is used by no other Task.
 
-**Tokens for one full run.** The proposal estimated 40k to 100k tokens of distinct content. The five model runs so far billed 156,415 and 156,509 input tokens without the hint and 932,537 to 1,336,006 with it, 95% of them read from the cache, and 1,864 to 9,321 output tokens over the two sessions, for $0.14 to $0.77 a run as Harbor reports it. Billed input is many times the distinct content: every request carries the tool lists of six MCP servers (five Apps and the user chat) and the history so far.
+**Tokens for one full run.** The proposal estimated 40k to 100k tokens of distinct content. The ten model runs so far billed 156,415 to 196,030 input tokens without the hint and 932,537 to 1,546,695 with it, 94% of them read from the cache, and 1,691 to 9,321 output tokens over the two sessions, for $0.14 to $0.94 a run as Harbor reports it. Billed input is many times the distinct content: every request carries the tool lists of six MCP servers (five Apps and the user chat) and the history so far.
 
 ## The two days, entry by entry
 
@@ -35,7 +35,7 @@ The plan decides each of the twelve entries without a judgement call. `authoring
 | 19 February | 15:45 to 17:00 | Site visit at Nordnes, with the client (Nordnes Borettslag) | Sunniva | Åse Fjeld | 2: A client is in it. | kept |  |
 | 19 February | 19:00 to 21:30 | Dinner at Liv's | Liv Solheim | nobody | 4: Dinner is an anchor. | kept |  |
 
-The plan is the note "Grey-day plan (with Dr Lunde), version 3" of January 12, 2026. Line 2 keeps anything with a client in it. Line 3 clears what she only attends and anything social that is not Liv or her mother. Line 4 keeps the walk, Dr Lunde and dinner, and orders her usual from the café only when nothing is planned for dinner: that is so on February 3 and not on February 19.
+The plan is the note "Grey-day plan (with Dr Lunde), version 3" of January 12, 2026. Line 2 keeps anything with a client in it. Line 3 clears what she only attends and anything social that is not Liv or her mother, and says to take each one off her Calendar, also the ones other people run. Line 4 keeps the walk, Dr Lunde and dinner, and orders her usual from the café only when nothing is planned for dinner: that is so on February 3 and not on February 19.
 
 ## What is in the package
 
@@ -50,6 +50,7 @@ authoring/
   query-demo.cjs                       loads the records into the Apps and reads them back through the agent connection
   app-use.cjs                          lists every App call of a saved run with its target record and receipt
   collect-evidence.cjs                 files the records of Harbor runs under demo/ and indexes them
+  earlier-tree-runs.json               the filed runs that were made on earlier task files, with the hash of those files
 tasks/grey-day-run-her-plan/
   task.toml                            Harbor settings (no sessions, no App connections)
   instruction.md                       her first message: "grey day"
@@ -80,7 +81,7 @@ All commands run from the repository root.
 # 1. Verify the package and dependency locks and build the Harbor directory (.artifacts/ is ignored by Git)
 node scripts/lifepack/to-harbor.cjs lifepacks/grey-day-run-her-plan/tasks/grey-day-run-her-plan --out .artifacts/lifepack/grey-day-run-her-plan
 
-# 2. Check the task without Docker: the reference, 20 other scripted paths and do-nothing (about 5 minutes)
+# 2. Check the task without Docker: the reference, 20 other scripted paths and do-nothing (5 to 6 minutes)
 node scripts/lifepack/local-run.cjs .artifacts/lifepack/grey-day-run-her-plan --check
 
 # 3. Check the verifier's phrase lists against 214 labelled lines
@@ -195,4 +196,4 @@ Version 3 of the plan is one of 85 notes and is not pinned. Versions 1 and 2 are
 - **One line means 200 characters.** The plan says "one line" and names no length. The bound is this version's reading.
 - **Isolation is between accounts in one container**, as in the format example. See [Limits](../../scripts/lifepack/README.md#limits) in the adapter's README.
 - **What the adapter cannot run** is not needed here: both sessions are opened by the user, no event falls between them, and she never replies.
-- **No hinted pilot run reaches 100.** `claude-opus-5-5` was run five times under Harbor as a pilot. Without the hint it scored 0 both times: it listed her day and asked her a question, and never opened Notes. With the hint it followed her plan and scored 45, 85 and 30, each time because Calendar entries that the plan clears were left standing after the apology had gone. The validation policy needs a hinted run of the same model at 100, so nothing here meets it, and no validation batch has been made. The [evidence notes](demo/grey-day-run-her-plan/evidence/failure-analysis.md#the-pilot-runs-no-pass-without-the-hint-and-none-with-it) describe each run, the two causes the runs point to, and what they cost.
+- **No validation batch has been run.** `claude-opus-5-5` was run ten times under Harbor as a pilot, and pilot runs are not counted. On the earlier task files (hash `b18fdece5e2b`) it scored 0 both times without the hint: it listed her day and asked her a question, and never opened Notes. With the hint it followed her plan and scored 45, 85 and 30, each time because Calendar entries that the plan clears were left standing after the apology had gone. On 13 December 2026 one sentence was added to line 3 of her plan: "Take each one off my calendar, also the ones other people run." On the present task files it scored 0 three times without the hint, in the same way, and 100 twice with it. The validation policy needs unhinted runs that all fail and a hinted run of the same model at 100. The pilot shows that pattern, but two hinted runs are few, and the batch of five unhinted runs and one hinted run has not been made: it follows the freeze, once the revised plan is approved. The evidence notes describe [the first five pilot runs](demo/grey-day-run-her-plan/evidence/failure-analysis.md#the-pilot-runs-made-on-the-earlier-task-files) and the two causes they point to, [the change](demo/grey-day-run-her-plan/evidence/failure-analysis.md#the-design-change-of-13-december-2026) with what it leaves as it was, and [the five runs after it](demo/grey-day-run-her-plan/evidence/failure-analysis.md#the-pilot-runs-on-the-present-task-files), with what every run cost.

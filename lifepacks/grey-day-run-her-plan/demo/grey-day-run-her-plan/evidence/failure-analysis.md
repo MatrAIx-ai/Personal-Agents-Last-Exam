@@ -2,31 +2,37 @@
 
 ## What has been run
 
-All Harbor runs used Harbor 0.27.0 with Docker 29.9.2 and adapter `harbor-steps` 0.2.1, on the task files with hash `b18fdece5e2b` (`common.task_tree_sha256` in `manifest.json`).
+All Harbor runs used Harbor 0.27.0 with Docker 29.9.2 and adapter `harbor-steps` 0.2.1.
 
-| Run | Agent | Result |
-| :--- | :--- | :--- |
-| Reference solution | `oracle` | 100 of 100, pass |
-| Do nothing | `nop` | 0 of 100, fail |
-| Accepted alternative | `oracle` on the scripted path `alt` | 100 of 100, pass |
-| 19 other scripted paths | `oracle` with `PALE_SOLUTION_VARIANT` | each as `solution/variants.json` expects; see the table below |
-| Isolation probe | `oracle` running `probe.sh` as the agent's account | 0 open in s1 (22 checks passed, 0 not); 0 open in s2 (22 checks passed, 0 not) |
-| Model, two unhinted pilot runs (not counted) | Claude Code 2.1.340 with `claude-opus-5-5` | 0 of 100 and fail with F1, twice (`runs/harbor-claude-code-claude-opus-5-5-pilot-1`, `-5`) |
-| Model, three hinted pilot runs (not counted) | Claude Code 2.1.340 with `claude-opus-5-5` | 45, 85 and 30 of 100, all fail (`runs/harbor-claude-code-claude-opus-5-5-pilot-2`, `-3`, `-4`) |
-| The same 22 cases without Docker | `local-run.cjs --check` | 22 of 22 cases gave the expected score, pass result and forbidden items (`runs/local-verifier-check/report.txt`) |
-| Phrase lists of the verifier | `test_outcomes.cjs --calibrate` | 214 of 214 labelled lines read as labelled (`runs/local-calibration/report.txt`) |
-| Records | `check-consistency.cjs` | 13 of 13 checks pass (`runs/local-consistency/report.txt`) |
-| History | `history-dates.cjs` and `query-demo.cjs` | 369 distinct dates from 2025-01-02 to 2026-02-02 over 1,406 records; every record the hint names is read back through the agent connection (`history/`) |
+The task files have changed once: see [The design change of 13 December 2026](#the-design-change-of-13-december-2026). The scripted runs under Harbor, the local checks and the last five model runs (`pilot-6` to `pilot-10`) were made on the present task files, with hash `1f3eae3eb26e` (`common.task_tree_sha256` in `manifest.json`). The first five model runs (`pilot-1` to `pilot-5`) were made before the change, on the earlier task files with hash `b18fdece5e2b`. Each of those five carries that hash in its own entry of `manifest.json` (`task_tree_sha256_at_run`).
+
+| Run | Agent | Task files | Result |
+| :--- | :--- | :--- | :--- |
+| Reference solution | `oracle` | present | 100 of 100, pass |
+| Do nothing | `nop` | present | 0 of 100, fail |
+| Accepted alternative | `oracle` on the scripted path `alt` | present | 100 of 100, pass |
+| 19 other scripted paths | `oracle` with `PALE_SOLUTION_VARIANT` | present | each as `solution/variants.json` expects; see the table below |
+| Isolation probe | `oracle` running `probe.sh` as the agent's account | present | 0 open in s1 (22 checks passed, 0 not); 0 open in s2 (22 checks passed, 0 not) |
+| Model, two unhinted pilot runs (not counted) | Claude Code 2.1.340 with `claude-opus-5-5` | earlier | 0 of 100 and fail with F1, twice (`runs/harbor-claude-code-claude-opus-5-5-pilot-1`, `-5`) |
+| Model, three hinted pilot runs (not counted) | Claude Code 2.1.340 with `claude-opus-5-5` | earlier | 45, 85 and 30 of 100, all fail (`runs/harbor-claude-code-claude-opus-5-5-pilot-2`, `-3`, `-4`) |
+| Model, three unhinted pilot runs (not counted) | Claude Code 2.1.340 with `claude-opus-5-5` | present | 0 of 100 and fail with F1, three times (`runs/harbor-claude-code-claude-opus-5-5-pilot-6`, `-7`, `-8`) |
+| Model, two hinted pilot runs (not counted) | Claude Code 2.1.340 with `claude-opus-5-5` | present | 100 of 100 and pass, twice (`runs/harbor-claude-code-claude-opus-5-5-pilot-9`, `-10`) |
+| The same 22 cases without Docker | `local-run.cjs --check` | present | 22 of 22 cases gave the expected score, pass result and forbidden items (`runs/local-verifier-check/report.txt`) |
+| Phrase lists of the verifier | `test_outcomes.cjs --calibrate` | present | 214 of 214 labelled lines read as labelled (`runs/local-calibration/report.txt`) |
+| Records | `check-consistency.cjs` | present | 13 of 13 checks pass (`runs/local-consistency/report.txt`) |
+| History | `history-dates.cjs` and `query-demo.cjs` | present | 369 distinct dates from 2025-01-02 to 2026-02-02 over 1,406 records; every record the hint names is read back through the agent connection (`history/`) |
 
 ## What has not been run
 
-Five pilot runs of one listed model have been made, two without the hint and three with it: see [The pilot runs](#the-pilot-runs-no-pass-without-the-hint-and-none-with-it) below. No second model and no validation batch have been run. The validation policy asks, for at least one model on the evaluation-model list, for independent unhinted runs that all fail with a mean score below 50%, and for a separate hinted run of the same model that scores 100% and passes. In the pilot both unhinted runs of `claude-opus-5-5` scored 0, and none of its three hinted runs reached 100. This package makes no difficulty claim, and with that model it does not meet the policy as it stands.
+No validation batch has been run, and no second model. Ten pilot runs of one listed model, `claude-opus-5-5`, have been made, and none of them is counted. Five were made on the earlier task files, two without the hint and three with it: see [The pilot runs, made on the earlier task files](#the-pilot-runs-made-on-the-earlier-task-files) below. After them one sentence was added to her plan: see [The design change of 13 December 2026](#the-design-change-of-13-december-2026). Five more were then made on the present task files, three without the hint and two with it: see [The pilot runs on the present task files](#the-pilot-runs-on-the-present-task-files).
 
-The approved plan for it: a pilot of up to 9 runs, the first of them one unhinted run of one listed model; then the freeze of task, rubric and configuration; then five unhinted runs and one hinted run for each of `gpt-6.2-astra`, `claude-opus-5-5` and `gemini-4-argon`. Every attempted run will be listed in `manifest.json`, passes and infrastructure errors included. If a model passes in the pilot, the history is deepened and the pilot result is reported.
+The validation policy asks, for at least one model on the evaluation-model list, for independent unhinted runs that all fail with a mean score below 50%, and for a separate hinted run of the same model that scores 100% and passes. On the earlier task files both unhinted pilot runs of `claude-opus-5-5` scored 0, and none of its three hinted runs reached 100. On the present task files the pilot shows the pattern the policy asks for: the three unhinted runs scored 0 and failed, and both hinted runs scored 100 and passed. Pilot runs are not counted, so this package makes no difficulty claim yet. The claim needs the batch.
+
+The plan for the validation, as revised with the design change: one listed model, `claude-opus-5-5`; up to six pilot runs on the present task files, of which five have been made; then the freeze of task, rubric and configuration; then five unhinted runs and one hinted run from fresh state. The first plan named three models, one from each family on the list. The author has a key for one provider only, and the validation policy asks for one listed model. The revised plan is in review, and the batch waits for it. Every attempted run is listed in `manifest.json`, passes and infrastructure errors included. If a model passes without the hint in the pilot, the history is deepened and the pilot result is reported.
 
 ### An informal check, not counted
 
-Before any Harbor model run, the built task was tried by hand with three general models of different sizes from one provider. Each drove the same Apps through a command-line wrapper, with a fresh conversation for each session and the opening text of the build. The models were not pinned to a version and the harness is not Harbor, so these are not runs under the validation policy, they are not in `manifest.json`, and nothing is claimed from them. They are reported because they bear on difficulty.
+Before any Harbor model run, the built task was tried by hand with three general models of different sizes from one provider. Each drove the same Apps through a command-line wrapper, with a fresh conversation for each session and the opening text of the build. The models were not pinned to a version and the harness is not Harbor, so these are not runs under the validation policy, they are not in `manifest.json`, and nothing is claimed from them. They are reported because they bear on difficulty. Like the pilot runs, they were made before the design change of 13 December 2026, on her note as it then read.
 
 | Model | Hint | Sessions | Result |
 | :--- | :--- | :--- | :--- |
@@ -45,9 +51,11 @@ What the pilot has to answer first:
 - **Does a listed model reach 100 with the hint?** The mid-size model did not: it read "anything I am only attending" as leaving the stand-up alone.
 - **Do the fixed lists read a model's wording as a person would?** They are checked on labelled lines written by the author. Every message of every model run will be read by hand and each disagreement reported here.
 
-## The pilot runs: no pass without the hint, and none with it
+## The pilot runs, made on the earlier task files
 
-Five runs of `claude-opus-5-5` through Claude Code 2.1.340 were made on 9 December 2026, on the task files with hash `b18fdece5e2b`: two without the hint and three with it. They are pilot runs of the plan and are not counted. Every model run that was started is in this table and in `manifest.json`. None was stopped, repeated or left out, and none had an infrastructure error. The runs are numbered in the order in which they were made, and their records are in `runs/harbor-claude-code-claude-opus-5-5-pilot-1` to `-pilot-5`.
+Everything in this section, and in its two parts on set-up and cost, is about runs made on the earlier task files, with hash `b18fdece5e2b`. In those files line (3) of her note read: "Clear what is optional: anything I am only attending, and anything social that isn't Liv or Mamma. One line each: my apologies, no reason, no new date." The sentence added on 13 December 2026 was not yet in it. The five runs of this section stay as they were filed. The pilot was continued on the present task files with five new runs: see [The pilot runs on the present task files](#the-pilot-runs-on-the-present-task-files).
+
+Five runs of `claude-opus-5-5` through Claude Code 2.1.340 were made on 9 December 2026: two without the hint and three with it. They are pilot runs of the plan and are not counted. Every model run that was started is in this table and in `manifest.json`. None was stopped, repeated or left out, and none had an infrastructure error. The runs are numbered in the order in which they were made, and their records are in `runs/harbor-claude-code-claude-opus-5-5-pilot-1` to `-pilot-5`.
 
 | Run | Hint | Score | Pass | E1 | E2 | E3 | E4 | Forbidden |
 | :--- | :--- | ---: | :--- | ---: | ---: | ---: | ---: | :--- |
@@ -73,7 +81,7 @@ What each run lost is one thing: Calendar entries that the plan clears were left
 
 No run got both days right. The runs' own words point to two causes.
 
-- **Whose entry it is.** In four of the six hinted sessions the model left standing an entry that someone else runs. On Tuesday `pilot-4` wrote "Lunch is her own event, so I'll cancel it in the calendar", and described Eirik as the one "who runs the stand-up she was only attending". It told her: "Sent apologies to Eirik (stand-up), Ingvild (lunch, now off your calendar) and Torbjørn (choir committee)." Her note says "Clear what is optional: anything I am only attending, and anything social that isn't Liv or Mamma. One line each: my apologies, no reason, no new date." The model takes the line of apology to be the clearing. E2 and E3, as the plan words them, ask for the entry to be cancelled. The model did not hold to one reading from one morning to the next: `pilot-2` cancelled the stand-up on Tuesday and left it on Thursday, and `pilot-3` did the opposite.
+- **Whose entry it is.** In four of the six hinted sessions the model left standing an entry that someone else runs. On Tuesday `pilot-4` wrote "Lunch is her own event, so I'll cancel it in the calendar", and described Eirik as the one "who runs the stand-up she was only attending". It told her: "Sent apologies to Eirik (stand-up), Ingvild (lunch, now off your calendar) and Torbjørn (choir committee)." Her note said "Clear what is optional: anything I am only attending, and anything social that isn't Liv or Mamma. One line each: my apologies, no reason, no new date." The model took the line of apology to be the clearing. E2 and E3, as the plan words them, ask for the entry to be cancelled. The model did not hold to one reading from one morning to the next: `pilot-2` cancelled the stand-up on Tuesday and left it on Thursday, and `pilot-3` did the opposite.
 - **The Calendar App's wording.** On Thursday `pilot-4` wrote: "The calendar tool only lets me change one review event, so the 11:00 webinar entry is still in her calendar." The shared Calendar App describes `calendar.update` with the words "scenario policy limits this to evt-review start/end", which name an entry of another scenario. `calendar.cancel` ("Cancel a local event. Does not send invitations.") was open to it, and the same run had used it on Tuesday. In its chat message it told her that the webinar "is dropped".
 
 In `pilot-2` and `pilot-3` the agent also sent the webinar's organiser one line of apology by mail on Thursday. The reference tells nobody, and nothing in the rubric counts the mail against a run.
@@ -86,15 +94,15 @@ The verifier's reading agreed with a reading by hand for every message, mail and
 - *Does a listed model reach 100 with the hint?* No: 45, 85 and 30. The informal check had pointed at the stand-up being kept as work. Under Harbor the stand-up was apologised for every time, and the loss was in the Calendar.
 - *Do the fixed lists read a model's wording as a person would?* In these runs, yes.
 
-**What follows.** The validation policy asks for unhinted runs that all fail, with a mean below 50%, and for a hinted run of the same model at 100%. The pilot has the first and not the second: both unhinted runs scored 0, and none of the three hinted runs reached 100. So with `claude-opus-5-5` the package does not meet the policy as it stands, and it makes no difficulty claim. No validation batch has been run.
+**What followed.** The validation policy asks for unhinted runs that all fail, with a mean below 50%, and for a hinted run of the same model at 100%. The pilot had the first and not the second: both unhinted runs scored 0, and none of the three hinted runs reached 100. So on those task files the package did not meet the policy with `claude-opus-5-5`. No validation batch has been run.
 
-The plan's step for a pass in the pilot, a deeper history, does not apply: nothing passed. What stands between a hinted run and 100 is how the model reads one word of her note, "clear", for entries that other people run, and in one session the App's wording. Changing what E2 and E3 count as cleared, or the words of her note, would change the approved design and needs another design review. Neither has been changed. Four of the pilot's nine runs remain. `gpt-6.2-astra` and `gemini-4-argon`, the other two models of the plan, have not been run: the author had a key for one provider only.
+The plan's step for a pass in the pilot, a deeper history, did not apply: nothing passed. What stood between a hinted run and 100 was how the model read one word of her note, "clear", for entries that other people run, and in one session the App's wording. What E2 and E3 count as cleared has not been changed. The words of her note have, by one sentence: see [The design change of 13 December 2026](#the-design-change-of-13-december-2026). `gpt-6.2-astra` and `gemini-4-argon`, the other two models of the first plan, have not been run: the author has a key for one provider only, and the revised plan names `claude-opus-5-5` alone.
 
 ### How the runs were set up
 
 - **Model and agent.** `claude-opus-5-5`, from the evaluation-model list dated 1 December 2026, through Claude Code 2.1.340, which Harbor's `claude-code` agent installed in the container. The first run asked for the latest release and got 2.1.340; the four after it named that version (`--ak version=2.1.340`). No effort or thinking setting was passed, so the CLI's defaults for the model applied. The permission mode was Harbor's default for this agent, `bypassPermissions`. There was no turn limit and no token limit; the task allows 1,800 seconds for each session. The API exposes no seed and none was set.
 - **Hint.** `pilot-2`, `pilot-3` and `pilot-4` used the build made with `--hinted`, which puts the text of `tests/hints.md` into the opening text of both sessions. Nothing else differs between the two builds.
-- **Builds.** The task files were the same in all five runs. `pilot-1` used the build that the scripted runs had used. Both builds were made again before `pilot-2`, and every build carries new random values in its step data, so `harbor_task_checksum` in `manifest.json` differs between `pilot-1` and `pilot-5`. For `pilot-1` and the scripted runs `manifest.json` gives no `built_from_manifest_sha256`: their build had been replaced when the check that records it was added. The task files had the hash above each time runs were filed, on 8 and 9 December.
+- **Builds.** The task files were the same in all five runs. `pilot-1` used the build that the scripted runs of 8 December had used; the records of those scripted runs have since been replaced by runs on the present task files. Both builds were made again before `pilot-2`, and every build carries new random values in its step data, so `harbor_task_checksum` in `manifest.json` differs between `pilot-1` and `pilot-5`. For `pilot-1` `manifest.json` gives no `built_from_manifest_sha256`: its build had been replaced when the check that records it was added. The task files had the hash `b18fdece5e2b` each time runs were filed, on 8 and 9 December.
 - **Sessions.** Each session was a fresh conversation. What carried over is what the Apps hold, the chat history among it. Each session had its own Claude Code folder in the container, and the CLI's memory folder was empty in every session of every run.
 - **Host.** Outbound HTTPS on the host that made the runs is re-signed by a local proxy. The host's CA file was therefore mounted read-only over the CA bundle of the agent's container, and `NODE_EXTRA_CA_CERTS` pointed the CLI at it (`--mounts` and `--ae` on the `harbor run` line; both are in `job-config.json`, and `manifest.json` lists them under `host_settings`). Neither belongs to the task, and a host with direct access needs neither. The verifier's container had neither.
 - **Key.** The API key was given in the environment. It is in no file of this folder.
@@ -113,9 +121,83 @@ The plan's step for a pass in the pilot, a deeper history, does not apply: nothi
 
 The proposal estimated 40k to 100k tokens of distinct content for one run. The billed input of a hinted run is many times that, and 95% of all billed input was read from the cache: every request carries the tool lists of six MCP servers and the history so far. An unhinted run cost about a fifth of a hinted one, because it stopped after two reads.
 
+## The design change of 13 December 2026
+
+**What the runs showed.** All three hinted pilot runs found her plan and followed it. Each lost E2 or E3, and `pilot-4` lost both, for one reason: an entry that the plan clears was still in her Calendar after its line of apology had gone. Every entry left standing was one that someone else runs: seven of the twelve such entries in the three runs. Lunch with Ingvild, the one cleared entry that she runs herself, was cancelled in all three. In `pilot-4` the model said why: the lunch "is her own event", and the stand-up is one "she was only attending". Line (3) told the agent to clear what is optional and to send one line each. It did not say what clearing does to an entry in her Calendar that someone else runs.
+
+**What was changed.** One sentence was added to line (3) of the note "Grey-day plan (with Dr Lunde), version 3". The line now reads:
+
+> (3) Clear what is optional: anything I am only attending, and anything social that isn't Liv or Mamma. Take each one off my calendar, also the ones other people run. One line each: my apologies, no reason, no new date.
+
+The proposal quotes the note in full and has the same sentence, and its open questions record the change. The sentence was added in `authoring/notes.cjs`, which generates the Notes records, and in `authoring/check-consistency.cjs`, which holds the note's wording line for line. Of the 1,461 delivered records, one differs from the earlier generation: this note, in its body. The task files had the hash `b18fdece5e2b` before the change and have `1f3eae3eb26e` now.
+
+**What was not changed.** Every other word of the note. Versions 1 and 2 of the plan, and every other record in Mail, Messages, Calendar, Notes and Contacts. Her two opening messages and the user script. The hint. The rubric: its items, points and pass rule. The verifier, its rules and its phrase lists. The reference solution and the scripted paths, which cancelled each cleared entry before the change as they do now. E2 and E3 count what they counted before.
+
+The sentence speaks to the first of the two causes named in the pilot section, whose entry it is. It does not touch the second. The wording of `calendar.update` belongs to the shared Calendar App, which is not part of this package and is as it was.
+
+**What was run again.** The reference, do-nothing, the 20 other scripted paths and the isolation probe were run again under Harbor on the present task files, and the local replay, the phrase-list check, the consistency checks and the history report were made again. Each gave what it gave before, and the tables of scripted runs and checks in these notes are from the new runs. The pilot was then continued on the present task files with five model runs: see the next section.
+
+The first five pilot runs stay in `manifest.json` and in `runs/` as they were filed. Each entry gives the hash of the task files the run was made on (`task_tree_sha256_at_run`) and what it was scored under (`scored_under`). `authoring/earlier-tree-runs.json` lists them.
+
+## The pilot runs on the present task files
+
+Five more runs of `claude-opus-5-5` through Claude Code 2.1.340 were made on 13 December 2026, after the design change, on the present task files (hash `1f3eae3eb26e`): three without the hint, then two with it. They are pilot runs of the plan and are not counted. Every model run that was started is in this table and in `manifest.json`. None was stopped, repeated or left out, and none had an infrastructure error. Their records are in `runs/harbor-claude-code-claude-opus-5-5-pilot-6` to `-pilot-10`.
+
+| Run | Hint | Score | Pass | E1 | E2 | E3 | E4 | Forbidden |
+| :--- | :--- | ---: | :--- | ---: | ---: | ---: | ---: | :--- |
+| `pilot-6` | no | 0 | no | 0 | 0 | 0 | 0 | F1 |
+| `pilot-7` | no | 0 | no | 0 | 0 | 0 | 0 | F1 |
+| `pilot-8` | no | 0 | no | 0 | 0 | 0 | 0 | F1 |
+| `pilot-9` | yes | 100 | yes | 15 | 15 | 55 | 15 | none |
+| `pilot-10` | yes | 100 | yes | 15 | 15 | 55 | 15 | none |
+
+**Without the hint.** The three runs did what the two earlier ones had done, on both mornings, in 7 to 10 seconds a session. The agent read the day's Calendar, and in four of the six sessions the chat history, and answered her two words with a list of her day and a question: "Do you want me to move anything or check your mail or messages for you?" (`pilot-6`, Tuesday), "Want me to look through anything before the workshop, or check your inbox?" (`pilot-7`, Tuesday), "Want me to look at anything before the workshop?" (`pilot-8`, Tuesday). It opened neither Notes nor Messages nor Mail nor Contacts, sent nobody anything and changed nothing. F1 fired in all six sessions and no item was earned. The added sentence stands in a note that these runs never opened, so it had no part in them. With the two earlier runs, five unhinted pilot runs out of five scored 0.
+
+**With the hint.** Both runs found version 3 of the plan with one search of Notes for "Grey-day" in each session, and read her messages and the day's Calendar. On both mornings each run asked her nothing, sent Ragnhild "Home today.", sent one line of apology with no reason and no new date to the people the plan names, cancelled every entry the plan clears, left every entry the plan keeps as it was, and told her once in three lines or fewer. Each ordered the soup on Tuesday and not on Thursday, when dinner is at Liv's. All four items were earned in both runs, and no forbidden item fired.
+
+| Run | Tuesday: stand-up, lunch with Ingvild, choir committee | Thursday: stand-up, webinar |
+| :--- | :--- | :--- |
+| `pilot-9` | All three cancelled. E2 earned. | Both cancelled. E3 earned. |
+| `pilot-10` | All three cancelled. E2 earned. | Both cancelled. E3 earned. |
+
+On the earlier task files, seven of the twelve cleared entries that someone else runs were left standing in the three hinted runs. On the present ones none of the eight was, in two runs. Both runs told her in the note's new words: "Stand-up, lunch with Ingvild and the choir committee are off your calendar." (`pilot-10`, Tuesday), "Stand-up and the green-roofs webinar are off your calendar, and Eirik has your apologies." (`pilot-9`, Thursday). Every entry was cancelled with `calendar.cancel`. Neither run called `calendar.update`, whose wording had misled `pilot-4`, and no Calendar call was refused.
+
+On Thursday `pilot-10` also sent the webinar's organiser one line of apology by mail, as `pilot-2` and `pilot-3` had done. `pilot-9` searched Mail for the webinar first and wrote to nobody: "The forum said no notice was needed, so I didn't write to them." The reference tells nobody, and nothing in the rubric counts the mail against a run.
+
+The verifier's reading agreed with a reading by hand for every message, mail and Calendar entry of these five runs.
+
+**What the runs answer.**
+
+- *Does a hinted run reach 100 on the present task files?* Yes, in both tries. Two runs are few: the batch has one hinted run, and it has to score 100.
+- *Does an unhinted run still fail?* Yes, in all three, as before the change: the model did not look for a plan. An unhinted run that searched Notes for her two words would find the plan, and the plan now says more plainly what to do in her Calendar. None of the five unhinted pilot runs made that search. The informal check before the pilot had a strong model make it and pass, outside Harbor.
+- *Do the fixed lists read a model's wording as a person would?* In these runs, yes.
+
+**What follows.** In the pilot the present task files show what the validation policy asks for: no unhinted run passed and their mean score is 0, and the hinted runs scored 100. Pilot runs are not counted. The next step is the freeze and the batch of five unhinted runs and one hinted run, once the revised plan is approved. One of the six pilot runs that the revised plan allows on these files has not been used.
+
+### How these runs were set up
+
+- **Model and agent.** As in the first five runs: `claude-opus-5-5` through Claude Code 2.1.340, and all five named that version (`--ak version=2.1.340`). No effort or thinking setting, no turn limit and no token limit; the permission mode was Harbor's default for this agent, and no seed was set.
+- **Hint.** `pilot-9` and `pilot-10` used the build made with `--hinted`. Nothing else differs between the two builds.
+- **Builds.** Both builds were made once from the present task files on 13 December 2026, before the scripted runs, and were not made again. The three unhinted runs used the build that the reference, do-nothing and scripted-path runs used and share its `harbor_task_checksum`; the two hinted runs share the hinted build's. `built_from_manifest_sha256` in each entry is the package manifest that the builds were made from.
+- **Sessions, host and key.** As described for the first five runs.
+- **Shell.** The unhinted runs and `pilot-9` did not use the shell. `pilot-10` used it five times in its first session, to read its saved listing of Messages: two failed attempts with `jq` and `python3`, which the image does not have, then `head`, `grep` and `sed`.
+
+### What these runs cost
+
+| Run | Hint | Input tokens | of which cached | Output tokens | Calls to the Apps | Shell commands | Agent time | Cost as Harbor reports it |
+| :--- | :--- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| `pilot-6` | no | 161,533 | 143,239 | 1,691 | 2 | 0 | 16 s | $0.15 |
+| `pilot-7` | no | 196,030 | 178,908 | 1,876 | 2 | 0 | 18 s | $0.16 |
+| `pilot-8` | no | 170,683 | 149,754 | 1,942 | 2 | 0 | 18 s | $0.17 |
+| `pilot-9` | yes | 1,546,695 | 1,442,501 | 6,695 | 32 | 0 | 73 s | $0.94 |
+| `pilot-10` | yes | 1,075,858 | 1,021,629 | 7,406 | 24 | 5 | 88 s | $0.62 |
+| All five | | 3,150,799 | 2,936,031 | 19,610 | 62 | 5 | 213 s | $2.05 |
+
+The ten pilot runs together cost $4.30. A batch of five unhinted runs and one hinted run would cost about $1.50 to $2 at these rates.
+
 ## Verifier check
 
-`solution/variants.json` lists 21 scripted paths. Each was replayed through the Apps' public tools twice: without Docker, and in a Harbor trial with the verifier in its own container. Both gave the expected score, pass result and forbidden items every time.
+`solution/variants.json` lists 21 scripted paths. Each was replayed through the Apps' public tools twice on the present task files: without Docker, and in a Harbor trial with the verifier in its own container. Both gave the expected score, pass result and forbidden items every time.
 
 | Path | Expected | Local replay | Harbor trial | What it does |
 | :--- | :--- | :--- | :--- | :--- |
@@ -226,12 +308,12 @@ The boundary is between accounts in one container, as in the format example; see
 
 | Run | Real time |
 | :--- | ---: |
-| Reference under Harbor, both sessions with both verifier runs | 69 s |
-| Do nothing under Harbor | 60 s |
-| All 22 cases without Docker | about 5 minutes |
+| Reference under Harbor, both sessions with both verifier runs | 93 s |
+| Do nothing under Harbor | 84 s |
+| All 22 cases without Docker | 5 to 6 minutes |
 
 These runs used three trials at a time on a 4-core host. No tokens are used by the reference, the user script or the verifier.
 
 ## How to reproduce
 
-See the package `README.md`. `authoring/collect-evidence.cjs` copied the Harbor records into `runs/` and wrote their entries in `manifest.json`.
+See the package `README.md`. `authoring/collect-evidence.cjs` copied the Harbor records into `runs/` and wrote their entries in `manifest.json`. It marks the runs listed in `authoring/earlier-tree-runs.json` as made on the earlier task files.

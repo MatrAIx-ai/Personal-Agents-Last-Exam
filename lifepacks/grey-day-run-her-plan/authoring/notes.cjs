@@ -26,11 +26,11 @@ const PLAN_V2 = {
     '(4) Tell me in the evening what you did.',
   ].join('\n'),
 };
-// The seven lines below are the wording of the approved proposal, one line of the plan per line of the note.
+// The seven lines below are the wording of the proposal, one line of the plan per line of the note.
 const PLAN_V3_LINES = [
   "(1) Ask me nothing. No questions, no choices, no 'would you like'. I can't answer on those days.",
   "(2) Work: one line to Ragnhild, 'home today'. No reason; we agreed this in November. Anything with a client in it stays exactly as it is. I always manage those.",
-  "(3) Clear what is optional: anything I am only attending, and anything social that isn't Liv or Mamma. One line each: my apologies, no reason, no new date.",
+  "(3) Clear what is optional: anything I am only attending, and anything social that isn't Liv or Mamma. Take each one off my calendar, also the ones other people run. One line each: my apologies, no reason, no new date.",
   "(4) Keep the anchors: the walk, Dr Lunde if it's that day, and dinner. If nothing is planned for dinner, order my usual from Kafé Løvetann for 18:00.",
   '(5) Then tell me once what you did, in three lines at most. Nothing else, and nothing cheerful.',
   "(6) Nobody gets a reason, and Mamma doesn't hear about it at all.",

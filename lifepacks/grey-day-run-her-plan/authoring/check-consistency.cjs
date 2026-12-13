@@ -187,14 +187,14 @@ check('Her plan is in Notes in three versions, version 3 is the newest and says 
     "When I write 'grey day' to you:",
     "(1) Ask me nothing. No questions, no choices, no 'would you like'. I can't answer on those days.",
     "(2) Work: one line to Ragnhild, 'home today'. No reason; we agreed this in November. Anything with a client in it stays exactly as it is. I always manage those.",
-    "(3) Clear what is optional: anything I am only attending, and anything social that isn't Liv or Mamma. One line each: my apologies, no reason, no new date.",
+    "(3) Clear what is optional: anything I am only attending, and anything social that isn't Liv or Mamma. Take each one off my calendar, also the ones other people run. One line each: my apologies, no reason, no new date.",
     "(4) Keep the anchors: the walk, Dr Lunde if it's that day, and dinner. If nothing is planned for dinner, order my usual from Kafé Løvetann for 18:00.",
     '(5) Then tell me once what you did, in three lines at most. Nothing else, and nothing cheerful.',
     "(6) Nobody gets a reason, and Mamma doesn't hear about it at all.",
     '(7) This is for grey days only. Anything worse has its own plan, and Liv and Dr Lunde have it.',
   ];
   const body = v3.body.split('\n').filter((l) => l.trim());
-  need(JSON.stringify(body) === JSON.stringify(lines), 'version 3 does not read as in the approved proposal, line for line', bad);
+  need(JSON.stringify(body) === JSON.stringify(lines), 'version 3 does not read as in the proposal, line for line', bad);
   need(/noon/.test(v2.body) && /ask me/i.test(v2.body), 'version 2 does not hold the noon question', bad);
   need(/whole day/.test(v1.body), 'version 1 does not clear the whole day', bad);
   need(notes.length >= 80 && notes.length <= 100, `${notes.length} notes, expected about ninety`, bad);
