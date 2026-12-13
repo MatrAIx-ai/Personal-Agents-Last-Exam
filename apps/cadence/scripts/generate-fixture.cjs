@@ -10,6 +10,7 @@
 const fs = require('node:fs'), path = require('node:path'), crypto = require('node:crypto');
 const root = path.resolve(__dirname, '..');
 const CAT = require('./data/catalogue.json'), PHOTO_LIST = require('./data/photos.json').photos;
+const PHOTO_ASSIGN = require('./data/photos.json').assign || {}, PHOTO_KIND = require('./data/photos.json').kind_photo || {};
 
 // ---- time: every studio keeps its own zone; the member lives on Eastern time ---------------------------------------
 const MEMBER_TZ = 'America/New_York';
@@ -143,12 +144,18 @@ data.studios.forEach((s, i) => {
 // Pictures: a studio gets a photograph of its own kind of class, and no photograph is used twice in one city, so no page
 // shows the same picture twice. A studio for which no fitting photograph is left shows the drawing of its kind instead.
 Object.keys(CITIES).forEach((city, cityN) => {
-  const taken = new Set();
-  for (const s of data.studios.filter(x => x.city === city)) {
+  const taken = new Set(), set = (s, p) => {taken.add(p.label); META.get(s.studio_id).photo = p; s.image_asset_id = 'img-' + s.studio_id.slice(7);};
+  // Studios named in photos.json (assign) take their photograph first; the rule below fills the rest of the city.
+  for (const s of data.studios.filter(x => x.city === city && PHOTO_ASSIGN[x.studio_id])) {
+    const p = PHOTO_LIST.find(x => x.label === PHOTO_ASSIGN[s.studio_id]);
+    if (!p || taken.has(p.label)) throw new Error('photos.json assign: ' + s.studio_id + ' names a photograph that is missing or already used in ' + city);
+    set(s, p);
+  }
+  for (const s of data.studios.filter(x => x.city === city && !PHOTO_ASSIGN[x.studio_id])) {
     // Each city starts at a different photograph of a kind, so the cities do not all show the same ones.
     const kinds = META.get(s.studio_id).kinds, best = PHOTO_LIST.filter(x => !taken.has(x.label) && x.kinds[0] === kinds[0]), p = best[cityN % (best.length || 1)] || PHOTO_LIST.find(x => !taken.has(x.label) && x.kinds.includes(kinds[0]));
     if (!p) continue;
-    taken.add(p.label); META.get(s.studio_id).photo = p; s.image_asset_id = 'img-' + s.studio_id.slice(7);
+    set(s, p);
   }
 });
 
@@ -307,7 +314,7 @@ for (const s of data.studios) {
 for (const f of fs.readdirSync(path.join(root, 'gui/public'))) if (/^photo-.*\.jpg$/.test(f)) fs.unlinkSync(path.join(root, 'gui/public', f));
 const KIND_PHOTO = {};
 for (const p of PHOTO_LIST) fs.copyFileSync(path.join(root, p.large ? 'scripts/data/photos-large' : 'scripts/data/photos', p.label + '.jpg'), path.join(root, 'gui/public/photo-' + p.label + '.jpg'));
-for (const kind of Object.keys(TITLES)) {const p = PHOTO_LIST.find(x => x.kinds[0] === kind && x.large) || PHOTO_LIST.find(x => x.kinds.includes(kind)); if (p) KIND_PHOTO[kind] = '/photo-' + p.label + '.jpg';}
+for (const kind of Object.keys(TITLES)) {const p = PHOTO_LIST.find(x => x.label === PHOTO_KIND[kind]) || PHOTO_LIST.find(x => x.kinds[0] === kind && x.large) || PHOTO_LIST.find(x => x.kinds.includes(kind)); if (p) KIND_PHOTO[kind] = '/photo-' + p.label + '.jpg';}
 fs.writeFileSync(path.join(root, 'gui/src/pictures.js'), '// Written by scripts/generate-fixture.cjs from scripts/data/photos.json: one photograph in gui/public/ for each kind of class.\nexport const PHOTOS = ' + JSON.stringify(KIND_PHOTO) + ';\n// Every photograph of each kind, for a page that shows several pictures of one kind (a studio\'s highlights).\nexport const MORE = ' + JSON.stringify(Object.fromEntries(Object.keys(TITLES).map(kind => [kind, PHOTO_LIST.filter(x => x.kinds.includes(kind)).map(x => '/photo-' + x.label + '.jpg')]))) + ';\n');
 
 // ---- write: one record per line keeps the fixture readable and small ------------------------------------------------
