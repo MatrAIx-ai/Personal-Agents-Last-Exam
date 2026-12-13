@@ -150,6 +150,12 @@ Review of 9 December 2026, as handled:
 5. **Real data.** As in the table under Data: real plans, prices and price changes; real carried-from and release dates where the title was already there before the window; reasons for every synthetic kind; the real share by kind and by month in `COVERAGE.md`.
 6. **Also changed.** Form errors are plain sentences with no code, and the form checks an empty name and a position past the end before sending. A failed payment reads "card declined". The footer shows the plan, the status and the time, not the account ID. Tab titles end in "Lanternbox". Badges show display words. The profile picker leads the Profiles page. Headings clear the top bar after a jump. After a delete the address names the profile shown. The "Keep" dialog is titled "Keep <plan>?" and the Cancel plan dialog offers "Keep plan". Caminandes 3 keeps CC BY 3.0: that is the licence its Internet Archive item states, and the item is the copy used.
 
+Re-review of 12 December 2026, as handled:
+
+1. **"Keep" and messages.** The plans page offers "Keep" only when the card says the move is possible, so not while a cancellation is pending. A plan change during a pending cancellation now says "Undo the cancellation on Plan and billing first." Messages that can reach a form name the plan, give times in words with the zone ("Dec 10, 2026, 12:00 AM Eastern Time") and carry no tool name or stored value. A stale ID shows the page's own sentence; the Agent still gets the hint naming the read tool.
+2. **"All".** The lowest maturity rating reads "All" on cards, title lines, badges, profile lines and the rating picker.
+3. **Viewing history.** "Show more" has no cap: the page reads 100 rows at a time until every row asked for is shown.
+
 Suggestions taken: the fixture history starts in January 2025; a profile deletion returns the removed counts and records them in its activity row. Related work: #216 (Tidepool Audio) is a podcast and music service shared by a family; Lanternbox is film and series viewing with maturity ceilings, availability windows and season order, and holds no audio. #20 covers a subscription-cancellation flow, #124 and #11 family settings and purchases on a game platform, #194 a photo library; none holds viewing state. Task #83 describes the shared-series need.
 
 Differences from the approved plan:
