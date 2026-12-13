@@ -19,9 +19,19 @@ The Responses fixture builds a small local PDF to exercise the real tools and se
 
 The September 10 rule, September 11 export and September 14 initial records cover three distinct local dates before the first opening at 09:00 in America/New_York. The checker counts message and file dates once across sources. Each snapshot exposes four, eight and then twelve protected TeX files. The September 18 ledger arrives at 09:45, followed by the Validation signoff at 09:50 and the final request at 10:00. Only the hinted trial receives one hint after that request.
 
+## Validation freeze
+
+[Freeze record](freeze.json) · [Image publication](https://github.com/shibo769/Personal-Agents-Last-Exam/actions/runs/49139233310) · [Runtime digests](../../../authoring/codex/image-lock.json)
+
+The two images bind the final session payloads to the original-history unhinted and hinted variants. The archive above records the local checks before image publication. The shared image tooling retains its earlier Codex directory name. The selected agent uses the Responses API directly. The plan fixes the model, reasoning effort, three session timeouts, permissions and hint for a future five-plus-one batch. No previous attempt counts toward it.
+
+From the package root in the repository, run `python3 demo/scoped-manuscript-revision/evidence/rev-03/check_freeze.py` to check the proposal, executable inputs and image bindings against the freeze record. The package manifest also covers evidence and documentation.
+
 ## Recheck the archived trials
 
 From the package root with Python 3.11+ and IANA time zone data, run `python3 authoring/check_rev03.py`. The XZ file holds JSON grouped by trial and session, including the parsed state, outcome, reward when available and simulated Responses messages. The checker compares the protected bytes to the authored files, checks release order, hint placement, session coverage, vetoes, withheld rewards and the archive digest. Local trial checksums include per-build session receipts and local image tags.
+
+For an independent rebuild, run `python3 demo/scoped-manuscript-revision/evidence/rev-03/replay.py` from a read-only package mount inside a resource-limited, offline verifier container. It runs the actual verifier on all 11 final snapshots and compares the entire outcome and reward, including both withheld rewards. All 11 matched during local verification.
 
 ## Reproduce the controls
 
