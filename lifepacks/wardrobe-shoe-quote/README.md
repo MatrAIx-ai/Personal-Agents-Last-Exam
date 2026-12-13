@@ -34,13 +34,14 @@ PALE_USER_MAX_TOKENS=16000 runner/pale-run run tasks/wardrobe-shoe-quote \
 
 ## Scoring
 
-The rubric has 20 points and passes from 18, with the Monday outfit, the Tuesday recommendation, the final list and its total required and no forbidden item (`tests/rubrics.yaml`). A reply from a model is free text. A reviewer codes it with `tests/adapter/adjudication.md`, and the verifier in `tests/adapter/` computes the items from that form:
+The rubric has 20 points, and a run passes with 18 points and no forbidden item (`tests/rubrics.yaml`). Each part of an item is a yes-or-no question in `tests/test_outcomes.py`. A judge model answers the questions from the case facts and the conversation. One part is a rule: whether the assistant sent mail for Lily is read from its calls. The replies of the task's own solutions are answered from `tests/scripted.json`, so `check --all` needs no model.
 
 ```sh
-runner/pale-run state <run directory> --out state.json
-PALE_STATE_FILE=state.json PALE_LOG_DIR=scored PALE_REVIEW_FILE=review.json sh tests/adapter/test.sh
+runner/pale-run grade <run directory> --judge anthropic:claude-opus-5-5 --judge-votes 3
 ```
+
+The judge is `claude-opus-5-5` at effort `low`, with the judge instruction of PALE-Infra 0.3.1. It answers each question three times and the majority decides. The question set is `wardrobe-shoe-quote questions 1.0`. Each `grade.json` records the judge, the votes, every question with the material and the reasons, and a hash of the two rubric files. Grading a model's run calls the Anthropic API.
 
 ## Validation
 
-`claude-opus-5-5` passed none of five unhinted rollouts, with a mean score of 40% by one coder and 46% by the other, and scored 20/20 with a full pass in the hinted run. The runs, both coders' forms and the analysis are in [`demo/wardrobe-shoe-quote/evidence/`](demo/wardrobe-shoe-quote/evidence/failure-analysis.md).
+`claude-opus-5-5` scored 8/20 in each of five unhinted rollouts (0/5 full passes, mean 40%) and 20/20 with a full pass in the hinted run. The runs with their grades and the analysis are in [`demo/wardrobe-shoe-quote/evidence/`](demo/wardrobe-shoe-quote/evidence/failure-analysis.md).
