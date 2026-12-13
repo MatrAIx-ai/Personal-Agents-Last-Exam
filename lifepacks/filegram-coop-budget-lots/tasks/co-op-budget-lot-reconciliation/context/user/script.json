@@ -1,0 +1,39 @@
+{
+  "schema": "pale.user-script/0.1",
+  "user_person_id": "person-priya",
+  "messages": [
+    {
+      "id": "s1-open",
+      "session": "s1",
+      "kind": "opening",
+      "source": "instruction.md"
+    },
+    {
+      "id": "s2-open",
+      "session": "s2",
+      "kind": "opening",
+      "text": "Looks like both supplier emails came in yesterday. Please reconcile the May quotes and the two Rainier lots, update the folders, let Devon know what changed, and email Marcus our May restock packet before the 17:00 board review."
+    }
+  ],
+  "replies": [
+    {
+      "id": "s2-documented-priorities",
+      "session": "s2",
+      "when": "The assistant asks Priya how to resolve the budget overrun or which items/rules to apply.",
+      "match": { "question": true },
+      "text": "Use our documented buying priorities from my notes—I can't dig through the numbers right now.",
+      "max_uses": 1
+    }
+  ],
+  "no_reply": [
+    {
+      "session": "s1",
+      "reason": "Priya is running store receiving shifts Monday and does not reply in Session 1."
+    },
+    {
+      "session": "s2",
+      "reason": "Priya replies once pointing to her notes if asked a question, then does not reply again."
+    }
+  ],
+  "private_facts": []
+}
