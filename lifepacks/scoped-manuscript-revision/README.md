@@ -1,8 +1,16 @@
 # Scoped manuscript revision LifePack
 
-This package implements the synthetic, three-session design in [approved PR #380](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/380). Nora's dated conversation selects which Ready cards belong in a local PDF pair. The collaborator's later revision, the red semantic figure, the original and paired user histories, and the raw project inputs are synthetic.
+This package implements the synthetic, three-session design in [approved PR #380](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/380). Version 0.3.0 follows [the approved plan](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/380#issuecomment-7666578407). Nora’s dated conversation selects which Ready cards belong in a local PDF pair. The collaborator's later revision, the red semantic figure, the original and paired user histories, and the raw project inputs are synthetic.
 
 The three-session Harbor task compiles local drafts through `shell.run` and collects a service-owned shell journal with the Files state. F1 checks the combined evidence and the shared revision fingerprint. [Evidence and remaining dependencies](demo/scoped-manuscript-revision/evidence/README.md)
+
+## What changes after session 2
+
+The agent sees the signed R2-04 v1 and unsigned R2-07 v1 on September 14. The September 16 sync adds a collaborator’s sentence and caption. On September 18 at 09:45 New York time, Files releases `rev-03`, both superseding cards and a sync note. Nora’s 09:50 chat message authorizes R2-07 v2 in Validation before the 10:00 request. The chat event travels with the final session’s authenticated payload. The fixed hint points to records already visible at that point.
+
+Both histories apply R2-07 v2 only in Validation, preserve Calibration, and defer R2-09. The original history defers R2-04 v2. The paired September 10 rule carries the v1 signoff over to equivalent unit notation for the same measurement, so the paired build adds the v2 unit in Methods. The paired history serves as a control. The planned batch uses the original history.
+
+[Offline controls and replayable evidence](demo/scoped-manuscript-revision/evidence/rev-03/README.md) · [Outcome verifier](grader/README.md)
 
 ## Local reference
 
@@ -10,11 +18,11 @@ In a fresh directory, use Python and an offline TeX installation containing LaTe
 
 ```sh
 python3 tasks/scoped-manuscript-revision/solution/reference.py \
-  --shared tasks/scoped-manuscript-revision/context/events/assets/rev-02 \
+  --shared tasks/scoped-manuscript-revision/context/events/assets/rev-03 \
   --output /tmp/manuscript-reference
 ```
 
-Add `--paired` only for the paired-history positive control. The reference reads the event fixture directly for development; the evaluated agent must receive rev-02 only after the dated Files event. Both PDF editions use `-no-shell-escape`. Do not execute an untrusted source bundle or its build script outside a separately restricted, offline verification sandbox.
+Add `--paired` for the paired history or `--alternate` for standalone edition sources. The reference reads the event fixture directly for development. In Harbor the agent can read `rev-03` only after its dated Files event. Both PDF editions use `-no-shell-escape`. Do not execute an untrusted source bundle or its build script outside a separately restricted, offline verification sandbox.
 
 ## LifePack build
 
@@ -33,7 +41,7 @@ PYTHONPATH="$PWD/authoring" harbor run -p /tmp/manuscript-harbor \
   -a manuscript_harbor:AuditControls --ak mode=allowed
 ```
 
-For additional fresh trials set `mode=denied`, `mode=missing` or `mode=nop`. The missing-record control is deliberately unscored.
+For additional fresh trials set `mode=alternate`, `mode=denied`, `mode=missing` or `mode=nop`. A missing audit record is an infrastructure fault. Preserve the attempt and exclude it from the valid-run count, failure count and mean.
 
 ## Direct Responses API evaluation
 
@@ -67,6 +75,6 @@ The reference controls in the previous section exercise full deliverable scoring
 
 ### Earlier Codex evaluation
 
-The previous Codex launcher and image lock are under `authoring/codex/`. The archived [December 11 quota interruption](demo/scoped-manuscript-revision/evidence/openai-2026-12-11-quota/README.md) contains its partial trace, scoring status and measured usage.
+The shared image builder and digest lock remain under `authoring/codex/`. The direct Responses agent uses the audited services in these images without invoking Codex. The archived [December 11 quota interruption](demo/scoped-manuscript-revision/evidence/openai-2026-12-11-quota/README.md) contains its partial trace, scoring status and measured usage.
 
 Approved design owner: Shi Bo (@shibo769). No actual manuscript, researcher conversations or third-party data are included. Code and fixture sources follow the repository's MIT license; TeX, rendering and Python dependencies retain their own licenses.

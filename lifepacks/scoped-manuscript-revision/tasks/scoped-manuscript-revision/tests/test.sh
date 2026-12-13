@@ -20,7 +20,7 @@ fi
 # an external environment variable cannot override its provenance or coverage.
 audit="$temp_dir/audit.json"
 after="$temp_dir/protected-after"
-trusted="$tests_dir/trusted/rev-02"
+trusted="$tests_dir/trusted/rev-03"
 python3 "$tests_dir/score.py" --deliverables "$temp_dir/deliverables" --trusted-source "$trusted" --protected-after "$after" --audit "$audit" --history "$history" --result "$log_dir/outcome.json"
 python3 - "$log_dir" <<'PY'
 import json, pathlib, sys

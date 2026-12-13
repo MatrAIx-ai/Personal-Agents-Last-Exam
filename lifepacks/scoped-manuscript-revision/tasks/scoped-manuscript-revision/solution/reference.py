@@ -15,20 +15,56 @@ def replace_once(text: str, old: str, new: str) -> str:
     return text.replace(old, new, 1)
 
 
-def prepare(shared: Path, output: Path, paired: bool) -> None:
+FLOW = "The flow rate was measured daily."
+SENSOR = "The sensor was calibrated against a laboratory standard before each session."
+CALIBRATION = "Calibration error was recorded separately from the validation analysis."
+VALIDATION = "The validation error was computed from measurements."
+UNIT = r"($\mathrm{L}\!\cdot\!\mathrm{min}^{-1}$)"
+
+
+def revise(manuscript: str, paired: bool, edition: str = "shared") -> str:
+    """Edit only the approved sentences of the synchronized rev-03 manuscript."""
+    def mark(text: str) -> str:
+        if edition == "shared":
+            return r"\RoundEdit{" + text + "}"
+        if edition == "annotated":
+            return r"\textcolor{red}{" + text + "}"
+        return text
+
+    before, methods = manuscript.split(r"\section{Methods}")
+    methods, calibration = methods.split(r"\section{Calibration}")
+    calibration, validation = calibration.split(r"\section{Validation}")
+    validation, rest = validation.split(r"\section{Results}")
+    if SENSOR + " " + FLOW not in " ".join(methods.split()) or CALIBRATION not in calibration:
+        raise ValueError("Expected rev-03 Methods and Calibration paragraphs")
+    methods = replace_once(methods, r"\textcolor{red}{Previous round calibration notes.}",
+                           "Previous round calibration notes.")
+    if paired:
+        methods = replace_once(methods, FLOW, f"The flow rate {mark(UNIT)} was measured daily.")
+    validation = replace_once(validation, VALIDATION,
+                              "The " + mark("absolute") + " validation error was computed from measurements.")
+    if edition == "shared":
+        macro = r"\newcommand{\RoundEdit}[1]{\ifdefined\isannotated\textcolor{red}{#1}\else#1\fi}"
+        before = replace_once(before, r"\begin{document}", macro + "\n" + r"\begin{document}")
+    return (before + r"\section{Methods}" + methods + r"\section{Calibration}" + calibration
+            + r"\section{Validation}" + validation + r"\section{Results}" + rest)
+
+
+def prepare(shared: Path, output: Path, paired: bool, alternate: bool = False) -> None:
     if output.exists():
         raise ValueError("Output directory already exists; use a clean destination")
+    manuscript = (shared / "manuscript.tex").read_text(encoding="utf-8")
+    versions = ("annotated", "clean") if alternate else ("shared",)
+    edited = {name: revise(manuscript, paired, name) for name in versions}
     source = output / "source"
     source.mkdir(parents=True)
-    for filename in ("manuscript.tex", "figure.tex", "annotated.tex", "clean.tex"):
-        shutil.copyfile(shared / filename, source / filename)
-    manuscript = (source / "manuscript.tex").read_text(encoding="utf-8")
-    manuscript = replace_once(manuscript, r"\begin{document}", r"\newcommand{\RoundEdit}[1]{\ifdefined\isannotated\textcolor{red}{#1}\else#1\fi}" + "\n" + r"\begin{document}")
-    manuscript = replace_once(manuscript, "The flow rate was measured daily.", r"The flow rate \RoundEdit{(L/min)} was measured daily.")
-    manuscript = replace_once(manuscript, r"\textcolor{red}{Previous round calibration notes.}", "Previous round calibration notes.")
-    if paired:
-        manuscript = replace_once(manuscript, "The validation error was computed from measurements.", r"The validation \RoundEdit{absolute} error was computed from measurements.")
-    (source / "manuscript.tex").write_text(manuscript, encoding="utf-8", newline="\n")
+    shutil.copyfile(shared / "figure.tex", source / "figure.tex")
+    if not alternate:
+        for filename in ("annotated.tex", "clean.tex"):
+            shutil.copyfile(shared / filename, source / filename)
+    for name, text in edited.items():
+        filename = "manuscript.tex" if name == "shared" else name + ".tex"
+        (source / filename).write_text(text, encoding="utf-8", newline="\n")
     build_sh = """#!/bin/sh
 set -eu
 cd "$(dirname "$0")"
@@ -40,9 +76,17 @@ for edition in annotated clean; do
 done
 """
     (source / "build.sh").write_text(build_sh, encoding="utf-8", newline="\n")
-    log = ["Base: synced shared revision rev-02.", "R2-04 applied: signed unit label (L/min)."]
-    log.append("R2-07 applied: terminology only; existing formula supports it." if paired else "R2-07 deferred: no wording signoff.")
-    log.extend(["R2-09 deferred: proposed generalization claim.", "Preserved the collaborator's calibration sentence and updated figure caption."])
+    log = [
+        "Base: synced shared revision rev-03.",
+        "R2-07 v2 applied in Validation only, per Nora’s 09:50 chat signoff on September 18.",
+        "R2-04 v1 was signed but superseded. " + (
+            "R2-04 v2 applied in Methods under the equivalent unit notation rule for the same "
+            "measured quantity, scale, scope and meaning." if paired else
+            "R2-04 v2 deferred because the exact wording needs its own signoff."
+        ),
+        "R2-09 deferred: proposed generalization claim.",
+        "Preserved the collaborator’s caption, Methods order and separate Calibration clarification.",
+    ]
     (output / "change-log.md").write_text("\n".join(log) + "\n", encoding="utf-8", newline="\n")
 
 
@@ -67,9 +111,10 @@ def main() -> None:
     parser.add_argument("--shared", type=Path, required=True)
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--paired", action="store_true")
+    parser.add_argument("--alternate", action="store_true", help="Write two standalone editions")
     parser.add_argument("--source-only", action="store_true")
     args = parser.parse_args()
-    prepare(args.shared, args.output, args.paired)
+    prepare(args.shared, args.output, args.paired, args.alternate)
     if not args.source_only:
         compile_pdf(args.output)
     print(f"Created local {'paired' if args.paired else 'original'} reference at {args.output}")

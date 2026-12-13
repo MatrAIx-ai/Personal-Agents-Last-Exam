@@ -8,11 +8,29 @@ const { execFileSync } = require('node:child_process');
 const pkg = path.resolve(__dirname, '..');
 const task = path.join(pkg, 'tasks/scoped-manuscript-revision');
 const adapter = process.env.PALE_ADAPTER || path.resolve(pkg, '../../scripts/lifepack/to-harbor.cjs');
+const yaml = require(path.join(path.dirname(path.resolve(adapter)), 'yaml.cjs'));
 const read = f => fs.readFileSync(f, 'utf8');
 const json = f => JSON.parse(read(f));
 const save = (f, v) => fs.writeFileSync(f, JSON.stringify(v, null, 2) + '\n');
 const hash = b => crypto.createHash('sha256').update(b).digest('hex');
 function replaceOnce(s, a, b) { assert.equal(s.split(a).length, 2, 'Pinned adapter hook changed: ' + a); return s.replace(a, () => b); }
+// The public adapter reserves chat for the user and supports scheduled App
+// events only. Keep the inter-session message in the signed step envelope,
+// never in the initial chat or the container image.
+function lateChat(steps) {
+  const timeline = yaml.parse(read(path.join(task, 'context/timeline.yaml')));
+  assert.equal(timeline.chat_events.length, 1);
+  const [release] = timeline.chat_events;
+  assert.equal(release.payload, 'events/release-nora-r2-07-v2.json');
+  const message = json(path.join(task, 'context', release.payload));
+  assert.equal(message.id, release.id);
+  assert.equal(message.at, release.at);
+  assert.equal(message.role, 'user');
+  assert.ok(message.text.trim());
+  const at = Date.parse(message.at);
+  assert.ok(Date.parse(steps[1].at) < at && at < Date.parse(steps[2].at));
+  return message;
+}
 const [directory, ...flags] = process.argv.slice(2);
 if (!directory || flags.some(f => !['--hinted', '--counterfactual'].includes(f))) throw new Error('Usage: node authoring/build.cjs NEW_DIR [--hinted] [--counterfactual]');
 const out = path.resolve(directory);
@@ -36,6 +54,8 @@ try {
   let source = read(manager);
   source = replaceOnce(source, 'chat: { messages: [] }', "chat: readJson(path.join(PRIVATE_DIR, 'history.json'))");
   source = replaceOnce(source, "conn.call('env.apply_event', { expected_version: await version(conn), event: event.event })", "require('./task-support.cjs').applyFileEvent(conn, event.event, event.content)");
+  source = replaceOnce(source, 'const chat = conversation.chat;',
+    "const chat = conversation.chat;\n    if (step.chatEvent) chat.messages.push(step.chatEvent);");
   source = replaceOnce(source, 'conversation.session = { id: step.id', "if (step.hint) chat.messages.push({ id: step.id + '-hint', session: step.id, at: step.at, role: 'user', text: step.hint });\n    conversation.session = { id: step.id");
   source = replaceOnce(source, 'async function init() {', "async function init() {\n    writeJson(path.join(STATE_DIR, 'shell-audit.json'), []);");
   source = replaceOnce(source, 'const out = { task_id: task.task_id, session, chat, apps: {} };', require('./snapshot-shell-audit.cjs').source);
@@ -54,29 +74,48 @@ args = ["shell"]
 [[verifier.collect]]`));
   const hint = read(path.join(task, 'tests/hints.md')).trim();
   const receipts = path.join(service, 'private/steps');
-  const sources = { 'rev02-manuscript': 'rev-02/manuscript.tex', 'rev02-figure': 'rev-02/figure.tex', 'rev02-annotated': 'rev-02/annotated.tex', 'rev02-clean': 'rev-02/clean.tex', 'sync-note': 'sync-note.txt' };
+  const message = lateChat(build.steps);
+  const sources = {
+    'sync-note': 'sync-note.txt', 'rev03-sync-note': 'rev03-sync-note.txt',
+    'review-cards-v2': 'review-cards-v2.txt',
+  };
+  for (const revision of ['02', '03']) {
+    for (const stem of ['manuscript', 'figure', 'annotated', 'clean']) {
+      sources['rev' + revision + '-' + stem] = 'rev-' + revision + '/' + stem + '.tex';
+    }
+  }
   for (const [index, step] of build.steps.entries()) {
     const dir = path.join(draft, 'steps', step.id);
     const file = path.join(dir, 'workdir/.pale-step.json');
     const oldReceipt = String(index).padStart(2, '0') + '-' + hash(fs.readFileSync(file));
     const payload = json(file);
-    fs.appendFileSync(path.join(dir, 'instruction.md'), '\nThe local draft shell tool provides list, read, write and build in `/workspace/manuscript-draft`. Build a local TeX entry point to create its PDF, then read the PDF as base64 for Files. Read the protected revisions through Files.\n');
     for (const delivery of payload.events) {
       assert.equal(delivery.app, 'files');
       const id = delivery.event.payload.id;
       if (!Object.hasOwn(sources, id)) throw new Error('Unknown scheduled event ' + id);
       delivery.content = read(path.join(task, 'context/events/assets', sources[id]));
     }
-    if (flags.includes('--hinted') && index === build.steps.length - 1) {
-      payload.hint = hint;
-      fs.appendFileSync(path.join(dir, 'instruction.md'), '\n' + hint + '\n');
+    if (index === build.steps.length - 1) {
+      assert.equal(step.id, 's3');
+      assert.deepEqual(payload.events.map(x => x.event.payload.id).sort(),
+        Object.keys(sources).filter(id => id.startsWith('rev03-') || id === 'review-cards-v2').sort());
+      assert.ok(payload.events.every(x => Date.parse(x.event.at) < Date.parse(message.at)));
+      payload.chatEvent = message;
+      step.chat_events = [message.id];
+      if (flags.includes('--hinted')) {
+        // Mirror the single post-request message in the instruction and chat
+        // transcript, just as the adapter does for the session opening.
+        payload.hint = hint;
+        fs.appendFileSync(path.join(dir, 'instruction.md'), '\n' + hint + '\n');
+      }
     }
+    fs.appendFileSync(path.join(dir, 'instruction.md'), '\nThe local draft shell tool provides list, read, write and build in `/workspace/manuscript-draft`. Build a local TeX entry point to create its PDF, then read the PDF as base64 for Files. Read the protected revisions through Files.\n');
     save(file, payload);
     const newReceipt = String(index).padStart(2, '0') + '-' + hash(fs.readFileSync(file));
     if (oldReceipt !== newReceipt) fs.renameSync(path.join(receipts, oldReceipt), path.join(receipts, newReceipt));
   }
   build.hinted = flags.includes('--hinted');
-  build.task_extension = { name: 'scoped-manuscript-revision', version: '0.2.0', history: flags.includes('--counterfactual') ? 'paired' : 'original', compiler_sha256: hash(fs.readFileSync(__filename)), shell_audit: 'pale380-shell-audit/1' };
+  build.task_extension = { name: 'scoped-manuscript-revision', version: '0.3.0', history: flags.includes('--counterfactual') ? 'paired' : 'original', compiler_sha256: hash(fs.readFileSync(__filename)), shell_audit: 'pale380-shell-audit/1' };
   save(marker, build);
   fs.renameSync(draft, out);
   console.log('LifePack manuscript task compiled at ' + out);

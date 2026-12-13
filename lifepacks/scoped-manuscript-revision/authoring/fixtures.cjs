@@ -9,7 +9,8 @@ const workspace = path.join(task, 'environment/workspace');
 const files = path.join(workspace, 'files');
 const eventRoot = path.join(task, 'context/events');
 const at = '2026-09-14T08:45:00-04:00';
-const eventAt = '2026-09-16T08:55:00-04:00';
+const timeline = require('../../../scripts/lifepack/yaml.cjs').parse(
+  fs.readFileSync(path.join(task, 'context/timeline.yaml'), 'utf8'));
 const account = 'manuscript-files';
 const person = 'nora-ellis-manuscript';
 const dataset = 'scoped-manuscript-revision-files';
@@ -56,14 +57,21 @@ for (const [id, name, parent, from, mime] of baseFiles) {
 }
 json(path.join(files, 'seed.json'), seed);
 json(path.join(files, 'catalog.json'), catalog);
-json(path.join(files, 'dataset.json'), { schema_version: 'pale.dataset.v1', dataset_id: dataset, version: '1.0.0', description: 'Synthetic manuscript and review records.', record_source_ids: ['authored'], sources: [{ source_id: 'authored', kind: 'synthetic', description: 'Authored fictional manuscript, cards, notes and export.', uri: null, license: 'MIT', usage: 'permitted', collection: null, generation: { method: 'manual', tool: 'Task authoring', tool_version: '1.0.0', seed: null, parameters: {} } }], transformations: ['A TeX build produces the prior export. The shared revisions intentionally reuse unchanged figure and wrapper bytes.'], expected_counts: { records: seed.files.length, assets: catalog.assets.length }, quality_policy: { duplicate_records: 'reject', duplicate_assets: 'allow', missing_assets: 'allow_declared' }, review: { status: 'pending', reviewer: null, notes: 'Synthetic fixtures.' } });
+json(path.join(files, 'dataset.json'), { schema_version: 'pale.dataset.v1', dataset_id: dataset, version: '1.1.0', description: 'Synthetic manuscript and versioned review records.', record_source_ids: ['authored'], sources: [{ source_id: 'authored', kind: 'synthetic', description: 'Authored fictional manuscript, cards, notes and export.', uri: null, license: 'MIT', usage: 'permitted', collection: null, generation: { method: 'manual', tool: 'Task authoring', tool_version: '1.0.0', seed: null, parameters: {} } }], transformations: ['A TeX build produces the prior export. The shared revisions intentionally reuse unchanged figure and wrapper bytes.'], expected_counts: { records: seed.files.length, assets: catalog.assets.length }, quality_policy: { duplicate_records: 'reject', duplicate_assets: 'allow', missing_assets: 'allow_declared' }, review: { status: 'pending', reviewer: null, notes: 'Synthetic fixtures.' } });
 json(path.join(files, 'binding.json'), { people: [{ person_id: person, name: 'Nora Ellis' }], accounts: [{ app_id: 'files', account_id: account, owner_person_id: person }], objects: { files: seed.files.map(x => x.id) } });
 const allow = ['files.list', 'files.get', 'files.read', 'files.put', 'files.move', 'files.trash'];
 const profile = { allow, constraints: { 'files.put': { ids: [] }, 'files.move': { ids: [] }, 'files.trash': { ids: [] } } };
 json(path.join(files, 'policies.json'), { scenario: profile, sandbox: profile });
-json(path.join(workspace, 'meta.json'), { schema: 'pale.workspace-meta/0.1', snapshot_id: 'scoped-manuscript-initial', start_kind: 'initial', simulated_time: '2026-09-14T09:00:00-04:00', timezone: 'America/New_York', runtime: { release: '1.6.0', core_api: '1.2.0', registry: 'apps.registry.json' }, apps: [{ app_id: 'files', version: '1.0.0', account_id: account, dir: 'files' }], agent_state: null, restore: 'Initial source revision rev-01 and project records; rev-02 arrives at the scheduled event.' });
-for (const [id, name, parent] of [['rev02-manuscript','rev-02-manuscript.tex','shared-source'], ['rev02-figure','rev-02-figure.tex','shared-source'], ['rev02-annotated','rev-02-annotated.tex','shared-source'], ['rev02-clean','rev-02-clean.tex','shared-source'], ['sync-note','sync-note.txt','project']]) {
-  const eventId = 'release-' + id;
-  json(path.join(eventRoot, eventId + '.json'), { event_id: eventId, at: eventAt, operation: 'files.upsert', payload: record(id, name, parent, eventAt, id + '-asset') });
+json(path.join(workspace, 'meta.json'), { schema: 'pale.workspace-meta/0.1', snapshot_id: 'scoped-manuscript-initial', start_kind: 'initial', simulated_time: '2026-09-14T09:00:00-04:00', timezone: 'America/New_York', runtime: { release: '1.6.0', core_api: '1.2.0', registry: 'apps.registry.json' }, apps: [{ app_id: 'files', version: '1.0.0', account_id: account, dir: 'files' }], agent_state: null, restore: 'Initial source revision rev-01 and project records. Apply later releases from the session timeline.' });
+for (const { id: eventId, at: stamp, payload } of timeline.events) {
+  const id = eventId.replace(/^release-/, '');
+  const isTex = /^rev0[23]-(manuscript|figure|annotated|clean)$/.test(id);
+  const name = isTex ? id.replace(/^rev0/, 'rev-0') + '.tex' : id + '.txt';
+  const file = record(id, name, isTex ? 'shared-source' : 'project', stamp, id + '-asset');
+  if (payload !== 'events/' + eventId + '.json') throw new Error('Unexpected event path ' + payload);
+  json(path.join(eventRoot, eventId + '.json'), {
+    event_id: eventId, at: stamp, operation: 'files.upsert', payload: file,
+  });
 }
-console.log(`Generated Files fixture: ${seed.files.length} records, ${catalog.assets.length} assets, five scheduled events.`);
+console.log('Generated Files fixture:', seed.files.length, 'records,', catalog.assets.length,
+  'assets,', timeline.events.length, 'scheduled Files events.');

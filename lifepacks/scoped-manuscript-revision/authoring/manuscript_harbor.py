@@ -106,7 +106,7 @@ class AuditControls(BaseAgent):
 
     def __init__(self, *args, mode="allowed", **kwargs):
         super().__init__(*args, **kwargs)
-        if mode not in {"allowed", "denied", "missing", "nop"}:
+        if mode not in {"allowed", "denied", "missing", "nop", "alternate"}:
             raise ValueError("Unknown audit control")
         self.mode = mode
 
@@ -130,7 +130,10 @@ class AuditControls(BaseAgent):
                 raise RuntimeError(f"Shell control failed in {sid}: {probe.stdout} {probe.stderr}")
             solution = Path(environment.environment_dir).parent / "steps" / sid / "solution"
             await environment.upload_dir(solution, "/solution")
-            result = await environment.exec("bash /solution/solve.sh", user="agent")
+            command = "bash /solution/solve.sh"
+            if self.mode == "alternate":
+                command = "PALE_REFERENCE_ALTERNATE=1 " + command
+            result = await environment.exec(command, user="agent")
             if result.return_code != 0:
                 raise RuntimeError(f"Reference failed in {sid}: {result.stdout} {result.stderr}")
         if self.mode == "missing" and sid == "s3":

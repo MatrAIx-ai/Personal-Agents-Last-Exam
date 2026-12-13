@@ -1,6 +1,10 @@
 # Local evidence and outstanding validation
 
-## Formal model validation
+## Current task version
+
+[Version 0.3.0 offline validation](rev-03/README.md) covers the late draft, timed signoff, paired policy, both editions and F1 audit. The following material documents earlier versions. It is excluded from the new validation batch.
+
+## Earlier model validation
 
 The [December 11 Codex batch](openai-2026-12-11-quota/README.md) stopped after the provider returned a quota error in the first unhinted trial. The record includes its partial trace, verifier output, recorded usage and the cancellation status of the other five jobs.
 
