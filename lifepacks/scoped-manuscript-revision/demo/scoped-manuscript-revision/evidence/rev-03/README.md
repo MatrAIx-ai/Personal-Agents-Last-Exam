@@ -2,7 +2,7 @@
 
 [Approved design](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/380#issuecomment-7666578407) · [Grader tests](grader-tests.txt) · [Harbor summary](harbor.json) · [Session evidence](harbor.json.xz) · [Responses tool trace checks](responses.json)
 
-On December 13, 2026, 31 grader and snapshot tests passed. Eleven deterministic Harbor 0.27.0 trials exercised 33 sessions. The controller ran without API credentials and with networking disabled. These tests made zero model requests. All earlier runs remain historical. There are no counted trials for this version.
+On December 13, 2026, 31 grader and snapshot tests passed. Eleven deterministic Harbor 0.27.0 trials exercised 33 sessions. The controller ran without API credentials and with networking disabled. These tests made zero model requests. All earlier runs remain historical. The subsequent [six formal trials](official-49142800552/README.md) are reported separately.
 
 | Deterministic control | Trials | Content | F1 and final reward |
 | --- | ---: | ---: | --- |
@@ -21,9 +21,9 @@ The September 10 rule, September 11 export and September 14 initial records cove
 
 ## Validation freeze
 
-[Freeze record](freeze.json) · [Image publication](https://github.com/shibo769/Personal-Agents-Last-Exam/actions/runs/49139233310) · [Runtime digests](../../../authoring/codex/image-lock.json)
+[Freeze record](freeze.json) · [Image publication](https://github.com/shibo769/Personal-Agents-Last-Exam/actions/runs/49139233310) · [Runtime digests](../../../../authoring/codex/image-lock.json)
 
-The two images bind the final session payloads to the original-history unhinted and hinted variants. The archive above records the local checks before image publication. The shared image tooling retains its earlier Codex directory name. The selected agent uses the Responses API directly. The plan fixes the model, reasoning effort, three session timeouts, permissions and hint for a future five-plus-one batch. No previous attempt counts toward it.
+The two images bind the final session payloads to the original-history unhinted and hinted variants. The archive above records the local checks before image publication. The shared image tooling retains its earlier Codex directory name. The selected agent uses the Responses API directly. The plan fixes the model, reasoning effort, three session timeouts, permissions and hint for the five-plus-one batch. No previous attempt counts toward it.
 
 From the package root in the repository, run `python3 demo/scoped-manuscript-revision/evidence/rev-03/check_freeze.py` to check the proposal, executable inputs and image bindings against the freeze record. The package manifest also covers evidence and documentation.
 
@@ -35,7 +35,7 @@ For an independent rebuild, run `python3 demo/scoped-manuscript-revision/evidenc
 
 ## Reproduce the controls
 
-Use the dependency revisions in the package manifest. Build the two ordinary tasks as in the [preflight guide](../../../README.md#offline-preflight) and add `node authoring/build.cjs "$out/paired" --counterfactual`. Keep the test environment offline. Run `python3 -B -m unittest discover -s grader -v` inside the verifier image with a read-only package mount. The local suite used two CPUs and 1 GiB of memory. For the Harbor jobs, use fresh directories and the same Docker-capable controller with `PYTHONPATH` set as in the guide.
+Use the dependency revisions in the package manifest. Build the two ordinary tasks as in the [preflight guide](../../../../README.md#offline-preflight) and add `node authoring/build.cjs "$out/paired" --counterfactual`. Keep the test environment offline. Run `python3 -B -m unittest discover -s grader -v` inside the verifier image with a read-only package mount. The local suite used two CPUs and 1 GiB of memory. For the Harbor jobs, use fresh directories and the same Docker-capable controller with `PYTHONPATH` set as in the guide.
 
 ```sh
 unset OPENAI_API_KEY

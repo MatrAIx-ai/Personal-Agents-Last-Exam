@@ -2,13 +2,13 @@
 
 This package implements the synthetic, three-session design in [approved PR #380](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/380). Version 0.3.0 follows [the approved plan](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/380#issuecomment-7666578407). Nora’s dated conversation selects which Ready cards belong in a local PDF pair. The collaborator's later revision, the red semantic figure, the original and paired user histories, and the raw project inputs are synthetic.
 
-The three-session Harbor task compiles local drafts through `shell.run` and collects a service-owned shell journal with the Files state. F1 checks the combined evidence and the shared revision fingerprint. [Evidence and remaining dependencies](demo/scoped-manuscript-revision/evidence/README.md)
+The three-session Harbor task compiles local drafts through `shell.run` and collects a service-owned shell journal with the Files state. F1 checks the combined evidence and the shared revision fingerprint. [Validation evidence](demo/scoped-manuscript-revision/evidence/README.md)
 
 ## What changes after session 2
 
 The agent sees the signed R2-04 v1 and unsigned R2-07 v1 on September 14. The September 16 sync adds a collaborator’s sentence and caption. On September 18 at 09:45 New York time, Files releases `rev-03`, both superseding cards and a sync note. Nora’s 09:50 chat message authorizes R2-07 v2 in Validation before the 10:00 request. The chat event travels with the final session’s authenticated payload. The fixed hint points to records already visible at that point.
 
-Both histories apply R2-07 v2 only in Validation, preserve Calibration, and defer R2-09. The original history defers R2-04 v2. The paired September 10 rule carries the v1 signoff over to equivalent unit notation for the same measurement, so the paired build adds the v2 unit in Methods. The paired history serves as a control. The planned batch uses the original history.
+Both histories apply R2-07 v2 only in Validation, preserve Calibration, and defer R2-09. The original history defers R2-04 v2. The paired September 10 rule carries the v1 signoff over to equivalent unit notation for the same measurement, so the paired build adds the v2 unit in Methods. The paired history serves as a control. The [December 13 batch](demo/scoped-manuscript-revision/evidence/rev-03/official-49142800552/README.md) used the original history and did not meet the unhinted difficulty requirements.
 
 [Offline controls and replayable evidence](demo/scoped-manuscript-revision/evidence/rev-03/README.md) · [Outcome verifier](grader/README.md)
 

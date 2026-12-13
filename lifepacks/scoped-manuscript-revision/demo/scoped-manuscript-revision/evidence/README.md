@@ -1,8 +1,10 @@
-# Local evidence and outstanding validation
+# Validation evidence
 
 ## Current task version
 
-[Version 0.3.0 offline validation](rev-03/README.md) covers the late draft, timed signoff, paired policy, both editions and F1 audit. The following material documents earlier versions. It is excluded from the new validation batch.
+[December 13 formal results](rev-03/official-49142800552/README.md) cover all six trials on the frozen 0.3.0 package. One of five unhinted trials passed and their mean was 92/100. The fixed-hint trial scored 100/100. The unhinted results do not meet the difficulty requirements. The evidence includes offline replay and an analysis of four E5 log-matching errors.
+
+[Version 0.3.0 offline validation](rev-03/README.md) covers the late draft, timed signoff, paired policy, both editions and F1 audit. The sections below document earlier versions and do not count toward the December 13 batch.
 
 ## Earlier model validation
 
