@@ -2,11 +2,11 @@
 
 Measured with the [`gui-layout-compare`](../../../../skills/env/skills/gui-layout-compare/SKILL.md) skill: both sides are opened in a real browser and the structure the browser laid out is compared. This is layout evidence for the [GUI evidence index](../README.md), not App acceptance.
 
-**Result: average 0.82 over 2 page(s), pass mark 0.50, pass.** Open [`report/index.html`](report/index.html) from a checkout for the two pictures of each pair side by side and its structure table; the same tables are in [`layout-compare.txt`](layout-compare.txt). Measured on 2026-12-05.
+**Result: average 0.78 over 2 page(s), pass mark 0.50, pass.** Open [`report/index.html`](report/index.html) from a checkout for the two pictures of each pair side by side and its structure table; the same tables are in [`layout-compare.txt`](layout-compare.txt). Measured on 2026-12-05.
 
 | Pair | Original page | Passage page | Score |
 | --- | --- | --- | --- |
-| `home` | https://www.cpp.edu/international/students/index.shtml, the office's home page (cookie banner answered with its Reject All button) | `http://127.0.0.1:<port>/` | 0.69 |
+| `home` | https://www.cpp.edu/international/students/index.shtml, the office's home page (cookie banner answered with its Reject All button) | `http://127.0.0.1:<port>/` | 0.61 |
 | `travel-signature` | https://cpp.edu/international/students/isso-forms/travel-signature-request.shtml (cookie banner answered with its Reject All button) | `http://127.0.0.1:<port>/eforms/travel-signature` | 0.95 |
 
 No pair carries the tool's note that a page is more alike another reference page.
@@ -32,7 +32,7 @@ python3 ../../../../skills/env/skills/gui-layout-compare/scripts/layout_compare.
 - App: Passage 1.0.0 at the commit that adds these files, on the unmodified public Web Host (`runtime/web/server.cjs`).
 - State: the dataset account `passage-p09` (LI Haoran, synthetic) as delivered, at 2026-12-18 09:30 Pacific.
 - Browser: Google Chrome 158.0.8127.108, headless, through Playwright 1.56.0 for Python; viewport 1280×800, device scale 1; settle time 2500 ms after load. Facts version 9.
-- Originals: the live pages, opened without an account on 2026-12-05 (the first run was on 2026-12-02). No MHTML capture was made or kept.
+- Originals: the live pages, opened without an account on 2026-12-05 (the first run was on 2026-12-02). No MHTML capture was made or kept. The App side was measured again on 2026-12-12, after the review of 2026-12-09 removed the drawn pictures, against the reference facts of 2026-12-05 (the original was not opened again). Python Playwright was not available for that run, so the same `FACTS` and `shoot` were driven from Node Playwright (1.56) in Google Chrome at the same viewport and settle time.
 - The request e-form and the student's records sit behind the university's sign-in, so only the office's public home and travel-signature pages are measured (see the N/A rows in the [evidence index](../README.md)).
 
 ## Files

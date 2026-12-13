@@ -2,13 +2,13 @@
 
 Measured with the [`gui-layout-compare`](../../../../skills/env/skills/gui-layout-compare/SKILL.md) skill: both sides are opened in a real browser and the structure the browser laid out is compared. This is layout evidence for the [GUI evidence index](../README.md), not App acceptance.
 
-**Result: average 0.68 over 1 page, pass mark 0.50, pass.** Open [`report/index.html`](report/index.html) from a checkout for the two pictures side by side and the structure table; the same table is in [`layout-compare.txt`](layout-compare.txt).
+**Result: average 0.79 over 1 page, pass mark 0.50, pass.** Open [`report/index.html`](report/index.html) from a checkout for the two pictures side by side and the structure table; the same table is in [`layout-compare.txt`](layout-compare.txt).
 
 ConfDesk's original is ConfTool, the only platform its pages are compared with. ConfTool's pages for an author (the overview, the submissions, the four registration steps, the registration, the letters and the account) are served only after signing in to a conference's ConfTool installation, so they are N/A here; the [evidence index](../README.md#original-pages-and-confdesk-side-by-side) gives each one's reason and the ConfTool documentation picture for review by eye. One ConfTool page of a kind ConfDesk has is public: the personal-data form, which ConfTool opens as "Register New" and which holds the details a visa invitation letter is made from (the EATS 2026 installation asks on it whether a visa invitation letter is required). It is paired with ConfDesk's form for those details.
 
 | Pair | ConfTool page | ConfDesk page | Score |
 | --- | --- | --- | --- |
-| `letter-correction` | https://www.conftool.net/eats2026/register.php (the 23rd EATS Annual Conference, ConfTool Pro 2.8.116; the form as it first opens, nothing entered) | `http://127.0.0.1:<port>/letters/correction` (the form as it first opens, the details on file filled in, nothing sent) | 0.68 |
+| `letter-correction` | https://www.conftool.net/eats2026/register.php (the 23rd EATS Annual Conference, ConfTool Pro 2.8.116; the form as it first opens, nothing entered) | `http://127.0.0.1:<port>/letters/correction` (the form as it first opens, the details on file filled in, nothing sent) | 0.79 |
 
 No pair carries the warning that a page is more alike another reference page (there is one pair).
 
@@ -31,11 +31,11 @@ python3 ../../../../skills/env/skills/gui-layout-compare/scripts/layout_compare.
 - App: ConfDesk 1.0.0 at the commit that adds these files, on the unmodified public Web Host (`runtime/web/server.cjs`).
 - State: the dataset account `confdesk-wss27-p09` (LI Haoran, WSS 2027, synthetic) as delivered, at 2026-12-18 09:00 Pacific: registered, with the letter of 16 December, no correction requested.
 - Browser: Google Chrome 158.0.8127.108, headless, through Playwright 1.56.0 for Python; viewport 1280×800, device scale 1; settle time 2500 ms after load. Facts version 9.
-- Original: the live page, opened without an account on 2026-12-05 (Pacific). Nothing was typed into it, nothing was submitted and no terms were accepted; it showed no cookie banner. No MHTML capture was made or kept.
+- Original: the live page, opened without an account on 2026-12-05 (Pacific). Nothing was typed into it, nothing was submitted and no terms were accepted; it showed no cookie banner. No MHTML capture was made or kept. The App side was measured again on 2026-12-12, after the review of 2026-12-09 removed the drawn pictures, against the reference facts of 2026-12-05 (the original was not opened again). Python Playwright was not available for that run, so the same `FACTS` and `shoot` were driven from Node Playwright (1.56) in Google Chrome at the same viewport and settle time.
 
 ## Reading the worst rows
 
-- **Top bar height** (193 against none) and **picture share** (17% against none): ConfTool draws the conference banner as the page's own background picture behind a transparent 200 px header block, and its bar is a 900 px navigation strip under that block, so the facts find neither a bar across the top nor a picture. ConfDesk's banner is a header element with a picture in it. Both pages show the same thing there: a conference banner, then a bar with the desk's links.
+- **Top bar height** (193 against none): ConfTool draws the conference banner as the page's own background picture behind a transparent 200 px header block, and its bar is a 900 px navigation strip under that block, so the facts find no bar across the top. ConfDesk's banner is a header element. Both pages show the same thing there: a conference banner, then a bar with the desk's links. ConfDesk's banner has no picture since the review of 2026-12-09 (the drawn one was removed), so the picture share is on neither page.
 - **List row height** (37 against 26 px): the same rows of a label column beside a field; ConfDesk's fields are 28 px tall, ConfTool's 20 px.
 - Content start (190 against 197), content width (834 against 876), row width (898 against 891) and two cells per row agree: one centred 900 px column of headed blocks, each row a label column and a field.
 
