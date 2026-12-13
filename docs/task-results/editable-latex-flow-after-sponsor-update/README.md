@@ -12,7 +12,9 @@ This checkpoint publishes the exact task package used for the latest completed l
 
 **Qualification is pending.** The unhinted success is retained. It does not meet the required zero unhinted passes and mean below 50, so no hinted run was launched for this batch. This is a review checkpoint, not a final implementation-acceptance claim.
 
-The reports expose selected technical audit checks and source/profile identifiers. They omit credentials, prompts, raw provider responses, conversation content and local absolute paths. Full traces, previous positive results and invalid attempts remain retained locally; this is not the complete validation archive.
+## Passing unhinted run
+
+The December 5 run [v032-opus-unhinted01](v032-opus-unhinted01/README.md) includes the complete five-session Harbor ATIF trace, delivered Files manifest and PDF, decoded editable source files, native verifier verdicts and SHA-256 provenance. The trace preserves all 85 recorded steps, including the complete actor tool calls and observations. The evidence package covers this run and its synthetic task data. Provider transport captures, private runtime configuration and complete App database snapshots remain in the local evaluation archive.
 
 ## Reproduction and feedback
 
