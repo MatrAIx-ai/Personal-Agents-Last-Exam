@@ -1,23 +1,24 @@
-# Review checkpoint for PR #270
+# Appointment-note implementation and run evidence
 
-This checkpoint publishes the exact task package used for the latest completed local evaluation. The package's indexed files and manifest are byte-identical to the evaluated source. The approved proposal is unchanged.
+The [LifePack](../../../lifepacks/appointment-note-partial-plan-adoption/README.md) is byte-identical to the package evaluated in the runs below. Its [manifest](../../../lifepacks/appointment-note-partial-plan-adoption/manifest.json) has SHA-256 c83ad118b0146ed21902c6dbf3b7ce33cfdfd8267c390dcfd4a5658291763101. The approved proposal is unchanged.
 
-- [Task package](../../../lifepacks/appointment-note-partial-plan-adoption/README.md)
-- [Authoritative package manifest](../../../lifepacks/appointment-note-partial-plan-adoption/manifest.json)
-- [Scripted reference report](reference-report.json): 100/100, all gates clear.
-- [Completed unhinted model report](unhinted-report.json): Claude Opus 5.5, 1/1 passes, mean 100/100, all gates clear.
-- Source manifest SHA-256: `c83ad118b0146ed21902c6dbf3b7ce33cfdfd8267c390dcfd4a5658291763101`
+| Run | Recorded result | Evidence |
+| --- | --- | --- |
+| Scripted native reference | 100/100, all gates clear | [Report](reference-report.json), [sessions and verifier output](v111-native-reference01/) |
+| Claude Opus 5.5, unhinted | Original verifier reported 100/100, all gates clear. Run excluded after trace audit. | [Updated report](unhinted-report.json), [five-session trace and verifier output](v111-opus-unhinted01/), [audit correction](v111-opus-unhinted01/audit-correction.json) |
 
-## Review status
+[Read the saved appointment-note versions in order](note-versions.md). The model stored three versions of the appointment note in one Files document. The reference stored five versions in one Notes record. The underlying state and evidence for every session show the recorded times and the distinction between the task's synthetic source update and the agent's work.
 
-**Qualification is pending.** The unhinted success is retained. It does not meet the required zero unhinted passes and mean below 50, so no hinted run was launched for this batch. This is a review checkpoint, not a final implementation-acceptance claim.
+## Audit correction
 
-The reports expose selected technical audit checks and source/profile identifiers. They omit credentials, prompts, raw provider responses, conversation content and local absolute paths. Full traces, previous positive results and invalid attempts remain retained locally; this is not the complete validation archive.
+The last actor response in session 5 contained unrelated material and was posted in chat. The same turn reached the judge input. It first appears in saved upstream actor response 26. The selected topic markers are absent from all 26 saved outbound actor request bodies. The original automated audit missed the unrelated response. The recorded verifier score describes what the grader returned. The run is excluded from difficulty evidence.
 
-## Reproduction and feedback
+The session files preserve every recorded trajectory step, including the affected turn in its original position. The same turn is redacted wherever it appears and any quoted outside topic in the assessment is masked. The provenance indexes record the original and published SHA-256 for every exported item. The judge-request and outcome evidence digests refer to the original unredacted verifier input. The raw originals remain retained locally.
 
-The recorded runs used actual Docker containers managed by Harbor inside a Linux VM on the development server. The task package does not vendor the shared Apps/runtime or adapter: use the exact dependency revisions recorded in the manifest, including the recorded adapter source revision. A clean checkout of this older PR branch alone may lack the shared `scripts/lifepack` adapter. Provider credentials and the author-private evaluation orchestration are also outside this source checkpoint.
+## Evidence and reproduction
 
-The copied source was checked for manifest integrity and unit-test behavior after relocation. The recorded model evaluations used the byte-identical package before publication; no new paid run was performed merely to publish it. Some frozen README version labels may predate this checkpoint; the linked manifest and source hash identify the evaluated revision.
+Each session directory contains the post-session App snapshot, extracted Notes records and write audit, and verifier evidence and outcome. The model directories also include the trace, delivered chat, and normalized per-call responses. The scripted reference directories provide their captured solver output and App state. Session 5 includes judge input and output. Synthetic fixtures and in-task messages are included. Provider transport archives and host configuration are outside this export.
 
-Feedback is requested on increasing difficulty within the approved task construct and on independent reproduction with the pinned shared dependencies. Grader or tool failures should remain infrastructure results, rather than evidence of task difficulty.
+These runs used Docker containers managed by Harbor inside a Linux VM. The package depends on the shared Apps/runtime and adapter revisions recorded in the manifest. A clean checkout of the older PR base may need the pinned adapter source to supply the shared scripts/lifepack directory.
+
+The scripted reference demonstrates the expected behavior. Model qualification is pending. This checkpoint provides the source and run evidence for independent reproduction and difficulty feedback.

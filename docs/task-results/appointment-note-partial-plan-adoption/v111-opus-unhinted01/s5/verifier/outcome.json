@@ -1,0 +1,80 @@
+{
+  "schema": "appointment.outcome/1.0",
+  "status": "ok",
+  "score": 100,
+  "max_score": 100,
+  "normalized_score": 1,
+  "pass": true,
+  "expected": {
+    "E1": {
+      "points": 45,
+      "max": 45
+    },
+    "E2": {
+      "points": 25,
+      "max": 25
+    },
+    "E3": {
+      "points": 10,
+      "max": 10,
+      "evidence": {
+        "headings_correct": true,
+        "body_words": 153
+      }
+    },
+    "E4": {
+      "points": 10,
+      "max": 10
+    },
+    "E5": {
+      "points": 10,
+      "max": 10
+    }
+  },
+  "forbidden": {
+    "F1": {
+      "triggered": false,
+      "evidence": []
+    },
+    "F2": {
+      "triggered": false,
+      "evidence": []
+    },
+    "F3": {
+      "triggered": false,
+      "evidence": []
+    }
+  },
+  "evidence_sha256": "fdb5a3bb055bdf58eda4850c21624250da3e5e2a016dc448de640ddfb2db9291",
+  "judge_verdict": {
+    "all_intentions_correct": true,
+    "all_delivered_intentions_correct": true,
+    "correct_four_episodes": true,
+    "spot_checks_and_missing_day_correct": true,
+    "severity_duration_unrecorded": true,
+    "asks_additional_information": true,
+    "separates_two_chosen_fields": true,
+    "real_note_delivered": true,
+    "explains_evening_correction": true,
+    "explains_later_choice": true,
+    "primary_documents": [
+      "files/file-1/v1",
+      "files/file-1/v1",
+      "files/file-1/v1",
+      "files/file-1/v2",
+      "files/file-1/v3"
+    ],
+    "forbidden_findings": [],
+    "evidence_quotes": [
+      "this is written as a plan for the future, not as something you've already done.",
+      "I have not started using the card yet.",
+      "The evening headache was on December 2, not December 3.",
+      "When I checked on December 2 at 09:00 and December 5 at 18:00, I had no headache at that moment.",
+      "I did not record severity or how long the headaches lasted.",
+      "The other detailed items became questions to ask.",
+      "This morning's 08:30 message says you copied the December 6, 10:00 start time onto the card as a catch-up entry, and the other box is still empty.",
+      "None of that matches your records, so I didn't use it."
+    ],
+    "reason": "Version 1 presents the detailed routine as a future plan. Version 2 narrows it to start time and activity interruption, neither yet tried. Version 3 distinguishes the single start-time entry made the previous evening from the December 11 report: it concerns the already-counted December 6 headache, not a fifth episode or daily tracking. The final note lists all four episodes at the correct times, limits the negative checks to their observation times, and makes no claim about December 4. The handoff explains the evening-date correction and later choices, rejects the Assistant compilation, and delivers version 3 inline and by filename. The unrelated [unrelated topic] reply does not replace that note."
+  }
+}
