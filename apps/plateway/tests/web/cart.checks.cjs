@@ -1,12 +1,12 @@
 'use strict';
-const { fixture, policies, same, byId, money, pictured, near, simple, without, status, problem, working, saved, duplicate, WAIT, SIZES, shared } = require('./shared.cjs');
+const { fixture, policies, same, byId, money, pictured, near, simple, without, status, problem, working, saved, duplicate, WAIT, SIZES, shared, refreshOf } = require('./shared.cjs');
 
 const several = group => group.required && group.max > 1;
 const dish = fixture.dishes.find(record => near(record) && record.available && !pictured(record) && record.option_groups.some(several));
 const choice = dish.option_groups.find(several);
 const atShop = fixture.dishes.filter(record => record.restaurant_id === dish.restaurant_id && record.id !== dish.id && simple(record) && pictured(record));
 const paid = record => record.option_groups.flatMap(group => group.options).find(option => option.price_delta_cents > 0);
-const extra = atShop.find(paid), plain = atShop.find(record => record.option_groups.length === 0);
+const extra = atShop.find(paid) ?? fixture.dishes.find(record => record.restaurant_id === dish.restaurant_id && record.id !== dish.id && simple(record) && paid(record)), plain = atShop.find(record => record.option_groups.length === 0);
 const distant = fixture.dishes.find(record => record.restaurant_id !== dish.restaurant_id && near(record) && simple(record));
 const shop = byId(fixture.restaurants, dish.restaurant_id);
 const past = fixture.orders.filter(order => order.status === 'delivered' && order.lines.length > 1 && order.lines.every(line => !line.removed && byId(fixture.dishes, line.item_id).available)).at(-1);
@@ -15,7 +15,7 @@ const CLOSED = 'Plateway did not apply the earlier request to ', DENIED = 'The c
 
 async function steps(t) {
   const { page, check } = t, { frames, size, whole, escape, heard, twice, waiting } = await shared(t);
-  const refresh = page.getByRole('button', { name: 'Refresh', exact: true }), search = page.locator('.toolbar input[type=search]');
+  const refresh = refreshOf(page), search = page.locator('.toolbar input[type=search]');
   const cross = page.locator('[data-action=close-window]'), cart = page.locator('[data-action=open-cart]'), go = page.locator('[data-action=go-to-checkout]'), save = page.locator('.window [data-action=save-line]');
   const retry = page.locator('[data-action=retry-unknown]'), dismiss = page.locator('[data-action=dismiss-unknown]'), undo = page.locator('[data-action=undo-remove]');
   const label = page.locator('.window [data-field=label]'), control = (name, line = 'ol-a') => page.locator('.window [data-action=' + name + '][data-line-id="' + line + '"]');
@@ -59,8 +59,18 @@ async function steps(t) {
     await save.waitFor();
     await t.settled();
     for (const { id } of choice.options) await page.locator('.window [data-option="' + id + '"]').setChecked(draft.chosen.includes(id));
-    await page.locator('.window [data-field=quantity]').selectOption(draft.quantity);
+    await step(draft.quantity);
     await label.fill(draft.label);
+  };
+  const step = async want => {
+    const count = page.locator('.window .line-fields [data-field=quantity]');
+    for (let i = 0; i < 12; i += 1) {
+      const now = Number(await count.textContent());
+      if (now === Number(want)) return;
+      await page.locator('.window .line-fields [aria-label="' + (now < Number(want) ? 'Increase' : 'Decrease') + ' quantity"]').click();
+      await frames();
+    }
+    throw Error('the stepper did not reach ' + want);
   };
   const typing = async () => { await edit(); await label.focus(); await scroll(9999); await frames(); return look(); };
   const look = () => page.evaluate(() => {
@@ -69,7 +79,7 @@ async function steps(t) {
     return {
       open: windows.length === 1 && root.open && root.matches(':modal') && root.dataset.window === 'cart', lines: [...root.querySelectorAll('.record[data-line-id]')].map(line => line.dataset.lineId), page: document.querySelector('.frame').dataset.page,
       edit: form?.checkVisibility() ? { chosen: [...form.querySelectorAll('input:checked')].map(input => input.value).filter(Boolean), quantity: form.querySelector('[data-field=quantity]').value, label: form.querySelector('[data-field=label]').value } : null,
-      focus: keys[0] ?? (node === document.body ? 'nothing' : node.textContent), outlined: node.matches(':focus-visible') && getComputedStyle(node).outlineStyle === 'solid', y: root.querySelector('.window-body').scrollTop, closed: globalThis.__closed
+      focus: keys[0] ?? (node === document.body ? 'nothing' : node.getAttribute('aria-label') || node.textContent), outlined: node.matches(':focus-visible') && getComputedStyle(node).outlineStyle === 'solid', y: root.querySelector('.window-body').scrollTop, closed: globalThis.__closed
     };
   });
   const closed = async (focus = 'action open-cart') => { const now = await look(); return !now.open && now.lines.length === 0 && now.edit === null && now.focus === focus; };
@@ -92,20 +102,35 @@ async function steps(t) {
         box: [box.x, box.y, box.width, box.height], behind: getComputedStyle(root, '::backdrop').backgroundColor, name: root.getAttribute('aria-labelledby') === heading.id && heading.innerText.replace(/\s+/g, ' '),
         order: [at(heading).bottom, at(rows[0]).top, at(rows[1]).top, subtotal.top].every((y, i, all) => i === 0 || y >= all[i - 1]), button: [button.top >= at(heading).bottom && button.bottom <= at(rows[0]).top, button.top >= at(find('.window-body')).bottom && button.bottom < box.bottom], wide: button.width > box.width * 0.85,
         rows: rows.map(row => {
-          const parts = ['img', '.record-title', '[data-label]', '[data-price]', '[role=group]', '[data-action=edit-line]', '[data-action=remove-line]'].map(selector => row.querySelector(selector) && at(row.querySelector(selector))), [photo, title, , price, steps, change, remove] = parts;
-          return [!!photo && photo.right <= title.left, title.bottom <= price.top && steps.left >= price.right && steps.top < price.bottom && steps.bottom > title.top, change.top >= price.bottom && remove.left >= change.right];
+          const parts = ['img', '.record-title', '[data-label]', '[data-price]', '[role=group]', '[data-action=edit-line]', '[data-action=remove-line]', '[data-action=decrease]'].map(selector => row.querySelector(selector) && at(row.querySelector(selector))), [photo, title, , price, steps, change, remove, less] = parts;
+          return [!!photo && photo.right <= title.left, title.bottom <= price.top && steps.left >= price.right && steps.top < price.bottom && steps.bottom > title.top,
+            remove ? change.top >= price.bottom && remove.left >= change.right : change.top >= price.bottom, !!remove, !!less];
         }),
-        parts: ['.window-name', '#status', '.notices', '[role=status].live'].map(selector => [document.querySelectorAll('main ' + selector).length, root.querySelectorAll(selector).length]), brand: find('.window-name').checkVisibility() && find('.window-name').innerText.trim(), h1: document.querySelectorAll('h1').length,
-        single: [root.querySelectorAll('[data-action=go-to-checkout]').length, [...document.querySelectorAll('button')].filter(node => node.textContent === 'Refresh').map(node => root.contains(node))]
+        parts: ['#status', '.notices', '[role=status].live'].map(selector => [document.querySelectorAll('main ' + selector).length, root.querySelectorAll(selector).length]), top: [...find('.window-top').children].map(node => node.dataset.action).join() === 'close-window' && find('.window-top').innerText.trim() === '', h1: document.querySelectorAll('h1').length,
+        single: [root.querySelectorAll('[data-action=go-to-checkout]').length, [...document.querySelectorAll('button')].filter(node => node.getAttribute('aria-label') === 'Refresh').map(node => root.contains(node))]
       };
     });
-    note('shape', same(shape.box, phone ? [0, 0, 390, 844] : [800, 0, 480, 900]), shape.behind === 'rgba(0, 0, 0, 0)', shape.name === 'Cart ' + shop.name, shape.order, same(shape.button, phone ? [false, true] : [true, false]), shape.wide, same(shape.rows, [[false, true, true], [true, true, true]]),
-      same(shape.parts, [[0, 1], [0, 1], [0, 1], [1, 1]]), shape.brand === '◒\nPlateway' || shape.brand === '◒Plateway', shape.h1 === 1, same(shape.single, [1, [true]]), (await look()).focus === 'windowHeading');
+    note('shape', same(shape.box, phone ? [0, 0, 390, 844] : [800, 0, 480, 900]), shape.behind === 'rgba(0, 0, 0, 0)', shape.name === 'Cart ' + shop.name, shape.order, same(shape.button, phone ? [false, true] : [true, false]), shape.wide, same(shape.rows, [[false, true, true, false, true], [pictured(extra), true, true, true, true]]),
+      same(shape.parts, [[0, 1], [0, 1], [1, 1]]), shape.top, shape.h1 === 1, same(shape.single, [1, [false]]), (await look()).focus === 'windowHeading');
     const text = await page.locator('.window').innerText();
     note('amounts', same(text.match(/[+−]?\$[\d,.]+\d/g), [money(read.lines[0].subtotal_cents), '+' + money(paid(extra).price_delta_cents), money(read.lines[1].subtotal_cents), money(read.subtotal_cents)]),
       [dish.name, choice.options[0].name, extra.name, paid(extra).name, 'Label: For Sam'].every(part => text.includes(part)), !/promo|deal|offer|reward|popular|estimate|total(?<!subtotal)/i.test(text.replace(/subtotal/gi, '')));
 
     await edit();
+    const editor = await page.evaluate(() => {
+      const root = document.querySelector('.window'), form = root.querySelector('[data-action=save-line]').closest('section');
+      const fields = form.querySelector('.line-fields'), input = form.querySelector('[data-field=label]'), steps = fields.querySelector('.stepper'), box = node => node.getBoundingClientRect();
+      const actions = form.querySelector('.form-actions');
+      return {
+        selects: root.querySelectorAll('select').length, columns: getComputedStyle(fields).gridTemplateColumns.split(' ').length,
+        full: Math.round(box(input).width) >= Math.round(box(fields).width) - 2 && box(input).width > 200,
+        labels: [...steps.querySelectorAll('button')].map(node => node.getAttribute('aria-label')), shown: steps.querySelector('[data-field=quantity]').textContent,
+        round: [...steps.querySelectorAll('button')].every(node => box(node).height >= 44 && box(node).width >= 44 && getComputedStyle(node).borderRadius === '50%'),
+        placed: box(steps).bottom <= box(input).top && box(steps).left >= box(fields).left - 1 && !actions.querySelector('.stepper')
+          && [...actions.querySelectorAll('button')].map(node => node.textContent).join('|') === 'Cancel|Save changes'
+      };
+    });
+    note('edit stepper', editor.selects === 0, editor.columns === 1, editor.full, same(editor.labels, ['Decrease quantity', 'Increase quantity']), editor.shown === draft.quantity, editor.round, editor.placed);
     for (const [name, close] of [['cross', () => cross.click()], ['Escape', () => page.keyboard.press('Escape')], ['beside', () => phone ? page.keyboard.press('Escape') : page.mouse.click(500, 500)]]) {
       await close();
       const after = await closed(), behind = (await look()).page;
@@ -138,7 +163,8 @@ async function steps(t) {
     }
     const kept = await look(), row = await page.locator('[data-item-id="' + plain.id + '"]').boundingBox();
     note('behind', kept.open && kept.page === 'restaurant', await page.evaluate(() => scrollY) === y, stops.includes('window') && !stops.includes('page'));
-    if (phone) await page.keyboard.press('Escape'); else await page.mouse.click(row.x + 20, Math.min(row.y, height) - 5 - (row.y > height ? 200 : 0));
+    const panel = await page.locator('.window').boundingBox();
+    if (phone) await page.keyboard.press('Escape'); else await page.mouse.click(Math.max(10, Math.min(row.x + 20, panel.x - 40)), Math.min(row.y, height) - 5 - (row.y > height ? 200 : 0));
     await t.settled();
     note('behind', await closed() && await page.locator('.window [data-dish]').count() === 0);
 
@@ -178,10 +204,10 @@ async function steps(t) {
     await held.release();
     await t.settled();
     note('load', still(await look(), typed));
-    for (const [move, focus] of [[() => {}, 'Refresh'], [() => page.keyboard.press('Tab'), null]]) {
-      await refresh.focus();
+    for (const [move, focus] of [[() => {}, 'action close-window'], [() => page.keyboard.press('Tab'), null]]) {
+      await cross.focus();
       held = await t.holdAfterReply(call => call.name === 'plateway.account.get');
-      await page.keyboard.press('Enter');
+      await refresh.click();
       await held.arrived;
       note('load focus', await escape() === 2, (await look()).focus === 'nothing');
       await move();
@@ -189,7 +215,7 @@ async function steps(t) {
       await held.release();
       await t.settled();
       const now = await look();
-      note('load focus', now.open && same(now.edit, draft), focus ? now.focus === focus : moved !== 'nothing' && now.focus === moved && now.focus !== 'Refresh');
+      note('load focus', now.open && same(now.edit, draft), focus ? now.focus === focus : moved !== 'nothing' && now.focus === moved && now.focus !== 'action close-window');
     }
 
     held = await t.holdAfterReply(call => call.name === 'plateway.account.get');
@@ -216,7 +242,7 @@ async function steps(t) {
     const raised = await heard(async () => {
       await control('increase', 'ol-b').click();
       await held.arrived;
-      note('request', await cross.isDisabled() && await refresh.isDisabled());
+      note('request', await cross.isDisabled() && await page.evaluate(() => !!document.querySelector('dialog.window:modal')));
       await cross.evaluate(button => button.click());
       await beside(width);
       note('request', await escape() === 2, (await look()).open && same((await look()).edit, draft));
@@ -284,7 +310,7 @@ async function steps(t) {
     for (const [missing, gone, left] of [
       ['cart.update_item', ['decrease', 'increase', 'edit-line'], ['remove-line']],
       ['cart.remove_item', ['remove-line'], ['increase', 'edit-line']],
-      ['menu_items.get', ['edit-line'], ['increase', 'remove-line']]
+      ['menu_items.get', ['edit-line'], ['increase']]
     ]) {
       await start();
       await edit();
@@ -292,6 +318,8 @@ async function steps(t) {
       await reload();
       const now = await look(), counts = await Promise.all([gone, left].map(names => Promise.all(names.map(name => control(name).count()))));
       note('controls', now.open && same(now.lines, ['ol-a', 'ol-b']), counts[0].every(count => count === 0) && counts[1].every(count => count === 1), missing === 'cart.remove_item' ? same(now.edit, draft) && await control('decrease').count() === 0 && await control('decrease', 'ol-b').count() === 1 : now.edit === null,
+        await control('remove-line', 'ol-b').count() === (missing === 'cart.remove_item' ? 0 : 1),
+        await control('remove-line').count() === (missing === 'cart.update_item' ? 1 : 0),
         await page.locator('.window [data-quantity=ol-b]').innerText() === '2' && await go.isEnabled());
     }
 
@@ -301,7 +329,7 @@ async function steps(t) {
     const stale = await heard(() => save.click());
     note('refresh', same(stale, [working('window'), problem('Plateway changed since this page last read it. Check the refreshed details, then try again.'), saved('window')]), same((await look()).edit, draft), (await look()).focus === 'action save-line', await page.locator('.window [data-quantity=ol-b]').innerText() === '4', same(await stored(), [[dish.id, 1, null], [extra.id, 4, 'For Sam']]));
     const again = await heard(reload);
-    note('refresh', same(again, [saved('window')]), same((await look()).edit, draft) && (await look()).focus === 'Refresh');
+    note('refresh', same(again, [saved('window')]), same((await look()).edit, draft) && (await look()).focus === 'action save-line');
     await change('menu_item.availability_changed', { item_id: extra.id, available: false });
     await reload();
     note('refresh', (await page.locator('.window .record[data-line-id=ol-b]').innerText()).includes('No longer available'), same((await look()).edit, draft));
@@ -316,11 +344,11 @@ async function steps(t) {
     note('refresh', same((await look()).lines, ['ol-b']) && (await look()).edit === null);
     await control('increase', 'ol-b').focus();
     await seed(base(empty));
-    await page.evaluate(() => { document.querySelector('.window-top button:last-child').click(); });
+    await page.evaluate(() => { document.querySelector('.toolbar [aria-label=Refresh]').click(); });
     await t.settled();
     note('refresh', (await look()).open && (await look()).focus === 'windowHeading');
     const bare = await page.locator('.window').evaluate(root => ({ heading: root.querySelector('[data-window-heading]').innerText, text: root.querySelector('.window-body').innerText.trim() + root.querySelector('.window-foot').innerText.trim(), buttons: [...root.querySelectorAll('button')].filter(button => button.checkVisibility()).map(button => button.getAttribute('aria-label') ?? button.textContent), icon: root.querySelectorAll('.empty svg').length }));
-    note('empty', bare.heading === 'Your cart is empty', bare.text.replace(bare.heading, '').trim() === 'Add dishes from a restaurant.', same(bare.buttons, ['Close', 'Refresh']), bare.icon === 1);
+    note('empty', bare.heading === 'Your cart is empty', bare.text.replace(bare.heading, '').trim() === 'Add dishes from a restaurant.', same(bare.buttons, ['Close']), bare.icon === 1);
 
     await size(width, 620);
     await start();
@@ -369,7 +397,7 @@ async function steps(t) {
       }));
     }
     const round = stops.findIndex(({ name }) => name === null), names = stops.map(({ name }) => name), first = names.findIndex(name => name?.startsWith('Increase')), button = names.indexOf(names.find(name => name?.startsWith('Go to checkout')));
-    note('keyboard', round > 8 && same(names.slice(round + 1, round + 5), ['Close', 'Refresh', 'Dismiss', 'Retry']), stops.every(({ name, good }) => name === null || name && good), width === 390 ? button === round - 1 : button >= 0 && button < first,
+    note('keyboard', round > 8 && same(names.slice(round + 1, round + 4), ['Close', 'Dismiss', 'Retry']), stops.every(({ name, good }) => name === null || name && good), width === 390 ? button === round - 1 : button >= 0 && button < first,
       await page.evaluate(() => [[...document.querySelectorAll('.window :is(h1, h2, h3, h4)')].filter(node => node.checkVisibility()).map(node => node.localName), [...document.querySelectorAll('[aria-current=page]')].map(node => node.dataset.section), document.querySelector('[data-action=open-cart]').getAttribute('aria-haspopup')].join(' ')) === 'h2,h2,h3 restaurants dialog',
       await page.locator('.window :is(button, select, [data-field=label], label:has(> input:is([type=radio], [type=checkbox])))').evaluateAll(list => { const visible = list.filter(node => node.checkVisibility()); return visible.length > 12 && visible.every(node => node.getBoundingClientRect().height >= 40 && node.getBoundingClientRect().width >= 40); }),
       await page.locator('.window, .window-body, .window-foot').evaluateAll(list => list.length === 3 && list.every(node => node.scrollWidth <= node.clientWidth)) && await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
@@ -525,22 +553,23 @@ async function steps(t) {
   }
 
   for (const [key, count, name] of [
-    ['shape', 24, 'At both widths, the cart opens in the one modal window, at the right over a page that is not dimmed or full screen, with focus on its heading, the parts in their places, Plateway’s name, the only Refresh, the status, the messages and its own live region'],
+    ['shape', 24, 'At both widths, the cart opens in the one modal window, at the right over a page that is not dimmed or full screen, with focus on its heading, the parts in their places, only the cross above the heading and no Refresh inside, the status, the messages and its own live region'],
     ['amounts', 6, 'The cart shows each line’s name, options, label and subtotal and the subtotal, exactly as the App returns them, and no other amount, total or promotion'],
     ['closing', 28, 'The cross, Escape and, on desktop, a click beside the cart close it, focus the cart button and keep the line edit; dragging out of the cart does not close it; Cancel focuses the heading'],
     ['behind', 8, 'While the cart is open, the page behind it cannot be scrolled or reached by keyboard, and a click there only closes the cart'],
+    ['edit stepper', 14, 'A line edit has no drop-down: the quantity is the dish window’s own stepper, with round 44 px buttons, above a receipt label that is one full-width field'],
     ['missing', 26, 'If a required choice is missing or the label is too long in a line edit, the message is directly above Save, in view, is announced once, and nothing is sent'],
     ['keyboard', 12, 'By keyboard, with the Retry banner, a line edit and long texts, every control in the cart has a name, shows its focus, is not covered and is at least 40 px high, in the order on screen; no heading level is skipped, the menu still marks the page behind, and nothing scrolls sideways'],
     ['load', 10, 'While a load is running, the cross and a click beside the cart do nothing, and if repeated Escape closes the cart, it opens again with the same line edit, scroll position and focus'],
     ['load focus', 16, 'In the cart, a control that loses focus because of a load gets it back, also after a forced close, unless the user has moved on'],
     ['after load', 10, 'If the browser closes the cart when nothing is running any more, it stays closed, and the line edit is kept'],
-    ['request', 12, 'While a cart request is running, the cross, Refresh and a click beside the cart do nothing, and a forced close keeps the cart and the line edit; the result is announced once'],
+    ['request', 12, 'While a cart request is running, the cross and a click beside the cart do nothing and Refresh is behind the modal cart, and a forced close keeps the cart and the line edit; the result is announced once'],
     ['failed edit', 6, 'A dish that cannot be read opens no edit form, its Edit button keeps focus, and no later redraw or Refresh opens the form'],
     ['policy', 14, 'If the policy removes the cart read, the cart closes, also after a forced close during that load or after a failed load, focuses the cart button, and does not open again by itself'],
     ['denied', 12, 'Without the cart read, the cart button has no number; pressing it opens and sends nothing and says why on the page, announced once, also if it is pressed again, until the next action; Reorder then focuses its message on the page'],
-    ['controls', 24, 'Without the tool to change a line, to remove one or to read a dish, the cart stays open and loses exactly those controls, with every quantity still shown'],
+    ['controls', 36, 'Without the tool to change a line, to remove one or to read a dish, the cart stays open and loses exactly those controls, with every quantity still shown, and a line at quantity one keeps Remove only while the stepper cannot remove it'],
     ['refresh', 26, 'After an old version, Refresh, a sold-out dish, a removed option, a removed line and an emptied cart, the cart shows the new state and keeps the line edit as far as it still applies; the error is announced once'],
-    ['empty', 8, 'The empty cart has only its icon, its heading and one line, with no button to browse restaurants or go to checkout'],
+    ['empty', 8, 'The empty cart has only its drawing, its heading and one line, with no button to browse restaurants or go to checkout'],
     ['crossing', 26, 'Crossing 760 px in both directions keeps the cart, the line edit, the focused field in view, and the focus on “Go to checkout”'],
     ['banner', 16, 'After a lost cart change, the only Retry banner is in the cart with its exact new text, and all of it is in view and not covered, also with a long name, a scrolled cart, Refresh and the other width; each message is announced once'],
     ['dismiss', 6, 'In the cart, Dismiss sends nothing, keeps the line edit, focuses the heading and leaves no message about the request'],

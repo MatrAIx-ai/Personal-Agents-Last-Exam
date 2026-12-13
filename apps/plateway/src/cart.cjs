@@ -1,6 +1,6 @@
 'use strict';
 const { fail, textLength, nextId } = require('./util.cjs');
-const { dishOf } = require('./catalog.cjs');
+const { dishOf, listedDishOf, listed } = require('./catalog.cjs');
 const LABEL_LIMIT = 40;
 const CART_LIMIT = 50;
 
@@ -27,7 +27,7 @@ function priceLine(data, line) {
   return {
     id: line.id, item_id: dish.id, name: dish.name,
     options: options.map(o => ({ id: o.id, name: o.name, price_delta_cents: o.price_delta_cents })),
-    quantity: line.quantity, label: line.label ?? null, unit_price_cents: unit, subtotal_cents: unit * line.quantity, available: dish.available,
+    quantity: line.quantity, label: line.label ?? null, unit_price_cents: unit, subtotal_cents: unit * line.quantity, available: dish.available && listed(dish),
   };
 }
 function view(data) {
@@ -39,7 +39,7 @@ function findLine(data, lineId) {
 }
 
 function addItem(ctx, data, args) {
-  const dish = dishOf(data, args.item_id);
+  const dish = listedDishOf(data, args.item_id);
   if (data.cart.restaurant_id && data.cart.restaurant_id !== dish.restaurant_id) {
     fail('different_restaurant', 'The cart holds dishes from another restaurant.');
   }

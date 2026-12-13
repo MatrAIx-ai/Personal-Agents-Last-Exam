@@ -1,5 +1,5 @@
 'use strict';
-const { fixture, policies, same, byId, money, without } = require('./shared.cjs');
+const { fixture, policies, same, byId, money, without, pick, valueOf, refreshOf, listOf } = require('./shared.cjs');
 const fs = require('node:fs');
 const path = require('node:path');
 
@@ -11,27 +11,31 @@ const photoOf = (kind, { id, name, restaurant_id, cuisines }) => {
 };
 const [home, office, far] = fixture.addresses;
 const SORTS = ['Name', 'Rating', 'Delivery time', 'Delivery fee'];
-const sectionsOf = id => [...new Set(fixture.dishes.filter(d => d.restaurant_id === id).map(d => d.section))];
+const NOON = '2026-11-18T12:00:00-05:00', NIGHT = '2026-11-18T23:40:00-05:00';
+const sectionsOf = id => [...new Set(fixture.dishes.filter(d => d.restaurant_id === id && d.listed !== false).map(d => d.section))];
 const grouped = menu => { const groups = new Map(); for (const d of menu) { if (!groups.has(d.section)) groups.set(d.section, []); groups.get(d.section).push(d.id); } return [...groups]; };
-const KEYS = { rating: r => -r.rating.average, time: r => r.status === 'open' ? r.estimate_minutes : Infinity, fee: r => r.delivery_fee_cents };
+const KEYS = { rating: r => r.rating ? -r.rating.average : Infinity, time: r => r.status === 'open' ? r.estimate_minutes : Infinity, fee: r => r.delivery_fee_cents };
+const ratingText = r => r.rating ? r.rating.average.toFixed(1) + ' ★ (' + r.rating.count + ')' : 'No ratings yet';
 const sorted = (rows, sort) => sort === 'returned' ? rows : rows.map((r, i) => [KEYS[sort](r), i, r]).sort((a, b) => a[0] - b[0] || a[1] - b[1]).map(entry => entry[2]);
 const stateOf = r => r.status === 'paused' ? 'Paused' + (r.pause_reason ? ' — ' + r.pause_reason : '') : 'Closed now';
 
 function ties() {
   const data = structuredClone(fixture), shops = data.restaurants.filter(r => r.zones.some(zone => zone.zone_id === home.zone_id));
   const [a, b, c, d] = shops;
-  b.rating = { ...b.rating, average: a.rating.average };
+  const rated = shops.filter(shop => shop.rating);
+  rated[1].rating = { ...rated[1].rating, average: rated[0].rating.average };
   b.cuisines = [...b.cuisines, ...a.cuisines];
   d.delivery_fee_cents = c.delivery_fee_cents;
   const travel = shop => shop.zones.find(zone => zone.zone_id === home.zone_id).travel_minutes;
   c.prep_minutes = a.prep_minutes + travel(a) - travel(c);
+  c.cuisines = [...new Set([...c.cuisines, ...d.cuisines])];
   Object.assign(shops.at(-1), { paused: true, pause_reason: 'Kitchen maintenance' });
   return data;
 }
 
 async function steps(t) {
   const { page, check } = t;
-  const refresh = page.getByRole('button', { name: 'Refresh', exact: true }), search = page.locator('.toolbar input[type=search]');
+  const refresh = refreshOf(page), search = page.locator('.toolbar input[type=search]');
   const agent = async (name, args = {}) => t.host.client.call('plateway.' + name, args);
   const find = async (args = {}) => (await agent('restaurants.search', { address_id: home.id, ...args })).restaurants;
   const ids = () => page.locator('[data-list=restaurants] [data-restaurant-id]').evaluateAll(list => list.map(node => node.dataset.restaurantId));
@@ -41,14 +45,15 @@ async function steps(t) {
   const chip = value => page.locator('[data-cuisine="' + value + '"]');
   const openNow = page.locator('[data-open-now]'), sort = page.locator('[data-field=sort]');
   const press = async locator => { await locator.click(); await t.settled(); };
-  const sortBy = async value => { await sort.selectOption(value); await t.settled(); };
+  const sortBy = async value => { await pick(sort, value); await t.settled(); };
   const pressed = () => page.locator('[data-cuisine][aria-pressed=true]').evaluateAll(list => list.map(node => node.dataset.cuisine));
   let seeds = 0;
   const load = async (data, rules = policies) => { await t.loadSeed({ data, policies: rules, request_id: 'web-browse-' + (seeds += 1) }); await refresh.click(); await t.settled(); };
+  const loadAt = async (data, when) => { await t.loadSeed({ data, policies, virtual_now: when, request_id: 'web-browse-' + (seeds += 1) }); await refresh.click(); await t.settled(); };
   const choose = async id => { await page.locator('[data-restaurant-id="' + id + '"]').click(); await page.locator('article[data-restaurant="' + id + '"]').waitFor(); await t.settled(); };
   const back = async () => { await page.locator('[data-action=all-restaurants]').click(); await t.settled(); };
   const cards = () => page.locator('[data-list=restaurants] [data-restaurant-id]').evaluateAll(list => list.map(card => [card.dataset.restaurantId, card.localName, [...card.children].filter(node => node.localName !== 'img').map(node => node.textContent), card.querySelector('img')?.dataset.photoId ?? null]));
-  const card = r => [r.id, 'button', [r.name, r.rating.average.toFixed(1) + ' ★ (' + r.rating.count + ') · ' + (r.status === 'open' ? 'about ' + r.estimate_minutes + ' min' : stateOf(r)), money(r.delivery_fee_cents) + ' delivery fee', r.cuisines.join(', ')], photoOf('restaurant', r)];
+  const card = r => [r.id, 'button', [r.name, ratingText(r) + ' · ' + (r.status === 'open' ? 'about ' + r.estimate_minutes + ' min' : stateOf(r)), money(r.delivery_fee_cents) + ' delivery fee', r.cuisines.join(', ')], photoOf('restaurant', r)];
   const pictures = () => page.locator('[data-list=restaurants] [data-restaurant-id]').evaluateAll(list => list.map(card => [card.dataset.restaurantId, card.querySelector('img')?.dataset.photoId ?? null]));
   const decodedRight = async () => (await t.photos()).every(p => p.decoded && p.sha256 === recorded.get(p.id)?.sha256);
 
@@ -57,19 +62,29 @@ async function steps(t) {
   await load(ties());
 
   const returned = await find(), orders = {};
-  check('The sort offers Name first, then Rating, Delivery time and Delivery fee, and starts at Name', same(await sort.locator('option').allTextContents(), SORTS) && await sort.inputValue() === 'returned' && same(await ids(), returned.map(r => r.id)));
+  check('The sort offers Name first, then Rating, Delivery time and Delivery fee, and starts at Name', same(await (await listOf(sort)).locator('[role=option]').allTextContents(), SORTS) && await valueOf(sort) === 'returned' && same(await ids(), returned.map(r => r.id)));
   const drawAgain = async () => { await page.locator('[data-action=open-cart]').click(); await page.locator('[data-action=close-window]').click(); await t.settled(); };
-  for (const value of ['rating', 'time', 'fee', 'returned']) { await sortBy(value); await drawAgain(); orders[value] = [await ids(), await sort.inputValue(), same(await pictures(), sorted(returned, value).map(r => [r.id, photoOf('restaurant', r)])) && await decodedRight()]; }
+  for (const value of ['rating', 'time', 'fee', 'returned']) { await sortBy(value); await drawAgain(); orders[value] = [await ids(), await valueOf(sort), same(await pictures(), sorted(returned, value).map(r => [r.id, photoOf('restaurant', r)])) && await decodedRight()]; }
   const tied = ['rating', 'time', 'fee'].every(value => new Set(returned.map(r => KEYS[value](r))).size < returned.length);
   check('Each sort, also after a redraw, shows exactly the rows of an independent restaurants.search read, by rating, delivery time (restaurants without an estimate last) or delivery fee, with ties in the returned order, and each card keeps its own photo', tied && Object.entries(orders).every(([value, [shown, kept, pictured]]) => kept === value && pictured && same(shown, sorted(returned, value).map(r => r.id))));
 
   await sortBy('rating');
+  const byRating = await ids(), unrated = returned.filter(r => !r.rating), cardsNow = await cards();
+  check('A restaurant whose store page showed no rating is shown as unrated and sorts last under Rating', unrated.length > 0
+    && unrated.every(r => byRating.indexOf(r.id) >= byRating.length - unrated.length && cardsNow.find(entry => entry[0] === r.id)[2][1].startsWith('No ratings yet · '))
+    && returned.filter(r => r.rating).every(r => cardsNow.find(entry => entry[0] === r.id)[2][1].startsWith(ratingText(r) + ' · ')));
+  await sortBy('returned');
+
+  await loadAt(ties(), NIGHT);
+  const shut = await find();
+  await sortBy('rating');
   await press(openNow);
-  const open = returned.filter(r => r.status === 'open'), onNow = [await ids(), await openNow.getAttribute('aria-pressed'), await sentence()];
+  const open = shut.filter(r => r.status === 'open'), onNow = [await ids(), await openNow.getAttribute('aria-pressed'), await sentence()];
   await press(openNow);
   const offNow = [await ids(), await openNow.getAttribute('aria-pressed'), await sentence()];
-  check('Open now hides exactly the closed and paused restaurants of the App’s read, keeps the sort, and brings them back when it is off; the sentence counts the cards shown', returned.some(r => r.status === 'closed') && returned.some(r => r.status === 'paused') && open.length > 1
-    && same(onNow, [sorted(open, 'rating').map(r => r.id), 'true', [open.length + ' open restaurants deliver to ' + home.label + '.']]) && same(offNow, [sorted(returned, 'rating').map(r => r.id), 'false', [returned.length + ' restaurants deliver to ' + home.label + '.']]));
+  check('Open now hides exactly the closed and paused restaurants of the App’s read, keeps the sort, and brings them back when it is off; the sentence counts the cards shown', shut.some(r => r.status === 'closed') && shut.some(r => r.status === 'paused') && open.length > 1
+    && same(onNow, [sorted(open, 'rating').map(r => r.id), 'true', [open.length + ' open restaurants deliver to ' + home.label + '.']]) && same(offNow, [sorted(shut, 'rating').map(r => r.id), 'false', [shut.length + ' restaurants deliver to ' + home.label + '.']]));
+  await loadAt(ties(), NOON);
   await sortBy('returned');
 
   const cuisines = [...new Set(returned.flatMap(r => r.cuisines))].sort(), byCuisine = [];
@@ -86,24 +101,26 @@ async function steps(t) {
   check('Each cuisine chip shows exactly the App’s results for its cuisine and only them, each with its own photo; pressing it again or All cuisines shows every restaurant', same(chips, [['', 'All cuisines', 'button'], ...cuisines.map(c => [c, c[0].toUpperCase() + c.slice(1), 'button'])])
     && byCuisine.length === cuisines.length && byCuisine.every(Boolean) && same(toggled, [returned.map(r => r.id), ['']]) && same([await ids(), await pressed()], [returned.map(r => r.id), ['']]));
 
-  const cuisine = cuisines.find(c => new Set(returned.filter(r => r.cuisines.includes(c)).map(r => r.status === 'open')).size === 2), combined = await find({ cuisine, text: 'a' });
+  await loadAt(ties(), NIGHT);
+  const atNight = await find();
+  const cuisine = cuisines.find(c => new Set(atNight.filter(r => r.cuisines.includes(c)).map(r => r.status === 'open')).size === 2), combined = await find({ cuisine, text: 'a' });
   await search.fill('a');
   await t.settled();
   await press(chip(cuisine));
   await sortBy('fee');
   await press(openNow);
-  const before = [await ids(), await sentence(), await pressed(), await sort.inputValue(), await openNow.getAttribute('aria-pressed'), await search.inputValue()];
+  const before = [await ids(), await sentence(), await pressed(), await valueOf(sort), await openNow.getAttribute('aria-pressed'), await search.inputValue()];
   await refresh.click();
   await t.settled();
-  const afterRefresh = [await ids(), await sentence(), await pressed(), await sort.inputValue(), await openNow.getAttribute('aria-pressed'), await search.inputValue()];
+  const afterRefresh = [await ids(), await sentence(), await pressed(), await valueOf(sort), await openNow.getAttribute('aria-pressed'), await search.inputValue()];
   const target = sorted(combined.filter(r => r.status === 'open'), 'fee');
   await choose(target[0].id);
   await back();
-  const afterPage = [await ids(), await sentence(), await pressed(), await sort.inputValue(), await openNow.getAttribute('aria-pressed'), await search.inputValue()];
+  const afterPage = [await ids(), await sentence(), await pressed(), await valueOf(sort), await openNow.getAttribute('aria-pressed'), await search.inputValue()];
   check('Search, cuisine, Open now and sort work together on the App’s results and all stay after Refresh and after a restaurant page', target.length > 0 && combined.length > target.length
     && same(before, [target.map(r => r.id), [target.length + ' matching open restaurant' + (target.length === 1 ? ' delivers' : 's deliver') + ' to ' + home.label + '.'], [cuisine], 'fee', 'true', 'a']) && same(afterRefresh, before) && same(afterPage, before));
 
-  const closedOnly = returned.filter(r => r.status !== 'open' && r.cuisines.every(c => returned.filter(x => x.cuisines.includes(c)).every(x => x.status !== 'open')));
+  const closedOnly = atNight.filter(r => r.status !== 'open' && r.cuisines.every(c => atNight.filter(x => x.cuisines.includes(c)).every(x => x.status !== 'open')));
   await search.fill('');
   await t.settled();
   await press(chip(closedOnly[0].cuisines[0]));
@@ -115,18 +132,40 @@ async function steps(t) {
   const none = [await ids(), await sentence(), await empty()];
   await search.fill('');
   await t.settled();
-  await page.locator('[data-field=search-address]').selectOption(far.id);
+  await pick(page.locator('[data-field=search-address]'), far.id);
   await t.settled();
   const nowhere = [await ids(), await sentence(), await empty()];
-  await page.locator('[data-field=search-address]').selectOption(home.id);
+  await pick(page.locator('[data-field=search-address]'), home.id);
   await t.settled();
   check('An empty result says why: Open now hiding every result, a search without a match, and an address nobody delivers to; the sentence is left out', closedOnly.length > 0
     && same(hidden, [[], [], ['No restaurants found None of these restaurants is taking orders now. Turn off “Open now” to see them.'], ['Restaurants']])
-    && same(none, [[], [], ['No restaurants found Try a different search or cuisine.']]) && same(nowhere, [[], [], ['No restaurants found No restaurant delivers to this address.']]));
+    && same(none, [[], [], ['No restaurants found Try a different search or cuisine, or choose one of the restaurants below.']]) && same(nowhere, [[], [], ['No restaurants found No restaurant delivers to this address.']]));
+
+  const others = () => page.locator('[data-list=other-restaurants] [data-restaurant-id]').evaluateAll(list => list.map(node => [node.dataset.restaurantId, node.innerText.replace(/\s+/g, ' ').includes('Closed now') || node.innerText.replace(/\s+/g, ' ').includes('Paused')]));
+  const withOpenNow = [];
+  for (const width of [1280, 390]) {
+    await page.setViewportSize({ width, height: width <= 760 ? 844 : 900 });
+    await loadAt(ties(), NIGHT);
+    await sortBy('returned');
+    if (await openNow.getAttribute('aria-pressed') !== 'true') await press(openNow);
+    await search.fill('no restaurant has this name');
+    await t.settled();
+    const all = await find(), listed = await others();
+    withOpenNow.push(await openNow.getAttribute('aria-pressed') === 'true' && same(await ids(), []) && same(listed.map(([id]) => id), sorted(all, 'returned').map(r => r.id))
+      && same(listed, sorted(all, 'returned').map(r => [r.id, r.status !== 'open'])) && listed.some(([, closed]) => closed) && listed.some(([, closed]) => !closed)
+      && same(await empty(), ['No restaurants found Try a different search or cuisine, or choose one of the restaurants below.']));
+    await search.fill('');
+    await t.settled();
+  }
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await press(openNow);
+  check('With Open now on, a search that matches nothing still lists every restaurant that delivers to the address, closed ones shown as closed, at both widths', same(withOpenNow, [true, true])
+    && await openNow.getAttribute('aria-pressed') === 'false');
+  await loadAt(ties(), NOON);
 
   await sortBy('returned');
   check('Each card shows the App’s name, rating, delivery fee and cuisines, the estimate only when the restaurant is open, and otherwise its status, with its own photo', same(await cards(), returned.map(card)) && await decodedRight());
-  await page.locator('[data-field=search-address]').selectOption(office.id);
+  await pick(page.locator('[data-field=search-address]'), office.id);
   await t.settled();
   const atOffice = (await agent('restaurants.search', { address_id: office.id })).restaurants, basilAtOffice = atOffice.find(r => r.id === 'r-1'), officeCards = same(await cards(), atOffice.map(card));
   await choose('r-1');
@@ -134,7 +173,7 @@ async function steps(t) {
   await back();
   check('At another address, the cards and a restaurant page show the App’s estimates for that address, and the page says where it delivers', officeCards && basilAtOffice.status === 'open' && basilAtOffice.estimate_minutes !== returned.find(r => r.id === 'r-1').estimate_minutes
     && same(officeBox, [['Deliver to ' + office.label + office.line1, money(basilAtOffice.delivery_fee_cents) + 'delivery fee', 'about ' + basilAtOffice.estimate_minutes + ' minestimate'], String(basilAtOffice.estimate_minutes)]));
-  await page.locator('[data-field=search-address]').selectOption(home.id);
+  await pick(page.locator('[data-field=search-address]'), home.id);
   await t.settled();
 
   const pages = [];
@@ -157,7 +196,7 @@ async function steps(t) {
       hero: photoOf('restaurant', full), order: ['p', ...(seen.hero ? ['img'] : []), ...head, 'h2', 'div'], status: r.status,
       tiles: ['Deliver to ' + home.label + home.line1, money(r.delivery_fee_cents) + 'delivery fee', ...(r.status === 'open' ? ['about ' + r.estimate_minutes + ' minestimate'] : [])],
       estimate: r.status === 'open' ? String(r.estimate_minutes) : null, minutes: r.status === 'open',
-      about: ['h3 About this restaurant', ...(r.status === 'open' ? [/^p Open now( · |$)/.test(seen.about[1]) ? seen.about[1] : 'p Open now'] : []), 'p ' + r.rating.average.toFixed(1) + ' ★ (' + r.rating.count + ') · ' + r.cuisines.join(', ')],
+      about: ['h3 About this restaurant', ...(r.status === 'open' ? [/^p Open now( · |$)/.test(seen.about[1]) ? seen.about[1] : 'p Open now'] : []), 'p ' + ratingText(r) + ' · ' + r.cuisines.join(', ')],
       hours: true, dishes: grouped((await agent('restaurants.get', { restaurant_id: r.id })).menu).flatMap(([, dishes]) => dishes), named: 1, states: 1
     }) && await decodedRight());
     await back();
@@ -175,12 +214,13 @@ async function steps(t) {
       await visitShop(shop.id);
       const menu = grouped((await agent('restaurants.get', { restaurant_id: shop.id })).menu);
       const look = () => page.evaluate(() => {
-        const bar = document.querySelector('.store-bar'), edge = bar.getBoundingClientRect(), low = innerWidth <= 760 ? document.querySelector('nav').getBoundingClientRect().top : innerHeight;
+        const phone = innerWidth <= 760, bar = document.querySelector(phone ? '.store-bar' : '.store .menu-nav'), top = document.querySelector('.toolbar').getBoundingClientRect(), edge = phone ? bar.getBoundingClientRect() : top, low = phone ? document.querySelector('nav').getBoundingClientRect().top : innerHeight;
         const inView = node => { const box = node.getBoundingClientRect(); return box.top >= edge.bottom - 0.5 && box.bottom <= low + 0.5; };
         return {
           sections: [...document.querySelectorAll('[data-list=menu] .menu-section')].map(section => [section.querySelector(':scope > h4').textContent, [...section.querySelectorAll('[data-item-id]')].map(node => node.dataset.itemId)]),
-          bar: [bar.checkVisibility(), getComputedStyle(bar).position, Math.round(edge.top - document.querySelector('.toolbar').getBoundingClientRect().bottom), bar.getAttribute('role'), bar.getAttribute('aria-label'), [...bar.querySelectorAll('button')].map(button => button.textContent)],
+          bar: [bar.checkVisibility(), getComputedStyle(bar).position, phone ? bar.nextElementSibling?.matches('[data-list=menu]') && edge.top >= document.querySelector('.store .tiles').getBoundingClientRect().bottom && edge.bottom <= document.querySelector('.menu-section > h4').getBoundingClientRect().top : Math.round(bar.getBoundingClientRect().top - document.querySelector('.store .info').getBoundingClientRect().bottom) > 0, bar.getAttribute('role'), bar.getAttribute('aria-label'), [...bar.querySelectorAll('button')].map(button => button.textContent)],
           first: inView(document.querySelector('[data-list=menu] [data-item-id] .record-title')),
+          stuck: !phone || Math.abs(edge.top - top.bottom) < 0.5,
           focus: document.activeElement.dataset.menuSection ?? null,
           shown: [...document.querySelectorAll('[data-list=menu] .menu-section')].map(section => inView(section.querySelector(':scope > h4')) && inView(section.querySelector('[data-item-id] .record-title')))
         };
@@ -188,16 +228,16 @@ async function steps(t) {
       const start = await look(), jumps = [];
       for (const [i, [name]] of [...menu.entries()].reverse()) {
         if (!start.bar[5].includes(name)) { jumps.push(false); continue; }
-        await page.locator('.store-bar [data-jump="' + name + '"]').click();
+        await page.locator((width === 390 ? '.store-bar' : '.store .menu-nav') + ' [data-jump="' + name + '"]').click();
         await page.evaluate(() => new Promise(done => { requestAnimationFrame(() => requestAnimationFrame(done)); }));
         const now = await look();
-        jumps.push(now.focus === name && now.shown[i] === true);
+        jumps.push(now.focus === name && now.shown[i] === true && now.stuck);
       }
-      sectioned.push(same(start.sections, menu) && menu.length >= 3 && same(start.bar, [true, 'fixed', 0, 'navigation', 'Menu sections', menu.map(([name]) => name)]) && start.first && jumps.length === menu.length && jumps.every(Boolean));
+      sectioned.push(same(start.sections, menu) && menu.length >= 3 && same(start.bar, [true, 'sticky', true, 'navigation', 'Menu sections', menu.map(([name]) => name)]) && start.first && jumps.length === menu.length && jumps.every(Boolean));
     }
   }
   await size(1280);
-  check('At 1280 and 390 px, a restaurant page shows its menu in named sections in the App’s order, each with its heading and exactly the App’s dishes of that section; a bar fixed under the top bar has a button for each section in the same order, each of which brings its section’s heading and first dish into view and focuses the heading; the first dish is in view without scrolling', sectioned.length === 2 * fixture.restaurants.length && sectioned.every(Boolean));
+  check('At 1280 and 390 px, a restaurant page shows its menu in named sections in the App’s order, each with its heading and exactly the App’s dishes of that section; at 390 a bar directly above the first section, which stays under the top bar on the way down, and at 1280 the left column under the restaurant’s details, has a button for each section in the same order, each of which brings its section’s heading and first dish into view and focuses the heading; the first dish is in view without scrolling', sectioned.length === 2 * fixture.restaurants.length && sectioned.every(Boolean));
 
   const scales = () => page.evaluate(() => [...document.querySelectorAll('img[data-photo-id]')].filter(image => image.checkVisibility() && image.naturalWidth > 0).map(image => {
     const fit = getComputedStyle(image).objectFit, scale = fit === 'none' ? 1 : fit === 'cover' ? Math.max(image.clientWidth / image.naturalWidth, image.clientHeight / image.naturalHeight) : Infinity;
@@ -296,7 +336,7 @@ async function steps(t) {
     const picked = [await page.evaluate(() => document.activeElement.dataset.cuisine), await inView(), await pressed()];
     await refresh.click();
     await t.settled();
-    const kept = [await page.evaluate(() => document.activeElement.textContent), await page.locator('[data-cuisine][aria-pressed=true]').evaluate(node => { const row = node.closest('.chips').getBoundingClientRect(), box = node.getBoundingClientRect(); return box.left >= row.left - 0.5 && box.right <= row.right + 0.5; })];
+    const kept = [await page.evaluate(() => document.activeElement.getAttribute('aria-label') || document.activeElement.textContent), await page.locator('[data-cuisine][aria-pressed=true]').evaluate(node => { const row = node.closest('.chips').getBoundingClientRect(), box = node.getBoundingClientRect(); return box.left >= row.left - 0.5 && box.right <= row.right + 0.5; })];
     await chip(last).focus();
     await page.keyboard.press('Space');
     await t.settled();
@@ -309,11 +349,11 @@ async function steps(t) {
     await sort.focus();
     await page.keyboard.press('r');
     await t.settled();
-    const sortedBy = [await sort.inputValue(), await page.evaluate(() => document.activeElement.dataset.field), same(await ids(), sorted(await find(), await sort.inputValue()).map(r => r.id))];
+    const sortedBy = [await valueOf(sort), await page.evaluate(() => document.activeElement.dataset.field), same(await ids(), sorted(await find(), await valueOf(sort)).map(r => r.id))];
     await sortBy('returned');
     keys.push(seen.length === cuisines.length + 1 && seen.every(([, ok]) => ok) && rings.length === cuisines.length && rings.every(Boolean) && same(picked, [last, true, [last]]) && same(kept, ['Refresh', true]) && same(now, ['true', true]) && same(sortedBy, ['rating', 'sort', true]));
   }
-  check('By keyboard, the chips, Open now and the sort work, focus stays on the control, and the focused or chosen chip, with its whole focus outline, is completely in view at 390 and 320 px, also after Refresh', same(keys, [true, true]));
+  check('By keyboard, the chips, Open now and the sort work (a letter picks the next sort that starts with it, as the select did), focus stays on the control, and the focused or chosen chip, with its whole focus outline, is completely in view at 390 and 320 px, also after Refresh', same(keys, [true, true]));
   await size(1280);
 
   await nav('Restaurants');
@@ -351,7 +391,7 @@ async function steps(t) {
     return [!!node && node.checkVisibility(), !!node && !node.closest('main, .window') && [...node.querySelectorAll('button')].map(button => button.textContent).join() + '|' + node.querySelector('p').textContent, !!node && node.getBoundingClientRect().top >= main.bottom - 0.5];
   });
   const goTo = { restaurants: () => nav('Restaurants'), restaurant: () => choose('r-1'), orders: () => nav('Orders'), order: async () => { await nav('Orders'); await page.locator('[data-order-id=o-10]').click(); await page.locator('article[data-order=o-10]').waitFor(); await t.settled(); }, account: () => nav('Account') };
-  const text = 'Restaurants,Orders,Account|Plateway is a fictional delivery service. Its restaurants, dishes and orders aren’t real.';
+  const text = 'Restaurants,Orders,Account|Plateway is a fictional delivery service. Its restaurant names, allergens, options, orders and people are invented. Its menus and prices were observed on real store pages and on archived copies of them, with four exceptions: four dishes had no printed price, seventeen dishes were priced at some point only in a two-for offer, 39 dishes only with Pickup chosen, and six dishes have invented prices for part of the time (seven changes). Other prices before a store’s first page are carried back from it.';
   for (const width of [1280, 761, 760, 390]) {
     await size(width);
     for (const go of Object.values(goTo)) { await go(); feet.push(same((await foot()).slice(0, width > 760 ? 3 : 2), width > 760 ? [true, text, true] : [false, text])); }
@@ -373,16 +413,16 @@ async function steps(t) {
 
   const bar = page.locator('.store-bar'), barred = [];
   const free = () => page.evaluate(() => {
-    const bottom = document.querySelector('.store-bar').getBoundingClientRect().bottom, node = document.activeElement, box = node.getBoundingClientRect();
+    const bar = document.querySelector('.store-bar'), bottom = (bar.checkVisibility() ? bar : document.querySelector('.toolbar')).getBoundingClientRect().bottom, node = document.activeElement, box = node.getBoundingClientRect();
     return box.top >= bottom - 0.5 && node.contains(document.elementFromPoint(box.left + box.width / 2, box.top + Math.min(box.height / 2, 10)));
   });
   for (const width of [1280, 761]) {
     await size(width, 700);
     await nav('Restaurants');
     await choose('r-1');
-    const shape = await bar.evaluate(node => { const box = node.getBoundingClientRect(), menu = document.querySelector('nav').getBoundingClientRect(), top = document.querySelector('.toolbar').getBoundingClientRect(); return [node.checkVisibility(), getComputedStyle(node).position, Math.round(box.top - top.bottom), Math.round(box.left - menu.right), Math.round(box.right - innerWidth), Math.round(box.height), node.textContent, node.getAttribute('aria-hidden'), node.getAttribute('role')]; });
-    barred.push(same(shape, [true, 'fixed', 0, 0, 0, 57, sectionsOf('r-1').join(''), null, 'navigation']));
-    barred.push(await page.evaluate(() => { const bottom = document.querySelector('.store-bar').getBoundingClientRect().bottom; return ['.crumb', '[data-page-heading]'].every(selector => document.querySelector(selector).getBoundingClientRect().top >= bottom); }));
+    const shape = await page.evaluate(() => { const side = document.querySelector('.store .menu-nav'), box = side.getBoundingClientRect(), info = document.querySelector('.store .info').getBoundingClientRect(), main = document.querySelector('.store-main').getBoundingClientRect(); return [side.checkVisibility(), getComputedStyle(side).position, box.top >= info.bottom && box.right <= main.left, [...side.querySelectorAll('[data-jump]')].map(node => node.textContent).join(''), side.getAttribute('aria-label'), side.getAttribute('role'), document.querySelector('.store-bar').checkVisibility()]; });
+    barred.push(same(shape, [true, 'sticky', true, sectionsOf('r-1').join(''), 'Menu sections', 'navigation', false]));
+    barred.push(await page.evaluate(() => { const bottom = document.querySelector('.toolbar').getBoundingClientRect().bottom; return ['.crumb', '[data-page-heading]'].every(selector => document.querySelector(selector).getBoundingClientRect().top >= bottom); }));
     const stops = [];
     await page.locator('[data-action=all-restaurants]').focus();
     for (let i = 0; i < 30; i += 1) {
@@ -403,26 +443,65 @@ async function steps(t) {
     await page.locator('#status[data-error=true]').waitFor();
     await t.settled();
     await t.release();
-    barred.push(await page.evaluate(() => { const bottom = document.querySelector('.store-bar').getBoundingClientRect().bottom, box = document.getElementById('status').getBoundingClientRect(); return box.top >= bottom - 0.5 && document.elementFromPoint(box.left + 40, box.top + box.height / 2) === document.getElementById('status'); }));
+    barred.push(await page.evaluate(() => { const bottom = document.querySelector('.toolbar').getBoundingClientRect().bottom, box = document.getElementById('status').getBoundingClientRect(); return box.top >= bottom - 0.5 && document.elementFromPoint(box.left + 40, box.top + box.height / 2) === document.getElementById('status'); }));
     await refresh.click();
     await t.settled();
     await page.locator('[data-action=open-cart]').click();
     await page.locator('.window[open]').waitFor();
-    barred.push(await page.evaluate(() => { const panel = document.querySelector('.window[open]').getBoundingClientRect(), bar = document.querySelector('.store-bar').getBoundingClientRect(); return document.querySelector('.window[open]').contains(document.elementFromPoint(panel.left + 20, bar.top + bar.height / 2)); }));
+    barred.push(await page.evaluate(() => { const panel = document.querySelector('.window[open]').getBoundingClientRect(), side = document.querySelector('.store .menu-nav').getBoundingClientRect(), y = Math.max(panel.top + 20, side.top + 10); return document.querySelector('.window[open]').contains(document.elementFromPoint(panel.left + 20, y)); }));
     await page.locator('[data-action=close-window]').click();
     await back();
   }
+  await t.open('[data-restaurant-id]');
   for (const width of [760, 390]) {
     await size(width);
     await nav('Restaurants');
     await choose('r-1');
-    const shape = await bar.evaluate(node => { const box = node.getBoundingClientRect(), top = document.querySelector('.toolbar').getBoundingClientRect(); return [node.checkVisibility(), getComputedStyle(node).position, Math.round(box.top - top.bottom), Math.round(box.left), Math.round(box.right - innerWidth), Math.round(box.height), node.textContent, document.documentElement.scrollWidth <= innerWidth]; });
-    barred.push(same(shape, [true, 'fixed', 0, 0, 0, 57, sectionsOf('r-1').join(''), true]));
-    barred.push(await page.evaluate(() => { const bottom = document.querySelector('.store-bar').getBoundingClientRect().bottom; return ['.crumb', '[data-page-heading]'].every(selector => document.querySelector(selector).getBoundingClientRect().top >= bottom); }));
+    const shape = await bar.evaluate(node => { const box = node.getBoundingClientRect(), top = document.querySelector('.toolbar').getBoundingClientRect(); return [node.checkVisibility(), getComputedStyle(node).position, box.top > top.bottom, Math.round(box.left), Math.round(box.right - innerWidth), Math.round(box.height), node.textContent, document.documentElement.scrollWidth <= innerWidth]; });
+    barred.push(same(shape, [true, 'sticky', true, 0, 0, 57, sectionsOf('r-1').join(''), true]));
+    barred.push(await page.evaluate(() => {
+      const box = selector => document.querySelector(selector).getBoundingClientRect(), order = ['.toolbar', '.crumb', '.store > img', '[data-page-heading]', '.tiles', '.menu-find', '.store-bar', '.menu-section > h4'].map(box);
+      return order.every((part, i) => i === 0 || part.top >= order[i - 1].bottom - 0.5) && order.at(-1).top - order.at(-2).bottom <= 20;
+    }));
+    const clear = () => page.evaluate(() => {
+      const bar = document.querySelector('.store-bar'), node = document.activeElement, box = node.getBoundingClientRect(), after = !bar.contains(node) && !!(bar.compareDocumentPosition(node) & Node.DOCUMENT_POSITION_FOLLOWING);
+      const top = (after ? bar : document.querySelector('.toolbar')).getBoundingClientRect().bottom, hit = document.elementFromPoint(Math.min(Math.max(box.left + box.width / 2, 1), innerWidth - 1), box.top + Math.min(box.height / 2, 10));
+      return box.top >= top - 0.5 && box.top < document.querySelector('nav').getBoundingClientRect().top && node.contains(hit);
+    });
+    const walked = [], names = [];
+    await page.locator('[data-action=all-restaurants]').focus();
+    for (let i = 0; i < 40; i += 1) { await page.keyboard.press('Tab'); walked.push(await clear()); names.push(await page.evaluate(() => document.activeElement.dataset.field ?? (document.activeElement.dataset.jump ? 'jump' : document.activeElement.dataset.itemId ? 'dish' : document.activeElement.localName))); }
+    for (let i = 0; i < 39; i += 1) { const before = await page.evaluate(() => [scrollY, !!document.activeElement.dataset.jump]); await page.keyboard.press('Shift+Tab'); walked.push(await clear() && (!before[1] || await page.evaluate(([y]) => !document.activeElement.dataset.jump || scrollY === y, before))); }
+    barred.push(walked.length === 79 && walked.every(Boolean), same([...new Set(names)], ['summary', 'menu-search', 'jump', 'dish']));
+    const under = () => page.evaluate(() => { const box = selector => document.querySelector(selector).getBoundingClientRect(), parts = [...(document.querySelector('#status[data-error=true]') ? ['#status'] : []), '.store-bar']; return parts.every((selector, i) => Math.abs(box(selector).top - box(i ? parts[i - 1] : '.toolbar').bottom) < 0.5 && document.querySelector(selector).contains(document.elementFromPoint(40, box(selector).top + box(selector).height / 2))); });
+    await page.evaluate(() => scrollTo(0, 2000));
+    barred.push(await under());
+    const nth = 14, dishes = page.locator('[data-list=menu] [data-item-id]'), top = () => dishes.nth(nth).evaluate(card => card.getBoundingClientRect().top);
+    const below = (offset, focus) => dishes.nth(nth).evaluate((card, [by, focused]) => { if (focused) card.focus({ preventScroll: true }); scrollBy(0, card.getBoundingClientRect().top - document.querySelector('.store-bar').getBoundingClientRect().bottom - by); }, [offset, focus]);
+    const failing = async press => { await t.failNextDiscovery(); await press(); await page.locator('#status[data-error=true]').waitFor(); await t.settled(); await t.release(); };
+    const before = await top();
+    await failing(() => refresh.click());
+    barred.push(Math.abs(await top() - before) < 0.5, await under());
+    await refresh.evaluate(node => node.click());
+    await t.settled();
+    await below(-30, false);
+    await dishes.nth(nth).click();
+    await page.locator('.window[open] [data-dish]').waitFor();
+    await t.settled();
+    await page.locator('[data-action=close-window]').click();
+    await t.settled();
+    const focused = () => dishes.nth(nth).evaluate(card => card === document.activeElement);
+    barred.push(await page.locator('.window[open]').count() === 0 && await focused() && await clear());
+    await below(15, true);
+    barred.push(await clear());
+    await failing(() => refresh.evaluate(node => node.click()));
+    barred.push(await focused() && await clear(), await under());
+    await refresh.evaluate(node => node.click());
+    await t.settled();
     await back();
   }
   await size(1280);
-  check('At every width, a restaurant page has a bar fixed under the top bar with a button for each section of its menu; it covers no heading, focused control, error or cart panel', barred.length === 14 && barred.every(Boolean));
+  check('From 761 px, a restaurant page has its menu sections in the left column under the restaurant’s details, and up to 760 px a bar under the photo, the name, the delivery box and the menu’s search, directly above the first section, which stays under the top bar, and under an error there, when the page scrolls, with a button for each section of its menu; neither covers a heading, a focused control, an error or the cart panel', barred.length === 32 && barred.every(Boolean));
 
   const ax = async () => {
     const cdp = await page.context().newCDPSession(page), { root } = await cdp.send('DOM.getDocument'), { nodeId } = await cdp.send('DOM.querySelector', { nodeId: root.nodeId, selector: '[data-hours] summary' });
@@ -457,7 +536,7 @@ async function steps(t) {
   await choose('r-1');
   folds.push(same((await hours()).slice(0, 2), [false, true]), await page.locator('.info .hours-list .metadata-line:visible').count() === 7);
   await back();
-  check('On a phone, the opening hours are folded, also for a closed restaurant, so the fee box and the menu come first; the fold opens and closes by keyboard, says whether it is open, and stays as it was after a Refresh; on desktop the hours are listed in the narrow column', folds.length === 11 && folds.every(Boolean));
+  check('On a phone, the opening hours are folded, on every restaurant page, so the fee box and the menu come first; the fold opens and closes by keyboard, says whether it is open, and stays as it was after a Refresh; on desktop the hours are listed in the narrow column', folds.length === 11 && folds.every(Boolean));
 
   const unserved = [], saffron = byId(fixture.restaurants, 'r-6');
   const arrive = async (hash, ready) => { await page.goto('about:blank'); await page.goto(t.host.url + '/' + hash); await page.locator(ready).first().waitFor(); await t.settled(); };

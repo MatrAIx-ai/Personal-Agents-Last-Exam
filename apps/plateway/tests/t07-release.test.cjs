@@ -27,7 +27,7 @@ test('T07 a paused restaurant at release cancels with a full refund', () => {
   f.event(ev('restaurant.status_changed', '2026-12-04T12:00:00-05:00', { restaurant_id: 'r-1', status: 'paused' }));
   tick(f, '2026-12-04T12:30:00-05:00');
   const o = order(f);
-  assert.deepEqual([o.status, o.cancellation.reason, o.refunded_cents, o.cancellation.at], ['cancelled', 'closed_at_release', 1957, '2026-12-04T12:25:00-05:00']);
+  assert.deepEqual([o.status, o.cancellation.reason, o.refunded_cents, o.cancellation.at], ['cancelled', 'closed_at_release', 2017, '2026-12-04T12:25:00-05:00']);
 });
 
 test('T07 a closed restaurant at release cancels with a full refund', () => {
@@ -57,7 +57,7 @@ test('T07 an unavailable line at release is removed and refunded; all lines unav
   const g = scheduled();
   g.event(ev('menu_item.availability_changed', '2026-12-04T12:10:00-05:00', { item_id: 'mi-1', available: false }));
   tick(g, '2026-12-04T12:25:00-05:00');
-  assert.deepEqual([order(g).status, order(g).cancellation.reason, order(g).refunded_cents], ['cancelled', 'unavailable_at_release', 1957]);
+  assert.deepEqual([order(g).status, order(g).cancellation.reason, order(g).refunded_cents], ['cancelled', 'unavailable_at_release', 2017]);
 });
 
 test('T07 one event after both the release and its 20-minute limit cancels once with one refund equal to the charge', () => {
@@ -65,6 +65,22 @@ test('T07 one event after both the release and its 20-minute limit cancels once 
   tick(f, '2026-12-04T12:50:00-05:00');
   const o = stored(f);
   assert.deepEqual([o.status, o.cancellation.reason, o.cancellation.at, o.refunds.length, o.refunds[0].amount_cents],
-    ['cancelled', 'not_accepted', '2026-12-04T12:45:00-05:00', 1, 1957]);
+    ['cancelled', 'not_accepted', '2026-12-04T12:45:00-05:00', 1, 2017]);
   assert.deepEqual(kinds(f), ['notice.order_placed', 'notice.order_cancelled']);
+});
+
+test('T07 a dish that leaves the menu before release is removed and refunded; the last such line cancels', () => {
+  const f = scheduled({ items: [['mi-1', ['op-1']], ['mi-2', []]] });
+  f.event(ev('menu_item.listing_changed', '2026-12-04T12:10:00-05:00', { item_id: 'mi-1', listed: false }));
+  tick(f, '2026-12-04T12:25:00-05:00');
+  const o = order(f);
+  assert.equal(o.status, 'submitted');
+  assert.deepEqual(o.lines.map(l => [l.id, l.removed, l.removed_reason]), [['ol-1', true, 'release'], ['ol-2', false, null]]);
+  assert.deepEqual(o.refunds.map(r => [r.amount_cents, r.reason, r.line_id]), [[656, 'line_removed_at_release', 'ol-1']]);
+  assert.deepEqual(kinds(f), ['notice.order_placed', 'notice.item_refunded']);
+  const g = scheduled();
+  g.event(ev('menu_item.listing_changed', '2026-12-04T12:10:00-05:00', { item_id: 'mi-1', listed: false }));
+  tick(g, '2026-12-04T12:25:00-05:00');
+  assert.deepEqual([order(g).status, order(g).cancellation.reason, order(g).refunded_cents], ['cancelled', 'unavailable_at_release', 2017]);
+  assert.deepEqual(kinds(g), ['notice.order_placed', 'notice.order_cancelled']);
 });

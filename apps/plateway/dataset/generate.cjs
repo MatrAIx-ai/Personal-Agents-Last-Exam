@@ -1,6 +1,8 @@
 'use strict';
 const fs = require('node:fs');
 const { fixture } = require('../tests/harness.cjs');
+const { REGULARS, PLACEHOLDER, dishesOf } = require('../dev/catalogue.cjs');
+const observed = require('./observed.cjs');
 const { ms, toIso, isOpen, MINUTE } = require('../src/time.cjs');
 const lib = require('./lib.cjs');
 const feedback = require('./feedback.cjs');
@@ -28,21 +30,28 @@ const PREFERENCES = {
 const FAVORITES = new Set(['mi-1', 'mi-2', 'mi-9', 'mi-11', 'mi-13', 'mi-19', 'mi-20', 'mi-22', 'mi-26', 'mi-28', 'mi-30', 'mi-31', 'mi-33']);
 const TIPS = { lunch: [200, 250, 300, 300, 350], dinner: [300, 400, 500, 500, 600, 700], brunch: [200, 300, 300, 400], late: [400, 500, 500, 600] };
 const LABELS = { home: ['For Sam', 'Sam', 'For Alex', 'Alex', 'Kids', 'Grandma', 'Guest', 'Lunch tomorrow'], office: ['For Priya', 'Priya', 'Mina', 'For Dev', 'Carlos'] };
-const PRICE_CHANGES = [
-  ['2025-04-01', 'mi-19', 1250, 1295], ['2025-04-01', 'mi-20', 1350, 1395], ['2025-04-01', 'mi-22', 750, 795],
-  ['2025-09-02', 'mi-1', 1250, 1295], ['2025-09-02', 'mi-2', 1395, 1450], ['2025-09-02', 'mi-6', 425, 450],
-  ['2026-01-05', 'mi-31', 1650, 1695], ['2026-01-05', 'mi-35', 1850, 1895],
-  ['2026-03-02', 'mi-7', 1295, 1350], ['2026-03-02', 'mi-8', 1550, 1595], ['2026-03-02', 'mi-9', 1050, 1095],
-  ['2026-06-01', 'mi-25', 395, 425], ['2026-06-01', 'mi-28', 495, 525], ['2026-06-01', 'mi-30', 450, 475],
-  ['2026-09-08', 'mi-13', 1595, 1650], ['2026-09-08', 'mi-14', 1150, 1195],
-  ['2026-12-01', 'mi-13', 1650, 1695], ['2026-12-01', 'mi-26', 895, 925],
+const SYNTHETIC_PRICE_CHANGES = [
+  ['2026-06-01', 'mi-25', 650, 690], ['2026-06-01', 'mi-28', 950, 990], ['2026-06-01', 'mi-30', 475, 500],
+  ['2026-09-08', 'mi-13', 2295, 2395], ['2026-09-08', 'mi-14', 1525, 1595],
+  ['2026-12-10', 'mi-13', 2395, 2495], ['2026-12-10', 'mi-26', 1090, 1150],
 ];
-const AVAILABILITY = [
+const MENUS = lib.read('dataset/menus.json');
+const OBSERVED = observed.context(MENUS, dishesOf(MENUS).map(d => d.id));
+const OBSERVED_PRICE_CHANGES = OBSERVED.changes;
+const PRICE_CHANGES = [...SYNTHETIC_PRICE_CHANGES, ...OBSERVED_PRICE_CHANGES].sort((a, b) => a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : 0);
+const SYNTHETIC_AVAILABILITY = [
   ['2025-10-18', '17:30', 'mi-15', false], ['2025-10-19', '10:45', 'mi-15', true],
   ['2025-12-12', '12:40', 'mi-35', false], ['2025-12-13', '10:30', 'mi-35', true],
   ['2026-03-14', '10:15', 'mi-28', false], ['2026-03-15', '06:30', 'mi-28', true],
   ['2026-11-12', '16:30', 'mi-12', false], ['2026-11-27', '16:00', 'mi-12', true],
 ];
+const AVAILABILITY = [...SYNTHETIC_AVAILABILITY].sort((a, b) => a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : 0);
+const OBSERVED_LISTING = OBSERVED.flips;
+const OBSERVED_HOURS = OBSERVED.hours;
+const OBSERVED_RATINGS = OBSERVED.ratings;
+const OBSERVED_DESCRIPTIONS = OBSERVED.descriptions.map(([date, item, was, now]) => [date, item, was ?? PLACEHOLDER, now ?? PLACEHOLDER]);
+const OBSERVED_SECTIONS = OBSERVED.sections;
+const OBSERVED_NAMES = OBSERVED.names;
 const PAUSES = [
   ['2025-03-14', '18:30', '2025-03-15', '10:30', 'r-1', 'Short-staffed tonight'],
   ['2025-08-05', '10:00', '2025-08-12', '11:00', 'r-3', 'Closed for a kitchen renovation'],
@@ -127,6 +136,12 @@ function catalogEvents() {
   for (const [date, item_id, , price_cents] of PRICE_CHANGES) events.push({ at: localIso(date, 6 * 60), operation: 'menu_item.price_changed', payload: { item_id, price_cents } });
   const clock = hhmm => Number(hhmm.slice(0, 2)) * 60 + Number(hhmm.slice(3));
   for (const [date, hhmm, item_id, available] of AVAILABILITY) events.push({ at: localIso(date, clock(hhmm)), operation: 'menu_item.availability_changed', payload: { item_id, available } });
+  for (const [date, item_id, listed] of OBSERVED_LISTING) events.push({ at: localIso(date, 6 * 60), operation: 'menu_item.listing_changed', payload: { item_id, listed } });
+  for (const [date, item_id, , description] of OBSERVED_DESCRIPTIONS) events.push({ at: localIso(date, 6 * 60), operation: 'menu_item.description_changed', payload: { item_id, description } });
+  for (const [date, item_id, , section] of OBSERVED_SECTIONS) events.push({ at: localIso(date, 6 * 60), operation: 'menu_item.section_changed', payload: { item_id, section } });
+  for (const [date, item_id, , name] of OBSERVED_NAMES) events.push({ at: localIso(date, 6 * 60), operation: 'menu_item.renamed', payload: { item_id, name } });
+  for (const [date, restaurant_id, , hours] of OBSERVED_HOURS) events.push({ at: localIso(date, 6 * 60), operation: 'restaurant.hours_changed', payload: { restaurant_id, hours } });
+  for (const [date, restaurant_id, , rating] of OBSERVED_RATINGS) events.push({ at: localIso(date, 6 * 60), operation: 'restaurant.rating_changed', payload: { restaurant_id, rating } });
   for (const [fromDate, from, toDate, to, restaurant_id, reason] of PAUSES) {
     events.push({ at: localIso(fromDate, clock(from)), operation: 'restaurant.status_changed', payload: { restaurant_id, status: 'paused', reason } });
     events.push({ at: localIso(toDate, clock(to)), operation: 'restaurant.status_changed', payload: { restaurant_id, status: 'open' } });
@@ -145,6 +160,18 @@ function baseSeed(reference) {
   for (const [, item, before] of PRICE_CHANGES) if (!seen.has(item)) { seen.add(item); base.dishes.find(d => d.id === item).price_cents = before; }
   const flipped = new Set();
   for (const [, , item, available] of AVAILABILITY) if (!flipped.has(item)) { flipped.add(item); base.dishes.find(d => d.id === item).available = !available; }
+  const relisted = new Set();
+  for (const [, item, listed] of OBSERVED_LISTING) if (!relisted.has(item)) { relisted.add(item); base.dishes.find(d => d.id === item).listed = !listed; }
+  const described = new Set();
+  for (const [, item, before] of OBSERVED_DESCRIPTIONS) if (!described.has(item)) { described.add(item); base.dishes.find(d => d.id === item).description = before; }
+  const sectioned = new Set();
+  for (const [, item, before] of OBSERVED_SECTIONS) if (!sectioned.has(item)) { sectioned.add(item); base.dishes.find(d => d.id === item).section = before; }
+  const renamed = new Set();
+  for (const [, item, before] of OBSERVED_NAMES) if (!renamed.has(item)) { renamed.add(item); base.dishes.find(d => d.id === item).name = before; }
+  const timed = new Set();
+  for (const [, id, before] of OBSERVED_HOURS) if (!timed.has(id)) { timed.add(id); base.restaurants.find(r => r.id === id).hours = structuredClone(before); }
+  const rated = new Set();
+  for (const [, id, before] of OBSERVED_RATINGS) if (!rated.has(id)) { rated.add(id); base.restaurants.find(r => r.id === id).rating = before ? { ...before } : null; }
   for (const r of base.restaurants) Object.assign(r, { paused: false, pause_reason: null });
   return base;
 }
@@ -188,8 +215,8 @@ function simulate() {
   const projected = (at, id) => { f.setNow(at); return f.call('plateway.orders.get', { order_id: id }).order.status; };
   const cancel = (at, id) => holder(at, 'plateway.orders.cancel.confirm', { order_id: id });
 
-  function chooseLines(data, rid, kind, r, address) {
-    const menu = data.dishes.filter(d => d.restaurant_id === rid && d.available);
+  function chooseLines(data, rid, kind, r, address, at) {
+    const menu = data.dishes.filter(d => d.restaurant_id === rid && d.listed !== false && d.available && Object.hasOwn(REGULARS, d.id) && OBSERVED.orderable(d.id, at));
     const draw = (list, n) => {
       const pool = [...list], out = [];
       while (out.length < n && pool.length) { const d = r.weighted(pool.map(x => [x, FAVORITES.has(x.id) ? 3 : 1])); out.push(d); pool.splice(pool.indexOf(d), 1); }
@@ -318,7 +345,7 @@ function simulate() {
     });
     if (!options.length) return;
     const rid = r.weighted(options);
-    const lines = chooseLines(data, rid, occ.kind, r, address);
+    const lines = chooseLines(data, rid, occ.kind, r, address, at);
     const stale = data.cart.lines.map(l => l.id), added = [];
     let minute = 0;
     const later = run => schedule(t + minute * MINUTE, run);
@@ -375,6 +402,10 @@ function check(base, log, end, reference) {
   expect(common.length === 0, 'no receipt label is on more than a third of the labelled lines: ' + common.join(', '));
   const repeated = feedback.repeated(end);
   expect(repeated.length === 0, 'no kind of rating text is used more than ' + feedback.MAX_REPEAT + ' times (' + feedback.MAX_NEGATIVE + ' for one or two stars) and no rating text more than ' + feedback.MAX_TEXT + ' times: ' + repeated.join(', '));
+  const owners = new Set(OBSERVED.earlier);
+  expect(SYNTHETIC_PRICE_CHANGES.every(([, id]) => !owners.has(reference.dishes.find(d => d.id === id).restaurant_id)), 'no synthetic price change on a restaurant with an earlier observation');
+  const unlisted = end.orders.flatMap(o => o.lines.filter(l => !OBSERVED.orderable(l.item_id, o.placed_at)).map(l => o.id + ' ' + l.item_id));
+  expect(unlisted.length === 0, 'no order has a dish before the observed menus list it: ' + unlisted.join(', '));
   const atReference = lib.replay(base, log.steps, REFERENCE).data;
   expect(JSON.stringify(catalog(atReference)) === JSON.stringify(catalog(reference)), 'at the fixture clock the account and catalog equal the fixture');
   return problems;
@@ -402,4 +433,4 @@ function main() {
 }
 
 if (require.main === module) main();
-module.exports = { build, SEED, VERSION, AWAY, NO_DELIVERY, HOLIDAYS, PRICE_CHANGES, AVAILABILITY, PAUSES, catalog };
+module.exports = { build, SEED, VERSION, AWAY, NO_DELIVERY, HOLIDAYS, PRICE_CHANGES, SYNTHETIC_PRICE_CHANGES, OBSERVED_PRICE_CHANGES, OBSERVED, AVAILABILITY, SYNTHETIC_AVAILABILITY, OBSERVED_LISTING, OBSERVED_HOURS, OBSERVED_RATINGS, OBSERVED_DESCRIPTIONS, OBSERVED_SECTIONS, OBSERVED_NAMES, PAUSES, catalog };

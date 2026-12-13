@@ -3,7 +3,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const { fixture } = require('./harness.cjs');
 const { baseSeed, deliveredOrder, week } = require('./seeds.cjs');
-const { totals } = require('../src/pricing.cjs');
+const { totals, servicePercent, SERVICE_PERCENT, SERVICE_PERCENT_BEFORE, SERVICE_PERCENT_FROM } = require('../src/pricing.cjs');
 const { isOpen, toIso, ms } = require('../src/time.cjs');
 const plugin = require('../plugin.cjs');
 const binding = require('../fixtures/binding.json');
@@ -41,12 +41,24 @@ test('T02 the seed schema rejects an allergen outside the nine and a missing see
 });
 
 test('T02 totals follow the fee and tax rules, rounded half up', () => {
-  const t = totals([{ subtotal_cents: 607 }, { subtotal_cents: 607 }], 299, 200);
-  assert.deepEqual(t, { subtotal_cents: 1214, tax_cents: 98, service_cents: 146, small_order_cents: 0, delivery_cents: 299, tip_cents: 200, total_cents: 1957 });
-  assert.equal(totals([{ subtotal_cents: 1199 }], 0, 0).small_order_cents, 249);
-  assert.equal(totals([{ subtotal_cents: 1200 }], 0, 0).small_order_cents, 0);
-  assert.equal(totals([{ subtotal_cents: 1213 }], 0, 0).service_cents, 146);
-  assert.equal(totals([{ subtotal_cents: 1212 }], 0, 0).service_cents, 145);
+  const now = '2026-12-04T11:30:00-05:00';
+  const t = totals([{ subtotal_cents: 607 }, { subtotal_cents: 607 }], 299, 200, now);
+  assert.deepEqual(t, { subtotal_cents: 1214, tax_cents: 98, service_cents: 206, small_order_cents: 0, delivery_cents: 299, tip_cents: 200, total_cents: 2017 });
+  assert.equal(totals([{ subtotal_cents: 1199 }], 0, 0, now).small_order_cents, 249);
+  assert.equal(totals([{ subtotal_cents: 1200 }], 0, 0, now).small_order_cents, 0);
+  assert.equal(totals([{ subtotal_cents: 1250 }], 0, 0, now).service_cents, 213);
+  assert.equal(totals([{ subtotal_cents: 1249 }], 0, 0, now).service_cents, 212);
+  assert.throws(() => totals([{ subtotal_cents: 1250 }], 0, 0), /needs the time/);
+});
+
+test('T02 the service fee follows the rate each store page published, at the date between the copies', () => {
+  assert.equal(SERVICE_PERCENT_FROM, '2026-09-04T06:00:00-04:00');
+  assert.equal(servicePercent('2026-09-04T05:59:59-04:00'), SERVICE_PERCENT_BEFORE);
+  assert.equal(servicePercent(SERVICE_PERCENT_FROM), SERVICE_PERCENT);
+  assert.equal(servicePercent('2025-01-01T00:00:00-05:00'), 15);
+  assert.equal(servicePercent('2026-12-31T23:59:59-05:00'), 17);
+  assert.equal(totals([{ subtotal_cents: 3500 }], 0, 0, '2026-06-01T12:00:00-04:00').service_cents, 525);
+  assert.equal(totals([{ subtotal_cents: 3500 }], 0, 0, '2026-12-08T12:00:00-05:00').service_cents, 595);
 });
 
 test('T02 isOpen uses local wall time, including spans past midnight and DST days', () => {

@@ -16,6 +16,7 @@ const sender = require('../../infra/sender.cjs');
 const { runtimeDigest, hostRevision } = require('./digest.cjs');
 const { shots, settleImages, WIDTHS } = require('./gui.cjs');
 const { dedupe, shownName } = require('./dedupe.cjs');
+const { pick, refreshOf } = require('../../tests/web/shared.cjs');
 
 const read = file => JSON.parse(fs.readFileSync(file, 'utf8'));
 const versionOf = v => v.epoch + '.' + v.revision;
@@ -119,18 +120,18 @@ async function guiDemo(scratch, width) {
     await idle();
     await openRestaurant('r-1');
     await add('mi-3', 'Tom Yum Soup');
-    await add('mi-4', 'Fresh Spring Rolls');
+    await add('mi-4', 'Pan-fried Vegetable Dumplings');
     const orderId = await checkout('2.00');
     const afterPlace = await pSnap();
     const placedOrder = afterPlace.snapshot.data.orders.find(o => o.id === orderId);
-    await record({ name: 'plateway-order-placed', app: 'Plateway (GUI)', action: 'Add Tom Yum Soup and Fresh Spring Rolls at Basil Row, open the cart, go to checkout, tip $2.00, Preview total, Place order', expected: 'Local commit in Plateway: one order and a notice.order_placed entry in its notice log; nothing is sent yet, and Mail is empty',
+    await record({ name: 'plateway-order-placed', app: 'Plateway (GUI)', action: 'Add Tom Yum Soup and Pan-fried Vegetable Dumplings at Basil Row, open the cart, go to checkout, tip $2.00, Preview total, Place order', expected: 'Local commit in Plateway: one order and a notice.order_placed entry in its notice log; nothing is sent yet, and Mail is empty',
       check: async () => ({ 'the App holds the order, waiting for the restaurant, with both dishes and the $2.00 tip': placedOrder.status === 'submitted' && placedOrder.lines.map(l => l.item_id).join() === 'mi-3,mi-4' && placedOrder.tip_cents === 200, 'the only new notice is its placed notice': JSON.stringify(kinds(await pendingNow())) === '["notice.order_placed"]' && (await pendingNow())[0].order_id === orderId, 'Mail holds no message': (await mSnap()).snapshot.data.messages.length === 0, 'the page shows the order waiting for the restaurant': (await heading()) === 'Waiting for the restaurant' }),
       observed: { order_id: orderId, status: placedOrder.status, pending_notices: (await pendingNow()).map(n => n.id + ' ' + n.kind), mail_messages: (await mSnap()).snapshot.data.messages.length }, version: 'plateway ' + versionOf(afterPlace.version), show: 'article[data-order] [data-page-heading]', shows: 'the order\'s heading', text: 'Waiting for the restaurant' });
 
     let n = 0;
     const event = async (operation, when, extra = {}) => { const r = await plateInfra.call('env.apply_event', { expected_version: (await pSnap()).version, event: { event_id: 'mail-demo-e' + (++n), at: when, operation, payload: { order_id: orderId, ...extra } } }); assert.equal(r.status, 'committed'); return operation + ' ' + r.status; };
     const lifecycle = [await event('order.accepted', '2026-11-18T12:04:00-05:00'), await event('order.delayed', '2026-11-18T12:10:00-05:00', { estimated_delivery: '2026-11-18T12:50:00-05:00' }), await event('order.picked_up', '2026-11-18T12:25:00-05:00'), await event('order.delivered', '2026-11-18T12:45:00-05:00')];
-    await page.getByRole('button', { name: 'Refresh', exact: true }).click();
+    await refreshOf(page).click();
     await at('article[data-order="' + orderId + '"][data-status=delivered]').waitFor();
     await settled();
     const delivered = await pSnap();
@@ -141,7 +142,7 @@ async function guiDemo(scratch, width) {
     const soup = delivered.snapshot.data.orders.find(o => o.id === orderId).lines.find(l => l.item_id === 'mi-3');
     await at('[data-action=report-issue]').click();
     await at('[data-report-line="' + soup.id + '"]').check();
-    await at('[data-report-kind="' + soup.id + '"]').selectOption('missing');
+    await pick(at('[data-report-kind="' + soup.id + '"]'), 'missing');
     await at('[data-action=send-report]').click();
     await at('[data-flash]').filter({ hasText: 'Report sent' }).first().waitFor();
     await settled();
@@ -152,7 +153,7 @@ async function guiDemo(scratch, width) {
       observed: { refund: refund && { id: refund.id, line_id: refund.line_id, amount_cents: refund.amount_cents }, pending_notices: (await pendingNow()).map(x => x.id + ' ' + x.kind) }, version: 'plateway ' + versionOf(reported.version), show: page.locator('article[data-order] .metadata-line', { hasText: 'Reported item: Tom Yum Soup' }), shows: 'the refund row', text: 'Reported item: Tom Yum Soup' });
 
     await openRestaurant('r-1');
-    await add('mi-5', 'Mango Sticky Rice');
+    await add('mi-5', 'Ube Coconut Chia Pudding');
     const second = await checkout(null);
     await at('[data-action=cancel-order]').click();
     await at('[data-action=confirm-cancel]').waitFor();
@@ -163,7 +164,7 @@ async function guiDemo(scratch, width) {
     const cancelled = await pSnap();
     const pending = sender.pending(cancelled.snapshot);
     const secondOrder = cancelled.snapshot.data.orders.find(o => o.id === second);
-    await record({ name: 'plateway-cancelled', app: 'Plateway (GUI)', action: 'Order Mango Sticky Rice, then press Cancel order and Confirm cancellation', expected: 'A second order, cancelled with a full refund; notice.order_placed and notice.order_cancelled are written locally',
+    await record({ name: 'plateway-cancelled', app: 'Plateway (GUI)', action: 'Order Ube Coconut Chia Pudding, then press Cancel order and Confirm cancellation', expected: 'A second order, cancelled with a full refund; notice.order_placed and notice.order_cancelled are written locally',
       check: async () => ({ 'the App holds the second order cancelled with one full refund': secondOrder.status === 'cancelled' && secondOrder.refunds.length === 1 && secondOrder.refunds[0].amount_cents === secondOrder.charge.amount_cents, 'its placed and cancelled notices are added': JSON.stringify(kinds(pending).slice(-2)) === '["notice.order_placed","notice.order_cancelled"]' && pending.slice(-2).every(x => x.order_id === second), 'the page shows Cancelled': (await heading()) === 'Cancelled' }),
       observed: { order_id: second, status: secondOrder.status, pending_notices: pending.map(x => x.id + ' ' + x.kind) }, version: 'plateway ' + versionOf(cancelled.version), show: 'article[data-order] [data-page-heading]', shows: 'the order\'s heading', text: 'Cancelled' });
 

@@ -18,7 +18,6 @@ const readJson = rel => JSON.parse(fs.readFileSync(file(rel), 'utf8'));
 const pad = n => String(n).padStart(2, '0');
 const localDate = iso => localParts(ms(iso), ZONE).date;
 const source = id => id.startsWith(GENERATED) ? 'generated' : 'authored';
-const monthName = month => new Date(Date.UTC(Number(month.slice(0, 4)), Number(month.slice(5, 7)) - 1, 1)).toLocaleString('en-US', { month: 'long', year: 'numeric', timeZone: 'UTC' });
 
 function months() {
   const out = [];
@@ -104,7 +103,7 @@ function render(report) {
     '',
     '## Delivery dataset',
     '',
-    'The delivery dataset `' + d.dataset_id + '` has its own report, `' + d.report + '`: ' + d.record_dates + ' distinct dates of App records, ' + d.record_dates_with_replay_log + ' with the replay log.' + (anchor ? ' It has no real-data anchor for ' + monthName(anchor.period) + ': a ' + anchor.status + '.' : ''),
+    'The delivery dataset `' + d.dataset_id + '` has its own report, `' + d.report + '`: ' + d.record_dates + ' distinct dates of App records, ' + d.record_dates_with_replay_log + ' with the replay log.' + (anchor ? ' Its catalog follows the store pages observed on ' + anchor.period + ' (' + anchor.status + '); the fixture shares that catalog.' : ''),
     '',
   ].join('\n');
 }

@@ -41,6 +41,35 @@ function acceptanceList(acceptance, known) {
   return list.map(name => ({ name, file: known.get(name) }));
 }
 
+const INDEX = 'evidence/README.md';
+const RECORD = 'evidence/gui/sequences.json';
+const SHOWN = /Checked on screen: ([^|<]+)/g;
+const CITED = /\[([0-9a-z][0-9a-z-]*) step (\d+), [^\]]*\]/g;
+
+function recordedShown(dir = appDir) {
+  const data = JSON.parse(fs.readFileSync(path.join(dir, RECORD), 'utf8'));
+  const shown = new Map();
+  for (const s of data.sequences) for (const st of s.steps) shown.set(s.id + ' step ' + st.step, st.on_screen);
+  return shown;
+}
+
+function indexFigures(dir = appDir) {
+  const text = fs.readFileSync(path.join(dir, INDEX), 'utf8');
+  const shown = recordedShown(dir);
+  const out = [];
+  for (const m of text.matchAll(SHOWN)) {
+    const cell = text.slice(0, m.index).split(/[|\n]/).pop();
+    const cites = [...cell.matchAll(CITED)];
+    const where = INDEX + ' line ' + text.slice(0, m.index).split('\n').length;
+    if (!cites.length) { out.push(where + ': "Checked on screen: ' + m[1].trim() + '" cites no step of ' + RECORD); continue; }
+    const key = cites.at(-1)[1] + ' step ' + cites.at(-1)[2];
+    const says = m[1].trim().replace(/\.$/, '');
+    if (!shown.has(key)) out.push(where + ': ' + key + ' is not a step of ' + RECORD);
+    else if (shown.get(key).trim() !== says) out.push(where + ': ' + key + ' is recorded as "' + shown.get(key).trim() + '", not "' + says + '"');
+  }
+  return out;
+}
+
 const renderAcceptance = list => list.length ? list.map(({ name, file }) => '“' + name.replace(/\|/g, '\\|') + '” (`' + file + '`)').join('<br>') : 'Evidence script only';
 
-module.exports = { checkNames, knownChecks, acceptanceList, renderAcceptance, MAIN };
+module.exports = { checkNames, knownChecks, acceptanceList, renderAcceptance, indexFigures, recordedShown, MAIN, INDEX, RECORD };

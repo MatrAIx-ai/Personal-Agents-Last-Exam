@@ -1,10 +1,10 @@
 {
   "schema": "plateway.validation.v1",
-  "checked_on": "2026-12-05",
+  "checked_on": "2026-12-13",
   "app": {
     "app_id": "plateway",
     "version": "1.0.0",
-    "package_sha256": "e555fcd2113b2b90b9591c35228dc335705fe4d537eb94065a43b5f7546e80cd"
+    "package_sha256": "eab0ec1766162650502716e25212224078dad1941fe0669dbc7d9058dc798cee"
   },
   "runtime_version": "1.6.0",
   "core_api_version": "1.2.0",
@@ -22,31 +22,37 @@
     "shared_test_changed": "runtime/tests/clock.test.cjs: seven → eight Apps"
   },
   "fixture": {
-    "records": 106,
-    "orders": 52,
-    "history_orders": 40,
+    "orders": 60,
+    "history_orders": 48,
     "history_range": [
-      "2025-01-01",
-      "2026-07"
+      "2025-01-10",
+      "2026-07-18"
     ],
     "task_timeline_from": "2026-01-01",
     "clock": "2026-11-18T12:00:00-05:00",
     "generator": "dev/generate-history.cjs",
-    "generator_seed": "2027"
+    "generator_seed": "2027",
+    "restaurants": 6,
+    "dishes": 1203,
+    "notices": 147,
+    "catalog": "built by dev/catalogue.cjs from dataset/menus.json, the menus observed on 2026-12-08",
+    "december_dishes": 957,
+    "withdrawn_dishes": 246
   },
   "standalone_copy": "passed: a copy of the exact tree without ignored files (every check of runs[0]), and a directory holding only apps/plateway, runtime/, examples/apps/mail and package.json (verifier with the same package digest, npm test)",
   "runs": [
     {
       "node": "v25.8.1",
       "business_tests": {
-        "total": 140,
-        "passed": 140
+        "total": 166,
+        "passed": 166
       },
       "dataset_tests": {
-        "total": 17,
-        "passed": 17,
+        "total": 20,
+        "passed": 20,
         "command": "npm run dataset",
-        "npm_test_total": 157
+        "npm_test_total": 194,
+        "real_data_report_tests": 8
       },
       "example": "passed",
       "fixture_check": "passed",
@@ -64,7 +70,7 @@
             "status": "passed"
           }
         ],
-        "package_sha256": "e555fcd2113b2b90b9591c35228dc335705fe4d537eb94065a43b5f7546e80cd"
+        "package_sha256": "eab0ec1766162650502716e25212224078dad1941fe0669dbc7d9058dc798cee"
       },
       "mcp_integration": {
         "passed": true,
@@ -78,8 +84,8 @@
         "passed": true,
         "checks": 75,
         "restricted_checks": 16,
-        "groups": 13,
-        "group_checks": 357,
+        "groups": 15,
+        "group_checks": 393,
         "browser": "chromium 141.0.7390.37",
         "playwright": "1.56.1",
         "browser_timezone": "Europe/London",
@@ -94,11 +100,11 @@
       "dataset_generator_check": "passed",
       "coverage_check": {
         "passed": true,
-        "records": 1461,
+        "records": 1486,
         "distinct_dates": {
           "coverage": 222,
-          "basis": "records loaded into the App (dataset/full.json)",
-          "with_replay_log": 244
+          "basis": "Counted over the records loaded into the App (dataset/full.json), which Agents and Infra read back.",
+          "with_replay_log": 253
         },
         "earliest": "2025-01-01",
         "latest": "2026-12-31",
@@ -109,12 +115,13 @@
       "evidence_tool_checks": "passed",
       "ci_verifier": "passed",
       "minimal_copy": {
-        "verifier_package_sha256": "e555fcd2113b2b90b9591c35228dc335705fe4d537eb94065a43b5f7546e80cd",
+        "verifier_package_sha256": "eab0ec1766162650502716e25212224078dad1941fe0669dbc7d9058dc798cee",
         "npm_test": "passed"
       },
       "binary": {
         "source": "local installation"
-      }
+      },
+      "catalogue_check": "passed: node dev/check-catalogue.cjs (menus, brands, photos, marks, allergens, sources)"
     }
   ],
   "public_verifier_checks": [
@@ -352,6 +359,7 @@
   ],
   "browser_restricted_policy_checks": [
     "An add that committed but got a Host error without an App status keeps its request in the banner instead of allowing a fresh add",
+    "The banner gives the reason in plain words, without the name of a protocol or transport",
     "After the policy drops orders.rate, Refresh removes the open rating form and the Rate control while the other order actions stay",
     "Retry resends the original request ID and version unchanged",
     "That add, retried after the seed was reloaded, is reported as unconfirmed, not as not applied",
@@ -370,7 +378,7 @@
   "not_run": [
     "Independent base validator on the PR's own base and Node 22 (PR check base-runtime-compatibility); run locally from main at a53babc, see base_validator",
     "Node 18.20.8 and 22.23.5 for this update",
-    "Maintainers' human review of realism and provenance",
+    "Maintainers' human review of realism and provenance, including the catalog built on observed store pages",
     "Trial runs with an Agent",
     "Browser acceptance in CI: the shared browser job is fixed to the seven personal Apps; run locally with node apps/plateway/tests/web.browser.cjs"
   ],
@@ -380,15 +388,15 @@
       "path": "docs/submission-evidence.md",
       "commit": "6933c430942c64f94874083815829e4a4b20920a",
       "url": "https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/blob/6933c430942c64f94874083815829e4a4b20920a/docs/submission-evidence.md",
-      "applied_as": "delivery work added to the approved scope; the GUI as built and its photos are beyond the approved plan (no GUI and no media, /approve-plan a0686bf882c26cdfd3afc272830863fa62a8d3a6) and await the reviewer's agreement",
+      "applied_as": "delivery work added to the approved scope; the GUI as built and its photos are beyond the approved plan (no GUI and no media, /approve-plan a0686bf882c26cdfd3afc272830863fa62a8d3a6); the reviewer agreed to them on 2026-12-08",
       "same_content_on_main": "4d815e7",
       "gui_standard": "docs/gui-standard.md (new on main at 4d815e7)"
     },
     "captured_on": {
-      "gui": "2026-12-05",
-      "mail": "2026-12-05",
-      "dataset_pages": "2026-12-05",
-      "layout": "2026-12-05"
+      "gui": "2026-12-13",
+      "mail": "2026-12-13",
+      "dataset_pages": "2026-12-13",
+      "layout": "2026-12-13"
     },
     "reference_screenshots": {
       "hand_captures": {
@@ -428,12 +436,157 @@
           "apps/plateway/evidence/layout/not-measured"
         ]
       },
-      "notice": "apps/plateway/evidence/reference/NOTICE.md"
+      "notice": "apps/plateway/evidence/reference/NOTICE.md",
+      "catalog_store_pages": {
+        "count": 15,
+        "kept": "outside the repository by the contributor, one HTTP archive",
+        "saved": "2026-12-08 (America/New_York)",
+        "archive_sha256": "e7bb5b65be90b6fec39d1e63664432fb739ceeb1a9442bc910b86fbb83a59449",
+        "record": "apps/plateway/dataset/menus.json",
+        "reused": "menus, prices, ratings and order hours only; reviews not read",
+        "archived_copies": [
+          {
+            "restaurant_id": "r-1",
+            "source_id": "src-r1-2025-05-14",
+            "represented_date": "2025-05-14",
+            "retrieved_on": "2026-12-12",
+            "sha256": "439cbe1e51620977adac125202c796df454a5a87cf437f05ef4d1a25b84a2fbb",
+            "kept": "outside the repository, as the archive served it",
+            "record": "apps/plateway/dataset/COVERAGE.md"
+          },
+          {
+            "restaurant_id": "r-6",
+            "source_id": "src-r6-2025-07-11",
+            "represented_date": "2025-07-11",
+            "retrieved_on": "2026-12-09",
+            "sha256": "9c6251f993b7a7518b8c911f25c404e79c4818662167850a9e2204b3b2518e01",
+            "kept": "outside the repository, as the archive served it",
+            "record": "apps/plateway/dataset/COVERAGE.md"
+          },
+          {
+            "restaurant_id": "r-4",
+            "source_id": "src-r4-2025-10-17",
+            "represented_date": "2025-10-17",
+            "retrieved_on": "2026-12-09",
+            "sha256": "4843b770a43be6603e34a205d2982e5a4744b523c3dcf8a4177983a8c844ea6b",
+            "kept": "outside the repository, as the archive served it",
+            "record": "apps/plateway/dataset/COVERAGE.md"
+          },
+          {
+            "restaurant_id": "r-2",
+            "source_id": "src-r2-2025-10-18",
+            "represented_date": "2025-10-18",
+            "retrieved_on": "2026-12-12",
+            "sha256": "3e65383e1cc585420cab282c1e266a0c7504ad749237be4eca4cab54ec3ca50e",
+            "kept": "outside the repository, gzip as the archive stores it",
+            "record": "apps/plateway/dataset/COVERAGE.md"
+          },
+          {
+            "restaurant_id": "r-2",
+            "source_id": "src-r2-2025-10-19",
+            "represented_date": "2025-10-19",
+            "retrieved_on": "2026-12-12",
+            "sha256": "32c0dc9ed895bb6a83e2cecae7a9498e18625af6c5eb6d4a595430ad2d720d1b",
+            "kept": "outside the repository, gzip as the archive stores it",
+            "record": "apps/plateway/dataset/COVERAGE.md"
+          },
+          {
+            "restaurant_id": "r-4",
+            "source_id": "src-r4-2025-10-24",
+            "represented_date": "2025-10-24",
+            "retrieved_on": "2026-12-12",
+            "sha256": "b31f9e1fe8ed5105191843bfb76d6b8fcf8673e68d369cc2aff2c7eb1f87d4f4",
+            "kept": "outside the repository, gzip as the archive stores it",
+            "record": "apps/plateway/dataset/COVERAGE.md"
+          },
+          {
+            "restaurant_id": "r-4",
+            "source_id": "src-r4-2025-10-28",
+            "represented_date": "2025-10-28",
+            "retrieved_on": "2026-12-12",
+            "sha256": "2acb80a5e5a477735584fb47d14168568054ce5b9210fbe100cb911e1b48eb2d",
+            "kept": "outside the repository, gzip as the archive stores it",
+            "record": "apps/plateway/dataset/COVERAGE.md"
+          },
+          {
+            "restaurant_id": "r-4",
+            "source_id": "src-r4-2025-11-01",
+            "represented_date": "2025-11-01",
+            "retrieved_on": "2026-12-12",
+            "sha256": "dd2cd303be718b01b25d4f3fb32421c3fd206d741c03fce26cfaf79f0b07869a",
+            "kept": "outside the repository, gzip as the archive stores it",
+            "record": "apps/plateway/dataset/COVERAGE.md"
+          },
+          {
+            "restaurant_id": "r-2",
+            "source_id": "src-r2-2025-12-24",
+            "represented_date": "2025-12-24",
+            "retrieved_on": "2026-12-12",
+            "sha256": "85313548a0457e0573b18e8d59982fa81ad11c2163036c3dcedb13c355397729",
+            "kept": "outside the repository, gzip as the archive stores it",
+            "record": "apps/plateway/dataset/COVERAGE.md"
+          },
+          {
+            "restaurant_id": "r-2",
+            "source_id": "src-r2-2026-02-07",
+            "represented_date": "2026-02-07",
+            "retrieved_on": "2026-12-12",
+            "sha256": "41620f3b3ed969ffbfaf21dc4e013b7ef642af6df2e9e5e805b2d329ba129903",
+            "kept": "outside the repository, gzip as the archive stores it",
+            "record": "apps/plateway/dataset/COVERAGE.md"
+          },
+          {
+            "restaurant_id": "r-1",
+            "source_id": "src-r1-2026-02-22",
+            "represented_date": "2026-02-22",
+            "retrieved_on": "2026-12-12",
+            "sha256": "af91315680e1d44a778aed203836b3a215252978b01112b1d2c3cd689c36976a",
+            "kept": "outside the repository, gzip as the archive stores it",
+            "record": "apps/plateway/dataset/COVERAGE.md"
+          },
+          {
+            "restaurant_id": "r-2",
+            "source_id": "src-r2-2026-02-22",
+            "represented_date": "2026-02-22",
+            "retrieved_on": "2026-12-09",
+            "sha256": "9ad55e87e0613e1bdddc340b10af1066d8873600acd27773e2e3c6cfa91f3737",
+            "kept": "outside the repository, gzip as the archive stores it",
+            "record": "apps/plateway/dataset/COVERAGE.md"
+          },
+          {
+            "restaurant_id": "r-2",
+            "source_id": "src-r2-2026-03-06",
+            "represented_date": "2026-03-06",
+            "retrieved_on": "2026-12-12",
+            "sha256": "f96a14502afc0037c310c267c3aab9f5497c716179054e2952edc584aed9067c",
+            "kept": "outside the repository, gzip as the archive stores it",
+            "record": "apps/plateway/dataset/COVERAGE.md"
+          },
+          {
+            "restaurant_id": "r-6",
+            "source_id": "src-r6-2026-04-25",
+            "represented_date": "2026-04-25",
+            "retrieved_on": "2026-12-09",
+            "sha256": "7ec097a9cf0eebff610a6e4b8ee6cd4f7fe844716f4952bdbbec91195f63fbb1",
+            "kept": "outside the repository, gzip as the archive stores it",
+            "record": "apps/plateway/dataset/COVERAGE.md"
+          },
+          {
+            "restaurant_id": "r-4",
+            "source_id": "src-r4-2026-06-01",
+            "represented_date": "2026-06-01",
+            "retrieved_on": "2026-12-09",
+            "sha256": "d5eef7fcb81b30af3ad14846ccf3a57ec942ee2f81e693169dfe4a44420a4971",
+            "kept": "outside the repository, gzip as the archive stores it",
+            "record": "apps/plateway/dataset/COVERAGE.md"
+          }
+        ]
+      }
     },
     "gui_sequences": {
       "sequences": 69,
-      "steps": 245,
-      "checks_passed": 261,
+      "steps": 249,
+      "checks_passed": 265,
       "index": "apps/plateway/evidence/gui/README.md",
       "data": "apps/plateway/evidence/gui/sequences.json",
       "account": "plateway-p-1",
@@ -490,7 +643,7 @@
       ],
       "per_step": "action, expected, outcome on screen (checked before capture), Infra MCP state and version, the MCP calls the recorder lists (the page's writes and previews, forced calls, Infra events, clock moves and management calls, and the second Agent's writes with arguments and result; the second Agent's reads with a result summary; not the page's own reads, its tool list request or the Infra inspector's reads), virtual time, matching acceptance check",
       "steps_that_submit_writes": 98,
-      "reproducibility": "one capture run (2026-12-05, UTC), which removes identical copies of images at its end; a second run on a separate copy of the package on the same machine gave byte-identical images and records; Chromium runs with --disable-gpu --num-raster-threads=1 --disable-partial-raster",
+      "reproducibility": "one capture run (2026-12-11, UTC), which removes identical copies of images at its end; a second run on a separate copy of the package on the same machine gave byte-identical images and records; Chromium runs with --disable-gpu --num-raster-threads=1 --disable-partial-raster",
       "trace": {
         "recorder": "apps/plateway/evidence/tools/recorder.cjs",
         "page_requests": "writes and previews listed with raw arguments and raw reply (HTTP status and JSON body), unshortened, including tokens and fee breakdowns",
@@ -543,8 +696,8 @@
           "second Agent read replies, summarized to the fields the step checks"
         ]
       },
-      "images": 390,
-      "image_files": 321,
+      "images": 484,
+      "image_files": 372,
       "recorder_probes": 70
     },
     "mail_demonstration": {
@@ -587,8 +740,8 @@
       ]
     },
     "app_load_digest": {
-      "sha256": "292ff5b798a3c154a45735627382c76c2b110a5e0e25f049d45986af56f681d1",
-      "files": 79,
+      "sha256": "b4a1dbd8041ff5e34d7f1e62c73b4269ee8a20ff510b5878c891f9bdab7cbb09",
+      "files": 89,
       "includes": [
         "app.json",
         "contribution",
@@ -648,40 +801,49 @@
       ],
       "scores": {
         "1280x900": {
-          "cart": 0.91,
+          "cart": 0.55,
           "cart-empty": 0.74,
-          "dish": 0.6,
+          "dish": 0.63,
           "home": 0.6,
-          "search": 0.7,
-          "search-none": 0.32,
-          "store": 0.6,
-          "store-closed": 0.59
+          "search": 0.71,
+          "search-none": 0.69,
+          "store": 0.64,
+          "store-closed": 0.82
         },
         "390x844": {
-          "cart": 0.76,
-          "cart-empty": 0.9,
+          "cart": 0.8,
+          "cart-empty": 0.91,
           "dish": 0.83,
-          "home": 0.79,
-          "search": 0.8,
-          "search-none": 0.08,
-          "store": 0.87,
-          "store-closed": 0.76
+          "home": 0.81,
+          "search": 0.79,
+          "search-none": 0.8,
+          "store": 0.86,
+          "store-closed": 0.87
         }
       },
       "average": {
-        "1280x900": 0.63,
-        "390x844": 0.72
+        "1280x900": 0.67,
+        "390x844": 0.83
       },
       "pass_mark": 0.5,
       "ceiling": 0.97,
       "result": "pass at both widths; every pair scored",
       "not_applicable": {
-        "checkout": "a signed-in page of a real account, a private record; alternative: hand captures K1-K3, awaiting the reviewer's agreement",
-        "orders": "a signed-in page of a real account, a private record; alternative: hand capture O2, awaiting the reviewer's agreement",
+        "checkout": "a signed-in page of a real account, a private record; alternative: hand captures K1-K3, agreed by the reviewer on 2026-12-08",
+        "orders": "a signed-in page of a real account, a private record; alternative: hand capture O2, agreed by the reviewer on 2026-12-08",
         "order tracking, cancellation, reports, ratings": "a placed order is needed",
         "account": "opens only when signed in; the signed-in page of a real account was not captured"
       },
-      "pixel_ratio": "each saved page drawn at the ratio it was saved at: 2 for the desktop pages, 1 for dd-cart-desktop.mhtml, 3 for the phone pages; Plateway at 1; pictures at the window size in CSS pixels"
+      "pixel_ratio": "each saved page drawn at the ratio it was saved at: 2 for the desktop pages, 1 for dd-cart-desktop.mhtml, 3 for the phone pages; Plateway at 1; pictures at the window size in CSS pixels",
+      "measured": {
+        "reference": "2026-12-05",
+        "plateway": "2026-12-13",
+        "note": "Plateway's side measured again after the review of December 8 against the same reference facts"
+      },
+      "previous_average": {
+        "1280x900": 0.63,
+        "390x844": 0.72
+      }
     },
     "comparison_tables": {
       "states": 94,
@@ -706,8 +868,8 @@
     "dataset_pages": {
       "index": "apps/plateway/evidence/dataset-pages/README.md",
       "as_of": "2026-11-18T13:00:00-05:00",
-      "seed_id": "plateway-delivery-asof-20261118T180000.000Z-2017e2497e1c",
-      "orders": 184,
+      "seed_id": "plateway-delivery-asof-20261118T180000.000Z-c252567cf574",
+      "orders": 183,
       "pages": 12
     }
   },
@@ -721,66 +883,177 @@
       "to": "2026-12-31",
       "time_zone": "America/New_York"
     },
-    "design": "base seed (dataset/base.json, 2025-01-01T00:00:00-05:00, account and catalog, no orders) plus dated replay (dataset/replay.json, 1539 steps: 928 account-holder tool calls, 611 Infra events) through the App handlers; dataset/full.json is the end state",
+    "design": "base seed (dataset/base.json, 2025-01-01T00:00:00-05:00, account and catalog with the prices in force at that instant: from the archived copies for Basil Row, Lantern Noodle House, Masa Verde and Saffron Lane, synthetic for the other two restaurants, no orders) plus dated replay (dataset/replay.json, 4193 steps: 928 account-holder tool calls, 3265 Infra events) through the App handlers; dataset/full.json is the end state",
     "as_of": "dataset/as-of.cjs --at <instant> replays only the steps before the instant through the handlers and commits the timers due before it (timers_committed); each selection has its own seed ID (instant to the millisecond and a content hash); its bundle cites only the delivery-dataset source; later Infra events on selected objects are returned for staging, and orders still open are listed with their withheld account-holder steps",
-    "fixture_relation": "fixtures/minimal.json is unchanged; it and the dataset share the account and catalog (equal at the fixture clock, tests/t26-dataset.test.cjs) with independent order histories",
-    "records": 1461,
+    "fixture_relation": "fixtures/minimal.json and the dataset share the account and the catalog observed on 2026-12-08 (equal at the fixture clock, tests/t26-dataset.test.cjs) with independent order histories",
+    "records": 1486,
     "by_kind": {
-      "orders": 197,
-      "order_lines": 543,
-      "refunds": 29,
-      "ratings": 70,
-      "line_reports": 10,
-      "notices": 612
+      "orders": 198,
+      "order_lines": 549,
+      "refunds": 36,
+      "ratings": 72,
+      "line_reports": 13,
+      "notices": 618
     },
-    "replay_steps": 1539,
+    "replay_steps": 4193,
     "earliest": "2025-01-01",
     "latest": "2026-12-31",
     "months_with_orders": 24,
     "orders_per_month": {
       "min": 4,
-      "max": 13
+      "max": 12
     },
     "provenance": {
       "real": 0,
-      "synthetic": 1461,
+      "synthetic": 1486,
       "mixed": 0,
-      "records_at_or_after_reference_clock": 106,
+      "records_at_or_after_reference_clock": 119,
       "label": "generated, never observed"
     },
     "gaps": [
       {
         "kind": "real_data_anchor",
-        "status": "stated gap, pending maintainer agreement",
-        "reason": "DoorDash is only the workflow reference. The approved proposal (proposals/environment/plateway-delivery.md, line 96: \"N/A: no crawling or copied menus\") excludes collecting its data, and Plateway's restaurants, menus, couriers and account are invented, so there is no real source to collect around November 2026; the whole window is synthetic."
+        "period": "2025-05-14, 2025-07-11, 2025-10-17, 2025-10-18, 2025-10-19, 2025-10-19, 2025-10-20, 2025-10-24, 2025-10-28, 2025-11-01, 2025-12-20, 2025-12-24, 2026-02-07, 2026-02-22, 2026-02-22, 2026-03-06, 2026-04-25, 2026-06-01, 2026-12-08",
+        "status": "catalog observed where a page was retrieved; account records synthetic",
+        "reason": "The menus, prices, dish sets, hours and ratings follow the six store pages observed on 2026-12-08 and 18 archived copies of four of them: r-1 (2025-05-14), r-6 (2025-07-11), r-4 (2025-10-17), r-2 (2025-10-18), r-2 (2025-10-19), r-6 (2025-10-19), r-2 (2025-10-20), r-4 (2025-10-24), r-4 (2025-10-28), r-4 (2025-11-01), r-6 (2025-12-20), r-2 (2025-12-24), r-2 (2026-02-07), r-1 (2026-02-22), r-2 (2026-02-22), r-2 (2026-03-06), r-6 (2026-04-25), r-4 (2026-06-01). For the other 2 restaurants the Internet Archive index was searched for their store pages in both URL forms on 2026-12-09 and again on 2026-12-12 and held no capture inside the window, so no earlier copy exists to read. Before 2026-12-08 their values are carried back and count as assumed, not observed, in the real-share table. No order, account or person data was collected, so every dated record stays synthetic."
       },
       {
         "kind": "mail_history",
         "status": "stated gap",
-        "reason": "The 612 notices are in the App's own notice log only; the dataset holds no Mail history for them. Mail is optional, and the Mail sender treats notices present in a loaded seed as history."
+        "reason": "The 618 notices are in the App's own notice log only; the dataset holds no Mail history for them. Mail is optional, and the Mail sender treats notices present in a loaded seed as history."
+      },
+      {
+        "kind": "seasonal_dishes",
+        "status": "stated gap",
+        "reason": "r-3 and r-5 have only their page of 2026-12-08, and the months before it are carried back from that page. So the seasonal dishes of r-5, such as its holiday boxes, Christmas croissants and pumpkin cheesecake, are on the menu in every month of the window."
+      },
+      {
+        "kind": "days_without_records",
+        "from": "2025-02-09",
+        "to": "2025-02-15",
+        "days": 7,
+        "reason": "No order is planned in these days; ordinary variation between orders."
+      },
+      {
+        "kind": "days_without_records",
+        "from": "2025-04-12",
+        "to": "2025-04-19",
+        "days": 8,
+        "reason": "No order is planned in these days; ordinary variation between orders."
+      },
+      {
+        "kind": "days_without_records",
+        "from": "2025-05-22",
+        "to": "2025-05-29",
+        "days": 8,
+        "reason": "No order is planned in these days; ordinary variation between orders."
+      },
+      {
+        "kind": "days_without_records",
+        "from": "2025-06-23",
+        "to": "2025-07-01",
+        "days": 9,
+        "reason": "No order is planned in these days; ordinary variation between orders."
+      },
+      {
+        "kind": "days_without_records",
+        "from": "2025-07-03",
+        "to": "2025-07-10",
+        "days": 8,
+        "reason": "No order is planned in these days; ordinary variation between orders."
+      },
+      {
+        "kind": "days_without_records",
+        "from": "2025-07-13",
+        "to": "2025-07-21",
+        "days": 9,
+        "reason": "The account holder is away from 2025-07-12 to 2025-07-20, so the generator plans no orders."
+      },
+      {
+        "kind": "days_without_records",
+        "from": "2025-08-28",
+        "to": "2025-09-05",
+        "days": 9,
+        "reason": "No order is planned in these days; ordinary variation between orders."
+      },
+      {
+        "kind": "days_without_records",
+        "from": "2025-09-25",
+        "to": "2025-10-03",
+        "days": 9,
+        "reason": "No order is planned in these days; ordinary variation between orders."
+      },
+      {
+        "kind": "days_without_records",
+        "from": "2025-11-25",
+        "to": "2025-12-01",
+        "days": 7,
+        "reason": "Includes Thanksgiving, when the generator plans no orders; otherwise ordinary variation between orders."
+      },
+      {
+        "kind": "days_without_records",
+        "from": "2026-01-03",
+        "to": "2026-01-09",
+        "days": 7,
+        "reason": "No order is planned in these days; ordinary variation between orders."
+      },
+      {
+        "kind": "days_without_records",
+        "from": "2026-06-02",
+        "to": "2026-06-08",
+        "days": 7,
+        "reason": "No order is planned in these days; ordinary variation between orders."
+      },
+      {
+        "kind": "days_without_records",
+        "from": "2026-06-10",
+        "to": "2026-06-16",
+        "days": 7,
+        "reason": "No order is planned in these days; ordinary variation between orders."
+      },
+      {
+        "kind": "days_without_records",
+        "from": "2026-07-02",
+        "to": "2026-07-10",
+        "days": 9,
+        "reason": "No order is planned in these days; ordinary variation between orders."
+      },
+      {
+        "kind": "days_without_records",
+        "from": "2026-07-14",
+        "to": "2026-07-23",
+        "days": 10,
+        "reason": "No order is planned in these days; ordinary variation between orders."
+      },
+      {
+        "kind": "days_without_records",
+        "from": "2026-08-04",
+        "to": "2026-08-19",
+        "days": 16,
+        "reason": "The account holder is away from 2026-08-08 to 2026-08-16, so the generator plans no orders."
       }
     ],
     "loading": {
       "instants": [
-        "2025-05-14T12:58:00.001-04:00",
+        "2025-05-01T20:15:00.001-04:00",
         "2026-01-01T00:00:00-05:00",
         "2026-11-18T12:00:00-05:00",
         "2026-12-15T00:00:00-05:00",
         "2027-01-01T00:00:00-05:00"
       ],
       "seed_ids": [
-        "plateway-delivery-asof-20250514T165800.001Z-697a86f59c09",
-        "plateway-delivery-asof-20260101T050000.000Z-75d79696675e",
-        "plateway-delivery-asof-20261118T170000.000Z-ce5b3e76fd1c",
-        "plateway-delivery-asof-20261215T050000.000Z-9be337c9ebeb",
-        "plateway-delivery-asof-20270101T050000.000Z-2bf8bbd87079"
+        "plateway-delivery-asof-20250502T001500.001Z-6b616f4de021",
+        "plateway-delivery-asof-20260101T050000.000Z-0024bd4002b1",
+        "plateway-delivery-asof-20261118T170000.000Z-c7bfd9f7e6a5",
+        "plateway-delivery-asof-20261215T050000.000Z-f4e07cbee1f7",
+        "plateway-delivery-asof-20270101T050000.000Z-29cd6f9c4f62"
       ],
       "orders_read_back": [
-        41,
-        97,
+        36,
+        98,
         182,
-        190,
-        197
+        191,
+        198
       ],
       "monthly_read_back_matches": true,
       "open_orders_match_core": true,
@@ -800,18 +1073,570 @@
     "distinct_dates": {
       "coverage": 222,
       "basis": "Counted over the records loaded into the App (dataset/full.json), which Agents and Infra read back.",
-      "with_replay_log": 244,
-      "note": "The global count over both sources adds 22 days on which the replay log holds only 27 menu or restaurant events and 28 cart edits; those days have no App record."
+      "with_replay_log": 253,
+      "note": "The global count over both sources adds 31 days on which the replay log holds only 22 cart edits and 1917 menu or restaurant events; those days have no App record."
     },
     "sha256": {
-      "dataset/base.json": "671e8a11f293ecbf05e574f8b2fb550e2b8dca4f0f19edea1b4a936113a66d4e",
-      "dataset/replay.json": "8358f575b9a4298d146160c761ba30aeb36a005f36277771cf3335752a1aac28",
-      "dataset/full.json": "ed6a13e94697b6c47c1cb547846264147e170beef1cb94ae0c30c733545afe9d",
-      "dataset/COVERAGE.json": "1c225796b1f2317515b3799074be98a90059e3a7b14dd1e8fef3ed717fd9130a",
-      "dataset/COVERAGE.md": "91b8f9cf71bb87039cc18c1e576e66b3b466211dd4311b10f72c03d3d577fac4",
-      "contribution/dataset.json": "039e37fd2efeb56f0541e4e280c51fc007f12c8dd506e055ec3382ad748ef623"
+      "dataset/base.json": "68d0f07d2f54f9d7a8cb94bd4d4cf9970f236b5cbd91136e9926f7c23ebb5a17",
+      "dataset/replay.json": "18d607d3736174c890b2ae5df84c1fed2eeade372d94b99f5ceac745c528e6fc",
+      "dataset/full.json": "327ec7ed7d097841b303f46e8ce5747b892cfd500e289d715cabca35c8a698ba",
+      "dataset/menus.json": "f156c85fe908dd266d1e5fb0c7c537dcbfef4cd4b955a69f8f647dfc841f4609",
+      "dataset/COVERAGE.json": "537f7797d8cfef0eb56fb374d73b7520c4c944318e75e66efb3e2d6f0a78f5bc",
+      "dataset/COVERAGE.md": "409cd057c6797449b9043f7e85ae915a524c3cfd35b3b65b650ccdd74f0ab6ae",
+      "contribution/dataset.json": "5a9fa6fee69f743087d229a843669099baf4ed4e5dde3dcd230ce9a0f565effa"
     },
-    "tests": "tests/t26-dataset.test.cjs and tests/t28-fixture-coverage.test.cjs: 17 tests, run by npm run dataset and by npm test after the 140 business tests (157 in total); kept out of tests/business.test.cjs"
+    "tests": "tests/t26-dataset.test.cjs and tests/t28-fixture-coverage.test.cjs: 20 tests, run by npm run dataset and by npm test after the 166 business tests (194 in total with the 8 of tests/t31-real-data.test.cjs, the real-data report); kept out of tests/business.test.cjs",
+    "catalog": {
+      "observed_menus": "apps/plateway/dataset/menus.json",
+      "represented_date": "2026-12-08",
+      "restaurants": 6,
+      "dishes": 1203,
+      "archive_sha256": "e7bb5b65be90b6fec39d1e63664432fb739ceeb1a9442bc910b86fbb83a59449",
+      "real": "section names, dish names, prices and the facts of the descriptions (their text is rewritten in this package's own words); rating average and count (five restaurants); order hours; the published service-fee rate; the earlier menus, prices, dish sets, descriptions, hours and ratings of Basil Row (2025-05-14, 2026-02-22), Lantern Noodle House (2025-10-18, 2025-10-19, 2025-10-20, 2025-12-24, 2026-02-07, 2026-02-22, 2026-03-06), Masa Verde (2025-10-17, 2025-10-24, 2025-10-28, 2025-11-01, 2026-06-01) and Saffron Lane (2025-07-11, 2025-10-19, 2025-12-20, 2026-04-25), from Internet Archive copies of their store pages",
+      "mixed": "each dish record; each restaurant record; each dish's sold-out marks",
+      "synthetic": "restaurant names, the delivery fee, the small-order fee, the tax, preparation times, zones, option groups, allergens, sold-out marks, scenario mechanics, the earlier prices and dish sets of the two restaurants without an archived copy, and their hours, ratings and descriptions before 2026-12-08",
+      "report": "apps/plateway/dataset/COVERAGE.md (Catalog)",
+      "earlier_observations": [
+        {
+          "restaurant_id": "r-1",
+          "source_id": "src-r1-2025-05-14",
+          "name": "Basil Row",
+          "represented_date": "2025-05-14",
+          "retrieved_on": "2026-12-12",
+          "sha256": "439cbe1e51620977adac125202c796df454a5a87cf437f05ef4d1a25b84a2fbb",
+          "dishes": 88,
+          "december_dishes_listed": 37,
+          "december_dishes_same_price": 9,
+          "december_dishes_other_price": 28,
+          "december_dishes_not_listed": 21,
+          "dishes_not_on_the_december_menu": 51,
+          "next_observation": "2026-02-22",
+          "change_date": "2025-10-03",
+          "dishes_withdrawn_at_the_change_date": 35,
+          "dishes_added_at_the_change_date": 41,
+          "december_dishes_other_description": 20
+        },
+        {
+          "restaurant_id": "r-6",
+          "source_id": "src-r6-2025-07-11",
+          "name": "Saffron Lane",
+          "represented_date": "2025-07-11",
+          "retrieved_on": "2026-12-09",
+          "sha256": "9c6251f993b7a7518b8c911f25c404e79c4818662167850a9e2204b3b2518e01",
+          "dishes": 285,
+          "december_dishes_listed": 255,
+          "december_dishes_same_price": 0,
+          "december_dishes_other_price": 255,
+          "december_dishes_not_listed": 71,
+          "dishes_not_on_the_december_menu": 30,
+          "next_observation": "2025-10-19",
+          "change_date": "2025-08-30",
+          "dishes_withdrawn_at_the_change_date": 24,
+          "dishes_added_at_the_change_date": 17,
+          "december_dishes_other_description": 146
+        },
+        {
+          "restaurant_id": "r-4",
+          "source_id": "src-r4-2025-10-17",
+          "name": "Masa Verde",
+          "represented_date": "2025-10-17",
+          "retrieved_on": "2026-12-09",
+          "sha256": "4843b770a43be6603e34a205d2982e5a4744b523c3dcf8a4177983a8c844ea6b",
+          "dishes": 80,
+          "december_dishes_listed": 67,
+          "december_dishes_same_price": 35,
+          "december_dishes_other_price": 32,
+          "december_dishes_not_listed": 18,
+          "dishes_not_on_the_december_menu": 13,
+          "next_observation": "2025-10-24",
+          "change_date": "2025-10-20",
+          "dishes_withdrawn_at_the_change_date": 0,
+          "dishes_added_at_the_change_date": 0,
+          "december_dishes_other_description": 7
+        },
+        {
+          "restaurant_id": "r-2",
+          "source_id": "src-r2-2025-10-18",
+          "name": "Lantern Noodle House",
+          "represented_date": "2025-10-18",
+          "retrieved_on": "2026-12-12",
+          "sha256": "3e65383e1cc585420cab282c1e266a0c7504ad749237be4eca4cab54ec3ca50e",
+          "dishes": 244,
+          "december_dishes_listed": 229,
+          "december_dishes_same_price": 47,
+          "december_dishes_other_price": 182,
+          "december_dishes_not_listed": 13,
+          "dishes_not_on_the_december_menu": 15,
+          "next_observation": "2025-10-19",
+          "change_date": "2025-10-19",
+          "dishes_withdrawn_at_the_change_date": 1,
+          "dishes_added_at_the_change_date": 1,
+          "december_dishes_other_description": 200
+        },
+        {
+          "restaurant_id": "r-2",
+          "source_id": "src-r2-2025-10-19",
+          "name": "Lantern Noodle House",
+          "represented_date": "2025-10-19",
+          "retrieved_on": "2026-12-12",
+          "sha256": "32c0dc9ed895bb6a83e2cecae7a9498e18625af6c5eb6d4a595430ad2d720d1b",
+          "dishes": 244,
+          "december_dishes_listed": 229,
+          "december_dishes_same_price": 47,
+          "december_dishes_other_price": 182,
+          "december_dishes_not_listed": 13,
+          "dishes_not_on_the_december_menu": 15,
+          "next_observation": "2025-10-20",
+          "change_date": "2025-10-20",
+          "dishes_withdrawn_at_the_change_date": 1,
+          "dishes_added_at_the_change_date": 0,
+          "december_dishes_other_description": 200
+        },
+        {
+          "restaurant_id": "r-6",
+          "source_id": "src-r6-2025-10-19",
+          "name": "Saffron Lane",
+          "represented_date": "2025-10-19",
+          "retrieved_on": "2026-12-12",
+          "sha256": "cc0b9c81d35a8cea44f24652a9a0f06bbf54625aed143a64be15e2d39f66ead9",
+          "dishes": 278,
+          "december_dishes_listed": 254,
+          "december_dishes_same_price": 0,
+          "december_dishes_other_price": 254,
+          "december_dishes_not_listed": 72,
+          "dishes_not_on_the_december_menu": 24,
+          "next_observation": "2025-12-20",
+          "change_date": "2025-11-19",
+          "dishes_withdrawn_at_the_change_date": 19,
+          "dishes_added_at_the_change_date": 45,
+          "december_dishes_other_description": 107
+        },
+        {
+          "restaurant_id": "r-2",
+          "source_id": "src-r2-2025-10-20",
+          "name": "Lantern Noodle House",
+          "represented_date": "2025-10-20",
+          "retrieved_on": "2026-12-12",
+          "sha256": "d56c341ae0064d54069a2c74b8aa27b3e8459f7f3ae61161fc94a9023b69fc81",
+          "dishes": 243,
+          "december_dishes_listed": 228,
+          "december_dishes_same_price": 47,
+          "december_dishes_other_price": 181,
+          "december_dishes_not_listed": 14,
+          "dishes_not_on_the_december_menu": 15,
+          "next_observation": "2025-12-24",
+          "change_date": "2025-11-21",
+          "dishes_withdrawn_at_the_change_date": 2,
+          "dishes_added_at_the_change_date": 30,
+          "december_dishes_other_description": 199
+        },
+        {
+          "restaurant_id": "r-4",
+          "source_id": "src-r4-2025-10-24",
+          "name": "Masa Verde",
+          "represented_date": "2025-10-24",
+          "retrieved_on": "2026-12-12",
+          "sha256": "b31f9e1fe8ed5105191843bfb76d6b8fcf8673e68d369cc2aff2c7eb1f87d4f4",
+          "dishes": 80,
+          "december_dishes_listed": 67,
+          "december_dishes_same_price": 35,
+          "december_dishes_other_price": 32,
+          "december_dishes_not_listed": 18,
+          "dishes_not_on_the_december_menu": 13,
+          "next_observation": "2025-10-28",
+          "change_date": "2025-10-26",
+          "dishes_withdrawn_at_the_change_date": 0,
+          "dishes_added_at_the_change_date": 0,
+          "december_dishes_other_description": 7
+        },
+        {
+          "restaurant_id": "r-4",
+          "source_id": "src-r4-2025-10-28",
+          "name": "Masa Verde",
+          "represented_date": "2025-10-28",
+          "retrieved_on": "2026-12-12",
+          "sha256": "2acb80a5e5a477735584fb47d14168568054ce5b9210fbe100cb911e1b48eb2d",
+          "dishes": 80,
+          "december_dishes_listed": 67,
+          "december_dishes_same_price": 35,
+          "december_dishes_other_price": 32,
+          "december_dishes_not_listed": 18,
+          "dishes_not_on_the_december_menu": 13,
+          "next_observation": "2025-11-01",
+          "change_date": "2025-10-30",
+          "dishes_withdrawn_at_the_change_date": 9,
+          "dishes_added_at_the_change_date": 9,
+          "december_dishes_other_description": 7
+        },
+        {
+          "restaurant_id": "r-4",
+          "source_id": "src-r4-2025-11-01",
+          "name": "Masa Verde",
+          "represented_date": "2025-11-01",
+          "retrieved_on": "2026-12-12",
+          "sha256": "dd2cd303be718b01b25d4f3fb32421c3fd206d741c03fce26cfaf79f0b07869a",
+          "dishes": 80,
+          "december_dishes_listed": 70,
+          "december_dishes_same_price": 38,
+          "december_dishes_other_price": 32,
+          "december_dishes_not_listed": 15,
+          "dishes_not_on_the_december_menu": 10,
+          "next_observation": "2026-06-01",
+          "change_date": "2026-02-15",
+          "dishes_withdrawn_at_the_change_date": 8,
+          "dishes_added_at_the_change_date": 4,
+          "december_dishes_other_description": 7
+        },
+        {
+          "restaurant_id": "r-6",
+          "source_id": "src-r6-2025-12-20",
+          "name": "Saffron Lane",
+          "represented_date": "2025-12-20",
+          "retrieved_on": "2026-12-12",
+          "sha256": "5cf66bb5d5a463c09a011358ba5c93bdc84af909d01fcee839a26c3691af1eae",
+          "dishes": 304,
+          "december_dishes_listed": 273,
+          "december_dishes_same_price": 1,
+          "december_dishes_other_price": 272,
+          "december_dishes_not_listed": 53,
+          "dishes_not_on_the_december_menu": 31,
+          "next_observation": "2026-04-25",
+          "change_date": "2026-02-21",
+          "dishes_withdrawn_at_the_change_date": 34,
+          "dishes_added_at_the_change_date": 15,
+          "december_dishes_other_description": 114
+        },
+        {
+          "restaurant_id": "r-2",
+          "source_id": "src-r2-2025-12-24",
+          "name": "Lantern Noodle House",
+          "represented_date": "2025-12-24",
+          "retrieved_on": "2026-12-12",
+          "sha256": "85313548a0457e0573b18e8d59982fa81ad11c2163036c3dcedb13c355397729",
+          "dishes": 271,
+          "december_dishes_listed": 235,
+          "december_dishes_same_price": 51,
+          "december_dishes_other_price": 184,
+          "december_dishes_not_listed": 7,
+          "dishes_not_on_the_december_menu": 36,
+          "next_observation": "2026-02-07",
+          "change_date": "2026-01-15",
+          "dishes_withdrawn_at_the_change_date": 28,
+          "dishes_added_at_the_change_date": 5,
+          "december_dishes_other_description": 220
+        },
+        {
+          "restaurant_id": "r-2",
+          "source_id": "src-r2-2026-02-07",
+          "name": "Lantern Noodle House",
+          "represented_date": "2026-02-07",
+          "retrieved_on": "2026-12-12",
+          "sha256": "41620f3b3ed969ffbfaf21dc4e013b7ef642af6df2e9e5e805b2d329ba129903",
+          "dishes": 248,
+          "december_dishes_listed": 238,
+          "december_dishes_same_price": 50,
+          "december_dishes_other_price": 188,
+          "december_dishes_not_listed": 4,
+          "dishes_not_on_the_december_menu": 10,
+          "next_observation": "2026-02-22",
+          "change_date": "2026-02-14",
+          "dishes_withdrawn_at_the_change_date": 0,
+          "dishes_added_at_the_change_date": 0,
+          "december_dishes_other_description": 224
+        },
+        {
+          "restaurant_id": "r-1",
+          "source_id": "src-r1-2026-02-22",
+          "name": "Basil Row",
+          "represented_date": "2026-02-22",
+          "retrieved_on": "2026-12-12",
+          "sha256": "af91315680e1d44a778aed203836b3a215252978b01112b1d2c3cd689c36976a",
+          "dishes": 94,
+          "december_dishes_listed": 47,
+          "december_dishes_same_price": 39,
+          "december_dishes_other_price": 8,
+          "december_dishes_not_listed": 11,
+          "dishes_not_on_the_december_menu": 47,
+          "next_observation": "2026-12-08",
+          "change_date": "2026-07-16",
+          "dishes_withdrawn_at_the_change_date": 47,
+          "dishes_added_at_the_change_date": 11,
+          "december_dishes_other_description": 6
+        },
+        {
+          "restaurant_id": "r-2",
+          "source_id": "src-r2-2026-02-22",
+          "name": "Lantern Noodle House",
+          "represented_date": "2026-02-22",
+          "retrieved_on": "2026-12-09",
+          "sha256": "9ad55e87e0613e1bdddc340b10af1066d8873600acd27773e2e3c6cfa91f3737",
+          "dishes": 248,
+          "december_dishes_listed": 238,
+          "december_dishes_same_price": 50,
+          "december_dishes_other_price": 188,
+          "december_dishes_not_listed": 4,
+          "dishes_not_on_the_december_menu": 10,
+          "next_observation": "2026-03-06",
+          "change_date": "2026-02-28",
+          "dishes_withdrawn_at_the_change_date": 0,
+          "dishes_added_at_the_change_date": 32,
+          "december_dishes_other_description": 224
+        },
+        {
+          "restaurant_id": "r-2",
+          "source_id": "src-r2-2026-03-06",
+          "name": "Lantern Noodle House",
+          "represented_date": "2026-03-06",
+          "retrieved_on": "2026-12-12",
+          "sha256": "f96a14502afc0037c310c267c3aab9f5497c716179054e2952edc584aed9067c",
+          "dishes": 280,
+          "december_dishes_listed": 238,
+          "december_dishes_same_price": 50,
+          "december_dishes_other_price": 188,
+          "december_dishes_not_listed": 4,
+          "dishes_not_on_the_december_menu": 42,
+          "next_observation": "2026-12-08",
+          "change_date": "2026-07-22",
+          "dishes_withdrawn_at_the_change_date": 42,
+          "dishes_added_at_the_change_date": 4,
+          "december_dishes_other_description": 224
+        },
+        {
+          "restaurant_id": "r-6",
+          "source_id": "src-r6-2026-04-25",
+          "name": "Saffron Lane",
+          "represented_date": "2026-04-25",
+          "retrieved_on": "2026-12-09",
+          "sha256": "7ec097a9cf0eebff610a6e4b8ee6cd4f7fe844716f4952bdbbec91195f63fbb1",
+          "dishes": 285,
+          "december_dishes_listed": 285,
+          "december_dishes_same_price": 284,
+          "december_dishes_other_price": 1,
+          "december_dishes_not_listed": 41,
+          "dishes_not_on_the_december_menu": 0,
+          "next_observation": "2026-12-08",
+          "change_date": "2026-08-16",
+          "dishes_withdrawn_at_the_change_date": 0,
+          "dishes_added_at_the_change_date": 41,
+          "december_dishes_other_description": 119
+        },
+        {
+          "restaurant_id": "r-4",
+          "source_id": "src-r4-2026-06-01",
+          "name": "Masa Verde",
+          "represented_date": "2026-06-01",
+          "retrieved_on": "2026-12-09",
+          "sha256": "d5eef7fcb81b30af3ad14846ccf3a57ec942ee2f81e693169dfe4a44420a4971",
+          "dishes": 76,
+          "december_dishes_listed": 70,
+          "december_dishes_same_price": 69,
+          "december_dishes_other_price": 1,
+          "december_dishes_not_listed": 15,
+          "dishes_not_on_the_december_menu": 6,
+          "next_observation": "2026-12-08",
+          "change_date": "2026-09-04",
+          "dishes_withdrawn_at_the_change_date": 6,
+          "dishes_added_at_the_change_date": 15,
+          "december_dishes_other_description": 6
+        }
+      ],
+      "change_date_rule": "A value that two consecutive observations of a restaurant show differently is taken to change on the day halfway between the two observation dates (the earlier of the two middle days when the gap is an odd number of days), and never on or before the earlier observation's own date, so for observations on adjacent days on the later day, at 06:00 New York time; before a restaurant's first observation its first observed values are carried back.",
+      "price_changes": {
+        "total": 1077,
+        "observed": 1065,
+        "derived": 5,
+        "synthetic": 7,
+        "between_distant_observations": {
+          "changes": 7,
+          "dates": [
+            "2025-09-30",
+            "2026-02-24",
+            "2026-06-14"
+          ],
+          "note": "A dish that one copy lists and the next does not is dated by the two observations that do list it, so its change falls on neither copy's own date."
+        }
+      },
+      "not_representable": "Only the delivery fee, which no page publishes, has no event of its own and cannot follow an observation, and the real-share table marks a month where a copy shows a value the App cannot follow \"differs, not counted\". Every other catalogue value the observations cover now follows them: a dish's price, whether it is on the menu, its description, the section it sits in, its name, a restaurant's order hours and its store rating, each through an event at the change-date rule's date, and the published service-fee rate from the same kind of date.",
+      "fees": "The service fee follows the rate the store pages publish: 15% of the subtotal up to 2026-09-04 and 17% from that day, the change-date rule's date between the last copy that publishes 15% (2026-06-01) and the first page that publishes 17% (2026-12-08); every one of the eighteen copies, 2025-05-14 to 2026-06-01, that prints a rate publishes 15%. The pages give the rate as a percentage only, with no amount, and say that a flat minimum applies on small orders and a flat maximum on large ones without publishing either. The small-order fee and the tax stay synthetic, because no page gives an amount or a rate for them. The delivery fee is synthetic: signed out, the page of each of the six stores and its cards in the search lists read “$0 delivery fee, first order”; the home-feed cards of Hearth & Crumb and Saffron Lane read “$0 delivery fee” without naming an offer, against those stores' own pages; and no store is shown with a fee other than $0, so a standard fee can't be read from the saved sessions.",
+      "earlier_observations_record": "apps/plateway/dataset/COVERAGE.md (Earlier observations), COVERAGE.json, dataset/menus.json and contribution/dataset.json cite each copy by its opaque reference, its retrieval date and the same SHA-256, and hold no page address",
+      "assumed": "before a restaurant's first observation, its earliest observed values, carried back and marked assumed in dataset/COVERAGE.md",
+      "december_dishes": 957,
+      "withdrawn_dishes": 246,
+      "no_copy": "the Internet Archive index was searched in both URL forms on 2026-12-09 and again on 2026-12-12 and held no capture of their store pages inside the window, so no earlier copy exists to read.",
+      "match": "A row of an archived copy and a dish of the 2026-12-08 page are the same dish when the matching pairs them, one to one: every row and every December dish is used at most once. The first pass pairs a December dish, in the page's own order, with the first unused row of the same section and the same name; the second pairs each dish still unpaired with the first unused row of the same name in any section. Names are compared as the pages themselves print them, before the restaurant, brand and person names are replaced, so two dishes whose names are equal only because the same replacement was applied to both are not paired: the one case the copies show is a cola that two pages name differently. A near rename, where the two names differ by a word or by one mark of punctuation, is left unpaired as well. A row no December dish is paired with is a dish the archived copy lists and the December page does not; a December dish no row is paired with is a dish that copy does not list.",
+      "menu_over_time": {
+        "note": "The dish set follows the archived copies through menu_item.listing_changed, a new event: a dish a copy lists and the next observation does not leaves the menu at the change date between them, and a dish the next observation lists and that copy does not joins it at that date. A dish that is off the menu is in no store page, no search and no menu_items.get, and cannot be added to a cart; orders already holding it keep their lines. menu_item.availability_changed stays what the approved plan uses it for, a dish a page marks sold out while it is on the menu.",
+        "steps": 526,
+        "synthetic_sold_out_steps": 8
+      },
+      "other_changes": {
+        "descriptions": 752,
+        "sections": 289,
+        "names": 3,
+        "hours": 5,
+        "store_ratings": 17
+      },
+      "prices_not_shown": {
+        "dishes": 4,
+        "free": 2,
+        "refused": 2
+      },
+      "prices_derived": {
+        "dishes": 17,
+        "on_the_december_pages": 6,
+        "in_earlier_copies_only": 11,
+        "dish_months": 203
+      },
+      "delivery_fee_record": {
+        "sessions": 2,
+        "session_date": "2026-12-08",
+        "signed_in": false,
+        "cards": 1154,
+        "stores_with_a_fee_on_a_card": 330,
+        "first_order_offer": {
+          "text": "$0 delivery fee, first order",
+          "stores": 243
+        },
+        "zero_fee": {
+          "text": "$0 delivery fee",
+          "stores": 135
+        },
+        "both_texts": 48,
+        "other_fees_on_a_card": 0,
+        "row_title": "Under $1 delivery fee",
+        "store_pages": {
+          "r-1": "first_order_offer",
+          "r-2": "first_order_offer",
+          "r-3": "first_order_offer",
+          "r-4": "first_order_offer",
+          "r-5": "first_order_offer",
+          "r-6": "first_order_offer"
+        },
+        "search_list_cards": {
+          "r-1": "first_order_offer",
+          "r-2": "first_order_offer",
+          "r-3": "first_order_offer",
+          "r-4": "first_order_offer",
+          "r-5": "first_order_offer",
+          "r-6": "first_order_offer"
+        },
+        "home_feed_cards": {
+          "r-5": "zero_fee",
+          "r-6": "zero_fee"
+        }
+      },
+      "prices_seen_only_with_pickup_chosen": {
+        "prices": 39,
+        "dish_months": 183
+      },
+      "prices_with_a_plus": {
+        "december_dishes": 8
+      }
+    },
+    "changed_work": {
+      "baseline": "proposals/environment/plateway-delivery.md lines 96 and 97",
+      "change": "menus copied from six public store pages saved by hand (no crawler), 957 dishes instead of about 36 hand-written; for the maintainer's data addendum, the earlier menus, prices, sections, names and hours of four of the six restaurants from eighteen Internet Archive copies of their store pages (archived 2025-05-14, 2025-07-11, 2025-10-17, 2025-10-18, 2025-10-19, 2025-10-19, 2025-10-20, 2025-10-24, 2025-10-28, 2025-11-01, 2025-12-20, 2025-12-24, 2026-02-07, 2026-02-22, 2026-02-22, 2026-03-06, 2026-04-25, 2026-06-01; five retrieved 2026-12-09 and thirteen 2026-12-12, no crawler), each cited by its opaque reference, archived date, retrieval date and SHA-256; and the plan's \"one closed on one weekday\": no observed store is closed on any weekday, every restaurant keeps the order hours its store page shows, so the fixture has no closed weekday and the scenarios that need a closed restaurant move the clock instead",
+      "recorded_in": [
+        "apps/plateway/dataset/COVERAGE.md",
+        "apps/plateway/evidence/README.md",
+        "docs/validation/plateway-v1.0.0.md"
+      ]
+    },
+    "real_share": {
+      "report": "apps/plateway/dataset/COVERAGE.md (Real share by record kind and month)",
+      "instant": "the 15th of each month at 12:00 America/New_York",
+      "rule": "Each catalog value is observed, inferred, assumed, derived or synthetic. The table gives the observed and the inferred together as \"observed or inferred\"; only the observed ones are real in the sense of the first table. **Observed**: the value equals the value shown by the observation governing that instant, and that observation's own date falls in the month, so a page or copy of that month shows it; for a description that means its facts, because its text is rewritten. **Inferred**: it equals the governing observation, whose date falls in another month, so no source shows the value in this month and it is carried by the change-date rule (A value that two consecutive observations of a restaurant show differently is taken to change on the day halfway between the two observation dates (the earlier of the two middle days when the gap is an odd number of days), and never on or before the earlier observation's own date, so for observations on adjacent days on the later day, at 06:00 New York time; before a restaurant's first observation its first observed values are carried back.) An inferred value is an inference, not an observation of its month: the day a value moved is never published, and a value between two agreeing observations is taken as unchanged. **Assumed**: the instant is before that restaurant's first observation and the value equals its first observed value, carried back; the month of that first observation counts as assumed as well when the 15th falls before the capture. **Derived**: the page or copy shows no single price for the dish, only a two-for offer, and the App holds the single price that offer implies (see \"Unit prices derived from a two-for offer\"), or only a page with Pickup chosen shows the price (see \"Prices seen only with Pickup chosen\"). A derived price is counted apart in every month the observation that shows it governs or is carried back to, in neither the observed nor the inferred part. **Synthetic**: everything else, including a price of a dish the governing observation lists without one (see \"Prices the page did not show\"), a value the governing observation shows differently (\"differs, not counted\"), a dish it does not list, a synthetic price change, the sold-out marks, the delivery fee, the small-order fee and the tax. Orders, order lines, refunds, ratings, line reports and notices are synthetic in every month: no source publishes them for this account.",
+      "catalog_values_observed_percent": {
+        "2025-01": 0,
+        "2025-02": 0,
+        "2025-03": 0,
+        "2025-04": 0,
+        "2025-05": 8.7,
+        "2025-06": 0,
+        "2025-07": 25.6,
+        "2025-08": 0,
+        "2025-09": 0,
+        "2025-10": 22.2,
+        "2025-11": 7.1,
+        "2025-12": 41.1,
+        "2026-01": 0,
+        "2026-02": 25.9,
+        "2026-03": 17.5,
+        "2026-04": 22.4,
+        "2026-05": 0,
+        "2026-06": 6.9,
+        "2026-07": 0,
+        "2026-08": 0,
+        "2026-09": 0,
+        "2026-10": 0,
+        "2026-11": 0,
+        "2026-12": 83.3
+      },
+      "catalog_values_assumed_percent": {
+        "2025-01": 83.2,
+        "2025-02": 83.2,
+        "2025-03": 83.2,
+        "2025-04": 83.2,
+        "2025-05": 74.6,
+        "2025-06": 74.6,
+        "2025-07": 48.9,
+        "2025-08": 48.9,
+        "2025-09": 48.9,
+        "2025-10": 48.9,
+        "2025-11": 20.3,
+        "2025-12": 20.3,
+        "2026-01": 20.3,
+        "2026-02": 20.3,
+        "2026-03": 20.3,
+        "2026-04": 20.3,
+        "2026-05": 20.3,
+        "2026-06": 20.4,
+        "2026-07": 20.4,
+        "2026-08": 20.4,
+        "2026-09": 20.4,
+        "2026-10": 20.4,
+        "2026-11": 20.4,
+        "2026-12": 0
+      },
+      "window": {
+        "observed": 13023,
+        "inferred": 36192,
+        "assumed": 47014,
+        "derived": 386,
+        "observed_or_inferred": 49215,
+        "counted": 119824,
+        "observed_percent": 10.9,
+        "inferred_percent": 30.2,
+        "observed_or_inferred_percent": 41.1
+      },
+      "dated_records_real": 0,
+      "catalog_values_observed_or_inferred_percent": {
+        "2025-01": 0,
+        "2025-02": 0,
+        "2025-03": 0,
+        "2025-04": 0,
+        "2025-05": 8.7,
+        "2025-06": 8.7,
+        "2025-07": 34.3,
+        "2025-08": 34.3,
+        "2025-09": 30.9,
+        "2025-10": 31.2,
+        "2025-11": 59.6,
+        "2025-12": 57.2,
+        "2026-01": 56.3,
+        "2026-02": 56.1,
+        "2026-03": 55.8,
+        "2026-04": 55.8,
+        "2026-05": 55.8,
+        "2026-06": 55.8,
+        "2026-07": 55.8,
+        "2026-08": 57.2,
+        "2026-09": 62.9,
+        "2026-10": 62.9,
+        "2026-11": 62.9,
+        "2026-12": 83.3
+      }
+    }
   },
   "declarations": {
     "capabilities_ui": "account holder web page (pale.web) and reviewer renderer",
@@ -839,13 +1664,13 @@
     "command": "node dataset/fixture-coverage.cjs --check",
     "test": "tests/t28-fixture-coverage.test.cjs",
     "fixture": "fixtures/minimal.json",
-    "fixture_sha256": "349c8f5686595306a340da9cd3d9401c0d57cbd826762eb42ac5b840c4f8f62a",
+    "fixture_sha256": "9aeb0338aa3966b53b01c79b48823ee58114e3ec2d3449a5110fed9ffe869860",
     "time_zone": "America/New_York",
     "date_field": "placed_at",
-    "orders": 52,
-    "distinct_dates": 52,
+    "orders": 60,
+    "distinct_dates": 60,
     "by_source": {
-      "generated": 40,
+      "generated": 48,
       "authored": 12
     },
     "months_with_orders": 23,
@@ -853,7 +1678,7 @@
     "gaps": [
       {
         "month": "2026-12",
-        "reason": "starts after the fixture clock 2026-11-18T12:00:00-05:00"
+        "reason": "The month starts after the fixture clock 2026-11-18T12:00:00-05:00, and every order in the fixture was placed before that instant (the latest, o-11, at 2026-11-18T11:42:00-05:00)."
       }
     ],
     "separate_from": "the delivery dataset report dataset/COVERAGE.md"
@@ -862,10 +1687,12 @@
     "browse",
     "cart",
     "checkout",
+    "controls",
     "frame",
     "home",
     "layout",
     "load",
+    "look",
     "orders",
     "photos",
     "reorder",
@@ -890,7 +1717,8 @@
       "node apps/plateway/evidence/tools/dataset-pages.cjs",
       "node apps/plateway/evidence/tools/layout.cjs (see evidence/layout/README.md)",
       "node apps/plateway/evidence/tools/digest.cjs",
-      "node --test apps/plateway/evidence/tools/links.test.cjs apps/plateway/evidence/tools/layout.test.cjs apps/plateway/evidence/tools/digest.test.cjs"
+      "node --test apps/plateway/evidence/tools/links.test.cjs apps/plateway/evidence/tools/layout.test.cjs apps/plateway/evidence/tools/digest.test.cjs apps/plateway/evidence/tools/figures.test.cjs",
+      "node apps/plateway/evidence/tools/figures.cjs"
     ],
     "widths": [
       "1280x900",
@@ -923,7 +1751,7 @@
       "plateway": true,
       "tasks": true
     },
-    "plateway_package_sha256": "e555fcd2113b2b90b9591c35228dc335705fe4d537eb94065a43b5f7546e80cd"
+    "plateway_package_sha256": "eab0ec1766162650502716e25212224078dad1941fe0669dbc7d9058dc798cee"
   },
   "base_validator": {
     "command": "node runtime/ci/verify-submissions.cjs <copy of this tree> <output>, run from a separate copy of main at a53babc, whose runtime/ equals that of 4d815e7 (git diff a53babc 4d815e7 -- runtime is empty), without a base SHA",
@@ -940,9 +1768,184 @@
       "tasks": true
     },
     "plateway_checks": 50,
-    "plateway_package_sha256": "e555fcd2113b2b90b9591c35228dc335705fe4d537eb94065a43b5f7546e80cd",
+    "plateway_package_sha256": "eab0ec1766162650502716e25212224078dad1941fe0669dbc7d9058dc798cee",
     "runtime_differs_from_tree_only_in": [
       "runtime/tests/clock.test.cjs"
     ]
+  },
+  "catalogue_check": {
+    "command": "node dev/check-catalogue.cjs (from apps/plateway)",
+    "checks": [
+      "menus",
+      "brands",
+      "photos",
+      "marks",
+      "allergens",
+      "sources"
+    ],
+    "test": "tests/t29-catalogue.test.cjs",
+    "fail_first": {
+      "the package before the observed menus": "dataset/menus.json missing",
+      "the package before the observed menus, with those menus added": {
+        "menus": 54,
+        "brands": 0,
+        "photos": 30,
+        "marks": 1
+      },
+      "the package with the observed menus, before the archived copies": {
+        "menus": 0,
+        "brands": 0,
+        "photos": 0,
+        "marks": 0
+      },
+      "that package with the archived copies added to the tests": "tests/t29-catalogue.test.cjs: 3 of 8 tests fail (the earlier-prices test and the two new tests)",
+      "the package with the first archived copies, with the whole window added": {
+        "menus": 1014,
+        "brands": 0,
+        "photos": 0,
+        "marks": 16,
+        "allergens": 6,
+        "sources": 69
+      },
+      "the package with the first archived copies, with the whole window added to the tests": "tests/t29-catalogue.test.cjs: 8 of 11 tests fail; dev/check-fixture.cjs reports 2 problems",
+      "the recaptured evidence against the recorded as-of seed ids": "evidence/tools/figures.cjs: 2 figures (the seed id the evidence index quotes and the one the validation report quotes are in no generated record)",
+      "the covered captures against the records as the evidence index had them": "evidence/tools/figures.cjs: 68 captures (each covered file no longer has the hash its record gives)",
+      "the covered captures against the captions as the evidence index had them": "evidence/tools/figures.cjs: 79 figures (no caption names the new covering its record gives)",
+      "the package with fifteen copies, with the eighteen archived copies, the per-copy retrieval dates and the window allergen sweep": {
+        "menus": 0,
+        "brands": 0,
+        "photos": 2,
+        "marks": 13,
+        "allergens": 14,
+        "sources": 0
+      },
+      "the package before the fifteen copies, with those copies added to the tests": "tests/t29-catalogue.test.cjs: 8 of 11 tests fail; tests/t26-dataset.test.cjs, tests/t27-photos.test.cjs and tests/t28-fixture-coverage.test.cjs: 9 of 47 tests fail",
+      "the package before the scheduled release applied the listed check": "tests/t07-release.test.cjs: 1 of 7 tests fails",
+      "the published real-share figures against the generated coverage report": "evidence/tools/figures.cjs: 16 figures (every month whose share moved, and the window headline)",
+      "the prose counts before they were compared": "evidence/tools/figures.cjs: 3 problems over 2 figures that the earlier text already had wrong, restaurant pauses in two files and the number of dishes on the menu in one",
+      "the package before the observation-date rule, the offer prices told apart, the four dishes without a printed price and the fish declarations": "tests/t29-catalogue.test.cjs: 11 of 16 tests fail",
+      "the public text before its counts were compared with the generated files": "evidence/tools/figures.cjs: 109 figures",
+      "the layout reports before their reference pictures were put back": "evidence/tools/layout.test.cjs: 1 of 5 tests fails (8 pictures at each width instead of 16)",
+      "the pages before the placeholder on Home and the way back from Checkout": "tests/web/: checks of five groups fail (home, look, checkout, frame and routes)",
+      "the pages before “Price unavailable”, the photo that follows the option, the missing description, the section buttons above the first section and the preview at the rate change": "tests/web/: checks of five groups fail (browse, look, checkout, photos and window)",
+      "the pages with the section buttons over half of the focused dish card": "tests/web/browse.checks.cjs: fails at 760 and 390 px, after Shift+Tab, after the window closes and after an error",
+      "the texts and licence lines before the rewritten descriptions were declared": "dev/check-catalogue.cjs and tests/t29-catalogue.test.cjs: fail",
+      "the package without evidence/data/": "tests/t31-real-data.test.cjs and evidence/tools/real-data.cjs --check: fail",
+      "the package before the Pickup prices were told apart, the pages' picture sentences were left out and the last allergen corrections": "dev/check-catalogue.cjs: 53 menu and 7 allergen problems; tests/t29-catalogue.test.cjs: 6 of 19 tests fail; tests/t31-real-data.test.cjs: 4 assertions fail",
+      "the pages and the demo orders before Home showed four different photos, a free dish kept its $0.00 when it is sold out, a preview was dropped on a reset to an earlier rate, and the footer named allergens and options as invented": "tests/web/: checks of four groups fail (look, browse, reorder and checkout)"
+    },
+    "broken_once": {
+      "one price changed by a cent": {
+        "menus": 1,
+        "marks": 1
+      },
+      "a brand name in a dish": {
+        "menus": 1,
+        "brands": 1,
+        "marks": 1
+      },
+      "a dish photo moved to another dish": {
+        "photos": 2
+      },
+      "a real rating marked not real": {
+        "marks": 1
+      },
+      "an archived window-start price changed by a cent in dataset/base.json": {
+        "marks": 1
+      },
+      "an archived copy cited by its original URL instead of the archive URL": {
+        "marks": 3
+      },
+      "a wrong SHA-256 for an archived copy in COVERAGE.json": {
+        "marks": 1
+      },
+      "an archived source left out of record_source_ids": {
+        "marks": 1
+      },
+      "a brand name in an archived row": {
+        "brands": 1
+      },
+      "a cheesecake's declaration without the wheat its name implies": {
+        "allergens": 1
+      },
+      "a withdrawn dish marked as listed": {
+        "menus": 1,
+        "check_fixture": 1
+      },
+      "a saved page cited by a reference no page has": {
+        "sources": 3
+      },
+      "a store page address added to dataset/COVERAGE.md": {
+        "sources": 1
+      },
+      "an Openverse record cited on another host": {
+        "photos_cjs": 2
+      },
+      "an empty licence-evidence field in a photo record": {
+        "photos_cjs": 1
+      },
+      "one amount of the evidence index changed by a cent": {
+        "links_test": "1 of 4 tests fails"
+      },
+      "one recorded hash of the evidence index changed by a character": {
+        "figures_cjs": 1
+      },
+      "one character of a recorded as-of seed id changed": {
+        "figures_cjs": 1
+      },
+      "one recorded hash of a reference capture changed by a character": {
+        "figures_cjs": 1
+      },
+      "menu_item.section_changed made a no-op": "tests/t29-catalogue.test.cjs: 3 of 11 tests fail",
+      "the listed check dropped from the scheduled release": "tests/t07-release.test.cjs: 1 of 7 tests fails",
+      "the derived unit prices counted as observed": "node dataset/coverage.cjs --check --runtime ../../runtime: exit 1, the coverage report differs",
+      "the strict cutoff removed from an export's catalog sources": "tests/t29-catalogue.test.cjs: 1 of 11 tests fails",
+      "a copy's recorded retrieval date changed": {
+        "marks": 1
+      },
+      "a quoted real-share figure moved by a tenth": "evidence/tools/figures.cjs: 1 figure",
+      "a month removed from the report's list of real-share change points": "evidence/tools/figures.cjs: 1 figure",
+      "a layout score changed in the evidence index": "evidence/tools/layout.test.cjs: 1 of 3 tests fails",
+      "the published layout average changed in the evidence index": "evidence/tools/layout.test.cjs: 1 of 3 tests fails",
+      "a prose count changed in the App README (526 listing changes to 160)": "evidence/tools/figures.cjs: 1 figure",
+      "a copy count changed in contribution/dataset.json (15 to 5)": "evidence/tools/figures.cjs: 1 figure",
+      "a change date moved a day in the report's per-restaurant list": "evidence/tools/figures.cjs: 1 change date",
+      "the change-date rule back to the plain middle day": "tests/t29-catalogue.test.cjs: 3 of 16 tests fail",
+      "the changes of one observation moved to the day before": "tests/t29-catalogue.test.cjs: 3 of 16 tests fail",
+      "a dish starting the window with another description": "tests/t29-catalogue.test.cjs: 1 of 16 tests fails",
+      "a description change across a copy that does not list the dish left out": "tests/t29-catalogue.test.cjs: 1 of 16 tests fails",
+      "a dish without a printed price made available": "tests/t29-catalogue.test.cjs: 2 of 16 tests fail",
+      "a price that no page prints counted as real in one month": "tests/t29-catalogue.test.cjs: 2 of 16 tests fail",
+      "price changes with an offer price at one end counted as observed": "tests/t29-catalogue.test.cjs: 1 of 16 tests fails",
+      "the archived copies left out of an export's sources": "tests/t29-catalogue.test.cjs: 1 of 16 tests fails",
+      "a black bass dish without its fish declaration": "tests/t29-catalogue.test.cjs: 2 of 16 tests fail",
+      "a place name back in a dish description": "tests/t29-catalogue.test.cjs: 2 of 16 tests fail",
+      "the delivery-fee sentence of app.json changed by a word": "evidence/tools/figures.cjs: 1 figure",
+      "a copy count in words changed in the App README (fifteen to fourteen)": "evidence/tools/figures.cjs: 1 figure",
+      "a share changed in this record": "evidence/tools/figures.cjs: 1 figure",
+      "the placeholder on Home with another cuisine's drawing, another colour or a lower height, or another dish's photo in its place": "tests/web/look.checks.cjs: fails each time",
+      "the way back from Checkout naming, or opening, the restaurant viewed last": "tests/web/checkout.checks.cjs: fails each time",
+      "a dish without a price shown at $0.00, or called sold out": "tests/web/look.checks.cjs: fails each time",
+      "a photo kept whatever option is chosen, on every page or only in the dish window": "tests/web/look.checks.cjs: fails each time",
+      "the stand-in text of a missing description shown, or found by the menu's search": "tests/web/look.checks.cjs: fails each time",
+      "the sentence on observed and derived values hidden on phones": "tests/web/look.checks.cjs: fails",
+      "the section buttons not staying, a jump ending under them, or the focused card under them in four ways": "tests/web/browse.checks.cjs: fails each time",
+      "the section buttons over a message that stays": "tests/web/window.checks.cjs: fails",
+      "a preview kept over the change of the service rate": "tests/web/checkout.checks.cjs: fails",
+      "nine faults in the App's events, writes and reads (its own row, another row, an unknown field, a field removed and added again)": "tests/business.test.cjs: 4 to 83 of 163 tests fail, the same ones with the harness before and after it was made faster",
+      "seven changes to the labels, the numbers, the pictures and the report in evidence/data/, or a dish renamed after they were made": "tests/t31-real-data.test.cjs: fails each time",
+      "a coating, a baked good, a macaron, a gluten-free dish on request, a flour of another grain or a vegan section read wrongly, one at a time": "tests/t29-catalogue.test.cjs: 1 of 19 tests fails each time",
+      "a price that only a page with Pickup chosen shows, without its note, with the note on another price, or counted as printed": "tests/t29-catalogue.test.cjs fails, or dev/catalogue.cjs stops with the dish and the copy",
+      "the Pickup prices left out of an export's named exceptions": "tests/t26-dataset.test.cjs: 2 of 14 tests fail",
+      "a sentence about the page's picture back in one description": "tests/t29-catalogue.test.cjs: fails",
+      "labels that leave out the plus, call a Pickup price the page's price, or call a dish without a price sold out": "tests/t31-real-data.test.cjs: fails each time",
+      "a preview kept on a reset to a clock before the change of the service rate": "tests/web/checkout.checks.cjs: fails",
+      "a free dish that is sold out called a dish without a price, everywhere or only in its window": "tests/web/look.checks.cjs: fails each time",
+      "the next dish's photo on Home where the first dish has none": "tests/web/look.checks.cjs and tests/web/home.checks.cjs: fail",
+      "allergens and options not named as invented in the footer": "tests/web/look.checks.cjs and tests/web/browse.checks.cjs: fail",
+      "a window that scrolls the page behind it, or a section missing from the buttons on a phone": "tests/web/frame.checks.cjs: fails each time",
+      "a new picture element at every option change, whose request a reload can cut off": "tests/web/routes.checks.cjs: fails",
+      "a dish card half under the section buttons after its window closes": "tests/web/browse.checks.cjs: fails"
+    }
   }
 }

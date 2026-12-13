@@ -1,4 +1,5 @@
 'use strict';
+const { refreshOf, pick, valueOf } = require('./shared.cjs');
 const assert = require('node:assert/strict');
 const crypto = require('node:crypto');
 const fs = require('node:fs');
@@ -26,15 +27,16 @@ const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 const keyOf = ({ kind, id }) => kind + ':' + id;
 const byId = (records, id) => records.find(record => record.id === id);
 const recorded = new Map(photos.map(record => [keyOf(record), record]));
-const photoOf = (kind, { id, name, restaurant_id, cuisines }) => {
+const photoOf = (kind, { id, name, restaurant_id, cuisines, options = [] }) => {
   const record = recorded.get(kind + ':' + id);
-  return record && record.name === name && (kind === 'dish' ? record.restaurant_id === restaurant_id : same(record.cuisines, cuisines)) ? keyOf(record) : null;
+  return record && record.name === name && (kind === 'dish' ? record.restaurant_id === restaurant_id : same(record.cuisines, cuisines)) && !(record.not_with_options || []).some(option => options.some(chosen => chosen.id === option)) ? keyOf(record) : null;
 };
 
 const serves = (id, { zone_id }) => byId(fixture.restaurants, id).zones.some(zone => zone.zone_id === zone_id);
 const simple = ({ id }) => byId(fixture.dishes, id).available && byId(fixture.dishes, id).option_groups.every(group => !group.required);
 const dishesAt = id => photos.filter(record => record.kind === 'dish' && record.restaurant_id === id);
 const gapsAt = id => fixture.dishes.filter(record => record.restaurant_id === id && !recorded.has('dish:' + record.id));
+const onMenu = key => (key.startsWith('dish:') ? byId(fixture.dishes, key.slice(5)).listed !== false : true);
 
 function subjects() {
   const [home] = fixture.addresses;
@@ -123,8 +125,8 @@ async function steps(t) {
   const truth = {
     list: async (at, address) => (await agent('restaurants.search', { address_id: address.id })).restaurants.map(r => [r.id, r.name, photoOf('restaurant', r)]),
     menu: async at => { const { menu } = await agent('restaurants.get', { restaurant_id: at }); return [...new Set(menu.map(d => d.section))].flatMap(section => menu.filter(d => d.section === section)).map(d => [d.id, d.name, photoOf('dish', { ...d, restaurant_id: at })]); },
-    cart: async () => { const cart = await agent('cart.get'); return cart.lines.map(l => [l.id, l.name, photoOf('dish', { id: l.item_id, name: l.name, restaurant_id: cart.restaurant_id })]); },
-    order: async at => { const past = (await agent('orders.get', { order_id: at })).order; return past.lines.map(l => [l.id, l.name, photoOf('dish', { id: l.item_id, name: l.name, restaurant_id: past.restaurant_id })]); }
+    cart: async () => { const cart = await agent('cart.get'); return cart.lines.map(l => [l.id, l.name, photoOf('dish', { id: l.item_id, name: l.name, restaurant_id: cart.restaurant_id, options: l.options })]); },
+    order: async at => { const past = (await agent('orders.get', { order_id: at })).order; return past.lines.map(l => [l.id, l.name, photoOf('dish', { id: l.item_id, name: l.name, restaurant_id: past.restaurant_id, options: l.options })]); }
   };
 
   truth.checkout = truth.cart;
@@ -141,7 +143,7 @@ async function steps(t) {
     await t.settled();
     assert.equal(await page.locator('#status').innerText(), 'All changes saved', 'the page was drawn again without an error');
   };
-  const refresh = () => redraw(() => page.getByRole('button', { name: 'Refresh', exact: true }).click());
+  const refresh = () => redraw(() => refreshOf(page).click());
   const choose = async id => {
     if (await page.locator('article[data-restaurant="' + id + '"]').count()) return;
     await redraw(() => page.locator('[data-restaurant-id="' + id + '"]').click());
@@ -149,7 +151,7 @@ async function steps(t) {
   };
   const deliverTo = async address => {
     const select = page.locator('[data-field=search-address]');
-    if (await select.inputValue() !== address.id) await redraw(() => select.selectOption(address.id));
+    if (await valueOf(select) !== address.id) await redraw(() => pick(select, address.id));
   };
   const visit = async (place, at = target(place), behind = 'Account') => {
     const { section, rows: selector } = PLACES[place];
@@ -221,9 +223,10 @@ async function steps(t) {
     const menu = await see(PLACES.menu.rows);
     const listed = await truth.list(id, address), offered = await truth.menu(id), banner = photoOf('restaurant', (await agent('restaurants.get', { restaurant_id: id })).restaurant);
     const [active] = (await agent('orders.list')).orders.filter(o => ['submitted', 'preparing', 'picked_up'].includes(o.status)).sort((a, b) => Date.parse(a.estimated_delivery_at) - Date.parse(b.estimated_delivery_at));
-    const onHome = active ? photoOf('restaurant', (await agent('restaurants.get', { restaurant_id: active.restaurant_id })).restaurant) : null;
+    const homePhoto = async summary => { const { order: full } = await agent('orders.get', { order_id: summary.id }), [line] = full.lines.filter(entry => !entry.removed); return line ? photoOf('dish', { id: line.item_id, name: line.name, restaurant_id: full.restaurant_id, options: line.options }) : null; };
+    const onHome = active ? await homePhoto(active) : null;
     const again = [];
-    for (const order of (await agent('orders.list')).orders.filter(o => o.status === 'delivered').sort((a, b) => Date.parse(b.delivered_at) - Date.parse(a.delivered_at)).filter((o, i, all) => all.findIndex(x => x.restaurant_id === o.restaurant_id) === i).slice(0, 3)) again.push([order.id, null, photoOf('restaurant', (await agent('restaurants.get', { restaurant_id: order.restaurant_id })).restaurant)]);
+    for (const order of (await agent('orders.list')).orders.filter(o => o.status === 'delivered').sort((a, b) => Date.parse(b.delivered_at) - Date.parse(a.delivered_at)).filter((o, i, all) => all.findIndex(x => x.restaurant_id === o.restaurant_id) === i).slice(0, 3)) again.push([order.id, null, await homePhoto(order)]);
     const expected = [[...listed, [active?.id, null, onHome], ...again], [...offered, [id, name, banner]]].map(part => [...new Set(part.map(row => row[2]).filter(Boolean))].sort());
     check('At ' + name + ', the page shows exactly the recorded photos, each decoded, with its recorded hash and in its own row', listed.length > 0 && offered.length > 0 && same(list, listed) && same(menu, offered) && same(shown.map(keys => [...new Set(keys)].sort()), expected));
     for (const key of shown.flat()) withPhoto.add(key);
@@ -231,7 +234,34 @@ async function steps(t) {
     for (const [rowId, , photo] of menu) if (photo === null) without.add('dish:' + rowId);
   }
   check('Together, the pages of all restaurants show every recorded photo and no other', recorded.size > 0 && same([...withPhoto].sort(), [...recorded.keys()].sort()));
-  check('Every listed gap has a row without an image, and nothing else does', gaps.length > 0 && same([...without].sort(), gaps.map(keyOf).sort()) && recorded.size + gaps.length === fixture.restaurants.length + fixture.dishes.length);
+  const offMenu = id => fixture.dishes.filter(record => record.restaurant_id === id && record.listed === false);
+  const offMenuPages = [];
+  for (const width of [1280, 390]) {
+    await page.setViewportSize({ width, height: 900 });
+    for (const { id } of fixture.restaurants) {
+      const hidden = offMenu(id);
+      if (hidden.length === 0) continue;
+      await nav('Restaurants');
+      await deliverTo(fixture.addresses.find(address => serves(id, address)));
+      await choose(id);
+      const itemIds = () => page.locator(PLACES.menu.rows).evaluateAll(list => list.map(row => row.dataset.itemId));
+      const shownIds = await itemIds();
+      const box = page.locator('[data-field=menu-search]');
+      let hits = 0;
+      for (const record of hidden) {
+        await box.fill(record.name);
+        await t.settled();
+        const found = await itemIds();
+        if (found.some(one => hidden.some(off => off.id === one))) hits += 1;
+      }
+      await box.fill('');
+      await t.settled();
+      offMenuPages.push({ rows: shownIds.length, searched: hidden.length, cards: shownIds.filter(one => hidden.some(off => off.id === one)).length, hits });
+    }
+  }
+  await page.setViewportSize({ width: 1280, height: 900 });
+  check('No dish that is off the menu when the page is drawn has a card or a search hit on its store page, at both widths', offMenuPages.length === fixture.restaurants.filter(one => offMenu(one.id).length > 0).length * 2 && offMenuPages.every(one => one.rows > 0 && one.searched > 0 && one.cards === 0 && one.hits === 0));
+  check('Every listed gap that is on a menu has a row without an image, and nothing else does', gaps.length > 0 && same([...without].sort(), gaps.map(keyOf).filter(onMenu).sort()) && recorded.size + gaps.length === fixture.restaurants.length + fixture.dishes.length);
   for (let i = 0; i < 3; i += 1) { await refresh(); await photosOnPage(); }
   check('Each photo keeps its own URL on the Host, without a query, also when the page is drawn again', urls.size === recorded.size && [...urls].every(([key, set]) => same([...set], [urlOf(key)])) && same(requested(), [...recorded.keys()].map(urlOf).sort()));
   quiet('All photos');
@@ -389,7 +419,7 @@ async function steps(t) {
     await nav('Orders');
     await redraw(() => page.locator('[data-order-id="' + past.id + '"]').click());
     const seen = await rows(PLACES.order.rows), { id } = past.lines.find(line => line[mark]), shown = await page.locator('[data-order-line="' + id + '"]').innerText();
-    markedLines.push(same(seen, past.lines.map(line => [line.id, line.name, photoOf('dish', { id: line.item_id, name: line.name, restaurant_id: past.restaurant_id })])) && photosAt(seen, id)[0] !== null && shown.includes(text));
+    markedLines.push(same(seen, past.lines.map(line => [line.id, line.name, photoOf('dish', { id: line.item_id, name: line.name, restaurant_id: past.restaurant_id, options: line.options })])) && photosAt(seen, id)[0] !== null && shown.includes(text));
   }
   check('Reported and removed order lines keep their photos', same(markedLines, [true, true]));
 
@@ -447,13 +477,13 @@ async function steps(t) {
       near: [near.filter(([kind, ref]) => outcome(kind, ref) !== 'none').length, near.length, near.filter(([, { name }]) => name.includes('\u212a')).length, records.filter(({ kind, ...record }) => outcome(kind, record) !== 'photo').length],
       good: [outcome('dish', exactDish), outcome('restaurant', exactShop), outcome('dish', lineDish({ item_id: dish.id, name: dish.name }, dish.restaurant_id))],
       image: [image.getAttribute('alt'), image.dataset.photoId, image.dataset.photoReady ?? null, image !== again, image.src === again.src],
-      line: lineDish({ id: 'ol-1', item_id: 'mi-1', name: 'Dish', restaurant_id: 'r-9', quantity: 2 }, 'r-1')
+      line: lineDish({ id: 'ol-1', item_id: 'mi-1', name: 'Dish', restaurant_id: 'r-9', quantity: 2, options: [{ id: 'op-9', name: 'Extra', price_delta_cents: 0 }] }, 'r-1')
     };
   }, [dish, restaurant, photos.map(({ kind, id, name, restaurant_id, cuisines }) => kind === 'dish' ? { kind, id, name, restaurant_id } : { kind, id, name, cuisines })]);
   const [wrongNear, triedNear, kelvin, wrongExact] = direct.near;
   check('photo() returns every recorded photo for its exact record, and none if a name or cuisine has other spaces or a K in another Unicode form', wrongExact === 0 && wrongNear === 0 && triedNear > recorded.size * 2 && kelvin === photos.filter(record => record.name.includes('K')).length);
   check('photo() returns null, without an error, for missing fields, values of other types, unusual IDs and other kinds', direct.tried > 60 && direct.wrong === 0);
-  check('photo() and lineDish() return exactly what is described for matching records', same(direct.good, ['photo', 'photo', 'photo']) && same(direct.image, ['', dishKey, null, true, true]) && same(direct.line, { id: 'mi-1', name: 'Dish', restaurant_id: 'r-1' }));
+  check('photo() and lineDish() return exactly what is described for matching records', same(direct.good, ['photo', 'photo', 'photo']) && same(direct.image, ['', dishKey, null, true, true]) && same(direct.line, { id: 'mi-1', name: 'Dish', restaurant_id: 'r-1', options: ['op-9'] }));
   quiet('Direct calls');
 
   const layout = async selector => {
@@ -511,15 +541,17 @@ async function steps(t) {
       const failed = await state(), [tries, total] = [await drawn(key), hits.length];
       const again = await page.evaluate(id => globalThis.__drawn.filter(entry => entry.id === id && entry.row?.closest('[data-again-order]')).length, key);
       for (let i = 0; i < 2; i += 1) await refresh();
-      return await state() && failed && plain[place].length > 0 && marked.length === plain[place].length && marked.every(value => value === 'true')
-        && tries === marked.length + again && await drawn(key) === tries && total > 0 && hits.length === total;
+      const tried = marked.filter(value => value === 'true').length;
+      return await state() && failed && plain[place].length > 0 && marked.length === plain[place].length && marked.every(value => value === 'true' || again > 0 && value === null)
+        && tries === tried + again && await drawn(key) === tries && total > 0 && hits.length === total;
     };
-    check('With ' + what + ' (' + place + '), only that photo changes: its rows look exactly as without a photo, also after a refresh, which does not try it again', reached && await recovers());
+    check('With ' + what + ' (' + place + '), only that photo changes: its rows look exactly as without a photo, also after a refresh, which does not try it again, and a page does not try a photo that already failed on a Home card', reached && await recovers());
     await page.unroute(urlOf(key));
   }
   check('The only console error so far is for the missing file', notFound === 1 && t.consoleErrors.length === 1);
   quiet('Photos that cannot be shown');
 
+  await load({ ...base(), orders: [] });
   await page.route(urlOf(dishKey), notAnImage);
   await serve(expose);
   const replaced = await page.evaluate(async ([dish, shop]) => {
@@ -538,6 +570,7 @@ async function steps(t) {
   }, [dish, restaurant]);
   check('A photo that fails after it was replaced changes nothing that is still on screen, and photo() does not offer it again', same(replaced, { box: [null, 1, true], newRow: null, oldRow: ['true', 0], onScreen: 0, later: null }));
   await page.unroute(urlOf(dishKey));
+  await load(base());
   quiet('Replaced photos');
 
   const spoken = async change => {

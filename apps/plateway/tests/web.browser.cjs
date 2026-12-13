@@ -5,12 +5,13 @@ process.on('exit', () => { if (!started) process.exitCode ||= 1; });
 const fs = require('node:fs');
 const path = require('node:path');
 
-const EXPECTED_GROUPS = ['browse', 'cart', 'checkout', 'frame', 'home', 'layout', 'load', 'orders', 'photos', 'reorder', 'routes', 'tracking', 'window'];
+const EXPECTED_GROUPS = ['browse', 'cart', 'checkout', 'controls', 'frame', 'home', 'layout', 'load', 'look', 'orders', 'photos', 'reorder', 'routes', 'tracking', 'window'];
 const out = process.env.PALE_WEB_REPORT_DIR ||= path.join(__dirname, '../../../.artifacts/web/plateway');
 for (const file of ['report.json', 'failed.png', 'restricted-failed.png', ...EXPECTED_GROUPS.map(id => id + '-failed.png')]) fs.rmSync(path.join(out, file), { force: true });
 
 const assert = require('node:assert/strict');
 const { runWebAcceptance } = require('./web/harness.cjs');
+const { pick, valueOf, stepTo, refreshOf, fixture, policies } = require('./web/shared.cjs');
 
 const appDir = path.resolve(__dirname, '..');
 const read = file => JSON.parse(fs.readFileSync(path.join(appDir, file), 'utf8'));
@@ -19,6 +20,7 @@ const controller = fs.readFileSync(path.join(appDir, 'gui/src/app.js'), 'utf8');
 const UNSAFE = '<img src=x onerror=window.injected=1>';
 const photoIds = read('gui/photos/PHOTOS.json').photos.map(p => p.kind + ':' + p.id);
 const money = cents => '$' + (cents / 100).toFixed(2);
+const NOON = '2026-11-18T12:00:00-05:00', NIGHT = '2026-11-18T23:40:00-05:00';
 const { toIso } = require('../src/time.cjs');
 
 async function steps(t) {
@@ -88,18 +90,25 @@ async function steps(t) {
   await page.locator('[data-restaurant-id=r-1]').waitFor();
   check('The list says how many restaurants deliver to the chosen address', (await at('delivery-note').innerText()).trim() === '5 restaurants deliver to Home.');
   const office = (await t.host.client.call('plateway.restaurants.search', { address_id: 'a-2' })).restaurants;
-  await page.locator('[data-field=search-address]').selectOption('a-2');
+  await pick(page.locator('[data-field=search-address]'), 'a-2');
   await page.locator('[data-delivery-note]', { hasText: 'to Office' }).waitFor();
   check('Switching to the Office address lists only the restaurants that deliver there and says so', (await at('delivery-note').innerText()).trim() === office.length + ' restaurants deliver to Office.' && JSON.stringify(await page.locator('[data-restaurant-id]').evaluateAll(n => n.map(e => e.dataset.restaurantId))) === JSON.stringify(office.map(r => r.id)));
-  await page.locator('[data-field=search-address]').selectOption('a-1');
+  await pick(page.locator('[data-field=search-address]'), 'a-1');
   await page.locator('[data-delivery-note]', { hasText: 'to Home' }).waitFor();
-  await page.locator('[data-restaurant-id=r-2]').click();
+  await t.loadSeed({ data: fixture, policies, virtual_now: NIGHT, request_id: 'web-closed-night' });
+  await refreshOf(page).click();
+  await t.settled();
+  await nav('Restaurants');
+  await page.locator('[data-restaurant-id=r-3]').click();
   await page.locator('[data-status-line=closed]').waitFor();
-  check('A closed restaurant says when it opens, that delivery can be scheduled, and shows its weekly hours', (await at('status-line').innerText()).startsWith('Closed now · opens today at 5:00 PM · you can schedule') && (await page.locator('[data-hours=r-2]').innerText()).includes('5:00 PM – 1:00 AM'));
-  await page.locator('[data-action=all-restaurants]').click();
+  check('A closed restaurant says when it opens, that delivery can be scheduled, and shows its weekly hours', (await at('status-line').innerText()).startsWith('Closed now · opens tomorrow at 10:00 AM · you can schedule') && (await page.locator('[data-hours=r-3]').innerText()).includes('10:00 AM – 11:39 PM'));
+  await t.loadSeed({ data: fixture, policies, virtual_now: NOON, request_id: 'web-closed-noon' });
+  await refreshOf(page).click();
+  await t.settled();
+  await nav('Restaurants');
   await page.locator('[data-restaurant-id=r-1]').click();
   await page.locator('[data-status-line=open]').waitFor();
-  check('An open restaurant says when it closes', (await at('status-line').innerText()).trim() === 'Open now · closes at 9:00 PM');
+  check('An open restaurant says when it closes', (await at('status-line').innerText()).trim() === 'Open now · closes at 2:00 AM');
 
   await pickDish('r-1', 'mi-1');
   await page.locator('[data-action=add-to-cart]').click();
@@ -107,7 +116,7 @@ async function steps(t) {
   check('Adding without the required option shows the rule and writes nothing', (await cart()).lines.length === 0);
   await page.locator('[data-option=op-2]').check();
   await page.locator('[data-option=op-5]').check();
-  await page.locator('[data-field=quantity]').selectOption('2');
+  await stepTo(page, '2');
   await page.locator('[data-field=label]').fill('For Sam');
   await page.locator('[data-action=add-to-cart]').click();
   await flash('Added Pad Thai');
@@ -115,12 +124,12 @@ async function steps(t) {
   check('Add to cart commits the dish with its options, quantity and label', (await cart()).lines.length === 1 && line.item_id === 'mi-1' && JSON.stringify(line.option_ids) === '["op-2","op-5"]' && line.quantity === 2 && line.label === 'For Sam');
 
   await openCheckout();
-  await page.locator('[data-field=address_id]').selectOption('a-2');
+  await pick(page.locator('[data-field=address_id]'), 'a-2');
   await page.locator('[data-field=when-scheduled]').check();
   const noon = await firstAccepted('a-2');
   check('At exactly 12:00, with the Office address (45-minute estimate), “Schedule for later” suggests the first time the App accepts, not 12:45', Date.parse((await t.snapshot()).virtual_now) === Date.parse('2026-11-18T12:00:00-05:00') && noon !== null && !noon.startsWith('2026-11-18T12:45') && await suggestedIs(noon));
   await page.locator('[data-field=when-asap]').check();
-  await page.locator('[data-field=address_id]').selectOption('a-1');
+  await pick(page.locator('[data-field=address_id]'), 'a-1');
   await page.locator('[data-action=cart-row]').click();
   await page.getByRole('button', { name: 'Increase Pad Thai', exact: true }).click();
   await flash('Pad Thai: quantity 3');
@@ -138,14 +147,14 @@ async function steps(t) {
   await page.getByRole('button', { name: 'Increase Pad Thai', exact: true }).click();
   await page.locator('[role=alert][data-code=refresh_needed]').waitFor();
   check('Until a refresh succeeds, further changes are refused and nothing is written', (await cart()).lines[0].quantity === 3);
-  await page.getByRole('button', { name: 'Refresh', exact: true }).click();
+  await refreshOf(page).click();
   await t.settled();
   await page.getByRole('button', { name: 'Decrease Pad Thai', exact: true }).click();
   await flash('Pad Thai: quantity 2');
   await page.locator('[data-action=edit-line][data-line-id="' + line.id + '"]').click();
   await page.locator('[data-action=save-line]').waitFor();
   check('While a line is being edited, the checkout form and Preview total stay on screen', await page.locator('[data-action=preview]').isVisible() && await page.locator('[data-field=address_id]').isVisible() && await page.evaluate(() => ['[data-action=preview]', '[data-field=address_id]'].every(selector => { const box = document.querySelector(selector).getBoundingClientRect(); return box.top >= 0 && box.bottom <= innerHeight && box.right <= document.querySelector('.window[open]').getBoundingClientRect().left; })));
-  await page.locator('[data-field=quantity]').selectOption('3');
+  await page.locator('.line-fields [aria-label="Increase quantity"]').click();
   await page.locator('[data-field=label]').fill('x'.repeat(41));
   await page.locator('[data-action=save-line]').click();
   await alert('invalid_option').filter({ hasText: 'Labels are limited to 40 characters.' }).waitFor();
@@ -192,7 +201,7 @@ async function steps(t) {
 
   await openCheckout();
   check('The cart warns about the small-order fee below $12.00', await at('small-order-note').isVisible());
-  check('The expired card is marked and cannot be chosen', await page.locator('[data-field=card_id] option[value=c-3]').evaluate(o => o.disabled && o.textContent.includes('expired')));
+  check('The expired card is marked and cannot be chosen', await page.locator('#' + await page.locator('[data-field=card_id]').getAttribute('aria-controls') + ' [role=option][data-value=c-3]').evaluate(o => o.getAttribute('aria-disabled') === 'true' && o.textContent.includes('expired')));
   await page.locator('[data-field=tip]').fill('2.00');
   const before = await orders();
   const versionBeforePreview = await t.version();
@@ -212,11 +221,11 @@ async function steps(t) {
   check('One click on Preview after editing the tip shows the new total', repreviewed.length === 1 && repreviewed[0].arguments.tip_cents === 300 && (await at('total').innerText()).includes(money(quoted.total_cents + 100)) && (await at('fee=tip').innerText()).includes(money(300)));
   await page.route('**/api/call', async route => { if (route.request().postDataJSON().name === 'plateway.checkout.preview') await new Promise(r => setTimeout(r, 800)); await route.continue(); });
   await page.locator('[data-action=preview]').click();
-  await page.locator('[data-field=address_id]').selectOption('a-2');
+  await pick(page.locator('[data-field=address_id]'), 'a-2');
   await alert('details_changed').waitFor();
   check('Changing the address while a preview is pending discards that preview', await page.locator('[data-action=place-order]').count() === 0);
   await page.unroute('**/api/call');
-  await page.locator('[data-field=address_id]').selectOption('a-1');
+  await pick(page.locator('[data-field=address_id]'), 'a-1');
   const charged = await preview();
   await page.locator('[data-action=place-order]').click();
   await page.locator('article[data-order][data-status=submitted]').waitFor();
@@ -240,7 +249,7 @@ async function steps(t) {
   await t.settled();
   await t.event({ event_id: 'web-accept-1', at: '2026-11-18T12:05:00-05:00', operation: 'order.accepted', payload: { order_id: first } });
   check('Before Refresh the page still shows the earlier state', await page.locator('article[data-status=submitted]').count() === 1);
-  await page.getByRole('button', { name: 'Refresh', exact: true }).click();
+  await refreshOf(page).click();
   await page.locator('article[data-order="' + first + '"][data-status=preparing]').waitFor();
   const submitted = await page.locator('article[data-status=submitted]').count();
   await allOrders();
@@ -289,7 +298,7 @@ async function steps(t) {
   await page.locator('[data-action=add-to-cart]').click();
   await flash('Added Tom Yum Soup');
   await openCheckout();
-  await page.locator('[data-field=address_id]').selectOption('a-2');
+  await pick(page.locator('[data-field=address_id]'), 'a-2');
   await page.locator('[data-field=when-scheduled]').check();
   const suggested = await firstAccepted('a-2');
   check('Choosing “Schedule for later” suggests exactly the first time the App accepts (Office, 45-minute estimate)', await suggestedIs(suggested));
@@ -297,10 +306,10 @@ async function steps(t) {
   await page.locator('[data-delivery]').waitFor();
   await t.settled();
   check('The suggested time previews without an error', await page.locator('[role=alert]:not(:empty)').count() === 0 && await page.locator('[data-delivery]').getAttribute('data-delivery') === suggested);
-  await page.locator('[data-field=address_id]').selectOption('a-1');
+  await pick(page.locator('[data-field=address_id]'), 'a-1');
   await blur('[data-field=delivery-date]', '2026-11-19');
   await blur('[data-field=delivery-time]', '19:00');
-  check('Scheduling shows the restaurant hours for the chosen day', (await at('hours-hint').innerText()).startsWith('Basil Row on Thursday: 11:00 AM – 9:00 PM.'));
+  check('Scheduling shows the restaurant hours for the chosen day', (await at('hours-hint').innerText()).startsWith('Basil Row on Thursday: 10:00 AM – 3:00 AM.'));
   await page.locator('[data-field=tip]').fill('1.50');
   const scheduledTotal = await preview();
   const planned = await t.host.client.call('plateway.checkout.preview', { address_id: 'a-1', card_id: 'c-1', when: { mode: 'scheduled', delivery_at: '2026-11-19T19:00:00-05:00' }, tip_cents: 150 });
@@ -316,17 +325,17 @@ async function steps(t) {
   await flash('Added Tom Yum Soup');
   await openCheckout();
   check('After an order (with no reload in between), checkout starts again from as soon as possible with no tip', await page.locator('[data-field=when-asap]').isChecked() && await page.locator('[data-field=tip]').inputValue() === '0.00');
-  await page.locator('[data-field=card_id]').selectOption('c-2');
+  await pick(page.locator('[data-field=card_id]'), 'c-2');
   const count = (await orders()).length;
   await preview();
   await page.locator('[data-action=place-order]').click();
   await alert('payment_failed').waitFor();
   check('A declining card shows payment_failed and creates no order', (await orders()).length === count && (await cart()).lines.length === 1);
 
-  await page.locator('[data-field=card_id]').selectOption('c-1');
+  await pick(page.locator('[data-field=card_id]'), 'c-1');
   await preview();
   await t.event({ event_id: 'web-price-1', at: '2026-11-18T12:06:00-05:00', operation: 'menu_item.price_changed', payload: { item_id: 'mi-3', price_cents: 925 } });
-  await page.getByRole('button', { name: 'Refresh', exact: true }).click();
+  await refreshOf(page).click();
   await t.idle();
   await page.locator('main .place [data-preview-again]').waitFor();
   check('After a price change and Refresh, Place order and the old total are gone, the page asks to preview the total again, and nothing is placed', await page.locator('[data-action=place-order]').count() === 0 && await page.locator('main .place').innerText() === 'Preview the total again to place the order with the new details.' && (await orders()).length === count);
@@ -337,7 +346,7 @@ async function steps(t) {
   check('A change the page has not read is refused as stale_version, shown apart from stale_preview, and nothing is placed', (await orders()).length === count);
   await t.shot('stale-version');
 
-  await page.getByRole('button', { name: 'Refresh', exact: true }).click();
+  await refreshOf(page).click();
   await t.idle();
   await preview();
   await t.dropBeforeSend(p => p.name === 'plateway.orders.place');
@@ -348,7 +357,7 @@ async function steps(t) {
   await page.locator('[data-action=retry-unknown]').click();
   await alert('not_applied').waitFor();
   check('A placement lost before it reached Plateway and retried after another change is reported as not applied, and nothing is placed', (await orders()).length === count && await page.locator('[data-action=retry-unknown]').count() === 0);
-  await page.getByRole('button', { name: 'Refresh', exact: true }).click();
+  await refreshOf(page).click();
   await t.idle();
   const expected = await preview();
   const lost = await t.dropAfterCommit(p => p.name === 'plateway.orders.place');
@@ -361,7 +370,7 @@ async function steps(t) {
   check('With the following refresh failing too, the page still shows Retry and Dismiss and no longer offers Place', await page.locator('[data-action=retry-unknown]').count() === 1 && await page.locator('[data-action=dismiss-unknown]').count() === 1 && await page.locator('[data-action=place-order]').count() === 0);
   await t.settled();
   await t.release();
-  await page.getByRole('button', { name: 'Refresh', exact: true }).click();
+  await refreshOf(page).click();
   await t.idle();
   const [replay] = await Promise.all([page.waitForResponse(r => r.url().endsWith('/api/call') && r.request().postDataJSON().name === 'plateway.orders.place'), page.locator('[data-action=retry-unknown]').click()]);
   const replayed = await replay.json();
@@ -374,12 +383,12 @@ async function steps(t) {
   await t.event({ event_id: 'web-accept-2', at: '2026-11-18T12:10:00-05:00', operation: 'order.accepted', payload: { order_id: lostId } });
   await t.event({ event_id: 'web-pickup-2', at: '2026-11-18T12:20:00-05:00', operation: 'order.picked_up', payload: { order_id: lostId } });
   await t.event({ event_id: 'web-deliver-2', at: '2026-11-18T12:40:00-05:00', operation: 'order.delivered', payload: { order_id: lostId } });
-  await page.getByRole('button', { name: 'Refresh', exact: true }).click();
+  await refreshOf(page).click();
   await page.locator('article[data-order="' + lostId + '"][data-status=delivered]').waitFor();
   await page.locator('[data-action=report-issue]').click();
   const target = (await orders()).find(o => o.id === lostId).lines[0];
   await page.locator('[data-report-line="' + target.id + '"]').check();
-  await page.locator('[data-report-kind="' + target.id + '"]').selectOption('missing');
+  await pick(page.locator('[data-report-kind="' + target.id + '"]'), 'missing');
   await page.locator('[data-action=send-report]').click();
   await flash('Report sent');
   let reported = (await orders()).find(o => o.id === lostId);
@@ -398,14 +407,14 @@ async function steps(t) {
 
   await t.event({ event_id: 'web-pickup-1', at: '2026-11-18T12:45:00-05:00', operation: 'order.picked_up', payload: { order_id: first } });
   await t.event({ event_id: 'web-deliver-1', at: '2026-11-18T12:55:00-05:00', operation: 'order.delivered', payload: { order_id: first } });
-  await page.getByRole('button', { name: 'Refresh', exact: true }).click();
+  await refreshOf(page).click();
   await t.settled();
   await allOrders();
   await page.locator('[data-order-id="' + first + '"]').click();
   await page.locator('article[data-order="' + first + '"][data-status=delivered] [data-action=report-issue]').click();
   await page.locator('[data-action=send-report]').waitFor();
   await t.advance('2026-11-20T12:56:00-05:00');
-  await page.getByRole('button', { name: 'Refresh', exact: true }).click();
+  await refreshOf(page).click();
   await page.locator('[data-action=send-report]').waitFor({ state: 'detached' });
   await t.settled();
   check('An open report form closes once its 48-hour window has passed, and the page says when reporting closed', await page.locator('[data-action=report-issue]').count() === 0 && (await at('report-closed').innerText()).includes('Problems could be reported until Fri, Nov 20, 12:55 PM'));
@@ -425,7 +434,7 @@ async function steps(t) {
   await flash('from your ' + everything.restaurants.find(r => r.id === officeOrder.restaurant_id).name + ' order');
   await toCheckout();
   const resumed = await cart(), wanted = officeOrder.lines.filter(l => !l.removed);
-  check('Retry finishes the reorder: every dish once, and the order’s Office address is kept for checkout', JSON.stringify(resumed.lines.map(l => [l.item_id, l.option_ids, l.quantity, l.label])) === JSON.stringify(wanted.map(l => [l.item_id, l.options.map(x => x.id), l.quantity, l.label])) && await page.locator('[data-field=address_id]').inputValue() === 'a-2');
+  check('Retry finishes the reorder: every dish once, and the order’s Office address is kept for checkout', JSON.stringify(resumed.lines.map(l => [l.item_id, l.option_ids, l.quantity, l.label])) === JSON.stringify(wanted.map(l => [l.item_id, l.options.map(x => x.id), l.quantity, l.label])) && await valueOf(page.locator('[data-field=address_id]')) === 'a-2');
 
   await nav('Orders');
   await page.locator('[data-order-id=o-10]').click();
@@ -440,10 +449,13 @@ async function steps(t) {
   await flash('from your Lantern Noodle House order');
   const again = await cart(), cartShown = await page.locator('.window[open] [data-list=cart]').isVisible() && await page.locator('[data-page=order]').count() === 1;
   await toCheckout();
-  check('After clearing, Reorder puts the same dishes, options, quantities and labels in the cart, opens it and switches checkout to the order’s Home address', again.restaurant_id === o10.restaurant_id && JSON.stringify(again.lines.map(l => [l.item_id, l.option_ids, l.quantity, l.label])) === JSON.stringify(o10.lines.filter(l => !l.removed).map(l => [l.item_id, l.options.map(x => x.id), l.quantity, l.label])) && cartShown && await page.locator('[data-field=address_id]').inputValue() === o10.address_id);
+  check('After clearing, Reorder puts the same dishes, options, quantities and labels in the cart, opens it and switches checkout to the order’s Home address', again.restaurant_id === o10.restaurant_id && JSON.stringify(again.lines.map(l => [l.item_id, l.option_ids, l.quantity, l.label])) === JSON.stringify(o10.lines.filter(l => !l.removed).map(l => [l.item_id, l.options.map(x => x.id), l.quantity, l.label])) && cartShown && await valueOf(page.locator('[data-field=address_id]')) === o10.address_id);
+  await t.advance('2026-11-25T09:30:00-05:00');
+  await refreshOf(page).click();
+  await t.settled();
   await page.locator('[data-action=preview]').click();
   await alert('restaurant_closed').waitFor();
-  check('Checking out a closed restaurant as soon as possible explains when it opens and suggests scheduling', (await page.locator('[data-checkout-hint=restaurant_closed]').innerText()).includes('opens today at 5:00 PM'));
+  check('Checking out a closed restaurant as soon as possible explains when it opens and suggests scheduling', (await page.locator('[data-checkout-hint=restaurant_closed]').innerText()).includes('opens today at 11:00 AM'));
 
   t.allowConsole(/status of 403/);
   const management = await t.business('env.snapshot', {});
@@ -495,7 +507,7 @@ async function restricted(t) {
   await page.locator('article[data-order=o-10] [data-action=rate-order]').click();
   await page.locator('[data-action=send-rating]').waitFor();
   await t.loadSeed({ data: read('fixtures/minimal.json'), policies, request_id: 'web-restricted-policy' });
-  await page.getByRole('button', { name: 'Refresh', exact: true }).click();
+  await refreshOf(page).click();
   await page.locator('[data-action=send-rating]').waitFor({ state: 'detached' });
   await t.idle();
   await page.locator('article[data-order=o-10] [data-action=reorder]').waitFor();
@@ -517,7 +529,7 @@ async function restricted(t) {
   await flash('Added Tom Yum Soup');
   await page.locator('[data-item-id=mi-4]').click();
   await page.locator('[data-action=add-to-cart]').click();
-  await flash('Added Fresh Spring Rolls');
+  await flash('Added Pan-fried Vegetable Dumplings');
   await page.locator('[data-action=all-restaurants]').click();
   await page.locator('[data-restaurant-id=r-4]').click();
   await page.locator('[data-item-id=mi-23]').click();
@@ -534,7 +546,7 @@ async function restricted(t) {
   check('Retry finishes clearing the cart and says so; Add is available again', (await t.data()).cart.lines.length === 0 && await page.locator('[data-action=add-to-cart]').count() === 1);
   const other = async (name, args) => { const r = await t.host.client.call(name, { ...args, expected_version: await t.version(), request_id: 'other-client-' + Math.random().toString(36).slice(2) }); if (r.status !== 'committed') throw Error(name + ' ' + r.status); return r; };
   const added = await other('plateway.cart.add_item', { item_id: 'mi-3', option_ids: [], quantity: 1 });
-  await page.getByRole('button', { name: 'Refresh', exact: true }).click();
+  await refreshOf(page).click();
   await page.locator('[data-conflict=dish]').waitFor();
   await t.settled();
   await other('plateway.cart.remove_item', { line_id: added.line_id });
@@ -544,7 +556,7 @@ async function restricted(t) {
   check('Clear cart rereads the cart first: when another client has already made it compatible, nothing is removed and Add is offered', (await t.data()).cart.lines.length === 1 && (await t.data()).cart.lines[0].item_id === 'mi-23' && await page.locator('[data-conflict=dish]').count() === 0 && await page.locator('[data-action=add-to-cart]').count() === 1);
   await other('plateway.cart.remove_item', { line_id: (await t.data()).cart.lines[0].id });
   await t.event({ event_id: 'web-soldout-r1', at: '2026-11-18T12:12:00-05:00', operation: 'menu_item.availability_changed', payload: { item_id: 'mi-8', available: false } });
-  await page.getByRole('button', { name: 'Refresh', exact: true }).click();
+  await refreshOf(page).click();
   await t.settled();
   await page.locator('[data-action=close-window]').click();
   await page.locator('nav').getByRole('button', { name: /Orders/ }).click();
@@ -558,10 +570,10 @@ async function restricted(t) {
   await page.locator('[data-action=retry-unknown]').click();
   await flash('from your Lantern Noodle House order');
   const afterSkip = (await t.data()).cart;
-  check('Retry of a reorder whose lost answer was “sold out” skips that dish, adds the rest and names the skipped dish with its reason', lostSoldOut.forwarded?.status === 'item_unavailable' && afterSkip.lines.length === 1 && afterSkip.lines[0].item_id === 'mi-11' && (await page.locator('[data-flash]').innerText()).includes('Beef Noodle Soup (sold out)'));
+  check('Retry of a reorder whose lost answer was “sold out” skips that dish, adds the rest and names the skipped dish with its reason', lostSoldOut.forwarded?.status === 'item_unavailable' && afterSkip.lines.length === 1 && afterSkip.lines[0].item_id === 'mi-11' && (await page.locator('[data-flash]').innerText()).includes('Beef Stew Noodle Soup (sold out)'));
   await other('plateway.cart.remove_item', { line_id: afterSkip.lines[0].id });
   await other('plateway.cart.add_item', { item_id: 'mi-3', option_ids: [], quantity: 1 });
-  await page.getByRole('button', { name: 'Refresh', exact: true }).click();
+  await refreshOf(page).click();
   await t.settled();
   await page.locator('[data-action=close-window]').click();
   await page.locator('nav').getByRole('button', { name: /Orders/ }).click();
@@ -597,7 +609,7 @@ async function restricted(t) {
   await flash('3 × ' + raisedName);
   check('Nor a serving it did not show: after another client raises a quantity, nothing is removed', (await t.data()).cart.lines.length === 2 && (await t.data()).cart.lines[0].quantity === 3);
   await t.event({ event_id: 'web-soldout-r3', at: '2026-11-18T12:14:00-05:00', operation: 'menu_item.availability_changed', payload: { item_id: 'mi-23', available: false } });
-  await page.getByRole('button', { name: 'Refresh', exact: true }).click();
+  await refreshOf(page).click();
   await t.settled();
   check('A sold-out dish is not offered Clear cart, only “Sold out right now”', await page.locator('[data-conflict=dish]').count() === 0 && await page.locator('[data-action=clear-cart]').count() === 0 && (await page.locator('.window[open]').innerText()).includes('Sold out right now.'));
   await t.shot('restricted');

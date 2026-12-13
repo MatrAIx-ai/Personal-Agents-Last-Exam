@@ -24,3 +24,5 @@ require('./t23-history.test.cjs');
 require('./t24-consistency.test.cjs');
 require('./t25-review-items.test.cjs');
 require('./t27-photos.test.cjs');
+require('./t29-catalogue.test.cjs');
+require('./t30-reads.test.cjs');

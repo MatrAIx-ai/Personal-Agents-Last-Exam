@@ -1,12 +1,12 @@
 # Photo credits
 
-The photos are illustrative. Plateway's restaurants are fictional, so no photo shows their food, and no photo is presented as the food of any real restaurant.
+The photos are illustrative. Plateway's restaurant names are invented. Their menus were observed on real store pages, but no photo shows the food of those stores, and no photo is presented as the food of any real restaurant.
 
 Authors' names are given as credits and do not mean that the authors endorse Plateway or this package.
 
-All photos come from Wikimedia Commons. Each author dedicated their photo to the public domain, as the linked page revision shows. `PHOTOS.json` has the same credits for programs, with the file hashes.
+The photos come from Wikimedia Commons and from Openverse. Each photo from Commons was dedicated to the public domain by its author, as the linked page revision shows; each photo from Openverse is published under CC0, as the linked Openverse record shows. `PHOTOS.json` has the same credits for programs, with the file hashes.
 
-Each photo was cropped to 3:2, unless it already had that shape, then resized to 1680 x 1120 for a restaurant or 480 x 320 for a dish, and saved as a JPEG without metadata. Some photos were also turned upright or converted to sRGB. The changes are listed for each photo.
+Each photo was cropped to 3:2, unless it already had that shape, then resized to 1260 x 840 for a restaurant or 480 x 320 for a dish, and saved as a JPEG without metadata. Some photos were also turned upright or converted to sRGB. The changes are listed for each photo.
 
 ## Restaurants
 
@@ -17,7 +17,7 @@ Each photo was cropped to 3:2, unless it already had that shape, then resized to
 - File page: <https://commons.wikimedia.org/wiki/File:Pad_Thai_2018-01-07_(1).jpg>
 - Page revision with the licence: <https://commons.wikimedia.org/w/index.php?title=File:Pad_Thai_2018-01-07_%281%29.jpg&oldid=844152293>
 - Original file: <https://upload.wikimedia.org/wikipedia/commons/8/80/Pad_Thai_2018-01-07_%281%29.jpg>, downloaded on 2026-12-03
-- Changes: Cropped to 3:2 (x 0, y 168, width 4032, height 2688), resized to 1680 x 1120, saved as JPEG (quality 65) without metadata.
+- Changes: Cropped to 3:2 (x 0, y 168, width 4032, height 2688), resized to 1680 x 1120 and saved as JPEG (quality 65) without metadata, then scaled to 1260 x 840 and saved again at the same quality.
 
 ### Lantern Noodle House (`r-2.jpg`)
 
@@ -26,7 +26,7 @@ Each photo was cropped to 3:2, unless it already had that shape, then resized to
 - File page: <https://commons.wikimedia.org/wiki/File:Noodle_soup_with_minced_meat,_bok_choy,_and_peanuts_-_Massachusetts.jpg>
 - Page revision with the licence: <https://commons.wikimedia.org/w/index.php?title=File:Noodle_soup_with_minced_meat%2C_bok_choy%2C_and_peanuts_-_Massachusetts.jpg&oldid=901943694>
 - Original file: <https://upload.wikimedia.org/wikipedia/commons/8/83/Noodle_soup_with_minced_meat%2C_bok_choy%2C_and_peanuts_-_Massachusetts.jpg>, downloaded on 2026-12-03
-- Changes: Cropped to 3:2 (x 0, y 248, width 2511, height 1674), resized to 1680 x 1120, saved as JPEG (quality 65) without metadata.
+- Changes: Cropped to 3:2 (x 0, y 248, width 2511, height 1674), resized to 1680 x 1120 and saved as JPEG (quality 65) without metadata, then scaled to 1260 x 840 and saved again at the same quality.
 
 ### Olive & Ember (`r-3.jpg`)
 
@@ -35,7 +35,7 @@ Each photo was cropped to 3:2, unless it already had that shape, then resized to
 - File page: <https://commons.wikimedia.org/wiki/File:Insalata_greca.JPG>
 - Page revision with the licence: <https://commons.wikimedia.org/w/index.php?title=File:Insalata_greca.JPG&oldid=1186869099>
 - Original file: <https://upload.wikimedia.org/wikipedia/commons/7/76/Insalata_greca.JPG>, downloaded on 2026-12-03
-- Changes: Cropped to 3:2 (x 0, y 136, width 3264, height 2176), resized to 1680 x 1120, saved as JPEG (quality 65) without metadata.
+- Changes: Cropped to 3:2 (x 0, y 136, width 3264, height 2176), resized to 1680 x 1120 and saved as JPEG (quality 65) without metadata, then scaled to 1260 x 840 and saved again at the same quality.
 
 ### Masa Verde (`r-4.jpg`)
 
@@ -44,7 +44,7 @@ Each photo was cropped to 3:2, unless it already had that shape, then resized to
 - File page: <https://commons.wikimedia.org/wiki/File:Chicken_quesadilla_-_Massachusetts.jpg>
 - Page revision with the licence: <https://commons.wikimedia.org/w/index.php?title=File:Chicken_quesadilla_-_Massachusetts.jpg&oldid=855996261>
 - Original file: <https://upload.wikimedia.org/wikipedia/commons/7/7e/Chicken_quesadilla_-_Massachusetts.jpg>, downloaded on 2026-12-03
-- Changes: Cropped to 3:2 (x 0, y 100, width 2085, height 1390), resized to 1680 x 1120, saved as JPEG (quality 65) without metadata.
+- Changes: Cropped to 3:2 (x 0, y 100, width 2085, height 1390), resized to 1680 x 1120 and saved as JPEG (quality 65) without metadata, then scaled to 1260 x 840 and saved again at the same quality.
 
 ### Hearth & Crumb (`r-5.jpg`)
 
@@ -53,7 +53,7 @@ Each photo was cropped to 3:2, unless it already had that shape, then resized to
 - File page: <https://commons.wikimedia.org/wiki/File:Croissants-3.jpg>
 - Page revision with the licence: <https://commons.wikimedia.org/w/index.php?title=File:Croissants-3.jpg&oldid=884610154>
 - Original file: <https://upload.wikimedia.org/wikipedia/commons/f/f0/Croissants-3.jpg>, downloaded on 2026-12-03
-- Changes: Cropped to 3:2 (x 0, y 1650, width 1839, height 1226), resized to 1680 x 1120, saved as JPEG (quality 65) without metadata.
+- Changes: Cropped to 3:2 (x 0, y 1650, width 1839, height 1226), resized to 1680 x 1120 and saved as JPEG (quality 65) without metadata, then scaled to 1260 x 840 and saved again at the same quality.
 
 ### Saffron Lane (`r-6.jpg`)
 
@@ -62,7 +62,7 @@ Each photo was cropped to 3:2, unless it already had that shape, then resized to
 - File page: <https://commons.wikimedia.org/wiki/File:Rajasthani_Thali_with_Naan.jpg>
 - Page revision with the licence: <https://commons.wikimedia.org/w/index.php?title=File:Rajasthani_Thali_with_Naan.jpg&oldid=1269813032>
 - Original file: <https://upload.wikimedia.org/wikipedia/commons/c/c3/Rajasthani_Thali_with_Naan.jpg>, downloaded on 2026-12-03
-- Changes: Cropped to 3:2 (x 271, y 0, width 3618, height 2412), resized to 1680 x 1120, saved as JPEG (quality 65) without metadata.
+- Changes: Cropped to 3:2 (x 271, y 0, width 3618, height 2412), resized to 1680 x 1120 and saved as JPEG (quality 65) without metadata, then scaled to 1260 x 840 and saved again at the same quality.
 
 ## Dishes
 
@@ -75,52 +75,52 @@ Each photo was cropped to 3:2, unless it already had that shape, then resized to
 - Original file: <https://upload.wikimedia.org/wikipedia/commons/f/f8/Phat_thai_-_Chiang_Mai_-_2017-07-08_%28002%29.jpg>, downloaded on 2026-12-03
 - Changes: Cropped to 3:2 (x 1050, y 0, width 1500, height 1000), resized to 480 x 320, saved as JPEG (quality 65) without metadata.
 
-### Green Curry (`mi-2.jpg`)
+### Malaysian Curry (`mi-2.jpg`)
 
-- Author: Daderot
+- Author: WPKitchen
 - Licence: CC0 1.0, <https://creativecommons.org/publicdomain/zero/1.0/>
-- File page: <https://commons.wikimedia.org/wiki/File:Green_curry_with_cauliflowers,_seasonal_vegetables,_bamboo_shoots,_and_chili_crisp_-_San_Francisco,_CA.jpg>
-- Page revision with the licence: <https://commons.wikimedia.org/w/index.php?title=File:Green_curry_with_cauliflowers%2C_seasonal_vegetables%2C_bamboo_shoots%2C_and_chili_crisp_-_San_Francisco%2C_CA.jpg&oldid=1199554551>
-- Original file: <https://upload.wikimedia.org/wikipedia/commons/d/d1/Green_curry_with_cauliflowers%2C_seasonal_vegetables%2C_bamboo_shoots%2C_and_chili_crisp_-_San_Francisco%2C_CA.jpg>, downloaded on 2026-11-30
-- Changes: Cropped to 3:2 (x 60, y 420, width 2160, height 1440), resized to 480 x 320, saved as JPEG (quality 45) without metadata.
+- Source page: <https://wordpress.org/photos/photo/9269e7394f/>
+- Openverse record with the licence: <https://api.openverse.org/v1/images/cb0e17c5-7a92-4ad0-b20e-a9b1dc7f5b0b/>
+- Original file: <https://pd.w.org/2026/04/9269e7394f20c064.89347506-2048x1150.jpg>, downloaded on 2026-12-12
+- Changes: Cropped to 3:2 (x 500, y 320, width 930, height 620), resized to 480 x 320, saved as JPEG (quality 65) without metadata.
 
-### Mango Sticky Rice (`mi-5.jpg`)
+### Thai Style Fried Rice (`mi-57.jpg`)
 
-- Author: Puterakahaku1
+- Author: beewooods
 - Licence: CC0 1.0, <https://creativecommons.org/publicdomain/zero/1.0/>
-- File page: <https://commons.wikimedia.org/wiki/File:Pulut_Mangga.jpg>
-- Page revision with the licence: <https://commons.wikimedia.org/w/index.php?title=File:Pulut_Mangga.jpg&oldid=1095472930>
-- Original file: <https://upload.wikimedia.org/wikipedia/commons/f/f8/Pulut_Mangga.jpg>, downloaded on 2026-11-30
-- Changes: EXIF orientation applied. Cropped to 3:2 (x 0, y 1600, width 3024, height 2016), resized to 480 x 320, saved as JPEG (quality 51) without metadata, colours converted from the embedded "Display P3" colour profile to sRGB.
+- Source page: <https://wordpress.org/photos/photo/640693d0e6/>
+- Openverse record with the licence: <https://api.openverse.org/v1/images/4c6a7608-58cb-4e7c-92e9-7a5edad6480d/>
+- Original file: <https://pd.w.org/2025/12/640693d0e678b8190.01504847-2048x1536.jpg>, downloaded on 2026-12-11
+- Changes: Cropped to 3:2 (x 293, y 176, width 1725, height 1150), resized to 480 x 320, saved as JPEG (quality 65) without metadata.
 
-### Thai Iced Tea (`mi-6.jpg`)
+### Spiced Pepper Wings (`mi-38.jpg`)
 
-- Author: Andy Li
+- Author: Not named in the Openverse record
 - Licence: CC0 1.0, <https://creativecommons.org/publicdomain/zero/1.0/>
-- File page: <https://commons.wikimedia.org/wiki/File:Cha-Yen_(Thai_iced_tea)_-_Namo_2026-07-30.jpg>
-- Page revision with the licence: <https://commons.wikimedia.org/w/index.php?title=File:Cha-Yen_%28Thai_iced_tea%29_-_Namo_2026-07-30.jpg&oldid=1297726048>
-- Original file: <https://upload.wikimedia.org/wikipedia/commons/7/79/Cha-Yen_%28Thai_iced_tea%29_-_Namo_2026-07-30.jpg>, downloaded on 2026-12-04
-- Changes: Cropped to 3:2 (x 2850, y 2960, width 1440, height 960), resized to 480 x 320, saved as JPEG (quality 65) without metadata.
+- Source page: <https://www.rawpixel.com/image/5970535/photo-image-public-domain-food>
+- Openverse record with the licence: <https://api.openverse.org/v1/images/8ba3416f-120e-45af-b803-aa1d840007f8/>
+- Original file: <https://images.rawpixel.com/editor_1024/czNmcy1wcml2YXRlL3Jhd3BpeGVsX2ltYWdlcy93ZWJzaXRlX2NvbnRlbnQvbHIvaXMxMDM4Mi1pbWFnZS1rd3lzaDNuYi5qcGc.jpg>, downloaded on 2026-12-11
+- Changes: Cropped to 3:2 (x 0, y 0, width 1023, height 682), colours converted from the embedded profile to sRGB, resized to 480 x 320, saved as JPEG (quality 65) without metadata.
 
-### Dan Dan Noodles (`mi-7.jpg`)
+### Pork Soup Dumpling (6) (`mi-99.jpg`)
 
-- Author: Fumikas Sagisavas
+- Author: roland
 - Licence: CC0 1.0, <https://creativecommons.org/publicdomain/zero/1.0/>
-- File page: <https://commons.wikimedia.org/wiki/File:Dan_Dan_Noodles.jpg>
-- Page revision with the licence: <https://commons.wikimedia.org/w/index.php?title=File:Dan_Dan_Noodles.jpg&oldid=1164476191>
-- Original file: <https://upload.wikimedia.org/wikipedia/commons/1/15/Dan_Dan_Noodles.jpg>, downloaded on 2026-11-30
-- Changes: Cropped to 3:2 (x 780, y 0, width 1620, height 1080), resized to 480 x 320, saved as JPEG (quality 45) without metadata.
+- Source page: <https://www.flickr.com/photos/35034347371@N01/159441774>
+- Openverse record with the licence: <https://api.openverse.org/v1/images/242b8ac0-74d0-4188-b2e3-dc980411e9ea/>
+- Original file: <https://live.staticflickr.com/59/159441774_7bcf59710d_b.jpg>, downloaded on 2026-12-11
+- Changes: Cropped to 3:2 (x 0, y 43, width 1023, height 682), resized to 480 x 320, saved as JPEG (quality 65) without metadata.
 
-### Beef Noodle Soup (`mi-8.jpg`)
+### Szechuan Wonton W.shrimp&Pork (`mi-7.jpg`)
 
-- Author: 御輿大命
+- Author: Swetha B Chandran
 - Licence: CC0 1.0, <https://creativecommons.org/publicdomain/zero/1.0/>
-- File page: <https://commons.wikimedia.org/wiki/File:Taiwanese_beef_noodles.jpg>
-- Page revision with the licence: <https://commons.wikimedia.org/w/index.php?title=File:Taiwanese_beef_noodles.jpg&oldid=802421319>
-- Original file: <https://upload.wikimedia.org/wikipedia/commons/4/49/Taiwanese_beef_noodles.jpg>, downloaded on 2026-11-30
-- Changes: Cropped to 3:2 (x 456, y 258, width 1248, height 832), resized to 480 x 320, saved as JPEG (quality 45) without metadata.
+- Source page: <https://wordpress.org/photos/photo/83265c508c/>
+- Openverse record with the licence: <https://api.openverse.org/v1/images/5cf32bca-45c4-4275-b141-eb3e83a85e5c/>
+- Original file: <https://pd.w.org/2024/02/83265c508c435cee7.41976207-1152x2048.jpg>, downloaded on 2026-12-11
+- Changes: Cropped to 3:2 (x 200, y 800, width 900, height 600), resized to 480 x 320, saved as JPEG (quality 65) without metadata.
 
-### Pork and Chive Dumplings (`mi-9.jpg`)
+### Pork & Chive Dumpling (`mi-9.jpg`)
 
 - Author: Fumikas Sagisavas
 - Licence: CC0 1.0, <https://creativecommons.org/publicdomain/zero/1.0/>
@@ -129,7 +129,7 @@ Each photo was cropped to 3:2, unless it already had that shape, then resized to
 - Original file: <https://upload.wikimedia.org/wikipedia/commons/2/26/Chives_and_pork_pot_stickers.jpg>, downloaded on 2026-11-30
 - Changes: Centre-cropped to 3:2, resized to 480 x 320, saved as JPEG (quality 53) without metadata.
 
-### Kung Pao Chicken (`mi-11.jpg`)
+### Kung Po Chicken (`mi-11.jpg`)
 
 - Author: Miansari66
 - Licence: CC0 1.0, <https://creativecommons.org/publicdomain/zero/1.0/>
@@ -138,41 +138,59 @@ Each photo was cropped to 3:2, unless it already had that shape, then resized to
 - Original file: <https://upload.wikimedia.org/wikipedia/commons/1/18/Kung_Pao_Chicken_With_Rice.jpg>, downloaded on 2026-11-30
 - Changes: Cropped to 3:2 (x 0, y 700, width 3600, height 2400), resized to 480 x 320, saved as JPEG (quality 45) without metadata.
 
-### Falafel Wrap (`mi-14.jpg`)
+### Sauteed Chinese Seasonal Vegetable With Fresh Garlic (`mi-12.jpg`)
 
-- Author: Contrapunctus-1
+- Author: Not named in the Openverse record
 - Licence: CC0 1.0, <https://creativecommons.org/publicdomain/zero/1.0/>
-- File page: <https://commons.wikimedia.org/wiki/File:Falafel_roll_at_Agasi,_Lajpat_Nagar_(July_2025).jpg>
-- Page revision with the licence: <https://commons.wikimedia.org/w/index.php?title=File:Falafel_roll_at_Agasi%2C_Lajpat_Nagar_%28July_2025%29.jpg&oldid=1268191355>
-- Original file: <https://upload.wikimedia.org/wikipedia/commons/8/80/Falafel_roll_at_Agasi%2C_Lajpat_Nagar_%28July_2025%29.jpg>, downloaded on 2026-12-04
-- Changes: Cropped to 3:2 (x 1830, y 1350, width 1140, height 760), resized to 480 x 320, saved as JPEG (quality 65) without metadata.
+- Source page: <https://www.rawpixel.com/image/6036641/photo-image-public-domain-plant-nature>
+- Openverse record with the licence: <https://api.openverse.org/v1/images/927f7830-af01-446c-b5ba-8dd93f4ea5f4/>
+- Original file: <https://images.rawpixel.com/editor_1024/czNmcy1wcml2YXRlL3Jhd3BpeGVsX2ltYWdlcy93ZWJzaXRlX2NvbnRlbnQvbHIvZnJncmVlbl9kcmFnb25fdmVnZXRhYmxlX2U5LWltYWdlLWt5YmRpMTNnLmpwZw.jpg>, downloaded on 2026-12-11
+- Changes: Cropped to 3:2 (x 153, y 290, width 717, height 478), colours converted from the embedded profile to sRGB, resized to 480 x 320, saved as JPEG (quality 65) without metadata.
 
-### Lamb Kofta (`mi-15.jpg`)
+### Beef Stew Noodle Soup (`mi-8.jpg`)
 
-- Author: Miansari66
-- Licence: Public-domain dedication by the author, <https://commons.wikimedia.org/wiki/Template:PD-self>
-- File page: <https://commons.wikimedia.org/wiki/File:Kafta_with_Salad,_Chutney_and_Pita_Bread.JPG>
-- Page revision with the licence: <https://commons.wikimedia.org/w/index.php?title=File:Kafta_with_Salad%2C_Chutney_and_Pita_Bread.JPG&oldid=1268192982>
-- Original file: <https://upload.wikimedia.org/wikipedia/commons/7/71/Kafta_with_Salad%2C_Chutney_and_Pita_Bread.JPG>, downloaded on 2026-11-30
-- Changes: Centre-cropped to 3:2, resized to 480 x 320, saved as JPEG (quality 45) without metadata.
-
-### Hummus and Pita (`mi-16.jpg`)
-
-- Author: Popo le Chien
+- Author: 御輿大命
 - Licence: CC0 1.0, <https://creativecommons.org/publicdomain/zero/1.0/>
-- File page: <https://commons.wikimedia.org/wiki/File:Houmous.jpg>
-- Page revision with the licence: <https://commons.wikimedia.org/w/index.php?title=File:Houmous.jpg&oldid=1122686321>
-- Original file: <https://upload.wikimedia.org/wikipedia/commons/d/dc/Houmous.jpg>, downloaded on 2026-11-30
-- Changes: Cropped to 3:2 (x 0, y 380, width 4050, height 2700), resized to 480 x 320, saved as JPEG (quality 67) without metadata, colours converted from the embedded "Display" colour profile to sRGB.
+- File page: <https://commons.wikimedia.org/wiki/File:Taiwanese_beef_noodles.jpg>
+- Page revision with the licence: <https://commons.wikimedia.org/w/index.php?title=File:Taiwanese_beef_noodles.jpg&oldid=802421319>
+- Original file: <https://upload.wikimedia.org/wikipedia/commons/4/49/Taiwanese_beef_noodles.jpg>, downloaded on 2026-11-30
+- Changes: Cropped to 3:2 (x 456, y 258, width 1248, height 832), resized to 480 x 320, saved as JPEG (quality 45) without metadata.
 
-### Fattoush Salad (`mi-17.jpg`)
+### Lemon Potatoes (`mi-332.jpg`)
 
-- Author: Miansari66
+- Author: Not named in the Openverse record
 - Licence: CC0 1.0, <https://creativecommons.org/publicdomain/zero/1.0/>
-- File page: <https://commons.wikimedia.org/wiki/File:Fattoush_1.JPG>
-- Page revision with the licence: <https://commons.wikimedia.org/w/index.php?title=File:Fattoush_1.JPG&oldid=1271827094>
-- Original file: <https://upload.wikimedia.org/wikipedia/commons/f/f2/Fattoush_1.JPG>, downloaded on 2026-11-30
-- Changes: Centre-cropped to 3:2, resized to 480 x 320, saved as JPEG (quality 51) without metadata.
+- Source page: <https://www.rawpixel.com/image/5917456/image-public-domain-nature-food>
+- Openverse record with the licence: <https://api.openverse.org/v1/images/35b8e95d-6a16-4567-9020-61fc557ce9a1/>
+- Original file: <https://images.rawpixel.com/editor_1024/cHJpdmF0ZS9zdGF0aWMvaW1hZ2Uvd2Vic2l0ZS8yMDIyLTA0L2xyL2lzMTgxMTEtaW1hZ2Uta3d2d3ZmY28uanBn.jpg>, downloaded on 2026-12-11
+- Changes: Cropped to 3:2 (x 0, y 0, width 1023, height 682), colours converted from the embedded profile to sRGB, resized to 480 x 320, saved as JPEG (quality 65) without metadata.
+
+### Pita Bread (`mi-336.jpg`)
+
+- Author: U.S. Department of Agriculture
+- Licence: CC0 1.0, <https://creativecommons.org/publicdomain/zero/1.0/>
+- Source page: <https://www.rawpixel.com/image/8733783/photo-image-public-domain-food>
+- Openverse record with the licence: <https://api.openverse.org/v1/images/5094cfa9-3abf-491b-a180-deed12ca9e46/>
+- Original file: <https://images.rawpixel.com/editor_1024/cHJpdmF0ZS9sci9pbWFnZXMvd2Vic2l0ZS8yMDIyLTExL2ZsNTE0MzA3MDUxNTYtaW1hZ2UuanBn.jpg>, downloaded on 2026-12-11
+- Changes: Cropped to 3:2 (x 0, y 110, width 1023, height 682), colours converted from the embedded profile to sRGB, resized to 480 x 320, saved as JPEG (quality 65) without metadata.
+
+### Classic Greek Salad (`mi-17.jpg`)
+
+- Author: Not named in the Openverse record
+- Licence: CC0 1.0, <https://creativecommons.org/publicdomain/zero/1.0/>
+- Source page: <https://www.rawpixel.com/image/5968295/photo-image-public-domain-plant-red>
+- Openverse record with the licence: <https://api.openverse.org/v1/images/70487c69-c20f-42d2-84e6-c6131d632808/>
+- Original file: <https://images.rawpixel.com/editor_1024/czNmcy1wcml2YXRlL3Jhd3BpeGVsX2ltYWdlcy93ZWJzaXRlX2NvbnRlbnQvbHIvaXM5NTg5LWltYWdlLWt3eXM1Z2lpLmpwZw.jpg>, downloaded on 2026-12-11
+- Changes: Cropped to 3:2 (x 0, y 120, width 669, height 446), colours converted from the embedded profile to sRGB, resized to 480 x 320, saved as JPEG (quality 65) without metadata.
+
+### I'll Have the Salmon. (`mi-15.jpg`)
+
+- Author: usembassynewzealand
+- Licence: CC0 1.0, <https://creativecommons.org/publicdomain/zero/1.0/>
+- Source page: <https://www.rawpixel.com/image/8752751/photo-image-public-domain-food-healthy>
+- Openverse record with the licence: <https://api.openverse.org/v1/images/7a80ffe7-48db-4173-b67c-5c84dd8105c2/>
+- Original file: <https://images.rawpixel.com/editor_1024/cHJpdmF0ZS9sci9pbWFnZXMvd2Vic2l0ZS8yMDIyLTExL2ZsMjg1NTYyODQ4ODMtaW1hZ2UuanBn.jpg>, downloaded on 2026-12-11
+- Changes: Cropped to 3:2 (x 160, y 120, width 840, height 560), colours converted from the embedded profile to sRGB, resized to 480 x 320, saved as JPEG (quality 65) without metadata.
 
 ### Baklava (`mi-18.jpg`)
 
@@ -183,25 +201,25 @@ Each photo was cropped to 3:2, unless it already had that shape, then resized to
 - Original file: <https://upload.wikimedia.org/wikipedia/commons/b/b6/Pakhlava.jpg>, downloaded on 2026-11-30
 - Changes: Centre-cropped to 3:2, resized to 480 x 320, saved as JPEG (quality 45) without metadata.
 
-### Carnitas Tacos (`mi-19.jpg`)
+### Half-Chicken A La Carte -New! (`mi-397.jpg`)
 
-- Author: Missvain
+- Author: Jakub Kapusnak
 - Licence: CC0 1.0, <https://creativecommons.org/publicdomain/zero/1.0/>
-- File page: <https://commons.wikimedia.org/wiki/File:Taqueria_Rosita_-_December_2024_-_Sarah_Stierch_12.jpg>
-- Page revision with the licence: <https://commons.wikimedia.org/w/index.php?title=File:Taqueria_Rosita_-_December_2024_-_Sarah_Stierch_12.jpg&oldid=1291468281>
-- Original file: <https://upload.wikimedia.org/wikipedia/commons/b/bb/Taqueria_Rosita_-_December_2024_-_Sarah_Stierch_12.jpg>, downloaded on 2026-12-04
-- Changes: Cropped to 3:2 (x 300, y 600, width 2100, height 1400), resized to 480 x 320, saved as JPEG (quality 65) without metadata, colours converted from the embedded "Display P3" colour profile to sRGB.
+- Source page: <https://www.rawpixel.com/image/447661/free-photo-image-chicken-grill-meat-barbecue>
+- Openverse record with the licence: <https://api.openverse.org/v1/images/d20df131-d780-4cae-8ed9-2e693b6f2f9c/>
+- Original file: <https://images.rawpixel.com/editor_1024/czNmcy1wcml2YXRlL3Jhd3BpeGVsX2ltYWdlcy93ZWJzaXRlX2NvbnRlbnQvbHIvYTAxOS1qYWt1YmstMDEzMy1oYWxmLW9mLWEtY2hpY2tlbi5qcGc.jpg>, downloaded on 2026-12-11
+- Changes: Cropped to 3:2 (x 130, y 462, width 720, height 480), colours converted from the embedded profile to sRGB, resized to 480 x 320, saved as JPEG (quality 65) without metadata.
 
-### Veggie Quesadilla (`mi-21.jpg`)
+### Super Nachos (`mi-398.jpg`)
 
-- Author: Gerardolagunes
+- Author: Herson Rodriguez
 - Licence: CC0 1.0, <https://creativecommons.org/publicdomain/zero/1.0/>
-- File page: <https://commons.wikimedia.org/wiki/File:Vegetarian_Mexican_food_guacamole_quesadillas_etc_20260829_163711_(9).jpg>
-- Page revision with the licence: <https://commons.wikimedia.org/w/index.php?title=File:Vegetarian_Mexican_food_guacamole_quesadillas_etc_20260829_163711_%289%29.jpg&oldid=1300479617>
-- Original file: <https://upload.wikimedia.org/wikipedia/commons/4/4c/Vegetarian_Mexican_food_guacamole_quesadillas_etc_20260829_163711_%289%29.jpg>, downloaded on 2026-11-30
-- Changes: EXIF orientation applied. Cropped to 3:2 (x 0, y 1720, width 3120, height 2080), resized to 480 x 320, saved as JPEG (quality 67) without metadata.
+- Source page: <https://stocksnap.io/photo/nacho-food-K20AUSH9MM>
+- Openverse record with the licence: <https://api.openverse.org/v1/images/223f8f6b-0f45-4218-b634-c267a9fd26e8/>
+- Original file: <https://cdn.stocksnap.io/img-thumbs/960w/K20AUSH9MM.jpg>, downloaded on 2026-12-11
+- Changes: Cropped to 3:2 (x 130, y 200, width 540, height 360), resized to 480 x 320, saved as JPEG (quality 65) without metadata.
 
-### Chips and Guacamole (`mi-22.jpg`)
+### Chips & Guacamole (`mi-22.jpg`)
 
 - Author: Popo le Chien
 - Licence: CC0 1.0, <https://creativecommons.org/publicdomain/zero/1.0/>
@@ -219,6 +237,51 @@ Each photo was cropped to 3:2, unless it already had that shape, then resized to
 - Original file: <https://upload.wikimedia.org/wikipedia/commons/a/a6/Street_corn_-_Massachusetts.jpg>, downloaded on 2026-11-30
 - Changes: Cropped to 3:2 (x 0, y 2350, width 2268, height 1512), resized to 480 x 320, saved as JPEG (quality 75) without metadata.
 
+### Cheese Quesadilla (`mi-21.jpg`)
+
+- Author: Gerardolagunes
+- Licence: CC0 1.0, <https://creativecommons.org/publicdomain/zero/1.0/>
+- File page: <https://commons.wikimedia.org/wiki/File:Vegetarian_Mexican_food_guacamole_quesadillas_etc_20260829_163711_(9).jpg>
+- Page revision with the licence: <https://commons.wikimedia.org/w/index.php?title=File:Vegetarian_Mexican_food_guacamole_quesadillas_etc_20260829_163711_%289%29.jpg&oldid=1300479617>
+- Original file: <https://upload.wikimedia.org/wikipedia/commons/4/4c/Vegetarian_Mexican_food_guacamole_quesadillas_etc_20260829_163711_%289%29.jpg>, downloaded on 2026-11-30
+- Changes: EXIF orientation applied. Cropped to 3:2 (x 0, y 1720, width 3120, height 2080), resized to 480 x 320, saved as JPEG (quality 67) without metadata.
+
+### Fresh Strawberry Cheesecake Slice (`mi-465.jpg`)
+
+- Author: Not named in the Openverse record
+- Licence: CC0 1.0, <https://creativecommons.org/publicdomain/zero/1.0/>
+- Source page: <https://www.rawpixel.com/image/5924639/photo-image-public-domain-illustration-fruit>
+- Openverse record with the licence: <https://api.openverse.org/v1/images/105d8bcb-2d07-454d-972f-2aed6aa5aaca/>
+- Original file: <https://images.rawpixel.com/editor_1024/czNmcy1wcml2YXRlL3Jhd3BpeGVsX2ltYWdlcy93ZWJzaXRlX2NvbnRlbnQvbHIvcHgxMjgzNDAyLWltYWdlLWt3dnkxOGo0LmpwZw.jpg>, downloaded on 2026-12-11
+- Changes: Cropped to 3:2 (x 180, y 110, width 750, height 500), colours converted from the embedded profile to sRGB, resized to 480 x 320, saved as JPEG (quality 65) without metadata.
+
+### Triple Chocolate Cake Slice (`mi-466.jpg`)
+
+- Author: Not named in the Openverse record
+- Licence: CC0 1.0, <https://creativecommons.org/publicdomain/zero/1.0/>
+- Source page: <https://www.rawpixel.com/image/5924587/photo-image-background-public-domain-table>
+- Openverse record with the licence: <https://api.openverse.org/v1/images/60d55c56-57b1-4176-a35a-3869b06a63d0/>
+- Original file: <https://images.rawpixel.com/editor_1024/czNmcy1wcml2YXRlL3Jhd3BpeGVsX2ltYWdlcy93ZWJzaXRlX2NvbnRlbnQvbHIvcHgxMTk4NjMxLWltYWdlLWt3dnkyOGplLmpwZw.jpg>, downloaded on 2026-12-11
+- Changes: Cropped to 3:2 (x 21, y 0, width 981, height 654), colours converted from the embedded profile to sRGB, resized to 480 x 320, saved as JPEG (quality 65) without metadata.
+
+### Red Velvet Cake Slice (`mi-468.jpg`)
+
+- Author: Not named in the Openverse record
+- Licence: CC0 1.0, <https://creativecommons.org/publicdomain/zero/1.0/>
+- Source page: <https://www.rawpixel.com/image/5927607/photo-image-public-domain-celebration-birthday>
+- Openverse record with the licence: <https://api.openverse.org/v1/images/9c42fd00-ac61-4abb-9b5f-8aed298d064c/>
+- Original file: <https://images.rawpixel.com/editor_1024/czNmcy1wcml2YXRlL3Jhd3BpeGVsX2ltYWdlcy93ZWJzaXRlX2NvbnRlbnQvbHIvZnJob2FsdXUwMDAwMy1pbWFnZS1rd3Z5anJ3di5qcGc.jpg>, downloaded on 2026-12-11
+- Changes: Cropped to 3:2 (x 2, y 290, width 681, height 454), colours converted from the embedded profile to sRGB, resized to 480 x 320, saved as JPEG (quality 65) without metadata.
+
+### Pistachio Croissant (`mi-28.jpg`)
+
+- Author: Not named in the Openverse record
+- Licence: CC0 1.0, <https://creativecommons.org/publicdomain/zero/1.0/>
+- Source page: <https://www.rawpixel.com/image/5974820/pistachio-croissant>
+- Openverse record with the licence: <https://api.openverse.org/v1/images/20341496-c191-4c6f-acda-0c5a702e2029/>
+- Original file: <https://images.rawpixel.com/editor_1024/czNmcy1wcml2YXRlL3Jhd3BpeGVsX2ltYWdlcy93ZWJzaXRlX2NvbnRlbnQvbHIvZmY1MzMxLWltYWdlLWt3eXQ0ZXd1LmpwZw.jpg>, downloaded on 2026-12-11
+- Changes: Cropped to 3:2 (x 0, y 160, width 768, height 512), colours converted from the embedded profile to sRGB, resized to 480 x 320, saved as JPEG (quality 65) without metadata.
+
 ### Butter Croissant (`mi-25.jpg`)
 
 - Author: Raysonho @ Open Grid Scheduler / Grid Engine
@@ -228,41 +291,86 @@ Each photo was cropped to 3:2, unless it already had that shape, then resized to
 - Original file: <https://upload.wikimedia.org/wikipedia/commons/c/c1/APileOfCroissants.jpg>, downloaded on 2026-11-30
 - Changes: Cropped to 3:2 (x 600, y 200, width 4002, height 2668), resized to 480 x 320, saved as JPEG (quality 52) without metadata.
 
-### Breakfast Sandwich (`mi-26.jpg`)
+### Classic Egg Salad Sandwich (`mi-26.jpg`)
 
-- Author: Kcdtsg
-- Licence: Public-domain dedication by the author, <https://commons.wikimedia.org/wiki/Template:PD-self>
-- File page: <https://commons.wikimedia.org/wiki/File:EggSandwich.JPG>
-- Page revision with the licence: <https://commons.wikimedia.org/w/index.php?title=File:EggSandwich.JPG&oldid=1266212358>
-- Original file: <https://upload.wikimedia.org/wikipedia/commons/5/55/EggSandwich.JPG>, downloaded on 2026-11-30
-- Changes: Cropped to 3:2 (x 0, y 200, width 3480, height 2320), resized to 480 x 320, saved as JPEG (quality 72) without metadata.
-
-### Avocado Toast (`mi-27.jpg`)
-
-- Author: Daderot
+- Author: Arisa Nishimura
 - Licence: CC0 1.0, <https://creativecommons.org/publicdomain/zero/1.0/>
-- File page: <https://commons.wikimedia.org/wiki/File:Avocado_toast_with_pickled_onion_and_greens_-_Massachusetts.jpg>
-- Page revision with the licence: <https://commons.wikimedia.org/w/index.php?title=File:Avocado_toast_with_pickled_onion_and_greens_-_Massachusetts.jpg&oldid=1236771084>
-- Original file: <https://upload.wikimedia.org/wikipedia/commons/b/b9/Avocado_toast_with_pickled_onion_and_greens_-_Massachusetts.jpg>, downloaded on 2026-11-30
-- Changes: Centre-cropped to 3:2, resized to 480 x 320, saved as JPEG (quality 45) without metadata.
+- Source page: <https://wordpress.org/photos/photo/83468380ae/>
+- Openverse record with the licence: <https://api.openverse.org/v1/images/3197e7ba-9e7f-4801-a794-6a23aabf0b74/>
+- Original file: <https://pd.w.org/2025/05/83468380aefec7259.78470802-2048x1362.jpg>, downloaded on 2026-12-11
+- Changes: Cropped to 3:2 (x 3, y 0, width 2043, height 1362), resized to 480 x 320, saved as JPEG (quality 65) without metadata.
 
-### Almond Croissant (`mi-28.jpg`)
+### Lemonade (in-house-made) (`mi-30.jpg`)
 
-- Author: Daderot
+- Author: Not named in the Openverse record
 - Licence: CC0 1.0, <https://creativecommons.org/publicdomain/zero/1.0/>
-- File page: <https://commons.wikimedia.org/wiki/File:Almond_croissant_-_Auckland,_New_Zealand.jpg>
-- Page revision with the licence: <https://commons.wikimedia.org/w/index.php?title=File:Almond_croissant_-_Auckland%2C_New_Zealand.jpg&oldid=1030195697>
-- Original file: <https://upload.wikimedia.org/wikipedia/commons/e/ec/Almond_croissant_-_Auckland%2C_New_Zealand.jpg>, downloaded on 2026-11-30
-- Changes: Centre-cropped to 3:2, resized to 480 x 320, saved as JPEG (quality 45) without metadata.
+- Source page: <https://www.rawpixel.com/image/5917531/image-public-domain-summer-lemons>
+- Openverse record with the licence: <https://api.openverse.org/v1/images/01ecd485-a342-476c-ad4a-e424d31748f6/>
+- Original file: <https://images.rawpixel.com/editor_1024/cHJpdmF0ZS9zdGF0aWMvaW1hZ2Uvd2Vic2l0ZS8yMDIyLTA0L2xyL2ZyamlsbHdlbGxpbmd0b24wMDI2NS1pbWFnZS1rd3Z3dzI2bS5qcGc.jpg>, downloaded on 2026-12-11
+- Changes: Cropped to 3:2 (x 150, y 90, width 780, height 520), colours converted from the embedded profile to sRGB, resized to 480 x 320, saved as JPEG (quality 65) without metadata.
 
-### Latte (`mi-30.jpg`)
+### Chole Bhatura (`mi-640.jpg`)
 
-- Author: Suginami
+- Author: Dajeema Rai
 - Licence: CC0 1.0, <https://creativecommons.org/publicdomain/zero/1.0/>
-- File page: <https://commons.wikimedia.org/wiki/File:Cafe_latte_offered_in_a_cafe_in_Laoling,_China.jpg>
-- Page revision with the licence: <https://commons.wikimedia.org/w/index.php?title=File:Cafe_latte_offered_in_a_cafe_in_Laoling%2C_China.jpg&oldid=1110303333>
-- Original file: <https://upload.wikimedia.org/wikipedia/commons/d/dd/Cafe_latte_offered_in_a_cafe_in_Laoling%2C_China.jpg>, downloaded on 2026-11-30
-- Changes: Cropped to 3:2 (x 1300, y 380, width 2340, height 1560), resized to 480 x 320, saved as JPEG (quality 83) without metadata.
+- Source page: <https://wordpress.org/photos/photo/40665858ae/>
+- Openverse record with the licence: <https://api.openverse.org/v1/images/c7587741-bd12-46da-89c4-b85da8ac35bd/>
+- Original file: <https://pd.w.org/2023/12/40665858ae81d7f41.38500927-1536x1536.jpg>, downloaded on 2026-12-11
+- Changes: Cropped to 3:2 (x 0, y 768, width 1152, height 768), resized to 480 x 320, saved as JPEG (quality 65) without metadata.
+
+### Pani Puri (`mi-643.jpg`)
+
+- Author: Tawhid Sadman
+- Licence: CC0 1.0, <https://creativecommons.org/publicdomain/zero/1.0/>
+- Source page: <https://wordpress.org/photos/photo/195694bec7/>
+- Openverse record with the licence: <https://api.openverse.org/v1/images/7788714c-4b34-44e7-a306-a80ab3066baa/>
+- Original file: <https://pd.w.org/2025/12/195694bec719a84b9.74065045-1536x2048.jpg>, downloaded on 2026-12-11
+- Changes: Cropped to 3:2 (x 161, y 585, width 1317, height 878), resized to 480 x 320, saved as JPEG (quality 65) without metadata.
+
+### Samosa (`mi-34.jpg`)
+
+- Author: AilinParsa
+- Licence: CC0 1.0, <https://creativecommons.org/publicdomain/zero/1.0/>
+- File page: <https://commons.wikimedia.org/wiki/File:Ailin9VeganSamosa.JPG>
+- Page revision with the licence: <https://commons.wikimedia.org/w/index.php?title=File:Ailin9VeganSamosa.JPG&oldid=1296840377>
+- Original file: <https://upload.wikimedia.org/wikipedia/commons/f/f5/Ailin9VeganSamosa.JPG>, downloaded on 2026-11-30
+- Changes: Cropped to 3:2 (x 1650, y 60, width 1650, height 1100), resized to 480 x 320, saved as JPEG (quality 76) without metadata.
+
+### Paneer Taash Kebab (`mi-647.jpg`)
+
+- Author: Vishnu Chandra
+- Licence: CC0 1.0, <https://creativecommons.org/publicdomain/zero/1.0/>
+- Source page: <https://wordpress.org/photos/photo/6376a2a4b2/>
+- Openverse record with the licence: <https://api.openverse.org/v1/images/5ab978c6-954a-4c23-bb78-c02a02114f59/>
+- Original file: <https://pd.w.org/2026/06/6376a2a4b2469d3f9.27563423-2048x1536.jpg>, downloaded on 2026-12-11
+- Changes: Cropped to 3:2 (x 0, y 483, width 1578, height 1052), resized to 480 x 320, saved as JPEG (quality 65) without metadata.
+
+### Peanut Chili Masala (`mi-649.jpg`)
+
+- Author: Manjil Aryal
+- Licence: CC0 1.0, <https://creativecommons.org/publicdomain/zero/1.0/>
+- Source page: <https://wordpress.org/photos/photo/2666a07f0c/>
+- Openverse record with the licence: <https://api.openverse.org/v1/images/ba00b585-0bfd-428d-b16f-60eada255da0/>
+- Original file: <https://pd.w.org/2026/05/2666a07f0c4b92dd6.11274961-1361x2048.jpeg>, downloaded on 2026-12-11
+- Changes: Cropped to 3:2 (x 1, y 439, width 1359, height 906), resized to 480 x 320, saved as JPEG (quality 65) without metadata.
+
+### Onion Pakora (`mi-48.jpg`)
+
+- Author: Bigul Malayi
+- Licence: CC0 1.0, <https://creativecommons.org/publicdomain/zero/1.0/>
+- Source page: <https://wordpress.org/photos/photo/64869b43c2/>
+- Openverse record with the licence: <https://api.openverse.org/v1/images/9ec333b9-01c7-4490-bb66-b8c17238e5d2/>
+- Original file: <https://pd.w.org/2026/03/64869b43c20240b27.48225513-2048x1536.jpeg>, downloaded on 2026-12-11
+- Changes: Cropped to 3:2 (x 240, y 80, width 1620, height 1080), resized to 480 x 320, saved as JPEG (quality 65) without metadata.
+
+### Chole Punjabi (`mi-32.jpg`)
+
+- Author: Miansari66
+- Licence: CC0 1.0, <https://creativecommons.org/publicdomain/zero/1.0/>
+- File page: <https://commons.wikimedia.org/wiki/File:Kabuli_Cholay_Ka_Salan.JPG>
+- Page revision with the licence: <https://commons.wikimedia.org/w/index.php?title=File:Kabuli_Cholay_Ka_Salan.JPG&oldid=1255417081>
+- Original file: <https://upload.wikimedia.org/wikipedia/commons/c/c2/Kabuli_Cholay_Ka_Salan.JPG>, downloaded on 2026-11-30
+- Changes: Centre-cropped to 3:2, resized to 480 x 320, saved as JPEG (quality 61) without metadata.
 
 ### Butter Chicken (`mi-31.jpg`)
 
@@ -273,15 +381,6 @@ Each photo was cropped to 3:2, unless it already had that shape, then resized to
 - Original file: <https://upload.wikimedia.org/wikipedia/commons/9/93/Murgh_Makhni.JPG>, downloaded on 2026-11-30
 - Changes: Centre-cropped to 3:2, resized to 480 x 320, saved as JPEG (quality 45) without metadata.
 
-### Chana Masala (`mi-32.jpg`)
-
-- Author: Miansari66
-- Licence: CC0 1.0, <https://creativecommons.org/publicdomain/zero/1.0/>
-- File page: <https://commons.wikimedia.org/wiki/File:Kabuli_Cholay_Ka_Salan.JPG>
-- Page revision with the licence: <https://commons.wikimedia.org/w/index.php?title=File:Kabuli_Cholay_Ka_Salan.JPG&oldid=1255417081>
-- Original file: <https://upload.wikimedia.org/wikipedia/commons/c/c2/Kabuli_Cholay_Ka_Salan.JPG>, downloaded on 2026-11-30
-- Changes: Centre-cropped to 3:2, resized to 480 x 320, saved as JPEG (quality 61) without metadata.
-
 ### Garlic Naan (`mi-33.jpg`)
 
 - Author: Phương Huy
@@ -290,15 +389,6 @@ Each photo was cropped to 3:2, unless it already had that shape, then resized to
 - Page revision with the licence: <https://commons.wikimedia.org/w/index.php?title=File:B%C3%A1nh_m%C3%AC_Naan_t%E1%BB%8Fi_%E1%BB%9F_T%C3%A2n_Ph%C3%BA_%282%29.jpg&oldid=985310811>
 - Original file: <https://upload.wikimedia.org/wikipedia/commons/5/5b/B%C3%A1nh_m%C3%AC_Naan_t%E1%BB%8Fi_%E1%BB%9F_T%C3%A2n_Ph%C3%BA_%282%29.jpg>, downloaded on 2026-12-01
 - Changes: Cropped to 3:2 (x 0, y 250, width 1950, height 1300), resized to 480 x 320, saved as JPEG (quality 56) without metadata.
-
-### Vegetable Samosas (`mi-34.jpg`)
-
-- Author: AilinParsa
-- Licence: CC0 1.0, <https://creativecommons.org/publicdomain/zero/1.0/>
-- File page: <https://commons.wikimedia.org/wiki/File:Ailin9VeganSamosa.JPG>
-- Page revision with the licence: <https://commons.wikimedia.org/w/index.php?title=File:Ailin9VeganSamosa.JPG&oldid=1296840377>
-- Original file: <https://upload.wikimedia.org/wikipedia/commons/f/f5/Ailin9VeganSamosa.JPG>, downloaded on 2026-11-30
-- Changes: Cropped to 3:2 (x 1650, y 60, width 1650, height 1100), resized to 480 x 320, saved as JPEG (quality 76) without metadata.
 
 ### Lamb Biryani (`mi-35.jpg`)
 
@@ -311,26 +401,1173 @@ Each photo was cropped to 3:2, unless it already had that shape, then resized to
 
 ## Without a photo
 
-These dishes have no photo, so they are shown as text. For each of the first nine, Wikimedia Commons was searched with at least three terms; the other 12 were added to the menus after the search, and no photo was searched for them. Below, "files" means the files that these searches returned, at most 50 for each search. Where the text says what a photo shows, that photo was looked at. Everything else comes from the file pages and the sizes of the files, and those photos were not looked at for that dish. Only a limited number of photos could be looked at, so files whose pages didn't clearly describe the dish were usually left out. A photo was used only if its page showed CC0 or its author's own public-domain dedication, and if the cropped photo clearly showed the dish, with no people, brands or readable text, and with no recognisable meat, seafood or allergen that isn't listed for the dish. A photo is used when the picture itself shows no business name, logo or branding, even if its page names a food business; its source is credited as for the other photos. The searches for the first nine dishes below were made under an earlier rule that left out every photo whose page named a food business, and the files left out for that reason were not looked at again.
+These dishes have no photo, so they are shown as text. The menus are the ones observed on the store pages, which replaced the earlier invented menus.
 
-- Tom Yum Soup (`mi-3`): Two photos show squid, which isn't part of this dish. One photo shows a hand, and one shows a whole meal. The other files describe another version, dish or subject, name a food business, have contradictory licence information, or don't clearly show a dedication by the photo's author.
-- Fresh Spring Rolls (`mi-4`): The photos looked at for this dish show fried rolls, shrimp, which isn't part of this dish, plates of meat and shrimp to be rolled at the table, or rolls of rice noodle sheets that most likely hold meat. Three more photos from the same two series weren't looked at. Of the other files, one is a crop of a photo with shrimp, one has contradictory licence information, and the rest describe other rolls, foods or subjects, or name a food business.
-- Scallion Pancake (`mi-10`): One photo shows people and signs. The other files describe stalls, other dishes or other subjects, or name a shop or restaurant.
-- Garlic Bok Choy (`mi-12`): Two photos of cooked bok choy on its own were looked at, and garlic can't be recognised in either of them. One page for cooked bok choy names garlic, but also sesame seed and walnuts, which aren't part of this dish. The other files describe other dishes or subjects.
-- Chicken Shawarma Plate (`mi-13`): One photo shows a wrap, not a plate. Three files whose pages mention chicken don't say how the shawarma is served, and weren't looked at. The other files don't mention chicken, describe something else, or name a food business.
-- Chicken Burrito (`mi-20`): The photos looked at for this dish show cheese and a creamy sauce, which are only extras for this dish, a bean filling, or a filling covered by sauce, and the origin of one more is in doubt. The other files describe another filling, dish or subject, don't name the filling, or name a food business.
-- Horchata (`mi-24`): Three photos show only plain white or beige drinks, so they can't be recognised as horchata, and one is blurred. One other file is too small, and the rest describe something else or name a food business.
-- Granola Yogurt Bowl (`mi-29`): One photo shows a bowl of granola with halved green grapes, but the yogurt can be seen only in small areas and is hard to notice. One shows granola, yogurt and berries, but there is doubt that it is the uploader's own work. Other photos looked at show milk instead of yogurt, no yogurt, or people and print. Another file's page describes yogurt with granola and berries, but its licence information is contradictory. The other files describe other foods or a whole meal, or don't mention yogurt.
-- Mango Lassi (`mi-36`): The page of one photo names both a smoothie and a lassi, and the photo shows a brand on the glass. The other files describe other foods, drinks or subjects, or a whole meal, or name a food business.
-- Pad See Ew (`mi-37`): This dish was added to the menu after the photo search, and no photo was searched for it.
-- Chicken Satay (`mi-38`): This dish was added to the menu after the photo search, and no photo was searched for it.
-- Wonton Noodle Soup (`mi-39`): This dish was added to the menu after the photo search, and no photo was searched for it.
-- Mapo Tofu (`mi-40`): This dish was added to the menu after the photo search, and no photo was searched for it.
-- Smashed Cucumber Salad (`mi-41`): This dish was added to the menu after the photo search, and no photo was searched for it.
-- Hot and Sour Soup (`mi-42`): This dish was added to the menu after the photo search, and no photo was searched for it.
-- Baba Ganoush (`mi-43`): This dish was added to the menu after the photo search, and no photo was searched for it.
-- Chicken Enchiladas (`mi-44`): This dish was added to the menu after the photo search, and no photo was searched for it.
-- Rice and Beans (`mi-45`): This dish was added to the menu after the photo search, and no photo was searched for it.
-- Agua Fresca (`mi-46`): This dish was added to the menu after the photo search, and no photo was searched for it.
-- Palak Paneer (`mi-47`): This dish was added to the menu after the photo search, and no photo was searched for it.
-- Onion Bhaji (`mi-48`): This dish was added to the menu after the photo search, and no photo was searched for it.
+Twelve photos found for the earlier menus show dishes that the observed menus don't have, so they were removed with their credits.
+
+- Pad See Ew (`mi-37`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Drunken Noodle (`mi-49`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Chili Mee Goreng (`mi-50`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Char Kway Teow (`mi-51`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Indonesian Mee Goreng (`mi-52`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Massaman Curry (`mi-53`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Spicy Basil (`mi-54`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Pad Kra Pow (`mi-55`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Ultimate Curry Laksa Noodle Soup (`mi-56`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Basil Fried Rice (`mi-58`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Pineapple Fried Rice (`mi-59`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Curry Laksa Soup (`mi-60`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Tom Yum Soup (`mi-3`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Pan-fried Pork Dumplings (`mi-61`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Roti (`mi-62`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Steamed Pork Dumplings (`mi-63`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Steamed Chicken Dumplings (`mi-64`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Banana Chocolate Hazelnut Roti (`mi-65`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Pan-fried Vegetable Dumplings (`mi-4`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Crispy Shrimp Wonton (`mi-66`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Pan-fried Chicken Dumplings (`mi-67`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Cheese Roti (`mi-68`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Scallion Pancake (`mi-69`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Cucumber Salad (`mi-70`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Baby Bok Choy (`mi-71`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Chinese Broccoli (`mi-72`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Peanut Sauce (`mi-73`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Fried Egg (`mi-74`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Jasmine Rice (`mi-75`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Brown Jasmine Rice (`mi-76`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Chocolate Brownie (`mi-77`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Vanilla Confetti Blondie (`mi-78`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Matcha Mochi Brownie (`mi-79`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Yuzu Mochi Brownie (`mi-80`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Banana Bread Pudding (`mi-81`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Strawberry Cheesecake Cup (`mi-82`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Ube Coconut Chia Pudding (`mi-5`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Chocolate Hazelnut Sea Salt Cookie (`mi-83`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Ube Cream Cookie (`mi-84`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- S'mores Cookie (`mi-85`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Red Velvet Cream Cheese Cookie (`mi-86`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Churro Cookie (`mi-87`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Lemon Pistachio Cookie (`mi-88`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Diet Cola (Can 12 oz.) (`mi-89`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Yuzu Lemonade (`mi-90`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Cola (Can 12 oz.) (`mi-91`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Still Water (Aluminum Bottle 16 oz.) (`mi-92`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Fresh Orange Juice (`mi-93`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Yuzu Sparkling Water (`mi-94`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Passion Fruit Sparkling Water (`mi-95`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Bottled Green Tea, Unsweetened (`mi-96`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Vietnamese Iced Coffee (`mi-6`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Sparkling Watermelon Splash (`mi-97`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Sparkling Tropical Punch (`mi-98`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Chicken Soup Dumpling (6) (`mi-100`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Bbq Pork Buns(3) (`mi-101`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Shrimp Vermicelli Roll (`mi-102`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Shumai(Shrimp&Pork)(4) (`mi-103`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Cucumber W.szechuan Spicy Sauce (`mi-41`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Scallion Pancake (`mi-10`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Pan Fried Pork&Chives Dumplings(3) (`mi-104`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Vegetarian Dim Sum(8) (`mi-105`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Vegetable Spring Rolls (`mi-106`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Shrimp Rolls(3) (`mi-107`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Sticky Rice W.pork Dry Shrimp&Scallop Wrapped In Lotus Leaf(2) (`mi-108`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Sweet Egg Yolk Creamy Bun(3) (`mi-109`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Shredded Roast Duck Spring Rolls (`mi-110`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Pan Fried Turnip Cake W.dry Shrimp&Sausage (`mi-111`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Pan Fried Tiny Bun(3) (`mi-112`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Sweet Sesame Ball(3)W.lotus Seed (`mi-113`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Spiced Duck (`mi-114`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Crispy Garlic Spare Ribs (`mi-115`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Chicken Feet W.peanut (`mi-116`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Salt & Pepper Shrimp Dumplings (`mi-117`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Fried Glutinous Pork Dumplings (`mi-118`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Seafood Shumai(4) (`mi-119`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Fried Buns W. Condensed Milk (`mi-120`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Taro Bun(3) (`mi-121`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Pork&Thousand Year Egg Congee (`mi-122`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Bbq Pork Vermicelli Roll (`mi-123`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Beef Tripe (`mi-124`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Steamed Spare Ribs W.olive Sauce (`mi-125`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Crabmeat Pork Soup Dumpling(6) (`mi-126`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Shredded Roast Duck Stir-Fried Turnip Cake W.shrimp In Xo Sause (`mi-127`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Shrimp Dumpling W.mayo(3) (`mi-128`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Fried Shrimp Ball W. Spicy Mayo (`mi-129`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Shredded Roast Duck Dumplings (`mi-130`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Steamed Shrimp Sausage&Chives Dumplings (`mi-131`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Mixed Mushroom Dumplings(3) (`mi-132`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Coconut Cake (`mi-133`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Salt&Pepper Jumbo Shrimp(W.shell) (`mi-134`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Seafood Peashoot Dumplings (`mi-135`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Chicken Dumplings (`mi-136`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Beef Shu Mai (`mi-137`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Pan Fried Shrimp W.sausage&Chives Dumplings(3) (`mi-138`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Shrimp Stuffed Tofu(3) (`mi-139`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Steamed Vegetable Buns (`mi-140`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Egg&Cilantro Rice Noodle Roll (`mi-141`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Pork&Shrimp W.veg Bun(3) (`mi-142`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Szechuan Spicy Fresh Mushroom Dumplings(3) (`mi-143`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Chou Zhou Dumplings W.vegetable&Peanut (`mi-144`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Beef Vermicelli Roll (`mi-145`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Buddha Delight Dumplings (`mi-146`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Crisp Deep-Fried Milk Custard (`mi-147`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Mango Jelly (`mi-148`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Fish Shumai(4) (`mi-149`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Bun (`mi-150`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Shrimp Dumplings (`mi-151`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- House Dim Sum Platter(8) (`mi-152`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Jumbo Shrimp Walnut (`mi-153`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Peashoot W. Broth (`mi-154`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Dried Squid & Clam & Scallop (`mi-155`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Lobster (`mi-156`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Dried Squid W. Asparagus (`mi-157`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Lettuce Wrap With Minced Chicken (`mi-158`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Salt And Pepper Squid (`mi-159`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Fried Wonton (6Pcs) (`mi-160`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Sesame Cold Noodle (`mi-161`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Wonton Szechuan Style (6Pcs) (`mi-162`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Soft Shell Crab (`mi-163`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Cold Jelly Fish (`mi-164`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- House Special Deep Fried Crispy Milk (`mi-165`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- West Lake Beef Soup (`mi-166`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Shredded Roast Duck Wonton Soup (`mi-167`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Chive & Seafood Soup (`mi-168`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Fish Filet & Sour Cabbage Soup (For 2) (`mi-169`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Vegetable Tofu Soup (For 2) (`mi-170`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Fish Maw & Crab Soup (`mi-171`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Salted Egg Seasonal Vegetable & Slice Pork Soup (For 2) (`mi-172`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- House Special Soup (`mi-173`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Vegetarian Hot And Sour Soup (`mi-42`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Chicken Corn Soup (`mi-174`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- General Tsos Chicken (`mi-175`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Sesame Chicken (`mi-176`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Orange Chicken (`mi-177`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Crispy Garlic Chicken (`mi-178`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Sweet & Sour Chicken (`mi-179`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Sliced Chicken With Spicy Garlic Sauce (`mi-180`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Chicken W. Cashew Nut (`mi-181`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Salted Fish Chicken W Eggplant (`mi-182`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Fresh Mango Chicken (`mi-183`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Curry Chicken (`mi-184`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Mix Fresh Mushroom Over Five Spice Duck (`mi-185`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Sizzling Chicken Casserole (`mi-186`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Chicken With Seasonal Vegetable (`mi-187`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Chicken W. Black Bean Sauce (`mi-188`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Peking Pork Chop (`mi-189`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Shredded Pork W. Spicy Garlic Sauce (`mi-190`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Chinese Sausage W. Lotus Root (`mi-191`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Sauteed Sliced Pork With Ginger Scallion& Black Bean Szechuan Spicy (`mi-192`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Shredded Pork & Dry Bean Curd W. Jalapeno Pepper (`mi-193`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Moo Shu Pork (4 Pancakes) (`mi-194`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Pork Belly Tofu Casserole (`mi-195`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Sweet & Sour Pork W. Pineapple (`mi-196`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Crispy Pork Chop W.spicy Salt And Pepper (`mi-197`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Beef W. Scallion & Garlic Chive (`mi-198`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Sesame Flavored Beef (`mi-199`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Crispy Spicy Shredded Beef (`mi-200`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Beef With Bittermelon (`mi-201`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Beef Steak With Black Pepper Sauce (`mi-202`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Orange Flavored Beef (`mi-203`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Steak Cube With Asparagus (`mi-204`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Pan Fried Baby Lamb Chop With Fresh Garlic (`mi-205`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Pan Fried Baby Lamb Chop With Bbq Sauce (`mi-206`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Pan Fried Baby Lamb Chop With Black Pepper (`mi-207`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Satay Beef W. Enoki Mushroom (`mi-208`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Szechuan Spicy Beef Brisket (`mi-209`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Steak Cube W. Chinese Broccoli (`mi-210`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Beef W. Tomato (`mi-211`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Steak Cube W. Mushroom (`mi-212`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Hk Pan Fried Beef Steak (`mi-213`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Beef With Broccoli /String Beans Or Green Pepper (`mi-214`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Mongolian Beef (`mi-215`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Jumbo Shrimp With Lobster Sauce & Minced Pork (`mi-216`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Kung Pao Baby Shrimp (`mi-217`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Jumbo Shrimp W Black Bean Sauce (`mi-218`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Jumbo Shrimp W. Spicy Garlic Sauce (`mi-219`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Sauteed Prawn And Scallop W. Garlic Sauce (`mi-220`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Scramble Egg W. Shrimp (`mi-221`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Mango Jumbo Shrimp (`mi-222`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Manila Clam W. Squash (`mi-223`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Scallop Jumbo Shrimpw. Xo Sauce (`mi-224`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Seafood Tofu Casserole (`mi-225`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Salt & Pepper Prawn Scallop And Squid (`mi-226`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Manila Clam W. Black Bean Sauce (`mi-227`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- House Sauteed Seafood W. Chive (`mi-228`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Sauteed Squid W. Black Bean Sauce (`mi-229`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Sauteed Prawn And Scallop W. Broccoli (`mi-230`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Seafood Egg White Over Peashoot (`mi-231`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Conch W. Xo Sauce (`mi-232`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Conch W. Fried Tofu (`mi-233`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Baby Shrimp W. Cashew Nut (`mi-234`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Szechuan Style Spicy Baby Shrimp (`mi-235`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Crispy Fish Fillet W. Sweet & Sour Sauce (`mi-236`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Home Style Stir-Fried Fish Fillet W. Minced Pork Egg & Black Bean (`mi-237`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Crispy Whole Seabass (`mi-238`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Steam Or Pan Fried Flounder (`mi-239`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Crispy Fish Fillet (`mi-240`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Fish Fillet W. Spicy Broth (`mi-241`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Whole Flounder W. Two Favors (`mi-242`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Steam Ell With Black Bean Sauce (`mi-243`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Steam Eels With Black Bean Sauce (`mi-244`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Fish Filet W. Seasonal Vegetable (`mi-245`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Crispy Fish Fillet W. Hot Chili Aromatic Pepper & Black Bean (`mi-246`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Ma Po Tofu (`mi-40`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Sauteed King Mushroom Lotus With Mixed Vegetables (`mi-247`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Sauteed Tomato With Egg (`mi-248`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Sauteed String Bean W. Xo Sauce (`mi-249`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Pan Fried Tofu W. Seasonal Vegetable (`mi-250`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Chinese Broccoli W. Black Olive Sauce (`mi-251`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Braised Tofu W. Mushroom (`mi-252`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Eggplant With Spicy Garlic Sauce (`mi-253`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- House Sauteed Mix Fresh Seasonal Vegetable (`mi-254`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Sauteed Asparagus With House Black Bean Sauce (`mi-255`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Sauteed Mix Mushroom Over Snow Pea Shoot (`mi-256`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Sauteed Lettuce W. Bean Paste (`mi-257`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Sauteed Bittermelon With Black Bean Sauce (`mi-258`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Lo Mein (`mi-259`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Chow Fun (`mi-260`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Singapore Mei Fun (`mi-261`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Soy Sauce Stir-Fried Noodle W. Shredded Beef Chicken & Ham (`mi-262`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- House Special Seafood Chow Twins Mei Fun (`mi-263`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Stir Fried Mei Fun (`mi-264`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Stir Fried Udon W. Pepper Beef (`mi-265`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Braised E-Fu Noodle W. Mushroom (`mi-266`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Shrimp Chicken Pork & Beef Stirfried Instant Noodle (`mi-267`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Home Town Style Chow Fun (`mi-268`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Stir-Fried Instant Noodles (`mi-269`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Hong Kong Style Pan Fried Noodle (`mi-270`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- House Fried Rice (`mi-271`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Young Chow Fried Rice (`mi-272`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- House Special Seafood Fried Rice (`mi-273`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Pineapple Fried Rice With Chicken (`mi-274`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- White Rice (`mi-275`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Salted Fish & Chicken Fried Rice (`mi-276`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Brown Rice (`mi-277`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Pineapple Crab Meat Fried Rice (`mi-278`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Chinese Sausage Broccoli & Grape Fried Rice (`mi-279`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Dry Scallop Broccoli And Egg White Fried Rice (`mi-280`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Yuen Young Fried Rice (`mi-281`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Eel Fried Rice (`mi-282`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Lobster Fried Rice (`mi-283`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Shanghai Fried Rice W. Egg & Scallion (`mi-284`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Traditional Fried Rice (`mi-285`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Wonton Noodle Soup (`mi-39`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Preserved Veg W. Pork Noodle Soup (`mi-286`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Shrimp Noodle Soup (`mi-287`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Preserved Veg W. Chicken Noodle Soup (`mi-288`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Slice Beef Noodle Soup (`mi-289`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Mix Veg Noodle Soup (`mi-290`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Mix Mushroom Noodle Soup (`mi-291`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Seafood Noodle Soup (`mi-292`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- E-Fu Noodle Soup (2 Pps) (`mi-293`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- E-Fu Noodle Soup (4 Pps) (`mi-294`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Noodle Soup (`mi-295`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Shredded Duck Noodle Soup (`mi-296`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Five Spice Duck Noodle Soup (`mi-297`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Pork & Thousand Year Egg Congee (`mi-298`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Seafood Congee (`mi-299`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Beef Congee (`mi-300`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Fish Congee (`mi-301`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Lobster Congee (`mi-302`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Clam Congee (`mi-303`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Chicken Congee (`mi-304`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Plain Congee (`mi-305`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Diet Cola (`mi-306`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Cola (`mi-307`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Ginger Ale (`mi-308`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Still Mineral Water (`mi-309`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Shirley Temple (`mi-310`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Sparkling Mineral Water (`mi-311`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Lemon-Lime Soda (`mi-312`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Iced Jasmine Tea (`mi-313`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Green Tea (`mi-314`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Pu-Erh (`mi-315`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Rose Tea (`mi-316`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Tieguanyin Tea (`mi-317`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Seltzer Water (`mi-318`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Orange Soda (`mi-319`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Iced Tea (`mi-320`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Apple Juice (`mi-321`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Orange Juice (`mi-322`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Pineapple Juice (`mi-323`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Cranberry Juice (`mi-324`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Lemonade (`mi-325`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Chrysanthemum (`mi-326`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Jasmine Tea (`mi-327`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Brown Rice (`mi-328`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- White Rice Tray (`mi-329`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Dumpling Tray (20Pcs) (`mi-330`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Protein Side (`mi-331`): A CC0 photo of grilled chicken skewers was first chosen for it, but the page text of this dish names no protein of its own, so the photo was removed and no other CC0 photo has been selected for it.
+- Spanakopita Spring Rolls* (`mi-333`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Halloumi Fries (`mi-334`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Tzatziki DIp (`mi-335`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Gigante Beans (`mi-337`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Dolmades (`mi-338`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Hummus Dip (`mi-16`): A CC0 photo was first chosen for it, but it shows the dip with pita bread, which this dish's page text does not include, so the photo was removed and no other CC0 photo has been selected for it.
+- Mediterranean Salad (`mi-339`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Pita Chips (`mi-340`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Spicy Feta Dip (`mi-341`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Greek Slaw (`mi-342`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Sauce Side (`mi-343`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Feta Cheese (`mi-344`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Baba Ghanoush Dip (`mi-43`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Dip Sampler* (`mi-345`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Crispy Zucchini Fritters (`mi-346`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- House Fries (`mi-347`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Classic Fries (`mi-348`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- OG Fries (`mi-349`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Chicken Avgolemono (`mi-350`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Prassini Salad (`mi-351`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Aegean Bowl (`mi-352`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Greek Caesar (`mi-353`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Vegetarian Bowl (`mi-354`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- BYO Salad (`mi-355`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Bowl (`mi-356`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Pita (`mi-14`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- House Mixed Grill (`mi-357`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Kid's Meal (`mi-358`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Greek Club Sandwich (`mi-359`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- House Platter (`mi-13`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Cocoa Crunch (`mi-360`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Dubai Chocolate Froyo (`mi-361`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- De-Constructed Baklava (`mi-362`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Mykonian Dragon (`mi-363`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Santorini in a Cup (`mi-364`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- House Classic (`mi-365`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- The O.G (`mi-366`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Chocolate Hazelnut Bar (`mi-367`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Fudge Brownie (`mi-368`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Cookies (`mi-369`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Walnut Pie (`mi-370`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Orange Pie (`mi-371`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Mini Bakery Items (`mi-372`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Kettle Chips (`mi-373`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Greek Yogurt with crushed walnuts & Honey (`mi-374`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Hazelnut Wafer Bar (`mi-375`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Chocolate Biscuits (`mi-376`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Pita Chips (`mi-377`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- House-Made Rice Pudding (`mi-378`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Greek Yogurt & Sour Cherry Preserve (`mi-379`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Cola (`mi-380`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Greek Soda (`mi-381`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Seltzer (`mi-382`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Alkaline Water 20oz (`mi-383`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Prebiotic Soda (`mi-384`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Peach Tea (`mi-385`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Greek Mountain Tea (`mi-386`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Mediterranean Charcuterie Platter (`mi-387`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Club Sandwich Platter (`mi-388`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Mexican Hot Chocolate -It’s Back! (`mi-389`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Café de Olla -It’s Back! (`mi-46`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Birria Ramen -New! (`mi-390`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Classic Tostada -It’s Back! (`mi-391`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Machaca Costra Burrito -New! (`mi-392`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Ranchero Burrito -New! (`mi-393`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- The Brekkie Burrito (`mi-394`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Bruncha-’rito (`mi-395`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Half-Chicken Platter -New! (`mi-396`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Flautas (`mi-399`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Mini Super Nachos (`mi-400`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Homemade Chicken Tortilla Soup (`mi-401`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Chips & Pico De Gallo (`mi-402`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Homemade Salsa - 8oz (`mi-403`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Tostada Salad (`mi-404`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Caesar Salad (`mi-405`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Rice and Beans Quesadilla (`mi-406`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Specialty Veggie Quesadilla (`mi-407`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Fish Quesadilla (`mi-408`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Specialty Meat Quesadilla (`mi-409`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Grilled Shrimp Quesadilla (`mi-410`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Birria Burrito (`mi-411`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Birria Taco (`mi-412`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Birria Quesadilla (`mi-413`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Birria Nachos (`mi-414`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Super Burrito (`mi-415`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Regular Burrito (`mi-20`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- California Burrito (`mi-416`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Meat and Veggie Burrito (`mi-417`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Vegetarian Burrito (`mi-418`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Chile Relleno Burrito (`mi-419`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Grilled Salmon Burrito (`mi-420`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- The Brekkie Burrito (`mi-421`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Fish Burrito (`mi-422`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Bean, Rice, & Cheese Burrito (`mi-423`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Shrimp Burrito (`mi-424`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Specialty Beef Taco (`mi-425`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Specialty Chicken Taco (`mi-19`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Fish Taco (`mi-426`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Shrimp Taco (`mi-427`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Grilled Salmon Taco (`mi-428`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Super Taco (`mi-429`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Vegetarian Taco (`mi-430`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Queso en Rajas Tamale (`mi-431`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Pollo Verde Tamale (`mi-432`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Pollo Mole Tamale (`mi-433`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Grilled Chicken Platter (`mi-434`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Fajitas Platter (`mi-435`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Grilled Steak Platter (`mi-436`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Enchilada Platter (`mi-44`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Homemade Corn Chowder Soup -It's Back! (`mi-437`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Homemade Chicken Tortilla Soup (`mi-438`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Mexican Bottled Sodas (`mi-439`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Can of Soda (`mi-440`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Sparkling Mineral Water Flavors (`mi-441`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Homemade Aguas Frescas (`mi-24`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Bottled Water (`mi-442`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Tres Leches Cake (`mi-443`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Cinnamon Churro (`mi-444`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Churro Flight -New! (`mi-445`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Flan (`mi-446`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Homemade Chips (`mi-447`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Guacamole (`mi-448`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Homemade Salsa - 8oz (`mi-449`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Rice (`mi-45`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Homemade Chicken Tortilla Soup (`mi-450`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Pico de Gallo (`mi-451`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Sour Cream (`mi-452`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Tortilla (`mi-453`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Beans (`mi-454`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Specialty Vegetables (`mi-455`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Party Size Super Nachos (`mi-456`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Party Size Flautas Tray (`mi-457`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Party Size Tamales Tray (`mi-458`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Party Size Chips and Guacamole (`mi-459`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Party Size Chips and Pico de Gallo (`mi-460`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- ¡Homemade Salsa! (`mi-461`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Plastic Utensils and Napkins (`mi-462`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Guacamole and Chips (GF, VG, V) (`mi-463`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Pico De Gallo and Chips (GF, VG, V) (`mi-464`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Cookies and Cream Mousse Cake Slice (`mi-467`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Speculoos Cookie Cheesecake Slice (`mi-469`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Strawberry Shortcake Slice (`mi-470`): A CC0 photo of a whole strawberry shortcake was first chosen for it, but this dish is a slice, so the photo was removed and no other CC0 photo has been selected for it.
+- Dubai Chocolate Pistachio Cheesecake Slice (`mi-471`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Crème Brûlée Cheesecake Slice (`mi-472`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Peanut Butter Cup Cheesecake Slice (`mi-473`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Pumpkin Spice Cheesecake Slice (`mi-474`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Classic New York Style Cheesecake Slice (`mi-475`): A CC0 photo was first chosen for it, but it shows the slice with a berry topping, which this dish's page text does not include, so the photo was removed and no other CC0 photo has been selected for it.
+- Coconut Lemon Cake Slice (`mi-476`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Strawberry Tres Leches Cake Slice (`mi-477`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Lemon Cheesecake Slice (`mi-478`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Classic Italian Cannoli Cake Slice (`mi-479`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Premium Chocolate Cheesecake Slice (Gluten-Free) (`mi-480`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Walnut Carrot Cake Slice (`mi-481`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Gluten Free Chocolate Ganache Cake (`mi-482`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Red Velvet Cheesecake Slice (`mi-483`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- German Chocolate Cake Slice (`mi-484`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Gluten Free French Opera Cake (`mi-485`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Gluten Free Italian Almond Cake (`mi-486`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Chocolate Hazelnut Cheesecake Slice (`mi-487`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Caramel Cheesecake Slice (`mi-488`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Mango Mousse Cake (`mi-489`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Belgian Chocolate Mousse Cake Slice (`mi-490`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Cookies and Cream Cheesecake Slice (`mi-491`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Italian Tiramisu Slice (`mi-492`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Crème Brûlée (`mi-493`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Crispy Italian Cannoli (`mi-494`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Belgian Chocolate Pudding (`mi-495`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Love You Chocolate Mousse Heart (`mi-496`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Fresh Fruit Cup (`mi-497`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Fresh Strawberry Shortcake Cup (`mi-498`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- X-Large Cream Puff (`mi-499`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Birthday Cake in a Jar (`mi-500`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Raspberry Pistachio Mousse Cup (`mi-501`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Pistachio Tiramisu Cup (`mi-502`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Berry Chia Pudding (`mi-29`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Handmade Creme Caramel Flan (`mi-503`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- X-Large Belgian Chocolate Eclair (`mi-504`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Berry Mousse Cup (`mi-505`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Chocolate Fudge Brownie (`mi-506`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Hazelnut Praline Chocolate Mousse Cake (`mi-507`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Strawberry Swiss Roll (`mi-508`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Crispy Heavenly Napoleon (`mi-509`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Dulce De Leche Napoleon (`mi-510`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Milky Tres Leches Slice (`mi-511`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- X-Large Muffin (`mi-512`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Classic Banana Pudding (`mi-513`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Italian Tiramisu Cup (`mi-514`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Classic Pistachio Baklava (`mi-515`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Apple Crumble Pie (`mi-516`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Classic Pecan Pie (`mi-517`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Classic Pumpkin Pie (`mi-518`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Chocolate Baklava (`mi-519`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- 3 Mini Pie Mix (`mi-520`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Pistachio Roll (`mi-521`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Fresh Lemon Tart (`mi-522`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Fresh Fruit Tart (`mi-523`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Glazed Cinnamon Roll (`mi-524`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Cookies & Cream Donut (`mi-525`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Chocolate Hazelnut Croissant (`mi-526`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Chocolate Sprinkle Donut (`mi-527`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Dubai Chocolate Croissant (`mi-528`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Special Blackout Croissant (`mi-529`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Chocolate Croissant - Pain Au Chocolat (`mi-530`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Cream Filled Bomboloni (`mi-531`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Spinach & Feta Cheese Danish (`mi-532`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Flaky Cheese Danish (`mi-533`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Pistachio Christmas Tree Croissant (`mi-534`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Christmas Lobster Tail Pistachio Croissant (`mi-535`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Whole Red Velvet Cake (`mi-536`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Whole Strawberry Shortcake (`mi-537`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Whole Walnut Carrot Cake (`mi-538`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Whole Triple Chocolate Cake (`mi-539`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Whole Dubai Chocolate Cheesecake (`mi-540`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Whole Cookies and Cream Cake (`mi-541`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Whole Confetti Buttercream Cake (`mi-542`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Italian Butter Cookie Platter (`mi-543`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Italian Butter Confetti Cookie Box (`mi-544`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Classic Italian Rainbow Cookies (`mi-545`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- X-Large Candy-Coated Chocolate Cookies (`mi-546`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Double Chocolate Chip Cookies (`mi-547`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- X-Large Oatmeal Raisin Cookies (`mi-548`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Chocolate Vanilla Madeleines (`mi-549`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Classic Black and White Cookies (`mi-550`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Cookies and Brownies - Raspberry Coconut Macaroons (`mi-551`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Crispy Italian Almond Biscotti (`mi-552`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Gluten Free Chocolate Chip Cookies (`mi-553`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Marble Pound Cake (`mi-554`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Sugar Free Chocolate Chip Cookies (`mi-555`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Chewy Belgian Chocolate Chip Cookies (`mi-556`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Christmas Gingerbread Cookie (`mi-557`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- 6 Cupcakes (Handmade) (`mi-558`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Single Cupcake (Handmade) (`mi-559`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- 7 Cake Pop (Handmade) (`mi-560`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Celebration Bundle (`mi-561`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Single Cake Pop (Handmade) (`mi-562`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- 3 Cupcakes (Handmade) (`mi-563`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- 4 Cupcakes (Handmade) (`mi-564`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Belgian Chocolate Covered Strawberries (`mi-565`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- 6 French Macarons (100% Almond Flour) (`mi-566`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- 3 Chocolate Covered Strawberry and 3 Macaron Gift Box (`mi-567`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Dubai Chocolate Bar (`mi-568`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- 6 Belgian Chocolate Covered Strawberries (`mi-569`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- 2 French Macarons (100% Almond Flour) (`mi-570`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Gluten Free French Opera Cake (`mi-571`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Gluten Free Chocolate Ganache Cake (`mi-572`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Handmade Creme Caramel Flan (`mi-573`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Fresh Fruit Cup (`mi-574`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- French Macarons (100% Almond Flour) (`mi-575`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Berry Chia Pudding (`mi-576`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Premium Chocolate Cheesecake Slice (Gluten-Free) (`mi-577`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Gluten Free Italian Almond Cake (`mi-578`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Raspberry Coconut Macaroons (`mi-579`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Belgian Chocolate Covered Strawberries (`mi-580`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- 3 Chocolate Covered Strawberry and 3 Macaron Gift Box (`mi-581`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Turkey and Mozzarella Sandwich (`mi-582`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Fresh Mozzarella Sandwich (`mi-27`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Classic Tuna Salad Sandwich (`mi-583`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- The Grand Holiday Collection (`mi-584`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Cake Lovers Slice Box (`mi-585`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Chocolate Fudge Brownie (`mi-586`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Cannoli Box (3 Pieces) (`mi-587`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Fresh Brewed Coffee Box (`mi-588`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Holiday Popcorn Trio (`mi-589`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Holiday Sweet Indulgence (`mi-590`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Holiday Sweet Moments (`mi-591`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- 3 Pie or Tart (`mi-592`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Pie and Tart Sharing Box - 6 Pie or Tart (`mi-593`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Sandwich Meeting Platter (`mi-594`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Savory Breakfast Pastry Tray (`mi-595`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Signature Dessert Sampler (`mi-596`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- 3 Sweet Dessert Cup Box (`mi-597`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Sweet Dessert Cup Box - 6 Dessert Cups (`mi-598`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Bakery Pastry Box - 12 Pastries (`mi-599`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Bakery Pastry Box - 3 Pastries (`mi-600`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Gourmet Popcorn (`mi-601`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Gourmet Popcorn Trio (`mi-602`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Special 2 Gallon Red Popcorn Tin (`mi-603`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Special HUGE Party Bag (Ap. 25 People) (`mi-604`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Create Your Own Popcorn Mix (`mi-605`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Family Movie Night Popcorn Pack - 4 Separate Boxes (`mi-606`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Gold Number Candle (`mi-607`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Birthday Card (`mi-608`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Cake Cutter Slicer (`mi-609`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Happy Birthday Cake Topper (`mi-610`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Happy Birthday Letter Candles (`mi-611`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Birthday Cake Celebration Kit (`mi-612`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Birthday Candles (`mi-613`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Macaron Keychain (`mi-614`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Canvas Tote (`mi-615`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Serving Tray (`mi-616`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Travel Bottle (`mi-617`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Water Bottle (`mi-618`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Travel Mug Red (`mi-619`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Signature Gold Mug (`mi-620`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Cake Slice Keychain (`mi-621`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Donut Keychain (`mi-622`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Cola (`mi-623`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Seltzer (`mi-624`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Natural Glass Water Large (`mi-625`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Diet Cola (`mi-626`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Ginger Ale (`mi-627`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Lemon-Lime Soda (`mi-628`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Prebiotic Soda (`mi-629`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Energy Drink (`mi-630`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Fitness Energy Drink (`mi-631`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Organic Milk (`mi-632`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Chocolate Milk (`mi-633`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Spring Water 1L (`mi-634`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Sparkling Mineral Water (`mi-635`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Vanilla Sport Protein Coffee (`mi-636`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Lemon Water (`mi-637`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Bottled Iced Tea (`mi-638`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Organic Iced Tea (`mi-639`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Purani Delhi Ki Papri Chaat (`mi-641`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Samosa Chaat (`mi-642`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Bhel Puri (`mi-644`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Aloo Tikki Chaat (`mi-645`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Batata Sev Puri (`mi-646`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Lasuni Gobi (`mi-648`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Mushroom Malai Wali (`mi-650`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Mulligatawny Soup (`mi-651`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Paneer Pakora (`mi-652`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Mumbai Batata Vada (`mi-653`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Tale Huay Kaju (`mi-654`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Tandoori Soya Chap Platter (`mi-655`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Achari Paneer Tikka (`mi-656`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Kurkuri Bhindi (`mi-657`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Veg Manchow Soup (`mi-658`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Chicken Manchow Soup (`mi-659`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Classic Shrimp Hot & Sour Soup (`mi-660`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Shrimp Manchow Soup (`mi-661`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Classic Veg Hot & Sour Soup (`mi-662`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Classic Chicken Hot & Sour Soup (`mi-663`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Till Ke Khas Soya Kebab (`mi-664`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Hari Mutter Nazakat Kebab (`mi-665`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Chatpata Imaliwala Aloo (`mi-666`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Pahadi Murgh Kebab (`mi-667`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Tangri Kebab (`mi-668`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Fish Amritsari (`mi-669`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Mustard Chicken Tikka (`mi-670`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Gilafi Reshmi (`mi-671`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Kalmi Kebab (`mi-672`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Chapli Kebab (`mi-673`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Bagari Jhinga Luchi (`mi-674`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Nishapuri Murgh Tikka (`mi-675`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- House Special Chili Chicken Dry (`mi-676`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Chicken Wings Sweet & Spicy Sauce (`mi-677`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Keema Pav (`mi-678`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Baigan Chili Pav (`mi-679`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Murgh Khurchan Pav (`mi-680`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Pav Bhaji (`mi-681`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Vada Pav (`mi-682`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Murgh Tikka (`mi-683`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Mutton Burra Kebab (`mi-684`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Murgh Tandoor (`mi-685`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Murgh Malai Kabab (`mi-686`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Tandoori Jhinga (`mi-687`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- House Mixed Grill (`mi-688`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Jhinga Malai Kabab (`mi-689`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Adrak Ke Panje (`mi-690`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Seekh Kabab (`mi-691`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Saag Paneer (`mi-47`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Mutter Paneer (`mi-692`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Creamy Paneer (`mi-693`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Paneer Kali Mirch (`mi-694`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Kadai Paneer (`mi-695`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Paneer Bhurji (`mi-696`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Methi Paneer Mutter (`mi-697`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Sarson da Saag (`mi-698`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Malai Kofta (`mi-699`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Punjabi Kadhi (`mi-700`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Dahi Bhindi (`mi-701`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Navaratan Korma (`mi-702`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Sabji Saag Malai (`mi-703`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Sham Savera (`mi-704`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Baigan da Bharta (`mi-705`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Aloo Wadi (`mi-706`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Mughlai Shabnum Curry (`mi-707`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Manahari Paneer Lababdar (`mi-708`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- House Chilli Paneer Semi-Gravy (`mi-709`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Tawa Aloo Gobi (`mi-710`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Bhuni Gobi Mattar (`mi-711`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Kadai Bhindi (`mi-712`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Jeera Chilli Aloo (`mi-713`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Aloo Sang (`mi-714`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Aloo Mutter (`mi-715`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Vegetable Manchurian Dry (`mi-716`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Vegetable Gobi Manchurian Dry (`mi-717`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- House Special Chili Paneer Dry (`mi-718`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Punjab Da Murgh (`mi-719`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Methi Murgh (`mi-720`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Murgh Bharta (`mi-721`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Murgh Kali Mirch (`mi-722`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Murgh Chutneywala (`mi-723`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Murgh Dahiwala (`mi-724`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Chicken Tikka Masala (`mi-725`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Hyderabadi Tandoori Butter Chicken (`mi-726`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Chuja Khas Chicken Lababdar (`mi-727`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Delhi Wali Egg Curry (`mi-728`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Rogan Josh (`mi-729`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Pudinewali Keema (`mi-730`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Kashmiri Lamb Chop Curry (`mi-731`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Lamb Dhansak (`mi-732`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Nayabi Seekh Masala (`mi-733`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- House Goat Curry (`mi-734`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Bhindi Gosht (`mi-735`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- House Style Chili Chicken Gravy (`mi-736`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Szechuan Chicken Gravy (`mi-737`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Sarson Wali Fish (`mi-738`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Shrimp Curry (`mi-739`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Shrimp Tikka Masala (`mi-740`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Goa Fish Curry (`mi-741`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Patiala Fish Curry (`mi-742`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Boneless Thigh Chicken Achari (`mi-743`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- White Meat Chicken Achari (`mi-744`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Boneless Lamb Achari (`mi-745`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Bone In Goat Achari (`mi-746`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Shrimp Achari (`mi-747`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Vegetable Achari (`mi-748`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Bone In Chicken Achari (`mi-749`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Boneless Thigh Chicken Balchao (`mi-750`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- White Meat Chicken Balchao (`mi-751`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Boneless Lamb Balchao (`mi-752`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Bone In Goat Balchao (`mi-753`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Shrimp Balchao (`mi-754`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Vegetable Balchao (`mi-755`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Bone In Chicken Balchao (`mi-756`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Boneless Thigh Chicken Balti (`mi-757`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- White Meat Chicken Balti (`mi-758`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Boneless Lamb Balti (`mi-759`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Bone In Goat Balti (`mi-760`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Shrimp Balti (`mi-761`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Vegetable Balti (`mi-762`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Bone In Chicken Balti (`mi-763`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Boneless Thigh Chicken Bhuna (`mi-764`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- White Meat Chicken Bhuna (`mi-765`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Boneless Lamb Bhuna (`mi-766`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Bone In Goat Bhuna (`mi-767`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Shrimp Bhuna (`mi-768`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Vegetable Bhuna (`mi-769`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Bone In Chicken Bhuna (`mi-770`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Boneless Thigh Chicken Do Piaza (`mi-771`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- White Meat Chicken Do Piaza (`mi-772`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Boneless Lamb Do Piaza (`mi-773`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Bone In Goat Do Piaza (`mi-774`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Shrimp Do Piaza (`mi-775`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Vegetable Do Piaza (`mi-776`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Bone In Chicken Do Piaza (`mi-777`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Boneless Thigh Chicken Jalfrezi (`mi-778`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- White Meat Chicken Jalfrezi (`mi-779`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Boneless Lamb Jalfrezi (`mi-780`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Bone In Goat Jalfrezi (`mi-781`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Shrimp Jalfrezi (`mi-782`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Vegetable Jalfrezi (`mi-783`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Bone In Chicken Jalfrezi (`mi-784`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Boneless Thigh Chicken Kadai (`mi-785`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- White Meat Chicken Kadai (`mi-786`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Boneless Lamb Kadai (`mi-787`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Bone In Goat Kadai (`mi-788`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Shrimp Kadai (`mi-789`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Vegetable Kadai (`mi-790`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Bone In Chicken Kadai (`mi-791`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- White Meat Chicken Korma (`mi-792`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Boneless Thigh Chicken Korma (`mi-793`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Boneless Lamb Korma (`mi-794`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Bone In Goat Korma (`mi-795`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Shrimp Korma (`mi-796`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Vegetable Korma (`mi-797`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Bone In Chicken Korma (`mi-798`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Boneless Thigh Chicken Madras (`mi-799`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- White Meat Chicken Madras (`mi-800`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Boneless Lamb Madras (`mi-801`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Bone In Goat Madras (`mi-802`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Shrimp Madras (`mi-803`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Vegetable Madras (`mi-804`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Bone In Chicken Madras (`mi-805`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Boneless Thigh Chicken Phaal (`mi-806`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- White Meat Chicken Phaal (`mi-807`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Boneless Lamb Phaal (`mi-808`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Bone In Goat Phaal (`mi-809`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Shrimp Phaal (`mi-810`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Vegetable Phaal (`mi-811`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Bone In Chicken Phaal (`mi-812`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- White Meat Chicken Saag (`mi-813`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Boneless Thigh Chicken Saag (`mi-814`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Boneless Lamb Saag (`mi-815`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Bone In Goat Saag (`mi-816`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Shrimp Saag (`mi-817`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Vegetable Saag (`mi-818`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Bone In Chicken Saag (`mi-819`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- White Meat Chicken Vindaloo (`mi-820`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Boneless Thigh Chicken Vindaloo (`mi-821`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Boneless Lamb Vindaloo (`mi-822`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Bone In Goat Vindaloo (`mi-823`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Shrimp Vindaloo (`mi-824`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Vegetable Vindaloo (`mi-825`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Bone In Chicken Vindaloo (`mi-826`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Roomali (`mi-827`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Plain Naan (`mi-828`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Chili Garlic Naan (`mi-829`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Aloo Paratha (`mi-830`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Laccha Paratha (`mi-831`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Butter Naan (`mi-832`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Paneer Cheese Naan (`mi-833`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Paratha (`mi-834`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Gobi Paratha (`mi-835`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Makki Da Roti (`mi-836`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Onion Kulcha (`mi-837`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Cheese Nut Naan (`mi-838`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Poori (`mi-839`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Chili and Onion Naan (`mi-840`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Keema Naan (`mi-841`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Peshawari Naan (`mi-842`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Tandoori Roti Plain (`mi-843`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Tandoori Roti Butter (`mi-844`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Boneless Chicken Biryani (`mi-845`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Vegetarian Paneer Biryani (`mi-846`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Spiced Shrimp Biryani (`mi-847`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Bone-In-Goat Biryani (`mi-848`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Bone-In-Chicken Biryani (`mi-849`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Lemon Rice (`mi-850`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Peas Pulav (`mi-851`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Jeera Ghee Rice (`mi-852`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Basmati Rice (`mi-853`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Amritsari Pulav (`mi-854`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- House Special Veg Hakka Noodles (`mi-855`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Chili Garlic Veg Noodles (`mi-856`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- House Special Chicken Fried Rice (`mi-857`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Chili Garlic Chicken Noodles (`mi-858`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Chili Garlic Egg Fried Rice (`mi-859`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- House Special Chicken Hakka Noodles (`mi-860`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- House Special Shrimp Fried Rice (`mi-861`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- House Special Egg Hakka Noodles (`mi-862`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- House Special Shrimp Hakka Noodles (`mi-863`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Chili Garlic Veg Fried Rice (`mi-864`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Chili Garlic Chicken Fried Rice (`mi-865`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Chili Garlic Shrimp Fried Rice (`mi-866`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Chili Garlic Egg Noodles (`mi-867`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Chili Garlic Shrimp Noodles (`mi-868`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- House Special Veg Fried Rice (`mi-869`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- House Special Egg Fried Rice (`mi-870`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- House Daal Makhni (`mi-871`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Dhabewali Daal (`mi-872`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Rajma (`mi-873`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Langarwali Daal (`mi-874`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Daal Tadka (`mi-875`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Maa Ki Daal (`mi-876`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Raita (`mi-877`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Boondi Raita (`mi-878`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Plain Yogurt (`mi-879`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Extra Bhatura (`mi-880`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Mango Chutney (`mi-881`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- OLC (`mi-882`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Extra Pav (`mi-883`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Papad (`mi-884`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Pickle (`mi-885`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Malpua and Rabri (`mi-886`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Moong Dal Halwa (`mi-887`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Gajar Ka Halwa (`mi-888`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Kheer (`mi-889`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Masala Tea (`mi-890`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Iced Tea (`mi-891`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Langarwali Suji Halwa (`mi-892`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Walnut Brownie (`mi-893`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Walnut Brownie with Ice Cream (`mi-894`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Mango Pastry (`mi-895`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Pineapple Pastry (`mi-896`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Strawberry Pastry (`mi-897`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Chocolate Pastry (`mi-898`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Malai Ice Cream (`mi-899`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Mango Ice Cream (`mi-900`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Rabri (`mi-901`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Gulab Jamun Cheesecake (`mi-902`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Death by Chocolate (`mi-903`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Gulab Jamun (`mi-904`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Rasmalai (`mi-905`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Sparkling Blood (`mi-906`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Summer Heat (`mi-907`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Chocolate Shake (`mi-908`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Classic Cold Coffee (`mi-909`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Cinderella (`mi-910`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Ice Blue Ocean (`mi-911`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Mango Lassi (`mi-36`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Rose Lassi (`mi-912`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Strawberry Lassi (`mi-913`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Salty Lassi (`mi-914`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Sweet Lassi (`mi-915`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Diet Cola (`mi-916`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Indian Cola (`mi-917`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Spring Water (`mi-918`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Fresh Lime Soda (`mi-919`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Ginger Ale (`mi-920`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Indian Lemon Soda (`mi-921`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Seltzer Water (`mi-922`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Sparkling Spring Water (`mi-923`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Lemon-Lime Soda (`mi-924`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Still Spring Water (`mi-925`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Cola (`mi-926`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Club Soda (`mi-927`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Coconut Kala Jamun (`mi-928`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Malai Chap (`mi-929`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Mini Gulab Jamun (`mi-930`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Orange Cheena Tikki (`mi-931`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Special Ras Malai (`mi-932`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Bengali Rasgulla (1pc) (`mi-933`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Chena Sandwich (`mi-934`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Mathura Peda (`mi-935`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Mawa Barfi (`mi-936`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Milk Cake (`mi-937`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Mohan Thal (`mi-938`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Plain Barfi (`mi-939`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Kaju Katli (`mi-940`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Kala Kand (`mi-941`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Boondi Ladoo (`mi-942`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Coconut Pink Ladoo (`mi-943`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Ghevar (2lbs) (`mi-944`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Ghevar (Qtr) (`mi-945`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Jalebi (`mi-946`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Jodhpuri Ladoo (`mi-947`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Balu Sahi (`mi-948`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Besan Ladoo (`mi-949`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Large Mithai (`mi-950`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Small Mithai (`mi-951`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Mixed Mithai Box (`mi-952`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- House Style Chili Paneer Gravy (`mi-953`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Vegetable Manchurian Gravy (`mi-954`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Chili Cauliflower Gravy (`mi-955`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Pakora (V) (`mi-956`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Aloo Tikki (V) (`mi-957`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Pad See Ew Lunch Special (`mi-958`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Drunken Noodle Lunch Special (`mi-959`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Chili Mee Goreng Lunch Special (`mi-960`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Singapore Curry Egg Noodles Lunch Special (`mi-961`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Pad Thai Lunch Special (`mi-962`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Mee Goreng Lunch Special (`mi-963`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Spicy Basil Lunch Special (`mi-964`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Chili Garlic Lunch Special (`mi-965`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Pad Kra Pow Lunch Special (`mi-966`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Green Curry Lunch Special (`mi-967`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Massaman Curry Lunch Special (`mi-968`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Pineapple Fried Rice Lunch Special (`mi-969`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Thai Style Fried Rice Lunch Special (`mi-970`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Basil Fried Rice Lunch Special (`mi-971`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Crab Fried Rice Lunch Special (`mi-972`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Singapore Curry Egg Noodles (`mi-973`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Chili Garlic (`mi-974`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Green Curry (`mi-975`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Crab Fried Rice (`mi-976`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Shirataki Mee Goreng (`mi-977`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Shirataki Singapore Curry Noodles (`mi-978`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Shirataki Pad Thai (`mi-979`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Shirataki Char Kway Teow (`mi-980`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Tom Kha Soup (`mi-981`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Satay Chicken Skewers (`mi-982`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Pan Fried Pork Dumplings (`mi-983`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Crispy Vegetable Spring Rolls (`mi-984`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Steamed Pork & Chives Dumplings (`mi-985`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Pan Fried Spinach Dumplings (`mi-986`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Kung Pao Chicken Egg Roll (`mi-987`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Ube Coconut Mochi Brownie (`mi-988`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Thai Tea Basque Cheesecake (`mi-989`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Original Basque Burnt Cheesecake (`mi-990`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Tres Leches Rice Pudding (`mi-991`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Mango Strawberry Chia Pudding (`mi-992`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Cacao Chia Pudding (`mi-993`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Crème Brûlée Cookie (`mi-994`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Chocolate Hazelnut Triple Chocolate Cookie (`mi-995`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Cookies N' Cream Cheesecake Jar (`mi-996`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Tiramisu Jar (`mi-997`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Mixed Berry Cheesecake Jar (`mi-998`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Thai Iced Tea (`mi-999`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Passionfruit Iced Green Tea (`mi-1000`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Iced Lychee Hibiscus Tea (`mi-1001`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Sparkling Mineral Water (`mi-1002`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Iced Matcha Oatmilk Latte (`mi-1003`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Bottled Green Tea; Unsweetened (`mi-1004`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Freshly Squeezed Lemonade (`mi-1005`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Freshly Squeezed Orange Juice (`mi-1006`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Coastal Spritz | Non-Alcoholic (200ml) (`mi-1007`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Paloma | Non-Alcoholic (200ml) (`mi-1008`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Bengali Rasgulla 1pcs (`mi-1009`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Mini Cheena Murki (`mi-1010`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- White Cham Cham (`mi-1011`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Coconut Cham Cham (`mi-1012`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Yellow Badam Pakiya (`mi-1013`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Cheena Sandwich (`mi-1014`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Cheena Tikki (`mi-1015`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Badam Chap (`mi-1016`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Bengali Rasgulla 2pcs (`mi-1017`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Plain Burfi (`mi-1018`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Mawa Pista Burfi (`mi-1019`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Ghevar (`mi-1020`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Aloo Saag (`mi-1021`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Extra PAO (`mi-1022`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Mango Lassi Medium (`mi-1023`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Mango Lassi Large (`mi-1024`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Salty Lassi Medium (`mi-1025`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Rose Lassi Medium (`mi-1026`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Salty Lassi Large (`mi-1027`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Rose Lassi Large (`mi-1028`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Stawberry Lassi Medium (`mi-1029`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Strawberry Lassi Large (`mi-1030`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Sweet Lassi Medium (`mi-1031`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Sweet Lassi Large (`mi-1032`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Cola (`mi-1033`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Spring Water (`mi-1034`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Still (Spring Water) (`mi-1035`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Spring Water Still 28 oz (`mi-1036`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Sparkling (Spring Water) (`mi-1037`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Spring Water Sparkling 28oz (`mi-1038`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Chicken Tortilla Soup (`mi-1039`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Corn Chowder Soup -It's Back! (`mi-1040`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Chicken Pozole Soup -It's Back! (`mi-1041`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Chicken Tortilla Soup (`mi-1042`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Chicken Pozole Soup -It's Back! (`mi-1043`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Corn Chowder Soup -It's Back! (`mi-1044`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Corn Chowder Soup -It's Back! (`mi-1045`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Chicken Pozole Soup -It's Back! (`mi-1046`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Chicken Tortilla Soup (`mi-1047`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Paletas -It's Back! (`mi-1048`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Chocolate Churro (`mi-1049`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Sparkling Mineral Water (`mi-1050`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Sparkling Mineral Water (`mi-1051`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Chicken Shumai(4) (`mi-1052`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Pineapple Cheese Wonton (`mi-1053`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Beef Dumplings (`mi-1054`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Soy Bean Dumplings(3) (`mi-1055`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Osmanthus Cake (`mi-1056`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Taco Cilantro And Pork Dumplings (`mi-1057`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Bamboo Shoot Dumplings(3) (`mi-1058`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Peking Duck (Whole) (`mi-1059`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Half Peking Duck (`mi-1060`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Roast Duck (Half) (`mi-1061`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Steak Cube W. Potatoes (`mi-1062`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Beef W. Water Spinach (`mi-1063`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Scallop W. Xo Sauce (`mi-1064`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Steam Live Fish With Ginger & Scallion (`mi-1065`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Live Fish Two Way (`mi-1066`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Walnut Brownie with Ice-Cream (`mi-1067`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Salty Lassi Medium TO GO (`mi-1068`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Salty Lassi Large TO GO (`mi-1069`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Mango Lassi Medium TO GO (`mi-1070`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Mango Lassi Large TO GO (`mi-1071`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Rose Lassi Medium TO GO (`mi-1072`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Rose Lassi Large TO GO (`mi-1073`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Strawberry Lassi Medium TO GO (`mi-1074`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Strawberry Lassi Large TO GO (`mi-1075`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Sweet Lassi Medium TO GO (`mi-1076`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Sweet Lassi Large TO GO (`mi-1077`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Cola (`mi-1078`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Sparkling Premium Water  750ml (`mi-1079`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Still Premium Water  750ml (`mi-1080`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Sparkling (Spring Water) (`mi-1081`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Still (Spring Water) (`mi-1082`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Mixed Mithai Set (`mi-1083`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Homemade Chicken Pozole Soup (`mi-1084`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Homemade Corn Chowder Soup (`mi-1085`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Homemade Chicken Pozole Soup (`mi-1086`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Homemade Corn Chowder Soup (`mi-1087`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Homemade Corn Chowder Soup (`mi-1088`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Homemade Chicken Pozole Soup (`mi-1089`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Mango Lassi Large (`mi-1090`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Mango Lassi Medium (`mi-1091`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Rose Lassi Medium (`mi-1092`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Salty Lassi Large (`mi-1093`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Salty Lassi Medium (`mi-1094`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Rose Lassi Large (`mi-1095`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Stawberry Lassi Medium (`mi-1096`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Strawberry Lassi Large (`mi-1097`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Sweet Lassi Large (`mi-1098`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Sweet Lassi Medium (`mi-1099`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Spring Water (`mi-1100`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Spring Water Still 28 oz (`mi-1101`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Spring Water Sparkling 28oz (`mi-1102`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Sparkling (Spring Water) (`mi-1103`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Still (Spring Water) (`mi-1104`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Gulab Jamun Sandwich (`mi-1105`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Bengali Rasgulla 1pc (`mi-1106`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Dodha Barfi (`mi-1107`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Khoya Pista Roll (`mi-1108`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Kesar Peda (`mi-1109`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Paan Petha (`mi-1110`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Kesar Petha (`mi-1111`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Kewara Petha (`mi-1112`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Mini Ghevar (0.5lbs) (`mi-1113`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Shrimp rice noodle rolls (`mi-1114`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Hk Style Noodle Roll W. Sauce (`mi-1115`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Beef rice noodle Roll (`mi-1116`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Puff Pastry W. Cheese Meat Floss (`mi-1117`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Bbq Pork rice noodle Roll (`mi-1118`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Egg & Cilantro rice noodle roll (`mi-1119`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Sauteed Sea Conch Squid (`mi-1120`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Black Bass Two Way (`mi-1121`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Water Spinach W. Bean Paste (`mi-1122`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Sour Cabbage Fish Noodle Soup (`mi-1123`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Pork Tray (`mi-1124`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Vegetable Tray (`mi-1125`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Beef Tray (`mi-1126`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Fish Fillet Tray (`mi-1127`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Baby Shrimp Tray (`mi-1128`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Prawn Tray (`mi-1129`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Lo Mein Tray (`mi-1130`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Chow Fun Tray (`mi-1131`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Fried Rice Tray (`mi-1132`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- E-Fu Noodle Tray (`mi-1133`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Pan Fried Noodles Tray (`mi-1134`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Dim Sum Tray (`mi-1135`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Chicken Tray (`mi-1136`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Buddha Delight Vermicelli Roll (`mi-1137`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Chili Cucumber Salad (`mi-1138`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Ube Mochi Brownie (`mi-1139`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Tiramisu Cup (`mi-1140`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Mango Strawberry Chia Pudding (`mi-1141`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Dark Chocolate Chocolate Hazelnut Cookie (`mi-1142`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Cherry Lime Sparkling Water (`mi-1143`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Party Bundle Large (`mi-1144`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Party Bundle Small (`mi-1145`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Party Bundle Medium (`mi-1146`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Drunken Noodle Platter (`mi-1147`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Singapore Curry Egg Noodles Platter (`mi-1148`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Indonesian Mee Goreng Platter (`mi-1149`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Chili Mee Goreng Platter (`mi-1150`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Pad Thai Platter (GF) (`mi-1151`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Pad See Ew Platter (`mi-1152`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Basil Fried Rice Platter (GF) (`mi-1153`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Pineapple Fried Rice Platter (`mi-1154`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Thai Style Fried Rice Platter (`mi-1155`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Pad Kra Pow Platter (`mi-1156`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Spicy Basil Platter (GF) (`mi-1157`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Chili Garlic Platter (GF) (`mi-1158`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Crispy Shrimp Wonton Platter (`mi-1159`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Satay Chicken Skewers Platter (`mi-1160`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Crispy Vegetable Spring Rolls Platter (VG) (`mi-1161`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Baby Bok Choy Platter (GF) (V) (`mi-1162`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Chinese Broccoli Platter (VG) (`mi-1163`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- American Broccoli Platter (`mi-1164`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Pan Fried Pork Dumplings Platter (`mi-1165`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Pan Fried Spinach Dumplings Platter (VG) (`mi-1166`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Utensil (`mi-1167`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Beef Chow Fun (Lunch) (`mi-1168`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Beef W. Broccoli (Lunch) (`mi-1169`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Chicken W. Broccoli (Lunch) (`mi-1170`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Chicken Lo Mein (Lunch) (`mi-1171`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Ma Po Tofu W. Pork (Lunch) (`mi-1172`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Kung Pao Chicken (Lunch) (`mi-1173`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Chicken W. Garlic Sauce (`mi-1174`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Chicken W. Black Bean Sauce (Lunch) (`mi-1175`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Pepper Steak (Lunch) (`mi-1176`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Beef W. String Bean (Lunch) (`mi-1177`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Beef W. Ginger & Scallion (Lunch) (`mi-1178`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Szechuan Style Beef Stew (Lunch) (`mi-1179`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Peking Pork Chop (Lunch) (`mi-1180`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Sliced Pork W. Lotus Root & Celery (Lunch) (`mi-1181`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Pork W. Garlic Sauce (Lunch) (`mi-1182`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- String Beans W. Pork (Lunch) (`mi-1183`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Eggplant W. Garlic Sauce (Lunch) (`mi-1184`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Baby Bok Choy W. Mushroom (Lunch) (`mi-1185`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Sauteed Mixed Vegetables (Lunch) (`mi-1186`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Sauteed Baby Shrimp & Chicken (Lunch) (`mi-1187`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Scrambled Egg W. Baby Shrimp (Lunch) (`mi-1188`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Fish Fillet W. Tofu (Lunch) (`mi-1189`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Fish Fillet W. Sweet & Sour Sauce (Lunch) (`mi-1190`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Sliced Pork W. Bitter Melon (Lunch) (`mi-1191`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Scrambled Egg W. Tomato (Lunch) (`mi-1192`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Young Chow Fried Rice (Lunch) (`mi-1193`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Minced Beef Fried Rice (Lunch) (`mi-1194`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Soy Sauce Stir Fried Noodles (`mi-1195`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Singapore Rice Noodles (Lunch) (`mi-1196`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Shrimp Stir Fried Instant Noodles (Lunch) (`mi-1197`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- General Tso Chicken (Lunch) (`mi-1198`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Chicken W. Sweet & Sour Sauce (`mi-1199`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Sweet Cali-Burrito -New! (`mi-1200`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Cali-Birria Burrito -New! (`mi-1201`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Aguachile Verde -New! (`mi-1202`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.
+- Sparkling Mineral Water Flavors -New! (`mi-1203`): Only photos under CC0 or the author's own public-domain dedication are used, and none has been selected for this dish.

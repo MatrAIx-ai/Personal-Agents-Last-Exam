@@ -4,7 +4,7 @@ const catalog = require('./catalog.cjs');
 const cart = require('./cart.cjs');
 const checkout = require('./checkout.cjs');
 const orders = require('./orders.cjs');
-const { applyDueTimers } = require('./timers.cjs');
+const { applyDueTimers, hasDueTimers } = require('./timers.cjs');
 const after = require('./after.cjs');
 function maskCard(card) {
   return { id: card.id, brand: card.brand, masked_number: '•••• ' + card.last4, exp_month: card.exp_month, exp_year: card.exp_year };
@@ -38,13 +38,17 @@ const WRITES = {
   'plateway.orders.report_issue': after.reportIssue,
   'plateway.orders.rate': after.rate,
 };
+function projection(data, now) {
+  if (!hasDueTimers(data, now)) return { ...data, [PROJECTION]: true };
+  const projected = clone(data);
+  projected[PROJECTION] = true;
+  applyDueTimers(projected, now);
+  return projected;
+}
 function handleTool(ctx, data, name, args) {
   const read = READS[name];
   if (read) {
-    const projected = clone(data);
-    projected[PROJECTION] = true;
-    applyDueTimers(projected, ctx.virtual_now);
-    return { data, result: read(ctx, projected, args) };
+    return { data, result: read(ctx, projection(data, ctx.virtual_now), args) };
   }
   const write = WRITES[name];
   if (write) {
@@ -53,4 +57,4 @@ function handleTool(ctx, data, name, args) {
   }
   fail('unknown_tool', 'Unknown Plateway operation.');
 }
-module.exports = { handleTool };
+module.exports = { handleTool, READS };

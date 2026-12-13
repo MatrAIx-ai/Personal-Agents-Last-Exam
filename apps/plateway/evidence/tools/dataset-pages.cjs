@@ -9,6 +9,7 @@ const { runWebAcceptance, root } = require('../../tests/web/harness.cjs');
 const { runtimeDigest, hostRevision } = require('./digest.cjs');
 const { shots, settleImages, WIDTHS } = require('./gui.cjs');
 const { asOf } = require('../../dataset/as-of.cjs');
+const { refreshOf } = require('../../tests/web/shared.cjs');
 
 const OUT = path.join(appDir, 'evidence', 'dataset-pages');
 const COMMAND = 'node apps/plateway/evidence/tools/dataset-pages.cjs';
@@ -41,7 +42,7 @@ async function pages(t, width) {
   await t.open('[data-restaurant-id]');
   const loaded = await t.loadSeed({ data: selection.data, virtual_now: selection.virtual_now, bundle: selection.bundle, request_id: 'dataset-pages-' + width });
   assert.equal(loaded.status, 'ready');
-  await page.getByRole('button', { name: 'Refresh', exact: true }).click();
+  await refreshOf(page).click();
   await t.settled();
   const shot = async (n, name, workflow, action, shows, show, check) => {
     const result = await check();
@@ -63,7 +64,7 @@ async function pages(t, width) {
   const active = orders.map((o, i) => [Date.parse(o.estimated_delivery_at), i, o]).filter(([, , o]) => ACTIVE.includes(o.status)).sort((a, b) => a[0] - b[0] || a[1] - b[1]).map(e => e[2]);
   const home = (await agent('restaurants.search', { address_id: 'a-1' })).restaurants;
   await nav('Restaurants');
-  await shot(1, 'home', 'W1 Browse and check out; W2 Lifecycle (the active order)', 'Load the dataset selection at ' + AT + ' into the run and press Refresh', 'Home: the active order, Order again and the restaurants that deliver to Home', '[data-home-block=active]', async () => ({
+  await shot(1, 'home', 'W1 Browse and check out; W2 Lifecycle (the active order)', 'Load the dataset selection at ' + AT + ' into the run and press Refresh', 'Home: the active order, Reorder and the restaurants that deliver to Home', '[data-home-block=active]', async () => ({
     'the active order card is the App\'s only active order': active.length === 1 && same(await ids('[data-home-block=active] div[data-home-order]', 'data-home-order'), [active[0].id]),
     'its status is the App\'s': (await text('[data-home-block=active]')).includes(STATUS[active[0].status]),
     'the cards are the restaurants of restaurants.search for Home': same(sorted(await ids('[data-list=restaurants] [data-restaurant-id]', 'data-restaurant-id')), sorted(home.map(r => r.id))),

@@ -7,7 +7,7 @@ test('T06 order.rejected cancels with a full refund and one notice', () => {
   const f = placed();
   f.event(ev('order.rejected', '2026-12-04T11:35:00-05:00', { order_id: 'o-1', reason: 'Too busy' }));
   const o = order(f);
-  assert.deepEqual([o.status, o.cancellation.reason, o.refunded_cents, o.cancellation.kept_cents], ['cancelled', 'rejected', 1957, 0]);
+  assert.deepEqual([o.status, o.cancellation.reason, o.refunded_cents, o.cancellation.kept_cents], ['cancelled', 'rejected', 2017, 0]);
   assert.deepEqual(kinds(f), ['notice.order_placed', 'notice.order_cancelled']);
 });
 
@@ -18,7 +18,7 @@ test('T06 no acceptance within 20 minutes cancels with a full refund dated at th
   assert.equal(stored(f).status, 'submitted');
   f.call('plateway.cart.add_item', { item_id: 'mi-2', option_ids: [], quantity: 1 });
   const o = stored(f);
-  assert.deepEqual([o.status, o.cancellation.at, o.refunds.length, o.refunds[0].amount_cents], ['cancelled', '2026-12-04T11:50:00-05:00', 1, 1957]);
+  assert.deepEqual([o.status, o.cancellation.at, o.refunds.length, o.refunds[0].amount_cents], ['cancelled', '2026-12-04T11:50:00-05:00', 1, 2017]);
   const cancelled = f.data().notices.filter(n => n.kind === 'notice.order_cancelled');
   assert.deepEqual(cancelled.map(n => n.at), ['2026-12-04T11:50:00-05:00']);
 });

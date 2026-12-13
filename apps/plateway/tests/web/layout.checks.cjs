@@ -1,5 +1,5 @@
 'use strict';
-const { fixture, policies, same, byId, shared, problem } = require('./shared.cjs');
+const { fixture, policies, same, byId, shared, problem, pick: choose, refreshOf } = require('./shared.cjs');
 
 const words = (length, word) => { let text = ''; while (text.length < length) text += (text ? ' ' : '') + word; return text.slice(0, length).trimEnd().padEnd(length, 'W'); };
 const LONG = { r1: words(60, 'MWMWMWMWM'), r2: words(60, 'WMWMWMWM'), r4: words(60, 'MMWWMMWW'), d1: words(60, 'MMWWMMWWM'), d8: words(60, 'WWMMWWMM'), label: words(40, 'MWMWMWMWM'), option: words(80, 'WMWMWMWMWM') };
@@ -59,7 +59,7 @@ function fits() {
   for (let node = walker.nextNode(); node; node = walker.nextNode()) {
     const host = node.parentElement;
     if (!host.checkVisibility() || hidden(host) || host.closest('select')) continue;
-    for (const match of node.data.matchAll(/\S{1,20}(?!\S)/g)) {
+    for (const match of node.data.matchAll(/[^\s\-–—/]{1,20}(?![^\s\-–—/])/g)) {
       const range = document.createRange();
       range.setStart(node, match.index);
       range.setEnd(node, match.index + match[0].length);
@@ -124,7 +124,7 @@ function seen(selector) {
 
 async function steps(t) {
   const { page, check } = t, { frames, size, heard } = await shared(t);
-  const refresh = page.getByRole('button', { name: 'Refresh', exact: true }), cross = page.locator('[data-action=close-window]'), leave = page.locator('.toolbar [data-action=go-back]');
+  const refresh = refreshOf(page), cross = page.locator('[data-action=close-window]'), leave = page.locator('.toolbar [data-action=go-back]');
   const results = {};
   let seeds = 0;
   const note = (key, ...values) => { (results[key] ??= []).push(...values); };
@@ -205,7 +205,7 @@ async function steps(t) {
   let minute = 0;
   const available = async value => {
     minute += 1;
-    await t.event({ event_id: 'layout-available-' + minute, at: '2026-11-18T12:0' + minute + ':00-05:00', operation: 'menu_item.availability_changed', payload: { item_id: 'mi-20', available: value } });
+    await t.event({ event_id: 'layout-available-' + minute, at: '2026-11-18T12:0' + minute + ':00-05:00', operation: 'menu_item.availability_changed', payload: { item_id: byId(fixture.orders, 'o-8').lines.find(line => !line.removed).item_id, available: value } });
     await refresh.click();
     await t.settled();
   };
@@ -299,11 +299,11 @@ async function steps(t) {
   await t.settled();
   await nav('Orders');
   await t.dropBeforeSend(call => call.name === 'plateway.orders.list' && !!call.arguments?.status);
-  note('once', same(said(await heard(() => page.locator('[data-filter=status]').selectOption('delivered')), NONE), [problem(NONE, 'page')]));
+  note('once', same(said(await heard(() => choose(page.locator('[data-filter=status]'), 'delivered')), NONE), [problem(NONE, 'page')]));
   await t.release();
   note('once', said(await heard(cartAndBack), NONE).length === 0, same(await styled('[data-extra-error=orders]'), [true, '0px', 'rgba(0, 0, 0, 0)']));
   await press('[data-action=clear-filters]');
-  await page.locator('[data-filter=status]').selectOption('delivered');
+  await choose(page.locator('[data-filter=status]'), 'delivered');
   await t.settled();
   await page.locator('[data-action=open-cart]').click();
   await page.locator('.window[open]').waitFor();
@@ -322,7 +322,7 @@ async function steps(t) {
     await press('[data-action=edit-line][data-line-id=ol-long]');
     await press('[data-action=save-line]');
     note('focus', same(await focus(), ['window heading', true]));
-    await press('[data-action=remove-line][data-line-id=ol-plain]');
+    await press('[data-action=decrease][data-line-id=ol-plain]');
     note('focus', same(await focus(), ['window heading', true]));
     await press('[data-action=undo-remove]');
     note('focus', same(await focus(), ['window heading', true]));
@@ -386,10 +386,10 @@ async function steps(t) {
     ['widths', 90, 'At 1280, 1024, 761, 760, 640 (200 % of 1280 × 900), 390, 360 and 320 px and in low windows, with 60-character names, a 40-character label and a long address, no page, dish window or cart scrolls sideways, cuts off a text or control, or breaks a word inside'],
     ['long', 54, 'With 60-character restaurant and dish names, an 80-character option, a 40-character label and a long address, each takes more than one line at 390, 360 and 320 px and is shown in full, with no ellipsis or hidden overflow'],
     ['keyboard', 90, 'By keyboard, at every width and in low windows, with long texts, every control of every page, the dish window and the cart is reached, shows its focus and is in view and not covered when it has focus'],
-    ['again', 12, 'By keyboard at 640, 390, 360 and 320 px, each control in the Order again row is completely in view, also its outline; after Clear cart in the last card, the button keeps focus with the card’s message in view if nothing could be cleared, and the message gets focus if the cart was cleared'],
+    ['again', 12, 'By keyboard at 640, 390, 360 and 320 px, each control in the Reorder row on Home is completely in view, also its outline; after Clear cart in the last card, the button keeps focus with the card’s message in view if nothing could be cleared, and the message gets focus if the cart was cleared'],
     ['low', 27, 'In low windows, also after a change to a low size, a lost add or cart change leaves the focused control and its message in view and not covered, and Shift+Tab reaches Retry, which is then in view'],
     ['reopen', 8, 'A dish window opened again in a low window starts where a first opening does, whatever its earlier scroll position, with focus on its heading in view'],
-    ['once', 17, 'An error on an order page and a failed filtered list are announced once, also when the list fails behind the cart, and keep their look when the page is drawn again; after leaving with the menu, the footer or by typing a search, the error of an order or an Order again card is not shown or announced on the next page'],
+    ['once', 17, 'An error on an order page and a failed filtered list are announced once, also when the list fails behind the cart, and keep their look when the page is drawn again; after leaving with the menu, the footer or by typing a search, the error of an order or a Reorder card is not shown or announced on the next page'],
     ['focus', 16, 'By keyboard at both widths, Save, Remove and Undo in the cart focus its heading; Close in the report and rating forms focuses the button that opened it, Keep order focuses Cancel order, and a sent rating or confirmed cancellation focuses the order’s heading, always in view'],
     ['tomorrow', 4, 'An estimate on another day than the App’s today shows its date on Home, in the order row, on the order page and in its timeline'],
     ['refreshed', 4, 'After Refresh succeeds, the message that asks for Refresh is gone'],

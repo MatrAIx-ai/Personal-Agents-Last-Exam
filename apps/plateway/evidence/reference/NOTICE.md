@@ -9,6 +9,6 @@ Plateway uses none of them. Its pages load no DoorDash image, text, logo, colour
 | `doordash/` | Hand captures of DoorDash's website, made in Chrome by the contributor: 77 on 30 November 2026 and 11 on 1 December 2026 | [`doordash/captures.json`](doordash/captures.json), [`doordash/captures-signed-in.json`](doordash/captures-signed-in.json) |
 | `listings/` | The publisher's own images of its phone app from its public US store listings, downloaded on 30 November 2026 | [`listings/listings.json`](listings/listings.json) |
 | this folder | 26 images of public DoorDash Help Center articles, captured on 27 November 2026 | [`references.json`](references.json) |
-| `../layout/` | Pictures of DoorDash pages that the contributor saved by hand on 2 and 3 December 2026 and that were opened offline for the layout measurement; the saved pages themselves are not in the repository | [`../layout/README.md`](../layout/README.md) |
+| `../layout/` | Pictures of DoorDash pages that the contributor saved by hand on 2, 3 and 5 December 2026 and that were opened offline for the layout measurement; the saved pages themselves are not in the repository | [`../layout/README.md`](../layout/README.md) |
 
 Each record says what, if anything, was covered in each image.

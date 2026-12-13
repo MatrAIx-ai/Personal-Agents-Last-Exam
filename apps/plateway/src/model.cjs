@@ -158,11 +158,11 @@ function validateSeed(ctx, data) {
       const unit = line.unit_price_cents;
       if (line.subtotal_cents !== unit * line.quantity) invalid('Order line ' + line.id + ' subtotal does not recompute.');
     }
-    const t = totals(o.lines, o.fees.delivery_cents, o.tip_cents);
+    const t = totals(o.lines, o.fees.delivery_cents, o.tip_cents, o.placed_at);
     const booked = { subtotal_cents: o.subtotal_cents, tax_cents: o.tax_cents, service_cents: o.fees.service_cents,
       small_order_cents: o.fees.small_order_cents, delivery_cents: o.fees.delivery_cents, tip_cents: o.tip_cents, total_cents: o.total_cents };
     if (JSON.stringify(t) !== JSON.stringify(booked) || o.charge.amount_cents !== o.total_cents) invalid('Order ' + o.id + ' charge does not equal its recomputed total.');
-    for (const line of o.lines) if (line.tax_cents !== totals([line], 0, 0).tax_cents) invalid('Order line ' + line.id + ' tax does not recompute.');
+    for (const line of o.lines) if (line.tax_cents !== totals([line], 0, 0, o.placed_at).tax_cents) invalid('Order line ' + line.id + ' tax does not recompute.');
     if (o.refunds.reduce((s, r) => s + r.amount_cents, 0) > o.charge.amount_cents) invalid('Order ' + o.id + ' refunds exceed its charge.');
     checkStatusFields(o);
     checkRefundLines(o);

@@ -1,4 +1,5 @@
 'use strict';
+const { refreshOf, pick, valueOf } = require('./shared.cjs');
 
 const ORDERS = 'plateway.orders.list';
 const CHANGED = 'Plateway kept changing while the page loaded. Press Refresh.';
@@ -6,7 +7,7 @@ const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 
 async function steps(t) {
   const { page, check } = t;
-  const refresh = page.getByRole('button', { name: 'Refresh', exact: true });
+  const refresh = refreshOf(page);
   const nav = name => page.locator('nav').getByRole('button', { name: new RegExp('^\\S*\\s*' + name) }).click();
   const hold = name => t.holdAfterReply(call => call.name === name);
   const accountReads = () => t.sent('plateway.account.get').length;
@@ -122,7 +123,7 @@ async function steps(t) {
   await first.release();
   await second.arrived;
   await t.event(late('45'));
-  await page.locator('[data-field=search-address]').selectOption('a-2');
+  await pick(page.locator('[data-field=search-address]'), 'a-2');
   await t.settled();
   const newer = await view(), newerShown = (await shown())[1], last = await hold('plateway.orders.get');
   await second.release();
@@ -143,7 +144,7 @@ async function steps(t) {
   await closeCart();
   await nav('Orders');
   await changeDuring(() => page.reload(), [late('50'), late('55')]);
-  check('If Plateway changes during both tries of the first load, the page shows only the error and Refresh', same(await status(), [CHANGED, 'true']) && await refresh.isEnabled() && await page.evaluate(() => ['nav', '#records', '.detail'].every(selector => document.querySelector(selector).childNodes.length === 0) && [...document.querySelectorAll('button, select')].filter(control => control.checkVisibility()).map(control => control.textContent).join() === 'Refresh'));
+  check('If Plateway changes during both tries of the first load, the page shows only the error and Refresh', same(await status(), [CHANGED, 'true']) && await refresh.isEnabled() && await page.evaluate(() => ['nav', '#records', '.detail'].every(selector => document.querySelector(selector).childNodes.length === 0) && [...document.querySelectorAll('button, select')].filter(control => control.checkVisibility()).map(control => control.getAttribute('aria-label') || control.textContent).join() === 'Refresh'));
   await refresh.click();
   await t.settled();
   check('Refresh then loads the page', (await shown())[0] === 'On the way 12:55');

@@ -35,7 +35,7 @@ function baseSeed() {
     dishes: [
       {
         id: 'mi-1', restaurant_id: 'r-1', name: 'Pad Thai', section: 'Noodles', description: 'Rice noodles, egg, tofu, peanuts, bean sprouts.',
-        price_cents: 607, available: true, allergens: { contains: ['egg', 'peanuts', 'soybeans'], may_contain: [] },
+        price_cents: 607, listed: true, available: true, allergens: { contains: ['egg', 'peanuts', 'soybeans'], may_contain: [] },
         option_groups: [{
           id: 'og-1', name: 'Spice level', required: true, min: 1, max: 1,
           options: [
@@ -52,11 +52,11 @@ function baseSeed() {
       },
       {
         id: 'mi-2', restaurant_id: 'r-1', name: 'Green Curry', section: 'Curries', description: 'Coconut milk, eggplant, basil, rice.',
-        price_cents: 1250, available: true, allergens: { contains: [], may_contain: ['tree nuts'] }, option_groups: [],
+        price_cents: 1250, listed: true, available: true, allergens: { contains: [], may_contain: ['tree nuts'] }, option_groups: [],
       },
       {
         id: 'mi-3', restaurant_id: 'r-2', name: 'Dan Dan Noodles', section: 'Noodles', description: 'Wheat noodles, pork, chili oil, sesame.',
-        price_cents: 1100, available: true, allergens: { contains: ['wheat', 'sesame', 'soybeans'], may_contain: ['peanuts'] }, option_groups: [],
+        price_cents: 1100, listed: true, available: true, allergens: { contains: ['wheat', 'sesame', 'soybeans'], may_contain: ['peanuts'] }, option_groups: [],
       },
     ],
     cart: { restaurant_id: null, lines: [] },
@@ -75,9 +75,9 @@ function deliveredOrder(overrides = {}) {
       { id: 'ol-1', item_id: 'mi-1', name: 'Pad Thai', options: [{ id: 'op-1', name: 'Mild', price_delta_cents: 0 }], quantity: 1, label: null, unit_price_cents: 607, subtotal_cents: 607, tax_cents: 49, removed: false, removed_reason: null, removed_at: null, report: null },
       { id: 'ol-2', item_id: 'mi-1', name: 'Pad Thai', options: [{ id: 'op-2', name: 'Hot', price_delta_cents: 0 }], quantity: 1, label: 'For Sam', unit_price_cents: 607, subtotal_cents: 607, tax_cents: 49, removed: false, removed_reason: null, removed_at: null, report: null },
     ],
-    fees: { delivery_cents: 299, service_cents: 146, small_order_cents: 0 },
-    subtotal_cents: 1214, tax_cents: 98, tip_cents: 200, total_cents: 1957,
-    charge: { card_id: 'c-1', amount_cents: 1957, at: '2026-12-03T18:00:00-05:00' },
+    fees: { delivery_cents: 299, service_cents: 206, small_order_cents: 0 },
+    subtotal_cents: 1214, tax_cents: 98, tip_cents: 200, total_cents: 2017,
+    charge: { card_id: 'c-1', amount_cents: 2017, at: '2026-12-03T18:00:00-05:00' },
     refunds: [],
     timeline: [
       { at: '2026-12-03T18:00:00-05:00', status: 'submitted', note: 'Order placed' },

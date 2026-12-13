@@ -23,12 +23,12 @@ test('T-fixture the checker catches a real brand, an early date and a wrong tota
   assert.ok(check(network, options).includes('no real brands'));
   const offset = structuredClone(seed); const winter = offset.orders.find(o => o.placed_at.endsWith('-05:00')); winter.placed_at = winter.placed_at.replace('-05:00', '-04:00');
   assert.ok(check(offset, options).includes('every time written with the zone offset in force'));
-  assert.ok(check(seed, { ...options, scenario: { ...options.scenario, at: '2026-12-05T03:00:00-05:00' } }).includes('the scenario pauses a restaurant while it is open, at or after the seed clock'));
-  const plain = structuredClone(seed); plain.restaurants.forEach(r => { r.hours = { ...r.hours, mon: [['09:00', '17:00']] }; });
-  assert.ok(check(plain, options).includes('a restaurant closed on exactly one weekday'));
+  assert.ok(check(seed, { ...options, scenario: { ...options.scenario, at: '2026-12-05T06:00:00-05:00' } }).includes('the scenario pauses a restaurant while it is open, at or after the seed clock'));
+  const plain = structuredClone(seed); plain.restaurants[0].hours = { ...plain.restaurants[0].hours, wed: [['09:00', '17:00']] };
+  assert.ok(check(plain, options).some(p => p.startsWith('every restaurant keeps the order hours its store page showed')));
   const stray = structuredClone(seed); stray.orders.find(o => o.id === 'o-h1').timeline[0].note = 'Line ol-5 reported missing and refunded';
   assert.ok(check(stray, options).includes('history records name only history IDs'));
-  const shut = structuredClone(seed); const o5 = shut.orders.find(o => o.id === 'o-5'); o5.placed_at = '2026-10-05T18:40:00-04:00';
+  const shut = structuredClone(seed); const o3 = shut.orders.find(o => o.id === 'o-3'); o3.placed_at = '2026-09-16T09:35:00-04:00';
   assert.ok(check(shut, options).some(p => p.startsWith('every order was placed (or released) while its restaurant was open')));
   const wrong = structuredClone(seed); wrong.orders[0].total_cents += 1;
   assert.ok(check(wrong, options).some(p => p === 'order ' + wrong.orders[0].id + ' total recomputes'));

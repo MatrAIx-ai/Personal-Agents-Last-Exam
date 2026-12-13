@@ -17,7 +17,7 @@ const LICENCES = new Map([
 ]);
 const SECTION = { restaurant: 'Restaurants', dish: 'Dishes', gap: 'Without a photo' };
 const SENTENCES = [
-  "The photos are illustrative. Plateway's restaurants are fictional, so no photo shows their food, and no photo is presented as the food of any real restaurant.",
+  "The photos are illustrative. Plateway's restaurant names are invented. Their menus were observed on real store pages, but no photo shows the food of those stores, and no photo is presented as the food of any real restaurant.",
   "Authors' names are given as credits and do not mean that the authors endorse Plateway or this package.",
 ];
 const TITLE = '# Photo credits';
@@ -26,12 +26,16 @@ const LIST_ITEM = /^\s*(?:[-*+]|\d+[.)])\s/;
 const GAP_LINE = /^- .* \(`[^`]*`\): /;
 const PLAIN_TEXT = /^[A-Z][A-Za-z0-9 `.,:;'"()-]*$/;
 const ID_OR_WEB_ADDRESS = /\b(?:(?:r|mi)-\d|www\.)/i;
+const OPENVERSE_RECORD = /^https:\/\/api\.openverse\.org\/v1\/images\/([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})\/$/;
+const OPENVERSE_FIELDS = ['openverse_id', 'openverse_record_url', 'openverse_title', 'provider', 'source', 'license_version', 'license_evidence'];
+const WEB_PAGE = /^https:\/\/[a-z0-9-]+(?:\.[a-z0-9-]+)+\/[^\s"'<>]*$/;
 const PICTURE_SEGMENTS = new Set([0xc0, 0xc1, 0xc2, 0xc4, 0xda, 0xdb, 0xdd]);
 const FRAMES = new Set([0xc0, 0xc1, 0xc2]);
 
 const keyOf = entry => entry.kind + ':' + entry.id;
 const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 const sha256 = bytes => crypto.createHash('sha256').update(bytes).digest('hex');
+const fromOpenverse = photo => OPENVERSE_FIELDS.some(field => field in photo);
 const totalBytes = files => [...files.values()].reduce((sum, bytes) => sum + bytes.length, 0);
 
 function readAll(appDir) {
@@ -47,8 +51,8 @@ function readAll(appDir) {
 }
 
 function renderLine(photo) {
-  const { kind, id, name, restaurant_id, cuisines } = photo;
-  const value = { kind, id, name, ...(kind === 'dish' ? { restaurant_id } : { cuisines }) };
+  const { kind, id, name, restaurant_id, cuisines, not_with_options } = photo;
+  const value = { kind, id, name, ...(kind === 'dish' ? { restaurant_id } : { cuisines }), ...(not_with_options ? { except: not_with_options } : {}) };
   return JSON.stringify(keyOf(photo)) + ':' + JSON.stringify(value) + ',';
 }
 
@@ -126,13 +130,19 @@ function checkFile(photo, bytes, add) {
   if (wrong.length) add('hash', key, photo.file + " doesn't match the recorded " + wrong.join(', '));
 }
 
-function checkIdentity(entry, entries, fields, record, add) {
+const firstOf = entries => { const first = new Map(); for (const entry of entries) if (!first.has(keyOf(entry))) first.set(keyOf(entry), entry); return first; };
+
+function checkIdentity(entry, first, fields, record, add) {
   const key = keyOf(entry), wrong = [], file = entry.id + '.jpg';
   const different = fields.filter(field => record && !same(entry[field], record[field]));
   if (!record) wrong.push('the fixture has no such record');
   if (different.length) wrong.push('it differs from the fixture in ' + different.join(', '));
-  if (entries.find(other => keyOf(other) === key) !== entry) wrong.push('it is listed more than once');
+  if (first.get(key) !== entry) wrong.push('it is listed more than once');
   if ('file' in entry && entry.file !== file) wrong.push('its file must be ' + file);
+  if ('not_with_options' in entry) {
+    const list = entry.not_with_options, own = new Set((record?.option_groups || []).flatMap(group => group.options.map(option => option.id)));
+    if (!Array.isArray(list) || !list.length || new Set(list).size !== list.length || !list.every(id => own.has(id))) wrong.push('not_with_options must list options of the dish, each once');
+  }
   if (wrong.length) add('identity', key, wrong.join('; '));
 }
 
@@ -141,27 +151,47 @@ function title(pattern, url) {
   try { return match && decodeURIComponent(match[1]); } catch { return null; }
 }
 
+function commonsProblems(photo) {
+  const page = title(/^https:\/\/commons\.wikimedia\.org\/wiki\/File:([^/?#]+)$/, photo.page_url);
+  if (!page) return ["page_url isn't a file page on Wikimedia Commons"];
+  const wrong = [];
+  if (title(/^https:\/\/commons\.wikimedia\.org\/w\/index\.php\?title=File:([^&#]+)&oldid=[1-9]\d*$/, photo.revision_url) !== page) wrong.push("revision_url isn't a fixed revision of that page");
+  if (title(/^https:\/\/upload\.wikimedia\.org\/wikipedia\/commons\/[0-9a-f]\/[0-9a-f]{2}\/([^/?#]+)$/, photo.file_url) !== page) wrong.push("file_url isn't that page's file");
+  return wrong;
+}
+
+function openverseProblems(photo) {
+  const record = OPENVERSE_RECORD.exec(photo.openverse_record_url), wrong = [];
+  if (!record) wrong.push("openverse_record_url isn't the record of one image at api.openverse.org");
+  else if (photo.openverse_id !== record[1]) wrong.push("openverse_id isn't the identifier in openverse_record_url");
+  if ('revision_url' in photo) wrong.push('revision_url belongs to a file page on Wikimedia Commons');
+  if (!WEB_PAGE.test(photo.page_url)) wrong.push("page_url isn't the provider's own page for the photo");
+  if (!WEB_PAGE.test(photo.file_url)) wrong.push("file_url isn't the file the provider served");
+  for (const field of OPENVERSE_FIELDS) {
+    if (typeof photo[field] !== 'string') wrong.push(field + ' is missing');
+    else if (field !== 'openverse_title' && photo[field].trim() === '') wrong.push(field + ' is empty');
+  }
+  return wrong;
+}
+
 function checkSource(photo, add) {
-  const key = keyOf(photo), licence = LICENCES.get(photo.license), wrong = [];
+  const key = keyOf(photo), licence = LICENCES.get(photo.license);
   if (!licence) add('licence', key, photo.license + " isn't accepted");
   else if (photo.license_url !== licence.url) add('licence', key, 'license_url must be ' + licence.url);
-  const page = title(/^https:\/\/commons\.wikimedia\.org\/wiki\/File:([^/?#]+)$/, photo.page_url);
-  if (!page) wrong.push("page_url isn't a file page on Wikimedia Commons");
-  else {
-    if (title(/^https:\/\/commons\.wikimedia\.org\/w\/index\.php\?title=File:([^&#]+)&oldid=[1-9]\d*$/, photo.revision_url) !== page) wrong.push("revision_url isn't a fixed revision of that page");
-    if (title(/^https:\/\/upload\.wikimedia\.org\/wikipedia\/commons\/[0-9a-f]\/[0-9a-f]{2}\/([^/?#]+)$/, photo.file_url) !== page) wrong.push("file_url isn't that page's file");
-  }
+  const wrong = fromOpenverse(photo) ? openverseProblems(photo) : commonsProblems(photo);
   if (wrong.length) add('revision', key, wrong.join('; '));
 }
 
 function creditLines(photo) {
+  const source = fromOpenverse(photo)
+    ? ['- Source page: <' + photo.page_url + '>', '- Openverse record with the licence: <' + photo.openverse_record_url + '>']
+    : ['- File page: <' + photo.page_url + '>', '- Page revision with the licence: <' + photo.revision_url + '>'];
   return [
     '### ' + photo.name + ' (`' + photo.file + '`)',
     '',
     '- Author: ' + photo.author,
     '- Licence: ' + (LICENCES.get(photo.license)?.label ?? photo.license) + ', <' + photo.license_url + '>',
-    '- File page: <' + photo.page_url + '>',
-    '- Page revision with the licence: <' + photo.revision_url + '>',
+    ...source,
     '- Original file: <' + photo.file_url + '>, downloaded on ' + photo.downloaded_on,
     '- Changes: ' + photo.edits,
   ];
@@ -287,14 +317,15 @@ function problems(input, { maxTotalBytes = 2 * 1024 * 1024 } = {}) {
   const records = new Map([...fixture.restaurants.map(r => ['restaurant:' + r.id, r]), ...fixture.dishes.map(d => ['dish:' + d.id, d])]);
   const order = new Map([...records.keys()].map((key, n) => [key, n]));
 
+  const firstPhotos = firstOf(photos), firstGaps = firstOf(gaps);
   for (const photo of photos) {
     const record = records.get(keyOf(photo));
     if (files.has(photo.file)) checkFile(photo, files.get(photo.file), add);
     else add('missing-file', keyOf(photo), photo.file + " isn't in " + PHOTOS);
-    checkIdentity(photo, photos, ['name', photo.kind === 'dish' ? 'restaurant_id' : 'cuisines'], record, add);
+    checkIdentity(photo, firstPhotos, ['name', photo.kind === 'dish' ? 'restaurant_id' : 'cuisines'], record, add);
     checkSource(photo, add);
   }
-  for (const gap of gaps) checkIdentity(gap, gaps, ['name'], records.get(keyOf(gap)), add);
+  for (const gap of gaps) checkIdentity(gap, firstGaps, ['name'], records.get(keyOf(gap)), add);
   for (const name of files.keys()) if (!photos.some(photo => photo.file === name)) add('extra-file', null, name + " isn't the file of a photo in PHOTOS.json");
   const bytes = totalBytes(files);
   if (bytes > maxTotalBytes) add('size', null, 'the photo files have ' + bytes + ' bytes in total, but the limit is ' + maxTotalBytes);

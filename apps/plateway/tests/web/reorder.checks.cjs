@@ -1,13 +1,13 @@
 'use strict';
 const fs = require('node:fs');
 const path = require('node:path');
-const { fixture, policies, same, byId, without, SIZES, shared } = require('./shared.cjs');
+const { fixture, policies, same, byId, without, SIZES, shared, pick, refreshOf } = require('./shared.cjs');
 const { toIso } = require('../../src/time.cjs');
 const { totals, lineTax } = require('../../src/pricing.cjs');
 
 const { photos } = JSON.parse(fs.readFileSync(path.resolve(__dirname, '../../gui/photos/PHOTOS.json'), 'utf8'));
 const recorded = new Map(photos.map(record => [record.kind + ':' + record.id, record]));
-const photoOf = r => { const record = recorded.get('restaurant:' + r.id); return record && record.name === r.name && same(record.cuisines, r.cuisines) ? 'restaurant:' + r.id : null; };
+const firstDish = order => { const [line] = order.lines.filter(entry => !entry.removed); if (!line) return null; const record = recorded.get('dish:' + line.item_id); return record && record.name === line.name && record.restaurant_id === order.restaurant_id ? 'dish:' + line.item_id : null; };
 const [ADD, REMOVE, UPDATE, ITEM, ORDER, CART, ACCOUNT, SEARCH, RESTAURANT] = ['cart.add_item', 'cart.remove_item', 'cart.update_item', 'menu_items.get', 'orders.get', 'cart.get', 'account.get', 'restaurants.search', 'restaurants.get'].map(name => 'plateway.' + name);
 const PAST = 'o-10', TRIMMED = 'o-8', FAR = 'o-9';
 const orderName = order => 'your ' + byId(fixture.restaurants, order.restaurant_id).name + ' order';
@@ -35,7 +35,7 @@ const doubled = data => {
   const order = byId(data.orders, PAST);
   const unit = byId(data.dishes, soup.item_id).price_cents + EXTRA.price_delta_cents;
   order.lines.splice(1, 0, { ...structuredClone(order.lines[0]), id: 'ol-990', options: [{ id: EXTRA.id, name: EXTRA.name, price_delta_cents: EXTRA.price_delta_cents }], label: null, unit_price_cents: unit, subtotal_cents: unit, tax_cents: lineTax(unit) });
-  const sum = totals(order.lines, order.fees.delivery_cents, order.tip_cents);
+  const sum = totals(order.lines, order.fees.delivery_cents, order.tip_cents, order.placed_at);
   Object.assign(order, { subtotal_cents: sum.subtotal_cents, tax_cents: sum.tax_cents, total_cents: sum.total_cents });
   Object.assign(order.fees, { service_cents: sum.service_cents, small_order_cents: sum.small_order_cents });
   order.charge.amount_cents = sum.total_cents;
@@ -43,7 +43,7 @@ const doubled = data => {
 
 async function steps(t) {
   const { page, check } = t, { size, heard, frames } = await shared(t);
-  const refresh = page.getByRole('button', { name: 'Refresh', exact: true }), search = page.locator('.toolbar input[type=search]'), cross = page.locator('[data-action=close-window]');
+  const refresh = refreshOf(page), search = page.locator('.toolbar input[type=search]'), cross = page.locator('[data-action=close-window]');
   const retry = page.locator('[data-action=retry-unknown]');
   const results = {};
   let seeds = 0, moments = 0;
@@ -89,7 +89,7 @@ async function steps(t) {
   await t.instrument();
   await t.open('[data-restaurant-id]');
 
-  const missing = await t.business(ITEM, { item_id: 'mi-404' });
+  const missing = await t.business(ITEM, { item_id: 'mi-9999' });
 
   for (const entry of ENTRIES) {
     for (const [kind, edit] of [['dish', renamed(soup.item_id)], ['option', optionRenamed], ['swapped', swapped]]) {
@@ -161,7 +161,7 @@ async function steps(t) {
     from = count(ADD);
     const answer = async route => {
       const call = JSON.parse(route.request().postData() || '{}');
-      if (call.name === ITEM && call.arguments?.item_id === soup.item_id) await route.fulfill({ status: missing.http, contentType: 'application/json', body: JSON.stringify({ ...missing.body, message: missing.body.message.replace('mi-404', soup.item_id) }) });
+      if (call.name === ITEM && call.arguments?.item_id === soup.item_id) await route.fulfill({ status: missing.http, contentType: 'application/json', body: JSON.stringify({ ...missing.body, message: missing.body.message.replace('mi-9999', soup.item_id) }) });
       else await route.fallback();
     };
     await page.route('**/api/call', answer);
@@ -196,11 +196,11 @@ async function steps(t) {
 
     await start();
     await entries[entry].open(TRIMMED);
-    const summary = entry === 'home' ? await page.locator(card(TRIMMED) + ' > p').first().textContent() : '1 × Chicken Burrito';
+    const summary = entry === 'home' ? await page.locator(card(TRIMMED) + ' > p').first().textContent() : '1 × Cheese Quesadilla';
     from = count(ADD);
     await press(entries[entry].press(TRIMMED));
     const partial = await added();
-    note('removed line', summary === '1 × Chicken Burrito', since(ADD, from).length === 1 && partial === 'Added 1 item from ' + orderName(trimmed) + ' to your cart.', same(await lines(), wanted(trimmed)) && wanted(trimmed).length === trimmed.lines.length - 1);
+    note('removed line', summary === '1 × Cheese Quesadilla', since(ADD, from).length === 1 && partial === 'Added 1 item from ' + orderName(trimmed) + ' to your cart.', same(await lines(), wanted(trimmed)) && wanted(trimmed).length === trimmed.lines.length - 1);
 
     const twoLines = byId(seeded(doubled).orders, PAST);
     await start(seeded(doubled, extraRenamed));
@@ -362,21 +362,27 @@ async function steps(t) {
   const rest = async () => page.evaluate(() => [document.querySelector('[data-home-block=active]').innerText, [...document.querySelectorAll('[data-again-order]')].map(node => node.innerText)]);
   await start();
   await menu('Restaurants');
-  const candidates = [PAST, FAR, TRIMMED].map(id => byId(fixture.orders, id).restaurant_id), truth = [];
-  for (const id of candidates) truth.push(photoOf((await agent(RESTAURANT, { restaurant_id: id })).restaurant));
+  const pictures = (await pictured()).map(([, photo]) => photo);
+  note('photos', same(pictures, [PAST, FAR, TRIMMED].map(id => firstDish(byId(fixture.orders, id)))) && new Set(pictures).size === 3 && pictures.every(photo => photo?.startsWith('dish:')));
+  const unpictured = data => { Object.assign(byId(data.orders, TRIMMED).lines[0], { item_id: 'mi-20', name: byId(fixture.dishes, 'mi-20').name, options: [] }); };
+  await start(seeded(unpictured));
+  await menu('Restaurants');
+  const truth = [], trimmedShop = byId(fixture.orders, TRIMMED).restaurant_id;
+  for (const id of [PAST, FAR, TRIMMED]) { const { order } = await agent(ORDER, { order_id: id }); truth.push(firstDish(order)); }
   await page.waitForFunction(() => [...document.querySelectorAll('[data-again-order] img')].every(image => image.dataset.photoReady === 'true'));
   const shownPhotos = (await t.photos()).filter(p => truth.includes(p.id));
   const whole = [await pictured(), await rest()];
-  note('photos', truth.every(Boolean) && same(whole[0], [[PAST, truth[0]], [FAR, truth[1]], [TRIMMED, truth[2]]]) && shownPhotos.length >= 3 && shownPhotos.every(p => p.decoded && p.sha256 === recorded.get(p.id)?.sha256));
-  const failing = await t.failRead(call => call.name === RESTAURANT && call.arguments.restaurant_id === far.restaurant_id);
+  note('photos', truth[0].startsWith('dish:') && truth[1].startsWith('dish:') && truth[2] === null && same(whole[0], [[PAST, truth[0]], [FAR, truth[1]], [TRIMMED, null]]) && shownPhotos.length >= 2 && shownPhotos.every(p => p.decoded && p.sha256 === recorded.get(p.id)?.sha256));
+  const failing = await t.failRead(call => call.name === RESTAURANT && call.arguments.restaurant_id === trimmedShop);
   await reload();
   const failedRead = [await pictured(), await rest(), await page.locator('#status').textContent()];
   await failing.release();
-  await start(seeded(data => { byId(data.restaurants, far.restaurant_id).cuisines.push('vegan'); }));
+  await start(seeded(data => { unpictured(data); byId(data.restaurants, trimmedShop).cuisines.push('vegan'); }));
   await menu('Restaurants');
-  const vegan = [await pictured(), await rest(), (await agent(RESTAURANT, { restaurant_id: far.restaurant_id })).restaurant.cuisines.includes('vegan')];
-  const textOnly = [[PAST, truth[0]], [FAR, null], [TRIMMED, truth[2]]];
-  note('photos', failing.hits() > 0 && same(failedRead, [textOnly, whole[1], 'All changes saved']), same(vegan, [textOnly, whole[1], true]));
+  const vegan = [await pictured(), await rest(), (await agent(RESTAURANT, { restaurant_id: trimmedShop })).restaurant.cuisines.includes('vegan')];
+  const textOnly = [[PAST, truth[0]], [FAR, truth[1]], [TRIMMED, null]];
+  const noShopPhoto = await page.evaluate(() => [...document.querySelectorAll('[data-again-order] > img')].every(image => image.dataset.photoId.startsWith('dish:')));
+  note('photos', failing.hits() > 0 && same(failedRead, [textOnly, whole[1], 'All changes saved']) && same(whole[0], textOnly) && noShopPhoto, same(vegan, [textOnly, whole[1], true]));
 
   for (const [width, height] of SIZES) {
     await size(width, height);
@@ -440,7 +446,7 @@ async function steps(t) {
   }
   await size(1280, 900);
 
-  for (const move of [() => page.locator('[data-field=sort]').selectOption({ label: 'Rating' }), () => page.locator('[data-open-now]').click(), () => search.fill('zzzz'), async () => { await menu('Orders'); await menu('Restaurants'); }, () => refresh.click()]) {
+  for (const move of [() => pick(page.locator('[data-field=sort]'), { label: 'Rating' }), () => page.locator('[data-open-now]').click(), () => search.fill('zzzz'), async () => { await menu('Orders'); await menu('Restaurants'); }, () => refresh.click()]) {
     await start();
     await entries.home.open();
     await press(entries.home.press());
@@ -465,18 +471,18 @@ async function steps(t) {
     ['removed line', 6, 'At both entry points, an order with a removed line shows, counts and adds only the other lines'],
     ['each line', 6, 'At both entry points, each line of the same dish is checked on its own: a line whose option now means something else is skipped and named, and the other lines are added'],
     ['removal version', 6, 'At both entry points, Clear cart’s first removal uses the version of its own cart read, even if a newer version was published meanwhile; the App refuses it and the changed quantity stays'],
-    ['moved on', 10, 'The message that Order again leaves on Home goes when the shopper sorts, presses Open now, searches, moves to another section or presses Refresh'],
-    ['card gone', 3, 'If the Order again card is gone when its action ends, its message is on the page, and the next search dismisses it'],
+    ['moved on', 10, 'The message that a Reorder card leaves on Home goes when the shopper sorts, presses Open now, searches, moves to another section or presses Refresh'],
+    ['card gone', 3, 'If the Reorder card on Home is gone when its action ends, its message is on the page, and the next search dismisses it'],
     ['intent', 2, 'A load drops itself when the search box changes the page’s choices while it runs, also if the newer refresh fails at once, so the page state never gets ahead of the view on screen'],
-    ['older', 12, 'When the page state is newer than the view on screen (state set directly, because the page can’t reach it), Reorder, Order again and their Clear cart use the epoch and the cart that the view showed: they send nothing, and the cart is unchanged'],
-    ['versions', 3, 'If only the Order again order read returns a newer version, the load reads everything again and publishes only the newer version, with no mixed view'],
-    ['no dish read', 2, 'Without menu_items.get, there is no Order again block and no Reorder, and the receipt is still shown'],
-    ['candidate', 7, 'A failed or refused read of an Order again order that is not the chosen one shows an error only on its card, with no button, while the refresh, the active order, the other cards, Cart and Checkout still work'],
-    ['photos', 3, 'An Order again card shows its restaurant’s recorded photo only if restaurants.get confirms the cuisines; a failed read or other cuisines leave only that card as text, and the rest of Home stays'],
-    ['on card', 4, 'At both widths, a cart conflict and an App refusal from Order again are shown on the card that started them, and not on the page'],
-    ['nothing', 8, 'At both widths, if Retry finds that nothing from Order again can be added, the message is on the page, not on the card, and Retry sent exactly the stored request'],
-    ['retry', 6, 'At both widths, after a lost Order again reply the banner stays when the card is gone, and Retry sends exactly the stored request, finishes the order and opens the cart with focus on the message'],
-    ['twice', 16, 'At both widths and both entry points, a double click or Enter pressed twice adds the order once: the pressed Order again or Reorder says “Adding…”, is busy and disabled while its write runs']
+    ['older', 12, 'When the page state is newer than the view on screen (state set directly, because the page can’t reach it), Reorder on an order, Reorder on a Home card and their Clear cart use the epoch and the cart that the view showed: they send nothing, and the cart is unchanged'],
+    ['versions', 3, 'If only the read of a Reorder card’s order returns a newer version, the load reads everything again and publishes only the newer version, with no mixed view'],
+    ['no dish read', 2, 'Without menu_items.get, there is no Reorder block on Home and no Reorder on an order, and the receipt is still shown'],
+    ['candidate', 7, 'A failed or refused read of a Reorder card’s order that is not the chosen one shows an error only on its card, with no button, while the refresh, the active order, the other cards, Cart and Checkout still work'],
+    ['photos', 4, 'A Reorder card shows the recorded photo of its order’s first dish that is not removed and no other picture, so a card whose first dish has no photo stays text; a failed restaurants.get or other cuisines change no card, and the rest of Home stays'],
+    ['on card', 4, 'At both widths, a cart conflict and an App refusal from a Reorder card are shown on the card that started them, and not on the page'],
+    ['nothing', 8, 'At both widths, if Retry finds that nothing from a Reorder card can be added, the message is on the page, not on the card, and Retry sent exactly the stored request'],
+    ['retry', 6, 'At both widths, after a lost reply to a Reorder card the banner stays when the card is gone, and Retry sends exactly the stored request, finishes the order and opens the cart with focus on the message'],
+    ['twice', 16, 'At both widths and both entry points, a double click or Enter pressed twice adds the order once: the pressed Reorder says “Adding…”, is busy and disabled while its write runs']
   ]) check(name, results[key]?.length === total && results[key].every(Boolean));
 }
 

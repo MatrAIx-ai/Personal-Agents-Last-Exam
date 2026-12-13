@@ -7,7 +7,7 @@ const T={
  cancelPreview:'plateway.orders.cancel.preview',cancel:'plateway.orders.cancel.confirm',report:'plateway.orders.report_issue',rate:'plateway.orders.rate'
 };
 const LABEL_MAX=40,RATING_TEXT_MAX=500,TIP_MAX_CENTS=100000;
-const S={version:null,account:null,cart:null,cartRestaurant:null,orders:[],restaurants:[],cuisines:[],restaurant:null,menu:[],item:null,editItem:null,order:null,
+const S={version:null,account:null,cart:null,cartRestaurant:null,cartMenu:[],orders:[],restaurants:[],cuisines:[],restaurant:null,menu:[],item:null,editItem:null,order:null,
  addressId:null,cuisine:'',restaurantId:null,itemId:null,orderId:null,editLineId:null,draft:null,lineDraft:null,reportDraft:null,rateDraft:null,goto:null,intent:0,unknown:null,undo:null,
  checkout:{address_id:null,card_id:null,mode:'asap',date:'',time:'19:00',tip:'0.00',rev:0},quote:null,cancelQuote:null,panel:null,flash:null,error:null,busy:false,
  want:null,text:'',back:'restaurants',added:null,about:null,cartOpen:false,sort:'returned',openNow:false,again:[],flashScope:null,orderFilters:{status:'',placed:''},orderRows:null};
@@ -18,13 +18,17 @@ function store(key,value){try{if(value==null)sessionStorage.removeItem(key);else
 const css=(node,style)=>{Object.assign(node.style,style);return node;};
 const failedPhotos=new Set();
 const sameList=(a,b)=>Array.isArray(a)&&Array.isArray(b)&&a.length===b.length&&a.every((value,i)=>value===b[i]);
-function photo(kind,ref){
+function photoEntry(kind,ref){
  const key=typeof ref?.id==='string'?kind+':'+ref.id:'';
  if(!Object.hasOwn(PHOTO_DATA,key)||failedPhotos.has(key))return null;
  const entry=PHOTO_DATA[key];
- if(entry.kind!==kind||entry.id!==ref.id||entry.name!==ref.name||(kind==='dish'?entry.restaurant_id!==ref.restaurant_id:!sameList(entry.cuisines,ref.cuisines)))return null;
- const image=el('img',{alt:'','data-photo-id':key,onload:()=>{image.dataset.photoReady='true';fitPhoto(image);},
-  onerror:()=>{const parent=image.parentElement;failedPhotos.add(key);image.remove();if(parent)parent.dataset.photoMissing='true';}});
+ if(entry.kind!==kind||entry.id!==ref.id||entry.name!==ref.name||(kind==='dish'?entry.restaurant_id!==ref.restaurant_id:!sameList(entry.cuisines,ref.cuisines))||entry.except?.some(option=>ref.options?.includes(option)))return null;
+ return entry;
+}
+function photo(kind,ref,spare){
+ const entry=photoEntry(kind,ref);if(!entry)return null;
+ const key=kind+':'+entry.id,image=el('img',{alt:'','data-photo-id':key,onload:()=>{image.dataset.photoReady='true';fitPhoto(image);},
+  onerror:()=>{const parent=image.parentElement;failedPhotos.add(key);if(spare)image.replaceWith(spare());else image.remove();if(parent)parent.dataset.photoMissing='true';}});
  image.src='/'+entry.id+'.jpg';
  return image;
 }
@@ -32,8 +36,16 @@ function fitPhoto(image){if(image.naturalWidth&&image.isConnected)image.toggleAt
 function fitPhotos(){for(const image of document.querySelectorAll('img[data-photo-ready]'))fitPhoto(image);}
 const NO_FILTER={status:'',placed:''};
 const filtering=f=>!!(f?.status||f?.placed);
-const lineDish=(line,restaurantId)=>({id:line.item_id,name:line.name,restaurant_id:restaurantId});
+const lineDish=(line,restaurantId)=>({id:line.item_id,name:line.name,restaurant_id:restaurantId,options:(line.options||[]).map(o=>o.id)});
 function withPhoto(node,image){if(image)node.prepend(image);return node;}
+function cuisineTile(restaurantId){
+ const r=(S.all||[]).find(x=>x.id===restaurantId)||S.places?.[restaurantId]?.restaurant,cuisine=r?.cuisines[0]||'';
+ return el('span',{'data-no-photo':cuisine,'aria-hidden':'true'},art(cuisine));
+}
+function orderPhoto(order){
+ const first=(order?.lines||[]).find(l=>!l.removed),tile=()=>cuisineTile(order.restaurant_id);
+ return first?photo('dish',lineDish(first,order.restaurant_id),tile)||tile():null;
+}
 function pageStyles(){
  const sheet=new CSSStyleSheet();
  sheet.replaceSync(`
@@ -65,7 +77,6 @@ body[data-app=plateway] [tabindex]{border-radius:4px}
 body[data-app=plateway] :is(h2,h3,h4)[tabindex="-1"]:focus{outline:none}
 body[data-app=plateway][data-keys] :is(h2,h3,h4)[tabindex="-1"]:focus-visible{outline:2px solid var(--accent);outline-offset:4px}
 body[data-app=plateway] .frame{--bar:64px;--menu:184px;--page:none;--storebar:0px;padding:var(--bar) 0 0 var(--menu)}
-body[data-app=plateway] .frame[data-page=restaurant]:not(:has(>.store-bar[hidden])){--storebar:57px}
 body[data-app=plateway] .frame:is([data-page=orders],[data-page=order],[data-page=account]){--page:760px}
 body[data-app=plateway] .frame[data-page=restaurant]{--page:1090px}
 body[data-app=plateway] .toolbar{position:fixed;inset:0 0 auto;z-index:5;display:flex;align-items:center;gap:12px;height:var(--bar);padding:0 24px 0 20px;border-bottom:1px solid var(--line);background:#fff}
@@ -77,9 +88,30 @@ body[data-app=plateway] .search{position:relative;flex:1;min-width:0}
 body[data-app=plateway] .search svg{position:absolute;top:10px;left:14px;pointer-events:none}
 body[data-app=plateway] .search input{display:block;padding:0 16px 0 44px;border:0;border-radius:20px;background:var(--fill)}
 body[data-app=plateway] .search input::placeholder{color:var(--muted)}
-body[data-app=plateway] .where{flex:none;width:auto;max-width:240px;border:0;border-radius:20px;background:var(--fill);font-weight:600;text-overflow:ellipsis}
+body[data-app=plateway] .where{flex:none;max-width:280px}
 body[data-app=plateway] .cart-button{flex:none;padding:0 14px}
 body[data-app=plateway] .toolbar>.plain{flex:none;padding:0 12px}
+body[data-app=plateway] .toolbar>.refresh{width:40px;padding:0;border-radius:50%}
+body[data-app=plateway] .toolbar>.refresh:hover{background:var(--fill)}
+body[data-app=plateway] .picker{position:relative;display:inline-flex;min-width:0}
+body[data-app=plateway] .picker.wide{display:flex}
+body[data-app=plateway] .pill-pick{gap:6px;min-width:0;max-width:100%;padding:0 12px 0 16px;white-space:nowrap}
+body[data-app=plateway] .pill-pick>svg{width:16px;height:16px}
+body[data-app=plateway] .pill-pick>svg:last-child{width:14px;height:14px;stroke-width:2.4}
+body[data-app=plateway] .pill-pick[aria-expanded=true]>svg:last-child{transform:rotate(180deg)}
+body[data-app=plateway] .pick-text{min-width:0;overflow:hidden;text-overflow:ellipsis}
+body[data-app=plateway] .pill-pick.on{background:#fff;box-shadow:inset 0 0 0 2px var(--ink)}
+body[data-app=plateway] .pill-pick.wide{justify-content:space-between;width:100%;padding:0 12px 0 14px;border:1px solid var(--edge);border-radius:10px;background:#fff;font-weight:400}
+body[data-app=plateway] .pill-pick.wide .pick-text{margin-right:auto}
+body[data-app=plateway] .pick-list{position:fixed;z-index:30;display:grid;gap:2px;align-content:start;min-width:200px;max-width:calc(100vw - 16px);overflow:auto;padding:6px;border:1px solid var(--line);border-radius:14px;background:#fff;box-shadow:0 8px 28px rgb(0 0 0/.16);font-weight:400}
+body[data-app=plateway] .pick-list [role=option]{display:flex;gap:10px;align-items:center;min-height:40px;padding:8px 12px;border-radius:10px;cursor:pointer}
+body[data-app=plateway] .pick-list [role=option]>svg{width:16px;height:16px;visibility:hidden;stroke-width:2.4}
+body[data-app=plateway] .pick-list [aria-selected=true]{font-weight:600}
+body[data-app=plateway] .pick-list [aria-selected=true]>svg{visibility:visible}
+body[data-app=plateway] .pick-list [data-active]{background:var(--fill)}
+body[data-app=plateway] .pick-list [aria-disabled=true]{color:var(--muted);cursor:default}
+body[data-app=plateway] .pick-list:focus-visible{outline:none}
+body[data-app=plateway] .pick-list:focus-visible [data-active]{box-shadow:inset 0 0 0 2px var(--accent)}
 body[data-app=plateway] nav{position:fixed;inset:var(--bar) auto 0 0;z-index:5;display:flex;flex-direction:column;gap:4px;width:var(--menu);padding:12px;overflow-y:auto}
 body[data-app=plateway] nav button{justify-content:start;gap:14px;min-height:44px;padding:0 12px;border-radius:8px;background:transparent}
 body[data-app=plateway] nav button:focus-visible{outline-offset:-3px}
@@ -88,11 +120,11 @@ body[data-app=plateway] nav button[aria-current=page]{background:var(--soft);col
 body[data-app=plateway] nav [data-section=orders]{margin-top:auto}
 body[data-app=plateway] nav small{display:none}
 body[data-app=plateway] .nav-symbol{display:grid}
-body[data-app=plateway] main{min-height:calc(100vh - var(--bar));padding:calc(20px + var(--storebar)) 32px 64px;border-left:1px solid var(--line)}
+body[data-app=plateway] main{min-height:calc(100vh - var(--bar));padding:20px 32px 64px;border-left:1px solid var(--line)}
 body[data-app=plateway] main>:is(.notices,#records,.detail){max-width:var(--page);margin-inline:auto}
 body[data-app=plateway] #status{position:fixed;top:calc(var(--bar) + var(--storebar) + 10px);left:50%;z-index:7;padding:6px 14px;border-radius:16px;background:var(--ink);color:#fff;font-size:13px;transform:translateX(-50%);pointer-events:none}
-body[data-app=plateway] #status[data-error=true]{position:sticky;top:calc(var(--bar) + var(--storebar));left:auto;z-index:4;margin:-20px -32px 20px;padding:12px 32px;border-radius:0;background:var(--error-fill);color:var(--error);font-weight:600;transform:none;pointer-events:auto}
-body[data-app=plateway] #status[data-quiet]{position:absolute;top:auto;left:auto;width:1px;height:1px;padding:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+body[data-app=plateway] #status[data-error=true]{position:sticky;top:var(--bar);left:auto;z-index:4;margin:-20px -32px 20px;padding:12px 32px;border-radius:0;background:var(--error-fill);color:var(--error);font-weight:600;transform:none;pointer-events:auto}
+body[data-app=plateway] #status[data-quiet]:not([data-error=true]){display:none}
 body[data-app=plateway] .notices{display:grid;gap:12px;margin-bottom:20px}
 body[data-app=plateway] .notices>:empty,body[data-app=plateway] .notices:not(:has(>:not(:empty))){display:none}
 body[data-app=plateway] .notices[data-stays]{position:sticky;z-index:4;margin-bottom:12px;padding:8px 0;background:#fff}
@@ -112,9 +144,10 @@ body[data-app=plateway] .note{margin:6px 0 12px;color:var(--muted)}
 body[data-app=plateway] .filters{display:grid;gap:10px}
 body[data-app=plateway] .chips{display:flex;flex-wrap:wrap;gap:8px}
 body[data-app=plateway] .chips button{flex:none}
-body[data-app=plateway] .chips [aria-pressed=true],body[data-app=plateway] .pill.on{background:#fff;box-shadow:inset 0 0 0 2px var(--ink)}
-body[data-app=plateway] .pill{display:flex;flex:none;align-items:center;gap:2px;min-height:40px;padding:0 6px 0 16px;border-radius:20px;background:var(--fill);font-weight:600;white-space:nowrap}
-body[data-app=plateway] .pill select{width:auto;min-height:40px;padding:0 4px;border:0;background:transparent;font-weight:600}
+body[data-app=plateway] .chips>.picker{flex:none}
+body[data-app=plateway] .chips [aria-pressed=true]{background:#fff;box-shadow:inset 0 0 0 2px var(--ink)}
+body[data-app=plateway] .chips [data-cuisine]{gap:8px;padding:0 16px 0 10px}
+body[data-app=plateway] svg.art{width:24px;height:24px;stroke:var(--ink);stroke-width:1.4}
 body[data-app=plateway] .section{margin-top:28px}
 body[data-app=plateway] .browse h2{font-size:21px}
 body[data-app=plateway] .section>h2{margin-bottom:12px}
@@ -124,12 +157,14 @@ body[data-app=plateway] .active{display:grid;grid-template-columns:minmax(0,1fr)
 body[data-app=plateway] .active h3{font-size:18px}
 body[data-app=plateway] .active .note{margin:2px 0 0}
 body[data-app=plateway] .active .actions{justify-content:end;align-items:center}
-body[data-app=plateway] .active:has(>img[data-photo-id]){grid-template-columns:132px minmax(0,1fr) auto}
-body[data-app=plateway] .active>img[data-photo-id]{width:132px;height:100px;border-radius:10px;object-fit:cover}
+body[data-app=plateway] .active:has(>:is(img[data-photo-id],[data-no-photo])){grid-template-columns:132px minmax(0,1fr) auto}
+body[data-app=plateway] .active>:is(img[data-photo-id],[data-no-photo]){width:132px;height:100px;border-radius:10px;object-fit:cover}
 body[data-app=plateway] .again{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
 body[data-app=plateway] .again>article{display:flex;flex-direction:column;align-items:flex-start;gap:2px;min-width:0}
 body[data-app=plateway] .again>article>:not(button){align-self:stretch}
-body[data-app=plateway] .again>article>img[data-photo-id]{display:block;width:100%;height:auto;aspect-ratio:2.2;margin-bottom:6px;border-radius:12px;object-fit:cover}
+body[data-app=plateway] .again>article>:is(img[data-photo-id],[data-no-photo]){display:block;width:100%;height:auto;aspect-ratio:2.2;margin-bottom:6px;border-radius:12px;object-fit:cover}
+body[data-app=plateway] [data-home] [data-no-photo]{position:relative;display:block;background:var(--fill)}
+body[data-app=plateway] [data-home] [data-no-photo]>svg.art{position:absolute;inset:24% 0;width:100%;height:52%;stroke-width:1}
 body[data-app=plateway] .again h3{font-size:16px}
 body[data-app=plateway] .again>article>p:not(.note,.form-error){margin-bottom:10px}
 body[data-app=plateway] .again>article>.note{margin:2px 0 10px}
@@ -139,7 +174,7 @@ body[data-app=plateway] .again>article>.flash{margin-top:10px}
 body[data-app=plateway] .site-foot{display:grid;gap:10px;padding:28px 32px 36px;border-top:1px solid var(--line);border-left:1px solid var(--line);background:var(--fill);color:var(--muted);font-size:13px}
 body[data-app=plateway] .foot-links{display:flex;flex-wrap:wrap;gap:4px 24px}
 body[data-app=plateway] .foot-links button{min-height:40px;color:var(--ink);font-weight:600;text-decoration:none}
-body[data-app=plateway] .frame[data-page=checkout] .site-foot{display:none}
+body[data-app=plateway] .frame[data-page=checkout] .site-foot,body[data-app=plateway] .kicker.about-plateway{display:none}
 body[data-app=plateway] .cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:26px 16px}
 body[data-app=plateway] .card{display:block;align-self:start;width:100%;min-height:0;padding:0;border-radius:12px;background:transparent;font-weight:400;text-align:left}
 body[data-app=plateway] .card:hover,body[data-app=plateway] .card:disabled{background:transparent;opacity:1}
@@ -157,13 +192,27 @@ body[data-app=plateway] img[data-photo-natural]:not(.window img){object-fit:none
 body[data-app=plateway] .notice{display:flex;gap:8px;align-items:center;margin-top:10px;padding:10px 16px;border-radius:10px;background:var(--note);font-weight:600}
 body[data-app=plateway] .store>h2{margin:20px 0 18px}
 body[data-app=plateway] .store-grid{display:grid;grid-template-columns:232px minmax(0,1fr);gap:24px;align-items:start}
+body[data-app=plateway] .store-side{align-self:stretch;min-width:0}
+body[data-app=plateway] .menu-nav{position:sticky;top:calc(var(--bar) + 16px);display:grid;align-content:start;gap:2px;max-height:calc(100vh - var(--bar) - 32px);overflow-y:auto;overscroll-behavior:contain;margin-top:18px;padding-top:16px;border-top:1px solid var(--line)}
+body[data-app=plateway] .menu-nav h4{margin:0 0 6px;font-size:16px}
+body[data-app=plateway] .menu-nav button{justify-content:start;min-height:36px;padding:0 12px;border-radius:6px;background:transparent;font-weight:400;text-align:left}
+body[data-app=plateway] .menu-nav button:hover{background:var(--fill)}
+body[data-app=plateway] .menu-find{position:relative;display:flex;align-items:center;margin:0 0 18px}
+body[data-app=plateway] .menu-find>svg{position:absolute;left:14px;color:var(--muted);pointer-events:none}
+body[data-app=plateway] .menu-find input{padding:0 44px;border:0;border-radius:20px;background:var(--fill)}
+body[data-app=plateway] .menu-find input::placeholder{color:var(--muted)}
+body[data-app=plateway] .menu-find input::-webkit-search-cancel-button{display:none}
+body[data-app=plateway] .menu-find button{position:absolute;right:0;width:40px;padding:0;border-radius:50%;background:transparent}
+body[data-app=plateway] .menu-none:empty{display:none}
+body[data-app=plateway] .menu-none{margin:-6px 0 18px;color:var(--muted);font-size:15px}
+body[data-app=plateway] #other-restaurants{margin:8px 0 14px}
 body[data-app=plateway] .info{display:grid;gap:8px}
 body[data-app=plateway] .info h3,body[data-app=plateway] .menu-head{font-size:18px}
 body[data-app=plateway] .info svg.clock{width:18px;height:18px}
 body[data-app=plateway] .open-line,body[data-app=plateway] .state-line{display:flex;gap:8px;align-items:center}
 body[data-app=plateway] .open-line{color:#1d7444;font-weight:600}
-body[data-app=plateway] .store-bar{position:fixed;inset:var(--bar) 0 auto var(--menu);z-index:4;display:flex;gap:8px;align-items:center;height:var(--storebar);padding:0 max(32px,(100vw - var(--menu) - var(--page))/2);overflow-x:auto;border:solid var(--line);border-width:0 0 1px 1px;background:#fff;scroll-padding-inline:32px;scrollbar-width:none}
-body[data-app=plateway] .store-bar .chip{flex:none;white-space:nowrap}
+body[data-app=plateway] .store-bar{position:sticky;top:var(--bar);z-index:3;display:flex;gap:8px;align-items:center;height:var(--storebar);margin:0 -16px 14px;padding:0 16px;overflow-x:auto;border-bottom:1px solid var(--line);background:#fff;scroll-padding-inline:16px;scrollbar-width:none}
+body[data-app=plateway] .store-bar .chip{flex:none;scroll-margin-block:-8px;white-space:nowrap}
 body[data-app=plateway] .hours{margin-top:6px}
 body[data-app=plateway] .hours-list{display:grid}
 body[data-app=plateway] .hours-list h4{margin-bottom:4px}
@@ -220,12 +269,12 @@ body[data-app=plateway] .stages li[data-reached] .stage-icon{background:var(--in
 body[data-app=plateway] .stages li[data-reached]:has(+li[data-reached])::after{background:var(--ink)}
 body[data-app=plateway] .stages li[aria-current=step]{font-weight:700}
 body[data-app=plateway] .stages li[aria-current=step] .stage-icon{background:var(--accent);box-shadow:0 0 0 4px var(--soft)}
-body[data-app=plateway] .active>img[data-photo-id]{grid-row:1/3}
+body[data-app=plateway] .active>:is(img[data-photo-id],[data-no-photo]){grid-row:1/3}
 body[data-app=plateway] .active>.actions{grid-area:1/-2}
 body[data-app=plateway] .active>[data-stage-bar]{grid-column:1/-1;margin:6px 0 0}
-body[data-app=plateway] .active:has(>img[data-photo-id])>[data-stage-bar]{grid-column:2/-1}
+body[data-app=plateway] .active:has(>:is(img[data-photo-id],[data-no-photo]))>[data-stage-bar]{grid-column:2/-1}
 body[data-app=plateway] .order-filters{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0 4px}
-body[data-app=plateway] .order-filters select{width:auto;max-width:100%;border:0;border-radius:20px;background:var(--fill);font-weight:600}
+body[data-app=plateway] .order-filters>.picker{max-width:100%}
 body[data-app=plateway] .month{margin:14px 0 0;color:var(--muted);font-size:14px}
 body[data-app=plateway] .record.order-row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:14px;align-items:center}
 body[data-app=plateway] .record.order-row:has(>img[data-photo-id]){grid-template:auto/72px minmax(0,1fr) auto}
@@ -331,11 +380,8 @@ body[data-app=plateway] .window{width:560px;max-width:none;height:calc(100dvh - 
 body[data-app=plateway] .window[open]{display:flex;flex-direction:column}
 body[data-app=plateway] .window article>h2{margin:8px 0 6px;font-size:25px}
 body[data-app=plateway] .window-top{display:flex;flex:none;align-items:center;gap:10px;min-height:56px;padding:0 12px 0 8px}
-body[data-app=plateway] .window-top button{padding:0 12px}
 body[data-app=plateway] .window-top [data-action=close-window]{width:44px;min-height:44px;padding:0}
-body[data-app=plateway] .window-name{display:flex;align-items:center;gap:8px;margin-right:auto;font-weight:700}
-body[data-app=plateway] .window-name .brand-mark{width:22px;height:22px;border-radius:6px;font-size:14px}
-body[data-app=plateway] .window #status:not([data-quiet],[data-error=true]){position:absolute;top:12px;right:104px;left:auto;transform:none}
+body[data-app=plateway] .window #status:not([data-quiet],[data-error=true]){position:absolute;top:12px;right:16px;left:auto;transform:none}
 body[data-app=plateway] .window #status[data-error=true]{position:static;flex:none;margin:0;padding:10px 16px}
 body[data-app=plateway] .window .notices{flex:none;margin:0;padding:0 16px 12px}
 body[data-app=plateway] .window-body{flex:1;min-height:120px;padding:4px 16px 20px;overflow:auto;scroll-padding:8px}
@@ -344,13 +390,32 @@ body[data-app=plateway] .window article>.fields:not(:empty){margin-top:20px}
 body[data-app=plateway] .window legend{font-size:16px;font-weight:700}
 body[data-app=plateway] .window fieldset{gap:0}
 body[data-app=plateway] .window label:has(>input:is([type=radio],[type=checkbox])){gap:14px;min-height:54px;padding:8px 0;border-bottom:1px solid var(--line)}
-body[data-app=plateway] .window .line-fields{grid-template-columns:120px minmax(0,1fr);align-items:start}
+body[data-app=plateway] .window .line-fields{grid-template-columns:minmax(0,1fr);align-items:start}
 body[data-app=plateway] .window-foot{flex:none;padding:14px 16px;border-top:1px solid var(--line)}
 body[data-app=plateway] .window-foot>[role=alert].form-error{margin:0 0 12px}
 body[data-app=plateway] .window-actions{display:flex;flex-wrap:wrap;gap:12px 16px;align-items:center}
 body[data-app=plateway] .window-actions .note{flex-basis:100%;margin:0}
 body[data-app=plateway] .window-actions button{flex:1;min-height:44px;font-size:16px}
 body[data-app=plateway] .window-actions [data-action=add-to-cart]{white-space:nowrap}
+body[data-app=plateway] .window-actions .price{flex-basis:100%;margin:0}
+body[data-app=plateway] .window[data-window=dish] .window-foot{display:flex;flex-direction:column;gap:12px}
+body[data-app=plateway] .window[data-window=dish] .window-foot>[role=alert].form-error{order:1;margin:0}
+body[data-app=plateway] .window[data-window=dish] .window-actions{display:contents}
+body[data-app=plateway] .window[data-window=dish] .window-actions>*{flex:none;margin:0}
+body[data-app=plateway] .buy{display:flex;flex-wrap:wrap;order:2;gap:12px 16px;align-items:center}
+body[data-app=plateway] .buy>.form-error{flex:1;margin:0}
+body[data-app=plateway] .stepper{display:flex;flex:none;align-items:center;gap:4px}
+body[data-app=plateway] :is(.window-actions,.line-fields) .stepper button{flex:none;width:44px;min-height:44px;padding:0;border-radius:50%;background:transparent;box-shadow:inset 0 0 0 1px var(--edge)}
+body[data-app=plateway] :is(.window-actions,.line-fields) .stepper button:hover{background:var(--fill)}
+body[data-app=plateway] .stepper button[aria-disabled=true]{color:var(--edge);box-shadow:inset 0 0 0 1px var(--line);cursor:default}
+body[data-app=plateway] .stepper output{min-width:40px;padding:8px 0;border-radius:8px;background:var(--fill);font-weight:600;text-align:center}
+body[data-app=plateway] .stars{display:flex;gap:2px;margin:2px 0 14px}
+body[data-app=plateway] .stars label.star{position:relative;display:grid;place-items:center;width:48px;height:48px;min-height:0;border-radius:50%;color:var(--edge);cursor:pointer}
+body[data-app=plateway] .stars label.star input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:pointer}
+body[data-app=plateway] .stars label.star svg{width:34px;height:34px;stroke-width:1.5}
+body[data-app=plateway] .stars label.star:is(:has(input:checked),:has(~label input:checked)){color:#e0a100}
+body[data-app=plateway] .stars label.star:is(:has(input:checked),:has(~label input:checked)) svg{fill:currentColor}
+body[data-app=plateway] .stars label.star:has(input:focus-visible){outline:3px solid var(--accent);outline-offset:-2px}
 body[data-app=plateway] .price strong{font-size:17px}
 body[data-app=plateway] .window[data-window=cart]::backdrop{background:transparent}
 body[data-app=plateway] .window-head{flex:none;padding:4px 16px 10px}
@@ -362,12 +427,13 @@ body[data-app=plateway] .window[data-window=cart] .window-foot>[role=alert].form
 body[data-app=plateway] .window[data-window=cart] .window-actions{flex:none;padding:14px 16px;border-top:1px solid var(--line)}
 body[data-app=plateway] .window[data-window=cart] .window-actions:empty{display:none}
 body[data-app=plateway] .window .empty{display:grid;place-items:center;align-content:center;gap:8px;min-height:60vh;color:inherit}
-body[data-app=plateway] .window .empty svg{width:72px;height:72px;color:var(--accent);stroke-width:1.2}
+body[data-app=plateway] .window .empty svg.art{width:150px;height:120px;margin-bottom:8px;stroke-width:2}
 @media(min-width:761px){body[data-app=plateway] .window[data-window=cart]{inset:0 0 0 auto;width:min(480px,max(400px,37.5vw));height:100dvh;margin:0;border-radius:0;box-shadow:-1px 0 var(--line),-4px 0 16px rgb(0 0 0/.08);reading-flow:flex-visual}
 body[data-app=plateway] .window[data-window=cart] .window-actions{padding:4px 16px 10px;border:0}
+body[data-app=plateway] .store-bar{display:none}
 body[data-app=plateway] .window[data-window=cart] .window-body{order:1}
 body[data-app=plateway] .window[data-window=cart] .window-foot>[role=alert].form-error{order:2}
-body[data-app=plateway] .window-actions :is(svg,.count){display:none}
+body[data-app=plateway] .window-actions>button>:is(svg,.count){display:none}
 body[data-app=plateway] .frame[data-page=checkout] main{padding-right:400px}
 body[data-app=plateway] .side{position:fixed;inset:var(--bar) 0 0 auto;width:400px;overflow:auto;border-left:1px solid var(--line);scroll-padding:12px}
 body[data-app=plateway] .place{margin:16px 0}
@@ -384,6 +450,10 @@ body[data-app=plateway] .frame:not([data-page=checkout]) .toolbar{display:grid;g
 body[data-app=plateway] .toolbar .brand{grid-area:1/1;width:auto}
 body[data-app=plateway] .toolbar>.plain{grid-area:1/2/2/4;justify-self:end}
 body[data-app=plateway] .toolbar .where{grid-area:2/1;width:100%;max-width:none}
+body[data-app=plateway] .toolbar .where>.pill-pick{width:100%}
+body[data-app=plateway] .frame[data-page=restaurant]:has(.store-bar:not([hidden])){--storebar:57px}
+body[data-app=plateway] .sections :is(.section-head,.dish){scroll-margin-top:var(--storebar)}
+body[data-app=plateway] .menu-nav{display:none}
 body[data-app=plateway] .toolbar .cart-button{grid-area:2/3}
 body[data-app=plateway] .toolbar .search{display:grid;grid-area:2/2;position:static;width:44px}
 body[data-app=plateway] .search:not(:focus-within):has(input:not(:placeholder-shown)){border-radius:20px;box-shadow:inset 0 0 0 2px var(--ink)}
@@ -397,10 +467,10 @@ body[data-app=plateway] nav{inset:auto 0 0;flex-direction:row;width:auto;height:
 body[data-app=plateway] nav button{flex:1;flex-direction:column;justify-content:center;gap:2px;min-height:52px;padding:0 4px;font-size:12px}
 body[data-app=plateway] nav button[aria-current=page]{background:transparent}
 body[data-app=plateway] nav [data-section=orders]{margin-top:0}
-body[data-app=plateway] main{min-height:0;padding:calc(14px + var(--storebar)) 16px 32px;border:0}
+body[data-app=plateway] main{min-height:0;padding:14px 16px 32px;border:0}
 body[data-app=plateway] #status[data-error=true]{margin:-14px -16px 14px;padding:12px 16px}
 body[data-app=plateway] .window{inset:0;width:100%;height:100dvh;margin:0;border-radius:0}
-body[data-app=plateway] .window .line-fields{grid-template-columns:96px minmax(0,1fr);gap:12px}
+body[data-app=plateway] .window .line-fields{gap:12px}
 body[data-app=plateway] :is(.record,[data-order-line])>img[data-photo-id]{width:72px;height:48px;margin-right:12px}
 body[data-app=plateway] .metadata-line{grid-template-columns:104px minmax(0,1fr);gap:12px}
 body[data-app=plateway] .checkout-form,body[data-app=plateway] .frame[data-page=checkout] main>.notices{width:calc(100% - 32px)}
@@ -416,10 +486,11 @@ body[data-app=plateway] .chips{flex-wrap:nowrap;margin:-4px -16px;padding:6px 16
 body[data-app=plateway] .section{margin:22px -16px 0;padding:18px 16px 0;border-top:8px solid var(--fill)}
 body[data-app=plateway] .filters+.section{margin-top:14px}
 body[data-app=plateway] .active{grid-template-columns:minmax(0,1fr);padding:14px}
-body[data-app=plateway] .active:has(>img[data-photo-id]){grid-template-columns:72px minmax(0,1fr)}
-body[data-app=plateway] .active>img[data-photo-id]{width:72px;height:56px}
+body[data-app=plateway] .active:has(>:is(img[data-photo-id],[data-no-photo])){grid-template-columns:72px minmax(0,1fr)}
+body[data-app=plateway] .active>:is(img[data-photo-id],[data-no-photo]){width:72px;height:56px}
 body[data-app=plateway] .active .actions{grid-column:1/-1}
 body[data-app=plateway] .site-foot{display:none}
+body[data-app=plateway] .kicker.about-plateway{display:block;margin-top:18px}
 body[data-app=plateway] .active .actions{justify-content:stretch}
 body[data-app=plateway] .active .actions>button:not(.link){flex:1}
 body[data-app=plateway] .again{display:flex;margin:-4px -16px;padding:6px 16px;overflow-x:auto;scroll-padding-inline:16px;scrollbar-width:none}
@@ -428,22 +499,27 @@ body[data-app=plateway] .cards{grid-template-columns:minmax(0,1fr);gap:22px}
 body[data-app=plateway] .card>img[data-photo-id]{max-height:30svh;aspect-ratio:2.08}
 body[data-app=plateway] .store .crumb{margin:0}
 body[data-app=plateway] .store>img.hero{width:calc(100% + 32px);max-width:none;height:min(128px,18svh);margin:0 -16px;border-radius:0}
-body[data-app=plateway] .frame[data-page=restaurant] main{padding-top:calc(6px + var(--storebar))}
+body[data-app=plateway] .frame[data-page=restaurant] main{padding-top:6px}
 body[data-app=plateway] .menu-head{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 body[data-app=plateway] .sections{gap:20px}
 body[data-app=plateway] .section-head{margin:0 0 10px}
-body[data-app=plateway] .store-bar{padding:0 16px;border-left:0;scroll-padding-inline:16px}
 body[data-app=plateway] .notice{margin-top:14px}
 body[data-app=plateway] .store>h2{margin:14px 0 4px}
 body[data-app=plateway] .store-grid{display:block}
-body[data-app=plateway] .info{gap:6px;margin-bottom:16px}
+body[data-app=plateway] .info{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;margin-bottom:14px}
+body[data-app=plateway] .info>p{flex:1 1 100%;margin:0}
+body[data-app=plateway] .info>p:not(.open-line){flex:1 1 0;min-width:0}
+body[data-app=plateway] .info>.hours{flex:none;margin:0}
+body[data-app=plateway] .info>.hours:has(>details[open]){flex-basis:100%}
 body[data-app=plateway] .hours-list{display:none}
 body[data-app=plateway] .hours-fold{display:block}
-body[data-app=plateway] .hours-fold>summary{display:flex;align-items:center;justify-content:center;margin-bottom:6px;padding:0;border:1px solid var(--edge);border-radius:20px;list-style:none}
+body[data-app=plateway] .hours-fold>summary{display:flex;align-items:center;justify-content:center;margin-bottom:6px;padding:0 16px;border:1px solid var(--edge);border-radius:20px;list-style:none}
+body[data-app=plateway] .hours-fold:not([open])>summary{margin-bottom:0}
 body[data-app=plateway] .hours-fold>summary::-webkit-details-marker{display:none}
 body[data-app=plateway] .info>h3{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
-body[data-app=plateway] .tiles{flex-wrap:wrap;gap:8px 0;min-height:0;margin-bottom:18px;padding:10px 12px}
-body[data-app=plateway] .tiles>.to{flex:1 1 100%;margin:0;padding-bottom:8px;border-bottom:1px solid var(--line);text-align:center}
+body[data-app=plateway] .tiles{flex-wrap:wrap;gap:8px 0;min-height:0;margin-bottom:14px;padding:10px 12px}
+body[data-app=plateway] .tiles>.to{display:flex;flex:1 1 100%;flex-wrap:wrap;align-items:baseline;justify-content:center;gap:0 6px;margin:0;padding-bottom:8px;border-bottom:1px solid var(--line);text-align:center}
+body[data-app=plateway] .menu-find{margin-bottom:14px}
 body[data-app=plateway] .tiles>.to:only-child{padding-bottom:0;border-bottom:0}
 body[data-app=plateway] .tiles>div:not(.to){flex:1;padding:0}
 body[data-app=plateway] .tiles>div:not(.to)+div{padding-left:0}
@@ -454,8 +530,8 @@ body[data-app=plateway] .dish-text{padding:12px 14px}
 body[data-app=plateway] button.dish:has(>img[data-photo-id]):not(.out)::after{right:10px;bottom:10px}
 body[data-app=plateway] .frame[data-page=checkout] main>.notices{padding-top:16px}
 body[data-app=plateway] .stages li{padding-right:4px;font-size:12px}
-body[data-app=plateway] .active>img[data-photo-id],body[data-app=plateway] .active>.actions{grid-row:auto}
-body[data-app=plateway] .active>[data-stage-bar],body[data-app=plateway] .active:has(>img[data-photo-id])>[data-stage-bar]{grid-column:1/-1;margin:8px 0 2px}}`);
+body[data-app=plateway] .active>:is(img[data-photo-id],[data-no-photo]),body[data-app=plateway] .active>.actions{grid-row:auto}
+body[data-app=plateway] .active>[data-stage-bar],body[data-app=plateway] .active:has(>:is(img[data-photo-id],[data-no-photo]))>[data-stage-bar]{grid-column:1/-1;margin:8px 0 2px}}`);
  document.adoptedStyleSheets=[...document.adoptedStyleSheets,sheet];
 }
 const ICONS={
@@ -472,20 +548,103 @@ const ICONS={
  'stage-sent':'M4 12 20 5l-5 15-4-6zM11 14l9-9',
  'stage-preparing':'M5 10h14v6a3 3 0 0 1-3 3H8a3 3 0 0 1-3-3zM3 10h18M9 6.5V4M15 6.5V4',
  'stage-way':'M6 13a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7M18 13a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7M6 16.5l4-7h5l3 7M9 7h3',
- 'stage-delivered':'M5 12.5l4.5 4.5L19 7.5'
+ 'stage-delivered':'M5 12.5l4.5 4.5L19 7.5',
+ refresh:'M20 4.5v5h-5M19.1 14.5a7.5 7.5 0 1 1-1.8-7.8L20 9.5',
+ down:'M6 9l6 6 6-6',
+ check:'M5 12.5l4.5 4.5L19 7.5',
+ pin:'M12 21s-6.5-5.6-6.5-11a6.5 6.5 0 0 1 13 0c0 5.4-6.5 11-6.5 11zM12 7.5a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5',
+ plus:'M12 5v14M5 12h14',
+ card:'M3.5 6.5h17v11h-17zM3.5 10h17M7 14.5h4',
+ minus:'M5 12h14',
+ star:'M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8L3.5 9.7l5.9-.9z'
 };
+const SVG='http://www.w3.org/2000/svg';
 function icon(name){
- const [svg,path]=['svg','path'].map(tagName=>document.createElementNS('http://www.w3.org/2000/svg',tagName));
+ const [svg,path]=['svg','path'].map(tagName=>document.createElementNS(SVG,tagName));
  svg.setAttribute('viewBox','0 0 24 24');svg.setAttribute('aria-hidden','true');path.setAttribute('d',ICONS[name]);svg.append(path);
  return svg;
 }
+const ART={
+ all:['0 0 24 24',['circle',{cx:'12',cy:'12.5',r:'6.5',fill:'#edf3ff'}],['circle',{cx:'12',cy:'12.5',r:'3.6',fill:'#fff'}],['path',{d:'M3 4.5v15M2 4.5v3.2a1 1 0 0 0 2 0V4.5M21.5 19.5v-15c-1.6 1-2.3 3-2.3 5.2s.6 2.6 2.3 2.6'}]],
+ dish:['0 0 24 24',['path',{d:'M4 17a8 8 0 0 1 16 0z',fill:'#edf3ff'}],['path',{d:'M2.5 17.5h19M12 9V7.5'}],['circle',{cx:'12',cy:'6.6',r:'1.2',fill:'#3269c9'}]],
+ thai:['0 0 24 24',['path',{d:'M16.4 7.6c1.7 1.1 2.3 3.2 1.3 5.3-1.9 4.1-6.8 6.6-12.2 6.6 4.1-1.5 7.1-4.4 8.1-8 .5-2.1 1.4-3.6 2.8-3.9z',fill:'#e4572e'}],['path',{d:'M15 8.4c.9-1 2.5-1.2 3.6-.3M16.8 7.7c.2-1.5 1-2.6 2.3-3.2',stroke:'#3d8b4f'}]],
+ chinese:['0 0 24 24',['path',{d:'M3.5 15.5c0-4.6 3.8-7.8 8.5-7.8s8.5 3.2 8.5 7.8c0 1-.9 1.6-1.9 1.6H5.4c-1 0-1.9-.6-1.9-1.6z',fill:'#f6e3c0'}],['path',{d:'M8.6 8.5l.9 2.4M12 7.7v2.6M15.4 8.5l-.9 2.4'}]],
+ noodles:['0 0 24 24',['path',{d:'M3.5 12h17a8.5 7.5 0 0 1-17 0z',fill:'#f3b45c'}],['path',{d:'M7 12c0-2 1.6-2.2 1.6-4.2M10.6 12c0-2 1.6-2.2 1.6-4.2M13.5 8.8l7-5.3M15.2 9.6l6.3-3.9'}]],
+ mediterranean:['0 0 24 24',['ellipse',{cx:'9',cy:'14.5',rx:'3.6',ry:'4.6',fill:'#8a9a3f',transform:'rotate(-20 9 14.5)'}],['ellipse',{cx:'15.6',cy:'15.2',rx:'3.3',ry:'4.3',fill:'#4f5d2f',transform:'rotate(15 15.6 15.2)'}],['path',{d:'M12.6 9.4c.9-3.2 3.5-5.3 7.4-5.3-.5 3.7-3.2 5.6-7.4 5.3z',fill:'#a9c97a'}]],
+ mexican:['0 0 24 24',['path',{d:'M3 18a9 9 0 0 1 18 0z',fill:'#f4c542'}],['path',{d:'M5.6 12.6c1-.8 2-.8 3 0s2 .8 3 0 2-.8 3 0 2 .8 3 0',stroke:'#4c9a54'}],['circle',{cx:'9.2',cy:'11.4',r:'1',fill:'#e4572e'}],['circle',{cx:'14.6',cy:'11.2',r:'1',fill:'#e4572e'}]],
+ bakery:['0 0 24 24',['path',{d:'M2.8 15.6C4.3 10.5 8.3 7.5 12 7.5s7.7 3 9.2 8.1c-2 .5-3.6-.5-4.6-2-1 2-2.8 3.1-4.6 3.1s-3.6-1.1-4.6-3.1c-1 1.5-2.6 2.5-4.6 2z',fill:'#e8a33d'}],['path',{d:'M9.4 8.6l1.3 3.6M14.6 8.6l-1.3 3.6'}]],
+ breakfast:['0 0 24 24',['path',{d:'M6 6.8c2.5-3 7-3 9.2-.2 3-.1 5.6 2.6 5 6.1-.5 4-4.1 5.6-7.1 5-3.1 1.5-7.6.4-8.6-3S2.9 8.9 6 6.8z',fill:'#fff'}],['circle',{cx:'12',cy:'11.8',r:'3',fill:'#f4b400'}]],
+ indian:['0 0 24 24',['path',{d:'M6 10h12c1 0 1.6 1 1.3 2l-1.2 5c-.4 1.8-2 3-3.8 3h-4.6c-1.8 0-3.4-1.2-3.8-3L4.7 12c-.3-1 .3-2 1.3-2z',fill:'#e07b39'}],['path',{d:'M4.6 10h14.8M10 7.6c-.8-1 .8-2 0-3M14 7.6c-.8-1 .8-2 0-3'}]],
+ 'cart-empty':['0 0 150 120',['ellipse',{cx:'75',cy:'110',rx:'44',ry:'5',fill:'#e3e7ed',stroke:'none'}],['path',{d:'M44 46l4-14h54l4 14z',fill:'#bccbe4'}],['path',{d:'M38 46h74l-7 60H45z',fill:'#3269c9'}],['path',{d:'M60 46v-9a15 15 0 0 1 30 0v9',stroke:'#1b2430'}],
+  ['circle',{cx:'75',cy:'75',r:'14',fill:'none',stroke:'#fff'}],['path',{d:'M61 75a14 14 0 0 0 28 0z',fill:'#fff',stroke:'#fff'}],['path',{d:'M24 30l5 3M126 30l-5 3M75 14v6M30 58h-6M120 58h6',stroke:'#3269c9'}]]
+};
+function art(name){
+ const [box,...shapes]=ART[Object.hasOwn(ART,name)?name:'dish'],svg=document.createElementNS(SVG,'svg');
+ svg.setAttribute('viewBox',box);svg.setAttribute('aria-hidden','true');svg.setAttribute('class','art');svg.dataset.art=Object.hasOwn(ART,name)?name:'dish';
+ for(const [tagName,attrs] of shapes){const node=document.createElementNS(SVG,tagName);for(const [k,v] of Object.entries(attrs))node.setAttribute(k,v);svg.append(node);}
+ return svg;
+}
+let picking=null,picks=0;
+function closePick(back){
+ const p=picking;if(!p)return;
+ picking=null;p.list.hidden=true;p.pill.setAttribute('aria-expanded','false');p.list.removeAttribute('aria-activedescendant');
+ if(back&&p.pill.isConnected)p.pill.focus();
+}
+function placePick({pill,list}){
+ const box=pill.getBoundingClientRect(),gap=6;
+ css(list,{minWidth:Math.min(box.width,innerWidth-16)+'px'});
+ const natural=list.scrollHeight+2,below=innerHeight-box.bottom-gap-8,above=box.top-gap-8,up=natural>below&&above>below,room=Math.max(120,up?above:below);
+ css(list,{maxHeight:room+'px',left:Math.max(8,Math.min(box.left,innerWidth-list.offsetWidth-8))+'px',top:(up?box.top-gap-Math.min(natural,room):box.bottom+gap)+'px'});
+}
+function picker({label,options,value,pick,attrs={},text=o=>o.text,lead=null,wide=false,on=()=>false,className=''}){
+ const id='pick-'+(picks+=1),pill=el('button',{type:'button',class:'pill-pick'+(wide?' wide':''),'aria-haspopup':'listbox','aria-expanded':'false','aria-controls':id,...attrs});
+ const list=el('div',{class:'pick-list',id,role:'listbox','aria-label':label,tabindex:'-1',hidden:true}),root=el('span',{class:'picker'+(wide?' wide':'')+(className?' '+className:'')},pill,list);
+ const me={root,pill,list,value,options:[]};
+ const items=()=>[...list.children],usable=()=>items().filter(node=>node.getAttribute('aria-disabled')!=='true'),active=()=>list.querySelector('[data-active]');
+ const activate=node=>{for(const item of items())item.toggleAttribute('data-active',item===node);if(node){list.setAttribute('aria-activedescendant',node.id);node.scrollIntoView({block:'nearest'});}};
+ const take=option=>{if(!option||option.disabled)return;closePick(true);if(option.value!==me.value){me.set(me.options,option.value);pick(option.value);}};
+ me.set=(next,chosen)=>{
+  me.options=next;me.value=chosen;const current=next.find(o=>o.value===chosen);
+  pill.replaceChildren(...[lead?lead():null,el('span',{class:'pick-text'},current?text(current):label),icon('down')].filter(Boolean));
+  pill.value=chosen??'';pill.setAttribute('aria-label',label+': '+(current?current.text:'none chosen'));pill.classList.toggle('on',!!current&&on(current));
+  list.replaceChildren(...next.map((o,i)=>el('div',{role:'option',id:id+'-'+i,'data-value':o.value,'aria-selected':String(o.value===chosen),'aria-disabled':o.disabled?'true':false,onclick:()=>take(o)},icon('check'),el('span',{},o.text))));
+ };
+ const open=()=>{
+  if(picking===me||pill.disabled)return;
+  closePick(false);picking=me;list.hidden=false;pill.setAttribute('aria-expanded','true');placePick(me);
+  activate(list.querySelector('[aria-selected=true]:not([aria-disabled=true])')||usable()[0]);list.focus({preventScroll:true});
+ };
+ pill.addEventListener('click',()=>{if(picking===me)closePick(true);else open();});
+ const letter=e=>e.key.length===1&&e.key.trim()&&!e.altKey&&!e.ctrlKey&&!e.metaKey?e.key.toLowerCase():null;
+ const next=(from,key)=>{const all=usable(),at=all.indexOf(from);return [...all.slice(at+1),...all.slice(0,at+1)].find(node=>node.textContent.trim().toLowerCase().startsWith(key));};
+ pill.addEventListener('keydown',e=>{
+  if(e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();open();return;}
+  const key=letter(e),node=key&&next(list.querySelector('[aria-selected=true]'),key);
+  if(node){e.preventDefault();take(me.options[items().indexOf(node)]);}
+ });
+ list.addEventListener('keydown',e=>{
+  const all=usable(),at=all.indexOf(active());
+  if(e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();activate(all[Math.min(all.length-1,Math.max(0,at+(e.key==='ArrowDown'?1:-1)))]);}
+  else if(e.key==='Home'||e.key==='End'){e.preventDefault();activate(all[e.key==='Home'?0:all.length-1]);}
+  else if(e.key==='Enter'||e.key===' '){e.preventDefault();const node=active();if(node)take(me.options[items().indexOf(node)]);}
+  else if(e.key==='Escape'){e.preventDefault();e.stopPropagation();closePick(true);}
+  else if(e.key==='Tab')closePick(false);
+  else{const key=letter(e),node=key&&next(active(),key);if(node){e.preventDefault();activate(node);}}
+ });
+ list.addEventListener('focusout',({relatedTarget})=>{if(picking===me&&!root.contains(relatedTarget))closePick(false);});
+ me.set(options,value);
+ return me;
+}
+addEventListener('pointerdown',({target})=>{if(picking&&!picking.root.contains(target))closePick(false);},true);
+addEventListener('scroll',({target})=>{if(picking&&target!==picking.list)placePick(picking);},{capture:true,passive:true});
+addEventListener('resize',()=>{if(picking)placePick(picking);});
 const MENU=[['restaurants','Restaurants'],['orders','Orders'],['account','Account']].map(([id,label])=>({id,label,count:false}));
 const CHECKOUT={id:'checkout',label:'Checkout',count:false};
 const NO_WINDOW={itemId:null,item:null,draft:null,cartOpen:false};
 const CLOSED={restaurants:{restaurantId:null,restaurant:null,menu:[],...NO_WINDOW},orders:{orderId:null,order:null,cancelQuote:null,cancelRedo:null,panel:null,formGone:null}};
 const FOCUS_KEYS=['page-heading','window-heading','menu-heading','jump','menu-section','flash','toggle','section','action','restaurant-id','item-id','order-id','line-id','field','option','report-line','report-kind','stars','cuisine','open-now','home-order','again-heading','filter'];
 const scrolls=new Map();
-let chipsLeft=0,shell=null,drawn=null,drawing=false,arrive=null,held=null,shown=null,inView=null,ending=false,unsaid=false,redoUnsaid=false,cancelUnsaid=false,formUnsaid=false,restoring=null,actRecord=null,toEdit=null,route=null,routed=false,acting=false,leaving=false,landing=false,moving=null,popping=false,adding=null;
+let chipsLeft=0,barLeft=0,shell=null,drawn=null,drawing=false,arrive=null,held=null,shown=null,inView=null,ending=false,unsaid=false,redoUnsaid=false,cancelUnsaid=false,formUnsaid=false,restoring=null,actRecord=null,toEdit=null,route=null,routed=false,acting=false,leaving=false,landing=false,moving=null,popping=false,adding=null;
 const pageOf=ui=>ui.section==='restaurants'&&S.restaurantId?'restaurant':ui.section==='orders'&&S.orderId?'order':ui.section;
 function pageKey(ui){const page=pageOf(ui);return page==='restaurant'?page+':'+S.restaurantId:page==='order'?page+':'+S.orderId:page;}
 const ID=/^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$/,BACKS=['restaurants','orders','account'],RANGES=['30d','3m','this-year','last-year'];
@@ -582,6 +741,12 @@ const pageHeading=text=>el('h2',{'data-page-heading':'true',tabindex:'-1'},text)
 const dataKey=(name,value)=>'[data-'+name+'="'+CSS.escape(value)+'"]';
 const running=()=>S.busy||frame.app.getAttribute('aria-busy')==='true';
 const lost=()=>!document.activeElement||document.activeElement===document.body;
+function holdControls(loading){
+ if(picking&&!picking.root.isConnected)picking=null;
+ if(loading&&!S.busy)for(const b of document.querySelectorAll('#app .pill-pick:disabled'))b.disabled=false;
+ if(loading)for(const b of document.querySelectorAll('#app .stepper button:enabled')){b.disabled=true;b.dataset.loadHeld='';}
+ else if(!S.busy)for(const b of document.querySelectorAll('#app [data-load-held]')){b.disabled=false;delete b.dataset.loadHeld;}
+}
 function hold(node){
  const key=FOCUS_KEYS.filter(name=>node.hasAttribute('data-'+name)).map(name=>dataKey(name,node.getAttribute('data-'+name))).join('');
  const card=node.closest('[data-again-order]');
@@ -594,7 +759,11 @@ function heldNode(){
  return held.node?.isConnected?held.node.checkVisibility()?held.node:null:held.key?shownNode(held.key):null;
 }
 function land(){
- if(lost())heldNode()?.focus({preventScroll:true});
+ if(lost()){
+  const node=heldNode(),card=!shown&&node?.closest('[data-again-order]');
+  node?.focus({preventScroll:true});
+  if(card&&covered(node))for(const part of [card.querySelector('[data-flash],.form-error'),node])part?.scrollIntoView({block:'nearest'});
+ }
  if(running()||ending||S.goto)return;
  if(lost()&&held?.next){
   const node=firstOf([...held.next,'[data-page-heading]']);
@@ -623,26 +792,29 @@ function watchFocus(app){
  document.addEventListener('pointerdown',blank,true);
  document.addEventListener('keydown',({key})=>{if(key==='Tab')blank();},true);
 }
-const storeBar=()=>frame.storeBar.checkVisibility()?frame.storeBar.offsetHeight:0;
+const under=node=>{const row=frame.storeBar;return row.checkVisibility()&&!row.contains(node)&&row.parentElement.contains(node)&&row.compareDocumentPosition(node)&Node.DOCUMENT_POSITION_FOLLOWING?row.offsetHeight:0;};
+function clearRow(node){const gap=under(node)?node.getBoundingClientRect().top-frame.storeBar.getBoundingClientRect().bottom-12:0;if(gap<0)scrollBy(0,gap);}
+function bring(node){node.scrollIntoView({block:'nearest'});clearRow(node);}
 function clearBars(){
- const {root,toolbar,nav,status,notices,checkout:{place}}=frame,above=toolbar.offsetHeight+storeBar()+(status.dataset.error&&!shown?status.offsetHeight:0),phone=matchMedia('(max-width:760px)').matches,bar=phone?place.offsetHeight:0,below=phone?nav.offsetHeight+bar:0;
+ const {root,toolbar,nav,status,notices,storeBar,checkout:{place}}=frame,stays=notices.hasAttribute('data-stays')?notices.offsetHeight:0,above=toolbar.offsetHeight+(status.dataset.error&&!shown?status.offsetHeight:0),phone=matchMedia('(max-width:760px)').matches,bar=phone?place.offsetHeight:0,below=phone?nav.offsetHeight+bar:0;
  css(root,{paddingBottom:bar?bar+'px':''});
- css(notices,{top:above+'px'});
- css(document.documentElement,{scrollPadding:(above+(notices.hasAttribute('data-stays')?notices.offsetHeight:0)+12)+'px 0 '+(below+12)+'px'});
+ css(notices,{top:above+'px'});css(storeBar,{top:above+stays+'px'});
+ css(document.documentElement,{scrollPadding:(above+stays+12)+'px 0 '+(below+12)+'px'});
 }
 function covered(node){
  const {toolbar,nav,status,notices,checkout:{place}}=frame,box=node.getBoundingClientRect(),phone=matchMedia('(max-width:760px)').matches;
- const top=toolbar.getBoundingClientRect().bottom+storeBar()+(status.dataset.error?status.offsetHeight:0)+(notices.hasAttribute('data-stays')?notices.offsetHeight:0),bottom=innerHeight-(phone?nav.offsetHeight+place.offsetHeight:0);
+ const top=toolbar.getBoundingClientRect().bottom+under(node)+(status.dataset.error?status.offsetHeight:0)+(notices.hasAttribute('data-stays')?notices.offsetHeight:0),bottom=innerHeight-(phone?nav.offsetHeight+place.offsetHeight:0);
  return box.top<top||box.bottom>bottom;
 }
 function uncover(){
- const node=document.activeElement,{main,checkout:{place}}=frame,bar=place.getBoundingClientRect(),box=node.getBoundingClientRect();
+ const node=document.activeElement,{main,storeBar,checkout:{place}}=frame,[bar,row,box]=[place,storeBar,node].map(part=>part.getBoundingClientRect());
  if(!shown&&main.contains(node)&&!place.contains(node)&&place.offsetHeight&&getComputedStyle(place).position==='fixed'&&box.top<bar.bottom&&box.bottom>bar.top)node.scrollIntoView({block:'nearest'});
+ if(!shown&&box.top<row.bottom&&box.bottom>row.top)clearRow(node);
 }
 function beforeDraw(ui){
- shell=ui;drawing=true;
+ shell=ui;drawing=true;closePick(false);
  if(drawn)scrolls.set(drawn,scrollY);
- chipsLeft=document.querySelector('#records .chips')?.scrollLeft||0;
+ chipsLeft=document.querySelector('#records .chips')?.scrollLeft||0;barLeft=document.querySelector('.store-bar')?.scrollLeft||0;
  queueMicrotask(afterDraw);
 }
 function afterDraw(){
@@ -658,6 +830,7 @@ function afterDraw(){
   if(node&&(shown||covered(node)))node.scrollIntoView({block:'nearest'});
  }
  land();keepChips();fitPhotos();keepCheckout();keepDrafts();
+ if(to===from)frame.storeBar.scrollLeft=barLeft;
  if(frame.storeBar.contains(document.activeElement))showChip(frame.storeBar,document.activeElement);
  if(shown)noteView();
 }
@@ -682,11 +855,9 @@ function windowOf(ui){
  return pageOf(ui)==='restaurant'&&S.restaurant&&S.item&&ui.has(T.restaurant)&&ui.has(T.item)?{key:'dish:'+S.item.id,view:dishView,back:[dataKey('item-id',S.item.id),'[data-menu-heading]']}:null;
 }
 function moveParts(inside){
- const {toolbar,main,cart,refresh,status,notices,alert,window:{top,head}}=frame,page=document.documentElement;
+ const {main,status,notices,alert,window:{head}}=frame,page=document.documentElement;
  if(alert.textContent)alert.removeAttribute('role');
  css(page,{scrollbarGutter:inside&&innerWidth>page.clientWidth?'stable':'',overflow:inside?'hidden':''});
- css(cart,{marginRight:inside?refresh.offsetWidth+12+'px':''});
- (inside?top:toolbar).append(refresh);refresh.classList.toggle('quick-action',inside);
  if(inside)head.before(status,notices);else main.prepend(status,notices);
 }
 function showWindow(){
@@ -740,8 +911,7 @@ function pressCart(){
 }
 function buildWindow(){
  const live=el('p',{role:'status',class:'live'}),head=el('div',{class:'window-head'}),body=el('div',{class:'window-body'}),problem=el('p',{role:'alert',class:'form-error'}),foot=el('div',{class:'window-actions'});
- const top=el('div',{class:'window-top'},el('button',{type:'button',class:'plain quick-action','data-action':'close-window','aria-label':'Close',onclick:()=>{if(!running())closeWindow();}},icon('close')),
-  el('span',{class:'window-name'},el('span',{class:'brand-mark','aria-hidden':'true'},'◒'),'Plateway'));
+ const top=el('div',{class:'window-top'},el('button',{type:'button',class:'plain quick-action','data-action':'close-window','aria-label':'Close',onclick:()=>{if(!running())closeWindow();}},icon('close')));
  const root=el('dialog',{class:'window','aria-labelledby':'window-heading'},top,live,head,body,el('section',{class:'window-foot'},problem,foot));
  body.addEventListener('scroll',noteView);body.addEventListener('focusin',noteView);
  let pressed=false;
@@ -766,27 +936,34 @@ function openCheckout(ui){
  done.catch(ui.error);
 }
 function goBack(ui){
+ const id=cartShop()?.id,over=id&&id!==S.restaurant?.id&&running();
  route=null;arrive='[data-action=open-cart]';
  if(S.back==='orders'&&!S.orders.some(o=>o.id===S.orderId))S.orderId=null;
+ if(id&&id!==S.restaurant?.id)Object.assign(S,{restaurantId:id,restaurant:S.cartRestaurant,menu:S.cartMenu,itemId:null,item:null,draft:null});
  if(S.back==='restaurants'&&!S.restaurant)S.restaurantId=null;
  ui.navigate(S.back).catch(ui.error);
+ if(over&&!S.busy){want({restaurantId:id,itemId:null,draft:null});ui.refresh().catch(ui.error);}
 }
-const backText=()=>'Back to '+(S.back==='orders'?S.orderId&&S.orders.some(o=>o.id===S.orderId)?'order':'orders':S.back==='account'?'account':S.restaurant?.name||'restaurants');
+const cartShop=()=>S.back==='restaurants'&&S.cart?.lines.length&&S.cartRestaurant?.id===S.cart.restaurant_id?S.cartRestaurant:null;
+const backText=()=>'Back to '+(S.back==='orders'?S.orderId&&S.orders.some(o=>o.id===S.orderId)?'order':'orders':S.back==='account'?'account':(cartShop()||S.restaurant)?.name||'restaurants');
+const PRICE_NOTE='Its menus and prices were observed on real store pages and on archived copies of them, with four exceptions: four dishes had no printed price, seventeen dishes were priced at some point only in a two-for offer, 39 dishes only with Pickup chosen, and six dishes have invented prices for part of the time (seven changes). Other prices before a store’s first page are carried back from it.';
+const ABOUT='Plateway is a fictional delivery service. Its restaurant names, allergens, options, orders and people are invented. '+PRICE_NOTE;
 function buildFooter(){
  const go=id=>()=>{if(S.busy||!shell)return;route=null;Object.assign(S,CLOSED.restaurants,CLOSED.orders);forget();arrive='[data-page-heading]';if(!across(shell,id))shell.navigate(id).catch(shell.error);};
  return el('footer',{class:'site-foot',hidden:true},el('div',{class:'foot-links'},...MENU.map(item=>el('button',{type:'button',class:'link quick-action','data-footer':item.id,onclick:go(item.id)},item.label))),
-  el('p',{},'Plateway is a fictional delivery service. Its restaurants, dishes and orders aren’t real.'));
+  el('p',{},ABOUT));
 }
 function buildFrame(app){
  const one=selector=>{const found=app.querySelectorAll(selector);if(found.length!==1)throw Error('Plateway needs one '+selector+' from the shared client, but found '+found.length+'.');return found[0];};
  const [brand,search,refresh,nav,status,records,detail,dialog]=['.brand','.toolbar input[type=search]','.toolbar button','nav','#status','#records','.detail','dialog'].map(one);
  const back=el('button',{type:'button',class:'plain','data-action':'go-back',hidden:true,onclick:()=>goBack(shell)},icon('back'),el('span'));
- const where=el('select',{class:'where','aria-label':'Deliver to','data-field':'search-address',hidden:true,onchange:()=>{scrolls.delete('restaurants');choose(shell,{addressId:where.value,...CLOSED.restaurants});}});
+ const where=picker({label:'Deliver to',options:[],value:null,className:'where',attrs:{'data-field':'search-address'},lead:()=>icon('pin'),pick:value=>{scrolls.delete('restaurants');choose(shell,{addressId:value,...CLOSED.restaurants});}});
+ where.root.hidden=true;
  const cart=el('button',{type:'button',class:'primary cart-button','data-action':'open-cart',hidden:true,onclick:pressCart},icon('cart'),el('span'));
- const toolbar=el('header',{class:'toolbar'},back,brand,el('div',{class:'search'},icon('search'),search),where,cart,refresh);
+ const toolbar=el('header',{class:'toolbar'},back,brand,el('div',{class:'search'},icon('search'),search),where.root,cart,refresh);
  const banner=el('div'),alert=el('p',{role:'alert',class:'form-error'}),flash=el('div'),notices=el('div',{class:'notices'},banner,alert,flash),live=el('p',{role:'status',class:'live'});
- const checkout=buildCheckout(),main=el('main',{},status,notices,live,records,detail,checkout.root),parts=buildWindow(),footer=buildFooter(),storeBar=el('div',{class:'store-bar',role:'navigation','aria-label':'Menu sections',hidden:true}),root=el('div',{class:'frame'},toolbar,nav,storeBar,main,footer,parts.root);
- refresh.className='plain';detail.removeAttribute('aria-label');
+ const checkout=buildCheckout(),main=el('main',{},status,notices,live,records,detail,checkout.root),parts=buildWindow(),footer=buildFooter(),storeBar=el('div',{class:'store-bar',role:'navigation','aria-label':'Menu sections',hidden:true}),root=el('div',{class:'frame'},toolbar,nav,main,footer,parts.root);
+ refresh.className='plain refresh';refresh.replaceChildren(icon('refresh'));refresh.setAttribute('aria-label','Refresh');refresh.title='Refresh';detail.removeAttribute('aria-label');
  refresh.addEventListener('click',()=>{if(!S.busy&&!S.undo)S.flash=null;},true);
  nav.addEventListener('click',event=>{
   const link=event.target.closest('button:enabled');if(!link)return;
@@ -800,19 +977,21 @@ function buildFrame(app){
  });
  app.replaceChildren(root,dialog);
  watchFocus(app);
- records.addEventListener('focusin',({target})=>{const row=target.closest('.chips,.again');if(row)showChip(row,shownPart(target));});
- storeBar.addEventListener('focusin',({target})=>showChip(storeBar,target));
+ let pressing=false;
+ for(const [type,down] of [['pointerdown',true],['pointerup',false],['pointercancel',false]])document.addEventListener(type,()=>{pressing=down;},true);
+ records.addEventListener('focusin',({target})=>{const row=target.closest('.chips,.again');if(row&&!pressing)showChip(row,shownPart(target));});
+ storeBar.addEventListener('focusin',({target})=>{if(!pressing)showChip(storeBar,target);});
+ detail.addEventListener('focusin',({target})=>{if('keys' in document.body.dataset)clearRow(target);});
  addEventListener('resize',()=>{clearBars();fitPhotos();inView?.scrollIntoView({block:'nearest'});uncover();keepInView();});
- new MutationObserver(()=>{if(app.getAttribute('aria-busy')==='false')settled();}).observe(app,{attributeFilter:['aria-busy']});
+ new MutationObserver(()=>{const loading=app.getAttribute('aria-busy')==='true';holdControls(loading);if(!loading)settled();}).observe(app,{attributeFilter:['aria-busy']});
  return {app,root,toolbar,storeBar,nav,main,footer,status,notices,banner,alert,flash,live,records,detail,back,where,cart,refresh,checkout,window:parts};
 }
 function drawFrame(ui){
  const page=pageOf(ui),{root,nav,records,detail,back,where,cart,storeBar,footer}=frame,counted=ui.has(T.cart),count=cartCount(),r=S.restaurant;
  if(drawn&&pageKey(ui)!==drawn)scrollTo(0,0);
- root.dataset.page=page;footer.hidden=false;const sections=page==='restaurant'&&r?sectionsOf(S.menu):[],left=storeBar.scrollLeft;
- storeBar.hidden=sections.length<2;
- storeBar.replaceChildren(...sections.map(({name})=>button(name,()=>jump(name),{class:'chip','data-jump':name})));
- storeBar.scrollLeft=left;
+ root.dataset.page=page;footer.hidden=false;const sections=page==='restaurant'&&r?sectionsOf(S.menu):[];
+ storeBar.hidden=sections.length<2||!sections.some(({name})=>dishesShown(name));
+ storeBar.replaceChildren(...sections.map(({name})=>button(name,()=>jump(name),{class:'chip','data-jump':name,hidden:!dishesShown(name)})));
  records.hidden=!MENU.some(item=>item.id===page);detail.hidden=['restaurants','orders','checkout'].includes(page);
  for(const [i,link] of [...nav.children].entries()){
   if(!MENU[i]){link.remove();continue;}
@@ -820,7 +999,7 @@ function drawFrame(ui){
  }
  back.hidden=page!=='checkout';back.lastChild.textContent=backText();
  frame.toolbar.querySelector('input[type=search]').placeholder=['orders','order'].includes(page)?'Search orders by restaurant':'Search restaurants and dishes';
- where.hidden=!S.account.addresses.length;where.replaceChildren(...S.account.addresses.map(a=>el('option',{value:a.id},a.label+' — '+a.line1)));where.value=(S.want||S).addressId||S.addressId||'';
+ where.root.hidden=!S.account.addresses.length;where.set(S.account.addresses.map(a=>({value:a.id,text:a.label+' — '+a.line1})),(S.want||S).addressId||S.addressId||'');
  cart.hidden=false;cart.lastChild.hidden=!counted;cart.lastChild.textContent=counted?count:'';cart.setAttribute('aria-label',counted?'Cart ('+count+')':'Cart');
  if(counted)cart.setAttribute('aria-haspopup','dialog');else cart.removeAttribute('aria-haspopup');
  drawWindow(ui);drawCheckout(ui);drawMessages(ui);
@@ -1131,10 +1310,10 @@ async function readOnce(shell,target){
  const account=await ui.call(T.account,{});N.version=account.version;N.account=account;
  N.addressId=account.addresses.some(a=>a.id===W.addressId)?W.addressId:account.addresses[0]?.id||null;
  N.cart=await read(ui,T.cart,{},{restaurant_id:null,lines:[],subtotal_cents:0});
- N.cartRestaurant=N.cart.restaurant_id?(await read(ui,T.restaurant,{restaurant_id:N.cart.restaurant_id}))?.restaurant||null:null;
+ const own=N.cart.restaurant_id?await read(ui,T.restaurant,{restaurant_id:N.cart.restaurant_id}):null;N.cartRestaurant=own?.restaurant||null;N.cartMenu=own?.menu||[];
  N.orders=(await read(ui,T.orders,{},{orders:[]})).orders;
  const all=N.addressId?(await read(ui,T.search,{address_id:N.addressId},{restaurants:[]})).restaurants:[];
- N.cuisines=[...new Set(all.flatMap(r=>r.cuisines))].sort();N.cuisine=N.cuisines.includes(W.cuisine)?W.cuisine:'';
+ N.all=all;N.cuisines=[...new Set(all.flatMap(r=>r.cuisines))].sort();N.cuisine=N.cuisines.includes(W.cuisine)?W.cuisine:'';
  const text=N.text=searchText(),args={address_id:N.addressId,...(text?{text}:{}),...(N.cuisine?{cuisine:N.cuisine}:{})};
  N.restaurants=N.addressId&&(text||N.cuisine)?(await read(ui,T.search,args,{restaurants:[]})).restaurants:all;
  const detail=W.restaurantId&&ID.test(W.restaurantId)?await read(ui,T.restaurant,{restaurant_id:W.restaurantId}):null;
@@ -1156,6 +1335,8 @@ async function readOnce(shell,target){
   const r=summary.id===N.orderId&&N.order?{status:'ok',value:{order:N.order}}:await extra(ui,T.order,{order_id:summary.id});
   N.again.push({summary,order:r.status==='ok'?r.value.order:null,failed:r.status!=='ok'});
  }
+ const [busy]=activeOrders(N.orders);N.activeOrder=null;
+ if(busy&&!N.text&&!N.cuisine&&ui.has(T.order)){const r=busy.id===N.orderId&&N.order?{status:'ok',value:{order:N.order}}:await extra(ui,T.order,{order_id:busy.id});N.activeOrder=r.status==='ok'?r.value.order:null;}
  const homeIds=N.text||N.cuisine?[]:[...activeOrders(N.orders).slice(0,1),...N.again.map(a=>a.summary)].map(o=>o.restaurant_id);
  N.places=await places(ui,[...homeIds,...N.orders.map(o=>o.restaurant_id)]);
  N.orderFilters={...NO_FILTER,...W.orderFilters};N.orderRows=null;
@@ -1235,13 +1416,21 @@ function dishPrice(item,ids,quantity){
  }
  return {unit,total:unit*quantity,exact};
 }
-function lineFields(quantity,label,changed){
- const q=el('select',{'aria-label':'Quantity','data-field':'quantity'});for(let i=1;i<=10;i++)q.append(el('option',{value:String(i)},String(i)));q.value=String(quantity);
+function stepper(quantity,changed){
+ let n=Math.min(10,Math.max(1,Number(quantity)||1));
+ const count=el('output',{'data-field':'quantity','aria-live':'polite'}),less=el('button',{type:'button','aria-label':'Decrease quantity','data-step':'-1'},icon('minus')),more=el('button',{type:'button','aria-label':'Increase quantity','data-step':'1'},icon('plus'));
+ const show=()=>{count.textContent=String(n);count.dataset.value=String(n);less.setAttribute('aria-disabled',String(n<=1));more.setAttribute('aria-disabled',String(n>=10));};
+ for(const b of [less,more])b.addEventListener('click',()=>{const next=Math.min(10,Math.max(1,n+Number(b.dataset.step)));if(next===n||S.busy)return;n=next;show();changed();});
+ show();
+ return {element:el('div',{class:'stepper',role:'group','aria-label':'Quantity'},less,count,more),value:()=>n};
+}
+function lineFields(quantity,label,changed,inline=false){
+ const steps=stepper(quantity,changed);
  const count=el('small',{'data-counter':'label'}),l=el('input',{type:'text','aria-label':'Label on the receipt','data-field':'label',maxlength:'80',placeholder:'Optional, for example who it is for'});
  const show=()=>{count.textContent=points(l.value)+' / '+LABEL_MAX+' characters';count.dataset.over=String(points(l.value)>LABEL_MAX);};
- l.value=label||'';show();l.addEventListener('input',()=>{show();changed();});q.addEventListener('change',()=>changed());
- const element=el('div',{class:'fields line-fields'},el('label',{class:'field'},el('span',{},'Quantity'),q),el('label',{class:'field'},el('span',{},'Label on the receipt'),l,count));
- return {element,quantity:()=>Number(q.value),label:()=>l.value.trim()||null,raw:()=>l.value,problem:()=>points(l.value.trim())>LABEL_MAX?'Labels are limited to '+LABEL_MAX+' characters.':null};
+ l.value=label||'';show();l.addEventListener('input',()=>{show();changed();});
+ const element=el('div',{class:'fields line-fields'},inline?el('div',{class:'field'},el('span',{},'Quantity'),steps.element):null,el('label',{class:'field'},el('span',{},'Label on the receipt'),l,count));
+ return {element,stepper:inline?null:steps.element,quantity:()=>steps.value(),label:()=>l.value.trim()||null,raw:()=>l.value,problem:()=>points(l.value.trim())>LABEL_MAX?'Labels are limited to '+LABEL_MAX+' characters.':null};
 }
 
 const SORTS=[['returned','Name'],['rating','Rating'],['time','Delivery time'],['fee','Delivery fee']];
@@ -1267,21 +1456,19 @@ function againCandidates(orders){
  return orders.map((o,i)=>[Date.parse(o.delivered_at),i,o]).filter(([at,,o])=>o.status==='delivered'&&Number.isFinite(at)).sort((a,b)=>b[0]-a[0]||a[1]-b[1]).map(entry=>entry[2])
   .filter(o=>!seen.has(o.restaurant_id)&&seen.add(o.restaurant_id)).slice(0,3);
 }
-const rating=r=>r.rating.average.toFixed(1)+' ★ ('+r.rating.count+')';
+const rating=r=>r.rating?r.rating.average.toFixed(1)+' ★ ('+r.rating.count+')':'No ratings yet';
 const stateText=r=>r.status==='paused'?'Paused':'Closed now';
 function shownRestaurants(rows,{sort,openNow}){
  const list=openNow?rows.filter(r=>r.status==='open'):[...rows];
- const key={rating:r=>-r.rating.average,time:r=>r.status==='open'?r.estimate_minutes:Infinity,fee:r=>r.delivery_fee_cents}[sort];
+ const key={rating:r=>r.rating?-r.rating.average:Infinity,time:r=>r.status==='open'?r.estimate_minutes:Infinity,fee:r=>r.delivery_fee_cents}[sort];
  return key?list.map((r,i)=>[key(r),i,r]).sort((a,b)=>a[0]-b[0]||a[1]-b[1]).map(entry=>entry[2]):list;
 }
 function redraw(ui){if(!S.busy){S.flash=null;ui.navigate(ui.section).catch(ui.error);}}
 function listControls(ui){
- const chip=(value,label)=>button(label,()=>choose(ui,{cuisine:S.cuisine===value?'':value}),{class:'chip','data-cuisine':value,'aria-pressed':String(S.cuisine===value)});
- const sort=el('select',{'aria-label':'Sort','data-field':'sort'},...SORTS.map(([value,label])=>el('option',{value},label)));
- sort.value=S.sort;sort.addEventListener('change',()=>{S.sort=sort.value;redraw(ui);});
+ const chip=(value,label)=>button([art(value||'all'),label],()=>choose(ui,{cuisine:S.cuisine===value?'':value}),{class:'chip','data-cuisine':value,'aria-pressed':String(S.cuisine===value)});
+ const sort=picker({label:'Sort',options:SORTS.map(([value,text])=>({value,text})),value:S.sort,attrs:{'data-field':'sort',disabled:S.busy?'':false},text:o=>'Sort: '+o.text,on:o=>o.value!=='returned',pick:value=>{S.sort=value;redraw(ui);}});
  return el('div',{class:'filters'},el('div',{class:'chips',role:'group','aria-label':'Cuisine'},chip('','All cuisines'),...S.cuisines.map(c=>chip(c,c[0].toUpperCase()+c.slice(1)))),
-  el('div',{class:'chips'},button('Open now',()=>{S.openNow=!S.openNow;redraw(ui);},{class:'chip','data-open-now':'true','aria-pressed':String(S.openNow)}),
-   el('label',{class:'pill'+(S.sort==='returned'?'':' on')},'Sort:',sort)));
+  el('div',{class:'chips'},button('Open now',()=>{S.openNow=!S.openNow;redraw(ui);},{class:'chip','data-open-now':'true','aria-pressed':String(S.openNow)}),sort.root));
 }
 function restaurantCard(ui,r){
  const pick=ui.has(T.restaurant)?()=>choose(ui,{restaurantId:r.id,itemId:null,draft:null}):null,open=r.status==='open';
@@ -1295,24 +1482,24 @@ function home(ui){
  if(S.text||S.cuisine||!ui.has(T.orders))return null;
  const active=activeOrders(S.orders),again=AGAIN.every(name=>ui.has(name))?S.again:[];
  if(!active.length&&!again.length)return null;
- const [o]=active,more=active.length-1,info=o&&S.places?.[o.restaurant_id];
+ const [o]=active,more=active.length-1;
  return el('div',{'data-home':'true'},o?el('section',{class:'section','data-home-block':'active'},el('h2',{},more?'Active orders':'Active order'),
   withPhoto(el('div',{class:'active','data-home-order':o.id},el('div',{},el('h3',{},STATUS[o.status]),el('p',{class:'note'},o.restaurant_name+' · Estimated '+soon(o.estimated_delivery_at))),stageBar(o),
    el('div',{class:'actions'},button('Open order',()=>openOrder(ui,o.id),{'data-action':'open-order','data-home-order':o.id}),
-    more?button(more+' more active',()=>{if(S.busy)return;route=null;Object.assign(S,CLOSED.orders,{error:null,flash:null,orderFilters:{...NO_FILTER},orderRows:null});scrolls.delete('orders');ui.navigate('orders').catch(ui.error);},{class:'link','data-action':'more-active'}):null)),info?.status==='ok'?photo('restaurant',info.restaurant):null)):null,
-  again.length?el('section',{class:'section','data-home-block':'again'},el('h2',{},'Order again'),el('div',{class:'again'},...again.map(entry=>againCard(ui,entry)))):null);
+    more?button(more+' more active',()=>{if(S.busy)return;route=null;Object.assign(S,CLOSED.orders,{error:null,flash:null,orderFilters:{...NO_FILTER},orderRows:null});scrolls.delete('orders');ui.navigate('orders').catch(ui.error);},{class:'link','data-action':'more-active'}):null)),orderPhoto(S.activeOrder?.id===o.id?S.activeOrder:null))):null,
+  again.length?el('section',{class:'section','data-home-block':'again'},el('h2',{},'Reorder'),el('div',{class:'again'},...again.map(entry=>againCard(ui,entry)))):null);
 }
 const againShown=(ui,id)=>pageOf(ui)==='restaurants'&&!S.text&&!S.cuisine&&ui.has(T.orders)&&AGAIN.every(name=>ui.has(name))&&S.again.some(a=>a.summary.id===id&&a.order&&!a.failed);
 function againCard(ui,{summary:s,order:o,failed}){
- const scope='again:'+s.id,info=S.places?.[s.restaurant_id],heading=el('h3',{id:'again-'+s.id,tabindex:'-1','data-again-heading':s.id},s.restaurant_name);
+ const scope='again:'+s.id,heading=el('h3',{id:'again-'+s.id,tabindex:'-1','data-again-heading':s.id},s.restaurant_name);
  const card=el('article',{'data-again-order':s.id,'aria-labelledby':'again-'+s.id},heading,el('small',{},'Delivered '+day(s.delivered_at)));
- withPhoto(card,info?.status==='ok'?photo('restaurant',info.restaurant):null);
+ withPhoto(card,orderPhoto(o));
  if(failed||!o){card.append(extraError(scope,'The details of this order could not be loaded.'));return card;}
  const live=o.lines.filter(l=>!l.removed),epoch=S.version?.epoch,shown=shownCart(),other=S.cart.lines.length&&S.cart.restaurant_id&&S.cart.restaurant_id!==o.restaurant_id;
  card.append(el('p',{},live.map(l=>l.quantity+' × '+l.name).join(', ')));
  if(live.length&&other)card.append(el('p',{class:'note','data-conflict':'again'},'Your cart has dishes from '+(S.cartRestaurant?.name||'another restaurant')+', and a cart holds one restaurant’s dishes. Clear the cart first, then reorder.'),
   ui.has(T.remove)?button('Clear cart',()=>clearCart(ui,scope,o.restaurant_id,shown,fresh=>dishesWorthClearing(ui,o,epoch,fresh)),{'data-action':'clear-cart','data-home-order':s.id}):null);
- else if(live.length)card.append(button(adding===scope?ADDING:'Order again',()=>reorder(ui,o,scope,epoch),{'data-action':'order-again','data-home-order':s.id,'aria-label':adding===scope?null:'Order again from '+s.restaurant_name,'aria-busy':adding===scope?'true':null}));
+ else if(live.length)card.append(button(adding===scope?ADDING:'Reorder',()=>reorder(ui,o,scope,epoch),{'data-action':'order-again','data-home-order':s.id,'aria-label':adding===scope?null:'Reorder from '+s.restaurant_name,'aria-busy':adding===scope?'true':null}));
  const alert=alertFor(scope);if(alert)card.append(alert);
  if(S.flash&&S.flashScope===scope&&S.flashSection===ui.section)card.append(el('div',{class:'flash'},el('p',{tabindex:'-1','data-flash':'true'},S.flash)));
  return card;
@@ -1323,15 +1510,18 @@ function openOrder(ui,id){
  ui.refresh().then(()=>{if(S.orderId===id&&!S.want)return ui.navigate('orders');}).catch(ui.error);
 }
 function restaurantList(ui){
+ menuFind={id:null,q:''};
  const searching=!!(S.text||S.cuisine),place=S.account.addresses.find(a=>a.id===S.addressId)?.label||'this address';
  if(!ui.has(T.search))return el('div',{class:'browse'},home(ui),el('section',{class:'section'},pageHeading('Restaurants'),unavailable('Restaurant search')));
  const shown=shownRestaurants(S.restaurants,S),count=shown.length;
  const sentence=(searching?count+' matching':count)+(S.openNow?' open':'')+' restaurant'+(count===1?'':'s')+' deliver'+(count===1?'s':'')+' to '+place+'.';
  const list=el('div',{class:'cards','data-list':'restaurants'},...shown.map(r=>restaurantCard(ui,r)));
- if(!count)list.append(el('div',{class:'empty'},el('h3',{},'No restaurants found'),el('p',{},S.restaurants.length&&S.openNow?'None of these restaurants is taking orders now. Turn off “Open now” to see them.':searching?'Try a different search or cuisine.':'No restaurant delivers to this address.')));
+ const others=searching&&!S.restaurants.length?shownRestaurants(S.all||[],{...S,openNow:false}):[];
+ if(!count)list.append(el('div',{class:'empty'},el('h3',{},'No restaurants found'),el('p',{},S.restaurants.length&&S.openNow?'None of these restaurants is taking orders now. Turn off “Open now” to see them.':others.length?'Try a different search or cuisine, or choose one of the restaurants below.':searching?'Try a different search or cuisine.':'No restaurant delivers to this address.')));
+ const more=others.length?el('section',{class:'section','aria-labelledby':'other-restaurants'},el('h3',{id:'other-restaurants'},'Restaurants that deliver to '+place),el('div',{class:'cards','data-list':'other-restaurants'},...others.map(r=>restaurantCard(ui,r)))):null;
  const head=searching&&count?[pageHeading(sentence)]:[pageHeading('Restaurants'),count?el('p',{class:'note'},sentence):null];
  if(searching&&count)head[0].dataset.deliveryNote='true';else if(count)head[1].dataset.deliveryNote='true';
- return el('div',{class:'browse'},listControls(ui),home(ui),el('section',{class:'section results'},...head,ui.has(T.restaurant)?null:el('p',{class:'note'},'Restaurant details are not allowed by the current policy.'),list));
+ return el('div',{class:'browse'},listControls(ui),home(ui),el('section',{class:'section results'},...head,ui.has(T.restaurant)?null:el('p',{class:'note'},'Restaurant details are not allowed by the current policy.'),list),more);
 }
 function statusLine(r){
  if(r.status==='open'){const c=closingTime(r);return 'Open now'+(c==='never'?' · open around the clock':c?' · closes at '+c:'');}
@@ -1348,7 +1538,7 @@ function hoursBlock(r){
 function dishView(ui){
  const item=S.item,draft=S.draft?.item_id===item.id?S.draft:{option_ids:[],quantity:1,label:''},{problem}=frame.window;
  const save=()=>{S.draft={item_id:item.id,option_ids:options.value(),quantity:fields.quantity(),label:fields.raw()};keepDrafts();};
- const check=()=>options.problem()||fields.problem(),local=settler(problem,check),changed=()=>{save();showPrice();local.settle();};
+ const check=()=>options.problem()||fields.problem(),local=settler(problem,check),changed=()=>{save();showPrice();showPicture();local.settle();};
  const options=optionEditor(item,draft.option_ids,changed),fields=lineFields(draft.quantity,draft.label,changed);
  const submit=()=>{
   const message=check();
@@ -1360,21 +1550,26 @@ function dishView(ui){
  };
  const incompatible=S.cart.lines.length&&S.cart.restaurant_id&&S.cart.restaurant_id!==item.restaurant_id,conflict=incompatible&&item.available&&ui.has(T.add);
  const price=el('p',{class:'price','data-price':item.id}),add=ui.has(T.add)&&item.available&&!incompatible?button('Add to cart',submit,{class:'primary','data-action':'add-to-cart'}):null;
- function showPrice(){const p=dishPrice(item,options.value(),fields.quantity());price.replaceChildren(...(p.exact?[]:['From ']),el('strong',{},money(p.unit)),' each');if(add)add.textContent=p.exact?'Add to cart · '+money(p.total):'Add to cart';}
- showPrice();showError(problem,errorFor('dish'));
- return {heading:[],content:el('article',{'data-dish':item.id},el('h2',{id:'window-heading','data-window-heading':'true',tabindex:'-1'},item.name),el('p',{class:'note'},item.description),
-  photo('dish',{id:item.id,name:item.name,restaurant_id:item.restaurant_id}),el('p',{class:'note'},'Allergens: '+(allergenText(item.allergens)||'None declared')),
-  S.restaurant.status!=='open'?el('p',{class:'note'},'This restaurant is not taking orders right now; you can add dishes and schedule the delivery for when it is open.'):null,options.element,fields.element),
+ function showPicture(){const ref={id:item.id,name:item.name,restaurant_id:item.restaurant_id,options:options.value()},old=article.querySelector(':scope>img');if(!photoEntry('dish',ref))old?.remove();else if(!old)declared.before(photo('dish',ref));}
+ function showPrice(){if(unpriced(item)){price.replaceChildren(el('strong',{},NO_PRICE));return;}const p=dishPrice(item,options.value(),fields.quantity());price.replaceChildren(...(p.exact?[]:['From ']),el('strong',{},money(p.unit)),' each');if(add)add.textContent=p.exact?'Add to cart · '+money(p.total):'Add to cart';}
+ const declared=el('p',{class:'note'},'Allergens: '+(allergenText(item.allergens)||'None declared')),article=el('article',{'data-dish':item.id},el('h2',{id:'window-heading','data-window-heading':'true',tabindex:'-1'},item.name),about(item)?el('p',{class:'note'},about(item)):null,
+  declared,
+  S.restaurant.status!=='open'?el('p',{class:'note'},'This restaurant is not taking orders right now; you can add dishes and schedule the delivery for when it is open.'):null,options.element,fields.element);
+ showPrice();showPicture();showError(problem,errorFor('dish'));
+ return {heading:[],content:article,
  actions:[conflict?el('p',{class:'note','data-conflict':'dish'},'Your cart has dishes from '+(S.cartRestaurant?.name||'another restaurant')+', and a cart holds one restaurant’s dishes. Clear the cart first, then add this dish.'):null,
-  price,item.available?null:el('p',{class:'form-error'},'Sold out right now.'),
+  price,
   conflict&&ui.has(T.remove)?button('Clear cart',()=>clearCart(ui,'dish',item.restaurant_id,shownCart(),async()=>{const it=(await read(ui,T.item,{item_id:item.id}))?.item;return it?.available?null:item.name+' is not available now, so your cart was left as it is.';}),{'data-action':'clear-cart'}):null,
-  add].filter(Boolean)};
+  el('div',{class:'buy'},fields.stepper,add||(item.available?null:el('p',{class:'form-error'},unpriced(item)?'This dish can’t be ordered.':'Sold out right now.')))].filter(Boolean)};
 }
+const NO_PRICE='Price unavailable',NO_TEXT='No description on the menu.';
+const unpriced=dish=>!dish.available&&dish.price_cents===0&&!/^free\b/i.test(dish.section??S.menu.find(d=>d.id===dish.id)?.section);
+const about=dish=>dish.description===NO_TEXT?'':dish.description;
 function dishCard(ui,d,r){
- const pick=ui.has(T.item)?()=>choose(ui,{itemId:d.id}):null,facts=[allergenText(d.allergens),d.has_options?'Options available':''].filter(Boolean).join(' · ');
+ const pick=ui.has(T.item)?()=>choose(ui,{itemId:d.id}):null,facts=[allergenText(d.allergens),d.has_options?'Options available':''].filter(Boolean).join(' · '),gone=!d.available&&!unpriced(d);
  const node=el(pick?'button':'div',{...(pick?{type:'button',onclick:pick,disabled:S.busy?'':false,'aria-haspopup':'dialog'}:{}),class:'dish'+(pick?' quick-action':'')+(d.available?'':' out'),'data-item-id':d.id},
-  el('span',{class:'dish-text'},el('strong',{class:'record-title'},d.name),d.description?el('span',{class:'dish-about'},d.description):null,el('span',{class:'dish-price'},money(d.price_cents)),
-   d.available&&!facts?null:el('span',{class:'dish-facts'},d.available?null:el('b',{},'Sold out'),d.available||!facts?'':' · ',facts)));
+  el('span',{class:'dish-text'},el('strong',{class:'record-title'},d.name),about(d)?el('span',{class:'dish-about'},about(d)):null,el('span',{class:'dish-price'},unpriced(d)?NO_PRICE:money(d.price_cents)),
+   !gone&&!facts?null:el('span',{class:'dish-facts'},gone?el('b',{},'Sold out'):null,gone&&facts?' · ':'',facts)));
  const image=photo('dish',{id:d.id,name:d.name,restaurant_id:r.id});
  if(image)node.append(image);
  return node;
@@ -1390,6 +1585,31 @@ function sectionsOf(menu){
  for(const d of menu){const name=typeof d.section==='string'&&d.section.trim()?d.section.trim():'Other dishes';if(!groups.has(name))groups.set(name,[]);groups.get(name).push(d);}
  return [...groups].map(([name,dishes])=>({name,dishes}));
 }
+let menuFind={id:null,q:''};
+const dishesShown=name=>menuFind.id!==S.restaurant?.id||sectionsOf(S.menu).find(s=>s.name===name)?.dishes.some(d=>dishFits(d,fold(menuFind.q.trim())));
+const fold=text=>String(text||'').normalize('NFD').replace(/\p{M}/gu,'').toLowerCase();
+const dishFits=(d,q)=>!q||fold(d.name).includes(q)||fold(about(d)).includes(q);
+function findInMenu(root){
+ const q=fold(menuFind.q.trim()),names=new Set();
+ for(const section of root.querySelectorAll('.menu-section')){
+  let hits=0;
+  for(const card of section.querySelectorAll('[data-item-id]')){const d=S.menu.find(m=>m.id===card.dataset.itemId),on=!d||dishFits(d,q);card.hidden=!on;if(on)hits+=1;}
+  section.hidden=!hits;if(hits)names.add(section.querySelector('[data-menu-section]').dataset.menuSection);
+ }
+ for(const b of [...root.querySelectorAll('.menu-nav [data-jump]'),...frame.storeBar.querySelectorAll('[data-jump]')])b.hidden=!names.has(b.dataset.jump);
+ if(frame.storeBar.childElementCount)frame.storeBar.hidden=frame.storeBar.childElementCount<2||!names.size;
+ const none=root.querySelector('.menu-none'),clear=root.querySelector('[data-action=clear-menu-search]');
+ if(none)none.textContent=q&&!names.size?'No dishes match “'+menuFind.q.trim()+'” at '+S.restaurant.name+'.':'';
+ if(clear)clear.hidden=!menuFind.q;
+}
+function menuSearch(r){
+ const label='Search '+r.name,box=el('input',{type:'search','aria-label':label,placeholder:label,'data-field':'menu-search',autocomplete:'off'});
+ box.value=menuFind.q;
+ const run=()=>{menuFind.q=box.value;const store=box.closest('article');if(store)findInMenu(store);};
+ box.addEventListener('input',run);box.addEventListener('search',run);
+ const clear=el('button',{type:'button',class:'plain','data-action':'clear-menu-search','aria-label':'Clear search',title:'Clear search',onclick:()=>{box.value='';run();box.focus();}},icon('close'));
+ return [el('div',{class:'menu-find',role:'search','aria-label':'Menu'},icon('search'),box,clear),el('p',{class:'menu-none',role:'status','data-menu-none':'true'})];
+}
 function jump(name){
  const head=frame.detail.querySelector(dataKey('menu-section',name));
  if(!head)return;
@@ -1398,22 +1618,26 @@ function jump(name){
 function restaurantView(ui){
  if(!S.restaurant)return missing(ui,'restaurant');
  const r=S.restaurant,open=r.status==='open',address=S.account.addresses.find(a=>a.id===S.addressId),serves=!!address&&estimateFor(r,address.id)!=null,estimate=open&&serves?estimateFor(r,address.id):null;
- const clockIcon=()=>{const node=icon('clock');node.classList.add('clock');return node;};
- const menu=el('div',{class:'sections','data-list':'menu'},...sectionsOf(S.menu).map(({name,dishes},i)=>el('section',{class:'menu-section','aria-labelledby':'menu-section-'+i},
+ const clockIcon=()=>{const node=icon('clock');node.classList.add('clock');return node;},sections=sectionsOf(S.menu);
+ if(menuFind.id!==r.id)menuFind={id:r.id,q:''};
+ const menu=el('div',{class:'sections','data-list':'menu'},...sections.map(({name,dishes},i)=>el('section',{class:'menu-section','aria-labelledby':'menu-section-'+i},
   el('h4',{id:'menu-section-'+i,class:'section-head',tabindex:'-1','data-menu-section':name},name),el('div',{class:'menu'},...dishes.map(d=>dishCard(ui,d,r))))));
  const banner=photo('restaurant',r);
  if(banner)banner.classList.add('hero');
  const tile=(attrs,value,label)=>el('div',attrs,el('strong',{},value),el('small',{},label));
- return el('article',{class:'store','data-restaurant':r.id},el('p',{class:'crumb'},button([icon('back'),'All restaurants'],()=>backToList(ui,dataKey('restaurant-id',r.id)),{class:'link','data-action':'all-restaurants'})),
+ const view=el('article',{class:'store','data-restaurant':r.id},el('p',{class:'crumb'},button([icon('back'),'All restaurants'],()=>backToList(ui,dataKey('restaurant-id',r.id)),{class:'link','data-action':'all-restaurants'})),
   banner,open?null:el('p',{class:'notice','data-status-line':r.status},clockIcon(),el('span',{},statusLine(r))),pageHeading(r.name),
   el('div',{class:'store-grid'},
-   el('section',{class:'info','aria-labelledby':'about-'+r.id},el('h3',{id:'about-'+r.id},'About this restaurant'),
+   el('div',{class:'store-side'},el('section',{class:'info','aria-labelledby':'about-'+r.id},el('h3',{id:'about-'+r.id},'About this restaurant'),
     open?el('p',{class:'open-line','data-status-line':'open'},clockIcon(),el('span',{},statusLine(r))):null,
     el('p',{},rating(r)+' · ',el('span',{class:'cuisines'},r.cuisines.join(', '))),hoursBlock(r)),
+    sections.length<2?null:el('div',{class:'menu-nav',role:'navigation','aria-label':'Menu sections'},el('h4',{},'Full menu'),...sections.map(({name})=>button(name,()=>jump(name),{'data-jump':name})))),
    el('div',{class:'store-main'},
     el('div',{class:'tiles'},address?tile({class:'to',...(serves?{}:{'data-unserved':address.id})},(serves?'Deliver to ':'Doesn’t deliver to ')+address.label,address.line1):null,!address||serves?tile({'data-restaurant-fee':String(r.delivery_fee_cents)},money(r.delivery_fee_cents),'delivery fee'):null,
      estimate!=null?tile({'data-restaurant-estimate':String(estimate)},'about '+estimate+' min','estimate'):null),
-    el('h3',{class:'menu-head','data-menu-heading':'true',tabindex:'-1'},'Menu'),ui.has(T.item)?null:el('p',{class:'kicker'},'Dish details and adding to the cart are not allowed by the current policy.'),menu)));
+    el('h3',{class:'menu-head','data-menu-heading':'true',tabindex:'-1'},'Menu'),S.menu.length?menuSearch(r):null,ui.has(T.item)?null:el('p',{class:'kicker'},'Dish details and adding to the cart are not allowed by the current policy.'),frame.storeBar,menu)));
+ findInMenu(view);
+ return view;
 }
 
 function buildCart(){
@@ -1429,8 +1653,9 @@ function cartLine(ui,l){
  const steps=ui.has(T.update)?el('span',{class:'steps',role:'group','aria-label':'Quantity of '+l.name},
   !one||ui.has(T.remove)?button(one?icon('remove'):'−',()=>one?remove():setQuantity(l.quantity-1),{'aria-label':one?'Decrease '+l.name+' (removes it)':'Decrease '+l.name,'data-action':'decrease','data-line-id':l.id}):null,
   count,l.quantity<10?button('+',()=>setQuantity(l.quantity+1),{'aria-label':'Increase '+l.name,'data-action':'increase','data-line-id':l.id}):null):el('span',{class:'steps'},'Quantity ',count);
+ const removes=ui.has(T.update)&&one&&ui.has(T.remove);
  const tools=[ui.has(T.update)&&ui.has(T.item)?button('Edit',()=>{toEdit=l.id;choose(ui,{editLineId:l.id,lineDraft:null});},{'aria-label':'Edit '+l.name,'data-action':'edit-line','data-line-id':l.id}):null,
-  ui.has(T.remove)?button('Remove',remove,{'aria-label':'Remove '+l.name,'data-action':'remove-line','data-line-id':l.id}):null].filter(Boolean);
+  ui.has(T.remove)&&!removes?button('Remove',remove,{'aria-label':'Remove '+l.name,'data-action':'remove-line','data-line-id':l.id}):null].filter(Boolean);
  return withPhoto(el('div',{class:'record line','data-line-id':l.id},el('div',{class:'line-main'},el('div',{},el('span',{class:'record-title'},l.name),el('span',{class:'record-subtitle'},lineOptions(l)),
   l.label?el('span',{class:'record-subtitle','data-label':l.id},'Label: '+l.label):null,el('strong',{'data-price':l.id},money(l.subtotal_cents)),l.available?null:el('span',{class:'record-subtitle form-error'},'No longer available')),steps),
   tools.length?el('div',{class:'actions'},tools):null),photo('dish',lineDish(l,S.cart.restaurant_id)));
@@ -1442,11 +1667,11 @@ function drawEditor(ui,line){
  const draft=S.lineDraft?.line_id===line.id?S.lineDraft:{option_ids:line.options.map(o=>o.id),quantity:line.quantity,label:line.label||''};
  const save=()=>{S.lineDraft={line_id:line.id,option_ids:options.value(),quantity:fields.quantity(),label:fields.raw()};};
  const check=()=>options.problem()||fields.problem(),local=settler(problem,check),changed=()=>{save();local.settle();};
- const options=optionEditor(item,draft.option_ids,changed),fields=lineFields(draft.quantity,draft.label,changed);
+ const options=optionEditor(item,draft.option_ids,changed),fields=lineFields(draft.quantity,draft.label,changed,true);
  const submit=()=>{
   const message=check();
   if(errorFor('line'))S.error=null;
-  local.show(message);if(message){problem.scrollIntoView({block:'nearest'});return;}
+  local.show(message);if(message){for(const part of [problem,actions])part.scrollIntoView({block:'nearest'});return;}
   const args={line_id:line.id,option_ids:options.value(),quantity:fields.quantity(),label:fields.label()};save();
   act(ui,'line',()=>commit(ui,T.update,args,'change '+line.name,r=>{S.flash=said(r,'Updated '+line.name+'.','change '+line.name);S.editLineId=null;S.lineDraft=null;}));
  };
@@ -1466,7 +1691,7 @@ const subtotal=()=>!S.cart.lines.length?[el('p',{class:'note'},'Add dishes from 
 function cartView(ui){
  const {problem,cart}=frame.window,heading=text=>el('h2',{id:'window-heading','data-window-heading':'true',tabindex:'-1'},text);
  drawCart(ui);showError(problem,errorFor('cart'));
- if(!S.cart.lines.length){cart.root.append(el('div',{class:'empty'},icon('cart'),heading('Your cart is empty'),el('p',{},'Add dishes from a restaurant.')));return {heading:[],content:cart.root,actions:[]};}
+ if(!S.cart.lines.length){cart.root.append(el('div',{class:'empty'},art('cart-empty'),heading('Your cart is empty'),el('p',{},'Add dishes from a restaurant.')));return {heading:[],content:cart.root,actions:[]};}
  cart.root.append(...subtotal());
  return {heading:[heading([el('span',{class:'kicker'},'Cart'),' ',S.cartRestaurant?.name||S.cart.restaurant_id])],content:cart.root,
   actions:[button([icon('cart'),'Go to checkout',el('span',{class:'count'},' · '+cartCount())],()=>openCheckout(ui),{class:'primary','data-action':'go-to-checkout'})]};
@@ -1511,9 +1736,11 @@ function checkoutArgs(){
  if(c.mode==='scheduled'){const z=zonedIso(c.date,c.time,zone());if(z.error)return {error:z.error};when={mode:'scheduled',delivery_at:z.iso};}
  return {args:{address_id:c.address_id,card_id:c.card_id,when,tip_cents:tip}};
 }
-function quoteHolds({result:q,args}){
+const RATE_CHANGE=Date.parse('2026-09-04T06:00:00-04:00');
+function quoteHolds({result:q,args,at:since}){
  const now=Date.parse(S.account.now),r=S.cartRestaurant?.id===q.restaurant_id?S.cartRestaurant:null,estimate=r?estimateFor(r,args.address_id):q.estimate_minutes;
  const local=t=>{const p=parts(t,zone());return Date.UTC(+p.year,+p.month-1,+p.day,+p.hour,+p.minute,+p.second);};
+ if((since<RATE_CHANGE)!==(now<RATE_CHANGE))return false;
  if(r&&(estimate!==q.estimate_minutes||r.delivery_fee_cents!==q.fees.delivery_cents))return false;
  if(q.mode==='asap')return (!r||r.status==='open')&&Date.parse(q.estimated_delivery_at)===now+estimate*60000;
  const at=Date.parse(q.delivery_at),release=Date.parse(q.release_at);
@@ -1568,10 +1795,9 @@ function drawCheckout(ui){
   clearBars();
  };
  const invalidate=()=>{const had=!!S.quote;c.rev++;S.quote=null;if(had)c.redo=true;keepCheckout();drawTotal();if(had&&again()&&!drawing)say(PREVIEW_AGAIN);};
- const address=el('select',{'aria-label':'Deliver to','data-field':'address_id'},...S.account.addresses.map(a=>el('option',{value:a.id},a.label+' — '+a.line1)));address.value=c.address_id||'';
- address.addEventListener('change',()=>{c.address_id=address.value;invalidate();});
- const card=el('select',{'aria-label':'Pay with','data-field':'card_id'},...S.account.cards.map(k=>el('option',{value:k.id,disabled:expired(k)?'':false},k.brand+' '+k.masked_number+(expired(k)?' · expired '+String(k.exp_month).padStart(2,'0')+'/'+k.exp_year:' · expires '+String(k.exp_month).padStart(2,'0')+'/'+k.exp_year))));card.value=c.card_id||'';
- card.addEventListener('change',()=>{c.card_id=card.value;invalidate();});
+ const address=picker({label:'Deliver to',wide:true,options:S.account.addresses.map(a=>({value:a.id,text:a.label+' — '+a.line1})),value:c.address_id||'',attrs:{'data-field':'address_id'},lead:()=>icon('pin'),pick:value=>{c.address_id=value;invalidate();suggest();}});
+ const expiry=k=>(expired(k)?' · expired ':' · expires ')+String(k.exp_month).padStart(2,'0')+'/'+k.exp_year;
+ const card=picker({label:'Pay with',wide:true,options:S.account.cards.map(k=>({value:k.id,text:k.brand+' '+k.masked_number+expiry(k),disabled:expired(k)})),value:c.card_id||'',attrs:{'data-field':'card_id'},lead:()=>icon('card'),pick:value=>{c.card_id=value;invalidate();}});
  const asap=el('input',{type:'radio',name:'when',value:'asap','data-field':'when-asap','aria-label':'As soon as possible'}),later=el('input',{type:'radio',name:'when',value:'scheduled','data-field':'when-scheduled','aria-label':'Schedule for later'});
  asap.checked=c.mode==='asap';later.checked=c.mode==='scheduled';
  const date=el('input',{type:'date','aria-label':'Delivery date','data-field':'delivery-date'}),time=el('input',{type:'time',step:'900','aria-label':'Delivery time','data-field':'delivery-time'});
@@ -1583,7 +1809,7 @@ function drawCheckout(ui){
  const suggest=()=>{if(c.mode!=='scheduled'||c.slotEdited||!S.cartRestaurant)return;const f=firstSlot(S.cartRestaurant,c.address_id);if(f&&(c.date!==f.date||c.time!==f.time)){c.date=f.date;c.time=f.time;date.value=f.date;time.value=f.time;showHours();invalidate();}};
  for(const r of [asap,later])r.addEventListener('change',()=>{c.mode=later.checked?'scheduled':'asap';suggest();showSlot();invalidate();});
  date.addEventListener('input',()=>{c.date=date.value;c.slotEdited=true;showHours();invalidate();});time.addEventListener('input',()=>{c.time=time.value;c.slotEdited=true;invalidate();});
- address.addEventListener('change',suggest);suggest();
+ suggest();
  const tip=el('input',{type:'text',inputmode:'decimal','aria-label':'Tip in dollars','data-field':'tip'});tip.value=c.tip;
  tip.addEventListener('input',()=>{c.tip=tip.value;invalidate();});
  const whenSet=group('When');whenSet.append(el('div',{class:'pick'},choiceLabel(asap,'As soon as possible'),choiceLabel(later,'Schedule for later')),slot);
@@ -1594,12 +1820,12 @@ function drawCheckout(ui){
   showError(problem,built.error?{code:'invalid_arguments',message:built.error}:null);if(built.error){problem.scrollIntoView({block:'nearest'});return;}
   const rev=c.rev;c.redo=redoUnsaid=false;
   act(ui,'checkout',async()=>{
-   const cart=cartKey(S.cart),r=await ui.call(T.preview,built.args);
+   const cart=cartKey(S.cart),at=Date.parse(S.account.now),r=await ui.call(T.preview,built.args);
    if(rev!==c.rev){S.error={scope:'checkout',code:'details_changed',message:'The checkout details changed while the total was being prepared. Preview again.'};return;}
-   S.quote={args:{...built.args,token:r.token},result:r,cart};
+   S.quote={args:{...built.args,token:r.token},result:r,cart,at};
   });
  };
- if(S.cart.lines.length)form.append(box('1. Delivery',whenSet,el('label',{class:'field'},el('span',{},'Deliver to'),address)),box('2. Pay with',card),box('3. Tip ($)',tip));
+ if(S.cart.lines.length)form.append(box('1. Delivery',whenSet,el('div',{class:'field'},el('span',{},'Deliver to'),address.root)),box('2. Pay with',card.root),box('3. Tip ($)',tip));
  else form.append(el('p',{},'Your cart is empty.'));
  actions.append(...[checkoutHint(),S.cart.lines.length&&!ui.has(T.preview)?el('p',{class:'kicker','data-unavailable':'true'},'Previewing a total is not allowed by the current policy, so orders cannot be placed here.'):null,
   ui.has(T.preview)&&S.cart.lines.length?button('Preview total',preview,{'data-action':'preview'}):null].filter(Boolean));
@@ -1617,12 +1843,8 @@ function orderRow(ui,o){
 }
 function orderFilters(ui){
  const now={...NO_FILTER,...(S.want?.orderFilters||S.orderFilters)};
- const pick=(name,label,options)=>{
-  const node=el('select',{'aria-label':label,'data-filter':name,disabled:S.busy?'':false},...options.map(([value,text])=>el('option',{value},text)));
-  node.value=now[name];
-  node.addEventListener('change',()=>choose(ui,{orderFilters:{...NO_FILTER,...(S.want?.orderFilters||S.orderFilters),[name]:node.value}}));
-  return node;
- };
+ const pick=(name,label,options)=>picker({label,options:options.map(([value,text])=>({value,text})),value:now[name],attrs:{'data-filter':name,disabled:S.busy?'':false},on:o=>!!o.value,
+  pick:value=>choose(ui,{orderFilters:{...NO_FILTER,...(S.want?.orderFilters||S.orderFilters),[name]:value}})}).root;
  return el('div',{class:'order-filters'},pick('status','Status',[['','All statuses'],...Object.entries(STATUS)]),pick('placed','Placed',[['','Placed: any time'],['30d','Last 30 days'],['3m','Last 3 months'],['this-year','This year'],['last-year','Last year']]));
 }
 const failures=new WeakMap();
@@ -1675,12 +1897,12 @@ function reportPanel(ui){
  const o=S.order,open=o.lines.filter(l=>!l.removed&&!l.report),draft=S.reportDraft?.order_id===o.id?S.reportDraft.lines:[],check=local('invalid_arguments');
  const rows=open.map(l=>{
   const prior=draft.find(d=>d.line_id===l.id),pick=el('input',{type:'checkbox',value:l.id,'data-report-line':l.id,'aria-label':'Report '+l.name});pick.checked=!!prior;
-  const kind=el('select',{'aria-label':'Problem with '+l.name,'data-report-kind':l.id},el('option',{value:'missing'},'Missing'),el('option',{value:'wrong'},'Wrong item'));kind.value=prior?.kind||'missing';
-  return {line:l,pick,kind,element:css(el('div',{},choiceLabel(pick,l.quantity+' × '+l.name+' · refund '+money(l.subtotal_cents+l.tax_cents)+' incl. tax'),kind),{display:'grid',gap:'6px',padding:'6px 0'})};
+  const kind=picker({label:'Problem with '+l.name,options:[{value:'missing',text:'Missing'},{value:'wrong',text:'Wrong item'}],value:prior?.kind||'missing',attrs:{'data-report-kind':l.id},pick:()=>save()});
+  return {line:l,pick,kind,element:css(el('div',{},choiceLabel(pick,l.quantity+' × '+l.name+' · refund '+money(l.subtotal_cents+l.tax_cents)+' incl. tax'),el('div',{},kind.root)),{display:'grid',gap:'6px',padding:'6px 0'})};
  });
  const chosen=()=>rows.filter(r=>r.pick.checked).map(r=>({line_id:r.line.id,kind:r.kind.value}));
  const save=()=>{S.reportDraft={order_id:o.id,lines:chosen()};keepDrafts();};
- for(const r of rows){r.pick.addEventListener('change',save);r.kind.addEventListener('change',save);}
+ for(const r of rows)r.pick.addEventListener('change',save);
  const send=button('Send report',()=>{
   const lines=chosen();check.textContent=lines.length?'':'Choose at least one item.';if(!lines.length)return;save();
   const label='report a problem with '+yourOrder(o);
@@ -1693,7 +1915,8 @@ function reportPanel(ui){
 }
 function ratePanel(ui){
  const o=S.order,draft=S.rateDraft?.order_id===o.id?S.rateDraft:{stars:null,text:''},check=local('invalid_arguments'),stars=el('div',{role:'radiogroup','aria-label':'Stars'});
- for(let i=5;i>=1;i--){const input=el('input',{type:'radio',name:'stars',value:String(i),'data-stars':String(i),'aria-label':i+' star'+(i===1?'':'s')});input.checked=draft.stars===i;stars.append(choiceLabel(input,'★'.repeat(i)));}
+ stars.className='stars';
+ for(let i=1;i<=5;i++){const input=el('input',{type:'radio',name:'stars',value:String(i),'data-stars':String(i),'aria-label':i+' star'+(i===1?'':'s')});input.checked=draft.stars===i;stars.append(el('label',{class:'star',title:i+' star'+(i===1?'':'s')},input,icon('star')));}
  const count=el('small',{}),text=el('textarea',{rows:'3','aria-label':'Comment','data-field':'rating-text',maxlength:'2000'});text.value=draft.text;
  const save=()=>{const s=stars.querySelector('input:checked');S.rateDraft={order_id:o.id,stars:s?Number(s.value):null,text:text.value};keepDrafts();};
  const show=()=>{count.textContent=points(text.value)+' / '+RATING_TEXT_MAX+' characters';};show();
@@ -1802,12 +2025,12 @@ function orderView(ui){
 
 function accountList(){
  const a=S.account;
- return el('div',{'data-list':'account'},pageHeading(a.holder.name),el('p',{class:'note'},'Times shown in '+zoneName()+' ('+a.time_zone+') · now '+when(a.now)),el('h3',{class:'group'},'Addresses'),
+ return el('div',{'data-list':'account'},pageHeading(a.holder.name),el('p',{class:'note'},'Times shown in '+zoneName()+' ('+a.time_zone+')'),el('h3',{class:'group'},'Addresses'),
   ...a.addresses.map(x=>el('div',{class:'record','data-address-id':x.id},el('span',{class:'record-title'},x.label),el('span',{class:'record-subtitle'},x.line1))));
 }
 function accountView(){
  return el('article',{},el('h3',{class:'group'},'Payment cards'),...S.account.cards.map(c=>row({'data-card-id':c.id},null,c.brand+' '+c.masked_number,(expired(c)?'Expired ':'Expires ')+String(c.exp_month).padStart(2,'0')+'/'+c.exp_year)),
-  css(el('p',{class:'kicker'},'Card numbers are masked; Plateway never shows a full card number.'),{marginTop:'18px'}));
+  css(el('p',{class:'kicker'},'Card numbers are masked; Plateway never shows a full card number.'),{marginTop:'18px'}),el('p',{class:'kicker about-plateway'},ABOUT));
 }
 
 pageStyles();
@@ -1823,7 +2046,9 @@ mount({
 });
 const frame=buildFrame(document.querySelector('#app'));
 for(const name of ['popstate','hashchange'])addEventListener(name,follow);
-const showStatus=()=>{frame.status.toggleAttribute('data-quiet',frame.status.textContent==='All changes saved'&&!frame.status.dataset.error);clearBars();};
+const QUIET=['Up to date','All changes saved','Saved'];
+let statusError=false;
+const showStatus=()=>{frame.status.toggleAttribute('data-quiet',QUIET.includes(frame.status.textContent.trim())&&frame.status.dataset.error!=='true');clearBars();const error=frame.status.dataset.error==='true',node=document.activeElement;if(error&&!statusError&&!shown&&node!==frame.main&&frame.main.contains(node)&&covered(node))bring(node);statusError=error;};
 new MutationObserver(()=>{showStatus();if(S.busy&&frame.status.textContent!=='Working…')queueMicrotask(lock);}).observe(frame.status,{childList:true,characterData:true,subtree:true});
 const PHOTO_DATA=Object.freeze({
 "restaurant:r-1":{"kind":"restaurant","id":"r-1","name":"Basil Row","cuisines":["thai"]},
@@ -1833,30 +2058,40 @@ const PHOTO_DATA=Object.freeze({
 "restaurant:r-5":{"kind":"restaurant","id":"r-5","name":"Hearth & Crumb","cuisines":["bakery","breakfast"]},
 "restaurant:r-6":{"kind":"restaurant","id":"r-6","name":"Saffron Lane","cuisines":["indian"]},
 "dish:mi-1":{"kind":"dish","id":"mi-1","name":"Pad Thai","restaurant_id":"r-1"},
-"dish:mi-2":{"kind":"dish","id":"mi-2","name":"Green Curry","restaurant_id":"r-1"},
-"dish:mi-5":{"kind":"dish","id":"mi-5","name":"Mango Sticky Rice","restaurant_id":"r-1"},
-"dish:mi-6":{"kind":"dish","id":"mi-6","name":"Thai Iced Tea","restaurant_id":"r-1"},
-"dish:mi-7":{"kind":"dish","id":"mi-7","name":"Dan Dan Noodles","restaurant_id":"r-2"},
-"dish:mi-8":{"kind":"dish","id":"mi-8","name":"Beef Noodle Soup","restaurant_id":"r-2"},
-"dish:mi-9":{"kind":"dish","id":"mi-9","name":"Pork and Chive Dumplings","restaurant_id":"r-2"},
-"dish:mi-11":{"kind":"dish","id":"mi-11","name":"Kung Pao Chicken","restaurant_id":"r-2"},
-"dish:mi-14":{"kind":"dish","id":"mi-14","name":"Falafel Wrap","restaurant_id":"r-3"},
-"dish:mi-15":{"kind":"dish","id":"mi-15","name":"Lamb Kofta","restaurant_id":"r-3"},
-"dish:mi-16":{"kind":"dish","id":"mi-16","name":"Hummus and Pita","restaurant_id":"r-3"},
-"dish:mi-17":{"kind":"dish","id":"mi-17","name":"Fattoush Salad","restaurant_id":"r-3"},
+"dish:mi-2":{"kind":"dish","id":"mi-2","name":"Malaysian Curry","restaurant_id":"r-1","except":["op-11","op-12"]},
+"dish:mi-57":{"kind":"dish","id":"mi-57","name":"Thai Style Fried Rice","restaurant_id":"r-1"},
+"dish:mi-38":{"kind":"dish","id":"mi-38","name":"Spiced Pepper Wings","restaurant_id":"r-1"},
+"dish:mi-99":{"kind":"dish","id":"mi-99","name":"Pork Soup Dumpling (6)","restaurant_id":"r-2"},
+"dish:mi-7":{"kind":"dish","id":"mi-7","name":"Szechuan Wonton W.shrimp&Pork","restaurant_id":"r-2"},
+"dish:mi-9":{"kind":"dish","id":"mi-9","name":"Pork & Chive Dumpling","restaurant_id":"r-2"},
+"dish:mi-11":{"kind":"dish","id":"mi-11","name":"Kung Po Chicken","restaurant_id":"r-2"},
+"dish:mi-12":{"kind":"dish","id":"mi-12","name":"Sauteed Chinese Seasonal Vegetable With Fresh Garlic","restaurant_id":"r-2"},
+"dish:mi-8":{"kind":"dish","id":"mi-8","name":"Beef Stew Noodle Soup","restaurant_id":"r-2"},
+"dish:mi-332":{"kind":"dish","id":"mi-332","name":"Lemon Potatoes","restaurant_id":"r-3"},
+"dish:mi-336":{"kind":"dish","id":"mi-336","name":"Pita Bread","restaurant_id":"r-3"},
+"dish:mi-17":{"kind":"dish","id":"mi-17","name":"Classic Greek Salad","restaurant_id":"r-3"},
+"dish:mi-15":{"kind":"dish","id":"mi-15","name":"I'll Have the Salmon.","restaurant_id":"r-3"},
 "dish:mi-18":{"kind":"dish","id":"mi-18","name":"Baklava","restaurant_id":"r-3"},
-"dish:mi-19":{"kind":"dish","id":"mi-19","name":"Carnitas Tacos","restaurant_id":"r-4"},
-"dish:mi-21":{"kind":"dish","id":"mi-21","name":"Veggie Quesadilla","restaurant_id":"r-4"},
-"dish:mi-22":{"kind":"dish","id":"mi-22","name":"Chips and Guacamole","restaurant_id":"r-4"},
+"dish:mi-397":{"kind":"dish","id":"mi-397","name":"Half-Chicken A La Carte -New!","restaurant_id":"r-4"},
+"dish:mi-398":{"kind":"dish","id":"mi-398","name":"Super Nachos","restaurant_id":"r-4"},
+"dish:mi-22":{"kind":"dish","id":"mi-22","name":"Chips & Guacamole","restaurant_id":"r-4"},
 "dish:mi-23":{"kind":"dish","id":"mi-23","name":"Elote","restaurant_id":"r-4"},
+"dish:mi-21":{"kind":"dish","id":"mi-21","name":"Cheese Quesadilla","restaurant_id":"r-4"},
+"dish:mi-465":{"kind":"dish","id":"mi-465","name":"Fresh Strawberry Cheesecake Slice","restaurant_id":"r-5"},
+"dish:mi-466":{"kind":"dish","id":"mi-466","name":"Triple Chocolate Cake Slice","restaurant_id":"r-5"},
+"dish:mi-468":{"kind":"dish","id":"mi-468","name":"Red Velvet Cake Slice","restaurant_id":"r-5"},
+"dish:mi-28":{"kind":"dish","id":"mi-28","name":"Pistachio Croissant","restaurant_id":"r-5"},
 "dish:mi-25":{"kind":"dish","id":"mi-25","name":"Butter Croissant","restaurant_id":"r-5"},
-"dish:mi-26":{"kind":"dish","id":"mi-26","name":"Breakfast Sandwich","restaurant_id":"r-5"},
-"dish:mi-27":{"kind":"dish","id":"mi-27","name":"Avocado Toast","restaurant_id":"r-5"},
-"dish:mi-28":{"kind":"dish","id":"mi-28","name":"Almond Croissant","restaurant_id":"r-5"},
-"dish:mi-30":{"kind":"dish","id":"mi-30","name":"Latte","restaurant_id":"r-5"},
+"dish:mi-26":{"kind":"dish","id":"mi-26","name":"Classic Egg Salad Sandwich","restaurant_id":"r-5"},
+"dish:mi-30":{"kind":"dish","id":"mi-30","name":"Lemonade (in-house-made)","restaurant_id":"r-5"},
+"dish:mi-640":{"kind":"dish","id":"mi-640","name":"Chole Bhatura","restaurant_id":"r-6"},
+"dish:mi-643":{"kind":"dish","id":"mi-643","name":"Pani Puri","restaurant_id":"r-6"},
+"dish:mi-34":{"kind":"dish","id":"mi-34","name":"Samosa","restaurant_id":"r-6"},
+"dish:mi-647":{"kind":"dish","id":"mi-647","name":"Paneer Taash Kebab","restaurant_id":"r-6"},
+"dish:mi-649":{"kind":"dish","id":"mi-649","name":"Peanut Chili Masala","restaurant_id":"r-6"},
+"dish:mi-48":{"kind":"dish","id":"mi-48","name":"Onion Pakora","restaurant_id":"r-6"},
+"dish:mi-32":{"kind":"dish","id":"mi-32","name":"Chole Punjabi","restaurant_id":"r-6"},
 "dish:mi-31":{"kind":"dish","id":"mi-31","name":"Butter Chicken","restaurant_id":"r-6"},
-"dish:mi-32":{"kind":"dish","id":"mi-32","name":"Chana Masala","restaurant_id":"r-6"},
 "dish:mi-33":{"kind":"dish","id":"mi-33","name":"Garlic Naan","restaurant_id":"r-6"},
-"dish:mi-34":{"kind":"dish","id":"mi-34","name":"Vegetable Samosas","restaurant_id":"r-6"},
 "dish:mi-35":{"kind":"dish","id":"mi-35","name":"Lamb Biryani","restaurant_id":"r-6"},
 });

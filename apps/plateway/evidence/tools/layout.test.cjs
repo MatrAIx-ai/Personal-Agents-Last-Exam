@@ -86,3 +86,66 @@ test('the reference side draws each saved page at the pixel ratio it was saved a
     }
   } finally { fs.rmSync(dir, { recursive: true, force: true }); }
 });
+
+const REPORTS = [['reference.json', 'report'], ['390/reference.json', '390/report']];
+
+test('each report page shows sixteen pictures, the reference and the Plateway page of all eight pairs, and every one is a file in the report', () => {
+  const dir = path.join(__dirname, '..', 'layout');
+  for (const [facts, folder] of REPORTS) {
+    const html = fs.readFileSync(path.join(dir, folder, 'index.html'), 'utf8');
+    const shown = [...html.matchAll(/<img src="([^"]+)"/g)].map(m => m[1]);
+    assert.equal(shown.length, 16, folder + ': pictures shown');
+    assert.equal(new Set(shown).size, 16, folder + ': different pictures');
+    assert.deepEqual([shown.filter(src => src.startsWith('shots/ref-')).length, shown.filter(src => src.startsWith('shots/app-')).length], [8, 8], folder + ': eight of each side');
+    assert.ok(!html.includes('no picture'), folder + ': no pane is empty');
+    for (const src of shown) assert.ok(fs.readFileSync(path.join(dir, folder, src)).subarray(0, 2).equals(Buffer.from([0xff, 0xd8])), folder + '/' + src + ' is a JPEG');
+    assert.deepEqual(fs.readdirSync(path.join(dir, folder, 'shots')).map(name => 'shots/' + name).sort(), [...shown].sort(), folder + ': no other picture is kept');
+    assert.equal(Object.keys(JSON.parse(fs.readFileSync(path.join(dir, facts), 'utf8'))).length, 8);
+  }
+});
+
+test('the saved mode puts each reference picture back from the report, unchanged, under the name its facts give', () => {
+  const dir = path.join(__dirname, '..', 'layout'), scratch = fs.mkdtempSync(path.join(os.tmpdir(), 'plateway-layout-test-'));
+  try {
+    for (const [facts, folder] of REPORTS) {
+      const shots = path.join(scratch, folder);
+      execFileSync(process.execPath, [TOOL, 'saved', '--facts', path.join(dir, facts), '--report', path.join(dir, folder), '--shots', shots], { stdio: 'pipe' });
+      const kept = fs.readdirSync(path.join(dir, folder, 'shots')).filter(name => name.startsWith('ref-')).map(name => fs.readFileSync(path.join(dir, folder, 'shots', name)).toString('base64')).sort();
+      const names = Object.values(JSON.parse(fs.readFileSync(path.join(dir, facts), 'utf8'))).map(page => path.basename(page.shot)).sort();
+      assert.deepEqual(fs.readdirSync(shots).sort(), names, folder);
+      assert.deepEqual(names.map(name => fs.readFileSync(path.join(shots, name)).toString('base64')).sort(), kept, folder);
+    }
+    const empty = path.join(scratch, 'empty');
+    fs.mkdirSync(path.join(empty, 'shots'), { recursive: true });
+    assert.throws(() => execFileSync(process.execPath, [TOOL, 'saved', '--facts', path.join(dir, 'reference.json'), '--report', empty, '--shots', path.join(scratch, 'none')], { stdio: 'pipe' }), /no saved picture of the reference page home/);
+  } finally { fs.rmSync(scratch, { recursive: true, force: true }); }
+});
+
+test('the layout index gives every pair the score the measurement recorded, at both widths', () => {
+  const dir = path.join(__dirname, '..', 'layout');
+  const scores = file => Object.fromEntries([...fs.readFileSync(path.join(dir, file), 'utf8').matchAll(/^([a-z-]+) +(0\.\d\d)/gm)].map(m => [m[1], m[2]]));
+  const desktop = scores('layout-compare.txt'), phone = scores('390/layout-compare.txt');
+  const index = fs.readFileSync(path.join(dir, 'README.md'), 'utf8');
+  const rows = [...index.matchAll(/^\| `([a-z-]+)` \|.*\| (0\.\d\d) \| (0\.\d\d) \|$/gm)];
+  assert.equal(rows.length, 8);
+  for (const [, pair, wide, narrow] of rows) {
+    assert.equal(wide, desktop[pair], pair + ' at 1280');
+    assert.equal(narrow, phone[pair], pair + ' at 390');
+  }
+  const recorded = file => fs.readFileSync(path.join(dir, file), 'utf8').match(/^average (0\.\d\d) over (\d+) page\(s\)/m);
+  for (const [file, width] of [['layout-compare.txt', '1280 × 900'], ['390/layout-compare.txt', '390 × 844']]) {
+    const [, average, pages] = recorded(file);
+    assert.equal(pages, '8', width + ' pages measured');
+    assert.ok(index.includes('| ' + width + ' | 8 of 8 | **' + average + '** |'), width + ' average ' + average);
+  }
+  const evidence = fs.readFileSync(path.join(__dirname, '..', 'README.md'), 'utf8');
+  const shown = [...evidence.matchAll(/^\| `([a-z-]+)` \|[^|]*\| (0\.\d\d) \| (0\.\d\d) \|/gm)];
+  assert.equal(shown.length, 8, 'the evidence index scores eight pairs');
+  for (const [, pair, wide, narrow] of shown) {
+    assert.equal(wide, desktop[pair], 'the evidence index gives ' + pair + ' at 1280');
+    assert.equal(narrow, phone[pair], 'the evidence index gives ' + pair + ' at 390');
+  }
+  const [, wideAverage] = recorded('layout-compare.txt'), [, narrowAverage] = recorded('390/layout-compare.txt');
+  assert.ok(evidence.includes('| **Average** | | **' + wideAverage + '**, pass | **' + narrowAverage + '**, pass | |'), 'the evidence index averages');
+  assert.ok(evidence.includes('average **' + wideAverage + '** at 1280 \u00d7 900 and **' + narrowAverage + '**'), 'the evidence index summary line');
+});

@@ -13,6 +13,8 @@ const { knownChecks, acceptanceList, renderAcceptance } = require('./links.cjs')
 const { listFailures, EXPECTED } = require('./failures.cjs');
 const { dedupe, shownName } = require('./dedupe.cjs');
 const { chromium } = require('playwright');
+const { pick, valueOf, listOf, stepTo, refreshOf } = require('../../tests/web/shared.cjs');
+const { totals } = require('../../src/pricing.cjs');
 
 let OUT = path.join(appDir, 'evidence', 'gui');
 const COMMAND = 'node apps/plateway/evidence/tools/gui.cjs';
@@ -20,6 +22,8 @@ const WIDTHS = { desktop: { width: 1280, height: 900, suffix: '', label: '1280 p
 const RASTER = ['--disable-gpu', '--num-raster-threads=1', '--disable-partial-raster'];
 const ZONE = 'America/New_York';
 const CLOCK = '2026-11-18T12:00:00-05:00';
+const CLOSED_CLOCK = '2026-11-18T23:40:00-05:00';
+const PAGE_CAP = 8000;
 const read = file => JSON.parse(fs.readFileSync(path.join(appDir, file), 'utf8'));
 const TOOLS = read('tools.json');
 const WRITES = new Set(TOOLS.filter(x => (x.inputSchema.required || []).includes('request_id')).map(x => x.name));
@@ -116,8 +120,9 @@ async function shots(page, base, show, out = OUT) {
     const file = await shot('', 'the window as it is on screen; the page behind it is dimmed and cannot be used');
     if (await seen('view')) shownIn = file;
   } else {
-    const file = await shot('', 'full page', { fullPage: true });
-    if (await seen('page')) shownIn = file;
+    const tall = await page.evaluate(() => document.documentElement.scrollHeight), cut = tall > PAGE_CAP;
+    const file = await shot('', cut ? 'the top ' + PAGE_CAP + ' px of the full page, which is ' + tall + ' px long' : 'full page', cut ? { fullPage: true, clip: { x: 0, y: 0, width: page.viewportSize().width, height: PAGE_CAP } } : { fullPage: true });
+    if (await seen('page') && (!cut || await target.evaluate((node, cap) => node.getBoundingClientRect().bottom <= cap, PAGE_CAP))) shownIn = file;
     const now = await geometry(page, target);
     if (now.band && now.height > now.view) {
       const middle = Math.max(0, Math.min(now.height - now.view, Math.round(now.band.top - (now.view - (now.band.bottom - now.band.top)) / 2)));
@@ -240,7 +245,7 @@ function helpers(t, width) {
     await page.locator('nav').getByRole('button', { name: new RegExp('^\\S*\\s*' + name) }).click();
     await t.idle();
   };
-  const refresh = async () => { await page.getByRole('button', { name: 'Refresh', exact: true }).click(); await t.settled(); };
+  const refresh = async () => { await refreshOf(page).click(); await t.settled(); };
   const flash = async text => { await page.locator('[data-flash]', { hasText: text }).first().waitFor(); await t.settled(); };
   const alert = async (code, text) => { const l = page.locator('[role=alert][data-code=' + code + ']:visible'); await (text ? l.filter({ hasText: text }) : l).first().waitFor(); await t.settled(); };
   const alertAt = code => page.locator(':is(.form-error, [role=alert])[data-code=' + code + ']:visible');
@@ -315,13 +320,13 @@ async function mainFlow(t, width) {
   await begin('01-browse', 'Browse and search restaurants', 'Browse and search', 'Required (W1)');
   const home = (await ask('plateway.restaurants.search', { address_id: 'a-1' }, r => r.restaurants.map(x => x.id + ' ' + x.status))).restaurants;
   const active = (await ask('plateway.orders.list', {}, r => r.orders.filter(o => ACTIVE.includes(o.status)).map(o => o.id + ' ' + o.status))).orders.filter(o => ACTIVE.includes(o.status));
-  await step({ name: 'start', action: 'Open the page on a fresh run (fixture loaded, Wednesday 18 November 2026, 12:00 in New York)', expected: 'Home: the cuisine chips, Open now and the sort, the active order, Order again, then the restaurants that deliver to Home with the sentence that counts them', acceptance: 'The list says how many restaurants deliver to the chosen address', show: '[data-delivery-note]', shows: 'the sentence under Restaurants', text: home.length + ' restaurants deliver to Home.',
+  await step({ name: 'start', action: 'Open the page on a fresh run (fixture loaded, Wednesday 18 November 2026, 12:00 in New York)', expected: 'Home: the cuisine chips, Open now and the sort, the active order, Reorder, then the restaurants that deliver to Home with the sentence that counts them', acceptance: 'The list says how many restaurants deliver to the chosen address', show: '[data-delivery-note]', shows: 'the sentence under Restaurants', text: home.length + ' restaurants deliver to Home.',
     check: async () => ({
       'the cards are the restaurants of an independent restaurants.search for Home': same(sorted(await visibleIds('[data-list=restaurants] [data-restaurant-id]', 'data-restaurant-id')), sorted(home.map(r => r.id))),
       'the sentence counts them': (await text('[data-delivery-note]')) === home.length + ' restaurants deliver to Home.',
       'the active order block shows the only active order of an independent orders.list read': active.length === 1 && same(await visibleIds('[data-home-block=active] div[data-home-order]', 'data-home-order'), [active[0].id]) && (await text('[data-home-block=active]')).includes(STATUS[active[0].status]),
-      'Order again is shown': await at('[data-home-block=again]').count() === 1,
-      'the cuisine chips, Open now and the sort are shown': await at('[data-cuisine]').count() > 1 && await at('[data-open-now]').count() === 1 && await at('.browse select').count() >= 1
+      'Reorder is shown': await at('[data-home-block=again]').count() === 1,
+      'the cuisine chips, Open now and the sort are shown': await at('[data-cuisine]').count() > 1 && await at('[data-open-now]').count() === 1 && await at('[data-field=sort]').count() === 1
     }),
     observe: d => ({ restaurants_delivering_to_home: home.map(r => r.id), active_orders: active.map(o => o.id), cart_lines: d.cart.lines.length, orders: d.orders.length }) });
   const curry = (await ask('plateway.restaurants.search', { address_id: 'a-1', text: 'curry' }, r => r.restaurants.map(x => x.id))).restaurants.map(r => r.id);
@@ -343,27 +348,27 @@ async function mainFlow(t, width) {
   const office = (await ask('plateway.restaurants.search', { address_id: 'a-2' }, r => r.restaurants.map(x => x.id))).restaurants.map(r => r.id);
   await at('[data-cuisine=""]').click();
   await t.settled();
-  await at('[data-field=search-address]').selectOption('a-2');
+  await pick(at('[data-field=search-address]'), 'a-2');
   await page.locator('[data-delivery-note]', { hasText: 'to Office' }).waitFor();
   await t.settled();
   await step({ name: 'office', action: 'Press All cuisines and switch the delivery address to Office', expected: 'Only the restaurants that deliver to Office, and the sentence says how many', acceptance: 'Switching to the Office address lists only the restaurants that deliver there and says so', show: '[data-delivery-note]', shows: 'the sentence under Restaurants', text: office.length + ' restaurants deliver to Office.',
-    check: async () => ({ 'the cards are exactly those of an independent restaurants.search for Office': same(sorted(await visibleIds('[data-list=restaurants] [data-restaurant-id]', 'data-restaurant-id')), sorted(office)), 'the sentence counts them': (await text('[data-delivery-note]')) === office.length + ' restaurants deliver to Office.', 'the address menu shows Office': await at('[data-field=search-address]').inputValue() === 'a-2' }),
+    check: async () => ({ 'the cards are exactly those of an independent restaurants.search for Office': same(sorted(await visibleIds('[data-list=restaurants] [data-restaurant-id]', 'data-restaurant-id')), sorted(office)), 'the sentence counts them': (await text('[data-delivery-note]')) === office.length + ' restaurants deliver to Office.', 'the address menu shows Office': await valueOf(at('[data-field=search-address]')) === 'a-2' }),
     observe: () => ({ shown: office }) });
   await R.aside('the preparation between 01-browse and 02-restaurant-dish: the delivery address goes back to Home', async () => {
-    await at('[data-field=search-address]').selectOption('a-1');
+    await pick(at('[data-field=search-address]'), 'a-1');
     await page.locator('[data-delivery-note]', { hasText: 'to Home' }).waitFor();
     await t.settled();
   });
 
   await begin('02-restaurant-dish', 'Restaurant, menu and a dish with options', 'Restaurant, menu and dish with options', 'Required (W1)');
-  const sections = id => FIXTURE.dishes.filter(d => d.restaurant_id === id).map(d => d.section).filter((s, i, all) => all.indexOf(s) === i);
+  const sections = id => FIXTURE.dishes.filter(d => d.restaurant_id === id && d.listed !== false).map(d => d.section).filter((s, i, all) => all.indexOf(s) === i);
   await at('[data-list=restaurants] [data-restaurant-id=r-2]').click();
-  await at('[data-status-line=closed]').waitFor();
+  await at('[data-status-line=open]').waitFor();
   await t.settled();
   if (phone) { await at('[data-hours] summary').click(); await t.settled(); }
-  const lantern = await ask('plateway.restaurants.get', { restaurant_id: 'r-2' }, r => ({ status: r.restaurant.status, wednesday: r.restaurant.hours.wed, sections: r.menu.map(m => m.section).filter((s, i, all) => all.indexOf(s) === i) }));
-  await step({ name: 'closed-restaurant', action: 'Open Lantern Noodle House' + (phone ? ' and unfold its opening hours' : ''), expected: 'Closed now, opens today at 5:00 PM, delivery can be scheduled; its weekly hours; the menu in its named sections', acceptance: 'A closed restaurant says when it opens, that delivery can be scheduled, and shows its weekly hours', show: '[data-status-line]', shows: 'the status line', text: 'Closed now · opens today at 5:00 PM · you can schedule',
-    check: async () => ({ 'the App reads the restaurant as closed': lantern.restaurant.status === 'closed', 'the hours list shows Wednesday 5:00 PM – 1:00 AM, the App\'s 17:00 to 01:00': same(lantern.restaurant.hours.wed, [['17:00', '01:00']]) && (await text('[data-hours=r-2]')).includes('5:00 PM – 1:00 AM'), 'all seven days of the hours are shown': await at('[data-hours=r-2] .metadata-line:visible').count() === 7, 'the section headings are the App\'s sections in order': same(await at('[data-list=menu] h4[data-menu-section]').allInnerTexts(), sections('r-2')) && same(sections('r-2'), lantern.menu.map(m => m.section).filter((s, i, all) => all.indexOf(s) === i)) }),
+  const lantern = await ask('plateway.restaurants.get', { restaurant_id: 'r-2' }, r => ({ status: r.restaurant.status, hours: r.restaurant.hours, sections: r.menu.map(m => m.section).filter((s, i, all) => all.indexOf(s) === i) }));
+  await step({ name: 'restaurant-hours', action: 'Open Lantern Noodle House' + (phone ? ' and unfold its opening hours' : ''), expected: 'Open now, closes at 1:45 AM; its weekly hours, as its store page showed them; the menu in its named sections', acceptance: 'Each restaurant page shows its own banner photo, the name and its status once each, rating and cuisines and the hours in the narrow column, the fee and, only when it is open, the App’s estimate for the chosen address in one box, and all its dishes', show: '[data-status-line]', shows: 'the status line', text: 'Open now · closes at 1:45 AM',
+    check: async () => ({ 'the App reads the restaurant as open': lantern.restaurant.status === 'open', 'the hours list shows the observed order hours, Wednesday 11:00 AM - 1:45 AM and Saturday from 10:30 AM': same(lantern.restaurant.hours.wed, [['11:00', '01:45']]) && same(lantern.restaurant.hours.sat, [['10:30', '01:45']]) && (await text('[data-hours=r-2]')).includes('11:00 AM – 1:45 AM') && (await text('[data-hours=r-2]')).includes('10:30 AM – 1:45 AM'), 'all seven days of the hours are shown': await at('[data-hours=r-2] .metadata-line:visible').count() === 7, 'the section headings are the App\'s sections in order': same(await at('[data-list=menu] h4[data-menu-section]').allInnerTexts(), sections('r-2')) && same(sections('r-2'), lantern.menu.map(m => m.section).filter((s, i, all) => all.indexOf(s) === i)) }),
     observe: d => ({ restaurant: 'r-2', sold_out: d.dishes.filter(x => x.restaurant_id === 'r-2' && !x.available).map(x => x.name) }) });
   await at('[data-action=all-restaurants]').click();
   await t.idle();
@@ -371,15 +376,15 @@ async function mainFlow(t, width) {
   await at('[data-status-line=open]').waitFor();
   await t.settled();
   const basil = await ask('plateway.restaurants.get', { restaurant_id: 'r-1' }, r => ({ status: r.restaurant.status, delivery_fee: money(r.restaurant.delivery_fee_cents), sections: r.menu.map(m => m.section).filter((s, i, all) => all.indexOf(s) === i) }));
-  await step({ name: 'open-restaurant', action: 'Press All restaurants and open Basil Row', expected: 'Open now, closes at 9:00 PM; the fee box; a button for each menu section in the bar under the top bar; the menu in those sections', acceptance: 'An open restaurant says when it closes', show: '[data-status-line]', shows: 'the status line', text: 'Open now · closes at 9:00 PM',
-    check: async () => ({ 'the App reads the restaurant as open': basil.restaurant.status === 'open', 'the status line reads exactly that': (await text('[data-status-line]')) === 'Open now · closes at 9:00 PM', 'the section bar has the App\'s sections in order': same(await at('.store-bar [data-jump]').allInnerTexts(), basil.menu.map(m => m.section).filter((s, i, all) => all.indexOf(s) === i)), 'the fee box shows the App\'s delivery fee': (await text('[data-restaurant-fee]')).includes(money(basil.restaurant.delivery_fee_cents)) }),
+  await step({ name: 'open-restaurant', action: 'Press All restaurants and open Basil Row', expected: 'Open now, closes at 2:00 AM; the fee box; a button for each menu section ' + (phone ? 'in the bar directly above the first section' : 'in the column under the restaurant\'s details') + '; the menu in those sections', acceptance: 'An open restaurant says when it closes', show: '[data-status-line]', shows: 'the status line', text: 'Open now · closes at 2:00 AM',
+    check: async () => ({ 'the App reads the restaurant as open': basil.restaurant.status === 'open', 'the status line reads exactly that': (await text('[data-status-line]')) === 'Open now · closes at 2:00 AM', ['the section ' + (phone ? 'bar' : 'column') + ' has the App\'s sections in order']: same(await at(phone ? '.store-bar [data-jump]' : '.store .menu-nav [data-jump]').allInnerTexts(), basil.menu.map(m => m.section).filter((s, i, all) => all.indexOf(s) === i)), 'the fee box shows the App\'s delivery fee': (await text('[data-restaurant-fee]')).includes(money(basil.restaurant.delivery_fee_cents)) }),
     observe: () => ({ restaurant: 'r-1' }) });
-  await at('.store-bar [data-jump="Desserts"]').click();
-  await page.waitForFunction(() => document.activeElement?.textContent === 'Desserts' && document.activeElement.localName === 'h4');
+  await at((phone ? '.store-bar' : '.store .menu-nav') + ' [data-jump="Chia Puddings"]').click();
+  await page.waitForFunction(() => document.activeElement?.textContent === 'Chia Puddings' && document.activeElement.localName === 'h4');
   await t.settled();
-  await step({ name: 'section', action: 'Press Desserts in the section bar', expected: 'The page moves to the Desserts section and its heading has focus, below the bars', show: 'section.menu-section:has(h4[data-menu-section="Desserts"])', shows: 'the Desserts section', text: 'Mango Sticky Rice',
-    check: async () => ({ 'focus is on the Desserts heading': await page.evaluate(() => document.activeElement.localName === 'h4' && document.activeElement.textContent === 'Desserts'), 'the heading is below the top bar and the section bar': await page.evaluate(() => { const h = document.activeElement.getBoundingClientRect(), bar = document.querySelector('.store-bar').getBoundingClientRect(); return h.top >= bar.bottom - 0.5 && h.bottom <= innerHeight; }), 'Desserts holds the App\'s Desserts dishes': same(await at('section.menu-section:has(h4[data-menu-section="Desserts"]) [data-item-id]').evaluateAll(l => l.map(n => n.dataset.itemId)), FIXTURE.dishes.filter(d => d.restaurant_id === 'r-1' && d.section === 'Desserts').map(d => d.id)) }),
-    observe: () => ({ section: 'Desserts' }) });
+  await step({ name: 'section', action: 'Press Chia Puddings in the section ' + (phone ? 'bar' : 'column'), expected: 'The page moves to the Chia Puddings section and its heading has focus, below the bars', show: 'section.menu-section:has(h4[data-menu-section="Chia Puddings"])', shows: 'the Chia Puddings section', text: 'Ube Coconut Chia Pudding',
+    check: async () => ({ 'focus is on the Chia Puddings heading': await page.evaluate(() => document.activeElement.localName === 'h4' && document.activeElement.textContent === 'Chia Puddings'), 'the heading is below the top bar and the section bar': await page.evaluate(() => { const h = document.activeElement.getBoundingClientRect(), bar = document.querySelector(innerWidth <= 760 ? '.store-bar' : '.toolbar').getBoundingClientRect(); return h.top >= bar.bottom - 0.5 && h.bottom <= innerHeight; }), 'Chia Puddings holds the App\'s Chia Puddings dishes': same(await at('section.menu-section:has(h4[data-menu-section="Chia Puddings"]) [data-item-id]').evaluateAll(l => l.map(n => n.dataset.itemId)), FIXTURE.dishes.filter(d => d.restaurant_id === 'r-1' && d.section === 'Chia Puddings' && d.listed !== false).map(d => d.id)) }),
+    observe: () => ({ section: 'Chia Puddings' }) });
   await at('[data-list=menu] [data-item-id=mi-1]').click();
   await at('[data-action=add-to-cart]').waitFor();
   await t.settled();
@@ -395,7 +400,7 @@ async function mainFlow(t, width) {
     observe: d => ({ cart_lines: d.cart.lines.length, version_unchanged: true }) });
   await at('[data-option=op-2]').check();
   await at('[data-option=op-5]').check();
-  await at('[data-field=quantity]').selectOption('2');
+  await stepTo(page, '2');
   await at('[data-field=label]').fill('For Sam');
   await at('[data-action=add-to-cart]').click();
   await flash('Added Pad Thai');
@@ -444,7 +449,6 @@ async function mainFlow(t, width) {
   await alert('invalid_option', 'Labels are limited to 40 characters.');
   await step({ name: 'label-too-long', action: 'Press Edit and enter a 41-character label, then Save', expected: 'Refused in the form (“Labels are limited to 40 characters.”); nothing is written', acceptance: 'A 41-character label is refused in the form and nothing is written', show: alertAt('invalid_option'), shows: 'the refusal', text: 'Labels are limited to 40 characters.',
     check: async () => ({ 'the App keeps the label “For Sam”': (await cart()).lines[0].label === 'For Sam', 'the App version is unchanged': same(await t.version(), v1) }), observe: d => ({ cart: lineSummary(d.cart), version_unchanged: true }) });
-  await at('.window [data-field=quantity]').selectOption('2');
   await at('.window [data-field=label]').fill('Extra lime, please');
   await at('[data-action=save-line]').click();
   await flash('Updated Pad Thai');
@@ -479,8 +483,8 @@ async function mainFlow(t, width) {
 
   await begin('04-checkout-asap', 'Check out as soon as possible', 'Checkout, as soon as possible and scheduled', 'Required (W1)');
   await openCheckout();
-  await at('[data-field=address_id]').selectOption('a-1');
-  await at('[data-field=card_id]').selectOption('c-1');
+  await pick(at('[data-field=address_id]'), 'a-1');
+  await pick(at('[data-field=card_id]'), 'c-1');
   await at('[data-field=tip]').fill('2.00');
   const ordersBefore = (await data()).orders.length, vp = await t.version(), previews0 = t.sent('plateway.checkout.preview').length;
   const total = await preview();
@@ -597,10 +601,10 @@ async function mainFlow(t, width) {
   await at('[data-action=send-report]').waitFor();
   const soup = (await order(first)).lines.find(l => l.item_id === 'mi-3');
   await at('[data-report-line="' + soup.id + '"]').check();
-  await at('[data-report-kind="' + soup.id + '"]').selectOption('missing');
+  await pick(at('[data-report-kind=\"' + soup.id + '\"]'), 'missing');
   await t.settled();
   await step({ name: 'form', action: 'Press Orders, open the delivered Basil Row order, press Report a problem, tick Tom Yum Soup and choose “missing”', expected: 'The delivered lines, each with missing or wrong; nothing is sent yet', show: '[data-action=send-report]', shows: 'the Send report control', text: 'Send report',
-    check: async () => ({ 'no refund yet in the App': (await order(first)).refunds.length === 0, 'Tom Yum Soup is ticked as missing': await at('[data-report-line="' + soup.id + '"]').isChecked() && await at('[data-report-kind="' + soup.id + '"]').inputValue() === 'missing', 'every delivered line can be chosen': same(await at('[data-report-line]').evaluateAll(l => l.map(n => n.dataset.reportLine)), (await order(first)).lines.map(l => l.id)) }), observe: d => ({ order: orderSummary(d.orders.find(o => o.id === first)) }) });
+    check: async () => ({ 'no refund yet in the App': (await order(first)).refunds.length === 0, 'Tom Yum Soup is ticked as missing': await at('[data-report-line="' + soup.id + '"]').isChecked() && await valueOf(at('[data-report-kind="' + soup.id + '"]')) === 'missing', 'every delivered line can be chosen': same(await at('[data-report-line]').evaluateAll(l => l.map(n => n.dataset.reportLine)), (await order(first)).lines.map(l => l.id)) }), observe: d => ({ order: orderSummary(d.orders.find(o => o.id === first)) }) });
   await at('[data-action=send-report]').click();
   await flash('Report sent');
   await step({ name: 'sent', submits: true, action: 'Press Send report', expected: 'That line\'s subtotal and tax are refunded; the refunds and the timeline name the dish', acceptance: ['Reporting a missing item on the delivered order refunds that line in full', 'The timeline and refunds name the dish rather than an internal line ID'], show: inOrder(first, 'Reported item: Tom Yum Soup'), shows: 'the refund row', text: 'Reported item: Tom Yum Soup',
@@ -634,13 +638,13 @@ async function mainFlow(t, width) {
   await at('[data-action=add-to-cart]').click();
   await flash('Added Tom Yum Soup');
   await openCheckout();
-  await at('[data-field=address_id]').selectOption('a-1');
-  await at('[data-field=card_id]').selectOption('c-1');
+  await pick(at('[data-field=address_id]'), 'a-1');
+  await pick(at('[data-field=card_id]'), 'c-1');
   await at('[data-field=when-scheduled]').check();
   for (const [sel, value] of [['[data-field=delivery-date]', '2026-11-19'], ['[data-field=delivery-time]', '19:00']]) { const f = at(sel); await f.fill(value); await f.press('Tab'); }
   await t.settled();
-  await step({ name: 'schedule', submits: true, action: 'Add Tom Yum Soup at Basil Row, open Checkout, choose Schedule for later and enter Thursday 19 November, 19:00', expected: 'The restaurant\'s hours for that day; the small-order fee note, because the subtotal is under $12.00', acceptance: ['Scheduling shows the restaurant hours for the chosen day', 'The cart warns about the small-order fee below $12.00'], show: '[data-hours-hint]', shows: 'the hours for the chosen day', text: 'Basil Row on Thursday: 11:00 AM – 9:00 PM.',
-    check: async () => { const c = await ask('plateway.cart.get', {}, r => ({ lines: r.lines.length, subtotal: money(r.subtotal_cents) })); return { 'the hint gives the App\'s Thursday hours, 11:00 to 21:00': same(FIXTURE.restaurants.find(r => r.id === 'r-1').hours.thu, [['11:00', '21:00']]) && (await text('[data-hours-hint]')).startsWith('Basil Row on Thursday: 11:00 AM – 9:00 PM.'), 'the small-order note is shown': await at('[data-small-order-note]').isVisible(), 'the subtotal of an independent cart.get is under $12.00': c.subtotal_cents < 1200 && c.lines.length === 1 }; }, observe: d => ({ cart: lineSummary(d.cart) }) });
+  await step({ name: 'schedule', submits: true, action: 'Add Tom Yum Soup at Basil Row, open Checkout, choose Schedule for later and enter Thursday 19 November, 19:00', expected: 'The restaurant\'s hours for that day; the small-order fee note, because the subtotal is under $12.00', acceptance: ['Scheduling shows the restaurant hours for the chosen day', 'The cart warns about the small-order fee below $12.00'], show: '[data-hours-hint]', shows: 'the hours for the chosen day', text: 'Basil Row on Thursday: 10:00 AM – 3:00 AM.',
+    check: async () => { const c = await ask('plateway.cart.get', {}, r => ({ lines: r.lines.length, subtotal: money(r.subtotal_cents) })); return { 'the hint gives the App\'s Thursday hours, 10:00 to 03:00': same(FIXTURE.restaurants.find(r => r.id === 'r-1').hours.thu, [['10:00', '03:00']]) && (await text('[data-hours-hint]')).startsWith('Basil Row on Thursday: 10:00 AM – 3:00 AM.'), 'the small-order note is shown': await at('[data-small-order-note]').isVisible(), 'the subtotal of an independent cart.get is under $12.00': c.subtotal_cents < 1200 && c.lines.length === 1 }; }, observe: d => ({ cart: lineSummary(d.cart) }) });
   await at('[data-field=tip]').fill('1.50');
   const ordersBeforeScheduled = (await data()).orders.length, vs = await t.version(), previews1 = t.sent('plateway.checkout.preview').length;
   const scheduledTotal = await preview();
@@ -668,48 +672,30 @@ async function mainFlow(t, width) {
     check: async () => { const o = await order(scheduledId), v = await orderView(); return { 'the App holds a scheduled order for 19:00 New York time': o.status === 'scheduled' && o.mode === 'scheduled' && o.delivery_at === '2026-11-19T19:00:00-05:00', 'the page shows no stage bar': v.bar === false, 'the header gives the times': v.sub.includes('Scheduled for Thu, Nov 19, 7:00 PM') }; },
     observe: d => { const o = d.orders.find(x => x.id === scheduledId); return { order: orderSummary(o), delivery_at: o.delivery_at, release_at: o.release_at }; } });
 
-  await begin('10-checkout-refused', 'Checkout refused: declining card and closed restaurant', 'Checkout, as soon as possible and scheduled', 'Required (W1), failure paths');
-  await pickDish('r-1', 'mi-3');
+  await begin('10-checkout-refused', 'Checkout refused: a declining card', 'Checkout, as soon as possible and scheduled', 'Required (W1), failure paths');
+  await pickDish('r-1', 'mi-69');
   await at('[data-action=add-to-cart]').click();
-  await flash('Added Tom Yum Soup');
+  await flash('Added Scallion Pancake');
   await openCheckout();
   const fresh = { asap: await at('[data-field=when-asap]').isChecked(), tip: await at('[data-field=tip]').inputValue() };
-  await at('[data-field=card_id]').selectOption('c-2');
+  await pick(at('[data-field=card_id]'), 'c-2');
   const count = (await data()).orders.length;
   await preview();
   await at('[data-action=place-order]').click();
   await alert('payment_failed');
-  await step({ name: 'declined', submits: true, action: 'Add Tom Yum Soup at Basil Row and open Checkout (it starts at as soon as possible with no tip); choose the card that declines (•••• 0005), Preview total, then Place order', expected: 'payment_failed is shown; no order is created and the cart is kept; the expired card is marked and cannot be chosen', acceptance: ['A declining card shows payment_failed and creates no order', 'After an order (with no reload in between), checkout starts again from as soon as possible with no tip', 'The expired card is marked and cannot be chosen'], show: alertAt('payment_failed'), shows: 'the refusal', text: 'declined',
-    check: async () => ({ 'no new order in the App': (await data()).orders.length === count, 'the cart is kept': (await cart()).lines.length === 1, 'Checkout opened at as soon as possible with tip 0.00': fresh.asap && fresh.tip === '0.00', 'the expired card is marked and disabled': await at('[data-field=card_id] option[value=c-3]').evaluate(o => o.disabled && o.textContent.includes('expired')), 'the App holds c-2 as a declining card': (await data()).cards.find(c => c.id === 'c-2').behavior === 'decline' }),
+  await step({ name: 'declined', submits: true, action: 'Add Scallion Pancake at Basil Row and open Checkout (it starts at as soon as possible with no tip); choose the card that declines (•••• 0005), Preview total, then Place order', expected: 'payment_failed is shown; no order is created and the cart is kept; the expired card is marked and cannot be chosen', acceptance: ['A declining card shows payment_failed and creates no order', 'After an order (with no reload in between), checkout starts again from as soon as possible with no tip', 'The expired card is marked and cannot be chosen'], show: alertAt('payment_failed'), shows: 'the refusal', text: 'declined',
+    check: async () => ({ 'no new order in the App': (await data()).orders.length === count, 'the cart is kept': (await cart()).lines.length === 1, 'Checkout opened at as soon as possible with tip 0.00': fresh.asap && fresh.tip === '0.00', 'the expired card is marked and disabled': await (await listOf(at('[data-field=card_id]'))).locator('[role=option][data-value=c-3]').evaluate(o => o.getAttribute('aria-disabled') === 'true' && o.textContent.includes('expired')), 'the App holds c-2 as a declining card': (await data()).cards.find(c => c.id === 'c-2').behavior === 'decline' }),
     observe: d => ({ orders: d.orders.length, cart_lines: d.cart.lines.length }) });
-  await closeWindow();
-  await openCart();
-  await page.getByRole('button', { name: 'Remove Tom Yum Soup', exact: true }).click();
-  await flash('Removed Tom Yum Soup');
-  await pickDish('r-2', 'mi-10');
-  await at('[data-action=add-to-cart]').click();
-  await flash('Added Scallion Pancake');
-  await openCheckout();
-  await at('[data-field=card_id]').selectOption('c-1');
-  await at('[data-field=when-asap]').check();
-  const vr = await t.version();
-  const closedNow = (await ask('plateway.restaurants.get', { restaurant_id: 'r-2' }, r => r.restaurant.status)).restaurant.status;
-  await at('[data-action=preview]').click();
-  await alert('restaurant_closed');
-  await step({ name: 'closed', submits: true, action: 'Remove Tom Yum Soup; add Scallion Pancake from Lantern Noodle House (closed until 5:00 PM); open Checkout, choose as soon as possible and card •••• 4242, and press Preview total', expected: 'restaurant_closed: the page says when it opens and suggests scheduling; nothing is stored', acceptance: 'Checking out a closed restaurant as soon as possible explains when it opens and suggests scheduling', show: '[data-checkout-hint=restaurant_closed]', shows: 'the explanation', text: 'opens today at 5:00 PM',
-    check: async () => ({ 'the App version is unchanged': same(await t.version(), vr), 'an independent restaurants.get reads Lantern Noodle House as closed': closedNow === 'closed', 'the hint suggests scheduling': /schedul/i.test(await text('[data-checkout-hint=restaurant_closed]')), 'no Place order': await at('[data-action=place-order]').count() === 0 }),
-    observe: d => ({ orders: d.orders.length, cart: lineSummary(d.cart), version_unchanged: true }) });
-
   await begin('11-stale', 'Stale preview and stale version at checkout', 'Checkout, as soon as possible and scheduled', 'Required (W1), stale and conflicting cases');
   await closeWindow();
   await openCart();
-  await page.getByRole('button', { name: 'Remove Scallion Pancake', exact: true }).click();
+  await page.getByRole('button', { name: 'Decrease Scallion Pancake (removes it)', exact: true }).click();
   await flash('Removed Scallion Pancake');
   await pickDish('r-1', 'mi-3');
   await at('[data-action=add-to-cart]').click();
   await flash('Added Tom Yum Soup');
   await openCheckout();
-  await at('[data-field=card_id]').selectOption('c-1');
+  await pick(at('[data-field=card_id]'), 'c-1');
   const count2 = (await data()).orders.length;
   await preview();
   await event({ event_id: 'evidence-price-1', at: '2026-11-18T12:55:00-05:00', operation: 'menu_item.price_changed', payload: { item_id: 'mi-3', price_cents: 925 } });
@@ -764,13 +750,13 @@ async function mainFlow(t, width) {
   await begin('12-conflicts', 'Stale and conflicting changes outside checkout', 'Cart edit, cancel and report', 'Required (W1, W3, W4), stale and conflicting cases');
   await pickDish('r-1', 'mi-4');
   await at('[data-action=add-to-cart]').click();
-  await flash('Added Fresh Spring Rolls');
+  await flash('Added Pan-fried Vegetable Dumplings');
   await openCart();
-  const rolls = (await cart()).lines[0];
-  await R.agentWrite('plateway.cart.update_item', { line_id: rolls.id, quantity: 3 });
-  await page.getByRole('button', { name: 'Increase Fresh Spring Rolls', exact: true }).click();
+  const dumplings = (await cart()).lines[0];
+  await R.agentWrite('plateway.cart.update_item', { line_id: dumplings.id, quantity: 3 });
+  await page.getByRole('button', { name: 'Increase Pan-fried Vegetable Dumplings', exact: true }).click();
   await alert('stale_version');
-  await step({ name: 'cart-edit-stale', submits: true, action: 'Add Fresh Spring Rolls and open the cart; a second Agent MCP client sets that line to quantity 3; without a Refresh, press + on the page', expected: 'stale_version: the page\'s change is refused and nothing it sent is written; the page reads the cart again and shows the other client\'s quantity 3', show: alertAt('stale_version'), shows: 'the refusal', text: 'Plateway changed since this page last read it',
+  await step({ name: 'cart-edit-stale', submits: true, action: 'Add Pan-fried Vegetable Dumplings and open the cart; a second Agent MCP client sets that line to quantity 3; without a Refresh, press + on the page', expected: 'stale_version: the page\'s change is refused and nothing it sent is written; the page reads the cart again and shows the other client\'s quantity 3', show: alertAt('stale_version'), shows: 'the refusal', text: 'Plateway changed since this page last read it',
     check: async () => ({ 'the App holds the other client\'s quantity 3': (await cart()).lines[0].quantity === 3, 'the page shows 3': (await pageCart())[0]?.quantity === '3', 'the page sent quantity 2 with its outdated version': t.sent('plateway.cart.update_item').at(-1)?.arguments.quantity === 2 }), observe: d => ({ cart: lineSummary(d.cart) }) });
   await openOrder(recovered);
   await at('[data-action=cancel-order]').click();
@@ -801,7 +787,7 @@ async function mainFlow(t, width) {
   await at('[data-action=send-report]').waitFor();
   const pad = (await order(first)).lines.find(l => l.item_id === 'mi-1');
   await at('[data-report-line="' + pad.id + '"]').check();
-  await at('[data-report-kind="' + pad.id + '"]').selectOption('missing');
+  await pick(at('[data-report-kind=\"' + pad.id + '\"]'), 'missing');
   await t.settled();
   await R.agentWrite('plateway.orders.report_issue', { order_id: first, lines: [{ line_id: pad.id, kind: 'missing' }] });
   await at('[data-action=send-report]').click();
@@ -820,7 +806,7 @@ async function mainFlow(t, width) {
   await step({ name: 'item-unavailable', action: 'Open the Masa Verde order being prepared; Infra reports Elote unavailable at 13:00; press Refresh', expected: 'Elote is removed and refunded (subtotal and tax); the rest of the order goes ahead', show: inOrder('o-11', 'Unavailable item: Elote'), shows: 'the refund row', text: 'Unavailable item: Elote',
     check: async () => { const o = await order('o-11'), r = o.refunds.find(x => x.line_id === elote.id); return { 'the App refunds Elote\'s subtotal and tax': !!r && r.amount_cents === elote.subtotal_cents + elote.tax_cents, 'the order is still preparing': o.status === 'preparing' && (await orderView()).current === '2' }; }, observe: d => ({ order: orderSummary(d.orders.find(o => o.id === 'o-11')) }) });
   await openCheckout();
-  await at('[data-field=card_id]').selectOption('c-1');
+  await pick(at('[data-field=card_id]'), 'c-1');
   await at('[data-field=when-asap]').check();
   await preview();
   await at('[data-action=place-order]').click();
@@ -829,7 +815,7 @@ async function mainFlow(t, width) {
   const doomed = await at('article[data-order]').getAttribute('data-order');
   await event({ event_id: 'evidence-reject-1', at: '2026-11-18T13:02:00-05:00', operation: 'order.rejected', payload: { order_id: doomed, reason: 'Kitchen closed early' } });
   await refresh();
-  await step({ name: 'rejected', submits: true, action: 'Check out the three Fresh Spring Rolls in the cart; Infra rejects the new order for the restaurant at 13:02; press Refresh', expected: 'Cancelled, declined by the restaurant, with a full refund and no stage bar', show: inOrder(doomed, 'declined by the restaurant'), shows: 'the cancellation reason', text: 'declined by the restaurant',
+  await step({ name: 'rejected', submits: true, action: 'Check out the three Pan-fried Vegetable Dumplings in the cart; Infra rejects the new order for the restaurant at 13:02; press Refresh', expected: 'Cancelled, declined by the restaurant, with a full refund and no stage bar', show: inOrder(doomed, 'declined by the restaurant'), shows: 'the cancellation reason', text: 'declined by the restaurant',
     check: async () => { const o = await order(doomed), v = await orderView(); return { 'the App holds a cancellation by the restaurant': o.status === 'cancelled' && o.cancellation.reason === 'rejected', 'one full refund': o.refunds.length === 1 && o.refunds[0].amount_cents === o.charge.amount_cents, 'no stage bar': v.bar === false }; }, observe: d => ({ order: orderSummary(d.orders.find(o => o.id === doomed)), cancellation: d.orders.find(o => o.id === doomed).cancellation }) });
   await advance('2026-11-19T18:30:00-05:00');
   await openOrder(scheduledId);
@@ -916,7 +902,7 @@ async function restrictedFlow(t, width) {
   for (const p of Object.values(policies)) p.allow = p.allow.filter(x => x !== 'plateway.orders.rate');
   const loaded = await R.management('env.load_seed', { data: FIXTURE, policies, request_id: 'evidence-policy' }, { data: 'fixtures/minimal.json', policies: 'fixtures/policies.json without plateway.orders.rate', request_id: 'evidence-policy' }, r => ({ status: r.status }));
   assert.equal(loaded.status, 'ready', 'Seed load: ' + JSON.stringify(loaded));
-  await page.getByRole('button', { name: 'Refresh', exact: true }).click();
+  await refreshOf(page).click();
   await at('[data-action=send-rating]').waitFor({ state: 'detached' });
   await t.idle();
   await at('article[data-order=o-10] [data-action=reorder]').waitFor();
@@ -993,7 +979,7 @@ async function restrictedFlow(t, width) {
   await t.settled();
   const wanted = officeOrder.lines.filter(l => !l.removed);
   await step({ name: 'retried', submits: true, action: 'Press Retry, then Go to checkout', expected: 'The reorder finishes: every dish once, with its options, quantity and label; Checkout keeps the order\'s Office address', acceptance: 'Retry finishes the reorder: every dish once, and the order’s Office address is kept for checkout', show: '[data-field=address_id]', shows: 'the delivery address', text: [],
-    check: async () => { const c = await cart(); return { 'every dish once, as on the order': same(c.lines.map(l => [l.item_id, l.option_ids, l.quantity, l.label]), wanted.map(l => [l.item_id, l.options.map(x => x.id), l.quantity, l.label])), 'Checkout keeps the Office address': await at('[data-field=address_id]').inputValue() === 'a-2' }; }, observe: d => ({ cart: lineSummary(d.cart) }) });
+    check: async () => { const c = await cart(); return { 'every dish once, as on the order': same(c.lines.map(l => [l.item_id, l.option_ids, l.quantity, l.label]), wanted.map(l => [l.item_id, l.options.map(x => x.id), l.quantity, l.label])), 'Checkout keeps the Office address': await valueOf(at('[data-field=address_id]')) === 'a-2' }; }, observe: d => ({ cart: lineSummary(d.cart) }) });
 
   await begin('21-clear-cart-lost', 'Clear cart with a lost reply', 'Cart edit', 'Required (W1), lost connection');
   await pickDish('r-4', 'mi-23');
@@ -1022,12 +1008,12 @@ async function restrictedFlow(t, width) {
   await at('[data-code=connection_lost]').first().waitFor();
   await t.settled();
   await t.release();
-  await step({ name: 'lost', submits: true, action: 'Close the window; Infra marks Beef Noodle Soup sold out at 12:12; open the Lantern Noodle House order of 15 November, press Refresh, then Reorder while the reply to its first add is dropped', expected: 'Plateway refused that add as sold out, but the page did not get the answer: the banner offers Retry and the cart is unchanged', show: '[aria-label="Waiting for Plateway"]', shows: 'the banner', text: 'Retry',
+  await step({ name: 'lost', submits: true, action: 'Close the window; Infra marks Beef Stew Noodle Soup sold out at 12:12; open the Lantern Noodle House order of 15 November, press Refresh, then Reorder while the reply to its first add is dropped', expected: 'Plateway refused that add as sold out, but the page did not get the answer: the banner offers Retry and the cart is unchanged', show: '[aria-label="Waiting for Plateway"]', shows: 'the banner', text: 'Retry',
     check: async () => ({ 'the dropped reply was the App\'s item_unavailable refusal': lostSoldOut.forwarded?.status === 'item_unavailable', 'the App cart is empty': (await cart()).lines.length === 0, 'Retry is offered': await at('[data-action=retry-unknown]').count() === 1 }), observe: d => ({ cart: lineSummary(d.cart) }) });
   await at('[data-action=retry-unknown]').click();
   await flash('from your Lantern Noodle House order');
-  await step({ name: 'retried', submits: true, action: 'Press Retry', expected: 'Retry gets the same refusal, skips Beef Noodle Soup, adds Kung Pao Chicken and names the skipped dish with its reason', acceptance: 'Retry of a reorder whose lost answer was “sold out” skips that dish, adds the rest and names the skipped dish with its reason', show: '[data-flash]', shows: 'the message', text: 'Beef Noodle Soup (sold out)',
-    check: async () => { const c = await cart(); return { 'the App cart holds only Kung Pao Chicken': c.lines.length === 1 && c.lines[0].item_id === 'mi-11', 'the App reads Beef Noodle Soup as sold out': !(await data()).dishes.find(d => d.id === 'mi-8').available }; }, observe: d => ({ cart: lineSummary(d.cart) }) });
+  await step({ name: 'retried', submits: true, action: 'Press Retry', expected: 'Retry gets the same refusal, skips Beef Stew Noodle Soup, adds Kung Po Chicken and names the skipped dish with its reason', acceptance: 'Retry of a reorder whose lost answer was “sold out” skips that dish, adds the rest and names the skipped dish with its reason', show: '[data-flash]', shows: 'the message', text: 'Beef Stew Noodle Soup (sold out)',
+    check: async () => { const c = await cart(); return { 'the App cart holds only Kung Po Chicken': c.lines.length === 1 && c.lines[0].item_id === 'mi-11', 'the App reads Beef Stew Noodle Soup as sold out': !(await data()).dishes.find(d => d.id === 'mi-8').available }; }, observe: d => ({ cart: lineSummary(d.cart) }) });
   await R.finish();
   await R.close();
 }
@@ -1038,7 +1024,11 @@ function severalActive() {
   const basil = data.orders.find(o => o.restaurant_id === 'r-1' && o.status === 'delivered' && o.address_id === source.address_id && o.refunds.length === 0 && o.lines.every(line => !line.removed && !line.report));
   const other = { ...copy('o-90', 'submitted', 12), restaurant_id: 'r-1', timeline: source.timeline.slice(0, 1), lines: basil.lines.map((line, i) => ({ ...structuredClone(line), id: 'ol-o-90-' + i })) };
   for (const field of ['fees', 'subtotal_cents', 'tax_cents', 'tip_cents', 'total_cents']) other[field] = structuredClone(basil[field]);
-  other.charge = { ...source.charge, amount_cents: basil.total_cents };
+  const amounts = totals(other.lines, other.fees.delivery_cents, other.tip_cents, other.placed_at);
+  other.fees.service_cents = amounts.service_cents;
+  other.fees.small_order_cents = amounts.small_order_cents;
+  other.total_cents = amounts.total_cents;
+  other.charge = { ...source.charge, amount_cents: other.total_cents };
   data.orders.push(other, copy('o-91', 'preparing', 30));
   data.seed_id = 'plateway-evidence-several-active';
   return data;
@@ -1056,10 +1046,10 @@ async function statesFlow(t, width) {
   const { begin, step, event } = R;
   const ask = agentRead(R);
   const H = helpers(t, width);
-  const { press, at, nav, refresh, flash, alert, text, visibleIds, data, cart, order, article, openOrder, openRestaurant, pickDish, openCart, closeWindow, lineSummary, orderSummary, orderView } = H;
+  const { press, at, nav, refresh, flash, alert, alertAt, text, visibleIds, data, cart, order, article, openOrder, openRestaurant, pickDish, openCart, openCheckout, closeWindow, lineSummary, orderSummary, orderView } = H;
   let seeds = 0;
-  const load = async (seed, name) => {
-    const r = await R.management('env.load_seed', { data: seed, policies: POLICIES, virtual_now: CLOCK, request_id: 'evidence-states-' + (seeds += 1) }, { data: name, policies: 'fixtures/policies.json', virtual_now: CLOCK, request_id: 'evidence-states-' + seeds }, x => ({ status: x.status }));
+  const load = async (seed, name, when = CLOCK) => {
+    const r = await R.management('env.load_seed', { data: seed, policies: POLICIES, virtual_now: when, request_id: 'evidence-states-' + (seeds += 1) }, { data: name, policies: 'fixtures/policies.json', virtual_now: when, request_id: 'evidence-states-' + seeds }, x => ({ status: x.status }));
     assert.equal(r.status, 'ready', 'Seed load ' + name + ': ' + JSON.stringify(r));
   };
   const loadSeveral = async () => {
@@ -1073,8 +1063,8 @@ async function statesFlow(t, width) {
   await begin('23-home', 'Home with one, several and no active orders', 'Browse and search; order tracking', 'Required (W1, W2): Home');
   const one = await activeOrders();
   const again = (await ask('plateway.orders.list', {}, r => r.orders.length)).orders.map((o, i) => [Date.parse(o.delivered_at), i, o]).filter(([at, , o]) => o.status === 'delivered' && Number.isFinite(at)).sort((a, b) => b[0] - a[0] || a[1] - b[1]).map(e => e[2]).filter((o, i, all) => all.findIndex(x => x.restaurant_id === o.restaurant_id) === i).slice(0, 3);
-  await step({ name: 'one-active', action: 'Open the page on a third fresh run', expected: 'Home shows “Active order” with the one order an independent orders.list read has in progress, its status, restaurant, estimate and stage bar, and Order again with up to three recent deliveries from different restaurants', show: '[data-home-block=active]', shows: 'the active order', text: 'Active order',
-    check: async () => { const b = await homeBlock(), o = one[0]; return { 'one active order in the App': one.length === 1, 'the card is that order': b?.order === o.id, 'its status, restaurant and estimate': same(b?.lines, [STATUS[o.status], o.restaurant_name + ' · Estimated ' + clock(o.estimated_delivery_at)]), 'its stage bar step': b?.current === STAGE[o.status], 'only Open order, no “more active”': same(b?.buttons, ['Open order']), 'Order again lists the latest delivery of each of three restaurants': same(await at('[data-again-order]').evaluateAll(l => l.map(n => n.dataset.againOrder)), again.map(o => o.id)) }; },
+  await step({ name: 'one-active', action: 'Open the page on a third fresh run', expected: 'Home shows “Active order” with the one order an independent orders.list read has in progress, its status, restaurant, estimate and stage bar, and Reorder with up to three recent deliveries from different restaurants', show: '[data-home-block=active]', shows: 'the active order', text: 'Active order',
+    check: async () => { const b = await homeBlock(), o = one[0]; return { 'one active order in the App': one.length === 1, 'the card is that order': b?.order === o.id, 'its status, restaurant and estimate': same(b?.lines, [STATUS[o.status], o.restaurant_name + ' · Estimated ' + clock(o.estimated_delivery_at)]), 'its stage bar step': b?.current === STAGE[o.status], 'only Open order, no “more active”': same(b?.buttons, ['Open order']), 'Reorder lists the latest delivery of each of three restaurants': same(await at('[data-again-order]').evaluateAll(l => l.map(n => n.dataset.againOrder)), again.map(o => o.id)) }; },
     observe: d => ({ active: one.map(o => o.id), again: again.map(o => o.id) }) });
   await loadSeveral();
   await refresh();
@@ -1085,10 +1075,10 @@ async function statesFlow(t, width) {
   await load(quietSeed(), 'fixtures/minimal.json without active orders');
   await refresh();
   const none = await activeOrders();
-  await step({ name: 'no-active', action: 'Infra loads a seed without active orders; press Refresh', expected: 'Home has no active order block and no heading for it; Order again and the restaurants follow the chips', show: '[data-home-block=again] h2', shows: 'the Order again heading, first on Home after the chips', text: 'Order again',
-    check: async () => ({ 'no active order in the App': none.length === 0, 'no block': await at('[data-home-block=active]').count() === 0, 'no heading': !(await text('.browse')).includes('Active order'), 'Order again comes first after the chips': await page.evaluate(() => { const parts = [...document.querySelectorAll('[data-home] > *')]; return parts.length > 0 && parts[0].matches('[data-home-block=again]'); }) }), observe: () => ({ active: [] }) });
+  await step({ name: 'no-active', action: 'Infra loads a seed without active orders; press Refresh', expected: 'Home has no active order block and no heading for it; Reorder and the restaurants follow the chips', show: '[data-home-block=again] h2', shows: 'the Reorder heading, first on Home after the chips', text: 'Reorder',
+    check: async () => ({ 'no active order in the App': none.length === 0, 'no block': await at('[data-home-block=active]').count() === 0, 'no heading': !(await text('.browse')).includes('Active order'), 'Reorder comes first after the chips': await page.evaluate(() => { const parts = [...document.querySelectorAll('[data-home] > *')]; return parts.length > 0 && parts[0].matches('[data-home-block=again]'); }) }), observe: () => ({ active: [] }) });
 
-  await begin('24-order-again', 'Order again from Home', 'Reorder', 'Required (W1, W4): Home');
+  await begin('24-order-again', 'Reorder from Home', 'Reorder', 'Required (W1, W4): Home');
   await load(FIXTURE, 'fixtures/minimal.json');
   await refresh();
   const cards = (await ask('plateway.orders.list', {}, r => r.orders.length)).orders.map((o, i) => [Date.parse(o.delivered_at), i, o]).filter(([at, , o]) => o.status === 'delivered' && Number.isFinite(at)).sort((a, b) => b[0] - a[0] || a[1] - b[1]).map(e => e[2]).filter((o, i, all) => all.findIndex(x => x.restaurant_id === o.restaurant_id) === i).slice(0, 3);
@@ -1096,13 +1086,13 @@ async function statesFlow(t, width) {
   await press(at('[data-again-order="' + firstCard.id + '"] [data-action=order-again]'));
   await at('.window[open] [data-list=cart]').first().waitFor();
   await t.settled();
-  await step({ name: 'again', submits: true, action: 'Infra loads the fixture again; press Refresh, then Order again on the first card (' + firstCard.restaurant_name + ')', expected: 'The cart opens with the order\'s dishes, options, quantities and labels, with the message in focus', show: '.window[open] [data-flash]', shows: 'the message', text: 'your ' + firstCard.restaurant_name + ' order',
+  await step({ name: 'again', submits: true, action: 'Infra loads the fixture again; press Refresh, then Reorder on the first card (' + firstCard.restaurant_name + ')', expected: 'The cart opens with the order\'s dishes, options, quantities and labels, with the message in focus', show: '.window[open] [data-flash]', shows: 'the message', text: 'your ' + firstCard.restaurant_name + ' order',
     check: async () => { const c = await cart(), live = firstCard.lines.filter(l => !l.removed); return { 'the App cart holds the order\'s dishes': same(c.lines.map(l => [l.item_id, l.option_ids, l.quantity, l.label]), live.map(l => [l.item_id, l.options.map(x => x.id), l.quantity, l.label])), 'the cart panel is open': await at('.window[open] [data-list=cart]').count() === 1, 'the message has focus': await page.evaluate(() => !!document.activeElement?.closest('[data-flash]') || document.activeElement?.matches('[data-flash]')) }; },
     observe: d => ({ cart: lineSummary(d.cart) }) });
   await closeWindow();
   const other = cards[1];
-  await step({ name: 'conflict', action: 'Close the cart and look at the card of ' + other.restaurant_name, expected: 'Because the cart holds ' + firstCard.restaurant_name + '\'s dishes, that card offers Clear cart instead of Order again', show: '[data-again-order="' + other.id + '"]', shows: 'the card', text: 'Clear cart',
-    check: async () => ({ 'the card offers Clear cart': await at('[data-again-order="' + other.id + '"] [data-action=clear-cart]').count() === 1, 'and no Order again': await at('[data-again-order="' + other.id + '"] [data-action=order-again]').count() === 0, 'the App cart is another restaurant\'s': (await cart()).restaurant_id === firstCard.restaurant_id && firstCard.restaurant_id !== other.restaurant_id }), observe: d => ({ cart: lineSummary(d.cart) }) });
+  await step({ name: 'conflict', action: 'Close the cart and look at the card of ' + other.restaurant_name, expected: 'Because the cart holds ' + firstCard.restaurant_name + '\'s dishes, that card offers Clear cart instead of Reorder', show: '[data-again-order="' + other.id + '"]', shows: 'the card', text: 'Clear cart',
+    check: async () => ({ 'the card offers Clear cart': await at('[data-again-order="' + other.id + '"] [data-action=clear-cart]').count() === 1, 'and no Reorder': await at('[data-again-order="' + other.id + '"] [data-action=order-again]').count() === 0, 'the App cart is another restaurant\'s': (await cart()).restaurant_id === firstCard.restaurant_id && firstCard.restaurant_id !== other.restaurant_id }), observe: d => ({ cart: lineSummary(d.cart) }) });
   const changed = (await ask('plateway.orders.get', { order_id: other.id }, r => r.order.lines.map(l => l.name))).order;
   const renamedDish = changed.lines.find(l => !l.removed);
   await load(renamedSeed(renamedDish.item_id, 'Mushroom Risotto'), 'fixtures/minimal.json with ' + renamedDish.name + ' renamed to Mushroom Risotto');
@@ -1110,7 +1100,7 @@ async function statesFlow(t, width) {
   await press(at('[data-again-order="' + other.id + '"] [data-action=order-again]'));
   await page.locator('[data-flash]:visible', { hasText: 'it has changed on the menu' }).first().waitFor();
   await t.settled();
-  await step({ name: 'skipped', submits: true, action: 'Infra loads a seed in which ' + renamedDish.name + ' (' + renamedDish.item_id + ') is now a different dish, and the cart is empty again; press Refresh, then Order again on the ' + other.restaurant_name + ' card', expected: 'The dish whose ID now means something else is skipped and named; the other dishes are added', show: page.locator('[data-flash]:visible', { hasText: 'it has changed on the menu' }), shows: 'the message', text: renamedDish.name + ' (it has changed on the menu)',
+  await step({ name: 'skipped', submits: true, action: 'Infra loads a seed in which ' + renamedDish.name + ' (' + renamedDish.item_id + ') is now a different dish, and the cart is empty again; press Refresh, then Reorder on the ' + other.restaurant_name + ' card', expected: 'The dish whose ID now means something else is skipped and named; the other dishes are added', show: page.locator('[data-flash]:visible', { hasText: 'it has changed on the menu' }), shows: 'the message', text: renamedDish.name + ' (it has changed on the menu)',
     check: async () => { const c = await cart(); return { 'the renamed dish is not in the App cart': !c.lines.some(l => l.item_id === renamedDish.item_id), 'the other dishes are': same(c.lines.map(l => l.item_id), changed.lines.filter(l => !l.removed && l.item_id !== renamedDish.item_id).map(l => l.item_id)) }; }, observe: d => ({ cart: lineSummary(d.cart) }) });
   await closeWindow();
   await load(FIXTURE, 'fixtures/minimal.json');
@@ -1122,34 +1112,38 @@ async function statesFlow(t, width) {
   R.expectFailures([{ key: 'failRead:plateway.orders.get', request: 'plateway.orders.get', point: 'before-send', outcome: 'not sent', forwarded: () => null, intercepted: () => caught }]);
   await refresh();
   await page.unroute('**/api/call', handler);
-  await step({ name: 'failed-read', action: 'Infra loads the fixture again; press Refresh while the read of the ' + target.restaurant_name + ' order\'s details fails', expected: 'That card says its details could not be loaded, with no Order again; the other cards and the rest of Home stay', show: '[data-again-order="' + target.id + '"]', shows: 'the card', text: 'The details of this order could not be loaded.',
-    check: async () => ({ 'no Order again on that card': await at('[data-again-order="' + target.id + '"] [data-action=order-again]').count() === 0, 'the other cards keep Order again': await at('[data-again-order] [data-action=order-again]').count() === 2, 'the refresh itself succeeded': (await text('#status')) === 'All changes saved', 'the restaurants are listed': await at('[data-list=restaurants] [data-restaurant-id]').count() > 0 }), observe: () => ({ failed: target.id }) });
+  await step({ name: 'failed-read', action: 'Infra loads the fixture again; press Refresh while the read of the ' + target.restaurant_name + ' order\'s details fails', expected: 'That card says its details could not be loaded, with no Reorder; the other cards and the rest of Home stay', show: '[data-again-order="' + target.id + '"]', shows: 'the card', text: 'The details of this order could not be loaded.',
+    check: async () => ({ 'no Reorder on that card': await at('[data-again-order="' + target.id + '"] [data-action=order-again]').count() === 0, 'the other cards keep Reorder': await at('[data-again-order] [data-action=order-again]').count() === 2, 'the refresh itself succeeded': (await text('#status')) === 'All changes saved', 'the restaurants are listed': await at('[data-list=restaurants] [data-restaurant-id]').count() > 0 }), observe: () => ({ failed: target.id }) });
 
   await begin('25-browse-controls', 'Sort, Open now and empty results', 'Browse and search', 'Required (W1)');
-  await at('.browse select').first().selectOption({ label: 'Rating' });
+  await load(FIXTURE, 'fixtures/minimal.json');
+  await refresh();
+  await pick(at('[data-field=sort]'), { label: 'Rating' });
   await t.settled();
-  const rated = (await ask('plateway.restaurants.search', { address_id: 'a-1' }, r => r.restaurants.map(x => x.id + ' ' + x.rating.average))).restaurants.map((r, i) => [r.rating.average, i, r.id]).sort((a, b) => b[0] - a[0] || a[1] - b[1]).map(e => e[2]);
-  await step({ name: 'sort', action: 'Choose Sort: Rating', expected: 'The restaurants of an independent restaurants.search read, highest rating first, ties in the order the App returns them', show: '[data-list=restaurants]', shows: 'the sorted restaurants', text: [],
-    check: async () => ({ 'the cards are in rating order': same(await visibleIds('[data-list=restaurants] [data-restaurant-id]', 'data-restaurant-id'), rated) }), observe: () => ({ order: rated }) });
+  const rated = (await ask('plateway.restaurants.search', { address_id: 'a-1' }, r => r.restaurants.map(x => x.id + ' ' + (x.rating ? x.rating.average : 'no rating')))).restaurants.map((r, i) => [r.rating ? -r.rating.average : Infinity, i, r.id]).sort((a, b) => a[0] - b[0] || a[1] - b[1]).map(e => e[2]);
+  await step({ name: 'sort', action: 'Infra loads the fixture again, so this sequence starts from the untouched fixture; press Refresh, then choose Sort: Rating', expected: 'The restaurants of an independent restaurants.search read, highest rating first, ties in the order the App returns them, and no card of Home carries an error left by an earlier sequence', show: '[data-list=restaurants]', shows: 'the sorted restaurants', text: [],
+    check: async () => ({ 'the cards are in rating order': same(await visibleIds('[data-list=restaurants] [data-restaurant-id]', 'data-restaurant-id'), rated), 'no card of Home carries an error of an earlier sequence': await at('[data-extra-error]').count() === 0 }), observe: () => ({ order: rated }) });
   await at('[data-open-now]').click();
   await t.settled();
-  const openNow = (await ask('plateway.restaurants.search', { address_id: 'a-1' }, r => r.restaurants.map(x => x.id + ' ' + x.status))).restaurants.filter(r => r.status === 'open').map((r, i) => [r.rating.average, i, r.id]).sort((a, b) => b[0] - a[0] || a[1] - b[1]).map(e => e[2]);
+  const openNow = (await ask('plateway.restaurants.search', { address_id: 'a-1' }, r => r.restaurants.map(x => x.id + ' ' + x.status))).restaurants.filter(r => r.status === 'open').map((r, i) => [r.rating ? -r.rating.average : Infinity, i, r.id]).sort((a, b) => a[0] - b[0] || a[1] - b[1]).map(e => e[2]);
   await step({ name: 'open-now', action: 'Press Open now', expected: 'Only the restaurants the App reads as open, still by rating; the sentence counts them', show: '[data-list=restaurants]', shows: 'the open restaurants', text: [],
-    check: async () => ({ 'only the open restaurants, in rating order': same(await visibleIds('[data-list=restaurants] [data-restaurant-id]', 'data-restaurant-id'), openNow) && openNow.length > 0, 'Open now is pressed': await at('[data-open-now]').getAttribute('aria-pressed') === 'true' }), observe: () => ({ shown: openNow }) });
+    check: async () => ({ 'only the open restaurants, in rating order': same(await visibleIds('[data-list=restaurants] [data-restaurant-id]', 'data-restaurant-id'), openNow) && openNow.length > 0, 'Open now is pressed': await at('[data-open-now]').getAttribute('aria-pressed') === 'true', 'no card of Home carries an error of an earlier sequence': await at('[data-extra-error]').count() === 0 }), observe: () => ({ shown: openNow }) });
   await at('[data-open-now]').click();
   await at('.toolbar input[type=search]').fill('zzzz');
   await t.settled();
   const nothing = (await ask('plateway.restaurants.search', { address_id: 'a-1', text: 'zzzz' }, r => r.restaurants.length)).restaurants;
-  await step({ name: 'no-match', action: 'Turn Open now off and search for “zzzz”', expected: 'No restaurants found, with a suggestion to try a different search or cuisine', show: '[data-list=restaurants] .empty', shows: 'the empty result', text: 'Try a different search or cuisine.',
-    check: async () => ({ 'the App finds nothing': nothing.length === 0, 'no card is shown': await at('[data-list=restaurants] [data-restaurant-id]').count() === 0, 'the empty state says no restaurants found': (await text('[data-list=restaurants] .empty')).startsWith('No restaurants found') }), observe: () => ({ shown: [] }) });
+  const delivering = (await ask('plateway.restaurants.search', { address_id: 'a-1' }, r => r.restaurants.map(x => x.id))).restaurants.map(r => r.id);
+  await step({ name: 'no-match', action: 'Turn Open now off and search for “zzzz”', expected: 'No restaurants found, with a suggestion to try a different search or cuisine, and under it every restaurant that delivers to the address', show: '[data-list=restaurants] .empty', shows: 'the empty result', text: 'Try a different search or cuisine, or choose one of the restaurants below.',
+    check: async () => ({ 'the App finds nothing': nothing.length === 0, 'no matching card is shown': await at('[data-list=restaurants] [data-restaurant-id]').count() === 0, 'the empty state says no restaurants found': (await text('[data-list=restaurants] .empty')).startsWith('No restaurants found'), 'the restaurants listed under it are those of an independent restaurants.search without a word': same([...await visibleIds('[data-list=other-restaurants] [data-restaurant-id]', 'data-restaurant-id')].sort(), [...delivering].sort()) && delivering.length > 0 }), observe: () => ({ shown: [], listed_under_it: delivering }) });
   await at('.toolbar input[type=search]').fill('');
-  await at('[data-field=search-address]').selectOption('a-3');
+  await at('.toolbar input[type=search]').blur();
+  await pick(at('[data-field=search-address]'), 'a-3');
   await page.locator('[data-list=restaurants] .empty').waitFor();
   await t.settled();
   const lake = (await ask('plateway.restaurants.search', { address_id: 'a-3' }, r => r.restaurants.length)).restaurants;
   await step({ name: 'no-restaurant', action: 'Clear the search and choose the Lake cabin address', expected: 'No restaurant delivers to this address', show: '[data-list=restaurants] .empty', shows: 'the empty result', text: 'No restaurant delivers to this address.',
     check: async () => ({ 'the App returns no restaurant for the Lake cabin': lake.length === 0, 'no card is shown': await at('[data-list=restaurants] [data-restaurant-id]').count() === 0 }), observe: () => ({ shown: [] }) });
-  await at('[data-field=search-address]').selectOption('a-1');
+  await pick(at('[data-field=search-address]'), 'a-1');
   await t.settled();
   await page.goto(t.host.url + '/#/restaurants/r-6');
   await at('[data-unserved]').first().waitFor();
@@ -1160,18 +1154,18 @@ async function statesFlow(t, width) {
 
   await begin('26-orders', 'Orders: filters, months and empty states', 'Order tracking; after delivery', 'Required (W2, W4): Orders');
   await nav('Orders');
-  await at('[data-filter=status]').selectOption('delivered');
+  await pick(at('[data-filter=status]'), 'delivered');
   await t.settled();
   const delivered = (await ask('plateway.orders.list', { status: 'delivered' }, r => r.orders.length)).orders;
   const months = delivered.map(o => format(o.placed_at, { month: 'long', year: 'numeric' })).filter((m, i, all) => all.indexOf(m) === i);
   await step({ name: 'delivered', action: 'Press Orders and choose Status: Delivered', expected: 'Exactly the delivered orders of an independent orders.list read, under a heading for each month, newest first', show: '[data-list=orders] [data-month]', shows: 'the first month heading', text: months[0],
     check: async () => ({ 'the page asked for status delivered': t.sent('plateway.orders.list').at(-1)?.arguments.status === 'delivered', 'the rows are the App\'s delivered orders': same(sorted(await visibleIds('[data-list=orders] [data-order-id]', 'data-order-id')), sorted(delivered.map(o => o.id))), 'a heading per month, newest first': same((await at('[data-list=orders] [data-month]').allInnerTexts()).map(x => x.trim().replace(/,.*$/, '')), months) }), observe: () => ({ rows: delivered.length, months }) });
-  await at('[data-filter=status]').selectOption('submitted');
+  await pick(at('[data-filter=status]'), 'submitted');
   await t.settled();
   const waiting = (await ask('plateway.orders.list', { status: 'submitted' }, r => r.orders.length)).orders;
   await step({ name: 'no-results', action: 'Choose Status: Waiting for the restaurant', expected: 'No orders found, Try other filters and Clear filters; the filters stay', show: '[data-orders-none]', shows: 'the empty state', text: 'No orders found',
     check: async () => ({ 'the App has no such order': waiting.length === 0, 'no row is shown': await at('[data-list=orders] [data-order-id]').count() === 0, 'Clear filters is offered': await at('[data-action=clear-filters]').count() === 1, 'the filters stay': await at('[data-filter]').count() === 2 }), observe: () => ({ rows: 0 }) });
-  await at('[data-filter=status]').selectOption('preparing');
+  await pick(at('[data-filter=status]'), 'preparing');
   await t.settled();
   await at('[data-order-id=o-11]').first().click();
   await article('o-11').waitFor();
@@ -1181,7 +1175,7 @@ async function statesFlow(t, width) {
   await at('[data-action=all-orders]').click();
   await t.settled();
   await step({ name: 'outside-filter', action: 'Choose Status: Preparing and open the Masa Verde order; Infra records its pickup at 12:06; press Refresh, then All orders', expected: 'The order stays open after the Refresh although the filter no longer shows it; All orders then focuses the Orders heading with the filter kept, and the list no longer holds the order', show: '[data-list=orders]', shows: 'the filtered list', text: [],
-    check: async () => ({ 'the App holds the order as picked up': (await order('o-11')).status === 'picked_up', 'the filter is kept': await at('[data-filter=status]').inputValue() === 'preparing', 'the order is not listed': await at('[data-list=orders] [data-order-id=o-11]').count() === 0, 'focus is on the Orders heading': await page.evaluate(() => /^h[1-4]$/.test(document.activeElement.localName) && document.activeElement.textContent.startsWith('Orders')) }), observe: d => ({ order: orderSummary(d.orders.find(o => o.id === 'o-11')) }) });
+    check: async () => ({ 'the App holds the order as picked up': (await order('o-11')).status === 'picked_up', 'the filter is kept': await valueOf(at('[data-filter=status]')) === 'preparing', 'the order is not listed': await at('[data-list=orders] [data-order-id=o-11]').count() === 0, 'focus is on the Orders heading': await page.evaluate(() => /^h[1-4]$/.test(document.activeElement.localName) && document.activeElement.textContent.startsWith('Orders')) }), observe: d => ({ order: orderSummary(d.orders.find(o => o.id === 'o-11')) }) });
   await at('[data-action=clear-filters]').first().click().catch(() => {});
   await t.settled();
   await load(noOrdersSeed(), 'fixtures/minimal.json without orders');
@@ -1256,7 +1250,7 @@ async function statesFlow(t, width) {
   await at('.window[open] [data-option=op-2]').waitFor();
   await at('.window [data-option=op-2]').check();
   await at('.window [data-option=op-6]').check();
-  await at('.window [data-field=quantity]').selectOption('3');
+  await stepTo(page, '3');
   await at('.window [data-field=label]').fill('For Ana');
   await t.settled();
   await page.reload();
@@ -1264,7 +1258,7 @@ async function statesFlow(t, width) {
   await t.idle();
   await t.settled();
   await step({ name: 'draft', action: 'Close it, open Pad Thai, choose Medium and Extra tofu, quantity 3 and the label “For Ana”; reload the browser page', expected: 'The dish window opens again with the same choices, quantity and label; nothing was sent', show: '.window[open] [data-field=label]', shows: 'the label field', text: [],
-    check: async () => ({ 'Medium and Extra tofu are chosen': await at('.window [data-option=op-2]').isChecked() && await at('.window [data-option=op-6]').isChecked(), 'quantity 3': await at('.window [data-field=quantity]').inputValue() === '3', 'label For Ana': await at('.window [data-field=label]').inputValue() === 'For Ana', 'the App cart is empty': (await cart()).lines.length === 0 }), observe: d => ({ cart_lines: d.cart.lines.length }) });
+    check: async () => ({ 'Medium and Extra tofu are chosen': await at('.window [data-option=op-2]').isChecked() && await at('.window [data-option=op-6]').isChecked(), 'quantity 3': (await at('.window output[data-field=quantity]').textContent()).trim() === '3', 'label For Ana': await at('.window [data-field=label]').inputValue() === 'For Ana', 'the App cart is empty': (await cart()).lines.length === 0 }), observe: d => ({ cart_lines: d.cart.lines.length }) });
 
   await begin('31-empty-cart', 'The empty cart', 'Cart edit', 'Required (W1)');
   await closeWindow();
@@ -1272,11 +1266,40 @@ async function statesFlow(t, width) {
   await step({ name: 'empty', action: 'Close the window and press the cart button', expected: 'The empty cart: its icon, “Your cart is empty” and one line, with no checkout', show: '.window[open] [data-window-heading]', shows: 'the heading', text: 'Your cart is empty',
     check: async () => ({ 'the App cart is empty': (await cart()).lines.length === 0, 'no Go to checkout': await at('.window[open] [data-action=go-to-checkout]').count() === 0, 'one line under the heading': (await text('.window[open] .window-body')).includes('Add dishes from a restaurant.') }), observe: () => ({ cart_lines: 0 }) });
 
-  await begin('32-closed-dish', 'A dish of a closed restaurant', 'Restaurant, menu and dish with options', 'Required (W1)');
-  const shut = (await ask('plateway.restaurants.get', { restaurant_id: 'r-2' }, r => ({ status: r.restaurant.status }))).restaurant;
-  await pickDish('r-2', 'mi-7');
-  await step({ name: 'dish', action: 'Close the cart, press Restaurants, open Lantern Noodle House, which opens at 5:00 PM, and its Dan Dan Noodles', expected: 'The dish window says that the restaurant is not taking orders right now and that the delivery can be scheduled for when it is open; the choices and Add to cart stay', show: page.locator('.window[open] [data-dish] .note', { hasText: 'not taking orders right now' }), shows: 'the note in the dish window', text: 'not taking orders right now',
-    check: async () => ({ 'the App reads Lantern Noodle House as closed': shut.status === 'closed', 'the window is for Dan Dan Noodles': (await text('.window[open] [data-window-heading]')) === 'Dan Dan Noodles', 'Add to cart is offered': await at('.window[open] [data-action=add-to-cart]').count() === 1, 'the App cart is empty': (await cart()).lines.length === 0 }), observe: () => ({ restaurant: 'r-2 ' + shut.status, item: 'mi-7' }) });
+  await begin('32-closed-dish', 'A closed restaurant: its page, a dish and a refused checkout', 'Restaurant, menu and dish with options; checkout, as soon as possible and scheduled', 'Required (W1), failure paths');
+  await closeWindow();
+  await load(FIXTURE, 'fixtures/minimal.json', CLOSED_CLOCK);
+  await refresh();
+  await nav('Restaurants');
+  await t.settled();
+  const night = (await ask('plateway.restaurants.search', { address_id: 'a-1' }, r => r.restaurants.map(x => x.id + ' ' + x.status))).restaurants;
+  await step({ name: 'closed-list', action: 'Load the fixture again at 11:40 PM, after Olive & Ember\'s last order of the day, and press Restaurants', expected: 'The list keeps the restaurants that are closed at that hour, with “Closed now” where an open card has its delivery time', acceptance: 'Each card shows the App’s name, rating, delivery fee and cuisines, the estimate only when the restaurant is open, and otherwise its status, with its own photo', show: '[data-list=restaurants]', shows: 'the list', text: 'Closed now',
+    check: async () => ({ 'the cards are the restaurants of an independent restaurants.search for Home': same(sorted(await visibleIds('[data-list=restaurants] [data-restaurant-id]', 'data-restaurant-id')), sorted(night.map(r => r.id))),
+      'the App reads two of them as closed at this hour': night.filter(r => r.status === 'closed').length === 2,
+      'each closed card says Closed now instead of an estimate': (await Promise.all(night.filter(r => r.status === 'closed').map(async r => (await text('[data-restaurant-id=' + r.id + ']')).includes('Closed now')))).every(Boolean) }),
+    observe: () => ({ clock: CLOSED_CLOCK, closed: night.filter(r => r.status === 'closed').map(r => r.id) }) });
+  await openRestaurant('r-3');
+  await at('[data-status-line=closed]').waitFor();
+  await t.settled();
+  if (phone) { await at('[data-hours] summary').click(); await t.settled(); }
+  const shut = await ask('plateway.restaurants.get', { restaurant_id: 'r-3' }, r => ({ status: r.restaurant.status, hours: r.restaurant.hours }));
+  await step({ name: 'closed-restaurant', action: 'Open Olive & Ember' + (phone ? ' and unfold its opening hours' : ''), expected: 'Closed now, opens tomorrow at 10:00 AM, delivery can be scheduled; its weekly hours as its store page showed them', acceptance: 'A closed restaurant says when it opens, that delivery can be scheduled, and shows its weekly hours', show: '[data-status-line]', shows: 'the status line', text: 'Closed now · opens tomorrow at 10:00 AM · you can schedule',
+    check: async () => ({ 'the App reads the restaurant as closed': shut.restaurant.status === 'closed', 'the page shows the observed order hours, Wednesday 10:00 AM - 11:39 PM': same(shut.restaurant.hours.wed, [['10:00', '23:39']]) && (await text('[data-hours=r-3]')).includes('10:00 AM – 11:39 PM'), 'all seven days of the hours are shown': await at('[data-hours=r-3] .metadata-line:visible').count() === 7, 'the clock is after its closing time': CLOSED_CLOCK > '2026-11-18T23:39' }),
+    observe: () => ({ restaurant: 'r-3', clock: CLOSED_CLOCK }) });
+  await pickDish('r-3', 'mi-16');
+  await step({ name: 'dish', action: 'Open Hummus Dip', expected: 'The dish window says that the restaurant is not taking orders right now and that the delivery can be scheduled for when it is open; the choices and Add to cart stay', show: page.locator('.window[open] [data-dish] .note', { hasText: 'not taking orders right now' }), shows: 'the note in the dish window', text: 'not taking orders right now',
+    check: async () => ({ 'the App reads Olive & Ember as closed': shut.restaurant.status === 'closed', 'the window is for Hummus Dip': (await text('.window[open] [data-window-heading]')) === 'Hummus Dip', 'Add to cart is offered': await at('.window[open] [data-action=add-to-cart]').count() === 1, 'the App cart is empty': (await cart()).lines.length === 0 }), observe: () => ({ restaurant: 'r-3 ' + shut.restaurant.status, item: 'mi-16' }) });
+  await at('[data-action=add-to-cart]').click();
+  await flash('Added Hummus Dip');
+  await openCheckout();
+  await pick(at('[data-field=card_id]'), 'c-1');
+  await at('[data-field=when-asap]').check();
+  const vr = await t.version();
+  await at('[data-action=preview]').click();
+  await alert('restaurant_closed');
+  await step({ name: 'closed-checkout', submits: true, action: 'Add Hummus Dip, open Checkout, choose as soon as possible and card \u2022\u2022\u2022\u2022 4242, and press Preview total', expected: 'restaurant_closed: the page says when it opens and suggests scheduling; nothing is stored', acceptance: 'Checking out a closed restaurant as soon as possible explains when it opens and suggests scheduling', show: '[data-checkout-hint=restaurant_closed]', shows: 'the explanation', text: 'opens tomorrow at 10:00 AM',
+    check: async () => ({ 'the App version is unchanged': same(await t.version(), vr), 'an independent restaurants.get reads Olive & Ember as closed': shut.restaurant.status === 'closed', 'the hint suggests scheduling': /schedul/i.test(await text('[data-checkout-hint=restaurant_closed]')), 'no Place order': await at('[data-action=place-order]').count() === 0 }),
+    observe: d => ({ orders: d.orders.length, cart: lineSummary(d.cart), version_unchanged: true }) });
 
   await begin('33-form-refusals', 'Report and rating forms sent without a choice', 'Report missing or incorrect items; rate', 'Required (W4), invalid input');
   await closeWindow();

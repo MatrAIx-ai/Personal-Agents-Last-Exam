@@ -2,8 +2,9 @@
 const fs = require('node:fs');
 const path = require('node:path');
 const { isDeepStrictEqual } = require('node:util');
-const { fixture, policies, same, byId } = require('./shared.cjs');
+const { fixture, policies, same, byId, pick, valueOf, refreshOf } = require('./shared.cjs');
 const { toIso, localParts } = require('../../src/time.cjs');
+const { totals } = require('../../src/pricing.cjs');
 
 const { photos } = JSON.parse(fs.readFileSync(path.resolve(__dirname, '../../gui/photos/PHOTOS.json'), 'utf8'));
 const recorded = new Map(photos.map(record => [record.kind + ':' + record.id, record]));
@@ -36,7 +37,10 @@ const ranges = now => {
 const copyAt = (source, id, at) => {
   const delta = Date.parse(at) - Date.parse(source.placed_at), move = iso => iso && toIso(Date.parse(iso) + delta, ZONE), order = structuredClone(source);
   for (const field of TIMES) order[field] = move(order[field]);
-  return { ...order, id, charge: { ...order.charge, at: move(order.charge.at) }, timeline: order.timeline.map(entry => ({ ...entry, at: move(entry.at) })), lines: order.lines.map((line, i) => ({ ...line, id: 'ol-' + id + '-' + i })) };
+  const amounts = totals(order.lines, order.fees.delivery_cents, order.tip_cents, order.placed_at);
+  Object.assign(order.fees, { service_cents: amounts.service_cents, small_order_cents: amounts.small_order_cents });
+  order.total_cents = amounts.total_cents;
+  return { ...order, id, charge: { ...order.charge, at: move(order.charge.at), amount_cents: order.total_cents }, timeline: order.timeline.map(entry => ({ ...entry, at: move(entry.at) })), lines: order.lines.map((line, i) => ({ ...line, id: 'ol-' + id + '-' + i })) };
 };
 const LABELS = new Map(STATUS);
 const format = (iso, options) => new Intl.DateTimeFormat('en-US', { timeZone: ZONE, ...options }).format(new Date(iso));
@@ -60,7 +64,7 @@ const seeded = (now = NOW, change = () => {}) => {
 async function steps(t) {
   const { page, check } = t;
   const agent = (name, args = {}) => t.host.client.call('plateway.' + name, args);
-  const refresh = page.getByRole('button', { name: 'Refresh', exact: true }), search = page.locator('.toolbar input[type=search]');
+  const refresh = refreshOf(page), search = page.locator('.toolbar input[type=search]');
   const cross = page.locator('[data-action=close-window]'), leave = page.locator('.toolbar [data-action=go-back]');
   const status = page.locator('[data-filter=status]'), placed = page.locator('[data-filter=placed]');
   const nav = async name => {
@@ -75,9 +79,9 @@ async function steps(t) {
   const size = async width => { await page.setViewportSize({ width, height: width <= 760 ? 844 : 900 }); await page.evaluate(() => new Promise(done => { requestAnimationFrame(() => requestAnimationFrame(done)); })); };
   const type = async text => { await search.fill(text); await t.settled(); };
   const rows = () => page.locator('[data-list=orders] [data-order-id]').evaluateAll(list => list.map(node => node.dataset.orderId));
-  const filters = async () => (await page.locator('[data-filter]').count()) === 2 ? [await status.inputValue(), await placed.inputValue()] : null;
+  const filters = async () => (await page.locator('[data-filter]').count()) === 2 ? [await valueOf(status), await valueOf(placed)] : null;
   const choose = async (state, range) => {
-    for (const [select, value] of [[status, state], [placed, range]]) if (await select.inputValue() !== value) { await select.selectOption(value); await t.settled(); }
+    for (const [select, value] of [[status, state], [placed, range]]) if (await valueOf(select) !== value) { await pick(select, value); await t.settled(); }
   };
   const grouped = list => GROUPS.flatMap(statuses => list.filter(order => statuses.includes(order.status))).map(order => order.id);
   const wanted = async (state, range, text = '') => {
@@ -105,8 +109,8 @@ async function steps(t) {
   await load(seeded());
   const homeBefore = await page.locator('[data-home]').innerText();
   await nav('Orders');
-  const options = await page.locator('[data-filter]').evaluateAll(list => list.map(select => [select.localName, select.getAttribute('aria-label'), [...select.options].map(option => [option.value, option.textContent]), select.value]));
-  check('Orders has a Status filter with All statuses and the six statuses under their labels, and a Placed filter with any time, the last 30 days, the last 3 months, this year and last year', same(options, [['select', 'Status', [['', 'All statuses'], ...STATUS], ''], ['select', 'Placed', PLACED, '']]));
+  const options = await page.locator('[data-filter]').evaluateAll(list => list.map(pill => { const box = document.getElementById(pill.getAttribute('aria-controls')); return [pill.localName + ' ' + pill.getAttribute('aria-haspopup'), box.getAttribute('aria-label'), [...box.querySelectorAll('[role=option]')].map(option => [option.dataset.value, option.textContent]), pill.value]; }));
+  check('Orders has a Status filter with All statuses and the six statuses under their labels, and a Placed filter with any time, the last 30 days, the last 3 months, this year and last year', same(options, [['button listbox', 'Status', [['', 'All statuses'], ...STATUS], ''], ['button listbox', 'Placed', PLACED, '']]));
   const texts = async () => page.locator('[data-list=orders] [data-order-id]').evaluateAll(list => list.map(row => [row.dataset.orderId, [...row.querySelectorAll('.order-text > span')].map(part => part.textContent)]));
   const rowsWanted = async (state = '', range = '') => { const want = await wanted(state, range), byOrder = new Map(want.all.map(order => [order.id, order])); return want.ids.map(id => [id, rowText(byOrder.get(id), want.now)]); };
   const amounts = [[await texts(), await rowsWanted()]];
@@ -191,7 +195,7 @@ async function steps(t) {
   await type('');
   await nav('Restaurants');
   const homeWith = [await page.locator('[data-home]').innerText(), t.sent(ORDERS).filter(call => Object.keys(call.arguments).length === 0).length > 0];
-  check('Filters survive Refresh, the search box narrows the filtered rows, and Home does not change with a filter', survived && same(typed, [narrowed.ids, narrowed.args]) && narrowed.ids.length > 0 && narrowed.ids.length < kept[0].length && same(homeWith, [homeBefore, true]) && homeBefore.includes('Order again'));
+  check('Filters survive Refresh, the search box narrows the filtered rows, and Home does not change with a filter', survived && same(typed, [narrowed.ids, narrowed.args]) && narrowed.ids.length > 0 && narrowed.ids.length < kept[0].length && same(homeWith, [homeBefore, true]) && homeBefore.includes('Reorder'));
 
   const ways = [];
   for (const width of [1280, 390]) {
@@ -362,7 +366,7 @@ async function steps(t) {
     viewed.push(await pictures());
   }
   await size(1280);
-  const far = !byId(fixture.restaurants, 'r-6').zones.some(zone => zone.zone_id === byId(fixture.addresses, 'a-1').zone_id) && await page.locator('[data-field=search-address]').inputValue() === 'a-1';
+  const far = !byId(fixture.restaurants, 'r-6').zones.some(zone => zone.zone_id === byId(fixture.addresses, 'a-1').zone_id) && await valueOf(page.locator('[data-field=search-address]')) === 'a-1';
   const saffron = viewed[0].ids.filter(([, photo]) => photo === 'restaurant:r-6').length;
   const failing = await t.failRead(call => call.name === 'plateway.restaurants.get' && call.arguments.restaurant_id === 'r-6');
   await reload();
@@ -409,9 +413,9 @@ async function steps(t) {
   await load(seeded(), policies, NOW);
   await nav('Orders');
   const older = await t.holdAfterReply(call => call.name === ORDERS && call.arguments.status === 'delivered');
-  await status.selectOption('delivered');
+  await pick(status, 'delivered');
   await older.arrived;
-  await status.selectOption('cancelled');
+  await pick(status, 'cancelled');
   await t.settled();
   const newer = [await rows(), await filters()];
   await older.release();
@@ -425,7 +429,7 @@ async function steps(t) {
   const busy = await t.holdAfterReply(call => call.name === ORDERS && Object.keys(call.arguments).length === 0);
   await refresh.click();
   await busy.arrived;
-  await status.selectOption('delivered');
+  await pick(status, 'delivered');
   await t.settled();
   await busy.release();
   await quiet();
@@ -433,9 +437,9 @@ async function steps(t) {
   lostNothing.push(same([await rows(), await filters()], [(await wanted('delivered', '')).ids, ['delivered', '']]));
   await choose('', '');
   const pending = await t.holdAfterReply(call => call.name === ORDERS && call.arguments.status === 'cancelled' && !('from' in call.arguments));
-  await status.selectOption('cancelled');
+  await pick(status, 'cancelled');
   await pending.arrived;
-  await placed.selectOption('last-year');
+  await pick(placed, 'last-year');
   await t.settled();
   await pending.release();
   await quiet();
@@ -444,7 +448,7 @@ async function steps(t) {
   lostNothing.push(same([await rows(), await filters()], [both.ids, ['cancelled', 'last-year']]) && isDeepStrictEqual(lastFilter(), both.args) && both.ids.length > 0 && both.ids.length < (await wanted('', 'last-year')).ids.length);
   await choose('cancelled', '');
   const typing = await t.holdAfterReply(call => call.name === ORDERS && call.arguments.status === 'cancelled');
-  await page.locator('[data-filter=placed]').selectOption('last-year');
+  await pick(page.locator('[data-filter=placed]'), 'last-year');
   await typing.arrived;
   await search.fill('lantern');
   await t.settled();

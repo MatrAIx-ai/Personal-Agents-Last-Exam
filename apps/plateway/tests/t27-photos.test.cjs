@@ -12,10 +12,10 @@ const root = path.join(__dirname, '..');
 const folder = path.join(root, 'gui/photos');
 const LIMIT = 2 * 1024 * 1024;
 const START = 'const PHOTO_DATA=Object.freeze({';
-const APPROVED_RECORDS = '29582ed2ee90fe3a5a67575127e859d434414a4f922eafe30bf22f4e3a09ee1b';
-const APPROVED_NOTICE = '58dbdd268ec5af5441c95810ad6cc9df42c3f8f146963e13f317cc40b3398985';
+const APPROVED_RECORDS = 'e1e32c5fa6eed2b18418f1e6f1e087c2a2903b9a36e0c8d6d2246b0c5150c83a';
+const APPROVED_NOTICE = 'c57e3736f297d09d5a62cfe1ce37c1890a9136ccce68a53474bc8b9673fcecaa';
 const SENTENCES = [
-  "The photos are illustrative. Plateway's restaurants are fictional, so no photo shows their food, and no photo is presented as the food of any real restaurant.",
+  "The photos are illustrative. Plateway's restaurant names are invented. Their menus were observed on real store pages, but no photo shows the food of those stores, and no photo is presented as the food of any real restaurant.",
   "Authors' names are given as credits and do not mean that the authors endorse Plateway or this package.",
 ];
 
@@ -24,17 +24,19 @@ const sha256 = data => crypto.createHash('sha256').update(data).digest('hex');
 const key = entry => entry.kind + ':' + entry.id;
 const total = files => [...files.values()].reduce((sum, bytes) => sum + bytes.length, 0);
 
-let base, restaurant, mixed, dish, other, dedicated, gap, nextGap;
+let base, restaurant, mixed, dish, other, dedicated, openverse, gap, nextGap;
 const load = () => {
   const input = readAll(root);
   const restaurants = input.photos.filter(p => p.kind === 'restaurant');
   const dishes = input.photos.filter(p => p.kind === 'dish' && p.license === 'CC0-1.0');
+  const commons = dishes.filter(p => 'revision_url' in p);
   restaurant = restaurants[0];
   mixed = restaurants.find(p => p.cuisines.length > 1);
-  dish = dishes[0];
+  dish = commons[0];
   assert.equal(dish.file, path.basename(dish.file), 'the file of a photo must be a name without a path');
-  other = dishes.find(p => p.author !== dish.author);
+  other = commons.find(p => p.author !== dish.author);
   dedicated = input.photos.find(p => p.license === 'author-public-domain-dedication');
+  openverse = dishes.find(p => 'openverse_record_url' in p);
   [gap, nextGap] = input.gaps;
   base = input;
 };
@@ -119,6 +121,18 @@ photoTest('Photos the files, records, credits and page data agree', () => {
   for (const sentence of SENTENCES) assert.equal(base.notice.split('\n' + sentence + '\n').length, 2, sentence);
 });
 
+photoTest('Photos the table in app.js carries the options a photo does not fit, and an option the dish does not have is refused', () => {
+  const curry = base.photos.find(p => p.file === 'mi-2.jpg'), line = render([curry]).split('\n')[1];
+  assert.deepEqual(JSON.parse('{' + line.slice(0, -1) + '}')['dish:mi-2'], { kind: 'dish', id: 'mi-2', name: curry.name, restaurant_id: 'r-1', except: ['op-11', 'op-12'] });
+  assert.equal(base.photos.filter(p => 'not_with_options' in p).length, 1);
+  assert.ok(!render(base.photos.filter(p => p !== curry)).includes('except'));
+  for (const [label, value] of [['an option of another dish', ['op-11', 'op-1']], ['an empty list', []], ['no list', 'op-11'], ['the same option twice', ['op-11', 'op-11']]]) {
+    const input = changed((all, pick) => { pick(curry).not_with_options = value; });
+    embed(input);
+    only(label, input, 'identity dish:mi-2: not_with_options must list options of the dish, each once');
+  }
+});
+
 photoTest('Photos the records are the approved ones, with the hashes of the original files', () => {
   const approved = bytes => sha256(bytes) === APPROVED_RECORDS;
   const bytes = fs.readFileSync(path.join(folder, 'PHOTOS.json')), text = bytes.toString();
@@ -149,7 +163,8 @@ photoTest('Photos the page data holds exactly what decides which photo is shown,
   assert.equal(withPhoto.length, base.photos.length);
   assert.deepEqual(Object.keys(data), withPhoto.map(([kind, r]) => kind + ':' + r.id));
   withPhoto.forEach(([kind, r], n) => {
-    const own = kind === 'dish' ? { restaurant_id: r.restaurant_id } : { cuisines: r.cuisines };
+    const own = kind === 'dish' ? { restaurant_id: r.restaurant_id } : { cuisines: r.cuisines }, without = base.photos.find(p => p.kind === kind && p.id === r.id).not_with_options;
+    if (without) own.except = without;
     assert.equal(JSON.stringify(data[kind + ':' + r.id]), JSON.stringify({ kind, id: r.id, name: r.name, ...own }));
     assert.ok(lines[n + 1].startsWith(JSON.stringify(kind + ':' + r.id) + ':{'), 'one line for ' + r.id);
   });
@@ -167,12 +182,12 @@ photoTest('Photos a missing or extra file is found, and hidden files and folders
 });
 
 photoTest('Photos every other file and folder on disk is found, also hidden ones', () => inCopy(copy => {
-  const photos = path.join(copy, 'gui/photos'), names = ['.DS_Store', '.empty/', '.hidden', 'empty.jpg', 'mi-999.jpg', 'more/', 'other.json', 'other.md'];
+  const photos = path.join(copy, 'gui/photos'), names = ['.DS_Store', '.empty/', '.hidden', 'empty.jpg', 'mi-9991.jpg', 'more/', 'other.json', 'other.md'];
   for (const name of names) {
     if (name.endsWith('/')) fs.mkdirSync(path.join(photos, name));
     else fs.writeFileSync(path.join(photos, name), name === 'empty.jpg' ? '' : 'x');
   }
-  for (const name of ['mi-999.jpg', path.join('more', dish.file)]) fs.copyFileSync(path.join(photos, dish.file), path.join(photos, name));
+  for (const name of ['mi-9991.jpg', path.join('more', dish.file)]) fs.copyFileSync(path.join(photos, dish.file), path.join(photos, name));
   assert.deepEqual(problems(readAll(copy)), names.map(name => 'extra-file: ' + name + " isn't the file of a photo in PHOTOS.json"));
 }));
 
@@ -376,15 +391,15 @@ photoTest('Photos a name, restaurant, cuisine, ID or file that differs from the 
     find(dish).file = 'photo.jpg';
     input.notice = inCredit(dish, '`' + dish.file + '`', '`photo.jpg`');
   }), 'identity ' + key(dish) + ': its file must be ' + dish.file);
-  const unknown = { kind: 'dish', id: 'mi-999', name: 'Another Name', reason: 'No photo was found.' };
-  only('an unknown gap', changed(input => { input.gaps.push(unknown); input.notice = base.notice + line(unknown) + '\n'; }), 'identity dish:mi-999: the fixture has no such record');
+  const unknown = { kind: 'dish', id: 'mi-9991', name: 'Another Name', reason: 'No photo was found.' };
+  only('an unknown gap', changed(input => { input.gaps.push(unknown); input.notice = base.notice + line(unknown) + '\n'; }), 'identity dish:mi-9991: the fixture has no such record');
   only('an unknown photo', changed((input, find) => {
-    const photo = { ...find(dish), id: 'mi-999', file: 'mi-999.jpg', name: 'Another Name' };
+    const photo = { ...find(dish), id: 'mi-9991', file: 'mi-9991.jpg', name: 'Another Name' };
     input.photos.push(photo);
     input.files.set(photo.file, base.files.get(dish.file));
     input.notice = swap(base.notice, credit(dish), credit(dish) + swap(credit(dish), heading(dish), heading(photo)));
     embed(input);
-  }), 'identity dish:mi-999: the fixture has no such record');
+  }), 'identity dish:mi-9991: the fixture has no such record');
   only('a photo twice', changed(input => {
     input.photos.splice(input.photos.findIndex(p => key(p) === key(dish)), 0, structuredClone(dish));
     input.notice = swap(base.notice, credit(dish), credit(dish) + credit(dish));
@@ -421,6 +436,42 @@ photoTest('Photos a link that is not the page, its fixed revision or its file is
   for (const value of ['https://example.org/photo', dish.page_url.replace('commons.wikimedia.org', 'en.wikipedia.org'), dish.page_url + '?a=1']) only(value, linked('page_url', value), 'revision ' + key(dish) + ': ' + page);
 });
 
+photoTest('Photos a record from Openverse without its record link, its fields or with a revision is found', () => {
+  assert.equal(openverse.license, 'CC0-1.0');
+  assert.ok(!('revision_url' in openverse) && typeof openverse.openverse_title === 'string');
+  const sourceOnly = (label, input, expected) => assert.deepEqual(problems(input).filter(text => text.startsWith('revision ')), [expected], label);
+  const linked = (field, value) => changed((input, find) => {
+    const label = { page_url: '- Source page: <', openverse_record_url: '- Openverse record with the licence: <', file_url: '- Original file: <' }[field];
+    find(openverse)[field] = value;
+    input.notice = inCredit(openverse, label + openverse[field], label + value);
+    embed(input);
+  });
+  const said = text => 'revision ' + key(openverse) + ': ' + text;
+  const record = "openverse_record_url isn't the record of one image at api.openverse.org";
+  const id = openverse.openverse_id, link = openverse.openverse_record_url;
+  for (const value of [link.slice(0, -1), link.replace('/v1/images/', '/v1/audio/'), link.replace('https:', 'http:'), link.replace('api.openverse.org', 'openverse.org'), link.replace(id, id.toUpperCase()), link.replace(id, id.slice(0, -1)), link + '?a=1', 'x' + link]) {
+    only(value, linked('openverse_record_url', value), said(record));
+  }
+  only('the record of another image', linked('openverse_record_url', link.replace(id, id.replace('4', '5'))), said("openverse_id isn't the identifier in openverse_record_url"));
+  for (const [field, text] of [['page_url', "page_url isn't the provider's own page for the photo"], ['file_url', "file_url isn't the file the provider served"]]) {
+    for (const value of [openverse[field].replace('https:', 'http:'), openverse[field].replace('/', ' /'), 'not a link', '']) only(field + ' ' + JSON.stringify(value), linked(field, value), said(text));
+  }
+  only('a revision of a Commons page', changed((input, find) => { find(openverse).revision_url = dish.revision_url; }), said('revision_url belongs to a file page on Wikimedia Commons'));
+  for (const field of ['provider', 'source', 'license_version', 'license_evidence']) {
+    only(field + ' empty', changed((input, find) => { find(openverse)[field] = ' '; }), said(field + ' is empty'));
+    only(field + ' missing', changed((input, find) => { delete find(openverse)[field]; }), said(field + ' is missing'));
+  }
+  only('openverse_id empty', changed((input, find) => { find(openverse).openverse_id = ' '; }), said("openverse_id isn't the identifier in openverse_record_url; openverse_id is empty"));
+  only('openverse_id missing', changed((input, find) => { delete find(openverse).openverse_id; }), said("openverse_id isn't the identifier in openverse_record_url; openverse_id is missing"));
+  only('a title that is missing', changed((input, find) => { delete find(openverse).openverse_title; }), said('openverse_title is missing'));
+  assert.deepEqual(problems(changed((input, find) => { find(openverse).openverse_title = ''; })), [], 'a record whose Openverse title is empty is accepted');
+  sourceOnly('no record link at all', changed((input, find) => { delete find(openverse).openverse_record_url; }), said(record + '; openverse_record_url is missing'));
+  sourceOnly('a Commons record checked as one', changed((input, find) => {
+    const photo = find(openverse);
+    for (const field of ['openverse_id', 'openverse_record_url', 'openverse_title', 'provider', 'source', 'license_version', 'license_evidence']) delete photo[field];
+  }), said("page_url isn't a file page on Wikimedia Commons"));
+});
+
 photoTest('Photos a record without a photo or a listed gap, or with both, is found', () => {
   for (const photo of [restaurant, dish]) {
     only('no photo', changed(input => {
@@ -443,7 +494,7 @@ photoTest('Photos every wrong value in a photo credit is found', () => {
     const label = photo.license === 'CC0-1.0' ? 'CC0 1.0' : 'Public-domain dedication by the author';
     const values = {
       name: ['### ' + photo.name + ' (', '### Another Name ('],
-      file: ['(`' + photo.file + '`)', '(`mi-999.jpg`)'],
+      file: ['(`' + photo.file + '`)', '(`mi-9991.jpg`)'],
       'the file of another photo': ['(`' + photo.file + '`)', '(`' + other.file + '`)'],
       'a bracket': ['(`' + photo.file + '`)', '[`' + photo.file + '`]'],
       author: ['- Author: ' + photo.author, '- Author: Another Author'],
@@ -474,7 +525,7 @@ photoTest('Photos a missing, extra, repeated or moved credit, and swapped author
   }
   const added = (name, file) => swap(credit(dish), heading(dish), heading({ name, file }));
   only('extra, with a listed gap', noticed(swap(base.notice, credit(dish), credit(dish) + added(gap.name, gap.id + '.jpg'))), 'notice ' + key(gap) + ': ' + extra(heading({ name: gap.name, file: gap.id + '.jpg' })));
-  only('extra, with an unknown file', noticed(swap(base.notice, credit(dish), credit(dish) + added('Another Name', 'mi-999.jpg'))), 'notice: ' + extra(heading({ name: 'Another Name', file: 'mi-999.jpg' })));
+  only('extra, with an unknown file', noticed(swap(base.notice, credit(dish), credit(dish) + added('Another Name', 'mi-9991.jpg'))), 'notice: ' + extra(heading({ name: 'Another Name', file: 'mi-9991.jpg' })));
   const moved = (photo, title) => noticed(swap(swap(base.notice, credit(photo), ''), '\n## ' + title + '\n\n', '\n## ' + title + '\n\n' + credit(photo)));
   only('a dish under Restaurants', moved(dish, 'Restaurants'), 'notice ' + key(dish) + ': it must be in "Dishes"');
   only('a restaurant under Dishes', moved(restaurant, 'Dishes'), 'notice ' + key(restaurant) + ': it must be in "Restaurants"');
@@ -488,7 +539,7 @@ photoTest('Photos a missing, extra, repeated or moved credit, and swapped author
 
 photoTest('Photos every wrong value in the line of a gap, and a missing, extra, repeated or moved line, is found', () => {
   const extra = text => 'NOTICE.md has an extra entry: ' + JSON.stringify(text);
-  const values = { name: { name: 'Another Name' }, 'the name of another gap': { name: nextGap.name }, id: { id: 'mi-999' }, 'the ID of another gap': { id: nextGap.id }, 'the ID of a photo': { id: dish.id }, reason: { reason: 'Another reason.' }, 'no reason': { reason: '' } };
+  const values = { name: { name: 'Another Name' }, 'the name of another gap': { name: nextGap.name }, id: { id: 'mi-9991' }, 'the ID of another gap': { id: nextGap.id }, 'the ID of a photo': { id: dish.id }, reason: { reason: 'Another reason.' }, 'no reason': { reason: '' } };
   for (const [value, change] of Object.entries(values)) {
     const text = line({ ...gap, ...change });
     only(value, noticed(swap(base.notice, line(gap), text)), 'notice ' + key(gap) + ': missing ' + JSON.stringify(line(gap)) + '; unexpected ' + JSON.stringify(text));
@@ -497,7 +548,7 @@ photoTest('Photos every wrong value in the line of a gap, and a missing, extra, 
   only('the reason in PHOTOS.json', changed((input, find) => { find(gap).reason = 'Another reason.'; }), 'notice ' + key(gap) + ': missing ' + JSON.stringify(line({ ...gap, reason: 'Another reason.' })) + '; unexpected ' + JSON.stringify(line(gap)));
   only('missing', noticed(swap(base.notice, line(gap) + '\n', '')), 'notice ' + key(gap) + ': NOTICE.md has no entry for it');
   only('repeated', noticed(swap(base.notice, line(gap) + '\n', (line(gap) + '\n').repeat(2))), 'notice ' + key(gap) + ': ' + extra(line(gap)));
-  const photo = line({ ...dish, reason: 'No photo was found.' }), unknown = line({ id: 'mi-999', name: 'Another Name', reason: 'No photo was found.' });
+  const photo = line({ ...dish, reason: 'No photo was found.' }), unknown = line({ id: 'mi-9991', name: 'Another Name', reason: 'No photo was found.' });
   only('extra, with a photo', noticed(base.notice + photo + '\n'), 'notice ' + key(dish) + ': ' + extra(photo));
   for (const text of [unknown, '- Another line']) only(text, noticed(base.notice + text + '\n'), 'notice: ' + extra(text));
   assert.deepEqual(problems(noticed(base.notice + unknown + '\n' + photo + '\n')), ['notice ' + key(dish) + ': ' + extra(photo), 'notice: ' + extra(unknown)]);
@@ -617,7 +668,7 @@ photoTest('Photos a changed, missing, extra or repeated line in the block, and t
     only('the name', edited(next => { next[n] = swap(next[n], '"name":' + JSON.stringify(photo.name), '"name":"Another Name"'); }), id + ': its line in the block is different');
     only('no comma', edited(next => { next[n] = next[n].slice(0, -1); }), id + ': its line in the block is different');
     only('a space', edited(next => { next[n] = ' ' + next[n]; }), id + ': its line in the block is different');
-    for (const name of ['dish:mi-999', key(photo === dish ? other : dish)]) only(name, edited(next => { next[n] = swap(next[n], '"' + key(photo) + '":', '"' + name + '":'); }), id + ': its line in the block is different');
+    for (const name of ['dish:mi-9991', key(photo === dish ? other : dish)]) only(name, edited(next => { next[n] = swap(next[n], '"' + key(photo) + '":', '"' + name + '":'); }), id + ': its line in the block is different');
     only('twice in one line', edited(next => { next[n] += next[n]; }), id + ': its line in the block is different');
     only('missing', edited(next => next.splice(n, 1)), id + ': it has no line in the block');
     only('repeated', edited(next => next.splice(n, 0, next[n])), id + ': it has an extra line in the block');
@@ -686,7 +737,7 @@ photoTest('Photos the problems come in a fixed order, depend only on the input a
     find(dish).sha256 = '0';
     next.files.set(restaurant.file, insert(base.files.get(restaurant.file), 20, segment(0xfe)));
     for (const photo of [dish, restaurant]) { find(photo).name = 'Another Name'; find(photo).license = 'CC-BY-4.0'; find(photo).revision_url = ''; }
-    next.gaps.push({ kind: 'dish', id: 'mi-999', name: 'b', reason: 'b' }, { kind: 'dish', id: 'mi-998', name: 'a', reason: 'a' }, { ...dish, reason: 'a' });
+    next.gaps.push({ kind: 'dish', id: 'mi-9991', name: 'b', reason: 'b' }, { kind: 'dish', id: 'mi-9982', name: 'a', reason: 'a' }, { ...dish, reason: 'a' });
     next.gaps.shift();
     next.notice = next.notice.replace(SENTENCES[0], '');
     next.appJs = '';
@@ -697,7 +748,7 @@ photoTest('Photos the problems come in a fixed order, depend only on the input a
   const of = code => found.filter(text => text.startsWith(code)).map(text => text.slice(code.length).split(': ')[0].trim());
   assert.deepEqual(found.filter(text => text.startsWith('extra-file')).map(text => text.split(' ')[1]), ['a.txt', 'b.txt']);
   assert.deepEqual(of('hash'), [key(restaurant), key(dish)]);
-  assert.deepEqual(of('identity'), [key(restaurant), key(dish), 'dish:mi-998', 'dish:mi-999']);
+  assert.deepEqual(of('identity'), [key(restaurant), key(dish), 'dish:mi-9982', 'dish:mi-9991']);
   const fixtureOrder = [...base.fixture.restaurants.map(r => 'restaurant:' + r.id), ...base.fixture.dishes.map(d => 'dish:' + d.id)];
   assert.deepEqual(of('notice').slice(0, 2), [key(restaurant), [key(dish), key(gap)].sort((a, b) => fixtureOrder.indexOf(a) - fixtureOrder.indexOf(b))[0]]);
   assert.equal(of('notice').at(-1), '');
@@ -712,12 +763,16 @@ photoTest('Photos the dataset declares them as a collected source outside the re
   assert.equal(sources.length, 1);
   const { description, collection, ...rest } = sources[0];
   assert.deepEqual(rest, { source_id: 'gui-photos', kind: 'collected', uri: 'gui/photos/PHOTOS.json', license: 'CC0-1.0 or author public-domain dedication, per photo', usage: 'permitted', generation: null });
-  assert.ok(description.startsWith("Illustrative photos of food and drink for the page's dishes and restaurants, from Wikimedia Commons. "));
+  assert.ok(description.startsWith("Illustrative photos of food and drink for the page's dishes and restaurants, from Wikimedia Commons and Openverse. "));
   assert.ok(collection.method.trim());
   assert.equal(new Date(collection.collected_at).toISOString(), collection.collected_at);
-  assert.equal(collection.collected_at.slice(0, 10), base.photos.map(p => p.downloaded_on).sort().at(-1));
+  assert.ok(collection.collected_at.slice(0, 10) >= base.photos.map(p => p.downloaded_on).sort().at(-1));
   assert.ok(!dataset.record_source_ids.includes('gui-photos'));
-  assert.deepEqual([dataset.record_source_ids, dataset.expected_counts], [['authored', 'generated-history'], { records: 106, assets: 0 }]);
+  assert.deepEqual([dataset.record_source_ids, dataset.expected_counts], [['authored', 'generated-history', 'observed-menus',
+    'archived-menu-r-1-2025-05-14', 'archived-menu-r-6-2025-07-11', 'archived-menu-r-4-2025-10-17', 'archived-menu-r-2-2025-10-18', 'archived-menu-r-2-2025-10-19',
+    'archived-menu-r-6-2025-10-19', 'archived-menu-r-2-2025-10-20', 'archived-menu-r-4-2025-10-24', 'archived-menu-r-4-2025-10-28', 'archived-menu-r-4-2025-11-01', 'archived-menu-r-6-2025-12-20', 'archived-menu-r-2-2025-12-24', 'archived-menu-r-2-2026-02-07',
+    'archived-menu-r-1-2026-02-22', 'archived-menu-r-2-2026-02-22', 'archived-menu-r-2-2026-03-06', 'archived-menu-r-6-2026-04-25', 'archived-menu-r-4-2026-06-01'],
+    { records: 1269, assets: 0 }]);
   assert.deepEqual(read('contribution/assets.catalog.json').assets, []);
   const app = read('app.json');
   assert.equal(app.capabilities.resources, false);

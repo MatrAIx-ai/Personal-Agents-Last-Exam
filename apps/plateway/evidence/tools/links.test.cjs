@@ -1,7 +1,7 @@
 'use strict';
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { checkNames, knownChecks, acceptanceList, renderAcceptance } = require('./links.cjs');
+const { checkNames, knownChecks, acceptanceList, renderAcceptance, indexFigures, recordedShown } = require('./links.cjs');
 
 const MAIN = 'Add to cart commits the dish with its options, quantity and label';
 const GROUP = 'Right after placing, the order page shows “Waiting for the restaurant”, its restaurant and estimate, the delivery address, and step 1 of the stage bar as the current step, as an independent Agent read says';
@@ -31,4 +31,11 @@ test('a part of a name, a name built by joining strings, an unknown name and a r
   assert.throws(() => acceptanceList('No such check', known), /Unknown acceptance check/);
   assert.throws(() => acceptanceList([MAIN, MAIN], known), /linked twice/);
   assert.throws(() => acceptanceList([], known), /links nothing/);
+});
+
+test('every amount the evidence index quotes on screen is the one the recorded step holds', () => {
+  assert.deepEqual(indexFigures(), []);
+  const shown = recordedShown();
+  assert.equal(shown.get('04-checkout-asap step 2'), 'the Total charged row: “$59.80”');
+  assert.equal(shown.size, 249);
 });

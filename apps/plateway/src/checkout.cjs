@@ -30,7 +30,7 @@ function checkoutChanges(ctx, data, args) {
   if (cardExpired(data, card, ctx.virtual_now)) fail('payment_failed', 'The card has expired.');
   const lines = priced.map(p => ({ id: p.id, item_id: p.item_id, name: p.name, options: p.options, quantity: p.quantity, label: p.label,
     unit_price_cents: p.unit_price_cents, subtotal_cents: p.subtotal_cents, tax_cents: lineTax(p.subtotal_cents) }));
-  const t = totals(lines, restaurant.delivery_fee_cents, args.tip_cents);
+  const t = totals(lines, restaurant.delivery_fee_cents, args.tip_cents, ctx.virtual_now);
   const changes = {
     restaurant_id: restaurant.id,
     lines: lines.map(l => ({ id: l.id, item_id: l.item_id, option_ids: l.options.map(o => o.id), label: l.label, quantity: l.quantity,

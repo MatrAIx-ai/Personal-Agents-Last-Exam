@@ -23,7 +23,7 @@ test('T04 placing with a matching token submits the order, charges the previewed
   assert.equal(out.status, 'committed');
   assert.equal(out.order_id, 'o-1');
   const order = f.call('plateway.orders.get', { order_id: 'o-1' }).order;
-  assert.deepEqual([order.status, order.charge.amount_cents, order.total_cents, order.refunds.length], ['submitted', 1957, 1957, 0]);
+  assert.deepEqual([order.status, order.charge.amount_cents, order.total_cents, order.refunds.length], ['submitted', 2017, 2017, 0]);
   assert.equal(order.lines[0].label, 'For Sam');
   assert.equal(order.accept_by, '2026-12-04T11:50:00-05:00');
   assert.equal(order.estimated_delivery_at, '2026-12-04T12:05:00-05:00');
@@ -32,7 +32,7 @@ test('T04 placing with a matching token submits the order, charges the previewed
   const notices = f.data().notices;
   assert.deepEqual(notices.map(n => [n.kind, n.order_id]), [['notice.order_placed', 'o-1']]);
   assert.match(notices[0].body, /For Sam/);
-  assert.match(notices[0].body, /\$19\.57/);
+  assert.match(notices[0].body, /\$20\.17/);
 });
 
 test('T04 a scheduled order is placed as scheduled with its release time', () => {

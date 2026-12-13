@@ -12,8 +12,10 @@ const feedback = require('../dataset/feedback.cjs');
 const history = require('../dev/generate-history.cjs');
 const { compute, render, OUT, instantsOf } = require('../dataset/coverage.cjs');
 const { dueTimers } = require('../src/timers.cjs');
+const { reader, READS } = require('./reads.cjs');
 
 const files = lib.load();
+const menus = require('../dataset/menus.json');
 const steps = files.replay.steps;
 const step = test => steps.find(test);
 const plus = (iso, minutes) => toIso(ms(iso) + minutes * 60000, lib.ZONE);
@@ -51,7 +53,8 @@ test('Dataset every month from 2025-01 to 2026-12 has orders and dated records, 
   const after = lib.dated(files.full).filter(i => ms(i.at) >= ms(lib.REFERENCE)).length;
   assert.equal(c.partitions[1].records, after);
   assert.equal(c.monthly.reduce((s, m) => s + m.records_after_reference_clock, 0), after);
-  assert.ok(c.gaps.some(g => g.kind === 'real_data_anchor' && g.period === '2026-11' && /no crawling or copied menus/.test(g.reason) && /pending maintainer agreement/.test(g.status)));
+  assert.ok(c.gaps.some(g => g.kind === 'real_data_anchor' && g.period === [...menus.earlier.map(e => e.represented_date), menus.represented_date].join(', ') && /No order, account or person data was collected/.test(g.reason) && g.status === 'catalog observed where a page was retrieved; account records synthetic'));
+  assert.ok(/no crawling or copied menus/.test(c.changed_work) && /about 36 dishes/.test(c.changed_work));
 });
 
 test('Dataset an as-of selection holds only what was recorded before its instant, with matching counters and clock', () => {
@@ -91,7 +94,7 @@ test('Dataset selections on either side of a replay step have their own seed IDs
   const before = asOf(at, files), after = asOf(toIso(ms(at) + 1, lib.ZONE), files);
   assert.equal(after.virtual_now, toIso(ms(at) + 1, lib.ZONE));
   assert.equal(after.steps_applied, before.steps_applied + steps.filter(s => s.at === at).length);
-  assert.deepEqual([before.data.dishes.find(d => d.id === 'mi-19').price_cents, after.data.dishes.find(d => d.id === 'mi-19').price_cents], [1250, 1295]);
+  assert.deepEqual([before.data.dishes.find(d => d.id === 'mi-19').price_cents, after.data.dishes.find(d => d.id === 'mi-19').price_cents], [525, 550]);
   assert.notEqual(before.data.seed_id, after.data.seed_id);
   assert.equal(asOf(at, files).data.seed_id, before.data.seed_id);
   const args = { address_id: 'a-1', card_id: 'c-1', when: { mode: 'scheduled', delivery_at: lib.localIso(lib.localDate(at), 12 * 60) }, tip_cents: 300 };
@@ -132,7 +135,7 @@ test('Dataset every rating text agrees with the order it rates', () => {
   unknown.rating = { ...unknown.rating, text: unknown.rating.text.toUpperCase() };
   assert.equal(feedback.holds(copy, unknown), false, 'a text that is not in the list is caught');
   assert.deepEqual(feedback.repeated(files.full), []);
-  assert.deepEqual([feedback.MAX_REPEAT, feedback.MAX_NEGATIVE, feedback.MAX_TEXT], [4, 3, 2]);
+  assert.deepEqual([feedback.MAX_REPEAT, feedback.MAX_NEGATIVE, feedback.MAX_TEXT], [4, 3, 1]);
   const kinds = new Map(), texts = new Map();
   for (const o of rated) if (o.rating.text) {
     const kind = feedback.kindOf(o.rating.text);
@@ -141,32 +144,36 @@ test('Dataset every rating text agrees with the order it rates', () => {
   }
   assert.ok([...kinds].every(([kind, n]) => n <= ([...feedback.RATINGS, ...feedback.LOW].find(e => e[1] === kind)[0] <= 2 ? feedback.MAX_NEGATIVE : feedback.MAX_REPEAT)));
   assert.ok([...texts.values()].every(n => n <= feedback.MAX_TEXT));
+  const written = rated.filter(o => o.rating.text).map(o => o.rating.text);
+  assert.equal(new Set(written).size, written.length, 'every rating text in the dataset is different');
+  assert.equal(written.length, 47);
   const text = rated.find(o => o.rating.text).rating.text;
   const echo = structuredClone(files.full);
   const twice = structuredClone(files.full);
   twice.orders.filter(o => o.rating && o.rating.text).slice(0, 2).forEach(o => { o.rating = { ...o.rating, text }; });
-  assert.ok(!feedback.repeated(twice).some(x => x.startsWith(text)), 'a text used twice is allowed');
+  assert.ok(feedback.repeated(twice).includes(text + ' (2)'), 'a text used twice is caught');
   echo.orders.filter(o => o.rating && o.rating.text).slice(0, 3).forEach(o => { o.rating = { ...o.rating, text }; });
   assert.ok(feedback.repeated(echo).includes(text + ' (3)'), 'a text used three times is caught');
-  assert.ok(!kinds.has('missing'));
   const crowd = structuredClone(files.full);
-  const missing = feedback.TEXTS.missing.map(v => v[0]);
-  crowd.orders.filter(o => o.rating && !o.rating.text).slice(0, 4).forEach((o, i) => { o.rating = { ...o.rating, stars: 2, text: missing[i % missing.length] }; });
-  assert.deepEqual(feedback.repeated(crowd), ['missing (4)'], 'a two-star kind used four times is caught');
-  crowd.orders.find(o => o.rating && o.rating.text === missing[0]).rating.text = null;
-  assert.deepEqual(feedback.repeated(crowd), [], 'three times is allowed');
+  const missing = feedback.TEXTS.missing.map(v => v[0]).sort((a, b) => (texts.get(a) || 0) - (texts.get(b) || 0));
+  const added = crowd.orders.filter(o => o.rating && !o.rating.text).slice(0, feedback.MAX_NEGATIVE + 1 - (kinds.get('missing') || 0));
+  added.forEach((o, i) => { o.rating = { ...o.rating, stars: 2, text: missing[i % missing.length] }; });
+  assert.ok(feedback.repeated(crowd).includes('missing (4)'), 'a two-star kind used four times is caught');
+  assert.deepEqual(feedback.repeated(crowd).filter(x => x !== 'missing (4)').sort(), missing.map(v => v + ' (2)').sort(), 'the texts it had to reuse are caught as well');
+  added[0].rating.text = null;
+  assert.deepEqual(feedback.repeated(crowd), [missing[1] + ' (2)'], 'three times is allowed, and only the text that is still used twice is left');
   const used = new Set(rated.map(o => feedback.kindOf(o.rating.text)));
   assert.ok(['hot_on_time', 'little_late', 'late', 'early'].some(k => used.has(k)), 'timing feedback is present');
 });
 
-test('Dataset a rating text names only dishes its order holds as it says, and no text is used more than twice across the dataset and the fixture', () => {
+test('Dataset a rating text names only dishes its order holds as it says, and no text is used twice across the dataset and the fixture', () => {
   const fixture = lib.read('fixtures/minimal.json');
   const names = Object.fromEntries(files.full.dishes.map(d => [d.id, d.name]));
   const dishOf = new Map(files.full.dishes.flatMap(d => d.option_groups.flatMap(g => g.options.map(o => [o.id, d.id]))));
-  const WORDS = [[/pad thai/i, ['mi-1']], [/curry/i, ['mi-2']], [/tom yum/i, ['mi-3']], [/spring roll/i, ['mi-4']], [/sticky rice/i, ['mi-5']], [/iced tea/i, ['mi-6']], [/dan dan/i, ['mi-7']], [/noodle soup/i, ['mi-8']],
-    [/dumpling/i, ['mi-9']], [/scallion/i, ['mi-10']], [/kung pao/i, ['mi-11']], [/bok choy/i, ['mi-12']], [/shawarma/i, ['mi-13']], [/falafel/i, ['mi-14']], [/kofta/i, ['mi-15']], [/hummus/i, ['mi-16']], [/fattoush/i, ['mi-17']], [/baklava/i, ['mi-18']],
-    [/taco|carnitas/i, ['mi-19']], [/burrito/i, ['mi-20']], [/quesadilla/i, ['mi-21']], [/chips/i, ['mi-22']], [/elote/i, ['mi-23']], [/horchata/i, ['mi-24']], [/croissant/i, ['mi-25', 'mi-28']], [/sandwich/i, ['mi-26']], [/avocado/i, ['mi-27']],
-    [/yogurt|granola/i, ['mi-29']], [/latte/i, ['mi-30']], [/butter chicken/i, ['mi-31']], [/chana/i, ['mi-32']], [/naan/i, ['mi-33']], [/samosa/i, ['mi-34']], [/biryani/i, ['mi-35']], [/lassi/i, ['mi-36']]];
+  const WORDS = [[/pad thai/i, ['mi-1']], [/curry/i, ['mi-2']], [/tom yum/i, ['mi-3']], [/vegetable dumpling/i, ['mi-4']], [/ube/i, ['mi-5']], [/iced coffee/i, ['mi-6']], [/szechuan wonton/i, ['mi-7']], [/noodle soup/i, ['mi-8']],
+    [/dumpling/i, ['mi-9', 'mi-4']], [/scallion/i, ['mi-10']], [/kung po/i, ['mi-11']], [/seasonal vegetable|garlic vegetables/i, ['mi-12']], [/house platter/i, ['mi-13']], [/\bpita\b/i, ['mi-14']], [/the salmon\b/i, ['mi-15']], [/hummus/i, ['mi-16']], [/greek salad/i, ['mi-17']], [/baklava/i, ['mi-18']],
+    [/taco/i, ['mi-19']], [/burrito/i, ['mi-20']], [/quesadilla/i, ['mi-21']], [/chips/i, ['mi-22']], [/elote/i, ['mi-23']], [/agua/i, ['mi-24']], [/croissant/i, ['mi-25', 'mi-28']], [/sandwich/i, ['mi-26', 'mi-27']], [/mozzarella/i, ['mi-27']],
+    [/chia/i, ['mi-29']], [/lemonade/i, ['mi-30']], [/butter chicken/i, ['mi-31']], [/chole/i, ['mi-32']], [/naan/i, ['mi-33']], [/samosa/i, ['mi-34']], [/biryani/i, ['mi-35']], [/lassi/i, ['mi-36']]];
   for (const [re, ids] of WORDS) for (const id of ids) assert.match(names[id], re, id);
   const lists = [...Object.values(feedback.TEXTS).flat(), ...Object.values(history.COMMENTS).flat()];
   assert.equal(new Set(lists.map(v => v[0])).size, lists.length, 'every text is listed once');
@@ -204,7 +211,9 @@ test('Dataset a rating text names only dishes its order holds as it says, and no
   const all = [...files.full.orders, ...fixture.orders].filter(o => o.rating && o.rating.text).map(o => o.rating.text);
   const counts = new Map();
   for (const t of all) counts.set(t, (counts.get(t) || 0) + 1);
-  assert.ok(Math.max(...counts.values()) <= feedback.MAX_TEXT, 'no text more than twice across the dataset and the fixture');
+  assert.equal(feedback.MAX_TEXT, 1, 'a rating text may be used once');
+  assert.equal(Math.max(...counts.values()), 1, 'no text twice across the dataset and the fixture');
+  assert.deepEqual([all.length, new Set(all).size], [58, 58], 'the dataset and the fixture hold 58 rating texts, all different');
 });
 
 test('Dataset a cut just after a due timer agrees with the App reads Core relays, in the seed, its notices and open_orders', () => {
@@ -325,6 +334,153 @@ test('Dataset every replayed state is valid and the replay reproduces the commit
   assert.ok(iso.every(x => x.slice(-6) === toIso(ms(x), lib.ZONE).slice(-6)), 'every time written with the zone offset in force');
   assert.throws(() => asOf('2024-12-31', files), /dataset window/);
   assert.throws(() => asOf('next week', files), /Give the instant/);
+});
+
+test('Dataset every read step of the whole replay leaves the stored state as it was and equals a read of a full copy', () => {
+  const { base, replay } = files;
+  const data = structuredClone(base);
+  const { seen, read } = reader(lib.RUN);
+  const PREVIEWS = { 'plateway.orders.place': 'plateway.checkout.preview', 'plateway.orders.cancel.confirm': 'plateway.orders.cancel.preview' };
+  const last = () => data.orders.at(-1).id;
+  const turns = [
+    () => ['plateway.cart.get', {}],
+    step => ['plateway.restaurants.search', { address_id: step.args.address_id || 'a-1' }],
+    () => ['plateway.restaurants.get', { restaurant_id: data.cart.restaurant_id || 'r-1' }],
+    () => ['plateway.menu_items.get', { item_id: data.cart.lines.length ? data.cart.lines[0].item_id : 'mi-1' }],
+    () => ['plateway.orders.list', {}],
+    () => data.orders.length ? ['plateway.orders.get', { order_id: last() }] : ['plateway.account.get', {}],
+    () => ['plateway.account.get', {}],
+  ];
+  let previews = 0, dueMoments = 0;
+  for (const step of replay.steps) {
+    const due = dueTimers(data, step.at);
+    if (due.length) {
+      dueMoments += 1;
+      for (const [name, args] of [['plateway.orders.list', {}], ['plateway.orders.get', { order_id: due[0].order.id }], ['plateway.orders.cancel.preview', { order_id: due[0].order.id }]]) read(data, step.at, name, args);
+    }
+    if (PREVIEWS[step.tool]) {
+      const result = read(data, step.at, PREVIEWS[step.tool], step.args);
+      assert.ok(result.result && result.result.token, step.id + ': the preview the step confirms');
+      const [name, args] = turns[previews % turns.length](step);
+      read(data, step.at, name, args);
+      previews += 1;
+    }
+    lib.apply(data, step);
+  }
+  data.seed_id = files.full.seed_id;
+  assert.deepEqual(data, files.full, 'the state after the last step is the committed one');
+  assert.equal(previews, replay.steps.filter(s => PREVIEWS[s.tool]).length);
+  assert.ok(dueMoments > 0 && seen.due >= 3 * dueMoments, 'reads at a due timer');
+  assert.deepEqual([...seen.names].sort(), Object.keys(READS).sort());
+  assert.equal(seen.reads, 3 * dueMoments + 2 * previews);
+});
+
+const OBSERVED_ON = [
+  ...menus.earlier.map(e => ({ rid: e.restaurant_id, date: e.represented_date, source: e.source_id, rows: e.rows, hours: e.order_hours, rating: e.rating, fee: e.service_fee_shown })),
+  ...menus.restaurants.map(r => ({ rid: r.restaurant_id, date: menus.represented_date, source: r.source_id, rows: menus.dishes.filter(d => d.restaurant_id === r.restaurant_id), hours: r.order_hours, rating: r.rating, fee: r.service_fee_shown })),
+].sort((a, b) => a.date < b.date ? -1 : a.date > b.date ? 1 : 0);
+const DAY = 86400000, dayOf = date => Date.parse(date + 'T00:00:00Z') / DAY;
+const says = (row, start) => row.notes.some(n => n.startsWith(start));
+const derivesPrice = row => says(row, 'price: shown as a two-for offer') || says(row, 'price: seen only with Pickup chosen');
+const printsPrice = row => !says(row, 'price: no price shown') && !derivesPrice(row);
+const PRINTS_A_RATE = OBSERVED_ON.filter(o => o.fee !== null);
+function governingOn(rid, date, pages = OBSERVED_ON) {
+  const own = pages.filter(o => o.rid === rid);
+  return own.reduce((held, o, i) => i > 0 && dayOf(date) >= dayOf(own[i - 1].date) + Math.max(1, Math.floor((dayOf(o.date) - dayOf(own[i - 1].date)) / 2)) ? o : held, own[0]);
+}
+function* monthsOfTheMenu() {
+  const dishes = new Map(files.base.dishes.map(d => [d.id, { ...d }])), stores = new Map(files.base.restaurants.map(r => [r.id, { ...r }]));
+  const moves = {
+    'menu_item.price_changed': p => { dishes.get(p.item_id).price_cents = p.price_cents; }, 'menu_item.listing_changed': p => { dishes.get(p.item_id).listed = p.listed; },
+    'menu_item.description_changed': p => { dishes.get(p.item_id).description = p.description; }, 'menu_item.section_changed': p => { dishes.get(p.item_id).section = p.section; },
+    'menu_item.renamed': p => { dishes.get(p.item_id).name = p.name; }, 'restaurant.hours_changed': p => { stores.get(p.restaurant_id).hours = p.hours; },
+    'restaurant.rating_changed': p => { stores.get(p.restaurant_id).rating = p.rating; },
+  };
+  let next = 0;
+  for (const month of lib.months()) {
+    const at = lib.localIso(month + '-15', 12 * 60);
+    for (; next < steps.length && ms(steps[next].at) < ms(at); next++) if (moves[steps[next].operation]) moves[steps[next].operation](steps[next].payload);
+    yield { month, at, listed: [...dishes.values()].filter(d => d.listed), stores: [...stores.values()] };
+  }
+}
+
+test('Dataset the short share table counts the records the App shows in a month by what a page of that month, a page of another date or no page shows', () => {
+  const shown = JSON.parse(fs.readFileSync(lib.file(OUT.json), 'utf8')).real_share.shown;
+  const DAYS = ['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun'], names = rows => rows.map(r => r.name).sort().join('\n');
+  const total = {}, rows = [];
+  for (const { month, at, listed, stores } of monthsOfTheMenu()) {
+    const row = { month }, percent = ms(at) >= ms('2026-09-04T06:00:00-04:00') ? '17%' : '15%';
+    const count = (kind, list, ridOf, agrees, derived = () => false, pages = OBSERVED_ON) => {
+      const cell = { real: 0, filled: 0, derived: 0, synthetic: 0, total: list.length };
+      for (const x of list) {
+        const rid = ridOf(x), own = pages.filter(o => o.rid === rid && o.date.startsWith(month)), held = governingOn(rid, month + '-15', pages);
+        cell[own.some(o => agrees(x, o)) ? 'real' : agrees(x, held) ? 'filled' : derived(x, held) ? 'derived' : 'synthetic'] += 1;
+      }
+      row[kind] = cell;
+    };
+    const sections = [...new Set(listed.map(d => d.restaurant_id + '\n' + d.section))].map(key => ({ rid: key.split('\n')[0], section: key.split('\n')[1] }));
+    count('restaurants', stores, r => r.id, () => true);
+    count('sections', sections, x => x.rid, (x, o) => names(listed.filter(d => d.restaurant_id === x.rid && d.section === x.section)) === names(o.rows.filter(r => r.section === x.section)));
+    count('dishes', listed, d => d.restaurant_id, (d, o) => o.rows.some(r => r.name === d.name));
+    count('descriptions', listed, d => d.restaurant_id, (d, o) => o.rows.some(r => r.name === d.name && r.description !== null && r.description === d.description));
+    count('prices', listed, d => d.restaurant_id, (d, o) => o.rows.some(r => r.name === d.name && printsPrice(r) && r.price_cents === d.price_cents),
+      (d, o) => o.rows.some(r => r.name === d.name && derivesPrice(r) && r.price_cents === d.price_cents));
+    count('service_fee_rate', stores, r => r.id, (r, o) => o.fee.startsWith(percent), () => false, PRINTS_A_RATE);
+    count('delivery_fees', stores, r => r.id, () => false);
+    count('hours', stores.flatMap(r => DAYS.map(day => [r, day])), ([r]) => r.id, ([r, day], o) => JSON.stringify(r.hours[day]) === JSON.stringify(o.hours[day]));
+    count('store_ratings', stores, r => r.id, (r, o) => JSON.stringify(r.rating && [r.rating.average, r.rating.count]) === JSON.stringify(o.rating && [o.rating.average, o.rating.count]));
+    rows.push(row);
+    for (const [kind, cell] of Object.entries(row)) if (kind !== 'month') {
+      const period = month === '2026-12' ? 'collection_month' : 'earlier_months';
+      total[kind] = total[kind] || { collection_month: {}, earlier_months: {} };
+      for (const [key, n] of Object.entries(cell)) total[kind][period][key] = (total[kind][period][key] || 0) + n;
+    }
+  }
+  assert.deepEqual(OBSERVED_ON.filter(o => !PRINTS_A_RATE.includes(o)).map(o => o.source), ['src-r6-2025-12-20'], 'one copy prints no rate');
+  assert.equal(rows.length, 24);
+  for (const [i, row] of rows.entries()) for (const kind of Object.keys(row)) assert.deepEqual(shown.monthly[i][kind], row[kind], row.month + ' ' + kind);
+  assert.deepEqual(shown.by_kind.map(k => k.key), Object.keys(total));
+  for (const k of shown.by_kind) {
+    assert.deepEqual([k.collection_month, k.earlier_months], [total[k.key].collection_month, total[k.key].earlier_months], k.key);
+    const now = total[k.key].collection_month, before = total[k.key].earlier_months;
+    assert.equal(k.collection_month_below, now.real < 0.8 * now.total, k.key + ' in the collection month');
+    assert.equal(k.earlier_months_below, before.real + before.filled < 0.8 * before.total, k.key + ' before it');
+    assert.equal(typeof k.why === 'string' && k.why.length > 20, k.collection_month_below || k.earlier_months_below, k.key + ' has a reason exactly where it falls below');
+  }
+  const fees = shown.by_kind.find(k => k.key === 'delivery_fees');
+  assert.deepEqual([fees.collection_month.real, fees.earlier_months.real, fees.earlier_months.filled, fees.collection_month_below, fees.earlier_months_below], [0, 0, 0, true, true]);
+  const md = fs.readFileSync(lib.file(OUT.md), 'utf8'), share = md.slice(md.indexOf('## Real share by record kind and month'), md.indexOf('## Monthly coverage'));
+  assert.ok(share.indexOf('| Month | Restaurants | Menu sections | Dishes | Descriptions (text rewritten) |') > 0 && share.indexOf('| Month | Restaurants | Menu sections | Dishes | Descriptions (text rewritten) |') < share.indexOf('| Month | Restaurants | Menu sections | Dishes | On the menu |'), 'the short table stands before the long one');
+  assert.ok(shown.relation.includes('it gives 10.9% observed and 41.1% observed or inferred') && shown.relation.includes('filled value is not real'), 'the two tables are related with the figures of the long one');
+});
+
+test('Dataset an as-of selection names every price that is not the one its governing page prints, and no other', () => {
+  const wanted = ['2025-01-15', '2025-09-15', '2025-12-15', '2026-04-15', '2026-07-15', '2026-09-15', '2026-12-09', '2026-12-15'];
+  const classes = new Set();
+  for (const date of wanted) {
+    const selection = asOf(lib.localIso(date, 12 * 60), files), want = [];
+    for (const d of selection.data.dishes.filter(x => x.listed)) {
+      const page = governingOn(d.restaurant_id, date), rows = page.rows.filter(r => r.section === d.section && r.name === d.name);
+      assert.ok(rows.length >= 1, date + ' ' + d.id + ' stands on its governing page');
+      if (rows.some(r => printsPrice(r) && r.price_cents === d.price_cents)) continue;
+      const provenance = says(rows[0], 'price: no price shown') ? 'no_printed_price' : rows[0].price_cents !== d.price_cents ? 'synthetic' : 'derived';
+      want.push([d.id, d.restaurant_id, page.source, d.price_cents, provenance].join(' '));
+      classes.add(provenance);
+    }
+    assert.deepEqual(selection.catalog_exceptions.map(x => [x.item_id, x.restaurant_id, x.source_id, x.price_cents, x.provenance].join(' ')).sort(), want.sort(), date);
+    for (const x of selection.catalog_exceptions) assert.ok(x.page_shows && x.page_shows.length > 2, date + ' ' + x.item_id + ' says what the page shows');
+  }
+  assert.deepEqual([...classes].sort(), ['derived', 'no_printed_price', 'synthetic']);
+  const december = asOf('2026-12-15', files), invented = december.catalog_exceptions.filter(x => x.provenance === 'synthetic');
+  assert.deepEqual(invented.map(x => [x.item_id, x.source_id, x.price_cents, x.page_shows]), [['mi-13', 'src-r3-2026-12-08', 2495, '$23.95'], ['mi-26', 'src-r5-2026-12-08', 1150, '$10.90']]);
+  assert.ok(december.catalog_sources_note.includes('catalog_exceptions') && december.catalog_exceptions_note.includes('dataset/COVERAGE.md'));
+  const pickup = asOf(lib.localIso('2025-12-15', 12 * 60), files).catalog_exceptions.filter(x => x.page_shows.includes('with Pickup chosen'));
+  assert.deepEqual(pickup.map(x => [x.item_id, x.source_id, x.provenance]), ['mi-1084', 'mi-1085', 'mi-1086', 'mi-1087', 'mi-1088', 'mi-1089'].map(id => [id, 'src-r4-2025-11-01', 'derived']));
+  const monthly = JSON.parse(fs.readFileSync(lib.file(OUT.json), 'utf8')).real_share.shown.monthly;
+  for (const date of wanted.filter(d => d.endsWith('-15'))) {
+    const list = asOf(lib.localIso(date, 12 * 60), files).catalog_exceptions, cell = monthly.find(m => m.month === date.slice(0, 7)).prices;
+    assert.deepEqual([list.filter(x => x.provenance === 'derived').length, list.filter(x => x.provenance !== 'derived').length], [cell.derived, cell.synthetic], date + ': the export and the coverage report class the same prices');
+  }
 });
 
 test('Dataset the committed coverage report matches a fresh computation, its hashes and its MCP read-back', () => {

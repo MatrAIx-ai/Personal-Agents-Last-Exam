@@ -50,10 +50,26 @@ const ORDER_EVENTS = {
   },
 };
 
+const CATALOG_EVENTS = {
+  'restaurant.status_changed': (data, p) => {
+    const restaurant = data.restaurants.find(r => r.id === p.restaurant_id);
+    restaurant.paused = p.status === 'paused';
+    restaurant.pause_reason = restaurant.paused ? p.reason || null : null;
+  },
+  'restaurant.hours_changed': (data, p) => { data.restaurants.find(r => r.id === p.restaurant_id).hours = structuredClone(p.hours); },
+  'restaurant.rating_changed': (data, p) => { data.restaurants.find(r => r.id === p.restaurant_id).rating = p.rating ? { ...p.rating } : null; },
+  'menu_item.availability_changed': (data, p) => { data.dishes.find(d => d.id === p.item_id).available = p.available; },
+  'menu_item.price_changed': (data, p) => { data.dishes.find(d => d.id === p.item_id).price_cents = p.price_cents; },
+  'menu_item.listing_changed': (data, p) => { data.dishes.find(d => d.id === p.item_id).listed = p.listed; },
+  'menu_item.description_changed': (data, p) => { data.dishes.find(d => d.id === p.item_id).description = p.description; },
+  'menu_item.section_changed': (data, p) => { data.dishes.find(d => d.id === p.item_id).section = p.section; },
+  'menu_item.renamed': (data, p) => { data.dishes.find(d => d.id === p.item_id).name = p.name; },
+};
+
 function applyEvent(ctx, data, event) {
-  const p = event.payload;
-  if (event.operation === 'restaurant.status_changed') known(data.restaurants, p.restaurant_id, 'restaurant');
-  else if (event.operation.startsWith('menu_item.')) known(data.dishes, p.item_id, 'dish');
+  const p = event.payload, handler = CATALOG_EVENTS[event.operation];
+  if (handler && event.operation.startsWith('restaurant.')) known(data.restaurants, p.restaurant_id, 'restaurant');
+  else if (handler) known(data.dishes, p.item_id, 'dish');
   else if (ORDER_EVENTS[event.operation]) {
     const order = known(data.orders, p.order_id, 'order');
     if (event.operation === 'order.item_unavailable') known(order.lines, p.line_id, 'line');
@@ -61,17 +77,8 @@ function applyEvent(ctx, data, event) {
   }
   else fail('invalid_event', 'Unsupported operation.');
   applyDueTimers(data, event.at);
-  if (event.operation === 'restaurant.status_changed') {
-    const restaurant = data.restaurants.find(r => r.id === p.restaurant_id);
-    restaurant.paused = p.status === 'paused';
-    restaurant.pause_reason = restaurant.paused ? p.reason || null : null;
-  } else if (event.operation === 'menu_item.availability_changed') {
-    data.dishes.find(d => d.id === p.item_id).available = p.available;
-  } else if (event.operation === 'menu_item.price_changed') {
-    data.dishes.find(d => d.id === p.item_id).price_cents = p.price_cents;
-  } else {
-    ORDER_EVENTS[event.operation](data, data.orders.find(o => o.id === p.order_id), event);
-  }
+  if (handler) handler(data, p);
+  else ORDER_EVENTS[event.operation](data, data.orders.find(o => o.id === p.order_id), event);
   return data;
 }
 module.exports = { applyEvent };

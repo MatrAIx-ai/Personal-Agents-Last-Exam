@@ -2,7 +2,7 @@
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
-const { fixture, policies, same, byId, money, without, shared } = require('./shared.cjs');
+const { fixture, policies, same, byId, money, without, shared, pick, stepTo, refreshOf } = require('./shared.cjs');
 const { toIso } = require('../../src/time.cjs');
 
 const ICON = path.resolve(__dirname, '../../gui/icon.svg');
@@ -108,19 +108,19 @@ async function steps(t) {
   await steady(() => page.locator('[data-cuisine=""]').click(), '#/restaurants');
   await steady(() => page.locator('[data-open-now]').click(), '#/restaurants?open=1');
   await steady(() => page.locator('[data-open-now]').click(), '#/restaurants');
-  await steady(() => page.locator('[data-field=sort]').selectOption('rating'), '#/restaurants?sort=rating');
-  await steady(() => page.locator('[data-field=sort]').selectOption('returned'), '#/restaurants');
+  await steady(() => pick(page.locator('[data-field=sort]'), 'rating'), '#/restaurants?sort=rating');
+  await steady(() => pick(page.locator('[data-field=sort]'), 'returned'), '#/restaurants');
   await steady(() => page.locator('.toolbar input[type=search]').fill('curry'), '#/restaurants?q=curry');
   await steady(() => page.locator('.toolbar input[type=search]').fill(''), '#/restaurants');
-  await steady(() => page.locator('[data-field=search-address]').selectOption('a-2'), '#/restaurants?address=a-2');
-  await steady(() => page.locator('[data-field=search-address]').selectOption('a-1'), '#/restaurants');
-  await steady(() => page.getByRole('button', { name: 'Refresh', exact: true }).click());
+  await steady(() => pick(page.locator('[data-field=search-address]'), 'a-2'), '#/restaurants?address=a-2');
+  await steady(() => pick(page.locator('[data-field=search-address]'), 'a-1'), '#/restaurants');
+  await steady(() => refreshOf(page).click());
   await steady(async () => { await cart.click(); await page.locator('.window[open]').waitFor(); await cross.click(); }, undefined, 1);
   await menu('Orders');
-  await steady(() => page.locator('[data-filter=status]').selectOption('delivered'), '#/orders?status=delivered');
-  await steady(() => page.locator('[data-filter=placed]').selectOption('30d'), '#/orders?status=delivered&placed=30d');
-  await steady(() => page.locator('[data-filter=status]').selectOption(''), '#/orders?placed=30d');
-  await steady(() => page.locator('[data-filter=placed]').selectOption(''), '#/orders');
+  await steady(() => pick(page.locator('[data-filter=status]'), 'delivered'), '#/orders?status=delivered');
+  await steady(() => pick(page.locator('[data-filter=placed]'), '30d'), '#/orders?status=delivered&placed=30d');
+  await steady(() => pick(page.locator('[data-filter=status]'), ''), '#/orders?placed=30d');
+  await steady(() => pick(page.locator('[data-filter=placed]'), ''), '#/orders');
   for (const hash of ['#/restaurants', '#/nowhere', '#/account/' + SHOP.id]) {
     const before = await page.evaluate(() => history.length);
     const shown = await visit(hash);
@@ -164,7 +164,7 @@ async function steps(t) {
     else again.push(false);
     for (const [i, target] of PAGES.entries()) {
       const first = await visit(target.hash), second = await reload();
-      const expected = { ...page_(seen[i]), back: target.page === 'checkout' ? 'Back to restaurants' : seen[i].back };
+      const expected = { ...page_(seen[i]), back: target.page === 'checkout' ? 'Back to ' + byId(fixture.restaurants, BASKET.restaurant_id).name : seen[i].back };
       direct.push(same(page_(first), expected) && same(page_(second), expected));
     }
     const queried = await visit('?view=1' + PAGES[3].hash);
@@ -377,7 +377,7 @@ async function steps(t) {
   await visit('#/restaurants');
   await page.locator('[data-cuisine=thai]').click();
   await settle();
-  await page.locator('[data-field=sort]').selectOption('rating');
+  await pick(page.locator('[data-field=sort]'), 'rating');
   await settle();
   await page.locator('[data-open-now]').click();
   await settle();
@@ -400,9 +400,9 @@ async function steps(t) {
   states.push(fromList.hash === '#/restaurants/' + SHOP.id + '?q=green+curry' && same(page_(fromListAgain), page_(fromList)) && fromListAgain.controls[0] === 'green curry' && !!toSearch && toSearch.hash === '#/restaurants?q=green+curry' && toSearch.controls[0] === 'green curry' && same(toSearch.text, found.first[2]));
   await visit('#/restaurants');
   await menu('Orders');
-  await page.locator('[data-filter=status]').selectOption('delivered');
+  await pick(page.locator('[data-filter=status]'), 'delivered');
   await settle();
-  await page.locator('[data-filter=placed]').selectOption('30d');
+  await pick(page.locator('[data-filter=placed]'), '30d');
   await settle();
   await search.fill(PLACE.name);
   await settle();
@@ -423,7 +423,7 @@ async function steps(t) {
     states.push(shown.hash === clean && calm && behind === null);
   }
   await visit('#/restaurants');
-  await page.locator('[data-field=search-address]').selectOption('a-2');
+  await pick(page.locator('[data-field=search-address]'), 'a-2');
   await settle();
   const office = await returns(() => page.locator('[data-restaurant-id=r-6]').click(), 'article[data-restaurant=r-6]');
   states.push(office.same && office.first[0] === '#/restaurants?address=a-2' && office.first[3][6] === 'a-2' && office.first[2].includes(byId(fixture.restaurants, 'r-6').name));
@@ -516,7 +516,7 @@ async function steps(t) {
   check('A link with a route and the token never routes on the token or leaves any part of it in the address, the history entry, storage or the page, also after Back, Forward and a reload, and also on a fresh start with or without a session',
     mixed.length === 12 && mixed.every(Boolean));
 
-  const refresh = page.getByRole('button', { name: 'Refresh', exact: true }), busy = [];
+  const refresh = refreshOf(page), busy = [];
   const quantity = async () => (await t.data()).cart.lines.reduce((n, line) => n + line.quantity, 0);
   await load(policies);
   await visit('#/restaurants');
@@ -601,7 +601,7 @@ async function steps(t) {
     if (lost) { await t.release(); induced(mark); }
     const told = await whole();
     await snapshotSeed(without('orders.list', 'orders.get'));
-    await page.getByRole('button', { name: 'Refresh', exact: true }).click();
+    await refreshOf(page).click();
     await settle();
     const after = await whole(), secrets = [ACTIVE_ORDER.id, ACTIVE_SHOP.name, money(ACTIVE_ORDER.total_cents), refund, ACTIVE_CARD.last4];
     hidden.push(told.includes(ACTIVE_SHOP.name) && (lost || told.includes(refund) && told.includes(ACTIVE_CARD.last4)), after.includes('Order unavailable') && !secrets.some(text => after.includes(text)),
@@ -611,7 +611,7 @@ async function steps(t) {
   await load(policies);
   check('After an order is cancelled, or its cancellation is left unconfirmed, and access to order history then ends, Refresh leaves nothing of that order anywhere on the page: no confirmation, alert or banner shows its number, restaurant, amounts or card', hidden.length === 6 && hidden.every(Boolean));
 
-  const listedOnly = without('orders.get'), refreshButton = page.getByRole('button', { name: 'Refresh', exact: true });
+  const listedOnly = without('orders.get'), refreshButton = refreshOf(page);
   const feedback = () => page.evaluate(() => [...document.querySelectorAll('.banner, .notices, [role=alert], [role=status], .live')].map(node => node.innerText).join(' ').replace(/\s+/g, ' '));
   const spoken = async () => [await whole(), await feedback(), (await page.evaluate(() => globalThis.__said)).map(([, , text]) => text).join(' ')];
   const refreshedView = async () => { await page.evaluate(() => { globalThis.__said = []; }); await refreshButton.click(); await settle(); return spoken(); };
@@ -755,7 +755,7 @@ async function steps(t) {
   const refreshed = async (note, ready) => {
     await quiet();
     await page.evaluate(() => { globalThis.__said = []; });
-    await page.getByRole('button', { name: 'Refresh', exact: true }).click();
+    await refreshOf(page).click();
     await settle();
     await page.waitForFunction(() => history.state === null, null, { timeout: 3000 }).catch(() => null);
     await settle();
@@ -788,7 +788,7 @@ async function steps(t) {
     await settle();
     const quote = await t.host.client.call('plateway.orders.cancel.preview', { order_id: 'o-12' });
     await otherCall('plateway.orders.cancel.confirm', { order_id: 'o-12', token: quote.token });
-    await page.getByRole('button', { name: 'Refresh', exact: true }).click();
+    await refreshOf(page).click();
     await settle();
     closedForms.push(await forward(NOT_CANCELLABLE, 'confirm-cancel'));
   } catch { closedForms.push(false); }
@@ -835,7 +835,7 @@ async function steps(t) {
   await visit(SHOP_HASH);
   await opening(PAD);
   for (const id of ['op-2', 'op-4', 'op-6']) await page.locator('.window [data-option="' + id + '"]').check();
-  await page.locator('.window [data-field=quantity]').selectOption('3');
+  await stepTo(page, '3');
   await page.locator('.window [data-field=label]').fill('For Sam');
   await renew();
   drafted.push(same(await dishNow(), { item: PAD.id, options: ['op-2', 'op-4', 'op-6'], quantity: '3', label: 'For Sam' }), same(await draftsKept(), { epoch: await epochNow(), dish: { item_id: PAD.id, option_ids: ['op-2', 'op-4', 'op-6'], quantity: 3, label: 'For Sam' } }));
@@ -867,7 +867,7 @@ async function steps(t) {
   const reportShown = () => page.evaluate(() => [...document.querySelectorAll('[data-report-line]')].map(box => [box.value, box.checked, document.querySelector('[data-report-kind="' + box.value + '"]').value]));
   const rateShown = () => page.evaluate(() => [document.querySelector('[data-stars]:checked')?.value ?? null, document.querySelector('[data-field=rating-text]')?.value ?? null]);
   await page.locator('[data-report-line="' + firstLine.id + '"]').check();
-  await page.locator('[data-report-kind="' + firstLine.id + '"]').selectOption('wrong');
+  await pick(page.locator('[data-report-kind="' + firstLine.id + '"]'), 'wrong');
   await renew();
   drafted.push(same(await reportShown(), [[firstLine.id, true, 'wrong'], [secondLine.id, false, 'missing']]), same(await draftsKept(), { epoch: await epochNow(), report: { order_id: 'o-11', lines: [{ line_id: firstLine.id, kind: 'wrong' }] } }));
   await otherCall('plateway.orders.report_issue', { order_id: 'o-11', lines: [{ line_id: firstLine.id, kind: 'missing' }] });

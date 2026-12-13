@@ -34,7 +34,7 @@ test('T09 catalog events change search, cart and later previews but not placed o
   f.event(ev('menu_item.price_changed', '2026-12-04T11:40:00-05:00', { item_id: 'mi-1', price_cents: 999 }));
   f.event(ev('restaurant.status_changed', '2026-12-04T11:41:00-05:00', { restaurant_id: 'r-1', status: 'paused' }));
   const o = order(f);
-  assert.deepEqual([o.lines[0].unit_price_cents, o.status, o.total_cents], [607, 'submitted', 1957]);
+  assert.deepEqual([o.lines[0].unit_price_cents, o.status, o.total_cents], [607, 'submitted', 2017]);
   assert.equal(f.call('plateway.menu_items.get', { item_id: 'mi-1' }).item.price_cents, 999);
   assert.equal(f.call('plateway.restaurants.search', { address_id: 'a-1' }).restaurants[0].status, 'paused');
 });

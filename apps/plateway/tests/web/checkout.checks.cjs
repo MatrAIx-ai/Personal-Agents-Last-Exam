@@ -1,7 +1,8 @@
 'use strict';
-const { fixture, policies, same, byId, money, pictured, near, simple, without, status, problem, working, saved, WAIT, shared } = require('./shared.cjs');
+const { fixture, policies, same, byId, money, pictured, near, simple, without, status, problem, working, saved, WAIT, shared, pick, refreshOf } = require('./shared.cjs');
 
 const { toIso } = require('../../src/time.cjs');
+const { asOf } = require('../../dataset/as-of.cjs');
 
 const several = group => group.required && group.max > 1;
 const dish = fixture.dishes.find(record => near(record) && record.available && record.option_groups.some(several));
@@ -16,7 +17,7 @@ const AGAIN_TEXT = 'Preview the total again to place the order with the new deta
 
 async function steps(t) {
   const { page, check } = t, { frames, size, escape, heard, twice, waiting } = await shared(t);
-  const refresh = page.getByRole('button', { name: 'Refresh', exact: true }), cross = page.locator('[data-action=close-window]'), back = page.locator('.toolbar [data-action=go-back]');
+  const refresh = refreshOf(page), cross = page.locator('[data-action=close-window]'), back = page.locator('.toolbar [data-action=go-back]');
   const cart = page.locator('[data-action=open-cart]'), go = page.locator('[data-action=go-to-checkout]'), preview = page.locator('[data-action=preview]'), place = page.locator('[data-action=place-order]');
   const retry = page.locator('[data-action=retry-unknown]'), dismiss = page.locator('[data-action=dismiss-unknown]'), undo = page.locator('[data-action=undo-remove]'), save = page.locator('.window [data-action=save-line]'), row = page.locator('[data-action=cart-row]');
   const field = name => page.locator('[data-field=' + name + ']'), control = (name, line = 'ol-a') => page.locator('.window [data-action=' + name + '][data-line-id="' + line + '"]');
@@ -39,7 +40,7 @@ async function steps(t) {
   const reload = async () => { await refresh.click(); await t.settled(); };
   const leave = async () => { if (await cross.isVisible()) await cross.click(); if (await back.isVisible()) await back.click(); };
   const enter = async () => { await cart.click(); await go.click(); await page.locator('[data-view=checkout]').waitFor(); };
-  const start = async (data = base()) => { await leave(); await seed(data); await reload(); await page.locator('nav').getByRole('button', { name: 'Restaurants', exact: true }).click(); await enter(); await field('when-asap').check(); await field('address_id').selectOption('a-1'); await field('card_id').selectOption('c-1'); await field('tip').fill('3.00'); };
+  const start = async (data = base()) => { await leave(); await seed(data); await reload(); await page.locator('nav').getByRole('button', { name: 'Restaurants', exact: true }).click(); await enter(); await field('when-asap').check(); await pick(field('address_id'), 'a-1'); await pick(field('card_id'), 'c-1'); await field('tip').fill('3.00'); };
   const panel = async () => { await row.click(); await page.locator('.window[open] [data-window-heading]').waitFor(); };
   const total = async () => { await preview.click(); await place.waitFor(); await t.settled(); };
   const quote = (tip = 300, args = {}) => t.host.client.call(PREVIEW, { address_id: 'a-1', card_id: 'c-1', when: { mode: 'asap' }, tip_cents: tip, ...args });
@@ -56,6 +57,29 @@ async function steps(t) {
 
   t.allowConsole(/net::ERR_FAILED/);
   await t.open('[data-restaurant-id]');
+
+  const toStore = async id => {
+    await page.locator('nav').getByRole('button', { name: 'Restaurants', exact: true }).click();
+    await t.settled();
+    if (id) { await page.locator('[data-list=restaurants] [data-restaurant-id="' + id + '"]').click(); await page.locator('article[data-restaurant="' + id + '"]').waitFor(); await t.settled(); }
+  };
+  const ways = [], elsewhere = fixture.restaurants.find(r => r.id !== shop.id && r.zones.some(z => z.zone_id === byId(fixture.addresses, 'a-1').zone_id));
+  for (const [width, height] of SIZES) {
+    await size(width, height);
+    await leave();
+    await seed();
+    await reload();
+    for (const viewed of [elsewhere.id, shop.id, null]) {
+      await toStore(viewed);
+      await enter();
+      const text = await back.innerText(), label = await back.evaluate(node => node.textContent);
+      await back.click();
+      await page.locator('article[data-restaurant]').waitFor({ timeout: 4000 }).catch(() => {});
+      await t.settled();
+      ways.push([width, viewed, label, label.includes(text.trim()), await page.evaluate(() => [document.querySelector('article[data-restaurant]')?.dataset.restaurant ?? null, document.querySelector('[data-page-heading]')?.textContent ?? null, location.hash.split('?')[0]])]);
+    }
+  }
+  check('The way back from Checkout names and opens the restaurant whose dishes are in the cart, after another restaurant, the same one or only the list was viewed, at both widths', ways.length === 6 && ways.every(([, , label, shown, seen]) => label === 'Back to ' + shop.name && shown && same(seen, [shop.id, shop.name, '#/restaurants/' + shop.id])));
 
   for (const [width, height] of SIZES) {
     await size(width, height);
@@ -153,9 +177,9 @@ async function steps(t) {
     note('kept', (await t.data()).orders.length === none && same((await draft()).slice(3, 5), own) && await without_total());
 
     for (const [prepare, change, values] of [
-      [() => field('address_id').selectOption('a-1'), data => { data.addresses = data.addresses.filter(address => address.id !== 'a-1'); }, ['a-2', 'c-1']],
-      [() => field('card_id').selectOption('c-2'), data => { data.cards = data.cards.filter(card => card.id !== 'c-2'); }, ['a-1', 'c-1']],
-      [() => field('card_id').selectOption('c-1'), data => { Object.assign(byId(data.cards, 'c-1'), { exp_month: 10, exp_year: 2026 }); }, ['a-1', 'c-2']]
+      [() => pick(field('address_id'), 'a-1'), data => { data.addresses = data.addresses.filter(address => address.id !== 'a-1'); }, ['a-2', 'c-1']],
+      [() => pick(field('card_id'), 'c-2'), data => { data.cards = data.cards.filter(card => card.id !== 'c-2'); }, ['a-1', 'c-1']],
+      [() => pick(field('card_id'), 'c-1'), data => { Object.assign(byId(data.cards, 'c-1'), { exp_month: 10, exp_year: 2026 }); }, ['a-1', 'c-2']]
     ]) {
       await start(alone());
       await prepare();
@@ -167,8 +191,8 @@ async function steps(t) {
 
     await start();
     for (const [change, prepare] of [
-      [() => field('tip').fill('4.00')], [() => field('address_id').selectOption('a-2')], [() => field('card_id').selectOption('c-2'), () => field('address_id').selectOption('a-1')],
-      [() => field('when-scheduled').check(), () => field('card_id').selectOption('c-1')], [() => field('delivery-date').fill('2026-11-20'), async () => { await field('delivery-date').fill('2026-11-19'); await field('delivery-time').fill('18:00'); }], [() => field('delivery-time').fill('18:30')], [() => field('when-asap').check()]
+      [() => field('tip').fill('4.00')], [() => pick(field('address_id'), 'a-2')], [() => pick(field('card_id'), 'c-2'), () => pick(field('address_id'), 'a-1')],
+      [() => field('when-scheduled').check(), () => pick(field('card_id'), 'c-1')], [() => field('delivery-date').fill('2026-11-20'), async () => { await field('delivery-date').fill('2026-11-19'); await field('delivery-time').fill('18:00'); }], [() => field('delivery-time').fill('18:30')], [() => field('when-asap').check()]
     ]) {
       await prepare?.();
       await total();
@@ -180,7 +204,7 @@ async function steps(t) {
     for (const change of [
       () => control('increase', 'ol-b').click(), () => control('decrease', 'ol-b').click(),
       async () => { await control('edit-line').click(); await save.waitFor(); await t.settled(); await page.locator('.window [data-field=label]').fill('For Alex'); await save.click(); },
-      () => control('remove-line', 'ol-b').click()
+      () => control('decrease', 'ol-b').click()
     ]) {
       await total();
       await panel();
@@ -195,8 +219,8 @@ async function steps(t) {
 
     await start();
     for (const [act, undone, prepare] of [
-      [() => field('tip').fill('5.00'), () => field('tip').fill('3.00')], [() => field('card_id').selectOption('c-2'), () => field('card_id').selectOption('c-1')], [() => field('address_id').selectOption('a-2')],
-      [() => field('when-scheduled').check(), null, () => field('address_id').selectOption('a-1')],
+      [() => field('tip').fill('5.00'), () => field('tip').fill('3.00')], [() => pick(field('card_id'), 'c-2'), () => pick(field('card_id'), 'c-1')], [() => pick(field('address_id'), 'a-2')],
+      [() => field('when-scheduled').check(), null, () => pick(field('address_id'), 'a-1')],
       [() => field('delivery-time').fill('18:30'), null, async () => { await field('delivery-date').fill('2026-11-19'); await field('delivery-time').fill('18:00'); }],
       [() => field('delivery-date').fill('2026-11-20')], [() => field('when-asap').check()]
     ]) {
@@ -314,7 +338,7 @@ async function steps(t) {
     await field('when-scheduled').check();
     await field('delivery-date').fill('2026-11-20');
     await field('delivery-time').fill('18:15');
-    await field('card_id').selectOption('c-2');
+    await pick(field('card_id'), 'c-2');
     await field('tip').fill('6.75');
     const written = await draft();
     await reload();
@@ -446,15 +470,16 @@ async function steps(t) {
     await t.settled();
   }
 
-  const NOON = '2026-11-18T12:00:00-05:00', AGAIN = 'Preview the total again to place the order with the new details.';
+  const NOON = '2026-11-18T12:00:00-05:00', NIGHT = '2026-11-18T23:40:00-05:00', AGAIN = 'Preview the total again to place the order with the new details.';
   const noon = async data => { await leave(); await t.loadSeed({ data, policies, virtual_now: NOON, request_id: 'web-checkout-' + (seeds += 1) }); now = Date.parse(NOON); await start(data); };
+  const night = async data => { await leave(); await t.loadSeed({ data, policies, virtual_now: NIGHT, request_id: 'web-checkout-' + (seeds += 1) }); now = Date.parse(NIGHT); await start(data); };
   const spot = narrow => page.evaluate(phone => {
     const node = document.querySelector('main .place [data-preview-again]'), bar = document.querySelector('main .place');
     if (!node || !node.checkVisibility()) return false;
     const box = node.getBoundingClientRect(), edge = bar.getBoundingClientRect(), heading = document.querySelector('main .side h3').getBoundingClientRect(), row = document.querySelector('main [data-action=cart-row]').getBoundingClientRect();
     return phone ? getComputedStyle(bar).position === 'fixed' && Math.abs(edge.bottom - innerHeight) < 1 && box.top >= edge.top && box.bottom <= edge.bottom && edge.height < 90 : box.top >= heading.bottom && box.bottom <= row.top;
   }, narrow);
-  const shut = byId(fixture.restaurants, 'r-2'), late = fixture.dishes.find(record => record.restaurant_id === shut.id && record.available && record.option_groups.length === 0);
+  const shut = byId(fixture.restaurants, 'r-3'), late = fixture.dishes.find(record => record.restaurant_id === shut.id && record.available && record.option_groups.length === 0);
   for (const [width, height] of SIZES) {
     await size(width, height);
     const phone = width === 390;
@@ -465,20 +490,20 @@ async function steps(t) {
     await total();
     note('again', await page.locator('main [data-preview-again]').count() === 0 && await place.count() === 1);
     await field('address_id').focus();
-    const moved = await heard(() => field('address_id').selectOption('a-2'));
+    const moved = await heard(() => pick(field('address_id'), 'a-2'));
     note('again', same(moved, [status('page', AGAIN)]), await place.count() === 0 && await spot(phone), await focus() === 'address_id' && await between('[data-field=address_id]'));
-    note('again', (await heard(() => field('address_id').selectOption('a-1'))).length === 0 && await spot(phone));
+    note('again', (await heard(() => pick(field('address_id'), 'a-1'))).length === 0 && await spot(phone));
     await total();
     await panel();
     const changed = await heard(async () => { await control('increase', 'ol-b').click(); await page.locator('[data-flash]').waitFor(); });
     const closed = await heard(() => cross.click());
     note('again', changed.length > 0 && changed.every(entry => !entry.endsWith(AGAIN)), same(closed, [status('page', AGAIN)]), await place.count() === 0 && await spot(phone) && await focus() === 'cart-row');
 
-    await noon(base(data => { data.cart = { restaurant_id: shut.id, lines: [{ id: 'ol-shut', item_id: late.id, option_ids: [], quantity: 2, label: null }] }; }));
+    await night(base(data => { data.cart = { restaurant_id: shut.id, lines: [{ id: 'ol-shut', item_id: late.id, option_ids: [], quantity: 2, label: null }] }; }));
     const refused = await heard(() => preview.click().then(() => page.locator('[data-code=restaurant_closed]').waitFor()));
     const text = await page.locator('[data-view=checkout]').innerText();
     note('closed once', same(refused, [working('page'), problem(shut.name + ' is not taking orders now.', 'page'), saved('page')]), text.split(shut.name + ' is not taking orders now').length === 2 && text.split('is not taking orders').length === 2,
-      await page.locator('[data-checkout-hint=restaurant_closed]').innerText() === 'It opens today at 5:00 PM. Choose “Schedule for later” to order for when it is open.', await without_total() && await page.locator('main [data-preview-again]').count() === 0);
+      await page.locator('[data-checkout-hint=restaurant_closed]').innerText() === 'It opens tomorrow at 10:00 AM. Choose “Schedule for later” to order for when it is open.', await without_total() && await page.locator('main [data-preview-again]').count() === 0);
 
     await noon(base(data => { Object.assign(byId(data.restaurants, shop.id), { paused: true, pause_reason: 'Kitchen maintenance' }); }));
     const paused = await heard(() => preview.click().then(() => page.locator('[data-code=restaurant_closed]').waitFor()));
@@ -489,8 +514,8 @@ async function steps(t) {
   for (const [width, height] of SIZES) {
     await size(width, height);
     await start();
-    await field('address_id').selectOption('a-2');
-    await field('card_id').selectOption('c-2');
+    await pick(field('address_id'), 'a-2');
+    await pick(field('card_id'), 'c-2');
     await field('tip').fill('6.75');
     await field('when-scheduled').check();
     await field('delivery-date').fill('2026-11-20');
@@ -538,6 +563,48 @@ async function steps(t) {
   await total();
   note('terms', await page.locator('[data-fee=delivery] strong').innerText() === money(shop.delivery_fee_cents + 100) && await place.count() === 1);
 
+  for (const [width, height] of SIZES) {
+    await size(width, height);
+    const data = asOf('2026-09-04T05:30:00-04:00').data, soup = data.dishes.find(record => record.restaurant_id === shop.id && record.listed && record.available && record.price_cents >= 700 && record.option_groups.length === 0);
+    data.cart = { restaurant_id: shop.id, lines: [{ id: 'ol-rate', item_id: soup.id, option_ids: [], quantity: 1, label: null }] };
+    await leave();
+    await t.loadSeed({ data, policies, virtual_now: '2026-09-04T05:30:00-04:00', request_id: 'web-checkout-' + (seeds += 1) });
+    await reload();
+    await page.locator('nav').getByRole('button', { name: 'Restaurants', exact: true }).click();
+    await enter();
+    await pick(field('address_id'), 'a-1');
+    await pick(field('card_id'), 'c-1');
+    await field('when-scheduled').check();
+    await field('delivery-date').fill('2026-09-04');
+    await field('delivery-time').fill('12:00');
+    const fee = rate => money(Math.round(soup.price_cents * rate / 100)), service = () => page.locator('[data-fee=service] strong').innerText();
+    await t.advance('2026-09-04T06:10:00-04:00');
+    await reload();
+    await total();
+    const later = await service();
+    await t.loadSeed({ data, policies, virtual_now: '2026-09-04T05:30:00-04:00', request_id: 'web-checkout-' + (seeds += 1) });
+    await reload();
+    note('rate', later === fee(17) && await without_total());
+    await total();
+    note('rate', fee(15) !== fee(17), await service() === fee(15));
+    await t.advance('2026-09-04T05:59:00-04:00');
+    const kept = await heard(reload);
+    note('rate', same(kept, [saved('page')]), await place.count() === 1 && await service() === fee(15));
+    await t.advance('2026-09-04T06:00:00-04:00');
+    const said = await heard(reload);
+    note('rate', await without_total(), said.length === 2 && said.includes(status('page', AGAIN_TEXT)) && await page.locator('main .place').innerText() === AGAIN_TEXT);
+    await total();
+    note('rate', await service() === fee(17));
+    await reload();
+    note('rate', await place.count() === 1 && await service() === fee(17));
+    const before = t.sent(PLACE).length;
+    await place.click();
+    await page.locator('[data-flash]').waitFor();
+    await t.settled();
+    const sent = t.sent(PLACE).slice(before), orders = (await t.host.client.call('plateway.orders.list', {})).orders;
+    note('rate', sent.length === 1 && orders.length > 0 && orders[0].status === 'scheduled' && await page.locator('[data-code=stale_preview]').count() === 0);
+  }
+
   for (const [key, count, name] of [
     ['shape', 18, 'Checkout is a page of its own without the menu: numbered boxes with the delivery time before the address, then payment and the tip; on desktop, a fixed column on the right with Place order, one row for the cart with its count, and the amounts; on a phone, one column with Place order at the bottom of the screen; no cart lines, photos or edit form'],
     ['amounts', 6, 'After a preview, every amount is exactly the App’s, also if the total in its answer does not equal the sum of the parts; before a preview, there is only the App’s subtotal'],
@@ -562,6 +629,7 @@ async function steps(t) {
     ['cart over checkout', 6, 'If Retry finishes a Reorder on Checkout, the cart opens over it with focus on the message, and the page behind cannot be used; closing the cart focuses its row'],
     ['bar', 48, 'At 390 × 844, 390 × 660 and 320 × 568 px, the fixed Place order bar never covers the Retry banner, a focused control, any text or the end of the page, also after a preview, a lost change or a lost placement and with a long name; pressing it while a request is unconfirmed sends nothing and brings the banner into view'],
     ['terms', 10, 'On Refresh, a preview whose delivery fee, availability (a sold-out dish or a paused restaurant), arrival time as soon as possible (the clock moved, or preparation takes longer) or scheduled time (preparation takes longer, so it would be sent at another time) no longer matches the App loses Place order and its total, and the place of Place order says once to preview the total again; a new preview has the new fee; a Refresh that changes nothing keeps the preview, for both kinds of delivery'],
+    ['rate', 20, 'A total previewed for a later delivery before the service-fee rate changes stays on Refresh until the minute before, and is removed on the first Refresh after the change, with the line to preview again announced once; the new preview has the new fee, stays on Refresh, and places the order at once; a total with the new rate is removed on the Refresh after a reset to a clock before the change'],
     ['reload', 6, 'After a reload in the same tab, Checkout keeps the chosen address, card, delivery time and tip, which session storage holds as their IDs and values only; stored values that are malformed, unknown or no longer valid fall back to the defaults']
   ]) check(name, results[key].length === count && results[key].every(Boolean));
 }

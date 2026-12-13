@@ -16,7 +16,8 @@ const { facts: FACTS, challenge } = JSON.parse(execFileSync('python3', ['-I', '-
 const CHALLENGE = new RegExp(challenge, 'i');
 const SETTLE_MS = 1200;
 const NAMES = ['home', 'search', 'search-none', 'store', 'store-closed', 'dish', 'cart-empty', 'cart'];
-const SEARCH = 'chicken', NO_MATCH = 'zzqxkv', OPEN = 'r-1', CLOSED = 'r-2', DISH = 'mi-2';
+const SEARCH = 'chicken', NO_MATCH = 'zzqxkv', OPEN = 'r-1', CLOSED = 'r-3', DISH = 'mi-2';
+const CLOSED_CLOCK = '2026-11-18T23:40:00-05:00';
 const FIXTURE = JSON.parse(fs.readFileSync(path.join(appDir, 'fixtures/minimal.json'), 'utf8'));
 const REQUIRED = FIXTURE.dishes.find(d => d.id === DISH).option_groups.filter(g => g.required).map(g => g.options[0].id);
 
@@ -27,14 +28,26 @@ const out = arg('out'), shots = arg('shots'), limit = Number(arg('limit', 300));
 const set = arg('set', width < 600 ? 'phone' : 'desktop');
 const scale = Number(arg('scale', set === 'phone' ? 3 : 2));
 const scales = Object.fromEntries(arg('scales', '').split(',').filter(Boolean).map(pair => pair.split('=')).map(([name, ratio]) => [name, Number(ratio)]));
-if (!['reference', 'candidate', 'picture'].includes(side) || !out || (side !== 'picture' && !shots) || (side === 'reference' && !arg('dir')) || (side === 'picture' && !arg('file'))) {
-  console.error('usage: layout.cjs reference --dir <folder of saved pages> [--set desktop|phone] --out <json> --shots <dir> [--width 1280 --height 900 --scale 2 --scales cart=1 --limit 300]\n       layout.cjs candidate --out <json> --shots <dir> [--width 1280 --height 900 --limit 300]\n       layout.cjs picture --file <saved page> --out <jpg> [--width 1280 --height 900 --scale 2 --limit 300]');
+if (side === 'saved' ? !arg('facts') || !arg('report') || !shots : !['reference', 'candidate', 'picture'].includes(side) || !out || (side !== 'picture' && !shots) || (side === 'reference' && !arg('dir')) || (side === 'picture' && !arg('file'))) {
+  console.error('usage: layout.cjs reference --dir <folder of saved pages> [--set desktop|phone] --out <json> --shots <dir> [--width 1280 --height 900 --scale 2 --scales cart=1 --limit 300]\n       layout.cjs candidate --out <json> --shots <dir> [--width 1280 --height 900 --limit 300]\n       layout.cjs picture --file <saved page> --out <jpg> [--width 1280 --height 900 --scale 2 --limit 300]\n       layout.cjs saved --facts <reference json> --report <report folder> --shots <dir>');
   process.exit(2);
 }
 
 function shotName(name) {
   const stem = name.replace(/[^A-Za-z0-9._-]/g, '_').slice(0, 80);
   return stem + '-' + crypto.createHash('sha256').update(name, 'utf8').digest('hex') + '.jpg';
+}
+
+function savedPictures() {
+  const facts = JSON.parse(fs.readFileSync(arg('facts'), 'utf8')), report = path.join(arg('report'), 'shots');
+  fs.rmSync(shots, { recursive: true, force: true });
+  fs.mkdirSync(shots, { recursive: true });
+  for (const [name, { shot }] of Object.entries(facts)) {
+    const copy = path.join(report, 'ref-' + crypto.createHash('sha256').update(name + '\0' + shot, 'utf8').digest('hex') + path.extname(shot));
+    if (!fs.existsSync(copy)) throw Error('The report has no saved picture of the reference page ' + name + '.');
+    fs.copyFileSync(copy, path.join(shots, path.basename(shot)));
+  }
+  console.log(Object.keys(facts).length + ' reference pictures put back from the report');
 }
 
 async function settle(page) {
@@ -202,6 +215,16 @@ async function candidate() {
     await photos(page);
   };
   const ids = page => page.evaluate(() => [...document.querySelectorAll('[data-list=restaurants] [data-restaurant-id]')].map(e => e.dataset.restaurantId));
+  const advanceTo = async at => {
+    const { Client } = require(path.join(root, 'runtime/client.cjs'));
+    const infra = new Client('plateway', 'infra', host.run, stateDir, 'pale-local-driver', { registry: path.join(root, 'apps.registry.json') });
+    try {
+      await infra.initialize();
+      const snap = await infra.call('env.snapshot', {});
+      const r = await infra.call('env.advance_time', { expected_version: snap.version, virtual_now: at, request_id: 'layout-clock-' + at });
+      if (r.status !== 'committed') throw Error('clock advance: ' + JSON.stringify(r));
+    } finally { await infra.close(); }
+  };
   const openCart = async page => {
     await page.locator('[data-action=open-cart]').first().click();
     await page.locator('.window[open] [data-window-heading]').first().waitFor();
@@ -227,6 +250,7 @@ async function candidate() {
     },
     store: page => visit(page, '#/restaurants/' + OPEN, '[data-status-line]'),
     'store-closed': async page => {
+      await advanceTo(CLOSED_CLOCK);
       await visit(page, '#/restaurants/' + CLOSED, '[data-status-line]');
       if (!/^Closed/.test(await page.locator('[data-status-line]').first().innerText())) throw Error('the restaurant is not closed');
     },
@@ -249,7 +273,7 @@ async function candidate() {
     }
   };
   const got = {};
-  for (const name of NAMES) {
+  for (const name of [...NAMES].sort((x, y) => (x === 'store-closed' ? 1 : 0) - (y === 'store-closed' ? 1 : 0))) {
     const page = await context.newPage();
     try {
       await STATES[name](page);
@@ -269,7 +293,8 @@ async function candidate() {
 async function main() {
   const timer = setTimeout(async () => { console.error('time limit of ' + limit + ' s reached'); await Promise.race([cleanup(), new Promise(r => setTimeout(r, 10000))]); process.exit(3); }, limit * 1000);
   timer.unref();
-  if (side === 'picture') {
+  if (side === 'saved') savedPictures();
+  else if (side === 'picture') {
     await picture();
     console.log('picture written; customer reviews covered: ' + covered.picture + '; requests blocked ' + counts.blocked + ' (WebSockets ' + counts.websockets + '), allowed ' + counts.allowed);
   } else {

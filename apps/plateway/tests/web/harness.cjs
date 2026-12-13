@@ -12,7 +12,7 @@ const { Client } = require(path.join(root, 'runtime/client.cjs'));
 const { digestTree } = require(path.join(root, 'runtime/verify.cjs'));
 const { createRuntime } = require(path.join(root, 'runtime/core/runtime.cjs'));
 const CALL = /\/api\/call$/;
-const FIXTURE = { seed_id: 'plateway-minimal-1', orders: 52, version: { epoch: 1, revision: 0 } };
+const FIXTURE = { seed_id: 'plateway-minimal-1', orders: 60, version: { epoch: 1, revision: 0 } };
 const unfinished = new Set();
 
 function readCall(request) {

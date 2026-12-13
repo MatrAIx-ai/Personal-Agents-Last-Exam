@@ -26,8 +26,8 @@ test('Consistency seeded reports need a delivered order, release reasons need a 
     o.refunds.push({ id: 'rf-1', amount_cents: 656, reason: 'line_reported', line_id: 'ol-1', at: '2026-12-03T18:30:00-05:00' });
   }), 'reported line on an undelivered order');
   rejected(withOrder(o => {
-    Object.assign(o, { status: 'cancelled', delivered_at: null, cancellation: { at: '2026-12-03T18:05:00-05:00', reason: 'closed_at_release', refunded_cents: 1957, kept_cents: 0 } });
-    o.refunds.push({ id: 'rf-1', amount_cents: 1957, reason: 'cancelled', line_id: null, at: '2026-12-03T18:05:00-05:00' });
+    Object.assign(o, { status: 'cancelled', delivered_at: null, cancellation: { at: '2026-12-03T18:05:00-05:00', reason: 'closed_at_release', refunded_cents: 2017, kept_cents: 0 } });
+    o.refunds.push({ id: 'rf-1', amount_cents: 2017, reason: 'cancelled', line_id: null, at: '2026-12-03T18:05:00-05:00' });
   }), 'release reason on an ASAP order');
   rejected(withOrder(o => { o.rating = { stars: 4, text: null, at: '2026-12-03T18:30:00-05:00' }; }), 'rating before delivery');
 });
@@ -59,21 +59,21 @@ test('Consistency a seeded cancellation stage, when given, decides the holder re
   const seed = (stage, amount) => {
     const s = baseSeed(); const o = deliveredOrder();
     Object.assign(o, { status: 'cancelled', delivered_at: null, refunds: [{ id: 'rf-1', amount_cents: amount, reason: 'cancelled', line_id: null, at: '2026-12-03T18:05:00-05:00' }],
-      cancellation: { at: '2026-12-03T18:05:00-05:00', reason: 'account_holder', stage, refunded_cents: amount, kept_cents: 1957 - amount } });
+      cancellation: { at: '2026-12-03T18:05:00-05:00', reason: 'account_holder', stage, refunded_cents: amount, kept_cents: 2017 - amount } });
     o.timeline = [o.timeline[0]];
     s.orders.push(o); return s;
   };
   plugin.validateSeed(ctx, seed('preparing', 499));
-  plugin.validateSeed(ctx, seed('submitted', 1957));
+  plugin.validateSeed(ctx, seed('submitted', 2017));
   rejected(seed('submitted', 499), 'stage says submitted, refund says preparing');
 });
 
 test('Consistency a seeded cancellation stage must fit its reason and cannot follow a recorded pickup', () => {
   const seed = (reason, stage, extraTimeline) => {
     const s = baseSeed(); const o = deliveredOrder();
-    const amount = reason === 'account_holder' && stage === 'preparing' ? 499 : 1957;
+    const amount = reason === 'account_holder' && stage === 'preparing' ? 499 : 2017;
     Object.assign(o, { status: 'cancelled', delivered_at: null, refunds: [{ id: 'rf-1', amount_cents: amount, reason: 'cancelled', line_id: null, at: '2026-12-03T18:30:00-05:00' }],
-      cancellation: { at: '2026-12-03T18:30:00-05:00', reason, ...(stage ? { stage } : {}), refunded_cents: amount, kept_cents: 1957 - amount } });
+      cancellation: { at: '2026-12-03T18:30:00-05:00', reason, ...(stage ? { stage } : {}), refunded_cents: amount, kept_cents: 2017 - amount } });
     o.timeline = [o.timeline[0], ...(extraTimeline || []), { at: '2026-12-03T18:30:00-05:00', status: 'cancelled', note: 'Cancelled' }];
     s.orders.push(o); return s;
   };
@@ -90,8 +90,8 @@ test('Consistency an active order cannot carry a recorded pickup or delivery, an
   live.orders.find(o => o.id === 'o-11').timeline.push({ at: '2026-12-04T11:20:00-05:00', status: 'picked_up', note: 'Picked up' });
   rejected(live, 'preparing order with a recorded pickup');
   const s = baseSeed(); const o = deliveredOrder();
-  Object.assign(o, { status: 'cancelled', delivered_at: null, refunds: [{ id: 'rf-1', amount_cents: 1957, reason: 'cancelled', line_id: null, at: '2026-12-03T18:05:00-05:00' }],
-    cancellation: { at: '2026-12-03T18:05:00-05:00', reason: 'account_holder', refunded_cents: 1957, kept_cents: 0 } });
+  Object.assign(o, { status: 'cancelled', delivered_at: null, refunds: [{ id: 'rf-1', amount_cents: 2017, reason: 'cancelled', line_id: null, at: '2026-12-03T18:05:00-05:00' }],
+    cancellation: { at: '2026-12-03T18:05:00-05:00', reason: 'account_holder', refunded_cents: 2017, kept_cents: 0 } });
   o.timeline = [{ at: '2026-12-03T18:00:00-05:00', status: 'placed', note: 'Order placed' }, { at: '2026-12-03T18:05:00-05:00', status: 'cancelled', note: 'Cancelled' }];
   s.orders.push(o);
   plugin.validateSeed(ctx, s);

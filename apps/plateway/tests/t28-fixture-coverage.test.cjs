@@ -20,8 +20,8 @@ const seed = () => JSON.parse(raw.toString('utf8'));
 const report = coverage.compute(raw);
 const delivery = JSON.parse(bytes('dataset/COVERAGE.json').toString('utf8'));
 const DELIVERY_SHA256 = {
-  'dataset/COVERAGE.md': '91b8f9cf71bb87039cc18c1e576e66b3b466211dd4311b10f72c03d3d577fac4',
-  'dataset/COVERAGE.json': '1c225796b1f2317515b3799074be98a90059e3a7b14dd1e8fef3ed717fd9130a',
+  'dataset/COVERAGE.md': '409cd057c6797449b9043f7e85ae915a524c3cfd35b3b65b650ccdd74f0ab6ae',
+  'dataset/COVERAGE.json': '537f7797d8cfef0eb56fb374d73b7520c4c944318e75e66efb3e2d6f0a78f5bc',
 };
 const COPIED = ['dataset/fixture-coverage.cjs', 'src/time.cjs', FIXTURE, 'fixtures/clock.json', 'dataset/COVERAGE.json', coverage.OUT.json, coverage.OUT.md];
 
@@ -43,19 +43,19 @@ const flip = (copy, rel, at) => {
   fs.writeFileSync(file, data);
 };
 
-test('Fixture coverage counts the smoke fixture\'s 52 orders on 52 distinct dates, 40 generated and 12 authored, under its SHA-256', () => {
+test('Fixture coverage counts the smoke fixture\'s 60 orders on 60 distinct dates, 48 generated and 12 authored, under its SHA-256', () => {
   assert.equal(report.schema, 'plateway.fixture-coverage.v1');
   assert.equal(report.file, FIXTURE);
   assert.equal(report.sha256, sha256(raw));
-  assert.ok(report.sha256.startsWith('349c8f56'), report.sha256);
+  assert.ok(report.sha256.startsWith('ee56a1f7'), report.sha256);
   assert.equal(report.time_zone, 'America/New_York');
   assert.equal(seed().time_zone, report.time_zone);
   assert.equal(report.date_field, 'placed_at');
-  assert.equal(report.orders, 52);
+  assert.equal(report.orders, 60);
   assert.equal(report.orders, seed().orders.length);
-  assert.equal(report.distinct_dates, 52);
+  assert.equal(report.distinct_dates, 60);
   assert.equal(report.distinct_dates, new Set(seed().orders.map(o => lib.localDate(o.placed_at))).size);
-  assert.deepEqual(report.by_source, { generated: 40, authored: 12 });
+  assert.deepEqual(report.by_source, { generated: 48, authored: 12 });
   const sum = key => report.by_month.reduce((n, m) => n + m[key], 0);
   assert.equal(sum('generated'), report.by_source.generated);
   assert.equal(sum('authored'), report.by_source.authored);
@@ -68,7 +68,7 @@ test('Fixture coverage counts the smoke fixture\'s 52 orders on 52 distinct date
   const md = bytes(coverage.OUT.md).toString('utf8');
   assert.ok(md.includes('\n| Month | Generated | Authored | Orders | Distinct dates |\n'));
   for (const m of report.by_month) assert.ok(md.includes('\n| ' + [m.month, m.generated, m.authored, m.generated + m.authored, m.distinct_dates].join(' | ') + ' |\n'), m.month);
-  assert.ok(md.includes('\n- Orders: 52 (40 generated, 12 authored).\n- Distinct dates: 52.\n- Months with orders: 23 of 24.\n'));
+  assert.ok(md.includes('\n- Orders: 60 (48 generated, 12 authored).\n- Distinct dates: 60.\n- Months with orders: 23 of 24.\n'));
 });
 
 test('Fixture coverage finds orders in 23 of the window\'s 24 months, and the only gap, 2026-12, follows the fixture clock', () => {
@@ -90,7 +90,7 @@ test('Fixture coverage source rule agrees with the IDs dev/generate-history.cjs 
   const data = seed();
   const written = history.build(seed()).history.orders.map(o => o.id);
   const kept = history.authored(seed()).orders.map(o => o.id);
-  assert.equal(written.length, 40);
+  assert.equal(written.length, 48);
   assert.deepEqual(data.orders.filter(o => coverage.source(o.id) === 'generated').map(o => o.id), written);
   assert.deepEqual(data.orders.filter(o => coverage.source(o.id) === 'authored').map(o => o.id), kept);
   for (const o of data.orders) assert.equal(coverage.source(o.id) === 'generated', history.HISTORY.test(o.id), o.id);
@@ -103,7 +103,7 @@ test('Fixture coverage --check passes on the committed report and fails when one
   assert.equal(inCopy(copy => check(copy).status), 0);
   for (const rel of [coverage.OUT.md, coverage.OUT.json]) {
     inCopy(copy => {
-      const at = fs.readFileSync(path.join(copy, rel)).indexOf('52');
+      const at = fs.readFileSync(path.join(copy, rel)).indexOf('2026-');
       assert.ok(at > 0);
       flip(copy, rel, at + 1);
       const { status, out } = check(copy);
@@ -125,7 +125,7 @@ test('Fixture coverage leaves the delivery coverage report byte for byte as it w
   for (const [rel, digest] of Object.entries(DELIVERY_SHA256)) assert.equal(sha256(bytes(rel)), digest, rel);
 });
 
-test('Fixture coverage says it covers the smoke fixture and cites the delivery dataset\'s 222 and 244 dates and its pending November 2026 anchor', () => {
+test('Fixture coverage says it covers the smoke fixture and cites the delivery dataset\'s 222 and 253 dates and the dates of its observed pages', () => {
   const anchor = delivery.gaps.find(g => g.kind === 'real_data_anchor');
   assert.deepEqual(report.delivery_dataset, {
     report: 'dataset/COVERAGE.md',
@@ -135,13 +135,13 @@ test('Fixture coverage says it covers the smoke fixture and cites the delivery d
     real_data_anchor: { period: anchor.period, status: anchor.status },
   });
   assert.equal(report.delivery_dataset.record_dates, 222);
-  assert.equal(report.delivery_dataset.record_dates_with_replay_log, 244);
-  assert.deepEqual(report.delivery_dataset.real_data_anchor, { period: '2026-11', status: 'stated gap, pending maintainer agreement' });
+  assert.equal(report.delivery_dataset.record_dates_with_replay_log, 253);
+  assert.deepEqual(report.delivery_dataset.real_data_anchor, { period: anchor.period, status: 'catalog observed where a page was retrieved; account records synthetic' });
   const md = coverage.render(report);
   assert.ok(md.startsWith('# Plateway smoke fixture: coverage\n'));
   assert.ok(md.includes('covers the smoke fixture `' + FIXTURE + '`'));
-  assert.ok(md.includes('222 distinct dates of App records, 244 with the replay log'));
-  assert.ok(md.includes('no real-data anchor for November 2026: a stated gap, pending maintainer agreement'));
+  assert.ok(md.includes('222 distinct dates of App records, 253 with the replay log'));
+  assert.ok(md.includes('Its catalog follows the store pages observed on ' + anchor.period + ' (catalog observed where a page was retrieved; account records synthetic); the fixture shares that catalog.'));
   const without = coverage.render({ ...report, delivery_dataset: { ...report.delivery_dataset, real_data_anchor: null } });
-  assert.ok(!without.includes('real-data anchor'));
+  assert.ok(!without.includes('store pages observed'));
 });

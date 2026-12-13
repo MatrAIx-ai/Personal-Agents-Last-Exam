@@ -83,7 +83,7 @@
               },
               "masked_number": {
                 "type": "string",
-                "pattern": "^•••• [0-9]{4}$"
+                "pattern": "^\u2022\u2022\u2022\u2022 [0-9]{4}$"
               },
               "exp_month": {
                 "type": "integer"
@@ -204,20 +204,27 @@
                 "type": "integer"
               },
               "rating": {
-                "type": "object",
-                "properties": {
-                  "average": {
-                    "type": "number"
+                "anyOf": [
+                  {
+                    "type": "object",
+                    "properties": {
+                      "average": {
+                        "type": "number"
+                      },
+                      "count": {
+                        "type": "integer"
+                      }
+                    },
+                    "required": [
+                      "average",
+                      "count"
+                    ],
+                    "additionalProperties": false
                   },
-                  "count": {
-                    "type": "integer"
+                  {
+                    "type": "null"
                   }
-                },
-                "required": [
-                  "average",
-                  "count"
-                ],
-                "additionalProperties": false
+                ]
               }
             },
             "required": [
@@ -424,20 +431,27 @@
               }
             },
             "rating": {
-              "type": "object",
-              "properties": {
-                "average": {
-                  "type": "number"
+              "anyOf": [
+                {
+                  "type": "object",
+                  "properties": {
+                    "average": {
+                      "type": "number"
+                    },
+                    "count": {
+                      "type": "integer"
+                    }
+                  },
+                  "required": [
+                    "average",
+                    "count"
+                  ],
+                  "additionalProperties": false
                 },
-                "count": {
-                  "type": "integer"
+                {
+                  "type": "null"
                 }
-              },
-              "required": [
-                "average",
-                "count"
-              ],
-              "additionalProperties": false
+              ]
             }
           },
           "required": [
@@ -1476,7 +1490,7 @@
   },
   {
     "name": "plateway.checkout.preview",
-    "description": "Preview the all-in total of the cart for an address, a card, as soon as possible or a scheduled delivery time, and a tip in cents: lines, delivery fee, 12% service fee, $2.49 small-order fee below a $12.00 subtotal, 8% tax per line, tip, total, the estimate or scheduled time and the release time. A scheduled time must be on a 15-minute boundary, 45 minutes through 7 days ahead, with its release time (delivery time minus the estimate) after now and inside the restaurant's weekly hours; a pause does not block scheduling. Runs the same checks as orders.place (except the card decline, which only an attempted charge reveals) and returns a token for orders.place. Stores nothing.",
+    "description": "Preview the all-in total of the cart for an address, a card, as soon as possible or a scheduled delivery time, and a tip in cents: lines, delivery fee, service fee at the rate the store pages published on the order's own date (15% up to 2026-09-04, 17% from that day), $2.49 small-order fee below a $12.00 subtotal, 8% tax per line, tip, total, the estimate or scheduled time and the release time. A scheduled time must be on a 15-minute boundary, 45 minutes through 7 days ahead, with its release time (delivery time minus the estimate) after now and inside the restaurant's weekly hours; a pause does not block scheduling. Runs the same checks as orders.place (except the card decline, which only an attempted charge reveals) and returns a token for orders.place. Stores nothing.",
     "scope": "plateway.read",
     "resource_target": "checkout",
     "read_only": true,

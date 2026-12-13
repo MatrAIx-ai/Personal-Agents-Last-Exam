@@ -25,6 +25,12 @@
     "restaurant.status_changed",
     "menu_item.availability_changed",
     "menu_item.price_changed",
+    "menu_item.listing_changed",
+    "menu_item.description_changed",
+    "menu_item.section_changed",
+    "menu_item.renamed",
+    "restaurant.hours_changed",
+    "restaurant.rating_changed",
     "order.accepted",
     "order.rejected",
     "order.picked_up",
@@ -41,7 +47,7 @@
     "real_delivery": false
   },
   "limitations": [
-    "Synthetic restaurants, menus, couriers and payments only; no real brands, menus, people or payment data.",
+    "Restaurant names are invented; their menus, prices, ratings and order hours were observed on one delivery area's public store pages on 2026-12-08, with brand and person names replaced (dataset/menus.json, dataset/COVERAGE.md). The service fee follows the rate those pages publish for each date; the small-order fee and the tax are synthetic, because no page publishes an amount or a rate for them. The delivery fee is synthetic: signed out, the page of each of the six stores and its cards in the search lists read “$0 delivery fee, first order”; the home-feed cards of Hearth & Crumb and Saffron Lane read “$0 delivery fee” without naming an offer, against those stores' own pages; and no store is shown with a fee other than $0, so a standard fee can't be read from the saved sessions. Preparation times, option groups, allergens, availability, couriers, payments, accounts, orders and people are synthetic; no real payment data.",
     "One account holder per App instance; ordering for someone else means ordering from this account.",
     "Customer-facing business GUI on the shared local Web Host (gui/); no restaurant-facing or courier screens, whose actions are Infra events.",
     "Time is the environment's: no clock event and no scheduler. Scheduled releases and the 20-minute acceptance limit are due times on each order, applied from the supplied virtual time.",

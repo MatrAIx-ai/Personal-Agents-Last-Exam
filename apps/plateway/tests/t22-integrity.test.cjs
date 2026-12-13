@@ -11,11 +11,11 @@ const rejected = (seed, label) => assert.throws(() => plugin.validateSeed(ctx, s
 const withOrder = mutate => { const s = baseSeed(); const o = deliveredOrder(); mutate(o, s); s.orders.push(o); return s; };
 
 test('Integrity seeded refunds must equal what the App would have refunded', () => {
-  rejected(withOrder(o => { o.refunds.push({ id: 'rf-1', amount_cents: 1957, reason: 'cancelled', line_id: null, at: '2026-12-03T19:00:00-05:00' }); }), 'cancellation refund on a delivered order');
+  rejected(withOrder(o => { o.refunds.push({ id: 'rf-1', amount_cents: 2017, reason: 'cancelled', line_id: null, at: '2026-12-03T19:00:00-05:00' }); }), 'cancellation refund on a delivered order');
   rejected(withOrder(o => { o.lines[0].report = { kind: 'missing', at: '2026-12-03T19:00:00-05:00' }; o.refunds.push({ id: 'rf-1', amount_cents: 1, reason: 'line_reported', line_id: 'ol-1', at: '2026-12-03T19:00:00-05:00' }); }), 'partial line refund');
   plugin.validateSeed(ctx, withOrder(o => { o.lines[0].report = { kind: 'missing', at: '2026-12-03T19:00:00-05:00' }; o.refunds.push({ id: 'rf-1', amount_cents: 656, reason: 'line_reported', line_id: 'ol-1', at: '2026-12-03T19:00:00-05:00' }); }));
   rejected(withOrder(o => {
-    Object.assign(o, { status: 'cancelled', delivered_at: null, cancellation: { at: '2026-12-03T18:05:00-05:00', reason: 'rejected', refunded_cents: 1957, kept_cents: 0 } });
+    Object.assign(o, { status: 'cancelled', delivered_at: null, cancellation: { at: '2026-12-03T18:05:00-05:00', reason: 'rejected', refunded_cents: 2017, kept_cents: 0 } });
     o.refunds.push({ id: 'rf-1', amount_cents: 1900, reason: 'cancelled', line_id: null, at: '2026-12-03T18:05:00-05:00' });
   }), 'cancellation refund different from the cancellation record');
 });

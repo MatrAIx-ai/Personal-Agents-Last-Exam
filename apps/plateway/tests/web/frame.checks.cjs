@@ -7,12 +7,14 @@ const read = file => JSON.parse(fs.readFileSync(path.join(appDir, file), 'utf8')
 const fixture = read('fixtures/minimal.json');
 const policies = read('fixtures/policies.json');
 const { photos } = read('gui/photos/PHOTOS.json');
+const { pick, valueOf, refreshOf } = require('./shared.cjs');
 
 const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 const byId = (records, id) => records.find(record => record.id === id);
 const simple = ({ kind, id }) => kind === 'dish' && byId(fixture.dishes, id).available && byId(fixture.dishes, id).option_groups.every(group => !group.required);
 const near = ({ restaurant_id }) => byId(fixture.restaurants, restaurant_id).zones.some(zone => zone.zone_id === fixture.addresses[0].zone_id);
-const dish = photos.find(record => simple(record) && near(record));
+const serving = ({ restaurant_id }) => { const shop = byId(fixture.restaurants, restaurant_id); return !shop.paused && shop.hours.wed.some(([from, to]) => from <= '12:00' && (to > '12:00' || to < from)); };
+const dish = photos.find(record => simple(record) && near(record) && serving(record) && byId(fixture.restaurants, record.restaurant_id).zones.length > 1);
 const shop = byId(fixture.restaurants, dish.restaurant_id);
 const order = fixture.orders.filter(record => record.status === 'delivered' && record.lines.some(line => photos.some(photo => photo.kind === 'dish' && photo.id === line.item_id && photo.name === line.name))).at(-1);
 const WIDTHS = [1280, 390];
@@ -23,7 +25,7 @@ const PARTS = { restaurants: '[data-list=restaurants]', restaurant: 'article[dat
 async function steps(t) {
   const { page, check } = t;
   const search = page.locator('.toolbar input[type=search]'), address = page.locator('[data-field=search-address]');
-  const refresh = page.getByRole('button', { name: 'Refresh', exact: true });
+  const refresh = refreshOf(page);
   const leave = page.locator('.toolbar [data-action=go-back]'), cart = page.locator('[data-action=open-cart]'), cross = page.locator('[data-action=close-window]');
   const row = (kind, id) => page.locator('[data-' + kind + '-id="' + id + '"]');
   const nav = async name => {
@@ -105,8 +107,8 @@ async function steps(t) {
     await loaded(() => search.fill('o-1'));
     await loaded(() => search.fill(''));
     const nodes = await page.evaluate(([client, old]) => ({
-      own: globalThis.__client.every((node, i) => node?.isConnected && node.closest('#app') && document.querySelectorAll(client[i]).length === (client[i] === '.toolbar button' ? 3 : 1)),
-      refresh: [...document.querySelectorAll('button')].filter(button => button.textContent === 'Refresh').length, h1: document.querySelectorAll('h1').length,
+      own: globalThis.__client.every((node, i) => node?.isConnected && node.closest('#app') && document.querySelectorAll(client[i]).length === (client[i] === '.toolbar button' ? 4 : 1)),
+      refresh: [...document.querySelectorAll('button')].filter(button => button.getAttribute('aria-label') === 'Refresh' && button.title === 'Refresh' && !button.textContent.trim()).length, h1: document.querySelectorAll('h1').length,
       old: old.filter(selector => document.querySelector(selector)), top: [...document.querySelector('#app').children].map(node => node.className || node.localName)
     }), [CLIENT, OLD]);
     unchanged.push([name, results.every(Boolean) && same(nodes, { own: true, refresh: 1, h1: 1, old: [], top: ['frame', 'dialog'] })]);
@@ -158,18 +160,19 @@ async function steps(t) {
     await open[name]();
     if (name === 'restaurant') { await row('item', dish.id).click(); await page.locator('[data-action=add-to-cart], [data-conflict=dish]').first().waitFor(); await t.settled(); }
     if (name === 'order') await page.locator('[data-action=rate-order], [data-action=report-issue], [data-action=reorder]').first().waitFor();
-    const buttons = () => page.locator('#app button:visible').evaluateAll(list => ({ all: list.length, off: list.filter(button => button.disabled).length, retry: list.some(button => button.dataset.action === 'retry-unknown') }));
+    const buttons = () => page.locator('#app button:visible:not(.pill-pick)').evaluateAll(list => ({ all: list.length, off: list.filter(button => button.disabled).length, retry: list.some(button => button.dataset.action === 'retry-unknown') }));
+    const pills = () => page.locator('#app .pill-pick:visible').evaluateAll(list => [list.length > 0, list.every(pill => !pill.disabled)]);
     const held = await t.holdAfterReply(call => call.name === 'plateway.account.get');
     await refresh.click();
     await held.arrived;
-    const during = await buttons(), busy = await page.locator('.toolbar').evaluate(bar => getComputedStyle(bar).boxShadow);
+    const during = await buttons(), busy = await page.locator('.toolbar').evaluate(bar => getComputedStyle(bar).boxShadow), usable = await pills();
     await held.release();
     await t.settled();
     const after = await buttons();
-    locked.push(during.off === during.all && during.retry && after.off === 0 && after.all === during.all && busy !== 'none' && await page.locator('.toolbar').evaluate(bar => getComputedStyle(bar).boxShadow) === 'none');
+    locked.push(same(usable, [true, true]) && during.off === during.all && during.retry && after.off === 0 && after.all === during.all && busy !== 'none' && await page.locator('.toolbar').evaluate(bar => getComputedStyle(bar).boxShadow) === 'none');
     if (name === 'restaurant') await page.locator('[data-action=close-window]').click();
   }
-  check('On each page, a load marks the top bar and disables every button, also Retry and Dismiss, and then enables all of them again', lost.forwarded?.status === 'committed' && locked.length === 7 && locked.every(Boolean));
+  check('On each page, a load marks the top bar and disables every button, also Retry, Dismiss and the quantity stepper, and then enables all of them again; the pills stay usable, as the drop-downs they replace were', lost.forwarded?.status === 'committed' && locked.length === 7 && locked.every(Boolean));
 
   const looks = await page.evaluate(() => {
     const make = (name, className, text = '') => { const node = document.createElement(name); node.className = className; node.textContent = text; document.querySelector('main').append(node); return node; };
@@ -233,8 +236,8 @@ async function steps(t) {
   check('At 390 px, every control is at least 40 px high on every page', bad.small.length === 0);
   check('By keyboard, every control on every page is visible and not covered when it has focus, at both widths; nothing covers the end of a page; and focus in the top bar or menu does not scroll it', bad.covered.length === 0);
   check('Every control shows its focus, and the top bar and menu come before the page', bad.stops.length === 0);
-  const menu = ['Restaurants', 'Orders', 'Account'], bars = { 1280: ['Search', 'Deliver to', 'Cart (2)', 'Refresh', ...menu], 390: ['Refresh', 'Deliver to', 'Search', 'Cart (2)', ...menu] };
-  check('Tab follows the order on screen in the top bar and menu at both widths, and Checkout has only its way back and Refresh', orders.length === 12 && orders.every(([label, names]) => same(names, label.startsWith('checkout') ? ['Back to restaurants', 'Refresh'] : bars[label.split(' ')[1]])));
+  const menu = ['Restaurants', 'Orders', 'Account'], deliver = 'Deliver to: ' + fixture.addresses[0].label + ' — ' + fixture.addresses[0].line1, bars = { 1280: ['Search', deliver, 'Cart (2)', 'Refresh', ...menu], 390: ['Refresh', deliver, 'Search', 'Cart (2)', ...menu] };
+  check('Tab follows the order on screen in the top bar and menu at both widths, and Checkout has only its way back and Refresh', orders.length === 12 && orders.every(([label, names]) => same(names, label.startsWith('checkout') ? ['Back to ' + shop.name, 'Refresh'] : bars[label.split(' ')[1]])));
   check('Every page has one banner, main and h1, its own heading and no skipped level; the menu is a landmark except on Checkout; and every control has a name', bad.headings.length === 0 && bad.landmarks.length === 0 && bad.names.length === 0);
   check('Exactly the menu item or cart button of the current page has aria-current, and nothing does on Checkout', bad.current.length === 0);
 
@@ -269,15 +272,15 @@ async function steps(t) {
     await page.locator(field).fill(change);
     await page.locator(field).focus();
     const at = name === 'cart' ? 'restaurants' : name;
-    const state = () => page.evaluate(selector => [document.querySelector('.frame').dataset.page, document.querySelector('main').innerText.replace(document.querySelector('main [data-hours]')?.innerText ?? '', '') + document.querySelector('.window').innerText.replace(/(Go to checkout)\s+· \d+/, '$1'), document.querySelector(selector).value, document.activeElement === document.querySelector(selector)], field);
+    const state = () => page.evaluate(selector => { const jumps = [...document.querySelectorAll('main .menu-nav, main .store-bar')].find(node => node.checkVisibility()); return [document.querySelector('.frame').dataset.page, [document.querySelector('main [data-hours]')?.innerText, jumps && jumps.innerText + '\n'].reduce((text, part) => part ? text.replace(part, '') : text, document.querySelector('main').innerText) + document.querySelector('.window').innerText.replace(/(Go to checkout)\s+· \d+/, '$1'), document.querySelector(selector).value, document.activeElement === document.querySelector(selector), jumps && [...jumps.querySelectorAll('[data-jump]')].map(node => node.textContent)]; }, field);
     const before = await state();
-    for (const width of [760, 761, 390, 1280]) { await size(width); crossings.push(before[2] === change && before[3] && before[0] === at && same(await state(), before)); }
+    for (const width of [760, 761, 390, 1280]) { await size(width); crossings.push(before[2] === change && before[3] && before[0] === at && (name !== 'restaurant' || before[4].length > 1) && same(await state(), before)); }
     await refresh.click();
     await t.settled();
     crossings.push(await page.locator(field).inputValue() === change && (await where()).page === at);
     if (name === 'restaurant') await page.locator('[data-action=close-window]').click();
   }
-  check('Crossing 760 px in both directions keeps the page, its text, the draft and the focus, and Refresh keeps the page and the draft', crossings.length === 20 && crossings.every(Boolean));
+  check('Crossing 760 px in both directions keeps the page, its text (the menu sections move between the left column and the bar), the draft and the focus, and Refresh keeps the page and the draft', crossings.length === 20 && crossings.every(Boolean));
 
   await load(base(), policies, 'pages');
   const pages = [], keyboard = [];
@@ -429,7 +432,7 @@ async function steps(t) {
   check('Typing in the search box on a restaurant or an order shows the results at both widths; the box keeps focus and, on a phone, fills its row', searched.length === 4 && searched.every(Boolean));
 
   const truth = [], note = page.locator('[data-delivery-note]'), home = fixture.addresses[0], far = fixture.addresses.at(-1);
-  const shownNow = async () => [await address.inputValue(), ...await note.allInnerTexts()];
+  const shownNow = async () => [await valueOf(address), ...await note.allInnerTexts()];
   const failing = async (match, action) => {
     const reads = await t.failRead(match);
     await action();
@@ -440,7 +443,7 @@ async function steps(t) {
   await size(1280);
   await nav('Restaurants');
   const count = await note.innerText();
-  let recover = await failing(call => call.name === 'plateway.restaurants.search' && call.arguments.address_id === far.id, () => address.selectOption(far.id));
+  let recover = await failing(call => call.name === 'plateway.restaurants.search' && call.arguments.address_id === far.id, () => pick(address, far.id));
   truth.push(await shownNow());
   await drawAgain();
   truth.push(await shownNow());
@@ -451,10 +454,10 @@ async function steps(t) {
   truth.push(await shownNow());
   await search.fill('');
   await recover();
-  await address.selectOption(far.id);
+  await pick(address, far.id);
   await page.locator('main', { hasText: 'No restaurants found' }).waitFor();
   const farNow = await shownNow();
-  await address.selectOption(home.id);
+  await pick(address, home.id);
   await note.waitFor();
   await t.settled();
   check('After a switch of address or a search that fails, the address and the sentence still belong to the results on screen', count.endsWith(' restaurants deliver to ' + home.label + '.') && truth.length === 4 && truth.every(shown => same(shown, [home.id, count])) && same(farNow, [far.id]));
@@ -533,9 +536,9 @@ async function steps(t) {
     await search.focus();
     await held.release();
     await t.settled();
-    statuses.push(same(hidden, ['All changes saved', 'status', 1, 1, true]) && same(shown, [0, true, true, true]) && kept && await focused(search));
+    statuses.push(same(hidden, ['All changes saved', 'status', 0, 0, false]) && same(shown, [0, true, true, true]) && kept && await focused(search));
   }
-  check('“All changes saved” is only for screen readers; an error stays in view below the top bar; and Refresh gets its focus back after a load, unless the user has moved on', statuses.length === 2 && statuses.every(Boolean));
+  check('“All changes saved” is not shown; an error stays in view below the top bar; and Refresh gets its focus back after a load, unless the user has moved on', statuses.length === 2 && statuses.every(Boolean));
 
   const still = [];
   await load(base(), policies, 'photos');

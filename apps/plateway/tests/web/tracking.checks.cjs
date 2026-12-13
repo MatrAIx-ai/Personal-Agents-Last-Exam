@@ -1,5 +1,5 @@
 'use strict';
-const { fixture, policies, same, byId, money, shared } = require('./shared.cjs');
+const { fixture, policies, same, byId, money, shared, refreshOf } = require('./shared.cjs');
 
 const ZONE = fixture.time_zone;
 const STATUS = { scheduled: 'Scheduled', submitted: 'Waiting for the restaurant', preparing: 'Preparing', picked_up: 'On the way', delivered: 'Delivered', cancelled: 'Cancelled' };
@@ -20,7 +20,7 @@ const barFor = status => {
 async function steps(t) {
   const { page, check } = t, { heard } = await shared(t);
   const agent = (name, args = {}) => t.host.client.call('plateway.' + name, args);
-  const refresh = page.getByRole('button', { name: 'Refresh', exact: true });
+  const refresh = refreshOf(page);
   const cross = page.locator('[data-action=close-window]'), leave = page.locator('.toolbar [data-action=go-back]');
   const nav = async name => {
     if (await cross.isVisible()) await cross.click();
@@ -271,7 +271,7 @@ async function steps(t) {
   await look();
   await page.locator('[data-item-id=mi-5]').click();
   await page.locator('[data-action=add-to-cart]').click();
-  await page.locator('[data-flash]', { hasText: 'Added Mango Sticky Rice' }).waitFor();
+  await page.locator('[data-flash]', { hasText: 'Added Ube Coconut Chia Pudding' }).waitFor();
   await t.settled();
   await page.locator('[data-action=open-cart]').click();
   await page.locator('[data-action=go-to-checkout]').click();

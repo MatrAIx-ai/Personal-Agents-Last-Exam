@@ -7,6 +7,7 @@ const { baseSeed, deliveredOrder } = require('./seeds.cjs');
 const { placed, ev, order, stored } = require('./flows.cjs');
 const plugin = require('../plugin.cjs');
 const { compile } = require('./schema-validator.cjs');
+const { totals } = require('../src/pricing.cjs');
 const binding = require('../fixtures/binding.json');
 
 const ctx = { app_id: 'plateway', virtual_now: '2026-12-04T11:30:00-05:00', binding };
@@ -85,6 +86,10 @@ test('Bounds the App sets no date floor: a 1970 registry clock loads and 2025 hi
   const shift = iso => iso && iso.replace('2026-12-03', '2025-06-03').replace('-05:00', '-04:00');
   for (const k of ['placed_at', 'submitted_at', 'accept_by', 'estimated_delivery_at', 'delivered_at']) o[k] = shift(o[k]);
   o.charge.at = shift(o.charge.at); o.timeline.forEach(t => { t.at = shift(t.at); });
+  const then = totals(o.lines, o.fees.delivery_cents, o.tip_cents, o.placed_at);
+  Object.assign(o, { tax_cents: then.tax_cents, total_cents: then.total_cents });
+  Object.assign(o.fees, { service_cents: then.service_cents, small_order_cents: then.small_order_cents });
+  o.charge.amount_cents = then.total_cents;
   const seed = baseSeed(); seed.orders.push(o);
   const f = fixture({ seed, now: '2026-12-04T11:30:00-05:00' });
   assert.equal(f.call('plateway.orders.get', { order_id: 'o-21' }).order.placed_at, '2025-06-03T18:00:00-04:00');

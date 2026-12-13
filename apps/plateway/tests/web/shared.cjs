@@ -12,13 +12,38 @@ const byId = (records, id) => records.find(record => record.id === id);
 const money = cents => '$' + (cents / 100).toFixed(2);
 const pictured = ({ id }) => photos.some(record => record.kind === 'dish' && record.id === id);
 const near = ({ restaurant_id }) => byId(fixture.restaurants, restaurant_id).zones.some(zone => zone.zone_id === fixture.addresses[0].zone_id);
-const simple = record => record.available && record.option_groups.every(group => !group.required);
+const simple = record => record.listed !== false && record.available && record.option_groups.every(group => !group.required);
 const without = (...names) => Object.fromEntries(Object.entries(structuredClone(policies)).map(([id, policy]) => [id, { ...policy, allow: policy.allow.filter(name => !names.includes(name.replace('plateway.', ''))) }]));
 const status = (layer, text) => 'status | ' + layer + ' | ' + text, problem = (text, layer = 'window') => 'alert | ' + layer + ' | ' + text;
 const working = layer => status(layer, 'Working…'), saved = layer => status(layer, 'All changes saved');
 const duplicate = label => 'Your earlier request to ' + label + ' had already gone through; it was not applied twice.';
 const WAIT = 'Plateway did not confirm this request; see “Waiting for Plateway”.';
 const SIZES = [[1280, 900], [390, 844]];
+const listOf = async pill => pill.page().locator('#' + await pill.getAttribute('aria-controls'));
+const pick = async (pill, value) => {
+  await pill.click();
+  const list = await listOf(pill);
+  await (typeof value === 'object' ? list.getByRole('option', { name: value.label, exact: true }) : list.locator('[role=option][data-value="' + value + '"]')).click();
+};
+const valueOf = pill => pill.getAttribute('value');
+const refreshOf = page => {
+  const button = page.getByRole('button', { name: 'Refresh', exact: true });
+  return new Proxy(button, {
+    get(target, key) {
+      if (key === 'click') return async options => (await page.locator('.window[open]').count()) ? target.evaluate(node => node.click()) : target.click(options);
+      const value = Reflect.get(target, key);
+      return typeof value === 'function' ? value.bind(target) : value;
+    }
+  });
+};
+const stepTo = async (page, count) => {
+  const shown = page.locator('.window output[data-field=quantity]');
+  for (let i = 0; i < 12; i += 1) {
+    const now = Number(await shown.textContent());
+    if (now === Number(count)) return;
+    await page.locator('.window .stepper [data-step="' + (now < Number(count) ? 1 : -1) + '"]').click();
+  }
+};
 
 async function shared(t) {
   const { page } = t, retry = page.locator('[data-action=retry-unknown]');
@@ -80,4 +105,4 @@ async function shared(t) {
   };
 }
 
-module.exports = { fixture, policies, same, byId, money, pictured, near, simple, without, status, problem, working, saved, duplicate, WAIT, SIZES, shared };
+module.exports = { fixture, policies, same, byId, money, pictured, near, simple, without, status, problem, working, saved, duplicate, WAIT, SIZES, shared, pick, valueOf, stepTo, listOf, refreshOf };

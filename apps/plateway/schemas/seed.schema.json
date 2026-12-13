@@ -320,23 +320,30 @@
             ]
           },
           "rating": {
-            "type": "object",
-            "properties": {
-              "average": {
-                "type": "number",
-                "minimum": 1,
-                "maximum": 5
+            "oneOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "average": {
+                    "type": "number",
+                    "minimum": 1,
+                    "maximum": 5
+                  },
+                  "count": {
+                    "type": "integer",
+                    "minimum": 0
+                  }
+                },
+                "required": [
+                  "average",
+                  "count"
+                ],
+                "additionalProperties": false
               },
-              "count": {
-                "type": "integer",
-                "minimum": 0
+              {
+                "type": "null"
               }
-            },
-            "required": [
-              "average",
-              "count"
-            ],
-            "additionalProperties": false
+            ]
           }
         },
         "required": [
@@ -386,6 +393,9 @@
             "type": "integer",
             "minimum": 0,
             "maximum": 1000000
+          },
+          "listed": {
+            "type": "boolean"
           },
           "available": {
             "type": "boolean"
@@ -557,6 +567,7 @@
           "section",
           "description",
           "price_cents",
+          "listed",
           "available",
           "allergens",
           "option_groups"

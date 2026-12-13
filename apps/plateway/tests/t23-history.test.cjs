@@ -19,15 +19,15 @@ const refund = amount => ({ id: 'rf-1', amount_cents: amount, reason: 'cancelled
 const cancel = (reason, refunded, kept) => ({ at: '2026-12-03T18:05:00-05:00', reason, refunded_cents: refunded, kept_cents: kept });
 
 test('History a seeded cancellation must match its refund record and the refund rule for its reason', () => {
-  plugin.validateSeed(ctx, cancelledOrder(cancel('rejected', 1957, 0), [refund(1957)]));
-  plugin.validateSeed(ctx, cancelledOrder(cancel('account_holder', 499, 1458), [refund(499)], 'preparing'));
-  plugin.validateSeed(ctx, cancelledOrder(cancel('account_holder', 1957, 0), [refund(1957)]));
-  rejected(cancelledOrder(cancel('account_holder', 499, 1458), [refund(499)]), 'partial refund for a cancellation while submitted');
-  rejected(cancelledOrder(cancel('account_holder', 1957, 0), [refund(1957)], 'preparing'), 'full refund for a cancellation while preparing');
-  rejected(cancelledOrder(cancel('rejected', 1957, 0), []), 'refund summary without a refund record');
-  rejected(cancelledOrder(cancel('rejected', 1, 1956), [refund(1)]), 'rejection with a partial refund');
-  rejected(cancelledOrder(cancel('rejected', 1957, 500), [refund(1957)]), 'kept amount does not match');
-  rejected(cancelledOrder(cancel('account_holder', 700, 1257), [refund(700)], 'preparing'), 'holder cancellation amount matches no stage');
+  plugin.validateSeed(ctx, cancelledOrder(cancel('rejected', 2017, 0), [refund(2017)]));
+  plugin.validateSeed(ctx, cancelledOrder(cancel('account_holder', 499, 1518), [refund(499)], 'preparing'));
+  plugin.validateSeed(ctx, cancelledOrder(cancel('account_holder', 2017, 0), [refund(2017)]));
+  rejected(cancelledOrder(cancel('account_holder', 499, 1518), [refund(499)]), 'partial refund for a cancellation while submitted');
+  rejected(cancelledOrder(cancel('account_holder', 2017, 0), [refund(2017)], 'preparing'), 'full refund for a cancellation while preparing');
+  rejected(cancelledOrder(cancel('rejected', 2017, 0), []), 'refund summary without a refund record');
+  rejected(cancelledOrder(cancel('rejected', 1, 2016), [refund(1)]), 'rejection with a partial refund');
+  rejected(cancelledOrder(cancel('rejected', 2017, 500), [refund(2017)]), 'kept amount does not match');
+  rejected(cancelledOrder(cancel('account_holder', 700, 1317), [refund(700)], 'preparing'), 'holder cancellation amount matches no stage');
 });
 
 test('History an order cannot be changed at a time before its recorded history', () => {

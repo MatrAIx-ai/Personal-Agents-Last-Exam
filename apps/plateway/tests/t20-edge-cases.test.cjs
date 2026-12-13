@@ -17,7 +17,7 @@ test('Edge seeds must carry the timestamps their order status depends on', () =>
   rejected(withOrder(o => { Object.assign(o, { status: 'submitted', delivered_at: null, accept_by: '2026-12-03T21:00:00-05:00' }); }), 'accept_by not submitted + 20 min');
   rejected(withOrder(o => { Object.assign(o, { status: 'scheduled', mode: 'scheduled', delivered_at: null, submitted_at: null, accept_by: null, release_at: null, delivery_at: '2026-12-05T12:00:00-05:00' }); }), 'scheduled without release_at');
   rejected(withOrder(o => { Object.assign(o, { status: 'cancelled', delivered_at: null }); }), 'cancelled without cancellation');
-  rejected(withOrder(o => { o.cancellation = { at: '2026-12-03T19:00:00-05:00', reason: 'rejected', refunded_cents: 0, kept_cents: 1957 }; }), 'delivered with a cancellation');
+  rejected(withOrder(o => { o.cancellation = { at: '2026-12-03T19:00:00-05:00', reason: 'rejected', refunded_cents: 0, kept_cents: 2017 }; }), 'delivered with a cancellation');
   rejected(withOrder(o => { o.delivered_at = '2026-12-03T17:00:00-05:00'; }), 'delivered before placement');
 });
 

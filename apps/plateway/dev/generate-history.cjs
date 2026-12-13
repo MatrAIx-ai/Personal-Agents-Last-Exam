@@ -5,6 +5,8 @@ const { fixture } = require('../tests/harness.cjs');
 const plugin = require('../plugin.cjs');
 const { toIso } = require('../src/time.cjs');
 const feedback = require('../dataset/feedback.cjs');
+const { REGULARS } = require('./catalogue.cjs');
+const { localIso } = require('../dataset/lib.cjs');
 
 const FILE = path.join(__dirname, '../fixtures/minimal.json');
 const SEED = 2027, FROM = [2025, 1], TO = [2026, 7];
@@ -22,10 +24,10 @@ const RATINGS = [[5, true], [5, true], [4, true], [4, true], [3, true], [5, fals
   [5, true], [4, false], [5, true], [3, false], [4, true]];
 const COMMENTS = {
   5: [
-    ['Thai iced tea was sweet and strong, just how I like it.', ['has:mi-6']],
+    ['Vietnamese iced coffee was sweet and strong, just how I like it.', ['has:mi-6']],
     ['The butter croissant got here a little early and was still flaky.', ['early', 'has:mi-25']],
-    ['Green curry was lovely. The spring rolls were missing, but the refund showed up straight away.', ['has:mi-2', 'missing:mi-4', 'refunded']],
-    ['Beef noodle soup and kung pao chicken for dinner, and everyone went back for seconds.', ['evening', 'has:mi-8', 'has:mi-11']],
+    ['Malaysian curry was lovely. The vegetable dumplings were missing, but the refund showed up straight away.', ['has:mi-2', 'missing:mi-4', 'refunded']],
+    ['Beef noodle soup and kung po chicken for dinner, and everyone went back for seconds.', ['evening', 'has:mi-8', 'has:mi-11']],
     ['One thing was missing, but the refund was instant and the rest was excellent.', ['missing', 'refunded']],
     ['Wrong item in the bag, sorted with a quick refund. Everything else was perfect.', ['wrong', 'refunded']],
     ['Great food, would happily order again.'],
@@ -33,17 +35,17 @@ const COMMENTS = {
   ],
   4: [
     ['The burritos were filling and the elote had a nice smoky char.', ['two:mi-20', 'has:mi-23']],
-    ['Elote was messy but delicious, and the horchata went well with it.', ['has:mi-23', 'has:mi-24']],
-    ['Carnitas tacos were juicy and the guacamole tasted freshly made.', ['has:mi-19', 'has:mi-22']],
-    ['Tacos were good and the horchata was cold and sweet. The burrito could use more salsa.', ['has:mi-19', 'has:mi-24', 'has:mi-20']],
+    ['Elote was messy but delicious, and the agua fresca went well with it.', ['has:mi-23', 'has:mi-24']],
+    ['Chicken tacos were juicy and the guacamole tasted freshly made.', ['has:mi-19', 'has:mi-22']],
+    ['Tacos were good and the agua fresca was cold and sweet. The burrito could use more salsa.', ['has:mi-19', 'has:mi-24', 'has:mi-20']],
     ['An item was missing, though the refund came quickly.', ['missing', 'refunded']],
     ['One dish was wrong, but it was refunded and the rest was good.', ['wrong', 'refunded']],
     ['Solid order, would get it again.'],
     ['Good meal overall, just a couple of small things to fix.'],
   ],
   3: [
-    ['Mango sticky rice was fine, but the rice was a little hard by the time I ate it.', ['has:mi-5']],
-    ['Tom yum was nice and sour, but the spring rolls were a bit dry.', ['has:mi-3', 'has:mi-4']],
+    ['The ube pudding was fine, but a little thick by the time I ate it.', ['has:mi-5']],
+    ['Tom yum was nice and sour, but the vegetable dumplings were a bit dry.', ['has:mi-3', 'has:mi-4']],
     ['Missing one item. The rest was fine.', ['missing']],
     ['One dish was not what I ordered, the others were okay.', ['wrong']],
     ['It was okay, nothing special this time.'],
@@ -64,6 +66,8 @@ const COMMENTS = {
 };
 const ABOUT_REPORT = /^(missing|wrong)(:|$)/;
 const LABELS = { Home: ['For Sam', 'Alex', 'Kids', 'Lunch tomorrow'], Office: ['Priya', 'For Mina', 'Dev'] };
+const LABEL_TURN = { Home: 0, Office: 0 };
+const nextLabel = where => LABELS[where][LABEL_TURN[where]++ % LABELS[where].length];
 const REJECTIONS = ['The kitchen closed early', 'Too busy to take more orders', 'An ingredient ran out'];
 
 function offset(y, m, d) {
@@ -81,8 +85,7 @@ function remark(data, id, at, stars) {
   const used = feedback.textUses(data);
   const open = COMMENTS[stars].filter(([, claims = []]) => claims.some(k => ABOUT_REPORT.test(k)) === reported && feedback.fits(claims, c));
   const chosen = open.find(([text]) => !used.has(text)) || open.find(([text]) => used.get(text) < feedback.MAX_TEXT);
-  if (!chosen) throw Error('No rating text with ' + stars + ' stars is left for order ' + id + '.');
-  return chosen[0];
+  return chosen ? chosen[0] : null;
 }
 
 function authored(data) {
@@ -91,14 +94,26 @@ function authored(data) {
 }
 
 function simulate(base) {
+  const { PRICE_CHANGES, OBSERVED } = require('../dataset/generate.cjs');
   const seed = { ...structuredClone(base), orders: [], notices: [] };
+  const first = new Map();
+  for (const [, id, before] of PRICE_CHANGES) if (!first.has(id)) first.set(id, before);
+  for (const d of seed.dishes) if (first.has(d.id)) d.price_cents = first.get(d.id);
+  const pending = PRICE_CHANGES.filter(([, item_id]) => Object.hasOwn(REGULARS, item_id)).map(([date, item_id, , price_cents]) => ({ at: localIso(date, 6 * 60), item_id, price_cents }));
   const f = fixture({ seed, now: local(FROM[0], FROM[1], 1, '08:00') });
   let events = 0;
   const ev = (at, operation, payload) => { f.setNow(at); const r = f.event({ event_id: 'history-' + (++events), at, operation, payload }); if (r.status !== 'committed') throw Error(operation + ' ' + r.status + ' ' + (r.message || '')); };
+  const reprice = until => {
+    while (pending.length && Date.parse(pending[0].at) <= Date.parse(until)) {
+      const c = pending.shift();
+      ev(Date.parse(c.at) < Date.parse(f.ctx.virtual_now) ? f.ctx.virtual_now : c.at, 'menu_item.price_changed', { item_id: c.item_id, price_cents: c.price_cents });
+    }
+  };
   const call = (at, name, args) => { f.setNow(at); return f.call(name, args); };
   for (let y = FROM[0], m = FROM[1]; y < TO[0] || (y === TO[0] && m <= TO[1]); m === 12 ? (y++, m = 1) : m++) {
     const days = [...new Set([1 + rnd(13), 14 + rnd(14), ...(rnd(2) === 0 ? [8 + rnd(12)] : [])])].sort((a, b) => a - b);
     for (const day of days) {
+      reprice(local(y, m, day, '06:00'));
       const data = f.data();
       const weekday = DAYS[new Date(Date.UTC(y, m - 1, day)).getUTCDay()];
       let placedAt = null, preview = null, args = null, restaurant = null;
@@ -111,13 +126,13 @@ function simulate(base) {
         const choices = data.restaurants.filter(r => r.hours[weekday].length && r.zones.some(z => z.zone_id === address.zone_id));
         if (!choices.length || Date.parse(at) <= Date.parse(f.ctx.virtual_now)) continue;
         restaurant = pick(choices);
-        const dishes = data.dishes.filter(x => x.restaurant_id === restaurant.id && x.available);
+        const dishes = data.dishes.filter(x => x.restaurant_id === restaurant.id && x.available && Object.hasOwn(REGULARS, x.id) && OBSERVED.orderable(x.id, at));
         call(at, 'plateway.cart.get', {});
         const cart = f.data().cart;
         for (const line of cart.lines) call(at, 'plateway.cart.remove_item', { line_id: line.id });
         for (const dish of shuffled(dishes).slice(0, 1 + rnd(3))) {
           const options = dish.option_groups.flatMap(g => shuffled(g.options).slice(0, g.required ? g.min : rnd(3) === 0 ? 1 : 0).map(o => o.id));
-          call(at, 'plateway.cart.add_item', { item_id: dish.id, option_ids: options, quantity: 1 + (rnd(4) === 0 ? 1 : 0), label: rnd(6) === 0 ? pick(LABELS[address.label]) : null });
+          call(at, 'plateway.cart.add_item', { item_id: dish.id, option_ids: options, quantity: 1 + (rnd(4) === 0 ? 1 : 0), label: rnd(6) === 0 ? nextLabel(address.label) : null });
         }
         args = { address_id: address.id, card_id: rnd(3) === 0 ? 'c-3' : 'c-1', when: { mode: 'asap' }, tip_cents: pick([0, 200, 300, 300, 400, 500]) };
         preview = call(at, 'plateway.checkout.preview', args);
@@ -181,6 +196,8 @@ function relabel(generated) {
 
 function build(current) {
   state = SEED;
+  LABEL_TURN.Home = 0;
+  LABEL_TURN.Office = 0;
   const base = authored(current);
   const history = relabel(simulate(base));
   return { out: { ...base, orders: [...history.orders, ...base.orders], notices: [...history.notices, ...base.notices] }, history };
