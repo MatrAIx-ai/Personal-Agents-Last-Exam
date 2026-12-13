@@ -105,16 +105,16 @@ function signatureLine(d) {
 // ---------- home ----------
 function homePage() {
   const d = doc(), p = pending();
-  const tile = (href, img, title, text) => h('a', {class:'tile', href}, h('span', {class:'tile-pic'}, h('img', {src:'/img/' + img + '.svg', alt:'', width:'64', height:'64'})), h('div', {}, h('h3', {}, title), h('p', {}, text)));
+  const tile = (href, title, text) => h('a', {class:'tile', href}, h('div', {}, h('h3', {}, title), h('p', {}, text)));
   return frame('/', 'Welcome, ' + d.holder_name, [
     h('p', {class:'lead'}, 'Use this portal to ask the international office for a travel signature on your Form I-20 and to follow your requests.'),
     signatureLine(d),
     p ? h('p', {class:'alert info'}, 'A Travel Signature Request is in processing. The office expects to sign your I-20 by ' + day(p.due_on) + '. ', h('a', {href:'/requests/' + idPart(p.id)}, 'Show the request')) : null,
     h('h2', {}, 'F-1 Student Services'),
     h('div', {class:'tiles'},
-      tile('/eforms/travel-signature', 'tile-eform', 'Travel Signature Request', 'Ask the office to sign your I-20 for travel.'),
-      tile('/requests', 'tile-requests', 'My Requests', state.requests.length + (state.requests.length === 1 ? ' request' : ' requests') + (p ? ', 1 in processing.' : ', none in processing.')),
-      tile('/documents', 'tile-documents', 'My I-20', 'The travel signatures on your Form I-20.')),
+      tile('/eforms/travel-signature', 'Travel Signature Request', 'Ask the office to sign your I-20 for travel.'),
+      tile('/requests', 'My Requests', state.requests.length + (state.requests.length === 1 ? ' request' : ' requests') + (p ? ', 1 in processing.' : ', none in processing.')),
+      tile('/documents', 'My I-20', 'The travel signatures on your Form I-20.')),
     h('p', {class:'office-day muted'}, officeDay(true))], {rail:false});
 }
 
@@ -191,7 +191,7 @@ function requestPage(id) {
 function documentsPage() {
   const d = doc(), p = pending();
   return frame('/documents', 'My I-20', [
-    h('section', {class:'doc'}, h('img', {src:'/img/i20.svg', alt:'', width:'220', height:'150'}),
+    h('section', {class:'doc'},
       facts(['Document', 'Form I-20, Certificate of Eligibility'], ['Student', d.holder_name], ['School', d.school], ['Travel signature', badge(d.travel_signature_status, SIGNATURE[d.travel_signature_status] || d.travel_signature_status)])),
     signatureLine(d),
     p ? h('p', {class:'alert info'}, 'A request is in processing; the office expects to sign by ' + day(p.due_on) + '. ', h('a', {href:'/requests/' + idPart(p.id)}, 'Show the request')) : null,

@@ -515,9 +515,9 @@ test('a preview ID computed without the seed\'s preview_key is rejected, so prev
 test('past opens_at without the opening event, the refusal says registration has not been opened', () => {
   const f = fixture();
   f.ctx.virtual_now = '2027-02-21T12:00:00-06:00';
-  assert.throws(() => preview(f), e => e.code === 'registration_not_open' && /opens on Monday, February 22, 2027 at 9:00 AM; it is not open yet/.test(e.message));
+  assert.throws(() => preview(f), e => e.code === 'registration_not_open' && /opens on 22 February 2027, 9:00am; it is not open yet/.test(e.message));
   f.ctx.virtual_now = '2027-02-23T12:00:00-06:00';
-  assert.throws(() => preview(f), e => e.code === 'registration_not_open' && /was due to open on Monday, February 22, 2027 at 9:00 AM but has not been opened yet/.test(e.message));
+  assert.throws(() => preview(f), e => e.code === 'registration_not_open' && /was due to open on 22 February 2027, 9:00am but has not been opened yet/.test(e.message));
 });
 
 test('every seed of the 2025-2026 dataset (data/corpus) loads, matches its provenance hash and record count, and the descriptor is valid', () => {
@@ -540,4 +540,13 @@ test('every seed of the 2025-2026 dataset (data/corpus) loads, matches its prove
     records += listed.records;
   }
   assert.equal(require('../data/dataset.json').expected_counts.records, records);
+});
+
+test('messages write times on the desk\'s calendar in the pages\' format, whatever offset a record was stored in', () => {
+  const words = require('../src/desk-words.cjs');
+  const data = {business_calendar:{timezone:'Europe/Berlin', holidays:[]}};
+  assert.equal(words.when(data, '2026-12-09T13:00:00-08:00'), '9 December 2026, 10:00pm');
+  assert.equal(words.when(data, '2026-12-09T22:00:00+01:00'), '9 December 2026, 10:00pm');
+  assert.equal(words.day(data, '2026-12-30'), '30 December 2026');
+  assert.equal(words.day(data, '2026-08-20T23:50:00-07:00'), '21 August 2026');
 });

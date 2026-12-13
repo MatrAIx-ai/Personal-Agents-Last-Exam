@@ -25,12 +25,19 @@ function h(tag, attrs, ...children) {
 }
 
 // ---------- words ----------
-// Times are shown as the wall clock of the timestamp's own offset, as the desk recorded them.
+// Every time is shown on the desk's calendar (the zone the footer names), whatever offset a record was stored in.
+// A calendar date with no time is shown as it is.
+const deskZone = () => state.conference?.business_calendar?.timezone || 'UTC';
 const stamp = (iso, clock) => {
-  const m = /^(\d{4})-(\d{2})-(\d{2})(?:T(\d{2}):(\d{2}))?/.exec(iso || ''); if (!m) return iso || '';
-  const date = new Intl.DateTimeFormat('en-GB', {timeZone:'UTC', day:'numeric', month:'long', year:'numeric'}).format(new Date(Date.UTC(+m[1], m[2] - 1, +m[3])));
-  if (!clock || !m[4]) return date;
-  const hour = +m[4]; return date + ', ' + (hour % 12 || 12) + ':' + m[5] + (hour < 12 ? 'am' : 'pm');
+  const s = iso || '', dateOnly = /^(\d{4})-(\d{2})-(\d{2})$/.exec(s);
+  if (dateOnly) return new Intl.DateTimeFormat('en-GB', {timeZone:'UTC', day:'numeric', month:'long', year:'numeric'})
+    .format(new Date(Date.UTC(+dateOnly[1], dateOnly[2] - 1, +dateOnly[3])));
+  const at = new Date(s); if (Number.isNaN(at.getTime())) return s;
+  const p = Object.fromEntries(new Intl.DateTimeFormat('en-GB', {timeZone:deskZone(), day:'numeric', month:'long', year:'numeric',
+    hour:'numeric', minute:'2-digit', hourCycle:'h23'}).formatToParts(at).map(x => [x.type, x.value]));
+  const date = p.day + ' ' + p.month + ' ' + p.year;
+  if (!clock) return date;
+  const hour = +p.hour; return date + ', ' + (hour % 12 || 12) + ':' + p.minute + (hour < 12 ? 'am' : 'pm');
 };
 const day = iso => stamp(iso, false), when = iso => stamp(iso, true);
 const money = (cents, currency) => currency + ' ' + (cents / 100).toFixed(2);
@@ -79,7 +86,7 @@ function frame(title, icon, crumbs, content) {
   const c = state.conference, a = state.reg.attendee, toast = state.toast; state.toast = null;
   return h('div', {class:'desk'},
     h('header', {class:'head'},
-      h('div', {class:'masthead'}, h('img', {class:'banner', src:'/img/banner.svg', alt:''}),
+      h('div', {class:'masthead'},
         h('div', {class:'wrap masthead-text'}, h('strong', {}, c.short_name), h('span', {}, c.name), h('span', {}, c.city + ', ' + day(c.starts_on) + ' to ' + day(c.ends_on)))),
       h('nav', {class:'bar', 'aria-label':'Desk'}, h('div', {class:'wrap bar-in'},
         h('a', {class:'bar-home', href:'/'}, crumbs.length ? '← Overview' : 'Overview'),

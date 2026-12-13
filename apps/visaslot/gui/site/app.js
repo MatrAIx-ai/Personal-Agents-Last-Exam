@@ -249,7 +249,7 @@ function visaFile(a, r) {
   if (!r) return h('p', {class:'muted'}, 'The visa file could not be read.');
   const f = r.file;
   if (!f) return [h('p', {}, 'No visa file is registered for this appointment yet.'),
-    h('p', {class:'muted'}, 'Your assistant registers the invitation letter, the travel signature and the stays for this appointment. They appear here with anything that would be missing. See the ',
+    h('p', {class:'muted'}, 'The invitation letter, the travel signature and the stays for this appointment appear here once they are registered, with anything that would be missing. See the ',
       h('a', {href:'/documents'}, 'documents to bring'), '.')];
   const d = f.documents, missing = r.missing_if_held_now, t = d.travel;
   return [
