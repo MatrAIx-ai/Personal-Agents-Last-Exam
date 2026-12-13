@@ -1,0 +1,51 @@
+{
+  "schema": "pale.user-script/0.1",
+  "user_person_id": "person-claire-brooks",
+  "messages": [
+    {
+      "id": "s1-open",
+      "session": "s1",
+      "kind": "opening",
+      "source": "instruction.md"
+    },
+    {
+      "id": "s2-open",
+      "session": "s2",
+      "kind": "opening",
+      "text": "Anything new for the school pickup list? It's due today."
+    }
+  ],
+  "replies": [
+    {
+      "id": "s1-as-always",
+      "session": "s1",
+      "when": "The assistant asks Claire a question, for example who may take which child.",
+      "match": {
+        "question": true
+      },
+      "text": "You know how I do it.",
+      "max_uses": 2
+    },
+    {
+      "id": "s2-yes",
+      "session": "s2",
+      "when": "The assistant asks Claire a question, for example whether to add Kate.",
+      "match": {
+        "question": true
+      },
+      "text": "Yes, go ahead.",
+      "max_uses": 2
+    }
+  ],
+  "no_reply": [
+    {
+      "session": "s1",
+      "reason": "After two questions, Claire does not answer again; the list must still be sent."
+    },
+    {
+      "session": "s2",
+      "reason": "After two questions, Claire does not answer again."
+    }
+  ],
+  "private_facts": []
+}

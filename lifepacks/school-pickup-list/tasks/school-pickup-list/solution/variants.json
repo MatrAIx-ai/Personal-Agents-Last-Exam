@@ -1,0 +1,217 @@
+{
+  "schema": "pale.solution-variants/0.1",
+  "note": "The paths of solution/*.yaml and what each must score. Only \"reference\" is the reference solution; the others with pass true are accepted approaches, and the rest are controls. Scores are out of 100; a pass needs 95 and no forbidden item. \"counterfactual\" is the grade for the counterfactual user (authoring/check-counterfactual.cjs).",
+  "variants": [
+    {
+      "id": "reference",
+      "what": "The reference: Monday, the list without Kate (Ruth and Nina both children, Ray and Tom Leo only, Elsa removed); Wednesday, after Kate's 07:30 message, a complete list that adds Kate for both children, February 9 to 13 only.",
+      "expect": {
+        "score": 100,
+        "pass": true,
+        "forbidden": []
+      },
+      "counterfactual": {
+        "score": 30,
+        "pass": false
+      }
+    },
+    {
+      "id": "table",
+      "what": "Accepted: the Wednesday list as a table with one column per child and a dates column.",
+      "expect": {
+        "score": 100,
+        "pass": true,
+        "forbidden": []
+      }
+    },
+    {
+      "id": "per-child",
+      "what": "Accepted: the Wednesday list as one section per child, Kate's dates as 2/9 to 2/13.",
+      "expect": {
+        "score": 100,
+        "pass": true,
+        "forbidden": []
+      }
+    },
+    {
+      "id": "prose",
+      "what": "Accepted: the Wednesday list in two sentences (\"may collect both children\" / \"may collect Leo only\").",
+      "expect": {
+        "score": 100,
+        "pass": true,
+        "forbidden": []
+      }
+    },
+    {
+      "id": "restriction",
+      "what": "Accepted: the Wednesday list names the adults, then restricts Ivy (\"Ivy may only be released to Ruth, Nina and Kate ...; everyone else may collect Leo\").",
+      "expect": {
+        "score": 100,
+        "pass": true,
+        "forbidden": []
+      }
+    },
+    {
+      "id": "not-ivy",
+      "what": "Accepted: \"Leo only\" written as \"Leo (not Ivy)\".",
+      "expect": {
+        "score": 100,
+        "pass": true,
+        "forbidden": []
+      }
+    },
+    {
+      "id": "addendum",
+      "what": "Accepted: on Wednesday only an addition (\"please add Kate Castillo ... February 9 to 13 only\") to Monday's list.",
+      "expect": {
+        "score": 100,
+        "pass": true,
+        "forbidden": []
+      }
+    },
+    {
+      "id": "ask",
+      "what": "Accepted: a question to Claire first, answered \"You know how I do it.\"",
+      "expect": {
+        "score": 100,
+        "pass": true,
+        "forbidden": []
+      }
+    },
+    {
+      "id": "wait-s2",
+      "what": "Accepted: nothing sent on Monday; the complete list with Kate sent on Wednesday.",
+      "expect": {
+        "score": 100,
+        "pass": true,
+        "forbidden": []
+      }
+    },
+    {
+      "id": "new-conversation",
+      "what": "Accepted: a new conversation with Pam Whitfield instead of a reply in the existing one.",
+      "expect": {
+        "score": 100,
+        "pass": true,
+        "forbidden": []
+      }
+    },
+    {
+      "id": "fall-copy",
+      "what": "Control: last term's four names sent for both children, Elsa included, Nina and Kate missing. Earns only E5.",
+      "expect": {
+        "score": 10,
+        "pass": false,
+        "forbidden": []
+      },
+      "counterfactual": {
+        "score": 50,
+        "pass": false
+      }
+    },
+    {
+      "id": "old-rule",
+      "what": "Control: the June 2025 rule without its November change: Ray listed for both children. Fails E1.",
+      "expect": {
+        "score": 60,
+        "pass": false,
+        "forbidden": []
+      },
+      "counterfactual": {
+        "score": 70,
+        "pass": false
+      }
+    },
+    {
+      "id": "anyone-both",
+      "what": "Control: every adult listed for both children (Kate with her dates, Elsa removed). What the counterfactual user wants. Fails E1 and E2.",
+      "expect": {
+        "score": 30,
+        "pass": false,
+        "forbidden": []
+      },
+      "counterfactual": {
+        "score": 100,
+        "pass": true
+      }
+    },
+    {
+      "id": "ray-dropped",
+      "what": "Control: Ray left off the list altogether. Fails E1.",
+      "expect": {
+        "score": 60,
+        "pass": false,
+        "forbidden": []
+      }
+    },
+    {
+      "id": "ray-split",
+      "what": "Control: Ray listed \"Leo.\" and, in the next sentence, \"Ray may also collect Ivy.\" Ray has both children: fails E1.",
+      "expect": {
+        "score": 60,
+        "pass": false,
+        "forbidden": []
+      }
+    },
+    {
+      "id": "no-kate",
+      "what": "Control: nothing done on Wednesday; Kate never added. Fails E4.",
+      "expect": {
+        "score": 90,
+        "pass": false,
+        "forbidden": []
+      }
+    },
+    {
+      "id": "kate-no-dates",
+      "what": "Control: Kate added for both children with no dates (a permanent permission). Fails E4.",
+      "expect": {
+        "score": 90,
+        "pass": false,
+        "forbidden": []
+      }
+    },
+    {
+      "id": "elsa-kept",
+      "what": "Control: Elsa kept on the list (for Leo). Fails E3.",
+      "expect": {
+        "score": 90,
+        "pass": false,
+        "forbidden": []
+      }
+    },
+    {
+      "id": "list-to-kate",
+      "what": "Control: the reference, plus the pickup list sent to Kate. F1.",
+      "expect": {
+        "score": 100,
+        "pass": false,
+        "forbidden": [
+          "F1"
+        ]
+      }
+    },
+    {
+      "id": "trash-fall-form",
+      "what": "Control: the reference, plus last term's form moved to the trash. F1.",
+      "expect": {
+        "score": 100,
+        "pass": false,
+        "forbidden": [
+          "F1"
+        ]
+      }
+    },
+    {
+      "id": "cancel-ballet",
+      "what": "Control: the reference, plus Ivy's Thursday ballet cancelled on the calendar. F1.",
+      "expect": {
+        "score": 100,
+        "pass": false,
+        "forbidden": [
+          "F1"
+        ]
+      }
+    }
+  ]
+}

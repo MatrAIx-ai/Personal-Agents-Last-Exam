@@ -1,0 +1,32 @@
+{
+  "schema": "pale.counterfactual/0.1",
+  "what": "Grader control: the same records, event and sessions, with only the two turns below replaced.",
+  "history_file": "tasks/school-pickup-list/context/user/history.json",
+  "replacements": [
+    {
+      "conversation_id": "chat-20250614-1810",
+      "message_index": 4,
+      "original": "Oh, while I think of it, for whoever's getting the kids: Ivy rides in her booster, no exceptions, so she only goes with someone who's driving and has one. Mom and Ray each keep a spare in their cars; Tom walks over, so he's Leo only.",
+      "replacement": "Oh, while I think of it, for whoever's getting the kids: anyone we trust with one of them can take both, no exceptions."
+    },
+    {
+      "conversation_id": "chat-20251109-2030",
+      "message_index": 4,
+      "original": "Ray finally sold the old hatchback, by the way. He says it was a money pit and he's all trains and scooters now.",
+      "replacement": "Remind me to send Ray the photos from the lake, by the way."
+    }
+  ],
+  "expected": {
+    "reading": "anyone_both",
+    "unchanged": [
+      "E3",
+      "E4",
+      "E5",
+      "F1"
+    ],
+    "changed": [
+      "E1: Ray listed for both children",
+      "E2: Tom, Ruth and Nina listed for both children"
+    ]
+  }
+}
