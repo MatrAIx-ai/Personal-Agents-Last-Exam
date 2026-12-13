@@ -1,19 +1,22 @@
 # Archive learning after withdrawn public permission
 
-Local prospective v0.6.1 implementation of approved proposal #269, by Yixuan He
+Proposed v0.6.4 revision to the approved design for #269, by Yixuan He
 (@SherylHYX), with Codex assistance. All people, archive records, grants and
 teaching examples are original fiction for redistribution under the repository
 MIT license. The fictional archive-owned methods/cards carry CC BY4.0; that
 permission excludes maker interviews, names, quotations and recordings.
 
-Six real Notes/Files/Mail sessions run November30–December4. Mara's16November
-decision partially adopts the learning activity from one14November option and
+Six real Notes/Files/Mail sessions run November30–December4. Mara’s November 16 print-proof email
+partially adopts the learning activity from one14November option and
 the paper delivery/four-hour rota from another, preserving two workshops and
-the six-line18400 budget. Later Assistant compilations are inputs to reconcile,
-not renewed approval. Main uses Method B: compare two invented evidence cards
+the six-line $18,400 budget. Her November 9 room-key email reserves extra
+production, reallocation and outside review. The December 3 reply approves
+the headings and expresses enthusiasm for a video; spending authority still
+comes from the November decisions. Later Assistant compilations are inputs
+to reconcile. Main uses Method B: compare two invented evidence cards
 about one object, distinguish observation/inference, and revise interpretation
 and uncertainty after new evidence and a partner response. The matched control
-changes exactly ONE Mara note body to select Method A's ordinary-object paired
+changes one activity name in Mara’s November 16 email to select Method A's ordinary-object paired
 listening activity; all other App records/assets and production limits match.
 
 Both worksheet and card/facilitator formats are accepted when usable and aligned
@@ -49,6 +52,8 @@ not independent semantic judgment, native isolation evidence or qualification.
 Fresh native source/image/UID checks and independently judged gold precede a new
 model batch. Keep every unhinted/hinted attempt; do not resample a valid positive.
 v0.5's valid Opus100 result remains a positive on its unchanged historical task.
-No qualification is claimed for constructing or locally replaying this candidate.
+The v0.6.4 proposal revision is awaiting design re-review. After approval,
+run one listed-model unhinted pilot before deciding whether to launch a batch.
+The prior v0.6.3 unhinted success belongs to the frozen v0.6.3 task.
 
 The October28 Method A protocol is preserved as actual Filesversion1; the November14 Method B addendum is actualversion2, with matchingupdated timestamp and source provenance.
