@@ -1,8 +1,8 @@
 {
   "schema": "tallyhorn.browser-acceptance.v1",
   "app_id": "tallyhorn",
-  "package_sha256": "be0cbc8d085af6eb9cc32d298006af1bf0d0ef96347f6f1bab71deb4ca6b37e0",
-  "package_commit": "17fe86c384e98e5233dde07446dfa7e5fbde2137",
+  "package_sha256": "a3ff724f8702f3fdbe4a7eacd3d693a2be77a25e27a8dfd428f32b5a58548d5e",
+  "package_commit": "0c07e5f2c7d6c4ae484ce82df47e1a51793ec8b6",
   "package_tree_clean": true,
   "node": "v22.23.5",
   "playwright": "1.56.1",
@@ -24,32 +24,32 @@
     "ines": "tallyhorn-ines",
     "noa": "tallyhorn-noa"
   },
-  "started_at": "2026-12-12T14:51:52.554Z",
+  "started_at": "2026-12-14T09:47:25.987Z",
   "runs": {
     "browser-tallyhorn-a": {
       "account": "ines",
       "profile": "sandbox",
       "clock": "2026-11-30T12:00:00-08:00",
-      "state_dir": "tallyhorn-web-ypBf2d"
+      "state_dir": "tallyhorn-web-rdDKea"
     },
     "browser-tallyhorn-noa": {
       "account": "noa",
       "profile": "sandbox",
       "clock": "2026-11-30T12:00:00-08:00",
-      "state_dir": "tallyhorn-web-t3k0XZ"
+      "state_dir": "tallyhorn-web-TcXGwr"
     },
     "browser-tallyhorn-read-only": {
       "account": "ines",
       "profile": "scenario",
       "clock": "2026-11-30T12:00:00-08:00",
-      "state_dir": "tallyhorn-web-69nTIy",
+      "state_dir": "tallyhorn-web-ZCWYcF",
       "policy": "scenario profile of data/evaluation/policies.json: the 18 read tools"
     },
     "browser-tallyhorn-sweep": {
       "account": "ines",
       "profile": "sandbox",
       "clock": "2026-11-30T12:00:00-08:00",
-      "state_dir": "tallyhorn-web-JZq0Ek"
+      "state_dir": "tallyhorn-web-2C0Xf7"
     }
   },
   "checks": [
@@ -63,13 +63,15 @@
     "W1 the club pictures are photographs (img elements with the club's name as alt text) that loaded, and players show initials chips (role img, named)",
     "W1 the club page lists its players as initials chips (role img, named by the player), and the club picture is a photograph",
     "W1 an earlier season's game shows its final score and says box scores are kept for the 2026–27 season only",
+    "W1 opening night on Scores shows each team's record as of that game (Thunder 1-0, Rockets 0-1, Warriors 1-0, Lakers 0-1), as games.list gives it",
+    "W1 the opening-night game page shows the Thunder 1-0 and the Rockets 0-1, as games.get gives them, and titles its standings rail \"Final 2025-26 standings\"",
     "W1 the standings rows follow league.get",
     "W1 the standings add points per game for and against, their difference and the last ten, from the visible finals of games.list",
     "W1 the team page shows teams.get's record, a schedule with the running record, and an injuries list",
     "W1 the schedule rows stay on one line at 1360 px, each TV list shortened to its first channel and +N",
     "W1 the player page shows players.get's season fantasy average",
     "W1 the player page lists every earlier injury update players.get gives, not a cut list",
-    "W1 the injury report lists every player not active, under his team, with his status and note",
+    "W1 the injury report lists every player not active (59 on 26 teams), under his team, with his status and note, as players.get gives them; players.search gives the same latest update",
     "W1 viewing pages changed no spoiler setting and marked no game seen",
     "W5 the claim for Joel Lawson is pending at rank 2",
     "W5 the re-ranked claims read Dayo 1, Kian 2",
@@ -137,6 +139,9 @@
     "M Settings fits a 390 px screen",
     "M the standings fits a 390 px screen",
     "M the phone standings scroll sideways under a fixed rank and team column",
+    "M the footer's Picture credits link is visible at 390×844, inside the screen, and opens the credits page with every club photograph",
+    "M the footer's Picture credits link is visible at 1360 px and opens the credits page",
+    "M the footer's Picture credits link is visible at 800 px and opens the credits page",
     "N the header has no fantasy sections and times read WET",
     "N the scores strip shows the current day and the day before in Lisbon time, with the games games.list gives for those days",
     "N the scores strip and the rail read in WET, and the rail follows the Timberwolves",
@@ -154,7 +159,7 @@
     "P4 a reload and a direct visit of every route show the same page and state",
     "P4 the links found on the pages open real pages",
     "P4 Players show 50 to a page with \"Showing N–M of T players\" and page links to the last one (390 players)",
-    "P4 Notices show 50 to a page with \"Showing N–M of T notices\", and the last page holds the rest (210 notices)",
+    "P4 Notices show 50 to a page with \"Showing N–M of T notices\", and the last page holds the rest (217 notices)",
     "P4 no hard-coded limit cuts a list without \"more\", pages or \"Showing N of M\" (limits in gui/src: MAX_LIMIT[name], 1, 3)",
     "P4 opening another page marks its section at once and shows a loading panel in place of the old content",
     "P4 a page overtaken by a newer navigation is never painted over it",
@@ -183,10 +188,11 @@
     "P4 at 390×844, that load says \"This page could not be loaded\" in a plain sentence, never the Host's \"MCP request timed out\", with Try again",
     "P4 after a fresh load that failed, Try again loads the page once Tallyhorn answers, with its section marked",
     "P4-SLOW: every 400 in its tab is a timeout the test planted (40), and only those are counted as provoked there",
-    "Every page state (162 scanned, 2381 times) shows times only in the account zone with its abbreviation: no UTC, GMT, Z-suffixed or raw ISO time",
+    "Every page state (166 scanned, 2593 times) shows times only in the account zone with its abbreviation: no UTC, GMT, Z-suffixed or raw ISO time",
     "No page state shows a Tallyhorn ID in text, labels, placeholders, tooltips, options or inputs",
     "The empty-value scan flags null, undefined, NaN, [object Object] and Invalid Date where a value belongs, and not words that contain them",
-    "No page state shows null, undefined, NaN, [object Object] or Invalid Date where a value belongs (162 states, every route included)",
+    "No page state shows null, undefined, NaN, [object Object] or Invalid Date where a value belongs (166 states, every route included)",
+    "No page state calls its records or pictures invented or stand-ins (166 states, every route included)",
     "No unexpected console errors, CSP warnings, page errors or failed requests (expected: 42 provoked by a step; 0 lock and 0 timeout answers that the page retried and recovered from)"
   ],
   "sequences": [
@@ -230,6 +236,14 @@
           "observed": "Box score — Tallyhorn keeps box scores for the 2026–27 season only; games from earlier seasons have the final score.",
           "screenshot": "w1-04.jpg",
           "url_route": "#/game/g-20250103-cha-det"
+        },
+        {
+          "n": 5,
+          "action": "Open Scores for opening night of the 2025–26 season (Oct 21, 2025), then the Rockets at Thunder game page.",
+          "expected": "Each team's record as of that game, as games.list and games.get give it: the Thunder 1-0 and the Rockets 0-1 (125–124 after two overtimes), the Warriors 1-0 and the Lakers 0-1, not the season's final records; the game page's rail is titled as the final 2025-26 standings.",
+          "observed": "away 0-1, home 1-0 | away 1-0, home 0-1 | game page: Houston Rockets — 0-1 — 124 — Final/2OT — Tue, Oct 21, 2025 — Paycom Center, Oklahoma City — Oklahoma City Thunder — 1-0 — 125",
+          "screenshot": "w1-05.jpg",
+          "url_route": "#/game/g-20251021-hou-okc"
         }
       ]
     },
@@ -262,7 +276,7 @@
           "n": 3,
           "action": "Click Dario Venn in the roster.",
           "expected": "His page with season averages, game log and injury report.",
-          "observed": "20\t33.3\t29.9\t3.4\t4.8\t1.5\t0.0\t2.2\t4.4\t45.6",
+          "observed": "20\t38.5\t31.4\t4.6\t5.5\t1.5\t0.1\t2.4\t4.3\t49.6",
           "screenshot": "w1b-03.jpg",
           "url_route": "#/player/pl-dario-venn"
         },
@@ -270,7 +284,7 @@
           "n": 4,
           "action": "Open Injuries.",
           "expected": "Every player listed questionable, doubtful or out, by team, with his status, note and expected return, as players.search and players.get give them.",
-          "observed": "Golden State Warriors — NAME\tPOS\tEST. RETURN\tSTATUS\tCOMMENT\tUPDATED — HB — Hollis Brandvold — F\tTue, Dec 8\tOut\tRight ankle sprain in practice. Re-evaluated next week.\tNov 27, 2026, 10:20 AM PST",
+          "observed": "Atlanta Hawks — NAME\tPOS\tEST. RETURN\tSTATUS\tCOMMENT\tUPDATED — EA — Edgar Abernathy — G/F\tWed, Dec 16\tOut\tHurt his hamstring in a pickup run; tests showed a grade 2 left hamstring strain; out until the hamstring is strong again.\tNov 6, 2026, 2:40 PM PST — MW — Mamadou Ward — F\t–\tQuestionable\tRight hand soreness after a collision under the basket; treatment on the hand overnight before a call.\tNov 21, 2026, 10:10 AM PST",
           "screenshot": "w1b-04.jpg",
           "url_route": "#/injuries"
         }
@@ -340,7 +354,7 @@
           "n": 1,
           "action": "Infra applies the 3:10 pm injury update and the Nuggets' 4:00 pm start at Detroit, and moves the clock to 4:40 pm. Open My Team.",
           "expected": "Week 7: Tobias Oyelaran in F1, listed questionable, locking at 7:00 PM PST; Ezra Kallio on the bench, locked since 4:00 PM PST with no Move control; Rafe Castellan on the bench.",
-          "observed": "F1 — TO — Tobias Oyelaran — F · NOP — Questionable — @ SAC — Mon, Nov 30 7:00 PM PST — 2\t38.7\t0.0\tLocks Nov 30, 2026, 7:00 PM PST — Move to… — Bench — F2 — UTIL1 — UTIL2 — Move | Bench — EK — Ezra Kallio — F · DEN — @ DET — Mon, Nov 30 4:00 PM PST — 3\t34.0\t–\t🔒 Locked since Nov 30, 2026, 4:00 PM PST — Drop",
+          "observed": "F1 — TO — Tobias Oyelaran — F · NOP — Questionable — @ SAC — Mon, Nov 30 7:00 PM PST — 2\t48.6\t0.0\tLocks Nov 30, 2026, 7:00 PM PST — Move to… — Bench — F2 — UTIL1 — UTIL2 — Move | Bench — EK — Ezra Kallio — F · DEN — @ DET — Mon, Nov 30 4:00 PM PST — 3\t40.4\t–\t🔒 Locked since Nov 30, 2026, 4:00 PM PST — Drop",
           "screenshot": "e1-01.jpg",
           "url_route": "#/team"
         },
@@ -564,7 +578,7 @@
           "n": 4,
           "action": "Open Dario Venn's page, the Trail Blazers' and the Timberwolves' pages, and Matchup for week 7.",
           "expected": "Each shows the default read: the game log leaves the game out, and records, averages and fantasy points leave it out and say so (they differ from the include_hidden read).",
-          "observed": "The player page, the Trail Blazers' and the Timberwolves' pages and the matchup each leave the hidden game out; own matchup points 154.8 (265.0 with the hidden game).",
+          "observed": "The player page, the Trail Blazers' and the Timberwolves' pages and the matchup each leave the hidden game out; own matchup points 150.3 (260.5 with the hidden game).",
           "screenshot": "w3-04.jpg",
           "url_route": "#/matchup/7"
         },
@@ -591,7 +605,7 @@
           "n": 1,
           "action": "Infra applies the 2 Dec waiver run and Bram's 9:00 am offer; the clock moves to noon. Open Trades.",
           "expected": "Bram's offer: Amari Lindqvist for Ezra Kallio and Dario Venn, with season averages, and Amari's unseen game left out.",
-          "observed": "Glass Cleaners offers Pending Expires Dec 4, 2026, 9:00 AM PST “Need a guard and a wing for the stretch run. Amari for both?” You get AL Amari Lindqvist F · MIN · 41.0 FPTS (1 unseen game left out) You give EK Ezra Kallio F · DEN · 34.4 FPTS DV Dario Venn G · POR · 45.6 FPTS (1 unseen game left out)",
+          "observed": "Glass Cleaners offers Pending Expires Dec 4, 2026, 9:00 AM PST “Need a guard and a wing for the stretch run. Amari for both?” You get AL Amari Lindqvist F · MIN · 45.3 FPTS (1 unseen game left out) You give EK Ezra Kallio F · DEN · 40.4 FPTS DV Dario Venn G · POR · 49.6 FPTS (1 unseen game left out)",
           "screenshot": "e3-01.jpg",
           "url_route": "#/trades"
         },
@@ -607,7 +621,7 @@
           "n": 3,
           "action": "In Propose a trade choose Glass Cleaners, tick Ezra Kallio (you give) and Amari Lindqvist (you get), and click Send offer.",
           "expected": "One outgoing offer, Ezra for Amari, pending.",
-          "observed": "Your offer to Glass Cleaners — Pending — Expires Dec 4, 2026, 12:00 PM PST — You get — AL — Amari Lindqvist — F · MIN · 41.0 FPTS — (1 unseen game left out) — You give — EK — Ezra Kallio — F · DEN · 34.4 FPTS — Cancel offer",
+          "observed": "Your offer to Glass Cleaners — Pending — Expires Dec 4, 2026, 12:00 PM PST — You get — AL — Amari Lindqvist — F · MIN · 45.3 FPTS — (1 unseen game left out) — You give — EK — Ezra Kallio — F · DEN · 40.4 FPTS — Cancel offer",
           "screenshot": "e3-03.jpg",
           "url_route": "#/trades/ft-glass-cleaners"
         },
@@ -615,7 +629,7 @@
           "n": 4,
           "action": "Infra applies Bram's acceptance by trade reference on Thursday at 10:00 am. Click Refresh, then open My Team.",
           "expected": "The offer is completed; Amari is on Ines's bench, locked for week 7 (he played Tuesday).",
-          "observed": "Bench — AL — Amari Lindqvist — F · MIN — @ LAC — Wed, Dec 2 7:30 PM PST — 3 — (2 left) — 41.0\t–\t🔒 Locked since Dec 1, 2026, 8:00 PM PST — Drop",
+          "observed": "Bench — AL — Amari Lindqvist — F · MIN — @ LAC — Wed, Dec 2 7:30 PM PST — 3 — (2 left) — 45.3\t–\t🔒 Locked since Dec 1, 2026, 8:00 PM PST — Drop",
           "screenshot": "e3-04.jpg",
           "url_route": "#/team"
         }
@@ -696,7 +710,7 @@
           "n": 4,
           "action": "Open Matchup.",
           "expected": "Week 7: both teams' starters and points from final games this week.",
-          "observed": "265.0 vs 235.3",
+          "observed": "260.5 vs 259.8",
           "screenshot": "w4-04.jpg",
           "url_route": "#/matchup"
         }
@@ -828,6 +842,30 @@
           "observed": "Document width 390 px",
           "screenshot": "m1-07.jpg",
           "url_route": "#/standings"
+        },
+        {
+          "n": 8,
+          "action": "At 390×844, scroll to the foot of the scoreboard and click Picture credits.",
+          "expected": "The footer link is in view at the foot of the page, without scrolling sideways, and opens the Picture credits page with every club photograph.",
+          "observed": "Link at x 151–243 px, y 798 px; Picture credits",
+          "screenshot": "m1-08.jpg",
+          "url_route": "#/credits"
+        },
+        {
+          "n": 9,
+          "action": "At 1360 px, open Standings and click Picture credits in the footer.",
+          "expected": "The footer link is in view at the foot of the page and opens the Picture credits page.",
+          "observed": "Link at x 530 px; Picture credits",
+          "screenshot": "m1-09.jpg",
+          "url_route": "#/credits"
+        },
+        {
+          "n": 10,
+          "action": "At 800 px, open Standings and click Picture credits in the footer.",
+          "expected": "The footer link is in view at the foot of the page and opens the Picture credits page.",
+          "observed": "Link at x 490 px; Picture credits",
+          "screenshot": "m1-10.jpg",
+          "url_route": "#/credits"
         }
       ]
     },
@@ -914,7 +952,7 @@
           "n": 1,
           "action": "Open each of the 27 routes through the page.",
           "expected": "Each shows its own page with no broken state, every visible control responds, and the console stays clean.",
-          "observed": "27 routes; dead controls: none; pictures not loaded: none; 369 distinct page links found",
+          "observed": "27 routes; dead controls: none; pictures not loaded: none; 402 distinct page links found",
           "screenshot": null,
           "url_route": "#/credits"
         },
@@ -946,7 +984,7 @@
           "n": 5,
           "action": "Open Players › All players, then page 4; open Notices, then its last page.",
           "expected": "Each list says how many it shows of how many there are, and its page links reach every record.",
-          "observed": "Players: Showing 1–50 of 390 players → Showing 351–390 of 390 players; Notices: Showing 1–50 of 210 notices → Showing 201–210 of 210 notices",
+          "observed": "Players: Showing 1–50 of 390 players → Showing 351–390 of 390 players; Notices: Showing 1–50 of 217 notices → Showing 201–217 of 217 notices",
           "screenshot": "p4-05.jpg",
           "url_route": "#/notices/5"
         },
@@ -1054,7 +1092,7 @@
           "n": 1,
           "action": "On My Team move Rafe Castellan from the bench to F1.",
           "expected": "Rafe Castellan is in F1 and Tobias Oyelaran is on the bench.",
-          "observed": "F1 — RC — Rafe Castellan — G/F · MEM — @ PHI — Tue, Dec 1 4:00 PM PST — 3\t18.7\t0.0\tLocks Dec 1, 2026, 4:00 PM PST — Move to… — Bench — G1 — G2 — F2 — UTIL1 — UTIL2 — Move | Bench — TO — Tobias Oyelaran — F · NOP — @ SAC — Mon, Nov 30 7:00 PM PST — 2\t38.7\t–\tLocks Nov 30, 2026, 7:00 PM PST — Move to… — F1 — F2 — UTIL1 — UTIL2 — Move — Drop",
+          "observed": "F1 — RC — Rafe Castellan — G/F · MEM — @ PHI — Tue, Dec 1 4:00 PM PST — 3\t19.9\t0.0\tLocks Dec 1, 2026, 4:00 PM PST — Move to… — Bench — G1 — G2 — F2 — UTIL1 — UTIL2 — Move | Bench — TO — Tobias Oyelaran — F · NOP — @ SAC — Mon, Nov 30 7:00 PM PST — 2\t48.6\t–\tLocks Nov 30, 2026, 7:00 PM PST — Move to… — F1 — F2 — UTIL1 — UTIL2 — Move — Drop",
           "screenshot": "core-w4-01.jpg",
           "url_route": "#/team"
         },
@@ -1062,7 +1100,7 @@
           "n": 2,
           "action": "Reload the page.",
           "expected": "The same result is still shown.",
-          "observed": "F1 — RC — Rafe Castellan — G/F · MEM — @ PHI — Tue, Dec 1 4:00 PM PST — 3\t18.7\t0.0\tLocks Dec 1, 2026, 4:00 PM PST — Move to… — Bench — G1 — G2 — F2 — UTIL1 — UTIL2 — Move | Bench — TO — Tobias Oyelaran — F · NOP — @ SAC — Mon, Nov 30 7:00 PM PST — 2\t38.7\t–\tLocks Nov 30, 2026, 7:00 PM PST — Move to… — F1 — F2 — UTIL1 — UTIL2 — Move — Drop",
+          "observed": "F1 — RC — Rafe Castellan — G/F · MEM — @ PHI — Tue, Dec 1 4:00 PM PST — 3\t19.9\t0.0\tLocks Dec 1, 2026, 4:00 PM PST — Move to… — Bench — G1 — G2 — F2 — UTIL1 — UTIL2 — Move | Bench — TO — Tobias Oyelaran — F · NOP — @ SAC — Mon, Nov 30 7:00 PM PST — 2\t48.6\t–\tLocks Nov 30, 2026, 7:00 PM PST — Move to… — F1 — F2 — UTIL1 — UTIL2 — Move — Drop",
           "screenshot": "core-w4-02.jpg",
           "url_route": "#/team"
         }
@@ -1077,7 +1115,7 @@
           "n": 1,
           "action": "On Trades tick Gunnar Ilves (you give) and Dmitri Okoro (you get) with Glass Cleaners, and click Send offer.",
           "expected": "Your offers lists the pending offer.",
-          "observed": "Your offer to Glass Cleaners — Pending — Expires Dec 2, 2026, 12:00 PM PST — You get — DO — Dmitri Okoro — G/F · IND · 21.1 FPTS — You give — GI — Gunnar Ilves — C · NOP · 30.0 FPTS — Cancel offer",
+          "observed": "Your offer to Glass Cleaners — Pending — Expires Dec 2, 2026, 12:00 PM PST — You get — DO — Dmitri Okoro — G/F · IND · 22.0 FPTS — You give — GI — Gunnar Ilves — C · NOP · 36.3 FPTS — Cancel offer",
           "screenshot": "core-w5-01.jpg",
           "url_route": "#/trades"
         },
@@ -1085,7 +1123,7 @@
           "n": 2,
           "action": "Reload the page.",
           "expected": "The same result is still shown.",
-          "observed": "Your offer to Glass Cleaners — Pending — Expires Dec 2, 2026, 12:00 PM PST — You get — DO — Dmitri Okoro — G/F · IND · 21.1 FPTS — You give — GI — Gunnar Ilves — C · NOP · 30.0 FPTS — Cancel offer",
+          "observed": "Your offer to Glass Cleaners — Pending — Expires Dec 2, 2026, 12:00 PM PST — You get — DO — Dmitri Okoro — G/F · IND · 22.0 FPTS — You give — GI — Gunnar Ilves — C · NOP · 36.3 FPTS — Cancel offer",
           "screenshot": "core-w5-02.jpg",
           "url_route": "#/trades"
         }
@@ -1820,8 +1858,8 @@
     }
   ],
   "visible_scan": {
-    "states": 162,
-    "times_seen": 2381,
+    "states": 166,
+    "times_seen": 2593,
     "hits": []
   },
   "harness_lock_retries": 0,
@@ -1831,10 +1869,10 @@
     "planted_timeouts": 40
   },
   "passed": true,
-  "dead_controls": [],
   "cancelled_when_page_moved_on": {
-    "fetch": 6
+    "fetch": 10
   },
+  "dead_controls": [],
   "core_interactions": [
     {
       "workflow": "W1",
@@ -1863,19 +1901,19 @@
     {
       "workflow": "W4",
       "action": "On My Team move Rafe Castellan from the bench to F1.",
-      "visible_result": "F1 — RC — Rafe Castellan — G/F · MEM — @ PHI — Tue, Dec 1 4:00 PM PST — 3\t18.7\t0.0\tLocks Dec 1, 2026, 4:00 PM PST — Move to… — Bench — G1 — G2 — F2 — UTIL1 — UTIL2 — Move | Bench — TO — Tobias Oyelaran — F · NOP — @ SAC — Mon, Nov 30 7:00 PM PST — 2\t38.7\t–\tLocks Nov 30, 2026, 7:00 PM PST — Move to… — F1 — F2 — UTIL1 — UTIL2 — Move — Drop",
-      "after_reload": "F1 — RC — Rafe Castellan — G/F · MEM — @ PHI — Tue, Dec 1 4:00 PM PST — 3\t18.7\t0.0\tLocks Dec 1, 2026, 4:00 PM PST — Move to… — Bench — G1 — G2 — F2 — UTIL1 — UTIL2 — Move | Bench — TO — Tobias Oyelaran — F · NOP — @ SAC — Mon, Nov 30 7:00 PM PST — 2\t38.7\t–\tLocks Nov 30, 2026, 7:00 PM PST — Move to… — F1 — F2 — UTIL1 — UTIL2 — Move — Drop",
+      "visible_result": "F1 — RC — Rafe Castellan — G/F · MEM — @ PHI — Tue, Dec 1 4:00 PM PST — 3\t19.9\t0.0\tLocks Dec 1, 2026, 4:00 PM PST — Move to… — Bench — G1 — G2 — F2 — UTIL1 — UTIL2 — Move | Bench — TO — Tobias Oyelaran — F · NOP — @ SAC — Mon, Nov 30 7:00 PM PST — 2\t48.6\t–\tLocks Nov 30, 2026, 7:00 PM PST — Move to… — F1 — F2 — UTIL1 — UTIL2 — Move — Drop",
+      "after_reload": "F1 — RC — Rafe Castellan — G/F · MEM — @ PHI — Tue, Dec 1 4:00 PM PST — 3\t19.9\t0.0\tLocks Dec 1, 2026, 4:00 PM PST — Move to… — Bench — G1 — G2 — F2 — UTIL1 — UTIL2 — Move | Bench — TO — Tobias Oyelaran — F · NOP — @ SAC — Mon, Nov 30 7:00 PM PST — 2\t48.6\t–\tLocks Nov 30, 2026, 7:00 PM PST — Move to… — F1 — F2 — UTIL1 — UTIL2 — Move — Drop",
       "mcp_readback": "lineup.get F1 Rafe Castellan; bench includes Tobias Oyelaran",
       "passed": true
     },
     {
       "workflow": "W5",
       "action": "On Trades tick Gunnar Ilves (you give) and Dmitri Okoro (you get) with Glass Cleaners, and click Send offer.",
-      "visible_result": "Your offer to Glass Cleaners — Pending — Expires Dec 2, 2026, 12:00 PM PST — You get — DO — Dmitri Okoro — G/F · IND · 21.1 FPTS — You give — GI — Gunnar Ilves — C · NOP · 30.0 FPTS — Cancel offer",
-      "after_reload": "Your offer to Glass Cleaners — Pending — Expires Dec 2, 2026, 12:00 PM PST — You get — DO — Dmitri Okoro — G/F · IND · 21.1 FPTS — You give — GI — Gunnar Ilves — C · NOP · 30.0 FPTS — Cancel offer",
+      "visible_result": "Your offer to Glass Cleaners — Pending — Expires Dec 2, 2026, 12:00 PM PST — You get — DO — Dmitri Okoro — G/F · IND · 22.0 FPTS — You give — GI — Gunnar Ilves — C · NOP · 36.3 FPTS — Cancel offer",
+      "after_reload": "Your offer to Glass Cleaners — Pending — Expires Dec 2, 2026, 12:00 PM PST — You get — DO — Dmitri Okoro — G/F · IND · 22.0 FPTS — You give — GI — Gunnar Ilves — C · NOP · 36.3 FPTS — Cancel offer",
       "mcp_readback": "trades.list outgoing pending: Gunnar Ilves for Dmitri Okoro",
       "passed": true
     }
   ],
-  "finished_at": "2026-12-12T15:05:06.587Z"
+  "finished_at": "2026-12-14T10:05:14.117Z"
 }

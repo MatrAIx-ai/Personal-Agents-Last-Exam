@@ -56,7 +56,7 @@
   "app_package_commit": "343d0976e9be6803359f6e1a2be8ba610b66107e",
   "app_package_sha256": "74c06ab4a9125601a1d55d44740d62448be310fdac65ca64fb528739585e5cbe"
  },
- "top_level_describes": "package 9925354 (the submission of 2026-12-03); the current package is the last entry of revisions (2026-12-12), and current_interface below",
+ "top_level_describes": "package 9925354 (the submission of 2026-12-03); the current package is the last entry of revisions (2026-12-14), and current_interface below; the revision entries of 2026-12-12 and earlier are historical",
  "app_package_commit": "9925354cc3f03663d3066d2c42d8adfca9c266df",
  "app_package_sha256": "1cf26c4d4252ab7d9e58bb0d70b7714bd92d2f70aa146503403aa881c6fe25d2",
  "app_package_git_tree": "a4174a22a2e3e42559e5e061799349dc9ca6fcf3",
@@ -503,7 +503,12 @@
    "a league_dates record kind and the read tool tallyhorn.league.calendar (33 Agent tools), with a Calendar page",
    "the compact seed form (src/compact.cjs) so one env.load_seed request stays under the 2 MiB MCP line limit",
    "data/evaluation/league-events.json: the real results after the dataset clock",
-   "the default season of tallyhorn.league.get and tallyhorn.teams.get follows the clock"
+   "the default season of tallyhorn.league.get and tallyhorn.teams.get follows the clock",
+   "revision of 2026-12-14: team_records on every game read (each team's regular-season record as of the game), shown on Scores and the game page",
+   "revision of 2026-12-14: the injury field on tallyhorn.players.search (each player's latest injury update), so the Injuries page reads the report in one call",
+   "revision of 2026-12-14: a full synthetic injury report of 2,400 updates in the evaluation dataset, beyond the proposal's \"about 120\", as the re-review asked",
+   "revision of 2026-12-14: the compact seed form leaves out a game's team IDs, home venue and a final's period 4, and writes injury updates as arrays",
+   "revision of 2026-12-14: a footer with the Picture credits link on every page"
   ]
  },
  "not_claimed": [
@@ -555,14 +560,41 @@
     "reference-suite.node22.json",
     "the Node 18 runs"
    ]
+  },
+  {
+   "date": "2026-12-14",
+   "package": "0c07e5f2c7d6c4ae484ce82df47e1a51793ec8b6",
+   "package_sha256": "a3ff724f8702f3fdbe4a7eacd3d693a2be77a25e27a8dfd428f32b5a58548d5e",
+   "package_git_tree": "4f949e825b6666c12b2dad0f2b1dd41bec674029",
+   "answers": [
+    "https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/255#issuecomment-7690551072"
+   ],
+   "note": "re-review of 2026-12-14 (Small fixes): records as of the game (team_records on every game read; Scores and the game page; opening night of 2025-26 shows the Thunder 1-0 and the Rockets 0-1); a full synthetic injury report (no limit of three; 2,400 synthetic updates, 59 players on 26 teams at the clock, 19 teams listing two or more); players.search gives each player's latest injury update; a Picture credits footer on every page; qualitative layout labels under one rule; the injuries pair measured at the dataset clock; no invented or stand-in wording on pages; the compact seed form extended (team IDs, home venue, a final's period 4, injury updates as arrays)",
+   "checks": {
+    "npm_test": "105/105 on Node v22.23.5 (business 49, clock-rule 46, dataset 10), in the tree and in a git archive of the commit",
+    "generated_files": "byte-identical rebuild in a git archive of the commit",
+    "public_verifier": "passed, 52 checks (public-runtime.node22.json)",
+    "walkthrough": "passed, 91 checks, 85 calls (mcp-walkthrough.node22.json)",
+    "dataset_demo": "passed, 102 checks, load request 1,915,724 bytes; seeds 1,904,352 (Ines) and 1,764,542 (Noa) bytes compact, under the 1,950,000-byte test (dataset-demo.node22.json)",
+    "coverage": "566 distinct dates in 24 of 24 months; 2,715 of 5,943 dated records real or mixed (45.7%; 74.3% at 17fe86c); 2,715 of 5,116 of the public kinds (53.1%); Noa 51.5% (coverage.json)",
+    "realism": "no problems on either seed",
+    "pictures": "ok: 30 club pictures, 769,563 bytes",
+    "browser": "passed, 141 checks over 105 steps in 26 sequences, installed Google Chrome 158.0.8127.108, Playwright 1.56.1, Node v22.23.5, on the package commit (evidence/report.json)",
+    "layout": "desktop 0.79 over 13 pairs, every pair at or above 0.50, scoreboard and player qualitative; phone 0.57, no pair qualitative (the committed layout README labels phone game qualitative in error: ESPN's phone box score's counted picture is the arena photograph, which Tallyhorn shows too); Tallyhorn's side measured on 2026-12-14 at the dataset clock (apps/tallyhorn/evidence/layout/)"
+   },
+   "not_regenerated": [
+    "base-runtime.json",
+    "reference-suite.node22.json",
+    "the Node 18 runs"
+   ]
   }
  ],
  "current_interface": {
-  "revision": "2026-12-12",
+  "revision": "2026-12-14",
   "operations": 33,
   "read": 18,
   "write": 15,
   "events": 9,
-  "note": "tallyhorn.league.calendar added; the default season of tallyhorn.league.get and tallyhorn.teams.get follows the clock"
+  "note": "tallyhorn.league.calendar added on 2026-12-12; since 2026-12-14 every game read has team_records (each team's regular-season record as of the game) and players.search gives each player's latest injury update (injury); both are additive"
  }
 }

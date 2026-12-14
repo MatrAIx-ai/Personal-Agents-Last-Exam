@@ -1,8 +1,8 @@
 # Tallyhorn 1.0.0: implementation and verification
 
-> **Status of this document.** Its sections describe package `9925354` unless a line says otherwise. Two revision sections follow at the end: the picture revision of 2026-12-05 (`912709b`), and the real-data revision of 2026-12-12, which moved the league to the real NBA. Where they disagree with the sections above (the league, the data and its provenance, the pictures, the tool count, the browser count, the layout scores), the last section is current.
+> **Status of this document.** Its sections describe package `9925354` unless a line says otherwise. Three revision sections follow at the end: the picture revision of 2026-12-05 (`912709b`), the real-data revision of 2026-12-12 (`17fe86c`), which moved the league to the real NBA, and the revision of 2026-12-14 (`0c07e5f`), which answers the re-review of that day. Where they disagree with the sections above (the league, the data and its provenance, the pictures, the tool count, the browser count, the layout scores, the real share), the last section is current, and the earlier figures are historical.
 >
-> **The package now under review** and its evidence table are in the last section, [Revision of 2026-12-12: the real NBA](#revision-of-2026-12-12-the-real-nba). The evidence table below is the one for `9925354`.
+> **The package now under review** and its evidence table are in the last section, [Revision of 2026-12-14: records as of the game, and a full injury report](#revision-of-2026-12-14-records-as-of-the-game-and-a-full-injury-report). The evidence table below is the one for `9925354`, and the one in the revision of 2026-12-12 is for `17fe86c`.
 
 Tallyhorn is a sports fan App for the NBA. Since the revision of 2026-12-12 its league, teams, arenas, seasons, schedule and scores are the real NBA's; its players and the account's records are synthetic (until then the league was an invented one, the Corvane League, which the sections above describe). It gives a personal agent:
 - live game state driven by events;
@@ -45,7 +45,7 @@ This document records implementation evidence; it claims no acceptance.
 
 ## Evidence
 
-This table is the evidence for `9925354`; the current package's table is in [Revision of 2026-12-12](#revision-of-2026-12-12-the-real-nba).
+This table is the evidence for `9925354` (historical); the current package's table is in [Revision of 2026-12-14](#revision-of-2026-12-14-records-as-of-the-game-and-a-full-injury-report).
 
 | Layer | Report | Result |
 | --- | --- | --- |
@@ -398,6 +398,8 @@ The picture revision (`912709b`) answers the GUI review at `d0afe30`: Commons ph
 
 ## Revision of 2026-12-12: the real NBA
 
+*Historical since 2026-12-14: this section describes package `17fe86c`; its real share (74.3%), injury report (at most three players at once), layout figures and evidence are superseded by the [revision of 2026-12-14](#revision-of-2026-12-14-records-as-of-the-game-and-a-full-injury-report).*
+
 This revision answers Chenngzz's implementation review of `1dc9534` ([comment](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/255#issuecomment-7550443983), 2026-12-09) and follows the data plan she agreed on 2026-12-12 ([comment](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/255#issuecomment-7646992573)), with one exception that the reply asks her to accept: the players stay invented (below). The package commit is `17fe86c384e98e5233dde07446dfa7e5fbde2137`; this report and the evidence under [`tallyhorn/`](tallyhorn/index.json) are a docs-only commit on top of it. Where this section and the sections above disagree, this section is current. Before the push, an independent audit checked the package against the GUI standard, the evidence and dataset rules and every point of her reviews, and a second pass checked the fixes. Its findings are fixed, except the two listed under "Not claimed" below (the thin injury report and line scores before 2026-27).
 
 **What the review asked, and what changed.**
@@ -454,3 +456,76 @@ This revision answers Chenngzz's implementation review of `1dc9534` ([comment](h
 - A full injury report: it is thin (at most three players out at once), because injuries are synthetic and more of them would make synthetic records the majority.
 - Line scores before 2026-27: the snapshot has every game's quarter scores, but writing them into the seed for the earlier seasons would take one load request over the 2 MiB limit, so those games keep the final score only, as the proposal says.
 - A fantasy view of 2025-26: the fantasy league's rosters and lineups start at the 2026-27 draft (14 October 2026); the earlier claims, trades and weekly results are history only.
+
+## Revision of 2026-12-14: records as of the game, and a full injury report
+
+This revision answers Chenngzz's re-review of `6340e60` (package `17fe86c`), posted on 2026-12-14 ([comment](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/255#issuecomment-7690551072)). Its recommendation was "Small fixes", with two must-fix points and no should-fix point; it accepted the real data and the reason for keeping the players synthetic. The revision also applies the rules now asked of every PR: a Picture credits link in the page itself at every width, the qualitative label for layout pairs whose data differ, scores taken from the screen they are presented with, and no "invented" or "stand-in" wording on the pages. The package commit is `0c07e5f2c7d6c4ae484ce82df47e1a51793ec8b6`; this report and the evidence under [`tallyhorn/`](tallyhorn/index.json) are a docs-only commit on top of it. Where this section and the sections above disagree, this section is current; the figures above it for `17fe86c` and earlier packages are historical.
+
+**What the re-review asked, and what changed.**
+
+| Item | Status | What changed | Evidence |
+| --- | --- | --- | --- |
+| Must fix 1: past games show today's records (`gui/src/app.js:556-558`, `:569`) | Fixed | Every game read (`tallyhorn.games.list`, `tallyhorn.games.get`, the schedule in `tallyhorn.teams.get`) has a new field, `team_records`: both teams' regular-season wins and losses as of that game. A final includes the game; a scheduled, in-progress or postponed game shows the records before it. A play-in or playoff game shows the whole regular season before it, and its `season_id` names that season. Hidden games are left out unless `include_hidden`, as in the standings, so no record reveals a withheld result. Scores and the game page print this field instead of the season's standings as of now. The game page's standings rail is titled by what it shows: "Standings now" in a season, "Final 2025-26 standings" once that regular season is over. The field is additive; `tools.json` and the output contracts describe it | Business test "W1 records as of the game: opening night of 2025-26 ..." (the Thunder 1-0 and the Rockets 0-1 on `games.list`, `games.get` and the team schedule; the Thunder's schedule counting up to 64-18; a scheduled game; the 2025 Finals' Game 7 with 68-14 and 50-32; a hidden final); browser W1 step 5 (`#/scores/2025-10-21` and the game page); the two "never leaks" business tests, which compare every read, `team_records` included, across histories |
+| Must fix 2: the injury report is nearly empty | Fixed | The limit of three injured players at once is gone. `dev/dataset/injuries.cjs` simulates a league's injury report day by day from a fixed seed: during a season each team gets a new injury on about 6.6% of its days (times its own factor for the season), and lists at most five players at once. At the dataset clock `#/injuries` lists 59 players on 26 teams: 19 teams list two or more (12 two, 3 three, 1 four, 3 five), 7 one and 4 none; 49 are out and 10 questionable. Sampled at noon on each regular-season day of the window it lists 60 on average (28 to 76) on 25 teams (never fewer than 17), 18 of them listing two or more. The report mixes day-to-day knocks, illnesses, one-to-two-week, multi-week and long absences, season-ending injuries that end at the next camp, and off-season surgeries; the absences that ended run a median of 14 days (a quarter over 45). The 2,400 updates (121 before) stay synthetic with the reason the coverage report already gives, and stay consistent with the games: a player listed out has no stat line while out | Package README, Evaluation dataset, "Injuries"; [coverage.json](tallyhorn/coverage.json); realism and consistency checks (`tests/dataset.test.cjs`); browser W1B step 4 |
+| The 80% real share | Reported, below the default | Ines's real share is now 45.7% of dated records (2,715 of 5,943; 74.3% before), and 53.1% of the kinds a public source publishes (95.7% before); synthetic records outnumber real and mixed ones in 20 of 24 months. Noa's is 51.5% (90.7% before). The re-review called the 80% default advisory for this kind | [coverage.json](tallyhorn/coverage.json) |
+| Picture credits link at every width | Done | A footer under every page links Picture credits; the section tab links it too, but on a phone that tab is scrolled out of view | Browser M1: the footer link at 390×844, 800 px and 1360 px, each opening the credits page |
+| Qualitative labels | Done | Wirewalk's rule (#209): a pair is qualitative when its two sides show different data and that difference, not the layout, explains its lowest-agreeing rows. Content Tallyhorn has no source for (video, news, real players' photographs) counts as different data; a module Tallyhorn could fill from its own records counts as layout. Desktop `scoreboard` and `player` are qualitative (ESPN's highlight videos, headshots and news about real players, which Tallyhorn's synthetic players do not have); they stay in the averages. The committed layout README (`0c07e5f`) also labels the phone `game` pair qualitative, which is an error found on re-checking its pictures: ESPN's phone box score has no highlight video or headshot, and its counted picture is the arena photograph under Game Information, which Tallyhorn shows too, smaller. So that pair's lowest row (picture share 46%) is a layout difference, and the phone pair is not qualitative; the package README is to be corrected in a later package commit. | [layout README](../../apps/tallyhorn/evidence/layout/README.md#one-rule-for-the-qualitative-label) |
+| Scores from the screen | Done | The injuries pair is measured at the dataset clock, in the same run as every other pair, so each score is of the screen in its own picture (it was measured at 11 December 2025, when the dataset held three injured players) | Layout README, "What changed in the revision of 2026-12-14" |
+| Wording on pages | Done | No "invented" or "stand-in" on any page; the browser test's visible-text scan now checks every page state for them | Browser check "No page state calls its records or pictures invented or stand-ins" |
+
+**Other changes.**
+- **`tallyhorn.players.search`** gives each player's latest injury update (`injury`: status, note, expected return, update time), as `players.get` does. The Injuries page reads the whole report in one call instead of one `players.get` per player, and the team page's injuries rail likewise.
+- **The compact seed form** (`src/compact.cjs`) leaves out more of what is implied, so the larger report fits in one `env.load_seed` request: a game's team IDs when its ID names them, its scheduled venue when it is the home arena, a final's period when it is 4, and an injury update's field names (an array, its event ID being its ID). `plugin.cjs` counts records and object IDs on the expanded form, and seed validation checks the expanded injury update. Ines's seed is 1,904,352 bytes compact (1,877,010 before with 121 injury updates; Noa's 1,764,542), and a new dataset test keeps both seeds under 1,950,000 bytes.
+- **The asset catalog's picture description** said "a photograph for each invented club, of what the club is named after"; it now says each team's home arena, as the pictures are.
+
+**Layout, re-measured on Tallyhorn's side** (every page has the footer, so all 16 pairs; references unchanged):
+
+| Pair | Before this revision (2026-12-12) | This revision | Label |
+| --- | ---: | ---: | --- |
+| scoreboard | 0.83 | 0.83 | qualitative |
+| game | 0.79 | 0.79 | – |
+| standings | 0.90 | 0.90 | – |
+| schedule | 0.61 | 0.86 | – |
+| player | 0.53 | 0.55 | qualitative |
+| watch | 0.77 | 0.77 | – |
+| injuries | 0.89 (measured at 2025-12-11, 3 players) | 0.93 (at the dataset clock, 59 players) | – |
+| fantasy-team | 0.55 | 0.55 | – |
+| fantasy-players | 0.85 | 0.85 | – |
+| fantasy-claims | 0.87 | 0.87 | – |
+| fantasy-trade | 0.96 | 0.96 | – |
+| fantasy-matchup | 0.67 | 0.67 | – |
+| fantasy-standings | 0.76 | 0.76 | – |
+| **Desktop average, 13 pairs** | **0.77** | **0.79: pass** | |
+| scoreboard (phone) | 0.48 | 0.48 | – |
+| game (phone) | 0.87 | 0.87 | – (labelled qualitative in the committed layout README, in error; see below) |
+| standings (phone) | 0.37 | 0.37 | – |
+| **Phone average, 3 pairs** | **0.57** | **0.57: pass** | |
+
+Measured on 2026-12-14 between 09:15 and 09:18 UTC on the final page code and data, every pair in one run at the dataset clock, with Python 3.13.18, Playwright 1.56.0 and installed Google Chrome 158.0.8127.108; the references and the before facts are unchanged, and `layout_compare.py --no-report` reproduces the four comparison files byte for byte. `schedule` rose because Golden State now lists injured players, whose reports in the team page's rail read as a column of cards like ESPN's news rail; `player` rose because Dario Venn now has nine injury updates, whose notes widen his page's text.
+
+**Evidence for `0c07e5f`.**
+
+| Layer | Report | Result |
+| --- | --- | --- |
+| All package tests | `npm test` in `apps/tallyhorn`, in the working tree and in a `git archive` of the commit | 105/105 on Node v22.23.5 (business 49, clock-rule 46, dataset 10), both |
+| Generated files | `dev/build-contracts.cjs`, `dev/build-fixtures.cjs`, `dev/build-dataset.cjs` and `dev/build-contracts.cjs` again, in a `git archive` of the commit | every committed file byte-identical |
+| Public App verifier | [public-runtime.node22.json](tallyhorn/public-runtime.node22.json) | passed, 52 checks, on Node v22.23.5 |
+| Real-MCP walkthrough | [mcp-walkthrough.node22.json](tallyhorn/mcp-walkthrough.node22.json) | passed, 91 checks; the report holds the trace of its 85 calls |
+| Evaluation dataset over real MCP | [dataset-demo.node22.json](tallyhorn/dataset-demo.node22.json) | passed, 102 checks; one load request of 1,915,724 bytes, under the 2,097,152-byte line limit |
+| Dataset coverage | [coverage.json](tallyhorn/coverage.json) | 566 distinct dates in 24 of 24 months; 2,715 of 5,943 dated records real or mixed (45.7%), 2,715 of 5,116 of the public kinds (53.1%); Noa 51.5% |
+| Realism | `realism()` of `tests/realism.cjs` on both seeds (the dataset tests also run it, and check that each rule fires on a broken copy) | no problems on either seed |
+| Pictures | `node apps/tallyhorn/dev/check-pictures.cjs` | ok: 30 club pictures, 769,563 bytes, each with its Commons page, author and an allowed licence |
+| Web page in a browser | [evidence/README.md](tallyhorn/evidence/README.md), [evidence/report.json](tallyhorn/evidence/report.json) | passed, 141 checks over 105 steps in 26 sequences, in installed Google Chrome 158.0.8127.108 (Playwright 1.56.1) on Node v22.23.5, on the package commit (tree clean) |
+| Layout against ESPN | [layout README](../../apps/tallyhorn/evidence/layout/README.md) | Desktop 1360×900: pass, 0.79 over 13 pairs, every pair at or above 0.50; `scoreboard` and `player` qualitative. Phone 390×844: pass, 0.57 (`scoreboard` 0.48 and `standings` 0.37 as pairs, as before); no pair qualitative (the committed layout README's label on `game` is an error). Tallyhorn's side measured on 2026-12-14 at the dataset clock |
+
+**Timings** ([dataset-demo.node22.json](tallyhorn/dataset-demo.node22.json)): `validateSeed` on the full dataset took a median of 41.0 ms over five runs (at most 54.4 ms; the limit asked for is 250 ms). The 228 Agent calls over real MCP took a median of 370.4 ms, a 95th percentile of 392.5 ms and at most 430.2 ms; none took over 500 ms (load average 4.9 / 6.2 / 6.4, with other work running on the machine). The slowest read tool's median over five calls was `tallyhorn.players.search` at 390.4 ms, which now gives each player's latest injury update.
+
+**Package identity.** Commit `0c07e5f2c7d6c4ae484ce82df47e1a51793ec8b6`; SHA-256 `a3ff724f8702f3fdbe4a7eacd3d693a2be77a25e27a8dfd428f32b5a58548d5e`; git tree `4f949e825b6666c12b2dad0f2b1dd41bec674029`; 17,107,515 bytes in 184 files, of which 8,763,319 bytes are `data/` (the real snapshot and both seeds), 5,526,410 bytes the layout comparison and 769,563 bytes the 30 arena photographs.
+
+**Not run in this revision:** the Node 18 runs, the CI job reproduction, the independent base validator and the repository reference suite; `base-runtime.json` and `reference-suite.node22.json` still describe `9925354`. The runtime and the base are unchanged.
+
+**Commits.** The package commit `0c07e5f` changes only `apps/tallyhorn/`; this report and the evidence under [`tallyhorn/`](tallyhorn/index.json) are a docs-only commit on top of it. Before the package commit, a full browser run on the same working tree passed every step and failed only its last check, the console check, on one HTTP 403 "Business operation not permitted" during its first page load. `runtime/web/server.cjs` (line 101) answers so when the requested tool is not in its own `tools/list` answer, which is also what a failed `tools/list` call gives; the cause was not observed, and that step's screenshot shows the page loaded normally. One of the two complete runs on this code had it; the run on the commit, reported above, had none.
+
+**Not claimed:**
+- Real players, box scores or injury reports: the injury report is a simulation for the synthetic players, not any team's real report, and a team of 13 lists fewer players than ESPN's page shows for a real team of 15 to 18. The 80 named players of the fixtures' ten teams stay healthy from 6 November 2026 (the example requests and `examples/events.json` hold their lines), so those teams list fewer players at the clock than the others.
+- Line scores before 2026-27 and a fantasy view of 2025-26, as in the revision of 2026-12-12.
