@@ -20,7 +20,9 @@ Search for **Nutella**, open the 400 g jar and expand **Details** for the €4.0
 
 The launcher uses a disposable registry and persistent `.state` under the package by default. Override `STATE_DIR` or use a fresh `RUN_ID` for an independent run. The default run is `pantry`, profile `sandbox`. Set `PROFILE=scenario` with a fresh run to try the read-only view. Use the printed URL once per browser context before following direct links such as `/#/history/3017620422003` or `/#/watches`. Stop the local Host with Ctrl+C.
 
-The public Web Host serves local static assets. `gui/catalog.json` holds names, branch labels, terms and attribution. Prices, availability, alerts and history are fetched through the same four business tools on every reload. Only the review browser and the default evaluation catalogue are paired. Smaller replacement seeds are for MCP tests. There is no remote image loading, checkout or outbound delivery.
+The address remembers the catalogue sort, the shop, eligibility and price order on a product, and the My alerts filter. Try `/#/product/3017620422003?shop=carrefour&scope=eligible&sort=lowest` after opening a session. It shows the €4.05 Carrefour City observation in Nancy. Back, reload and a direct visit restore both the choices and the matching rows. A completed pause or resume returns to the saved alert. Opening an obsolete confirmation also shows the current alert without writing.
+
+The public Web Host serves local static assets. `gui/catalog.json` holds names, branch labels, terms summaries and photo credits. Individual observation URLs, location IDs, product records and shop policy links stay in the underlying data and [provenance files](data/SOURCES.md). Prices, availability, alerts and history are fetched through the same four business tools on every reload. Only the review browser and the default evaluation catalogue are paired. Smaller replacement seeds are for MCP tests. There is no remote image loading, checkout or outbound delivery.
 
 ## Run and verify
 

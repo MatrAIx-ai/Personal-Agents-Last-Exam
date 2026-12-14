@@ -96,9 +96,45 @@ async function exercise(browser, prepared, profile) {
       await ready(route,control);
       check('Direct link and reload open ' + route, true);
     }
+    async function expectTitle(label) {
+      const title=await page.title();
+      check('Browser title identifies '+label,title==='PriceWatch · '+label || title.startsWith('PriceWatch · '+label+' · '));
+    }
+    async function localListings(label) {
+      const links=await page.locator('main a[href]').evaluateAll(anchors=>anchors.map(a=>a.getAttribute('href')));
+      check(label+' keeps listings and shop terms local',
+        links.every(href=>href.startsWith('#/')||href==='https://creativecommons.org/licenses/by-sa/3.0/') &&
+        !/Price tag source|Current conditions|location[_ ]id|https?:\/\//i.test(await page.locator('main').textContent()));
+    }
+    // Compare both the selected controls and the actual rows on every visit.
+    async function restoreList(route, selector, next, nextRoute, backControl) {
+      const list=()=>page.evaluate(sel=>({
+        choices:[...document.querySelectorAll('main select')].map(box=>[box.id,box.value]),
+        rows:[...document.querySelectorAll(sel)].map(row=>row.textContent)
+      }),selector);
+      await ready(route);
+      const expected=await list();
+      assert.ok(expected.rows.length);
+      await click(next,nextRoute,backControl);
+      await page.goBack();
+      await ready(route);
+      assert.deepEqual(await list(),expected);
+      check('Back restores choices and rows for '+route,true);
+      await page.reload();
+      await ready(route);
+      assert.deepEqual(await list(),expected);
+      await page.goto('about:blank');
+      await page.goto(host.url+'/#/'+route);
+      await ready(route);
+      assert.deepEqual(await list(),expected);
+      check('Reload and a cold link restore choices and rows for '+route,true);
+    }
     async function shot(name, action, expected) {
+      // Avoid highlighting the control under the pointer on the previous page.
+      await page.mouse.move(0,0);
       const route = new URL(page.url()).hash;
-      assert.ok(!route || /^#\/[a-zA-Z0-9%_.:?/-]*$/.test(route), 'Capture business routes only');
+      assert.ok(!route || /^#\/[a-zA-Z0-9%_.:/-]+(?:\?(?:(?:shop|scope|sort|order|filter)=[a-z]+&?)+)?$/.test(route),
+        'Capture business routes only');
       await page.evaluate(async () => {
         // Pin the sticky masthead to the top of a full-document capture.
         window.scrollTo({top:0, left:0, behavior:'instant'});
@@ -180,6 +216,14 @@ async function exercise(browser, prepared, profile) {
     await page.locator('#order').selectOption({index:2});
     const names = await page.locator('.grid h2').allTextContents();
     check('Name sort lists Bonne Maman through Nutella',names[0].includes('Bonne Maman')&&names.at(-1).includes('Nutella'));
+    await page.goBack();
+    await ready('browse?order=price',card);
+    assert.deepEqual(await page.locator('.grid .from').allTextContents(),prices);
+    await page.goForward();
+    await ready('browse?order=name',card);
+    assert.deepEqual(await page.locator('.grid h2').allTextContents(),names);
+    check('Back and Forward between sort changes restore the corresponding order',true);
+    await restoreList('browse?order=name','.grid h2',card,productRoute,'history');
     await page.locator('.chip[href="#/browse/Creamy"]').click();
     await ready('browse/Creamy','product-3327272107259');
     await page.waitForFunction(()=>document.querySelectorAll('.grid .tile').length===1);
@@ -199,6 +243,7 @@ async function exercise(browser, prepared, profile) {
     await reopen('browse/Nutella',card);
     await ready(null, card);
     check('Search excludes unrelated products', !await by('product-3327272107259').isVisible());
+    check('One search result uses singular wording',(await page.locator('.shelf p').innerText()).startsWith('1 product ·'));
     await shot('02-search','Search for Nutella', 'The 400 g jar is present');
     await click(card, productRoute, 'history');
     await page.locator('#offers').waitFor();
@@ -208,8 +253,10 @@ async function exercise(browser, prepared, profile) {
     await first.locator('summary').click();
     await first.locator('.breakdown').waitFor();
     const breakdown = await first.innerText();
-    check('First offer shows item price, shipping, tax, discount and source',
-      ['Item','Shipping','Tax','Discount','Price tag source'].every(s=>breakdown.includes(s)));
+    check('First offer keeps the chain, branch, city, tax, discount and shop conditions',
+      ['Carrefour City','Nancy','Item','Shipping','Tax','Discount','Shop terms',
+        require('../data/market.json').sellers.find(s=>s.id==='carrefour').terms_summary].every(s=>breakdown.includes(s)));
+    await localListings('Offer breakdown');
     await shot('03-prices','Open the offer breakdown', 'Shop prices, terms and valid dates');
     await first.locator('summary').click();
     const n = await offers.count();
@@ -227,16 +274,33 @@ async function exercise(browser, prepared, profile) {
     const sorted = await page.locator('#offers .quote b').allTextContents();
     const nums = sorted.map(price=>Number(price.replace(/[^0-9.]/g,'')));
     check('Merchant quotes sort by price', nums.length>1 && nums.every((v,j)=>j===0||nums[j-1]<=v));
+    await page.locator('#shop').selectOption('carrefour');
+    await page.locator('#scope').selectOption('eligible');
+    const filteredRoute=productRoute+'?shop=carrefour&scope=eligible&sort=lowest';
+    await restoreList(filteredRoute,'#offers details','about','about/'+product,'prices');
+    check('All three product selectors restore the eligible Carrefour price',
+      await offers.count()===1 && (await first.innerText()).includes('€4.05'));
+    await shot('03b-filtered','Reopen a filtered product link','Carrefour, eligible only and lowest first still show the €4.05 jar');
+    await reopen(productRoute+'?shop=unknown&scope=bad&sort=bad','history');
+    check('Invalid selector values fall back to the unfiltered product list',
+      await offers.count()===n && await page.locator('#shop').inputValue()==='' &&
+      await page.locator('#scope').inputValue()==='all' && await page.locator('#sort').inputValue()==='recent');
     await click('about','about/'+product,'prices');
     await page.locator('#body a[href="#/sources"]').waitFor();
     await reopen('about/'+product,'prices');
+    await localListings('Product details');
     await page.locator('#body a[href="#/sources"]').click();
     await ready('sources');
     await page.locator('main a[href*="creativecommons.org"]').first().waitFor();
     await reopen('sources');
-    check('Product details link to photo credits, five product records and the license',
+    check('Five product images retain named credits and a license',
       await page.locator('main a[href*="creativecommons.org/licenses/by-sa/"]').count()===1 &&
-      await page.locator('main a[href*="world.openfoodfacts.org/product/"]').count()===photos.length);
+      await page.locator('main .mini').filter({hasText:'© Open Food Facts contributors'}).count()===photos.length);
+    await localListings('Photo credits');
+    await reopen('watch/missing');
+    await expectTitle('Page unavailable');
+    check('An unknown alert still shows a genuine unavailable page',
+      (await page.locator('main h1').innerText())==='This page is unavailable');
     await page.locator('header .explore').click();
     await ready('browse',card);
     await click('product-3327272107259','product/3327272107259','history');
@@ -295,7 +359,8 @@ async function exercise(browser, prepared, profile) {
     await page.setViewportSize(desktop);
     check('Price details stay expanded after a chart resize',
       await page.locator('#selected .breakdown').isVisible());
-    await shot('04-history','Inspect the earliest observation on the chart', 'The source and store terms are visible');
+    await localListings('Price history');
+    await shot('04-history','Inspect the earliest observation on the chart', 'The branch and shop conditions are visible');
     await page.locator('#shop').selectOption('carrefour');
     check('History filtered by shop agrees with the published prices', (await stats.innerText())
       .includes(dayLabel(quotes.filter(q=>q.seller_id==='carrefour'))));
@@ -380,15 +445,20 @@ async function exercise(browser, prepared, profile) {
     check('Paused-only filter hides the active alert',!await by('watch-'+id).isVisible());
     await page.locator('#filter').selectOption('active');
     check('Active-only filter finds the new alert',await by('watch-'+id).isVisible());
+    check('A single available offer uses the singular match label',
+      (await by('watch-'+id).locator('small').innerText())==='Active · 1 current match');
+    await restoreList('watches?filter=active','#list .watchrow','watch-'+id,detail,'target');
     await page.locator('#filter').selectOption('');
     await shot('08-watches','Open the watch list', 'The saved watch is linked');
     await click('watch-'+id,detail,'target');
     await reopen(detail,'target');
+    await expectTitle('Alert details');
     await target('€5.00');
     check('Saved watch opens after reload and direct navigation', true);
 
     await click('edit','edit/'+id,'ceiling');
     await reopen('edit/'+id,'ceiling');
+    await expectTitle('Edit price alert');
     await page.locator('#variant').selectOption('3327272107259');
     check('Changing the package updates the preview to 454 g',
       (await page.locator('#itemHeading').innerText()).includes('454 g'));
@@ -411,8 +481,28 @@ async function exercise(browser, prepared, profile) {
       edited.candidates.some(c=>c.id===old.id && c.effective_status==='withdrawn')));
     await shot('10-edited','Save the new target','The same watch now has the new price and prior history');
 
-    await click('pause','pause/'+id,'confirm');
-    await reopen('pause/'+id,'confirm');
+    async function openConfirmation(mode){
+      await reopen(mode+'/'+id,'confirm');
+      await expectTitle(mode==='pause'?'Pause alert':'Resume alert');
+      await page.getByText('Cancel',{exact:true}).click();
+      await ready(detail,mode);
+      await click(mode,mode+'/'+id,'confirm');
+    }
+    async function afterConfirmation(mode,control,committed){
+      await page.goBack();
+      await ready(detail,control);
+      await expectTitle('Alert details');
+      check('Back after '+mode+' returns to the saved alert',
+        !await by('confirm').isVisible() && await by('target').isVisible() &&
+        (await page.locator('main .pill').innerText()).toLowerCase()===committed.watch.state);
+      // Old bookmarked confirmations and an alert changed in another tab use the same guard.
+      await page.goto('about:blank');
+      await page.goto(host.url+'/#/'+mode+'/'+id);
+      await ready(detail,control);
+      assert.deepEqual(await readWatch(),committed);
+      check('Obsolete '+mode+' link opens current details without another mutation',!await by('confirm').isVisible());
+    }
+    await openConfirmation('pause');
     await shot('11-pause','Open pause confirmation','Review the watch before pausing');
     await submit('confirm','committed');
     await ready(detail,'resume');
@@ -421,8 +511,8 @@ async function exercise(browser, prepared, profile) {
       current(edited).length>0 && current(edited).every(old=>paused.candidates.some(c=>c.id===old.id && c.effective_status==='withdrawn')));
     check('Paused page has no active offer rows', !await by('candidate').isVisible());
     await shot('12-paused','Confirm pause','The watch can resume and its old offers are inactive');
-    await click('resume','resume/'+id,'confirm');
-    await reopen('resume/'+id,'confirm');
+    await afterConfirmation('pause','resume',paused);
+    await openConfirmation('resume');
     await shot('13-resume','Open resume confirmation','The updated ceiling remains visible');
     await submit('confirm','committed');
     await ready(detail,'pause');
@@ -431,6 +521,7 @@ async function exercise(browser, prepared, profile) {
       resumed.watch.activation_id!==edited.watch.activation_id && resumed.watch.watch_revision===edited.watch.watch_revision &&
       current(resumed).length>0 && current(resumed).every(c=>!paused.candidates.some(old=>old.id===c.id)));
     await shot('14-resumed','Confirm resume','Current offers appear under a new activation');
+    await afterConfirmation('resume','pause',resumed);
 
     await click('edit','edit/'+id,'ceiling');
     await by('ceiling').fill('4.75');

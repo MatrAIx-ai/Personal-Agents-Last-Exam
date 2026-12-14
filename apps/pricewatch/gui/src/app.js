@@ -9,8 +9,30 @@ const stamp=(d,withTime=false)=>new Date(d).toLocaleString('en-GB',{day:'numeric
   ...(withTime?{hour:'2-digit',minute:'2-digit'}:{}),timeZone:'Europe/Paris'});
 const link=(to,label,id='',cls='')=>`<a href="#/${escape(to)}" class="${cls}" data-testid="${escape(id)}">${escape(label)}</a>`;
 const outside=(url,label)=>`<a target="_blank" rel="noreferrer noopener" href="${escape(url)}">${escape(label)} ↗</a>`;
-const route=()=>location.hash.slice(2).split('/').map(v=>{try{return decodeURIComponent(v);}catch{return '';}});
+const countLabel=(n,one,many=one+'s')=>n+' '+(n===1?one:many);
+const routePath=()=>location.hash.slice(2).split('?')[0];
+const route=()=>routePath().split('/').map(v=>{try{return decodeURIComponent(v);}catch{return '';}});
 const navigate=hash=>{if(location.hash==='#/'+hash)render();else location.hash='/'+hash;};
+// Store only public list choices in the fragment. Search terms are encoded separately.
+function bindList(ids,draw){
+  const params=new URLSearchParams(location.hash.split('?')[1]);
+  const controls=ids.map(id=>$('#'+id));
+  function change(){
+    const next=new URLSearchParams();
+    for(const box of controls)if(box.selectedIndex>0)next.set(box.id,box.value);
+    const hash=routePath()+(next.toString()?'?'+next:'');
+    history.pushState(null,'','#/'+hash);
+    main.dataset.route=hash;
+    draw();
+  }
+  for(const box of controls){
+    const choice=params.get(box.id);
+    box.selectedIndex=0;
+    if([...box.options].some(o=>o.value===choice))box.value=choice;
+    box.onchange=change;
+  }
+  draw();
+}
 let csrf,catalog,canWrite,view,sequence=0,pending=false;
 const product=id=>catalog.products.find(p=>p.gtin===id);
 const shop=id=>catalog.sellers.find(s=>s.id===id);
@@ -79,15 +101,15 @@ function browse(q=''){
     return `<article class="tile">
       <a href="#/product/${p.gtin}" data-testid="product-${p.gtin}">
         ${image(p)}<h2>${escape(name(p))} · ${p.grams} g</h2>
-        <p>${forItem(p).length} price observations</p>
+        <p>${countLabel(forItem(p).length,'price observation')}</p>
         <div class="from">${best?'From':'Last seen'} <strong>${money((best||latest).total_minor)}</strong></div>
         <span class="btn dark">Compare prices</span>
       </a></article>`;
   };
   main.innerHTML=crumbs()+`<h1>${q?'Results for “'+escape(q)+'”':'Peanut butter & spreads'}</h1>
-    <div class="shelf"><div><p>${rows.length} products · Prices observed in France</p><div class="filters">
+    <div class="shelf"><div><p>${countLabel(rows.length,'product')} · Prices observed in France</p><div class="filters">
     ${['','Peanut','Hazelnut','Creamy','Crunchy'].map(f=>link('browse'+(f?'/'+f:''),f||'All spreads','','chip '+(q===f?'chosen':''))).join('')}</div></div>
-    <label>Sort by <select id="order"><option>Featured</option><option>Lowest price</option><option>Product name</option></select></label></div>
+    <label>Sort by <select id="order"><option value="featured">Featured</option><option value="price">Lowest price</option><option value="name">Product name</option></select></label></div>
     <section class="grid"></section>`;
   const update=()=>{
     const sort=$('#order').selectedIndex;
@@ -95,7 +117,7 @@ function browse(q=''){
     $('.grid').innerHTML=[...rows].sort((a,b)=>sort===1?best(a)-best(b):sort===2?name(a).localeCompare(name(b)):0).map(card).join('')||
       '<p>No matching products. <a href="#/browse">Browse all spreads</a></p>';
   };
-  $('#order').onchange=update;update();
+  bindList(['order'],update);
 }
 function tabs(p,on){
   return `<nav class="tabs">${[['product','Prices','prices'],['history','Price history','history'],['about','Product details','about']]
@@ -110,13 +132,13 @@ function productPage(p,on){
   main.innerHTML=crumbs(p.display_name_en)+`<section class="hero">
     <div class="photo">${image(p,'big')}</div>
     <div class="description"><h1>${escape(name(p))} (${p.grams} g)</h1>
-    <b class="tag">${quotes.length} prices</b> <span>One jar · In store</span>
+    <b class="tag">${countLabel(quotes.length,'price')}</b> <span>One jar · In store</span>
     <p>${best?'Lowest matching price':'Last observed price'} <strong>${money((best||quotes[0]).total_minor)}</strong></p>
     ${alertCTA(p)}<p class="fine">Seen ${stamp((best||quotes[0]).valid_from)} · Includes tax</p></div>
   </section>${tabs(p,on)}<section id="body"></section>`;
   if(on==='about'){
     $('#body').innerHTML=`<h2>Product details</h2><p>${escape(p.name)} · ${p.pack_count} × ${p.grams} g</p>
-      <p>${outside(p.product_url,'Open Food Facts product record')}</p><p>${escape(p.credit.split('Display image')[0])} ${link('sources','Photo credits')}</p>
+      <p>${escape(p.credit)} ${link('sources','Photo credits')}</p>
       <h2>Other spreads</h2><div class="filters">${different.map(s=>link('product/'+s.gtin,name(s),'','chip')).join('')}</div>`;
     return;
   }
@@ -124,8 +146,8 @@ function productPage(p,on){
   $('#body').innerHTML=`<h2>Compare prices and shops</h2>
     <p class="fine">Store labels as of ${stamp(view.now)}. Recent prices have a 45-day alert window. Check the store for today’s price.</p>
     <div class="filters"><select aria-label="Filter by shop" id="shop">${shops(quotes)}</select>
-    <select aria-label="Which prices" id="scope"><option>All observations</option><option>Eligible now</option><option>Conditional prices</option></select>
-    <select id="sort" aria-label="Order prices"><option>Recent first</option><option>Lowest first</option></select></div>
+    <select aria-label="Which prices" id="scope"><option value="all">All observations</option><option value="eligible">Eligible now</option><option value="conditional">Conditional prices</option></select>
+    <select id="sort" aria-label="Order prices"><option value="recent">Recent first</option><option value="lowest">Lowest first</option></select></div>
     <section id="offers"></section>`;
   let limit=8;
   function draw(){
@@ -137,8 +159,7 @@ function productPage(p,on){
       '<p>No matching prices. Try a different shop or price filter.</p>';
     if($('#more'))$('#more').onclick=()=>{limit+=8;draw();};
   }
-  for(const item of ['#shop','#scope','#sort'])$(item).onchange=()=>{limit=8;draw();};
-  draw();
+  bindList(['shop','scope','sort'],()=>{limit=8;draw();});
 }
 function shops(rows){
   return '<option value="">All shops</option>'+catalog.sellers.filter(s=>rows.some(q=>q.seller_id===s.id))
@@ -149,7 +170,7 @@ function offerRow(q){
   const terms=shop(q.seller_id);
   const type=({QUANTITY:'Multi-buy',LOYALTY_PROGRAM:'Members only',SALE:'Sale'})[discount]||'Conditions apply';
   const status=isMatch(q)?'Eligible':q.eligibility!=='eligible'?type:'Past price';
-  const isPublic=/^https:\/\/prices\.openfoodfacts\.org\/api\/v1\/prices\/[0-9]+$/.test(q.product_url);
+  const isPublic=Object.hasOwn(catalog.locations,q.source_id);
   const discountText=discounted && !q.eligible_discount_minor
     ?'included in the tag (amount unavailable)':money(q.eligible_discount_minor);
   return `<details class="offer"><summary>
@@ -160,8 +181,8 @@ function offerRow(q){
     <div class="breakdown"><div><h3>${discount==='QUANTITY'?'Per jar with multi-buy':'One jar'}</h3>Item ${money(q.item_total_minor)} · Shipping ${money(q.shipping_minor)} · Tax ${isPublic?'included':money(q.tax_minor)} · Discount ${discountText}
     <p><strong>${isMatch(q)?'Eligible total':'Observed total'} ${money(q.total_minor)}</strong> · ${q.eligibility==='eligible'?'Standard terms':'Excluded from matches. '+type}</p>
     <p>${q.effective_status==='expired'?'Past observation':q.effective_status==='available'?'Price window ends '+stamp(q.valid_until,true)+' Paris time':'No longer offered'}</p>
-    ${isPublic?outside(q.product_url,'Price tag source'):''}</div>
-    <div><h3>Shop terms</h3>${escape(terms?.terms_summary)}<p>${terms?outside(terms.terms_url,'Current conditions'):''}</p></div></div></details>`;
+    </div>
+    <div><h3>Shop terms</h3>${escape(terms?.terms_summary)}</div></div></details>`;
 }
 
 function historyPanel(p,quotes){
@@ -190,7 +211,7 @@ function historyPanel(p,quotes){
     const low=Math.min(...values), high=Math.max(...values);
     const observed=points.at(-1);
     $('#stats').innerHTML=`<div><small>Last reported · ${stamp(observed.valid_from)}</small><h2>${money(observed.total_minor)}</h2>${escape(place(observed))}</div>
-      <div><small>Price range · ${points.length} observed days</small><h2>${money(low)} – ${money(high)}</h2>${link('product/'+p.gtin,'Compare all prices')}</div>`;
+      <div><small>Price range · ${countLabel(points.length,'observed day')}</small><h2>${money(low)} – ${money(high)}</h2>${link('product/'+p.gtin,'Compare all prices')}</div>`;
     let index=points.length-1,shown=-1;
     function plot(){
       const ratio=window.devicePixelRatio||1,w=canvas.clientWidth,h=canvas.clientHeight;
@@ -239,11 +260,11 @@ function watchList(){
       const p=product(w.criteria.product_family_id);
       return `<a class="watchrow" href="#/watch/${escape(w.id)}" data-testid="watch-${escape(w.id)}">
         ${image(p,'small')}<div><h3>${escape(name(p))} · ${w.criteria.pack_amount} ${escape(w.criteria.pack_unit)}</h3>
-        <small>${current(w)} · ${w.available_candidate_count} current matches</small></div>
+        <small>${current(w)} · ${countLabel(w.available_candidate_count,'current match','current matches')}</small></div>
         <strong>${money(w.criteria.ceiling_minor)} <span>›</span></strong></a>`;
     }).join('')||'<p>No alerts in this view.</p>';
   };
-  $('#filter').onchange=update;update();
+  bindList(['filter'],update);
 }
 function heading(p){
   return `<div class="mini">${image(p,'small')}<div><h2>${escape(name(p))}</h2><p>One ${p.grams} g jar · In store</p></div></div>`;
@@ -315,7 +336,13 @@ function changePage(p,w,mode){
     try{
       const r=await call('watch.upsert',{...body,request_id:retry.request_id});
       if(currentPath!==location.hash)return;
-      if(r.status==='committed'){navigate('watch/'+r.watch_id);return;}
+      if(r.status==='committed'){
+        const destination='watch/'+encodeURIComponent(r.watch_id);
+        // A completed confirmation must not be offered again by Back.
+        if(confirm)location.replace('#/'+destination);
+        else navigate(destination);
+        return;
+      }
       showError(r.status==='stale_version'?'This alert changed elsewhere. Refresh to load the latest version before saving.':'Your alert was not saved. Check your selection and refresh.');
     }catch{showError('Could not confirm this change. Retry with the same settings or refresh to check your alerts.');}
     finally{button.disabled=false;pending=false;}
@@ -331,24 +358,39 @@ async function render(){
     view=snapshot;
     let [page,id]=route();page=page||'browse';
     const p=product(id),w=view.detail?.watch;
+    const watched=w&&product(w.criteria.product_family_id);
+    // A bookmark or another client may still point at an obsolete confirmation.
+    if(watched&&((page==='pause'&&w.state==='paused')||(page==='resume'&&w.state==='active'))){
+      page='watch';
+      history.replaceState(null,'','#/watch/'+encodeURIComponent(w.id));
+    }
     if(page!=='browse')search.value='';
-    document.title='PriceWatch · '+(p?name(p):page==='watches'?'My alerts':'Compare prices');
+    const labels={browse:'Compare prices',watches:'My alerts',watch:'Alert details',alert:'Create a price alert',
+      edit:'Edit price alert',pause:'Pause alert',resume:'Resume alert',sources:'Prices and photographs',
+      history:'Price history',about:'Product details'};
+    let title=labels[page];
+    const item=watched||(page!=='browse'&&p);
+    if(item)title=title?title+' · '+name(item):name(item);
     if(page==='browse')browse(id);
     else if(p&&forItem(p).length&&['product','history','about'].includes(page))productPage(p,page);
     else if(page==='watches')watchList();
-    else if(w&&page==='watch'&&product(w.criteria.product_family_id))detailPage(product(w.criteria.product_family_id),view.detail);
+    else if(watched&&page==='watch')detailPage(watched,view.detail);
     else if(canWrite&&page==='alert'&&p&&forItem(p).length)changePage(p,null,'alert');
-    else if(canWrite&&w&&product(w.criteria.product_family_id)&&
-      (page==='edit'||page===(w.state==='paused'?'resume':'pause')))changePage(product(w.criteria.product_family_id),w,page);
+    else if(canWrite&&watched&&
+      (page==='edit'||page===(w.state==='paused'?'resume':'pause')))changePage(watched,w,page);
     else if(page==='sources'){
       main.innerHTML=`<h1>Prices and photographs</h1><p>French shelf prices reported to Open Prices. The comparison uses dated observations and a 45-day alert window for recent prices. Stores do not guarantee availability. Private alerts stay on this device’s local service.</p>
       <p>Product photographs © Open Food Facts contributors · ${outside('https://creativecommons.org/licenses/by-sa/3.0/','CC BY-SA 3.0')}. Package artwork and trademarks belong to their owners.</p>
-      ${catalog.products.map(i=>`<article class="mini">${image(i,'small')}<div>${escape(i.credit.split('Display image')[0])} ${outside(i.product_url,'Source')}</div></article>`).join('')}`;
-    }else main.innerHTML=`<h1>This page is unavailable</h1>${link('watches','My alerts')} · ${link('browse','Browse products')}`;
+      ${catalog.products.map(i=>`<article class="mini">${image(i,'small')}<div>${escape(i.credit)}</div></article>`).join('')}`;
+    }else{
+      title='Page unavailable';
+      main.innerHTML=`<h1>This page is unavailable</h1>${link('watches','My alerts')} · ${link('browse','Browse products')}`;
+    }
+    document.title='PriceWatch · '+title;
     window.scrollTo(0,0);
     main.dataset.route=location.hash.slice(2);
     main.dataset.ready='true';
-  }catch{if(seq===sequence){main.replaceChildren();showError('We couldn’t load your prices. Refresh to try again.');}}
+  }catch{if(seq===sequence){document.title='PriceWatch · Load error';main.replaceChildren();showError('We couldn’t load your prices. Refresh to try again.');}}
   finally{if(seq===sequence){main.removeAttribute('inert');main.removeAttribute('aria-busy');}}
 }
 async function start(){

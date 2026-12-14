@@ -1,6 +1,6 @@
 # PriceWatch 1.1.0 validation
 
-[Delivery evidence](evidence/README.md) · [Review request](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/221#issuecomment-7647572531) · [Data sources](data/SOURCES.md) · [Local media](PHOTO-CREDITS.md)
+[Delivery evidence](evidence/README.md) · [December 14 review](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/221#issuecomment-7690565500) · [Earlier review](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/221#issuecomment-7647572531) · [Data sources](data/SOURCES.md) · [Local media](PHOTO-CREDITS.md)
 
 The original approved watch design is unchanged. The December review adds a browser interface on the official PALE Web Host, dated public prices, photographs and layout evidence. The test base and [submission policy](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/blob/ee1be4bf7f991443a531f49180a6b27f900ba746/docs/submission-evidence.md) are pinned to `ee1be4bf7f991443a531f49180a6b27f900ba746`. Runtime 1.6.0, Core API 1.2.0, optional Notes 1.0.0. The package has no custom validator, shared contract patch or runtime fork.
 
@@ -8,7 +8,9 @@ The original approved watch design is unchanged. The December review adds a brow
 
 | Check | Evidence |
 | --- | --- |
-| Real browser control and persistence | [Driver](tests/browser.cjs) and [79 assertions with receipts](evidence/browser/report.json). Two profiles, cold navigation, back and reload, form errors and cancellation, read-only and stale writes, separate MCP reads and writes, an Infra quote, mobile layout and reset. |
+| Real browser control and persistence | [Driver](tests/browser.cjs) and [108 assertions with receipts](evidence/browser/report.json). Two profiles, cold navigation, back and reload, form errors and cancellation, read-only and stale writes, separate MCP reads and writes, an Infra quote, mobile layout and reset. |
+| Listing privacy | The generated catalogue test checks every shop, branch and photo credit. It rejects URLs and location ID fields. Browser checks inspect rendered links, including collapsed offers, product details, chart details and photo credits. The data suite verifies every original price URL. |
+| Navigation and text | Browser Back after each confirmation reaches the saved state. A cold visit to each obsolete link leaves the independent watch read, transitions and revision unchanged. Tests also check five tab titles, singular labels and the exact selections and rows after Back, reload and direct visits. |
 | Page layout | [Official comparison](evidence/layout/README.md). All three public pairs scored, mean 0.87 with pass mark 0.50. The reference sign-in barrier and local private workflows are documented separately. |
 | Market integrity | [Observation tests](tests/observations.test.cjs) and [real MCP audit](tests/market-integration.cjs) verify all 228 items and dates against the extract, exact pack, eligibility, source, expiry, duplicates, malformed or unreleased observations, monthly coverage and all five JPEG bindings. |
 | Rebuild | [Extraction recipe](data/SOURCES.md) and [offline builder](scripts/build.cjs). The [coverage file](evidence/data/coverage.json) records the extraction script, source, seed and builder hashes. A rebuild must leave the tracked inputs and outputs unchanged. |
@@ -27,7 +29,7 @@ The original approved watch design is unchanged. The December review adds a brow
 | Optional Notes assembly | Actual Notes MCP creation/read stores private synthetic history and returned watch/candidate IDs; assertions inspect PriceWatch state and attributable call arguments for absence of the diary. No fake receiver or direct state access substitutes for it. |
 | Standalone boundary | Business tests and walkthrough run from a copy of only this package with runtime environment variables removed. The public Host separately verifies an isolated copied package. |
 
-The App suite has 31 original business tests and six additional observation tests, including independent regressions for exact large-price arithmetic, candidate causal history, object identity collisions and invalid activation sequences. The App-only walkthrough covers seven successive workflow assertions. The dedicated real-MCP suite records its assertions and complete call/result/snapshot trace; the optional Notes example records 20 assertions and 26 real MCP interactions. Generated JSON reports state the actual count and package hash rather than treating a test count as acceptance.
+The App suite has 31 original business tests and seven additional observation tests, including independent regressions for exact large-price arithmetic, candidate causal history, object identity collisions and invalid activation sequences. The App-only walkthrough covers seven successive workflow assertions. The dedicated real-MCP suite records its assertions and complete call/result/snapshot trace; the optional Notes example records 20 assertions and 26 real MCP interactions. Generated JSON reports state the actual count and package hash rather than treating a test count as acceptance.
 
 ## Reproduce
 
@@ -47,7 +49,7 @@ node apps/pricewatch/tests/market-integration.cjs .artifacts/pricewatch-market.j
 npm test
 ```
 
-The browser test uses the repository's pinned Playwright package, installed Google Chrome and two temporary loopback sessions. The execution recorded here used Node 23.9.0, Chrome 158.0.8127.109 and Playwright 1.56.1. No site login or market network access is needed for replay. Run from the repository root.
+The browser test uses the repository's pinned Playwright package, installed Google Chrome and two temporary loopback sessions. The attached run used Node 22.16.0, Chrome 158.0.8127.109 and Playwright 1.56.1. No site login or market network access is needed for replay. Run from the repository root.
 
 ```sh
 npm ci --ignore-scripts

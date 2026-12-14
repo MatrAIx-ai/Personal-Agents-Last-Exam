@@ -74,8 +74,14 @@ const dataset={...require('../fixtures/history-bundle.json').dataset,dataset_id:
   expected_counts:{records:count,assets:products.length},review:{status:'pending',reviewer:null,notes:'Independent provenance review pending.'}};
 write('contribution/dataset.json',dataset);
 // Only public display metadata. Prices, candidates and alert state always come from the live tools.
-write('gui/catalog.json',{products:market.products.map(p=>({...p,credit:photoSources.find(s=>s.source_id==='off-front-'+p.gtin).description})),
-  sellers:market.sellers,locations:Object.fromEntries(market.quotes.map(q=>['op-'+q.id,[q.city,q.branch,q.discount_type,q.discounted]]))});
+write('gui/catalog.json',{
+  products:market.products.map(({gtin,name,brand,display_name_en,grams,pack_count})=>({
+    gtin,name,brand,display_name_en,grams,pack_count,
+    credit:photoSources.find(s=>s.source_id==='off-front-'+gtin).description.split('Display image')[0].trim()
+  })),
+  sellers:market.sellers.map(({id,name,terms_summary})=>({id,name,terms_summary})),
+  locations:Object.fromEntries(market.quotes.map(q=>['op-'+q.id,[q.city,q.branch,q.discount_type,q.discounted]]))
+});
 const report={clock:now,window:['2025-01-01','2026-12-31'],timezone:'Europe/Paris',source:market.source,
   total:count,public_tags_only_percent:100*market.quotes.length/count,months:{},by_kind:{},by_source:{},gaps:[]};
 const dates=new Set(),globalDates=new Set(),perSource={},perMonth={};

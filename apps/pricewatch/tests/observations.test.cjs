@@ -114,3 +114,14 @@ test('catalogue and photos are bound to exact packages and distinct local image 
   }
   assert.equal(seen.size,d.products.length);
 });
+
+test('public display labels keep shop names, branches and credit without exposing listing links or location IDs', () => {
+  assert.doesNotMatch(JSON.stringify(gui),/https?:|location_id|terms_url|product_url|source_url/i);
+  for (const {id,name,terms_summary} of source.sellers)
+    assert.deepEqual(gui.sellers.find(s=>s.id===id),{id,name,terms_summary});
+  for (const q of source.quotes) {
+    assert.deepEqual(gui.locations['op-'+q.id],[q.city,q.branch,q.discount_type,q.discounted]);
+    assert.equal(q.source_url,'https://prices.openfoodfacts.org/api/v1/prices/'+q.id);
+  }
+  for (const p of gui.products) assert.match(p.credit,/© Open Food Facts contributors .*CC BY-SA 3\.0/);
+});

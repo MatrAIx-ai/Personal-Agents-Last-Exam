@@ -1,14 +1,26 @@
 # PriceWatch review evidence
 
-[December 12 review](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/221#issuecomment-7647572531) · [Start the App](../README.md) · [Reproduce the tests](../VALIDATION.md) · [Browser report and trace excerpts](browser/report.json)
+[December 14 review](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/221#issuecomment-7690565500) · [December 12 review](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/221#issuecomment-7647572531) · [Start the App](../README.md) · [Reproduce the tests](../VALIDATION.md) · [Browser report and trace excerpts](browser/report.json)
 
 PriceWatch 1.1.0 adds a web interface on the same four MCP tools, historical observations and locally licensed product photos. The [original proposal](../../../proposals/environment/pricewatch.md) and the watch identity rules remain unchanged.
 
-## Six review requests
+## December 14 follow-up
+
+The [browser run](browser/report.json) records all 108 checks, 23 captures and independent read-backs. The [driver](../tests/browser.cjs) compares list contents as well as the controls. The [catalogue test](../tests/observations.test.cjs) checks all 228 observations.
+
+| Review request | How to verify |
+| --- | --- |
+| Keep listing details local | Expand the [current price](browser/03-prices.png), [conditional prices](browser/03a-conditional.png) and [a historical price](browser/04-history.png). Chain, city, branch and shop conditions remain visible. The display catalogue excludes URLs and location IDs. The [source data](../data/market.json) retains every price record and its URL. Author and license credits remain on the site. |
+| Back after pause and resume | Confirm [pause](browser/11-pause.png) or [resume](browser/13-resume.png), then go Back. The [paused](browser/12-paused.png) or [resumed](browser/14-resumed.png) alert remains open. An obsolete confirmation link also goes to details. Independent MCP reads match the saved version, state and history after both checks. |
+| Identify the current tab | The browser checks `document.title` for Alert details, Edit price alert, Pause alert, Resume alert and Page unavailable. A missing watch still has its own unavailable page. |
+| Use singular counts | [Search](browser/02-search.png) shows “1 product” and the [saved alert](browser/08-watches.png) shows “1 current match”. |
+| Restore list choices and results | Test `#/browse?order=name`, [the filtered product](browser/03b-filtered.png) at `#/product/3017620422003?shop=carrefour&scope=eligible&sort=lowest` and `#/watches?filter=active`. Back, reload and a cold visit within the session preserve each selection and the returned rows. Invalid choices fall back to defaults. |
+
+## December 12 requests
 
 | Request | What to open | Result |
 | --- | --- | --- |
-| 1. GUI and shared state | [Ordered workflow below](#browser-walkthrough), [browser test](../tests/browser.cjs), [manifest](../app.json) | 79 checks passed and 22 screenshots. Independent Agent read-back, an external edit and a trusted Infra price update all agreed with the browser. |
+| 1. GUI and shared state | [Ordered workflow below](#browser-walkthrough), [browser test](../tests/browser.cjs), [manifest](../app.json) | 108 checks passed and 23 screenshots. Independent Agent read-back, an external edit and a trusted Infra price update all agreed with the browser. |
 | 2. Layout | [PriceSpy comparison with URLs and capture dates](layout/README.md), [scores](layout/layout-compare.txt), [offline report](layout/report/index.html) | Browse 0.96, offers 0.80, history 0.86. All three measured, mean 0.87, above 0.50. Private alert reference screens need sign-in. See [access evidence](layout/sign-in.jpg). The local controls are exercised below. |
 | 3. Majority real | [Extract and public source checks](../data/SOURCES.md), [counting rules](../fixtures/README.md), [source manifest](../contribution/dataset.json) | 236 of 382 default records have public sources. The 228 unmodified dated prices alone exceed half the seed. Private rules and operational records are counted as simulated. |
 | 4. History and gaps | [Month × kind and source](data/monthly.csv), [counts, dates, gaps and hashes](data/coverage.json) | 24 of 24 months contain a tag and an account replay event. 105 dates with prices, 38 dates with scenario records, 116 distinct dates combined. 14 undated catalogue and eligibility rows are counted separately. |
@@ -17,15 +29,15 @@ PriceWatch 1.1.0 adds a web interface on the same four MCP tools, historical obs
 
 ## Browser walkthrough
 
-The browser driver ran on December 12, 2026 in America/Chicago. It used Chrome 158.0.8127.109, Playwright 1.56.1, Node 23.9.0, public PALE Web Host 1.6.0 and Core API 1.2.0 at [the public base](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/commit/ee1be4bf7f991443a531f49180a6b27f900ba746). The submitted commit and final package digest are recorded on [PR #221](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/221) with this index. The exact `gui/` Git tree is `fe3234ffdeb0fdbe06223d17bded91d07a226e35`. The controller SHA-256 is `f5ce37e8c1ed8a4cda14938fee3ab74f3727eb781d3a001969bc7055fcc217b1`.
+The browser driver ran on December 14, 2026 in America/Chicago. It used Chrome 158.0.8127.109, Playwright 1.56.1, Node 22.16.0, public PALE Web Host 1.6.0 and Core API 1.2.0 at [the public base](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/commit/ee1be4bf7f991443a531f49180a6b27f900ba746). The submitted commit and final package digest are recorded on [PR #221](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/221) with this index. The exact `gui/` Git tree is `983f388bfb343a9289c7d5178cb98e41a1949e30`. The controller SHA-256 is `a19755c74daf4d68250a18c05e22f7089e1d880eff3734bd653411bb230914ec`.
 
 Start with the default seed in `browser-sandbox`, account `account-a` at 2026-12-12 12:00 UTC. Desktop is 1280 × 900, mobile 390 × 844. The read-only check uses a separate `browser-scenario` run. The [report](browser/report.json) includes both initial states, all routes, expectations, viewport sizes, screenshot hashes, tool results, revisions and access denials. Screenshots are full-document captures. The 1440 × 1000 layout captures are a separate measurement.
 
 | Starting point and action | Expected outcome | Observed evidence in order |
 | --- | --- | --- |
 | Open the catalogue and search by brand | Only the requested jar remains | [Five products](browser/01-browse.png) → [Nutella 400 g](browser/02-search.png) |
-| Expand a price and inspect a second product's conditional prices | Item, shipping, tax, discount, validity and shop conditions are visible. Restricted offers do not qualify. | [Carrefour breakdown](browser/03-prices.png) → [Membership and multi-buy](browser/03a-conditional.png) |
-| Return to Nutella, change the chart range and select the first day | The day and source change together. Expanded details survive resizing. | [Selected January observation](browser/04-history.png) |
+| Expand a price and inspect a second product's conditional prices | Item, shipping, tax, discount, validity and shop conditions are visible. Restricted offers do not qualify. | [Carrefour breakdown](browser/03-prices.png) → [Membership and multi-buy](browser/03a-conditional.png) → [Reopened filter](browser/03b-filtered.png) |
+| Return to Nutella, change the chart range and select the first day | The day and branch change together. Expanded details survive resizing. | [Selected January observation](browser/04-history.png) |
 | Enter an invalid target, then €5.00 and save | Invalid entry creates nothing. A valid save opens one alert with the observed €4.05 match. | [Invalid](browser/05-invalid.png) → [Create form](browser/06-create.png) → [Saved details](browser/07-created.png) → [List](browser/08-watches.png) |
 | Preview a different pack and cancel | No revision or product change | [454 g alternative](browser/09a-before-cancel.png) → [Original 400 g target](browser/09b-after-cancel.png) |
 | Edit the ceiling to €4.50 and save | Same watch, updated target, earlier candidate withdrawn and history retained | [Edit](browser/09-edit.png) → [Re-evaluation](browser/10-edited.png) |

@@ -10,19 +10,34 @@
     "Direct link and reload open browse",
     "Price sort uses current eligible amounts first",
     "Name sort lists Bonne Maman through Nutella",
+    "Back and Forward between sort changes restore the corresponding order",
+    "Back restores choices and rows for browse?order=name",
+    "Reload and a cold link restore choices and rows for browse?order=name",
     "Creamy filter selects one jar",
     "An empty search has a working route back to the catalogue",
     "Direct link and reload open browse/Nutella",
     "Search excludes unrelated products",
+    "One search result uses singular wording",
     "Direct link and reload open product/3017620422003",
-    "First offer shows item price, shipping, tax, discount and source",
+    "First offer keeps the chain, branch, city, tax, discount and shop conditions",
+    "Offer breakdown keeps listings and shop terms local",
     "Load more adds historical observations",
     "Merchant filter restricts rows to Carrefour",
     "Current-price filter returns eligible Nutella",
     "Merchant quotes sort by price",
+    "Back restores choices and rows for product/3017620422003?shop=carrefour&scope=eligible&sort=lowest",
+    "Reload and a cold link restore choices and rows for product/3017620422003?shop=carrefour&scope=eligible&sort=lowest",
+    "All three product selectors restore the eligible Carrefour price",
+    "Direct link and reload open product/3017620422003?shop=unknown&scope=bad&sort=bad",
+    "Invalid selector values fall back to the unfiltered product list",
     "Direct link and reload open about/3017620422003",
+    "Product details keeps listings and shop terms local",
     "Direct link and reload open sources",
-    "Product details link to photo credits, five product records and the license",
+    "Five product images retain named credits and a license",
+    "Photo credits keeps listings and shop terms local",
+    "Direct link and reload open watch/missing",
+    "Browser title identifies Page unavailable",
+    "An unknown alert still shows a genuine unavailable page",
     "Loyalty tag excludes the price and reports unknown savings",
     "Multi-buy price is conditional per jar, excluded for a single jar",
     "History range agrees with observation dates for 6 months",
@@ -34,6 +49,7 @@
     "Clicking the first chart point shows an earlier observation",
     "Selected history tab displays its own heading and chart",
     "Price details stay expanded after a chart resize",
+    "Price history keeps listings and shop terms local",
     "History filtered by shop agrees with the published prices",
     "Direct link and reload open history/3017620422003",
     "Back, Forward and the Prices control preserve the product",
@@ -47,21 +63,34 @@
     "Direct link and reload open watches",
     "Paused-only filter hides the active alert",
     "Active-only filter finds the new alert",
+    "A single available offer uses the singular match label",
+    "Back restores choices and rows for watches?filter=active",
+    "Reload and a cold link restore choices and rows for watches?filter=active",
     "Direct link and reload open watch/pw-watch-44",
+    "Browser title identifies Alert details",
     "Saved watch opens after reload and direct navigation",
     "Direct link and reload open edit/pw-watch-44",
+    "Browser title identifies Edit price alert",
     "Changing the package updates the preview to 454 g",
     "Cancelling the product change preserves the original alert",
     "save returns committed",
     "Editing keeps the ID, increments the revision and changes the ceiling",
     "Previous candidates withdraw on a material edit",
     "Direct link and reload open pause/pw-watch-44",
+    "Browser title identifies Pause alert",
     "confirm returns committed",
     "Pause withdraws offers while retaining history",
     "Paused page has no active offer rows",
+    "Browser title identifies Alert details",
+    "Back after pause returns to the saved alert",
+    "Obsolete pause link opens current details without another mutation",
     "Direct link and reload open resume/pw-watch-44",
+    "Browser title identifies Resume alert",
     "confirm returns committed",
     "Resume opens a fresh activation and preserves past candidates",
+    "Browser title identifies Alert details",
+    "Back after resume returns to the saved alert",
+    "Obsolete resume link opens current details without another mutation",
     "Independent MCP client updates the same watch",
     "save returns stale_version",
     "Stale form cannot overwrite the MCP update",
@@ -92,7 +121,7 @@
         "width": 1280,
         "height": 900
       },
-      "sha256": "1e98b9c635394b9f50d0b6eb8581724631f009d1625eca40ebb483fdbd48ada3"
+      "sha256": "9d92614faa1d90084adb6e60b438ed367541e19a54201b6247288990082c49b4"
     },
     {
       "profile": "sandbox",
@@ -104,7 +133,7 @@
         "width": 1280,
         "height": 900
       },
-      "sha256": "81dbcc6cf6e2f8cf410cf704f5beb175873b1e0e3e9ff2593b0524d54bcf0ed3"
+      "sha256": "982607a9e4d6614042173a6d1fb0f330dd311334ad6910ba882246f66096f90f"
     },
     {
       "profile": "sandbox",
@@ -116,11 +145,23 @@
         "width": 1280,
         "height": 900
       },
-      "sha256": "5ed0b59a95fd8109b0f95f8d70a9ac65f5e8b11537943d0fdadde6ff76d1f27c"
+      "sha256": "6ebb868bf2adff473c3c702f9c228c3302919c55139fc8efa8a80d565638c22b"
     },
     {
       "profile": "sandbox",
-      "route": "#/product/3327272107259",
+      "route": "#/product/3017620422003?shop=carrefour&scope=eligible&sort=lowest",
+      "action": "Reopen a filtered product link",
+      "expected": "Carrefour, eligible only and lowest first still show the €4.05 jar",
+      "file": "03b-filtered.png",
+      "viewport": {
+        "width": 1280,
+        "height": 900
+      },
+      "sha256": "a4af63777a1dcbae97024def059c3faa9fbe47260aec6cfffe39e9ad4364d6fd"
+    },
+    {
+      "profile": "sandbox",
+      "route": "#/product/3327272107259?scope=conditional",
       "action": "Inspect loyalty and multi-buy labels",
       "expected": "Both require conditions and cannot trigger the single-jar watch",
       "file": "03a-conditional.png",
@@ -128,19 +169,19 @@
         "width": 1280,
         "height": 900
       },
-      "sha256": "345ab9922612f2316deed19b08463c35e4eb9e6d6e585e96a69de2ed9e5e5948"
+      "sha256": "2a2e72326f2f773247e8f76609fd7af429b4acec841d5231310f82b66f1e3825"
     },
     {
       "profile": "sandbox",
       "route": "#/history/3017620422003",
       "action": "Inspect the earliest observation on the chart",
-      "expected": "The source and store terms are visible",
+      "expected": "The branch and shop conditions are visible",
       "file": "04-history.png",
       "viewport": {
         "width": 1280,
         "height": 900
       },
-      "sha256": "86a9c0da0afe5ab1ca266db6793a45c3f93d53cf1cbfcce0b83a2021586d5c5f"
+      "sha256": "adceca62232fe502acf21ca79fecfd1177541a549e5ae2905f4a23682055463b"
     },
     {
       "profile": "sandbox",
@@ -164,7 +205,7 @@
         "width": 1280,
         "height": 900
       },
-      "sha256": "440d27c6a780286437bcaef9a0c36fb035375fe7871997c694176a78e436847e"
+      "sha256": "a0380a55182b40e50c8a85dd4aaa9131def88e5c194e0aa02685f51b0d5f712a"
     },
     {
       "profile": "sandbox",
@@ -188,7 +229,7 @@
         "width": 1280,
         "height": 900
       },
-      "sha256": "6fb7fa4f5e02ef67f102b5645e421785f0dc513df269d99d8fac7c72b0f938fe"
+      "sha256": "b30ca9b8c12f1e1a64e6365d66db2a65fb348eed282a3f7921bc79b33f2fc275"
     },
     {
       "profile": "sandbox",
@@ -200,7 +241,7 @@
         "width": 1280,
         "height": 900
       },
-      "sha256": "ce9b2dbe847433c1364f10ae6e86dc27030130956712e8c613bd938324758c4e"
+      "sha256": "d4d023d94541e758ee8e8a72890f0f0387b3c8ae55e5bd688f700cb6aa2bd18b"
     },
     {
       "profile": "sandbox",
@@ -224,7 +265,7 @@
         "width": 1280,
         "height": 900
       },
-      "sha256": "e45dbe1466dd2b8fd5e9da673deec8abf1d407fef4f90da38e5de56209d59c5b"
+      "sha256": "7f9f903cac99dd7d749cc5ef99109e2f91314fa1d4ef03cce3eb542bc69ffa60"
     },
     {
       "profile": "sandbox",
@@ -248,7 +289,7 @@
         "width": 1280,
         "height": 900
       },
-      "sha256": "4b0dc007526a2cca98e6b6b6cda6cc16346d42580c4e4908c53497fe2cab5cca"
+      "sha256": "b22d59172d36fa407613d40f8e889c4d82c53c1c70024a50c62e07a410e8787d"
     },
     {
       "profile": "sandbox",
@@ -308,7 +349,7 @@
         "width": 1280,
         "height": 900
       },
-      "sha256": "28649a928048497d2d1cc86ecb4d2b06c64febe0e5b69f38261c70df75f36fd1"
+      "sha256": "2ace58f6de5bd717c764f6980d0a4536037a54b89c0390c28824b721afcfc78e"
     },
     {
       "profile": "sandbox",
@@ -320,7 +361,7 @@
         "width": 1280,
         "height": 900
       },
-      "sha256": "ffc84fe66b9a7caf29c805f5957511b0586ea65c2814fc7820e5af075432a232"
+      "sha256": "6d5df6cbbac06acb5a8101bd6df9c1a6b25cc39aa9d6b8c6ed8170c4d5b3b646"
     },
     {
       "profile": "sandbox",
@@ -503,6 +544,33 @@
     },
     {
       "profile": "sandbox",
+      "action": "pricewatch.watch.get",
+      "version": {
+        "epoch": 1,
+        "revision": 3
+      },
+      "watch_id": "pw-watch-44",
+      "watch_revision": 2,
+      "state": "paused",
+      "criteria": {
+        "product_family_id": "3017620422003",
+        "variant_revision": "standard",
+        "pack_amount": 400,
+        "pack_unit": "g",
+        "quantity": 1,
+        "currency": "EUR",
+        "allowed_seller_ids": [
+          "auchan",
+          "carrefour",
+          "leclerc"
+        ],
+        "ceiling_minor": 450
+      },
+      "active_candidates": 0,
+      "history_entries": 7
+    },
+    {
+      "profile": "sandbox",
       "action": "pricewatch.watch.upsert",
       "status": "committed",
       "version": {
@@ -511,6 +579,33 @@
       },
       "watch_id": "pw-watch-44",
       "watch_revision": 2
+    },
+    {
+      "profile": "sandbox",
+      "action": "pricewatch.watch.get",
+      "version": {
+        "epoch": 1,
+        "revision": 4
+      },
+      "watch_id": "pw-watch-44",
+      "watch_revision": 2,
+      "state": "active",
+      "criteria": {
+        "product_family_id": "3017620422003",
+        "variant_revision": "standard",
+        "pack_amount": 400,
+        "pack_unit": "g",
+        "quantity": 1,
+        "currency": "EUR",
+        "allowed_seller_ids": [
+          "auchan",
+          "carrefour",
+          "leclerc"
+        ],
+        "ceiling_minor": 450
+      },
+      "active_candidates": 1,
+      "history_entries": 9
     },
     {
       "profile": "sandbox",
@@ -666,10 +761,10 @@
       }
     }
   ],
-  "tested_at_utc": "2026-12-13T04:23:53.377Z",
+  "tested_at_utc": "2026-12-14T19:18:50.436Z",
   "app_version": "1.1.0",
   "runtime_version": "1.6.0",
-  "node": "v23.9.0",
+  "node": "v22.16.0",
   "playwright": "1.56.1",
   "timezone": "Europe/Paris",
   "product": "3017620422003",
