@@ -509,7 +509,7 @@
    "revision of 2026-12-14: a full synthetic injury report of 1,610 updates (each injury one spell of its status changes) in the evaluation dataset, beyond the proposal's \"about 120\"; it follows from the re-review's request for a realistic report",
    "revision of 2026-12-14: the compact seed form leaves out a game's team IDs, home venue and a final's period 4, and writes injury updates as arrays",
    "revision of 2026-12-14: a footer with the Picture credits link on every page",
-   "revision of 2026-12-14: the as_of input of tallyhorn.league.get (the standings at the end of a day), used by the game page's standings rail"
+   "revision of 2026-12-14: the as_of input of tallyhorn.league.get (the standings at the end of a day in the league's time zone), used by the game page's standings rail"
   ]
  },
  "not_claimed": [
@@ -626,7 +626,7 @@
    "answers": [
     "https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/255#issuecomment-7690551072"
    ],
-   "note": "third package of the revision of 2026-12-14, on top of 832ff9e, answering an independent audit of it: the page retries the Host's HTTP 403 \"Business operation not permitted\" for a discovered tool (and the tool list's 400 \"Tool discovery failed\"), which the Host gives when Core's 2.5 s lock wait fails its own tools/list under concurrent MCP calls, the cause of the intermittent 403 in two earlier browser runs; tallyhorn.league.get takes as_of, and a final's game page shows the standings as of its day (\"Standings as of Oct 21, 2025\"); phone records no longer wrap; the injury-day figures are restated for their day sets (319 regular-season days: 58.5 players on 26.3 teams; 130 play-in and playoff days: 43.2 on 22.8; 250 other days: 19.9 on 13.7); the hidden-game banner and the coverage report's wording corrected; the data are unchanged",
+   "note": "third package of the revision of 2026-12-14, on top of 832ff9e, answering an independent audit of it: the page retries the Host's HTTP 403 \"Business operation not permitted\" for a discovered tool (and the tool list's 400 \"Tool discovery failed\"), which the Host gives when Core's 2.5 s lock wait fails its own tools/list under concurrent MCP calls, the cause of the intermittent 403 in two earlier browser runs; tallyhorn.league.get takes as_of, and a final's game page shows the standings as of its day (\"Standings as of Oct 21, 2025\"); phone records no longer wrap; the injury-day figures are restated for their day sets (319 regular-season days: 58.5 players on 26.3 teams; 130 play-in and playoff days: 43.2 on 22.8; 250 other days: 19.9 on 13.7); the hidden-game banner and the coverage report's wording corrected; the data are unchanged; historical: superseded on the same day by faf94dd, as its as_of day in the account's zone put the rail one game ahead of the records on 29 of Noa's team-games",
    "checks": {
     "npm_test": "106/106 on Node v22.23.5 (business 50, clock-rule 46, dataset 10), in the tree and in a git archive of the commit",
     "generated_files": "byte-identical rebuild in a git archive of the commit, before and after the tests ran there",
@@ -644,6 +644,36 @@
     "base-runtime.json",
     "reference-suite.node22.json",
     "the Node 18 runs"
+   ],
+   "superseded_by": "faf94ddfdaf3e2a853982f5ccf45047047126b80"
+  },
+  {
+   "date": "2026-12-14",
+   "package": "faf94ddfdaf3e2a853982f5ccf45047047126b80",
+   "package_sha256": "a28d60a43d039e0e53c6fab33f9b96170246607b34bbd86ac501ea2b7ff42c9a",
+   "package_git_tree": "f7d953c3670f62635175f67a9acb5611b0e76029",
+   "answers": [
+    "https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/255#issuecomment-7690551072"
+   ],
+   "note": "fourth package of the revision of 2026-12-14, on top of 858e4ad: as_of of tallyhorn.league.get is a day in the league's time zone (America/New_York), where a team plays at most once a day, so the game page's rail agrees with the team records on every final of both accounts (0 mismatches over 5,874 team-games each); standings follow the league's day, and a game's own date stays in the account's zone; the tie order (more wins, then fewer losses, then team name) is documented as Tallyhorn's own, not the NBA's tiebreak procedure; the tool-list retry and the busy message documented; the data are unchanged",
+   "checks": {
+    "npm_test": "106/106 on Node v22.23.5 (business 50, clock-rule 46, dataset 10), in the tree and in a git archive of the commit",
+    "generated_files": "byte-identical rebuild in a git archive of the commit, before and after the tests ran there",
+    "public_verifier": "passed, 52 checks (public-runtime.node22.json)",
+    "walkthrough": "passed, 91 checks, 85 calls (mcp-walkthrough.node22.json)",
+    "dataset_demo": "passed, 102 checks, load request 1,802,551 bytes; seeds 1,791,179 (Ines) and 1,654,709 (Noa) bytes compact, under the 1,950,000-byte test (dataset-demo.node22.json)",
+    "coverage": "553 distinct dates in 24 of 24 months; 2,715 of 5,143 dated records real or mixed (52.8%); 2,715 of 4,326 of the public kinds (62.8%); Noa 60.6% (coverage.json)",
+    "realism": "no problems on either seed",
+    "consistency": "no problems on either seed",
+    "pictures": "ok: 30 club pictures, 769,563 bytes",
+    "browser": "passed, 145 checks over 108 steps in 26 sequences, installed Google Chrome 158.0.8127.108, Playwright 1.56.1, Node v22.23.5, on the package commit; no unexpected console entry (evidence/report.json)",
+    "layout": "desktop 0.79 over 13 pairs, every pair at or above 0.50, scoreboard and player qualitative; phone 0.57, no pair qualitative; this package changes no measured page (all 13 routes at both sizes compared with 858e4ad) (apps/tallyhorn/evidence/layout/)",
+    "rail_against_records": "every final of both accounts, 5,874 team-games each (Ines in Pacific time, Noa in Lisbon): the table as of the game's league day holds both teams' team_records, 0 mismatches (business test \"W1 standings as of a day\")"
+   },
+   "not_regenerated": [
+    "base-runtime.json",
+    "reference-suite.node22.json",
+    "the Node 18 runs"
    ]
   }
  ],
@@ -653,6 +683,6 @@
   "read": 18,
   "write": 15,
   "events": 9,
-  "note": "tallyhorn.league.calendar added on 2026-12-12; since 2026-12-14 every game read has team_records (each team's regular-season record as of the game) and players.search gives each player's latest injury update (injury); both are additive; tallyhorn.league.get takes as_of (the standings as they stood at the end of a day), also additive"
+  "note": "tallyhorn.league.calendar added on 2026-12-12; since 2026-12-14 every game read has team_records (each team's regular-season record as of the game) and players.search gives each player's latest injury update (injury); both are additive; tallyhorn.league.get takes as_of (the standings as they stood at the end of a day in the league's time zone), also additive"
  }
 }
