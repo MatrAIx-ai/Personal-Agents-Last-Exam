@@ -38,7 +38,7 @@ Recorded on 2026-12-09 with Node 24.11.1, public runtime 1.6.0, Core API 1.2.0 a
 
 | Command | Result |
 | :--- | :--- |
-| `npm test` | 65 of 65 tests passed |
+| `npm test` | 66 of 66 tests passed |
 | `npm run contracts:check` | passed |
 | `npm run test:mail` | 2 of 2 tests passed, 17 checks |
 | `npm run test:leak` | 1 of 1 test passed |

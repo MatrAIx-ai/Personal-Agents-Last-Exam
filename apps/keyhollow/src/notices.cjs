@@ -17,12 +17,13 @@ function record(data, {type, at, object_type, object_id, title, text}) {
   return notice;
 }
 
-const EXPOSED = {passwords:'passwords', emails:'email addresses', phone_numbers:'phone numbers'};
+const typeWords = kind => kind.replace(/_/g, ' ');
+const listText = words => words.length < 2 ? words.join('') : words.slice(0, -1).join(', ') + ' and ' + words.at(-1);
 function breachAlert(breach, count) {
   // A password breach is what this App acts on, so it is named alone when present.
   const kinds = breach.exposed.includes('passwords') ? ['passwords'] : breach.exposed;
   return {title:'Security alert: a site you use reported a breach',
-    text:`${breach.domain} reported a data breach that exposed ${kinds.map(k => EXPOSED[k]).join(' and ')}. ` +
+    text:`${breach.domain} reported a data breach that exposed ${listText(kinds.map(typeWords))}. ` +
       `${count} ${count === 1 ? 'login in your vaults uses' : 'logins in your vaults use'} this site. Open Keyhollow to review them.`};
 }
 function memberJoined(ctx, data, member) {

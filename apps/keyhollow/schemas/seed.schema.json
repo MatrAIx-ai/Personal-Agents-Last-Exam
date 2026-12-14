@@ -906,13 +906,12 @@
           "exposed": {
             "type": "array",
             "items": {
-              "enum": [
-                "passwords",
-                "emails",
-                "phone_numbers"
-              ]
+              "type": "string",
+              "pattern": "^[a-z0-9]+(_[a-z0-9]+)*$",
+              "maxLength": 80
             },
             "minItems": 1,
+            "maxItems": 40,
             "uniqueItems": true
           },
           "source_label": {

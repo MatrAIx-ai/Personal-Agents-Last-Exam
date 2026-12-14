@@ -16,7 +16,7 @@ const FIELD = {username:'Username', password:'Password', urls:'Websites', totp_s
   passkey:'Passkey', cardholder:'Cardholder name', number:'Card number', expiry:'Expiration', security_code:'Security code', note:'Note',
   full_name:'Full name', date_of_birth:'Date of birth', address:'Address', document_number:'Document number', title:'Name', tags:'Tags',
   favourite:'Favourite'};
-const EXPOSED = {passwords:'passwords', emails:'email addresses', phone_numbers:'phone numbers'};
+const typeWords = kind => kind.replace(/_/g, ' ');
 const WEAK = {too_short:'Too short', too_few_character_classes:'Too few kinds of characters', common_password:'A commonly used password'};
 const CLASSES = [['lower', 'Lowercase (a–z)'], ['upper', 'Uppercase (A–Z)'], ['digits', 'Numbers (0–9)'], ['symbols', 'Symbols (!#$%&*+=?@^_~)']];
 const TYPE_FIELDS = {login:['username', 'password', 'totp_seed', 'urls'], card:['cardholder', 'number', 'expiry', 'security_code'],
@@ -885,7 +885,7 @@ async function reportsPage(params, _, rd) {
     breaches:() => table(['Site', 'Breach date', 'Reported', 'What was exposed', 'Your logins', 'Status'], report.breaches.slice().sort((a, b) => Date.parse(b.reported_at) - Date.parse(a.reported_at)).map(b => el('tr', {},
       el('td', {class:'name-cell'}, mark(b.domain.replace(/\.example$/, '').split('.').at(-1)), el('div', {}, el('strong', {}, b.domain), el('small', {}, 'Source: ' + b.source_label))),
       el('td', {}, fmtLocalDate(b.breach_date)), el('td', {}, fmtDateTime(b.reported_at)),
-      el('td', {}, capital(listText(b.exposed.map(x => EXPOSED[x])))),
+      el('td', {}, capital(listText(b.exposed.map(typeWords)))),
       el('td', {}, b.login_ids.length ? b.login_ids.map(id => el('div', {}, el('a', {href:'#/item/' + encodeURIComponent(id), class:'item-link'}, byId.get(id)?.title || 'A login'),
         b.exposed_login_ids.includes(id) ? el('small', {class:'warn-text'}, 'Password exposed') : null)) : el('span', {class:'muted'}, 'None')),
       el('td', {}, b.resolved ? badge('Resolved', 'good') : badge('Needs attention', 'bad')))), 'No breaches have been reported.')

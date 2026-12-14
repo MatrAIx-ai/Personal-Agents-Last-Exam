@@ -17,6 +17,8 @@ const arr = (items, extra = {}) => ({type:'array', items, ...extra});
 const obj = (properties, required = Object.keys(properties)) => ({type:'object', properties, required, additionalProperties:false});
 const en = (...values) => ({enum:values});
 const cause = {type:'string', pattern:'^(seed|request:[^\\s]+|event:[^\\s]+)$', maxLength:200};
+// A breach's data types are kept as the source publishes them, written in lowercase with underscores.
+const dataTypes = arr({type:'string', pattern:'^[a-z0-9]+(_[a-z0-9]+)*$', maxLength:80}, {minItems:1, maxItems:40, uniqueItems:true});
 const level = en('view', 'edit', 'manage');
 const FIELDS = ['title','tags','favourite','username','password','urls','totp_seed','passkey','cardholder','number','expiry',
   'security_code','note','full_name','date_of_birth','address','document_number'];
@@ -60,7 +62,7 @@ const seed = {
       expires_at:dt, max_views:int(1, 1000), recipient:str(1, 254), url:str(1, 500), status:en('active', 'revoked'),
       revoked_at:nul(dt), revoked_reason:nul(en('revoked_by_member', 'item_trashed', 'creator_departed')), cause, revoked_cause:nul(cause)}), {maxItems:10000}),
     link_views:arr(obj({id:kindId('lv'), link_id:kindId('link'), at:dt, viewer_label:str(1, 200), cause}), {maxItems:100000}),
-    breaches:arr(obj({id:ID, domain:str(1, 253), breach_date:date, exposed:arr(en('passwords', 'emails', 'phone_numbers'), {minItems:1, uniqueItems:true}),
+    breaches:arr(obj({id:ID, domain:str(1, 253), breach_date:date, exposed:dataTypes,
       source_label:str(1, 200), reported_at:dt, cause}), {maxItems:1000}),
     emergency:arr(obj({id:kindId('em'), contact_person_id:ID, waiting_hours:int(1, 8760), vault_ids:arr(kindId('vault'), {minItems:1, uniqueItems:true}),
       status:en('offered', 'ready', 'revoked'), offered_at:dt, ready_at:nul(dt), revoked_at:nul(dt), cause, revoked_cause:nul(cause),
@@ -82,7 +84,7 @@ const events = {
   $schema:'https://json-schema.org/draft/2020-12/schema', $id:'urn:pale:keyhollow:events:1',
   oneOf:[
     envelope('keyhollow.breach.reported', obj({breach_id:ID, domain:str(1, 253), breach_date:date,
-      exposed:arr(en('passwords', 'emails', 'phone_numbers'), {maxItems:3, uniqueItems:true}), source_label:str(1, 200)})),
+      exposed:arr({type:'string'}), source_label:str(1, 200)})),
     envelope('keyhollow.invite.accepted', {oneOf:[obj({kind:{const:'member'}, member_id:ID}), obj({kind:{const:'emergency_contact'}, emergency_id:ID})]}),
     envelope('keyhollow.member.departed', obj({member_id:ID, reason:en('left', 'removed_by_organizer'), by_member_id:ID}, ['member_id', 'reason'])),
     envelope('keyhollow.item.changed_by_member', obj({item_id:ID, member_id:ID, changes:obj({title:str(1, 200), username:str(1, 200),

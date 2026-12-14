@@ -2,7 +2,7 @@
 
 Keyhollow is a resettable, synthetic password manager seen from the account of one member of a household organization. The member keeps logins, payment cards, secure notes and identities in a personal vault and in shared vaults. The App checks every action against the household's access levels and policy. It knows nothing about the person's wishes; tasks supply those.
 
-Approved scope: [environment proposal](../../proposals/environment/keyhollow-password-manager.md). Runtime baseline: public runtime 1.6.0, Core API 1.2.0. App version 1.0.0. All records are synthetic. Every site and email address uses a `.example` domain, every card number starts with 9, and every shipped secret is artificial. Keyhollow is an independent design; no code, text or brand asset of 1Password or Bitwarden is used.
+Approved scope: [environment proposal](../../proposals/environment/keyhollow-password-manager.md). Runtime baseline: public runtime 1.6.0, Core API 1.2.0. App version 1.0.0. All records are synthetic. Every site and email address uses a `.example` domain, every card number starts with 9, and every shipped secret is artificial. Keyhollow is independently branded, and its pages follow one product, the Bitwarden web vault; no code, text or brand asset of Bitwarden is used.
 
 ## Status
 

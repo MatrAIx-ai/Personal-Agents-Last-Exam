@@ -18,7 +18,7 @@ const check = (name, ok) => { assert.ok(ok, name); report.checks.push(name); };
 const mailSeed = {account_id:'mail-rina', owner_person_id:'person-rina', address:'rina.okafor@mail.example', messages:[]};
 const mailBinding = {people:[{person_id:'person-rina', name:'Rina Okafor'}], accounts:[{app_id:'mail', account_id:'mail-rina', owner_person_id:'person-rina'}], objects:{}};
 const breach = {event_id:'evt-br-4', at:'2026-03-10T09:15:00-04:00', operation:'keyhollow.breach.reported', payload:{breach_id:'br-4',
-  domain:'shopmart.example', breach_date:'2026-02-28', exposed:['emails', 'passwords'], source_label:'site notice'}};
+  domain:'shopmart.example', breach_date:'2026-02-28', exposed:['email_addresses', 'passwords'], source_label:'site notice'}};
 
 // One run: Keyhollow and Mail instances, the breach event, and a router with the given configuration.
 async function setup(dir, run, {config = 'router.config.json', rinaMail = true} = {}) {

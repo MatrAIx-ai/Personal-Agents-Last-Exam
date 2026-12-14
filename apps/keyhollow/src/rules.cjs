@@ -90,6 +90,12 @@ function breachMatches(breach, login) {
   const name = siteName(breach.domain);
   return login.urls.some(u => siteName(new URL(u).hostname) === name);
 }
+// The source's data types, as published: 1 to 40 distinct entries in lowercase with underscores.
+const DATA_TYPE = /^[a-z0-9]+(_[a-z0-9]+)*$/;
+function validDataTypes(list) {
+  return Array.isArray(list) && list.length >= 1 && list.length <= 40 && new Set(list).size === list.length &&
+    list.every(x => typeof x === 'string' && x.length <= 80 && DATA_TYPE.test(x));
+}
 function breachExposes(breach, login, zone) {
   if (!breach.exposed.includes('passwords') || login.password === null || !breachMatches(breach, login)) return false;
   const set = Date.parse(login.password_set_at);
@@ -203,6 +209,6 @@ function fieldProblem(name, value) {
 }
 
 module.exports = {TYPES, LEVELS, atLeast, characterClasses, COMMON_WORDS, COMMON_PATTERNS, COMMON_PASSWORDS, weakReasons,
-  reuseCounts, siteName, parseHttps, validSite, validEmail, editDistance, isLookalike, matchUrl, breachMatches, breachExposes,
+  reuseCounts, siteName, parseHttps, validSite, validEmail, editDistance, isLookalike, matchUrl, breachMatches, validDataTypes, breachExposes,
   formerMemberKnows, itemStatus, purgeAt, linkStatus, requestStatus, grantAt, CLASS_NAMES, generatePassword,
   base32Decode, hotp, totp, changedFields, fieldProblem};

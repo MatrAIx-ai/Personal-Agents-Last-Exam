@@ -36,7 +36,7 @@ test('rules: breach exposure uses the end of the local breach date, across both 
   const breach = (date, reported = '2026-12-01T09:00:00-05:00', exposed = ['passwords']) =>
     ({domain:'shopmart.example', breach_date:date, exposed, reported_at:reported});
   // The plan's example: breach date 2026-02-28, reported 2026-03-10.
-  const shopmart = breach('2026-02-28', '2026-03-10T09:15:00-04:00', ['emails', 'passwords']);
+  const shopmart = breach('2026-02-28', '2026-03-10T09:15:00-04:00', ['email_addresses', 'passwords']);
   assert.equal(rules.breachExposes(shopmart, login('2026-01-15T12:00:00-05:00'), NY), true);
   assert.equal(rules.breachExposes(shopmart, login('2026-03-01T12:00:00-05:00'), NY), false);
   // Spring forward: 2026-03-08 ends at 2026-03-09T00:00-04:00, which is 04:00Z, not 05:00Z.
@@ -48,7 +48,7 @@ test('rules: breach exposure uses the end of the local breach date, across both 
   assert.equal(rules.breachExposes(breach('2026-11-01'), login('2026-11-02T04:59:59Z'), NY), true);
   assert.equal(rules.breachExposes(breach('2026-11-01'), login('2026-11-02T05:00:00Z'), NY), false);
   // No password exposure, another site, no saved sites or no password: never exposed.
-  assert.equal(rules.breachExposes(breach('2026-03-08', undefined, ['emails']), login('2026-01-01T00:00:00Z'), NY), false);
+  assert.equal(rules.breachExposes(breach('2026-03-08', undefined, ['email_addresses']), login('2026-01-01T00:00:00Z'), NY), false);
   assert.equal(rules.breachExposes(breach('2026-03-08'), login('2026-01-01T00:00:00Z', ['https://shopmart2.example/']), NY), false);
   assert.equal(rules.breachExposes(breach('2026-03-08'), login('2026-01-01T00:00:00Z', []), NY), false);
   assert.equal(rules.breachExposes(breach('2026-03-08'), {urls:['https://shopmart.example/'], password:null, password_set_at:null}, NY), false);
@@ -150,6 +150,20 @@ test('rules: one-time codes match the RFC 6238 Appendix B SHA-1 test vectors', (
   // The same code holds for the whole 30-second step.
   assert.equal(rules.totp(key, 1111111110), rules.totp(key, 1111111139));
   assert.notEqual(rules.totp(key, 1111111139), rules.totp(key, 1111111140));
+});
+
+test('rules: breach data types are kept as published, 1 to 40 distinct entries in lowercase with underscores', () => {
+  for (const [list, ok] of [
+    [['passwords'], true], [['email_addresses', 'passwords', 'family_members_names'], true],
+    [Array.from({length:40}, (_, i) => 'type_' + i), true], [Array.from({length:41}, (_, i) => 'type_' + i), false],
+    [[], false], [['passwords', 'passwords'], false], [['Email addresses'], false], [['email-addresses'], false],
+    [['_passwords'], false], [['passwords_'], false], [['email__addresses'], false], [[7], false], ['passwords', false],
+  ]) assert.equal(rules.validDataTypes(list), ok, JSON.stringify(list));
+  // Only the published type passwords exposes a login; a near name such as password_hints does not.
+  const hints = {domain:'shopmart.example', breach_date:'2026-02-28', exposed:['password_hints'], reported_at:'2026-03-10T09:15:00-04:00'};
+  assert.equal(rules.breachExposes(hints, {urls:['https://shopmart.example/'], password:'x', password_set_at:'2026-01-01T00:00:00Z'}, NY), false);
+  const notice = require('../src/notices.cjs').breachAlert({domain:'shopmart.example', exposed:['email_addresses', 'phone_numbers', 'physical_addresses']}, 1);
+  assert.match(notice.text, /^shopmart\.example reported a data breach that exposed email addresses, phone numbers and physical addresses\. 1 login /);
 });
 
 test('rules: field values reject sites and emails outside .example and card numbers not starting with 9', () => {

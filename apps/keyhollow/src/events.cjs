@@ -12,7 +12,9 @@ const HANDLERS = {
   'keyhollow.breach.reported'(ctx, data, d, p, at, cause) {
     if (!/^[a-z0-9.-]+$/.test(p.domain) || !rules.siteName(p.domain)) fail('invalid_value', 'The domain must be a site on .example.');
     if (data.breaches.some(b => b.id === p.breach_id)) fail('already_exists', 'Breach ' + p.breach_id + ' was already reported.');
-    if (!p.exposed.length) fail('invalid_value', 'A breach exposes at least one data type.');
+    if (!rules.validDataTypes(p.exposed)) {
+      fail('invalid_value', 'A breach exposes 1 to 40 distinct data types, each in lowercase with underscores.');
+    }
     if (!time.validDate(p.breach_date) || p.breach_date > time.localDate(at, d.zone)) {
       fail('invalid_value', 'The breach date is a calendar date no later than the report\'s local date.');
     }

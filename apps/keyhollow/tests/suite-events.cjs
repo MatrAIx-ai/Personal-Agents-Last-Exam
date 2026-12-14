@@ -14,10 +14,10 @@ test('breach.reported: the plan\'s example flags logins and records the notice o
     urls:['https://pharmacy.shopmart.example/']}});
   // The plan's example event, verbatim.
   f.event({event_id:'evt-br-4', at:'2026-03-10T09:15:00-04:00', operation:'keyhollow.breach.reported', payload:{breach_id:'br-4',
-    domain:'shopmart.example', breach_date:'2026-02-28', exposed:['emails', 'passwords'], source_label:'site notice'}});
+    domain:'shopmart.example', breach_date:'2026-02-28', exposed:['email_addresses', 'passwords'], source_label:'site notice'}});
   const report = f.call('keyhollow.report.get');
   // item-1's password was set on 2026-01-15, before the end of the breach date; item-13's on 2026-03-01, after it.
-  assert.deepEqual(report.breaches[1], {id:'br-4', domain:'shopmart.example', breach_date:'2026-02-28', exposed:['emails', 'passwords'],
+  assert.deepEqual(report.breaches[1], {id:'br-4', domain:'shopmart.example', breach_date:'2026-02-28', exposed:['email_addresses', 'passwords'],
     source_label:'site notice', reported_at:'2026-03-10T09:15:00-04:00', login_ids:['item-1', 'item-13'], exposed_login_ids:['item-1'], resolved:false});
   const notice = f.call('keyhollow.outbound', {after:f.data.notices[1].id}).notices[0];
   assert.ok(wireValid(notice), 'Mail wire schema');
@@ -33,12 +33,15 @@ test('breach.reported: the plan\'s example flags logins and records the notice o
   assert.equal(f.call('keyhollow.report.get').breaches[1].resolved, true);
 });
 
-test('breach.reported is rejected for a future breach date, no exposed data, a reused ID or a site outside .example', () => {
+test('breach.reported is rejected for a future breach date, no or malformed exposed data, a reused ID or a site outside .example', () => {
   const f = fixture(), at = '2026-03-08T23:30:00-04:00';
   const breach = payload => event('evt-' + JSON.stringify(payload).length, at, 'keyhollow.breach.reported',
     {breach_id:'br-9', domain:'gaslight.example', breach_date:'2026-03-08', exposed:['passwords'], source_label:'news', ...payload});
   rejects(f, () => f.event(breach({breach_date:'2026-03-09'})), 'invalid_value');
   rejects(f, () => f.event(breach({exposed:[]})), 'invalid_value');
+  rejects(f, () => f.event(breach({exposed:['Email addresses']})), 'invalid_value');
+  rejects(f, () => f.event(breach({exposed:['passwords', 'passwords']})), 'invalid_value');
+  rejects(f, () => f.event(breach({exposed:Array.from({length:41}, (_, i) => 'type_' + i)})), 'invalid_value');
   rejects(f, () => f.event(breach({domain:'gaslight.com'})), 'invalid_value');
   rejects(f, () => f.event(breach({breach_date:'2026-02-30'})), 'invalid_value');
   rejects(f, () => f.event(breach({breach_id:'br-1'})), 'already_exists');
@@ -169,7 +172,7 @@ function exampleNotices() {
   f.call('keyhollow.member.invite', {person_id:'person-kofi', access:[{vault_id:'vault-2', level:'view'}]});
   f.event(event('evt-inv-2', '2026-03-05T18:40:00-05:00', 'keyhollow.invite.accepted', {kind:'member', member_id:'mem-4'}));
   f.event({event_id:'evt-br-4', at:'2026-03-10T09:15:00-04:00', operation:'keyhollow.breach.reported', payload:{breach_id:'br-4',
-    domain:'shopmart.example', breach_date:'2026-02-28', exposed:['emails', 'passwords'], source_label:'site notice'}});
+    domain:'shopmart.example', breach_date:'2026-02-28', exposed:['email_addresses', 'passwords'], source_label:'site notice'}});
   f.event(event('evt-dep-3', '2026-05-01T10:00:00-04:00', 'keyhollow.member.departed', {member_id:'mem-3', reason:'left'}));
   f.event(event('evt-em-1', '2026-08-03T20:00:00-04:00', 'keyhollow.emergency.requested', {emergency_id:'em-1', message:'I am locked out of the utilities account.'}));
   const all = f.call('keyhollow.outbound').notices, types = new Map(f.data.notices.map(n => [n.id, n.type]));
