@@ -8,37 +8,69 @@ This folder holds a measurement made with the `gui-layout-compare` skill. The sk
 
 ## Result
 
-**Desktop, 1360 × 900: a pass.** All 13 pairs are scored (`complete: true`), with an average of **0.77** against the pass mark of 0.50, and every pair is at or above 0.50. The Tallyhorn side was measured again on 2026-12-12 on the real NBA data (the real-data revision, below); the references are unchanged. The previous round's package (`912709b`, the picture revision) also averaged 0.77, and the package pushed before the first review (`343d097`), measured against the same references, averages 0.61.
+**Desktop, 1360 × 900: a pass.** All 13 pairs are scored (`complete: true`), with an average of **0.79** against the pass mark of 0.50, and every pair is at or above 0.50. The Tallyhorn side was measured again on 2026-12-14 on the page code and data of the revision of 2026-12-14 (records as of each game, a full injury report and a Picture credits footer on every page, below); the references are unchanged. Every score is of the screen in the pair's own picture: the injuries pair is now measured at the dataset clock, in the same run as the others. Three pairs (desktop `scoreboard` and `player`, phone `game`) are labelled **qualitative** under one rule ([below](#one-rule-for-the-qualitative-label)) and stay in the averages. The real-data revision (2026-12-12) and the picture revision (`912709b`) also averaged 0.77, and the package pushed before the first review (`343d097`), measured against the same references, averages 0.61.
 - **The 7 public pages** (captured live, signed out, on 2026-12-02) average 0.76; before, 0.63.
 - **The 6 ESPN Fantasy pages** (saved by hand, signed in, on 2026-12-03 and, for Recent Activity, 2026-12-05, in an ESPN public league just after its draft) average 0.78; before, 0.51.
 
-| Pair | Original page | Tallyhorn route and state | Before (`343d097`) | Picture revision (`912709b`) | Real data (this revision) |
-| --- | --- | --- | ---: | ---: | ---: |
-| scoreboard | `https://www.espn.com/nba/scoreboard/_/date/20261201`: Tue Dec 1 2026, all games final | `#/scores/2026-11-20`: Fri Nov 20 2026, nine real finals | 0.60 | 0.84 | **0.83** |
-| game | `https://www.espn.com/nba/boxscore/_/gameId/401910068`: Pacers 124–107 Cavaliers, final, box score | `#/game/g-20261120-ind-cle`: Pacers 119–128 Cavaliers (the real final, the same matchup as ESPN's), box score | 0.56 | 0.79 | **0.79** |
-| standings | `https://www.espn.com/nba/standings`: 2026-27 | `#/standings`: 2026-27 | 0.90 | 0.90 | **0.90** |
-| schedule | `https://www.espn.com/nba/team/schedule/_/name/gs`: Golden State Warriors 2026-27 | `#/club/tm-gsw`: Golden State Warriors, record and schedule (the same team as ESPN's) | 0.66 | 0.61 | **0.61** |
-| player | `https://www.espn.com/nba/player/_/id/3975/stephen-curry` | `#/player/pl-dario-venn`: season averages, game log (now with ESPN's shooting, block, steal and turnover columns) and injury report | 0.31 | 0.51 | **0.53** |
-| watch | `https://www.espn.com/where-to-watch/leagues/nba/_/dates/20261202`: Wed Dec 2 2026, before tip-off | `#/watch/2026-12-02`: the day's 11 real games before tip-off | 0.75 | 0.75 | **0.77** |
-| injuries | `https://www.espn.com/nba/injuries`: league-wide | `#/injuries` at 2025-12-11 12:00 Pacific: 3 injured players on 3 teams (2026-11-01 in the earlier rounds). The before package had no injury page, so its pair is the Dunmore Wrens' team page (`#/club/tm-wrens`) with its Injuries list. | 0.61 | 0.89 | **0.89** |
-| fantasy-team | ESPN Fantasy's team page (`https://fantasy.espn.com/basketball/team`): a 10-team league's roster after its draft, starters by slot and then the bench, before the season starts on Monday 7 December | `#/team`: the Alder Street Hoopers, week 7 (Nov 30 – Dec 6), starters by slot and then the bench | 0.38 | 0.55 | **0.55** |
-| fantasy-players | Add Players (`https://fantasy.espn.com/basketball/players/add`): the free agents | `#/players`: the free agents, 1–50 of 294 | 0.47 | 0.85 | **0.85** |
-| fantasy-claims | Recent Activity (`https://fantasy.espn.com/basketball/recentactivity`): six entries (three waiver adds, two league-setting changes, the draft), saved again on 2026-12-05 | `#/claims`: one pending claim, then the past claims | 0.86 | 0.87 | **0.87** |
-| fantasy-trade | Propose Trade (`https://fantasy.espn.com/basketball/team/trade`): both rosters, one player chosen on each side (J. Brunson and T. Young), nothing sent | `#/trades`: Propose a trade with Glass Cleaners, both rosters, nothing sent | 0.49 | 0.96 | **0.96** |
-| fantasy-matchup | The league's Scoreboard (`https://fantasy.espn.com/basketball/league/scoreboard`): week 1's five matchups before the first game, all 0–0 | `#/matchup`: week 7 as it starts, the Alder Street Hoopers against Glass Cleaners, 0.0–0.0 | 0.62 | 0.67 | **0.67** |
-| fantasy-standings | League Standings (`https://fantasy.espn.com/basketball/league/standings`): 10 teams, all 0–0 | `#/league`: the Mossgate League's 8 teams after week 6, with the waiver order | 0.72 | 0.76 | **0.76** |
-| **Average** | | | **0.61: pass** | **0.77: pass** | **0.77: pass** |
+| Pair | Original page | Tallyhorn route and state | Before (`343d097`) | Picture revision (`912709b`) | Real data (2026-12-12, historical) | **This revision (2026-12-14)** | Label |
+| --- | --- | --- | ---: | ---: | ---: | ---: | --- |
+| scoreboard | `https://www.espn.com/nba/scoreboard/_/date/20261201`: Tue Dec 1 2026, all games final | `#/scores/2026-11-20`: Fri Nov 20 2026, nine real finals | 0.60 | 0.84 | 0.83 | **0.83** | qualitative |
+| game | `https://www.espn.com/nba/boxscore/_/gameId/401910068`: Pacers 124–107 Cavaliers, final, box score | `#/game/g-20261120-ind-cle`: Pacers 119–128 Cavaliers (the real final, the same matchup as ESPN's), box score | 0.56 | 0.79 | 0.79 | **0.79** | – |
+| standings | `https://www.espn.com/nba/standings`: 2026-27 | `#/standings`: 2026-27 | 0.90 | 0.90 | 0.90 | **0.90** | – |
+| schedule | `https://www.espn.com/nba/team/schedule/_/name/gs`: Golden State Warriors 2026-27 | `#/club/tm-gsw`: Golden State Warriors, record and schedule (the same team as ESPN's), and its injuries rail | 0.66 | 0.61 | 0.61 | **0.86** | – |
+| player | `https://www.espn.com/nba/player/_/id/3975/stephen-curry` | `#/player/pl-dario-venn`: season averages, game log (now with ESPN's shooting, block, steal and turnover columns) and injury report | 0.31 | 0.51 | 0.53 | **0.55** | qualitative |
+| watch | `https://www.espn.com/where-to-watch/leagues/nba/_/dates/20261202`: Wed Dec 2 2026, before tip-off | `#/watch/2026-12-02`: the day's 11 real games before tip-off | 0.75 | 0.75 | 0.77 | **0.77** | – |
+| injuries | `https://www.espn.com/nba/injuries`: league-wide | `#/injuries` at the dataset clock: 59 players on 26 teams (until 2026-12-12 measured in a second run at 2025-12-11, when the dataset held 3 injured players). The before package had no injury page, so its pair is the Dunmore Wrens' team page (`#/club/tm-wrens`) with its Injuries list. | 0.61 | 0.89 | 0.89 | **0.93** | – |
+| fantasy-team | ESPN Fantasy's team page (`https://fantasy.espn.com/basketball/team`): a 10-team league's roster after its draft, starters by slot and then the bench, before the season starts on Monday 7 December | `#/team`: the Alder Street Hoopers, week 7 (Nov 30 – Dec 6), starters by slot and then the bench | 0.38 | 0.55 | 0.55 | **0.55** | – |
+| fantasy-players | Add Players (`https://fantasy.espn.com/basketball/players/add`): the free agents | `#/players`: the free agents, 1–50 of 294 | 0.47 | 0.85 | 0.85 | **0.85** | – |
+| fantasy-claims | Recent Activity (`https://fantasy.espn.com/basketball/recentactivity`): six entries (three waiver adds, two league-setting changes, the draft), saved again on 2026-12-05 | `#/claims`: one pending claim, then the past claims | 0.86 | 0.87 | 0.87 | **0.87** | – |
+| fantasy-trade | Propose Trade (`https://fantasy.espn.com/basketball/team/trade`): both rosters, one player chosen on each side (J. Brunson and T. Young), nothing sent | `#/trades`: Propose a trade with Glass Cleaners, both rosters, nothing sent | 0.49 | 0.96 | 0.96 | **0.96** | – |
+| fantasy-matchup | The league's Scoreboard (`https://fantasy.espn.com/basketball/league/scoreboard`): week 1's five matchups before the first game, all 0–0 | `#/matchup`: week 7 as it starts, the Alder Street Hoopers against Glass Cleaners, 0.0–0.0 | 0.62 | 0.67 | 0.67 | **0.67** | – |
+| fantasy-standings | League Standings (`https://fantasy.espn.com/basketball/league/standings`): 10 teams, all 0–0 | `#/league`: the Mossgate League's 8 teams after week 6, with the waiver order | 0.72 | 0.76 | 0.76 | **0.76** | – |
+| **Average** | | | **0.61: pass** | **0.77: pass** | **0.77: pass** | **0.79: pass** | |
 
 **Phone, 390 × 844: a pass.** All 3 pairs are scored (`complete: true`), with an average of **0.57** (0.58 in the picture revision); the pushed package averages 0.52. The proposal promised phone references; these are the capture list's three phone pages.
 
-| Pair | Original page | Tallyhorn route and state | Before | After |
-| --- | --- | --- | ---: | ---: |
-| scoreboard | as above, at 390 × 844 | as above | 0.49 | **0.48** |
-| game | as above | as above | 0.72 | **0.87** |
-| standings | as above | as above | 0.36 | **0.37** |
-| **Average** | | | **0.52: pass** | **0.57: pass** |
+| Pair | Original page | Tallyhorn route and state | Before | Real data (2026-12-12, historical) | **This revision (2026-12-14)** | Label |
+| --- | --- | --- | ---: | ---: | ---: | --- |
+| scoreboard | as above, at 390 × 844 | as above | 0.49 | 0.48 | **0.48** | – |
+| game | as above | as above | 0.72 | 0.87 | **0.87** | qualitative |
+| standings | as above | as above | 0.36 | 0.37 | **0.37** | – |
+| **Average** | | | **0.52: pass** | **0.57: pass** | **0.57: pass** | |
 
-**What changed in the real-data revision (2026-12-12):**
+**What changed in the revision of 2026-12-14** (the re-review of 2026-12-14 and the rules now applied to every PR):
+- **Page changes:** each game on Scores and the game page shows both teams' records as of that game (`team_records` of `tallyhorn.games.list` and `tallyhorn.games.get`), and the game page's standings rail is titled by what it shows ("Standings now", or "Final 2025-26 standings" for a finished season); a footer under every page links Picture credits at every width; the Injuries page reads the whole report in one `tallyhorn.players.search` call.
+- **Data:** the dataset holds a full injury report (59 players on 26 teams at its clock; the package README, Evaluation dataset), so **the injuries pair is measured at the dataset clock** in the same run as the other pairs. Its score, 0.93, is the score of that screen. The 0.89 of the earlier rounds was of a run at 11 December 2025, when the dataset held three injured players, and is historical.
+- **Scores:** `injuries` 0.89 → 0.93 (the page now holds 26 team blocks: rows 254 px tall against ESPN's 257, and the page 6,804 px tall); `schedule` 0.61 → 0.86 (Golden State now lists injured players, and the team page's rail of their reports is read as a column of cards, 274 × 128 px against ESPN's news cards of 276 × 122); `player` 0.53 → 0.55 (Dario Venn now has nine injury updates, and his injury history's notes run wider than his game log, so the content width, the 95th percentile of the text's right edges, went from 805 to 1060 px against ESPN's 1106); every other pair is unchanged to two decimals. The footer adds 59 px to each page's height; the skill leaves a page's footer out of every other fact. Desktop 0.79 (0.77 before) and phone 0.57, as before.
+- **Labels:** `scoreboard` and `player` (desktop) and `game` (phone) are qualitative under one rule ([below](#one-rule-for-the-qualitative-label)).
+- **Measured:** 2026-12-14 between 09:15 and 09:18 UTC, on the final page code and data of the revision (two earlier runs that day, at 08:25 and 08:35 UTC, measured an earlier injury report and are replaced), with Python 3.13.18, Playwright 1.56.0 and installed Google Chrome 158.0.8127.108, the Host of `main` `a53babc` merged into the branch, Node v22.23.5, all 13 desktop and 3 phone pairs in one run of the evaluation dataset at its clock. The references and the before facts are unchanged, and the two before comparisons reproduce byte for byte.
+
+### One rule for the qualitative label
+
+The rule Wirewalk (#209) uses: a pair is labelled **qualitative** when its two sides show different data and that difference, not the layout, explains its lowest-agreeing scored rows. A qualitative pair stays in the average, with its label. Tallyhorn's players, box scores, injuries and fantasy league are synthetic, and its league is the real NBA's; ESPN's pages show real players with their photographs, news and highlight videos, and on the ESPN Fantasy pages a different league in another week. How the rule is read here: content Tallyhorn has no source for (video, news, photographs of real players) is a difference of data; a module that Tallyhorn could fill from its own records but lays out differently, or not at all (a season series, a wider table, a rail of cards), is a difference of layout. Applied to all 16 pairs, with the rows of [`layout-compare.txt`](layout-compare.txt) and [`layout-compare.phone.txt`](layout-compare.phone.txt):
+
+| Pair | Lowest-agreeing rows | What explains them | Label |
+| --- | --- | --- | --- |
+| scoreboard (desktop) | picture share 0% (none against 14%) | ESPN's scoreboard carries a highlight video and the top performers' headshots for each real game; Tallyhorn has no video and no player photographs, as its players are synthetic. The structure rows agree at 72% or more | qualitative |
+| game (desktop) | cards across 50%, card width 51%, content start 57% | ESPN's two-across 152 px cards of the season series, which Tallyhorn could show from its own games, against its 300 px rail cards: a module, so layout | – |
+| standings (desktop) | content start 52%, card height 73% | where the table starts under ESPN's second navigation bar, and the rail cards | – |
+| schedule (desktop) | picture share 0% (0% against none: both pages have no picture the skill counts), content width 66% | the tool's reading of two pages without counted pictures, and ESPN's 801 px schedule column against Tallyhorn's full-width schedule | – |
+| player (desktop) | cards 0% (ESPN's 300 × 270 video card), list row height 12% (ESPN's 268 px news cards) | ESPN's Latest Videos and Latest News about a real player (Stephen Curry); Tallyhorn's player is synthetic and has neither | qualitative |
+| watch (desktop) | content start 42%, list row height 59% | ESPN's centred column and its 180 px rows | – |
+| injuries (desktop) | cells per row 71%, card height 72% | Tallyhorn's report has an Updated column (7 cells against 5), and the rail cards | – |
+| fantasy-team | columns 0%, row width 45% | ESPN's roster as tables side by side against one full-width table | – |
+| fantasy-players | content start 50%, cells per row 60% | where the table starts, and ESPN's extra columns | – |
+| fantasy-claims | top bar 71% | Tallyhorn's header and section tabs (124 px against 88) | – |
+| fantasy-trade | top bar 71% | as above | – |
+| fantasy-matchup | list row height 34%, content start 51% | ESPN's scoreboard of five 122 px matchup boxes against Tallyhorn's one matchup with 41 px lineup rows: a different page design | – |
+| fantasy-standings | cells per row 50%, row width 70% | ESPN's 8-column table against Tallyhorn's 4 columns beside the waiver order | – |
+| scoreboard (phone) | cards 0% | Tallyhorn's kept rail of favourite teams, read as a card grid | – |
+| game (phone) | picture share 46% (3% against 9%) | ESPN's phone box score carries the game's highlight video and the players' headshots; Tallyhorn has neither. The structure rows agree at 94% or more | qualitative |
+| standings (phone) | cards 0% | the kept rail, as on the phone scoreboard | – |
+
+So **three pairs are qualitative**: their lowest rows compare ESPN's media about real players and games with Tallyhorn's synthetic players, who have none, and their scores compare the laid-out structure only. The other thirteen are scored as layout: their lowest rows come from the page designs. The pass mark, the "pass" and the averages are the tool's output, reported as it gives them.
+
+**What changed in the real-data revision (2026-12-12), historical:**
 - **Data:** the league, its 30 teams, arenas, seasons, schedule and scores are the real NBA's (the package README, Evaluation dataset); the club pictures are Commons photographs of the 30 home arenas. The routes follow: the box score is the real Pacers at Cavaliers final of 20 November (ESPN's reference is the same matchup), the team page is the Golden State Warriors' (ESPN's reference team), and Where to Watch on 2 December lists the day's 11 real games.
 - **Page changes:** a Calendar section (15 section tabs; their padding went from 10 to 8 px so that all 15 fit at 1360 px, as the 14 did); the player's game log gained ESPN's FG, 3PT, FT, BLK, STL and TO columns (13 cells a row, as ESPN's); a finished game's Where to watch says the game has ended instead of "None of your services can show this game"; the tab title names the page; a playoff game's rail shows its regular season's standings; the standings rail keeps each record on one line; Where to watch reads the whole day in one call.
 - **`player` (0.51 → 0.53):** measured on the real data first, the pair scored 0.49: Dario Venn has now played 20 games, so his game log fills most of the text and the content width (the 95th percentile of the text's right edges) fell from 1032 to 805 px. With the game log's full columns, cells per row agree at 100% and the pair scores 0.53.
@@ -79,14 +111,14 @@ From the repository root of the checkout, with Playwright 1.56.0 (Python 3.13.7,
 
 ```sh
 L=apps/tallyhorn/evidence/layout
-# The Hosts: the evaluation dataset at its clock, the same at the injuries clock, and the pushed package 343d097
-# (git archive 343d097 apps/tallyhorn into a scratch folder, started with PALE_RUNTIME_ROOT=<checkout>/runtime).
+# The Hosts: the evaluation dataset at its clock, and the pushed package 343d097 (git archive 343d097 apps/tallyhorn
+# into a scratch folder, started with PALE_RUNTIME_ROOT=<checkout>/runtime). Until 2026-12-12 a third Host ran the
+# dataset at the injuries pair's own clock (--clock 2025-12-11T12:00:00-08:00) and its URL was passed after ACCESS_URL.
 node apps/tallyhorn/examples/web.cjs --run layout-after                                        # prints ACCESS_URL
-node apps/tallyhorn/examples/web.cjs --run layout-injuries --clock 2025-12-11T12:00:00-08:00   # prints INJURY_ACCESS_URL
 node <343d097 copy>/apps/tallyhorn/examples/web.cjs --run layout-before                        # prints BEFORE_ACCESS_URL
 python3 $L/capture/measure.py ref    $L/reference.json $L/shots-ref --mhtml DIR     # DIR: the saved pages (fantasy-*.mhtml)
 python3 $L/capture/measure.py ref    $L/reference.phone.json $L/shots-ref-phone --phone
-python3 $L/capture/measure.py app    $L/candidate.json $L/shots-app "$ACCESS_URL" "$INJURY_ACCESS_URL"
+python3 $L/capture/measure.py app    $L/candidate.json $L/shots-app "$ACCESS_URL"
 python3 $L/capture/measure.py app    $L/candidate.phone.json $L/shots-app-phone "$ACCESS_URL" --phone
 python3 $L/capture/measure.py before $L/candidate.before.json - "$BEFORE_ACCESS_URL"
 python3 $L/capture/measure.py before $L/candidate.before.phone.json - "$BEFORE_ACCESS_URL" --phone
@@ -113,6 +145,7 @@ LAYOUT_SCRIPTS=$S python3 capture/measure.py picture NAME <picture>.jpg --mhtml 
   - Tallyhorn's side of the public pairs was measured on 2026-12-02 at 14:19 UTC, at `d11000b`. Its side of the ESPN Fantasy pairs was measured on 2026-12-03 at about 06:55 UTC, at `ab1fe81`, with only this folder differing.
   - `fantasy-team` and `fantasy-players` were measured again on 2026-12-03 at 20:45 UTC, at `fdd6fc0`. The re-check of the package had found their content width 1–4 px off (1107 → 1108 and 824 → 820), and `1f0f05d`'s code gave the same new values. In today's render the native drop-down in each of their rows (Move to…, 101 px wide; Choose a player to drop…, 414 px) is 3–4 px wider than in the morning's pictures; the cause is not identified. No score, average or flag changes at two decimals.
   - **Tallyhorn's whole side (13 desktop and 3 phone pairs) was measured again on 2026-12-12 between about 12:55 and 13:10 UTC, on the real NBA data and the final page code of the real-data revision** (the injuries pair in a run at 2025-12-11 12:00 Pacific). That measurement replaces every earlier one of Tallyhorn's side; the references and the before facts are unchanged.
+  - **Tallyhorn's whole side (13 desktop and 3 phone pairs) was measured again on 2026-12-14 between 09:15 and 09:18 UTC, on the final page code and data of the revision of 2026-12-14, every pair in one run of the evaluation dataset at its clock** (Python 3.13.18, Playwright 1.56.0, Google Chrome 158.0.8127.108). That measurement replaces every earlier one of Tallyhorn's side; before the report commands, the earlier Tallyhorn pictures were removed from `report/shots/` and `report-phone/shots/`, and `finish.py` stored the new ones under the same names. The references and the before facts are unchanged.
   - The before package was measured on 2026-12-02, and for the ESPN Fantasy pairs on 2026-12-03.
   - NBA League Pass's page was saved by hand only to read it; it is not published and not measured.
 - **`--json`:** every run reports `complete: true`.
@@ -123,9 +156,9 @@ LAYOUT_SCRIPTS=$S python3 capture/measure.py picture NAME <picture>.jpg --mhtml 
 - **After `finish.py`:** a later run should write its report elsewhere (`--report DIR2`) or not at all. The exception is a run that adds pairs; it is followed by `finish.py` again, as for the ESPN Fantasy pairs.
 - **Pictures:** every `shot` path in the four facts files resolves inside this folder. `report/index.html` shows all 26 pictures and `report-phone/index.html` all 6, and neither loads anything from elsewhere; both were checked in Chrome.
 
-**Tallyhorn's states.** Ines Albarran's account in the evaluation dataset (`apps/tallyhorn/data/evaluation/`: the real NBA's league, teams, arenas, schedule and scores, with invented players and synthetic injuries, carriage and account records) at its clock, Monday 30 November 2026, 12:00 Pacific.
+**Tallyhorn's states.** Ines Albarran's account in the evaluation dataset (`apps/tallyhorn/data/evaluation/`: the real NBA's league, teams, arenas, schedule and scores, with synthetic players, injuries, carriage and account records) at its clock, Monday 30 November 2026, 12:00 Pacific.
 - **The two choices of day:** the scoreboard and the box score are of Friday 20 November, a day of nine real finals; the box score is Indiana at Cleveland, the matchup of ESPN's box score (ESPN's are of the day before the capture). Where to Watch is of Wednesday 2 December, the same date as ESPN's, with the day's 11 real games before tip-off.
-- **The injuries pair** is measured in a second run of the same dataset at Thursday 11 December 2025, 12:00 Pacific (Sunday 1 November 2026 in the earlier rounds). The dataset never holds more than three injured players at once, and at that moment it holds three, on three teams. At its own clock it holds one: the page then has one team block, and the pair scored 0.48 when measured so in the earlier rounds. ESPN's injury report always lists many teams, so the moment with the fullest report is the closest state.
+- **The injuries pair** is measured at the dataset clock, like every other pair, since the revision of 2026-12-14: the dataset then lists 59 players on 26 teams (49 out, 10 questionable). Until then the dataset held at most three injured players at once, one at its clock, so the pair was measured in a second run at another clock (11 December 2025 on 2026-12-12, 1 November 2026 before), and scored 0.48 at the clock with one team block.
 - **Where to Watch at the dataset clock's own day** (Monday, two games, in the earlier rounds' data) scored 0.33: with two games there is no list of at least three rows for the skill to see.
 - **The ESPN Fantasy pairs** are at the same clock: week 7 of Ines's Mossgate League (8 teams) has just begun, so her matchup stands at 0.0–0.0. ESPN's league is a 10-team public league that the contributor joined for this capture. It had just drafted, and its season starts on Monday 7 December. So its scoreboard is week 1 at 0–0, its standings are all 0–0, and its Recent Activity holds one entry, the draft. The dataset has no league before its first game, so Tallyhorn's league shows six weeks of records and past claims.
 
@@ -180,16 +213,16 @@ What stays readable:
 
 ## Reading the pairs
 
-- **Flags** (the measurement of 2026-12-12):
-  - Eight desktop pairs are flagged "more alike another reference page". A flag compares the Tallyhorn page with every reference page, so a page can match a sibling page's frame as well as its own.
+- **Flags** (the measurement of 2026-12-14; as on 2026-12-12, except that `schedule` is no longer flagged):
+  - Seven desktop pairs are flagged "more alike another reference page". A flag compares the Tallyhorn page with every reference page, so a page can match a sibling page's frame as well as its own.
   - game is flagged as more alike ESPN's schedule page (0.80). ESPN's NBA pages share one frame: a scores strip, two navigation bars, a main column and a right rail of news cards.
-  - player is flagged as more alike ESPN's box score (0.65); schedule and watch as more alike ESPN Fantasy's team (0.67) and matchup (0.80) pages.
+  - player is flagged as more alike ESPN's box score (0.67; 0.65 on 2026-12-12), and watch as more alike ESPN Fantasy's matchup page (0.80). schedule was flagged as more alike ESPN Fantasy's team page (0.67) until its injuries rail filled.
   - fantasy-team is flagged as more alike ESPN Fantasy's standings (0.87), fantasy-matchup and fantasy-standings as more alike its Recent Activity page (0.84, 0.83), and fantasy-players as more alike its trade page (0.87). fantasy-claims and scoreboard are not flagged. ESPN Fantasy's pages share one frame: two navigation bars, then a white card with a heading and a table.
   - The phone standings pair is flagged as more alike ESPN's phone scoreboard (0.48).
-  - All 13 desktop pairs were looked at side by side on 2026-12-12, on the real data (reference left, Tallyhorn right), by the contributor and again by an independent audit before the push: each shows the same kind of page on both sides, in the same state.
+  - The injuries, schedule and player pairs were looked at side by side again on 2026-12-14, on the final pictures: each shows the same kind of page in the same state on both sides. All 13 desktop pairs were looked at side by side on 2026-12-12, on the real data (reference left, Tallyhorn right), by the contributor and again by an independent audit before the push: each shows the same kind of page on both sides, in the same state.
 - **Pictures:** Tallyhorn's club pictures are real `<img>` photographs (`gui/public/img/clubs/`), but the skill counts pictures of at least 100 × 100 px only. That leaves the game page's 104 px club photographs and the player page's 150 px club photograph, each about 2%. ESPN's logos and headshots in lists are small too; its counted pictures are the right rail's news thumbnails (0–14%).
-- **player, 0.51:** ESPN's player page has three columns (a biography column, the main column, and a right rail of news cards) and statistic blocks 268 px tall. Tallyhorn's has the season averages and game log beside the injury report, with no news rail, because Tallyhorn has no news.
-- **schedule, 0.61:** ESPN's schedule has a right rail of news cards. Tallyhorn's club page has a rail of injuries and standings, which is not a card grid.
+- **player, 0.55 (qualitative):** ESPN's player page has three columns (a biography column, the main column, and a right rail of news cards) and statistic blocks 268 px tall. Tallyhorn's has the season averages and game log beside the injury report, with no news rail, because Tallyhorn's players are synthetic and have no news or video.
+- **schedule, 0.86 (0.61 on 2026-12-12):** ESPN's schedule has a right rail of news cards. Tallyhorn's club page has a rail of injuries and standings; now that Golden State lists injured players, their reports are read as a column of cards of about the size of ESPN's (274 × 128 px against 276 × 122), so the card rows agree. The schedule column is still narrower on ESPN (801 px against Tallyhorn's full width).
 - **watch, 0.75:** ESPN's Where to Watch is a centred column starting at 169 px, with 180 px rows per game. Tallyhorn's rows run the page's full width and are 107 px tall.
 - **The ESPN Fantasy pairs:**
   - **The top bar:** every pair agrees 71% on it (it was 43%). Tallyhorn's fantasy pages no longer carry the scores strip, so the top bar (124 px) is its header and navigation; ESPN Fantasy's (88 px) is two navigation bars with no scores strip.

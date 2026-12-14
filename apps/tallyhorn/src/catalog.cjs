@@ -172,6 +172,7 @@ function view(data, now) {
   const postIds = new Set(data.seasons.map(x => x.season_id + '-post')), day = localDate(t, data.league.time_zone);
   const begun = data.seasons.filter(x => !postIds.has(x.season_id) && x.starts_on <= day).sort((a, b) => a.starts_on.localeCompare(b.starts_on));
   v.current = begun.length ? begun.at(-1).season_id : data.league.current_season_id;
+  v.postIds = postIds;
   v.games = new Map(data.games.map(g => [g.game_id, {game: g, state: gameAt(g, t)}]));
   v.injuries = new Map();
   for (const u of data.injury_updates) if (at(u.at)) (v.injuries.get(u.player_id) || v.injuries.set(u.player_id, []).get(u.player_id)).push(u);
@@ -252,7 +253,7 @@ function gameOut(v, gameId, {includeHidden = false, full = false} = {}) {
     postponement_reason: state.postponement_reason, hidden, result_withheld: withheld,
     score: live && !withheld ? copy(state.score) : null, period: live && !withheld ? state.period : null,
     clock: live && !withheld ? state.clock : null, winner_team_id: withheld ? null : winner(game, state),
-    line_score: withheld ? null : lineScore(v, game, state),
+    line_score: withheld ? null : lineScore(v, game, state), team_records: recordsAsOf(v, includeHidden).get(game.game_id),
   };
   if (full) out.box_score = state.box_score && !withheld ? boxOut(v, game, state.box_score) : null;
   return out;
@@ -313,6 +314,28 @@ function teamRecord(v, teamId, seasonId, includeHidden) {
     rec.streak = last + n;
   }
   return rec;
+}
+// Each team's regular-season wins and losses as of each game, as ESPN prints them beside a game: including the game once
+// it is final, and before it otherwise (scheduled, in progress or postponed), counting the season's finals that started
+// earlier. A play-in or playoff game ("<season>-post") gives the whole regular season that preceded it. Hidden games are
+// left out unless includeHidden, as in teamRecord, so no game's record reveals a withheld result. Computed once per view.
+function recordsAsOf(v, includeHidden) {
+  const key = includeHidden ? 'recordsAll' : 'recordsShown';
+  if (v[key]) return v[key];
+  const tally = new Map(), out = new Map(), post = [];
+  const of = (seasonId, teamId) => {const k = seasonId + '|' + teamId; return tally.get(k) || tally.set(k, {wins: 0, losses: 0}).get(k);};
+  const both = (seasonId, game) => ({season_id: seasonId, home: {...of(seasonId, game.home_team_id)}, away: {...of(seasonId, game.away_team_id)}});
+  for (const {game, state} of sortedGames(v)) {
+    if (v.postIds.has(game.season_id)) {post.push(game); continue;}
+    if (state.status === 'final' && (includeHidden || !isHidden(v, game.game_id))) {
+      const won = winner(game, state);
+      for (const teamId of [game.home_team_id, game.away_team_id]) of(game.season_id, teamId)[teamId === won ? 'wins' : 'losses']++;
+    }
+    out.set(game.game_id, both(game.season_id, game));
+  }
+  for (const game of post) out.set(game.game_id, both(game.season_id.slice(0, -'-post'.length), game));
+  v[key] = out;
+  return out;
 }
 function standings(v, seasonId, includeHidden) {
   const rows = v.data.teams.map(tm => ({team: teamRef(v, tm.team_id), ...teamRecord(v, tm.team_id, seasonId, includeHidden)}));
@@ -415,6 +438,6 @@ const matches = (query, fields) => {
 module.exports = {
   SLOT_NAMES, SLOT_POSITIONS, ROSTER_MAX, STAT_KEYS, byId, get, initialState, step, gameAt, weekBounds, weekOf, weekStatus, nextRunAfter, rostersAt,
   parseLineup, lineupId, lineupAt, starters,
-  view, injuryStatus, isHidden, winner, boxOut, gameWeek, teamRef, venueRef, regionRef, local, at, fantasyPoints, gameOut, sortedGames, teamRecord, standings, lines,
+  view, injuryStatus, isHidden, winner, boxOut, gameWeek, teamRef, venueRef, regionRef, local, at, fantasyPoints, gameOut, sortedGames, teamRecord, recordsAsOf, standings, lines,
   averages, hiddenTeamGames, playerFantasy, watchGame, matches,
 };

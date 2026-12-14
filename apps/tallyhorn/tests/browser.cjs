@@ -112,8 +112,8 @@ const EMPTY_VALUE = /(?<![\w-])(?:null|undefined|NaN)(?![\w-])|\[object Object\]
   let seq;
   const sequence = (id, title, reference) => { seq = {id, title, reference, steps: []}; report.sequences.push(seq); };
   // Each step's page state is scanned: visible text, labels, placeholders, tooltips, options and text inputs must hold no
-  // UTC, GMT, Z-suffixed or raw ISO time, no Tallyhorn ID and no empty value (null, undefined, NaN, [object Object],
-  // Invalid Date); every clock time carries the account zone's abbreviation, and every shown <time> is in the page's one format.
+  // UTC, GMT, Z-suffixed or raw ISO time, no Tallyhorn ID, no empty value (null, undefined, NaN, [object Object],
+  // Invalid Date) and no "invented" or "stand-in" wording; every clock time carries the account zone's abbreviation, and every shown <time> is in the page's one format.
   async function scan(page, where) {
     const seen = await page.evaluate(() => {
       const shown = n => n.getClientRects().length > 0;
@@ -132,6 +132,8 @@ const EMPTY_VALUE = /(?<![\w-])(?:null|undefined|NaN)(?![\w-])|\[object Object\]
       const id = ID_PATTERN.exec(t);
       if (id) hit('id', id[1] + ' in "' + t.slice(Math.max(0, id.index - 30), id.index + id[1].length + 30).replace(/\s+/g, ' ') + '"');
       for (const m of t.matchAll(EMPTY_VALUE)) hit('empty-value', m[0] + ' in "' + t.slice(Math.max(0, m.index - 30), m.index + m[0].length + 30).replace(/\s+/g, ' ') + '"');
+      // No page calls its records or pictures invented or stand-ins (the reviewers' wording rule).
+      for (const m of t.matchAll(/\binvent(?:ed|ion)\b|\bstand-?ins?\b|\bstands? in for\b/gi)) hit('wording', m[0] + ' in "' + t.slice(Math.max(0, m.index - 30), m.index + m[0].length + 30).replace(/\s+/g, ' ') + '"');
     }
     for (const t of seen.page.join(' ').matchAll(/\b\d{1,2}:\d{2}\s?(?:AM|PM)\b(?! [A-Z]{2,5}\b)/g)) hit('time-without-zone', t[0]);
     for (const t of seen.times) if (!ZONE_TIME.test(t)) hit('time-format', t);
@@ -341,6 +343,23 @@ const EMPTY_VALUE = /(?<![\w-])(?:null|undefined|NaN)(?![\w-])|\[object Object\]
         && (await text(page, '[data-points=home]')) === String(game.score.home) && (await text(page, '[data-no-box]')).includes('2026–27 season only'));
       return await text(page, '[data-no-box]');
     });
+    await step(page, 'Open Scores for opening night of the 2025–26 season (Oct 21, 2025), then the Rockets at Thunder game page.', 'Each team\'s record as of that game, as games.list and games.get give it: '
+      + 'the Thunder 1-0 and the Rockets 0-1 (125–124 after two overtimes), the Warriors 1-0 and the Lakers 0-1, not the season\'s final records; the game page\'s rail is titled as the final 2025-26 standings.', async () => {
+      await go(page, '#/scores/2025-10-21');
+      const {games} = await a.read('tallyhorn.games.list', {date: '2025-10-21', limit: 100});
+      const shown = await page.locator('[data-game]').evaluateAll(xs => xs.map(x => [...x.querySelectorAll('[data-record]')].map(r => r.dataset.record + ' ' + r.textContent)));
+      const want = games.map(g => ['away ' + g.team_records.away.wins + '-' + g.team_records.away.losses, 'home ' + g.team_records.home.wins + '-' + g.team_records.home.losses]);
+      const okc = games.find(g => g.game_id === 'g-20251021-hou-okc'), lal = games.find(g => g.game_id === 'g-20251021-gsw-lal');
+      check('W1 opening night on Scores shows each team\'s record as of that game (Thunder 1-0, Rockets 0-1, Warriors 1-0, Lakers 0-1), as games.list gives it',
+        JSON.stringify(shown) === JSON.stringify(want) && games.length === 2 && JSON.stringify([okc.team_records.home, okc.team_records.away, lal.team_records.away, lal.team_records.home])
+          === JSON.stringify([{wins: 1, losses: 0}, {wins: 0, losses: 1}, {wins: 1, losses: 0}, {wins: 0, losses: 1}]) && !/\b(64-18|52-30)\b/.test(await text(page, '.scoreboard')));
+      await go(page, '#/game/g-20251021-hou-okc');
+      const {game} = await a.read('tallyhorn.games.get', {game_id: 'g-20251021-hou-okc'});
+      check('W1 the opening-night game page shows the Thunder 1-0 and the Rockets 0-1, as games.get gives them, and titles its standings rail "Final 2025-26 standings"',
+        (await text(page, '[data-game-hero] [data-record=home]')) === '1-0' && (await text(page, '[data-game-hero] [data-record=away]')) === '0-1'
+          && JSON.stringify(game.team_records) === JSON.stringify(okc.team_records) && (await text(page, '[data-rail-standings] strong')) === 'Final 2025-26 standings');
+      return shown.map(x => x.join(', ')).join(' | ') + ' | game page: ' + await text(page, '[data-game-hero]');
+    });
     sequence('w1b', 'Standings, a team page and a player page', REF.team);
     await step(page, 'Open Standings.', 'The 2026-27 table in league.get order: rank, team, W, L, Pct, GB, home, away, points per game for and against, their difference, streak and the last ten, '
       + 'with the rail on the right.', async () => {
@@ -377,10 +396,15 @@ const EMPTY_VALUE = /(?<![\w-])(?:null|undefined|NaN)(?![\w-])|\[object Object\]
     await step(page, 'Open Injuries.', 'Every player listed questionable, doubtful or out, by team, with his status, note and expected return, as players.search and players.get give them.', async () => {
       await click(page, '.th-nav a:has-text("Injuries")');
       const hurt = (await a.read('tallyhorn.players.search', {limit: 500})).players.filter(p => p.injury_status !== 'active');
-      const reports = await Promise.all(hurt.map(async p => (await a.read('tallyhorn.players.get', {player_id: p.player_id})).player));
+      // One players.get at a time: Core answers an App's calls one by one, so dozens at once would outlast the client's timeout.
+      const reports = [];
+      for (const p of hurt) reports.push((await a.read('tallyhorn.players.get', {player_id: p.player_id})).player);
       const rows = await page.locator('[data-injury-player]').evaluateAll(xs => xs.map(x => [x.dataset.injuryPlayer, x.closest('[data-injury-team]').dataset.injuryTeam, x.innerText]));
-      check('W1 the injury report lists every player not active, under his team, with his status and note', hurt.length >= 1 && rows.length === hurt.length
-        && reports.every(p => rows.some(([n, team, txt]) => n === p.name && team === p.team.name && txt.includes(p.injury.note) && txt.toLowerCase().includes(p.injury.status))));
+      const teams = new Set(hurt.map(p => p.team.team_id)).size;
+      check('W1 the injury report lists every player not active (' + hurt.length + ' on ' + teams + ' teams), under his team, with his status and note, as players.get gives them; players.search gives the same latest update',
+        hurt.length >= 30 && teams >= 20 && rows.length === hurt.length && (await count(page, '[data-injury-team]')) === teams
+        && reports.every(p => rows.some(([n, team, txt]) => n === p.name && team === p.team.name && txt.includes(p.injury.note) && txt.toLowerCase().includes(p.injury.status)))
+        && reports.every((p, i) => JSON.stringify(p.injury) === JSON.stringify(hurt[i].injury)));
       return await text(page, '[data-injury-team]');
     });
     check('W1 viewing pages changed no spoiler setting and marked no game seen', await shownAccount(a) === untouched);
@@ -666,7 +690,10 @@ const EMPTY_VALUE = /(?<![\w-])(?:null|undefined|NaN)(?![\w-])|\[object Object\]
       await go(page, '#/player/pl-dario-venn');
       const [pd, ph] = [await read('tallyhorn.players.get', {player_id: 'pl-dario-venn'}), await read('tallyhorn.players.get', {player_id: 'pl-dario-venn', include_hidden: true})];
       const shownPts = await text(page, '[data-season] tbody tr');
-      seen.push(shownPts.includes(pd.player.season.fantasy_points.toFixed(1)) && pd.player.season.fantasy_points !== ph.player.season.fantasy_points && pd.player.season.hidden_games_left_out === 1
+      // The page shows the default read's games played and fantasy average; the default read has one game fewer than
+      // include_hidden's (the averages alone can round to the same value).
+      seen.push(shownPts.includes(pd.player.season.fantasy_points.toFixed(1)) && shownPts.split(/\s+/)[0] === String(pd.player.season.games_played)
+        && pd.player.season.games_played + 1 === ph.player.season.games_played && pd.player.season.hidden_games_left_out === 1
         && (await count(page, '[data-spoiler-note]')) === 1 && !(await text(page, '[data-game-log]')).includes('Tue, Dec 1'));
       for (const team of ['tm-por', 'tm-min']) {
         await go(page, '#/club/' + team);
@@ -859,6 +886,32 @@ const EMPTY_VALUE = /(?<![\w-])(?:null|undefined|NaN)(?![\w-])|\[object Object\]
         return 'Document width ' + width + ' px';
       });
     }
+    await step(phone, 'At 390×844, scroll to the foot of the scoreboard and click Picture credits.', 'The footer link is in view at the foot of the page, without scrolling sideways, and opens the Picture credits page with every club photograph.', async () => {
+      await go(phone, '#/scores/2026-12-01');
+      const link = phone.locator('footer[data-footer] a[data-action=credits]');
+      await link.scrollIntoViewIfNeeded();
+      const box = await link.boundingBox(), visible = await link.isVisible();
+      await act(phone, () => link.click());
+      const credits = JSON.parse(fs.readFileSync(path.join(pkg, 'gui/public/img/CREDITS.json'), 'utf8')).pictures;
+      check('M the footer\'s Picture credits link is visible at 390×844, inside the screen, and opens the credits page with every club photograph',
+        visible && box && box.x >= 0 && box.x + box.width <= PHONE.width && box.y >= 0 && box.y + box.height <= PHONE.height
+          && /#\/credits$/.test(phone.url()) && (await count(phone, '[data-credit]')) === Object.keys(credits).length);
+      return 'Link at x ' + Math.round(box.x) + '–' + Math.round(box.x + box.width) + ' px, y ' + Math.round(box.y) + ' px; ' + await text(phone, 'h2.title');
+    });
+    for (const [label, viewport] of [['1360 px', DESKTOP], ['800 px', {width: 800, height: 900}]]) {
+      await step(phone, 'At ' + label + ', open Standings and click Picture credits in the footer.', 'The footer link is in view at the foot of the page and opens the Picture credits page.', async () => {
+        await phone.setViewportSize(viewport);
+        await go(phone, '#/standings');
+        const link = phone.locator('footer[data-footer] a[data-action=credits]');
+        await link.scrollIntoViewIfNeeded();
+        const box = await link.boundingBox(), visible = await link.isVisible();
+        await act(phone, () => link.click());
+        check('M the footer\'s Picture credits link is visible at ' + label + ' and opens the credits page', visible && box && box.x + box.width <= viewport.width
+          && /#\/credits$/.test(phone.url()) && (await count(phone, '[data-credit]')) > 0);
+        return 'Link at x ' + Math.round(box.x) + ' px; ' + await text(phone, 'h2.title');
+      });
+    }
+    await phone.setViewportSize(PHONE);
 
     // ================= Run B: Noa Petrakis, international, no fantasy team =================
     sequence('n1', 'Second account: Noa, an international Timberwolves fan with no fantasy team', REF.watch);
@@ -1314,6 +1367,7 @@ const EMPTY_VALUE = /(?<![\w-])(?:null|undefined|NaN)(?![\w-])|\[object Object\]
     check('The empty-value scan flags null, undefined, NaN, [object Object] and Invalid Date where a value belongs, and not words that contain them',
       ['AVG null', 'undefined PTS', 'NaN%', '[object Object]', 'Invalid Date', '(null)'].every(flagged) && !['Nullarbor', 'nullable', 'Nanaimo', 'undefinedness', 'non-null'].some(flagged));
     check('No page state shows null, undefined, NaN, [object Object] or Invalid Date where a value belongs (' + scanned.states + ' states, every route included)', hits(['empty-value']).length === 0);
+    check('No page state calls its records or pictures invented or stand-ins (' + scanned.states + ' states, every route included)', hits(['wording']).length === 0);
     await classifyFailures();
     const unexpected = report.console.filter(x => !x.expected), rec = kind => report.expected_failures.recovered.filter(x => x.kind === kind).reduce((s, x) => s + x.count, 0);
     check('No unexpected console errors, CSP warnings, page errors or failed requests (expected: ' + report.expected_failures.provoked + ' provoked by a step; ' + rec('lock') + ' lock and ' + rec('timeout') + ' timeout answers that the page retried and recovered from)', unexpected.length === 0);

@@ -15,6 +15,7 @@ const KINDS = [
 const FANTASY_KINDS = [['teams', 'fantasy_team_id', 'fantasy team'], ['claims', 'claim_id', 'waiver claim'], ['offers', 'offer_id', 'trade offer']];
 const TIME_KEY = /(^|_)at(_|$)/;
 const LIVE = new Set(['in_progress', 'final']);
+const INJURY_STATUSES = ['active', 'questionable', 'doubtful', 'out'];
 
 const need = (ok, message) => {if (!ok) fail('invalid_seed', message);};
 const sorted = (list, key) => list.every((x, i) => i === 0 || instant(list[i - 1][key]) <= instant(x[key]));
@@ -247,6 +248,9 @@ function validateSeed(ctx, data) {
   }
   for (const u of data.injury_updates) {
     need(idx.players.has(u.player_id) && (u.expected_return === null || validDate(u.expected_return)), 'Injury update ' + u.injury_update_id + ' references an unknown player or date.');
+    // The schema cannot type the compact form's array positions (src/compact.cjs), so the expanded update is checked here.
+    need(typeof u.injury_update_id === 'string' && typeof u.at === 'string' && INJURY_STATUSES.includes(u.status) && (u.note === null || typeof u.note === 'string'),
+      'Injury update ' + u.injury_update_id + ' has an unknown status or a malformed field.');
   }
   const a = data.account;
   need(validTimeZone(a.time_zone), 'The account has an unknown time zone.');

@@ -20,6 +20,13 @@ This is the fourth build. It delivers every workflow of the proposal, the evalua
 - **The 2025–2026 evaluation dataset** (`data/evaluation/`) for both accounts, on the real NBA, with its importers, generator, slicer, consistency and realism checks, coverage report (real share by kind and by month) and real-MCP demo ([below](#evaluation-dataset-2025-01-01-to-2026-12-31)).
 
 - **The business web page** (`gui/`) on the public Web Host, with its launcher (`examples/web.cjs`) and browser test (`tests/browser.cjs`) ([Web page](#web-page)).
+- **The revision of 2026-12-14** answers the re-review of that day:
+  - every game read has `team_records`, both teams' records as of that game, and Scores and the game page show them ([Agent tools](#agent-tools), "Records as of a game");
+  - the evaluation dataset has a full injury report, with no limit of three injured players at once ([Evaluation dataset](#evaluation-dataset-2025-01-01-to-2026-12-31), "Injuries");
+  - `tallyhorn.players.search` gives each player's latest injury update, so the Injuries page reads the report in one call;
+  - every page has a footer with the Picture credits link.
+
+  The seed's compact form grew to fit the larger report ([The seed's compact form](#the-seeds-compact-form)).
 
 ## The approval review, point by point
 
@@ -116,7 +123,7 @@ The acting person is always the bound account holder, never an argument. Writes 
 | --- | --- |
 | `tallyhorn.league.get` | `season_id`, `include_hidden` |
 | `tallyhorn.teams.get` | `team_id`, `season_id`, `include_hidden` |
-| `tallyhorn.players.search` | `query`, `team_id`, `position`, `injury_status`, `fantasy_status`, `fantasy_team_id`, `include_hidden`, `limit` |
+| `tallyhorn.players.search` | `query`, `team_id`, `position`, `injury_status`, `fantasy_status`, `fantasy_team_id`, `include_hidden`, `limit`; each player has `injury`, his latest injury update (status, note, expected return, update time), as `players.get` gives it |
 | `tallyhorn.players.get` | `player_id`, `include_hidden` |
 | `tallyhorn.games.list` | `team_id`, `status`, `season_id`, `date` or `from_date`/`to_date`, `include_hidden`, `limit` |
 | `tallyhorn.games.get` | `game_id`, `include_hidden` |
@@ -154,6 +161,8 @@ In `rg-international` only the league pass is available, with no blackouts. Each
 
 **Standings** rank teams by win percentage, then wins, then team name; tie-breaks are outside the first version.
 
+**Records as of a game.** Every game read (`games.list`, `games.get` and the schedule in `teams.get`) has `team_records`: both teams' regular-season wins and losses as of that game, as ESPN prints them beside a game. A final game's records include it; a scheduled, in-progress or postponed game's are the records before it (the season's finals that started earlier). A play-in or playoff game gives the whole regular season before it, and its `season_id` names that regular season, so the 2025 Finals' Game 7 shows the Thunder's 68-14 and the Pacers' 50-32. Hidden games are left out of every game's records, as they are of the standings, unless `include_hidden`. Opening night of 2025-26 (21 October 2025) shows the Thunder 1-0 and the Rockets 0-1, not the season's final 64-18 and 52-30.
+
 ## Hidden games
 
 A game is hidden when all of these hold:
@@ -163,7 +172,7 @@ A game is hidden when all of these hold:
 - it is `in_progress` or `final`;
 - the account has not marked it seen.
 
-Game and schedule reads list a hidden game with `hidden: true`, `result_withheld: true` and its score, period, clock, winner, line score and box score `null`. Team records, standings, player averages and game logs leave it out and report `hidden_games_left_out`. For a player, that count is the number of his team's hidden games, whether or not he played in them, so it does not reveal his part in the game. Fantasy points, matchup totals and the fantasy league's records leave it out the same way. A stored `game_final` notice withholds its score on read, and no `close_game` notice is written for a game that is hidden when the score arrives, whichever team the rule follows. With `include_hidden: true` a read returns everything, marked `hidden`. `watch.options` never shows a result. Reads never mark a game seen or change a spoiler setting; `games.mark_seen` reveals one game, and `spoilers.set` turns the mode on (with `since` now) or off.
+Game and schedule reads list a hidden game with `hidden: true`, `result_withheld: true` and its score, period, clock, winner, line score and box score `null`. Team records, standings, each game's `team_records`, player averages and game logs leave it out; the first two, the averages and the game logs report `hidden_games_left_out`. For a player, that count is the number of his team's hidden games, whether or not he played in them, so it does not reveal his part in the game. Fantasy points, matchup totals and the fantasy league's records leave it out the same way. A stored `game_final` notice withholds its score on read, and no `close_game` notice is written for a game that is hidden when the score arrives, whichever team the rule follows. With `include_hidden: true` a read returns everything, marked `hidden`. `watch.options` never shows a result. Reads never mark a game seen or change a spoiler setting; `games.mark_seen` reveals one game, and `spoilers.set` turns the mode on (with `since` now) or off.
 
 ## The fantasy league
 
@@ -340,13 +349,20 @@ The implementation review asked for real records from public sources. The league
 - **Terms.** balldontlie's terms (https://www.balldontlie.io/terms, last updated 20 October 2026, read on 12 December 2026, first on 9 December) permit copying, storing, publishing and distributing the data with no attribution; they bar only serving it to third parties as a substitute sports-data API, which a fixed seed inside this App is not. The raw API answers stay on the maintainer's machine; `data/real/` holds what is used. Wikidata is CC0; Wikipedia and the news reports are cited for facts only, with no text copied.
 - **Importers.** `dev/import-balldontlie.cjs` (raw dump folder from `BALLDONTLIE_RAW`), `dev/import-venues.cjs` (Wikidata Query Service) and `dev/import-real-names.cjs` write `data/real/` and `dev/dataset/real-player-names.json`; a rerun on the same input is byte-identical. `dev/real-league.cjs` turns the snapshot into the App's catalog and games for both builders.
 - **Left out.** The three NBA Cup championships (they count neither in the standings nor in the playoffs). Neutral-site games (the Cup semifinals and the games played abroad) show the home team's arena, because the free data has no venue.
-- **Real share.** 2,715 of Ines's 3,656 counted dated records are real or mixed (74.3%): 2,662 mixed (the games: real date, tip-off, teams and scores, with synthetic box scores, event minutes and carriage) and 53 real (the league calendar); 941 are synthetic. Every month has real or mixed records. Counting only the kinds a public source publishes (games, postponements, injury updates and league dates), 2,715 of 2,837 are real or mixed (95.7%); the rest are injury updates of the invented players and one change of feeds. October 2026 is the one month where synthetic records outnumber real and mixed ones (169 to 91), because the fantasy league's draft (96 roster moves on 14 October) and lineup saves fall in it: 158 of its 169 synthetic records are the fan's own, and its public kinds are 89.2% real or mixed (all 88 games and 3 league dates; 11 injury updates are synthetic). The free sources have no preseason games, so there is no further real record of that month to add. Of the 528 catalog records without a date, 71 are real; the 390 invented players are most of the rest. Noa's seed, with no fantasy league, is 90.7% real or mixed.
+- **Real share.** 2,715 of Ines's 5,943 counted dated records are real or mixed (45.7%; 74.3% before the revision of 2026-12-14): 2,662 mixed (the games: real date, tip-off, teams and scores, with synthetic box scores, event minutes and carriage) and 53 real (the league calendar); 3,228 are synthetic, 2,400 of them injury updates. Every month has real or mixed records, and synthetic records outnumber them in 20 of the 24 months, because a full injury report posts more updates than there are games. Counting only the kinds a public source publishes (games, postponements, injury updates and league dates), 2,715 of 5,116 are real or mixed (53.1%; 95.7% before); the rest are the synthetic injury updates and one change of feeds. The re-review of 2026-12-14 asked for a realistic injury report and called the 80% share advisory; the injuries stay synthetic for the players' reason (above). Of the 528 catalog records without a date, 71 are real; the 390 synthetic players are most of the rest. Noa's seed, with no fantasy league, is 51.5% real or mixed (90.7% before).
 
 ### The seed's compact form
 
-Core takes a seed in one `env.load_seed` request, and `runtime/core/mcp.cjs` (line 90) limits a request line to 2 MiB. The real league's history did not fit in the full form, so a seed may leave out what is implied (`src/compact.cjs`): a game update's empty fields, including its `event_id`; a game's feeds when they are the two teams' regional channels; and a box-score line's field names (a 14-value array in `STAT_ORDER`). `plugin.cjs` expands every seed before the App's code reads it and hands Core back the canonical compact form after a write or event, so tools, results and events are unchanged. The schema (`schemas/seed.schema.json`) accepts both forms.
+Core takes a seed in one `env.load_seed` request, and `runtime/core/mcp.cjs` (line 90) limits a request line to 2 MiB. The real league's history did not fit in the full form, so a seed may leave out what is implied (`src/compact.cjs`):
+- a game update's empty fields, including its `event_id`, and a final's `period` when it is 4 (regulation);
+- a game's `home_team_id` and `away_team_id` when its `game_id` names them (`g-<date>-<away>-<home>`, the teams being `tm-<away>` and `tm-<home>`);
+- a game's scheduled venue when it is the home team's arena, and its feeds when they are the two teams' regional channels;
+- a box-score line's field names (a 14-value array in `STAT_ORDER`);
+- an injury update's field names: an update whose `event_id` is its own ID may be the array `[injury_update_id, player_id, at, status, note, expected_return]`, without trailing nulls (added in the revision of 2026-12-14, with the team and venue rule and the final's period, so the fuller injury report fits).
 
-- **Size.** Ines's seed has 4,107 Core records and is 1,877,010 bytes compact (3,511,263 as written, indented). One `env.load_seed` request with it is 1,888,423 bytes, under the 2,097,152-byte limit. Noa's has 4,004 records (1,739,889 bytes compact).
+`plugin.cjs` expands every seed before the App's code reads it, counts records and object IDs on the expanded form, and hands Core back the canonical compact form after a write or event, so tools, results and events are unchanged; `compact(expand(x))` is `x`, and a game whose ID does not name its teams keeps them. The schema (`schemas/seed.schema.json`) accepts both forms; it cannot type an array's positions, so seed validation checks the expanded injury update's status and fields, as it already did for box-score lines.
+
+- **Size.** Ines's seed has 6,393 Core records and is 1,904,352 bytes compact (3,421,436 as written, indented). One `env.load_seed` request with it is 1,915,724 bytes, under the 2,097,152-byte limit. Noa's has 6,283 records (1,764,542 bytes compact). `tests/dataset.test.cjs` keeps each seed under 1,950,000 bytes compact. Before the revision of 2026-12-14 Ines's seed was 1,877,010 bytes compact with 121 injury updates; the compact form's new rules save about 254 KB on the same records, which the fuller injury report uses.
 
 ### Contents
 
@@ -355,14 +371,20 @@ Core takes a seed in one `env.load_seed` request, and `runtime/core/mcp.cjs` (li
 - **Games.** 3,146 games; 2,937 are played by the clock with their real scores: mean team score 114.1, home teams win 54.6%, 4.8% go to overtime.
   - Tip-offs are the real ones, written in the home arena's zone.
   - National feeds: ESPN (247 in the regular seasons, 55 in the play-in and playoffs), ABC (140 and 49), TNT (62 and 26, 2024–25 only), NBC (93 and 31) and Prime Video (92 and 20), the broadcast-network and streaming ones exclusive. Play-in and playoff games are national only. The 36 conference-final, Finals and 2025 opening-night games carry their real network (both Finals on ABC; `data/real/national-tv.json`); which partner carries any other game is synthetic, spread by weekday the way each season's deals are described.
-  - 2026–27 finals carry box scores (296 by the clock) for the invented players: FG 46.1%, 3P 35.1%, FT 80.2%, adding up to each real team score, with minutes adding up to 240 (25 more per overtime). Their line scores are the real end-of-quarter scores. Earlier seasons keep the score only, as the proposal says.
+  - 2026–27 finals carry box scores (296 by the clock) for the synthetic players: FG 46.3%, 3P 35.9%, FT 79.4%, adding up to each real team score, with minutes adding up to 240 (25 more per overtime). Their line scores are the real end-of-quarter scores. Earlier seasons keep the score only, as the proposal says.
 - **League results after the clock.** `league-events.json` holds the real results of the 48 games from the clock to 11 December 2026 that `examples/events.json` does not cover (288 events: start, end-of-quarter scores, a late-fourth-quarter score and the final with a box score). Infra applies it with `examples/events.json`, merged by time, as a run's clock moves; without it those games would read scheduled after their start. `env.load_seed` does not read it.
 - **Postponements.** The real schedule had none in the window. One game changes its feeds before the clock (picked up as an NBC exclusive); the scenario's postponement is in `examples/events.json`.
-- **Injuries.** 121 synthetic injury updates for the invented players: day-to-day knocks, short and longer absences, illnesses, and off-season surgery with a midsummer rehab update.
-  - A team posts in its own afternoon, or 70 to 120 minutes before a game.
-  - Notes describe the body and never a game or its result. No clause appears in more than two notes, and no three-word opening starts more than two.
-- **The fantasy league** is as before: the 2025–26 season is 200 weekly results; in 2026–27, from the draft on 14 October to the clock, there are 156 roster moves, 50 lineup saves, six waiver runs and Ines's claims and offers; the six runs carry 34 claims by other managers, and their awards rotate the order to the fixtures' order at the clock. `data/evaluation/waiver-runs.json` holds each run's event exactly as replayed. A manager never names a locked starter as his claim's drop.
-- **Ines's history.** She uses spoiler mode for the Trail Blazers each season (5 switches) and marks each Trail Blazers game seen after watching it (150 marks). Her alert rules are a `game_final` rule, renewed each autumn, and a `game_start` rule from October 2026. She has 210 notices from events.
+- **Injuries.** A league's injury report for the synthetic players, 2,400 synthetic injury updates in all (before the revision of 2026-12-14 there were 121, never more than three players injured at once; the re-review asked for a realistic report, so the proposal's "about 120" updates are exceeded).
+  - **How many.** During a season each team gets a new injury on about 6.6% of its days, times its own factor for that season (0.55 to 1.5), half as often again in the five weeks from the opening of training camp; a team never lists more than five players at once. Sampled each day at noon Pacific over the 317 regular-season days of the window, the report lists 60 players on average (28 to 76), on 25 teams on average (never fewer than 17), 18 of them listing two or more, with 9.5 players questionable or doubtful; in the play-in and playoffs 40, on 22 teams; in the off-season 17, on 13 teams.
+  - **At the dataset clock** the report lists 59 players on 26 teams: 19 teams list two or more (12 list two, 3 three, 1 four and 3 five), 7 list one and 4 none; 49 are out and 10 questionable. The 80 named players of the fixtures' ten teams stay healthy from 6 November 2026 (the example requests and `examples/events.json` hold their lines), so those teams list fewer than the others then. On opening night of 2025-26 it lists 28 players on 17 teams.
+  - **What kinds.** Day-to-day knocks (questionable for three to twelve days, sometimes ruled out for a day), illnesses, absences of one to three weeks, multi-week injuries (three to nine weeks) with an expected return, and long ones (two to six months); a long injury that outlasts the team's season ends at the next training camp, with a rehab update in the summer, and each off-season has five surgeries. Multi-week and long absences are often upgraded to questionable for the last fifth to a third of the time before the return. The absences that ended run a median of 14 days (a quarter under 8, a quarter over 45, a tenth over 93).
+  - **Removed from the report** by an active update, usually without a note (four in five), always with one for a player an account follows, whose notices show it.
+  - **Consistent with the games:** a player listed out has no stat line in a game while out, questionable plays three times in four and doubtful one in four (the 2026-27 box scores); updates after the clock are not in the seed, so a player out then stays out, with his expected return.
+  - A team posts in its own afternoon, or 70 to 120 minutes before a game that day when that falls between 9:00 and 21:00 in the team's zone.
+  - Notes describe the body and never a game or its result. No clause and no three-word opening is in more than 19 of the 1,769 notes (the realism rule allows 2%, 35), and 344 of 1,563,796 note pairs (0.02%) share half their word 5-grams (the rule allows 1%).
+  - The generator is `dev/dataset/injuries.cjs`, a day-by-day simulation from a fixed seed; the reason the injuries are synthetic is the players' (below).
+- **The fantasy league** is as before: the 2025–26 season is 200 weekly results; in 2026–27, from the draft on 14 October to the clock, there are 156 roster moves, 51 lineup saves, six waiver runs and Ines's claims and offers; the six runs carry 34 claims by other managers, and their awards rotate the order to the fixtures' order at the clock. `data/evaluation/waiver-runs.json` holds each run's event exactly as replayed. A manager never names a locked starter as his claim's drop.
+- **Ines's history.** She uses spoiler mode for the Trail Blazers each season (5 switches) and marks each Trail Blazers game seen after watching it (150 marks). Her alert rules are a `game_final` rule, renewed each autumn, and a `game_start` rule from October 2026. She has 217 notices from events.
 - **Noa's history.** The same league history, her own Timberwolves rules (`game_final`, and `close_game` with its margin changed from 5 to 4), 155 notices, and no fantasy team.
 - **Fixture records and example events.** The dataset holds the fixtures' players and records: the 80 named players, three injury updates, the account settings and four lineup saves. At the dataset clock the example requests' premises hold, and every event of `examples/events.json` and `league-events.json` applies to both seeds (Noa's without the fantasy events).
 - **Generation.** `dev/build-dataset.cjs` builds the files from `dev/real-league.cjs`, hand-written outlines in `dev/dataset/` and a fixed-seed generator (seed `20261130`). It replays the history in time order through the App's own tools and events, and before writing runs the seed schema, `validateSeed`, the example premises, `tests/consistency.cjs` and `tests/realism.cjs`. A rebuild is byte-identical.
@@ -378,7 +400,7 @@ Core takes a seed in one `env.load_seed` request, and `runtime/core/mcp.cjs` (li
   - alert rules not deleted before it;
   - the current fantasy season.
 - **`--to`** cuts every dated record after that date or time. Decisions made after it return to pending, and deletions after it are undone.
-- The slice from 2026-01-01 has 2,626 records and is 1,299,408 bytes compact. At the dataset clock its reads equal the full dataset's for its dates (the dataset tests and the demo). The only exceptions are what it leaves out: the 2024–25 season with its seen marks, and injury updates before 2026-01-01 other than each player's latest.
+- The slice from 2026-01-01 has 3,948 records and is 1,293,745 bytes compact. At the dataset clock its reads equal the full dataset's for its dates (the dataset tests and the demo). The only exceptions are what it leaves out: the 2024–25 season with its seen marks, and injury updates before 2026-01-01 other than each player's latest.
 
 ### Checks
 
@@ -410,9 +432,9 @@ Core takes a seed in one `env.load_seed` request, and `runtime/core/mcp.cjs` (li
 
 ### Coverage
 
-`npm run dataset:coverage` (`-- --account noa`, `-- --json`) counts each dated record on its own date in `America/Los_Angeles` over the window. It gives each record kind's provenance (real, mixed or synthetic, with the reason), the real share by kind and by month, totals by source and by month, the global distinct dates, gaps, exclusions, record counts, game and note statistics, and the seed's size and SHA-256. Ines's seed has 481 distinct dates in 24 of 24 months, real records in every month, and a real share of 74.3% of its dated records (Noa's 90.7%).
+`npm run dataset:coverage` (`-- --account noa`, `-- --json`) counts each dated record on its own date in `America/Los_Angeles` over the window. It gives each record kind's provenance (real, mixed or synthetic, with the reason), the real share by kind and by month, totals by source and by month, the global distinct dates, gaps, exclusions, record counts, game and note statistics, and the seed's size and SHA-256. Ines's seed has 566 distinct dates in 24 of 24 months, real records in every month, and a real share of 45.7% of its dated records (Noa's 51.5%).
 
-The off-season months (July to September) hold the league calendar's real dates (6, 1 and 3 in 2025; 6, 2 and 2 in 2026) and a few synthetic injury updates and account records. The 484 games of October to December 2024 are listed as exclusions (before the window).
+The off-season months (July to September) hold the league calendar's real dates (6, 1 and 3 in 2025; 6, 2 and 2 in 2026) and synthetic injury updates (mostly long absences and off-season surgeries) and account records. The 484 games of October to December 2024 are listed as exclusions (before the window).
 
 ### Demo and performance
 
@@ -423,11 +445,11 @@ The off-season months (July to September) hold the league calendar's real dates 
 - It runs the lesson-1 check over MCP on the dataset, with seeds that differ only in Ines's later week 7 lineup save.
 - It prints the timings.
 
-- **`validateSeed`** on the full dataset took a median of 40.0 ms over five runs in the demo run of 2026-12-12 (Node 22), and at most 51.5 ms (the limit asked for is 250 ms); on the invented league it was 15–16 ms. `tests/dataset.test.cjs` fails if it takes 1 s.
+- **`validateSeed`** on the full dataset took a median of 41.9 ms over five runs in a demo run of 2026-12-14 (Node 22, the revision's data), and at most 58.8 ms (the limit asked for is 250 ms); in the demo run of 2026-12-12, before the fuller injury report, 40.0 ms; on the invented league it was 15–16 ms. `tests/dataset.test.cjs` fails if it takes 1 s.
 - **The App's read handlers** take 15–17 ms each in process, about half of it expanding the compact seed.
-- **An MCP call** costs more, because on every call Core reads the stored state (6.0 MB, holding the data and `initial_data`, both compact). It validates the state against the state and seed schemas, runs `validateSeed`, and deep-copies the state.
-  - In the demo run of 2026-12-12 (Node 22, load average 2.8 to 3.3), the 228 Agent calls took a median of 310.3 ms, a 95th percentile of 329.4 ms and at most 352.4 ms; none took over 500 ms.
-  - On the invented league (864 games against 3,146), the median was 158–180 ms; the extra cost is Core's per-call work and the App's reads over the larger league.
+- **An MCP call** costs more, because on every call Core reads the stored state (holding the data and `initial_data`, both compact). It validates the state against the state and seed schemas, runs `validateSeed`, and deep-copies the state.
+  - In that demo run (load average 5.5 to 5.6, other work running on the machine), the 228 Agent calls took a median of 370.2 ms, a 95th percentile of 391.4 ms and at most 413.9 ms; none took over 500 ms. The validation report gives the run on the committed package.
+  - In the demo run of 2026-12-12 (load average 2.8 to 3.3), before the fuller injury report, the median was 310.3 ms; on the invented league (864 games against 3,146), 158–180 ms. The extra cost is Core's per-call work and the App's reads over the larger league and report.
   - The demo checks each read tool's median over five calls against 500 ms and reports every call's time.
   - A slice makes every call cheaper.
 
@@ -455,7 +477,7 @@ The dataset is loaded once, through Infra's `env.load_seed`, when the run is new
 
 | Reference page | Tallyhorn page |
 | --- | --- |
-| ESPN's NBA scoreboard | Scores: a day's games in the account zone, each with its teams, score, period and clock or start time and status, channels and venue. A right rail shows the favourite teams (record, next game, whether the account's services can show it) and the three latest notices. Every page has a scores strip across the top with the current day's games and the day before's. |
+| ESPN's NBA scoreboard | Scores: a day's games in the account zone, each with its teams and their records as of that game (`team_records`), score, period and clock or start time and status, channels and venue. A right rail shows the favourite teams (record, next game, whether the account's services can show it) and the three latest notices. Every page has a scores strip across the top with the current day's games and the day before's. |
 | ESPN's NBA game page and box score | Game page: the score at the top, the box score below once final, and Where to watch beside it |
 | The NBA app's broadcaster listing, and League Pass's blackout guide | Where to watch: available channels with the services that carry them and whether the account holds one, blacked-out channels with the reason, a verdict line and a region picker |
 | ESPN's NBA injuries page | Injuries: every player listed questionable, doubtful or out, by team, with position, expected return, status, note and update time, and the right rail |
@@ -513,10 +535,11 @@ node apps/tallyhorn/tests/browser.cjs --out <directory> [--port-base <port>] [--
 
 ## Tests
 
-- `tests/business.test.cjs`: acceptance rows T01–T13 with their controls, the reviewer's named checks and the fantasy workflows. This is the file the public verifier runs.
+- `tests/business.test.cjs`: acceptance rows T01–T13 with their controls, the reviewer's named checks and the fantasy workflows, and the records as of a game on the evaluation dataset (the re-review's opening-night example). This is the file the public verifier runs.
 - `tests/clock-rule.test.cjs`: the lesson-1 matrices, a two-seed test for every write and event, and the unrelated-record checks.
 - `tests/dataset.test.cjs`:
   - both seeds' validity, and a 1 s limit on validation;
+  - each seed under 1,950,000 bytes in the compact form;
   - consistency and realism, with broken copies;
   - the example premises;
   - reads at six clocks against the seed cut at each;
@@ -564,4 +587,4 @@ npm run app:verify -- --app apps/tallyhorn
 - The fantasy league's rosters and lineups start at the 2026–27 draft (14 October 2026). Its earlier records (the 2025–26 claims, trades and weekly results) are history only, so before the draft the Fantasy league, My Team and Matchup pages say the season has not started, over an empty league. A line score is shown only where a game's records hold the score at the end of every period before the last. The box scores do not record who started, so there is no starters and bench split.
 - Other managers' lineups and free-agent moves arrive only through the seed; in a run, other teams' rosters change only through waiver runs and trades with the account.
 - Search matches the start of words (case- and accent-insensitive); there is no ranking or stemming.
-- The evaluation dataset's players are invented, so their box scores, injuries and fantasy points are synthetic, and its injury reports are the proposal's "about 120" updates, far fewer than a real league's daily reports. The real results after the clock end on 11 December 2026 (the day the data was collected). Neutral-site games show the home team's arena, and the NBA Cup championships are left out.
+- The evaluation dataset's players are synthetic, so their box scores, injuries and fantasy points are synthetic. Its injury report is a simulation of a league's (about 60 players listed on 25 teams on a regular-season day), not any real team's report, and its rosters of 13 are smaller than a real team's 15 to 18, so a team lists fewer players than ESPN's page shows for it. The real results after the clock end on 11 December 2026 (the day the data was collected). Neutral-site games show the home team's arena, and the NBA Cup championships are left out.

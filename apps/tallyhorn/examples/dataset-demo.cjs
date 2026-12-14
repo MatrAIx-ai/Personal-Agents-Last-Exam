@@ -29,7 +29,7 @@ const {digestTree} = require(path.join(runtime, 'verify.cjs'));
 const pkg = path.resolve(__dirname, '..');
 const plugin = require(path.join(pkg, 'plugin.cjs'));
 const {slice} = require(path.join(pkg, 'dev/slice-dataset.cjs'));
-const {compact} = require(path.join(pkg, 'src/compact.cjs'));
+const {compact, expand} = require(path.join(pkg, 'src/compact.cjs'));
 const read = (dir, file) => fs.readFileSync(path.join(pkg, 'data/evaluation', dir, file), 'utf8');
 const MCP_LINE_LIMIT = 2 * 1024 * 1024; // runtime/core/mcp.cjs line 90 rejects longer request lines with "Request too large".
 const CALL_LIMIT_MS = 500, VALIDATE_LIMIT_MS = 250;
@@ -44,6 +44,8 @@ const READS = [['tallyhorn.league.get', {}], ['tallyhorn.teams.get', {team_id: '
 
 async function main() {
   const seedText = read('', 'seed.json'), seed = JSON.parse(seedText), clock = JSON.parse(read('', 'clock.json')).initial_time;
+  // The seed is loaded as stored (the compact form, src/compact.cjs); the checks read its records in the full form.
+  const full = expand(seed);
   const binding = JSON.parse(read('', 'binding.json')), policies = JSON.parse(read('', 'policies.json')), dataset = JSON.parse(read('', 'dataset.json'));
   const catalog = JSON.parse(fs.readFileSync(path.join(pkg, 'contribution/assets.catalog.json'), 'utf8'));
   const prepared = prepare(pkg), temp = fs.mkdtempSync(path.join(os.tmpdir(), 'tallyhorn-dataset-'));
@@ -90,9 +92,9 @@ async function main() {
     // ---- What the Agent sees at a clock, against the seed cut at that clock ----
     async function look(label, now) {
       const t = at(now), by = t0 => at(t0) <= t;
-      const finals = seed.games.filter(g => g.updates.some(u => u.kind === 'final' && by(u.at)));
-      const postponed = seed.games.filter(g => {const u = g.updates.filter(x => by(x.at) && ['postpone', 'schedule', 'start'].includes(x.kind)).at(-1); return u?.kind === 'postpone';});
-      const statusAt = p => {let s = 'active'; for (const u of seed.injury_updates) if (u.player_id === p.player_id && by(u.at)) s = u.status; return s;};
+      const finals = full.games.filter(g => g.updates.some(u => u.kind === 'final' && by(u.at)));
+      const postponed = full.games.filter(g => {const u = g.updates.filter(x => by(x.at) && ['postpone', 'schedule', 'start'].includes(x.kind)).at(-1); return u?.kind === 'postpone';});
+      const statusAt = p => {let s = 'active'; for (const u of full.injury_updates) if (u.player_id === p.player_id && by(u.at)) s = u.status; return s;};
       const f = seed.fantasy, rostered = new Set();
       for (const m of f.roster_moves) if (by(m.at) && m.fantasy_team_id === f.account_team_id) m.action === 'add' ? rostered.add(m.player_id) : rostered.delete(m.player_id);
       // The season at the clock: the latest regular season begun by then (in the playoffs and the off-season, the one just
@@ -108,7 +110,7 @@ async function main() {
         postponed: await agent.call('tallyhorn.games.list', {status: ['postponed'], include_hidden: true, limit: 400}),
         offSeason: await agent.call('tallyhorn.games.list', {from_date: '2025-07-01', to_date: '2025-09-30', limit: 400}),
         calendar: await agent.call('tallyhorn.league.calendar', {from_date: '2025-07-01', to_date: '2025-09-30'}),
-        game: await agent.call('tallyhorn.games.get', {game_id: seed.games.find(g => at(g.scheduled.starts_at) > t)?.game_id ?? seed.games.at(-1).game_id, include_hidden: true}),
+        game: await agent.call('tallyhorn.games.get', {game_id: full.games.find(g => at(g.scheduled.starts_at) > t)?.game_id ?? full.games.at(-1).game_id, include_hidden: true}),
         watch: await agent.call('tallyhorn.watch.options', {team_id: 'tm-por', from_date: now.slice(0, 10), to_date: now.slice(0, 10)}),
         services: await agent.call('tallyhorn.services.list', {}),
         account: await agent.call('tallyhorn.account.get', {}),
@@ -124,7 +126,7 @@ async function main() {
       equal(`${label}: games.list counts the ${finals.length} games final by ${now}`, calls.finals.total, finals.length);
       const finalIds = new Set(finals.map(g => g.game_id));
       ok(`${label}: every listed final game ended by the clock, with the score of its final`, calls.finals.games.every(g => finalIds.has(g.game_id)
-        && JSON.stringify(g.score) === JSON.stringify(seed.games.find(x => x.game_id === g.game_id).updates.find(u => u.kind === 'final').score)));
+        && JSON.stringify(g.score) === JSON.stringify(full.games.find(x => x.game_id === g.game_id).updates.find(u => u.kind === 'final').score)));
       equal(`${label}: games.list counts the ${postponed.length} games postponed at the clock`, calls.postponed.total, postponed.length);
       equal(`${label}: no game is dated July to September 2025 (the off-season)`, calls.offSeason.total, 0);
       equal(`${label}: the league calendar lists the ${seed.league_dates.filter(d => d.date >= '2025-07-01' && d.date <= '2025-09-30').length} league dates of July to September 2025`, calls.calendar.total, seed.league_dates.filter(d => d.date >= '2025-07-01' && d.date <= '2025-09-30').length);

@@ -43,11 +43,10 @@ of the clubs' home arenas and are not blurred.
 
 app: Tallyhorn's pages on the public Web Host, opened through the access URL the Host prints, in the evaluation
 dataset at its clock (Monday 30 November 2026, 12:00 Pacific, Ines Albarran's account). Each route is opened
-directly; lazy pictures are loaded before the picture is taken. The injuries pair is measured in a second run of the
-same dataset at Thursday 11 December 2025, 12:00 Pacific (INJURY_ACCESS_URL): the dataset never holds more than three
-injured players at once, and holds three, on three teams (Orlando, Denver and Detroit), then; in the 2026-27 season it
-holds at most two, and at its own clock one. Without
-INJURY_ACCESS_URL the injuries pair is measured in the first run.
+directly; lazy pictures are loaded before the picture is taken. Since the revision of 2026-12-14 the dataset holds a
+full injury report at its clock, so every pair, the injuries pair included, is measured in that one run (no
+INJURY_ACCESS_URL). In the earlier rounds, when the dataset held at most three injured players at once, the injuries
+pair was measured in a second run at another clock (INJURY_ACCESS_URL), which the option still allows.
 
 before: the same routes, for the package pushed before this round (343d097). It had no injury page; its nearest
 equivalent, the Dunmore Wrens' team page with its Injuries list, is measured for that pair (the last column of PAGES).

@@ -8,7 +8,7 @@ const path = require('node:path');
 const plugin = require('../plugin.cjs');
 const {fixture, seedValid} = require('./harness.cjs');
 const {consistency, waiverRuns} = require('./consistency.cjs');
-const {realism, RULES} = require('./realism.cjs');
+const {realism, RULES, LIMITS, noteStats} = require('./realism.cjs');
 const {slice} = require('../dev/slice-dataset.cjs');
 const c = require('../src/catalog.cjs');
 const fx = require('../src/fantasy.cjs');
@@ -30,6 +30,15 @@ test('dataset: both seeds match the seed schema and pass seed validation; valida
   const times = [0, 1, 2].map(() => {const t = process.hrtime.bigint(); plugin.validateSeed({app_id: 'tallyhorn', binding: INES.binding}, INES.seed); return Number(process.hrtime.bigint() - t) / 1e6;});
   times.sort((a, b) => a - b);
   assert.ok(times[1] < 1000, 'median validation ' + times[1].toFixed(1) + ' ms');
+});
+
+// Core reads a seed in one env.load_seed request line of at most 2 MiB (runtime/core/mcp.cjs); each stored seed stays under
+// 1,950,000 bytes compact, which leaves room for the request around it.
+test('dataset: each seed is under 1,950,000 bytes in the compact form', () => {
+  for (const dir of ['', 'noa']) {
+    const bytes = Buffer.byteLength(JSON.stringify(require(path.join('../data/evaluation', dir, 'seed.json'))));
+    assert.ok(bytes < 1950000, (dir || 'ines') + ': ' + bytes + ' bytes');
+  }
 });
 
 test('dataset: consistency passes for both accounts, and each check fires on a broken copy', () => {
@@ -79,7 +88,9 @@ test('dataset: realism passes for both accounts, and each rule fires on a delibe
         lines[0].rebounds = Math.max(0, lines[0].rebounds + want - have);});});},
     // Five finals notices about one game: five identical summaries.
     'notice text': s => {const list = s.notices.filter(n => n.kind === 'game_final').slice(0, 5); list.forEach(n => {n.game_id = list[0].game_id; n.score = list[0].score;});},
-    'batches': s => {s.injury_updates.slice(0, 30).forEach((u, i) => {u.at = '2025-02-10T' + String(10 + (i % 8)).padStart(2, '0') + ':' + String(i * 2).padStart(2, '0') + ':' + String(i).padStart(2, '0') + '-08:00';});},
+    // More injury updates on one day than the rule allows (3% of the kind), at varied times.
+    'batches': s => {s.injury_updates.slice(0, Math.floor(s.injury_updates.length * LIMITS.batch_share) + 5).forEach((u, i) => {
+      u.at = '2025-02-10T' + String(10 + (i % 8)).padStart(2, '0') + ':' + String((i * 7) % 60).padStart(2, '0') + ':' + String(i % 60).padStart(2, '0') + '-08:00';});},
   };
   assert.deepEqual(Object.keys(mutations).sort(), [...RULES].sort());
   for (const [rule, mutate] of Object.entries(mutations)) {
@@ -90,15 +101,19 @@ test('dataset: realism passes for both accounts, and each rule fires on a delibe
   // The names rule also checks players against the hashed list of real players' names: here a list holding one of ours.
   const {personHash} = require('../dev/dataset/util.cjs');
   assert.ok(realism(INES.seed, {clock: INES.clock, realPeople: [personHash(INES.seed.players[60].name)]}).some(p => p.rule === 'names'));
-  // The names rule fires on a given name used by three players, and the note rule on an opening shared by three notes
-  // whose clauses all differ.
+  // The names rule fires on a given name used by three players, and the note rule on an opening shared by one note more
+  // than the rule allows (2% of the notes), whose clauses all differ.
   const named = structuredClone(INES.seed);
   named.players.slice(100, 103).forEach((p, i) => {p.name = 'Zoran ' + ['Abbot', 'Bexley', 'Corbin'][i];});
   assert.ok(realism(named, {clock: INES.clock}).some(p => p.rule === 'names' && /given name Zoran is used by \d+/.test(p.detail)));
-  const opened = structuredClone(INES.seed);
-  opened.injury_updates.filter(x => x.status === 'questionable').slice(0, 3).forEach((u, i) => {
-    u.note = ['Sore left knee on a hard landing; trainers will look again.', 'Sore left knee while lifting; a call comes later.', 'Sore left knee in a pickup run; he hopes to play.'][i];
-  });
+  const opened = structuredClone(INES.seed), overLimit = noteStats(INES.seed).clause_limit + 1;
+  const cross = (a, b) => a.flatMap(x => b.map(y => x + ' ' + y));
+  const firsts = cross(['in', 'after', 'during', 'from'], ['a hard landing', 'lifting', 'a pickup run', 'a scrimmage', 'a sprint', 'warmups', 'a drill', 'a jog', 'a stretch',
+    'a walkthrough', 'a film session', 'a collision', 'a fall', 'a cut', 'a closeout']);
+  const seconds = cross(['trainers will', 'the staff will', 'doctors will', 'he will'], ['look again', 'decide later', 'check it twice', 'tape it', 'ice it', 'rest it', 'test it',
+    'scan it', 'watch it', 'treat it', 'wrap it', 'brace it', 'stretch it', 'massage it', 'judge it']);
+  assert.ok(overLimit <= firsts.length);
+  opened.injury_updates.filter(x => x.status === 'questionable').slice(0, overLimit).forEach((u, i) => {u.note = 'Sore left knee ' + firsts[i] + '; ' + seconds[i] + '.';});
   assert.ok(realism(opened, {clock: INES.clock}).some(p => p.rule === 'injury notes' && /the opening "sore left knee" starts \d+/.test(p.detail)));
   // The notice rule also fires on a phrase of its own repeated across notices (the injury notes the notices show).
   const noted = structuredClone(INES.seed);
@@ -132,9 +147,9 @@ test('dataset: realism passes for both accounts, and each rule fires on a delibe
   const dropped = structuredClone(INES.seed);
   dropped.games = dropped.games.filter(g => g.game_id !== later.game_id);
   assert.ok(realism(dropped, {clock: INES.clock}).some(p => p.rule === 'real data' && /is missing/.test(p.detail)));
-  // The note rule also fires on repetition: five notes with one wording, each clause then in five notes or more.
+  // The note rule also fires on repetition: one wording in one note more than the rule allows, each clause then over it.
   const s = structuredClone(INES.seed);
-  for (const u of s.injury_updates.filter(x => x.status === 'questionable').slice(0, 5)) u.note = 'Sore left knee in a scrimmage; he will try it in the pregame workout.';
+  for (const u of s.injury_updates.filter(x => x.status === 'questionable').slice(0, overLimit)) u.note = 'Sore left knee in a scrimmage; he will try it in the pregame workout.';
   assert.ok(realism(s, {clock: INES.clock}).some(p => p.rule === 'injury notes' && / is in \d+ of /.test(p.detail)));
 });
 

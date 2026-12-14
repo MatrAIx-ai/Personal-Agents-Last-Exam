@@ -70,6 +70,8 @@ body{background:var(--th-bg);color:var(--th-ink);font:15px/1.45 system-ui,-apple
 #status{margin:0;padding:6px 16px;font-size:13px;background:#e3ecf0;color:var(--th-muted)}
 #status[data-error]{background:#fbe9e7;color:var(--th-bad);font-weight:600}
 .page{padding:14px 16px 40px}
+.th-foot{padding:12px 16px 28px;font-size:13px;color:var(--th-muted);border-top:1px solid var(--th-line)}
+.th-foot a{color:var(--th-brand);font-weight:600}
 h2.title{font-size:22px;margin:4px 0 10px}
 h3{margin:12px 0 6px}
 .muted{color:var(--th-muted)}
@@ -296,7 +298,7 @@ const periodOf = (p, clockText) => (p == null ? '' : p <= 4 ? 'Q' + p : p === 5 
 // A club's picture is a photograph of its home arena from Wikimedia Commons under an open licence
 // (gui/public/img/clubs/<team>.jpg, collected by dev/collect-pictures.cjs; CREDITS.json names each source, author and
 // licence, and the Picture credits page lists them). Club logos and player photographs are not used: players (all
-// invented) and the account's people show their initials on their club's colour (the player's page also shows the club's
+// synthetic) and the account's people show their initials on their club's colour (the player's page also shows the club's
 // picture large, and the jersey number in its first line). A club picture is an <img> with the club's name as its alt
 // text; the Web Host serves gui/public from the page's static root.
 const picture = (src, alt, size, cls) => el('img', {src, alt, width: String(size), height: String(size), class: cls, decoding: 'async', ...(size < 48 ? {loading: 'lazy'} : {})});
@@ -451,13 +453,17 @@ const page = el('main', {class: 'page', id: 'page'});
 // A view returns its content; refresh() puts it on the page only if no newer navigation has started meanwhile.
 const paint = (...xs) => xs.flat().filter(x => x != null && x !== false);
 const dialog = el('dialog', {'aria-labelledby': 'dialog-title'});
+// A short footer under every page, at every width: the club photographs' authors and licences are on the Picture credits
+// page (the section tabs also link it, but on a narrow screen that tab is scrolled out of view).
+const foot = el('footer', {class: 'th-foot', 'data-footer': ''}, 'Club pictures are photographs of the home arenas from Wikimedia Commons. ',
+  link(['credits'], {'data-action': 'credits'}, 'Picture credits'));
 // The scores strip across the top of every page, as on ESPN: the previous day's and the current day's games.
 const strip = el('nav', {class: 'th-strip', 'data-scores-strip': '', 'aria-label': 'Latest scores'});
 root.replaceChildren(el('header', {class: 'th-header'}, strip,
   el('div', {class: 'th-top'},
     link(['scores'], {class: 'th-brand', 'aria-label': 'Tallyhorn scores'}, el('span', {class: 'th-mark', 'aria-hidden': 'true'}), el('h1', {}, 'Tallyhorn')),
     who, el('button', {type: 'button', class: 'th-refresh', 'data-action': 'refresh', onclick: () => refresh()}, '↻ Refresh')),
-  nav), status, page, dialog);
+  nav), status, page, foot, dialog);
 const LEAGUE_SECTIONS = [['scores', 'Scores'], ['watch', 'Where to watch'], ['standings', 'Standings'], ['injuries', 'Injuries'], ['calendar', 'Calendar']];
 const FANTASY_SECTIONS = [['team', 'My Team'], ['matchup', 'Matchup'], ['players', 'Players'], ['claims', 'Claims'], ['trades', 'Trades'], ['league', 'Fantasy league']];
 const ACCOUNT_SECTIONS = [['alerts', 'Alerts'], ['notices', 'Notices'], ['settings', 'Settings'], ['credits', 'Picture credits']];
@@ -553,10 +559,10 @@ const injury = s => (s && s !== 'active' ? statusBadge(s) : null);
 const spoilerOn = teamId => account.spoilers.some(s => s.team.team_id === teamId && s.enabled);
 
 // ---------- Scores: a day's games in the account zone ----------
-// Each team's record in a season, as the standings give it (hidden games left out).
+// A season's standings rows for a page's rail (hidden games left out), with the season.
 async function records(seasonId) {
-  const {standings} = await call(T.league, seasonId ? {season_id: seasonId} : {});
-  return Object.assign(new Map(standings.teams.map(t => [t.team.team_id, t.wins + '-' + t.losses])), {rows: standings.teams});
+  const {league, standings} = await call(T.league, seasonId ? {season_id: seasonId} : {});
+  return {rows: standings.teams, season: league.seasons.find(x => x.season_id === standings.season_id)};
 }
 // The standings in a page's right rail, as ESPN shows them beside a game or a team: every team's record and games
 // behind, with the page's own teams marked.
@@ -566,7 +572,9 @@ const railStandings = (rows, marked, title = 'Standings') => el('section', {clas
       el('td', {}, el('span', {class: 'teamline'}, teamMark(t.team, 18), link(['club', t.team.team_id], {}, t.team.name))),
       el('td', {class: 'num'}, t.wins + '-' + t.losses), el('td', {class: 'num'}, t.games_behind ? String(t.games_behind) : '–'))))),
   link(['standings'], {}, 'Full standings ›'));
-const recordOf = (rec, team) => rec && rec.get(team.team_id) ? el('small', {class: 'muted', 'data-record': ''}, rec.get(team.team_id)) : null;
+// A team's record beside a game, as of that game (games.list and games.get give it as team_records): including the game
+// once it is final, before it otherwise; a play-in or playoff game shows the regular season before it.
+const recordOf = (g, side) => g.team_records ? el('small', {class: 'muted', 'data-record': side}, g.team_records[side].wins + '-' + g.team_records[side].losses) : null;
 // A strip of seven days around the chosen date, as on ESPN's scoreboard.
 const dayStrip = (view, date) => el('nav', {class: 'tabs daystrip', 'aria-label': 'Days'}, ...[-3, -2, -1, 0, 1, 2, 3].map(k => {
   const d = addDays(date, k);
@@ -584,11 +592,11 @@ const periodName = n => (n <= 4 ? String(n) : n === 5 ? 'OT' : (n - 4) + 'OT');
 // One game as a full-width row, as on ESPN's scoreboard: the status, both teams with their marks and records, the
 // score by period once the game is final (when its records hold the end of every period) and the total, then the venue, the channels and the
 // link to the game page.
-function gameCard(g, rec) {
+function gameCard(g) {
   const shown = g.score && !g.result_withheld, final = shown && g.status === 'final', live = g.status === 'in_progress' || g.status === 'final';
   const lose = side => final && g.winner_team_id !== g[side + '_team'].team_id;
   const periods = final && g.line_score ? g.line_score.home.length : 0;
-  const sideRow = side => el('tr', {class: lose(side) ? 'loser' : ''}, el('td', {}, teamLine(g[side + '_team'], recordOf(rec, g[side + '_team']))),
+  const sideRow = side => el('tr', {class: lose(side) ? 'loser' : ''}, el('td', {}, teamLine(g[side + '_team'], recordOf(g, side))),
     ...(periods ? g.line_score[side].map(x => el('td', {class: 'num q'}, String(x))) : []), shown ? el('td', {class: 'num pts', 'data-total': side}, String(g.score[side])) : null);
   return el('article', {class: 'card game-row', 'data-game': '', 'data-status': g.status, 'data-hidden': g.result_withheld ? 'true' : 'false'},
     el('div', {class: 'gstatus'}, gameStatus(g)),
@@ -663,11 +671,8 @@ async function rail(rows) {
 async function showScores(r) {
   if (r.args[0] && !realDay(r.args[0])) throw Object.assign(Error(MESSAGES.not_found), {code: 'not_found', say: r.args[0] + ' is not a date.'});
   const date = ymd(r.args[0]) ? r.args[0] : today, leagueRead = call(T.league);
-  const [{items: games, total}, {standings}, side] = await Promise.all([list(T.games, {date}, 'games'), leagueRead, leagueRead.then(x => rail(x.standings.teams))]);
-  // Each game card shows the records of its own season (a past date's games, or next season's opener in the off-season),
-  // as the game page does.
-  const recs = new Map([[standings.season_id, new Map(standings.teams.map(t => [t.team.team_id, t.wins + '-' + t.losses]))]]);
-  for (const id of new Set(games.map(g => g.season_id))) if (!recs.has(id)) recs.set(id, await records(id));
+  // Each game card shows both teams' records as of that game, from the game read itself.
+  const [{items: games, total}, side] = await Promise.all([list(T.games, {date}, 'games'), leagueRead.then(x => rail(x.standings.teams))]);
   const picker = el('input', {type: 'date', name: 'date', value: date, 'aria-label': 'Choose a date', onchange: e => { if (ymd(e.target.value)) location.hash = hashOf('scores', e.target.value); }});
   return paint(el('div', {class: 'with-rail'}, el('div', {},
     el('h2', {class: 'title'}, 'Scores'),
@@ -675,7 +680,7 @@ async function showScores(r) {
       el('span', {class: 'day', 'data-day': date}, day(date)), link(['scores', addDays(date, 1)], {class: 'btn', 'data-action': 'next-day', 'aria-label': 'Next day'}, '›'), picker,
       el('span', {class: 'muted'}, 'Times in ' + account.time_zone.replace(/_/g, ' '))), dayStrip('scores', date),
     games.length < total ? showing(1, games.length, total, 'game') : null,
-    games.length ? el('div', {class: 'scoreboard'}, ...games.map(g => gameCard(g, recs.get(g.season_id)))) : empty('No games', 'No games are scheduled on ' + day(date) + '.')), side));
+    games.length ? el('div', {class: 'scoreboard'}, ...games.map(g => gameCard(g))) : empty('No games', 'No games are scheduled on ' + day(date) + '.')), side));
 }
 
 // ---------- Where to watch for a date: the day's games by start time with their channels (ESPN's Where to Watch) ----------
@@ -745,13 +750,17 @@ function lineScore(g) {
       el('th', {class: 'num'}, String(g.score[s]))))))));
 }
 async function showGame(r) {
-  const id = r.args[0], {game: g} = await call(T.game, {game_id: id}), rec = await records(g.season_id);
-  // A play-in or playoff game's rail shows its regular season's table, as the postseason has no standings of its own.
-  const regular = g.season_id.replace(/-post$/, ''), railRec = regular === g.season_id ? rec : await records(regular);
+  const id = r.args[0], {game: g} = await call(T.game, {game_id: id});
+  // The rail shows the season's standings as they stand now, titled so (final once the regular season is over); a play-in
+  // or playoff game's rail shows its regular season's table, as the postseason has no standings of its own. The records
+  // beside the teams are as of this game.
+  const regular = g.season_id.replace(/-post$/, ''), railRec = await records(regular);
+  const over = railRec.season && today && railRec.season.ends_on < today;
+  const railTitle = over ? 'Final ' + railRec.season.name + (regular === g.season_id ? '' : ' regular-season') + ' standings' : 'Standings now';
   const shown = g.score && !g.result_withheld;
   const show = g.result_withheld && can(T.markSeen) ? button('Show result', {class: 'primary', 'data-action': 'show-result'}, () =>
     write(T.markSeen, {id: g.game_id}, {done: 'Marked as seen. The result is shown.'})) : null;
-  const side = s => el('div', {class: 'side'}, teamMark(g[s + '_team'], 104), link(['club', g[s + '_team'].team_id], {class: 'plink'}, g[s + '_team'].name), recordOf(rec, g[s + '_team']),
+  const side = s => el('div', {class: 'side'}, teamMark(g[s + '_team'], 104), link(['club', g[s + '_team'].team_id], {class: 'plink'}, g[s + '_team'].name), recordOf(g, s),
     shown ? el('span', {class: 'big', 'data-points': s}, String(g.score[s])) : null);
   // Tallyhorn keeps box scores for the 2026–27 season only; earlier seasons have the final score alone.
   const noBox = g.result_withheld ? 'Hidden by spoiler mode.' : g.status !== 'final' ? 'The box score appears when the game is final.'
@@ -769,7 +778,7 @@ async function showGame(r) {
         shown && g.box_score ? el('div', {class: 'boxes stack'}, boxTable(g.away_team, g.box_score.away), boxTable(g.home_team, g.box_score.home))
           : el('section', {class: 'card pad', 'data-no-box': ''}, el('h3', {}, 'Box score'), el('p', {class: 'muted'}, noBox))),
       el('aside', {class: 'rail', 'aria-label': 'Where to watch and game information'}, await watchPanel(g, r.args[1]), info,
-        g.result_withheld ? null : railStandings(railRec.rows, [g.home_team.team_id, g.away_team.team_id], railRec === rec ? 'Standings' : 'Regular-season standings'))));
+        g.result_withheld ? null : railStandings(railRec.rows, [g.home_team.team_id, g.away_team.team_id], railTitle))));
 }
 
 // ---------- Standings, team and player pages ----------
@@ -847,8 +856,10 @@ async function showClub(r) {
   const running = new Map();
   let w = 0, l = 0;
   for (const g of played) if (g.score && !g.result_withheld) { g.winner_team_id === team.team_id ? w++ : l++; running.set(g.game_id, w + '-' + l); }
+  // The team's injured players with their latest reports, from one players.search read.
   const injured = team.players.filter(p => p.injury_status !== 'active');
-  const [reports, {standings}] = await Promise.all([Promise.all(injured.map(p => call(T.player, {player_id: p.player_id}).then(x => x.player))), call(T.league)]);
+  const [reports, {standings}] = await Promise.all([injured.length ? list(T.search, {team_id: team.team_id}, 'players').then(x => x.items.filter(p => p.injury_status !== 'active')) : [],
+    call(T.league)]);
   const part = (text, n) => el('tr', {class: 'part'}, el('th', {colspan: '5'}, text + ' (' + n + ')'));
   return paint(crumbs({text: 'Standings', path: ['standings']}, {text: team.name}),
     el('section', {class: 'card pad row', 'data-team-header': ''}, teamMark(team, 104), el('div', {}, el('h2', {class: 'title'}, team.name),
@@ -900,12 +911,12 @@ async function showPlayer(r) {
 }
 
 // ---------- Injuries: the league's current injury report, by team (ESPN's NBA injuries page) ----------
-// Every player listed questionable, doubtful or out (players.search reads every player's status in one call), with his
-// latest report from players.get, grouped by team.
+// Every player listed questionable, doubtful or out, with his latest report, grouped by team: players.search reads
+// every player's status and latest injury update in one call.
 const INJURY_ORDER = {out: 0, doubtful: 1, questionable: 2};
 async function showInjuries() {
   const [{items, total}, side] = await Promise.all([list(T.search, {}, 'players'), rail()]);
-  const reports = await Promise.all(items.filter(p => p.injury_status !== 'active').map(p => call(T.player, {player_id: p.player_id}).then(x => x.player)));
+  const reports = items.filter(p => p.injury_status !== 'active');
   const byTeam = new Map();
   for (const p of reports) (byTeam.get(p.team.team_id) || byTeam.set(p.team.team_id, {team: p.team, players: []}).get(p.team.team_id)).players.push(p);
   const teams = [...byTeam.values()].sort((a, b) => a.team.name.localeCompare(b.team.name));

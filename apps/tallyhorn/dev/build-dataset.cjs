@@ -57,11 +57,26 @@ const changeEvents = [];
 const gameDayStart = new Map();
 for (const g of games) for (const t of [g.home_team_id, g.away_team_id]) gameDayStart.set(t + '|' + localDate(startOf.get(g.game_id), L.tzOf(t)), startOf.get(g.game_id));
 const fixtureNames = new Set(fixture.players.map(p => p.player_id));
-const injuries = I.buildInjuries({seed: SEED + 3, players,
-  windows: [['2025-01-02', '2025-04-08', 14], ['2025-10-22', '2026-04-08', 24], ['2026-10-21', '2026-11-22', 6]],
-  offSeason: [['2025-05-05', '2025-09-29', 2], ['2026-05-04', '2026-09-28', 2]],
+// Each season from its training camp: every team's last game day (play-in and playoffs included) and the next camp.
+const lastDay = seasonId => {
+  const m = new Map();
+  for (const g of games) if (g.season_id === seasonId || g.season_id === seasonId + '-post') for (const t of [g.home_team_id, g.away_team_id]) {
+    const d = localDate(startOf.get(g.game_id), L.tzOf(t));
+    if (!m.has(t) || d > m.get(t)) m.set(t, d);
+  }
+  return m;
+};
+const injurySeasons = [{from: '2024-10-01', end: lastDay('nba-2024-25'), camp: '2025-09-30'}, {from: '2025-09-30', end: lastDay('nba-2025-26'), camp: '2026-09-29'},
+  {from: '2026-09-29', end: new Map(fixture.teams.map(t => [t.team_id, '2027-06-30'])), camp: null}];
+// A league's injury report: about 0.066 new injuries a team a day in season (times the team's own factor), at most five
+// players listed per team. The fixture's 80 named players stay healthy from 6 November 2026 (the scenario's premises), and
+// Corin Vale (pl-0233) never has an injury update (the browser test reads a player with none).
+const injuries = I.buildInjuries({seed: SEED + 3, players, seasons: injurySeasons,
+  offSeason: [['2025-05-05', '2025-09-29', 5], ['2026-05-04', '2026-09-28', 5]],
   gameOn: (teamId, date) => gameDayStart.get(teamId + '|' + date) ?? null,
-  protect: (pid, date) => fixtureNames.has(pid) && date >= '2026-11-06', fixed: fixture.injury_updates});
+  protect: (pid, date) => pid === 'pl-0233' || (fixtureNames.has(pid) && date >= '2026-11-06'), fixed: fixture.injury_updates,
+  warmup: '2024-10-01', start: WINDOW[0], until: CLOCK, rate: 0.066, maxListed: 5, limit: 20,
+  followed: new Set([...fixture.account.favorite_player_ids, ...noaFixture.account.favorite_player_ids])});
 const statusOf = I.statusFn(injuries);
 
 // ---- Results (real scores) ----

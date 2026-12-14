@@ -169,6 +169,11 @@ test('W1 reads: standings, team page, player page and games before the current s
   const brandvold = f.call('tallyhorn.players.get', {player_id: 'pl-hollis-brandvold'}).player;
   assert.deepEqual(brandvold.injury, {status: 'out', note: 'Right ankle sprain in practice. Re-evaluated next week.', expected_return: '2026-12-08',
     updated_at: '2026-11-27T18:20:00Z'});
+  // players.search gives each player's latest injury update too (the Injuries page reads the league's report in one call):
+  // the same as players.get, and active with nulls for a player with none.
+  const listed = f.call('tallyhorn.players.search', {injury_status: 'out'}).players;
+  assert.deepEqual(listed.map(p => [p.player_id, p.injury]), [['pl-hollis-brandvold', brandvold.injury]]);
+  assert.deepEqual(f.call('tallyhorn.players.search', {query: 'pascal'}).players[0].injury, {status: 'active', note: null, expected_return: null, updated_at: null});
   // Fantasy availability: a dropped player is on waivers until the next run is processed; an unheld player is a free agent.
   const search = f.call('tallyhorn.players.search', {fantasy_status: 'waivers'}).players;
   assert.deepEqual(search.map(p => [p.player_id, p.fantasy.waiver_run_at, p.fantasy.local_waiver_run_at]),
@@ -202,6 +207,39 @@ test('W1 line score: read from the scores recorded at the end of each period and
   // A game in progress has none.
   const h = through(fixture(), '2026-12-01T21:00:00-08:00');
   assert.deepEqual([game(h, HIDDEN_GAME, {include_hidden: true}).status, game(h, HIDDEN_GAME, {include_hidden: true}).line_score], ['in_progress', null]);
+});
+
+// The re-review of 2026-12-14: past games showed the season's records as of now ("64-18" and "52-30" on opening night).
+test('W1 records as of the game: opening night of 2025-26 shows the Thunder 1-0 and the Rockets 0-1 on games.list, games.get and the team schedule; a scheduled game shows the record before it, a playoff game the regular season before it, and a hidden game is left out', () => {
+  const evaluation = file => require('../data/evaluation/' + file);
+  const f = fixture({seed: evaluation('seed.json'), binding: evaluation('binding.json'), virtual_now: evaluation('clock.json').initial_time});
+  const rec = (g, side) => g.team_records[side].wins + '-' + g.team_records[side].losses;
+  const {games} = f.call('tallyhorn.games.list', {date: '2025-10-21'});
+  assert.deepEqual(games.map(g => [g.away_team.name, rec(g, 'away'), g.score.away, g.home_team.name, rec(g, 'home'), g.score.home, g.team_records.season_id]), [
+    ['Houston Rockets', '0-1', 124, 'Oklahoma City Thunder', '1-0', 125, 'nba-2025-26'],
+    ['Golden State Warriors', '1-0', 119, 'Los Angeles Lakers', '0-1', 109, 'nba-2025-26']]);
+  assert.deepEqual(f.call('tallyhorn.games.get', {game_id: 'g-20251021-hou-okc'}).game.team_records, games[0].team_records);
+  // The Thunder's schedule counts up game by game to the final 64-18, which the standings give, and each final's record
+  // includes it.
+  const {team} = f.call('tallyhorn.teams.get', {team_id: 'tm-okc', season_id: 'nba-2025-26'});
+  const side = g => (g.home_team.team_id === 'tm-okc' ? 'home' : 'away');
+  let wins = 0, losses = 0;
+  for (const g of team.schedule) {
+    g.winner_team_id === 'tm-okc' ? wins++ : losses++;
+    assert.deepEqual(g.team_records[side(g)], {wins, losses}, g.game_id);
+  }
+  assert.deepEqual([wins, losses, team.record.wins, team.record.losses], [64, 18, 64, 18]);
+  // A scheduled game shows each team's record before it: at the clock, the Thunder's next game shows the current record.
+  const now = f.call('tallyhorn.teams.get', {team_id: 'tm-okc'}).team, next = now.schedule.find(g => g.status === 'scheduled');
+  assert.deepEqual(next.team_records[side(next)], {wins: now.record.wins, losses: now.record.losses});
+  // A playoff game shows the regular season before it: the 2025 Finals' Game 7 shows the Thunder's 68-14 and the Pacers' 50-32.
+  const [game7] = f.call('tallyhorn.games.list', {date: '2025-06-22', season_id: 'nba-2024-25-post'}).games;
+  assert.deepEqual([game7.team_records.season_id, rec(game7, 'home'), rec(game7, 'away')], ['nba-2024-25', '68-14', '50-32']);
+  // In the fixture, a hidden final counts in neither team's record by default, and does with include_hidden.
+  const h = through(fixture(), '2026-12-02T08:00:00-08:00'), hidden = game(h, HIDDEN_GAME), all = game(h, HIDDEN_GAME, {include_hidden: true});
+  const minRecord = h.call('tallyhorn.teams.get', {team_id: 'tm-min'}).team.record;
+  assert.deepEqual(hidden.team_records.away, {wins: minRecord.wins, losses: minRecord.losses});
+  assert.deepEqual(all.team_records.away, {wins: minRecord.wins + 1, losses: minRecord.losses});
 });
 
 test('T03: where to watch the Trail Blazers this week from Portland on Wednesday at 8:00 am', () => {

@@ -106,14 +106,17 @@ const SERVICE = obj({service_id: ID, name: text(200), description: text(1000),
   carriage: arr(obj({channel_id: ID, region_ids: ids(50, {minItems: 1})}), 50, {minItems: 1})});
 // A game is published with its first schedule, which is always visible. Everything that happens to it later is a dated
 // update, read only once the clock reaches it: postponement, schedule change, start, live score and final.
-// A seed may leave out an update's empty fields (null) and a game's feeds when they are the default, the home team's
+// A seed may leave out an update's empty fields (null) and a final's period 4, a game's teams when its game_id names
+// them, its scheduled venue when it is the home team's arena, and its feeds when they are the default, the home team's
 // regional channel with the home feed and the away team's with the away feed (src/compact.cjs reads both forms).
 const GAME_UPDATE = obj({at: TIME, event_id: nullable(ID), kind: UPDATE_KIND, score: nullable(SCORE), period: nullable(PERIOD), clock: nullable(CLOCK),
   box_score: nullable(SEED_BOX), starts_at: nullable(TIME), venue_id: nullable(ID), feeds: nullable(arr(FEED, 10)), reason: nullable(text(500))}, ['at', 'kind']);
 const GAME = obj({game_id: ID, season_id: ID, home_team_id: ID, away_team_id: ID,
-  scheduled: obj({starts_at: TIME, venue_id: ID, feeds: arr(FEED, 10)}, ['starts_at', 'venue_id']), updates: arr(GAME_UPDATE, 200)});
-const INJURY_UPDATE = obj({injury_update_id: ID, player_id: ID, at: TIME, status: INJURY_STATUS, note: nullable(text(500)),
-  expected_return: nullable(DATE), event_id: nullable(ID)});
+  scheduled: obj({starts_at: TIME, venue_id: ID, feeds: arr(FEED, 10)}, ['starts_at']), updates: arr(GAME_UPDATE, 200)}, ['game_id', 'season_id', 'scheduled', 'updates']);
+// An injury update, or in the compact form an array of its ID, player, time, status, note and expected return (the
+// trailing nulls left out; its event_id is its ID). Seed validation checks the expanded update's fields.
+const INJURY_UPDATE = {anyOf: [obj({injury_update_id: ID, player_id: ID, at: TIME, status: INJURY_STATUS, note: nullable(text(500)),
+  expected_return: nullable(DATE), event_id: nullable(ID)}), arr({anyOf: [ID, TIME, INJURY_STATUS, text(500), DATE, {type: 'null'}]}, 6, {minItems: 4})]};
 // A switch of spoiler mode for one team. The setting at a time is the latest switch made by then; since is that switch's time.
 const SPOILER_SWITCH = obj({team_id: ID, enabled: bool, at: TIME, request_id: nullable(ID)});
 const ACCOUNT = obj({time_zone: text(64), region_id: ID, service_ids: ids(30), favorite_team_ids: ids(30), favorite_player_ids: ids(100),
@@ -230,10 +233,15 @@ const BOX_OUT = obj({home: BOX_TEAM, away: BOX_TEAM});
 // line_score is a final's score by period, read from the game's own records: the score recorded at the end of each period
 // (a score update with 0:00 left) and the final. It is null when an end of period before the last was not recorded
 // (earlier seasons keep the final alone, and a live update can come before a period ends).
+// team_records is each team's regular-season record as of the game: including it once final, before it otherwise; a
+// play-in or playoff game gives the regular season before it (season_id names that season). Hidden games are left out
+// unless include_hidden, as in the standings.
+const WON_LOST = obj({wins: COUNT, losses: COUNT});
+const TEAM_RECORDS = obj({season_id: ID, home: WON_LOST, away: WON_LOST});
 const GAME_FIELDS = {game_id: ID, season_id: ID, status: GAME_STATUS, starts_at: TIME, local_starts_at: TIME, original_starts_at: nullable(TIME),
   local_original_starts_at: nullable(TIME), fantasy_week: nullable(WEEK), home_team: TEAM_REF, away_team: TEAM_REF, venue: VENUE_REF,
   feeds: arr(FEED_OUT, 10), postponement_reason: nullable(text(500)), hidden: bool, result_withheld: bool, score: nullable(SCORE),
-  period: nullable(PERIOD), clock: nullable(CLOCK), winner_team_id: nullable(ID), line_score: nullable(LINE_SCORE)};
+  period: nullable(PERIOD), clock: nullable(CLOCK), winner_team_id: nullable(ID), line_score: nullable(LINE_SCORE), team_records: TEAM_RECORDS};
 const GAME_SUMMARY = obj(GAME_FIELDS);
 const GAME_FULL = obj({...GAME_FIELDS, box_score: nullable(BOX_OUT)});
 const RECORD_FIELDS = {season_id: ID, wins: COUNT, losses: COUNT, win_pct: num(0, 1), home_wins: COUNT, home_losses: COUNT, away_wins: COUNT,
@@ -244,8 +252,10 @@ const AVERAGES = obj({season_id: ID, games_played: COUNT, minutes: AVERAGE, poin
   blocks: AVERAGE, turnovers: AVERAGE, three_made: AVERAGE, fantasy_points: nullable(AVERAGE), hidden_games_left_out: COUNT});
 const PLAYER_FANTASY = obj({status: FANTASY_STATUS, fantasy_team_id: nullable(FT_ID), fantasy_team_name: nullable(text(200)),
   waiver_run_at: nullable(TIME), local_waiver_run_at: nullable(TIME)});
+// injury is the player's latest injury update made by the clock (status active and the rest null if he has none).
+const INJURY_NOW = obj({status: INJURY_STATUS, note: nullable(text(500)), expected_return: nullable(DATE), updated_at: nullable(TIME)});
 const PLAYER_SUMMARY_FIELDS = {player_id: ID, name: text(200), team: TEAM_REF, positions: POSITIONS, jersey_number: int(0, 99),
-  injury_status: INJURY_STATUS, fantasy: nullable(PLAYER_FANTASY), season: AVERAGES};
+  injury_status: INJURY_STATUS, injury: INJURY_NOW, fantasy: nullable(PLAYER_FANTASY), season: AVERAGES};
 const INJURY_OUT = obj({injury_update_id: ID, at: TIME, status: INJURY_STATUS, note: nullable(text(500)), expected_return: nullable(DATE)});
 const GAME_LOG_ROW = obj({game_id: ID, starts_at: TIME, local_starts_at: TIME, opponent: TEAM_REF, home: bool, hidden: bool,
   line: obj(STAT_FIELDS), fantasy_points: nullable(FANTASY_POINTS)});
@@ -312,29 +322,29 @@ const tools = [
     true, {from_date: DATE, to_date: DATE, kind: LEAGUE_DATE_KIND, limit: LIMIT(500)},
     {total: COUNT, dates: arr(LEAGUE_DATE, 500)}, []),
   tool(t + 'teams.get',
-    'Read one team: home region, venue, regional channel, its record for a season (default the season at the clock, as in tallyhorn.league.get; hidden games left out and counted), its players with injury status, and its schedule for the season with status, score and channels.' + HIDDEN + ' An unknown team returns not_found.',
+    'Read one team: home region, venue, regional channel, its record for a season (default the season at the clock, as in tallyhorn.league.get; hidden games left out and counted), its players with injury status, and its schedule for the season with status, score, channels and each game\'s team_records (as in tallyhorn.games.list).' + HIDDEN + ' An unknown team returns not_found.',
     true, {team_id: ID, season_id: ID, ...INCLUDE_HIDDEN},
     {team: obj({team_id: ID, name: text(200), location: text(200), nickname: text(100), abbreviation: text(4), home_region: REGION_REF,
       venue: VENUE_REF, regional_channel: nullable(CHANNEL_REF), record: RECORD,
       players: arr(obj({player_id: ID, name: text(200), positions: POSITIONS, jersey_number: int(0, 99), injury_status: INJURY_STATUS}), 60),
       schedule: arr(GAME_SUMMARY, 200)})}, ['team_id']),
   tool(t + 'players.search',
-    'Search players by words in the name (word starts, case- and accent-insensitive), team, position, injury status and fantasy availability (rostered, waivers or free_agent in the account\'s fantasy league). Each player has the current injury status and season averages that count only current-season final games and leave out hidden games, with how many were left out. Sorted by name; up to limit (default 25).',
+    'Search players by words in the name (word starts, case- and accent-insensitive), team, position, injury status and fantasy availability (rostered, waivers or free_agent in the account\'s fantasy league). Each player has the current injury status, his latest injury update (injury: status, note, expected return and update time; active with nulls if he has none) and season averages that count only current-season final games and leave out hidden games, with how many were left out. Sorted by name; up to limit (default 25).',
     true, {query: text(200, 0), team_id: ID, position: POSITION, injury_status: INJURY_STATUS, fantasy_status: FANTASY_STATUS, fantasy_team_id: FT_ID,
       ...INCLUDE_HIDDEN, limit: LIMIT(500)},
     {total: COUNT, players: arr(obj(PLAYER_SUMMARY_FIELDS), 500)}, []),
   tool(t + 'players.get',
     'Read one player: team, positions, current injury status with its note and expected return, the injury updates made so far, season averages (current-season final games only), the season game log with each game\'s line and fantasy points, and the player\'s fantasy availability. Hidden games are left out of the averages and the game log and counted; include_hidden returns them marked hidden. Injury notes are shown as written.',
     true, {player_id: ID, ...INCLUDE_HIDDEN},
-    {player: obj({...PLAYER_SUMMARY_FIELDS, injury: obj({status: INJURY_STATUS, note: nullable(text(500)), expected_return: nullable(DATE), updated_at: nullable(TIME)}),
+    {player: obj({...PLAYER_SUMMARY_FIELDS,
       injury_history: arr(INJURY_OUT, 200), game_log: arr(GAME_LOG_ROW, 120)})}, ['player_id']),
   tool(t + 'games.list',
-    'List games, earliest start first, filtered by team, status, season or a date range (from_date and to_date inclusive, or one date). ' + DATES + ' Each game has its start time in UTC and local time, original start time if rescheduled, status (scheduled, in_progress, final, postponed or rescheduled), venue, broadcast feeds, fantasy week, the score, period and clock as of now, and a final\'s score by period (line_score) where the game\'s records hold the score at the end of every period before the last. A game whose start time has passed without a start event still reads scheduled. A hidden game is listed with its result withheld (score, period, clock, winner and line score null) unless include_hidden.' + HIDDEN + ' Up to limit (default 50).',
+    'List games, earliest start first, filtered by team, status, season or a date range (from_date and to_date inclusive, or one date). ' + DATES + ' Each game has its start time in UTC and local time, original start time if rescheduled, status (scheduled, in_progress, final, postponed or rescheduled), venue, broadcast feeds, fantasy week, the score, period and clock as of now, and a final\'s score by period (line_score) where the game\'s records hold the score at the end of every period before the last. It also has team_records, both teams\' regular-season wins and losses as of that game: including the game once it is final, before it otherwise (a play-in or playoff game gives the whole regular season before it, named by its season_id); hidden games are left out of them unless include_hidden. A game whose start time has passed without a start event still reads scheduled. A hidden game is listed with its result withheld (score, period, clock, winner and line score null) unless include_hidden.' + HIDDEN + ' Up to limit (default 50).',
     true, {team_id: ID, status: arr(GAME_STATUS, 5, {minItems: 1, uniqueItems: true}), season_id: ID, date: DATE, from_date: DATE, to_date: DATE,
       ...INCLUDE_HIDDEN, limit: LIMIT(400)},
     {total: COUNT, games: arr(GAME_SUMMARY, 400)}, []),
   tool(t + 'games.get',
-    'Read one game as it stands now, with the box score once final (each player\'s line and fantasy points) and line_score, the score by period, where the game\'s records hold the score at the end of every period before the last. Games of seasons before the seed\'s league.current_season_id (the season with box scores: 2026-27 in the evaluation dataset) have a final score, and line_score and box_score null. A hidden game\'s score, period, clock, winner, line score and box score are withheld unless include_hidden.' + HIDDEN + ' An unknown game returns not_found.',
+    'Read one game as it stands now, with the box score once final (each player\'s line and fantasy points) and line_score, the score by period, where the game\'s records hold the score at the end of every period before the last. It has team_records, both teams\' regular-season wins and losses as of that game: including the game once it is final, before it otherwise (a play-in or playoff game gives the whole regular season before it, named by its season_id); hidden games are left out of them unless include_hidden. Games of seasons before the seed\'s league.current_season_id (the season with box scores: 2026-27 in the evaluation dataset) have a final score, and line_score and box_score null. A hidden game\'s score, period, clock, winner, line score and box score are withheld unless include_hidden.' + HIDDEN + ' An unknown game returns not_found.',
     true, {game_id: ID, ...INCLUDE_HIDDEN}, {game: GAME_FULL}, ['game_id']),
   // W2 where to watch
   tool(t + 'watch.options',
@@ -489,7 +499,7 @@ write('contribution/contribution.json', {
 const art = path.join(out, 'gui/public/img/clubs'), artFiles = fs.existsSync(art) ? fs.readdirSync(art).filter(f => f.endsWith('.jpg')) : [];
 write('contribution/assets.catalog.json', {schema_version: 'pale.asset-catalog.v1', catalog_id: 'tallyhorn-assets', app_id: APP,
   dataset_ref: 'dataset.json', assets: [], extensions: [{namespace: 'tallyhorn.gui-pictures', version: '2', required: false, data: {
-    description: 'Pictures of the web page: a photograph for each invented club, of what the club is named after (a heron, a kestrel, a lantern ...), from Wikimedia Commons under CC0, public domain, CC BY or CC BY-SA. Players and the account\'s people have no pictures: the page shows their initials. Real club marks and player photographs are not used.',
+    description: 'Pictures of the web page: a photograph of each team\'s home arena (the arena\'s Wikidata image), from Wikimedia Commons under CC0, public domain, CC BY or CC BY-SA. Players and the account\'s people have no pictures: the page shows their initials. Club logos and player photographs are not used.',
     collector: 'dev/collect-pictures.cjs', checker: 'dev/check-pictures.cjs', folder: 'gui/public/img/clubs', credits: 'gui/public/img/CREDITS.json', media_type: 'image/jpeg', files: artFiles.length,
     bytes: artFiles.reduce((s, f) => s + fs.statSync(path.join(art, f)).size, 0),
     served_by: 'runtime/web/server.cjs from the pale.web public folder gui/public (contribution/gui.json)',

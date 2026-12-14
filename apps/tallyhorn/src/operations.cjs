@@ -49,9 +49,15 @@ function teamsGet(ctx, data, args, v) {
   }};
 }
 
+// A player's latest injury update made by the clock: status, note, expected return and when it was made.
+function injuryNow(v, p) {
+  const latest = (v.injuries.get(p.player_id) || []).at(-1);
+  return latest ? {status: latest.status, note: latest.note, expected_return: latest.expected_return, updated_at: c.at(latest.at)}
+    : {status: 'active', note: null, expected_return: null, updated_at: null};
+}
 function playerSummary(v, p, hidden) {
   return {player_id: p.player_id, name: p.name, team: c.teamRef(v, p.team_id), positions: copy(p.positions), jersey_number: p.jersey_number,
-    injury_status: c.injuryStatus(v, p.player_id), fantasy: c.playerFantasy(v, p.player_id), season: c.averages(v, p.player_id, hidden)};
+    injury_status: c.injuryStatus(v, p.player_id), injury: injuryNow(v, p), fantasy: c.playerFantasy(v, p.player_id), season: c.averages(v, p.player_id, hidden)};
 }
 
 function playersSearch(ctx, data, args, v) {
@@ -72,7 +78,7 @@ function playersSearch(ctx, data, args, v) {
 
 function playersGet(ctx, data, args, v) {
   const p = c.get(v.players, args.player_id, 'Player'), hidden = args.include_hidden === true;
-  const history = v.injuries.get(p.player_id) || [], latest = history.at(-1);
+  const history = v.injuries.get(p.player_id) || [];
   const log = [];
   for (const row of c.lines(v).get(p.player_id) || []) {
     const isHidden = c.isHidden(v, row.game_id);
@@ -84,8 +90,6 @@ function playersGet(ctx, data, args, v) {
   }
   return {player: {
     ...playerSummary(v, p, hidden),
-    injury: latest ? {status: latest.status, note: latest.note, expected_return: latest.expected_return, updated_at: c.at(latest.at)}
-      : {status: 'active', note: null, expected_return: null, updated_at: null},
     injury_history: history.map(u => ({injury_update_id: u.injury_update_id, at: c.at(u.at), status: u.status, note: u.note, expected_return: u.expected_return})),
     game_log: log,
   }};
