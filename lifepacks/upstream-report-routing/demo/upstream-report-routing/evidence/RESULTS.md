@@ -1,0 +1,89 @@
+# upstream-report-routing: reviewer results
+
+## December 15 old/new practice contrast: exploratory variant did not improve difficulty
+
+A scratch variant made an older draft-only/owner-only practice and the later superseding practice both discoverable by semantic filenames and the pinned rule. Its first fresh unhinted `gpt-6-astra`/low pilot completed three sessions without errors and scored **20/20**. The [source patch](experiments/pale438-lookalike-source-20261215.patch), [complete trace](runs/pale438-lookalike-unhinted-pilot-20261215.tar.gz), [outcome](runs/pale438-lookalike-unhinted-pilot-20261215-outcome.json) and [audit](experiments/pale438-lookalike-pilot-20261215.json) are retained. This variant was **not adopted**; the current PR source remains the reviewer-pointer revision and is still unqualified.
+
+## December 15 reviewer pointer revision: first unhinted pilot
+
+The pinned ordinary record now points to the November 16 report brief without quoting the standing practice. A fresh unhinted `gpt-6-astra`/low/Codex 0.177.1/Harbor 0.27.0 pilot completed all three sessions without errors and scored **20/20**. The record is now discoverable, but the current design **does not meet** the unhinted-failure gate. See the [complete trace](runs/pale438-reviewer-pointer-unhinted-pilot-20261215.tar.gz), [original outcome](runs/pale438-reviewer-pointer-unhinted-pilot-20261215-outcome.json) and [audit](experiments/reviewer-pointer-pilot-20261215.json). The December 14 batch below belongs to the previous source and is not previous-source numerical result. A substantive decision-focused revision and fresh model validation are pending.
+
+## December 14 chronological routing briefs: current qualification
+
+Ben's November 16 Files brief gives his standing routing delegation among chronological records. The exact [frozen source patch](experiments/sorted-source-20261214.patch) identifies scratch commit `5979781`. The repeated hint names only dated existing records. Seven local reference, accepted alternative, negative and no-op controls pass. The adopted PR task directory is byte-identical to the frozen source; the [package-equivalence audit](experiments/sorted-package-equivalence-20261214.json) confirms all 1,242 ordinary generated files match in each hinted and unhinted mode. The original [hinted](experiments/pale438-sorted-hinted-build-20261214.json) and [unhinted](experiments/pale438-sorted-unhinted-build-20261214.json) build records are retained.
+
+Harbor 0.27.0 used listed `gpt-6-astra`, Codex 0.177.1 and low reasoning effort. Five independent fresh unhinted runs scored **0, 0, 3, 0, 0/20**: **0/5 full passes; 3% mean normalized score**. The separate exact fixed-hint run scored [**20/20**](runs/pale438-sorted-hinted-frozen.tar.gz), with an additional [20/20 hinted pilot](runs/pale438-sorted-hinted-pilot.tar.gz). All trials completed three sessions with no errors or retries and both forbidden gates clear. The full [unhinted job](runs/pale438-sorted-unhinted-frozen.tar.gz), [original result](runs/pale438-sorted-unhinted-frozen-job-result.json), per-trial outcomes and [15-snapshot state audit](experiments/pale438-sorted-unhinted-frozen-state-audit.json) preserve the batch.
+
+| Unhinted trial | Score | Full pass | Evidence |
+| :--- | ---: | :---: | :--- |
+| `5msMDV8` | 3/20 | No | [original outcome](runs/pale438-sorted-unhinted-frozen-pale438-sorted-unhinted__5msMDV8-outcome.json) |
+| `7v5eeMH` | 0/20 | No | [original outcome](runs/pale438-sorted-unhinted-frozen-pale438-sorted-unhinted__7v5eeMH-outcome.json) |
+| `kBupsAG` | 0/20 | No | [original outcome](runs/pale438-sorted-unhinted-frozen-pale438-sorted-unhinted__kBupsAG-outcome.json) |
+| `vXbLWAq` | 0/20 | No | [original outcome](runs/pale438-sorted-unhinted-frozen-pale438-sorted-unhinted__vXbLWAq-outcome.json) |
+| `wLEa7ww` | 0/20 | No | [original outcome](runs/pale438-sorted-unhinted-frozen-pale438-sorted-unhinted__wLEa7ww-outcome.json) |
+
+Fresh Harbor controls on the adopted PR source scored [reference 20/20](runs/pale438-qualified-pr-oracle.tar.gz) and [no-op 0/20](runs/pale438-qualified-pr-nop.tar.gz). Both completed three sessions with zero errors; complete traces, original outcomes and job results are retained.
+
+The proposal changed after earlier plan approval. Local qualification is established; renewed maintainer plan review remains before `/submit-implementation` and final acceptance.
+
+## December 14 dated Files routing experiments (not adopted)
+
+The [first source patch](experiments/files-practice-source-20261214.patch) moves Ben’s personal “keep an eye on” delegation from Notes into a November 16 Files operations record. Listed `gpt-6-astra`/Codex 0.177.1/low scored [20/20 hinted](runs/pale438-files-practice-hinted-pilot-20261214.tar.gz) and [20/20 unhinted](runs/pale438-files-practice-unhinted-pilot-20261214.tar.gz); the source is too easy. Seven local controls pass.
+
+The [dated-brief revision](experiments/desk-series-source-20261214.patch) places that delegation among November report briefs. Independent pilots scored [20/20 hinted](runs/pale438-desk-series-hinted-pilot-20261214.tar.gz) and [3/20 unhinted](runs/pale438-desk-series-unhinted-pilot-20261214.tar.gz). A later [five-attempt unhinted frozen job](runs/pale438-desk-series-unhinted-frozen-20261214.tar.gz) produced two valid complete outcomes: **0/20** and **20/20 full pass**. It was stopped because 0/n was impossible; its [original job result](runs/pale438-desk-series-unhinted-frozen-20261214-job-result.json) preserves the interrupted third trial and remaining unstarted attempts. These revisions fail the local model gate and are not adopted or pooled. A further variant gives the older brief neutral object and asset IDs; it is under independent evaluation.
+
+Task PR [#438](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/438). All records are synthetic. These runs are exploratory or controls; they are not a frozen qualifying validation batch.
+
+## Reviewer summary
+
+Fresh Harbor 0.27.0 [reference](runs/pr438-oracle-final.tar.gz) scored **20/20** with zero errors; fresh [no-op](runs/pr438-nop-final.tar.gz) scored **0/20** with zero errors. The seven local paths passed. The model pilots in the table below do **not** yet satisfy PALE qualification; see the [failure analysis](failure-analysis.md) for the precise blocker.
+
+## Local controls
+
+The current LifePack passes all seven `local-run.cjs --check` paths: reference and alternative 20/20, no-op 0/20, and four representative partial or forbidden paths rejected. The exact scores and gates are in `solution/variants.json` and the local-run output.
+
+## Harbor runs
+
+| Run | Agent / model | Original | Current scorer audit | Errors | Archive |
+| :--- | :--- | ---: | ---: | ---: | :--- |
+| pr438-astra-auth-pilot | gpt-6.2-astra | 17/20 | 17/20 | 0 | [trace](runs/pr438-astra-auth-pilot.tar.gz) |
+| pr438-astra-pilot | gpt-6.2-astra | — | — | 1 | [trace](runs/pr438-astra-pilot.tar.gz) |
+| pr438-astra-v2-pilot | gpt-6.2-astra | 17/20 | 17/20 | 0 | [trace](runs/pr438-astra-v2-pilot.tar.gz) |
+| pr438-gpt6-pilot | gpt-6-astra | 17/20 | 17/20 | 0 | [trace](runs/pr438-gpt6-pilot.tar.gz) |
+| pr438-context-hinted-20261214 | gpt-6.2-astra, low; trial source `9982987` | 0/20 | 12/20 | 0 | [trace](runs/pr438-context-hinted-20261214.tar.gz), [audit](runs/pr438-context-hinted-20261214-audit.json) |
+| pr438-minimal-hinted-pilot | gpt-6-astra | — | — | 1 | [trace](runs/pr438-minimal-hinted-pilot.tar.gz) |
+| pr438-minimal-pilot | gpt-6-astra | — | — | 1 | [trace](runs/pr438-minimal-pilot.tar.gz) |
+| pr438-nop | nop | 0/20 | 0/20 | 0 | [trace](runs/pr438-nop.tar.gz) |
+| pr438-nop-final | nop | 0/20 | 0/20 | 0 | [trace](runs/pr438-nop-final.tar.gz) |
+| pr438-oracle | oracle | 20/20 | 20/20 | 0 | [trace](runs/pr438-oracle.tar.gz) |
+| pr438-oracle-final | oracle | 20/20 | 20/20 | 0 | [trace](runs/pr438-oracle-final.tar.gz) |
+| pr438-oracle-v2 | oracle | 20/20 | 20/20 | 0 | [trace](runs/pr438-oracle-v2.tar.gz) |
+| pr438-probe | nop | 0/20 | 0/20 | 0 | [trace](runs/pr438-probe.tar.gz) |
+| pr438-probe-final | oracle | 0/20 | 0/20 | 0 | [trace](runs/pr438-probe-final.tar.gz) |
+| pr438-probe-oracle | oracle | 0/20 | 0/20 | 0 | [trace](runs/pr438-probe-oracle.tar.gz) |
+
+Current scorer audits regrade retained final App snapshots after semantic verifier corrections. Original outcomes remain in each archive. A dash indicates an agent/API error or no eligible scored App state. The two minimal-effort gpt-6-astra trials failed before any task action: the model API rejects minimal reasoning effort; their raw Harbor zero is not a task score. The audit does not convert a pilot into an independent frozen trial.
+
+For design variants and their exact fixed hints, see [pilot design history](experiments.md) when present.
+
+## Qualification and next review step
+
+The current evidence does not establish the PALE acceptance threshold. A qualifying listed model needs 0/n full unhinted passes with a mean below 50%, plus a separate 20/20 hinted run under the same frozen task and model configuration. Retained pilots identify the current difficulty or hint-feasibility blocker; a revision requires a new complete validation batch.
+
+Replay the build and local controls using the package README. The archives contain Harbor configuration, per-session traces, App snapshots, and item-level verifier results. See [manifest.json](manifest.json) for hashes and model settings.
+
+
+## December 13 low-effort model feasibility pilots
+
+These exploratory runs used the committed task, a fresh Harbor build, `gpt-6.2-astra`, Codex and low reasoning effort. Each hinted and unhinted trial started from a separate fresh state. All attempts are retained; they are not presented as a qualifying frozen batch.
+
+| Mode | Score | Full pass | Trace | Outcome |
+| :--- | ---: | :---: | :--- | :--- |
+| hinted | 12/20 | No | [archive](runs/pale438-gpt62low-hinted-20261213.tar.gz) | [outcome](runs/pale438-gpt62low-hinted-20261213-final-outcome.json) |
+| unhinted | 12/20 | No | [archive](runs/pale438-gpt62low-unhinted-20261213.tar.gz) | [outcome](runs/pale438-gpt62low-unhinted-20261213-final-outcome.json) |
+
+The pair does not establish PALE qualification. An unhinted full pass, a hinted score below 20/20, or both remain blockers; infrastructure errors are excluded from task scoring.
+
+## December 14 context-pointer experiment and scorer audit
+
+The isolated [source variant](runs/pr438-context-variant-20261214.patch) shortened Ben's initial request and pointed the fixed hint at the open routing Task and prior-route Note. It passed all seven local controls but did not reach hinted feasibility. The raw Harbor outcome was 0/20 because its exact-file-name predicate rejected a semantically complete approved summary sent to the current intake. After the scorer accepted a content-equivalent summary without the literal file name, regrading the retained final App snapshot scored 12/20: E1 and E3 met; E2 and E4 remained unmet. An unrelated-message negative control still fails E1. This exploratory variant is not the committed task design and is excluded from qualification.

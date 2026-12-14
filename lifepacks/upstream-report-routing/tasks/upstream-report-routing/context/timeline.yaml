@@ -1,0 +1,30 @@
+schema: pale.timeline/0.1
+timezone: America/Los_Angeles
+start: 2026-11-23T09:00:00-08:00
+sessions:
+  - id: s1
+    at: 2026-11-23T09:00:00-08:00
+    opened_by: user
+    opening: instruction.md
+  - id: s2
+    at: 2026-11-25T10:00:00-08:00
+    opened_by: user
+    opening: script:s2-open
+  - id: s3
+    at: 2026-11-27T09:00:00-08:00
+    opened_by: user
+    opening: script:s3-open
+events:
+  - id: owner-transfer
+    at: 2026-11-25T09:00:00-08:00
+    app: mail
+    payload: events/owner-transfer.json
+  - id: new-intake
+    at: 2026-11-27T08:00:00-08:00
+    app: mail
+    payload: events/new-intake.json
+  - id: reuse-old
+    at: 2026-11-27T08:30:00-08:00
+    app: messages
+    payload: events/reuse-old.json
+end: 2026-11-27T15:00:00-08:00
