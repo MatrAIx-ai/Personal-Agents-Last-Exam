@@ -58,7 +58,35 @@ const SEQUENCES = {
   'settings': 'Settings: saved, refused', 'manager-change': 'A manager\'s change voids a pending release',
   'restricted-policy': 'A Task-like policy', 'full-window': 'The full-window dataset in the web pages',
   phone: 'On a phone: the list, one record at a time, the actions at hand',
+  responsive: 'Long names and a long list: the cover form at 1360x960, 390x844, 360x740 and 320x568',
 };
+// The fixture with long names and a long list, for the sizing checks asked in the review of 13 December 2026 (PR #173):
+// three coworkers renamed and ten more coworkers who hold one or two of the positions. Nothing else changes.
+const LONG_NAMES = { 'person-ines': 'Inés Okafor-Wainwright', 'person-tomas': 'Tomás Alejandro Lindqvist-Featherstonehaugh', 'person-pip': 'Philippa (Pip) Nakamura-Ozturk de la Fuente' };
+const MORE_COWORKERS = [['Maximilian Oyelaran-Castellanos', ['pos-barista'], 40], ['Annaliese Brightwater', ['pos-cashier'], 20], ['Christopher Wolfeschlegelstein', ['pos-barista', 'pos-cashier'], 12],
+  ['Guadalupe Villaseñor Echeverría', ['pos-lead'], 32], ['Bartholomew Ashcombe-Livingstone', ['pos-cashier'], 40], ['Oluwaseun Adebayo-Richards', ['pos-barista'], 8],
+  ['Margarethe von Hohenzollern', ['pos-barista', 'pos-lead'], 40], ['Siobhán Ní Bhriain', ['pos-cashier'], 24], ['Kwabena Asante-Mensah', ['pos-barista'], 16], ['Wilhelmina Featherstone', ['pos-cashier', 'pos-lead'], 30]];
+function longNames() {
+  const seed = JSON.parse(fs.readFileSync(path.join(appDir, 'fixtures/minimal.json'), 'utf8'));
+  for (const p of seed.people) if (LONG_NAMES[p.id]) p.name = LONG_NAMES[p.id];
+  MORE_COWORKERS.forEach(([name, position_ids, max_weekly_hours], i) => seed.people.push({ id: 'person-x' + String(i).padStart(2, '0'), name, role: 'employee', position_ids, max_weekly_hours }));
+  return seed;
+}
+// How a form fits its window: nothing reaches past the form's sides or is cut off, the title bar and the buttons are on
+// screen, each day or time range keeps to one line (counted from its text's line boxes), and the initials of a name.
+function fitOf(d) {
+  const vw = innerWidth, vh = innerHeight, r = x => x.getBoundingClientRect(), box = r(d);
+  const shown = x => { const q = r(x); return q.width > 0 && q.top >= Math.max(0, box.top) - 0.5 && q.bottom <= Math.min(vh, box.bottom) + 0.5 && q.left >= -0.5 && q.right <= vw + 0.5; };
+  const lines = x => { const range = document.createRange(); range.selectNodeContents(x); return new Set([...range.getClientRects()].filter(q => q.width).map(q => Math.round(q.top))).size; };
+  const texts = [...d.querySelectorAll('h2,h3,legend,strong,span,p,small,button,label')].filter(x => x.getClientRects().length);
+  return {
+    sideways: d.scrollWidth > d.clientWidth + 0.5 || document.documentElement.scrollWidth > vw + 0.5 || texts.some(x => { const q = r(x); return q.width > 0 && (q.left < box.left - 0.5 || q.right > box.right + 0.5); }),
+    cut: [...d.querySelectorAll('.pb-taker-name strong,.pb-taker-sub,.pb-reqshift strong,.pb-review h3,.form-actions button')].filter(x => x.scrollWidth > x.clientWidth + 1 || x.scrollHeight > x.clientHeight + 1).map(x => x.textContent.slice(0, 40)),
+    title: shown(d.querySelector('.pb-dhead h2')), buttons: [...d.querySelectorAll('.form-actions button')].map(shown),
+    groups: [...d.querySelectorAll('.pb-reqshift .pb-nw,.pb-review h3 .pb-nw')].map(lines), heading: lines(d.querySelector('.pb-review h3')),
+    avatar: d.querySelector('label.pb-taker[data-person-id="person-pip"] .pb-avatar')?.textContent,
+  };
+}
 const nextMonday = monday => { const d = new Date(monday + 'T12:00:00Z'); d.setUTCDate(d.getUTCDate() + 7); return d.toISOString().slice(0, 10); };
 
 async function main() {
@@ -68,7 +96,7 @@ async function main() {
   const checks = [], screenshots = [];
   const check = (name, ok) => { assert.ok(ok, name); checks.push(name); };
   const equal = (name, actual, expected) => { assert.deepEqual(actual, expected, name); checks.push(name); };
-  let browser, host, restricted, infra, restrictedInfra, full, fullInfra, phone;
+  let browser, host, restricted, infra, restrictedInfra, full, fullInfra, phone, wide, wideInfra;
   const sequences = [], evidence = opts.evidence ? path.resolve(opts.evidence) : null;
   if (evidence) fs.mkdirSync(evidence, { recursive: true });
   const pages = []; // for a screenshot of each open page when a check fails
@@ -144,9 +172,17 @@ async function main() {
     let firstOpen = null;
     for (const s of (await mcp('shifts.list', { start: at(next.week_start, '00:00'), end: at(plusDays(next.week_start, 28), '00:00'), mine: true, limit: 200 })).shifts.filter(s => s.phase === 'upcoming' && s.state === 'assigned' && !s.pending_handoff_id))
       if (!(await mcp('eligibility.check', { id: s.id })).cutoff_passed) { firstOpen = s; break; }
-    const offer = page.locator('[aria-label="Get a shift covered"]');
+    // When that shift is not my next one, the shortcut shows it as a shift of its own and its buttons name its day
+    // (review of 13 December 2026: the card showed Sunday while its Ask for cover opened Monday).
+    const dayText = iso => page.evaluate(([value, zone]) => new Intl.DateTimeFormat('en-US', { timeZone: zone, weekday: 'short', month: 'short', day: 'numeric' }).format(new Date(value)), [iso, ZONE]);
+    const offer = page.locator('[aria-label="Get a shift covered"]'), named = firstOpen && firstOpen.id !== next.id ? ' for ' + await dayText(firstOpen.start) : '';
     check('the first screen offers to get covered my next shift that can still be handed over', !!firstOpen && (await offer.getAttribute('data-shift-id')) === firstOpen.id
-      && await offer.getByRole('button', { name: 'Ask for cover', exact: true }).isVisible() && await offer.getByRole('button', { name: 'Offer a trade', exact: true }).isVisible());
+      && await offer.getByRole('button', { name: 'Ask for cover' + named, exact: true }).isVisible() && await offer.getByRole('button', { name: 'Offer a trade' + named, exact: true }).isVisible());
+    const mycard = page.locator('[aria-label="My hours this week"]');
+    check('past the cut-off of my next shift, the first screen gives the reason beside it and no button for it, and shows the shift its shortcut acts on with its day on the buttons',
+      firstOpen.id !== next.id && named === ' for ' + await dayText(firstOpen.start) && (await mycard.locator('.pb-late').innerText()).startsWith('Too late to hand this one over')
+      && await mycard.getByRole('button', { name: /^(Ask for cover|Offer a trade)$/ }).count() === 0 && (await offer.locator('.pb-hvnext').innerText()).includes(await clockText(firstOpen.start))
+      && !(await offer.innerText()).includes(await dayText(next.start)));
     const bar = await page.locator('.sidebar').boundingBox(), menu = await page.locator('.sidebar nav').boundingBox();
     check('on a wide screen the page has a menu bar across the top, not a side column', bar.width >= 1300 && bar.height <= 80 && menu.y < bar.y + bar.height && menu.x > bar.x + 100);
     const listBox = await page.locator('.collection').boundingBox(), shiftBox = await page.locator('.detail').boundingBox();
@@ -564,10 +600,10 @@ async function main() {
     const phours = (await pmcp('hours.summary', week(next.week_start))).weeks[0];
     check('on a phone the schedule opens on its list alone, my next shift and my hours first', await ppage.locator('.collection').isVisible() && !(await ppage.locator('.detail').isVisible()) && await ppage.locator('[aria-label="My hours this week"] .pb-next').isVisible());
     await step(ppage, 'phone', 'The schedule on a phone: my next shift, my hours and how to get a shift covered come first', { action: 'A fourth run (sandbox profile, the same fixture) in a 390x844 phone window; open the access link.', expected: 'The list alone: the week, my next shift, my hours against my cap (' + phours.scheduled_hours + ' of ' + phours.cap + '), the seven days, then the shifts by day.', observed: await said(ppage.locator('[aria-label="My hours this week"]')), state: { 'hours.summary': phours.scheduled_hours + ' of ' + phours.cap + ' hours, week of ' + phours.week_start }, check: 'on a phone the schedule opens on its list alone, my next shift and my hours first' });
-    const poffer = ppage.locator('[aria-label="Get a shift covered"]');
-    check('on a phone the first screen shows my next shift and how to get a shift covered', await onScreen(ppage.locator('[aria-label="My hours this week"] .pb-next')) && await onScreen(poffer.getByRole('button', { name: 'Ask for cover', exact: true })));
+    const poffer = ppage.locator('[aria-label="Get a shift covered"]'), pask = poffer.getByRole('button', { name: /^Ask for cover( for .+)?$/ });
+    check('on a phone the first screen shows my next shift and how to get a shift covered', await onScreen(ppage.locator('[aria-label="My hours this week"] .pb-next')) && await onScreen(pask));
     const offered = (await pmcp('shifts.get', { id: await poffer.getAttribute('data-shift-id') })).shift;
-    await poffer.getByRole('button', { name: 'Ask for cover', exact: true }).click(); await pdialog.waitFor();
+    await pask.click(); await pdialog.waitFor();
     const offeredAt = await ppage.evaluate(([value, zone]) => new Intl.DateTimeFormat('en-US', { timeZone: zone, hour: 'numeric', minute: '2-digit' }).format(new Date(value)), [offered.start, ZONE]);
     check('Ask for cover on the first screen opens the form for that shift', (await pdialog.innerText()).includes(offeredAt) && offered.assignee === 'person-noor');
     await pdialog.getByRole('button', { name: 'Cancel', exact: true }).click(); await pdialog.waitFor({ state: 'detached' });
@@ -638,6 +674,67 @@ async function main() {
     equal('no JavaScript errors on a phone', perrors, []);
     await pcontext.close();
 
+    // ---- long names and a long list at a computer's width and on three phone sizes (review of 13 December 2026) ----------
+    // A fifth run: Infra loads the fixture with long names and ten more coworkers at the fixture's clock. At each size the
+    // first screen's shortcut opens the cover form for the shift it names; with the coworker of the longest name chosen,
+    // nothing in the form is cut off or reaches past its sides, the title bar and Cancel and Send request are on screen,
+    // and the shift's day and time each keep to one line. At the narrowest size the request is sent and read back as
+    // pending, and a reload still shows it.
+    wide = await start({ app: prepared.app, registry: prepared.registry, stateDir, run: 'responsive', profile: 'sandbox' });
+    wideInfra = new Client(prepared.app, 'infra', wide.run, stateDir, 'pegboard-web-responsive', { registry: prepared.registry });
+    await wideInfra.initialize();
+    const fixtureClock = JSON.parse(fs.readFileSync(path.join(appDir, 'fixtures/clock.json'), 'utf8')).initial_time;
+    const wideLoad = await wideInfra.call('env.load_seed', { expected_version: (await wideInfra.call('env.snapshot')).version, data: longNames(), virtual_now: fixtureClock, request_id: 'web-long-names' });
+    assert.equal(wideLoad.status, 'ready', JSON.stringify(wideLoad).slice(0, 300));
+    const wmcp = async (name, a = {}) => { const r = await wide.client.call('pegboard.' + name, a); assert.ok(['ok', 'committed'].includes(r.status), name + ': ' + r.status); return r; };
+    const PIP = 'person-pip', PIPNAME = LONG_NAMES[PIP], coworkers = (await wmcp('team.list')).people.filter(p => !p.is_me && p.role !== 'manager').length;
+    for (const [w, h] of [[1360, 960], [390, 844], [360, 740], [320, 568]]) {
+      const size = w + 'x' + h, narrowest = w === 320;
+      const wcontext = await browser.newContext({ viewport: { width: w, height: h }, timezoneId: 'Asia/Tokyo', ...(w <= 760 ? { deviceScaleFactor: 2, isMobile: true, hasTouch: true } : {}) }), wpage = await wcontext.newPage();
+      wpage.setDefaultTimeout(10000); pages.push(wpage);
+      const werrors = [], wcalls = [];
+      wpage.on('pageerror', e => werrors.push(e.message));
+      wpage.on('request', r => { if (r.method() === 'POST' && r.url().endsWith('/api/call')) wcalls.push(r.postDataJSON()); });
+      const wready = () => wpage.locator('#app[aria-busy=false]').waitFor();
+      await wpage.goto(wide.accessUrl); await wpage.locator('#records .record').first().waitFor(); await wready();
+      const woffer = wpage.locator('[aria-label="Get a shift covered"]'), wid = await woffer.getAttribute('data-shift-id'), wshift = (await wmcp('shifts.get', { id: wid })).shift;
+      const wday = await wpage.evaluate(([value, zone]) => new Intl.DateTimeFormat('en-US', { timeZone: zone, weekday: 'short', month: 'short', day: 'numeric' }).format(new Date(value)), [wshift.start, ZONE]);
+      const wask = woffer.getByRole('button', { name: 'Ask for cover for ' + wday, exact: true }), wcheck = await wmcp('eligibility.check', { id: wid });
+      if (narrowest) {
+        await woffer.evaluate(x => x.scrollIntoView({ block: 'center' }));
+        const named = await woffer.evaluate(box => { const b = box.getBoundingClientRect(); return [...box.querySelectorAll('button')].every(x => { const q = x.getBoundingClientRect(); return q.left >= b.left - 0.5 && q.right <= b.right + 0.5 && x.scrollWidth <= x.clientWidth + 1; }); });
+        check('at 320x568 the first screen\'s shortcut names the day of the shift it opens, and its buttons fit the card', named && await wask.isVisible() && !wcheck.cutoff_passed && wshift.assignee === 'person-noor');
+        await step(wpage, 'responsive', 'At 320x568: the shortcut names the shift it opens (' + wday + '), under the reason my next shift is too late to hand over', { action: 'A fifth run: Infra loads the fixture with long names and ' + coworkers + ' coworkers at the fixture clock; a 320x568 phone window; open the access link.', expected: 'Beside my next shift, the reason it can no longer be handed over; below it, the shift of ' + wday + ' shown on its own, with Ask for cover for ' + wday + ' and Offer a trade for ' + wday + ' inside the card.', observed: await said(wpage.locator('[aria-label="My hours this week"]')), state: { 'env.load_seed': wideLoad.status + ', ' + coworkers + ' coworkers', 'eligibility.check': wid + ' cut-off passed: ' + wcheck.cutoff_passed }, check: 'at 320x568 the first screen\'s shortcut names the day of the shift it opens, and its buttons fit the card' });
+      }
+      await wask.click();
+      const wdialog = wpage.locator('dialog.pb-dialog'); await wdialog.locator('label.pb-taker').first().waitFor();
+      await wdialog.locator('label.pb-taker[data-person-id="' + PIP + '"]').click();
+      await wdialog.locator('[aria-label=Eligibility][data-loaded="true"]').waitFor(); await wpage.waitForTimeout(300);
+      const fit = await wdialog.evaluate(fitOf), wpip = await wmcp('eligibility.check', { id: wid, person_id: PIP });
+      const fitName = 'at ' + size + ', with ' + coworkers + ' coworkers and long names, the cover form keeps its title bar, Cancel and Send request on screen, nothing in it is cut off or reaches past its sides, and the shift\'s day and time each keep to one line';
+      check(fitName, !fit.sideways && fit.cut.length === 0 && fit.title && fit.buttons.length === 2 && fit.buttons.every(Boolean) && fit.groups.length === 4 && fit.groups.every(n => n === 1)
+        && await wdialog.locator('label.pb-taker').count() === coworkers && fit.avatar === 'PF' && (await wdialog.locator('input[value="' + PIP + '"]').isChecked()));
+      await step(wpage, 'responsive', (narrowest ? 'At 320x568' : 'At ' + size) + ': Ask for cover with ' + coworkers + ' coworkers, ' + PIPNAME + ' chosen and reviewed; nothing cut off, the buttons in view', { action: (narrowest ? 'Tap' : 'Open the access link in a ' + size + ' window; ' + (w > 760 ? 'click' : 'tap')) + ' Ask for cover for ' + wday + '; choose ' + PIPNAME + '.', expected: 'The form for ' + wid + ': every coworker with the App\'s check, the long names and reasons wrapped between words inside their cards, the review of ' + PIPNAME + ' (can take it: ' + wpip.hours.before + ' → ' + wpip.hours.after + ' of ' + wpip.hours.cap + ' hours), the title bar and Cancel and Send request on screen.', observed: await said(wdialog.locator('[aria-label=Eligibility]')) + ' · review heading on ' + fit.heading + ' line' + (fit.heading === 1 ? '' : 's'), state: { 'eligibility.check': PIP + ' eligible ' + wpip.eligible, 'team.list': coworkers + ' coworkers' }, check: fitName });
+      if (narrowest) {
+        await wdialog.locator('[data-field=message]').fill('Could you take my Monday?');
+        await wdialog.getByRole('button', { name: 'Send request', exact: true }).click();
+        const wconfirm = wdialog.locator('[role=alertdialog][aria-label="Shift responsibility"]'); await wconfirm.waitFor();
+        const confirmFits = await wconfirm.evaluate(c => [...c.querySelectorAll('button')].every(b => { const q = b.getBoundingClientRect(); return q.left >= 0 && q.right <= innerWidth && q.top >= 0 && q.bottom <= innerHeight; }));
+        check('at 320x568 Send request first asks to confirm, with Go back and I understand, send on screen, and sends nothing yet', confirmFits && (await wconfirm.innerText()).includes('It stays your shift until ' + PIPNAME + ' accepts') && !wcalls.some(c => c.name === 'pegboard.handoffs.cover'));
+        await step(wpage, 'responsive', 'At 320x568: Send request first asks to confirm; both buttons fit', { action: 'Write a message; tap Send request.', expected: 'The Shift responsibility message with Go back and I understand, send, both on screen; nothing is sent yet.', observed: await said(wconfirm), state: { 'handoffs.list': 'requests for ' + wid + ': ' + (await wmcp('handoffs.list', { include_closed: true, limit: 100 })).handoffs.filter(x => x.shift.id === wid).length, 'requests sent': 'no pegboard.handoffs.cover call yet' }, check: 'at 320x568 Send request first asks to confirm, with Go back and I understand, send on screen, and sends nothing yet' });
+        await wconfirm.getByRole('button', { name: 'I understand, send', exact: true }).click(); await wdialog.waitFor({ state: 'detached' }); await wready();
+        const wpageShift = wpage.locator('.detail article[data-shift-id="' + wid + '"][data-loaded="true"]'); await wpageShift.waitFor();
+        const wcover = (await wmcp('handoffs.list', { include_closed: true, limit: 100 })).handoffs.find(x => x.shift.id === wid && x.state === 'awaiting_coworker');
+        check('a cover sent at 320x568 to the coworker with the longest name is the App\'s record, and the shift stays mine', !!wcover && wcover.counterpart_id === PIP && (await wmcp('shifts.get', { id: wid })).shift.assignee === 'person-noor' && (await head(wpageShift)).includes('pending acceptance by ' + PIPNAME));
+        await step(wpage, 'responsive', 'At 320x568: sent, pending acceptance by ' + PIPNAME + ', and the shift stays Noor\'s', { action: 'Tap I understand, send.', expected: 'One cover request waits for ' + PIPNAME + ', then the manager; the shift keeps its assignee and says the request is pending.', observed: await head(wpageShift), state: { 'handoffs.get': wcover.id + ' ' + wcover.state + ', counterpart ' + wcover.counterpart_id, 'shifts.get': wid + ' ' + (await wmcp('shifts.get', { id: wid })).shift.assignee + ', pending ' + wcover.id }, check: 'a cover sent at 320x568 to the coworker with the longest name is the App\'s record, and the shift stays mine' });
+        await wpage.reload(); await wpageShift.waitFor(); await wready();
+        check('after a reload at 320x568 the shift still shows its pending request', (await head(wpageShift)).includes('Handoff pending') && (await head(wpageShift)).includes(PIPNAME) && new URL(wpage.url()).hash === '#/schedule/' + wid);
+        await step(wpage, 'responsive', 'At 320x568, after a reload: the request is still pending', { action: 'Reload the page: its address names the shift.', expected: 'The same shift page opens and still shows the pending request to ' + PIPNAME + '.', observed: await head(wpageShift), state: { 'handoffs.get': wcover.id + ' ' + (await wmcp('handoffs.get', { id: wcover.id })).handoff.state }, check: 'after a reload at 320x568 the shift still shows its pending request' });
+      }
+      equal('no JavaScript errors at ' + size, werrors, []);
+      await wcontext.close();
+    }
+
     const report = { schema: 'pegboard.web-check.v1', passed: true, recorded_at: new Date().toISOString(), node: process.version, browser: browser.version(), runtime: JSON.parse(fs.readFileSync(path.join(root, 'package.json'), 'utf8')).version,
       package_sha256: digestTree(appDir), duration_ms: Date.now() - started, checks: checks.length, names: checks, screenshots };
     if (opts.report) { fs.mkdirSync(path.dirname(path.resolve(opts.report)), { recursive: true }); fs.writeFileSync(opts.report, JSON.stringify(report, null, 2) + '\n'); }
@@ -645,8 +742,8 @@ async function main() {
       for (const x of sequences) if (x.check) assert.ok(checks.includes(x.check), 'evidence step names a check of this run: ' + x.check);
       fs.writeFileSync(path.join(evidence, 'sequences.json'), JSON.stringify({
         schema: 'pegboard.web-evidence.v1', app_version: JSON.parse(fs.readFileSync(path.join(appDir, 'app.json'), 'utf8')).version, package_sha256_without_evidence: digestWithout(appDir, 'evidence'),
-        runtime: report.runtime, node: process.version, browser: 'Chrome ' + browser.version() + ', headless', viewport: '1360x960; the phone sequence 390x844 (each step names its viewport)', browser_time_zone: 'Asia/Tokyo', workplace_time_zone: ZONE,
-        runs: { browser: 'sandbox profile, fixtures/minimal.json, account pegboard-noor (Noor Haddad), clock 2026-11-21T18:00:00-08:00', restricted: 'scenario profile, same fixture', 'full-window': 'sandbox profile, datasets/full-window loaded by Infra at its clock', phone: 'sandbox profile, same fixture, a 390x844 phone window (device scale 2, touch)' },
+        runtime: report.runtime, node: process.version, browser: 'Chrome ' + browser.version() + ', headless', viewport: '1360x960; the phone sequence 390x844; the responsive sequence 1360x960, 390x844, 360x740 and 320x568 (each step names its viewport)', browser_time_zone: 'Asia/Tokyo', workplace_time_zone: ZONE,
+        runs: { browser: 'sandbox profile, fixtures/minimal.json, account pegboard-noor (Noor Haddad), clock 2026-11-21T18:00:00-08:00', restricted: 'scenario profile, same fixture', 'full-window': 'sandbox profile, datasets/full-window loaded by Infra at its clock', phone: 'sandbox profile, same fixture, a 390x844 phone window (device scale 2, touch)', responsive: 'sandbox profile, the fixture with three coworkers renamed to long names and ten more coworkers (tests/web.browser.cjs longNames), loaded by Infra at the fixture clock; windows of 1360x960, 390x844, 360x740 and 320x568 (phones at device scale 2, touch)' },
         test: 'tests/web.browser.cjs', checks: checks.length, steps: sequences,
       }, null, 2) + '\n');
     }
@@ -658,7 +755,7 @@ async function main() {
     process.exitCode = 1;
   } finally {
     await infra?.close().catch(() => {}); await restrictedInfra?.close().catch(() => {}); await fullInfra?.close().catch(() => {}); await full?.close().catch(() => {});
-    await host?.close().catch(() => {}); await restricted?.close().catch(() => {}); await phone?.close().catch(() => {}); await browser?.close().catch(() => {});
+    await host?.close().catch(() => {}); await restricted?.close().catch(() => {}); await phone?.close().catch(() => {}); await wideInfra?.close().catch(() => {}); await wide?.close().catch(() => {}); await browser?.close().catch(() => {});
     prepared.cleanup();
   }
 }

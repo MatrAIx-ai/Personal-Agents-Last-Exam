@@ -39,16 +39,19 @@ sheet.replaceSync(`
 .pb-day[data-mine] small{color:var(--accent);font-weight:600}
 .pb-day:disabled{opacity:.5}
 .pb-mycard{margin:0 1.35rem;border:1px solid #cfdcf5;background:#f7faff;border-radius:14px;padding:.7rem .8rem;display:grid;gap:.55rem}
-.pb-next{display:flex;gap:.75rem;align-items:center;width:100%;text-align:left;border:0;background:transparent;padding:0}
+.pb-next,.pb-hvnext{display:flex;gap:.75rem;align-items:center;width:100%;text-align:left;border:0;background:transparent;padding:0}
 .pb-handover{display:grid;gap:.4rem;margin:.55rem 0 .2rem;padding-top:.55rem;border-top:1px solid var(--line)}
 .pb-handover p{margin:0;font-size:.86rem;font-weight:600}
 .pb-handover .pb-toolbar{display:flex;flex-wrap:wrap;gap:.4rem}
+.pb-handover .pb-toolbar button{flex:1 1 auto;max-width:100%;white-space:normal}
 .pb-late{margin:.35rem 0 0;font-size:.8rem}
 .pb-actions[data-cutoff=passed]>p{display:block!important;color:#b42318}
-.pb-next:hover{background:transparent}
-.pb-next:hover strong{text-decoration:underline}
-.pb-next span{display:grid;gap:.05rem;min-width:0}
-.pb-next small{text-transform:uppercase;letter-spacing:.06em;font-size:.66rem;font-weight:700;color:var(--accent)}
+.pb-next:hover,.pb-hvnext:hover{background:transparent}
+.pb-next:hover strong,.pb-hvnext:hover strong{text-decoration:underline}
+.pb-next span,.pb-hvnext span{display:grid;gap:.05rem;min-width:0}
+/* A day or a time range wraps as a whole: a line breaks between them, not inside them. */
+.pb-nw{display:inline-block}
+.pb-next small,.pb-hvnext small{text-transform:uppercase;letter-spacing:.06em;font-size:.66rem;font-weight:700;color:var(--accent)}
 .pb-tile{display:grid;justify-items:center;align-content:center;min-width:3.3rem;padding:.4rem .45rem;border-radius:11px;background:var(--pos,var(--accent));color:#fff;line-height:1.1;flex:0 0 auto}
 .pb-tile small,.pb-tile span{color:#ffffffe0!important;font-size:.64rem;text-transform:uppercase;letter-spacing:.07em;font-weight:700}
 .pb-tile strong{font-size:1.45rem;font-weight:700;color:#fff}
@@ -200,7 +203,7 @@ dialog.pb-dialog{max-width:min(720px,94vw);max-height:90vh;overflow:auto}
   .pb-day[data-mine]{background:#eaf5e4}
   .pb-day[data-mine] strong,.pb-day[data-mine] small{color:#3d7f24}
   .pb-mycard{border:1px solid #e3e4e5;border-left:4px solid #51a033;background:#fff;border-radius:3px}
-  .pb-next small{color:#51a033}
+  .pb-next small,.pb-hvnext small{color:#51a033}
   .pb-group{font-size:.68rem;color:#777;background:#f6f6f6;margin:.6rem 0 0;padding:.45rem 22px;border-top:1px solid #e6e7e8;border-bottom:1px solid #e6e7e8}
   .record{border-bottom:1px solid #eeeeef}
   .record.pb-shift{border-left:0;padding-left:18px}
@@ -241,25 +244,25 @@ dialog.pb-dialog{max-width:min(720px,94vw);max-height:90vh;overflow:auto}
    to choose from as cards with the App's check for each, a review of the request, the message, then the reminder and
    the buttons in a footer. On a phone a full screen like its Android "Shift Drop Request": a green bar with a way
    back, the shift, the message, the coworkers as a list, and the buttons held at the bottom of the screen. */
-dialog.pb-dialog{padding:0;border:0;border-radius:4px;box-shadow:0 18px 48px #0000004d;overflow:auto;width:min(760px,94vw);max-width:none;max-height:92vh}
+dialog.pb-dialog{padding:0;border:0;border-radius:4px;box-shadow:0 18px 48px #0000004d;overflow:auto;width:min(760px,94vw);max-width:none;max-height:92vh;scroll-padding:72px 0 84px}
 dialog.pb-dialog::backdrop{background:#0000005c}
 dialog .pb-form{gap:0;width:100%}
-.pb-dhead{display:flex;align-items:center;gap:.6rem;padding:14px 16px 14px 20px;border-bottom:1px solid #e3e4e5}
+.pb-dhead{position:sticky;top:0;z-index:3;background:#fff;display:flex;align-items:center;gap:.6rem;padding:14px 16px 14px 20px;border-bottom:1px solid #e3e4e5}
 .pb-dhead h2{margin:0;font-size:17px;font-weight:600;color:#333;flex:1 1 auto}
 .pb-dclose{order:2;flex:0 0 auto;display:grid;place-items:center;width:34px;height:34px;padding:0;border:1px solid #cfd2d4;border-radius:3px;background:#fff;color:#555;font-size:20px;line-height:1}
 .pb-dclose .pb-arrow{display:none}
 dialog .pb-form>.pb-fields{padding:16px 20px;gap:1rem}
 dialog .pb-form>.pb-error{padding:0 20px}
 dialog .pb-form>.pb-error:empty{display:none}
-dialog .pb-form>.form-actions{display:flex;align-items:center;justify-content:flex-end;flex-wrap:wrap;gap:.6rem;padding:12px 20px;border-top:1px solid #e3e4e5;background:#fafafa}
+dialog .pb-form>.form-actions{position:sticky;bottom:0;z-index:3;display:flex;align-items:center;justify-content:flex-end;flex-wrap:wrap;gap:.6rem;padding:12px 20px;border-top:1px solid #e3e4e5;background:#fafafa}
 .pb-dnote{margin:0 auto 0 0;display:flex;gap:.45rem;align-items:center;font-size:.82rem;color:#555;flex:1 1 16rem}
 .pb-dnote::before{content:'!';display:grid;place-items:center;flex:0 0 auto;width:16px;height:16px;border-radius:50%;border:2px solid #f0a020;color:#c77c00;font-weight:800;font-size:.66rem}
 .pb-reqshift{display:grid;gap:.15rem;padding-bottom:.9rem;border-bottom:1px solid #eeeeef}
 .pb-reqshift strong{font-size:1.4rem;font-weight:400;color:#333}
-.pb-reqshift span{color:#6a6f73;font-size:.88rem}
+.pb-reqshift>span{color:#6a6f73;font-size:.88rem}
 fieldset.pb-takers{border:0;padding:0;margin:0;display:grid;gap:.45rem;min-width:0}
 fieldset.pb-takers legend{font-weight:700;font-size:.92rem;padding:0;margin:0 0 .35rem;color:#333}
-.pb-takers-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(215px,1fr));gap:.5rem}
+.pb-takers-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,17.5rem),1fr));gap:.5rem}
 label.pb-taker{display:grid!important;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:.6rem;border:1px solid #d9dbdd;border-radius:3px;padding:.5rem .6rem;background:#fff;cursor:pointer}
 label.pb-taker:has(input:checked){border-color:#51a033;box-shadow:inset 0 0 0 1px #51a033;background:#f3f9ef}
 label.pb-taker input{width:18px;height:18px;margin:0;accent-color:#51a033}
@@ -270,18 +273,18 @@ dialog button.primary{background:#51a033;border-color:#51a033;color:#fff}
 dialog button.primary:hover,dialog button.primary:focus-visible{background:#468c2c;border-color:#468c2c;color:#fff}
 .pb-dhead h2:focus{outline:none}
 .pb-taker-name{display:grid;gap:.1rem;min-width:0}
-.pb-taker-name strong{font-size:.9rem;color:#333;overflow-wrap:anywhere}
-.pb-taker-sub{font-size:.76rem;color:#3d7f24}
+.pb-taker-name strong{font-size:.9rem;line-height:1.3;color:#333;overflow-wrap:break-word}
+.pb-taker-sub{font-size:.76rem;line-height:1.35;color:#3d7f24}
 label.pb-taker[data-eligible=false] .pb-taker-sub{color:#b42318}
-.pb-review{display:grid;gap:.35rem;border:1px solid #e3e4e5;border-left:4px solid #51a033;border-radius:3px;padding:.65rem .85rem;background:#fff;scroll-margin:16px 0 96px}
+.pb-review{display:grid;gap:.35rem;border:1px solid #e3e4e5;border-left:4px solid #51a033;border-radius:3px;padding:.65rem .85rem;background:#fff;scroll-margin:8px 0 12px}
 .pb-review:not([data-loaded]){display:none}
-.pb-review h3{margin:0;font-size:.95rem}
+.pb-review h3{margin:0;font-size:.95rem;line-height:1.35}
 .pb-review p{margin:0}
 .pb-msg textarea{min-height:3.2rem}
 .pb-confirm{position:fixed;left:0;right:0;bottom:0;z-index:5;display:grid;gap:.6rem;padding:18px 20px calc(18px + env(safe-area-inset-bottom));background:#fff;border-top:1px solid #d9dbdd;box-shadow:0 -12px 32px #0000002e}
 .pb-confirm h3{margin:0;font-size:1.05rem}
 .pb-confirm p{margin:0;color:#444}
-.pb-confirm>div{display:flex;justify-content:flex-end;gap:.6rem}
+.pb-confirm>div{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:.6rem}
 .pb-confirm button.primary{background:#51a033;border-color:#51a033;color:#fff}
 @media(max-width:760px){
   dialog.pb-dialog{position:fixed;inset:0;width:100%;height:100%;max-width:none;max-height:none;margin:0;border-radius:0;box-shadow:none}
@@ -305,6 +308,14 @@ label.pb-taker[data-eligible=false] .pb-taker-sub{color:#b42318}
   fieldset.pb-takers legend{text-transform:uppercase;font-size:.72rem;letter-spacing:.06em;color:#6a6f73;margin-bottom:.2rem}
   label.pb-taker{border:0;border-bottom:1px solid #eeeeef;border-radius:0;padding:.65rem .1rem;box-shadow:none!important}
 }
+/* Narrow phones (360 px and less): a smaller shift summary and tighter edges, so text keeps its width. */
+@media(max-width:360px){
+  .pb-reqshift strong{font-size:1.05rem}
+  dialog .pb-form>.pb-fields{padding:12px 12px 16px}
+  dialog .pb-form>.form-actions{padding:10px 12px calc(10px + env(safe-area-inset-bottom))}
+  .pb-confirm{padding:16px 12px calc(16px + env(safe-area-inset-bottom))}
+  .pb-confirm>div>button{flex:1 1 auto}
+}
 `);
 document.adoptedStyleSheets=[...document.adoptedStyleSheets,sheet];
 
@@ -319,7 +330,10 @@ const clock=(iso,tz)=>formatter(tz,{hour:'numeric',minute:'2-digit'}).format(new
 const dayOf=(iso,tz)=>formatter(tz,{weekday:'long',month:'short',day:'numeric',...withYear(iso,tz)}).format(new Date(iso));
 const dayKey=(iso,tz)=>{const o={};for(const p of formatter(tz,{year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(new Date(iso)))o[p.type]=p.value;return o.year+'-'+o.month+'-'+o.day;};
 const part=(iso,tz,options)=>formatter(tz,options).format(new Date(iso));
-const shiftTime=(s,tz)=>formatter(tz,{weekday:'short',month:'short',day:'numeric',...withYear(s.start,tz)}).format(new Date(s.start))+', '+clock(s.start,tz)+' – '+clock(s.end,tz);
+const dayShort=(iso,tz)=>formatter(tz,{weekday:'short',month:'short',day:'numeric',...withYear(iso,tz)}).format(new Date(iso));
+const shiftTime=(s,tz)=>dayShort(s.start,tz)+', '+clock(s.start,tz)+' – '+clock(s.end,tz);
+// The same words as shiftTime, as a day and a time range that each wrap as a whole.
+const shiftWhen=(s,tz)=>[el('span',{class:'pb-nw'},dayShort(s.start,tz)+','),' ',el('span',{class:'pb-nw'},clock(s.start,tz)+' – '+clock(s.end,tz))];
 const dateLabel=d=>formatter('UTC',{weekday:'short',month:'short',day:'numeric',...withYear(d+'T12:00:00Z','UTC')}).format(new Date(d+'T12:00:00Z'));
 const addDays=(d,n)=>{const t=new Date(d+'T12:00:00Z');t.setUTCDate(t.getUTCDate()+n);return t.toISOString().slice(0,10);};
 function wall(ms,tz){const o={};for(const p of formatter(tz,{hourCycle:'h23',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',second:'2-digit'}).formatToParts(new Date(ms)))o[p.type]=p.value;return o;}
@@ -351,7 +365,8 @@ const loaded=node=>{node.dataset.loaded='true';return node;};
 const fail=(message,code)=>{throw Object.assign(Error(message),{code});};
 const money=(amount,currency)=>new Intl.NumberFormat('en-US',{style:'currency',currency:currency||'USD'}).format(amount);
 const quote=text=>text?el('blockquote',{},'“'+text+'”'):null;
-const initials=name=>String(name||'?').split(/\s+/).map(w=>w[0]).join('').slice(0,2).toUpperCase();
+// The first letters of the first and last words that start with a letter: "Philippa (Pip) de la Fuente" is PF.
+const initials=name=>{const w=String(name||'').match(/\p{L}[\p{L}\p{M}'’.-]*/gu)||['?'];return (w[0][0]+(w.length>1?w[w.length-1][0]:'')).toUpperCase();};
 // Hours against the cap as a native progress bar (the Host allows no inline styles).
 const meter=(value,cap)=>el('progress',{class:'pb-meter',max:String(cap||1),value:String(Math.min(value,cap||1)),'aria-label':value+' of '+cap+' hours',...(value>cap?{'data-over':''}:{})});
 
@@ -544,11 +559,17 @@ function scheduleList(shown,ui,q){
     if(next)card.append(el('button',{type:'button',class:'pb-next','data-shift-id':next.id,'data-pos':positionIndex(ui,next.position_id),onclick:()=>openShift(ui,next.id).catch(ui.error)},tile(ui,next.start,next.position_id),
       el('span',{},el('small',{},'Your next shift'),el('strong',{},clock(next.start,wpZone)+' – '+clock(next.end,wpZone)+' · '+positionName(ui,next.position_id)),el('span',{class:'pb-muted'},dayOf(next.start,wpZone)+' · '+locationName(ui,next.location_id)))));
     else if(mine.length)card.append(el('p',{class:'pb-muted'},'No more shifts of yours start this week.'));
-    if(next&&a.late?.id===next.id&&!next.pending_handoff_id)card.append(el('p',{class:'pb-muted pb-late'},'Too late to hand this one over: the cut-off was '+when(a.late.cutoff_at,wpZone)+'.'));
+    if(next&&a.late?.id===next.id&&!next.pending_handoff_id)card.append(el('p',{class:'pb-muted pb-late'},'Too late to hand this one over: the cut-off was ',el('span',{class:'pb-nw'},when(a.late.cutoff_at,wpZone)),'.'));
+    // The shortcut acts on my next shift that can still be handed over. When that is not the shift above (its cut-off
+    // has passed, or it is already being handed over), it is shown as a shift of its own and its buttons name its day.
     const hv=a.handover;
-    if(hv)card.append(el('div',{class:'pb-handover','aria-label':'Get a shift covered','data-shift-id':hv.id},
-      el('p',{},hv.id===next?.id?'Can’t make it?':'Can’t make '+shiftTime(hv,wpZone)+'?'),
-      el('div',{class:'pb-toolbar'},ui.has(TOOL.cover)?button('Ask for cover',()=>coverDialog(ui,hv).catch(ui.error),true):null,ui.has(TOOL.trade)?button('Offer a trade',()=>tradeDialog(ui,hv).catch(ui.error)):null)));
+    if(hv){
+      const own=hv.id===next?.id,on=own?'':' for '+dayShort(hv.start,wpZone);
+      card.append(el('div',{class:'pb-handover',role:'group','aria-label':'Get a shift covered','data-shift-id':hv.id},
+        own?el('p',{},'Can’t make it?'):el('button',{type:'button',class:'pb-hvnext','data-shift-id':hv.id,'data-pos':positionIndex(ui,hv.position_id),onclick:()=>openShift(ui,hv.id).catch(ui.error)},tile(ui,hv.start,hv.position_id),
+          el('span',{},el('small',{},'Next shift you can hand over'),el('strong',{},clock(hv.start,wpZone)+' – '+clock(hv.end,wpZone)+' · '+positionName(ui,hv.position_id)),el('span',{class:'pb-muted'},dayOf(hv.start,wpZone)+' · '+locationName(ui,hv.location_id)))),
+        el('div',{class:'pb-toolbar'},ui.has(TOOL.cover)?button('Ask for cover'+on,()=>coverDialog(ui,hv).catch(ui.error),true):null,ui.has(TOOL.trade)?button('Offer a trade'+on,()=>tradeDialog(ui,hv).catch(ui.error)):null)));
+    }
     if(h)card.append(el('div',{class:'pb-hours'},el('strong',{},'You: '+h.scheduled_hours+' of '+h.cap+' hours'+(h.over_cap?' (over your cap)':' ('+h.hours_left+' left)')),meter(h.scheduled_hours,h.cap),
       el('span',{class:'pb-muted'},h.days_worked+' day'+(h.days_worked===1?'':'s')+' · estimated pay '+money(h.estimated_pay.amount,h.estimated_pay.currency)+' (an estimate, not payroll)'+(h.posted_at?'':' · not posted yet'))));
     list.append(card);
@@ -663,6 +684,15 @@ function emptyView(ui){
   if(ui.section==='notifications')return notificationDetail(ui);
   if(ui.section==='settings')return settingsView(ui);
   return empty('No shift selected','Choose a shift.');
+}
+// After a request about a shift the page shows that shift, in its week: the first screen's shortcut can ask about a
+// shift of the next week while this one is on view.
+async function showShift(ui,sh){
+  const fromList=view!=='detail';
+  if(fromList)listScroll=window.scrollY;
+  if(sh.week_start!==state.week||(state.scope==='mine'&&!sh.is_mine)||(state.scope==='open'&&sh.state!=='open')){state.week=sh.week_start;state.scope='team';}
+  view='detail';routeId=sh.id;await ui.refresh(sh.id);
+  if(fromList&&isPhone())requestAnimationFrame(()=>document.querySelector('.workspace')?.scrollIntoView({block:'start'}));
 }
 async function openShift(ui,id){
   const r=await ui.call(TOOL.shift,{id});
@@ -786,7 +816,7 @@ async function coverDialog(ui,s,viaRoute=false){
     const id=chosen();review.replaceChildren();delete review.dataset.loaded;if(!id)return;
     if(isPhone())list.querySelector('input:checked').closest('label').after(review);else takers.after(review);
     ui.call(TOOL.eligibility,{id:s.id,person_id:id}).then(r=>{if(chosen()!==id)return;
-      review.replaceChildren(el('h3',{},'Review: ask '+personName(ui,id)+' to cover '+shiftTime(s,wpZone)),...eligibilityParts(ui,r,personName(ui,id)),
+      review.replaceChildren(el('h3',{},'Review: ask '+personName(ui,id)+' to cover ',...shiftWhen(s,wpZone)),...eligibilityParts(ui,r,personName(ui,id)),
         el('p',{class:'pb-muted'},'The shift stays yours until '+personName(ui,id)+' accepts and the manager approves.'));loaded(review);review.scrollIntoView({block:'nearest'});})
       .catch(e=>{review.replaceChildren(el('p',{class:'pb-error'},e.message));loaded(review);});
   });
@@ -803,14 +833,14 @@ async function coverDialog(ui,s,viaRoute=false){
     }
     confirmed=false;
     const r=await write(TOOL.cover,withMessage({id:s.id,to_person_id:id},note));
-    state.handoff=r.id;routeId=s.id;view='detail';await ui.refresh(s.id);say('Cover request sent to '+personName(ui,id)+'. The shift stays yours until it is approved.');
+    state.handoff=r.id;await showShift(ui,base.shift);say('Cover request sent to '+personName(ui,id)+'. The shift stays yours until it is approved.');
   },{note:'You are still responsible for this shift until a coworker accepts it and the manager approves.',onClose:sent=>{
     coverOpen=null;
     if(!popped&&/\/cover$/.test(location.hash)){if(pushed&&!sent){backPending=new Promise(done=>{addEventListener('popstate',()=>done(),{once:true});setTimeout(done,1500);});history.back();}else history.replaceState(null,'',route);}
     if(sent)setView('detail',true);
   }});
   d.node.append(confirm);
-  d.body.append(el('div',{class:'pb-reqshift'},el('strong',{},dayOf(s.start,wpZone)+' · '+clock(s.start,wpZone)+' – '+clock(s.end,wpZone)),el('span',{},positionName(ui,s.position_id)+' at '+locationName(ui,s.location_id))),
+  d.body.append(el('div',{class:'pb-reqshift'},el('strong',{},el('span',{class:'pb-nw'},dayOf(s.start,wpZone)+' ·'),' ',el('span',{class:'pb-nw'},clock(s.start,wpZone)+' – '+clock(s.end,wpZone))),el('span',{},positionName(ui,s.position_id)+' at '+locationName(ui,s.location_id))),
     takers,review,el('label',{class:'field pb-msg'},el('span',{},'Message (optional)'),note));
   coverOpen={close:()=>{popped=true;d.node.close();}};
   if(!viaRoute&&location.hash!==route+'/cover'){history.pushState(null,'',route+'/cover');pushed=true;}
@@ -825,7 +855,7 @@ async function tradeDialog(ui,s){
   dialog('Offer a trade','Send request',async()=>{
     if(!pick.value)fail('Choose the shift you want in exchange.','invalid_input');
     const out=await write(TOOL.trade,withMessage({id:s.id,their_shift_id:pick.value},note));
-    state.handoff=out.id;await ui.refresh(s.id);say('Trade request sent. Nothing changes hands until it is approved.');
+    state.handoff=out.id;await showShift(ui,base.shift);say('Trade request sent. Nothing changes hands until it is approved.');
   }).body.append(el('p',{},'You give: '+shiftLabel(ui,s)),field('You take',pick,'Upcoming shifts of coworkers in the next three weeks.'),check,field('Message (optional)',note));
 }
 async function releaseDialog(ui,s){
@@ -1112,5 +1142,5 @@ mount(config);
 // On a phone: a tap on a row opens the record over the list; a tap on a section shows its list.
 document.querySelector('.sidebar nav')?.addEventListener('click',event=>{if(event.target.closest('button'))setView('list',true);},true);
 const phone=matchMedia('(max-width:760px)');
-document.querySelector('#records')?.addEventListener('click',event=>{const rec=event.target.closest('button.record,.pb-next');if(rec){const id=rec.dataset.recordId||rec.dataset.shiftId;if(id&&section==='schedule')routeId=id;setView('detail');if(phone.matches)requestAnimationFrame(()=>document.querySelector('.workspace')?.scrollIntoView({block:'start'}));}});
+document.querySelector('#records')?.addEventListener('click',event=>{const rec=event.target.closest('button.record,.pb-next,.pb-hvnext');if(rec){const id=rec.dataset.recordId||rec.dataset.shiftId;if(id&&section==='schedule')routeId=id;setView('detail');if(phone.matches)requestAnimationFrame(()=>document.querySelector('.workspace')?.scrollIntoView({block:'start'}));}});
 setView(view,true);

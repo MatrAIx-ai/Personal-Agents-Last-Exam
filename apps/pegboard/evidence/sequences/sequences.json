@@ -1,21 +1,22 @@
 {
   "schema": "pegboard.web-evidence.v1",
   "app_version": "1.0.0",
-  "package_sha256_without_evidence": "77977c1351c7a49d0e80e441bbe8096a19cfdf01860ae0ef6f49c8b6d11c5f15",
+  "package_sha256_without_evidence": "94d6b629dc05cb86aecfb477ab927057941dd89754d00f75437c63f78f092ab4",
   "runtime": "1.6.0",
   "node": "v22.23.4",
   "browser": "Chrome 153.0.8010.12, headless",
-  "viewport": "1360x960; the phone sequence 390x844 (each step names its viewport)",
+  "viewport": "1360x960; the phone sequence 390x844; the responsive sequence 1360x960, 390x844, 360x740 and 320x568 (each step names its viewport)",
   "browser_time_zone": "Asia/Tokyo",
   "workplace_time_zone": "America/Los_Angeles",
   "runs": {
     "browser": "sandbox profile, fixtures/minimal.json, account pegboard-noor (Noor Haddad), clock 2026-11-21T18:00:00-08:00",
     "restricted": "scenario profile, same fixture",
     "full-window": "sandbox profile, datasets/full-window loaded by Infra at its clock",
-    "phone": "sandbox profile, same fixture, a 390x844 phone window (device scale 2, touch)"
+    "phone": "sandbox profile, same fixture, a 390x844 phone window (device scale 2, touch)",
+    "responsive": "sandbox profile, the fixture with three coworkers renamed to long names and ten more coworkers (tests/web.browser.cjs longNames), loaded by Infra at the fixture clock; windows of 1360x960, 390x844, 360x740 and 320x568 (phones at device scale 2, touch)"
   },
   "test": "tests/web.browser.cjs",
-  "checks": 112,
+  "checks": 125,
   "steps": [
     {
       "sequence": "cover-refused",
@@ -105,7 +106,7 @@
       "state": {
         "handoffs.get": "ho-0015 awaiting_coworker, cut-off 2026-11-25T08:00:00-08:00",
         "shifts.get": "person-noor, pending ho-0015",
-        "receipt": "request web-4ded080b-c333-4209-95af-89e4b84e2f3b",
+        "receipt": "request web-93a5cb57-ae78-453e-8098-025eaeed0861",
         "version": "epoch 1, revision 1"
       },
       "check": "the cover is the App's record and the shift stays mine until it is approved"
@@ -213,7 +214,7 @@
       "state": {
         "handoffs.get": "ho-0018 awaiting_coworker",
         "shifts.get": "sh-1201-03 person-noor, sh-1130-03 person-kai",
-        "receipt": "request web-7cccc3c5-c408-423c-bb11-5d01615f2c19",
+        "receipt": "request web-c1b4a35b-273c-471c-9f1d-3ce0e7c27d93",
         "version": "epoch 1, revision 4"
       }
     },
@@ -417,7 +418,7 @@
       "observed": "Mon, Dec 28 – Tue, Dec 29 (2 days) Family visit · Pending · Waiting for the manager. If nobody decides before the first day begins (Mon, Dec 28, 12:00 AM), the request expires.",
       "state": {
         "time_off.list": "to-0006 pending, 2 days",
-        "receipt": "request web-b0c21dd0-bc16-4a87-a0ca-cca17c866e32",
+        "receipt": "request web-2e3b2573-ddad-46c1-8d0b-7260fb829506",
         "version": "epoch 1, revision 10"
       },
       "check": "the time off is the App's pending entry"
@@ -619,7 +620,7 @@
       "viewport": "390x844",
       "action": "A fourth run (sandbox profile, the same fixture) in a 390x844 phone window; open the access link.",
       "expected": "The list alone: the week, my next shift, my hours against my cap (20 of 24), the seven days, then the shifts by day.",
-      "observed": "SUN 22 NOV YOUR NEXT SHIFT 4:00 PM – 8:00 PM · Cashier Sunday, Nov 22 · Finch Street Too late to hand this one over: the cut-off was Sat, Nov 21, 4:00 PM. Can’t make Mon, Nov 23, 6:00 AM – 12:00 PM? Ask for cover Offer a trade You: 20 of 24 hours (4 left) 4 days · estimated pay $336.00 (an estimate,",
+      "observed": "SUN 22 NOV YOUR NEXT SHIFT 4:00 PM – 8:00 PM · Cashier Sunday, Nov 22 · Finch Street Too late to hand this one over: the cut-off was Sat, Nov 21, 4:00 PM. MON 23 NOV NEXT SHIFT YOU CAN HAND OVER 6:00 AM – 12:00 PM · Barista Monday, Nov 23 · Finch Street Ask for cover for Mon, Nov 23 Offer a trade fo",
       "state": {
         "hours.summary": "20 of 24 hours, week of 2026-11-16"
       },
@@ -792,6 +793,133 @@
         "shifts.list": "no shift of the week names \"Nobody here\""
       },
       "check": "a search that matches nothing says so"
+    },
+    {
+      "sequence": "responsive",
+      "title": "Long names and a long list: the cover form at 1360x960, 390x844, 360x740 and 320x568",
+      "step": 1,
+      "caption": "At 1360x960: Ask for cover with 18 coworkers, Philippa (Pip) Nakamura-Ozturk de la Fuente chosen and reviewed; nothing cut off, the buttons in view",
+      "file": "responsive-01.jpg",
+      "viewport": "1360x960",
+      "action": "Open the access link in a 1360x960 window; click Ask for cover for Mon, Nov 23; choose Philippa (Pip) Nakamura-Ozturk de la Fuente.",
+      "expected": "The form for sh-1123-01: every coworker with the App's check, the long names and reasons wrapped between words inside their cards, the review of Philippa (Pip) Nakamura-Ozturk de la Fuente (can take it: 18 → 24 of 40 hours), the title bar and Cancel and Send request on screen.",
+      "observed": "Review: ask Philippa (Pip) Nakamura-Ozturk de la Fuente to cover Mon, Nov 23, 6:00 AM – 12:00 PM Philippa (Pip) Nakamura-Ozturk de la Fuente can take it. Week of Mon, Nov 23: 18 → 24 of 40 hours. Rest before 18 h, after 42 h (minimum 10 h). The shift stays yours until Philippa (Pip) Nakamura-Ozturk  · review heading on 1 line",
+      "state": {
+        "eligibility.check": "person-pip eligible true",
+        "team.list": "18 coworkers"
+      },
+      "check": "at 1360x960, with 18 coworkers and long names, the cover form keeps its title bar, Cancel and Send request on screen, nothing in it is cut off or reaches past its sides, and the shift's day and time each keep to one line"
+    },
+    {
+      "sequence": "responsive",
+      "title": "Long names and a long list: the cover form at 1360x960, 390x844, 360x740 and 320x568",
+      "step": 2,
+      "caption": "At 390x844: Ask for cover with 18 coworkers, Philippa (Pip) Nakamura-Ozturk de la Fuente chosen and reviewed; nothing cut off, the buttons in view",
+      "file": "responsive-02.jpg",
+      "viewport": "390x844",
+      "action": "Open the access link in a 390x844 window; tap Ask for cover for Mon, Nov 23; choose Philippa (Pip) Nakamura-Ozturk de la Fuente.",
+      "expected": "The form for sh-1123-01: every coworker with the App's check, the long names and reasons wrapped between words inside their cards, the review of Philippa (Pip) Nakamura-Ozturk de la Fuente (can take it: 18 → 24 of 40 hours), the title bar and Cancel and Send request on screen.",
+      "observed": "Review: ask Philippa (Pip) Nakamura-Ozturk de la Fuente to cover Mon, Nov 23, 6:00 AM – 12:00 PM Philippa (Pip) Nakamura-Ozturk de la Fuente can take it. Week of Mon, Nov 23: 18 → 24 of 40 hours. Rest before 18 h, after 42 h (minimum 10 h). The shift stays yours until Philippa (Pip) Nakamura-Ozturk  · review heading on 2 lines",
+      "state": {
+        "eligibility.check": "person-pip eligible true",
+        "team.list": "18 coworkers"
+      },
+      "check": "at 390x844, with 18 coworkers and long names, the cover form keeps its title bar, Cancel and Send request on screen, nothing in it is cut off or reaches past its sides, and the shift's day and time each keep to one line"
+    },
+    {
+      "sequence": "responsive",
+      "title": "Long names and a long list: the cover form at 1360x960, 390x844, 360x740 and 320x568",
+      "step": 3,
+      "caption": "At 360x740: Ask for cover with 18 coworkers, Philippa (Pip) Nakamura-Ozturk de la Fuente chosen and reviewed; nothing cut off, the buttons in view",
+      "file": "responsive-03.jpg",
+      "viewport": "360x740",
+      "action": "Open the access link in a 360x740 window; tap Ask for cover for Mon, Nov 23; choose Philippa (Pip) Nakamura-Ozturk de la Fuente.",
+      "expected": "The form for sh-1123-01: every coworker with the App's check, the long names and reasons wrapped between words inside their cards, the review of Philippa (Pip) Nakamura-Ozturk de la Fuente (can take it: 18 → 24 of 40 hours), the title bar and Cancel and Send request on screen.",
+      "observed": "Review: ask Philippa (Pip) Nakamura-Ozturk de la Fuente to cover Mon, Nov 23, 6:00 AM – 12:00 PM Philippa (Pip) Nakamura-Ozturk de la Fuente can take it. Week of Mon, Nov 23: 18 → 24 of 40 hours. Rest before 18 h, after 42 h (minimum 10 h). The shift stays yours until Philippa (Pip) Nakamura-Ozturk  · review heading on 3 lines",
+      "state": {
+        "eligibility.check": "person-pip eligible true",
+        "team.list": "18 coworkers"
+      },
+      "check": "at 360x740, with 18 coworkers and long names, the cover form keeps its title bar, Cancel and Send request on screen, nothing in it is cut off or reaches past its sides, and the shift's day and time each keep to one line"
+    },
+    {
+      "sequence": "responsive",
+      "title": "Long names and a long list: the cover form at 1360x960, 390x844, 360x740 and 320x568",
+      "step": 4,
+      "caption": "At 320x568: the shortcut names the shift it opens (Mon, Nov 23), under the reason my next shift is too late to hand over",
+      "file": "responsive-04.jpg",
+      "viewport": "320x568",
+      "action": "A fifth run: Infra loads the fixture with long names and 18 coworkers at the fixture clock; a 320x568 phone window; open the access link.",
+      "expected": "Beside my next shift, the reason it can no longer be handed over; below it, the shift of Mon, Nov 23 shown on its own, with Ask for cover for Mon, Nov 23 and Offer a trade for Mon, Nov 23 inside the card.",
+      "observed": "SUN 22 NOV YOUR NEXT SHIFT 4:00 PM – 8:00 PM · Cashier Sunday, Nov 22 · Finch Street Too late to hand this one over: the cut-off was Sat, Nov 21, 4:00 PM. MON 23 NOV NEXT SHIFT YOU CAN HAND OVER 6:00 AM – 12:00 PM · Barista Monday, Nov 23 · Finch Street Ask for cover for Mon, Nov 23 Offer a trade fo",
+      "state": {
+        "env.load_seed": "ready, 18 coworkers",
+        "eligibility.check": "sh-1123-01 cut-off passed: false"
+      },
+      "check": "at 320x568 the first screen's shortcut names the day of the shift it opens, and its buttons fit the card"
+    },
+    {
+      "sequence": "responsive",
+      "title": "Long names and a long list: the cover form at 1360x960, 390x844, 360x740 and 320x568",
+      "step": 5,
+      "caption": "At 320x568: Ask for cover with 18 coworkers, Philippa (Pip) Nakamura-Ozturk de la Fuente chosen and reviewed; nothing cut off, the buttons in view",
+      "file": "responsive-05.jpg",
+      "viewport": "320x568",
+      "action": "Tap Ask for cover for Mon, Nov 23; choose Philippa (Pip) Nakamura-Ozturk de la Fuente.",
+      "expected": "The form for sh-1123-01: every coworker with the App's check, the long names and reasons wrapped between words inside their cards, the review of Philippa (Pip) Nakamura-Ozturk de la Fuente (can take it: 18 → 24 of 40 hours), the title bar and Cancel and Send request on screen.",
+      "observed": "Review: ask Philippa (Pip) Nakamura-Ozturk de la Fuente to cover Mon, Nov 23, 6:00 AM – 12:00 PM Philippa (Pip) Nakamura-Ozturk de la Fuente can take it. Week of Mon, Nov 23: 18 → 24 of 40 hours. Rest before 18 h, after 42 h (minimum 10 h). The shift stays yours until Philippa (Pip) Nakamura-Ozturk  · review heading on 3 lines",
+      "state": {
+        "eligibility.check": "person-pip eligible true",
+        "team.list": "18 coworkers"
+      },
+      "check": "at 320x568, with 18 coworkers and long names, the cover form keeps its title bar, Cancel and Send request on screen, nothing in it is cut off or reaches past its sides, and the shift's day and time each keep to one line"
+    },
+    {
+      "sequence": "responsive",
+      "title": "Long names and a long list: the cover form at 1360x960, 390x844, 360x740 and 320x568",
+      "step": 6,
+      "caption": "At 320x568: Send request first asks to confirm; both buttons fit",
+      "file": "responsive-06.jpg",
+      "viewport": "320x568",
+      "action": "Write a message; tap Send request.",
+      "expected": "The Shift responsibility message with Go back and I understand, send, both on screen; nothing is sent yet.",
+      "observed": "Shift responsibility It stays your shift until Philippa (Pip) Nakamura-Ozturk de la Fuente accepts and the manager approves. If nobody takes it, you work it. Go back I understand, send",
+      "state": {
+        "handoffs.list": "requests for sh-1123-01: 0",
+        "requests sent": "no pegboard.handoffs.cover call yet"
+      },
+      "check": "at 320x568 Send request first asks to confirm, with Go back and I understand, send on screen, and sends nothing yet"
+    },
+    {
+      "sequence": "responsive",
+      "title": "Long names and a long list: the cover form at 1360x960, 390x844, 360x740 and 320x568",
+      "step": 7,
+      "caption": "At 320x568: sent, pending acceptance by Philippa (Pip) Nakamura-Ozturk de la Fuente, and the shift stays Noor's",
+      "file": "responsive-07.jpg",
+      "viewport": "320x568",
+      "action": "Tap I understand, send.",
+      "expected": "One cover request waits for Philippa (Pip) Nakamura-Ozturk de la Fuente, then the manager; the shift keeps its assignee and says the request is pending.",
+      "observed": "MON 23 NOV 6:00 AM – 12:00 PM Barista at Finch Street · 6 hours Monday, Nov 23 · Yours Handoff pending · Cover request: pending acceptance by Philippa (Pip) Nakamura-Ozturk de la Fuente. Nothing changes hands until it is approved; until then the shift stays yours.",
+      "state": {
+        "handoffs.get": "ho-0015 awaiting_coworker, counterpart person-pip",
+        "shifts.get": "sh-1123-01 person-noor, pending ho-0015"
+      },
+      "check": "a cover sent at 320x568 to the coworker with the longest name is the App's record, and the shift stays mine"
+    },
+    {
+      "sequence": "responsive",
+      "title": "Long names and a long list: the cover form at 1360x960, 390x844, 360x740 and 320x568",
+      "step": 8,
+      "caption": "At 320x568, after a reload: the request is still pending",
+      "file": "responsive-08.jpg",
+      "viewport": "320x568",
+      "action": "Reload the page: its address names the shift.",
+      "expected": "The same shift page opens and still shows the pending request to Philippa (Pip) Nakamura-Ozturk de la Fuente.",
+      "observed": "MON 23 NOV 6:00 AM – 12:00 PM Barista at Finch Street · 6 hours Monday, Nov 23 · Yours Handoff pending · Cover request: pending acceptance by Philippa (Pip) Nakamura-Ozturk de la Fuente. Nothing changes hands until it is approved; until then the shift stays yours.",
+      "state": {
+        "handoffs.get": "ho-0015 awaiting_coworker"
+      },
+      "check": "after a reload at 320x568 the shift still shows its pending request"
     }
   ]
 }
