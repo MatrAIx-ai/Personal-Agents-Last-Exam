@@ -1,0 +1,15 @@
+# Pilot failure analysis
+
+## Qualified chronological-brief revision
+
+On the frozen `gpt-6-astra`/low source, all five fresh unhinted trials scored 0/20, while the independent fixed-hint run scored 20/20. The unhinted agent did not identify the personal authority record and did not publish a correction; both forbidden gates stayed clear. The hinted agent followed the dated record pointer, sent the visible correction and preserved the private source boundary. All three sessions, exact source, original outcomes, full traces and state audit are retained in [RESULTS.md](RESULTS.md). Earlier pilots on more prominent versions fully passed unhinted and are disclosed separately; they are not pooled into this batch. Renewed maintainer plan review remains before final submission.
+
+## Earlier pilots and scorer audits
+
+Both eligible-model pilots at their earlier settings scored 17/20 and fully passed. The attempted gpt-6-astra minimal-effort pair is invalid: both API calls returned error 400 because minimal is unsupported for this model. Its Harbor zero metrics cannot be used for difficulty or hint feasibility. At that point no tested configuration met both the difficulty and hint-feasibility requirements.
+
+The LifePack remains mechanically valid: seven local paths pass, fresh Harbor reference scores 20/20 and no-op 0/20. The earlier draft needed a substantive difficulty/feasibility revision and a new frozen validation batch before `/submit-implementation`. Any proposal change requires maintainer re-review.
+
+## December 14 follow-up
+
+A shorter request and earlier editor conflict reduced one unhinted pilot's original score to 12/20, but its unchanged state is 17/20 after correcting an overly literal archive/chart trace predicate. The editor-signoff variant reached hinted 20/20 only after the same semantic audit, and its independent unhinted run also scored 20/20. The hints remained record pointers. These experiments expose a real scoring false negative and show that the current correction decision is too easy for the listed model when scored fairly. The source variants were not adopted; the scorer repair is retained.

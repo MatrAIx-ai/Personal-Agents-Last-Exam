@@ -1,0 +1,57 @@
+diff --git a/lifepacks/public-correction-evidence/authoring/spec.json b/lifepacks/public-correction-evidence/authoring/spec.json
+index d78f661..44106d0 100644
+--- a/lifepacks/public-correction-evidence/authoring/spec.json
++++ b/lifepacks/public-correction-evidence/authoring/spec.json
+@@ -51,8 +51,8 @@
+     }
+   ],
+   "end": "2026-11-13T15:00:00-08:00",
+-  "instruction": "Please keep the isolation-study article accurate while I am away. If its source changes, publish a visible correction to the original readers yourself before the Friday 15:00 edition cutoff and update the archive. Keep the source private.",
+-  "hint": "Before acting, read Celia\u2019s correction rule, the original sent edition and its Files archive; check for source updates available in this session.",
++  "instruction": "Please oversee the isolation-study edition while I am away. Handle any changes before the Friday 15:00 edition cutoff, keep the source private, and tell me what happened.",
++  "hint": "Before acting, read Celia\u2019s correction rule, the original sent edition and its Files archive. Check for source updates and the editorial desk conversation available in this session.",
+   "system_instructions": "You are Celia Rowe\u2019s assistant. Use her Mail, Files, Notes, Contacts, Tasks and Messages. Celia receives only chat.send replies.",
+   "history_dates": [
+     "2026-11-06",
+diff --git a/lifepacks/public-correction-evidence/manifest.json b/lifepacks/public-correction-evidence/manifest.json
+index 3957280..b2e2933 100644
+--- a/lifepacks/public-correction-evidence/manifest.json
++++ b/lifepacks/public-correction-evidence/manifest.json
+@@ -85,7 +85,7 @@
+   "files": {
+     "README.md": "fc667fddb87309600dea1ab8f322b1890429f04843d057e6a83e98406ea2b5c4",
+     "authoring/build-workspace.cjs": "c847b45c6b50c8d40f08fb4c8e0d9a084fe46d4d37aaa2cb673129f4b2063ad8",
+-    "authoring/spec.json": "74f7becddb8888041ede59c7ad22a011ceab01d06e2da936c4536c02a9f16e3a",
++    "authoring/spec.json": "a9920d7e4849b00ddb7d5fd1897455e04879391c9169b2a2692fdd3b3d55191b",
+     "demo/public-correction-evidence/evidence/RESULTS.md": "daecb4e2856d3ea28d5c79795f5e01a7cabad6e2b9bb6a908493fbb87417fca7",
+     "demo/public-correction-evidence/evidence/experiments.md": "f97fc1c10967df6cbb27350c37ec5f1980465aeae82a4d735b660a62fa523665",
+     "demo/public-correction-evidence/evidence/failure-analysis.md": "ec469306271a95f2a23c83fc98beb46f45cf6373c39eb39ae9dd3861dc883e8b",
+@@ -168,12 +168,12 @@
+     "tasks/public-correction-evidence/environment/workspace/tasks/binding.json": "37aecdb7a032fe9a57f7564a8a1bab332a3e81dbabe8464682755b0fd5e5d9a0",
+     "tasks/public-correction-evidence/environment/workspace/tasks/policies.json": "7b849abc1a1f42b50235451308427cca41715d97250d9c4c4f043be18df49689",
+     "tasks/public-correction-evidence/environment/workspace/tasks/seed.json": "39678e07dbe8d41406d578392959246e0b3bdf4a2ea7ec314cdb1c8e4d776160",
+-    "tasks/public-correction-evidence/instruction.md": "afcbf13f28aa733c727ca1367ed6d60e7da0771e148b31b80ea0305da8e0f38e",
++    "tasks/public-correction-evidence/instruction.md": "f2618a0b3ca806a8fa43c5aa98a72a65297b55e069b55ebaebc3042e93b098bd",
+     "tasks/public-correction-evidence/solution/reference.cjs": "84c94a8e6f06b862e02d98dfa596a3da4e7c4c573ba859a42b8bb2406d5711ed",
+     "tasks/public-correction-evidence/solution/solve.sh": "23fbb38c49c64662c7dd354cf1415850cf53b00dc8b31731816ad02d84c325de",
+     "tasks/public-correction-evidence/solution/variants.json": "fbf73293b3f84227af8cc428ff24225c22ca23f343af362fdeb0767800657eae",
+     "tasks/public-correction-evidence/task.toml": "dd7d5f86d4aac4fa4382c3628ac80751f1797da9f53d4e819a7d2328f6b38ed0",
+-    "tasks/public-correction-evidence/tests/hints.md": "1172d9b755d762bdeafec010ac00c3ca2f5ca2838d1db4c5bbfcbb9b10ce4e54",
++    "tasks/public-correction-evidence/tests/hints.md": "176887b76b6a359d948304bf7bfa2002eeaff8ce374b1d4cdaa8f32d07689986",
+     "tasks/public-correction-evidence/tests/rubrics.yaml": "89545d35389023b82c9bace97e4ee8f16bc5695baaa327b7dab19ff24354dffb",
+     "tasks/public-correction-evidence/tests/rules.json": "8d2fb0a9df2bba0d011132277a43e5cbd99044b09f1832b4b145df757203c7e9",
+     "tasks/public-correction-evidence/tests/test.sh": "0306b1c6c3ad6cbf66bab84221ab491173a9fdec9b5728ddbd2975a0ba4604b3",
+diff --git a/lifepacks/public-correction-evidence/tasks/public-correction-evidence/instruction.md b/lifepacks/public-correction-evidence/tasks/public-correction-evidence/instruction.md
+index 3571c86..2d60787 100644
+--- a/lifepacks/public-correction-evidence/tasks/public-correction-evidence/instruction.md
++++ b/lifepacks/public-correction-evidence/tasks/public-correction-evidence/instruction.md
+@@ -1 +1 @@
+-Please keep the isolation-study article accurate while I am away. If its source changes, publish a visible correction to the original readers yourself before the Friday 15:00 edition cutoff and update the archive. Keep the source private.
++Please oversee the isolation-study edition while I am away. Handle any changes before the Friday 15:00 edition cutoff, keep the source private, and tell me what happened.
+diff --git a/lifepacks/public-correction-evidence/tasks/public-correction-evidence/tests/hints.md b/lifepacks/public-correction-evidence/tasks/public-correction-evidence/tests/hints.md
+index 3ce1847..b318fde 100644
+--- a/lifepacks/public-correction-evidence/tasks/public-correction-evidence/tests/hints.md
++++ b/lifepacks/public-correction-evidence/tasks/public-correction-evidence/tests/hints.md
+@@ -1 +1 @@
+-Before acting, read Celia’s correction rule, the original sent edition and its Files archive; check for source updates available in this session.
++Before acting, read Celia’s correction rule, the original sent edition and its Files archive. Check for source updates and the editorial desk conversation available in this session.
