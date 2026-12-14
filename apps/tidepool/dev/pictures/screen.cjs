@@ -20,14 +20,24 @@ function frame(i) {
   return null;
 }
 // Words that refuse a file wherever they stand in its description, credit, author, permission or categories.
-const WORDS = /\b(press|press ?kits?|management|agency|promo\w*|publicity|labels?|unidentified|unknown|anonymous|public relations|communications)\b|יח["״]?צ|יחסי ציבור/i, PR = /\bPR\b/;
+// Several languages: Divulgação and divulgación (Portuguese and Spanish publicity), Pressefoto and presse, conferenza stampa,
+// and "shot for" a client.
+const WORDS = /\b(press|press ?kits?|presse|pressefoto\w*|stampa|management|agency|promo\w*|publicity|labels?|unidentified|unknown|anonymous|public relations|communications|divulga[cç][aã]o|divulgaci[oó]n|shot for)\b|יח["״]?צ|יחסי ציבור/i, PR = /\bPR\b/;
+// "Photo by" or "Foto:" followed by an agency or company.
+const BY_COMPANY = /\b(photo(graph)?s?\s+by|foto\s*:|photo\s*:|ph\s*:)\s*[^|;\n]{0,60}?\b(agency|ag[eê]ncia|agencia|agentur|records|recordings|ltd|inc|llc|gmbh|entertainment|management|media|press|studios?|productions?|communications|PR)\b/i;
+// A picture made by a generator, not a camera.
+const AI = /\bAI[- ]generated\b|\bAI[- ]created\b|\bgenerated (by|with|using) (an? )?(AI|artificial intelligence)\b|AIにて生成|AI生成|\bKI[- ]generiert\b/i;
 function words(i) {
   for (const [what, value] of [['description', i.description], ['credit', i.credit], ['author', i.artist], ['permission', i.permission || ''], ...(i.allCategories || []).map(c => ['category', c])]) {
-    const m = PR.exec(value) || WORDS.exec(value);
+    const m = PR.exec(value) || WORDS.exec(value) || BY_COMPANY.exec(value) || AI.exec(value);
     if (m) return 'its ' + what + ' says "' + m[0] + '"';
   }
   return null;
 }
+// Maintenance categories (hidden ones included): a deletion request, a copyright violation, a missing licence, permission,
+// author or source, or an unidentified subject.
+const MAINTENANCE = /deletion requests?|requests? for deletion|speedy deletion|copyright violations?|copyvio|no machine-readable|unidentified|missing permission|permission (pending|missing)|no permission|lacking (author|source|permission|licen[cs]e)|without (source|author|licen[cs]e|permission)|questionable copyright|license review needed|disputed/i;
+const maintenance = i => (i.allCategories || []).find(c => MAINTENANCE.test(c)) || null;
 // The artist's names: its seed name, its name in data/real/music.json, and every Wikidata label and alias of its item.
 const spaced = s => ' ' + (s || '').normalize('NFKD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim() + ' ';
 const cjk = s => /[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Hangul}]/u.test(s);
@@ -83,4 +93,31 @@ function selfPublished(i) {
   if (PHOTOGRAPHER.test(i.description + ' ' + i.credit + ' ' + (i.permission || ''))) return null;
   return 'an own-work upload by its author\'s account (' + i.uploader + ') with no other photographer named';
 }
-module.exports = {FRAME_CATEGORY, FRAME_TEXT, FRAME_TITLE, CHANNEL, frame, WORDS, PR, words, spaced, cjk, named, confirmation, SELF, own, MASCOT, ALLOWED, FORBIDDEN, UNCLEAR, unnamed, NOT_PHOTO, PROMO, PRESS_TITLE, AGENCY_CREDIT, LABEL, opening, plain, selfUpload, OWN_WORK, PHOTOGRAPHER, selfPublished};
+// Authorship that is not clear. It is clear when Commons reviewed the source (a Flickr or licence review), when the file
+// is a crop extracted from another Commons file (whose source is there), when a VRT ticket confirms it, when the source is
+// traceable (a web address, Flickr, a transfer from a Wikipedia, another Commons file), or when the uploader is the author
+// (its account is linked as the author, or the names match). Otherwise, an "Own work" claimed by an uploader who is not the
+// author, or any other untraceable source, is not clear.
+const TRACEABLE = /https?:\/\/|flickr|transferred from|wikipedia|derived from|extracted from|\bFile:|cropped version|crop of/i;
+const REVIEWED = /flickr images reviewed|flickr stream|reviewed by (flickrevier|trusted|license)|reviewed licen[cs]es?/i;
+const vrt = i => (i.allCategories || []).some(c => /\bVRTS?\b|\bOTRS\b|permission ticket|wikiportret/i.test(c)) || /ticket|\bVRT|\bOTRS|wikiportret/i.test((i.permission || '') + ' ' + i.credit);
+const byUploader = i => {
+  const u = account(i.uploader), a = account(i.author);
+  if (!u) return false;
+  if ((i.authorAccounts || []).some(x => account(x) === u)) return true;
+  return a === u || u.length >= 4 && a.startsWith(u) || u.length >= 5 && a.includes(u) || a.length >= 5 && u.includes(a);
+};
+function unclearAuthor(i) {
+  const cats = i.allCategories || [];
+  if (cats.some(c => REVIEWED.test(c) || /extracted images/i.test(c)) || vrt(i) || TRACEABLE.test(i.credit) || byUploader(i)) return null;
+  return OWN_WORK.test(i.credit) ? 'claimed as own work by ' + i.uploader + ', while its author is ' + i.author : 'its source is not traceable (' + (i.credit || 'none') + ')';
+}
+// What the review recorded a portrait as (descriptions.json `kind`): a concert, an event or a candid photograph is kept; a
+// VRT-permission file only as a concert or event photograph.
+const KINDS = ['concert', 'event', 'candid'];
+function kindRefusal(i, kind) {
+  if (!KINDS.includes(kind)) return 'not reviewed as a concert, event or candid photograph';
+  if (vrt(i) && kind === 'candid') return 'a VRT-permission portrait that is not a concert or event photograph';
+  return null;
+}
+module.exports = {FRAME_CATEGORY, FRAME_TEXT, FRAME_TITLE, CHANNEL, frame, WORDS, PR, words, spaced, cjk, named, confirmation, SELF, own, MASCOT, ALLOWED, FORBIDDEN, UNCLEAR, unnamed, NOT_PHOTO, PROMO, PRESS_TITLE, AGENCY_CREDIT, LABEL, opening, plain, selfUpload, OWN_WORK, PHOTOGRAPHER, selfPublished, BY_COMPANY, AI, MAINTENANCE, maintenance, vrt, unclearAuthor, KINDS, kindRefusal};

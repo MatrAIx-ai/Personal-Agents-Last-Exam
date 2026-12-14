@@ -1509,19 +1509,28 @@ test('an artist\'s bio is Wikidata\'s description of the artist, checked against
   for (const [name, wrong] of [['Laufey', /China/], ['Lorde', /Croatia/], ['Ciara', /Benin/], ['HAIM', /R&B/]]) assert.doesNotMatch(byName(name).bio, wrong);
   // The origin words are left out where the lead names another origin, and nothing else: no role word is cut.
   assert.equal(byName('Quadeca').bio, 'American YouTuber and rapper (born 2000).');
-  assert.equal(byName('Diplo').bio, 'DJ and record producer (born 1978).');
+  assert.equal(byName('Diplo').bio, 'American DJ and record producer (born 1978).');
   assert.equal(byName('Patrick Watson').bio, 'Singer-songwriter.');
   // A description that is not about music means a wrong match or no music facts: T. Rex (the band) is linked in
   // Wikidata to the actor Eugen Rex, so its bio says only what MusicBrainz states.
   assert.equal(byName('T. Rex').bio, 'Band with releases listed on MusicBrainz.');
+  // A group never takes a human's Wikidata item: T. Rex keeps none.
+  const trex = src.music.artists.find(a => a.name === 'T. Rex');
+  assert.equal(trex.wikidata, null); assert.match(trex.wikidata_rejected.reason, /Q111184 is a human, while MusicBrainz says Group/);
+  // Every part of a description must be about music: Lady Lamb's Wikidata description opens with "noblewoman".
+  assert.equal(byName('Lady Lamb').bio, 'Artist with releases listed on MusicBrainz.');
+  // A stray word is left out: Patrick Sébastien's description reads "French TV personality, hist, singer, ...".
+  assert.match(byName('Patrick Sébastien').bio, /^French TV personality, singer, /);
+  assert.ok(evalSeed.artists.every(a => !/\bhist\b/.test(a.bio)));
   // Every bio follows the rule exactly.
   const recOf = new Map(src.music.artists.map(a => [a.part ? 'art-' + a.part : 'art-' + a.mbid.slice(0, 8), a]));
   const sentence = t => t[0].toUpperCase() + t.slice(1) + (/[.!?]$/.test(t) ? '' : '.');
   for (const a of evalSeed.artists) {
     const r = recOf.get(a.artist_id), fallback = (r.group ? 'Band' : 'Artist') + ' with releases listed on MusicBrainz.';
-    const d = r.description && !/^(this article|wikimedia|disambiguation)/i.test(r.description) ? r.description.trim() : null;
+    const fix = real.DESCRIPTION_FIXES[r.wikidata], raw = r.description && fix ? r.description.replace(fix[0], fix[1]) : r.description;
+    const d = raw && !/^(this article|wikimedia|disambiguation)/i.test(raw) ? raw.trim() : null;
     let want = fallback;
-    if (d && r.description_about_music !== false) {
+    if (d && r.description_about_music !== false && r.description_check !== 'the English Wikipedia lead is not about a musician') {
       if (r.description_check !== 'differs from the English Wikipedia lead') want = sentence(d);
       else { const n = real.originWords(d).length, rest = d.split(/\s+/).slice(n).join(' ').trim(); if (n && rest) want = sentence(rest); }
     }
@@ -1548,4 +1557,19 @@ test('every download in the shipped seeds completes one simulated minute after i
   for (const [name, seed] of [['data/evaluation/seed.json', evalSeed], ['fixtures/minimal.json', minimal], ['examples/task-data/seed.json', solo]])
     for (const d of seed.downloads) assert.equal(Date.parse(d.completes_at) - Date.parse(d.requested_at), 60000, name + ' ' + d.download_id);
   assert.equal(evalSeed.downloads.length, 111);
+});
+
+test('MusicBrainz\'s special-purpose artists ([unknown], [anonymous], Various Artists, ...) and their releases are not in the catalogue', () => {
+  const real = require('../dev/real-catalog.cjs'), src = real.load();
+  const SPECIAL = /^\[(unknown|anonymous|traditional|no artist|data|dialogue|disney|theatre|church chimes|language instruction)\]$|^Various Artists$/i;
+  for (const seed of [evalSeed, minimal, solo]) {
+    assert.ok(!seed.artists.some(a => SPECIAL.test(a.name)), 'no special-purpose artist');
+    assert.ok(!seed.albums.some(a => /^\[unknown\]|unknown artist/i.test(a.artist_credit || '')), 'no release credited to one');
+  }
+  assert.ok(!evalSeed.artists.some(a => a.artist_id === 'art-125ec42a'), '[unknown] (125ec42a) is gone');
+  // Nor in the snapshot the seeds are built from: no group is credited first to a special-purpose artist.
+  for (const g of src.music.release_groups) {
+    const c = g.artist_credit[0];
+    assert.ok(!(c.mbid === '89ad4ac3-39f7-470e-963a-56509c546377' || /special purpose/i.test(c.disambiguation || '') || SPECIAL.test(c.artist_name)), g.title + ' is credited to ' + c.artist_name);
+  }
 });

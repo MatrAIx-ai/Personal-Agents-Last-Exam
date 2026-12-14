@@ -189,10 +189,14 @@ const sentence = t => t[0].toUpperCase() + t.slice(1) + (/[.!?]$/.test(t) ? '' :
 // The bio: the description where the lead agrees (or there is no article); the description without its origin where
 // the lead names another; only what MusicBrainz states where the description is missing, not about music (a sign of a
 // wrong Wikidata match, as for the band T. Rex, linked to an actor) or nothing is left without its origin.
+// A stray word in a Wikidata description, left out (Patrick Sébastien's reads "French TV personality, hist, singer, ...").
+const DESCRIPTION_FIXES = {Q3369875: [', hist,', ',']};
 function bio(a) {
   const fallback = (a.group ? 'Band' : 'Artist') + ' with releases listed on MusicBrainz.';
-  const d = a.description && !NOT_A_DESCRIPTION.test(a.description) ? a.description.trim() : null;
-  if (!d || a.description_about_music === false) return fallback;
+  const fix = DESCRIPTION_FIXES[a.wikidata];
+  const raw = a.description && fix ? a.description.replace(fix[0], fix[1]) : a.description;
+  const d = raw && !NOT_A_DESCRIPTION.test(raw) ? raw.trim() : null;
+  if (!d || a.description_about_music === false || a.description_check === 'the English Wikipedia lead is not about a musician') return fallback;
   if (a.description_check !== 'differs from the English Wikipedia lead') return sentence(d);
   const n = originWords(d).length, rest = d.split(/\s+/).slice(n).join(' ').trim();
   return n && rest ? sentence(rest) : fallback;
@@ -307,5 +311,5 @@ function music(src, {include = () => true} = {}) {
   return {artists, albums, tracks, provenance};
 }
 
-module.exports = {originWords, ROLE_CAPS, load, toPacific, laOffsetAt, SHOW_PARTS, SYNTHETIC_SHOW_REASON, UNSOURCED_NUMBER, episodeLabels, EXTRA_SHOWS, ALBUM_PARTS, EXPLICIT_WITH_CLEAN, EXPLICIT_NO_CLEAN,
+module.exports = {originWords, ROLE_CAPS, DESCRIPTION_FIXES, load, toPacific, laOffsetAt, SHOW_PARTS, SYNTHETIC_SHOW_REASON, UNSOURCED_NUMBER, episodeLabels, EXTRA_SHOWS, ALBUM_PARTS, EXPLICIT_WITH_CLEAN, EXPLICIT_NO_CLEAN,
   partEpisodes, fieldNotesSplit, realShows, extraShows, music, endOfContent, TRACK_BYTES_PER_S, EPISODE_BYTES_PER_S};

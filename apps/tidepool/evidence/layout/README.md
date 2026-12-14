@@ -8,7 +8,7 @@ This folder holds a measurement made with the `gui-layout-compare` skill. The sk
 
 ## Result
 
-**Desktop, 1360 x 900: passes** Average **0.50** (0.5005 before rounding) over the 14 scored pairs (`status: pass`, `complete: true`). Every score is the 1360 x 900 screen it is presented for; no phone score is claimed.
+**Desktop, 1360 x 900: passes** Average **0.50** (0.5002 before rounding) over the 14 scored pairs (`status: pass`, `complete: true`). Every score is the 1360 x 900 screen it is presented for; no phone score is claimed.
 
 | Pair | Original page and state | Tidepool route | 2026-12-08 | **2026-12-14** | Label |
 | --- | --- | --- | ---: | ---: | --- |
@@ -39,7 +39,7 @@ Every pair's lowest rows, apart from the two frame rows, and the label they give
 | Pair | Same kind of data on both sides? | Lowest rows (Tidepool / original) | Label |
 | --- | --- | --- | --- |
 | plan | No. The original is Spotify's public marketing page for the Family plan; Tidepool's `#/family` is the family's own plan, members and invoices. | top bar (none / 123 px), picture share (0 / 14%), page and text colour | layout: the marketing site's header, its promotional photographs and its white page give these rows, the same frame as `plans`, not the difference in data |
-| home | No. The original account is new: Spotify shows "Getting started" and generic radio shelves, with its own shelves covered. The Raman-Ellis family has nearly two years of listening. | list rows (Tidepool's new-episodes list / none), picture share (12% / 2.5%) | layout: the list rows are Tidepool's choice of a list where Spotify uses shelves; only the picture share follows from the data, so the data alone does not explain the lowest rows |
+| home | No. The original account is new: Spotify shows "Getting started" and generic radio shelves, with its own shelves covered. The Raman-Ellis family has nearly two years of listening. | list rows (Tidepool's new-episodes list / none), picture share (11% / 2.5%) | layout: the list rows are Tidepool's choice of a list where Spotify uses shelves; only the picture share follows from the data, so the data alone does not explain the lowest rows |
 | search-shows | Yes: shows, then episodes, on both | list rows (129 px rows / none read) | layout: Spotify's episode list sits in an inner scroll pane, so the skill reads no rows there |
 | show | Yes: a show header, then its episodes | side rail, cards (none / 4 x 270) | layout: Apple reaches its "You might also like" shelf after a few episodes; Tidepool lists the show's episodes first, so its shelf is below the window |
 | plans | Yes: plan cards with prices on both | top bar (none / 123 px), picture share (0 / 38%, the page's background picture), colours | layout: the marketing site's header and background |
@@ -65,7 +65,7 @@ On 2026-12-14, after the #216 re-review of 2026-12-09:
 - **The artist page's header carries the artist's portrait.** The portrait, enlarged and blurred, sits behind the name, as Spotify's artist page puts the artist's photograph behind the name and as Tidepool's show page already did with its artwork (`showArtist` in `gui/src/app.js`).
 - **Two changes came after a score was seen**, and are named here with their figures:
   - **The plan cards.** They were changed after the first `plans` measurement (0.35). The reference picture shows Spotify's plan cards three to a row, filling its width (Individual, Student and Duo, with Family below); Tidepool's grid left an empty fourth column beside its three. In this run the pair scores 0.37.
-  - **The artist header.** It was changed after a full run averaged 0.4968 (artist 0.47), below the pass mark. The reference picture shows the artist's photograph across Spotify's header, behind the name; Tidepool's header had only a round picture beside the name. That run used an earlier seed and picture set (439 portraits for 809 artists; the final set has 467 for 920). Re-measured alone in that run, artist went to 0.53 and the average to 0.5006. The figures above come from one later run of all 14 pairs, on the final code, data and pictures, with a freshly started host: artist 0.53, average 0.5005.
+  - **The artist header.** It was changed after a full run averaged 0.4968 (artist 0.47), below the pass mark. The reference picture shows the artist's photograph across Spotify's header, behind the name; Tidepool's header had only a round picture beside the name. That run used an earlier seed and picture set (439 portraits for 809 artists; the final set has 293 for 937). Re-measured alone in that run, artist went to 0.53 and the average to 0.5006. The figures above come from one later run of all 14 pairs, on the final code, data and pictures, with a freshly started host: artist 0.53, average 0.5002.
   - Each change follows the original page. No other change was made to raise a score.
   - Other changes made after scores were seen were not about layout: MusicBrainz's full artist credit on album and song pages, the artist bios, "Show more" at the end of long lists, history pictures from `context_id`, the pictures the screen refused, Single and EP labels on releases, the artist bio's wording, playlist covers that no longer repeat a picture, the removed-episode banner's wording, and no number shown for an episode whose feed gives none. The real catalogue (data) and the GUI rules (credits, tab titles, footer) account for the rest. The fresh run measured all of them.
 
@@ -90,7 +90,7 @@ The skill flags a pair when Tidepool's page agrees better with a different origi
 | new-releases (0.53) | search-all | 0.59 | content width (0.64 / 0.99) | Spotify's search page spans the main pane as Tidepool's notifications do; Pocket Casts' New Releases is a narrower column |
 | plan (0.48) | search-all | 0.60 | list rows (0.20-0.70 / 0.75-0.98) | Tidepool's member rows read like Spotify's search result rows; the Premium Family marketing page has no rows |
 | plans (0.37) | search-shows | 0.48 | card height (0.30 / 0.62) | Spotify's show cards are nearer in height to Tidepool's plan cards than its own plan cards are |
-| playlist (0.53) | album | 0.59 | picture share (0.08 / 0.82) | Spotify's playlist reference has a large photograph header (38% pictures); its album page, like Tidepool's playlist, does not |
+| playlist (0.53) | artist | 0.58 | content start (0.50 / 0.98) | Spotify's artist page starts its content where Tidepool's playlist does; Spotify's playlist page starts further right. Tidepool's playlist shows no picture in the window (its songs' artists have no free portrait, so the cover is initials), against the original's 38% |
 | podcasts (0.52) | home | 0.63 | page colour (0.07 / 0.92), text colour (0.06 / 0.76), heading size (0 / 0.53) | Spotify's Home is dark like Tidepool; Apple's library is white |
 | search-all (0.60) | album | 0.64 | picture share (0 / 0.61) | The skill reads no pictures on Spotify's search page; its album page has a share near Tidepool's |
 | search-shows (0.41) | show | 0.55 | content start, list rows (0-0.50 / 0.50-0.97) | Apple's episode list is read as rows, like Tidepool's episode results; Spotify's are in an inner scroll pane |

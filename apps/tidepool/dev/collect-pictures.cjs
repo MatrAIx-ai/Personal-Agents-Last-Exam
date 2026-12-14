@@ -18,7 +18,11 @@
 // press or official photograph, a file credited to a record label, management, an agency or a company, or a logo, drawing,
 // poster, album cover, montage or screenshot. A file is refused when its description, credit, author, permission or any
 // category (hidden ones too) says PR, press, press kit, management, agency, promo or promotional, publicity, label,
-// unidentified, unknown or anonymous; when the artist uploaded it (the uploader or author is the artist or the artist's
+// unidentified, unknown or anonymous, Divulgação or divulgación, Pressefoto, presse, conferenza stampa or "shot for", names
+// an agency or company after "photo by" or "Foto:", or calls the picture AI-generated; when it is in a maintenance
+// category (a deletion request, a copyright violation, a missing licence, permission, author or source); when its
+// authorship is not clear (an "Own work" claimed by an uploader who is not its author, or a source that is neither own
+// work, traceable, nor confirmed by a VRT ticket); when the artist uploaded it (the uploader or author is the artist or the artist's
 // account, or it is a self-portrait or selfie); when a category or its description shows a mascot; and when Commons does
 // not confirm the subject: the title, a category or the description must name the artist (its seed name, or a Wikidata
 // label or alias of its item). Every shipped file was looked at on contact sheets: dev/pictures/descriptions.json says
@@ -34,7 +38,12 @@
 // rules (dev/pictures/screen.cjs).
 // Downloads go to a cache folder outside the repository (PICTURE_CACHE, default <tmp>/tidepool-pictures) and are never
 // committed; only the resized JPEGs are. A re-run with the cache filled needs no network.
-// Usage: node dev/collect-pictures.cjs   (from apps/tidepool; macOS `sips` converts, resizes and crops)
+// Only concert, event and candid photographs are kept: each shipped portrait's review records its kind in
+// descriptions.json (`kind`), and a posed or studio portrait, a promotional series or a commissioned shot is refused; a
+// VRT-permission file is kept only as a concert or event photograph.
+// A network run with --live fetches every candidate's categories again before screening (a deletion request may be new)
+// and records that date in dev/pictures/screened.json; a run without it reuses the cache and writes the same files.
+// Usage: node dev/collect-pictures.cjs [--live]   (from apps/tidepool; macOS `sips` converts, resizes and crops)
 const fs = require('node:fs'), os = require('node:os'), path = require('node:path'), crypto = require('node:crypto'), {execFileSync} = require('node:child_process');
 
 const pkg = path.resolve(__dirname, '..'), out = path.join(pkg, 'gui/public/img');
@@ -145,6 +154,8 @@ async function fileInfo(titles, width) {
     info.set(t, {title: p.title, pageid: p.pageid, source: 'https://commons.wikimedia.org/wiki/Special:Redirect/page/' + p.pageid, url: i.thumburl, w: i.width, h: i.height,
       mime: i.mime, author: tidy(text(m.Artist?.value)), license: text(m.LicenseShortName?.value),
       license_url: (text(m.LicenseUrl?.value) || '').replace(/^http:\/\//, 'https://') || null, credit, description: text(m.ImageDescription?.value), artist: text(m.Artist?.value),
+      // The accounts the author field links to (User: pages), to tell whether the uploader is the author.
+      authorAccounts: [...new Set([...(m.Artist?.value || '').matchAll(/User:([^"&?#<|\]]+)/g)].map(x => decodeURIComponent(x[1]).replace(/_/g, ' ').replace(/ \(page does not exist\)$/, '').trim()))],
       categories: text(m.Categories?.value), restricted: text(m.Restrictions?.value),
       video: (p.categories || []).length > 0 || VIDEO_TEXT.test(credit) || VIDEO_TEXT.test(text(m.Artist?.value)) || VIDEO_CATEGORY.test(text(m.Categories?.value))});
   }
@@ -203,7 +214,7 @@ async function wikidataNames(items) {
   return new Map([...new Set(items)].filter(Boolean).map(q => [q, JSON.parse(fs.readFileSync(keyed('wd', q), 'utf8'))]));
 }
 // The screening rules, shared with dev/check-pictures.cjs.
-const {frame, words, confirmation, own, selfPublished, MASCOT, ALLOWED, FORBIDDEN, unnamed, NOT_PHOTO, PROMO, PRESS_TITLE, AGENCY_CREDIT, LABEL, opening} = require('./pictures/screen.cjs');
+const {frame, words, maintenance, unclearAuthor, kindRefusal, confirmation, own, selfPublished, MASCOT, ALLOWED, FORBIDDEN, unnamed, NOT_PHOTO, PROMO, PRESS_TITLE, AGENCY_CREDIT, LABEL, opening} = require('./pictures/screen.cjs');
 // An author as Commons gives it, tidied: a transferred file's original uploader, a talk-page link or a web address after
 // the name, stray quotes; and a few written out by hand (AUTHORS).
 const AUTHORS = {
@@ -228,7 +239,9 @@ function refusal(file, i, used, names = []) {
   if (i.video) return 'frame of a video or a screenshot';
   let why = frame(i);
   if (why) return 'frame of a video or a screenshot (' + why + ')';
-  if (names.length && (why = words(i))) return 'PR, press, label, agency, promotion or unknown author (' + why + ')';
+  if (names.length && (why = maintenance(i))) return 'in a maintenance category (' + why.replace(/^Category:/, '') + ')';
+  if (names.length && (why = words(i))) return 'PR, press, publicity, label, agency, AI or unknown author (' + why + ')';
+  if (names.length && (why = unclearAuthor(i))) return 'authorship not clear (' + why + ')';
   if (PROMO.test(i.title) || PRESS_TITLE.test(i.title) || PROMO.test(opening(i)) || PROMO.test(i.credit) || AGENCY_CREDIT.test(i.credit) || LABEL.test(i.author)) return 'publicity, label or agency';
   if (names.length && (why = own(i, names))) return 'the artist\'s own upload or a self-portrait (' + why + ')';
   if (names.length && [i.title, i.description, ...(i.allCategories || [])].some(x => MASCOT.test(x))) return 'a mascot or logo character';
@@ -237,6 +250,7 @@ function refusal(file, i, used, names = []) {
   if (names.length && !confirmation(i, names)) return 'Commons does not name the artist';
   if (names.length && (why = selfPublished(i)) && DESCRIPTIONS[i.title]?.studio_portrait !== false) return 'a self-published studio portrait (' + why + ')';
   if (DESCRIPTIONS[i.title]?.third_party_text && typeof CROPS[i.title] !== 'object') return 'third-party text in frame, not cropped out';
+  if (names.length && (why = kindRefusal(i, DESCRIPTIONS[i.title]?.kind))) return why;
   if (REJECTED[file] || REJECTED[i.title] || REJECTED['pageid:' + i.pageid]) return 'refused on review';
   if (used.has(i.title)) return 'used for another artist';
   return null;
@@ -295,6 +309,14 @@ async function main() {
   for (const f of wide) if (wider.has(f)) info.set(f, wider.get(f));
   const showInfo = await fileInfo(Object.values(SHOWS), SHOW.width);
   const known = [...plan.values()].flat().filter(f => info.has(f));
+  // A network run with --live first fetches every candidate's categories again, so a deletion request or another
+  // maintenance category added since the last run is seen; the date of that check goes into the screening record.
+  const checked = path.join(cache, 'q', 'categories-checked.json');
+  if (process.argv.includes('--live')) {
+    for (const f of known.concat(Object.values(SHOWS))) fs.rmSync(keyed('cats', f), {force: true});
+    fs.writeFileSync(checked, JSON.stringify({date: new Date().toISOString().slice(0, 10)}));
+  }
+  const categoriesChecked = fs.existsSync(checked) ? JSON.parse(fs.readFileSync(checked, 'utf8')).date : null;
   const categories = await allCategories(known.concat(Object.values(SHOWS)).filter(f => info.has(f) || showInfo.has(f)));
   for (const [f, list] of categories) (info.get(f) || showInfo.get(f)).allCategories = list;
   for (const [f, who] of await uploaders(known)) info.get(f).uploader = who;
@@ -339,7 +361,7 @@ async function main() {
     const key = 'r/' + id + '.jpg';
     square(await fetchRaw(i), path.join(out, key), PORTRAIT, CROPS[i.title], true);
     credits[key] = credit(i, {person: artists.get(id)});
-    screened[key] = {title: i.title, artist_id: id, person: artists.get(id), names: namesOf(id), author: i.author, author_field: redact(i.artist), uploader: i.uploader || null,
+    screened[key] = {title: i.title, artist_id: id, person: artists.get(id), names: namesOf(id), author: i.author, author_field: redact(i.artist), author_accounts: i.authorAccounts, uploader: i.uploader || null,
       credit: redact(i.credit), permission: redact(i.permission) || null, description: redact(i.description), categories: i.allCategories || [],
       scan: {forbidden_words: words(i), uploader_is_subject: own(i, namesOf(id)), video_frame: frame(i)}, subject_confirmed_by: confirmation(i, namesOf(id))};
     index.artists[id] = [key, (describe(i.title) || 'Not yet described') + ' (photograph)'];
@@ -359,7 +381,7 @@ async function main() {
   fs.writeFileSync(path.join(out, 'index.json'), JSON.stringify(index) + '\n');
   fs.writeFileSync(path.join(__dirname, 'pictures/screened.json'), JSON.stringify({schema: 'tidepool.picture-screening.v1',
     note: 'The Commons metadata each shipped portrait was screened on (author, author field, first uploader, credit, permission, description, every category), the names of its artist (seed name, Wikidata labels and aliases), the result of each screen (null when it passed) and the field that confirmed the subject. Written by dev/collect-pictures.cjs; dev/check-pictures.cjs screens it again with the rules of dev/pictures/screen.cjs.',
-    pictures: screened}, null, 1) + '\n');
+    categories_checked: categoriesChecked, pictures: screened}, null, 1) + '\n');
   fs.writeFileSync(path.join(cache, 'outcome.json'), JSON.stringify(outcome, null, 1));
   console.log('wrote ' + portraits.size + ' artist portraits for ' + artists.size + ' artists (without: ' + JSON.stringify(without) + '), ' + Object.keys(index.albums).length + ' of '
     + albums.size + ' albums, ' + Object.keys(SHOWS).length + ' show photographs and ' + Object.keys(KEPT).length + ' kept, credits.json and index.json; network requests: ' + requests);

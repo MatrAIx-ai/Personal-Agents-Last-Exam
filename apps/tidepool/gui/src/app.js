@@ -561,6 +561,8 @@ async function request(url, method = 'GET', value) {
   return out;
 }
 // Plain wording for every refusal Tidepool and Core can return; explain() adds what the page knows.
+// What the page says when Tidepool stays locked by another app past the retry budget.
+const BUSY = 'Tidepool is busy right now (another app is using it). Try again in a moment.';
 const MESSAGES = {
   stale_version: 'Something changed since this page was loaded (on another device, by your assistant, a family member or time passing). Refresh, then try again.',
   connection_lost: 'The connection dropped before Tidepool answered. Try again: the same request is resent, so it cannot be applied twice.',
@@ -577,24 +579,36 @@ const MESSAGES = {
   list_version_mismatch: 'This list changed since the page was loaded. Refresh, then try again.',
   invalid_arguments: 'Tidepool couldn’t accept that: something is missing or not valid.',
   permission_denied: 'This page can read Tidepool but can’t make changes.',
-  idempotency_conflict: 'This request was already used for a different change. Try again.'
+  idempotency_conflict: 'This request was already used for a different change. Try again.',
+  busy: BUSY
 };
 // Core's file lock gives up after 2.5 s while another client (an Agent making back-to-back reads) holds it. The Host
-// then answers 400 "App is locked", or, when it was its own tools/list that timed out, 403 "Business operation not
-// permitted" even for a tool this page discovered. Neither committed anything, so both are retried after a short
-// backoff, at most four times. A 403 for a tool the page did not discover, and 403 "Invalid request token", are not.
-const LOCK_BACKOFF_MS = [200, 400, 800, 1600];
-const lockRefusal = (e, name) => (e.code === 'http_400' && /^App is locked/.test(e.message))
-  || (e.code === 'http_403' && e.message === 'Business operation not permitted' && !!tools && tools.has(name));
-async function call(name, args = {}) {
-  let r;
+// then answers 400 "App is locked" (Core's -32001), 400 "MCP request timed out" (its own wait for Core), 400 "Tool
+// discovery failed" (its own tools/list timed out on /api/tools), or 403 "Business operation not permitted" for a tool
+// this page discovered (the same on /api/call).
+// None committed anything. Reads and tool discovery are retried with exponential backoff and jitter, about 7 s in
+// all; a write is resent with the same request ID at most four times, as before. A 403 for a tool the page did not
+// discover, and 403 "Invalid request token", are never retried. When the budget runs out the page says Tidepool is
+// busy, never the Host's own text.
+const READ_BACKOFF_MS = [400, 900, 1800, 3500], WRITE_BACKOFF_MS = [200, 400, 800, 1600];
+const lockRefusal = (e, name) => (e.code === 'http_400' && /App is locked|-32001|Tool discovery failed|MCP request timed out/.test(e.message))
+  || (e.code === 'http_403' && e.message === 'Business operation not permitted' && !!name && !!tools && tools.has(name));
+const pause = ms => new Promise(done => setTimeout(done, ms));
+async function retrying(label, attemptFn, refused, schedule) {
   for (let attempt = 0; ; attempt++) {
-    try { r = await request('/api/call', 'POST', {name, arguments: args}); break; } catch (e) {
-      if (!lockRefusal(e, name) || attempt >= LOCK_BACKOFF_MS.length) throw e;
-      console.info('Tidepool retried ' + name + ' after a lock refusal (' + e.code + ')');
-      await new Promise(done => setTimeout(done, LOCK_BACKOFF_MS[attempt]));
+    try { return await attemptFn(); } catch (e) {
+      if (!refused(e)) throw e;
+      if (attempt >= schedule.length) throw Object.assign(Error(BUSY), {code: 'busy', detail: ''});
+      console.info('Tidepool retried ' + label + ' after a lock refusal (' + e.code + ')');
+      await pause(schedule[attempt] + Math.round(Math.random() * 250));
     }
   }
+}
+const discoverTools = () => retrying('tool discovery', () => request('/api/tools'), e => lockRefusal(e, null), READ_BACKOFF_MS);
+async function call(name, args = {}) {
+  const write = WRITES.some(k => T[k] === name);
+  const r = await retrying(name, () => request('/api/call', 'POST', {name, arguments: args}), e => lockRefusal(e, name), write ? WRITE_BACKOFF_MS : READ_BACKOFF_MS);
+  if (/App is locked/.test(r.message || '')) throw Object.assign(Error(BUSY), {code: 'busy', detail: ''});
   if (!['ok', 'committed', 'ready'].includes(r.status)) throw Object.assign(Error(MESSAGES[r.status] || r.message || r.status), {code: r.status, detail: r.message});
   return r;
 }
@@ -1688,7 +1702,7 @@ async function refresh({keepStatus = false} = {}) {
   const mine = ++ticket, r = route();
   loading(true);
   try {
-    tools = new Set((await request('/api/tools')).tools.map(t => t.name));
+    tools = new Set((await discoverTools()).tools.map(t => t.name));
     const f = await call(T.family);
     if (mine !== ticket) return;
     fam = f; me = f.members.find(m => m.is_you); pageVersion = f.version; homeZone = zoneFrom(f.billing?.period_start);
@@ -1708,7 +1722,16 @@ async function refresh({keepStatus = false} = {}) {
     if (mine !== ticket) return;
     if (!keepStatus) say('Up to date.');
     rendered();
-  } catch (error) { if (mine === ticket) fail(error); }
+  } catch (error) {
+    if (mine !== ticket) return;
+    // Out of retries while another app holds Tidepool: a calm page with Try again, never the Host's text.
+    if (error.code === 'busy') {
+      paint(el('h2', {class: 'page-title'}, 'Tidepool is busy'), el('div', {'data-busy': ''}, empty('Busy, try again', BUSY, 'busy')),
+        el('p', {class: 'section'}, el('button', {type: 'button', 'data-action': 'try-again', onclick: () => refresh()}, 'Try again')));
+      say('Busy, try again in a moment.');
+      rendered();
+    } else fail(error);
+  }
   finally { if (mine === ticket) loading(false); }
 }
 

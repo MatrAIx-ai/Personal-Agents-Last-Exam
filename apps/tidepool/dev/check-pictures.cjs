@@ -16,14 +16,18 @@
 // says PR, press, management, agency, promo, publicity, label, unidentified, unknown or anonymous (and no credit author in
 // credits.json that does); no publicity, label or agency file; not the artist's own upload or a self-portrait; no mascot; a
 // photograph, not artwork; and the field recorded as confirming the subject (descriptions.json `subject_confirmed_by`, the
-// same as the screening record's) does name the artist. The record must match credits.json (title, author, person). A
+// same as the screening record's) does name the artist; no maintenance category (a deletion request, a copyright violation,
+// a missing licence, permission, author or source); no publicity word in any language the screen knows, no "photo by" an
+// agency or company, nothing AI-generated; no unclear authorship; and its reviewed kind (descriptions.json `kind`) is a
+// concert, event or candid photograph (a VRT-permission file only a concert or event one). screened.json must carry the date
+// of the last live category check (collect-pictures.cjs --live). The record must match credits.json (title, author, person). A
 // self-published portrait (an own-work upload by its author's account, no other photographer named) is shipped only when the
 // review recorded it as not a studio portrait (`studio_portrait: false`); a portrait recorded with third-party text in frame
 // (`third_party_text`) must have a crop in dev/pictures/crops.json that removes it; no file refused by title or Commons page
 // ID, and no artist refused as a whole (its Wikidata item is someone else), is shipped.
 // Usage: node dev/check-pictures.cjs   (from apps/tidepool)
 const fs = require('node:fs'), path = require('node:path'), crypto = require('node:crypto');
-const {frame, words, named, own, selfPublished, MASCOT, ALLOWED, FORBIDDEN, UNCLEAR, WORDS, PR, NOT_PHOTO, PROMO, PRESS_TITLE, AGENCY_CREDIT, LABEL, opening} = require('./pictures/screen.cjs');
+const {frame, words, maintenance, unclearAuthor, kindRefusal, named, own, selfPublished, MASCOT, ALLOWED, FORBIDDEN, UNCLEAR, WORDS, PR, NOT_PHOTO, PROMO, PRESS_TITLE, AGENCY_CREDIT, LABEL, opening} = require('./pictures/screen.cjs');
 const pkg = path.resolve(__dirname, '..'), img = path.join(pkg, 'gui/public/img');
 const read = file => JSON.parse(fs.readFileSync(path.join(pkg, file), 'utf8'));
 const LIMITS = {r: {size: 256, bytes: 60 * 1024}, s: {size: 480, bytes: 120 * 1024}};
@@ -31,7 +35,8 @@ const problems = [];
 const index = read('gui/public/img/index.json'), creditsFile = read('gui/public/img/credits.json'), credits = creditsFile.pictures;
 const described = read('dev/pictures/descriptions.json').titles, rejected = new Set(Object.keys(read('dev/pictures/rejected.json').titles));
 const crops = read('dev/pictures/crops.json').titles;
-const screened = read('dev/pictures/screened.json').pictures;
+const screenedFile = read('dev/pictures/screened.json'), screened = screenedFile.pictures;
+if (!/^\d{4}-\d{2}-\d{2}$/.test(screenedFile.categories_checked || '')) problems.push('screened.json: no date of the last live category check');
 const artists = new Map(), albums = new Map(), shows = new Map();
 for (const file of ['data/evaluation/seed.json', 'fixtures/minimal.json', 'examples/task-data/seed.json']) {
   const seed = read(file);
@@ -112,9 +117,10 @@ for (const f of [...onDisk].sort()) {
   if (s.title !== 'File:' + c.title || s.artist_id !== id || s.person !== person || s.author !== c.author) problems.push('The screening record of ' + f + ' does not match its credit (title, artist or author)');
   if (!Array.isArray(s.names) || !s.names.includes(person)) problems.push('The screening record of ' + f + ' does not list the artist\'s seed name');
   const i = {title: s.title, description: s.description || '', credit: s.credit || '', artist: s.author_field || '', author: s.author || '', uploader: s.uploader, permission: s.permission || '',
-    allCategories: s.categories || []};
+    allCategories: s.categories || [], authorAccounts: s.author_accounts || []};
   const names = s.names || [];
-  const scans = [['a frame of a video or a screenshot', frame(i)], ['PR, press, label, agency, promotion or unknown author', words(i)], ['the artist\'s own upload or a self-portrait', own(i, names)]];
+  const scans = [['a frame of a video or a screenshot', frame(i)], ['in a maintenance category', maintenance(i)], ['PR, press, publicity, label, agency, AI or unknown author', words(i)],
+    ['of unclear authorship', unclearAuthor(i)], ['the artist\'s own upload or a self-portrait', own(i, names)], ['kept by review only as a concert, event or candid photograph', kindRefusal(i, described[s.title]?.kind)]];
   for (const [what, why] of scans) if (why) problems.push(f + ' is ' + what + ': ' + why);
   if (Object.values(s.scan || {}).some(Boolean) || !s.scan) problems.push('The screening record of ' + f + ' does not show every screen passed');
   if (PROMO.test(i.title) || PRESS_TITLE.test(i.title) || PROMO.test(opening(i)) || PROMO.test(i.credit) || AGENCY_CREDIT.test(i.credit) || LABEL.test(i.author)) problems.push(f + ' is a publicity, label or agency file');
@@ -150,4 +156,4 @@ for (const f of Object.keys(screened)) if (!credits[f] || !f.startsWith('r/')) p
 if (problems.length) { console.error(problems.length + ' problems:\n' + problems.slice(0, 60).join('\n')); process.exit(1); }
 const sum = kind => [...onDisk].filter(f => f[0] === kind).reduce((s, f) => s + fs.statSync(path.join(img, f)).size, 0);
 console.log('ok: ' + Object.keys(index.artists).length + ' of ' + artists.size + ' artists have a portrait (' + sum('r') + ' bytes; the rest show initials), ' + Object.keys(index.albums).length + ' of '
-  + albums.size + ' albums show their artist\'s, and all ' + shows.size + ' shows have a photograph (' + sum('s') + ' bytes); every portrait screened again from its Commons record (no video frame, no PR, press, label, agency, promotion or unknown author, not its own upload, no mascot, no self-published studio portrait, third-party text cropped out) with its subject confirmed by Commons; each with an allowed licence, a named author, its own Commons page and a reviewed description; no drawn pictures');
+  + albums.size + ' albums show their artist\'s, and all ' + shows.size + ' shows have a photograph (' + sum('s') + ' bytes); every portrait screened again from its Commons record (no video frame, no PR, press, label, agency, promotion or unknown author, not its own upload, no mascot, no self-published studio portrait, third-party text cropped out, no maintenance category, clear authorship, reviewed as a concert, event or candid photograph; categories checked live on ' + screenedFile.categories_checked + ') with its subject confirmed by Commons; each with an allowed licence, a named author, its own Commons page and a reviewed description; no drawn pictures');

@@ -138,7 +138,7 @@ const git = args => { try { return execFileSync('git', ['-C', pkg, ...args], {en
       // The page retries a lock refusal (a 403 "Business operation not permitted" for a tool it discovered, or a 400
       // "App is locked") and says so; the refusal Chrome logged just before is then expected.
       if (m.type() === 'info' && /^Tidepool retried /.test(m.text())) {
-        const refused = report.console.filter(c => c.run === h.run && !c.expected && c.path === '/api/call' && /status of (403|400)/.test(c.text)).at(-1);
+        const refused = report.console.filter(c => c.run === h.run && !c.expected && ['/api/call', '/api/tools'].includes(c.path) && /status of (403|400)/.test(c.text)).at(-1);
         if (refused) Object.assign(refused, {expected: true, retried: m.text()});
         report.lock_retries = (report.lock_retries || 0) + 1;
         return;
@@ -558,6 +558,62 @@ const git = args => { try { return execFileSync('git', ['-C', pkg, ...args], {en
       const errors = await pageN.locator('#status[data-error=true]').count(), body = await text(pageN, '#page');
       check('After one injected lock 403 the page retried and shows Home with no error', injected === 1 && (report.lock_retries || 0) > before && errors === 0 && !/could not be loaded/i.test(body) && /Continue listening/.test(body));
       return 'injected ' + injected + ', retries logged ' + ((report.lock_retries || 0) - before) + '; ' + body.slice(0, 80);
+    });
+
+    // Planted refusal chains (the retry standard): what the Host answers while another client holds Core's lock.
+    const RAW = /Business operation not permitted|App is locked|Tool discovery failed|MCP request timed out|-32001|Invalid request token/;
+    const plant = async (plan) => {
+      const used = {tools: 0, call: 0};
+      await pageN.route('**/api/tools', async r => { const x = plan.tools?.[used.tools++]; return x ? r.fulfill({status: x[0], contentType: 'application/json', body: JSON.stringify({error: x[1]})}) : r.fallback(); });
+      await pageN.route('**/api/call', async (r, req) => {
+        let name = null; try { name = JSON.parse(req.postData() || '{}').name; } catch {}
+        if (name !== 'tidepool.family.get') return r.fallback();
+        const x = plan.call?.[used.call++]; return x ? r.fulfill({status: x[0], contentType: 'application/json', body: JSON.stringify({error: x[1]})}) : r.fallback();
+      });
+      return used;
+    };
+    const unplant = async () => { await pageN.unroute('**/api/tools'); await pageN.unroute('**/api/call'); };
+    const screen = async () => (await text(pageN, '#page')) + ' ' + (await text(pageN, '#status'));
+    const FORBID = [403, 'Business operation not permitted'], LOCKED = [400, 'App is locked; retry later. No write was committed.'], NODISC = [400, 'Tool discovery failed'];
+    await step(pageN, 'Open Up Next while the Host refuses family.get four times in a row with 403 "Business operation not permitted", then answers.',
+      'The page waits through its backoff and shows Up Next; nothing about the refusals reaches the screen.', async () => {
+      const used = await plant({call: [FORBID, FORBID, FORBID, FORBID]}), t0 = Date.now();
+      await route(pageN, '#/upnext'); await unplant();
+      const shown = await screen(), errors = await pageN.locator('#status[data-error=true]').count();
+      check('Four 403s, then success: Up Next shows and no error or raw text reaches the screen', used.call >= 5 && errors === 0 && !RAW.test(shown) && /Up Next/.test(shown));
+      return used.call + ' family.get answers (4 refused), ' + Math.round((Date.now() - t0) / 100) / 10 + ' s';
+    });
+    await step(pageN, 'Open History while the Host answers 400 "Tool discovery failed" to /api/tools, then 400 "App is locked" and 403 to family.get.',
+      'The page retries each and shows History; no raw text of any refusal reaches the screen.', async () => {
+      const used = await plant({tools: [NODISC], call: [LOCKED, FORBID]});
+      await route(pageN, '#/history'); await unplant();
+      const shown = await screen(), errors = await pageN.locator('#status[data-error=true]').count();
+      check('A 400/403 mix on /api/tools and /api/call shows History with no raw text', used.tools >= 2 && used.call >= 3 && errors === 0 && !RAW.test(shown) && /Listening history/.test(shown));
+      return 'tools ' + used.tools + ', family.get ' + used.call;
+    });
+    await step(pageN, 'Open Home while the Host keeps refusing family.get past the page\'s retry budget, then click Try again once it answers.',
+      'The page shows a calm "Tidepool is busy" view with Try again and no raw text; Try again shows Home.', async () => {
+      pageN.expected = [/status of 403/];
+      const used = await plant({call: Array(8).fill(FORBID)});
+      await route(pageN, '#/home');
+      const busy = await screen(), view = await pageN.locator('[data-busy]').count(), errors = await pageN.locator('#status[data-error=true]').count();
+      await unplant(); pageN.expected = [];
+      await act(pageN, () => pageN.click('[data-action=try-again]'));
+      const after = await screen();
+      check('Out of retries the page says Tidepool is busy, with Try again and no raw text', view === 1 && errors === 0 && /Tidepool is busy/.test(busy) && !RAW.test(busy) && used.call >= 5);
+      check('Try again shows Home once Tidepool answers', /Continue listening/.test(after) && !RAW.test(after));
+      return busy.slice(0, 120);
+    });
+    await step(pageN, 'Hold Core\'s own lock for 3.2 s (longer than its 2.5 s wait) while clicking Up Next in the sidebar.',
+      'The page rides out the lock and shows Up Next; no banner or error appears.', async () => {
+      const lock = path.join(a.stateDir, a.run || 'browser-tidepool-commute', 'tidepool.lock');
+      const held = Date.now() + 3200;
+      while (true) { try { fs.mkdirSync(lock); break; } catch (e) { if (e.code !== 'EEXIST') throw e; await new Promise(r => setTimeout(r, 20)); } }
+      const release = new Promise(r => setTimeout(() => { fs.rmdirSync(lock); r(); }, Math.max(0, held - Date.now())));
+      await nav(pageN, 'upnext'); await release;
+      const shown = await screen(), errors = await pageN.locator('#status[data-error=true], .banner.error').count();
+      check('With the lock held 3.2 s during a navigation, Up Next shows with no banner and no raw text', errors === 0 && !RAW.test(shown) && /Up Next/.test(shown) && new URL(pageN.url()).hash === '#/upnext');
+      return 'lock held 3.2 s; ' + shown.slice(0, 80);
     });
 
     // ================= Run B: example 2, the road-trip playlist; then an invitation =================

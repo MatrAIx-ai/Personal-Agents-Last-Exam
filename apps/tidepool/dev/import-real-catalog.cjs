@@ -110,7 +110,12 @@ const tracksOf = r => (r.media || []).flatMap(m => (m.tracks || []).map(t => ({p
   credit: creditOf(t['artist-credit'] || t.recording['artist-credit'])})));
 // MusicBrainz's artist credit, as it reads: each credited artist with the name it is credited under and the joining
 // phrase after it ("Marlon Williams" " feat. " "Lorde"). The first credited artist is the release's primary artist.
-const creditOf = ac => (ac || []).map(c => ({mbid: c.artist.id, name: c.name, artist_name: c.artist.name, joinphrase: c.joinphrase || ''}));
+const creditOf = ac => (ac || []).map(c => ({mbid: c.artist.id, name: c.name, artist_name: c.artist.name, joinphrase: c.joinphrase || '',
+  ...(c.artist.type ? {type: c.artist.type} : {}), ...(c.artist.disambiguation ? {disambiguation: c.artist.disambiguation} : {})}));
+// MusicBrainz's special-purpose artists ([unknown], [anonymous], [traditional], [no artist], Various Artists, ...): not
+// artists at all, so neither they nor their releases are taken.
+const SPECIAL_NAMES = /^\[(unknown|anonymous|traditional|no artist|data|dialogue|disney|theatre|church chimes|language instruction|nature sounds|christmas music|computer|orchestra|choir)\]$/i;
+const special = c => !!c && (c.mbid === VARIOUS || /special purpose/i.test(c.disambiguation || '') || SPECIAL_NAMES.test(c.artist_name || c.name || ''));
 const creditText = cs => cs.map(c => c.name + c.joinphrase).join('');
 // One group: the browse of its releases with recordings (up to three pages of 25), then the standard and clean releases.
 async function groupRecord(g, selection, artistId, groupCredit = null) {
@@ -122,7 +127,9 @@ async function groupRecord(g, selection, artistId, groupCredit = null) {
   const {standard, clean} = chooseReleases(releases);
   if (!standard) return null;
   // The album's credit is its release group's (an edition may credit a legal name); a track keeps its own where it differs.
-  const tracks = tracksOf(standard), cleanTracks = clean ? tracksOf(clean) : null, credit = groupCredit && groupCredit.length ? groupCredit : creditOf(standard['artist-credit']);
+  const relCredit = creditOf(standard['artist-credit']), relType = Object.fromEntries(relCredit.map(c => [c.mbid, c.type]));
+  const tracks = tracksOf(standard), cleanTracks = clean ? tracksOf(clean) : null,
+    credit = (groupCredit && groupCredit.length ? groupCredit : relCredit).map(c => c.type || !relType[c.mbid] ? c : {...c, type: relType[c.mbid]});
   return {
     mbid: g.id, title: g.title, primary_type: g['primary-type'], first_release_date: g['first-release-date'], artist_mbid: artistId, selection,
     artist_credit: credit,
@@ -180,9 +187,10 @@ async function wikidataArtists(mbids) {
 }
 
 // An artist's one-line description: Wikidata's English description (CC0), the item's own summary ("Icelandic
-// singer-songwriter"). It is kept only when it is about music and, for an artist with an English Wikipedia article,
-// when every proper word of it (a nationality, a place) also appears in the article's first sentence. Wikipedia is read
-// only for that check; none of its text is stored. Returns {qid: {description, enwiki, check}}.
+// singer-songwriter"). It is checked against the opening of the artist's English Wikipedia article (its first 500
+// characters; a single sentence is often cut at an abbreviation such as "Jr."): the article must be about a musician,
+// and every origin word the description opens with must appear in it. Wikipedia is read only for that check; none of
+// its text is stored. Returns {qid: {description, enwiki, check, about_music}}.
 const MUSIC_WORDS = /\b(girlband|boyband|girl group|boy band|banda|beatboxer|beatbox|remix|vocaloid|vocaloid-p|sing|singer|songwriter|band|group|duo|trio|quartet|musician|rapper|hip hop|producer|DJ|disc jockey|composer|guitarist|pianist|drummer|bassist|vocalist|violinist|cellist|saxophonist|trumpeter|keyboardist|orchestra|ensemble|choir|music|musical|record|idol|MC|beatmaker|electronic|rock|pop|jazz|folk|metal|punk|soul|country|reggae|K-pop|J-pop|artist|act|collective|project|performer|entertainer|crooner|troubadour)\b/i;
 // The origin a description opens with (dev/real-catalog.cjs, originWords), each part of a hyphenated or slashed origin
 // checked on its own. A lead may name the same origin another way.
@@ -192,6 +200,18 @@ const BRITISH = ['British', 'English', 'Scottish', 'Welsh', 'Northern Irish', 'U
 const SAME_ORIGIN = {British: BRITISH, UK: BRITISH, English: BRITISH, Scottish: BRITISH, Welsh: BRITISH, US: ['American', 'United States', 'US'], American: ['American', 'United States', 'US'],
   Puerto: ['Puerto Rican', 'Puerto Rico'], Rican: ['Puerto Rican', 'Puerto Rico'], Dutch: ['Dutch', 'Netherlands'], Flemish: ['Flemish', 'Belgian'], Belgian: ['Belgian', 'Flemish'],
   Soviet: ['Soviet', 'Russian', 'Ukrainian'], Russian: ['Russian', 'Soviet'], Czech: ['Czech'], South: ['South'], New: ['New'], Zealand: ['Zealand'], Korean: ['Korean']};
+// Each Wikidata item's kind: a human (Q5), a musical group (Q215380 or a subclass) or a MusicBrainz special-purpose
+// artist (Q59755569). A separate query, so the batches the top-up was ranked from stay as they were.
+async function wikidataTypes(qids) {
+  const out = {}, list = [...new Set(qids)].sort((a, b) => +a.slice(1) - +b.slice(1));
+  for (let i = 0; i < list.length; i += 200) {
+    const q = `SELECT ?item ?human ?group ?special WHERE { VALUES ?item { ${list.slice(i, i + 200).map(x => 'wd:' + x).join(' ')} }
+      BIND(EXISTS { ?item wdt:P31 wd:Q5 } AS ?human) BIND(EXISTS { ?item wdt:P31/wdt:P279* wd:Q215380 } AS ?group) BIND(EXISTS { ?item wdt:P31 wd:Q59755569 } AS ?special) }`;
+    const j = JSON.parse(await cached('wikidata-types', 'https://query.wikidata.org/sparql?format=json&query=' + encodeURIComponent(q), 'application/sparql-results+json'));
+    for (const r of j.results.bindings) out[r.item.value.replace(/^.*\//, '')] = {human: r.human.value === 'true', group: r.group.value === 'true', special: r.special.value === 'true'};
+  }
+  return out;
+}
 async function artistDescriptions(qids) {
   const out = {}, list = [...new Set(qids)].sort((a, b) => +a.slice(1) - +b.slice(1));
   for (let i = 0; i < list.length; i += 50) {
@@ -202,7 +222,7 @@ async function artistDescriptions(qids) {
   const titles = [...new Set(Object.values(out).map(o => o.enwiki).filter(Boolean))].sort(), lead = {};
   for (let i = 0; i < titles.length; i += 20) {
     const batch = titles.slice(i, i + 20);
-    const j = JSON.parse(await cached('wikipedia-lead', 'https://en.wikipedia.org/w/api.php?action=query&format=json&formatversion=2&redirects=1&prop=extracts&exintro=1&explaintext=1&exsentences=1&exlimit=20&titles=' + encodeURIComponent(batch.join('|'))));
+    const j = JSON.parse(await cached('wikipedia-lead', 'https://en.wikipedia.org/w/api.php?action=query&format=json&formatversion=2&redirects=1&prop=extracts&exintro=1&explaintext=1&exchars=500&exlimit=20&titles=' + encodeURIComponent(batch.join('|'))));
     const back = {}; for (const r of [...(j.query.normalized || []), ...(j.query.redirects || [])]) back[r.to] = r.from;
     for (const pg of j.query.pages || []) { let t = pg.title; const seen = new Set(); while (back[t] && !seen.has(t)) { seen.add(t); t = back[t]; } lead[t] = pg.extract || ''; }
   }
@@ -210,8 +230,10 @@ async function artistDescriptions(qids) {
     const d = o.description, l = o.enwiki ? lead[o.enwiki] || '' : null;
     const origin = d ? nationalityWords(d) : [];
     o.check = !d ? 'no description' : l === null ? 'no English article' : !l ? 'no article lead'
+      : !MUSIC_WORDS.test(l) ? 'the English Wikipedia lead is not about a musician'
       : origin.every(w => (SAME_ORIGIN[w] || [w]).some(x => l.includes(x))) ? 'agrees with the English Wikipedia lead' : 'differs from the English Wikipedia lead';
-    o.about_music = !!d && MUSIC_WORDS.test(d);
+    // About music: every part of it ("noblewoman; American songwriter and musician" is not).
+    o.about_music = !!d && d.split(';').every(part => MUSIC_WORDS.test(part));
   }
   return out;
 }
@@ -234,7 +256,7 @@ async function music() {
     }
     for (const g of window) {
       const rec = await groupRecord(g, 'sampled-artist', mbid, credits[g.id]);
-      if (rec) groups.push(rec);
+      if (rec && !special(rec.artist_credit[0])) groups.push(rec);
     }
     console.error('artist', name, groups.length);
   }
@@ -266,7 +288,7 @@ async function music() {
           for (const g of j['release-groups'] || []) {
             const credit = g['artist-credit'] || [];
             if (seen.has(g.id)) continue; seen.add(g.id);
-            if ((g['secondary-types'] || []).length || credit.length !== 1 || credit[0].artist.id === VARIOUS || known.has(credit[0].artist.id)) continue;
+            if ((g['secondary-types'] || []).length || credit.length !== 1 || special(creditOf(credit)[0]) || known.has(credit[0].artist.id)) continue;
             if (!(g['first-release-date'] || '').startsWith(m) || !/^\d{4}-\d{2}-\d{2}$/.test(g['first-release-date'])) continue;
             list.push({id: g.id, title: g.title, 'primary-type': g['primary-type'], 'first-release-date': g['first-release-date'], artist: credit[0].artist.id, artist_name: credit[0].artist.name, credit: creditOf(credit)});
             artistNames[credit[0].artist.id] = credit[0].artist.name;
@@ -291,7 +313,7 @@ async function music() {
         if (n >= want) break;
         if (used.has(c.artist) || !wd[c.artist]) continue;
         const rec = await groupRecord(c, 'top-up', c.artist, c.credit);
-        if (!rec || !rec.tracks.length || rec.tracks.some(t => !t.length_s)) continue;
+        if (!rec || !rec.tracks.length || rec.tracks.some(t => !t.length_s) || special(rec.artist_credit[0])) continue;
         used.add(c.artist);
         rec.top_up = {month: m, type, rank: ++n, album_quota: type === 'album' ? quota : null, single_quota: type === 'single' ? quota : null};
         groups.push(rec);
@@ -306,13 +328,28 @@ async function music() {
   const artistIds = [...new Set(groups.map(primaryOf))].sort();
   const extra = artistIds.filter(m => !wd[m]);
   Object.assign(wd, extra.length ? await wikidataArtists(extra) : {});
+  // MusicBrainz's own type of each artist (Person, Group, Orchestra, ...), from the credits. A group never takes a
+  // human's Wikidata item (the band T. Rex is linked to an actor), and a special-purpose item is never used: such an
+  // artist keeps no Wikidata facts. (A one-person project MusicBrainz calls a Person may be a group in Wikidata; it keeps
+  // its item.)
+  const mbType = {};
+  for (const g of groups) for (const c of [...g.artist_credit, ...g.tracks.flatMap(t => t.artist_credit || [])]) if (c.type && !mbType[c.mbid]) mbType[c.mbid] = c.type;
+  const kinds = await wikidataTypes(artistIds.map(m => wd[m] && wd[m].wikidata).filter(Boolean));
+  const rejected = {};
+  for (const m of artistIds) {
+    const w = wd[m]; if (!w) continue;
+    const k = kinds[w.wikidata] || {}, isGroup = mbType[m] ? !['Person', 'Character'].includes(mbType[m]) : null;
+    const why = k.special ? 'a special-purpose item' : isGroup === true && k.human && !k.group ? 'a human, while MusicBrainz says ' + mbType[m] : null;
+    if (why) { rejected[m] = {wikidata: w.wikidata, reason: 'Wikidata item ' + w.wikidata + ' is ' + why}; delete wd[m]; }
+  }
   const about = await artistDescriptions(artistIds.map(m => wd[m] && wd[m].wikidata).filter(Boolean));
   const artists = artistIds.map(mbid => {
     const w = wd[mbid] || null, d = w ? about[w.wikidata] || {} : {};
-    return {mbid, name: artistNames[mbid], part: roleOf[mbid] || null, wikidata: w ? w.wikidata : null, sitelinks: w ? w.sitelinks : null,
-      // No portrait candidate for an artist whose description is not about music: it can be a wrong Wikidata match (the
-      // band T. Rex is linked to an actor), and its image can name a private person (a mascot's party photo).
-      group: w ? w.group : null, genres: w ? w.genres : [], countries: w ? w.countries : [], images: w && !(d.description && d.about_music === false) ? w.images : [],
+    return {mbid, name: artistNames[mbid], part: roleOf[mbid] || null, mb_type: mbType[mbid] || null, wikidata: w ? w.wikidata : null, sitelinks: w ? w.sitelinks : null,
+      ...(rejected[mbid] ? {wikidata_rejected: rejected[mbid]} : {}),
+      // No portrait candidate where the match is doubtful: a description with no word about music, or a Wikipedia lead
+      // that is not about a musician (a wrong match can bring a stranger's picture, or one naming a private person).
+      group: mbType[mbid] ? !['Person', 'Character'].includes(mbType[mbid]) : w ? w.group : null, genres: w ? w.genres : [], countries: w ? w.countries : [], images: w && !(d.description && !MUSIC_WORDS.test(d.description)) && d.check !== 'the English Wikipedia lead is not about a musician' ? w.images : [],
       description: d.description || null, enwiki: d.enwiki || null, description_check: d.check || 'no Wikidata item', description_about_music: d.about_music ?? null,
       source: 'https://musicbrainz.org/artist/' + mbid, licence: 'CC0 1.0 (MusicBrainz core data; Wikidata structured data)'};
   });
