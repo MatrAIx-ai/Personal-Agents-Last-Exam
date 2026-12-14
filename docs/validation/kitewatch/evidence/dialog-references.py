@@ -4,10 +4,12 @@ evidence index. They are reference pictures, not layout pairs.
 
     python3 docs/validation/kitewatch/evidence/dialog-references.py --mhtml-dir DIR [--out DIR] [--port N]
     python3 docs/validation/kitewatch/evidence/dialog-references.py --dry-run-with FILE.mhtml --out SCRATCH_DIR
+    python3 docs/validation/kitewatch/evidence/dialog-references.py --kitewatch-only --out SCRATCH_DIR [--port N]
 
 The dialogs:
 - save:  YouTube's watch page with Save open (nothing ticked), from save-dialog.mhtml;
-         Kitewatch's watch page of Hand-cut half-blind dovetails, a video in no playlist, with Save open (nothing ticked).
+         Kitewatch's watch page of ESA's "MTM’s selfie footage of BepiColombo’s eight-year journey", a video in no playlist, with
+         Save open (nothing ticked).
 - pause: YouTube's History with the "Pause watch history" confirmation open (not confirmed), from pause-dialog.mhtml;
          Kitewatch's History with its "Pause watch history?" confirmation open, then cancelled.
 - not-found: YouTube's watch page for a video that does not exist (https://www.youtube.com/watch?v=Kitewatch00), live and
@@ -35,6 +37,8 @@ kitewatch-dialog-<name>.jpg, reference-not-found.jpg, kitewatch-not-found.jpg an
 
 --dry-run-with renders one existing MHTML for both references, to check the loader and the treatment before the
 real files exist; it does not require a dialog, and its output must go to a scratch folder, never this one.
+--kitewatch-only takes Kitewatch's side only (no YouTube page is loaded, saved or live), for a new Kitewatch package
+beside the YouTube pictures already published; each row's reference is "kept".
 """
 import argparse
 import asyncio
@@ -58,11 +62,11 @@ from playwright.async_api import async_playwright  # noqa: E402
 
 DIALOGS = [
     {"name": "save", "mhtml": "save-dialog.mhtml", "youtube": "A watch page with Save open, nothing ticked (a video from the contributor's history, so neither it nor its address is shown)",
-     "route": "#/video/vid-hb-0362", "kitewatch": "Hand-cut half-blind dovetails (`#/video/…`), a video in no playlist, with Save open (nothing ticked)", "open": "[data-action=save]"},
+     "route": "#/video/vid-c199187015", "kitewatch": "MTM’s selfie footage of BepiColombo’s eight-year journey (`#/video/…`), a video in no playlist, with Save open (nothing ticked)", "open": "[data-action=save]"},
     {"name": "pause", "mhtml": "pause-dialog.mhtml", "youtube": "History with the \"Pause watch history\" confirmation open, not confirmed",
      "route": "#/history", "kitewatch": "History (`#/history`) with the \"Pause watch history?\" confirmation open, then cancelled", "open": "[data-action=pause]"},
     {"name": "not-found", "live": "https://www.youtube.com/watch?v=Kitewatch00", "youtube": "The watch page of a video that does not exist, signed out",
-     "route": "#/video/vid-hb-9999", "kitewatch": "The watch page of a video that does not exist (`#/video/…`): Not found", "wait": "[data-not-found]"},
+     "route": "#/video/vid-c0000000", "kitewatch": "The watch page of a video that does not exist (`#/video/…`): Not found", "wait": "[data-not-found]"},
     # last: pausing changes the run's state
     {"name": "paused", "mhtml": "paused-history.mhtml", "page": True, "youtube": "Watch history with history paused (the contributor paused it for the capture and turned it on again)",
      "route": "#/history", "kitewatch": "History (`#/history`) after Pause watch history and confirm", "pause": True, "wait": "[data-paused]"},
@@ -138,6 +142,7 @@ async def main():
     ap.add_argument("--mhtml-dir")
     ap.add_argument("--dry-run-with", help="render this one MHTML for both references (a check before the real files exist)")
     ap.add_argument("--out", default=HERE)
+    ap.add_argument("--kitewatch-only", action="store_true", help="take Kitewatch's side only; load no YouTube page")
     ap.add_argument("--port", type=int, default=4523)
     a = ap.parse_args()
     if a.dry_run_with and os.path.abspath(a.out) == HERE:
@@ -159,7 +164,9 @@ async def main():
             await first.close()
             for d in DIALOGS:
                 row = {k: d[k] for k in ("name", "youtube", "kitewatch")}
-                if d.get("live"):
+                if a.kitewatch_only:
+                    row["reference"] = "kept"
+                elif d.get("live"):
                     page = await context.new_page()
                     await load(page, d["live"], SETTLE)
                     if CHALLENGE.search(await page.evaluate(SEEN)):

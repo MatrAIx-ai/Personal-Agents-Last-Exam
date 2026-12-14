@@ -8,8 +8,8 @@
 // Usage, from the repository root: node docs/validation/kitewatch/evidence/chrome-sweep.cjs . <port> <out.json> --chrome --no-forbidden
 const {spawn} = require('child_process'), fs = require('fs'), {chromium} = require('playwright');
 const [root, port, out] = process.argv.slice(2), CHROME = process.argv.includes('--chrome'), NO_FORBIDDEN = process.argv.includes('--no-forbidden');
-const ROUTES = ['#/home', '#/search/card%20scraper', '#/channel/ch-hollow-bench', '#/video/vid-hb-0377', '#/video/vid-hb-0377/400/transcript/scraper', '#/subscriptions', '#/notices',
-  '#/history', '#/playlists', '#/playlist/pl-ines-watch-later', '#/playlist/pl-ines-joinery', '#/feedback', '#/supervision', '#/supervision/0/215', '#/nonsense'];
+const ROUTES = ['#/home', '#/search/skywatching', '#/channel/ch-fennel-ridge', '#/video/vid-c202766198', '#/video/vid-c202766198/25/transcript/meteors', '#/subscriptions', '#/notices',
+  '#/history', '#/playlists', '#/playlist/pl-ines-watch-later', '#/playlist/pl-ines-joinery', '#/feedback', '#/supervision', '#/supervision/0/250', '#/credits', '#/nonsense'];
 (async () => {
   const host = spawn('node', ['apps/kitewatch/examples/web.cjs', '--port', port], {cwd: root});
   let printed = '';

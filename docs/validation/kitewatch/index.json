@@ -1,4 +1,170 @@
 {
+  "revision_2026_12_14": {
+    "recorded_at": "2026-12-14T18:27:36Z",
+    "answers": {
+      "implementation_review": "https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/253#issuecomment-7550431009 (2026-12-09, at 2423c8f)",
+      "sources_answer": "https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/253#issuecomment-7646982520 (2026-12-12)",
+      "events_answer": "https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/253#issuecomment-7690936321 (2026-12-14)"
+    },
+    "previous_submission": {
+      "head": "2423c8f237bd191da8537645fd17d9d909bc7c4a"
+    },
+    "app_package_commit": "41e35c24626ab43fe6243d62c728b674c79170ee",
+    "app_package_sha256": "fcbd3313c78156bdd8b5711cee1b720fbf17ff63a3ef214df274b5c33d64ce0e",
+    "app_package_git_tree": "7724fc90cea35e6cf07fafed23efd7a873c08736",
+    "app_package_bytes": 45171571,
+    "app_package_files": 1779,
+    "package_hash_agrees_in": [
+      "public-runtime.node22.json",
+      "mcp-walkthrough.node22.json",
+      "dataset-demo.node22.json",
+      "evidence/report.json"
+    ],
+    "tested_node": "v22.23.5",
+    "also_in_this_revision": [
+      "Video search matches whole words of a video's own title and description only (never its topics); a hyphenated term is one phrase; title matches first. videos.search gains an optional offset; the search page and Search as Tali read to the last match.",
+      "Content levels by a stated rule on titles (13+ for sex, drugs, alcohol, tobacco, swearing, a terror attack, killing, weapons, war, blood or horror; at least 9+ for death, a memorial or remembrance, a tragedy or accident, disease, disasters or frightening things; one video 9+ by name for a description that lists people who died), each raised video looked at; a business test with its own word lists.",
+      "Every video picture screened for title, logo and warning cards (dev/screen-frames.py) and looked at: frames at 20%, 40% or 60% in place of text-heavy pictures (dev/dataset/frame-picks.json), and the videos whose every frame is a card left out with the reason.",
+      "Every channel picture a photograph with no face, logo or readable text: 20 named Commons photographs and 6 Wikidata photographs.",
+      "The transcripts' licence named in apps/kitewatch/data/CREDITS.md: CC BY-SA 4.0, as Wikimedia Commons states for all its text, with who last revised each TimedText page. Counted by the video's real channel, 205 of the 216 transcripts are on NASA videos (200 of them on videos OptimusPrimeBot uploaded with NASA's published caption files) and 11 on the Wikimedia Foundation's.",
+      "Every page load's first read, GET /api/tools, is asked again with the lost-read backoff when the Host answers 400 \"Tool discovery failed\" under Core's lock; when every try fails the page says Kitewatch is busy, in the page with Retry or as a message over the page it keeps. Browser S2 injects it.",
+      "Retry budget: reads and the tool discovery are asked again four times with exponential backoff plus jitter (about 0.4, 0.9, 1.8 and 3.5 s, each up to a quarter longer); writes are resent once with the same request ID; one failed background check is kept quiet; when the budget runs out the page says Kitewatch is busy and never shows the Host's or Core's words. Browser S2 plants four lock 403s then success, a 403/400 mix, and one failed check."
+    ],
+    "checks": {
+      "business_tests": {
+        "tests": 60,
+        "pass": 60,
+        "fail": 0,
+        "node": "v22.23.5"
+      },
+      "public_app_verifier": {
+        "checks": 52,
+        "passed": true
+      },
+      "mcp_walkthrough": {
+        "checks": 117,
+        "calls": 139,
+        "passed": true
+      },
+      "dataset_demo": {
+        "checks": 72,
+        "load_request_bytes": {
+          "ines": 1854621,
+          "joss": 1760989,
+          "ines_2026_slice": 1354090
+        },
+        "passed": true
+      },
+      "browser": {
+        "checks": 198,
+        "steps": 179,
+        "sequences": 29,
+        "browser": "Google Chrome 158.0.8127.108",
+        "playwright": "1.56.1",
+        "passed": true,
+        "started_at": "2026-12-14T18:00:24.748Z",
+        "finished_at": "2026-12-14T18:16:09.439Z"
+      },
+      "extra_states": {
+        "steps": 4,
+        "passed": true,
+        "browser": "Google Chrome 158.0.8127.108"
+      },
+      "chrome_sweep": {
+        "routes": 16,
+        "passed": true,
+        "browser": "Google Chrome 158.0.8127.108"
+      },
+      "layout": {
+        "desktop_average": 0.75,
+        "desktop_pairs": 12,
+        "qualitative_pairs": [
+          "search",
+          "history"
+        ],
+        "phone_average": 0.86,
+        "phone_pairs": 9,
+        "kitewatch_facts_remeasured_on_package": {
+          "desktop": "identical",
+          "phone": "identical"
+        }
+      },
+      "pictures": {
+        "files": 1612,
+        "videos_with_own_picture": 1531,
+        "videos": 1541,
+        "picked_frames": 461,
+        "videos_left_out_as_cards": 28,
+        "channels": 27,
+        "people": 54,
+        "folder_files": 1614,
+        "folder_bytes": 29370547
+      },
+      "evaluation_dataset": {
+        "ines": {
+          "sha256": "3fb9eaaeeea702892a686b5c5bd85ef9c684c542ad9acc531889f935dac1171f",
+          "bytes": 1852900,
+          "compact_bytes": 1840907,
+          "records": 2604,
+          "real_or_mixed_share_all": 0.601,
+          "real_or_mixed_share_dated": 0.599,
+          "months_real_leads": 24,
+          "distinct_dates": 631
+        },
+        "joss": {
+          "sha256": "5d164b12c6e6de1063aaa9e5cdcefe4cc6266ed08122659db00beb1abf629227",
+          "bytes": 1757806,
+          "compact_bytes": 1747341,
+          "records": 2076,
+          "real_or_mixed_share_all": 0.754,
+          "real_or_mixed_share_dated": 0.752,
+          "months_real_leads": 24,
+          "distinct_dates": 600
+        }
+      },
+      "load_check": {
+        "tool": "evidence/load-check.cjs",
+        "idle_page": "Home",
+        "runs": 2,
+        "seconds": 120,
+        "mcp_clients": 2,
+        "mcp_reads": [
+          {
+            "ok": 830,
+            "locked": 0,
+            "other": 0
+          },
+          {
+            "ok": 850,
+            "locked": 0,
+            "other": 0
+          }
+        ],
+        "page_400_403": 0,
+        "reached_screen": 0,
+        "passed": true,
+        "extra_run_4_clients": {
+          "mcp_reads": {
+            "ok": 850,
+            "locked": 8,
+            "other": 0
+          },
+          "page_400_403": 2,
+          "reached_screen": 0,
+          "passed": true
+        }
+      }
+    },
+    "not_regenerated": [
+      "public-runtime.node18.json",
+      "mcp-walkthrough.node18.json",
+      "dataset-demo.node18.json",
+      "reference-suite.node18.json",
+      "reference-suite.node22.json",
+      "base-runtime.json"
+    ]
+  },
+  "historical_note": "Every key after revision_2026_12_14 describes package 13490c6 (2026-12-03) and its invented catalogue; it is kept as recorded then.",
   "recorded_at": "2026-12-03T21:29:16Z",
   "previous_submission": {
     "head": "8fe5455a9dd09a34ff22645ac37daf4aff4cf859",
