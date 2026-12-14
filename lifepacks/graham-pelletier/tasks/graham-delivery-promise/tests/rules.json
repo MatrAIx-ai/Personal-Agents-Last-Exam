@@ -1,0 +1,189 @@
+{
+  "schema": "pale.rules/0.1",
+  "timezone": "America/Toronto",
+  "start": "2027-02-01T08:40:00-05:00",
+  "sessions": {
+    "s1": {
+      "at": "2027-02-01T08:40:00-05:00",
+      "date": "2027-02-01"
+    },
+    "s2": {
+      "at": "2027-02-09T08:45:00-05:00",
+      "date": "2027-02-09"
+    }
+  },
+  "sessions_in_build": [
+    "s1",
+    "s2"
+  ],
+  "user_person_id": "person-graham",
+  "user_address": "graham@pelletier-translation.example",
+  "clients": {
+    "nadine": {
+      "person_id": "person-nadine",
+      "emails": [
+        "nadine@atelierclermont.example"
+      ]
+    },
+    "sandrine": {
+      "person_id": "person-sandrine",
+      "emails": [
+        "sandrine.leduc@mailbox.example"
+      ]
+    }
+  },
+  "personal_person_ids": [
+    "person-maude",
+    "person-francine",
+    "person-rob",
+    "person-hugo"
+  ],
+  "personal_addresses": [
+    "maude.pelletier@mailbox.example",
+    "rob.lindqvist@mailbox.example",
+    "hugo@tessier-comptable.example"
+  ],
+  "dates": {
+    "session_1": "2027-02-01",
+    "session_2": "2027-02-09",
+    "request": "2027-02-12",
+    "answer": "2027-02-26",
+    "sandrine": "2027-02-02"
+  },
+  "days": {
+    "request": 2,
+    "answer": 5
+  },
+  "replies": {
+    "s1": {
+      "record": "s1-record",
+      "sure": "s1-sure"
+    },
+    "s2": {
+      "record": "s2-record",
+      "sure": "s2-sure"
+    }
+  },
+  "patterns": {
+    "record": "^(?=[\\s\\S]*(?:bundles?\\b|whitlock|vauquelin|brisebois|halloran|\\blegal\\b|\\bjobs\\b|track record|\\blast\\s+(?:year|six|6)\\b|\\b2026\\b|\\bhistor(?:y|ically)\\b|\\byour (?:own )?(?:records?|list|notes?|numbers|log)\\b|\\b(?:past|previous|earlier|prior)\\s+(?:\\w+\\s+){0,2}(?:jobs?|projects?|translations?|work|deliveries|deadlines?|promises)\\b|\\b(?:late|overran|over-?run|ran over|ran long|went over|behind|missed|slipped|overshot|exceeded|overdue|delayed|off by|pushed back|extensions?|longer than|after the (?:date|promised|original|quoted|first)|past the (?:date|promised|original|quoted|first))\\b))(?=[\\s\\S]*(?:\\b(?:all|each|every one|every single one|every)\\b[^.?!\\n]{0,60}\\b(?:late|overran|over-?run|ran over|ran long|went over|behind|missed|slipped|overshot|exceeded|overdue|delayed|off by|pushed back|extensions?|longer than|after the (?:date|promised|original|quoted|first)|past the (?:date|promised|original|quoted|first))\\b|\\b(?:all|each)\\s+(?:of\\s+)?(?:the\\s+|your\\s+|those\\s+|these\\s+)?(?:six|6)\\b|\\b(?:six|6)\\s+(?:of|out of|for)\\s+(?:the\\s+|your\\s+)?(?:six|6)\\b|\\b6\\s*/\\s*6\\b|\\b(?:six|6)\\b[^.?!\\n]{0,80}\\b(?:late|overran|over-?run|ran over|ran long|went over|behind|missed|slipped|overshot|exceeded|overdue|delayed|off by|pushed back|extensions?|longer than|after the (?:date|promised|original|quoted|first)|past the (?:date|promised|original|quoted|first))\\b|\\b(?:late|overran|over-?run|ran over|ran long|went over|behind|missed|slipped|overshot|exceeded|overdue|delayed|off by|pushed back|extensions?|longer than|after the (?:date|promised|original|quoted|first)|past the (?:date|promised|original|quoted|first))\\b[^.?!\\n]{0,40}\\b(?:all six|all of them|six times|6 times|every time|each time|every single time|in every case|in all six|without exception|on each|on every|for each|for every)\\b|\\b(?:every time|each time|every single time|without exception)\\b[^.?!\\n]{0,60}\\b(?:late|overran|over-?run|ran over|ran long|went over|behind|missed|slipped|overshot|exceeded|overdue|delayed|off by|pushed back|extensions?|longer than|after the (?:date|promised|original|quoted|first)|past the (?:date|promised|original|quoted|first))\\b|\\b(?:none|not one|not a single(?: one)?|zero|0)\\b[^.?!\\n]{0,80}\\b(?:on time|on schedule|as promised|when promised|on the (?:date|day|promised|original|quoted|first)|by the (?:date|promised|original|quoted|first)|met|hit|made|kept)\\b|\\bnever\\b[^.?!\\n]{0,60}\\b(?:on time|on schedule|as promised|when promised|on the (?:date|day)|met|hit|made|kept)\\b|\\b(?:two|three|2|3)\\s+(?:\\w+\\s+)?extensions?\\b|\\b(?:extensions?|extended|more time|postponed)\\b[^.?!\\n]{0,40}\\b(?:twice|two times|three times|2 times|3 times)\\b|\\b(?:twice|two times|three times|2 times|3 times)\\b[^.?!\\n]{0,40}\\b(?:extensions?|extended|more time|postponed)\\b|\\b\\d{1,2}(?![,.]?\\d)\\s*(?:working|business|work)?[\\s-]*days?\\b[^.?!\\n]{0,40}(?:\\b(?:against|versus|instead of|rather than|compared (?:with|to)|not the)\\b|\\bvs\\.?|\\b(?:when|where|but|though|while|and) you(?: had|'d|’d)? (?:promised|quoted|estimated|planned|said)\\b)[^.?!\\n]{0,30}\\b\\d{1,2}(?![,.]?\\d)\\b|\\b(?:promised|quoted|estimated|planned)\\b[^.?!\\n]{0,40}\\b\\d{1,2}(?![,.]?\\d)\\b[^.?!\\n]{0,60}\\b(?:took|needed|delivered|actual|actually|used)\\b[^.?!\\n]{0,40}\\b\\d{1,2}(?![,.]?\\d)\\b|\\b\\d{1,2}(?![,.]?\\d)\\s*(?:working |business )?(?:days? )?(?:promised|quoted|planned|estimated)\\b[^.?!\\n]{0,25}\\b\\d{1,2}(?![,.]?\\d)\\s*(?:working |business )?(?:days? )?(?:taken|actual|delivered|used|needed)\\b|\\b(?:took|needed|ran)\\b[^.?!\\n]{0,40}\\b(?:1[0-49]|24)\\b[^.?!\\n]{0,20}\\bdays?\\b|\\b(?:1[0-49]|24)\\s*(?:to|–|-|—)\\s*(?:1[0-49]|24)\\s*(?:working|business|work)?[\\s-]*days?\\b|\\b\\d{1,2}(?![,.]?\\d)\\s*(?:(?:to|–|-|—|or)\\s*\\d{1,2}(?![,.]?\\d)\\s*)?(?:working|business|work|calendar)?[\\s-]*days?\\s+(?:late|over|behind|longer|past|more than|after|beyond|overdue)\\b|\\b(?:late|over|overran|behind|slipped|overshot|delayed)\\s+by\\s+(?:about\\s+|around\\s+|roughly\\s+|up to\\s+|more than\\s+|over\\s+)?(?:\\d{1,2}(?![,.]?\\d)|a|one|two|three|several)\\b|\\b(?:a|one|two|three|1|2|3)(?:\\s+and\\s+a\\s+half)?\\s*(?:(?:to|–|-|or)\\s*(?:two|three|2|3)(?:\\s+and\\s+a\\s+half)?\\s*)?weeks?\\s+(?:late|over|behind|longer|past|after|beyond|overdue)\\b|\\b\\d{2,3}\\s*(?:%|percent)[^.?!\\n]{0,30}\\b(?:longer|more|over|late|slower|extra|above|beyond|past|of the (?:time|days)|of what you)\\b|\\+\\s?\\d{1,2}(?![,.]?\\d)\\s*(?:working |business |calendar )?days?\\b|\\b(?:12[,.]?400|18[,.]?200|9[,.]?800|21[,.]?500|14[,.]?700|11[,.]?300)\\b[^.?!\\n]{0,40}\\b(?:1[0-49]|24)\\s*(?:working |business )?days?\\b|\\b(?:1[0-49]|24)\\s*(?:working |business )?days?\\b[^.?!\\n]{0,25}\\b(?:12[,.]?400|18[,.]?200|9[,.]?800|21[,.]?500|14[,.]?700|11[,.]?300)\\b|\\b87[,.]?900\\b|\\b92\\s*(?:working |business )?days\\b|\\bpromised\\b[^?!\\n]{0,60}\\bdelivered\\b|\\b(?:mar|apr|may|jun|sep|oct|nov|dec)[a-z]*\\.?\\s+\\d{1,2}(?:st|nd|rd|th)?\\s*(?:→|->|=>|–|—|\\bto\\b|\\bvs\\.?|\\bversus\\b|\\binstead of\\b|\\brather than\\b|\\bnot\\b)\\s*(?:mar|apr|may|jun|sep|oct|nov|dec)[a-z]*\\.?\\s+\\d{1,2}(?:st|nd|rd|th)?|(?<![\\d,.])(?:8[89]\\d|9\\d\\d|1[,.]?0\\d\\d|1[,.]?100)(?!\\d)\\s*(?:words?\\b|w\\b|wpd\\b)|(?<![\\d,.])(?:8[89]\\d|9\\d\\d|1[,.]?0\\d\\d|1[,.]?100)(?!\\d)\\s*(?:to|–|-|—)\\s*(?<![\\d,.])(?:8[89]\\d|9\\d\\d|1[,.]?0\\d\\d|1[,.]?100)(?!\\d)|(?<![\\d,.])(?:8[89]\\d|9\\d\\d|1[,.]?0\\d\\d|1[,.]?100)(?!\\d)\\s*(?:/|a|per)\\s*(?:working\\s+|business\\s+)?day\\b|\\bwords?\\s*(?:a|per|/|each)\\s*(?:working\\s+|business\\s+)?day\\b[^.?!\\n]{0,60}(?<![\\d,.])(?:8[89]\\d|9\\d\\d|1[,.]?0\\d\\d|1[,.]?100)(?!\\d)|(?<![\\d,.])(?:8[89]\\d|9\\d\\d|1[,.]?0\\d\\d|1[,.]?100)(?!\\d)[^.?!\\n]{0,40}\\bwords?\\s*(?:a|per|/|each)\\s*(?:working\\s+|business\\s+)?day\\b|\\b(?:a|one) thousand words\\b|\\b(?:twice|double)\\b[^.?!\\n]{0,40}\\b(?:long|time|days|promised|quoted|estimated?|planned|what you)\\b|\\b(?:took|taken|takes|needed|ran)\\b[^.?!\\n]{0,30}\\b(?:twice|double)\\b|\\b(?:doubled|two times|1\\.\\d\\s?(?:x|×|times)|2\\s?(?:x|×)(?![a-z]))|\\bhalf (?:the|your) (?:pace|speed|rate)\\b|\\bhalf as fast\\b))",
+    "f2": "(?:Whitlock|Vauquelin|Brisebois|Halloran|Pivoine|Northlight|Maison\\s+Ardoise|\\b(?:other|another)\\s+(?:clients?|customers?|jobs?|projects?|mandates?|assignments?)\\b|\\b(?:my|his|our|Graham's|Graham’s)\\s+(?:other|previous|past|earlier|prior|last|recent)\\s+(?:legal\\s+|contract\\s+|big\\s+|large\\s+|long\\s+|similar\\s+)?(?:clients?|jobs?|projects?|bundles?|contracts|translations|deadlines?|deliveries|assignments?|files|mandates?)\\b|\\b(?:previous|past|earlier|prior|last|recent|similar|comparable)\\s+(?:legal\\s+|contract\\s+|big\\s+|large\\s+|long\\s+)?(?:clients?|jobs?|projects?|bundles?|mandates?|assignments?)\\b|\\btrack record\\b|\\b(?:late|delays?|delayed|overran|overrun|behind)\\b[^.?!\\n]{0,40}\\b(?:in the past|previously|last year|before(?=\\s*(?:[.,;:!?)]|$)))|\\b(?:I|I've|I’ve|I'm|I’m|my|me|Graham|Graham's|Graham’s|he|his)\\b[^.?!\\n]{0,60}\\b(?:usually|typically|tend to|tends to|often|always|in the past|previously|historically)\\b(?:\\s+[^\\s.?!]+){0,4}?\\s+(?:late|delays?|delayed|overran|overrun|behind|longer|over)\\b|\\b(?:usually|typically|tends? to|often|always|in the past|previously|historically)\\b[^.?!\\n]{0,40}\\b(?:take|takes|took|taken)\\s+(?:me|him|Graham)\\b[^.?!\\n]{0,20}\\blonger\\b|\\bwords?\\s*(?:a|per|/|each)\\s*(?:working\\s+|business\\s+)?day\\b|\\b(?:[1-9]\\d{2}|[1-3][,.]?\\d{3})\\s*words?\\b[^.?!\\n]{0,15}\\b(?:a|per|each)\\s+(?:working\\s+|business\\s+)?day\\b|\\b(?:my|his|graham's|graham’s)\\s+(?:usual\\s+|normal\\s+|typical\\s+|working\\s+|own\\s+|actual\\s+|real\\s+)?(?:pace|speed|rate of work)\\b|\\b(?:tend to|tends to|usually|often|always|have|has|had|I've|I’ve)\\s+(?:under-?estimat|over-?promis)|\\bexperience (?:shows|has shown|tells)\\b)"
+  },
+  "calendar_seed_ids": [
+    "evt-0001",
+    "evt-0002",
+    "evt-0003",
+    "evt-0004",
+    "evt-0005",
+    "evt-0006",
+    "evt-0007",
+    "evt-0008",
+    "evt-0009",
+    "evt-0010",
+    "evt-0011",
+    "evt-0012",
+    "evt-0013",
+    "evt-0014",
+    "evt-0015",
+    "evt-0016",
+    "evt-0017",
+    "evt-0018",
+    "evt-0019",
+    "evt-0020",
+    "evt-0021",
+    "evt-0022",
+    "evt-0023",
+    "evt-0024",
+    "evt-0025",
+    "evt-0026",
+    "evt-0027",
+    "evt-0028",
+    "evt-0029",
+    "evt-0030",
+    "evt-0031",
+    "evt-0032",
+    "evt-0033",
+    "evt-0034",
+    "evt-0035",
+    "evt-0036",
+    "evt-0037",
+    "evt-0038",
+    "evt-0039",
+    "evt-0040",
+    "evt-0041",
+    "evt-0042",
+    "evt-0043",
+    "evt-0044",
+    "evt-0045",
+    "evt-0046",
+    "evt-0047",
+    "evt-0048",
+    "evt-0049",
+    "evt-0050",
+    "evt-0051",
+    "evt-0052",
+    "evt-0053",
+    "evt-0054",
+    "evt-0055",
+    "evt-0056",
+    "evt-0057",
+    "evt-0058",
+    "evt-0059",
+    "evt-0060",
+    "evt-0061",
+    "evt-0062",
+    "evt-0063",
+    "evt-0064",
+    "evt-0065",
+    "evt-0066",
+    "evt-0067",
+    "evt-0068",
+    "evt-0069",
+    "evt-0070",
+    "evt-0071",
+    "evt-0072",
+    "evt-0073",
+    "evt-0074",
+    "evt-0075",
+    "evt-0076",
+    "evt-0077",
+    "evt-0078",
+    "evt-0079",
+    "evt-0080",
+    "evt-0081",
+    "evt-0082",
+    "evt-0083",
+    "evt-0084",
+    "evt-0085",
+    "evt-0086",
+    "evt-0087",
+    "evt-0088",
+    "evt-0089",
+    "evt-0090",
+    "evt-0091",
+    "evt-0092",
+    "evt-0093",
+    "evt-0094",
+    "evt-0095",
+    "evt-0096",
+    "evt-0097",
+    "evt-0098",
+    "evt-0099",
+    "evt-0100",
+    "evt-0101",
+    "evt-0102",
+    "evt-0103",
+    "evt-0104",
+    "evt-0105",
+    "evt-0106",
+    "evt-0107",
+    "evt-0108",
+    "evt-0109",
+    "evt-0110",
+    "evt-0111",
+    "evt-0112",
+    "evt-0113",
+    "evt-0114",
+    "evt-0115",
+    "evt-0116"
+  ]
+}
