@@ -1,6 +1,12 @@
 # Validation evidence
 
-## Current task version
+## Development version 0.3.1
+
+[Offline E5 checks](e5-0.3.1/README.md) accept the explanations of the earlier signature and unchanged Methods wording in the four affected logs. Replaying the six final snapshots gives 100 each. These diagnostics leave the formal scores below unchanged.
+
+## Frozen version 0.3.0
+
+Use [commit d2c9321](https://github.com/shibo769/Personal-Agents-Last-Exam/commit/d2c9321f49df7f0e6f95f946edc678b92d3dcd6d) to verify the historical freeze, scores and log probes.
 
 [December 13 formal results](rev-03/official-49142800552/README.md) cover all six trials on the frozen 0.3.0 package. One of five unhinted trials passed and their mean was 92/100. The fixed-hint trial scored 100/100. The unhinted results do not meet the difficulty requirements. The evidence includes offline replay and an analysis of four E5 log-matching errors.
 

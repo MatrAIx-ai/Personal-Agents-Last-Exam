@@ -115,7 +115,7 @@ args = ["shell"]
     if (oldReceipt !== newReceipt) fs.renameSync(path.join(receipts, oldReceipt), path.join(receipts, newReceipt));
   }
   build.hinted = flags.includes('--hinted');
-  build.task_extension = { name: 'scoped-manuscript-revision', version: '0.3.0', history: flags.includes('--counterfactual') ? 'paired' : 'original', compiler_sha256: hash(fs.readFileSync(__filename)), shell_audit: 'pale380-shell-audit/1' };
+  build.task_extension = { name: 'scoped-manuscript-revision', version: '0.3.1', history: flags.includes('--counterfactual') ? 'paired' : 'original', compiler_sha256: hash(fs.readFileSync(__filename)), shell_audit: 'pale380-shell-audit/1' };
   save(marker, build);
   fs.renameSync(draft, out);
   console.log('LifePack manuscript task compiled at ' + out);
