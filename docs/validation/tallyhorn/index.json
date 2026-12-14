@@ -506,7 +506,7 @@
    "the default season of tallyhorn.league.get and tallyhorn.teams.get follows the clock",
    "revision of 2026-12-14: team_records on every game read (each team's regular-season record as of the game), shown on Scores and the game page",
    "revision of 2026-12-14: the injury field on tallyhorn.players.search (each player's latest injury update), so the Injuries page reads the report in one call",
-   "revision of 2026-12-14: a full synthetic injury report of 2,400 updates in the evaluation dataset, beyond the proposal's \"about 120\", as the re-review asked",
+   "revision of 2026-12-14: a full synthetic injury report of 1,610 updates (each injury one spell of its status changes) in the evaluation dataset, beyond the proposal's \"about 120\", as the re-review asked",
    "revision of 2026-12-14: the compact seed form leaves out a game's team IDs, home venue and a final's period 4, and writes injury updates as arrays",
    "revision of 2026-12-14: a footer with the Picture credits link on every page"
   ]
@@ -569,7 +569,7 @@
    "answers": [
     "https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/255#issuecomment-7690551072"
    ],
-   "note": "re-review of 2026-12-14 (Small fixes): records as of the game (team_records on every game read; Scores and the game page; opening night of 2025-26 shows the Thunder 1-0 and the Rockets 0-1); a full synthetic injury report (no limit of three; 2,400 synthetic updates, 59 players on 26 teams at the clock, 19 teams listing two or more); players.search gives each player's latest injury update; a Picture credits footer on every page; qualitative layout labels under one rule; the injuries pair measured at the dataset clock; no invented or stand-in wording on pages; the compact seed form extended (team IDs, home venue, a final's period 4, injury updates as arrays)",
+   "note": "re-review of 2026-12-14 (Small fixes): records as of the game (team_records on every game read; Scores and the game page; opening night of 2025-26 shows the Thunder 1-0 and the Rockets 0-1); a full synthetic injury report (no limit of three; 2,400 synthetic updates, 59 players on 26 teams at the clock, 19 teams listing two or more); players.search gives each player's latest injury update; a Picture credits footer on every page; qualitative layout labels under one rule; the injuries pair measured at the dataset clock; no invented or stand-in wording on pages; the compact seed form extended (team IDs, home venue, a final's period 4, injury updates as arrays); historical: superseded on the same day by 832ff9e, whose injury report records each injury as one spell of status changes",
    "checks": {
     "npm_test": "105/105 on Node v22.23.5 (business 49, clock-rule 46, dataset 10), in the tree and in a git archive of the commit",
     "generated_files": "byte-identical rebuild in a git archive of the commit",
@@ -581,6 +581,34 @@
     "pictures": "ok: 30 club pictures, 769,563 bytes",
     "browser": "passed, 141 checks over 105 steps in 26 sequences, installed Google Chrome 158.0.8127.108, Playwright 1.56.1, Node v22.23.5, on the package commit (evidence/report.json)",
     "layout": "desktop 0.79 over 13 pairs, every pair at or above 0.50, scoreboard and player qualitative; phone 0.57, no pair qualitative (the committed layout README labels phone game qualitative in error: ESPN's phone box score's counted picture is the arena photograph, which Tallyhorn shows too); Tallyhorn's side measured on 2026-12-14 at the dataset clock (apps/tallyhorn/evidence/layout/)"
+   },
+   "not_regenerated": [
+    "base-runtime.json",
+    "reference-suite.node22.json",
+    "the Node 18 runs"
+   ],
+   "superseded_by": "832ff9e4813497dfbf156b16ddcb32b161af6217"
+  },
+  {
+   "date": "2026-12-14",
+   "package": "832ff9e4813497dfbf156b16ddcb32b161af6217",
+   "package_sha256": "8e5183f132664b6a6881599b2ee567962d9cadaf4b42cb87f509c73eccecbda8",
+   "package_git_tree": "6e02531b29557f21bc0f8e050f527954d67705a2",
+   "answers": [
+    "https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/255#issuecomment-7690551072"
+   ],
+   "note": "second package of the revision of 2026-12-14, on top of 0c07e5f: each injury is one spell of its status changes (at most three updates, no repeats), 1,610 synthetic updates in 717 spells against the proposal's \"about 120\", as the re-review asked for a realistic report; 59 players on 28 teams at the clock, 20 teams listing two or more; real records the majority again (Ines 52.8%, Noa 60.6%), with the share by kind and month in the coverage report; the layout README no longer labels the phone game pair qualitative; the nine pairs whose page text changed measured again; the browser test pauses the page's idle re-reads while it reads players.get one by one; the README documents the revision's decisions",
+   "checks": {
+    "npm_test": "105/105 on Node v22.23.5 (business 49, clock-rule 46, dataset 10), in the tree and in a git archive of the commit",
+    "generated_files": "byte-identical rebuild in a git archive of the commit",
+    "public_verifier": "passed, 52 checks (public-runtime.node22.json)",
+    "walkthrough": "passed, 91 checks, 85 calls (mcp-walkthrough.node22.json)",
+    "dataset_demo": "passed, 102 checks, load request 1,802,551 bytes; seeds 1,791,179 (Ines) and 1,654,709 (Noa) bytes compact, under the 1,950,000-byte test (dataset-demo.node22.json)",
+    "coverage": "553 distinct dates in 24 of 24 months; 2,715 of 5,143 dated records real or mixed (52.8%; 74.3% at 17fe86c, 45.7% at 0c07e5f); 2,715 of 4,326 of the public kinds (62.8%); Noa 60.6% (coverage.json)",
+    "realism": "no problems on either seed",
+    "pictures": "ok: 30 club pictures, 769,563 bytes",
+    "browser": "passed, 141 checks over 105 steps in 26 sequences, installed Google Chrome 158.0.8127.108, Playwright 1.56.1, Node v22.23.5, on the package commit (evidence/report.json)",
+    "layout": "desktop 0.79 over 13 pairs, every pair at or above 0.50, scoreboard and player qualitative; phone 0.57, no pair qualitative; Tallyhorn's side measured on 2026-12-14 at the dataset clock (apps/tallyhorn/evidence/layout/)"
    },
    "not_regenerated": [
     "base-runtime.json",

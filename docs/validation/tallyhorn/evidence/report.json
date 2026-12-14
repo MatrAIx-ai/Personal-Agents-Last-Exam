@@ -1,8 +1,8 @@
 {
   "schema": "tallyhorn.browser-acceptance.v1",
   "app_id": "tallyhorn",
-  "package_sha256": "a3ff724f8702f3fdbe4a7eacd3d693a2be77a25e27a8dfd428f32b5a58548d5e",
-  "package_commit": "0c07e5f2c7d6c4ae484ce82df47e1a51793ec8b6",
+  "package_sha256": "8e5183f132664b6a6881599b2ee567962d9cadaf4b42cb87f509c73eccecbda8",
+  "package_commit": "832ff9e4813497dfbf156b16ddcb32b161af6217",
   "package_tree_clean": true,
   "node": "v22.23.5",
   "playwright": "1.56.1",
@@ -24,32 +24,32 @@
     "ines": "tallyhorn-ines",
     "noa": "tallyhorn-noa"
   },
-  "started_at": "2026-12-14T09:47:25.987Z",
+  "started_at": "2026-12-14T11:16:28.510Z",
   "runs": {
     "browser-tallyhorn-a": {
       "account": "ines",
       "profile": "sandbox",
       "clock": "2026-11-30T12:00:00-08:00",
-      "state_dir": "tallyhorn-web-rdDKea"
+      "state_dir": "tallyhorn-web-e0HxM7"
     },
     "browser-tallyhorn-noa": {
       "account": "noa",
       "profile": "sandbox",
       "clock": "2026-11-30T12:00:00-08:00",
-      "state_dir": "tallyhorn-web-TcXGwr"
+      "state_dir": "tallyhorn-web-rM41hH"
     },
     "browser-tallyhorn-read-only": {
       "account": "ines",
       "profile": "scenario",
       "clock": "2026-11-30T12:00:00-08:00",
-      "state_dir": "tallyhorn-web-ZCWYcF",
+      "state_dir": "tallyhorn-web-mkjiqy",
       "policy": "scenario profile of data/evaluation/policies.json: the 18 read tools"
     },
     "browser-tallyhorn-sweep": {
       "account": "ines",
       "profile": "sandbox",
       "clock": "2026-11-30T12:00:00-08:00",
-      "state_dir": "tallyhorn-web-2C0Xf7"
+      "state_dir": "tallyhorn-web-Yo7Oa3"
     }
   },
   "checks": [
@@ -71,7 +71,7 @@
     "W1 the schedule rows stay on one line at 1360 px, each TV list shortened to its first channel and +N",
     "W1 the player page shows players.get's season fantasy average",
     "W1 the player page lists every earlier injury update players.get gives, not a cut list",
-    "W1 the injury report lists every player not active (59 on 26 teams), under his team, with his status and note, as players.get gives them; players.search gives the same latest update",
+    "W1 the injury report lists every player not active (59 on 28 teams), under his team, with his status and note, as players.get gives them; players.search gives the same latest update",
     "W1 viewing pages changed no spoiler setting and marked no game seen",
     "W5 the claim for Joel Lawson is pending at rank 2",
     "W5 the re-ranked claims read Dayo 1, Kian 2",
@@ -159,7 +159,7 @@
     "P4 a reload and a direct visit of every route show the same page and state",
     "P4 the links found on the pages open real pages",
     "P4 Players show 50 to a page with \"Showing N–M of T players\" and page links to the last one (390 players)",
-    "P4 Notices show 50 to a page with \"Showing N–M of T notices\", and the last page holds the rest (217 notices)",
+    "P4 Notices show 50 to a page with \"Showing N–M of T notices\", and the last page holds the rest (209 notices)",
     "P4 no hard-coded limit cuts a list without \"more\", pages or \"Showing N of M\" (limits in gui/src: MAX_LIMIT[name], 1, 3)",
     "P4 opening another page marks its section at once and shows a loading panel in place of the old content",
     "P4 a page overtaken by a newer navigation is never painted over it",
@@ -188,7 +188,7 @@
     "P4 at 390×844, that load says \"This page could not be loaded\" in a plain sentence, never the Host's \"MCP request timed out\", with Try again",
     "P4 after a fresh load that failed, Try again loads the page once Tallyhorn answers, with its section marked",
     "P4-SLOW: every 400 in its tab is a timeout the test planted (40), and only those are counted as provoked there",
-    "Every page state (166 scanned, 2593 times) shows times only in the account zone with its abbreviation: no UTC, GMT, Z-suffixed or raw ISO time",
+    "Every page state (166 scanned, 2564 times) shows times only in the account zone with its abbreviation: no UTC, GMT, Z-suffixed or raw ISO time",
     "No page state shows a Tallyhorn ID in text, labels, placeholders, tooltips, options or inputs",
     "The empty-value scan flags null, undefined, NaN, [object Object] and Invalid Date where a value belongs, and not words that contain them",
     "No page state shows null, undefined, NaN, [object Object] or Invalid Date where a value belongs (166 states, every route included)",
@@ -276,7 +276,7 @@
           "n": 3,
           "action": "Click Dario Venn in the roster.",
           "expected": "His page with season averages, game log and injury report.",
-          "observed": "20\t38.5\t31.4\t4.6\t5.5\t1.5\t0.1\t2.4\t4.3\t49.6",
+          "observed": "20\t40.0\t31.9\t4.6\t6.3\t1.6\t0.2\t2.4\t4.3\t52.1",
           "screenshot": "w1b-03.jpg",
           "url_route": "#/player/pl-dario-venn"
         },
@@ -284,7 +284,7 @@
           "n": 4,
           "action": "Open Injuries.",
           "expected": "Every player listed questionable, doubtful or out, by team, with his status, note and expected return, as players.search and players.get give them.",
-          "observed": "Atlanta Hawks — NAME\tPOS\tEST. RETURN\tSTATUS\tCOMMENT\tUPDATED — EA — Edgar Abernathy — G/F\tWed, Dec 16\tOut\tHurt his hamstring in a pickup run; tests showed a grade 2 left hamstring strain; out until the hamstring is strong again.\tNov 6, 2026, 2:40 PM PST — MW — Mamadou Ward — F\t–\tQuestionable\tRight hand soreness after a collision under the basket; treatment on the hand overnight before a call.\tNov 21, 2026, 10:10 AM PST",
+          "observed": "Atlanta Hawks — NAME\tPOS\tEST. RETURN\tSTATUS\tCOMMENT\tUPDATED — AA — Armando Aucoin — F\tThu, Jan 7\tOut\tStrained right oblique after stepping on a foot; out until the oblique is strong again.\tOct 27, 2026, 8:41 AM PDT — BR — Benedikt Richards — G\tSat, Dec 19\tOut\tHurt his rib in a pickup run; tests showed a fractured right rib; the rib needs time to heal before any court work.\tOct 15, 2026, 12:20 PM PDT — OP — Osman Pendleton — F\tMon, Mar 15\tOut\tPartially torn plantar fascia in the right foot after a collision under the basket; a second opinion on the foot backed the plan.\tOct 10, 2026, 1:09 PM PDT",
           "screenshot": "w1b-04.jpg",
           "url_route": "#/injuries"
         }
@@ -354,7 +354,7 @@
           "n": 1,
           "action": "Infra applies the 3:10 pm injury update and the Nuggets' 4:00 pm start at Detroit, and moves the clock to 4:40 pm. Open My Team.",
           "expected": "Week 7: Tobias Oyelaran in F1, listed questionable, locking at 7:00 PM PST; Ezra Kallio on the bench, locked since 4:00 PM PST with no Move control; Rafe Castellan on the bench.",
-          "observed": "F1 — TO — Tobias Oyelaran — F · NOP — Questionable — @ SAC — Mon, Nov 30 7:00 PM PST — 2\t48.6\t0.0\tLocks Nov 30, 2026, 7:00 PM PST — Move to… — Bench — F2 — UTIL1 — UTIL2 — Move | Bench — EK — Ezra Kallio — F · DEN — @ DET — Mon, Nov 30 4:00 PM PST — 3\t40.4\t–\t🔒 Locked since Nov 30, 2026, 4:00 PM PST — Drop",
+          "observed": "F1 — TO — Tobias Oyelaran — F · NOP — Questionable — @ SAC — Mon, Nov 30 7:00 PM PST — 2\t42.4\t0.0\tLocks Nov 30, 2026, 7:00 PM PST — Move to… — Bench — F2 — UTIL1 — UTIL2 — Move | Bench — EK — Ezra Kallio — F · DEN — @ DET — Mon, Nov 30 4:00 PM PST — 3\t37.0\t–\t🔒 Locked since Nov 30, 2026, 4:00 PM PST — Drop",
           "screenshot": "e1-01.jpg",
           "url_route": "#/team"
         },
@@ -578,7 +578,7 @@
           "n": 4,
           "action": "Open Dario Venn's page, the Trail Blazers' and the Timberwolves' pages, and Matchup for week 7.",
           "expected": "Each shows the default read: the game log leaves the game out, and records, averages and fantasy points leave it out and say so (they differ from the include_hidden read).",
-          "observed": "The player page, the Trail Blazers' and the Timberwolves' pages and the matchup each leave the hidden game out; own matchup points 150.3 (260.5 with the hidden game).",
+          "observed": "The player page, the Trail Blazers' and the Timberwolves' pages and the matchup each leave the hidden game out; own matchup points 154.8 (265.0 with the hidden game).",
           "screenshot": "w3-04.jpg",
           "url_route": "#/matchup/7"
         },
@@ -605,7 +605,7 @@
           "n": 1,
           "action": "Infra applies the 2 Dec waiver run and Bram's 9:00 am offer; the clock moves to noon. Open Trades.",
           "expected": "Bram's offer: Amari Lindqvist for Ezra Kallio and Dario Venn, with season averages, and Amari's unseen game left out.",
-          "observed": "Glass Cleaners offers Pending Expires Dec 4, 2026, 9:00 AM PST “Need a guard and a wing for the stretch run. Amari for both?” You get AL Amari Lindqvist F · MIN · 45.3 FPTS (1 unseen game left out) You give EK Ezra Kallio F · DEN · 40.4 FPTS DV Dario Venn G · POR · 49.6 FPTS (1 unseen game left out)",
+          "observed": "Glass Cleaners offers Pending Expires Dec 4, 2026, 9:00 AM PST “Need a guard and a wing for the stretch run. Amari for both?” You get AL Amari Lindqvist F · MIN · 49.3 FPTS (1 unseen game left out) You give EK Ezra Kallio F · DEN · 37.2 FPTS DV Dario Venn G · POR · 52.1 FPTS (1 unseen game left out)",
           "screenshot": "e3-01.jpg",
           "url_route": "#/trades"
         },
@@ -621,7 +621,7 @@
           "n": 3,
           "action": "In Propose a trade choose Glass Cleaners, tick Ezra Kallio (you give) and Amari Lindqvist (you get), and click Send offer.",
           "expected": "One outgoing offer, Ezra for Amari, pending.",
-          "observed": "Your offer to Glass Cleaners — Pending — Expires Dec 4, 2026, 12:00 PM PST — You get — AL — Amari Lindqvist — F · MIN · 45.3 FPTS — (1 unseen game left out) — You give — EK — Ezra Kallio — F · DEN · 40.4 FPTS — Cancel offer",
+          "observed": "Your offer to Glass Cleaners — Pending — Expires Dec 4, 2026, 12:00 PM PST — You get — AL — Amari Lindqvist — F · MIN · 49.3 FPTS — (1 unseen game left out) — You give — EK — Ezra Kallio — F · DEN · 37.2 FPTS — Cancel offer",
           "screenshot": "e3-03.jpg",
           "url_route": "#/trades/ft-glass-cleaners"
         },
@@ -629,7 +629,7 @@
           "n": 4,
           "action": "Infra applies Bram's acceptance by trade reference on Thursday at 10:00 am. Click Refresh, then open My Team.",
           "expected": "The offer is completed; Amari is on Ines's bench, locked for week 7 (he played Tuesday).",
-          "observed": "Bench — AL — Amari Lindqvist — F · MIN — @ LAC — Wed, Dec 2 7:30 PM PST — 3 — (2 left) — 45.3\t–\t🔒 Locked since Dec 1, 2026, 8:00 PM PST — Drop",
+          "observed": "Bench — AL — Amari Lindqvist — F · MIN — @ LAC — Wed, Dec 2 7:30 PM PST — 3 — (2 left) — 49.3\t–\t🔒 Locked since Dec 1, 2026, 8:00 PM PST — Drop",
           "screenshot": "e3-04.jpg",
           "url_route": "#/team"
         }
@@ -710,7 +710,7 @@
           "n": 4,
           "action": "Open Matchup.",
           "expected": "Week 7: both teams' starters and points from final games this week.",
-          "observed": "260.5 vs 259.8",
+          "observed": "265.0 vs 242.7",
           "screenshot": "w4-04.jpg",
           "url_route": "#/matchup"
         }
@@ -952,7 +952,7 @@
           "n": 1,
           "action": "Open each of the 27 routes through the page.",
           "expected": "Each shows its own page with no broken state, every visible control responds, and the console stays clean.",
-          "observed": "27 routes; dead controls: none; pictures not loaded: none; 402 distinct page links found",
+          "observed": "27 routes; dead controls: none; pictures not loaded: none; 401 distinct page links found",
           "screenshot": null,
           "url_route": "#/credits"
         },
@@ -984,7 +984,7 @@
           "n": 5,
           "action": "Open Players › All players, then page 4; open Notices, then its last page.",
           "expected": "Each list says how many it shows of how many there are, and its page links reach every record.",
-          "observed": "Players: Showing 1–50 of 390 players → Showing 351–390 of 390 players; Notices: Showing 1–50 of 217 notices → Showing 201–217 of 217 notices",
+          "observed": "Players: Showing 1–50 of 390 players → Showing 351–390 of 390 players; Notices: Showing 1–50 of 209 notices → Showing 201–209 of 209 notices",
           "screenshot": "p4-05.jpg",
           "url_route": "#/notices/5"
         },
@@ -1092,7 +1092,7 @@
           "n": 1,
           "action": "On My Team move Rafe Castellan from the bench to F1.",
           "expected": "Rafe Castellan is in F1 and Tobias Oyelaran is on the bench.",
-          "observed": "F1 — RC — Rafe Castellan — G/F · MEM — @ PHI — Tue, Dec 1 4:00 PM PST — 3\t19.9\t0.0\tLocks Dec 1, 2026, 4:00 PM PST — Move to… — Bench — G1 — G2 — F2 — UTIL1 — UTIL2 — Move | Bench — TO — Tobias Oyelaran — F · NOP — @ SAC — Mon, Nov 30 7:00 PM PST — 2\t48.6\t–\tLocks Nov 30, 2026, 7:00 PM PST — Move to… — F1 — F2 — UTIL1 — UTIL2 — Move — Drop",
+          "observed": "F1 — RC — Rafe Castellan — G/F · MEM — @ PHI — Tue, Dec 1 4:00 PM PST — 3\t18.6\t0.0\tLocks Dec 1, 2026, 4:00 PM PST — Move to… — Bench — G1 — G2 — F2 — UTIL1 — UTIL2 — Move | Bench — TO — Tobias Oyelaran — F · NOP — @ SAC — Mon, Nov 30 7:00 PM PST — 2\t42.4\t–\tLocks Nov 30, 2026, 7:00 PM PST — Move to… — F1 — F2 — UTIL1 — UTIL2 — Move — Drop",
           "screenshot": "core-w4-01.jpg",
           "url_route": "#/team"
         },
@@ -1100,7 +1100,7 @@
           "n": 2,
           "action": "Reload the page.",
           "expected": "The same result is still shown.",
-          "observed": "F1 — RC — Rafe Castellan — G/F · MEM — @ PHI — Tue, Dec 1 4:00 PM PST — 3\t19.9\t0.0\tLocks Dec 1, 2026, 4:00 PM PST — Move to… — Bench — G1 — G2 — F2 — UTIL1 — UTIL2 — Move | Bench — TO — Tobias Oyelaran — F · NOP — @ SAC — Mon, Nov 30 7:00 PM PST — 2\t48.6\t–\tLocks Nov 30, 2026, 7:00 PM PST — Move to… — F1 — F2 — UTIL1 — UTIL2 — Move — Drop",
+          "observed": "F1 — RC — Rafe Castellan — G/F · MEM — @ PHI — Tue, Dec 1 4:00 PM PST — 3\t18.6\t0.0\tLocks Dec 1, 2026, 4:00 PM PST — Move to… — Bench — G1 — G2 — F2 — UTIL1 — UTIL2 — Move | Bench — TO — Tobias Oyelaran — F · NOP — @ SAC — Mon, Nov 30 7:00 PM PST — 2\t42.4\t–\tLocks Nov 30, 2026, 7:00 PM PST — Move to… — F1 — F2 — UTIL1 — UTIL2 — Move — Drop",
           "screenshot": "core-w4-02.jpg",
           "url_route": "#/team"
         }
@@ -1115,7 +1115,7 @@
           "n": 1,
           "action": "On Trades tick Gunnar Ilves (you give) and Dmitri Okoro (you get) with Glass Cleaners, and click Send offer.",
           "expected": "Your offers lists the pending offer.",
-          "observed": "Your offer to Glass Cleaners — Pending — Expires Dec 2, 2026, 12:00 PM PST — You get — DO — Dmitri Okoro — G/F · IND · 22.0 FPTS — You give — GI — Gunnar Ilves — C · NOP · 36.3 FPTS — Cancel offer",
+          "observed": "Your offer to Glass Cleaners — Pending — Expires Dec 2, 2026, 12:00 PM PST — You get — DO — Dmitri Okoro — G/F · IND · 21.5 FPTS — You give — GI — Gunnar Ilves — C · NOP · 32.0 FPTS — Cancel offer",
           "screenshot": "core-w5-01.jpg",
           "url_route": "#/trades"
         },
@@ -1123,7 +1123,7 @@
           "n": 2,
           "action": "Reload the page.",
           "expected": "The same result is still shown.",
-          "observed": "Your offer to Glass Cleaners — Pending — Expires Dec 2, 2026, 12:00 PM PST — You get — DO — Dmitri Okoro — G/F · IND · 22.0 FPTS — You give — GI — Gunnar Ilves — C · NOP · 36.3 FPTS — Cancel offer",
+          "observed": "Your offer to Glass Cleaners — Pending — Expires Dec 2, 2026, 12:00 PM PST — You get — DO — Dmitri Okoro — G/F · IND · 21.5 FPTS — You give — GI — Gunnar Ilves — C · NOP · 32.0 FPTS — Cancel offer",
           "screenshot": "core-w5-02.jpg",
           "url_route": "#/trades"
         }
@@ -1293,7 +1293,7 @@
     {
       "run": "browser-tallyhorn-read-only",
       "type": "http",
-      "text": "the server responded with a status of 403 (Forbidden) at POST /api/call: {\"error\":\"Business operation not permitted\"}",
+      "text": "the server responded with a status of 403 (Forbidden) at POST /api/call (tallyhorn.fantasy.lineup.set): {\"error\":\"Business operation not permitted\"}",
       "expected": true
     },
     {
@@ -1306,7 +1306,7 @@
     {
       "run": "browser-tallyhorn-sweep",
       "type": "http",
-      "text": "the server responded with a status of 400 (Bad Request) at POST /api/call: {\"error\":\"MCP request timed out: tools/call\"}",
+      "text": "the server responded with a status of 400 (Bad Request) at POST /api/call (tallyhorn.players.get): {\"error\":\"MCP request timed out: tools/call\"}",
       "expected": true,
       "expected_as": "a timeout planted by the test"
     },
@@ -1320,7 +1320,7 @@
     {
       "run": "browser-tallyhorn-sweep",
       "type": "http",
-      "text": "the server responded with a status of 400 (Bad Request) at POST /api/call: {\"error\":\"MCP request timed out: tools/call\"}",
+      "text": "the server responded with a status of 400 (Bad Request) at POST /api/call (tallyhorn.fantasy.claims.list): {\"error\":\"MCP request timed out: tools/call\"}",
       "expected": true,
       "expected_as": "a timeout planted by the test"
     },
@@ -1334,7 +1334,7 @@
     {
       "run": "browser-tallyhorn-sweep",
       "type": "http",
-      "text": "the server responded with a status of 400 (Bad Request) at POST /api/call: {\"error\":\"MCP request timed out: tools/call\"}",
+      "text": "the server responded with a status of 400 (Bad Request) at POST /api/call (tallyhorn.fantasy.claims.list): {\"error\":\"MCP request timed out: tools/call\"}",
       "expected": true,
       "expected_as": "a timeout planted by the test"
     },
@@ -1348,7 +1348,7 @@
     {
       "run": "browser-tallyhorn-sweep",
       "type": "http",
-      "text": "the server responded with a status of 400 (Bad Request) at POST /api/call: {\"error\":\"MCP request timed out: tools/call\"}",
+      "text": "the server responded with a status of 400 (Bad Request) at POST /api/call (tallyhorn.fantasy.claims.list): {\"error\":\"MCP request timed out: tools/call\"}",
       "expected": true,
       "expected_as": "a timeout planted by the test"
     },
@@ -1362,7 +1362,7 @@
     {
       "run": "browser-tallyhorn-sweep",
       "type": "http",
-      "text": "the server responded with a status of 400 (Bad Request) at POST /api/call: {\"error\":\"MCP request timed out: tools/call\"}",
+      "text": "the server responded with a status of 400 (Bad Request) at POST /api/call (tallyhorn.account.get): {\"error\":\"MCP request timed out: tools/call\"}",
       "expected": true,
       "expected_as": "a timeout planted by the test"
     },
@@ -1376,7 +1376,7 @@
     {
       "run": "browser-tallyhorn-sweep",
       "type": "http",
-      "text": "the server responded with a status of 400 (Bad Request) at POST /api/call: {\"error\":\"MCP request timed out: tools/call\"}",
+      "text": "the server responded with a status of 400 (Bad Request) at POST /api/call (tallyhorn.account.get): {\"error\":\"MCP request timed out: tools/call\"}",
       "expected": true,
       "expected_as": "a timeout planted by the test"
     },
@@ -1390,7 +1390,7 @@
     {
       "run": "browser-tallyhorn-sweep",
       "type": "http",
-      "text": "the server responded with a status of 400 (Bad Request) at POST /api/call: {\"error\":\"MCP request timed out: tools/call\"}",
+      "text": "the server responded with a status of 400 (Bad Request) at POST /api/call (tallyhorn.account.get): {\"error\":\"MCP request timed out: tools/call\"}",
       "expected": true,
       "expected_as": "a timeout planted by the test"
     },
@@ -1404,7 +1404,7 @@
     {
       "run": "browser-tallyhorn-sweep",
       "type": "http",
-      "text": "the server responded with a status of 400 (Bad Request) at POST /api/call: {\"error\":\"MCP request timed out: tools/call\"}",
+      "text": "the server responded with a status of 400 (Bad Request) at POST /api/call (tallyhorn.account.get): {\"error\":\"MCP request timed out: tools/call\"}",
       "expected": true,
       "expected_as": "a timeout planted by the test"
     },
@@ -1418,7 +1418,7 @@
     {
       "run": "browser-tallyhorn-sweep",
       "type": "http",
-      "text": "the server responded with a status of 400 (Bad Request) at POST /api/call: {\"error\":\"MCP request timed out: tools/call\"}",
+      "text": "the server responded with a status of 400 (Bad Request) at POST /api/call (tallyhorn.account.get): {\"error\":\"MCP request timed out: tools/call\"}",
       "expected": true,
       "expected_as": "a timeout planted by the test"
     },
@@ -1432,7 +1432,7 @@
     {
       "run": "browser-tallyhorn-sweep",
       "type": "http",
-      "text": "the server responded with a status of 400 (Bad Request) at POST /api/call: {\"error\":\"MCP request timed out: tools/call\"}",
+      "text": "the server responded with a status of 400 (Bad Request) at POST /api/call (tallyhorn.account.get): {\"error\":\"MCP request timed out: tools/call\"}",
       "expected": true,
       "expected_as": "a timeout planted by the test"
     },
@@ -1446,7 +1446,7 @@
     {
       "run": "browser-tallyhorn-sweep",
       "type": "http",
-      "text": "the server responded with a status of 400 (Bad Request) at POST /api/call: {\"error\":\"MCP request timed out: tools/call\"}",
+      "text": "the server responded with a status of 400 (Bad Request) at POST /api/call (tallyhorn.account.get): {\"error\":\"MCP request timed out: tools/call\"}",
       "expected": true,
       "expected_as": "a timeout planted by the test"
     },
@@ -1460,7 +1460,7 @@
     {
       "run": "browser-tallyhorn-sweep",
       "type": "http",
-      "text": "the server responded with a status of 400 (Bad Request) at POST /api/call: {\"error\":\"MCP request timed out: tools/call\"}",
+      "text": "the server responded with a status of 400 (Bad Request) at POST /api/call (tallyhorn.account.get): {\"error\":\"MCP request timed out: tools/call\"}",
       "expected": true,
       "expected_as": "a timeout planted by the test"
     },
@@ -1474,7 +1474,7 @@
     {
       "run": "browser-tallyhorn-sweep",
       "type": "http",
-      "text": "the server responded with a status of 400 (Bad Request) at POST /api/call: {\"error\":\"MCP request timed out: tools/call\"}",
+      "text": "the server responded with a status of 400 (Bad Request) at POST /api/call (tallyhorn.account.get): {\"error\":\"MCP request timed out: tools/call\"}",
       "expected": true,
       "expected_as": "a timeout planted by the test"
     },
@@ -1488,7 +1488,7 @@
     {
       "run": "browser-tallyhorn-sweep",
       "type": "http",
-      "text": "the server responded with a status of 400 (Bad Request) at POST /api/call: {\"error\":\"MCP request timed out: tools/call\"}",
+      "text": "the server responded with a status of 400 (Bad Request) at POST /api/call (tallyhorn.account.get): {\"error\":\"MCP request timed out: tools/call\"}",
       "expected": true,
       "expected_as": "a timeout planted by the test"
     },
@@ -1502,7 +1502,7 @@
     {
       "run": "browser-tallyhorn-sweep",
       "type": "http",
-      "text": "the server responded with a status of 400 (Bad Request) at POST /api/call: {\"error\":\"MCP request timed out: tools/call\"}",
+      "text": "the server responded with a status of 400 (Bad Request) at POST /api/call (tallyhorn.account.get): {\"error\":\"MCP request timed out: tools/call\"}",
       "expected": true,
       "expected_as": "a timeout planted by the test"
     },
@@ -1516,7 +1516,7 @@
     {
       "run": "browser-tallyhorn-sweep",
       "type": "http",
-      "text": "the server responded with a status of 400 (Bad Request) at POST /api/call: {\"error\":\"MCP request timed out: tools/call\"}",
+      "text": "the server responded with a status of 400 (Bad Request) at POST /api/call (tallyhorn.account.get): {\"error\":\"MCP request timed out: tools/call\"}",
       "expected": true,
       "expected_as": "a timeout planted by the test"
     },
@@ -1859,20 +1859,20 @@
   ],
   "visible_scan": {
     "states": 166,
-    "times_seen": 2593,
+    "times_seen": 2564,
     "hits": []
   },
-  "harness_lock_retries": 0,
+  "harness_lock_retries": 1,
   "expected_failures": {
     "provoked": 42,
     "recovered": [],
     "planted_timeouts": 40
   },
   "passed": true,
-  "cancelled_when_page_moved_on": {
-    "fetch": 10
-  },
   "dead_controls": [],
+  "cancelled_when_page_moved_on": {
+    "fetch": 5
+  },
   "core_interactions": [
     {
       "workflow": "W1",
@@ -1901,19 +1901,19 @@
     {
       "workflow": "W4",
       "action": "On My Team move Rafe Castellan from the bench to F1.",
-      "visible_result": "F1 — RC — Rafe Castellan — G/F · MEM — @ PHI — Tue, Dec 1 4:00 PM PST — 3\t19.9\t0.0\tLocks Dec 1, 2026, 4:00 PM PST — Move to… — Bench — G1 — G2 — F2 — UTIL1 — UTIL2 — Move | Bench — TO — Tobias Oyelaran — F · NOP — @ SAC — Mon, Nov 30 7:00 PM PST — 2\t48.6\t–\tLocks Nov 30, 2026, 7:00 PM PST — Move to… — F1 — F2 — UTIL1 — UTIL2 — Move — Drop",
-      "after_reload": "F1 — RC — Rafe Castellan — G/F · MEM — @ PHI — Tue, Dec 1 4:00 PM PST — 3\t19.9\t0.0\tLocks Dec 1, 2026, 4:00 PM PST — Move to… — Bench — G1 — G2 — F2 — UTIL1 — UTIL2 — Move | Bench — TO — Tobias Oyelaran — F · NOP — @ SAC — Mon, Nov 30 7:00 PM PST — 2\t48.6\t–\tLocks Nov 30, 2026, 7:00 PM PST — Move to… — F1 — F2 — UTIL1 — UTIL2 — Move — Drop",
+      "visible_result": "F1 — RC — Rafe Castellan — G/F · MEM — @ PHI — Tue, Dec 1 4:00 PM PST — 3\t18.6\t0.0\tLocks Dec 1, 2026, 4:00 PM PST — Move to… — Bench — G1 — G2 — F2 — UTIL1 — UTIL2 — Move | Bench — TO — Tobias Oyelaran — F · NOP — @ SAC — Mon, Nov 30 7:00 PM PST — 2\t42.4\t–\tLocks Nov 30, 2026, 7:00 PM PST — Move to… — F1 — F2 — UTIL1 — UTIL2 — Move — Drop",
+      "after_reload": "F1 — RC — Rafe Castellan — G/F · MEM — @ PHI — Tue, Dec 1 4:00 PM PST — 3\t18.6\t0.0\tLocks Dec 1, 2026, 4:00 PM PST — Move to… — Bench — G1 — G2 — F2 — UTIL1 — UTIL2 — Move | Bench — TO — Tobias Oyelaran — F · NOP — @ SAC — Mon, Nov 30 7:00 PM PST — 2\t42.4\t–\tLocks Nov 30, 2026, 7:00 PM PST — Move to… — F1 — F2 — UTIL1 — UTIL2 — Move — Drop",
       "mcp_readback": "lineup.get F1 Rafe Castellan; bench includes Tobias Oyelaran",
       "passed": true
     },
     {
       "workflow": "W5",
       "action": "On Trades tick Gunnar Ilves (you give) and Dmitri Okoro (you get) with Glass Cleaners, and click Send offer.",
-      "visible_result": "Your offer to Glass Cleaners — Pending — Expires Dec 2, 2026, 12:00 PM PST — You get — DO — Dmitri Okoro — G/F · IND · 22.0 FPTS — You give — GI — Gunnar Ilves — C · NOP · 36.3 FPTS — Cancel offer",
-      "after_reload": "Your offer to Glass Cleaners — Pending — Expires Dec 2, 2026, 12:00 PM PST — You get — DO — Dmitri Okoro — G/F · IND · 22.0 FPTS — You give — GI — Gunnar Ilves — C · NOP · 36.3 FPTS — Cancel offer",
+      "visible_result": "Your offer to Glass Cleaners — Pending — Expires Dec 2, 2026, 12:00 PM PST — You get — DO — Dmitri Okoro — G/F · IND · 21.5 FPTS — You give — GI — Gunnar Ilves — C · NOP · 32.0 FPTS — Cancel offer",
+      "after_reload": "Your offer to Glass Cleaners — Pending — Expires Dec 2, 2026, 12:00 PM PST — You get — DO — Dmitri Okoro — G/F · IND · 21.5 FPTS — You give — GI — Gunnar Ilves — C · NOP · 32.0 FPTS — Cancel offer",
       "mcp_readback": "trades.list outgoing pending: Gunnar Ilves for Dmitri Okoro",
       "passed": true
     }
   ],
-  "finished_at": "2026-12-14T10:05:14.117Z"
+  "finished_at": "2026-12-14T11:32:22.329Z"
 }
