@@ -1,7 +1,7 @@
 [
   {
     "name": "tallyhorn.league.get",
-    "description": "Read the league (name, time zone, seasons) and its standings for a season (by default the season at the clock: the latest regular season begun, which current_season_id names): wins, losses, win percentage, home and away records, streak and games behind, ranked by win percentage (ties by team name). Records count final games only and leave out hidden games, reporting how many each team left out; include_hidden counts them. A game is hidden when spoiler mode is on for either team, the game started at or after the setting's since, it is in_progress or final, and the account has not marked it seen.",
+    "description": "Read the league (name, time zone, seasons) and its standings for a season (by default the season at the clock: the latest regular season begun, which current_season_id names): wins, losses, win percentage, home and away records, streak and games behind, ranked by win percentage (ties by wins, then fewer losses, then team name). Records count final games only and leave out hidden games, reporting how many each team left out; include_hidden counts them. as_of gives the standings as they stood at the end of that day, counting only the games that started on or before it; by default, all of the season's final games. Dates are calendar days in the account's time zone. A game is hidden when spoiler mode is on for either team, the game started at or after the setting's since, it is in_progress or final, and the account has not marked it seen.",
     "read_only": true,
     "scope": "tallyhorn.league.get",
     "resource_target": "current account",
@@ -11,6 +11,10 @@
         "season_id": {
           "type": "string",
           "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+        },
+        "as_of": {
+          "type": "string",
+          "pattern": "^\\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\\d|3[01])$"
         },
         "include_hidden": {
           "type": "boolean"

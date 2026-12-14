@@ -16,11 +16,12 @@ const MAX_WATCH_DAYS = 31;
 function leagueGet(ctx, data, args, v) {
   const seasonId = args.season_id ?? v.current;
   known(v.seasons, seasonId, 'Season');
+  if (args.as_of !== undefined && !validDate(args.as_of)) fail('invalid_arguments', 'as_of is not a calendar date.');
   const hidden = args.include_hidden === true;
   return {
     league: {league_id: data.league.league_id, name: data.league.name, time_zone: data.league.time_zone, current_season_id: v.current,
       seasons: [...data.seasons].sort((a, b) => a.starts_on.localeCompare(b.starts_on)).map(s => copy(s))},
-    standings: {season_id: seasonId, teams: c.standings(v, seasonId, hidden)},
+    standings: {season_id: seasonId, teams: c.standings(v, seasonId, hidden, args.as_of)},
   };
 }
 

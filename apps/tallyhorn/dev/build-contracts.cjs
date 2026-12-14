@@ -313,8 +313,8 @@ const DATES = 'Dates are calendar days in the account\'s time zone.';
 const tools = [
   // W1 league, schedule and live games
   tool(t + 'league.get',
-    'Read the league (name, time zone, seasons) and its standings for a season (by default the season at the clock: the latest regular season begun, which current_season_id names): wins, losses, win percentage, home and away records, streak and games behind, ranked by win percentage (ties by team name). Records count final games only and leave out hidden games, reporting how many each team left out; include_hidden counts them.' + HIDDEN,
-    true, {season_id: ID, ...INCLUDE_HIDDEN},
+    'Read the league (name, time zone, seasons) and its standings for a season (by default the season at the clock: the latest regular season begun, which current_season_id names): wins, losses, win percentage, home and away records, streak and games behind, ranked by win percentage (ties by wins, then fewer losses, then team name). Records count final games only and leave out hidden games, reporting how many each team left out; include_hidden counts them. as_of gives the standings as they stood at the end of that day, counting only the games that started on or before it; by default, all of the season\'s final games. ' + DATES + HIDDEN,
+    true, {season_id: ID, as_of: DATE, ...INCLUDE_HIDDEN},
     {league: obj({league_id: ID, name: text(200), time_zone: text(64), current_season_id: ID, seasons: arr(SEASON, 10)}),
       standings: obj({season_id: ID, teams: arr(STANDING, 30)})}, []),
   tool(t + 'league.calendar',

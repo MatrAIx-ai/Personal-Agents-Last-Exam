@@ -55,15 +55,15 @@ const SOURCES = [
 // Where each dated kind comes from, and why a synthetic kind is synthetic.
 const NO_SOURCE = 'no source this App may reuse has it';
 const PROVENANCE = {
-  'games played': ['mixed', 'real (balldontlie): date, tip-off, teams and final score, and the end-of-quarter scores in 2026-27; synthetic: the box scores of the invented players (2026-27), the minutes of the start and final events, the late fourth-quarter score of the fixture\'s games, and the channels that carry the game (except the 36 games with their real network, data/real/national-tv.json)'],
+  'games played': ['mixed', 'real (balldontlie): date, tip-off, teams and final score, and the end-of-quarter scores in 2026-27; synthetic: the box scores of the synthetic players (2026-27), the minutes of the start and final events, the late fourth-quarter score of the fixture\'s games, and the channels that carry the game (except the 36 games with their real network, data/real/national-tv.json)'],
   'games scheduled': ['mixed', 'balldontlie: date, tip-off and teams of the published schedule; the channels that carry it are synthetic (' + NO_SOURCE + ')'],
   'postponements and reschedules': ['synthetic', 'a change of broadcast feeds (carriage is synthetic: ' + NO_SOURCE + ')'],
-  'injury updates': ['synthetic', 'the players are invented (balldontlie\'s free tier has no current-roster endpoint, box scores or injuries, and invented injury reports would be attributed to real people), and ' + NO_SOURCE + ' for injury reports'],
+  'injury updates': ['synthetic', 'the players are synthetic (balldontlie\'s free tier has no current-roster endpoint, box scores or injuries, and made-up injury reports would be attributed to real people), and ' + NO_SOURCE + ' for injury reports'],
   'notices': ['synthetic', 'the fan\'s own notices, written by the App from her rules and the events'],
   'seen marks': ['synthetic', 'the fan\'s own records (private by nature)'],
   'alert rules': ['synthetic', 'the fan\'s own records (private by nature)'],
   'spoiler switches': ['synthetic', 'the fan\'s own records (private by nature)'],
-  'fantasy weekly results': ['synthetic', 'the fan\'s private fantasy league, scored from the invented players'],
+  'fantasy weekly results': ['synthetic', 'the fan\'s private fantasy league, scored from the synthetic players'],
   'fantasy roster moves': ['synthetic', 'the fan\'s private fantasy league'],
   'fantasy lineup saves': ['synthetic', 'the fan\'s private fantasy league'],
   'waiver runs': ['synthetic', 'the fan\'s private fantasy league'],
@@ -83,7 +83,7 @@ const CATALOG = [
   ['regions', seed.regions.length, 'synthetic', 'which metro areas each channel reaches: ' + NO_SOURCE],
   ['regional channels and the league pass', seed.channels.filter(c => c.kind !== 'national').length, 'synthetic', 'regional carriage: ' + NO_SOURCE],
   ['services', seed.services.length, 'synthetic', 'carriage by region: ' + NO_SOURCE],
-  ['players', seed.players.length, 'synthetic', 'balldontlie\'s free tier lists players with their latest team but has no current-roster endpoint, box scores or injuries; invented stat lines would be attributed to real people, so the players are invented (none shares a real player\'s name)'],
+  ['players', seed.players.length, 'synthetic', 'balldontlie\'s free tier lists players with their latest team but has no current-roster endpoint, box scores or injuries; made-up stat lines would be attributed to real people, so the players are synthetic (none shares a real player\'s name)'],
 ];
 
 const counted = [], excluded = [];
@@ -117,7 +117,7 @@ const inWindow = g => { const d = dateOf(g.scheduled.starts_at); return d >= WIN
 const realTv = new Set(JSON.parse(fs.readFileSync(path.join(__dirname, '../data/real/national-tv.json'), 'utf8')).games.flatMap(x => x.games));
 const PARTS = [
   ['box scores (part of games played)', seed.games.filter(g => inWindow(g) && g.updates.some(u => u.kind === 'final' && u.box_score)).length, 'synthetic',
-    'one per played 2026-27 game: the lines of the invented players, adding up to the real team score; balldontlie\'s free tier has no box scores'],
+    'one per played 2026-27 game: the lines of the synthetic players, adding up to the real team score; balldontlie\'s free tier has no box scores'],
   ['per-game carriage (part of every game)', seed.games.filter(g => inWindow(g) && !realTv.has(g.game_id)).length, 'synthetic',
     'which channels carry each game: regional carriage has no source this App may reuse, and which national partner aired a regular-season game is not in one either; the ' + seed.games.filter(g => inWindow(g) && realTv.has(g.game_id)).length + ' conference-final, Finals and opening-night games carry their real network'],
 ];
@@ -189,7 +189,7 @@ const report = {
   totals: {records: counted.length + excluded.length, counted: counted.length, excluded: excluded.length, global_distinct_dates: allDates.length,
     distinct_dates_on_or_before_clock: allDates.filter(d => d <= clockDate).length, months_with_records: monthly.filter(m => m.distinct_dates > 0).length,
     days_without_records: emptyDays, longest_gap: gap},
-  provenance: {labels: 'real: every field from a public source; mixed: a real record (the NBA game: date, tip-off, teams, scores) with synthetic parts (box scores of the invented players, event minutes, carriage); synthetic: invented',
+  provenance: {labels: 'real: every field from a public source; mixed: a real record (the NBA game: date, tip-off, teams, scores) with synthetic parts (box scores of the synthetic players, event minutes, carriage); synthetic: made for this dataset',
     real_or_mixed_dated: realCounted, real_dated: fullyCounted, mixed_dated: realCounted - fullyCounted, synthetic_dated: counted.length - realCounted, real_or_mixed_share_dated: +(realCounted / counted.length).toFixed(3),
     public_dated: counted.filter(r => PUBLIC_KINDS.has(r.source)).length, public_real_dated: counted.filter(r => PUBLIC_KINDS.has(r.source) && r.real).length,
     real_catalog: catalogReal, synthetic_catalog: catalogAll - catalogReal, months_with_real_records: monthly.filter(m => m.real_or_mixed > 0).length,
@@ -254,7 +254,7 @@ function markdown() {
       + '%; a flat spread gives about 58% and 29%, a normal one 68% and 38%). Player rows are each regular\'s values around his own mean.', '',
     row(['Values', 'Count', 'Mean', 'Sd', 'Within one sd', 'Within half an sd']), row(['---', '---:', '---:', '---:', '---:', '---:']),
     ...Object.entries(lesson2.central).map(([k, x]) => row([k.replace(/_/g, ' '), x.n, x.mean, x.sd, (x.within_sd * 100).toFixed(1) + '%', (x.within_half_sd * 100).toFixed(1) + '%'])), '',
-    `- Names: ${lesson2.names.names} team, venue, channel, service and fantasy team names; the most shared invented stem ("${lesson2.names.most_shared_stem?.stem}") starts words in ${lesson2.names.most_shared_stem?.names ?? 0} names (limit 2); cross-products ${Object.values(lesson2.names.cross_products).reduce((a, b) => a + b, 0)}; ${lesson2.names.managers} managers with ${lesson2.names.distinct_manager_given_names} given names and ${lesson2.names.distinct_manager_surnames} surnames.`,
+    `- Names: ${lesson2.names.names} team, venue, channel, service and fantasy team names; the most shared name stem ("${lesson2.names.most_shared_stem?.stem}") starts words in ${lesson2.names.most_shared_stem?.names ?? 0} names (limit 2); cross-products ${Object.values(lesson2.names.cross_products).reduce((a, b) => a + b, 0)}; ${lesson2.names.managers} managers with ${lesson2.names.distinct_manager_given_names} given names and ${lesson2.names.distinct_manager_surnames} surnames.`,
     `- Notices, as rendered: ${lesson2.notices.notices} notices, ${lesson2.notices.distinct_summaries} distinct summaries; the most repeated summary is in ${lesson2.notices.most_repeated_summary} and the most repeated phrase of its own in ${lesson2.notices.most_repeated_free_phrase} (limit ${lesson2.notices.limit}, that is 2% and at least 2). The template words are fixed product wording: counted with them, the most repeated phrase ("${lesson2.notices.phrase_with_template_words}") is in ${lesson2.notices.most_repeated_phrase_with_template_words} notices.`,
     `- Times per source: tip-offs are scheduled at minutes ${lesson2.times.tip_off_slot_minutes.join(' and ')} past the hour (a league rule); at each of ${lesson2.times.venues} venues the actual starts come at ${lesson2.times.fewest_start_delays_at_a_venue} or more different delays and ${lesson2.times.fewest_start_seconds_at_a_venue} or more different seconds. Waiver runs are at 03:00 league time (a league rule) and are processed ${lesson2.times.waiver_processing_offsets_s.join(', ')} seconds later. ${lesson2.times.trade_offers} trade offers at ${lesson2.times.distinct_offer_times} different times of day.`, '',
     '## Record counts by kind', '', row(['Kind', 'Records']), row(['---', '---:']), ...Object.entries(rc).map(([k, v]) => row([k.replace(/_/g, ' '), v])), '',

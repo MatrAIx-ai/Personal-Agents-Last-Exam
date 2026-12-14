@@ -242,6 +242,33 @@ test('W1 records as of the game: opening night of 2025-26 shows the Thunder 1-0 
   assert.deepEqual(all.team_records.away, {wins: minRecord.wins + 1, losses: minRecord.losses});
 });
 
+test('W1 standings as of a day: on opening night of 2025-26 the Thunder and the Warriors lead at 1-0, the teams yet to play follow at 0-0, and the Rockets and the Lakers trail at 0-1; each sampled final\'s day gives both teams the records beside that game', () => {
+  const evaluation = file => require('../data/evaluation/' + file);
+  const f = fixture({seed: evaluation('seed.json'), binding: evaluation('binding.json'), virtual_now: evaluation('clock.json').initial_time});
+  const table = args => f.call('tallyhorn.league.get', {season_id: 'nba-2025-26', ...args}).standings.teams;
+  const opening = table({as_of: '2025-10-21'}), wl = t => t.wins + '-' + t.losses;
+  assert.deepEqual(opening.slice(0, 2).map(t => [t.team.name, wl(t), t.games_behind]), [['Golden State Warriors', '1-0', 0], ['Oklahoma City Thunder', '1-0', 0]]);
+  assert.deepEqual(opening.slice(2, 28).map(t => [wl(t), t.games_behind]), Array(26).fill(['0-0', 0.5]));
+  assert.deepEqual(opening.slice(28).map(t => [t.team.name, wl(t), t.games_behind]), [['Houston Rockets', '0-1', 1], ['Los Angeles Lakers', '0-1', 1]]);
+  assert.ok(table({as_of: '2025-10-20'}).every(t => t.wins === 0 && t.losses === 0));
+  // A day after the season's last game gives the default table.
+  assert.deepEqual(table({as_of: '2026-12-31'}), table({}));
+  // Every sixth final of the Thunder's three regular seasons: the table as of its day (in the account's time zone) holds both teams' records beside it.
+  const finals = [];
+  for (const season of ['nba-2024-25', 'nba-2025-26', 'nba-2026-27']) {
+    const {team} = f.call('tallyhorn.teams.get', {team_id: 'tm-okc', season_id: season});
+    for (const g of team.schedule) if (g.status === 'final') finals.push(g);
+  }
+  for (const g of finals.filter((_, i) => i % 6 === 0)) {
+    const rows = f.call('tallyhorn.league.get', {season_id: g.season_id, as_of: g.local_starts_at.slice(0, 10)}).standings.teams;
+    for (const side of ['home', 'away']) {
+      const row = rows.find(t => t.team.team_id === g[side + '_team'].team_id);
+      assert.deepEqual({wins: row.wins, losses: row.losses}, g.team_records[side], g.game_id + ' ' + side);
+    }
+  }
+  unchanged(f, () => f.call('tallyhorn.league.get', {as_of: '2025-02-30'}), {code: 'invalid_arguments'});
+});
+
 test('T03: where to watch the Trail Blazers this week from Portland on Wednesday at 8:00 am', () => {
   const f = through(fixture(), WEDNESDAY_8AM), before = f.data;
   const out = f.call('tallyhorn.watch.options', {team_id: 'tm-por', from_date: '2026-12-01', to_date: '2026-12-06'});

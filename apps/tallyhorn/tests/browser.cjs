@@ -71,38 +71,47 @@ const EMPTY_VALUE = /(?<![\w-])(?:null|undefined|NaN)(?![\w-])|\[object Object\]
     runs: {}, checks: [], sequences: [], console: [], visible_scan: {states: 0, times_seen: 0, hits: []}, harness_lock_retries: 0, expected_failures: {provoked: 0, recovered: []}, passed: false
   };
   const hosts = [], clients = [], pages = [], pendingChecks = [];
-  // Requests the test answers itself with a planted failure (P4-SLOW); only these count as provoked there.
-  const planted = new WeakSet();
+  // Requests the test answers itself with a planted failure (P4-SLOW), each with what it was; only these count as
+  // provoked there.
+  const planted = new WeakMap();
   // A refused business call is matched with the page's later call of the same request. When that call is answered, the
   // refused one counts as retried; it has recovered once the page is idle again with no failed-page state.
   function settleRetry(page, answered) {
-    for (const f of page.apiCalls) if (f !== answered && f.status === 400 && f.key === answered.key && !f.retried) {
+    for (const f of page.apiCalls) if (f !== answered && [400, 403].includes(f.status) && !f.planted && f.key === answered.key && !f.retried) {
       f.retried = true;
       pendingChecks.push(Promise.resolve(f.ready).then(() => page.waitForFunction(() => document.querySelector('#app')?.getAttribute('aria-busy') === 'false'
         && !document.querySelector('[data-load-failed]'), null, {timeout: 20000})).then(() => { f.recovered = true; }, () => { f.recovered = false; }));
     }
   }
   // The Host turns every MCP error into HTTP 400. A 400 counts as expected only if its body is Core's lock answer or the
-  // Host's timeout, the page sent the same call again, and that call was answered and the page recovered. Each such
-  // refusal, and the browser's console line for it, is then marked expected and listed with its count; every other
-  // failed request stays unexpected and fails the run. Failures a step provokes on purpose are counted apart.
-  const RETRIABLE = /App is locked; retry later|MCP request timed out/;
+  // Host's timeout, the page sent the same call again, and that call was answered and the page recovered. When Core's
+  // lock stays busy past its 2.5 s wait, the Host's own read of the tool list fails too: it then answers a call with
+  // HTTP 403 "Business operation not permitted", and the tool list with HTTP 400 "Tool discovery failed". That 403 counts
+  // as expected on the same terms, and only for a tool the page discovered from /api/tools. Each such refusal, and the
+  // browser's console line for it, is then marked expected and listed with its count; every other failed request stays
+  // unexpected and fails the run. Failures a step provokes on purpose are counted apart.
+  const RETRIABLE = /App is locked; retry later|MCP request timed out|Tool discovery failed|Business operation not permitted/;
+  const kindOf = f => (f.status === 403 ? (f.name !== '/api/tools' && /Business operation not permitted/.test(f.body) ? 'host-403' : null)
+    : /App is locked/.test(f.body) ? 'lock' : /MCP request timed out/.test(f.body) ? 'timeout' : f.name === '/api/tools' && /Tool discovery failed/.test(f.body) ? 'tool-list' : null);
+  const KIND_TEXT = {lock: 'lock answer', timeout: 'timeout answer', 'tool-list': 'the Host\'s tool-list failure while Core\'s lock was busy',
+    'host-403': 'the Host\'s 403 for a discovered tool while Core\'s lock was busy'};
   async function classifyFailures() {
     for (let n = -1; n !== pendingChecks.length;) { n = pendingChecks.length; await Promise.all(pendingChecks); }
     const ef = report.expected_failures, byKind = new Map();
     ef.provoked = report.console.filter(e => e.expected && ['http', 'requestfailed'].includes(e.type)).length;
-    ef.planted_timeouts = pages.reduce((s, pg) => s + (pg.plantedSeen || 0), 0);
+    ef.planted = pages.reduce((s, pg) => s + (pg.plantedSeen || 0), 0);
     for (const page of pages) {
       let consoleLines = page.plantedSeen || 0;   // each planted 400 also has its console line
       for (const f of page.apiCalls || []) {
-        if (f.status !== 400 || !f.entry || f.entry.expected || !RETRIABLE.test(f.body || '') || !f.recovered) continue;
-        const kind = /App is locked/.test(f.body) ? 'lock' : 'timeout', call = (() => { try { return JSON.parse(f.key).name; } catch { return '?'; } })();
-        f.entry.expected = true; f.entry.expected_as = kind + ' answer; the page retried the same call and recovered';
+        if (![400, 403].includes(f.status) || !f.entry || f.entry.expected || !RETRIABLE.test(f.body || '') || !f.recovered) continue;
+        const kind = kindOf(f), call = f.name;
+        if (!kind || (kind === 'host-403' && !page.discovered?.has(call))) continue;
+        f.entry.expected = true; f.entry.expected_as = KIND_TEXT[kind] + '; the page retried the same call and recovered';
         const k = f.entry.run + ' ' + kind + ' ' + call;
         byKind.set(k, {run: f.entry.run, kind, call, count: (byKind.get(k)?.count || 0) + 1});
         consoleLines++;
       }
-      for (const e of report.console) if (consoleLines > 0 && e.page === page && !e.expected && e.type === 'error' && /Failed to load resource: the server responded with a status of 400/.test(e.text)) {
+      for (const e of report.console) if (consoleLines > 0 && e.page === page && !e.expected && e.type === 'error' && /Failed to load resource: the server responded with a status of 40[03]/.test(e.text)) {
         e.expected = true; e.expected_as = 'the browser\'s console line for a planted or recovered call'; consoleLines--;
       }
     }
@@ -214,17 +223,18 @@ const EMPTY_VALUE = /(?<![\w-])(?:null|undefined|NaN)(?![\w-])|\[object Object\]
     // An HTTP error is recorded with the start of its body, so the report says what was refused and why.
     // Every business call is recorded (its request, status and, for an error, its body), so that a refused call can be
     // matched with the page's retry of the same call; see classifyFailures().
+    // The run's tool list, as the page last received it, is kept as the tools the page discovered.
     page.on('response', r => {
-      const isCall = new URL(r.url()).pathname === '/api/call' && r.request().method() === 'POST';
-      const call = isCall ? {key: r.request().postData() || '', status: r.status()} : null;
+      const where = new URL(r.url()).pathname, isCall = where === '/api/call' && r.request().method() === 'POST', isTools = where === '/api/tools' && r.request().method() === 'GET';
+      const tool = isCall ? ((r.request().postData() || '').match(/"name":"([^"]+)"/) || [])[1] : null, plantedAs = planted.get(r.request());
+      const call = isCall || isTools ? {key: isCall ? r.request().postData() || '' : 'GET /api/tools', name: isCall ? tool || '?' : '/api/tools', status: r.status(), planted: !!plantedAs} : null;
       if (call) page.apiCalls.push(call);
+      if (isTools && r.ok()) pendingChecks.push(r.json().then(x => { page.discovered = new Set(x.tools.map(t => t.name)); }, () => {}));
       if (r.status() < 400) { if (call) settleRetry(page, call); return; }
-      const wasPlanted = planted.has(r.request());
       const done = r.text().then(x => x.replace(/\s+/g, ' ').slice(0, 160), () => '').then(body => {
-        const tool = isCall ? ((r.request().postData() || '').match(/"name":"([^"]+)"/) || [])[1] : null;
-        const entry = note('http', 'the server responded with a status of ' + r.status() + ' (' + r.statusText() + ') at ' + r.request().method() + ' ' + new URL(r.url()).pathname
+        const entry = note('http', 'the server responded with a status of ' + r.status() + ' (' + r.statusText() + ') at ' + r.request().method() + ' ' + where
           + (tool ? ' (' + tool + ')' : '') + (body ? ': ' + body : ''));
-        if (wasPlanted) { entry.expected = true; entry.expected_as = 'a timeout planted by the test'; page.plantedSeen = (page.plantedSeen || 0) + 1; }
+        if (plantedAs) { entry.expected = true; entry.expected_as = plantedAs; page.plantedSeen = (page.plantedSeen || 0) + 1; }
         if (call) { call.body = body; call.entry = entry; call.renders = page.evaluate(() => Number(document.querySelector('#app')?.dataset.renders)).catch(() => null); }
       });
       if (call) call.ready = done;
@@ -346,7 +356,7 @@ const EMPTY_VALUE = /(?<![\w-])(?:null|undefined|NaN)(?![\w-])|\[object Object\]
       return await text(page, '[data-no-box]');
     });
     await step(page, 'Open Scores for opening night of the 2025–26 season (Oct 21, 2025), then the Rockets at Thunder game page.', 'Each team\'s record as of that game, as games.list and games.get give it: '
-      + 'the Thunder 1-0 and the Rockets 0-1 (125–124 after two overtimes), the Warriors 1-0 and the Lakers 0-1, not the season\'s final records; the game page\'s rail is titled as the final 2025-26 standings.', async () => {
+      + 'the Thunder 1-0 and the Rockets 0-1 (125–124 after two overtimes), the Warriors 1-0 and the Lakers 0-1, not the season\'s final records; the game page\'s rail shows the standings as of Oct 21, 2025, as league.get gives them as of that day.', async () => {
       await go(page, '#/scores/2025-10-21');
       const {games} = await a.read('tallyhorn.games.list', {date: '2025-10-21', limit: 100});
       const shown = await page.locator('[data-game]').evaluateAll(xs => xs.map(x => [...x.querySelectorAll('[data-record]')].map(r => r.dataset.record + ' ' + r.textContent)));
@@ -357,10 +367,17 @@ const EMPTY_VALUE = /(?<![\w-])(?:null|undefined|NaN)(?![\w-])|\[object Object\]
           === JSON.stringify([{wins: 1, losses: 0}, {wins: 0, losses: 1}, {wins: 1, losses: 0}, {wins: 0, losses: 1}]) && !/\b(64-18|52-30)\b/.test(await text(page, '.scoreboard')));
       await go(page, '#/game/g-20251021-hou-okc');
       const {game} = await a.read('tallyhorn.games.get', {game_id: 'g-20251021-hou-okc'});
-      check('W1 the opening-night game page shows the Thunder 1-0 and the Rockets 0-1, as games.get gives them, and titles its standings rail "Final 2025-26 standings"',
+      check('W1 the opening-night game page shows the Thunder 1-0 and the Rockets 0-1, as games.get gives them',
         (await text(page, '[data-game-hero] [data-record=home]')) === '1-0' && (await text(page, '[data-game-hero] [data-record=away]')) === '0-1'
-          && JSON.stringify(game.team_records) === JSON.stringify(okc.team_records) && (await text(page, '[data-rail-standings] strong')) === 'Final 2025-26 standings');
-      return shown.map(x => x.join(', ')).join(' | ') + ' | game page: ' + await text(page, '[data-game-hero]');
+          && JSON.stringify(game.team_records) === JSON.stringify(okc.team_records));
+      // The rail is the table as of the game's day, in league.get order, and never a later or final table.
+      const asOf = (await a.read('tallyhorn.league.get', {season_id: 'nba-2025-26', as_of: '2025-10-21'})).standings.teams;
+      const rail = await page.locator('[data-rail-row]').evaluateAll(xs => xs.map(x => x.dataset.railRow + ' ' + x.querySelectorAll('td')[1].textContent));
+      const railTitle = await text(page, '[data-rail-standings] strong');
+      check('W1 the opening-night game page\'s standings rail is titled "Standings as of Oct 21, 2025" and lists the table as of that day, as league.get gives it with as_of (Thunder and Warriors 1-0, Rockets and Lakers 0-1, the rest 0-0), not the final 64-18',
+        railTitle === 'Standings as of Oct 21, 2025' && JSON.stringify(rail) === JSON.stringify(asOf.map(t => t.team.name + ' ' + t.wins + '-' + t.losses))
+          && rail.includes('Oklahoma City Thunder 1-0') && rail.includes('Houston Rockets 0-1') && !/\b(64-18|52-30)\b/.test(await text(page, '#page')) && !/Final \d{4}-\d{2} (regular-season )?standings/.test(await text(page, '#page')));
+      return shown.map(x => x.join(', ')).join(' | ') + ' | game page: ' + await text(page, '[data-game-hero]') + ' | rail: ' + railTitle + ': ' + rail.slice(0, 3).join(', ') + ', … ' + rail.slice(-2).join(', ');
     });
     sequence('w1b', 'Standings, a team page and a player page', REF.team);
     await step(page, 'Open Standings.', 'The 2026-27 table in league.get order: rank, team, W, L, Pct, GB, home, away, points per game for and against, their difference, streak and the last ten, '
@@ -1244,12 +1261,14 @@ const EMPTY_VALUE = /(?<![\w-])(?:null|undefined|NaN)(?![\w-])|\[object Object\]
     sequence('p4-slow', 'A slow Host: a timed-out read is sent again; when every attempt times out (on a navigation, a reload or a direct visit), an in-page error with Try again, under the section tabs even on a fresh load; failed background checks shown', null);
     const slow = await pageD.context().newPage();
     slow.setDefaultTimeout(30000); slow.expected = []; pages.push(slow); listen(slow, d);
+    // By default a planted answer is the Host's timeout; a step may plant another status and error instead.
     let timeouts = {name: null, left: 0, served: 0}, plantedTotal = 0;
     await slow.route('**/api/call', route => {
       const body = route.request().postDataJSON();
       if (body && (body.name === timeouts.name || timeouts.name === '*') && timeouts.left > 0) {
-        timeouts.left--; timeouts.served++; plantedTotal++; planted.add(route.request());
-        return route.fulfill({status: 400, contentType: 'application/json', body: JSON.stringify({error: 'MCP request timed out: tools/call'})});
+        const status = timeouts.status || 400, error = timeouts.error || 'MCP request timed out: tools/call';
+        timeouts.left--; timeouts.served++; plantedTotal++; planted.set(route.request(), status === 400 ? 'a timeout planted by the test' : 'a ' + status + ' "' + error + '" planted by the test');
+        return route.fulfill({status, contentType: 'application/json', body: JSON.stringify({error})});
       }
       return route.continue();
     });
@@ -1260,6 +1279,53 @@ const EMPTY_VALUE = /(?<![\w-])(?:null|undefined|NaN)(?![\w-])|\[object Object\]
       check('P4 a read that times out once is sent again, and the page shows the player with no error', timeouts.served === 1 && (await count(slow, '[data-injury]')) === 1
         && (await count(slow, '[data-load-failed]')) === 0 && (await slow.getAttribute('#status', 'data-error')) === null);
       return 'Timed-out answers served: ' + timeouts.served + '; ' + await text(slow, '#page h2');
+    }, {shot: false});
+    // When Core's lock stays busy past its 2.5 s wait, the Host's own read of the tool list fails and it answers a call
+    // with HTTP 403 "Business operation not permitted". For a tool the page discovered, the page sends the call again; a
+    // 403 for a tool it did not discover, or "Invalid request token", is a refusal and is not sent again.
+    const fourOhThree = (name, error, left) => ({name, left, served: 0, status: 403, error});
+    const notResent = async (hash, plant) => {
+      timeouts = plant;
+      await slow.evaluate(h => { location.hash = h; }, hash);
+      await slow.waitForSelector('[data-load-failed]');
+      await slow.waitForTimeout(2500);   // longer than the busy-lock retries take (0.3 s, 0.6 s and 0.9 s)
+      const out = {served: timeouts.served, shown: await text(slow, '[data-load-failed]')};
+      timeouts = {name: null, left: 0, served: 0};
+      return out;
+    };
+    await step(slow, 'Open the Thunder\'s page while the Host answers the first read of the team with 403 "Business operation not permitted", as it does when Core\'s lock stays busy.',
+      'The page sends the read again and shows the team; no error is shown.', async () => {
+      timeouts = fourOhThree('tallyhorn.teams.get', 'Business operation not permitted', 1);
+      await go(slow, '#/club/tm-okc');
+      const sent = slow.apiCalls.filter(c => c.name === 'tallyhorn.teams.get').length;
+      check('P4 a 403 "Business operation not permitted" for a tool the page discovered is the busy lock: the page sends the read again and shows the team with no error',
+        timeouts.served === 1 && sent === 2 && (await count(slow, '[data-load-failed]')) === 0 && (await slow.getAttribute('#status', 'data-error')) === null
+        && (await slow.getAttribute('#app', 'data-view')) === 'club' && (await text(slow, '#page')).includes('Oklahoma City Thunder'));
+      return '403 answers served: ' + timeouts.served + '; teams.get sent ' + sent + ' times; ' + (await text(slow, '#page')).split(' — ').slice(0, 2).join(' — ');
+    }, {shot: false});
+    await step(slow, 'Open the Celtics\' page while the Host answers every read of the team with 403 "Invalid request token"; then it answers again, and click Try again.',
+      'The page does not send the read again: it says the page could not be loaded, with Try again, which then loads the team.', async () => {
+      const out = await notResent('#/club/tm-bos', fourOhThree('tallyhorn.teams.get', 'Invalid request token', 99));
+      await act(slow, () => slow.click('[data-action=retry]'));
+      check('P4 a 403 "Invalid request token" is a refusal: the page sends the read once, says the page could not be loaded, and Try again loads it',
+        out.served === 1 && out.shown.includes('This page could not be loaded') && (await count(slow, '[data-load-failed]')) === 0 && (await text(slow, '#page')).includes('Boston Celtics'));
+      return out.shown + ' (403 answers served: ' + out.served + ')';
+    }, {shot: false});
+    await step(slow, 'Load the page afresh with a tool list that leaves out the team read; open the Nuggets\' page while the Host answers that read with 403 "Business operation not permitted".',
+      'For a tool the page did not discover, the 403 is a refusal: the page sends the read once and says the page could not be loaded.', async () => {
+      const hide = async route => { const response = await route.fetch(), body = await response.json();
+        return route.fulfill({response, json: {...body, tools: body.tools.filter(t => t.name !== 'tallyhorn.teams.get')}}); };
+      await slow.route('**/api/tools', hide);
+      await slow.goto('about:blank'); await slow.goto(d.url + '/#/scores'); await settledLoad(slow);   // a fresh load, not a change of address
+      const out = await notResent('#/club/tm-den', fourOhThree('tallyhorn.teams.get', 'Business operation not permitted', 99));
+      await Promise.all(pendingChecks);
+      const discovered = page => page.discovered && page.discovered.has('tallyhorn.teams.get');
+      const hidden = !discovered(slow);
+      await slow.unroute('**/api/tools', hide);
+      await slow.goto('about:blank'); await slow.goto(d.url + '/#/scores'); await settledLoad(slow); await Promise.all(pendingChecks);
+      check('P4 a 403 "Business operation not permitted" for a tool the page did not discover is a refusal: the page sends the read once and says the page could not be loaded',
+        hidden && out.served === 1 && out.shown.includes('This page could not be loaded') && discovered(slow));
+      return out.shown + ' (403 answers served: ' + out.served + ')';
     }, {shot: false});
     await step(slow, 'Open Claims while every attempt at the claims read times out.', 'After two more attempts the page says it could not be loaded, in a sentence, with Try again; it is neither blank nor stuck.', async () => {
       timeouts = {name: 'tallyhorn.fantasy.claims.list', left: 99, served: 0};
@@ -1322,7 +1388,7 @@ const EMPTY_VALUE = /(?<![\w-])(?:null|undefined|NaN)(?![\w-])|\[object Object\]
     // failure is a sentence, never the Host's "MCP request timed out". Try again then loads the page.
     await slow.route('**/api/tools', route => {
       if (timeouts.name === '*' && timeouts.left > 0) {
-        timeouts.left--; timeouts.served++; plantedTotal++; planted.add(route.request());
+        timeouts.left--; timeouts.served++; plantedTotal++; planted.set(route.request(), 'a timeout planted by the test');
         return route.fulfill({status: 400, contentType: 'application/json', body: JSON.stringify({error: 'MCP request timed out: tools/list'})});
       }
       return route.continue();
@@ -1357,10 +1423,10 @@ const EMPTY_VALUE = /(?<![\w-])(?:null|undefined|NaN)(?![\w-])|\[object Object\]
       return await text(slow, '#page h2');
     });
     await slow.setViewportSize({width: 1360, height: 900});
-    // Every 400 in this tab is one the test planted, and each is counted as provoked.
+    // Every failed request in this tab is one the test planted, and each is counted as provoked.
     await Promise.all(pendingChecks);
-    check('P4-SLOW: every 400 in its tab is a timeout the test planted (' + plantedTotal + '), and only those are counted as provoked there',
-      slow.plantedSeen === plantedTotal && report.console.filter(e => e.page === slow && e.type === 'http').every(e => e.expected_as === 'a timeout planted by the test'));
+    check('P4-SLOW: every failed request in its tab is one the test planted (' + plantedTotal + '), and only those are counted as provoked there',
+      slow.plantedSeen === plantedTotal && report.console.filter(e => e.page === slow && e.type === 'http').every(e => / planted by the test$/.test(e.expected_as || '')));
     await slow.unroute('**/api/call'); await slow.unroute('**/api/tools'); await slow.close();
 
     const scanned = report.visible_scan, hits = kinds => scanned.hits.filter(x => kinds.includes(x.kind));
@@ -1375,7 +1441,7 @@ const EMPTY_VALUE = /(?<![\w-])(?:null|undefined|NaN)(?![\w-])|\[object Object\]
     check('No page state calls its records or pictures invented or stand-ins (' + scanned.states + ' states, every route included)', hits(['wording']).length === 0);
     await classifyFailures();
     const unexpected = report.console.filter(x => !x.expected), rec = kind => report.expected_failures.recovered.filter(x => x.kind === kind).reduce((s, x) => s + x.count, 0);
-    check('No unexpected console errors, CSP warnings, page errors or failed requests (expected: ' + report.expected_failures.provoked + ' provoked by a step; ' + rec('lock') + ' lock and ' + rec('timeout') + ' timeout answers that the page retried and recovered from)', unexpected.length === 0);
+    check('No unexpected console errors, CSP warnings, page errors or failed requests (expected: ' + report.expected_failures.provoked + ' provoked by a step; ' + rec('lock') + ' lock, ' + rec('host-403') + ' Host 403, ' + rec('tool-list') + ' tool-list and ' + rec('timeout') + ' timeout answers that the page retried and recovered from)', unexpected.length === 0);
     report.passed = true;
   } catch (e) {
     report.error = e.stack || String(e);

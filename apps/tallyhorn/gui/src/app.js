@@ -110,6 +110,7 @@ td.num,th.num{text-align:right;font-variant-numeric:tabular-nums}
 .credit-row{display:flex;gap:12px;align-items:center;padding:10px 14px;border-bottom:1px solid var(--th-line)}
 .credit-row img{width:56px;height:56px;border-radius:8px;object-fit:cover;flex:none}
 .teamline{display:flex;align-items:center;gap:8px}
+[data-record]{white-space:nowrap}
 .field[hidden]{display:none}
 .alert-line{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 .alert-part{display:inline-flex;align-items:center;gap:8px}
@@ -348,7 +349,8 @@ const MESSAGES = {
   idempotency_conflict: 'This request was already used for a different change. Refresh, then try again.',
   timed_out: 'Tallyhorn took too long to answer. Try again.',
   write_timed_out: 'Tallyhorn took too long to answer. Try again: the same request is sent again, so it cannot be applied twice.',
-  check_failed: 'Could not check Tallyhorn for changes just now, so this page may be out of date. Trying again in a few seconds.'
+  check_failed: 'Could not check Tallyhorn for changes just now, so this page may be out of date. Trying again in a few seconds.',
+  busy: 'Tallyhorn was busy with other requests and did not answer. Try again.'
 };
 // Core works on one call of an App at a time and holds a lock on its state meanwhile, so the page sends its calls one
 // after another rather than letting several wait for the lock. A call refused because the lock was busy (Core: "App is
@@ -360,11 +362,20 @@ let line = Promise.resolve();
 const pause = ms => new Promise(done => setTimeout(done, ms));
 // The same answers apply to every Host read, the run's tool list (/api/tools) included: the Host's own wording never
 // reaches the page.
-async function retrying(go, read) {
+// The Host checks each call against the run's tool list, which it reads from Core just before the call. When Core's lock
+// stays busy (Core waits 2.5 s for it), that read fails, and the Host answers HTTP 403 "Business operation not permitted"
+// even for a tool the run allows; the tool list itself then fails with HTTP 400 "Tool discovery failed". For a tool the
+// page discovered from /api/tools, and for the tool list, these are the busy lock, so they are sent again like Core's own
+// answer, with the same pauses and limit. A 403 for a tool the page did not discover, or "Invalid request token", is a
+// refusal and is not repeated.
+const busyLock = (error, name) => (error.code === 'http_400' && /App is locked|Tool discovery failed/.test(error.message))
+  || (error.code === 'http_403' && /Business operation not permitted/.test(error.message) && !!name && tools.has(name));
+async function retrying(go, read, name) {
   for (let attempt = 0; ; attempt++) {
     try { return await go(); }
     catch (error) {
-      if (error.code === 'http_400' && /App is locked/.test(error.message) && attempt < 3) { await pause(300 * (attempt + 1)); continue; }
+      if (busyLock(error, name) && attempt < 3) { await pause(300 * (attempt + 1)); continue; }
+      if (busyLock(error, name) && !/App is locked/.test(error.message)) throw Object.assign(Error(MESSAGES.busy), {code: 'busy'});
       if (error.code === 'http_400' && /MCP request timed out/.test(error.message)) {
         if (read && attempt < 2) { await pause(500 * (attempt + 1)); continue; }
         throw Object.assign(Error(MESSAGES.timed_out), {code: 'timed_out'});
@@ -374,7 +385,7 @@ async function retrying(go, read) {
   }
 }
 async function sendNow(name, args) {
-  const r = await retrying(() => request('/api/call', 'POST', {name, arguments: args}), READS.has(name) || name === T.account);
+  const r = await retrying(() => request('/api/call', 'POST', {name, arguments: args}), READS.has(name) || name === T.account, name);
   if (!['ok', 'committed', 'ready'].includes(r.status)) throw Object.assign(Error(MESSAGES[r.status] || r.message || label(r.status)), {code: r.status, detail: r.message});
   return r;
 }
@@ -559,9 +570,10 @@ const injury = s => (s && s !== 'active' ? statusBadge(s) : null);
 const spoilerOn = teamId => account.spoilers.some(s => s.team.team_id === teamId && s.enabled);
 
 // ---------- Scores: a day's games in the account zone ----------
-// A season's standings rows for a page's rail (hidden games left out), with the season.
-async function records(seasonId) {
-  const {league, standings} = await call(T.league, seasonId ? {season_id: seasonId} : {});
+// A season's standings rows for a page's rail (hidden games left out), with the season; asOf, a day, gives the table as
+// it stood at the end of that day.
+async function records(seasonId, asOf) {
+  const {league, standings} = await call(T.league, {...(seasonId ? {season_id: seasonId} : {}), ...(asOf ? {as_of: asOf} : {})});
   return {rows: standings.teams, season: league.seasons.find(x => x.season_id === standings.season_id)};
 }
 // The standings in a page's right rail, as ESPN shows them beside a game or a team: every team's record and games
@@ -751,12 +763,12 @@ function lineScore(g) {
 }
 async function showGame(r) {
   const id = r.args[0], {game: g} = await call(T.game, {game_id: id});
-  // The rail shows the season's standings as they stand now, titled so (final once the regular season is over); a play-in
-  // or playoff game's rail shows its regular season's table, as the postseason has no standings of its own. The records
-  // beside the teams are as of this game.
-  const regular = g.season_id.replace(/-post$/, ''), railRec = await records(regular);
-  const over = railRec.season && today && railRec.season.ends_on < today;
-  const railTitle = over ? 'Final ' + railRec.season.name + (regular === g.season_id ? '' : ' regular-season') + ' standings' : 'Standings now';
+  // The rail shows the season's standings as of the game: for a final, as they stood at the end of its day, so that the
+  // rail agrees with the records beside the teams; otherwise as they stand now. A play-in or playoff game's rail shows its
+  // regular season's table, as the postseason has no standings of its own.
+  const regular = g.season_id.replace(/-post$/, ''), asOf = g.status === 'final' ? localDate(g.starts_at) : null;
+  const railRec = await records(regular, asOf);
+  const railTitle = asOf ? 'Standings as of ' + day(asOf, {dow: false}) : 'Standings now';
   const shown = g.score && !g.result_withheld;
   const show = g.result_withheld && can(T.markSeen) ? button('Show result', {class: 'primary', 'data-action': 'show-result'}, () =>
     write(T.markSeen, {id: g.game_id}, {done: 'Marked as seen. The result is shown.'})) : null;
@@ -772,7 +784,7 @@ async function showGame(r) {
     el('section', {class: 'card hero', 'data-game-hero': '', 'data-status': g.status},
       side('away'), el('div', {class: 'mid'}, gameStatus(g), el('div', {class: 'muted'}, day(localDate(g.starts_at))), el('div', {class: 'muted'}, g.venue.name + ', ' + g.venue.city), show),
       side('home')),
-    g.result_withheld ? el('p', {class: 'banner', 'data-spoiler-note': ''}, 'Spoiler mode is on for a team in this game, and you have not seen it. The score, box score and records stay hidden until you choose Show result.') : null,
+    g.result_withheld ? el('p', {class: 'banner', 'data-spoiler-note': ''}, 'Spoiler mode is on for a team in this game, and you have not seen it. The score and box score stay hidden, and the records leave this game out, until you choose Show result.') : null,
     el('div', {class: 'with-rail'},
       el('div', {class: 'stack'}, shown && g.status === 'final' && g.line_score ? lineScore(g) : null,
         shown && g.box_score ? el('div', {class: 'boxes stack'}, boxTable(g.away_team, g.box_score.away), boxTable(g.home_team, g.box_score.home))

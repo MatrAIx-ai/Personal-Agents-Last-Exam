@@ -294,12 +294,14 @@ function sortedGames(v) {
 }
 
 // ---- Records and averages (final games only; hidden games are left out and counted) ----
-function teamRecord(v, teamId, seasonId, includeHidden) {
+// asOf, a calendar day in the account's time zone, counts only the games that started on or before it.
+function teamRecord(v, teamId, seasonId, includeHidden, asOf) {
   const rec = {season_id: seasonId, wins: 0, losses: 0, win_pct: 0, home_wins: 0, home_losses: 0, away_wins: 0, away_losses: 0, streak: null,
     hidden_games_left_out: 0};
   const results = [];
   for (const {game, state} of sortedGames(v)) {
     if (game.season_id !== seasonId || state.status !== 'final' || (game.home_team_id !== teamId && game.away_team_id !== teamId)) continue;
+    if (asOf !== undefined && localDate(state.starts_at, v.tz) > asOf) continue;
     if (isHidden(v, game.game_id) && !includeHidden) {rec.hidden_games_left_out++; continue;}
     const won = winner(game, state) === teamId, home = game.home_team_id === teamId;
     rec[won ? 'wins' : 'losses']++;
@@ -337,9 +339,11 @@ function recordsAsOf(v, includeHidden) {
   v[key] = out;
   return out;
 }
-function standings(v, seasonId, includeHidden) {
-  const rows = v.data.teams.map(tm => ({team: teamRef(v, tm.team_id), ...teamRecord(v, tm.team_id, seasonId, includeHidden)}));
-  rows.sort((a, b) => b.win_pct - a.win_pct || b.wins - a.wins || a.team.name.localeCompare(b.team.name));
+// Ranked by win percentage, then wins, then fewer losses (so on opening night a team yet to play ranks above one that
+// lost), then team name.
+function standings(v, seasonId, includeHidden, asOf) {
+  const rows = v.data.teams.map(tm => ({team: teamRef(v, tm.team_id), ...teamRecord(v, tm.team_id, seasonId, includeHidden, asOf)}));
+  rows.sort((a, b) => b.win_pct - a.win_pct || b.wins - a.wins || a.losses - b.losses || a.team.name.localeCompare(b.team.name));
   const lead = rows[0];
   return rows.map((r, i) => ({rank: i + 1, ...r, games_behind: lead ? Math.max(0, ((lead.wins - r.wins) + (r.losses - lead.losses)) / 2) : 0}));
 }
