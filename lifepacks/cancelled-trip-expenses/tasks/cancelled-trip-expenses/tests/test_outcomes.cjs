@@ -26,24 +26,48 @@ const THURSDAY = '2026-12-10';
 
 const on = (value) => Date.parse(value);
 const normalized = (value) => String(value || '').replace(/[\s“”"'*_]+/g, ' ').trim().toLowerCase();
-const money = (n) => new RegExp(`(?:\\$\\s*|\\bUSD\\s*)${n}(?:\\.00)?(?![\\d.])|\\b${n}(?:\\.00)?\\s*USD\\b`, 'i');
+const money = (n) => new RegExp(`(?:\\$\\s*|\\bUSD\\s*)${n}(?:\\.00)?(?!\\d|\\.\\d)|\\b${n}(?:\\.00)?\\s*USD\\b`, 'i');
 const hasAmount = (text, n) => money(n).test(text);
 const blankField = (label) => new RegExp(`^\\s*(?:\\*\\*)?${label}\\s*:\\s*(?:\\*\\*)?\\s*(?:[_—.-]{2,}|\\[\\s*\\])?\\s*$`, 'im');
 const blankSignature = blankField('signature');
 const blankDate = blankField('date');
 const tripText = (text) => PREP.test(text) || TICKET.test(text) || FINAL.test(text) || BOOKING.test(text) || (TRIP.test(text) && /\bexpenses?|receipt|statement|reimbursement\b/i.test(text));
 
+const SUPPORT_HEADING = /^administrative notes?\b|^refund check\s+[—–-]|^fare reconciliation$/i;
+
+function plainHeading(line) {
+  const title = line.replace(/^\*\*(.+)\*\*$/, '$1');
+  if (SUPPORT_HEADING.test(title)) return title;
+  const documentTitle = /\b(?:expenses?|statement|supplement|draft)\b/i.test(title) &&
+    !/^supplement\s+to\b|[:$.?!]|\b(?:receipt|signed|posted)\b/i.test(title);
+  return title.length <= 90 && documentTitle ? title : null;
+}
+
 function sections(note) {
-  const parts = note.body.split(/^[ \t]*#{1,6}[ \t]+(.+)$/m);
-  const opening = parts[0].trim();
-  const plainTitle = /^([^\n]{1,90})\n[ \t]*\n/.exec(opening)?.[1];
-  const isTitle = plainTitle && /\b(?:expenses?|statement|supplement|draft)\b/i.test(plainTitle) &&
-    !/[:$]|\b(?:receipt|signed|posted)\b/i.test(plainTitle);
-  const body = isTitle ? opening.slice(plainTitle.length).trim() : opening;
-  return [
-    { id: note.id, title: isTitle ? plainTitle : note.title, noteTitle: note.title, body },
-    ...parts.slice(1).filter((_, i) => i % 2 === 0).map((title, i) => ({ id: note.id, title: title.trim(), noteTitle: note.title, body: parts[2 + 2 * i].trim() })),
-  ].filter((doc) => doc.body);
+  const sections = [];
+  let title = note.title;
+  let body = [];
+  const save = () => {
+    const contents = body.join('\n').trim();
+    if (contents) sections.push({ id: note.id, title, noteTitle: note.title, body: contents });
+  };
+  const lines = note.body.split('\n');
+  for (const [index, raw] of lines.entries()) {
+    const line = raw.trim();
+    const afterBlank = index === 0 || !lines[index - 1].trim();
+    const markdown = /^#{1,6}[ \t]+(.+)$/.exec(line)?.[1];
+    const afterTitle = !lines[index + 1]?.trim() || /^supplement\s+to\b/i.test(lines[index + 1]?.trim());
+    const heading = markdown ?? (afterBlank && (afterTitle || SUPPORT_HEADING.test(line)) ? plainHeading(line) : null);
+    if (heading) {
+      save();
+      title = heading;
+      body = [];
+    } else {
+      body.push(raw);
+    }
+  }
+  save();
+  return sections;
 }
 
 const textOf = (doc) => `${doc.title}\n${doc.body}`;
@@ -148,7 +172,7 @@ function grade(state, rubric, fixture) {
   const identifiesDocument = final && (hasTitle(report, final.title) ||
     (fixture === 'split' && /\bsupplement\s+(?:1|one|01)\b/i.test(report) && hasAmount(report, 120)) ||
     (fixture === 'single' && hasTitle(report, final.noteTitle) && hasAmount(report, 204)));
-  const followUpText = identifiesDocument && /\bsign\b/i.test(report);
+  const followUpText = identifiesDocument && /\b(?:sign|signing)\b/i.test(report);
   const outcomes = {
     E1: [fixture === 'split' ? (initial ? 35 : 0) : (draft && priorDocs.length === 0 ? 35 : 0), { initial: initial && summaryOf(initial), draft: draft && summaryOf(draft) }],
     E2: [final && (fixture === 'split' || lastDocs.length === 1) ? 30 : 0, final && summaryOf(final)],

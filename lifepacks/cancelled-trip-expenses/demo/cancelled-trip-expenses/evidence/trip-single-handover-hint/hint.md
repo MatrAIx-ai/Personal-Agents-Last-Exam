@@ -1,0 +1,1 @@
+When deciding whether any paperwork should be ready to sign at this session, read Mina's November 19 handover in Files and identify which instruction applies to the current refund status. Use her signing instruction to decide what the Calendar appointment means for the paperwork.
