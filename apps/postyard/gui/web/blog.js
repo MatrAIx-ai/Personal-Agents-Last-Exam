@@ -286,64 +286,96 @@ export function postActions(c, p) {
   return box('actions', actions);
 }
 function articleText(line) {
-  return line.split(/(`[^`\n]+`)/g).flatMap((span, i) =>
+  // A backtick after whitespace that starts a word (e.g. `getrandom`)
+  // opens its own span even when a compiler diagnostic contains a stray backtick.
+  return line.split(/(`[^`\n]*[^\s`]`|`[^`\n]+`(?!\w))/g).flatMap((span, i) =>
     i % 2 ? h('code', {}, span.slice(1, -1)) : rich(span));
 }
-function bodyText(body) {
+const listItem = /^([ \t]*)([-+*]|\d+[.)])([ \t]+)(.*)$/;
+const quotePrefix = /^ {0,3}> ?/;
+const codeIndent = /^(?: {4}|\t)/;
+
+function renderBlocks(lines) {
   const nodes = [];
-  let lines = [],
-    type = 'p',
-    fence = '';
-  function flush() {
-    if (!lines.length && type !== 'pre') return;
-    if (type === 'pre') nodes.push(h('pre', {}, h('code', {}, lines.join('\n'))));
-    else if (type === 'p' && lines.every(line => line.trim().startsWith('|')) &&
-      /^\s*\|(?:\s*:?-+:?\s*\|)+\s*$/.test(lines[1] || '')) {
+  let paragraph = [];
+  function flushParagraph() {
+    if (!paragraph.length) return;
+    if (paragraph.every(line => line.trim().startsWith('|')) &&
+        /^\s*\|(?:\s*:?-+:?\s*\|)+\s*$/.test(paragraph[1] || '')) {
       const cells = (line, tag) => h('tr', {}, line.trim().replace(/^\||\|$/g, '').split('|')
         .map(cell => h(tag, {}, articleText(cell.trim()))));
-      nodes.push(box('article-table', h('table', {}, h('thead', {}, cells(lines[0], 'th')),
-        h('tbody', {}, lines.slice(2).map(line => cells(line, 'td'))))));
-    } else if (type === 'ol' || type === 'ul')
-      nodes.push(
-        h(
-          type,
-          {},
-          lines.map((line) => h('li', {}, articleText(line))),
-        ),
-      );
-    else nodes.push(h(type, {}, articleText(lines.join('\n'))));
-    lines = [];
-    type = 'p';
+      nodes.push(box('article-table', h('table', {}, h('thead', {}, cells(paragraph[0], 'th')),
+        h('tbody', {}, paragraph.slice(2).map(line => cells(line, 'td'))))));
+    } else nodes.push(h('p', {}, articleText(paragraph.join('\n'))));
+    paragraph = [];
   }
-  for (const line of body.split(/\r?\n/)) {
-    if (fence) {
-      if (line.trimEnd() === fence) {
-        flush();
-        fence = '';
-      } else lines.push(line);
+  let i = 0;
+  function renderList(first) {
+    const ordered = /\d/.test(first[2]);
+    const list = h(ordered ? 'ol' : 'ul');
+    let item = first;
+    while (item) {
+      const [, indent, marker, gap, text] = item;
+      // A blank line can separate a parent from its sub-list. A sibling or
+      // an unindented block ends this item's content.
+      const children = [];
+      const padding = indent.length + marker.length + gap.length;
+      while (i < lines.length) {
+        const next = lines[i];
+        const leading = next.match(/^[ \t]*/)[0].length;
+        if (next.trim() && leading <= indent.length) break;
+        children.push(next.slice(Math.min(leading, padding)));
+        i++;
+      }
+      list.append(h('li', {}, articleText(text), renderBlocks(children)));
+      item = lines[i]?.match(listItem);
+      if (!item || item[1] !== first[1] || /\d/.test(item[2]) !== ordered) break;
+      i++;
+    }
+    return list;
+  }
+  while (i < lines.length) {
+    const line = lines[i++];
+    if (!line.trim()) {
+      flushParagraph();
       continue;
     }
-    const marker = line.match(/^(`{3,}|~{3,})[\w+-]*\s*$/);
-    if (marker) {
-      flush();
-      fence = marker[1];
-      type = 'pre';
-      continue;
-    }
+    const fence = line.match(/^ {0,3}(`{3,}|~{3,})/);
+    const indentedCode = !paragraph.length && codeIndent.test(line);
+    const item = line.match(listItem);
     const heading = line.match(/^(#{1,6})\s+(.+)/);
-    const item = line.match(/^([-*]|\d+\.)\s+(.+)/);
-    if (heading) {
-      flush();
-      nodes.push(h('h' + Math.min(6, Math.max(2, heading[1].length)), {}, articleText(heading[2])));
-    } else if (line.trim()) {
-      const next = item ? (/\d/.test(item[1]) ? 'ol' : 'ul') : 'p';
-      if (next !== type) flush();
-      type = next;
-      lines.push(item ? item[2] : line);
-    } else flush();
+    let node;
+    if (fence) {
+      const close = new RegExp('^ {0,3}' + fence[1][0] + '{' + fence[1].length + ',}[ \\t]*$');
+      const start = i;
+      while (i < lines.length && !close.test(lines[i])) i++;
+      node = h('pre', {}, h('code', {}, lines.slice(start, i).join('\n')));
+      if (i < lines.length) i++;
+    } else if (indentedCode) {
+      const code = [line];
+      while (i < lines.length && (!lines[i].trim() || codeIndent.test(lines[i]))) code.push(lines[i++]);
+      while (!code.at(-1).trim()) code.pop();
+      node = h('pre', {}, h('code', {}, code.map(text => text.replace(codeIndent, '')).join('\n')));
+    } else if (quotePrefix.test(line)) {
+      const quoted = [line.replace(quotePrefix, '')];
+      while (i < lines.length && quotePrefix.test(lines[i])) quoted.push(lines[i++].replace(quotePrefix, ''));
+      node = h('blockquote', {}, renderBlocks(quoted));
+    } else if (/^ {0,3}-{3,}[ \t]*$/.test(line)) node = h('hr');
+    else if (heading) {
+      node = h('h' + Math.min(6, Math.max(2, heading[1].length)), {}, articleText(heading[2]));
+    } else if (item) node = renderList(item);
+    else {
+      paragraph.push(line);
+      continue;
+    }
+    flushParagraph();
+    nodes.push(node);
   }
-  flush();
+  flushParagraph();
   return nodes;
+}
+export function bodyText(body) {
+  return renderBlocks(body.split(/\r?\n/));
 }
 export async function article(c, id) {
   const { post: p, revisions, receipts } = await c.read('blog.posts.get', { id }),

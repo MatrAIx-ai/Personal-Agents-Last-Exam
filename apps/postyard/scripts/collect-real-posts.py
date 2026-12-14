@@ -1,9 +1,10 @@
 # Offline inputs are the pinned k8s-repo, go-repo and rust-repo checkouts.
 # From their parent directory run python3 /path/to/apps/postyard/scripts/collect-real-posts.py,
 # then copy real-posts.json to apps/postyard/data/real/posts.json and rebuild the partition seeds.
+# To clean the existing archive in place, run with --renormalize apps/postyard/data/real/posts.json.
+import argparse
 import glob, re, json, hashlib, html, subprocess, datetime as dt
 from pathlib import Path
-import sys
 from urllib.parse import urljoin, urlsplit
 from zoneinfo import ZoneInfo
 LA = ZoneInfo('America/Los_Angeles')
@@ -41,7 +42,9 @@ def toml_field(head, key):
 
 FENCE = re.compile(r'^([ \t]*(?:>[ \t]*)*)(`{3,}|~{3,})')
 ITEM = re.compile(r'^(\s*)(?:[-+*]|\d+[.)])[ \t]+')
-CODE_SPAN = re.compile(r'(?<!`)(`+)(?!`)((?:(?!\n[ \t]*\n).)*?)(?<!`)\1(?!`)', re.S)
+CODE_SPAN = re.compile(r'(?<![\\`])(`+)(?!`)((?:(?!\n[ \t]*\n).)*?)(?<!`)\1(?!`)', re.S)
+SPAN_OR_ESCAPE = re.compile(CODE_SPAN.pattern + r'|\\([#\[\]`])', re.S)
+ASSET_LABELS = re.compile(r'\s*\[(?:png|svg|jpe?g|gif|webp|pdf)\](?:\s*\[[^\[\]\n]+\])*\s*', re.I)
 REFERENCE = re.compile(r'^ {0,3}\[([^\]^\n][^\]\n]*)\]:[ \t]*(?:\n[ \t]*)?\S+[^\n]*$', re.M)
 LABEL = r'\[((?:[^\[\]]|\[[^\[\]]*\])*)\]'
 # Parentheses in destinations occur in both API names and Wikipedia URLs.
@@ -95,6 +98,30 @@ def literal_blocks(body):
         yield False, '\n'.join(lines[start:])
 
 
+def finish_body(body):
+    """Clean archived prose without running the source-to-excerpt conversion again."""
+    out = []
+    removed = False
+    for code, chunk in literal_blocks(body):
+        lines = chunk.split('\n')
+        # Indented chart captions survive HTML removal looking like code. Only
+        # discard a whole such block when every nonblank line is an asset label.
+        if code and not all(not line.strip() or ASSET_LABELS.fullmatch(line) for line in lines):
+            out.append(chunk)
+            removed = False
+            continue
+        chunk = SPAN_OR_ESCAPE.sub(lambda m: m[3] or m[0], chunk)
+        for line in chunk.split('\n'):
+            if ASSET_LABELS.fullmatch(line):
+                removed = True
+            elif not (removed and not line and (not out or not out[-1])):
+                out.append(line)
+                removed = False
+    if removed and out and not out[-1]:
+        out.pop()
+    return '\n'.join(out)
+
+
 def paragraphs(text):
     """Fold only prose, keeping quote depth, item indentation and block boundaries."""
     out = []
@@ -109,6 +136,8 @@ def paragraphs(text):
         prefix = re.match(r'^(?:[ \t]*> ?)+', line)
         current = prefix[0] if prefix else ''
         content = line[len(current):].rstrip().removesuffix('\\')
+        if ASSET_LABELS.fullmatch(content):
+            content = ''
         separate = table or BLOCK_LINE.match(content) or content.endswith('|')
         if not content.strip() or separate or ITEM.match(content) or quote != current:
             if pending:
@@ -285,6 +314,22 @@ def assigned_time(day, key):
     minute = 8 * 60 + h % (9 * 60)
     return dt.datetime(day.year, day.month, day.day, minute // 60, minute % 60, tzinfo=LA)
 
+parser = argparse.ArgumentParser(description='Collect articles from pinned local source checkouts.')
+parser.add_argument('archive', type=Path, nargs='?', default=Path('real-posts.json'))
+parser.add_argument('--renormalize', action='store_true', help='clean only the bodies in an existing archive in place')
+args = parser.parse_args()
+if args.renormalize:
+    posts = json.loads(args.archive.read_text(encoding='utf8'))
+    changed = 0
+    for post in posts:
+        body = finish_body(post['body'])
+        changed += body != post['body']
+        post['body'] = body
+    if changed:
+        args.archive.write_text(json.dumps(posts, indent=1, ensure_ascii=False), encoding='utf8')
+    print(f'Cleaned {changed} of {len(posts)} archived bodies.')
+    raise SystemExit
+
 records = []
 SRC = {
  'kubernetes-blog': dict(name='Kubernetes Blog', site='https://kubernetes.io', license='CC BY 4.0',
@@ -381,9 +426,9 @@ for r in sorted(records, key=lambda r: (r['date'], r['url'] or '')):
         published_at=r['date'].astimezone(LA).isoformat(), time_of_day='assigned' if r['assigned'] else 'source',
         source_url=r['url'], source_repository=s['repo'], source_commit=r['commit'], source_path=r['path'],
         license=s['license'], license_url=s['license_url'], license_page=s['license_page'],
-        retrieved_at=RETRIEVED, changes=changes, tags=sorted(set(t[:40] for t in r['tags']))[:20], body=body,
+        retrieved_at=RETRIEVED, changes=changes, tags=sorted(set(t[:40] for t in r['tags']))[:20], body=finish_body(body),
         sha256_source=hashlib.sha256(r['body'].encode()).hexdigest()))
-with Path(sys.argv[1] if len(sys.argv) > 1 else 'real-posts.json').open('w', encoding='utf8') as output:
+with args.archive.open('w', encoding='utf8') as output:
     json.dump(out, output, indent=1, ensure_ascii=False)
 import collections
 print(len(out), collections.Counter(o['source_id'] for o in out))
