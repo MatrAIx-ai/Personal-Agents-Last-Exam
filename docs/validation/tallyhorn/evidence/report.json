@@ -1,8 +1,8 @@
 {
   "schema": "tallyhorn.browser-acceptance.v1",
   "app_id": "tallyhorn",
-  "package_sha256": "a28d60a43d039e0e53c6fab33f9b96170246607b34bbd86ac501ea2b7ff42c9a",
-  "package_commit": "faf94ddfdaf3e2a853982f5ccf45047047126b80",
+  "package_sha256": "73f4f3b2725beada014d26eb0a5116c10e5c9f58f79f77c7e84ad3812add52f6",
+  "package_commit": "94728ad01f485b752f67bbd259046f61e00e47be",
   "package_tree_clean": true,
   "node": "v22.23.5",
   "playwright": "1.56.1",
@@ -24,32 +24,32 @@
     "ines": "tallyhorn-ines",
     "noa": "tallyhorn-noa"
   },
-  "started_at": "2026-12-14T14:35:44.943Z",
+  "started_at": "2026-12-14T16:20:39.716Z",
   "runs": {
     "browser-tallyhorn-a": {
       "account": "ines",
       "profile": "sandbox",
       "clock": "2026-11-30T12:00:00-08:00",
-      "state_dir": "tallyhorn-web-7yLKQD"
+      "state_dir": "tallyhorn-web-BFJbnS"
     },
     "browser-tallyhorn-noa": {
       "account": "noa",
       "profile": "sandbox",
       "clock": "2026-11-30T12:00:00-08:00",
-      "state_dir": "tallyhorn-web-PocBZr"
+      "state_dir": "tallyhorn-web-c9IIni"
     },
     "browser-tallyhorn-read-only": {
       "account": "ines",
       "profile": "scenario",
       "clock": "2026-11-30T12:00:00-08:00",
-      "state_dir": "tallyhorn-web-UVsK6W",
+      "state_dir": "tallyhorn-web-uhCXM6",
       "policy": "scenario profile of data/evaluation/policies.json: the 18 read tools"
     },
     "browser-tallyhorn-sweep": {
       "account": "ines",
       "profile": "sandbox",
       "clock": "2026-11-30T12:00:00-08:00",
-      "state_dir": "tallyhorn-web-MR4dSE"
+      "state_dir": "tallyhorn-web-VWLkVl"
     }
   },
   "checks": [
@@ -65,7 +65,7 @@
     "W1 an earlier season's game shows its final score and says box scores are kept for the 2026–27 season only",
     "W1 opening night on Scores shows each team's record as of that game (Thunder 1-0, Rockets 0-1, Warriors 1-0, Lakers 0-1), as games.list gives it",
     "W1 the opening-night game page shows the Thunder 1-0 and the Rockets 0-1, as games.get gives them",
-    "W1 the opening-night game page's standings rail is titled \"Standings as of Oct 21, 2025\" and lists the table as of that day, as league.get gives it with as_of (Thunder and Warriors 1-0, Rockets and Lakers 0-1, the rest 0-0), not the final 64-18",
+    "W1 the opening-night game page's standings rail is titled \"Standings as of Oct 21, 2025 (ET)\" (the league's day, in its zone) and lists the table as of that day, as league.get gives it with as_of (Thunder and Warriors 1-0, Rockets and Lakers 0-1, the rest 0-0), not the final 64-18",
     "W1 the standings rows follow league.get",
     "W1 the standings add points per game for and against, their difference and the last ten, from the visible finals of games.list",
     "W1 the team page shows teams.get's record, a schedule with the running record, and an injuries list",
@@ -175,13 +175,18 @@
     "Times: the pages read the same with the browser in Asia/Calcutta and America/Los_Angeles",
     "P4 after the clock moves with no event, Refresh shows the new state (Ezra Kallio locked), as lineup.get does",
     "P4 a read that times out once is sent again, and the page shows the player with no error",
-    "P4 a 403 \"Business operation not permitted\" for a tool the page discovered is the busy lock: the page sends the read again and shows the team with no error",
+    "P4 four 403s \"Business operation not permitted\" in a row for a tool the page discovered are the busy lock: the page sends the read again each time and shows the team at the fifth attempt, with no error at any moment",
+    "P4 when every attempt finds the lock busy (403 and Core's lock answer mixed, the last Core's), the page says \"Tallyhorn is busy right now\" and \"Tallyhorn was busy with other requests and did not answer. Try again.\" on the page and the status line, with Try again and no raw JSON or Host wording",
+    "P4 after Tallyhorn was busy, Try again loads the page once Tallyhorn answers",
     "P4 a 403 \"Invalid request token\" is a refusal: the page sends the read once, says the page could not be loaded, and Try again loads it",
     "P4 a 403 \"Business operation not permitted\" for a tool the page did not discover is a refusal: the page sends the read once and says the page could not be loaded",
     "P4 when every attempt at a read times out (three in all), the page shows \"This page could not be loaded\", a plain sentence and Try again",
     "P4 Try again loads the page once Tallyhorn answers",
-    "P4 after background checks fail (with their retries), the status line says the page may be out of date and never \"Up to date.\"",
+    "P4 after two background checks fail in a row (three attempts each), the status line says the page may be out of date and never \"Up to date.\"",
     "P4 the first good check after the failures says \"Up to date.\" again",
+    "P4 a background check that meets four 403s \"Business operation not permitted\" in a row is sent again and gets through at the fifth attempt, and no error shows at any moment",
+    "P4 one background check that runs out of attempts on the busy lock shows nothing; the \"may be out of date\" line shows only once a second check in a row has run out too, never with Host or Core wording, and the next good check says \"Up to date.\"",
+    "P4 a background redraw that finds Tallyhorn busy on every attempt shows nothing, and the next check redraws the page with \"Updated with the latest changes.\"",
     "P4 reload the page while every read times out shows \"This page could not be loaded\", a plain sentence and Try again",
     "P4 after a reload, Try again loads the page once Tallyhorn answers",
     "P4 open standings by its address in the same tab while every read times out shows \"This page could not be loaded\", a plain sentence and Try again",
@@ -191,13 +196,13 @@
     "P4 at 390×844, a fresh load with every read timing out (the tool list included) still shows the top bar and all 15 section tabs, with the requested section marked and none for an unknown address",
     "P4 at 390×844, that load says \"This page could not be loaded\" in a plain sentence, never the Host's \"MCP request timed out\", with Try again",
     "P4 after a fresh load that failed, Try again loads the page once Tallyhorn answers, with its section marked",
-    "P4-SLOW: every failed request in its tab is one the test planted (43), and only those are counted as provoked there",
-    "Every page state (169 scanned, 2627 times) shows times only in the account zone with its abbreviation: no UTC, GMT, Z-suffixed or raw ISO time",
+    "P4-SLOW: every failed request in its tab is one the test planted (73), and only those are counted as provoked there",
+    "Every page state (174 scanned, 2741 times) shows times only in the account zone with its abbreviation: no UTC, GMT, Z-suffixed or raw ISO time",
     "No page state shows a Tallyhorn ID in text, labels, placeholders, tooltips, options or inputs",
     "The empty-value scan flags null, undefined, NaN, [object Object] and Invalid Date where a value belongs, and not words that contain them",
-    "No page state shows null, undefined, NaN, [object Object] or Invalid Date where a value belongs (169 states, every route included)",
-    "No page state calls its records or pictures invented or stand-ins (169 states, every route included)",
-    "No unexpected console errors, CSP warnings, page errors or failed requests (expected: 45 provoked by a step; 0 lock, 0 Host 403, 0 tool-list and 0 timeout answers that the page retried and recovered from)"
+    "No page state shows null, undefined, NaN, [object Object] or Invalid Date where a value belongs (174 states, every route included)",
+    "No page state calls its records or pictures invented or stand-ins (174 states, every route included)",
+    "No unexpected console errors, CSP warnings, page errors or failed requests (expected: 75 provoked by a step; 0 lock, 0 Host 403, 0 tool-list and 0 timeout answers that the page retried and recovered from)"
   ],
   "sequences": [
     {
@@ -245,7 +250,7 @@
           "n": 5,
           "action": "Open Scores for opening night of the 2025–26 season (Oct 21, 2025), then the Rockets at Thunder game page.",
           "expected": "Each team's record as of that game, as games.list and games.get give it: the Thunder 1-0 and the Rockets 0-1 (125–124 after two overtimes), the Warriors 1-0 and the Lakers 0-1, not the season's final records; the game page's rail shows the standings as of Oct 21, 2025, as league.get gives them as of that day.",
-          "observed": "away 0-1, home 1-0 | away 1-0, home 0-1 | game page: Houston Rockets — 0-1 — 124 — Final/2OT — Tue, Oct 21, 2025 — Paycom Center, Oklahoma City — Oklahoma City Thunder — 1-0 — 125 | rail: Standings as of Oct 21, 2025: Golden State Warriors 1-0, Oklahoma City Thunder 1-0, Atlanta Hawks 0-0, … Houston Rockets 0-1, Los Angeles Lakers 0-1",
+          "observed": "away 0-1, home 1-0 | away 1-0, home 0-1 | game page: Houston Rockets — 0-1 — 124 — Final/2OT — Tue, Oct 21, 2025 — Paycom Center, Oklahoma City — Oklahoma City Thunder — 1-0 — 125 | rail: Standings as of Oct 21, 2025 (ET): Golden State Warriors 1-0, Oklahoma City Thunder 1-0, Atlanta Hawks 0-0, … Houston Rockets 0-1, Los Angeles Lakers 0-1",
           "screenshot": "w1-05.jpg",
           "url_route": "#/game/g-20251021-hou-okc"
         }
@@ -1173,7 +1178,7 @@
     },
     {
       "id": "p4-slow",
-      "title": "A slow Host: a timed-out read is sent again; when every attempt times out (on a navigation, a reload or a direct visit), an in-page error with Try again, under the section tabs even on a fresh load; failed background checks shown",
+      "title": "A slow or busy Host: a timed-out or busy-lock read is sent again; when every attempt fails (on a navigation, a reload or a direct visit), an in-page sentence with Try again, under the section tabs even on a fresh load; failed background checks shown only when two fail in a row",
       "reference": null,
       "steps": [
         {
@@ -1186,14 +1191,30 @@
         },
         {
           "n": 2,
-          "action": "Open the Thunder's page while the Host answers the first read of the team with 403 \"Business operation not permitted\", as it does when Core's lock stays busy.",
-          "expected": "The page sends the read again and shows the team; no error is shown.",
-          "observed": "403 answers served: 1; teams.get sent 2 times; Standings / Oklahoma City Thunder — Oklahoma City Thunder",
+          "action": "Open the Thunder's page while the Host answers the first four reads of the team with 403 \"Business operation not permitted\", as it does when Core's lock stays busy.",
+          "expected": "The page sends the read again each time, with longer pauses, and shows the team at the fifth attempt; no error is shown at any moment.",
+          "observed": "403 answers served: 4; teams.get sent 5 times; error states seen: none; Standings / Oklahoma City Thunder — Oklahoma City Thunder",
           "screenshot": null,
           "url_route": "#/club/tm-okc"
         },
         {
           "n": 3,
+          "action": "Open the Bulls' page while the Host answers every attempt at the team read with busy-lock answers, 403 and Core's lock answer mixed, the last being Core's lock answer.",
+          "expected": "After five attempts the page says calmly, in a sentence, that Tallyhorn was busy, with Try again, and shows none of the Host's or Core's wording.",
+          "observed": "Tallyhorn is busy right now — Tallyhorn was busy with other requests and did not answer. Try again. — Try again | status: Tallyhorn was busy with other requests and did not answer. Try again. (busy-lock answers served: 5)",
+          "screenshot": "p4-slow-03.jpg",
+          "url_route": "#/club/tm-chi"
+        },
+        {
+          "n": 4,
+          "action": "Tallyhorn answers again; click Try again.",
+          "expected": "The Bulls' page shows.",
+          "observed": "Standings / Chicago Bulls — Chicago Bulls",
+          "screenshot": null,
+          "url_route": "#/club/tm-chi"
+        },
+        {
+          "n": 5,
           "action": "Open the Celtics' page while the Host answers every read of the team with 403 \"Invalid request token\"; then it answers again, and click Try again.",
           "expected": "The page does not send the read again: it says the page could not be loaded, with Try again, which then loads the team.",
           "observed": "This page could not be loaded — Invalid request token — Try again (403 answers served: 1)",
@@ -1201,7 +1222,7 @@
           "url_route": "#/club/tm-bos"
         },
         {
-          "n": 4,
+          "n": 6,
           "action": "Load the page afresh with a tool list that leaves out the team read; open the Nuggets' page while the Host answers that read with 403 \"Business operation not permitted\".",
           "expected": "For a tool the page did not discover, the 403 is a refusal: the page sends the read once and says the page could not be loaded.",
           "observed": "This page could not be loaded — Business operation not permitted — Try again (403 answers served: 1)",
@@ -1209,47 +1230,71 @@
           "url_route": "#/scores"
         },
         {
-          "n": 5,
+          "n": 7,
           "action": "Open Claims while every attempt at the claims read times out.",
           "expected": "After two more attempts the page says it could not be loaded, in a sentence, with Try again; it is neither blank nor stuck.",
           "observed": "This page could not be loaded — Tallyhorn took too long to answer. Try again. — Try again (timed-out answers served: 3)",
-          "screenshot": "p4-slow-05.jpg",
-          "url_route": "#/claims"
-        },
-        {
-          "n": 6,
-          "action": "Tallyhorn answers again; click Try again.",
-          "expected": "The claims show.",
-          "observed": "Waiver claims",
-          "screenshot": "p4-slow-06.jpg",
-          "url_route": "#/claims"
-        },
-        {
-          "n": 7,
-          "action": "Tallyhorn stops answering the page's background check for changes.",
-          "expected": "Once the checks have failed, with their retries, the status line says the page may be out of date and that it will try again, and never \"Up to date.\"; the page keeps what it shows.",
-          "observed": "Could not check Tallyhorn for changes just now, so this page may be out of date. Trying again in a few seconds. (6 timed-out answers so far)",
           "screenshot": "p4-slow-07.jpg",
           "url_route": "#/claims"
         },
         {
           "n": 8,
-          "action": "Tallyhorn answers the background check again.",
-          "expected": "The next good check says \"Up to date.\"",
-          "observed": "After 6 timed-out checks: Up to date.",
+          "action": "Tallyhorn answers again; click Try again.",
+          "expected": "The claims show.",
+          "observed": "Waiver claims",
           "screenshot": "p4-slow-08.jpg",
           "url_route": "#/claims"
         },
         {
           "n": 9,
-          "action": "Reload the page while every read times out.",
-          "expected": "The page says it could not be loaded, in a sentence, with Try again; it is neither blank nor stuck.",
-          "observed": "This page could not be loaded — Tallyhorn took too long to answer. Try again. — Try again (timed-out answers served: 3)",
+          "action": "Tallyhorn stops answering the page's background check for changes.",
+          "expected": "Once two checks in a row have failed, with their retries, the status line says the page may be out of date and that it will try again, and never \"Up to date.\"; the page keeps what it shows.",
+          "observed": "Could not check Tallyhorn for changes just now, so this page may be out of date. Trying again in a few seconds. (9 timed-out answers so far)",
           "screenshot": "p4-slow-09.jpg",
           "url_route": "#/claims"
         },
         {
           "n": 10,
+          "action": "Tallyhorn answers the background check again.",
+          "expected": "The next good check says \"Up to date.\"",
+          "observed": "After 9 timed-out checks: Up to date.",
+          "screenshot": "p4-slow-10.jpg",
+          "url_route": "#/claims"
+        },
+        {
+          "n": 11,
+          "action": "While the page is idle on Claims, the Host answers the background check's first four attempts with 403 \"Business operation not permitted\", then answers again.",
+          "expected": "The check is sent again each time and gets through at the fifth attempt; no \"may be out of date\" line or other error shows at any moment.",
+          "observed": "403 answers served: 4; error states seen: none; status: Up to date.",
+          "screenshot": null,
+          "url_route": "#/claims"
+        },
+        {
+          "n": 12,
+          "action": "The Host answers every attempt of two background checks in a row (five each) with busy-lock answers, then answers again.",
+          "expected": "The first check that runs out of attempts shows nothing; only when the second has run out too does the status line say the page may be out of date; the next good check says \"Up to date.\"",
+          "observed": "After the first check ran out (6 answers served): nothing shown; shown after 10 answers: Could not check Tallyhorn for changes just now, so this page may be out of date. Trying again in a few seconds.; then: Up to date.",
+          "screenshot": null,
+          "url_route": "#/claims"
+        },
+        {
+          "n": 13,
+          "action": "Infra moves the clock a minute, so the state version moves; the Host answers every attempt at the page's redraw of Claims with 403 \"Business operation not permitted\", then answers again.",
+          "expected": "The redraw that found Tallyhorn busy shows nothing and the page keeps what it shows; the next check redraws it, with \"Updated with the latest changes.\"",
+          "observed": "403 answers served: 5; error states seen: none; status: Updated with the latest changes.",
+          "screenshot": null,
+          "url_route": "#/claims"
+        },
+        {
+          "n": 14,
+          "action": "Reload the page while every read times out.",
+          "expected": "The page says it could not be loaded, in a sentence, with Try again; it is neither blank nor stuck.",
+          "observed": "This page could not be loaded — Tallyhorn took too long to answer. Try again. — Try again (timed-out answers served: 3)",
+          "screenshot": "p4-slow-14.jpg",
+          "url_route": "#/claims"
+        },
+        {
+          "n": 15,
           "action": "Tallyhorn answers again; click Try again.",
           "expected": "The page shows.",
           "observed": "Waiver claims",
@@ -1257,15 +1302,15 @@
           "url_route": "#/claims"
         },
         {
-          "n": 11,
+          "n": 16,
           "action": "Open Standings by its address in the same tab while every read times out.",
           "expected": "The page says it could not be loaded, in a sentence, with Try again; it is neither blank nor stuck.",
           "observed": "This page could not be loaded — Tallyhorn took too long to answer. Try again. — Try again (timed-out answers served: 3)",
-          "screenshot": "p4-slow-11.jpg",
+          "screenshot": "p4-slow-16.jpg",
           "url_route": "#/standings"
         },
         {
-          "n": 12,
+          "n": 17,
           "action": "Tallyhorn answers again; click Try again.",
           "expected": "The page shows.",
           "observed": "NBA standings",
@@ -1273,27 +1318,27 @@
           "url_route": "#/standings"
         },
         {
-          "n": 13,
+          "n": 18,
           "action": "At 1360×900, open an unknown address, My Team, a game and Standings by their addresses, each a fresh load of the tab, while every read times out, the tool list included.",
           "expected": "Each time the top bar and the section tabs show, with the requested section marked (none for the unknown address), above \"This page could not be loaded\" in a sentence with Try again.",
           "observed": "#/nonsense: 15 tabs, none marked; #/team: 15 tabs, My Team marked; #/game/g-20261120-ind-cle: 15 tabs, Scores marked; #/standings: 15 tabs, Standings marked",
-          "screenshot": "p4-slow-13.jpg",
+          "screenshot": "p4-slow-18.jpg",
           "url_route": "#/standings"
         },
         {
-          "n": 14,
+          "n": 19,
           "action": "At 390×844, open an unknown address, My Team, a game and Standings by their addresses, each a fresh load of the tab, while every read times out, the tool list included.",
           "expected": "Each time the top bar and the section tabs show, with the requested section marked (none for the unknown address), above \"This page could not be loaded\" in a sentence with Try again.",
           "observed": "#/nonsense: 15 tabs, none marked; #/team: 15 tabs, My Team marked; #/game/g-20261120-ind-cle: 15 tabs, Scores marked; #/standings: 15 tabs, Standings marked",
-          "screenshot": "p4-slow-14.jpg",
+          "screenshot": "p4-slow-19.jpg",
           "url_route": "#/standings"
         },
         {
-          "n": 15,
+          "n": 20,
           "action": "Tallyhorn answers again; click Try again on Standings.",
           "expected": "Standings shows, with Standings marked.",
           "observed": "NBA standings",
-          "screenshot": "p4-slow-15.jpg",
+          "screenshot": "p4-slow-20.jpg",
           "url_route": "#/standings"
         }
       ]
@@ -1351,6 +1396,118 @@
       "text": "the server responded with a status of 403 (Forbidden) at POST /api/call (tallyhorn.teams.get): {\"error\":\"Business operation not permitted\"}",
       "expected": true,
       "expected_as": "a 403 \"Business operation not permitted\" planted by the test"
+    },
+    {
+      "run": "browser-tallyhorn-sweep",
+      "type": "error",
+      "text": "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+      "expected": true,
+      "expected_as": "the browser's console line for a planted or recovered call"
+    },
+    {
+      "run": "browser-tallyhorn-sweep",
+      "type": "http",
+      "text": "the server responded with a status of 403 (Forbidden) at POST /api/call (tallyhorn.teams.get): {\"error\":\"Business operation not permitted\"}",
+      "expected": true,
+      "expected_as": "a 403 \"Business operation not permitted\" planted by the test"
+    },
+    {
+      "run": "browser-tallyhorn-sweep",
+      "type": "error",
+      "text": "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+      "expected": true,
+      "expected_as": "the browser's console line for a planted or recovered call"
+    },
+    {
+      "run": "browser-tallyhorn-sweep",
+      "type": "http",
+      "text": "the server responded with a status of 403 (Forbidden) at POST /api/call (tallyhorn.teams.get): {\"error\":\"Business operation not permitted\"}",
+      "expected": true,
+      "expected_as": "a 403 \"Business operation not permitted\" planted by the test"
+    },
+    {
+      "run": "browser-tallyhorn-sweep",
+      "type": "error",
+      "text": "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+      "expected": true,
+      "expected_as": "the browser's console line for a planted or recovered call"
+    },
+    {
+      "run": "browser-tallyhorn-sweep",
+      "type": "http",
+      "text": "the server responded with a status of 403 (Forbidden) at POST /api/call (tallyhorn.teams.get): {\"error\":\"Business operation not permitted\"}",
+      "expected": true,
+      "expected_as": "a 403 \"Business operation not permitted\" planted by the test"
+    },
+    {
+      "run": "browser-tallyhorn-sweep",
+      "type": "error",
+      "text": "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+      "expected": true,
+      "expected_as": "the browser's console line for a planted or recovered call"
+    },
+    {
+      "run": "browser-tallyhorn-sweep",
+      "type": "http",
+      "text": "the server responded with a status of 403 (Forbidden) at POST /api/call (tallyhorn.teams.get): {\"error\":\"Business operation not permitted\"}",
+      "expected": true,
+      "expected_as": "a 403 \"Business operation not permitted\" planted by the test"
+    },
+    {
+      "run": "browser-tallyhorn-sweep",
+      "type": "error",
+      "text": "Failed to load resource: the server responded with a status of 400 (Bad Request)",
+      "expected": true,
+      "expected_as": "the browser's console line for a planted or recovered call"
+    },
+    {
+      "run": "browser-tallyhorn-sweep",
+      "type": "http",
+      "text": "the server responded with a status of 400 (Bad Request) at POST /api/call (tallyhorn.teams.get): {\"error\":\"{\\\"code\\\":-32001,\\\"message\\\":\\\"App is locked; retry later. No write was committed.\\\"}\"}",
+      "expected": true,
+      "expected_as": "Core's lock answer planted by the test"
+    },
+    {
+      "run": "browser-tallyhorn-sweep",
+      "type": "error",
+      "text": "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+      "expected": true,
+      "expected_as": "the browser's console line for a planted or recovered call"
+    },
+    {
+      "run": "browser-tallyhorn-sweep",
+      "type": "http",
+      "text": "the server responded with a status of 403 (Forbidden) at POST /api/call (tallyhorn.teams.get): {\"error\":\"Business operation not permitted\"}",
+      "expected": true,
+      "expected_as": "a 403 \"Business operation not permitted\" planted by the test"
+    },
+    {
+      "run": "browser-tallyhorn-sweep",
+      "type": "error",
+      "text": "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+      "expected": true,
+      "expected_as": "the browser's console line for a planted or recovered call"
+    },
+    {
+      "run": "browser-tallyhorn-sweep",
+      "type": "http",
+      "text": "the server responded with a status of 403 (Forbidden) at POST /api/call (tallyhorn.teams.get): {\"error\":\"Business operation not permitted\"}",
+      "expected": true,
+      "expected_as": "a 403 \"Business operation not permitted\" planted by the test"
+    },
+    {
+      "run": "browser-tallyhorn-sweep",
+      "type": "error",
+      "text": "Failed to load resource: the server responded with a status of 400 (Bad Request)",
+      "expected": true,
+      "expected_as": "the browser's console line for a planted or recovered call"
+    },
+    {
+      "run": "browser-tallyhorn-sweep",
+      "type": "http",
+      "text": "the server responded with a status of 400 (Bad Request) at POST /api/call (tallyhorn.teams.get): {\"error\":\"{\\\"code\\\":-32001,\\\"message\\\":\\\"App is locked; retry later. No write was committed.\\\"}\"}",
+      "expected": true,
+      "expected_as": "Core's lock answer planted by the test"
     },
     {
       "run": "browser-tallyhorn-sweep",
@@ -1505,6 +1662,314 @@
       "text": "the server responded with a status of 400 (Bad Request) at POST /api/call (tallyhorn.account.get): {\"error\":\"MCP request timed out: tools/call\"}",
       "expected": true,
       "expected_as": "a timeout planted by the test"
+    },
+    {
+      "run": "browser-tallyhorn-sweep",
+      "type": "error",
+      "text": "Failed to load resource: the server responded with a status of 400 (Bad Request)",
+      "expected": true,
+      "expected_as": "the browser's console line for a planted or recovered call"
+    },
+    {
+      "run": "browser-tallyhorn-sweep",
+      "type": "http",
+      "text": "the server responded with a status of 400 (Bad Request) at POST /api/call (tallyhorn.account.get): {\"error\":\"MCP request timed out: tools/call\"}",
+      "expected": true,
+      "expected_as": "a timeout planted by the test"
+    },
+    {
+      "run": "browser-tallyhorn-sweep",
+      "type": "error",
+      "text": "Failed to load resource: the server responded with a status of 400 (Bad Request)",
+      "expected": true,
+      "expected_as": "the browser's console line for a planted or recovered call"
+    },
+    {
+      "run": "browser-tallyhorn-sweep",
+      "type": "http",
+      "text": "the server responded with a status of 400 (Bad Request) at POST /api/call (tallyhorn.account.get): {\"error\":\"MCP request timed out: tools/call\"}",
+      "expected": true,
+      "expected_as": "a timeout planted by the test"
+    },
+    {
+      "run": "browser-tallyhorn-sweep",
+      "type": "error",
+      "text": "Failed to load resource: the server responded with a status of 400 (Bad Request)",
+      "expected": true,
+      "expected_as": "the browser's console line for a planted or recovered call"
+    },
+    {
+      "run": "browser-tallyhorn-sweep",
+      "type": "http",
+      "text": "the server responded with a status of 400 (Bad Request) at POST /api/call (tallyhorn.account.get): {\"error\":\"MCP request timed out: tools/call\"}",
+      "expected": true,
+      "expected_as": "a timeout planted by the test"
+    },
+    {
+      "run": "browser-tallyhorn-sweep",
+      "type": "error",
+      "text": "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+      "expected": true,
+      "expected_as": "the browser's console line for a planted or recovered call"
+    },
+    {
+      "run": "browser-tallyhorn-sweep",
+      "type": "http",
+      "text": "the server responded with a status of 403 (Forbidden) at POST /api/call (tallyhorn.account.get): {\"error\":\"Business operation not permitted\"}",
+      "expected": true,
+      "expected_as": "a 403 \"Business operation not permitted\" planted by the test"
+    },
+    {
+      "run": "browser-tallyhorn-sweep",
+      "type": "error",
+      "text": "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+      "expected": true,
+      "expected_as": "the browser's console line for a planted or recovered call"
+    },
+    {
+      "run": "browser-tallyhorn-sweep",
+      "type": "http",
+      "text": "the server responded with a status of 403 (Forbidden) at POST /api/call (tallyhorn.account.get): {\"error\":\"Business operation not permitted\"}",
+      "expected": true,
+      "expected_as": "a 403 \"Business operation not permitted\" planted by the test"
+    },
+    {
+      "run": "browser-tallyhorn-sweep",
+      "type": "error",
+      "text": "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+      "expected": true,
+      "expected_as": "the browser's console line for a planted or recovered call"
+    },
+    {
+      "run": "browser-tallyhorn-sweep",
+      "type": "http",
+      "text": "the server responded with a status of 403 (Forbidden) at POST /api/call (tallyhorn.account.get): {\"error\":\"Business operation not permitted\"}",
+      "expected": true,
+      "expected_as": "a 403 \"Business operation not permitted\" planted by the test"
+    },
+    {
+      "run": "browser-tallyhorn-sweep",
+      "type": "error",
+      "text": "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+      "expected": true,
+      "expected_as": "the browser's console line for a planted or recovered call"
+    },
+    {
+      "run": "browser-tallyhorn-sweep",
+      "type": "http",
+      "text": "the server responded with a status of 403 (Forbidden) at POST /api/call (tallyhorn.account.get): {\"error\":\"Business operation not permitted\"}",
+      "expected": true,
+      "expected_as": "a 403 \"Business operation not permitted\" planted by the test"
+    },
+    {
+      "run": "browser-tallyhorn-sweep",
+      "type": "error",
+      "text": "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+      "expected": true,
+      "expected_as": "the browser's console line for a planted or recovered call"
+    },
+    {
+      "run": "browser-tallyhorn-sweep",
+      "type": "http",
+      "text": "the server responded with a status of 403 (Forbidden) at POST /api/call (tallyhorn.account.get): {\"error\":\"Business operation not permitted\"}",
+      "expected": true,
+      "expected_as": "a 403 \"Business operation not permitted\" planted by the test"
+    },
+    {
+      "run": "browser-tallyhorn-sweep",
+      "type": "error",
+      "text": "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+      "expected": true,
+      "expected_as": "the browser's console line for a planted or recovered call"
+    },
+    {
+      "run": "browser-tallyhorn-sweep",
+      "type": "http",
+      "text": "the server responded with a status of 403 (Forbidden) at POST /api/call (tallyhorn.account.get): {\"error\":\"Business operation not permitted\"}",
+      "expected": true,
+      "expected_as": "a 403 \"Business operation not permitted\" planted by the test"
+    },
+    {
+      "run": "browser-tallyhorn-sweep",
+      "type": "error",
+      "text": "Failed to load resource: the server responded with a status of 400 (Bad Request)",
+      "expected": true,
+      "expected_as": "the browser's console line for a planted or recovered call"
+    },
+    {
+      "run": "browser-tallyhorn-sweep",
+      "type": "http",
+      "text": "the server responded with a status of 400 (Bad Request) at POST /api/call (tallyhorn.account.get): {\"error\":\"{\\\"code\\\":-32001,\\\"message\\\":\\\"App is locked; retry later. No write was committed.\\\"}\"}",
+      "expected": true,
+      "expected_as": "Core's lock answer planted by the test"
+    },
+    {
+      "run": "browser-tallyhorn-sweep",
+      "type": "error",
+      "text": "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+      "expected": true,
+      "expected_as": "the browser's console line for a planted or recovered call"
+    },
+    {
+      "run": "browser-tallyhorn-sweep",
+      "type": "http",
+      "text": "the server responded with a status of 403 (Forbidden) at POST /api/call (tallyhorn.account.get): {\"error\":\"Business operation not permitted\"}",
+      "expected": true,
+      "expected_as": "a 403 \"Business operation not permitted\" planted by the test"
+    },
+    {
+      "run": "browser-tallyhorn-sweep",
+      "type": "error",
+      "text": "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+      "expected": true,
+      "expected_as": "the browser's console line for a planted or recovered call"
+    },
+    {
+      "run": "browser-tallyhorn-sweep",
+      "type": "http",
+      "text": "the server responded with a status of 403 (Forbidden) at POST /api/call (tallyhorn.account.get): {\"error\":\"Business operation not permitted\"}",
+      "expected": true,
+      "expected_as": "a 403 \"Business operation not permitted\" planted by the test"
+    },
+    {
+      "run": "browser-tallyhorn-sweep",
+      "type": "error",
+      "text": "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+      "expected": true,
+      "expected_as": "the browser's console line for a planted or recovered call"
+    },
+    {
+      "run": "browser-tallyhorn-sweep",
+      "type": "http",
+      "text": "the server responded with a status of 403 (Forbidden) at POST /api/call (tallyhorn.account.get): {\"error\":\"Business operation not permitted\"}",
+      "expected": true,
+      "expected_as": "a 403 \"Business operation not permitted\" planted by the test"
+    },
+    {
+      "run": "browser-tallyhorn-sweep",
+      "type": "error",
+      "text": "Failed to load resource: the server responded with a status of 400 (Bad Request)",
+      "expected": true,
+      "expected_as": "the browser's console line for a planted or recovered call"
+    },
+    {
+      "run": "browser-tallyhorn-sweep",
+      "type": "http",
+      "text": "the server responded with a status of 400 (Bad Request) at POST /api/call (tallyhorn.account.get): {\"error\":\"{\\\"code\\\":-32001,\\\"message\\\":\\\"App is locked; retry later. No write was committed.\\\"}\"}",
+      "expected": true,
+      "expected_as": "Core's lock answer planted by the test"
+    },
+    {
+      "run": "browser-tallyhorn-sweep",
+      "type": "error",
+      "text": "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+      "expected": true,
+      "expected_as": "the browser's console line for a planted or recovered call"
+    },
+    {
+      "run": "browser-tallyhorn-sweep",
+      "type": "http",
+      "text": "the server responded with a status of 403 (Forbidden) at POST /api/call (tallyhorn.account.get): {\"error\":\"Business operation not permitted\"}",
+      "expected": true,
+      "expected_as": "a 403 \"Business operation not permitted\" planted by the test"
+    },
+    {
+      "run": "browser-tallyhorn-sweep",
+      "type": "error",
+      "text": "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+      "expected": true,
+      "expected_as": "the browser's console line for a planted or recovered call"
+    },
+    {
+      "run": "browser-tallyhorn-sweep",
+      "type": "http",
+      "text": "the server responded with a status of 403 (Forbidden) at POST /api/call (tallyhorn.account.get): {\"error\":\"Business operation not permitted\"}",
+      "expected": true,
+      "expected_as": "a 403 \"Business operation not permitted\" planted by the test"
+    },
+    {
+      "run": "browser-tallyhorn-sweep",
+      "type": "error",
+      "text": "Failed to load resource: the server responded with a status of 400 (Bad Request)",
+      "expected": true,
+      "expected_as": "the browser's console line for a planted or recovered call"
+    },
+    {
+      "run": "browser-tallyhorn-sweep",
+      "type": "http",
+      "text": "the server responded with a status of 400 (Bad Request) at POST /api/call (tallyhorn.account.get): {\"error\":\"{\\\"code\\\":-32001,\\\"message\\\":\\\"App is locked; retry later. No write was committed.\\\"}\"}",
+      "expected": true,
+      "expected_as": "Core's lock answer planted by the test"
+    },
+    {
+      "run": "browser-tallyhorn-sweep",
+      "type": "error",
+      "text": "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+      "expected": true,
+      "expected_as": "the browser's console line for a planted or recovered call"
+    },
+    {
+      "run": "browser-tallyhorn-sweep",
+      "type": "http",
+      "text": "the server responded with a status of 403 (Forbidden) at POST /api/call (tallyhorn.fantasy.claims.list): {\"error\":\"Business operation not permitted\"}",
+      "expected": true,
+      "expected_as": "a 403 \"Business operation not permitted\" planted by the test"
+    },
+    {
+      "run": "browser-tallyhorn-sweep",
+      "type": "error",
+      "text": "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+      "expected": true,
+      "expected_as": "the browser's console line for a planted or recovered call"
+    },
+    {
+      "run": "browser-tallyhorn-sweep",
+      "type": "http",
+      "text": "the server responded with a status of 403 (Forbidden) at POST /api/call (tallyhorn.fantasy.claims.list): {\"error\":\"Business operation not permitted\"}",
+      "expected": true,
+      "expected_as": "a 403 \"Business operation not permitted\" planted by the test"
+    },
+    {
+      "run": "browser-tallyhorn-sweep",
+      "type": "error",
+      "text": "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+      "expected": true,
+      "expected_as": "the browser's console line for a planted or recovered call"
+    },
+    {
+      "run": "browser-tallyhorn-sweep",
+      "type": "http",
+      "text": "the server responded with a status of 403 (Forbidden) at POST /api/call (tallyhorn.fantasy.claims.list): {\"error\":\"Business operation not permitted\"}",
+      "expected": true,
+      "expected_as": "a 403 \"Business operation not permitted\" planted by the test"
+    },
+    {
+      "run": "browser-tallyhorn-sweep",
+      "type": "error",
+      "text": "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+      "expected": true,
+      "expected_as": "the browser's console line for a planted or recovered call"
+    },
+    {
+      "run": "browser-tallyhorn-sweep",
+      "type": "http",
+      "text": "the server responded with a status of 403 (Forbidden) at POST /api/call (tallyhorn.fantasy.claims.list): {\"error\":\"Business operation not permitted\"}",
+      "expected": true,
+      "expected_as": "a 403 \"Business operation not permitted\" planted by the test"
+    },
+    {
+      "run": "browser-tallyhorn-sweep",
+      "type": "error",
+      "text": "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+      "expected": true,
+      "expected_as": "the browser's console line for a planted or recovered call"
+    },
+    {
+      "run": "browser-tallyhorn-sweep",
+      "type": "http",
+      "text": "the server responded with a status of 403 (Forbidden) at POST /api/call (tallyhorn.fantasy.claims.list): {\"error\":\"Business operation not permitted\"}",
+      "expected": true,
+      "expected_as": "a 403 \"Business operation not permitted\" planted by the test"
     },
     {
       "run": "browser-tallyhorn-sweep",
@@ -1928,21 +2393,21 @@
     }
   ],
   "visible_scan": {
-    "states": 169,
-    "times_seen": 2627,
+    "states": 174,
+    "times_seen": 2741,
     "hits": []
   },
-  "harness_lock_retries": 1,
+  "harness_lock_retries": 0,
   "expected_failures": {
-    "provoked": 45,
+    "provoked": 75,
     "recovered": [],
-    "planted": 43
+    "planted": 73
   },
   "passed": true,
-  "dead_controls": [],
   "cancelled_when_page_moved_on": {
-    "fetch": 12
+    "fetch": 9
   },
+  "dead_controls": [],
   "core_interactions": [
     {
       "workflow": "W1",
@@ -1985,5 +2450,5 @@
       "passed": true
     }
   ],
-  "finished_at": "2026-12-14T14:52:39.168Z"
+  "finished_at": "2026-12-14T16:38:48.800Z"
 }

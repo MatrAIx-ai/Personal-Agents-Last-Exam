@@ -674,6 +674,37 @@
     "base-runtime.json",
     "reference-suite.node22.json",
     "the Node 18 runs"
+   ],
+   "superseded_by": "94728ad01f485b752f67bbd259046f61e00e47be"
+  },
+  {
+   "date": "2026-12-14",
+   "package": "94728ad01f485b752f67bbd259046f61e00e47be",
+   "package_sha256": "73f4f3b2725beada014d26eb0a5116c10e5c9f58f79f77c7e84ad3812add52f6",
+   "package_git_tree": "60f0fa6bf96f7c7708929fa41cd72afaca4e91c1",
+   "answers": [
+    "https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/255#issuecomment-7690551072"
+   ],
+   "note": "fifth package of the revision of 2026-12-14, on top of faf94dd, answering an independent audit of faf94dd under load: a busy read (the tool list included) is sent again up to four times, after about 0.4, 0.9, 1.8 and 3.5 s with up to a quarter more at random, and a busy write at most three times, as before; an exhausted busy chain says only that Tallyhorn was busy (a chain ending in Core's lock answer showed Core's raw JSON), on a panel headed \"Tallyhorn is busy right now\" when the page was loading; one failed background check shows nothing, and two in a row show the may-be-out-of-date line; the rail title names the league's zone (ET); Scores, Where to watch and Settings name time zones as people say them; the package README says synthetic, not invented, and points to the validation report for the demo's timings; the data are unchanged",
+   "checks": {
+    "npm_test": "106/106 on Node v22.23.5 (business 50, clock-rule 46, dataset 10), in the tree and in a git archive of the commit",
+    "generated_files": "byte-identical rebuild in a git archive of the commit, before and after the tests ran there",
+    "public_verifier": "passed, 52 checks (public-runtime.node22.json)",
+    "walkthrough": "passed, 91 checks, 85 calls (mcp-walkthrough.node22.json)",
+    "dataset_demo": "passed, 102 checks, load request 1,802,551 bytes; seeds 1,791,179 (Ines) and 1,654,709 (Noa) bytes compact, under the 1,950,000-byte test (dataset-demo.node22.json)",
+    "coverage": "553 distinct dates in 24 of 24 months; 2,715 of 5,143 dated records real or mixed (52.8%); 2,715 of 4,326 of the public kinds (62.8%); Noa 60.6% (coverage.json)",
+    "realism": "no problems on either seed",
+    "consistency": "no problems on either seed",
+    "pictures": "ok: 30 club pictures, 769,563 bytes",
+    "browser": "passed, 150 checks over 113 steps in 26 sequences, installed Google Chrome 158.0.8127.108, Playwright 1.56.1, Node v22.23.5, on the package commit; no unexpected console entry; 75 failures provoked by steps, 73 of them planted (43 timeouts, 24 Host 403s, 5 Core lock answers, 1 invalid request token) (evidence/report.json)",
+    "layout": "desktop 0.79 over 13 pairs, every pair at or above 0.50, scoreboard and player qualitative; phone 0.57, no pair qualitative; the five pairs whose text this package changes (desktop scoreboard, game and watch; phone scoreboard and game) measured again, every fact unchanged (apps/tallyhorn/evidence/layout/)",
+    "rail_against_records": "every final of both accounts, 5,874 team-games each (Ines in Pacific time, Noa in Lisbon): the table as of the game's league day holds both teams' team_records, 0 mismatches (business test \"W1 standings as of a day\")",
+    "busy_lock_under_load": "three idle runs of 120 s with two MCP clients reading back to back: 15 real busy answers (11 Host 403, 4 Core lock 400) in 14 retry chains of at most 2, none exhausted, 0 reached the screen; a supplementary run moving to a new page every 4 s: 14 in 9 chains of at most 3, none exhausted, 0 reached the screen (evidence/load-test.json)"
+   },
+   "not_regenerated": [
+    "base-runtime.json",
+    "reference-suite.node22.json",
+    "the Node 18 runs"
    ]
   }
  ],
