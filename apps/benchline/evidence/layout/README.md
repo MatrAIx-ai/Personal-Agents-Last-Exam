@@ -2,7 +2,7 @@
 
 Made with the `gui-layout-compare` skill (`skills/env/skills/gui-layout-compare/`). Open `report/index.html` from a checkout to see each pair side by side with its score. GitHub shows that file as source.
 
-**Desktop (1440 x 900): 6 of 6 pairs scored, average 0.72, pass mark 0.50, pass.** **Mobile (390 x 844): 6 of 6 pairs scored, average 0.47, fail** (see [Mobile pairs](#mobile-pairs-390-x-844)). Mobile report: `mobile/report/index.html`.
+**Desktop (1440 x 900): 6 of 6 pairs scored, average 0.72, pass mark 0.50, pass.** **Mobile (390 x 844): 6 of 6 pairs scored, average 0.50, pass** (0.47 before the December 2026 mobile revision; see [Mobile pairs](#mobile-pairs-390-x-844)). Mobile report: `mobile/report/index.html`.
 
 | Pair | Benchline page | Reference page | Score | Worst rows and why |
 | --- | --- | --- | --- | --- |
@@ -21,18 +21,34 @@ Captured from the same local installs at 390 x 844 on 3 December 2026 (`mobile-*
 
 | Pair | Score | Main difference |
 | --- | --- | --- |
-| `jobs` | 0.39 | Open OnDemand keeps its wide table and lets it scroll sideways; Benchline shows one compact card per job (name and state, then owner and partition, then time and hours), so the measure finds cards (0%) and a different text start |
+| `jobs` | 0.39 | Open OnDemand keeps its wide table and lets it scroll sideways; Benchline shows one card per job (name and state, then GPUs, limit and reserved or charged hours as three labelled boxes, then owner, partition, submit time and the actions), so the measure finds cards (0%) and a different text start |
 | `job` | 0.81 | Both show the job details as one column |
 | `submit` | 0.96 | Both stack the list or form above the side panel |
 | `results` | 0.24 | MLflow has no mobile layout: it keeps its 190 px side rail as a column (columns 0%), and has no top bar; Benchline folds its menu and shows one card per result |
 | `result` | 0.21 | The same: MLflow keeps the side rail column; Benchline stacks its panels, which the measure reads as cards |
-| `compare` | 0.20 | The same, and MLflow's plot stays a fixed-size canvas card |
+| `compare` | 0.40 | MLflow keeps the side rail column, and its plot stays a fixed-size canvas card. Benchline now shows the details table as one block per field, with a numbered value for each result, so no column is cut off |
 
 The mobile measure prints four "more alike the reference page" notes (`jobs`, `results`, `result`, `compare`). They come from the same differences: at 390 px every Benchline page is one stacked column, so each of these pages looks most like the stacked Open OnDemand pages, while the MLflow pages keep a side rail column. The pairs still show the same workflow state.
 
-Split by reference: the three Open OnDemand pairs (`jobs`, `job`, `submit`) average 0.72 (0.39, 0.81, 0.96). The three MLflow pairs (0.24, 0.21, 0.20) compare against a product with no phone layout, so they are kept in the run but read as qualitative. The whole mobile run stays at 0.47, fail.
+Split by reference: the three Open OnDemand pairs (`jobs`, `job`, `submit`) average 0.72 (0.39, 0.81, 0.96). The three MLflow pairs (0.24, 0.21, 0.40) compare against a product with no phone layout, so they are kept in the run but read as qualitative. The whole mobile run is 0.50, pass.
 
-The mobile run fails the 0.5 mark. The low pairs are the MLflow pages and the queue, where the reference keeps its desktop layout at 390 px (a side rail column or a table that scrolls sideways). Benchline keeps a phone layout instead, so that every page is usable without sideways scrolling (the browser test checks 14 routes for this). Copying the squeezed desktop layout would raise the score but make the pages harder to use.
+### Mobile revision (December 2026)
+
+After review, the mobile queue, submit form and compare page were changed. Desktop is the same.
+
+| Pair | Mobile before | Mobile after | Desktop before | Desktop after |
+| --- | --- | --- | --- | --- |
+| `jobs` | 0.39 | 0.39 | 0.94 | 0.94 |
+| `job` | 0.81 | 0.81 | 0.70 | 0.70 |
+| `submit` | 0.96 | 0.96 | 0.79 | 0.79 |
+| `results` | 0.24 | 0.24 | 0.51 | 0.51 |
+| `result` | 0.21 | 0.21 | 0.76 | 0.76 |
+| `compare` | 0.20 | 0.40 | 0.65 | 0.65 |
+| Average | 0.47, fail | 0.50, pass | 0.72, pass | 0.72, pass |
+
+The before scores are in [`../before-after/layout-before/`](../before-after/layout-before/).
+
+Reference limitations: both reference products keep their desktop layout at 390 px. Open OnDemand keeps its wide Active Jobs table and the page scrolls sideways. MLflow keeps its side rail as a column. Benchline does not copy these layouts, because they clip columns and need sideways scrolling. So the `jobs`, `results` and `result` pairs stay low. The `jobs` score did not change with the new cards, because the reference is a table in both versions.
 
 ## N/A and not measured
 

@@ -290,3 +290,37 @@ figure { margin: 0; }
 .runs-table th { padding: 7px 10px; }
 .runs-table .avatar { width: 22px; height: 22px; font-size: 0.66rem; }
 .runs-table .badge { padding: 1px 8px; }
+.m-facts { display: none; }
+@media (max-width: 860px) {
+  .jobs-table tr { gap: 4px 12px; }
+  .jobs-table td.m-facts { display: block; order: 3; flex-basis: 100%; margin: 2px 0; }
+  .m-facts dl { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; margin: 0; }
+  .m-facts dl div { background: var(--soft); border-radius: 6px; padding: 4px 8px; min-width: 0; }
+  .m-facts dt { font-size: 0.75rem; color: var(--muted); }
+  .m-facts dd { margin: 0; font-weight: 600; color: var(--ink); font-size: 0.92rem; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+  .jobs-table td[data-label="GPU-hours"], .jobs-table td[data-label="Time used"] .sub, .jobs-table .p-gpus { display: none; }
+  .jobs-table td[data-label="Owner"] { order: 4; }
+  .jobs-table td[data-label="Partition"] { order: 5; flex-grow: 0; }
+  .jobs-table td[data-label="Submitted"] { order: 6; }
+  .jobs-table td[data-label="Time used"] { order: 7; }
+  .jobs-table td[data-label="Partition"]::before, .jobs-table td[data-label="Time used"]::before { content: none; }
+  .composer .form-actions { position: sticky; bottom: 0; z-index: 2; background: #fff; margin: 6px -18px 0; padding: 12px 18px; }
+}
+.col-no { display: none; }
+@media (max-width: 860px) {
+  .compare-table, .compare-table thead, .compare-table tbody, .compare-table tr, .compare-table th, .compare-table td { display: block; width: auto; }
+  .compare-table thead tr { padding: 8px 12px; border-bottom: 1px solid var(--line); background: var(--soft); }
+  .compare-table thead th { border: 0; padding: 3px 0; background: none; white-space: normal; display: flex; gap: 8px; align-items: center; }
+  .compare-table thead th:first-child { color: var(--muted); font-size: 0.8rem; }
+  .col-no, .compare-table td[data-col]::before { display: inline-grid; place-items: center; flex: none; width: 20px; height: 20px; border-radius: 50%; background: var(--accent-soft); color: var(--accent); font-size: 0.72rem; font-weight: 700; }
+  .compare-table td[data-col]::before { content: attr(data-col); margin-bottom: 3px; }
+  .compare-table td[data-col]:empty::before { content: none; }
+  .compare-table tbody tr { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px 10px; padding: 8px 12px; border-bottom: 1px solid #e8ebef; }
+  .compare-table.cols-3 tbody tr { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .compare-table tbody th { grid-column: 1 / -1; width: auto; padding: 0; background: none; border: 0; }
+  .compare-table tbody td { padding: 0; border: 0; overflow-wrap: anywhere; min-width: 0; }
+  .compare-table tbody tr.section-row { display: block; background: var(--soft); padding: 6px 12px; }
+  .compare-table tr.differs td { background: none; }
+  .compare-table tr.differs { background: #fff8e1; }
+  .compare-table .person { white-space: normal; }
+}

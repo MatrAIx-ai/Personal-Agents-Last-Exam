@@ -173,6 +173,36 @@ async function holdWorkflow(t) {
   t.saveJson('3-hold-release-cancel', 'mcp-readback-job-a0024', {tool: 'benchline.jobs.get', arguments: {id: 'job-a0024'}, state: j.state, history: j.history});
 }
 
+// A Check for 1 GPU x 12 h answers late, after the form changed to 2 GPUs: its answer or error must never show.
+async function lateCheck(t, fill, kind) {
+  const saved = current; current = 'W2 submit, late Check (' + kind + '): ';
+  await fill();
+  let release, held = false;
+  const gate = new Promise(r => { release = r; });
+  await t.page.route('**/api/call', async route => {
+    const body = route.request().postDataJSON();
+    if (!held && body.name === 'benchline.jobs.estimate' && body.arguments.gpus === 1) {
+      held = true; const response = await route.fetch(); await gate;
+      if (kind === 'error') await route.fulfill({status: 200, contentType: 'application/json', body: JSON.stringify({status: 'error', message: 'late failure'})});
+      else await route.fulfill({response});
+    } else await route.continue();
+  });
+  await t.page.locator('.check-result').evaluate(n => { window.__checkTexts = []; new MutationObserver(() => window.__checkTexts.push(n.innerText)).observe(n, {childList: true, subtree: true, characterData: true}); });
+  await button(t, 'Check').click();
+  await t.page.getByLabel('GPUs').fill('2');
+  const late = t.page.waitForResponse(r => r.url().endsWith('/api/call') && r.request().postDataJSON()?.name === 'benchline.jobs.estimate');
+  release(); await late; await t.page.waitForTimeout(300);
+  await t.page.unroute('**/api/call');
+  const shown = await t.page.evaluate(() => window.__checkTexts.join(' | '));
+  check('the late answer for 1 GPU never shows: no 12 GPU-h, no error, the panel still asks for a fresh Check', !/12 GPU-h|late failure|Check failed/.test(shown) && (await t.text(t.page.locator('.check-result'))).includes('Press Check') && !(await button(t, 'Check').isDisabled()), shown);
+  check('no field is marked from the late answer', await t.page.locator('form [aria-invalid="true"]').count() === 0);
+  await button(t, 'Check').click(); await t.page.locator('.check-result .estimate').waitFor();
+  const fresh = (await t.get('jobs.estimate', {id: 'cfg-vit-s16-v3', seed: 3, partition_id: 'gpu-a', gpus: 2, time_limit_hours: 12, protocol_id: 'proto-subj-v4', hold: false})).estimate;
+  const text = await t.text(t.page.locator('.check-result'));
+  check('a fresh Check for 2 GPUs shows 24 GPU-h, as jobs.estimate says', fresh.reserve_hours === 24 && text.includes('Reserves 24 GPU-h'), text);
+  current = saved;
+}
+
 async function submitWorkflow(t) {
   current = 'W2 submit: ';
   await t.go('/submit');
@@ -214,6 +244,7 @@ async function submitWorkflow(t) {
   await refused({partition: 'gpu-h', gpus: 2, limit: 30}, 'time_limit_too_long', 'error-time-limit');
   await refused({protocol: 'proto-subj-v1'}, 'protocol_mismatch', 'error-protocol-mismatch');
   await refused({partition: 'gpu-h', gpus: 8, limit: 24}, 'over_allocation', 'error-over-allocation');
+  await lateCheck(t, fill, 'answer'); await lateCheck(t, fill, 'error');
   await fill();
   await button(t, 'Check').click(); await t.page.locator('.check-result .notice-success').waitFor(); await t.clean('the passing Check');
   const estimate = (await t.get('jobs.estimate', {id: 'cfg-vit-s16-v3', seed: 3, partition_id: 'gpu-a', gpus: 1, time_limit_hours: 12, protocol_id: 'proto-subj-v4', hold: false})).estimate;

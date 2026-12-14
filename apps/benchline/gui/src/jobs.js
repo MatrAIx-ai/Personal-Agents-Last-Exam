@@ -27,6 +27,7 @@ function timeUsed(job, now) {
 }
 
 const mine = (job, ctx) => job.owner_person_id === ctx.lab.me;
+const narrow = () => matchMedia('(max-width: 860px)').matches;
 
 // The current version on purpose: the App's state check (invalid_state) answers a job that changed meanwhile.
 const current = async () => (await read('usage.summary')).version;
@@ -112,7 +113,9 @@ export async function jobsPage(ctx) {
       el('td', {'data-label': 'ID'}, link('/jobs/' + job.id, shortJob(job.id))),
       el('td', {'data-label': 'Name', class: 'cell-name'}, link('/jobs/' + job.id, jobName(job, ctx)), job.submitted_by === 'script' ? el('span', {class: 'tag'}, 'script') : null),
       el('td', {'data-label': 'Owner'}, el('span', {class: 'person'}, avatar(person, person.index), person.name)),
-      el('td', {'data-label': 'Partition'}, el('span', {class: 'partition'}, icon(job.partition_id === 'cpu' ? 'cpu' : 'gpu'), ctx.lab.partition(job.partition_id) + (job.partition_id === 'cpu' ? '' : ' · ' + plural(job.gpus, 'GPU')))),
+      el('td', {'data-label': 'Partition'}, el('span', {class: 'partition'}, icon(job.partition_id === 'cpu' ? 'cpu' : 'gpu'), ctx.lab.partition(job.partition_id), job.partition_id === 'cpu' ? null : el('span', {class: 'p-gpus'}, ' · ' + plural(job.gpus, 'GPU')))),
+      el('td', {class: 'm-facts'}, el('dl', {}, fact('GPUs', job.partition_id === 'cpu' ? 'CPU only' : String(job.gpus)), fact('Limit', num(job.time_limit_hours) + ' h'),
+        ACTIVE.includes(job.state) ? fact('Reserved', job.reserved_hours ? num(job.reserved_hours) + ' GPU-h' : 'None') : fact('Charged', num(job.charged_hours) + ' GPU-h'))),
       el('td', {'data-label': 'Submitted'}, label('Submitted'), ctx.lab.shortDate(job.submitted_at)),
       el('td', {'data-label': 'Time used'}, job.starts_at ? label('Time used') : null, timeUsed(job, ctx.lab.now), el('div', {class: 'sub'}, 'Limit ' + num(job.time_limit_hours) + ' h')),
       el('td', {'data-label': 'GPU-hours'}, hoursCell),
@@ -185,6 +188,7 @@ export async function jobPage(ctx) {
   return {title: 'Job ' + shortJob(job.id), node};
 }
 
+const fact = (term, value) => el('div', {}, el('dt', {}, term), el('dd', {}, value));
 function breadcrumb(last) { return el('nav', {class: 'crumbs', 'aria-label': 'Breadcrumb'}, link('/jobs', 'Active jobs'), el('span', {'aria-hidden': 'true'}, '/'), el('span', {'aria-current': 'page'}, last)); }
 
 export async function submitPage(ctx) {
@@ -233,12 +237,15 @@ export async function submitPage(ctx) {
   config.addEventListener('change', showConfig); showConfig();
   const checkButton = el('button', {type: 'button', class: 'button'}, icon('check'), el('span', {}, 'Check'));
   const submitButton = el('button', {type: 'submit', class: 'button primary'}, 'Submit');
+  let checkNo = 0;
   checkButton.addEventListener('click', async () => {
     message.replaceChildren();
+    const ticket = ++checkNo;
     if (!valid()) { check.replaceChildren(fixFields); return; }
     checkButton.disabled = true;
     try {
       const e = (await read('jobs.estimate', values())).estimate;
+      if (ticket !== checkNo) return;
       check.replaceChildren(...[
         e.allowed ? notice('success', el('strong', {}, 'This job can be submitted. '), 'Nothing is saved until you press Submit.') : notice('error', el('strong', {}, 'This job would be refused. '), 'Fix the problems below first.'),
         el('dl', {class: 'estimate'}, el('div', {}, el('dt', {}, 'Reserves'), el('dd', {}, hours(e.reserve_hours))),
@@ -246,8 +253,8 @@ export async function submitPage(ctx) {
           el('div', {}, el('dt', {}, e.share_left != null && e.share_left < 0 ? 'This job adds over your share' : 'Your share left after'), el('dd', {}, e.share_left == null ? 'No share' : hours(Math.abs(e.share_left))))),
         e.failures.length ? el('ul', {class: 'problems'}, e.failures.map(f => { mark(f); return el('li', {'data-code': f}, FAILURES[f] || sentence(f)); })) : null,
         e.flags.length ? el('p', {class: 'muted'}, 'Note: ' + e.flags.map(f => FLAGS[f] || sentence(f)).join(', ') + '.') : null].filter(Boolean));
-    } catch (error) { check.replaceChildren(errorNotice(error, 'Check failed.')); }
-    finally { checkButton.disabled = false; }
+    } catch (error) { if (ticket === checkNo) check.replaceChildren(errorNotice(error, 'Check failed.')); }
+    finally { if (ticket === checkNo) { checkButton.disabled = false; if (narrow()) check.scrollIntoView({block: 'nearest'}); } }
   });
   const form = el('form', {class: 'composer', novalidate: true}, el('h2', {}, 'Job options'),
     field('Config', config, 'A config fixes the model, the hyperparameters, the dataset release and the split.'),
@@ -256,7 +263,7 @@ export async function submitPage(ctx) {
     field('Protocol version', protocol, 'Results under a signed protocol can go in a frozen table.'),
     el('div', {class: 'field check-field'}, hold, el('label', {for: 'f-hold'}, 'Submit on hold'), el('p', {class: 'hint'}, 'A held job reserves nothing. Release it later from Active jobs.')),
     message, el('div', {class: 'form-actions'}, el('a', {href: '/jobs', 'data-link': '', class: 'button'}, 'Back'), checkButton, can('jobs.submit') ? submitButton : null));
-  const reset = () => { check.replaceChildren(idle()); message.replaceChildren(); form.querySelectorAll('.field-error').forEach(n => n.remove()); form.querySelectorAll('[aria-invalid]').forEach(n => n.setAttribute('aria-invalid', 'false')); };
+  const reset = () => { checkNo++; checkButton.disabled = false; check.replaceChildren(idle()); message.replaceChildren(); form.querySelectorAll('.field-error').forEach(n => n.remove()); form.querySelectorAll('[aria-invalid]').forEach(n => n.setAttribute('aria-invalid', 'false')); };
   form.addEventListener('input', reset); form.addEventListener('change', reset);
   form.addEventListener('submit', async event => {
     event.preventDefault(); message.replaceChildren();

@@ -189,15 +189,15 @@ export async function comparePage(ctx) {
   const rs = out.results, metrics = [...new Set(rs.flatMap(r => Object.keys(r.metrics)))];
   const configs = rs.map(r => ctx.configs.get(r.config_id));
   const params = [...new Set(configs.flatMap(c => c ? Object.keys(c.params) : []))];
-  const row = (label, cells, differ) => el('tr', {class: differ ? 'differs' : null}, el('th', {scope: 'row'}, label), cells.map(c => el('td', {}, c)));
+  const row = (label, cells, differ) => el('tr', {class: differ ? 'differs' : null}, el('th', {scope: 'row'}, label), cells.map((c, n) => el('td', {'data-col': String(n + 1)}, c)));
   const differs = values => new Set(values.map(v => JSON.stringify(v))).size > 1;
   const section = title => el('tr', {class: 'section-row'}, el('th', {colspan: String(rs.length + 1), scope: 'colgroup'}, title));
   const verdict = out.comparable
     ? notice('success', el('strong', {}, 'Comparable. '), 'All ' + rs.length + ' results use ' + protocolLabel(rs[0].protocol_id, ctx.protocols) + ', so their numbers can be compared.')
     : notice('error', el('strong', {}, 'Not comparable. '), out.differences.length ? 'These protocol fields differ:' : 'A result under no protocol is never comparable.',
       out.differences.length ? el('ul', {class: 'differences'}, out.differences.map(d => el('li', {'data-field': d.field}, el('strong', {}, (FIELD_NAMES[d.field] || sentence(d.field)) + ': '), rs.map(r => runName(r, ctx) + ' has ' + fieldValue(d.field, d.values[r.id], ctx)).join('; ')))) : null);
-  const table = el('table', {class: 'data-table compare-table'},
-    el('thead', {}, el('tr', {}, el('th', {scope: 'col'}, 'Result'), rs.map(r => el('th', {scope: 'col'}, link('/results/' + r.id, runName(r, ctx)))))),
+  const table = el('table', {class: 'data-table compare-table' + (rs.length === 3 ? ' cols-3' : '')},
+    el('thead', {}, el('tr', {}, el('th', {scope: 'col'}, 'Result'), rs.map((r, n) => el('th', {scope: 'col'}, el('span', {class: 'col-no', 'aria-hidden': 'true'}, String(n + 1)), link('/results/' + r.id, runName(r, ctx)))))),
     el('tbody', {},
       section('Details'),
       row('Owner', rs.map(r => { const p = ctx.lab.person(r.owner_person_id); return el('span', {class: 'person'}, avatar(p, p.index), p.name); })),

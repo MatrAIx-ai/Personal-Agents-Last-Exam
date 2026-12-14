@@ -20,7 +20,7 @@ Open the access link that it prints. Node 18 or newer is enough; no install is n
 | --- | --- | --- | --- |
 | `/jobs` | Active jobs: the lab's GPU hours, my share, the queue (active jobs by default) with filters by owner, state, period and text, pages of 50, and Hold, Release and Cancel on my active jobs | Open OnDemand Active Jobs | `usage.summary`, `jobs.list`, `jobs.hold`, `jobs.release`, `jobs.cancel` |
 | `/jobs/:job_id` | One job: details, history, config and result. A labmate's job is read only | The expanded row of Active Jobs | `jobs.get` and the three job writes |
-| `/submit` | Submit job: config, seed, partition, GPUs, time limit, protocol version and hold. Check shows the hours and the problems without saving | Open OnDemand Job Composer | `jobs.estimate`, `jobs.submit` |
+| `/submit` | Submit job: config, seed, partition, GPUs, time limit, protocol version and hold. Check shows the hours and the problems without saving. Any change in the form clears the shown result, and a late reply for old values is ignored | Open OnDemand Job Composer | `jobs.estimate`, `jobs.submit` |
 | `/results` | Results: the runs table with filters, search, a chart view and selection for Compare | MLflow experiment runs | `results.list` |
 | `/results/:job_id` | One result: details, metrics, parameters, tags, note and a chart of every seed of the config. Tags, Note and Exclude or Bring back on my own result | MLflow run page | `jobs.get`, `results.list`, `results.update` |
 | `/compare?ids=a,b` | Compare: comparable or not, the protocol fields that differ, a chart, and details, parameters, metrics, tags and notes side by side. The same edits on my own results | MLflow run comparison | `results.compare`, `results.update` |

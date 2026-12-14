@@ -11,7 +11,7 @@ This is the GUI evidence index that [`docs/submission-evidence.md`](../../../doc
 | Browser | Google Chrome 158 (headless) through Playwright 1.56.1, the repository's pinned version |
 | Viewports | Desktop 1440 x 900 and mobile 390 x 844, both through the whole sequence |
 | Run and account | A fresh `sandbox` run per viewport on `fixtures/minimal.json`, read at 9 December 2026, 10:00 (America/New_York); account `benchline-nadia` (Nadia Ferrante, synthetic). A separate `scenario` run for the read-only checks. Browser time zone Asia/Tokyo, to show that the pages use the project's time zone |
-| Date | 3 December 2026 |
+| Date | 3 December 2026; pictures and report run again on 14 December 2026 after the review fixes |
 | Test | `tests/browser.cjs`: **all checks passed** ([report](reports/browser.json)), no unexpected browser error |
 
 Reproduce from the repository root (after `npm ci`; a Chromium from `npx playwright install chromium`, or `BENCHLINE_BROWSER_CHANNEL=chrome` for an installed Chrome):
@@ -40,7 +40,7 @@ Captured on 3 December 2026 from local, unmodified installs with synthetic data 
 
 ## Layout comparison
 
-[Report](layout/report/index.html) (open from a checkout), [scores](layout/layout-compare.txt), [setup and commands](layout/README.md). Desktop 1440 x 900: **6 of 6 pairs scored, average 0.72, pass.** Mobile 390 x 844: **6 of 6 pairs scored, average 0.47, fail**. Split by reference, the Open OnDemand pairs average 0.72, and the MLflow pairs are read as qualitative because MLflow has no phone layout; the [mobile report](layout/mobile/report/index.html) and the reasons are in [`layout/README.md`](layout/README.md#mobile-pairs-390-x-844).
+[Report](layout/report/index.html) (open from a checkout), [scores](layout/layout-compare.txt), [setup and commands](layout/README.md). Desktop 1440 x 900: **6 of 6 pairs scored, average 0.72, pass.** Mobile 390 x 844: **6 of 6 pairs scored, average 0.50, pass** (0.47 before the December revision, see [Before and after](#before-and-after-december-2026-review)). Split by reference, the Open OnDemand pairs average 0.72, and the MLflow pairs are read as qualitative because MLflow has no phone layout; the [mobile report](layout/mobile/report/index.html) and the reasons are in [`layout/README.md`](layout/README.md#mobile-pairs-390-x-844).
 
 | Pair | Benchline | Reference | Layout (desktop / mobile) | Intentional differences |
 | --- | --- | --- | --- | --- |
@@ -49,10 +49,31 @@ Captured on 3 December 2026 from local, unmodified installs with synthetic data 
 | Submit | `/submit` | Job Composer | 0.79 / 0.96 | The left column is the submit form, not a list of saved templates; Check replaces the composer's script editor; cells per row 33% |
 | Results list | `/results` | MLflow runs | 0.51 / 0.24 | Benchline keeps its top bar (MLflow has none, 0%); MLflow's table is drawn as two side-by-side blocks, Benchline's as one table (columns 0%) |
 | Result | `/results/job-a0012` | MLflow run page | 0.76 / 0.21 | Top bar (0%); a small chart of every seed of the config, where MLflow's overview has none |
-| Compare | `/compare?ids=job-a0010,job-a0011,job-a0012` | MLflow compare | 0.65 / 0.20 | Top bar (0%); one dot chart of the chosen metric instead of a tall parallel-coordinates canvas; the comparable verdict and the differing protocol fields come first. Both sides compare three seeds of one config. On a phone MLflow keeps its side rail column (all three MLflow pairs) |
+| Compare | `/compare?ids=job-a0010,job-a0011,job-a0012` | MLflow compare | 0.65 / 0.40 | Top bar (0%); one dot chart of the chosen metric instead of a tall parallel-coordinates canvas; the comparable verdict and the differing protocol fields come first. Both sides compare three seeds of one config. On a phone MLflow keeps its side rail column (all three MLflow pairs) |
 | Hold and release | Benchline only | N/A | N/A | The reference has no hold or release (stated in the scope) |
 | Result note | Note dialog on `/results/:job_id` and `/compare` | MLflow run page | (in the `result` pair) | MLflow edits a run description inline on the run page; Benchline opens a small dialog for the note, as it does for tags (MLflow also edits tags in a dialog), so every edit keeps the version it opened with |
 | Cancel confirmation | dialog on `/jobs` | N/A | N/A | The reference's cancel uses a browser `confirm()` box, which is not a page; its button is on the measured Active Jobs page |
+
+## Before and after (December 2026 review)
+
+The review asked for a better phone layout and for a fix of an old Check result that could show after the form changed. The same workflow, at both sizes:
+
+| Step | Before | After |
+| --- | --- | --- |
+| Queue, all queued jobs | [desktop](before-after/before/desktop/1-queue_02-filtered-all-queued.jpg), [mobile](before-after/before/mobile/1-queue_02-filtered-all-queued.jpg) | [desktop](gui/desktop/1-queue/02-filtered-all-queued.jpg), [mobile](gui/mobile/1-queue/02-filtered-all-queued.jpg) |
+| My queued job with Hold and Cancel | [desktop](before-after/before/desktop/3-hold-release-cancel_01-start-queued.jpg), [mobile](before-after/before/mobile/3-hold-release-cancel_01-start-queued.jpg) | [desktop](gui/desktop/3-hold-release-cancel/01-start-queued.jpg), [mobile](gui/mobile/3-hold-release-cancel/01-start-queued.jpg) |
+| Submit form with the Check result | [desktop](before-after/before/desktop/2-submit-and-result_06-check-passes.jpg), [mobile](before-after/before/mobile/2-submit-and-result_06-check-passes.jpg) | [desktop](gui/desktop/2-submit-and-result/06-check-passes.jpg), [mobile](gui/mobile/2-submit-and-result/06-check-passes.jpg) |
+| Compare, comparable | [desktop](before-after/before/desktop/4-compare_03-comparable.jpg), [mobile](before-after/before/mobile/4-compare_03-comparable.jpg) | [desktop](gui/desktop/4-compare/03-comparable.jpg), [mobile](gui/mobile/4-compare/03-comparable.jpg) |
+| Compare, not comparable | [desktop](before-after/before/desktop/4-compare_04-not-comparable.jpg), [mobile](before-after/before/mobile/4-compare_04-not-comparable.jpg) | [desktop](gui/desktop/4-compare/04-not-comparable.jpg), [mobile](gui/mobile/4-compare/04-not-comparable.jpg) |
+
+What changed at 390 px (desktop is the same):
+
+- Queue: each job card shows its state, then GPUs, limit and reserved hours (or charged hours) as three labelled boxes, then owner, partition and submit time, then the actions.
+- Submit: Back, Check and Submit stay at the bottom of the screen while the form scrolls. After Check, the page scrolls to the Check result.
+- Compare: the details table shows one block per field. Each result has a number, and each value shows the number of its result. No column is cut off, and the page does not scroll sideways.
+- Check: any change in the form clears the shown estimate or error. A reply for old values is ignored. The browser test holds back a Check reply to prove this.
+
+Layout scores per pair, before and after, are in [`layout/README.md`](layout/README.md#mobile-revision-december-2026). The full retest chain is in sequence 2 below: submit, queue and result, reload, and MCP readback (`gui/*/2-submit-and-result/mcp-readback-job-a0025.json`).
 
 ## Ordered sequences
 
@@ -83,6 +104,7 @@ This runs after workflow 3, which cancels job a0024, so that I have room for one
 | Start | `01-start-form` | Open `/submit` | Job options and the config's details |
 | Bad input | `02-error-blank-seed` | Empty Seed, then Check; then 2.5 GPUs and Submit | The page checks the fields first: "Enter a seed" or "Enter a whole number of GPUs from 1 to 64" at the field, "Some values are not valid" in Check or under the form, no App call and no job. Typing clears the old messages, and changing a field after Check clears the old Check result |
 | Refused | `03-error-time-limit`, `04-error-protocol-mismatch`, `05-error-over-allocation` | Check, then Submit, with 30 hours on H100 nodes; with the protocol of another split; with 8 GPUs for 24 hours on H100 nodes | Check lists the problem; Submit shows "Time limit too long", "Protocol does not match" or "Not enough lab hours", the field that causes it is marked, and no job is added |
+| Late Check | (no picture) | Check for 1 GPU, 12 hours, with the reply held back; change GPUs to 2; then let the old reply arrive. Once with a normal reply and once with an error | The old reply never shows: no 12 GPU-h and no error. The panel asks for a new Check. A new Check shows 24 GPU-h, as `jobs.estimate` says for 2 GPUs |
 | Check | `06-check-passes` | ViT-S/16 v3, seed 3, A100 nodes, 1 GPU, 12 hours, Subject evaluation v4; Check | "This job can be submitted", 12 GPU-h reserved as `jobs.estimate` says, "This job adds over your share: 12 GPU-h"; nothing saved. The browser test checks that no page or Check text shows "null" or "undefined" |
 | Submit | `07-submitted-queued` | Submit | The new job's page: Queued, 12 GPU-h reserved; reload keeps it |
 | Refused | `08-error-too-many-active` | Submit one more | `too_many_active` |

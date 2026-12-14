@@ -43,6 +43,8 @@ node apps/benchline/examples/web.cjs --profile scenario  # read-only run
 | Hold, release or cancel my job | buttons on `/jobs` and the job page | Active Jobs cancel button; hold and release have no reference |
 | Compare results | `/results`, `/compare?ids=...` | MLflow runs list and run comparison |
 
+On a phone (390 px), the queue shows one card per job with GPUs, limit and reserved hours in labelled boxes, the submit buttons stay on screen, and the compare page shows one block per field instead of a wide table. On the submit page, any change in the form clears the old Check result, and a late reply for old values is ignored.
+
 The project, protocols, results tables and notifications have read-only pages. Protocol sign-off, table edits and preferences stay MCP-only. [`gui/README.md`](gui/README.md) lists every route, the tools it calls and how writes keep the version. `tests/browser.cjs` runs each workflow in a real browser at 1440 x 900 and at 390 x 844, with reload and an MCP readback, the error and empty states of the scope, a read-only `scenario` run and a check of every link and control. It needs the repository's pinned Playwright (`npm ci`) and a Chromium; without them it prints `SKIP` and exits with code 77. The evidence index with the reference screenshots, the ordered screenshots and the layout comparison (desktop 6 of 6 pairs, average 0.72, pass; mobile 6 of 6 pairs, average 0.47, below the mark, with reasons) is [`evidence/README.md`](evidence/README.md).
 
 ## Workflows and operations
