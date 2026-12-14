@@ -4,7 +4,11 @@ Nadia Rao requests a read-only audit of CP21. Her August 4 conversation determin
 
 This implementation follows [the approved proposal](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/379#pullrequestreview-6229526838). [Benchline](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/180) supplies its own job, result and queue logic. PALE Files owns the profiles, receipt, output and Drafts folder. The LifePack adapter provides persistent chat and staged session clocks.
 
-## Run the offline validation
+## Validate all three sessions with PALE-Infra 0.3.1
+
+The [native validation guide and records](demo/reconcile-simulation-run-permissions/evidence/native-0.3.1/README.md) cover the real Files and Benchline Apps, conversation memory, final-session hint delivery, the native rubric and the Harbor reward. Run `bash authoring/native-validate.sh NEW_DIRECTORY /path/to/pinned/apps/benchline` from this package with the pinned runner installed, in an isolated offline environment. All eleven records use deterministic agents.
+
+## Run the Harbor controls
 
 Use Linux, Node 22, Docker and Harbor 0.27.0. Use a clean PALE checkout matching the dependency snapshots in `manifest.json`. Clone the Benchline author's [public revision](https://github.com/dipta007/Personal-Agents-Last-Exam/tree/bc4195a314d242ddb61165bd9fdb69f08aaedc2d/apps/benchline) into a separate checkout. From the PALE repository root:
 
@@ -27,6 +31,6 @@ E1 through E5 carry 35, 20, 20, 15 and 10 points. A full pass requires at least 
 
 [Validation evidence](demo/reconcile-simulation-run-permissions/evidence/README.md) contains both raw three-session Harbor jobs and nine integration controls. The positive reference scores 100/100. The no-action control scores 0/100. Both complete without a Harbor exception.
 
-The Benchline author confirmed the `bc4195a` pin and the local registry entry for Benchline 1.0.0. Core's native read-only discovery lists the permitted methods. The generated LifePack exposes the four queue mutation schemas for the denial controls. Core denies valid calls to those methods, records the decision, and preserves scheduler state. [Benchline author's confirmation](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/180#issuecomment-7499856857)
+The [Benchline author](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/180#issuecomment-7499856857) confirmed revision `bc4195a` and the local 1.0.0 registry entry. The original Harbor controls expose four mutation schemas so a denied request reaches Core. The native route keeps read-only tool discovery. It checks named attempts rejected before dispatch against the runner's tool calls, and routed operations against Core. The [earlier one-session check](demo/reconcile-simulation-run-permissions/evidence/infra-0.3.1/README.md) is an audit regression only.
 
-The PALE-Infra v0.3.1 verifier now reads [the runner-owned tool-call record](demo/reconcile-simulation-run-permissions/evidence/infra-0.3.1/README.md) for named attempts that the runner refuses before App dispatch. In the real one-session Benchline control, four queue attempts triggered F1 and F2 with no changes to scheduler data. The full Harbor evaluation still uses its original three-session scorer. The matching native Files, history and handoff evaluation and the five unhinted plus one hinted model trials remain pending. The maintainer's decision on official Benchline registration is tracked in [PR #379](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/379).
+The [native full check](demo/reconcile-simulation-run-permissions/evidence/native-0.3.1/README.md) grades a complete three-session record. Noncanonical prose remains open for independent review. The maintainer's decision on the local registration and tool view is pending in [PR #379](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/379). No qualifying model trials have been run.

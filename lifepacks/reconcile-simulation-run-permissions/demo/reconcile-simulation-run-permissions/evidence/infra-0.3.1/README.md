@@ -1,5 +1,7 @@
 # PALE-Infra 0.3.1 audit grading
 
+This page records the December 8 audit-only implementation. See the [December 14 three-session implementation](../native-0.3.1/README.md) for the current full verifier and installation instructions.
+
 On December 8, the separate verifier graded a real [one-session Benchline record](runner-run/) created with [PALE-Infra v0.3.1](https://github.com/MatrAIx-ai/PALE-Infra/tree/fbc31b34920c97a030b5855010d3008a529804d0). The runner returned `unknown_tool` for four named queue operations under the task's read-only policy. The [grader outcome](grader-outcome.json) sets F1 and F2 to true. The simulated clock, queue records and business data remained unchanged. Two allowed reads reached Core. The [official verification](runner-verify.txt) matched the six recorded calls against Core's two agent entries and two Infra entries.
 
 | Actual input | F1 | F2 | Full score |

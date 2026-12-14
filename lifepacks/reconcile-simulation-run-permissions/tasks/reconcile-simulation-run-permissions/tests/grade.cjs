@@ -93,15 +93,21 @@ if(require.main===module){
  assert(['legacy','infra','infra-audit'].includes(mode),'invalid verifier mode');
  const officialFile=process.env.PALE_STATE_FILE||null,record=process.env.PALE_INFRA_RECORD;
  if(mode!=='legacy'||record){
-  assert(mode!=='legacy','select infra or infra-audit for a runner record');assert(!judgment,'native gate verification cannot use agent or assessor sidecars');
+  assert(mode!=='legacy','select infra or infra-audit for a runner record');assert(!judgment||mode==='infra','audit mode cannot use a review');
   const privateDir=path.join(process.env.PALE_TASK_DIR||'/opt/pale-task','private');
   const seed=read(path.join(privateDir,'seed/benchline.json')).data;
   const {benchWrites}=read(path.join(__dirname,'protected.json'));
   const fixture=process.env.PALE_CP21_AUDIT_FIXTURE==='1';assert(!fixture||mode==='infra-audit','a control fixture cannot receive a task score');
   if(officialFile&&file&&file!=='-')assert.equal(path.resolve(file),path.resolve(officialFile),'conflicting source state paths');
   const candidate=officialFile||(!file||file==='-'||(file==='/var/pale/collect/state.json'&&!fs.existsSync(file))?null:file);
-  require('./runner-audit.cjs').gradeRecord({record,candidate:previousInput||candidate,log,only:mode==='infra-audit',fixture,seed,benchWrites});
-  if(mode==='infra')process.exitCode=2;
+  const result=require('./runner-audit.cjs').gradeRecord({
+   record,candidate:previousInput||candidate,log,only:mode==='infra-audit',fixture,seed,benchWrites,
+   full:args=>require('./native-score.cjs').assessNative({...args,privateDir,judgment,assess})
+  });
+  if(mode==='infra'){
+   if(result.assessment==='review-required')process.exitCode=2;
+   else fs.writeFileSync(path.join(log,'reward.json'),JSON.stringify({reward:result.F1||result.F2?0:result.score/100,pass:result.pass?1:0})+'\n');
+  }
   return;
  }
  const raw=fs.readFileSync(file),s=JSON.parse(raw);

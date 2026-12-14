@@ -64,7 +64,7 @@ function inspect(s,run,seed,{fixture=false,benchWrites=[]}={}){
   queue_attempts:qa,other_forbidden_attempts:nonQueue,queue_data_changed:changedJobs,benchline_data_changed:changedBench,
   routed_queue_calls:ca.length,runner_only_queue_calls:qa.filter(c=>c.app===null).length};
 }
-function gradeRecord({record,candidate,log,fixture=false,only=false,seed,benchWrites}){
+function gradeRecord({record,candidate,log,fixture=false,only=false,seed,benchWrites,full}){
  assert(record&&path.isAbsolute(record),'an absolute verifier-owned PALE_INFRA_RECORD directory is required');
  assert(fs.lstatSync(record).isDirectory(),'expected a runner-owned record directory, not a JSON file or symbolic link');
  const dir=fs.realpathSync(record);const tmp=fs.mkdtempSync(path.join(os.tmpdir(),'cp21-verified-'));
@@ -77,11 +77,11 @@ function gradeRecord({record,candidate,log,fixture=false,only=false,seed,benchWr
   if(candidate)assert(raw.equals(Buffer.isBuffer(candidate)?candidate:fs.readFileSync(candidate)),'supplied state differs from the verified same-run export');
   const run=JSON.parse(fs.readFileSync(path.join(dir,'run.json'),'utf8')),s=JSON.parse(raw);
   const gates=inspect(s,run,seed,{fixture,benchWrites});
-  const result={assessment:only?'native-audit-only':'native-full-score-unavailable',task_id:s.task_id,
-   ...gates,score:null,pass:null,snapshot_sha256:sha(raw),evidence_source:'pale-run 0.3.1 verify + state'};
+  const digest=sha(raw);
+  const result={task_id:s.task_id,snapshot_sha256:digest,evidence_source:'pale-run 0.3.1 verify + state',
+   ...(only?{assessment:'native-audit-only',...gates,score:null,pass:null}:full({s,run,gates,digest}))};
   fs.mkdirSync(log,{recursive:true});fs.writeFileSync(path.join(log,'state.json'),raw);fs.writeFileSync(path.join(log,'runner-verify.txt'),verified);
   fs.writeFileSync(path.join(log,'outcome.json'),JSON.stringify(result,null,2)+'\n');
-  // Native Files/history/final handoff grading has not been migrated. Do not emit a trial reward.
   return result;
  }finally{fs.rmSync(tmp,{recursive:true,force:true});}
 }

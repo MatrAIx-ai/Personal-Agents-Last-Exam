@@ -11,7 +11,13 @@ async function applyFileEvent(conn, event, content) {
   }
   const snapshot = await conn.call('env.snapshot');
   if (snapshot.status !== 'ok') throw new Error('Could not read Files before the event');
-  const state = snapshot.snapshot;
+  return conn.call('env.apply_event', { expected_version: snapshot.version, event,
+    bundle: eventBundle(snapshot.snapshot, event, content) });
+}
+
+// Both transports supply the event bytes at release time. Never edit live state
+// before Core has accepted the new file and its matching asset as one operation.
+function eventBundle(state, event, content) {
   const file = event.payload;
   const asset = file.versions[0].asset_id;
   const bytes = Buffer.from(content, 'utf8');
@@ -24,9 +30,9 @@ async function applyFileEvent(conn, event, content) {
     if (!isDeepStrictEqual(prior.event, event) || prior.bundle?.blobs[asset] !== encoded) {
       throw new Error('Files event id already used for different content');
     }
-    return conn.call('env.apply_event', { expected_version: snapshot.version, event, bundle: prior.bundle });
+    return prior.bundle;
   }
-  const bundle = state.resources.bundle;
+  const bundle = structuredClone(state.resources.bundle);
   if (state.data.files.some(row => row.id === file.id) || Object.hasOwn(bundle.blobs, asset)) {
     throw new Error('A scheduled release must introduce a new source and asset');
   }
@@ -48,7 +54,7 @@ async function applyFileEvent(conn, event, content) {
   });
   bundle.blobs[asset] = encoded;
   bundle.dataset.expected_counts = { records: state.data.files.length + 1, assets: bundle.catalog.assets.length };
-  return conn.call('env.apply_event', { expected_version: snapshot.version, event, bundle });
+  return bundle;
 }
 
-module.exports = { applyFileEvent };
+module.exports = { applyFileEvent, eventBundle };

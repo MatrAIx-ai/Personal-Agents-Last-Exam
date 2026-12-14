@@ -1,5 +1,7 @@
 # Validation evidence
 
+The [December 14 three-session native run](native-0.3.1/README.md) adds eleven complete offline records with F1/F2 and E1–E5 grading, including full-memory and hint checks. The December 7–8 records below document the earlier builds.
+
 This package was run locally on December 7, 2026 using Harbor 0.27.0 and Docker, the pinned PALE runtime, the real Files and Benchline Apps, and deterministic agents. Each run opened the August 10, 11 and 14 sessions in order.
 
 ## Harbor controls
