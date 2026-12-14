@@ -1237,17 +1237,25 @@ test('reviews.list pages with offset; total counts every match, whatever the pag
   assert.ok(n('all') > 200, 'more than one 200-review page, so offset is needed to reach them all');
 });
 
+// The genre words of a Wikipedia lead's description ("a 1979 American epic war film"), in the test's own reading of the
+// leads, written apart from the importer: each word or phrase and the Kinodex genres it names. The main genre is the
+// first genre of the last such word ("a science fiction horror film" is a horror film; a "comedy-drama" is a comedy).
+const LEAD_NAMES = [['Comedy, Drama', /^(?:comedy-drama|comedy drama|tragicomedy|tragi-comedy)$/], ['Comedy', /^(?:comedy|satirical|satire|parody|sitcom)$/],
+  ['Action, Adventure', /^action-adventure$/], ['Action', /^(?:action|superhero)$/],
+  ['Science fiction', /^(?:science fiction|space opera|sci-fi|dystopian|post-apocalyptic|cyberpunk)$/], ['Fantasy', /^fantasy$/], ['Horror', /^(?:horror|slasher)$/],
+  ['Thriller', /^(?:thriller|spy|suspense)$/], ['Crime', /^(?:crime|gangster|heist|neo-noir|neo noir|noir|police procedural)$/], ['Mystery', /^(?:mystery|detective)$/],
+  ['Adventure', /^(?:adventure|swashbuckler)$/], ['War', /^war$/], ['Western', /^western$/], ['Musical', /^musical$/], ['Documentary', /^documentary$/],
+  ['Animation', /^animated$/], ['Drama', /^drama$/], ['Romance', /^(?:romantic|romance)$/], ['Biography', /^biographical$/], ['History', /^(?:historical|period)$/]];
+const leadWords = text => text.toLowerCase().replace(/–/g, ' ').match(/comedy drama|science fiction|space opera|neo noir|police procedural|[\w'-]+/g);
+// Every genre a description names, the main genre first, then the rest in reading order.
+const leadNamed = text => {
+  const parts = leadWords(text).map(w => (LEAD_NAMES.find(([, re]) => re.test(w)) || [])[0]).filter(Boolean).map(x => x.split(', '));
+  return [...new Set([...(parts.at(-1) || []), ...parts.flat()])];
+};
+
 test('a real film\'s first genre is the main genre its Wikipedia lead names, and it has none the lead rules out (re-review of 2026-12-14)', () => {
-  // Each film's synopsis opens with the first sentence of its English Wikipedia lead, which says what the film is: "a
-  // 1979 American epic war film". The main genre is the genre word that description ends on ("a science fiction horror
-  // film" is a horror film). This word list is the test's own reading of the leads, written apart from the importer.
-  const NAMES = [['Comedy', /^(?:comedy-drama|comedy drama|tragicomedy|comedy|satirical|satire|parody)$/], ['Action', /^(?:action-adventure|action|superhero)$/],
-    ['Science fiction', /^(?:science fiction|space opera|sci-fi|dystopian|post-apocalyptic|cyberpunk)$/], ['Fantasy', /^fantasy$/], ['Horror', /^(?:horror|slasher)$/],
-    ['Thriller', /^(?:thriller|spy|suspense)$/], ['Crime', /^(?:crime|gangster|heist|neo-noir|neo noir|noir)$/], ['Mystery', /^(?:mystery|detective)$/],
-    ['Adventure', /^(?:adventure|swashbuckler)$/], ['War', /^war$/], ['Western', /^western$/], ['Musical', /^musical$/], ['Documentary', /^documentary$/],
-    ['Animation', /^animated$/], ['Drama', /^drama$/], ['Romance', /^(?:romantic|romance)$/], ['Biography', /^biographical$/], ['History', /^(?:historical|period)$/]];
-  const words = text => text.toLowerCase().replace(/–/g, ' ').match(/comedy drama|science fiction|space opera|neo noir|[\w'-]+/g);
-  const named = text => words(text).map(w => (NAMES.find(([, re]) => re.test(w)) || [])[0]).filter(Boolean);
+  // Each film's synopsis opens with the first sentence of its English Wikipedia lead, which says what the film is.
+  const named = leadNamed;
   for (const data of [seed, require('../data/evaluation/seed.json')]) {
     const films = data.titles.filter(t => t.kind === 'film'), film = name => films.find(t => t.name === name);
     assert.equal(films.length, 160);
@@ -1261,7 +1269,7 @@ test('a real film\'s first genre is the main genre its Wikipedia lead names, and
       assert.ok(m, t.name + ': the synopsis opens with the lead\'s description');
       const lead = named(m[1]), live = /live-action/.test(m[1]), g = t.genres;
       if (!lead.length) { noGenre.push(t.name); continue; }
-      if (g[0] !== lead.at(-1)) wrong.push(t.name + ': first genre ' + g[0] + ', the lead says "' + m[1] + '"');
+      if (g[0] !== lead[0]) wrong.push(t.name + ': first genre ' + g[0] + ', the lead says "' + m[1] + '"');
       // Every genre the lead names is kept (but Animation for a live-action film with animated characters).
       for (const x of lead) if (!g.includes(x) && !(x === 'Animation' && live)) wrong.push(t.name + ': ' + x + ' named by the lead is missing');
       // Animation, Documentary and Musical (forms of film) only when the lead names them; Science fiction and Fantasy
@@ -1275,21 +1283,32 @@ test('a real film\'s first genre is the main genre its Wikipedia lead names, and
   }
 });
 
-test('a series\' genres are the kinds of story TVmaze lists; a setting or subject tag adds none (re-review of 2026-12-14)', () => {
-  // TVmaze's Medical, Legal, Sports, Music and Food tags say where a series is set or what it is about, not what kind of
-  // story it is: a medical series can be a sitcom. data/real/series.json keeps TVmaze's own list in genres_from.
+test('a series\' first genre is the main genre its Wikipedia lead names; TVmaze adds its genres, but a setting or subject tag adds none (re-review of 2026-12-14)', () => {
+  // data/real/series.json keeps each series' lead description and TVmaze's own list and type in genres_from. TVmaze's
+  // Medical, Legal, Sports, Music and Food tags say where a series is set or what it is about, not what kind of story
+  // it is: a medical series can be a sitcom. TVmaze lists its genres in one fixed order (Drama before Comedy), so its
+  // first genre is not the main one; the lead's is.
   const KINDS = {Drama: 'Drama', Comedy: 'Comedy', Action: 'Action', Crime: 'Crime', 'Science-Fiction': 'Science fiction', Thriller: 'Thriller',
     Horror: 'Horror', Romance: 'Romance', Fantasy: 'Fantasy', Family: 'Family', Mystery: 'Mystery', Adventure: 'Adventure', Western: 'Western', War: 'War',
     History: 'History', Children: 'Family', Espionage: 'Thriller', Supernatural: 'Fantasy'};
   const wrong = [];
   for (const s of require('../data/real/series.json').series) {
-    const expected = [...(s.genres_from.type === 'Animation' ? ['Animation'] : []), ...new Set(s.genres_from.tvmaze.map(g => KINDS[g]).filter(Boolean))];
-    if (JSON.stringify(s.genres) !== JSON.stringify(expected.length ? expected : ['Drama'])) wrong.push(s.name + ': ' + s.genres.join(', ') + ' from ' + s.genres_from.tvmaze.join(', '));
+    const lead = s.genres_from.lead ? leadNamed(s.genres_from.lead) : [], tv = s.genres_from.tvmaze.map(g => KINDS[g]).filter(Boolean), g = s.genres;
+    const allowed = new Set([...lead, ...tv, ...(s.genres_from.type === 'Animation' ? ['Animation'] : [])]);
+    if (lead.length && g[0] !== lead[0]) wrong.push(s.name + ': first genre ' + g[0] + ', the lead says "' + s.genres_from.lead + '"');
+    if (!lead.length && g[0] !== (tv[0] || 'Drama')) wrong.push(s.name + ': no genre in the lead, and the first genre ' + g[0] + ' is not TVmaze\'s first');
+    for (const x of g) if (!allowed.has(x)) wrong.push(s.name + ': ' + x + ' is named by neither the lead nor TVmaze (' + s.genres_from.tvmaze.join(', ') + ')');
+    for (const x of new Set([...lead, ...tv])) {
+      const ruledOut = (x === 'Fantasy' && lead.includes('Science fiction') && !lead.includes('Fantasy')) || (x === 'Science fiction' && lead.includes('Fantasy') && !lead.includes('Science fiction'));
+      if (!g.includes(x) && !ruledOut) wrong.push(s.name + ': ' + x + ' is missing');
+    }
   }
   assert.deepEqual(wrong, []);
   for (const data of [seed, require('../data/evaluation/seed.json')]) {
     const series = name => data.titles.find(t => t.kind === 'series' && t.name === name);
-    // The re-review's examples: a sitcom set in a hospital, and a series about a rock-star vampire.
+    // Comedies TVmaze lists as "Drama, Comedy": their leads call them comedy-dramas, comedy first.
+    for (const name of ['Ted Lasso', 'Hacks', 'The Bear']) assert.equal(series(name).genres[0], 'Comedy', name + ' is a comedy first');
+    // Examples of the setting tags (the re-review named no series): a sitcom set in a hospital, and a series about a rock-star vampire.
     assert.deepEqual(series('St. Denis Medical').genres, ['Comedy'], 'St. Denis Medical is a comedy, not a drama');
     assert.ok(!series('Anne Rice\'s The Vampire Lestat').genres.includes('Musical'), 'The Vampire Lestat is not a musical');
     assert.deepEqual(data.titles.filter(t => t.kind === 'series' && t.genres.includes('Musical')).map(t => t.name), [], 'no series is a musical');

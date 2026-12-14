@@ -4,9 +4,9 @@
 //                the narrative location, cast with character names, and crew, from Wikidata (CC0); each US release
 //                date and runtime checked against the film's English Wikipedia infobox, genres from the article's lead
 //                and then Wikidata (the rule at GENRE_WORDS), and a synopsis shortened from the lead (CC BY-SA 4.0).
-//   series.json  47 series from TVmaze (CC BY-SA 4.0): name, premiere, genres (the rule at TVMAZE_GENRE), runtime,
-//                summary, every episode (season, number, name, air date, runtime, summary), cast with character names,
-//                and crew.
+//   series.json  47 series from TVmaze (CC BY-SA 4.0): name, premiere, runtime, summary, every episode (season,
+//                number, name, air date, runtime, summary), cast with character names, and crew; genres from the
+//                series' English Wikipedia lead, then TVmaze (the rule at TVMAZE_GENRE).
 // Every record names its source (a permanent link: Wikidata revision, Wikipedia oldid, TVmaze show page).
 // Which films and series are taken is decided here (ROLE_FILMS, SERIES and the rules in chooseFilms), so a rerun on
 // the same cached answers writes the same bytes. Raw answers are cached under KINODEX_RAW (never committed); the
@@ -15,7 +15,7 @@
 const fs = require('node:fs'), path = require('node:path'), crypto = require('node:crypto');
 const pkg = path.resolve(__dirname, '..');
 const RAW = process.env.KINODEX_RAW || path.join(require('node:os').tmpdir(), 'kinodex-real');
-const UA = 'kinodex-data/1.0 (+' + (process.env.KINODEX_CONTACT || 'https://example.org') + ')';
+const UA = 'Kinodex-import/1.0 (+' + (process.env.KINODEX_CONTACT || 'https://example.org') + ')';
 const QUERIED_ON = '2026-12-12';
 const WINDOW = ['2025-01-01', '2026-12-31'];
 
@@ -27,7 +27,7 @@ async function cached(kind, key, url, init = {}) {
   if (fs.existsSync(file)) return JSON.parse(fs.readFileSync(file, 'utf8')).body;
   fs.mkdirSync(path.dirname(file), {recursive: true});
   for (let attempt = 0; attempt < 6; attempt++) {
-    const wait = 600 - (Date.now() - last); if (wait > 0) await sleep(wait); last = Date.now();
+    const wait = 1000 - (Date.now() - last); if (wait > 0) await sleep(wait); last = Date.now(); // at most one request a second
     const res = await fetch(url, {...init, headers: {'User-Agent': UA, Accept: 'application/json', ...(init.headers || {})}});
     if (res.status === 429 || res.status >= 500) { await sleep(3000 * (attempt + 1)); continue; }
     if (!res.ok) throw Error(kind + ' answered ' + res.status + ' for ' + key);
@@ -115,22 +115,25 @@ const BBFC_LABEL = /^(U|PG|12A|12|15|18|R18)\b/;
 // A film whose lead names no genre ("a 1999 American film") takes Wikidata's most-named genre first.
 // Genre words of a lead or a Wikidata label, and the Kinodex genres each names. Words not listed (epic, psychological,
 // supernatural, survival, sports, coming-of-age...) name no Kinodex genre.
-const GENRE_WORDS = [[/^(?:comedy[- ]drama|tragicomedy)$/, ['Comedy', 'Drama']], [/^action[- ]adventure$/, ['Action', 'Adventure']],
+const GENRE_WORDS = [[/^(?:comedy[- ]drama|tragi-?comedy)$/, ['Comedy', 'Drama']], [/^action[- ]adventure$/, ['Action', 'Adventure']],
   [/^(?:science fiction|sci-fi|space opera|dystopian|post-apocalyptic|cyberpunk|tech[- ]noir)$/, ['Science fiction']], [/^(?:fantasy|sword and sorcery)$/, ['Fantasy']],
   [/^(?:horror|slasher)$/, ['Horror']], [/^(?:thriller|techno-thriller|suspense|spy)$/, ['Thriller']], [/^(?:crime|gangster|heist|neo[- ]noir|noir|police procedural)$/, ['Crime']],
   [/^(?:mystery|detective|whodunit)$/, ['Mystery']], [/^(?:action|superhero)$/, ['Action']], [/^(?:adventure|swashbuckler)$/, ['Adventure']], [/^(?:war|anti-war)$/, ['War']],
   [/^western$/, ['Western']], [/^musical$/, ['Musical']], [/^documentary$/, ['Documentary']], [/^(?:animated|animation)$/, ['Animation']],
-  [/^(?:comedy|satirical|satire|parody)$/, ['Comedy']], [/^(?:drama|melodrama)$/, ['Drama']], [/^(?:romantic|romance)$/, ['Romance']],
+  [/^(?:comedy|satirical|satire|parody|sitcom)$/, ['Comedy']], [/^(?:drama|melodrama)$/, ['Drama']], [/^(?:romantic|romance)$/, ['Romance']],
   [/^(?:biographical|biopic)$/, ['Biography']], [/^(?:historical|period)$/, ['History']], [/^(?:family|children's)$/, ['Family']]];
 // Words read as one ("black comedy" and "body horror" need not be: their last word names the genre).
 const GENRE_UNITS = ['comedy drama', 'science fiction', 'space opera', 'tech noir', 'neo noir', 'police procedural', 'sword and sorcery'];
 const FORM_GENRES = ['Animation', 'Documentary', 'Musical'];
-// Series genres: every genre TVmaze lists for the series that names a kind of story, in TVmaze's order (its first is the
-// main genre). TVmaze's tags for a setting or subject (Medical, Legal, Sports, Music, Food...) name no genre and are
-// dropped: a medical series can be a sitcom, so Medical is not Drama, and a series about musicians is not a musical. A
-// series is therefore a Comedy only when TVmaze lists Comedy, and none is a Musical (TVmaze has no such genre).
-// Espionage reads as Thriller and Supernatural as Fantasy, the kinds of story they name. A series TVmaze types as
-// Animation is also Animation, a form, first.
+// Series genres follow the film rule with TVmaze in Wikidata's place. The first sentence of the series' English Wikipedia
+// lead ("an American sports comedy-drama television series") gives the main genre and every genre it names; a series
+// TVmaze types as Animation is Animation too. Then every genre TVmaze lists is added, with no cap: TVmaze lists at most
+// three, in one fixed order for every series (Drama before Comedy, and so on), not an order of importance, so a cap would
+// drop one by that order. Science fiction and Fantasy go together only when the lead names both, as for films. With no
+// article, or a lead that names no genre, the series has TVmaze's genres in TVmaze's order. TVmaze's tags for a setting or subject
+// (Medical, Legal, Sports, Music, Food...) name no genre: a medical series can be a sitcom, and a series about musicians
+// is not a musical. So a series is a Comedy or a Musical only when its lead or TVmaze says so (TVmaze has no Musical).
+// Espionage reads as Thriller and Supernatural as Fantasy, the kinds of story they name.
 const TVMAZE_GENRE = {Drama: 'Drama', Comedy: 'Comedy', Action: 'Action', Crime: 'Crime', 'Science-Fiction': 'Science fiction', Thriller: 'Thriller',
   Horror: 'Horror', Romance: 'Romance', Fantasy: 'Fantasy', Family: 'Family', Mystery: 'Mystery', Adventure: 'Adventure', Western: 'Western', War: 'War',
   History: 'History', Children: 'Family', Espionage: 'Thriller', Supernatural: 'Fantasy'};
@@ -184,23 +187,41 @@ function namedGenres(text) {
   for (const gs of named.slice(0, -1)) for (const g of gs) if (!out.includes(g)) out.push(g);
   return out;
 }
-// What the lead's first sentence says the film is: "... is a 1979 American epic war film produced ..." gives
-// "American epic war film".
-const leadDescription = sentence => { const m = /\b(?:is|was) (?:an?|the) (?:\d{4} )?(.*?\b(?:film|movie))\b/.exec(sentence); return m ? m[1] : null; };
-// A film's genres (the rule at GENRE_WORDS) and where each came from.
-function filmGenres(extract, wdLabels) {
-  const first = sentences(extract.split(/\n+/).map(p => p.trim()).filter(Boolean).join(' '))[0] || '';
-  const description = leadDescription(first), lead = description ? namedGenres(description) : [];
-  const named = new Map(), other = {'Science fiction': 'Fantasy', Fantasy: 'Science fiction'};
-  wdLabels.forEach((l, at) => { for (const g of namedGenres(l)) { const c = named.get(g) || {g, n: 0, at, labels: []}; c.n++; c.labels.push(l); named.set(g, c); } });
-  const genres = [...lead], wikidata = {};
-  for (const {g, labels} of [...named.values()].sort((a, b) => b.n - a.n || a.at - b.at)) {
+// What the lead's first sentence says the title is: "... is a 1979 American epic war film produced ..." gives
+// "American epic war film"; a series' ends on series, sitcom, miniseries or serial.
+const FILM_NOUN = 'film|movie', SERIES_NOUN = 'sitcom|miniseries|series|serial';
+const firstSentence = extract => sentences(extract.split(/\n+/).map(p => p.trim()).filter(Boolean).join(' '))[0] || '';
+const leadDescription = (sentence, noun = FILM_NOUN) => {
+  const m = new RegExp('\\b(?:is|was) (?:an?|the) (?:\\d{4} )?(.*?\\b(?:' + noun + '))\\b').exec(sentence); return m ? m[1] : null;
+};
+// The lead's genres, then a second source's (cands: {g, labels} in priority order) under the rule at GENRE_WORDS; with
+// cap false (TVmaze), every candidate the rule allows is added.
+function topUp(lead, cands, cap = true) {
+  const other = {'Science fiction': 'Fantasy', Fantasy: 'Science fiction'}, named = new Set(cands.map(c => c.g));
+  const genres = [...lead], added = {};
+  for (const {g, labels} of cands) {
     if (genres.includes(g) || FORM_GENRES.includes(g)) continue;
     if (other[g] && (genres.includes(other[g]) || (named.has(other[g]) && !lead.includes(g)))) continue;
-    if (g !== 'Family' && genres.filter(x => x !== 'Family').length >= Math.max(3, lead.filter(x => x !== 'Family').length + 1)) continue;
-    genres.push(g); wikidata[g] = labels;
+    if (cap && g !== 'Family' && genres.filter(x => x !== 'Family').length >= Math.max(3, lead.filter(x => x !== 'Family').length + 1)) continue;
+    genres.push(g); added[g] = labels;
   }
-  return {genres: genres.length ? genres : ['Drama'], from: {lead: description, wikidata}};
+  return {genres: genres.length ? genres : ['Drama'], added};
+}
+// A film's genres (the rule at GENRE_WORDS) and where each came from.
+function filmGenres(extract, wdLabels) {
+  const description = leadDescription(firstSentence(extract)), lead = description ? namedGenres(description) : [];
+  const named = new Map();
+  wdLabels.forEach((l, at) => { for (const g of namedGenres(l)) { const c = named.get(g) || {g, n: 0, at, labels: []}; c.n++; c.labels.push(l); named.set(g, c); } });
+  const {genres, added} = topUp(lead, [...named.values()].sort((a, b) => b.n - a.n || a.at - b.at));
+  return {genres, from: {lead: description, wikidata: added}};
+}
+// A series' genres (the rule at TVMAZE_GENRE) and where each came from; extract is null when it has no article.
+function seriesGenres(extract, tv, type) {
+  const description = extract ? leadDescription(firstSentence(extract), SERIES_NOUN) : null, lead = description ? namedGenres(description) : [];
+  if (type === 'Animation' && !lead.includes('Animation')) lead.push('Animation');
+  const cands = [...new Set(tv.map(g => TVMAZE_GENRE[g]).filter(Boolean))].map(g => ({g, labels: tv.filter(x => TVMAZE_GENRE[x] === g)}));
+  const {genres, added} = topUp(lead, cands, false);
+  return {genres, from: {lead: description, tvmaze: tv, type, tvmaze_added: Object.keys(added)}};
 }
 
 // ---------- Wikipedia infobox ----------
@@ -231,6 +252,9 @@ const starring = wikitext => infoboxParam(wikitext, 'starring').replace(/<!--[\s
   .split(/\n|<br\s*\/?>|\|/).map(x => linkText(x.replace(/^\s*\*\s*/, '').replace(/\}\}\s*$/, '')).replace(/\s*\([^)]*\)\s*$/, '')).filter(x => x && !/[{}=]/.test(x)).map(norm);
 
 // ---------- films ----------
+// A series' English Wikipedia article through its Wikidata item, found by IMDb ID (P345) or, without one, TVmaze ID (P8600).
+const articleQuery = (property, ids) => `SELECT ?id ?article WHERE { VALUES ?id { ${ids.map(i => '"' + i + '"').join(' ')} }
+  ?item wdt:${property} ?id. ?article schema:about ?item; schema:isPartOf <https://en.wikipedia.org/>. }`;
 const recentQuery = `SELECT ?film ?date ?links WHERE {
   ?film wdt:P31 wd:Q11424; p:P577 ?ps. ?ps ps:P577 ?date; pq:P291 wd:Q30.
   FILTER(?date >= "2025-01-01T00:00:00Z"^^xsd:dateTime && ?date < "2027-01-01T00:00:00Z"^^xsd:dateTime)
@@ -401,12 +425,30 @@ async function main() {
       note: ed.note + ': ' + m[1] + ' minutes of new material, plus ' + m[2] + ' minutes of fan-club credits not counted'});
   }
   // ---------- series ----------
+  const shows = [];
+  for (const [id, role, batch] of [...SERIES, ...MORE_SERIES.map(x => [x, null, 2])]) shows.push({role, batch, s: await tvmaze('shows/' + id + '?embed[]=episodes&embed[]=cast&embed[]=crew')});
+  // Each series' English Wikipedia article, through its Wikidata item: by IMDb ID (P345), or by TVmaze ID (P8600) for a
+  // series TVmaze gives no IMDb ID. Where an ID has two articles, the first by name.
+  const imdb = shows.filter(x => x.s.externals?.imdb), noImdb = shows.filter(x => !x.s.externals?.imdb);
+  const found = [...(await sparql('series-enwiki-imdb-2026-12-14', articleQuery('P345', imdb.map(x => x.s.externals.imdb))))
+    .map(r => ({id: String(imdb.find(x => x.s.externals.imdb === r.id.value).s.id), article: r.article.value})),
+    ...(noImdb.length ? await sparql('series-enwiki-tvmaze-2026-12-14', articleQuery('P8600', noImdb.map(x => String(x.s.id)))) : []).map(r => ({id: r.id.value, article: r.article.value}))];
+  const articleOf = new Map();
+  for (const r of found.sort((a, b) => a.article.localeCompare(b.article))) if (!articleOf.has(r.id)) articleOf.set(r.id, decodeURIComponent(r.article.replace(/^.*\/wiki\//, '')).replace(/_/g, ' '));
+  const seriesPage = new Map();
+  for (const part of chunks([...new Set(articleOf.values())].sort(), 20)) {
+    const j = await wp(part), norm = new Map([...(j.query.normalized || []), ...(j.query.redirects || [])].map(x => [x.to, x.from]));
+    for (const pg of j.query.pages || []) if (!pg.missing && pg.revisions?.[0]) {
+      const page = {title: pg.title, oldid: pg.revisions[0].revid, extract: pg.extract || ''};
+      seriesPage.set(pg.title, page); if (norm.has(pg.title)) seriesPage.set(norm.get(pg.title), page);
+    }
+  }
   const series = [];
-  for (const [id, role, batch] of [...SERIES, ...MORE_SERIES.map(x => [x, null, 2])]) {
-    const s = await tvmaze('shows/' + id + '?embed[]=episodes&embed[]=cast&embed[]=crew');
+  for (const {role, batch, s} of shows) {
     const eps = (s._embedded.episodes || []).filter(x => x.type === 'regular' && x.airdate && x.airdate <= WINDOW[1]);
-    const genres = [...new Set((s.genres || []).map(g => TVMAZE_GENRE[g]).filter(Boolean))];
-    if (s.type === 'Animation' && !genres.includes('Animation')) genres.unshift('Animation');
+    const pg = seriesPage.get(articleOf.get(String(s.id)));
+    const {genres, from: genresFrom} = seriesGenres(pg ? pg.extract : null, s.genres || [], s.type);
+    if (pg) genresFrom.wikipedia = 'https://en.wikipedia.org/w/index.php?title=' + encodeURIComponent(pg.title.replace(/ /g, '_')) + '&oldid=' + pg.oldid;
     const runtime = s.averageRuntime || s.runtime;
     const cast = (s._embedded.cast || []).slice(0, CAST_MAX + 2)
       .map(c => ({tvmaze: c.person.id, name: c.person.name, character: c.character?.name || null}));
@@ -420,7 +462,7 @@ async function main() {
     if (!summary) throw Error('No summary for ' + s.name);
     const showUrl = 'https://www.tvmaze.com/shows/' + s.id;
     series.push({tvmaze: s.id, name: s.name, role, ...(batch ? {batch} : {}), premiered: s.premiered, ended: s.ended, network: (s.network || s.webChannel || {}).name || null,
-      genres: genres.length ? genres : ['Drama'], genres_from: {tvmaze: s.genres || [], type: s.type}, runtime_minutes: runtime, synopsis: summary, cast, crew,
+      genres, genres_from: genresFrom, runtime_minutes: runtime, synopsis: summary, cast, crew,
       episodes: eps.map(x => ({season: x.season, number: x.number, name: x.name, air_date: x.airdate, runtime_minutes: x.runtime || null,
         synopsis: x.summary ? shorten(clean(x.summary), 300) : null})),
       later_episodes: (s._embedded.episodes || []).filter(x => x.type === 'regular' && x.airdate && x.airdate > WINDOW[1]).slice(0, 2)
@@ -434,7 +476,7 @@ async function main() {
     rule: 'The role films, then the three most-linked films released in the US in each month of 2025-26 (with an MPA rating), then the most-linked earlier films (1978-2024, at most three a year), 160 in all. A US release date or runtime is kept when Wikidata and the English Wikipedia infobox agree, or from the infobox when only it gives one or they disagree. Genres: every genre the first sentence of the English Wikipedia lead names ("a 1979 American epic war film"), the one its description ends on first; then the genres Wikidata names most often, up to three in all (one more when the lead already names three), but Animation, Documentary and Musical only from the lead, Science fiction and Fantasy not together unless the lead names both (neither from Wikidata when it names both and the lead neither), and Family whatever the count. genres_from gives the lead description and the Wikidata labels behind each added genre.',
     checks, films});
   out('series.json', {source: 'TVmaze (CC BY-SA 4.0), each series by its page', queried_on: QUERIED_ON,
-    rule: 'Thirty-six series chosen by hand: the scenario roles, then series with episodes in every month of 2025-26, more for the summer months; then eleven more (batch 2, added 2026-12-12) that premiered from September 2024 on, for the months with the fewest real dated records. Every regular episode aired by 31 December 2026. Genres: every genre TVmaze lists that names a kind of story, in TVmaze\'s order; its tags for a setting or subject (Medical, Legal, Sports, Music, Food) name no genre; Espionage reads as Thriller and Supernatural as Fantasy; a series TVmaze types as Animation is Animation first. genres_from gives TVmaze\'s genres and type.', series});
+    rule: 'Thirty-six series chosen by hand: the scenario roles, then series with episodes in every month of 2025-26, more for the summer months; then eleven more (batch 2, added 2026-12-12) that premiered from September 2024 on, for the months with the fewest real dated records. Every regular episode aired by 31 December 2026. Genres: as for films, with TVmaze in Wikidata\'s place: every genre the first sentence of the series\' English Wikipedia lead names, the one its description ends on first (Animation too when TVmaze types the series so); then every genre TVmaze lists, with no cap (TVmaze lists at most three, in one fixed order for every series, not an order of importance), but Science fiction and Fantasy not together unless the lead names both; with no article or no genre in the lead, TVmaze\'s genres in TVmaze\'s order. TVmaze\'s tags for a setting or subject (Medical, Legal, Sports, Music, Food) name no genre; Espionage reads as Thriller and Supernatural as Fantasy. genres_from gives the lead description and article, TVmaze\'s genres and type, and the genres TVmaze added.', series});
   console.log('films', films.length, 'series', series.length, 'episodes', series.reduce((n, s) => n + s.episodes.length, 0), 'checks', checks.length);
 }
 main().catch(e => { console.error(e); process.exit(1); });

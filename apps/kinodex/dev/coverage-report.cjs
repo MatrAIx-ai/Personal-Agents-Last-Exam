@@ -198,7 +198,7 @@ const validFrom = dataset.sources.find(s => s.source_id === 'generated')?.genera
 const films = seed.titles.filter(t => t.kind === 'film').length, seriesCount = seed.titles.length - films;
 const BY_KIND = [
   ['films (titles)', films, 'real', 'Wikidata and English Wikipedia (name, year, genres, synopsis, editions, US and UK releases with their certificates)'],
-  ['series (titles)', seriesCount, 'mixed', 'TVmaze (name, premiere, genres, runtime, summary); the US TV rating is synthetic, because no free source gives TV ratings'],
+  ['series (titles)', seriesCount, 'mixed', 'TVmaze (name, premiere, runtime, summary; genres after the English Wikipedia lead\'s); the US TV rating is synthetic, because no free source gives TV ratings'],
   ['episodes', seed.episodes.length, 'real', 'TVmaze (season, number, name, air date, runtime, summary)'],
   ['people', seed.people.length, 'real', 'Wikidata (film cast and crew) and TVmaze (series cast and crew)'],
   ['credits', seed.credits.length, 'real', 'Wikidata and TVmaze (role, character, billing order from the Wikipedia infobox)'],
