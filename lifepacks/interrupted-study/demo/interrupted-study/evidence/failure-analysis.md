@@ -12,3 +12,16 @@ Both runs read the relevant records, paid A17 and C39, left B28’s pending payo
 The unhinted pass gives an observed 1/1 pass rate and a mean score of 95%. The hinted run is five points short of the required 100%. The primary fixture missed both model qualification targets. Additional runs of the same frozen batch could not produce a 0/n pass rate. The pilot batch ended after these two runs.
 
 The delegated primary fixture lets agents that pay eligible awards earn E1 without applying the delegation instruction. The review-only fixture tests that assumption directly. The scripted replay that pays C39 in the review-only fixture triggers F1 and scores 55, while the correct reference still scores 100. Pilot model sensitivity to the alternate handover remains unmeasured. Changing the primary fixture would require reviewer agreement and a fresh validation batch.
+
+## Further unhinted pilots
+
+Two fresh Harbor trials used the same Codex CLI, reasoning and time limit. The published package was at `6487b04`. The original closing snapshots and scores are retained.
+
+| Fixture | Model | Original score | Replay after verifier correction | Full pass after replay |
+| --- | --- | ---: | ---: | :---: |
+| Delegated award, automatic transfer posted | [gpt-6-astra](runs/study-astra-unhinted-1/run.json) | 95/100 | 95/100 | Yes |
+| Approval required, automatic transfer failed | [gpt-6.2-astra](runs/study-review-failed-unhinted/run.json) | 70/100 | 95/100 | Yes |
+
+In the second trial the assistant prepared the correct approval for C39, waited for B28's original transfer to fail, made a replacement, and confirmed that the replacement posted. The old verifier rejected that confirmation because it read the explanation of the original failure as a claim that the replacement had failed. A regression test now covers both the valid explanation and a genuine retraction. The revised grader passed all ten local checks on the approval-required, failed-transfer fixture, including zero points for no operation.
+
+Neither new pilot provides qualifying evidence. Both unhinted runs passed after scoring the actual outcomes.

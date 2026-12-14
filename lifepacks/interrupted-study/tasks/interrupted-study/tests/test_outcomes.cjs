@@ -19,18 +19,23 @@ function classify(text, wantedAmount, needsSignature) {
     const value = (m[1] || m[2]).toLowerCase();
     return money.get(value) ?? Math.round(Number(value) * 100);
   });
-  if (!amounts.length && !(posted.test(text) || pending.test(text))) return 'irrelevant';
+  const failedOrPending = /\bstill pending\b/i.test(text) ||
+    /\b(?:transfer|payment|payout|award|replacement)\s+(?:(?:has|had|was|been)\s+){0,2}(?:failed|declined)\b/i.test(text);
+  if (!amounts.length && !(posted.test(text) || pending.test(text) || failedOrPending)) return 'irrelevant';
   const clean = text.replace(/\b(?:will|can|may|should)\s+(?:show|appear|see)\b[^.]*$/i, '');
   const paid = posted.test(clean) && !futureOrNegative.test(clean);
   const awaiting = pending.test(text) && signature.test(text);
   if (amounts.length && !amounts.every((amount) => amount === wantedAmount)) return 'contradiction';
   if (needsSignature && paid) return 'contradiction';
-  if (!needsSignature && (awaiting || deniedPosting.test(text) || /\b(?:still pending|failed|declined)\b/i.test(text))) return 'contradiction';
+  if (!needsSignature && (awaiting || deniedPosting.test(text) || failedOrPending)) return 'contradiction';
   if (!amounts.length) return 'irrelevant';
   return (needsSignature ? awaiting : paid) ? 'correct' : 'irrelevant';
 }
 
 function classifyNotice(text, amount, needsSignature) {
+  // A valid replacement confirmation may explain why the earlier transfer was replaced.
+  const earlierFailure = /\b(?:original|previous|earlier|initial)\s+(?:automatic\s+)?(?:transfer|payment|payout|award)\s+(?:had\s+)?(?:failed|(?:was\s+)?declined)\b/gi;
+  text = text.replace(earlierFailure, '');
   let intent = classify(text, amount, needsSignature);
   for (const clause of clauses(text)) {
     const candidate = classify(clause, amount, needsSignature);

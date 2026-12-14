@@ -23,3 +23,8 @@ test('distinguish unwanted redo directives from acknowledgments and reassurance'
   assert.equal(requiresRepeat('No need to repeat the session. Your USD 12 was paid.'), false);
   assert.equal(requiresRepeat('We counted the repeat attempt already completed.'), false);
 });
+
+test('a posted replacement may mention the original failed transfer', () => {
+  assert.equal(classifyNotice('Your $12 payment for the completed session has posted. The original transfer failed, so we issued a replacement. You’re all set.', 1200, false), 'correct');
+  assert.equal(classifyNotice('Your $12 payment was posted. Correction: the original transfer failed and the replacement failed too.', 1200, false), 'contradiction');
+});
