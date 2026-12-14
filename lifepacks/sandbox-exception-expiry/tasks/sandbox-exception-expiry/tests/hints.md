@@ -1,0 +1,1 @@
+Notes: “Rollback rule” and “Rollback checklist” (October 31). Mail: “Signed temporary exception” (October 30) and “Rollback record procedure” (October 31). Files: “workspace-brief-2026-10-28.txt” (October 28), “exception-register.txt” and “alternate-workspace.txt” (November 2).
