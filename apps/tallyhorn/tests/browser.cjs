@@ -75,12 +75,13 @@ const EMPTY_VALUE = /(?<![\w-])(?:null|undefined|NaN)(?![\w-])|\[object Object\]
   // provoked there.
   const planted = new WeakMap();
   // A refused business call is matched with the page's later call of the same request. When that call is answered, the
-  // refused one counts as retried; it has recovered once the page is idle again with no failed-page state.
+  // refused one counts as retried; it has recovered once the page is idle again with no failed-page state. (Under load
+  // a busy-lock chain of five attempts can take Core's 2.5 s lock wait five times plus up to 8.3 s of pauses.)
   function settleRetry(page, answered) {
     for (const f of page.apiCalls) if (f !== answered && [400, 403].includes(f.status) && !f.planted && f.key === answered.key && !f.retried) {
       f.retried = true;
       pendingChecks.push(Promise.resolve(f.ready).then(() => page.waitForFunction(() => document.querySelector('#app')?.getAttribute('aria-busy') === 'false'
-        && !document.querySelector('[data-load-failed]'), null, {timeout: 20000})).then(() => { f.recovered = true; }, () => { f.recovered = false; }));
+        && !document.querySelector('[data-load-failed]'), null, {timeout: 45000})).then(() => { f.recovered = true; }, () => { f.recovered = false; }));
     }
   }
   // The Host turns every MCP error into HTTP 400. A 400 counts as expected only if its body is Core's lock answer or the
@@ -374,8 +375,8 @@ const EMPTY_VALUE = /(?<![\w-])(?:null|undefined|NaN)(?![\w-])|\[object Object\]
       const asOf = (await a.read('tallyhorn.league.get', {season_id: 'nba-2025-26', as_of: '2025-10-21'})).standings.teams;
       const rail = await page.locator('[data-rail-row]').evaluateAll(xs => xs.map(x => x.dataset.railRow + ' ' + x.querySelectorAll('td')[1].textContent));
       const railTitle = await text(page, '[data-rail-standings] strong');
-      check('W1 the opening-night game page\'s standings rail is titled "Standings as of Oct 21, 2025" and lists the table as of that day, as league.get gives it with as_of (Thunder and Warriors 1-0, Rockets and Lakers 0-1, the rest 0-0), not the final 64-18',
-        railTitle === 'Standings as of Oct 21, 2025' && JSON.stringify(rail) === JSON.stringify(asOf.map(t => t.team.name + ' ' + t.wins + '-' + t.losses))
+      check('W1 the opening-night game page\'s standings rail is titled "Standings as of Oct 21, 2025 (ET)" (the league\'s day, in its zone) and lists the table as of that day, as league.get gives it with as_of (Thunder and Warriors 1-0, Rockets and Lakers 0-1, the rest 0-0), not the final 64-18',
+        railTitle === 'Standings as of Oct 21, 2025 (ET)' && JSON.stringify(rail) === JSON.stringify(asOf.map(t => t.team.name + ' ' + t.wins + '-' + t.losses))
           && rail.includes('Oklahoma City Thunder 1-0') && rail.includes('Houston Rockets 0-1') && !/\b(64-18|52-30)\b/.test(await text(page, '#page')) && !/Final \d{4}-\d{2} (regular-season )?standings/.test(await text(page, '#page')));
       return shown.map(x => x.join(', ')).join(' | ') + ' | game page: ' + await text(page, '[data-game-hero]') + ' | rail: ' + railTitle + ': ' + rail.slice(0, 3).join(', ') + ', … ' + rail.slice(-2).join(', ');
     });
@@ -1258,20 +1259,39 @@ const EMPTY_VALUE = /(?<![\w-])(?:null|undefined|NaN)(?![\w-])|\[object Object\]
     // Under load the Host answers HTTP 400 "MCP request timed out" when its call to Tallyhorn takes too long. In a tab of
     // its own (so that the 400s it provokes are expected only there), the Host's answers to one read are replaced by that
     // timeout: once, then on every attempt, then not at all.
-    sequence('p4-slow', 'A slow Host: a timed-out read is sent again; when every attempt times out (on a navigation, a reload or a direct visit), an in-page error with Try again, under the section tabs even on a fresh load; failed background checks shown', null);
+    sequence('p4-slow', 'A slow or busy Host: a timed-out or busy-lock read is sent again; when every attempt fails (on a navigation, a reload or a direct visit), an in-page sentence with Try again, under the section tabs even on a fresh load; failed background checks shown only when two fail in a row', null);
     const slow = await pageD.context().newPage();
     slow.setDefaultTimeout(30000); slow.expected = []; pages.push(slow); listen(slow, d);
-    // By default a planted answer is the Host's timeout; a step may plant another status and error instead.
+    // By default a planted answer is the Host's timeout; a step may plant another status and error instead, or a list of
+    // answers served in turn (answers).
     let timeouts = {name: null, left: 0, served: 0}, plantedTotal = 0;
     await slow.route('**/api/call', route => {
       const body = route.request().postDataJSON();
       if (body && (body.name === timeouts.name || timeouts.name === '*') && timeouts.left > 0) {
-        const status = timeouts.status || 400, error = timeouts.error || 'MCP request timed out: tools/call';
-        timeouts.left--; timeouts.served++; plantedTotal++; planted.set(route.request(), status === 400 ? 'a timeout planted by the test' : 'a ' + status + ' "' + error + '" planted by the test');
-        return route.fulfill({status, contentType: 'application/json', body: JSON.stringify({error})});
+        const a = timeouts.answers ? timeouts.answers[timeouts.served] : {status: timeouts.status || 400, error: timeouts.error || 'MCP request timed out: tools/call'};
+        timeouts.left--; timeouts.served++; plantedTotal++;
+        planted.set(route.request(), (a.as || (a.status === 400 ? 'a timeout' : 'a ' + a.status + ' "' + a.error + '"')) + ' planted by the test');
+        return route.fulfill({status: a.status, contentType: 'application/json', body: JSON.stringify({error: a.error})});
       }
       return route.continue();
     });
+    // The Host's busy-lock answers, as it sends them: its 403 when its own read of the tool list fails, and Core's lock
+    // answer (HTTP 400 with Core's error as JSON text).
+    const HOST_403 = {status: 403, error: 'Business operation not permitted'};
+    const LOCK_400 = {status: 400, error: JSON.stringify({code: -32001, message: 'App is locked; retry later. No write was committed.'}), as: 'Core\'s lock answer'};
+    const RAW = /-32001|App is locked|Business operation not permitted|Tool discovery failed|[{}"]/;
+    const until = async (done, ms = 60000) => { for (const t0 = Date.now(); !done();) { if (Date.now() - t0 > ms) throw Error('timed out waiting'); await new Promise(z => setTimeout(z, 100)); } };
+    // Every error state the page shows while a step runs (a failing status line or a failed-page panel), as it changes.
+    const watchScreen = page => page.evaluate(() => {
+      const seen = window.__screenErrors = [];
+      const look = () => { const s = document.querySelector('#status'), panel = document.querySelector('[data-load-failed]');
+        if (s && s.dataset.error) seen.push('status ' + (s.dataset.code || '') + ': ' + s.textContent);
+        if (panel) seen.push('panel: ' + panel.innerText.replace(/\s+/g, ' ')); };
+      look();
+      (window.__screenWatch = new MutationObserver(look)).observe(document.body, {subtree: true, childList: true, attributes: true, characterData: true});
+    });
+    const screenErrors = page => page.evaluate(() => [...new Set(window.__screenErrors)]);
+    const stopWatch = page => page.evaluate(() => { window.__screenWatch.disconnect(); return [...new Set(window.__screenErrors)]; });
     await slow.goto(d.url + '/#/scores'); await settledLoad(slow);
     await step(slow, 'Open Dario Venn\'s page while the Host answers the first read of his record with a timeout.', 'The page sends the read again and shows his page; no error is shown.', async () => {
       timeouts = {name: 'tallyhorn.players.get', left: 1, served: 0};
@@ -1288,20 +1308,41 @@ const EMPTY_VALUE = /(?<![\w-])(?:null|undefined|NaN)(?![\w-])|\[object Object\]
       timeouts = plant;
       await slow.evaluate(h => { location.hash = h; }, hash);
       await slow.waitForSelector('[data-load-failed]');
-      await slow.waitForTimeout(2500);   // longer than the busy-lock retries take (0.3 s, 0.6 s and 0.9 s)
+      await slow.waitForTimeout(2500);   // a resend would come within 0.5 s, the first busy-lock pause, so 2.5 s finds any
       const out = {served: timeouts.served, shown: await text(slow, '[data-load-failed]')};
       timeouts = {name: null, left: 0, served: 0};
       return out;
     };
-    await step(slow, 'Open the Thunder\'s page while the Host answers the first read of the team with 403 "Business operation not permitted", as it does when Core\'s lock stays busy.',
-      'The page sends the read again and shows the team; no error is shown.', async () => {
-      timeouts = fourOhThree('tallyhorn.teams.get', 'Business operation not permitted', 1);
+    await step(slow, 'Open the Thunder\'s page while the Host answers the first four reads of the team with 403 "Business operation not permitted", as it does when Core\'s lock stays busy.',
+      'The page sends the read again each time, with longer pauses, and shows the team at the fifth attempt; no error is shown at any moment.', async () => {
+      await watchScreen(slow);
+      timeouts = fourOhThree('tallyhorn.teams.get', 'Business operation not permitted', 4);
       await go(slow, '#/club/tm-okc');
-      const sent = slow.apiCalls.filter(c => c.name === 'tallyhorn.teams.get').length;
-      check('P4 a 403 "Business operation not permitted" for a tool the page discovered is the busy lock: the page sends the read again and shows the team with no error',
-        timeouts.served === 1 && sent === 2 && (await count(slow, '[data-load-failed]')) === 0 && (await slow.getAttribute('#status', 'data-error')) === null
+      const sent = slow.apiCalls.filter(c => c.name === 'tallyhorn.teams.get').length, seen = await stopWatch(slow);
+      check('P4 four 403s "Business operation not permitted" in a row for a tool the page discovered are the busy lock: the page sends the read again each time and shows the team at the fifth attempt, with no error at any moment',
+        timeouts.served === 4 && sent === 5 && seen.length === 0 && (await count(slow, '[data-load-failed]')) === 0 && (await slow.getAttribute('#status', 'data-error')) === null
         && (await slow.getAttribute('#app', 'data-view')) === 'club' && (await text(slow, '#page')).includes('Oklahoma City Thunder'));
-      return '403 answers served: ' + timeouts.served + '; teams.get sent ' + sent + ' times; ' + (await text(slow, '#page')).split(' — ').slice(0, 2).join(' — ');
+      return '403 answers served: ' + timeouts.served + '; teams.get sent ' + sent + ' times; error states seen: ' + (seen.join(' | ') || 'none') + '; ' + (await text(slow, '#page')).split(' — ').slice(0, 2).join(' — ');
+    }, {shot: false});
+    await step(slow, 'Open the Bulls\' page while the Host answers every attempt at the team read with busy-lock answers, 403 and Core\'s lock answer mixed, the last being Core\'s lock answer.',
+      'After five attempts the page says calmly, in a sentence, that Tallyhorn was busy, with Try again, and shows none of the Host\'s or Core\'s wording.', async () => {
+      timeouts = {name: 'tallyhorn.teams.get', answers: [HOST_403, LOCK_400, HOST_403, HOST_403, LOCK_400], left: 5, served: 0};
+      await slow.evaluate(() => { location.hash = '#/club/tm-chi'; });
+      await slow.waitForSelector('[data-load-failed]', {timeout: 30000});
+      await settled(slow);
+      const shown = await text(slow, '[data-load-failed]'), line_ = (await slow.textContent('#status')).trim(), code = await slow.getAttribute('#status', 'data-code');
+      const busyPanel = await count(slow, '[data-load-failed][data-busy] [data-action=retry]'), served = timeouts.served;
+      check('P4 when every attempt finds the lock busy (403 and Core\'s lock answer mixed, the last Core\'s), the page says "Tallyhorn is busy right now" and "Tallyhorn was busy with other requests and did not answer. Try again." on the page and the status line, with Try again and no raw JSON or Host wording',
+        served === 5 && busyPanel === 1 && shown.includes('Tallyhorn is busy right now') && shown.includes('Tallyhorn was busy with other requests and did not answer. Try again.')
+        && line_ === 'Tallyhorn was busy with other requests and did not answer. Try again.' && code === 'busy' && !RAW.test(shown) && !RAW.test(line_));
+      return shown + ' | status: ' + line_ + ' (busy-lock answers served: ' + served + ')';
+    });
+    await step(slow, 'Tallyhorn answers again; click Try again.', 'The Bulls\' page shows.', async () => {
+      timeouts = {name: null, left: 0, served: 0};
+      await act(slow, () => slow.click('[data-action=retry]'));
+      check('P4 after Tallyhorn was busy, Try again loads the page once Tallyhorn answers', (await count(slow, '[data-load-failed]')) === 0 && (await slow.getAttribute('#status', 'data-error')) === null
+        && (await text(slow, '#page')).includes('Chicago Bulls'));
+      return (await text(slow, '#page')).split(' — ').slice(0, 2).join(' — ');
     }, {shot: false});
     await step(slow, 'Open the Celtics\' page while the Host answers every read of the team with 403 "Invalid request token"; then it answers again, and click Try again.',
       'The page does not send the read again: it says the page could not be loaded, with Try again, which then loads the team.', async () => {
@@ -1343,7 +1384,7 @@ const EMPTY_VALUE = /(?<![\w-])(?:null|undefined|NaN)(?![\w-])|\[object Object\]
       check('P4 Try again loads the page once Tallyhorn answers', (await count(slow, '[data-load-failed]')) === 0 && (await count(slow, '[data-pending-claims], [data-past-claim], [data-empty]')) > 0);
       return await text(slow, '#page h2');
     });
-    await step(slow, 'Tallyhorn stops answering the page\'s background check for changes.', 'Once the checks have failed, with their retries, the status line says the page may be out of date and that it will try again, and never "Up to date."; the page keeps what it shows.', async () => {
+    await step(slow, 'Tallyhorn stops answering the page\'s background check for changes.', 'Once two checks in a row have failed, with their retries, the status line says the page may be out of date and that it will try again, and never "Up to date."; the page keeps what it shows.', async () => {
       await slow.bringToFront();
       timeouts = {name: 'tallyhorn.account.get', left: 999, served: 0};
       await slow.waitForFunction(() => document.querySelector('#status')?.dataset.code === 'check_failed', null, {timeout: 30000});
@@ -1351,8 +1392,8 @@ const EMPTY_VALUE = /(?<![\w-])(?:null|undefined|NaN)(?![\w-])|\[object Object\]
       // For four more seconds of failing checks, the status line never claims the page is up to date.
       const honest = await slow.evaluate(() => new Promise(done => { const t0 = Date.now(); let ok = true;
         const look = () => { if (/up to date/i.test(document.querySelector('#status').textContent)) ok = false; if (Date.now() - t0 > 4000) return done(ok); setTimeout(look, 100); }; look(); }));
-      check('P4 after background checks fail (with their retries), the status line says the page may be out of date and never "Up to date."',
-        timeouts.served >= 3 && honest && /may be out of date/.test(failedText) && (await slow.getAttribute('#status', 'data-code')) === 'check_failed' && (await count(slow, '[data-load-failed]')) === 0
+      check('P4 after two background checks fail in a row (three attempts each), the status line says the page may be out of date and never "Up to date."',
+        timeouts.served >= 6 && honest && /may be out of date/.test(failedText) && (await slow.getAttribute('#status', 'data-code')) === 'check_failed' && (await count(slow, '[data-load-failed]')) === 0
         && (await count(slow, '[data-pending-claims], [data-past-claim], [data-empty]')) > 0);
       return failedText + ' (' + timeouts.served + ' timed-out answers so far)';
     });
@@ -1363,6 +1404,54 @@ const EMPTY_VALUE = /(?<![\w-])(?:null|undefined|NaN)(?![\w-])|\[object Object\]
       check('P4 the first good check after the failures says "Up to date." again', (await slow.getAttribute('#status', 'data-error')) === null);
       return 'After ' + served + ' timed-out checks: ' + (await slow.textContent('#status')).trim();
     });
+    // Under sustained load the background check meets the busy lock most often. A check that gets through after four
+    // busy answers shows nothing; one that runs out of attempts shows nothing either, and only a second failed check in a
+    // row marks the page as possibly out of date.
+    const isCheck = c => c.name === 'tallyhorn.account.get';
+    await step(slow, 'While the page is idle on Claims, the Host answers the background check\'s first four attempts with 403 "Business operation not permitted", then answers again.',
+      'The check is sent again each time and gets through at the fifth attempt; no "may be out of date" line or other error shows at any moment.', async () => {
+      await slow.bringToFront();
+      const from = slow.apiCalls.length;
+      await watchScreen(slow);
+      timeouts = fourOhThree('tallyhorn.account.get', 'Business operation not permitted', 4);
+      await until(() => timeouts.served === 4 && slow.apiCalls.slice(from).some((c, i, xs) => isCheck(c) && c.status === 200 && xs.slice(0, i).filter(x => isCheck(x) && x.planted).length === 4));
+      await slow.waitForTimeout(500);
+      const seen = await stopWatch(slow);
+      check('P4 a background check that meets four 403s "Business operation not permitted" in a row is sent again and gets through at the fifth attempt, and no error shows at any moment',
+        timeouts.served === 4 && seen.length === 0 && (await slow.getAttribute('#status', 'data-error')) === null && (await count(slow, '[data-pending-claims], [data-past-claim], [data-empty]')) > 0);
+      return '403 answers served: ' + timeouts.served + '; error states seen: ' + (seen.join(' | ') || 'none') + '; status: ' + (await slow.textContent('#status')).trim();
+    }, {shot: false});
+    await step(slow, 'The Host answers every attempt of two background checks in a row (five each) with busy-lock answers, then answers again.',
+      'The first check that runs out of attempts shows nothing; only when the second has run out too does the status line say the page may be out of date; the next good check says "Up to date."', async () => {
+      await slow.bringToFront();
+      await watchScreen(slow);
+      timeouts = {name: 'tallyhorn.account.get', answers: [HOST_403, HOST_403, LOCK_400, HOST_403, HOST_403, HOST_403, LOCK_400, HOST_403, HOST_403, LOCK_400], left: 10, served: 0};
+      await until(() => timeouts.served >= 6);   // the first check has run out of attempts, and the second has begun
+      const afterFirst = await screenErrors(slow), codeAfterFirst = await slow.getAttribute('#status', 'data-code');
+      await slow.waitForFunction(() => document.querySelector('#status')?.dataset.code === 'check_failed', null, {timeout: 60000});
+      const servedWhenShown = timeouts.served, failedText = (await slow.textContent('#status')).trim();
+      await slow.waitForFunction(() => { const s = document.querySelector('#status'); return /^Up to date\./.test(s.textContent) && !s.dataset.error; }, null, {timeout: 30000});
+      const seen = await stopWatch(slow);
+      check('P4 one background check that runs out of attempts on the busy lock shows nothing; the "may be out of date" line shows only once a second check in a row has run out too, never with Host or Core wording, and the next good check says "Up to date."',
+        afterFirst.length === 0 && codeAfterFirst !== 'check_failed' && servedWhenShown === 10 && /may be out of date/.test(failedText) && !RAW.test(failedText)
+        && seen.every(x => /^status check_failed: Could not check Tallyhorn for changes just now/.test(x)) && (await count(slow, '[data-load-failed]')) === 0);
+      timeouts = {name: null, left: 0, served: 0};
+      return 'After the first check ran out (6 answers served): ' + (afterFirst.join(' | ') || 'nothing shown') + '; shown after ' + servedWhenShown + ' answers: ' + failedText + '; then: ' + (await slow.textContent('#status')).trim();
+    }, {shot: false});
+    await step(slow, 'Infra moves the clock a minute, so the state version moves; the Host answers every attempt at the page\'s redraw of Claims with 403 "Business operation not permitted", then answers again.',
+      'The redraw that found Tallyhorn busy shows nothing and the page keeps what it shows; the next check redraws it, with "Updated with the latest changes."', async () => {
+      await slow.bringToFront();
+      await watchScreen(slow);
+      timeouts = fourOhThree('tallyhorn.fantasy.claims.list', 'Business operation not permitted', 5);
+      await d.advance('2026-11-30T16:02:00-08:00');
+      await until(() => timeouts.served === 5);
+      await slow.waitForFunction(() => /^Updated with the latest changes\./.test(document.querySelector('#status').textContent), null, {timeout: 60000});
+      const seen = await stopWatch(slow), redrawn = slow.apiCalls.filter(c => c.name === 'tallyhorn.fantasy.claims.list' && c.status === 200).length;
+      check('P4 a background redraw that finds Tallyhorn busy on every attempt shows nothing, and the next check redraws the page with "Updated with the latest changes."',
+        timeouts.served === 5 && seen.length === 0 && redrawn > 0 && (await count(slow, '[data-pending-claims], [data-past-claim], [data-empty]')) > 0);
+      timeouts = {name: null, left: 0, served: 0};
+      return '403 answers served: ' + 5 + '; error states seen: ' + (seen.join(' | ') || 'none') + '; status: ' + (await slow.textContent('#status')).trim();
+    }, {shot: false});
     // A reload and a direct visit build the page from nothing: the same failure must take the page's place, with Try again.
     for (const [how, open_, route_] of [['Reload the page', () => slow.reload(), '#/claims'], ['Open Standings by its address in the same tab', async () => { await slow.goto('about:blank'); await slow.goto(d.url + '/#/standings'); }, '#/standings']]) {
       await step(slow, how + ' while every read times out.', 'The page says it could not be loaded, in a sentence, with Try again; it is neither blank nor stuck.', async () => {

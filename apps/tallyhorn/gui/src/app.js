@@ -283,6 +283,15 @@ function leagueDay(zone, iso) {
   const p = parts(new Intl.DateTimeFormat('en-US', {timeZone: zone, year: 'numeric', month: '2-digit', day: '2-digit'}), Date.parse(iso));
   return p.year + '-' + p.month + '-' + p.day;
 }
+// A zone by the name people use for it all year, never its IANA name: "Pacific Time (Los Angeles)", or short, "ET".
+// Where the browser names a zone only by its GMT offset, its city stands alone.
+function zoneName(zone, style = 'longGeneric') {
+  const city = zone.split('/').pop().replace(/_/g, ' ');
+  try {
+    const n = parts(new Intl.DateTimeFormat('en-US', {timeZone: zone, timeZoneName: style}), Date.now()).timeZoneName;
+    return !n || /^(GMT|UTC)/.test(n) ? city : style === 'longGeneric' ? n + ' (' + city + ')' : n;
+  } catch { return city; }
+}
 const ymd = d => /^(\d{4})-(\d{2})-(\d{2})$/.exec(d || '');
 const realDay = d => { const t = new Date(d + 'T00:00:00Z'); return !!ymd(d) && !Number.isNaN(t.getTime()) && t.toISOString().slice(0, 10) === d; };
 function day(d, {year = true, dow = true} = {}) {
@@ -359,7 +368,7 @@ const MESSAGES = {
 };
 // Core works on one call of an App at a time and holds a lock on its state meanwhile, so the page sends its calls one
 // after another rather than letting several wait for the lock. A call refused because the lock was busy (Core: "App is
-// locked; retry later. No write was committed.") is sent again after a short pause; a write keeps its request ID.
+// locked; retry later. No write was committed.") is sent again after a pause; a write keeps its request ID.
 // When the Host's call to Tallyhorn times out under load (HTTP 400, "MCP request timed out"), a read is sent again
 // twice, after 0.5 s and 1 s; a write is not repeated here, because it may have been applied: write() sends it again
 // with the same request ID, as for a lost response. Either way the last failure says so in a sentence.
@@ -371,16 +380,25 @@ const pause = ms => new Promise(done => setTimeout(done, ms));
 // stays busy (Core waits 2.5 s for it), that read fails, and the Host answers HTTP 403 "Business operation not permitted"
 // even for a tool the run allows; the tool list itself then fails with HTTP 400 "Tool discovery failed". For a tool the
 // page discovered from /api/tools, and for the tool list, these are the busy lock, so they are sent again like Core's own
-// answer, with the same pauses and limit. A 403 for a tool the page did not discover, or "Invalid request token", is a
-// refusal and is not repeated.
+// answer. A 403 for a tool the page did not discover, or "Invalid request token", is a refusal and is not repeated.
 const busyLock = (error, name) => (error.code === 'http_400' && /App is locked|Tool discovery failed/.test(error.message))
   || (error.code === 'http_403' && /Business operation not permitted/.test(error.message) && !!name && tools.has(name));
+// Under sustained load (an assistant reading back to back) the lock can stay busy for several attempts in a row, so a
+// read, the tool list included, is sent again up to four times, after about 0.4, 0.9, 1.8 and 3.5 s, each with up to a
+// quarter more at random so that callers who collided do not collide again: 6.6 to 8.3 s of pauses in all. A write is
+// sent again at most three times, after 0.3, 0.6 and 0.9 s. When every attempt finds the lock busy, whichever answer
+// came last, the page says Tallyhorn was busy, in a sentence.
+const BUSY_PAUSES = {read: [400, 900, 1800, 3500], write: [300, 600, 900]};
+const jitter = ms => ms + Math.round(Math.random() * ms / 4);
 async function retrying(go, read, name) {
+  const pauses = read ? BUSY_PAUSES.read : BUSY_PAUSES.write;
   for (let attempt = 0; ; attempt++) {
     try { return await go(); }
     catch (error) {
-      if (busyLock(error, name) && attempt < 3) { await pause(300 * (attempt + 1)); continue; }
-      if (busyLock(error, name) && !/App is locked/.test(error.message)) throw Object.assign(Error(MESSAGES.busy), {code: 'busy'});
+      if (busyLock(error, name)) {
+        if (attempt < pauses.length) { await pause(read ? jitter(pauses[attempt]) : pauses[attempt]); continue; }
+        throw Object.assign(Error(MESSAGES.busy), {code: 'busy'});
+      }
       if (error.code === 'http_400' && /MCP request timed out/.test(error.message)) {
         if (read && attempt < 2) { await pause(500 * (attempt + 1)); continue; }
         throw Object.assign(Error(MESSAGES.timed_out), {code: 'timed_out'});
@@ -695,7 +713,7 @@ async function showScores(r) {
     el('h2', {class: 'title'}, 'Scores'),
     el('div', {class: 'datebar'}, link(['scores', addDays(date, -1)], {class: 'btn', 'data-action': 'prev-day', 'aria-label': 'Previous day'}, '‹'),
       el('span', {class: 'day', 'data-day': date}, day(date)), link(['scores', addDays(date, 1)], {class: 'btn', 'data-action': 'next-day', 'aria-label': 'Next day'}, '›'), picker,
-      el('span', {class: 'muted'}, 'Times in ' + account.time_zone.replace(/_/g, ' '))), dayStrip('scores', date),
+      el('span', {class: 'muted'}, 'Times in ' + zoneName(account.time_zone))), dayStrip('scores', date),
     games.length < total ? showing(1, games.length, total, 'game') : null,
     games.length ? el('div', {class: 'scoreboard'}, ...games.map(g => gameCard(g))) : empty('No games', 'No games are scheduled on ' + day(date) + '.')), side));
 }
@@ -716,7 +734,7 @@ async function showWatch(r) {
       ...w.blacked_out.map(c => el('span', {class: 'badge', 'data-status': 'postponed'}, c.channel_name + ' · blacked out'))) : null,
     w ? el('p', {class: 'verdict', 'data-watch-verdict': '', 'data-ok': String(w.watchable_with_held_services)}, w.watchable_with_held_services ? 'Your services can show it.' : 'None of your services can show it.') : null);
   return paint(el('h2', {class: 'title'}, 'Where to watch'),
-    el('p', {class: 'muted'}, 'Every game of the day in ' + account.region.name + ', with the channels that carry it and whether your services can show it. Times in ' + account.time_zone.replace(/_/g, ' ') + '.'),
+    el('p', {class: 'muted'}, 'Every game of the day in ' + account.region.name + ', with the channels that carry it and whether your services can show it. Times in ' + zoneName(account.time_zone) + '.'),
     dayStrip('watch', date), games.length < total ? showing(1, games.length, total, 'game') : null,
     games.length ? games.map((g, i) => row(g, options[i])) : empty('No games', 'No games are scheduled on ' + day(date) + '.'));
 }
@@ -770,12 +788,14 @@ async function showGame(r) {
   const id = r.args[0], {game: g} = await call(T.game, {game_id: id});
   // The rail shows the season's standings as of the game: for a final, as they stood at the end of its day in the league's
   // time zone (league.get's time_zone, where a team plays at most once a day), so that the rail agrees with the records
-  // beside the teams in any account zone; otherwise as they stand now. A play-in or playoff game's rail shows its regular
-  // season's table, as the postseason has no standings of its own.
+  // beside the teams in any account zone; otherwise as they stand now. The title names that zone ("Standings as of Oct
+  // 21, 2025 (ET)"), since in a zone far from it the game's own date, above, can be the next day. A play-in or playoff
+  // game's rail shows its regular season's table, as the postseason has no standings of its own.
   const regular = g.season_id.replace(/-post$/, '');
-  const asOf = g.status === 'final' ? leagueDay((await call(T.league, {season_id: regular})).league.time_zone, g.starts_at) : null;
+  const leagueZone = g.status === 'final' ? (await call(T.league, {season_id: regular})).league.time_zone : null;
+  const asOf = leagueZone ? leagueDay(leagueZone, g.starts_at) : null;
   const railRec = await records(regular, asOf);
-  const railTitle = asOf ? 'Standings as of ' + day(asOf, {dow: false}) : 'Standings now';
+  const railTitle = asOf ? 'Standings as of ' + day(asOf, {dow: false}) + ' (' + zoneName(leagueZone, 'shortGeneric') + ')' : 'Standings now';
   const shown = g.score && !g.result_withheld;
   const show = g.result_withheld && can(T.markSeen) ? button('Show result', {class: 'primary', 'data-action': 'show-result'}, () =>
     write(T.markSeen, {id: g.game_id}, {done: 'Marked as seen. The result is shown.'})) : null;
@@ -984,7 +1004,7 @@ async function showSettings() {
   const teams = standings.teams.map(t => t.team).sort((a, b) => a.name.localeCompare(b.name)), box = errorBox();
   const ro = !can(T.updateAccount);
   const region = select('region_id', regions.map(x => [x.region_id, x.name]), account.region.region_id, {disabled: ro});
-  const zone = select('time_zone', [...new Set([account.time_zone, ...ZONES])].map(z => [z, z.replace(/_/g, ' ')]), account.time_zone, {disabled: ro});
+  const zone = select('time_zone', [...new Set([account.time_zone, ...ZONES])].map(z => [z, zoneName(z)]), account.time_zone, {disabled: ro});
   const held = new Set(account.services.map(s => s.service_id)), favs = new Set(account.favorite_teams.map(t => t.team_id));
   const serviceBoxes = services.map(s => el('label', {}, el('input', {type: 'checkbox', name: 'service', value: s.service_id, 'aria-label': s.name, checked: held.has(s.service_id) || false, disabled: ro}), s.name));
   const teamBoxes = teams.map(t => el('label', {}, el('input', {type: 'checkbox', name: 'favorite_team', value: t.team_id, 'aria-label': t.name, checked: favs.has(t.team_id) || false, disabled: ro}), teamMark(t, 18), t.name));
@@ -1326,8 +1346,8 @@ function showLoading(r) {
   page.replaceChildren(el('div', {class: 'loading', 'data-loading': r.view, role: 'status'}, el('span', {class: 'spinner', 'aria-hidden': 'true'}), 'Loading ' + (LOADING[r.view] || 'the page') + '…',
     el('div', {class: 'skeleton', 'aria-hidden': 'true'}, el('i'), el('i'), el('i'), el('i'))));
 }
-async function refresh({keepStatus = false} = {}) {
-  const mine = ++ticket, r = route();
+async function refresh({keepStatus = false, background = false} = {}) {
+  const mine = ++ticket, r = route(), shownAt = pageVersion;
   if (!account) renderNav(r);   // before any read, so a failed first load still has its tabs
   loading(true);
   showLoading(r);
@@ -1369,13 +1389,20 @@ async function refresh({keepStatus = false} = {}) {
     const focusTarget = page.querySelector('[data-focus]');
     if (focusTarget && scrollNext) { scrollNext = false; focusTarget.scrollIntoView({block: 'center'}); focusTarget.focus({preventScroll: true}); }
     if (!keepStatus) say('Up to date.');
+    failedChecks = 0;
     rendered();
   } catch (error) {
     if (mine !== ticket) return;
+    // A redraw that the idle check started and that found Tallyhorn busy changes nothing on the page and says nothing:
+    // the page keeps the version its content was read at (so the next check redraws it, and a write is checked against
+    // what is shown), and the check counts as failed (see checkForChanges).
+    if (background && error.code === 'busy') { pageVersion = shownAt; throw error; }
     fail(error);
     // On a page that has not rendered this route yet (a navigation, a reload or a direct visit), the failure takes the
     // page's place with Try again; a refresh of a page already shown keeps its content and says so on the status line.
-    if (page.querySelector('[data-loading]') || root.dataset.rendered !== location.hash) page.replaceChildren(el('div', {class: 'empty', 'data-load-failed': ''}, el('h3', {}, 'This page could not be loaded'), el('p', {}, error.message),
+    // When Tallyhorn was only busy, the panel says so calmly rather than that the page could not be loaded.
+    if (page.querySelector('[data-loading]') || root.dataset.rendered !== location.hash) page.replaceChildren(el('div', {class: 'empty', 'data-load-failed': '', ...(error.code === 'busy' ? {'data-busy': ''} : {})},
+      el('h3', {}, error.code === 'busy' ? 'Tallyhorn is busy right now' : 'This page could not be loaded'), el('p', {}, error.message),
       el('button', {type: 'button', class: 'primary', 'data-action': 'retry', onclick: () => refresh()}, 'Try again')));
   } finally { if (mine === ticket) loading(false); }
 }
@@ -1386,7 +1413,7 @@ async function refresh({keepStatus = false} = {}) {
 // redraws the page in place. It never interrupts a write, a page load, an open dialog or a field being edited. A browser
 // test can pause it by setting #app[data-auto-refresh=off].
 const IDLE_CHECK_MS = 3000;
-let checking = false, unsent = false;
+let checking = false, unsent = false, failedChecks = 0;
 // A choice made on the page but not sent yet (a ticked box, a picked option, typed words) pauses the idle redraws until
 // the page next renders, so they never discard it.
 page.addEventListener('input', () => { unsent = true; });
@@ -1398,16 +1425,18 @@ async function checkForChanges() {
   checking = true;
   try {
     const r = await send(T.account, {});
-    // A good check ends an earlier failed one: the page is known to be current again.
-    if (status.dataset.code === 'check_failed') say('Up to date.');
+    // A good check ends an earlier failed one: the page is known to be current again, once redrawn if the version moved.
     if (versionKey(r.version) !== versionKey(pageVersion) && !busy && root.getAttribute('aria-busy') !== 'true' && root.dataset.autoRefresh !== 'off') {
-      await refresh({keepStatus: true});
-      if (!status.dataset.error) say('Updated with the latest changes.');
-    }
+      await refresh({keepStatus: true, background: true});
+      if (!status.dataset.error || status.dataset.code === 'check_failed') say('Updated with the latest changes.');
+    } else if (status.dataset.code === 'check_failed') say('Up to date.');
+    failedChecks = 0;
   } catch {
-    // The check failed even after its retries. The page keeps what it shows, but the status line no longer says it is up
-    // to date; an error the user has not acted on yet stays as it is. The next check tries again.
-    if (!status.dataset.error || status.dataset.code === 'check_failed') {
+    // The check failed even after its retries (or its redraw found Tallyhorn busy). One failed check is not shown: under
+    // sustained load Core's lock can stay busy through a whole chain of retries, and the next check usually gets
+    // through. After two failed checks in a row the page keeps what it shows, but the status line no longer says it is
+    // up to date; an error the user has not acted on yet stays as it is. The next check tries again.
+    if (++failedChecks >= 2 && (!status.dataset.error || status.dataset.code === 'check_failed')) {
       status.textContent = MESSAGES.check_failed; status.dataset.error = 'true'; status.dataset.code = 'check_failed';
     }
   } finally { checking = false; }
