@@ -1,8 +1,9 @@
 'use strict';
 // Maintainer script (not run by tests or the verifier). Writes the smoke fixtures (fixtures/minimal.json, binding.json,
 // clock.json), the second account's task data (examples/task-data: seed.json, binding.json, dataset.json),
-// examples/scenario.json and the record counts in contribution/dataset.json. Every record is a literal below; nothing
-// is drawn at random. All people, channels, videos, transcripts and comments are invented.
+// examples/scenario.json and contribution/dataset.json. Every record is a literal below; nothing is drawn at random. All
+// people, channels, videos, transcripts and comments here are invented: these are the package's smoke and test fixtures.
+// The evaluation dataset (data/evaluation/, dev/build-dataset.cjs) is built on the real catalogue instead.
 // examples/events.json holds one example of each event operation.
 // Usage, from the package directory: node dev/build-fixtures.cjs
 const fs = require('node:fs'), path = require('node:path');
@@ -520,5 +521,11 @@ write('examples/events.json', events);
 write('examples/task-data/seed.json', joss);
 write('examples/task-data/binding.json', binding('joss'));
 write('examples/task-data/dataset.json', dataset('kitewatch-smoke-joss', joss));
-write('contribution/dataset.json', dataset('kitewatch-smoke', minimal));
+// The package declaration also names the collected sources of the evaluation dataset (data/evaluation/, built on the real
+// catalogue of data/real/), with their licences, terms pages and collection dates; the smoke fixture's own records stay
+// hand-authored test data (record_source_ids).
+const declared = dataset('kitewatch-smoke', minimal);
+declared.sources.push(...require('./dataset/scenario.cjs').SOURCES.filter(x => x.kind === 'collected'));
+declared.transformations.push('The evaluation dataset (data/evaluation/) is not this fixture: it is built on the real catalogue of data/real/ (Wikidata, Wikimedia Commons and PeerTube, declared above) by dev/import-real-catalog.cjs and dev/build-dataset.cjs, and declares its own sources in data/evaluation/dataset.json.');
+write('contribution/dataset.json', declared);
 console.log('wrote fixtures:', records(minimal).length, 'records (Ines),', records(joss).length, 'records (Joss)');

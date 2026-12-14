@@ -1,5 +1,5 @@
 'use strict';
-// The people who comment on generated videos, by the key their comments use in dev/dataset/videos/. Every name is
+// The people who comment on generated videos, by the key their comments use in dev/dataset/comments-real.cjs. Every name is
 // invented. Each writes in a voice of their own, noted beside the name; the comments themselves are written per video.
 const PEOPLE = {
   nadia: 'Nadia Ferreira', // long, careful, describes her own attempt
@@ -47,6 +47,12 @@ const PEOPLE = {
   joanna: 'Joanna Price', // parent of twins, warm
   omar: 'Omar Farouk', // dad, short and practical
   kit: 'Kit Morales', // teenage gamer, lowercase
+  // Added with the real catalogue (space, maps and kids' science viewers).
+  desmond: 'Desmond Ogilvie', // retired planetarium presenter, answers questions kindly
+  petra: 'Petra Novotná', // data analyst, practical answers about tools and data
+  mina: 'Mina Castellanos', // museum educator, children's activities
+  tomas: 'Tomás Ibarra', // high-school student, lowercase, wants to work in space
+  freya: 'Freya Lindqvist', // amateur radio operator, signals and space weather
 };
 
 module.exports = {PEOPLE};

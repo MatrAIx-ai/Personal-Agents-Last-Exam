@@ -13,7 +13,7 @@ const available = (v, ms) => Date.parse(v.published_at) <= ms && (v.premiere_at 
 function sessionsFor(r, profile, date) {
   const kind = profile.kind(date), out = [];
   for (const s of profile.sessions[kind] ?? []) {
-    if (!r.chance(s.p)) continue;
+    if (!r.chance(s.p * (profile.quiet ? profile.quiet(date) : 1))) continue;
     let n = 1;
     while (n < s.max && r.chance(s.more)) n++;
     out.push({start: r.int(s.from, s.to), n, device: r.weighted(s.devices), short: s.short ?? false});
@@ -37,7 +37,9 @@ function generate({r, from, to, skipDays, profile, pick, complete, rowId, clockM
         // part-watched one picks up where it stopped and watches most or all of the rest.
         const share = !prior.length ? complete(t, v) : progress >= 0.9 * v.duration_s ? r.int(30, 240) / v.duration_s
           : (1 - progress / v.duration_s) * (0.85 + 0.15 * r.next());
-        const watched = Math.max(20, Math.min(v.duration_s, Math.round(v.duration_s * share)));
+        let watched = Math.max(20, Math.min(v.duration_s, Math.round(v.duration_s * share)));
+        // A return to a part-watched video covers at most what is left of it (short videos included).
+        if (prior.length && progress < 0.9 * v.duration_s) watched = Math.max(1, Math.min(watched, Math.round(1.05 * v.duration_s - progress)));
         if (t + watched * 1000 > Math.min(clockMs, endMs)) break;
         rows.push({row_id: rowId(rows.length), video_id: v.video_id, device_id: s.device, watched_at: U.iso(t), watched_s: watched});
         busyUntil = t + watched * 1000;
@@ -115,7 +117,14 @@ const INES_PROFILE = {
   },
 };
 // Vacations without viewing.
-const INES_AWAY = [['2025-07-12', '2025-07-20'], ['2025-12-26', '2025-12-30'], ['2026-08-08', '2026-08-15']];
+// Days away, with no viewing: Ines's trips, and the family's summer holiday, when Tali does not watch either.
+const FAMILY_HOLIDAY = ['2026-06-20', '2026-06-28'];
+const INES_AWAY = [['2025-07-12', '2025-07-20'], ['2025-12-26', '2025-12-30'], FAMILY_HOLIDAY, ['2026-08-08', '2026-08-15']];
+// Quieter weeks: during the US federal government shutdown (1 October to 12 November 2025) NASA's channels, Ines's main
+// interest, posted nothing, and she watched about half as much.
+const INES_QUIET = [['2025-10-01', '2025-11-12', 0.5]];
+const quiet = periods => date => periods.find(([a, b]) => date >= a && date <= b)?.[2] ?? 1;
+const TALI_AWAY = [FAMILY_HOLIDAY];
 
 // ---- Tali Calder (supervised from March 2026) ----
 const TALI_TASTE = {'ch-starcrumb': 10, 'ch-starclips': 3, 'ch-numberwhirl': 3, 'ch-bramble-atlas': 3, 'ch-yetiframe': 4, 'ch-mapleward': 2, 'ch-pondwater': 3,
@@ -146,4 +155,4 @@ const JOSS_PROFILE = {
   },
 };
 
-module.exports = {level, available, generate, chooser, sessionsFor, DEVICE, INES_TASTE, INES_PROFILE, INES_AWAY, TALI_TASTE, TALI_PROFILE, JOSS_TASTE, JOSS_PROFILE};
+module.exports = {level, available, generate, chooser, sessionsFor, DEVICE, INES_TASTE, INES_PROFILE, INES_AWAY, INES_QUIET, quiet, TALI_AWAY, TALI_TASTE, TALI_PROFILE, JOSS_TASTE, JOSS_PROFILE};

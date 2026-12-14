@@ -6,7 +6,11 @@
 // descriptions with no shared templates, upload times per channel, no batches, many distinct commenters). Each rule
 // returns problems as {rule, detail}. tests/business.test.cjs runs it on the delivered dataset and the
 // fixtures (no problems) and on a deliberately bad copy with one mutation per rule (each rule fires). Records copied from
-// the hand-written fixture are left out of the spread rules, as they are few and hand-timed.
+// the hand-written fixture are left out of the spread rules, as they are few and hand-timed. Real records (the catalogue in
+// data/real/, passed as {real}) keep their source's titles, descriptions, transcripts, channel names and publication times,
+// so the rules about authored catalogue text, cadence, upload times and date words apply only to synthetic catalogue
+// records; everything the account and its viewers do (viewing, comments, playlists, feedback, synthetic chapters) is
+// synthetic and checked in full.
 const TZ = 'America/Los_Angeles';
 const fmt = new Intl.DateTimeFormat('en-US', {timeZone: TZ, hourCycle: 'h23', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', second: '2-digit'});
 function local(iso) {
@@ -131,8 +135,13 @@ const SEASON_WORDS = [['holiday gifts', /holiday gift|before the holidays|over t
   ['winter', /winter project|cold weekend|space heater|filmed in january|winter rain outside/i, [12, 1, 2]]];
 
 // sample: the seed holds only a sample of each channel's videos (the smoke fixture), so cadence is not checked.
-function realism(seed, {fixture, sample = false} = {}) {
+function realism(seed, {fixture, sample = false, real = null} = {}) {
   const problems = [], flag = (rule, detail) => problems.push({rule, detail});
+  const isReal = v => !!real?.videos?.has(v.video_id), synth = seed.videos.filter(v => !isReal(v));
+  const synthChannels = seed.channels.filter(c => !real?.channels?.has(c.channel_id));
+  const synthChapters = v => !real?.chapters?.has(v.video_id);
+  // Notices are dated at their video's publication, so a notice of a real video carries the real upload time.
+  const catalogue = {...seed, videos: synth, channels: synthChannels, notices: seed.notices.filter(n => !real?.videos?.has(n.video_id) || n.kind !== 'new_video')};
   const fx = list => new Set((fixture?.[list] ?? []).map(x => JSON.stringify(x)));
   const own = list => seed[list].filter(x => !fx(list).has(JSON.stringify(x)));
   const videos = new Map(seed.videos.map(v => [v.video_id, v]));
@@ -142,7 +151,7 @@ function realism(seed, {fixture, sample = false} = {}) {
 
   // 1. No fixed clock time for a kind of record; seconds vary where a person acts.
   const kinds = [['history watched_at', rows.map(r => r.watched_at), true], ['child watched_at', genChild.map(r => r.watched_at), true],
-    ['comment posted_at', comments.map(c => c.posted_at), true], ['video published_at', own('videos').map(v => v.published_at), false],
+    ['comment posted_at', comments.map(c => c.posted_at), true], ['video published_at', own('videos').filter(v => !isReal(v)).map(v => v.published_at), false],
     ['playlist added_at', seed.playlists.flatMap(p => p.items).filter(i => !(fixture?.playlists ?? []).some(p => p.items.some(x => x.added_at === i.added_at))).map(i => i.added_at), true],
     ['feedback created_at', own('feedback').map(f => f.created_at), true], ['subscription subscribed_at', own('subscriptions').map(s => s.subscribed_at), true]];
   for (const [kind, times, person] of kinds) {
@@ -187,7 +196,7 @@ function realism(seed, {fixture, sample = false} = {}) {
   }
   // 5. Texts agree with their dates: season and holiday words, "Weekday, Month day" with the right weekday, a premiere's
   // stated start equal to its premiere_at, and years near the publication.
-  for (const v of seed.videos) {
+  for (const v of synth) {
     const at = local(v.premiere_at ?? v.published_at), text = v.title + ' ' + v.description;
     for (const [name, re, months] of SEASON_WORDS) if (re.test(v.description) && !months.includes(monthOf(at.date))) flag('date words', `${v.video_id} mentions ${name} in ${MONTHS[monthOf(at.date) - 1]}`);
     for (const m of text.matchAll(/\b(Monday|Tuesday|Wednesday|Thursday|Friday|Saturday|Sunday), (January|February|March|April|May|June|July|August|September|October|November|December) (\d{1,2})\b/g)) {
@@ -203,7 +212,7 @@ function realism(seed, {fixture, sample = false} = {}) {
   }
   // 6. Channels publish at believable cadences: never twice in 12 hours, at most 20 in 30 days, no gap over 120 days.
   const byChannel = new Map();
-  for (const v of seed.videos) {if (!byChannel.has(v.channel_id)) byChannel.set(v.channel_id, []); byChannel.get(v.channel_id).push(Date.parse(v.published_at));}
+  for (const v of synth) {if (!byChannel.has(v.channel_id)) byChannel.set(v.channel_id, []); byChannel.get(v.channel_id).push(Date.parse(v.published_at));}
   for (const [channel, times] of sample ? [] : byChannel) {
     times.sort((a, b) => a - b);
     for (let i = 1; i < times.length; i++) {
@@ -214,10 +223,10 @@ function realism(seed, {fixture, sample = false} = {}) {
     }
   }
   // 7. Repetition: no sentence in more than 2% of descriptions, and none repeated across comments.
-  for (const [kind, texts] of [['descriptions', seed.videos.map(v => v.description).filter(Boolean)], ['comments', seed.comments.map(c => c.text)], ['transcripts', transcriptTexts(seed)]]) {
+  for (const [kind, texts] of [['descriptions', synth.map(v => v.description).filter(Boolean)], ['comments', seed.comments.map(c => c.text)], ['transcripts', transcriptTexts(catalogue)]]) {
     for (const [sentence, n] of repeats(texts).over.slice(0, 10)) flag('repeated sentences', `${kind}: "${sentence}" in ${n}`);
   }
-  for (const [label, n] of chapterRepeats(seed).over.slice(0, 10)) flag('repeated sentences', `chapter label "${label}" in ${n} videos`);
+  for (const [label, n] of chapterRepeats({videos: seed.videos.filter(synthChapters)}).over.slice(0, 10)) flag('repeated sentences', `chapter label "${label}" in ${n} videos`);
   // 8. Commenters have their own voices: at least four different styles among people with three or more comments, and no
   // one style for more than half of them. A style is length band, starting lowercase, exclaiming, asking, giving numbers
   // and using colons or semicolons.
@@ -307,22 +316,23 @@ function realism(seed, {fixture, sample = false} = {}) {
   }
   // 11. No real brands, products or platforms, and no retired name, in names, titles, descriptions, transcripts, comments
   // or playlists.
-  const named = [...seed.channels.map(c => [c.channel_id, c.name + ' ' + c.description]), ...seed.videos.map(v => [v.video_id, v.title + ' ' + v.description
-    + ' ' + (v.transcript ?? []).map(s => s.text).join(' ')]), ...seed.comments.map(c => [c.comment_id, c.author_name + ' ' + c.text])];
+  const named = [...synthChannels.map(c => [c.channel_id, c.name + ' ' + c.description]), ...synth.map(v => [v.video_id, v.title + ' ' + v.description
+    + ' ' + (v.transcript ?? []).map(s => s.text).join(' ')]), ...seed.videos.filter(v => isReal(v) && synthChapters(v) && v.chapters.length)
+    .map(v => [v.video_id + ' chapters', v.chapters.map(c => c.title).join(' ')]), ...seed.comments.map(c => [c.comment_id, c.author_name + ' ' + c.text])];
   for (const [id, text] of [...named, ...seed.playlists.map(p => [p.playlist_id, p.name + ' ' + p.description])]) {
     const m = text.match(BRANDS) ?? text.match(RETIRED_NAMES);
     if (m) flag('real names', `${id} names ${m[0]}`);
   }
   // 13. Authored titles, names and descriptions (lesson 2's measures).
   {
-    const t = titlePatterns(seed.videos.map(v => v.title));
+    const t = titlePatterns(synth.map(v => v.title));
     for (const k of ['openings', 'endings', 'frames', 'trigrams', 'short_first', 'short_last']) for (const [x, n] of t[k].slice(0, 5)) flag('title patterns', `${k}: "${x}" in ${n} titles`);
     if (t.first_page_run >= 3) flag('title patterns', `the first alphabetical page has ${t.first_page_run} titles in a row with one opening`);
     if (t.first_page_first_word_run >= 5) flag('title patterns', `the first alphabetical page has ${t.first_page_first_word_run} titles in a row with one first word`);
-    const names = [...seed.channels.map(c => c.name), ...new Set(seed.comments.filter(c => !c.author_is_creator).map(c => c.author_name)), ...seed.playlists.filter(p => p.name).map(p => p.name)];
+    const names = [...synthChannels.map(c => c.name), ...new Set(seed.comments.filter(c => !c.author_is_creator).map(c => c.author_name)), ...seed.playlists.filter(p => p.name).map(p => p.name)];
     const n = namePatterns(names);
     for (const [x, c] of [...n.words, ...n.prefixes].slice(0, 5)) flag('name patterns', `"${x}" in ${c} names`);
-    const d = descriptionPatterns([...seed.videos.map(v => v.description), ...seed.channels.map(c => c.description), ...seed.playlists.map(p => p.description)].filter(Boolean));
+    const d = descriptionPatterns([...synth.map(v => v.description), ...synthChannels.map(c => c.description), ...seed.playlists.map(p => p.description)].filter(Boolean));
     for (const k of ['openings', 'sentences', 'trigrams', 'fourgrams']) for (const [x, c] of d[k].slice(0, 5)) flag('description patterns', `${k}: "${x}" in ${c}`);
   }
   // 14. Many distinct commenters: at least one author per four comments, and nobody but the owner with more than 5% of them.
@@ -335,7 +345,7 @@ function realism(seed, {fixture, sample = false} = {}) {
   // 15. Uploads per channel: no minute of the day for more than a fifth of them (when three or more), few on :00 seconds,
   // gaps that are not all one length, and at least one late, early or skipped upload (a gap two days off the usual one).
   for (const [channel, list] of sample ? [] : byChannel) {
-    const times = seed.videos.filter(v => v.channel_id === channel).map(v => v.premiere_at ?? v.published_at).sort((a, b) => Date.parse(a) - Date.parse(b));
+    const times = synth.filter(v => v.channel_id === channel).map(v => v.premiere_at ?? v.published_at).sort((a, b) => Date.parse(a) - Date.parse(b));
     if (times.length < 6) continue;
     const top = Math.max(...tally(times.map(t => local(t).hhmm)).values());
     if (top >= 3 && top / times.length > 0.2) flag('upload times', `${channel}: ${top} of ${times.length} at one minute of the day`);
@@ -348,12 +358,12 @@ function realism(seed, {fixture, sample = false} = {}) {
     }
     void list;
   }
-  // 16. Every kind of record: no more than 10% on :00 seconds or 5% on the hour, and no more than about 3% on one day
-  // (at least 2).
-  for (const [kind, times] of timeKinds(seed)) {
+  // 16. Every kind of record: no more than 10% on :00 seconds (at least 3: with random seconds, 2 of 17 subscriptions
+  // happen by chance one time in 30) or 5% on the hour, and no more than about 3% on one day (at least 2).
+  for (const [kind, times] of timeKinds(catalogue)) {
     if (times.length >= 10) {
       const whole = times.filter(t => local(t).sec === 0).length, hour = times.filter(t => local(t).sec === 0 && local(t).min % 60 === 0).length;
-      if (whole / times.length > 0.1) flag('system times', `${kind}: ${whole} of ${times.length} on :00 seconds`);
+      if (whole >= 3 && whole / times.length > 0.1) flag('system times', `${kind}: ${whole} of ${times.length} on :00 seconds`);
       if (hour / times.length > 0.05) flag('system times', `${kind}: ${hour} of ${times.length} on the hour`);
     }
     const perDay = tally(times.map(t => local(t).date)), most = Math.max(0, ...perDay.values()), limit = Math.max(2, Math.ceil(times.length * 0.03));
@@ -369,9 +379,9 @@ function realism(seed, {fixture, sample = false} = {}) {
     }
   }
   // 12. A series part comes after the part before it on the same channel.
-  for (const v of seed.videos) {
+  for (const v of synth) {
     const m = v.title.match(/^(.*), part (\d+)$/);
-    if (m && +m[2] > 1 && !seed.videos.some(x => x.channel_id === v.channel_id && x.title === `${m[1]}, part ${+m[2] - 1}` && Date.parse(x.published_at) < Date.parse(v.published_at))) {
+    if (m && +m[2] > 1 && !synth.some(x => x.channel_id === v.channel_id && x.title === `${m[1]}, part ${+m[2] - 1}` && Date.parse(x.published_at) < Date.parse(v.published_at))) {
       flag('series order', `${v.video_id} is part ${m[2]} with no part ${+m[2] - 1} before it`);
     }
   }

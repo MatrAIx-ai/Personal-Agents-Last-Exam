@@ -8,11 +8,11 @@ It starts the App the way its README does, from the repository root REPO (defaul
 `node apps/kitewatch/examples/web.cjs --run <new run> --clock 2026-11-25T09:00:00-08:00 --port PORT`, which loads
 Ines Calder's evaluation dataset at the example requests' clock, and opens the access link it prints once (the link
 is never written anywhere). Every page is then measured in that session, in the state of the matching YouTube page:
-- desktop (1360x900): Home, search results for "card scraper", Hollow Bench Workshop's channel page, the watch page of
-  Card scraper basics (as it opens, with its transcript searched for "scraper", and after Ines posts a question),
+- desktop (1360x900): Home, search results for "skywatching", the Jet Propulsion Laboratory's channel page, the watch page
+  of What's Up: November 2026 (as it opens, with its transcript searched for "meteors", and after Ines posts a question),
   Subscriptions, the bell's notifications panel open over Home (as YouTube's opens over the page below it; a package
   without the bell, such as 2d18a4c, is measured on its Notifications page), History, Playlists, Watch Later and the
-  public playlist Hand-tool joinery;
+  public playlist Night-sky guides (pl-ines-joinery);
 - phone (390x844, --phone): search results, the watch page, the channel page and the playlist, and the pages paired with
   the signed-in phone pages: Home, Subscriptions, History, Playlists and Watch Later.
 Each page is scrolled through the measured 2400 px and back before the facts, so its lazy pictures load, as YouTube's
@@ -39,13 +39,13 @@ from skill import FACTS, load, shoot, shot_name, summary, ROOT, DESKTOP, PHONE, 
 from playwright.async_api import async_playwright  # noqa: E402
 
 CLOCK = "2026-11-25T09:00:00-08:00"   # the example requests' clock, as in the GUI evidence
-CARD = "vid-hb-0377"                  # Card scraper basics
-QUESTION = "Does the burnisher need to be harder than the scraper?"
-DESKTOP_PAGES = [("home", "#/home", None), ("search", "#/search/card%20scraper", None), ("channel", "#/channel/ch-hollow-bench", None),
+CARD = "vid-c202766198"               # What's Up: November 2026 (JPL), the first video of example 2
+QUESTION = "Will the December supermoon look as big as this one?"
+DESKTOP_PAGES = [("home", "#/home", None), ("search", "#/search/skywatching", None), ("channel", "#/channel/ch-nasa-jpl", None),
                  ("watch", "#/video/" + CARD, None), ("transcript", "#/video/" + CARD, "transcript"), ("comments", "#/video/" + CARD, "comment"),
                  ("subscriptions", "#/subscriptions", None), ("notifications", "#/home", "bell"), ("history", "#/history", None),
                  ("playlists", "#/playlists", None), ("watch-later", "#/playlist/pl-ines-watch-later", None), ("playlist", "#/playlist/pl-ines-joinery", None)]
-PHONE_PAGES = [("search", "#/search/card%20scraper", None), ("channel", "#/channel/ch-hollow-bench", None), ("watch", "#/video/" + CARD, None),
+PHONE_PAGES = [("search", "#/search/skywatching", None), ("channel", "#/channel/ch-nasa-jpl", None), ("watch", "#/video/" + CARD, None),
                ("playlist", "#/playlist/pl-ines-joinery", None),
                # the signed-in pages, paired with the phone-site pages the contributor saved (YouTube's phone site has no bell,
                # and its notifications address opens an empty page, so #/notices has no phone pair)
@@ -84,12 +84,12 @@ async def reach(page, how):
         await page.wait_for_timeout(SETTLE)
         return ["opened the bell's notifications panel"], None
     if how == "transcript":
-        await page.fill("input[name=transcript-query]", "scraper")
+        await page.fill("input[name=transcript-query]", "meteors")
         n = await page.evaluate("document.querySelector('#app').dataset.renders")
         await page.press("input[name=transcript-query]", "Enter")
         await page.wait_for_function("n => document.querySelector('#app').dataset.renders !== n", arg=n, timeout=30000)
         await ready(page)
-        return ['searched the transcript for "scraper"'], None
+        return ['searched the transcript for "meteors"'], None
     if how == "comment":
         await page.fill("textarea[name=comment]", QUESTION)
         n = await page.evaluate("document.querySelector('#app').dataset.renders")

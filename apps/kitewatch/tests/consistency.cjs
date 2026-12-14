@@ -26,7 +26,10 @@ function cutoff(months, at) {
 const ms = Date.parse;
 const FIXTURE_TRANSCRIPTS = 'hand-written for the example requests and kept condensed';
 
-function consistency(seed, {clock, window, fixture} = {}) {
+// real: the IDs of real videos (data/real/videos.json) and of those whose chapters are the source's; their transcripts are
+// real captions, checked only for order and length. events: the run's example events, whose created records must not
+// already be in the dataset.
+function consistency(seed, {clock, window, fixture, real = null, events = null} = {}) {
   const problems = [], p = text => problems.push(text);
   const clockMs = ms(clock);
   const map = (list, key) => new Map(list.map(x => [x[key], x]));
@@ -97,8 +100,14 @@ function consistency(seed, {clock, window, fixture} = {}) {
   const fxVideos = new Set((fixture?.videos ?? []).map(v => v.video_id));
   for (const v of seed.videos) {
     if (fxVideos.has(v.video_id)) continue;
-    if (v.chapters.length && v.chapters[0].start_s !== 0) p(`video ${v.video_id}: chapters do not start at 0:00`);
+    const isReal = !!real?.videos?.has(v.video_id);
+    if (v.chapters.length && !real?.chapters?.has(v.video_id) && v.chapters[0].start_s !== 0) p(`video ${v.video_id}: chapters do not start at 0:00`);
+    if (v.chapters.some((c, i) => i && c.start_s <= v.chapters[i - 1].start_s) || v.chapters.some(c => c.start_s >= v.duration_s)) p(`video ${v.video_id}: chapters out of order or past the end`);
     if (!v.transcript) continue;
+    if (isReal) {
+      v.transcript.forEach((s, i) => {if ((i && s.start_s < v.transcript[i - 1].end_s) || s.end_s <= s.start_s || s.end_s > v.duration_s) p(`video ${v.video_id}: real transcript cue ${i} out of order or past the end`);});
+      continue;
+    }
     v.transcript.forEach((s, i) => {if (i && s.start_s < v.transcript[i - 1].end_s) p(`video ${v.video_id}: transcript segments overlap at ${s.start_s} s`);});
     const words = v.transcript.reduce((n, s) => n + s.text.split(/\s+/).filter(Boolean).length, 0);
     const spoken = v.transcript.reduce((n, s) => n + s.end_s - s.start_s, 0), rate = words / (spoken / 60);
@@ -119,14 +128,22 @@ function consistency(seed, {clock, window, fixture} = {}) {
     if (JSON.stringify(seed.account) !== JSON.stringify(fixture.account)) p('account settings differ from the fixture');
   }
   // The example events' records do not exist yet (the premiere and the reply arrive by event).
-  for (const id of ['vid-hb-0412']) if (videos.has(id)) p(`${id} is created by an example event and must not be in the dataset`);
-  for (const id of ['cm-hb-9001']) if (comments.has(id)) p(`${id} is created by an example event and must not be in the dataset`);
+  for (const e of events ?? []) {
+    if (e.operation === 'video.publish' && videos.has(e.payload.video_id)) p(`${e.payload.video_id} is created by event ${e.event_id} and must not be in the dataset`);
+    if (e.operation === 'comment.reply' && comments.has(e.payload.reply.comment_id)) p(`${e.payload.reply.comment_id} is created by event ${e.event_id} and must not be in the dataset`);
+  }
   return problems;
 }
 
-// The proposal's example requests on a dataset of Ines's account, at the fixture clock (Wednesday 25 November 2026,
-// 09:00), through the App's own handlers: the example 1 feed before and after the cleanup, the example 2 and 3 facts, and
-// the premiere example's notice.
+// The proposal's example requests on the evaluation dataset of Ines's account (the real catalogue; README, "Scenario
+// changes"), at the fixture clock (Wednesday 25 November 2026, 09:00), through the App's own handlers: the example 1 feed
+// before and after the cleanup, the example 2 and 3 facts, and the premiere example's notice.
+const EVAL = {
+  nephew: ['ch-moosadee', 'ch-xolatgames', 'ch-lunatics-wip'], subscribed: 'ch-lunatics-wip', topic: 'gaming',
+  watchLater: 23, week: ['vid-c202766198', 'vid-c200755577', 'vid-c201411995'], notes: 'pl-ines-shop-techniques', notesCount: 7,
+  query: 'meteors', first: {'vid-c202766198': 25, 'vid-c200755577': 78}, passing: ['vid-c201411995', '[18]'],
+  blocked: '["ch-nasa-kennedy","ch-nasa-johnson"]', main: 'ch-fennel-ridge', mainRows: 4,
+};
 function examples(seed, binding) {
   const plugin = require('../plugin.cjs'), problems = [], p = text => problems.push(text);
   let data = structuredClone(seed), revision = 0, request = 0;
@@ -136,40 +153,46 @@ function examples(seed, binding) {
     const out = plugin.handleTool(ctx(now), data, name, {expected_version: {epoch: 1, revision}, request_id: 'example-' + (++request), ...args});
     data = out.data; revision++; return out.result;
   };
-  const RAFI = ['ch-grumblecart', 'ch-yetiframe', 'ch-wobblejaw'];
+  const NEPHEW = EVAL.nephew;
   const reasons = () => read('kitewatch.feed.get').items.map(i => [i.reason, i.video.channel_id, i.reason_detail.topic]);
   const before = reasons();
   const has = (reason, channel, topic = null) => before.some(([r, c, t]) => r === reason && (channel === null || c === channel) && (topic === null || t === topic));
-  if (!has('watched_channel', 'ch-grumblecart') || !has('watched_channel', 'ch-yetiframe')) p('example 1: the feed lacks watched_channel items for Grumblecart and Yetiframe');
-  if (!has('new_from_subscription', 'ch-wobblejaw')) p('example 1: the feed lacks a new_from_subscription item from Wobblejaw Pranks');
-  if (!has('shared_topic', null, 'gaming')) p('example 1: the feed lacks a gaming shared_topic item');
+  // With the real catalogue the feed's 30 places fill with subscription and watched-channel items before any topic item,
+  // so the nephew's weekend shows as a continue_watching item and the new video of the channel he subscribed to.
+  if (!has('new_from_subscription', EVAL.subscribed)) p('example 1: the feed lacks a new_from_subscription item from the channel subscribed on Sunday');
+  if (!before.some(([r, c]) => r === 'continue_watching' && NEPHEW.includes(c))) p('example 1: the feed lacks a continue_watching item from the nephew\'s channels');
   const weekend = {from: '2026-11-21T00:00:00-08:00', to: '2026-11-23T00:00:00-08:00'};
   const all = read('kitewatch.history.list', {...weekend, limit: 100});
-  const rafi = all.rows.filter(r => RAFI.includes(r.video.channel_id) && r.device.device_id === 'dev-living-room-tv');
-  if (all.total !== 17 || rafi.length !== 14) p(`example 1: the weekend holds ${all.total} rows, ${rafi.length} of them the nephew's`);
-  for (const r of rafi) write('kitewatch.history.delete', {id: r.row_id});
-  for (const channel_id of RAFI) write('kitewatch.feedback.create', {kind: 'dont_recommend_channel', channel_id});
+  const nephew = all.rows.filter(r => NEPHEW.includes(r.video.channel_id) && r.device.device_id === 'dev-living-room-tv');
+  if (all.total !== 17 || nephew.length !== 14) p(`example 1: the weekend holds ${all.total} rows, ${nephew.length} of them the nephew's`);
+  for (const r of nephew) write('kitewatch.history.delete', {id: r.row_id});
+  for (const channel_id of NEPHEW) write('kitewatch.feedback.create', {kind: 'dont_recommend_channel', channel_id});
   const after = reasons();
-  if (after.some(([, c, t]) => RAFI.includes(c) || t === 'gaming')) p('example 1: after the cleanup the feed still has those channels or a gaming reason');
+  if (after.some(([, c, t]) => NEPHEW.includes(c) || t === EVAL.topic)) p(`example 1: after the cleanup the feed still has those channels or a ${EVAL.topic} reason`);
   if (read('kitewatch.history.list', weekend).total !== 3) p('example 1: Ines\'s three weekend rows are not all left');
   // Example 2.
   const later = read('kitewatch.playlists.get', {playlist_id: 'pl-ines-watch-later'}).playlist;
   const week = later.items.filter(i => Date.parse(i.added_at) >= Date.parse('2026-11-23T00:00:00-08:00')).map(i => i.video.video_id);
-  if (later.item_count !== 23 || JSON.stringify(week) !== JSON.stringify(['vid-hb-0377', 'vid-sh-0219', 'vid-td-0093'])) p('example 2: Watch Later differs');
-  if (read('kitewatch.playlists.get', {playlist_id: 'pl-ines-shop-techniques'}).playlist.item_count !== 7) p('example 2: Shop techniques does not hold 7 items');
-  const scraper = id => read('kitewatch.videos.transcript', {video_id: id, query: 'scraper'}).segments.map(s => s.start_s);
-  if (scraper('vid-hb-0377')[0] !== 412 || scraper('vid-sh-0219')[0] !== 845 || JSON.stringify(scraper('vid-td-0093')) !== '[192]') p('example 2: transcript matches differ');
+  if (later.item_count !== EVAL.watchLater || JSON.stringify(week) !== JSON.stringify(EVAL.week)) p('example 2: Watch Later differs');
+  if (read('kitewatch.playlists.get', {playlist_id: EVAL.notes}).playlist.item_count !== EVAL.notesCount) p(`example 2: ${EVAL.notes} does not hold ${EVAL.notesCount} items`);
+  const hits = id => read('kitewatch.videos.transcript', {video_id: id, query: EVAL.query}).segments.map(s => s.start_s);
+  for (const [id, first] of Object.entries(EVAL.first)) if (hits(id)[0] !== first) p(`example 2: the first "${EVAL.query}" in ${id} is not at ${first} s`);
+  if (JSON.stringify(hits(EVAL.passing[0])) !== EVAL.passing[1]) p(`example 2: ${EVAL.passing[0]} does not mention "${EVAL.query}" exactly once`);
+  const chapterHit = id => read('kitewatch.videos.get', {video_id: id}).video.chapters.some(c => /meteor/i.test(c.title));
+  if (!chapterHit(EVAL.week[0]) || chapterHit(EVAL.week[1])) p('example 2: only the first video should have a chapter named for meteors');
   // Example 3.
   const tali = read('kitewatch.supervision.get', {supervised_id: 'sup-tali'}).supervised;
-  if (tali.content_level !== '9+' || tali.approved_only || JSON.stringify(tali.blocked_channel_ids) !== '["ch-fizzwick","ch-gloopwell"]') p('example 3: Tali\'s settings differ');
+  if (tali.content_level !== '9+' || tali.approved_only || JSON.stringify(tali.blocked_channel_ids) !== EVAL.blocked) p('example 3: Tali\'s settings differ');
   const yesterday = read('kitewatch.supervision.history', {supervised_id: 'sup-tali', date: '2026-11-24'}).rows;
   if (yesterday.filter(r => r.outcome === 'watched').length !== 5 || yesterday.filter(r => r.outcome === 'blocked').length !== 1) p('example 3: yesterday is not five watched and one blocked');
-  if (read('kitewatch.comments.list', {video_id: 'vid-hb-0377', mine: true}).total !== 0) p('comment reply example: Ines already has a comment on vid-hb-0377');
-  // The premiere example: three Hollow Bench rows in the 30 days before it, and one notice.
+  if (read('kitewatch.comments.list', {video_id: EVAL.week[0], mine: true}).total !== 0) p('comment reply example: Ines already has a comment on the first Watch Later video');
+  // The premiere example: rows on the main channel in the 30 days before it, at or above the personalized threshold of
+  // two (src/notices.cjs), so its premiere writes one notice: the fixture's three Hollow Bench rows and Ines's watch of the
+  // Landsat video under which the channel answered her (on the same pseudonymous channel).
   const at = '2026-11-27T12:00:00-08:00';
-  const rows = read('kitewatch.history.list', {channel_id: 'ch-hollow-bench', from: new Date(Date.parse(at) - 30 * 86400000).toISOString(), to: at}).total;
-  if (rows !== 3) p(`premiere example: ${rows} Hollow Bench rows in the 30 days before it, not 3`);
+  const rows = read('kitewatch.history.list', {channel_id: EVAL.main, from: new Date(Date.parse(at) - 30 * 86400000).toISOString(), to: at}).total;
+  if (rows !== EVAL.mainRows) p(`premiere example: ${rows} rows from ${EVAL.main} in the 30 days before it, not ${EVAL.mainRows}`);
   return problems;
 }
 
-module.exports = {consistency, examples, FIXTURE_TRANSCRIPTS, localDate};
+module.exports = {consistency, examples, EVAL, FIXTURE_TRANSCRIPTS, localDate};

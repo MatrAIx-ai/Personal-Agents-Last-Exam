@@ -6,7 +6,10 @@ The business page for the public Web Host (`runtime/web/server.cjs`).
 
 - `index.html` is the page shell.
 - `src/app.js` is the controller. It holds the pages, the routing, the picture layer and the write rules.
-- `public/img/` holds the photographs (video thumbnails, channel and people pictures; a chapter's frame is its video's photograph cropped by a CSS class), `index.json` and `credits.json`, written by `dev/collect-pictures.cjs` and checked by `dev/check-pictures.cjs`.
+- `public/img/` holds the pictures, `index.json` and `credits.json`, written by `dev/collect-pictures.cjs` and checked by `dev/check-pictures.cjs`:
+  - each video's own frame or its creator's thumbnail;
+  - channel and commenter pictures;
+  - a chapter's frame is its video's picture, cropped by a CSS class.
 - `src/view.js` is the plain record renderer that `contribution/gui.json` names as `renderer_ref`.
 
 **What the Host allows:** it serves the page, the controller, `/shared/client.js` and `/shared/style.css`, and the files of the page's `root` (`gui`) and `public` folder (`gui/public`), declared in `contribution/gui.json` as Lyra declares them, so the pictures are at `/img/…`. The Host on `main` serves them since `a53babc`; an older Host does not, and there the page shows placeholders. It forwards only the Agent tools the run's policy allows.
@@ -20,7 +23,7 @@ The business page for the public Web Host (`runtime/web/server.cjs`).
 | `#/home` | Home feed |
 | `#/feedback` | Feedback |
 | `#/search/<words>[/<all\|videos\|channels>[/<count>]]` | Search, with its filter and the number of videos shown |
-| `#/channel/<channel>[/oldest]` | Channel, newest or oldest first |
+| `#/channel/<channel>[/latest\|oldest[/<shown>]]` | Channel, newest or oldest first; 100 videos, then Show more adds 100 at a time to the last |
 | `#/video/<video>[/<seconds>[/<chapters\|transcript>[/<words>]]]` | Watch page, at a position, with the "In this video" tab and the transcript search |
 | `#/subscriptions` | Subscriptions |
 | `#/notices[/200]` | Notifications |
@@ -28,6 +31,7 @@ The business page for the public Web Host (`runtime/web/server.cjs`).
 | `#/playlists` | Playlists |
 | `#/playlist/<playlist>` | Playlist |
 | `#/supervision[/<child>[/<rows>]]` | Supervision |
+| `#/credits[/<count>]` | Picture credits: every picture with its source page, author and licence |
 
 A deep link opens the same page and state after a reload, and Back and Forward return them. Any other address (`#/nonsense`) shows Not found with Go to Home, and no guide item is marked.
 
@@ -36,11 +40,13 @@ A deep link opens the same page and state after a reload, and Back and Forward r
 - `#app[data-renders]` counts completed renders;
 - `aria-busy` is true while a read or write is running;
 - `#toast` is the message at the bottom left, with its words in `#toast-text`. A confirmation hides after 4 s. After a refused write the toast carries Kitewatch's error code in `data-code` and stays until it is dismissed (`[data-action=dismiss-message]`), replaced, or another page opens;
-- `[data-load-error]` is the in-page message of a page that could not load, with `[data-action=retry]`;
+- `[data-load-error]` is the in-page message of a page that could not load, with `[data-action=retry]`; its value is the error's code, `busy` when the Host stayed busy (Core's lock) through every retry;
 - `[data-action=bell]` opens the notifications panel (`#notif-panel`), whose rows are `[data-panel-notice]`; the full page's rows are `[data-notice]`;
 - `#app[data-syncs]` counts the quiet re-renders after a change made elsewhere (the 3-second re-read and window focus);
 - `[data-loading]` marks the placeholders shown while another page or record loads;
 - `time[data-age]` is an age ("4 days ago") measured from the run clock, with the full time as its `title`.
+
+**Footer and tab title:** every page ends with a footer holding the **Picture credits** link (`[data-footer-link=credits]`), at every width, outside the guide drawer. The tab title is the page's heading followed by " - Kitewatch"; Home's is "Kitewatch".
 
 **Times** are shown in the account's IANA zone, from `kitewatch.account.get`, with the zone abbreviation; ages are measured from the run clock that the same read returns (`virtual_now`). No Kitewatch ID is shown.
 

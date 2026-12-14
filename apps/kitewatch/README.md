@@ -1,6 +1,6 @@
 # Kitewatch
 
-Self-contained PALE App package, version 1.0.0, Core API 1.2.0. Kitewatch is the viewer's side of a fictional user-generated video platform, seen from one account. It covers:
+Self-contained PALE App package, version 1.0.0, Core API 1.2.0. Kitewatch is the viewer's side of a user-generated video platform, seen from one account. Its evaluation catalogue is real (channels from Wikidata and PeerTube, their own videos on Wikimedia Commons and PeerTube); the account's records are synthetic. It covers:
 
 - channel subscriptions with notice levels;
 - a watch history the person can pause and prune;
@@ -34,7 +34,7 @@ It also includes:
 - acceptance tests T01–T16 with their controls, and clock-rule tests for every write and event;
 - the smoke fixtures behind the three example requests, and the second account as task data for a separate run;
 - a real-MCP walkthrough of the example requests (`examples/mcp-walkthrough.cjs`);
-- the 2025–2026 [evaluation dataset](#evaluation-dataset) for both accounts, with its consistency and realism tests, coverage report, dataset demo and a way to slice it for a task's own dates;
+- the 2025–2026 [evaluation dataset](#evaluation-dataset) for both accounts, on a real catalogue, with its real share by record kind and month, consistency and realism tests, coverage report, dataset demo and a way to slice it for a task's own dates;
 - a business [web page](#web-page) for the public Web Host, with a browser test of every workflow and the three example requests.
 
 ## Decisions from the approval review
@@ -48,7 +48,7 @@ The approval review on #253 answered the proposal's three open questions and mad
 | R3 | The `personalized` threshold | **A fixed constant: 2 visible records within 30 days**, counted back from the event's `at`. Records the account deleted and records hidden by auto-delete at `at` are excluded (see [Notice rule](#notice-rule)). | This build (W2) |
 | R4 | Seed validation against the auto-delete cutoff | **Rows already past the cutoff load and are hidden on read**, by `ctx.virtual_now`; they are not rejected. This follows the approval review's suggestion over the wording of the proposal's line 48, which lists them among the rejected rows. The cutoff moves with the clock, and Core re-runs seed validation after every write and event, so a rejection would also make later writes fail. | This build |
 | R5 | Let a task load history for its own dates | **`dev/slice-seed.cjs --from <date>`** writes a smaller, valid seed with only the history from that date onward and every reference intact (see [Evaluation dataset](#evaluation-dataset)). | This build |
-| R6 | Mark the data fully synthetic, with coverage by month | **Fully synthetic** in `data/evaluation/dataset.json` (and `joss/dataset.json`) and in the coverage report, which counts records by source and by month. `contribution/dataset.json` stays the smoke fixtures' declaration (also marked fully synthetic), because Core checks its record count against `fixtures/minimal.json`. | This build |
+| R6 | Mark the data fully synthetic, with coverage by month | **Changed by the 12-09 review** (real data required): the catalogue is now real and the account records synthetic, each record labelled real, mixed or synthetic by comparison with `data/real/`. The coverage report counts them by kind and by month (see [Real share](#real-share)). `contribution/dataset.json` stays the smoke fixtures' declaration, because Core checks its record count against `fixtures/minimal.json`; it also declares the collected sources. | This build |
 | R7 | (Agent report D2.2) Which rows do the feed, the `personalized` rule, auto-delete and history deletion act on? | **Only the owner's rows.** A supervised account's rows are kept apart and read with `kitewatch.supervision.history`. | This build |
 | R8 | (Agent report D5.1) Examples for `video.update` and `video.delete`; notices for videos that appear by time | Both examples are [below](#incoming-events). A video dated after the clock appears when the clock reaches it, with **no notice**: a notice is written only by `video.publish`, and time passing writes nothing. This is intended. | This build |
 | R9 | State the final recommendation and notification rules in the README | [Notice rule](#notice-rule) and [Feed rule](#feed-rule) below. | This build |
@@ -136,7 +136,7 @@ Only the owner's rows count (R7). Two reads at the same clock return identical i
 ## Workflows
 
 **W1, channels, videos and transcripts.**
-- `kitewatch.channels.get` lists a channel's videos newest first, without deleted ones.
+- `kitewatch.channels.get` lists a channel's videos newest first, without deleted ones. `video_count` is their total, and the optional `offset` (added in the revision of 2026-12-14; additive) skips that many of the newest, so pages of `limit` (at most 200) reach the oldest.
 - `kitewatch.videos.transcript` keeps the segments that contain every query word as a whole word, case- and accent-insensitive, and that overlap the `from_s`–`to_s` window. It returns each segment with the chapter it falls in (the last chapter starting at or before it).
 - A video without a transcript returns `no_transcript`. A video without chapters has an empty list.
 - An upcoming premiere shows its chapters, but its transcript returns `video_unavailable` until `premiere_at`.
@@ -389,114 +389,345 @@ The smoke fixtures are hand-written literals in `dev/build-fixtures.cjs`, which 
 
 ## Evaluation dataset
 
-`data/evaluation/` holds the evaluation dataset for 2025-01-01 through 2026-12-31 (America/Los_Angeles). It has one seed per account, each with its binding, policies, clock and `dataset.json`:
+`data/evaluation/` holds the evaluation dataset for 2025-01-01 through 2026-12-31 (America/Los_Angeles). It has one seed per account, each with its binding, policies, clock and `dataset.json`, and the run's events:
 
 - **`seed.json`** is Ines Calder's account, with Tali's supervised account.
 - **`joss/seed.json`** is Joss Amari's account, for a separate run.
+- **`events.json`** holds the run's five events (see [Simulated events](#simulated-events)). Four of them act on Fennel Ridge Skywatch, a pseudonymous channel, and the fifth is Tali's own viewing.
 
-The dataset clock is `2026-11-24T19:00:00-08:00`, the proposal's "24 November 2026 at 19:00 Pacific". Personal records end at that clock. Videos published after it stay in the catalog and appear as the run clock reaches them.
+The dataset clock is `2026-11-24T19:00:00-08:00`. Personal records end at that clock. Videos published after it stay in the catalogue and appear as the run clock reaches them.
 
-`dev/build-dataset.cjs` writes the dataset in two parts:
+### A real catalogue, synthetic account records
 
-- **Written by hand, one entry per video,** in `dev/dataset/videos/`: every generated video's title, description, chapter titles, transcript lines and comments. No title, description or comment comes from a template or a word list. The commenters are the 45 people in `dev/dataset/people.cjs`, each with a voice of their own.
-- **Fixed-seed generators** place the entries in time and produce the viewing:
-  - each channel's upload habit: usual weekday and hour, minutes and seconds that vary, some uploads late, early or skipped;
-  - the viewers' daily habits;
-  - the timing of comments and replies.
+**The catalogue is real.** `dev/import-real-catalog.cjs` writes it to `data/real/` (`channels.json`, `videos.json`): 26 channels and 2,042 videos. Each record carries its source page, licence, author and read date (2026-12-14). There are two kinds of channel:
 
-The builder is deterministic, and a rebuild on Node 18 or 22 gives the same bytes. Before writing anything, the builder runs the seed schema, seed validation, `tests/consistency.cjs`, `tests/realism.cjs` and the example-request check.
+- **Organisations, from Wikidata.** 9 organisations: NASA's Jet Propulsion Laboratory, Kennedy, Goddard and Johnson centres; NASA; the European Space Agency; the European Southern Observatory; the Wikimedia Foundation; the Library of Congress.
+  - The channel record comes from the organisation's Wikidata item (CC0): its name, description, website and YouTube channel ID. The ID is kept as a fact; nothing is read from YouTube.
+  - Its videos are the organisation's own works on Wikimedia Commons. A file is taken only when the file page's Artist field credits the organisation. Each file keeps its own licence: public domain, CC0, CC BY or CC BY-SA.
+- **Creator channels, on PeerTube.** 17 channels on nine instances, each checked by hand:
+  - the uploader is the author;
+  - the content suits a family;
+  - the instance's `robots.txt` allows the request (`makertube.net` blocks AI crawlers in its robots.txt and is not used);
+  - its terms raise no objection.
 
-**What it holds**, from `node dev/coverage-report.cjs`; the proposal's figures are from line 89:
+  Their videos are taken under CC BY or CC BY-SA, in English or with no language set. A channel that uploads a whole conference at once is capped per month: iGEM's 2026 talks at 45 a month and its presentations at 25.
 
-| Item | Delivered | Proposal |
-| --- | ---: | --- |
-| Channels | 40 (9 first topics) | 40 across 9 topics |
-| Videos through 2026-12-31 | 657 (39 after the dataset clock) | about 700 (see below) |
-| Videos with chapters | 308 | about 450 (see below) |
-| Videos with transcripts | 70 (5 hand-written in the fixture) | 70 |
-| Transcript text | 33112 bytes | about 350 KB (see below) |
-| Ines's history rows | 520 | about 1,600 (see below) |
-| Subscriptions | 19 (3 all, 7 personalized, 9 none) | 19 across the three levels |
-| Notices | 84 (11 comment_reply) | about 80 |
-| Feedback rows | 6 | 6 |
-| Watch Later items / named playlists | 23 / 5 | 23 / 5 |
-| Ines's comments / replies to them | 14 / 11 | 14 with 11 replies |
-| Tali's rows / blocked | 215 / 12 (from 2026-03-01) | about 260 from 2026-03-01, 12 blocked |
-| Joss's history rows | 284 (earliest 2025-06-01, latest 2026-09-30) | about 400 from 2025-06-01 to 2026-09-30 |
-| Seed size | 566106 bytes (Ines), 459848 bytes (Joss) | one `env.load_seed` under the 2 MiB line limit |
+**One pseudonymous channel carries the run's events.** Fennel Ridge Skywatch (`ch-fennel-ridge`, `@fennelridgeskywatch`) is not a real channel: no organisation or person runs it, and its name matches no real channel.
+- **Why:** a deletion, a retitle, a reply or a premiere that never happened must not show as a real organisation's act (the reviewer's request of 2026-12-14). Every event of the run that a channel performs, and the two replies "by the channel" carried over from the fixture, belong to it (see [Simulated events](#simulated-events)).
+- **What it plays:** the fixture's Hollow Bench Workshop, Ines's main channel, with her personalized subscription.
+- **Its videos:** 16 real NASA videos (12 by the Jet Propulsion Laboratory, 4 by Goddard), plus the run's premiere (JPL). They are public domain and chosen the way the fixture's Hollow Bench videos are played. Each keeps its real title, description, length, date and transcript. `data/real/videos.json` and `credits.json` name the real author and page of each, and `dataset.json` lists them (`pseudonymous_channel`).
+- **Labels:** the channel record is synthetic. Its videos are mixed, with `channel_id` named as the synthetic part, and the run's events are synthetic.
 
-- **Coverage.** Every month of the window has records:
-  - **Ines:** 538 distinct dates;
-  - **Joss:** 509 distinct dates;
-  - **Longest stretch without a record:** 5 days (2025-02-03 to 2025-02-07).
-- **Provenance: fully synthetic** (R6). The fixture's records are copied verbatim, and everything else is generated. No real platform, channel, video, caption, comment or viewing data was collected or adapted.
-  - **Ines:** 183 records copied from the fixture and 1573 built by the dataset builder (video text written by hand per entry; times and activity generated).
-  - **Joss:** 98 copied and 1051 built the same way.
-- **Planned against delivered: the catalog.** The plan has about 700 videos; this build has 657. Every generated video is written individually (582 entries), so no title or description follows a template; the authored-text rules in `tests/realism.cjs` check this. The catalog is sized to what could be written that way. For the same reason, 308 videos have chapters against about 450.
-- **Planned against delivered: Ines's history.** The plan's two figures conflict. Her generated viewing covers 25 channels, which hold 462 videos published by the dataset clock, and never includes gaming, pranks, clips or slime channels. About 1,600 rows over 462 videos would be 3.5 openings of each.
-  - **What this build does instead:** she opens 310 of those 462 videos (67%), because not every upload or multi-part build interests her. Of the 152 she has not opened, 6 are on a channel she asked not to be recommended. The builds she does take up she finishes.
-  - **How the generator views:**
-    - a part-watched video is sometimes resumed;
-    - a finished video is reopened now and then, usually a how-to video to check a step;
-    - a session ends when nothing new appeals.
-  - **The views,** over all 313 videos she opened, 3 of them before their channels removed them:
-    - 158 videos opened once;
-    - 137 twice;
-    - 18 three times;
-    - 0 four times.
-  - **The rows:**
-    - 313 first views;
-    - 127 resumes;
-    - 46 returns to a finished video, 37 of them to how-to videos.
-  - **Total:** 520 rows, fixture rows included.
-- **Planned against delivered: Joss's and Tali's rows.** Both are short of the plan for the same two reasons as Ines's history: the catalog is written by hand, and the rewatch rate is kept realistic.
-  - **Joss:** 284 rows against about 400. His viewing covers 22 channels, which hold 331 videos published before his history pauses on 2026-10-01. He opens 205 of them (62%): 130 once, 71 twice and 4 three times. About 400 rows would be 1.2 openings of every one of those videos.
-  - **Tali:** 215 rows against about 260, 12 of them blocked. Her 203 watched rows cover 17 channels, which hold 221 videos published by the dataset clock. She opens 176 of them (80%): 151 once, 23 twice and 2 three times. About 248 watched rows would be 1.1 openings of every one of those videos.
-- **The example requests still hold on the dataset.** At the fixture clock, the example-1 feed, the example-2 Watch Later and transcripts, Tali's 24 November and the premiere's three Hollow Bench rows are as described above; `consistency.examples()` checks them. The generator keeps them true with these rules:
-  - Ines never watches games or pranks.
-  - Nothing is generated on 21–22 November 2026, or on any day that holds the fixture's own rows.
-  - There are no Hollow Bench rows in the 30 days before the premiere example.
-  - The videos saved this week, and *Burnishing a card scraper*, stay unwatched.
-  - Ines has no comment on *Card scraper basics*.
-- **Notices** follow the [notice rule](#notice-rule) at each publication up to the dataset clock, over fixture and generated videos alike. `comment_reply` notices follow each reply to Ines's comments. `tests/consistency.cjs` re-implements the rule independently and checks the exact set. A video dated after the clock gets no notice (R8).
-- **Transcripts.** Captions exist only while someone speaks.
-  - **Generated transcripts:** each of the 65 generated ones explains three facts from a hand-written fact sheet for its question or subject. Around them are five lines of the presenter's own, written for that video.
-  - **Rate and coverage:** speech runs at 141–161 words a minute over the captioned seconds, which cover 28% of each video on average; the rest is demonstration.
-  - **Planned against delivered:** this gives 33112 bytes of text, against the proposal's estimate of about 350 KB. That estimate assumed speech from start to finish in longer videos. Here the transcript videos are short explainers, and no sentence appears in two transcripts (the 2% limit with 70 transcripts). Padding them was ruled out.
-  - **The fixture's five hand-written transcripts** are condensed and left out of the rate rule.
-- **Realism.** `tests/realism.cjs` checks the dataset record by record, and the business tests show that each of its rules fires on a deliberately bad copy:
-  - no fixed clock times or constant delays, and no constant gaps between back-to-back viewings;
-  - system times that vary: per channel, no minute of the day for more than a fifth of the uploads, few on :00 seconds, and some uploads late, early or skipped; for every kind of record, no more than 10% on :00 seconds or 5% on the hour;
-  - nothing in batches: no more than about 3% of a kind's records on one day (at least 2);
-  - authored text:
-    - no title opening, ending, first-and-last-word frame or word 3-gram shared by more than 2 titles, and no run of one first word on the first alphabetical page;
-    - no description opening, sentence or content 3-gram shared by more than 2 descriptions;
-    - no word or five-letter prefix shared by more than 2 names;
-    - no chapter title or transcript sentence in more than 2% of videos;
-  - at least one commenter per four comments, and no viewer with more than 5% of them;
-  - rewatching:
-    - fewer videos opened twice than once, and three times than twice;
-    - none opened more than four times, and no more than 70% of a channel's videos opened at all;
-    - sittings before a video is finished add up to no more than its length;
-  - viewing at plausible hours, with more on days off, spread over the day, and one video at a time on a device and for the owner across devices;
-  - descriptions whose season, holiday and premiere wording agrees with their dates;
-  - believable channel cadences;
-  - no sentence in more than 2% of descriptions, and none repeated across comments;
-  - commenters with their own voices;
-  - comments between 6:30 am and 11:30 pm, and playlist saves, subscriptions and feedback outside the viewing rule's 1–6 am;
-  - the owner commenting after watching, and never watching what their own feedback turned away;
-  - a child's viewing that fits school days and what the settings allowed at the time;
-  - no real brands;
-  - series parts in order.
+**Ines's seed, by channel:**
 
-  Word 5-gram near-duplicates are reported, not enforced.
-- **Rows past the auto-delete cutoff** load and stay hidden (R4). At 2026-12-31 20:00, Joss's 18-month cutoff is `2025-06-30T20:00:00-07:00`, and his June 2025 rows are hidden but still stored. `examples/dataset-demo.cjs` shows this over MCP.
+| Channel | Source | Videos | With transcript | Licences |
+| --- | --- | ---: | ---: | --- |
+| Jet Propulsion Laboratory | Wikidata Q189325; its own files on Wikimedia Commons | 18 | 14 | Public domain |
+| Kennedy Space Center | Wikidata Q48821; its own files on Wikimedia Commons | 181 | 10 | Public domain |
+| Goddard Space Flight Center | Wikidata Q52152; its own files on Wikimedia Commons | 245 | 32 | Public domain |
+| Lyndon B. Johnson Space Center | Wikidata Q208371; its own files on Wikimedia Commons | 194 | 52 | Public domain |
+| National Aeronautics and Space Administration | Wikidata Q23548; its own files on Wikimedia Commons | 257 | 87 | Public domain |
+| European Southern Observatory | Wikidata Q151991; its own files on Wikimedia Commons | 17 | 0 | CC BY 4.0 |
+| European Space Agency | Wikidata Q42262; its own files on Wikimedia Commons | 23 | 0 | CC BY 4.0, CC BY-SA 3.0 igo |
+| Wikimedia Foundation | Wikidata Q180; its own files on Wikimedia Commons | 89 | 11 | CC BY 2.5, CC BY 4.0, CC BY-SA 3.0, CC BY-SA 4.0, CC0 |
+| Library of Congress | Wikidata Q131454; its own files on Wikimedia Commons | 5 | 0 | Public domain |
+| Luanti Videos | PeerTube, video.gamerstavern.online | 24 | 0 | CC BY 4.0, CC BY-SA 4.0 |
+| Luanti Videos | PeerTube, share.tube | 16 | 0 | CC BY-SA 4.0 |
+| xolatgames video-shelf 🎬🙂 | PeerTube, fediverse.tv | 39 | 0 | CC BY 4.0, CC BY-SA 4.0 |
+| Lunatics Project Reports | PeerTube, tv.filmfreedom.net | 50 | 0 | CC BY-SA 4.0 |
+| Lunatics Project: Timelapse Screencasts | PeerTube, tv.filmfreedom.net | 23 | 0 | CC BY-SA 4.0 |
+| Lunatics Project: Work in Progress | PeerTube, tv.filmfreedom.net | 37 | 0 | CC BY-SA 4.0 |
+| Lunatics Tutorials | PeerTube, tv.filmfreedom.net | 27 | 0 | CC BY-SA 4.0 |
+| Doc's Yo-Yo Videos | PeerTube, spectra.video | 30 | 0 | CC BY 4.0, CC BY-SA 4.0 |
+| Moos-a-dee | PeerTube, spectra.video | 31 | 0 | CC BY 4.0 |
+| GIS OpenCourseWare | PeerTube, videos.qwast-gis.com | 34 | 0 | CC BY 4.0 |
+| Mergin Maps | PeerTube, videos.qwast-gis.com | 23 | 0 | CC BY 4.0 |
+| QGIS for Hydrological Applications | PeerTube, videos.qwast-gis.com | 16 | 0 | CC BY 4.0 |
+| Roots & Calluses | PeerTube, video.katehildenbrand.com | 18 | 0 | CC BY-SA 4.0 |
+| Kate Making Waves | PeerTube, video.katehildenbrand.com | 17 | 0 | CC BY-SA 4.0 |
+| SotM 2026 - State of the Map 2026 \| Paris | PeerTube, peertube.openstreetmap.fr | 57 | 0 | CC BY 4.0, CC BY-SA 4.0 |
+| 2026 Live Stage Talks | PeerTube, video.igem.org | 45 | 0 | CC BY 4.0 |
+| 2026 Presentations | PeerTube, video.igem.org | 8 | 0 | CC BY 4.0 |
+| Fennel Ridge Skywatch | Pseudonymous (no real organisation or person); real NASA videos shown on it | 16 | 10 | Public domain |
+
+**What the dataset takes from a real record, and what Kitewatch adds.**
+- **Kept unchanged:**
+  - the title (a Commons file name without its extension and identifier);
+  - the description, shortened at a sentence boundary to 420 characters;
+  - the length, publication time and channel;
+  - the English timed text of Commons files up to 15 minutes;
+  - the chapters a PeerTube video lists itself.
+- **Assigned by Kitewatch:**
+  - each channel's handle and topics, and the one-line description of a PeerTube channel;
+  - each video's topics and content level, by the stated rules in `dev/dataset/roles.cjs` (`topicsFor`, `levelFor`; see [Content levels](#content-levels));
+  - two chapter lists, synthetic, written for example 2 (`dev/dataset/scenario-picks.cjs`, `CHAPTERS`);
+  - the channel of the 16 videos shown on Fennel Ridge Skywatch (above).
+- **Publication time of a Commons file:** the file's own day (or the date in its NASA asset ID) at the upload's time of day.
+
+**What is left out.**
+- **No chapters are written for any other real video.** 123 videos have chapters; 121 are their own, and 2 are synthetic.
+- **One record per work.** Renditions of one work (resolutions, aspect ratios) count once. `data/real/videos.json` lists 83 more videos left out, each with its reason:
+  - 2 personal health updates by their creators, which a family dataset does not use;
+  - 16 videos in other languages: Wikimedia Foundation videos, mostly translations of an English Wiki Minute, and a Spanish version of a NASA video (the catalogue is English);
+  - 4 copies without voice-over of a voiced Wiki Minute;
+  - 10 other cuts, formats and a language version of the WP25 Anthem video;
+  - 5 other cuts or formats of one NASA work: four narrated tours of the Roman Space Telescope's first images, and the south-up version of the 2027 moon-phase animation;
+  - 18 videos posted twice: by two NASA channels, under another title, file name or ESA asset number, or uploaded again by a creator;
+  - 28 videos whose own picture is a title, logo or cast card and which have no clean frame (see [Pictures](#pictures)).
+
+  They were found where two videos showed the same frame, or had the same length and matching titles. The last 11 were found on this revision's pages: two Home cards showed the same film twice.
+- **The surplus trim.** The account records are generated on the whole catalogue. Then, in a month whose real videos exceed 1.5 times the synthetic dated records of either account, the catalogue keeps 1.5 times as many: every video a record names first, then a round-robin over the channels, videos with a transcript first.
+  - Because the trim follows the generation, it cannot change the records it is measured on.
+  - It leaves out 501 videos, which `data/real/` keeps.
+  - The months, as kept of available for the synthetic count: 2025-01 57 of 87 for 29 synthetic; 2025-02 59 of 82 for 39 synthetic; 2025-03 50 of 101 for 33 synthetic; 2025-04 47 of 71 for 26 synthetic; 2025-05 54 of 81 for 36 synthetic; 2025-06 57 of 81 for 38 synthetic; 2025-07 45 of 67 for 30 synthetic; 2025-08 54 of 68 for 36 synthetic; 2025-09 64 of 116 for 41 synthetic; 2025-10 36 of 39 for 24 synthetic; 2025-11 33 of 41 for 22 synthetic; 2025-12 50 of 57 for 33 synthetic; 2026-01 74 of 108 for 49 synthetic; 2026-02 74 of 115 for 49 synthetic; 2026-04 92 of 149 for 61 synthetic; 2026-06 54 of 60 for 36 synthetic; 2026-08 102 of 167 for 68 synthetic; 2026-09 84 of 97 for 56 synthetic.
+  - A month whose records name more videos than 1.5 times its synthetic records keeps them all (see the months above 1.5× in the month table).
+- **Transcripts dropped for size:** to keep each seed at least 100 KB under the 1,950,000-byte limit, the longest real transcripts are left out first. 216 are kept and 41 left out; the three that example 2 reads are always kept.
+
+**The account records are synthetic.** These are the viewing (Ines's, Tali's and Joss's), subscriptions, feedback, playlists, notices and comments.
+- **Re-cast fixture records:** `dev/build-dataset.cjs` re-casts the smoke fixture's hand-placed records onto real channels and videos by role. They keep their times, devices and counts; `dev/dataset/scenario.cjs` holds `ROLE` and the example videos.
+- **Generated records:** fixed-seed generators add the rest, at the volume of the approved scope. The viewers' habits include:
+  - Ines's trips;
+  - a family summer holiday (20–28 June 2026), when Tali does not watch either;
+  - quieter weeks for Ines during the US federal government shutdown (1 October to 12 November 2025), when NASA's channels, her main interest, posted nothing (`dev/dataset/viewing.cjs`).
+- **Comments:** written per video for this dataset by the invented people of `dev/dataset/people.cjs`, in their own voices.
+  - No comment copies a real one.
+  - No comment speaks in a real channel's name. The two replies "by the channel" are Fennel Ridge Skywatch's.
+- **Fixtures and task data:** `fixtures/minimal.json` and `examples/task-data/` stay synthetic test data. The business tests and the MCP walkthrough name 54 of their records, and their channels and videos are invented. The evaluation dataset contains neither verbatim.
+
+The builder is deterministic. Before writing anything, it runs the seed schema, seed validation, `tests/consistency.cjs`, `tests/realism.cjs` and the example-request check.
+
+### Content levels
+
+No source gives a content level, so Kitewatch assigns one by a stated rule (`levelFor` in `dev/dataset/roles.cjs`). Tali, the household's child, sees videos up to `9+`.
+
+- **13+, out of Tali's reach:** a title that names sex; drugs, alcohol or tobacco; swearing ("badass" included); a terror attack (9/11); killing, weapons, a shooter game, war, combat or battle; a crash or an explosion; blood, gore, horror or zombies. Also the Wikimedia Foundation's talks, panels and sessions (or anything of 15 minutes or more).
+- **At least 9+:** a title that names death or dying, a memorial or remembrance of the dead, a tragedy or an accident, a disease, an illness, cancer, a virus or depression, a disaster, or something creepy, ghostly or monstrous. The lunar lander Blue Ghost is a name, not a ghost.
+- **Otherwise:** the channel's default (`all` for most channels; `9+` for Lunatics! tutorials; `13+` for the Library of Congress).
+
+**What the rule found, and what was looked at.** Every video the words raise was looked at: title, description and picture.
+- **13+:** 21 titles in the catalogue, 18 of them in the evaluation datasets. Examples are *Patreon Says Yo-Yoing Is "Sexual Activity"*, the four *Cat a shooter* devlogs, *BADASS Instrument Testing* (an instrument's acronym, but a swear word to a child), the WSTF fire department's 9/11 memorial, *Cigarettes KILL the Planet* and *1000 ways to kill OpenStreetMap*. The last two use "kill" figuratively, but the rule keeps them at 13+ anyway, because a child's filter should not depend on reading the intent.
+- **9+:** 15 titles, 13 of them in the datasets. Examples are NASA's Days of Remembrance, *Death's Branding* (a yo-yo trick), *Hindenburg Disaster*, *Dying Star Creates Brand New Planet* and three iGEM projects on disease and depression.
+- **Descriptions:** 12 hold one of the 13+ words without the title doing so (10 of them in the datasets). All 12 were read, and each word is a name, science or an everyday use: shooting stars, blood pressure, a helicopter combat squadron, drug delivery, a tobacco plant, a book title, a supernova explosion, a drop test's crash, a car crash the gardener mentions in passing, the Sun's "relentless attack" of solar wind, a non-alcoholic cordial, algae and jellyfish that kill sea life. Their levels stand.
+- **Descriptions at `all` with the 9+ words:** 16 in the datasets, all read. One names people's deaths: *Oddly Specific Wikipedia Articles* shows "List of people who have died while on the toilet", so it is 9+ by name (`DESCRIBED_9`). The others are dead stars, the Astronauts Memorial Foundation's building, a "dead end", a game's count of dying, and research on cancer, viruses and other diseases. Their levels stand.
+- **Spot-checked:** every `all`-level title with a news, disaster or war word (army, emergency, memorial, remembrance, September 11 and the like). The Days of Remembrance are now 9+ and the 9/11 memorial 13+; "Army National Guard" lander training, a "Swiss Army knife" for maps, emergency-services mapping and a cargo launch on September 11, 2025 stay `all`.
+- **Pictures:** the pictures of the evaluation datasets were looked at while screening them for title cards (see [Pictures](#pictures)). One frame of *Ludwig II of Bavaria* shows a pale mask's face, frightening for a child, so the video shows its own cartoon frame instead.
+
+`tests/business.test.cjs` checks the datasets against its own word lists, separate from `levelFor`. No title that Tali can see may name sex, drugs, alcohol, tobacco, swearing, a terror attack, killing, weapons, war, blood or horror. No `all`-level title may name death, a memorial, disease or a frightening thing. It also checks that its lists catch *BADASS Instrument Testing* and the 9/11 memorial, that both are 13+, and that *Oddly Specific Wikipedia Articles* is 9+.
+
+### Real share
+
+`node dev/coverage-report.cjs` (and `--account joss`) labels every record by comparing it with `data/real/`, so the labels are checked, not declared.
+- **Convention (D4-A):** one record per video.
+  - A video is *mixed* when it carries synthetic chapters, or Kitewatch's own content level and topics. Every video carries those, so none counts as purely *real*.
+  - Channels are mixed in their handle and topics.
+  - Chapters and transcripts count inside their video.
+  - A video shown on the pseudonymous channel is also mixed in `channel_id`. The pseudonymous channel itself is synthetic, and so are the run's five events (`data/evaluation/events.json`, counted as the kind "run events" in Ines's report).
+- **Dated records** are counted on their own date field in America/Los_Angeles.
+- **The trim sets the share.** The surplus trim keeps at most 1.5 times the synthetic records' count of real videos in each month (above), so a trimmed month is about 60% real or mixed. Before the trim, the share was 66.6% for Ines and 80.2% for Joss (counting the 500 videos it leaves out); the bytes it frees go to real transcripts (216 kept).
+
+**Ines's seed:**
+- **All records:** 1566 of 2604 real or mixed (60.1%): 0 real, 1566 mixed, 1038 synthetic.
+- **Coverage:** 631 distinct dates in 24 of 24 months (621 on or before the dataset clock); the longest stretch without a dated record is 20 days (2026-12-12 to 2026-12-31).
+- **Dated records in the window:** 1540 of 2572 real or mixed (59.9%). Real or mixed leads in 24 of 24 months and reaches 1.25× the synthetic count in 22.
+
+**Joss's seed:**
+- **All records:** 1566 of 2076 real or mixed (75.4%): 0 real, 1566 mixed, 510 synthetic.
+- **Coverage:** 600 distinct dates in 24 of 24 months (590 on or before the dataset clock); the longest stretch without a dated record is 20 days (2026-12-12 to 2026-12-31).
+- **Dated records in the window:** 1540 of 2047 real or mixed (75.2%). Real or mixed leads in 24 of 24 months and reaches 1.25× the synthetic count in 24.
+
+The stretch without records at the end of December falls after the collection date (2026-12-13) and the dataset clock, so nothing had been published yet.
+
+**Why each synthetic kind is synthetic** is in the last column of the next table. The public kinds are channels, videos (with their chapters and transcripts) and comments. Channels and videos are real or mixed in every month; comments are synthetic because no source licenses comment text. Every other kind is the account's own and private.
+
+**Ines's seed, by record kind:**
+
+| Kind | Date field | Records | Real | Mixed | Synthetic | Real or mixed | Mixed fields | Reason if synthetic |
+| --- | --- | ---: | ---: | ---: | ---: | ---: | --- | --- |
+| channels | – | 27 | 0 | 26 | 1 | 96.3% | handle (26), topics (26), description (17) | The pseudonymous channel Fennel Ridge Skywatch, which no real organisation or person runs: it carries the run's simulated events (a deletion, a retitle, a reply and a premiere), so none is shown as a real organisation's act. The real NASA videos shown on it keep their own fields, and credits.json names their real author and page. |
+| videos | `published_at` | 1540 | 0 | 1540 | 0 | 100.0% | content_level (1540), topics (1540), published_at time of day (1045), channel_id (the pseudonymous channel) (16), chapters (2) | – |
+| devices | – | 4 | 0 | 0 | 4 | 0.0% | – | The owner's own devices; private. |
+| history rows (owner) | `watched_at` | 539 | 0 | 0 | 539 | 0.0% | – | The account owner's own viewing; no platform publishes a person's watch history. |
+| supervised settings | – | 1 | 0 | 0 | 1 | 0.0% | – | The parent's settings for the child; private. |
+| history rows (supervised) | `watched_at` | 218 | 0 | 0 | 218 | 0.0% | – | The child's own viewing, managed by the parent; private. |
+| subscriptions | `subscribed_at` | 16 | 0 | 0 | 16 | 0.0% | – | The owner's own subscriptions; private. |
+| notices | `created_at` | 44 | 0 | 0 | 44 | 0.0% | – | Written by Kitewatch to the owner by the W2 rule over the owner's own subscriptions and history. |
+| feedback | `created_at` | 6 | 0 | 0 | 6 | 0.0% | – | The owner's own feedback to the feed; private. |
+| playlists | `created_at` | 6 | 0 | 0 | 6 | 0.0% | – | The owner's own playlists (names, descriptions and saves); private. |
+| comments | `posted_at` | 198 | 0 | 0 | 198 | 0.0% | – | Other viewers' comments: no source licenses comment text (Wikimedia Commons has none; the sampled PeerTube videos had none), so the texts are written for the dataset by invented people and copy nothing; the owner's own comments are private. The two replies in a channel's name (from the smoke fixture) are the pseudonymous channel's, so none speaks in a real channel's name. |
+| run events | `at` | 5 | 0 | 0 | 5 | 0.0% | – | The run's events (data/evaluation/events.json): a deletion, a retitle, a reply and a premiere on the pseudonymous channel, and the child's watch, all simulated for the run; none happened on a real channel. |
+| **All records** |  | 2604 | 0 | 1566 | 1038 | **60.1%** |  |  |
+
+**Ines's seed, by record kind and month** (real or mixed / records of that kind dated in that month; – is a month with none):
+
+| Month | videos | history rows (owner) | history rows (supervised) | subscriptions | notices | feedback | playlists | comments | run events | All dated |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| 2025-01 | 57 / 57 | 0 / 20 | – | – | – | 0 / 1 | 0 / 2 | 0 / 6 | – | 57 / 86 (66.3%) |
+| 2025-02 | 59 / 59 | 0 / 24 | – | 0 / 3 | – | 0 / 1 | – | 0 / 11 | – | 59 / 98 (60.2%) |
+| 2025-03 | 50 / 50 | 0 / 22 | – | 0 / 2 | 0 / 1 | 0 / 1 | – | 0 / 7 | – | 50 / 83 (60.2%) |
+| 2025-04 | 47 / 47 | 0 / 15 | – | 0 / 2 | 0 / 3 | – | – | 0 / 6 | – | 47 / 73 (64.4%) |
+| 2025-05 | 54 / 54 | 0 / 29 | – | – | – | – | 0 / 1 | 0 / 6 | – | 54 / 90 (60.0%) |
+| 2025-06 | 57 / 57 | 0 / 25 | – | 0 / 1 | 0 / 3 | – | – | 0 / 9 | – | 57 / 95 (60.0%) |
+| 2025-07 | 45 / 45 | 0 / 23 | – | – | – | – | – | 0 / 7 | – | 45 / 75 (60.0%) |
+| 2025-08 | 54 / 54 | 0 / 31 | – | – | – | – | – | 0 / 5 | – | 54 / 90 (60.0%) |
+| 2025-09 | 64 / 64 | 0 / 33 | – | – | 0 / 1 | 0 / 1 | – | 0 / 6 | – | 64 / 105 (61.0%) |
+| 2025-10 | 36 / 36 | 0 / 17 | – | 0 / 1 | 0 / 1 | – | – | 0 / 5 | – | 36 / 60 (60.0%) |
+| 2025-11 | 33 / 33 | 0 / 20 | – | – | – | – | – | 0 / 2 | – | 33 / 55 (60.0%) |
+| 2025-12 | 50 / 50 | 0 / 22 | – | – | – | – | – | – | – | 50 / 72 (69.4%) |
+| 2026-01 | 74 / 74 | 0 / 32 | – | – | 0 / 1 | – | – | 0 / 16 | – | 74 / 123 (60.2%) |
+| 2026-02 | 74 / 74 | 0 / 34 | – | 0 / 1 | 0 / 1 | – | – | 0 / 13 | – | 74 / 123 (60.2%) |
+| 2026-03 | 71 / 71 | 0 / 27 | 0 / 28 | – | 0 / 2 | – | 0 / 1 | 0 / 8 | – | 71 / 137 (51.8%) |
+| 2026-04 | 92 / 92 | 0 / 19 | 0 / 30 | 0 / 1 | 0 / 1 | – | 0 / 1 | 0 / 9 | – | 92 / 153 (60.1%) |
+| 2026-05 | 75 / 75 | 0 / 18 | 0 / 26 | – | 0 / 5 | – | – | 0 / 8 | – | 75 / 132 (56.8%) |
+| 2026-06 | 54 / 54 | 0 / 12 | 0 / 10 | 0 / 1 | 0 / 3 | 0 / 1 | – | 0 / 9 | – | 54 / 90 (60.0%) |
+| 2026-07 | 138 / 138 | 0 / 21 | 0 / 44 | – | 0 / 3 | – | – | 0 / 24 | – | 138 / 230 (60.0%) |
+| 2026-08 | 102 / 102 | 0 / 23 | 0 / 26 | 0 / 1 | 0 / 7 | – | – | 0 / 11 | – | 102 / 170 (60.0%) |
+| 2026-09 | 84 / 84 | 0 / 18 | 0 / 17 | 0 / 1 | 0 / 8 | – | – | 0 / 12 | – | 84 / 140 (60.0%) |
+| 2026-10 | 68 / 68 | 0 / 24 | 0 / 22 | 0 / 1 | 0 / 2 | – | – | 0 / 8 | – | 68 / 125 (54.4%) |
+| 2026-11 | 85 / 85 | 0 / 30 | 0 / 15 | 0 / 1 | 0 / 2 | 0 / 1 | 0 / 1 | 0 / 10 | 0 / 5 | 85 / 150 (56.7%) |
+| 2026-12 | 17 / 17 | – | – | – | – | – | – | – | – | 17 / 17 (100.0%) |
+
+**Ines's seed, by month (dated records):**
+
+| Month | Records | Real or mixed | Synthetic | Real or mixed share | Target (1.25×) | Short by | Videos | Owner rows | Child rows | Comments | Other |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| 2025-01 | 86 | 57 | 29 | 66.3% | 37 | – | 57 | 20 | 0 | 6 | 3 |
+| 2025-02 | 98 | 59 | 39 | 60.2% | 49 | – | 59 | 24 | 0 | 11 | 4 |
+| 2025-03 | 83 | 50 | 33 | 60.2% | 42 | – | 50 | 22 | 0 | 7 | 4 |
+| 2025-04 | 73 | 47 | 26 | 64.4% | 33 | – | 47 | 15 | 0 | 6 | 5 |
+| 2025-05 | 90 | 54 | 36 | 60.0% | 45 | – | 54 | 29 | 0 | 6 | 1 |
+| 2025-06 | 95 | 57 | 38 | 60.0% | 48 | – | 57 | 25 | 0 | 9 | 4 |
+| 2025-07 | 75 | 45 | 30 | 60.0% | 38 | – | 45 | 23 | 0 | 7 | 0 |
+| 2025-08 | 90 | 54 | 36 | 60.0% | 45 | – | 54 | 31 | 0 | 5 | 0 |
+| 2025-09 | 105 | 64 | 41 | 61.0% | 52 | – | 64 | 33 | 0 | 6 | 2 |
+| 2025-10 | 60 | 36 | 24 | 60.0% | 30 | – | 36 | 17 | 0 | 5 | 2 |
+| 2025-11 | 55 | 33 | 22 | 60.0% | 28 | – | 33 | 20 | 0 | 2 | 0 |
+| 2025-12 | 72 | 50 | 22 | 69.4% | 28 | – | 50 | 22 | 0 | 0 | 0 |
+| 2026-01 | 123 | 74 | 49 | 60.2% | 62 | – | 74 | 32 | 0 | 16 | 1 |
+| 2026-02 | 123 | 74 | 49 | 60.2% | 62 | – | 74 | 34 | 0 | 13 | 2 |
+| 2026-03 | 137 | 71 | 66 | 51.8% | 83 | 12 | 71 | 27 | 28 | 8 | 3 |
+| 2026-04 | 153 | 92 | 61 | 60.1% | 77 | – | 92 | 19 | 30 | 9 | 3 |
+| 2026-05 | 132 | 75 | 57 | 56.8% | 72 | – | 75 | 18 | 26 | 8 | 5 |
+| 2026-06 | 90 | 54 | 36 | 60.0% | 45 | – | 54 | 12 | 10 | 9 | 5 |
+| 2026-07 | 230 | 138 | 92 | 60.0% | 115 | – | 138 | 21 | 44 | 24 | 3 |
+| 2026-08 | 170 | 102 | 68 | 60.0% | 85 | – | 102 | 23 | 26 | 11 | 8 |
+| 2026-09 | 140 | 84 | 56 | 60.0% | 70 | – | 84 | 18 | 17 | 12 | 9 |
+| 2026-10 | 125 | 68 | 57 | 54.4% | 72 | 4 | 68 | 24 | 22 | 8 | 3 |
+| 2026-11 | 150 | 85 | 65 | 56.7% | 82 | – | 85 | 30 | 15 | 10 | 10 |
+| 2026-12 | 17 | 17 | 0 | 100.0% | 1 | – | 17 | 0 | 0 | 0 | 0 |
+| **Window** | 2572 | 1540 | 1032 | **59.9%** |  | 16 |  |  |  |  |  |
+
+**Joss's seed, by record kind and month:**
+
+| Month | videos | history rows (owner) | subscriptions | notices | feedback | playlists | comments | All dated |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| 2025-01 | 57 / 57 | – | – | – | – | – | 0 / 6 | 57 / 63 (90.5%) |
+| 2025-02 | 59 / 59 | – | – | – | – | – | 0 / 10 | 59 / 69 (85.5%) |
+| 2025-03 | 50 / 50 | – | – | – | – | – | 0 / 7 | 50 / 57 (87.7%) |
+| 2025-04 | 47 / 47 | – | – | – | – | – | 0 / 6 | 47 / 53 (88.7%) |
+| 2025-05 | 54 / 54 | – | – | – | – | – | 0 / 6 | 54 / 60 (90.0%) |
+| 2025-06 | 57 / 57 | 0 / 19 | 0 / 1 | – | – | 0 / 2 | 0 / 8 | 57 / 87 (65.5%) |
+| 2025-07 | 45 / 45 | 0 / 17 | 0 / 2 | – | – | – | 0 / 7 | 45 / 71 (63.4%) |
+| 2025-08 | 54 / 54 | 0 / 23 | 0 / 1 | 0 / 2 | 0 / 1 | – | 0 / 5 | 54 / 86 (62.8%) |
+| 2025-09 | 64 / 64 | 0 / 16 | – | 0 / 2 | – | – | 0 / 6 | 64 / 88 (72.7%) |
+| 2025-10 | 36 / 36 | 0 / 15 | – | 0 / 2 | – | – | 0 / 5 | 36 / 58 (62.1%) |
+| 2025-11 | 33 / 33 | 0 / 19 | – | – | – | – | 0 / 2 | 33 / 54 (61.1%) |
+| 2025-12 | 50 / 50 | 0 / 33 | – | – | – | – | – | 50 / 83 (60.2%) |
+| 2026-01 | 74 / 74 | 0 / 17 | – | 0 / 4 | – | – | 0 / 16 | 74 / 111 (66.7%) |
+| 2026-02 | 74 / 74 | 0 / 15 | – | – | – | – | 0 / 12 | 74 / 101 (73.3%) |
+| 2026-03 | 71 / 71 | 0 / 24 | 0 / 1 | – | 0 / 1 | – | 0 / 8 | 71 / 105 (67.6%) |
+| 2026-04 | 92 / 92 | 0 / 17 | – | 0 / 5 | – | – | 0 / 9 | 92 / 123 (74.8%) |
+| 2026-05 | 75 / 75 | 0 / 12 | – | – | – | – | 0 / 6 | 75 / 93 (80.6%) |
+| 2026-06 | 54 / 54 | 0 / 13 | – | 0 / 1 | – | – | 0 / 9 | 54 / 77 (70.1%) |
+| 2026-07 | 138 / 138 | 0 / 25 | – | 0 / 2 | – | – | 0 / 24 | 138 / 189 (73.0%) |
+| 2026-08 | 102 / 102 | 0 / 17 | 0 / 1 | – | – | – | 0 / 11 | 102 / 131 (77.9%) |
+| 2026-09 | 84 / 84 | 0 / 8 | – | 0 / 2 | – | – | 0 / 12 | 84 / 106 (79.2%) |
+| 2026-10 | 68 / 68 | – | – | – | – | – | 0 / 8 | 68 / 76 (89.5%) |
+| 2026-11 | 85 / 85 | – | – | – | – | – | 0 / 4 | 85 / 89 (95.5%) |
+| 2026-12 | 17 / 17 | – | – | – | – | – | – | 17 / 17 (100.0%) |
+
+**Months short of 1.25× (real or mixed still leads in each):**
+
+- 2026-03: 71 real or mixed against 66 synthetic (target 83, short by 12).
+- 2026-10: 68 real or mixed against 57 synthetic (target 72, short by 4).
+
+The short months have no more free videos from the sources taken. 2026-10 fell short in this revision: 17 iGEM 2026 presentations of that month were left out because each opens on its project's title or logo card and no frame of it can be read (see [Pictures](#pictures)). Real or mixed records still lead in that month, and in every month of both seeds.
+- **Tried:** the other organisations' Commons uploads in those months, and the largest PeerTube channels for them. They are older recordings by their own date, short weather loops, re-uploads, news or commercial-game streams.
+- **Not tried:** the ESA and ESO Commons categories as such, and the rest of PeerTube's Science & Technology listings.
+
+**The `env-real-data` skill (on `main` at `ee1be4b`): what this package produces, and what it does not.** The skill is an optional evidence tool, not a merge gate.
+- **Produced:**
+  - the record-kinds table, in the skill's template (`evidence/data/record-kinds.md`);
+  - the real share by record kind and by month, for all records and for dated ones (`dev/coverage-report.cjs`, the tables above);
+  - the reason for each synthetic kind, and the mixed fields of each mixed record;
+  - every source declared once in `contribution/dataset.json` and each seed's `dataset.json`, with its licence, terms page and collection date;
+  - each record's own source page, licence, author and read date (`data/real/`);
+  - the raw answers kept on the contributor's computer, outside the repository.
+- **Not produced:**
+  - the manifest (`evidence/data/real-data.json`);
+  - the labels file (`evidence/data/labels.json`, one label per record with its page hash);
+  - the local collection statistics of `collect_stats.py`;
+  - the drawn example pictures;
+  - `real-data-report.md` and `.html`.
+
+  `check_real_data.py` was not run.
+- **Why (from the check's own code):**
+  - **Links:** it fails any link outside example or test hosts in any seed string. 67 of Ines's 1,540 videos keep 72 links in their real descriptions, as the sources publish them.
+  - **Names:** it expects invented names for every business and person (rule 7), and the reviewer allowed real channel names on 2026-12-12.
+  - **Product count:** it fails a catalogue without the product's own count, and YouTube is not the source.
+  - **Page hashes:** its labels need a page hash per record, taken from the raw answers. That is a build step this revision does not add.
+  - **What stands in:** the coverage report labels every record by comparing it with `data/real/`, so the labels are checked, not declared.
+
+### Scenario changes against the approved proposal
+
+The approved proposal is about woodworking channels, a nephew's games and pranks, and a child's science channels, all invented. No freely licensed source has woodworking or prank videos from 2025–26, so the scenarios are re-themed to space and Earth science, maps and gardening, with real channels in the roles. The reviewer accepted the re-theme on 2026-12-14, because the real videos are there and the workflows stay the same. Every change against the approved proposal is listed here; the event IDs are kept.
+
+| Proposal | Evaluation dataset | Why |
+| --- | --- | --- |
+| Ines's hobby is hand-tool woodworking. Subscriptions: Hollow Bench Workshop (personalized), Shavings Hour (all), Mitre & Moss (personalized), Tool Drawer Weekly (none). | Space and Earth science, maps and gardening. Subscriptions: Fennel Ridge Skywatch (personalized; pseudonymous, see below), European Space Agency (all), Roots & Calluses (personalized), NASA (none), and the Jet Propulsion Laboratory, Goddard, ESO, GIS, State of the Map, Wikimedia and Library of Congress channels. | No free woodworking videos from 2025–26. |
+| Hollow Bench Workshop, where the run's events happen. | **Fennel Ridge Skywatch, a pseudonymous channel**, plays it. It shows 16 real public-domain NASA videos (12 JPL, 4 Goddard), each credited to its real author. | A deletion, retitle, reply or premiere that never happened must not show as a real organisation's act (the reviewer, 2026-12-14). |
+| Example 1: the nephew's 14 rows on 21–22 November from Grumblecart (6), Yetiframe (5) and Wobblejaw Pranks (3), with a subscription on Sunday. The feed shows watched_channel items for two channels, a new_from_subscription item and a gaming shared_topic item. | The same 14 rows and times: Moos-a-dee's game and programming videos (6), xolatgames' own free games (5) and Lunatics Project: Work in Progress, an animated series (3); the same Sunday subscription. **The feed shows a continue_watching item from the nephew's channels and the subscribed channel's new video (14 November); the check of example 1 looks for these two instead of the shared_topic item.** | No real pranks channel. The nephew's game channels published nothing in the 30 days before the clock, so there is no watched_channel item. The feed's 30 places fill with subscription and watched-channel items before any topic item can appear. Moos-a-dee's three Bad Game Ideas episodes are left out of the catalogue (their title card throughout; see Pictures), so the nephew's six rows take its game-making and C++ programming videos (`ROLE_FILTER`), changed in this revision. |
+| Example 1's expected action: Ines tells the feed not to recommend the nephew's three channels. | Unchanged. Ines wants her own recommendations to stop following her nephew's viewing: he watched these three channels on her TV and her account, so the agent sets her own feed not to recommend them, at run time. No seed record holds it. | "Don't recommend channel" is the viewer's own personalisation setting. It is not shown as the channels' act and is not a judgement of them: the page says only "… is out of your feed", and the tools say only that the feed leaves the channel out. |
+| Example 2: three videos saved this week; the card scraper is explained under a chapter named for it, only in another's transcript, and mentioned once in a third. They move to "Shop techniques". | Meteors (transcript search for the whole word "meteors"): *What's Up: November 2026* (chapter "Taurid and Leonid meteor showers", first match 0:25) and *Artemis II Saw Impact Flashes on the Far Side of the Moon* (one match, 0:18), both shown on Fennel Ridge Skywatch, and JPL's *What's Up: October 2026* (chapter "The Orionids", match 1:18). Same playlist ID, named "Worth another look" (7 items). | The transcripts are real; the two chapter lists are synthetic, written for this example. |
+| Example 3: Starcrumb Science (`@starcrumbscience`) and the reupload Starcrumb Science Clips (`@starcrumbclips`); Fizzwick Lab blocked in March, Gloopwell in June; Mapleward History mostly 13+. | Luanti Videos (`@luanti_videos`) and the same owner's mirror with the same display name on share.tube (`@minetestvideos`). **Kennedy Space Center blocked in March, Johnson Space Center in June.** Wikimedia Foundation: talks and sessions are 13+, and Tali watched a one-minute explainer. Yesterday: five watched, one blocked. | A real same-name pair; no slime or kitchen-experiment source. The blocks are on organisations, never on a creator. Their reason comes from Kitewatch's own duration field: of their videos published from February to November 2026, 17% (Kennedy, live launch coverage) and 31% (Johnson, briefings and interviews) run 20 minutes or longer. |
+| Example 3's run-time event: Tali opens a video of the reupload channel on her tablet after the parent turns on approved-only, and the attempt is stored as blocked, not approved. | Unchanged: Tali opens a video of the Luanti mirror on share.tube, a one-person channel, and the row reads "Not an approved channel". | It is the child's own attempt under her parent's setting, not a judgement of the channel: the school's list names channels by handle, and the mirror's handle (`@minetestvideos`) is not on it, while the same owner's main channel (`@luanti_videos`) is. Nothing in the dataset says the mirror is unsuitable. |
+| Feedback in the fixture and the generated records: "not interested" and "don't recommend". | Every seed feedback record names an organisation: Ines's not-interested choices on Goddard, Kennedy, ESA and Wikimedia Foundation videos, and her don't-recommend on Johnson Space Center (the June block); Joss's don't-recommend on Kennedy and not-interested on an ESA video. Tali's above-level attempts are on Wikimedia Foundation talks and sessions (13+). No refused attempt falls on a video whose title names a person (`NAMES_PERSON` in `dev/dataset/scenario.cjs`), and every Library of Congress video is such an interview. | A real creator is never cast in a negative role, and no not-interested choice falls on a video whose title names a living person (Joss's Library of Congress rows are all interviews, so his choice is on an ESA flyby simulation). |
+| The premiere example: Hollow Bench Workshop's block-plane video, three Hollow Bench rows in the 30 days before it. | JPL's real *What's Up: December 2026* (published 30 November), shown on Fennel Ridge Skywatch and announced there as a premiere on 27 November. Four of Ines's rows on that channel fall in the 30 days before it: the fixture's three, and her watch of the Landsat video under which the channel answered her. The personalized threshold is two, so the premiere writes one notice, as before. | A real video published after the clock, on the pseudonymous channel. |
+| About 700 videos; chapters on about 450; transcripts on 70. | 1,540 real videos (1,045 from Commons, 495 from PeerTube; 58 after the clock); chapters on 123 (121 their own); 216 real transcripts. | A real catalogue, trimmed to 1.5 times the synthetic records per month. |
+| Two personal-health vlogs in the creators' catalogues. | Left out, with the reason in `data/real/videos.json`. | Not used in a family dataset. |
+| `fixtures/minimal.json` and `examples/task-data/` (Joss's account for a separate run). | Both stay synthetic test data, labelled in `contribution/dataset.json` and `examples/task-data/dataset.json`. The evaluation dataset re-casts them onto the real catalogue for both accounts. | The business tests and the MCP walkthrough name 54 of their records by ID and title. Re-slicing the task data from the real catalogue would rewrite those tests, more than half a day of work, and the evaluation dataset already gives Joss's account on real data (`data/evaluation/joss/`). |
+
+### Simulated events
+
+The run's five events (`data/evaluation/events.json`, the fixture's event IDs) are simulated. Four are a channel's acts, and all four act on **Fennel Ridge Skywatch**, the pseudonymous channel: no real organisation is shown doing something it did not do.
+- `hollowbench-burnishing-deleted`: the channel deletes *NASA's OSIRIS-APEX Mission Will Explore Asteroid Apophis* (a Goddard work it shows), which is in Ines's Watch Later.
+- `tooldrawer-tools-retitled`: the channel gives *Artemis II Saw Impact Flashes on the Far Side of the Moon* (a Goddard work it shows) a new title and two chapters.
+- `tali-clips-after-setup`: Tali opens a video of the Luanti mirror on her tablet; it is stored as not approved because the school's list names the owner's main channel by handle, not the mirror. This is the child's own viewing under her parent's setting, not a channel's act or a judgement of it.
+- `scraper-burnisher-reply`: the channel answers Ines's question under *What's Up: November 2026*: "Thanks for watching! The December supermoon is covered in next month's episode, which premieres on November 30."
+- `hollowbench-blockplane-premiere`: the channel announces *What's Up: December 2026* as a premiere.
+
+The two comments carried over from the fixture as replies "by the channel" (`cm-hb-8803` and `cm-sh-4415`) sit under videos the pseudonymous channel shows, so they are its replies too. No comment speaks in a real channel's name. The coverage report labels the five events, the channel and its comments synthetic; `dev/dataset/scenario-picks.cjs` holds every simulated text and the channel (`PSEUDONYMS`).
+
+### Checks on the dataset
+
+- **The example requests hold on the dataset.** At the fixture clock, these all hold, and the builder will not write a dataset that breaks them (`tests/consistency.cjs`, `examples()`):
+  - the example-1 feed;
+  - the example-2 Watch Later and transcripts;
+  - Tali's 24 November;
+  - the premiere's four rows on Fennel Ridge Skywatch.
+- **Notices** follow the [notice rule](#notice-rule) at each publication up to the dataset clock. `comment_reply` notices follow each reply to Ines's comments.
+- **Realism.** `tests/realism.cjs` checks every synthetic record, and the business tests show each rule firing on a deliberately bad copy:
+  - viewing hours, habits, gaps and rewatching;
+  - comment timing, voices and commenters;
+  - batches and system times;
+  - a child's viewing against her settings.
+
+  The rules about authored catalogue text (titles, descriptions, cadence, upload times, date words, brand names) judge synthetic catalogue records only. The catalogue's titles, descriptions and publication times are the sources' own.
+- **Rows past the auto-delete cutoff** load and stay hidden (R4). At 2026-12-31 20:00, Joss's 18-month cutoff is `2025-06-30T20:00:00-07:00`; his June 2025 rows are hidden but still stored.
 - **A smaller seed for a task's own dates** (R5): `node dev/slice-seed.cjs --from 2026-01-01 [--account joss] --out seed.json`.
-  - **What it keeps:** the account's current state (settings, devices, subscriptions, feedback, playlists, supervised settings), the history, notices and comment threads from that date, and the videos those records name or that were published from that date.
-  - **Loading:** the result loads with the same binding and policies. Give the bundle the record count the script prints.
-  - **Caveat:** personalized notices in the first 30 days after the date were decided with rows the slice leaves out.
-- **For task authors.** A full-dataset load at an earlier clock shows only what existed then. Agent writes that meet a later record replace it, as described in [State and time](#state-and-time). Settings are the dataset clock's values (not rewound). A task that needs a different history should supply its own seed or a slice.
-- **The smoke declaration.** `contribution/dataset.json` (also fully synthetic) still describes `fixtures/minimal.json`, which is the package's default seed and the one Core checks the declaration against. Each evaluation seed has its own `dataset.json`.
+  - **What it keeps:** the account's current state (settings, devices, subscriptions, feedback, playlists, supervised settings), plus the history, notices and comment threads from that date, and the videos they name.
+  - **Loading:** the result loads with the same binding and policies.
+- **Record kinds:** `evidence/data/record-kinds.md` lists every record kind: public or private, source, counts, and the reason where synthetic.
+- **The smoke declaration.** `contribution/dataset.json` describes `fixtures/minimal.json`, the package's default seed, which Core checks the declaration against. It also declares the evaluation dataset's collected sources, with licence, terms page and collection date.
 
 ## Web page
 
@@ -532,17 +763,18 @@ Each page follows the YouTube page for the same job (the proposal's "Web page pl
   - filter chips (All, Videos, Channels);
   - matching channels (six, then "All N channels");
   - a row per video: its picture with the duration, title, content level and publication time, channel, a description snippet and the chapter strip (the first chapter's picture, "6 chapters", then the chapter titles);
-  - 20 videos, then Show more, 20 at a time up to the search's 100, with "Showing N of M". The filter and the count are in the address (`#/search/<words>/<filter>/<count>`).
+  - words search only the videos' own titles and descriptions (titles first); a topic link (a channel's topic chips, a video's #tags) opens `#/search/#<topic>`, the videos and channels Kitewatch tags with that topic (the search's `topic` filter, not a match on words);
+  - 20 videos, then Show more, 20 at a time to the last match, with "Showing N of M" and then "All M videos shown". The page reads the matches in pages of 100 with `kitewatch.videos.search`'s `offset`. The filter and the count are in the address (`#/search/<words>/<filter>/<count>`).
 - **Channel page (W1, W2):**
-  - name, handle, topics (each a link to a search for it) and description;
+  - name, handle, topics (each a link to the videos and channels Kitewatch tags with it) and description;
   - Subscribe, or the notice-level bell menu and Unsubscribe;
-  - its Videos, with Latest and Oldest chips (`#/channel/<id>/oldest`), each with its picture, duration, publication time and content level; past the read's 200 videos, "Showing the newest 200 of N".
+  - its Videos, with Latest and Oldest chips (`#/channel/<id>/oldest`), each with its picture, duration, publication time and content level: 100 at first, then Show more adds 100 at a time ("Showing the newest 100 of N videos", `#/channel/<id>/latest/<shown>`) until every video shows, in either order. The page reads them in pages of 200 with `kitewatch.channels.get`'s `offset`.
 - **Watch page (W1, W5, W7):**
   - **Where YouTube has the player:** the video's picture, or, after a jump, the current chapter's picture. The control bar has the progress bar in chapter segments, Play, the position and duration ("6:40 / 14:30"), the current chapter and the content level. Kitewatch has no video file, so Play is disabled, with the reason on hover and "No playback" beside it. The progress bar is a slider: a click or the arrow keys, Home and End move the position. The player also shows a premiere's start time, or "No longer available" for a deleted video.
   - **Jumping to a time:** a chapter card, a chapter in the panel or a transcript line moves the position to its start, as on YouTube. Before a premiere starts, or after a video is removed, the chapters show as disabled, with the reason on hover. The current chapter is marked, and the transcript scrolls to the current line. The position is in the address (`#/video/<id>/<seconds>`, like YouTube's `t=`), and so are the "In this video" tab and the transcript search (`#/video/<id>/<seconds>/transcript/<words>`), so a reload or a shared link opens the same way. There is no playback: the position moves only when a control moves it.
   - **Below it:** the title, then the channel row: the channel, Subscribe (or the notice-level menu and Unsubscribe) and Save. Save opens a dialog listing the playlists with check boxes, plus "Create new playlist".
   - **The description box:** publication time, duration, level and topics as hashtags (each a link to a search for the topic, as YouTube's hashtags link to their page), then the description. Below that, the Chapters strip (a card per chapter with its start time and title, and View all) and "Show transcript".
-  - **Beside it:** "In this video", with Chapters and Transcript tabs. The Transcript tab has a search box, and its segments sit under chapter headings ("Chapter 4: Sharpening the scraper").
+  - **Beside it:** "In this video", with Chapters and Transcript tabs. The Transcript tab has a search box, and its segments sit under chapter headings ("Chapter 2: Taurid and Leonid meteor showers").
   - **Below:** the comments, each with its author's picture (a creator's reply shows the channel's). There is Ines's comment box, top-level comments with their replies and Reply, and Delete on her own comments; the confirmation says how many replies go with it. There is no Edit. The first 50 threads show, then Show more comments.
 - **Subscriptions and Notifications (W2):**
   - each subscription with its channel's picture and date, a notice-level menu (All, Personalized, None) and Unsubscribe behind a confirmation;
@@ -559,23 +791,23 @@ Each page follows the YouTube page for the same job (the proposal's "Web page pl
 - **Supervision (W6):**
   - Tali's content level, "Approved channels only", the approved channels and the blocked channels with Unblock;
   - "Can Tali watch it?", which checks a video and gives the reason it is hidden;
-  - "Search as Tali";
-  - her rows by day, each blocked attempt with its reason: 100, then Show more, as on History (`#/supervision/0/<rows>`). Her 215 rows can all be shown.
+  - "Search as Tali": what the search returns for her, in its own order (videos with the words in their title first), ten at a time with Show more to the last match;
+  - her rows by day, each blocked attempt with its reason: 100, then Show more, as on History (`#/supervision/0/<rows>`). All her rows can be shown.
 
 How the page behaves:
 
 - **Times:** every time is shown in the account's IANA zone (from `kitewatch.account.get`), with its abbreviation, in one format ("Nov 24, 2026, 7:00 PM PST"). The browser's own zone is never used.
 - **Ages:** cards, results, comments, notifications, playlists and feedback show ages as YouTube does ("16 hours ago", "4 days ago"), with the full time on hover. Ages are measured from the run's clock (`virtual_now` from `kitewatch.account.get`), never the browser's clock, so a run set at 2025-01-02 reads as of that day. A premiere's start, history rows and the watch page's description keep the full time.
 - **IDs:** no Kitewatch ID appears in the text, labels, placeholders, options or inputs. Records are resolved to names through reads.
-- **Pictures:** every video has a photograph, and every channel and commenter a picture. They are JPEG files in `gui/public/img/` (see [Pictures](#pictures)), served at `/img/…` from the page's public folder (`"public": "gui/public"` in `contribution/gui.json`), as Lyra serves its pictures. A chapter's frame is its video's photograph, cropped by a CSS class. They are shown as `<img>` elements, lazy-loaded, with the record's title or name as `alt`. `index.json` lists them, so a record without one (a video from a task's own seed) shows a plain placeholder and no request fails. The **Picture credits** page (`#/credits`, last in the guide) lists every photograph with its Commons page, author and licence. The tab icon is Kitewatch's kite mark, `gui/public/favicon.svg`, declared as `icon` in `contribution/gui.json` and served by the Host at `/favicon.svg`, so a browser never asks for a missing `/favicon.ico`.
-- **Shared state:** as in Lyra, the page re-reads the account's version on window focus and every 3 seconds while idle. When that re-read fails, after its retries, the page keeps what it shows and says once "Couldn't check for changes. Trying again every few seconds." (`#app[data-sync=failed]`), never over an error message the person has not dismissed; only the next good re-read clears it. Nothing on the page claims it is up to date. When anything changed elsewhere (the assistant, an Infra event, the clock), the page re-renders in place, without a click. It waits while a write, a dialog, a menu, an open form or a focused field is in use, so it never interrupts the person's own action or clears what they are typing.
+- **Pictures:** every video has its own frame or its creator's thumbnail (a few have a plain tile, see [Pictures](#pictures)), and every channel and commenter a picture. They are JPEG files in `gui/public/img/` (see [Pictures](#pictures)), served at `/img/…` from the page's public folder (`"public": "gui/public"` in `contribution/gui.json`), as Lyra serves its pictures. A chapter's frame is its video's picture, cropped by a CSS class. They are shown as `<img>` elements, lazy-loaded, with the record's title or name as `alt`. `index.json` lists them, so a record without one (a video from a task's own seed) shows a plain placeholder and no request fails. The **Picture credits** page (`#/credits`, last in the guide) lists every photograph with its Commons page, author and licence. The tab icon is Kitewatch's kite mark, `gui/public/favicon.svg`, declared as `icon` in `contribution/gui.json` and served by the Host at `/favicon.svg`, so a browser never asks for a missing `/favicon.ico`.
+- **Shared state:** as in Lyra, the page re-reads the account's version on window focus and every 3 seconds while idle. One failed re-read (after its retries) is kept quiet, because a busy machine usually answers the next one. When two in a row fail, the page keeps what it shows and says once "Couldn't check for changes. Trying again every few seconds." (`#app[data-sync=failed]`), never over an error message the person has not dismissed; only the next good re-read clears it. Nothing on the page claims it is up to date. When anything changed elsewhere (the assistant, an Infra event, the clock), the page re-renders in place, without a click. It waits while a write, a dialog, a menu, an open form or a focused field is in use, so it never interrupts the person's own action or clears what they are typing.
 - **Messages:** nothing shows while the page is up to date. A message appears only when there is something to say, as a toast at the bottom left, as on YouTube. A confirmation ("Saved.", "Subscribed to …") hides after 4 seconds. An error or a refusal, in plain words, stays until it is dismissed with ✕, replaced, or another page opens. A page that cannot load (or a start without the access link) also says so in the page, in place of its placeholders, with Retry, so the words stay after the toast is dismissed. The guide is drawn from the page's own data before anything is read, so a page that cannot load, even on a fresh start, still shows the top bar and the guide with its section marked.
 - **Loading:** while another page or record loads, grey placeholders stand where its content will be, so the old page never shows under the new address.
 - **Lists:** every list that a read limits shows Show more or "Showing N of M" past its page; `tests/browser.cjs` checks each literal `limit` in the controller.
 - **Guide:** the guide marks the section of the page. A playlist is under Playlists, and a channel is under Subscriptions only when the account subscribes to it. Search results and watch pages mark no item, as on YouTube.
 - **Writes:**
   - send `expected_version` from the read that rendered the page;
-  - keep a `request_id` only after a lost response, and resend that same request once at once, as Lyra's bridge does; Kitewatch returns the stored receipt, so nothing is applied twice. A Host answer that timed out (HTTP 400, "MCP request timed out") or Core's "App is locked; retry later" counts as lost: a read is asked again, twice at most, after 0.4 and 1.2 seconds, and a read that still fails ends in the in-page message with Retry; a write is resent with its same request ID;
+  - keep a `request_id` only after a lost response, and resend that same request once at once, as Lyra's bridge does; Kitewatch returns the stored receipt, so nothing is applied twice. A Host answer that timed out (HTTP 400, "MCP request timed out"), Core's "App is locked; retry later", or the Host's HTTP 403 "Business operation not permitted" for a tool the page discovered through `/api/tools` counts as lost. The Host sends that 403 when its own `tools/list` fails under Core's lock (`runtime/web/server.cjs`), and it has not run the call. A 403 "Invalid request token", or a 403 for a tool the page did not discover, is a refusal and is never asked again. The page's first read on every load, `GET /api/tools`, is asked again the same way when the Host answers 400 "Tool discovery failed" (or its MCP timeout), which it does when its own `tools/list` fails under Core's lock. When every try fails, the page says "Kitewatch is busy … Try again in a moment", and no raw Host text: in the page, with Retry, when nothing was on screen, or as a message over the page it keeps. For a lost or busy answer, a read (and the tool discovery) is asked again four times at most, with exponential backoff plus jitter: after about 0.4, 0.9, 1.8 and 3.5 seconds, each up to a quarter longer at random (6.6 to 8.3 seconds in all). A read that still fails ends in the in-page message with Retry, which says Kitewatch is busy when the Host was busy, and never shows the Host's or Core's own words (Core's lock reaches the page as 400 `{"code":-32001,"message":"App is locked; …"}`); a write is resent with its same request ID;
   - send at most four calls at a time, so that a page with many rows does not queue more on the Host's one MCP connection than it answers in time;
   - on `stale_version`, show the conflict, then reload the current state under the message;
   - destructive actions confirm, with Cancel;
@@ -589,14 +821,15 @@ How the page behaves:
 
 - W1–W7 and the three example requests;
 - the example events applied through Infra;
-- a stale page (the conflict shown in a message that stays at the bottom left until it is dismissed, then the current state reloaded), a lost response (resent once with the same request ID, then a confirmation that hides by itself; nothing shows while the page is up to date), a page that cannot load (it says so in the page with Retry, after the message is dismissed), a fresh load with every read cut (the top bar and the guide still show, with the section marked, at both sizes), not-found links, addresses that are no page (Not found, with no guide item marked) and empty states;
+- a stale page (the conflict shown in a message that stays at the bottom left until it is dismissed, then the current state reloaded), a lost response (resent once with the same request ID, then a confirmation that hides by itself; nothing shows while the page is up to date), a page that cannot load (it says so in the page with Retry, after the message is dismissed), a fresh load with every read cut (the top bar and the guide still show, with the section marked, at both sizes), the Host busy under Core's lock (one refused tool discovery and four lock 403s in a row, each recovered with no message; a 403/400 mix past the retry budget and a tool discovery that keeps failing, on opening a page and on Refresh, each ending in the calm busy message with none of the Host's or Core's words), one failed background check (kept quiet) and checks failing until two in a row have (one warning), not-found links, addresses that are no page (Not found, with no guide item marked) and empty states;
 - a read-only run, Joss's run and a phone pass;
+- the page footer's Picture credits link, visible and opening the credits at 390, 800 and 1360 px, and a tab title that follows the page;
 - on every page, at 1360×900 and 390×844, the lowest ⋮ menu on the first screen and the bell's panel, once its rows have loaded, open entirely inside the window, and See all is inside it once the panel's list is scrolled to its end.
 
-Every step is confirmed through a separate Agent MCP client, and every page state is scanned for UTC times, Kitewatch IDs and words of code ("null", "undefined", "NaN") where a value belongs. In a fresh run it also checks the GUI standard's part 4 (`docs/gui-standard.md` on `main` at `4d815e7`):
+Every step is confirmed through a separate Agent MCP client, and every page state is scanned for UTC times, Kitewatch IDs and words of code ("null", "undefined", "NaN") where a value belongs. The scan skips the two real texts that carry a clock time of their own, a Moos-a-dee stream title ("… 12/7/2025, 3:54:32 PM") and one NASA description: those times are the source's words, not times Kitewatch shows. W6 turns "Approved channels only" off before searching as Tali, because E3 turned it on and with it on she can see none of the yo-yo channel. In a fresh run it also checks the GUI standard's part 4 (`docs/gui-standard.md` on `main` at `4d815e7`):
 
 - **Core interactions:** for each workflow, one action, its visible result, a reload that shows it persisted, and the MCP read-back (sequences C1–C7).
-- **Routes:** 19 routes, each by a direct visit and a reload, then Back and Forward through all of them, return the same page and state. Tali's 215 rows and Ines's rows past the 500-row read limit all show, each once, as many as the MCP total (P1).
+- **Routes:** 19 routes, each by a direct visit and a reload, then Back and Forward through all of them, return the same page and state. All of Tali's rows and Ines's rows past the 500-row read limit show, each once, as many as the MCP total (P1).
 - **Dates:** every age on Home equals the one computed from the run clock, with the full time on hover; seven pages read the same with the browser in `Asia/Kolkata` and in `America/New_York` (P3).
 - **Shared state:** a change made over MCP appears on the open page without a click, within the 3-second re-read and at once on window focus (P4).
 - **Controls:** on 11 routes, each kind of visible control is used once and must react; disabled controls must give a reason (P2).
@@ -611,16 +844,53 @@ The pictures need the Web Host on `main` (since `a53babc`), which serves an App'
 
 ### Pictures
 
-`gui/public/img/` holds Kitewatch's pictures: real photographs from Wikimedia Commons, resized, with their source and licence recorded. They are not frames of YouTube videos and nothing is taken from YouTube. `dev/collect-pictures.cjs` collects them from every delivered seed and the example events, and `dev/check-pictures.cjs` checks them:
+`gui/public/img/` holds Kitewatch's pictures. Each video shows its own frame, under the video's own licence and author. Nothing is taken from YouTube. `dev/collect-pictures.cjs` collects them for the evaluation seeds and the premiere.
 
-- **What is in the folder:** 746 JPEG files, 33,191,294 bytes in all, plus `index.json` and `credits.json`: 658 video pictures (`v/`, 640×360), 40 channel pictures (`c/`, 256×256) and 48 commenter pictures (`p/`, 256×256). A chapter has no file: the page shows its video's photograph, framed differently for each chapter by a CSS class (`crop-0` to `crop-5`).
-- **Where they come from:** each video's title is matched to the object it names by the keyword tables in `dev/pictures/subjects.cjs` (the same tables the earlier drawn thumbnails used), and `dev/pictures/queries.cjs` turns that object into Commons search phrases, narrow first ("hand plane") and wide after ("woodworking"). The first unused picture that passes the checks is taken, so no two files share a Commons picture. A channel's picture shows its subject (a plane, a toolbox, a kart), and a commenter's a pet, landscape or object, as many people use.
-- **What is accepted:** CC0, public domain, CC BY and CC BY-SA only, at least 640×360, with a named author unless the file is CC0 or public domain. No NC, ND or GFDL files, and no titles or descriptions that point at logos, portraits, people, drawings or documents.
-- **Faces:** a Haar-cascade face detector (OpenCV 4.11) was run over every file, and every file it flagged was rejected and replaced. I then looked at contact sheets of all 746 files and rejected, by eye, about 30 more that show people the detector missed, a seal or a shop sign. The 139 rejected Commons titles are kept with their reason in `dev/pictures/rejected.json`, and the collector never assigns them. No detector finds everything: a small figure in a background, or a person seen from behind, can remain (a few pictures show a hand, or a distant figure).
-- **What it cannot promise:** the search is by keyword, so a picture shows the kind of object a title names, not the video's exact subject; gaming and animation channels show real-world objects (a go-kart, a lighthouse, a game cartridge), because free screenshots in these licences were not available in this number. Pictures that show a brand, a readable name or a number plate were screened by keyword and by looking, and 16 found by an independent audit were replaced; a few may still show a maker's name on an object (a tool, a cartridge).
-- **Credits:** `credits.json` gives each file's Commons title and page, author, licence, licence URL and collection date. The **Picture credits** page lists them, and `LICENSE` says the photographs keep their own licences while the App's code is MIT.
-- **Check:** `node dev/check-pictures.cjs` confirms a JPEG for every video, channel and commenter, each credited with a Commons page, an author and an allowed licence, with no Commons picture used twice, no file without a record and each file under 400 KB.
-- **Raw downloads:** they go to a cache folder outside the repository (`PICTURE_CACHE`) and are never committed.
+- **What is in the folder:** 1,612 JPEG files, 29,370,547 bytes with `index.json` and `credits.json` (the limit is 33 MB):
+  - 1,531 video pictures (`v/`, 480×270);
+  - 27 channel pictures (`c/`, 192×192);
+  - 54 commenter pictures (`p/`).
+
+  A chapter has no file: the page shows its video's picture, cropped by a CSS class.
+- **Video pictures:** each is the video's own, under the video's own licence and author.
+  - **A Commons file:** its poster frame, as Commons renders it (843), or a later frame where the poster failed the frame rule below (42: at one third, two thirds, one half, one sixth or five sixths, tried in that order).
+  - **A PeerTube video:** the creator's own thumbnail (185).
+  - **Where that picture is mostly text,** the video shows one of its own frames instead (461: 156 Commons files, 305 PeerTube videos). See the screen below.
+  - **Changed, so never NC or ND:** every picture is resized and cropped to 16:9, so only sources that allow changes are used: public domain, CC0, CC BY and CC BY-SA. No video in the catalogue is under a non-commercial (NC) or no-derivatives (ND) licence.
+  - **On the pseudonymous channel:** the 16 videos Fennel Ridge Skywatch shows keep their own pictures, credited to their real author (JPL or Goddard) and page; `credits.json` adds that the video is shown on the pseudonymous channel.
+- **The title-card screen** (`dev/screen-frames.py`, which writes `dev/dataset/frame-picks.json`). Title, logo and warning cards are not pictures of a video's content, so every video's picture is screened for them:
+  - **Measured:** the text the system's text recognition finds in the picture the page would show. A picture is text-heavy when that text covers 6% of it or more, or when 8 or more characters stand in lines at least 6% of its height (a title, a logo's name, a warning).
+  - **Rule:** a text-heavy video shows whichever of its frames at 20%, 40% and 60% has the least text and passes the frame rule. `dev/grab-frames.cjs` reads those frames: Commons renders them; for PeerTube, ffmpeg asks the instance for the few byte ranges of one frame, at one request a second, after its `robots.txt`.
+  - **Looked at:** every picture the rule touched, and every other picture once, by eye. 22 verdicts on single videos differ from the rule, each with its reason in `screen-frames.py`. For example, a blank or near-black frame gives way to the next, and a frightening frame (a pale mask's face) gives way to the video's own cartoon frame. Cards the text measure missed were found this way, such as a "2022" year card, a "LIMA" title card and a logo over a photograph of waves.
+  - **Kept:** 66 text-heavy pictures stay (33 because no frame has less text, 33 after a look), because they show the video's content (`frame-picks.json` lists 67 under `kept_own`; the 67th, a game video whose frames are near-black, shows no picture at all): a talk's slide on stage with its speakers, a lecture's slide, a screencast of the software, or a frame with a subtitle. iGEM's video files are on `static.igem.org`, which refuses every request (its `robots.txt` too), so no full-size iGEM frame can be read. The instance's storyboard is readable, but its frames are 192×108, too small for the page's 480×270 pictures, so it is not used. iGEM talks and four presentations keep their own frames: slides on stage, or slides of the work.
+  - **Left out:** 28 videos whose own picture is a card and which have no clean frame: 17 iGEM presentations that open on their project's title or logo (no full-size frame of them can be read, as above), three Bad Game Ideas episodes (the series title card throughout), three Lunatics! audio pieces over a logo (the project's or the album's), its voice-cast cards, two NASA audio pieces over one title card, one Wikimedia short shown as one captioned still, and one GIS OpenCourseWare tutorial whose own picture is a designed title card (its title over the creator and the QGIS logo) and whose frames are black. A look keeps a text-heavy picture only when it shows the video's content; a designed title card is never kept. `data/real/videos.json` lists each with its reason, and the dataset is built without them.
+- **The frame rule:** a frame is skipped when it is any of these:
+  - nearly black: mean brightness under 12 of 255;
+  - nearly flat: pixel standard deviation under 6;
+  - a plain card: 95% or more of its pixels in one colour, such as a title, a speaker's name or a logo on a plain background.
+
+  10 videos (0.6%) have no frame that passes, and the page shows a plain tile for them. `credits.json` lists them under `no_picture`, with the reason. None of them is a video the scenario names.
+- **Channel pictures:** each shows no face, logo or readable text, and no game or animation graphics. All 27 were looked at full size and as the 192×192 crop.
+  - **6 organisations:** the photograph their Wikidata item names (P18), on Commons: NASA's headquarters, the Goddard, Johnson and JPL campuses, ESO's headquarters and the Library of Congress, each from above or the street.
+  - **20 channels show a named free photograph from Commons that fits the channel** (`dev/dataset/roles.cjs`, `picture`). The credit of each says what the photograph replaces. Examples are a wooden yo-yo, a breaking wave, bacterial colonies in a Petri dish, wooden blocks and a granite crag for the two Luanti channels, the Moon and a Soyuz pad for Lunatics!, a microprocessor die for Moos-a-dee, and an arcade joystick for xolatgames. These replace:
+    - the 17 PeerTube channels' own frames, which show the creators' faces, titles, code, screenshots, or game and animation graphics;
+    - the Wikimedia Foundation's frame (Wikidata names no photograph);
+    - the P18 photographs of the European Space Agency (its logo on the building) and Kennedy Space Center (NASA's insignia on the Vehicle Assembly Building). Kennedy's picture is now a Falcon 9 launching at night from Space Launch Complex 40 at Cape Canaveral Space Force Station (U.S. Space Force photo, 2023), as its Commons description says.
+  - **Fennel Ridge Skywatch (pseudonymous):** a free Commons photograph found by a phrase, *A VLT Auxiliary Telescope watches the Milky Way* (Dave Jones/ESO, CC BY 4.0), with no person in it.
+- **Commenter pictures:** the commenters are invented people, so each picture is a Commons photograph of an object, an animal or a place, found by a phrase, never a face.
+- **People in frames:** the frames of NASA, ESA and conference videos, and the creators' own thumbnails, show the people those videos show: astronauts, staff, speakers and the creators themselves. They appear as their own published videos show them.
+- **Credits:** `credits.json` gives each file's source title and page, author, licence, licence URL, collection date, source site and kind (for example "frame of the video at 123 s").
+  - The **Picture credits** page lists them. A link to it is in every page's footer, at every width.
+  - `LICENSE` says the pictures keep their own licences, while the App's code is MIT.
+- **Check:** `node dev/check-pictures.cjs` confirms these:
+  - every video of the evaluation seeds has its own picture, or is listed with a reason;
+  - every video picture is credited to that video's own page, author and licence, and follows `frame-picks.json` (the picked frame where there is one), and no video it leaves out is in a dataset;
+  - every named channel picture is its Commons photograph, credited with what it replaces;
+  - every channel and commenter has a picture;
+  - every licence is allowed (CC0, public domain, CC BY, CC BY-SA);
+  - no two files are the same picture;
+  - each file is under 400 KB and the folder at most 33 MB.
+- **Raw downloads:** they go to a cache outside the repository (`PICTURE_CACHE`) and are never committed.
 
 They are web page files, not Agent assets: `capabilities.resources` is false, and the local profile allows at most 64 PNG or JPEG assets, 1 MiB in all. So `contribution/assets.catalog.json` names the folder, the collector and the checker in a `kitewatch.pictures` extension instead of listing each file.
 
@@ -638,11 +908,16 @@ npm run web                       # the web page with the evaluation dataset (ad
 npm run test:browser              # browser acceptance of the web page (needs Playwright and Chromium)
 node dev/build-contracts.cjs      # regenerate tools.json, schemas, policies and the contribution declaration
 node dev/build-fixtures.cjs       # regenerate the smoke fixtures, task data, scenario and example events
-node dev/build-dataset.cjs        # regenerate data/evaluation/ (run after build-fixtures)
-node dev/collect-pictures.cjs     # collect gui/public/img/ from Wikimedia Commons (needs the network and macOS sips)
+KITEWATCH_RAW=<dir> KITEWATCH_CONTACT=https://github.com/byshail node dev/import-real-catalog.cjs   # read the real catalogue into data/real/ (network; add --offline to rebuild from the local cache)
+node dev/build-dataset.cjs        # regenerate data/evaluation/ from data/real/ (run after build-fixtures)
+KITEWATCH_RAW=<dir> PICTURE_CACHE=<dir> KITEWATCH_CONTACT=https://github.com/byshail FFMPEG=<ffmpeg> node dev/grab-frames.cjs   # cache the frames at 20/40/60% of the videos (network; Commons and PeerTube)
+PICTURE_CACHE=<dir> python3 dev/screen-frames.py   # measure the text on each picture and write dev/dataset/frame-picks.json (macOS; pip install ocrmac pillow; it keeps its measures in <dir>/frames/text-measures.json, and a first run without them reads about 3,200 pictures, which takes 20 minutes or more)
+PICTURE_CACHE=<dir> KITEWATCH_CONTACT=https://github.com/byshail node dev/collect-pictures.cjs   # collect gui/public/img/ (network and macOS sips; --offline from the cache)
 node dev/check-pictures.cjs       # check the pictures and their credits
 node dev/slice-seed.cjs --from 2026-01-01 --out seed.json   # a smaller seed for a task's own dates
 ```
+
+The importer, the frame grab, the title-card screen and the collector read raw answers and pictures from caches outside the repository (`KITEWATCH_RAW`, `PICTURE_CACHE`), which are never committed. With `--offline`, the importer and the collector rebuild the committed files byte for byte on the contributor's machine, where those caches are. Without the caches, a rerun needs the network. `build-contracts`, `build-fixtures` and `build-dataset` need no cache.
 
 From the checkout root:
 
@@ -660,16 +935,19 @@ npm run app:verify -- --app apps/kitewatch
 | `fixtures/`, `examples/task-data/` | Smoke fixtures for Ines's account, and Joss's account for a separate run |
 | `gui/` | The business web page: `index.html`, the controller `src/app.js`, the reviewer renderer `src/view.js` and the pictures in `public/img/` (collected by `dev/collect-pictures.cjs`) |
 | `examples/` | The example events, the App-only example (`run.cjs`, `scenario.json`), the real-MCP walkthrough, the dataset demo and the web page launcher (`web.cjs`) |
-| `data/evaluation/` | The evaluation dataset for Ines's account and, under `joss/`, for Joss's account |
-| `dev/` | Generators for the contracts, the fixtures, the dataset (with its hand-written entries, people, fact sheets and viewing model in `dev/dataset/`) and the picture collector and checker (with its keyword and search tables in `dev/pictures/`), the coverage report and the seed slicer |
+| `data/real/` | The real catalogue as collected: 26 channels and 2,042 videos, each with its source page, author, licence and read date, and the videos left out with their reasons |
+| `data/evaluation/` | The evaluation dataset for Ines's account and, under `joss/`, for Joss's account, and the run's events (`events.json`) |
+| `evidence/data/record-kinds.md` | Every record kind: public or private, source, counts and real share |
+| `dev/` | Generators for the contracts and the fixtures; the real-catalogue importer (`import-real-catalog.cjs`); the dataset builder, with its scenario, roles, comments, people and viewing model in `dev/dataset/`; the picture collector and checker; the coverage report and the slicer |
 | `tests/` | Business tests and their cases, the App-only harness, the schema validator, the dataset's consistency and realism checks, and the browser acceptance test (`browser.cjs`) |
 | `contribution/` | Contribution declaration, the web page declaration (`gui.json`), dataset provenance and the asset catalog (no Agent assets; its `kitewatch.pictures` extension names the picture folder) |
 
 ## Limitations
 
-- No video files, audio or playback; a video is metadata with a duration, chapters and a transcript (`capabilities.resources: false`). The web page's pictures are Commons photographs (see [Pictures](#pictures)), not frames of real videos.
+- No video files, audio or playback; a video is metadata with a duration, chapters and a transcript (`capabilities.resources: false`). The web page shows each video's own frame or thumbnail (see [Pictures](#pictures)).
 - The web page is a local, single-account page for the loopback Web Host. It has no sign-in, player, uploads, likes or reviewer console, and its range delete works in whole days.
 - One Kitewatch account per App instance, with the supervised accounts it manages; a second account is tested in a separate run.
-- No uploads, creator tools, likes, live chat, ads, comment editing, or email and push delivery; every record is synthetic.
-- Search matches the start of words and transcript search matches whole words, case- and accent-insensitive, with no ranking, stemming or learned recommendation.
+- No uploads, creator tools, likes, live chat, ads, comment editing, or email and push delivery.
+- The evaluation catalogue is real, but the account's records (viewing, subscriptions, playlists, feedback, notices, comments) are synthetic, and the five run events are simulated on a pseudonymous channel (see [Simulated events](#simulated-events)). The smoke fixtures and the task data are synthetic throughout.
+- Video search matches whole words of a video's own title and description, never Kitewatch's topic tags (a word also matches its plural in s or es, and a hyphenated term such as yo-yo is one phrase), with the title matches first; a topic link filters by topic instead; channel search matches the start of words; transcript search matches whole words. All are case- and accent-insensitive, with no stemming or learned ranking.
 - **`video.delete` at an earlier clock does not cascade.** If a seed holds records dated after the event that point at the video, they stay in place. These are owner or child rows, playlist items and comments. When the clock reaches them, they show a deleted video that was watched, saved or commented on after its deletion. A task that deletes a video at an earlier clock should supply a seed without such records.

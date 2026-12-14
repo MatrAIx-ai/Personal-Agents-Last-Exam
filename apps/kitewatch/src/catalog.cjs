@@ -107,13 +107,23 @@ function chapterAt(chapters, second) {
   return found ? {start_s: found.start_s, title: found.title} : null;
 }
 
-// Case- and accent-insensitive matching. Search matches the start of words, as in the other PALE Apps; transcript
-// search matches whole words.
+// Case- and accent-insensitive matching. Channel search matches the start of words, as in the other PALE Apps. Video
+// search matches whole words of a video's own title and description: each word of the query is a word there or its plural
+// (s, es), and a hyphenated term (yo-yo) is a phrase whose words must stand in a row within one field. Transcript search
+// matches whole words.
 const fold = value => String(value).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
 const words = value => fold(value).split(/[^\p{L}\p{N}]+/u).filter(Boolean);
 const matches = (query, fields) => {
   const terms = words(query || ''), haystack = words(fields.join(' '));
   return terms.every(term => haystack.some(word => word.startsWith(term)));
+};
+const phrases = query => fold(query || '').split(/\s+/).map(words).filter(p => p.length);
+const sameWord = (word, term) => word === term || word === term + 's' || word === term + 'es';
+const inField = (have, phrase) => have.some((_, i) => i + phrase.length <= have.length
+  && phrase.every((term, k) => k === phrase.length - 1 ? sameWord(have[i + k], term) : have[i + k] === term));
+const matchesWords = (query, fields) => {
+  const lists = fields.filter(f => f != null).map(words);
+  return phrases(query).every(phrase => lists.some(have => inField(have, phrase)));
 };
 const wholeWords = (query, value) => {
   const have = new Set(words(value));
@@ -122,5 +132,5 @@ const wholeWords = (query, value) => {
 
 module.exports = {
   LEVELS, levelRank, availableAt, publishedFor, videoStatus, cutoffMs, cutoffTime, pausedAt, visible, index, get, channelRef, videoSummary, videoFull,
-  newestFirst, channelVideos, channelSummary, progress, rowOut, latestFirst, chapterAt, words, matches, wholeWords,
+  newestFirst, channelVideos, channelSummary, progress, rowOut, latestFirst, chapterAt, words, matches, matchesWords, wholeWords,
 };

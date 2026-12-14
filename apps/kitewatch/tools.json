@@ -355,7 +355,7 @@
   },
   {
     "name": "kitewatch.channels.get",
-    "description": "Read one channel: name, handle, topics and description, the account's subscription and notice level, any \"Don't recommend channel\" feedback, and its videos newest first (up to limit, default 50; deleted videos are not listed). Reading adds no history.",
+    "description": "Read one channel: name, handle, topics and description, the account's subscription and notice level, any \"Don't recommend channel\" feedback, and its videos newest first (up to limit, default 50; deleted videos are not listed). video_count is the total of those videos; offset (default 0) skips that many of the newest, so pages of limit reach the oldest video. Reading adds no history.",
     "read_only": true,
     "scope": "kitewatch.channels.get",
     "resource_target": "current account",
@@ -365,6 +365,11 @@
         "channel_id": {
           "type": "string",
           "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+        },
+        "offset": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 1000000
         },
         "limit": {
           "type": "integer",
@@ -607,7 +612,7 @@
   },
   {
     "name": "kitewatch.videos.search",
-    "description": "Search videos by words in the title, description, channel name or topics (word starts, case- and accent-insensitive), with optional channel, topic, kind and publication range. Newest publication first, up to limit (default 20). Deleted videos are left out; an announced premiere is listed with status upcoming. With as_supervised_id, only videos that supervised account may see are returned (search as the child).",
+    "description": "Search videos by words in the video's own title and description (never its topics): whole words, case- and accent-insensitive, where a word also matches its plural (s, es) and a hyphenated term such as yo-yo matches only those words in a row. Optional channel, topic (an exact topic filter), kind and publication range. Videos with every word in the title come first, then those with them only in the description; newest publication first within each (newest first overall without a query). total counts every match; offset (default 0) skips that many, so pages of up to limit (default 20) read to the end. Deleted videos are left out; an announced premiere is listed with status upcoming. With as_supervised_id, only videos that supervised account may see are returned (search as the child).",
     "read_only": true,
     "scope": "kitewatch.videos.search",
     "resource_target": "current account",
@@ -644,6 +649,11 @@
         "as_supervised_id": {
           "type": "string",
           "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+        },
+        "offset": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 1000000
         },
         "limit": {
           "type": "integer",

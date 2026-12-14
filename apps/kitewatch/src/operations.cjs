@@ -46,7 +46,8 @@ function channelsGet(ctx, vis, args, idx, now) {
   return {channel: {...c.channelSummary(vis, ch, now), description: ch.description,
     subscription: subscription ? {subscription_id: subscription.subscription_id, notify_level: subscription.notify_level, subscribed_at: subscription.subscribed_at} : null,
     dont_recommend_feedback_id: feedback ? feedback.feedback_id : null,
-    videos: c.channelVideos(vis, ch.channel_id, now).slice(0, args.limit ?? 50).map(v => c.videoSummary(idx, v, now))}};
+    // offset skips that many of the newest videos (an additive input; video_count is the total), so paging reaches the oldest.
+    videos: c.channelVideos(vis, ch.channel_id, now).slice(args.offset ?? 0, (args.offset ?? 0) + (args.limit ?? 50)).map(v => c.videoSummary(idx, v, now))}};
 }
 
 // With as_supervised_id, only the videos that supervised account may see under its current settings (search as the child).
@@ -58,10 +59,14 @@ function videosSearch(ctx, vis, args, idx, now) {
   const found = vis.videos.filter(v => c.videoStatus(v, now) !== 'deleted'
     && (args.channel_id === undefined || v.channel_id === args.channel_id) && (args.topic === undefined || v.topics.includes(args.topic))
     && (args.kind === undefined || v.kind === args.kind) && instant(v.published_at) >= after && instant(v.published_at) <= beforeT
-    && c.matches(args.query, [v.title, v.description, idx.channels.get(v.channel_id).name, ...v.topics])
+    && c.matchesWords(args.query, [v.title, v.description])
     && (child === null || supervision.hiddenBecause(child, v) === null)).sort(c.newestFirst);
-  const {total, items} = page(found, args.limit, 20);
-  return {total, videos: items.map(v => c.videoSummary(idx, v, now))};
+  // Words are matched in the video's own title and description only (never Kitewatch's topic tags); the videos with the
+  // words in their title come first, then those that have them only in the description.
+  const inTitle = v => c.matchesWords(args.query, [v.title]);
+  const ranked = args.query ? [...found.filter(inTitle), ...found.filter(v => !inTitle(v))] : found;
+  const offset = args.offset ?? 0;
+  return {total: ranked.length, videos: ranked.slice(offset, offset + (args.limit ?? 20)).map(v => c.videoSummary(idx, v, now))};
 }
 
 const videosGet = (ctx, vis, args, idx, now) => ({video: c.videoFull(idx, vis, c.get(idx.videos, args.video_id, 'Video'), now)});

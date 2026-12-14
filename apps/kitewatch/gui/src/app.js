@@ -52,6 +52,7 @@ a{color:inherit}
 .kw-menu:hover{background:var(--kw-chip)}
 /* The guide: a full-height rail under the top bar, as on YouTube; on watch pages it is hidden and the menu button opens it over the page. */
 .kw-body{display:grid;grid-template-columns:240px minmax(0,1fr)}
+.kw-foot{padding:12px 24px 28px;font-size:13px;border-top:1px solid var(--kw-line,#e5e5e5);margin-top:24px}.kw-foot a{color:inherit;font-weight:500}
 .kw-col{min-width:0}
 .kw-nav{position:sticky;top:55px;align-self:start;display:flex;flex-direction:column;gap:2px;padding:12px 10px;height:calc(100vh - 55px);box-sizing:border-box;border-right:1px solid var(--kw-line);background:#fff;overflow-y:auto}
 #app[data-guide=closed] .kw-body,#app[data-view=video] .kw-body{grid-template-columns:minmax(0,1fr)}
@@ -88,6 +89,8 @@ h3{margin:0}
 .meta .txt{min-width:0;flex:1}
 .meta h3{font-size:15px;line-height:1.3;margin:0 0 4px}
 .meta h3 a{text-decoration:none}
+/* Titles take at most two lines, as on YouTube; a longer title ends in an ellipsis and stays whole in the link's text. */
+.meta h3,.row h3,.srow h3{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 .meta p{margin:0;font-size:13px;color:var(--kw-soft)}
 .reason{margin-top:3px!important;font-size:12px!important;color:var(--kw-brand)!important}
 .avatar{flex:none;width:36px;height:36px;border-radius:50%;overflow:hidden;display:block}
@@ -320,7 +323,13 @@ img.crop-3{object-view-box:inset(32% 32% 0 0)}img.crop-4{object-view-box:inset(3
   #app[data-view=search] .kw-search{position:static;order:3;flex-basis:100%;padding:0}
   .kw-account .who{display:none}
   .phone-more{display:block}.desk-more{display:none}
-  .sub-row{flex-wrap:nowrap;gap:8px}.sub-row .name{min-width:0;flex:1}.sub-row .name .muted{display:none}.sub-row select{max-width:96px}.sub-row .btn{padding:6px 8px}
+  /* A phone row: the picture beside two short lines, the whole channel name, then its notices menu and Unsubscribe, so a
+     name is never broken and a row stays a plain list row (under 80 px), as on YouTube's phone site. */
+  .sub-row{display:grid;grid-template-columns:36px auto auto minmax(0,1fr);column-gap:8px;row-gap:4px;align-items:center;padding:6px 0;min-height:0}
+  .sub-row>a:first-child{grid-row:1/3}.sub-row .avatar{width:36px;height:36px}
+  .sub-row .name{grid-column:2/5;min-width:0;overflow-wrap:normal;word-break:normal;hyphens:none}.sub-row .name .muted{display:none}
+  .sub-row label{grid-column:2;font-size:13px}.sub-row select{max-width:130px;padding:3px 6px;font-size:13px}.sub-row .btn{grid-column:3;padding:3px 8px;font-size:13px}
+  .sub-row .inline-error{grid-column:1/-1}.sub-row .inline-error:empty{display:none}
   .kw-refresh{border:0;padding:0;width:36px;height:36px;border-radius:50%;font-size:20px}
   .kw-refresh .lbl{display:none}
   .kw-body{grid-template-columns:minmax(0,1fr)}
@@ -419,9 +428,10 @@ const pct = x => Math.round((x || 0) * 100);
 const barWidth = x => String(Math.min(100, Math.max(0, Math.round(pct(x) / 5) * 5)));
 
 // ---------- pictures ----------
-// Every video, channel and commenter has a photograph in gui/public/img/ (v/, c/, p/), collected from Wikimedia Commons
-// by dev/collect-pictures.cjs under open licences; credits.json names the source, author and licence of each, and the
-// Picture credits page lists them. A chapter's frame is its video's photograph, cropped by a CSS class (crop-0 to
+// Every video has a frame of its own in gui/public/img/v/ (from its Commons file or the creator's PeerTube thumbnail), every
+// channel and commenter a picture (c/, p/), collected by dev/collect-pictures.cjs under each source's open licence;
+// credits.json names the source, author and licence of each, and the
+// Picture credits page lists them. A chapter's frame is its video's picture, cropped by a CSS class (crop-0 to
 // crop-5), so it has no file of its own. Its index.json lists the files, so a record without one (a
 // video from a task's own seed) gets a plain placeholder and the page never requests a file that is not there. The Host
 // serves gui/public/ at the site's root (contribution/gui.json, pale.web "public"), as Lyra serves its pictures.
@@ -437,7 +447,7 @@ async function loadPictures() {
 const img = (src, alt, w, h, extra = {}) => src ? el('img', {src, alt, width: String(w), height: String(h), loading: 'lazy', decoding: 'async', ...extra})
   : el('span', {class: 'ph', role: 'img', 'aria-label': alt});
 const videoPic = (v, w = 320, h = 180) => img(PICS.videos.has(v.video_id) ? '/img/v/' + encodeURIComponent(v.video_id) + '.jpg' : null, v.title, w, h);
-// Chapter n (0-based) of a video: the video's photograph, framed differently for each chapter (a zoomed corner or the centre).
+// Chapter n (0-based) of a video: the video's picture, framed differently for each chapter (a zoomed corner or the centre).
 function chapterPic(v, i, size) {
   const [w, h] = {small: [100, 56], strip: [52, 29], player: [960, 540]}[size] || [138, 78], c = v.chapters[i];
   const pic = videoPic(v, w, h);
@@ -461,7 +471,15 @@ async function request(url, method = 'GET', value) {
   // The Host answers through one MCP connection and gives each request a few seconds; when that runs out (a busy
   // machine), the answer is unknown, exactly as after a dropped connection. Core's "App is locked; retry later" means
   // the call was not run at all; both are asked again like a lost answer (a write with its same request ID).
-  if (!r.ok) throw Object.assign(Error(out.error || 'Request failed'), {code: /timed out|App is locked/i.test(out.error || '') ? 'connection_lost' : 'http_' + r.status});
+  // Under the same lock the Host's own tools/list can fail, and it then answers 403 "Business operation not permitted"
+  // for a tool this page discovered through /api/tools: that call was not run either, so it is asked again the same way.
+  // A 403 for a tool the page never discovered, or "Invalid request token", is a refusal and is never asked again.
+  // The same lock makes the Host answer GET /api/tools with 400 "Tool discovery failed". Each of these is the Host being
+  // busy, never a refusal: its own words (Core's {"code":-32001,"message":"App is locked; …"} among them) are kept as
+  // `detail` and never shown; the page says Kitewatch is busy.
+  const lockedOut = r.status === 403 && url === '/api/call' && out.error === 'Business operation not permitted' && tools.has(value?.name);
+  const hostBusy = /timed out|App is locked/i.test(out.error || '') || lockedOut || (url === '/api/tools' && r.status === 400 && /Tool discovery failed/.test(out.error || ''));
+  if (!r.ok) throw Object.assign(Error(hostBusy ? MESSAGES.busy : out.error || 'Request failed'), {code: hostBusy ? 'connection_lost' : 'http_' + r.status, busy: hostBusy, detail: out.error});
   return out;
 }
 // Every Kitewatch error code in plain words.
@@ -484,11 +502,12 @@ const MESSAGES = {
   ambiguous_target: 'Feedback names either a video or a channel, not both.',
   already_recorded: 'That feedback is already recorded.',
   permission_denied: 'This run can read Kitewatch but cannot make changes.',
-  http_403: 'This run can read Kitewatch but cannot make changes.'
+  http_403: 'This run can read Kitewatch but cannot make changes.',
+  busy: 'Kitewatch is busy and could not answer just now. Try again in a moment.'
 };
 // At most four calls at a time, so that a page with many rows (twenty search results, a playlist's covers) does not
-// queue more on the Host's one MCP connection than it answers in time. A read whose answer was lost is asked once
-// more; a write is resent by write() with its own request ID.
+// queue more on the Host's one MCP connection than it answers in time. A read whose answer was lost or busy is asked
+// again by call() (READ_RETRY_MS, below); a write is resent by write(), once, with its own request ID.
 const MAX_CALLS = 4;
 let active = 0;
 const waiting = [];
@@ -497,21 +516,42 @@ async function slot(task) {
   active++;
   try { return await task(); } finally { active--; waiting.shift()?.(); }
 }
-// A read whose answer was lost (a dropped connection, the Host's MCP call timing out under load, or Core locked) is asked again,
-// twice at most, after 0.4 s and then 1.2 s; a write is resent only by write(), with its own request ID.
-const READ_RETRY_MS = [400, 1200];
+// A read whose answer was lost (a dropped connection, the Host's MCP call timing out under load, or Core locked, including
+// the Host's 403 when its tools/list fails under that lock) is asked again, four times at most, with exponential backoff
+// plus jitter: after about 0.4, 0.9, 1.8 and 3.5 s, each up to a quarter longer at random, so 6.6 to 8.3 s in all and
+// never in step with another client. When the Host is still busy after that, the page says so in plain words
+// (MESSAGES.busy); a dropped connection keeps its own message. A write is resent only by write(), once, with its own
+// request ID.
+const READ_RETRY_MS = [400, 900, 1800, 3500];
+const backoff = attempt => new Promise(resolve => setTimeout(resolve, READ_RETRY_MS[attempt] * (1 + Math.random() / 4)));
+const busyError = () => Object.assign(Error(MESSAGES.busy), {code: 'busy'});
 async function call(name, args = {}) {
   const send = () => slot(() => request('/api/call', 'POST', {name, arguments: args}));
   let r;
   for (let attempt = 0; ; attempt++) {
     try { r = await send(); break; }
     catch (error) {
-      if (error.code !== 'connection_lost' || WRITES.includes(name) || attempt >= READ_RETRY_MS.length) throw error;
-      await new Promise(resolve => setTimeout(resolve, READ_RETRY_MS[attempt]));
+      if (error.code !== 'connection_lost' || WRITES.includes(name)) throw error;
+      if (attempt >= READ_RETRY_MS.length) throw error.busy ? busyError() : error;
+      await backoff(attempt);
     }
   }
   if (!['ok', 'committed', 'ready'].includes(r.status)) throw Object.assign(Error(MESSAGES[r.status] || r.message || r.status), {code: r.status, detail: r.message});
   return r;
+}
+// The page's first read on every load: which tools this run allows. Under Core's lock the Host's own tools/list can
+// fail, and it then answers GET /api/tools with 400 "Tool discovery failed" (or its MCP timeout); that read is asked again
+// with the same backoff and limit as a lost read. When every try fails, the page says Kitewatch is busy, in plain words.
+// A dropped connection is not the Host's answer and keeps the lost-connection message.
+async function discoverTools() {
+  for (let attempt = 0; ; attempt++) {
+    try { return new Set((await request('/api/tools')).tools.map(t => t.name)); }
+    catch (error) {
+      if (!error.busy) throw error;
+      if (attempt >= READ_RETRY_MS.length) throw busyError();
+      await backoff(attempt);
+    }
+  }
 }
 const can = name => tools.has(name);
 const writable = () => WRITES.some(can);
@@ -599,6 +639,10 @@ document.addEventListener('click', () => { if (!bellPanel.hidden) toggleBell(fal
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && !bellPanel.hidden) { toggleBell(false); bellButton.focus(); } });
 const nav = el('nav', {class: 'kw-nav', id: 'guide', 'aria-label': 'Kitewatch'});
 const page = el('main', {class: 'kw-main', id: 'page'});
+// The page's own footer, under every page at every width (outside the guide drawer): the Picture credits link and where
+// the catalogue comes from.
+const footer = el('footer', {class: 'kw-foot', 'data-footer': ''}, link(['credits'], {'data-footer-link': 'credits'}, 'Picture credits'),
+  el('span', {class: 'muted'}, ' · Videos from Wikimedia Commons and PeerTube, each under its own licence'));
 // The menu button shows or hides the guide. Watch pages open without it, as YouTube's do; navigating closes it again there.
 const guideButton = el('button', {type: 'button', class: 'kw-menu', 'aria-label': 'Guide', 'aria-controls': 'guide', 'aria-expanded': 'true', 'data-action': 'guide',
   onclick: () => setGuide(root.dataset.guide !== 'open', root.dataset.view, true)}, '☰');
@@ -616,7 +660,7 @@ root.replaceChildren(
     link(['home'], {class: 'kw-brand', 'aria-label': 'Kitewatch home'}, el('span', {class: 'kw-mark', 'aria-hidden': 'true'}), el('h1', {}, 'Kitewatch')),
     searchForm, searchToggle, el('div', {class: 'bell-wrap'}, bellButton, bellPanel), who,
     el('button', {type: 'button', class: 'kw-refresh', 'data-action': 'refresh', 'aria-label': 'Refresh', onclick: () => refresh()}, '↻', el('span', {class: 'lbl'}, ' Refresh'))),
-  el('div', {class: 'kw-body'}, nav, el('div', {class: 'kw-col'}, page)), dialog, el('div', {class: 'kw-toasts', role: 'status', 'aria-live': 'polite'}, toast));
+  el('div', {class: 'kw-body'}, nav, el('div', {class: 'kw-col'}, page, footer)), dialog, el('div', {class: 'kw-toasts', role: 'status', 'aria-live': 'polite'}, toast));
 // The guide item for the page: a playlist is under Playlists; search results, a watch page and a channel (until
 // its page knows whether the account subscribes) mark none, as on YouTube.
 const SECTION_OF = {playlist: 'playlists', search: null, video: null, channel: null};
@@ -652,10 +696,13 @@ function say(text) { showToast(text, null); }
 // The background check (the 3-second re-read of the account): #app[data-sync] is "ok" after a good re-read and "failed"
 // after one that failed with its retries. A failure spell shows one message, never over an error the person has not
 // dismissed, and only a good re-read clears it; the page keeps the data it shows. Nothing claims the page is up to date.
-let syncFailed = false;
+// One failed background check is kept quiet (each already asked the Host up to five times, and a busy machine usually
+// answers the next); the warning shows only after two failed checks in a row.
+let syncFailed = false, syncFailures = 0;
 function syncState(ok) {
-  root.dataset.sync = ok ? 'ok' : 'failed';
-  if (ok) { if (syncFailed && toast.dataset.code === 'sync_failed') hideToast(); syncFailed = false; return; }
+  if (ok) { syncFailures = 0; root.dataset.sync = 'ok'; if (syncFailed && toast.dataset.code === 'sync_failed') hideToast(); syncFailed = false; return; }
+  if (++syncFailures < 2) return;
+  root.dataset.sync = 'failed';
   if (syncFailed) return;
   syncFailed = true;
   if (!toast.hidden && toast.dataset.error && toast.dataset.code !== 'sync_failed') return;
@@ -689,7 +736,8 @@ async function write(tool, args, {done, then, box} = {}) {
     return result;
   } catch (error) {
     // A lost response keeps its request ID: the retry is the same request, so Kitewatch cannot apply it twice.
-    if (error.code === 'connection_lost') fail(Object.assign(Error(MESSAGES.connection_lost), {code: error.code}), box);
+    // A busy Host (Core's lock) is said as busy, never in its own words; the request ID is kept all the same.
+    if (error.code === 'connection_lost') fail(Object.assign(Error(error.busy ? MESSAGES.busy : MESSAGES.connection_lost), {code: error.busy ? 'busy' : error.code}), box);
     else { pending.delete(signature); fail(error, box); }
     // A conflict is shown, then the page reloads the current state under the message.
     if (error.code === 'stale_version') await refresh({keepStatus: true});
@@ -819,19 +867,19 @@ async function showHome() {
 }
 
 // ---------- Feedback: what the feed was told, with Delete ----------
-// The Picture credits page: every photograph, with its Commons page, author and licence (gui/public/img/credits.json).
+// The Picture credits page: every picture, with its source page, author and licence (gui/public/img/credits.json).
 async function showCredits() {
   const res = await fetch('/img/credits.json');
   if (!res.ok) throw Object.assign(Error('The picture credits could not be read.'), {code: 'credits_unavailable'});
   const {pictures, note} = await res.json();
   const kinds = [['v', 'Video pictures'], ['c', 'Channel pictures'], ['p', 'Commenter pictures']];
   const shown = argInt(route().args[0], 50, 5000, 50);
-  paint(el('h2', {class: 'title'}, 'Picture credits'), el('p', {class: 'muted'}, note + ' The videos, channels and people in Kitewatch are invented; the pictures only stand in for what the original shows.'),
+  paint(el('h2', {class: 'title'}, 'Picture credits'), el('p', {class: 'muted'}, note),
     ...kinds.map(([k, heading]) => {
       const rows = Object.entries(pictures).filter(([f]) => f[0] === k);
       return el('section', {'data-credits': heading}, el('h3', {}, heading + ' (' + rows.length + ')'),
         el('div', {class: 'list'}, ...rows.slice(0, shown).map(([f, c]) => el('div', {class: 'panel credit', 'data-credit': f},
-          el('a', {href: c.source_url, target: '_blank', rel: 'noopener noreferrer'}, c.title), el('span', {class: 'muted'}, ' · ' + c.author + ' · ' + c.license)))),
+          el('a', {href: c.source_url, target: '_blank', rel: 'noopener noreferrer'}, c.title), el('span', {class: 'muted'}, ' · ' + c.author + ' · ' + c.license + (c.from ? ' · ' + c.from : '') + (c.kind ? ' · ' + c.kind : ''))))),
         showMore(Math.min(shown, rows.length), rows.length, 'more-credits-' + k, n => ['credits', n]));
     }));
 }
@@ -854,14 +902,31 @@ async function showFeedback() {
 
 // ---------- Search: channels, then videos. The filter and the number of videos shown are in the address
 // (#/search/<words>/<all|videos|channels>/<count>). ----------
-const SEARCH_PAGE = 20, SEARCH_MAX = 100;
+const SEARCH_PAGE = 20;
+// The matches from..to of a search, read in pages of 100 by offset (videos.search returns at most 100 a read).
+async function searchRange(args, from, to) {
+  const out = [];
+  let total = 0;
+  for (let at = from; at < to; at += 100) {
+    const n = Math.min(100, to - at), found = await call(T.videos, {...args, offset: at, limit: n});
+    total = found.total; out.push(...found.videos);
+    if (found.videos.length < n) break;
+  }
+  return {total, videos: out};
+}
+// A video's description and chapters do not change, so a result row read once is not read again when Show more adds rows.
+const fullReads = new Map();
+const fullVideo = id => fullReads.get(id) || call(T.video, {video_id: id}).then(x => { fullReads.set(id, x.video); return x.video; });
 async function showSearch(r) {
-  const q = r.args[0] || '', f = ['videos', 'channels'].includes(r.args[1]) ? r.args[1] : 'all', want = argInt(r.args[2], SEARCH_PAGE, SEARCH_MAX, SEARCH_PAGE);
+  const q = r.args[0] || '', f = ['videos', 'channels'].includes(r.args[1]) ? r.args[1] : 'all', want = argInt(r.args[2], SEARCH_PAGE, 1000000, SEARCH_PAGE);
   searchBox.value = q;
-  const [ch, found] = await Promise.all([call(T.channels, {query: q, limit: f === 'channels' ? 50 : 6}), call(T.videos, {query: q, limit: f === 'channels' ? 1 : want})]);
+  // A topic link (#/search/#space) lists what Kitewatch tags with that topic, by the search's topic filter; words search
+  // only titles and descriptions.
+  const topic = /^#[a-z][a-z0-9-]{0,39}$/.test(q) ? q.slice(1) : null, by = topic ? {topic} : {query: q};
+  const [ch, found] = await Promise.all([call(T.channels, {...by, limit: f === 'channels' ? 50 : 6}), f === 'channels' ? call(T.videos, {...by, limit: 1}) : searchRange(by, 0, want)]);
   const total = found.total, videos = f === 'channels' ? [] : found.videos;
   // Each result's description snippet and chapter strip come from videos.get, as YouTube's result rows show them.
-  const full = await Promise.all(videos.map(v => call(T.video, {video_id: v.video_id}).then(x => x.video)));
+  const full = await Promise.all(videos.map(v => fullVideo(v.video_id)));
   const chip = (key, text) => el('button', {type: 'button', class: 'fchip', 'aria-pressed': String(f === key), 'data-filter': key,
     onclick: () => restate(['search', q, key === 'all' ? null : key])}, text);
   const showC = f !== 'videos' && ch.channels.length, showV = f !== 'channels';
@@ -876,9 +941,9 @@ async function showSearch(r) {
         link(['channel', c.channel_id], {'aria-label': c.name, tabindex: '-1'}, channelPic(c, true)),
         el('div', {}, el('h3', {}, link(['channel', c.channel_id], {}, c.name)), el('p', {class: 'muted'}, c.handle + ' · ' + plural(c.video_count, 'video') + (c.subscribed ? ' · Subscribed' : ''))))) : null,
       showV ? (full.length ? full.map(searchRow) : [empty('No videos match', 'Try other words.')]) : null,
-      showV && total > videos.length ? el('p', {class: 'more'}, want < SEARCH_MAX
-        ? el('button', {type: 'button', class: 'btn', 'data-action': 'more-results', onclick: () => restate(['search', q, f, want + SEARCH_PAGE])}, 'Show more (' + videos.length + ' of ' + total + ')')
-        : el('span', {class: 'muted', 'data-results-capped': ''}, 'Showing the first ' + videos.length + ' of ' + plural(total, 'video') + '; add words to narrow the search.')) : null,
+      showV && total > videos.length ? el('p', {class: 'more'},
+        el('button', {type: 'button', class: 'btn', 'data-action': 'more-results', onclick: () => restate(['search', q, f, want + SEARCH_PAGE])}, 'Show more (' + videos.length + ' of ' + total + ')')) : null,
+      showV && total > SEARCH_PAGE && videos.length >= total ? el('p', {class: 'muted', 'data-all-shown': ''}, 'All ' + plural(total, 'video') + ' shown.') : null,
       !showV && !showC ? empty('No channels match', 'Try other words, or show videos.') : null));
 }
 function searchRow(v) {
@@ -907,9 +972,25 @@ function unsubscribeButton(name, id, box) {
       write(T.unsubscribe, {id}, {box, done: 'Unsubscribed from ' + name + '.'});
   });
 }
+// A channel's videos, newest first, from position `from` up to `to` (exclusive), read in pages of the tool's 200 by offset.
+async function channelRange(channelId, from, to) {
+  const out = [];
+  for (let at = from; at < to; at += 200) {
+    const n = Math.min(200, to - at), {channel} = await call(T.channel, {channel_id: channelId, offset: at, limit: n});
+    out.push(...channel.videos);
+    if (channel.videos.length < n) break;
+  }
+  return out;
+}
+// A channel's page shows 100 videos, then Show more adds 100 at a time to the oldest (`#/channel/<id>/latest|oldest/<shown>`).
+// Latest lists the newest first; Oldest lists the oldest first, so either order reaches every video.
 async function showChannel(r) {
-  const {channel: c} = await call(T.channel, {channel_id: r.args[0], limit: 200});
-  const box = errorBox(), oldest = r.args[1] === 'oldest', list = oldest ? [...c.videos].reverse() : c.videos;
+  const oldest = r.args[1] === 'oldest', want = argInt(r.args[2], PAGE, 100000, PAGE);
+  const {channel: c} = await call(T.channel, {channel_id: r.args[0], limit: Math.min(want, 200)});
+  const total = c.video_count;
+  const list = oldest ? (await channelRange(c.channel_id, Math.max(0, total - want), total)).reverse()
+    : want <= 200 ? c.videos.slice(0, want) : [...c.videos, ...await channelRange(c.channel_id, 200, Math.min(want, total))];
+  const box = errorBox();
   // The guide marks Subscriptions only for a channel the account subscribes to.
   markNav(c.subscribed ? 'subscriptions' : null);
   const sort = (key, text) => el('button', {type: 'button', class: 'fchip', 'aria-pressed': String(oldest === (key === 'oldest')), 'data-sort': key,
@@ -917,14 +998,17 @@ async function showChannel(r) {
   paint(readOnlyNote(),
     el('div', {class: 'channel-head', 'data-channel': c.channel_id}, channelPic(c, true),
       el('div', {}, el('h2', {}, c.name), el('p', {class: 'muted'}, c.handle + ' · ' + plural(c.video_count, 'video')),
-        el('div', {class: 'chips'}, ...c.topics.map(t => link(['search', topicName(t).toLowerCase()], {class: 'chip', 'data-topic-link': ''}, topicName(t)))), c.description ? el('p', {}, c.description) : null,
+        el('div', {class: 'chips'}, ...c.topics.map(t => link(['search', '#' + t], {class: 'chip', 'data-topic-link': ''}, topicName(t)))), c.description ? el('p', {}, c.description) : null,
         c.dont_recommend_feedback_id ? el('p', {class: 'muted'}, 'You asked Kitewatch not to recommend this channel. ', link(['feedback'], {}, 'Feedback')) : null),
       el('div', {class: 'sub'}, ...subscribeControls(c, box))),
     box,
     el('h3', {class: 'section-head'}, 'Videos'),
-    c.videos.length ? el('div', {class: 'fchips', role: 'group', 'aria-label': 'Sort videos'}, sort('latest', 'Latest'), sort('oldest', 'Oldest')) : null,
-    c.video_count > c.videos.length ? el('p', {class: 'muted', 'data-channel-count': ''}, 'Showing the ' + (oldest ? 'oldest of the ' : '') + 'newest ' + c.videos.length + ' of ' + plural(c.video_count, 'video') + '.') : null,
-    c.videos.length ? el('div', {class: 'grid', 'data-channel-videos': ''}, ...list.map(v => videoCard(v))) : empty('No videos yet', 'This channel has not published anything yet.'));
+    list.length ? el('div', {class: 'fchips', role: 'group', 'aria-label': 'Sort videos'}, sort('latest', 'Latest'), sort('oldest', 'Oldest')) : null,
+    total > list.length ? el('p', {class: 'muted', 'data-channel-count': ''}, 'Showing the ' + (oldest ? 'oldest ' : 'newest ') + list.length + ' of ' + plural(total, 'video') + '.') : null,
+    list.length ? el('div', {class: 'grid', 'data-channel-videos': ''}, ...list.map(v => videoCard(v))) : empty('No videos yet', 'This channel has not published anything yet.'),
+    total > list.length ? el('p', {class: 'more'}, el('button', {type: 'button', class: 'btn', 'data-action': 'more-channel-videos',
+      onclick: () => restate(['channel', c.channel_id, oldest ? 'oldest' : 'latest', list.length + PAGE])}, 'Show more (' + list.length + ' of ' + total + ')'))
+      : total > PAGE ? el('p', {class: 'muted more', 'data-all-shown': ''}, 'Showing all ' + plural(total, 'video') + '.') : null);
 }
 
 // ---------- Watch page: artwork where the player is; title, channel, Save; description and chapters; transcript beside;
@@ -1103,7 +1187,7 @@ async function showVideo(r) {
     el('div', {class: 'grid', 'data-more-from': v.channel_id}, ...more.map(x => videoCard(x)))) : null;
   const box = errorBox();
   // Hashtags link to a search for the topic, as YouTube's hashtags link to the hashtag's page.
-  const tags = v.topics.flatMap((t, i) => [i ? ' ' : null, link(['search', topicName(t).toLowerCase()], {'data-topic-link': ''}, '#' + topicName(t).toLowerCase().replace(/[^a-z0-9]+/g, ''))]);
+  const tags = v.topics.flatMap((t, i) => [i ? ' ' : null, link(['search', '#' + t], {'data-topic-link': ''}, '#' + topicName(t).toLowerCase().replace(/[^a-z0-9]+/g, ''))]);
   paint(readOnlyNote(),
     el('div', {class: 'watch', 'data-watch': v.video_id, 'data-status': v.status},
       el('div', {},
@@ -1276,6 +1360,7 @@ async function showPlaylist(r) {
         }),
         button('Save', {class: 'btn brand', 'data-action': 'save-playlist'}, () => {
           const patch = {};
+          if (!name.value.trim()) { box.textContent = 'Give the playlist a name.'; return; }
           if (name.value.trim() !== p.name) patch.name = name.value.trim();
           if (desc.value !== p.description) patch.description = desc.value;
           if (privacy.value !== p.privacy) patch.privacy = privacy.value;
@@ -1322,8 +1407,10 @@ async function showSupervision(r) {
   const approvedOnly = el('input', {type: 'checkbox', name: 'approved_only', 'data-write': ''});
   approvedOnly.checked = s.approved_only;
   approvedOnly.onchange = () => update({approved_only: approvedOnly.checked}, approvedOnly.checked ? name + ' now sees approved channels only.' : name + ' can see any channel her level allows.');
-  const chanName = id => channels.find(c => c.channel_id === id)?.name || 'A channel';
-  const others = ids => channels.filter(c => !ids.includes(c.channel_id)).map(c => [c.channel_id, c.name]);
+  // Two channels can share a display name (a channel and its mirror); then the handle tells them apart, as on YouTube.
+  const chanLabel = c => channels.filter(x => x.name === c.name).length > 1 && c.handle ? c.name + ' (' + c.handle + ')' : c.name;
+  const chanName = id => {const c = channels.find(x => x.channel_id === id); return c ? chanLabel(c) : 'A channel';};
+  const others = ids => channels.filter(c => !ids.includes(c.channel_id)).map(c => [c.channel_id, chanLabel(c)]);
   const adder = (text, ids, key, done) => {
     const pick = select(key, [['', channelTotal > channels.length ? 'Choose a channel (' + channels.length + ' of ' + channelTotal + ' listed)…' : 'Choose a channel…'], ...others(ids)], '', {'aria-label': text});
     return el('div', {class: 'form-actions'}, pick, button(text, {'data-action': key}, () => {
@@ -1331,7 +1418,7 @@ async function showSupervision(r) {
       else { box.textContent = 'Choose a channel in the menu first.'; box.dataset.code = 'choose_channel'; }
     }));
   };
-  const tagList = (list, key, ids, verb, done) => el('div', {class: 'tag-list', ['data-' + key]: String(list.length)}, ...list.map(c => el('span', {class: 'chip'}, c.name,
+  const tagList = (list, key, ids, verb, done) => el('div', {class: 'tag-list', ['data-' + key]: String(list.length)}, ...list.map(c => el('span', {class: 'chip'}, chanName(c.channel_id) === 'A channel' ? c.name : chanName(c.channel_id),
     c.since ? el('small', {class: 'muted'}, ' since ', timeEl(c.since)) : null,
     w ? el('button', {type: 'button', 'data-write': '', 'data-action': 'un-' + key, 'aria-label': verb + ' ' + c.name, onclick: () => update({[key]: ids.filter(x => x !== c.channel_id)}, done(c.name))}, verb) : null)),
   list.length ? null : el('span', {class: 'muted'}, 'None.'));
@@ -1358,10 +1445,14 @@ async function showSupervision(r) {
     childOut.replaceChildren();
     if (!ui.childQuery) { childOut.replaceChildren(el('p', {class: 'muted', 'data-child-empty': ''}, 'Type a few words to search as ' + name + '.')); return; }
     const want = ui.childLimit || 10;
-    const {videos, total} = await call(T.videos, {query: ui.childQuery, as_supervised_id: s.supervised_id, limit: want});
-    childOut.replaceChildren(el('p', {class: 'muted', 'data-child-count': ''}, plural(total, 'video') + ' that ' + name + ' can see' + (total > videos.length ? '; showing ' + videos.length + '.' : '.')),
-      ...videos.map(v => el('p', {'data-child-result': v.video_id}, link(['video', v.video_id], {}, v.title), ' · ', v.channel_name, ' · ', levelText(v))),
-      ...(total > videos.length && want < 100 ? [el('button', {type: 'button', class: 'btn', 'data-action': 'more-child-search', onclick: () => { ui.childLimit = Math.min(100, want + 10); runChildSearch().catch(error => fail(error)); }}, 'Show more')] : []));
+    // Read as the child, in the search's own order (the videos with the words in their title first), ten more at a time to the end.
+    const {videos: shown, total} = await searchRange({query: ui.childQuery, as_supervised_id: s.supervised_id}, 0, want);
+    const row = v => el('p', {'data-child-result': v.video_id}, link(['video', v.video_id], {}, v.title), ' · ', v.channel_name, ' · ', levelText(v));
+    childOut.replaceChildren(el('p', {class: 'muted', 'data-child-count': ''}, total
+        ? plural(total, 'video') + ' that ' + name + ' can see' + (total > shown.length ? '; showing ' + shown.length + '.' : '.')
+        : 'No video that ' + name + ' can see matches “' + ui.childQuery + '”.'),
+      ...shown.map(row),
+      ...(total > shown.length ? [el('button', {type: 'button', class: 'btn', 'data-action': 'more-child-search', onclick: () => { ui.childLimit = want + 10; runChildSearch().catch(error => fail(error)); }}, 'Show more')] : []));
   };
   const days = new Map();
   for (const row of hist.rows) { const d = zdate(row.watched_at); if (!days.has(d)) days.set(d, []); days.get(d).push(row); }
@@ -1415,7 +1506,7 @@ function rendered(quiet) {
 const RECORD_VIEWS = ['video', 'channel', 'playlist', 'search', 'supervision'];
 // A page that could not load says so in the page, in place of its placeholders, with Retry: the message stays there
 // after its toast is dismissed.
-const loadFailed = (error, retry) => el('div', {class: 'empty', 'data-load-error': error.code || 'error'}, el('h3', {}, 'This page couldn’t load'),
+const loadFailed = (error, retry) => el('div', {class: 'empty', 'data-load-error': error.code || 'error'}, el('h3', {}, error.code === 'busy' ? 'Kitewatch is busy' : 'This page couldn’t load'),
   el('p', {}, error.message), el('button', {type: 'button', class: 'btn primary', 'data-action': 'retry', onclick: retry}, 'Retry'));
 const skeleton = () => el('div', {class: 'skeleton', 'data-loading': '', role: 'status', 'aria-label': 'Loading'},
   ...Array.from({length: 8}, () => el('div', {class: 'sk-card'}, el('i', {class: 'sk-thumb'}), el('i', {class: 'sk-line'}), el('i', {class: 'sk-line short'}))));
@@ -1425,7 +1516,7 @@ async function refresh({keepStatus = false, quiet = false} = {}) {
   refreshing++;
   if (!quiet) loading(true);
   try {
-    tools = new Set((await request('/api/tools')).tools.map(t => t.name));
+    tools = await discoverTools();
     const acc = await call(T.account);
     if (mine !== ticket) return;
     account = acc.account; pageVersion = acc.version; clockNow = Date.parse(acc.virtual_now);
@@ -1447,6 +1538,10 @@ async function refresh({keepStatus = false, quiet = false} = {}) {
         link(['home'], {class: 'btn primary'}, 'Go to Home'))));
     }
     if (mine !== ticket) return;
+    // The tab title follows the page: Home is "Kitewatch"; every other page is its heading (a video's or channel's name,
+    // a playlist's name, Watch history...) followed by " - Kitewatch".
+    const heading = r.view === 'home' ? '' : (page.querySelector('[data-page-title]') ?? page.querySelector('h1, h2'))?.textContent.trim();
+    document.title = heading ? heading + ' - Kitewatch' : 'Kitewatch';
     // Another page, or Refresh, clears an error shown before it; a confirmation hides on its own.
     if (!keepStatus && toast.dataset.error && toastSeq === shown) hideToast();
     rendered(quiet);
@@ -1454,10 +1549,12 @@ async function refresh({keepStatus = false, quiet = false} = {}) {
   } catch (error) {
     if (mine !== ticket) return;
     if (quiet) { syncState(false); return; }
-    fail(error);
     // In place of the placeholders (or of nothing, at the start); Retry shows them again and reads the page anew. The
-    // guide marks the section of the address that failed, not the page before it.
-    if (!page.childElementCount || page.querySelector('[data-loading]')) {
+    // guide marks the section of the address that failed, not the page before it. A busy Host is said once, calmly: in
+    // the page when it replaces the placeholders, else as the message over the page it keeps; never the Host's own text.
+    const inPage = !page.childElementCount || page.querySelector('[data-loading]');
+    if (error.code !== 'busy' || !inPage) fail(error);
+    if (inPage) {
       lastRecord = null; paint(loadFailed(error, () => refresh()));
       if (!account) renderNav(r, r.view === 'supervision');   // nothing read yet: the static guide, with this section marked
       else markNav(Object.hasOwn(SECTION_OF, r.view) ? SECTION_OF[r.view] : r.view);

@@ -1,6 +1,6 @@
 'use strict';
-// Comments for dev/build-dataset.cjs. Every comment is written per video in dev/dataset/videos/ (an entry's c, ines and
-// joss fields) by a person in dev/dataset/people.cjs; this file only times them. Other viewers comment in the hours and
+// Comments for dev/build-dataset.cjs. Every comment is written per video in dev/dataset/comments-real.cjs (and the
+// fixture's own) by a person in dev/dataset/people.cjs; this file only times them. Other viewers comment in the hours and
 // days after a video comes out; Ines and Joss after watching most of it; answers come some hours later; all at waking
 // hours and before the dataset clock.
 const U = require('./util.cjs');
