@@ -6,7 +6,7 @@ This is the GUI evidence index that [`docs/submission-evidence.md`](../../../doc
 
 | Item | Value |
 | --- | --- |
-| App | Alderbrook 1.0.0, Core API 1.2.0, working tree on top of commit `03449a1` (revision of 14 December 2026; first GUI commit `dd7b3eb`, on top of the local merge `8832a83`) |
+| App | Alderbrook 1.0.0, Core API 1.2.0, commit `0dcdd5a`, on top of `03449a1` (revision of 14 December 2026; first GUI commit `dd7b3eb`, on top of the local merge `8832a83`) |
 | Host | Public Web Host `runtime/web/server.cjs` (runtime 1.6.0), started by `examples/web.cjs` from a prepared copy of the package |
 | Browser | Google Chrome 158.0.8127.108 (headless) through Playwright 1.56.1, the repository's pinned version |
 | Viewports | Desktop 1440 x 900 and mobile 390 x 844, both through the three core workflows and the read-only pages. |
