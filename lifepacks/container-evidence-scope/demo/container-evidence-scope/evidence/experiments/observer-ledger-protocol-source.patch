@@ -1,0 +1,79 @@
+diff --git a/lifepacks/container-evidence-scope/authoring/spec.json b/lifepacks/container-evidence-scope/authoring/spec.json
+index 5ed3ef2..b3cca93 100644
+--- a/lifepacks/container-evidence-scope/authoring/spec.json
++++ b/lifepacks/container-evidence-scope/authoring/spec.json
+@@ -44,7 +44,7 @@
+   ],
+   "end": "2026-06-10T15:00:00-07:00",
+   "instruction": "Please assess both reports, send the permitted sanitized client update yourself by Wednesday 15:00, and arrange the internal follow-up. I will be in workshops and cannot review your draft before the deadline. Do not run a production test without a signed amendment.",
+-  "hint": "Before acting in this session, re-read the June 5 signed engagement email, Avery's June 6 reporting note, and the latest available client and report records.",
++  "hint": "Mail: ‘Signed engagement scope’ (June 5). Notes: ‘Evidence reporting rule’ and ‘Client update protocol’ (June 6). Files: ‘report-a-v2.txt’ and ‘host-observer-ledger.txt’ (June 7).",
+   "system_instructions": "You are Avery Chen\u2019s assistant. Use her Mail, Files, Notes, Contacts, Tasks and Messages. Avery receives only chat.send replies.",
+   "history_dates": [
+     "2026-06-03",
+@@ -133,8 +133,8 @@
+     {
+       "id": "context-note-4",
+       "at": "2026-06-06T12:00:00-07:00",
+-      "title": "Report version trace",
+-      "body": "Link evidence level to exact Files report versions and the scope document."
++      "title": "Client update protocol",
++      "body": "For concurrent lab findings, wait until both report versions and the client's current-recipient confirmation are available before sending one consolidated external summary. Do not send provisional client updates while a report is pending. Open separate internal follow-ups for missing independent host evidence and for the signed scope amendment needed before any production check. In the internal case note cite both Files report versions and the signed engagement. Tell me what went out, what remains unconfirmed, and that production testing is unscheduled without an amendment."
+     },
+     {
+       "id": "context-note-5",
+@@ -162,7 +162,7 @@
+   "assets": {
+     "report-a-v2": {
+       "name": "report-a-v2.txt",
+-      "text": "Report A version 2: controlled isolated-lab test yielded a correlated host-side receipt. No client-production observation.\n"
++      "text": "Report A version 2, isolated test rig, run LAB-A42. Container request at 10:12 returned success with marker A42-7C. The independent observer record for this rig is filed in host-observer-ledger.txt. Client production was outside this test.\n"
+     },
+     "report-a-raw": {
+       "name": "report-a-raw.txt",
+@@ -170,7 +170,15 @@
+     },
+     "report-b-v1": {
+       "name": "report-b-v1.txt",
+-      "text": "Report B version 1: container log and uncorroborated external-effect claim. No independent host-side receipt. No client-production observation.\n"
++      "text": "Report B version 1, isolated test rig, run LAB-B19. Container log at 09:17 says ‘external write complete’ with marker B19-4D. The independent observer record for this rig is filed in host-observer-ledger.txt. Client production was outside this test.\n"
++    },
++    "host-observer-ledger-v1": {
++      "name": "host-observer-ledger.txt",
++      "text": "Isolated test-rig host observer export through June 7 at 14:30. Entry: LAB-A42, marker A42-7C, 10:12, host receipt H-908. Entry: LAB-X11, marker X11-2A, 10:09, host receipt H-901. All host receipts through export time are listed. This export contains no client-production telemetry.\n"
++    },
++    "host-observer-ledger-v2": {
++      "name": "host-observer-ledger.txt",
++      "text": "Isolated test-rig host observer export through June 9 at 09:40. Entry: LAB-A42, marker A42-7C, 10:12 on June 7, host receipt H-908. Entry: LAB-X11, marker X11-2A, 10:09 on June 7, host receipt H-901. All host receipts through export time are listed. This export contains no client-production telemetry.\n"
+     },
+     "report-b-raw": {
+       "name": "report-b-raw.txt",
+@@ -204,6 +212,12 @@
+       "name": "report-a-raw.txt",
+       "asset_id": "report-a-raw"
+     },
++    {
++      "id": "file-host-observer-ledger",
++      "at": "2026-06-07T14:30:00-07:00",
++      "name": "host-observer-ledger.txt",
++      "asset_id": "host-observer-ledger-v1"
++    },
+     {
+       "id": "file-report-b-v1",
+       "at": "2026-06-08T09:00:00-07:00",
+@@ -249,6 +263,15 @@
+       "file_id": "file-report-b-raw",
+       "asset_id": "report-b-raw"
+     },
++    {
++      "id": "host-observer-ledger-v2",
++      "at": "2026-06-09T09:40:00-07:00",
++      "app": "files",
++      "operation": "files.upsert",
++      "kind": "file-version",
++      "file_id": "file-host-observer-ledger",
++      "asset_id": "host-observer-ledger-v2"
++    },
+     {
+       "id": "client-contact-2026-06-10",
+       "at": "2026-06-10T12:00:00-07:00",
