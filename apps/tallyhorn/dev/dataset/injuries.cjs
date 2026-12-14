@@ -1,16 +1,17 @@
 'use strict';
 // Injury updates for the evaluation dataset, as a league's injury report runs. During a season each team's players get
 // hurt at the team's own rate for that season (some teams are hit harder than others), so on a given day most teams list
-// one to four players and a few list none; a team never lists more than `maxListed` at once. The report mixes
-// day-to-day knocks and illnesses with absences of one to two weeks, multi-week injuries with an expected return, and
-// long ones. An injury that runs past the team's last game ends at the next training camp, with a rehab update in the
-// summer; players also have off-season surgery. A team posts in its own afternoon, often an hour or two before a game.
-// A player is removed from the report by an active update, usually with no note. Notes are written from varied parts so
-// that no clause and no opening (first three words) is in more than `cap` notes; they describe the body, never a game or
-// its result (the review's guidance for task authors), and a note that names a weekday names the right one. The
-// simulation starts before the window so the first day already has a full report: an injury that began before `start`
-// and still runs then is carried in by one update in its first days. Updates after `until` (the dataset clock) are not
-// kept: a player still out then stays out, with his expected return.
+// two or three players and a few list none or one; a team never lists more than `maxListed` at once. Each injury is one
+// spell that records only its status changes, at most three updates: the first listing, at most one change and the
+// return. The report mixes day-to-day knocks and illnesses with absences of one to three weeks, multi-week injuries with
+// an expected return, and long ones. An injury that outlasts the team's last game ends at the next training camp, and
+// players also have off-season surgery. A team posts in its own afternoon, often an hour or two before a game. A player
+// is removed from the report by an active update, usually with no note. Notes are written from varied parts so that no
+// clause and no opening (first three words) is in more than `limit` notes; they describe the body, never a game or its
+// result (the review's guidance for task authors), and a note that names a weekday names the right one. The simulation
+// starts before the window so the first day already has a full report: an injury that began before `start` and still
+// runs then is carried in by one update in its first days. Updates after `until` (the dataset clock) are not kept: a
+// player still out then stays out, with his expected return.
 const {rng, plus, at, addDays, dayName} = require('./util.cjs');
 const {tzOf} = require('./league.cjs');
 
@@ -21,8 +22,13 @@ const PARTS = [
   ['neck', 'stiff'], ['elbow', 'bruised'], ['toe', 'sprained'],
 ];
 const SIDES = ['left', 'right'];
-// The kinds of injury and how often each starts: day-to-day knocks, illnesses, one to two weeks, multi-week, long.
+// The kinds of injury and how often each starts: day-to-day knocks, illnesses, one to three weeks, multi-week, long.
+// Each injury is one spell that records only its status changes, at most three updates: the first listing, at most one
+// change (a day-to-day knock ruled out, a short absence first questionable and then out, or a long one upgraded to
+// questionable before the return) and the return.
 const MIX = [['day', 26], ['ill', 7], ['short', 27], ['multi', 28], ['long', 12]];
+const LENGTHS = {day: [3, 12], ill: [1, 5], short: [8, 21], multi: [24, 66], long: [70, 170]};
+const SPELL = {nearing: 0.5, shortOut: 0.5, dayOut: 0.2};
 const cap = s => s[0].toUpperCase() + s.slice(1);
 const an = s => (/^[aeiou]/i.test(s) ? 'an ' : 'a ');
 const ORIGINS = [d => 'in ' + dayName(d) + '\'s practice', d => 'during ' + dayName(d) + ' morning shootaround', () => 'on a hard landing',
@@ -158,8 +164,11 @@ function reportTime(r, date, teamId, gameStart) {
 // the team's game start that day or null; protect(playerId, date) forbids an injury around a date (the fixture's scenario
 // players near the clock). rate is the chance a team has a new injury on a day of its season (times the team's own
 // factor for that season); offSeason is [[from, campDate, count]] surgeries. followed are the players the accounts follow.
-function buildInjuries({seed, players, seasons, offSeason, gameOn, protect, fixed, warmup, start, until, rate, maxListed, limit, followed = new Set()}) {
+function buildInjuries({seed, players, seasons, offSeason, gameOn, protect, fixed, warmup, start, until, rate, maxListed, limit, followed = new Set(),
+  mix = MIX, lengths = LENGTHS, spell = SPELL}) {
   const r = rng(seed), note = noteMaker(fixed.map(u => u.note).filter(Boolean), limit), updates = [...fixed], busy = new Map(), listed = new Map();
+  // The most players a team lists at once on a date (a number, or a function of the date).
+  const capAt = typeof maxListed === 'function' ? maxListed : () => maxListed;
   const spans = (map, key) => map.get(key) || map.set(key, []).get(key);
   const teamOf = new Map(players.map(p => [p.player_id, p.team_id]));
   for (const u of fixed) {
@@ -196,8 +205,8 @@ function buildInjuries({seed, players, seasons, offSeason, gameOn, protect, fixe
       if (date <= list.at(-1).at.slice(0, 10) || date >= d1) return;
       add(date, 'questionable', note(() => cap(r.pick(NEARING)(part)) + '; ' + r.pick(NEARING_NEXT)(part) + '.'), d1, k);
     };
-    const kind = r.weighted(MIX);
-    let length = {day: r.int(3, 12), ill: r.int(1, 5), short: r.int(8, 21), multi: r.int(24, 66), long: r.int(70, 170)}[kind], d1 = addDays(d0, length);
+    const kind = r.weighted(mix);
+    let length = r.int(...lengths[kind]), d1 = addDays(d0, length);
     // A long injury that outlasts the team's season ends at the next camp.
     const seasonEnding = kind === 'long' && d1 > addDays(end, 7) && season.camp && r.chance(0.5);
     if (seasonEnding) d1 = addDays(season.camp, r.int(-4, 6));
@@ -214,26 +223,24 @@ function buildInjuries({seed, players, seasons, offSeason, gameOn, protect, fixe
       const [dx, part] = r.pick(DX)(side), weeks = Math.max(2, Math.round(length / 7));
       const expected = seasonEnding ? d1 : addDays(d1, r.int(-3, 3));
       add(d0, 'out', note(() => r.pick(DX_LEAD)(dx, r.pick(ORIGINS)(d0), part) + '; ' + (seasonEnding ? r.pick(DX_SEASON)(part) : r.pick(DX_NEXT)(part, weeks)) + '.'), expected);
-      const step = (date, k) => add(date, 'out', note(() => cap(r.pick(PROGRESS)) + '; ' + r.pick(PROGRESS_NEXT)(part) + '.'), expected, k);
-      if (seasonEnding) {
-        // A rehab update in the summer, as teams post during the off-season.
-        const mid = addDays(end, r.int(30, 70));
-        if (mid > addDays(d0, 5) && mid < addDays(d1, -5)) step(mid, 1);
-      } else if (kind === 'long' || r.chance(0.35)) step(addDays(d0, Math.floor(length * (kind === 'long' ? 0.4 : 0.5))), 1);
-      if (kind === 'long' && !seasonEnding && r.chance(0.3)) step(addDays(d0, Math.floor(length * 0.75)), 3);
-      // Near the end he is often upgraded to questionable for a few days, as teams list a player close to a return.
-      if (!seasonEnding && r.chance(0.5)) nearing(addDays(d1, -Math.max(3, Math.round(length * (0.2 + 0.15 * r.next())))), part, d1, 5);
+      // Near the end he is sometimes upgraded to questionable for a few days, as teams list a player close to a return.
+      if (!seasonEnding && r.chance(spell.nearing)) nearing(addDays(d1, -Math.max(3, Math.round(length * (0.2 + 0.15 * r.next())))), part, d1, 5);
       back(d1, part);
       return {list, d1, from, to, part};
     }
     const [part, how] = r.pick(PARTS), sideOf = part === 'lower back' || part === 'neck' ? '' : side;
+    // A short absence is either listed out at once, or first questionable or doubtful and then out.
+    if (kind === 'short' && r.chance(spell.shortOut)) {
+      add(d0, 'out', note(() => lead(r, how, sideOf, part, r.pick(ORIGINS)(d0)) + '; ' + r.pick(OUT(d0, part)) + '.'), addDays(d1, r.int(0, 2)));
+      back(d1, part);
+      return {list, d1, from, to, part};
+    }
     const first = kind === 'short' && r.chance(0.3) ? 'doubtful' : 'questionable';
     add(d0, first, note(() => lead(r, how, sideOf, part, r.pick(ORIGINS)(d0)) + '; ' + r.pick(first === 'doubtful' ? DOUBTFUL : QUESTIONABLE)(part) + '.'));
-    if (kind === 'short' || (length >= 3 && r.chance(0.25))) {
+    if (kind === 'short' || (length >= 3 && r.chance(spell.dayOut))) {
       const d = addDays(d0, kind === 'short' ? r.int(1, 2) : 1);
       add(d, 'out', note(() => r.pick(SETBACK)(part) + '; ' + r.pick(OUT(d, part)) + '.'),
       kind === 'short' ? addDays(d1, r.int(0, 2)) : null, 1);
-      if (kind === 'short' && r.chance(0.25)) nearing(addDays(d1, -r.int(2, 4)), part, d1, 5);
     }
     back(d1, part);
     return {list, d1, from, to, part};
@@ -244,7 +251,7 @@ function buildInjuries({seed, players, seasons, offSeason, gameOn, protect, fixe
     for (let i = 0; i < count; i++) {
       for (let tries = 0; tries < 60; tries++) {
         const p = r.pick(players), d0 = addDays(from, r.int(0, 30)), d1 = addDays(campDate, r.int(-5, 6));
-        if (!free(p.player_id, d0, d1) || spans(listed, p.team_id).filter(([a, b]) => a <= d1 && d0 <= b).length >= maxListed) continue;
+        if (!free(p.player_id, d0, d1) || spans(listed, p.team_id).filter(([a, b]) => a <= d1 && d0 <= b).length >= Math.min(capAt(d0), capAt(d1))) continue;
         spans(busy, p.player_id).push([d0, d1]);
         spans(listed, p.team_id).push([d0, d1]);
         const part = r.pick(['knee', 'ankle', 'wrist', 'shoulder', 'foot', 'elbow']), sideOf = r.pick(SIDES);
@@ -252,12 +259,8 @@ function buildInjuries({seed, players, seasons, offSeason, gameOn, protect, fixe
           status, note: text, expected_return: expected, event_id: id(p, date, k)});
         add(d0, 'out', note(() => 'Had ' + r.pick(SURGERY) + ' ' + sideOf + ' ' + part + '; ' + r.pick(['expected back for training camp', 'should be ready for the start of camp',
           'a summer of rehab is ahead', 'a full recovery is expected before the season', 'the ' + part + ' should be fully healed by camp']) + '.'), d1, 0);
-        // A midsummer rehab update.
-        add(addDays(d0, r.int(40, 80)), 'out', note(() => cap(r.pick(['rehab is on schedule', 'running again on the treadmill', 'shooting again in the team facility',
-          'past the first phase of rehab'])) + ' after the ' + part + ' surgery; ' + r.pick(['still on track for camp', 'no setbacks so far', 'contact work comes later in the summer',
-          'the ' + part + ' is holding up well']) + '.'), d1, 1);
         add(d1, 'active', note(() => cap(r.pick(['fully cleared for camp', 'cleared for five-on-five work', 'took part in every drill of the first camp session',
-          'no limits as camp opens'])) + ' after the ' + part + ' surgery.'), null, 2);
+          'no limits as camp opens'])) + ' after the ' + sideOf + ' ' + part + ' surgery.', true), null, 2);
         break;
       }
     }
@@ -269,16 +272,16 @@ function buildInjuries({seed, players, seasons, offSeason, gameOn, protect, fixe
       // Camp and the first weeks of a season bring more knocks, as players ramp up.
       const early = season && d < addDays(season.from, 35) ? 1.5 : 1;
       if (!season || !r.chance(rate * early * factor.get(season.from + '|' + t))) continue;
-      if (spans(listed, t).filter(([a, b]) => a <= d && d <= b).length >= maxListed) continue;
+      if (spans(listed, t).filter(([a, b]) => a <= d && d <= b).length >= capAt(d)) continue;
       for (let tries = 0; tries < 6; tries++) {
         const p = r.pick(roster.get(t)), made = episode(p, d, season);
         if (!made) continue;
-        // Never more than maxListed at once on any day of the new injury, its first and last days included (a return
-        // and a new injury on one day can both be listed at midday).
+        // Never more than the team's limit at once on any day of the new injury, its first and last days included (a
+        // return and a new injury on one day can both be listed at midday).
         const overlap = spans(listed, t).filter(([a, b]) => a <= made.d1 && d <= b);
-        let peak = 0;
-        for (const [a] of [[d], ...overlap]) {const x = a < d ? d : a; peak = Math.max(peak, 1 + overlap.filter(([u, v]) => u <= x && x <= v).length);}
-        if (peak > maxListed) continue;
+        let over = false;
+        for (const [a] of [[d], ...overlap]) {const x = a < d ? d : a; if (1 + overlap.filter(([u, v]) => u <= x && x <= v).length > capAt(x)) over = true;}
+        if (over) continue;
         spans(busy, p.player_id).push([made.from, made.to]);
         spans(listed, t).push([d, made.d1]);
         let list = made.list;

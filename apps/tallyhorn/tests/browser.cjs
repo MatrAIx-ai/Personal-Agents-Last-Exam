@@ -221,7 +221,9 @@ const EMPTY_VALUE = /(?<![\w-])(?:null|undefined|NaN)(?![\w-])|\[object Object\]
       if (r.status() < 400) { if (call) settleRetry(page, call); return; }
       const wasPlanted = planted.has(r.request());
       const done = r.text().then(x => x.replace(/\s+/g, ' ').slice(0, 160), () => '').then(body => {
-        const entry = note('http', 'the server responded with a status of ' + r.status() + ' (' + r.statusText() + ') at ' + r.request().method() + ' ' + new URL(r.url()).pathname + (body ? ': ' + body : ''));
+        const tool = isCall ? ((r.request().postData() || '').match(/"name":"([^"]+)"/) || [])[1] : null;
+        const entry = note('http', 'the server responded with a status of ' + r.status() + ' (' + r.statusText() + ') at ' + r.request().method() + ' ' + new URL(r.url()).pathname
+          + (tool ? ' (' + tool + ')' : '') + (body ? ': ' + body : ''));
         if (wasPlanted) { entry.expected = true; entry.expected_as = 'a timeout planted by the test'; page.plantedSeen = (page.plantedSeen || 0) + 1; }
         if (call) { call.body = body; call.entry = entry; call.renders = page.evaluate(() => Number(document.querySelector('#app')?.dataset.renders)).catch(() => null); }
       });
@@ -397,8 +399,11 @@ const EMPTY_VALUE = /(?<![\w-])(?:null|undefined|NaN)(?![\w-])|\[object Object\]
       await click(page, '.th-nav a:has-text("Injuries")');
       const hurt = (await a.read('tallyhorn.players.search', {limit: 500})).players.filter(p => p.injury_status !== 'active');
       // One players.get at a time: Core answers an App's calls one by one, so dozens at once would outlast the client's timeout.
+      // The page's idle re-reads are paused meanwhile, as in S1, so they do not queue behind this run of reads.
+      await page.evaluate(() => { document.querySelector('#app').dataset.autoRefresh = 'off'; });
       const reports = [];
       for (const p of hurt) reports.push((await a.read('tallyhorn.players.get', {player_id: p.player_id})).player);
+      await page.evaluate(() => { delete document.querySelector('#app').dataset.autoRefresh; });
       const rows = await page.locator('[data-injury-player]').evaluateAll(xs => xs.map(x => [x.dataset.injuryPlayer, x.closest('[data-injury-team]').dataset.injuryTeam, x.innerText]));
       const teams = new Set(hurt.map(p => p.team.team_id)).size;
       check('W1 the injury report lists every player not active (' + hurt.length + ' on ' + teams + ' teams), under his team, with his status and note, as players.get gives them; players.search gives the same latest update',

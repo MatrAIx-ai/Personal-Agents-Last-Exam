@@ -68,14 +68,18 @@ const lastDay = seasonId => {
 };
 const injurySeasons = [{from: '2024-10-01', end: lastDay('nba-2024-25'), camp: '2025-09-30'}, {from: '2025-09-30', end: lastDay('nba-2025-26'), camp: '2026-09-29'},
   {from: '2026-09-29', end: new Map(fixture.teams.map(t => [t.team_id, '2027-06-30'])), camp: null}];
-// A league's injury report: about 0.066 new injuries a team a day in season (times the team's own factor), at most five
-// players listed per team. The fixture's 80 named players stay healthy from 6 November 2026 (the scenario's premises), and
-// Corin Vale (pl-0233) never has an injury update (the browser test reads a player with none).
+// A league's injury report (the re-review of 2026-12-14 asked for a realistic one): about 0.051 new injuries a team a
+// day in season (times the team's own factor), each one spell that records only its status changes (at most three
+// updates), mostly multi-week and long absences, so the report stays full with few records. A team lists at most five
+// players at once, and four in 2026-27, the season with box scores, so no team's minutes swing beyond the realism rules.
+// The fixture's 80 named players stay healthy from 6 November 2026 (the scenario's premises), and Corin Vale (pl-0233)
+// never has an injury update (the browser test reads a player with none).
 const injuries = I.buildInjuries({seed: SEED + 3, players, seasons: injurySeasons,
   offSeason: [['2025-05-05', '2025-09-29', 5], ['2026-05-04', '2026-09-28', 5]],
   gameOn: (teamId, date) => gameDayStart.get(teamId + '|' + date) ?? null,
   protect: (pid, date) => pid === 'pl-0233' || (fixtureNames.has(pid) && date >= '2026-11-06'), fixed: fixture.injury_updates,
-  warmup: '2024-10-01', start: WINDOW[0], until: CLOCK, rate: 0.066, maxListed: 5, limit: 20,
+  warmup: '2024-10-01', start: WINDOW[0], until: CLOCK, rate: 0.051, maxListed: date => (date >= '2026-09-29' ? 4 : 5), limit: 16,
+  mix: [['day', 18], ['ill', 4], ['short', 25], ['multi', 37], ['long', 16]], spell: {nearing: 0.5, shortOut: 0.6, dayOut: 0.1},
   followed: new Set([...fixture.account.favorite_player_ids, ...noaFixture.account.favorite_player_ids])});
 const statusOf = I.statusFn(injuries);
 

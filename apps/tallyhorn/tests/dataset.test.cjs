@@ -115,8 +115,14 @@ test('dataset: realism passes for both accounts, and each rule fires on a delibe
   assert.ok(overLimit <= firsts.length);
   opened.injury_updates.filter(x => x.status === 'questionable').slice(0, overLimit).forEach((u, i) => {u.note = 'Sore left knee ' + firsts[i] + '; ' + seconds[i] + '.';});
   assert.ok(realism(opened, {clock: INES.clock}).some(p => p.rule === 'injury notes' && /the opening "sore left knee" starts \d+/.test(p.detail)));
-  // The notice rule also fires on a phrase of its own repeated across notices (the injury notes the notices show).
-  const noted = structuredClone(INES.seed);
+  // The notice rule also fires on a phrase of its own repeated across notices (the injury notes the notices show): one
+  // more injury notice than the rule allows (2% of the notices) shows the same note. Final-score notices are turned into
+  // injury notices for other updates when the dataset has too few.
+  const noted = structuredClone(INES.seed), noticeLimit = Math.max(2, Math.floor(noted.notices.length * LIMITS.note_clause_share));
+  const injuryNotices = noted.notices.filter(x => x.kind === 'injury');
+  const others = noted.injury_updates.filter(u => u.note && !injuryNotices.some(n => n.injury_update_id === u.injury_update_id)).slice(0, Math.max(0, noticeLimit + 1 - injuryNotices.length));
+  noted.notices.filter(x => x.kind === 'game_final').slice(0, others.length).forEach((n, i) => Object.assign(n, {kind: 'injury', game_id: null, rule_id: null, score: null,
+    period: null, clock: null, player_id: others[i].player_id, injury_update_id: others[i].injury_update_id}));
   for (const n of noted.notices.filter(x => x.kind === 'injury')) noted.injury_updates.find(u => u.injury_update_id === n.injury_update_id).note = 'Sore left knee in a scrimmage; trainers will decide.';
   assert.ok(realism(noted, {clock: INES.clock}).some(p => p.rule === 'notice text' && /" is in \d+ notices/.test(p.detail)));
   // The names rule fires on an invented stem in three channel names, on a cross-product of fantasy team names, and on two
