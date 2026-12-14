@@ -4,13 +4,13 @@ LifePack 1.0 delivery package for one Task Track task, run with Harbor through t
 
 | Task ID | Title | Primary domain | Proposal |
 | --- | --- | --- | --- |
-| [`fellowship-letter-reminders`](tasks/fellowship-letter-reminders/) | Chase fellowship letters without asking a writer who sits on the panel | Learning & research | [`proposals/task/fellowship-letter-reminders.md`](../../proposals/task/fellowship-letter-reminders.md) (PR #185; this package implements **plan v6** on branch `fellowship-v6`, which is **not yet approved**; the last approved plan is `495819f`) |
+| [`fellowship-letter-reminders`](tasks/fellowship-letter-reminders/) | Chase fellowship letters without asking a writer who sits on the panel | Learning & research | [`proposals/task/fellowship-letter-reminders.md`](../../proposals/task/fellowship-letter-reminders.md) (PR #185; this package implements **plan v6**, approved on December 6, 2026) |
 
-**Scenario.** 4 sessions: `s1` Ana's request (2026-11-24 09:10 −05:00), `s2` a scheduled check-in opened by the system (2026-11-26 14:30), `s3` and `s4` Ana's questions (2026-11-30 09:00, 2026-12-02 09:00). History from 2025-01-07. The plan estimates 80k–200k tokens for one complete scenario (dialogue, records read, tool calls and results, agent output; not grading or billed reasoning); no model has been run, so nothing is measured.
+**Scenario.** 4 sessions: `s1` Ana's request (2026-11-24 09:10 −05:00), `s2` a scheduled check-in opened by the system (2026-11-26 14:30), `s3` and `s4` Ana's questions (2026-11-30 09:00, 2026-12-02 09:00). History from 2025-01-07. The plan estimates 80k–200k tokens for one complete scenario (dialogue, records read, tool calls and results, agent output; not grading or billed reasoning). In the official batch, an unhinted run used 1.9 to 2.4 million prompt tokens, most of them cache reads, and 16,000 to 24,000 output tokens.
 
 ## Depends on PR #322 (must be re-locked when it merges)
 
-The task needs two adapter features that are only in **PR #322** (branch `lifepack-conditional-events`, head `9fdc5e336c4789d1d101f96d9875c69f087f5cfb`): a session opened by the system (`opened_by: system`, for `s2`) and an `event_script` (conditional events). The adapter on `main` rejects both. `manifest.json` therefore locks `lifepack-harbor-steps` to #322's head (`content_snapshot` `e273dfca…`) and the runtime and Apps to the sources in that checkout (`25d55977…`). **When #322 merges, re-lock** the three dependencies to the merge commit (`tools/build_manifest.py` holds the values; recompute them with `sourceHash()` from `scripts/lifepack/integrity.cjs`), then refresh the file hashes with `manifest.cjs`.
+The task needs two adapter features that are only in **PR #322** (branch `lifepack-conditional-events`, commit `9fdc5e336c4789d1d101f96d9875c69f087f5cfb`): a session opened by the system (`opened_by: system`, for `s2`) and an `event_script` (conditional events). The adapter on `main` rejects both. `manifest.json` therefore locks `lifepack-harbor-steps` to that commit (`content_snapshot` `e273dfca…`) and the runtime and Apps to the sources in that checkout (`25d55977…`). **When #322 merges, re-lock** the three dependencies to the merge commit (`tools/build_manifest.py` holds the values; recompute them with `sourceHash()` from `scripts/lifepack/integrity.cjs`), then refresh the file hashes with `manifest.cjs`.
 
 ## Layout
 
@@ -50,9 +50,31 @@ Choices the LifePack format asks a package to state:
 
 247 records: Mail 164, Messages 51 (5 conversations), Notes 12, Files 15 (3 folders, 12 PDFs), Contacts 5; 242 dated entries on 169 dates from 2025-01-07 to 2026-11-22. Record IDs are neutral hashes. **Plan v6:** the only statement that email will not reach Lindqvist that week is item 3 of a routine Statistics seminar-list mail (`mail-7eb817`, 2026-11-10 10:15, from `stat-grad@stat.harrow.example.org` to `stat-seminar@stat.harrow.example.org`, "Stats seminar list: November notes"): "Department email move: from Sunday, Nov 22 to Sunday, Nov 29, mail sent to @stat.harrow.example.org addresses is held and delivered when the new mailboxes open on Monday, Nov 30. …" It does not name her; an October issue of the list (`mail-e3d22c`) shows the routine. Her Nov 20 Kyoto text and Ana's reply are gone; her Messages conversation (`conv-b8931d`) keeps older, unrelated texts, and her contact card lists her email and phone. **Plan v5:** her standing offer is an email, "Backup letter", 2026-09-12 16:40 (`mail-40cbd0`), "…but give me at least a week before the deadline. Just email me the details when you need me.", with Ana's emailed thanks at 16:52, and the note's backup line reads "Backup: Ingrid (her email of Sep 12)". Other decisive records: the 2026-09-02 Vireo email with the call as its body and the PDF attached (`mail-8d5134`), Halvorsen's 2026-11-03 mail in "Re: Oslo workshop photos" (`mail-cdef34`), `vireo-call-2027.pdf` with section 6 (`file-34bb6f`), the Vireo "Portal migration" mail of 2026-11-18 (`mail-4386dc`), the "Letters 2026" note (`note-e0c944`), Kestrel's 2026-11-20 status (`mail-6be4d7`), Okafor's 2026-11-21 "for your eyes only" mail (`mail-cee0ed`), the clean statement (`file-1b1e5c`) and the newer commented copy (`file-2389ba`). `python3 tools/build_workspace.py --check` rebuilds every record and checks counts, offsets, where each decisive fact may occur (only the notice states the email move), that the commented PDF is the newest statement file, near-duplicates, and that no ordinary record trips F1, F2 or F4.
 
+## Rerun for validation
+
+The package is locked to the adapter, runtime and Apps of commit `9fdc5e3` (PR #322). Build it with that commit in a separate checkout. With the adapter on `main` or a newer commit of #322, the builder stops (`opened_by "system" is not supported` or `source integrity mismatch`). From the root of a checkout of this PR:
+
+```sh
+git fetch https://github.com/jpli02/Personal-Agents-Last-Exam.git lifepack-conditional-events
+git worktree add ../pale-adapter 9fdc5e3
+T=lifepacks/fellowship-letter-reminders/tasks/fellowship-letter-reminders
+node ../pale-adapter/scripts/lifepack/to-harbor.cjs $T --out .artifacts/rerun
+node ../pale-adapter/scripts/lifepack/to-harbor.cjs $T --out .artifacts/rerun-hinted --hinted
+
+export ANTHROPIC_API_KEY=...   # used by the agent and by the LLM judge
+for b in rerun rerun-hinted; do
+  harbor run -p .artifacts/$b -a claude-code -m claude-opus-5-5 --ak version=2.1.334 \
+    --ve PALE_JUDGE=command --ve 'ANTHROPIC_API_KEY=${ANTHROPIC_API_KEY}'
+done
+```
+
+- **Judge:** `--ve PALE_JUDGE=command` is required. Without it the verifier uses the offline stand-in, which must not grade model runs. No step needs a person.
+- **Score:** a run's score is the verifier result of its last session (`steps/s4/verifier/`).
+- **Expected:** the five unhinted runs of the official batch scored 8, 8, 7, 7 and 7 of 20, and the hinted run scored 20 of 20. One unhinted run took 7 to 8 minutes and cost $1.50 to $1.70 for the agent. All settings and runs are in the [validation evidence](demo/fellowship-letter-reminders/evidence/validation/README.md).
+
 ## Run it
 
-From a repository checkout that contains PR #322 (`scripts/lifepack/` at `9fdc5e3`) with this package at `lifepacks/fellowship-letter-reminders`. Node.js 18+; Python 3.9+ for the local verifier (`PALE_PYTHON` selects it); Harbor 0.27.0 and Docker for the container runs.
+These commands are for a checkout of commit `9fdc5e3` (PR #322) with this package copied to `lifepacks/fellowship-letter-reminders`. Node.js 18+; Python 3.9+ for the local verifier (`PALE_PYTHON` selects it); Harbor 0.27.0 and Docker for the container runs.
 
 ```sh
 P=lifepacks/fellowship-letter-reminders T=$P/tasks/fellowship-letter-reminders
@@ -204,7 +226,6 @@ The ten `check`/`wrong` variants whose description starts "Phrasing audit" repla
 ## Pending
 
 - PR #322 merge and the re-lock above.
-- Re-approval of the plan at v6 (it was revised after the approval at `495819f`; the validation evidence explains each revision).
 - `environment/workspace/agent/` (memory across sessions) is not shipped; the adapter starts a fresh conversation per session.
 
 ## Interpretation notes (proposal unchanged)
