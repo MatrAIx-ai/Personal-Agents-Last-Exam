@@ -1274,3 +1274,24 @@ test('a real film\'s first genre is the main genre its Wikipedia lead names, and
     assert.deepEqual(noGenre.sort(), ['Dead Poets Society', 'Fight Club']);
   }
 });
+
+test('a series\' genres are the kinds of story TVmaze lists; a setting or subject tag adds none (re-review of 2026-12-14)', () => {
+  // TVmaze's Medical, Legal, Sports, Music and Food tags say where a series is set or what it is about, not what kind of
+  // story it is: a medical series can be a sitcom. data/real/series.json keeps TVmaze's own list in genres_from.
+  const KINDS = {Drama: 'Drama', Comedy: 'Comedy', Action: 'Action', Crime: 'Crime', 'Science-Fiction': 'Science fiction', Thriller: 'Thriller',
+    Horror: 'Horror', Romance: 'Romance', Fantasy: 'Fantasy', Family: 'Family', Mystery: 'Mystery', Adventure: 'Adventure', Western: 'Western', War: 'War',
+    History: 'History', Children: 'Family', Espionage: 'Thriller', Supernatural: 'Fantasy'};
+  const wrong = [];
+  for (const s of require('../data/real/series.json').series) {
+    const expected = [...(s.genres_from.type === 'Animation' ? ['Animation'] : []), ...new Set(s.genres_from.tvmaze.map(g => KINDS[g]).filter(Boolean))];
+    if (JSON.stringify(s.genres) !== JSON.stringify(expected.length ? expected : ['Drama'])) wrong.push(s.name + ': ' + s.genres.join(', ') + ' from ' + s.genres_from.tvmaze.join(', '));
+  }
+  assert.deepEqual(wrong, []);
+  for (const data of [seed, require('../data/evaluation/seed.json')]) {
+    const series = name => data.titles.find(t => t.kind === 'series' && t.name === name);
+    // The re-review's examples: a sitcom set in a hospital, and a series about a rock-star vampire.
+    assert.deepEqual(series('St. Denis Medical').genres, ['Comedy'], 'St. Denis Medical is a comedy, not a drama');
+    assert.ok(!series('Anne Rice\'s The Vampire Lestat').genres.includes('Musical'), 'The Vampire Lestat is not a musical');
+    assert.deepEqual(data.titles.filter(t => t.kind === 'series' && t.genres.includes('Musical')).map(t => t.name), [], 'no series is a musical');
+  }
+});

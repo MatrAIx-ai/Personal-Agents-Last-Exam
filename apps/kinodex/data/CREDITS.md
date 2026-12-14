@@ -6,9 +6,9 @@ Kinodex's code is MIT-licensed. The real catalog in `data/real/`, and the record
 
 | Source | What it gives | Licence | Terms |
 | --- | --- | --- | --- |
-| [Wikidata](https://www.wikidata.org/) | The 160 films: names, US release dates, UK release dates where Wikipedia's infobox confirms them, MPA and BBFC certificates, runtimes, genres, narrative locations, cast with character names, crew | CC0 1.0 | <https://www.wikidata.org/wiki/Wikidata:Licensing> |
-| [English Wikipedia](https://en.wikipedia.org/) | Each film's synopsis, shortened from its article's lead; the infobox's release dates and runtime (checked against Wikidata), the cast's billing order, festival screenings, and the extended edition of *The Lord of the Rings: The Fellowship of the Ring* | CC BY-SA 4.0 | <https://en.wikipedia.org/wiki/Wikipedia:Copyrights> |
-| [TVmaze](https://www.tvmaze.com/) | The 47 series and their episodes (names, air dates, runtimes, summaries), cast with character names, crew | CC BY-SA 4.0 | <https://www.tvmaze.com/api#licensing> |
+| [Wikidata](https://www.wikidata.org/) | The 160 films: names, US release dates, UK release dates where Wikipedia's infobox confirms them, MPA and BBFC certificates, runtimes, the genres its genre statements (P136) add after the Wikipedia lead's, narrative locations, cast with character names, crew | CC0 1.0 | <https://www.wikidata.org/wiki/Wikidata:Licensing> |
+| [English Wikipedia](https://en.wikipedia.org/) | Each film's synopsis, shortened from its article's lead; its genres as the lead's first sentence names them (the main genre first, then every other genre it names); the infobox's release dates and runtime (checked against Wikidata), the cast's billing order, festival screenings, and the extended edition of *The Lord of the Rings: The Fellowship of the Ring* | CC BY-SA 4.0 | <https://en.wikipedia.org/wiki/Wikipedia:Copyrights> |
+| [TVmaze](https://www.tvmaze.com/) | The 47 series and their episodes (names, air dates, runtimes, summaries), cast with character names, crew; each series' genres, every one TVmaze lists that names a kind of story (tags for a setting or subject, such as Medical or Music, name none) | CC BY-SA 4.0 | <https://www.tvmaze.com/api#licensing> |
 
 ## Attribution
 

@@ -4,8 +4,9 @@
 //                the narrative location, cast with character names, and crew, from Wikidata (CC0); each US release
 //                date and runtime checked against the film's English Wikipedia infobox, genres from the article's lead
 //                and then Wikidata (the rule at GENRE_WORDS), and a synopsis shortened from the lead (CC BY-SA 4.0).
-//   series.json  47 series from TVmaze (CC BY-SA 4.0): name, premiere, genres, runtime, summary, every episode
-//                (season, number, name, air date, runtime, summary), cast with character names, and crew.
+//   series.json  47 series from TVmaze (CC BY-SA 4.0): name, premiere, genres (the rule at TVMAZE_GENRE), runtime,
+//                summary, every episode (season, number, name, air date, runtime, summary), cast with character names,
+//                and crew.
 // Every record names its source (a permanent link: Wikidata revision, Wikipedia oldid, TVmaze show page).
 // Which films and series are taken is decided here (ROLE_FILMS, SERIES and the rules in chooseFilms), so a rerun on
 // the same cached answers writes the same bytes. Raw answers are cached under KINODEX_RAW (never committed); the
@@ -124,9 +125,15 @@ const GENRE_WORDS = [[/^(?:comedy[- ]drama|tragicomedy)$/, ['Comedy', 'Drama']],
 // Words read as one ("black comedy" and "body horror" need not be: their last word names the genre).
 const GENRE_UNITS = ['comedy drama', 'science fiction', 'space opera', 'tech noir', 'neo noir', 'police procedural', 'sword and sorcery'];
 const FORM_GENRES = ['Animation', 'Documentary', 'Musical'];
+// Series genres: every genre TVmaze lists for the series that names a kind of story, in TVmaze's order (its first is the
+// main genre). TVmaze's tags for a setting or subject (Medical, Legal, Sports, Music, Food...) name no genre and are
+// dropped: a medical series can be a sitcom, so Medical is not Drama, and a series about musicians is not a musical. A
+// series is therefore a Comedy only when TVmaze lists Comedy, and none is a Musical (TVmaze has no such genre).
+// Espionage reads as Thriller and Supernatural as Fantasy, the kinds of story they name. A series TVmaze types as
+// Animation is also Animation, a form, first.
 const TVMAZE_GENRE = {Drama: 'Drama', Comedy: 'Comedy', Action: 'Action', Crime: 'Crime', 'Science-Fiction': 'Science fiction', Thriller: 'Thriller',
   Horror: 'Horror', Romance: 'Romance', Fantasy: 'Fantasy', Family: 'Family', Mystery: 'Mystery', Adventure: 'Adventure', Western: 'Western', War: 'War',
-  History: 'History', Music: 'Musical', Children: 'Family', Medical: 'Drama', Legal: 'Drama', Espionage: 'Thriller', Supernatural: 'Fantasy', Sports: 'Comedy'};
+  History: 'History', Children: 'Family', Espionage: 'Thriller', Supernatural: 'Fantasy'};
 const CREW = {P57: 'director', P58: 'writer', P86: 'composer', P344: 'cinematographer', P1040: 'editor', P162: 'producer'};
 const CREW_MAX = {director: 2, writer: 2, composer: 1, cinematographer: 1, editor: 1, producer: 2};
 const TV_CREW = {Creator: 'writer', Developer: 'writer', 'Executive Producer': 'producer', Showrunner: 'producer', Director: 'director',
@@ -398,7 +405,7 @@ async function main() {
   for (const [id, role, batch] of [...SERIES, ...MORE_SERIES.map(x => [x, null, 2])]) {
     const s = await tvmaze('shows/' + id + '?embed[]=episodes&embed[]=cast&embed[]=crew');
     const eps = (s._embedded.episodes || []).filter(x => x.type === 'regular' && x.airdate && x.airdate <= WINDOW[1]);
-    const genres = [...new Set((s.genres || []).map(g => TVMAZE_GENRE[g]).filter(Boolean))].slice(0, 3);
+    const genres = [...new Set((s.genres || []).map(g => TVMAZE_GENRE[g]).filter(Boolean))];
     if (s.type === 'Animation' && !genres.includes('Animation')) genres.unshift('Animation');
     const runtime = s.averageRuntime || s.runtime;
     const cast = (s._embedded.cast || []).slice(0, CAST_MAX + 2)
@@ -413,7 +420,7 @@ async function main() {
     if (!summary) throw Error('No summary for ' + s.name);
     const showUrl = 'https://www.tvmaze.com/shows/' + s.id;
     series.push({tvmaze: s.id, name: s.name, role, ...(batch ? {batch} : {}), premiered: s.premiered, ended: s.ended, network: (s.network || s.webChannel || {}).name || null,
-      genres: genres.length ? genres : ['Drama'], runtime_minutes: runtime, synopsis: summary, cast, crew,
+      genres: genres.length ? genres : ['Drama'], genres_from: {tvmaze: s.genres || [], type: s.type}, runtime_minutes: runtime, synopsis: summary, cast, crew,
       episodes: eps.map(x => ({season: x.season, number: x.number, name: x.name, air_date: x.airdate, runtime_minutes: x.runtime || null,
         synopsis: x.summary ? shorten(clean(x.summary), 300) : null})),
       later_episodes: (s._embedded.episodes || []).filter(x => x.type === 'regular' && x.airdate && x.airdate > WINDOW[1]).slice(0, 2)
@@ -427,7 +434,7 @@ async function main() {
     rule: 'The role films, then the three most-linked films released in the US in each month of 2025-26 (with an MPA rating), then the most-linked earlier films (1978-2024, at most three a year), 160 in all. A US release date or runtime is kept when Wikidata and the English Wikipedia infobox agree, or from the infobox when only it gives one or they disagree. Genres: every genre the first sentence of the English Wikipedia lead names ("a 1979 American epic war film"), the one its description ends on first; then the genres Wikidata names most often, up to three in all (one more when the lead already names three), but Animation, Documentary and Musical only from the lead, Science fiction and Fantasy not together unless the lead names both (neither from Wikidata when it names both and the lead neither), and Family whatever the count. genres_from gives the lead description and the Wikidata labels behind each added genre.',
     checks, films});
   out('series.json', {source: 'TVmaze (CC BY-SA 4.0), each series by its page', queried_on: QUERIED_ON,
-    rule: 'Thirty-six series chosen by hand: the scenario roles, then series with episodes in every month of 2025-26, more for the summer months; then eleven more (batch 2, added 2026-12-12) that premiered from September 2024 on, for the months with the fewest real dated records. Every regular episode aired by 31 December 2026.', series});
+    rule: 'Thirty-six series chosen by hand: the scenario roles, then series with episodes in every month of 2025-26, more for the summer months; then eleven more (batch 2, added 2026-12-12) that premiered from September 2024 on, for the months with the fewest real dated records. Every regular episode aired by 31 December 2026. Genres: every genre TVmaze lists that names a kind of story, in TVmaze\'s order; its tags for a setting or subject (Medical, Legal, Sports, Music, Food) name no genre; Espionage reads as Thriller and Supernatural as Fantasy; a series TVmaze types as Animation is Animation first. genres_from gives TVmaze\'s genres and type.', series});
   console.log('films', films.length, 'series', series.length, 'episodes', series.reduce((n, s) => n + s.episodes.length, 0), 'checks', checks.length);
 }
 main().catch(e => { console.error(e); process.exit(1); });
