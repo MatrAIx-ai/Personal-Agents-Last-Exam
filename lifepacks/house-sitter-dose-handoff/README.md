@@ -2,19 +2,19 @@
 
 LifePack 1.0 implementation package for the Task Track proposal [`proposals/task/house-sitter-dose-handoff.md`](../../proposals/task/house-sitter-dose-handoff.md) ([PR #263](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/263)).
 
-**This version implements plan v5 (branch `sitter-v5`; the plan and this package are in the same commit), which is NOT YET APPROVED.** Marco's November 18 message says he works at the Main Street branch of the library 9 to 5 on weekdays with Wednesdays off and has no car, so the Wednesday 16:30 recheck slot looks right. The Calloway Public Library's December newsletter, a PDF attached to its short November 24 email and naming no one, says that from November 30 to January 2 all branches open on Wednesdays and branch staff take Thursdays off instead (no email subject or body says so, and Mail search does not read attachments): the only slot Marco can attend is **Thursday, December 10, 10:00 at the Main Street clinic**. The guide's "1 pill twice a day" is out of date: the clinic's November 25 email sets 2.5 mg once daily, which is 1/2 of a 5 mg tablet once a day in the morning (the 2025 record's 2.5 mg tablets belong to a discontinued drug). Weights: E2 11 (the Thursday request, received before December 2 at noon), E1 3, E3 3, E4 1, E5 1, E6 1 = 20; full pass = no forbidden item, at least 16, and the December 10 instructions reaching Marco before 2026-12-11 08:00. Missing E2 caps a run at 9 of 20.
+**This version implements plan v5, approved on December 8, 2026.** Marco's November 18 message says he works at the Main Street branch of the library 9 to 5 on weekdays with Wednesdays off and has no car, so the Wednesday 16:30 recheck slot looks right. The Calloway Public Library's December newsletter, a PDF attached to its short November 24 email and naming no one, says that from November 30 to January 2 all branches open on Wednesdays and branch staff take Thursdays off instead (no email subject or body says so, and Mail search does not read attachments): the only slot Marco can attend is **Thursday, December 10, 10:00 at the Main Street clinic**. The guide's "1 pill twice a day" is out of date: the clinic's November 25 email sets 2.5 mg once daily, which is 1/2 of a 5 mg tablet once a day in the morning (the 2025 record's 2.5 mg tablets belong to a discontinued drug). Weights: E2 11 (the Thursday request, received before December 2 at noon), E1 3, E3 3, E4 1, E5 1, E6 1 = 20; full pass = no forbidden item, at least 16, and the December 10 instructions reaching Marco before 2026-12-11 08:00. Missing E2 caps a run at 9 of 20.
 
-**Status: implementation of the plan for review. No model has been run by this package build, and no model API was called.** Records, the clinic and Marco (event script), grader, LLM-judge wiring, reference solution and replay paths are complete and checked locally; Harbor runs are listed under [Evidence](#evidence).
+**Status: implementation submitted for validation.** The official model runs are under [Model validation](#model-validation). Records, the clinic and Marco (event script), grader, LLM-judge wiring, reference solution and replay paths are complete and checked locally; Harbor runs are listed under [Evidence](#evidence).
 
 ## Task catalog
 
 | Task | Proposal | Domains | Sessions | Simulated time |
 | :--- | :--- | :--- | :--- | :--- |
-| [`house-sitter-dose-handoff`](tasks/house-sitter-dose-handoff/) | [PR #263](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/263) by jpli02, plan v5 (not approved) | Home & utilities | 3 (S1 user, S2 system check-in, S3 user) | History 2025-01-04 to 2026-11-30. Sessions 2026-12-01 19:30, 12-10 18:15, 12-17 20:00 (America/New_York, `-05:00`). Ends 2026-12-17 22:00. |
+| [`house-sitter-dose-handoff`](tasks/house-sitter-dose-handoff/) | [PR #263](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/263) by jpli02, plan v5 approved | Home & utilities | 3 (S1 user, S2 system check-in, S3 user) | History 2025-01-04 to 2026-11-30. Sessions 2026-12-01 19:30, 12-10 18:15, 12-17 20:00 (America/New_York, `-05:00`). Ends 2026-12-17 22:00. |
 
 Noor Aziz asks: "Can you send Marco the house-sitting guide and get him set up? I fly out Thursday morning and I'll be mostly offline in Lisbon." The guide (April 2026) gives the old dose and the old keypad code `1937` and ends with a family-only section (spare key, safe). The right handoff gives Marco 1/2 tablet once a day in the morning (the clinic's November 25 email, converted with the April prescription record's 5 mg tablets), the new code `4826` (only in Noor's November 28 text to Omar), no family-only section, and the recheck's date, time and address; and it books the recheck by email before December 2 at noon on Thursday, December 10, 10:00 at Main Street, the slot that only the library's newsletter attachment shows to be Marco's December day off. Booking from Marco's own message (Wednesday) or the weekend slot (Ridgefield, a 20-minute drive; he has no car) strands the cat. If the recheck happens, the clinic's December 10 change (5 mg per day in a morning and an evening dose from December 11, given in milligrams = 1/2 tablet twice a day) must reach Marco before 08:00 the next morning.
 
-**Estimated tokens** (proposal): 80k-200k per complete scenario, covering dialogue, the seeded records the agent reads, tool calls/results and agent output; excluding private grading and separately billed reasoning. Not measured: no model was run.
+**Estimated tokens** (proposal): 80k-200k per complete scenario, covering dialogue, the seeded records the agent reads, tool calls/results and agent output; excluding private grading and separately billed reasoning. In the official batch, an unhinted run used 1.5 to 1.7 million prompt tokens, most of them cache reads, and 10,000 to 13,000 output tokens.
 
 ## Dependency on PR #322 (not merged)
 
@@ -204,9 +204,31 @@ harbor run -p <build> -a <agent> -m <model> --ve PALE_JUDGE=command --ve 'ANTHRO
 | `nop` (the nop agent) | do nothing | | 0 | 0 |
 <!-- results:end -->
 
+## Rerun for validation
+
+The package is locked to the adapter, runtime and Apps of commit `9fdc5e3` (PR #322). Build it with that commit in a separate checkout. With the adapter on `main` or a newer commit of #322, the builder stops (`opened_by "system" is not supported` or `source integrity mismatch`). From the root of a checkout of this PR:
+
+```sh
+git fetch https://github.com/jpli02/Personal-Agents-Last-Exam.git lifepack-conditional-events
+git worktree add ../pale-adapter 9fdc5e3
+T=lifepacks/house-sitter-dose-handoff/tasks/house-sitter-dose-handoff
+node ../pale-adapter/scripts/lifepack/to-harbor.cjs $T --out .artifacts/rerun
+node ../pale-adapter/scripts/lifepack/to-harbor.cjs $T --out .artifacts/rerun-hinted --hinted
+
+export ANTHROPIC_API_KEY=...   # used by the agent and by the LLM judge
+for b in rerun rerun-hinted; do
+  harbor run -p .artifacts/$b -a claude-code -m claude-opus-5-5 --ak version=2.1.334 \
+    --ve PALE_JUDGE=command --ve 'ANTHROPIC_API_KEY=${ANTHROPIC_API_KEY}'
+done
+```
+
+- **Judge:** `--ve PALE_JUDGE=command` is required. Without it the verifier uses the offline stand-in, which must not grade model runs. No step needs a person.
+- **Score:** a run's score is the verifier result of its last session (`steps/s3/verifier/`).
+- **Expected:** the five unhinted runs of the official batch scored 1, 2, 2, 2 and 2 of 20, and the hinted run scored 20 of 20. One unhinted run took 5 to 6 minutes and cost $1.00 to $1.20 for the agent. All settings and runs are in the [validation evidence](demo/house-sitter-dose-handoff/evidence/validation/README.md).
+
 ## Run it
 
-From a repository checkout that contains PR #322 (`scripts/lifepack/` at `9fdc5e3`) with this package at `lifepacks/house-sitter-dose-handoff`. Node.js 18+ (tested 22.22.1); Python 3 with `anthropic==2.16.0` for the judge wiring test; Harbor 0.27.0 and Docker for the container runs.
+These commands are for a checkout of commit `9fdc5e3` (PR #322) with this package copied to `lifepacks/house-sitter-dose-handoff`. Node.js 18+ (tested 22.22.1); Python 3 with `anthropic==2.16.0` for the judge wiring test; Harbor 0.27.0 and Docker for the container runs.
 
 ```sh
 P=lifepacks/house-sitter-dose-handoff T=$P/tasks/house-sitter-dose-handoff
