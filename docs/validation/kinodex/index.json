@@ -579,5 +579,237 @@
       "a monthly majority of real records (17 of 24 months have more synthetic dated records)",
       "posters, stills or frames of videos"
     ]
+  },
+  "revision_2026_12_14": {
+    "note": "Film genres, in answer to the re-review of 2471df02 (package b92f537c; issuecomment-7690529450, 2026-12-14), whose one must-fix was the genre mapping. The top-level package fields and the earlier blocks describe earlier packages; revision_2026_12_12 describes b92f537c and is historical where this block gives new figures. This block describes package 6cd8e98b. Only Node 22 was run.",
+    "app_package_commit": "6cd8e98b54f6a357d2db3d68b8eba1a0798e7c8d",
+    "app_package_sha256": "c42c4b44327cf595469911b5f953df27055a3dbe76896dbef74c8344d8b5cf5d",
+    "app_package_git_tree": "bebdca665ed16fad0acd6b7655dea44ad45099c6",
+    "app_package_bytes": 19620215,
+    "app_package_files": 324,
+    "package_hash_agrees_in": [
+      "public-runtime.node22.json",
+      "mcp-walkthrough.node22.json",
+      "dataset-demo.node22.json",
+      "evidence/report.json"
+    ],
+    "tested_node": "v22.23.5",
+    "browser": "Google Chrome 158.0.8127.108 (Playwright 1.56.1, --channel chrome)",
+    "genre_rule": "Every genre the first sentence of the film's English Wikipedia lead names, the one its description ends on first; then the genres Wikidata P136 names most often (preferred rank first; none of the 160 films has one; ties in statement order) up to three in all, one more when the lead names three; Animation, Documentary and Musical only from the lead; Science fiction and Fantasy together only when the lead names both (neither from Wikidata when it names both and the lead neither); Family whatever the count; a lead naming no genre takes Wikidata's most-named genre first (2 films). Evidence per film in data/real/films.json genres_from.",
+    "films_changed": {
+      "of": 160,
+      "genres_changed": 123,
+      "set_changed": 86,
+      "order_only": 37,
+      "first_genre_changed": 93,
+      "synopses_corrected": 1
+    },
+    "reviewer_examples": {
+      "Apocalypse Now": {
+        "before": [
+          "Horror",
+          "Thriller",
+          "Action"
+        ],
+        "after": [
+          "War",
+          "Drama",
+          "Thriller"
+        ]
+      },
+      "Avatar": {
+        "before": [
+          "Animation",
+          "Science fiction",
+          "Action"
+        ],
+        "after": [
+          "Science fiction",
+          "Action",
+          "Adventure"
+        ]
+      },
+      "Paddington in Peru": {
+        "before": [
+          "Animation",
+          "Action",
+          "Adventure"
+        ],
+        "after": [
+          "Comedy",
+          "Adventure",
+          "Family"
+        ]
+      },
+      "Alien": {
+        "before": [
+          "Science fiction",
+          "Horror",
+          "Fantasy"
+        ],
+        "after": [
+          "Horror",
+          "Science fiction",
+          "Thriller"
+        ]
+      },
+      "The Terminator": {
+        "before": [
+          "Science fiction",
+          "Horror",
+          "Fantasy"
+        ],
+        "after": [
+          "Action",
+          "Science fiction",
+          "Thriller"
+        ]
+      }
+    },
+    "genre_counts": {
+      "War": [
+        4,
+        6
+      ],
+      "Animation": [
+        4,
+        0
+      ],
+      "Fantasy": [
+        56,
+        25
+      ],
+      "Musical": [
+        7,
+        5
+      ]
+    },
+    "named_exception": "Inglourious Basterds: the lead calls it a black comedy film; Wikidata names drama 5 times, history 3, war 2; it is Comedy, Drama, History",
+    "series_genres_changed": false,
+    "regenerated": {
+      "guides_fixture": {
+        "titles_changed": 123,
+        "of": 207,
+        "versions_changed": 134,
+        "versions": 267,
+        "versions_with_a_severity_change": 119
+      },
+      "guides_evaluation": {
+        "titles_changed": 140,
+        "of": 207,
+        "versions_changed": 157,
+        "versions": 290,
+        "versions_with_a_severity_change": 135
+      },
+      "offers_fixture": [
+        1377,
+        1380
+      ],
+      "offers_evaluation": [
+        1601,
+        1604
+      ],
+      "evaluation_public_reviews_changed": 46,
+      "why_other_records_moved": "the generator draws guide severities from its main random stream, so records drawn after them (offers, reviews, Dana's lists, alerts, corrections and notices) moved; the fixture's alerts and the scenario titles' fixture offers (except The Gilded Age's and Only Murders in the Building's, whose parts are their seasons) are unchanged"
+    },
+    "real_share": {
+      "all_records": 8929,
+      "real": 6449,
+      "mixed": 47,
+      "synthetic": 2433,
+      "real_or_mixed_share": 0.728,
+      "dated_counted": 2690,
+      "dated_real": 1011,
+      "dated_mixed": 93,
+      "dated_real_or_mixed_share": 0.41,
+      "months_with_more_synthetic": 17,
+      "before": {
+        "all_records": 8925,
+        "dated_counted": 2688,
+        "dated_real_or_mixed_share": 0.411
+      }
+    },
+    "checks": {
+      "business_tests": {
+        "tests": 48,
+        "pass": 48,
+        "fail": 0,
+        "also_in_git_archive": true,
+        "new": "a real film's first genre is the main genre its Wikipedia lead names, and it has none the lead rules out (re-review of 2026-12-14)"
+      },
+      "generators_and_importer_reproduce_committed_files": true,
+      "public_app_verifier": 52,
+      "mcp_walkthrough": {
+        "checks": 119,
+        "calls": 198
+      },
+      "dataset_demo": {
+        "checks": 36,
+        "load_request_bytes": 1925328
+      },
+      "coverage": {
+        "distinct_dates": 676,
+        "months": 24
+      },
+      "realism": {
+        "passed": true,
+        "real_catalog_differences": 0
+      },
+      "pictures": {
+        "photographs": 207,
+        "person_portraits": 183,
+        "unchanged": true
+      },
+      "browser": {
+        "checks": 274,
+        "steps": 112,
+        "sequences": 22,
+        "started_at": "2026-12-14T08:10:16Z",
+        "finished_at": "2026-12-14T08:17:49Z",
+        "tree_clean": true
+      },
+      "layout_desktop_1360x900": {
+        "pairs": 14,
+        "average": 0.57,
+        "kinodex_side_measured_at": "2026-12-14T07:57Z",
+        "facts_changed": [
+          "guide",
+          "list",
+          "reviews"
+        ],
+        "scores_changed_to_two_places": 0,
+        "qualitative": [
+          "list",
+          "watchlist"
+        ],
+        "average_without_qualitative": 0.54,
+        "qualitative_rule": "a pair is qualitative when its two sides show different data and that difference, not the layout, explains its lowest-agreeing scored rows (the rows below 50%, or the lowest row when none is); kept in the average with the label (the rule of Wirewalk, PR #209)"
+      },
+      "seed_compact_bytes": {
+        "fixture": 1787495,
+        "ines": 1728585,
+        "evaluation": 1912080,
+        "limit_tested": 1950000
+      }
+    },
+    "reports_rerun": [
+      "public-runtime.node22.json",
+      "mcp-walkthrough.node22.json",
+      "dataset-demo.node22.json",
+      "coverage.json",
+      "evidence/README.md",
+      "evidence/report.json"
+    ],
+    "not_rerun": [
+      "Node 18 reports",
+      "base-runtime.json",
+      "reference-suite.node*.json",
+      "the CI job command",
+      "a local merge with current main"
+    ],
+    "not_claimed": [
+      "genres that match IMDb's or Letterboxd's: they are what the stored Wikipedia lead and Wikidata say, under the rule",
+      "War for Inglourious Basterds"
+    ]
   }
 }

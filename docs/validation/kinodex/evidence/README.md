@@ -1,20 +1,20 @@
 # Kinodex web page: GUI evidence
 
-Kinodex's approved delivery was MCP only. The web page was added because a track reviewer recorded on #217 that "A GUI or website is required of every Environment in this track" ([comment](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/217#issuecomment-7264763096)), and the reviewer of [#226](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/226) has since reviewed it against the GUI standard (2026-12-02 and 2026-12-09). This index describes the run of 2026-12-13 on package `b92f537`, with the real catalog. This index follows [`docs/submission-evidence.md` §1](../../../submission-evidence.md#1-gui-reference-implementation-and-workflow-sequence): the reference products, the implemented pages, an ordered sequence for each approved workflow and example request and for the stale, lost-response, not-found, empty, read-only and small-screen cases, and the test that produced each step. The page and its use are described in the App README's [Web page](../../../../apps/kinodex/README.md#web-page) section. After the re-review of 2026-11-30 the page shows every time in the account's time zone, shows no internal IDs, draws posters, and lays out the watchlist, list page and log form after signed-in Letterboxd captures; sequence T1 and a scan of every step's page check the first two.
+Kinodex's approved delivery was MCP only. The web page was added because a track reviewer recorded on #217 that "A GUI or website is required of every Environment in this track" ([comment](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/217#issuecomment-7264763096)), and the reviewer of [#226](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/226) has since reviewed it against the GUI standard (2026-12-02 and 2026-12-09). This index describes the run of 2026-12-14 on package `6cd8e98`, with the real catalog and the film genres revised after the re-review of 2026-12-14 (the run of 2026-12-13 on package `b92f537` is in the history of this file). This index follows [`docs/submission-evidence.md` §1](../../../submission-evidence.md#1-gui-reference-implementation-and-workflow-sequence): the reference products, the implemented pages, an ordered sequence for each approved workflow and example request and for the stale, lost-response, not-found, empty, read-only and small-screen cases, and the test that produced each step. The page and its use are described in the App README's [Web page](../../../../apps/kinodex/README.md#web-page) section. After the re-review of 2026-11-30 the page shows every time in the account's time zone, shows no internal IDs, draws posters, and lays out the watchlist, list page and log form after signed-in Letterboxd captures; sequence T1 and a scan of every step's page check the first two.
 
 ## Implementation under test
 
 | Item | Value |
 | --- | --- |
-| App package commit | `b92f537c5a4a8ac993c1d1f0d5183c056b7cc6dc` (tree clean: yes) |
-| Package SHA-256 | `587684ebbf49510562d72cf8df59bd23e5d12d0b70df04d90797331d12b5f9f0` |
+| App package commit | `6cd8e98b54f6a357d2db3d68b8eba1a0798e7c8d` (tree clean: yes) |
+| Package SHA-256 | `c42c4b44327cf595469911b5f953df27055a3dbe76896dbef74c8344d8b5cf5d` |
 | Host | `runtime/web/server.cjs` of the public runtime (unchanged) |
 | Browser | Installed Google Chrome 158.0.8127.108 (`--channel chrome`), driven by Playwright 1.56.1 on Node v22.23.5 |
 | Viewports | Desktop 1360×900; phone 390×844 |
 | Browser time zone | `Asia/Kolkata`, so that a time shown in the browser's zone instead of the account's (America/Los_Angeles for Dana, Europe/London for Ines) would show |
 | Data and clock | The evaluation dataset (`apps/kinodex/data/evaluation/`: a real catalog from Wikidata, Wikipedia and TVmaze, with synthetic offers, guides, reviews and account records), loaded through Infra `env.load_seed` by `apps/kinodex/examples/web.cjs`; Dana Marsh's account (`kinodex-dana`, US, Brightreel and Northcast). Ines Calloway's account (`examples/task-data/`, UK) for W13. Clock 2026-12-01 09:00 −08:00, moved by Infra where a step says so |
 | Runs | `browser-kinodex-a` (sandbox), `browser-kinodex-early` (sandbox), `browser-kinodex-read-only` (scenario), `browser-kinodex-ines` (sandbox), `browser-kinodex-region` (sandbox); one account instance each |
-| When | 2026-12-13 04:54:16 to 2026-12-13 05:01:09 UTC |
+| When | 2026-12-14 08:10:16 to 2026-12-14 08:17:49 UTC |
 | Result | PASS: 274 checks over 112 steps in 22 sequences ([report.json](report.json)); no console error or warning beyond the two the test provokes on purpose (a lost response in S2, a refused write in S4), no failed file, 112 pages read for IDs, UTC and zone-less times with none found |
 
 The titles that play the approved workflows' parts are real: the steps name them (for example *Harry Potter and the Philosopher's Stone* plays *Lantern Hill*, *The Pitt* plays *Harbor Lights*, *The Fellowship of the Ring* plays *Salt Year*); the package README's "Real data" table maps every part.
@@ -172,8 +172,8 @@ Compare [reference-w3-07](reference-w3-07.jpg) and [reference-w3-08](reference-w
 | 2 | Click "Start a new list": name "Trip films, November 2026", a description, Private; find and add The Lord of the Rings: The Fellowship of the Ring, Reminders of Him and Detective Pikachu. | The editor lists the three titles in the order added; nothing saved yet. | Editor: 1 The Lord of the Rings: The Fellowship of the Ring; 2 Reminders of Him; 3 Detective Pikachu | [w7-02](w7-02.png) |
 | 3 | Click "Create list". | The list is created with the three titles in that order. | List “Trip films, November 2026” created. list-9: The Lord of the Rings: The Fellowship of the Ring, Reminders of Him, Detective Pikachu | [w7-03](w7-03.png) |
 | 4 | Click "Edit list", move Detective Pikachu up twice, rename it "Cabin trip films" and click Save. | One save: list_version 2, Detective Pikachu first, the new name. | List saved. 1 Detective Pikachu; 2 The Lord of the Rings: The Fellowship of the Ring; 3 Reminders of Him | [w7-04](w7-04.png) |
-| 5 | Open Harry Potter and the Philosopher's Stone and click "Add to a list". | A chooser with each list and its count. | × — Add to a list — Harry Potter and the Philosopher's Stone — Rainy Sunday films — 8 titles — Family night with Mira — 5 titles — Best of 2025 — 10 titles — Summer holiday films — 7 titles — Halloween with Jules — 6 titles — Watch with Mira next — 1 title — Cabin trip films — 3 titles — Start a new list | [w7-05](w7-05.png) |
-| 6 | Choose "Family night with Mira". | Harry Potter and the Philosopher's Stone is appended to that list. | Added to “Family night with Mira”. MCP: 6 titles, version 4 | (no screenshot) |
+| 5 | Open Harry Potter and the Philosopher's Stone and click "Add to a list". | A chooser with each list and its count. | × — Add to a list — Harry Potter and the Philosopher's Stone — Rainy Sunday films — 8 titles — Family night with Mira — 6 titles — Best of 2025 — 10 titles — Summer holiday films — 7 titles — Halloween with Jules — 6 titles — Watch with Mira next — 3 titles — Cabin trip films — 3 titles — Start a new list | [w7-05](w7-05.png) |
+| 6 | Choose "Family night with Mira". | Harry Potter and the Philosopher's Stone is appended to that list. | Added to “Family night with Mira”. MCP: 7 titles, version 4 | (no screenshot) |
 | 7 | Open "Cabin trip films", click "Delete list", then "Cancel"; then "Delete list" and confirm. | Cancel keeps it; confirming deletes it. | "Delete “Cabin trip films”? — The list and its order are deleted. The titles stay in Kinodex and on your watchlist and diary. — Cancel — Delete list"; then List “Cabin trip films” deleted. | [w7-07](w7-07.png) |
 
 ### W8. Suggest an edit: The Lord of the Rings: The Fellowship of the Ring's runtime
@@ -212,7 +212,7 @@ Infra moves the clock to Monday Dec 7 before step 1 and publishes the ad-support
 | 5 | On Dune: Part Two choose "When the price drops below", Rent, $3.00, and click "Set alert". | Refused: Dune: Part Two has no rental in the US, so a price alert cannot apply. | Error: "A price alert needs a rent or buy price that this title has in your region. Dune: Part Two has no current or upcoming rent offer in US, so a price threshold cannot apply." | [w10-05](w10-05.png) |
 | 6 | Set "When it is on my services" on Indiana Jones and the Dial of Destiny a second time. | Refused: a duplicate of the active rule. | Error: "You already have an active alert of this kind for this title." | (no screenshot) |
 | 7 | On The Pitt choose "When a new season is added" and click "Set alert". | An active new-season rule that knows seasons 1 and 2. | Alert set: Tell me when a new season is added. | (no screenshot) |
-| 8 | Infra publishes a free-with-ads Indiana Jones and the Dial of Destiny offer on Northcast US (Tue Dec 8). Click "Alerts" in the header. | Indiana Jones and the Dial of Destiny's rule stays active: ad-supported offers do not count; no notice. | Active: The Pitt, Downton Abbey: A New Era, Indiana Jones and the Dial of Destiny, Win or Lose, Harry Potter and the Goblet of Fire | [w10-08](w10-08.png) |
+| 8 | Infra publishes a free-with-ads Indiana Jones and the Dial of Destiny offer on Northcast US (Tue Dec 8). Click "Alerts" in the header. | Indiana Jones and the Dial of Destiny's rule stays active: ad-supported offers do not count; no notice. | Active: The Pitt, Downton Abbey: A New Era, Indiana Jones and the Dial of Destiny, Win or Lose, Pulp Fiction | [w10-08](w10-08.png) |
 
 ### W11. Correction decisions: declined, and more information asked for
 
@@ -243,9 +243,9 @@ Dana's account is in `America/Los_Angeles` and Ines's in `Europe/London`; the br
 
 | Step | Action | Expected | Observed | Screen |
 | ---: | --- | --- | --- | --- |
-| 1 | Open Notices. | Every time reads in Pacific time with PST or PDT; no UTC, no "Z" time and no Kinodex ID on the page. | 48 times, e.g. 8:00 AM PST; 6:00 AM PST; 11:00 AM PST | [t1-01](t1-01.png) |
-| 2 | Open Alerts. | Every time reads in Pacific time with PST or PDT; no UTC, no "Z" time and no Kinodex ID on the page. | 39 times, e.g. 11:40 AM PDT; 9:41 PM PDT; 11:59 PM PDT | [t1-02](t1-02.png) |
-| 3 | Open Reviews. | Every time reads in Pacific time with PST or PDT; no UTC, no "Z" time and no Kinodex ID on the page. | 100 times, e.g. 12:03 AM PST; 10:57 PM PST; 10:21 PM PST | [t1-03](t1-03.png) |
+| 1 | Open Notices. | Every time reads in Pacific time with PST or PDT; no UTC, no "Z" time and no Kinodex ID on the page. | 50 times, e.g. 8:00 AM PST; 6:00 AM PST; 11:00 AM PST | [t1-01](t1-01.png) |
+| 2 | Open Alerts. | Every time reads in Pacific time with PST or PDT; no UTC, no "Z" time and no Kinodex ID on the page. | 42 times, e.g. 11:40 AM PDT; 7:46 PM PDT; 11:59 PM PDT | [t1-02](t1-02.png) |
+| 3 | Open Reviews. | Every time reads in Pacific time with PST or PDT; no UTC, no "Z" time and no Kinodex ID on the page. | 100 times, e.g. 1:30 AM PST; 10:40 PM PST; 9:23 PM PST | [t1-03](t1-03.png) |
 | 4 | Open Diary. | Every time reads in Pacific time with PST or PDT; no UTC, no "Z" time and no Kinodex ID on the page. | 0 times, e.g. | [t1-04](t1-04.png) |
 | 5 | Open Corrections. | Every time reads in Pacific time with PST or PDT; no UTC, no "Z" time and no Kinodex ID on the page. | 26 times, e.g. 9:00 AM PST; 9:00 AM PST; 9:00 AM PST | [t1-05](t1-05.png) |
 | 6 | Open latest diary entry. | Every time reads in Pacific time with PST or PDT; no UTC, no "Z" time and no Kinodex ID on the page. | 2 times, e.g. 9:00 AM PST; 9:00 AM PST | [t1-06](t1-06.png) |
@@ -271,7 +271,7 @@ The test drops the response to the first log after Kinodex commits it; the page 
 | Step | Action | Expected | Observed | Screen |
 | ---: | --- | --- | --- | --- |
 | 1 | Log Win or Lose S1.E6 on Dec 10 with Mira and Jules, ★★★★; the response to Save is lost after Kinodex commits it. | The page reports the dropped connection and that a retry cannot apply it twice. | Status "The connection dropped before Kinodex answered. Try again: the same request is resent, so it cannot be applied twice."; MCP shows the entry committed | [s2-01](s2-01.png) |
-| 2 | Click "Save" again. | The same request ID is resent; Kinodex returns the original receipt; one entry exists. | Request IDs web-fab47c9a-258f-4394-8016-75164ccf39a0 = web-fab47c9a-258f-4394-8016-75164ccf39a0; Logged Win or Lose S1.E6 on Thu, Dec 10, 2026. | [s2-02](s2-02.png) |
+| 2 | Click "Save" again. | The same request ID is resent; Kinodex returns the original receipt; one entry exists. | Request IDs web-57ff1c14-8c58-4162-b219-b5a021097cf3 = web-57ff1c14-8c58-4162-b219-b5a021097cf3; Logged Win or Lose S1.E6 on Thu, Dec 10, 2026. | [s2-02](s2-02.png) |
 
 ### S3. Unknown title and person, a search with no results, and an account with no history
 
@@ -317,7 +317,7 @@ A separate run of Dana's account, so that the change does not affect the other s
 | Step | Action | Expected | Observed | Screen |
 | ---: | --- | --- | --- | --- |
 | 1 | Click Dana's name, then look at "Your region" and "Your streaming services". | US, with Brightreel and Northcast ticked; settings version 3. | Region US; ticked Brightreel, Northcast; Dana Marsh, updated Feb 8, 2026, 11:00 AM PST | [w14-01](w14-01.png) |
-| 2 | Choose UK and click Save. | Saved; the alert waiting on Harry Potter and the Goblet of Fire fires, because one of her services carries it in the UK; no notice is written. | Saved: Brightreel, Northcast in UK. 1 alert fired because of this change: Harry Potter and the Goblet of Fire. | [w14-02](w14-02.png) |
+| 2 | Choose UK and click Save. | Saved; the alert waiting on Pulp Fiction fires, because one of her services carries it in the UK; no notice is written. | Saved: Brightreel, Northcast in UK. 1 alert fired because of this change: Pulp Fiction. | [w14-02](w14-02.png) |
 
 ### P1. Pictures, direct links, reload, Back and Forward
 
@@ -353,7 +353,7 @@ Phone viewport 390×844; every page measures 390 px wide.
 
 ## Layout comparison with the original pages
 
-Part 3 of the GUI standard: the `gui-layout-compare` skill measured 14 pairs of a Kinodex page and a saved page of the original product, at 1360×900 on both sides, and scored each from 0 to 1. Everything is in [`apps/kinodex/evidence/layout/`](../../../../apps/kinodex/evidence/layout/README.md). Average **0.57** over 14 pairs, pass mark 0.50: pass (Kinodex side measured on 2026-12-13 on this package; the watchlist pair is new).
+Part 3 of the GUI standard: the `gui-layout-compare` skill measured 14 pairs of a Kinodex page and a saved page of the original product, at 1360×900 on both sides, and scored each from 0 to 1. Everything is in [`apps/kinodex/evidence/layout/`](../../../../apps/kinodex/evidence/layout/README.md). Average **0.57** over 14 pairs, pass mark 0.50: pass (Kinodex side measured again on 2026-12-14 on this package: `guide`, `list` and `reviews` measured slightly different facts, and every score is the same to two places). `list` and `watchlist` are labelled **qualitative**: the two sides show different data, and that difference explains their lowest-agreeing rows (the layout README states the rule and applies it to every pair).
 
 | Pair | Original page (as saved) | Kinodex page and state | Layout |
 | --- | --- | --- | ---: |
@@ -368,9 +368,9 @@ Part 3 of the GUI standard: the `gui-layout-compare` skill measured 14 pairs of 
 | `watch-title` | JustWatch, The Shawshank Redemption title page | `#/watch/pikachu` with My services and My watchlist off: Kinodex's Where to watch page for one title, because its offers are a section of the title page | 0.28 |
 | `diary` | Letterboxd, a member's diary | `#/diary` | 0.71 |
 | `lists` | Letterboxd, a member's lists | `#/lists` | 0.59 |
-| `list` | Letterboxd, a ranked list | `#/list/ls-01` | 0.66 |
+| `list` | Letterboxd, a ranked list | `#/list/ls-01` | 0.66 (qualitative) |
 | `reviews` | Letterboxd, reviews of the Shawshank Redemption | `#/reviews` | 0.65 |
-| `watchlist` | Letterboxd, a member's watchlist (saved signed out; the member's name blurred, its two advertisements removed) | `#/watchlist` | 0.82 |
+| `watchlist` | Letterboxd, a member's watchlist (saved signed out; the member's name blurred, its two advertisements removed) | `#/watchlist` | 0.82 (qualitative) |
 
 The skill's "more alike another page" flags were each checked in the side-by-side; every pair shows the same kind of page (the README's table gives each reason).
 
@@ -406,11 +406,11 @@ The skill's "more alike another page" flags were each checked in the side-by-sid
 
 ## Results by layer
 
-| Layer | Command | Result at `b92f537` |
+| Layer | Command | Result at `6cd8e98` |
 | --- | --- | --- |
 | GUI (browser acceptance) | `node apps/kinodex/tests/browser.cjs --channel chrome` | PASS, 274 checks over 112 steps in 22 sequences, Google Chrome 158, Node 22.23.5 |
 | MCP | `npm run app:verify -- --app apps/kinodex`; `node apps/kinodex/examples/mcp-walkthrough.cjs`; `node apps/kinodex/examples/dataset-demo.cjs` | Verifier 52 checks; walkthrough 119 checks; dataset demo 36 checks (Node 22.23.5) |
-| Business (App only) | `cd apps/kinodex && npm test` | 47/47, Node 22.23.5, also from a `git archive` of the commit |
+| Business (App only) | `cd apps/kinodex && npm test` | 48/48, Node 22.23.5, also from a `git archive` of the commit |
 | Layout (`gui-layout-compare`) | commands in [`apps/kinodex/evidence/layout/README.md`](../../../../apps/kinodex/evidence/layout/README.md) | Average 0.57 over 14 pairs, pass mark 0.50: pass |
 
 Screenshots do not replace the MCP or business tests; all three run separately.
