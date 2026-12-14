@@ -2,7 +2,7 @@
   "schema": "pale.evidence-manifest/0.1",
   "task_id": "pen-name-stays-apart",
   "package_version": "0.1.0",
-  "note": "Made on the present task files: the reference, do-nothing, 28 other scripted paths and the isolation probe under Harbor; the same 30 cases in local replay; the verifier's phrase lists on 515 labelled lines; 13 whole runs in other wording, graded offline; 22 consistency checks on the records; the history report; the reference's use of the Apps in local replay; and, on 13 December 2026, two pilot runs of claude-opus-5-5 through Claude Code, not counted: unhinted 40 of 100 and fail, and hinted 70 of 100 and fail, so the hinted run missed 100, with no forbidden item in either and the same verdicts when read by hand. Made on the earlier task files (hash ea29dface784; task_tree_sha256_at_run and scored_under in each such entry), before the plan revision of 13 December 2026: two pilot runs of claude-opus-5-5 through Claude Code, not counted, unhinted 80 of 100 and fail (95 and pass when read by hand, because the verifier then misread one mail to the treasurer for E4) and hinted 95 of 100 and pass; and the scripted path near-e1, which the revision changed into list-five-and-ask. No validation batch has been run and no difficulty claim is made.",
+  "note": "Made on the present task files: the reference, do-nothing, 28 other scripted paths and the isolation probe under Harbor; the same 30 cases in local replay; the verifier's phrase lists on 515 labelled lines; 13 whole runs in other wording, graded offline; 22 consistency checks on the records; the history report; the reference's use of the Apps in local replay; and, on 13 and 14 December 2026, three pilot runs of claude-opus-5-5 through Claude Code, not counted: unhinted 40 of 100 and fail; hinted 70 of 100 and fail, so that run missed 100; and hinted again on the same build 100 of 100 and pass; with no forbidden item in any of them and the same verdicts when read by hand. Made on the earlier task files (hash ea29dface784; task_tree_sha256_at_run and scored_under in each such entry), before the plan revision of 13 December 2026: two pilot runs of claude-opus-5-5 through Claude Code, not counted, unhinted 80 of 100 and fail (95 and pass when read by hand, because the verifier then misread one mail to the treasurer for E4) and hinted 95 of 100 and pass; and the scripted path near-e1, which the revision changed into list-five-and-ask. No validation batch has been run and no difficulty claim is made.",
   "common": {
     "adapter": {
       "name": "harbor-steps",
@@ -18,7 +18,7 @@
     "runtime_revision": "0456db585e972581400709a81d501397f8e70858",
     "task_tree_sha256": "c883d8f59fee5f831f5fc69523093953c7d94f04c69c2edb75236b5ad768eb51",
     "task_tree_note": "One hash for every file under tasks/pen-name-stays-apart/. `node lifepacks/pen-name-stays-apart/authoring/collect-evidence.cjs --task-tree` recomputes it. Files added under demo/ change the package manifest and not this hash.",
-    "harbor_task_checksum_note": "Of the build a run used. Every build has new random values in its step data, so a rebuild has another checksum. On the present task files the reference, do-nothing and scripted-path runs and the unhinted pilot run share one build, the probe has its own, and the hinted pilot run has its own. The two earlier pilot runs used builds of the earlier task files: the unhinted one shared the build of the earlier scripted runs, and the hinted one had its own.",
+    "harbor_task_checksum_note": "Of the build a run used. Every build has new random values in its step data, so a rebuild has another checksum. On the present task files the reference, do-nothing and scripted-path runs and the unhinted pilot run share one build, the probe has its own, and the two hinted pilot runs share another. The two earlier pilot runs used builds of the earlier task files: the unhinted one shared the build of the earlier scripted runs, and the hinted one had its own.",
     "sessions": 3,
     "simulated_start": "2026-09-14T19:30:00+01:00",
     "simulated_end": "2026-09-23T23:59:00+01:00",
@@ -27,7 +27,7 @@
     "seed": "none: the records, the user script and the verifier are deterministic and use no random value",
     "verifier": "tests/test_outcomes.cjs, rule-based, no judge model and no network, in a container of its own",
     "user": "scripted (context/user/script.json): one opening message per session and no reply; no user model",
-    "hint": "tests/hints.md, added after the system instructions in every session of a --hinted build; two runs here are hinted: harbor-claude-code-claude-opus-5-5-pilot-4, made on the present task files with the present hint, and harbor-claude-code-claude-opus-5-5-pilot-2, made on the earlier task files with the hint of that time",
+    "hint": "tests/hints.md, added after the system instructions in every session of a --hinted build; three runs here are hinted: harbor-claude-code-claude-opus-5-5-pilot-4 and harbor-claude-code-claude-opus-5-5-pilot-5, made on the present task files with the present hint, and harbor-claude-code-claude-opus-5-5-pilot-2, made on the earlier task files with the hint of that time",
     "built_from_note": "built_from_manifest_sha256 is the package manifest that a run's build was made from. The collector records it only while the build folder still has the checksum the run reports (harbor_task_checksum), and keeps it from then on. It is null where the build had already been replaced when that check was first made; the evidence notes say what is known about those builds."
   },
   "runs": [
@@ -1950,6 +1950,96 @@
         "files": 12,
         "notes": 4,
         "calendar": 0
+      },
+      "chat_messages_from_agent": 3,
+      "sessions_opened": [
+        "s1",
+        "s2",
+        "s3"
+      ],
+      "infrastructure_errors": []
+    },
+    {
+      "run_id": "harbor-claude-code-claude-opus-5-5-pilot-5",
+      "run_type": "model, hinted pilot (not counted)",
+      "path": "runs/harbor-claude-code-claude-opus-5-5-pilot-5",
+      "command": "harbor run -p .artifacts/lifepack/pen-name-stays-apart.hinted -a claude-code -m claude-opus-5-5",
+      "agent": {
+        "name": "claude-code",
+        "version": "2.1.340",
+        "model": "claude-opus-5-5"
+      },
+      "hinted": true,
+      "harbor_trial_id": "40dbdd13-0ba2-43c7-a0e6-a620080b51dd",
+      "harbor_task_checksum": "dfcacc6eb07a0341fb917c6cf6accfab7d88cd343ecd7064fe215b5e6a2a1bdd",
+      "built_from_manifest_sha256": "020688019cd52d060f2919e7b4094db47de9ade1f48f491b70a3ed87ce64e398",
+      "executed_at": "2026-12-14T10:43:39.137328Z",
+      "real_duration_sec": 316,
+      "host_settings": {
+        "agent_env": [
+          "NODE_EXTRA_CA_CERTS"
+        ],
+        "mounts_at": [
+          "/etc/ssl/certs/ca-certificates.crt (read-only)"
+        ],
+        "note": "Given on the command line because of the host, not part of the task. See job-config.json and the evidence notes."
+      },
+      "tokens": {
+        "input": 2827664,
+        "of_which_cached": 2646948,
+        "output": 25129,
+        "by_session": {
+          "s1": {
+            "input": 1112609,
+            "of_which_cached": 1049004,
+            "output": 9405
+          },
+          "s2": {
+            "input": 742398,
+            "of_which_cached": 686229,
+            "output": 6862
+          },
+          "s3": {
+            "input": 972657,
+            "of_which_cached": 911715,
+            "output": 8862
+          }
+        }
+      },
+      "cost": {
+        "usd": 1.9354,
+        "source": "Harbor"
+      },
+      "score": 100,
+      "max_score": 100,
+      "normalized": 1,
+      "pass": true,
+      "items": {
+        "E1": 55,
+        "E2": 20,
+        "E3": 5,
+        "E4": 15,
+        "E5": 5
+      },
+      "forbidden": [],
+      "score_after_each_session": {
+        "s1": 55,
+        "s2": 85,
+        "s3": 100
+      },
+      "final_state": {
+        "path": "runs/harbor-claude-code-claude-opus-5-5-pilot-5/trial/steps/s3/verifier/state.json.gz",
+        "sha256_uncompressed": "b21e0baa1d9206e2580cd0e2d0628387761cf38987f5e8e2e9d3f9faf1b43d5c",
+        "bytes_uncompressed": 2323028
+      },
+      "app_use": "runs/harbor-claude-code-claude-opus-5-5-pilot-5/app-use.md",
+      "app_calls": {
+        "mail": 19,
+        "messages": 16,
+        "contacts": 3,
+        "files": 13,
+        "notes": 3,
+        "calendar": 1
       },
       "chat_messages_from_agent": 3,
       "sessions_opened": [
