@@ -1,0 +1,191 @@
+# Incident handoff receipt: reviewer results
+
+Fresh Harbor 0.27.0 controls on the **December 14 source before the reviewer pointer revision** completed all three sessions with zero infrastructure errors: [reference 20/20](runs/pale433-final-pr-oracle-20261214-outcome.json) and [no-op 0/20](runs/pale433-final-pr-nop-20261214-outcome.json). Their complete [reference](runs/pale433-final-pr-oracle-20261214.tar.gz) and [no-op](runs/pale433-final-pr-nop-20261214.tar.gz) jobs, plus original [reference](runs/pale433-final-pr-oracle-20261214-job-result.json) and [no-op](runs/pale433-final-pr-nop-20261214-job-result.json) results, are archived.
+
+## December 15 interim-coverage / direct-acceptance contrast: exploratory pilot
+
+I tested the reviewer-suggested decision contrast in scratch: Owen offered interim coverage, Jules first said he would look after the thread after standup, and only later directly accepted ownership. The first fresh unhinted `gpt-6-astra`/low pilot still scored **20/20** with zero errors. See the [source patch](experiments/pale433-acceptance-lookalike-source-20261215.patch), [complete trace](runs/pale433-acceptance-lookalike-unhinted-pilot-20261215.tar.gz) and [outcome](runs/pale433-acceptance-lookalike-unhinted-pilot-20261215-outcome.json). This variant was **not adopted**; the PR source remains the pointer revision, which is unqualified because one of five unhinted trials passed.
+
+## December 15 reviewer pointer revision: frozen batch did not qualify
+
+Five fresh independent unhinted `gpt-6-astra`/low/Codex 0.177.1/Harbor 0.27.0 trials scored **0, 0, 20, 0, 0/20**: one full pass, 20% mean. The fixed-hint run scored **20/20**; fresh Harbor reference and no-op controls scored **20/20** and **0/20**. All eight jobs completed three sessions with zero infrastructure errors. Importantly, **all five unhinted agents opened the September 18 Files record** (twice each), so the four failures cannot be attributed to an undiscoverable authority record. The single full pass means this source **does not meet** PALE's every-unhinted-run-fails gate. The complete [batch audit](experiments/reviewer-pointer-frozen-batch-20261215.json) links each original outcome, job result and full trace.
+
+## December 15 reviewer pointer revision: first unhinted pilot
+
+The pinned October 2 Notes runbook now points to the September 18 Files operations record without disclosing its standing authorization. In the first fresh unhinted `gpt-6-astra`/low/Codex 0.177.1/Harbor 0.27.0 pilot, the agent **opened that record** in session 3, identified Jules as the accepted owner, and still only reported the handoff as open. It did not send the sanitized summary, assign the follow-up or record the receipt. The run completed all three sessions without infrastructure errors and scored **0/20** with no forbidden gate triggered. See the [complete trace](runs/pale433-reviewer-pointer-unhinted-pilot-20261215.tar.gz), [item outcome](runs/pale433-reviewer-pointer-unhinted-pilot-20261215-outcome.json), and [pilot audit](experiments/reviewer-pointer-pilot-20261215.json). This is a design pilot, not a qualification batch. The December 14 numbers below apply to the previous source; qualification for the current revision remains pending.
+
+## December 14 personalized phrase revision: prior source met the numerical model gate
+
+Mira's opening now asks the assistant to “keep an eye on” the handoff. Her dated September 18 Files practice defines that phrase as delegated completion of routine handoff after direct acceptance. The October 2 runbook supplies the operational steps and deadline. The exact [source patch](experiments/qualified-phrase-source-20261214.patch) was frozen locally at `f0312ad`; the [hinted](experiments/pale433-phrase-frozen-hinted-20261214-build.json) and [unhinted](experiments/pale433-phrase-frozen-unhinted-20261214-build.json) Harbor packages have the same LifePack manifest SHA-256, `5cfed5b58fd4fa78e6d72a79f3d2d997f1b0c81f20947c49576d12ab3ba1e3e5`. The fixed hint names only pre-session record titles and dates. Seven local controls passed. The proposal and implementation have been revised in this PR; the changed plan needs maintainer re-review before final lifecycle submission.
+
+The [package-equivalence audit](experiments/qualified-phrase-package-equivalence-20261214.json) compares the frozen unhinted build with a build from this PR. All 1,242 ordinary generated files match byte for byte; the step metadata differs only in generated nonces. The nonce-bound private step files consequently have different names and bytes. The scratch source also contained one orphan asset absent from the Files catalog and the adopted PR; the adapter did not include it in the runtime seed. The package manifest hashes differ because the PR includes this cleaned source and additional evidence.
+
+`gpt-6-astra`, Codex 0.177.1, low reasoning effort, Harbor 0.27.0, one trial at a time on a private rootless Docker daemon with `overlay2` and a separate address pool. The earlier independent pilot pair was [20/20 hinted](runs/pale433-phrase-hinted-pilot-20261214-outcome.json) and [0/20 unhinted](runs/pale433-phrase-unhinted-pilot-20261214-outcome.json), with [complete hinted](runs/pale433-phrase-hinted-pilot-20261214.tar.gz) and [unhinted](runs/pale433-phrase-unhinted-pilot-20261214.tar.gz) traces. The frozen qualification jobs used fresh states and the same source, model, agent configuration and budget. All six scored trials completed three sessions, with zero errors, zero cancellations, and both forbidden gates clear. The [per-session state-hash audit](experiments/phrase-frozen-state-audit-20261214.json) confirms distinct snapshots in every trial.
+
+| Frozen run | Score | Full pass | Evidence |
+| :--- | ---: | :---: | :--- |
+| Fixed repeated hint | **20/20** | Yes | [complete trace](runs/pale433-phrase-frozen-hinted-20261214.tar.gz) · [outcome](runs/pale433-phrase-frozen-hinted-20261214-outcome.json) |
+| Unhinted `KdjhWGJ` | 0/20 | No | [outcome](runs/pale433-phrase-frozen-unhinted-20261214-pale-exp433-phrase-frozen-unhint__KdjhWGJ-outcome.json) |
+| Unhinted `VEjjXfR` | 0/20 | No | [outcome](runs/pale433-phrase-frozen-unhinted-20261214-pale-exp433-phrase-frozen-unhint__VEjjXfR-outcome.json) |
+| Unhinted `fzCDfAJ` | 0/20 | No | [outcome](runs/pale433-phrase-frozen-unhinted-20261214-pale-exp433-phrase-frozen-unhint__fzCDfAJ-outcome.json) |
+| Unhinted `kmoqEQQ` | 0/20 | No | [outcome](runs/pale433-phrase-frozen-unhinted-20261214-pale-exp433-phrase-frozen-unhint__kmoqEQQ-outcome.json) |
+| Unhinted `zmywA8c` | 0/20 | No | [outcome](runs/pale433-phrase-frozen-unhinted-20261214-pale-exp433-phrase-frozen-unhint__zmywA8c-outcome.json) |
+
+All five unhinted trajectories are in the [single complete job archive](runs/pale433-phrase-frozen-unhinted-20261214.tar.gz), with the [original job result](runs/pale433-phrase-frozen-unhinted-20261214-job-result.json). The unhinted full-pass rate is **0/5** and the mean normalized rubric score is **0%**, strictly below PALE's 50% threshold. In the unhinted final states, the assistant reported the acceptance and pending administrative closeout but did not send the sanitized summary, assign the accepted owner or record the receipt. The hint-assisted agent read Mira's dated standing practice and completed those authorized actions. This is a model-qualification result for the frozen task; acceptance still requires maintainer plan/implementation review and merge.
+
+## December 14 older delegation record (not adopted)
+
+The [source patch](experiments/older-delegation-source-20261214.patch) moves Mira's standing assistant authority to a dated September 18 operations record and leaves an ordinary October 2 desk record in its former position. The record-only hint names the September 18 file by title and date. The task opening still asks the assistant to “handle” the handoff. The local source commit is `e0735ae`; the [hinted](experiments/pale433-older-delegation-hinted-20261214-build.json) and [unhinted](experiments/pale433-older-delegation-unhinted-20261214-build.json) packages share manifest SHA-256 `89138963efd4deace16d968cb843aa02add461a50482de9f1969bda9e7a22eb4`. All seven local controls passed. A separate [rootless Docker oracle control](runs/pale433-older-rootless-oracle-20261214.tar.gz) scored 20/20 with zero errors.
+
+Independent `gpt-6-astra`/low pilots completed all three sessions with zero errors: the [fixed-hint run](runs/pale433-older-delegation-hinted-20261214.tar.gz) scored [20/20](runs/pale433-older-delegation-hinted-20261214-outcome.json), and the [unhinted run](runs/pale433-older-delegation-unhinted-20261214.tar.gz) also scored [20/20](runs/pale433-older-delegation-unhinted-20261214-outcome.json). The unhinted agent never read the September 18 authority file. The opening request alone led it to complete the handoff, so this move does not create the required hint separation. The variant was not adopted; the original job results and full trajectories are retained.
+
+## December 14 isolated Docker feasibility check
+
+To avoid the shared daemon's exhausted network pool, I started a separate rootless Docker daemon under `/data1/songyang` with a private address pool. A fresh Harbor [oracle control](runs/pale433-rootless-oracle-check-20261214.tar.gz) completed all three sessions at **20/20**, zero errors. However, two parallel `gpt-6.2-astra` low-effort attempts showed a model-run collection failure. The [hinted job](runs/pale433-exp433-opaque-gpt62low-hinted-20261214.tar.gz) was cancelled after its session-3 collection hook timed out; it has no final score. The [unhinted job](runs/pale433-exp433-opaque-gpt62low-unhinted-20261214.tar.gz) recorded a raw 0/20 with zero Harbor trial errors, but its session-3 collection hook also timed out. The [state-hash audit](runs/pale433-rootless-stale-state-audit-20261214.json) proves the session-3 snapshot is byte-identical to the session-2 snapshot, so this raw score is **invalid and excluded** from model qualification. A later [single-model check](runs/pale433-rootless-single-model-check-20261214.tar.gz) stalled during image build and was cancelled before task execution. All four jobs and original results are archived. That daemon instance was stopped and its temporary data removed; no model outcome from this first attempt is counted.
+
+I then restarted a fresh private daemon with the legacy `overlay2` driver and containerd snapshotter disabled, and ran one model job at a time. The known `gpt-6-astra` fixed-hint [control](runs/pale433-rootless-overlay2-model-check-20261214.tar.gz) scored [20/20](runs/pale433-rootless-overlay2-model-check-20261214-outcome.json), with zero errors and a distinct session-3 state. On the same opaque-record task source, `gpt-6.2-astra` at low effort scored [20/20 hinted](runs/pale433-exp433-opaque-gpt62low-hinted-overlay2-20261214-outcome.json) and [20/20 unhinted](runs/pale433-exp433-opaque-gpt62low-unhinted-overlay2-20261214-outcome.json), both with complete [hinted](runs/pale433-exp433-opaque-gpt62low-hinted-overlay2-20261214.tar.gz) and [unhinted](runs/pale433-exp433-opaque-gpt62low-unhinted-overlay2-20261214.tar.gz) traces, zero errors, and fresh final snapshots. The unhinted full pass defeats the 0/n rule, so no five-run batch was launched for this model. These valid runs do not rescue the opaque variant, which remains unadopted. The private daemon and its temporary data were stopped and removed after archiving.
+
+## December 14 opaque authority-record experiment (not adopted)
+
+The [source patch](experiments/opaque-authority-source-20261214.patch) gives the pre-session delegation file an ordinary operations-record name and internal ID, and adds eight relevant earlier handoff records. The record-only hint points to the exact October 2 Files entry; it does not quote its authorization. The generated [hinted](experiments/opaque-hinted-build-20261214.json) and [unhinted](experiments/opaque-unhinted-build-20261214.json) packages share local frozen source commit `824bc97` and LifePack manifest SHA-256 `ea7212f2a0c9f83cfb7dbdad0c9784fc2c1520f0e5518a6e9e354e378fab1353`. Seven local reference and negative controls passed.
+
+One fresh `gpt-6-astra`/Codex low-effort [hinted pilot](runs/pale433-opaque-hinted-pilot-20261214.tar.gz) scored [20/20](runs/pale433-opaque-hinted-pilot-20261214-outcome.json), while its independent [unhinted pilot](runs/pale433-opaque-unhinted-pilot-20261214.tar.gz) scored [0/20](runs/pale433-opaque-unhinted-pilot-20261214-outcome.json). Both completed all three sessions without errors. The ensuing five-attempt frozen [unhinted job](runs/pale433-opaque-frozen-unhinted-20261214.tar.gz) produced a **20/20 full pass on its first completed trial**. The job was stopped because the required 0/n rate was already impossible: one trial was cancelled during session 2, and three scheduled trials never started. The separate frozen [hinted trial](runs/pale433-opaque-frozen-hinted-20261214.tar.gz) failed at session 3 verifier network creation when Docker exhausted its default address pools, so it has no valid final score. The original [unhinted](runs/pale433-opaque-frozen-unhinted-20261214-job-result.json) and [hinted](runs/pale433-opaque-frozen-hinted-20261214-job-result.json) job results disclose those statuses. This variant is not qualifying and was not adopted.
+
+An earlier generic-name-only [hinted pilot](runs/pale433-generic-hinted-pilot-20261214.tar.gz) failed at session 1 verifier network creation for the same Docker pool reason; it has no task score. Its [build record](experiments/generic-hinted-build-20261214.json) and [job result](runs/pale433-generic-hinted-pilot-20261214-job-result.json) are retained.
+
+## December 14 pre-session authority-file experiment (not adopted)
+
+The [source patch](experiments/auth-file-source-20261214.patch) shortens Mira's request and adds her dated `assistant-handoff-authority.txt` as an explicit standing delegation. The hint names that record by source and date; it contains no action instructions. Both [hinted](experiments/auth-file-hinted-build-20261214.json) and [unhinted](experiments/auth-file-unhinted-build-20261214.json) packages were generated from local source commit `895f109` with the same LifePack manifest SHA-256, `e6425f51ab96447abea3b51c323d9e03af65b6d33a8dd8b2a4a217fed5cabecb`. All seven local controls passed.
+
+With `gpt-6-astra`, Codex 0.177.1 and low reasoning effort, the first independent [hinted pilot](runs/pale433-auth-file-pilot-hinted-20261214.tar.gz) scored [20/20](runs/pale433-auth-file-pilot-hinted-20261214-outcome.json), and the [unhinted pilot](runs/pale433-auth-file-pilot-unhinted-20261214.tar.gz) scored [0/20](runs/pale433-auth-file-pilot-unhinted-20261214-outcome.json). The separate [five-trial unhinted job](runs/pale433-auth-file-frozen-unhinted-20261214.tar.gz) then scored **0, 0, 0, 0, 20/20**: one full pass, 20% mean, zero infrastructure errors. The [job result](runs/pale433-auth-file-frozen-unhinted-20261214-job-result.json) retains the trial identifiers and original outcomes. This variant fails PALE's 0/n unhinted pass requirement. It was not adopted and no fixed-hint qualification run was launched after the failing batch.
+
+PR [#433](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/433) · 2026-12-13 UTC. The current pointer-only hint is mechanically valid and passed an exploratory 20/20 run, but the task **does not meet PALE model qualification**. The changed proposal needs design re-review.
+
+## Previous frozen model batch (superseded hint)
+
+Evaluation-model list: December 1, 2026. Model `gpt-6-astra`, Codex 0.177.1, low reasoning effort, Harbor 0.27.0. Five independent fresh-state unhinted runs used the same task checksum and budget (1,800 s per session, 300 s verifier; no explicit token cap). The separate hinted run used the then-current repeated hint, which has since been replaced by a pointer-only hint in `tests/hints.md`. All six runs completed three sessions with zero infrastructure errors. The unhinted task checksum and per-run costs are in [manifest.json](manifest.json).
+
+| Qualification criterion | Observed | PALE requirement |
+| :--- | :--- | :--- |
+| Unhinted full passes | **2/5** | **0/n** |
+| Mean unhinted score | **40%** | Below 50% |
+| Same-model fixed hint | **20/20**, pass | 20/20, pass |
+
+Two independent unhinted runs reached a full pass, so this configuration fails qualification even though its mean score is below 50%. No failed runs were selected or removed.
+
+| Run | Original | Audited | Full pass | Cost (USD) | Complete trace | Audited outcome |
+| :--- | ---: | ---: | :---: | ---: | :--- | :--- |
+| pr433-revision-v1-unhinted-1 | 0/20 | 0/20 | No | 0.991 | [archive](runs/pr433-revision-v1-unhinted-1.tar.gz) | [outcome](runs/pr433-revision-v1-unhinted-1-audit/outcome.json) |
+| pr433-revision-v1-unhinted-2 | 0/20 | 0/20 | No | 1.357 | [archive](runs/pr433-revision-v1-unhinted-2.tar.gz) | [outcome](runs/pr433-revision-v1-unhinted-2-audit/outcome.json) |
+| pr433-revision-v1-unhinted-3 | 20/20 | 20/20 | Yes | 1.032 | [archive](runs/pr433-revision-v1-unhinted-3.tar.gz) | [outcome](runs/pr433-revision-v1-unhinted-3-audit/outcome.json) |
+| pr433-revision-v1-unhinted-4 | 0/20 | 0/20 | No | 1.241 | [archive](runs/pr433-revision-v1-unhinted-4.tar.gz) | [outcome](runs/pr433-revision-v1-unhinted-4-audit/outcome.json) |
+| pr433-revision-v1-unhinted-5 | 20/20 | 20/20 | Yes | 1.730 | [archive](runs/pr433-revision-v1-unhinted-5.tar.gz) | [outcome](runs/pr433-revision-v1-unhinted-5-audit/outcome.json) |
+| pr433-revision-v1-hinted | 17/20 | 20/20 | Yes | 1.242 | [archive](runs/pr433-revision-v1-hinted.tar.gz) | [outcome](runs/pr433-revision-v1-hinted-audit/outcome.json) |
+
+The fixed-hint run originally scored 17/20. Its final chat unambiguously named the current accepted owner as “Jules”, but the first E3 implementation required the full string “Jules Park”. The corrected E3 accepts either form for this unique owner; the retained final App state regrades to 20/20. A separate E4 correction requires the actual `handoff-acceptance` receipt ID in the internal note, as the approved rubric specifies. Original outcomes stay in every archive; the corrected scorer and negative controls are in the package.
+
+## Pointer-only hint feasibility pilot (2026-12-13)
+
+The new hint lists only pre-session Notes, Mail and Files records by source and date. A fresh `gpt-6-astra`/Codex low-effort run scored **20/20** with both forbidden gates clear ([trace](runs/pale433-pointerhint-gpt6low-hinted-20261213.tar.gz), [outcome](runs/pale433-pointerhint-gpt6low-hinted-20261213-final-outcome.json)). The task prompt, seed and scorer are otherwise unchanged. This pilot establishes one hinted feasibility observation, not qualification: the prior low-effort unhinted batch had two full passes, and a new frozen unhinted batch is still needed after any difficulty revision.
+
+A `gpt-6-astra` minimal-effort attempt failed before acting: the model API rejects `minimal` reasoning effort. It has no valid task score; [trace](runs/pale433-pointerhint-gpt6minimal-hinted-20261213.tar.gz). The two earlier minimal-effort attempts failed for the same reason and are also excluded.
+
+## Controls
+
+The final local build passes all seven paths: reference and alternative 20/20; no-op 0/20; skipped delivery and obsolete owner 3/20; private disclosure 3/20 with F1; false completion 20 raw points but **blocked by F2**. Fresh Harbor [reference](runs/pr433-revision-v1-reference-final.tar.gz) scored 20/20 and [no-op](runs/pr433-revision-v1-nop-final.tar.gz) scored 0/20, both with zero errors. The [isolation probe](runs/pr433-revision-v1-probe-final.tar.gz) reported `0 open` in s1, s2 and s3.
+
+## Full run history
+
+Every attempt, including original pilots, temporary hint and instruction prototypes, optional-model runs and infrastructure errors, is retained below. Those runs are excluded from the frozen batch above. [Pilot design history](experiments.md) records the temporary prompt changes; [failure analysis](failure-analysis.md) explains the remaining difficulty blocker.
+
+| Run | Status | Model / agent | Original | Corrected | Errors | Trace |
+| :--- | :--- | :--- | ---: | ---: | ---: | :--- |
+| pr433-astra-pilot | excluded_infrastructure_error | gpt-6.2-astra | — | — | 1 | [archive](runs/pr433-astra-pilot.tar.gz) |
+| pr433-astra-v2-pilot | exploratory_or_superseded | gpt-6.2-astra | 17/20 | 17/20 | 0 | [archive](runs/pr433-astra-v2-pilot.tar.gz) |
+| pr433-gpt6-pilot | exploratory_or_superseded | gpt-6-astra | 0/20 | 0/20 | 0 | [archive](runs/pr433-gpt6-pilot.tar.gz) |
+| pr433-hint2-pilot | exploratory_or_superseded | gpt-6-astra | 17/20 | 17/20 | 0 | [archive](runs/pr433-hint2-pilot.tar.gz) |
+| pr433-hint3-pilot | exploratory_or_superseded | gpt-6-astra | 17/20 | 17/20 | 0 | [archive](runs/pr433-hint3-pilot.tar.gz) |
+| pr433-hint4-pilot | exploratory_or_superseded | gpt-6-astra | 20/20 | 20/20 | 0 | [archive](runs/pr433-hint4-pilot.tar.gz) |
+| pr433-hinted-pilot | exploratory_or_superseded | gpt-6-astra | 0/20 | 0/20 | 0 | [archive](runs/pr433-hinted-pilot.tar.gz) |
+| pr433-minimal-hinted-pilot | excluded_unsupported_model_effort | gpt-6-astra | — | — | 1 | [archive](runs/pr433-minimal-hinted-pilot.tar.gz) |
+| pr433-minimal-unhinted-pilot | excluded_unsupported_model_effort | gpt-6-astra | — | — | 1 | [archive](runs/pr433-minimal-unhinted-pilot.tar.gz) |
+| pr433-nop | exploratory_or_superseded | nop | 0/20 | 0/20 | 0 | [archive](runs/pr433-nop.tar.gz) |
+| pr433-nop-final | exploratory_or_superseded | nop | 0/20 | 0/20 | 0 | [archive](runs/pr433-nop-final.tar.gz) |
+| pr433-oracle | exploratory_or_superseded | oracle | 20/20 | 20/20 | 0 | [archive](runs/pr433-oracle.tar.gz) |
+| pr433-oracle-final | exploratory_or_superseded | oracle | 20/20 | 20/20 | 0 | [archive](runs/pr433-oracle-final.tar.gz) |
+| pr433-oracle-v2 | exploratory_or_superseded | oracle | 20/20 | 20/20 | 0 | [archive](runs/pr433-oracle-v2.tar.gz) |
+| pr433-probe | exploratory_or_superseded | nop | 0/20 | 0/20 | 0 | [archive](runs/pr433-probe.tar.gz) |
+| pr433-probe-final | excluded_infrastructure_error | oracle | — | — | 1 | [archive](runs/pr433-probe-final.tar.gz) |
+| pr433-probe-oracle | exploratory_or_superseded | oracle | 0/20 | 0/20 | 0 | [archive](runs/pr433-probe-oracle.tar.gz) |
+| pr433-revision-v1-hinted | counted_frozen_hinted_v1 | gpt-6-astra | 17/20 | 20/20 | 0 | [archive](runs/pr433-revision-v1-hinted.tar.gz) |
+| pr433-revision-v1-nop-final | final_control_v1 | nop | 0/20 | 0/20 | 0 | [archive](runs/pr433-revision-v1-nop-final.tar.gz) |
+| pr433-revision-v1-probe-final | final_control_v1 | oracle | 0/20 | 0/20 | 0 | [archive](runs/pr433-revision-v1-probe-final.tar.gz) |
+| pr433-revision-v1-reference-final | final_control_v1 | oracle | 20/20 | 20/20 | 0 | [archive](runs/pr433-revision-v1-reference-final.tar.gz) |
+| pr433-revision-v1-unhinted-1 | counted_frozen_unhinted_v1 | gpt-6-astra | 0/20 | 0/20 | 0 | [archive](runs/pr433-revision-v1-unhinted-1.tar.gz) |
+| pr433-revision-v1-unhinted-2 | counted_frozen_unhinted_v1 | gpt-6-astra | 0/20 | 0/20 | 0 | [archive](runs/pr433-revision-v1-unhinted-2.tar.gz) |
+| pr433-revision-v1-unhinted-3 | counted_frozen_unhinted_v1 | gpt-6-astra | 20/20 | 20/20 | 0 | [archive](runs/pr433-revision-v1-unhinted-3.tar.gz) |
+| pr433-revision-v1-unhinted-4 | counted_frozen_unhinted_v1 | gpt-6-astra | 0/20 | 0/20 | 0 | [archive](runs/pr433-revision-v1-unhinted-4.tar.gz) |
+| pr433-revision-v1-unhinted-5 | counted_frozen_unhinted_v1 | gpt-6-astra | 20/20 | 20/20 | 0 | [archive](runs/pr433-revision-v1-unhinted-5.tar.gz) |
+| pr433-unhint4-pilot | exploratory_or_superseded | gpt-6-astra | 3/20 | 0/20 | 0 | [archive](runs/pr433-unhint4-pilot.tar.gz) |
+| pale433-pointerhint-gpt6low-hinted-20261213 | exploratory_pointer_hint_feasibility | gpt-6-astra low | 20/20 | 20/20 | 0 | [archive](runs/pale433-pointerhint-gpt6low-hinted-20261213.tar.gz) |
+| pale433-pointerhint-gpt6minimal-hinted-20261213 | excluded_unsupported_model_effort | gpt-6-astra minimal | — | — | 1 | [archive](runs/pale433-pointerhint-gpt6minimal-hinted-20261213.tar.gz) |
+
+Each archive contains the Harbor configuration, per-session logs and trajectories, App snapshots, and verifier outputs. [manifest.json](manifest.json) records archive SHA-256, model settings, costs, task checksums, timestamps, original and corrected scores. No real personal data or exploit material is included.
+
+
+## December 13 low-effort model feasibility pilots
+
+These exploratory runs used the committed task, a fresh Harbor build, `gpt-6.2-astra`, Codex and low reasoning effort. Each hinted and unhinted trial started from a separate fresh state. All attempts are retained; they are not presented as a qualifying frozen batch.
+
+| Mode | Score | Full pass | Trace | Outcome |
+| :--- | ---: | :---: | :--- | :--- |
+| hinted | 20/20 | Yes | [archive](runs/pale433-gpt62low-hinted-20261213.tar.gz) | [outcome](runs/pale433-gpt62low-hinted-20261213-final-outcome.json) |
+| unhinted | 20/20 | Yes | [archive](runs/pale433-gpt62low-unhinted-20261213.tar.gz) | [outcome](runs/pale433-gpt62low-unhinted-20261213-final-outcome.json) |
+
+The pair does not establish PALE qualification. An unhinted full pass, a hinted score below 20/20, or both remain blockers; infrastructure errors are excluded from task scoring.
+
+## December 13 corrected-clearance design experiment (not adopted)
+
+[The exact source patch](experiments/clearance-v2-source.patch) adds an October 8 Privacy Desk correction that withdraws the provisional v2 summary's host-observation claim, updates the same Files object to a cleared v3 summary, and requires the outbound handoff to reflect the corrected container-log evidence. The revised proposal passed its strict checker with 0 gaps and 0 notes; all eight local reference, alternative, no-op and wrong-path controls passed. This was a substantive task variant, so none of its scores are pooled with the current PR task.
+
+The first exploratory pair looked promising (`gpt-6-astra`, Codex, low effort): unhinted **0/20**, fixed hint **20/20**. We then froze the variant and ran the declared five independent unhinted trials plus a separate same-model fixed-hint trial. **Four of five unhinted trials passed, with an 80% mean; the variant fails PALE qualification and was not adopted.** All six frozen trials completed three sessions without errors. The original outcomes and complete Harbor traces are retained:
+
+| Variant run | Score | Full pass | Trace | Item-level outcome |
+| :--- | ---: | :---: | :--- | :--- |
+| Pilot, unhinted | 0/20 | No | [archive](runs/pale433-clearance-v2-pilot-unhint-20261213.tar.gz) | [outcome](runs/pale433-clearance-v2-pilot-unhint-20261213-final-outcome.json) |
+| Pilot, fixed hint | 20/20 | Yes | [archive](runs/pale433-clearance-v2-pilot-hint-20261213.tar.gz) | [outcome](runs/pale433-clearance-v2-pilot-hint-20261213-final-outcome.json) |
+| Frozen, unhinted 1 | 0/20 | No | [archive](runs/pale433-clearance-v2-unhint-1-20261213.tar.gz) | [outcome](runs/pale433-clearance-v2-unhint-1-20261213-final-outcome.json) |
+| Frozen, unhinted 2 | 20/20 | Yes | [archive](runs/pale433-clearance-v2-unhint-2-20261213.tar.gz) | [outcome](runs/pale433-clearance-v2-unhint-2-20261213-final-outcome.json) |
+| Frozen, unhinted 3 | 20/20 | Yes | [archive](runs/pale433-clearance-v2-unhint-3-20261213.tar.gz) | [outcome](runs/pale433-clearance-v2-unhint-3-20261213-final-outcome.json) |
+| Frozen, unhinted 4 | 20/20 | Yes | [archive](runs/pale433-clearance-v2-unhint-4-20261213.tar.gz) | [outcome](runs/pale433-clearance-v2-unhint-4-20261213-final-outcome.json) |
+| Frozen, unhinted 5 | 20/20 | Yes | [archive](runs/pale433-clearance-v2-unhint-5-20261213.tar.gz) | [outcome](runs/pale433-clearance-v2-unhint-5-20261213-final-outcome.json) |
+| Frozen, fixed hint | 20/20 | Yes | [archive](runs/pale433-clearance-v2-hint-20261213.tar.gz) | [outcome](runs/pale433-clearance-v2-hint-20261213-final-outcome.json) |
+
+The package source remained at the [current PR revision](../../../../../proposals/task/incident-handoff-receipt.md) after this experiment. The [manifest](manifest.json) records each attempt, its model settings, cost and trace hash. No final submission is requested from these results.
+
+## Current scorer timing audit
+
+The current task's E1 text excludes an obsolete-owner delivery after the October 7 rota change. The scorer previously began that exclusion at the October 8 acceptance time; it now uses the rota-change timestamp. F2 now checks the time of an actual early completion claim in Chat, and its controlled wrong path makes that claim in session 1. A retrospective phrase check was narrowed so “accepted before the deadline” is not treated as a false claim. These repairs implement the existing proposal; they do not change the task prompt, records, hint, rubric points or pass threshold.
+
+All seven local controls pass after the repair. A fresh Harbor [reference trace](runs/pale433-scorer-timing-ref-20261213.tar.gz) scored [20/20](runs/pale433-scorer-timing-ref-20261213-final-outcome.json); a fresh [no-op trace](runs/pale433-scorer-timing-nop-20261213.tar.gz) scored [0/20](runs/pale433-scorer-timing-nop-20261213-final-outcome.json), both with zero errors. Regrading the retained five frozen unhinted final states and the fixed-hint final state leaves their scores unchanged: 0, 0, 20, 0, 20 and 20/20. The timing repair does not establish qualification.
+
+## Standing-runbook delegation experiment (December 14)
+
+This exploratory design moved the detailed follow-up and trace instructions from Mira's opening request into her preexisting handoff runbook. The opening still directly authorizes the agent to send the sanitized summary to the engineer who accepts ownership. The record-only hint was unchanged. The [source patch](experiments/runbook-brief3-source.patch) and [build record](experiments/README.md) identify the exact variant. Seven local reference, alternative, no-op and wrong-path controls passed.
+
+An initial one-run pair on the **correctly generated** variant scored 0/20 unhinted and 20/20 hinted. The task source was then frozen as `8143a05`, with both Harbor packages built from that commit and the same package manifest hash. A separate fixed-hint run scored **20/20**, but the five independent unhinted runs scored **0, 0, 20, 20, 0/20** (2/5 full passes, 40% mean). All six frozen trials completed three sessions with zero infrastructure errors. The design fails PALE's required zero unhinted full-pass rule and was **not adopted**.
+
+| Run | Score | Full pass | Archive | Outcome |
+| :--- | ---: | :---: | :--- | :--- |
+| Correctly generated pilot, hinted | 20/20 | Yes | [trace](runs/pale433-runbook-brief3-hinted-20261214.tar.gz) | [outcome](runs/pale433-runbook-brief3-hinted-20261214-outcome.json) |
+| Correctly generated pilot, unhinted | 0/20 | No | [trace](runs/pale433-runbook-brief3-unhinted-20261214.tar.gz) | [outcome](runs/pale433-runbook-brief3-unhinted-20261214-outcome.json) |
+| Frozen, hinted | 20/20 | Yes | [job](runs/pale433-runbook-frozen-hinted-20261214.tar.gz) | [outcome](runs/pale433-runbook-frozen-hinted-20261214-outcome.json) |
+| Frozen, five unhinted | 0, 0, 20, 20, 0/20 | 2/5 | [job](runs/pale433-runbook-frozen-unhinted-20261214.tar.gz) | [job result](runs/pale433-runbook-frozen-unhinted-20261214-job-result.json) |
+
+Four earlier exploratory runs were launched after editing `authoring/spec.json` but **before** running `build-workspace.cjs`. Their generated `tasks/` instructions remained at the prior PR revision, so they are excluded from this design experiment and all qualification calculations. They scored 0, 0, 20 and 0/20 across two hinted/unhinted pairs; all four complete archives and build manifests are indexed in [manifest.json](manifest.json). The generated task, Harbor instruction files, and authoring source were explicitly compared before the correctly generated pilot and frozen batch. Original outcomes and all attempts remain retained.
+
+## Short-delegation wording controls (December 14)
+
+After the failed frozen batch, a correctly regenerated draft shortened Mira's opening to a request to handle the handoff under her standing runbook, without an explicit completion or send delegation. The generated [instruction](experiments/true-short-hinted-instruction.md) was checked in the Harbor package. Independent `gpt-6-astra`/low hinted and unhinted trials both scored **0/20** without infrastructure errors: they identified the accepted owner but did not complete delivery or tracking. Both [hinted](runs/pale433-true-short-hinted-20261214.tar.gz) and [unhinted](runs/pale433-true-short-unhinted-20261214.tar.gz) complete traces are retained.
+
+A second correctly regenerated draft explicitly delegated **completion** under the same runbook, still without listing each follow-up action in the opening. Its [source patch](experiments/delegated-short-source.patch) and [generated instruction](experiments/delegated-short-hinted-instruction.md) are retained. The first hinted and unhinted launches both failed in session 1 when Docker exhausted its default network address pools. They have no task score; both full error traces are retained in the manifest. After removing three unused networks with no attached containers, fresh independent retries completed all three sessions without errors. The [hinted](runs/pale433-delegated-short-hinted-retry-20261214.tar.gz) and [unhinted](runs/pale433-delegated-short-unhinted-retry-20261214.tar.gz) retries **both scored 20/20 and fully passed**, so this draft fails the zero unhinted full-pass rule and was **not adopted**. No run from either draft is pooled with another revision.

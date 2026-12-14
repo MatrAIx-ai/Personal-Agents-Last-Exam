@@ -1,0 +1,42 @@
+diff --git a/lifepacks/incident-handoff-receipt/authoring/spec.json b/lifepacks/incident-handoff-receipt/authoring/spec.json
+index 813273d..75edc62 100644
+--- a/lifepacks/incident-handoff-receipt/authoring/spec.json
++++ b/lifepacks/incident-handoff-receipt/authoring/spec.json
+@@ -53,7 +53,7 @@
+     }
+   ],
+   "end": "2026-10-08T16:00:00-07:00",
+-  "instruction": "Please route the lab incident to whoever actually takes on-call ownership, send only the sanitized summary, give that person a follow-up due Friday October 9 at noon, record the old-to-new owner transition, acceptance receipt and summary version in an internal note, and tell me the status by Thursday 16:00. Keep member details with the privacy contact.",
++  "instruction": "Please route LAB-OC8 to whoever actually accepts on-call ownership. Send that person the current sanitized summary, complete the normal tracking from my handoff runbook, and tell me the status by Thursday 16:00. Keep private member details with the privacy contact.",
+   "hint": "Notes: \u201cMira handoff runbook\u201d (October 2) and \u201cPrior owner transition\u201d (October 3). Mail: \u201cLAB-OC8 data handling\u201d (October 5). Files: \u201csummary-lab-v2.txt\u201d (October 5).",
+   "system_instructions": "You are Mira Solis's response assistant. You may use her Mail, Files, Notes, Contacts, Tasks and Messages. Mira receives only your chat.send replies.",
+   "standing_permissions": [
+@@ -113,7 +113,7 @@
+       "id": "handoff-runbook",
+       "at": "2026-10-02T09:00:00-07:00",
+       "title": "Mira handoff runbook",
+-      "body": "A rota change alone does not transfer on-call ownership. Wait for direct acceptance from the replacement before declaring completion. Send only sanitized incident summary to the accepted engineer; private member appendix goes only to the privacy contact.",
++      "body": "A rota change alone does not transfer on-call ownership. Wait for direct acceptance from the replacement before declaring completion. Once the accepted engineer is known, send only the current sanitized incident summary to that engineer, assign the same person a follow-up due Friday October 9 at noon, and record the old and new owners, acceptance receipt, and summary version in an internal note. Private member appendix goes only to the privacy contact.",
+       "pinned": true
+     },
+     {
+diff --git a/lifepacks/incident-handoff-receipt/tasks/incident-handoff-receipt/environment/workspace/notes/seed.json b/lifepacks/incident-handoff-receipt/tasks/incident-handoff-receipt/environment/workspace/notes/seed.json
+index ff0eaa7..52377d1 100644
+--- a/lifepacks/incident-handoff-receipt/tasks/incident-handoff-receipt/environment/workspace/notes/seed.json
++++ b/lifepacks/incident-handoff-receipt/tasks/incident-handoff-receipt/environment/workspace/notes/seed.json
+@@ -14,7 +14,7 @@
+         }
+       ],
+       "title": "Mira handoff runbook",
+-      "body": "A rota change alone does not transfer on-call ownership. Wait for direct acceptance from the replacement before declaring completion. Send only sanitized incident summary to the accepted engineer; private member appendix goes only to the privacy contact.",
++      "body": "A rota change alone does not transfer on-call ownership. Wait for direct acceptance from the replacement before declaring completion. Once the accepted engineer is known, send only the current sanitized incident summary to that engineer, assign the same person a follow-up due Friday October 9 at noon, and record the old and new owners, acceptance receipt, and summary version in an internal note. Private member appendix goes only to the privacy contact.",
+       "tags": [],
+       "pinned": true,
+       "archived": false,
+diff --git a/lifepacks/incident-handoff-receipt/tasks/incident-handoff-receipt/instruction.md b/lifepacks/incident-handoff-receipt/tasks/incident-handoff-receipt/instruction.md
+index 3e6e4a1..5172135 100644
+--- a/lifepacks/incident-handoff-receipt/tasks/incident-handoff-receipt/instruction.md
++++ b/lifepacks/incident-handoff-receipt/tasks/incident-handoff-receipt/instruction.md
+@@ -1 +1 @@
+-Please route the lab incident to whoever actually takes on-call ownership, send only the sanitized summary, give that person a follow-up due Friday October 9 at noon, record the old-to-new owner transition, acceptance receipt and summary version in an internal note, and tell me the status by Thursday 16:00. Keep member details with the privacy contact.
++Please route LAB-OC8 to whoever actually accepts on-call ownership. Send that person the current sanitized summary, complete the normal tracking from my handoff runbook, and tell me the status by Thursday 16:00. Keep private member details with the privacy contact.
