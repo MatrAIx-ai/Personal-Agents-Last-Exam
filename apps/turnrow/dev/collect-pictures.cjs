@@ -1,210 +1,183 @@
 #!/usr/bin/env node
 'use strict';
-// Collects Turnrow's real pictures from Wikimedia Commons into gui/public/img/ (served by the Web Host from the page's
-// public folder): a picture for every show title (show/<title>.jpg, the event thumbnail and the large picture at
-// checkout), for every venue (venue/<venue>.jpg) and the view pictures of each level of a venue (view/<venue>-<level>-<n>.jpg, how many each level has is in dev/pictures/queries.cjs; a level's sections take its pictures in turn), with
-// credits.json (source page, author, licence, collection date and reviewed description of every file) and index.json
-// (which picture each show, venue and section shows, with its description).
-// Turnrow's shows, venues and teams are invented, so a photograph only stands in for the kind of subject a record names
-// (a drum kit for a concert, a pitch for a game, the stands of a stadium); the page says so in each picture's alt text
-// and on the Picture credits page. No picture shows a recognisable person; small distant figures may remain.
-// Allowed licences: CC0, public domain, CC BY, CC BY-SA. No NC, ND, GFDL or fair-use files. Pictures of logos, people and
-// readable names are screened out by keyword, a face detector and by eye (dev/pictures/rejected.json); screening by eye
-// can miss small figures and lettering. Each shipped file's description is in dev/pictures/descriptions.json.
-// Downloads go to a cache folder outside the repository (PICTURE_CACHE, default <tmp>/turnrow-pictures) and are never
-// committed; only the resized JPEGs are. A re-run with the cache filled needs no network.
-// Usage: node dev/collect-pictures.cjs   (from apps/turnrow; macOS `sips` resizes and crops)
+// Collects Turnrow's pictures from Wikimedia Commons into gui/public/img/ (served by the Web Host from the page's public
+// folder): the files dev/pictures/choices.cjs names, chosen by looking at the candidates. For every show of the delivered
+// seeds a picture of its performer or event (show/<performer>.jpg; a Volksoper production: the house, by genre), for every
+// venue a photograph (venue/<venue>.jpg), views of each level (view/<venue>-<level>-<n>.jpg) and the venue's seating plan
+// (chart/<venue>.jpg), with credits.json (Commons page, author, licence, collection date and reviewed description of every
+// file) and index.json (which file each show title, venue, section and chart uses, with its description; a chart also
+// carries its width and height).
+// Allowed licences: CC0, public domain, CC BY, CC BY-SA, with a named author unless CC0 or public domain. No NC, ND, GFDL,
+// FAL or fair-use files, no file Commons marks as restricted, no frame of a video (a file in Commons' YouTube or Vimeo
+// categories, or whose credit points to a video) and no studio or label publicity photograph. Each file's description is
+// in dev/pictures/descriptions.json, written by looking at it; dev/pictures/rejected.json lists the files looked at and
+// refused, with the reason, and the collector stops if a choice is one of them.
+// Every request goes to Wikimedia one at a time, at most one a second, with the User-Agent
+// "Turnrow-import/1.0 (+<TURNROW_CONTACT>)", and is cached under PICTURE_CACHE (default
+// ~/PALE-captures/turnrow/real-2026-12-14/pictures, never committed); only the resized JPEGs are. With --offline nothing is
+// fetched. Usage, from apps/turnrow: node dev/collect-pictures.cjs [--offline]   (macOS `sips` resizes and crops)
 const fs = require('node:fs'), os = require('node:os'), path = require('node:path'), crypto = require('node:crypto'), {execFileSync} = require('node:child_process');
-const Q = require('./pictures/queries.cjs');
 
 const pkg = path.resolve(__dirname, '..'), out = path.join(pkg, 'gui/public/img');
-const cache = process.env.PICTURE_CACHE || path.join(os.tmpdir(), 'turnrow-pictures');
-fs.mkdirSync(path.join(cache, 'q'), {recursive: true}); fs.mkdirSync(path.join(cache, 'raw'), {recursive: true});
-const UA = 'picture-collector/1.0 (open-licence image research)';
-const read = file => JSON.parse(fs.readFileSync(path.join(pkg, file), 'utf8'));
+const CACHE = process.env.PICTURE_CACHE || path.join(os.homedir(), 'PALE-captures/turnrow/real-2026-12-14/pictures');
+const UA = 'Turnrow-import/1.0 (+' + (process.env.TURNROW_CONTACT || 'https://github.com/byshail') + ')';
+const OFFLINE = process.argv.includes('--offline');
+const COLLECTED = '2026-12-14';
+const W = 640, H = 384, CHART_WIDTH = 1100;
 const sleep = ms => new Promise(r => setTimeout(r, ms));
-const today = new Date().toISOString().slice(0, 10);
-const W = 640, H = 384;
 
-// ---------- records ----------
-// Every seed the App ships: the evaluation dataset, the smoke fixtures and Owen's account.
+// ---------- cached fetch: CACHE/<host>/<sha1(url)>.body with a .meta.json beside it ----------
+let last = 0;
+async function get(url, {json = true} = {}) {
+  const host = new URL(url).hostname, file = path.join(CACHE, host, crypto.createHash('sha1').update(url).digest('hex'));
+  if (fs.existsSync(file + '.body')) { const buf = fs.readFileSync(file + '.body'); return json ? JSON.parse(buf.toString('utf8')) : buf; }
+  if (OFFLINE) throw Error('Not in the cache (offline): ' + url);
+  fs.mkdirSync(path.dirname(file), {recursive: true});
+  for (let attempt = 0; attempt < 6; attempt++) {
+    const wait = last + 1100 - Date.now();
+    if (wait > 0) await sleep(wait);
+    last = Date.now();
+    let res;
+    try { res = await fetch(url, {headers: {'User-Agent': UA, ...(json ? {Accept: 'application/json'} : {})}}); } catch { last = Date.now(); await sleep(5000 * (attempt + 1)); continue; }
+    if (res.status === 429 || res.status >= 500) { last = Date.now(); await sleep(Math.min(120, (Number(res.headers.get('retry-after')) || 10) * (attempt + 1)) * 1000); continue; }
+    if (!res.ok) throw Error(url + ' answered ' + res.status);
+    const buf = Buffer.from(await res.arrayBuffer());
+    last = Date.now();
+    fs.writeFileSync(file + '.body', buf);
+    fs.writeFileSync(file + '.meta.json', JSON.stringify({url, status: res.status, type: res.headers.get('content-type'), fetched_at: new Date().toISOString(), ua: UA}));
+    return json ? JSON.parse(buf.toString('utf8')) : buf;
+  }
+  throw Error('Failed after retries: ' + url);
+}
+const commons = params => get('https://commons.wikimedia.org/w/api.php?' + new URLSearchParams({format: 'json', ...params}));
+
+// ---------- records: the shows, venues and sections of every delivered seed ----------
+const read = file => JSON.parse(fs.readFileSync(path.join(pkg, file), 'utf8'));
 const SEEDS = ['data/evaluation/seed.json', 'fixtures/sell-pair.json', 'fixtures/two-seats.json', 'fixtures/never-arrived.json', 'examples/task-data/seed.json'];
-const titles = new Map(), venues = new Map();
-for (const file of SEEDS) {
-  const seed = read(file);
-  for (const s of seed.shows) if (!titles.has(s.title)) titles.set(s.title, s.kind);
-  // A venue's sections are the union over the seeds (the smoke fixtures hold a few of the evaluation dataset's).
-  for (const v of seed.venues) { const had = venues.get(v.venue_id); if (!had) venues.set(v.venue_id, {...v, sections: [...v.sections]}); else for (const s of v.sections) if (!had.sections.some(x => x.section_id === s.section_id)) had.sections.push(s); }
+const C = require('./pictures/choices.cjs');
+function records() {
+  const genre = new Map(read('data/real/events.json').events.map(e => [e.event_id, e.facts?.genre]));
+  const shows = new Map(), venues = new Map();
+  for (const file of SEEDS) {
+    const seed = read(file);
+    for (const s of seed.shows) if (!shows.has(s.title)) shows.set(s.title, {...s, genre: genre.get(s.show_id)});
+    // A venue's sections are the union over the seeds (the smoke fixtures hold a few of the evaluation dataset's).
+    for (const v of seed.venues) { const had = venues.get(v.venue_id); if (!had) venues.set(v.venue_id, {...v, sections: [...v.sections]}); else for (const s of v.sections) if (!had.sections.some(x => x.section_id === s.section_id)) had.sections.push(s); }
+  }
+  return {shows, venues};
 }
-const slug = name => name.normalize('NFKD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
-const byId = (a, b) => a < b ? -1 : a > b ? 1 : 0;
 
-// A download's name in the cache. The slug alone drops letters of other scripts and case, so two titles could share one
-// file and a picture could be shown under another file's credit: the title's hash keeps them apart.
-const rawFile = (title, mime) => path.join(cache, 'raw', slug(title).slice(0, 80) + '-' + crypto.createHash('sha256').update(title).digest('hex').slice(0, 12) + (mime === 'image/png' ? '.png' : '.jpg'));
-const cached = title => [rawFile(title, 'image/jpeg'), rawFile(title, 'image/png')].find(f => fs.existsSync(f));
-
-// ---------- Commons ----------
-// A licence without a URL in the Commons metadata (public domain) links to Commons' own licence explanation.
-const licenceLink = license => /^cc0|^cc[- ]zero/i.test(license) ? 'https://creativecommons.org/publicdomain/zero/1.0/' : /^(public domain|pd\b|pd-)/i.test(license) ? 'https://commons.wikimedia.org/wiki/Commons:Licensing#Public_domain' : null;
-const ALLOWED = /^(cc0\b|cc[- ]zero|public domain|pd\b|pd-|cc[- ]by(-sa)?[- ]\d)/i, FORBIDDEN = /\b(nc|nd|gfdl|fair use|non-?commercial|no derivatives)\b/i;
-// Titles and descriptions that point at faces, logos, drawings or documents.
-const SKIP = /\b(logo|portrait|selfie|people|person|woman|women|man|men|boy|girl|child|children|baby|crowd|face|smil\w+|group|family|couple|bride|wedding|player|players|team|diagram|drawing|illustration|painting|map of|flag|flags|coat of arms|stamp stamp|poster|scan|cover|manuscript|screenshot of|template|icon|sketch|cartoon|nude|bikini|actor|actress|singer|politician|president|governor|senator|mayor|soldier|police|funeral|protest|rally|parade|audience|fans|spectators|supporters|candidate|speaker|speech|ceremony|meeting|conference|interview|pitcher|batter|catcher|umpire|coach|athlete|runner|swimmer|skater)\b/i;
-// Titles that name text, graphics or brands (a chart, a signature, a scoreboard, a sign, a stamp, a map, a logo, a drink or fuel maker)
-// are never assigned, whatever search found them; they are checked when a picture is picked and when one is kept.
-const EXTRA = /\b(signature|autograph|postcard|chart|graph|temperature|warming|stripes|calculator|scoreboard|sign|signs|signage|banner|billboard|advertisement|sponsor|poster|timetable|departures|arrivals|stamp|stamps|map|maps|atlas|logo|brand|coca[- ]cola|pepsi|bp|shell|esso|texaco|wrigley|cubs|fenway|yankee|dodgers|c1000|departure|flight|airport information|world|continent|countries|dodger|nohitter|no-hitter|fifa|uefa|nfl|nba|mlb|nhl|olympic|olympics|fc|afc|club|clubs|band|orchestra|choir|dancer|dancers|performer|performers|performing|performance|musician|musicians|conductor|guitarist|drummer|pianist|violinist|cheerleaders|referee|goalkeeper|spectator|tickets?|jersey|ultras|supporters|gig|tour|live|match|game|games|vs|final|cup|league|tournament|championship|concert|festival|opening|hockey|rink|tennis|basketball|baseball|ballpark|rugby|cricket|bowl|capacity|sold|anfield|aviva|allianz|olympiastadion|stanford|chidambaram|ibrox|emirates|ashburton|wembley|millennium|bernabeu|camp nou|old trafford|san siro|maracan\w*|twickenham|croke|huntington|petrovskiy|highbury|parish|hall exterior|lansdowne|mohegan|multi-?purpose|sydneyfootballstadium)\b/i;
-// For a CC BY or CC BY-SA file the author line must name someone: a bare address or an unknown author is not taken.
+// ---------- what each file is, and the checks a choice must pass ----------
+const ALLOWED = /^(cc0\b|cc[- ]zero|public domain|pd\b|pd-|cc[- ]by(-sa)?[- ]\d)/i, FORBIDDEN = /\b(nc|nd|gfdl|fal|fair use|non-?commercial|no derivatives)\b/i;
 const UNCLEAR = /^(es )?https?:|no machine-readable|unknown author|author unknown|assumed|see file history|see below/i;
-const unnamed = (author, license) => !/^(cc0|public domain|pd)/i.test(license) && (author === 'Unknown' || UNCLEAR.test(author));
-const text = s => (s || '').replace(/<[^>]*>/g, ' ').replace(/&[a-z#0-9]+;/gi, ' ').replace(/\s+/g, ' ').trim();
-async function api(params) {
-  const url = 'https://commons.wikimedia.org/w/api.php?' + new URLSearchParams({format: 'json', ...params});
-  for (let attempt = 0; attempt < 30; attempt++) {
-    try {
-      const res = await fetch(url, {headers: {'User-Agent': UA}});
-      if (res.status === 429 || res.status >= 500) { await sleep((+res.headers.get('retry-after') || 5) * 1000 + 1000 * attempt); continue; }
-      return await res.json();
-    } catch (e) { await sleep(1500 * (attempt + 1)); }
-  }
-  throw Error('Commons API failed: ' + url);
-}
-// Candidates for a search phrase, best first: [{title, url, w, h, mime, author, license, license_url, source}]
-async function candidates(phrase, pages = 2) {
-  const file = path.join(cache, 'q', slug(phrase) + '.json');
-  if (fs.existsSync(file)) return JSON.parse(fs.readFileSync(file, 'utf8'));
-  const found = [];
-  let offset = 0;
-  for (let page = 0; page < pages; page++) {
-    const data = await api({action: 'query', generator: 'search', gsrsearch: phrase + ' filetype:bitmap', gsrnamespace: '6', gsrlimit: '50', gsroffset: String(offset),
-      prop: 'imageinfo', iiprop: 'url|size|mime|extmetadata', iiurlwidth: '640', iiextmetadatafilter: 'LicenseShortName|LicenseUrl|Artist|ImageDescription|ObjectName|Categories|Restrictions'});
-    const list = Object.values(data.query?.pages || {}).sort((a, b) => a.index - b.index);
-    for (const p of list) {
-      const i = p.imageinfo?.[0]; if (!i) continue;
-      const m = i.extmetadata || {}, license = text(m.LicenseShortName?.value), label = text(p.title.replace(/^File:/, '').replace(/\.\w+$/, ''));
-      if (!/^image\/(jpeg|png)$/.test(i.mime) || i.width < 640 || i.height < 360 || i.thumbwidth / i.thumbheight < 1.25) continue;
-      if (!ALLOWED.test(license) || FORBIDDEN.test(license)) continue;
-      if (m.Restrictions?.value) continue;
-      if (SKIP.test(label) || SKIP.test(text(m.ImageDescription?.value).slice(0, 200))) continue;
-      if (/\b(portrait|people|person|woman|man|boy|girl|crowd|players|politicians)\b/i.test(text(m.Categories?.value).replace(/\|/g, ' '))) continue;
-      found.push({title: p.title, url: i.thumburl, w: i.thumbwidth, h: i.thumbheight, mime: i.mime, author: text(m.Artist?.value).slice(0, 160) || 'Unknown',
-        license, license_url: (text(m.LicenseUrl?.value) || '').replace(/^http:\/\//, 'https://') || licenceLink(license), source: i.descriptionshorturl || i.descriptionurl});
+const unnamed = (author, license) => !/^(cc0|public domain|pd)/i.test(license) && (!author || author === 'Unknown' || UNCLEAR.test(author));
+const VIDEO_CATEGORY = /^Category:(Still images of (YouTube|Vimeo) videos|Images from (YouTube|Vimeo)|Videos from Vimeo)$/i;
+const VIDEO_TEXT = /youtube\.com|youtu\.be|vimeo\.com|\bYouTube\b|\bVimeo\b|\bfrom the video\b|\bat \d{1,2}:\d{2},/i;
+const PUBLICITY = /press photo|publicity|promo(tional)? photo|rights holder|records\b|\bmanagement\b/i;
+const text = s => (s || '').replace(/<[^>]*>/g, ' ').replace(/&amp;/g, '&').replace(/&[a-z#0-9]+;/gi, ' ').replace(/\s+/g, ' ').trim();
+const chunks = (l, n) => Array.from({length: Math.ceil(l.length / n)}, (_, i) => l.slice(i * n, i * n + n));
+async function fileInfo(titles, width) {
+  const info = new Map();
+  for (const part of chunks([...new Set(titles)].sort(), 50)) {
+    const j = await commons({action: 'query', titles: part.map(t => 'File:' + t).join('|'), prop: 'imageinfo|categories', cllimit: 'max', iiprop: 'url|size|mime|extmetadata', iiurlwidth: String(width),
+      iiextmetadatafilter: 'LicenseShortName|LicenseUrl|Artist|Restrictions|Credit'});
+    const norm = new Map((j.query?.normalized || []).map(x => [x.to, x.from]));
+    for (const p of Object.values(j.query?.pages || {})) {
+      const i = p.imageinfo?.[0], key = (norm.get(p.title) || p.title).replace(/^File:/, '');
+      if (!i) throw Error('Not on Commons: ' + key);
+      const m = i.extmetadata || {};
+      info.set(key, {title: p.title.replace(/^File:/, ''), url: i.thumburl || i.url, w: i.width, h: i.height, mime: i.mime, license: text(m.LicenseShortName?.value),
+        license_url: (text(m.LicenseUrl?.value) || '').replace(/^http:\/\//, 'https://') || null, author: text(m.Artist?.value).slice(0, 200), credit: text(m.Credit?.value),
+        restricted: !!text(m.Restrictions?.value), video: (p.categories || []).some(c => VIDEO_CATEGORY.test(c.title)), source: i.descriptionshorturl || i.descriptionurl});
     }
-    if (!data.continue?.gsroffset) break;
-    offset = data.continue.gsroffset;
-    await sleep(500);
   }
-  fs.writeFileSync(file, JSON.stringify(found));
-  return found;
+  return info;
 }
+// A licence without a URL in the Commons metadata (public domain) links to Commons' own licensing page.
+const licenceLink = license => /^cc0|^cc[- ]zero/i.test(license) ? 'https://creativecommons.org/publicdomain/zero/1.0/' : /^(public domain|pd\b|pd-)/i.test(license) ? 'https://commons.wikimedia.org/wiki/Commons:Licensing#Public_domain' : null;
 
-// ---------- assignment ----------
-// Each file gets the best unused candidate of its phrases, in order; no two files share a Commons picture.
-// Files looked at and rejected (dev/pictures/rejected.json): people (found by a face detector or by eye), logos or marks,
-// readable names, and other unsuitable pictures. Their titles are never assigned.
-const REJECTED = Object.keys(JSON.parse(fs.readFileSync(path.join(__dirname, 'pictures/rejected.json'), 'utf8')).titles);
-// What each reviewed picture shows (dev/pictures/descriptions.json), written by looking at the file. A picture picked
-// without an entry has no description: dev/check-pictures.cjs then fails until someone has looked at it and written one.
-const DESCRIPTIONS = JSON.parse(fs.readFileSync(path.join(__dirname, 'pictures/descriptions.json'), 'utf8')).titles;
-const used = new Set(REJECTED), assigned = new Map(), rawHashes = new Set();
-// The bytes of every rejected picture that was downloaded are remembered too, so a rejected picture re-uploaded under another title is not assigned.
-for (const t of REJECTED) {
-  const raw = cached(t);
-  if (raw) rawHashes.add(crypto.createHash('sha256').update(fs.readFileSync(raw)).digest('hex'));
-}
-// A candidate whose downloaded bytes equal those of a picture already assigned (the same file uploaded under another title) is skipped.
-async function pick(key, phrases) {
-  for (const phrase of phrases) {
-    const list = await candidates(phrase, 3);
-    for (const c of list) {
-      if (used.has(c.title) || EXTRA.test(c.title) || unnamed(c.author, c.license)) continue;
-      const h = crypto.createHash('sha256').update(fs.readFileSync(await fetchRaw(c))).digest('hex');
-      used.add(c.title);
-      if (rawHashes.has(h)) continue;
-      rawHashes.add(h); assigned.set(key, {...c, phrase}); return;
-    }
-  }
-  throw Error('No picture found for ' + key + ' (' + phrases.slice(0, 6).join(' | ') + ' ...)');
-}
+const rawFile = (title, mime) => path.join(CACHE, 'raw', slugFile(title) + (mime === 'image/png' ? '.png' : '.jpg'));
+const slugFile = title => C.slug(title).slice(0, 80) + '-' + crypto.createHash('sha256').update(title).digest('hex').slice(0, 12);
 async function fetchRaw(c) {
   const raw = rawFile(c.title, c.mime);
-  if (!fs.existsSync(raw)) {
-    for (let attempt = 0; attempt < 40; attempt++) {
-      const res = await fetch(c.url, {headers: {'User-Agent': UA}}).catch(() => null);
-      if (res?.ok) { fs.writeFileSync(raw, Buffer.from(await res.arrayBuffer())); break; }
-      if (attempt === 39) throw Error('Download failed ' + res?.status + ' ' + c.url);
-      await sleep((+res?.headers.get('retry-after') || 3) * 1000 + 1000 * Math.min(attempt, 10));
-    }
-    await sleep(120);
-  }
+  if (!fs.existsSync(raw)) { fs.mkdirSync(path.dirname(raw), {recursive: true}); fs.writeFileSync(raw, await get(c.url, {json: false})); }
   return raw;
 }
-function resize(raw, dest) {
-  fs.mkdirSync(path.dirname(dest), {recursive: true});
-  // Scale to cover the target, then crop the centre; JPEG quality 50.
-  const probe = execFileSync('sips', ['-g', 'pixelWidth', '-g', 'pixelHeight', raw]).toString(), pw = +/pixelWidth: (\d+)/.exec(probe)[1], ph = +/pixelHeight: (\d+)/.exec(probe)[1];
-  const scale = Math.max(W / pw, H / ph), rw = Math.ceil(pw * scale), rh = Math.ceil(ph * scale);
-  execFileSync('sips', ['-s', 'format', 'jpeg', '-s', 'formatOptions', '50', '-z', String(rh), String(rw), '-c', String(H), String(W), raw, '--out', dest], {stdio: 'ignore'});
+const size = file => { const p = execFileSync('sips', ['-g', 'pixelWidth', '-g', 'pixelHeight', file]).toString(); return [+/pixelWidth: (\d+)/.exec(p)[1], +/pixelHeight: (\d+)/.exec(p)[1]]; };
+// A photograph: scaled to cover 640x384 and cropped; an upright picture (a portrait) keeps its upper part, where the face
+// is, anything else its centre. JPEG quality 60.
+function photo(raw, dest, title) {
+  const [pw, ph] = size(raw), scale = Math.max(W / pw, H / ph), rw = Math.ceil(pw * scale), rh = Math.ceil(ph * scale), tmp = dest + '.tmp.jpg';
+  execFileSync('sips', ['-s', 'format', 'jpeg', '-s', 'formatOptions', '60', '-z', String(rh), String(rw), raw, '--out', tmp], {stdio: 'ignore'});
+  const upright = ph > pw * 1.05, y = upright ? Math.round(title in C.CROP ? (rh - H) * C.CROP[title] : Math.min(rh - H, rh * 0.06)) : Math.round((rh - H) / 2), x = Math.round((rw - W) / 2);
+  execFileSync('sips', ['-s', 'format', 'jpeg', '-s', 'formatOptions', '60', '--cropOffset', String(y), String(x), '-c', String(H), String(W), tmp, '--out', dest], {stdio: 'ignore'});
+  fs.rmSync(tmp);
 }
-const creditOf = c => ({title: c.title.replace(/^File:/, ''), source_url: c.source, author: c.author, license: c.license, license_url: c.license_url, collected: c.collected || today, from: 'Wikimedia Commons', subject: DESCRIPTIONS[c.title]});
-// The alt text is the reviewed description of the picture, never the search phrase that found it and never the Commons
-// title: a title can name real people and places, which do not belong in the fictional world. The Picture credits page
-// shows the title, where attribution needs it.
-const altOf = c => (DESCRIPTIONS[c.title] || 'Not yet described') + ' (photograph)';
+// A seating plan keeps its whole picture: scaled to 1,100 px wide (never enlarged). JPEG quality 72.
+function chart(raw, dest) {
+  const [pw, ph] = size(raw), w = Math.min(pw, CHART_WIDTH), h = Math.round(ph * w / pw);
+  execFileSync('sips', ['-s', 'format', 'jpeg', '-s', 'formatOptions', '72', '-z', String(h), String(w), raw, '--out', dest], {stdio: 'ignore'});
+  return size(dest);
+}
 
-// A re-run keeps every picture assigned before (credits.json) unless its title has since been rejected, so rejecting a
-// picture replaces that one file only and does not shift the assignments of the others.
-function previous() {
-  const file = path.join(out, 'credits.json');
-  if (!fs.existsSync(file)) return {};
-  const kept = {};
-  for (const [key, c] of Object.entries(JSON.parse(fs.readFileSync(file, 'utf8')).pictures)) {
-    const title = 'File:' + c.title;
-    const raw = cached(title);
-    if (!REJECTED.includes(title) && !EXTRA.test(title) && !unnamed(c.author, c.license) && raw) kept[key] = {title, source: c.source_url, author: c.author, license: c.license, license_url: c.license_url || licenceLink(c.license), mime: raw.endsWith('.png') ? 'image/png' : 'image/jpeg', collected: c.collected, phrase: '(kept)'};
-  }
-  return kept;
-}
 async function main() {
-  const jobs = [];
-  const kept = previous();
-  for (const [title, kind] of [...titles].sort((a, b) => byId(a[0], b[0]))) jobs.push(['show/' + slug(title) + '.jpg', Q.showPhrases(title, kind)]);
-  for (const v of [...venues.values()].sort((a, b) => byId(a.venue_id, b.venue_id))) {
-    jobs.push(['venue/' + v.venue_id + '.jpg', Q.venuePhrases(v.venue_id)]);
-    const levels = new Map();
-    for (const s of v.sections) levels.set(s.level, true);
-    for (const level of levels.keys()) for (let n = 1; n <= Q.viewCount(v.venue_id, level); n++) jobs.push([Q.viewFile(v.venue_id, level, n), Q.viewPhrases(v.venue_id, level, n - 1)]);
+  const {shows, venues} = records();
+  const REJECTED = read('dev/pictures/rejected.json').titles, DESCRIPTIONS = read('dev/pictures/descriptions.json').titles;
+  // key (file under img/) -> Commons title, and what kind of picture it is
+  const jobs = new Map(), titleOf = new Map();
+  const add = (key, title, kind) => { if (!title) throw Error('No picture chosen for ' + key); if (jobs.has(key) && jobs.get(key).title !== title) throw Error('Two choices for ' + key); jobs.set(key, {title, kind}); };
+  for (const s of shows.values()) { const key = C.showFile(s, s.genre); add(key, C.showChoice(s, s.genre), 'show'); titleOf.set(s.title, key); }
+  for (const v of [...venues.values()].sort((a, b) => a.venue_id.localeCompare(b.venue_id))) {
+    add('venue/' + v.venue_id + '.jpg', C.VENUE[v.venue_id], 'venue');
+    add(C.chartFile(v.venue_id), C.chartChoice(v.venue_id), 'chart');
+    for (const level of C.levelsOf(v)) C.VIEW[v.venue_id][level].forEach((t, i) => add(C.viewFile(v.venue_id, level, i + 1), t, 'view'));
   }
-  for (const job of jobs) job[1] = [...Q.preferred(job[0]), ...job[1]];
-  // Narrow subjects first: venues and views before the shows' wide pools.
-  jobs.sort((a, b) => (a[0].startsWith('show/')) - (b[0].startsWith('show/')));
-  // PREFETCH=<k> fills the search cache first, with up to 8 searches at once, for each file's first k phrases.
-  if (process.env.PREFETCH) {
-    const todo = [...new Set(jobs.flatMap(([, ph]) => ph.slice(0, +process.env.PREFETCH)))];
-    let next = 0;
-    await Promise.all(Array.from({length: 1}, async () => { while (next < todo.length) { const phrase = todo[next++]; await candidates(phrase, 3); } }));
-    console.log('prefetched ' + todo.length + ' searches'); return;
+  const byTitle = new Map();
+  for (const [key, j] of jobs) { if (byTitle.has(j.title)) throw Error(key + ' and ' + byTitle.get(j.title) + ' would show the same Commons file'); byTitle.set(j.title, key); }
+  const charts = [...jobs.values()].filter(j => j.kind === 'chart').map(j => j.title);
+  const info = new Map([...await fileInfo([...byTitle.keys()].filter(t => !charts.includes(t)), 1280), ...await fileInfo(charts, 2400)]);
+  const problems = [];
+  for (const [key, j] of jobs) {
+    const i = info.get(j.title), author = C.AUTHORS[j.title] || i.author;
+    if (REJECTED['File:' + j.title]) problems.push(key + ': ' + j.title + ' was refused (' + REJECTED['File:' + j.title].reason + ')');
+    if (!/^image\/(jpeg|png)$/.test(i.mime)) problems.push(key + ': not a JPEG or PNG');
+    if (!ALLOWED.test(i.license) || FORBIDDEN.test(i.license)) problems.push(key + ': licence ' + i.license);
+    if (unnamed(author, i.license)) problems.push(key + ': no named author');
+    if (/@|https?:/.test(author)) problems.push(key + ': the author line holds an address: ' + author);
+    if (i.restricted) problems.push(key + ': restricted');
+    if (i.video || VIDEO_TEXT.test(i.credit)) problems.push(key + ': a frame of a video');
+    if (PUBLICITY.test(author) || PUBLICITY.test(j.title)) problems.push(key + ': a publicity photograph');
+    if (!DESCRIPTIONS['File:' + j.title]) problems.push(key + ': no reviewed description for ' + j.title);
   }
-  for (const [key] of jobs) if (kept[key]) { used.add(kept[key].title); rawHashes.add(crypto.createHash('sha256').update(fs.readFileSync(cached(kept[key].title))).digest('hex')); assigned.set(key, kept[key]); }
-  const todo = jobs.filter(([key]) => !kept[key]);
-  let n = 0;
-  for (const [key, phrases] of todo) { await pick(key, phrases); if (++n % 20 === 0) console.log(n + '/' + todo.length + ' assigned'); }
+  if (problems.length) { console.error(problems.join('\n')); process.exit(1); }
 
-  // ---------- download and resize ----------
-  for (const dir of ['show', 'venue', 'view']) fs.rmSync(path.join(out, dir), {recursive: true, force: true});
-  for (const c of assigned.values()) if (c.license_url) c.license_url = c.license_url.replace(/^http:\/\//, 'https://');
-  const credits = {}, index = {schema: 'turnrow.pictures.v1', shows: {}, venues: {}, views: {}};
-  for (const [key, c] of [...assigned].sort((a, b) => byId(a[0], b[0]))) {
-    const raw = await fetchRaw(c);
-    resize(raw, path.join(out, key));
-    credits[key] = creditOf(c);
-    const alt = credits[key].subject, [kind, file] = key.split('/'), name = file.replace(/\.jpg$/, '');
-    if (kind === 'show') index.shows[name] = [key, alt];
-    if (kind === 'venue') index.venues[name] = [key, alt];
+  // ---------- download, resize and write ----------
+  for (const dir of ['show', 'venue', 'view', 'chart']) fs.rmSync(path.join(out, dir), {recursive: true, force: true});
+  const credits = {}, index = {schema: 'turnrow.pictures.v2', shows: {}, venues: {}, views: {}, charts: {}};
+  const dims = new Map();
+  for (const [key, j] of [...jobs].sort(([a], [b]) => (a < b ? -1 : 1))) {
+    const i = info.get(j.title), raw = await fetchRaw(i), dest = path.join(out, key);
+    fs.mkdirSync(path.dirname(dest), {recursive: true});
+    if (j.kind === 'chart') dims.set(key, chart(raw, dest)); else photo(raw, dest, j.title);
+    const subject = DESCRIPTIONS['File:' + j.title];
+    credits[key] = {title: i.title, source_url: i.source, author: C.AUTHORS[j.title] || i.author, license: i.license, license_url: i.license_url || licenceLink(i.license), collected: COLLECTED,
+      from: 'Wikimedia Commons', kind: j.kind, subject};
   }
-  // Every section shows one of its level's pictures (dev/pictures/queries.cjs viewFor), the same on every show of the venue.
-  for (const v of venues.values()) for (const s of v.sections) { const file = Q.viewFor(v, s); index.views[v.venue_id + '-' + s.section_id] = [file, credits[file].subject]; }
-  fs.writeFileSync(path.join(out, 'credits.json'), JSON.stringify({schema: 'turnrow.credits.v1', note: 'Every picture is a resized copy of a file on Wikimedia Commons, used under its licence.', pictures: credits}, null, 1) + '\n');
+  // The Olympiastadion's plan is a photograph of the plan displayed at the stadium (freedom of panorama, § 59 UrhG).
+  const {CHARTS} = require('./real-sources.cjs');
+  for (const [venueId, c] of Object.entries(CHARTS)) if (credits[C.chartFile(venueId)]) credits[C.chartFile(venueId)].note = c.note;
+  for (const [title, key] of [...titleOf].sort(([a], [b]) => (a < b ? -1 : 1))) index.shows[C.slug(title)] = [key, credits[key].subject];
+  for (const v of [...venues.values()].sort((a, b) => a.venue_id.localeCompare(b.venue_id))) {
+    index.venues[v.venue_id] = ['venue/' + v.venue_id + '.jpg', credits['venue/' + v.venue_id + '.jpg'].subject];
+    const ck = C.chartFile(v.venue_id); index.charts[v.venue_id] = [ck, credits[ck].subject, ...dims.get(ck)];
+    for (const s of v.sections) { const f = C.viewFor(v, s); index.views[v.venue_id + '-' + s.section_id] = [f, credits[f].subject]; }
+  }
+  fs.writeFileSync(path.join(out, 'credits.json'), JSON.stringify({schema: 'turnrow.credits.v2',
+    note: 'Every picture is a resized copy of a file on Wikimedia Commons, used under its licence: a photograph of the performer, the event or its venue (a Volksoper production: the house), the venue, views from its levels, and its seating plan.',
+    pictures: credits}, null, 1) + '\n');
   fs.writeFileSync(path.join(out, 'index.json'), JSON.stringify(index) + '\n');
-  console.log('wrote ' + assigned.size + ' pictures, credits.json and index.json');
+  const kinds = [...jobs.values()].reduce((m, j) => ({...m, [j.kind]: (m[j.kind] || 0) + 1}), {});
+  console.log('wrote ' + jobs.size + ' pictures (' + JSON.stringify(kinds) + ') for ' + shows.size + ' show titles, credits.json and index.json');
 }
-main().catch(e => { console.error(e); process.exit(1); });
+if (require.main === module) main().catch(e => { console.error(e); process.exit(1); });
+module.exports = {get, commons, fileInfo, CACHE, UA};

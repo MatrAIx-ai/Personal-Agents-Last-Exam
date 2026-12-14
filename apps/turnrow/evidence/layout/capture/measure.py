@@ -21,7 +21,7 @@ favourite ..., For you, followed or saved items of the account) is blurred with 
 changes no fact and no score. Interface text, event names and prices stay readable.
 
 app: Turnrow's pages on the public Web Host, opened through the access URL the Host prints, in the evaluation dataset at
-its clock (Thursday 3 December 2026, 09:00 Pacific, Ines Varela's account). Each route is opened directly; lazy
+its clock (Thursday 3 December 2026, 09:00 CET, Ines Varela's account). Each route is opened directly; lazy
 pictures are loaded before the picture is taken.
 """
 import asyncio, json, os, sys
@@ -36,14 +36,14 @@ REF_SETTLE, APP_SETTLE = 2500, 1500
 PAGES = [
     ("explore-home", "https://www.stubhub.com/", "#/explore"),
     ("explore-search", "https://www.stubhub.com/secure/Search?q=concert", "#/explore//concert"),
-    ("event-page", "https://www.stubhub.com/<performer>-tickets/event/<number>", "#/show/show-sable-coast-1212"),
-    ("event-listing-selected", "https://checkout.stubhub.com/secure/buy/checkout", "#/show/show-sable-coast-1212/2//mkt-sable-coast-1212-102"),
-    ("event-price-breakdown", "https://checkout.stubhub.com/secure/buy/checkout", "#/show/show-sable-coast-1212/2//mkt-sable-coast-1212-102"),
+    ("event-page", "https://www.stubhub.com/<performer>-tickets/event/<number>", "#/show/show-hertha-darmstadt-1212"),
+    ("event-listing-selected", "https://checkout.stubhub.com/secure/buy/checkout", "#/show/show-hertha-darmstadt-1212/2//mkt-hertha-darmstadt-1212-006"),
 ]
+# event-price-breakdown is N/A until a StubHub page of that dialog over the same event is saved: a modal dialog does not
+# change the page structure the skill measures, so a measurement of it would repeat the checkout pair's facts.
 
-# Pairs whose Turnrow state needs a click after the route has loaded: the "Price breakdown" dialog opened from the order
-# summary. (The saved StubHub page of that pair shows its Price Breakdown dialog open.)
-CLICK = {"event-price-breakdown": ("[data-action=price-breakdown]", "dialog[open]")}
+# Pairs whose Turnrow state needs a click after the route has loaded (none now; kept for the price breakdown pair).
+CLICK = {}
 
 # Removes what is not the page; returns {kind: count}. The contributor's browser had the Rakuten Cash Back extension: its
 # overlay is a shadow-DOM host appended to <body> (a block 1382 px tall that draws a huge "R" over the saved page). It is

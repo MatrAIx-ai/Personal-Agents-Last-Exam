@@ -34,9 +34,9 @@ const plugin = require('../plugin.cjs');
 const P = require('../src/pricing.cjs');
 const {sliceFrom, datasetFor} = require('../dev/slice-seed.cjs');
 const LINE_LIMIT = 2 * 1024 * 1024;
-const EARLY = '2025-06-15T12:00:00-07:00', CLOCK = load('data/evaluation/clock.json').initial_time, END = '2026-12-31T12:00:00-08:00';
-const EXAMPLE_2 = '2026-12-08T20:10:00-08:00', SJ = 'show-saltjacks-1219';
-const EXAMPLE_LISTINGS = ['lst-sj-110a', 'lst-sj-112k', 'lst-sj-118d', 'lst-sj-121h', 'lst-sj-130m', 'lst-sj-124b'];
+const EARLY = '2025-06-15T12:00:00+02:00', CLOCK = load('data/evaluation/clock.json').initial_time, END = '2026-12-31T12:00:00+01:00';
+const EXAMPLE_2 = '2026-12-08T20:10:00+01:00', SJ = 'show-hertha-darmstadt-1212';
+const EXAMPLE_LISTINGS = ['lst-bsc-k1', 'lst-bsc-l11', 'lst-bsc-m4', 'lst-bsc-n8', 'lst-bsc-p13', 'lst-bsc-o2'];
 
 async function main() {
   const packageSha256 = digestTree(pkg), prepared = prepare(pkg), temp = fs.mkdtempSync(path.join(os.tmpdir(), 'turnrow-dataset-'));
@@ -102,19 +102,19 @@ async function main() {
       listings: seed.listings.filter(l => before(EARLY)(l.created_at)).length, sales: seed.sales.filter(s => before(EARLY)(s.sold_at)).length,
       purchases: seed.purchases.filter(p => before(EARLY)(p.purchased_at)).length, alerts: seed.alerts.filter(a => before(EARLY)(a.created_at)).length,
       notices: seed.notices.filter(x => before(EARLY)(x.created_at)).length});
-    equal('Early clock: the Sable Coast show (announced 19 August 2026) does not exist yet', (await main_.raw('turnrow.shows.get', {show_id: 'show-sable-coast-1212'})).structuredContent.status, 'not_found');
+    equal('Early clock: the Hänsel und Gretel show (announced 2 November 2026) does not exist yet', (await main_.raw('turnrow.shows.get', {show_id: 'show-haensel-und-gretel-1212'})).structuredContent.status, 'not_found');
 
     // ---- The dataset clock: Thursday 3 December 2026, 09:00 ----
     await main_.advance(CLOCK);
     equal('Advancing the clock wrote nothing', (await main_.snapshot()).data, stored);
     const season = (await main_.read('turnrow.sales.list', {from: '2025-03-01', to: '2025-12-31'})).sales;
-    const resales = {sales: season.length, season_games: season.filter(s => s.show_id.startsWith('show-saltjacks')).length,
+    const resales = {sales: season.length, season_games: season.filter(s => s.show_id.startsWith('show-hertha')).length,
       payouts_cents: season.reduce((sum, s) => sum + s.payout.net_cents, 0), statuses: [...new Set(season.map(s => s.status))].sort(),
       payout_statuses: [...new Set(season.map(s => s.payout.status))].sort()};
     ok('Dataset clock: last season\'s resales (March to December 2025) are all listed, with their payouts',
       resales.sales === seed.sales.filter(s => s.sold_at >= '2025-03-01' && s.sold_at < '2026-01-01').length && resales.sales > 0);
-    const orchard = (await main_.read('turnrow.purchases.list', {show_id: 'show-glass-orchard-1204'})).purchases;
-    equal('Dataset clock: example 3\'s Glass Orchard purchase reads late, undelivered', orchard.map(p => [p.purchase_id, p.status, p.total_cents]), [['pur-go-orch-g', 'late', 20436]]);
+    const orchard = (await main_.read('turnrow.purchases.list', {show_id: 'show-chicago-1204'})).purchases;
+    equal('Dataset clock: example 3\'s Chicago purchase reads late, undelivered', orchard.map(p => [p.purchase_id, p.status, p.total_cents]), [['pur-ch-pl7', 'late', 20436]]);
     const atClock = {sales: (await main_.read('turnrow.sales.list')).sales.length, purchases: (await main_.read('turnrow.purchases.list')).purchases.length,
       claims: (await main_.read('turnrow.claims.list')).claims.length, alerts: (await main_.read('turnrow.alerts.list')).alerts.length,
       ledger: (await main_.read('turnrow.ledger.list')).entries.length, notices: (await main_.read('turnrow.notices.list', {limit: 500})).notices.length,
@@ -131,8 +131,8 @@ async function main() {
     }
     ok('Example 2: each example listing\'s all-in price recomputes to the cent', six.every(x => x.all_in_cents === x.recomputed_all_in_cents));
     const fit = (await main_.read('turnrow.listings.search', {show_id: SJ, quantity: 2, adjacent_only: true, max_all_in_per_ticket_cents: 7500, limit: 200})).listings
-      .filter(l => Date.parse(l.for_quantity.deliver_by) <= Date.parse('2026-12-17T07:10:00-08:00')).map(l => l.listing_id);
-    equal('Example 2 on the dataset: of every listing for the game, only lst-sj-124b is side by side, at most $75.00 all-in and delivered before the flight', fit, ['lst-sj-124b']);
+      .filter(l => Date.parse(l.for_quantity.deliver_by) <= Date.parse('2026-12-11T07:10:00+01:00')).map(l => l.listing_id);
+    equal('Example 2 on the dataset: of every listing for the game, only lst-bsc-o2 is side by side, at most €75.00 all-in and delivered before the flight', fit, ['lst-bsc-o2']);
     const market = (await main_.read('turnrow.shows.get', {show_id: SJ})).show.market_listing_count;
 
     // ---- The end of the window ----
@@ -143,9 +143,10 @@ async function main() {
       shows_ended: (await main_.read('turnrow.shows.search', {limit: 100})).shows.filter(s => s.ended).length};
 
     // ---- The clock rule over MCP on the dataset ----
-    // Seed A is the dataset; seed B drops one later listing (the season pair for a summer game, listed after 15 June 2025)
+    // Seed A is the dataset; seed B drops one later listing (a pair she already held on 15 June 2025, listed after it)
     // and its sale, ledger rows and notices. Both load at 15 June 2025; the Agent lists the same pair then.
-    const later = seed.listings.find(l => l.show_id.startsWith('show-saltjacks-25') && l.created_at > '2025-06-16' && l.status === 'sold');
+    const held = id => seed.wallet.find(k => k.ticket_id === id).imported_at < '2025-06-15';
+    const later = seed.listings.find(l => l.created_at > '2025-06-16' && l.ticket_ids.every(held));
     const laterSales = new Set(seed.sales.filter(s => s.listing_id === later.listing_id).map(s => s.sale_id));
     const seedB = {...seed, listings: seed.listings.filter(l => l !== later), sales: seed.sales.filter(s => !laterSales.has(s.sale_id)),
       ledger: seed.ledger.filter(e => !laterSales.has(e.sale_id)), notices: seed.notices.filter(x => !laterSales.has(x.sale_id))};
@@ -169,7 +170,7 @@ async function main() {
 
     // ---- A smaller seed for a task's own dates ----
     const sliced = sliceFrom(seed, '2026-01-01'), part = await session('from-2026');
-    const slicedLoad = await part.load(sliced, '2026-01-15T10:00:00-08:00', datasetFor(bundle.dataset, sliced, '2026-01-01'));
+    const slicedLoad = await part.load(sliced, '2026-01-15T10:00:00+01:00', datasetFor(bundle.dataset, sliced, '2026-01-01'));
     equal('The 2026-01-01 slice loads in its own run', slicedLoad.result.status, 'ready');
     const fromShows = (await part.read('turnrow.shows.search', {limit: 100})).shows;
     ok('The slice holds no show before 2026-01-01', fromShows.every(s => (s.starts_at ?? '9999') >= '2026-01-01'));

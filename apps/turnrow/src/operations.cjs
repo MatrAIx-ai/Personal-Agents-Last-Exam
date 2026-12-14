@@ -32,7 +32,9 @@ function showsSearch(S, args) {
       && (args.kind === undefined || s.kind === args.kind) && (args.venue_id === undefined || s.venue_id === args.venue_id)
       && (args.status === undefined || v.at.status === args.status) && inRange(S, start, args);
   }).sort((a, b) => instant(a.v.at.starts_at ?? a.s.starts_at) - instant(b.v.at.starts_at ?? b.s.starts_at) || a.s.show_id.localeCompare(b.s.show_id));
-  return {total: found.length, shows: found.slice(0, args.limit ?? 20).map(({s}) => V.showSummary(S, s))};
+  // Pages: offset skips that many matches; next_offset is where the next page starts, or null after the last one.
+  const offset = args.offset ?? 0, page = found.slice(offset, offset + (args.limit ?? 20));
+  return {total: found.length, shows: page.map(({s}) => V.showSummary(S, s)), next_offset: offset + page.length < found.length ? offset + page.length : null};
 }
 const showsGet = (S, args) => ({show: V.showFull(S, c.get(S.idx.shows, args.show_id, 'Show'))});
 function venuesGet(S, args) {

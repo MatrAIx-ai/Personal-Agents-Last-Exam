@@ -61,7 +61,7 @@ const stampOf = (data, now) => zonedTime(instant(now), data.time_zone);
 
 // Money is integer cents. A rate is in basis points (1200 = 12%), rounded half up to the cent.
 const rate = (cents, bp) => Math.floor((cents * bp + 5000) / 10000);
-const dollars = cents => '$' + (cents / 100).toFixed(2);
+const dollars = cents => '€' + (cents / 100).toFixed(2);
 
 // Agent-created objects get IDs derived from the account and the write's request_id: stable across a retry,
 // and independent of how many records exist (a count would reveal records dated after the clock).

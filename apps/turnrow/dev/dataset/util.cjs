@@ -1,8 +1,9 @@
 'use strict';
-// Shared helpers for the dataset generator: a fixed-seed generator, local wall times in America/Los_Angeles written
-// with their offset (-08:00 in winter, -07:00 in summer), and calendar arithmetic. No clock or randomness from the host.
-const {zonedTime} = require('../../src/domain-utils.cjs');
-const TZ = 'America/Los_Angeles';
+// Shared helpers for the dataset generator: a fixed-seed generator, local wall times in Europe/Berlin (the account's zone;
+// Vienna keeps the same clock) written with their offset (+01:00 in winter, +02:00 in summer), and calendar arithmetic. No
+// clock or randomness from the host.
+const {zonedTime, zonedInstant} = require('../../src/domain-utils.cjs');
+const TZ = 'Europe/Berlin';
 
 // mulberry32: a small deterministic generator, so the dataset rebuilds byte-identically.
 function generator(seed) {
@@ -30,13 +31,8 @@ function generator(seed) {
   return g;
 }
 
-// The instant of a local date and HH:MM in Los Angeles, written with its offset.
-function wall(date, hhmm) {
-  const [y, m, d] = date.split('-').map(Number), [h, mi] = hhmm.split(':').map(Number), base = Date.UTC(y, m - 1, d, h, mi);
-  let ms = base + 8 * 3600000;
-  for (let i = 0; i < 2; i++) ms = base + (zonedTime(ms, TZ).endsWith('-07:00') ? 7 : 8) * 3600000;
-  return zonedTime(ms, TZ);
-}
+// The instant of a local date and HH:MM in Berlin, written with its offset.
+const wall = (date, hhmm) => zonedTime(zonedInstant(date, hhmm, TZ), TZ);
 const at = ms => zonedTime(ms, TZ);
 const ms = iso => Date.parse(iso);
 const plusMinutes = (iso, minutes) => at(ms(iso) + Math.round(minutes) * 60000);

@@ -1,44 +1,44 @@
 # Turnrow and StubHub: layout comparison
 
-This folder holds a measurement made with the `gui-layout-compare` skill. The skill's scripts were used unmodified from `skills/env/skills/gui-layout-compare/scripts/` (the checkout's `main` base, `a4bce02`). It compares Turnrow's web page with StubHub's pages (saved by the contributor from live sessions), as the GUI standard asks: `docs/gui-standard.md`, part 3.
+This folder holds a measurement made with the `gui-layout-compare` skill. The skill's scripts were used unmodified from `skills/env/skills/gui-layout-compare/scripts/` (the checkout's revision `f0c22ed`, `facts_version` 9, the same facts version as the reference measurement). It compares Turnrow's web page with StubHub's pages (saved by the contributor from live sessions), as the GUI standard asks: `docs/gui-standard.md`, part 3.
 - **How it measures:** both sides are opened in a real browser at the same viewport, and the structure the browser laid out is compared: top bar, columns, cards, list rows and picture share.
 - **What it is not:** a score supports the layout review; it is not App acceptance.
 
-**Status: complete.** All 5 expected pairs are scored, at 1360 x 900 on both sides. Every other original page is N/A, with its reason in [Pairs not measured](#pairs-not-measured-na-with-the-reasons).
+**Status: complete.** All 4 expected pairs are scored, at 1360 x 900 on both sides. Every other original page is N/A, with its reason in [Pairs not measured](#pairs-not-measured-na-with-the-reasons); `event-price-breakdown` is N/A until a StubHub page of that dialog over the same event is saved.
 
 ## Result
 
-**Desktop, 1360 x 900: a pass.** Average **0.74** over 5 pairs against the pass mark of 0.50 (`complete: true`). The fifth pair's measured facts are the same as the checkout pair's (see below), so the four pairs with distinct facts average 0.72. No pair is below 0.50, so no page was changed for this measurement: the page measured is the package of `701e779`, as revised before. The fifth pair, `event-price-breakdown`, was added later (see below); the dialog was not changed either.
+**Desktop, 1360 x 900: a pass.** Average **0.72** over 4 pairs against the pass mark of 0.50 (`complete: true`). Turnrow's side was measured again on 2026-12-14 on the real-data package (the evaluation dataset with its real venues and events, at its clock); StubHub's side is the measurement of 2026-12-06, unchanged. Every score below is of the Turnrow page it names, measured in this run.
 
-| Pair | StubHub page (as saved) | Turnrow route and state | Score |
-| --- | --- | --- | ---: |
-| `event-listing-selected` | The checkout page of one listing: event picture, "Order summary", 2 x $535.82, "Total price $1,072", Price breakdown, FanProtect; nothing bought, nothing entered | `#/show/show-sable-coast-1212/2//mkt-sable-coast-1212-102`: the cheapest 2-ticket listing chosen, so the order summary with the event picture and the seat view opens above the listings | 0.81 |
-| `event-price-breakdown` | A checkout of the same event (another listing: Section 12B, Row 2, 2 x $514.28) with its "Price Breakdown" dialog open (opened from the order summary): Tickets 2 x $437.20, Fees 2 x $77.08, Total price $1,029, a close button; the checkout stays visible, dimmed, behind it | The same route as `event-listing-selected`, then a click on **Price breakdown** in the order summary: Turnrow's "Price breakdown" dialog (Tickets, Fees, Total price, the fee rule, Close) over the dimmed page | 0.81 |
-| `explore-home` | StubHub's home page, signed in as saved: search box, Recently viewed, favourite team, Popular events | `#/explore`: Explore events, upcoming events as cards by month | 0.78 |
-| `explore-search` | StubHub's results page for the search "concert": performer tiles, "1000+ events" as rows (date, performer, venue, See tickets) | `#/explore//concert`: Concerts, the category filter of Explore (see below) | 0.70 |
-| `event-page` | The event page of the same event: event picture, title, time and venue, the map pane on the left, listings with their seat-view pictures on the right, quantity "2 tickets" | `#/show/show-sable-coast-1212`: Sable Coast, Wexley Pavilion, Sat Dec 12 2026, quantity 2, "Lowest price" | 0.58 |
+| Pair | StubHub page (as saved) | Turnrow route and state | Score | Label |
+| --- | --- | --- | ---: | --- |
+| `event-listing-selected` | The checkout page of one listing: event picture, "Order summary", 2 x $535.82, "Total price $1,072", Price breakdown, FanProtect; nothing bought, nothing entered | `#/show/show-hertha-darmstadt-1212/2//mkt-hertha-darmstadt-1212-006`: the cheapest 2-ticket listing (Block 11, Row 12) chosen, so the order summary with the event picture and the seat view opens above the listings | 0.85 | layout |
+| `explore-search` | StubHub's results page for the search "concert": performer tiles, "1000+ events" as rows (date, performer, venue, See tickets) | `#/explore//concert`: Concerts, the category filter of Explore (27 upcoming concerts at the clock; see below) | 0.75 | layout |
+| `explore-home` | StubHub's home page, signed in as saved: search box, Recently viewed, favourite team, Popular events | `#/explore`: Explore events: the next four sports events, concerts and theatre performances, a row each, then the 70 upcoming events by month | 0.71 | layout |
+| `event-page` | The event page of the same event: event picture, title, time and venue, the map pane on the left (empty in the saved file), listings with their seat-view pictures on the right, quantity "2 tickets" | `#/show/show-hertha-darmstadt-1212`: Hertha BSC v SV Darmstadt 98, Olympiastadion Berlin, Sat 12 Dec 2026, quantity 2, "Lowest price": the stadium's seating plan with its block list on the left, the listings on the right | 0.59 | qualitative |
 
 The numbers are in [layout-compare.txt](layout-compare.txt); the report page [report/index.html](report/index.html) shows each pair's two pictures side by side with its score and structure table. It opens from a checkout, because GitHub shows HTML as source; it loads nothing from elsewhere.
 
+**The label rule.** A pair is *qualitative* when its two sides show different data and that difference, not the layout, explains its lowest-agreeing rows; otherwise it is labelled *layout*. Every pair keeps its score in the average either way. The two sides always show different events (StubHub's Olivia Rodrigo concert, Turnrow's own data), so the test is whether that difference explains the worst rows:
+- `event-page` is **qualitative**: its three worst rows (top bar, content start 105 against 663, picture share 19% against 91%) come from the saved StubHub page's map pane, which was empty: a blank canvas fills the left half, so the page's content seems to start at the listing column. That is a property of what the saved page holds, not of Turnrow's layout; a fresh capture with the map drawn is needed (below).
+- The other three are **layout**: their worst rows (list row height, top bar height, cells per row, the start of the content) come from how each page arranges the same kinds of parts, as described next.
+
 ### What differs, from the worst rows
 
-- **`event-listing-selected`, 0.81:** both are two columns (picture and details left, order summary right; 658 and 624 px). The worst rows: list row height (the list the skill finds is 40 px tall on StubHub's page and 125 px on Turnrow's, whose rows are its listing rows) and top bar height (88 against 113: Turnrow keeps its brand bar and tab row on every page).
-- **`event-price-breakdown`, 0.81:** the skill measures the page's structure, and a modal dialog, which both sides draw over a dimmed page, does not change the structure it reads: both sides' facts are the same as those of `event-listing-selected` (same columns, rows, top bar and picture share), so the score is the same, 0.81. **The score does not measure the dialog itself.** The dialogs, looked at side by side in the report: both are a white rounded card, centred over the dimmed page, with the heading "Price breakdown", the rows Tickets (2 x $437.20 against 2 x $48.00 on Turnrow's page, the listing chosen there), Fees, a bold "Total price" and a way to close it (an X on StubHub, a Close button on Turnrow). StubHub's card is about 480 x 300 px and Turnrow's about 620 x 285 px (read off the pictures); Turnrow adds one sentence naming its fee rule. Nothing was changed in the dialog: it already has the same parts in the same order.
-- **`explore-home`, 0.78:** both have a 4-across card row at 287-302 px and a 3-cell list. The worst rows: StubHub's picture share (18%; none is measured on Turnrow's Explore home), the list row height (354 against 171) and the top bar (168 against 113). The picture share counts only pictures at least 100 px on each side, and the thumbnails of Turnrow's Explore cards are under 100 px, so `candidate.json` records no picture share for this page.
-- **`explore-search`, 0.70:** 3 cards across on both sides. The worst rows: the top bar (28 against 113), cells per row (five on StubHub's result rows, one in Turnrow's cards) and content width (1137 against 671: Turnrow's three cards across fill 671 px, while StubHub's rows fill the page width).
-- **`event-page`, 0.58:** see the flagged pair below.
+- **`event-listing-selected`, 0.85 (layout):** both are two columns (picture and details left, order summary right; 624 and 658 px), with content of the same width (1,152 and 1,148 px) and the same picture share (20% and 19%). The worst rows: list row height (the list the skill finds is StubHub's 40 px summary lines against Turnrow's 125 px listing rows, which stay beside the order summary), cells per row (2 against 1) and top bar height (113 against 88: Turnrow keeps its brand bar and tab row on every page).
+- **`explore-search`, 0.75 (layout):** cards of the same height (171 and 176 px) in rows of the same width. The worst rows: the top bar (113 against StubHub's 28 px strip), list row height (Turnrow's rows of cards, 333 px, against StubHub's 92 px date-block event rows) and cards across (4 against 3).
+- **`explore-home`, 0.71 (layout):** 4 cards across on both sides (287 and 302 px wide). The worst rows: picture share (none measured on Turnrow: its card thumbnails are under the skill's 100 px picture size), where the content starts (199 against 80: Turnrow's page title and filter box come first), cells per row (6 against 3) and list row height (217 against 354).
+- **`event-page`, 0.59 (qualitative):** see the label rule above. What does agree: two columns (100%), list row width (624 against 543, 87%) and height (125 against 141, 89%).
 
-### The flagged pair: `event-page`
+### The flagged pairs
 
-The skill reports that `event-page` is more alike another reference page, `event-price-breakdown` (0.81; `event-listing-selected`, also 0.81, has the same facts), than its own reference (0.58) and asks for a look at the side-by-side. It was looked at in the report: both are the event page of one event, with Turnrow's section map and listings against StubHub's map pane and listings; the other reference pages are the checkout of a listing of the same event and its price dialog. The flag comes from the saved reference page, not from a wrong pairing:
-- **The map is blank in the saved page.** StubHub draws the section map on a map canvas that was empty in the saved file, so the left pane has no text and no picture. The facts then say the page's content starts at x = 663 (the listing column) and is 681 px wide, against Turnrow's 105 and 1152, and a picture share of 91% (the canvas) against Turnrow's 12%. Those three rows account for most of the gap.
-- **The page's own scroll.** StubHub's event page is a window-high app whose listing column scrolls inside it, so the reference picture shows the first window only, which is the skill's stated limit for a page that scrolls inside an inner container.
-- **What does agree:** two columns (100%), list row width (543 against 624, 87%) and height (141 against 125, 89%); cells per row differ (3 against 2).
-- Nothing was changed in the app for this pair: the score is above 0.50, and the GUI revision of the event page (thumbnail row, section map, seat-view pictures, listing rows) was done in earlier commits.
+The skill reports three pairs as more alike another reference page, and asks for a look at the side-by-side. Each was looked at in the report, and each pairs the page it names:
+- `event-page` is more alike `event-listing-selected` (0.84) than its own reference (0.59): StubHub's saved event page has a blank map pane over its left half, so its structure reads as a single listing column; StubHub's checkout is the other reference with two content columns. Both Turnrow pages are the same event; the event page is the right pair.
+- `explore-home` is more alike `explore-search` (0.72 against 0.71), and `explore-search` more alike `explore-home` (0.81 against 0.75): Turnrow's Explore home and its Concerts filter are one page (the same card grid, filtered), while StubHub's home and its results page differ. Each Turnrow page is paired with the StubHub page that does the same job: the home page with the home page, the concert results with the concert results.
 
 ### The `explore-search` pairing
 
-The saved search is for the word "concert". Turnrow's text search matches a show's title, performer, team or venue, and no show has "concert" in those, so `#/explore/concert` says "No upcoming events" (measured first: 0.03, because an empty results page has no cards or rows). What StubHub shows for "concert" is the Concert Tickets category: concert events by date. Turnrow's equivalent is the Concerts filter of Explore (`#/explore//concert`, the category in the address), which lists the upcoming concerts as cards. That is the pair. It is the same kind of page (a results page: a heading, a filter row, a count and the events), and the picture shows it. Turnrow has no performer tiles above the results; StubHub's tiles were skeleton boxes in part of the saved page.
+The saved search is for the word "concert". Turnrow's text search matches a show's title, performer, team or venue, and no show is titled "concert", so the pair uses the Concerts filter of Explore (`#/explore//concert`, the category in the address), which lists the upcoming concerts as cards: the Volksoper's December concerts and the 2027 concerts at the Waldbühne and the Olympiastadion announced by the clock. It is the same kind of page (a results page: a heading, a filter row, a count and the events). Turnrow has no performer tiles above the results; StubHub's tiles were skeleton boxes in part of the saved page.
 
 ## Files
 
@@ -46,20 +46,20 @@ The saved search is for the word "concert". Turnrow's text search matches a show
 | --- | --- |
 | `reference.json`, `candidate.json` | The measured facts of StubHub's pages and of Turnrow's, `facts_version` 9; each `shot` points at the report's copy of the picture |
 | `layout-compare.txt` | The scores and, for each page, the compared structures |
-| `report/index.html`, `report/shots/` | The report page and the 10 pictures it shows (5 pairs), stored once |
+| `report/index.html`, `report/shots/` | The report page and the 8 pictures it shows (4 pairs), stored once |
 | `reference.cleaning.json` | For each StubHub page: what was removed before measuring, the facts it changed, and what was blurred in its picture |
 | `capture/measure.py` | The capture script: the pair list, the removal and the blur on the reference side |
 | `capture/slim.sh`, `capture/finish.py` | The lossless picture slimmer; the step that stores each picture once |
 
 ## How it was measured
 
-From the repository root, with Playwright 1.56.0 (Python 3.13) and installed Google Chrome 158.0.8127.108 (`channel="chrome"`, headless). The Turnrow side ran on the public Web Host (`runtime/web/server.cjs`) through `apps/turnrow/examples/web.cjs`, at the package commit `701e779`. Only `apps/turnrow/evidence/` differs between that commit and the one that holds this folder.
+From the repository root, with Playwright 1.56.0 (Python 3.13) and installed Google Chrome 158.0.8127.108 (`channel="chrome"`, headless). The Turnrow side ran on the public Web Host (`runtime/web/server.cjs`) through `apps/turnrow/examples/web.cjs`, on the package as committed with this folder (the seed's SHA-256 is in `apps/turnrow/data/evaluation/dataset.json`).
 
 ```sh
 L=apps/turnrow/evidence/layout
-node apps/turnrow/examples/web.cjs --run layout-after --port 8800        # prints the access link, ACCESS_URL
-python3 $L/capture/measure.py ref $L/reference.json $L/shots-ref --mhtml DIR   # DIR: the saved pages (outside the repository)
+node apps/turnrow/examples/web.cjs --run layout-real --state-dir <tmp> --port 8908    # prints the access link, ACCESS_URL
 python3 $L/capture/measure.py app $L/candidate.json $L/shots-app "$ACCESS_URL"
+# (StubHub's side, unchanged since 2026-12-06:) python3 $L/capture/measure.py ref $L/reference.json $L/shots-ref --mhtml DIR
 sh $L/capture/slim.sh $L/shots-*/*.jpg
 cd $L && S=../../../../skills/env/skills/gui-layout-compare/scripts
 python3 $S/layout_compare.py reference.json candidate.json --title "Turnrow and StubHub (1360 x 900)" > layout-compare.txt
@@ -69,10 +69,28 @@ python3 capture/finish.py .
 - **Viewport:** 1360 x 900, `device_scale_factor` 1, on both sides.
 - **Settle time:** 2,500 ms for the saved pages and 1,500 ms for Turnrow after the skill's own load wait. Turnrow's pages are measured once `#app` reports a finished render (`aria-busy="false"`).
 - **`capture/measure.py`** imports the skill's own `FACTS`, `CHALLENGE`, `load`, `shoot`, `shot_name` and `summary`, and writes the skill's JSON shape. `--only NAME` measures one pair and replaces only its entry.
-- **Pictures:** the skill saves JPEG at quality 70; `slim.sh` optimises them losslessly with `jpegtran`; `finish.py` points each `shot` at the report's copy and removes the capture folders.
-- **When:** the pages were saved on 2026-12-06 between 21:58 and 22:00 UTC; both sides were measured on 2026-12-06 at about 22:15 UTC. The `event-price-breakdown` page was saved on 2026-12-06 at about 22:29 UTC and measured on 2026-12-06 at about 22:55 UTC with `--only event-price-breakdown` (the Host started on the same data, `layout-after`); the report was then assembled again in the order of the commands above.
-- **Turnrow's state:** Ines Varela's account in the evaluation dataset (`apps/turnrow/data/evaluation/`, fully synthetic) at its clock, Thursday 3 December 2026, 09:00 Pacific. The event is Sable Coast (a concert at Wexley Pavilion, Port Ellery, Sat 12 Dec 2026); the listing is the cheapest 2-ticket listing.
-- **Reproducing:** running `layout_compare.py` again on the committed facts files with `--no-report` reproduces `layout-compare.txt` byte for byte; its text does not depend on the pictures. A report run after `finish.py` should go elsewhere (`--report DIR2`).
+- **Pictures:** the skill saves JPEG at quality 70; `slim.sh` optimises them losslessly with `jpegtran`; `finish.py` points each `shot` at the report's copy and removes the capture folders. The two pictures of the retired `event-price-breakdown` pair were removed from `report/shots/`.
+- **When:** the StubHub pages were saved on 2026-12-06 between 21:58 and 22:29 UTC and measured that day. Turnrow's side was measured on 2026-12-14.
+- **Turnrow's state:** Ines Varela's account in the evaluation dataset (`apps/turnrow/data/evaluation/`: real venues and events, a synthetic account and market) at its clock, Thursday 3 December 2026, 09:00 Berlin time. The event is Hertha BSC v SV Darmstadt 98 at the Olympiastadion Berlin (Sat 12 Dec 2026, 13:00); the listing is the cheapest 2-ticket listing.
+- **Reproducing:** running `layout_compare.py` again on the committed facts files with `--no-report` reproduces `layout-compare.txt` byte for byte (checked); its text does not depend on the pictures. A report run after `finish.py` should go elsewhere (`--report DIR2`).
+
+### A new StubHub event page: what is needed, and the commands
+
+The review asked for the event page to be saved again with its map drawn, and the comparison of the price dialog needs a StubHub page of that dialog over the same event. The contributor was asked for a new capture of an Olympiastadion or Waldbühne event (signed out, quantity 2, the map drawn), saved as MHTML in the captures folder. None dated 2026-12-14 or later exists yet: the newest event page there, `event-page-2.mhtml`, is an Olivia Rodrigo page in Oakland saved on 2026-12-09, before the request, so it is not used. When the capture arrives:
+
+```sh
+L=apps/turnrow/evidence/layout
+# 1. Save StubHub's event page (signed out, 2 tickets, map drawn) as DIR/event-page.mhtml; optionally its checkout with the
+#    Price Breakdown dialog open as DIR/event-price-breakdown.mhtml. Add ("event-price-breakdown", <url>, <Turnrow route>) to
+#    PAGES and {"event-price-breakdown": ("[data-action=price-breakdown]", "dialog[open]")} to CLICK in capture/measure.py.
+python3 $L/capture/measure.py ref $L/reference.json $L/shots-ref --mhtml DIR --only event-page
+python3 $L/capture/measure.py app $L/candidate.json $L/shots-app "$ACCESS_URL" --only event-page
+sh $L/capture/slim.sh $L/shots-*/*.jpg
+cd $L && S=../../../../skills/env/skills/gui-layout-compare/scripts
+python3 $S/layout_compare.py reference.json candidate.json --title "Turnrow and StubHub (1360 x 900)" > layout-compare.txt && python3 capture/finish.py .
+```
+
+Personal areas are blurred by `measure.py` as for the other pages. If the new page shows another event than Turnrow's, the pair stays labelled by the rule above.
 
 ## Reference pages: what each is
 
@@ -84,18 +102,18 @@ The reference pages are MHTML files the contributor saved from live sessions of 
 | `explore-search.mhtml` | The same site title | `https://www.stubhub.com/secure/Search?q=concert` | Yes: the results for "concert", with "1000+ events" and the event rows. Part of its upper area was still loading (empty boxes in place of tiles). |
 | `event-page.mhtml` | "Olivia Rodrigo Inglewood Tickets \| January 12, 2027 \| StubHub" | `https://www.stubhub.com/<performer>-tickets/event/<number>/`, quantity 2, sorted by lowest price | Yes: the event page of Olivia Rodrigo at Intuit Dome, Tue 12 Jan 2027, with its listings. The map pane was empty in the saved file. |
 | `event-listing-selected.mhtml` | "09:38 left to complete purchase \| Olivia Rodrigo" | `https://checkout.stubhub.com/secure/buy/checkout` | Yes: the checkout page for one listing of that event (Section 22B, Row 2, 2 tickets): picture, Order summary, 2 x $535.82, Total price $1,072, Price breakdown, FanProtect. Nothing entered, nothing bought. |
-| `event-price-breakdown.mhtml` | "09:52 left to complete purchase \| Olivia Rodrigo" | the same checkout address | Yes: the checkout of another listing of the same event (Section 12B, Row 2, 2 tickets; the `event-listing-selected` page is Section 22B) with the "Price Breakdown" dialog open: Tickets 2 x $437.20, Fees 2 x $77.08, Total price $1,029. Nothing entered, nothing bought. The dialog is visible when the file is rendered (checked in the picture). |
+| `event-price-breakdown.mhtml` | "09:52 left to complete purchase \| Olivia Rodrigo" | the same checkout address | Yes (N/A since 2026-12-14, see below): the checkout of another listing of the same event (Section 12B, Row 2, 2 tickets; the `event-listing-selected` page is Section 22B) with the "Price Breakdown" dialog open: Tickets 2 x $437.20, Fees 2 x $77.08, Total price $1,029. Nothing entered, nothing bought. The dialog is visible when the file is rendered (checked in the picture). |
 | `checkout-payment.mhtml` | "09:53 left to complete purchase \| Olivia Rodrigo" | the same checkout, at its payment step | Yes: the card form with empty fields and the payment methods. Not used: no Turnrow page matches it (below). |
 
-All five paired pages show one event, Olivia Rodrigo at Intuit Dome on Tue 12 Jan 2027, and a listing of it (the two checkout pages are two different listings: Section 22B and Section 12B).
+All four paired pages show one event, Olivia Rodrigo at Intuit Dome on Tue 12 Jan 2027, and a listing of it. `event-price-breakdown.mhtml` (another listing's checkout, Section 12B, with the price dialog open) was paired until 2026-12-14; it is now N/A (below), because a modal dialog does not change the page structure the skill measures, so its facts repeated the checkout pair's.
 
 ## Cleaning: what was removed from the reference pages, and the facts it changes
 
-`capture/measure.py` removes one thing before measuring. The contributor's browser had the Rakuten Cash Back extension, whose overlay is a shadow-DOM host appended to `<body>`: a 1,382 px tall block that draws a huge "R" over the lower part of the saved page. It is the browser's, not StubHub's. It was removed from all five pages (it is on every saved page), and each removal is recorded in `reference.cleaning.json`. Removing it changes two facts: `event-page`'s picture share, 49% with the overlay and 91% without (the page is only as tall as the window, so the empty map canvas covers most of it), and `event-price-breakdown`'s, 11% with it and 19% without. Nothing else was removed: StubHub's own content, including its empty map and loading boxes, is measured as saved.
+`capture/measure.py` removes one thing before measuring. The contributor's browser had the Rakuten Cash Back extension, whose overlay is a shadow-DOM host appended to `<body>`: a 1,382 px tall block that draws a huge "R" over the lower part of the saved page. It is the browser's, not StubHub's. It was removed from all five pages (it is on every saved page), and each removal is recorded in `reference.cleaning.json`. Removing it changes two facts: `event-page`'s picture share, 49% with the overlay and 91% without (the page is only as tall as the window, so the empty map canvas covers most of it), and `event-price-breakdown`'s (N/A since 2026-12-14), 11% with it and 19% without. Nothing else was removed: StubHub's own content, including its empty map and loading boxes, is measured as saved.
 
 ## Blur: the published reference pictures
 
-After measuring, and in the picture only, every StubHub picture is blurred with one CSS filter, `blur(10px)`: each `<img>`, `<picture>`, `<video>`, `<canvas>` and `<iframe>`, each element with a background picture (event photos, seat views, performer pictures, the artists' portraits), each account control (the avatar in the top bar, whose SVG is a head and shoulders), and each personalised area of a signed-in page: location pickers and chips (with the locate arrow beside them), and the sections headed "Recently viewed" / "Recently played", "Your favourite ...", "For you", "Recommended for you", followed or saved items and watchlists of the account. On the saved pages this blurs, in `explore-home`, the location chip, the "Recently viewed" row and the "Your favourite team" row with its fixtures, and, in `explore-home` and `explore-search`, the location picker. The checkout pages (with and without the price dialog) and the event page have no such area (each was looked at at full size; in the price dialog's picture the event avatar at the top left and the large event photo are blurred, and no account control, name or location is shown). Interface text, event names, dates, prices and public performer names stay readable. What was blurred is counted in `reference.cleaning.json` (`personalised area`, `location picker`). The facts are measured before the blur, so it changes no fact and no score. Turnrow's pictures are Wikimedia Commons photographs of kinds of subjects and are not blurred.
+After measuring, and in the picture only, every StubHub picture is blurred with one CSS filter, `blur(10px)`: each `<img>`, `<picture>`, `<video>`, `<canvas>` and `<iframe>`, each element with a background picture (event photos, seat views, performer pictures, the artists' portraits), each account control (the avatar in the top bar, whose SVG is a head and shoulders), and each personalised area of a signed-in page: location pickers and chips (with the locate arrow beside them), and the sections headed "Recently viewed" / "Recently played", "Your favourite ...", "For you", "Recommended for you", followed or saved items and watchlists of the account. On the saved pages this blurs, in `explore-home`, the location chip, the "Recently viewed" row and the "Your favourite team" row with its fixtures, and, in `explore-home` and `explore-search`, the location picker. The checkout pages (with and without the price dialog) and the event page have no such area (each was looked at at full size; in the price dialog's picture the event avatar at the top left and the large event photo are blurred, and no account control, name or location is shown). Interface text, event names, dates, prices and public performer names stay readable. What was blurred is counted in `reference.cleaning.json` (`personalised area`, `location picker`). The facts are measured before the blur, so it changes no fact and no score. Turnrow's pictures are Wikimedia Commons files (photographs of the performers, events and venues, and the venues' seating plans) and are not blurred.
 
 ## Pairs not measured (N/A), with the reasons
 
@@ -103,9 +121,10 @@ Following the skill and the GUI standard, these are in neither measurement list.
 
 | Turnrow page or step | Original page it would pair with | N/A reason |
 | --- | --- | --- |
+| Turnrow's **Price breakdown** dialog, opened from the order summary | `event-price-breakdown`: StubHub's checkout of another listing with its Price Breakdown dialog open | **N/A until a new capture:** the skill measures the page's structure, which a modal dialog drawn over the page does not change, so the pair's facts were the checkout pair's and its score repeated `event-listing-selected`'s. By eye the two dialogs have the same parts in the same order (Tickets, Fees, a bold Total price, a way to close it). The commands to measure it from a new capture are [above](#a-new-stubhub-event-page-what-is-needed-and-the-commands). |
 | Payment step (none in Turnrow) | `checkout-payment`: StubHub's checkout at its payment step; `event-price-breakdown-payment` was not opened: unused (N/A: no payment step) | Saved, but **no Turnrow page matches it**: Turnrow has no card entry or payment-method step (the card on file is a label and Buy takes a maximum total). Not paired. |
 | The "How many tickets?" dialog on the event page | `event-quantity` | **Not collected:** no capture of it exists. |
-| Explore with a category, city and date range applied (`#/explore//concert/Port%20Ellery/2026-12-01/2026-12-31`) | `explore-filtered` | **Not collected:** no capture of a filtered StubHub search exists. (The saved search is a plain "concert" search; its Concerts pairing is `explore-search`.) |
+| Explore with a category, city and date range applied (`#/explore//concert/Berlin/2027-06-01/2027-06-30`) | `explore-filtered` | **Not collected:** no capture of a filtered StubHub search exists. (The saved search is a plain "concert" search; its Concerts pairing is `explore-search`.) |
 | Sell form (`#/sell/<show>`) and "List tickets" | StubHub's sell flow, or its fees and pricing help | Needs a signed-in seller account with tickets. A help article is not that page. |
 | My tickets (`#/wallet`) | StubHub's My Tickets | Needs a signed-in account with tickets. StubHub's sell landing page (`sell-start`) was not collected and would not be a pair. |
 | My listings (`#/listings`) | StubHub's seller listings | Signed-in seller page |
@@ -130,4 +149,4 @@ Following the skill and the GUI standard, these are in neither measurement list.
 - **History was rewritten:** the commit that first added this folder (`038f88d`) held the unblurred `explore-home` picture, and it had not been pushed. It and the commit after it (`4196edd`) were replaced by new local commits before any push, so that no commit that would be pushed holds that picture; `git rev-list origin/environment/turnrow..HEAD --objects` does not list it. The package commit `701e779` is unchanged.
 - The facts, the cleaning file, the report and this README were searched for the contributor's name and for any e-mail address, and for local paths: none was found. App URLs are recorded as routes, without the Host's port or access token; the saved pages are named by file name only.
 - The MHTML files and the raw captures stay outside the repository.
-- The Turnrow pages show only the synthetic dataset.
+- The Turnrow pages show the evaluation dataset: real venues and events, and a synthetic account (Ines Varela), market and sellers.

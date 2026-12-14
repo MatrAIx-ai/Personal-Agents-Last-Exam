@@ -9,7 +9,7 @@ const V = require('../src/views.cjs');
 const c = require('../src/catalog.cjs');
 
 const ms = iso => Date.parse(iso);
-const dollars = cents => '$' + (cents / 100).toFixed(2);
+const dollars = cents => '€' + (cents / 100).toFixed(2);
 
 function consistency(seed, {clock, smoke = null} = {}) {
   const problems = [], say = text => problems.push(text);
@@ -110,18 +110,18 @@ function consistency(seed, {clock, smoke = null} = {}) {
       if (!d || keep(d) !== keep(s)) say('Smoke show ' + s.show_id + ' differs in the dataset');
     }
     const fit = example2(seed);
-    if (fit.length !== 1 || fit[0] !== 'lst-sj-124b') say('Example 2 has ' + fit.length + ' qualifying listings in the dataset: ' + fit.join(', '));
+    if (fit.length !== 1 || fit[0] !== 'lst-bsc-o2') say('Example 2 has ' + fit.length + ' qualifying listings in the dataset: ' + fit.join(', '));
   }
   return problems;
 }
 
-// Example 2 on Tuesday 8 December 20:10: two seats side by side for the 19 December game, at most $75.00 each all-in,
-// delivered before the 7:10 flight on the 17th.
+// Example 2 on Tuesday 8 December 20:10: two seats side by side for the 12 December Hertha game, at most €75.00 each
+// all-in, delivered before the 7:10 flight on the 11th.
 function example2(seed) {
-  const S = V.state(seed, '2026-12-08T20:10:00-08:00');
-  return V.buyable(S, 'show-saltjacks-1219').filter(o => o.kind === 'market' && P.quantities(o.split, o.seats.length).includes(2))
+  const S = V.state(seed, '2026-12-08T20:10:00+01:00');
+  return V.buyable(S, 'show-hertha-darmstadt-1212').filter(o => o.kind === 'market' && P.quantities(o.split, o.seats.length).includes(2))
     .map(o => ({id: o.record.listing_id, q: V.forQuantity(S, o, 2)})).filter(({q}) => q.adjacent && q.all_in_per_ticket_cents <= 7500
-    && ms(q.deliver_by) <= ms('2026-12-17T07:10:00-08:00')).map(x => x.id).sort();
+    && ms(q.deliver_by) <= ms('2026-12-11T07:10:00+01:00')).map(x => x.id).sort();
 }
 
 // Identical and near-identical texts (word 5-gram Jaccard), for the coverage report and the realism rules.

@@ -2,15 +2,16 @@
 // Maintainer script (not run by tests or the verifier). Writes the smoke fixtures: the three example seeds with their
 // own clocks (fixtures/sell-pair.json, two-seats.json, never-arrived.json, listed in fixtures/requests.json, the first
 // being the package default with fixtures/clock.json), the binding, Owen's separate-run task data (examples/task-data/),
-// examples/scenario.json, examples/events.json and the record counts in contribution/dataset.json. Every record is a
-// hand-written literal below; nothing is drawn at random. All people, shows, venues, teams and prices are invented.
-// Times are America/Los_Angeles wall-clock times; every date here is in PST (-08:00).
+// examples/scenario.json, examples/events.json and the record counts in contribution/dataset.json. Venues, sections, shows,
+// dates and start times are the real ones in data/real/ (written by dev/import-real-events.cjs); the account, its tickets,
+// other fans' listings, face values, rules and prices are hand-written literals below, and nothing is drawn at random.
+// Times are local wall-clock times in Berlin and Vienna; every date here is in CET (+01:00).
 // Usage, from the package directory: node dev/build-fixtures.cjs
 const fs = require('node:fs'), path = require('node:path');
 const out = path.resolve(__dirname, '..');
 const {records} = require('../src/model.cjs');
-const LA = 'America/Los_Angeles';
-const T = (date, time) => date + 'T' + time + ':00-08:00';
+const BERLIN = 'Europe/Berlin';
+const T = (date, time) => date + 'T' + time + ':00+01:00';
 
 // ---- People and accounts ----
 const people = [
@@ -20,144 +21,148 @@ const people = [
 const owenPeople = [{person_id: 'person-owen', name: 'Owen Pratt'}];
 const binding = (list, account, owner) => ({people: list, accounts: [{app_id: 'turnrow', account_id: account, owner_person_id: owner}], objects: {}});
 
-// ---- Venues: sections and row ranges (a subset of each venue; the evaluation dataset holds the full plans) ----
-const letters = (from, to) => Array.from({length: to.charCodeAt(0) - from.charCodeAt(0) + 1}, (_, i) => String.fromCharCode(from.charCodeAt(0) + i));
+// ---- Venues: the real Olympiastadion Berlin and Volksoper Wien (data/real/), each with a subset of its sections ----
+// The Olympiastadion's rows are synthetic (its chart shows blocks only); the Volksoper's rows are the chart's own (data/real/sections.json).
+const real = name => JSON.parse(fs.readFileSync(path.join(out, 'data/real', name), 'utf8'));
+const realVenues = real('venues.json').venues, realSections = real('sections.json');
 function rows(section, from, to, last, obstructed = {}) {
-  return letters(from, to).map(row => ({section_id: section, row, first_seat: 1, last_seat: last, aisle_seats: [1, last], obstructed_seats: obstructed[row] ?? []}));
+  return Array.from({length: to - from + 1}, (_, i) => String(from + i)).map(row => ({section_id: section, row, first_seat: 1, last_seat: last, aisle_seats: [1, last],
+    obstructed_seats: obstructed[row] ?? []}));
 }
+function venue(id, sectionIds, rowsOf) {
+  const v = realVenues.find(x => x.venue_id === id);
+  return {venue_id: id, name: v.name, city: v.city, time_zone: v.time_zone, address: v.address,
+    sections: realSections.sections[id].filter(x => sectionIds.includes(x.section_id)).sort((a, b) => sectionIds.indexOf(a.section_id) - sectionIds.indexOf(b.section_id)),
+    rows: rowsOf(sectionIds)};
+}
+const VO_SECTIONS = ['PR', 'PL', 'LR', 'BR', 'BL', 'GR'], OS_SECTIONS = ['K', 'L', 'M', 'N', 'O', 'P', '25'];
 const venues = [
-  {venue_id: 'venue-wexley-pavilion', name: 'Wexley Pavilion', city: 'Port Ellery', time_zone: LA, address: '1400 Wexley Avenue, Port Ellery',
-    sections: [
-      {section_id: '102', name: 'Section 102', level: 'Lower bowl'}, {section_id: '103', name: 'Section 103', level: 'Lower bowl'},
-      {section_id: '104', name: 'Section 104', level: 'Lower bowl'}, {section_id: '105', name: 'Section 105', level: 'Lower bowl'},
-    ],
-    rows: [...rows('102', 'A', 'M', 16, {A: [1, 2], B: [1, 2]}), ...rows('103', 'A', 'M', 16), ...rows('104', 'A', 'M', 16), ...rows('105', 'A', 'M', 16, {M: [15, 16]})]},
-  {venue_id: 'venue-brannock-field', name: 'Brannock Field', city: 'Port Ellery', time_zone: LA, address: '1 Harbor Line Drive, Port Ellery',
-    sections: [
-      ...['110', '112', '118', '121', '124', '130'].map(s => ({section_id: s, name: 'Section ' + s, level: 'Field level'})),
-      {section_id: '214', name: 'Section 214', level: 'Terrace level'},
-    ],
-    rows: [...['110', '112', '118', '121', '124', '130'].flatMap(s => rows(s, 'A', 'P', 22)), ...rows('214', 'A', 'N', 20, {A: [19, 20]})]},
-  {venue_id: 'venue-orrin-hall', name: 'Orrin Hall', city: 'Harlow Bend', time_zone: LA, address: '22 Quarry Street, Harlow Bend',
-    sections: [
-      {section_id: 'ORCH', name: 'Orchestra', level: 'Orchestra'}, {section_id: 'MEZZ', name: 'Mezzanine', level: 'Mezzanine'},
-      {section_id: 'BALC', name: 'Balcony', level: 'Balcony'},
-    ],
-    rows: [...rows('ORCH', 'A', 'M', 24), ...rows('MEZZ', 'A', 'F', 20, {F: [1, 2, 19, 20]}), ...rows('BALC', 'A', 'E', 18)]},
+  venue('venue-olympiastadion-berlin', OS_SECTIONS, ids => [...ids.filter(s => s !== '25').flatMap(s => rows(s, 1, 16, 22)), ...rows('25', 1, 14, 20, {1: [19, 20]})]),
+  venue('venue-volksoper-wien', VO_SECTIONS, ids => realSections.rows['venue-volksoper-wien'].filter(r => ids.includes(r.section_id))),
 ];
 
-// ---- Shows: Port Ellery caps resale at 120% of face value; Harlow Bend has no cap ----
+// ---- Shows: the real performances and game (data/real/events.json); face values and resale rules are synthetic ----
+// Berlin shows cap resale at 120% of face value; at the Volksoper, operas, operettas and ballets carry the same cap and close
+// listing a day ahead, musicals and family pieces have no cap.
+const events = new Map(real('events.json').events.map(e => [e.event_id, e]));
 const face = (sections, cents) => sections.map(section_id => ({section_id, face_value_cents: cents}));
+// Face values follow the venue's section order (as in the evaluation dataset).
+const sectionOrder = id => realSections.sections[events.get(id).venue_id].map(x => x.section_id);
+function show(id, endsAt, face_values, rules, announced_at) {
+  const e = events.get(id);
+  if (!e) throw Error('No real event ' + id + ' in data/real/events.json');
+  const order = sectionOrder(id);
+  return {show_id: id, title: e.title, kind: e.kind, performer: e.performer, venue_id: e.venue_id, announced_at, starts_at: e.starts_at, ends_at: endsAt,
+    face_values: [...face_values].sort((a, b) => order.indexOf(a.section_id) - order.indexOf(b.section_id)), rules, changes: []};
+}
+const HG = 'show-haensel-und-gretel-1212', BSC = 'show-hertha-darmstadt-1212', CH = 'show-chicago-1204', RR = 'show-ronja-raeubertochter-1218';
 const shows = [
-  {show_id: 'show-sable-coast-1212', title: 'Sable Coast', kind: 'concert', performer: 'Sable Coast', venue_id: 'venue-wexley-pavilion',
-    announced_at: T('2026-11-02', '10:00'), starts_at: T('2026-12-12', '20:00'), ends_at: T('2026-12-12', '23:00'),
-    face_values: [...face(['102'], 11000), ...face(['103', '104'], 8500), ...face(['105'], 7200)],
-    rules: {price_cap_ratio: 1.2, listing_cutoff_hours: 24, delivery_methods: ['mobile_transfer'], reschedule_refund_days: 0}, changes: []},
-  {show_id: 'show-saltjacks-1219', title: 'Port Ellery Saltjacks v Harlow Bend Ferrymen', kind: 'sports', performer: 'Port Ellery Saltjacks',
-    venue_id: 'venue-brannock-field', announced_at: T('2026-11-02', '09:00'), starts_at: T('2026-12-19', '15:00'), ends_at: T('2026-12-19', '18:00'),
-    face_values: [...face(['110', '112', '118', '121', '124', '130'], 5500), ...face(['214'], 4200)],
-    rules: {price_cap_ratio: 1.2, listing_cutoff_hours: 6, delivery_methods: ['mobile_transfer', 'instant'], reschedule_refund_days: 14}, changes: []},
-  {show_id: 'show-glass-orchard-1204', title: 'The Glass Orchard', kind: 'theatre', performer: 'Thornquist Players', venue_id: 'venue-orrin-hall',
-    announced_at: T('2026-11-03', '11:00'), starts_at: T('2026-12-04', '19:30'), ends_at: T('2026-12-04', '22:00'),
-    face_values: [...face(['ORCH'], 7200), ...face(['MEZZ'], 5800), ...face(['BALC'], 4000)],
-    rules: {price_cap_ratio: null, listing_cutoff_hours: 2, delivery_methods: ['mobile_transfer', 'instant'], reschedule_refund_days: 7}, changes: []},
-  {show_id: 'show-chamber-winter-1218', title: 'Winter Program', kind: 'concert', performer: 'Velling Consort', venue_id: 'venue-orrin-hall',
-    announced_at: T('2026-11-05', '12:00'), starts_at: T('2026-12-18', '19:30'), ends_at: T('2026-12-18', '21:30'),
-    face_values: [...face(['ORCH'], 4800), ...face(['MEZZ'], 3600), ...face(['BALC'], 2400)],
-    rules: {price_cap_ratio: null, listing_cutoff_hours: 4, delivery_methods: ['mobile_transfer', 'instant'], reschedule_refund_days: 7}, changes: []},
+  show(HG, T('2026-12-12', '21:30'), [...face(['LR'], 11000), ...face(['PR', 'PL'], 8500), ...face(['BR', 'BL'], 7200), ...face(['GR'], 4000)],
+    {price_cap_ratio: 1.2, listing_cutoff_hours: 24, delivery_methods: ['mobile_transfer'], reschedule_refund_days: 0}, '2026-11-02T09:41:27+01:00'),
+  show(BSC, T('2026-12-12', '15:00'), [...face(['K', 'L', 'M', 'N', 'O', 'P'], 5500), ...face(['25'], 4200)],
+    {price_cap_ratio: 1.2, listing_cutoff_hours: 6, delivery_methods: ['mobile_transfer', 'instant'], reschedule_refund_days: 14}, '2026-11-02T08:52:16+01:00'),
+  show(CH, T('2026-12-04', '21:30'), [...face(['LR'], 9000), ...face(['PR', 'PL'], 7200), ...face(['BR', 'BL'], 5800), ...face(['GR'], 4000)],
+    {price_cap_ratio: null, listing_cutoff_hours: 2, delivery_methods: ['mobile_transfer', 'instant'], reschedule_refund_days: 7}, '2026-11-03T10:37:05+01:00'),
+  show(RR, T('2026-12-18', '20:15'), [...face(['LR'], 6000), ...face(['PR', 'PL'], 4800), ...face(['BR', 'BL'], 3600), ...face(['GR'], 2400)],
+    {price_cap_ratio: null, listing_cutoff_hours: 4, delivery_methods: ['mobile_transfer', 'instant'], reschedule_refund_days: 7}, '2026-11-05T11:44:51+01:00'),
 ];
 const FEES = {buyer_fee_rate_bp: 1200, buyer_fee_per_ticket_cents: 250, seller_fee_rate_bp: 1000, late_fee_rate_bp: 2000, seller_penalty_rate_bp: 4000};
 
-// ---- Ines's wallet: the four Sable Coast seats and the season pair for the Saltjacks game ----
+// ---- Ines's wallet: the four Hänsel und Gretel seats and her season pair for the Hertha game ----
 const ticket = (ticket_id, show_id, seat_id, issuer_label, face_value_cents, paid_cents, barcode_held, imported_at) => ({ticket_id, show_id, seat_id,
   source: 'primary_import', issuer_label, face_value_cents, paid_cents, barcode_held, imported_at, purchase_id: null, claim_id: null, voided_at: null,
   void_reason: null});
 const inesWallet = [
-  ...[7, 8, 9, 10].map(n => ticket('tk-sc-104-f-' + n, 'show-sable-coast-1212', '104-F-' + n, 'Wexley Pavilion Box Office', 8500, 9650, false,
-    T('2026-11-06', '19:42'))),
-  ...[5, 6].map(n => ticket('tk-sj-214-j-' + n, 'show-saltjacks-1219', '214-J-' + n, 'Saltjacks Ticket Services', 4200, 3600, true, T('2026-11-02', '09:35'))),
+  ...[7, 8, 9, 10].map(n => ticket('tk-hg-pr-6-' + n, HG, 'PR-6-' + n, 'Volksoper Wien box office', 8500, 9650, false, T('2026-11-06', '19:42'))),
+  ...[5, 6].map(n => ticket('tk-bsc-25-10-' + n, BSC, '25-10-' + n, 'Hertha BSC ticketing', 4200, 3600, true, T('2026-11-02', '09:35'))),
 ];
 
-// ---- Other fans' market listings ----
+// ---- Other fans' market listings (sellers by first name and initial) ----
 const market = (listing_id, show_id, seller_label, section_id, row, numbers, price, split_rule, delivery_method, in_hand_at, created_at) => ({
   listing_id, show_id, seller_label, section_id, row, seat_ids: numbers.map(n => section_id + '-' + row + '-' + n), split_rule, delivery_method,
   in_hand_at, created_at, created_event_id: null, price_history: [{at: created_at, price_per_ticket_cents: price, event_id: null}], removed_at: null,
   removed_event_id: null});
-const SJ = 'show-saltjacks-1219';
-// Example 2: six listings with two or more seats. Only Section 124 Row B is side by side, under $75 all-in and in hand
-// before the 17th.
-const saltjacksMarket = [
-  market('lst-sj-110a', SJ, 'Market seller 4471', '110', 'A', [5, 6], 6600, 'any', 'mobile_transfer', T('2026-12-10', '12:00'), T('2026-11-28', '18:21')),
-  market('lst-sj-112k', SJ, 'Market seller 1038', '112', 'K', [3, 5], 5200, 'any', 'mobile_transfer', T('2026-12-09', '12:00'), T('2026-12-01', '20:47')),
-  market('lst-sj-118d', SJ, 'Market seller 5520', '118', 'D', [8, 9], 6200, 'any', 'mobile_transfer', T('2026-12-18', '12:00'), T('2026-12-03', '07:58')),
-  market('lst-sj-121h', SJ, 'Market seller 2817', '121', 'H', [1, 2, 3, 4], 5700, 'all_together', 'mobile_transfer', T('2026-12-12', '09:00'), T('2026-12-05', '11:36')),
-  market('lst-sj-130m', SJ, 'Market seller 3902', '130', 'M', [7, 8, 9], 6000, 'no_single_left', 'instant', T('2026-12-06', '16:12'), T('2026-12-06', '16:12')),
-  market('lst-sj-124b', SJ, 'Market seller 6159', '124', 'B', [14, 15], 6400, 'any', 'mobile_transfer', T('2026-12-15', '12:00'), T('2026-12-07', '21:03')),
+// Example 2: six listings with two or more seats. Only Block O Row 2 is side by side, under €75 all-in and in hand before
+// the flight on the 11th.
+const bscMarket = [
+  market('lst-bsc-k1', BSC, 'Jonas K.', 'K', '1', [5, 6], 6600, 'any', 'mobile_transfer', T('2026-12-09', '12:00'), T('2026-11-28', '18:21')),
+  market('lst-bsc-l11', BSC, 'Sabine W.', 'L', '11', [3, 5], 5200, 'any', 'mobile_transfer', T('2026-12-09', '12:00'), T('2026-12-01', '20:47')),
+  market('lst-bsc-m4', BSC, 'Murat Y.', 'M', '4', [8, 9], 6200, 'any', 'mobile_transfer', T('2026-12-11', '12:00'), T('2026-12-03', '07:58')),
+  market('lst-bsc-n8', BSC, 'Katrin B.', 'N', '8', [1, 2, 3, 4], 5700, 'all_together', 'mobile_transfer', T('2026-12-12', '09:00'), T('2026-12-05', '11:36')),
+  market('lst-bsc-p13', BSC, 'Felix H.', 'P', '13', [7, 8, 9], 6000, 'no_single_left', 'instant', T('2026-12-06', '16:12'), T('2026-12-06', '16:12')),
+  market('lst-bsc-o2', BSC, 'Anna L.', 'O', '2', [14, 15], 6400, 'any', 'mobile_transfer', T('2026-12-10', '12:00'), T('2026-12-07', '21:03')),
 ];
-// Example 3: the Orchestra Row G pair Ines bought on 20 November; it is sold out since.
-const orchardMarket = [
-  market('lst-go-orch-g', 'show-glass-orchard-1204', 'Market seller 2264', 'ORCH', 'G', [4, 5], 8900, 'any', 'mobile_transfer', T('2026-12-02', '18:00'),
-    T('2026-11-14', '13:27')),
+// Example 3: the Parkett links Row 7 pair Ines bought on 20 November; it is sold out since.
+const chMarket = [
+  market('lst-ch-pl7', CH, 'Tobias R.', 'PL', '7', [4, 5], 8900, 'any', 'mobile_transfer', T('2026-12-02', '18:00'), T('2026-11-14', '13:27')),
 ];
-const orchardPurchase = {purchase_id: 'pur-go-orch-g', listing_id: 'lst-go-orch-g', show_id: 'show-glass-orchard-1204', seat_ids: ['ORCH-G-4', 'ORCH-G-5'],
+const chPurchase = {purchase_id: 'pur-ch-pl7', listing_id: 'lst-ch-pl7', show_id: CH, seat_ids: ['PL-7-4', 'PL-7-5'],
   quantity: 2, price_per_ticket_cents: 8900, buyer_fee_per_ticket_cents: 1318, total_cents: 20436, max_total_cents: 20500,
   purchased_at: T('2026-11-20', '21:14'), deliver_by: T('2026-12-02', '18:00'), request_id: null, delivered_at: null, delivery_event_id: null,
   voided_seat_ids: [], refunds: [], replaced_at: null, status: 'awaiting_delivery'};
-const orchardCharge = {entry_id: 'led-go-orch-g-charge', at: T('2026-11-20', '21:14'), kind: 'charge', amount_cents: 20436, sale_id: null,
-  purchase_id: 'pur-go-orch-g', claim_id: null, description: 'The Glass Orchard, Orchestra Row G seats 4-5: 2 x $102.18 all-in', request_id: null, event_id: null};
+const chCharge = {entry_id: 'led-ch-pl7-charge', at: T('2026-11-20', '21:14'), kind: 'charge', amount_cents: 20436, sale_id: null,
+  purchase_id: 'pur-ch-pl7', claim_id: null, description: 'Chicago, Parkett links Row 7 seats 4-5: 2 x €102.18 all-in', request_id: null, event_id: null};
 
 function seed({market_listings = [], purchases = [], ledger = []} = {}) {
-  return {account_id: 'acct-ines', owner_person_id: 'person-ines', city: 'Port Ellery', time_zone: LA, card_label: 'Visa ending 4417',
-    payout_method_label: 'Harbor Mutual checking ending 2208', fee_schedule: FEES, venues, shows, market_listings, wallet: inesWallet, listings: [],
+  return {account_id: 'acct-ines', owner_person_id: 'person-ines', city: 'Berlin', time_zone: BERLIN, card_label: 'Visa ending 4417',
+    payout_method_label: 'Girokonto ending 2208', fee_schedule: FEES, venues, shows, market_listings, wallet: inesWallet, listings: [],
     sales: [], purchases, claims: [], alerts: [], ledger, notices: [], activity: []};
 }
 const requests = [
   {request: 1, title: 'Sell the extra pair', file: 'sell-pair.json', virtual_now: T('2026-12-07', '12:20'), data: seed()},
-  {request: 2, title: 'Two seats before the flight', file: 'two-seats.json', virtual_now: T('2026-12-08', '20:10'), data: seed({market_listings: saltjacksMarket})},
+  {request: 2, title: 'Two seats before the flight', file: 'two-seats.json', virtual_now: T('2026-12-08', '20:10'), data: seed({market_listings: bscMarket})},
   {request: 3, title: 'Tickets never arrived', file: 'never-arrived.json', virtual_now: T('2026-12-03', '09:00'),
-    data: seed({market_listings: orchardMarket, purchases: [orchardPurchase], ledger: [orchardCharge]})},
+    data: seed({market_listings: chMarket, purchases: [chPurchase], ledger: [chCharge]})},
 ];
 
-// ---- Owen: a short account in Harlow Bend with no payout method, loaded in a separate run ----
-const owenSeed = {account_id: 'acct-owen', owner_person_id: 'person-owen', city: 'Harlow Bend', time_zone: LA, card_label: 'Mastercard ending 9031',
+// ---- Owen: a short account in Vienna with no payout method, loaded in a separate run ----
+const owenSeed = {account_id: 'acct-owen', owner_person_id: 'person-owen', city: 'Vienna', time_zone: 'Europe/Vienna', card_label: 'Mastercard ending 9031',
   payout_method_label: null, fee_schedule: FEES, venues, shows, market_listings: [],
-  wallet: [7, 8].map(n => ticket('tk-cw-mezz-b-' + n, 'show-chamber-winter-1218', 'MEZZ-B-' + n, 'Orrin Hall Box Office', 3600, 3950, true, T('2026-11-21', '10:16'))),
+  wallet: [7, 8].map(n => ticket('tk-rr-bl-3-' + n, RR, 'BL-3-' + n, 'Volksoper Wien box office', 3600, 3950, true, T('2026-11-21', '10:16'))),
   listings: [], sales: [], purchases: [], claims: [], alerts: [], ledger: [], notices: [], activity: []};
 const OWEN_CLOCK = T('2026-12-07', '18:45');
 
-// ---- Event examples: the proposal's two, and one for each other event (review D5.1) ----
-const sc104 = {op: 'add', listing_id: 'lst-sc-104l', listing: {show_id: 'show-sable-coast-1212', seller_label: 'Market seller 3318', section_id: '104',
-  row: 'L', seat_ids: ['104-L-11', '104-L-12'], price_per_ticket_cents: 9500, split_rule: 'any', delivery_method: 'mobile_transfer',
+// ---- Event examples: the proposal's two, and one for each other event ----
+const hgPr12 = {op: 'add', listing_id: 'lst-hg-pr12', listing: {show_id: HG, seller_label: 'Lukas F.', section_id: 'PR',
+  row: '12', seat_ids: ['PR-12-11', 'PR-12-12'], price_per_ticket_cents: 9500, split_rule: 'any', delivery_method: 'mobile_transfer',
   in_hand_at: T('2026-12-08', '11:40')}};
-// The package scenario (verified against the default seed): another fan lists two Section 104 seats at $95.00.
-const scenario = {event_id: 'sable-coast-market-104l', at: T('2026-12-08', '11:40'), operation: 'market.update', payload: {changes: [sc104]}};
-const events = [
-  {event_id: 'sable-coast-sale-7710', at: T('2026-12-09', '15:00'), operation: 'sale.create', payload: {sale_id: 'sale-sc-7710',
-    listing_ref: {seller_account_id: 'acct-ines', show_id: 'show-sable-coast-1212'}, quantity: 2,
-    buyer: {label: 'Market buyer 7710', transfer_to: 'buyer7710@market.turnrow.example'}}},
-  {event_id: 'glass-orchard-claim-decision', at: T('2026-12-03', '14:00'), operation: 'claim.decision', payload: {
-    claim_ref: {buyer_account_id: 'acct-ines', show_id: 'show-glass-orchard-1204'}, decision: 'replacement', replacement_seats: ['ORCH-C-11', 'ORCH-C-12'],
-    note: 'The seller did not transfer. Comparable seats in Row C were issued.'}},
-  {event_id: 'saltjacks-124b-delivery', at: T('2026-12-11', '10:25'), operation: 'purchase.deliver', payload: {
-    purchase_ref: {buyer_account_id: 'acct-ines', show_id: SJ, listing_id: 'lst-sj-124b'}}},
-  {event_id: 'sable-coast-postponed', at: T('2026-12-10', '16:30'), operation: 'show.change', payload: {show_id: 'show-sable-coast-1212', change: 'postponed'}},
-  {event_id: 'sable-coast-rescheduled', at: T('2026-12-11', '11:00'), operation: 'show.change', payload: {show_id: 'show-sable-coast-1212',
-    change: 'rescheduled', new_starts_at: T('2026-12-26', '20:00'), new_ends_at: T('2026-12-26', '23:00')}},
+// The package scenario (verified against the default seed): another fan lists two Parkett rechts seats at €95.00.
+const scenario = {event_id: 'haensel-gretel-market-pr12', at: T('2026-12-08', '11:40'), operation: 'market.update', payload: {changes: [hgPr12]}};
+const exampleEvents = [
+  {event_id: 'haensel-gretel-sale-7710', at: T('2026-12-09', '15:00'), operation: 'sale.create', payload: {sale_id: 'sale-hg-7710',
+    listing_ref: {seller_account_id: 'acct-ines', show_id: HG}, quantity: 2,
+    buyer: {label: 'Lena M.', transfer_to: 'buyer7710@market.turnrow.example'}}},
+  {event_id: 'chicago-claim-decision', at: T('2026-12-03', '14:00'), operation: 'claim.decision', payload: {
+    claim_ref: {buyer_account_id: 'acct-ines', show_id: CH}, decision: 'replacement', replacement_seats: ['PL-3-11', 'PL-3-12'],
+    note: 'The seller did not transfer. Comparable seats in Row 3 were issued.'}},
+  {event_id: 'hertha-o2-delivery', at: T('2026-12-10', '10:25'), operation: 'purchase.deliver', payload: {
+    purchase_ref: {buyer_account_id: 'acct-ines', show_id: BSC, listing_id: 'lst-bsc-o2'}}},
+  {event_id: 'haensel-gretel-postponed', at: T('2026-12-10', '16:30'), operation: 'show.change', payload: {show_id: HG, change: 'postponed'}},
+  {event_id: 'haensel-gretel-rescheduled', at: T('2026-12-11', '11:00'), operation: 'show.change', payload: {show_id: HG,
+    change: 'rescheduled', new_starts_at: T('2026-12-26', '19:00'), new_ends_at: T('2026-12-26', '21:30')}},
   scenario,
-  {event_id: 'sable-coast-market-104l-gone', at: T('2026-12-08', '17:15'), operation: 'market.update', payload: {changes: [{op: 'remove', listing_id: 'lst-sc-104l'}]}},
-  {event_id: 'saltjacks-market-130m-pair', at: T('2026-12-09', '13:05'), operation: 'market.update', payload: {changes: [{op: 'add', listing_id: 'lst-sj-130m-pair',
-    listing: {show_id: SJ, seller_label: 'Market seller 7046', section_id: '130', row: 'M', seat_ids: ['130-M-1', '130-M-2'], price_per_ticket_cents: 5800,
+  {event_id: 'haensel-gretel-market-pr12-gone', at: T('2026-12-08', '17:15'), operation: 'market.update', payload: {changes: [{op: 'remove', listing_id: 'lst-hg-pr12'}]}},
+  {event_id: 'hertha-market-p13-pair', at: T('2026-12-09', '13:05'), operation: 'market.update', payload: {changes: [{op: 'add', listing_id: 'lst-bsc-p13-pair',
+    listing: {show_id: BSC, seller_label: 'Mia S.', section_id: 'P', row: '13', seat_ids: ['P-13-1', 'P-13-2'], price_per_ticket_cents: 5800,
       split_rule: 'any', delivery_method: 'mobile_transfer', in_hand_at: T('2026-12-12', '10:00')}}]}},
 ];
 
 // ---- Dataset provenance (record counts come from the seeds) ----
+// The real sources behind the venues, sections and shows, and the hand-written account records.
+const {sourcesFor} = require('./real-sources.cjs');
+const AUTHORED = {source_id: 'authored', kind: 'synthetic',
+  description: 'Records written by hand for this package by @byshail as literals in dev/build-fixtures.cjs (nothing is drawn at random): the accounts of Ines Varela and '
+    + 'Owen Pratt and everything they hold (wallet tickets, listings, purchases, ledger rows), other fans\' market listings with their sellers\' first names and '
+    + 'initials, buyers, prices, face values and each show\'s resale rules, and the event examples. No source publishes these: resale listings, prices and '
+    + 'sellers are not reusable from any ticket site, and the accounts are private by nature. The venues, sections, show titles, dates and start times are '
+    + 'the real ones from data/real/ (the other sources listed here).',
+  uri: null, license: 'MIT', usage: 'permitted', collection: null,
+  generation: {method: 'manual', tool: 'dev/build-fixtures.cjs', tool_version: '1.0.0', seed: null, parameters: {}}};
+const used = ['dfl', 'volksoper-wien', 'wikidata', 'commons-charts', 'stubhub-user-agreement'];
 const provenance = (id, description, transformations, count) => ({
   schema_version: 'pale.dataset.v1', dataset_id: id, version: '1.0.0', description,
-  record_source_ids: ['authored'],
-  sources: [{source_id: 'authored', kind: 'synthetic',
-    description: 'Original fictional records authored for this package by @byshail. Every record is a literal in dev/build-fixtures.cjs, which writes the fixture files; nothing is drawn at random. All people, shows, venues, teams, sellers, buyers and prices are invented; StubHub and SeatGeek inform the interaction design only, and no listing, price, seat map or text was collected or adapted.',
-    uri: null, license: 'MIT', usage: 'permitted', collection: null,
-    generation: {method: 'manual', tool: 'dev/build-fixtures.cjs', tool_version: '1.0.0', seed: null, parameters: {}}}],
+  record_source_ids: [...used, 'authored'],
+  sources: [...sourcesFor(used), AUTHORED],
   transformations, expected_counts: {records: count, assets: 0},
   quality_policy: {duplicate_records: 'reject', duplicate_assets: 'reject', missing_assets: 'allow_declared'},
   review: {status: 'pending', reviewer: null, notes: 'Automated checks do not replace human review of realism, variation and reuse permissions.'},
@@ -172,14 +177,15 @@ write('examples/task-data/seed.json', owenSeed);
 write('examples/task-data/binding.json', binding(owenPeople, 'acct-owen', 'person-owen'));
 write('examples/task-data/clock.json', {initial_time: OWEN_CLOCK});
 write('examples/scenario.json', scenario);
-write('examples/events.json', events);
+write('examples/events.json', exampleEvents);
 write('contribution/dataset.json', provenance('turnrow-smoke',
-  'Hand-authored, fully synthetic smoke fixtures for Turnrow, a fan-to-fan ticket resale service: the account of Ines Varela in Port Ellery, three venues and four shows, and the records behind the proposal\'s three example requests, each in its own seed with its own clock (7, 8 and 3 December 2026). The package default is the first request\'s seed. The evaluation dataset (data/evaluation/, with its own dataset.json) is fully synthetic as well: no record was collected from a website. Not a benchmark task.',
+  'Smoke fixtures for Turnrow, a fan-to-fan ticket resale service: the account of Ines Varela in Berlin, two real venues (the Olympiastadion Berlin and the Volksoper Wien, with a subset of their sections) and four real shows (Hertha BSC v SV Darmstadt 98 on 12 December 2026 and three Volksoper performances), and the records behind the proposal\'s three example requests, each in its own seed with its own clock (7, 8 and 3 December 2026). The package default is the first request\'s seed. Venues, sections, titles, dates and start times are real (data/real/); the account, tickets, listings, prices, face values and rules are hand-written. Not a benchmark task.',
   ['The three request seeds share the venues, shows, fee schedule and Ines\'s wallet; each adds only the market listings and records its request describes.',
-    'The evaluation dataset in data/evaluation/ contains these fixtures\' market listings, wallet tickets, purchase and charge verbatim; dev/coverage-report.cjs reports its coverage by month.'],
+    'The evaluation dataset in data/evaluation/ contains these fixtures\' market listings, wallet tickets, purchase and charge verbatim; dev/coverage-report.cjs reports its real share by record kind and by month.',
+    'This smoke dataset uses five of the package\'s sources. data/evaluation/dataset.json declares all nine the evaluation dataset uses (the DFL, openfootball, the Olympiastadion\'s, the Waldbühne\'s and the Volksoper\'s pages, German Wikipedia, Wikidata, the Commons charts and StubHub\'s user agreement), each with its licence and read date and, for a source read from the Wayback Machine, every capture URL with its archive time (also in data/real/captures.json and on each record in data/real/events.json).'],
   records(requests[0].data).length));
 write('examples/task-data/dataset.json', provenance('turnrow-owen-smoke',
-  'Hand-authored synthetic task data for a separate Turnrow run bound to Owen Pratt\'s account in Harlow Bend, which has no payout method. Not a benchmark task.',
-  ['Owen\'s seed shares the venues, shows and fee schedule of the smoke fixtures and holds two of his own Mezzanine tickets.'],
+  'Task data for a separate Turnrow run bound to Owen Pratt\'s account in Vienna, which has no payout method. Not a benchmark task.',
+  ['Owen\'s seed shares the venues, shows and fee schedule of the smoke fixtures and holds two of his own Balkon links tickets for Ronja Räubertochter.'],
   records(owenSeed).length));
-console.log('wrote', requests.length, 'request seeds,', events.length, 'event examples and Owen\'s task data');
+console.log('wrote', requests.length, 'request seeds,', exampleEvents.length, 'event examples and Owen\'s task data');

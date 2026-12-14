@@ -2,15 +2,85 @@
   "schema_version": "pale.dataset.v1",
   "dataset_id": "turnrow-smoke",
   "version": "1.0.0",
-  "description": "Hand-authored, fully synthetic smoke fixtures for Turnrow, a fan-to-fan ticket resale service: the account of Ines Varela in Port Ellery, three venues and four shows, and the records behind the proposal's three example requests, each in its own seed with its own clock (7, 8 and 3 December 2026). The package default is the first request's seed. The evaluation dataset (data/evaluation/, with its own dataset.json) is fully synthetic as well: no record was collected from a website. Not a benchmark task.",
+  "description": "Smoke fixtures for Turnrow, a fan-to-fan ticket resale service: the account of Ines Varela in Berlin, two real venues (the Olympiastadion Berlin and the Volksoper Wien, with a subset of their sections) and four real shows (Hertha BSC v SV Darmstadt 98 on 12 December 2026 and three Volksoper performances), and the records behind the proposal's three example requests, each in its own seed with its own clock (7, 8 and 3 December 2026). The package default is the first request's seed. Venues, sections, titles, dates and start times are real (data/real/); the account, tickets, listings, prices, face values and rules are hand-written. Not a benchmark task.",
   "record_source_ids": [
+    "dfl",
+    "volksoper-wien",
+    "wikidata",
+    "commons-charts",
+    "stubhub-user-agreement",
     "authored"
   ],
   "sources": [
     {
+      "source_id": "dfl",
+      "kind": "collected",
+      "description": "Hertha BSC home games in the 2. Bundesliga (dates, kick-off times, opponents, matchday) from the DFL's official schedule pages on bundesliga.com: the matchday pages of 2024-25 and 2025-26 and Hertha BSC's club page for 2026-27, read 2026-12-14. Facts only. robots.txt (read 2026-12-14) does not disallow these pages.",
+      "uri": "https://www.bundesliga.com/de/2bundesliga/clubs/hertha-bsc",
+      "license": "Facts only (dates, times, teams); no text or picture reproduced",
+      "usage": "permitted",
+      "collection": {
+        "method": "bundesliga.com matchday and club pages, embedded match data (plannedKickOff, teams), then dev/import-real-events.cjs",
+        "collected_at": "2026-12-14T05:30:00Z"
+      },
+      "generation": null
+    },
+    {
+      "source_id": "volksoper-wien",
+      "kind": "collected",
+      "description": "Performances in the main house of the Volksoper Wien (date, start time, work, its one-line description) from the house's own schedule pages on volksoper.at (the 2024-25, 2025-26 and 2026-27 season pages and the June 2025 and September, November and December 2026 month pages), as archived by the Internet Archive (each capture URL and timestamp is in data/real/events.json). Only performances whose location is \"Volksoper\" are kept (not the foyers, the Kasino or other stages). volksoper.at's robots.txt (read 2026-12-14) disallows nothing for any user agent, and its llms.txt welcomes automated readers; its Impressum and AGB (read 2026-12-14) say nothing about reusing schedule data, and AGB section 10 prohibits commercial ticket resale without the house's permission. Facts only.",
+      "uri": "https://www.volksoper.at/spielplan/",
+      "license": "Facts only (dates, times, titles); no text or picture reproduced",
+      "usage": "permitted",
+      "collection": {
+        "method": "Wayback Machine captures, then dev/import-real-events.cjs The 7 Wayback Machine captures read (capture URL, archived at): https://web.archive.org/web/20240803215849id_/https://www.volksoper.at/spielplan/saison-2024-2025.de.html (2024-08-03T21:58:49Z); https://web.archive.org/web/20250418155924id_/https://www.volksoper.at/spielplan/juni-2025.de.html (2025-04-18T15:59:24Z); https://web.archive.org/web/20250806203747id_/https://www.volksoper.at/spielplan/saison-2025-2026.de.html (2025-08-06T20:37:47Z); https://web.archive.org/web/20260714074446id_/https://www.volksoper.at/spielplan/dezember-2026.de.html (2026-07-14T07:44:46Z); https://web.archive.org/web/20260716225413id_/https://www.volksoper.at/spielplan/november-2026.de.html (2026-07-16T22:54:13Z); https://web.archive.org/web/20260914133636id_/https://www.volksoper.at/spielplan/september-2026.de.html (2026-09-14T13:36:36Z); https://web.archive.org/web/20260914133638id_/https://www.volksoper.at/spielplan/saison-2026-2027.de.html (2026-09-14T13:36:38Z).",
+        "collected_at": "2026-12-14T05:30:00Z"
+      },
+      "generation": null
+    },
+    {
+      "source_id": "wikidata",
+      "kind": "collected",
+      "description": "Venue facts (name, coordinates, street address, capacity) for the Olympiastadion Berlin (Q151374), the Waldbühne (Q644028) and the Volksoper Wien (Q694747). CC0 1.0 (https://www.wikidata.org/wiki/Wikidata:Licensing, read 2026-12-14).",
+      "uri": "https://www.wikidata.org/wiki/Wikidata:Licensing",
+      "license": "CC0-1.0",
+      "usage": "permitted",
+      "collection": {
+        "method": "Wikidata API wbgetentities, then dev/import-real-events.cjs",
+        "collected_at": "2026-12-14T05:30:00Z"
+      },
+      "generation": null
+    },
+    {
+      "source_id": "commons-charts",
+      "kind": "collected",
+      "description": "Section names (and, for the Volksoper, the row numbers) read off three seating charts on Wikimedia Commons, each under its own free licence (data/real/sections.json names the file, author, licence and date). The Olympiastadion plan is a 2012 photograph of a plan displayed at the stadium, accepted under freedom of panorama (§ 59 UrhG). Licences read 2026-12-14.",
+      "uri": "https://commons.wikimedia.org/wiki/Commons:Licensing",
+      "license": "CC BY-SA 3.0 / CC BY-SA 2.0 (per file)",
+      "usage": "permitted",
+      "collection": {
+        "method": "read off the chart by hand and written as the table in dev/real-sources.cjs",
+        "collected_at": "2026-12-14T05:30:00Z"
+      },
+      "generation": null
+    },
+    {
+      "source_id": "stubhub-user-agreement",
+      "kind": "collected",
+      "description": "The rules Turnrow's cancellation, postponement and guarantee rules are checked against, as facts from StubHub's Marketplace Global User Agreement (last updated 16 September 2026, read 2026-12-14): a cancelled event is removed with its listings and buyers are refunded; postponed events are not refunded unless cancelled; under the guarantee a buyer whose tickets do not arrive gets comparable or better replacement tickets or a full refund including fees; a seller who fails to deliver may be charged the cost of replacing the tickets. Turnrow differs in one point: a rescheduled show's purchases can be refunded within that show's reschedule refund window (a synthetic per-show rule). Fee amounts are not published there (\"Service Fees may vary depending on various factors\"), so Turnrow's fee rates are synthetic.",
+      "uri": "https://www.stubhub.com/legal?section=ua",
+      "license": "Facts only (rules); no text reproduced",
+      "usage": "permitted",
+      "collection": {
+        "method": "read once (robots.txt allows /legal), rules restated in the README",
+        "collected_at": "2026-12-14T05:16:00Z"
+      },
+      "generation": null
+    },
+    {
       "source_id": "authored",
       "kind": "synthetic",
-      "description": "Original fictional records authored for this package by @byshail. Every record is a literal in dev/build-fixtures.cjs, which writes the fixture files; nothing is drawn at random. All people, shows, venues, teams, sellers, buyers and prices are invented; StubHub and SeatGeek inform the interaction design only, and no listing, price, seat map or text was collected or adapted.",
+      "description": "Records written by hand for this package by @byshail as literals in dev/build-fixtures.cjs (nothing is drawn at random): the accounts of Ines Varela and Owen Pratt and everything they hold (wallet tickets, listings, purchases, ledger rows), other fans' market listings with their sellers' first names and initials, buyers, prices, face values and each show's resale rules, and the event examples. No source publishes these: resale listings, prices and sellers are not reusable from any ticket site, and the accounts are private by nature. The venues, sections, show titles, dates and start times are the real ones from data/real/ (the other sources listed here).",
       "uri": null,
       "license": "MIT",
       "usage": "permitted",
@@ -26,10 +96,11 @@
   ],
   "transformations": [
     "The three request seeds share the venues, shows, fee schedule and Ines's wallet; each adds only the market listings and records its request describes.",
-    "The evaluation dataset in data/evaluation/ contains these fixtures' market listings, wallet tickets, purchase and charge verbatim; dev/coverage-report.cjs reports its coverage by month."
+    "The evaluation dataset in data/evaluation/ contains these fixtures' market listings, wallet tickets, purchase and charge verbatim; dev/coverage-report.cjs reports its real share by record kind and by month.",
+    "This smoke dataset uses five of the package's sources. data/evaluation/dataset.json declares all nine the evaluation dataset uses (the DFL, openfootball, the Olympiastadion's, the Waldbühne's and the Volksoper's pages, German Wikipedia, Wikidata, the Commons charts and StubHub's user agreement), each with its licence and read date and, for a source read from the Wayback Machine, every capture URL with its archive time (also in data/real/captures.json and on each record in data/real/events.json)."
   ],
   "expected_counts": {
-    "records": 13,
+    "records": 12,
     "assets": 0
   },
   "quality_policy": {

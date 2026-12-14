@@ -1,10 +1,15 @@
 'use strict';
-// Record-by-record realism checks for a Turnrow seed, written independently of dev/build-dataset.cjs: its own calendar
-// (seasons, holidays, weekdays) and rules about when shows happen, when people and sellers act, lead times, prices and
-// their drift, money, late and failed deliveries, and how free text repeats itself or contradicts its own date. Each
-// rule returns problems as {rule, detail}. tests/business.test.cjs runs it on the delivered dataset (no problems) and
-// on a deliberately bad copy with one mutation per rule (each rule fires).
-const TZ = 'America/Los_Angeles';
+// Record-by-record realism checks for a Turnrow seed, written independently of dev/build-dataset.cjs: the real shows and
+// venues must match the real snapshot in data/real/ field for field, and the synthetic records follow rules about when
+// people and sellers act, lead times, prices and their drift, money, late and failed deliveries, how sellers are named,
+// and how free text repeats itself or contradicts its own date. Each rule returns problems as {rule, detail}.
+// tests/business.test.cjs runs it on the delivered dataset (no problems) and on a deliberately bad copy with one mutation
+// per rule (each rule fires).
+const fs = require('node:fs'), path = require('node:path');
+const TZ = 'Europe/Berlin';
+const REAL = name => JSON.parse(fs.readFileSync(path.join(__dirname, '../data/real', name), 'utf8'));
+const REAL_EVENTS = new Map(REAL('events.json').events.map(e => [e.event_id, e])), REAL_VENUES = new Map(REAL('venues.json').venues.map(v => [v.venue_id, v]));
+const REAL_SECTIONS = REAL('sections.json');
 const fmt = new Intl.DateTimeFormat('en-US', {timeZone: TZ, hourCycle: 'h23', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit'});
 function local(iso) {
   const p = Object.fromEntries(fmt.formatToParts(new Date(Date.parse(iso))).map(x => [x.type, x.value]));
@@ -18,13 +23,12 @@ const days = (a, b) => hours(a, b) / 24;
 const month = iso => Number(local(iso).date.slice(5, 7));
 const median = list => {const s = [...list].sort((a, b) => a - b); return s.length ? s[Math.floor(s.length / 2)] : 0;};
 
-// The Saltjacks' league: a March to November regular season, playoffs in December. US holidays with no home games.
-const SEASONS = [['2025-03-01', '2025-11-30'], ['2026-03-01', '2026-11-30']], PLAYOFFS = [['2025-12-01', '2025-12-23'], ['2026-12-01', '2026-12-23']];
-const NO_SHOWS = ['2025-11-27', '2025-12-25', '2026-11-26', '2026-12-25'];
-const SEASON_WORDS = [[/\bholiday\b|\bwinter\b/i, [11, 12, 1]], [/\bspring\b/i, [3, 4, 5]], [/\bsummer\b/i, [6, 7, 8]], [/\bautumn\b|\bfall\b/i, [9, 10, 11]]];
-// Real-world names that must not appear in any text: ticketing brands, venues, teams, cities near the invented ones, and
-// titles of real works that earlier drafts echoed. A guard against regressions, not a complete list of the world.
-const REAL_NAMES = /\b(StubHub|SeatGeek|Ticketmaster|Vivid Seats|Live Nation|AXS|Eventbrite|Madison Square Garden|Hollywood Bowl|Chase Center|Oracle Park|Levi'?s Stadium|Lumen Field|Climate Pledge|Moda Center|Seahawks|Mariners|Sounders|Timbers|Giants|Dodgers|Lakers|Warriors|Kraken|San Francisco|Seattle|Portland|Los Angeles|Sacramento|Clockmaker'?s Daughter|Harbor Lights|Paper Lanterns|Salt and Sorrow|Hamilton|Les Mis[eé]rables|Phantom of the Opera)\b/i;
+// Ticketing brands must not appear in any text (Turnrow copies no branding), nor any name from the package's earlier
+// drafts, before its venues and shows were real (a regression guard).
+const BRANDS = /\b(StubHub|SeatGeek|Ticketmaster|Vivid Seats|viagogo|Eventim|Live Nation|AXS|Eventbrite)\b/i;
+const LEFTOVER = /\b(Port Ellery|Harlow Bend|Saltjacks|Wexley|Brannock|Orrin Hall|Sable Coast|Glass Orchard|Thornquist|Velling|Ferrymen|Kestrel Bay|Tidelight|Larkspire|Wrenfold|Market seller|Market buyer)\b/i;
+// A person shown to others: an ordinary first name and an initial, never a number.
+const PERSON_LABEL = /^[A-ZÄÖÜ][a-zäöüß]+ [A-Z]\.$/;
 // Limits, also printed by the coverage report.
 const LIMITS = {sentence_share: 0.02, jaccard: 0.5, hhmm_share: 0.03, hhmm_floor: 3, weekend_share: 0.3, late_max: 2, failed_max: 2,
   market_lead_days: [0, 330], person_hours: [7, 23], seller_hours: [6, 24]};
@@ -41,7 +45,7 @@ const capOf = (show, section) => {
 const faceOf = (show, section) => show.face_values.find(f => f.section_id === section)?.face_value_cents ?? null;
 
 // Sentences of free text, normalized: numbers, money, times and seat references become placeholders.
-const sentences = text => text.split(/(?<=[.!?])\s+/).map(s => s.toLowerCase().replace(/\$[\d,.]+/g, '$#').replace(/\d{4}-\d{2}-\d{2}( \d{2}:\d{2})?/g, '#date')
+const sentences = text => text.split(/(?<=[.!?])\s+/).map(s => s.toLowerCase().replace(/[$€][\d,.]+/g, '$#').replace(/\d{4}-\d{2}-\d{2}( \d{2}:\d{2})?/g, '#date')
   .replace(/\b\d+(:\d+)?\b/g, '#').replace(/[^a-z#$' ]+/g, ' ').replace(/\s+/g, ' ').trim()).filter(s => s.split(' ').length >= 4);
 function shingles(text) {
   const w = text.toLowerCase().replace(/[^a-z0-9' ]+/g, ' ').split(/\s+/).filter(Boolean), out = new Set();
@@ -73,43 +77,34 @@ function textStats(seed) {
     notice_templates: [...templates].sort((a, b) => b[1] - a[1]).slice(0, 8).map(([sentence, notices]) => ({sentence, notices})), notices: seed.notices.length};
 }
 
-function realism(seed, {clock = '2026-12-03T09:00:00-08:00'} = {}) {
+function realism(seed, {clock = '2026-12-03T09:00:00+01:00'} = {}) {
   const problems = [], add = (rule, detail) => problems.push({rule, detail});
   const shows = new Map(seed.shows.map(s => [s.show_id, s])), fees = seed.fee_schedule;
   const start = id => {const s = shows.get(id), r = s.changes.filter(c => c.change === 'rescheduled').at(-1); return r ? r.new_starts_at : s.starts_at;};
   const generated = m => m.created_event_id === null || m.created_event_id.startsWith('market-');
 
-  // 1. Home games follow the Saltjacks' season: in the regular season or the December playoffs, on a Wednesday, Saturday or
-  //    Sunday (as scheduled), at least three days apart, never on Thanksgiving or Christmas.
-  const games = seed.shows.filter(s => s.kind === 'sports').sort((a, b) => Date.parse(a.starts_at) - Date.parse(b.starts_at));
-  games.forEach((s, i) => {
-    const d = local(s.starts_at).date;
-    if (![...SEASONS, ...PLAYOFFS].some(([a, b]) => d >= a && d <= b)) add('season calendar', s.show_id + ' on ' + d + ' is outside the season and playoffs');
-    if (!['Wednesday', 'Saturday', 'Sunday'].includes(weekdayOf(d))) add('season calendar', s.show_id + ' is scheduled on a ' + weekdayOf(d));
-    if (i && days(games[i - 1].starts_at, s.starts_at) < 3) add('season calendar', s.show_id + ' is within three days of ' + games[i - 1].show_id);
-  });
-  for (const s of seed.shows) {
-    const d = local(start(s.show_id)).date;
-    if (NO_SHOWS.includes(d)) add('holidays', s.show_id + ' is on ' + d + ', a holiday with no shows');
-    for (const [re, months] of SEASON_WORDS) if (re.test(s.title) && !months.includes(month(s.starts_at))) add('title season words', s.title + ' is in month ' + month(s.starts_at));
+  // 1. Real shows: every show is a real event of data/real/events.json, with its title, kind, performer, venue and start time;
+  //    the evaluation dataset holds every real event (a seed with fewer than 50 shows is a smoke seed and holds a subset).
+  for (const x of seed.shows) {
+    const e = REAL_EVENTS.get(x.show_id);
+    if (!e) {add('real shows', x.show_id + ' is not in data/real/events.json'); continue;}
+    for (const k of ['title', 'kind', 'performer', 'venue_id', 'starts_at']) if (x[k] !== e[k]) add('real shows', x.show_id + ' ' + k + ' is "' + x[k] + '", the source says "' + e[k] + '"');
   }
-  // 2. Start times and lengths by kind; concerts at Wexley on Friday or Saturday; plays in runs.
-  for (const s of seed.shows) {
-    const t = local(s.starts_at), wd = weekdayOf(t.date), len = hours(s.starts_at, s.ends_at), wexley = s.venue_id === 'venue-wexley-pavilion';
-    if (s.kind === 'sports' && (t.min < 12 * 60 || t.min > 20 * 60 || ['Wednesday', 'Thursday'].includes(wd) && t.min < 18 * 60 || len < 2.5 || len > 3.5)) add('start times', s.show_id + ' starts ' + wd + ' ' + t.hhmm + ' for ' + len + ' h');
-    if (s.kind === 'concert' && (t.min < 19 * 60 || t.min > 21 * 60 || len < 2 || len > 3.5 || wexley && !['Friday', 'Saturday'].includes(wd) || !wexley && wd !== 'Thursday' && wd !== 'Friday')) add('start times', s.show_id + ' starts ' + wd + ' ' + t.hhmm);
-    if (s.kind === 'theatre' && !(['Friday', 'Saturday'].includes(wd) && t.min >= 19 * 60 && t.min <= 20 * 60 || ['Saturday', 'Sunday'].includes(wd) && t.min >= 13 * 60 && t.min <= 15 * 60) || s.kind === 'theatre' && (len < 2 || len > 3)) add('start times', s.show_id + ' starts ' + wd + ' ' + t.hhmm);
+  if (seed.shows.length >= 50) for (const id of REAL_EVENTS.keys()) if (!shows.has(id)) add('real shows', id + ' is missing');
+  //    Real venues: name, city, address and time zone as data/real/venues.json; every section as read off the chart.
+  for (const v of seed.venues) {
+    const r = REAL_VENUES.get(v.venue_id), chart = new Map((REAL_SECTIONS.sections[v.venue_id] ?? []).map(x => [x.section_id, x]));
+    if (!r) {add('real shows', v.venue_id + ' is not a real venue'); continue;}
+    for (const k of ['name', 'city', 'address', 'time_zone']) if (v[k] !== r[k]) add('real shows', v.venue_id + ' ' + k + ' is "' + v[k] + '", the source says "' + r[k] + '"');
+    for (const x of v.sections) {const c = chart.get(x.section_id); if (!c || c.name !== x.name || c.level !== x.level) add('real shows', v.venue_id + ' section ' + x.section_id + ' is not on its chart');}
   }
-  const plays = new Map();
-  for (const s of seed.shows.filter(x => x.kind === 'theatre')) plays.set(s.title, [...(plays.get(s.title) ?? []), s.starts_at]);
-  for (const [title, list] of plays) {
-    const sorted = list.sort();
-    sorted.forEach((t, i) => {if (i && days(sorted[i - 1], t) > 4) add('theatre runs', title + ' has a performance ' + days(sorted[i - 1], t).toFixed(0) + ' days after the one before');});
-  }
-  // 3. Announcements: a few weeks to seven months ahead; a season's games all at once.
+  // 2. Synthetic end times: a show runs 1.5 to 4 hours.
+  for (const x of seed.shows) {const len = hours(x.starts_at, x.ends_at); if (len < 1.5 || len > 4) add('start times', x.show_id + ' runs ' + len.toFixed(2) + ' h');}
+  // 3. Announcements: from a few days to a season ahead (the Volksoper announces a season in spring; the league its fixture
+  //    list in July; the Waldbühne lists the next summer's concerts up to twenty months ahead).
   for (const s of seed.shows) {
-    const lead = days(s.announced_at, s.starts_at);
-    if (lead < 20 || lead > 320) add('announcement lead', s.show_id + ' is announced ' + lead.toFixed(0) + ' days ahead');
+    const lead = days(s.announced_at, s.starts_at), opening = local(s.announced_at).date === '2025-01-01';
+    if ((lead < 5 && !opening) || lead > 640) add('announcement lead', s.show_id + ' is announced ' + lead.toFixed(0) + ' days ahead');
   }
   // 4. Who acts when: sellers and buyers from 06:00 to midnight; Ines from 07:00 to 23:00.
   const ines = [...seed.listings.flatMap(l => l.price_history.map(h => ({kind: 'listing edits', at: h.at}))), ...seed.listings.filter(l => l.delisted_at).map(l => ({kind: 'delistings', at: l.delisted_at})),
@@ -227,27 +222,11 @@ function realism(seed, {clock = '2026-12-03T09:00:00-08:00'} = {}) {
     const s = shows.get(k.show_id);
     if (Date.parse(k.imported_at) >= Date.parse(start(k.show_id)) || Date.parse(k.imported_at) < Date.parse(s.announced_at)) add('imports', k.ticket_id + ' is imported outside its show\'s sale window');
   }
-  // 15. Names are authored, not templated. Sports titles are fixtures, "<home team> v <opponent>", the format the proposal
-  //     approves (about 40 home games of the Port Ellery Saltjacks); the team names in them count as names. Among all
-  //     distinct names (other titles, performers, teams, venues, cities, ticket issuers), no first word (after "The" or "A"),
-  //     two-word opening or last word is shared by more than two.
-  const gm = seed.market_listings.filter(generated), fixtures = seed.shows.filter(x => x.kind === 'sports');
-  for (const x of fixtures) if (!/^\S.* v \S.*$/.test(x.title) || x.title.split(' v ').length !== 2) add('name patterns', x.title + ' is not "<home team> v <opponent>"');
-  const names = [...new Set([...seed.shows.filter(x => x.kind !== 'sports').map(x => x.title), ...seed.shows.map(x => x.performer), ...fixtures.flatMap(x => x.title.split(' v ')),
-    ...seed.venues.flatMap(v => [v.name, v.city]), ...seed.wallet.map(k => k.issuer_label).filter(Boolean)])];
-  const sharing = {};
-  for (const n of names) {
-    const w = n.split(' ').filter(x => !['The', 'A'].includes(x)), keys = ['first: ' + w[0]];
-    if (w.length > 1) keys.push('opening: ' + w.slice(0, 2).join(' '), 'last: ' + w.at(-1));
-    for (const k of keys) (sharing[k] ||= new Set()).add(n);
+  // 15. Other fans are shown by an ordinary first name and initial (sellers and buyers), never an internal number.
+  const gm = seed.market_listings.filter(generated);
+  for (const label of new Set([...seed.market_listings.map(m => m.seller_label), ...seed.sales.map(x => x.buyer.label)])) {
+    if (!PERSON_LABEL.test(label)) add('seller names', '"' + label + '" is not a first name and initial');
   }
-  for (const [k, set] of Object.entries(sharing)) if (set.size > 2) add('name patterns', set.size + ' names share the ' + k + ' (' + [...set].join(', ') + ')');
-  // A title repeated for another year's production counts again ("Spring Program" in 2025 and 2026 is two uses of the
-  // "<word> Program" pattern); nights of one run count once.
-  const runs = [...new Set(seed.shows.filter(x => x.kind !== 'sports').map(x => x.title + '|' + local(x.starts_at).date.slice(0, 4)))].map(x => x.split('|')[0]);
-  const runWords = {};
-  for (const t of runs) {const w = t.split(' ').filter(x => !['The', 'A'].includes(x)); if (w.length > 1) for (const k of ['first: ' + w[0], 'last: ' + w.at(-1)]) runWords[k] = (runWords[k] ?? 0) + 1;}
-  for (const [k, n] of Object.entries(runWords)) if (n > 2) add('name patterns', n + ' productions share the title ' + k);
   // 16. System and people's times vary to the second, per source: in every source with at least 20 times, at most 10% fall
   //     on a whole minute and at most 5% on the hour. Hand-written example records keep their round times.
   const announcements = [...new Set(seed.shows.map(x => x.announced_at))];
@@ -265,7 +244,7 @@ function realism(seed, {clock = '2026-12-03T09:00:00-08:00'} = {}) {
   // 17. Nothing arrives in batches: in a kind with at least 100 records, no local day holds more than 3%. Imports count per
   //     order (one order's tickets arrive together); the club's season-seat releases (a whole season's tickets issued on one
   //     day) and its season schedule release (every game announced at once) are real-world batches and are left out.
-  const seasonSeats = k => /^Saltjacks (Season Office|Ticket Services)$/.test(k.issuer_label ?? '');
+  const seasonSeats = k => k.issuer_label === 'Hertha BSC ticketing';
   const batchKinds = {'market listings': gm.map(m => m.created_at),
     'import orders': [...new Set(seed.wallet.filter(k => k.source === 'primary_import' && !seasonSeats(k)).map(k => k.show_id + ' ' + k.imported_at))].map(x => x.split(' ')[1])};
   for (const [kind, list] of Object.entries(batchKinds)) {
@@ -290,18 +269,18 @@ function realism(seed, {clock = '2026-12-03T09:00:00-08:00'} = {}) {
   const seen = new Set();
   for (const t of own) {if (seen.has(t)) add('overlapping actions', 'two of Ines\'s actions at ' + new Date(t).toISOString()); seen.add(t);}
 
-  // 14. No real-world names in any text.
+  // 14. No ticketing brand and no name from the package's earlier drafts in any text.
   const texts = [...seed.shows.flatMap(x => [x.title, x.performer]), ...seed.venues.flatMap(v => [v.name, v.address, v.city, ...v.sections.map(x => x.name)]),
     ...seed.market_listings.map(m => m.seller_label), ...seed.sales.map(x => x.buyer.label), ...seed.wallet.map(k => k.issuer_label ?? ''),
     seed.card_label, seed.payout_method_label ?? '', seed.city, ...seed.claims.flatMap(x => [x.note, x.decision_note ?? '']), ...seed.notices.map(n => n.summary),
     ...seed.ledger.map(e => e.description)];
-  for (const text of texts) {const m = REAL_NAMES.exec(text); if (m) add('real names', '"' + m[0] + '" in "' + text.slice(0, 80) + '"');}
+  for (const text of texts) {const m = BRANDS.exec(text) ?? LEFTOVER.exec(text); if (m) add('brand and leftover names', '"' + m[0] + '" in "' + text.slice(0, 80) + '"');}
   return problems;
 }
 
-const RULES = ['season calendar', 'holidays', 'title season words', 'start times', 'theatre runs', 'announcement lead', 'person hours', 'seller hours',
+const RULES = ['real shows', 'start times', 'announcement lead', 'person hours', 'seller hours',
   'fixed clock time', 'constant delay', 'weekend skew', 'lead time', 'price cap', 'price level', 'price drift', 'money', 'late and failed',
-  'sentence repetition', 'near duplicate texts', 'text and its date', 'buyer labels', 'imports', 'real names', 'name patterns', 'second variety',
+  'sentence repetition', 'near duplicate texts', 'text and its date', 'buyer labels', 'imports', 'brand and leftover names', 'seller names', 'second variety',
   'day batches', 'people pool', 'overlapping actions'];
 
-module.exports = {realism, RULES, LIMITS, textStats, freeTexts, sentences, local, weekdayOf, fixedClockLimit, REAL_NAMES};
+module.exports = {realism, RULES, LIMITS, textStats, freeTexts, sentences, local, weekdayOf, fixedClockLimit, BRANDS, LEFTOVER};

@@ -276,13 +276,13 @@ function tool(name, description, readOnly, input, output, required = Object.keys
 const t = 'turnrow.';
 const CALLER = 'The acting person is always the bound account holder; it is never an argument.';
 const FROM_TO_TEXT = 'from and to are inclusive calendar dates in the account\'s time zone.';
-const MATCH_TEXT = 'Under match_lowest the price in effect is the larger of floor_cents and the smaller of the listing price and $1.00 below the cheapest other active listing in the same section of the show; only other fans\' listings count, never the person\'s own.';
+const MATCH_TEXT = 'Under match_lowest the price in effect is the larger of floor_cents and the smaller of the listing price and €1.00 below the cheapest other active listing in the same section of the show; only other fans\' listings count, never the person\'s own.';
 const tools = [
   // W1 shows, venues and resale rules
   tool(t + 'shows.search',
-    'Search shows by words in the title, performer or venue, with optional city, kind, venue, status and local date range (on the show\'s current start; a postponed show matches on its original start). Returns up to limit (default 20) shows sorted by start, each with its status, current times, whether listings are open, started and ended at the current time, the price cap ratio, and the number and lowest all-in price of active listings.',
-    true, {query: text(200, 0), city: text(100), kind: SHOW_KIND, venue_id: ID, status: SHOW_STATUS, from: DATE, to: DATE, limit: LIMIT(100)},
-    {total: COUNT, shows: arr(obj(SHOW_SUMMARY_FIELDS), 100)}, []),
+    'Search shows by words in the title, performer or venue, with optional city, kind, venue, status and local date range (on the show\'s current start; a postponed show matches on its original start). Returns up to limit (default 20) shows sorted by start, from offset (default 0) on; total counts every match and next_offset is the offset of the next page, or null after the last; each with its status, current times, whether listings are open, started and ended at the current time, the price cap ratio, and the number and lowest all-in price of active listings.',
+    true, {query: text(200, 0), city: text(100), kind: SHOW_KIND, venue_id: ID, status: SHOW_STATUS, from: DATE, to: DATE, limit: LIMIT(100), offset: int(0, 100000)},
+    {total: COUNT, shows: arr(obj(SHOW_SUMMARY_FIELDS), 100), next_offset: nullable(int(0, 100000))}, []),
   tool(t + 'shows.get',
     'Read one show: venue, current start and end, the original times if it was postponed or rescheduled, status, and its resale rules: price_cap_ratio (null means no cap), the per-section face value and price cap per ticket, listing_cutoff_hours and the cutoff time, allowed delivery methods, and reschedule_refund_days with the refund window if one is open. listing_open, started and ended are derived from the current time.',
     true, {show_id: ID}, {show: SHOW_FULL}),
@@ -304,7 +304,7 @@ const tools = [
     'List the person\'s own listings, newest first, with seats listed and remaining, status (active, paused, sold, delisted, closed, or expired after expires_at; an active listing reads closed after the show\'s listing cutoff), pricing, the listing price, floor and price in effect, split rule, delivery method, in-hand and expiry times, the price cap, the payout per ticket after the seller fee at the price in effect, the dated price history and the sales made from it. ' + FROM_TO_TEXT + ' (on created_at). ' + MATCH_TEXT,
     true, {show_id: ID, status: arr(LISTING_STATUS, 6, {minItems: 1, uniqueItems: true}), ...FROM_TO}, {listings: arr(LISTING_OUT, 5000)}, []),
   tool(t + 'fees.preview',
-    'Quote either side without writing. side "buy": listing_id and quantity give the seats, price in effect, buyer fee per ticket (12% of the price plus $2.50 under the default schedule), all-in price, total and delivery deadline if bought now. side "sell": ticket_ids with price_per_ticket_cents, or the person\'s own listing_id (optionally with a new price), give the subtotal, the seller fee, the payout, the price cap per ticket and what was paid for each ticket. problems lists the errors the matching write would return now.',
+    'Quote either side without writing. side "buy": listing_id and quantity give the seats, price in effect, buyer fee per ticket (12% of the price plus €2.50 under the default schedule), all-in price, total and delivery deadline if bought now. side "sell": ticket_ids with price_per_ticket_cents, or the person\'s own listing_id (optionally with a new price), give the subtotal, the seller fee, the payout, the price cap per ticket and what was paid for each ticket. problems lists the errors the matching write would return now.',
     true, {side: SIDE, listing_id: ID, quantity: QUANTITY, ticket_ids: ids(100, {minItems: 1}), price_per_ticket_cents: PRICE}, {quote: QUOTE}, ['side']),
   // W3 sales and payouts
   tool(t + 'sales.list',
@@ -329,7 +329,7 @@ const tools = [
     'List in-app notices, newest first: a sale (with the payout and pays_on), a delivery, a claim decision, a show change (with what it changed) and a triggered alert. There are none for the person\'s own actions or for time passing. ' + FROM_TO_TEXT + ' (on created_at)',
     true, {kind: NOTICE_KIND, ...FROM_TO, limit: LIMIT(500)}, {notices: arr(NOTICE_OUT, 500)}, []),
   tool(t + 'account.get',
-    'Read the bound account: holder, city and time zone, the card and payout method on file (labels; null means none), the fee schedule and the platform\'s fixed rules. Both cities keep America/Los_Angeles time, so every Turnrow time is written with its offset: -08:00 in winter and -07:00 in summer.',
+    'Read the bound account: holder, city and time zone, the card and payout method on file (labels; null means none), the fee schedule and the platform\'s fixed rules. The account keeps Europe/Berlin time (Vienna keeps the same clock), so every Turnrow time is written with its offset: +01:00 in winter and +02:00 in summer. Amounts are euro cents.',
     true, {}, {account: obj({account_id: ID, owner: PERSON, city: text(100), time_zone: text(64), card_label: text(100),
       payout_method_label: nullable(text(100)), fee_schedule: FEE_SCHEDULE, rules: PLATFORM_RULES})}),
 
@@ -421,10 +421,11 @@ write('contribution/assets.catalog.json', {schema_version: 'pale.asset-catalog.v
     folder: 'gui/public/img', index: 'gui/public/img/index.json', credits: 'gui/public/img/credits.json', collector: 'dev/collect-pictures.cjs', checker: 'dev/check-pictures.cjs',
     library: 'dev/pictures', rejected: 'dev/pictures/rejected.json', descriptions: 'dev/pictures/descriptions.json', media_type: 'image/jpeg',
     served: 'from the page\'s public folder (contribution/gui.json pale.web root "gui/public") at /img/ on the Web Host',
-    kinds: ['show title picture (show/<title>.jpg): the event thumbnail and the large picture at checkout', 'venue picture (venue/<venue_id>.jpg)', 'view pictures of a venue\'s levels (view/<venue_id>-<level>-<n>.jpg), which the page gives the level\'s sections in turn (index.json maps every section to one)',
-      'people: no picture of a person; section map: an interactive map drawn on <canvas> from the venue record, no file'],
-    provenance: 'real photographs from Wikimedia Commons, resized to 640 x 384 px JPEG; credits.json names the Commons page, author, licence and collection date of every file, and the page lists them under Picture credits. The shows, teams, venues and sections are invented, so each photograph only stands in for the kind of subject a record names, and its alt text says so.',
-    licenses: 'CC0, public domain, CC BY, CC BY-SA; no NC, ND, GFDL or fair-use files. Screening for logos, people and readable names: a keyword filter on titles, descriptions and categories, a Haar-cascade face detector over every file, and a look at contact sheets of every file; rejected titles are in dev/pictures/rejected.json.',
+    kinds: ['event picture (show/<performer>.jpg; a Volksoper production: show/volksoper-<genre>.jpg): the event thumbnail and the large picture at checkout; index.json maps every show title to one',
+      'venue picture (venue/<venue_id>.jpg)', 'view pictures of a venue\'s levels (view/<venue_id>-<level>-<n>.jpg), which the page gives the level\'s sections in turn (index.json maps every section to one)',
+      'seating plan (chart/<venue_id>.jpg): the venue\'s real chart, shown whole with its sections listed under it; index.json gives its pixel size'],
+    provenance: 'real files from Wikimedia Commons, each chosen by looking at it (dev/pictures/choices.cjs): photographs resized to 640 x 384 px JPEG, seating plans at up to 1,100 px wide; credits.json names the Commons page, author, licence and collection date of every file, and the page lists them under Picture credits. Alt text: the reviewed description of what the picture shows, then the record. Nothing on the page is drawn.',
+    licenses: 'CC0, public domain, CC BY, CC BY-SA, with a named author unless CC0 or public domain; no NC, ND, GFDL, FAL or fair-use files, no file with a Commons restriction (personality rights), no frame of a video and no studio or label publicity photograph; refused files are in dev/pictures/rejected.json.',
     license: 'each file under its own licence (credits.json); the App code is MIT',
     not_assets: 'web page files: capabilities.resources is false and the local profile allows at most 64 assets, 1 MiB, PNG or JPEG'}}]});
 console.log('wrote', tools.length, 'tools (' + reads.length + ' read, ' + (all.length - reads.length) + ' write)');

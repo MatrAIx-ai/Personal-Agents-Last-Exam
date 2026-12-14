@@ -1,8 +1,13 @@
 #!/usr/bin/env node
 'use strict';
-// Coverage report for the Turnrow evaluation dataset (docs/submission-evidence.md, section 3). Reads the delivered seed
-// and counts each record on the calendar date of its own occurrence field (the *_at fields; not due times such as
-// deliver_by or pays_on) in America/Los_Angeles, over the whole window.
+// Coverage report for the Turnrow evaluation dataset (docs/submission-evidence.md, section 3): the real share by record
+// kind and by month. Reads the delivered seed and data/real/ and reports three views:
+// - all records: every record kind, the sections read off the venues' charts included (the venues and sections are real,
+//   the shows mixed, the market listings and the account's own records synthetic, each with its reason);
+// - dated records: each record counted once, on its own date (a show on its start, a market listing when it was listed,
+//   an account record when it happened) in Europe/Berlin, by month. Earlier versions of this report counted every dated
+//   field of a record (each price edit, delivery, payout and so on) as its own row; this one counts records;
+// - the old top-level figure: venues and shows against every top-level record, as the dataset's expected_counts counts.
 // Usage, from the package directory:
 //   node dev/coverage-report.cjs           Markdown report (data/evaluation/seed.json)
 //   node dev/coverage-report.cjs --json    the same numbers as JSON
@@ -10,132 +15,158 @@ const fs = require('node:fs'), path = require('node:path'), crypto = require('no
 const plugin = require('../plugin.cjs');
 const {textStats, LIMITS} = require('../tests/realism.cjs');
 const pkg = path.resolve(__dirname, '..'), dir = path.join(pkg, 'data/evaluation');
-const TIME_ZONE = 'America/Los_Angeles', WINDOW = ['2025-01-01', '2026-12-31'];
+const TIME_ZONE = 'Europe/Berlin', WINDOW = ['2025-01-01', '2026-12-31'];
 
 const seedText = fs.readFileSync(path.join(dir, 'seed.json'), 'utf8'), seed = JSON.parse(seedText);
 const dataset = JSON.parse(fs.readFileSync(path.join(dir, 'dataset.json'), 'utf8'));
+const realEvents = JSON.parse(fs.readFileSync(path.join(pkg, 'data/real/events.json'), 'utf8')).events;
 const clock = JSON.parse(fs.readFileSync(path.join(dir, 'clock.json'), 'utf8')).initial_time;
 const sha256 = crypto.createHash('sha256').update(seedText).digest('hex');
 const recorded = dataset.sources.find(s => s.source_id === 'generated')?.generation?.parameters?.outputs?.['seed.json'];
 const localDate = new Intl.DateTimeFormat('en-CA', {timeZone: TIME_ZONE, year: 'numeric', month: '2-digit', day: '2-digit'});
 const dateOf = iso => localDate.format(new Date(Date.parse(iso)));
-// Records copied verbatim from the hand-written smoke fixtures.
-const fixtures = ['sell-pair.json', 'two-seats.json', 'never-arrived.json'].map(f => JSON.parse(fs.readFileSync(path.join(pkg, 'fixtures', f), 'utf8')));
-const authored = new Set(fixtures.flatMap(f => [...f.market_listings, ...f.wallet, ...f.purchases, ...f.ledger].map(x => JSON.stringify(x))));
-const isAuthored = x => authored.has(JSON.stringify(x));
+const pct = (a, b) => b ? Math.round(1000 * a / b) / 10 : 0;
+const realById = new Map(realEvents.map(e => [e.event_id, e]));
 
-// Each source names the field its date comes from.
-const SOURCES = [
-  ['shows announced', 'announced_at', seed.shows.map(s => ({id: s.show_id, at: s.announced_at}))],
-  ['show changes', 'changes[].at', seed.shows.flatMap(s => s.changes.map(c => ({id: s.show_id + ' ' + c.change, at: c.at})))],
-  ['market listings', 'created_at', seed.market_listings.map(m => ({id: m.listing_id, at: m.created_at, authored: isAuthored(m)}))],
-  ['market price changes', 'price_history[].at', seed.market_listings.flatMap(m => m.price_history.slice(1).map((h, i) => ({id: m.listing_id + ' #' + (i + 2), at: h.at})))],
-  ['market removals', 'removed_at', seed.market_listings.filter(m => m.removed_at).map(m => ({id: m.listing_id, at: m.removed_at}))],
-  ['wallet tickets', 'imported_at', seed.wallet.map(k => ({id: k.ticket_id, at: k.imported_at, authored: isAuthored(k)}))],
-  ['own listings', 'created_at', seed.listings.map(l => ({id: l.listing_id, at: l.created_at}))],
-  ['own listing edits', 'price_history[].at', seed.listings.flatMap(l => l.price_history.slice(1).map((h, i) => ({id: l.listing_id + ' #' + (i + 2), at: h.at})))],
-  ['delistings', 'delisted_at', seed.listings.filter(l => l.delisted_at).map(l => ({id: l.listing_id, at: l.delisted_at}))],
-  ['sales', 'sold_at', seed.sales.map(s => ({id: s.sale_id, at: s.sold_at}))],
-  ['sale deliveries', 'delivered_at', seed.sales.filter(s => s.delivered_at).map(s => ({id: s.sale_id, at: s.delivered_at}))],
-  ['payouts paid', 'payout.paid_at', seed.sales.filter(s => s.payout.paid_at).map(s => ({id: s.sale_id, at: s.payout.paid_at}))],
-  ['purchases', 'purchased_at', seed.purchases.map(p => ({id: p.purchase_id, at: p.purchased_at, authored: isAuthored(p)}))],
-  ['purchase deliveries', 'delivered_at', seed.purchases.filter(p => p.delivered_at).map(p => ({id: p.purchase_id, at: p.delivered_at}))],
-  ['refunds', 'refunds[].at', seed.purchases.flatMap(p => p.refunds.map(r => ({id: p.purchase_id + ' ' + r.reason, at: r.at})))],
-  ['claims filed', 'filed_at', seed.claims.map(c => ({id: c.claim_id, at: c.filed_at}))],
-  ['claims decided', 'decided_at', seed.claims.filter(c => c.decided_at).map(c => ({id: c.claim_id, at: c.decided_at}))],
-  ['alerts created', 'created_at', seed.alerts.map(a => ({id: a.alert_id, at: a.created_at}))],
-  ['alerts triggered', 'triggered_at', seed.alerts.filter(a => a.triggered_at).map(a => ({id: a.alert_id, at: a.triggered_at}))],
-  ['alerts deleted', 'deleted_at', seed.alerts.filter(a => a.deleted_at).map(a => ({id: a.alert_id, at: a.deleted_at}))],
-  ['ledger rows', 'at', seed.ledger.map(e => ({id: e.entry_id, at: e.at, authored: isAuthored(e)}))],
-  ['notices', 'created_at', seed.notices.map(n => ({id: n.notice_id, at: n.created_at}))],
-].filter(([, , list]) => list.length);
+// ---- Shows announced for after the window (2027) are reported apart; the window views leave them out ----
+const inWin = iso => dateOf(iso) <= WINDOW[1];
+const windowShows = seed.shows.filter(s => inWin(s.starts_at)), afterShows = seed.shows.filter(s => !inWin(s.starts_at));
+const showStart = new Map(seed.shows.map(x => [x.show_id, x.starts_at]));
+// A market listing belongs to the window when its show does: the January 2027 games' listings are reported with them.
+const windowMarket = seed.market_listings.filter(m => inWin(showStart.get(m.show_id)));
+// ---- Every record kind, with its provenance and source or reason ----
+const sections = seed.venues.reduce((n, v) => n + v.sections.length, 0);
+const OWN_REASON = 'Ines\'s own account (private by nature: no public source holds a fan\'s wallet, sales or purchases)';
+const KINDS = [
+  {kind: 'venues', records: seed.venues.length, provenance: 'real', source: 'Wikidata (CC0) for name, coordinates, address and capacity; the Waldbühne\'s address from its own site; one freely licensed Commons seating chart each'},
+  {kind: 'sections', records: sections, provenance: 'real', source: 'read off each venue\'s Commons chart (data/real/sections.json)'},
+  {kind: 'shows', records: windowShows.length, provenance: 'mixed', source: 'title, kind, performer, venue, date and start time real (DFL, the venues\' own pages via the Internet Archive); end and announcement times, face values and resale rules synthetic (no source publishes them per event)'},
+  {kind: 'market_listings', records: windowMarket.length, provenance: 'synthetic', source: 'no ticket site allows reusing its listings, prices or sellers; kept in proportion (a few per upcoming show), sellers by first name and initial'},
+  {kind: 'wallet', records: seed.wallet.length, provenance: 'synthetic', source: OWN_REASON},
+  {kind: 'listings', records: seed.listings.length, provenance: 'synthetic', source: OWN_REASON},
+  {kind: 'sales', records: seed.sales.length, provenance: 'synthetic', source: OWN_REASON},
+  {kind: 'purchases', records: seed.purchases.length, provenance: 'synthetic', source: OWN_REASON},
+  {kind: 'claims', records: seed.claims.length, provenance: 'synthetic', source: OWN_REASON},
+  {kind: 'alerts', records: seed.alerts.length, provenance: 'synthetic', source: OWN_REASON},
+  {kind: 'ledger', records: seed.ledger.length, provenance: 'synthetic', source: OWN_REASON},
+  {kind: 'notices', records: seed.notices.length, provenance: 'synthetic', source: OWN_REASON + '; Turnrow\'s own templated messages'},
+];
+const NOT_COUNTED = [
+  {kind: 'row ranges', records: seed.venues.reduce((n, v) => n + v.rows.length, 0), provenance: 'mixed (Volksoper: the chart\'s row numbers, seat ranges approximate) / synthetic (Berlin venues: their charts show blocks only)',
+    note: 'reported as part of their section, not counted on their own'},
+  {kind: 'fee schedule', records: 1, provenance: 'synthetic', note: 'StubHub publishes no fee figures ("Service Fees may vary"); its cancellation, postponement and guarantee rules are followed as facts (README)'},
+];
+const OWN = ['wallet', 'listings', 'sales', 'purchases', 'claims', 'alerts', 'ledger', 'notices'];
+const realOrMixed = KINDS.filter(k => k.provenance !== 'synthetic').reduce((n, k) => n + k.records, 0), allRecords = KINDS.reduce((n, k) => n + k.records, 0);
+const publicKinds = KINDS.filter(k => !OWN.includes(k.kind)), publicReal = publicKinds.filter(k => k.provenance !== 'synthetic').reduce((n, k) => n + k.records, 0);
+const topLevel = plugin.records(seed).length - afterShows.length - (seed.market_listings.length - windowMarket.length), topReal = seed.venues.length + windowShows.length;
 
+// ---- Dated records: each record once, on its own date ----
+const DATED = [
+  ['shows', 'starts_at', windowShows, s => s.starts_at, 'real'],
+  ['market_listings', 'created_at', windowMarket, m => m.created_at, 'synthetic'],
+  ['wallet', 'imported_at', seed.wallet, k => k.imported_at, 'synthetic'],
+  ['listings', 'created_at', seed.listings, l => l.created_at, 'synthetic'],
+  ['sales', 'sold_at', seed.sales, s => s.sold_at, 'synthetic'],
+  ['purchases', 'purchased_at', seed.purchases, p => p.purchased_at, 'synthetic'],
+  ['claims', 'filed_at', seed.claims, c => c.filed_at, 'synthetic'],
+  ['alerts', 'created_at', seed.alerts, a => a.created_at, 'synthetic'],
+  ['ledger', 'at', seed.ledger, e => e.at, 'synthetic'],
+  ['notices', 'created_at', seed.notices, n => n.created_at, 'synthetic'],
+];
 const counted = [], excluded = [];
-for (const [source, field, list] of SOURCES) {
+for (const [kind, field, list, at, provenance] of DATED) {
   for (const r of list) {
-    const date = dateOf(r.at), row = {...r, authored: r.authored === true, source, field, date};
+    const date = dateOf(at(r)), row = {kind, field, provenance, date, at: at(r)};
     if (date < WINDOW[0] || date > WINDOW[1]) excluded.push({...row, reason: date < WINDOW[0] ? 'before the window' : 'after the window'});
     else counted.push(row);
   }
 }
 const months = [];
 for (let y = 2025; y <= 2026; y++) for (let m = 1; m <= 12; m++) months.push(`${y}-${String(m).padStart(2, '0')}`);
-const clockMs = Date.parse(clock), clockDate = dateOf(clock);
-const bySource = SOURCES.map(([source, field]) => {
-  const list = counted.filter(r => r.source === source), dates = [...new Set(list.map(r => r.date))].sort();
-  return {source, field, records: list.length, distinct_dates: dates.length, earliest: dates[0] ?? null, latest: dates.at(-1) ?? null,
-    after_clock: list.filter(r => Date.parse(r.at) > clockMs).length, authored: list.filter(r => r.authored).length};
+const VENUE_SHORT = {'venue-olympiastadion-berlin': 'olympiastadion', 'venue-waldbuehne-berlin': 'waldbuehne', 'venue-volksoper-wien': 'volksoper'};
+const byMonth = months.map(month => {
+  const list = counted.filter(r => r.date.startsWith(month)), real = list.filter(r => r.provenance === 'real').length;
+  const market = list.filter(r => r.kind === 'market_listings').length, own = list.filter(r => OWN.includes(r.kind)).length;
+  const shows = seed.shows.filter(s => dateOf(s.starts_at).startsWith(month));
+  return {month, real_or_mixed: real, synthetic: list.length - real, share: pct(real, list.length), shows: real, market_listings: market, own_records: own,
+    shows_by_venue: Object.fromEntries(Object.entries(VENUE_SHORT).map(([id, k]) => [k, shows.filter(s => s.venue_id === id).length])),
+    hertha_games: shows.filter(s => s.performer === 'Hertha BSC').length};
 });
+const reasonFor = m => {
+  const why = [];
+  if (m.own_records >= m.real_or_mixed / 2) why.push(m.own_records + ' of the account\'s own records' + (/-0[17]$/.test(m.month) ? ' (her Hertha season seats are issued this month)' : ''));
+  if (m.market_listings >= m.real_or_mixed / 2) why.push(m.market_listings + ' market listings for the shows still ahead at the clock');
+  if (/-0[78]$/.test(m.month)) why.push('the Volksoper is closed in July and August');
+  return why.join('; ') || m.own_records + ' own records and ' + m.market_listings + ' market listings against ' + m.real_or_mixed + ' shows';
+};
+const datedReal = counted.filter(r => r.provenance === 'real').length;
 const allDates = [...new Set(counted.map(r => r.date))].sort();
-const monthly = months.map(month => {
-  const list = counted.filter(r => r.date.startsWith(month)), row = {month, records: list.length};
-  for (const [source] of SOURCES) row[source] = list.filter(r => r.source === source).length;
-  return {...row, distinct_dates: new Set(list.map(r => r.date)).size, after_clock: list.filter(r => Date.parse(r.at) > clockMs).length};
-});
-const addDay = (d, n = 1) => new Date(Date.parse(d + 'T00:00:00Z') + n * 86400000).toISOString().slice(0, 10);
-let gap = {days: 0, from: null, to: null}, prev = null, emptyDays = 0;
-for (const d of [...allDates, addDay(WINDOW[1])]) {
-  const start = prev ? addDay(prev) : WINDOW[0], span = Math.round((Date.parse(d) - Date.parse(start)) / 86400000);
-  emptyDays += Math.max(0, span);
-  if (span > gap.days) gap = {days: span, from: start, to: addDay(d, -1)};
-  prev = d;
-}
-const kinds = ['venues', 'shows', 'market_listings', 'wallet', 'listings', 'sales', 'purchases', 'claims', 'alerts', 'ledger', 'notices', 'activity'];
+
 const compact = Buffer.byteLength(JSON.stringify(seed)), stats = textStats(seed);
+const sourceOf = s => realById.get(s.show_id)?.source_id ?? 'missing';
 const report = {
-  scope: 'Turnrow evaluation dataset as delivered in apps/turnrow/data/evaluation/seed.json', account: seed.account_id, dataset_id: dataset.dataset_id,
-  dataset_version: dataset.version,
+  scope: 'Turnrow evaluation dataset as delivered in apps/turnrow/data/evaluation/seed.json', account: seed.account_id, dataset_id: dataset.dataset_id, dataset_version: dataset.version,
   seed: {bytes: Buffer.byteLength(seedText), compact_json_bytes: compact, sha256, matches_dataset_json: recorded?.sha256 === sha256 && recorded?.bytes === Buffer.byteLength(seedText),
-    records: plugin.records(seed).length},
-  record_counts: Object.fromEntries(kinds.map(k => [k, seed[k].length])),
-  venues: seed.venues.map(v => ({venue_id: v.venue_id, sections: v.sections.length, row_ranges: v.rows.length, seats: v.rows.reduce((n, r) => n + r.last_seat - r.first_seat + 1, 0)})),
-  size_against_proposal: {shows: seed.shows.length, proposal_shows: 'about 60', saltjacks_home_games: seed.shows.filter(s => s.kind === 'sports').length,
-    proposal_saltjacks_home_games: 'about 40', row_ranges: seed.venues.reduce((n, v) => n + v.rows.length, 0), proposal_row_ranges: 'about 720',
-    market_listings_upcoming_at_clock: seed.market_listings.filter(m => Date.parse(seed.shows.find(s => s.show_id === m.show_id).starts_at) > clockMs).length,
-    market_listings_past_at_clock: seed.market_listings.filter(m => Date.parse(seed.shows.find(s => s.show_id === m.show_id).starts_at) <= clockMs).length,
-    proposal_market_listings: 'about 900 upcoming and 600 closed', listings: seed.listings.length, proposal_listings: 'about 30',
-    sales: seed.sales.length, season_game_sales: seed.sales.filter(s => s.show_id.startsWith('show-saltjacks')).length, proposal_sales: '30, 24 of them season games',
-    purchases: seed.purchases.length, proposal_purchases: 14, claims: seed.claims.length, proposal_claims: 2, alerts: seed.alerts.length, proposal_alerts: 'about 30',
-    late_fees: seed.sales.filter(s => s.late_fee_cents > 0).length, failed_deliveries: seed.sales.filter(s => !s.delivered_at && !s.cancelled_at
-      && Date.parse(seed.shows.find(x => x.show_id === s.show_id).starts_at) <= clockMs).length},
+    records: topLevel},
+  record_counts: Object.fromEntries(['venues', 'shows', 'market_listings', ...OWN, 'activity'].map(k => [k, seed[k].length])),
+  venues: seed.venues.map(v => ({venue_id: v.venue_id, name: v.name, sections: v.sections.length, row_ranges: v.rows.length,
+    seats: v.rows.reduce((n, r) => n + r.last_seat - r.first_seat + 1, 0), shows: windowShows.filter(s => s.venue_id === v.venue_id).length})),
   time_zone: TIME_ZONE, window: WINDOW, dataset_clock: clock,
-  method: 'Each record is counted on the calendar date of its own occurrence field in America/Los_Angeles; several records on one date count once in the global figure.',
-  totals: {records: counted.length + excluded.length, counted: counted.length, excluded: excluded.length, global_distinct_dates: allDates.length,
-    proposal_distinct_dates_aim: 'about 320 (reported, not enforced)', distinct_dates_on_or_before_clock: allDates.filter(d => d <= clockDate).length,
-    months_with_records: monthly.filter(m => m.records > 0).length, days_without_records: emptyDays, longest_gap: gap},
-  provenance: {fully_synthetic: true, real: 0, synthetic_authored: counted.filter(r => r.authored).length, synthetic_generated: counted.filter(r => !r.authored).length,
-    note: 'Every record is invented. Authored records are the smoke fixtures copied verbatim; the rest come from dev/build-dataset.cjs. No real-world records and no real November 2026 anchor, because no data was collected from a website.'},
-  by_source: bySource, monthly,
+  method: 'All records: every record kind including the venues\' sections. Dated records: each record once, on its own date (shows on starts_at; market listings and account records '
+    + 'on the time they were made) in Europe/Berlin. Old top-level figure: venues and shows against every top-level record (expected_counts). A show is "mixed": its title, '
+    + 'performer, venue, date and start time are real, its end and announcement times, face values and rules synthetic.',
+  all_records: {kinds: KINDS, not_counted: NOT_COUNTED, real_or_mixed: realOrMixed, synthetic: allRecords - realOrMixed, records: allRecords, share: pct(realOrMixed, allRecords)},
+  public_kinds: {kinds: publicKinds.map(k => k.kind), real_or_mixed: publicReal, records: publicKinds.reduce((n, k) => n + k.records, 0),
+    share: pct(publicReal, publicKinds.reduce((n, k) => n + k.records, 0))},
+  old_top_level: {real_or_mixed: topReal, records: topLevel, share: pct(topReal, topLevel)},
+  dated: {real_or_mixed: datedReal, synthetic: counted.length - datedReal, records: counted.length, share: pct(datedReal, counted.length), by_month: byMonth,
+    months_with_more_synthetic: byMonth.filter(m => m.synthetic > m.real_or_mixed).map(m => ({month: m.month, reason: reasonFor(m)}))},
+  announced_after_window: {shows: afterShows.length, hertha_games: afterShows.filter(x => x.performer === 'Hertha BSC').length,
+    by_venue: Object.fromEntries(Object.entries(VENUE_SHORT).map(([id, k]) => [k, afterShows.filter(x => x.venue_id === id).length])),
+    provisional_times: afterShows.filter(x => realById.get(x.show_id)?.time_source === 'provisional').map(x => x.show_id),
+    typical_times: afterShows.filter(x => realById.get(x.show_id)?.time_source === 'typical').map(x => x.show_id),
+    // Announced by the dataset clock, so Explore lists them there; the rest carry synthetic announcement times after it.
+    announced_by_clock: afterShows.filter(x => Date.parse(x.announced_at) <= Date.parse(clock)).length,
+    announced_after_clock: afterShows.filter(x => Date.parse(x.announced_at) > Date.parse(clock)).map(x => x.show_id),
+    first: afterShows.map(x => x.starts_at).sort()[0] ?? null, last: afterShows.map(x => x.starts_at).sort().at(-1) ?? null,
+    market_listings: seed.market_listings.length - windowMarket.length},
+  shows_by_source: Object.fromEntries([...new Set(windowShows.map(sourceOf))].sort().map(k => [k, windowShows.filter(s => sourceOf(s) === k).length])),
+  shows_with_typical_time: windowShows.filter(s => realById.get(s.show_id)?.time_source === 'typical').map(s => s.show_id),
+  sources: dataset.sources.map(s => ({source_id: s.source_id, kind: s.kind, license: s.license, uri: s.uri})),
+  totals: {global_distinct_dates: allDates.length, months_with_records: byMonth.filter(m => m.real_or_mixed + m.synthetic > 0).length, counted: counted.length, excluded: excluded.length},
   text: {free_texts: stats.free_texts, sentence_limit: stats.sentence_limit, top_sentences: stats.top_sentences, near_duplicate_pairs: stats.near_duplicates.length,
     max_5gram_jaccard: stats.max_jaccard, jaccard_threshold: LIMITS.jaccard, notices: stats.notices, notice_template_sentences: stats.notice_templates},
-  not_counted: ['venues (no date field)', 'due times such as deliver_by, pays_on, in_hand_at and expires_at (when something is due, not when a record was made)'],
-  excluded: excluded.map(({id, source, field, at, reason}) => ({id, source, field, at, reason})),
+  excluded: excluded.map(({kind, field, at, reason}) => ({kind, field, at, reason})),
 };
 
 // Let the process end on its own: process.exit() can cut off piped output on Node 18.
 if (process.argv.includes('--json')) process.stdout.write(JSON.stringify(report, null, 2) + '\n');
 else markdown();
 function markdown() {
-  const row = cells => '| ' + cells.join(' | ') + ' |', t = report.totals, z = report.size_against_proposal;
-  const out = [`# Turnrow evaluation dataset coverage (${seed.account_id})`, '',
-    `- Scope: ${report.scope}, version ${report.dataset_version}; ${report.seed.bytes.toLocaleString('en-US')} bytes as written (${report.seed.compact_json_bytes.toLocaleString('en-US')} as compact JSON), sha256 \`${sha256}\` (${report.seed.matches_dataset_json ? 'matches' : 'DOES NOT MATCH'} \`dataset.json\`); ${report.seed.records} records with their own ID.`,
-    `- **Fully synthetic.** Every record is invented: ${report.provenance.synthetic_authored} dated records copied from the hand-written smoke fixtures, ${report.provenance.synthetic_generated} generated. No real-world records.`,
-    `- Window ${WINDOW[0]} to ${WINDOW[1]}; dates counted in ${TIME_ZONE}; dataset clock ${clock}.`,
-    `- ${t.records} dated records: ${t.counted} counted, ${t.excluded} outside the window.`,
-    `- **${t.global_distinct_dates} distinct dates** (the proposal aims at about 320) in ${t.months_with_records} of 24 months; ${t.distinct_dates_on_or_before_clock} on or before the dataset clock. ${t.days_without_records} days have no record; the longest stretch without one is ${gap.days} days (${gap.from} to ${gap.to}).`,
-    `- Size against the proposal: ${z.shows} shows (about 60), ${z.saltjacks_home_games} Saltjacks home games (about 40), ${z.row_ranges} row ranges (about 720), ${z.market_listings_upcoming_at_clock} market listings for shows after the clock and ${z.market_listings_past_at_clock} for earlier ones (about 900 and 600), ${z.listings} own listings (about 30), ${z.sales} sales with ${z.season_game_sales} season games (30 and 24), ${z.purchases} purchases (14), ${z.claims} claims (2), ${z.alerts} alerts (about 30), ${z.late_fees} late fee and ${z.failed_deliveries} failed delivery (one each).`,
-    `- Free text: ${report.text.free_texts} texts written by people (claim and decision notes); the most repeated normalised sentence appears in ${report.text.top_sentences[0]?.records ?? 0} (limit ${report.text.sentence_limit}); ${report.text.near_duplicate_pairs} pairs share ${LIMITS.jaccard * 100}% or more of their word 5-grams (highest ${report.text.max_5gram_jaccard}).`,
-    `- Notices are Turnrow's own templated messages: their most repeated sentences are listed below for review, not limited.`, '',
-    '## Records by kind', '', row(['Kind', 'Records']), row(['---', '---:']), ...kinds.map(k => row([k, seed[k].length])), '',
-    '## Venues', '', row(['Venue', 'Sections', 'Row ranges', 'Seats']), row(['---', '---:', '---:', '---:']), ...report.venues.map(v => row([v.venue_id, v.sections, v.row_ranges, v.seats])), '',
-    '## By source', '', row(['Source', 'Date field', 'Records', 'Distinct dates', 'Earliest', 'Latest', 'After the clock', 'Authored']), row(['---', '---', '---:', '---:', '---', '---', '---:', '---:']),
-    ...bySource.map(s => row([s.source, '`' + s.field + '`', s.records, s.distinct_dates, s.earliest, s.latest, s.after_clock, s.authored])),
-    row(['**All sources, deduplicated**', '', t.counted, t.global_distinct_dates, allDates[0], allDates.at(-1), counted.filter(r => Date.parse(r.at) > clockMs).length, report.provenance.synthetic_authored]), '',
-    '## By month', '', row(['Month', 'Records', 'Distinct dates', 'After the clock', ...SOURCES.map(([s]) => s)]), row(['---', '---:', '---:', '---:', ...SOURCES.map(() => '---:')]),
-    ...monthly.map(m => row([m.month, m.records, m.distinct_dates, m.after_clock, ...SOURCES.map(([s]) => m[s])])), '',
-    '## Notice template sentences', '', 'Numbers, amounts, dates and IDs read as #; each sentence is counted once per notice.', '',
-    row(['Notices', 'Sentence']), row(['---:', '---']), ...report.text.notice_template_sentences.map(x => row([x.notices, x.sentence])), '',
-    '## Exclusions', '', ...(report.excluded.length ? report.excluded.map(e => `- ${e.id} (${e.source}, \`${e.field}\` ${e.at}): ${e.reason}.`) : ['None.']), '',
-    'Records after the dataset clock are shows, their announcements and other fans\' market listings and price changes only. Turnrow shows each when the run clock reaches its date; the account\'s records end at the clock.', ''];
+  const row = cells => '| ' + cells.join(' | ') + ' |', a = report.all_records, d = report.dated, o = report.old_top_level, p = report.public_kinds;
+  const out = [`# Turnrow evaluation dataset: real share (${seed.account_id})`, '',
+    `- Scope: ${report.scope}, version ${report.dataset_version}; ${report.seed.bytes.toLocaleString('en-US')} bytes as written (${report.seed.compact_json_bytes.toLocaleString('en-US')} as compact JSON), sha256 \`${sha256}\` (${report.seed.matches_dataset_json ? 'matches' : 'DOES NOT MATCH'} \`dataset.json\`).`,
+    `- **Real share, all records:** ${a.real_or_mixed} of ${a.records} records are real or mixed (${a.share}%): the venues and the sections read off their charts are real, the shows mixed; market listings and the account's own records are synthetic.`,
+    `- **Real share, dated records:** ${d.real_or_mixed} of ${d.records} dated records (${d.share}%), each record counted once on its own date in ${TIME_ZONE}; ${24 - d.months_with_more_synthetic.length} of 24 months are mostly real.`,
+    `- **Public kinds only** (venues, sections, shows, market listings): ${p.real_or_mixed} of ${p.records} (${p.share}%).`,
+    `- **Old top-level figure** (venues and shows against every top-level record, as \`expected_counts\` counts): ${o.real_or_mixed} of ${o.records} (${o.share}%).`,
+    `- Window ${WINDOW[0]} to ${WINDOW[1]}; dataset clock ${clock}; ${report.totals.global_distinct_dates} distinct dates.`, '',
+    '## Record kinds', '', row(['Kind', 'Records', 'Provenance', 'Source, or why it is synthetic']), row(['---', '---:', '---', '---']),
+    ...a.kinds.map(k => row([k.kind, k.records, k.provenance, k.source])), ...a.not_counted.map(k => row([k.kind + ' (not counted)', k.records, k.provenance, k.note])), '',
+    '## By month (dated records)', '', row(['Month', 'Real or mixed', 'Synthetic', 'Real share', 'Shows: Olympiastadion (Hertha)', 'Waldbühne', 'Volksoper', 'Market listings', 'Own records']),
+    row(['---', '---:', '---:', '---:', '---:', '---:', '---:', '---:', '---:']),
+    ...d.by_month.map(m => row([m.month, m.real_or_mixed, m.synthetic, m.share + '%', m.shows_by_venue.olympiastadion + ' (' + m.hertha_games + ')', m.shows_by_venue.waldbuehne,
+      m.shows_by_venue.volksoper, m.market_listings, m.own_records])), '',
+    '## Months with more synthetic than real records', '', ...(d.months_with_more_synthetic.length ? d.months_with_more_synthetic.map(m => `- ${m.month}: ${m.reason}.`) : ['None.']), '',
+    '## Announced, after the window', '', `${report.announced_after_window.shows} real events already announced for 2027 (${report.announced_after_window.first?.slice(0, 10)} to ${report.announced_after_window.last?.slice(0, 10)}): `
+      + `${report.announced_after_window.hertha_games} Hertha BSC home games, ${report.announced_after_window.by_venue.olympiastadion - report.announced_after_window.hertha_games} other Olympiastadion event(s) and ${report.announced_after_window.by_venue.waldbuehne} Waldbühne concerts. `
+      + `They are in the seed so that Explore lists the coming season beside the opera: ${report.announced_after_window.announced_by_clock} of them are announced by the dataset clock and listed there; the other ${report.announced_after_window.announced_after_clock.length} (${report.announced_after_window.announced_after_clock.join(', ')}), read on the venue's page after the clock, carry synthetic announcement times after it. With ${report.announced_after_window.market_listings} market listings for the January games, they are left out of every count above. Provisional kick-off times (not yet fixed by the DFL or the DFB): ${report.announced_after_window.provisional_times.length}; typical start times (the venue gives none yet): ${report.announced_after_window.typical_times.length}.`, '',
+    '## Venues', '', row(['Venue', 'Sections', 'Row ranges', 'Seats', 'Shows']), row(['---', '---:', '---:', '---:', '---:']),
+    ...report.venues.map(v => row([v.name, v.sections, v.row_ranges, v.seats, v.shows])), '',
+    '## Shows by source', '', ...Object.entries(report.shows_by_source).map(([k, n]) => `- ${k}: ${n}`),
+    `- Start time not given by the source (a typical time is used): ${report.shows_with_typical_time.length ? report.shows_with_typical_time.join(', ') : 'none'}.`, '',
+    '## Free text', '', `${report.text.free_texts} texts written by people (claim and decision notes); the most repeated normalised sentence appears in ${report.text.top_sentences[0]?.records ?? 0} (limit ${report.text.sentence_limit}); ${report.text.near_duplicate_pairs} pairs share ${LIMITS.jaccard * 100}% or more of their word 5-grams. Notices are Turnrow's own templated messages.`, '',
+    '## Exclusions', '', ...(report.excluded.length ? report.excluded.map(e => `- ${e.kind} (\`${e.field}\` ${e.at}): ${e.reason}.`) : ['None.']), ''];
   process.stdout.write(out.join('\n'));
 }

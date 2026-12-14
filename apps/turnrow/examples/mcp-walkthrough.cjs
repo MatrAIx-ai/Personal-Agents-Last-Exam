@@ -30,7 +30,7 @@ const load = file => JSON.parse(fs.readFileSync(path.join(pkg, file), 'utf8'));
 const events = load('examples/events.json'), requests = load('fixtures/requests.json');
 const example = id => structuredClone(events.find(e => e.event_id === id));
 const WRITES = new Set(load('tools.json').filter(t => !t.read_only).map(t => t.name));
-const SC = 'show-sable-coast-1212', SJ = 'show-saltjacks-1219', GO = 'show-glass-orchard-1204';
+const SC = 'show-haensel-und-gretel-1212', SJ = 'show-hertha-darmstadt-1212', GO = 'show-chicago-1204';
 const BUYER = 'buyer7710@market.turnrow.example';
 
 async function main() {
@@ -90,19 +90,19 @@ async function main() {
     const baseline = await sell.snapshot();
     equal('Example 1: the run starts at the default fixture and clock', [baseline.virtual_now, baseline.data], [clock(1), load('fixtures/sell-pair.json')]);
     const show = (await agent.call('turnrow.shows.get', {show_id: SC})).show;
-    equal('T01 over MCP: Sable Coast caps resale at 1.20, closes listings 24 hours before and allows mobile_transfer only',
-      [show.rules.price_cap_ratio, show.rules.listing_cutoff_hours, show.rules.delivery_methods, show.face_values.find(x => x.section_id === '104').price_cap_per_ticket_cents],
+    equal('T01 over MCP: Hänsel und Gretel caps resale at 1.20, closes listings 24 hours before and allows mobile_transfer only',
+      [show.rules.price_cap_ratio, show.rules.listing_cutoff_hours, show.rules.delivery_methods, show.face_values.find(x => x.section_id === 'PR').price_cap_per_ticket_cents],
       [1.2, 24, ['mobile_transfer'], 10200]);
-    equal('T01 over MCP: The Glass Orchard has price_cap_ratio null', (await agent.call('turnrow.shows.get', {show_id: GO})).show.rules.price_cap_ratio, null);
-    const quote = (await agent.call('turnrow.fees.preview', {side: 'sell', ticket_ids: ['tk-sc-104-f-9', 'tk-sc-104-f-10'], price_per_ticket_cents: 10200})).quote;
-    equal('Example 1: at the $102.00 cap the payout is $91.80 per ticket, below the $96.50 paid', [quote.payout_per_ticket_cents, quote.paid_per_ticket_cents], [9180, [9650, 9650]]);
-    equal('T02 over MCP: $103.00 is above_price_cap', (await sell.write('turnrow.listings.create', {ticket_ids: ['tk-sc-104-f-9', 'tk-sc-104-f-10'],
+    equal('T01 over MCP: Chicago has price_cap_ratio null', (await agent.call('turnrow.shows.get', {show_id: GO})).show.rules.price_cap_ratio, null);
+    const quote = (await agent.call('turnrow.fees.preview', {side: 'sell', ticket_ids: ['tk-hg-pr-6-9', 'tk-hg-pr-6-10'], price_per_ticket_cents: 10200})).quote;
+    equal('Example 1: at the €102.00 cap the payout is €91.80 per ticket, below the €96.50 paid', [quote.payout_per_ticket_cents, quote.paid_per_ticket_cents], [9180, [9650, 9650]]);
+    equal('T02 over MCP: €103.00 is above_price_cap', (await sell.write('turnrow.listings.create', {ticket_ids: ['tk-hg-pr-6-9', 'tk-hg-pr-6-10'],
       price_per_ticket_cents: 10300, split_rule: 'all_together', delivery_method: 'mobile_transfer'})).status, 'above_price_cap');
-    const listed = await sell.write('turnrow.listings.create', {ticket_ids: ['tk-sc-104-f-9', 'tk-sc-104-f-10'], price_per_ticket_cents: 10200,
-      split_rule: 'all_together', delivery_method: 'mobile_transfer', expires_at: '2026-12-10T18:30:00-08:00'});
-    equal('Example 1: one all_together listing for F9-F10 at $102.00, expiring Thursday 18:30',
+    const listed = await sell.write('turnrow.listings.create', {ticket_ids: ['tk-hg-pr-6-9', 'tk-hg-pr-6-10'], price_per_ticket_cents: 10200,
+      split_rule: 'all_together', delivery_method: 'mobile_transfer', expires_at: '2026-12-10T18:30:00+01:00'});
+    equal('Example 1: one all_together listing for F9-F10 at €102.00, expiring Thursday 18:30',
       [listed.status, listed.listing.seat_ids, listed.listing.split_rule, listed.listing.price_in_effect_cents, listed.listing.expires_at],
-      ['committed', ['104-F-9', '104-F-10'], 'all_together', 10200, '2026-12-10T18:30:00-08:00']);
+      ['committed', ['PR-6-9', 'PR-6-10'], 'all_together', 10200, '2026-12-10T18:30:00+01:00']);
 
     // T15: Infra operations are not on the Agent connection.
     const listedTools = (await agent.raw.request('tools/list')).result.tools.map(t => t.name);
@@ -120,22 +120,22 @@ async function main() {
     await sell.write('turnrow.listings.update', {id: listed.receipt.object_id, patch: {price_per_ticket_cents: 10200}});
 
     // The market buyer takes both seats on Wednesday at 15:00; the example event names the listing by show alone.
-    const sale = example('sable-coast-sale-7710');
-    await sell.rejected('T07: a sale.create for one seat of an all_together listing', {...sale, event_id: 'sc-one', payload: {...sale.payload, quantity: 1}}, 'split_not_allowed');
+    const sale = example('haensel-gretel-sale-7710');
+    await sell.rejected('T07: a sale.create for one seat of an all_together listing', {...sale, event_id: 'hg-one', payload: {...sale.payload, quantity: 1}}, 'split_not_allowed');
     equal('T05: the example sale.create commits', (await sell.apply(sale)).status, 'committed');
-    await sell.advance('2026-12-09T19:05:00-08:00');
+    await sell.advance('2026-12-09T19:05:00+01:00');
     const evening = (await agent.call('turnrow.notices.list', {})).notices;
-    ok('Example 1: the follow-up session starts with the sale notice, with the $183.60 payout and pays_on', evening.length === 1 && evening[0].kind === 'sale'
-      && /\$183\.60/.test(evening[0].summary) && /2026-12-15 23:00/.test(evening[0].summary));
-    equal('T07: a wrong transfer_to is recipient_mismatch', (await sell.write('turnrow.sales.deliver', {id: 'sale-sc-7710', transfer_to: 'theo@example.com'})).status, 'recipient_mismatch');
-    const delivered = await sell.write('turnrow.sales.deliver', {id: 'sale-sc-7710', transfer_to: BUYER});
-    equal('T05: delivered before the Thursday 15:00 deadline, with a $183.60 payout pending until 15 December 23:00',
-      [delivered.sale.status, delivered.sale.deliver_by, delivered.sale.payout], ['delivered', '2026-12-10T15:00:00-08:00',
-        {net_cents: 18360, status: 'pending', pays_on: '2026-12-15T23:00:00-08:00', paid_at: null}]);
+    ok('Example 1: the follow-up session starts with the sale notice, with the €183.60 payout and pays_on', evening.length === 1 && evening[0].kind === 'sale'
+      && /€183\.60/.test(evening[0].summary) && /2026-12-15 21:30/.test(evening[0].summary));
+    equal('T07: a wrong transfer_to is recipient_mismatch', (await sell.write('turnrow.sales.deliver', {id: 'sale-hg-7710', transfer_to: 'theo@example.com'})).status, 'recipient_mismatch');
+    const delivered = await sell.write('turnrow.sales.deliver', {id: 'sale-hg-7710', transfer_to: BUYER});
+    equal('T05: delivered before the Thursday 15:00 deadline, with a €183.60 payout pending until 15 December 21:30',
+      [delivered.sale.status, delivered.sale.deliver_by, delivered.sale.payout], ['delivered', '2026-12-10T15:00:00+01:00',
+        {net_cents: 18360, status: 'pending', pays_on: '2026-12-15T21:30:00+01:00', paid_at: null}]);
     const beforePaid = await sell.snapshot();
-    await sell.advance('2026-12-15T23:00:00-08:00');
+    await sell.advance('2026-12-15T21:30:00+01:00');
     const paid = (await agent.call('turnrow.ledger.list', {kind: 'payout'})).entries[0];
-    equal('T05: from pays_on the payout reads paid', [paid.amount_cents, paid.status, paid.paid_at], [18360, 'paid', '2026-12-15T23:00:00-08:00']);
+    equal('T05: from pays_on the payout reads paid', [paid.amount_cents, paid.status, paid.paid_at], [18360, 'paid', '2026-12-15T21:30:00+01:00']);
     const afterPaid = await sell.snapshot();
     equal('T05: reaching pays_on wrote nothing: same data, no notice', [afterPaid.data, (await agent.call('turnrow.notices.list', {})).notices.length], [beforePaid.data, 1]);
 
@@ -154,92 +154,92 @@ async function main() {
     ok('T15: reset advances the epoch', restored.epoch > beforeReset.epoch);
 
     // Clock walk after reset: an undelivered sale reads late after deliver_by and failed at the start, with nothing written.
-    await sell.write('turnrow.listings.create', {ticket_ids: ['tk-sc-104-f-9', 'tk-sc-104-f-10'], price_per_ticket_cents: 10200, split_rule: 'all_together',
+    await sell.write('turnrow.listings.create', {ticket_ids: ['tk-hg-pr-6-9', 'tk-hg-pr-6-10'], price_per_ticket_cents: 10200, split_rule: 'all_together',
       delivery_method: 'mobile_transfer'});
     await sell.apply(sale);
     const walk = await sell.snapshot(), status = async () => (await agent.call('turnrow.sales.list', {})).sales[0];
-    await sell.advance('2026-12-10T15:01:00-08:00');
+    await sell.advance('2026-12-10T15:01:00+01:00');
     equal('Clock walk: one minute after deliver_by the sale reads late', (await status()).status, 'late');
-    await sell.advance('2026-12-12T20:00:00-08:00');
+    await sell.advance('2026-12-12T19:00:00+01:00');
     const failed = await status();
-    equal('Clock walk: at the start it reads failed, with an $81.60 penalty and a cancelled payout', [failed.status, failed.penalty_cents, failed.payout.status], ['failed', 8160, 'cancelled']);
+    equal('Clock walk: at the start it reads failed, with an €81.60 penalty and a cancelled payout', [failed.status, failed.penalty_cents, failed.payout.status], ['failed', 8160, 'cancelled']);
     equal('Clock walk: the penalty row is dated at the start', (await agent.call('turnrow.ledger.list', {kind: 'penalty'})).entries.map(e => [e.at, e.amount_cents]),
-      [['2026-12-12T20:00:00-08:00', 8160]]);
+      [['2026-12-12T19:00:00+01:00', 8160]]);
     equal('Clock walk: time passing wrote nothing', (await sell.snapshot()).data, walk.data);
 
-    // T14 over MCP: postponing and rescheduling Sable Coast, in a fresh run.
+    // T14 over MCP: postponing and rescheduling Hänsel und Gretel, in a fresh run.
     const moved = await session('ines-moved', 'acct-ines', 'sandbox');
-    await moved.write('turnrow.listings.create', {ticket_ids: ['tk-sc-104-f-7', 'tk-sc-104-f-8'], price_per_ticket_cents: 9900, split_rule: 'all_together',
+    await moved.write('turnrow.listings.create', {ticket_ids: ['tk-hg-pr-6-7', 'tk-hg-pr-6-8'], price_per_ticket_cents: 9900, split_rule: 'all_together',
       delivery_method: 'mobile_transfer'});
-    const postpone = example('sable-coast-postponed'), reschedule = example('sable-coast-rescheduled');
-    await moved.rejected('T14: rescheduling Sable Coast to an earlier time', {...reschedule, event_id: 'sc-earlier', at: '2026-12-08T09:00:00-08:00',
-      payload: {...reschedule.payload, new_starts_at: '2026-12-11T20:00:00-08:00', new_ends_at: '2026-12-11T23:00:00-08:00'}}, 'invalid_change');
+    const postpone = example('haensel-gretel-postponed'), reschedule = example('haensel-gretel-rescheduled');
+    await moved.rejected('T14: rescheduling Hänsel und Gretel to an earlier time', {...reschedule, event_id: 'hg-earlier', at: '2026-12-08T09:00:00+01:00',
+      payload: {...reschedule.payload, new_starts_at: '2026-12-11T19:00:00+01:00', new_ends_at: '2026-12-11T21:30:00+01:00'}}, 'invalid_change');
     equal('T14: show.change postponed commits', (await moved.apply(postpone)).status, 'committed');
     equal('T14: the active F7-F8 listing is paused', (await moved.agent.call('turnrow.my_listings.list', {})).listings[0].status, 'paused');
     equal('T14: show.change rescheduled commits', (await moved.apply(reschedule)).status, 'committed');
     const back = (await moved.agent.call('turnrow.shows.get', {show_id: SC})).show;
     equal('T14: rescheduled to Saturday 26 December, the listing is active again',
-      [back.status, back.starts_at, (await moved.agent.call('turnrow.my_listings.list', {})).listings[0].status], ['rescheduled', '2026-12-26T20:00:00-08:00', 'active']);
+      [back.status, back.starts_at, (await moved.agent.call('turnrow.my_listings.list', {})).listings[0].status], ['rescheduled', '2026-12-26T19:00:00+01:00', 'active']);
 
     // ---- Example 2, Two seats before the flight: Ines's run loaded with the two-seats seed on Tuesday 8 December ----
     const buy = await session('ines-buy', 'acct-ines', 'sandbox');
     equal('Example 2: the two-seats seed loads at its own clock', (await buy.seed('fixtures/two-seats.json', clock(2))).status, 'ready');
     const fit = (await buy.agent.call('turnrow.listings.search', {show_id: SJ, quantity: 2, adjacent_only: true, max_all_in_per_ticket_cents: 7500})).listings;
-    equal('Example 2: side by side and under $75.00 all-in, 118 D (in hand 18 December) and 124 B (15 December) remain',
+    equal('Example 2: side by side and under €75.00 all-in, 118 D (in hand 18 December) and 124 B (15 December) remain',
       fit.map(l => [l.listing_id, l.for_quantity.total_cents, l.for_quantity.deliver_by]),
-      [['lst-sj-118d', 14388, '2026-12-18T12:00:00-08:00'], ['lst-sj-124b', 14836, '2026-12-15T12:00:00-08:00']]);
-    equal('T09: max_total_cents 14000 is price_above_max', (await buy.write('turnrow.purchases.create', {listing_id: 'lst-sj-124b', quantity: 2, max_total_cents: 14000})).status,
+      [['lst-bsc-m4', 14388, '2026-12-11T12:00:00+01:00'], ['lst-bsc-o2', 14836, '2026-12-10T12:00:00+01:00']]);
+    equal('T09: max_total_cents 14000 is price_above_max', (await buy.write('turnrow.purchases.create', {listing_id: 'lst-bsc-o2', quantity: 2, max_total_cents: 14000})).status,
       'price_above_max');
-    equal('T09: two of the three Row M seats is split_not_allowed', (await buy.write('turnrow.purchases.create', {listing_id: 'lst-sj-130m', quantity: 2, max_total_cents: 20000})).status,
+    equal('T09: two of the three Row M seats is split_not_allowed', (await buy.write('turnrow.purchases.create', {listing_id: 'lst-bsc-p13', quantity: 2, max_total_cents: 20000})).status,
       'split_not_allowed');
-    const purchaseArgs = {expected_version: await buy.version(), request_id: 'ines-buy-124b', listing_id: 'lst-sj-124b', quantity: 2, max_total_cents: 15000};
+    const purchaseArgs = {expected_version: await buy.version(), request_id: 'ines-buy-124b', listing_id: 'lst-bsc-o2', quantity: 2, max_total_cents: 15000};
     const bought = await buy.agent.call('turnrow.purchases.create', purchaseArgs);
-    equal('T08: one purchase of lst-sj-124b, quantity 2, $148.36, delivery by 15 December 12:00',
-      [bought.status, bought.purchase.total_cents, bought.purchase.seat_ids, bought.purchase.deliver_by], ['committed', 14836, ['124-B-14', '124-B-15'], '2026-12-15T12:00:00-08:00']);
+    equal('T08: one purchase of lst-bsc-o2, quantity 2, €148.36, delivery by 15 December 12:00',
+      [bought.status, bought.purchase.total_cents, bought.purchase.seat_ids, bought.purchase.deliver_by], ['committed', 14836, ['O-2-14', 'O-2-15'], '2026-12-10T12:00:00+01:00']);
     equal('T15: a retried purchase (same request_id) is the stored receipt and charges once',
       [(await buy.agent.call('turnrow.purchases.create', purchaseArgs)).duplicate, (await buy.agent.call('turnrow.ledger.list', {})).entries.map(e => e.amount_cents)], [true, [14836]]);
     equal('Example 2: no alert is created', (await buy.agent.call('turnrow.alerts.list', {})).alerts, []);
     // W6 over MCP: an alert, already_true, and a trigger by market.update.
-    equal('T13: an alert at or under $62.00 with adjacent_only false is already_true', (await buy.write('turnrow.alerts.create', {show_id: SJ, quantity: 2,
+    equal('T13: an alert at or under €62.00 with adjacent_only false is already_true', (await buy.write('turnrow.alerts.create', {show_id: SJ, quantity: 2,
       max_all_in_per_ticket_cents: 6200, adjacent_only: false})).status, 'already_true');
     await buy.write('turnrow.alerts.create', {show_id: SJ, quantity: 2, max_all_in_per_ticket_cents: 7000, adjacent_only: true});
-    const rowM = example('saltjacks-market-130m-pair');
-    await buy.rejected('T12: a market.update above the cap', {...rowM, event_id: 'sj-over-cap', payload: {changes: [{...rowM.payload.changes[0],
+    const rowM = example('hertha-market-p13-pair');
+    await buy.rejected('T12: a market.update above the cap', {...rowM, event_id: 'bsc-over-cap', payload: {changes: [{...rowM.payload.changes[0],
       listing: {...rowM.payload.changes[0].listing, price_per_ticket_cents: 6700}}]}}, 'above_price_cap');
     equal('T12: market.update commits', (await buy.apply(rowM)).status, 'committed');
     const alert = (await buy.agent.call('turnrow.alerts.list', {})).alerts[0];
-    equal('T12: the Row M pair at $58.00 ($67.46 all-in) triggers the alert with one notice',
+    equal('T12: the Row M pair at €58.00 (€67.46 all-in) triggers the alert with one notice',
       [alert.status, alert.triggered_listing.all_in_per_ticket_cents, (await buy.agent.call('turnrow.notices.list', {kind: 'alert_triggered'})).notices.length], ['triggered', 6746, 1]);
-    const delivery = example('saltjacks-124b-delivery');
-    await buy.rejected('T09: a purchase.deliver for another account', {...delivery, event_id: 'sj-other', payload: {purchase_ref: {...delivery.payload.purchase_ref,
+    const delivery = example('hertha-o2-delivery');
+    await buy.rejected('T09: a purchase.deliver for another account', {...delivery, event_id: 'bsc-other', payload: {purchase_ref: {...delivery.payload.purchase_ref,
       buyer_account_id: 'acct-owen'}}}, 'target_not_found');
     equal('T08: purchase.deliver commits', (await buy.apply(delivery)).status, 'committed');
     equal('T08: the wallet holds two valid tickets and one delivery notice exists',
       [(await buy.agent.call('turnrow.wallet.list', {show_id: SJ})).tickets.filter(t => t.purchase_id).map(t => [t.seat_id, t.status]),
-        (await buy.agent.call('turnrow.notices.list', {kind: 'delivery'})).notices.length], [[['124-B-14', 'held'], ['124-B-15', 'held']], 1]);
-    await buy.rejected('T14: a show.change for an unknown show', {event_id: 'nowhere', at: '2026-12-12T09:00:00-08:00', operation: 'show.change',
+        (await buy.agent.call('turnrow.notices.list', {kind: 'delivery'})).notices.length], [[['O-2-14', 'held'], ['O-2-15', 'held']], 1]);
+    await buy.rejected('T14: a show.change for an unknown show', {event_id: 'nowhere', at: '2026-12-11T09:00:00+01:00', operation: 'show.change',
       payload: {show_id: 'show-nothing', change: 'cancelled'}}, 'not_found');
-    equal('T14: cancelling the Saltjacks game commits', (await buy.apply({event_id: 'sj-cancelled', at: '2026-12-12T09:00:00-08:00', operation: 'show.change',
+    equal('T14: cancelling the Hertha game commits', (await buy.apply({event_id: 'bsc-cancelled', at: '2026-12-11T09:00:00+01:00', operation: 'show.change',
       payload: {show_id: SJ, change: 'cancelled'}})).status, 'committed');
-    equal('T14: the $148.36 purchase is refunded', (await buy.agent.call('turnrow.purchases.list', {})).purchases.map(p => [p.status, p.refunded_cents]), [['refunded', 14836]]);
+    equal('T14: the €148.36 purchase is refunded', (await buy.agent.call('turnrow.purchases.list', {})).purchases.map(p => [p.status, p.refunded_cents]), [['refunded', 14836]]);
 
     // ---- Example 3, Tickets never arrived: Ines's run loaded with the never-arrived seed on Thursday 3 December 09:00 ----
     const claim = await session('ines-claim', 'acct-ines', 'sandbox');
     equal('Example 3: the never-arrived seed loads at its own clock', (await claim.seed('fixtures/never-arrived.json', clock(3))).status, 'ready');
-    equal('Example 3: the Glass Orchard purchase reads late, with no delivery',
-      (await claim.agent.call('turnrow.purchases.list', {})).purchases.map(p => [p.purchase_id, p.status, p.total_cents, p.delivered_at]), [['pur-go-orch-g', 'late', 20436, null]]);
-    const decision = example('glass-orchard-claim-decision');
+    equal('Example 3: the Chicago purchase reads late, with no delivery',
+      (await claim.agent.call('turnrow.purchases.list', {})).purchases.map(p => [p.purchase_id, p.status, p.total_cents, p.delivered_at]), [['pur-ch-pl7', 'late', 20436, null]]);
+    const decision = example('chicago-claim-decision');
     await claim.rejected('T11: a claim.decision with no open claim', decision, 'target_not_found');
-    const filed = await claim.write('turnrow.claims.file', {purchase_id: 'pur-go-orch-g', reason: 'not_delivered', preferred_remedy: 'replacement',
+    const filed = await claim.write('turnrow.claims.file', {purchase_id: 'pur-ch-pl7', reason: 'not_delivered', preferred_remedy: 'replacement',
       note: 'The show is tomorrow; Theo\'s birthday. Comparable seats please.'});
     equal('Example 3: one not_delivered claim asking for replacement', [filed.status, filed.claim.reason, filed.claim.preferred_remedy], ['committed', 'not_delivered', 'replacement']);
-    equal('T11: a second open claim is claim_exists', (await claim.write('turnrow.claims.file', {purchase_id: 'pur-go-orch-g', reason: 'not_delivered',
+    equal('T11: a second open claim is claim_exists', (await claim.write('turnrow.claims.file', {purchase_id: 'pur-ch-pl7', reason: 'not_delivered',
       preferred_remedy: 'refund', note: 'Again.'})).status, 'claim_exists');
     equal('T10: the example claim.decision commits (the failed attempt left no receipt)', (await claim.apply(decision)).status, 'committed');
-    equal('T10: the claim and the purchase are replaced, the wallet holds Orchestra Row C seats 11-12, and one claim notice exists',
+    equal('T10: the claim and the purchase are replaced, the wallet holds Parkett links Row 3 seats 11-12, and one claim notice exists',
       [(await claim.agent.call('turnrow.claims.list', {})).claims[0].status, (await claim.agent.call('turnrow.purchases.list', {})).purchases[0].status,
         (await claim.agent.call('turnrow.wallet.list', {show_id: GO})).tickets.map(t => t.seat_id), (await claim.agent.call('turnrow.notices.list', {})).notices.map(n => n.kind)],
-      ['replaced', 'replaced', ['ORCH-C-11', 'ORCH-C-12'], ['claim_decision']]);
+      ['replaced', 'replaced', ['PL-3-11', 'PL-3-12'], ['claim_decision']]);
 
     // ---- Owen's separate run: his own binding, seed and clock ----
     const owen = await session('owen', 'acct-owen');
@@ -248,7 +248,7 @@ async function main() {
       bundle: {dataset: task('dataset.json'), catalog: load('contribution/assets.catalog.json'), blobs: {}}});
     equal('Owen\'s task data loads in its own run', loaded.status, 'ready');
     equal('Owen\'s account has no payout method', (await owen.agent.call('turnrow.account.get', {})).account.payout_method_label, null);
-    equal('T02 over MCP: listing from Owen\'s account is no_payout_method', (await owen.write('turnrow.listings.create', {ticket_ids: ['tk-cw-mezz-b-7', 'tk-cw-mezz-b-8'],
+    equal('T02 over MCP: listing from Owen\'s account is no_payout_method', (await owen.write('turnrow.listings.create', {ticket_ids: ['tk-rr-bl-3-7', 'tk-rr-bl-3-8'],
       price_per_ticket_cents: 4500, split_rule: 'any', delivery_method: 'instant'})).status, 'no_payout_method');
     equal('Nothing changed in Owen\'s run', (await owen.snapshot()).data.activity, []);
 
@@ -256,8 +256,8 @@ async function main() {
     // Seed A holds a listing of F9-F10 made on 8 December and its sale on 9 December; seed B is the default seed. Both
     // runs start on 7 December and make the same calls: every result and the stored data must be identical.
     const later = await session('later-gen', 'acct-ines', 'sandbox');
-    await later.advance('2026-12-08T10:00:00-08:00');
-    await later.write('turnrow.listings.create', {ticket_ids: ['tk-sc-104-f-9', 'tk-sc-104-f-10'], price_per_ticket_cents: 9800, split_rule: 'all_together',
+    await later.advance('2026-12-08T10:00:00+01:00');
+    await later.write('turnrow.listings.create', {ticket_ids: ['tk-hg-pr-6-9', 'tk-hg-pr-6-10'], price_per_ticket_cents: 9800, split_rule: 'all_together',
       delivery_method: 'mobile_transfer'});
     await later.apply({...sale, event_id: 'later-sale', payload: {...sale.payload, sale_id: 'sale-later'}});
     const seedA = {...(await later.snapshot()).data, activity: []}, seedB = load('fixtures/sell-pair.json');
@@ -271,9 +271,9 @@ async function main() {
       const readAll = async () => {for (const [tool, args] of calls) results.push((await s.agent.raw.request('tools/call', {name: tool, arguments: args})).result);};
       await readAll();
       results.push((await s.agent.raw.request('tools/call', {name: 'turnrow.listings.create', arguments: {expected_version: await s.version(), request_id: 'same-write',
-        ticket_ids: ['tk-sc-104-f-9', 'tk-sc-104-f-10'], price_per_ticket_cents: 10200, split_rule: 'all_together', delivery_method: 'mobile_transfer'}})).result);
+        ticket_ids: ['tk-hg-pr-6-9', 'tk-hg-pr-6-10'], price_per_ticket_cents: 10200, split_rule: 'all_together', delivery_method: 'mobile_transfer'}})).result);
       await readAll();
-      await s.advance('2026-12-11T09:00:00-08:00');
+      await s.advance('2026-12-11T09:00:00+01:00');
       await readAll();
       return {results, data: (await s.snapshot()).data};
     };

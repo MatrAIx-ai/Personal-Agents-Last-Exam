@@ -4,7 +4,7 @@
 // access link. The Host only serves the page and forwards Turnrow's Agent tools; the account is loaded once, through
 // Infra's env.load_seed, when the run is new. One App instance holds one account:
 // - --account ines (default): Ines Varela's evaluation dataset (data/evaluation/), at its clock unless --clock is given;
-// - --account owen: Owen Pratt's separate account in Harlow Bend, with no payout method (examples/task-data/).
+// - --account owen: Owen Pratt's separate account in Vienna, with no payout method (examples/task-data/).
 // Usage, from the repository root:
 //   node apps/turnrow/examples/web.cjs [--account ines|owen] [--run web-demo] [--state-dir DIR]
 //                                       [--profile sandbox|scenario] [--clock ISO-8601] [--port PORT]

@@ -1,18 +1,26 @@
 'use strict';
-// Other fans' market listings for every show. A listing appears between the show's on-sale date and its listing
-// cutoff, more of them in the last weeks; sellers list at plausible hours on any day; prices start around face value
-// scaled by the show's demand (never above the cap) and drift towards the show date: down for a slow show, up for a
-// hot one. Some listings are taken down before the cutoff. Seats never repeat within a show, and seats the account
-// holds or that the examples use are reserved.
+// Other fans' market listings, kept in proportion to the real shows: a few for each show still ahead at the dataset clock
+// (more for the examples' shows), and for a past show only where Ines bought straight from the market. They stay
+// synthetic because no ticket site allows reusing its listings; sellers are shown by an ordinary first name and initial.
+// A listing appears between the show's on-sale date and its listing cutoff, more of them in the last weeks; sellers list
+// at plausible hours on any day; prices start around face value scaled by the show's demand (never above the cap) and
+// drift towards the show date: down for a slow show, up for a hot one. Some listings are taken down before the cutoff.
+// Seats never repeat within a show, and seats the account holds or that the examples use are reserved.
 const P = require('../../src/pricing.cjs');
-const {wall, at, ms, addDays, dateOf, hhmm, weekday, withSeconds} = require('./util.cjs');
+const {wall, at, ms, addDays, dateOf, hhmm, weekday, withSeconds, generator} = require('./util.cjs');
+const AFTER_WINDOW = '2027-01-01', AFTER_SEED = 20270101;
 
-const HOUR = 3600000, DAY = 24 * HOUR;
-// Listings per show: a sample of what the market held for past shows; the full market for the shows still ahead at the
-// dataset clock (2026-12-03 09:00).
-const UPCOMING = {'show-saltjacks-1219': 270, 'show-sable-coast-1212': 216, 'show-tidelight-revue-261219': 186, 'show-glass-orchard-1204': 78,
-  'show-glass-orchard-261205': 72, 'show-chamber-winter-1218': 46};
-const pastCount = (g, s) => s.kind === 'sports' ? g.int(9, 12) : s.venue_id === 'venue-orrin-hall' ? g.int(6, 9) : g.int(11, 15);
+const HOUR = 3600000, DAY = 24 * HOUR, CLOCK = '2026-12-03T09:00:00+01:00';
+// Listings per show: the examples' shows, two or three for every other show still ahead at the dataset clock, and for a
+// past show Ines bought from directly (DIRECT, from dev/dataset/timeline.cjs) eight, none for other past shows.
+const UPCOMING = {'show-hertha-darmstadt-1212': 18, 'show-haensel-und-gretel-1212': 9, 'show-chicago-1204': 6, 'show-ronja-raeubertochter-1218': 6};
+const DIRECT = new Set();
+// Shows announced for after the window take listings only within two months of the clock (January's home games).
+const countFor = (g, s) => UPCOMING[s.show_id] ?? (ms(s.starts_at) > ms(CLOCK) + 60 * DAY ? 0 : ms(s.starts_at) >= ms(CLOCK) ? g.int(2, 3) : DIRECT.has(s.show_id) ? 8 : 0);
+// Ordinary first names and initials for other fans (no numbers).
+const FIRST = ['Anna', 'Ben', 'Clara', 'David', 'Elif', 'Finn', 'Greta', 'Hannah', 'Ilias', 'Jana', 'Jonas', 'Katharina', 'Lea', 'Lukas', 'Marie', 'Max', 'Mehmet', 'Nina',
+  'Ole', 'Paula', 'Philipp', 'Sara', 'Simon', 'Sophie', 'Tim', 'Theresa', 'Valentina', 'Yusuf', 'Zoe', 'Moritz', 'Laura', 'Emil', 'Franziska', 'Georg', 'Ida', 'Karim'];
+const sellerName = g => g.pick(FIRST) + ' ' + String.fromCharCode(65 + g.int(0, 25)).replace(/[QXY]/, 'K') + '.';
 
 // A seller's local time on a date: early morning to past midnight, most in the evening.
 function sellerTime(g, date) {
@@ -34,8 +42,11 @@ function splitFor(g, q) {
 // Free seats for a listing: consecutive numbers in one row (now and then a pair with one seat between).
 function seatsFor(g, venue, sectionWeights, used, q, {allowGap = true} = {}) {
   for (let tries = 0; tries < 400; tries++) {
-    const section = g.weighted(sectionWeights), rows = venue.rows.filter(r => r.section_id === section), row = g.pick(rows);
-    const gap = allowGap && q === 2 && g.chance(0.04), span = gap ? 3 : q, first = g.int(row.first_seat, row.last_seat - span + 1);
+    const section = g.weighted(sectionWeights), gap = allowGap && q === 2 && g.chance(0.04), span = gap ? 3 : q;
+    // Only rows wide enough for the seats (some Volksoper rows hold five or six).
+    const rows = venue.rows.filter(r => r.section_id === section && r.last_seat - r.first_seat + 1 >= span);
+    if (!rows.length) continue;
+    const row = g.pick(rows), first = g.int(row.first_seat, row.last_seat - span + 1);
     const numbers = gap ? [first, first + 2] : Array.from({length: q}, (_, i) => first + i);
     const ids = numbers.map(n => section + '-' + row.row + '-' + n);
     if (ids.every(id => !used.has(id))) {ids.forEach(id => used.add(id)); return {section, row: row.row, ids};}
@@ -48,16 +59,21 @@ function sectionWeights(show) {
   return show.face_values.map(f => [f.section_id, f.face_value_cents >= 8000 ? 1.4 : f.face_value_cents >= 5000 ? 1.2 : 1]);
 }
 
-function generateMarket(g, catalog, reserved) {
-  const {venues, shows, finalTimes} = catalog, out = [], used = new Map(), onSales = new Map();
+function generateMarket(g0, catalog, reserved) {
+  const {venues, shows, finalTimes} = catalog, window = [], later = [], used = new Map(), onSales = new Map();
+  // Shows announced for after the window (2027) draw from their own stream, after the window's shows, so every record of
+  // the window is the same with or without them.
+  const g1 = generator(AFTER_SEED);
   for (const {record: s, demand} of shows) {
+    const afterWindow = s.starts_at >= AFTER_WINDOW, g = afterWindow ? g1 : g0, out = afterWindow ? later : window;
     const venue = venues.find(v => v.venue_id === s.venue_id), times = finalTimes(s), seats = new Set(reserved.get(s.show_id) ?? []);
     used.set(s.show_id, seats);
-    const start = ms(times.starts_at), cutoff = start - s.rules.listing_cutoff_hours * HOUR, onSale = ms(s.announced_at) + g.int(1, 5) * DAY;
+    // Fans list from a few days after the announcement, and at most four months ahead.
+    const start = ms(times.starts_at), cutoff = start - s.rules.listing_cutoff_hours * HOUR, onSale = Math.max(ms(s.announced_at) + g.int(1, 5) * DAY, start - 120 * DAY);
     onSales.set(s.show_id, onSale);
     // A cancelled performance stops taking listings when it is cancelled.
     const last = times.cancelled ? Math.min(cutoff, ms(times.cancelled_at)) - HOUR : cutoff - HOUR;
-    const n = UPCOMING[s.show_id] ?? pastCount(g, s), key = s.show_id.replace(/^show-/, '');
+    const n = countFor(g, s), key = s.show_id.replace(/^show-/, '');
     const weights = sectionWeights(s), cap = sec => P.capCents(s, sec), face = sec => P.faceValue(s, sec);
     for (let i = 0; i < n; i++) {
       const q = quantity(g), place = seatsFor(g, venue, weights, seats, q);
@@ -69,13 +85,14 @@ function generateMarket(g, catalog, reserved) {
       for (let d = 1; ms(created) < onSale && d < 10; d++) created = sellerTime(g, dateOf(at(onSale + d * DAY)));
       const split = q === 1 ? 'any' : splitFor(g, q), instant = s.rules.delivery_methods.includes('instant') && g.chance(0.3);
       let inHand = created;
-      // The Saltjacks release playoff tickets to phones the day before the match; a few sellers hold them earlier.
-      const playoffEarly = s.show_id === 'show-saltjacks-1219' && !place.section.startsWith('2') && g.chance(0.16);
-      if (s.show_id === 'show-saltjacks-1219' && !playoffEarly && ms(created) < ms(wall('2026-12-18', '12:00'))) inHand = wall('2026-12-18', '12:00');
+      // Example 2's game: most fans get their tickets on the phone the day before (after Ines's flight on the 11th); a few
+      // lower-ring sellers hold them earlier and price them near the cap, above €75 all-in.
+      const playoffEarly = s.show_id === EXAMPLE_GAME && /^[A-T]$/.test(place.section) && g.chance(0.16);
+      if (s.show_id === EXAMPLE_GAME && !playoffEarly && ms(created) < ms(GAME_RELEASE)) inHand = GAME_RELEASE;
       // Price: face value times the show's demand, with each seller's own view; at most the cap.
       const ceiling = cap(place.section) ?? Infinity;
       let price = Math.min(ceiling, roundPrice(g, face(place.section) * demand.level * (0.86 + g.next() * 0.28)));
-      // Example 2: the early-transfer playoff seats in the field level are priced near the cap, above $75.00 all-in for two.
+      // Example 2: the early-transfer seats in the lower ring are priced near the cap, above €75.00 all-in for two.
       if (playoffEarly) price = Math.min(ceiling, 6500 + g.int(0, 2) * 50);
       const history = [{at: created, price_per_ticket_cents: price, event_id: null}];
       const hot = demand.level >= 1.1, edits = playoffEarly ? 0 : g.weighted([[0, 40], [1, 32], [2, 18], [3, 10]]);
@@ -99,23 +116,24 @@ function generateMarket(g, catalog, reserved) {
         removed = sellerTime(g, dateOf(at(t + DAY + Math.floor(g.next() * (last - t - 2 * DAY)))));
         if (ms(removed) <= t || ms(removed) > last) removed = null;
       }
-      out.push({listing_id: 'mkt-' + key + '-' + String(i + 1).padStart(3, '0'), show_id: s.show_id, seller_label: 'Market seller ' + g.int(1000, 9999),
+      out.push({listing_id: 'mkt-' + key + '-' + String(i + 1).padStart(3, '0'), show_id: s.show_id, seller_label: sellerName(g),
         section_id: place.section, row: place.row, seat_ids: place.ids, split_rule: split, delivery_method: instant ? 'instant' : 'mobile_transfer',
         in_hand_at: inHand, created_at: created, created_event_id: null, price_history: history, removed_at: removed, removed_event_id: null});
     }
   }
-  spread(out, onSales);
-  return {listings: out, used};
+  spread(window, onSales);
+  spread(later, onSales, window);
+  return {listings: [...window, ...later], used};
 }
 
-// Nothing arrives in batches: no local day holds more than 2.5% of the generated listings. The excess of a crowded day
-// (the last days before the late-announced December playoff game, when most holders list) moves to the nearest earlier
-// day with room, at the same seller time, never before the show's on-sale date; a listing's later edits stay where they
-// were. Listings are taken in ID order. This draws nothing from the generator, so every other value is unchanged.
-const PLAYOFF_RELEASE = '2026-12-18T12:00:00-08:00';
-function spread(out, onSales) {
-  const cap = Math.floor(out.length * 0.025), count = new Map();
-  for (const m of out) count.set(dateOf(m.created_at), (count.get(dateOf(m.created_at)) ?? 0) + 1);
+// Nothing arrives in batches: no local day holds more than 4 of the generated listings. The excess of a crowded day (the
+// last days before the December shows, when most holders list) moves to the nearest earlier day with room, at the same
+// seller time, never before the show's on-sale date; a listing's later edits stay where they were. Listings are taken in
+// ID order. This draws nothing from the generator, so every other value is unchanged.
+const EXAMPLE_GAME = 'show-hertha-darmstadt-1212', GAME_RELEASE = '2026-12-11T12:00:00+01:00', PLAYOFF_RELEASE = GAME_RELEASE;
+function spread(out, onSales, before = []) {
+  const cap = 4, count = new Map();
+  for (const m of [...before, ...out]) count.set(dateOf(m.created_at), (count.get(dateOf(m.created_at)) ?? 0) + 1);
   for (const day of [...count.keys()].sort()) {
     let excess = count.get(day) - cap;
     for (const m of out.filter(x => dateOf(x.created_at) === day).sort((a, b) => a.listing_id.localeCompare(b.listing_id))) {
@@ -126,8 +144,8 @@ function spread(out, onSales) {
         if ((count.get(date) ?? 0) >= cap) continue;
         const old = m.created_at;
         m.created_at = moved; m.price_history[0].at = moved;
-        // Playoff tickets reach phones the day before the game.
-        if (m.in_hand_at === old) m.in_hand_at = m.show_id === 'show-saltjacks-1219' && ms(moved) < ms(PLAYOFF_RELEASE) ? PLAYOFF_RELEASE : moved;
+        // Example 2's tickets reach phones the day before the game.
+        if (m.in_hand_at === old) m.in_hand_at = m.show_id === EXAMPLE_GAME && ms(moved) < ms(PLAYOFF_RELEASE) ? PLAYOFF_RELEASE : moved;
         count.set(day, count.get(day) - 1); count.set(date, (count.get(date) ?? 0) + 1); excess--;
         break;
       }
@@ -135,4 +153,4 @@ function spread(out, onSales) {
   }
 }
 
-module.exports = {generateMarket, sellerTime, seatsFor, sectionWeights, roundPrice, UPCOMING, weekday, addDays};
+module.exports = {generateMarket, sellerTime, seatsFor, sectionWeights, roundPrice, sellerName, UPCOMING, DIRECT, weekday, addDays};

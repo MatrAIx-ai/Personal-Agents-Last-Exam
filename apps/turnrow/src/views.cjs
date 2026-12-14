@@ -237,7 +237,7 @@ function purchaseState(S, p) {
 }
 function purchaseOut(S, p) {
   const st = purchaseState(S, p), m = S.idx.market.get(p.listing_id), allIn = p.price_per_ticket_cents + p.buyer_fee_per_ticket_cents;
-  return {purchase_id: p.purchase_id, listing_id: p.listing_id, ...showBrief(S, p.show_id), seller_label: m ? m.seller_label : 'Market seller',
+  return {purchase_id: p.purchase_id, listing_id: p.listing_id, ...showBrief(S, p.show_id), seller_label: m ? m.seller_label : 'Another fan',
     seat_ids: [...p.seat_ids].sort(seatOrder), quantity: p.quantity, adjacent: P.adjacent(p.seat_ids), price_per_ticket_cents: p.price_per_ticket_cents,
     buyer_fee_per_ticket_cents: p.buyer_fee_per_ticket_cents, all_in_per_ticket_cents: allIn,
     line_items: [{item: 'tickets', label: p.quantity + ' x ' + dollars(p.price_per_ticket_cents), amount_cents: p.quantity * p.price_per_ticket_cents},

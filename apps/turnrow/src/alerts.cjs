@@ -28,7 +28,7 @@ function checkTerms(S, showId, terms, changed, selfId) {
   if (same) fail('duplicate_alert', 'Alert ' + same.alert_id + ' already watches ' + show.title + ' with the same quantity and filters.');
   const match = V.alertMatch(S, showId, terms);
   if (match) {
-    fail('already_true', 'Listing ' + match.record.listing_id + ' (Section ' + match.section_id + ' Row ' + match.row + ', ' + match.seats.join(', ') + ') already matches at '
+    fail('already_true', 'Listing ' + match.record.listing_id + ' (' + V.seatList(match.seats, V.show(S, match.record.show_id).venue) + ') already matches at '
       + dollars(match.all_in) + ' all-in per ticket; no alert was saved.');
   }
 }
