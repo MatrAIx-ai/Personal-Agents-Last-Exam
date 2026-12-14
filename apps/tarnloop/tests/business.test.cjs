@@ -103,8 +103,8 @@ test('T03 [W1] athletes by follower status and name, shared clubs and earlier re
   assert.deepEqual([fixture({seed: s, binding: b}).call('account.get').account.athlete_id, fixture({seed: s, binding: b}).call('account.get').account.name], ['ath-voss', 'K. Voss-Harlan']);
   const tags = f.call('tags.list').tags;
   assert.equal(tags.length, 25); assert.ok(tags.every(t => t.audience === 'unknown')); assert.equal(f.call('tags.list', {x_status: 'pending'}).tags.length, 3);
-  assert.deepEqual(['ended', 'active', 'upcoming'].map(x_status => f.call('challenges.list', {x_status}).challenges.length), [10, 2, 2]);
-  assert.deepEqual(f.call('challenges.list', {x_status: 'active'}).challenges.map(c => [c.challenge_id, c.joined]), [['chl-autumn-climb', false], ['chl-nov-100k', true]]);
+  assert.deepEqual(['ended', 'active', 'upcoming'].map(x_status => f.call('challenges.list', {x_status}).challenges.length), [93, 5, 13]);
+  assert.deepEqual(f.call('challenges.list', {x_status: 'active'}).challenges.map(c => [c.challenge_id, c.joined]).sort(), [['chl-26-11-400-minute', false], ['chl-26-11-elevation', false], ['chl-26-11-ride-200k', false], ['chl-autumn-climb', false], ['chl-nov-100k', true]]);
   const notes = f.call('notifications.list', {limit: 100});
   assert.equal(notes.total, f.data.notifications.length); assert.equal(notes.notifications.length, 100);
   assert.ok(f.call('notifications.list', {since: '2026-11-10T00:00:00-08:00'}).notifications.every(n => Date.parse(n.at) >= Date.parse('2026-11-10T00:00:00-08:00')));
@@ -215,7 +215,9 @@ test('T07 [W2] supersede and delete: an upload over a manual activity, the previ
   f.call('activities.update', {id: 'act-1108', patch: {companions: ['ath-whitlock', 'ath-brandt']}});
   f.event(ev('t07-4', '2026-11-18T12:00:00-08:00', 'tag.answered', {athlete_id: 'ath-whitlock', activity_id: 'act-1108', answer: 'accepted'}));
   const preview = f.call('activities.delete_preview', {id: 'act-1108'}).preview;
-  assert.deepEqual(preview, {activity_id: 'act-1108', comments_removed: 2, invitations_removed: ['ath-brandt'], companions_keeping_copy: ['ath-whitlock'], challenges: []});
+  assert.deepEqual(preview, {activity_id: 'act-1108', comments_removed: 2, invitations_removed: ['ath-brandt'], companions_keeping_copy: ['ath-whitlock'],
+    challenges: [{challenge_id: 'chl-26-11-ride-200k', joined: false, progress_before: 46000, progress_after: 0, leaderboard_before: 46000, leaderboard_after: 0, completed_before: false, completed_after: false},
+      {challenge_id: 'chl-26-11-400-minute', joined: false, progress_before: 36593, progress_after: 30124, leaderboard_before: 19572, leaderboard_after: 13103, completed_before: false, completed_after: false}]});
   const run = f.call('activities.delete_preview', {id: 'act-1105'}).preview.challenges;
   assert.deepEqual(run.find(c => c.challenge_id === 'chl-nov-100k'), {challenge_id: 'chl-nov-100k', joined: true, progress_before: 62400, progress_after: 52400, leaderboard_before: 38000, leaderboard_after: 28000, completed_before: false, completed_after: false});
   assert.ok(run.some(c => c.challenge_id === 'chl-autumn-climb' && c.joined === false && c.progress_after < c.progress_before));
@@ -459,6 +461,16 @@ test('T13 [W4] challenge numbers: metrics, sports, manual against device, visibi
   assert.deepEqual({...climb(), joined: false, leaderboard_visible: false}, before, 'activities recorded before joining count');
   const hours = f.call('challenges.get', {id: 'chl-25-autumn-hours'}).challenge, streak = f.call('challenges.get', {id: 'chl-25-summer-streak'}).challenge;
   assert.deepEqual([hours.metric, hours.x_status, hours.progress > 0, streak.metric, streak.progress, streak.joined], ['moving_s', 'ended', true, 'count', streak.qualifying_activities, false]);
+  // One effort of a set length (longest_m): the number is the longest qualifying activity, not a sum; the leaderboard takes the longest that is everyone and device.
+  f.event(ev('t13-3', '2026-11-19T21:30:00-08:00', 'challenge.published', {challenge: {challenge_id: 'chl-nov-10k', name: 'November 10K Challenge', sports: ['run'], metric: 'longest_m', goal: 10000, starts_at: '2026-11-01T00:00:00-07:00', ends_at: '2026-12-01T00:00:00-08:00', has_leaderboard: true}}));
+  const ten = () => f.call('challenges.get', {id: 'chl-nov-10k'}).challenge, novRuns = s.activities.filter(a => !a.deleted_at && !a.superseded_by && a.sport === 'run' && Date.parse(a.started_at) >= Date.parse('2026-11-01T00:00:00-07:00'));
+  const longest = rows => rows.reduce((best, a) => Math.max(best, a.distance_m || 0), 0);
+  assert.deepEqual([ten().metric, ten().progress, ten().leaderboard_total, ten().qualifying_activities], ['longest_m', longest(novRuns), longest(novRuns.filter(a => a.visibility === 'everyone' && a.source === 'device')), novRuns.length]);
+  assert.ok(ten().progress < novRuns.reduce((n, a) => n + (a.distance_m || 0), 0), 'several runs do not add up');
+  assert.deepEqual([ten().remaining, ten().completed], [Math.max(0, 10000 - ten().progress), false]);
+  f.call('challenges.join', {id: 'chl-nov-10k'}); assert.equal(ten().completed, ten().progress >= 10000);
+  f.advance('2026-11-20T09:00:00-08:00'); const five = f.call('activities.create', {activity: {sport: 'run', started_at: '2026-11-20T07:00:00-08:00', elapsed_s: 1800, distance_m: 5000}}).id, was = ten().progress;
+  assert.equal(ten().progress, was, 'a shorter run changes nothing'); f.call('activities.update', {id: five, patch: {distance_m: was + 1000}}); assert.deepEqual([ten().progress, ten().leaderboard_total <= was], [was + 1000, true], 'a longer manual run raises progress and not the leaderboard');
   // The same numbers from the pure module on a snapshot.
   for (const x of f.data.challenges) { const {challenge_id, name, sports, metric, goal, starts_at, ends_at, has_leaderboard, created_at, ...numbers} = f.call('challenges.get', {id: x.challenge_id}).challenge;
     assert.deepEqual(derive.challengeNumbers(f.data, x, f.ctx.virtual_now), numbers); }
@@ -505,7 +517,7 @@ test('T14 [W4] challenge time: status at each boundary, the 72-hour upload windo
   const jump = fixture(), steps = fixture(), hash = x => require('node:crypto').createHash('sha256').update(JSON.stringify(x.data)).digest('hex');
   jump.advance('2026-12-18T09:00:00-08:00'); for (let day = 19; day <= 30; day++) steps.advance('2026-11-' + day + 'T09:00:00-08:00'); for (let day = 1; day <= 18; day++) steps.advance('2026-12-' + String(day).padStart(2, '0') + 'T09:00:00-08:00');
   assert.equal(hash(jump), hash(steps)); assert.deepEqual(jump.call('challenges.list'), steps.call('challenges.list'));
-  assert.deepEqual(jump.call('challenges.list', {x_status: 'active'}).challenges.map(c => c.challenge_id), ['chl-autumn-climb', 'chl-dec-streak']);
+  assert.deepEqual(jump.call('challenges.list', {x_status: 'active'}).challenges.map(c => c.challenge_id).sort(), ['chl-26-12-10k', 'chl-26-12-400-minute', 'chl-26-12-5k', 'chl-26-12-cycling-elevation', 'chl-26-12-elevation', 'chl-26-12-flexibility', 'chl-26-12-gran-fondo', 'chl-26-12-half-marathon', 'chl-26-12-ride-200k', 'chl-26-12-ride-800k', 'chl-26-12-run-100k', 'chl-autumn-climb', 'chl-dec-streak']);
 });
 
 test('T15 [all] notifications and log: one per occurrence, none for the Agent\'s writes or for time, one log row per write and per event', () => {
@@ -580,7 +592,7 @@ test('T16 [all] seed validation, the bound athlete, and the read-only profile', 
 
 test('fixtures: the generated history is consistent, starts in January 2025 and has the scale of the plan', () => {
   const s = seed(), now = Date.parse(CLOCK), count = (rows, key) => rows.reduce((m, r) => (m[r[key]] = (m[r[key]] || 0) + 1, m), {});
-  assert.deepEqual([s.places.length, s.athletes.length, s.challenges.length, s.account.hidden_zones.length], [28, 43, 14, 3]);
+  assert.deepEqual([s.places.length, s.athletes.length, s.challenges.length, s.account.hidden_zones.length], [28, 43, 111, 3]);
   assert.deepEqual(count(s.followers, 'x_status'), {accepted: 26, removed: 2, left: 1, declined: 2, withdrawn: 2, pending: 4});
   assert.ok(s.activities.length >= 310 && s.activities.length <= 350); assert.ok(count(s.activities, 'source').manual >= 25);
   assert.deepEqual(Object.keys(count(s.activities, 'sport')).sort(), ['hike', 'ride', 'run', 'strength', 'swim']);

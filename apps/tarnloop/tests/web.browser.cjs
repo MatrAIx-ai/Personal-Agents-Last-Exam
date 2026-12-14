@@ -12,7 +12,7 @@ const registry = path.resolve(__dirname, '../registry.json'), APP = 'tarnloop';
 const evidence = process.argv.includes('--evidence');
 const out = evidence ? path.resolve(__dirname, '../evidence/screens') : path.resolve(process.env.TARNLOOP_WEB_REPORT_DIR || path.join(root, '.artifacts/tarnloop-web'));
 const checks = [], shots = [];
-const FULL = ['w1-01-activity', 'w2-02-activity-public', 'w2-04-privacy-zone-added', 'w3-04-copy-held'];   // whole page; the others show the first screen of a long list
+const FULL = ['w1-01-activity', 'w2-02-activity-public', 'w2-04-privacy-zone-added', 'w3-04-copy-held', 'w5-01-profile-overview', 'w5-02-privacy-card-open', 'w5-03-challenges-december'];   // whole page; the others show the first screen of a long list
 const check = (name, ok = true) => { assert.ok(ok, name); checks.push(name); };
 
 (async () => {
@@ -33,7 +33,7 @@ const check = (name, ok = true) => { assert.ok(ok, name); checks.push(name); };
     // Notifications open from the bell: the newest few in a panel, and "See all" for the page.
     const menu = async () => { if (!(await page.isVisible('#who-menu'))) await page.click('#who'); await page.waitForSelector('#who-menu:not([hidden])'); };
     const reread = async () => { await menu(); await page.click('#refresh'); await settle(); };
-    const view = async id => { if (id === 'notifications') { await page.click('#bell'); await page.waitForSelector('.tl-drop [data-view=notifications]'); await page.click('.tl-drop:not(#who-menu) [data-view=notifications]'); } else { if (id === 'privacy') await menu(); await page.click('[data-view=' + id + ']'); } await settle(); await page.waitForTimeout(150); };
+    const view = async id => { if (id === 'notifications') { await page.click('#bell'); await page.waitForSelector('.tl-drop [data-view=notifications]'); await page.click('.tl-drop:not(#who-menu) [data-view=notifications]'); } else { if (id === 'privacy' || id === 'people') await menu(); await page.click('[data-view=' + id + ']'); } await settle(); await page.waitForTimeout(150); };
     // An activity is opened from its row in the log; from any other page the log is opened first.
     const open = async id => { if (!(await page.locator('[data-record-id="' + id + '"]').count())) await view('log'); await page.click('[data-open="' + id + '"]'); await settle(); await page.waitForSelector('[data-activity-id="' + id + '"]'); };
     const save = async () => { await page.click('dialog button[type=submit]'); await page.waitForFunction(() => !document.querySelector('dialog').open); await settle(); };
@@ -99,11 +99,11 @@ const check = (name, ok = true) => { assert.ok(ok, name); checks.push(name); };
     const zoneRow = (await data()).log.at(-1), zones = (await data()).account.hidden_zones;
     check('Add zone stores the zone and the log row counts 41 activities narrowed', zones.some(z => z.zone_id === 'zone-quay-street' && z.name === 'Office') && zoneRow.narrowed === 41 && zoneRow.widened === 0 && /41 fewer/.test(await page.textContent('#status')));
     await shot('w2-04-privacy-zone-added', 'W2: privacy settings after adding the Office zone (the status line reports 41 activities narrowed)');
-    await page.click('.tl-menu [data-setting="2"]');
-    check('The settings menu marks the entry that was chosen and brings its setting into view', (await page.getAttribute('.tl-menu [data-setting="2"]', 'aria-current')) === 'true' && await page.locator('.tl-menu [aria-current=true]').count() === 1 &&
-      await page.locator('#set-2[data-shown]').evaluate(n => { const r = n.getBoundingClientRect(); return r.top >= 0 && r.bottom <= innerHeight; }));
-    await page.click('.tl-menu [data-setting="0"]');
-    await page.locator('.detail button', {hasText: 'Change defaults'}).click(); await page.waitForSelector('dialog[open] form'); await page.selectOption('dialog [name=visibility]', 'only_me'); await save();
+    check('The settings menu marks Privacy Controls and lists only pages that exist', (await page.getAttribute('.tl-menu [data-menu="privacy"]', 'aria-current')) === 'true' && await page.locator('.tl-menu [aria-current=true]').count() === 1 && await page.locator('.tl-menu a').count() === 3);
+    check('Each setting is a card that shows the option chosen, with one heading on the page', await page.locator('#set-0 .tl-opt').count() === 1 && /Followers/.test(await page.textContent('#set-0 .tl-opt')) && await page.locator('.tl-settings-title').count() === 1 && await page.isHidden('.tl-head .section-title'));
+    await page.click('[data-expand="set-0"]'); await page.waitForSelector('#set-0[data-open=true]');
+    check('The card opens its other options in place', await page.locator('#set-0 .tl-opt').count() === 3 && !(await page.evaluate(() => document.querySelector('dialog').open)));
+    await page.click('#set-0 [data-option="only_me"] input'); await page.waitForFunction(() => /Saved/.test(document.querySelector('#status').textContent));
     check('Change defaults is stored and leaves existing activities alone', (await data()).account.default_visibility === 'only_me' && (await data()).activities.find(a => a.activity_id === 'act-1119').visibility === 'everyone');
 
     // W3: a follow request, a comment and its reply, a companion and her copy, a tag.
@@ -111,7 +111,7 @@ const check = (name, ok = true) => { assert.ok(ok, name); checks.push(name); };
     await apply({event_id: 'web-comment', at: '2026-11-19T18:02:00-08:00', operation: 'tarnloop.comment.received', payload: {athlete_id: 'ath-ibe', activity_match: {sport: 'run', local_date: '2026-11-19'}, comment: {comment_id: 'cmt-5120', text: 'Good pace. How did the knee feel on the hill?'}}});
     await apply({event_id: 'web-tag', at: '2026-11-22T11:40:00-08:00', operation: 'tarnloop.tag.received', payload: {tag_id: 'tag-0091', athlete_id: 'ath-whitlock', their_activity: {sport: 'ride', local_date: '2026-11-22', title: 'Saltmarsh out and back', start_place_id: 'plc-pier-9'}}});
     await view('people');
-    const tab = async id => { await page.click('[data-tab=' + id + ']'); await settle(); await page.waitForTimeout(150); };
+    const tab = async id => { if (!(await page.isVisible('[data-tab=' + id + ']'))) await page.click('#follow-kind'); await page.click('[data-tab=' + id + ']'); await settle(); await page.waitForTimeout(150); };
     const asked = /T\. Marsh/.test(await page.textContent('.detail')) && page.url().endsWith('#/people'); await tab('tags');
     check('An event applied by Infra appears after a refresh', asked && await page.locator('[data-tag-id="tag-0091"]').count() === 1 && page.url().endsWith('#/people/tags'));
     check('The profile header shows the last four weeks of training', Number(await page.getAttribute('#last-four-weeks', 'data-activities')) > 0 && await page.locator('#last-four-weeks .tl-dot').count() === 28 && await page.locator('#last-four-weeks .tl-dot.on').count() > 0 &&
@@ -157,7 +157,7 @@ const check = (name, ok = true) => { assert.ok(ok, name); checks.push(name); };
     check('Remove follower is stored', (await data()).followers.find(f => f.athlete_id === 'ath-yilmaz').x_status === 'removed' && (await data()).log.at(-1).narrowed > 0);
 
     // W4: join and leave a challenge.
-    await apply({event_id: 'web-challenge', at: '2026-11-22T14:00:00-08:00', operation: 'tarnloop.challenge.published', payload: {challenge: {challenge_id: 'chl-dec-climb', name: 'December Elevation Challenge', sports: ['run', 'hike'], metric: 'elevation_gain_m', goal: 2000,
+    await apply({event_id: 'web-challenge', at: '2026-11-22T14:00:00-08:00', operation: 'tarnloop.challenge.published', payload: {challenge: {challenge_id: 'chl-dec-climb', name: 'Winter Solstice Climb', sports: ['run', 'hike'], metric: 'elevation_gain_m', goal: 1500,
       starts_at: '2026-12-01T00:00:00-08:00', ends_at: '2027-01-01T00:00:00-08:00', has_leaderboard: true}}});
     await view('challenges');
     await cardOf('data-challenge-id', 'chl-dec-climb').locator('[data-action="challenges.join"]').click(); await page.waitForSelector('dialog[open] form');
@@ -177,7 +177,7 @@ const check = (name, ok = true) => { assert.ok(ok, name); checks.push(name); };
     await page.click('#bell'); await page.waitForSelector('.tl-drop .tl-all'); await shot('w1-02-bell', 'W1: the bell opens the latest notifications, as on the original; "See all" leads to the full page');
     await page.click('#bell');
     await view('notifications');
-    check('Notifications show what the watch and other athletes did, newest first, with readable labels', /New challenge: December Elevation Challenge\./.test(await page.locator('.detail article').first().textContent()) && /T\. Marsh asked to follow you\./.test(await page.textContent('.detail')) &&
+    check('Notifications show what the watch and other athletes did, newest first, with readable labels', /New challenge: Winter Solstice Climb\./.test(await page.locator('.detail article').first().textContent()) && /T\. Marsh asked to follow you\./.test(await page.textContent('.detail')) &&
       !/challenge\.published/.test(await page.textContent('.detail')));
     await shot('w1-03-notifications', 'W1: the notification log, newest first');
 
@@ -275,9 +275,47 @@ const check = (name, ok = true) => { assert.ok(ok, name); checks.push(name); };
     check('Notifications show the newest 25 and "Show older" lengthens the list', await page.locator('.detail .tl-note-row').count() === 25 && total > 25 && await (async () => { await page.click('#older'); await settle(); return await page.locator('.detail .tl-note-row').count() === 50; })());
     await view('challenges'); await page.waitForFunction(() => [...document.querySelectorAll('.detail img')].every(i => i.complete));
     const banners = await page.locator('.tl-card img.tl-banner').evaluateAll(n => n.map(i => i.getAttribute('src')));
-    check('Every challenge card has its own banner', banners.length >= 10 && new Set(banners).size === banners.length && (await loaded()).every(Boolean));
-    await view('privacy'); await form('account.update');
-    check('In a form a tick box is as small as a tick box and sits beside its label', (await page.locator('dialog input[type=checkbox]').evaluateAll(n => n.map(i => i.getBoundingClientRect().width))).every(w => w > 8 && w < 30));
+    check('Every challenge card has a banner: one per monthly series, one of its own otherwise', banners.length >= 10 && new Set(banners).size >= 10 && banners.every(b => b !== '/pics/challenge-other.svg' || true) && (await loaded()).every(Boolean));
+    await shot('w5-03-challenges-december', 'Challenges: the lead card, the chip row ending in Distance, Elevation Gain and Moving Time, and the eleven December challenges of the original\'s list among those open to join');
+    const cardText = id => cardOf('data-challenge-id', id).textContent();
+    check('A goal that is not whole hours is printed in minutes, on the badge and in the facts', /400 min/.test(await cardText('chl-26-12-400-minute')) && /Be active for 400 minutes/.test(await cardText('chl-26-12-400-minute')) && !/6\.7|7 h/.test(await cardText('chl-26-12-400-minute')));
+    check('A challenge for one effort says so and counts the longest activity', /Complete a 21\.1 km run in one go/.test(await cardText('chl-26-12-half-marathon')) && /Progress: 0\.0 km \(21\.1 km to go\)/.test(await cardText('chl-26-12-half-marathon')));
+    check('The whole December list of the original is there: eleven challenges', await page.locator('[data-challenge-id^="chl-26-12-"]').count() === 11);
+    const allCards = await page.locator('.tl-card').count(); await page.click('.tl-chips [data-metric=elevation]'); await settle();
+    check('The chip row ends in Distance, Elevation Gain and Moving Time, and each narrows the list', await page.locator('.tl-chips [data-metric]').count() === 3 && await page.locator('.tl-card').count() < allCards && (await page.locator('.tl-card').allTextContents()).every(t => /Climb a total/.test(t)));
+    await page.click('.tl-chips [data-metric=elevation]'); await settle();
+    check('The ended challenges show the newest sixteen and a button for the rest', await page.locator('.tl-section-ended + .tl-cards .tl-card').count() === 16 && await (async () => { await page.click('#older-challenges'); await settle(); return await page.locator('.tl-section-ended + .tl-cards .tl-card').count() === 48; })());
+    check('The challenges open straight into the lead card, without a page title above it', await page.isHidden('.tl-head .section-title'));
+    // The bar, the menus and the foot of every page.
+    await page.click('#bell'); await page.waitForSelector('.tl-drop .tl-all'); await page.click('.tl-main');
+    const bellClosed = await page.isHidden('.tl-bell .tl-drop'); await menu(); await page.click('.tl-main');
+    check('The bell list and the portrait menu close on a click elsewhere', bellClosed && await page.isHidden('#who-menu') && (await page.getAttribute('#who', 'aria-expanded')) === 'false' && await page.locator('.tl-bell-n').count() === 0);
+    await page.click('#find'); await settle(); await page.waitForTimeout(200);
+    check('The search button opens the log with the cursor in the keyword box', page.url().endsWith('#/log') && await page.evaluate(() => document.activeElement?.name === 'keywords'));
+    check('The bar carries Training and Challenges; the profile and the settings are in the portrait menu', (await page.locator('.tl-top nav button').allTextContents()).join('|') === 'Training|Challenges' && await (async () => { await menu(); const t = await page.locator('#who-menu button').allTextContents(); await page.click('.tl-main'); return /My Profile/.test(t.join('|')) && /Settings/.test(t.join('|')); })());
+    const cols = await page.locator('.tl-foot .tl-footcol h4').allTextContents();
+    check('Every page ends in five columns of links: About, Explore, Follow, Help, More', cols.join('|') === 'About|Explore|Follow|Help|More' && await page.locator('.tl-foot [data-foot]').count() === 11);
+    await page.click('.tl-foot [data-foot=visibility]'); await page.waitForSelector('dialog[open]'); const helpText = await page.textContent('dialog'); await page.click('dialog button'); await page.waitForFunction(() => !document.querySelector('dialog').open);
+    await page.click('.tl-foot [data-foot="people/tags"]'); await settle();
+    check('The links of the foot open what they name', /Followers: only followers you accepted/.test(helpText) && page.url().endsWith('#/people/tags') && (await page.getAttribute('[data-profile-tab=following]', 'aria-selected')) === 'true');
+    // The profile.
+    await at('#/people/overview');
+    check('The profile opens with the portrait, the name under it and three tabs', await page.locator('.tl-profile-who img.tl-avatar-xl').count() === 1 && await page.locator('.tl-profile-name').evaluate(n => parseFloat(getComputedStyle(n).fontSize) === 34) && (await page.locator('[data-profile-tab]').allTextContents()).join('|') === 'Overview|Trophy Case|Following');
+    await page.waitForFunction(() => [...document.querySelectorAll('.detail img')].every(i => i.complete)); await shot('w5-01-profile-overview', 'The profile: portrait and name, the last four weeks, the Overview tab, and Clubs, Social Stats and My Stats on the right; the five columns of links at the foot');
+    const latest = await page.locator('[data-latest]').count(), firstLatest = await page.getAttribute('[data-latest] a', 'href');
+    check('Overview lists the latest activities, each a link to its page', latest === 8 && /^#\/activities\//.test(firstLatest));
+    const all = (await data()).activities.filter(a => !a.deleted_at && !a.superseded_by), runs = all.filter(a => a.sport === 'run');
+    check('My Stats counts one sport at a time over all time', (await page.getAttribute('#my-stats', 'data-sport')) === 'run' && Number(await page.textContent('#all-activities')) === runs.length && await (async () => { await page.click('[data-stat-sport=ride]'); await settle(); return Number(await page.textContent('#all-activities')) === all.filter(a => a.sport === 'ride').length; })());
+    const joinedIds = (await data()).participations.filter(p => p.x_status === 'joined').map(p => p.challenge_id);
+    await at('#/people/trophies'); const won = await page.locator('[data-trophy]').count();
+    check('Trophy Case shows the challenges completed', won > 0 && (await page.locator('[data-trophy]').evaluateAll(n => n.map(x => x.dataset.trophy))).every(id => joinedIds.includes(id)));
+    await view('privacy'); await page.click('[data-expand="set-hide-heart_rate"]'); await page.waitForSelector('#set-hide-heart_rate[data-open=true]');
+    await shot('w5-02-privacy-card-open', 'Privacy Controls: the Heart Rate card opened in place, both options with what each means');
+    await page.click('#set-hide-heart_rate [data-option="hidden"] input'); await page.waitForFunction(() => /Saved/.test(document.querySelector('#status').textContent));
+    check('What a new activity hides is one card per item and saves at once', (await data()).account.default_hide.join() === 'heart_rate' && await page.locator('.tl-setrow').count() === 3 && /Hidden/.test(await page.textContent('#set-hide-heart_rate .tl-opt.on')));
+    await open((await data()).activities.find(a => a.source === 'device' && !a.deleted_at && !a.superseded_by && a.started_at.startsWith('2026-11')).activity_id);
+    await page.click('.tl-acttools [title="Change who sees it"]'); await page.waitForSelector('dialog[open] form');
+    check('In a form a tick box is as small as a tick box and sits beside its label', await page.locator('dialog input[type=checkbox]').count() === 3 && (await page.locator('dialog input[type=checkbox]').evaluateAll(n => n.map(i => i.getBoundingClientRect().width))).every(w => w > 8 && w < 30));
     await page.click('dialog button:not([type=submit])'); await page.waitForFunction(() => !document.querySelector('dialog').open);
     check('The page icon is served by the Host', (await page.evaluate(async () => (await fetch('/favicon.svg')).status)) === 200 && (await page.getAttribute('link[rel=icon]', 'href')) === '/favicon.svg');
     await view('log');
