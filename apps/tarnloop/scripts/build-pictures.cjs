@@ -61,7 +61,7 @@ const sportTile = sport => { const [back, ink, d] = SPORT[sport]; return svg(640
 // ---- challenge banners ----
 function banner(c) {
   const r = rng('challenge:' + c.challenge_id), hue = Math.floor(r() * 360), W = 600, H = 240;
-  const goal = c.metric === 'distance_m' ? Math.round(c.goal / 1000) + ' km' : c.metric === 'moving_s' ? Math.round(c.goal / 3600) + ' h' : c.metric === 'elevation_gain_m' ? c.goal + ' m up' : c.goal + ' days';
+  const goal = ['distance_m', 'longest_m'].includes(c.metric) ? (c.goal % 1000 ? (c.goal / 1000).toFixed(1) : Math.round(c.goal / 1000)) + ' km' : c.metric === 'moving_s' ? (c.goal % 3600 ? Math.round(c.goal / 60) + ' min' : Math.round(c.goal / 3600) + ' h') : c.metric === 'elevation_gain_m' ? c.goal + ' m up' : c.goal + ' days';
   let hills = ''; for (let k = 0; k < 3; k++) { let d = 'M0 ' + H; for (let x = 0; x <= W; x += 100) d += ' L' + x + ' ' + n(H - 40 - k * 28 - r() * 70); hills = '<path d="' + d + ' L' + W + ' ' + H + 'Z" fill="hsl(' + ((hue + k * 18) % 360) + ' 45% ' + (30 + k * 9) + '%)" opacity="' + (0.95 - k * 0.2) + '"/>' + hills; }
   return svg(W, H, 'Banner of the challenge ' + c.name, '<rect width="' + W + '" height="' + H + '" fill="hsl(' + hue + ' 60% 78%)"/><circle cx="' + n(380 + r() * 160) + '" cy="' + n(50 + r() * 40) + '" r="' + n(26 + r() * 18) + '" fill="#fff" opacity=".7"/>' + hills +
     '<g transform="translate(28 30)"><path d="M0 0h108v64l-54 30l-54 -30z" fill="#fff"/><path d="M8 8h92v52l-46 25l-46 -25z" fill="hsl(' + hue + ' 55% 34%)"/><text x="54" y="46" text-anchor="middle" font-family="Arial, sans-serif" font-size="22" font-weight="700" fill="#fff">' + goal + '</text></g>');
@@ -73,7 +73,10 @@ files.set('pics/avatar-other.svg', svg(96, 96, 'An athlete', '<rect width="96" h
 const routes = new Set([...seed.activities.map(a => a.route_name), ...schedule.map(e => e.payload.activity?.route_name)].filter(Boolean));
 for (const name of routes) files.set('pics/route-' + slug(name) + '.svg', routeMap(name));
 for (const sport of Object.keys(SPORT)) files.set('pics/sport-' + sport + '.svg', sportTile(sport));
-for (const c of [...seed.challenges, ...schedule.map(e => e.payload.challenge).filter(Boolean)]) files.set('pics/challenge-' + c.challenge_id + '.svg', banner(c));
+// A challenge of a monthly series (chl-26-12-run-100k) shares one banner with the other months of its series; any other has its own.
+for (const c of [...seed.challenges, ...schedule.map(e => e.payload.challenge).filter(Boolean)]) { const series = /^chl-\d\d-\d\d-(.+)$/.exec(c.challenge_id);
+  if (!series) files.set('pics/challenge-' + c.challenge_id + '.svg', banner(c));
+  else if (c.challenge_id.startsWith('chl-26-12-')) files.set('pics/challenge-series-' + series[1] + '.svg', banner({...c, challenge_id: 'series-' + series[1], name: c.name.replace(/^December /, '')})); }
 files.set('pics/challenge-other.svg', svg(600, 240, 'A challenge', '<rect width="600" height="240" fill="#d9dde3"/><path d="M0 240 L160 110 L260 180 L400 80 L600 240Z" fill="#aeb5bf"/>'));
 files.set('favicon.svg', svg(64, 64, 'Tarnloop', '<rect width="64" height="64" rx="14" fill="#e8562a"/><path d="M16 44 C16 18 48 18 48 34 C48 46 30 46 30 36" fill="none" stroke="#fff" stroke-width="7" stroke-linecap="round"/>'));
 

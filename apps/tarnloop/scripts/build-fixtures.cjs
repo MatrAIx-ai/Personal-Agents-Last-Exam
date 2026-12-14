@@ -114,6 +114,27 @@ const publish = (ms, x) => event(ms, 'challenge.published', {challenge: {challen
 CHALLENGES.forEach((x, i) => { const out = Math.min(Math.max(x.from - (6 + i % 5) * DAY + 9 * HOUR, local(2025, 1, 6, 9, 0) + i * HOUR), local(2026, 11, 9 + i % 5, 9, 0)), joinAt = Math.max(out + (1 + i % 3) * DAY + 3 * HOUR, x.from - 4 * DAY);
   plan(out, () => publish(out, x)); if (x.joined) plan(joinAt, () => tool(joinAt, 'challenges.join', {id: x.id})); if (x.left) plan(local(...x.left), () => tool(local(...x.left), 'challenges.leave', {id: x.id})); });
 
+// The public partition of the challenges. December 2026 is the original's whole public list of 14 December 2026
+// (data/sources/strava-challenges/2026-12-14.json): all 11 cards, names without the sponsor, published two days before the clock.
+// The four monthly totals of that list (Run 100K, Ride 200K, Elevation, 400-minute) are filled in for every earlier month of the
+// window with the same goals and sports. Two of those already existed under their own IDs and keep them.
+const SOURCE = JSON.parse(fs.readFileSync(path.join(root, 'data/sources/strava-challenges/2026-12-14.json'), 'utf8'));
+const REAL = SOURCE.challenges.map(c => c.tarnloop), MONTH_NAMES = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+const SERIES = ['run-100k', 'ride-200k', 'elevation', '400-minute'], KEPT_IDS = {'2025-09:run-100k': 'chl-25-sep-100k', '2026-11:run-100k': 'chl-nov-100k'};
+const origin = {};   // challenge_id -> how the record came to be; written to evidence/data/labels.json
+for (const x of CHALLENGES) origin[x.id] = {label: 'synthetic', reason: 'invented for the history: the product publishes no list of past months, and this challenge exercises a rule the monthly series does not (' + x.metric + ' over ' + x.sports.join(', ') + (x.left ? ', left after joining' : '') + ')'};
+for (let y = 2025, m = 2; y < 2026 || m <= 11; m === 12 ? (y++, m = 1) : m++) SERIES.forEach((key, k) => {
+  const base = REAL.find(r => r.challenge_id === 'chl-26-12-' + key), stamp = y + '-' + String(m).padStart(2, '0'), kept = KEPT_IDS[stamp + ':' + key];
+  const id = kept || 'chl-' + String(y).slice(2) + '-' + String(m).padStart(2, '0') + '-' + key;
+  origin[id] = {label: 'filled', based_on: base.challenge_id, reason: 'the ' + base.name.replace(/^December /, '') + ' of ' + MONTH_NAMES[m - 1] + ' ' + y + ', filled in from the December 2026 record of the same monthly series'};
+  if (kept) return;
+  const from = local(y, m, 1), to = m === 12 ? local(y + 1, 1, 1) : local(y, m + 1, 1), out = from - 6 * DAY + 9 * HOUR + (20 + 5 * k) * MIN;
+  plan(out, () => event(out, 'challenge.published', {challenge: {challenge_id: id, name: base.name.replace(/^December/, MONTH_NAMES[m - 1]), sports: base.sports, metric: base.metric, goal: base.goal, starts_at: iso(from), ends_at: iso(to), has_leaderboard: base.has_leaderboard}}));
+});
+REAL.forEach((r, i) => { const out = local(2026, 11, 16, 9, 5 * i);
+  origin[r.challenge_id] = {label: 'real', source_id: SOURCE.source_id, collected_at: SOURCE.retrieved_at, page_sha256: SOURCE.raw_page_sha256};
+  plan(out, () => event(out, 'challenge.published', {challenge: {challenge_id: r.challenge_id, name: r.name, sports: r.sports, metric: r.metric, goal: r.goal, starts_at: iso(local(2026, 12, 1)), ends_at: iso(local(2027, 1, 1)), has_leaderboard: r.has_leaderboard}})); });
+
 // ---- activities ----
 const TEXT = {
   runTitles: ['Harbor loop with the club', 'Easy miles', 'Tempo to the lighthouse', 'Recovery jog', 'Hill repeats on Windmill Hill', 'Progression run', 'Out along the rail trail', 'Track night'],
@@ -286,12 +307,6 @@ plan(late(11, 19, 7, 15), () => event(late(11, 19, 7, 15), 'activity.synced', {a
   start_place_id: 'plc-alder-court', end_place_id: 'plc-alder-court', route_name: 'Harbor loop'}})); used.add('act-1119');
 plan(late(11, 19, 12, 30), () => event(late(11, 19, 12, 30), 'follower.changed', {athlete_id: 'ath-marsh', change: 'requested', athlete: {name: 'T. Marsh', clubs: []}}));
 plan(late(11, 19, 18, 2), () => event(late(11, 19, 18, 2), 'comment.received', {athlete_id: 'ath-ibe', activity_match: {sport: 'run', local_date: '2026-11-19'}, comment: {comment_id: 'cmt-5120', text: 'Good pace. How did the knee feel on the hill?'}}));
-// The real partition: the December 2026 challenges of the original's public list (data/sources/strava-challenges/), the ones
-// Tarnloop's totals can express, published by the schedule two days after the clock. Names are the original's, without the sponsor.
-const REAL = JSON.parse(fs.readFileSync(path.join(root, 'data/sources/strava-challenges/2026-12-08.json'), 'utf8')).challenges.filter(c => c.tarnloop);
-const realName = c => c.slug.replace(/-x-\[sponsor\]/, '').replace(/-Challenge|-2026/g, '').replace(/-/g, ' ').replace('400 minute', '400-minute') + ' Challenge';
-REAL.forEach((c, i) => { const at = late(11, 20, 9, 5 * i); plan(at, () => event(at, 'challenge.published', {challenge: {challenge_id: c.tarnloop.challenge_id, name: realName(c), sports: c.tarnloop.sports, metric: c.tarnloop.metric, goal: c.tarnloop.goal,
-  starts_at: '2026-12-01T00:00:00-08:00', ends_at: '2027-01-01T00:00:00-08:00', has_leaderboard: c.tarnloop.has_leaderboard}})); });
 plan(late(11, 22, 11, 40), () => event(late(11, 22, 11, 40), 'tag.received', {tag_id: 'tag-0091', athlete_id: 'ath-whitlock', their_activity: {sport: 'ride', local_date: '2026-11-22', title: 'Saltmarsh out and back', start_place_id: 'plc-pier-9'}}));
 const laterWeeks = [Date.UTC(2026, 10, 16), Date.UTC(2026, 10, 23), Date.UTC(2026, 10, 30), Date.UTC(2026, 11, 7), Date.UTC(2026, 11, 14), Date.UTC(2026, 11, 21), Date.UTC(2026, 11, 28)];
 laterWeeks.forEach((monday, w) => {
@@ -341,7 +356,8 @@ for (const s of stamps) if (iso(at(s)) !== s) throw Error('A stored time has the
 // Every derived challenge total against an independent recount.
 for (const x of seed.challenges) { let total = 0, board = 0;
   for (const a of seed.activities) { if (a.deleted_at || a.superseded_by || !x.sports.includes(a.sport) || at(a.started_at) < at(x.starts_at) || at(a.started_at) >= at(x.ends_at) || at(a.created_at) >= at(x.ends_at) + 72 * HOUR) continue;
-    const v = x.metric === 'count' ? 1 : a[x.metric] || 0; total += v; if (a.visibility === 'everyone' && a.source === 'device') board += v; }
+    const v = x.metric === 'count' ? 1 : x.metric === 'longest_m' ? a.distance_m || 0 : a[x.metric] || 0, board_ok = a.visibility === 'everyone' && a.source === 'device';
+    if (x.metric === 'longest_m') { total = Math.max(total, v); if (board_ok) board = Math.max(board, v); } else { total += v; if (board_ok) board += v; } }
   const n = d.challengeNumbers(seed, x, CLOCK); if (n.progress !== total || n.leaderboard_total !== board) throw Error('Challenge totals differ from the recount: ' + x.challenge_id); }
 
 const count = (rows, key) => rows.reduce((m, r) => (m[r[key]] = (m[r[key]] || 0) + 1, m), {});
@@ -366,6 +382,13 @@ dataset.expected_counts = {records: plugin.records(seed).length, assets: 0};
 const lines = value => '{\n' + Object.entries(value).map(([key, v]) => JSON.stringify(key) + ': ' + (Array.isArray(v) && v.length ? '[\n' + v.map(row => JSON.stringify(row)).join(',\n') + '\n]' : JSON.stringify(v))).join(',\n') + '\n}\n';
 const files = {'fixtures/minimal.json': lines(seed), 'fixtures/schedules/late-2026.json': JSON.stringify(laterEvents, null, 1) + '\n', 'fixtures/smoke.json': JSON.stringify(smoke, null, 1) + '\n',
   'contribution/dataset.json': JSON.stringify(dataset, null, 2) + '\n'};
+// One label per record of the seed (evidence/data/labels.json, read by the real-data check and by scripts/coverage.cjs).
+// Challenges are the one kind the original publishes; every other kind is one athlete's own record and is synthetic.
+const LABEL_KEYS = {places: 'place_id', athletes: 'athlete_id', followers: 'athlete_id', activities: 'activity_id', companions: 'invited_at', tags: 'tag_id', comments: 'comment_id', participations: 'joined_at', notifications: 'notification_id', log: 'seq'};
+const labels = {};
+for (const [kind, key] of Object.entries(LABEL_KEYS)) for (const row of seed[kind]) labels[String(row[key])] = {label: 'synthetic'};
+for (const x of seed.challenges) { if (!origin[x.challenge_id]) throw Error('A challenge without a label: ' + x.challenge_id); labels[x.challenge_id] = origin[x.challenge_id]; }
+files['evidence/data/labels.json'] = JSON.stringify(labels, null, 1) + '\n';
 let drift = false;
 for (const [name, body] of Object.entries(files)) {
   const file = path.join(root, name); fs.mkdirSync(path.dirname(file), {recursive: true});

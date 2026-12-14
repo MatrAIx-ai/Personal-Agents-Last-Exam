@@ -19,7 +19,7 @@ const count = {type: 'integer', minimum: 0};
 const SPORT = {enum: ['run', 'ride', 'swim', 'hike', 'strength']};
 const VISIBILITY = {enum: ['everyone', 'followers', 'only_me']};
 const HIDE = arr({enum: ['route', 'start_time', 'heart_rate']}, 3);
-const METRIC = {enum: ['distance_m', 'moving_s', 'elevation_gain_m', 'count']};
+const METRIC = {enum: ['distance_m', 'moving_s', 'elevation_gain_m', 'count', 'longest_m']};
 const SECONDS = {type: 'integer', minimum: 1, maximum: 172800};
 const METRES = {type: 'integer', minimum: 0, maximum: 2000000};
 const HEART = {type: 'integer', minimum: 30, maximum: 240};
@@ -125,7 +125,7 @@ const tools = [
     {x_status: {enum: ['pending', 'accepted', 'declined', 'withdrawn']}}, [], {tags: arr(tagView, 2000)}),
   read('challenges.list', 'List challenges with the athlete\'s numbers, optionally by status (upcoming, active, ended, read from the clock) or by joined. Challenge IDs come from here.',
     {x_status: {enum: ['upcoming', 'active', 'ended']}, joined: BOOL}, [], {challenges: arr(challengeView, 500)}),
-  read('challenges.get', 'Read one challenge with progress (every qualifying activity, whatever its visibility or source), remaining, leaderboard_total (only activities that are everyone and from the device), completed and joined. The numbers are the same before joining, so they show what joining would display. An activity qualifies if its sport is listed, it started inside the challenge and it was uploaded less than 72 hours after the end.',
+  read('challenges.get', 'Read one challenge with progress (every qualifying activity, whatever its visibility or source), remaining, leaderboard_total (only activities that are everyone and from the device), completed and joined. With the metric longest_m (one effort of a set length) progress and leaderboard_total are the longest single qualifying activity in metres, not a sum. The numbers are the same before joining, so they show what joining would display. An activity qualifies if its sport is listed, it started inside the challenge and it was uploaded less than 72 hours after the end.',
     {id: ID}, ['id'], {challenge: challengeView}),
   read('notifications.list', 'List in-App notifications about what the watch and other athletes did, oldest first. Nothing is sent outside the App.', {since: TS, ...page}, [], {notifications: arr(notification, 100), total: count}),
 
