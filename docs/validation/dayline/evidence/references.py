@@ -2,15 +2,18 @@
 """Make the Google News reference pictures of this evidence index. From the repository root, with Playwright 1.56 and
 Google Chrome (the same Python as the layout run):
 
-    MHTML=/path/to/mhtml-folder python3 docs/validation/dayline/evidence/references.py
+    MHTML=/path/to/mhtml-folder python3 docs/validation/dayline/evidence/references.py [NAME.jpg ...]
+
+With names, only those reference pictures are made.
 
 Every reference picture gets the blur of the layout run, imported from
 apps/dayline/evidence/layout/capture/prepare_reference.py: each area is shrunk 16 times, scaled back up and given a
 24 px Gaussian blur, and the picture is saved as JPEG at quality 0.8.
 
-1. Eight references are the top of the layout run's reference pictures (apps/dayline/evidence/layout/shots-ref/,
-   phone/shots-ref/ and saved-empty/shots-ref/), at the viewport of Dayline's screenshots: 1360x900 for the desktop
-   pages and 390x844 for the phone pages. They are the Google News pages saved by hand in the contributor's Brave
+1. Ten references are the top of the layout run's reference pictures (apps/dayline/evidence/layout/shots-ref/,
+   phone/shots-ref/, saved-empty/shots-ref/ and real-news/phone/shots-ref/), at the viewport of Dayline's screenshots:
+   1360x900 for the desktop pages and 390x844 for the phone pages. The Home page at phone width (reference-r5-01) was
+   saved on 2026-12-14 in Google Chrome's DevTools device mode (iPhone 16 preset). They are the Google News pages saved by hand in the contributor's Brave
    browser (Chromium), as installed Google Chrome rendered them, which prepare_reference.py has already blurred (the
    account, other people's posts, bylines and the journalists named in an open menu, news photos, the contributor's
    saved stories).
@@ -42,6 +45,8 @@ TOP = {  # reference picture: the layout run's picture (folder, pair), cut to th
     "reference-w3-06.jpg": ("shots-ref", "saved-after-remove", 1360, 900),
     "reference-m1-01.jpg": ("phone/shots-ref", "section", 390, 844),
     "reference-m1-02.jpg": ("phone/shots-ref", "saved", 390, 844),
+    "reference-w8-01.jpg": ("shots-ref", "home", 1360, 900),
+    "reference-r5-01.jpg": ("real-news/phone/shots-ref", "home", 390, 844),
 }
 NOTICES = {  # reference picture: (screenshot in MHTML/2026-12-03/, the page's viewport in its pixels, areas in CSS pixels)
     "reference-w3-03.jpg": ("remove-notice-desktop.png", {"x": 32, "y": 290, "w": 4528, "h": 2380}, [
@@ -69,7 +74,10 @@ async def main():
     async with async_playwright() as pw:
         browser = await pw.chromium.launch(channel="chrome", headless=True)
         page = await browser.new_page()
+        only = set(sys.argv[1:])
         for out, (folder, pair, w, h) in TOP.items():
+            if only and out not in only:
+                continue
             shots = os.path.join(LAYOUT, folder)
             shot = next(f for f in sorted(os.listdir(shots)) if re.fullmatch(re.escape(pair) + r"-[0-9a-f]{64}\.jpg", f))
             url = await page.evaluate(CROP, [data_url(open(os.path.join(shots, shot), "rb").read()), 0, 0, w, h, 1, QUALITY])
@@ -77,6 +85,8 @@ async def main():
             print(out, "top %dx%d of" % (w, h), folder + "/" + shot)
         mhtml = os.environ.get("MHTML")
         for out, (name, view, rects) in NOTICES.items():
+            if only and out not in only:
+                continue
             if not mhtml:
                 print(out, "kept: set MHTML to rebuild it from", name)
                 continue
