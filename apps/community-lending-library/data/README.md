@@ -2,6 +2,8 @@
 
 [Evaluation rows](evaluation-v1.json) · [matching binding](evaluation-binding-v1.json) · [provenance](dataset-v1.json) · [coverage, distribution and SHA-256](coverage-v1.json). The small default fixture is a separate December 2026 smoke scenario and does not count toward the evaluation distribution.
 
+BorrowLoop generation commands are listed below. The journal-level staff coverage remains in [evidence/borrowloop/coverage.json](../evidence/borrowloop/coverage.json).
+
 Borrowing history, members, stock and local shelf labels are fictional MIT fixtures. Catalog names and descriptions use real object records and associated licensed photographs, credited in [the local photo index](../gui/photos/credits.html). No myTurn backend data or real member records are included. The setting is a fictional neighborhood library in Shanghai. Times use Asia/Shanghai, with staffed 10:00–19:00 Tuesday–Friday and 10:00–17:00 Saturday/Sunday; automatic hold expirations can happen outside staffed hours. English item labels and transliterated member display names reflect an English-language catalog view. The simulation does not use current wall time or an external service.
 
 The original, item-specific catalog remains 44 item types and 62 copies, with 20 fictional members. Exact counts, distinct dates, desk and queue outcomes, and monthly distributions are in the coverage report. The full history remains separate from the 27-record smoke fixture. Independent reviewer approval is not self-certified.
@@ -42,3 +44,11 @@ PALE_RUNTIME_ROOT=/absolute/path/to/runtime node tests/history-core.cjs
 ```
 
 For Core imports, set the bundle's `dataset` to `borrowLoopDatasetFor(profile.data)` from [provenance.cjs](provenance.cjs). The test checks that both event types occur in all 24 months, confirms repeatability and stable IDs, and compares both training and condition histories in an exact-time prefix and the full profile through real Infra and Agent MCP. The 24-row staff coverage output reports source, counts, distinct Shanghai-local dates, and a SHA-256 for the generated journal. It covers **synthetic staff events only**; it does not claim a November 2026 Berkeley source or change the upstream catalog's licenses.
+
+To export BorrowLoop profile artifacts after intentional generator changes:
+
+```sh
+node data/generate.cjs --borrowloop > data/evaluation-borrowloop-v1.json
+node -e "const fs=require('node:fs');const p=require('./data/provenance.cjs');const d=require('./data/evaluation-borrowloop-v1.json');fs.writeFileSync('./data/dataset-borrowloop-v1.json',JSON.stringify(p.borrowLoopDatasetFor(d),null,2)+'\\n');"
+node data/coverage.cjs --borrowloop > evidence/borrowloop/coverage.json
+```

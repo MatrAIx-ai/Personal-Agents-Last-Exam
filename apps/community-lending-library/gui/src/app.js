@@ -17,17 +17,29 @@ const card=(...nodes)=>el('div',{class:'record fields'},...nodes);
 const desc=text=>el('small',{'data-supporting-text':''},text);
 const dateFmt=new Intl.DateTimeFormat('en-GB',{timeZone:'Asia/Shanghai',dateStyle:'medium',timeStyle:'short'});
 const when=t=>dateFmt.format(new Date(t))+' (Shanghai time)';
-const trainingLabel=x=>x?.required?(x.eligible?'Training verified through '+x.valid_until:'Training required · '+({missing:'no verification',verified:'outside validity dates',expired:'verification expired',revoked:'verification revoked'})[x.status]):null;
+const dayFmt=new Intl.DateTimeFormat('en-GB',{timeZone:'Asia/Shanghai',day:'numeric',month:'short',year:'numeric'});
+const localDay=d=>dayFmt.format(new Date(d+'T00:00:00+08:00'));
+const trainingLabel=x=>{
+ if(!x?.required)return null;
+ const category=x.tool_category_name||'this tool category';
+ if(x.eligible)return 'Training required for '+category+' · verified through '+localDay(x.valid_until);
+ const expiry=x.valid_until?' (through '+localDay(x.valid_until)+')':'';
+ return 'Training required for '+category+' · '+({missing:'no verification on file',verified:'outside validity dates'+expiry,expired:'verification expired'+expiry,revoked:'verification revoked'+expiry})[x.status];
+};
 const trainingNote=x=>x?.required?p(trainingLabel(x)):null;
-const conditionNote=x=>x?p((x.report.availability==='maintenance'?'Maintenance':'Serviceable')+' · '+x.report.condition+' · '+when(x.at)+' — '+x.report.finding):null;
+const conditionSummary=(availability,condition)=>{
+ const label=availability==='maintenance'?'Maintenance':'Serviceable';
+ return condition?.toLowerCase()===label.toLowerCase()?label:label+' · '+condition;
+};
+const conditionNote=x=>x?p(conditionSummary(x.report.availability,x.report.condition)+' · '+when(x.at)+' — '+x.report.finding):null;
 function catalogConditionNotes(copies){
  if(!copies?.length)return null;
  const ordered=[...copies].sort((a,b)=>Number(b.availability==='maintenance')-Number(a.availability==='maintenance')||Date.parse(b.at)-Date.parse(a.at));
- const note=x=>desc(x.copy_id+' · '+(x.availability==='maintenance'?'Maintenance':'Serviceable')+': '+x.condition+' · '+when(x.at));
+ const note=x=>desc(conditionSummary(x.availability,x.condition)+' · '+when(x.at));
  return el('div',{},note(ordered[0]),ordered.length>1?el('details',{},el('summary',{},'Other copy reports'),...ordered.slice(1).map(note)):null);
 }
 const newest=key=>(a,b)=>Date.parse(b[key])-Date.parse(a[key])||b.id.localeCompare(a.id,undefined,{numeric:true});
-const nice=s=>({on_loan:'On loan',available:'Available',held:'Held',maintenance:'Maintenance',checked_out:'Checked out',cancelled:'Cancelled',expired:'Expired',open:'Open',pending:'Pending',accepted:'Accepted',rejected:'Desk rejected',member_waiting:'another member is waiting',overdue:'a loan is overdue',return_pending:'a return is pending',already_renewed:'already renewed',loan_closed:'this loan is closed'})[s]||s;
+const nice=s=>({on_loan:'On loan',available:'Available',held:'Held',maintenance:'Maintenance',checked_out:'Checked out',cancelled:'Cancelled',expired:'Expired',open:'Open',pending:'Pending',accepted:'Accepted',rejected:'Desk rejected',member_waiting:'another member is waiting',overdue:'a loan is overdue',return_pending:'a return is pending',already_renewed:'already renewed',loan_closed:'this loan is closed',copy_unavailable:'the copy is in maintenance',training_required:'training is required',verified:'Verified',revoked:'Revoked'})[s]||s;
 const titleRow=(name,label)=>el('div',{class:'row-top'},el('h3',{},name),badge(label));
 let labelCache=null;
 async function catalog(epoch){
@@ -92,6 +104,8 @@ const field=(name,value)=>el('tr',{},el('th',{scope:'row'},name),el('td',{},Arra
 const table=(headers,lines,empty)=>lines.length?el('div',{class:'scroll-table'},el('table',{},el('thead',{},el('tr',{},...headers.map(h=>el('th',{scope:'col'},h)))),el('tbody',{},...lines))):p(empty);
 const cell=(...x)=>el('td',{},...x);
 const short=t=>new Intl.DateTimeFormat('en-GB',{timeZone:'Asia/Shanghai',day:'numeric',month:'short',year:'numeric'}).format(new Date(t));
+const trainingHistoryRow=x=>el('tr',{},cell(nice(x.status)),cell(localDay(x.valid_from)+' → '+localDay(x.valid_until)),cell(when(x.at)));
+const trainingHistoryTable=history=>history?.length?panel('Your training history',table(['Status','Validity','Recorded at'],[...history].reverse().map(trainingHistoryRow),'No training history is recorded.')):null;
 // Exactly one local, source-attributed photograph per known catalog record.
 const photoNames = ["Measuring tape", "Magnifying glass", "Jigsaw puzzle", "Board game", "Reading stand", "Knit guide", "Plant pot", "Craft ruler", "Socket set", "Stud finder", "Hex key roll", "Soft-jaw clamp pair", "Furniture dolly", "Picture level", "Bike pump", "Birding binoculars", "Balcony watering can", "Soil sieve", "Tent mallet", "Mummy sleeping bag", "Sewing scissors", "Embroidery hoop set", "Rotary mat", "Bone folder", "Bead sorting tray", "Hand loom", "Cuisenaire rods", "Pocket microscope", "Tactile globe", "Counting frame", "Weather station console", "Tangram kit", "Travel chess", "Domino set", "Story dice", "Watercolor field kit", "Serving turntable", "Citrus press", "Pasta roller", "Rolling pin", "Fruit corer", "Muffin tray", "Seedling propagation tray", "Bean-bag toss kit"];
 function cover(item){
@@ -198,8 +212,9 @@ async function show(next=page,message){
    const locationCard=el('aside',{class:'pickup-panel'},el('h3',{},'Pickup location'),p(i.storage_location||'Not listed'),p('Check out and return items at the lending desk.'));
    const details=el('div',{class:'item-intro'},el('div',{class:'item-media'},cover(i),el('a',{class:'photo-credit',href:'/photos/credits.html#'+encodeURIComponent(i.id)},'Catalog photo source'),el('table',{class:'attribute-table'},el('tbody',{},field('Brand',i.brand),field('Specification',i.specification),field('Accessories',i.accessories)))),
     el('div',{class:'item-information'},p(itemLine(i)),p(i.description),el('div',{class:'catalog-tags'},...(i.tags||[]).map(tag=>el('span',{},tag))),calendar(i,d.copies,d.now||member.now||'2026-01-01T00:00:00+08:00')));
+   const trainingHistory=trainingHistoryTable(d.training_history);
    mount(el('div',{class:'breadcrumbs'},button('Back to catalog',()=>navigate('Catalog'),t),el('span',{},category(i)+(i.subcategory?' / '+i.subcategory:''))),
-    el('div',{class:'item-layout'},el('section',{class:'item-body'},details,el('h3',{},'Copies and reservations'),trainingNote(d.training),p('At most two copies; one-day holds; seven-day loans; one three-day renewal if eligible and nobody else is waiting.'),rows(copies,'There are no copies of this item.'),operations),locationCard));
+    el('div',{class:'item-layout'},el('section',{class:'item-body'},details,el('h3',{},'Copies and reservations'),trainingNote(d.training),trainingHistory,p('At most two copies; one-day holds; seven-day loans; one three-day renewal if eligible and nobody else is waiting.'),rows(copies,'There are no copies of this item.'),operations),locationCard));
 
   } else if(page==='Holds and queue'){
    const d=await call('list_holds');const names=await catalog(d.version.epoch);if(t!==serial)return;
@@ -208,7 +223,7 @@ async function show(next=page,message){
     const view=card(titleRow(name,nice(h.status)),p(label+' · Created '+when(h.created_at)),trainingNote(h.training),conditionNote(h.copy_condition));
     if(h.status==='open'){
       view.append(p('Expires '+when(h.expires_at)));
-      if(h.needs_reconciliation)view.append(p('Needs reconciliation · This hold has not been cancelled.'));
+      if(h.needs_reconciliation)view.append(p('This copy is currently under maintenance. You can cancel this hold and choose another copy.'));
       if(h.checkout_pending)view.append(p('Checkout request pending.'));
       else if(!h.needs_reconciliation&&h.training?.eligible!==false)action(view,'Request checkout for '+name+' · '+label,'request_checkout',{hold_id:h.id},d.version,t,'Checkout requested. Custody is unchanged until an accepted desk receipt.');
       planned(view,'Cancel hold for '+name+' · '+label,'Confirm cancellation','Cancel this hold and its pending checkout.','cancel_hold',{hold_id:h.id},d.version,t,'Hold cancelled; pending checkout cannot be accepted.');

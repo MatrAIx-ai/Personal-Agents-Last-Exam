@@ -136,6 +136,11 @@ if(staffReport){
  report.events=Object.values(sources).reduce((n,x)=>n+x.events,0);
  report.seeded_rows={...report.seeded_rows,tool_categories:d.tool_categories.length,training_records:d.training_records.length,training_history:d.training_history.length,condition_reports:d.condition_reports.length};
  report.date_fields.staff_journal=['at'];
+ report.synthetic_record_kinds={
+  circulation_history:'Synthetic; generated borrowing activity is used because no member-level historical circulation data is publicly available.',
+  member_training_records:'Synthetic; member verification records are private operational data that public tool libraries do not publish.',
+  staff_condition_reports:'Synthetic; per-copy inspection findings are internal staff records and are not available as open historical datasets.'
+ };
  report.gaps=['Neither the inherited circulation history nor the added staff workflow events are observed records. See the Berkeley source register for the reference-only alternate dates and reuse limits.'];
  for(const [key,m] of Object.entries(report.months)){
   delete m.source;

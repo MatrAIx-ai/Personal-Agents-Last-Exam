@@ -5,21 +5,17 @@ const source='synthetic-borrowloop-v1';
 const DAY=86400000, HOUR=3600000, SHIFT=8*HOUR;
 const libraryDate=t=>new Date(t+SHIFT).toISOString().slice(0,10);
 const categories={
- 'wall-assessment':{name:'Wall assessment tools',items:['I10']},
- 'workshop-fixtures':{name:'Workshop fixtures and moving aids',items:['I12','I13']}
+ 'wall-location-orientation':{name:'Wall location and anchoring orientation',items:['I10','I14']},
+ 'load-moving-orientation':{name:'Load moving equipment orientation',items:['I13']}
 };
 const inspectedItems=new Set(['I9','I10','I11','I12','I13','I14','I15','I19']);
-const checks=[
- ['Inspected','Socket tray and locking tabs accounted for.'],
- ['Serviceable','Inventory check complete; storage label replaced.'],
- ['Inspected','No new defects found during the counter inspection.'],
- ['Cleaned','Returned equipment was cleaned and inspected.']
-];
-const defects=[
- ['Damaged','Staff noted a crack in the storage case and set the copy aside.','Case replaced; inventory verified before release.'],
- ['Incomplete','An accessory was missing at intake. The copy was removed from circulation.','Missing accessory replaced and checked against the inventory.'],
- ['Needs inspection','Intake reported a loose component; staff held the copy for review.','Staff secured the loose component and cleared the copy.'],
- ['Out of service','The copy did not pass the desk inspection.','A second inspection cleared the repaired copy for circulation.']
+const inspected=['Inspected','Serviceable','Cleaned','Checked'];
+const followups=['No new defects found at intake.','All listed accessories were present at check-in.','Storage label and circulation tag were readable.','Functional check passed before shelving.'];
+const incidents=[
+ ['Damaged','returned with visible housing damage and was removed from circulation.','Housing repair and safety check completed before release.'],
+ ['Incomplete','was missing an accessory at intake and was held for inventory review.','Missing accessory replaced and inventory verified.'],
+ ['Needs inspection','was returned with a loose component and was queued for bench review.','Bench inspection secured the loose component and cleared the copy.'],
+ ['Out of service','did not pass intake inspection and was flagged for repair.','Repair completed and a second inspection cleared the copy.']
 ];
 
 function build(data,end){
@@ -63,7 +59,7 @@ function build(data,end){
   const pair=pick(pairs.filter(x=>x.next<t));
   if(!pair)throw Error('No training appointment candidate at '+iso(t));
   const {member_id,tool_category_id}=pair;
-  const duration=29+random(113), last=midnight(t)+duration*DAY, revoked=random(5)===0;
+  const duration=180+random(366), last=midnight(t)+duration*DAY, revoked=random(7)===0;
   const close=staffed(revoked?t+(7+random(duration-8))*DAY:last+DAY);
   const record={member_id,tool_category_id,verified_by:'staff-'+(2+random(7)),valid_from:libraryDate(t),valid_until:libraryDate(last)};
   const recordId='BL-TR-'+(events.length+1);
@@ -74,13 +70,16 @@ function build(data,end){
  for(const t of inspections){
   const copy=pick(copies.filter(c=>(nextInspection.get(c.id)||0)<t));
   if(!copy)throw Error('No inspection candidate at '+iso(t));
-  const maintenance=random(7)<3, [condition,finding,repair]=pick(maintenance?defects:checks);
+  const item=data.items.find(x=>x.id===copy.item_id), maintenance=random(7)<3;
+  const [condition,issue,resolution]=pick(incidents);
+  const finding=maintenance?item.name+' '+issue:item.name+': '+pick(followups);
+  const status=maintenance?condition:pick(inspected);
   const id='BL-CR-'+(events.length+1), reported_by='staff-'+(2+random(7));
   const report={copy_id:copy.id,reported_by};
-  add(t,'copy_condition_reported',{...report,report_id:id,condition,finding,availability:maintenance?'maintenance':'available',source_record_id:id});
+  add(t,'copy_condition_reported',{...report,report_id:id,condition:status,finding,availability:maintenance?'maintenance':'available',source_record_id:id});
   if(maintenance){
    const clear=staffed(t+(2+random(12))*DAY);
-   add(clear,'copy_condition_reported',{...report,report_id:id+'-release',condition:'Repaired',finding:repair,availability:'available',source_record_id:id+'-release'});
+   add(clear,'copy_condition_reported',{...report,report_id:id+'-release',condition:'Repaired',finding:item.name+': '+resolution,availability:'available',source_record_id:id+'-release'});
    nextInspection.set(copy.id,clear);
   }
  }

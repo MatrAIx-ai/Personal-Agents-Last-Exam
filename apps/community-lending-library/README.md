@@ -53,7 +53,9 @@ data, and explicit `virtual_now` corresponding to the seed’s
 bindings, dated loans/holds and attempt histories under the checked schema.
 The default demo has eight ordinary item types, twelve copies, four members,
 and dated state from December 2026. M1 has hold H1 on C4; seeded attempt 1 was
-cancelled, so the next checkout for M1 / C4 is attempt 2.
+cancelled, so the next checkout for M1 / C4 is attempt 2. The default fixture
+also includes one training-required category and one copy condition report so
+BorrowLoop member-visible states are present without a custom seed.
 
 Custom seeds can assign an item's `tool_category_id` to a `tool_categories`
 entry with `training_required: true`. Every copy of that item then requires a
@@ -77,6 +79,8 @@ removes the maintenance restriction but does not clear a flagged hold; the membe
 can cancel it before making a new hold. Catalog cards show the latest report per
 reported copy (maintenance first), item detail shows the full report history,
 and hold and loan views show the latest report. No Agent operation edits staff records.
+Renewal previews and confirms are blocked when the loaned copy is in maintenance
+or the member no longer has required training.
 
 See the [BorrowLoop delivery evidence](evidence/borrowloop/README.md) for the
 ordered browser demonstration, layout scores, evaluation coverage, and source gaps.
@@ -124,6 +128,9 @@ commands in [data/README.md](data/README.md). It is separate from the six smoke
 presets and covers January 2025 through December 2026. Member-facing views
 show item names, accession labels where relevant, and Shanghai-local dates; queue-history
 member IDs and renewal event timestamps remain available only through Infra.
+
+BorrowLoop profile generation is documented in [data/README.md](data/README.md),
+with staff coverage output in [coverage report](evidence/borrowloop/coverage.json).
 
 [GUI evidence and myTurn reference mapping](evidence/README.md) identify
 the scoped differences: no login, fixed one-day holds and simulated desk

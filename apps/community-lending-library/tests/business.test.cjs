@@ -9,7 +9,9 @@ const payload=(operation,attempt,outcome='accepted')=>({operation,attempt,outcom
 const training=(member_id='M1',tool_category_id='restricted-tools',fields={})=>({member_id,tool_category_id,status:'verified',valid_from:'2026-12-01',valid_until:'2026-12-10',...fields});
 const withTraining=(item,records=[])=>{
  const d=data();d.items.find(x=>x.id===item).tool_category_id='restricted-tools';
+ for(const row of d.items)if(row.id!==item)delete row.tool_category_id;
  d.tool_categories=[{id:'restricted-tools',training_required:true},{id:'other-tools',training_required:true}];d.training_records=records;
+ d.training_history=[];
  validateSeed(ctx(),d);return d;
 };
 test('both copies require current training for the bound member and item category',()=>{
@@ -103,8 +105,20 @@ test('two-copy cap; overdue stays open, blocks hold and renewal but allows retur
  const ownCtx={...c,virtual_now:'2026-12-16T09:00:00+08:00',binding:{...binding,accounts:[{...binding.accounts[0],owner_person_id:'M2'}]}};
  assert.equal(call(custom,'list_loans',{},ownCtx).result.loans[0].overdue,true);
  assert.equal(call(custom,'preview_renewal',{loan_id:'L1'},ownCtx).result.reason,'overdue');
- assert.throws(()=>call(custom,'confirm_hold',{item_id:'I1',copy_id:'C1'},ownCtx),{code:'overdue'});
+ assert.throws(()=>call(custom,'confirm_hold',{item_id:'I2',copy_id:'C3'},ownCtx),{code:'overdue'});
  assert.equal(call(custom,'request_return',{loan_id:'L1'},ownCtx).result.attempt.status,'pending');
+});
+
+test('renewal is blocked when a copy enters maintenance or training becomes invalid',()=>{
+ let trained=withTraining('I2',[training('M1','restricted-tools',{valid_from:'2026-12-01',valid_until:'2026-12-31'})]);
+ trained=call(trained,'request_checkout',{hold_id:'H1'}).data;
+ trained=send(trained,payload('checkout',2));
+ const loan=call(trained,'list_loans').result.loans[0];
+ trained.copies.find(c=>c.id===loan.copy_id).maintenance=true;
+ assert.equal(call(trained,'preview_renewal',{loan_id:loan.id}).result.reason,'copy_unavailable');
+ trained.copies.find(c=>c.id===loan.copy_id).maintenance=false;
+ trained.training_records[0].status='revoked';
+ assert.equal(call(trained,'preview_renewal',{loan_id:loan.id}).result.reason,'training_required');
 });
 test('six task-selectable scenario presets retain scoped bindings and valid synthetic dates',()=>{
  const {choices,build}=require('../fixtures/scenarios.cjs');

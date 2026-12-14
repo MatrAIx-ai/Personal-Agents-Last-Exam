@@ -81,7 +81,7 @@ function trainingInfo(d,item,m,t){
  if(!category)return undefined;
  const record=d.training_records?.find(x=>own(x,m)&&x.tool_category_id===category.id);
  const eligible=!category.training_required||record?.status==='verified'&&t>=libraryMidnight(record.valid_from)&&t<libraryMidnight(record.valid_until)+DAY;
- return {tool_category_id:category.id,required:category.training_required,eligible,status:record?.status||'missing',...(record&&{valid_from:record.valid_from,valid_until:record.valid_until})};
+ return {tool_category_id:category.id,tool_category_name:category.name||category.id,required:category.training_required,eligible,status:record?.status||'missing',...(record&&{valid_from:record.valid_from,valid_until:record.valid_until})};
 }
 const trainingEligible=(d,item,m,t)=>trainingInfo(d,item,m,t)?.eligible!==false;
 function requireTraining(d,item,m,t){
@@ -170,11 +170,13 @@ function addQueue(d,m,id,t,sequence=d.next_sequence){
 }
 function renewal(d,l,t){
  let reason='eligible';
- const item=lookup(d.copies,l.copy_id).item_id;
+ const copy=lookup(d.copies,l.copy_id), item=lookup(d.items,copy.item_id);
  if(!current(l))reason='loan_closed';
  else if(epoch(l.due_at)<=t||hasOverdue(d,l.member_id,t))reason='overdue';
  else if(l.renewed)reason='already_renewed';
- else if(forItem(d,item).some(q=>!own(q,l.member_id)))reason='member_waiting';
+ else if(copy.maintenance)reason='copy_unavailable';
+ else if(!trainingEligible(d,item,l.member_id,t))reason='training_required';
+ else if(forItem(d,item.id).some(q=>!own(q,l.member_id)))reason='member_waiting';
  else if(d.attempts.some(r=>pending(r)&&r.operation==='return'&&r.reference_id===l.id))reason='return_pending';
  return {loan_id:l.id,eligible:reason==='eligible',due_at:l.due_at,proposed_due_at:reason==='eligible'?iso(epoch(l.due_at)+3*DAY):l.due_at,reason};
 }
