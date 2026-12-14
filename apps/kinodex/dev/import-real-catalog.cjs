@@ -1,9 +1,9 @@
 'use strict';
 // Maintainer script (not run by tests or the verifier). Writes the real catalog snapshot in data/real/:
-//   films.json   160 films: names, years, genres, runtimes, US and UK release dates with their MPA and BBFC
-//                certificates, the narrative location, cast with character names, and crew, from Wikidata (CC0);
-//                each US release date and runtime checked against the film's English Wikipedia infobox, and a
-//                synopsis shortened from the article's lead (CC BY-SA 4.0).
+//   films.json   160 films: names, years, runtimes, US and UK release dates with their MPA and BBFC certificates,
+//                the narrative location, cast with character names, and crew, from Wikidata (CC0); each US release
+//                date and runtime checked against the film's English Wikipedia infobox, genres from the article's lead
+//                and then Wikidata (the rule at GENRE_WORDS), and a synopsis shortened from the lead (CC BY-SA 4.0).
 //   series.json  47 series from TVmaze (CC BY-SA 4.0): name, premiere, genres, runtime, summary, every episode
 //                (season, number, name, air date, runtime, summary), cast with character names, and crew.
 // Every record names its source (a permanent link: Wikidata revision, Wikipedia oldid, TVmaze show page).
@@ -100,15 +100,33 @@ const RECENT_PER_MONTH = 3; // films from each month of 2025-26 (role films incl
 // ---------- mappings ----------
 const MPA = {Q18665330: 'G', Q18665334: 'PG', Q18665339: 'PG-13', Q18665344: 'R', Q18665349: 'NC-17'};
 const BBFC_LABEL = /^(U|PG|12A|12|15|18|R18)\b/;
-// Wikidata genre labels to Kinodex genres, most specific first; at most three per title.
-const GENRE_RULES = [[/documentar/, 'Documentary'], [/animat/, 'Animation'], [/science fiction|sci-fi/, 'Science fiction'], [/western/, 'Western'],
-  [/horror/, 'Horror'], [/musical/, 'Musical'], [/fantasy|superhero/, 'Fantasy'], [/crime|heist|gangster|neo-noir/, 'Crime'], [/mystery|detective|whodunit/, 'Mystery'],
-  [/thriller|suspense/, 'Thriller'], [/action/, 'Action'], [/adventure/, 'Adventure'], [/romance|romantic/, 'Romance'], [/family|children/, 'Family'],
-  [/war film/, 'War'], [/biograph/, 'Biography'], [/historical|period/, 'History'], [/comedy|satire|parody/, 'Comedy'], [/drama|melodrama/, 'Drama']];
+// Film genres. The first sentence of a film's English Wikipedia lead says what the film is ("a 1979 American epic war
+// film"). Every genre word of that description is kept, and the main genre, listed first, is the one the description
+// ends on, its head word: "a science fiction horror film" is a horror film, "a science fiction action film" an action
+// film. Wikidata's genre statements (P136, preferred rank first; none of the 160 films has one) then add the genres
+// they name most often (ties in statement order) until there are three, and at least the first of them when the lead
+// already names three, but never one the lead rules out:
+// - Animation, Documentary and Musical say what form a film takes and come from the lead alone. A "live-action
+//   animated" film is a live-action film; Wikidata files such films, and music biopics, under these forms.
+// - Science fiction and Fantasy exclude each other unless the lead names both. When the lead names neither and
+//   Wikidata names both, neither is added.
+// - Family, an audience rather than a kind of story, is added whatever the count.
+// A film whose lead names no genre ("a 1999 American film") takes Wikidata's most-named genre first.
+// Genre words of a lead or a Wikidata label, and the Kinodex genres each names. Words not listed (epic, psychological,
+// supernatural, survival, sports, coming-of-age...) name no Kinodex genre.
+const GENRE_WORDS = [[/^(?:comedy[- ]drama|tragicomedy)$/, ['Comedy', 'Drama']], [/^action[- ]adventure$/, ['Action', 'Adventure']],
+  [/^(?:science fiction|sci-fi|space opera|dystopian|post-apocalyptic|cyberpunk|tech[- ]noir)$/, ['Science fiction']], [/^(?:fantasy|sword and sorcery)$/, ['Fantasy']],
+  [/^(?:horror|slasher)$/, ['Horror']], [/^(?:thriller|techno-thriller|suspense|spy)$/, ['Thriller']], [/^(?:crime|gangster|heist|neo[- ]noir|noir|police procedural)$/, ['Crime']],
+  [/^(?:mystery|detective|whodunit)$/, ['Mystery']], [/^(?:action|superhero)$/, ['Action']], [/^(?:adventure|swashbuckler)$/, ['Adventure']], [/^(?:war|anti-war)$/, ['War']],
+  [/^western$/, ['Western']], [/^musical$/, ['Musical']], [/^documentary$/, ['Documentary']], [/^(?:animated|animation)$/, ['Animation']],
+  [/^(?:comedy|satirical|satire|parody)$/, ['Comedy']], [/^(?:drama|melodrama)$/, ['Drama']], [/^(?:romantic|romance)$/, ['Romance']],
+  [/^(?:biographical|biopic)$/, ['Biography']], [/^(?:historical|period)$/, ['History']], [/^(?:family|children's)$/, ['Family']]];
+// Words read as one ("black comedy" and "body horror" need not be: their last word names the genre).
+const GENRE_UNITS = ['comedy drama', 'science fiction', 'space opera', 'tech noir', 'neo noir', 'police procedural', 'sword and sorcery'];
+const FORM_GENRES = ['Animation', 'Documentary', 'Musical'];
 const TVMAZE_GENRE = {Drama: 'Drama', Comedy: 'Comedy', Action: 'Action', Crime: 'Crime', 'Science-Fiction': 'Science fiction', Thriller: 'Thriller',
   Horror: 'Horror', Romance: 'Romance', Fantasy: 'Fantasy', Family: 'Family', Mystery: 'Mystery', Adventure: 'Adventure', Western: 'Western', War: 'War',
   History: 'History', Music: 'Musical', Children: 'Family', Medical: 'Drama', Legal: 'Drama', Espionage: 'Thriller', Supernatural: 'Fantasy', Sports: 'Comedy'};
-const ANIMATED = new Set(['Q202866', 'Q29168811', 'Q581714']);
 const CREW = {P57: 'director', P58: 'writer', P86: 'composer', P344: 'cinematographer', P1040: 'editor', P162: 'producer'};
 const CREW_MAX = {director: 2, writer: 2, composer: 1, cinematographer: 1, editor: 1, producer: 2};
 const TV_CREW = {Creator: 'writer', Developer: 'writer', 'Executive Producer': 'producer', Showrunner: 'producer', Director: 'director',
@@ -123,7 +141,7 @@ const clean = s => s.replace(/<[^>]+>/g, ' ').replace(/&amp;/g, '&').replace(/&q
 const sentences = text => {
   const out = [];
   for (const piece of text.replace(/\s+/g, ' ').trim().split(/(?<=[.!?]["\u201d)]?)\s+(?=["\u201c(]?[A-Z0-9])/)) {
-    if (out.length && /(?:\b[A-Z]|\b(?:Dr|Mr|Mrs|Ms|St|Jr|Sr|vs|Mt|No|Inc|Ltd|Co|U\.S|D\.C))\.$/.test(out[out.length - 1])) out[out.length - 1] += ' ' + piece;
+    if (out.length && /(?:\b[A-Z]|\b(?:Dr|Mr|Mrs|Ms|St|Jr|Sr|vs|Mt|No|Vol|Inc|Ltd|Co|U\.S|D\.C))\.$/.test(out[out.length - 1])) out[out.length - 1] += ' ' + piece;
     else out.push(piece);
   }
   return out.filter(Boolean);
@@ -140,6 +158,42 @@ function filmSynopsis(extract) {
   if (!all.length) return null;
   const plot = all.slice(1).find(s => PLOT_CUE.test(s) && !/\b(grossed|box office|premiered|received|nominat|award|review|approached|studio|rights|development|filming|principal photography|announced|release)/i.test(s));
   return shorten(plot ? all[0] + ' ' + plot : all[0], 600);
+}
+
+// ---------- genres ----------
+const genreTokens = text => {
+  const w = text.toLowerCase().replace(/[\u2013\u2014]/g, ' ').replace(/[^a-z0-9'/ -]/g, ' ').split(/\s+/).filter(Boolean), out = [];
+  for (let i = 0; i < w.length;) {
+    let n = 4; while (n > 1 && !GENRE_UNITS.includes(w.slice(i, i + n).join(' '))) n--;
+    out.push(w.slice(i, i + n).join(' ')); i += n;
+  }
+  return out;
+};
+// The genres a description names: its head (the last genre word) first, then the others in reading order.
+function namedGenres(text) {
+  const t = genreTokens(text), live = t.some(x => x.startsWith('live-action'));
+  const named = t.map(x => ((GENRE_WORDS.find(([re]) => re.test(x)) || [])[1] || []).filter(g => !(live && g === 'Animation'))).filter(x => x.length);
+  const out = [...(named.at(-1) || [])];
+  for (const gs of named.slice(0, -1)) for (const g of gs) if (!out.includes(g)) out.push(g);
+  return out;
+}
+// What the lead's first sentence says the film is: "... is a 1979 American epic war film produced ..." gives
+// "American epic war film".
+const leadDescription = sentence => { const m = /\b(?:is|was) (?:an?|the) (?:\d{4} )?(.*?\b(?:film|movie))\b/.exec(sentence); return m ? m[1] : null; };
+// A film's genres (the rule at GENRE_WORDS) and where each came from.
+function filmGenres(extract, wdLabels) {
+  const first = sentences(extract.split(/\n+/).map(p => p.trim()).filter(Boolean).join(' '))[0] || '';
+  const description = leadDescription(first), lead = description ? namedGenres(description) : [];
+  const named = new Map(), other = {'Science fiction': 'Fantasy', Fantasy: 'Science fiction'};
+  wdLabels.forEach((l, at) => { for (const g of namedGenres(l)) { const c = named.get(g) || {g, n: 0, at, labels: []}; c.n++; c.labels.push(l); named.set(g, c); } });
+  const genres = [...lead], wikidata = {};
+  for (const {g, labels} of [...named.values()].sort((a, b) => b.n - a.n || a.at - b.at)) {
+    if (genres.includes(g) || FORM_GENRES.includes(g)) continue;
+    if (other[g] && (genres.includes(other[g]) || (named.has(other[g]) && !lead.includes(g)))) continue;
+    if (g !== 'Family' && genres.filter(x => x !== 'Family').length >= Math.max(3, lead.filter(x => x !== 'Family').length + 1)) continue;
+    genres.push(g); wikidata[g] = labels;
+  }
+  return {genres: genres.length ? genres : ['Drama'], from: {lead: description, wikidata}};
 }
 
 // ---------- Wikipedia infobox ----------
@@ -282,11 +336,9 @@ async function main() {
     const e = f.e, role = Object.keys(ROLE_FILMS).find(k => ROLE_FILMS[k] === f.id) || null;
     const wdUrl = 'https://www.wikidata.org/wiki/Special:EntityPage/' + f.id + '?oldid=' + e.lastrevid;
     const wpUrl = 'https://en.wikipedia.org/w/index.php?title=' + encodeURIComponent(f.p.title.replace(/ /g, '_')) + '&oldid=' + f.p.oldid;
-    const genreLabels = itemIds(e, 'P136').map(x => label(labels, x)).filter(Boolean).map(s => s.toLowerCase());
-    const genres = [];
-    if (itemIds(e, 'P31').some(x => ANIMATED.has(x)) || genreLabels.some(g => /animat/.test(g))) genres.push('Animation');
-    for (const [re, g] of GENRE_RULES) if (genres.length < 3 && !genres.includes(g) && genreLabels.some(x => re.test(x))) genres.push(g);
-    if (!genres.length) genres.push('Drama');
+    const genreSt = claimValues(e, 'P136');
+    const {genres, from: genresFrom} = filmGenres(f.p.extract, [...genreSt.filter(st => st.rank === 'preferred'), ...genreSt.filter(st => st.rank !== 'preferred')]
+      .map(st => label(labels, st.mainsnak.datavalue.value.id)).filter(Boolean));
     // The UK date: one Wikidata (UK or England) and the infobox agree on, else the infobox's. A UK date Wikidata alone
     // gives is not used: checked against the articles, several were festival screenings or another country's date.
     const ukWd = [...datesIn(e, 'Q145'), ...datesIn(e, 'Q21')].sort();
@@ -328,7 +380,7 @@ async function main() {
     // A festival screening or premiere the infobox gives before the US release (not a release; Kinodex does not list it).
     const fest = releaseDates(f.p.wikitext).filter(x => FESTIVAL.test(x.place) && x.date < f.us).sort((a, b) => a.date.localeCompare(b.date))[0];
     const premiere = fest ? {date: fest.date, place: fest.place.replace(/\s+/g, ' ').trim()} : null;
-    films.push({wikidata: f.id, name: f.name, year: Number(f.us.slice(0, 4)), role, genres, releases, editions, place, premiere, synopsis, cast, crew,
+    films.push({wikidata: f.id, name: f.name, year: Number(f.us.slice(0, 4)), role, genres, genres_from: genresFrom, releases, editions, place, premiere, synopsis, cast, crew,
       sources: {wikidata: wdUrl, wikipedia: wpUrl}, synopsis_source: {url: wpUrl, licence: 'CC BY-SA 4.0', change: 'shortened from the lead'}});
   }
   // Second editions (EDITIONS): the extended cut's runtime is read from the article's text.
@@ -372,7 +424,7 @@ async function main() {
   const out = (file, value) => fs.writeFileSync(path.join(pkg, 'data/real', file), JSON.stringify(value, null, 1) + '\n');
   fs.mkdirSync(path.join(pkg, 'data/real'), {recursive: true});
   out('films.json', {source: 'Wikidata (CC0) and English Wikipedia (CC BY-SA 4.0), each film by permanent link', queried_on: QUERIED_ON,
-    rule: 'The role films, then the three most-linked films released in the US in each month of 2025-26 (with an MPA rating), then the most-linked earlier films (1978-2024, at most three a year), 160 in all. A US release date or runtime is kept when Wikidata and the English Wikipedia infobox agree, or from the infobox when only it gives one or they disagree.',
+    rule: 'The role films, then the three most-linked films released in the US in each month of 2025-26 (with an MPA rating), then the most-linked earlier films (1978-2024, at most three a year), 160 in all. A US release date or runtime is kept when Wikidata and the English Wikipedia infobox agree, or from the infobox when only it gives one or they disagree. Genres: every genre the first sentence of the English Wikipedia lead names ("a 1979 American epic war film"), the one its description ends on first; then the genres Wikidata names most often, up to three in all (one more when the lead already names three), but Animation, Documentary and Musical only from the lead, Science fiction and Fantasy not together unless the lead names both (neither from Wikidata when it names both and the lead neither), and Family whatever the count. genres_from gives the lead description and the Wikidata labels behind each added genre.',
     checks, films});
   out('series.json', {source: 'TVmaze (CC BY-SA 4.0), each series by its page', queried_on: QUERIED_ON,
     rule: 'Thirty-six series chosen by hand: the scenario roles, then series with episodes in every month of 2025-26, more for the summer months; then eleven more (batch 2, added 2026-12-12) that premiered from September 2024 on, for the months with the fewest real dated records. Every regular episode aired by 31 December 2026.', series});

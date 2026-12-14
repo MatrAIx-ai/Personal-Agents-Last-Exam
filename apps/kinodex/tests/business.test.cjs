@@ -1236,3 +1236,41 @@ test('reviews.list pages with offset; total counts every match, whatever the pag
   assert.equal(n('all'), n('public') + n('mine'));
   assert.ok(n('all') > 200, 'more than one 200-review page, so offset is needed to reach them all');
 });
+
+test('a real film\'s first genre is the main genre its Wikipedia lead names, and it has none the lead rules out (re-review of 2026-12-14)', () => {
+  // Each film's synopsis opens with the first sentence of its English Wikipedia lead, which says what the film is: "a
+  // 1979 American epic war film". The main genre is the genre word that description ends on ("a science fiction horror
+  // film" is a horror film). This word list is the test's own reading of the leads, written apart from the importer.
+  const NAMES = [['Comedy', /^(?:comedy-drama|comedy drama|tragicomedy|comedy|satirical|satire|parody)$/], ['Action', /^(?:action-adventure|action|superhero)$/],
+    ['Science fiction', /^(?:science fiction|space opera|sci-fi|dystopian|post-apocalyptic|cyberpunk)$/], ['Fantasy', /^fantasy$/], ['Horror', /^(?:horror|slasher)$/],
+    ['Thriller', /^(?:thriller|spy|suspense)$/], ['Crime', /^(?:crime|gangster|heist|neo-noir|neo noir|noir)$/], ['Mystery', /^(?:mystery|detective)$/],
+    ['Adventure', /^(?:adventure|swashbuckler)$/], ['War', /^war$/], ['Western', /^western$/], ['Musical', /^musical$/], ['Documentary', /^documentary$/],
+    ['Animation', /^animated$/], ['Drama', /^drama$/], ['Romance', /^(?:romantic|romance)$/], ['Biography', /^biographical$/], ['History', /^(?:historical|period)$/]];
+  const words = text => text.toLowerCase().replace(/–/g, ' ').match(/comedy drama|science fiction|space opera|neo noir|[\w'-]+/g);
+  const named = text => words(text).map(w => (NAMES.find(([, re]) => re.test(w)) || [])[0]).filter(Boolean);
+  for (const data of [seed, require('../data/evaluation/seed.json')]) {
+    const films = data.titles.filter(t => t.kind === 'film'), film = name => films.find(t => t.name === name);
+    assert.equal(films.length, 160);
+    // The reviewer's examples.
+    assert.equal(film('Apocalypse Now').genres[0], 'War', 'Apocalypse Now is a war film');
+    for (const name of ['Avatar', 'Paddington in Peru']) assert.ok(!film(name).genres.includes('Animation'), name + ' is not filed under Animation');
+    for (const name of ['Alien', 'The Terminator']) assert.ok(!film(name).genres.includes('Fantasy'), name + ' is not tagged Fantasy');
+    const wrong = [], noGenre = [];
+    for (const t of films) {
+      const m = /\b(?:is|was) (?:an?|the) (?:\d{4} )?(.*?\b(?:film|movie))\b/.exec(t.synopsis);
+      assert.ok(m, t.name + ': the synopsis opens with the lead\'s description');
+      const lead = named(m[1]), live = /live-action/.test(m[1]), g = t.genres;
+      if (!lead.length) { noGenre.push(t.name); continue; }
+      if (g[0] !== lead.at(-1)) wrong.push(t.name + ': first genre ' + g[0] + ', the lead says "' + m[1] + '"');
+      // Every genre the lead names is kept (but Animation for a live-action film with animated characters).
+      for (const x of lead) if (!g.includes(x) && !(x === 'Animation' && live)) wrong.push(t.name + ': ' + x + ' named by the lead is missing');
+      // Animation, Documentary and Musical (forms of film) only when the lead names them; Science fiction and Fantasy
+      // together only when it names both.
+      for (const x of ['Animation', 'Documentary', 'Musical']) if (g.includes(x) && (!lead.includes(x) || (x === 'Animation' && live))) wrong.push(t.name + ': ' + x + ' not in the lead');
+      if (g.includes('Science fiction') && g.includes('Fantasy') && !(lead.includes('Science fiction') && lead.includes('Fantasy'))) wrong.push(t.name + ': both Science fiction and Fantasy');
+    }
+    assert.deepEqual(wrong, []);
+    // Two leads name no genre ("a 1999 American film"); those films take Wikidata's most-named genre first.
+    assert.deepEqual(noGenre.sort(), ['Dead Poets Society', 'Fight Club']);
+  }
+});

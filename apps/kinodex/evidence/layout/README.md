@@ -4,28 +4,28 @@ This folder holds a measurement made with the `gui-layout-compare` skill, for pa
 - **How it measures:** both sides are opened in a real browser at the same viewport, and the structure the browser laid out is compared: top bar, columns, cards, list rows and picture share.
 - **What it is not:** a score supports the layout review; it is not App acceptance.
 
-**Status: complete.** All 14 expected pairs are scored, at 1360 x 900 on both sides (measured again on 2026-12-12 for the real catalog, with the watchlist pair added, on 2026-12-13 after the guide revision, and again on 2026-12-13 after eleven real series were added; see [Revision of 2026-12-12](#revision-of-2026-12-12)). Every other original page or Kinodex page is N/A, with its reason in [Pairs not measured](#pairs-not-measured-na-with-the-reasons).
+**Status: complete.** All 14 expected pairs are scored, at 1360 x 900 on both sides (measured again on 2026-12-12 for the real catalog, with the watchlist pair added, on 2026-12-13 after the guide revision, again on 2026-12-13 after eleven real series were added, and on 2026-12-14 after the film genres were revised; see [Revision of 2026-12-12](#revision-of-2026-12-12) and [Revision of 2026-12-14](#revision-of-2026-12-14-film-genres)). Every other original page or Kinodex page is N/A, with its reason in [Pairs not measured](#pairs-not-measured-na-with-the-reasons).
 
 ## Result
 
-**Desktop, 1360 x 900: a pass.** Average **0.57** over 14 pairs against the pass mark of 0.50 (`complete: true`). Eleven pairs are at or above 0.50. Three are below: `search` 0.49, `watch-search` 0.49 and `watch-title` 0.28.
+**Desktop, 1360 x 900: a pass.** Average **0.57** over 14 pairs against the pass mark of 0.50 (`complete: true`). Eleven pairs are at or above 0.50. Three are below: `search` 0.49, `watch-search` 0.49 and `watch-title` 0.28. Two pairs, `list` and `watchlist`, are labelled **qualitative** under [one rule](#one-rule-for-the-qualitative-label): the two sides show different data, and that difference explains their lowest-agreeing rows. They stay in the average with the label; their scores compare the laid-out structure only.
 
-| Pair | Original page (as saved) | Kinodex route and state | Score |
-| --- | --- | --- | ---: |
-| `title` | IMDb, The Shawshank Redemption: title page | `#/title/tt-moana`: a film, *Moana* (2026) (the same page holds Where to watch and Reviews) | 0.55 |
-| `title-series` | IMDb, Breaking Bad: title page | `#/title/tt-the-pitt`: a series (seasons, episode count) | 0.52 |
-| `credits` | IMDb, Shawshank: Full cast & crew | `#/title/tt-moana/credits` | 0.58 |
-| `person` | IMDb, Tim Robbins | `#/person/pp-0381` (Ralph Fiennes, eight credits) | 0.53 |
-| `search` | IMDb, Find: titles for "lighthouse" | `#/titles/harry` (see [the search pairing](#the-search-pairing)) | 0.49 |
-| `guide` | IMDb, Shawshank: Parents guide | `#/title/tt-moana/guide` | 0.59 |
-| `episodes` | IMDb, Breaking Bad: Episode list, season 1 | `#/title/tt-the-pitt/episodes/1` | 0.51 |
-| `watch-search` | JustWatch: search results for "shawshank" | `#/watch/destiny`: one search result with Stream and Rent tiles, My services and My watchlist on | 0.49 |
-| `watch-title` | JustWatch: the Shawshank Redemption title page | `#/watch/pikachu` with My services and My watchlist turned off: Kinodex's Where to watch page for one title (see [the watch-title pairing](#the-watch-title-pairing)) | 0.28 |
-| `diary` | Letterboxd: a member's diary, by month | `#/diary` | 0.71 |
-| `lists` | Letterboxd: a member's lists index | `#/lists` | 0.59 |
-| `list` | Letterboxd: a ranked list, header then poster grid | `#/list/ls-01` | 0.66 |
-| `reviews` | Letterboxd: reviews of the Shawshank Redemption | `#/reviews` | 0.65 |
-| `watchlist` | Letterboxd: a member's watchlist | `#/watchlist` | 0.82 |
+| Pair | Original page (as saved) | Kinodex route and state | Score | Label |
+| --- | --- | --- | ---: | --- |
+| `title` | IMDb, The Shawshank Redemption: title page | `#/title/tt-moana`: a film, *Moana* (2026) (the same page holds Where to watch and Reviews) | 0.55 | measured |
+| `title-series` | IMDb, Breaking Bad: title page | `#/title/tt-the-pitt`: a series (seasons, episode count) | 0.52 | measured |
+| `credits` | IMDb, Shawshank: Full cast & crew | `#/title/tt-moana/credits` | 0.58 | measured |
+| `person` | IMDb, Tim Robbins | `#/person/pp-0381` (Ralph Fiennes, eight credits) | 0.53 | measured |
+| `search` | IMDb, Find: titles for "lighthouse" | `#/titles/harry` (see [the search pairing](#the-search-pairing)) | 0.49 | measured |
+| `guide` | IMDb, Shawshank: Parents guide | `#/title/tt-moana/guide` | 0.59 | measured |
+| `episodes` | IMDb, Breaking Bad: Episode list, season 1 | `#/title/tt-the-pitt/episodes/1` | 0.51 | measured |
+| `watch-search` | JustWatch: search results for "shawshank" | `#/watch/destiny`: one search result with Stream and Rent tiles, My services and My watchlist on | 0.49 | measured |
+| `watch-title` | JustWatch: the Shawshank Redemption title page | `#/watch/pikachu` with My services and My watchlist turned off: Kinodex's Where to watch page for one title (see [the watch-title pairing](#the-watch-title-pairing)) | 0.28 | measured |
+| `diary` | Letterboxd: a member's diary, by month | `#/diary` | 0.71 | measured |
+| `lists` | Letterboxd: a member's lists index | `#/lists` | 0.59 | measured |
+| `list` | Letterboxd: a ranked list, header then poster grid | `#/list/ls-01` | 0.66 | **qualitative** |
+| `reviews` | Letterboxd: reviews of the Shawshank Redemption | `#/reviews` | 0.65 | measured |
+| `watchlist` | Letterboxd: a member's watchlist | `#/watchlist` | 0.82 | **qualitative** |
 
 The numbers are in [layout-compare.txt](layout-compare.txt); the report page [report/index.html](report/index.html) shows each pair's two pictures side by side with its score and structure table. It opens from a checkout, because GitHub shows HTML as source; it loads nothing from elsewhere.
 
@@ -35,6 +35,36 @@ The catalog became real (the package README's "Real data"), and the reviewer ask
 - **Routes:** the Kinodex side now shows real titles: the film pairs (`title`, `credits`, `guide`) show *Moana* (2026, `tt-moana`), the series pairs *The Pitt* (`tt-the-pitt`, which plays *Harbor Lights*), and the person page is Ralph Fiennes' (`pp-0381`; *Moana*'s first-billed actor has one credit in the catalog, which made a one-row page, 0.30). *Moana* played *Lantern Hill* when the routes were chosen; *Harry Potter and the Philosopher's Stone* plays it now (the package README's "Real data"), and the routes were kept, because the pairs compare page layouts, not a part.
 - **Watchlist pair (new):** Letterboxd's watchlist page of a public member, saved signed out on 2026-12-09 (`watchlist.mhtml`), against `#/watchlist`, which follows Letterboxd's single column since 2026-12-09. 0.82. The member's name is blurred in the picture ([Privacy](#privacy)), and the page's two advertisements are removed before measuring ([Cleaning](#cleaning-what-was-removed-from-the-reference-pages-and-the-facts-it-changes)).
 - **Measured:** the Kinodex side in full on 2026-12-13 at about 01:50 UTC, after the parental guides were bounded by each title's certificate and genres, and again in full at about 04:53 UTC, after eleven real series were added, older titles' store listings were dated before the window and portraits that were frames of videos were replaced (every measured fact came out the same, so the scores are unchanged; only the pictures differ slightly, because the pages show the new data); the watchlist reference page on 2026-12-13, with its advertisements removed; the other 13 reference pages are the facts measured on 2026-12-06, unchanged. Scores against the 2026-12-06 measurement: `title` 0.54 to 0.55, `credits` 0.61 to 0.58, `person` 0.53 (same), `search` 0.4996 to 0.49, `guide` 0.65 to 0.59 (*Moana*'s guide rows now hold an item each), `episodes` 0.496 to 0.51, the others the same to two places. `watch-search` now searches "destiny" instead of "indiana": the rebuilt watchlist holds *Raiders of the Lost Ark*, which "indiana" also matches, and the saved JustWatch page has one result; 0.49, as before.
+
+### Revision of 2026-12-14: film genres
+
+The re-review of 2026-12-14 found that real films carried wrong genres (the package README's "Real data", *Film genres*). The genres now come from each film's Wikipedia lead, and the parents-guide bounds follow the genres, so the generator redrew the guides and, because it draws them from its main random stream, other synthetic records (offers, reviews, lists, Dana's corrections and notices). Pages that show genres are the title pages (`title`, `title-series`), the sub-pages with a "More to explore" column (`credits`, `guide`, `episodes`) and the Titles results (`search`); since the redraw also reached lists and reviews, the whole Kinodex side was measured again, on 2026-12-14 at about 07:57 UTC; the reference side is unchanged.
+- **Facts that changed (3 pairs):** `guide` (*Moana* is now Adventure, Musical, Comedy, Family, so its guide was redrawn: page height 1647 to 1683, picture share 0.010 to 0.009; similarity 0.575 to 0.574), `list` (`ls-01` holds other titles: height 988 to 1006, picture share 0.159 to 0.156; similarity 0.636 to 0.635) and `reviews` (content width 1045 to 1081, height 6875 to 6923; similarity 0.635 to 0.633, and the "more alike" `search` 0.94 to 0.93). The other 11 pairs measured the same facts.
+- **Scores:** every pair's score is the same to two places, and the average stays **0.57**. The pictures of 12 Kinodex pages changed (for example *Moana*'s title page shows its new genres).
+- **Labels:** the [qualitative label](#one-rule-for-the-qualitative-label) was added in this revision, under the rule another PR's layout evidence uses (Wirewalk, PR #209).
+
+### One rule for the qualitative label
+
+A pair is labelled **qualitative** when its two sides show different data and that difference, not the layout, explains its lowest-agreeing scored rows (the rows below 50% agreement, or the lowest row when none is below 50%). A qualitative pair stays in the average with its label; its score compares the laid-out structure only and is no evidence that the two sides look alike. Every pair shows different data (the originals show *The Shawshank Redemption*, *Breaking Bad*, Tim Robbins and other members' lists; Kinodex shows its own catalog and Dana's account), so each pair's lowest rows were read against the two pictures. Applied to all 14 pairs, with the rows of [`layout-compare.txt`](layout-compare.txt):
+
+| Pair | Lowest-agreeing rows | What explains them | Label |
+| --- | --- | --- | --- |
+| `title` | cards 0% (none against 2 across), picture share 5% | IMDb's photo and video strips and trailer; Kinodex's title page has neither (layout) | measured |
+| `title-series` | list rows 0% (rows against none), picture share 5% | IMDb's series page has no list rows in the skill's sense, and photo strips; Kinodex's has rows and no strip (layout) | measured |
+| `credits` | cards 0% (none against IMDb's 412 x 907 card), top bar 37% | IMDb's right-hand card and taller title band (layout) | measured |
+| `person` | columns 0% (one against two), picture share 5% | IMDb's person page has two columns and photo strips (layout) | measured |
+| `search` | columns 0%, content width 43% | IMDb's Find page has a right column and wider results (layout) | measured |
+| `guide` | cards 0%, top bar 37% | as `credits` (layout) | measured |
+| `episodes` | cards 0%, cells per row 33% (2 against 6) | IMDb's right-hand card and richer episode rows (layout) | measured |
+| `watch-search` | content start 22%, top bar 47% | JustWatch's search heading and filter bar under the header, and result text beside a poster; both sides show one result (layout) | measured |
+| `watch-title` | columns, list rows and cells 0% | JustWatch's offer rows beside an "About" column against Kinodex's tiles in one column ([the watch-title pairing](#the-watch-title-pairing); layout) | measured |
+| `diary` | content start 30% | Letterboxd's diary table is centred; Kinodex's starts at the page edge (layout) | measured |
+| `lists` | content start 19% | Letterboxd's member header above the lists (layout) | measured |
+| `list` | picture share 26% (16% against 61%), content start 31% | the saved list holds 500 films, whose posters fill the measured 2,400 px, under a backdrop picture its owner chose; Kinodex's `ls-01` holds eight titles and has no backdrop (data) | **qualitative** |
+| `reviews` | picture share 0% (none against 6%), top bar 49% | Letterboxd shows the film's poster and reviewers' avatars; Kinodex's reviews page shows no pictures, and Letterboxd's header is taller (layout) | measured |
+| `watchlist` | picture share 64% (27% against 42%); no row below 50% | the saved watchlist shows 28 of its member's 83 titles as posters; Dana's watchlist holds 14 titles (data) | **qualitative** |
+
+So two pairs are qualitative, `list` (0.66) and `watchlist` (0.82); both are above the pass mark, so without them the average would be 0.54 over 12 pairs (0.5415 unrounded, against 0.5693 over 14). The pass mark, the "pass" and the average are the tool's output, reported as it gives them.
 
 ### What was changed in Kinodex for this measurement (2026-12-06)
 
@@ -63,7 +93,7 @@ The skill prints "more alike the reference page X: check that this pair shows th
 | `title` (0.55), `title-series` (0.52) | `watch-title` (0.82 / 0.78) | Both are a title page against a title page. JustWatch's title page (the offers list with a side column "About the movie") is the same kind of page as Kinodex's title page, which holds Where to watch beside the synopsis and cast; the score against the IMDb page is lower because Kinodex's title page has no trailer or photo strip. |
 | `person` (0.53) | `title` (0.55) | The Kinodex person page is a heading, a Known for row of cards and a filmography; the IMDb person page opens like its title page (a hero, then cards and lists), so the IMDb title page happens to be one point closer. The pair shows a person page on both sides. |
 | `list` (0.66) | `title-series` (0.84) | Both pages are a header and a poster grid, with the Letterboxd list's side column of actions and tags beside Kinodex's list actions. The IMDb series page measures closer because its photo and cast strips are grids of cards. The pair shows a ranked list page on both sides. |
-| `reviews` (0.65) | `search` (0.94) | Both are a column of rows (a picture, a heading, text) with a right column. Letterboxd's page lists the reviews of one film; Kinodex's lists the account's and the public's reviews of every title with the same side column of numbers. The pair shows a reviews page on both sides; the difference is that Kinodex has no single-film reviews page (reviews of one film are on its title page). |
+| `reviews` (0.65) | `search` (0.93) | Both are a column of rows (a picture, a heading, text) with a right column. Letterboxd's page lists the reviews of one film; Kinodex's lists the account's and the public's reviews of every title with the same side column of numbers. The pair shows a reviews page on both sides; the difference is that Kinodex has no single-film reviews page (reviews of one film are on its title page). |
 | `search` (0.49) | `diary` (0.59) | Both are results as rows with a side column or a filter bar; the picture shows IMDb's title results against Kinodex's, filter bar and rows. |
 | `watch-title` (0.28) | `watch-search` (0.50) | See [the watch-title pairing](#the-watch-title-pairing). |
 
@@ -92,7 +122,7 @@ From the repository root, with Playwright 1.56.0 (Python 3.13) and installed Goo
 
 ```sh
 L=apps/kinodex/evidence/layout
-node apps/kinodex/examples/web.cjs --run layout-kx-1213d --port 8830      # prints the access link, ACCESS_URL
+node apps/kinodex/examples/web.cjs --run layout-kx-genres --port 8910     # prints the access link, ACCESS_URL
 python3 $L/capture/measure.py ref $L/reference.json $L/shots-ref --mhtml DIR   # DIR: the 14 saved pages (outside the repository)
 # the watchlist page names a member: PRIVATE_NAME_RE='<name>|<handle>' (environment only) blurs them in the picture
 python3 $L/capture/measure.py app $L/candidate.json $L/shots-app "$ACCESS_URL"
@@ -106,8 +136,8 @@ python3 capture/finish.py .
 - **Settle time:** 2,500 ms for the saved pages and 1,500 ms for Kinodex after the skill's own load wait. Kinodex's pages are measured once `#app` reports a finished render (`aria-busy="false"`).
 - **`capture/measure.py`** imports the skill's own `FACTS`, `CHALLENGE`, `load`, `shoot`, `shot_name` and `summary`, and writes the skill's JSON shape. `--only NAME` measures one pair and replaces only its entry (it was used for each re-measure of a pair below 0.50). The final files come from one full run of both sides.
 - **Pictures:** the skill saves JPEG at quality 70, the first 2,400 px of each page; `slim.sh` optimises them losslessly with `jpegtran`; `finish.py` points each `shot` at the report's copy and removes the capture folders.
-- **When:** the pages were saved on 2026-12-06 between 22:04 and 22:13 UTC (the watchlist page on 2026-12-09); the reference side was measured on 2026-12-06 (the watchlist page on 2026-12-12, and again without its advertisements on 2026-12-13) and the Kinodex side on 2026-12-13 at about 04:53 UTC (before that at about 01:50 UTC, with the same facts).
-- **Kinodex's state:** Dana Marsh's account in the evaluation dataset (`apps/kinodex/data/evaluation/`: a real catalog with synthetic offers, guides, reviews and account records) at its clock, Tuesday 1 December 2026, 09:00 Pacific, US, Brightreel and Northcast. A new run (`--run layout-kx-1213d`) in a temporary state folder.
+- **When:** the pages were saved on 2026-12-06 between 22:04 and 22:13 UTC (the watchlist page on 2026-12-09); the reference side was measured on 2026-12-06 (the watchlist page on 2026-12-12, and again without its advertisements on 2026-12-13) and the Kinodex side on 2026-12-14 at about 07:57 UTC (before that on 2026-12-13 at about 04:53 and 01:50 UTC, with the facts listed under [Revision of 2026-12-14](#revision-of-2026-12-14-film-genres)).
+- **Kinodex's state:** Dana Marsh's account in the evaluation dataset (`apps/kinodex/data/evaluation/`: a real catalog with synthetic offers, guides, reviews and account records) at its clock, Tuesday 1 December 2026, 09:00 Pacific, US, Brightreel and Northcast. A new run (`--run layout-kx-genres`) in a temporary state folder.
 - **Reproducing:** running `layout_compare.py` again on the committed facts files with `--no-report` reproduces `layout-compare.txt` byte for byte; its text does not depend on the pictures. A report run after `finish.py` should go elsewhere (`--report DIR2`).
 
 ## Reference pages: what each is
