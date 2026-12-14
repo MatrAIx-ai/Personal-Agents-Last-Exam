@@ -65,7 +65,7 @@ if (words(BIO_60) !== 60) throw new Error(`the short biography has ${words(BIO_6
 if (words(BIO_150) !== 150) throw new Error(`the long biography has ${words(BIO_150)} words, not 150`);
 
 const IMAGE_LINE = 'Juliet Marsh does not use author photographs; please use this image';
-const EVENTS_SHEET_TEXT = 'In person: panels and signings, no photographs or video of the author. From a distance: a recorded reading, audio only, and written answers. Access needs: none.';
+const EVENTS_SHEET_TEXT = 'In person: panels and signings, no photographs or video of the author. From a distance: a recorded reading, audio only, and written answers. The reading is recorded by the audiobook narrator, and the agency sends it. Access needs: none.';
 const EVENTS_SHEET = `Juliet Marsh: events sheet, January 2026\n\n${EVENTS_SHEET_TEXT}\n`;
 const CLAUSE_7 = "The Agency invoices and collects all appearance fees on the Author's behalf.";
 const CLAUSE_11 = "The Agency does not disclose the Author's legal name to third parties.";

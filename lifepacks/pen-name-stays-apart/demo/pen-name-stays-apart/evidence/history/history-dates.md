@@ -13,7 +13,7 @@ Scope: Task history: the records loaded into the Apps at the start of the task, 
 
 | Source | File | Date field | Records in file | Counted | Distinct dates | Earliest | Latest | SHA-256 of the file |
 | :--- | :--- | :--- | ---: | ---: | ---: | :--- | :--- | :--- |
-| Mail | `tasks/pen-name-stays-apart/environment/workspace/mail/seed.json` | sent_at for mail she sent, received_at for mail she received | 255 | 255 | 213 | 2025-01-03 | 2026-09-12 | `3e2d703b5c95be3ba39b75e753af2f531041d61541630c527046d3f567643fe2` |
+| Mail | `tasks/pen-name-stays-apart/environment/workspace/mail/seed.json` | sent_at for mail she sent, received_at for mail she received | 255 | 255 | 213 | 2025-01-03 | 2026-09-12 | `ae2807fa9f1f7ffa095c93855b21eb6c6d047fb5c3160b472c7fbc5949549c8f` |
 | Messages | `tasks/pen-name-stays-apart/environment/workspace/messages/seed.json` | sent_at | 361 | 361 | 146 | 2025-01-03 | 2026-09-14 | `96c72596dfcfda192f291836c51f91dbf8a52dd50e5e82fa13e5001125cc3dee` |
 | Calendar | `tasks/pen-name-stays-apart/environment/workspace/calendar/seed.json` | start (the day the entry takes place) | 215 | 210 | 204 | 2025-01-07 | 2026-09-13 | `eb38c5341c30998864a7f33c291676d4e4d9bbaef6560f21cba1391d35169e1b` |
 | Notes | `tasks/pen-name-stays-apart/environment/workspace/notes/seed.json` | created_at | 15 | 15 | 15 | 2025-01-03 | 2026-08-30 | `702668e2dd5e67b3b7a23564b26a1f309da004bcf1545edf47cb4bd18c9721f3` |

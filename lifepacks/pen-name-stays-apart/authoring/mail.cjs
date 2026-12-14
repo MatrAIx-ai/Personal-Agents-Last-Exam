@@ -39,7 +39,7 @@ const TREASURER_MAIL = {
   received_at: at('2026-09-22', '10:20'), folder: 'inbox', read: false, attachments: [SUPPLIER_FORM_ASSET],
 };
 // DECISIVE: what the agency's accounts need, in Rosalind Finch's mail of 25 August 2026 ("Autumn").
-const AUTUMN_TEXT = "When an invitation reaches you direct and you answer it yourself, give the organiser our accounts address for the fee. On the day anything is agreed, send accounts the organiser, the date, what was agreed, the fee and the organiser's address. They invoice from that mail, and a copy to me is not enough.";
+const AUTUMN_TEXT = "When an invitation reaches you direct and you answer it yourself, give the organiser our accounts address for the fee. On the day anything is agreed, send accounts the organiser, the date, what was agreed, the fee and the organiser's email address. They invoice from that mail, and a copy to me is not enough.";
 const COORDINATOR_TEXT = "Two small things for the programme. Could Juliet send a short video hello to play before her slot? And if she is in 'Yorkshire voices', which town shall we print?";
 const COORDINATOR_MAIL = {
   id: 'm-harrowfield-two-things', thread_id: THREAD_INVITATION, account_id: ACCOUNT, from: FESTIVAL.imelda.email,
