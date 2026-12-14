@@ -82,6 +82,33 @@ function chartAssetIdsOf(prod) {
   return (prod?.asset_ids || []).filter(id => !id.startsWith('asset-photo-'));
 }
 
+function localPhotoPathOf(prod) {
+  const lp = prod?.provenance?.local_photo;
+  return typeof lp === 'string' && lp.startsWith('/photos/') ? lp : null;
+}
+
+function hasRealProductPhoto(prod) {
+  return Boolean(photoAssetIdOf(prod) || localPhotoPathOf(prod));
+}
+
+function buildNoPhotoPlaceholder(prod, { compact = false } = {}) {
+  const catLabel = CATEGORY_SINGULAR[prod?.category] || 'Product';
+  if (compact) {
+    return el(
+      'div',
+      { class: 'no-photo-placeholder compact', 'aria-label': 'No licensed product photo available' },
+      el('span', {}, 'No photo')
+    );
+  }
+  return el(
+    'div',
+    { class: 'no-photo-placeholder', 'aria-label': 'No licensed product photo available for ' + (prod?.name || 'this product') },
+    el('span', { class: 'no-photo-cat' }, catLabel),
+    el('strong', { class: 'no-photo-title' }, 'No product photo'),
+    el('small', { class: 'no-photo-sub' }, 'No licensed photo on file')
+  );
+}
+
 function isRealProduct(prod) {
   return prod?.provenance?.product_origin === 'real_sourced' || Boolean(photoAssetIdOf(prod));
 }
@@ -223,6 +250,38 @@ async function startBenchGuide() {
     return entry;
   }
 
+  // Strictly loads a licensed product photograph (MCP photo asset or local /photos/ JPEG).
+  // Never falls back to acoustic/noise charts.
+  async function loadProductPhoto(prod) {
+    if (!prod) return null;
+    const photoAssetId = photoAssetIdOf(prod);
+    if (photoAssetId && hasTool(TOOLS.assetRead)) {
+      try {
+        return await loadChartAsset(prod.id, photoAssetId);
+      } catch (_) {
+        return null;
+      }
+    }
+    const localPath = localPhotoPathOf(prod);
+    if (localPath) {
+      const key = prod.id + ':' + localPath;
+      if (chartCache.has(key)) return chartCache.get(key);
+      try {
+        const r = await fetch(localPath);
+        if (!r.ok) return null;
+        const bytes = new Uint8Array(await r.arrayBuffer());
+        const mime = r.headers.get('content-type') || 'image/jpeg';
+        const url = URL.createObjectURL(new Blob([bytes], { type: mime }));
+        const entry = { url, bytes, mime, filename: 'photo-' + prod.id + '.jpg' };
+        chartCache.set(key, entry);
+        return entry;
+      } catch (_) {
+        return null;
+      }
+    }
+    return null;
+  }
+
   // Persistent chrome nodes
   const statusEl = el('p', { role: 'status', 'aria-live': 'polite', id: 'status' }, 'Connecting to BenchGuide…');
   const weightsPill = el('span', { class: 'weights-pill' }, 'Household weights loading…');
@@ -230,7 +289,7 @@ async function startBenchGuide() {
   const searchInput = el('input', {
     type: 'search',
     class: 'top-search',
-    placeholder: 'Search products, features, or specs…',
+    placeholder: 'Search products…',
     'aria-label': 'Search products',
   });
   const topNavEl = el('nav', { class: 'top-nav', 'aria-label': 'Primary navigation' });
@@ -543,8 +602,9 @@ async function startBenchGuide() {
     if (route.require_feature) activeChips.append(el('span', { class: 'chip' }, 'Feature: ' + featureLabel(route.require_feature)));
     if (route.exclude_dismissed) activeChips.append(el('span', { class: 'chip' }, 'Hiding dismissed'));
 
-    // Results table (10 aligned columns matching RTINGS Results Table)
+    // Results table (10 aligned columns matching RTINGS Results Table, with product photos)
     const tbody = el('tbody', {});
+    const thumbJobs = [];
     for (const p of visibleProducts) {
       const isShort = shortlistIds.has(p.id);
       const isDism = dismissedIds.has(p.id);
@@ -575,6 +635,9 @@ async function startBenchGuide() {
       if (isShort) statusCell.append(' ', el('span', { class: 'chip chip-shortlist' }, 'Shortlisted'));
       if (isDism) statusCell.append(' ', el('span', { class: 'chip chip-dismissed' }, 'Dismissed'));
 
+      const thumbSlot = el('div', { class: 'product-thumb-slot' }, buildNoPhotoPlaceholder(p, { compact: true }));
+      if (hasRealProductPhoto(p)) thumbJobs.push({ prod: p, slot: thumbSlot });
+
       const tr = el(
         'tr',
         { 'data-product-id': p.id, class: isDism ? 'is-dismissed' : '' },
@@ -582,14 +645,23 @@ async function startBenchGuide() {
         el(
           'td',
           {},
-          el('a', {
-            href: reviewHref,
-            class: 'product-cell-link',
-            onclick: ev => { ev.preventDefault(); navigate(reviewHref); },
-          }, p.name),
-          el('span', { class: 'product-cell-sub' },
-            (CATEGORY_SINGULAR[p.category] || p.category) + ' · ' +
-            (p.features || []).slice(0, 2).map(featureLabel).join(', ')
+          el(
+            'div',
+            { class: 'product-cell-wrap' },
+            thumbSlot,
+            el(
+              'div',
+              { class: 'product-cell-text' },
+              el('a', {
+                href: reviewHref,
+                class: 'product-cell-link',
+                onclick: ev => { ev.preventDefault(); navigate(reviewHref); },
+              }, p.name),
+              el('span', { class: 'product-cell-sub' },
+                (CATEGORY_SINGULAR[p.category] || p.category) + ' · ' +
+                (p.features || []).slice(0, 2).map(featureLabel).join(', ')
+              )
+            )
           )
         ),
         el('td', {}, scorePill(p.weighted_score, 2)),
@@ -663,6 +735,11 @@ async function startBenchGuide() {
       tableBlock
     );
     showStatus('Showing ' + visibleProducts.length + ' of ' + allProducts.length + ' products.');
+    await Promise.all(thumbJobs.map(async ({ prod, slot }) => {
+      const entry = await loadProductPhoto(prod);
+      if (ticket !== renderTicket || !slot.isConnected) return;
+      if (entry) slot.replaceChildren(el('img', { src: entry.url, alt: prod.name + ' product photograph' }));
+    }));
   }
 
   // ─── VIEW 2: Product Lab Review (/reviews/:product_id) ───────────────────
@@ -935,84 +1012,76 @@ async function startBenchGuide() {
       )
     );
 
-    // Load primary media (real photo first if available) & noise profile charts separately
-    const heroPhotoId = photoAssetIdOf(p);
+    // Load product photograph strictly (never fall back to an acoustic chart as a product photo)
     const chartIds = chartAssetIdsOf(p);
-    if (hasTool(TOOLS.assetRead)) {
-      const heroAssetId = heroPhotoId || chartIds[0];
-      if (heroAssetId) {
+    if (hasRealProductPhoto(p)) {
+      const entry = await loadProductPhoto(p);
+      if (ticket !== renderTicket || !chartHolder.isConnected) return;
+      if (entry) {
+        const credit = photoCreditNode(p);
+        chartHolder.replaceChildren(
+          el('img', {
+            src: entry.url,
+            alt: p.name + ' product photograph',
+            onclick: () => openPreviewModal(p.name, entry),
+          }),
+          el(
+            'div',
+            { class: 'chart-caption-row' },
+            credit || el('span', {}, p.name),
+            el(
+              'div',
+              { class: 'toolbar-actions' },
+              el('button', { type: 'button', class: 'btn btn-sm', onclick: () => openPreviewModal(p.name, entry) }, 'Enlarge photo'),
+              el('button', { type: 'button', class: 'btn btn-sm', onclick: () => download(entry.filename, entry.mime, entry.bytes) }, 'Download JPEG')
+            )
+          )
+        );
+      } else {
+        chartHolder.replaceChildren(buildNoPhotoPlaceholder(p));
+      }
+    } else {
+      chartHolder.replaceChildren(buildNoPhotoPlaceholder(p));
+    }
+
+    if (hasTool(TOOLS.assetRead) && chartIds.length) {
+      supportingChartsBody.replaceChildren();
+      const publishedM = (p.measurements || []).find(m => m.source_type === 'published_measurement');
+      const mfgM = (p.measurements || []).find(m => m.source_type === 'manufacturer_spec');
+      const chartSource = publishedM || mfgM || null;
+      for (const assetId of chartIds) {
+        const slot = el('div', { class: 'chart-figure' }, el('small', {}, 'Loading noise profile…'));
+        supportingChartsBody.append(slot);
         try {
-          const entry = await loadChartAsset(p.id, heroAssetId);
-          if (ticket !== renderTicket || !chartHolder.isConnected) return;
-          const isPhoto = Boolean(heroPhotoId);
-          const credit = isPhoto ? photoCreditNode(p) : null;
-          chartHolder.replaceChildren(
+          const entry = await loadChartAsset(p.id, assetId);
+          if (ticket !== renderTicket || !slot.isConnected) return;
+          const captionLeft = chartSource
+            ? el('span', {}, chartSource.source_type === 'published_measurement' ? 'Source: ' : 'Manufacturer spec: ', measurementSourceLink(chartSource))
+            : el('span', {}, p.name + ' — Noise Profile');
+          slot.replaceChildren(
             el('img', {
               src: entry.url,
-              alt: isPhoto ? (p.name + ' product photograph') : (p.name + ' noise profile'),
-              onclick: () => openPreviewModal(p.name, entry),
+              alt: p.name + ' noise profile chart',
+              onclick: () => openPreviewModal(p.name + ' — Noise Profile', entry),
             }),
             el(
               'div',
               { class: 'chart-caption-row' },
-              credit || el('span', {}, isPhoto ? '' : p.name + ' — Noise Profile'),
+              captionLeft,
               el(
                 'div',
                 { class: 'toolbar-actions' },
-                el('button', { type: 'button', class: 'btn btn-sm', onclick: () => openPreviewModal(p.name, entry) }, isPhoto ? 'Enlarge photo' : 'Enlarge chart'),
-                el('button', { type: 'button', class: 'btn btn-sm', onclick: () => download(entry.filename, entry.mime, entry.bytes) }, isPhoto ? 'Download JPEG' : 'Download PNG')
+                el('button', { type: 'button', class: 'btn btn-sm', onclick: () => openPreviewModal(p.name + ' — Noise Profile', entry) }, 'Enlarge chart'),
+                el('button', { type: 'button', class: 'btn btn-sm', onclick: () => download(entry.filename, entry.mime, entry.bytes) }, 'Download PNG')
               )
             )
           );
         } catch (err) {
-          chartHolder.replaceChildren(el('small', {}, 'Media unavailable: ' + err.message));
+          slot.replaceChildren(el('small', {}, 'Chart unavailable: ' + err.message));
         }
-      } else {
-        chartHolder.replaceChildren(el('small', {}, 'No product image available.'));
-      }
-
-      if (chartIds.length) {
-        supportingChartsBody.replaceChildren();
-        const publishedM = (p.measurements || []).find(m => m.source_type === 'published_measurement');
-        const mfgM = (p.measurements || []).find(m => m.source_type === 'manufacturer_spec');
-        const chartSource = publishedM || mfgM || null;
-        for (const assetId of chartIds) {
-          const slot = el('div', { class: 'chart-figure' }, el('small', {}, 'Loading noise profile…'));
-          supportingChartsBody.append(slot);
-          try {
-            const entry = await loadChartAsset(p.id, assetId);
-            if (ticket !== renderTicket || !slot.isConnected) return;
-            const captionLeft = chartSource
-              ? el('span', {}, chartSource.source_type === 'published_measurement' ? 'Source: ' : 'Manufacturer spec: ', measurementSourceLink(chartSource))
-              : el('span', {}, p.name + ' — Noise Profile');
-            slot.replaceChildren(
-              el('img', {
-                src: entry.url,
-                alt: p.name + ' noise profile chart',
-                onclick: () => openPreviewModal(p.name + ' — Noise Profile', entry),
-              }),
-              el(
-                'div',
-                { class: 'chart-caption-row' },
-                captionLeft,
-                el(
-                  'div',
-                  { class: 'toolbar-actions' },
-                  el('button', { type: 'button', class: 'btn btn-sm', onclick: () => openPreviewModal(p.name + ' — Noise Profile', entry) }, 'Enlarge chart'),
-                  el('button', { type: 'button', class: 'btn btn-sm', onclick: () => download(entry.filename, entry.mime, entry.bytes) }, 'Download PNG')
-                )
-              )
-            );
-          } catch (err) {
-            slot.replaceChildren(el('small', {}, 'Chart unavailable: ' + err.message));
-          }
-        }
-      } else {
-        supportingChartsBody.replaceChildren(el('small', {}, 'Not available.'));
       }
     } else {
-      chartHolder.replaceChildren(el('small', {}, 'No media attached to this review.'));
-      supportingChartsBody.replaceChildren(el('small', {}, 'Not available.'));
+      supportingChartsBody.replaceChildren(el('small', {}, 'No acoustic profile chart attached for this model.'));
     }
 
     showStatus('Loaded review for ' + p.name + '.');
@@ -1052,9 +1121,13 @@ async function startBenchGuide() {
 
     const imageSlots = [];
     const supportingChartSlots = [];
+    const weightedOrder = rows.slice().sort((a, b) => (b.weighted_score - a.weighted_score) || a.product_id.localeCompare(b.product_id));
+    const weightedRankById = new Map(weightedOrder.map((r, i) => [r.product_id, i + 1]));
+
     rows.forEach((row, idx) => {
       const fullProd = detailById.get(row.product_id);
       const isWinner = row.product_id === matrixRes.winner_id;
+      const wRank = weightedRankById.get(row.product_id) || (idx + 1);
 
       const selectEl = el(
         'select',
@@ -1075,20 +1148,33 @@ async function startBenchGuide() {
         ...allProducts.map(p => el('option', { value: p.id, selected: p.id === row.product_id ? 'selected' : false }, p.name + ' (' + (CATEGORY_SINGULAR[p.category] || p.category) + ')'))
       );
 
+      // Fixed 2-row header on every card so winner badge never shifts peer cards out of alignment
       const headTop = el('div', { class: 'compare-head-top' }, selectEl);
-      if (isWinner) headTop.append(el('span', { class: 'winner-badge', 'data-winner-id': row.product_id }, '★ Winner'));
+      const rankBar = el(
+        'div',
+        { class: 'compare-rank-bar' },
+        isWinner
+          ? el('span', { class: 'winner-badge', 'data-winner-id': row.product_id }, '★ Weighted Pick')
+          : el('span', { class: 'rank-peer-badge' }, 'Weighted #' + wRank),
+        el('span', { class: 'compare-head-cat' }, CATEGORY_SINGULAR[row.category] || row.category)
+      );
 
-      const imgWrap = el('div', { class: 'compare-col-image' }, el('small', {}, 'Loading product photo…'));
-      imageSlots.push({ prod: fullProd, row, imgWrap });
+      const photoStage = el('div', { class: 'compare-photo-stage' }, buildNoPhotoPlaceholder(fullProd || row));
+      const captionSlot = el('small', { class: 'photo-credit-caption' }, hasRealProductPhoto(fullProd) ? 'Loading photo credit…' : 'Photo unavailable · Specs & scores sourced');
+      const imgWrap = el('div', { class: 'compare-col-image' }, photoStage, captionSlot);
+      imageSlots.push({ prod: fullProd, row, photoStage, captionSlot });
 
-      const ratedNoiseM = findMeasurement(fullProd, /rated noise/i);
       const cadrM = findMeasurement(fullProd, /cadr/i);
+      // Identical 4-metric layout across every compared card (Price, High dBA, Composite, Weighted)
+      const highNoiseText = row.metrics.measured_noise_db_high !== null && row.metrics.measured_noise_db_high !== undefined
+        ? fmtNoise(row.metrics.measured_noise_db_high)
+        : 'Not avail.';
       const keyMetricsStrip = el(
         'div',
         { class: 'compare-key-metrics' },
         el('div', { class: 'compare-km-cell' }, el('span', { class: 'compare-km-label' }, 'Price'), el('strong', { class: 'compare-km-val' }, fmtPrice(row.price_usd))),
-        el('div', { class: 'compare-km-cell' }, el('span', { class: 'compare-km-label' }, 'High dBA'), el('strong', { class: 'compare-km-val' }, fmtNoise(row.metrics.measured_noise_db_high))),
-        el('div', { class: 'compare-km-cell' }, el('span', { class: 'compare-km-label' }, ratedNoiseM ? 'Rated Noise' : 'Composite'), ratedNoiseM ? el('strong', { class: 'compare-km-val' }, ratedNoiseM.value) : scorePill(row.metrics.overall_score, 1)),
+        el('div', { class: 'compare-km-cell' }, el('span', { class: 'compare-km-label' }, 'High dBA'), el('strong', { class: 'compare-km-val' + (highNoiseText === 'Not avail.' ? ' is-na' : '') }, highNoiseText)),
+        el('div', { class: 'compare-km-cell' }, el('span', { class: 'compare-km-label' }, 'Composite'), scorePill(row.metrics.overall_score, 1)),
         el('div', { class: 'compare-km-cell' }, el('span', { class: 'compare-km-label' }, 'Weighted'), scorePill(row.weighted_score, 2))
       );
 
@@ -1115,19 +1201,19 @@ async function startBenchGuide() {
         ? 'CADR: ' + cadrM.value + ' (Manufacturer spec)'
         : hasPublishedAcousticTest(fullProd)
           ? 'Independent 1 m SPL noise data verified'
-          : (fullProd?.measurements?.length ? 'Specs from manufacturer datasheet' : 'Composite ' + Number(row.metrics.overall_score).toFixed(1) + ' · Value ' + Number(row.metrics.value_score).toFixed(1));
+          : 'No independent 1 m SPL noise test on file';
 
       parallelGrid.append(
         el(
           'section',
           { class: 'compare-col-card', 'data-compare-id': row.product_id },
-          el('div', { class: 'compare-col-head slot-' + (idx % 4) }, headTop),
+          el('div', { class: 'compare-col-head slot-' + (idx % 4) }, headTop, rankBar),
           imgWrap,
           keyMetricsStrip,
           el(
             'div',
             { class: 'compare-col-meta' },
-            el('span', {}, metaSummary),
+            el('span', { class: 'compare-meta-text' }, metaSummary),
             removeBtn
           ),
           footActions
@@ -1191,6 +1277,7 @@ async function startBenchGuide() {
       {
         label: 'Independent Noise — High (1 m SPL)',
         best: 'min',
+        requireLikeForLike: true,
         value: r => (r.metrics.measured_noise_db_high > 0 ? Number(r.metrics.measured_noise_db_high) : null),
         render: r => {
           const prod = detailById.get(r.product_id);
@@ -1278,11 +1365,16 @@ async function startBenchGuide() {
     const cmpTbody = el('tbody', {});
     for (const def of metricDefs) {
       const nums = rows.map(def.value).filter(v => v !== null && Number.isFinite(v));
-      const bestVal = def.best === 'max' && nums.length ? Math.max(...nums)
-        : def.best === 'min' && nums.length ? Math.min(...nums) : null;
-      const leaderRow = bestVal !== null
-        ? rows.filter(r => def.value(r) === bestVal).map(r => r.name).join(' / ')
-        : '—';
+      const requirePair = Boolean(def.requireLikeForLike);
+      const comparable = requirePair ? nums.length >= 2 : nums.length >= 1;
+      const bestVal = !comparable ? null
+        : def.best === 'max' ? Math.max(...nums)
+          : def.best === 'min' ? Math.min(...nums) : null;
+      const leaderRow = !comparable && requirePair
+        ? 'Not comparable (missing reading)'
+        : bestVal !== null
+          ? rows.filter(r => def.value(r) === bestVal).map(r => r.name).join(' / ')
+          : '—';
       const cells = rows.map(r => {
         const v = def.value(r);
         const isBest = bestVal !== null && v === bestVal && nums.some(x => x !== bestVal);
@@ -1320,16 +1412,39 @@ async function startBenchGuide() {
       )
     );
 
+    const measuredRows = rows.filter(r => r.metrics.measured_noise_db_high !== null && r.metrics.measured_noise_db_high !== undefined);
+    const missingNoiseRows = rows.filter(r => r.metrics.measured_noise_db_high === null || r.metrics.measured_noise_db_high === undefined);
+    const isLikeForLikeMeasured = rows.length >= 2 && missingNoiseRows.length === 0;
+    const quietestMeasured = isLikeForLikeMeasured
+      ? measuredRows.slice().sort((a, b) => a.metrics.measured_noise_db_high - b.metrics.measured_noise_db_high)[0]
+      : null;
+
     const verdictBox = el(
       'section',
       { class: 'compare-verdict-box' },
-      el('h2', {}, 'Our Verdict'),
+      el(
+        'div',
+        { class: 'verdict-head-row' },
+        el('h2', {}, 'Our Verdict'),
+        isLikeForLikeMeasured
+          ? el('span', { class: 'source-badge source-published' }, 'Like-for-like 1 m SPL measurements')
+          : el('span', { class: 'source-badge source-partial' }, 'Weighted recommendation · Partial measurement coverage')
+      ),
       el(
         'p',
         {},
+        el('strong', {}, 'Weighted recommendation: '),
         winner
-          ? 'Under your active household priority weights, ' + winner.name + ' leads at ' + Number(winner.weighted_score).toFixed(2) + ' / 10 (' + fmtPrice(winner.price_usd) + ', High-mode noise: ' + fmtNoise(winner.metrics.measured_noise_db_high) + '). Use the product selectors above or Priority weights in the header to re-rank live.'
+          ? winner.name + ' leads under your active household priority weights at ' + Number(winner.weighted_score).toFixed(2) + ' / 10 (' + fmtPrice(winner.price_usd) + '). Use the product selectors above or Priority weights in the header to re-rank live.'
           : 'Compare side-by-side product specs and weighted scores across your selected models.'
+      ),
+      el(
+        'p',
+        { class: 'verdict-measurement-note' },
+        el('strong', {}, 'Like-for-like measurement check: '),
+        isLikeForLikeMeasured
+          ? 'All ' + rows.length + ' compared models have independent 1 m High-mode SPL readings (' + rows.map(r => r.name + ': ' + fmtNoise(r.metrics.measured_noise_db_high)).join(' vs ') + '). ' + quietestMeasured.name + ' measured quietest at ' + fmtNoise(quietestMeasured.metrics.measured_noise_db_high) + '.'
+          : 'Not a like-for-like acoustic comparison — ' + missingNoiseRows.map(r => r.name).join(', ') + ' lack' + (missingNoiseRows.length === 1 ? 's' : '') + ' a standardized 1 m High-mode SPL reading. The weighted pick above reflects composite subscores rather than directly comparable lab noise tests.'
       )
     );
 
@@ -1358,37 +1473,46 @@ async function startBenchGuide() {
       supportingChartsSection
     );
 
-    // Load parallel first-screen photos & noise profile charts concurrently
+    // Load parallel first-screen product photos (strictly real photos; never acoustic charts) & noise profile charts concurrently
     await Promise.all([
-      ...imageSlots.map(async ({ prod, row, imgWrap }) => {
-        const photoId = photoAssetIdOf(prod);
-        const fallbackChartId = chartAssetIdsOf(prod)[0];
-        const assetId = photoId || fallbackChartId;
-        if (!assetId || !hasTool(TOOLS.assetRead)) {
-          imgWrap.replaceChildren(el('small', {}, 'No image attached.'));
+      ...imageSlots.map(async ({ prod, row, photoStage, captionSlot }) => {
+        if (!hasRealProductPhoto(prod)) {
+          photoStage.replaceChildren(buildNoPhotoPlaceholder(prod || row));
+          captionSlot.textContent = 'Photo unavailable · Specs & scores sourced';
           return;
         }
-        try {
-          const entry = await loadChartAsset(row.product_id, assetId);
-          if (ticket !== renderTicket || !imgWrap.isConnected) return;
-          const credit = photoId ? photoCreditNode(prod) : null;
-          const children = [
-            el('img', {
-              src: entry.url,
-              alt: photoId ? (row.name + ' product photograph') : (row.name + ' noise profile'),
-              onclick: () => openPreviewModal(row.name, entry),
-            }),
-          ];
-          if (credit) children.push(credit);
-          imgWrap.replaceChildren(...children);
-        } catch (err) {
-          imgWrap.replaceChildren(el('small', {}, 'Image unavailable: ' + err.message));
+        const entry = await loadProductPhoto(prod);
+        if (ticket !== renderTicket || !photoStage.isConnected) return;
+        if (!entry) {
+          photoStage.replaceChildren(buildNoPhotoPlaceholder(prod || row));
+          captionSlot.textContent = 'Photo unavailable · Specs & scores sourced';
+          return;
+        }
+        photoStage.replaceChildren(
+          el('img', {
+            src: entry.url,
+            alt: row.name + ' product photograph',
+            onclick: () => openPreviewModal(row.name, entry),
+          })
+        );
+        const creditNode = photoCreditNode(prod);
+        if (creditNode) {
+          captionSlot.replaceChildren(...creditNode.childNodes);
+        } else {
+          captionSlot.textContent = row.name + ' product photo';
         }
       }),
       ...supportingChartSlots.map(async ({ prod, row, bodyEl }) => {
         const chartId = chartAssetIdsOf(prod)[0];
         if (!chartId || !hasTool(TOOLS.assetRead)) {
-          bodyEl.replaceChildren(el('small', {}, 'Not available.'));
+          const highDb = row.metrics?.measured_noise_db_high;
+          const lowDb = row.metrics?.measured_noise_db_low;
+          const msg = highDb !== null && highDb !== undefined
+            ? 'No acoustic curve chart image on file. Published 1 m SPL readings (' +
+              (lowDb !== null && lowDb !== undefined ? lowDb.toFixed(1) + ' dBA low / ' : '') +
+              highDb.toFixed(1) + ' dBA high) are shown in the table above.'
+            : 'No acoustic chart or 1 m SPL measurement on file.';
+          bodyEl.replaceChildren(el('small', {}, msg));
           return;
         }
         try {
