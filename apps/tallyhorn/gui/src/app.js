@@ -278,6 +278,11 @@ function when(iso) {
 const timeEl = iso => el('time', {datetime: iso}, when(iso));
 const tipEl = iso => el('time', {datetime: iso, 'data-tip': ''}, clockOf(Date.parse(iso)));
 function localDate(iso) { const p = parts(format({year: 'numeric', month: '2-digit', day: '2-digit'}), Date.parse(iso)); return p.year + '-' + p.month + '-' + p.day; }
+// The calendar day of an instant in another zone, the league's: the day its standings are kept by.
+function leagueDay(zone, iso) {
+  const p = parts(new Intl.DateTimeFormat('en-US', {timeZone: zone, year: 'numeric', month: '2-digit', day: '2-digit'}), Date.parse(iso));
+  return p.year + '-' + p.month + '-' + p.day;
+}
 const ymd = d => /^(\d{4})-(\d{2})-(\d{2})$/.exec(d || '');
 const realDay = d => { const t = new Date(d + 'T00:00:00Z'); return !!ymd(d) && !Number.isNaN(t.getTime()) && t.toISOString().slice(0, 10) === d; };
 function day(d, {year = true, dow = true} = {}) {
@@ -763,10 +768,12 @@ function lineScore(g) {
 }
 async function showGame(r) {
   const id = r.args[0], {game: g} = await call(T.game, {game_id: id});
-  // The rail shows the season's standings as of the game: for a final, as they stood at the end of its day, so that the
-  // rail agrees with the records beside the teams; otherwise as they stand now. A play-in or playoff game's rail shows its
-  // regular season's table, as the postseason has no standings of its own.
-  const regular = g.season_id.replace(/-post$/, ''), asOf = g.status === 'final' ? localDate(g.starts_at) : null;
+  // The rail shows the season's standings as of the game: for a final, as they stood at the end of its day in the league's
+  // time zone (league.get's time_zone, where a team plays at most once a day), so that the rail agrees with the records
+  // beside the teams in any account zone; otherwise as they stand now. A play-in or playoff game's rail shows its regular
+  // season's table, as the postseason has no standings of its own.
+  const regular = g.season_id.replace(/-post$/, '');
+  const asOf = g.status === 'final' ? leagueDay((await call(T.league, {season_id: regular})).league.time_zone, g.starts_at) : null;
   const railRec = await records(regular, asOf);
   const railTitle = asOf ? 'Standings as of ' + day(asOf, {dow: false}) : 'Standings now';
   const shown = g.score && !g.result_withheld;

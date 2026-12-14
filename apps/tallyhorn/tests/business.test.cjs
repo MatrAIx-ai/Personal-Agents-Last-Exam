@@ -242,7 +242,7 @@ test('W1 records as of the game: opening night of 2025-26 shows the Thunder 1-0 
   assert.deepEqual(all.team_records.away, {wins: minRecord.wins + 1, losses: minRecord.losses});
 });
 
-test('W1 standings as of a day: on opening night of 2025-26 the Thunder and the Warriors lead at 1-0, the teams yet to play follow at 0-0, and the Rockets and the Lakers trail at 0-1; each sampled final\'s day gives both teams the records beside that game', () => {
+test('W1 standings as of a day: on opening night of 2025-26 the Thunder and the Warriors lead at 1-0, the teams yet to play follow at 0-0, and the Rockets and the Lakers trail at 0-1; for every final of both accounts, the table as of its league day holds both teams\' records beside that game', () => {
   const evaluation = file => require('../data/evaluation/' + file);
   const f = fixture({seed: evaluation('seed.json'), binding: evaluation('binding.json'), virtual_now: evaluation('clock.json').initial_time});
   const table = args => f.call('tallyhorn.league.get', {season_id: 'nba-2025-26', ...args}).standings.teams;
@@ -253,20 +253,36 @@ test('W1 standings as of a day: on opening night of 2025-26 the Thunder and the 
   assert.ok(table({as_of: '2025-10-20'}).every(t => t.wins === 0 && t.losses === 0));
   // A day after the season's last game gives the default table.
   assert.deepEqual(table({as_of: '2026-12-31'}), table({}));
-  // Every sixth final of the Thunder's three regular seasons: the table as of its day (in the account's time zone) holds both teams' records beside it.
-  const finals = [];
-  for (const season of ['nba-2024-25', 'nba-2025-26', 'nba-2026-27']) {
-    const {team} = f.call('tallyhorn.teams.get', {team_id: 'tm-okc', season_id: season});
-    for (const g of team.schedule) if (g.status === 'final') finals.push(g);
-  }
-  for (const g of finals.filter((_, i) => i % 6 === 0)) {
-    const rows = f.call('tallyhorn.league.get', {season_id: g.season_id, as_of: g.local_starts_at.slice(0, 10)}).standings.teams;
-    for (const side of ['home', 'away']) {
-      const row = rows.find(t => t.team.team_id === g[side + '_team'].team_id);
-      assert.deepEqual({wins: row.wins, losses: row.losses}, g.team_records[side], g.game_id + ' ' + side);
-    }
-  }
   unchanged(f, () => f.call('tallyhorn.league.get', {as_of: '2025-02-30'}), {code: 'invalid_arguments'});
+  // Every final of each account's seed, from every team's schedule in every season: the table as of the game's day in the
+  // league's time zone holds both teams' records beside the game. Ines reads in Pacific time and Noa in Lisbon, where a
+  // Saturday-night game and a Sunday matinee fall on one local day; the league's day keeps them apart. These reads go to
+  // the App's tool handler on the seed at its clock (the harness's per-call schema checks would take minutes here).
+  const {localDate} = require('../src/domain-utils.cjs');
+  for (const [name, dir] of [['Ines', ''], ['Noa', 'noa/']]) {
+    const seed = evaluation(dir + 'seed.json'), ctx = Object.freeze({app_id: 'tallyhorn', role: 'agent', virtual_now: evaluation(dir + 'clock.json').initial_time, binding: evaluation(dir + 'binding.json')});
+    const acc = {call: (tool, args) => plugin.handleTool(ctx, seed, tool, args).result};
+    const {league} = acc.call('tallyhorn.league.get', {}), finals = new Map();
+    for (const season of league.seasons.filter(x => !x.season_id.endsWith('-post'))) {
+      for (const {team_id} of acc.call('tallyhorn.league.get', {season_id: season.season_id}).standings.teams.map(t => t.team)) {
+        for (const g of acc.call('tallyhorn.teams.get', {team_id, season_id: season.season_id}).team.schedule) if (g.status === 'final') finals.set(g.game_id, g);
+      }
+    }
+    const tables = new Map();
+    let compared = 0;
+    const mismatches = [];
+    for (const g of finals.values()) {
+      const regular = g.team_records.season_id, day = localDate(g.starts_at, league.time_zone), key = regular + ' ' + day;
+      if (!tables.has(key)) tables.set(key, new Map(acc.call('tallyhorn.league.get', {season_id: regular, as_of: day}).standings.teams.map(t => [t.team.team_id, t])));
+      for (const side of ['home', 'away']) {
+        const row = tables.get(key).get(g[side + '_team'].team_id);
+        compared++;
+        if (row.wins !== g.team_records[side].wins || row.losses !== g.team_records[side].losses) mismatches.push(g.game_id + ' ' + side);
+      }
+    }
+    assert.deepEqual([name, mismatches], [name, []]);
+    assert.ok(compared > 5000, name + ' compared ' + compared);
+  }
 });
 
 test('T03: where to watch the Trail Blazers this week from Portland on Wednesday at 8:00 am', () => {

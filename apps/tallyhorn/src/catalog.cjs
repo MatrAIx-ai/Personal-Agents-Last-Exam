@@ -294,14 +294,16 @@ function sortedGames(v) {
 }
 
 // ---- Records and averages (final games only; hidden games are left out and counted) ----
-// asOf, a calendar day in the account's time zone, counts only the games that started on or before it.
+// asOf, a calendar day in the league's time zone, counts only the games that started on or before it. The league's day,
+// not the account's: a team plays at most once on a league day, so the table at the end of a final's league day holds
+// both teams' records as of that game (recordsAsOf), in any account zone.
 function teamRecord(v, teamId, seasonId, includeHidden, asOf) {
   const rec = {season_id: seasonId, wins: 0, losses: 0, win_pct: 0, home_wins: 0, home_losses: 0, away_wins: 0, away_losses: 0, streak: null,
     hidden_games_left_out: 0};
   const results = [];
   for (const {game, state} of sortedGames(v)) {
     if (game.season_id !== seasonId || state.status !== 'final' || (game.home_team_id !== teamId && game.away_team_id !== teamId)) continue;
-    if (asOf !== undefined && localDate(state.starts_at, v.tz) > asOf) continue;
+    if (asOf !== undefined && localDate(state.starts_at, v.data.league.time_zone) > asOf) continue;
     if (isHidden(v, game.game_id) && !includeHidden) {rec.hidden_games_left_out++; continue;}
     const won = winner(game, state) === teamId, home = game.home_team_id === teamId;
     rec[won ? 'wins' : 'losses']++;
