@@ -35,7 +35,16 @@ let csrf = '', tools = new Set(), fam = null, me = null;
 // elsewhere in the meantime (by the assistant, another device, an event or time passing) is reported as a conflict.
 let pageVersion = null, busy = false;
 const pending = new Map(); // unchanged write -> request ID, so a retry after a lost response cannot repeat it
-const ui = {lib: 'all', history: {}, downloads: {}, shows: {}, plSearch: {}}; // per-page choices that are not records
+const ui = {lib: 'all', history: {}, downloads: {}, shows: {}, plSearch: {}, pages: {}}; // per-page choices that are not records
+// Long lists page to the end: a list tool takes offset and reports total, and the page reads as many pages as "Show more"
+// has asked for (ui.pages, per list) and joins them.
+async function paged(tool, args, key, size, list) {
+  const n = Math.max(1, ui.pages[list] || 1);
+  const parts = await Promise.all(Array.from({length: n}, (_, i) => call(tool, {...args, limit: size, offset: i * size})));
+  return {...parts[0], [key]: parts.flatMap(p => p[key])};
+}
+const showMore = (list, shown, total, what) => shown < total ? el('div', {class: 'form-actions more'}, el('button', {type: 'button', 'data-action': 'show-more', 'data-list': list,
+  onclick: () => { ui.pages[list] = (ui.pages[list] || 1) + 1; refresh(); }}, 'Show more ' + what + ' (' + shown + ' of ' + total + ' shown)')) : null;
 let side = {playlists: [], library: [], follows: []};
 
 // ---------- styling ----------
@@ -96,11 +105,15 @@ input,select,textarea{background:var(--pane-2);border-color:var(--line);color:va
 .cover.blank{display:flex;align-items:center;justify-content:center;background:linear-gradient(135deg,#17505c,#0f3540)}
 .cover.saved.blank{background:linear-gradient(135deg,#4b3f8f,#7be0c3)}
 .cover .glyph{font-size:44cqw;line-height:1;color:#ffffffd9}
+.cover .glyph.ini{font-size:34cqw;font-weight:700;letter-spacing:.02em}
 .cover.round{border-radius:50%}
 .cover.big{width:200px;height:200px;border-radius:6px;box-shadow:0 8px 40px #0008}
 .cover.mid{width:140px;height:140px}
 .cover.big.round,.cover.mid.round{border-radius:50%}
 .tp-main{min-width:0;background:var(--pane);border-radius:10px;overflow:clip;display:flex;flex-direction:column}
+.tp-foot{margin-top:auto;padding:18px 24px 28px;border-top:1px solid var(--line, #ffffff1a);color:var(--muted);font-size:12.5px;line-height:1.5}
+.tp-foot p{margin:0;max-width:880px}
+.tp-foot a{color:var(--soft-ink);text-decoration:underline}
 .tp-head{position:sticky;top:0;z-index:5;background:var(--pane)}
 .tp-top{display:flex;align-items:center;gap:10px;padding:12px 20px;background:var(--pane)}
 .tp-search{flex:1;max-width:460px;display:flex;align-items:center;gap:8px;height:44px;padding:0 16px;border-radius:999px;background:var(--pane-2);border:1px solid transparent}
@@ -305,7 +318,7 @@ dialog .close-x{position:absolute;top:12px;right:12px;width:34px;height:34px;bor
 .devices{display:flex;flex-direction:column;gap:6px}
 .devices button{display:grid;grid-template-columns:1fr auto;gap:2px 12px;text-align:left;padding:10px 12px;border-radius:8px}
 .devices button small{grid-column:1/-1}
-.plan-cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:14px}
+.plan-cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:14px}
 .plan-card{display:flex;flex-direction:column;gap:8px;padding:20px;border-radius:12px;background:var(--pane-2);border:2px solid transparent}
 .plan-card[data-current=true]{border-color:var(--sea)}
 .plan-card h3{font-size:24px;font-weight:800}
@@ -479,27 +492,32 @@ const listText = xs => xs.length < 2 ? xs.join('') : xs.slice(0, -1).join(', ') 
 const hue = id => [...String(id || '')].reduce((n, c) => n + c.charCodeAt(0), 0) % 8;
 const initials = name => String(name || '?').split(/[\s&]+/).filter(Boolean).map(x => x[0]).join('').slice(0, 2).toUpperCase();
 // ---------- pictures ----------
-// Real photographs from Wikimedia Commons, stored in gui/public/img/ and served at /img/ (index.json says which file each
+// Photographs from Wikimedia Commons, stored in gui/public/img/ and served at /img/ (index.json says which file each
 // album, artist and show has, with its alt text; credits.json and the Picture credits page give the source, author and licence).
-// Tidepool's catalog is invented, so a picture shows a kind of subject, never the album, artist or show itself. A song shows
-// its album's picture, an episode its show's, and a playlist a mosaic of its tracks' album pictures; members are initials.
+// An artist shows a free portrait of the artist (Wikidata's image), and an album, which has no free cover, shows its artist's
+// portrait; an artist with no free portrait shows initials. A show has a photograph chosen for it (never the publisher's
+// logo). A song shows its album's picture, an episode its show's, a playlist a mosaic of its tracks' album pictures, and
+// members are initials.
 let pics = {albums: {}, artists: {}, shows: {}};
 const PIC_KIND = {album: 'albums', artist: 'artists', show: 'shows'};
 const plArt = new Map(); // playlist ID -> {version, albums: first album IDs}
 const photo = (kind, id) => {
   const e = pics[PIC_KIND[kind]]?.[id];
-  return e ? el('img', {src: '/img/' + e[0], alt: e[1], width: '480', height: '480', decoding: 'async'}) : null;
+  return e ? el('img', {src: '/img/' + e[0], alt: e[1], width: '256', height: '256', decoding: 'async'}) : null;
 };
-// kind: album, show, playlist, artist or saved; a record without a picture gets a plain tile with a note.
+// kind: album, show, playlist, artist or saved; an album, artist or show without a picture gets a plain tile with its initials.
 function cover(id, title, kind, cls = '') {
   let inner = null;
   if (kind === 'playlist') {
-    const albums = plArt.get(id)?.albums || [];
-    // Distinct albums only: 4 make a grid, 3 a pair above a wide tile, 2 two halves; one picture is never repeated side by side.
-    inner = albums.length >= 2 ? el('span', {class: 'mosaic', 'data-tiles': String(Math.min(albums.length, 4))}, ...albums.slice(0, 4).map(x => photo('album', x))) : albums.length ? photo('album', albums[0]) : null;
+    // Distinct pictures only (two albums of one artist share its portrait; an album with no picture is skipped): 4 make a
+    // grid, 3 a pair above a wide tile, 2 two halves; one picture is never repeated within a cover.
+    const files = [...new Map((plArt.get(id)?.albums || []).map(x => pics.albums?.[x]).filter(Boolean).map(e => [e[0], e])).keys()].slice(0, 4);
+    const albumOfFile = f => (plArt.get(id)?.albums || []).find(x => pics.albums?.[x]?.[0] === f);
+    inner = files.length >= 2 ? el('span', {class: 'mosaic', 'data-tiles': String(files.length)}, ...files.map(f => photo('album', albumOfFile(f)))) : files.length ? photo('album', albumOfFile(files[0])) : null;
   } else if (kind !== 'saved') inner = photo(kind, id);
+  const named = !inner && ['album', 'artist', 'show'].includes(kind) && title;
   return el('span', {class: 'cover ' + kind + (inner ? '' : ' blank') + (cls ? ' ' + cls : ''), 'data-cover': kind},
-    inner || el('span', {class: 'glyph', 'aria-hidden': 'true'}, kind === 'saved' ? '♥' : '♪'));
+    inner || el('span', {class: 'glyph' + (named ? ' ini' : ''), 'aria-hidden': 'true'}, named ? initials(title) : kind === 'saved' ? '♥' : '♪'));
 }
 // A playlist's first album pictures, read again only when its track list changes.
 async function loadPlaylistArt(list) {
@@ -509,7 +527,7 @@ async function loadPlaylistArt(list) {
     try {
       const {playlist} = await call(T.playlist, {id: me.member_id, playlist_id: p.playlist_id});
       const items = await Promise.all(playlist.tracks.slice(0, 12).map(t => call(T.item, {item_id: t.track_id}).then(x => x.item.album_id, () => null)));
-      plArt.set(p.playlist_id, {version: p.track_version, albums: [...new Set(items.filter(Boolean))].slice(0, 4)});
+      plArt.set(p.playlist_id, {version: p.track_version, albums: [...new Set(items.filter(Boolean))]});
     } catch { plArt.set(p.playlist_id, {version: p.track_version, albums: []}); }
   }));
 }
@@ -561,8 +579,22 @@ const MESSAGES = {
   permission_denied: 'This page can read Tidepool but can’t make changes.',
   idempotency_conflict: 'This request was already used for a different change. Try again.'
 };
+// Core's file lock gives up after 2.5 s while another client (an Agent making back-to-back reads) holds it. The Host
+// then answers 400 "App is locked", or, when it was its own tools/list that timed out, 403 "Business operation not
+// permitted" even for a tool this page discovered. Neither committed anything, so both are retried after a short
+// backoff, at most four times. A 403 for a tool the page did not discover, and 403 "Invalid request token", are not.
+const LOCK_BACKOFF_MS = [200, 400, 800, 1600];
+const lockRefusal = (e, name) => (e.code === 'http_400' && /^App is locked/.test(e.message))
+  || (e.code === 'http_403' && e.message === 'Business operation not permitted' && !!tools && tools.has(name));
 async function call(name, args = {}) {
-  const r = await request('/api/call', 'POST', {name, arguments: args});
+  let r;
+  for (let attempt = 0; ; attempt++) {
+    try { r = await request('/api/call', 'POST', {name, arguments: args}); break; } catch (e) {
+      if (!lockRefusal(e, name) || attempt >= LOCK_BACKOFF_MS.length) throw e;
+      console.info('Tidepool retried ' + name + ' after a lock refusal (' + e.code + ')');
+      await new Promise(done => setTimeout(done, LOCK_BACKOFF_MS[attempt]));
+    }
+  }
   if (!['ok', 'committed', 'ready'].includes(r.status)) throw Object.assign(Error(MESSAGES[r.status] || r.message || r.status), {code: r.status, detail: r.message});
   return r;
 }
@@ -608,6 +640,12 @@ const searchForm = el('form', {class: 'tp-search', role: 'search', onsubmit: e =
 const bell = el('a', {class: 'icon-btn', href: '#/notifications', 'aria-label': 'Notifications', title: 'Notifications', 'data-action': 'notifications'}, '♪');
 const accountBtn = el('button', {type: 'button', class: 'avatar-btn', 'data-action': 'account', 'aria-haspopup': 'dialog', onclick: () => accountDialog()});
 const page = el('main', {class: 'page', id: 'page'});
+// Every page ends with the credits: the pictures' sources and licences, and the catalogue's sources (Hacker Public Radio's
+// shows are CC BY-SA, so their credit is on every page, beside each episode's host). A link in the page itself, so it is
+// there at every width (the sidebar's link scrolls out of the narrow navigation bar).
+const foot = el('footer', {class: 'tp-foot', 'data-footer': ''},
+  el('p', {}, 'Pictures: Wikimedia Commons, each under its own licence. Catalogue: MusicBrainz and Wikidata (CC0), NASA podcasts (public domain), Hacker Public Radio (CC BY-SA 4.0). ',
+    el('a', {href: '#/credits', 'data-footer-credits': ''}, 'Picture credits')));
 const paint = (...xs) => page.replaceChildren(...xs.flat().filter(x => x != null && x !== false));
 const dialog = el('dialog', {'aria-labelledby': 'dialog-title'});
 root.replaceChildren(el('div', {class: 'tp-shell'},
@@ -620,7 +658,7 @@ root.replaceChildren(el('div', {class: 'tp-shell'},
   el('div', {class: 'tp-main'},
     el('div', {class: 'tp-head'}, el('header', {class: 'tp-top'}, searchForm, el('span', {class: 'spacer'}),
       el('button', {type: 'button', class: 'refresh-btn', 'data-action': 'refresh', onclick: () => refresh()}, '↻ Refresh'), bell, accountBtn),
-    status), page)), dialog);
+    status), page, foot)), dialog);
 const NAV = [['home', '⌂', 'Home'], ['search', '⌕', 'Search'], ['library', '▤', 'Your Library', 'nav-library'], null,
   ['upnext', '≡', 'Up Next'], ['downloads', '↓', 'Downloads'], ['history', '◷', 'History'], null, ['family', '◎', 'Family plan'], ['credits', '©', 'Picture credits']];
 const SECTION_OF = {playlist: 'library', album: 'library', artist: 'search', track: 'search', saved: 'library', show: 'library', episode: 'library',
@@ -646,7 +684,7 @@ function libraryItems() {
     tracks.length ? {kind: 'playlists', path: ['saved'], id: 'saved', art: 'saved', title: 'Saved tracks', sub: 'Playlist · ' + plural(tracks.length, 'track')} : null,
     ...side.playlists.map(p => ({kind: 'playlists', path: ['playlist', p.playlist_id], id: p.playlist_id, art: 'playlist', title: p.name,
       sub: (p.visibility === 'collaborative' ? 'Collaborative playlist' : 'Playlist') + ' · ' + p.owner_name})),
-    ...side.library.filter(x => x.item_type === 'album').map(a => ({kind: 'albums', path: ['album', a.item_id], id: a.item_id, art: 'album', title: a.title, sub: 'Album · ' + a.artist_name})),
+    ...side.library.filter(x => x.item_type === 'album').map(a => ({kind: 'albums', path: ['album', a.item_id], id: a.item_id, art: 'album', title: a.title, sub: 'Album · ' + (a.artist_credit || a.artist_name)})),
     ...side.follows.map(f => ({kind: 'podcasts', path: ['show', f.show_id], id: f.show_id, art: 'show', title: f.title,
       sub: 'Podcast · ' + (f.unplayed_count ? f.unplayed_count + ' unplayed' : 'all played')}))].filter(Boolean);
 }
@@ -842,7 +880,7 @@ function editTracks(pl, operations, done, extra = {}) {
   return write(T.editTracks, {id: me.member_id, playlist_id: pl.playlist_id, operations, expected_track_version: pl.track_version}, {done, ...extra});
 }
 async function removeTrack(pl, t) {
-  if (await confirmDialog({title: 'Remove from “' + pl.name + '”?', text: '“' + t.title + '” by ' + t.artist_name + ' leaves this playlist. It stays in the catalog and in anyone’s Saved tracks.', ok: 'Remove'}))
+  if (await confirmDialog({title: 'Remove from “' + pl.name + '”?', text: '“' + t.title + '” by ' + (t.artist_credit || t.artist_name) + ' leaves this playlist. It stays in the catalog and in anyone’s Saved tracks.', ok: 'Remove'}))
     editTracks(pl, [{op: 'remove', track_id: t.track_id}], 'Removed “' + t.title + '” from “' + pl.name + '”.');
   else say('Nothing was removed.');
 }
@@ -856,7 +894,7 @@ async function saveToggle(type, id, title, saved) {
 function trackMenu(t, {playlist: pl} = {}) {
   const canEdit = pl && ['owner', 'collaborator'].includes(pl.your_role) && can(T.editTracks), lists = editablePlaylists(pl?.playlist_id);
   const saved = savedHas('track', t.track_id);
-  openMenu(t.title, t.artist_name + (t.explicit ? ' · explicit' : ''), tidy([
+  openMenu(t.title, (t.artist_credit || t.artist_name) + (t.explicit ? ' · explicit' : ''), tidy([
     can(T.editTracks) && lists.length ? {text: 'Add to playlist…', action: 'add-to-playlist', ico: '+', run: () => addToPlaylist(t.track_id, t.title, lists)} : null,
     can(T.editTracks) && lists.length && t.explicit && t.clean_version_id ? {text: 'Add clean version to playlist…', action: 'add-clean-to-playlist', ico: '+', run: () => addToPlaylist(t.clean_version_id, t.title + ' (clean version)', lists)} : null,
     '-',
@@ -885,7 +923,7 @@ function trackTable(tracks, {playlist, albums, added = false, by = false, album 
     results ? null : el('td', {class: 'n'}, String(numbered ? t.position || i + 1 : i + 1)),
     el('td', {}, el('div', {class: 't-row'}, album && a.album_id ? cover(a.album_id, a.album_title || '', 'album') : null, el('div', {class: 't-title'},
       el('strong', {}, link(['track', t.track_id], {}, t.title)),
-      el('small', {}, t.explicit ? eBadge() : null, a.artist_id ? link(['artist', a.artist_id], {}, t.artist_name) : t.artist_name,
+      el('small', {}, t.explicit ? eBadge() : null, a.artist_id ? link(['artist', a.artist_id], {}, t.artist_credit || t.artist_name) : t.artist_credit || t.artist_name,
         results && a.album_title ? [' · ', link(['album', a.album_id], {}, a.album_title)] : null,
         t.skipped_for_you ? [' ', el('span', {class: 'tag skip', 'data-skipped': ''}, 'Skipped for you')] : null,
         t.filtered ? [' ', el('span', {class: 'tag filtered', 'data-filtered': ''}, 'Filtered for you')] : null,
@@ -904,18 +942,14 @@ function trackTable(tracks, {playlist, albums, added = false, by = false, album 
 
 // ---------- Home ----------
 // An episode shows its show's art, a song its album's.
-const recentCover = (s, items) => {
-  const i = items.get(s.item_id);
-  return s.item_type === 'episode' ? cover(i?.show_id || s.context_title, s.context_title, 'show') : cover(i?.album_id || s.context_title, s.context_title, 'album');
-};
+// A session's picture is its show's or album's (history.list gives the context_id), with no read per item.
+const recentCover = s => cover(s.context_id, s.context_title, s.item_type === 'episode' ? 'show' : 'album');
 async function showHome() {
   const [prog, hist, notes] = await Promise.all([call(T.progress, {id: me.member_id}), call(T.history, {id: me.member_id, limit: 40}), call(T.notices, {id: me.member_id, limit: 40})]);
   const cont = prog.progress.filter(p => p.state === 'in_progress').sort(byTime('updated_at')).slice(0, 6);
   const shows = await showTitles(cont.map(p => p.show_id));
   const seen = new Set(), recent = hist.sessions.filter(s => !seen.has(s.item_id) && seen.add(s.item_id)).slice(0, 8);
-  // Each recently played item shows its show's or album's cover, so its art matches the show and album pages.
-  const items = new Map((await Promise.all(recent.map(s => call(T.item, {item_id: s.item_id}).then(r => r.item, () => null)))).filter(Boolean)
-    .map(i => [i.track_id || i.episode_id, i]));
+  // Each recently played item shows its show's or album's cover (history.list's context_id), as on the show and album pages.
   const fresh = notes.notifications.filter(n => n.kind === 'episode_published').slice(0, 5);
   paint(el('h2', {class: 'page-title'}, 'Home'), readOnlyNote(),
     el('section', {class: 'section', 'data-section': 'continue'}, sectionHead('Continue listening', link(['history'], {}, 'Show all')),
@@ -925,7 +959,7 @@ async function showHome() {
         el('strong', {}, p.name), el('small', {}, (VISIBILITY[p.visibility] || 'Playlist') + ' · ' + p.owner_name)))) : empty('No playlists yet', 'Create one from Your Library.')),
     el('section', {class: 'section', 'data-section': 'recent'}, sectionHead('Recently played'),
       recent.length ? el('div', {class: 'grid'}, ...recent.map(s => link(s.item_type === 'episode' ? ['episode', s.item_id] : ['track', s.item_id], {class: 'tile'},
-        recentCover(s, items), el('strong', {}, s.title),
+        recentCover(s), el('strong', {}, s.title),
         el('small', {}, s.context_title + ' · ' + s.device_name)))) : empty('Nothing played yet', 'What you listen to on any of your devices appears here.')),
     el('section', {class: 'section', 'data-section': 'new-episodes'}, sectionHead('New episodes from your shows', link(['notifications'], {}, 'Show all')),
       fresh.length ? el('div', {class: 'card'}, ...fresh.map(noticeRow)) : empty('No new episodes', 'Follow a show to hear when it publishes.')));
@@ -943,21 +977,22 @@ async function showSearch(r) {
   const [q = '', type = 'all'] = r.args, kind = SEARCH_TYPES.find(x => x[0] === type) || SEARCH_TYPES[0];
   searchBox.value = q;
   if (!q) return paint(el('h2', {class: 'page-title'}, 'Search'), empty('Search Tidepool', 'Find songs, albums, artists, podcasts and episodes: type in the search box above.', 'search'));
+  const list = 'search/' + q + '/' + kind[0];
   const res = kind[0] === 'podcasts'
-    ? await Promise.all(['show', 'episode'].map(t => call(T.search, {query: q, limit: 50, item_type: t}))).then(([a, b]) => ({total: a.total + b.total, results: [...a.results, ...b.results]}))
-    : await call(T.search, {query: q, limit: 50, ...(kind[2] ? {item_type: kind[2]} : {})});
+    ? await Promise.all(['show', 'episode'].map(t => paged(T.search, {query: q, item_type: t}, 'results', 50, list))).then(([a, b]) => ({total: a.total + b.total, results: [...a.results, ...b.results]}))
+    : await paged(T.search, {query: q, ...(kind[2] ? {item_type: kind[2]} : {})}, 'results', 50, list);
   const of = t => res.results.filter(x => x.item_type === t);
   const [songs, albums, artists, shows, eps] = ['track', 'album', 'artist', 'show', 'episode'].map(of);
   const filtered = songs.filter(x => x.filtered).length;
   paint(el('div', {class: 'chips', 'aria-label': 'Result types'}, ...SEARCH_TYPES.map(([k, t]) => link(['search', q, k], {'aria-current': k === kind[0] ? 'page' : false, 'data-search-type': k}, t))),
-    el('p', {class: 'muted', 'data-count': res.total}, plural(res.total, 'result') + ' for “' + q + '”' + (res.total > res.results.length ? ', first ' + res.results.length + ' shown' : '')
+    el('p', {class: 'muted', 'data-count': res.total}, plural(res.total, 'result') + ' for “' + q + '”' + (res.total > res.results.length ? ', ' + res.results.length + ' shown' : '')
       + (filtered ? ' · ' + plural(filtered, 'explicit track') + ' filtered for you, each followed by its clean version where there is one' : '')),
     !res.results.length ? empty('No results found for “' + q + '”', 'Check the spelling, or search for something else.', 'search') : null,
     // The top result is an artist, show or album whose name starts with the search, or else the first match.
     kind[0] === 'all' && res.results.length ? topResult(res.results.find(x => ['artist', 'show', 'album'].includes(x.item_type) && (x.name || x.title || '').toLowerCase().startsWith(q.toLowerCase())) || res.results[0]) : null,
     songs.length ? el('section', {class: 'section', 'data-section': 'songs'}, sectionHead('Songs'), trackTable(songs, {numbered: false, results: true})) : null,
     albums.length ? el('section', {class: 'section', 'data-section': 'albums'}, sectionHead('Albums'), el('div', {class: 'grid'}, ...albums.map(a => link(['album', a.album_id], {class: 'tile', 'data-album-id': a.album_id},
-      cover(a.album_id, a.title, 'album'), el('strong', {}, a.title), el('small', {}, a.released.slice(0, 4) + ' · ' + a.artist_name))))) : null,
+      cover(a.album_id, a.title, 'album'), el('strong', {}, a.title), el('small', {}, a.released.slice(0, 4) + ' · ' + (a.artist_credit || a.artist_name)))))) : null,
     artists.length ? el('section', {class: 'section', 'data-section': 'artists'}, sectionHead('Artists'), el('div', {class: 'grid'}, ...artists.map(a => link(['artist', a.artist_id], {class: 'tile'},
       cover(a.artist_id, a.name, 'artist', 'round'), el('strong', {}, a.name), el('small', {}, 'Artist'))))) : null,
     shows.length ? el('section', {class: 'section', 'data-section': 'podcasts'}, sectionHead('Podcasts & Shows'), el('div', {class: 'grid'}, ...shows.map(s => link(['show', s.show_id], {class: 'tile', 'data-show-id': s.show_id},
@@ -965,13 +1000,14 @@ async function showSearch(r) {
     eps.length ? el('section', {class: 'section', 'data-section': 'episodes'}, sectionHead('Episodes'), el('div', {class: 'ep-list'}, ...eps.map(e => el('div', {class: 'ep with-art', 'data-episode-id': e.episode_id},
       cover(e.show_id, e.show_title, 'show', 'mid'),
       el('div', {}, el('span', {class: 'date'}, when(e.published_at, {time: false}) + ' · ' + e.show_title), el('h4', {}, link(['episode', e.episode_id], {}, e.title)),
-        el('div', {class: 'ep-state'}, e.explicit ? eBadge() : null, mins(e.duration_s), e.availability === 'removed' ? el('span', {class: 'tag removed'}, 'Removed') : null)))))) : null);
+        el('div', {class: 'ep-state'}, e.explicit ? eBadge() : null, mins(e.duration_s), e.availability === 'removed' ? el('span', {class: 'tag removed'}, 'Removed') : null)))))) : null,
+    showMore(list, res.results.length, res.total, 'results'));
 }
 
 // Search's top result: the first match, large, with what it is.
 function topResult(x) {
-  const [id, title, kind, sub, path] = x.item_type === 'track' ? [x.album_id, x.title, 'album', 'Song · ' + x.artist_name, ['track', x.track_id]]
-    : x.item_type === 'album' ? [x.album_id, x.title, 'album', 'Album · ' + x.artist_name, ['album', x.album_id]]
+  const [id, title, kind, sub, path] = x.item_type === 'track' ? [x.album_id, x.title, 'album', 'Song · ' + (x.artist_credit || x.artist_name), ['track', x.track_id]]
+    : x.item_type === 'album' ? [x.album_id, x.title, 'album', 'Album · ' + (x.artist_credit || x.artist_name), ['album', x.album_id]]
     : x.item_type === 'artist' ? [x.artist_id, x.name, 'artist', 'Artist', ['artist', x.artist_id]]
     : x.item_type === 'show' ? [x.show_id, x.title, 'show', 'Podcast · ' + x.publisher, ['show', x.show_id]]
     : [x.show_id, x.title, 'show', 'Episode · ' + x.show_title, ['episode', x.episode_id]];
@@ -1041,7 +1077,7 @@ async function showPlaylist(r) {
     el('form', {class: 'filters', onsubmit: e => { e.preventDefault(); ui.plSearch[id] = q.value.trim(); refresh(); }}, field('Search', q),
       el('div', {class: 'form-actions'}, el('button', {type: 'submit', 'data-action': 'find-songs'}, 'Search'))),
     query ? (found.length ? el('div', {class: 'card'}, ...found.map(t => el('div', {class: 'row', 'data-result': t.track_id},
-      el('span', {class: 'pos'}, '♪'), el('div', {}, el('strong', {}, t.explicit ? eBadge() : null, t.title), el('small', {}, t.artist_name + ' · ' + t.album_title + ' · ' + mmss(t.duration_s))),
+      el('span', {class: 'pos'}, '♪'), el('div', {}, el('strong', {}, t.explicit ? eBadge() : null, t.title), el('small', {}, (t.artist_credit || t.artist_name) + ' · ' + t.album_title + ' · ' + mmss(t.duration_s))),
       el('div', {class: 'acts'}, inList.has(t.track_id) ? el('span', {class: 'tag clean'}, 'In playlist')
         : button('Add', {'data-action': 'add-track', 'data-add': t.track_id}, () => editTracks(p, [{op: 'add', track_id: t.track_id}], 'Added “' + t.title + '” to “' + p.name + '”.', {box})))))) : empty('No songs found', 'Try other words.')) : null, box) : null);
 }
@@ -1088,8 +1124,8 @@ async function showAlbum(r) {
   const [{item: a}, devs, dls] = await Promise.all([call(T.item, {item_id: id}), call(T.devices, {id: me.member_id}), call(T.downloads, {id: me.member_id})]);
   const saved = savedHas('album', id), mine = dls.downloads.filter(d => d.item_id === id && d.status !== 'removed');
   paint(el('div', {class: 'hero', 'data-hue': String(hue(id) % 6), 'data-album-id': id}, cover(id, a.title, 'album', 'big'),
-    el('div', {}, el('span', {class: 'kind'}, 'Album'), el('h2', {class: a.title.length > 18 ? 'long' : ''}, a.title),
-      el('p', {class: 'meta'}, link(['artist', a.artist_id], {}, el('strong', {}, a.artist_name)), el('span', {class: 'dot'}, '·'), a.released.slice(0, 4),
+    el('div', {}, el('span', {class: 'kind'}, {single: 'Single', ep: 'EP'}[a.album_type] || 'Album'), el('h2', {class: a.title.length > 18 ? 'long' : ''}, a.title),
+      el('p', {class: 'meta'}, link(['artist', a.artist_id], {}, el('strong', {}, a.artist_credit || a.artist_name)), el('span', {class: 'dot'}, '·'), a.released.slice(0, 4),
         el('span', {class: 'dot'}, '·'), plural(a.track_count, 'song') + ', ' + total(a.duration_s), el('span', {class: 'dot'}, '·'), size(a.bytes),
         a.explicit_tracks ? [el('span', {class: 'dot'}, '·'), plural(a.explicit_tracks, 'explicit track')] : null,
         a.availability === 'removed' ? el('span', {class: 'tag removed'}, 'Unavailable') : null))),
@@ -1108,18 +1144,22 @@ async function showArtist(r) {
   const where = new Map(), songs = [];
   for (const al of full) for (const t of al.tracks) { where.set(t.track_id, {album_id: al.album_id, album_title: al.title, artist_id: a.artist_id}); songs.push(t); }
   const popular = songs.map((t, i) => [t, i]).sort((x, y) => (y[0].plays || 0) - (x[0].plays || 0) || x[1] - y[1]).slice(0, 5).map(x => x[0]);
-  paint(el('div', {class: 'hero', 'data-hue': String(hue(a.artist_id) % 6)}, cover(a.artist_id, a.name, 'artist', 'big round'),
+  // Spotify's artist page puts the artist's photograph behind the name; the artist's portrait, enlarged and blurred (it
+  // is a 256 px file), sits behind the header here, as the show page's artwork does.
+  const wash = photo('artist', a.artist_id);
+  if (wash) { wash.className = 'wash-img'; wash.alt = ''; wash.setAttribute('aria-hidden', 'true'); }
+  paint(el('div', {class: 'hero' + (wash ? ' wash' : ''), 'data-hue': String(hue(a.artist_id) % 6)}, wash, cover(a.artist_id, a.name, 'artist', 'big round'),
     el('div', {}, el('span', {class: 'kind'}, 'Artist'), el('h2', {}, a.name), el('p', {class: 'desc'}, a.bio))),
   popular.length ? el('section', {class: 'section', 'data-section': 'popular'}, sectionHead('Popular'), trackTable(popular, {albums: where})) : null,
   el('section', {class: 'section'}, sectionHead('Discography'), el('div', {class: 'grid'}, ...a.albums.map(x => link(['album', x.album_id], {class: 'tile', 'data-album-id': x.album_id},
-    cover(x.album_id, x.title, 'album'), el('strong', {}, x.title), el('small', {}, x.released.slice(0, 4) + ' · Album · ' + plural(x.track_count, 'song')))))));
+    cover(x.album_id, x.title, 'album'), el('strong', {}, x.title), el('small', {}, x.released.slice(0, 4) + ' · ' + ({single: 'Single', ep: 'EP'}[x.album_type] || 'Album') + ' · ' + plural(x.track_count, 'song')))))));
 }
 async function showTrack(r) {
   const [{item: t}, devs] = await Promise.all([call(T.item, {item_id: r.args[0]}), call(T.devices, {id: me.member_id})]);
   const saved = savedHas('track', t.track_id), lists = editablePlaylists();
   paint(el('div', {class: 'hero', 'data-hue': String(hue(t.album_id) % 6), 'data-track-id': t.track_id}, cover(t.album_id, t.album_title, 'album', 'big'),
     el('div', {}, el('span', {class: 'kind'}, 'Song'), el('h2', {class: t.title.length > 18 ? 'long' : ''}, t.title),
-      el('p', {class: 'meta'}, t.explicit ? eBadge() : null, link(['artist', t.artist_id], {}, el('strong', {}, t.artist_name)), el('span', {class: 'dot'}, '·'),
+      el('p', {class: 'meta'}, t.explicit ? eBadge() : null, link(['artist', t.artist_id], {}, el('strong', {}, t.artist_credit || t.artist_name)), el('span', {class: 'dot'}, '·'),
         link(['album', t.album_id], {}, t.album_title), el('span', {class: 'dot'}, '·'), mmss(t.duration_s), el('span', {class: 'dot'}, '·'), plural(t.plays || 0, 'play') + ' by you',
         t.filtered ? el('span', {class: 'tag filtered'}, 'Filtered for you') : null, t.availability === 'removed' ? el('span', {class: 'tag removed'}, 'Unavailable') : null))),
   el('div', {class: 'action-row'},
@@ -1191,7 +1231,7 @@ function episodeRow(e, ctx, art) {
 const DELETE_DAYS = [null, 1, 2, 3, 7, 14, 30];
 async function showShow(r) {
   const [id] = r.args, all = ui.shows[id] === 'all';
-  const [eps, {item: info}, dls, devs, q] = await Promise.all([call(T.episodes, {show_id: id, limit: all ? 200 : 20}), call(T.item, {item_id: id}),
+  const [eps, {item: info}, dls, devs, q] = await Promise.all([all ? paged(T.episodes, {show_id: id}, 'episodes', 200, 'show/' + id) : call(T.episodes, {show_id: id, limit: 20}), call(T.item, {item_id: id}),
     call(T.downloads, {id: me.member_id}), call(T.devices, {id: me.member_id}), call(T.upnext, {id: me.member_id})]);
   const s = eps.show, f = side.follows.find(x => x.show_id === id), ctx = {q, devs, dls}, box = errorBox();
   // The episode list carries no notes; the newest 20 episodes' summaries come from their catalog records (one read
@@ -1235,7 +1275,8 @@ async function showShow(r) {
   readOnlyNote(),
   el('section', {class: 'section'}, sectionHead('Episodes', el('span', {class: 'muted'}, all || eps.total <= eps.episodes.length ? plural(eps.total, 'episode') + ', newest first' : 'Newest ' + eps.episodes.length + ' of ' + eps.total)),
     eps.episodes.length ? el('div', {class: 'ep-list'}, ...eps.episodes.map(e => episodeRow(e, ctx, id))) : empty('No episodes yet', 'New episodes appear here when they are published.'),
-    !all && eps.total > eps.episodes.length ? el('div', {class: 'form-actions'}, el('button', {type: 'button', 'data-action': 'all-episodes', onclick: () => { ui.shows[id] = 'all'; refresh(); }}, 'See all ' + eps.total + ' episodes')) : null),
+    !all && eps.total > eps.episodes.length ? el('div', {class: 'form-actions'}, el('button', {type: 'button', 'data-action': 'all-episodes', onclick: () => { ui.shows[id] = 'all'; refresh(); }}, 'See all ' + eps.total + ' episodes')) : null,
+    all ? showMore('show/' + id, eps.episodes.length, eps.total, 'episodes') : null),
   settings,
   more.length ? el('section', {class: 'section', 'data-section': 'more-shows'}, sectionHead('More shows you follow'), el('div', {class: 'shelf'}, ...more.map(m => link(['show', m.show_id], {class: 'tile', 'data-show-id': m.show_id},
     cover(m.show_id, m.title, 'show'), el('strong', {}, m.title), el('small', {}, m.unplayed_count ? m.unplayed_count + ' unplayed' : 'All played'))))) : null);
@@ -1257,7 +1298,7 @@ async function showEpisode(r) {
       link(['show', e.show_id], {class: 'show-link', 'data-show-link': e.show_id}, e.show_title + ' ›'),
       el('p', {class: 'meta'}, ...progressText(e.progress, e.duration_s), state === 'unplayed' ? null : [el('span', {class: 'dot'}, '·'), mins(e.duration_s)], el('span', {class: 'dot'}, '·'), size(e.bytes),
         e.explicit ? [el('span', {class: 'dot'}, '·'), eBadge()] : null))),
-  el('div', {class: 'col-episode'}, e.availability === 'removed' ? el('div', {class: 'banner error', 'data-removed': ''}, el('p', {}, el('strong', {}, 'Removed by the publisher'), 'It stays in your history and progress, but it can’t be added to Up Next, saved or downloaded.')) : null,
+  el('div', {class: 'col-episode'}, e.availability === 'removed' ? el('div', {class: 'banner error', 'data-removed': ''}, el('p', {}, el('strong', {}, 'No longer available on Tidepool'), 'It stays in your history and progress, but it can’t be added to Up Next, saved or downloaded.')) : null,
   e.notes ? el('section', {class: 'section'}, sectionHead('Episode notes'), el('p', {class: 'desc'}, e.notes)) : null,
   readOnlyNote(),
   el('section', {class: 'card section', 'data-progress': state, 'data-position': e.progress.position_s, 'data-set-by': p?.set_by || ''},
@@ -1387,35 +1428,34 @@ async function showDownloads() {
 
 // ---------- History: Continue listening, then every session by day ----------
 async function showHistory() {
-  const f = ui.history, args = {id: me.member_id, limit: Number(f.limit || 50)};
+  const f = ui.history, args = {id: me.member_id}, size = Number(f.limit || 50), list = 'history/' + [f.device_id, f.item_type, size].join('/');
   if (f.device_id) args.device_id = f.device_id;
   if (f.item_type) args.item_type = f.item_type;
-  const [h, prog, devs] = await Promise.all([call(T.history, args), call(T.progress, {id: me.member_id}), call(T.devices, {id: me.member_id})]);
+  const [h, prog, devs] = await Promise.all([paged(T.history, args, 'sessions', size, list), call(T.progress, {id: me.member_id}), call(T.devices, {id: me.member_id})]);
   const cont = prog.progress.filter(p => p.state === 'in_progress').sort(byTime('updated_at')).slice(0, 8);
   const shows = await showTitles(cont.map(p => p.show_id));
-  // Each session shows its show's or album's picture, as Pocket Casts' history does.
-  const items = new Map((await Promise.all([...new Set(h.sessions.map(x => x.item_id))].map(id => call(T.item, {item_id: id}).then(r => r.item, () => null)))).filter(Boolean)
-    .map(i => [i.track_id || i.episode_id, i]));
+  // Each session shows its show's or album's picture, as Pocket Casts' history does (history.list names it).
   const days = [];
   for (const s of h.sessions) { const k = dayKey(s.started_at); if (days.at(-1)?.key !== k) days.push({key: k, at: s.started_at, list: []}); days.at(-1).list.push(s); }
   const form = el('form', {class: 'filters', 'aria-label': 'History filters', onsubmit: e => { e.preventDefault(); ui.history = Object.fromEntries(new FormData(form)); refresh(); }},
     field('Device', select('device_id', [['', 'All devices'], ...devs.devices.map(d => [d.device_id, d.name])], f.device_id)),
     field('Type', select('item_type', [['', 'Episodes and songs'], ['episode', 'Episodes'], ['track', 'Songs']], f.item_type)),
-    field('Show', select('limit', [[50, 'Latest 50'], [100, 'Latest 100'], [200, 'Latest 200']], f.limit || 50)),
+    field('Page size', select('limit', [[50, '50 at a time'], [100, '100 at a time'], [200, '200 at a time']], f.limit || 50)),
     el('div', {class: 'form-actions'}, el('button', {type: 'submit', 'data-action': 'filter-history'}, 'Apply')));
   paint(el('h2', {class: 'page-title'}, 'History'),
     el('section', {class: 'section', 'data-section': 'continue'}, sectionHead('Continue listening'),
       cont.length ? continueCards(cont, shows) : empty('Nothing in progress', 'Episodes you stop part-way through appear here.', 'continue')),
     el('section', {class: 'section', 'data-section': 'sessions'}, sectionHead('Listening history'), form,
       el('p', {class: 'muted', 'data-total': h.total}, h.total ? 'Showing ' + h.sessions.length + ' of ' + plural(h.total, 'session') + ', newest first. Each is recorded under the account signed in on that device.' : ''),
-      h.sessions.length ? days.map(d => el('div', {class: 'session-day', 'data-day': d.key}, el('h4', {}, dayTitle(d.at)), ...d.list.map(x => sessionRow(x, items))))
-        : empty('No listening yet', 'Episodes and songs you play on any of your devices appear here.', 'history')));
+      h.sessions.length ? days.map(d => el('div', {class: 'session-day', 'data-day': d.key}, el('h4', {}, dayTitle(d.at)), ...d.list.map(x => sessionRow(x))))
+        : empty('No listening yet', 'Episodes and songs you play on any of your devices appear here.', 'history'),
+      showMore(list, h.sessions.length, h.total, 'sessions')));
 }
-function sessionRow(s, items) {
+function sessionRow(s) {
   return el('div', {class: 'session', 'data-session-id': s.session_id, 'data-device': s.device_id, 'data-item-id': s.item_id},
     el('div', {}, el('strong', {}, span(s.started_at, s.ended_at)),
       el('small', {}, s.device_name)),
-    el('div', {class: 't-row'}, recentCover(s, items), el('div', {}, el('strong', {}, link(s.item_type === 'episode' ? ['episode', s.item_id] : ['track', s.item_id], {}, s.title)), el('small', {}, s.context_title),
+    el('div', {class: 't-row'}, recentCover(s), el('div', {}, el('strong', {}, link(s.item_type === 'episode' ? ['episode', s.item_id] : ['track', s.item_id], {}, s.title)), el('small', {}, s.context_title),
       el('div', {class: 'meta'}, (START[s.start_reason] || label(s.start_reason)) + ' · ' + s.speed + '× · ' + mmss(s.start_position_s) + ' → ' + mmss(s.end_position_s) + ', ' + (END[s.end_reason] || s.end_reason)),
       s.speaker_hint ? el('div', {class: 'meta hint', 'data-speaker-hint': s.speaker_hint}, 'Voice match: “' + s.speaker_hint + '” (a hint, not verified; recorded under ' + me.display_name + '’s account)') : null)),
     el('span', {class: 'tag'}, s.item_type === 'episode' ? 'Episode' : 'Song'));
@@ -1434,7 +1474,7 @@ function noticeRow(n) {
 const NOTICE_FILTERS = [['all', 'All', null], ['episodes', 'New episodes', 'episode_published'], ['playlists', 'Playlists', 'playlist_edited'], ['billing', 'Billing', 'payment_declined']];
 async function showNotifications(r) {
   const kind = NOTICE_FILTERS.find(x => x[0] === r?.args?.[0]) || NOTICE_FILTERS[0];
-  const [{notifications}, q, latest] = await Promise.all([call(T.notices, {id: me.member_id, limit: 100}), call(T.upnext, {id: me.member_id}),
+  const [{notifications, total}, q, latest] = await Promise.all([paged(T.notices, {id: me.member_id}, 'notifications', 100, 'notices'), call(T.upnext, {id: me.member_id}),
     Promise.all(side.follows.map(f => call(T.episodes, {show_id: f.show_id, limit: 4}).then(x => x.episodes, () => [])))]);
   const queued = queueIds(q), releases = latest.flat().sort(byTime('published_at')).slice(0, 6);
   const shown = kind[2] ? notifications.filter(n => n.kind === kind[2]) : notifications;
@@ -1447,7 +1487,8 @@ async function showNotifications(r) {
           el('small', {}, queued.includes(e.episode_id) ? el('span', {class: 'queued-mark', 'aria-label': 'In Up Next'}, '▸≡') : null, e.show_title)),
         el('span', {class: 'q-when'}, when(e.published_at, {time: false, year: false})), el('span', {class: 'q-when'}, mins(e.duration_s)), el('span'))))) : null,
     el('section', {class: 'section', 'data-section': 'notices'}, sectionHead(kind[0] === 'all' ? 'All notifications' : kind[1]),
-      shown.length ? el('div', {class: 'card'}, ...shown.map(noticeRow)) : empty('Nothing new yet', 'New episodes of the shows you follow, changes others make to your playlists and billing notices appear here.', 'notifications')));
+      shown.length ? el('div', {class: 'card'}, ...shown.map(noticeRow)) : empty('Nothing new yet', 'New episodes of the shows you follow, changes others make to your playlists and billing notices appear here.', 'notifications'),
+      showMore('notices', notifications.length, total, 'notifications')));
 }
 
 // ---------- Family plan: the plan, members and their filters, invitations; change plan with a preview ----------
@@ -1610,14 +1651,15 @@ let credits = null;
 const outside = (href, text, attrs = {}) => el('a', {href, target: '_blank', rel: 'noopener noreferrer external', class: 'outside-link', ...attrs}, text, el('span', {'aria-hidden': 'true'}, ' ↗'));
 async function showCredits() {
   if (!credits) credits = (await request('/img/credits.json')).pictures;
-  const KIND = {a: 'Album', r: 'Artist', s: 'Show'}, names = new Map([...Object.entries(pics.albums), ...Object.entries(pics.artists), ...Object.entries(pics.shows)].map(([id, e]) => [e[0], id]));
-  const rows = Object.entries(credits).sort(([x], [y]) => x < y ? -1 : 1);
+  const KIND = {r: 'Artist portrait', s: 'Show picture'};
+  const rows = Object.entries(credits).sort(([x, a], [y, b]) => x[0] !== y[0] ? (x < y ? 1 : -1) : String(a.person || a.subject || x).localeCompare(String(b.person || b.subject || y)));
   paint(el('h2', {class: 'page-title'}, 'Picture credits'),
-    el('p', {class: 'muted', 'data-note': 'picture-credits'}, 'Every picture is a resized photograph from Wikimedia Commons, used under its own licence. A picture only stands in for the kind of subject a title suggests: it does not show the album, artist or show itself. Pictures under CC BY-SA stay under that licence: anyone who reuses them must credit the author and share the result alike.'),
+    el('p', {class: 'muted', 'data-note': 'picture-credits'}, 'Every picture is a resized photograph from Wikimedia Commons, used under its own licence. An artist’s picture is a portrait of the artist; an album shows its artist’s portrait, because album covers are not free to reuse, and an artist with no free portrait shows initials. A show’s picture is a photograph chosen for it, never the publisher’s logo. Pictures under CC BY-SA stay under that licence: anyone who reuses them must credit the author and share the result alike.'),
+    el('p', {class: 'muted', 'data-note': 'catalogue-sources'}, 'Catalogue: artists, albums and songs from MusicBrainz, with artists’ facts from Wikidata (both CC0); episodes of NASA’s podcasts (public domain in the United States); and episodes of Hacker Public Radio (CC BY-SA 4.0), each credited to its host in its notes. Titles, dates and lengths are as the sources publish them.'),
     el('div', {class: 'card credit-list'}, ...rows.map(([key, c]) => el('article', {class: 'credit-row', 'data-credit-file': key},
       el('img', {class: 'credit-thumb', src: '/img/' + key, width: '64', height: '64', alt: (c.subject || 'Photograph') + ' (photograph)'}),
       el('div', {}, el('p', {}, outside(c.source_url, el('span', {'data-verbatim': ''}, c.title.replace(/\.\w+$/, '')), {'data-credit-source': ''})),
-        el('small', {}, KIND[key[0]] + ' picture · by ', el('span', {'data-verbatim': ''}, c.author), ' · ', c.license_url ? outside(c.license_url, c.license, {'data-credit-licence': ''}) : el('span', {'data-credit-licence-note': ''}, c.license + ' (no licence page: the licence is stated on the Commons file page linked above)'), ' · Source: Wikimedia Commons'))))));
+        el('small', {}, (KIND[key[0]] || 'Picture') + (c.person ? ' of ' + c.person : '') + ' · by ', el('span', {'data-verbatim': ''}, c.author), ' · ', c.license_url ? outside(c.license_url, c.license, {'data-credit-licence': ''}) : el('span', {'data-credit-licence-note': ''}, c.license + ' (no licence page: the licence is stated on the Commons file page linked above)'), ' · Source: Wikimedia Commons'))))));
 }
 
 const VIEWS = {home: showHome, search: showSearch, library: showLibrary, saved: showSaved, playlist: showPlaylist, 'playlist-new': () => showPlaylistForm(null),
@@ -1628,7 +1670,17 @@ const VIEWS = {home: showHome, search: showSearch, library: showLibrary, saved: 
 // data-renders counts completed renders and data-rendered names the route shown, so tests and assistive tools
 // can tell when a navigation or write has finished.
 let ticket = 0, renders = 0;
+// The browser tab names the page: an item page by its title (as Spotify's tab names the album or song), any other page
+// by its section.
+const TAB = {home: 'Home', search: 'Search', library: 'Your Library', upnext: 'Up Next', downloads: 'Downloads', history: 'History',
+  notifications: 'Notifications', family: 'Family plan', plan: 'Plans', credits: 'Picture credits', 'playlist-new': 'New playlist'};
+function tabTitle(r) {
+  const named = ['album', 'artist', 'track', 'show', 'episode', 'playlist', 'saved', 'member'].includes(r.view) ? page.querySelector('.hero h2, h2.page-title') : null;
+  const t = page.querySelector('[data-not-found]') ? 'Not found' : (named && named.textContent.trim()) || TAB[r.view] || TAB.home;
+  document.title = t + ' – Tidepool Audio';
+}
 function rendered() {
+  tabTitle(route());
   root.dataset.rendered = location.hash; root.dataset.renders = String(++renders);
   if (scrollNext) { scrollNext = false; window.scrollTo(0, 0); }
 }

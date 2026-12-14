@@ -51,7 +51,7 @@ module.exports = function downloadHistory({catalog: {episodes, tracks, albums, s
       const parts = [];
       if (f.auto_download_count > 0) {
         const newest = new Set(episodes.filter(x => x.show_id === e.show_id && ms(x.published_at) <= ms(at))
-          .sort((x, y) => ms(y.published_at) - ms(x.published_at) || y.number - x.number).slice(0, f.auto_download_count).map(x => x.episode_id));
+          .sort((x, y) => ms(y.published_at) - ms(x.published_at) || (y.number ?? 0) - (x.number ?? 0)).slice(0, f.auto_download_count).map(x => x.episode_id));
         for (const device of devs.filter(d => d.member_id === f.member_id && d.auto_download && d.storage_cap_bytes > 0 && ms(d.registered_at) <= ms(at))) {
           const release = downloads.filter(d => d.device_id === device.device_id && d.source === 'auto' && d.item_type === 'episode' && occupying(d, at) &&
             episode(d.item_id).show_id === e.show_id && !newest.has(d.item_id));

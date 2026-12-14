@@ -1,62 +1,153 @@
 #!/usr/bin/env node
 'use strict';
-// Checks Tidepool's photographs against the records and their credits: every album, artist and show has a JPEG in
-// gui/public/img/ (a/, r/, s/), every file has a credit with a Commons source page, a named author and an allowed
-// licence, no Commons picture is used twice, no two files are the same bytes, nothing else is in the folder, no drawn (SVG)
-// picture exists, every JPEG is small enough for the page, every picture has a reviewed description that is its alt
-// text, and no rejected picture is shipped. Exits 1 with the list of problems.
+// Checks Tidepool's pictures against the records, their credits and the rules they were screened by, and exits 1 with the
+// list of problems. Every show of the delivered seeds has a JPEG in gui/public/img/s/; every artist either has a portrait in
+// r/ with its index.json entry or no entry at all (the GUI then shows initials), never a broken one; an album has an entry
+// exactly when its artist has a portrait, and that entry is its artist's. Every file has a credit with a Commons source page,
+// a named author (never unknown or anonymous), an allowed licence and a collection date, and a portrait's credit names the
+// artist (`person`); no Commons file is used twice and no two files are the same bytes; only index.json, credits.json, r/ and
+// s/ are in the folder; a portrait is 256x256 and at most 60 KB, a show picture 480x480 and at most 120 KB; every picture has
+// a reviewed description (dev/pictures/descriptions.json) that is its credit's subject and, with " (photograph)", its alt
+// text, at most 70 characters, with digits only inside the artist's name, naming the artist, never "a member of" a band and
+// never one member of a group; no file refused on review (dev/pictures/rejected.json) is shipped; no SVG file exists anywhere
+// under gui/public/.
+// Every portrait is screened again from the Commons metadata kept in dev/pictures/screened.json, with the rules of
+// dev/pictures/screen.cjs: no frame of a video or screenshot; no description, credit, author, permission or category that
+// says PR, press, management, agency, promo, publicity, label, unidentified, unknown or anonymous (and no credit author in
+// credits.json that does); no publicity, label or agency file; not the artist's own upload or a self-portrait; no mascot; a
+// photograph, not artwork; and the field recorded as confirming the subject (descriptions.json `subject_confirmed_by`, the
+// same as the screening record's) does name the artist. The record must match credits.json (title, author, person). A
+// self-published portrait (an own-work upload by its author's account, no other photographer named) is shipped only when the
+// review recorded it as not a studio portrait (`studio_portrait: false`); a portrait recorded with third-party text in frame
+// (`third_party_text`) must have a crop in dev/pictures/crops.json that removes it; no file refused by title or Commons page
+// ID, and no artist refused as a whole (its Wikidata item is someone else), is shipped.
 // Usage: node dev/check-pictures.cjs   (from apps/tidepool)
 const fs = require('node:fs'), path = require('node:path'), crypto = require('node:crypto');
+const {frame, words, named, own, selfPublished, MASCOT, ALLOWED, FORBIDDEN, UNCLEAR, WORDS, PR, NOT_PHOTO, PROMO, PRESS_TITLE, AGENCY_CREDIT, LABEL, opening} = require('./pictures/screen.cjs');
 const pkg = path.resolve(__dirname, '..'), img = path.join(pkg, 'gui/public/img');
 const read = file => JSON.parse(fs.readFileSync(path.join(pkg, file), 'utf8'));
-const ALLOWED = /^(cc0\b|cc[- ]zero|public domain|pd\b|pd-|cc[- ]by(-sa)?[- ]\d)/i, FORBIDDEN = /\b(nc|nd|gfdl|fair use|non-?commercial|no derivatives)\b/i;
-const UNCLEAR = /^(es )?https?:|no machine-readable|unknown author|author unknown|assumed|see file history|see below/i;
-const MAX_BYTES = 400 * 1024;
+const LIMITS = {r: {size: 256, bytes: 60 * 1024}, s: {size: 480, bytes: 120 * 1024}};
 const problems = [];
-const index = read('gui/public/img/index.json'), credits = read('gui/public/img/credits.json').pictures;
-const wanted = new Map(), names = {a: 'albums', r: 'artists', s: 'shows'};
+const index = read('gui/public/img/index.json'), creditsFile = read('gui/public/img/credits.json'), credits = creditsFile.pictures;
+const described = read('dev/pictures/descriptions.json').titles, rejected = new Set(Object.keys(read('dev/pictures/rejected.json').titles));
+const crops = read('dev/pictures/crops.json').titles;
+const screened = read('dev/pictures/screened.json').pictures;
+const artists = new Map(), albums = new Map(), shows = new Map();
 for (const file of ['data/evaluation/seed.json', 'fixtures/minimal.json', 'examples/task-data/seed.json']) {
   const seed = read(file);
-  for (const a of seed.albums) wanted.set('a/' + a.album_id + '.jpg', a.album_id);
-  for (const a of seed.artists) wanted.set('r/' + a.artist_id + '.jpg', a.artist_id);
-  for (const s of seed.shows) wanted.set('s/' + s.show_id + '.jpg', s.show_id);
+  for (const a of seed.artists) if (!artists.has(a.artist_id)) artists.set(a.artist_id, a.name);
+  for (const a of seed.albums) if (!albums.has(a.album_id)) albums.set(a.album_id, a.artist_id);
+  for (const s of seed.shows) if (!shows.has(s.show_id)) shows.set(s.show_id, s.title);
 }
+const groups = new Set(read('data/real/music.json').artists.filter(a => a.group).map(a => (a.part ? 'art-' + a.part : 'art-' + a.mbid.slice(0, 8))));
+if (index.schema !== 'tidepool.pictures.v2') problems.push('index.json: schema is not tidepool.pictures.v2');
+if (creditsFile.schema !== 'tidepool.credits.v2' || !creditsFile.note) problems.push('credits.json: schema is not tidepool.credits.v2, or it has no note');
+for (const k of ['albums', 'artists', 'shows']) if (!index[k] || typeof index[k] !== 'object') problems.push('index.json: no ' + k + ' map');
+
+// What should be on disk: a show picture for every show, and a portrait for every artist index.json lists.
+const wanted = new Map();
+for (const id of shows.keys()) wanted.set('s/' + id + '.jpg', ['s', id]);
+for (const id of Object.keys(index.artists || {})) {
+  if (!artists.has(id)) problems.push('index.json: portrait for an artist no seed has: ' + id);
+  wanted.set('r/' + id + '.jpg', ['r', id]);
+}
+for (const id of Object.keys(index.shows || {})) if (!shows.has(id)) problems.push('index.json: picture for a show no seed has: ' + id);
+for (const [album, artist] of albums) {
+  const a = index.artists?.[artist], e = index.albums?.[album];
+  if (a && !(Array.isArray(e) && e.length === 2 && e[0] === a[0] && e[1] === a[1])) problems.push('index.json: album ' + album + ' does not show its artist\'s portrait');
+  if (!a && e) problems.push('index.json: album ' + album + ' has a picture but its artist ' + artist + ' has none');
+}
+for (const id of Object.keys(index.albums || {})) if (!albums.has(id)) problems.push('index.json: picture for an album no seed has: ' + id);
+
 const onDisk = new Set();
-for (const dir of fs.readdirSync(img, {withFileTypes: true})) {
-  if (dir.isDirectory()) { if (!names[dir.name]) problems.push('Unexpected folder ' + dir.name); else for (const f of fs.readdirSync(path.join(img, dir.name))) onDisk.add(dir.name + '/' + f); }
-  else if (!['index.json', 'credits.json'].includes(dir.name)) problems.push('Unexpected file ' + dir.name);
+for (const x of fs.readdirSync(img, {withFileTypes: true})) {
+  if (x.isDirectory()) { if (!LIMITS[x.name]) problems.push('Unexpected folder ' + x.name); else for (const f of fs.readdirSync(path.join(img, x.name))) onDisk.add(x.name + '/' + f); }
+  else if (!['index.json', 'credits.json'].includes(x.name)) problems.push('Unexpected file ' + x.name);
 }
 for (const f of wanted.keys()) if (!onDisk.has(f)) problems.push('Missing picture ' + f);
-const described = read('dev/pictures/descriptions.json').titles, rejected = new Set(Object.keys(read('dev/pictures/rejected.json').titles));
-const hashes = new Map(), pages = new Map();
-for (const f of onDisk) {
-  if (!wanted.has(f)) problems.push('Picture with no record: ' + f);
-  const buf = fs.readFileSync(path.join(img, f));
+const hashes = new Map(), pages = new Map(), titles = new Map();
+// A text that names a word the screen refuses (unknown, anonymous, PR, press, agency, ...).
+const refusedWord = value => PR.exec(value || '') || WORDS.exec(value || '');
+for (const f of [...onDisk].sort()) {
+  if (!wanted.has(f)) { problems.push('Picture with no index.json entry: ' + f); continue; }
+  const [kind, id] = wanted.get(f), limit = LIMITS[kind], buf = fs.readFileSync(path.join(img, f));
   if (!/\.jpg$/.test(f) || buf[0] !== 0xff || buf[1] !== 0xd8) problems.push('Not a JPEG: ' + f);
-  if (buf.length > MAX_BYTES) problems.push('Too large (' + buf.length + ' bytes): ' + f);
-  const h = crypto.createHash('sha256').update(buf).digest('hex');
-  if (hashes.has(h)) problems.push(f + ' and ' + hashes.get(h) + ' are the same picture under two Commons titles'); hashes.set(h, f);
+  if (buf.length > limit.bytes) problems.push('Too large (' + buf.length + ' bytes): ' + f);
+  // The JPEG's size, from its start-of-frame marker.
+  let w = 0, h = 0;
+  for (let i = 2; i + 9 < buf.length;) { if (buf[i] !== 0xff) { i++; continue; } const m = buf[i + 1]; if (m >= 0xc0 && m <= 0xcf && ![0xc4, 0xc8, 0xcc].includes(m)) { h = buf.readUInt16BE(i + 5); w = buf.readUInt16BE(i + 7); break; } i += 2 + buf.readUInt16BE(i + 2); }
+  if (w !== limit.size || h !== limit.size) problems.push('Not ' + limit.size + 'x' + limit.size + ' (' + w + 'x' + h + '): ' + f);
+  const hash = crypto.createHash('sha256').update(buf).digest('hex');
+  if (hashes.has(hash)) problems.push(f + ' and ' + hashes.get(hash) + ' are the same picture'); hashes.set(hash, f);
   const c = credits[f];
   if (!c) { problems.push('No credit for ' + f); continue; }
-  if (!/^https:\/\/commons\.wikimedia\.org\//.test(c.source_url || '')) problems.push('Credit without a Commons source page: ' + f);
-  if (!c.author || c.author === 'Unknown' && !/^(cc0|public domain|pd)/i.test(c.license) || !/^(cc0|public domain|pd)/i.test(c.license) && UNCLEAR.test(c.author)) problems.push('Credit without a named author: ' + f);
+  if (!/^https:\/\/commons\.wikimedia\.org\//.test(c.source_url || '') || c.from !== 'Wikimedia Commons') problems.push('Credit without a Commons source page: ' + f);
+  const bad = refusedWord(c.author);
+  if (!c.author || c.author === 'Unknown' || UNCLEAR.test(c.author) || bad) problems.push('Credit without a named author' + (bad ? ' (it says "' + bad[0] + '")' : '') + ': ' + f + ' (' + c.author + ')');
   if (!ALLOWED.test(c.license || '') || FORBIDDEN.test(c.license || '')) problems.push('Disallowed licence "' + c.license + '": ' + f);
-  if (!c.collected) problems.push('Credit without a collection date: ' + f);
-  if (pages.has(c.source_url)) problems.push(f + ' and ' + pages.get(c.source_url) + ' are the same Commons picture'); pages.set(c.source_url, f);
-  const d = described['File:' + c.title];
+  if (c.license_url && !/^https:\/\//.test(c.license_url)) problems.push('Licence link is not https: ' + f);
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(c.collected || '')) problems.push('Credit without a collection date: ' + f);
+  if (pages.has(c.source_url)) problems.push(f + ' and ' + pages.get(c.source_url) + ' are the same Commons page'); pages.set(c.source_url, f);
+  if (titles.has(c.title)) problems.push(f + ' and ' + titles.get(c.title) + ' are the same Commons file'); titles.set(c.title, f);
+  const person = kind === 'r' ? artists.get(id) : null;
+  if (kind === 'r' && c.person !== person) problems.push('The credit of ' + f + ' does not name its artist, ' + person);
+  if (kind === 's' && 'person' in c) problems.push('A show picture names a person: ' + f);
+  const d = described['File:' + c.title]?.description;
   if (!d) problems.push('No reviewed description: ' + f);
-  else if (c.subject !== d) problems.push('Credit and reviewed description differ: ' + f);
-  if (d && (d.length > 70 || /\d/.test(d))) problems.push('Description not plain (long, or with digits): ' + f);
-  if (rejected.has('File:' + c.title)) problems.push('Rejected picture still shipped: ' + f);
-  const [kind] = f.split('/'), entry = index[names[kind]]?.[wanted.get(f)];
+  else {
+    if (c.subject !== d) problems.push('Credit and reviewed description differ: ' + f);
+    if (d.length > 70 || /\d/.test(person ? d.split(person).join('') : d)) problems.push('Description not plain (long, or with digits outside the artist\'s name): ' + f);
+    if (person && !d.includes(person)) problems.push('The description of ' + f + ' does not name its artist, ' + person);
+    // A band is shown as a band: never one member of it.
+    if (/^A member of\b/i.test(d) || groups.has(id) && /\b(singer|guitarist|drummer|bassist|keyboardist|frontman|frontwoman|member)\b/i.test(d)) problems.push('The description of ' + f + ' shows one member of a band: ' + d);
+  }
+  if (rejected.has('File:' + c.title) || rejected.has('pageid:' + (/\/page\/(\d+)$/.exec(c.source_url || '') || [])[1])) problems.push('Rejected picture still shipped: ' + f);
+  const entry = (kind === 'r' ? index.artists : index.shows)?.[id];
   if (!entry || entry[0] !== f || entry[1] !== d + ' (photograph)') problems.push('index.json: wrong entry for ' + f);
+  if (kind !== 'r') continue;
+
+  // The portrait screened again from its Commons metadata.
+  const s = screened[f];
+  if (!s) { problems.push('No screening record for ' + f); continue; }
+  if (s.title !== 'File:' + c.title || s.artist_id !== id || s.person !== person || s.author !== c.author) problems.push('The screening record of ' + f + ' does not match its credit (title, artist or author)');
+  if (!Array.isArray(s.names) || !s.names.includes(person)) problems.push('The screening record of ' + f + ' does not list the artist\'s seed name');
+  const i = {title: s.title, description: s.description || '', credit: s.credit || '', artist: s.author_field || '', author: s.author || '', uploader: s.uploader, permission: s.permission || '',
+    allCategories: s.categories || []};
+  const names = s.names || [];
+  const scans = [['a frame of a video or a screenshot', frame(i)], ['PR, press, label, agency, promotion or unknown author', words(i)], ['the artist\'s own upload or a self-portrait', own(i, names)]];
+  for (const [what, why] of scans) if (why) problems.push(f + ' is ' + what + ': ' + why);
+  if (Object.values(s.scan || {}).some(Boolean) || !s.scan) problems.push('The screening record of ' + f + ' does not show every screen passed');
+  if (PROMO.test(i.title) || PRESS_TITLE.test(i.title) || PROMO.test(opening(i)) || PROMO.test(i.credit) || AGENCY_CREDIT.test(i.credit) || LABEL.test(i.author)) problems.push(f + ' is a publicity, label or agency file');
+  if ([i.title, i.description, ...i.allCategories].some(x => MASCOT.test(x))) problems.push(f + ' shows a mascot or logo character');
+  if (NOT_PHOTO.test(i.title.replace(/^File:/, '')) || NOT_PHOTO.test(opening(i))) problems.push(f + ' is not a photograph');
+  // A self-published portrait stays only when the review recorded that it is not a studio portrait; third-party text
+  // recorded in frame must be cropped out.
+  const own_ = selfPublished(i);
+  if (own_ && described[s.title]?.studio_portrait !== false) problems.push(f + ' is ' + own_ + ', and no review recorded it as not a studio portrait');
+  if (described[s.title]?.third_party_text && typeof crops[s.title] !== 'object') problems.push(f + ' has third-party text in frame and no crop that removes it');
+  // The subject: the recorded field must name the artist.
+  const by = described[s.title]?.subject_confirmed_by;
+  if (!by || by !== s.subject_confirmed_by) problems.push('No subject confirmation for ' + f + ' in descriptions.json, or it differs from the screening record');
+  else {
+    const [field, ...rest] = by.split(': '), value = rest.join(': ');
+    const holds = field === 'title' ? names.includes(value) && named(i.title.replace(/^File:/, '').replace(/\.\w+$/, ''), [value])
+      : field === 'category' ? i.allCategories.includes('Category:' + value) && named(value, names)
+        : field === 'description' ? names.includes(value) && named(i.description, [value]) : false;
+    if (!holds) problems.push('The subject confirmation of ' + f + ' does not hold: ' + by);
+  }
 }
 for (const f of Object.keys(credits)) if (!onDisk.has(f)) problems.push('Credit for a missing file: ' + f);
-for (const k of Object.values(names)) if (Object.keys(index[k] || {}).length !== [...wanted.keys()].filter(f => names[f[0]] === k).length) problems.push('index.json lists a different number of ' + k);
-const svgs = [];
-(function walk(d) { for (const x of fs.readdirSync(d, {withFileTypes: true})) x.isDirectory() ? walk(path.join(d, x.name)) : /\.svg$/i.test(x.name) && svgs.push(path.relative(pkg, path.join(d, x.name))); })(path.join(pkg, 'gui/public'));
-for (const s of svgs) problems.push('Drawn (SVG) file: ' + s);
+// An artist refused on review (its Wikidata item is someone else) has no portrait.
+for (const k of rejected) if (k.startsWith('artist:') && index.artists?.[k.slice(7)]) problems.push('Artist refused on review has a portrait: ' + k.slice(7));
+for (const f of Object.keys(screened)) if (!credits[f] || !f.startsWith('r/')) problems.push('Screening record for a picture not shipped: ' + f);
+(function walk(d) {
+  for (const x of fs.readdirSync(d, {withFileTypes: true})) {
+    const full = path.join(d, x.name);
+    if (x.isDirectory()) walk(full); else if (/\.svg$/i.test(x.name)) problems.push('Drawn (SVG) file: ' + path.relative(pkg, full));
+  }
+})(path.join(pkg, 'gui/public'));
 
 if (problems.length) { console.error(problems.length + ' problems:\n' + problems.slice(0, 60).join('\n')); process.exit(1); }
-const bytes = [...onDisk].reduce((s, f) => s + fs.statSync(path.join(img, f)).size, 0);
-console.log('ok: ' + onDisk.size + ' photographs (' + bytes + ' bytes) for ' + [...wanted.keys()].filter(f => f[0] === 'a').length + ' albums, ' + [...wanted.keys()].filter(f => f[0] === 'r').length + ' artists and ' + [...wanted.keys()].filter(f => f[0] === 's').length + ' shows, each with an allowed licence, a named author, its own Commons page and a reviewed description; no drawn pictures');
+const sum = kind => [...onDisk].filter(f => f[0] === kind).reduce((s, f) => s + fs.statSync(path.join(img, f)).size, 0);
+console.log('ok: ' + Object.keys(index.artists).length + ' of ' + artists.size + ' artists have a portrait (' + sum('r') + ' bytes; the rest show initials), ' + Object.keys(index.albums).length + ' of '
+  + albums.size + ' albums show their artist\'s, and all ' + shows.size + ' shows have a photograph (' + sum('s') + ' bytes); every portrait screened again from its Commons record (no video frame, no PR, press, label, agency, promotion or unknown author, not its own upload, no mascot, no self-published studio portrait, third-party text cropped out) with its subject confirmed by Commons; each with an allowed licence, a named author, its own Commons page and a reviewed description; no drawn pictures');

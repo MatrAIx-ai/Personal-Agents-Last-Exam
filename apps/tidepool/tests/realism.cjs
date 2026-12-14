@@ -8,6 +8,10 @@
 //   node tests/realism.cjs [seed.json] [--json]      prints the measures and problems; exits 1 on any problem
 const fs = require('node:fs'), path = require('node:path');
 const checks = require('./history-checks.cjs');
+// Since 2026-12-14 the catalogue is real: every track is a MusicBrainz recording, and these shows' episodes come from public
+// feeds (NASA's three podcasts and Hacker Public Radio). Their titles, release times and gaps are the sources' own, so the
+// written-text and release-time rules check the synthetic shows only; track-title figures are still printed but set no limit.
+const REAL_SHOWS = new Set(['show-fieldnotes', 'show-harborhours', 'show-lanternledger', 'show-staticsignal']);
 
 const TZ = 'America/Los_Angeles';
 const fmt = new Intl.DateTimeFormat('en-US', {timeZone: TZ, hourCycle: 'h23', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', second: '2-digit'});
@@ -53,8 +57,8 @@ function measure(seed) {
     distinct_first_words: firstWords.size, most_titles_per_first_word: most(firstWords), most_titles_per_word: most(perWord),
     top_words: top(perWord).slice(0, 6).map(([w, n]) => w + ' ' + n)};
 
-  // Episode notes.
-  const eps = seed.episodes;
+  // Episode notes: the synthetic shows' written notes.
+  const eps = seed.episodes.filter(e => !REAL_SHOWS.has(e.show_id));
   const notes = eps.map(e => e.notes);
   const openings = counts(notes.map(n => opening(n)));
   const sentenceUse = counts(notes.flatMap(n => [...new Set(sentences(n))]));
@@ -68,7 +72,7 @@ function measure(seed) {
     for (const g of grams) gramDocs.set(g, (gramDocs.get(g) || 0) + 1);
   }
   const frames = {};
-  for (const s of seed.shows) {
+  for (const s of seed.shows.filter(x => !REAL_SHOWS.has(x.show_id))) {
     const mine = eps.filter(e => e.show_id === s.show_id), c = counts(mine.flatMap(e => [...new Set(sentences(e.notes).map(frame))]));
     const [f, n] = top(c)[0] || ['', 0];
     frames[s.show_id.slice(5)] = {episodes: mine.length, most_common_frame: f, uses: n};
@@ -88,7 +92,7 @@ function measure(seed) {
 
   // Release times and gaps, per show, in the family's calendar (America/Los_Angeles).
   const releases = {};
-  for (const s of seed.shows) {
+  for (const s of seed.shows.filter(x => !REAL_SHOWS.has(x.show_id))) {
     const mine = eps.filter(e => e.show_id === s.show_id).sort((a, b) => ms(a.published_at) - ms(b.published_at));
     const times = mine.map(e => local(e.published_at)), dates = times.map(t => t.date);
     const gaps = dates.slice(1).map((d, i) => daysBetween(dates[i], d));
@@ -121,15 +125,19 @@ function measure(seed) {
   return {tracks, episodes, release, charges, downloads, playlists, overlaps: checks.overlaps(seed)};
 }
 
-function check(seed, clock) {
+function check(seed, clock, opts = {}) {
   const problems = [], add = (rule, detail) => problems.push({rule, detail});
   const m = measure(seed);
 
-  // 1. Track titles: written one by one, of varied length, with no word shared by more than three titles.
-  if (m.tracks.distinct_titles !== seed.tracks.filter(t => !seed.tracks.some(x => x.clean_version_id === t.track_id)).length) add('track titles', 'titles repeat across different tracks');
-  const lengths = Object.keys(m.tracks.word_count_histogram).length, modal = Math.max(...Object.values(m.tracks.word_count_histogram));
-  if (lengths < 5 || modal > m.tracks.distinct_titles * 0.4) add('track title length', 'word counts ' + JSON.stringify(m.tracks.word_count_histogram));
-  if (m.tracks.most_titles_per_word > 3) add('track title words', 'a word in ' + m.tracks.most_titles_per_word + ' titles: ' + m.tracks.top_words.join(', '));
+  // 1. Track titles: MusicBrainz's since 2026-12-14 (see REAL_SHOWS above), so no written titles are left to check; the
+  // figures stay in measure(). The rules that held the invented titles to written variety are kept here for a seed whose
+  // catalogue is written (pass {writtenTitles: true}).
+  if (opts.writtenTitles) {
+    if (m.tracks.distinct_titles !== seed.tracks.filter(t => !seed.tracks.some(x => x.clean_version_id === t.track_id)).length) add('track titles', 'titles repeat across different tracks');
+    const lengths = Object.keys(m.tracks.word_count_histogram).length, modal = Math.max(...Object.values(m.tracks.word_count_histogram));
+    if (lengths < 5 || modal > m.tracks.distinct_titles * 0.4) add('track title length', 'word counts ' + JSON.stringify(m.tracks.word_count_histogram));
+    if (m.tracks.most_titles_per_word > 3) add('track title words', 'a word in ' + m.tracks.most_titles_per_word + ' titles: ' + m.tracks.top_words.join(', '));
+  }
 
   // 2. Episode notes: written per episode, without the show summary, "This episode:" or a shared sentence frame.
   if (m.episodes.this_episode) add('episode notes', m.episodes.this_episode + ' notes say "This episode:"');
@@ -141,7 +149,9 @@ function check(seed, clock) {
     if (f.uses > Math.max(3, f.episodes * 0.15)) add('episode sentence frame', show + ': "' + f.most_common_frame + '…" in ' + f.uses + ' of ' + f.episodes);
   }
   // Guests: a growing pool, a recurring guest introduced in different ways.
-  if (m.episodes.guests < 60) add('guest pool', m.episodes.guests + ' guests');
+  // At least one distinct guest per five written episodes (60 for the 335 the reviewer counted; Field Notes and its
+  // naturalists are a real show since 2026-12-14, so the four synthetic shows hold the written notes).
+  if (m.episodes.guests < Math.ceil(m.episodes.episodes / 5)) add('guest pool', m.episodes.guests + ' guests in ' + m.episodes.episodes + ' episodes');
   if (m.episodes.most_repeated_guest_and_role > 2) add('guest roles', m.episodes.top_guest_and_role);
   if (m.episodes.recurring_guests_with_one_role.length) add('guest roles', 'always the same role: ' + m.episodes.recurring_guests_with_one_role.join(', '));
 

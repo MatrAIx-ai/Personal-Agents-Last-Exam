@@ -69,7 +69,7 @@ function publish(ctx, data, event) {
     if (m.status !== 'active') continue;
     const parts = [];
     if (follow.auto_download_count > 0) {
-      const newest = new Set(c.episodesOf(data, p.show_id).sort((x, y) => instant(y.published_at) - instant(x.published_at) || y.number - x.number)
+      const newest = new Set(c.episodesOf(data, p.show_id).sort((x, y) => instant(y.published_at) - instant(x.published_at) || (y.number ?? 0) - (x.number ?? 0))
         .slice(0, follow.auto_download_count).map(e => e.episode_id));
       for (const device of data.devices.filter(d => d.member_id === m.member_id && d.auto_download && a.offlineCapable(d))) {
         if (billing.graceExpired(data, now)) {parts.push('not downloaded to ' + device.name + ' (payment due)'); outcomes.push({device_id: device.device_id, outcome: 'payment_due'}); continue;}

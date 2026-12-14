@@ -12,11 +12,15 @@ the skill's unmodified scripts from skills/env/skills/gui-layout-compare/scripts
 at 1360x900, the viewport of the GUI evidence. It writes the JSON shape of layout_facts.py: each pair's facts, or a
 measurement_error, and the path of its picture relative to OUT.json.
 
-ref: the 13 original pages, all saved by hand as MHTML (DIR/<NAME>.mhtml, or DIR/<FILES[NAME]>.mhtml, "Save as, Webpage, Single File"; Spotify's
+ref: the 14 original pages, all saved by hand as MHTML (DIR/<NAME>.mhtml, or DIR/<FILES[NAME]>.mhtml, "Save as, Webpage, Single File"; Spotify's
 and Pocket Casts' signed-in pages and the public Apple Podcasts pages). The MHTML files stay
 outside the repository. A page is named by its file name only. Before measuring, the script removes what is not the
 page, and records each removal and what it changed in OUT.cleaning.json:
-  - the cookie-consent bar of pocketcasts.com ("As an open source company, we take your privacy seriously ...").
+  - the cookie-consent bar of pocketcasts.com ("As an open source company, we take your privacy seriously ...");
+  - plans only (Spotify Premium, saved at https://www.spotify.com/us/premium/#plans): the page's sections above its plan
+    chooser (the element with id "plans"), so that the plan cards, which sit about 13,000 px down the marketing page, are
+    in the first 2,400 px the skill measures. The site's top bar stays. This is an edit of the reference, recorded with
+    what it changed; Tidepool's #/plan page is not changed for it.
 After measuring and before the picture, the script blurs, in the picture only (so no fact and no score changes):
   - every third-party photo and piece of artwork: <img>, <picture>, <video>, <canvas>, <iframe>, and each element with
     a background image (covers, artist photographs, show art, the Pocket Casts account's photograph);
@@ -25,7 +29,7 @@ After measuring and before the picture, the script blurs, in the picture only (s
     contains the name (Spotify's library entry "Playlist . <name>", the playlist's owner, the account button) and the
     account button itself (Spotify's user widget).
 After the blur, personalised areas are covered with an opaque flat box (COVER below): Spotify's Your Library sidebar, the
-account buttons, the Home shelves made for the account, follow and save state, the plan, account and billing groups of
+account buttons (also the profile button of spotify.com's own site, which the signed-in Premium page shows), the Home shelves made for the account, follow and save state, the plan, account and billing groups of
 Spotify's account overview, and Pocket Casts' followed shows, queue, new episodes and player bar.
 Apple Podcasts, signed in (the Library page): each followed show's tile and the account's name and picture are covered.
 App pictures are Commons photographs and are not blurred.
@@ -49,25 +53,38 @@ PAGES = [
     ("album", "https://open.spotify.com/album/<an album>", "#/album/alb-saltline-1"),
     ("artist", "https://open.spotify.com/artist/<an artist>", "#/artist/art-saltline"),
     ("track", "https://open.spotify.com/track/<a track>", "#/track/tr-saltline-01"),
-    ("search-all", "https://open.spotify.com/search/harbor", "#/search/harbor"),
+    ("search-all", "https://open.spotify.com/search/harbor", "#/search/HAIM"),
     ("search-shows", "https://open.spotify.com/search/harbor/podcastAndEpisodes", "#/search/a/podcasts"),
     ("show", "https://podcasts.apple.com/us/podcast/the-daily/id1200361736", "#/show/show-fieldnotes"),
     ("episode", "https://podcasts.apple.com/us/podcast/topic-287-safe-travels-in-disney/id1503198324?i=1000737577929", "#/episode/ep-fieldnotes-112"),
     ("upnext", "https://pocketcasts.com/podcast/99-invisible/<account id>", "#/upnext"),
-    ("podcasts", "https://pocketcasts.com/podcasts", "#/library/podcasts"),
+    ("podcasts", "https://podcasts.apple.com/us/library/shows", "#/library/podcasts"),
     ("new-releases", "https://pocketcasts.com/new-releases", "#/notifications"),
-    ("plan", "https://www.spotify.com/us/account/overview/", "#/family"),
+    ("plan", "https://www.spotify.com/us/family/", "#/family"),
+    ("plans", "https://www.spotify.com/us/premium/#plans", "#/plan"),
 ]
-# "plans" (Spotify Premium, https://www.spotify.com/us/premium/, against #/plan) is not measured: N/A, see ../README.md.
-# Its plan cards sit about 13,200 px down a 15,300 px marketing page, outside the first 2,400 px the skill measures, and
-# the top of the page is a hero. So it has no entry here, in reference.json or in candidate.json.
 # The saved file of a pair, when it is not <pair>.mhtml (the contributor's replacement captures of 2026-12-06).
-FILES = {"playlist": "playlist-new", "podcasts": "podcasts-apple-library", "plan": "plan-family"}
+FILES = {"playlist": "playlist-new", "podcasts": "podcasts-apple-library", "plan": "plan-family", "plans": "plans-a"}
 # The account holder's name, as it appears in the saved pages (given on the command line of the capture, not stored here).
 NAME = re.compile(os.environ.get("PRIVATE_NAME_RE", r"(?!)"), re.I)
 
-CLEAN = r"""() => {
+CLEAN = r"""(name) => {
   const removed = {};
+  // plans: keep the site's top bar (outside <main>) and the plan chooser; inside <main>, remove everything laid out before
+  // the chooser (the hero and the feature sections). A background laid over the chooser's section (absolutely
+  // positioned) stays, since it does not move the chooser.
+  const chooser = name === 'plans' && document.getElementById('plans');
+  const main = chooser && chooser.closest('main');
+  if (chooser && main) {
+    for (let n = chooser; n && n !== main; n = n.parentElement) {
+      for (const sib of [...n.parentElement.children]) {
+        if (sib === n) break;
+        if (/^(SCRIPT|STYLE|LINK|META)$/.test(sib.tagName) || /^(absolute|fixed)$/.test(getComputedStyle(sib).position)) continue;
+        sib.remove(); removed['section above the plan chooser'] = (removed['section above the plan chooser'] || 0) + 1;
+      }
+    }
+    window.scrollTo(0, 0);
+  }
   for (const n of [...document.querySelectorAll('div, section, aside')]) {
     if (n.isConnected && /As an open source company, we take your privacy seriously/.test(n.textContent || '') && n.textContent.length < 900) {
       n.remove(); removed['cookie-consent bar'] = (removed['cookie-consent bar'] || 0) + 1; break;
@@ -135,6 +152,8 @@ COVER = r"""() => {
   // Spotify's player: the Your Library sidebar and its entries, the account button, the shelves made for the account.
   for (const n of document.querySelectorAll('#Desktop_LeftSidebar_Id, [data-testid="left-sidebar"]')) cover(n, 'Your Library sidebar');
   for (const n of document.querySelectorAll('[data-testid="user-widget-link"]')) cover(n, 'account button', true);
+  // spotify.com's own site (the Premium page), signed in: its profile button.
+  for (const n of document.querySelectorAll('button[aria-controls="profileMenu"]')) cover(n, 'account button', true);
   for (const s of document.querySelectorAll('[data-testid="component-shelf"]')) {
     const h = s.querySelector('h1, h2, h3, [role="heading"]');
     if (h && PERSONAL.test(h.textContent)) cover(s, 'shelf made for the account');
@@ -201,7 +220,7 @@ async def main(side, out, shots, source=None, mhtml=None, only=None):
                     if CHALLENGE.search(seen):
                         raise RuntimeError("the page is a bot check or queue, not the page itself")
                     raw = await page.evaluate(FACTS)
-                    removed = await page.evaluate(CLEAN)
+                    removed = await page.evaluate(CLEAN, name)
                     await page.wait_for_timeout(500)
                     facts = await page.evaluate(FACTS)
                     facts["url"] = name + ".mhtml"  # a saved page is named by its file name only

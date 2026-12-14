@@ -69,13 +69,20 @@ async function main() {
       const next = seed.episodes.filter(e => Date.parse(e.published_at) > now).sort((a, b) => Date.parse(a.published_at) - Date.parse(b.published_at))[0];
       if (next) ok(label + ': the next episode (' + next.episode_id + ') is not_found until its time', (await agent.call('tidepool.catalog.get_item', {item_id: next.episode_id})).status === 'not_found');
       // Albums exist from the start of their release day in the billing anchor's offset (-08:00 here).
-      let albums = 0;
-      for (const album of seed.albums) {
+      // Albums: the catalogue holds about 950, so a deterministic sample is asked through the tools at each clock: every
+      // album released within 31 days of the clock (either side), the ten parts' albums, and every 25th album of the
+      // seed. Each must be visible exactly when its release day has begun. The whole catalogue is checked above (Core
+      // stores every delivered record), and albums_released_by_clock is the seed's own count for the clock, not an observation.
+      const near = a => Math.abs(Date.parse(a.released + 'T00:00:00-08:00') - now) <= 31 * 86400000;
+      const sampled = seed.albums.filter((a, i) => near(a) || /^alb-[a-z]+-\d$/.test(a.album_id) || i % 25 === 0);
+      let sampledVisible = 0;
+      for (const album of sampled) {
         const found = (await agent.call('tidepool.catalog.get_item', {item_id: album.album_id})).status !== 'not_found';
         ok(label + ': ' + album.album_id + (found ? ' is visible' : ' is not_found') + ' (released ' + album.released + ')',
           found === Date.parse(album.released + 'T00:00:00-08:00') <= now);
-        albums += found ? 1 : 0;
+        sampledVisible += found ? 1 : 0;
       }
+      const releasedByClock = seed.albums.filter(a => Date.parse(a.released + 'T00:00:00-08:00') <= now).length;
       const history = await agent.call('tidepool.history.list', {id, limit: 1});
       ok(label + ': history counts only sessions recorded by the clock', history.total === shown(seed.sessions.filter(s => s.member_id === id).map(s => s.ended_at)));
       const byYear = {};
@@ -88,7 +95,7 @@ async function main() {
       const sample = byShow['Kettle Theory'].newest && (await agent.call('tidepool.catalog.get_item', {item_id: byShow['Kettle Theory'].newest.episode_id})).item;
       const last = history.sessions[0];
       stages.push({label, clock: at, plan: family.plan.plan_id, members: family.members.map(m => m.display_name), invoice: family.billing.current_invoice,
-        visible_episodes: episodes, visible_albums: albums, episodes_by_show: byShow, priya_sessions: history.total, priya_sessions_by_year: byYear, notifications: notices.length,
+        visible_episodes: episodes, albums_released_by_clock: releasedByClock, albums_sampled: sampled.length, albums_sampled_visible: sampledVisible, episodes_by_show: byShow, priya_sessions: history.total, priya_sessions_by_year: byYear, notifications: notices.length,
         devices: devices.map(d => ({device_id: d.device_id, last_checkin_at: d.last_checkin_at})),
         latest_session: last ? {session_id: last.session_id, device: last.device_name, title: last.title, show: last.context_title, started_at: last.started_at, end_reason: last.end_reason} : null,
         sample_episode: sample ? {episode_id: sample.episode_id, title: sample.title, published_at: sample.published_at, notes: sample.notes} : null});

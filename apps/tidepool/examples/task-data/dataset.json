@@ -2,15 +2,71 @@
   "schema_version": "pale.dataset.v1",
   "dataset_id": "tidepool-family-listening-leila",
   "version": "1.0.0",
-  "description": "Synthetic music and podcast catalog written by hand (the package catalog) and a one-member account, Leila Haddad, with listening history, follows, downloads, notices and billing from Jan. 15 to Nov. 24, 2026, drawn by dev/build-fixtures.cjs from a seeded random stream, and a declined November payment. Not a benchmark task.",
+  "description": "The package catalogue (real music from MusicBrainz, three real NASA podcasts, Hacker Public Radio and four synthetic shows) and a one-member account, Leila Haddad, with listening history, follows, downloads, notices and billing from Jan. 15 to Nov. 24, 2026, drawn by dev/build-fixtures.cjs from a seeded random stream, and a declined November payment. Not a benchmark task.",
   "record_source_ids": [
+    "musicbrainz",
+    "wikidata",
+    "nasa-podcasts",
+    "hacker-public-radio",
     "authored"
   ],
   "sources": [
     {
+      "source_id": "musicbrainz",
+      "kind": "collected",
+      "description": "Artists, release groups (albums, EPs and singles) and their tracks: title, first release date, the standard release's track list, recording lengths, and recordings MusicBrainz marks explicit or clean or pairs with a clean twin release. Taken for the 27 artists sampled for the 2026-12-14 census (10 of them play the approved proposal's artist parts), each one's latest studio album before 2025, and a monthly top-up of notable 2025-26 release groups (dev/import-real-catalog.cjs, which records the selection rules). data/real/music.json keeps every record with its MusicBrainz ID. MusicBrainz core data is CC0 (https://musicbrainz.org/doc/About/Data_License, read 2026-12-14). Each release keeps MusicBrainz's artist credit as it reads (its release group's, and a track's own where that differs), and its artist is the first one credited.",
+      "uri": "https://musicbrainz.org/doc/About/Data_License",
+      "license": "CC0 1.0",
+      "usage": "permitted",
+      "collection": {
+        "method": "MusicBrainz web service (ws/2, JSON) at most one request every 2.2 s, then dev/import-real-catalog.cjs",
+        "collected_at": "2026-12-14T12:25:00Z"
+      },
+      "generation": null
+    },
+    {
+      "source_id": "wikidata",
+      "kind": "collected",
+      "description": "For each artist: the Wikidata item matched by MusicBrainz artist ID (P434), its genres (P136), country (P495 or P27), whether it is a musical group, its Wikipedia sitelink count (used to rank the monthly top-up) and its Commons image (P18). Each artist's bio is its Wikidata English description, kept whole where the first sentence of the artist's English Wikipedia article names the same origin, without its opening nationality where the article names another, and replaced by what MusicBrainz states where there is none or it is not about music (English Wikipedia is read for that check only; none of its text is stored). Wikidata's structured data is CC0 (https://www.wikidata.org/wiki/Wikidata:Licensing, read 2026-12-14).",
+      "uri": "https://www.wikidata.org/wiki/Wikidata:Licensing",
+      "license": "CC0 1.0",
+      "usage": "permitted",
+      "collection": {
+        "method": "Wikidata Query Service (SPARQL) and the Wikidata API (wbgetentities, English descriptions), with the English Wikipedia API for the description check, one request per second, then dev/import-real-catalog.cjs",
+        "collected_at": "2026-12-14T12:25:00Z"
+      },
+      "generation": null
+    },
+    {
+      "source_id": "nasa-podcasts",
+      "kind": "collected",
+      "description": "Three NASA podcast feeds and their episodes from 2025-01-01 to 2026-12-31: \"Houston We Have a Podcast\", \"NASA's Curious Universe\" and \"Small Steps, Giant Leaps\" (its 2026 episodes; \"Houston We Have a Podcast\" to episode 446). Each plays a show part of the approved proposal (the README's \"Parts played by real records\"). Facts only: title, publication time, duration, episode number and explicit flag (the feeds give no file sizes, so an episode's size is derived at 16,000 bytes a second). NASA's Media Usage Guidelines say NASA audio is generally not subject to copyright in the United States (https://www.nasa.gov/nasa-brand-center/images-and-media/, read 2026-12-14); the NASA insignia is not used.",
+      "uri": "https://www.nasa.gov/nasa-brand-center/images-and-media/",
+      "license": "Public domain in the United States (works of the US Government)",
+      "usage": "permitted",
+      "collection": {
+        "method": "Public RSS feeds at www.nasa.gov/feeds/podcasts/, one request per second, then dev/import-real-catalog.cjs",
+        "collected_at": "2026-12-14T12:25:00Z"
+      },
+      "generation": null
+    },
+    {
+      "source_id": "hacker-public-radio",
+      "kind": "collected",
+      "description": "Hacker Public Radio's full feed and every episode it lists from 2025-01-01 to 2026-12-31 (it plays a show part of the approved proposal): title, publication time, file size, episode number, explicit flag and the host's name (the CC BY-SA credit, shown in the episode's notes line), with each duration read from the episode's own page. Contact details are not stored: the feed's author field carries an obfuscated address, and only the host's name is kept. Its shows are released under CC BY-SA 4.0 (https://hackerpublicradio.org/about.html, read 2026-12-14).",
+      "uri": "https://hackerpublicradio.org/about.html",
+      "license": "CC BY-SA 4.0",
+      "usage": "permitted",
+      "collection": {
+        "method": "Public RSS feed (hpr_total_ogg_rss.php) and episode pages, one request per second, then dev/import-real-catalog.cjs",
+        "collected_at": "2026-12-14T12:25:00Z"
+      },
+      "generation": null
+    },
+    {
       "source_id": "authored",
       "kind": "synthetic",
-      "description": "Original fictional records written for this package by @byshail: the catalog by hand, the families' history by dev/build-fixtures.cjs from seeded random streams. All artists, albums, tracks, shows, episodes, people, devices and prices are invented; no external catalogs, recordings, show notes or listening data were collected, translated or adapted.",
+      "description": "Records written for this package by @byshail: the families' history (members, devices, sessions, progress, plays, follows, Up Next, downloads, saves, playlists, notices, invitations and billing), drawn by dev/build-fixtures.cjs from seeded random streams around each member's routines; Tidepool's own three plans; and the four shows that no public-domain or CC BY / CC BY-SA feed can play (Kettle Theory, Overtime Almanac, Bedtime Bramble and Loud Library), with their episodes' titles, notes and chapters written by hand (dev/catalog-text.cjs). Members, devices and people are invented. Artists, albums, tracks and the other shows are real (sources musicbrainz, wikidata, nasa-podcasts, hacker-public-radio).",
       "uri": null,
       "license": "MIT",
       "usage": "permitted",
@@ -40,7 +96,7 @@
     "The second family (examples/task-data) reuses the same catalog with its own member, history and billing, drawn the same way."
   ],
   "expected_counts": {
-    "records": 321,
+    "records": 685,
     "assets": 0
   },
   "quality_policy": {

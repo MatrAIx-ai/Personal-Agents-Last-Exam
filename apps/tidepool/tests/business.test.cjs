@@ -49,9 +49,10 @@ function consistent(f, id) {
 
 // ---------------------------------------------------------------- fixtures and seed rules
 test('fixtures: scale, consistency with listening history, clean versions and size', () => {
-  assert.equal(minimal.tracks.length, 120); assert.equal(minimal.albums.length, 15); assert.equal(minimal.artists.length, 10);
-  assert.equal(minimal.shows.length, 8); assert.equal(minimal.episodes.length, 150);
-  assert.equal(minimal.tracks.filter(t => t.clean_version_id).length, 12);
+  // The real catalogue's ten part artists (16 albums from MusicBrainz) and eight shows (three NASA podcasts and Hacker Public Radio, four synthetic).
+  assert.equal(minimal.tracks.length, 260); assert.equal(minimal.albums.length, 16); assert.equal(minimal.artists.length, 10);
+  assert.equal(minimal.shows.length, 8); assert.equal(minimal.episodes.length, 373);
+  assert.equal(minimal.tracks.filter(t => t.clean_version_id).length, 62);
   assert.ok(minimal.sessions.length >= 400 && minimal.sessions.length <= 700, minimal.sessions.length + ' sessions');
   assert.equal(minimal.members.length, 4); assert.equal(minimal.devices.length, 7);
   for (const m of minimal.members) assert.ok(minimal.sessions.some(s => s.member_id === m.member_id), m.member_id + ' has listening history');
@@ -85,6 +86,50 @@ test('fixtures: scale, consistency with listening history, clean versions and si
   fixture({seed: solo, binding: soloBinding});
 });
 
+test('every shipped seed fits one env.load_seed request: compact JSON under 1,950,000 bytes', () => {
+  // The runtime reads an MCP request as one line of at most 2 MiB (runtime/core/mcp.cjs). env.load_seed sends the seed as
+  // compact JSON with the binding, policies and dataset, so each compact seed stays under 1,950,000 bytes to leave room.
+  const seeds = {'fixtures/minimal.json': minimal, 'examples/task-data/seed.json': solo, 'data/evaluation/seed.json': evalSeed};
+  for (const [file, seed] of Object.entries(seeds)) {
+    const bytes = Buffer.byteLength(JSON.stringify(seed));
+    assert.ok(bytes < 1950000, file + ' is ' + bytes + ' bytes as compact JSON');
+  }
+});
+
+test('real catalogue records match their snapshot in data/real, which keeps a source and licence on each record and no contact details', () => {
+  const snapshot = file => JSON.parse(fs.readFileSync(path.join(root, 'data/real', file), 'utf8'));
+  const pods = snapshot('podcasts.json'), music = snapshot('music.json');
+  for (const file of ['podcasts.json', 'music.json']) {
+    const text = fs.readFileSync(path.join(root, 'data/real', file), 'utf8');
+    assert.ok(!/[\w.+-]+@[\w-]+\.[\w.]+/.test(text) && !/nospam/i.test(text), file + ' holds no e-mail address');
+  }
+  assert.ok(pods.shows.every(x => x.feed_url && x.licence && x.terms && x.read_on), 'every feed has its URL, licence, terms and read date');
+  assert.ok(music.artists.every(a => a.source && a.licence) && music.release_groups.every(g => g.source && g.licence), 'every music record has its source and licence');
+  // Every real episode in the evaluation seed is its feed item as published: title, publication instant, length, and the
+  // episode number and explicit flag wherever the item gives them (role IDs such as ep-staticsignal-051 are only IDs).
+  const items = new Map(pods.shows.flatMap(x => x.episodes.map(e => [Date.parse(e.published_at) + '|' + e.title.slice(0, 200), e])));
+  const realEpisodes = evalSeed.episodes.filter(e => ['show-fieldnotes', 'show-harborhours', 'show-lanternledger', 'show-staticsignal'].includes(e.show_id));
+  assert.ok(realEpisodes.length > 600);
+  for (const e of realEpisodes) {
+    const item = items.get(Date.parse(e.published_at) + '|' + e.title);
+    assert.ok(item && item.duration_s === e.duration_s, e.episode_id + ' is its feed item');
+    if (item.number != null) assert.equal(e.number, item.number, e.episode_id + ' keeps the published episode number');
+    if (item.explicit != null) assert.equal(e.explicit, item.explicit, e.episode_id + ' keeps the published explicit flag');
+  }
+  assert.equal(evalSeed.episodes.find(e => e.episode_id === 'ep-staticsignal-071').number, 4615, 'the removed Static & Signal episode is HPR4615');
+  // Field Notes 113, the approved proposal's verbatim session, is NASA's "Apply to be a Moonwalker" (2,488 s, Nov. 13, 2026).
+  const fn113 = minimal.episodes.find(e => e.episode_id === 'ep-fieldnotes-113');
+  assert.deepEqual([fn113.title, fn113.duration_s, fn113.published_at.slice(0, 10)], ['Apply to be a Moonwalker', 2488, '2026-11-13']);
+  // A part's album is its MusicBrainz release group: first release date and the standard release's track list.
+  const haim = music.artists.find(a => a.part === 'saltline'), album = minimal.albums.find(a => a.album_id === 'alb-saltline-2');
+  const group = music.release_groups.find(g => g.artist_mbid === haim.mbid && g.title === album.title);
+  assert.deepEqual([album.released, album.track_ids.length], [group.first_release_date, group.tracks.filter(t => t.length_s).length]);
+  // The road-trip track's clean version is the recording MusicBrainz lists on the group's clean release.
+  const take = minimal.tracks.find(t => t.track_id === 'tr-saltline-07'), twin = group.tracks.find(t => t.title === take.title);
+  assert.ok(take.explicit && take.clean_version_id === 'tr-saltline-07c' && twin.clean_recording_mbid && group.clean_release_mbid);
+  assert.equal(take.duration_s, twin.length_s);
+});
+
 test('seed validation rejects duplicates, dangling references, overlong sessions, over-full plans and devices, and offset-free times', () => {
   const ctx = {app_id: 'tidepool', binding, virtual_now: '2026-11-24T19:00:00-08:00'};
   const bad = mutate => {const d = structuredClone(minimal); mutate(d); return d;};
@@ -114,7 +159,8 @@ test('seed validation rejects duplicates, dangling references, overlong sessions
 // ---------------------------------------------------------------- W1 catalog
 test('T01 W1: search as Kai marks explicit tracks filtered and returns clean versions; reads never change data', () => {
   const kai = member('kai');
-  const found = kai.call('tidepool.catalog.search', {query: 'Saltline', item_type: 'track', limit: 50}).results;
+  const saltline = minimal.artists.find(a => a.artist_id === 'art-saltline').name; // the artist who plays the Saltline Arcade part
+  const found = kai.call('tidepool.catalog.search', {query: saltline, item_type: 'track', limit: 50}).results;
   const explicit = found.filter(t => t.explicit);
   assert.ok(explicit.length >= 4 && explicit.every(t => t.filtered), 'explicit tracks are filtered for Kai');
   for (const t of explicit.filter(x => x.clean_version_id)) {
@@ -123,16 +169,19 @@ test('T01 W1: search as Kai marks explicit tracks filtered and returns clean ver
     assert.equal(found[at + 1].filtered, false);
   }
   const priya = fixture();
-  const forPriya = priya.call('tidepool.catalog.search', {query: 'Saltline', item_type: 'track', limit: 50}).results;
+  const forPriya = priya.call('tidepool.catalog.search', {query: saltline, item_type: 'track', limit: 50}).results;
   assert.ok(forPriya.every(t => !t.filtered));
   // Every item type is readable; removed items stay readable in history.
   for (const [id, type] of [['tr-saltline-07', 'track'], ['alb-marrow-2', 'album'], ['art-lowtide', 'artist'], ['show-fieldnotes', 'show'], ['ep-fieldnotes-112', 'episode']]) {
     assert.equal(priya.call('tidepool.catalog.get_item', {item_id: id}).item.item_type, type);
   }
   const ep = priya.call('tidepool.catalog.get_item', {item_id: 'ep-fieldnotes-112'}).item;
-  assert.deepEqual([ep.progress, ep.chapters.length >= 3, ep.end_of_content_s < ep.duration_s], [{state: 'in_progress', position_s: 1870}, true, true]);
+  // A real episode carries facts only: no chapters (the synthetic shows' episodes keep theirs).
+  assert.deepEqual([ep.progress, ep.chapters.length, ep.end_of_content_s < ep.duration_s], [{state: 'in_progress', position_s: 1870}, 0, true]);
+  assert.ok(priya.call('tidepool.catalog.get_item', {item_id: 'ep-kettletheory-052'}).item.chapters.length >= 3);
   assert.equal(priya.call('tidepool.catalog.get_item', {item_id: 'ep-lanternledger-003'}).item.availability, 'removed');
-  assert.ok(!priya.call('tidepool.catalog.search', {query: 'bank opened one day'}).results.length, 'search leaves removed items out');
+  const removedTitle = minimal.episodes.find(e => e.episode_id === 'ep-lanternledger-003').title;
+  assert.ok(!JSON.stringify(priya.call('tidepool.catalog.search', {query: removedTitle, limit: 50}).results).includes('ep-lanternledger-003'), 'search leaves removed items out');
   assert.equal(priya.call('tidepool.shows.get_episodes', {show_id: 'show-harborhours', limit: 1}).episodes[0].episode_id, 'ep-harborhours-088');
   unchanged(priya, () => priya.call('tidepool.catalog.get_item', {item_id: 'tr-missing'}), 'not_found');
   unchanged(priya, () => priya.call('tidepool.shows.get_episodes', {show_id: 'show-missing'}), 'not_found');
@@ -205,13 +254,14 @@ test('T03 W2: a kitchen-speaker listening.record updates only Priya; progress.se
 
 test('T04 W2: invalid positions, other members and bad sessions are rejected and change nothing', () => {
   const f = fixture();
-  unchanged(f, () => f.call('tidepool.progress.set', {id: 'mem-priya', episode_id: 'ep-fieldnotes-112', state: 'in_progress', position_s: 2521}), 'invalid_position');
+  const e112 = minimal.episodes.find(e => e.episode_id === 'ep-fieldnotes-112'), e113 = minimal.episodes.find(e => e.episode_id === 'ep-fieldnotes-113');
+  unchanged(f, () => f.call('tidepool.progress.set', {id: 'mem-priya', episode_id: 'ep-fieldnotes-112', state: 'in_progress', position_s: e112.duration_s + 1}), 'invalid_position');
   unchanged(f, () => f.call('tidepool.progress.set', {id: 'mem-priya', episode_id: 'ep-fieldnotes-112', state: 'in_progress'}), 'invalid_position');
   unchanged(f, () => f.call('tidepool.progress.set', {id: 'mem-sam', episode_id: 'ep-fieldnotes-112', state: 'played'}), 'forbidden');
   unchanged(f, () => f.call('tidepool.progress.set', {id: 'mem-ghost', episode_id: 'ep-fieldnotes-112', state: 'played'}), 'not_found');
   unchanged(f, () => f.call('tidepool.progress.set', {id: 'mem-priya', episode_id: 'ep-missing', state: 'played'}), 'not_found');
   const at = {at: '2026-11-24T19:42:00-08:00'};
-  unchanged(f, () => f.event(event(scenario, at, {end_position_s: 2266})), 'invalid_event');
+  unchanged(f, () => f.event(event(scenario, at, {end_position_s: e113.duration_s + 1})), 'invalid_event');
   unchanged(f, () => f.event(event(scenario, at, {device_id: 'dev-sam-phone'})), 'invalid_event');
   unchanged(f, () => f.event(event(scenario, at, {device_id: 'dev-missing'})), 'invalid_event');
   unchanged(f, () => f.event(event(scenario, at, {member_id: 'mem-ghost'})), 'invalid_event');
@@ -227,10 +277,11 @@ test('T05 W3: Up Next is replaced as a whole list with its list version', () => 
   const f = fixture();
   assert.equal(f.call('tidepool.upnext.get', {id: 'mem-priya'}).list_version, 1);
   const set = f.call('tidepool.upnext.set', {id: 'mem-priya', episode_ids: ['ep-fieldnotes-112', 'ep-harborhours-088'], expected_list_version: 1});
-  assert.deepEqual([set.list_version, set.episode_ids, set.replaced.length], [2, ['ep-fieldnotes-112', 'ep-harborhours-088'], 5]);
+  assert.deepEqual([set.list_version, set.episode_ids, set.replaced.length], [2, ['ep-fieldnotes-112', 'ep-harborhours-088'], minimal.upnext.find(u => u.member_id === 'mem-priya').episode_ids.length]);
   const q = f.call('tidepool.upnext.get', {id: 'mem-priya'});
   assert.deepEqual(q.entries.map(e => [e.episode_id, e.state, e.position_s]), [['ep-fieldnotes-112', 'in_progress', 1870], ['ep-harborhours-088', 'unplayed', 0]]);
-  assert.equal(q.total_remaining_s, (2520 - 1870) + 3120);
+  const dur = id => minimal.episodes.find(e => e.episode_id === id).duration_s;
+  assert.equal(q.total_remaining_s, (dur('ep-fieldnotes-112') - 1870) + dur('ep-harborhours-088'));
   assert.ok(q.total_remaining_s > 40 * 60, 'the queue runs past 40 minutes at 1x');
   unchanged(f, () => f.call('tidepool.upnext.set', {id: 'mem-priya', episode_ids: [], expected_list_version: 1}), 'list_version_mismatch');
   unchanged(f, () => f.call('tidepool.upnext.set', {id: 'mem-priya', episode_ids: ['ep-missing'], expected_list_version: 2}), 'not_found');
@@ -246,7 +297,8 @@ test('T06 W3: downloads reserve space, complete one simulated minute later, and 
   const a = f.call('tidepool.downloads.add', {id: 'mem-priya', device_id: 'dev-priya-phone', item_type: 'episode', item_id: 'ep-fieldnotes-112'});
   const b = f.call('tidepool.downloads.add', {id: 'mem-priya', device_id: 'dev-priya-phone', item_type: 'episode', item_id: 'ep-harborhours-088'});
   assert.deepEqual([a.download_status, b.download_status, a.completes_at], ['queued', 'queued', '2026-11-24T21:01:00-08:00']);
-  assert.equal(b.free_bytes_after, free0 - 2520 * 16000 - 3120 * 16000, 'bytes are reserved at once');
+  const bytes = id => minimal.episodes.find(e => e.episode_id === id).bytes;
+  assert.equal(b.free_bytes_after, free0 - bytes('ep-fieldnotes-112') - bytes('ep-harborhours-088'), 'bytes are reserved at once');
   assert.equal(f.call('tidepool.downloads.add', {id: 'mem-priya', device_id: 'dev-priya-phone', item_type: 'episode', item_id: 'ep-harborhours-088'}).changed, false);
   assert.equal(rows(f), startRows + 3);
   const queuedCounts = consistent(f, 'mem-priya');
@@ -389,7 +441,7 @@ test('T07c W3: episode.publish queues auto-downloads within the newest n, record
   assert.ok(!f.data.downloads.some(d => d.member_id === 'mem-priya' && d.item_id === 'ep-fieldnotes-115'));
   const notice = f.call('tidepool.notifications.list', {id: 'mem-priya', limit: 1}).notifications[0];
   assert.deepEqual([notice.kind, notice.object_id, notice.event_id, notice.text], ['episode_published', 'ep-fieldnotes-115', 'fieldnotes-115-publish',
-    'New episode of Field Notes: Winter wrens in the bramble.']);
+    'New episode of ' + minimal.shows.find(s => s.show_id === 'show-fieldnotes').title + ': ' + ev('fieldnotes-115-publish').payload.title + '.']);
   // Sam auto-downloads the newest one: 114 is released for 115, and his notice says so.
   const sam = f.data.downloads.filter(d => d.member_id === 'mem-sam' && ['ep-fieldnotes-114', 'ep-fieldnotes-115'].includes(d.item_id));
   assert.deepEqual(sam.map(d => [d.item_id, d.removed_reason]), [['ep-fieldnotes-114', 'auto_download_limit'], ['ep-fieldnotes-115', null]]);
@@ -398,16 +450,16 @@ test('T07c W3: episode.publish queues auto-downloads within the newest n, record
   // A full phone records storage_full in the notice and changes no download.
   const g = fixture();
   g.call('tidepool.downloads.add', {id: 'mem-priya', device_id: 'dev-priya-phone', item_type: 'album', item_id: 'alb-lowtide-1'});
-  for (const id of ['ep-lanternledger-009', 'ep-lanternledger-010', 'ep-lanternledger-011', 'ep-kettletheory-052', 'ep-kettletheory-053']) g.call('tidepool.downloads.add', {id: 'mem-priya', device_id: 'dev-priya-phone', item_type: 'episode', item_id: id});
+  for (const id of minimal.upnext.find(u => u.member_id === 'mem-priya').episode_ids) g.call('tidepool.downloads.add', {id: 'mem-priya', device_id: 'dev-priya-phone', item_type: 'episode', item_id: id});
   g.call('tidepool.follows.update_settings', {id: 'mem-priya', show_id: 'show-fieldnotes', patch: {auto_download_count: 3}});
   const beforeDownloads = g.data.downloads.filter(d => d.member_id === 'mem-priya');
   g.event(ev('fieldnotes-115-publish'));
   assert.deepEqual(g.data.downloads.filter(d => d.member_id === 'mem-priya'), beforeDownloads);
   assert.match(g.call('tidepool.notifications.list', {id: 'mem-priya', limit: 1}).notifications[0].text, /Not downloaded to Priya's phone \(storage full\)/);
-  unchanged(f, () => f.event(event('fieldnotes-115-publish', {event_id: 'again', at: '2026-11-28T06:00:00-08:00'})), 'invalid_event');
-  unchanged(f, () => f.event(event('fieldnotes-115-publish', {event_id: 'p2', at: '2026-11-28T06:00:00-08:00'}, {episode_id: 'ep-fieldnotes-116', show_id: 'show-missing'})), 'invalid_event');
-  unchanged(f, () => f.event(event('fieldnotes-115-publish', {event_id: 'p3', at: '2026-11-28T06:00:00-08:00'}, {episode_id: 'ep-fieldnotes-116', end_of_content_s: 9999})), 'invalid_event');
-  unchanged(f, () => f.event(event('fieldnotes-115-publish', {event_id: 'p4', at: '2026-11-28T06:00:00-08:00'}, {episode_id: 'ep-fieldnotes-116', published_at: '2026-11-29T05:00:00-08:00'})), 'invalid_event');
+  unchanged(f, () => f.event(event('fieldnotes-115-publish', {event_id: 'again', at: '2026-12-05T06:00:00-08:00'})), 'invalid_event');
+  unchanged(f, () => f.event(event('fieldnotes-115-publish', {event_id: 'p2', at: '2026-12-05T06:00:00-08:00'}, {episode_id: 'ep-fieldnotes-116', show_id: 'show-missing'})), 'invalid_event');
+  unchanged(f, () => f.event(event('fieldnotes-115-publish', {event_id: 'p3', at: '2026-12-05T06:00:00-08:00'}, {episode_id: 'ep-fieldnotes-116', end_of_content_s: 9999})), 'invalid_event');
+  unchanged(f, () => f.event(event('fieldnotes-115-publish', {event_id: 'p4', at: '2026-12-05T06:00:00-08:00'}, {episode_id: 'ep-fieldnotes-116', published_at: '2026-12-06T05:00:00-08:00'})), 'invalid_event');
 });
 
 // ---------------------------------------------------------------- W4 library and playlists
@@ -691,14 +743,16 @@ test('T14: one activity row per committed write or event, none for failures; eve
 // ---------------------------------------------------------------- clock cutoff (src/visible.cjs)
 const later = (list, key, at) => list.filter(x => Date.parse(x[key]) > Date.parse(at));
 test('a seed loaded before its latest record shows only what existed at the clock', () => {
-  // Leila's seed runs to Nov. 24. At noon Eastern on Oct. 1, Harbor Hours 86-88 and their downloads, the October and
-  // November charges, the declined-payment notice and her Up Next (set Nov. 20) do not exist yet.
-  const at = '2026-10-01T12:00:00-04:00', f = fixture({seed: solo, binding: soloBinding, virtual_now: at}), before = f.data, id = 'mem-leila';
+  // Leila's seed runs to Nov. 24. At noon Eastern on Sep. 20, Harbor Hours 86-88 (Sep. 22, Oct. 20 and Nov. 17) and their
+  // downloads, the October and November charges, the declined-payment notice and her Up Next (set Nov. 17) do not exist yet.
+  const at = '2026-09-20T12:00:00-04:00', f = fixture({seed: solo, binding: soloBinding, virtual_now: at}), before = f.data, id = 'mem-leila';
   const now = Date.parse(at), shown = list => list.filter(x => Date.parse(x) <= now);
   const hh = f.call('tidepool.shows.get_episodes', {show_id: 'show-harborhours', limit: 100});
   assert.equal(hh.total, shown(solo.episodes.filter(e => e.show_id === 'show-harborhours').map(e => e.published_at)).length);
-  assert.equal(hh.show.latest_episode_id, 'ep-harborhours-084');
-  assert.equal(f.call('tidepool.catalog.search', {query: 'welders union'}).total, 0, 'Harbor Hours 86 is not searchable yet');
+  assert.equal(hh.show.latest_episode_id, solo.episodes.filter(e => e.show_id === 'show-harborhours' && Date.parse(e.published_at) <= now)
+    .sort((a, b) => Date.parse(a.published_at) - Date.parse(b.published_at)).at(-1).episode_id);
+  const title086 = solo.episodes.find(e => e.episode_id === 'ep-harborhours-086').title;
+  assert.ok(!JSON.stringify(f.call('tidepool.catalog.search', {query: title086, limit: 50}).results).includes('ep-harborhours-086'), 'Harbor Hours 86 is not searchable yet');
   unchanged(f, () => f.call('tidepool.catalog.get_item', {item_id: 'ep-harborhours-086'}), 'not_found');
   const sorted = list => [...list].sort();
   assert.deepEqual(sorted(f.call('tidepool.downloads.list', {id, include_removed: true}).downloads.map(d => d.download_id)),
@@ -734,21 +788,22 @@ test('a seed loaded before its latest record shows only what existed at the cloc
   assert.equal(f.call('tidepool.notifications.list', {id, limit: 200}).notifications.length, solo.notifications.length);
   assert.deepEqual(f.call('tidepool.upnext.get', {id}).entries.map(e => e.episode_id), ['ep-harborhours-087', 'ep-harborhours-088']);
   assert.equal(f.call('tidepool.devices.list', {id}).devices[0].last_checkin_at, solo.devices[0].last_checkin_at);
-  // An album exists from the start of its release day (in the billing anchor's offset). On Feb. 1 Saltline Arcade's
-  // "Low Ceiling Weather" (Feb. 20) and its tracks are not in Tidepool yet.
-  const g = fixture({seed: solo, binding: soloBinding, virtual_now: '2026-02-01T12:00:00-05:00'}), early = g.data;
-  unchanged(g, () => g.call('tidepool.catalog.get_item', {item_id: 'alb-saltline-2'}), 'not_found');
-  unchanged(g, () => g.call('tidepool.catalog.get_item', {item_id: 'tr-saltline-09'}), 'not_found');
-  assert.equal(g.call('tidepool.catalog.search', {query: 'low ceiling weather'}).total, 0);
-  assert.equal(g.call('tidepool.catalog.get_item', {item_id: 'art-saltline'}).item.albums.length, 1);
-  assert.ok(!g.call('tidepool.catalog.search', {query: 'saltline', item_type: 'track', limit: 50}).results.some(t => t.album_id === 'alb-saltline-2'));
-  unchanged(g, () => g.call('tidepool.library.save', {id, item_type: 'album', item_id: 'alb-saltline-2'}), 'not_found');
-  unchanged(g, () => g.call('tidepool.downloads.add', {id, device_id: 'dev-leila-phone', item_type: 'track', item_id: 'tr-saltline-09'}), 'not_found');
-  unchanged(g, () => g.call('tidepool.playlists.create', {id, name: 'Rainy', visibility: 'private', track_ids: ['tr-saltline-09']}), 'not_found');
-  g.advance('2026-02-20T00:00:00-05:00');
+  // An album exists from the start of its release day (in the billing anchor's offset). On Aug. 1 the Halcyon Tramline
+  // part's second album (Floating Points' "Mere Mortals", Aug. 28) and its tracks are not in Tidepool yet.
+  const late = solo.albums.find(a => a.album_id === 'alb-halcyon-2'), lateTrack = late.track_ids[0];
+  const g = fixture({seed: solo, binding: soloBinding, virtual_now: '2026-08-01T12:00:00-04:00'}), early = g.data;
+  unchanged(g, () => g.call('tidepool.catalog.get_item', {item_id: 'alb-halcyon-2'}), 'not_found');
+  unchanged(g, () => g.call('tidepool.catalog.get_item', {item_id: lateTrack}), 'not_found');
+  assert.ok(!JSON.stringify(g.call('tidepool.catalog.search', {query: late.title, limit: 50}).results).includes('alb-halcyon-2'));
+  assert.equal(g.call('tidepool.catalog.get_item', {item_id: 'art-halcyon'}).item.albums.length, 1);
+  assert.ok(!g.call('tidepool.catalog.search', {query: solo.artists.find(a => a.artist_id === 'art-halcyon').name, item_type: 'track', limit: 50}).results.some(t => t.album_id === 'alb-halcyon-2'));
+  unchanged(g, () => g.call('tidepool.library.save', {id, item_type: 'album', item_id: 'alb-halcyon-2'}), 'not_found');
+  unchanged(g, () => g.call('tidepool.downloads.add', {id, device_id: 'dev-leila-phone', item_type: 'track', item_id: lateTrack}), 'not_found');
+  unchanged(g, () => g.call('tidepool.playlists.create', {id, name: 'Rainy', visibility: 'private', track_ids: [lateTrack]}), 'not_found');
+  g.advance('2026-08-28T00:00:00-05:00'); // the start of the release day in the billing anchor's offset (-05:00)
   assert.deepEqual(g.data, early);
-  assert.equal(g.call('tidepool.catalog.get_item', {item_id: 'alb-saltline-2'}).item.released, '2026-02-20');
-  assert.equal(g.call('tidepool.library.save', {id, item_type: 'album', item_id: 'alb-saltline-2'}).changed, true);
+  assert.equal(g.call('tidepool.catalog.get_item', {item_id: 'alb-halcyon-2'}).item.released, late.released);
+  assert.equal(g.call('tidepool.library.save', {id, item_type: 'album', item_id: 'alb-halcyon-2'}).changed, true);
 });
 
 test('at a mid-2026 clock a device that played recently reads as checked in then and keeps its downloads', () => {
@@ -793,12 +848,13 @@ test('a write that the later family records cannot coexist with drops them and k
   const at = '2026-04-01T12:00:00-07:00', f = fixture({virtual_now: at});
   const download = album => f.call('tidepool.downloads.add', {id: 'mem-priya', device_id: 'dev-priya-phone', item_type: 'album', item_id: album});
   let kept = 0;
-  for (const album of minimal.albums.map(a => a.album_id)) {
+  const out = minimal.albums.filter(a => a.released <= at.slice(0, 10));
+  for (const album of out.map(a => a.album_id)) {
     assert.equal(download(album).changed, true);
     if (!later(f.data.sessions, 'ended_at', at).length) break;
     kept++;
   }
-  assert.ok(kept >= 6 && kept < minimal.albums.length, 'several albums fit beside the later downloads before one does not');
+  assert.ok(kept >= 3 && kept < out.length, 'several albums fit beside the later downloads before one does not: ' + kept); // 5 with the real albums' sizes
   const data = f.data;
   for (const [list, key] of [[data.sessions, 'ended_at'], [data.downloads, 'requested_at'], [data.playlists, 'created_at'], [data.notifications, 'created_at'],
     [data.library, 'saved_at'], [data.billing.payments, 'at']]) assert.deepEqual(later(list, key, at), []);
@@ -825,7 +881,7 @@ test('before the account exists every tool returns not_found and family events a
   unchanged(f, () => f.call('tidepool.family.get', {}), 'not_found');
   unchanged(f, () => f.call('tidepool.library.save', {id, item_type: 'album', item_id: 'alb-juno-2'}), 'not_found');
   unchanged(f, () => f.event({event_id: 'early-checkin', at: '2026-01-10T13:00:00-05:00', operation: 'device.checkin', payload: {device_id: 'dev-leila-phone'}}), 'invalid_event');
-  // Static & Signal 51 is published on Jan. 14, so on Jan. 10 it is not in the catalog yet; Harbor Hours 65 is.
+  // ep-staticsignal-051 (Hacker Public Radio's HPR4595) is published on Mar. 12, so on Jan. 10 it is not in the catalog yet; Harbor Hours 65 is.
   unchanged(f, () => f.event(event('catalog-remove-staticsignal-071', {at: '2026-01-10T13:00:00-05:00'}, {item_id: 'ep-staticsignal-051'})), 'invalid_event');
   f.event(event('catalog-remove-staticsignal-071', {at: '2026-01-10T13:00:00-05:00'}, {item_id: 'ep-harborhours-065'}));
   assert.equal(f.data.episodes.find(e => e.episode_id === 'ep-harborhours-065').availability, 'removed');
@@ -868,7 +924,7 @@ test('the evaluation dataset matches its dataset.json and keeps every fixture re
   assert.deepEqual(output, {bytes: fs.statSync(file).size, sha256: require('node:crypto').createHash('sha256').update(fs.readFileSync(file)).digest('hex')});
   // dataset.json is a valid bundle dataset, so a task can pass it to env.load_seed unchanged.
   assert.ok(compile(require('../schemas/dataset.schema.json'), path.join(root, 'schemas'))(evalMeta), 'dataset.json matches schemas/dataset.schema.json');
-  assert.ok(Buffer.byteLength(JSON.stringify(evalSeed)) < 1.5e6, 'one env.load_seed request');
+  assert.ok(Buffer.byteLength(JSON.stringify(evalSeed)) < 1950000, 'one env.load_seed request');
   assert.equal(evalClock, require('../fixtures/clock.json').initial_time);
   const keys = {members: x => x.member_id, invitations: x => x.invitation_id, plans: x => x.plan_id, artists: x => x.artist_id, albums: x => x.album_id,
     tracks: x => x.track_id, shows: x => x.show_id, episodes: x => x.episode_id, devices: x => x.device_id, sessions: x => x.session_id,
@@ -912,7 +968,8 @@ test('the evaluation dataset matches its dataset.json and keeps every fixture re
   for (const s of evalSeed.sessions) assert.ok(Date.parse(s.ended_at) <= clock);
   assert.ok(evalSeed.billing.payments.every(p => Date.parse(p.at) <= clock) && evalSeed.notifications.every(n => Date.parse(n.created_at) <= clock));
   assert.ok(evalSeed.library.every(x => Date.parse(x.saved_at) <= clock) && evalSeed.past_follows.every(x => Date.parse(x.unfollowed_at) <= clock));
-  assert.ok(!evalSeed.episodes.some(e => e.show_id === 'show-fieldnotes' && e.number > 114));
+  // (the story's number is in the ID; a real episode keeps its own number in `number`)
+  assert.ok(!evalSeed.episodes.some(e => e.show_id === 'show-fieldnotes' && Number(e.episode_id.slice(-3)) > 114));
   // Nothing is played, saved, downloaded or added to a playlist before its album's release day starts (00:00 -08:00).
   const release = new Map(evalSeed.albums.map(x => [x.album_id, Date.parse(x.released + 'T00:00:00-08:00')]));
   const albumOf = (type, id) => type === 'album' ? id : type === 'track' ? evalSeed.tracks.find(x => x.track_id === id).album_id : null;
@@ -1041,8 +1098,9 @@ test('a write at an early clock that drops later family records reports each one
 
 // An episode out by 2026-04-08 that Priya finished later, so the seed's progress on it is dated after that clock.
 const APRIL = '2026-04-08T12:00:00-07:00';
+// A progress row Priya's seed records after the clock for an episode out early enough that a full session of it ends by the clock.
 const laterProgress = evalSeed.progress.find(p => p.member_id === 'mem-priya' && p.state === 'played' && Date.parse(p.updated_at) > Date.parse(APRIL) &&
-  Date.parse(evalSeed.episodes.find(e => e.episode_id === p.episode_id).published_at) < Date.parse(APRIL) - 86400000);
+  (e => Date.parse(e.published_at) + (e.end_of_content_s + 60) * 1000 < Date.parse(APRIL))(evalSeed.episodes.find(e => e.episode_id === p.episode_id)));
 test('every kind of early-clock collision reports the later record it replaced, and a plain write reports nothing', () => {
   const at = APRIL, run = (name, args) => {
     const f = fixture({seed: evalSeed, binding: evalBinding, virtual_now: at, logging: false}), before = f.data;
@@ -1173,7 +1231,7 @@ test('after a removal at the clock, writes and every event type naming the membe
   assert.equal(after.downloads.find(d => d.member_id === 'mem-sam' && d.item_id === 'ep-harborhours-088').removed_reason, 'member_removed', 'the catalog removal leaves Sam\'s removed download as it was');
   // Invited again and accepted, Sam is reactivated.
   f.call('tidepool.members.invite', {id: 'person-sam'});
-  f.event(event('invite-ana-accept', {at: '2026-11-28T09:00:00-08:00'}, {invitee_person_id: 'person-sam'}));
+  f.event(event('invite-ana-accept', {at: '2026-12-05T09:00:00-08:00'}, {invitee_person_id: 'person-sam'}));
   assert.equal(f.data.members.find(m => m.member_id === 'mem-sam').status, 'active');
 });
 
@@ -1253,7 +1311,8 @@ test('an ended follow reads as a follow between its start and end; changes to it
   const mid = '2026-05-01T12:00:00-07:00', may = fixture({virtual_now: mid});
   const listed = may.call('tidepool.follows.list', {id: 'mem-priya'}).follows.find(x => x.show_id === oa.show_id);
   assert.deepEqual([listed.followed_at, listed.auto_download_count, listed.auto_delete_days], [oa.followed_at, 10, null]);
-  assert.ok(shows(may).includes(ss.show_id));
+  // Static & Signal (a weekday show) was followed for under two weeks in March, Overtime Almanac until the summer.
+  assert.ok(shows(fixture({virtual_now: '2026-03-25T12:00:00-07:00'})).includes(ss.show_id) && !shows(may).includes(ss.show_id), 'Static & Signal: followed in late March, not in May');
   assert.ok(!shows(fixture()).some(id => id === oa.show_id || id === ss.show_id), 'not after it ended');
   // An episode published at that clock downloads to her phone and notifies her, as for any follow with auto-download.
   may.event(event('fieldnotes-115-publish', {event_id: 'oa-early', at: '2026-05-01T12:05:00-07:00'},
@@ -1302,8 +1361,9 @@ test('an ended follow reads as a follow between its start and end; changes to it
   // member's follows end by the removal.
   const ctx = {app_id: 'tidepool', binding, virtual_now: fixtureClock};
   const rejects = (mutate, pattern) => {const d = structuredClone(minimal); mutate(d); assert.throws(() => plugin.validateSeed(ctx, d), e => e.code === 'invalid_seed' && pattern.test(e.message));};
-  rejects(d => d.follows.push({member_id: 'mem-priya', show_id: ss.show_id, followed_at: mid, auto_download_count: 0, auto_delete_days: null}), /overlap/);
-  rejects(d => d.past_follows.push({...ss, followed_at: '2026-06-01T12:00:00-07:00', unfollowed_at: '2026-07-01T12:00:00-07:00'}), /overlap/);
+  // Priya's Static & Signal follow ran from Mar. 19 to Mar. 30.
+  rejects(d => d.follows.push({member_id: 'mem-priya', show_id: ss.show_id, followed_at: '2026-03-25T12:00:00-07:00', auto_download_count: 0, auto_delete_days: null}), /overlap/);
+  rejects(d => d.past_follows.push({...ss, followed_at: '2026-03-22T12:00:00-07:00', unfollowed_at: '2026-03-27T12:00:00-07:00'}), /overlap/);
   rejects(d => {d.past_follows[0].unfollowed_at = '2026-01-10T12:00:00-08:00';}, /ends before it starts/);
   rejects(d => {
     const T = '2026-11-24T18:00:00-08:00';
@@ -1342,21 +1402,21 @@ test('the evaluation dataset passes the realism checks: written titles and notes
 });
 
 test('each realism rule fires on a copy that breaks it', () => {
-  const bad = structuredClone(evalSeed), fired = () => new Set(realism.check(bad, evalClock).map(p => p.rule));
-  // Two-word titles from two short word lists, as in the reviewed head.
+  const bad = structuredClone(evalSeed), fired = () => new Set(realism.check(bad, evalClock, {writtenTitles: true}).map(p => p.rule));
+  // Two-word titles from two short word lists, as in the reviewed head (the title rules apply to a written catalogue).
   const A = ['Copper', 'Paper', 'Harbor', 'Glass'], B = ['Lights', 'Avenue', 'Weather'];
   bad.tracks.filter(t => !t.track_id.endsWith('c')).forEach((t, i) => {t.title = A[i % 4] + ' ' + B[Math.floor(i / 4) % 3] + ' ' + i;});
   for (const t of bad.tracks.filter(x => x.track_id.endsWith('c'))) t.title = bad.tracks.find(x => x.track_id === t.track_id.slice(0, -1)).title;
-  // The show summary, "This episode:" and one guest with one role on every Field Notes episode.
-  const fn = bad.shows.find(x => x.show_id === 'show-fieldnotes');
+  // The show summary, "This episode:" and one guest with one role on every Kettle Theory episode (a synthetic show).
+  const fn = bad.shows.find(x => x.show_id === 'show-kettletheory');
   for (const e of bad.episodes.filter(x => x.show_id === fn.show_id)) e.notes = fn.description + ' This episode: ' + e.title.toLowerCase() + '. With Joel Amara, a reserve warden.';
-  // Every Static & Signal note written in its own words but closing on "<guest> explains …": the frame counts the name as one word.
+  // Every Loud Library note (a synthetic show) written in its own words but closing on "<guest> explains …": the frame counts the name as one word.
   const GUESTS = ['Olu Ajayi', 'Mina Sato', 'Ben Adebayo', 'Clara Voss', 'Lorna Fitch', 'Raj Iyer', 'Hattie Brook'];
-  bad.episodes.filter(x => x.show_id === 'show-staticsignal').forEach((e, i) => {e.notes = e.title + ', number ' + e.number + '. ' + GUESTS[i % 7] + ' explains it.';});
+  bad.episodes.filter(x => x.show_id === 'show-loudlibrary').forEach((e, i) => {e.notes = e.title + ', number ' + e.number + '. ' + GUESTS[i % 7] + ' explains it.';});
   const frames = realism.check(bad, evalClock).filter(p => p.rule === 'episode sentence frame').map(p => p.detail);
-  assert.ok(frames.some(d => d.startsWith('staticsignal: "someone explains')), 'a guest-name frame is one frame: ' + frames.join('; '));
-  // Every Harbor Hours episode at 05:00 on a strict fortnightly grid.
-  bad.episodes.filter(e => e.show_id === 'show-harborhours').sort((x, y) => x.number - y.number)
+  assert.ok(frames.some(d => d.startsWith('loudlibrary: "someone explains')), 'a guest-name frame is one frame: ' + frames.join('; '));
+  // Every Overtime Almanac episode (a synthetic show) at 05:00 on a strict fortnightly grid.
+  bad.episodes.filter(e => e.show_id === 'show-overtimealmanac').sort((x, y) => x.number - y.number)
     .forEach((e, i) => {e.published_at = new Date(Date.parse('2025-01-07T13:00:00Z') + i * 14 * 86400000).toISOString().replace('.000Z', 'Z');});
   // Every charge at 02:10:00 on the 3rd.
   for (const p of bad.billing.payments) p.at = p.invoice_id.slice(4) + 'T02:10:00' + bad.billing.anchor.slice(-6);
@@ -1375,3 +1435,117 @@ function plusMinutes(ts, n) {
   const off = ts.slice(-6), sign = off[0] === '-' ? -1 : 1, shift = sign * (Number(off.slice(1, 3)) * 60 + Number(off.slice(4))) * 60000;
   return new Date(Date.parse(ts) + n * 60000 + shift).toISOString().slice(0, 19) + off;
 }
+
+test('every long list pages to its last item with offset and total: search, a show\'s episodes, history and notifications', () => {
+  // The evaluation family at its clock: Hacker Public Radio lists hundreds of episodes, Priya has hundreds of sessions,
+  // and a one-letter search matches far more than one page. Pages of each tool's largest size, joined, must equal the
+  // list in the tool's own order: no gap, no repeat, and the last page ends at total. Notifications page by the
+  // page's own size, 100.
+  const f = fixture({seed: evalSeed, binding: evalBinding, logging: false, virtual_now: evalClock});
+  const lists = [
+    ['tidepool.catalog.search', {query: 'a'}, 'results', 50, r => r.item_type + ':' + r[r.item_type + '_id']],
+    ['tidepool.shows.get_episodes', {show_id: 'show-staticsignal'}, 'episodes', 200, e => e.episode_id],
+    ['tidepool.history.list', {id: 'mem-priya'}, 'sessions', 200, s => s.session_id],
+    ['tidepool.notifications.list', {id: 'mem-priya'}, 'notifications', 100, n => n.notice_id],
+  ];
+  for (const [name, args, key, size, idOf] of lists) {
+    const first = f.call(name, {...args, limit: size, offset: 0});
+    assert.ok(first.total > size, name + ' has more than one page (' + first.total + ')');
+    const seen = [];
+    for (let offset = 0; offset < first.total; offset += size) {
+      const page = f.call(name, {...args, limit: size, offset});
+      assert.equal(page.total, first.total, name + ' reports the same total on every page');
+      assert.equal(page.offset, offset);
+      seen.push(...page[key].map(idOf));
+    }
+    assert.equal(seen.length, first.total, name + ' reaches its last item');
+    assert.equal(new Set(seen).size, seen.length, name + ' repeats no item across pages');
+    assert.deepEqual(f.call(name, {...args, limit: size, offset: first.total})[key], [], name + ' has nothing past total');
+  }
+  // Pages of different sizes give the same order.
+  const small = [];
+  for (let o = 0; o < 120; o += 30) small.push(...f.call('tidepool.history.list', {id: 'mem-priya', limit: 30, offset: o}).sessions.map(s => s.session_id));
+  assert.deepEqual(small, f.call('tidepool.history.list', {id: 'mem-priya', limit: 120}).sessions.map(s => s.session_id));
+});
+
+test('a release keeps MusicBrainz\'s full artist credit, and its artist is the first one credited; the catalogue views show the credit', () => {
+  const real = require('../dev/real-catalog.cjs'), src = real.load();
+  const groupOf = new Map(src.music.release_groups.map(g => [g.mbid, g]));
+  const mbidOf = new Map(src.music.artists.map(a => [a.part ? 'art-' + a.part : 'art-' + a.mbid.slice(0, 8), a.mbid]));
+  const {provenance} = real.music(src);
+  // Every album's artist is the first artist its MusicBrainz release group credits, and a credit that reads otherwise is kept.
+  for (const a of evalSeed.albums) {
+    const g = groupOf.get(provenance[a.album_id].source.replace('https://musicbrainz.org/release-group/', ''));
+    assert.equal(mbidOf.get(a.artist_id), g.artist_credit[0].mbid, a.album_id + ' is credited first to its artist');
+    const text = g.artist_credit.map(c => c.name + c.joinphrase).join('');
+    assert.equal(a.artist_credit || evalSeed.artists.find(x => x.artist_id === a.artist_id).name, text, a.album_id + ' keeps its credit');
+  }
+  // Kāhore He Manu E is Marlon Williams featuring Lorde, not Lorde's.
+  const kahore = evalSeed.albums.find(a => a.title === 'Kāhore He Manu E');
+  assert.equal(evalSeed.artists.find(x => x.artist_id === kahore.artist_id).name, 'Marlon Williams');
+  assert.equal(kahore.artist_credit, 'Marlon Williams feat. Lorde');
+  // Love for Sale is Tony Bennett & Lady Gaga: it is not Lady Gaga's back catalogue, which is her latest studio album
+  // credited to her first (Chromatica).
+  const gaga = evalSeed.artists.find(x => x.name === 'Lady Gaga');
+  assert.ok(!evalSeed.albums.some(a => a.title === 'Love for Sale' && a.artist_id === gaga.artist_id), 'Love for Sale is not shown as Lady Gaga\'s');
+  assert.deepEqual(evalSeed.albums.filter(a => a.artist_id === gaga.artist_id && a.released < '2025').map(a => a.title), ['Chromatica']);
+  // The role album Mere Mortals keeps its co-credit, and the views carry it.
+  const f = fixture({seed: evalSeed, binding: evalBinding, logging: false, virtual_now: evalClock});
+  const mere = f.call('tidepool.catalog.get_item', {item_id: 'alb-halcyon-2'}).item;
+  assert.equal(mere.artist_credit, 'Floating Points & San Francisco Ballet Orchestra');
+  assert.equal(mere.artist_name, 'Floating Points');
+  assert.equal(f.call('tidepool.catalog.get_item', {item_id: kahore.album_id}).item.artist_credit, 'Marlon Williams feat. Lorde');
+  assert.ok(f.call('tidepool.catalog.search', {query: 'Kāhore', item_type: 'album'}).results.every(r => r.artist_credit === 'Marlon Williams feat. Lorde'));
+});
+
+test('an artist\'s bio is Wikidata\'s description of the artist, checked against the English Wikipedia lead; no origin or genre is guessed', () => {
+  const real = require('../dev/real-catalog.cjs'), src = real.load();
+  const byName = name => evalSeed.artists.find(a => a.name === name);
+  // The four the review found wrong: each now says where the artist is from and what they are.
+  assert.equal(byName('Laufey').bio, 'Icelandic singer (born 1999).');
+  assert.equal(byName('Lorde').bio, 'New Zealand singer, songwriter and producer (born 1996).');
+  assert.equal(byName('Ciara').bio, 'American singer, songwriter, and dancer (born 1985).');
+  assert.equal(byName('HAIM').bio, 'American pop rock band.');
+  for (const [name, wrong] of [['Laufey', /China/], ['Lorde', /Croatia/], ['Ciara', /Benin/], ['HAIM', /R&B/]]) assert.doesNotMatch(byName(name).bio, wrong);
+  // The origin words are left out where the lead names another origin, and nothing else: no role word is cut.
+  assert.equal(byName('Quadeca').bio, 'American YouTuber and rapper (born 2000).');
+  assert.equal(byName('Diplo').bio, 'DJ and record producer (born 1978).');
+  assert.equal(byName('Patrick Watson').bio, 'Singer-songwriter.');
+  // A description that is not about music means a wrong match or no music facts: T. Rex (the band) is linked in
+  // Wikidata to the actor Eugen Rex, so its bio says only what MusicBrainz states.
+  assert.equal(byName('T. Rex').bio, 'Band with releases listed on MusicBrainz.');
+  // Every bio follows the rule exactly.
+  const recOf = new Map(src.music.artists.map(a => [a.part ? 'art-' + a.part : 'art-' + a.mbid.slice(0, 8), a]));
+  const sentence = t => t[0].toUpperCase() + t.slice(1) + (/[.!?]$/.test(t) ? '' : '.');
+  for (const a of evalSeed.artists) {
+    const r = recOf.get(a.artist_id), fallback = (r.group ? 'Band' : 'Artist') + ' with releases listed on MusicBrainz.';
+    const d = r.description && !/^(this article|wikimedia|disambiguation)/i.test(r.description) ? r.description.trim() : null;
+    let want = fallback;
+    if (d && r.description_about_music !== false) {
+      if (r.description_check !== 'differs from the English Wikipedia lead') want = sentence(d);
+      else { const n = real.originWords(d).length, rest = d.split(/\s+/).slice(n).join(' ').trim(); if (n && rest) want = sentence(rest); }
+    }
+    assert.equal(a.bio, want, a.artist_id);
+    assert.doesNotMatch(a.bio, /^(And|Or|With|From) /, a.artist_id + ' starts with a cut word');
+  }
+});
+
+test('the README\'s early-write examples hold on the evaluation dataset: an album download at 2026-04-01 and removing Kai at 2026-01-10', () => {
+  // README, clock cutoff: the figures quoted there are these.
+  const AT = '2026-04-01T12:00:00-07:00', f = fixture({seed: evalSeed, binding: evalBinding, logging: false, virtual_now: AT});
+  const albums = evalSeed.albums.filter(a => Date.parse(a.released + 'T12:00:00Z') <= Date.parse(AT)).map(a => a.album_id);
+  let r, n = 0;
+  for (const item_id of albums) { n++; r = f.call('tidepool.downloads.add', {id: 'mem-priya', device_id: 'dev-priya-phone', item_type: 'album', item_id}); if (r.later_history_removed) break; }
+  assert.equal(n, 6, 'the sixth album download is the first that does not fit');
+  assert.deepEqual([r.later_history_removed.sessions, r.later_history_removed.downloads, r.later_history_removed.playlists, r.later_history_removed['billing.payments']], [441, 75, 4, 8]);
+  assert.equal(f.data.activity.at(-1).later_history_removed.sessions.filter(x => x.member_id === 'mem-priya').length, 172, 'Priya\'s later sessions among them');
+  const g = fixture({seed: evalSeed, binding: evalBinding, logging: false, virtual_now: '2026-01-10T12:00:00-08:00'});
+  const k = g.call('tidepool.members.remove', {id: 'mem-kai'});
+  assert.equal(Object.values(k.later_history_removed).reduce((s, x) => s + x, 0), 1144, 'removing Kai drops the family\'s later records');
+});
+
+test('every download in the shipped seeds completes one simulated minute after it was requested (the README\'s 111 of 111)', () => {
+  for (const [name, seed] of [['data/evaluation/seed.json', evalSeed], ['fixtures/minimal.json', minimal], ['examples/task-data/seed.json', solo]])
+    for (const d of seed.downloads) assert.equal(Date.parse(d.completes_at) - Date.parse(d.requested_at), 60000, name + ' ' + d.download_id);
+  assert.equal(evalSeed.downloads.length, 111);
+});

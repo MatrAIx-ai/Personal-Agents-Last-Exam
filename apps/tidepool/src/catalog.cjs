@@ -44,14 +44,16 @@ function contextTitle(idx, type, id) {
 }
 
 function trackView(idx, t, filter) {
-  return {item_type: 'track', track_id: t.track_id, title: t.title, artist_id: t.artist_id, artist_name: idx.artists.get(t.artist_id).name,
+  const artistName = idx.artists.get(t.artist_id).name;
+  return {item_type: 'track', track_id: t.track_id, title: t.title, artist_id: t.artist_id, artist_name: artistName, artist_credit: t.artist_credit || artistName,
     album_id: t.album_id, album_title: idx.albums.get(t.album_id).title, duration_s: t.duration_s, explicit: t.explicit,
     clean_version_id: t.clean_version_id, filtered: filter && t.explicit, availability: t.availability, bytes: t.bytes};
 }
 function albumView(idx, a) {
   const tracks = albumTracks(idx, a);
-  return {item_type: 'album', album_id: a.album_id, title: a.title, artist_id: a.artist_id, artist_name: idx.artists.get(a.artist_id).name,
-    released: a.released, track_count: tracks.length, duration_s: tracks.reduce((s, t) => s + t.duration_s, 0),
+  const artistName = idx.artists.get(a.artist_id).name;
+  return {item_type: 'album', album_id: a.album_id, title: a.title, artist_id: a.artist_id, artist_name: artistName, artist_credit: a.artist_credit || artistName,
+    released: a.released, album_type: a.album_type || 'album', track_count: tracks.length, duration_s: tracks.reduce((s, t) => s + t.duration_s, 0),
     bytes: itemBytes(idx, 'album', a), explicit_tracks: tracks.filter(t => t.explicit).length, availability: a.availability};
 }
 function artistView(data, a) {
@@ -128,7 +130,8 @@ function search(idx, data, args, member) {
     out.push(r);
     if (cleanFor.has(r.item.track_id)) out.push({type: 'track', item: cleanFor.get(r.item.track_id)});
   }
-  return {total: out.length, results: out.slice(0, args.limit ?? 20).map(r => view(idx, data, r.type, r.item, member))};
+  const from = args.offset ?? 0;
+  return {total: out.length, offset: from, results: out.slice(from, from + (args.limit ?? 20)).map(r => view(idx, data, r.type, r.item, member))};
 }
 
 module.exports = {index, find, get, usable, albumTracks, itemBytes, title, contextTitle, trackView, albumView, showView, episodeView,

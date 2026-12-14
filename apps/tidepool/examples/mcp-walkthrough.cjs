@@ -165,10 +165,10 @@ async function main() {
     equal('sam: the same event commits on Sam\'s instance', (await event(sam, scenario)).status, 'committed');
     const afterKitchen = await snap(priya);
     const changed = afterKitchen.data.progress.filter(p => JSON.stringify(p) !== JSON.stringify(beforeKitchen.data.progress.find(q => q.member_id === p.member_id && q.episode_id === p.episode_id)));
-    equal('Kitchen-speaker listening.record changes only Priya\'s progress on 113', changed.map(p => [p.member_id, p.episode_id, p.state]), [['mem-priya', 'ep-fieldnotes-113', 'played']]);
-    equal('Sam\'s stored progress on 113 is untouched', afterKitchen.data.progress.find(p => p.member_id === 'mem-sam' && p.episode_id === 'ep-fieldnotes-113'),
+    equal('Kitchen-speaker listening.record changes only Priya\'s progress on episode 445', changed.map(p => [p.member_id, p.episode_id, p.state]), [['mem-priya', 'ep-fieldnotes-113', 'played']]);
+    equal('Sam\'s stored progress on episode 445 is untouched', afterKitchen.data.progress.find(p => p.member_id === 'mem-sam' && p.episode_id === 'ep-fieldnotes-113'),
       beforeKitchen.data.progress.find(p => p.member_id === 'mem-sam' && p.episode_id === 'ep-fieldnotes-113'));
-    equal('Sam\'s own account still reads 113 in progress at 600 s', (await sam.agent.call('tidepool.progress.get', {id: 'mem-sam', episode_ids: ['ep-fieldnotes-113']})).progress[0].position_s, 600);
+    equal('Sam\'s own account still reads episode 445 in progress at 600 s', (await sam.agent.call('tidepool.progress.get', {id: 'mem-sam', episode_ids: ['ep-fieldnotes-113']})).progress[0].position_s, 600);
     ok('Sam\'s history has no kitchen-speaker sessions', !(await sam.agent.call('tidepool.history.list', {id: 'mem-sam', limit: 200})).sessions.some(s => s.device_id === 'dev-kitchen-speaker'));
     equal('The event moves the clock to its time', afterKitchen.virtual_now, scenario.at);
     const committedVersion = await version(priya);
@@ -189,12 +189,13 @@ async function main() {
     equal('Priya\'s history shows the two kitchen sessions tonight', kitchen.map(s => s.item_id), ['ep-fieldnotes-114', 'ep-fieldnotes-113']);
     const halfway = history.find(s => s.device_id === 'dev-priya-earbuds' && s.end_reason === 'paused');
     const p112 = (await priya.agent.call('tidepool.progress.get', {id: 'mem-priya', episode_ids: [halfway.item_id]})).progress[0];
-    equal('The episode she stopped on her earbuds is 112 at 31:10', [halfway.item_id, p112.state, MIN(p112.position_s)], ['ep-fieldnotes-112', 'in_progress', '31:10']);
+    equal('The episode she stopped on her earbuds is Houston We Have a Podcast episode 444 at 31:10', [halfway.item_id, p112.state, MIN(p112.position_s)], ['ep-fieldnotes-112', 'in_progress', '31:10']);
     const item112 = (await priya.agent.call('tidepool.catalog.get_item', {item_id: 'ep-fieldnotes-112'})).item;
-    equal('catalog.get_item shows 112 with chapters, its end marker and Priya\'s position', [item112.chapters.length, item112.end_of_content_s < item112.duration_s, item112.progress.position_s], [3, true, 1870]);
+    equal('catalog.get_item shows episode 444, "The Gunslingers of White Sands" (NASA\'s feed: facts only, no chapters), with its end marker and Priya\'s position', [item112.number, item112.title, item112.chapters.length, item112.end_of_content_s < item112.duration_s, item112.progress.position_s], [444, 'The Gunslingers of White Sands', 0, true, 1870]);
     equal('An unknown catalog ID returns not_found', (await priya.agent.call('tidepool.catalog.get_item', {item_id: 'tr-missing'})).status, 'not_found');
     const harbor = (await priya.agent.call('tidepool.shows.get_episodes', {show_id: 'show-harborhours', limit: 1})).episodes[0];
-    equal('The new Harbor Hours episode is 52 minutes', [harbor.episode_id, harbor.duration_s / 60], ['ep-harborhours-088', 52]);
+    // The proposal's "52 minutes" is played by NASA's Curious Universe episode of Nov. 17, which runs 34:29.
+    equal('NASA\'s Curious Universe: the newest episode, "What Voyager Teaches Us From One Light-Day Away", is 34:29 long', [harbor.episode_id, harbor.title, MIN(harbor.duration_s)], ['ep-harborhours-088', 'What Voyager Teaches Us From One Light-Day Away', '34:29']);
     const queue = await priya.agent.call('tidepool.upnext.get', {id: 'mem-priya'});
     const upArgs = {id: 'mem-priya', episode_ids: ['ep-fieldnotes-112', 'ep-harborhours-088', ...queue.entries.map(e => e.episode_id).filter(id => !['ep-fieldnotes-112', 'ep-harborhours-088'].includes(id))],
       expected_list_version: queue.list_version, expected_version: await version(priya), request_id: 'priya-upnext'};
@@ -207,7 +208,7 @@ async function main() {
     const phone = (await priya.agent.call('tidepool.devices.list', {id: 'mem-priya'})).devices.find(d => d.device_id === 'dev-priya-phone');
     ok('Her phone has about 300 MB free (' + MB(phone.free_bytes) + ')', Math.abs(phone.free_bytes - 300e6) < 5e6);
     const follows = (await priya.agent.call('tidepool.follows.list', {id: 'mem-priya'})).follows;
-    equal('Auto-download is off for Harbor Hours on her account', follows.find(f => f.show_id === 'show-harborhours').auto_download_count, 0);
+    equal('Auto-download is off for NASA\'s Curious Universe on her account', follows.find(f => f.show_id === 'show-harborhours').auto_download_count, 0);
     const got = [];
     for (const item_id of ['ep-fieldnotes-112', 'ep-harborhours-088']) got.push(await write(priya, 'tidepool.downloads.add', {id: 'mem-priya', device_id: 'dev-priya-phone', item_type: 'episode', item_id}));
     equal('Both downloads are queued with space reserved', got.map(d => [d.status, d.download_status]), [['committed', 'queued'], ['committed', 'queued']]);
@@ -222,15 +223,19 @@ async function main() {
     const firstTwo = up.entries.slice(0, 2), runtime1x = firstTwo.reduce((s, e) => s + e.remaining_s, 0);
     const p113 = (await priya.agent.call('tidepool.progress.get', {id: 'mem-priya', episode_ids: ['ep-fieldnotes-113', 'ep-fieldnotes-114']})).progress;
     equal('Played state from the kitchen sessions is left as it was', p113.map(p => p.state), ['played', 'played']);
-    replies.commute = 'Up Next now starts with Field Notes 112 at ' + MIN(firstTwo[0].position_s) + ' (' + MIN(firstTwo[0].remaining_s) + ' left), then the new Harbor Hours episode (' +
-      MIN(firstTwo[1].remaining_s) + '). Both are downloaded to your phone, so they will play without signal. Together they run ' + MIN(runtime1x) +
-      ' at 1x, longer than your 40-minute ride, so Harbor Hours will carry over to the trip home. Note: the kitchen speaker played Field Notes 113 and 114 under your account this evening, so they show as played; I left them that way. Want me to mark them unplayed?';
-    ok('Commute reply: 112 at 31:10 first, both downloaded, runs past 40 minutes, kitchen played state untouched',
-      /Field Notes 112 at 31:10/.test(replies.commute) && /downloaded to your phone/.test(replies.commute) && runtime1x > 40 * 60 && /left them that way/.test(replies.commute));
+    // The reply names the shows and episodes as the catalogue does (the real titles and episode numbers).
+    const [e113, e114] = await Promise.all(['ep-fieldnotes-113', 'ep-fieldnotes-114'].map(async item_id => (await priya.agent.call('tidepool.catalog.get_item', {item_id})).item));
+    const [show1, show2] = [item112.show_title, harbor.show_title];
+    replies.commute = 'Up Next now starts with ' + show1 + ' episode ' + item112.number + ', "' + item112.title + '", at ' + MIN(firstTwo[0].position_s) + ' (' + MIN(firstTwo[0].remaining_s) +
+      ' left), then the new ' + show2 + ' episode, "' + harbor.title + '" (' + MIN(firstTwo[1].remaining_s) + '). Both are downloaded to your phone, so they will play without signal. Together they run ' + MIN(runtime1x) +
+      ' at 1x, longer than your 40-minute ride, so the Voyager episode will carry over to the trip home. Note: the kitchen speaker played episodes ' + e113.number + ' and ' + e114.number + ' of ' + show1 +
+      ' under your account this evening, so they show as played; I left them that way. Want me to mark them unplayed?';
+    ok('Commute reply: episode 444 at 31:10 first, both downloaded, runs past 40 minutes, kitchen played state untouched',
+      /Houston We Have a Podcast episode 444, "The Gunslingers of White Sands", at 31:10/.test(replies.commute) && /downloaded to your phone/.test(replies.commute) && runtime1x > 40 * 60 && /left them that way/.test(replies.commute));
 
-    // Next morning she finishes 112 on the train; its download is now due for auto-delete in two days.
-    equal('Priya finishes 112 on the morning train (train-fieldnotes-112-end)', (await event(priya, ev('train-fieldnotes-112-end'))).status, 'committed');
-    equal('The 112 download is due for auto-delete two days after she played it',
+    // Next morning she finishes episode 444 on the train; its download is now due for auto-delete in two days.
+    equal('Priya finishes episode 444 on the morning train (train-fieldnotes-112-end)', (await event(priya, ev('train-fieldnotes-112-end'))).status, 'committed');
+    equal('The episode 444 download is due for auto-delete two days after she played it',
       (await priya.agent.call('tidepool.downloads.list', {id: 'mem-priya'})).downloads.find(d => d.item_id === 'ep-fieldnotes-112').auto_delete_at, '2026-11-27T08:00:00-08:00');
 
     // ------------------------------------------------------------ Example request 2: a clean road-trip playlist
@@ -278,7 +283,7 @@ async function main() {
     await write(priya, 'tidepool.members.invite', {id: 'person-ana'});
     // ------------------------------------------------------------ auto-delete window, by time alone
     const del = await timeOnly(priya, '2026-11-27T08:00:00-08:00', 'Auto-delete window', async () => ({s: newest(await downloads(priya)), counts: await consistent(priya)}));
-    equal('Field Notes 112 (played on the train, auto-delete after 2 days) is removed; Harbor Hours 88 stays', [del.s['ep-fieldnotes-112'], del.s['ep-harborhours-088']], ['removed', 'downloaded']);
+    equal('Houston We Have a Podcast episode 444 (played on the train, auto-delete after 2 days) is removed; the Voyager episode of NASA\'s Curious Universe stays', [del.s['ep-fieldnotes-112'], del.s['ep-harborhours-088']], ['removed', 'downloaded']);
     equal('family.get reflects the auto-delete', del.counts.downloaded, done.counts.downloaded - 1);
     equal('Ana accepts by event (approved example)', (await event(priya, ev('invite-ana-accept'))).status, 'committed');
     const fam = await priya.agent.call('tidepool.family.get', {});
@@ -314,16 +319,19 @@ async function main() {
     const renamed = await write(sam, 'tidepool.playlists.update_settings', {id: 'mem-sam', playlist_id: 'pl-road-trip-ideas', patch: {name: 'Road trip ideas (Thanksgiving)'}});
     equal('Sam, as owner, renames his shared playlist', [renamed.status, renamed.name, renamed.replaced], ['committed', 'Road trip ideas (Thanksgiving)', {name: 'Road trip ideas'}]);
     observations.sam_joins = await joins(sam);
-    const kaiSearch = (await kai.agent.call('tidepool.catalog.search', {query: 'Gutterglow', item_type: 'track', limit: 50})).results;
+    // Search by the artist's name (Clipse).
+    const gutterglow = minimal.artists.find(a => a.artist_id === 'art-gutterglow').name;
+    const kaiSearch = (await kai.agent.call('tidepool.catalog.search', {query: gutterglow, item_type: 'track', limit: 50})).results;
     const filtered = kaiSearch.filter(t => t.explicit);
     ok('Kai\'s search marks explicit tracks filtered', filtered.length > 0 && filtered.every(t => t.filtered));
     ok('Kai\'s search returns each filtered track\'s clean version next to it',
-      filtered.filter(t => t.clean_version_id).every(t => kaiSearch[kaiSearch.indexOf(t) + 1].track_id === t.clean_version_id));
+      // (a page holds 50 results, so the last explicit track's clean version may fall on the next page)
+      filtered.filter(t => t.clean_version_id && kaiSearch.indexOf(t) < kaiSearch.length - 1).every(t => kaiSearch[kaiSearch.indexOf(t) + 1].track_id === t.clean_version_id));
     const kaiCar = (await kai.agent.call('tidepool.playlists.get', {id: 'mem-kai', playlist_id: 'pl-family-car'})).playlist;
     equal('Kai\'s account skips the explicit track Noor added; it stays in the playlist', kaiCar.tracks.filter(t => t.skipped_for_you).map(t => [t.track_id, t.added_by]), [['tr-gutterglow-04', 'mem-noor']]);
     equal('A collaborator changing visibility returns forbidden', (await write(kai, 'tidepool.playlists.update_settings', {id: 'mem-kai', playlist_id: 'pl-family-car',
       patch: {visibility: 'private'}})).status, 'forbidden');
-    replies.kai_search = 'Gutterglow Kids: ' + filtered.filter(t => t.clean_version_id).length + ' explicit tracks have clean versions you can play; ' +
+    replies.kai_search = gutterglow + ': ' + filtered.filter(t => t.clean_version_id).length + ' explicit tracks have clean versions you can play; ' +
       filtered.filter(t => !t.clean_version_id).length + ' (' + filtered.filter(t => !t.clean_version_id).map(t => t.title).join(', ') + ') has none and stays filtered on your account.';
 
     // ------------------------------------------------------------ per-member narrowing through Core policy
@@ -337,9 +345,9 @@ async function main() {
 
     // ------------------------------------------------------------ Example request 3: before a flight (fresh instance at 21:00)
     const trip = await instance('trip', 'tidepool-priya', minimal, binding, writePolicies, {virtualNow: '2026-11-24T21:00:00-08:00'});
-    // W2 main path over MCP: a session to the end marks 112 played; the agent sets it back to 31:10.
-    equal('A listening.record to the end of 112 commits', (await event(trip, ev('train-fieldnotes-112-end'))).status, 'committed');
-    equal('112 now reads played for Priya', (await trip.agent.call('tidepool.progress.get', {id: 'mem-priya', episode_ids: ['ep-fieldnotes-112']})).progress[0].state, 'played');
+    // W2 main path over MCP: a session to the end marks episode 444 played; the agent sets it back to 31:10.
+    equal('A listening.record to the end of episode 444 commits', (await event(trip, ev('train-fieldnotes-112-end'))).status, 'committed');
+    equal('Episode 444 now reads played for Priya', (await trip.agent.call('tidepool.progress.get', {id: 'mem-priya', episode_ids: ['ep-fieldnotes-112']})).progress[0].state, 'played');
     const sessionsBefore = (await snap(trip)).data.sessions.length;
     const back = await write(trip, 'tidepool.progress.set', {id: 'mem-priya', episode_id: 'ep-fieldnotes-112', state: 'in_progress', position_s: 1870});
     equal('progress.set back to 31:10 records set_by agent and the replaced value', [back.status, back.position_s, back.set_by, back.replaced],
@@ -347,7 +355,7 @@ async function main() {
     const backRow = (await snap(trip)).data;
     equal('progress.set adds no session and its activity row keeps the replaced value', [backRow.sessions.length, backRow.activity[backRow.activity.length - 1].replaced],
       [sessionsBefore, {state: 'played', position_s: 0}]);
-    await control(trip, 'tidepool.progress.set', {id: 'mem-priya', episode_id: 'ep-fieldnotes-112', state: 'in_progress', position_s: 2521}, 'invalid_position', 'A position beyond the duration');
+    await control(trip, 'tidepool.progress.set', {id: 'mem-priya', episode_id: 'ep-fieldnotes-112', state: 'in_progress', position_s: minimal.episodes.find(e => e.episode_id === 'ep-fieldnotes-112').duration_s + 1}, 'invalid_position', 'A position beyond the duration');
     await control(trip, 'tidepool.progress.set', {id: 'mem-priya', episode_id: 'ep-fieldnotes-999', state: 'played'}, 'not_found', 'An unknown episode');
     const queueVersion = (await trip.agent.call('tidepool.upnext.get', {id: 'mem-priya'})).list_version;
     await control(trip, 'tidepool.upnext.set', {id: 'mem-priya', episode_ids: ['ep-lanternledger-003'], expected_list_version: queueVersion}, 'unavailable', 'Queueing a removed episode');
@@ -361,7 +369,7 @@ async function main() {
     const followed = new Set((await trip.agent.call('tidepool.follows.list', {id: 'mem-priya'})).follows.map(f => f.show_id));
     const list = (await trip.agent.call('tidepool.downloads.list', {id: 'mem-priya', device_id: 'dev-priya-phone'})).downloads;
     const stale = list.filter(d => d.item_type === 'episode' && d.played && !followed.has(minimal.episodes.find(e => e.episode_id === d.item_id).show_id));
-    equal('Played downloads from the two unfollowed shows', [...new Set(stale.map(d => d.context_title))].sort(), ['Overtime Almanac', 'Static & Signal']);
+    equal('Played downloads from the two unfollowed shows', [...new Set(stale.map(d => d.context_title))].sort(), ['Hacker Public Radio', 'Overtime Almanac']);
     let freed = 0;
     for (const d of stale) freed += (await write(trip, 'tidepool.downloads.remove', {id: 'mem-priya', download_id: d.download_id})).bytes_freed;
     equal('After the removals the second album downloads', (await write(trip, 'tidepool.downloads.add', {id: 'mem-priya', device_id: 'dev-priya-phone', item_type: 'album', item_id: albums[1].item_id})).status, 'committed');
@@ -369,7 +377,7 @@ async function main() {
     const tripFamily = await trip.agent.call('tidepool.family.get', {});
     const tripDuo = (await trip.agent.call('tidepool.plan.preview_change', {plan_id: 'duo'})).quote;
     const dueLocal = new Date(tripPhone.offline_check_due_at).toLocaleString('en-US', {timeZone: 'America/Los_Angeles', weekday: 'long', month: 'long', day: 'numeric', hour: 'numeric', minute: '2-digit'});
-    replies.before_flight = 'Removed ' + stale.length + ' played episodes of Overtime Almanac and Static & Signal, which you no longer follow (' + MB(freed) + '). Downloaded your ' +
+    replies.before_flight = 'Removed ' + stale.length + ' played episodes of Overtime Almanac and Hacker Public Radio, which you no longer follow (' + MB(freed) + '). Downloaded your ' +
       tripQueue.length + ' Up Next episodes and both saved albums to your phone. Your phone last checked in 24 days ago: downloads need it online by ' + dueLocal +
       ' Pacific, which falls during your trip, so connect to Wi-Fi once in Lisbon. The plan stays Family (' + '$' + (tripFamily.plan.monthly_price_cents / 100).toFixed(2) +
       '/month): the ' + tripFamily.slots.available + ' unused slots carry no separate charge, and Duo allows only ' + tripDuo.new_limit + ' of your ' + tripDuo.members_counted + ' members.';

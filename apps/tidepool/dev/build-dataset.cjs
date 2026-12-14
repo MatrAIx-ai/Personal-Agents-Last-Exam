@@ -53,22 +53,23 @@ function plusSeconds(ts, s) {
 const before = (a, b) => Date.parse(a) < Date.parse(b);
 
 // ---------- catalogue: every show's episodes from Jan. 2025 to Dec. 2026 ----------
-// Release times come from dev/release-schedule.cjs, the same schedule the fixture's episodes keep: each show's day and
-// usual hour, the weeks it skipped, early and late releases. Titles and notes are written per episode
-// (dev/catalog-text.cjs). The episodes added here are the scheduled ones in the window that the fixture does not hold;
-// Field Notes stops at 114 so that the shipped example event examples/events/fieldnotes-115-publish.json still applies.
+// Real shows (dev/real-catalog.cjs): Field Notes, Harbor Hours and The Lantern Ledger, played by NASA's podcasts, and
+// Static & Signal, played by Hacker Public Radio, keep every episode their feeds list in the window that the fixture
+// does not hold (Field Notes stops at the fixture's last day, so that examples/events/fieldnotes-115-publish.json still
+// applies; The Lantern Ledger starts in 2026). Synthetic shows (the parts no public-domain or CC BY / CC BY-SA feed can
+// play) run on their release schedules (dev/release-schedule.cjs) with titles and notes written per episode (dev/catalog-text.cjs).
+const real = require('./real-catalog.cjs');
+const {byMonth} = require('./dated-records.cjs');
+const SRC = real.load();
 const SHOW = Object.fromEntries(fixture.shows.map(s => [s.show_id.slice(5), s]));
-const DURATION = {fieldnotes: [2160, 420], harborhours: [2880, 600], kettletheory: [1920, 360], overtimealmanac: [2520, 480],
-  staticsignal: [2280, 420], lanternledger: [3720, 300], bedtimebramble: [840, 240], loudlibrary: [2700, 600]};
+const SYNTHETIC = Object.keys(SHOW).filter(slug => !real.SHOW_PARTS[slug]);
+const DURATION = {kettletheory: [1920, 360], overtimealmanac: [2520, 480], bedtimebramble: [840, 240], loudlibrary: [2700, 600]};
 // The chapter after the opening segment, by show.
-const SEGMENTS = {
-  fieldnotes: 'On the walk', harborhours: 'On the quay', kettletheory: 'At the stove', overtimealmanac: 'The argument', staticsignal: 'Listener question',
-  loudlibrary: 'Hot takes', lanternledger: 'In the archive', bedtimebramble: 'The story',
-};
+const SEGMENTS = {kettletheory: 'At the stove', overtimealmanac: 'The argument', loudlibrary: 'Hot takes', bedtimebramble: 'The story'};
 const TEXT = new Map(Object.entries(EPISODES).flatMap(([slug, list]) => list.map(([n, title, notes]) => ['ep-' + slug + '-' + String(n).padStart(3, '0'), {title, notes}])));
 const episodes = [];
 const fixtureIds = new Set(fixture.episodes.map(e => e.episode_id));
-for (const slug of Object.keys(SHOW)) {
+for (const slug of SYNTHETIC) {
   const show = SHOW[slug];
   for (const number of release.numbers(slug).filter(n => !fixtureIds.has('ep-' + slug + '-' + String(n).padStart(3, '0')))) {
     const id = 'ep-' + slug + '-' + String(number).padStart(3, '0'), text = TEXT.get(id);
@@ -81,9 +82,11 @@ for (const slug of Object.keys(SHOW)) {
       notes: text.notes, bytes: duration * 16000, explicit: show.explicit, availability: 'available'});
   }
 }
-// Every written episode is in the catalogue: the fixture's, these, or Field Notes 115 in the example event.
-const written = new Set([...fixtureIds, ...episodes.map(e => e.episode_id), 'ep-fieldnotes-115']);
-assert.deepEqual([...TEXT.keys()].filter(id => !written.has(id)), [], 'no written episode is left out');
+// Every written episode of a synthetic show is in the catalogue: the fixture's or these.
+const written = new Set([...fixtureIds, ...episodes.map(e => e.episode_id)]);
+assert.deepEqual([...TEXT.keys()].filter(id => SYNTHETIC.some(slug => id.startsWith('ep-' + slug + '-')) && !written.has(id)), [], 'no written episode is left out');
+const RS = real.realShows(SRC), XS = real.extraShows(SRC);
+for (const x of [...RS.episodes, ...XS.episodes]) if (!fixtureIds.has(x.record.episode_id)) episodes.push(x.record);
 const allEpisodes = [...fixture.episodes, ...episodes];
 const episode = id => allEpisodes.find(e => e.episode_id === id);
 const ordered = list => [...list].sort((a, b) => Date.parse(a.published_at) - Date.parse(b.published_at) || a.episode_id.localeCompare(b.episode_id));
@@ -128,7 +131,7 @@ const nextWorkday = d => {while (!workday(d) || away(d)) d = addDays(d, 1); retu
 // Harbor Hours: on the train a day or a few after release, over two rides when it runs long; the last one of her 2025
 // is left unfinished.
 of2025('harborhours').forEach((e, i, list) => {
-  if (i === list.length - 1) {listen('episode', e.episode_id, at(addDays(pubDate(e), 4), T.int(620, 650)), 0, 1320, 'user', 1, 'paused'); return;}
+  if (i === list.length - 1) {listen('episode', e.episode_id, at(addDays(pubDate(e), 4), T.int(620, 650)), 0, Math.min(1320, Math.floor(e.end_of_content_s * 0.6)), 'user', 1, 'paused'); return;}
   if (chance(0.08)) return;
   const day = nextWorkday(addDays(pubDate(e), T.weighted([[1, 60], [2, 20], [3, 10], [6, 10]]))), speed = T.chance(0.2) ? 1.2 : 1;
   const ride = Math.floor(T.int(34, 44) * 60 * speed);
@@ -149,11 +152,15 @@ for (const e of of2025('overtimealmanac')) {
   const day = nextWorkday(addDays(pubDate(e), T.int(1, 4)));
   if (!away(day) && chance(0.76)) listen('episode', e.episode_id, at(day, T.int(722, 768)), 0, full(e), 'user', pick([1, 1, 1.25]));
 }
-of2025('staticsignal').forEach((e, i) => {
+// Static & Signal is Hacker Public Radio, out every weekday: she played one episode a week, the first of each week from
+// mid-January, on that weekend's evening.
+const weekOf = e => Math.floor((Date.parse(pubDate(e) + 'T12:00:00Z') - Date.parse('2025-01-13T12:00:00Z')) / (7 * 86400000));
+of2025('staticsignal').filter((e, i, list) => weekOf(e) >= 0 && (i === 0 || weekOf(list[i - 1]) !== weekOf(e))).forEach((e, i) => {
   let day = addDays(pubDate(e), T.int(3, 5));
   while (weekday(day) !== 0 && weekday(day) !== 6) day = addDays(day, 1);
-  if (away(day) || !chance(0.72)) return;
-  const half = i === 6 || i === 15;
+  // The old phone is replaced on Jan. 3, 2026: the last fortnight's episode waits for the new one (the fixture).
+  if (away(day) || day >= '2026-01-03' || !chance(0.6)) return;
+  const half = i === 12 || i === 31;
   listen('episode', e.episode_id, at(day, T.int(1235, 1330)), 0, half ? Math.floor(e.duration_s * 0.4) : full(e), 'queue', 1, half ? 'paused' : undefined);
 });
 // Field Notes, April to September: she followed it on April 12, downloaded each walk's episode that morning before
@@ -265,6 +272,14 @@ for (let m = 1; m <= 12; m++) {
 const notices = [...history2025.notices, ...notices2025].sort((a, b) => Date.parse(a.created_at) - Date.parse(b.created_at));
 notices.forEach((n, i) => {n.notice_id = 'notice-y' + (i + 1);});
 
+// ---------- music beyond the fixture ----------
+// The fixture holds the ten artists who play the proposal's parts. The dataset adds the other 17 sampled artists, every
+// sampled artist's 2025-26 release groups and latest studio album before 2025, and then (below) the monthly top-up.
+const fixtureMusic = new Set([...fixture.artists.map(a => a.artist_id), ...fixture.albums.map(a => a.album_id), ...fixture.tracks.map(t => t.track_id)]);
+const ALL_BASE = real.music(SRC, {include: g => g.selection !== 'top-up'});
+const BASE = {artists: ALL_BASE.artists.filter(a => !fixtureMusic.has(a.artist_id)), albums: ALL_BASE.albums.filter(a => !fixtureMusic.has(a.album_id)),
+  tracks: ALL_BASE.tracks.filter(t => !fixtureMusic.has(t.track_id))};
+
 // ---------- assemble ----------
 // The fixture records the 2025 story changes. Everything else is copied verbatim, and 2025 adds its own records.
 const STORY_CHANGES = {
@@ -283,7 +298,7 @@ const seed = {
   billing: {...fixture.billing, anchor: ACCOUNT_START,
     timeline: [{plan_id: 'individual', from: ACCOUNT_START, set_at: ACCOUNT_START, change: 'start'}, {...fixture.billing.timeline[0], change: 'upgrade'}],
     payments: [...payments2025, ...fixture.billing.payments]},
-  artists: fixture.artists, albums: fixture.albums, tracks: fixture.tracks, shows: fixture.shows,
+  artists: [...fixture.artists, ...BASE.artists], albums: [...fixture.albums, ...BASE.albums], tracks: [...fixture.tracks, ...BASE.tracks], shows: [...fixture.shows, ...XS.shows],
   episodes: ordered(allEpisodes),
   devices: [OLD_PHONE, ...fixture.devices],
   sessions: [...sessions, ...fixture.sessions],
@@ -295,6 +310,75 @@ const seed = {
   activity: fixture.activity, next_seq: fixture.next_seq,
 };
 
+// ---------- monthly real top-up ----------
+// Each month of the window needs real dated records (episodes of real shows, release groups) at 1.1x its synthetic ones
+// (the family's own records and the synthetic shows' episodes, counted as dev/coverage-report.cjs counts them). Where it
+// falls short, the month takes that many more release groups from the top-up pool in data/real/music.json, in the pool's
+// rank order (artist with a Commons portrait first, then more Wikipedia sitelinks). All are taken as singles first; then,
+// month by month, a single is swapped for an album of the pool, up to the month's album quota, while the compact seed stays
+// under 1,900,000 bytes (the 2 MiB MCP line, less room for the binding, policies and dataset in one env.load_seed).
+const BUDGET = 1900000;
+// TIDEPOOL_PROVISIONAL=<file> writes the seed before the top-up there and stops (a maintainer check of the family's counts).
+if (process.env.TIDEPOOL_PROVISIONAL) { fs.writeFileSync(process.env.TIDEPOOL_PROVISIONAL, JSON.stringify(seed)); console.log('provisional seed', Buffer.byteLength(JSON.stringify(seed))); process.exit(0); }
+const need = Object.fromEntries(byMonth(seed).map(r => [r.month, Math.max(0, Math.ceil(1.1 * r.synthetic) - r.real)]));
+// A group MusicBrainz dates only to the month or year is left out (Tidepool stores a release day).
+const pool = SRC.music.release_groups.filter(g => g.selection === 'top-up' && /^\d{4}-\d{2}-\d{2}$/.test(g.first_release_date));
+const topupMusic = gid => real.music(SRC, {include: g => g.mbid === gid});
+const groupRecords = new Map(pool.map(g => {
+  const m = topupMusic(g.mbid), album = m.albums.find(a => a.album_id === 'alb-' + g.mbid.slice(0, 8));
+  return [g.mbid, {album, tracks: m.tracks.filter(t => album && album.track_ids.includes(t.track_id.replace(/c$/, ''))), artist: m.artists.find(a => album && a.artist_id === album.artist_id)}];
+}));
+const short = [], chosen = [];
+for (const [month, n] of Object.entries(need)) {
+  if (!n) continue;
+  const list = pool.filter(g => g.top_up.month === month);
+  const singles = list.filter(g => g.top_up.type === 'single').sort((x, y) => x.top_up.rank - y.top_up.rank);
+  const albumsPool = list.filter(g => g.top_up.type === 'album').sort((x, y) => x.top_up.rank - y.top_up.rank);
+  if (singles.length + albumsPool.length < n) { short.push(month + ': need ' + n + ', pool ' + (singles.length + albumsPool.length)); continue; }
+  const pick = singles.slice(0, n);
+  // Not enough singles: albums fill the rest.
+  pick.push(...albumsPool.slice(0, n - pick.length));
+  chosen.push({month, n, singles, albums: albumsPool, pick, albumQuota: (albumsPool[0] && albumsPool[0].top_up.album_quota) || 0});
+}
+if (short.length) {
+  fs.writeFileSync(path.join(pkg, 'data/real/topup-need.json'), JSON.stringify(need, null, 1) + '\n');
+  throw Error('The top-up pool is short (' + short.join('; ') + '). data/real/topup-need.json now holds each month\'s need; rerun dev/import-real-catalog.cjs --only music.');
+}
+const addGroup = g => {
+  const r = groupRecords.get(g.mbid);
+  if (!seed.artists.some(a => a.artist_id === r.artist.artist_id)) seed.artists.push(r.artist);
+  seed.albums.push(r.album); seed.tracks.push(...r.tracks);
+};
+const dropGroup = g => {
+  const r = groupRecords.get(g.mbid);
+  seed.albums = seed.albums.filter(a => a !== r.album); seed.tracks = seed.tracks.filter(t => !r.tracks.includes(t));
+  if (!seed.albums.some(a => a.artist_id === r.artist.artist_id)) seed.artists = seed.artists.filter(a => a !== r.artist);
+};
+for (const c of chosen) for (const g of c.pick) addGroup(g);
+const compactBytes = () => Buffer.byteLength(JSON.stringify(seed));
+assert.ok(compactBytes() <= BUDGET, 'the top-up as singles fits: ' + compactBytes());
+for (const c of chosen) {
+  const singlesPicked = c.pick.filter(g => g.top_up.type === 'single');
+  let swaps = Math.min(c.albumQuota - c.pick.filter(g => g.top_up.type === 'album').length, c.albums.length);
+  for (let k = 0; k < swaps && singlesPicked.length; k++) {
+    const album = c.albums.find(g => !c.pick.includes(g)); if (!album) break;
+    const out = singlesPicked.pop();
+    dropGroup(out); addGroup(album);
+    if (compactBytes() > BUDGET) { dropGroup(album); addGroup(out); singlesPicked.push(out); break; }
+    c.pick.splice(c.pick.indexOf(out), 1, album);
+  }
+}
+const TOPUP = {need, months: chosen.map(c => ({month: c.month, need: c.n, albums: c.pick.filter(g => g.top_up.type === 'album').length,
+  singles: c.pick.filter(g => g.top_up.type === 'single').length, tracks: c.pick.reduce((s, g) => s + groupRecords.get(g.mbid).tracks.length, 0)})),
+  groups: chosen.flatMap(c => c.pick.map(g => g.mbid))};
+seed.artists.sort((a, b) => a.artist_id.localeCompare(b.artist_id));
+seed.albums.sort((a, b) => a.released.localeCompare(b.released) || a.album_id.localeCompare(b.album_id));
+{ const order = new Map(seed.albums.flatMap((a, i) => a.track_ids.flatMap((t, j) => [[t, i * 1000 + j], [t + 'c', i * 1000 + j + 0.5]])));
+  seed.tracks.sort((a, b) => (order.get(a.track_id) ?? 1e9) - (order.get(b.track_id) ?? 1e9) || a.track_id.localeCompare(b.track_id)); }
+const after = byMonth(seed);
+fs.writeFileSync(path.join(pkg, 'data/real/top-up.json'), JSON.stringify({rule: 'ceil(1.1 x synthetic dated records) - real dated records, per month; singles first, then albums up to the month\'s quota while the compact seed stays under ' + BUDGET + ' bytes', ...TOPUP, by_month_after: after}, null, 1) + '\n');
+assert.ok(after.every(r => r.real >= 1.1 * r.synthetic), 'real records reach 1.1x the synthetic ones in every month: ' + JSON.stringify(after.filter(r => r.real < 1.1 * r.synthetic)) + ' need ' + JSON.stringify(need));
+
 // ---------- checks ----------
 const binding = read('fixtures/binding.json');
 assert.ok(compile(read('schemas/seed.schema.json'), path.join(pkg, 'schemas'))(seed), 'seed schema');
@@ -304,7 +388,7 @@ for (const s of sessions) {
   const item = s.item_type === 'episode' ? episode(s.item_id) : tracks.get(s.item_id);
   if (s.item_type === 'episode') assert.ok(before(item.published_at, s.started_at), s.session_id + ' plays an episode after its release');
   else assert.ok(albums.get(item.album_id).released < s.started_at.slice(0, 10), s.session_id + ' plays a track after its album release');
-  assert.ok(Date.parse(s.started_at) >= Date.parse(OLD_PHONE.registered_at) && Date.parse(s.ended_at) <= Date.parse(OLD_PHONE.last_checkin_at), 'old phone in use');
+  assert.ok(Date.parse(s.started_at) >= Date.parse(OLD_PHONE.registered_at) && Date.parse(s.ended_at) <= Date.parse(OLD_PHONE.last_checkin_at), 'old phone in use: ' + s.item_id + ' ' + s.started_at + ' ' + s.ended_at + ' / ' + OLD_PHONE.last_checkin_at);
 }
 for (const [a, b] of sessions.slice(1).map((s, i) => [sessions[i], s])) assert.ok(!before(b.started_at, a.ended_at), 'sessions do not overlap: ' + b.session_id);
 for (const x of seed.downloads.slice(0, history2025.downloads.length)) assert.ok(x.requested_at >= OLD_PHONE.registered_at && Date.parse(x.completes_at) <= Date.parse(OLD_PHONE.last_checkin_at), 'old phone downloads');
@@ -336,21 +420,23 @@ write('policies.json', read('fixtures/policies.json'));
 const base = read('contribution/dataset.json');
 write('dataset.json', {
   ...base, dataset_id: 'tidepool-evaluation-2025-2026', version: DATASET_VERSION,
-  description: 'Synthetic evaluation seed for the Raman-Ellis family covering 2025-01-01 through 2026-12-31 (America/Los_Angeles): Priya\'s year on the Individual plan, the family\'s 2026 on the Family plan (the fixture history, verbatim except two follows that start in 2025), and the shows\' episodes on their schedules through December 2026. Loadable with env.load_seed at any clock in the window; Tidepool shows only records dated at or before the clock.',
-  record_source_ids: ['authored', 'generated'],
-  sources: [base.sources[0], {
+  description: 'Evaluation seed for the Raman-Ellis family covering 2025-01-01 through 2026-12-31 (America/Los_Angeles). Real catalogue: music from MusicBrainz (the 27 sampled artists, their latest pre-2025 studio albums and a monthly top-up of notable 2025-26 release groups) and four public podcast feeds (three NASA shows and Hacker Public Radio), each playing a show part of the approved proposal; four synthetic shows play the parts no public-domain or CC BY / CC BY-SA feed can play. Synthetic family records: Priya\'s year on the Individual plan and the family\'s 2026 on the Family plan (the fixture history, verbatim except two follows that start in 2025). Loadable with env.load_seed at any clock in the window; Tidepool shows only records dated at or before the clock.',
+  record_source_ids: ['musicbrainz', 'wikidata', 'nasa-podcasts', 'hacker-public-radio', 'authored', 'generated'],
+  sources: [...require('./real-sources.cjs').SOURCES, base.sources.find(s => s.source_id === 'authored'), {
     source_id: 'generated', kind: 'synthetic',
-    description: 'Fictional episodes on the shows\' release schedules (dev/release-schedule.cjs) with titles and notes written one by one (dev/catalog-text.cjs), and listening sessions, follows, downloads, saves, a playlist, notices and payments drawn by dev/build-dataset.cjs from seeded random streams. Shows, artists, albums, tracks and people are the fixture\'s; guests and narrators are invented personal names; nothing was collected from real services.',
+    description: 'Episodes of the four synthetic shows on their release schedules (dev/release-schedule.cjs) with titles and notes written one by one (dev/catalog-text.cjs), and listening sessions, follows, downloads, saves, a playlist, notices and payments drawn by dev/build-dataset.cjs from seeded random streams. Members and people are the fixture\'s; the synthetic shows\' guests and narrators are invented personal names. The real catalogue is in the collected sources.',
     uri: null, license: 'MIT', usage: 'permitted', collection: null,
     generation: {method: 'scripted', tool: 'dev/build-dataset.cjs', tool_version: DATASET_VERSION, seed: SEED,
       parameters: {window: WINDOW, time_zone: 'America/Los_Angeles', clock: CLOCK, account_start: ACCOUNT_START, streams: {episodes_and_choices: SEED, times: SEED + 1, charges: SEED + 2},
         outputs: {'seed.json': {bytes: Buffer.byteLength(seedText), sha256: crypto.createHash('sha256').update(seedText).digest('hex')}}}},
   }],
   transformations: [
-    'Every fixture record is copied verbatim except five that the 2025 story extends: family.created_at and Priya\'s joined_at move to 2025-01-03 (the account opens on the Individual plan); billing gains an Individual start on 2025-01-03 before the fixture\'s Family entry, which becomes an upgrade at the Jan. 3, 2026 renewal; and Priya\'s Harbor Hours and Kettle Theory follows start when she opened the account. The billing calendar (the 3rd of each month, 00:00 PST) and every 2026 invoice are unchanged. The upgrade carries no proration, as the fixture\'s paid 1799-cent February invoice requires; plan.confirm_change at exactly 00:00 on Jan. 3 would add 700 cents (it prorates the whole new period), one minute earlier 0.',
+    'Every fixture record is copied verbatim except five that the 2025 story extends: family.created_at and Priya\'s joined_at move to 2025-01-03 (the account opens on the Individual plan); billing gains an Individual start on 2025-01-03 before the fixture\'s Family entry, which becomes an upgrade at the Jan. 3, 2026 renewal; and Priya\'s follows of NASA\'s Curious Universe and Kettle Theory start when she opened the account. The billing calendar (the 3rd of each month, 00:00 PST) and every 2026 invoice are unchanged. The upgrade carries no proration, as the fixture\'s paid 1799-cent February invoice requires; plan.confirm_change at exactly 00:00 on Jan. 3 would add 700 cents (it prorates the whole new period), one minute earlier 0.',
     'Priya\'s 2025 sessions are drawn around her routines (train rides, cooking, lunch, Sunday evenings, Saturday albums, weekend walks from April to September) from seeded streams; her 2025 progress and play counts are derived from them and share no key with the fixture\'s.',
-    'Her 2025 follows, the Field Notes follow that ended in October, the walk downloads (auto-deleted two days after each was played), and notices for every episode published while she followed its show follow from those sessions and follows as the App\'s rules write them (dev/download-history.cjs). Tracks she saved after album mornings also start a private playlist.',
-    'Episodes cover each show\'s release schedule from 2025-01-01 to 2026-12-31 (dev/release-schedule.cjs, shared with the fixture): its weekday and usual hour with varying minutes, the weeks it skipped and its early and late releases. Titles and notes are written per episode (dev/catalog-text.cjs). Field Notes stops at 114 so that examples/events/fieldnotes-115-publish.json still applies.',
+    'Her 2025 follows, the Houston We Have a Podcast follow that ended in October, the walk downloads (auto-deleted two days after each was played), and notices for every episode published while she followed its show follow from those sessions and follows as the App\'s rules write them (dev/download-history.cjs). Tracks she saved after album mornings also start a private playlist.',
+    'The four synthetic shows run on their release schedules from 2025-01-01 to 2026-12-31 (dev/release-schedule.cjs, shared with the fixture), with titles and notes written per episode (dev/catalog-text.cjs). The real shows keep every episode their feeds list in the window (dev/real-catalog.cjs); Houston We Have a Podcast stops at the fixture\'s last day so that examples/events/fieldnotes-115-publish.json still applies, Small Steps, Giant Leaps starts in 2026, and Hacker Public Radio\'s 2025 episodes keep its episode number in their ID (ep-staticsignal-hpr4290) while the IDs of its 2026 episodes count from 1. Every real episode shows its feed\'s own number.',
+    'Real episodes carry facts only: title, publication time (converted to America/Los_Angeles), duration, file size where the feed gives one (NASA\'s three feeds give a length of 0, so their episodes\' sizes are 16,000 bytes a second of the duration and those episodes are labelled mixed, field size), episode number and explicit flag (an item without one takes its channel\'s itunes:explicit, as the podcast feed rules apply it), a notes line built from those facts and no chapters; the played marker is Tidepool\'s rule (the duration less 12%, at most 300 s). Tracks\' sizes are 20,000 bytes a second of their MusicBrainz length.',
+    'Monthly real top-up: where a month\'s real dated records (real episodes and release groups) fall below 1.1 times its synthetic ones, it takes that many top-up release groups from data/real/music.json in the pool\'s rank order, as singles first, then swaps singles for albums up to the month\'s album quota while the compact seed stays under 1,900,000 bytes (data/real/top-up.json lists them).',
   ],
   expected_counts: {records: plugin.records(seed).length, assets: 0},
 });

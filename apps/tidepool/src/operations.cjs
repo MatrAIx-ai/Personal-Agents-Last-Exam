@@ -63,8 +63,9 @@ function read(ctx, data, name, args, now) {
       return {item: c.full(idx, data, args.item_id, me)};
     case 'shows.get_episodes': {
       const show = c.get(idx, 'show', args.show_id);
-      const list = c.episodesOf(data, show.show_id).sort((x, y) => instant(y.published_at) - instant(x.published_at) || y.number - x.number);
-      return {show: c.showView(data, show, me.member_id), total: list.length, episodes: list.slice(0, args.limit ?? 30).map(e => c.episodeView(idx, data, e, me))};
+      const list = c.episodesOf(data, show.show_id).sort((x, y) => instant(y.published_at) - instant(x.published_at) || (y.number ?? 0) - (x.number ?? 0));
+      const from = args.offset ?? 0;
+      return {show: c.showView(data, show, me.member_id), total: list.length, offset: from, episodes: list.slice(from, from + (args.limit ?? 30)).map(e => c.episodeView(idx, data, e, me))};
     }
     case 'family.get': {
       const mgr = data.members.find(m => m.role === 'manager');
@@ -94,8 +95,10 @@ function read(ctx, data, name, args, now) {
       const list = newestFirst(data.sessions.filter(s => s.member_id === me.member_id &&
         (args.device_id === undefined || s.device_id === args.device_id) && (args.item_type === undefined || s.item_type === args.item_type) &&
         (args.since === undefined || instant(s.started_at) >= instant(args.since)) && (args.until === undefined || instant(s.started_at) <= instant(args.until))), 'started_at');
-      return {total: list.length, sessions: list.slice(0, args.limit ?? 50).map(s => ({session_id: s.session_id, device_id: s.device_id,
+      const from = args.offset ?? 0;
+      return {total: list.length, offset: from, sessions: list.slice(from, from + (args.limit ?? 50)).map(s => ({session_id: s.session_id, device_id: s.device_id,
         device_name: idx.devices.get(s.device_id).name, item_type: s.item_type, item_id: s.item_id, title: c.title(idx, s.item_type, s.item_id),
+        context_id: s.item_type === 'episode' ? idx.episodes.get(s.item_id).show_id : idx.tracks.get(s.item_id).album_id,
         context_title: c.contextTitle(idx, s.item_type, s.item_id), started_at: s.started_at, ended_at: s.ended_at, start_reason: s.start_reason,
         speed: s.speed, start_position_s: s.start_position_s, end_position_s: s.end_position_s, end_reason: s.end_reason, speaker_hint: s.speaker_hint}))};
     }
@@ -152,7 +155,8 @@ function read(ctx, data, name, args, now) {
         .map(l => {
           const item = idx[l.item_type + 's'].get(l.item_id);
           const explicit = l.item_type === 'track' ? item.explicit : c.albumTracks(idx, item).some(t => t.explicit);
-          return {item_type: l.item_type, item_id: l.item_id, title: item.title, artist_name: idx.artists.get(item.artist_id).name, saved_at: l.saved_at,
+          const artistName = idx.artists.get(item.artist_id).name;
+          return {item_type: l.item_type, item_id: l.item_id, title: item.title, artist_name: artistName, artist_credit: item.artist_credit || artistName, saved_at: l.saved_at,
             availability: item.availability, explicit, filtered: explicit && me.explicit_filter, bytes: c.itemBytes(idx, l.item_type, item)};
         })};
     case 'playlists.list':
@@ -163,15 +167,19 @@ function read(ctx, data, name, args, now) {
       const p = visiblePlaylist(data, args.playlist_id, me);
       return {playlist: {...playlistSummary(data, p, me), created_at: p.created_at, tracks: p.tracks.map((entry, i) => {
         const t = idx.tracks.get(entry.track_id);
-        return {position: i + 1, track_id: t.track_id, title: t.title, artist_name: idx.artists.get(t.artist_id).name, duration_s: t.duration_s,
+        const artistName = idx.artists.get(t.artist_id).name;
+        return {position: i + 1, track_id: t.track_id, title: t.title, artist_name: artistName, artist_credit: t.artist_credit || artistName, duration_s: t.duration_s,
           explicit: t.explicit, clean_version_id: t.clean_version_id, availability: t.availability, added_by: entry.added_by,
           added_by_name: idx.members.get(entry.added_by).display_name, added_at: entry.added_at, skipped_for_you: t.explicit && me.explicit_filter};
       })}};
     }
     case 'notifications.list':
       a.own(data, args.id);
-      return {notifications: newestFirst(data.notifications.filter(n => n.member_id === me.member_id), 'created_at').slice(0, args.limit ?? 50)
+    {
+      const mine = newestFirst(data.notifications.filter(n => n.member_id === me.member_id), 'created_at'), from = args.offset ?? 0;
+      return {total: mine.length, offset: from, notifications: mine.slice(from, from + (args.limit ?? 50))
         .map(n => ({notice_id: n.notice_id, kind: n.kind, created_at: n.created_at, text: n.text, object_type: n.object_type, object_id: n.object_id, event_id: n.event_id}))};
+    }
     case 'plan.preview_change':
       return {quote: billing.quote(data, now, args.plan_id)};
   }

@@ -1,7 +1,7 @@
 [
   {
     "name": "tidepool.catalog.search",
-    "description": "Search the music and podcast catalog by words in titles, artist, album, show and publisher names (case- and accent-insensitive; each query word must match the start of a word). Optional item_type narrows to track, album, artist, show or episode. Removed items are left out. For a member with the explicit filter on, explicit items are marked filtered and a filtered track's clean version (same title and artist) is included. Returns up to limit (default 20) results; total counts every match.",
+    "description": "Search the music and podcast catalog by words in titles, artist, album, show and publisher names (case- and accent-insensitive; each query word must match the start of a word). Optional item_type narrows to track, album, artist, show or episode. Removed items are left out. For a member with the explicit filter on, explicit items are marked filtered and a filtered track's clean version (same title and artist) is included. Returns up to limit (default 20) results; total counts every match. offset skips that many entries and total counts them all, so a client reaches the last one by paging with offset.",
     "read_only": true,
     "scope": "tidepool.catalog.search",
     "resource_target": "bound family account",
@@ -26,6 +26,11 @@
           "type": "integer",
           "minimum": 1,
           "maximum": 50
+        },
+        "offset": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 100000
         }
       },
       "required": [
@@ -64,6 +69,10 @@
           "type": "integer",
           "minimum": 0
         },
+        "offset": {
+          "type": "integer",
+          "minimum": 0
+        },
         "results": {
           "type": "array",
           "items": {
@@ -91,6 +100,11 @@
                     "type": "string",
                     "minLength": 1,
                     "maxLength": 200
+                  },
+                  "artist_credit": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 300
                   },
                   "album_id": {
                     "type": "string",
@@ -139,6 +153,7 @@
                   "title",
                   "artist_id",
                   "artist_name",
+                  "artist_credit",
                   "album_id",
                   "album_title",
                   "duration_s",
@@ -174,8 +189,20 @@
                     "minLength": 1,
                     "maxLength": 200
                   },
+                  "artist_credit": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 300
+                  },
                   "released": {
                     "type": "string"
+                  },
+                  "album_type": {
+                    "enum": [
+                      "album",
+                      "single",
+                      "ep"
+                    ]
                   },
                   "track_count": {
                     "type": "integer",
@@ -206,7 +233,9 @@
                   "title",
                   "artist_id",
                   "artist_name",
+                  "artist_credit",
                   "released",
+                  "album_type",
                   "track_count",
                   "duration_s",
                   "bytes",
@@ -324,8 +353,15 @@
                     "maxLength": 200
                   },
                   "number": {
-                    "type": "integer",
-                    "minimum": 1
+                    "anyOf": [
+                      {
+                        "type": "integer",
+                        "minimum": 1
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
                   },
                   "title": {
                     "type": "string",
@@ -406,6 +442,7 @@
         "app_id",
         "version",
         "total",
+        "offset",
         "results"
       ],
       "additionalProperties": false
@@ -483,6 +520,11 @@
                   "minLength": 1,
                   "maxLength": 200
                 },
+                "artist_credit": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 300
+                },
                 "album_id": {
                   "type": "string",
                   "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
@@ -534,6 +576,7 @@
                 "title",
                 "artist_id",
                 "artist_name",
+                "artist_credit",
                 "album_id",
                 "album_title",
                 "duration_s",
@@ -570,8 +613,20 @@
                   "minLength": 1,
                   "maxLength": 200
                 },
+                "artist_credit": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 300
+                },
                 "released": {
                   "type": "string"
+                },
+                "album_type": {
+                  "enum": [
+                    "album",
+                    "single",
+                    "ep"
+                  ]
                 },
                 "track_count": {
                   "type": "integer",
@@ -621,6 +676,11 @@
                         "minLength": 1,
                         "maxLength": 200
                       },
+                      "artist_credit": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 300
+                      },
                       "album_id": {
                         "type": "string",
                         "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
@@ -668,6 +728,7 @@
                       "title",
                       "artist_id",
                       "artist_name",
+                      "artist_credit",
                       "album_id",
                       "album_title",
                       "duration_s",
@@ -691,7 +752,9 @@
                 "title",
                 "artist_id",
                 "artist_name",
+                "artist_credit",
                 "released",
+                "album_type",
                 "track_count",
                 "duration_s",
                 "bytes",
@@ -752,8 +815,20 @@
                         "minLength": 1,
                         "maxLength": 200
                       },
+                      "artist_credit": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 300
+                      },
                       "released": {
                         "type": "string"
+                      },
+                      "album_type": {
+                        "enum": [
+                          "album",
+                          "single",
+                          "ep"
+                        ]
                       },
                       "track_count": {
                         "type": "integer",
@@ -784,7 +859,9 @@
                       "title",
                       "artist_id",
                       "artist_name",
+                      "artist_credit",
                       "released",
+                      "album_type",
                       "track_count",
                       "duration_s",
                       "bytes",
@@ -893,8 +970,15 @@
                   "maxLength": 200
                 },
                 "number": {
-                  "type": "integer",
-                  "minimum": 1
+                  "anyOf": [
+                    {
+                      "type": "integer",
+                      "minimum": 1
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
                 },
                 "title": {
                   "type": "string",
@@ -1027,7 +1111,7 @@
   },
   {
     "name": "tidepool.shows.get_episodes",
-    "description": "List a show's episodes, newest first (default limit 30), with the signed-in member's progress on each.",
+    "description": "List a show's episodes, newest first (default limit 30), with the signed-in member's progress on each. offset skips that many entries and total counts them all, so a client reaches the last one by paging with offset.",
     "read_only": true,
     "scope": "tidepool.shows.get_episodes",
     "resource_target": "bound family account",
@@ -1042,6 +1126,11 @@
           "type": "integer",
           "minimum": 1,
           "maximum": 200
+        },
+        "offset": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 100000
         }
       },
       "required": [
@@ -1141,6 +1230,10 @@
           "type": "integer",
           "minimum": 0
         },
+        "offset": {
+          "type": "integer",
+          "minimum": 0
+        },
         "episodes": {
           "type": "array",
           "items": {
@@ -1163,8 +1256,15 @@
                 "maxLength": 200
               },
               "number": {
-                "type": "integer",
-                "minimum": 1
+                "anyOf": [
+                  {
+                    "type": "integer",
+                    "minimum": 1
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
               },
               "title": {
                 "type": "string",
@@ -1244,6 +1344,7 @@
         "version",
         "show",
         "total",
+        "offset",
         "episodes"
       ],
       "additionalProperties": false
@@ -2181,7 +2282,7 @@
   },
   {
     "name": "tidepool.history.list",
-    "description": "List a member's listening sessions, newest first (default limit 50): device, item, start reason, speed, start and end positions, and any unverified speaker_hint. Sessions on a shared device appear under the account signed in on that device. id must be the signed-in member; another member returns forbidden.",
+    "description": "List a member's listening sessions, newest first (default limit 50): device, item, start reason, speed, start and end positions, and any unverified speaker_hint. Sessions on a shared device appear under the account signed in on that device.  offset skips that many entries and total counts them all, so a client reaches the last one by paging with offset.id must be the signed-in member; another member returns forbidden.",
     "read_only": true,
     "scope": "tidepool.history.list",
     "resource_target": "member named by id in the bound family account",
@@ -2215,6 +2316,11 @@
           "type": "integer",
           "minimum": 1,
           "maximum": 200
+        },
+        "offset": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 100000
         }
       },
       "required": [
@@ -2253,6 +2359,10 @@
           "type": "integer",
           "minimum": 0
         },
+        "offset": {
+          "type": "integer",
+          "minimum": 0
+        },
         "sessions": {
           "type": "array",
           "items": {
@@ -2285,6 +2395,10 @@
                 "type": "string",
                 "minLength": 1,
                 "maxLength": 200
+              },
+              "context_id": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
               },
               "context_title": {
                 "type": "string",
@@ -2351,6 +2465,7 @@
               "item_type",
               "item_id",
               "title",
+              "context_id",
               "context_title",
               "started_at",
               "ended_at",
@@ -2371,6 +2486,7 @@
         "app_id",
         "version",
         "total",
+        "offset",
         "sessions"
       ],
       "additionalProperties": false
@@ -3175,6 +3291,11 @@
                 "minLength": 1,
                 "maxLength": 200
               },
+              "artist_credit": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 300
+              },
               "saved_at": {
                 "type": "string",
                 "format": "date-time"
@@ -3201,6 +3322,7 @@
               "item_id",
               "title",
               "artist_name",
+              "artist_credit",
               "saved_at",
               "availability",
               "explicit",
@@ -3497,6 +3619,11 @@
                     "minLength": 1,
                     "maxLength": 200
                   },
+                  "artist_credit": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 300
+                  },
                   "duration_s": {
                     "type": "integer",
                     "minimum": 1
@@ -3543,6 +3670,7 @@
                   "track_id",
                   "title",
                   "artist_name",
+                  "artist_credit",
                   "duration_s",
                   "explicit",
                   "clean_version_id",
@@ -3586,7 +3714,7 @@
   },
   {
     "name": "tidepool.notifications.list",
-    "description": "List a member's in-app notices, newest first (default limit 50): new episodes of followed shows, edits by others to their collaborative playlists, and declined payments (manager). id must be the signed-in member; another member returns forbidden.",
+    "description": "List a member's in-app notices, newest first (default limit 50): new episodes of followed shows, edits by others to their collaborative playlists, and declined payments (manager).  offset skips that many entries and total counts them all, so a client reaches the last one by paging with offset.id must be the signed-in member; another member returns forbidden.",
     "read_only": true,
     "scope": "tidepool.notifications.list",
     "resource_target": "member named by id in the bound family account",
@@ -3602,6 +3730,11 @@
           "type": "integer",
           "minimum": 1,
           "maximum": 200
+        },
+        "offset": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 100000
         }
       },
       "required": [
@@ -3635,6 +3768,14 @@
             "revision"
           ],
           "additionalProperties": false
+        },
+        "total": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "offset": {
+          "type": "integer",
+          "minimum": 0
         },
         "notifications": {
           "type": "array",
@@ -3695,6 +3836,8 @@
         "status",
         "app_id",
         "version",
+        "total",
+        "offset",
         "notifications"
       ],
       "additionalProperties": false

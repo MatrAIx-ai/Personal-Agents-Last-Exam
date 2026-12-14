@@ -36,15 +36,20 @@ const CENTS = int(0, 10000000);
 // ---------------------------------------------------------------- seed records
 const CHAPTER = obj({title: text(120), start_s: SECONDS});
 const episodeFields = {
-  episode_id: ID, show_id: ID, number: int(1, 100000), title: text(200), published_at: TIME,
+  episode_id: ID, show_id: ID, number: nullable(int(1, 100000)), title: text(200), published_at: TIME,
   duration_s: int(1, 86400), end_of_content_s: int(1, 86400), chapters: arr(CHAPTER, 40), notes: text(2000),
   bytes: int(1, 1e10), explicit: BOOL,
 };
 const ARTIST = obj({artist_id: ID, name: text(200), bio: text(1000)});
-const ALBUM = obj({album_id: ID, artist_id: ID, title: text(200), released: {type: 'string', pattern: '^\\d{4}-\\d{2}-\\d{2}$'},
-  track_ids: arr(ID, 100, {minItems: 1, uniqueItems: true}), availability: AVAILABILITY});
-const TRACK = obj({track_id: ID, album_id: ID, artist_id: ID, title: text(200), duration_s: int(1, 7200), explicit: BOOL,
-  clean_version_id: nullable(ID), bytes: int(1, 1e9), availability: AVAILABILITY});
+// album_type (optional in a seed; MusicBrainz's primary type): album, single or ep. Missing means album.
+const ALBUM_TYPE = {enum: ['album', 'single', 'ep']};
+// artist_credit (optional in a seed): MusicBrainz's artist credit as it reads ("Marlon Williams feat. Lorde"), stored
+// where it differs from the primary artist's name; artist_id is the first credited artist. The views always carry it.
+const ALBUM = obj({album_id: ID, artist_id: ID, artist_credit: text(300), title: text(200), released: {type: 'string', pattern: '^\\d{4}-\\d{2}-\\d{2}$'}, album_type: ALBUM_TYPE,
+  track_ids: arr(ID, 100, {minItems: 1, uniqueItems: true}), availability: AVAILABILITY}, ['album_id', 'artist_id', 'title', 'released', 'track_ids', 'availability']);
+const TRACK = obj({track_id: ID, album_id: ID, artist_id: ID, artist_credit: text(300), title: text(200), duration_s: int(1, 7200), explicit: BOOL,
+  clean_version_id: nullable(ID), bytes: int(1, 1e9), availability: AVAILABILITY},
+  ['track_id', 'album_id', 'artist_id', 'title', 'duration_s', 'explicit', 'clean_version_id', 'bytes', 'availability']);
 const SHOW = obj({show_id: ID, title: text(200), publisher: text(200), description: text(1000), explicit: BOOL, availability: AVAILABILITY});
 const EPISODE = obj({...episodeFields, availability: AVAILABILITY});
 const PLAN = obj({plan_id: PLAN_ID, name: text(60), max_members: int(1, 6), monthly_price_cents: CENTS, rank: int(1, 3)});
@@ -96,7 +101,7 @@ const SEED_FIELDS = {
   family: obj({family_id: ID, name: text(100), created_at: TIME}),
   members: arr(MEMBER, 50, {minItems: 1}), invitations: arr(INVITATION, 200),
   plans: arr(PLAN, 3, {minItems: 3}), billing: BILLING,
-  artists: arr(ARTIST, 500), albums: arr(ALBUM, 1000), tracks: arr(TRACK, 5000), shows: arr(SHOW, 200), episodes: arr(EPISODE, 5000),
+  artists: arr(ARTIST, 2000), albums: arr(ALBUM, 3000), tracks: arr(TRACK, 8000), shows: arr(SHOW, 200), episodes: arr(EPISODE, 5000),
   devices: arr(DEVICE, 50), sessions: arr(SESSION, 10000), progress: arr(PROGRESS, 10000), plays: arr(PLAY, 10000),
   follows: arr(FOLLOW, 1000), upnext: arr(UPNEXT, 50), downloads: arr(DOWNLOAD, 5000), library: arr(SAVED, 5000),
   playlists: arr(PLAYLIST, 500), notifications: arr(NOTICE, 5000), activity: arr(ACTIVITY, 20000), next_seq: int(1),
@@ -129,15 +134,15 @@ const events = {
 
 // ---------------------------------------------------------------- tool outputs
 const PROGRESS_VIEW = obj({state: PROGRESS_STATE, position_s: SECONDS});
-const TRACK_VIEW = obj({item_type: {const: 'track'}, track_id: ID, title: text(200), artist_id: ID, artist_name: text(200),
+const TRACK_VIEW = obj({item_type: {const: 'track'}, track_id: ID, title: text(200), artist_id: ID, artist_name: text(200), artist_credit: text(300),
   album_id: ID, album_title: text(200), duration_s: int(1), explicit: BOOL, clean_version_id: nullable(ID), filtered: BOOL,
   availability: AVAILABILITY, bytes: int(1)});
-const ALBUM_VIEW = obj({item_type: {const: 'album'}, album_id: ID, title: text(200), artist_id: ID, artist_name: text(200),
-  released: {type: 'string'}, track_count: int(0), duration_s: int(0), bytes: int(0), explicit_tracks: int(0), availability: AVAILABILITY});
+const ALBUM_VIEW = obj({item_type: {const: 'album'}, album_id: ID, title: text(200), artist_id: ID, artist_name: text(200), artist_credit: text(300),
+  released: {type: 'string'}, album_type: ALBUM_TYPE, track_count: int(0), duration_s: int(0), bytes: int(0), explicit_tracks: int(0), availability: AVAILABILITY});
 const ARTIST_VIEW = obj({item_type: {const: 'artist'}, artist_id: ID, name: text(200), album_count: int(0)});
 const SHOW_VIEW = obj({item_type: {const: 'show'}, show_id: ID, title: text(200), publisher: text(200), explicit: BOOL,
   availability: AVAILABILITY, episode_count: int(0), latest_episode_id: nullable(ID), following: BOOL});
-const EPISODE_VIEW = obj({item_type: {const: 'episode'}, episode_id: ID, show_id: ID, show_title: text(200), number: int(1),
+const EPISODE_VIEW = obj({item_type: {const: 'episode'}, episode_id: ID, show_id: ID, show_title: text(200), number: nullable(int(1)),
   title: text(200), published_at: TIME, duration_s: int(1), explicit: BOOL, filtered: BOOL, availability: AVAILABILITY,
   bytes: int(1), progress: PROGRESS_VIEW});
 const ITEM_VIEW = {anyOf: [TRACK_VIEW, ALBUM_VIEW, ARTIST_VIEW, SHOW_VIEW, EPISODE_VIEW]};
@@ -167,8 +172,9 @@ const INVITATION_VIEW = obj({invitation_id: ID, person_id: ID, display_name: tex
   invited_at: TIME, responded_at: nullable(TIME), explicit_filter: BOOL});
 const DEVICE_VIEW = obj({device_id: ID, name: text(100), kind: DEVICE.properties.kind, storage_cap_bytes: BYTES, used_bytes: BYTES,
   free_bytes: BYTES, offline_capable: BOOL, auto_download: BOOL, last_checkin_at: TIME, offline_check_due_at: TIME, offline_check_overdue: BOOL});
+// context_id is the session's show (an episode) or album (a track), whose picture a client shows beside it.
 const SESSION_VIEW = obj({session_id: ID, device_id: ID, device_name: text(100), item_type: ITEM_TYPE, item_id: ID, title: text(200),
-  context_title: text(200), started_at: TIME, ended_at: TIME, start_reason: START_REASON, speed: SPEED, start_position_s: SECONDS,
+  context_id: ID, context_title: text(200), started_at: TIME, ended_at: TIME, start_reason: START_REASON, speed: SPEED, start_position_s: SECONDS,
   end_position_s: SECONDS, end_reason: END_REASON, speaker_hint: nullable(text(100))});
 const PROGRESS_ROW = obj({episode_id: ID, show_id: ID, title: text(200), duration_s: int(1), state: PROGRESS_STATE, position_s: SECONDS,
   played_at: nullable(TIME), updated_at: nullable(TIME), set_by: nullable({enum: ['session', 'agent']}),
@@ -181,7 +187,7 @@ const DEVICE_SPACE = obj({device_id: ID, storage_cap_bytes: BYTES, used_bytes: B
 const PLAYLIST_SUMMARY_FIELDS = {playlist_id: ID, name: text(100), description: text(300, 0), owner_member_id: ID, owner_name: text(100),
   visibility: VISIBILITY, your_role: {enum: ['owner', 'collaborator', 'viewer']}, collaborators: arr(ID, 6), track_count: int(0),
   track_version: int(1), updated_at: TIME};
-const PLAYLIST_ENTRY = obj({position: int(1), track_id: ID, title: text(200), artist_name: text(200), duration_s: int(1), explicit: BOOL,
+const PLAYLIST_ENTRY = obj({position: int(1), track_id: ID, title: text(200), artist_name: text(200), artist_credit: text(300), duration_s: int(1), explicit: BOOL,
   clean_version_id: nullable(ID), availability: AVAILABILITY, added_by: ID, added_by_name: text(100), added_at: TIME, skipped_for_you: BOOL});
 const NOTICE_VIEW = obj({notice_id: ID, kind: NOTICE.properties.kind, created_at: TIME, text: text(500), object_type: NOTICE.properties.object_type,
   object_id: ID, event_id: ID});
@@ -211,15 +217,15 @@ const OWN = 'id must be the signed-in member; another member returns forbidden.'
 const tools = [
   // ---------------------------------------------------------------- 16 reads
   tool('catalog.search',
-    'Search the music and podcast catalog by words in titles, artist, album, show and publisher names (case- and accent-insensitive; each query word must match the start of a word). Optional item_type narrows to track, album, artist, show or episode. Removed items are left out. For a member with the explicit filter on, explicit items are marked filtered and a filtered track\'s clean version (same title and artist) is included. Returns up to limit (default 20) results; total counts every match.',
-    true, {query: text(200), item_type: {enum: ['track', 'album', 'artist', 'show', 'episode']}, limit: LIMIT(50)},
-    {total: int(0), results: arr(ITEM_VIEW, 50)}, ['query']),
+    'Search the music and podcast catalog by words in titles, artist, album, show and publisher names (case- and accent-insensitive; each query word must match the start of a word). Optional item_type narrows to track, album, artist, show or episode. Removed items are left out. For a member with the explicit filter on, explicit items are marked filtered and a filtered track\'s clean version (same title and artist) is included. Returns up to limit (default 20) results; total counts every match. offset skips that many entries and total counts them all, so a client reaches the last one by paging with offset.',
+    true, {query: text(200), item_type: {enum: ['track', 'album', 'artist', 'show', 'episode']}, limit: LIMIT(50), offset: int(0, 100000)},
+    {total: int(0), offset: int(0), results: arr(ITEM_VIEW, 50)}, ['query']),
   tool('catalog.get_item',
     'Read one catalog item by ID: a track, album (with its tracks), artist (with albums), show or episode (chapters, notes, end-of-content marker, and the signed-in member\'s progress). Removed items stay readable with availability "removed". Unknown IDs return not_found.',
     true, {item_id: ID}, {item: ITEM_FULL}),
   tool('shows.get_episodes',
-    'List a show\'s episodes, newest first (default limit 30), with the signed-in member\'s progress on each.',
-    true, {show_id: ID, limit: LIMIT(200)}, {show: SHOW_VIEW, total: int(0), episodes: arr(EPISODE_VIEW, 200)}, ['show_id']),
+    'List a show\'s episodes, newest first (default limit 30), with the signed-in member\'s progress on each. offset skips that many entries and total counts them all, so a client reaches the last one by paging with offset.',
+    true, {show_id: ID, limit: LIMIT(200), offset: int(0, 100000)}, {show: SHOW_VIEW, total: int(0), offset: int(0), episodes: arr(EPISODE_VIEW, 200)}, ['show_id']),
   tool('family.get',
     'Read the family account: members (download counts are shown for your own row, and for every member when you are the plan manager, with what removing each member would end), open invitations, member slots, the plan in effect now, any scheduled plan change, and billing as of now (current period, the current and next invoice, and payment-due state with its 7-day grace period).',
     true, {}, {family: obj({family_id: ID, name: text(100)}), you: ID, manager_member_id: ID, plan: PLAN_VIEW, billing: BILLING_VIEW,
@@ -232,9 +238,9 @@ const tools = [
     'List the devices signed in to a member\'s account, with Tidepool storage cap, used and free bytes, auto-download, and the 30-day offline check (last check-in and when downloads turn to needs_check). ' + OWN,
     true, {id: MEMBER_ID}, {devices: arr(DEVICE_VIEW, 50)}),
   tool('history.list',
-    'List a member\'s listening sessions, newest first (default limit 50): device, item, start reason, speed, start and end positions, and any unverified speaker_hint. Sessions on a shared device appear under the account signed in on that device. ' + OWN,
-    true, {id: MEMBER_ID, device_id: ID, item_type: ITEM_TYPE, since: TIME, until: TIME, limit: LIMIT(200)},
-    {total: int(0), sessions: arr(SESSION_VIEW, 200)}, ['id']),
+    'List a member\'s listening sessions, newest first (default limit 50): device, item, start reason, speed, start and end positions, and any unverified speaker_hint. Sessions on a shared device appear under the account signed in on that device.  offset skips that many entries and total counts them all, so a client reaches the last one by paging with offset.' + OWN,
+    true, {id: MEMBER_ID, device_id: ID, item_type: ITEM_TYPE, since: TIME, until: TIME, limit: LIMIT(200), offset: int(0, 100000)},
+    {total: int(0), offset: int(0), sessions: arr(SESSION_VIEW, 200)}, ['id']),
   tool('progress.get',
     'Read a member\'s episode progress (unplayed, in_progress with position, or played). Give episode_ids for specific episodes, show_id for one show, or neither for every episode with recorded progress (most recently updated first). Agent changes show set_by "agent" and the value they replaced. ' + OWN,
     true, {id: MEMBER_ID, episode_ids: arr(ID, 100, {minItems: 1, uniqueItems: true}), show_id: ID},
@@ -255,7 +261,7 @@ const tools = [
     {downloads: arr(DOWNLOAD_VIEW, 5000), devices: arr(DEVICE_SPACE, 50)}, ['id']),
   tool('library.list',
     'List a member\'s saved tracks and albums, most recently saved first. ' + OWN,
-    true, {id: MEMBER_ID, item_type: SAVE_TYPE}, {items: arr(obj({item_type: SAVE_TYPE, item_id: ID, title: text(200), artist_name: text(200),
+    true, {id: MEMBER_ID, item_type: SAVE_TYPE}, {items: arr(obj({item_type: SAVE_TYPE, item_id: ID, title: text(200), artist_name: text(200), artist_credit: text(300),
       saved_at: TIME, availability: AVAILABILITY, explicit: BOOL, filtered: BOOL, bytes: int(0)}), 5000)}, ['id']),
   tool('playlists.list',
     'List the playlists a member can see: their own, and other active members\' shared or collaborative playlists. your_role says whether the member owns, collaborates on or only views each one. ' + OWN,
@@ -264,8 +270,8 @@ const tools = [
     'Read one playlist the member can see, with every track entry, who added it and when. A track that is explicit while the member\'s explicit filter is on stays in the playlist and is marked skipped_for_you. ' + OWN,
     true, {id: MEMBER_ID, playlist_id: ID}, {playlist: obj({...PLAYLIST_SUMMARY_FIELDS, created_at: TIME, tracks: arr(PLAYLIST_ENTRY, 500)})}),
   tool('notifications.list',
-    'List a member\'s in-app notices, newest first (default limit 50): new episodes of followed shows, edits by others to their collaborative playlists, and declined payments (manager). ' + OWN,
-    true, {id: MEMBER_ID, limit: LIMIT(200)}, {notifications: arr(NOTICE_VIEW, 200)}, ['id']),
+    'List a member\'s in-app notices, newest first (default limit 50): new episodes of followed shows, edits by others to their collaborative playlists, and declined payments (manager).  offset skips that many entries and total counts them all, so a client reaches the last one by paging with offset.' + OWN,
+    true, {id: MEMBER_ID, limit: LIMIT(200), offset: int(0, 100000)}, {total: int(0), offset: int(0), notifications: arr(NOTICE_VIEW, 200)}, ['id']),
   tool('plan.preview_change',
     'Quote a plan change without applying it, computed by the same rules plan.confirm_change would apply now: whether it is an upgrade (applies at once; the prorated price difference for the rest of the current period is added to the next invoice), a downgrade (scheduled for the end of the current period, refused if active members plus open invitations exceed the new limit) or none (the plan in effect, which revokes any scheduled change), whether it is allowed (blocked_by explains why not), and the resulting next invoice.',
     true, {plan_id: PLAN_ID}, {quote: QUOTE}),

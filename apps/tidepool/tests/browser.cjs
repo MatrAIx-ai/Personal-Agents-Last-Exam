@@ -7,7 +7,8 @@
 // annotated sequence per workflow, screenshots and report.json.
 // Needs Playwright (the repository pins playwright 1.56.1 for browser tests; `npm ci` at the repository root,
 // then `npx playwright install chromium`). Not part of `npm test`, which needs no install.
-// Usage, from the repository root: node apps/tidepool/tests/browser.cjs [--out DIR]
+// Usage, from the repository root: node apps/tidepool/tests/browser.cjs [--out DIR] [--channel chrome]
+// --channel chrome runs installed Google Chrome instead of Playwright's bundled Chromium; the report names the one that ran.
 const assert = require('node:assert/strict');
 const fs = require('node:fs'), path = require('node:path'), {execFileSync} = require('node:child_process');
 const {chromium} = require('playwright');
@@ -18,11 +19,14 @@ const runtime = process.env.PALE_RUNTIME_ROOT ? path.resolve(process.env.PALE_RU
 const {Client} = require(path.join(runtime, 'client.cjs'));
 const {digestTree} = require(path.join(runtime, 'verify.cjs'));
 const outIndex = process.argv.indexOf('--out');
+const channelIndex = process.argv.indexOf('--channel'), channel = channelIndex > 0 ? process.argv[channelIndex + 1] : null;
 const out = path.resolve(outIndex > 0 ? process.argv[outIndex + 1] : path.join(repo, '.artifacts/tidepool-web'));
 const data = file => JSON.parse(fs.readFileSync(path.join(pkg, 'data/evaluation', file), 'utf8'));
 const event = file => JSON.parse(fs.readFileSync(path.join(pkg, 'examples', file), 'utf8'));
 const DESKTOP = {width: 1360, height: 900}, PHONE = {width: 390, height: 844}, TIMEZONE = 'Asia/Kolkata';
 const PRIYA = 'mem-priya', PHONE_ID = 'dev-priya-phone';
+// A search whose episodes fill three pages of 50 (105 at the dataset clock), for the paging step.
+const SEARCH_PAGED = 'in';
 // Tidepool's record IDs, written independently of the page: none may reach anything a person can read.
 const RECORD_ID = /\b(?:ep|tr|alb|art|show|pl|mem|person|dev|dl|ls|inv|invite|notice|fam|tidepool|web)-[a-z0-9][a-z0-9-]*\b/g;
 // UTC, a Z-suffixed time or a raw ISO date-time; and a time of day without the family's zone after it.
@@ -71,11 +75,11 @@ const git = args => { try { return execFileSync('git', ['-C', pkg, ...args], {en
   fs.mkdirSync(out, {recursive: true});
   // Earlier screenshots are replaced; reference captures kept in the same folder (reference-*) are not touched.
   for (const f of fs.readdirSync(out)) if (/\.png$/.test(f) && !/^reference-/.test(f)) fs.rmSync(path.join(out, f));
-  const browser = await chromium.launch({headless: true});
+  const browser = await chromium.launch(channel ? {channel, headless: true} : {headless: true});
   const report = {
     schema: 'tidepool.browser-acceptance.v1', app_id: 'tidepool', package_sha256: digestTree(pkg),
     package_commit: git(['log', '-1', '--format=%H', '--', '.']), package_tree_clean: git(['status', '--porcelain', '--', '.']) === '',
-    node: process.version, playwright: require('playwright/package.json').version, browser: 'Chromium ' + browser.version(),
+    node: process.version, playwright: require('playwright/package.json').version, browser: (channel === 'chrome' ? 'Google Chrome ' : 'Chromium ') + browser.version(),
     viewports: {desktop: DESKTOP, phone: PHONE}, browser_timezone: TIMEZONE, dataset_clock: data('clock.json').initial_time,
     accounts: Object.fromEntries(data('binding.json').accounts.map(a => [a.owner_person_id.replace(/^person-/, ''), a.account_id])), started_at: new Date().toISOString(),
     runs: {}, checks: [], sequences: [], console: [], expected_requests: [], stray_text: [], id_text: [], time_text: [], unzoned_times: [], scanned: {}, passed: false
@@ -92,7 +96,7 @@ const git = args => { try { return execFileSync('git', ['-C', pkg, ...args], {en
     if (stray) report.stray_text.push({sequence: seq.id, step: n, text: stray});
     // Everything a person can read: the page text, typed values, the chosen option of each list, every option, and
     // placeholders, labels and tooltips. It must name no record ID and show no UTC, raw ISO or Z-suffixed time; every
-    // time of day carries the family's zone (a range on one day shares it: "7:43 PM – 8:25 PM PST").
+    // time of day carries the family's zone (a range on one day shares it: "7:43 PM – 8:45 PM PST").
     const seen = await page.evaluate(() => {
       const texts = [document.body.innerText];
       for (const x of document.querySelectorAll('input, textarea')) if (!['checkbox', 'radio', 'hidden', 'submit', 'button'].includes(x.type)) texts.push(x.value);
@@ -109,7 +113,7 @@ const git = args => { try { return execFileSync('git', ['-C', pkg, ...args], {en
     seq.steps.push({n, action, expected, observed, screenshot: shot ? file : null, url_route: new URL(page.url()).hash || '#/'});
   }
   async function host(run, opts = {}) {
-    const h = await startTidepool({run, port: 8870 + hosts.length, ...opts});
+    const h = await startTidepool({run, port: 8880 + hosts.length, ...opts});
     hosts.push(h);
     const agent = new Client('tidepool', 'agent', run, h.stateDir, 'tidepool-browser-independent-agent', {registry: h.registry});
     const infra = new Client('tidepool', 'infra', run, h.stateDir, 'tidepool-browser-infra', {registry: h.registry});
@@ -128,7 +132,23 @@ const git = args => { try { return execFileSync('git', ['-C', pkg, ...args], {en
     page.setDefaultTimeout(30000);
     page.expected = [];
     pages.push(page);
-    page.on('console', m => { if (['error', 'warning'].includes(m.type())) report.console.push({run: h.run, type: m.type(), text: m.text(), expected: page.expected.some(r => r.test(m.text()))}); });
+    // A resource that failed to load is recorded by its path. Chrome (unlike the headless shell) logs its own /favicon.ico
+    // request, which the App answers 404 since it ships no favicon; that one is expected.
+    page.on('console', m => {
+      // The page retries a lock refusal (a 403 "Business operation not permitted" for a tool it discovered, or a 400
+      // "App is locked") and says so; the refusal Chrome logged just before is then expected.
+      if (m.type() === 'info' && /^Tidepool retried /.test(m.text())) {
+        const refused = report.console.filter(c => c.run === h.run && !c.expected && c.path === '/api/call' && /status of (403|400)/.test(c.text)).at(-1);
+        if (refused) Object.assign(refused, {expected: true, retried: m.text()});
+        report.lock_retries = (report.lock_retries || 0) + 1;
+        return;
+      }
+      if (!['error', 'warning'].includes(m.type())) return;
+      let at = null;
+      try { const u = new URL(m.location().url); if (u.origin === new URL(page.url()).origin) at = u.pathname; } catch {}
+      const favicon = at === '/favicon.ico' && /status of 404/.test(m.text());
+      report.console.push({run: h.run, type: m.type(), text: m.text(), ...(at ? {path: at} : {}), expected: favicon || page.expected.some(r => r.test(m.text()))});
+    });
     page.on('pageerror', e => report.console.push({run: h.run, type: 'pageerror', text: e.message, expected: false}));
     await page.goto(h.accessUrl);
     await after(page, 0);
@@ -187,9 +207,10 @@ const git = args => { try { return execFileSync('git', ['-C', pkg, ...args], {en
     const art = await page.evaluate(() => ({imgs: [...document.querySelectorAll('.cover img')].map(i => ({src: i.getAttribute('src'), alt: i.alt, w: i.naturalWidth})),
       drawn: document.querySelectorAll('canvas, svg, picture, object, embed').length, blank: document.querySelectorAll('.cover.blank').length}));
     check('Covers on Home and Your Library are Commons photographs (' + art.imgs.length + ' pictures, ' + new Set(art.imgs.map(i => i.src)).size + ' different files), each loaded, from /img/, with a description as its alt text, and none drawn on a canvas or as SVG',
-      art.imgs.length >= 15 && art.imgs.every(i => /^\/img\/[ars]\/[a-z0-9-]+\.jpg$/.test(i.src) && i.w >= 400 && /\(photograph\)$/.test(i.alt)) && new Set(art.imgs.map(i => i.src)).size >= 8 && art.drawn === 0);
-    check('The only cover without a picture is Saved tracks, which has a heart tile', art.blank === 1);
-    check('Home\'s Continue listening cards carry their show\'s picture', (await page.locator('[data-continue] a .cover img').count()) >= 3);
+      art.imgs.length >= 12 && art.imgs.every(i => /^\/img\/[rs]\/[a-z0-9-]+\.jpg$/.test(i.src) && i.w >= 240 && /\(photograph\)$/.test(i.alt)) && new Set(art.imgs.map(i => i.src)).size >= 6 && art.drawn === 0);
+    check('A cover without a picture is Saved tracks (a heart tile) or a record with no free picture, which shows its initials', art.blank === 1 + (await page.locator('.cover.blank .glyph.ini').count()));
+    const cont = await page.locator('[data-continue] a').count();
+    check('Home\'s Continue listening cards (' + cont + ') each carry their show\'s picture', cont >= 2 && (await page.locator('[data-continue] a .cover img').count()) === cont);
 
     sequence('w4-library', 'Your Library and a collaborative playlist', REF.library);
     await step(page, 'Open Home, then click the account button (top right).', 'Your Library lists the saved tracks, playlists, saved albums and followed shows; the account menu says the page is signed in as Priya and that Sam, Noor and Kai sign in to their own accounts.', async () => {
@@ -223,22 +244,22 @@ const git = args => { try { return execFileSync('git', ['-C', pkg, ...args], {en
     });
 
     sequence('w1-catalog', 'Search the catalog, open an album; a removed episode cannot be queued', REF.search);
-    await step(page, 'Type "Saltline" in the search box and press Enter.', 'Songs, albums and artists that match, in the order catalog.search returns them; explicit songs carry the E badge.', async () => {
-      await page.fill('.tp-search input', 'Saltline'); await act(page, () => page.press('.tp-search input', 'Enter'));
-      const res = await a.agent.call('tidepool.catalog.search', {query: 'Saltline', limit: 50});
+    await step(page, 'Type "Women in Music" in the search box and press Enter.', 'Songs, albums and artists that match, in the order catalog.search returns them; explicit songs carry the E badge.', async () => {
+      await page.fill('.tp-search input', 'Women in Music'); await act(page, () => page.press('.tp-search input', 'Enter'));
+      const res = await a.agent.call('tidepool.catalog.search', {query: 'Women in Music', limit: 50});
       const songs = await ids(page, '[data-section=songs] tbody tr', 'data-track-id'), badges = await page.locator('[data-section=songs] tbody tr .e').count();
       const expected = res.results.filter(x => x.item_type === 'track');
       check('W1 the songs shown equal catalog.search\'s tracks, in order', same(songs, expected.map(x => x.track_id)));
       check('W1 every explicit song, and only those, has the E badge', badges === expected.filter(x => x.explicit).length && badges > 0);
       return songs.length + ' songs (' + badges + ' explicit), ' + (await page.locator('[data-section=albums] [data-album-id]').count()) + ' albums; ' + (await text(page, '[data-count]'));
     });
-    await step(page, 'Click the album "Harbor Lights Out".', 'The album page: Album, the title, Saltline Arcade, 2024, its 8 songs and length; the track list.', async () => {
+    await step(page, 'Click the album "Women in Music, Pt. III".', 'The album page: Album, the title, HAIM, 2020, its 16 songs and length; the track list.', async () => {
       await click(page, '[data-section=albums] [data-album-id="alb-saltline-1"]');
       const al = (await a.agent.call('tidepool.catalog.get_item', {item_id: 'alb-saltline-1'})).item;
       check('W1 the album page lists the tracks catalog.get_item returns', same(await ids(page, 'table.tracks tbody tr', 'data-track-id'), al.tracks.map(t => t.track_id)));
       return await text(page, '.hero .meta');
     });
-    await step(page, 'Open "The bank that opened for one day" (The Lantern Ledger, episode 3, removed by its publisher) and click "Play Last".', 'The episode page says it was removed and stays in history; Tidepool refuses to queue it (unavailable) and Up Next is unchanged.', async () => {
+    await step(page, 'Open "Designing the Roadmap to Mars" (Small Steps, Giant Leaps, episode 169, removed from Tidepool) and click "Play Last".', 'The episode page says it was removed and stays in history; Tidepool refuses to queue it (unavailable) and Up Next is unchanged.', async () => {
       const before = await queue(a);
       await route(page, '#/episode/ep-lanternledger-003');
       check('W1 a removed episode stays readable, with a removed banner', (await page.locator('[data-removed]').count()) === 1);
@@ -249,7 +270,7 @@ const git = args => { try { return execFileSync('git', ['-C', pkg, ...args], {en
 
     // Example 1: the commute on earbuds.
     sequence('ex1-commute', 'Example 1: line up the train ride, then progress and the kitchen speaker', REF.commute);
-    await step(page, 'Infra records two kitchen-speaker sessions under Priya\'s account (Field Notes 113 at 19:42, then 114 at 20:25 with the speaker hint "Sam"); click Refresh, then History.', 'The two sessions lead History under "Kitchen speaker": 113 a voice request, 114 autoplay with the hint shown as unverified.', async () => {
+    await step(page, 'Infra records two kitchen-speaker sessions under Priya\'s account (Houston We Have a Podcast episode 445 to 19:42, then 446 to 20:45 with the speaker hint "Sam"); click Refresh, then History.', 'The two sessions lead History under "Kitchen speaker": episode 445 a voice request, 446 autoplay with the hint shown as unverified.', async () => {
       // 114 arrives with its times written in UTC (the same instants); the page still shows them in the family's zone.
       const utc = ts => new Date(Date.parse(ts)).toISOString().replace('.000Z', 'Z'), k114 = event('events/kitchen-fieldnotes-114.json');
       await a.apply(event('scenario.json')); await a.apply({...k114, at: utc(k114.at), payload: {...k114.payload, started_at: utc(k114.payload.started_at)}});
@@ -258,50 +279,50 @@ const git = args => { try { return execFileSync('git', ['-C', pkg, ...args], {en
       const shown = (await ids(page, '[data-session-id]', 'data-session-id')).slice(0, 2);
       check('W2 History leads with the two kitchen-speaker sessions history.list returns', same(shown, h.sessions.map(s => s.session_id)) && same(shown, ['ls-2208', 'ls-2207']));
       check('W2 the speaker hint is shown as unverified', (await text(page, '[data-session-id="ls-2208"] [data-speaker-hint]')).includes('not verified'));
-      check('A session recorded in UTC reads in the family\'s zone: 7:43 PM – 8:25 PM PST under Tuesday, Nov 24, 2026',
-        h.sessions[0].ended_at.endsWith('Z') && (await text(page, '[data-session-id="ls-2208"]')).startsWith('7:43 PM – 8:25 PM PST')
+      check('A session recorded in UTC reads in the family\'s zone: 7:43 PM – 8:45 PM PST under Tuesday, Nov 24, 2026',
+        h.sessions[0].ended_at.endsWith('Z') && (await text(page, '[data-session-id="ls-2208"]')).startsWith('7:43 PM – 8:45 PM PST')
         && (await text(page, '.session-day:has([data-session-id="ls-2208"]) h4')) === 'Tuesday, Nov 24, 2026');
       return await text(page, '[data-session-id="ls-2208"]');
     });
-    await step(page, 'Click Home; "Starlings over the pier" (Field Notes 112) leads Continue listening. Click it.', 'Its page shows 31:10 of 42:00 with 10:50 left, from Priya\'s own listening on her earbuds on Nov 22.', async () => {
+    await step(page, 'Click Home; "The Gunslingers of White Sands" (Houston We Have a Podcast, episode 444) leads Continue listening. Click it.', 'Its page shows 31:10 of 42:48 with 11:38 left, from Priya\'s own listening on her earbuds on Nov 22.', async () => {
       await nav(page, 'home');
-      check('W2 Continue listening leads with Field Notes 112', (await page.getAttribute('[data-continue] a', 'data-episode-id')) === 'ep-fieldnotes-112');
+      check('W2 Continue listening leads with episode 444, "The Gunslingers of White Sands"', (await page.getAttribute('[data-continue] a', 'data-episode-id')) === 'ep-fieldnotes-112');
       await click(page, '[data-continue] a[data-episode-id="ep-fieldnotes-112"]');
       const [p] = await progressOf(a, ['ep-fieldnotes-112']);
-      check('W2 the episode page shows the position progress.get returns (31:10)', p.position_s === 1870 && (await text(page, '[data-progress]')).includes('31:10 of 42:00'));
-      check('The episode header reads as on the episode-page reference: date, then title, then the show, then the time left', (await page.textContent('.hero .date')).trim() === 'Nov 7, 2026 · Episode 112'
-        && (await page.locator('.hero [data-show-link="show-fieldnotes"]').count()) === 1 && (await text(page, '.hero .meta .dur-pill')).startsWith('11m left'));
+      check('W2 the episode page shows the position progress.get returns (31:10)', p.position_s === 1870 && (await text(page, '[data-progress]')).includes('31:10 of 42:48'));
+      check('The episode header reads as on the episode-page reference: date, then the feed\'s own episode number, title, the show, then the time left', (await page.textContent('.hero .date')).trim() === 'Nov 6, 2026 · Episode 444'
+        && (await page.locator('.hero [data-show-link="show-fieldnotes"]').count()) === 1 && (await text(page, '.hero .meta .dur-pill')).startsWith('12m left'));
       return (await text(page, '.hero')) + ' — ' + await text(page, '[data-progress]');
     });
-    await step(page, 'Open Harbor Hours, open the menu (⋯) of "The floating library" (episode 88, published that morning) and choose Play Next.', 'Episode 88 goes to the top of Up Next.', async () => {
+    await step(page, 'Open NASA\'s Curious Universe, open the menu (⋯) of "What Voyager Teaches Us From One Light-Day Away" (its newest episode, Nov 17) and choose Play Next.', 'The Voyager episode goes to the top of Up Next.', async () => {
       await route(page, '#/show/show-harborhours');
       const show = (await a.agent.call('tidepool.shows.get_episodes', {show_id: 'show-harborhours', limit: 1})).show;
-      check('The show page reads as on the show-page reference: Latest episode beside Following, and each episode\'s summary and length pill (52m)', show.latest_episode_id === 'ep-harborhours-088'
-        && (await page.getAttribute('[data-action=latest-episode]', 'href')) === '#/episode/ep-harborhours-088' && (await text(page, '[data-episode-id="ep-harborhours-088"] .dur-pill')) === '52m'
+      check('The show page reads as on the show-page reference: Latest episode beside Following, and each episode\'s notes and length pill (34m)', show.latest_episode_id === 'ep-harborhours-088'
+        && (await page.getAttribute('[data-action=latest-episode]', 'href')) === '#/episode/ep-harborhours-088' && (await text(page, '[data-episode-id="ep-harborhours-088"] .dur-pill')) === '34m'
         && (await text(page, '[data-episode-id="ep-harborhours-088"] .notes')) === (await a.agent.call('tidepool.catalog.get_item', {item_id: 'ep-harborhours-088'})).item.notes);
       await menu(page, '[data-episode-menu="ep-harborhours-088"]', 'play-next'); await statusIs(page, 'is next in Up Next');
-      check('W3 Play Next puts Harbor Hours 88 first in Up Next', (await queue(a))[0] === 'ep-harborhours-088');
+      check('W3 Play Next puts the Voyager episode first in Up Next', (await queue(a))[0] === 'ep-harborhours-088');
       return 'Status "' + await text(page, '#status') + '"';
     });
-    await step(page, 'Open "Starlings over the pier" again, click Play Next, then open Up Next.', 'Up Next starts with 112 (10:50 left) and then 88 (52 min); the second is done after 1:02:50 at 1×, past the 40-minute ride.', async () => {
+    await step(page, 'Open "The Gunslingers of White Sands" again, click Play Next, then open Up Next.', 'Up Next starts with it (11:38 left) and then the Voyager episode (34:29); the second is done after 46:07 at 1×, past the 40-minute ride.', async () => {
       await route(page, '#/episode/ep-fieldnotes-112');
       await click(page, '[data-action=play-next]'); await nav(page, 'upnext');
       const q = await a.agent.call('tidepool.upnext.get', {id: PRIYA});
       const shown = await ids(page, '[data-queue] [data-episode-id]', 'data-episode-id');
-      check('W3 Up Next shows the queue upnext.get returns, 112 then 88', same(shown, q.entries.map(e => e.episode_id)) && same(shown.slice(0, 2), ['ep-fieldnotes-112', 'ep-harborhours-088']));
+      check('W3 Up Next shows the queue upnext.get returns, episode 444 then the Voyager episode', same(shown, q.entries.map(e => e.episode_id)) && same(shown.slice(0, 2), ['ep-fieldnotes-112', 'ep-harborhours-088']));
       const done = Number(await page.getAttribute('[data-queue] [data-episode-id="ep-harborhours-088"] [data-done-after]', 'data-done-after'));
-      check('W3 the first two episodes run 1:02:50 at 1× (10:50 left of 112, then 52:00)', done === q.entries[0].remaining_s + q.entries[1].remaining_s && done === 3770);
+      check('W3 the first two episodes run 46:07 at 1× (11:38 left of episode 444, then 34:29)', done === q.entries[0].remaining_s + q.entries[1].remaining_s && done === 2767);
       return (await text(page, '[data-total]')) + '; ' + (await text(page, '[data-queue] .row:nth-child(1)')) + ' / ' + (await text(page, '[data-queue] .row:nth-child(2)'));
     });
-    await step(page, 'Click Download on 112 and choose "Priya\'s phone"; then the same for 88.', 'Both downloads are queued on the phone with their space reserved, done one minute after the request.', async () => {
+    await step(page, 'Click Download on episode 444 and choose "Priya\'s phone"; then the same for the Voyager episode.', 'Both downloads are queued on the phone with their space reserved, done one minute after the request.', async () => {
       await downloadTo(page, '[data-queue] [data-episode-id="ep-fieldnotes-112"] [data-action=download]');
       await downloadTo(page, '[data-queue] [data-episode-id="ep-harborhours-088"] [data-action=download]');
       const d = (await downloads(a)).filter(x => ['ep-fieldnotes-112', 'ep-harborhours-088'].includes(x.item_id));
-      check('W3 both downloads are queued on Priya\'s phone, done at 20:26 (one minute after the clock)', d.length === 2 && d.every(x => x.device_id === PHONE_ID && x.status === 'queued' && Date.parse(x.completes_at) === Date.parse('2026-11-24T20:26:00-08:00')));
+      check('W3 both downloads are queued on Priya\'s phone, done at 20:46 (one minute after the clock, which the kitchen event left at 20:45)', d.length === 2 && d.every(x => x.device_id === PHONE_ID && x.status === 'queued' && Date.parse(x.completes_at) === Date.parse('2026-11-24T20:46:00-08:00')));
       check('W3 the queue shows them as queued on the phone', (await page.locator('[data-queue] [data-download-status=queued][data-device="' + PHONE_ID + '"]').count()) === 2);
       return 'Status "' + await text(page, '#status') + '"';
     });
-    await step(page, 'Infra moves the clock to 21:00; click Refresh.', 'Both read "Downloaded on Priya\'s phone" before morning; the kitchen-speaker sessions left 113 and 114 played by those sessions, unchanged by the page.', async () => {
+    await step(page, 'Infra moves the clock to 21:00; click Refresh.', 'Both read "Downloaded on Priya\'s phone" before morning; the kitchen-speaker sessions left episodes 445 and 446 played by those sessions, unchanged by the page.', async () => {
       await a.advance('2026-11-24T21:00:00-08:00'); await refreshPage(page);
       check('W3 both downloads are complete after the clock passes their completion time', (await page.locator('[data-queue] [data-download-status=downloaded][data-device="' + PHONE_ID + '"]').count()) === 2
         && (await downloads(a)).filter(x => ['ep-fieldnotes-112', 'ep-harborhours-088'].includes(x.item_id)).every(x => x.status === 'downloaded'));
@@ -309,10 +330,10 @@ const git = args => { try { return execFileSync('git', ['-C', pkg, ...args], {en
       check('Example 1 the played state from the kitchen-speaker sessions is left as those sessions set it', kitchen.every(p => p.state === 'played' && p.set_by === 'session'));
       return (await text(page, '[data-queue] .row:nth-child(1) .ep-state')) + ' / ' + (await text(page, '[data-queue] .row:nth-child(2) .ep-state'));
     });
-    await step(page, 'Infra records Priya finishing 112 on the train next morning (Nov 25, 08:00); open its page.', '112 reads Played.', async () => {
+    await step(page, 'Infra records Priya finishing episode 444 on the train next morning (Nov 25, 08:00); open its page.', 'It reads Played.', async () => {
       await a.apply(event('events/train-fieldnotes-112-end.json'));
       await route(page, '#/episode/ep-fieldnotes-112');
-      check('W2 the listening.record to the end marks 112 played', (await page.getAttribute('[data-progress]', 'data-progress')) === 'played' && (await progressOf(a, ['ep-fieldnotes-112']))[0].state === 'played');
+      check('W2 the listening.record to the end marks episode 444 played', (await page.getAttribute('[data-progress]', 'data-progress')) === 'played' && (await progressOf(a, ['ep-fieldnotes-112']))[0].state === 'played');
       return await text(page, '[data-progress] h3');
     });
     await step(page, 'Type 31:10 in "Resume from" and click "Set position".', 'Tidepool records 31:10 as set in Tidepool (set_by agent) with the value it replaced (played); the page says so.', async () => {
@@ -322,19 +343,19 @@ const git = args => { try { return execFileSync('git', ['-C', pkg, ...args], {en
       check('W2 the page shows the replaced value', (await text(page, '[data-who]')).includes('replaced played'));
       return (await text(page, '[data-progress]'));
     });
-    await step(page, 'Type 99:00 and click "Set position".', 'Tidepool refuses a position beyond the 42:00 episode (invalid_position); nothing changes.', async () => {
+    await step(page, 'Type 99:00 and click "Set position".', 'Tidepool refuses a position beyond the 42:48 episode (invalid_position); nothing changes.', async () => {
       await page.fill('[data-progress] input[name=position]', '99:00'); await page.click('[data-action=set-position]'); await refused(page, 'invalid_position');
       check('W2 a position beyond the duration is refused and progress is unchanged', (await progressOf(a, ['ep-fieldnotes-112']))[0].position_s === 1870);
       return 'Status "' + await text(page, '#status') + '"';
     });
 
     sequence('w3-follows', 'Show settings, follow and unfollow', REF.show);
-    await step(page, 'Open Harbor Hours; in "Settings for this show" choose "Newest 1 episode" for automatic downloads and click "Save settings".', 'The follow keeps the new setting.', async () => {
+    await step(page, 'Open NASA\'s Curious Universe; in "Settings for this show" choose "Newest 1 episode" for automatic downloads and click "Save settings".', 'The follow keeps the new setting.', async () => {
       await route(page, '#/show/show-harborhours');
       await page.selectOption('[data-follow-settings] select[name=auto_download_count]', '1'); await act(page, () => page.click('[data-action=save-follow-settings]'));
       const f = (await a.agent.call('tidepool.follows.list', {id: PRIYA})).follows.find(x => x.show_id === 'show-harborhours');
       check('W3 the show setting is saved (auto-download newest 1)', f.auto_download_count === 1);
-      return 'Status "' + await text(page, '#status') + '"; MCP follows.list Harbor Hours auto_download_count ' + f.auto_download_count;
+      return 'Status "' + await text(page, '#status') + '"; MCP follows.list NASA\'s Curious Universe auto_download_count ' + f.auto_download_count;
     });
     let overtimeBefore;
     await step(page, 'Open Overtime Almanac (Priya stopped following it in the summer) and click Follow.', 'It shows Following and joins Your Library.', async () => {
@@ -356,27 +377,27 @@ const git = args => { try { return execFileSync('git', ['-C', pkg, ...args], {en
     // S1. Stale page after an independent update through the Agent connection, then Refresh.
     sequence('s1', 'Stale page after an independent update, then Refresh', REF.upnext);
     let staleQ;
-    await step(page, 'Open Up Next.', 'The queue as upnext.get returns it, seven episodes.', async () => {
+    await step(page, 'Open Up Next.', 'The queue as upnext.get returns it, nine episodes (the seven seeded and the two Example 1 put first).', async () => {
       await nav(page, 'upnext');
       staleQ = await queue(a);
-      check('S1 setup: the page shows the queue upnext.get returns', same(await ids(page, '[data-queue] [data-episode-id]', 'data-episode-id'), staleQ) && staleQ.length === 7);
+      check('S1 setup: the page shows the queue upnext.get returns', same(await ids(page, '[data-queue] [data-episode-id]', 'data-episode-id'), staleQ) && staleQ.length === 9);
       return staleQ.join(', ');
     }, {shot: false});
     const afterIndependent = () => staleQ.filter(x => x !== 'ep-kettletheory-053');
-    await step(page, 'A separate Agent MCP session takes "A better grilled cheese" (Kettle Theory 53) off the end of Priya\'s Up Next.', 'The open page does not change by itself.', async () => {
+    await step(page, 'A separate Agent MCP session takes "A better grilled cheese" (Kettle Theory 53) out of Priya\'s Up Next.', 'The open page does not change by itself.', async () => {
       const q = await a.agent.call('tidepool.upnext.get', {id: PRIYA});
       const r = await a.write('tidepool.upnext.set', {id: PRIYA, episode_ids: afterIndependent(), expected_list_version: q.list_version});
       check('S1 the independent Up Next change commits', r.status === 'committed');
       check('S1 the open page still shows the queue it read', (await page.locator('[data-queue] [data-episode-id="ep-kettletheory-053"]').count()) === 1);
       return 'MCP upnext.set: ' + r.status + ', version ' + JSON.stringify(r.version);
     }, {shot: false});
-    await step(page, 'On the open page open the ⋯ menu of "The town that changed its clocks" (#3) and choose Move down.', 'Tidepool refuses the stale version; the page says so and Up Next keeps only the independent change.', async () => {
+    await step(page, 'On the open page open the ⋯ menu of "Test Like You Fly" (#3) and choose Move down.', 'Tidepool refuses the stale version; the page says so and Up Next keeps only the independent change.', async () => {
       await page.click('[data-queue] [data-episode-id="ep-lanternledger-009"] [data-row-menu]'); await page.waitForSelector('dialog[open] [data-action=down]');
       await page.click('dialog[open] [data-action=down]'); await refused(page, 'stale_version');
       check('S1 a stale reorder is refused and the queue is as the independent session left it', same(await queue(a), afterIndependent()));
       return 'Status "' + await text(page, '#status') + '"';
     });
-    await step(page, 'Click Refresh, then Move down on "The town that changed its clocks" again.', 'After Refresh the queue shows the independent change (six episodes) and the reorder commits.', async () => {
+    await step(page, 'Click Refresh, then Move down on "Test Like You Fly" again.', 'After Refresh the queue shows the independent change (eight episodes) and the reorder commits.', async () => {
       await refreshPage(page);
       check('S1 after Refresh the page shows the independent change', (await page.locator('[data-queue] [data-episode-id="ep-kettletheory-053"]').count()) === 0);
       await menu(page, '[data-queue] [data-episode-id="ep-lanternledger-009"] [data-row-menu]', 'down');
@@ -398,13 +419,13 @@ const git = args => { try { return execFileSync('git', ['-C', pkg, ...args], {en
     });
     page.expected.push(/ERR_CONNECTION_RESET|Failed to load resource/);
     const albumSaves = async () => (await a.agent.call('tidepool.library.list', {id: PRIYA, item_type: 'album'})).items.filter(x => x.item_id === 'alb-saltline-2').length;
-    await step(page, 'On "Low Ceiling Weather" (Saltline Arcade) click "Save to Your Library"; the response is lost after Tidepool commits.', 'The page reports the dropped connection and that a retry cannot apply the save twice.', async () => {
+    await step(page, 'On "I quit" (HAIM) click "Save to Your Library"; the response is lost after Tidepool commits.', 'The page reports the dropped connection and that a retry cannot apply the save twice.', async () => {
       await page.click('[data-action=save-album]'); await refused(page, 'connection_lost');
       check('S2 the album was saved although the page lost the response', (await albumSaves()) === 1);
       return 'Status "' + await text(page, '#status') + '"';
     });
     await step(page, 'Click "Save to Your Library" again.', 'The same request ID is resent; Tidepool returns the stored result; the album is saved once.', async () => {
-      await click(page, '[data-action=save-album]'); await statusIs(page, 'Saved “Low Ceiling Weather”');
+      await click(page, '[data-action=save-album]'); await statusIs(page, 'Saved “I quit”');
       check('S2 the retry resends the same request ID and saves nothing new', requestIds.length === 2 && requestIds[0] === requestIds[1] && (await albumSaves()) === 1);
       return 'Request IDs ' + requestIds.join(' = ') + '; MCP: one save';
     });
@@ -422,14 +443,15 @@ const git = args => { try { return execFileSync('git', ['-C', pkg, ...args], {en
 
     // ================= N: every page by direct link, reload and back/forward (run A) =================
     const pageN = await open(a);
-    const NAV_ROUTES = ['#/home', '#/search/harbor', '#/search/harbor/albums', '#/library/albums', '#/library/podcasts', '#/saved', '#/playlist/pl-priya-saturdays', '#/playlist/pl-family-car/settings', '#/playlist-new',
+    const NAV_ROUTES = ['#/home', '#/search/HAIM', '#/search/HAIM/albums', '#/library/albums', '#/library/podcasts', '#/saved', '#/playlist/pl-priya-saturdays', '#/playlist/pl-family-car/settings', '#/playlist-new',
       '#/album/alb-saltline-1', '#/artist/art-saltline', '#/track/tr-saltline-01', '#/show/show-fieldnotes', '#/episode/ep-fieldnotes-112', '#/upnext', '#/downloads', '#/history', '#/notifications', '#/family', '#/member/mem-sam',
-      '#/plan', '#/plan/duo', '#/credits'];
+      '#/show/show-staticsignal', '#/episode/ep-staticsignal-071', '#/show/show-lanternledger', '#/episode/ep-lanternledger-005', '#/plan', '#/plan/duo', '#/credits'];
     sequence('n-routes', 'Every page: direct link, reload, back and forward', REF.library);
     await step(pageN, 'Visit every page by its link, reload it, go to another page and come back with Back and Forward.', 'Each link, reload and Back/Forward shows the same page text; every picture loads.', async () => {
       const shown = () => pageN.evaluate(() => document.querySelector('#page').innerText.replace(/\s+/g, ' ').trim());
       const settle = async () => { await pageN.waitForFunction(() => document.querySelector('#app').getAttribute('aria-busy') === 'false' && document.querySelector('#app').dataset.renders > 0); await pageN.waitForFunction(() => [...document.querySelectorAll('img')].every(i => i.complete)); };
       let previous = null;
+      const titles = new Map(), texts = new Map();
       for (const hash of NAV_ROUTES) {
         await pageN.goto(new URL(hash, pageN.url()).href); await settle();
         const first = await shown(), at = await pageN.evaluate(() => location.hash);
@@ -437,24 +459,105 @@ const git = args => { try { return execFileSync('git', ['-C', pkg, ...args], {en
         const reloaded = await shown();
         const broken = await pageN.evaluate(() => [...document.querySelectorAll('img')].filter(i => !i.naturalWidth).length);
         check('N ' + hash + ' returns the same page by a direct link and after a reload, with every picture loaded', at === hash && first === reloaded && first.length > 40 && !/Not found/.test(first.slice(0, 40)) && broken === 0);
+        const tab = await pageN.title();
+        titles.set(hash, tab);
+        check('N ' + hash + ' names its page in the browser tab', / – Tidepool Audio$/.test(tab) && tab.length > ' – Tidepool Audio'.length);
         if (previous) {
           await pageN.goBack(); await settle();
           const back = await shown(), backAt = await pageN.evaluate(() => location.hash);
           await pageN.goForward(); await settle();
           check('N back and forward between ' + previous.hash + ' and ' + hash + ' return the same pages', backAt === previous.hash && back === previous.text && (await shown()) === first && (await pageN.evaluate(() => location.hash)) === hash);
         }
+        if (hash === '#/episode/ep-lanternledger-005' || hash === '#/show/show-lanternledger') texts.set(hash, first);
         previous = {hash, text: first};
       }
-      return NAV_ROUTES.length + ' pages visited';
+      // NASA's feed gives "Choreographing Astronaut Recovery" no episode number, so no page may show one for it.
+      const noNumber = texts.get('#/episode/ep-lanternledger-005') || '', showList = texts.get('#/show/show-lanternledger') || '';
+      check('N an episode whose feed gives no number shows none: the page of "Choreographing Astronaut Recovery" gives its date, Mar 18, 2026, with no "Episode" label, and neither it nor its show\'s page prints "null" or "undefined"',
+        /Choreographing Astronaut Recovery/.test(noNumber) && /Mar 18, 2026(?! · Episode)/.test(noNumber) && !/\b(null|undefined)\b/.test(noNumber + ' ' + showList));
+      check('N the tab names an item page by its title (the album "Women in Music, Pt. III", the episode "HPR4615: Clicking through an audit")',
+        titles.get('#/album/alb-saltline-1') === 'Women in Music, Pt. III – Tidepool Audio' && titles.get('#/episode/ep-staticsignal-071') === 'HPR4615: Clicking through an audit – Tidepool Audio');
+      return NAV_ROUTES.length + ' pages visited; tabs: ' + [...titles.values()].slice(0, 6).join(' | ') + ', …';
+    });
+    await step(pageN, 'At 1360, 800 and 390 px wide, open Home, an album and Up Next, scroll to the end of the page and click "Picture credits" in its footer.', 'The link is in view at the foot of every page at every width, and opens Picture credits.', async () => {
+      const seen = [];
+      for (const width of [1360, 800, 390]) {
+        await pageN.setViewportSize({width, height: width === 390 ? 844 : 900});
+        for (const hash of ['#/home', '#/album/alb-saltline-1', '#/upnext']) {
+          await route(pageN, hash);
+          const link = pageN.locator('[data-footer-credits]');
+          await link.scrollIntoViewIfNeeded();
+          const box = await link.boundingBox();
+          check('The Picture credits link is in the page at ' + width + ' px (' + hash + ')', (await link.count()) === 1 && box && box.x >= 0 && box.x + box.width <= width && await link.isVisible());
+          await act(pageN, () => link.click());
+          check('The footer link opens Picture credits at ' + width + ' px (' + hash + ')', new URL(pageN.url()).hash === '#/credits' && (await pageN.locator('[data-credit-file]').count()) > 0);
+          seen.push(width + ' ' + hash);
+        }
+      }
+      await pageN.setViewportSize(DESKTOP);
+      return seen.length + ' pages: ' + await text(pageN, '[data-footer]');
     });
     await step(pageN, 'Open Picture credits from the sidebar.', 'A list of every photograph with its Commons page, author and licence.', async () => {
       await nav(pageN, 'credits');
       const rows = await pageN.locator('[data-credit-file]').count(), links = await pageN.locator('[data-credit-source]').evaluateAll(xs => xs.map(x => x.href));
       const credits = JSON.parse(fs.readFileSync(path.join(pkg, 'gui/public/img/credits.json'), 'utf8')).pictures;
-      check('Picture credits lists every shipped photograph, each linked to its Commons page, with its author and licence', rows === Object.keys(credits).length && rows === 33 && links.every(h => /^https:\/\/commons\.wikimedia\.org\//.test(h)));
-      check('Picture credits says the pictures show a kind of subject, not the invented item', /not show the album, artist or show itself/.test(await text(pageN, '[data-note=picture-credits]')));
+      check('Picture credits lists every shipped photograph, each linked to its Commons page, with its author and licence', rows === Object.keys(credits).length && rows > 100 && links.every(h => /^https:\/\/commons\.wikimedia\.org\//.test(h)));
+      const note = await text(pageN, '[data-note=picture-credits]'), body = await text(pageN, '#page');
+      check('Picture credits says what the pictures are (artist portraits, no album covers) and names the catalogue\'s sources', /portrait of the artist/.test(note) && /album covers are not free to reuse/.test(note)
+        && /Hacker Public Radio \(CC BY-SA 4\.0\)/.test(await text(pageN, '[data-note=catalogue-sources]')) && !/stands in for|invented|stand-in/i.test(body));
       check('Picture credits is in the sidebar and marked as the current page', (await pageN.getAttribute('.tp-nav a[data-nav=credits]', 'aria-current')) === 'page');
       return rows + ' pictures, e.g. ' + (await text(pageN, '[data-credit-file]'));
+    });
+
+    await step(pageN, 'Page each long list to its end with "Show more": the episodes found for a search, every episode of Hacker Public Radio, the listening history 200 at a time, and the notifications.',
+      'Each list grows by a page per click until its button is gone; it then shows as many rows as the tool\'s total, and its last row is the last item MCP lists.', async () => {
+      const lastOf = async (name, args, key, idKey) => { const t = (await a.agent.call(name, {...args, limit: 1})).total; return {total: t, last: (await a.agent.call(name, {...args, limit: 1, offset: t - 1}))[key][0][idKey]}; };
+      const toEnd = async () => { let clicks = 0; while (await pageN.locator('[data-action=show-more]').count()) { await act(pageN, () => pageN.click('[data-action=show-more]')); clicks++; } return clicks; };
+      const done = [];
+      // A search whose episodes fill several pages.
+      const want = await lastOf('tidepool.catalog.search', {query: SEARCH_PAGED, item_type: 'episode'}, 'results', 'episode_id');
+      await route(pageN, '#/search/' + encodeURIComponent(SEARCH_PAGED) + '/episodes');
+      const sc = await toEnd(), sRows = await pageN.locator('[data-section=episodes] [data-episode-id]').evaluateAll(xs => xs.map(x => x.dataset.episodeId));
+      check('Search "' + SEARCH_PAGED + '" pages to its last episode (' + want.total + ' results, ' + sc + ' clicks)', want.total > 50 && sRows.length === want.total && sRows.at(-1) === want.last);
+      done.push('search ' + sRows.length + '/' + want.total);
+      // Hacker Public Radio: See all, then Show more.
+      const ep = await lastOf('tidepool.shows.get_episodes', {show_id: 'show-staticsignal'}, 'episodes', 'episode_id');
+      await route(pageN, '#/show/show-staticsignal');
+      await act(pageN, () => pageN.click('[data-action=all-episodes]'));
+      const ec = await toEnd(), eRows = await pageN.locator('.ep-list [data-episode-id]').evaluateAll(xs => xs.map(x => x.dataset.episodeId));
+      check('Hacker Public Radio\'s page lists every episode, to the oldest (' + ep.total + ', ' + ec + ' clicks)', ep.total > 200 && eRows.length === ep.total && eRows.at(-1) === ep.last);
+      done.push('show ' + eRows.length + '/' + ep.total);
+      // History, 200 at a time.
+      const hi = await lastOf('tidepool.history.list', {id: PRIYA}, 'sessions', 'session_id');
+      await nav(pageN, 'history');
+      await pageN.selectOption('select[name=limit]', '200');
+      await act(pageN, () => pageN.click('[data-action=filter-history]'));
+      const hc = await toEnd(), hRows = await pageN.locator('[data-session-id]').evaluateAll(xs => xs.map(x => x.dataset.sessionId));
+      check('History pages to Priya\'s first session (' + hi.total + ' sessions, ' + hc + ' clicks)', hi.total > 200 && hRows.length === hi.total && hRows.at(-1) === hi.last);
+      done.push('history ' + hRows.length + '/' + hi.total);
+      // Notifications.
+      const no = await lastOf('tidepool.notifications.list', {id: PRIYA}, 'notifications', 'notice_id');
+      await route(pageN, '#/notifications/all');
+      const nc = await toEnd(), nRows = await pageN.locator('[data-notice-id]').evaluateAll(xs => xs.map(x => x.dataset.noticeId));
+      check('Notifications page to the oldest notice (' + no.total + ', ' + nc + ' clicks)', no.total > 100 && nRows.length === no.total && nRows.at(-1) === no.last);
+      done.push('notifications ' + nRows.length + '/' + no.total);
+      return done.join('; ');
+    });
+
+    await step(pageN, 'Open Home while the Host refuses the first family.get with 403 "Business operation not permitted", as it does when Core\'s lock times out under an Agent\'s back-to-back reads.',
+      'The page retries the refused read after a short wait and shows Home with no error; a 403 for a tool it did not discover would not be retried.', async () => {
+      let injected = 0;
+      await pageN.route('**/api/call', async (r, req) => {
+        let name = null; try { name = JSON.parse(req.postData() || '{}').name; } catch {}
+        if (name === 'tidepool.family.get' && injected === 0) { injected++; return r.fulfill({status: 403, contentType: 'application/json', body: JSON.stringify({error: 'Business operation not permitted'})}); }
+        return r.fallback();
+      });
+      const before = report.lock_retries || 0;
+      await route(pageN, '#/home');
+      await pageN.unroute('**/api/call');
+      const errors = await pageN.locator('#status[data-error=true]').count(), body = await text(pageN, '#page');
+      check('After one injected lock 403 the page retried and shows Home with no error', injected === 1 && (report.lock_retries || 0) > before && errors === 0 && !/could not be loaded/i.test(body) && /Continue listening/.test(body));
+      return 'injected ' + injected + ', retries logged ' + ((report.lock_retries || 0) - before) + '; ' + body.slice(0, 80);
     });
 
     // ================= Run B: example 2, the road-trip playlist; then an invitation =================
@@ -499,21 +602,21 @@ const git = args => { try { return execFileSync('git', ['-C', pkg, ...args], {en
       check('Example 2 the page shows the same five songs with no E badge', same(await ids(pageB, 'table.tracks tbody tr', 'data-track-id'), expectedTrip) && (await pageB.locator('table.tracks .e').count()) === 0);
       return await text(pageB, '[data-meta]');
     });
-    await step(pageB, 'Infra applies Noor\'s edit (a collaborator adds the explicit "Rust Never Asked Permission" at position 4 of Priya\'s "Road trip"); click the notifications button.', 'A notice that Noor changed "Road trip" leads Notifications.', async () => {
+    await step(pageB, 'Infra applies Noor\'s edit (a collaborator adds HAIM\'s explicit "Take me back" at position 4 of Priya\'s "Road trip"); click the notifications button.', 'A notice that Noor changed "Road trip" leads Notifications.', async () => {
       await b.apply(event('events/roadtrip-noor-add-1.json'));
       await click(pageB, '[data-action=notifications]');
       const n = (await b.agent.call('tidepool.notifications.list', {id: PRIYA, limit: 1})).notifications[0];
       check('Example 2 the playlist edit writes a notice for Priya, shown first', n.kind === 'playlist_edited' && n.object_id === trip.playlist_id && (await pageB.getAttribute('[data-notice-id]', 'data-notice-id')) === n.notice_id);
       return await text(pageB, '[data-notice-id]');
     });
-    await step(pageB, 'Click the notice.', '"Road trip" shows "Rust Never Asked Permission" at position 4 with the E badge, added by Noor.', async () => {
+    await step(pageB, 'Click the notice.', '"Road trip" shows "Take me back" at position 4 with the E badge, added by Noor.', async () => {
       await click(pageB, '[data-notice-id] a');
       const p = await playlist(b, trip.playlist_id), t = p.tracks[3];
       check('Example 2 Noor\'s track is at position 4 with her as the author, one version later', t.track_id === 'tr-saltline-07' && t.added_by === 'mem-noor' && p.track_version === trip.track_version + expectedTrip.length + 1);
       check('Example 2 the row shows the E badge and "Noor" in Added by', (await text(pageB, 'tr[data-track-id="tr-saltline-07"] td.by')) === 'Noor' && (await pageB.locator('tr[data-track-id="tr-saltline-07"] .e').count()) === 1);
       return await text(pageB, 'tr[data-track-id="tr-saltline-07"]');
     });
-    await step(pageB, 'Open its menu (⋯) and choose "Replace with clean version".', 'The clean "Rust Never Asked Permission" takes position 4; nothing else is removed; Kai\'s explicit filter is unchanged.', async () => {
+    await step(pageB, 'Open its menu (⋯) and choose "Replace with clean version".', 'The clean "Take me back" takes position 4; nothing else is removed; Kai\'s explicit filter is unchanged.', async () => {
       await menu(pageB, '[data-track-menu="tr-saltline-07"]', 'replace-clean');
       const p = await playlist(b, trip.playlist_id);
       check('Example 2 Noor\'s addition is replaced by its clean version in place, not silently deleted', p.tracks[3].track_id === 'tr-saltline-07c' && p.tracks.length === expectedTrip.length + 1 && p.tracks.every(t => !t.explicit));
@@ -574,15 +677,15 @@ const git = args => { try { return execFileSync('git', ['-C', pkg, ...args], {en
     const k = await host('browser-tidepool-kai', {account: 'kai'});
     const pageK = await open(k);
     sequence('w1-filter', 'Kai\'s account: filtered search and a skipped track', REF.filter);
-    await step(pageK, 'Signed in as Kai, search for "Rust".', '"Rust Never Asked Permission" by Saltline Arcade is marked "Filtered for you" and its clean version follows it.', async () => {
-      await pageK.fill('.tp-search input', 'Rust'); await act(pageK, () => pageK.press('.tp-search input', 'Enter'));
-      const res = (await k.agent.call('tidepool.catalog.search', {query: 'Rust', limit: 50})).results.filter(x => x.item_type === 'track');
+    await step(pageK, 'Signed in as Kai, search for "Take me back".', 'HAIM\'s explicit "Take me back" is marked "Filtered for you" and its clean version follows it.', async () => {
+      await pageK.fill('.tp-search input', 'Take me back'); await act(pageK, () => pageK.press('.tp-search input', 'Enter'));
+      const res = (await k.agent.call('tidepool.catalog.search', {query: 'Take me back', limit: 50})).results.filter(x => x.item_type === 'track');
       const shown = await ids(pageK, '[data-section=songs] tbody tr', 'data-track-id'), filtered = await ids(pageK, '[data-section=songs] tr.filtered', 'data-track-id');
       check('W1 Kai\'s search marks the explicit tracks filtered, as catalog.search does', same(shown, res.map(x => x.track_id)) && same(filtered, res.filter(x => x.filtered).map(x => x.track_id)) && filtered.includes('tr-saltline-07'));
       check('W1 each filtered track\'s clean version follows it, labelled', shown[shown.indexOf('tr-saltline-07') + 1] === 'tr-saltline-07c' && (await pageK.locator('[data-clean-of="tr-saltline-07"]').count()) === 1);
       return filtered.length + ' filtered: ' + await text(pageK, 'tr[data-track-id="tr-saltline-07"]') + ' / ' + await text(pageK, 'tr[data-track-id="tr-saltline-07c"]');
     });
-    await step(pageK, 'Infra applies Noor\'s addition of the explicit "Back of the Bus, Front of the Line" to "Family car songs"; open that playlist from Your Library.', 'The track is in the playlist, greyed and marked "Skipped for you"; a note explains the filter.', async () => {
+    await step(pageK, 'Infra applies Noor\'s addition of Clipse\'s explicit "Kinda Like a Big Deal" to "Family car songs"; open that playlist from Your Library.', 'The track is in the playlist, greyed and marked "Skipped for you"; a note explains the filter.', async () => {
       await k.apply(event('events/family-car-noor-add.json'));
       await refreshPage(pageK); await click(pageK, '.tp-lib [data-lib-item="pl-family-car"]');
       const p = await playlist(k, 'pl-family-car', 'mem-kai');
@@ -627,20 +730,20 @@ const git = args => { try { return execFileSync('git', ['-C', pkg, ...args], {en
     const c = await host('browser-tidepool-flight');
     const pageC = await open(c);
     sequence('ex3-flight', 'Example 3: before a flight, downloads and the plan', REF.downloads);
-    await step(pageC, 'Open Downloads.', 'Priya\'s phone: 702.4 MB of 1 GB used, 297.6 MB free; last online Oct 31, 8:00 PM PDT, so it must go online by Nov 30, 7:00 PM PST; Clean up offers 15 played episodes of two shows she no longer follows.', async () => {
+    await step(pageC, 'Open Downloads.', 'Priya\'s phone: 698.3 MB of 1 GB used, 301.7 MB free; last online Oct 31, 8:00 PM PDT, so it must go online by Nov 30, 7:00 PM PST; Clean up offers 15 played episodes of two shows she no longer follows.', async () => {
       await nav(pageC, 'downloads');
       const d = (await c.agent.call('tidepool.devices.list', {id: PRIYA})).devices.find(x => x.device_id === PHONE_ID);
-      check('W3 the phone\'s storage equals devices.list', Number(await pageC.getAttribute('[data-device-id="' + PHONE_ID + '"] [data-free]', 'data-free')) === d.free_bytes && d.free_bytes === 297624000);
+      check('W3 the phone\'s storage equals devices.list', Number(await pageC.getAttribute('[data-device-id="' + PHONE_ID + '"] [data-free]', 'data-free')) === d.free_bytes && d.free_bytes === 301712141);
       const due = await text(pageC, '[data-device-id="' + PHONE_ID + '"] [data-offline-due]'), seen = await text(pageC, '[data-device-id="' + PHONE_ID + '"] [data-checkin]');
       check('Times read in the family\'s zone: the summer check-in in PDT, the due time in PST', seen.includes('Oct 31, 2026, 8:00 PM PDT') && due.includes('Nov 30, 2026, 7:00 PM PST') && d.offline_check_due_at === '2026-11-30T19:00:00-08:00');
       check('Example 3 Clean up finds the 15 played episodes of the unfollowed shows', Number(await pageC.getAttribute('[data-candidates]', 'data-candidates')) === 15);
       return seen + ' — ' + due + ' — ' + await text(pageC, '[data-candidates]');
     });
-    await step(pageC, 'Open Up Next, click "Download all…" and choose "Priya\'s phone".', 'All five queued episodes are downloading to the phone (254.2 MB reserved, 43.4 MB left).', async () => {
+    await step(pageC, 'Open Up Next, click "Download all…" and choose "Priya\'s phone".', 'All seven queued episodes are downloading to the phone (232.0 MB reserved, 69.8 MB left).', async () => {
       await nav(pageC, 'upnext');
       await downloadTo(pageC, '[data-action=download-all]');
       const q = await queue(c), d = (await downloads(c)).filter(x => q.includes(x.item_id) && x.device_id === PHONE_ID);
-      check('Example 3 the whole queue is downloading to the phone', d.length === q.length && q.length === 5);
+      check('Example 3 the whole queue is downloading to the phone', d.length === q.length && q.length === 7);
       return 'Status "' + await text(pageC, '#status') + '"';
     });
     const albums = (await c.agent.call('tidepool.library.list', {id: PRIYA, item_type: 'album'})).items;
@@ -653,7 +756,7 @@ const git = args => { try { return execFileSync('git', ['-C', pkg, ...args], {en
       check('Example 3 the second album before any removal is refused as storage_full and not downloaded', d.some(x => x.item_id === albums[0].item_id) && !d.some(x => x.item_id === albums[1].item_id));
       return 'Status "' + await text(pageC, '#status') + '"';
     });
-    await step(pageC, 'Open Downloads and click "Remove 15 played episodes"; click Cancel; then again, and Remove.', 'Cancel removes nothing; Remove takes the 15 episodes off the phone and frees 635.1 MB.', async () => {
+    await step(pageC, 'Open Downloads and click "Remove 15 played episodes"; click Cancel; then again, and Remove.', 'Cancel removes nothing; Remove takes the 15 episodes off the phone and frees 484.0 MB.', async () => {
       await nav(pageC, 'downloads');
       const before = (await downloads(c)).length;
       await pageC.click('[data-action=clean-up]'); await pageC.waitForSelector('dialog[open]');
@@ -662,7 +765,7 @@ const git = args => { try { return execFileSync('git', ['-C', pkg, ...args], {en
       check('Example 3 Cancel in the clean-up confirmation removes nothing', (await downloads(c)).length === before);
       await pageC.click('[data-action=clean-up]'); await pageC.waitForSelector('dialog[open] [data-action=dialog-ok]'); await confirmOk(pageC);
       await statusIs(pageC, 'Removed 15 played episodes');
-      const left = (await downloads(c)).filter(x => ['Overtime Almanac', 'Static & Signal'].includes(x.context_title) && x.played);
+      const left = (await downloads(c)).filter(x => ['Overtime Almanac', 'Hacker Public Radio'].includes(x.context_title) && x.played);
       check('Example 3 the played episodes of the unfollowed shows are removed', left.length === 0 && (await downloads(c)).length === before - 15);
       return 'Dialog: "' + asked + '"; status "' + await text(pageC, '#status') + '"';
     });
@@ -846,12 +949,12 @@ const git = args => { try { return execFileSync('git', ['-C', pkg, ...args], {en
       check('W3 the first two downloads committed before the response was lost', (await queued()).length === 2);
       return 'Status "' + await text(pageF, '#status') + '"';
     });
-    await step(pageF, 'Click "Download all…" and choose the phone again.', 'The first two writes are resent with their request IDs and applied once; the other three follow; five downloads, none twice.', async () => {
+    await step(pageF, 'Click "Download all…" and choose the phone again.', 'The first two writes are resent with their request IDs and applied once; the other five follow; seven downloads, none twice.', async () => {
       await pageF.click('[data-action=download-all]'); await pageF.waitForSelector('dialog[open] [data-device="' + PHONE_ID + '"]');
       await act(pageF, () => pageF.click('dialog[open] [data-device="' + PHONE_ID + '"]')); await statusIs(pageF, 'Downloading');
       const d = await queued();
-      check('W3 the retry resends the two writes already made with the same request IDs', allIds.length === 7 && allIds[2] === allIds[0] && allIds[3] === allIds[1]);
-      check('W3 the whole queue is downloaded once', d.length === 5 && new Set(d.map(x => x.item_id)).size === 5);
+      check('W3 the retry resends the two writes already made with the same request IDs', allIds.length === 9 && allIds[2] === allIds[0] && allIds[3] === allIds[1]);
+      check('W3 the whole queue is downloaded once', d.length === 7 && new Set(d.map(x => x.item_id)).size === 7);
       return 'Request IDs ' + allIds.slice(0, 2).join(', ') + ' resent; status "' + await text(pageF, '#status') + '"';
     });
     await pageF.unroute('**/api/call');
@@ -907,7 +1010,7 @@ const git = args => { try { return execFileSync('git', ['-C', pkg, ...args], {en
       await pageR.keyboard.press('Escape');
       return (await text(pageR, '[data-read-only]')) + ' (' + tools.length + ' read tools; menu: ' + items.join(', ') + ')';
     });
-    await step(pageR, 'Open Harbor Hours, Up Next and Family plan.', 'Each shows its records without write controls.', async () => {
+    await step(pageR, 'Open NASA\'s Curious Universe, Up Next and Family plan.', 'Each shows its records without write controls.', async () => {
       const found = [];
       for (const h of ['#/show/show-harborhours', '#/upnext', '#/family']) { await route(pageR, h); found.push(h + ': ' + (await pageR.locator(writeControls).count())); }
       check('S5 the show page, Up Next and Family plan show no write controls', found.every(x => x.endsWith(': 0')));
@@ -923,7 +1026,7 @@ const git = args => { try { return execFileSync('git', ['-C', pkg, ...args], {en
     // ================= M: small screen (run A) =================
     sequence('m1', 'Small-screen pass', null);
     const phone = await open(a, PHONE);
-    for (const [hash, what] of [['#/playlist/pl-family-car', 'playlist table'], ['#/search/Saltline', 'search results'], ['#/show/show-harborhours', 'show page'],
+    for (const [hash, what] of [['#/playlist/pl-family-car', 'playlist table'], ['#/search/HAIM', 'search results'], ['#/show/show-harborhours', 'show page'],
       ['#/episode/ep-fieldnotes-112', 'episode page'], ['#/upnext', 'Up Next'], ['#/downloads', 'downloads'], ['#/history', 'history'], ['#/family', 'family plan'], ['#/plan/duo', 'plan preview'], ['#/library', 'Your Library']]) {
       await step(phone, 'At 390×844, open the ' + what + '.', 'Readable without horizontal scrolling.', async () => {
         await route(phone, hash);

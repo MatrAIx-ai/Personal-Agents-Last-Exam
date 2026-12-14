@@ -2,16 +2,72 @@
   "schema_version": "pale.dataset.v1",
   "dataset_id": "tidepool-evaluation-2025-2026",
   "version": "1.0.0",
-  "description": "Synthetic evaluation seed for the Raman-Ellis family covering 2025-01-01 through 2026-12-31 (America/Los_Angeles): Priya's year on the Individual plan, the family's 2026 on the Family plan (the fixture history, verbatim except two follows that start in 2025), and the shows' episodes on their schedules through December 2026. Loadable with env.load_seed at any clock in the window; Tidepool shows only records dated at or before the clock.",
+  "description": "Evaluation seed for the Raman-Ellis family covering 2025-01-01 through 2026-12-31 (America/Los_Angeles). Real catalogue: music from MusicBrainz (the 27 sampled artists, their latest pre-2025 studio albums and a monthly top-up of notable 2025-26 release groups) and four public podcast feeds (three NASA shows and Hacker Public Radio), each playing a show part of the approved proposal; four synthetic shows play the parts no public-domain or CC BY / CC BY-SA feed can play. Synthetic family records: Priya's year on the Individual plan and the family's 2026 on the Family plan (the fixture history, verbatim except two follows that start in 2025). Loadable with env.load_seed at any clock in the window; Tidepool shows only records dated at or before the clock.",
   "record_source_ids": [
+    "musicbrainz",
+    "wikidata",
+    "nasa-podcasts",
+    "hacker-public-radio",
     "authored",
     "generated"
   ],
   "sources": [
     {
+      "source_id": "musicbrainz",
+      "kind": "collected",
+      "description": "Artists, release groups (albums, EPs and singles) and their tracks: title, first release date, the standard release's track list, recording lengths, and recordings MusicBrainz marks explicit or clean or pairs with a clean twin release. Taken for the 27 artists sampled for the 2026-12-14 census (10 of them play the approved proposal's artist parts), each one's latest studio album before 2025, and a monthly top-up of notable 2025-26 release groups (dev/import-real-catalog.cjs, which records the selection rules). data/real/music.json keeps every record with its MusicBrainz ID. MusicBrainz core data is CC0 (https://musicbrainz.org/doc/About/Data_License, read 2026-12-14). Each release keeps MusicBrainz's artist credit as it reads (its release group's, and a track's own where that differs), and its artist is the first one credited.",
+      "uri": "https://musicbrainz.org/doc/About/Data_License",
+      "license": "CC0 1.0",
+      "usage": "permitted",
+      "collection": {
+        "method": "MusicBrainz web service (ws/2, JSON) at most one request every 2.2 s, then dev/import-real-catalog.cjs",
+        "collected_at": "2026-12-14T12:25:00Z"
+      },
+      "generation": null
+    },
+    {
+      "source_id": "wikidata",
+      "kind": "collected",
+      "description": "For each artist: the Wikidata item matched by MusicBrainz artist ID (P434), its genres (P136), country (P495 or P27), whether it is a musical group, its Wikipedia sitelink count (used to rank the monthly top-up) and its Commons image (P18). Each artist's bio is its Wikidata English description, kept whole where the first sentence of the artist's English Wikipedia article names the same origin, without its opening nationality where the article names another, and replaced by what MusicBrainz states where there is none or it is not about music (English Wikipedia is read for that check only; none of its text is stored). Wikidata's structured data is CC0 (https://www.wikidata.org/wiki/Wikidata:Licensing, read 2026-12-14).",
+      "uri": "https://www.wikidata.org/wiki/Wikidata:Licensing",
+      "license": "CC0 1.0",
+      "usage": "permitted",
+      "collection": {
+        "method": "Wikidata Query Service (SPARQL) and the Wikidata API (wbgetentities, English descriptions), with the English Wikipedia API for the description check, one request per second, then dev/import-real-catalog.cjs",
+        "collected_at": "2026-12-14T12:25:00Z"
+      },
+      "generation": null
+    },
+    {
+      "source_id": "nasa-podcasts",
+      "kind": "collected",
+      "description": "Three NASA podcast feeds and their episodes from 2025-01-01 to 2026-12-31: \"Houston We Have a Podcast\", \"NASA's Curious Universe\" and \"Small Steps, Giant Leaps\" (its 2026 episodes; \"Houston We Have a Podcast\" to episode 446). Each plays a show part of the approved proposal (the README's \"Parts played by real records\"). Facts only: title, publication time, duration, episode number and explicit flag (the feeds give no file sizes, so an episode's size is derived at 16,000 bytes a second). NASA's Media Usage Guidelines say NASA audio is generally not subject to copyright in the United States (https://www.nasa.gov/nasa-brand-center/images-and-media/, read 2026-12-14); the NASA insignia is not used.",
+      "uri": "https://www.nasa.gov/nasa-brand-center/images-and-media/",
+      "license": "Public domain in the United States (works of the US Government)",
+      "usage": "permitted",
+      "collection": {
+        "method": "Public RSS feeds at www.nasa.gov/feeds/podcasts/, one request per second, then dev/import-real-catalog.cjs",
+        "collected_at": "2026-12-14T12:25:00Z"
+      },
+      "generation": null
+    },
+    {
+      "source_id": "hacker-public-radio",
+      "kind": "collected",
+      "description": "Hacker Public Radio's full feed and every episode it lists from 2025-01-01 to 2026-12-31 (it plays a show part of the approved proposal): title, publication time, file size, episode number, explicit flag and the host's name (the CC BY-SA credit, shown in the episode's notes line), with each duration read from the episode's own page. Contact details are not stored: the feed's author field carries an obfuscated address, and only the host's name is kept. Its shows are released under CC BY-SA 4.0 (https://hackerpublicradio.org/about.html, read 2026-12-14).",
+      "uri": "https://hackerpublicradio.org/about.html",
+      "license": "CC BY-SA 4.0",
+      "usage": "permitted",
+      "collection": {
+        "method": "Public RSS feed (hpr_total_ogg_rss.php) and episode pages, one request per second, then dev/import-real-catalog.cjs",
+        "collected_at": "2026-12-14T12:25:00Z"
+      },
+      "generation": null
+    },
+    {
       "source_id": "authored",
       "kind": "synthetic",
-      "description": "Original fictional records written for this package by @byshail: the catalog by hand, the families' history by dev/build-fixtures.cjs from seeded random streams. All artists, albums, tracks, shows, episodes, people, devices and prices are invented; no external catalogs, recordings, show notes or listening data were collected, translated or adapted.",
+      "description": "Records written for this package by @byshail: the families' history (members, devices, sessions, progress, plays, follows, Up Next, downloads, saves, playlists, notices, invitations and billing), drawn by dev/build-fixtures.cjs from seeded random streams around each member's routines; Tidepool's own three plans; and the four shows that no public-domain or CC BY / CC BY-SA feed can play (Kettle Theory, Overtime Almanac, Bedtime Bramble and Loud Library), with their episodes' titles, notes and chapters written by hand (dev/catalog-text.cjs). Members, devices and people are invented. Artists, albums, tracks and the other shows are real (sources musicbrainz, wikidata, nasa-podcasts, hacker-public-radio).",
       "uri": null,
       "license": "MIT",
       "usage": "permitted",
@@ -35,7 +91,7 @@
     {
       "source_id": "generated",
       "kind": "synthetic",
-      "description": "Fictional episodes on the shows' release schedules (dev/release-schedule.cjs) with titles and notes written one by one (dev/catalog-text.cjs), and listening sessions, follows, downloads, saves, a playlist, notices and payments drawn by dev/build-dataset.cjs from seeded random streams. Shows, artists, albums, tracks and people are the fixture's; guests and narrators are invented personal names; nothing was collected from real services.",
+      "description": "Episodes of the four synthetic shows on their release schedules (dev/release-schedule.cjs) with titles and notes written one by one (dev/catalog-text.cjs), and listening sessions, follows, downloads, saves, a playlist, notices and payments drawn by dev/build-dataset.cjs from seeded random streams. Members and people are the fixture's; the synthetic shows' guests and narrators are invented personal names. The real catalogue is in the collected sources.",
       "uri": null,
       "license": "MIT",
       "usage": "permitted",
@@ -60,8 +116,8 @@
           },
           "outputs": {
             "seed.json": {
-              "bytes": 669033,
-              "sha256": "e1c7b6897b54b69e6ce5c3b1c6467dde156214499de484a860c5b8a0bd45f423"
+              "bytes": 1938957,
+              "sha256": "e4b7879cfce37a81ca77415628af3f5d9f5ba83a47d844298f6fd83c7394480a"
             }
           }
         }
@@ -69,13 +125,15 @@
     }
   ],
   "transformations": [
-    "Every fixture record is copied verbatim except five that the 2025 story extends: family.created_at and Priya's joined_at move to 2025-01-03 (the account opens on the Individual plan); billing gains an Individual start on 2025-01-03 before the fixture's Family entry, which becomes an upgrade at the Jan. 3, 2026 renewal; and Priya's Harbor Hours and Kettle Theory follows start when she opened the account. The billing calendar (the 3rd of each month, 00:00 PST) and every 2026 invoice are unchanged. The upgrade carries no proration, as the fixture's paid 1799-cent February invoice requires; plan.confirm_change at exactly 00:00 on Jan. 3 would add 700 cents (it prorates the whole new period), one minute earlier 0.",
+    "Every fixture record is copied verbatim except five that the 2025 story extends: family.created_at and Priya's joined_at move to 2025-01-03 (the account opens on the Individual plan); billing gains an Individual start on 2025-01-03 before the fixture's Family entry, which becomes an upgrade at the Jan. 3, 2026 renewal; and Priya's follows of NASA's Curious Universe and Kettle Theory start when she opened the account. The billing calendar (the 3rd of each month, 00:00 PST) and every 2026 invoice are unchanged. The upgrade carries no proration, as the fixture's paid 1799-cent February invoice requires; plan.confirm_change at exactly 00:00 on Jan. 3 would add 700 cents (it prorates the whole new period), one minute earlier 0.",
     "Priya's 2025 sessions are drawn around her routines (train rides, cooking, lunch, Sunday evenings, Saturday albums, weekend walks from April to September) from seeded streams; her 2025 progress and play counts are derived from them and share no key with the fixture's.",
-    "Her 2025 follows, the Field Notes follow that ended in October, the walk downloads (auto-deleted two days after each was played), and notices for every episode published while she followed its show follow from those sessions and follows as the App's rules write them (dev/download-history.cjs). Tracks she saved after album mornings also start a private playlist.",
-    "Episodes cover each show's release schedule from 2025-01-01 to 2026-12-31 (dev/release-schedule.cjs, shared with the fixture): its weekday and usual hour with varying minutes, the weeks it skipped and its early and late releases. Titles and notes are written per episode (dev/catalog-text.cjs). Field Notes stops at 114 so that examples/events/fieldnotes-115-publish.json still applies."
+    "Her 2025 follows, the Houston We Have a Podcast follow that ended in October, the walk downloads (auto-deleted two days after each was played), and notices for every episode published while she followed its show follow from those sessions and follows as the App's rules write them (dev/download-history.cjs). Tracks she saved after album mornings also start a private playlist.",
+    "The four synthetic shows run on their release schedules from 2025-01-01 to 2026-12-31 (dev/release-schedule.cjs, shared with the fixture), with titles and notes written per episode (dev/catalog-text.cjs). The real shows keep every episode their feeds list in the window (dev/real-catalog.cjs); Houston We Have a Podcast stops at the fixture's last day so that examples/events/fieldnotes-115-publish.json still applies, Small Steps, Giant Leaps starts in 2026, and Hacker Public Radio's 2025 episodes keep its episode number in their ID (ep-staticsignal-hpr4290) while the IDs of its 2026 episodes count from 1. Every real episode shows its feed's own number.",
+    "Real episodes carry facts only: title, publication time (converted to America/Los_Angeles), duration, file size where the feed gives one (NASA's three feeds give a length of 0, so their episodes' sizes are 16,000 bytes a second of the duration and those episodes are labelled mixed, field size), episode number and explicit flag (an item without one takes its channel's itunes:explicit, as the podcast feed rules apply it), a notes line built from those facts and no chapters; the played marker is Tidepool's rule (the duration less 12%, at most 300 s). Tracks' sizes are 20,000 bytes a second of their MusicBrainz length.",
+    "Monthly real top-up: where a month's real dated records (real episodes and release groups) fall below 1.1 times its synthetic ones, it takes that many top-up release groups from data/real/music.json in the pool's rank order, as singles first, then swaps singles for albums up to the month's album quota while the compact seed stays under 1,900,000 bytes (data/real/top-up.json lists them)."
   ],
   "expected_counts": {
-    "records": 1198,
+    "records": 7209,
     "assets": 0
   },
   "quality_policy": {
