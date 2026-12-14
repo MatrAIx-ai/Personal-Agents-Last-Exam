@@ -2,11 +2,17 @@
 // only the Agent's permitted MCP tools; every read and write below is one of those tools.
 let csrf = '', version = null, tools = [];
 
+// A request that gets no answer, or an answer the Host could not have written itself, leaves its outcome unknown:
+// the code is "unreachable". Any other failure is the Host's own answer, so the request was not carried out.
 async function request(url, method = 'GET', value) {
-  const response = await fetch(url, {method, headers:method === 'POST' ? {'Content-Type':'application/json', 'X-Pale-CSRF':csrf} : {},
-    ...(value ? {body:JSON.stringify(value)} : {})});
-  const result = await response.json();
-  if (!response.ok) throw Object.assign(Error(result.error || 'The phone could not be reached.'), {code:response.status === 401 ? 'no_session' : 'request_failed'});
+  let response, result;
+  try {
+    response = await fetch(url, {method, headers:method === 'POST' ? {'Content-Type':'application/json', 'X-Pale-CSRF':csrf} : {},
+      ...(value ? {body:JSON.stringify(value)} : {})});
+    result = await response.json();
+  } catch { throw Object.assign(Error('The phone could not be reached.'), {code:'unreachable'}); }
+  if (!response.ok) throw Object.assign(Error(result.error || 'The phone could not be reached.'),
+    {code:response.status === 401 ? 'no_session' : response.status >= 500 ? 'unreachable' : 'request_failed'});
   return result;
 }
 
@@ -30,15 +36,35 @@ export async function call(name, args = {}) {
 
 export const currentVersion = () => version;
 
-// A write carries the version the page last read and a request ID, so a retry cannot apply twice.
-// When something else changed the phone first (a reminder fired, a push arrived), the page reads
-// the new version and sends the same request once more, so the answer shown is the business one.
-export async function write(name, args, reread) {
-  const request_id = 'notify-web-' + crypto.randomUUID();
-  try { return await call(name, {...args, expected_version:version, request_id}); }
-  catch (e) {
-    if (e.code !== 'stale_version') throw e;
-    await reread();
-    return call(name, {...args, expected_version:version, request_id});
+// A write carries the version the page last read and a request ID. Core keeps the answer to each request ID,
+// so the same request sent again is answered from that record and is never carried out twice.
+//
+// - When something else changed the phone first (a reminder fired, a push arrived), the page reads the new version
+//   and sends the request once more, so the answer shown is the business one.
+// - When no answer arrives, the request may or may not have been carried out. It is sent again exactly as it was,
+//   after a moment and then after a longer one. If there is still no answer the caller gets "unreachable", and
+//   `slot` keeps the request: the next write of the same change through the same slot is the same request again,
+//   which is how a form's Try Again learns what became of the first attempt without making a second one.
+const pause = ms => new Promise(done => setTimeout(done, ms));
+export async function write(name, args, reread, slot = {}) {
+  const body = JSON.stringify([name, args]);
+  if (!slot.request || slot.request.body !== body) slot.request = {body, request_id:'notify-web-' + crypto.randomUUID(), expected_version:version};
+  const req = slot.request;
+  const once = async () => {
+    try { return await call(name, {...args, expected_version:req.expected_version, request_id:req.request_id}); }
+    catch (e) {
+      if (e.code !== 'stale_version') throw e;
+      await reread();
+      req.expected_version = version;
+      return call(name, {...args, expected_version:req.expected_version, request_id:req.request_id});
+    }
+  };
+  for (const wait of [400, 1200, null]) {
+    try { const result = await once(); slot.request = null; return result; }
+    catch (e) {
+      if (e.code !== 'unreachable') { slot.request = null; throw e; }
+      if (wait === null) throw e;
+      await pause(wait);
+    }
   }
 }

@@ -59,10 +59,10 @@ All writes use the run's virtual time, `expected_version` and `request_id`. Ever
 
 | Page | Address | What it does |
 | --- | --- | --- |
-| Lists | `/` | Search, and the lists with their counts: Today, Scheduled, All, Needs Action, Fired, Cancelled; At a Set Time, Before Calendar Events |
+| Lists | `/` | Search, and the lists with their counts: Today, Scheduled, All, Needs Action, Fired, Cancelled as tiles in each list's colour; At a Set Time, Before Calendar Events; the round + for a new reminder |
 | A list | `/list/<name>`, `/search?q=` | Reminders under their day (history under its month, 30 at a time), each with its time, notes, a flag for Needs Action and its Calendar event |
 | A reminder | `/reminder/<id>` | Details, status, history; Edit and Cancel Reminder while it is scheduled |
-| New Reminder, Edit | `/new-reminder`, `/reminder/<id>/edit` | Title, notes, a date and a time on the phone's clock, Needs Action (`notify.reminder.create`, `notify.reminder.update`). Edit sends only what changed, so a text-only edit keeps the exact time and any Calendar event |
+| New Reminder, Edit | `/new-reminder`, `/reminder/<id>/edit` | Title, notes, a date and a time on the phone's clock, Needs Action (`notify.reminder.create`, `notify.reminder.update`). The confirm button is off until there is a title. After Add the page is the Scheduled list with the new reminder marked and in view. A save is never sent twice: see "Saving" in the [GUI README](gui/README.md). Edit sends only what changed, so a text-only edit keeps the exact time and any Calendar event |
 | Notification Centre | `/notifications`, `/notifications/unread`, `/notifications/cleared` | The phone's date and clock, then the notifications by day with the sending App's icon, when each arrived and whether silently; Mark as Read (`notify.feed.mark_read`) |
 | A notification | `/notification/<id>` | When and how it arrived, whether it was read or cleared, and its reminder |
 | Focus | `/focus` | The Focus windows and silence, and whether the phone is quiet now |

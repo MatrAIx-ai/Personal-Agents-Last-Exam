@@ -30,10 +30,13 @@ const {prepare, plan} = require('../examples/gui-demo.cjs');
     const context = await browser.newContext({viewport:{width:375, height:812}, deviceScaleFactor:2, timezoneId:'Asia/Tokyo'});
     const page = await context.newPage(); page.setDefaultTimeout(10000);
     const errors = [], failed = [];
+    // While the test itself cuts the connection (section 6b), the failed requests and the browser's own console
+    // line about each are the point of the test, not failures of the run. Script errors always count.
+    let cutting = false;
     page.on('pageerror', e => errors.push(e.message));
-    page.on('console', m => { if (m.type() === 'error') errors.push(m.text()); });
+    page.on('console', m => { if (m.type() === 'error' && !(cutting && /ERR_CONNECTION_FAILED/.test(m.text()))) errors.push(m.text()); });
     // A request the test's own next navigation cancels (the favicon, when a page is left at once) is not a failure.
-    page.on('requestfailed', r => { if (r.failure()?.errorText !== 'net::ERR_ABORTED') failed.push(r.url() + ' ' + (r.failure()?.errorText || '')); });
+    page.on('requestfailed', r => { const why = r.failure()?.errorText || ''; if (why !== 'net::ERR_ABORTED' && !(cutting && why === 'net::ERR_CONNECTION_FAILED')) failed.push(r.url() + ' ' + why); });
     page.on('response', r => { if (r.status() >= 400) failed.push(r.status() + ' ' + r.url()); });
     const mcp = (name, args = {}) => host.client.call(name, args);
     const reminders = async () => (await mcp('notify.reminder.list')).items;
@@ -42,6 +45,7 @@ const {prepare, plan} = require('../examples/gui-demo.cjs');
     const heading = name => page.getByRole('heading', {name, exact:true, level:1});
     const shot = name => page.screenshot({path:path.join(out, name + '.png')});
     const version = async () => (await infra.call('env.snapshot')).version;
+    const named = (request, name) => request.url().endsWith('/api/call') && request.postDataJSON()?.name === name;
 
     // 1. The lists screen and every list.
     await page.goto(host.accessUrl);
@@ -66,6 +70,10 @@ const {prepare, plan} = require('../examples/gui-demo.cjs');
     check('Scheduled shows the anchored reminder under Today with its Calendar event',
       (await page.locator('.group', {hasText:'Today'}).first().textContent()).includes('15 min before the 10:00 AM Calendar event'));
     await shot('02-scheduled');
+    await page.goto(host.url + '/list/flagged'); await heading('Needs Action').waitFor();
+    check('Needs Action lists the upcoming reminders that are flagged, each with its flag', await page.locator('.row').count() === all.filter(r => r.actionable && r.status === 'scheduled').length &&
+      await page.locator('.row .row-flag').count() === await page.locator('.row').count());
+    await shot('state-needs-action');
 
     // 2. History pages in steps of 30.
     await page.goto(host.url + '/list/fired'); await heading('Fired').waitFor();
@@ -85,39 +93,55 @@ const {prepare, plan} = require('../examples/gui-demo.cjs');
     await page.goto(host.url + '/search?q=zeppelin'); await page.getByText('No reminder mentions “zeppelin”.').waitFor();
     check('A search with no match says so');
 
-    // 4. New reminder: validation, a refused time, then a committed one.
+    // 4. New Reminder: what it refuses, then add -> saved -> reload, with one reminder by its ID on the page and over MCP.
     await page.goto(host.url + '/list/scheduled'); await page.getByRole('link', {name:'New Reminder', exact:true}).click();
-    await page.getByRole('button', {name:'Add'}).click();
-    await page.getByText('Give the reminder a title.').waitFor();
+    await page.getByLabel('Title').waitFor(); await shot('03-new-reminder');
+    const add = page.getByRole('button', {name:'Add'});
+    const offEmpty = await add.isDisabled(); await page.getByLabel('Title').fill('   ');
+    check('Add stays off until the reminder has a title, as in Reminders', offEmpty && await add.isDisabled());
     await page.getByLabel('Title').fill('Renew the library books');
     await page.getByLabel('Notes').fill('Two are due Friday; renew online.');
-    await page.getByRole('button', {name:'Add'}).click();
+    await add.click();
     await page.getByText('Choose the date and the time').waitFor();
     await page.getByLabel('Date').fill('2027-01-04'); await page.getByLabel('Time').fill('07:00');
     const before = (await reminders()).length;
-    await page.getByRole('button', {name:'Add'}).click();
+    await add.click();
     await page.getByText('The reminder time has already passed.').waitFor();
     check('A time that has passed is refused in words and nothing is created', (await reminders()).length === before);
-    await shot('03-refused-past-time');
+    await shot('04-refused-past-time');
     await page.getByLabel('Date').fill('2027-01-07'); await page.getByLabel('Time').fill('19:15');
     await page.getByRole('switch', {name:'Needs action'}).check();
-    await page.getByRole('button', {name:'Add'}).click();
+    await add.click();
     await heading('Scheduled').waitFor(); await page.getByText('Reminder added').waitFor();
-    const made = await byTitle('Renew the library books');
-    check('Add commits notify.reminder.create at the phone\'s wall-clock time', made && made.fire_at === '2027-01-07T19:15:00-08:00' && made.actionable === true &&
+    // Saved: the page is the list, the new reminder is marked and in view, and its row carries its ID.
+    const marked = page.locator('.row.added');
+    check('After Add the page is the list, with the new reminder marked and in view', new URL(page.url()).pathname === '/list/scheduled' && await marked.count() === 1 &&
+      (await marked.locator('.row-title').textContent()) === 'Renew the library books' &&
+      await marked.evaluate(node => { const box = node.getBoundingClientRect(); return box.top >= 56 && box.bottom <= innerHeight - 64; }));
+    await shot('05-added');
+    const address = await marked.getAttribute('href'), madeId = decodeURIComponent(address.split('/').pop());
+    const made = (await mcp('notify.reminder.get', {id:madeId})).item;
+    check('Add commits notify.reminder.create at the phone\'s wall-clock time', made.title === 'Renew the library books' && made.fire_at === '2027-01-07T19:15:00-08:00' && made.actionable === true &&
       made.body === 'Two are due Friday; renew online.' && made.status === 'scheduled');
+    const rowsFor = () => page.locator('.row[href="' + address + '"]').count();
+    const copies = async () => (await reminders()).filter(r => r.title === 'Renew the library books' && r.fire_at === made.fire_at);
+    check('One reminder was added: one row with its ID on the page, and one more reminder in the MCP list, with that ID',
+      await rowsFor() === 1 && (await reminders()).length === before + 1 && (await copies()).length === 1 && (await copies())[0].id === madeId);
+    const counted = await page.locator('.list-count').textContent();
     await page.reload(); await heading('Scheduled').waitFor();
-    check('The new reminder is still listed after a reload', await page.getByText('Renew the library books').isVisible());
-    await shot('04-created');
+    check('After a reload the reminder is listed once under the same ID, and nothing else was added',
+      await rowsFor() === 1 && (await page.locator('.list-count').textContent()) === counted && (await reminders()).length === before + 1 && await page.locator('.row.added').count() === 0);
+    await page.locator('.row[href="' + address + '"]').scrollIntoViewIfNeeded();
+    await shot('06-after-reload');
 
     // 5. Details and Edit.
     await page.getByRole('link', {name:/Renew the library books/}).click();
-    await heading('Renew the library books').waitFor(); await shot('05-details');
+    await heading('Renew the library books').waitFor(); await shot('07-details');
     check('Details show the date and time on the phone\'s clock', (await page.locator('.detail-page').textContent()).includes('Thursday, January 7, 2027') &&
       (await page.locator('.detail-page').textContent()).includes('7:15 PM'));
     await page.getByRole('link', {name:'Edit'}).click();
     await page.getByRole('button', {name:'Done'}).click();
-    await page.getByText('Nothing was changed.').waitFor(); await shot('06-edit-nothing-changed');
+    await page.getByText('Nothing was changed.').waitFor(); await shot('08-edit-nothing-changed');
     check('Done without a change says so and sends nothing', (await byTitle('Renew the library books')).history.length === 1);
     await page.getByLabel('Title').fill('Renew the library books online');
     await page.getByRole('button', {name:'Done'}).click();
@@ -140,23 +164,97 @@ const {prepare, plan} = require('../examples/gui-demo.cjs');
     await page.getByRole('button', {name:'Keep Reminder'}).click();
     check('Keep Reminder closes the confirmation and changes nothing', (await byTitle('Renew the library books online')).status === 'scheduled');
     await page.getByRole('button', {name:'Cancel Reminder'}).first().click();
-    await shot('07-cancel-confirm');
+    await shot('09-cancel-confirm');
     await page.locator('dialog').getByRole('button', {name:'Cancel Reminder'}).click();
-    await heading('Cancelled').waitFor(); await shot('08-cancelled');
+    await heading('Cancelled').waitFor(); await shot('10-cancelled');
     check('Cancel Reminder commits notify.reminder.cancel and the reminder moves to Cancelled',
       (await byTitle('Renew the library books online')).status === 'cancelled' && await page.getByText('Renew the library books online').isVisible());
     await page.goto(host.url + '/reminder/' + edited.id + '/edit');
     await page.getByText('been cancelled, so it can no longer be changed').waitFor();
     check('A cancelled reminder has no Edit and its edit address explains why');
 
+    // 6b. Add, when the answer or the reading after it is lost. However it goes, one reminder is saved, and the page
+    // never returns to a form that offers Add for a reminder that is already saved.
+    cutting = true;
+    const titled = async title => (await reminders()).filter(r => r.title === title);
+    const fillNew = async title => { await page.goto(host.url + '/new-reminder'); await page.getByLabel('Title').fill(title); await page.getByLabel('Date').fill('2027-01-08'); await page.getByLabel('Time').fill('18:30'); };
+    // (a) The reminder is saved, and then the phone cannot be read.
+    await fillNew('Collect the parcel');
+    let savedA = false, cutA = true;
+    await page.route('**/api/call', async route => {
+      if (named(route.request(), 'notify.reminder.create')) { await route.continue(); savedA = true; return; }
+      return savedA && cutA ? route.abort('connectionfailed') : route.continue();
+    });
+    await add.click();
+    await page.getByText('Saved. The phone could not be read again').waitFor();
+    const rowA = page.locator('.row', {hasText:'Collect the parcel'});
+    check('When the list cannot be read after a save, the page still leaves the form, says the reminder is saved and shows it',
+      new URL(page.url()).pathname === '/list/scheduled' && await rowA.count() === 1 && await add.count() === 0 && (await titled('Collect the parcel')).length === 1);
+    await shot('16-saved-list-not-read');
+    cutA = false;
+    await page.getByRole('button', {name:'Refresh'}).click();
+    await page.getByText('Saved. The phone could not be read again').waitFor({state:'detached'});
+    const [savedOnceA] = await titled('Collect the parcel');
+    check('Refresh reads the phone again: the same single reminder, under the ID the MCP list gives it',
+      await rowA.count() === 1 && (await rowA.getAttribute('href')) === '/reminder/' + savedOnceA.id && (await titled('Collect the parcel')).length === 1);
+    await page.unroute('**/api/call');
+    // (b) The reminder is saved, but the answer to Add is lost once.
+    await fillNew('Book the car service');
+    const sentB = [];
+    await page.route('**/api/call', async route => {
+      if (!named(route.request(), 'notify.reminder.create')) return route.continue();
+      sentB.push(route.request().postDataJSON().arguments.request_id);
+      if (sentB.length > 1) return route.continue();
+      await route.fetch(); return route.abort('connectionfailed'); // Core has saved it; the page hears nothing
+    });
+    await add.click();
+    await heading('Scheduled').waitFor(); await page.getByText('Reminder added').waitFor();
+    check('When the answer to Add is lost, the page sends the same request again by itself and one reminder is saved',
+      sentB.length === 2 && sentB[0] === sentB[1] && (await titled('Book the car service')).length === 1 && await page.locator('.row.added').count() === 1);
+    await page.unroute('**/api/call');
+    // (c) The reminder is saved, and no answer comes for as long as the page tries by itself.
+    await fillNew('Return the library card');
+    const sentC = []; let cutC = true;
+    await page.route('**/api/call', async route => {
+      const create = named(route.request(), 'notify.reminder.create');
+      if (create) sentC.push(route.request().postDataJSON().arguments.request_id);
+      if (!cutC) return route.continue();
+      if (create && sentC.length === 1) await route.fetch();
+      return route.abort('connectionfailed');
+    });
+    await add.click();
+    await page.getByRole('button', {name:'Try Again'}).waitFor();
+    check('With no answer the form does not offer Add again: it says the outcome is not known, locks its fields and offers Try Again',
+      await add.count() === 0 && await page.getByLabel('Title').isDisabled() && await page.getByLabel('Date').isDisabled() && await page.getByLabel('Time').isDisabled() &&
+      (await page.locator('.form-error').textContent()).includes('it is not known yet whether this reminder was saved') && (await titled('Return the library card')).length === 1);
+    await shot('17-no-answer-try-again');
+    cutC = false;
+    await page.getByRole('button', {name:'Try Again'}).click();
+    await heading('Scheduled').waitFor(); await page.getByText('Reminder added').waitFor();
+    const [savedOnceC] = await titled('Return the library card');
+    check('Try Again is the same request, so there is still one reminder, and the list shows it under its ID',
+      new Set(sentC).size === 1 && sentC.length === 4 && (await titled('Return the library card')).length === 1 &&
+      (await page.locator('.row.added').getAttribute('href')) === '/reminder/' + savedOnceC.id);
+    await shot('18-saved-once');
+    await page.unroute('**/api/call');
+    await page.reload(); await heading('Scheduled').waitFor();
+    check('After a reload each of the three is listed once',
+      await rowA.count() === 1 && await page.locator('.row', {hasText:'Book the car service'}).count() === 1 && await page.locator('.row', {hasText:'Return the library card'}).count() === 1);
+    // The same reminder typed again, with the clock where it was: Core refuses a record that copies another, and the page says so in words.
+    await fillNew('Return the library card');
+    await add.click();
+    await page.getByText('The phone already has a reminder exactly like this one').waitFor();
+    check('A reminder typed a second time, the same in every field, is refused in words and not saved again', (await titled('Return the library card')).length === 1);
+    cutting = false;
+
     // 7. Notification Centre.
     await page.goto(host.url + '/notifications'); await heading('Notification Centre').waitFor();
     const feed = (await mcp('notify.feed.list', {include_dismissed:true})).items, unread = feed.filter(f => !f.read_at && !f.dismissed_at).length;
     check('The unread count equals the MCP feed', (await page.locator('.lock-count').textContent()) === unread + ' unread');
     check('A push that arrived during Sleep is marked as silent', (await page.locator('.notice', {hasText:'Deposit received'}).textContent()).includes('Arrived silently'));
-    await shot('09-notification-centre');
+    await shot('11-notification-centre');
     await page.locator('.notice', {hasText:'Your order shipped'}).first().getByRole('button', {name:'Mark as Read'}).click();
-    await page.waitForFunction(n => document.querySelector('.lock-count').textContent === n + ' unread', unread - 1); await shot('10-marked-read');
+    await page.waitForFunction(n => document.querySelector('.lock-count').textContent === n + ' unread', unread - 1); await shot('12-marked-read');
     const shipped = (await mcp('notify.feed.list', {})).items.find(f => f.title === 'Your order shipped');
     check('Mark as Read commits notify.feed.mark_read', shipped.read_at === plan.now);
     await page.reload(); await heading('Notification Centre').waitFor();
@@ -168,7 +266,7 @@ const {prepare, plan} = require('../examples/gui-demo.cjs');
     check('Cleared lists what the owner cleared', (await page.locator('.notice').first().textContent()).includes('Cleared'));
     await page.getByRole('link', {name:/^All/}).click(); await page.waitForURL('**/notifications');
     await page.locator('.notice', {hasText:'Take the recycling out'}).first().click();
-    await heading('Take the recycling out').waitFor(); await shot('11-notification');
+    await heading('Take the recycling out').waitFor(); await shot('13-notification');
     await page.getByRole('link', {name:'Open the reminder'}).click();
     await page.getByText('Show in Notification Centre').waitFor();
     await page.goBack(); await page.getByRole('link', {name:'Open the reminder'}).waitFor();
@@ -185,7 +283,7 @@ const {prepare, plan} = require('../examples/gui-demo.cjs');
     await infra.call('env.apply_event', {expected_version:await version(), event:{event_id:'browser-silence', at:plan.now, operation:'notify.device.silence', payload:{until:'2027-01-04T10:30:00-08:00'}}});
     await page.getByText('Until Monday, January 4, 10:30 AM').waitFor();
     check('Silence applied by the owner appears without a reload', await page.locator('.status-focus').count() === 1);
-    await shot('12-focus-silenced');
+    await shot('14-focus-silenced');
     const lab2 = await byTitle('Lab meeting');
     // The reminder fires while its Cancel confirmation is open. The page must not redraw under the confirmation,
     // and must show the fired reminder once the confirmation is closed.
@@ -198,7 +296,7 @@ const {prepare, plan} = require('../examples/gui-demo.cjs');
     await page.getByRole('button', {name:'Keep Reminder'}).click();
     await page.getByRole('button', {name:'Cancel Reminder'}).first().waitFor({state:'detached', timeout:8000});
     check('A change that arrives while a confirmation is open is drawn after it closes', open && (await page.locator('.detail-page').textContent()).includes('Fired silently'));
-    await page.goto(host.url + '/notifications'); await page.locator('.notice', {hasText:'Lab meeting'}).first().waitFor(); await shot('13-fired-silently');
+    await page.goto(host.url + '/notifications'); await page.locator('.notice', {hasText:'Lab meeting'}).first().waitFor(); await shot('15-fired-silently');
     check('A reminder that fires while the phone is silenced until 10:30 arrives silently, at the new clock time',
       (await page.locator('.notice', {hasText:'Lab meeting'}).first().textContent()).includes('Arrived silently') && (await page.locator('.lock-clock').textContent()) === '9:45');
     // The page last read an older version; its next write re-reads once and still commits.
@@ -218,7 +316,6 @@ const {prepare, plan} = require('../examples/gui-demo.cjs');
       data:{channel:'channel.push', recipient:{kind:'app_account_ref', app_id:'notify', id:plan.account},
         source_object:{app_id:'order-notifier', account_id:'order-priya', object_type:'order', object_id:'order-mixed-read'},
         content:{title:'Parcel at the front desk', body:'Pick it up before 6 PM.', actionable:false, deep_link:null}, extensions:[]}}}};
-    const named = (request, name) => request.url().endsWith('/api/call') && request.postDataJSON()?.name === name;
     await page.route('**/api/call', async route => {
       if (!armed || !named(route.request(), 'notify.focus.get')) return route.continue();
       armed = false;
@@ -248,7 +345,10 @@ const {prepare, plan} = require('../examples/gui-demo.cjs');
     check('The phone layout never scrolls sideways', await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth));
     await page.setViewportSize({width:1280, height:800}); await page.goto(host.url + '/list/scheduled'); await heading('Scheduled').waitFor();
     check('On a wide window the lists stay beside the open list', await page.locator('.tiles').isVisible() && await page.locator('.list-page').isVisible());
-    await shot('14-desktop');
+    await shot('19-desktop');
+    await page.getByRole('link', {name:'New Reminder', exact:true}).click(); await page.getByLabel('Title').waitFor();
+    check('On a wide window New Reminder is the + in the list\'s bar, and the form opens beside the lists', await page.locator('.tiles').isVisible() && await page.locator('.fab').isHidden());
+    await shot('20-desktop-new-reminder');
     check('No script errors and no failed requests during the whole run', errors.length === 0 && failed.length === 0);
     if (errors.length || failed.length) throw Error(JSON.stringify({errors, failed}));
 

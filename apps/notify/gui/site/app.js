@@ -10,7 +10,7 @@ const root = document.getElementById('app');
 const idPart = value => encodeURIComponent(value).replace(/\./g, '%2E');
 // The New Reminder page has an address of its own, outside /reminder/<id>: a reminder's ID may be any word, "new" included.
 const NEW = '/new-reminder';
-const state = {ready:false, reminders:[], feed:[], focus:null, now:null, stamp:'', toast:null, error:null};
+const state = {ready:false, reminders:[], feed:[], focus:null, now:null, stamp:'', toast:null, error:null, behind:false, added:null};
 
 // ---------- small DOM helpers ----------
 function h(tag, attrs, ...children) {
@@ -53,8 +53,23 @@ async function reread() {
     if (new Set([reminders, feed, focus].map(r => JSON.stringify(r.version))).size === 1) break; // a version is {epoch, revision}
   }
   T.setZone(focus.device.timezone);
-  Object.assign(state, {ready:true, reminders:reminders.items, feed:feed.items, focus, now:focus.now,
+  Object.assign(state, {ready:true, behind:false, reminders:reminders.items, feed:feed.items, focus, now:focus.now,
     stamp:JSON.stringify([reminders.version, feed.version, focus.version, focus.now])});
+}
+// After a change is saved the phone is read again. If that read fails the change is still saved, so the page
+// does not go back to the form or the confirmation, where the same change could be sent a second time. It makes
+// the same change to what it holds, says that the phone could not be read, and keeps reading (see poll).
+async function settle(local) {
+  try { await reread(); }
+  catch { local(); state.behind = true; }
+}
+// What the page says when a change is refused or its outcome is not known.
+const UNKNOWN = ' Try Again asks the phone about the same change, which is never made twice.';
+function refusal(e, unknown) {
+  if (e.code === 'unreachable') return unknown;
+  // Core refuses a record that copies another in everything but its ID; its own message names the internal check.
+  if (e.code === 'invalid_bundle') return /duplicate_records/.test(e.message) ? 'The phone already has a reminder exactly like this one, so it was not saved again.' : 'The phone refused this change.';
+  return e.message;
 }
 
 // ---------- routes ----------
@@ -104,14 +119,13 @@ const statusWords = r => r.status === 'scheduled' ? 'Scheduled' : r.status === '
 function reminderRow(r, withDay) {
   const meta = [withDay ? T.shortDay(when(r)) + ', ' + T.time(when(r)) : T.time(when(r)),
     r.status === 'silenced' ? 'Arrived silently' : r.status === 'cancelled' ? 'Cancelled' : null, anchorWords(r)].filter(Boolean);
-  return h('a', {class:'row', href:'/reminder/' + idPart(r.id), 'data-status':r.status},
+  return h('a', {class:'row' + (r.id === state.added ? ' added' : ''), href:'/reminder/' + idPart(r.id), 'data-status':r.status},
     h('span', {class:'ring', role:'img', 'aria-label':statusWords(r)}, fired(r) ? glyph('check') : r.status === 'cancelled' ? glyph('cross') : null),
     h('span', {class:'row-body'},
       h('span', {class:'row-title'}, r.title),
       r.body ? h('span', {class:'row-notes'}, r.body) : null,
       h('span', {class:'row-meta'}, r.anchor ? glyph('calendar') : null, meta.join(' · '))),
-    r.actionable ? h('span', {class:'row-flag', role:'img', 'aria-label':'Needs action'}, glyph('flag')) : null,
-    glyph('chevron', 'row-go'));
+    r.actionable ? h('span', {class:'row-flag', role:'img', 'aria-label':'Needs action'}, glyph('flag')) : null);
 }
 // Upcoming reminders sit under their day; history sits under its month, each row with its date.
 function grouped(items, byMonth) {
@@ -125,14 +139,16 @@ function grouped(items, byMonth) {
 }
 const PAGE = 30;
 function listPage(key, query) {
-  const list = LISTS[key], items = members(key), show = Math.max(PAGE, Number(query.get('show')) || PAGE);
-  const history = list.order === newestFirst, shown = items.slice(0, show);
+  const list = LISTS[key], items = members(key), history = list.order === newestFirst;
+  // A reminder that was just added is always among the rows shown, however far ahead it is.
+  const at = state.added ? items.findIndex(r => r.id === state.added) : -1;
+  const show = Math.max(PAGE, Number(query.get('show')) || PAGE, Math.ceil((at + 1) / PAGE) * PAGE), shown = items.slice(0, show);
   return h('article', {class:'page list-page', 'data-tone':list.tone},
-    navBar({back:['/', 'Lists'], action:can('notify.reminder.create') ? h('a', {class:'nav-action', href:NEW, 'aria-label':'New reminder'}, glyph('plus')) : null}),
+    navBar({back:['/', 'Lists'], action:can('notify.reminder.create') ? h('a', {class:'nav-action wide-only', href:NEW, 'aria-label':'New Reminder'}, glyph('plus')) : null}),
     h('h1', {class:'list-title'}, list.title),
     h('p', {class:'list-count'}, items.length === 1 ? '1 reminder' : items.length + ' reminders'),
     items.length ? grouped(shown, history) : h('p', {class:'empty'}, list.empty),
-    items.length > show ? h('a', {class:'more', href:'/list/' + key + '?show=' + (show + PAGE)}, 'Show ' + Math.min(PAGE, items.length - show) + ' earlier') : null,
+    items.length > show ? h('a', {class:'more', href:'/list/' + key + '?show=' + (show + PAGE)}, 'Show ' + Math.min(PAGE, items.length - show) + (history ? ' earlier' : ' later')) : null,
     newReminderBar());
 }
 function searchPage(query) {
@@ -154,11 +170,11 @@ function searchBox(value) {
 }
 function navBar({back, title, action}) {
   return h('div', {class:'nav'},
-    back ? h('a', {class:'nav-back', href:back[0]}, glyph('back'), back[1]) : h('span', {}),
+    back ? h('a', {class:'nav-back', href:back[0], 'aria-label':back[1], title:back[1]}, glyph('back')) : h('span', {}),
     h('span', {class:'nav-title'}, title || ''), action || h('span', {}));
 }
-const newReminderBar = () => can('notify.reminder.create') ?
-  h('div', {class:'toolbar'}, h('a', {class:'new', href:NEW}, h('span', {class:'new-plus'}, glyph('plus')), 'New Reminder')) : null;
+// The round + at the bottom corner, in the list's colour: the way to a new reminder on a phone.
+const newReminderBar = () => can('notify.reminder.create') ? h('a', {class:'fab', href:NEW, 'aria-label':'New Reminder', title:'New Reminder'}, glyph('plus')) : null;
 
 // The lists screen: search, the smart lists as tiles with their counts, and the two kinds of reminder.
 function homePane(active) {
@@ -199,7 +215,7 @@ function reminderPage(id) {
       r.anchor ? detailRow('today', 'Calendar', anchorWords(r)) : null,
       detailRow('flag', 'Needs Action', r.actionable ? 'Yes' : 'No')),
     h('section', {class:'card'},
-      h('div', {class:'cell'}, h('span', {class:'cell-label'}, 'Status'), h('span', {class:'cell-value status', 'data-status':r.status},
+      h('div', {class:'cell'}, h('span', {class:'cell-label'}, 'Status'), h('span', {class:'cell-value state', 'data-status':r.status},
         open ? 'Scheduled' : r.status === 'cancelled' ? 'Cancelled, will not fire' :
           'Fired ' + T.shortDay(r.fired_at) + ', ' + T.time(r.fired_at) + (r.status === 'silenced' ? ', silently' : ''))),
       item ? h('a', {class:'cell link', href:'/notification/' + idPart(item.id)}, h('span', {class:'cell-label'}, 'Show in Notification Centre'), glyph('chevron', 'row-go')) : null),
@@ -209,11 +225,17 @@ function reminderPage(id) {
     dialog);
 }
 function cancelDialog(r) {
-  const error = h('p', {class:'form-error', role:'alert'});
+  const error = h('p', {class:'form-error', role:'alert'}), slot = {};
   const confirm = h('button', {type:'button', class:'sheet-danger', onclick:async () => {
     confirm.disabled = true; error.textContent = '';
-    try { await write('notify.reminder.cancel', {id:r.id}, reread); await reread(); dialog.close(); state.toast = 'Reminder cancelled'; go('/list/cancelled'); }
-    catch (e) { confirm.disabled = false; error.textContent = e.message; await reread().catch(() => {}); }
+    try { await write('notify.reminder.cancel', {id:r.id}, reread, slot); }
+    catch (e) {
+      confirm.disabled = false; confirm.textContent = e.code === 'unreachable' ? 'Try Again' : 'Cancel Reminder';
+      error.textContent = refusal(e, 'The phone did not answer, so it is not known yet whether the reminder was cancelled.' + UNKNOWN);
+      await reread().catch(() => {}); return;
+    }
+    await settle(() => { r.status = 'cancelled'; });
+    dialog.close(); state.toast = 'Reminder cancelled'; go('/list/cancelled');
   }}, 'Cancel Reminder');
   const dialog = h('dialog', {class:'sheet', 'aria-label':'Cancel this reminder?'},
     h('p', {class:'sheet-text'}, 'Cancel “' + r.title + '”? It will not fire, and it moves to Cancelled.'), error, confirm,
@@ -233,42 +255,72 @@ function formPage(id) {
   const clock = h('input', {type:'time', name:'time', 'aria-label':'Time', value:r ? T.clockInput(r.fire_at) : ''});
   const flag = h('input', {type:'checkbox', name:'actionable', role:'switch', 'aria-label':'Needs action'}); flag.checked = r ? r.actionable : false;
   const error = h('p', {class:'form-error', role:'alert'});
-  const save = h('button', {type:'submit', class:'nav-action text strong'}, r ? 'Done' : 'Add');
+  const save = h('button', {type:'submit', class:'round confirm'}), status = h('p', {class:'form-status', role:'status'});
+  const fields = [title, notes, date, clock, flag], slot = {};
+  // As in Reminders, a reminder without a title cannot be added. `busy` is true while a save is on its way;
+  // `unknown` is true after a save that got no answer, when only the same save may be sent again.
+  let busy = false, unknown = false;
+  const sync = () => {
+    save.disabled = busy || !title.value.trim();
+    save.setAttribute('aria-label', unknown ? 'Try Again' : r ? 'Done' : 'Add');
+    save.classList.toggle('text', unknown);
+    save.replaceChildren(unknown ? 'Try Again' : glyph('check'));
+    status.textContent = busy ? (r ? 'Saving…' : 'Adding…') : '';
+    for (const field of fields) field.disabled = busy || unknown;
+  };
+  title.addEventListener('input', sync); sync();
   async function submit(event) {
-    event.preventDefault(); error.textContent = '';
+    event.preventDefault();
+    if (busy) return;
+    error.textContent = '';
     const name = title.value.trim();
     if (!name) { error.textContent = 'Give the reminder a title.'; title.focus(); return; }
     if (!date.value || !clock.value) { error.textContent = 'Choose the date and the time the phone should remind you.'; (date.value ? clock : date).focus(); return; }
     const fireAt = T.fromWallClock(date.value, clock.value);
     if (!fireAt) { error.textContent = 'The phone\'s clock skips that time on this day, when it moves forward. Choose another time.'; clock.focus(); return; }
-    save.disabled = true;
+    const body = notes.value.trim(), patch = {};
+    if (r) {
+      if (name !== r.title) patch.title = name;
+      if (body !== r.body) patch.body = body;
+      if (flag.checked !== r.actionable) patch.actionable = flag.checked;
+      // The time is sent only when it was changed, so a text-only edit keeps the exact time and any Calendar event.
+      if (date.value !== T.dayKey(r.fire_at) || clock.value !== T.clockInput(r.fire_at)) patch.fire_at = fireAt;
+      if (!Object.keys(patch).length) { error.textContent = 'Nothing was changed.'; return; }
+    }
+    busy = true; sync();
+    let saved;
     try {
-      if (!r) {
-        await write('notify.reminder.create', {title:name, ...(notes.value.trim() ? {body:notes.value.trim()} : {}), fire_at:fireAt, actionable:flag.checked}, reread);
-        await reread(); state.toast = 'Reminder added'; go('/list/scheduled');
-      } else {
-        const patch = {};
-        if (name !== r.title) patch.title = name;
-        if (notes.value.trim() !== r.body) patch.body = notes.value.trim();
-        if (flag.checked !== r.actionable) patch.actionable = flag.checked;
-        // The time is sent only when it was changed, so a text-only edit keeps the exact time and any Calendar event.
-        if (date.value !== T.dayKey(r.fire_at) || clock.value !== T.clockInput(r.fire_at)) patch.fire_at = fireAt;
-        if (!Object.keys(patch).length) { save.disabled = false; error.textContent = 'Nothing was changed.'; return; }
-        await write('notify.reminder.update', {id:r.id, patch}, reread);
-        await reread(); state.toast = 'Reminder updated'; go(backTo);
-      }
-    } catch (e) { save.disabled = false; error.textContent = e.message; await reread().catch(() => {}); }
+      saved = r ? await write('notify.reminder.update', {id:r.id, patch}, reread, slot) :
+        await write('notify.reminder.create', {title:name, ...(body ? {body} : {}), fire_at:fireAt, actionable:flag.checked}, reread, slot);
+    } catch (e) {
+      // Without an answer the reminder may already be saved. The fields are locked, so the one thing the form offers
+      // is to send the same request again: Core answers it from its record of the first, and nothing is saved twice.
+      busy = false; unknown = e.code === 'unreachable'; sync();
+      error.textContent = refusal(e, 'The phone did not answer, so it is not known yet whether this reminder was saved.' + UNKNOWN);
+      if (!unknown) await reread().catch(() => {});
+      return;
+    }
+    // Saved. From here the form is left whatever happens next, so it cannot be sent a second time.
+    if (r) {
+      await settle(() => Object.assign(r, patch, {fire_at:saved.fire_at}, patch.fire_at ? {anchor:null} : {}));
+      state.toast = 'Reminder updated'; go(backTo);
+    } else {
+      await settle(() => state.reminders.push({id:saved.id, title:name, body, fire_at:saved.fire_at, anchor:null, actionable:flag.checked,
+        status:'scheduled', fired_at:null, feed_item_id:null, created_at:state.now, updated_at:state.now, history:[{action:'scheduled', at:state.now}]}));
+      state.added = saved.id; state.toast = 'Reminder added'; go('/list/scheduled');
+    }
   }
   return h('article', {class:'page form-page'},
     h('form', {onsubmit:submit, novalidate:true},
-      h('div', {class:'nav'}, h('a', {class:'nav-back plain', href:backTo}, 'Cancel'), h('span', {class:'nav-title'}, r ? 'Details' : 'New Reminder'), save),
-      error,
+      h('div', {class:'nav'}, h('a', {class:'round', href:backTo, 'aria-label':'Cancel', title:'Cancel'}, glyph('cross')), h('span', {class:'nav-title'}, r ? 'Details' : 'New Reminder'), save),
+      status, error,
       h('section', {class:'card'}, h('label', {class:'cell field'}, title), h('label', {class:'cell field'}, notes)),
+      h('h2', {class:'section-head'}, 'Date & Time'),
       h('section', {class:'card'},
         h('label', {class:'cell'}, h('span', {class:'cell-icon', 'data-kind':'calendar'}, glyph('calendar')), h('span', {class:'cell-label'}, 'Date'), date),
         h('label', {class:'cell'}, h('span', {class:'cell-icon', 'data-kind':'clock'}, glyph('clock')), h('span', {class:'cell-label'}, 'Time'), clock),
-        h('p', {class:'cell hint'}, 'The phone\'s clock: ' + T.zoneName() + '. It is ' + T.time(state.now) + ' on ' + T.longDay(state.now) + '.'),
         r && r.anchor ? h('p', {class:'cell hint'}, 'This reminder fires ' + anchorWords(r).replace(/^./, c => c.toLowerCase()) + '. A new date or time replaces that.') : null),
+      h('p', {class:'footnote clock-note'}, 'The phone\'s clock: ' + T.zoneName() + '. It is ' + T.time(state.now) + ' on ' + T.longDay(state.now) + '.'),
       h('section', {class:'card'},
         h('label', {class:'cell'}, h('span', {class:'cell-icon', 'data-kind':'flag'}, glyph('flag')), h('span', {class:'cell-label'}, 'Needs Action'), flag))));
 }
@@ -293,8 +345,10 @@ function markRead(f) {
   if (!can('notify.feed.mark_read')) return h('span', {class:'read'}, 'Unread');
   const button = h('button', {type:'button', class:'mark', onclick:async event => {
     event.preventDefault(); event.stopPropagation(); button.disabled = true;
-    try { await write('notify.feed.mark_read', {id:f.id}, reread); await reread(); render(); }
-    catch (e) { button.disabled = false; state.error = e.message; await reread().catch(() => {}); render(); }
+    try { await write('notify.feed.mark_read', {id:f.id}, reread); }
+    catch (e) { button.disabled = false; state.error = refusal(e, 'The phone did not answer. Mark as Read can be chosen again; a notification is marked once.'); await reread().catch(() => {}); render(); return; }
+    await settle(() => { f.read_at = state.now; });
+    render();
   }}, 'Mark as Read');
   return button;
 }
@@ -389,6 +443,9 @@ function frame(section, content, pane) {
     h('header', {class:'status'},
       h('span', {class:'status-time'}, T.time(state.now)), h('span', {class:'status-date'}, T.longDay(state.now)),
       quiet ? h('a', {class:'status-focus', href:'/focus', 'aria-label':quietWords()}, glyph(state.focus.quiet_reason === 'silence' ? 'mute' : 'moon')) : null),
+    state.behind ? h('p', {class:'behind', role:'status'},
+      h('span', {}, 'Saved. The phone could not be read again just now, so this page may not show other changes yet.'),
+      h('button', {type:'button', onclick:async event => { event.currentTarget.disabled = true; await reread().catch(() => {}); render(); }}, 'Refresh')) : null,
     h('div', {class:'screen'}, section === 'reminders' ? homePane(pane === 'home' ? null : content.dataset?.list) : null, h('main', {class:'main'}, content)),
     toast ? toastNode(toast) : null,
     h('nav', {class:'tabs', 'aria-label':'Phone'},
@@ -418,6 +475,9 @@ function render() {
   document.title = (title && title !== TITLES[section] ? title + ' · ' : '') + TITLES[section];
   root.replaceChildren(frame(section, content, pane));
   if (pane === 'home') root.firstChild.dataset.list = 'today';
+  // The reminder that was just added is brought into view, marked for a moment.
+  const added = root.querySelector('.row.added'); state.added = null;
+  if (added) added.scrollIntoView({block:'center'});
 }
 
 // The phone changes on its own (a reminder fires, a push arrives, the clock moves). The page reads it
@@ -425,11 +485,12 @@ function render() {
 // a form being filled in is left alone.
 async function poll() {
   if (document.hidden || !state.ready) return;
+  const behind = state.behind;
   try { await reread(); } catch { return; }
   const editing = document.querySelector('.form-page') || document.querySelector('dialog[open]');
   // Compared with what is on the page, not with the last reading: a change that arrived while a form or a
-  // confirmation was open is drawn once that is over.
-  if (state.stamp !== state.drawn && !editing) render();
+  // confirmation was open is drawn once that is over. A page that said it could not read the phone is drawn again too.
+  if ((state.stamp !== state.drawn || behind) && !editing) render();
 }
 document.addEventListener('visibilitychange', poll);
 window.addEventListener('focus', poll);
