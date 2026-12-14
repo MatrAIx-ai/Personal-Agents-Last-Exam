@@ -657,7 +657,7 @@ async function startQuestShelf() {
       sh?.drop_reasons?.length ? el('div', {}, el('strong', {}, 'Drop reasons: '), sh.drop_reasons.map(r => REASON_LABELS[r] || humanReason(r)).join(', ')) : null,
       el('div', {}, el('strong', {}, ratingLabel(g)), ratingValueText(g)),
       g.provenance?.release_date ? el('div', {}, el('strong', {}, 'Release date: '), g.provenance.release_date) : null,
-      el('div', {}, el('strong', {}, 'Est. HUD text size: '), (g.hud_font_pt || 14) + ' pt (est.)'),
+      el('div', {}, el('strong', {}, 'HUD text size: '), (g.hud_font_pt || 14) + ' pt (est.)'),
       el('div', {}, el('strong', {}, 'Offline play: '), g.offline_ok ? 'Supported' : 'Online required'),
       el('div', {}, el('strong', {}, 'Co-op: '), g.coop_max_players >= 2 ? 'Up to ' + g.coop_max_players + ' players' + (g.cross_play_platforms?.length ? ' (Cross-play: ' + fmtPlats(g.cross_play_platforms) + ')' : '') : 'Single-player'),
       g.provenance?.source_url ? el('div', {}, el('strong', {}, 'Store page: '), el('a', { href: g.provenance.source_url, target: '_blank', rel: 'noopener noreferrer' }, 'Steam Store ↗')) : null
@@ -675,8 +675,16 @@ async function startQuestShelf() {
     const mainEst = isEstField(g, 'playtime_hours.main');
     const extraEst = isEstField(g, 'playtime_hours.main_extra');
     const compEst = isEstField(g, 'playtime_hours.completionist');
-    const ptSourceNote = g.provenance?.playtime_source
-      ? g.provenance.playtime_source.replace(/,?\s*https?:\/\/\S+/g, '').replace(/\(\s*\)/g, '').trim()
+    const rawPtSource = g.provenance?.playtime_source || '';
+    const mainIsAvgOnly = !mainEst && !/median/i.test(rawPtSource) && /average playtime/i.test(rawPtSource);
+    const mainCardLabel = mainEst ? 'Main / Median (est.)' : (mainIsAvgOnly ? 'SteamSpy Average' : 'SteamSpy Median');
+    const ptSourceNote = rawPtSource
+      ? rawPtSource
+          .replace(/,\s*https?:\/\/[^\s)]+/g, '')
+          .replace(/;\s*https?:\/\/[^\s)]+/g, '')
+          .replace(/\s*https?:\/\/[^\s)]+/g, '')
+          .replace(/\(\s*\)/g, '')
+          .trim()
       : 'Playtime estimates';
     const hltbSection = el(
       'section',
@@ -685,7 +693,7 @@ async function startQuestShelf() {
       el(
         'div',
         { class: 'hltb-grid' },
-        el('div', { class: 'hltb-card' }, el('small', {}, mainEst ? 'Main / Median (est.)' : 'SteamSpy Median'), el('strong', {}, fmtHours(pt.main))),
+        el('div', { class: 'hltb-card' }, el('small', {}, mainCardLabel), el('strong', {}, fmtHours(pt.main))),
         el('div', { class: 'hltb-card' }, el('small', {}, extraEst ? 'Main + Extra (est.)' : 'SteamSpy Average'), el('strong', {}, fmtHours(pt.main_extra))),
         el('div', { class: 'hltb-card' }, el('small', {}, compEst ? 'Completionist (est.)' : 'Completionist'), el('strong', {}, fmtHours(pt.completionist))),
         el('div', { class: 'hltb-card' }, el('small', {}, 'Typical Session (est.)'), el('strong', {}, (g.typical_session_minutes || 45) + ' min'))
@@ -755,7 +763,7 @@ async function startQuestShelf() {
         author: 'Playtime & Rating Summary',
         badge: el('span', { class: 'pill pill-completed' }, mainEst ? 'Estimates' : 'SteamSpy'),
         dateText: ratingShortText(g),
-        body: (mainEst ? 'Estimated main playtime ' : 'SteamSpy median playtime ') + fmtHours(pt.main) + ', ' + (extraEst ? 'Main + Extra (est.) ' : 'SteamSpy avg ') + fmtHours(pt.main_extra) + ', and Completionist (est.) ' + fmtHours(pt.completionist) + '.',
+        body: (mainEst ? 'Estimated main playtime ' : (mainIsAvgOnly ? 'SteamSpy average playtime ' : 'SteamSpy median playtime ')) + fmtHours(pt.main) + ', ' + (extraEst ? 'Main + Extra (est.) ' : 'SteamSpy avg ') + fmtHours(pt.main_extra) + ', and Completionist (est.) ' + fmtHours(pt.completionist) + '.',
         meta: 'Genre: ' + (GENRE_LABELS[g.genre] || humanReason(g.genre || 'adventure')),
       });
     }

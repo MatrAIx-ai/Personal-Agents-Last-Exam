@@ -822,20 +822,20 @@ const evalDatasetMeta = {
     {
       source_id: 'steam-store-real-covers',
       kind: 'reused',
-      description: '260 official vertical 2:3 Steam covers downloaded locally from Steam CDN with zero runtime remote fetches: 36 core covers (260x390 JPEGs, 753.5 KiB < 1 MiB) bundled in apps/questshelf/assets/ (MCP asset bundle, within the 64-asset / 1 MiB Core profile limit) plus 224 additional 2025-2026 covers (200x300 JPEGs, 2,923.0 KiB total, 224 unique SHA-256 hashes) downloaded by scripts/download-covers.py into apps/questshelf/gui/covers/ and indexed in datasets/eval-2025-2026/covers-manifest.json.',
+      description: '260 official vertical 2:3 Steam covers downloaded locally from Steam CDN with zero runtime remote fetches: 36 core covers (260x390 JPEGs, 753.5 KiB < 1 MiB) bundled in apps/questshelf/assets/ (MCP asset bundle, within the 64-asset / 1 MiB Core profile limit) plus 224 additional 2025-2026 true portrait Steam library capsules (200x300 JPEGs, 3,461.8 KiB total, 224/224 portrait capsules, 0 cropped headers, 224 unique SHA-256 hashes) downloaded by scripts/download-covers.py via Steam IStoreBrowseService into apps/questshelf/gui/covers/ and indexed with exact downloaded URLs in datasets/eval-2025-2026/covers-manifest.json.',
       uri: 'https://shared.fastly.steamstatic.com/',
       license: 'Publisher promotional cover art (bundled locally for offline evaluation UI; zero remote fetches at runtime)',
       usage: 'permitted',
       collection: {
         method: 'steam_cdn_download',
-        collected_at: '2026-12-12T16:40:00-08:00',
+        collected_at: '2026-12-14T10:38:00-08:00',
       },
       generation: {
         method: 'imported',
-        tool: 'Pillow resize (36x 260x390 in assets/ + 224x 200x300 in gui/covers/)',
-        tool_version: '1.1',
+        tool: 'Pillow resize (36x 260x390 in assets/ + 224x 200x300 true portrait capsules in gui/covers/)',
+        tool_version: '2.0',
         seed: null,
-        parameters: { core_assets: 36, core_bytes: 771564, gui_covers: 224, gui_covers_bytes: 2993152 },
+        parameters: { core_assets: 36, core_bytes: 771564, gui_covers: 224, gui_covers_bytes: 3544883 },
       },
     },
     {

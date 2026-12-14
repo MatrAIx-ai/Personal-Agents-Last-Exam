@@ -30,6 +30,7 @@ const APP_ROOT = path.resolve(__dirname, '..');
 const EVAL_DIR = path.join(APP_ROOT, 'datasets', 'eval-2025-2026');
 const COLLECTED_PATH = path.join(EVAL_DIR, 'steam-collected-2025-2026.json');
 const COVERS_MANIFEST_PATH = path.join(EVAL_DIR, 'covers-manifest.json');
+const STEAM_TAGS_PATH = path.join(EVAL_DIR, 'steam-tags-horror-fp.json');
 const MINIMAL_PATH = path.join(APP_ROOT, 'fixtures', 'minimal.json');
 const CASUAL_PATH = path.join(APP_ROOT, 'fixtures', 'seed-casual.json');
 
@@ -153,7 +154,7 @@ function parsePlaytimeFromSource(playtimeSource, currentPlaytime, genre, appid) 
   };
 }
 
-function reconcileGame(game, enrichment, coverEntry) {
+function reconcileGame(game, enrichment, coverEntry, steamTagsMap) {
   const g = structuredClone(game);
   const prov = { ...(g.provenance || {}) };
   const appid = prov.steam_appid;
@@ -166,6 +167,15 @@ function reconcileGame(game, enrichment, coverEntry) {
 
   g.critic_rating = rating.critic_rating;
   g.playtime_hours = playtime.playtime_hours;
+
+  // Apply official Top-8 Steam horror & first_person tags so games match Steam Store
+  const st = steamTagsMap && appid ? steamTagsMap[String(appid)] : null;
+  if (st) {
+    const tagSet = new Set(g.tags || []);
+    if (st.horror) tagSet.add('horror');
+    if (st.first_person) tagSet.add('first_person');
+    g.tags = [...tagSet];
+  }
 
   const estimatedFields = new Set([
     ...playtime.estimated_playtime_fields,
@@ -272,13 +282,16 @@ function runReconcile() {
   const coversManifest = fs.existsSync(COVERS_MANIFEST_PATH)
     ? JSON.parse(fs.readFileSync(COVERS_MANIFEST_PATH, 'utf8'))
     : { covers: [] };
+  const steamTagsMap = fs.existsSync(STEAM_TAGS_PATH)
+    ? JSON.parse(fs.readFileSync(STEAM_TAGS_PATH, 'utf8'))
+    : {};
   const coverByGameId = new Map((coversManifest.covers || []).map(c => [c.game_id, c]));
 
   // 1. Reconcile minimal.json (36 core games)
   const minimal = JSON.parse(fs.readFileSync(MINIMAL_PATH, 'utf8'));
   minimal.games = minimal.games.map(g => {
     const enr = collected.core_enrichment?.[g.id] || {};
-    const reconciled = reconcileGame(g, enr, null);
+    const reconciled = reconcileGame(g, enr, null, steamTagsMap);
     // Keep core_enrichment synced with reconciled source strings
     collected.core_enrichment[g.id] = {
       ...enr,
@@ -298,9 +311,10 @@ function runReconcile() {
     const minById = new Map(minimal.games.map(g => [g.id, g]));
     casual.games = casual.games.map(g => {
       const m = minById.get(g.id);
-      if (!m) return reconcileGame(g, null, coverByGameId.get(g.id) || null);
+      if (!m) return reconcileGame(g, null, coverByGameId.get(g.id) || null, steamTagsMap);
       return {
         ...g,
+        tags: structuredClone(m.tags),
         critic_rating: m.critic_rating,
         playtime_hours: structuredClone(m.playtime_hours),
         provenance: structuredClone(m.provenance),
@@ -311,7 +325,7 @@ function runReconcile() {
 
   // 3. Reconcile all 224 new_games in steam-collected-2025-2026.json
   collected.new_games = collected.new_games.map(g =>
-    reconcileGame(g, null, coverByGameId.get(g.id) || null)
+    reconcileGame(g, null, coverByGameId.get(g.id) || null, steamTagsMap)
   );
   fs.writeFileSync(COLLECTED_PATH, JSON.stringify(collected, null, 2) + '\n');
 

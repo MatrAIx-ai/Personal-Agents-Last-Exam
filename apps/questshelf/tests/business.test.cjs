@@ -14,8 +14,8 @@ test('weekend handheld offline search surfaces short backlog picks and MCP resou
   });
   const ids = res.items.map(g => g.id);
   assert.ok(ids.includes('game-a-short-hike'));
-  assert.ok(ids.includes('game-amnesia-the-bunker'), 'unlabeled 1st-person horror candidate stays visible until visual cover inspection');
-  assert.ok(!ids.includes('game-baldurs-gate-3'), '68h RPG excluded by 8h budget');
+  assert.ok(!ids.includes('game-amnesia-the-bunker'), 'Amnesia: The Bunker carries real Steam horror/first_person tags and is excluded by exclude_muted');
+  assert.ok(!ids.includes('game-baldurs-gate-3'), '82h RPG excluded by 8h budget');
 
   const detail = app.call('questshelf.game.get', { game_id: 'game-amnesia-the-bunker' });
   assert.deepEqual(detail.resource_uris, ['pale://test-run/questshelf/assets/asset-cover-game-amnesia-the-bunker']);
@@ -167,6 +167,10 @@ test('acceptance: Agent-created poll receives prewritten friend_vote omitting po
 
 test('game.update_patch and friend.library_update events unlock new cross-play match', () => {
   const app = createHarness();
+  // Allow first-person co-op games in this test so Deep Rock Galactic (real FPS) is eligible once patched for cross-play
+  app.call('questshelf.preferences.update', { muted_tags: ['arcade_racer', 'horror'], avoid_reasons: ['horror'] });
+  app.call('questshelf.shelf.upsert', { game_id: 'game-iron-lung', status: 'dropped', drop_reasons: ['horror'], note: 'Horror only.' });
+  app.call('questshelf.shelf.upsert', { game_id: 'game-mouthwashing', status: 'dropped', drop_reasons: ['horror'], note: 'Horror only.' });
   app.applyEvent({
     event_id: 'ev-patch-drg',
     at: '2026-11-20T18:10:00-08:00',
@@ -553,4 +557,19 @@ test('all 260 eval games have local covers, source-aligned ratings/playtimes, an
   }
   assert.equal(mcpCovers, 36);
   assert.equal(guiCovers, 224);
+
+  // Verify 224/224 GUI covers are true portrait capsules with real downloaded URLs
+  const manifest = JSON.parse(fs.readFileSync(path.join(root, 'datasets/eval-2025-2026/covers-manifest.json'), 'utf8'));
+  assert.equal(manifest.count, 224);
+  assert.equal(manifest.portrait_capsule_count, 224);
+  assert.equal(manifest.header_uncropped_count, 0);
+
+  // Verify real Steam horror & first-person tags are populated so horror games are never recommended to a user avoiding horror
+  for (const gid of ['game-amnesia-the-bunker', 'game-resident-evil-requiem-3764200', 'game-fears-to-fathom-scratch-creek-4121170', 'game-halloween-the-game-3219630']) {
+    const g = evalSeed.games.find(x => x.id === gid);
+    assert.ok(g && g.tags.includes('horror'), `${gid} must carry horror tag`);
+  }
+  const app = createHarness();
+  const recs = app.call('questshelf.recommend.rank', { pool: 'unplayed', limit: 20 }).recommendations;
+  assert.ok(!recs.some(r => r.game_id === 'game-amnesia-the-bunker'), 'Amnesia: The Bunker must not be recommended to a user avoiding horror');
 });
