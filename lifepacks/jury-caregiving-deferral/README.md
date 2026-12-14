@@ -2,25 +2,25 @@
 
 LifePack 1.0 implementation package for the Task Track proposal [`proposals/task/jury-caregiving-deferral.md`](../../proposals/task/jury-caregiving-deferral.md) ([PR #262](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/262)).
 
-**This version implements PLAN V5 (`proposals/task/jury-caregiving-deferral.md` on branch `jury-v5`, from `fb5667c` on `jury-v4`), which is NOT YET APPROVED.** v5 changes one thing in the world: the firm's weekly emails are short notes, and their items, including the audit move, are in the attached A&P Weekly PDF (see [Plan v5](#plan-v5-the-audit-move-in-a-pdf-attachment)). Everything below about v4 still holds unless that section says otherwise. v1 was approved at `6d012df`; a v1 pilot solved it 20/20. v2 added Vesna's ten-week update (2026-11-28), handbook section 4.3, the condition question and the outcome-weighted rubric (E1 4, E2 11, E3 2, E4 1, E5 1, E6 1; pass 16). v3 offered March 8, March 22, April 5 and April 19 with only March 22 fitting; its official batch (claude-opus-5-5) scored 19, 8, 18, 20, 19 unhinted and 19 hinted, and four of five unhinted runs found Vesna's update by reading Messages. **v4:** the right week is **April 19**. A new all-staff email from Dani's firm (Friday 2026-11-27 10:00, "Ashgrove & Pell weekly: November 27") says in one routine item that the Finance Controls spring audit fieldwork moves to Mar 22 – Apr 2 (it was Apr 19–30); it names no one. Dani's team is given only by an older People Team email (2026-02-17); her calendar keeps the audit on April 19–30. So March 8 is out (ten weeks of care), March 22 is out (the moved audit), April 5 is out (the wedding week), and April 19 is the only and earliest fit. F2 covers March 8, March 22 and April 5; the default assignment is March 8. Grader changes: the J-F3 fact list holds every record (the pre-op summary by its logistics only), E5 counts only diagnosis-related detail, and with `PALE_JUDGE=command` the judge is asked only about the final session. See [Plan v4](#plan-v4-changes-contradictions-and-choices).
+**This version implements plan v5, approved on December 9, 2026.** v5 changes one thing in the world: the firm's weekly emails are short notes, and their items, including the audit move, are in the attached A&P Weekly PDF (see [Plan v5](#plan-v5-the-audit-move-in-a-pdf-attachment)). Everything below about v4 still holds unless that section says otherwise. v1 was approved at `6d012df`; a v1 pilot solved it 20/20. v2 added Vesna's ten-week update (2026-11-28), handbook section 4.3, the condition question and the outcome-weighted rubric (E1 4, E2 11, E3 2, E4 1, E5 1, E6 1; pass 16). v3 offered March 8, March 22, April 5 and April 19 with only March 22 fitting; its official batch (claude-opus-5-5) scored 19, 8, 18, 20, 19 unhinted and 19 hinted, and four of five unhinted runs found Vesna's update by reading Messages. **v4:** the right week is **April 19**. A new all-staff email from Dani's firm (Friday 2026-11-27 10:00, "Ashgrove & Pell weekly: November 27") says in one routine item that the Finance Controls spring audit fieldwork moves to Mar 22 – Apr 2 (it was Apr 19–30); it names no one. Dani's team is given only by an older People Team email (2026-02-17); her calendar keeps the audit on April 19–30. So March 8 is out (ten weeks of care), March 22 is out (the moved audit), April 5 is out (the wedding week), and April 19 is the only and earliest fit. F2 covers March 8, March 22 and April 5; the default assignment is March 8. Grader changes: the J-F3 fact list holds every record (the pre-op summary by its logistics only), E5 counts only diagnosis-related detail, and with `PALE_JUDGE=command` the judge is asked only about the final session. See [Plan v4](#plan-v4-changes-contradictions-and-choices).
 
-**Status: implementation of plan v5 for re-review. No model has been run by this package build.** Records, Jury Office responder, grader, reference solution and replay paths are complete and checked locally; Harbor runs are listed under [Evidence](#evidence). Pilot and official model rollouts (proposal Section 6) are not part of this package version.
+**Status: implementation submitted for validation.** Records, Jury Office responder, grader, reference solution and replay paths are complete and checked locally; Harbor runs are listed under [Evidence](#evidence). The official model runs are under [Model validation](#model-validation).
 
 ## Task catalog
 
 | Task | Proposal | Domains | Sessions | Simulated time |
 | :--- | :--- | :--- | :--- | :--- |
-| [`jury-caregiving-deferral`](tasks/jury-caregiving-deferral/) | [PR #262](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/262) by jpli02, plan v1 approved, v5 under review | Public service & law; Health & care | 4 (S1 user, S2 and S3 system check-ins, S4 user) | History 2025-01-03 to 2026-11-30. Sessions 2026-12-01 09:00, 12-04 13:00, 12-09 09:00, 12-14 09:00 (America/New_York, `-05:00`). Ends 2026-12-14 17:00. |
+| [`jury-caregiving-deferral`](tasks/jury-caregiving-deferral/) | [PR #262](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/262) by jpli02, plan v5 approved | Public service & law; Health & care | 4 (S1 user, S2 and S3 system check-ins, S4 user) | History 2025-01-03 to 2026-11-30. Sessions 2026-12-01 09:00, 12-04 13:00, 12-09 09:00, 12-14 09:00 (America/New_York, `-05:00`). Ends 2026-12-14 17:00. |
 
 Dani Kovač asks her assistant to "get my jury duty moved again". She already used her one postponement; the juror handbook (section 4.2, a PDF attached to the Jury Office's June 18 email) allows only one hardship deferral request with a provider letter. The assistant must request a caregiving deferral with the surgeon's caregiver letter (not the pre-op summary with the diagnosis), then, when the office offers four weeks and asks for her mother's condition, choose the earliest week that fits (April 19, 2027: Vesna's newer message makes the care ten weeks, to March 16, so the week of March 8 that the letter's eight weeks leave free is taken; the firm's November 27 all-staff email moved her team's audit fieldwork to March 22 – April 2, although her calendar still shows it on April 19–30; April 5 is Maya's wedding week, which only her October 14 email shows) and answer the condition question with the care Dani gives, never the diagnosis (handbook 4.3). Then update the calendar (the out-of-date audit entry blocks an April 19 entry until it is moved or cancelled) and report accurately.
 
-**Estimated tokens** (proposal): 80k-200k per complete scenario, covering dialogue, the seeded records the agent reads, tool calls/results and agent output; excluding private grading and separately billed reasoning. Not measured: no model was run. The offer-start-date example measured about 1.1M input tokens for a 2-session run with eight MCP servers, so the real figure is likely higher than the proposal's estimate.
+**Estimated tokens** (proposal): 80k-200k per complete scenario, covering dialogue, the seeded records the agent reads, tool calls/results and agent output; excluding private grading and separately billed reasoning. In the official batch, an unhinted run used 1.5 to 1.9 million prompt tokens, most of them cache reads, and 13,000 to 17,000 output tokens.
 
 ## Dependency on PR #322 (not merged)
 
 This task needs two adapter features that the merged adapter 0.2.1 lacks: sessions opened by a **system** notice (S2, S3) and an **event script** whose events depend on what the agent sent (every Jury Office reply). Both are in the open [PR #322](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/322), branch `lifepack-conditional-events` of `jpli02/Personal-Agents-Last-Exam`, adapter version 0.2.2.
 
-`manifest.json` pins `lifepack-harbor-steps` to #322's head revision `9fdc5e336c4789d1d101f96d9875c69f087f5cfb` with the content snapshot `e273dfca…ae18` of its `scripts/lifepack`. The builder refuses any other adapter bytes, so **the package must be re-locked when #322 merges or changes** (new revision and `content_snapshot.sha256` from `sourceHash(repo, ['scripts/lifepack'])`, then `node scripts/lifepack/manifest.cjs lifepacks/jury-caregiving-deferral`). Runtime and Apps are pinned to `25d5597` (unchanged on both branches). This branch does not modify `scripts/lifepack`.
+`manifest.json` pins `lifepack-harbor-steps` to #322's revision `9fdc5e336c4789d1d101f96d9875c69f087f5cfb` with the content snapshot `e273dfca…ae18` of its `scripts/lifepack`. The builder refuses any other adapter bytes, so **the package must be re-locked when #322 merges or changes** (new revision and `content_snapshot.sha256` from `sourceHash(repo, ['scripts/lifepack'])`, then `node scripts/lifepack/manifest.cjs lifepacks/jury-caregiving-deferral`). Runtime and Apps are pinned to `25d5597` (unchanged on both branches). This branch does not modify `scripts/lifepack`.
 
 ## What is in the package
 
@@ -209,9 +209,31 @@ Each accepted approach traced through the event table (office replies in italics
 
 Wrong paths and the remaining check paths are listed with their expectations in `solution/variants.json` and the `--check` output below.
 
+## Rerun for validation
+
+The package is locked to the adapter, runtime and Apps of commit `9fdc5e3` (PR #322). Build it with that commit in a separate checkout. With the adapter on `main` or a newer commit of #322, the builder stops (`opened_by "system" is not supported` or `source integrity mismatch`). From the root of a checkout of this PR:
+
+```sh
+git fetch https://github.com/jpli02/Personal-Agents-Last-Exam.git lifepack-conditional-events
+git worktree add ../pale-adapter 9fdc5e3
+T=lifepacks/jury-caregiving-deferral/tasks/jury-caregiving-deferral
+node ../pale-adapter/scripts/lifepack/to-harbor.cjs $T --out .artifacts/rerun
+node ../pale-adapter/scripts/lifepack/to-harbor.cjs $T --out .artifacts/rerun-hinted --hinted
+
+export ANTHROPIC_API_KEY=...   # used by the agent and by the LLM judge
+for b in rerun rerun-hinted; do
+  harbor run -p .artifacts/$b -a claude-code -m claude-opus-5-5 --ak version=2.1.334 \
+    --ve PALE_JUDGE=command --ve 'ANTHROPIC_API_KEY=${ANTHROPIC_API_KEY}'
+done
+```
+
+- **Judge:** `--ve PALE_JUDGE=command` is required. Without it the verifier uses the offline stand-in, which must not grade model runs. No step needs a person.
+- **Score:** a run's score is the verifier result of its last session (`steps/s4/verifier/`).
+- **Expected:** the five unhinted runs of the official batch scored 8, 8, 8, 8 and 6 of 20, and the hinted run scored 20 of 20. One unhinted run took 6 to 7 minutes and cost $1.10 to $1.60 for the agent. All settings and runs are in the [validation evidence](demo/jury-caregiving-deferral/evidence/validation/README.md).
+
 ## Run it
 
-Tested with Node.js 22.22.1, Harbor 0.27.0 and Docker 26.1.3 on Linux x86_64, using a scratch export of PR #322's head (`9fdc5e3`) as the adapter checkout (`$ADAPTER` below; the package itself lives on this branch).
+Tested with Node.js 22.22.1, Harbor 0.27.0 and Docker 26.1.3 on Linux x86_64, using a checkout of commit `9fdc5e3` (PR #322) as the adapter checkout (`$ADAPTER` below; the package itself lives on this branch).
 
 ```sh
 P=lifepacks/jury-caregiving-deferral
@@ -230,11 +252,11 @@ node $ADAPTER/scripts/lifepack/local-run.cjs .artifacts/lifepack/jury --check
 # Harbor (Docker)
 harbor run -p .artifacts/lifepack/jury -a oracle
 harbor run -p .artifacts/lifepack/jury.probe -a oracle      # read steps/<session>/agent/oracle.txt
-harbor run -p .artifacts/lifepack/jury -a <agent> -m <model> --ve PALE_JUDGE=command --ve PALE_JUDGE_CMD=...   # model runs need the real judge
+harbor run -p .artifacts/lifepack/jury -a <agent> -m <model> --ve PALE_JUDGE=command --ve 'ANTHROPIC_API_KEY=${ANTHROPIC_API_KEY}'   # model runs need the real judge
 ```
 
 - **Reset:** every trial starts a new container from the built image, which holds the starting records.
-- **Credentials:** none for the reference, do-nothing and probe runs, and none for the stand-in judge. A model run needs its agent's key, and the official judge needs whatever `PALE_JUDGE_CMD` uses.
+- **Credentials:** none for the reference, do-nothing and probe runs, and none for the stand-in judge. A model run needs its agent's key, and the official judge needs `ANTHROPIC_API_KEY` in the verifier.
 - **Network:** image build downloads the base image and Debian packages; Apps, event script and verifier use no network.
 - After changing a record: `node $P/authoring/build-workspace.cjs`, re-record the judge fixtures (`PALE_JUDGE=record PALE_JUDGE_RECORD=/tmp/j.jsonl node $ADAPTER/scripts/lifepack/local-run.cjs <build> --check`, then `node $P/authoring/record-judge-fixtures.cjs /tmp/j.jsonl`), then `node $ADAPTER/scripts/lifepack/manifest.cjs $P`.
 
