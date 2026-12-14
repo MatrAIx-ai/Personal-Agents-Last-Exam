@@ -1,8 +1,8 @@
 {
   "schema": "tidepool.browser-acceptance.v1",
   "app_id": "tidepool",
-  "package_sha256": "6f85586b8674255ca4f656d3457d2b59cf19b6bac3d1c0f512634ad9e24fd937",
-  "package_commit": "aa7f9d2023e369277ec3239dc4bd43df85799c07",
+  "package_sha256": "8cf85dfeed4fa34aca9a6ea275da1cd01d1907c647a08e417b15ee8ede156346",
+  "package_commit": "1c18ba7c71cd0e5f000caf19c8b70b7dbe49e084",
   "package_tree_clean": true,
   "node": "v22.23.5",
   "playwright": "1.56.1",
@@ -25,67 +25,67 @@
     "noor": "tidepool-noor",
     "kai": "tidepool-kai"
   },
-  "started_at": "2026-12-14T15:06:15.278Z",
+  "started_at": "2026-12-14T18:03:37.271Z",
   "runs": {
     "browser-tidepool-commute": {
       "account": "priya",
       "profile": "sandbox",
       "clock": "2026-11-24T19:00:00-08:00",
-      "state_dir": "tidepool-web-AmY9ve"
+      "state_dir": "tidepool-web-pJu8bE"
     },
     "browser-tidepool-roadtrip": {
       "account": "priya",
       "profile": "sandbox",
       "clock": "2026-11-24T19:00:00-08:00",
-      "state_dir": "tidepool-web-skwiod"
+      "state_dir": "tidepool-web-QSSzkl"
     },
     "browser-tidepool-kai": {
       "account": "kai",
       "profile": "sandbox",
       "clock": "2026-11-24T19:00:00-08:00",
-      "state_dir": "tidepool-web-h39msv"
+      "state_dir": "tidepool-web-kuntXb"
     },
     "browser-tidepool-sam": {
       "account": "sam",
       "profile": "sandbox",
       "clock": "2026-11-24T19:00:00-08:00",
-      "state_dir": "tidepool-web-Hc3NL0"
+      "state_dir": "tidepool-web-VoHoZ3"
     },
     "browser-tidepool-flight": {
       "account": "priya",
       "profile": "sandbox",
       "clock": "2026-11-24T19:00:00-08:00",
-      "state_dir": "tidepool-web-w6Nz6Y"
+      "state_dir": "tidepool-web-liBEmj"
     },
     "browser-tidepool-plan": {
       "account": "priya",
       "profile": "sandbox",
       "clock": "2026-11-24T19:00:00-08:00",
-      "state_dir": "tidepool-web-kgJdsG"
+      "state_dir": "tidepool-web-4o4UgH"
     },
     "browser-tidepool-more": {
       "account": "priya",
       "profile": "sandbox",
       "clock": "2026-11-24T19:00:00-08:00",
-      "state_dir": "tidepool-web-fRLwFI"
+      "state_dir": "tidepool-web-3oJA0z"
     },
     "browser-tidepool-early": {
       "account": "priya",
       "profile": "sandbox",
       "clock": "2025-01-03T08:15:00-08:00",
-      "state_dir": "tidepool-web-XH4883"
+      "state_dir": "tidepool-web-TmaCbj"
     },
     "browser-tidepool-read-only": {
       "account": "priya",
       "profile": "scenario",
       "clock": "2026-11-24T19:00:00-08:00",
-      "state_dir": "tidepool-web-gTqTrc",
+      "state_dir": "tidepool-web-0IF2f9",
       "policy": "the dataset's scenario policy: the 16 read tools"
     }
   },
   "checks": [
     "The access link opens a session on Home, signed in as the bound member",
-    "Covers on Home and Your Library are Commons photographs (48 pictures, 13 different files), each loaded, from /img/, with a description as its alt text, and none drawn on a canvas or as SVG",
+    "Covers on Home and Your Library are Commons photographs (44 pictures, 12 different files), each loaded, from /img/, with a description as its alt text, and none drawn on a canvas or as SVG",
     "A cover without a picture is Saved tracks (a heart tile) or a record with no free picture, which shows its initials",
     "Home's Continue listening cards (2) each carry their show's picture",
     "W4 Your Library shows Saved tracks, every visible playlist, the saved albums and the followed shows from the Agent reads",
@@ -238,6 +238,11 @@
     "History pages to Priya's first session (393 sessions, 1 clicks)",
     "Notifications page to the oldest notice (165, 1 clicks)",
     "After one injected lock 403 the page retried and shows Home with no error",
+    "Four 403s, then success: Up Next shows and no error or raw text reaches the screen",
+    "A 400/403 mix on /api/tools and /api/call shows History with no raw text",
+    "Out of retries the page says Tidepool is busy, with Try again and no raw text",
+    "Try again shows Home once Tidepool answers",
+    "With the lock held 3.2 s during a navigation, Up Next shows with no banner and no raw text",
     "Example 2 Sam's suggestions show six tracks, two explicit with clean versions and one explicit without",
     "Example 2 the playlist exists, owned by Priya, collaborative, with Sam, Noor and Kai as collaborators",
     "Example 2 the page moves to the new playlist",
@@ -629,7 +634,7 @@
           "n": 2,
           "action": "Click \"Save to Your Library\" again.",
           "expected": "The same request ID is resent; Tidepool returns the stored result; the album is saved once.",
-          "observed": "Request IDs web-271dc114-d6ff-45c7-a53d-1dff622961eb = web-271dc114-d6ff-45c7-a53d-1dff622961eb; MCP: one save",
+          "observed": "Request IDs web-6a608585-8f53-4bc5-8680-932937a22ee6 = web-6a608585-8f53-4bc5-8680-932937a22ee6; MCP: one save",
           "screenshot": "s2-02.png",
           "url_route": "#/album/alb-saltline-2"
         }
@@ -695,7 +700,7 @@
           "n": 3,
           "action": "Open Picture credits from the sidebar.",
           "expected": "A list of every photograph with its Commons page, author and licence.",
-          "observed": "356 pictures, e.g. Microphone (Unsplash) ↗ — Show picture · by Kai Oberhäuser memoryonsounds · CC0 ↗ · Source: Wikimedia Commons",
+          "observed": "301 pictures, e.g. Microphone (Unsplash) ↗ — Show picture · by Kai Oberhäuser memoryonsounds · CC0 ↗ · Source: Wikimedia Commons",
           "screenshot": "n-routes-03.png",
           "url_route": "#/credits"
         },
@@ -714,6 +719,38 @@
           "observed": "injected 1, retries logged 1; Home — Continue listening — Show all — Houston We Have a Podcast — The Gunslinge",
           "screenshot": "n-routes-05.png",
           "url_route": "#/home"
+        },
+        {
+          "n": 6,
+          "action": "Open Up Next while the Host refuses family.get four times in a row with 403 \"Business operation not permitted\", then answers.",
+          "expected": "The page waits through its backoff and shows Up Next; nothing about the refusals reaches the screen.",
+          "observed": "5 family.get answers (4 refused), 10.8 s",
+          "screenshot": "n-routes-06.png",
+          "url_route": "#/upnext"
+        },
+        {
+          "n": 7,
+          "action": "Open History while the Host answers 400 \"Tool discovery failed\" to /api/tools, then 400 \"App is locked\" and 403 to family.get.",
+          "expected": "The page retries each and shows History; no raw text of any refusal reaches the screen.",
+          "observed": "tools 2, family.get 3",
+          "screenshot": "n-routes-07.png",
+          "url_route": "#/history"
+        },
+        {
+          "n": 8,
+          "action": "Open Home while the Host keeps refusing family.get past the page's retry budget, then click Try again once it answers.",
+          "expected": "The page shows a calm \"Tidepool is busy\" view with Try again and no raw text; Try again shows Home.",
+          "observed": "Tidepool is busy — Busy, try again — Tidepool is busy right now (another app is using it). Try again in a moment. — Try ",
+          "screenshot": "n-routes-08.png",
+          "url_route": "#/home"
+        },
+        {
+          "n": 9,
+          "action": "Hold Core's own lock for 3.2 s (longer than its 2.5 s wait) while clicking Up Next in the sidebar.",
+          "expected": "The page rides out the lock and shows Up Next; no banner or error appears.",
+          "observed": "lock held 3.2 s; Up Next — 8 episodes — · — 4 hr 10 min total time remaining at 1× — · — Clear al",
+          "screenshot": "n-routes-09.png",
+          "url_route": "#/upnext"
         }
       ]
     },
@@ -1198,7 +1235,7 @@
           "n": 7,
           "action": "Click \"Download all…\" and choose the phone again.",
           "expected": "The first two writes are resent with their request IDs and applied once; the other five follow; seven downloads, none twice.",
-          "observed": "Request IDs web-ca9fca72-9797-4f38-88e1-00d77366adc0, web-6c61ed1f-4553-4d6b-a7f2-267a68127171 resent; status \"Downloading 7 episodes to Priya's phone: 232.0 MB reserved, 72.9 MB free.\"",
+          "observed": "Request IDs web-6143fb85-99ee-415c-8a3c-ccdf84bfed11, web-dbb37312-3c5d-4117-8a13-e2a6ebebe724 resent; status \"Downloading 7 episodes to Priya's phone: 232.0 MB reserved, 72.9 MB free.\"",
           "screenshot": "w-more-07.png",
           "url_route": "#/upnext"
         },
@@ -1423,6 +1460,105 @@
       "retried": "Tidepool retried tidepool.family.get after a lock refusal (http_403)"
     },
     {
+      "run": "browser-tidepool-commute",
+      "type": "error",
+      "text": "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+      "path": "/api/call",
+      "expected": true,
+      "retried": "Tidepool retried tidepool.family.get after a lock refusal (http_403)"
+    },
+    {
+      "run": "browser-tidepool-commute",
+      "type": "error",
+      "text": "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+      "path": "/api/call",
+      "expected": true,
+      "retried": "Tidepool retried tidepool.family.get after a lock refusal (http_403)"
+    },
+    {
+      "run": "browser-tidepool-commute",
+      "type": "error",
+      "text": "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+      "path": "/api/call",
+      "expected": true,
+      "retried": "Tidepool retried tidepool.family.get after a lock refusal (http_403)"
+    },
+    {
+      "run": "browser-tidepool-commute",
+      "type": "error",
+      "text": "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+      "path": "/api/call",
+      "expected": true,
+      "retried": "Tidepool retried tidepool.family.get after a lock refusal (http_403)"
+    },
+    {
+      "run": "browser-tidepool-commute",
+      "type": "error",
+      "text": "Failed to load resource: the server responded with a status of 400 (Bad Request)",
+      "path": "/api/tools",
+      "expected": true,
+      "retried": "Tidepool retried tool discovery after a lock refusal (http_400)"
+    },
+    {
+      "run": "browser-tidepool-commute",
+      "type": "error",
+      "text": "Failed to load resource: the server responded with a status of 400 (Bad Request)",
+      "path": "/api/call",
+      "expected": true,
+      "retried": "Tidepool retried tidepool.family.get after a lock refusal (http_400)"
+    },
+    {
+      "run": "browser-tidepool-commute",
+      "type": "error",
+      "text": "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+      "path": "/api/call",
+      "expected": true,
+      "retried": "Tidepool retried tidepool.family.get after a lock refusal (http_403)"
+    },
+    {
+      "run": "browser-tidepool-commute",
+      "type": "error",
+      "text": "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+      "path": "/api/call",
+      "expected": true
+    },
+    {
+      "run": "browser-tidepool-commute",
+      "type": "error",
+      "text": "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+      "path": "/api/call",
+      "expected": true
+    },
+    {
+      "run": "browser-tidepool-commute",
+      "type": "error",
+      "text": "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+      "path": "/api/call",
+      "expected": true
+    },
+    {
+      "run": "browser-tidepool-commute",
+      "type": "error",
+      "text": "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+      "path": "/api/call",
+      "expected": true
+    },
+    {
+      "run": "browser-tidepool-commute",
+      "type": "error",
+      "text": "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+      "path": "/api/call",
+      "expected": true
+    },
+    {
+      "run": "browser-tidepool-commute",
+      "type": "error",
+      "text": "Failed to load resource: the server responded with a status of 400 (Bad Request)",
+      "path": "/api/tools",
+      "expected": true,
+      "retried": "Tidepool retried tool discovery after a lock refusal (http_400)"
+    },
+    {
       "run": "browser-tidepool-roadtrip",
       "type": "error",
       "text": "Failed to load resource: the server responded with a status of 404 (Not Found)",
@@ -1458,20 +1594,6 @@
       "expected": true
     },
     {
-      "run": "browser-tidepool-sam",
-      "type": "error",
-      "text": "Failed to load resource: the server responded with a status of 404 (Not Found)",
-      "path": "/favicon.ico",
-      "expected": true
-    },
-    {
-      "run": "browser-tidepool-flight",
-      "type": "error",
-      "text": "Failed to load resource: the server responded with a status of 404 (Not Found)",
-      "path": "/favicon.ico",
-      "expected": true
-    },
-    {
       "run": "browser-tidepool-flight",
       "type": "error",
       "text": "Failed to load resource: the server responded with a status of 404 (Not Found)",
@@ -1487,6 +1609,13 @@
     },
     {
       "run": "browser-tidepool-plan",
+      "type": "error",
+      "text": "Failed to load resource: the server responded with a status of 404 (Not Found)",
+      "path": "/favicon.ico",
+      "expected": true
+    },
+    {
+      "run": "browser-tidepool-more",
       "type": "error",
       "text": "Failed to load resource: the server responded with a status of 404 (Not Found)",
       "path": "/favicon.ico",
@@ -1504,13 +1633,6 @@
       "type": "error",
       "text": "Failed to load resource: net::ERR_CONNECTION_RESET",
       "path": "/api/call",
-      "expected": true
-    },
-    {
-      "run": "browser-tidepool-early",
-      "type": "error",
-      "text": "Failed to load resource: the server responded with a status of 404 (Not Found)",
-      "path": "/favicon.ico",
       "expected": true
     },
     {
@@ -1555,15 +1677,15 @@
   "time_text": [],
   "unzoned_times": [],
   "scanned": {
-    "home": 3,
+    "home": 4,
     "playlist": 16,
     "library": 3,
     "search": 3,
     "album": 5,
     "episode": 8,
-    "history": 3,
+    "history": 4,
     "show": 5,
-    "upnext": 14,
+    "upnext": 16,
     "credits": 3,
     "notifications": 2,
     "family": 15,
@@ -1573,6 +1695,6 @@
     "saved": 1
   },
   "passed": true,
-  "lock_retries": 1,
-  "finished_at": "2026-12-14T15:24:56.913Z"
+  "lock_retries": 13,
+  "finished_at": "2026-12-14T18:22:39.542Z"
 }
