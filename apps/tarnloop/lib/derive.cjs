@@ -31,14 +31,16 @@ const challengeStatus = (challenge, now) => ms(now) < ms(challenge.starts_at) ? 
 // An upload exactly 72 hours after the end is too late.
 const qualifies = (challenge, a) => isLive(a) && challenge.sports.includes(a.sport) && ms(a.started_at) >= ms(challenge.starts_at) && ms(a.started_at) < ms(challenge.ends_at) &&
   ms(a.created_at) < ms(challenge.ends_at) + UPLOAD_GRACE_MS;
-const measure = (challenge, a) => challenge.metric === 'count' ? 1 : (a[challenge.metric] ?? 0);
+// longest_m is one effort of at least a set length: the number is the longest qualifying activity, not a sum.
+const measure = (challenge, a) => challenge.metric === 'count' ? 1 : challenge.metric === 'longest_m' ? (a.distance_m ?? 0) : (a[challenge.metric] ?? 0);
+const combine = (challenge, rows) => challenge.metric === 'longest_m' ? rows.reduce((best, a) => Math.max(best, measure(challenge, a)), 0) : rows.reduce((sum, a) => sum + measure(challenge, a), 0);
 const onLeaderboard = a => a.visibility === 'everyone' && a.source === 'device';
 const isJoined = (data, challengeId) => data.participations.some(p => p.challenge_id === challengeId && p.x_status === 'joined');
 // Computed from the stored activities on every read; never stored.
 function challengeNumbers(data, challenge, now) {
   const rows = data.activities.filter(a => qualifies(challenge, a));
-  const progress = rows.reduce((sum, a) => sum + measure(challenge, a), 0);
-  const leaderboard_total = rows.filter(onLeaderboard).reduce((sum, a) => sum + measure(challenge, a), 0);
+  const progress = combine(challenge, rows);
+  const leaderboard_total = combine(challenge, rows.filter(onLeaderboard));
   const joined = isJoined(data, challenge.challenge_id);
   return {x_status: challengeStatus(challenge, now), joined, progress, remaining: Math.max(0, challenge.goal - progress), leaderboard_total,
     leaderboard_visible: joined && challenge.has_leaderboard, completed: joined && progress >= challenge.goal, qualifying_activities: rows.length};
