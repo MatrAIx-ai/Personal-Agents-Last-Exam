@@ -1,12 +1,12 @@
 {
   "schema": "wirewalk.browser-acceptance.v1",
   "app_id": "wirewalk",
-  "package_sha256": "4967866550cfd2164aaf9ef187345cd3c9e8fcb1848667c40b375f79d4dbaac6",
-  "package_commit": "0ad4d05ee630fd2d274be00c9dd498fdd635527e",
+  "package_sha256": "16b7fd58e79552e58a0a43ba20965d7ee9991e9ea1d1180100e7adbc765b42bd",
+  "package_commit": "17674c9c1f26bf71365ab3c78bdd3a9aa39789f6",
   "package_tree_clean": true,
   "node": "v22.23.5",
-  "playwright": "1.65.2",
-  "browser": "Chromium 159.0.8154.6",
+  "playwright": "1.56.1",
+  "browser": "Google Chrome 158.0.8127.108",
   "viewports": {
     "desktop": {
       "width": 1360,
@@ -20,43 +20,43 @@
   "browser_timezone": "Asia/Kolkata",
   "dataset_clock": "2026-10-10T21:10:00-07:00",
   "reader_account": "ww-priya",
-  "started_at": "2026-12-05T17:51:09.188Z",
+  "started_at": "2026-12-14T03:31:10.075Z",
   "runs": {
     "browser-wirewalk-a": {
       "profile": "sandbox",
       "account": "ww-priya",
       "clock": "2026-10-10T21:10:00-07:00",
-      "state_dir": "wirewalk-web-p1n06U"
+      "state_dir": "wirewalk-web-L1rhk9"
     },
     "browser-wirewalk-dario": {
       "profile": "sandbox",
       "account": "ww-dario",
       "clock": "2026-10-12T18:00:00-07:00",
-      "state_dir": "wirewalk-web-eWJGfE"
+      "state_dir": "wirewalk-web-oxq3KG"
     },
     "browser-wirewalk-early": {
       "profile": "sandbox",
       "account": "ww-priya",
       "clock": "2025-01-01T12:00:00-08:00",
-      "state_dir": "wirewalk-web-FSV9IJ"
+      "state_dir": "wirewalk-web-qWcQY1"
     },
     "browser-wirewalk-read-only": {
       "profile": "scenario",
       "account": "ww-priya",
       "clock": "2026-10-10T21:10:00-07:00",
-      "state_dir": "wirewalk-web-dwRorg"
+      "state_dir": "wirewalk-web-vtO3AJ"
     },
     "browser-wirewalk-zones": {
       "profile": "sandbox",
       "account": "ww-priya",
       "clock": "2026-10-10T21:10:00-07:00",
-      "state_dir": "wirewalk-web-5Vv1tN"
+      "state_dir": "wirewalk-web-nMuEvz"
     },
     "browser-wirewalk-routes": {
       "profile": "sandbox",
       "account": "ww-priya",
       "clock": "2026-10-10T21:10:00-07:00",
-      "state_dir": "wirewalk-web-OxEJn1"
+      "state_dir": "wirewalk-web-O1rwcK"
     }
   },
   "checks": [
@@ -188,12 +188,50 @@
     "M conversation of Tessa Lu's reply uses one column with the navigation bar at the bottom",
     "M Bookmarks page fits a 390 px screen",
     "M Bookmarks page uses one column with the navigation bar at the bottom",
-    "Every page state (79 scanned, 5151 times) shows times only in the account zone: no UTC, no Z-suffixed or raw ISO time, PST or PDT on every time",
+    "M Picture credits: at 390 px the footer link is visible and not covered, while the side column's link is hidden",
+    "M Picture credits: the footer link opens the credits page, which lists every photograph",
+    "W5 the post starts without a bookmark",
+    "W5 the post page opens with \"Bookmark\" offered",
+    "W5 the bookmark is committed once, first",
+    "W5 Bookmarks lists the post first, once",
+    "W5 core interaction: after the reload the post is listed once, first, and the page equals bookmarks.list, which returns the same post once",
+    "M2 the post starts without a bookmark",
+    "M2 Home at 390 px: a slim top bar (your account on the left, Wirewalk's mark) over the title row, as X's bar over its timeline tabs; full-width posts; the navigation bar at the bottom",
+    "M2 the post page opens with \"Bookmark\" offered",
+    "M2 the bookmark is committed once, first",
+    "M2 Bookmarks lists the post first, once",
+    "M2 Bookmarks at 390 px: a back arrow, the title \"Bookmarks\" and its count in the top bar",
+    "M2 core interaction: after the reload the post is listed once, first, and the page equals bookmarks.list, which returns the same post once",
+    "S6 Home is shown with Home highlighted",
+    "S6 a failed Bookmarks read shows Bookmarks, highlighted, with the failure in place of its list, and none of Home's side panels (\"Recently bookmarked\")",
+    "S6 after a failed Bookmarks read, Home during the outage shows Home, highlighted, and one failure in place of its list (the navigation does not stay on Bookmarks)",
+    "S6 Back during the outage shows Bookmarks, highlighted, with one failure in place of its list",
+    "S6 once Wirewalk answers, Home is drawn",
+    "S6 while Home reads after a pending Bookmarks, Home is highlighted and titled with a loading note",
+    "S6 a pending Bookmarks read overtaken by Home: Home, highlighted, shows its own failure, and the late Bookmarks failure neither shows nor moves the navigation",
+    "S6 Retry draws Home",
+    "S6 a late Bookmarks failure overtaken by a Search that succeeds shows nothing: Search stays, highlighted, with no failure",
+    "S6 Search clicked while Home's posts are late shows Search, highlighted, with its own failure",
+    "S6 Home's late posts, answered after the reader moved to Search, neither draw Home nor move the navigation",
+    "S6 after the late reads, Home is drawn normally",
+    "M3 Home is shown with Home highlighted",
+    "M3 a failed Bookmarks read shows Bookmarks, highlighted, with the failure in place of its list, and none of Home's side panels (\"Recently bookmarked\")",
+    "M3 after a failed Bookmarks read, Home during the outage shows Home, highlighted, and one failure in place of its list (the navigation does not stay on Bookmarks)",
+    "M3 Back during the outage shows Bookmarks, highlighted, with one failure in place of its list",
+    "M3 once Wirewalk answers, Home is drawn",
+    "M3 while Home reads after a pending Bookmarks, Home is highlighted and titled with a loading note",
+    "M3 a pending Bookmarks read overtaken by Home: Home, highlighted, shows its own failure, and the late Bookmarks failure neither shows nor moves the navigation",
+    "M3 Retry draws Home",
+    "M3 a late Bookmarks failure overtaken by a Search that succeeds shows nothing: Search stays, highlighted, with no failure",
+    "M3 Search clicked while Home's posts are late shows Search, highlighted, with its own failure",
+    "M3 Home's late posts, answered after the reader moved to Search, neither draw Home nor move the navigation",
+    "M3 after the late reads, Home is drawn normally",
+    "Every page state (115 scanned, 6541 times) shows times only in the account zone: no UTC, no Z-suffixed or raw ISO time, PST or PDT on every time",
     "No page state shows an internal ID (1876 post, image, account and person IDs watched) in text, labels, placeholders, tooltips, options or inputs",
-    "No page state shows an empty value (\"null\", \"undefined\", \"NaN\" or \"[object Object]\") in text, labels, placeholders, tooltips, alt text, options, inputs, or its 13773 link targets and picture sources",
+    "No page state shows an empty value (\"null\", \"undefined\", \"NaN\" or \"[object Object]\") in text, labels, placeholders, tooltips, alt text, options, inputs, or its 17938 link targets and picture sources",
     "No unexpected console errors, CSP warnings or page errors",
-    "No failed request (12 recorded with their bodies, each caused on purpose, cut off by the test's own reload, or a busy answer whose identical call the page asked again with success)",
-    "Each failure a step provoked (7) is recorded with the message shown and the recovery, and covers every deliberate failed request"
+    "No failed request (29 recorded with their bodies, each caused on purpose, cut off by the test's own reload, or a busy answer whose identical call the page asked again with success)",
+    "Each failure a step provoked (11) is recorded with the message shown and the recovery, and covers every deliberate failed request"
   ],
   "sequences": [
     {
@@ -535,7 +573,7 @@
           "n": 2,
           "action": "A separate Agent MCP session bookmarks this reply. Nobody touches the page.",
           "expected": "Within a few seconds the open page shows the reply bookmarked by itself: ★ Bookmarked and the time it was saved; the bookmark count goes up by one.",
-          "observed": "MCP bookmarks.add p10: committed, version {\"epoch\":2,\"revision\":4}; 2.8 s later, with no click, the page shows \"Saved Oct 10, 2026, 9:10 PM PDT\" and ★ Bookmarked; account row \"128 private bookmarks\" → \"129 private bookmarks\"",
+          "observed": "MCP bookmarks.add p10: committed, version {\"epoch\":2,\"revision\":4}; 2.3 s later, with no click, the page shows \"Saved Oct 10, 2026, 9:10 PM PDT\" and ★ Bookmarked; account row \"128 private bookmarks\" → \"129 private bookmarks\"",
           "screenshot": "s1-02.jpg",
           "url_route": "#/post/p10"
         },
@@ -583,7 +621,7 @@
           "n": 3,
           "action": "Click \"Bookmark\" again.",
           "expected": "The same request ID is resent; Wirewalk returns the original result; one bookmark exists.",
-          "observed": "Request IDs web-1a801d91-5d3a-4831-90d9-f765942e1eab = web-1a801d91-5d3a-4831-90d9-f765942e1eab; MCP bookmarks.list still 132 bookmarks, p16 once",
+          "observed": "Request IDs web-c0d48652-28ca-4d0e-9f77-b3eb32713292 = web-c0d48652-28ca-4d0e-9f77-b3eb32713292; MCP bookmarks.list still 132 bookmarks, p16 once",
           "screenshot": "s2-03.jpg",
           "url_route": "#/post/p16"
         },
@@ -854,7 +892,7 @@
           "n": 1,
           "action": "On #/feed, operate every visible control.",
           "expected": "Every visible control is a known kind, and each responds with its expected result.",
-          "observed": "123 visible controls, 42 distinct (36 link, 1 refresh, 1 cell, 1 bookmark, 1 unbookmark, 1 more, 1 search); 42 of 42 operated responded as expected",
+          "observed": "124 visible controls, 42 distinct (36 link, 1 refresh, 1 cell, 1 bookmark, 1 unbookmark, 1 more, 1 search); 42 of 42 operated responded as expected",
           "screenshot": null,
           "url_route": "#/feed"
         },
@@ -862,7 +900,7 @@
           "n": 2,
           "action": "On #/feed//p10, operate every visible control.",
           "expected": "Every visible control is a known kind, and each responds with its expected result.",
-          "observed": "28 visible controls, 16 distinct (9 link, 1 back, 1 refresh, 1 cell, 1 bookmark, 1 copy-link, 1 count, 1 search); 16 of 16 operated responded as expected",
+          "observed": "29 visible controls, 16 distinct (9 link, 1 back, 1 refresh, 1 cell, 1 bookmark, 1 copy-link, 1 count, 1 search); 16 of 16 operated responded as expected",
           "screenshot": null,
           "url_route": "#/feed//p10"
         },
@@ -870,7 +908,7 @@
           "n": 3,
           "action": "On #/post/p05, operate every visible control.",
           "expected": "Every visible control is a known kind, and each responds with its expected result.",
-          "observed": "34 visible controls, 22 distinct (13 link, 1 back, 1 refresh, 1 copy-link, 3 count, 1 bookmark, 1 cell, 1 search); 22 of 22 operated responded as expected",
+          "observed": "35 visible controls, 22 distinct (13 link, 1 back, 1 refresh, 1 copy-link, 3 count, 1 bookmark, 1 cell, 1 search); 22 of 22 operated responded as expected",
           "screenshot": null,
           "url_route": "#/post/p05"
         },
@@ -878,7 +916,7 @@
           "n": 4,
           "action": "On #/post/p09, operate every visible control.",
           "expected": "Every visible control is a known kind, and each responds with its expected result.",
-          "observed": "18 visible controls, 15 distinct (8 link, 1 back, 1 refresh, 1 open, 1 copy-link, 1 count, 1 bookmark, 1 search); 15 of 15 operated responded as expected",
+          "observed": "19 visible controls, 15 distinct (8 link, 1 back, 1 refresh, 1 open, 1 copy-link, 1 count, 1 bookmark, 1 search); 15 of 15 operated responded as expected",
           "screenshot": null,
           "url_route": "#/post/p09"
         },
@@ -886,7 +924,7 @@
           "n": 5,
           "action": "On #/account/tessa-lu, operate every visible control.",
           "expected": "Every visible control is a known kind, and each responds with its expected result.",
-          "observed": "115 visible controls, 35 distinct (28 link, 1 back, 1 refresh, 1 copy-profile-link, 1 cell, 1 bookmark, 1 all-posts, 1 search); 35 of 35 operated responded as expected",
+          "observed": "116 visible controls, 35 distinct (28 link, 1 back, 1 refresh, 1 copy-profile-link, 1 cell, 1 bookmark, 1 all-posts, 1 search); 35 of 35 operated responded as expected",
           "screenshot": null,
           "url_route": "#/account/tessa-lu"
         },
@@ -894,7 +932,7 @@
           "n": 6,
           "action": "On #/account/corvale-transit, operate every visible control.",
           "expected": "Every visible control is a known kind, and each responds with its expected result.",
-          "observed": "127 visible controls, 34 distinct (25 link, 1 back, 1 refresh, 1 copy-profile-link, 1 cell, 1 bookmark, 1 copy-card, 1 unbookmark, 1 all-posts, 1 search); 34 of 34 operated responded as expected",
+          "observed": "128 visible controls, 34 distinct (25 link, 1 back, 1 refresh, 1 copy-profile-link, 1 cell, 1 bookmark, 1 copy-card, 1 unbookmark, 1 all-posts, 1 search); 34 of 34 operated responded as expected",
           "screenshot": null,
           "url_route": "#/account/corvale-transit"
         },
@@ -902,7 +940,7 @@
           "n": 7,
           "action": "On #/search/q%3DQuillfeather, operate every visible control.",
           "expected": "Every visible control is a known kind, and each responds with its expected result.",
-          "observed": "119 visible controls, 41 distinct (34 link, 1 search, 1 refresh, 1 summary, 1 cell, 1 bookmark, 1 unbookmark, 1 more); 41 of 41 operated responded as expected",
+          "observed": "120 visible controls, 41 distinct (34 link, 1 search, 1 refresh, 1 summary, 1 cell, 1 bookmark, 1 unbookmark, 1 more); 41 of 41 operated responded as expected",
           "screenshot": null,
           "url_route": "#/search/q%3DQuillfeather"
         },
@@ -910,7 +948,7 @@
           "n": 8,
           "action": "On #/search/author%3Dtessa-lu%26kind%3Dreply, operate every visible control.",
           "expected": "Every visible control is a known kind, and each responds with its expected result.",
-          "observed": "79 visible controls, 31 distinct (20 link, 1 search, 1 refresh, 1 summary, 4 field, 1 clear-filters, 1 apply, 1 cell, 1 bookmark); 31 of 31 operated responded as expected",
+          "observed": "80 visible controls, 31 distinct (20 link, 1 search, 1 refresh, 1 summary, 4 field, 1 clear-filters, 1 apply, 1 cell, 1 bookmark); 31 of 31 operated responded as expected",
           "screenshot": null,
           "url_route": "#/search/author%3Dtessa-lu%26kind%3Dreply"
         },
@@ -918,7 +956,7 @@
           "n": 9,
           "action": "On #/bookmarks, operate every visible control.",
           "expected": "Every visible control is a known kind, and each responds with its expected result.",
-          "observed": "700 visible controls, 143 distinct (138 link, 1 refresh, 1 cell, 1 unbookmark, 1 copy-card, 1 search); 143 of 143 operated responded as expected",
+          "observed": "701 visible controls, 143 distinct (138 link, 1 refresh, 1 cell, 1 unbookmark, 1 copy-card, 1 search); 143 of 143 operated responded as expected",
           "screenshot": null,
           "url_route": "#/bookmarks"
         },
@@ -926,7 +964,7 @@
           "n": 10,
           "action": "On #/credits, operate every visible control.",
           "expected": "Every visible control is a known kind, and each responds with its expected result.",
-          "observed": "361 visible controls, 8 distinct (4 link, 1 refresh, 2 outside-link, 1 search); 8 of 8 operated responded as expected",
+          "observed": "362 visible controls, 8 distinct (4 link, 1 refresh, 2 outside-link, 1 search); 8 of 8 operated responded as expected",
           "screenshot": null,
           "url_route": "#/credits"
         }
@@ -960,6 +998,374 @@
           "observed": "Page width 390 px; navigation bar fixed at the bottom, 390 px wide; right column hidden",
           "screenshot": "m1-03.jpg",
           "url_route": "#/bookmarks"
+        },
+        {
+          "n": 4,
+          "action": "At 390×844, scroll to the end of Home.",
+          "expected": "The footer under the list shows \"Picture credits\", visible above the navigation bar; the side column, which also links there, is hidden.",
+          "observed": "Footer link \"Picture credits\" visible and not covered; side column link hidden",
+          "screenshot": "m1-04.jpg",
+          "url_route": "#/feed"
+        },
+        {
+          "n": 5,
+          "action": "Click \"Picture credits\" in the footer.",
+          "expected": "The Picture credits page: every photograph with its Commons page, author and licence.",
+          "observed": "#/credits: \"Picture credits\", 180 photographs listed, as credits.json holds",
+          "screenshot": "m1-05.jpg",
+          "url_route": "#/credits"
+        }
+      ]
+    },
+    {
+      "id": "w5",
+      "title": "Post page to Bookmarks, then a reload (1360×900)",
+      "reference": {
+        "product": "X",
+        "page": "Bookmark a post from its page, then Bookmarks",
+        "url": "https://x.com/i/bookmarks"
+      },
+      "note": "A new tab at 1360×900 on run A. The post is one that no other sequence bookmarks, so \"once\" is a real count.",
+      "steps": [
+        {
+          "n": 1,
+          "action": "At 1360×900, open Home: Green Line Service's post \"Westbound Green Line trains are running about 5 minutes late…\" is not bookmarked.",
+          "expected": "The post on Home with ☆ on its action row.",
+          "observed": "MCP: not bookmarked; ☆ offered on Green Line Service \"Westbound Green Line trains are running about 5…\"",
+          "screenshot": "w5-01.jpg",
+          "url_route": "#/feed"
+        },
+        {
+          "n": 2,
+          "action": "Click the post's time.",
+          "expected": "The post's page: the post in focus, \"Not bookmarked\" and a \"Bookmark\" button.",
+          "observed": "#/feed//p03: \"Not bookmarked\", ☆ — Bookmark",
+          "screenshot": "w5-02.jpg",
+          "url_route": "#/feed//p03"
+        },
+        {
+          "n": 3,
+          "action": "Click \"Bookmark\" on the post page.",
+          "expected": "The confirmation; the post shows \"Saved …\" and \"Bookmarked\"; Wirewalk holds the bookmark once.",
+          "observed": "Status \"Bookmarked. It is on your Bookmarks page.\"; Saved Oct 10, 2026, 9:10 PM PDT; MCP bookmarks.list: p03 first, once",
+          "screenshot": "w5-03.jpg",
+          "url_route": "#/feed//p03"
+        },
+        {
+          "n": 4,
+          "action": "Open \"Bookmarks\" in the navigation.",
+          "expected": "Bookmarks lists the post first, once.",
+          "observed": "133 posts; first Green Line Service \"Westbound Green Line trains are running about 5…\", listed 1 time",
+          "screenshot": "w5-04.jpg",
+          "url_route": "#/bookmarks"
+        },
+        {
+          "n": 5,
+          "action": "Reload the browser tab.",
+          "expected": "Bookmarks again: the post first and listed once; the page equals wirewalk.bookmarks.list, which returns the post once.",
+          "observed": "After the reload: 133 posts, p03 first and listed 1 time; MCP bookmarks.list returns p03 first, 1 time, and the same 133 posts in the same order",
+          "screenshot": "w5-05.jpg",
+          "url_route": "#/bookmarks"
+        }
+      ],
+      "core_interaction": [
+        {
+          "part": "action",
+          "step": 3,
+          "what": "click Bookmark on the post page"
+        },
+        {
+          "part": "visible result",
+          "step": 3,
+          "what": "the confirmation and \"Saved …\" on the post"
+        },
+        {
+          "part": "reload",
+          "step": 5,
+          "what": "after a reload Bookmarks lists the post first, once"
+        },
+        {
+          "part": "MCP readback",
+          "step": 5,
+          "what": "bookmarks.list returns the same post once, and equals the page"
+        }
+      ]
+    },
+    {
+      "id": "m2",
+      "title": "Post page to Bookmarks, then a reload (390×844)",
+      "reference": null,
+      "note": "A new tab at 390×844 on run A. The post is one that no other sequence bookmarks, so \"once\" is a real count.",
+      "steps": [
+        {
+          "n": 1,
+          "action": "At 390×844, open Home: Corvale Scanner's post \"Quillfeather Hall show tonight: doors at 7 pm…\" is not bookmarked.",
+          "expected": "The post on Home with ☆ on its action row.",
+          "observed": "MCP: not bookmarked; ☆ offered; top bar 53 px over the title row (107 px in all), rows 390 px wide, navigation bar 54 px at the bottom",
+          "screenshot": "m2-01.jpg",
+          "url_route": "#/feed"
+        },
+        {
+          "n": 2,
+          "action": "Click the post's time.",
+          "expected": "The post's page: the post in focus, \"Not bookmarked\" and a \"Bookmark\" button.",
+          "observed": "#/feed//p02: \"Not bookmarked\", ☆ — Bookmark",
+          "screenshot": "m2-02.jpg",
+          "url_route": "#/feed//p02"
+        },
+        {
+          "n": 3,
+          "action": "Click \"Bookmark\" on the post page.",
+          "expected": "The confirmation; the post shows \"Saved …\" and \"Bookmarked\"; Wirewalk holds the bookmark once.",
+          "observed": "Status \"Bookmarked. It is on your Bookmarks page.\"; Saved Oct 10, 2026, 9:10 PM PDT; MCP bookmarks.list: p02 first, once",
+          "screenshot": "m2-03.jpg",
+          "url_route": "#/feed//p02"
+        },
+        {
+          "n": 4,
+          "action": "Open \"Bookmarks\" in the navigation.",
+          "expected": "Bookmarks lists the post first, once.",
+          "observed": "134 posts; first Corvale Scanner \"Quillfeather Hall show tonight: doors at 7 pm,…\", listed 1 time",
+          "screenshot": "m2-04.jpg",
+          "url_route": "#/bookmarks"
+        },
+        {
+          "n": 5,
+          "action": "Reload the browser tab.",
+          "expected": "Bookmarks again: the post first and listed once; the page equals wirewalk.bookmarks.list, which returns the post once.",
+          "observed": "After the reload: 134 posts, p02 first and listed 1 time; MCP bookmarks.list returns p02 first, 1 time, and the same 134 posts in the same order",
+          "screenshot": "m2-05.jpg",
+          "url_route": "#/bookmarks"
+        }
+      ],
+      "core_interaction": [
+        {
+          "part": "action",
+          "step": 3,
+          "what": "click Bookmark on the post page"
+        },
+        {
+          "part": "visible result",
+          "step": 3,
+          "what": "the confirmation and \"Saved …\" on the post"
+        },
+        {
+          "part": "reload",
+          "step": 5,
+          "what": "after a reload Bookmarks lists the post first, once"
+        },
+        {
+          "part": "MCP readback",
+          "step": 5,
+          "what": "bookmarks.list returns the same post once, and equals the page"
+        }
+      ]
+    },
+    {
+      "id": "s6",
+      "title": "A failed or overtaken navigation",
+      "reference": null,
+      "note": "Every navigation reads the reader's bookmarks (the account row counts them), so when the test answers wirewalk.bookmarks.list with HTTP 500 every page fails. After each navigation the address, the highlighted navigation item, the header and the list must name the same place, whether its reads succeed, fail or are overtaken by a later click; a late answer for a place the reader has left, a success or a failure, must change nothing. Late failures carry their own message, so a late failure shown by mistake would be seen. The same steps run at 1360×900 (S6) and at 390×844 (M3), each in a new tab.",
+      "steps": [
+        {
+          "n": 1,
+          "action": "Open Home in a new tab.",
+          "expected": "Home, highlighted, with its posts.",
+          "observed": "#/feed: \"Home\" highlighted, header Home, 20 posts; status \"Up to date as of Oct 10, 2026, 9:10 PM PDT.\"",
+          "screenshot": "s6-01.jpg",
+          "url_route": "#/feed"
+        },
+        {
+          "n": 2,
+          "action": "Wirewalk cannot read the bookmarks: the test answers every wirewalk.bookmarks.list with HTTP 500. Click \"Bookmarks\".",
+          "expected": "Bookmarks is highlighted and titled; \"Wirewalk did not answer\" with Retry in place of its list.",
+          "observed": "#/bookmarks: \"Bookmarks\" highlighted, header Bookmarks, 1 \"Wirewalk did not answer\" panel (\"Injected failure: Wirewalk could not read the bookmarks.\"); status \"Injected failure: Wirewalk could not read the bookmarks.\"",
+          "screenshot": "s6-02.jpg",
+          "url_route": "#/bookmarks"
+        },
+        {
+          "n": 3,
+          "action": "The outage goes on. Click \"Home\".",
+          "expected": "Home is highlighted and titled, with its own failure in place of the list; nothing of Bookmarks stays.",
+          "observed": "#/feed: \"Home\" highlighted, header Home, 1 \"Wirewalk did not answer\" panel (\"Injected failure: Wirewalk could not read the bookmarks.\"); status \"Injected failure: Wirewalk could not read the bookmarks.\"",
+          "screenshot": "s6-03.jpg",
+          "url_route": "#/feed"
+        },
+        {
+          "n": 4,
+          "action": "Click the browser's Back button.",
+          "expected": "Bookmarks again, highlighted and titled, with its failure.",
+          "observed": "#/bookmarks: \"Bookmarks\" highlighted, header Bookmarks, 1 \"Wirewalk did not answer\" panel (\"Injected failure: Wirewalk could not read the bookmarks.\"); status \"Injected failure: Wirewalk could not read the bookmarks.\"",
+          "screenshot": null,
+          "url_route": "#/bookmarks"
+        },
+        {
+          "n": 5,
+          "action": "Wirewalk answers again. Click \"Home\".",
+          "expected": "Home with its posts, no failure.",
+          "observed": "#/feed: \"Home\" highlighted, header Home, 20 posts; status \"Up to date as of Oct 10, 2026, 9:10 PM PDT.\"",
+          "screenshot": null,
+          "url_route": "#/feed"
+        },
+        {
+          "n": 6,
+          "action": "Click \"Bookmarks\": the test holds its read and fails it after 2.5 s. Before that, click \"Home\": the outage begins, and the test holds Home's bookmarks read for 0.8 s before failing it.",
+          "expected": "While Home reads, Home is already highlighted and titled, with a loading note: the navigation follows the click at once.",
+          "observed": "#/feed: \"Home\" highlighted, header Home, Loading…; status \"Up to date as of Oct 10, 2026, 9:10 PM PDT.\"",
+          "screenshot": "s6-06.jpg",
+          "url_route": "#/feed"
+        },
+        {
+          "n": 7,
+          "action": "Wait until Home's read fails and, later, the Bookmarks read fails too.",
+          "expected": "Home, highlighted, with its own failure; the late Bookmarks failure changes nothing.",
+          "observed": "#/feed: \"Home\" highlighted, header Home, 1 \"Wirewalk did not answer\" panel (\"Injected failure: Wirewalk could not read the bookmarks.\"); status \"Injected failure: Wirewalk could not read the bookmarks.\"",
+          "screenshot": "s6-07.jpg",
+          "url_route": "#/feed"
+        },
+        {
+          "n": 8,
+          "action": "Wirewalk answers again. Click \"Retry\".",
+          "expected": "Home with its posts.",
+          "observed": "#/feed: \"Home\" highlighted, header Home, 20 posts; status \"Up to date as of Oct 10, 2026, 9:10 PM PDT.\"",
+          "screenshot": null,
+          "url_route": "#/feed"
+        },
+        {
+          "n": 9,
+          "action": "Click \"Bookmarks\": the test holds its read and fails it after 2.5 s. Meanwhile click \"Search\", which Wirewalk answers; wait for the late failure.",
+          "expected": "Search, highlighted, with its search box; the late Bookmarks failure changes nothing: no message, no panel.",
+          "observed": "#/search: \"Search\" highlighted, header the search box, 0 posts; status \"Up to date as of Oct 10, 2026, 9:10 PM PDT.\"",
+          "screenshot": "s6-09.jpg",
+          "url_route": "#/search"
+        },
+        {
+          "n": 10,
+          "action": "Open \"Bookmarks\". Click \"Home\": the test holds Home's 20 posts for 2 s. Meanwhile the outage begins and the reader clicks \"Search\".",
+          "expected": "Search, highlighted, with its own failure in place of its list.",
+          "observed": "#/search: \"Search\" highlighted, header the search box, 1 \"Wirewalk did not answer\" panel (\"Injected failure: Wirewalk could not read the bookmarks.\"); status \"Injected failure: Wirewalk could not read the bookmarks.\"",
+          "screenshot": "s6-10.jpg",
+          "url_route": "#/search"
+        },
+        {
+          "n": 11,
+          "action": "Wait for Home's late posts.",
+          "expected": "Nothing changes: Search stays, highlighted, with its failure; Home's posts are not drawn.",
+          "observed": "#/search: \"Search\" highlighted, header the search box, 1 \"Wirewalk did not answer\" panel (\"Injected failure: Wirewalk could not read the bookmarks.\"); status \"Injected failure: Wirewalk could not read the bookmarks.\"",
+          "screenshot": "s6-11.jpg",
+          "url_route": "#/search"
+        },
+        {
+          "n": 12,
+          "action": "Wirewalk answers again. Click \"Home\".",
+          "expected": "Home with its posts.",
+          "observed": "#/feed: \"Home\" highlighted, header Home, 20 posts; status \"Up to date as of Oct 10, 2026, 9:10 PM PDT.\"",
+          "screenshot": null,
+          "url_route": "#/feed"
+        }
+      ]
+    },
+    {
+      "id": "m3",
+      "title": "A failed or overtaken navigation (390×844)",
+      "reference": null,
+      "note": "Every navigation reads the reader's bookmarks (the account row counts them), so when the test answers wirewalk.bookmarks.list with HTTP 500 every page fails. After each navigation the address, the highlighted navigation item, the header and the list must name the same place, whether its reads succeed, fail or are overtaken by a later click; a late answer for a place the reader has left, a success or a failure, must change nothing. Late failures carry their own message, so a late failure shown by mistake would be seen. The same steps run at 1360×900 (S6) and at 390×844 (M3), each in a new tab.",
+      "steps": [
+        {
+          "n": 1,
+          "action": "Open Home in a new tab.",
+          "expected": "Home, highlighted, with its posts.",
+          "observed": "#/feed: \"Home\" highlighted, header Home, 20 posts; status \"Up to date as of Oct 10, 2026, 9:10 PM PDT.\"",
+          "screenshot": "m3-01.jpg",
+          "url_route": "#/feed"
+        },
+        {
+          "n": 2,
+          "action": "Wirewalk cannot read the bookmarks: the test answers every wirewalk.bookmarks.list with HTTP 500. Click \"Bookmarks\".",
+          "expected": "Bookmarks is highlighted and titled; \"Wirewalk did not answer\" with Retry in place of its list.",
+          "observed": "#/bookmarks: \"Bookmarks\" highlighted, header Bookmarks, 1 \"Wirewalk did not answer\" panel (\"Injected failure: Wirewalk could not read the bookmarks.\"); status \"Injected failure: Wirewalk could not read the bookmarks.\"",
+          "screenshot": "m3-02.jpg",
+          "url_route": "#/bookmarks"
+        },
+        {
+          "n": 3,
+          "action": "The outage goes on. Click \"Home\".",
+          "expected": "Home is highlighted and titled, with its own failure in place of the list; nothing of Bookmarks stays.",
+          "observed": "#/feed: \"Home\" highlighted, header Home, 1 \"Wirewalk did not answer\" panel (\"Injected failure: Wirewalk could not read the bookmarks.\"); status \"Injected failure: Wirewalk could not read the bookmarks.\"",
+          "screenshot": "m3-03.jpg",
+          "url_route": "#/feed"
+        },
+        {
+          "n": 4,
+          "action": "Click the browser's Back button.",
+          "expected": "Bookmarks again, highlighted and titled, with its failure.",
+          "observed": "#/bookmarks: \"Bookmarks\" highlighted, header Bookmarks, 1 \"Wirewalk did not answer\" panel (\"Injected failure: Wirewalk could not read the bookmarks.\"); status \"Injected failure: Wirewalk could not read the bookmarks.\"",
+          "screenshot": null,
+          "url_route": "#/bookmarks"
+        },
+        {
+          "n": 5,
+          "action": "Wirewalk answers again. Click \"Home\".",
+          "expected": "Home with its posts, no failure.",
+          "observed": "#/feed: \"Home\" highlighted, header Home, 20 posts; status \"Up to date as of Oct 10, 2026, 9:10 PM PDT.\"",
+          "screenshot": null,
+          "url_route": "#/feed"
+        },
+        {
+          "n": 6,
+          "action": "Click \"Bookmarks\": the test holds its read and fails it after 2.5 s. Before that, click \"Home\": the outage begins, and the test holds Home's bookmarks read for 0.8 s before failing it.",
+          "expected": "While Home reads, Home is already highlighted and titled, with a loading note: the navigation follows the click at once.",
+          "observed": "#/feed: \"Home\" highlighted, header Home, Loading…; status \"Up to date as of Oct 10, 2026, 9:10 PM PDT.\"",
+          "screenshot": "m3-06.jpg",
+          "url_route": "#/feed"
+        },
+        {
+          "n": 7,
+          "action": "Wait until Home's read fails and, later, the Bookmarks read fails too.",
+          "expected": "Home, highlighted, with its own failure; the late Bookmarks failure changes nothing.",
+          "observed": "#/feed: \"Home\" highlighted, header Home, 1 \"Wirewalk did not answer\" panel (\"Injected failure: Wirewalk could not read the bookmarks.\"); status \"Injected failure: Wirewalk could not read the bookmarks.\"",
+          "screenshot": "m3-07.jpg",
+          "url_route": "#/feed"
+        },
+        {
+          "n": 8,
+          "action": "Wirewalk answers again. Click \"Retry\".",
+          "expected": "Home with its posts.",
+          "observed": "#/feed: \"Home\" highlighted, header Home, 20 posts; status \"Up to date as of Oct 10, 2026, 9:10 PM PDT.\"",
+          "screenshot": null,
+          "url_route": "#/feed"
+        },
+        {
+          "n": 9,
+          "action": "Click \"Bookmarks\": the test holds its read and fails it after 2.5 s. Meanwhile click \"Search\", which Wirewalk answers; wait for the late failure.",
+          "expected": "Search, highlighted, with its search box; the late Bookmarks failure changes nothing: no message, no panel.",
+          "observed": "#/search: \"Search\" highlighted, header the search box, 0 posts; status \"Up to date as of Oct 10, 2026, 9:10 PM PDT.\"",
+          "screenshot": "m3-09.jpg",
+          "url_route": "#/search"
+        },
+        {
+          "n": 10,
+          "action": "Open \"Bookmarks\". Click \"Home\": the test holds Home's 20 posts for 2 s. Meanwhile the outage begins and the reader clicks \"Search\".",
+          "expected": "Search, highlighted, with its own failure in place of its list.",
+          "observed": "#/search: \"Search\" highlighted, header the search box, 1 \"Wirewalk did not answer\" panel (\"Injected failure: Wirewalk could not read the bookmarks.\"); status \"Injected failure: Wirewalk could not read the bookmarks.\"",
+          "screenshot": "m3-10.jpg",
+          "url_route": "#/search"
+        },
+        {
+          "n": 11,
+          "action": "Wait for Home's late posts.",
+          "expected": "Nothing changes: Search stays, highlighted, with its failure; Home's posts are not drawn.",
+          "observed": "#/search: \"Search\" highlighted, header the search box, 1 \"Wirewalk did not answer\" panel (\"Injected failure: Wirewalk could not read the bookmarks.\"); status \"Injected failure: Wirewalk could not read the bookmarks.\"",
+          "screenshot": "m3-11.jpg",
+          "url_route": "#/search"
+        },
+        {
+          "n": 12,
+          "action": "Wirewalk answers again. Click \"Home\".",
+          "expected": "Home with its posts.",
+          "observed": "#/feed: \"Home\" highlighted, header Home, 20 posts; status \"Up to date as of Oct 10, 2026, 9:10 PM PDT.\"",
+          "screenshot": null,
+          "url_route": "#/feed"
         }
       ]
     }
@@ -1002,7 +1408,7 @@
     },
     {
       "run": "browser-wirewalk-a",
-      "route": "#/post/p05",
+      "route": "#/bookmarks",
       "type": "error",
       "text": "Failed to load resource: the server responded with a status of 400 (Bad Request)",
       "expected": true
@@ -1010,6 +1416,27 @@
     {
       "run": "browser-wirewalk-a",
       "route": "#/post/p05",
+      "type": "error",
+      "text": "Failed to load resource: the server responded with a status of 400 (Bad Request)",
+      "expected": true
+    },
+    {
+      "run": "browser-wirewalk-a",
+      "route": "#/bookmarks",
+      "type": "error",
+      "text": "Failed to load resource: the server responded with a status of 400 (Bad Request)",
+      "expected": true
+    },
+    {
+      "run": "browser-wirewalk-a",
+      "route": "#/post/p05",
+      "type": "error",
+      "text": "Failed to load resource: the server responded with a status of 400 (Bad Request)",
+      "expected": true
+    },
+    {
+      "run": "browser-wirewalk-a",
+      "route": "#/bookmarks",
       "type": "error",
       "text": "Failed to load resource: the server responded with a status of 400 (Bad Request)",
       "expected": true
@@ -1047,6 +1474,104 @@
       "route": "#/feed",
       "type": "error",
       "text": "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+      "expected": true
+    },
+    {
+      "run": "browser-wirewalk-a",
+      "route": "#/bookmarks",
+      "type": "error",
+      "text": "Failed to load resource: the server responded with a status of 500 (Internal Server Error)",
+      "expected": true
+    },
+    {
+      "run": "browser-wirewalk-a",
+      "route": "#/feed",
+      "type": "error",
+      "text": "Failed to load resource: the server responded with a status of 500 (Internal Server Error)",
+      "expected": true
+    },
+    {
+      "run": "browser-wirewalk-a",
+      "route": "#/bookmarks",
+      "type": "error",
+      "text": "Failed to load resource: the server responded with a status of 500 (Internal Server Error)",
+      "expected": true
+    },
+    {
+      "run": "browser-wirewalk-a",
+      "route": "#/feed",
+      "type": "error",
+      "text": "Failed to load resource: the server responded with a status of 500 (Internal Server Error)",
+      "expected": true
+    },
+    {
+      "run": "browser-wirewalk-a",
+      "route": "#/feed",
+      "type": "error",
+      "text": "Failed to load resource: the server responded with a status of 500 (Internal Server Error)",
+      "expected": true
+    },
+    {
+      "run": "browser-wirewalk-a",
+      "route": "#/search",
+      "type": "error",
+      "text": "Failed to load resource: the server responded with a status of 500 (Internal Server Error)",
+      "expected": true
+    },
+    {
+      "run": "browser-wirewalk-a",
+      "route": "#/search",
+      "type": "error",
+      "text": "Failed to load resource: the server responded with a status of 500 (Internal Server Error)",
+      "expected": true
+    },
+    {
+      "run": "browser-wirewalk-a",
+      "route": "#/bookmarks",
+      "type": "error",
+      "text": "Failed to load resource: the server responded with a status of 500 (Internal Server Error)",
+      "expected": true
+    },
+    {
+      "run": "browser-wirewalk-a",
+      "route": "#/feed",
+      "type": "error",
+      "text": "Failed to load resource: the server responded with a status of 500 (Internal Server Error)",
+      "expected": true
+    },
+    {
+      "run": "browser-wirewalk-a",
+      "route": "#/bookmarks",
+      "type": "error",
+      "text": "Failed to load resource: the server responded with a status of 500 (Internal Server Error)",
+      "expected": true
+    },
+    {
+      "run": "browser-wirewalk-a",
+      "route": "#/feed",
+      "type": "error",
+      "text": "Failed to load resource: the server responded with a status of 500 (Internal Server Error)",
+      "expected": true
+    },
+    {
+      "run": "browser-wirewalk-a",
+      "route": "#/feed",
+      "type": "error",
+      "text": "Failed to load resource: the server responded with a status of 500 (Internal Server Error)",
+      "expected": true
+    },
+    {
+      "run": "browser-wirewalk-a",
+      "route": "#/search",
+      "type": "error",
+      "text": "Failed to load resource: the server responded with a status of 500 (Internal Server Error)",
+      "expected": true
+    },
+    {
+      "run": "browser-wirewalk-a",
+      "route": "#/search",
+      "type": "error",
+      "text": "Failed to load resource: the server responded with a status of 500 (Internal Server Error)",
       "expected": true
     }
   ],
@@ -1112,7 +1637,7 @@
     },
     {
       "run": "browser-wirewalk-a",
-      "route": "#/post/p05",
+      "route": "#/bookmarks",
       "sequence": "s2",
       "step": 5,
       "method": "POST",
@@ -1125,6 +1650,42 @@
     {
       "run": "browser-wirewalk-a",
       "route": "#/post/p05",
+      "sequence": "s2",
+      "step": 5,
+      "method": "POST",
+      "path": "/api/call",
+      "failure": "HTTP 400",
+      "call": "{\"name\":\"wirewalk.feed.list\",\"arguments\":{\"limit\":1}}",
+      "expected": "caused on purpose by this step",
+      "body": "{\"error\":\"MCP request timed out: tools/call\"}"
+    },
+    {
+      "run": "browser-wirewalk-a",
+      "route": "#/bookmarks",
+      "sequence": "s2",
+      "step": 5,
+      "method": "POST",
+      "path": "/api/call",
+      "failure": "HTTP 400",
+      "call": "{\"name\":\"wirewalk.feed.list\",\"arguments\":{\"limit\":1}}",
+      "expected": "caused on purpose by this step",
+      "body": "{\"error\":\"MCP request timed out: tools/call\"}"
+    },
+    {
+      "run": "browser-wirewalk-a",
+      "route": "#/post/p05",
+      "sequence": "s2",
+      "step": 5,
+      "method": "POST",
+      "path": "/api/call",
+      "failure": "HTTP 400",
+      "call": "{\"name\":\"wirewalk.feed.list\",\"arguments\":{\"limit\":1}}",
+      "expected": "caused on purpose by this step",
+      "body": "{\"error\":\"MCP request timed out: tools/call\"}"
+    },
+    {
+      "run": "browser-wirewalk-a",
+      "route": "#/bookmarks",
       "sequence": "s2",
       "step": 5,
       "method": "POST",
@@ -1193,6 +1754,174 @@
       "call": "{\"name\":\"wirewalk.bookmarks.add\",\"arguments\":{\"id\":\"p18\",\"expected_version\":{\"epoch\":2,\"revision\":0},\"request_id\":\"forbidden\"}}",
       "expected": "caused on purpose by this step",
       "body": "{\"error\":\"Business operation not permitted\"}"
+    },
+    {
+      "run": "browser-wirewalk-a",
+      "route": "#/bookmarks",
+      "sequence": "s6",
+      "step": 2,
+      "method": "POST",
+      "path": "/api/call",
+      "failure": "HTTP 500",
+      "call": "{\"name\":\"wirewalk.bookmarks.list\",\"arguments\":{}}",
+      "expected": "caused on purpose by this step",
+      "body": "{\"error\":\"Injected failure: Wirewalk could not read the bookmarks.\"}"
+    },
+    {
+      "run": "browser-wirewalk-a",
+      "route": "#/feed",
+      "sequence": "s6",
+      "step": 3,
+      "method": "POST",
+      "path": "/api/call",
+      "failure": "HTTP 500",
+      "call": "{\"name\":\"wirewalk.bookmarks.list\",\"arguments\":{}}",
+      "expected": "caused on purpose by this step",
+      "body": "{\"error\":\"Injected failure: Wirewalk could not read the bookmarks.\"}"
+    },
+    {
+      "run": "browser-wirewalk-a",
+      "route": "#/bookmarks",
+      "sequence": "s6",
+      "step": 4,
+      "method": "POST",
+      "path": "/api/call",
+      "failure": "HTTP 500",
+      "call": "{\"name\":\"wirewalk.bookmarks.list\",\"arguments\":{}}",
+      "expected": "caused on purpose by this step",
+      "body": "{\"error\":\"Injected failure: Wirewalk could not read the bookmarks.\"}"
+    },
+    {
+      "run": "browser-wirewalk-a",
+      "route": "#/feed",
+      "sequence": "s6",
+      "step": 7,
+      "method": "POST",
+      "path": "/api/call",
+      "failure": "HTTP 500",
+      "call": "{\"name\":\"wirewalk.bookmarks.list\",\"arguments\":{}}",
+      "expected": "caused on purpose by this step",
+      "body": "{\"error\":\"Injected failure: Wirewalk could not read the bookmarks.\"}"
+    },
+    {
+      "run": "browser-wirewalk-a",
+      "route": "#/feed",
+      "sequence": "s6",
+      "step": 7,
+      "method": "POST",
+      "path": "/api/call",
+      "failure": "HTTP 500",
+      "call": "{\"name\":\"wirewalk.bookmarks.list\",\"arguments\":{}}",
+      "expected": "caused on purpose by this step",
+      "body": "{\"error\":\"Injected late failure: the bookmarks read of a place the reader left.\"}"
+    },
+    {
+      "run": "browser-wirewalk-a",
+      "route": "#/search",
+      "sequence": "s6",
+      "step": 9,
+      "method": "POST",
+      "path": "/api/call",
+      "failure": "HTTP 500",
+      "call": "{\"name\":\"wirewalk.bookmarks.list\",\"arguments\":{}}",
+      "expected": "caused on purpose by this step",
+      "body": "{\"error\":\"Injected late failure: the bookmarks read of a place the reader left.\"}"
+    },
+    {
+      "run": "browser-wirewalk-a",
+      "route": "#/search",
+      "sequence": "s6",
+      "step": 10,
+      "method": "POST",
+      "path": "/api/call",
+      "failure": "HTTP 500",
+      "call": "{\"name\":\"wirewalk.bookmarks.list\",\"arguments\":{}}",
+      "expected": "caused on purpose by this step",
+      "body": "{\"error\":\"Injected failure: Wirewalk could not read the bookmarks.\"}"
+    },
+    {
+      "run": "browser-wirewalk-a",
+      "route": "#/bookmarks",
+      "sequence": "m3",
+      "step": 2,
+      "method": "POST",
+      "path": "/api/call",
+      "failure": "HTTP 500",
+      "call": "{\"name\":\"wirewalk.bookmarks.list\",\"arguments\":{}}",
+      "expected": "caused on purpose by this step",
+      "body": "{\"error\":\"Injected failure: Wirewalk could not read the bookmarks.\"}"
+    },
+    {
+      "run": "browser-wirewalk-a",
+      "route": "#/feed",
+      "sequence": "m3",
+      "step": 3,
+      "method": "POST",
+      "path": "/api/call",
+      "failure": "HTTP 500",
+      "call": "{\"name\":\"wirewalk.bookmarks.list\",\"arguments\":{}}",
+      "expected": "caused on purpose by this step",
+      "body": "{\"error\":\"Injected failure: Wirewalk could not read the bookmarks.\"}"
+    },
+    {
+      "run": "browser-wirewalk-a",
+      "route": "#/bookmarks",
+      "sequence": "m3",
+      "step": 4,
+      "method": "POST",
+      "path": "/api/call",
+      "failure": "HTTP 500",
+      "call": "{\"name\":\"wirewalk.bookmarks.list\",\"arguments\":{}}",
+      "expected": "caused on purpose by this step",
+      "body": "{\"error\":\"Injected failure: Wirewalk could not read the bookmarks.\"}"
+    },
+    {
+      "run": "browser-wirewalk-a",
+      "route": "#/feed",
+      "sequence": "m3",
+      "step": 7,
+      "method": "POST",
+      "path": "/api/call",
+      "failure": "HTTP 500",
+      "call": "{\"name\":\"wirewalk.bookmarks.list\",\"arguments\":{}}",
+      "expected": "caused on purpose by this step",
+      "body": "{\"error\":\"Injected failure: Wirewalk could not read the bookmarks.\"}"
+    },
+    {
+      "run": "browser-wirewalk-a",
+      "route": "#/feed",
+      "sequence": "m3",
+      "step": 7,
+      "method": "POST",
+      "path": "/api/call",
+      "failure": "HTTP 500",
+      "call": "{\"name\":\"wirewalk.bookmarks.list\",\"arguments\":{}}",
+      "expected": "caused on purpose by this step",
+      "body": "{\"error\":\"Injected late failure: the bookmarks read of a place the reader left.\"}"
+    },
+    {
+      "run": "browser-wirewalk-a",
+      "route": "#/search",
+      "sequence": "m3",
+      "step": 9,
+      "method": "POST",
+      "path": "/api/call",
+      "failure": "HTTP 500",
+      "call": "{\"name\":\"wirewalk.bookmarks.list\",\"arguments\":{}}",
+      "expected": "caused on purpose by this step",
+      "body": "{\"error\":\"Injected late failure: the bookmarks read of a place the reader left.\"}"
+    },
+    {
+      "run": "browser-wirewalk-a",
+      "route": "#/search",
+      "sequence": "m3",
+      "step": 10,
+      "method": "POST",
+      "path": "/api/call",
+      "failure": "HTTP 500",
+      "call": "{\"name\":\"wirewalk.bookmarks.list\",\"arguments\":{}}",
+      "expected": "caused on purpose by this step",
+      "body": "{\"error\":\"Injected failure: Wirewalk could not read the bookmarks.\"}"
     }
   ],
   "expected_failures": [
@@ -1253,22 +1982,54 @@
       "cause": "a bookmark sent directly to the Host, outside the run's policy",
       "message": "Business operation not permitted (the page itself shows: Read-only access: this account can read Wirewalk but cannot add or remove bookmarks.)",
       "recovery": "nothing changes, and the page offers no bookmark control in this run"
+    },
+    {
+      "sequence": "s6",
+      "step": 2,
+      "failure": "HTTP 500 on wirewalk.bookmarks.list (an outage)",
+      "cause": "the test answered every bookmarks read with HTTP 500",
+      "message": "Injected failure: Wirewalk could not read the bookmarks.",
+      "recovery": "the page names the place it failed to show and offers Retry; steps 3 and 4 navigate during the outage, step 5 recovers"
+    },
+    {
+      "sequence": "s6",
+      "step": 7,
+      "failure": "HTTP 500 on a late wirewalk.bookmarks.list for a place the reader had left",
+      "cause": "the test held a Bookmarks read and failed it after the reader clicked Home",
+      "message": "Injected failure: Wirewalk could not read the bookmarks.",
+      "recovery": "the late failure is dropped: the page stays on Home with Home's own failure; the next step clicks Retry"
+    },
+    {
+      "sequence": "m3",
+      "step": 2,
+      "failure": "HTTP 500 on wirewalk.bookmarks.list (an outage)",
+      "cause": "the test answered every bookmarks read with HTTP 500",
+      "message": "Injected failure: Wirewalk could not read the bookmarks.",
+      "recovery": "the page names the place it failed to show and offers Retry; steps 3 and 4 navigate during the outage, step 5 recovers"
+    },
+    {
+      "sequence": "m3",
+      "step": 7,
+      "failure": "HTTP 500 on a late wirewalk.bookmarks.list for a place the reader had left",
+      "cause": "the test held a Bookmarks read and failed it after the reader clicked Home",
+      "message": "Injected failure: Wirewalk could not read the bookmarks.",
+      "recovery": "the late failure is dropped: the page stays on Home with Home's own failure; the next step clicks Retry"
     }
   ],
   "test_call_retries": [],
   "account_time_zone": "America/Los_Angeles",
   "visible_scan": {
-    "states": 79,
+    "states": 115,
     "ids_watched": 1876,
-    "times_seen": 5151,
-    "targets_seen": 13773,
+    "times_seen": 6541,
+    "targets_seen": 17938,
     "hits": []
   },
   "passed": true,
   "control_sweep": [
     {
       "route": "#/feed",
-      "visible": 123,
+      "visible": 124,
       "unknown": [],
       "operated": [
         {
@@ -1420,11 +2181,11 @@
           "responded": true
         },
         {
-          "control": "search box (ww-search side)",
+          "control": "link #/credits",
           "responded": true
         },
         {
-          "control": "link #/credits",
+          "control": "search box (ww-search side)",
           "responded": true
         },
         {
@@ -1443,7 +2204,7 @@
     },
     {
       "route": "#/feed//p10",
-      "visible": 28,
+      "visible": 29,
       "unknown": [],
       "operated": [
         {
@@ -1503,18 +2264,18 @@
           "responded": true
         },
         {
-          "control": "search box (ww-search side)",
+          "control": "link #/credits",
           "responded": true
         },
         {
-          "control": "link #/credits",
+          "control": "search box (ww-search side)",
           "responded": true
         }
       ]
     },
     {
       "route": "#/post/p05",
-      "visible": 34,
+      "visible": 35,
       "unknown": [],
       "operated": [
         {
@@ -1598,18 +2359,18 @@
           "responded": true
         },
         {
-          "control": "search box (ww-search side)",
+          "control": "link #/credits",
           "responded": true
         },
         {
-          "control": "link #/credits",
+          "control": "search box (ww-search side)",
           "responded": true
         }
       ]
     },
     {
       "route": "#/post/p09",
-      "visible": 18,
+      "visible": 19,
       "unknown": [],
       "operated": [
         {
@@ -1665,18 +2426,18 @@
           "responded": true
         },
         {
-          "control": "search box (ww-search side)",
+          "control": "link #/credits",
           "responded": true
         },
         {
-          "control": "link #/credits",
+          "control": "search box (ww-search side)",
           "responded": true
         }
       ]
     },
     {
       "route": "#/account/tessa-lu",
-      "visible": 115,
+      "visible": 116,
       "unknown": [],
       "operated": [
         {
@@ -1812,18 +2573,18 @@
           "responded": true
         },
         {
-          "control": "search box (ww-search side)",
+          "control": "link #/credits",
           "responded": true
         },
         {
-          "control": "link #/credits",
+          "control": "search box (ww-search side)",
           "responded": true
         }
       ]
     },
     {
       "route": "#/account/corvale-transit",
-      "visible": 127,
+      "visible": 128,
       "unknown": [],
       "operated": [
         {
@@ -1955,18 +2716,18 @@
           "responded": true
         },
         {
-          "control": "search box (ww-search side)",
+          "control": "link #/credits",
           "responded": true
         },
         {
-          "control": "link #/credits",
+          "control": "search box (ww-search side)",
           "responded": true
         }
       ]
     },
     {
       "route": "#/search/q%3DQuillfeather",
-      "visible": 119,
+      "visible": 120,
       "unknown": [],
       "operated": [
         {
@@ -2137,7 +2898,7 @@
     },
     {
       "route": "#/search/author%3Dtessa-lu%26kind%3Dreply",
-      "visible": 79,
+      "visible": 80,
       "unknown": [],
       "operated": [
         {
@@ -2268,7 +3029,7 @@
     },
     {
       "route": "#/bookmarks",
-      "visible": 700,
+      "visible": 701,
       "unknown": [],
       "operated": [
         {
@@ -2836,18 +3597,18 @@
           "responded": true
         },
         {
-          "control": "search box (ww-search side)",
+          "control": "link #/credits",
           "responded": true
         },
         {
-          "control": "link #/credits",
+          "control": "search box (ww-search side)",
           "responded": true
         }
       ]
     },
     {
       "route": "#/credits",
-      "visible": 361,
+      "visible": 362,
       "unknown": [],
       "operated": [
         {
@@ -2875,15 +3636,15 @@
           "responded": true
         },
         {
-          "control": "search box (ww-search side)",
+          "control": "link #/credits",
           "responded": true
         },
         {
-          "control": "link #/credits",
+          "control": "search box (ww-search side)",
           "responded": true
         }
       ]
     }
   ],
-  "finished_at": "2026-12-05T17:55:35.205Z"
+  "finished_at": "2026-12-14T03:36:08.194Z"
 }

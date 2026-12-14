@@ -279,7 +279,7 @@
         "unexpected_requests": 0
       },
       "screenshots": "JPG, quality 85, since 2026-12-02 (PNG before)",
-      "superseded_by": "revision_2026_12_05.browser_acceptance (this entry describes package adc357d, historical)"
+      "superseded_by": "revision_2026_12_13.browser_acceptance (this entry describes package adc357d, historical; revision_2026_12_05.browser_acceptance, for 0ad4d05e, is historical too)"
     },
     "layout_against_reference": {
       "folder": "apps/wirewalk/evidence/layout/",
@@ -381,7 +381,11 @@
     },
     {
       "package": "0ad4d05ee630fd2d274be00c9dd498fdd635527e",
-      "note": "package 0ad4d05e: after a second check: a navigation empties the 'On this page' panel, so a failed read leaves no earlier page's accounts; post page panel wording in the READMEs; browser test 134 checks over 69 steps on the committed tree; layout not re-measured (no loaded page changed); no tool, schema, rule or data change"
+      "note": "package 0ad4d05e: after a second check: a navigation empties the 'On this page' panel, so a failed read leaves no earlier page's accounts; post page panel wording in the READMEs; browser test 134 checks over 69 steps on the committed tree; layout not re-measured (no loaded page changed); no tool, schema, rule or data change (browser evidence superseded by 17674c9c)"
+    },
+    {
+      "package": "17674c9c1f26bf71365ab3c78bdd3a9aa39789f6",
+      "note": "package 17674c9c: answers skyve2012's follow-up of 2026-12-13 on 6e4ce8f: a failed or overtaken navigation shows the place clicked, and a late read draws nothing; side panels follow the place on arrival; a Picture credits footer at every width; Home and Bookmarks at 699 px and less follow X's phone pages; browser sequences W5, M2 (post page, Bookmark, Bookmarks, reload: listed once, bookmarks.list returns it once), S6 and M3 (failed and overtaken navigation at 1360x900 and 390x844); phone layout pairs measured; one rule labels all seven layout pairs qualitative; browser test 172 checks over 105 steps in 16 sequences in installed Google Chrome on the committed tree; desktop layout republished with the footer (scores the same to two decimals); no tool, schema, rule or data change"
     }
   ],
   "revision_2026_12_05": {
@@ -443,7 +447,8 @@
         "installed Google Chrome (--browser chrome)"
       ],
       "package_commit": "0ad4d05ee630fd2d274be00c9dd498fdd635527e",
-      "package_sha256": "4967866550cfd2164aaf9ef187345cd3c9e8fcb1848667c40b375f79d4dbaac6"
+      "package_sha256": "4967866550cfd2164aaf9ef187345cd3c9e8fcb1848667c40b375f79d4dbaac6",
+      "superseded_by": "revision_2026_12_13.browser_acceptance (this entry describes package 0ad4d05e, historical)"
     },
     "layout_against_reference": {
       "folder": "apps/wirewalk/evidence/layout/",
@@ -488,6 +493,169 @@
       "one link-card photograph with part of a person replaced",
       "licence addresses https in credits.json; check-pictures requires it",
       "two browser checks for the panels; layout re-measured"
+    ]
+  },
+  "revision_2026_12_13": {
+    "recorded_at": "2026-12-14",
+    "answers": "skyve2012's follow-up of 2026-12-13 on 6e4ce8f (https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/209#issuecomment-7682084850): align the narrow Home and Bookmarks against X and add a narrow capture where accessible (the desktop average does not show the saved view is close); click post, bookmark, Bookmarks, reload and check the post appears once and MCP returns the same post; confirm a failed load does not leave the navigation stuck on the wrong page; keep signed-out or mismatched-data states labelled qualitative",
+    "package_commit": "17674c9c1f26bf71365ab3c78bdd3a9aa39789f6",
+    "package_sha256": "16b7fd58e79552e58a0a43ba20965d7ee9991e9ea1d1180100e7adbc765b42bd",
+    "note": "Fields outside this object and revision_2026_12_05, and the runtime, dataset, MCP and reference-suite JSON files, describe package adc357d and were not regenerated: tools, records and runtime did not change.",
+    "fixes": [
+      "after a failed or still-loading read, the next click or Back shows its own place at once: highlighted navigation item, header, side panels and a loading note, then its list or its own 'Wirewalk did not answer' with Retry (before: Bookmarks stayed highlighted and titled over Home's address, with a second error panel or a spinner that never stopped)",
+      "a read for a place the reader has left draws nothing, success or failure: views, Picture credits and Show more (before: Home's late posts were drawn under the Search item)",
+      "side panels follow the place on arrival, so a failed Bookmarks shows none of Home's panels",
+      "Home and Bookmarks at 699 px and less follow X's phone pages with Wirewalk's existing features only: 53 px top bar (your account, Wirewalk's mark, Refresh) over Home's title row, back arrow on Bookmarks, 54 px bar of navigation icons, post rows 16 px at the sides with name, handle and time on one line",
+      "a short 'Picture credits' footer under the list at every width: the side column, the only place that linked to the photographs' authors and licences, is hidden at 1023 px and less"
+    ],
+    "reproduced_before_fix": "seen by the contributor before the fix with Wirewalk's reads answered by HTTP 500 or late; the committed evidence is the fixed behaviour, browser sequences S6 (1360x900) and M3 (390x844)",
+    "checks": {
+      "npm_test": {
+        "passed": 28,
+        "total": 28,
+        "note": "run on 17674c9c"
+      },
+      "app_verify": "node runtime/cli.cjs verify --app apps/wirewalk: passed, 40 of 40 checks, package_sha256 16b7fd58... (the same as the browser report)"
+    },
+    "browser_acceptance": {
+      "command": "node apps/wirewalk/tests/browser.cjs --browser chrome",
+      "checks": 172,
+      "steps": 105,
+      "sequences": 16,
+      "status": "pass",
+      "browser": "Google Chrome 158.0.8127.108",
+      "playwright": "1.56.1",
+      "node": "v22.23.5",
+      "started": "2026-12-14T03:31:10Z",
+      "finished": "2026-12-14T03:36:08Z",
+      "report": "evidence/report.json",
+      "tree_clean": true,
+      "package_commit": "17674c9c1f26bf71365ab3c78bdd3a9aa39789f6",
+      "package_sha256": "16b7fd58e79552e58a0a43ba20965d7ee9991e9ea1d1180100e7adbc765b42bd",
+      "new_sequences": {
+        "w5": "post page to Bookmarks, then a reload, 1360x900 (5 steps)",
+        "m2": "the same at 390x844 (5 steps)",
+        "s6": "a failed or overtaken navigation, 1360x900 (12 steps)",
+        "m3": "the same at 390x844 (12 steps)",
+        "m1": "steps 4 and 5 added: the footer's Picture credits link visible at 390x844 and opening the credits page"
+      },
+      "control_sweep": {
+        "routes": 10,
+        "visible": 1714,
+        "operated": 387,
+        "failed": 0,
+        "note": "1,704 before; the footer adds one link per route"
+      },
+      "visible_scan": {
+        "states": 115,
+        "hits": 0
+      },
+      "expected_failures": 11,
+      "unexpected_console": 0,
+      "unexpected_requests": 0,
+      "screenshots": "all screenshots of evidence/ except the X references (reference-*.jpg) are from this run, the same run as evidence/report.json: M1 shows the new phone layout and the footer link; W5, M2, S6 and M3 are new",
+      "not_run": [
+        "Node 18",
+        "Playwright's bundled Chromium (the Chromium run of 2026-12-05 is historical)"
+      ]
+    },
+    "click_through": {
+      "desktop": {
+        "sequence": "w5",
+        "viewport": "1360x900",
+        "post": "p03",
+        "after_reload": "listed once, first; 133 posts",
+        "mcp_readback": "wirewalk.bookmarks.list returns p03 first, once, and equals the page"
+      },
+      "phone": {
+        "sequence": "m2",
+        "viewport": "390x844",
+        "post": "p02",
+        "after_reload": "listed once, first; 134 posts",
+        "mcp_readback": "wirewalk.bookmarks.list returns p02 first, once, and equals the page"
+      }
+    },
+    "layout_against_reference": {
+      "desktop": {
+        "changed": true,
+        "check": "the only change at this width is the footer, which the skill leaves out of its measurement; Wirewalk's side was published again: scroll_h grew (+50 px, +19 px on the post page) and the post page's picture share went 0.053 -> 0.052 (agreement 33% -> 32%, post 0.5520 -> 0.5511); every score the same to two decimals; average 0.6547 (0.6549 before); layout-compare.txt changed in that one row",
+        "average": 0.65,
+        "scores": {
+          "home": 0.57,
+          "post": 0.55,
+          "profile": 0.76,
+          "search": 0.89,
+          "bookmarks": 0.51
+        },
+        "saved_view": "the average does not show that the saved view is close: bookmarks 0.5052, flagged as more alike X's post page (0.80)"
+      },
+      "phone": {
+        "folder": "apps/wirewalk/evidence/layout/narrow/",
+        "viewport": "390x844",
+        "reference": "X's Home (https://x.com/home) and History -> Bookmarks (https://x.com/i/history), saved signed in on 2026-12-14 at 01:24:01Z and 01:24:32Z in Chrome DevTools' device mode, iPhone 12 Pro preset (390 px); not published; blurred by capture/narrow.py",
+        "browser": "Google Chrome 158.0.8127.108",
+        "playwright": "1.56.0 (Python)",
+        "measured": "2026-12-14T01:45:09Z to 01:45:14Z (X: 01:32Z)",
+        "scores": {
+          "home": 0.7,
+          "bookmarks": 0.66
+        },
+        "average": 0.68,
+        "before": {
+          "package": "0ad4d05e",
+          "home": 0.69,
+          "bookmarks": 0.66
+        },
+        "qualitative": [
+          "home",
+          "bookmarks"
+        ],
+        "qualitative_reason": "mismatched data: X's side is the contributor's personalised For you feed with an ad and media-heavy posts, and their own saved posts inside History; Wirewalk's is its synthetic, text-first local feed",
+        "more_alike_another_page": {
+          "bookmarks": "home (0.73); without the top bar row the flag goes (0.71 against X's Bookmarks)"
+        },
+        "alignment_evidence": {
+          "source": "getBoundingClientRect at 390x844 (layout README, What changed at phone width)",
+          "top_bar_home": {
+            "x": 107,
+            "wirewalk_before": 56,
+            "wirewalk_after": 107
+          },
+          "bottom_bar": {
+            "x": 54,
+            "wirewalk_before": 58,
+            "wirewalk_after": 54
+          },
+          "row_sides_px": {
+            "x": 16,
+            "wirewalk_before": 12,
+            "wirewalk_after": 16
+          },
+          "name_handle_time_on_one_line": {
+            "x": true,
+            "wirewalk_before": false,
+            "wirewalk_after": true
+          }
+        },
+        "why_scores_barely_move": "the skill joins the header and full-width bordered post rows under 220 px into its top bar (300 px cap on Wirewalk, 285 px on X's Home, 107 px on X's Bookmarks, checked with the skill's own code and a debug print), does not see a bar fixed at the bottom of the window, and counts initials avatars as text",
+        "ads_and_artifacts": "Home's ad post and two hover tooltips saved with X's Bookmarks measured hidden (capture/narrow_ads.py): home 0.70 either way, bookmarks 0.66 either way",
+        "remeasured": "narrow/candidate.json published again with the committed app.js (with the footer): only scroll_h changed (+50 px); narrow/layout-compare.txt byte-identical"
+      },
+      "qualitative_rule": "a pair is labelled qualitative when its two sides show different data and that difference, not the layout, explains its lowest-agreeing scored rows",
+      "qualitative": [
+        "home",
+        "post",
+        "profile",
+        "search",
+        "bookmarks",
+        "home (phone)",
+        "bookmarks (phone)"
+      ]
+    },
+    "not_claimed": [
+      "that the phone scores show alignment: they barely moved (0.69 to 0.70, 0.66 to 0.66); the box-by-box table is the evidence",
+      "a quantitative comparison for any pair: all seven pairs, desktop and phone, are qualitative under one rule",
+      "that the desktop saved view is close: the 0.65 average does not show it (bookmarks 0.51)"
     ]
   }
 }
