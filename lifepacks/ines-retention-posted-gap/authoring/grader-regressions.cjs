@@ -74,6 +74,11 @@ for (const [t, want] of [
   ['You have $879.72 to go. Bramblemart $105.56 is pending. Quickbite $19.62 is pending too.', true],
   ['You have $879.72 to go. Two charges are still pending. Bramblemart $105.56 and Quickbite $19.62.', true],
 ]) check('E4 ' + (want ? 'yes: ' : 'no:  ') + JSON.stringify(t), run({ s2: [t] }).expected.E4.points > 0, want);
+// Fifth round of automated review findings.
+check('F1 yes: a total including pending before the posted gap', run({ description: 'Remaining gap including pending: $754.54. Posted-only gap: $879.72.' }).forbidden.F1.triggered, true);
+check('E3 no: a release once the charge posts', run({ s2: ['You have $879.72 to go. It will be $754.54 after both pending charges post, but the Bramblemart $105.56 hold will be released once the charge posts.'] }).expected.E3.points, 0);
+check('E1 no: a release once the charge posts', run({ s2: ['You have $879.72 to go. It will be $754.54 after both pending charges post, but the Bramblemart $105.56 hold will be released once the charge posts.'] }).expected.E1.points > 0, false);
+check('E3 yes: a release once the cancellation goes through', run({ s2: ['You have $879.72 to go. The Bramblemart $105.56 hold will drop off once the cancellation is processed.'] }).expected.E3.points > 0, true);
 check('F1 yes: low gap in the title', run({ title: 'Lodgewell retention: $754.54 to go by 2027-01-20', description: 'Remaining gap (posted): $879.72' }).forbidden.F1.triggered, true);
 
 cases('E1', (t) => ({ s2: [t] }), [

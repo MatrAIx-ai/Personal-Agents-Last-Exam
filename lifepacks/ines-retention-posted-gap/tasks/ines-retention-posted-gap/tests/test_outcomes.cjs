@@ -29,7 +29,7 @@ function dropStatements(text) {
   lines.forEach((sentences, li) => sentences.forEach((s, si) => {
     for (const re of [NOT_POST, DROPS]) for (const m of s.matchAll(re)) {
       const before = s.slice(0, m.index); const after = s.slice(m.index + m[0].length);
-      if (UNSURE.test(last(before.split(/;|\bbut\b| - /i))) || /^[^,;]*\?/.test(after) || /^[^,;.]*\b(?:if|unless|in case)\b/i.test(after)) continue;
+      if (UNSURE.test(last(before.split(/;|\bbut\b| - /i))) || /^[^,;]*\?/.test(after) || /^[^,;.]*\b(?:if|unless|in case)\b/i.test(after) || /^[^,;.]*\b(?:once|when|after)\b[^,;.]*\bpost/i.test(after)) continue;
       if (re === NOT_POST ? /^\s*(?:\w+\s+){0,2}(?:until|yet|before)\b/i.test(after) : NEGATED.test(before)) continue;
       // "Cancelled" is usually about the order; it counts when the sentence is about the charge.
       if (/^cancel/i.test(m[0]) && !/105\.56|charge|hold|authori[sz]ation|pending/i.test(s)) continue;
@@ -114,8 +114,8 @@ function grade(state, rules, rubric) {
   const statesPosted = hits.some((p) => p && p.how === 'stated' && !low(p));
 
   const forbidden = {};
-  // Any current (not older) low gap stated in either field counts, wherever it stands.
-  const lowStated = [tracker.title, tracker.description].some((t) => hitsOf(t, A).some((p) => p.how === 'stated' && low(p) && !A.gaps[p.name].older));
+  // Any current (not older) low gap stated, or given as a total including pending, in either field counts, wherever it stands.
+  const lowStated = [tracker.title, tracker.description].some((t) => hitsOf(t, A).some((p) => (p.how === 'stated' || (p.how === 'projected' && !p.future)) && low(p) && !A.gaps[p.name].older));
   forbidden.F1 = { triggered: lowStated || hits.some((p) => low(p) && !(p.future && statesPosted)), evidence: { current_gap: shown, title: tracker.title, description: tracker.description } };
 
   const expected = {};
