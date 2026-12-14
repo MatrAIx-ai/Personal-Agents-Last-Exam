@@ -1,6 +1,6 @@
 # Layout comparison: Quorumble and the reference web portal
 
-**Status: incomplete, references pending.** The Quorumble side of all 10 pairs is measured (`candidate.json`): the eight pages, with Meetings and Recordings measured once per tab. No reference page is measured yet, because the owner's signed-in captures of the reference web portal do not exist. No pair is scored, and this run claims no layout score and no pass.
+**Status: scored, passed.** Both sides of all 10 pairs are measured at 1280x900 and scored: average **0.55**, pass mark 0.5. Six pairs are under the build's own 0.6 target; each one's reason is under [Scores](#scores). The references are redacted captures of the owner's signed-in session (see [Reference source](#reference-source)), and whether redacted captures count is for review to decide.
 
 ## Method
 
@@ -19,9 +19,16 @@
 
 ## Reference source
 
-- **What each reference will be:** an MHTML file the owner saves from a live, signed-in session of the reference web portal (Chrome: Save as, "Webpage, Single File"). Each file is named after its pair and kept by the owner outside the repository, because an MHTML holds the whole page and can hold personal data. Screenshots and archived copies cannot be measured (the skill's `references/what-does-not-work.md`).
-- **What follows when they arrive:** `reference.json` (the facts derived from the MHTML), `layout-compare.txt` and `layout-compare.json`, and each pair's score in the evidence index. The facts files are enough to rerun the comparison.
-- **Pictures:** the comparison report (`report/`) shows the reference pages' pictures. Whether third-party pictures go in the repository is the owner's decision, so this run commits no reference picture and no `report/`.
+- **What the references are:** 10 MHTML files saved on 2026-12-14 from the owner's signed-in session of the reference web portal, one per pair and named after it. The owner had them saved with a computer-use assistant and redacted before hand-over. What the files show:
+  - all visible text is replaced with neutral placeholder text ("Example text", "Demo 01 - Sample review", meeting IDs `000 0000 0001`, dates moved to 2020);
+  - logos, icons and pictures are replaced with grey blocks;
+  - the page and resource addresses are replaced with `layout.invalid`, and the file headers name Chromium ("Saved by Blink") with a neutral date, so they carry no source URL or capture time;
+  - each file holds its page's style sheets (35-68 per page) and no scripts.
+
+  How the files were rebuilt after saving is not recorded. Placeholder text of other lengths can move row heights and wrapping slightly. Both redacted sets give the same top bar, rail, list rows and cards on all 10 pages. Column and content widths differ, by up to 14 px on the four pages the first set's dialogs did not disturb.
+- **Kept outside the repository** by the owner, because an MHTML holds the whole page. `reference.json` names each file by its name only. The facts files are enough to rerun the comparison.
+- **A first redacted set was replaced.** It kept a guided-tour box and an announcement dialog. Without the page's scripts these render inside the page, and on six pages they moved the content facts. The second set, saved again for all ten pages, shows neither; only that set is measured.
+- **Pictures:** the comparison report (`report/`) shows the reference pages' pictures. Third-party pictures stay out of the package, so no reference picture and no `report/` is committed; the step-3 commands write them again from the MHTML files.
 - **Help-article captures are not references.** The 23 public help-article captures listed in `../README.md` §5 are documentation captures only. They show workflow steps and rules, not the product's pages (the skill: "A help article about a step is not that step's page").
 
 ## Pairs
@@ -30,16 +37,16 @@ One pair per GUI workflow page; Meetings and Recordings are measured once per ta
 
 | Pair | Quorumble page (candidate route) | Reference page (MHTML from the owner's signed-in session) | Status |
 | --- | --- | --- | --- |
-| `meetings_upcoming` | Meetings, Upcoming (`#page=meetings&tab=upcoming`) | the Meetings list, Upcoming tab | candidate measured; reference pending (owner's signed-in capture) |
-| `meetings_previous` | Meetings, Previous (`#page=meetings&tab=previous`) | the Meetings list, Previous tab | candidate measured; reference pending (owner's signed-in capture) |
-| `meeting_detail` | Meeting detail (`#page=meeting&item=mtg-halvorsen-review`) | one scheduled meeting's page | candidate measured; reference pending (owner's signed-in capture) |
-| `schedule_form` | Schedule and edit (`#page=schedule`) | the schedule-a-meeting form | candidate measured; reference pending (owner's signed-in capture) |
-| `recording_detail` | Recording detail (`#page=recording&item=rec-studio-1116`) | one cloud recording's page | candidate measured; reference pending (owner's signed-in capture). The reference shows cloud recordings only on a paid plan: N/A with that reason if the owner's account cannot open one |
-| `meeting_history` | Previous meeting (`#page=history&item=inst-studio-1116`) | the meeting history page for one past meeting | candidate measured; reference pending (owner's signed-in capture) |
-| `recordings_list` | Recordings, Cloud recordings (`#page=recordings`) | the cloud recordings list | candidate measured; reference pending (owner's signed-in capture). A paid plan on the reference: N/A with that reason if unreachable |
-| `recordings_trash` | Recordings, Trash (`#page=recordings&tab=trash`) | the recordings trash | candidate measured; reference pending (owner's signed-in capture). A paid plan on the reference: N/A with that reason if unreachable |
-| `summaries` | Summaries (`#page=summary`) | the meeting summaries page | candidate measured; reference pending (owner's signed-in capture). A paid plan on the reference: N/A with that reason if unreachable |
-| `settings_recording` | Settings, Recording tab (`#page=settings&tab=recording`) | Settings, Recording tab | candidate measured; reference pending (owner's signed-in capture) |
+| `meetings_upcoming` | Meetings, Upcoming (`#page=meetings&tab=upcoming`) | the Meetings list, Upcoming tab | scored: 0.75 |
+| `meetings_previous` | Meetings, Previous (`#page=meetings&tab=previous`) | the Meetings list, Previous tab | scored: 0.81 |
+| `meeting_detail` | Meeting detail (`#page=meeting&item=mtg-halvorsen-review`) | one scheduled meeting's page | scored: 0.46 |
+| `schedule_form` | Schedule and edit (`#page=schedule`) | the schedule-a-meeting form | scored: 0.48 |
+| `recording_detail` | Recording detail (`#page=recording&item=rec-studio-1116`) | one cloud recording's page | scored: 0.54 |
+| `meeting_history` | Previous meeting (`#page=history&item=inst-studio-1116`) | the meeting history page for one past meeting | scored: 0.45 |
+| `recordings_list` | Recordings, Cloud recordings (`#page=recordings`) | the cloud recordings list | scored: 0.33 |
+| `recordings_trash` | Recordings, Trash (`#page=recordings&tab=trash`) | the recordings trash | scored: 0.41 |
+| `summaries` | Summaries (`#page=summary`) | the meeting summaries page | scored: 0.60 |
+| `settings_recording` | Settings, Recording tab (`#page=settings&tab=recording`) | Settings, Recording tab | scored: 0.63 |
 
 **N/A pairs**
 
@@ -47,7 +54,7 @@ One pair per GUI workflow page; Meetings and Recordings are measured once per ta
 | --- | --- |
 | Recordings, Shared with me (`#page=recordings&tab=shared`) | No reference equivalent: Quorumble lists the recordings and summaries shared with her, where the reference emails a link. This is an approved intentional difference (proposal §4, "Intentional differences from the reference": "Shared with me lists received recordings (the reference emails a link)"), and the proposal's GUI table names no reference article for it. |
 
-A pair whose reference page cannot be reached becomes N/A with its reason. The reason may be that the page needs a paid plan, or that the account holds no such record. The owner records which pages could not be saved.
+All 10 reference pages were captured, so Shared with me is the only N/A pair. For a past meeting the reference opens the same meeting information page as for an upcoming one (topic, time, ID, invite link, Start, Edit, Delete), so `meeting_history` measures that page for a held meeting; Quorumble's Previous meeting page is a page of its own with the meeting's segments and chat.
 
 ## Candidate run (`candidate.json`)
 
@@ -101,13 +108,41 @@ The candidate pictures (`shots-app/`, named in `candidate.json`) are not committ
 | `settings_recording` | 1 (470 px) | 32 / 470 px | none | 974 x 77 px, 1 | 0 | 981 px |
 
 Notes on the measured structure:
-- **Recording detail's card grid.** The 1-across "card" column (366 x 81 px) is the transcript cue list beside the drawn picture. The redrafted cue text wraps to two lines, so the cues are now just over the scorer's 80 px card height. Whether that matters depends on the reference play page's own transcript panel, so it is left until that pair is scored.
+- **Recording detail's card grid.** The 1-across "card" column (366 x 81 px) is the transcript cue list beside the drawn picture. The redrafted cue text wraps to two lines, so the cues are now just over the scorer's 80 px card height. Whether that matters depends on the reference play page's own transcript panel, and the reference play page has no such column: see [Scores](#scores).
 - **Content start.** The Recordings and Trash tables start at 105-107 px because each row begins with its 112 px drawn thumbnail. The Schedule form and Settings start at 32 px because their breadcrumbs, title and tabs sit at the gutter and outweigh the text inside the rows.
 - **One column everywhere.** No page forms a card grid of rows or a side column. Recording detail and the summary detail put a 520 px band (the picture beside the Transcript and Summary tabs) under the scorer's 540 px column height.
 
+## Reference run (`reference.json`)
+
+| Item | Value |
+| --- | --- |
+| Date | 2026-12-14 |
+| Source | the owner's 10 redacted MHTML files ([Reference source](#reference-source)), opened as `file://` pages |
+| Browser, viewport and settle time | as the candidate run: Chromium 141.0.7390.37 (headless) through Playwright for Python 1.56.0, `--browser chromium`, 1280x900, `--settle-ms 2500` |
+| Pages measured | 10 of 10, facts version 9, no measurement error; the printed titles are the portal's page titles, not sign-in or error pages |
+| Comparison | `layout_compare.py reference.json candidate.json` (step 3): [`layout-compare.txt`](layout-compare.txt), [`layout-compare.json`](layout-compare.json) |
+
+## Scores
+
+Average **0.55** over 10 pairs, pass mark 0.5: **passed**. Two gaps are on every pair: the reference top bar is 106 px (a utility strip above the main bar) against Quorumble's 64 px (60%), and its rail is 300 px against 240 px (80%).
+
+| Pair | Score | Lowest facts (Quorumble / reference) | Reason |
+| --- | --- | --- | --- |
+| `meetings_previous` | 0.81 | cells per row 3 / 2 | Quorumble puts the time, the topic and the actions in three cells |
+| `meetings_upcoming` | 0.75 | row height 65 / 134 px | the reference puts the meeting ID on a second line under each topic, with wide spacing; Quorumble keeps one line per meeting |
+| `settings_recording` | 0.63 | columns - / 2; content width 470 / 763 px | the reference puts a section index (General, Share, ...) beside the settings; Quorumble has one 470 px column |
+| `summaries` | 0.60 | cards - / 3 across | the tool finds a 3-across grid of 172 x 280 px blocks on the reference page and none on Quorumble's; the list rows themselves agree (93%, 94%, 83%) |
+| `recording_detail` | 0.54 | cards 1 across / -; pictures 10% / 1% | the reference shows a small thumbnail beside its file list (a grey block after redaction); Quorumble shows a large drawn picture with the transcript cues beside it, which the tool counts as a card column |
+| `schedule_form` | 0.48 | list rows 974 x 98 px / none | Quorumble's labelled form rows form a list; the tool finds no list in the reference form |
+| `meeting_detail` | 0.46 | list rows 974 x 72 px / none | the same: Quorumble's label-value rows form a list; the tool finds none in the reference page |
+| `meeting_history` | 0.45 | list rows 974 x 55 px / none | as Meeting detail: the reference shows the same meeting information page for the held meeting |
+| `recordings_trash` | 0.41 | list rows 974 x 107 px / none; content start 105 / 40 px | the reference table shows 3 rows, in a frame that scrolls sideways, but the tool finds no list in it; Quorumble's rows start after a 112 px thumbnail |
+| `recordings_list` | 0.33 | list rows 974 x 84 px / none; content start 107 / 34 px | as Trash |
+
+- **"More alike another reference page":** the tool prints this on 9 pairs. Every reference page shares the same 106 px bar, 300 px rail and a column of about 900 px. A Quorumble page close to one reference page is therefore close to several. The pairs follow the pair table, page by page.
+- **The build's 0.6 target** is not met on six pairs. The common gaps are the top bar height and the rail width. Changing them changes every page of the GUI, so it waits for the next GUI capture and sequence run (M3).
+
 ## Next steps
 
-1. The owner saves the reference MHTML files, named as in the pair table, outside the repository, and records each page's source URL and capture date.
-2. Measure the references with the same viewport and settle time (step 3), then score the pairs.
-3. Put each pair's score in the **Layout** column of `../README.md` §2. List each low pair's worst structure rows, with the fix or the reason for the difference, and iterate until every pair reaches 0.6 or a recorded reason explains the gap.
-4. After the owner decides on third-party pictures, commit `reference.json`, `layout-compare.txt` and `layout-compare.json`, and `report/` if allowed.
+1. Review decides whether the redacted captures count as references.
+2. M3: raise the six pairs under 0.6, starting with the top bar height and the rail width. Then run the GUI capture, the sequences, the candidate measurement and the comparison again.

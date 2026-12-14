@@ -30,7 +30,7 @@ What remains is listed at the end. Results, from the committed evidence:
 | Dataset coverage, 2025-01-01 to 2026-12-31 | passed; 659 distinct dates over the evaluation dataset; 0 activity after the clock; every count inside its range (the proposal's, or a package choice with its reason) | `evidence/coverage.md`, `evidence/coverage.json` |
 | Drafted text | 381 entries drafted (52 plans, 175 transcripts, 154 summaries), 4 authored, 0 placeholders (`scripts/text-status.cjs --strict`, `data/manifest.json`); the drafted-text checks passed when the text was drafted on 2026-12-02 (a dated record) | `evidence/text-review.md` |
 | GUI sequences (headless Chromium) | all 8 pages: 111 screenshots, 433 checks, 56 sequences, 9 routes; 0 console errors, 0 page errors, 0 unexpected failed requests, 0 CSP violations; dead-control sweep: 899 controls in 17 route states, 0 no-ops; Node 22.23.5 | `evidence/gui-sequences.json`, `evidence/screenshots/` |
-| Layout comparison | incomplete: the Quorumble side of all 10 pairs is measured; references pending, no pair scored | `evidence/layout/README.md` |
+| Layout comparison | passed: 10 pairs scored, average 0.55 (pass mark 0.5); six pairs under the build's 0.6 target, each with its reason | `evidence/layout/README.md` |
 
 ## Setup and commands
 
@@ -382,7 +382,7 @@ The reference is a workflow comparison, not a look to copy. These differences ar
 - `evidence/coverage.md` and `evidence/coverage.json`.
 - `evidence/text-review.md`: the automated review of the drafted text, a dated record of 2026-12-02.
 - `evidence/gui-sequences.json` and `evidence/screenshots/`, written by `evidence/capture.cjs`; its last run, the dead-control sweep, is `evidence/sweep.cjs`.
-- `evidence/layout/README.md` and `evidence/layout/candidate.json`: the layout comparison, with the Quorumble side of all 10 pairs measured and the references pending.
+- `evidence/layout/README.md`, `candidate.json`, `reference.json`, `layout-compare.txt` and `layout-compare.json`: the layout comparison, 10 pairs scored against the owner's redacted reference captures.
 
 ## Known limits
 
@@ -405,10 +405,7 @@ The reference is a workflow comparison, not a look to copy. These differences ar
 
 ## What remains
 
-- **Layout comparison:**
-  - the owner saves signed-in MHTML of the reference pages;
-  - then the references are measured and the 10 pairs scored, and each low pair is fixed or explained (`evidence/layout/README.md`);
-  - the owner decides whether third-party pictures may be committed.
+- **Layout comparison (M3):** the run passes (average 0.55). Six pairs are under the build's 0.6 target, each with its reason (`evidence/layout/README.md`); raising them starts with the top bar height and the rail width.
 - **Reference comparison (M3, owner):**
   - product-page screenshots from a signed-in session;
   - the label and rule re-check against the 23 help articles;
@@ -417,7 +414,7 @@ The reference is a workflow comparison, not a look to copy. These differences ar
 - **Drafted-text check:** a rerunnable drafted-text check. The checks of 2026-12-02 are a dated record in `evidence/text-review.md`; the generator's own checks and the completeness check still rerun (`npm run dataset -- --require-text`, `node scripts/text-status.cjs --strict`).
 - **Reproduction (M3):** a fresh reproduction by a contributor who did not build the flows.
 - **Design review:** confirmation of the 12 invented rules above.
-- **Settle against the signed-in references:** these layout choices follow the reference portal's known structure and may move once the references are measured:
+- **Settle against the signed-in references:** these layout choices follow the reference portal's known structure and may move with the M3 layout pass:
   - row actions shown as always-visible icon buttons;
   - Delete and Edit at the foot of Meeting detail;
   - 25 rows a page on Recordings and Summaries.
