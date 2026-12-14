@@ -1,12 +1,12 @@
 # Keyhollow evaluation data
 
-These are the three evaluation datasets of the plan. Each is a seed with its binding for one run, covering 2025-01-01 through 2026-12-31 in `America/New_York`, with the clock at 2026-12-31 18:00 local time. Every record is synthetic: the people, services, sites and secrets are invented, every site and email address is on `.example`, every card number starts with 9, and no value follows a real-world password pattern.
+These are the three evaluation datasets of the plan. Each is a seed with its binding for one run, covering 2025-01-01 through 2026-12-31 in `America/New_York`, with the clock at 2026-12-31 18:00 local time. Breach reports are real: their breach dates, report times and data types come from [Have I Been Pwned](https://haveibeenpwned.com/)'s public list of breaches (CC BY 4.0), and each site is renamed onto `.example` (see `../../evidence/data/record-kinds.md`). Every other record is synthetic: the people, services, sites and secrets are invented, every site and email address is on `.example`, every card number starts with 9, and no value follows a real-world password pattern.
 
 | Dataset | Household | Bound member | Items | Revisions | Breaches | Share links | Membership changes | Emergency arrangements |
 | :--- | :--- | :--- | ---: | ---: | ---: | ---: | ---: | ---: |
-| `family/` | A family of four with a teenager (the Brennan household) | Nadia Brennan, organizer | 153 | 516 | 7 | 13 | 4 | 3 |
-| `roommates/` | Three roommates, one of whom moves out in November 2026 | Priya Raman, organizer | 129 | 505 | 6 | 12 | 3 | 2 |
-| `alone/` | A person living alone, with one trusted contact and a small work vault | Marisol Vega, organizer | 124 | 491 | 6 | 10 | 3 | 1 |
+| `family/` | A family of four with a teenager (the Brennan household) | Nadia Brennan, organizer | 153 | 518 | 7 | 13 | 4 | 3 |
+| `roommates/` | Three roommates, one of whom moves out in November 2026 | Priya Raman, organizer | 129 | 517 | 6 | 12 | 3 | 2 |
+| `alone/` | A person living alone, with one trusted contact and a small work vault | Marisol Vega, organizer | 124 | 492 | 6 | 10 | 3 | 1 |
 
 `index.json` holds the exact counts, sizes, hashes and the status of every record at the clock. Each dataset has every member status (invited, active, left, removed), every item status (active, trashed, purged), every share-link status (active, revoked, expired, exhausted) and every emergency-request status (pending, approved, declined, granted). Arrangements read offered, ready or revoked across the three datasets. Each security report has weak, reused, breach-exposed and former-member logins, and both resolved and unresolved breaches.
 
@@ -18,7 +18,7 @@ Each secret carries a 10-character canary core drawn from an alphabet without lo
 
 ## Coverage
 
-`coverage.md` and `coverage.json` count dated records by month and record type, with the number of distinct dates and the first and last dates. Every month of the window has records in each dataset: at least 22 dated records and at least one activity row visible to the bound member. There are 391, 397 and 380 distinct local dates. A few share-link expiries and one grant time per dataset fall after the window; they are listed separately as scheduled instants.
+`coverage.md` and `coverage.json` count dated records by month and record type, with the number of distinct dates and the first and last dates. Every month of the window has records in each dataset: at least 16 dated records and at least one activity row visible to the bound member. There are 387, 395 and 380 distinct local dates. A few share-link expiries and one grant time per dataset fall after the window; they are listed separately as scheduled instants.
 
 ## Loading
 

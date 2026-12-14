@@ -6,7 +6,7 @@
 const SERVICES = [
   ['Harbor Bank', 'harborbank', 'login.', '/', ['finance']], ['Cedar Credit Union', 'cedarcu', 'online.', '/signin', ['finance']],
   ['Northfield Savings', 'northfieldsavings', 'www.', '/login', ['finance']], ['Brightvest Investing', 'brightvest', 'app.', '/', ['finance']],
-  ['Ledgerly Budget', 'ledgerly', 'app.', '/login', ['finance']], ['Tally Tax Filing', 'tallytax', 'www.', '/account', ['finance', 'taxes']],
+  ['Coinfold Budget', 'coinfold', 'app.', '/login', ['finance']], ['Tally Tax Filing', 'tallytax', 'www.', '/account', ['finance', 'taxes']],
   ['Summit Mortgage', 'summitmortgage', 'portal.', '/', ['finance', 'home']], ['Keystone Insurance', 'keystoneins', 'my.', '/login', ['insurance']],
   ['Pinecrest Auto Insurance', 'pinecrestauto', 'www.', '/policy', ['insurance', 'car']], ['Paywise Transfers', 'paywise', 'www.', '/', ['finance']],
   ['Lantern Card', 'lanterncard', 'account.', '/', ['finance']], ['Quarry Retirement', 'quarryretire', 'www.', '/login', ['finance']],
@@ -72,7 +72,7 @@ const service = title => SERVICES.find(s => s.title === title) || (() => { throw
 
 // Category pools for the logins people keep in their own vaults.
 const POOLS = {
-  adult:['Harbor Bank', 'Cedar Credit Union', 'Northfield Savings', 'Brightvest Investing', 'Ledgerly Budget', 'Lantern Card', 'Quarry Retirement',
+  adult:['Harbor Bank', 'Cedar Credit Union', 'Northfield Savings', 'Brightvest Investing', 'Coinfold Budget', 'Lantern Card', 'Quarry Retirement',
     'Paywise Transfers', 'Brightline Mobile', 'Shopmart', 'Bookhaven', 'Threadline Clothing', 'Bramble & Co', 'Sparkmart Electronics', 'Swapnest Marketplace',
     'Crumb Bakery', 'Skyharbor Airlines', 'Coastline Rail', 'Stayfinder', 'Ridely', 'Wayfarer Points', 'Maple Grove Dental', 'Riverside Clinic',
     'Willow Pharmacy', 'Fittrack', 'Clearsight Vision', 'Calmly', 'Brookfield Physio', 'Chatterbox', 'Snapgrove Photos', 'Neighborly', 'Linkspace',
@@ -111,8 +111,7 @@ const PURPOSES = ['Sign in on the new laptop', 'Read the account number for a fo
   'Set up the account on my phone', 'Give the code to the plumber', 'Update the payment method', 'Help with a school login', 'Order a refill',
   'Book the trip', 'Confirm the policy number for the claim', 'Sign in on the smart TV', 'Read the code for the delivery', 'Copy the number for taxes',
   'Check the login before travelling', 'Share the guest network with visitors'];
-const VIEWERS = ['unverified browser', 'phone browser', 'desktop browser', 'tablet', 'browser in Brookfield', 'mobile browser'];
-const BREACH_SOURCES = ['site notice', 'email from the company', 'news report', 'security researcher', 'notice from the bank'];
+const VIEWERS = ['unknown browser', 'phone browser', 'desktop browser', 'tablet', 'browser in Brookfield', 'mobile browser'];
 const EMERGENCY_MESSAGES = ['I am at the hospital and need the insurance details.', 'The utilities account is locked and the bill is due.',
   'I am looking after the house and need the alarm details.', 'I need the travel documents while you are away.', 'The school called and needs the portal login.'];
-module.exports = {SERVICES, service, POOLS, NOTES, PURPOSES, VIEWERS, BREACH_SOURCES, EMERGENCY_MESSAGES};
+module.exports = {SERVICES, service, POOLS, NOTES, PURPOSES, VIEWERS, EMERGENCY_MESSAGES};

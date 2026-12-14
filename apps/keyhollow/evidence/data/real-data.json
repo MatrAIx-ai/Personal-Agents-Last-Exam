@@ -1,0 +1,38 @@
+{
+  "schema": "pale.real-data.v1",
+  "app": "keyhollow",
+  "timezone": "America/New_York",
+  "product": "Bitwarden web vault",
+  "seed_files": [
+    "data/evaluation/family/seed.json",
+    "data/evaluation/roommates/seed.json",
+    "data/evaluation/alone/seed.json"
+  ],
+  "labels": "evidence/data/labels.json",
+  "kinds": [
+    {
+      "kind": "breaches",
+      "path": "breaches",
+      "id_field": "id",
+      "date_field": "reported_at",
+      "public": true,
+      "identifying_fields": [
+        "name",
+        "title",
+        "domain"
+      ]
+    }
+  ],
+  "selection": "Breach reports only; every other record kind is private and synthetic (record-kinds.md). The local collection is Have I Been Pwned's whole public list of breaches, saved once on 2026-12-14, and the saved page of each breach drawn into a dataset. The candidates in scripts/breach-candidates.json are the breaches that occurred on or after 2025-01-01 and were added to the list by the dataset clock, with a breach date no later than the local date they were added. Entries flagged fabricated, spam list, malware or stealer log are left out, as the plan says, and so are entries flagged sensitive or retired, which the list's owner keeps out of public searches or has withdrawn. Each household story has six or seven breach slots, each with a report month and whether it exposes passwords. scripts/generate-dataset.cjs fills each slot with the unused candidate nearest to that month that matches on passwords, with at most one breach per month in a dataset, no breach in two datasets and ties broken by the fixed seed. The seeds hold 19 breaches, 13 of them with passwords exposed. That is a larger share than among the candidates (23 of 139), because each story needs logins that a breach exposes.",
+  "note": "Sources (URL, licence, collection.collected_at) are declared once in contribution/dataset.json; this file refers to them by source_id. local_collection and leak_scan are written by collect_stats.py from the author's raw folder, which keeps the real site names and stays on her machine.",
+  "clocks": {
+    "data/evaluation/family/seed.json": "2026-12-31T18:00:00-05:00",
+    "data/evaluation/roommates/seed.json": "2026-12-31T18:00:00-05:00",
+    "data/evaluation/alone/seed.json": "2026-12-31T18:00:00-05:00"
+  },
+  "product_domains": [
+    "bitwarden.com",
+    "bitwarden.eu",
+    "haveibeenpwned.com"
+  ]
+}

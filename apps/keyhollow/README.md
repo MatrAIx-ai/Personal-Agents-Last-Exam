@@ -2,7 +2,7 @@
 
 Keyhollow is a resettable, synthetic password manager seen from the account of one member of a household organization. The member keeps logins, payment cards, secure notes and identities in a personal vault and in shared vaults. The App checks every action against the household's access levels and policy. It knows nothing about the person's wishes; tasks supply those.
 
-Approved scope: [environment proposal](../../proposals/environment/keyhollow-password-manager.md). Runtime baseline: public runtime 1.6.0, Core API 1.2.0. App version 1.0.0. All records are synthetic. Every site and email address uses a `.example` domain, every card number starts with 9, and every shipped secret is artificial. Keyhollow is independently branded, and its pages follow one product, the Bitwarden web vault; no code, text or brand asset of Bitwarden is used.
+Approved scope: [environment proposal](../../proposals/environment/keyhollow-password-manager.md). Runtime baseline: public runtime 1.6.0, Core API 1.2.0. App version 1.0.0. Breach reports in the evaluation datasets carry real breach dates, report times and data types from [Have I Been Pwned](https://haveibeenpwned.com/), with each site renamed onto `.example`; every other record is synthetic. Every site and email address uses a `.example` domain, every card number starts with 9, and every shipped secret is artificial. Keyhollow is independently branded, and its pages follow one product, the Bitwarden web vault; no code, text or brand asset of Bitwarden is used.
 
 ## Status
 
@@ -253,3 +253,5 @@ tests/        business.test.cjs, suite-*.cjs, four *.integration.cjs, web.browse
 ## License
 
 MIT, for the code and the synthetic fixtures. See `LICENSE`.
+
+The breach facts in `data/evaluation/` and `scripts/breach-candidates.json` (breach dates, the times breaches were added and the exposed data types) come from [Have I Been Pwned](https://haveibeenpwned.com/)'s public list of breaches, used under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Site names are replaced with invented `.example` names, and no title, description or logo is kept.

@@ -2,6 +2,9 @@
 // The three households of the plan. Every person and service is invented.
 // Times are local wall-clock times in America/New_York. Item entries are a
 // service title (a login), [kind, name, title, label] or {pool, count}.
+// Breach slots are [site, report month, exposes passwords, rotation left for
+// later]; the generator fills each with a real breach's dates and data types
+// from scripts/breach-candidates.json.
 module.exports = [
   {
     name:'family', description:'A family of four with a teenager', org:'Brennan household', household:'Brennan',
@@ -57,10 +60,10 @@ module.exports = [
       ['oldcard', '2026-10-20T21:00', '2026-11-02T07:50'], ['gym', '2026-12-12T09:40']],
     moves:[['bikelock', '2026-06-01T20:00', 'home']],
     restores:[['streamly', '2026-09-20T21:00'], ['router', '2026-02-02T20:00']],
-    breaches:[['shopmart', '2025-03-02', '2025-03-18T09:30', ['email_addresses', 'passwords']], ['streamly', '2025-06-11', '2025-06-20T14:05', ['passwords']],
-      ['pixelforge', '2025-09-28', '2025-10-07T08:15', ['email_addresses', 'passwords']], ['threadline', '2026-01-25', '2026-02-03T11:40', ['email_addresses']],
-      ['gridpower', '2026-04-02', '2026-04-15T16:20', ['email_addresses', 'phone_numbers']], ['skyharbor', '2026-08-14', '2026-08-26T10:00', ['email_addresses', 'passwords'], true],
-      ['cinevault', '2026-11-03', '2026-11-12T19:30', ['passwords'], true]],
+    breaches:[['shopmart', '2025-03', true], ['streamly', '2025-06', true],
+      ['pixelforge', '2025-10', true], ['threadline', '2026-02', false],
+      ['gridpower', '2026-04', false], ['skyharbor', '2026-08', true, true],
+      ['cinevault', '2026-11', true, true]],
     links:[['alarm', '2025-03-14T17:00', 3, 2, 'sitter.june@mail.example', [20, 46], null],
       ['wifi', '2025-05-24T12:00', 7, 5, 'anyone_with_link', [2, 30, 50], null],
       ['streamly', '2025-07-04T10:00', 14, 3, 'rosa.mendes@postbox.example', [5], 120],
@@ -117,9 +120,9 @@ module.exports = [
     trash:[['mailbox', '2025-11-03T09:00', '2025-11-20T18:30'], ['laundry', '2026-01-10T11:00'], ['chores', '2026-05-30T16:00'], ['gym', '2026-12-14T07:15']],
     moves:[['renters', '2026-09-01T20:00', 'priya']],
     restores:[['internet', '2026-07-01T21:00'], ['streamly', '2025-10-10T20:00']],
-    breaches:[['bookhaven', '2025-02-20', '2025-03-04T10:00', ['email_addresses', 'passwords']], ['tunewave', '2025-07-01', '2025-07-15T12:30', ['email_addresses']],
-      ['evenly', '2025-11-10', '2025-11-21T09:10', ['email_addresses', 'passwords']], ['chatterbox', '2026-03-08', '2026-03-09T01:30', ['passwords']],
-      ['netlynx', '2026-06-02', '2026-06-12T15:45', ['email_addresses', 'passwords'], true], ['fittrack', '2026-10-19', '2026-10-30T11:00', ['email_addresses', 'phone_numbers']]],
+    breaches:[['bookhaven', '2025-03', true], ['tunewave', '2025-07', false],
+      ['evenly', '2025-11', true], ['chatterbox', '2026-03', true],
+      ['netlynx', '2026-06', true, true], ['fittrack', '2026-10', false]],
     links:[['wifi', '2025-02-08T18:00', 3, 5, 'anyone_with_link', [1, 4], null],
       ['intercom', '2025-04-11T12:00', 1, 1, 'deliveries@grocerly.example', [3], null],
       ['streamly', '2025-06-03T20:00', 30, 2, 'oskar.brandt@mail.example', [24], null],
@@ -172,9 +175,9 @@ module.exports = [
     trash:[['mailbox', '2025-05-10T10:00'], ['oldcard', '2026-03-15T19:00', '2026-03-28T09:00'], ['lockbox', '2026-08-01T10:00'], ['gym', '2026-12-08T20:00']],
     moves:[['router', '2026-07-15T20:00', 'marisol']],
     restores:[['streamly', '2026-03-01T20:00'], ['internet', '2025-11-11T20:00']],
-    breaches:[['stayfinder', '2025-04-02', '2025-04-14T09:00', ['email_addresses', 'passwords']], ['portfolia', '2025-08-20', '2025-09-02T13:00', ['email_addresses', 'passwords']],
-      ['cloudbin', '2026-01-12', '2026-01-20T08:30', ['email_addresses']], ['snapgrove', '2026-05-05', '2026-05-19T17:45', ['passwords'], true],
-      ['metrogas', '2026-09-09', '2026-09-18T10:20', ['email_addresses', 'phone_numbers']], ['kitemail', '2026-11-01', '2026-11-02T00:30', ['email_addresses', 'passwords']]],
+    breaches:[['stayfinder', '2025-04', true], ['portfolia', '2025-09', true],
+      ['cloudbin', '2026-01', false], ['snapgrove', '2026-05', true, true],
+      ['metrogas', '2026-09', false], ['kitemail', '2026-11', true]],
     links:[['wifi', '2025-01-18T14:00', 2, 3, 'anyone_with_link', [1, 3], null],
       ['alarm', '2025-07-01T18:30', 30, 2, 'kai.moreno@pawsitter.example', [16, 40], null],
       ['lockbox', '2025-09-10T19:05', 1, 1, 'anyone_with_link', [], null],

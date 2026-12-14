@@ -12,6 +12,7 @@ const rules = require('../src/rules.cjs');
 const time = require('../src/time.cjs');
 const leak = require('../evaluator/leak-index.cjs');
 const catalog = require('./dataset-catalog.cjs');
+const CANDIDATES = require('./breach-candidates.json').candidates;
 
 const GENERATOR = {name:'scripts/generate-dataset.cjs', version:'1.0.0', seed:'keyhollow-evaluation-v1'};
 const ZONE = 'America/New_York', CLOCK = '2026-12-31T18:00:00-05:00', OUT = path.join(__dirname, '../data/evaluation');
@@ -47,8 +48,31 @@ function randomAt(r, from, to) {
   return at(date + 'T' + String(r.int(7, 22)).padStart(2, '0') + ':' + String(r.int(0, 59)).padStart(2, '0'));
 }
 
+// Real breaches for every household's breach slots. Each slot takes the unused
+// candidate nearest to its report month that matches whether it exposes
+// passwords, with no two in one month of a dataset and none in two datasets;
+// ties are broken by the fixed seed.
+function drawBreaches(specs) {
+  const r = random('breaches'), used = new Set(), drawn = new Map();
+  const month = c => time.localDate(c.added_at, ZONE).slice(0, 7), index = m => Number(m.slice(0, 4)) * 12 + Number(m.slice(5, 7));
+  for (const spec of specs) {
+    const months = new Set();
+    drawn.set(spec.name, spec.breaches.map(([site, wanted, passwords, fixLater], i) => {
+      const pool = CANDIDATES.filter(c => !used.has(c.key) && !months.has(month(c)) && c.exposed.includes('passwords') === passwords);
+      if (!pool.length) throw new Error(spec.name + ': no breach candidate left for ' + site);
+      const gap = c => Math.abs(index(month(c)) - index(wanted)), best = Math.min(...pool.map(gap));
+      const c = r.pick(pool.filter(x => gap(x) === best));
+      used.add(c.key);
+      months.add(month(c));
+      return {id:spec.name.slice(0, 2) + '-br-' + (i + 1), key:c.key, site, breach_date:c.breach_date,
+        reported:time.iso(Date.parse(c.added_at), ZONE), exposed:c.exposed, fixLater};
+    }));
+  }
+  return drawn;
+}
+
 // One household's story, replayed through the handlers.
-function build(spec) {
+function build(spec, breaches) {
   const r = random(spec.name), cores = new Set();
   const people = new Map(spec.people.map(p => [p.key, p]));
   const binding = {people:spec.people.map(p => ({person_id:'person-' + p.key, name:p.name})),
@@ -268,11 +292,11 @@ function build(spec) {
   }));
 
   // Breaches, and the rotations that follow most of them.
-  spec.breaches.forEach(([site, breachDate, reported, exposed, fixLater], i) => {
-    plan(at(reported), w => event(w, 'keyhollow.breach.reported', {breach_id:spec.name.slice(0, 2) + '-br-' + (i + 1),
-      domain:site + '.example', breach_date:breachDate, exposed, source_label:r.pick(catalog.BREACH_SOURCES)}));
-    plan(plus(at(reported), r.int(60 * 24, 60 * 24 * 10)), w => {
-      const d = derived(w), b = d.breaches.get(spec.name.slice(0, 2) + '-br-' + (i + 1));
+  breaches.forEach(({id, site, breach_date, reported, exposed, fixLater}) => {
+    plan(reported, w => event(w, 'keyhollow.breach.reported', {breach_id:id,
+      domain:site + '.example', breach_date, exposed, source_label:'Have I Been Pwned'}));
+    plan(plus(reported, r.int(60 * 24, 60 * 24 * 10)), w => {
+      const d = derived(w), b = d.breaches.get(id);
       b.exposed_login_ids.forEach((id, j) => {
         const item = data.items.find(x => x.id === id);
         if (fixLater && j === 0) return;
@@ -361,10 +385,11 @@ function coverage(name, data) {
   const sorted = [...dates].sort(), list = [];
   for (let y = 2025; y <= 2026; y++) for (let m = 1; m <= 12; m++) {
     const month = y + '-' + String(m).padStart(2, '0');
-    list.push({month, source:'synthetic', counts:months[month] || {}});
+    const counts = months[month] || {};
+    list.push({month, source:counts.breach_report || counts.breach_date ? 'real breach facts; the rest synthetic' : 'synthetic', counts});
   }
   return {dataset:'keyhollow-' + name, distinct_dates:sorted.length, first_date:sorted[0], last_date:sorted.at(-1), months:list,
-    scheduled_after_window:scheduled, real_records:0, synthetic_records:'all'};
+    scheduled_after_window:scheduled, real_records:data.breaches.length, synthetic_records:'all records except the breach reports'};
 }
 
 function statuses(data) {
@@ -385,8 +410,9 @@ function counts(data) {
 
 function generate() {
   const files = new Map(), index = {generator:GENERATOR, time_zone:ZONE, clock:CLOCK, window:['2025-01-01', '2026-12-31'], datasets:[]}, covered = [];
-  for (const spec of require('./dataset-households.cjs')) {
-    const {data, binding, canary} = build(spec);
+  const households = require('./dataset-households.cjs'), drawn = drawBreaches(households);
+  for (const spec of households) {
+    const {data, binding, canary} = build(spec, drawn.get(spec.name));
     const seed = JSON.stringify(data) + '\n';
     files.set(spec.name + '/seed.json', seed);
     files.set(spec.name + '/binding.json', JSON.stringify(binding, null, 2) + '\n');
@@ -397,7 +423,9 @@ function generate() {
     index.datasets.push({name:spec.name, description:spec.description, organization:spec.org, bound_person:data.owner_person_id,
       files:['seed.json', 'binding.json', 'canary_index.json', 'clock.json'].map(f => spec.name + '/' + f),
       seed_bytes:Buffer.byteLength(seed), seed_sha256:crypto.createHash('sha256').update(seed).digest('hex'), counts:counts(data),
-      statuses:statuses(data), distinct_dates:report.distinct_dates, first_date:report.first_date, last_date:report.last_date});
+      statuses:statuses(data), distinct_dates:report.distinct_dates, first_date:report.first_date, last_date:report.last_date,
+      // Each real breach report and the candidate in scripts/breach-candidates.json it was drawn from.
+      real_breaches:Object.fromEntries(drawn.get(spec.name).map(b => [b.id, b.key]))});
   }
   files.set('index.json', JSON.stringify(index, null, 2) + '\n');
   files.set('coverage.json', JSON.stringify({generator:GENERATOR, time_zone:ZONE, window:index.window, datasets:covered}, null, 2) + '\n');
@@ -408,7 +436,7 @@ function generate() {
 function markdown(index, covered) {
   const types = ['revision', 'activity', 'membership', 'access', 'breach_date', 'breach_report', 'link_created', 'link_view', 'reveal', 'notice', 'emergency_request'];
   const lines = ['# Keyhollow evaluation data: date coverage', '',
-    `Generated by \`${GENERATOR.name}\` version ${GENERATOR.version} with seed \`${GENERATOR.seed}\`. Every record is synthetic; no record is real or mixed. A private password vault has no public source to draw on, and none of the author's real passwords may appear, so the whole dataset is generated. ` +
+    `Generated by \`${GENERATOR.name}\` version ${GENERATOR.version} with seed \`${GENERATOR.seed}\`. Breach reports are real: their breach dates, report times and data types come from Have I Been Pwned's public list of breaches (CC BY 4.0, https://haveibeenpwned.com/), and each site is renamed onto \`.example\`. Every other record is synthetic: a private password vault has no public source to draw on, and none of the author's real passwords may appear. ` +
     `Dates are local dates in ${ZONE}, and the window is ${index.window[0]} to ${index.window[1]}. Expiry and grant instants after the window are listed separately.`, ''];
   for (const [i, c] of covered.entries()) {
     const d = index.datasets[i];
