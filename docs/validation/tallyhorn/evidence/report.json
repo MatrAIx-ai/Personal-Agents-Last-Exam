@@ -1,8 +1,8 @@
 {
   "schema": "tallyhorn.browser-acceptance.v1",
   "app_id": "tallyhorn",
-  "package_sha256": "8e5183f132664b6a6881599b2ee567962d9cadaf4b42cb87f509c73eccecbda8",
-  "package_commit": "832ff9e4813497dfbf156b16ddcb32b161af6217",
+  "package_sha256": "4f34f5241bffdb6780c524f511b0545df5332b3e9feae2b72cb345ee25143a14",
+  "package_commit": "858e4ad727141a4b7d70d0129164e7e5d297b40b",
   "package_tree_clean": true,
   "node": "v22.23.5",
   "playwright": "1.56.1",
@@ -24,32 +24,32 @@
     "ines": "tallyhorn-ines",
     "noa": "tallyhorn-noa"
   },
-  "started_at": "2026-12-14T11:16:28.510Z",
+  "started_at": "2026-12-14T13:27:49.706Z",
   "runs": {
     "browser-tallyhorn-a": {
       "account": "ines",
       "profile": "sandbox",
       "clock": "2026-11-30T12:00:00-08:00",
-      "state_dir": "tallyhorn-web-e0HxM7"
+      "state_dir": "tallyhorn-web-hwL3w9"
     },
     "browser-tallyhorn-noa": {
       "account": "noa",
       "profile": "sandbox",
       "clock": "2026-11-30T12:00:00-08:00",
-      "state_dir": "tallyhorn-web-rM41hH"
+      "state_dir": "tallyhorn-web-WoMOm7"
     },
     "browser-tallyhorn-read-only": {
       "account": "ines",
       "profile": "scenario",
       "clock": "2026-11-30T12:00:00-08:00",
-      "state_dir": "tallyhorn-web-mkjiqy",
+      "state_dir": "tallyhorn-web-FpbiwS",
       "policy": "scenario profile of data/evaluation/policies.json: the 18 read tools"
     },
     "browser-tallyhorn-sweep": {
       "account": "ines",
       "profile": "sandbox",
       "clock": "2026-11-30T12:00:00-08:00",
-      "state_dir": "tallyhorn-web-Yo7Oa3"
+      "state_dir": "tallyhorn-web-IMnxQF"
     }
   },
   "checks": [
@@ -64,7 +64,8 @@
     "W1 the club page lists its players as initials chips (role img, named by the player), and the club picture is a photograph",
     "W1 an earlier season's game shows its final score and says box scores are kept for the 2026–27 season only",
     "W1 opening night on Scores shows each team's record as of that game (Thunder 1-0, Rockets 0-1, Warriors 1-0, Lakers 0-1), as games.list gives it",
-    "W1 the opening-night game page shows the Thunder 1-0 and the Rockets 0-1, as games.get gives them, and titles its standings rail \"Final 2025-26 standings\"",
+    "W1 the opening-night game page shows the Thunder 1-0 and the Rockets 0-1, as games.get gives them",
+    "W1 the opening-night game page's standings rail is titled \"Standings as of Oct 21, 2025\" and lists the table as of that day, as league.get gives it with as_of (Thunder and Warriors 1-0, Rockets and Lakers 0-1, the rest 0-0), not the final 64-18",
     "W1 the standings rows follow league.get",
     "W1 the standings add points per game for and against, their difference and the last ten, from the visible finals of games.list",
     "W1 the team page shows teams.get's record, a schedule with the running record, and an injuries list",
@@ -174,6 +175,9 @@
     "Times: the pages read the same with the browser in Asia/Calcutta and America/Los_Angeles",
     "P4 after the clock moves with no event, Refresh shows the new state (Ezra Kallio locked), as lineup.get does",
     "P4 a read that times out once is sent again, and the page shows the player with no error",
+    "P4 a 403 \"Business operation not permitted\" for a tool the page discovered is the busy lock: the page sends the read again and shows the team with no error",
+    "P4 a 403 \"Invalid request token\" is a refusal: the page sends the read once, says the page could not be loaded, and Try again loads it",
+    "P4 a 403 \"Business operation not permitted\" for a tool the page did not discover is a refusal: the page sends the read once and says the page could not be loaded",
     "P4 when every attempt at a read times out (three in all), the page shows \"This page could not be loaded\", a plain sentence and Try again",
     "P4 Try again loads the page once Tallyhorn answers",
     "P4 after background checks fail (with their retries), the status line says the page may be out of date and never \"Up to date.\"",
@@ -187,13 +191,13 @@
     "P4 at 390×844, a fresh load with every read timing out (the tool list included) still shows the top bar and all 15 section tabs, with the requested section marked and none for an unknown address",
     "P4 at 390×844, that load says \"This page could not be loaded\" in a plain sentence, never the Host's \"MCP request timed out\", with Try again",
     "P4 after a fresh load that failed, Try again loads the page once Tallyhorn answers, with its section marked",
-    "P4-SLOW: every 400 in its tab is a timeout the test planted (40), and only those are counted as provoked there",
-    "Every page state (166 scanned, 2564 times) shows times only in the account zone with its abbreviation: no UTC, GMT, Z-suffixed or raw ISO time",
+    "P4-SLOW: every failed request in its tab is one the test planted (43), and only those are counted as provoked there",
+    "Every page state (169 scanned, 2627 times) shows times only in the account zone with its abbreviation: no UTC, GMT, Z-suffixed or raw ISO time",
     "No page state shows a Tallyhorn ID in text, labels, placeholders, tooltips, options or inputs",
     "The empty-value scan flags null, undefined, NaN, [object Object] and Invalid Date where a value belongs, and not words that contain them",
-    "No page state shows null, undefined, NaN, [object Object] or Invalid Date where a value belongs (166 states, every route included)",
-    "No page state calls its records or pictures invented or stand-ins (166 states, every route included)",
-    "No unexpected console errors, CSP warnings, page errors or failed requests (expected: 42 provoked by a step; 0 lock and 0 timeout answers that the page retried and recovered from)"
+    "No page state shows null, undefined, NaN, [object Object] or Invalid Date where a value belongs (169 states, every route included)",
+    "No page state calls its records or pictures invented or stand-ins (169 states, every route included)",
+    "No unexpected console errors, CSP warnings, page errors or failed requests (expected: 45 provoked by a step; 0 lock, 0 Host 403, 0 tool-list and 0 timeout answers that the page retried and recovered from)"
   ],
   "sequences": [
     {
@@ -240,8 +244,8 @@
         {
           "n": 5,
           "action": "Open Scores for opening night of the 2025–26 season (Oct 21, 2025), then the Rockets at Thunder game page.",
-          "expected": "Each team's record as of that game, as games.list and games.get give it: the Thunder 1-0 and the Rockets 0-1 (125–124 after two overtimes), the Warriors 1-0 and the Lakers 0-1, not the season's final records; the game page's rail is titled as the final 2025-26 standings.",
-          "observed": "away 0-1, home 1-0 | away 1-0, home 0-1 | game page: Houston Rockets — 0-1 — 124 — Final/2OT — Tue, Oct 21, 2025 — Paycom Center, Oklahoma City — Oklahoma City Thunder — 1-0 — 125",
+          "expected": "Each team's record as of that game, as games.list and games.get give it: the Thunder 1-0 and the Rockets 0-1 (125–124 after two overtimes), the Warriors 1-0 and the Lakers 0-1, not the season's final records; the game page's rail shows the standings as of Oct 21, 2025, as league.get gives them as of that day.",
+          "observed": "away 0-1, home 1-0 | away 1-0, home 0-1 | game page: Houston Rockets — 0-1 — 124 — Final/2OT — Tue, Oct 21, 2025 — Paycom Center, Oklahoma City — Oklahoma City Thunder — 1-0 — 125 | rail: Standings as of Oct 21, 2025: Golden State Warriors 1-0, Oklahoma City Thunder 1-0, Atlanta Hawks 0-0, … Houston Rockets 0-1, Los Angeles Lakers 0-1",
           "screenshot": "w1-05.jpg",
           "url_route": "#/game/g-20251021-hou-okc"
         }
@@ -1182,46 +1186,70 @@
         },
         {
           "n": 2,
-          "action": "Open Claims while every attempt at the claims read times out.",
-          "expected": "After two more attempts the page says it could not be loaded, in a sentence, with Try again; it is neither blank nor stuck.",
-          "observed": "This page could not be loaded — Tallyhorn took too long to answer. Try again. — Try again (timed-out answers served: 3)",
-          "screenshot": "p4-slow-02.jpg",
-          "url_route": "#/claims"
+          "action": "Open the Thunder's page while the Host answers the first read of the team with 403 \"Business operation not permitted\", as it does when Core's lock stays busy.",
+          "expected": "The page sends the read again and shows the team; no error is shown.",
+          "observed": "403 answers served: 1; teams.get sent 2 times; Standings / Oklahoma City Thunder — Oklahoma City Thunder",
+          "screenshot": null,
+          "url_route": "#/club/tm-okc"
         },
         {
           "n": 3,
-          "action": "Tallyhorn answers again; click Try again.",
-          "expected": "The claims show.",
-          "observed": "Waiver claims",
-          "screenshot": "p4-slow-03.jpg",
-          "url_route": "#/claims"
+          "action": "Open the Celtics' page while the Host answers every read of the team with 403 \"Invalid request token\"; then it answers again, and click Try again.",
+          "expected": "The page does not send the read again: it says the page could not be loaded, with Try again, which then loads the team.",
+          "observed": "This page could not be loaded — Invalid request token — Try again (403 answers served: 1)",
+          "screenshot": null,
+          "url_route": "#/club/tm-bos"
         },
         {
           "n": 4,
-          "action": "Tallyhorn stops answering the page's background check for changes.",
-          "expected": "Once the checks have failed, with their retries, the status line says the page may be out of date and that it will try again, and never \"Up to date.\"; the page keeps what it shows.",
-          "observed": "Could not check Tallyhorn for changes just now, so this page may be out of date. Trying again in a few seconds. (6 timed-out answers so far)",
-          "screenshot": "p4-slow-04.jpg",
-          "url_route": "#/claims"
+          "action": "Load the page afresh with a tool list that leaves out the team read; open the Nuggets' page while the Host answers that read with 403 \"Business operation not permitted\".",
+          "expected": "For a tool the page did not discover, the 403 is a refusal: the page sends the read once and says the page could not be loaded.",
+          "observed": "This page could not be loaded — Business operation not permitted — Try again (403 answers served: 1)",
+          "screenshot": null,
+          "url_route": "#/scores"
         },
         {
           "n": 5,
-          "action": "Tallyhorn answers the background check again.",
-          "expected": "The next good check says \"Up to date.\"",
-          "observed": "After 6 timed-out checks: Up to date.",
+          "action": "Open Claims while every attempt at the claims read times out.",
+          "expected": "After two more attempts the page says it could not be loaded, in a sentence, with Try again; it is neither blank nor stuck.",
+          "observed": "This page could not be loaded — Tallyhorn took too long to answer. Try again. — Try again (timed-out answers served: 3)",
           "screenshot": "p4-slow-05.jpg",
           "url_route": "#/claims"
         },
         {
           "n": 6,
-          "action": "Reload the page while every read times out.",
-          "expected": "The page says it could not be loaded, in a sentence, with Try again; it is neither blank nor stuck.",
-          "observed": "This page could not be loaded — Tallyhorn took too long to answer. Try again. — Try again (timed-out answers served: 3)",
+          "action": "Tallyhorn answers again; click Try again.",
+          "expected": "The claims show.",
+          "observed": "Waiver claims",
           "screenshot": "p4-slow-06.jpg",
           "url_route": "#/claims"
         },
         {
           "n": 7,
+          "action": "Tallyhorn stops answering the page's background check for changes.",
+          "expected": "Once the checks have failed, with their retries, the status line says the page may be out of date and that it will try again, and never \"Up to date.\"; the page keeps what it shows.",
+          "observed": "Could not check Tallyhorn for changes just now, so this page may be out of date. Trying again in a few seconds. (6 timed-out answers so far)",
+          "screenshot": "p4-slow-07.jpg",
+          "url_route": "#/claims"
+        },
+        {
+          "n": 8,
+          "action": "Tallyhorn answers the background check again.",
+          "expected": "The next good check says \"Up to date.\"",
+          "observed": "After 6 timed-out checks: Up to date.",
+          "screenshot": "p4-slow-08.jpg",
+          "url_route": "#/claims"
+        },
+        {
+          "n": 9,
+          "action": "Reload the page while every read times out.",
+          "expected": "The page says it could not be loaded, in a sentence, with Try again; it is neither blank nor stuck.",
+          "observed": "This page could not be loaded — Tallyhorn took too long to answer. Try again. — Try again (timed-out answers served: 3)",
+          "screenshot": "p4-slow-09.jpg",
+          "url_route": "#/claims"
+        },
+        {
+          "n": 10,
           "action": "Tallyhorn answers again; click Try again.",
           "expected": "The page shows.",
           "observed": "Waiver claims",
@@ -1229,15 +1257,15 @@
           "url_route": "#/claims"
         },
         {
-          "n": 8,
+          "n": 11,
           "action": "Open Standings by its address in the same tab while every read times out.",
           "expected": "The page says it could not be loaded, in a sentence, with Try again; it is neither blank nor stuck.",
           "observed": "This page could not be loaded — Tallyhorn took too long to answer. Try again. — Try again (timed-out answers served: 3)",
-          "screenshot": "p4-slow-08.jpg",
+          "screenshot": "p4-slow-11.jpg",
           "url_route": "#/standings"
         },
         {
-          "n": 9,
+          "n": 12,
           "action": "Tallyhorn answers again; click Try again.",
           "expected": "The page shows.",
           "observed": "NBA standings",
@@ -1245,27 +1273,27 @@
           "url_route": "#/standings"
         },
         {
-          "n": 10,
+          "n": 13,
           "action": "At 1360×900, open an unknown address, My Team, a game and Standings by their addresses, each a fresh load of the tab, while every read times out, the tool list included.",
           "expected": "Each time the top bar and the section tabs show, with the requested section marked (none for the unknown address), above \"This page could not be loaded\" in a sentence with Try again.",
           "observed": "#/nonsense: 15 tabs, none marked; #/team: 15 tabs, My Team marked; #/game/g-20261120-ind-cle: 15 tabs, Scores marked; #/standings: 15 tabs, Standings marked",
-          "screenshot": "p4-slow-10.jpg",
+          "screenshot": "p4-slow-13.jpg",
           "url_route": "#/standings"
         },
         {
-          "n": 11,
+          "n": 14,
           "action": "At 390×844, open an unknown address, My Team, a game and Standings by their addresses, each a fresh load of the tab, while every read times out, the tool list included.",
           "expected": "Each time the top bar and the section tabs show, with the requested section marked (none for the unknown address), above \"This page could not be loaded\" in a sentence with Try again.",
           "observed": "#/nonsense: 15 tabs, none marked; #/team: 15 tabs, My Team marked; #/game/g-20261120-ind-cle: 15 tabs, Scores marked; #/standings: 15 tabs, Standings marked",
-          "screenshot": "p4-slow-11.jpg",
+          "screenshot": "p4-slow-14.jpg",
           "url_route": "#/standings"
         },
         {
-          "n": 12,
+          "n": 15,
           "action": "Tallyhorn answers again; click Try again on Standings.",
           "expected": "Standings shows, with Standings marked.",
           "observed": "NBA standings",
-          "screenshot": "p4-slow-12.jpg",
+          "screenshot": "p4-slow-15.jpg",
           "url_route": "#/standings"
         }
       ]
@@ -1309,6 +1337,48 @@
       "text": "the server responded with a status of 400 (Bad Request) at POST /api/call (tallyhorn.players.get): {\"error\":\"MCP request timed out: tools/call\"}",
       "expected": true,
       "expected_as": "a timeout planted by the test"
+    },
+    {
+      "run": "browser-tallyhorn-sweep",
+      "type": "error",
+      "text": "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+      "expected": true,
+      "expected_as": "the browser's console line for a planted or recovered call"
+    },
+    {
+      "run": "browser-tallyhorn-sweep",
+      "type": "http",
+      "text": "the server responded with a status of 403 (Forbidden) at POST /api/call (tallyhorn.teams.get): {\"error\":\"Business operation not permitted\"}",
+      "expected": true,
+      "expected_as": "a 403 \"Business operation not permitted\" planted by the test"
+    },
+    {
+      "run": "browser-tallyhorn-sweep",
+      "type": "error",
+      "text": "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+      "expected": true,
+      "expected_as": "the browser's console line for a planted or recovered call"
+    },
+    {
+      "run": "browser-tallyhorn-sweep",
+      "type": "http",
+      "text": "the server responded with a status of 403 (Forbidden) at POST /api/call (tallyhorn.teams.get): {\"error\":\"Invalid request token\"}",
+      "expected": true,
+      "expected_as": "a 403 \"Invalid request token\" planted by the test"
+    },
+    {
+      "run": "browser-tallyhorn-sweep",
+      "type": "error",
+      "text": "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+      "expected": true,
+      "expected_as": "the browser's console line for a planted or recovered call"
+    },
+    {
+      "run": "browser-tallyhorn-sweep",
+      "type": "http",
+      "text": "the server responded with a status of 403 (Forbidden) at POST /api/call (tallyhorn.teams.get): {\"error\":\"Business operation not permitted\"}",
+      "expected": true,
+      "expected_as": "a 403 \"Business operation not permitted\" planted by the test"
     },
     {
       "run": "browser-tallyhorn-sweep",
@@ -1858,21 +1928,21 @@
     }
   ],
   "visible_scan": {
-    "states": 166,
-    "times_seen": 2564,
+    "states": 169,
+    "times_seen": 2627,
     "hits": []
   },
-  "harness_lock_retries": 1,
+  "harness_lock_retries": 0,
   "expected_failures": {
-    "provoked": 42,
+    "provoked": 45,
     "recovered": [],
-    "planted_timeouts": 40
+    "planted": 43
   },
   "passed": true,
-  "dead_controls": [],
   "cancelled_when_page_moved_on": {
-    "fetch": 5
+    "fetch": 9
   },
+  "dead_controls": [],
   "core_interactions": [
     {
       "workflow": "W1",
@@ -1915,5 +1985,5 @@
       "passed": true
     }
   ],
-  "finished_at": "2026-12-14T11:32:22.329Z"
+  "finished_at": "2026-12-14T13:45:12.403Z"
 }
