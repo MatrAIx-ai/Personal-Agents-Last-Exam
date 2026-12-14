@@ -1251,21 +1251,31 @@ const ID_PATTERN = new RegExp('(?<![A-Za-z0-9-])(' + IDS.map(id => id.replace(/[
     const pageR = await open(rn), baseR = new URL(pageR.url()).origin + '/';
     const utcDate = iso => new Intl.DateTimeFormat('en-US', {timeZone: 'UTC', month: 'short', day: 'numeric', year: 'numeric'}).format(Date.parse(iso));
     const realFronts = (await rn.agent.call('dayline.front_pages.list')).front_pages;
-    await step(pageR, 'Open the real-news run\'s first front page.', 'A line under the tabs names the snapshot\'s last refresh, as MCP reports it, and links to the sources and licences.', async () => {
+    // The reading pages carry no banner about the run: each ends with one short footer line to its sources and picture
+    // credits, and the Sources page says when the snapshot was taken and how its texts may be reused (review of PR #213).
+    await step(pageR, 'Open the real-news run\'s first front page, then click "Sources and credits" in the line at its foot.', 'No banner sits under the tabs; the page ends with one short line linking "Sources and credits" and "Picture credits". The Sources page names the snapshot\'s last refresh, as MCP reports it, and how its texts may be reused.', async () => {
       await route(pageR, '#/front/' + realFronts[0].front_page_id);
       const outletsNow = (await rn.agent.call('dayline.outlets.list')).outlets, latest = outletsNow.map(o => o.source.refreshed_at).sort().at(-1);
-      const line = await pageR.evaluate(() => { const l = document.querySelector('.run-line'); return l && !l.hidden ? {text: l.textContent, time: l.querySelector('time')?.textContent, link: l.querySelector('a')?.getAttribute('href')} : null; });
-      check('R1 the run line names the snapshot\'s last refresh (the latest outlet refresh in MCP) in the account zone, and links to the sources and licences',
-        Boolean(line) && line.time === shownTime(latest) && line.link === '#/outlets' && /^Real news from public sources/.test(line.text));
-      return line ? line.text : 'no run line';
+      const shown = await pageR.evaluate(() => { const f = document.querySelector('footer.dl-footer');
+        return {banner: Boolean(document.querySelector('.run-line')) || /snapshot|refreshed/i.test(document.querySelector('.dl-header').textContent),
+          footer: f && !f.hidden ? {links: [...f.querySelectorAll('a')].map(a => [a.textContent, a.getAttribute('href')]), lines: (r => { r.selectNodeContents(f); return new Set([...r.getClientRects()].map(x => Math.round(x.top))).size; })(document.createRange())} : null}; });
+      await pageR.locator('footer [data-action=sources]').scrollIntoViewIfNeeded();
+      await click(pageR, 'footer [data-action=sources]');
+      const note = await pageR.evaluate(() => { const n = document.querySelector('[data-note=sources]'); return {route: location.hash, title: document.querySelector('#page-title').textContent, time: n?.querySelector('time')?.textContent || null, text: n?.textContent || ''}; });
+      check('R1 no banner about the run sits under the tabs; the real-news pages end with one footer line linking Sources and credits and Picture credits; the Sources page names the snapshot\'s last refresh (the latest outlet refresh in MCP) in the account zone, and the licence to keep',
+        !shown.banner && Boolean(shown.footer) && JSON.stringify(shown.footer.links) === JSON.stringify([['Sources and credits', '#/outlets'], ['Picture credits', '#/credits']]) && shown.footer.lines <= 2
+        && note.route === '#/outlets' && note.title === 'Sources and credits' && note.time === shownTime(latest) && /CC BY-SA must keep that licence/.test(note.text));
+      return 'Footer: ' + (shown.footer ? shown.footer.links.map(x => x[0]).join(' · ') : 'none') + '; Sources page: last refreshed ' + note.time;
     });
+    // A story's lead, and a real-news story with one edition (one row with a small picture), shows its picture; the other
+    // editions of a cluster show none.
     await step(pageR, 'Open every front page of the real-news run in turn.', 'Every card shows its publisher, material, a clean new-tab "Original" link, its published time (or day), its picture label and, under a Commons picture, the picture\'s author and licence, as MCP returns them.', async () => {
       let cards = 0, credits = 0; const wrong = [];
       for (const f of realFronts) {
         await route(pageR, '#/front/' + f.front_page_id);
         const shown = await pageR.evaluate(() => [...document.querySelectorAll('#records .story-list .item')].map(it => {
           const a = it.querySelector('[data-record-id]'), o = it.querySelector('[data-action=original]'), t = a.querySelector('.record-meta time'), chip = a.querySelector('[data-material]');
-          return {id: a.dataset.recordId, lead: it.classList.contains('lead-item'), outlet: a.querySelector('.outlet-line > span:not(.tag):not(.outlet-mark)')?.textContent,
+          return {id: a.dataset.recordId, lead: Boolean(it.querySelector('.pic')), outlet: a.querySelector('.outlet-line > span:not(.tag):not(.outlet-mark)')?.textContent,
             material: chip?.dataset.material, original: o?.getAttribute('href'), target: o?.getAttribute('target'), rel: o?.getAttribute('rel'), time: t?.textContent,
             precision: t?.getAttribute('data-precision') || null, updated: /Updated/.test(a.querySelector('.record-meta').textContent), label: it.querySelector('.pic-label')?.textContent ?? null,
             credit: it.querySelector('[data-pic-credit-compact]')?.textContent ?? null};
@@ -1329,7 +1339,7 @@ const ID_PATTERN = new RegExp('(?<![A-Za-z0-9-])(' + IDS.map(id => id.replace(/[
         await reload(pageV); const after = await pageState(pageV);
         const [r, f] = [(await rv.agent.call('dayline.edition.get', {edition_id: revised.edition_id})).edition, (await rv.agent.call('dayline.edition.get', {edition_id: firstVersion.edition_id})).edition];
         check('R1 a revised edition says the source revised it and links to its first version, which says so and links back, after a reload too, as MCP reads them',
-          /^Revised by the source\. First version, in this snapshot since /.test(note.text) && note.href === '#/edition/' + firstVersion.edition_id
+          /^This is the source’s revised text; its earlier text is the first version\.$/.test(note.text) && note.href === '#/edition/' + firstVersion.edition_id
           && /^The source has revised this item\. Revised version\.$/.test(back.text) && back.href === '#/edition/' + revised.edition_id
           && after.edition === firstVersion.edition_id && after.detail === f.headline && r.source.update_of === f.edition_id && f.text === firstVersion.text && r.text === revised.text);
         // Back to the revised edition, its revision note in view, for the screenshot.
@@ -1474,10 +1484,91 @@ const ID_PATTERN = new RegExp('(?<![A-Za-z0-9-])(' + IDS.map(id => id.replace(/[
       });
     }
 
+    // R5. A click-through on the real-news run (review of PR #213): an edition from the side column, its page, Save, a
+    // reload and the reading list; then the story two outlets reported (dev/real-news-sources.json, story_links), its full
+    // coverage, an edition of the other outlet, Save, a reload and the reading list. At 1360×900, then at 390×844, where the
+    // side column sits under the stories. Observations name editions by ID: a headline may be CC BY-SA text (SA-5).
+    const LINKS = require('../dev/real-news-sources.json').story_links, LINK = LINKS[0];
+    sequence('r5', 'Real news: side column, edition, Save, reload, Reading list; Full coverage across two outlets (1360×900 and 390×844)', {product: 'Google News', page: 'Home with its side column, an article, Full Coverage, Saved stories', url: 'https://news.google.com/'});
+    const savedNow = async () => (await rn.agent.call('dayline.saved.list')).entries.map(x => x.edition.edition_id);
+    // R1's control sweep clicks every Save on the landing front, side column included, and the desktop pass saves what the
+    // phone pass then opens: an edition already on the reading list is first taken off it by a separate Agent MCP session,
+    // so each pass saves it from the page.
+    const unsave = async (id, tag) => { if (!(await savedNow()).includes(id)) return '';
+      const v = (await rn.agent.call('dayline.saved.list')).version, r = await rn.agent.call('dayline.saved.remove', {edition_id: id, expected_version: v, request_id: 'r5-' + tag});
+      check('R5 setup: an Agent MCP session takes an edition saved earlier off the reading list', r.status === 'committed');
+      return ' (saved earlier in this run; an Agent MCP session took it off the reading list first)'; };
+    for (const [viewport, size] of [[DESKTOP, '1360×900'], [PHONE, '390×844']]) {
+      const pg = await open(rn, viewport);
+      async function saveReloadList(id, label) {
+        await write(pg, '[data-action=save]', 'Saved to your reading list.');
+        await reload(pg); await selected(pg, id);
+        const after = await pg.evaluate(() => ({unsave: Boolean(document.querySelector('[data-action=unsave]')), state: document.querySelector('[data-state=reader]')?.textContent || ''}));
+        await tab(pg, 'Reading list');
+        const shown = await pg.locator('#records [data-record-id="' + id + '"]').count(), saved = await savedNow();
+        check('R5 at ' + size + ', ' + label + ' saved on its page stays saved after a reload and is on the Reading list once, as in MCP saved.list',
+          after.unsave && / saved /.test(after.state) && shown === 1 && saved.filter(x => x === id).length === 1 && saved[0] === id);
+        return 'saved ' + id + '; after the reload its page offers "Remove from reading list"; the Reading list shows it ' + shown + ' time, first of ' + saved.length + ' in MCP saved.list';
+      }
+      let sideId = null;
+      await step(pg, 'At ' + size + ', open the landing front (' + realFronts[0].title + ') and click the first edition in its side column.', 'Its page opens with its outlet, kind of material, Source block and picture credit, as MCP returns it.', async () => {
+        await route(pg, '#/front/' + realFronts[0].front_page_id);
+        sideId = await pg.evaluate(() => document.querySelector('.side-card [data-record-id]')?.dataset.recordId || null);
+        const setup = await unsave(sideId, 'side-' + viewport.width);
+        await pg.locator('.side-card [data-record-id="' + sideId + '"]').scrollIntoViewIfNeeded();
+        await click(pg, '.side-card [data-record-id="' + sideId + '"]'); await selected(pg, sideId);
+        const shown = await pg.evaluate(() => ({material: document.querySelector('[data-material-note] [data-material]')?.dataset.material || null, source: Boolean(document.querySelector('[data-source]')), credit: Boolean(document.querySelector('[data-pic-credit]'))}));
+        const e = (await rn.agent.call('dayline.edition.get', {edition_id: sideId})).edition;
+        check('R5 at ' + size + ', an edition opened from the side column shows its kind of material, Source block and picture credit, as MCP returns it', Boolean(sideId) && shown.material === e.source.material && shown.source && shown.credit);
+        return 'side-column edition ' + sideId + ' (' + e.outlet_name + ', ' + e.source.material + ')' + setup;
+      });
+      await step(pg, 'Click "Save to reading list", reload the page, then open the Reading list.', 'The page says it is saved, also after the reload; the Reading list shows it once, as MCP saved.list does.', () => saveReloadList(sideId, 'a side-column edition'));
+      let tileId = null;
+      await step(pg, 'Back on the landing front, click "Full coverage" on the story of the ' + LINK.title + ', which two outlets reported.', 'Full coverage lists every edition of the story, from at least two outlets, as MCP story.get returns them.', async () => {
+        await route(pg, '#/front/' + realFronts[0].front_page_id);
+        const chip = '.story-card[data-story-id="' + LINK.story_id + '"] [data-action=story-coverage]';
+        await pg.locator(chip).scrollIntoViewIfNeeded(); await click(pg, chip);
+        const tiles = await pg.evaluate(() => [...document.querySelectorAll('.coverage-grid [data-record-id]')].map(a => ({id: a.dataset.recordId, outlet: a.querySelector('.outlet-line > span:not(.tag):not(.outlet-mark)')?.textContent || null, material: a.querySelector('[data-material]')?.dataset.material || null})));
+        const story = await rn.agent.call('dayline.story.get', {story_id: LINK.story_id}), count = await pg.locator('.collection-count').textContent();
+        const outletsShown = [...new Set(tiles.map(t => t.outlet))];
+        tileId = (tiles.find(t => t.material === 'encyclopedia_summary') || {}).id || null;
+        check('R5 at ' + size + ', Full coverage of a story two outlets reported lists its editions from at least two outlets, each with its kind of material, as MCP story.get returns them',
+          outletsShown.length >= 2 && JSON.stringify(tiles.map(t => t.id)) === JSON.stringify(story.editions.map(e => e.edition_id)) && tiles.every(t => t.material) && / from 2 outlets/.test(count) && Boolean(tileId));
+        return tiles.length + ' editions from ' + outletsShown.join(' and ') + ' (' + tiles.map(t => t.id + ': ' + t.material).join(', ') + ')';
+      });
+      await step(pg, 'Open that coverage\'s first Wikipedia edition, click "Save to reading list", reload, then open the Reading list.', 'Its page names it a summary of the reports it cites and links them; after the reload it is still saved, and the Reading list shows it once, as MCP saved.list does.', async () => {
+        const setup = await unsave(tileId, 'tile-' + viewport.width);
+        await click(pg, '.coverage-grid [data-record-id="' + tileId + '"]'); await selected(pg, tileId);
+        const e = (await rn.agent.call('dayline.edition.get', {edition_id: tileId})).edition;
+        const cited = await pg.evaluate(() => [...document.querySelectorAll('[data-material-note] [data-cited-note]')].map(a => a.getAttribute('href')));
+        check('R5 at ' + size + ', a Wikipedia edition\'s page names it a summary and links each report it cites, as MCP returns them', JSON.stringify(cited) === JSON.stringify(e.source.cited.map(c => c.url)));
+        return cited.length + ' cited reports linked' + setup + '; ' + await saveReloadList(tileId, 'an edition opened from Full coverage');
+      });
+      // Every story group across outlets (dev/real-news-sources.json, story_links) shows its whole Full coverage, from at
+      // least two outlets, each tile with its outlet, kind of material and picture credit, as MCP story.get returns it.
+      await step(pg, 'At ' + size + ', open the Full coverage of every story group that spans outlets (' + LINKS.map(l => l.title).join('; ') + ').', 'Each lists all of its editions, from at least two outlets, each with its kind of material and its picture\'s credit, as MCP story.get returns them.', async () => {
+        const seen = [];
+        for (const l of LINKS) {
+          await route(pg, '#/story/' + l.story_id);
+          const shown = await pg.evaluate(() => ({title: document.querySelector('#page-title').textContent, width: document.documentElement.scrollWidth,
+            tiles: [...document.querySelectorAll('.coverage-grid .item')].map(it => { const a = it.querySelector('[data-record-id]');
+              return {id: a.dataset.recordId, outlet: a.querySelector('.outlet-line > span:not(.tag):not(.outlet-mark)')?.textContent || null, material: a.querySelector('[data-material]')?.dataset.material || null,
+                credit: it.querySelector('[data-pic-credit-compact]')?.textContent || null}; })}));
+          const story = await rn.agent.call('dayline.story.get', {story_id: l.story_id});
+          const want = story.editions.map(e => ({id: e.edition_id, outlet: e.outlet_name, material: e.source.material, credit: e.source.image.credit + ' / Commons, ' + e.source.image.licence}));
+          seen.push({l, shown, ok: shown.title === l.title && shown.width <= viewport.width && JSON.stringify(shown.tiles) === JSON.stringify(want) && new Set(shown.tiles.map(t => t.outlet)).size >= 2});
+        }
+        check('R5 at ' + size + ', the Full coverage of every story group across outlets lists its editions from at least two outlets, each with its kind of material and picture credit, as MCP story.get returns them, no wider than the window',
+          seen.length === LINKS.length && seen.length >= 3 && seen.every(x => x.ok));
+        return seen.map(x => x.l.story_id + ': ' + x.shown.tiles.length + ' editions from ' + [...new Set(x.shown.tiles.map(t => t.outlet))].join(' and ') + (x.ok ? '' : ' (DIFFERS)')).join('; ');
+      });
+      await leave(pg, () => pg.context().close());
+    }
+
     sequence('r3', 'Every picture of the evaluation run says it is a stock photograph', null);
     const EVAL_PICTURES = ['#/front/sports', '#/story/gulls-owls', '#/edition/gulls-recap-1', '#/saved'];
     for (const [pg, size] of [[page, '1360×900'], [phone, '390×844']]) {
-      await step(pg, 'At ' + size + ', open the Sports front page, a story group, an edition and the reading list of the evaluation run, then Outlets.', 'Every picture carries a visible "Stock photo" label; no run line shows; Outlets says the outlets, people and events are fictional.', async () => {
+      await step(pg, 'At ' + size + ', open the Sports front page, a story group, an edition and the reading list of the evaluation run, then Outlets.', 'Every picture carries a visible "Stock photo" label; the footer links only to Picture credits; Outlets says the outlets, people and events are fictional.', async () => {
         let pictures = 0; const unlabelled = [];
         for (const hash of EVAL_PICTURES) {
           await route(pg, hash);
@@ -1486,11 +1577,39 @@ const ID_PATTERN = new RegExp('(?<![A-Za-z0-9-])(' + IDS.map(id => id.replace(/[
           pictures += found.length; for (const x of found) if (x.label !== 'Stock photo') unlabelled.push(hash + ' ' + x.src);
         }
         await route(pg, '#/outlets');
-        const note = await pg.evaluate(() => ({fiction: document.querySelector('[data-note=fictional]')?.textContent || null, runLine: !document.querySelector('.run-line').hidden}));
-        check('R3 at ' + size + ', every picture of the evaluation run carries a visible "Stock photo" label, no run line shows, and Outlets says the run is fictional',
-          pictures > 0 && unlabelled.length === 0 && !note.runLine && note.fiction === 'The outlets, people and events in this run are fictional.');
+        const note = await pg.evaluate(() => ({fiction: document.querySelector('[data-note=fictional]')?.textContent || null, footer: [...document.querySelectorAll('footer.dl-footer a')].map(a => a.textContent)}));
+        check('R3 at ' + size + ', every picture of the evaluation run carries a visible "Stock photo" label, the footer links only to Picture credits (no real-news sources line), and Outlets says the run is fictional',
+          pictures > 0 && unlabelled.length === 0 && JSON.stringify(note.footer) === '["Picture credits"]' && note.fiction === 'The outlets, people and events in this run are fictional.');
         return pictures + ' pictures, each labelled "Stock photo"; Outlets: "' + note.fiction + '"';
       }, {shot: size === '390×844'});
+    }
+
+    // The Picture credits link is visible and works at every width, in both runs: at 390×844 and 800×900 the footer's link,
+    // scrolled into view, lies inside the window and opens the Picture credits page with its rows (on a phone the tab of
+    // the same name is at the far end of the tabs that scroll sideways).
+    sequence('r6', 'The Picture credits link at every width, in both runs (390×844 and 800×900)', null);
+    const creditLinks = [];
+    for (const [h, run] of [[a, 'evaluation'], [rn, 'real-news']]) {
+      const pg = await open(h, PHONE);
+      await step(pg, 'In the ' + run + ' run, at 800×900 and then at 390×844, open the first front page, scroll to the line at its foot and click "Picture credits"; then, at 390×844, show that line again.', 'The link is in the window and opens the Picture credits page with its rows, at both widths; the screenshot shows the line at the foot of the front page at 390×844.', async () => {
+        const seen = [];
+        for (const size of [{width: 800, height: 900}, PHONE]) {
+          await pg.setViewportSize(size);
+          await route(pg, '#/front');
+          const at = await pg.evaluate(() => { const l = document.querySelector('footer.dl-footer [data-action=picture-credits]'); if (!l) return null; l.scrollIntoView({block: 'center'});
+            const r = l.getBoundingClientRect(), st = getComputedStyle(l); return {left: r.left, right: r.right, top: r.top, bottom: r.bottom, w: innerWidth, h: innerHeight, shown: st.visibility !== 'hidden' && st.display !== 'none' && r.width > 0}; });
+          if (at) await click(pg, 'footer.dl-footer [data-action=picture-credits]');
+          const page = await pg.evaluate(() => ({hash: location.hash, title: document.querySelector('#page-title')?.textContent, rows: document.querySelectorAll('[data-credit-file]').length}));
+          seen.push({run, width: size.width, ok: Boolean(at) && at.shown && at.left >= 0 && at.right <= at.w && at.top >= 0 && at.bottom <= at.h && page.hash === '#/credits' && page.title === 'Picture credits' && page.rows > 0, rows: page.rows});
+        }
+        // Back to the front page at 390×844, its foot in view, for the screenshot.
+        await route(pg, '#/front');
+        await pg.evaluate(() => document.querySelector('footer.dl-footer').scrollIntoView({block: 'end'}));
+        creditLinks.push(...seen);
+        if (run === 'real-news') check('R6 at 390×844 and 800×900, in the evaluation and the real-news runs, the footer\'s Picture credits link lies inside the window and opens the Picture credits page with its rows', creditLinks.length === 4 && creditLinks.every(x => x.ok));
+        return seen.map(x => x.run + ' at ' + x.width + ' px: ' + (x.ok ? 'link inside the window, ' + x.rows + ' credit rows' : 'NOT OK')).join('; ');
+      });
+      await leave(pg, () => pg.context().close());
     }
 
     const scanned = report.visible_scan, hits = kind => scanned.hits.filter(x => kind.includes(x.kind));

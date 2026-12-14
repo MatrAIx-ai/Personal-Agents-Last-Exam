@@ -5,6 +5,7 @@
 // nothing that tests, verifies or runs Dayline loads it (tests/business.test.cjs checks that).
 //
 //   DAYLINE_REFRESH_CONTACT='<contact URL>' node dev/refresh-real-news.cjs [--days 3] [--history] [--anonymous] [--now ISO] [--raw DIR] [--dry-run]
+//   DAYLINE_REFRESH_CONTACT='<contact URL>' node dev/refresh-real-news.cjs --repair 'TITLE' [--raw DIR] [--now ISO]   (a review: repair(), below)
 //
 // Run from the package directory, with network. Review `git diff --stat` and data/real-news/refresh-report.json before
 // committing: that review is the reviewed refresh mode. The contact goes into the User-Agent, as Wikimedia requires; it
@@ -53,7 +54,14 @@ const TAG = /<!--[\s\S]*?-->|<\/?[a-zA-Z][^<>]*>/g;
 const untag = s => s.replace(/<br\s*\/?>|<\/p>/gi, ' ').replace(TAG, ' ');
 // Markup removed: CDATA, scripts and tags, then entities decoded, then any tag the decoding exposed (escaped markup such
 // as '&lt;b&gt;') removed too.
-const stripHtml = s => space(untag(decode(untag(String(s).replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g, '$1').replace(/<(script|style)[\s\S]*?<\/\1>/gi, ' ')))));
+// Two slips a feed's text can carry, tidied: a stray full stop after the end of a sentence ("… for the damage. .\""), and
+// spaces inside square brackets ("[Caribbean ] people").
+const tidy = s => s.replace(/([.!?]["”’)]?)\s+\.(?=["”’)]?(?:\s|$))/g, '$1').replace(/\[\s+/g, '[').replace(/\s+\]/g, ']');
+const plainText = s => space(untag(decode(untag(String(s).replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g, '$1').replace(/<(script|style)[\s\S]*?<\/\1>/gi, ' ')))));
+const stripHtml = s => tidy(plainText(s));
+// The words an attribution's "Changes:" gains when tidy() changed a text.
+const TIDIED = '; a stray full stop or spaces inside square brackets removed';
+const tidyChange = (...texts) => texts.some(t => t && tidy(plainText(t)) !== plainText(t)) ? TIDIED : '';
 // What step 2 refuses to publish: an entity or a tag that survived cleaning.
 const MARKUP_LEFT = /&(?:#\d+|#x[0-9a-f]+|[a-z][a-z0-9]*);|<\/?[a-z!]/i;
 // A feed link with markup left in it (the USGS feed's links carry its CMS's theme-debug comments, URL-encoded, and an
@@ -68,9 +76,50 @@ function cleanUrl(u) {
   return url.href;
 }
 const cleanLink = u => { try { return cleanUrl(u); } catch { return String(u); } };   // a link that cannot be rebuilt fails https()
+// An item's original link without tracking parameters (utm_source, utm_medium, …), which the USGS feed adds to every link.
+// Only the Original link is cleaned of them; a cited report's address keeps its parameters, since it is part of the item's ID.
+function originalLink(u) {
+  const x = cleanLink(u);
+  try {
+    const url = new URL(x), keys = [...url.searchParams.keys()].filter(k => /^utm_/i.test(k));
+    if (!keys.length) return x;
+    for (const k of keys) url.searchParams.delete(k);
+    url.search = url.searchParams.toString() ? '?' + url.searchParams.toString() : '';
+    return url.href;
+  } catch { return x; }
+}
+// A feed time of exactly midnight UTC is a placeholder (Global Voices gives one for some posts): the time stated on the
+// item's page (article:published_time) is taken when the page is read and names the same day; otherwise the item is dated
+// by its day only, so it never shows a time, or a day, that its source did not give.
+const midnight = ms => Number.isFinite(ms) && ms % 86400000 === 0;
+function pageTime(page, dayMs) {
+  const m = String(page || '').match(/<meta[^>]+property=["']article:published_time["'][^>]+content=["']([^"']+)["']/i) || String(page || '').match(/<meta[^>]+content=["']([^"']+)["'][^>]+property=["']article:published_time["']/i);
+  const t = m ? Date.parse(m[1]) : NaN;
+  return Number.isFinite(t) && Math.floor(t / 86400000) * 86400000 === dayMs ? Math.floor(t / 1000) * 1000 : null;
+}
+// Templates. A template that prints words is replaced by those words, as the page shows them: {{cvt|2230|mm|in}} by
+// "2,230 mm" (the value and unit as written, without the conversion), {{lang|es|…}} by its text. One that prints nothing a
+// reader needs (a citation, a flag, a maintenance tag) is removed. Any other template is left as written, so step 2 drops
+// the item ("wiki markup left") rather than show a sentence with a hole where the template was.
+const thousands = v => /^\d{4,}(\.\d+)?$/.test(v) ? v.replace(/^\d+/, d => Number(d).toLocaleString('en-US')) : v;
+const RANGE = {'-': '–', '–': '–', to: ' to ', and: ' and ', or: ' or ', 'and(-)': ' and ', 'to(-)': ' to '};
+const convert = p => p[1] in RANGE ? thousands(p[0]) + RANGE[p[1]] + thousands(p[2]) + ' ' + p[3] : thousands(p[0]) + ' ' + p[1];
+const TEMPLATE_TEXT = {cvt: convert, convert, lang: p => p.at(-1), nowrap: p => p[0], nobr: p => p[0], small: p => p[0], 'us$': p => 'US$' + thousands(p[0]),
+  ill: p => p[0], 'interlanguage link': p => p[0], nbsp: () => ' ', ndash: () => '–', mdash: () => '—',
+  // Currency signs: {{Euro}}1.84 billion is "€1.84 billion"; {{GBP|5}} is "£5".
+  euro: p => '€' + thousands(p[0] || ''), gbp: p => '£' + thousands(p[0] || ''), inr: p => '₹' + thousands(p[0] || ''), jpy: p => '¥' + thousands(p[0] || ''), usd: p => 'US$' + thousands(p[0] || '')};
+const TEMPLATE_SILENT = /^(?:cite\b.*|citation|citation needed|cn|fact|efn|sfn.*|refn|update.*|clarify|when|who|which|by whom|dead link|better source.*|failed verification|verify source|flagicon|flagdeco|main|see also)$/;
+function template(body) {
+  const [name, ...rest] = body.split('|'), key = name.trim().toLowerCase().replace(/_/g, ' ');
+  const params = rest.filter(x => !/^\s*[\w -]+=/.test(x)).map(x => x.trim());
+  if (TEMPLATE_TEXT[key] && params.length) return TEMPLATE_TEXT[key](params);
+  if (TEMPLATE_SILENT.test(key) || ['nbsp', 'ndash', 'mdash', 'euro', 'gbp', 'inr', 'jpy', 'usd'].includes(key)) return TEMPLATE_TEXT[key] ? TEMPLATE_TEXT[key]([]) : '';
+  return '\u0000' + body + '\u0001';   // unknown: put back as "{{…}}" below
+}
 function stripWiki(s) {
   let t = String(s).replace(/<!--[\s\S]*?-->/g, '').replace(/<ref[^>]*\/>/g, '').replace(/<ref[\s\S]*?<\/ref>/g, '');
-  for (let i = 0; i < 5 && /\{\{[^{}]*\}\}/.test(t); i++) t = t.replace(/\{\{[^{}]*\}\}/g, '');
+  for (let i = 0; i < 5 && /\{\{[^{}]*\}\}/.test(t); i++) t = t.replace(/\{\{([^{}]*)\}\}/g, (m, body) => template(body));
+  t = t.replace(/\u0000/g, '{{').replace(/\u0001/g, '}}');
   t = t.replace(/\[\[(?:File|Image):[^\]]*\]\]/gi, '').replace(/\[\[([^\]|]*)\|([^\]]*)\]\]/g, '$2').replace(/\[\[([^\]]*)\]\]/g, '$1')
     .replace(/'''?/g, '');
   return stripHtml(t).replace(/\s*\(\s*\)/g, '').replace(/\s+([.,;:])/g, '$1').trim();
@@ -86,6 +135,77 @@ function firstSentence(s) {
   return s;
 }
 const slug = s => s.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 60);
+
+// ---------- what a headline or text must not show ----------
+// Checked on every headline and text a refresh or a repair keeps (step 2 and validate()), and by the business tests on the
+// committed snapshot: markup that survived cleaning, a TeX formula, a site's navigation label run into the text (a run of
+// capitalised words before the text proper, as "BEGINNER'S GUIDE TO AERONAUTICS Motion of …"), and a feed's truncation
+// marker or read-more line at the end. An item that still shows one is dropped and reported, never shown.
+const TEXT_RULES = [
+  [MARKUP_LEFT, 'markup left in the text after cleaning'],
+  [/\{\{|\}\}|\[\[|\]\]|''|\[https?:/, 'wiki markup left in the text'],
+  [/\\(?:[a-zA-Z]{2,}|[[\]()])|\$\$/, 'a TeX formula in the text'],
+  [/^(?:[A-Z][A-Z’'&-]*\s+){2,}[A-Z][A-Z’'&-]*\s+(?=[A-Z0-9][a-z])/, 'a site\'s navigation label run into the text'],
+  [/\[\s*(?:…|\.\.\.)\s*\]\s*$|\w\s*(?:…|\.\.\.)$|\bThe post .{1,300} appeared first on\b|\b(?:Continue|Keep) reading\b|\bRead more\b/i, 'a feed\'s truncation marker or read-more line'],
+];
+const textProblem = s => (TEXT_RULES.find(([re]) => re.test(s)) || [])[1] || null;
+// A feed teaser the feed cut off ("… described by Newton's second law of […]", or "… of motion…") or that ends with WordPress's "The post …
+// appeared first on …" line is cut back to its last complete sentence: what is kept is the source's own words up to a full
+// stop, with nothing added (INV-RN-01). A teaser with no complete sentence before the cut gives null, and the item's
+// title stands as its text, as for an item with no teaser.
+const CUT = /\s*(?:\[\s*(?:…|\.\.\.)\s*\]|(?<=\w)\s*(?:…|\.\.\.)|\bThe post .{1,300} appeared first on .*)$/i;
+function cleanTeaser(s) {
+  const m = s.match(CUT);
+  if (!m) return s;
+  const head = s.slice(0, m.index);
+  let end = -1;
+  for (const x of head.matchAll(/[.!?]["”’)]?(?=\s|$)/g)) if (!ABBREVIATION.test(head.slice(0, x.index + 1)) && !TEASER_ABBREVIATION.test(head.slice(0, x.index + 1))) end = x.index + x[0].length;
+  return end > 0 ? head.slice(0, end) : null;
+}
+// In a teaser cut off by its feed, a time or a lowercase abbreviation ("at 5:57 p.m. […]") is not taken as the end of a
+// sentence: the sentence may go on after it.
+const TEASER_ABBREVIATION = /\b(?:a\.m|p\.m|e\.g|i\.e|etc|approx|vs)\.$/i;
+// What a cut teaser changed, for the edition's credit: nothing, the cut back to a full sentence, or the teaser left out.
+const teaserChange = teaser => { const cut = teaser && cleanTeaser(teaser); return !teaser || cut === teaser ? '' : cut ? '; the teaser, cut off by its source, ends at its last full sentence' : '; the teaser, cut off by its source before a sentence ended, is left out'; };
+// An item of a feed source is taken only from the source's news pages (its item_url), and, where its address carries a
+// date (link_date), only when that date and the feed's agree within a day (time zones). Gives the reason it is not, or null.
+function itemRule(src, url, publishedMs) {
+  if (src.item_url && !new RegExp(src.item_url).test(url)) return src.item_url_reason || 'not one of the source\'s news items';
+  const m = src.link_date && String(url).match(new RegExp(src.link_date));
+  if (m && Math.abs(Date.UTC(+m.groups.y, m.groups.m - 1, +m.groups.d) - Date.UTC(...(d => [d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate()])(new Date(publishedMs)))) > 86400000)
+    return 'the date in its address (' + m.groups.y + '-' + m.groups.m + '-' + m.groups.d + ') does not match its publication date (' + iso(publishedMs).slice(0, 10) + ')';
+  return null;
+}
+// A Wikipedia item is dated by its day page: the day in its address.
+const dayOfPage = url => { const m = String(url).match(/Portal:Current_events\/(\d{4})_([A-Z][a-z]+)_(\d{1,2})$/); return m ? m[1] + '-' + String(MONTHS.indexOf(m[2]) + 1).padStart(2, '0') + '-' + m[3].padStart(2, '0') : null; };
+// Story links (dev/real-news-sources.json, story_links): editions of different outlets that report the same event, grouped
+// by hand with a reason. A linked edition is kept by later refreshes whatever its age and the source's limit.
+const LINKED = new Set((CONFIG.story_links || []).flatMap(l => l.editions));
+// A link's pinned items: an item of a licensed feed source that its feed no longer lists, read by its own address. A source
+// that allows it names its API for one item (pinned_api, with {slug} from the address) and the content type its news
+// items have (pinned_type): NASA's WordPress API answers for a news release with its type, publication time (GMT), title,
+// excerpt and the same guid its feed gives, so the edition's ID is the one a feed refresh would give it. The item then
+// passes the feed rules: its address (item_url), its type, its date and its text.
+const PINNED = (CONFIG.story_links || []).flatMap(l => (l.pinned || []).map(p => ({...p, link: l.story_id})));
+async function fetchPinned(p, fetchOnce, nowMs) {
+  const src = CONFIG.sources.find(x => x.id === p.source);
+  if (!src || src.unavailable || !src.pinned_api) throw Error('pinned item of ' + p.source + ': the source has no way to read one item by its address');
+  const slug = (new URL(p.url).pathname.match(/\/([^/]+)\/?$/) || [])[1];
+  const answer = JSON.parse(await fetchOnce(src.pinned_api.replace('{slug}', encodeURIComponent(slug || ''))));
+  const it = Array.isArray(answer) ? answer[0] : null;
+  if (!it) return {src, why: 'its source does not answer for ' + p.url};
+  const link = cleanLink(stripHtml(it.link || '')), published = Date.parse((it.date_gmt || '') + 'Z'), guid = stripHtml(it.guid?.rendered || '') || link;
+  const title = stripHtml(it.title?.rendered || ''), teaser = stripHtml(it.excerpt?.rendered || ''), text = (teaser && cleanTeaser(teaser)) || title;
+  const why = it.type !== src.pinned_type ? 'its content type is ' + (it.type || 'not given') + ', not ' + src.pinned_type
+    : link !== p.url ? 'its source gives another address (' + link + ')' : !Number.isFinite(published) || published > nowMs ? 'no usable publication date'
+    : itemRule(src, link, published) || textProblem(title) || textProblem(text) || (!title || title.length > 300 ? 'headline over 300 characters' : null);
+  const key = src.id + '|' + guid;
+  return {src, why, x: why ? null : {src, key, headline: title, text, byline: src.byline, published_at: iso(published), date_precision: 'minute', updated_at: null,
+    url: link, cited: [], section: src.section, front: src.front, topic: null, image: null, linked: true,
+    attribution: 'Text by ' + src.name + ', a work of the U.S. government (public domain), from its news release, read by its address. Changes: HTML removed' + teaserChange(teaser) + tidyChange(it.title?.rendered, it.excerpt?.rendered) + '.'},
+    payload: [title, teaser]};
+}
+const baseId = id => id.replace(/-r\d+$/, '');
 
 // ---------- feeds ----------
 function rssItems(xml) {
@@ -126,6 +246,12 @@ function portalItems(wikitext, headings) {
   return items;
 }
 
+// A Wikipedia item as the refresh takes it: the first sentence is the headline, the day page is the original and the date.
+const wikiAttribution = p => "From Wikipedia's Current events portal, " + p.label + ' (revision ' + p.revid + '), by Wikipedia contributors, under CC BY-SA 4.0. Changes: wiki markup and citation links removed; the first sentence is used as the headline.';
+const wikiFresh = (src, p, it, key, {archive = false, linked = false} = {}) => ({src, key, headline: firstSentence(it.text), text: it.text, byline: src.byline,
+  published_at: p.date + 'T00:00:00Z', date_precision: 'day', updated_at: null, url: p.url, cited: it.cited.filter(c => https(c.url) && c.publisher).slice(0, 5),
+  section: it.front, front: it.front, topic: it.topic, archive, linked, attribution: wikiAttribution(p)});
+
 // ---------- Global Voices: who wrote an item, and whether it is Global Voices' own ----------
 // The item's page names its authors in the post header ("Written by …"); a guest post names its author in its text
 // ("This post by …") or in a note at its end ("… is a …"). Partner content republished on Global Voices keeps the
@@ -155,7 +281,7 @@ function postAuthors(src, item, page) {
   return {byline: names.length > 1 ? names.slice(0, -1).join(', ') + ' and ' + names.at(-1) : names[0] || null, from, drop};
 }
 
-const gvAttribution = byline => 'By ' + byline + ' for Global Voices, under CC BY 3.0. Changes: HTML removed.';
+const gvAttribution = (byline, changes = '') => 'By ' + byline + ' for Global Voices, under CC BY 3.0. Changes: HTML removed' + changes + '.';
 
 // ---------- pictures ----------
 // A Commons photograph is a picture of a particular place, vessel, building or person; beside a news item it would be
@@ -187,23 +313,15 @@ function sniff(bytes) {
 const UNCLEAR = /copyright|no machine-readable author|unknown author|author unknown|assumed|see file history|see below/i;
 const credit = html => space(stripHtml(String(html).replace(/<a[^>]*\/wiki\/User_talk:[^>]*>[\s\S]*?<\/a>/gi, '')).replace(/\(\s*(talk|discussion|contribs)?\s*\)/gi, '')
   .replace(/\(\s*\)/g, '')).replace(/^(.+?) \( ?\1 ?\)$/, '$1').replace(/\s+,/g, ',');
-// ---------- the refresh ----------
-async function refresh({fetch: get, now: nowArg, days, history = false, previous, out, raw = null, dryRun = false, contact = null, interval = CONFIG.limits.request_interval_ms, log = () => {}}) {
-  // Whole seconds: every time the snapshot writes has the form 2026-12-03T20:52:18Z.
-  const L = CONFIG.limits, nowMs = Math.floor(Date.parse(nowArg) / 1000) * 1000, now = iso(nowMs);
-  if (!Number.isFinite(nowMs)) throw Error('--now must be a date-time');
-  const report = {refreshed_at: now, requests: [], kept: {}, dropped: [], bylines: [], images: {accepted: [], rejected: []}};
-  const recentCutoff = nowMs - L.retention_days * 86400000;
-  // A source with a `history` window keeps its items back to that date (the archive: sampled Wikipedia day pages, a few
-  // items a month); every other source keeps the retention window only.
-  const cutoffOf = src => src.history ? Date.parse(src.history.from + 'T00:00:00Z') : recentCutoff;
-  const cutoff = recentCutoff;
-  // Commons files a reviewer declined (dev/real-news-sources.json, blocked_commons_files): never taken again.
-  const BLOCKED = new Map((CONFIG.blocked_commons_files || []).map(b => [b.file, b.reason]));
-  // Items declined at a review (dev/real-news-sources.json, declined_items): never taken again, and never chosen for the archive.
-  const DECLINED = new Map((CONFIG.declined_items || []).map(d => [d.id, d.reason]));
+// One request at a time, at most one a second (the interval), each repeated after a timeout or a 5xx or 429 answer; every
+// request is recorded in the report, and with --raw its answer is kept outside the repository.
+function fetcher({get, contact, interval, raw, report, reuse = false}) {
+  const L = CONFIG.limits;
   let last = 0;
   async function fetchOnce(url, binary) {
+    // A repair (reuse) answers from the --raw folder a request it already made there, so running it again asks nothing twice.
+    const kept = raw && reuse && path.join(raw, short(url) + (binary ? '.bin' : '.txt'));
+    if (kept && fs.existsSync(kept)) { const body = fs.readFileSync(kept); report.requests.push({url, status: 200, bytes: body.length, sha256: sha256(body), from: 'the --raw folder'}); return binary ? body : body.toString('utf8'); }
     for (let attempt = 0; ; attempt++) {
       const wait = last + interval - Date.now();
       if (wait > 0) await new Promise(done => setTimeout(done, wait));
@@ -222,6 +340,25 @@ async function refresh({fetch: get, now: nowArg, days, history = false, previous
       }
     }
   }
+  return fetchOnce;
+}
+
+// ---------- the refresh ----------
+async function refresh({fetch: get, now: nowArg, days, history = false, previous, out, raw = null, dryRun = false, contact = null, interval = CONFIG.limits.request_interval_ms, log = () => {}}) {
+  // Whole seconds: every time the snapshot writes has the form 2026-12-03T20:52:18Z.
+  const L = CONFIG.limits, nowMs = Math.floor(Date.parse(nowArg) / 1000) * 1000, now = iso(nowMs);
+  if (!Number.isFinite(nowMs)) throw Error('--now must be a date-time');
+  const report = {refreshed_at: now, requests: [], kept: {}, dropped: [], bylines: [], images: {accepted: [], rejected: []}};
+  const recentCutoff = nowMs - L.retention_days * 86400000;
+  // A source with a `history` window keeps its items back to that date (the archive: sampled Wikipedia day pages, a few
+  // items a month); every other source keeps the retention window only.
+  const cutoffOf = src => src.history ? Date.parse(src.history.from + 'T00:00:00Z') : recentCutoff;
+  const cutoff = recentCutoff;
+  // Commons files a reviewer declined (dev/real-news-sources.json, blocked_commons_files): never taken again.
+  const BLOCKED = new Map((CONFIG.blocked_commons_files || []).map(b => [b.file, b.reason]));
+  // Items declined at a review (dev/real-news-sources.json, declined_items): never taken again, and never chosen for the archive.
+  const DECLINED = new Map((CONFIG.declined_items || []).map(d => [d.id, d.reason]));
+  const fetchOnce = fetcher({get, contact, interval, raw, report});
   const prev = previous || {outlets: [], stories: [], editions: [], front_pages: [], reading_history: [], reading_list: []};
   const prevEditions = new Map(prev.editions.map(e => [e.edition_id, e]));
   const prevPictures = out && out.pictures && fs.existsSync(out.pictures) ? out.pictures : null;
@@ -232,7 +369,7 @@ async function refresh({fetch: get, now: nowArg, days, history = false, previous
     if (src.unavailable) { report.dropped.push({source: src.id, item: '*', reason: 'not fetched: ' + src.unavailable}); continue; }
     try {
       if (src.kind === 'mediawiki-portal') {
-        const pages = [];
+        const pages = [], readPages = [];
         const dayPage = async t => {
           const y = t.getUTCFullYear(), m = MONTHS[t.getUTCMonth()], day = t.getUTCDate();
           const title = src.day_page.replace('{year}', y).replace('{month}', m).replace('{day}', day);
@@ -243,7 +380,9 @@ async function refresh({fetch: get, now: nowArg, days, history = false, previous
           report.requests.at(-1).revid = revid;
           const pageUrl = 'https://en.wikipedia.org/wiki/' + encodeURI(title.replace(/ /g, '_'));
           dayPages.push({title, url: pageUrl, revid, date});
-          return {title, url: pageUrl, revid, date, label: day + ' ' + m + ' ' + y, items: portalItems(data.parse.wikitext, src.headings)};
+          const page = {title, url: pageUrl, revid, date, label: day + ' ' + m + ' ' + y, items: portalItems(data.parse.wikitext, src.headings)};
+          readPages.push(page);
+          return page;
         };
         const recentDays = days ?? src.days;
         for (let d = 0; d < recentDays; d++) { const page = await dayPage(new Date(nowMs - d * 86400000)); if (page) pages.push(page); }
@@ -286,43 +425,46 @@ async function refresh({fetch: get, now: nowArg, days, history = false, previous
         for (const p of pages) for (const it of p.items) {
           const key = p.title + '|' + (it.cited.length ? it.cited.map(c => c.url).sort().join(' ') : it.text);
           if (!it.front) { report.dropped.push({source: src.id, item: key, reason: 'heading not mapped: ' + it.heading}); continue; }
-          const headline = firstSentence(it.text), cited = it.cited.filter(c => https(c.url) && c.publisher).slice(0, 5);
-          fresh.push({src, key, headline, text: it.text, byline: src.byline, published_at: p.date + 'T00:00:00Z', date_precision: 'day', updated_at: null,
-            url: p.url, cited, section: it.front, front: it.front, topic: it.topic,
-            attribution: "From Wikipedia's Current events portal, " + p.label + ' (revision ' + p.revid + '), by Wikipedia contributors, under CC BY-SA 4.0. Changes: wiki markup and citation links removed; the first sentence is used as the headline.'});
-          payload.set(key, [it.text]);
+          fresh.push(wikiFresh(src, p, it, key)); payload.set(key, [it.text]);
         }
-        for (const c of archive) {
-          const p = c.page, it = c.it, key = c.key;
-          fresh.push({src, key, headline: c.headline, text: it.text, byline: src.byline, published_at: p.date + 'T00:00:00Z', date_precision: 'day', updated_at: null,
-            url: p.url, cited: c.cited, section: it.front, front: it.front, topic: it.topic, archive: true,
-            attribution: "From Wikipedia's Current events portal, " + p.label + ' (revision ' + p.revid + '), by Wikipedia contributors, under CC BY-SA 4.0. Changes: wiki markup and citation links removed; the first sentence is used as the headline.'});
-          payload.set(key, [it.text]);
+        for (const c of archive) { fresh.push(wikiFresh(src, c.page, c.it, c.key, {archive: true})); payload.set(c.key, [c.it.text]); }
+        // The day pages story_links names (dev/real-news-sources.json): their linked items join the snapshot whatever their
+        // age, as archive items (a stock photograph, not a lookup); a page already read is not asked for again.
+        const linkedDays = [...new Set((CONFIG.story_links || []).flatMap(l => l.day_pages || []))], taken = new Set(fresh.filter(x => x.src === src).map(x => x.key));
+        for (const day of linkedDays.filter(d => !readPages.some(p => p.date === d))) await dayPage(new Date(day + 'T00:00:00Z'));
+        for (const p of readPages.filter(p => linkedDays.includes(p.date))) for (const it of p.items) {
+          const key = p.title + '|' + it.cited.map(c => c.url).sort().join(' ');
+          if (it.front && !taken.has(key) && LINKED.has(src.id + '-' + short(key))) { fresh.push(wikiFresh(src, p, it, key, {archive: true, linked: true})); payload.set(key, [it.text]); }
         }
       } else {
         const xml = await fetchOnce(src.feed_url);
         for (const item of rssItems(xml)) {
           const key = src.id + '|' + (item.guid || item.link || '');
-          const title = stripHtml(item.title || ''), text = stripHtml(item.description || '') || title, author = item.creator ? stripHtml(item.creator) : null;
+          const title = stripHtml(item.title || ''), teaser = stripHtml(item.description || ''), author = item.creator ? stripHtml(item.creator) : null;
+          const text = (teaser && cleanTeaser(teaser)) || title;
+          if (teaser && text !== teaser) (report.cleaned ||= []).push({source: src.id, item: key, note: text === title ? 'the feed cut its teaser off before a sentence ended; the title stands as its text' : 'the feed\'s truncation marker or read-more line cut off, back to the last full sentence'});
           const byline = src.byline_from && author ? author : src.byline;
           if (!byline) { report.dropped.push({source: src.id, item: key, reason: 'no author (required for the credit)'}); continue; }
           if (!https(item.link)) { report.dropped.push({source: src.id, item: key, reason: 'no valid https link'}); continue; }
           const published = Date.parse(item.pubDate || '');
           if (!Number.isFinite(published) || published > nowMs) { report.dropped.push({source: src.id, item: key, reason: 'no usable publication date'}); continue; }
-          let credit = byline;
+          const notNews = itemRule(src, item.link, published);
+          if (notNews) { report.dropped.push({source: src.id, item: key, reason: notNews}); continue; }
+          let credit = byline, page = null;
           if (src.item_pages && published >= cutoff) {
             // The item's own page: its authors, and whether it is partner content (postAuthors).
-            let page = null;
             try { page = await fetchOnce(item.link); } catch (e) { report.bylines.push({source: src.id, item: key, note: 'page not read (' + e.message + '); the feed\'s fields are used'}); }
             const who = postAuthors(src, item, page);
             if (who.drop) { report.dropped.push({source: src.id, item: key, reason: who.drop}); continue; }
             if (who.byline) { credit = who.byline; report.bylines.push({source: src.id, item: key, byline: credit, from: who.from}); }
           }
           const updated = item.updated && Date.parse(item.updated) >= published ? iso(Date.parse(item.updated)) : null;
-          fresh.push({src, key, headline: title, text, byline: credit, published_at: iso(published), date_precision: 'minute', updated_at: updated,
-            url: item.link, cited: [], section: src.section, front: src.front, topic: null, image: item.image,
-            attribution: src.id === 'global-voices' ? gvAttribution(credit)
-              : 'Text by ' + src.name + ', a work of the U.S. government (public domain), from its news feed. Changes: HTML removed.'});
+          const stated = midnight(published) ? pageTime(page, published) : null;
+          if (midnight(published)) (report.cleaned ||= []).push({source: src.id, item: key, note: stated ? 'the feed\'s midnight placeholder replaced by the time its page states' : 'the feed\'s midnight placeholder: dated by its day only'});
+          fresh.push({src, key, headline: title, text, byline: credit, published_at: iso(stated || published), date_precision: midnight(published) && !stated ? 'day' : 'minute', updated_at: updated,
+            url: originalLink(item.link), cited: [], section: src.section, front: src.front, topic: null, image: item.image,
+            attribution: src.id === 'global-voices' ? gvAttribution(credit, tidyChange(item.title, item.description))
+              : 'Text by ' + src.name + ', a work of the U.S. government (public domain), from its news feed. Changes: HTML removed' + teaserChange(teaser) + tidyChange(item.title, item.description) + '.'});
           payload.set(key, [title, stripHtml(item.description || '')]);
         }
       }
@@ -332,14 +474,26 @@ async function refresh({fetch: get, now: nowArg, days, history = false, previous
     }
   }
 
+  // 1b. Pinned items (story_links) that neither the snapshot nor this run's feeds hold, read by their address.
+  for (const p of PINNED) {
+    if ([...prevEditions.values()].some(e => e.source.url === p.url) || fresh.some(x => x.url === p.url)) continue;
+    try {
+      const got = await fetchPinned(p, fetchOnce, nowMs);
+      if (got.why) report.dropped.push({source: p.source, item: p.url, reason: 'pinned item not taken: ' + got.why});
+      else { fresh.push(got.x); payload.set(got.x.key, got.payload); }
+    } catch (e) { report.dropped.push({source: p.source, item: p.url, reason: 'pinned item not read: ' + e.message}); }
+  }
+
   // 2. Limits that cannot be met without rewriting drop the item (INV-RN-01), and so does age: the retention window is
-  // applied before the per-source limits, so old items never take a newer item's place. Markup that survived cleaning
-  // (an unknown entity, a tag) drops the item too, rather than showing it.
+  // applied before the per-source limits, so old items never take a newer item's place (a linked item, in story_links, is
+  // kept whatever its age). Markup that survived cleaning (an unknown entity, a tag, a template, a TeX formula), a site's
+  // navigation label or a feed's truncation marker drops the item too, rather than showing it (textProblem).
   const usable = fresh.filter(x => {
     const reason = !x.headline || x.headline.length > 300 ? 'headline over 300 characters' : x.text.length > 20000 ? 'text over 20000 characters'
       : x.byline.length > 200 ? 'byline over 200 characters'
-      : [x.headline, x.text, x.byline].some(t => MARKUP_LEFT.test(t)) ? 'markup left in the text after cleaning'
-      : Date.parse(x.published_at) < cutoffOf(x.src) ? (x.src.history ? 'before ' + x.src.history.from : 'older than ' + L.retention_days + ' days') : null;
+      : MARKUP_LEFT.test(x.byline) ? 'markup left in the byline after cleaning'
+      : textProblem(x.headline) || textProblem(x.text)
+      || (!x.linked && Date.parse(x.published_at) < cutoffOf(x.src) ? (x.src.history ? 'before ' + x.src.history.from : 'older than ' + L.retention_days + ' days') : null);
     if (reason) report.dropped.push({source: x.src.id, item: x.key, reason});
     return !reason;
   });
@@ -352,9 +506,9 @@ async function refresh({fetch: get, now: nowArg, days, history = false, previous
   const seen = new Set();
   const bySource = new Map();
   for (const x of usable.sort((a, b) => Date.parse(b.published_at) - Date.parse(a.published_at) || a.key.localeCompare(b.key))) {
-    const n = bySource.get(x.src.id) || 0, archived = x.src.history && Date.parse(x.published_at) < recentCutoff;   // the archive is outside the per-source limit
+    // The archive, and every linked item, is outside the per-source limit.
+    const n = bySource.get(x.src.id) || 0, id = base(x), archived = (x.src.history && Date.parse(x.published_at) < recentCutoff) || LINKED.has(id);
     if (!archived && n >= (x.src.limit ?? Infinity)) { report.dropped.push({source: x.src.id, item: x.key, reason: 'over the source limit'}); continue; }
-    const id = base(x);
     if (DECLINED.has(id)) { report.dropped.push({source: x.src.id, item: x.key, reason: 'declined at a review: ' + DECLINED.get(id)}); continue; }
     if (seen.has(id)) continue;
     seen.add(id); if (!archived) bySource.set(x.src.id, n + 1);
@@ -386,13 +540,13 @@ async function refresh({fetch: get, now: nowArg, days, history = false, previous
   }
   for (const [b, chain] of chains) {
     const src = CONFIG.sources.find(s => s.id === chain.at(-1).outlet_id);
-    if (Date.parse(chain.at(-1).published_at) < cutoffOf(src)) { chains.delete(b); report.dropped.push({source: src.id, item: b, reason: src.history ? 'before ' + src.history.from : 'older than ' + L.retention_days + ' days'}); }
+    if (!LINKED.has(b) && Date.parse(chain.at(-1).published_at) < cutoffOf(src)) { chains.delete(b); report.dropped.push({source: src.id, item: b, reason: src.history ? 'before ' + src.history.from : 'older than ' + L.retention_days + ' days'}); }
   }
   // Per-source limits again over everything kept, then the snapshot's edition limit, newest first.
   const ordered = [...chains.entries()].sort(([, a], [, c]) => Date.parse(c.at(-1).published_at) - Date.parse(a.at(-1).published_at) || a.at(-1).edition_id.localeCompare(c.at(-1).edition_id));
   const counts = new Map(); let total = 0;
   for (const [b, chain] of ordered) {
-    const src = CONFIG.sources.find(s => s.id === chain.at(-1).outlet_id), n = counts.get(src.id) || 0, archived = src.history && Date.parse(chain.at(-1).published_at) < recentCutoff;
+    const src = CONFIG.sources.find(s => s.id === chain.at(-1).outlet_id), n = counts.get(src.id) || 0, archived = (src.history && Date.parse(chain.at(-1).published_at) < recentCutoff) || LINKED.has(b);
     if ((!archived && n >= src.limit) || total + chain.length > L.editions) { chains.delete(b); report.dropped.push({source: src.id, item: b, reason: 'over the snapshot limits'}); continue; }
     if (!archived) counts.set(src.id, n + 1);
     total += chain.length;
@@ -486,7 +640,13 @@ async function finish({editions, prev, prevPictures, report, now, nowMs, days, f
     e.source.image = null;
   }
 
-  // 5. Stories, outlets and front pages.
+  // 5. Story links (dev/real-news-sources.json, story_links), then stories, outlets and front pages. A link groups its
+  // editions, and their revisions, into one story group under its title, once editions of two outlets are present.
+  for (const l of CONFIG.story_links || []) {
+    const ids = new Set(l.editions), members = editions.filter(e => ids.has(baseId(e.edition_id)));
+    if (new Set(members.map(e => e.outlet_id)).size < 2) continue;
+    for (const e of members) { e.story_id = l.story_id; e._storyTitle = l.title; }
+  }
   const stories = new Map();
   for (const e of editions) {
     const prevStory = prev.stories.find(s => s.story_id === e.story_id);
@@ -536,7 +696,9 @@ async function finish({editions, prev, prevPictures, report, now, nowMs, days, f
     description: 'A dated snapshot of real, recent news from public sources whose terms permit reuse (Wikipedia\'s Current events portal, U.S. federal agencies, Global Voices), collected ' + now + ' by dev/refresh-real-news.cjs. Loaded only by examples/web.cjs --data real-news; never part of an evaluation dataset. The reader\'s reads and saves are synthetic.',
     record_source_ids: [...live.map(s => s.id), 'reader-state'],
     sources: [...live.map(s => ({source_id: s.id, kind: 'collected', description: s.description, uri: s.feed_url, license: spdx(s), usage: 'permitted',
-      collection: {method: s.kind === 'mediawiki-portal' ? 'MediaWiki API (action=parse), day pages of the last ' + (days ?? s.days) + ' days' + (s.history ? ', and from ' + s.history.from + ' on days ' + s.history.days.join(', ') + ' of each earlier month (the archive: ' + s.history.per_month + ' items a month)' : '') : 'RSS feed', collected_at: now}, generation: null})),
+      collection: {method: s.kind === 'mediawiki-portal' ? 'MediaWiki API (action=parse), day pages of the last ' + (days ?? s.days) + ' days' + (s.history ? ', and from ' + s.history.from + ' on days ' + s.history.days.join(', ') + ' of each earlier month (the archive: ' + s.history.per_month + ' items a month)' : '')
+        : 'RSS feed' + (s.item_pages ? '; and each item\'s own page, for the authors it names ("Written by", or a guest post\'s own author), whether it is republished partner content, and the publication time it states (article:published_time) where the feed gives only a midnight placeholder' : '')
+          + (PINNED.some(p => p.source === s.id) ? '; and the news releases story_links pins, each read by its address through the source\'s API for one item (pinned_api)' : ''), collected_at: now}, generation: null})),
       {source_id: 'reader-state', kind: 'synthetic', description: 'Three reads and two saves for reader Ana Torres, picked with a fixed seed from the snapshot date and timed between the refresh and the run clock.',
         uri: null, license: 'MIT', usage: 'permitted', collection: null,
         generation: {method: 'template', tool: 'dev/refresh-real-news.cjs', tool_version: '1.0.0', seed: now.slice(0, 10), parameters: {clock: clock.initial_time,
@@ -557,9 +719,11 @@ async function finish({editions, prev, prevPictures, report, now, nowMs, days, f
     review.pictures_replaced = report.images.rejected.map(r => ({source_url: r.source_url, reason: r.reason}));
     const n = f => review.changed.filter(c => c.fields.includes(f)).length, plural = (k, one) => k + ' ' + one + (k === 1 ? '' : 's');
     review.summary = [...(review.summary || []),
-      ...(n('source.url') ? [plural(n('source.url'), 'original link') + ' cleaned of markup their feed left in them'] : []),
-      ...((k => k ? [k === 1 ? '1 text with an HTML entity left in it decoded' : k + ' texts with HTML entities left in them decoded'] : [])(review.changed.filter(c => c.fields.includes('headline') || c.fields.includes('text')).length)),
+      ...(n('source.url') ? [plural(n('source.url'), 'original link') + ' cleaned of markup or tracking parameters (utm_*) their feed left in them'] : []),
+      ...((k => k ? [k === 1 ? '1 text with an HTML entity left in it decoded' : k + ' texts with HTML entities left in them decoded'] : [])(review.changed.filter(c => !c.why && (c.fields.includes('headline') || c.fields.includes('text'))).length)),
+      ...[...new Set(review.changed.filter(c => c.why).map(c => c.why))].map(why => (k => plural(k, 'item') + ' (' + review.changed.filter(c => c.why === why).map(c => c.edition_id).join(', ') + '): ' + why)(review.changed.filter(c => c.why === why).length)),
       ...review.dropped.map(d => d.item + ' dropped: ' + d.reason),
+      ...(review.added || []).map(a => a.pinned ? a.edition_id + ' added from ' + a.pinned + ', read by its address: story_links pins it' : a.edition_id + ' added from ' + a.day_page + ' (revision ' + a.revid + '): story_links names it'),
       ...(n('byline') ? [plural(n('byline'), 'Global Voices byline') + ' now crediting the authors the item pages name (refresh-report.json, reviews, bylines)'] : []),
       ...review.pictures_replaced.map(r => decodeURIComponent(r.source_url.split('/File:')[1] || r.source_url).replace(/_/g, ' ') + ' not used: ' + r.reason.replace(/^blocked: /, ''))];
   }
@@ -576,6 +740,9 @@ async function finish({editions, prev, prevPictures, report, now, nowMs, days, f
       'Day pages used:', '', ...dayPages.map(p => '- ' + p.url + ' (revision ' + p.revid + ')'), ''] : []),
     '## Pictures', '', 'Every picture in `gui/public/real/` has a sidecar `.json` with its kind, credit, licence and source. Agency photos are credited to the agency; Wikimedia Commons graphics (maps, flags, charts) are shown as illustrations under the licence named on their file page; the refresh refuses a Commons file that is a JPEG or that its categories mark as a photograph, and a person reviews every file it keeps. An edition without a picture of its own gets, from `dev/collect-pictures.cjs`, a Wikimedia Commons stock photograph of an object of its section (coins for business, a globe for world news), labelled "Stock photo" and credited to its author under its own licence (CC0, public domain, CC BY or CC BY-SA); it is never a picture of the reported event. Nothing is drawn. Commons files declined in review are listed in `dev/real-news-sources.json` and never taken again. Review entries dated before the stock photographs that mention Dayline illustrations or drawings are historical: those drawings are no longer in the snapshot.', '',
     ...(used.has('global-voices') ? ['## Global Voices authors', '', 'Each Global Voices item credits the authors its page names in the post header; a guest post is credited to the author its text or its closing note names. Items republished under a partner agreement, or bylined by an outside organisation, are not taken unless the item states CC BY. `refresh-report.json` records where each name came from.', ''] : []),
+    ...((CONFIG.story_links || []).length ? ['## Story groups across outlets', '', 'Editions of different outlets that report the same event are grouped by hand in `dev/real-news-sources.json` (`story_links`), each with its reason; nothing is grouped by text similarity. Each edition keeps its own source, licence and credit.', '',
+      ...CONFIG.story_links.flatMap(l => ['- **' + l.title + '** (`' + l.story_id + '`, checked ' + l.checked_at + '): ' + l.editions.map(id => '`' + id + '`').join(', ') + '. ' + l.reason
+        + ((l.pinned || []).length ? ' Read by its address: ' + l.pinned.map(p => p.url).join(', ') + '.' : '')]), ''] : []),
     ...(reviews.length ? ['## Reviews', '', ...reviews.flatMap(r => ['### ' + r.reviewed_at.slice(0, 10) + ': ' + r.title, '', ...r.summary.map(x => '- ' + x), '',
       ...(r.licence_checks?.length ? ['Licences checked on the file and item pages (' + r.checked_at + '):', '', ...r.licence_checks.map(c => '- ' + c.what + ': ' + c.result), ''] : [])])] : [])].join('\n');
 
@@ -589,39 +756,109 @@ async function finish({editions, prev, prevPictures, report, now, nowMs, days, f
   return {seed, dataset, report, files};
 }
 
-// A repair between refreshes: this script's current rules applied again to the committed snapshot, offline. Links and
-// texts are cleaned as a refresh would clean them now; each Global Voices item is credited to the authors its page names,
-// or dropped as partner content (postAuthors); a picture whose Commons file has been declined since gets a Dayline
-// illustration (finish). `pages` maps each Global Voices item's address to its page, as the maintainer read it; `review`
-// names the review and what it checked. Nothing is fetched. The snapshot's refresh time, and every kept edition's ID and
-// dates, stay as they were, and the texts equal what a refresh would now write, so the next refresh sees no revision.
-async function repair({previous, out, pages = new Map(), review, log = () => {}}) {
+// A repair between refreshes: this script's current rules applied again to the committed snapshot. Links and texts are
+// cleaned as a refresh would clean them now; an item a rule no longer admits (not one of its source's news items, a date
+// that disagrees with its address or day page, a text with markup, TeX, a navigation label or a truncation marker, a
+// declined item) is dropped; each Global Voices item is credited to the authors its page names, or dropped as partner
+// content (postAuthors), when `pages` maps its address to its page as the maintainer read it; a picture whose Commons file
+// has been declined since is dropped (finish). `wikitext` maps a day-page revision to its wikitext: each Wikipedia item is
+// read again from the revision it came from, with the current wiki rules (a {{cvt}} measurement is kept, not removed).
+// `linkedPages` are day pages (dayPage's shape) holding items that story_links names and the snapshot lacks: those items
+// are added as archive items, with no picture until dev/collect-pictures.cjs gives them a stock photograph. `review`
+// names the review and what it checked. The snapshot's refresh time, and every kept edition's ID and dates, stay as they
+// were (an added item takes the snapshot's refresh time as its added time), and the texts equal what a refresh would now
+// write, so the next refresh sees no revision.
+async function repair({previous, out, pages = new Map(), timePages = new Map(), wikitext = new Map(), linkedPages = [], pinned = [], requests = [], review, log = () => {}}) {
   const read = name => fs.readFileSync(path.join(out.data, name), 'utf8');
   const now = JSON.parse(read('dataset.json')).sources.find(x => x.collection)?.collection.collected_at, nowMs = Date.parse(now);
   if (!Number.isFinite(nowMs)) throw Error('the snapshot\'s dataset.json names no collection time');
   const dayPages = [...read('ATTRIBUTION.md').matchAll(/^- (https:\/\/en\.wikipedia\.org\/wiki\/Portal:Current_events\/\S+) \(revision (\d+)\)$/gm)].map(m => ({url: m[1], revid: Number(m[2])}));
-  const report = {refreshed_at: now, requests: [], kept: {}, dropped: [], bylines: [], images: {accepted: [], rejected: []}};
-  const changed = [], editions = [], counts = new Map();
+  const report = {refreshed_at: now, requests, kept: {}, dropped: [], bylines: [], images: {accepted: [], rejected: []}};
+  const DECLINED = new Map((CONFIG.declined_items || []).map(d => [d.id, d.reason]));
+  const changed = [], editions = [], counts = new Map(), added = [];
+  const wikiItems = new Map();   // revision -> Map(edition base ID -> item)
+  const itemsOf = (rev, title) => {
+    if (!wikiItems.has(rev)) {
+      const src = CONFIG.sources.find(x => x.kind === 'mediawiki-portal'), m = new Map();
+      for (const it of portalItems(wikitext.get(rev), src.headings)) m.set(src.id + '-' + short(title + '|' + it.cited.map(c => c.url).sort().join(' ')), it);
+      wikiItems.set(rev, m);
+    }
+    return wikiItems.get(rev);
+  };
   for (const old of previous.editions) {
-    const e = structuredClone(old), src = CONFIG.sources.find(x => x.id === e.outlet_id), s = e.source;
+    const e = structuredClone(old), src = CONFIG.sources.find(x => x.id === e.outlet_id), s = e.source, drop = reason => report.dropped.push({source: e.outlet_id, item: e.edition_id, reason});
+    if (DECLINED.has(baseId(e.edition_id))) { drop('declined at a review: ' + DECLINED.get(baseId(e.edition_id))); continue; }
     for (const f of ['headline', 'text', 'byline']) e[f] = stripHtml(e[f]);
-    s.url = cleanLink(s.url);
+    if (src && src.kind !== 'mediawiki-portal' && tidyChange(old.headline, old.text) && !s.attribution.includes(TIDIED)) s.attribution = s.attribution.replace(/\.$/, TIDIED + '.');
+    s.url = src && src.kind !== 'mediawiki-portal' ? originalLink(s.url) : cleanLink(s.url);
+    // A feed's midnight placeholder: the time its page states (timePages, as the maintainer's --repair read them), or the day only.
+    if (src && src.kind !== 'mediawiki-portal' && s.date_precision === 'minute' && midnight(Date.parse(e.published_at))) {
+      const stated = pageTime(timePages.get(old.source.url) ?? timePages.get(s.url), Date.parse(e.published_at));
+      if (stated) e.published_at = iso(stated); else s.date_precision = 'day';
+    }
     s.cited = s.cited.map(c => ({...c, url: cleanLink(c.url)}));
-    if (src && src.item_pages) {
+    let why = null;
+    if (src && src.kind === 'mediawiki-portal') {
+      const rev = Number((s.attribution.match(/\(revision (\d+)\)/) || [])[1]);
+      if (wikitext.has(rev)) {
+        const it = itemsOf(rev, 'Portal:Current events/' + decodeURIComponent(s.url.split('/wiki/Portal:Current_events/')[1] || '').replace(/_/g, ' ')).get(baseId(e.edition_id));
+        if (!it) why = 'not found again in its day page revision ' + rev;
+        else { e.text = it.text; e.headline = firstSentence(it.text); e._payload = [it.text]; }
+      }
+    } else if (src) e.text = cleanTeaser(e.text) || e.headline;
+    if (src && src.item_pages && pages.size) {
       const who = postAuthors(src, {creator: e.byline, content: ''}, pages.get(old.source.url) ?? pages.get(s.url) ?? null);
-      if (who.drop) { report.dropped.push({source: src.id, item: e.edition_id, reason: who.drop}); continue; }
+      if (who.drop) { drop(who.drop); continue; }
       if (who.byline && who.byline !== e.byline) { e.byline = who.byline; s.attribution = gvAttribution(who.byline); }
       if (who.byline) report.bylines.push({source: src.id, item: e.edition_id, byline: who.byline, from: who.from});
     }
-    const what = ['headline', 'text', 'byline'].filter(f => e[f] !== old[f]).concat(s.url !== old.source.url ? ['source.url'] : [],
+    why = why || (src && src.kind !== 'mediawiki-portal' && itemRule(src, s.url, Date.parse(e.published_at)))
+      || (src && src.kind === 'mediawiki-portal' && dayOfPage(s.url) !== e.published_at.slice(0, 10) ? 'not dated by its day page' : null)
+      || (Date.parse(e.published_at) > Date.parse(s.refreshed_at) ? 'published after the refresh that took it' : null)
+      || textProblem(e.headline) || textProblem(e.text);
+    if (why) { drop(why); continue; }
+    const what = ['headline', 'text', 'byline', 'published_at'].filter(f => e[f] !== old[f]).concat(s.url !== old.source.url ? ['source.url'] : [], s.date_precision !== old.source.date_precision ? ['source.date_precision'] : [],
       s.cited.some((c, i) => c.url !== old.source.cited[i].url) ? ['source.cited'] : [], s.attribution !== old.source.attribution ? ['source.attribution'] : []);
-    if (what.length) changed.push({edition_id: e.edition_id, fields: what});
+    const reasons = e._payload && what.some(f => f === 'headline' || f === 'text') ? ['text read again from the day-page revision it came from, with the current wiki rules (a template\'s words, such as a {{cvt}} measurement, are now kept)']
+      : [what.includes('published_at') ? 'dated by the time its page states, in place of its feed\'s midnight placeholder' : what.includes('source.date_precision') ? 'dated by its day only, in place of its feed\'s midnight placeholder' : null,
+        what.some(f => f === 'headline' || f === 'text') && tidyChange(old.headline, old.text) ? 'text tidied: a stray full stop after a sentence, or spaces inside square brackets' : null].filter(Boolean);
+    if (what.length) changed.push({edition_id: e.edition_id, fields: what, ...(reasons.length ? {why: reasons.join('; ')} : {})});
     counts.set(e.outlet_id, (counts.get(e.outlet_id) || 0) + 1);
     editions.push(e);
   }
-  const record = {...review, changed, dropped: report.dropped, bylines: report.bylines};
+  // Items story_links names that the snapshot lacks, from the day pages given.
+  const have = new Set(editions.map(e => baseId(e.edition_id)));
+  for (const p of linkedPages) {
+    const src = CONFIG.sources.find(x => x.kind === 'mediawiki-portal');
+    for (const it of p.items) {
+      const key = p.title + '|' + it.cited.map(c => c.url).sort().join(' '), id = src.id + '-' + short(key);
+      if (!LINKED.has(id) || have.has(id) || !it.front) continue;
+      const x = wikiFresh(src, p, it, key, {archive: true, linked: true}), why = textProblem(x.headline) || textProblem(x.text) || (x.headline.length > 300 ? 'headline over 300 characters' : null);
+      if (why) { report.dropped.push({source: src.id, item: id, reason: why}); continue; }
+      editions.push({edition_id: id, story_id: 'wp-' + (slug(x.topic || '') || id) + '-' + x.published_at.slice(0, 7), outlet_id: src.id, section: x.section, geography: src.geography, language: 'en',
+        headline: x.headline, byline: x.byline, text: x.text, credits: [], published_at: x.published_at, added_at: now,
+        source: {material: src.material, url: x.url, cited: x.cited, date_precision: 'day', updated_at: null, refreshed_at: now, update_of: null, licence: src.licence,
+          licence_url: src.licence_url, attribution: x.attribution, notice: src.notice, image: null}, _payload: [it.text]});
+      have.add(id); added.push({edition_id: id, day_page: p.url, revid: p.revid});
+      if (!dayPages.some(d => d.url === p.url)) dayPages.push({url: p.url, revid: p.revid});
+      counts.set(src.id, (counts.get(src.id) || 0) + 1);
+    }
+  }
+  // Pinned items (fetchPinned's answers) the snapshot lacks: feed-source editions read by their address.
+  for (const {x, payload, why, url, source} of pinned) {
+    if (why) { report.dropped.push({source, item: url, reason: 'pinned item not taken: ' + why}); continue; }
+    const id = x.src.id + '-' + short(x.key);
+    if (have.has(id)) continue;
+    editions.push({edition_id: id, story_id: id, outlet_id: x.src.id, section: x.section, geography: x.src.geography, language: 'en',
+      headline: x.headline, byline: x.byline, text: x.text, credits: [], published_at: x.published_at, added_at: now,
+      source: {material: x.src.material, url: x.url, cited: [], date_precision: x.date_precision, updated_at: null, refreshed_at: now, update_of: null, licence: x.src.licence,
+        licence_url: x.src.licence_url, attribution: x.attribution, notice: x.src.notice, image: null}, _payload: payload});
+    have.add(id); added.push({edition_id: id, pinned: x.url});
+    counts.set(x.src.id, (counts.get(x.src.id) || 0) + 1);
+  }
+  const record = {...review, changed, dropped: report.dropped, bylines: report.bylines, added, ...(requests.length ? {requests} : {})};
   return finish({editions, prev: previous, prevPictures: out.pictures, report, now, nowMs, days: undefined, failed: new Set(), counts, dayPages, out,
-    dryRun: false, log, fetchOnce: () => { throw Error('a repair fetches nothing'); }, review: record, keepOutletRefresh: true});
+    dryRun: false, log, fetchOnce: () => { throw Error('a repair fetches no picture'); }, review: record, keepOutletRefresh: true});
 }
 
 function validate({seed, dataset, pictures, payloads, binding}) {
@@ -639,6 +876,31 @@ function validate({seed, dataset, pictures, payloads, binding}) {
     if (img && !pictures.has(img.file.replace(/^real\//, ''))) problems.push(e.edition_id + ': picture missing');
     if (img && img.kind === 'illustration' && !/^Illustration/.test(img.label)) problems.push(e.edition_id + ': an illustration must say so');
     if (img && img.kind === 'stock' && !/^Stock photo: /.test(img.label)) problems.push(e.edition_id + ': a stock photograph must say so');
+  }
+  // Dates, sources and texts: published no later than the refresh that took it; a Wikipedia item dated by its day page; a feed
+  // item from the source's news pages, with the date in its address (if any) agreeing with its publication date; no
+  // leftover markup, TeX, navigation label or truncation marker (textProblem).
+  for (const e of seed.editions) {
+    const src = CONFIG.sources.find(x => x.id === e.outlet_id), s = e.source, published = Date.parse(e.published_at);
+    if (published > Date.parse(s.refreshed_at)) problems.push(e.edition_id + ': published after the refresh that took it');
+    if (src && src.kind === 'mediawiki-portal' && dayOfPage(s.url) !== e.published_at.slice(0, 10)) problems.push(e.edition_id + ': not dated by its day page');
+    const notNews = src && src.kind !== 'mediawiki-portal' && itemRule(src, s.url, published);
+    if (notNews) problems.push(e.edition_id + ': ' + notNews);
+    for (const f of ['headline', 'text']) { const why = textProblem(e[f]); if (why) problems.push(e.edition_id + ' ' + f + ': ' + why); }
+    if (s.date_precision === 'minute' && midnight(published) && src && src.kind !== 'mediawiki-portal') problems.push(e.edition_id + ': a feed\'s midnight placeholder shown as a time');
+    if (/[?&]utm_/i.test(s.url)) problems.push(e.edition_id + ': its original link keeps tracking parameters');
+  }
+  // A pinned item is an edition of a licensed feed source in this file, from the source's news pages, named by its link.
+  for (const p of PINNED) {
+    const src = CONFIG.sources.find(x => x.id === p.source), e = seed.editions.find(x => x.source.url === p.url);
+    if (!src || src.unavailable || src.kind !== 'rss' || !new RegExp(src.item_url).test(p.url)) problems.push('pinned item ' + p.url + ' is not from a licensed news source here');
+    if (e && (e.outlet_id !== p.source || !CONFIG.story_links.find(l => l.story_id === p.link).editions.includes(baseId(e.edition_id)))) problems.push('pinned item ' + p.url + ' is not the edition its link names');
+  }
+  // A story link names editions of at least two sources, and the editions of one present are in its story group.
+  for (const l of CONFIG.story_links || []) {
+    if (new Set(l.editions.map(id => CONFIG.sources.find(x => id.startsWith(x.id + '-'))?.id)).size < 2) problems.push('story link ' + l.story_id + ' names fewer than two sources');
+    const members = seed.editions.filter(e => l.editions.includes(baseId(e.edition_id)));
+    if (new Set(members.map(e => e.outlet_id)).size >= 2 && members.some(e => e.story_id !== l.story_id)) problems.push('story link ' + l.story_id + ' is not applied');
   }
   if (seed.editions.length > CONFIG.limits.editions) problems.push('more than ' + CONFIG.limits.editions + ' editions');
   if (dataset.expected_counts.records !== seed.editions.length) problems.push('dataset.json counts');
@@ -667,7 +929,36 @@ function replace(out, files) {
   }
 }
 
-module.exports = {refresh, repair, rssItems, portalItems, postAuthors, stripWiki, stripHtml, cleanUrl, photograph, sniff, firstSentence, credit, CONFIG};
+module.exports = {refresh, repair, repairCommand, fetchPinned, originalLink, pageTime, midnight, textProblem, cleanTeaser, itemRule, TEXT_RULES, rssItems, portalItems, postAuthors, stripWiki, stripHtml, cleanUrl, photograph, sniff, firstSentence, credit, CONFIG};
+
+// The repair as a command (--repair TITLE): the day-page revisions the snapshot's Wikipedia items came from, and the day
+// pages story_links names whose items the snapshot lacks, are read (with --raw, kept there and read from there on a later
+// run); no feed is fetched. Then repair() rewrites data/real-news/ and gui/public/real/ and records the review.
+async function repairCommand({get, contact, raw, title, at, previous, out, log}) {
+  const report = {requests: []}, fetchOnce = fetcher({get, contact, interval: CONFIG.limits.request_interval_ms, raw, report, reuse: true});
+  const src = CONFIG.sources.find(x => x.kind === 'mediawiki-portal'), wikitext = new Map();
+  const revs = [...new Set(previous.editions.filter(e => e.outlet_id === src.id).map(e => Number((e.source.attribution.match(/\(revision (\d+)\)/) || [])[1])).filter(Boolean))].sort((a, b) => a - b);
+  for (const rev of revs) {
+    const data = JSON.parse(await fetchOnce(src.feed_url + '?action=parse&format=json&formatversion=2&prop=wikitext%7Crevid&oldid=' + rev));
+    if (data.parse) wikitext.set(rev, data.parse.wikitext);
+  }
+  const have = new Set(previous.editions.map(e => baseId(e.edition_id))), linkedPages = [];
+  for (const day of [...new Set((CONFIG.story_links || []).filter(l => l.editions.some(id => !have.has(id))).flatMap(l => l.day_pages || []))]) {
+    const t = new Date(day + 'T00:00:00Z'), y = t.getUTCFullYear(), m = MONTHS[t.getUTCMonth()], d = t.getUTCDate();
+    const page = src.day_page.replace('{year}', y).replace('{month}', m).replace('{day}', d);
+    const data = JSON.parse(await fetchOnce(src.feed_url + '?action=parse&format=json&formatversion=2&prop=wikitext%7Crevid&page=' + encodeURIComponent(page)));
+    if (data.parse) linkedPages.push({title: page, url: 'https://en.wikipedia.org/wiki/' + encodeURI(page.replace(/ /g, '_')), revid: data.parse.revid, date: day, label: d + ' ' + m + ' ' + y, items: portalItems(data.parse.wikitext, src.headings)});
+  }
+  const nowMs = Date.parse(JSON.parse(fs.readFileSync(path.join(out.data, 'dataset.json'), 'utf8')).sources.find(x => x.collection).collection.collected_at), pinned = [];
+  const timePages = new Map();   // the pages of feed items dated by a midnight placeholder, for the time each states
+  for (const e of previous.editions.filter(e => e.source.date_precision === 'minute' && midnight(Date.parse(e.published_at)) && CONFIG.sources.find(x => x.id === e.outlet_id)?.item_pages)) {
+    try { timePages.set(e.source.url, await fetchOnce(e.source.url)); } catch (err) { log({page_not_read: e.source.url, error: err.message}); }
+  }
+  for (const p of PINNED.filter(p => !previous.editions.some(e => e.source.url === p.url))) pinned.push({...(await fetchPinned(p, fetchOnce, nowMs)), url: p.url, source: p.source});
+  log({revisions_read: wikitext.size + ' of ' + revs.length, linked_pages: linkedPages.map(p => p.url + ' (revision ' + p.revid + ')'), pinned: pinned.map(p => p.url + (p.why ? ': ' + p.why : ''))});
+  return repair({previous, out, wikitext, linkedPages, pinned, timePages, requests: report.requests.map(r => ({url: r.url, status: r.status, bytes: r.bytes, sha256: r.sha256})), log,
+    review: {reviewed_at: at, checked_at: at, title, by: 'dev/refresh-real-news.cjs --repair', summary: [], licence_checks: []}});
+}
 
 if (require.main === module) {
   const args = process.argv.slice(2), opt = n => { const i = args.indexOf(n); return i >= 0 ? args[i + 1] : undefined; };
@@ -678,6 +969,13 @@ if (require.main === module) {
   if (raw) fs.mkdirSync(raw, {recursive: true});
   const out = {data: path.join(PKG, 'data/real-news'), pictures: path.join(PKG, 'gui/public/real')};
   const previous = fs.existsSync(path.join(out.data, 'seed.json')) ? JSON.parse(fs.readFileSync(path.join(out.data, 'seed.json'), 'utf8')) : null;
+  if (args.includes('--repair')) {
+    if (!previous) { console.error('--repair needs a committed snapshot'); process.exit(2); }
+    repairCommand({get: fetch, contact, raw, title: opt('--repair') || 'a repair', at: (opt('--now') || new Date().toISOString()).replace(/\.\d+Z$/, 'Z'), previous, out, log: x => console.log(JSON.stringify(x, null, 1))})
+      .then(r => console.log('repaired data/real-news/ and gui/public/real/; ' + r.seed.editions.length + ' editions'))
+      .catch(e => { console.error(e.message); process.exit(1); });
+    return;
+  }
   refresh({fetch, now: opt('--now') || new Date().toISOString(), days: opt('--days') ? Number(opt('--days')) : undefined, history: args.includes('--history'), previous, out, raw,
     dryRun: args.includes('--dry-run'), contact, log: summary => console.log(JSON.stringify(summary, null, 1))})
     .then(r => { console.log((args.includes('--dry-run') ? 'dry run: nothing replaced; ' : 'wrote data/real-news/ and gui/public/real/; ') + r.seed.editions.length + ' editions'); })

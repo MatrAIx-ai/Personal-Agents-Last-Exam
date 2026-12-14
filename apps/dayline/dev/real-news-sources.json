@@ -1,6 +1,6 @@
 {
   "schema": "dayline.real-news-sources.v1",
-  "note": "Sources, limits and licence rules for dev/refresh-real-news.cjs, checked live on 2026-12-03 (the archive, history and declined_items added 2026-12-11); the fixtures in tests/fixtures/real-news/ are hand-written in each feed's format. blocked_commons_files lists Commons files declined in review, never taken again; global-voices.own_bylines are Global Voices' own bylines and projects, and partner_bylines outside organisations whose items are not taken unless the item states CC BY.",
+  "note": "Sources, limits and licence rules for dev/refresh-real-news.cjs, checked live on 2026-12-03 (the archive, history and declined_items added 2026-12-11; item_url, link_date and story_links added 2026-12-13); the fixtures in tests/fixtures/real-news/ are hand-written in each feed's format. blocked_commons_files lists Commons files declined in review, never taken again; global-voices.own_bylines are Global Voices' own bylines and projects, and partner_bylines outside organisations whose items are not taken unless the item states CC BY. A feed source's item_url is the address pattern of its news items: an item elsewhere on the site (a teaching page, a picture of the day) is not taken. link_date reads the publication day from an item's address, which must agree with the feed's date. story_links groups editions of different outlets that report the same event, each group checked by hand with its reason; its editions are kept by later refreshes whatever their age.",
   "limits": {
     "editions": 300,
     "retention_days": 7,
@@ -41,6 +41,27 @@
     {"id": "wikipedia-current-events-9b3563ea92", "reason": "removed at the review of 2026-12-11: no suitable Commons photograph was found for it after three picks"},
     {"id": "wikipedia-current-events-afd869487a", "reason": "removed at the review of 2026-12-11: no suitable Commons photograph was found for it after three picks"}
   ],
+  "story_links": [
+    {
+      "story_id": "link-2026-taiwanese-local-elections", "title": "2026 Taiwanese local elections", "checked_at": "2026-12-13",
+      "editions": ["global-voices-05dde26440", "wikipedia-current-events-512a0ff7a7", "wikipedia-current-events-e7f84333a3"],
+      "day_pages": ["2026-11-28"],
+      "reason": "The same event: Taiwan's local elections of 28 November 2026. The Global Voices post (published 11 December) is about the Taipei mayoral campaign of Puma Shen in those elections and says they were held on November 28; the two Wikipedia Current events items of 28 November are filed under the article 2026 Taiwanese local elections, one on the vote and one on its result. Checked by reading the post and the day page."
+    },
+    {
+      "story_id": "link-roman-telescope-first-images", "title": "Roman Space Telescope's first images", "checked_at": "2026-12-14",
+      "editions": ["nasa-2f3d2103e4", "wikipedia-current-events-c404d55d68"],
+      "day_pages": ["2026-12-07"],
+      "pinned": [{"source": "nasa", "url": "https://www.nasa.gov/news-release/nasa-releases-first-images-from-nancy-grace-roman-space-telescope/"}],
+      "reason": "The same event: NASA's unveiling of the Roman Space Telescope's first images on 7 December 2026. NASA's news release of that day (RELEASE26-101) announces the images; the Wikipedia Current events item of 7 December, filed under NASA, reports their release. NASA's feed no longer lists the release, so it is read by its address. Checked by reading the release and the day page."
+    },
+    {
+      "story_id": "link-spacex-crew-9-return", "title": "SpaceX Crew-9 returns to Earth", "checked_at": "2026-12-14",
+      "editions": ["nasa-a9cee95191", "wikipedia-current-events-9f810989e8"],
+      "pinned": [{"source": "nasa", "url": "https://www.nasa.gov/news-release/welcome-home-nasas-spacex-crew-9-back-on-earth-after-science-mission/"}],
+      "reason": "The same event: the splashdown of NASA's SpaceX Crew-9 off Florida on 18 March 2025, bringing home NASA astronauts Nick Hague, Suni Williams and Butch Wilmore and a Roscosmos cosmonaut. NASA's news release of that day reports the splashdown; the archive's Wikipedia Current events item of 18 March 2025 reports the two astronauts' return after nine months on the station. Checked by reading the release and the day page."
+    }
+  ],
   "commons_licences": ["CC0", "Public domain", "CC BY 2.0", "CC BY 2.5", "CC BY 3.0", "CC BY 4.0", "CC BY-SA 2.0", "CC BY-SA 2.5", "CC BY-SA 3.0", "CC BY-SA 4.0"],
   "fronts": [
     {"front_page_id": "world", "title": "World"},
@@ -74,6 +95,10 @@
       "homepage_url": "https://www.nasa.gov/news/",
       "feed_url": "https://www.nasa.gov/news-release/feed/",
       "limit": 5, "material": "press_release", "section": "science", "front": "science", "geography": "united-states",
+      "item_url": "^https://www\\.nasa\\.gov/news-release/",
+      "item_url_reason": "not a NASA news release: the news-release feed also carries Beginner's Guide to Aeronautics teaching pages and Astronomy Pictures of the Day",
+      "pinned_api": "https://www.nasa.gov/wp-json/wp/v2/press-release?slug={slug}&_fields=id,date_gmt,link,title,excerpt,type,guid",
+      "pinned_type": "press-release",
       "licence": "Public domain (17 U.S.C. §105)", "licence_url": null,
       "byline": "NASA", "byline_from": "dc:creator", "images": "agency", "image_credit": "NASA", "notice": null,
       "description": "NASA news releases. Works of the U.S. government; NASA is credited, and its insignia is not used."
@@ -83,6 +108,8 @@
       "homepage_url": "https://www.usgs.gov/news",
       "feed_url": "https://www.usgs.gov/news/all/feed",
       "limit": 5, "material": "press_release", "section": "science", "front": "science", "geography": "united-states",
+      "item_url": "^https://www\\.usgs\\.gov/(?:[a-z0-9-]+/)*news/",
+      "item_url_reason": "not a USGS news item (its address is not under a news section)",
       "licence": "Public domain (17 U.S.C. §105)", "licence_url": null,
       "byline": "U.S. Geological Survey", "byline_from": null, "images": "agency", "image_credit": "USGS", "notice": null,
       "description": "USGS news releases. Works of the U.S. government, credited to the USGS."
@@ -92,6 +119,9 @@
       "homepage_url": "https://www.federalreserve.gov/newsevents/pressreleases.htm",
       "feed_url": "https://www.federalreserve.gov/feeds/press_all.xml",
       "limit": 5, "material": "press_release", "section": "business", "front": "business", "geography": "united-states",
+      "item_url": "^https://www\\.federalreserve\\.gov/newsevents/pressreleases/",
+      "item_url_reason": "not a Federal Reserve Board press release",
+      "link_date": "(?<y>\\d{4})(?<m>\\d{2})(?<d>\\d{2})[a-z]\\.htm$",
       "licence": "Public domain (17 U.S.C. §105)", "licence_url": null,
       "byline": "Federal Reserve Board", "byline_from": null, "images": "none", "image_credit": null, "notice": null,
       "description": "Press releases of the Board of Governors of the Federal Reserve System. Works of the U.S. government."
@@ -121,6 +151,9 @@
       "homepage_url": "https://globalvoices.org/",
       "feed_url": "https://globalvoices.org/feed/",
       "limit": 8, "material": "reporting", "section": "world", "front": "world", "geography": "world",
+      "item_url": "^https://globalvoices\\.org/\\d{4}/\\d{2}/\\d{2}/",
+      "item_url_reason": "not a dated Global Voices post",
+      "link_date": "/(?<y>\\d{4})/(?<m>\\d{2})/(?<d>\\d{2})/",
       "licence": "CC BY 3.0", "licence_url": "https://creativecommons.org/licenses/by/3.0/",
       "byline": null, "byline_from": "dc:creator", "images": "none", "image_credit": null, "notice": null,
       "item_pages": true,

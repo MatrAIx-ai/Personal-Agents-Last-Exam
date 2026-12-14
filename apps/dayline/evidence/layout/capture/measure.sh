@@ -1,6 +1,6 @@
 #!/bin/bash
 # The layout run, end to end. A fresh run does not reproduce the committed files byte for byte: the committed
-# candidate facts were captured on ports 8710-8714 by a copy of steps 3 and 5, and this script serves on 4400-4404, so
+# candidate facts were captured on ports 8845-8849 by a copy of steps 3 and 5 (2026-12-14), and this script serves on 4400-4404, so
 # the page addresses recorded in them differ; pictures can differ slightly inside an image, and the report pages differ
 # in their build time. The measured scores and flags are what a re-run is compared against. From the repository root:
 #   PY=... MHTML=... BEFORE=... apps/dayline/evidence/layout/capture/measure.sh

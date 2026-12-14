@@ -40,7 +40,7 @@ a{color:var(--ink)}
 .searchbar input{flex:1;width:0;height:100%;border:0;border-radius:0;background:transparent;padding:0 8px;font-size:15px}
 .searchbar input:focus-visible{outline:none}
 .dl-refresh{justify-self:end;display:inline-flex;align-items:center;gap:7px;border:1px solid var(--line);border-radius:999px;padding:8px 18px;background:#fff;color:#33415a;font-weight:500}
-.dl-refresh span{font-size:16px;line-height:1}
+.dl-refresh span[aria-hidden]{font-size:16px;line-height:1}
 .dl-tabs{display:flex;align-items:stretch;gap:2px;height:48px;overflow-x:auto;scrollbar-width:none;padding:0 16px;max-width:100%}
 .dl-tabs::-webkit-scrollbar{display:none}
 .dl-tabs>:first-child{margin-left:auto}.dl-tabs>:last-child{margin-right:auto}
@@ -102,6 +102,21 @@ a{color:var(--ink)}
 .story-body.single .lead-item>.row-actions{margin:0}
 .story-body.single .lead-item .menu{left:auto;right:0}
 .record-text{display:block;min-width:0}
+/* A story with one edition on the page, in the real-news run, is one row as Google News shows a single article: outlet,
+   headline and time beside a small picture, the actions under the text and "Full coverage" under the picture. The first
+   story of a page keeps its larger picture. */
+.story-card.single-row{position:relative;padding:14px 0 12px}
+.story-card.single-row .item{flex-direction:column;align-items:stretch;gap:0}
+.story-card.single-row .item>.row-actions{margin:2px 0 0 -6px}
+.single-row .item .menu{left:0;right:auto}
+#records .single-row .record.with-thumb{grid-template-columns:minmax(0,1fr) 112px;gap:0 20px;padding:2px 0 0}
+.single-row .pic-thumb{width:112px;height:112px}
+.single-row .record-title{font-size:19px;line-height:1.32}
+.single-row .story-body.single .pic-lead{width:240px;height:144px}
+#records .single-row .story-body.single .record.lead{grid-template-columns:240px minmax(0,1fr);gap:0 20px;padding:0}
+.coverage-chip{position:absolute;right:0;bottom:12px;display:inline-flex;align-items:center;gap:6px;height:30px;padding:0 12px;border-radius:999px;background:#eef1f6;color:#2f3a4b;font-size:12.5px;font-weight:500;text-decoration:none}
+.coverage-chip:hover{background:#e3e9f3;color:var(--ink)}
+.coverage-chip span{color:var(--accent)}
 .story-more{display:flex;flex-direction:column;gap:4px;min-width:0}
 .item{position:relative;display:flex;align-items:flex-start;gap:4px;min-width:0}
 .item>.record{flex:1}
@@ -130,8 +145,14 @@ a{color:var(--ink)}
 .credit-row p{margin:0 0 2px;font-size:13px;overflow-wrap:anywhere}
 .credit-row small{color:var(--muted);overflow-wrap:anywhere}
 .credit-thumb{flex-shrink:0;width:80px;height:48px;border-radius:6px;object-fit:cover;background:#dfe6f1}
-.run-line{margin:0;padding:6px 16px;border-top:1px solid var(--line);background:#f4f7fb;color:#44516a;font-size:13px;text-align:center}
-.run-line[hidden]{display:none}
+.dl-footer{max-width:1040px;margin:0 auto;padding:0 16px 40px;color:var(--muted);font-size:13px;text-align:center}
+.dl-footer[hidden]{display:none}
+.dl-footer a{color:var(--muted)}
+.dl-footer a:hover{color:var(--ink)}
+.material-note{margin:12px 0 0;font-size:13px;line-height:1.7;color:#475266}
+.material-note .tag{display:inline-block;margin-right:8px;line-height:1.5}
+.sources-note{margin:0 0 16px;padding:14px 18px;border-radius:14px;background:#fff;font-size:13px;line-height:1.55;color:#475266}
+.sources-note p{margin:4px 0}
 .source-tag{background:#eef3fb;color:#2c4f86}
 .outside-link{color:var(--accent);font-weight:500;text-decoration:none;white-space:nowrap}
 .outside-link:hover{text-decoration:underline}
@@ -267,8 +288,10 @@ dialog .form-actions button{border-radius:999px;padding:8px 18px}
 @media(max-width:760px){
 .pic-frame-lead{width:100%}
 .dl-header{position:static}
-.dl-topbar{height:auto;grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"brand refresh" "search search";gap:10px;padding:10px 12px 8px}
-.dl-brand{grid-area:brand}.dl-refresh{grid-area:refresh;padding:7px 14px}.searchbar{grid-area:search;height:44px;padding:0 14px}
+.dl-topbar{height:56px;grid-template-columns:auto minmax(0,1fr) auto;gap:8px;padding:0 6px 0 10px}
+.dl-brand{gap:7px;padding:2px}.dl-brand .brand-mark{width:28px;height:28px;border-radius:8px;font-size:17px}.dl-brand h1{font-size:19px}
+.searchbar{height:40px;padding:0 12px}.searchbar input{font-size:14px;padding:0 6px}.search-icon{margin:0 2px 4px 0}
+.dl-refresh{width:40px;height:40px;padding:0;justify-content:center;border-color:transparent}.dl-refresh .refresh-label{display:none}.dl-refresh span[aria-hidden]{font-size:19px}
 .dl-tabs{padding:0 6px;height:44px}.tab{padding:0 12px}
 #status{left:12px;bottom:12px;max-width:calc(100vw - 24px)}
 .dl-page,[data-view=story] .dl-page,[data-view=saved] .dl-page,[data-view=outlets] .dl-page,[data-view=edition] .dl-page{padding:10px 12px 40px}
@@ -289,6 +312,15 @@ dialog .form-actions button{border-radius:999px;padding:8px 18px}
 .result-list{padding:2px 14px}
 .with-thumb{grid-template-columns:minmax(0,1fr) 88px}
 .with-thumb .pic-thumb{width:88px;height:88px}
+/* On a phone, under a small picture at the right of a row, the credit is set to the right, so an author's name wider than the
+   picture (one unbroken word) runs to the left, inside the screen, rather than past its edge. */
+.pic-frame-thumb .pic-credit-compact{display:flex;flex-wrap:wrap;justify-content:flex-end;column-gap:.25em;text-align:right}
+#records .single-row .record.with-thumb{grid-template-columns:minmax(0,1fr) 88px;gap:0 14px}
+.single-row .pic-thumb{width:88px;height:88px}
+.single-row .record-title{font-size:17px}
+.single-row .story-body.single .pic-lead{width:100%;height:auto}
+#records .single-row .story-body.single .record.lead{grid-template-columns:minmax(0,1fr)}
+.dl-footer{padding:0 12px 32px}
 .item.has-original:not(.lead-item){flex-direction:column;align-items:stretch;gap:0}
 .item.has-original:not(.lead-item)>.row-actions{margin:2px 0 0 -6px}
 .item.has-original .menu{left:0;right:auto}
@@ -346,6 +378,10 @@ function dayStart(date) {
   return new Date(t).toISOString();
 }
 const label = text => String(text || '').replace(/[-_]/g, ' ').replace(/^./, c => c.toUpperCase());
+// A place is a name: the real-news run's countries are written as names ("United States"), the evaluation run's invented
+// places as before ("Harbor city").
+const PLACES = {'united-states': 'United States'};
+const place = id => PLACES[id] || label(id);
 const language = code => code === 'en' ? 'English' : code === 'es' ? 'Spanish' : String(code).toUpperCase();
 const plural = (n, one, many = one + 's') => n + ' ' + (n === 1 ? one : many);
 const initial = name => String(name || '?').replace(/^(the|el|la)\s+/i, '').charAt(0).toUpperCase();
@@ -414,8 +450,10 @@ function badge(id, name, size = '') {
 // ---------- records collected from public sources (the real-news run) ----------
 // A real edition carries a source (written by dev/refresh-real-news.cjs): its publisher's original link, its dates,
 // what kind of material it is and the licence of its text and picture. The page shows them as given. It links outward
-// only through "Original" links, which open in a new tab.
-const MATERIAL = {reporting: 'Reporting', press_release: 'Press release', encyclopedia_summary: 'Wikipedia summary'};
+// only through "Original" links, which open in a new tab. Its kind of material is named on every card and on its page:
+// a Wikipedia Current events item is a summary of the reports it cites, not reporting of its own; an agency item is the
+// agency's press release; a Global Voices item is its authors' own reporting.
+const MATERIAL = {reporting: 'Original reporting', press_release: 'Press release', encyclopedia_summary: 'Summary of cited reports'};
 // A Wikipedia item is dated by its portal day, a calendar day in UTC: it is shown as that date, with no time.
 const utcDay = new Intl.DateTimeFormat('en-US', {timeZone: 'UTC', month: 'short', day: 'numeric', year: 'numeric'});
 const dayEl = iso => el('time', {datetime: iso.slice(0, 10), 'data-precision': 'day'}, utcDay.format(Date.parse(iso)));
@@ -426,16 +464,24 @@ const outside = (href, text, attrs = {}) => el('a', {href, target: '_blank', rel
   text, el('span', {'aria-hidden': 'true'}, ' ↗'));
 function materialLabel(s) {
   const cited = s.cited.map(c => c.publisher);
-  return MATERIAL[s.material] + (s.material === 'encyclopedia_summary' && cited.length ? ', citing ' + cited.slice(0, 2).join(' and ') + (cited.length > 2 ? ' and others' : '') : '');
+  return MATERIAL[s.material] + (s.material === 'encyclopedia_summary' && cited.length ? ': ' + cited.slice(0, 2).join(', ') + (cited.length > 2 ? ' and others' : '') : '');
 }
-// The run line names the snapshot's last refresh in the real-news run; the evaluation run has none.
-const runLine = el('p', {class: 'run-line', 'data-run': 'real-news', hidden: ''});
-function renderRunLine() {
-  const real = outlets.filter(o => o.source);
-  runLine.hidden = !real.length;
-  if (!real.length) { runLine.replaceChildren(); return; }
-  const latest = real.map(o => o.source.refreshed_at).sort().at(-1);
-  runLine.replaceChildren('Real news from public sources · snapshot last refreshed ', timeEl(latest), ' · ', link(['outlets'], {'data-action': 'sources'}, 'Sources and licences'));
+// What the edition is, said once under its byline: a summary links each report it rests on.
+function materialNote(e) {
+  const s = e.source, tag = el('span', {class: 'tag source-tag', 'data-material': s.material}, MATERIAL[s.material]);
+  if (s.material === 'encyclopedia_summary') return el('p', {class: 'material-note', 'data-material-note': ''}, tag,
+    s.cited.length ? ['Wikipedia contributors summarise ', ...s.cited.flatMap((c, i) => [i ? (i === s.cited.length - 1 ? ' and ' : ', ') : null, outside(c.url, c.publisher, {'data-cited-note': ''})]), '; Wikipedia did not report this itself.']
+      : 'Wikipedia contributors summarise the reports cited on the day page.');
+  return el('p', {class: 'material-note', 'data-material-note': ''}, tag, s.material === 'press_release' ? e.outlet_name + '\u2019s own announcement.' : 'Written by ' + e.outlet_name + ' authors.');
+}
+// Every page ends with one short line, so the picture credits are a link away at every width (on a phone the Picture
+// credits tab is at the far end of the tabs that scroll sideways): Picture credits, and in the real-news run first its
+// sources, whose page has the snapshot's timing and the licences (the Outlets page, Sources and credits).
+const footer = el('footer', {class: 'dl-footer', hidden: ''});
+function renderFooter() {
+  const real = outlets.some(o => o.source);
+  footer.hidden = false; footer.dataset.run = real ? 'real-news' : 'evaluation';
+  footer.replaceChildren(...(real ? [link(['outlets'], {'data-action': 'sources'}, 'Sources and credits'), ' · '] : []), link(['credits'], {'data-action': 'picture-credits'}, 'Picture credits'));
 }
 
 // ---------- Host connection ----------
@@ -518,6 +564,9 @@ function link([view, arg, edition], attrs, ...children) {
 const status = el('p', {role: 'status', 'aria-live': 'polite', id: 'status', class: 'show'}, 'Connecting…');
 const tabs = el('nav', {class: 'dl-tabs', 'aria-label': 'Dayline sections'});
 const searchBox = el('input', {type: 'search', name: 'query', placeholder: 'Search headlines, text, bylines and outlets', 'aria-label': 'Search Dayline'});
+// On a phone the search field shares the bar with the name and Refresh, so its placeholder is one word.
+const narrow = matchMedia('(max-width: 760px)'), placeholder = () => { searchBox.placeholder = narrow.matches ? 'Search' : 'Search headlines, text, bylines and outlets'; };
+narrow.addEventListener('change', placeholder); placeholder();
 // Submitting leaves the box, so the results page is idle and keeps picking up changes made elsewhere.
 const searchForm = el('form', {class: 'searchbar', role: 'search', onsubmit: e => { e.preventDefault(); searchBox.blur(); go('search', searchBox.value.trim()); }},
   el('span', {class: 'search-icon magnifier', 'aria-hidden': 'true'}), searchBox);
@@ -535,14 +584,14 @@ const header = el('header', {class: 'dl-header'},
   el('div', {class: 'dl-topbar'},
     link(['front'], {class: 'dl-brand'}, el('span', {class: 'brand-mark', 'aria-hidden': 'true'}, 'D'), el('h1', {}, 'Dayline')),
     searchForm,
-    el('button', {type: 'button', class: 'dl-refresh', 'data-action': 'refresh', onclick: () => { unresolved = false; refresh(); }}, glyph('↻'), 'Refresh')),
-  tabs, runLine);
+    el('button', {type: 'button', class: 'dl-refresh', 'data-action': 'refresh', 'aria-label': 'Refresh', title: 'Refresh', onclick: () => { unresolved = false; refresh(); }}, glyph('↻'), el('span', {class: 'refresh-label'}, 'Refresh'))),
+  tabs);
 root.replaceChildren(header,
   el('main', {class: 'dl-page'},
     el('section', {class: 'dl-content', 'aria-labelledby': 'page-title'},
       subTabs, el('div', {class: 'page-head'}, headSymbol, el('div', {class: 'page-heading'}, headKicker, listTitle), listCount), filters, list),
     detail),
-  status, dialog);
+  footer, status, dialog);
 function head({symbol = '', kicker = null, title, count = ''}) {
   headSymbol.replaceChildren(symbol); headSymbol.hidden = !symbol;
   headKicker.replaceChildren(...(kicker || [])); headKicker.hidden = !kicker;
@@ -653,8 +702,12 @@ function edition(e, r, {kind = 'row', note = null, lead = false, omit = '', thum
 const item = (e, r, opts = {}) => el('div', {class: 'item' + (opts.kind === 'lead' ? ' lead-item' : '') + (e.source ? ' has-original' : '')}, edition(e, r, opts), rowActions(e));
 // One cluster per story: its first entry on the page leads with its picture; the other outlets' editions
 // sit beside it; "Full coverage" opens every edition of the story.
-function storyCard(storyId, entries, r) {
+function storyCard(storyId, entries, r, first = false) {
   const [lead, ...more] = entries, coverage = ['story', storyId];
+  // A real-news story with one edition on this page is one row, its headline shown once (single-row in the styles).
+  if (lead.source && !more.length) return el('article', {class: 'story-card single-row', 'data-story-id': storyId},
+    first ? el('div', {class: 'story-body single'}, item(lead, r, {kind: 'lead', lead: lead.position === 1})) : item(lead, r, {kind: 'row', thumb: true, lead: lead.position === 1}),
+    link(coverage, {class: 'coverage-chip', 'data-action': 'story-coverage', title: 'Full coverage of this story'}, glyph('▤'), 'Full coverage'));
   return el('article', {class: 'story-card', 'data-story-id': storyId},
     el('h3', {class: 'story-heading'}, link(coverage, {class: 'story-link', title: 'Full coverage of this story'},
       el('span', {'data-verbatim': lead.source ? '' : false}, lead.headline), el('span', {class: 'chev', 'aria-hidden': 'true'}, '›'))),
@@ -699,11 +752,8 @@ async function renderEdition(id) {
     s.cited.length ? el('p', {'data-cited': ''}, 'Reports cited: ', ...s.cited.flatMap((c, i) => [i ? ', ' : null, outside(c.url, c.publisher)])) : null,
     el('dl', {class: 'source-dates'},
       el('dt', {}, 'Published'), el('dd', {}, publishedEl(e, false)),
-      s.updated_at ? [el('dt', {}, 'Updated'), el('dd', {}, timeEl(s.updated_at))] : null,
-      el('dt', {}, 'In this snapshot since'), el('dd', {}, timeEl(e.added_at)),
-      el('dt', {}, 'Last refreshed'), el('dd', {}, timeEl(s.refreshed_at))),
-    first ? el('p', {'data-revision': 'first'}, 'Revised by the source. ', link(['edition', first.edition_id], {'data-action': 'first-version'}, 'First version'),
-      ', in this snapshot since ', timeEl(first.added_at), '.') : null,
+      s.updated_at ? [el('dt', {}, 'Updated'), el('dd', {}, timeEl(s.updated_at))] : null),
+    first ? el('p', {'data-revision': 'first'}, 'This is the source\u2019s revised text; its earlier text is the ', link(['edition', first.edition_id], {'data-action': 'first-version'}, 'first version'), '.') : null,
     later ? el('p', {'data-revision': 'later'}, 'The source has revised this item. ', link(['edition', later.edition_id], {'data-action': 'revised-version'}, 'Revised version'), '.') : null,
     el('p', {}, 'Licence: ', s.licence_url ? outside(s.licence_url, s.licence, {'data-licence': ''}) : s.licence),
     el('p', {'data-attribution': ''}, s.attribution),
@@ -711,10 +761,10 @@ async function renderEdition(id) {
   detail.replaceChildren(
     el('article', {'data-edition-id': e.edition_id},
       el('div', {class: 'reader-outlet'}, badge(e.outlet_id, e.outlet_name),
-        el('p', {class: 'kicker'}, [...new Set([e.outlet_name, label(e.section), label(e.geography), e.language === 'en' ? null : e.language.toUpperCase()])].filter(Boolean).join(' · '))),
+        el('p', {class: 'kicker'}, [...new Set([e.outlet_name, label(e.section), place(e.geography), e.language === 'en' ? null : e.language.toUpperCase()])].filter(Boolean).join(' · '))),
       el('h2', {'data-verbatim': s ? '' : false}, e.headline),
       el('p', {class: 'byline'}, 'By ', el('strong', {}, e.byline || 'Staff'), ' · ', publishedEl(e, false)),
-      outlet ? el('p', {class: 'outlet-about'}, outlet.name + ' — ' + label(outlet.kind) + ', ' + label(outlet.geography)) : null,
+      s ? materialNote(e) : outlet ? el('p', {class: 'outlet-about'}, outlet.name + ' — ' + label(outlet.kind) + ', ' + place(outlet.geography)) : null,
       picture(e, 'hero'), credit,
       el('p', {class: 'reader-state', 'data-state': 'reader'}, el('span', {}, 'You'),
         el('strong', {}, e.read ? ['Read ', timeEl(e.read_at)] : 'Not read yet', e.saved ? [' · saved ', timeEl(e.saved_at)] : null)),
@@ -781,7 +831,7 @@ async function showFront(r) {
   for (const e of result.entries) stories.set(e.story_id, [...(stories.get(e.story_id) || []), e]);
   head({symbol: initial(result.front_page.title), title: result.front_page.title,
     count: plural(stories.size, 'story', 'stories') + ' · ' + plural(result.entries.length, 'edition')});
-  const main = el('div', {class: 'story-list'}, ...[...stories].map(([storyId, entries]) => storyCard(storyId, entries, {...r, arg: id})));
+  const main = el('div', {class: 'story-list'}, ...[...stories].map(([storyId, entries], i) => storyCard(storyId, entries, {...r, arg: id}, i === 0)));
   // The landing front (the first section, as Google News's Home is its landing page) has a second column at desktop width:
   // the newest editions that are not on this page, and, after them, those the reader has not read. Both come from
   // dayline.search, so the column holds nothing the Agent cannot see; below 1181 px it sits under the stories.
@@ -875,13 +925,23 @@ async function showHistory(r) {
     result.entries.length === limit && limit < 200 ? el('button', {type: 'button', class: 'more', 'data-action': 'more-history', onclick: () => go('history', String(limit + 50))}, 'Show more') : null,
     result.entries.length === 200 ? el('p', {class: 'list-note', 'data-note': 'truncated'}, 'Showing your 200 most recent reads, the most Dayline lists at once. Older reads are kept but not shown here.') : null));
 }
+// In the real-news run this is the Sources page: what the run is, when its snapshot was taken, and how its texts and
+// pictures may be reused, said once here rather than on every page; then each outlet with its licence, credit and notice.
+function sourcesNote() {
+  const latest = outlets.map(o => o.source.refreshed_at).sort().at(-1);
+  return el('section', {class: 'sources-note', 'data-note': 'sources', 'aria-label': 'About these sources'},
+    el('p', {}, 'Real news from public sources whose terms permit reuse, collected into a dated snapshot (last refreshed ', timeEl(latest), '). Nothing is fetched while you read; your reads and saves are this run\u2019s own.'),
+    el('p', {}, 'Each item keeps its source\u2019s own words and licence, named on its outlet below; each item\u2019s page links its original and its licence and gives the credit to use.'
+      + (outlets.some(o => /^CC BY-SA/.test(o.source.licence)) ? ' Anyone reusing a text under CC BY-SA must keep that licence.' : '') + ' Pictures are credited under each picture and on ',
+      link(['credits'], {'data-action': 'picture-credits'}, 'Picture credits'), '.'));
+}
 async function showOutlets() {
-  head({symbol: '▦', title: 'Outlets', count: plural(outlets.length, 'outlet')});
   const real = outlets.some(o => o.source);
-  list.replaceChildren(...(real ? [] : [el('p', {class: 'fiction-note', 'data-note': 'fictional'}, 'The outlets, people and events in this run are fictional.')]),
+  head({symbol: '▦', title: real ? 'Sources and credits' : 'Outlets', count: plural(outlets.length, 'outlet')});
+  list.replaceChildren(...(real ? [sourcesNote()] : [el('p', {class: 'fiction-note', 'data-note': 'fictional'}, 'The outlets, people and events in this run are fictional.')]),
     el('div', {class: 'outlet-grid'}, ...outlets.map(o => el('article', {class: 'outlet-card', 'data-outlet-id': o.outlet_id},
     el('div', {class: 'outlet-card-head'}, badge(o.outlet_id, o.name, 'large'),
-      el('div', {}, el('h3', {}, o.name), el('small', {}, label(o.kind) + ' · ' + label(o.geography) + ' · ' + language(o.language)))),
+      el('div', {}, el('h3', {}, o.name), el('small', {}, label(o.kind) + ' · ' + place(o.geography) + ' · ' + language(o.language)))),
     el('p', {}, o.description),
     o.source ? el('div', {class: 'outlet-source', 'data-outlet-source': ''},
       el('p', {}, outside(o.source.homepage_url, o.name + ' website', {'data-action': 'outlet-home'})),
@@ -901,7 +961,7 @@ async function showCredits(r) {
   head({symbol: '©', title: 'Picture credits', count: plural(rows.length, 'picture')});
   if (!rows.length) { list.replaceChildren(empty('No picture credits to show', 'The credits file could not be read.')); return; }
   list.replaceChildren(
-    el('p', {class: 'fiction-note', 'data-note': 'picture-credits'}, (real ? 'These are Wikimedia Commons files used in the real-news run, each under its own licence. An agency photo is credited on its edition\'s page. '
+    el('p', {class: 'fiction-note', 'data-note': 'picture-credits'}, (real ? 'Every Wikimedia Commons picture shown in this run, with its author and licence. '
       : 'Every picture in this run is a resized photograph from Wikimedia Commons, used under its own licence. The outlets, people and events in this run are fictional; a picture only stands in for the kind of subject a headline names. ')
       + 'Pictures under CC BY-SA stay under that licence: anyone who reuses them must credit the author and share the result alike.'),
     el('div', {class: 'panel credit-list'}, ...rows.slice(0, limit).map(([key, c]) => el('article', {class: 'credit-row', 'data-credit-file': ''},
@@ -946,7 +1006,7 @@ async function refresh({keepStatus = false} = {}) {
     pageVersion = saved.version;
     const shown = () => { shownVersion = newer(pageVersion, saved.version) ? pageVersion : saved.version; };
     closeMenu();
-    renderTabs(r); renderRunLine();
+    renderTabs(r); renderFooter();
     root.dataset.view = VIEWS[r.view] ? r.view : 'front'; delete root.dataset.side;
     if (r.view !== 'search') { filters.replaceChildren(); searchBox.value = ''; }
     if (r.view !== 'edition') { detail.removeAttribute('data-selected-id'); detail.replaceChildren(); }

@@ -5,7 +5,8 @@
 
 MHTML_DIRS is one folder, or several joined by ":", searched in order for each saved file.
 
-The reference pages are MHTML files saved by hand, signed in, in the contributor's Brave browser (Chromium). They are never
+The reference pages are MHTML files saved by hand, signed in, in the contributor's Brave browser (Chromium), and the phone Home
+page in Google Chrome's DevTools device mode (iPhone 16 preset). They are never
 published. This script does three things, and nothing else, so the facts stay exactly as layout_facts.py measured:
 
 1. It opens each MHTML again in installed Chrome at the measured viewport (1360x900, or 390x844 for the phone pages)
@@ -17,7 +18,8 @@ published. This script does three things, and nothing else, so the facts stay ex
      (outlet marks and icons are smaller), since the publishers' photos are not ours to republish;
    - on the Home page, what its signed-in state shows about the contributor: the weather chip (it names the town), the
      whole body of the "Local news" card (stories chosen for the town), of the "Picks for you" card and of the "For you" and "Your topics"
-     sections (stories chosen for the contributor's interests); the headings stay readable;
+     sections (stories chosen for the contributor's interests); the headings stay readable; on the phone Home page, the
+     whole local section with its heading, which names the contributor's town, and its weather chip;
    - on Saved stories, the contributor's own saved stories: the whole block that holds them (photos, outlets,
      headlines, times and bylines).
    Headlines elsewhere, outlet names, Google News's own interface (its empty Saved stories illustration included)
@@ -48,6 +50,9 @@ SOURCES = {
     "saved-4-desktop.mhtml": SAVED, "saved-4-phone.mhtml": SAVED, "saved-3-desktop.mhtml": SAVED, "saved-3-phone.mhtml": SAVED,
     # Saved 2026-12-11 (folder 2026-12-11/), desktop only: the Home page, with its side column.
     "home-desktop.mhtml": "https://news.google.com/home?hl=en-US&gl=US&ceid=US%3Aen",
+    # Saved 2026-12-14 01:25:09 UTC (folder 2026-12-13/) in Chrome's DevTools device mode, iPhone 16 preset: the Home page at
+    # phone width (the real-news pairs, real-news/).
+    "home-phone.mhtml": "https://news.google.com/home?hl=en-US&gl=US&ceid=US%3Aen",
     # Saved 2026-12-02.
     "section.mhtml": "https://news.google.com/topics/CAAqJggKIiBDQkFTRWdvSUwyMHZNRFp1ZEdvU0FtVnVHZ0pWVXlnQVAB?hl=en-US&gl=US&ceid=US%3Aen",
     "save-menu.mhtml": "https://news.google.com/topics/CAAqJggKIiBDQkFTRWdvSUwyMHZNRFp1ZEdvU0FtVnVHZ0pWVXlnQVAB?hl=en-US&gl=US&ceid=US%3Aen",
@@ -116,6 +121,14 @@ FIND = r"""() => {
     let card = h; while (card.parentElement && box(card).h < 200) card = card.parentElement;
     const hb = box(h), cb = box(card), top = hb.y + hb.h + 14;
     out.push({what, x: cb.x, y: top, w: cb.w, h: cb.y + cb.h - top});
+  }
+  // The phone Home page: its local section is headed by the town's name and holds a weather chip; the whole section is
+  // blurred, heading included.
+  for (const h of innerWidth < 600 ? [...document.querySelectorAll('h2')].filter(shown) : []) {
+    let card = h; while (card.parentElement && box(card).h < 200) card = card.parentElement;
+    if (![...card.querySelectorAll('*')].some(n => !n.children.length && /°[FC]\b|^Alert$/.test((n.textContent || '').trim()))) continue;
+    const hb = box(h), cb = box(card);
+    out.push({what: 'local section with its heading and weather chip (names the contributor\'s town)', x: cb.x, y: hb.y, w: cb.w, h: cb.y + cb.h - hb.y});
   }
   // An open menu covers what lies under it; the blur must not reach into the menu.
   const menus = [...document.querySelectorAll('[role="menu"]')].filter(shown).map(box);

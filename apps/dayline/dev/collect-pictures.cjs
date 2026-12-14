@@ -15,6 +15,7 @@
 // Downloads go to a cache folder outside the repository (PICTURE_CACHE, default <tmp>/dayline-pictures) and are never
 // committed; only the resized JPEGs are. A re-run with the cache filled needs no network.
 // Usage: node dev/collect-pictures.cjs   (from apps/dayline; macOS `sips` resizes and crops)
+//        ONLY=new [PICK='<edition_id>=File:<title>'] node dev/collect-pictures.cjs   (only real-news editions without a picture)
 const fs = require('node:fs'), os = require('node:os'), path = require('node:path'), crypto = require('node:crypto'), {execFileSync} = require('node:child_process');
 const Q = require('./pictures/queries.cjs');
 
@@ -122,6 +123,18 @@ async function pick(key, phrases) {
   }
   throw Error('No picture found for ' + key + ' (' + phrases.slice(0, 6).join(' | ') + ' ...)');
 }
+// PICK='<edition_id>=File:<title>[;…]' gives a real-news edition a file that an earlier search found (the cache's q/), picked
+// by hand, as a review does when the section's phrases find nothing suitable for that edition. The file passes the same
+// checks as a picked one: an allowed licence, a named author, not rejected, not used, not the same bytes as another.
+const HAND = new Map((process.env.PICK || '').split(';').filter(Boolean).map(x => { const i = x.indexOf('='); return ['real/' + x.slice(0, i) + '.jpg', x.slice(i + 1)]; }));
+async function pickByHand(key, title) {
+  const c = fs.readdirSync(path.join(cache, 'q')).flatMap(f => JSON.parse(fs.readFileSync(path.join(cache, 'q', f), 'utf8'))).find(x => x.title === title);
+  if (!c) throw Error('PICK: ' + title + ' is in no earlier search');
+  if (used.has(c.title) || EXTRA.test(c.title) || unnamed(c.author, c.license) || !ALLOWED.test(c.license) || FORBIDDEN.test(c.license)) throw Error('PICK: ' + title + ' is rejected, used or not allowed');
+  const h = crypto.createHash('sha256').update(fs.readFileSync(await fetchRaw(c))).digest('hex');
+  if (rawHashes.has(h)) throw Error('PICK: ' + title + ' is the same picture as one already used');
+  used.add(c.title); rawHashes.add(h); assigned.set(key, {...c, phrase: '(picked by hand)'});
+}
 async function fetchRaw(c) {
   const raw = rawFile(c.title, c.mime);
   if (!fs.existsSync(raw)) {
@@ -180,7 +193,7 @@ async function main() {
   for (const [key] of jobs) if (kept[key]) { used.add(kept[key].title); rawHashes.add(crypto.createHash('sha256').update(fs.readFileSync(cached(kept[key].title))).digest('hex')); assigned.set(key, kept[key]); }
   const todo = jobs.filter(([key]) => !kept[key]);
   let n = 0;
-  for (const [key, phrases] of todo) { await pick(key, phrases); if (++n % 50 === 0) console.log(n + '/' + todo.length + ' assigned'); }
+  for (const [key, phrases] of todo) { await (HAND.has(key) ? pickByHand(key, HAND.get(key)) : pick(key, phrases)); if (++n % 50 === 0) console.log(n + '/' + todo.length + ' assigned'); }
 
   // ---------- download and resize ----------
   if (!ONLY_NEW) fs.rmSync(path.join(out, 'e'), {recursive: true, force: true});

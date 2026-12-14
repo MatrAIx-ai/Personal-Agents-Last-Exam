@@ -5,7 +5,7 @@ require('./no-network.cjs'); // refuses any connection that is not to this machi
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs'), os = require('node:os'), path = require('node:path'), crypto = require('node:crypto');
-const {refresh, repair, rssItems, portalItems, stripHtml, cleanUrl, photograph, CONFIG} = require('../dev/refresh-real-news.cjs');
+const {refresh, repair, rssItems, portalItems, stripHtml, stripWiki, cleanUrl, photograph, textProblem, cleanTeaser, itemRule, fetchPinned, originalLink, pageTime, CONFIG} = require('../dev/refresh-real-news.cjs');
 const {compile} = require('./schema-validator.cjs');
 const {validateSeed} = require('../src/model.cjs');
 
@@ -15,7 +15,7 @@ const sha = data => crypto.createHash('sha256').update(data).digest('hex');
 const NOW = '2026-12-03T12:00:00Z', LATER = '2026-12-03T18:00:00Z';
 const DAY_PAGE = 'https://en.wikipedia.org/wiki/Portal:Current_events/2026_December_3';
 
-function fakeFetch({portal = 'portal-2026-12-03.wikitext', fail = []} = {}) {
+function fakeFetch({portal = 'portal-2026-12-03.wikitext', fail = [], pinned = false, gv = 'global-voices.rss'} = {}) {
   const requests = [];
   const respond = (status, body) => {
     const b = Buffer.isBuffer(body) ? body : Buffer.from(body);
@@ -23,9 +23,10 @@ function fakeFetch({portal = 'portal-2026-12-03.wikitext', fail = []} = {}) {
   };
   const images = {'https://upload.wikimedia.test/volcano.png': 'volcano.png', 'https://images.nasa.test/flyby.png': 'flyby.png',
     'https://images.nasa.test/cluster.svg': 'cluster.svg', 'https://images.nasa.test/rover.jpg': 'rover.jpg', 'https://images.nasa.test/crew.png': 'flyby.png'};
-  const feeds = {nasa: 'nasa.rss', usgs: 'usgs.rss', federalreserve: 'federal-reserve.rss', bls: 'bls.rss', cdc: 'cdc.rss', globalvoices: 'global-voices.rss'};
+  const feeds = {nasa: 'nasa.rss', usgs: 'usgs.rss', federalreserve: 'federal-reserve.rss', bls: 'bls.rss', cdc: 'cdc.rss', globalvoices: gv};
   // Global Voices item pages: two are served; every other item's page answers 404, so its feed fields are used.
-  const pages = {'https://globalvoices.org/2026/12/02/example-observatory/': 'gv-page-observatory.html', 'https://globalvoices.org/2026/12/02/example-guest-note/': 'gv-page-guest-note.html'};
+  const pages = {'https://globalvoices.org/2026/12/02/example-observatory/': 'gv-page-observatory.html', 'https://globalvoices.org/2026/12/02/example-guest-note/': 'gv-page-guest-note.html',
+    'https://globalvoices.org/2026/12/02/example-midnight-page/': 'gv-page-midnight.html'};
   async function fetch(url, options = {}) {
     requests.push({url, agent: options.headers?.['User-Agent']});
     const u = new URL(url), host = u.hostname.replace(/\./g, '');
@@ -45,6 +46,11 @@ function fakeFetch({portal = 'portal-2026-12-03.wikitext', fail = []} = {}) {
       const extmetadata = Object.fromEntries(Object.entries(c).filter(([k]) => k !== 'thumb' && k !== 'mime').map(([k, value]) => [k, {value}]));
       return respond(200, JSON.stringify({query: {pages: [{title: 'File:' + name, imageinfo: [{thumburl: c.thumb, url: c.thumb,
         descriptionurl: 'https://commons.wikimedia.org/wiki/File:' + encodeURIComponent(name.replace(/ /g, '_')), mime: c.mime || 'image/png', extmetadata}]}]}}));
+    }
+    // NASA's WordPress API, for the pinned items of dev/real-news-sources.json (only when a test asks for it).
+    if (pinned && u.hostname === 'www.nasa.gov' && u.pathname === '/wp-json/wp/v2/press-release') {
+      const answers = JSON.parse(read('nasa-pinned.json')), slug = u.searchParams.get('slug');
+      return respond(200, JSON.stringify(/crew-9/.test(slug) ? answers.crew : /roman/.test(slug) ? answers.roman : []));
     }
     if (images[url]) return respond(200, read(images[url]));
     if (pages[url]) return respond(200, read(pages[url]));
@@ -254,7 +260,8 @@ test('cleans a feed link of the markup its CMS left in it, and leaves every othe
   assert.equal(cleanUrl(usgs), 'https://www.usgs.gov/news/x?utm_source=comms&utm_medium=rss');
   for (const clean of ['https://www.reuters.com/world/a-b-2026-12-02/', 'https://example.org/a%20b?q=1&r=%2F', DAY_PAGE]) assert.equal(cleanUrl(clean), clean);
   const {seed} = await run();
-  assert.equal(byHeadline(seed, 'Example landslide').source.url, 'https://www.usgs.gov/news/example-landslide?utm_source=comms&utm_medium=rss');
+  // The Original link also loses its tracking parameters (utm_*).
+  assert.equal(byHeadline(seed, 'Example landslide').source.url, 'https://www.usgs.gov/news/example-landslide');
   assert.match(byHeadline(seed, 'Example landslide').edition_id, /^usgs-[0-9a-f]{10}$/);
   const {httpsLink} = require('../src/model.cjs');
   for (const e of seed.editions) assert.ok(httpsLink(e.source.url) && e.source.cited.every(c => httpsLink(c.url)), e.edition_id);
@@ -317,13 +324,13 @@ test('a repair applies the rules offline and records a review; the next refresh 
   const pages = new Map([[guest.source.url, read('gv-page-guest-note.html').toString()]]);
   const fixed = await repair({previous: seed, out, pages, review: {reviewed_at: '2026-12-03T14:00:00Z', checked_at: '2026-12-03T14:00:00Z', title: 'a test review', by: 'the test', summary: ['A test summary line'], licence_checks: [{what: 'a test file', result: 'as the file page states'}]}});
   const after = new Map(fixed.seed.editions.map(e => [e.edition_id, e]));
-  assert.equal(after.get(landslide.edition_id).source.url, 'https://www.usgs.gov/news/example-landslide?utm_source=comms&utm_medium=rss');
+  assert.equal(after.get(landslide.edition_id).source.url, 'https://www.usgs.gov/news/example-landslide');
   assert.equal(after.get(pay.edition_id).text, 'The example board updates the ExamplePay® Service — effective in 2027.');
   assert.equal(after.get(guest.edition_id).byline, 'Finn Example');
   const reportFile = JSON.parse(fs.readFileSync(path.join(out.data, 'refresh-report.json'), 'utf8'));
   assert.equal(reportFile.runs.length, 1, 'a repair adds a review, not a run');
   assert.equal(reportFile.reviews.length, 1);
-  assert.ok(reportFile.reviews[0].summary.includes('1 original link cleaned of markup their feed left in them'));
+  assert.ok(reportFile.reviews[0].summary.includes('1 original link cleaned of markup or tracking parameters (utm_*) their feed left in them'));
   assert.match(fs.readFileSync(path.join(out.data, 'ATTRIBUTION.md'), 'utf8'), /## Reviews[\s\S]*a test review[\s\S]*a test file: as the file page states/);
   // The next refresh, from the repaired snapshot, sees the same texts: no revision, and the review is kept.
   const next = await run({now: LATER, previous: fixed.seed, out});
@@ -379,9 +386,13 @@ test('the archive keeps a fixed number of items from every month back to the win
   for (const k of months) assert.equal(counts[k], H.per_month, k + ' has ' + H.per_month + ' archive editions');
   assert.equal(months.length, 23);
   assert.ok(report.history && report.history.per_month === H.per_month && Object.keys(report.history.months).length === 24 && report.history.months['2026-12'].chosen === 0 && report.history.months['2026-11'].chosen === H.per_month, 'the report summarises the archive by month (December has no archive day before the recent window)');
-  // Only the fixed days were asked for (plus the recent window's day).
-  const days = new Set(f.asked.map(p => Number(/(\d+)$/.exec(p)[1]))); for (const d of days) assert.ok(H.days.includes(d), 'day ' + d + ' is a fixed archive day');
-  assert.equal(f.asked.length, 23 * H.days.length, 'one request per fixed day of every month');
+  // Only the fixed days were asked for (plus the recent window's day), and the day pages story_links names (dev/real-news-sources.json).
+  const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+  const dateOf = title => { const m = /(\d{4}) (\w+) (\d+)$/.exec(title); return m[1] + '-' + String(MONTHS.indexOf(m[2]) + 1).padStart(2, '0') + '-' + m[3].padStart(2, '0'); };
+  const linkedDays = new Set(CONFIG.story_links.flatMap(l => l.day_pages || [])), archiveAsked = f.asked.filter(p => !linkedDays.has(dateOf(p)));
+  const days = new Set(archiveAsked.map(p => Number(/(\d+)$/.exec(p)[1]))); for (const d of days) assert.ok(H.days.includes(d), 'day ' + d + ' is a fixed archive day');
+  assert.equal(archiveAsked.length, 23 * H.days.length, 'one request per fixed day of every month');
+  assert.deepEqual(new Set(f.asked.filter(p => linkedDays.has(dateOf(p))).map(dateOf)), linkedDays, 'each linked day page is asked for once');
   // The front pages hold sports, business and health items; each month's items are spread over the three, one after another.
   for (const k of months) { const sections = new Set(seed.editions.filter(e => e.outlet_id === 'wikipedia-current-events' && e.published_at.startsWith(k)).map(e => e.section)); assert.equal(sections.size, 3, k + ' draws on all three sections'); }
   // A story group is its topic within its month (here every item has no topic: its own edition); no group spans months.
@@ -396,4 +407,113 @@ test('the archive keeps a fixed number of items from every month back to the win
   for (const k of months) assert.equal(kept[k], H.per_month, k + ' kept by the next ordinary refresh');
   // The archive and the recent window fit the snapshot's limits and validate.
   assert.ok(ordinary.seed.editions.length <= CONFIG.limits.editions);
+});
+
+test('takes only a source\'s news items, dated as their address says, and drops or cleans what a reader must not see', async () => {
+  const {seed, report} = await run();
+  // NASA's news-release feed also carries teaching pages and pictures of the day: neither is a news release.
+  const notNews = report.dropped.filter(d => /^not a NASA news release/.test(d.reason)).map(d => d.item);
+  assert.deepEqual(notNews.sort(), ['nasa|https://www.nasa.gov/?p=1006', 'nasa|https://www.nasa.gov/?p=1007']);
+  assert.equal(seed.editions.some(e => /\/bga\/|image-article/.test(e.source.url)), false);
+  // A post whose address names another day than its feed date is not taken.
+  assert.ok(report.dropped.some(d => /example-misdated|p=2011/.test(d.item) && /does not match its publication date/.test(d.reason)));
+  // A teaser the feed cut off ends at its last full sentence; WordPress's "The post … appeared first on …" line is cut off.
+  assert.equal(byHeadline(seed, 'Example rover').text, 'The example rover drilled its tenth rock sample.');
+  assert.equal(byHeadline(seed, 'Example city residents').text, 'Residents of an example city built a shared map of flooded streets.');
+  assert.ok(report.cleaned.length >= 2);
+  assert.equal(cleanTeaser('An example object falls and its motion is described by an example law of […]'), null, 'no full sentence: the title stands as the text');
+  assert.equal(cleanTeaser('One sentence. Another one that the feed cut off mid-word and…'), 'One sentence.');
+  // What a reader must not see, and what reads as ordinary text.
+  const bad = {'BEGINNER’S GUIDE TO AERONAUTICS Example Free Fall An example object falls.': /navigation label/, 'The weight is \\[\\LARGE W=m\\cdot g\\ \\] here.': /TeX/,
+    'An example law of […]': /truncation/, 'An example post. Read more': /read-more/, 'An example {{Example template|x}} item.': /wiki markup/, 'An example &frac72; item.': /markup left/};
+  for (const [text, why] of Object.entries(bad)) assert.match(textProblem(text) || '', why, text);
+  for (const text of ['RESTON, Va. – The U.S. Geological Survey released data.', '“What is taken […] is not merely a facility,” she said.', 'NASA releases the first example images.', 'In tennis, an example player wins 6–3, 2–6, 7–5.'])
+    assert.equal(textProblem(text), null, text);
+  // Templates: the words a template prints are kept; one that prints nothing a reader needs is removed; an unknown one is
+  // left as written, so the item is dropped rather than shown with a hole.
+  assert.equal(stripWiki('reaching {{cvt|2230|mm|in|abbr=on}} in 2026'), 'reaching 2,230 mm in 2026');
+  assert.equal(stripWiki('a {{convert|5|-|7|km|mi}} queue'), 'a 5–7 km queue');
+  assert.equal(stripWiki('nearly $2 billion ({{Euro}}1.84 billion){{cite web|url=https://x.example}}'), 'nearly $2 billion (€1.84 billion)');
+  assert.equal(stripWiki('the {{lang|es|Casa Rosada}} said {{citation needed}}'), 'the Casa Rosada said');
+  assert.match(textProblem(stripWiki('an {{Example unknown|9}} item')), /wiki markup/);
+  // itemRule: a source's news pages only, and the date in the address within a day of the feed date.
+  const gv = CONFIG.sources.find(s => s.id === 'global-voices'), fed = CONFIG.sources.find(s => s.id === 'federal-reserve');
+  assert.equal(itemRule(gv, 'https://globalvoices.org/2026/12/02/x/', Date.parse('2026-12-02T23:30:00Z')), null);
+  assert.equal(itemRule(gv, 'https://globalvoices.org/2026/12/02/x/', Date.parse('2026-12-03T01:00:00Z')), null, 'a day apart: another time zone');
+  assert.match(itemRule(fed, 'https://www.federalreserve.gov/newsevents/pressreleases/monetary20261209a.htm', Date.parse('2026-12-01T19:00:00Z')), /2026-12-09/);
+  assert.match(itemRule(gv, 'https://globalvoices.org/about/', Date.now()), /not a dated Global Voices post/);
+});
+
+test('a repair reads each Wikipedia item again from its day-page revision, with the current wiki rules', async () => {
+  const out = outIn(tmp());
+  const {seed} = await run({out});
+  const summit = byHeadline(seed, 'Delegates from two example states');
+  // The revision as the maintainer's --repair reads it, here with a measurement in a template that older rules removed.
+  const wikitext = new Map([[1001, read('portal-2026-12-03.wikitext').toString().replace('to discuss a ceasefire.', 'to discuss a {{cvt|25|km}} ceasefire zone.')]]);
+  const fixed = await repair({previous: seed, out, wikitext, review: {reviewed_at: '2026-12-03T14:00:00Z', checked_at: '2026-12-03T14:00:00Z', title: 'a test review', by: 'the test', summary: [], licence_checks: []}});
+  const after = fixed.seed.editions.find(e => e.edition_id === summit.edition_id);
+  assert.equal(after.headline, 'Delegates from two example states meet at the Example Summit to discuss a 25 km ceasefire zone.');
+  const review = JSON.parse(fs.readFileSync(path.join(out.data, 'refresh-report.json'), 'utf8')).reviews.at(-1);
+  assert.deepEqual(review.changed.map(c => c.edition_id), [summit.edition_id]);
+  assert.ok(review.summary.some(l => l.includes(summit.edition_id) && /read again from the day-page revision/.test(l)));
+});
+
+test('a pinned item is read by its address and taken only as a dated news release of its source, kept whatever its age', async () => {
+  const f = fakeFetch({pinned: true}), out = outIn(tmp());
+  const {seed, report} = await refresh({fetch: f.fetch, now: NOW, days: 1, previous: null, out, interval: 0, contact: 'https://example.org/contact'});
+  const pinned = CONFIG.story_links.flatMap(l => (l.pinned || []).map(p => ({...p, link: l})));
+  const crewUrl = pinned.find(p => /crew-9/.test(p.url)).url, romanUrl = pinned.find(p => /roman/.test(p.url)).url;
+  const crew = seed.editions.find(e => e.source.url === crewUrl);
+  // Its ID is the one its feed would give it (from the guid), and the one its story link names.
+  assert.ok(crew && pinned.find(p => p.url === crewUrl).link.editions.includes(crew.edition_id), 'the pinned edition is the one its link names');
+  assert.equal(crew.outlet_id, 'nasa');
+  assert.equal(crew.published_at, '2025-03-18T23:03:23Z', 'published as its source dates it, long before the retention window, and kept');
+  // The teaser cut off at "5:57 p.m. […]" ends at the sentence before: a time is not the end of a sentence.
+  assert.equal(crew.text, 'The example crew splashed down safely off an example coast on Tuesday evening.');
+  assert.match(crew.source.attribution, /read by its address\. Changes: HTML removed; the teaser, cut off by its source, ends at its last full sentence\.$/);
+  assert.equal(crew.source.material, 'press_release');
+  // An answer of another content type (a picture article) is not taken.
+  assert.equal(seed.editions.some(e => e.source.url === romanUrl), false);
+  assert.ok(report.dropped.some(d => d.item === romanUrl && /content type is image-article, not press-release/.test(d.reason)));
+  // Only the source's own API is asked, and a source without one cannot pin.
+  assert.ok(f.requests.filter(r => r.url.includes('/wp-json/')).every(r => r.url.startsWith('https://www.nasa.gov/wp-json/wp/v2/press-release?slug=')));
+  await assert.rejects(fetchPinned({source: 'federal-reserve', url: 'https://www.federalreserve.gov/newsevents/pressreleases/monetary20250917a.htm'}, async () => '[]', Date.parse(NOW)), /no way to read one item/);
+  // A future date or another address is refused too.
+  const answer = over => async () => JSON.stringify([{...JSON.parse(read('nasa-pinned.json')).crew[0], ...over}]);
+  assert.match((await fetchPinned({source: 'nasa', url: crewUrl}, answer({date_gmt: '2027-01-01T00:00:00'}), Date.parse(NOW))).why, /no usable publication date/);
+  assert.match((await fetchPinned({source: 'nasa', url: crewUrl}, answer({link: 'https://www.nasa.gov/news-release/another/'}), Date.parse(NOW))).why, /another address/);
+});
+
+test('tidies a stray full stop and spaces inside brackets, drops tracking parameters from an Original link, and never shows a feed\'s midnight placeholder as a time', async () => {
+  assert.equal(stripHtml('Now it has to pay for the damage. ."'), 'Now it has to pay for the damage."');
+  assert.equal(stripHtml('when [Caribbean ] people are denied [ beach] access'), 'when [Caribbean] people are denied [beach] access');
+  for (const plain of ['One sentence. Another one.', 'U.S. officials met at 5 p.m. on Tuesday.', 'a < 5 km and b > 3']) assert.equal(stripHtml(plain), plain);
+  assert.equal(originalLink('https://www.usgs.gov/news/x?utm_source=comms&utm_medium=rss&utm_campaign=news'), 'https://www.usgs.gov/news/x');
+  assert.equal(originalLink('https://example.org/a?id=3&utm_campaign=x'), 'https://example.org/a?id=3');
+  assert.equal(originalLink(DAY_PAGE), DAY_PAGE);
+  // A page's time counts only on the feed's day.
+  assert.equal(pageTime('<meta property="article:published_time" content="2026-12-02T08:42:39+00:00" />', Date.parse('2026-12-02T00:00:00Z')), Date.parse('2026-12-02T08:42:39Z'));
+  assert.equal(pageTime('<meta property="article:published_time" content="2026-12-01T23:59:00+00:00" />', Date.parse('2026-12-02T00:00:00Z')), null);
+  // The refresh: a midnight feed time takes the time the page states, or the item is dated by its day only.
+  const f = fakeFetch({gv: 'global-voices-midnight.rss'});
+  const {seed, report} = await refresh({fetch: f.fetch, now: NOW, days: 1, previous: null, out: null, interval: 0, contact: 'https://example.org/contact'});
+  const stated = byHeadline(seed, 'An example post whose page states its time'), dayOnly = byHeadline(seed, 'An example post whose page cannot be read');
+  assert.deepEqual([stated.published_at, stated.source.date_precision], ['2026-12-02T08:42:39Z', 'minute']);
+  assert.deepEqual([dayOnly.published_at, dayOnly.source.date_precision], ['2026-12-02T00:00:00Z', 'day']);
+  assert.equal(stated.text, '"Let them pay for the damage." An example post on the [example] coast.');
+  // CC BY: the attribution says the text was tidied; an untouched text's does not.
+  assert.equal(stated.source.attribution, 'By Dee Example for Global Voices, under CC BY 3.0. Changes: HTML removed; a stray full stop or spaces inside square brackets removed.');
+  assert.equal(dayOnly.source.attribution, 'By Eli Example for Global Voices, under CC BY 3.0. Changes: HTML removed.');
+  assert.ok(report.cleaned.some(c => /midnight placeholder replaced by the time its page states/.test(c.note)) && report.cleaned.some(c => /midnight placeholder: dated by its day only/.test(c.note)));
+  // A repair does the same to a committed edition, from the page the maintainer's --repair read.
+  const out = outIn(tmp());
+  const base = await run({out});
+  const gvEd = base.seed.editions.find(e => e.outlet_id === 'global-voices');
+  gvEd.published_at = '2026-12-02T00:00:00Z'; gvEd.source.date_precision = 'minute';
+  fs.writeFileSync(path.join(out.data, 'seed.json'), JSON.stringify(base.seed, null, 1) + '\n');
+  const timePages = new Map([[gvEd.source.url, '<meta property="article:published_time" content="2026-12-02T09:15:00Z">']]);
+  const fixed = await repair({previous: base.seed, out, timePages, review: {reviewed_at: '2026-12-03T14:00:00Z', checked_at: '2026-12-03T14:00:00Z', title: 'a test review', by: 'the test', summary: [], licence_checks: []}});
+  assert.equal(fixed.seed.editions.find(e => e.edition_id === gvEd.edition_id).published_at, '2026-12-02T09:15:00Z');
+  const review = JSON.parse(fs.readFileSync(path.join(out.data, 'refresh-report.json'), 'utf8')).reviews.at(-1);
+  assert.ok(review.summary.some(l => l.includes(gvEd.edition_id) && /midnight placeholder/.test(l)));
 });

@@ -138,6 +138,7 @@ Day pages used:
 - https://en.wikipedia.org/wiki/Portal:Current_events/2026_November_11 (revision 1389054774)
 - https://en.wikipedia.org/wiki/Portal:Current_events/2026_November_18 (revision 1388540516)
 - https://en.wikipedia.org/wiki/Portal:Current_events/2026_November_25 (revision 1389207029)
+- https://en.wikipedia.org/wiki/Portal:Current_events/2026_November_28 (revision 1389332315)
 
 ## Pictures
 
@@ -146,6 +147,14 @@ Every picture in `gui/public/real/` has a sidecar `.json` with its kind, credit,
 ## Global Voices authors
 
 Each Global Voices item credits the authors its page names in the post header; a guest post is credited to the author its text or its closing note names. Items republished under a partner agreement, or bylined by an outside organisation, are not taken unless the item states CC BY. `refresh-report.json` records where each name came from.
+
+## Story groups across outlets
+
+Editions of different outlets that report the same event are grouped by hand in `dev/real-news-sources.json` (`story_links`), each with its reason; nothing is grouped by text similarity. Each edition keeps its own source, licence and credit.
+
+- **2026 Taiwanese local elections** (`link-2026-taiwanese-local-elections`, checked 2026-12-13): `global-voices-05dde26440`, `wikipedia-current-events-512a0ff7a7`, `wikipedia-current-events-e7f84333a3`. The same event: Taiwan's local elections of 28 November 2026. The Global Voices post (published 11 December) is about the Taipei mayoral campaign of Puma Shen in those elections and says they were held on November 28; the two Wikipedia Current events items of 28 November are filed under the article 2026 Taiwanese local elections, one on the vote and one on its result. Checked by reading the post and the day page.
+- **Roman Space Telescope's first images** (`link-roman-telescope-first-images`, checked 2026-12-14): `nasa-2f3d2103e4`, `wikipedia-current-events-c404d55d68`. The same event: NASA's unveiling of the Roman Space Telescope's first images on 7 December 2026. NASA's news release of that day (RELEASE26-101) announces the images; the Wikipedia Current events item of 7 December, filed under NASA, reports their release. NASA's feed no longer lists the release, so it is read by its address. Checked by reading the release and the day page. Read by its address: https://www.nasa.gov/news-release/nasa-releases-first-images-from-nancy-grace-roman-space-telescope/.
+- **SpaceX Crew-9 returns to Earth** (`link-spacex-crew-9-return`, checked 2026-12-14): `nasa-a9cee95191`, `wikipedia-current-events-9f810989e8`. The same event: the splashdown of NASA's SpaceX Crew-9 off Florida on 18 March 2025, bringing home NASA astronauts Nick Hague, Suni Williams and Butch Wilmore and a Roscosmos cosmonaut. NASA's news release of that day reports the splashdown; the archive's Wikipedia Current events item of 18 March 2025 reports the two astronauts' return after nine months on the station. Checked by reading the release and the day page. Read by its address: https://www.nasa.gov/news-release/welcome-home-nasas-spacex-crew-9-back-on-earth-after-science-mission/.
 
 ## Reviews
 
@@ -190,3 +199,32 @@ Licences checked on the file and item pages (2026-12-04T00:02:27Z):
 ### 2026-12-11: the archive and its pictures reviewed
 
 - Every new stock photograph and Commons graphic was looked at; those with lettering, brands, people, drawings, maps, documents or near-copies were rejected and re-picked, and editions for which no suitable photograph was found were removed.
+
+### 2026-12-14: news items, dates and texts checked by rule; one story group across outlets
+
+- 3 Wikipedia items (wikipedia-current-events-0459a8c2da, wikipedia-current-events-1141391abd, wikipedia-current-events-dacd12f903): text read again from the day-page revision it came from, with the current wiki rules (a template's words, such as a {{cvt}} measurement, are now kept)
+- nasa-379fba5324 dropped: not a NASA news release: the news-release feed also carries Beginner's Guide to Aeronautics teaching pages and Astronomy Pictures of the Day
+- nasa-3abd0af77d dropped: not a NASA news release: the news-release feed also carries Beginner's Guide to Aeronautics teaching pages and Astronomy Pictures of the Day
+- nasa-53abf17ec3 dropped: not a NASA news release: the news-release feed also carries Beginner's Guide to Aeronautics teaching pages and Astronomy Pictures of the Day
+- nasa-5a8e75013d dropped: not a NASA news release: the news-release feed also carries Beginner's Guide to Aeronautics teaching pages and Astronomy Pictures of the Day
+- nasa-d43c4a2e5c dropped: not a NASA news release: the news-release feed also carries Beginner's Guide to Aeronautics teaching pages and Astronomy Pictures of the Day
+- wikipedia-current-events-512a0ff7a7 added from https://en.wikipedia.org/wiki/Portal:Current_events/2026_November_28 (revision 1389332315): story_links names it
+- wikipedia-current-events-e7f84333a3 added from https://en.wikipedia.org/wiki/Portal:Current_events/2026_November_28 (revision 1389332315): story_links names it
+- Story group link-2026-taiwanese-local-elections ("2026 Taiwanese local elections") now holds global-voices-05dde26440 and the two Wikipedia items added above: two outlets reporting the same event, grouped by hand with the reason given in dev/real-news-sources.json (story_links).
+- NASA has no edition left: the five items the refresh of 2026-12-11 took from NASA's news-release feed, its five newest, were all Beginner's Guide to Aeronautics teaching pages, which the new rule drops, so NASA is not among the outlets until a refresh takes one of its news releases.
+- The two added editions were given Wikimedia Commons stock photographs by dev/collect-pictures.cjs (ONLY=new); each candidate was looked at, and six were rejected before two were kept: two off the subject, two church interiors, the inside of a historic site and a print (dev/pictures/rejected.json).
+
+### 2026-12-14: two more story groups across outlets: NASA releases read by their address
+
+- wikipedia-current-events-c404d55d68 added from https://en.wikipedia.org/wiki/Portal:Current_events/2026_December_7 (revision 1390437951): story_links names it
+- nasa-2f3d2103e4 added from https://www.nasa.gov/news-release/nasa-releases-first-images-from-nancy-grace-roman-space-telescope/, read by its address: story_links pins it
+- nasa-a9cee95191 added from https://www.nasa.gov/news-release/welcome-home-nasas-spacex-crew-9-back-on-earth-after-science-mission/, read by its address: story_links pins it
+- Story groups link-roman-telescope-first-images ("Roman Space Telescope's first images": NASA's release and the Wikipedia item of 7 December 2026) and link-spacex-crew-9-return ("SpaceX Crew-9 returns to Earth": NASA's release and the archive's Wikipedia item of 18 March 2025) added; their reasons are in dev/real-news-sources.json (story_links). Both NASA releases left NASA's feed long ago, so each is read by its address through NASA's WordPress API for that page, which gives its content type (press-release), publication time, title, excerpt and the guid its feed gives; each passed the news-page, type, date and text rules, and its picture is a stock photograph, not the release's own image (the Roman image is credited jointly to NASA and partner institutions).
+- Looked for more groups and found none: no Wikipedia item in the snapshot reports an earthquake (so none is paired with a USGS event), and Wikipedia's Current events portal lists no Federal Reserve decision on any of the 16 decision days of the FOMC's 2025 and 2026 meeting schedules, nor on the days after 17 September, 29 October and 10 December 2025 (19 day pages read), so none is paired with an FOMC statement.
+- The three added editions were given Wikimedia Commons stock photographs by dev/collect-pictures.cjs (ONLY=new); each was looked at. Rejected: two NASA pictures of the Moon, which beside a story about a NASA telescope's first images would be read as two of them, and a glassware picture with a maker's mark that was close to another of the same group; the Wikipedia Roman item's microscope was then picked by hand (PICK) from the collector's earlier microscope search.
+
+### 2026-12-14: feed texts tidied, a feed's midnight placeholder dated by its page, tracking parameters removed from original links
+
+- 5 original links cleaned of markup or tracking parameters (utm_*) their feed left in them
+- 1 item (global-voices-a5cacb9806): text tidied: a stray full stop after a sentence, or spaces inside square brackets
+- 1 item (global-voices-cfe467e66c): dated by the time its page states, in place of its feed's midnight placeholder; text tidied: a stray full stop after a sentence, or spaces inside square brackets

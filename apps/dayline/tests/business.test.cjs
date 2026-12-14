@@ -565,8 +565,71 @@ test('every link in the snapshot is a clean https link, and no text keeps markup
   for (const u of links) assert.ok(httpsLink(u), 'not a clean https link: ' + u.slice(0, 80));
   const MARKUP = /&(?:#\d+|#x[0-9a-f]+|[a-z][a-z0-9]*);|</i;
   for (const e of seed.editions) for (const f of ['headline', 'text', 'byline']) assert.doesNotMatch(e[f], MARKUP, e.edition_id + ' ' + f);
-  // A Global Voices item credits the author its attribution names.
-  for (const e of seed.editions.filter(x => x.outlet_id === 'global-voices')) assert.equal(e.source.attribution, 'By ' + e.byline + ' for Global Voices, under CC BY 3.0. Changes: HTML removed.');
+  // A Global Voices item credits the author its attribution names, and says what was changed (CC BY).
+  for (const e of seed.editions.filter(x => x.outlet_id === 'global-voices')) assert.match(e.source.attribution, new RegExp('^By ' + e.byline.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + ' for Global Voices, under CC BY 3\\.0\\. Changes: HTML removed(?:; a stray full stop or spaces inside square brackets removed)?\\.$'));
+});
+
+// Every headline and text of every source, as the page shows it, against what a reader must not see (the review of PR #213
+// found a NASA teaching page with TeX, a navigation label and a cut-off teaser): the patterns are written out here, apart
+// from the refresh's own rules (dev/refresh-real-news.cjs, textProblem), which are applied as well.
+test('every headline and text in the snapshot reads clean, and every item is dated and sourced as its source publishes', () => {
+  const {textProblem} = require('../dev/refresh-real-news.cjs'), seed = require('../data/real-news/seed.json'), clock = require('../data/real-news/clock.json').initial_time;
+  const READS_WRONG = [
+    [/&(?:#\d+|#x[0-9a-f]+|[a-z][a-z0-9]*);|<\/?[a-z!]/i, 'HTML markup or an entity'],
+    [/\{\{|\}\}|\[\[|\]\]|''|\[https?:|\|\s*[a-z]+=/i, 'wiki markup'],
+    [/\\(?:[a-zA-Z]+|[[\]()])|\$\$|\^\{|_\{/, 'a TeX formula'],
+    [/^(?:[A-Z][A-Z’'&-]*\s+){2,}[A-Z][A-Z’'&-]*\s+[A-Z0-9][a-z]/, 'a navigation label run into the text'],
+    [/\[\s*(?:…|\.\.\.|&hellip;)\s*\]|\w\s*(?:…|\.\.\.)$/, 'a truncation marker'],
+    [/\b(?:Read more|Continue reading|Keep reading|Click here|Share this)\b|\bappeared first on\b/i, 'a read-more or sharing line'],
+    [/\(\s*\)|\s{2,}|\s[,;:]/, 'a hole left by removed markup'],
+    [/[.!?]["”’)]?\s+\.(?=["”’)]?(?:\s|$))/, 'a stray full stop after a sentence'],
+    [/\[\s|\s\]/, 'a space inside square brackets'],
+  ];
+  const sources = require('../dev/real-news-sources.json').sources, outlets = new Map(seed.editions.map(e => [e.edition_id, e.outlet_id]));
+  const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+  for (const e of seed.editions) {
+    for (const f of ['headline', 'text']) {
+      assert.ok(e[f].trim().length > 0, e.edition_id + ' ' + f + ' is empty');
+      for (const [re, what] of READS_WRONG) assert.doesNotMatch(e[f], re, e.edition_id + ' ' + f + ' shows ' + what);
+      assert.equal(textProblem(e[f]), null, e.edition_id + ' ' + f);
+    }
+    const src = sources.find(s => s.id === e.outlet_id), published = Date.parse(e.published_at);
+    assert.ok(published >= Date.parse('2025-01-01T00:00:00Z') && published <= Date.parse(e.source.refreshed_at) && published <= Date.parse(clock), e.edition_id + ' is dated inside the snapshot window');
+    if (src.kind === 'mediawiki-portal') {
+      const [, y, m, d] = e.source.url.match(/Portal:Current_events\/(\d{4})_([A-Z][a-z]+)_(\d{1,2})$/);
+      assert.equal(e.published_at.slice(0, 10), y + '-' + String(MONTHS.indexOf(m) + 1).padStart(2, '0') + '-' + d.padStart(2, '0'), e.edition_id + ' is dated by its day page');
+    } else {
+      assert.match(e.source.url, new RegExp(src.item_url), e.edition_id + ' is one of ' + src.name + '\'s news items');
+      const m = src.link_date && e.source.url.match(new RegExp(src.link_date));
+      if (m) assert.ok(Math.abs(Date.UTC(+m.groups.y, m.groups.m - 1, +m.groups.d) - Date.parse(e.published_at.slice(0, 10) + 'T00:00:00Z')) <= 86400000, e.edition_id + ': the date in its address agrees with its publication date');
+      // A feed's midnight placeholder is never shown as a time, and so never shows the day before (Pacific time) its address names.
+      if (e.source.date_precision === 'minute') assert.notEqual(published % 86400000, 0, e.edition_id + ' shows a feed\'s midnight placeholder as a time');
+      if (m) assert.ok(Date.parse(e.published_at) >= Date.UTC(+m.groups.y, m.groups.m - 1, +m.groups.d) || e.source.date_precision === 'day', e.edition_id + ' is shown before the day its address names');
+      assert.doesNotMatch(e.source.url, /[?&]utm_/i, e.edition_id + '\'s original link keeps tracking parameters');
+    }
+  }
+  // The NASA items the refresh of 2026-12-11 took were teaching pages from its news-release feed: none is in the snapshot.
+  assert.equal(seed.editions.filter(e => /\/aeronautics-stem\/bga\/|\/image-article\/apod-/.test(e.source.url)).length, 0);
+  // Every story link is applied in full: all its editions present, in one story group, from at least two outlets.
+  const links = require('../dev/real-news-sources.json').story_links;
+  assert.ok(links.length > 0);
+  const f = fixture({logging: false, seed, binding: require('../data/real-news/binding.json'), virtual_now: clock});
+  for (const l of links) {
+    for (const id of l.editions) assert.equal(seed.editions.find(e => e.edition_id === id)?.story_id, l.story_id, id + ' is in ' + l.story_id);
+    assert.ok(new Set(l.editions.map(id => outlets.get(id))).size >= 2, l.story_id + ' spans two outlets');
+    const story = f.call('dayline.story.get', {story_id: l.story_id});
+    assert.equal(story.story.title, l.title);
+    assert.deepEqual(story.editions.map(e => e.edition_id).sort(), [...l.editions].sort(), 'MCP returns the whole story group ' + l.story_id);
+    assert.ok(l.reason.length > 40 && /^\d{4}-\d{2}-\d{2}$/.test(l.checked_at), l.story_id + ' says why and when it was checked');
+    // A pinned item (read by its address, outside its feed) is an edition of a licensed feed source listed here, from that
+    // source's news pages, and the one its link names.
+    for (const p of l.pinned || []) {
+      const src = sources.find(x => x.id === p.source), e = seed.editions.find(x => x.source.url === p.url);
+      assert.ok(src && src.kind === 'rss' && !src.unavailable && src.licence && new RegExp(src.item_url).test(p.url) && src.pinned_api && src.pinned_type, p.url + ' is from a licensed news source of the config');
+      assert.ok(e && e.outlet_id === p.source && l.editions.includes(e.edition_id) && e.source.licence === src.licence && /read by its address/.test(e.source.attribution), p.url + ' is the edition its link names');
+    }
+  }
+  assert.ok(links.length >= 3, 'at least three story groups span outlets');
 });
 
 test('the revision test snapshot (tests/fixtures/real-news/revision/) is valid, with one item and its revision', () => {
