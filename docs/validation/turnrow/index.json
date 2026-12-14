@@ -305,6 +305,7 @@
   },
   "reports": [
     "base-runtime.json",
+    "browser-acceptance.revision.node22.json",
     "coverage.json",
     "dataset-demo.node18.json",
     "dataset-demo.node22.json",
@@ -315,6 +316,7 @@
     "mcp-walkthrough.node22.json",
     "public-runtime.node18.json",
     "public-runtime.node22.json",
+    "public-runtime.revision.node22.json",
     "reference-suite.node18.json",
     "reference-suite.node22.json"
   ],
@@ -325,7 +327,7 @@
     "production deployment",
     "maintainer acceptance",
     "official PR CI on the implementation commit",
-    "human review of realism and invented names",
+    "human review of realism (the real events and the synthetic account and market)",
     "reference screens for W6 price alerts (not captured) and the signed-in seller pages (help pages instead, as accepted)"
   ],
   "additions_to_proposal_wording": [
@@ -349,9 +351,13 @@
     {
       "package": "7ef129f",
       "note": "2026-12-06: fifth layout pair (event-price-breakdown) added in e46e79d and its README corrected in 7ef129f under apps/turnrow/evidence/layout/ (evidence only; no change to the GUI, tools or data)"
+    },
+    {
+      "package": "48dd9cd",
+      "note": "2026-12-14: real venues and events (Olympiastadion Berlin, Waldbühne, Volksoper Wien), real seating charts and photographs, EUR and Europe/Berlin, the 2026-12-09 should-fixes, shows.search paging, browser test and layout on the real data (see revision_2026_12_14)"
     }
   ],
-  "superseded_note": "app_package_commit, app_package_sha256, app_package_git_tree, app_package_bytes, package_hash_agrees_in, tested_node and checks describe the first submission (package 851a60d); the revision of 2026-12-06 is in revision_2026_12_06.",
+  "superseded_note": "app_package_commit, app_package_sha256, app_package_git_tree, app_package_bytes, package_hash_agrees_in, tested_node and checks describe the first submission (package 851a60d) and are historical, as are revision_2026_12_06 and the reports listed in historical_reports. The current package is revision_2026_12_14 (package 48dd9cd). The files mcp-walkthrough.node22.json, dataset-demo.node22.json, coverage.json, evidence/report.json, evidence/README.md, the evidence screenshots, browser-acceptance.revision.node22.json and public-runtime.revision.node22.json now hold the runs on 48dd9cd; their earlier versions are in git history (commit f5a16a8).",
   "revision_2026_12_06": {
     "recorded_at": "2026-12-06",
     "review": "PR #254 review of commit c13d793246666a62b61f8744199df13e549bf253",
@@ -469,5 +475,194 @@
         "seller side, help-article substitutes and signed-in pages": "N/A (listed in apps/turnrow/evidence/layout/README.md and evidence/README.md)"
       }
     }
+  },
+  "current_package": {
+    "commit": "48dd9cd37f220686e025782e7ff3b29930b3122c",
+    "sha256": "57fadc86c0ce17a9e275720b442c6742b1a7c5390a93922b4b610e63a107e483",
+    "see": "revision_2026_12_14"
+  },
+  "historical_reports": {
+    "first_submission (851a60d)": [
+      "base-runtime.json",
+      "dataset-demo.node18.json",
+      "mcp-walkthrough.node18.json",
+      "public-runtime.node18.json",
+      "public-runtime.node22.json",
+      "reference-suite.node18.json",
+      "reference-suite.node22.json"
+    ],
+    "note": "Kept as a record of earlier packages (fully synthetic data, invented names, Pacific time and dollars); they do not describe the current package."
+  },
+  "revision_2026_12_14": {
+    "recorded_at": "2026-12-14",
+    "review": "PR #254 implementation review of 2026-12-09 on f5a16a8880513827c75181c525b6015d6ab6c4df (package 7ef129f), https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/254#issuecomment-7550437505",
+    "reviewer_answers": [
+      "2026-12-12 https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/254#issuecomment-7646987449",
+      "2026-12-14 https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/254#issuecomment-7690943520"
+    ],
+    "answers": [
+      "Must fix 1 (real seating chart per venue; canvas map removed)",
+      "Must fix 2 (no invented or stand-in wording)",
+      "Must fix 3 (real venues and events; real share by kind and month)",
+      "Should fix 1 (page title)",
+      "Should fix 2 (seller names)",
+      "Should fix 3 (Sell form names the missing part)",
+      "Should fix 4 (price cap in the empty result)",
+      "Should fix 5 (accessible names on listing rows)"
+    ],
+    "not_answered": [
+      "Should fix 6 (move evidence to apps/turnrow/evidence/; the layout evidence is there)",
+      "Should fix 7 (new StubHub event-page capture with the map drawn: requested, not yet received)"
+    ],
+    "app_package_commit": "48dd9cd37f220686e025782e7ff3b29930b3122c",
+    "app_package_sha256": "57fadc86c0ce17a9e275720b442c6742b1a7c5390a93922b4b610e63a107e483",
+    "app_package_git_tree": "5ffcb777f65a8c00a925c23b4052835135e7f406",
+    "app_package_files": 187,
+    "app_package_bytes": 10515599,
+    "package_hash_agrees_in": [
+      "public-runtime.revision.node22.json",
+      "mcp-walkthrough.node22.json",
+      "dataset-demo.node22.json",
+      "browser-acceptance.revision.node22.json",
+      "evidence/report.json"
+    ],
+    "tested_node": {
+      "22": "v22.23.5"
+    },
+    "tested_os": "Darwin 27.2.0 arm64 (macOS 27.2.1)",
+    "real_data": {
+      "events": 703,
+      "events_in_window": 666,
+      "announced_after_window": 37,
+      "announced_by_dataset_clock": 33,
+      "by_source_in_window": {
+        "dfl": 33,
+        "olympiastadion-berlin": 20,
+        "volksoper-wien": 582,
+        "waldbuehne-berlin": 31
+      },
+      "venues": 3,
+      "sections": 79,
+      "wayback_captures": 35,
+      "real_share": {
+        "all_records": 59.2,
+        "all_records_counts": [
+          748,
+          1264
+        ],
+        "dated_records": 56.3,
+        "dated_counts": [
+          666,
+          1182
+        ],
+        "public_kinds": 80.5,
+        "old_top_level": 56.5
+      },
+      "synthetic_kinds": {
+        "market_listings": "no ticket site allows reusing its listings, prices or sellers; kept in proportion",
+        "sellers_and_buyers": "no site publishes them; first name and initial",
+        "fee_amounts": "StubHub publishes no fee figures",
+        "own_records": "the account is private by nature"
+      }
+    },
+    "evaluation_dataset": {
+      "path": "apps/turnrow/data/evaluation/seed.json",
+      "sha256": "0dc5e85d44a61de166239a89ecbc329ac79421e32ab2585f775365412a0dd2d3",
+      "bytes": 1991427,
+      "compact_json_bytes": 1154712,
+      "records": 1226,
+      "load_seed_request_bytes": 1174218,
+      "record_counts": {
+        "venues": 3,
+        "shows": 703,
+        "market_listings": 185,
+        "wallet": 154,
+        "listings": 33,
+        "sales": 30,
+        "purchases": 14,
+        "claims": 2,
+        "alerts": 26,
+        "ledger": 15,
+        "notices": 61,
+        "activity": 0
+      }
+    },
+    "pictures": {
+      "files": 77,
+      "bytes": 4902775,
+      "event_pictures": 58,
+      "show_titles": 136,
+      "venue_pictures": 3,
+      "view_pictures": 13,
+      "sections_served": 79,
+      "seating_plans": 3,
+      "refused": 24,
+      "licences": {
+        "CC BY-SA": 52,
+        "CC BY": 20,
+        "CC0": 3,
+        "public domain": 2
+      },
+      "authors": 66,
+      "source": "Wikimedia Commons, each chosen by looking at it (apps/turnrow/dev/pictures/choices.cjs)"
+    },
+    "layout": {
+      "pairs": 4,
+      "average": 0.72,
+      "scores": {
+        "event-listing-selected": 0.85,
+        "explore-search": 0.75,
+        "explore-home": 0.71,
+        "event-page": 0.59
+      },
+      "labels": {
+        "event-page": "qualitative",
+        "others": "layout"
+      },
+      "not_applicable": [
+        "event-price-breakdown (until a new capture)",
+        "checkout-payment",
+        "quantity dialog",
+        "filtered search",
+        "signed-in seller and buyer pages"
+      ],
+      "measured": "Turnrow side on 2026-12-14; StubHub side 2026-12-06; Google Chrome 158.0.8127.108, Playwright 1.56.0 (Python)"
+    },
+    "checks": {
+      "business_tests_node22": {
+        "tests": 49,
+        "pass": 49,
+        "fail": 0
+      },
+      "consistency": "exit 0",
+      "realism": "exit 0",
+      "public_app_verifier_node22": 49,
+      "mcp_walkthrough_node22": 83,
+      "dataset_demo_node22": 16,
+      "event_example": "examples/run.cjs runs",
+      "check_pictures": "ok, 77 pictures",
+      "coverage_report": "coverage.json",
+      "browser": {
+        "passed": true,
+        "checks": 156,
+        "steps": 98,
+        "sequences": 15,
+        "mcp_confirmations": 137,
+        "picture_requests": 530,
+        "page_states_scanned": 98,
+        "scan_hits": 0,
+        "browser": "Google Chrome 158.0.8127.108",
+        "playwright": "1.56.1",
+        "screenshots": 89
+      }
+    },
+    "not_rerun": [
+      "Node 18",
+      "repository suite (npm test at the root)",
+      "CI job command and the independent base validator",
+      "local merge with current main",
+      "browser run in Playwright's own Chromium",
+      "env-real-data check_real_data.py (needs evidence/data/real-data.json and labels, not shipped)"
+    ]
   }
 }
