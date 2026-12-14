@@ -4,20 +4,40 @@ Wirewalk's pages are measured against X's pages in a real browser with the `gui-
 
 The score supports layout review; it is not App acceptance, which follows the implementation checklist. It adds to the reference screenshots and the ordered sequences of the GUI evidence index; it does not replace them.
 
-**Result: pass, 0.65, complete (revision of 2026-12-05).** All five requested pairs are scored (`layout_compare.py --json`: `status: pass`, `complete: true`), and their average is **0.65** (0.6549) against the default pass mark of 0.50. All five pairs are at or above the pass mark; **bookmarks is the lowest, 0.5052, barely above it**, and the media and list-row differences behind it remain (see "Where the pages differ"). The first measurement of the real pictures (package `27d98668`) scored 0.64 with bookmarks at 0.49, below the pass mark; the round before the pictures (package `2854118a`, drawn pictures) scored 0.61 with bookmarks at 0.37; the page as pushed before that (package `aa22794`) scores **0.41**. The five pairs cover five different X pages and five different Wirewalk routes; no page is shared, so there is one average. Open [report/index.html](report/index.html) from a checkout (GitHub shows HTML files as source) to see each pair side by side.
+**Result: pass, 0.65, complete (revision of 2026-12-05).** All five requested pairs are scored (`layout_compare.py --json`: `status: pass`, `complete: true`), and their average is **0.65** (0.6547; 0.6549 before the footer of 2026-12-14, see "Which package") against the default pass mark of 0.50. All five pairs are at or above the pass mark; **bookmarks is the lowest, 0.5052, barely above it**, and the media and list-row differences behind it remain (see "Where the pages differ"). The first measurement of the real pictures (package `27d98668`) scored 0.64 with bookmarks at 0.49, below the pass mark; the round before the pictures (package `2854118a`, drawn pictures) scored 0.61 with bookmarks at 0.37; the page as pushed before that (package `aa22794`) scores **0.41**. The five pairs cover five different X pages and five different Wirewalk routes; no page is shared, so there is one average. Open [report/index.html](report/index.html) from a checkout (GitHub shows HTML files as source) to see each pair side by side.
 
-**This revision re-measured Wirewalk's side only.** The X side is unchanged: `reference.json` and the X pictures in `shots/` are the files of 2026-12-02, and the saved X pages they came from are not at hand (they stay on the contributor's machine). Wirewalk's five pages were measured again on 2026-12-05 against those committed X facts, with the same commands (see "How it was measured"). The phone width has no X reference in this folder (the scope promises Wirewalk at a small width, not an X mobile comparison), so only the desktop viewport, 1360×900, is measured.
+**The desktop average does not show that the saved view is close.** The 0.65 average is carried by search (0.89) and profile (0.76). Bookmarks, the saved view, scores **0.51** (0.5052), 0.005 above the pass mark, and the tool flags it as more alike X's post page (0.80) than X's Bookmarks. Like every pair here, it is labelled qualitative (see "One rule for the qualitative label"): X's side is the contributor's own saved posts, mostly with large media, so X has no list in the skill's sense, while Wirewalk's saved posts are short synthetic text posts. Read the bookmarks score as a note on structure, not as evidence that the two saved views match.
+
+**Phone width (revision of 2026-12-13).** Wirewalk's Home and Bookmarks at 699 px and less were aligned with X's phone pages and measured at 390×844 against X's phone Home and Bookmarks, saved on 2026-12-14 (UTC): **home 0.70, bookmarks 0.66 (flagged as more alike X's Home); both phone pairs are qualitative**, because the data differ (see "Phone width"); the alignment evidence there is the box-by-box layout table, not the scores. See "Phone width" below and [narrow/report/index.html](narrow/report/index.html). At desktop width the revision added only a "Picture credits" footer under the list, which the skill leaves out of its measurement; Wirewalk's side was published again with it, and the only facts that moved are the page height and, through it, the post page's picture share (see "Which package"). Every desktop score is unchanged to two decimals.
+
+**This revision re-measured Wirewalk's side only.** The X side is unchanged: `reference.json` and the X pictures in `shots/` are the files of 2026-12-02, and the saved X pages they came from are not at hand (they stay on the contributor's machine). Wirewalk's five pages were measured again on 2026-12-05 against those committed X facts, with the same commands (see "How it was measured"). This desktop measurement is of the 1360×900 viewport only; the phone width is measured separately, in `narrow/` (see "Phone width").
 
 ## Pairs and scores
 
-| Pair | X page (saved file) | Wirewalk page and state | Evidence screens | Before (`aa22794`) | Drawn pictures (`2854118a`) | Real pictures (`27d98668`) | **Current** |
-| --- | --- | --- | --- | ---: | ---: | ---: | ---: |
-| home | Home, "For you", signed in: https://x.com/home (`home.mhtml`) | Home, `#/feed`, run A | reference-w1-01 · w1-01 | 0.27 | 0.56 | 0.57 | **0.57** |
-| post | A NASA post with its replies: https://x.com/NASA/status/2127855687975747659 (`post.mhtml`) | Tessa Lu's reply and its conversation, `#/feed//p10`, run A | reference-w1-03 · w1-03, w1-04 | 0.41 | 0.55 | 0.51 | **0.55** |
-| profile | NASA's profile: https://x.com/NASA (`profile.mhtml`) | Tessa Lu's profile, `#/account/tessa-lu`, run A | reference-w1-05 · w1-05 | 0.55 | 0.67 | 0.76 | **0.76** |
-| search | Search "train canceled", Latest, with the filters panel: https://x.com/search?q=train%20canceled&src=typed_query&f=live (`search.mhtml`) | Results for "Quillfeather", `#/search/q%3DQuillfeather`, run A | reference-w2-01 · w2-01 | 0.54 | 0.88 | 0.89 | **0.89** |
-| bookmarks | History → Bookmarks, signed in: https://x.com/i/history (`bookmarks.mhtml`) | Bookmarks after a bookmark is added, `#/bookmarks`, run B | reference-w3-02 · w3-03 | 0.27 | 0.37 | 0.49 | **0.51** |
-| **Average** | | | | 0.41 | 0.61 | 0.64 | **0.65** |
+| Pair | X page (saved file) | Wirewalk page and state | Evidence screens | Before (`aa22794`) | Drawn pictures (`2854118a`) | Real pictures (`27d98668`) | **Current** | Label (one rule, below) |
+| --- | --- | --- | --- | ---: | ---: | ---: | ---: | --- |
+| home | Home, "For you", signed in: https://x.com/home (`home.mhtml`) | Home, `#/feed`, run A | reference-w1-01 · w1-01 | 0.27 | 0.56 | 0.57 | **0.57** | **qualitative** |
+| post | A NASA post with its replies: https://x.com/NASA/status/2127855687975747659 (`post.mhtml`) | Tessa Lu's reply and its conversation, `#/feed//p10`, run A | reference-w1-03 · w1-03, w1-04 | 0.41 | 0.55 | 0.51 | **0.55** | **qualitative** |
+| profile | NASA's profile: https://x.com/NASA (`profile.mhtml`) | Tessa Lu's profile, `#/account/tessa-lu`, run A | reference-w1-05 · w1-05 | 0.55 | 0.67 | 0.76 | **0.76** | **qualitative** |
+| search | Search "train canceled", Latest, with the filters panel: https://x.com/search?q=train%20canceled&src=typed_query&f=live (`search.mhtml`) | Results for "Quillfeather", `#/search/q%3DQuillfeather`, run A | reference-w2-01 · w2-01 | 0.54 | 0.88 | 0.89 | **0.89** | **qualitative** |
+| bookmarks | History → Bookmarks, signed in: https://x.com/i/history (`bookmarks.mhtml`) | Bookmarks after a bookmark is added, `#/bookmarks`, run B | reference-w3-02 · w3-03 | 0.27 | 0.37 | 0.49 | **0.51** | **qualitative** |
+| **Average** | | | | 0.41 | 0.61 | 0.64 | **0.65** | |
+
+### One rule for the qualitative label
+
+A pair is labelled **qualitative** when its two sides show different data and that difference, not the layout, explains its lowest-agreeing scored rows. Wirewalk's records are synthetic and mostly short text posts. X's pages show real accounts' posts, mostly with large photos and video; on Home and Bookmarks they are chosen for, or saved by, the contributor's own account. Applied to all seven pairs, with the rows of [`layout-compare.txt`](layout-compare.txt) and [`narrow/layout-compare.txt`](narrow/layout-compare.txt):
+
+| Pair | Lowest-agreeing scored rows | What drives them | Label |
+| --- | --- | --- | --- |
+| home (desktop) | list rows 0%, content start 34%, picture share 12% | X's "For you" timeline chosen for the contributor's account: four media posts in the first 2400 px (too tall for a list, few lines of text), and a promoted trend and X's Premium box in the right column; Wirewalk's synthetic text posts | qualitative |
+| post (desktop) | list rows 0%, picture share 32% | NASA's post has a long list of replies with media; Tessa Lu's reply has one post above it and one reply | qualitative |
+| profile (desktop) | list row height 37%, picture share 19%, cells per row 60% | NASA's posts carry media, and its largest list is a set of short 46 px rows; Tessa Lu's are text posts | qualitative |
+| search (desktop) | picture share 0% (none against 7%) | X's results for "train canceled" carry media; Wirewalk's first results for "Quillfeather" carry no picture of 100 px or more. The structure rows agree at 82% or more | qualitative |
+| bookmarks (desktop) | list rows 0%, picture share 6% | the contributor's own saved posts, mostly media; Wirewalk's synthetic text posts | qualitative |
+| home (phone) | picture share 0%, card height 32%, content start 61% | the contributor's personalised "For you" feed, with an ad and mostly media posts; Wirewalk's text feed | qualitative |
+| bookmarks (phone) | picture share 0%, top bar 36%, card height 49% | the contributor's own saved posts, mostly media, under History's tabs; Wirewalk's text posts | qualitative |
+
+So **all seven pairs are qualitative**: their scores compare the laid-out structure only, and no score is evidence that the two sides look alike. The pass mark, the "pass" and the averages are the tool's output, reported as it gives them.
 
 **Same page, same state.** Each pair shows one page type on both sides, at 1360×900:
 - Home is the feed from the top.
@@ -137,6 +157,101 @@ In the crops, only X's interface and NASA's own header are readable.
 
 **Files.** The committed files hold no local path, access link, account name, handle or post text. `reference.json` and `candidate.json` keep only the skill's measurements, with `url` set to the public X address or the Wirewalk route, and `shot` set to the committed picture.
 
+## Phone width (390×844): Home and Bookmarks (revision of 2026-12-13)
+
+The review of 2026-12-13 asked to align the narrow Home and Bookmarks with X's and to measure them where an X capture is at hand. Both are in [`narrow/`](narrow/): `reference.json`, `candidate.json`, `layout-compare.txt`, the four pictures in `shots/`, the report page in `report/`, and in `before/` the facts and scores of the narrow page before the alignment.
+
+**Result: home 0.70, bookmarks 0.66 (flagged), average 0.68; both pairs qualitative.** Before the alignment the same two pairs scored 0.69 and 0.66. Both pairs are labelled qualitative because the data on the two sides differ (see the table), so their scores compare structure only. The skill barely moves, for the reasons under "Why the phone scores barely move". The alignment evidence is the box-by-box table under "What changed at phone width", measured from the browser's own boxes (`getBoundingClientRect`): top bar 107 px on X's Home and Wirewalk's Home, bottom bar 54 px on both, 16 px at the sides of the post rows on both, and name, handle and time on one line on both.
+
+| Pair | X page (saved file) | Wirewalk page and state | Before (package `0ad4d05e`) | **After** | Flag | How to read it |
+| --- | --- | --- | ---: | ---: | --- | --- |
+| home | Home, "For you", signed in: https://x.com/home (`home-narrow.mhtml`) | Home, `#/feed`, run A | 0.69 | **0.70** | none | **Qualitative pair.** Same page type, both signed in, but different data: X's side is the contributor's own personalised "For you" timeline, with an ad and mostly media posts; Wirewalk's is its fictional, text-first local feed. |
+| bookmarks | History → Bookmarks, signed in: https://x.com/i/history (`bookmarks-narrow.mhtml`) | Bookmarks after a bookmark is added, `#/bookmarks`, run B | 0.66 | **0.66** | more alike X's Home (0.73); the top bar row decides it (see "Looked at") | **Qualitative pair.** X's side is the contributor's own saved posts, mostly with large media, inside X's History page with a Bookmarks/Likes tab row; Wirewalk has a Bookmarks page of synthetic text posts and no History or Likes. The data and the page around the list differ. |
+| **Average** | | | 0.68 | **0.68** | | |
+
+### What changed at phone width
+
+Wirewalk's page at 699 px and less (`gui/src/app.js`, the `(max-width:699px)` rules and `header()`), with Wirewalk's existing features only:
+
+| At 390×844 | X | Wirewalk before | **Wirewalk after** |
+| --- | --- | --- | --- |
+| Home, top of the page | a 53 px bar (account avatar left, X's logo in the middle, "Subscribe" right) over a 53 px row of timeline tabs, "For you" underlined: 107 px with the border | a 56 px header: "Home" with the post count under it, and **Refresh** | a 53 px bar (your account's initials left, Wirewalk's mark in the middle, **Refresh** right) over a 53 px row with "Home", underlined, and the post count: 107 px |
+| Bookmarks, top of the page | a 53 px bar (back arrow, "History", search) over a 53 px tab row (Bookmarks underlined, Likes): 107 px | a 56 px header: "Bookmarks" with its count under it, and **Refresh**; no back arrow | a 53 px bar: back arrow (new at phone width only, as on X), "Bookmarks" with its count under it, **Refresh** |
+| Navigation | a 54 px bar of five icons at the bottom, no labels; a 56 px floating compose button | a 58 px bar of three icons with their labels under them (Home, Search, Bookmarks) | a 54 px bar of three icons at the bottom (Home, Search, Bookmarks); the labels stay for screen readers. No compose button: Wirewalk cannot post |
+| Post rows | 388 px wide (the timeline has 1 px borders), 16 px at the sides, avatar 40 px at x = 17, name at x = 65 | 390 px wide, 12 px at the sides, avatar 40 px at x = 12, name at x = 64 | 390 px wide, 16 px at the sides, avatar 40 px at x = 16, name at x = 64 |
+| Name line | name, handle and time on one line, the handle cut short first | the time on its own line under the name and handle | name, handle and time on one line, the handle cut short first |
+| Footer | none | none | a short "Picture credits" link under the list, at every width, as the only visible route to the photographs' authors and licences below 1024 px (the side column, which also links there, is hidden there); the skill leaves footers out of its measurement |
+
+At desktop width the new parts of the header are hidden; the footer is the only change (see "Which package" under "How it was measured").
+
+### Why the phone scores barely move
+
+- **Top bar height** is 300 px on both Wirewalk pages (before and after), 285 px on X's Home and 107 px on X's Bookmarks. No element is that tall: the skill joins every full-width bar 24–220 px tall that starts in the top 300 px and is a header or stands apart (sticky, a shadow, its own background or a bottom border), and a post row with its divider is such a bar. This was checked by running the skill's own top-bar code with a debug print listing the bars it joins (the skill itself unchanged); at 390×844 it gives each page's committed top bar height from these bars:
+  - Wirewalk's Home: the header (0–107 px), then the first two posts (107–252 and 252–419 px), cut at the skill's cap of 300 px.
+  - Wirewalk's Bookmarks: the header (0–53 px), then the first two saved posts (53–220 and 220–386 px), to the cap of 300 px.
+  - X's Home: its fixed header (0–107 px) and its first post (106–285 px); the second post is 675 px tall, too tall to be a bar.
+  - X's Bookmarks: its header (0–107 px) alone; the first saved post is 381 px tall.
+  The header is as tall as what it shows (107 px on Home, as on X; 53 px on Bookmarks). The rows are visible posts with the same dividers as X's rows, and only their heights differ (Wirewalk's text posts are 145–188 px), so the layout is not changed for this fact.
+- **The bottom bar is not measured.** The skill looks for bars in the top 300 px; a bar fixed at the bottom of the window is outside it, on both sides.
+- **Content starts at** 26 px on Wirewalk's Home and 42 px on its Bookmarks against 65 px on X. People's avatars on Wirewalk are initials drawn as text, so their letters (at about x = 26) count as text; on Bookmarks the ★ of each "Saved …" line (at about x = 42) does too. X's avatars are pictures. The names and the post text start at x = 64 on Wirewalk and x = 65 on X.
+- **Card height and picture share** follow the posts: X's carry large photos and video (cards 527 and 387 px tall, pictures 42% and 27%), Wirewalk's are short text posts (167 and 188 px, no picture of 100 px or more).
+
+### Ads and capture artifacts at phone width
+
+The saved phone pages are measured as they are, as on desktop. `capture/narrow_ads.py` measures them again with these parts hidden (with the skill's own `load()` and `FACTS`, after checking that the page still gives the raw facts), to state which facts they enter:
+
+| Page | What is there | Facts with it → without | Score |
+| --- | --- | --- | --- |
+| home | One post labelled "Ad", X's second post (388 × 675 px, with large media), inside the measured first 2400 px. It is blurred like every post. | picture share 42% → 26%; content width 299 → 295 px | 0.70 either way (0.6968 → 0.6951) |
+| bookmarks | Two hover tooltips saved with the page, capture artifacts: X's "Back" label under the back arrow (42 × 20 px, in X's tooltip layer; it shows in the picture as X's interface word "Back"), and a dark title label at the bottom of the first link card (282 × 20 px; under the 40 px blur of the saved posts). | none | 0.66 either way (0.6622) |
+
+The average stays 0.68 (0.6795 → 0.6786), so the committed facts keep the pages as they were saved.
+
+### Pictures and personal data at phone width
+
+`capture/narrow.py` applies the blur rule of "Pictures and personal data" to X's phone pages, with one stricter check: X's phone pages show no right-hand column and no account name, so instead of publish.py's right-hand-column check, **nothing stays readable but X's own interface words** (the top bar's "Subscribe", "For you", "Following", "History", "Bookmarks", "Likes", "Back" and X's screen-reader headings).
+
+| On X's phone pages | Treatment |
+| --- | --- |
+| Every post: author name, handle, avatar, text, media | blurred, 9 px; its photos, video and link cards 24 px |
+| On Bookmarks, every saved post (the contributor's own saved items) | 40 px |
+| The account's avatar button (top left on Home) | blurred, 9 px, and its picture 24 px |
+| Every other text: Home's topic and list tabs after "For you" and "Following", the notification count | blurred, 9 px |
+| X's interface: the logo, the tab row's "For you" and "Following", History's tabs, the back arrow, the bottom bar's icons, the compose button | readable |
+
+Before and after each picture the script checks that every visible image, video, canvas and background image is under a blur, that no unblurred text other than those interface words is visible, that no handle is readable, that the account's handle (read at run time from the avatar button's link, never stored) is readable nowhere, and that the selectors that must find something do. All checks passed. The two X pictures were also looked at whole: only X's interface is readable.
+
+### Looked at, by the contributor (phone width)
+
+- **home (0.70, not flagged, qualitative):** both show a signed-in Home timeline from the top: a slim bar with the account on the left and the product's mark in the middle, a row under it naming the timeline shown, underlined, full-width posts with the avatar on the left, and a bar of navigation icons at the bottom. X's posts carry large media; Wirewalk's are text posts.
+- **bookmarks (0.66, flagged, qualitative):** both show the signed-in reader's saved posts in one full-width column under a slim bar with a back arrow, and the navigation bar at the bottom. X's saved posts sit under History's Bookmarks/Likes tabs and are mostly media; Wirewalk's are text posts with the time each was saved. The flag comes from the top bar row: Wirewalk's 300 px band agrees with X Home's 285 px at 95% but with X Bookmarks' 107 px at 36%, because X's first saved post is too tall to join the band. Without that row the flag goes (0.71 against X's Bookmarks), and Home would lean the other way (0.67 against X's Bookmarks, 0.65 against X's Home). On the other rows X's Bookmarks is as close or closer, except content width, where X's Home is a little closer (90% against 89%); card height favours X's Bookmarks (49% against 36%). The flag reflects the post heights, not a different page; the pictures show the right pairing.
+
+### How the phone pages were measured
+
+| Item | Value |
+| --- | --- |
+| X | Saved as single-file web pages (MHTML) on 2026-12-14 at 01:24:01 (Home) and 01:24:32 UTC (History → Bookmarks), from the contributor's own Chrome, signed in to their own X account, in Chrome DevTools' device mode with the iPhone 12 Pro preset (390 px wide), as the contributor records it (the saved files do not hold the device setting). Rendered at 390×844 in installed Google Chrome, each shows X's phone layout from the top: the 53 px bar, the tab row, the posts and the bottom bar. The files stay on the contributor's machine; `narrow/reference.json` names each page by its public address only. |
+| Wirewalk | `gui/src/app.js` as committed with this folder (sha256 `2ae30b8788834648…`), on the public Web Host of the branch, Node 22.23.5; runs `layout-a` and `layout-b` of `capture/wirewalk-hosts.cjs` (the same data and states as the desktop pairs). `narrow/candidate.json` and the Wirewalk pictures were published again with it on 2026-12-14; against the first phone measurement (01:45 UTC, `app.js` `506697a5…`), the only fact that changed is the page height, +50 px for the footer, which the score does not use, and both scores are unchanged (`narrow/layout-compare.txt` is byte-identical). Before: the pushed head (package `0ad4d05e`), measured the same way. |
+| Browser | Google Chrome 158.0.8127.108, headless, through Playwright 1.56.0 on Python 3.13.18, for every page on both sides. |
+| Viewport, settle | 390×844 on both sides; settle time 1200 ms (the default). |
+| Measured | X: 2026-12-14 01:32 UTC. Wirewalk: 2026-12-14 01:45:09 to 01:45:14 UTC (hosts on ports 8850 and 8851). Before: 2026-12-14 01:43 UTC, on hosts started from a `git archive` export of the pushed head (ports 8852 and 8853). |
+
+With `S`, `L`, `RAW` and the hosts as under "How it was measured", and `M` the folder holding the two saved phone pages:
+
+```sh
+python3 $S/layout_facts.py $RAW/reference.json --width 390 --height 844 \
+  home=file://$M/home-narrow.mhtml bookmarks=file://$M/bookmarks-narrow.mhtml
+python3 $S/layout_facts.py $RAW/cand-a.json --width 390 --height 844 --first "$A" home="$H/#/feed"
+python3 $S/layout_facts.py $RAW/cand-b.json --width 390 --height 844 --first "$B" bookmarks="$HB/#/bookmarks"
+# $RAW/before.json: the same two Wirewalk commands, run on hosts started from the pushed head, merged into one file
+python3 $L/capture/narrow.py --skill $S --raw $RAW --mhtml $M --hosts $RAW/hosts.json --out $L/narrow
+# The "Ads and capture artifacts" table: the X pages again with Home's ad and Bookmarks' saved hover tooltips hidden
+python3 $L/capture/narrow_ads.py --skill $S --raw $RAW --mhtml $M --out $RAW/hidden.json
+python3 $S/layout_compare.py $RAW/hidden.json $L/narrow/candidate.json --no-report
+python3 $S/layout_compare.py $L/narrow/reference.json $L/narrow/candidate.json --title "Wirewalk and X at phone width: layout comparison" > $L/narrow/layout-compare.txt
+python3 $S/layout_compare.py $L/narrow/reference.json $L/narrow/before/candidate.json --no-report > $L/narrow/before/layout-compare.txt
+```
+
 ## N/A: no measurable X page
 
 These rows of the GUI evidence index have no pair. They are left out of both measurement lists, as the skill asks.
@@ -146,7 +261,9 @@ These rows of the GUI evidence index have no pair. They are left out of both mea
 | W2, the quoted post's source page (w2-03) | Not a separate pair: on X it is a post page like `post`, measured there. |
 | W3, the bookmark confirmation and removal (w3-02, w3-06) | X shows "Added to your Bookmarks" and "Removed from your Bookmarks" as toasts that vanish after a few seconds, and no saved page holds them. They stay screenshot-only in the evidence index (reference-w3-01, -03). |
 | W4, private bookmarks in two accounts | X has no page that shows two accounts. |
-| S1–S5, M1 | Wirewalk's own conflict, retry, empty, read-only, time-zone and small-screen states. The scope comment promises Wirewalk at a small width, not an X mobile reference. |
+| W5, a post page to Bookmarks after a reload (desktop) | Not a separate pair: its post page and Bookmarks are the desktop pairs `post` and `bookmarks`. |
+| S1–S6, M3 | Wirewalk's own conflict, retry, empty, read-only, time-zone and failed-navigation states (M3 is S6 at 390×844). |
+| M1, M2 | Wirewalk's small-screen states. Home and Bookmarks at phone width are measured as the two phone pairs in `narrow/` (see "Phone width"); the conversation page of M1 and the post page of M2 have no saved X phone page. |
 
 ## How it was measured
 
@@ -187,7 +304,7 @@ python3 $S/layout_compare.py $L/reference.json $L/before/candidate.json --no-rep
 
 **Reproducible.** Running step 3 again on the committed files gives the same `layout-compare.txt` and `before/layout-compare.txt`, byte for byte. Every `shot` path in `reference.json` and `candidate.json` resolves to a picture in `shots/`. `report/index.html` loads nothing from elsewhere. The skill's scripts are used unchanged; `capture/publish.py` loads the skill's own `layout_facts.py` (its `load` and `FACTS`) to check each picture against the facts.
 
-**Which package.** The candidate side was measured on 2026-12-05 with `gui/src/app.js` as under "How it was measured" (`dcd5a9462eb8b90a…`). The `app.js` committed with this folder (`936c6e228baddc88…`) has one later line: a navigation empties the "On this page" panel until the new list is drawn, so a failed read cannot leave the last page's accounts there. It was not measured again, because loaded pages do not change: the `#app` markup after Home, a search, a post page, Bookmarks, a profile and Picture credits, at 1360 and 390 px wide, was compared before and after the line, and differed only inside the panel where it is hidden (profile and Picture credits), which no longer keeps the previous page's entries. The facts of the earlier rounds (`2854118a` and `27d98668`, kept here only as table columns) are not committed as current files; their scores are those recorded in earlier versions of this README.
+**Which package.** The candidate side was measured on 2026-12-05 with `gui/src/app.js` as under "How it was measured" (`dcd5a9462eb8b90a…`). The `app.js` committed with this folder (`936c6e228baddc88…`) has one later line: a navigation empties the "On this page" panel until the new list is drawn, so a failed read cannot leave the last page's accounts there. It was not measured again, because loaded pages do not change: the `#app` markup after Home, a search, a post page, Bookmarks, a profile and Picture credits, at 1360 and 390 px wide, was compared before and after the line, and differed only inside the panel where it is hidden (profile and Picture credits), which no longer keeps the previous page's entries. The facts of the earlier rounds (`2854118a` and `27d98668`, kept here only as table columns) are not committed as current files; their scores are those recorded in earlier versions of this README. **2026-12-13:** the `app.js` committed with this folder now also has the failed-navigation fix and the phone layout (sha256 `94e598fb6c0c1b50…`). Wirewalk's five desktop pages measured again with it, at 1360×900 with the same commands, gave every fact of `candidate.json`: the phone-only parts of the header are hidden above 699 px, and the fix changes no loaded page. **2026-12-14:** the committed `app.js` (sha256 `2ae30b8788834648…`) also adds a "Picture credits" footer under the list, at every width. The skill leaves footers out of its measurement, so Wirewalk's desktop side was published again (`capture/publish.py --reuse-reference`): against the facts of 2026-12-05 the page height grew (`scroll_h` +50 px; +19 px on the post page, whose page was the window's height) and, through that height, the post page's picture share went from 0.053 to 0.052 (agreement 33% → 32%, post 0.5520 → 0.5511). Every other fact is unchanged and every score is the same to two decimals; the average is 0.6547 (0.6549 before). The post picture shows the footer; the other four pictures do not reach it.
 
 ## Looked at, by the contributor
 
@@ -206,10 +323,13 @@ The tool's warning compares structure only and the X pages share one template, s
 - `shots/`: the ten pictures the facts name: the skill's own pictures, with X's blurred.
 - `layout-compare.txt`: step 3's output, with every structure table.
 - `report/`: the report page and its copies of the pictures.
+- `narrow/`: the phone-width pairs (Home and Bookmarks at 390×844): `reference.json`, `candidate.json`, `layout-compare.txt`, `shots/`, `report/`, and `before/` with the facts and scores of the narrow page before the alignment (facts only, no pictures). See "Phone width".
 - `before/candidate.json`, `before/layout-compare.txt`: the facts and scores of the pushed page (`aa22794`) against the same references. The facts have no pictures.
 - `capture/`:
   - `wirewalk-hosts.cjs` starts the two runs;
   - `publish.py` (with `--reuse-reference`, added on 2026-12-05, it keeps the committed X side and publishes Wirewalk's five pages only, for a re-measure when the saved X files are not at hand) checks each page against the raw facts, applies and checks the blur, takes the skill's picture and writes the published facts. With `--screens DIR` it writes instead the five X reference screens of the GUI evidence index (`docs/validation/wirewalk/evidence/reference-w1-01.jpg`, `-w1-03`, `-w1-05`, `-w2-01`, `-w3-02`): the first screen, 1360×900, of each saved page, with the same checks and blur;
   - `ads.py` measures the five saved pages again with their ads hidden, for the **Ads** table above;
+  - `narrow_ads.py` measures the two saved phone pages again with Home's ad and the hover tooltips saved with Bookmarks hidden, for the table under "Ads and capture artifacts at phone width";
+  - `narrow.py` is `publish.py` for the phone pairs: it checks each page against the raw facts at 390×844, blurs X's phone pages to the rule under "Phone width" and checks the blur, takes the skill's picture and writes `narrow/`;
   - `reblur.py` blurs the two older X captures the evidence index keeps (the bookmark confirmations of 2026-11-30, `reference-w3-01.jpg` and `-w3-03.jpg`, which no saved page holds) to the same rule: the right-hand panels' contents at 9 px.
-- **Not kept:** the saved X files, the raw measurement folder and `hosts.json`, whose access links open a session.
+- **Not kept:** the saved X files (desktop and phone), the raw measurement folders and `hosts.json`, whose access links open a session.

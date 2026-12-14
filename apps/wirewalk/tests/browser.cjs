@@ -1074,6 +1074,227 @@ function atOffset(iso, minutes) {
       });
     }
 
+    // The photographs' authors and licences must be reachable at every width: the side column, which links to Picture
+    // credits, is hidden at 1023 px and less, so the page has a footer link under the list.
+    await step(phone, 'At 390×844, scroll to the end of Home.', 'The footer under the list shows "Picture credits", visible above the navigation bar; the side column, which also links there, is hidden.', async () => {
+      await route(phone, '#/feed');
+      const seen = await phone.evaluate(() => {
+        const a = document.querySelector('.ww-foot a[href="#/credits"]');
+        a.scrollIntoView({block: 'center'});
+        const r = a.getBoundingClientRect(), top = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+        return {text: a.textContent, shown: a.checkVisibility() && r.width > 0 && r.height > 0 && (top === a || a.contains(top)),
+          side: [...document.querySelectorAll('.ww-side a[href="#/credits"]')].some(x => x.checkVisibility())};
+      });
+      check('M Picture credits: at 390 px the footer link is visible and not covered, while the side column\'s link is hidden', seen.shown && seen.text === 'Picture credits' && !seen.side);
+      return 'Footer link "' + seen.text + '" visible and not covered; side column link hidden';
+    });
+    await step(phone, 'Click "Picture credits" in the footer.', 'The Picture credits page: every photograph with its Commons page, author and licence.', async () => {
+      await act(phone, () => phone.click('.ww-foot a[href="#/credits"]'));
+      const credits = Object.keys(JSON.parse(fs.readFileSync(path.join(pkg, 'gui/public/img/credits.json'), 'utf8')).pictures).length;
+      const listed = await phone.locator('#records .ww-credit').count();
+      check('M Picture credits: the footer link opens the credits page, which lists every photograph', routeOf(phone) === '#/credits' && (await text(phone, '.ww-head .section-title')) === 'Picture credits' && listed === credits);
+      return routeOf(phone) + ': "' + (await text(phone, '.ww-head .section-title')) + '", ' + listed + ' photographs listed, as credits.json holds';
+    });
+
+    // W5 and M2. Bookmark a post from its own page, open Bookmarks, reload: the post is listed once, and MCP returns it
+    // once. The same click-through at the desktop width and at 390×844, each with its own post and its own tab.
+    const POSTS = {p03: 'Green Line Service\'s post "Westbound Green Line trains are running about 5 minutes late…"', p02: 'Corvale Scanner\'s post "Quillfeather Hall show tonight: doors at 7 pm…"'};
+    for (const [sid, id, viewport, size] of [['w5', 'p03', DESKTOP, '1360×900'], ['m2', 'p02', PHONE, '390×844']]) {
+      sequence(sid, 'Post page to Bookmarks, then a reload (' + size + ')', sid === 'w5' ? {product: 'X', page: 'Bookmark a post from its page, then Bookmarks', url: 'https://x.com/i/bookmarks'} : null,
+        'A new tab at ' + size + ' on run A. The post is one that no other sequence bookmarks, so "once" is a real count.');
+      const tab = await open(a, viewport), S = sid.toUpperCase(), times = list => list.filter(x => x === id).length;
+      await step(tab, 'At ' + size + ', open Home: ' + POSTS[id] + ' is not bookmarked.', 'The post on Home with ☆ on its action row.', async () => {
+        check(S + ' the post starts without a bookmark', !(await marks(a.agent)).includes(id) && !!(await tab.$(card(id) + ' [data-action=bookmark]')));
+        if (viewport === PHONE) {
+          // X's phone layout: a slim bar on top, one full-width column of posts, the navigation bar at the bottom.
+          const box = await tab.evaluate(() => { const b = s => { const r = document.querySelector(s).getBoundingClientRect(); return {top: Math.round(r.top), height: Math.round(r.height), width: Math.round(r.width), bottom: Math.round(r.bottom)}; };
+            return {head: b('.ww-head'), you: b('.ww-head .ww-head-me'), mark: b('.ww-head .ww-head-mark'), title: b('.ww-head .section-title'), bar: b('.ww-left'), row: b('#records [data-post-id]')}; });
+          check(S + ' Home at 390 px: a slim top bar (your account on the left, Wirewalk\'s mark) over the title row, as X\'s bar over its timeline tabs; full-width posts; the navigation bar at the bottom',
+            box.head.top === 0 && box.you.bottom <= 53 && box.mark.bottom <= 53 && box.you.width > 0 && box.mark.width > 0 && box.title.top >= 53 && box.head.height <= 108 &&
+            box.row.width === PHONE.width && box.bar.bottom === PHONE.height && box.bar.width === PHONE.width);
+          return 'MCP: not bookmarked; ☆ offered; top bar 53 px over the title row (' + box.head.height + ' px in all), rows ' + box.row.width + ' px wide, navigation bar ' + box.bar.height + ' px at the bottom';
+        }
+        return 'MCP: not bookmarked; ☆ offered on ' + (await who(tab, id));
+      });
+      await step(tab, 'Click the post\'s time.', 'The post\'s page: the post in focus, "Not bookmarked" and a "Bookmark" button.', async () => {
+        await click(tab, card(id) + ' .ww-time'); await selected(tab, id);
+        check(S + ' the post page opens with "Bookmark" offered', (await text(tab, focal + ' [data-state=bookmark]')) === 'Not bookmarked' && !!(await tab.$(focal + ' [data-action=bookmark]')));
+        return routeOf(tab) + ': "' + (await text(tab, focal + ' [data-state=bookmark]')) + '", ' + (await text(tab, focal + ' [data-action=bookmark]'));
+      });
+      await step(tab, 'Click "Bookmark" on the post page.', 'The confirmation; the post shows "Saved …" and "Bookmarked"; Wirewalk holds the bookmark once.', async () => {
+        await write(tab, focal + ' [data-action=bookmark]', 'Bookmarked. It is on your Bookmarks page.');
+        const now = await marks(a.agent);
+        check(S + ' the bookmark is committed once, first', now[0] === id && times(now) === 1 && (await tab.getAttribute(focal + ' [data-action=unbookmark]', 'aria-pressed')) === 'true');
+        return 'Status "' + (await text(tab, '#status')) + '"; ' + (await text(tab, focal + ' [data-state=bookmark]')) + '; MCP bookmarks.list: ' + id + ' first, once';
+      });
+      await step(tab, 'Open "Bookmarks" in the navigation.', 'Bookmarks lists the post first, once.', async () => {
+        await click(tab, 'nav a:has-text("Bookmarks")');
+        const list = await shown(tab);
+        check(S + ' Bookmarks lists the post first, once', list[0] === id && times(list) === 1);
+        if (viewport === PHONE) {
+          const bar = await tab.evaluate(() => ({back: !!document.querySelector('.ww-head [data-action=back]'), title: document.querySelector('.ww-head .section-title')?.textContent, sub: document.querySelector('.ww-head .ww-sub')?.textContent || ''}));
+          check(S + ' Bookmarks at 390 px: a back arrow, the title "Bookmarks" and its count in the top bar', bar.back && bar.title === 'Bookmarks' && /^\d[\d,]* posts/.test(bar.sub));
+        }
+        return (await text(tab, '.collection-count')) + '; first ' + (await who(tab, id)) + ', listed ' + times(list) + ' time';
+      });
+      await step(tab, 'Reload the browser tab.', 'Bookmarks again: the post first and listed once; the page equals wirewalk.bookmarks.list, which returns the post once.', async () => {
+        await reload(tab);
+        const list = await shown(tab), saved = await marks(a.agent);
+        check(S + ' core interaction: after the reload the post is listed once, first, and the page equals bookmarks.list, which returns the same post once',
+          routeOf(tab) === '#/bookmarks' && list[0] === id && times(list) === 1 && same(list, saved) && saved[0] === id && times(saved) === 1);
+        return 'After the reload: ' + (await text(tab, '.collection-count')) + ', ' + id + ' first and listed ' + times(list) + ' time; MCP bookmarks.list returns ' + saved[0] + ' first, ' + times(saved) + ' time, and the same ' + saved.length + ' posts in the same order';
+      });
+      core(['action', 3, 'click Bookmark on the post page'], ['visible result', 3, 'the confirmation and "Saved …" on the post'],
+        ['reload', 5, 'after a reload Bookmarks lists the post first, once'], ['MCP readback', 5, 'bookmarks.list returns the same post once, and equals the page']);
+      await navigate(tab, () => tab.close());
+    }
+
+    // S6 (1360×900) and M3 (390×844). A navigation whose reads fail or are overtaken by a later click. The test answers the
+    // page's reads itself.
+    for (const [sid, viewport, size] of [['s6', DESKTOP, '1360×900'], ['m3', PHONE, '390×844']]) {
+      sequence(sid, 'A failed or overtaken navigation' + (sid === 's6' ? '' : ' (' + size + ')'), null,
+        'Every navigation reads the reader\'s bookmarks (the account row counts them), so when the test answers wirewalk.bookmarks.list with HTTP 500 every page fails. After each navigation the address, the highlighted navigation item, the header and the list must name the same place, whether its reads succeed, fail or are overtaken by a later click; a late answer for a place the reader has left, a success or a failure, must change nothing. Late failures carry their own message, so a late failure shown by mistake would be seen. The same steps run at 1360×900 (S6) and at 390×844 (M3), each in a new tab.');
+      const nv = await open(a, viewport), S = sid.toUpperCase();
+      const FAIL = 'Injected failure: Wirewalk could not read the bookmarks.', LATE = 'Injected late failure: the bookmarks read of a place the reader left.';
+      const hold = ms => new Promise(done => setTimeout(done, ms));
+      const http500 = (r, error) => r.fulfill({status: 500, contentType: 'application/json', body: JSON.stringify({error})});
+      // The test's answers: outage (every bookmarks.list fails, after `slow` ms), late (the next bookmarks.list is held 2.5 s,
+      // then fails with LATE) and lateHome (Home's 20 posts are held 2 s). A held read records when it was asked and answered.
+      const plan = {outage: false, slow: 0, late: null, lateHome: null}, heldRead = () => ({asked: false, answered: false});
+      let failures = 0, failedBefore = 0;
+      await nv.route('**/api/call', async r => {
+        const {name, arguments: args = {}} = (() => { try { return r.request().postDataJSON() || {}; } catch { return {}; } })();
+        if (name === 'wirewalk.bookmarks.list' && plan.late && !plan.late.asked) {
+          const late = plan.late; late.asked = true; await hold(2500); await http500(r, LATE); late.answered = true; return;
+        }
+        if (name === 'wirewalk.bookmarks.list' && plan.outage) { plan.asked = true; if (plan.slow) await hold(plan.slow); await http500(r, FAIL); failures++; return; }
+        if (name === 'wirewalk.feed.list' && args.limit === 20 && plan.lateHome && !plan.lateHome.asked) {
+          const late = plan.lateHome; late.asked = true; await hold(2000); await r.continue(); late.answered = true; return;
+        }
+        return r.continue();
+      });
+      const failedLoad = /status of 500/, failedRequest = /^HTTP 500$/; // only this sequence's deliberate answers
+      nv.expected.push(failedLoad); nv.expectedRequests.push(failedRequest);
+      const until = async (cond, what) => { const t0 = Date.now(); while (!cond()) { if (Date.now() - t0 > ACTION_MS) throw Error(S + ': timed out waiting for ' + what); await nv.waitForTimeout(50); } };
+      // After an action that ends in a failed read: the failure was answered and the page is no longer busy.
+      const failsOnce = async action => { const n = failures; await action(); await until(() => failures > n, 'a failed read'); await settled(nv); };
+      // What the page shows: the address, the highlighted navigation item, the header, the list, the status line.
+      const place = () => nv.evaluate(() => ({
+        hash: location.hash, nav: [...document.querySelectorAll('nav a[aria-current=page] .ww-nav-label')].map(n => n.textContent).join('|'),
+        head: document.querySelector('.ww-head .section-title')?.textContent || (document.querySelector('.ww-head .ww-search') ? 'the search box' : ''),
+        posts: document.querySelectorAll('#records [data-post-id]').length, loading: !!document.querySelector('#records .ww-loading'),
+        trouble: [...document.querySelectorAll('[data-state=error] p')].map(n => n.textContent), inList: !!document.querySelector('#records > [data-state=error]'),
+        status: document.querySelector('#status').textContent, error: document.querySelector('#status').dataset.error === 'true',
+        recent: (n => !!n && !n.hidden && n.getClientRects().length > 0)(document.querySelector('.ww-side [data-panel=bookmarks]'))}));
+      const say = s => s.hash + ': "' + s.nav + '" highlighted, header ' + s.head + ', ' + (s.loading ? 'Loading…' : s.trouble.length ? s.trouble.length + ' "Wirewalk did not answer" panel ("' + s.trouble.join('" / "') + '")' : s.posts + ' posts') + '; status "' + s.status + '"';
+      // The place is consistent: hash, highlighted item and header name `where`; with `failed`, one panel (FAIL) in place of the list.
+      const at = (s, hash, nav, head, failed) => s.hash === hash && s.nav === nav && s.head === head && !s.loading &&
+        (failed ? s.posts === 0 && s.inList && same(s.trouble, [FAIL]) && s.status === FAIL : s.trouble.length === 0 && !s.error);
+      let seen;
+      await step(nv, 'Open Home in a new tab.', 'Home, highlighted, with its posts.', async () => {
+        seen = await place();
+        check(S + ' Home is shown with Home highlighted', at(seen, '#/feed', 'Home', 'Home', false) && seen.posts === 20);
+        return say(seen);
+      });
+      await step(nv, 'Wirewalk cannot read the bookmarks: the test answers every wirewalk.bookmarks.list with HTTP 500. Click "Bookmarks".',
+        'Bookmarks is highlighted and titled; "Wirewalk did not answer" with Retry in place of its list.', async () => {
+        plan.outage = true;
+        await failsOnce(() => nv.click('nav a:has-text("Bookmarks")'));
+        seen = await place();
+        check(S + ' a failed Bookmarks read shows Bookmarks, highlighted, with the failure in place of its list, and none of Home\'s side panels ("Recently bookmarked")',
+          at(seen, '#/bookmarks', 'Bookmarks', 'Bookmarks', true) && !seen.recent);
+        provoked('HTTP 500 on wirewalk.bookmarks.list (an outage)', 'the test answered every bookmarks read with HTTP 500', seen.status,
+          'the page names the place it failed to show and offers Retry; steps 3 and 4 navigate during the outage, step 5 recovers');
+        return say(seen);
+      });
+      await step(nv, 'The outage goes on. Click "Home".', 'Home is highlighted and titled, with its own failure in place of the list; nothing of Bookmarks stays.', async () => {
+        await failsOnce(() => nv.click('nav a:has-text("Home")'));
+        seen = await place();
+        check(S + ' after a failed Bookmarks read, Home during the outage shows Home, highlighted, and one failure in place of its list (the navigation does not stay on Bookmarks)', at(seen, '#/feed', 'Home', 'Home', true));
+        return say(seen);
+      });
+      await step(nv, 'Click the browser\'s Back button.', 'Bookmarks again, highlighted and titled, with its failure.', async () => {
+        await failsOnce(() => navigate(nv, () => nv.goBack()));
+        seen = await place();
+        check(S + ' Back during the outage shows Bookmarks, highlighted, with one failure in place of its list', at(seen, '#/bookmarks', 'Bookmarks', 'Bookmarks', true));
+        return say(seen);
+      }, {shot: false});
+      await step(nv, 'Wirewalk answers again. Click "Home".', 'Home with its posts, no failure.', async () => {
+        plan.outage = false;
+        await click(nv, 'nav a:has-text("Home")');
+        seen = await place();
+        check(S + ' once Wirewalk answers, Home is drawn', at(seen, '#/feed', 'Home', 'Home', false) && seen.posts === 20);
+        return say(seen);
+      }, {shot: false});
+      await step(nv, 'Click "Bookmarks": the test holds its read and fails it after 2.5 s. Before that, click "Home": the outage begins, and the test holds Home\'s bookmarks read for 0.8 s before failing it.',
+        'While Home reads, Home is already highlighted and titled, with a loading note: the navigation follows the click at once.', async () => {
+        plan.late = heldRead();
+        await nv.click('nav a:has-text("Bookmarks")');
+        await until(() => plan.late.asked, 'the Bookmarks read');
+        Object.assign(plan, {outage: true, slow: 800, asked: false}); failedBefore = failures;
+        await nv.click('nav a:has-text("Home")');
+        await until(() => plan.asked, 'Home\'s read');
+        seen = await place();
+        check(S + ' while Home reads after a pending Bookmarks, Home is highlighted and titled with a loading note', seen.hash === '#/feed' && seen.nav === 'Home' && seen.head === 'Home' && seen.loading && !plan.late.answered);
+        return say(seen);
+      });
+      await step(nv, 'Wait until Home\'s read fails and, later, the Bookmarks read fails too.', 'Home, highlighted, with its own failure; the late Bookmarks failure changes nothing.', async () => {
+        await until(() => failures > failedBefore && plan.late.answered, 'both failures'); await settled(nv); await nv.waitForTimeout(300);
+        seen = await place();
+        check(S + ' a pending Bookmarks read overtaken by Home: Home, highlighted, shows its own failure, and the late Bookmarks failure neither shows nor moves the navigation',
+          at(seen, '#/feed', 'Home', 'Home', true) && !seen.trouble.includes(LATE) && seen.status !== LATE);
+        provoked('HTTP 500 on a late wirewalk.bookmarks.list for a place the reader had left', 'the test held a Bookmarks read and failed it after the reader clicked Home', seen.status,
+          'the late failure is dropped: the page stays on Home with Home\'s own failure; the next step clicks Retry');
+        return say(seen);
+      });
+      await step(nv, 'Wirewalk answers again. Click "Retry".', 'Home with its posts.', async () => {
+        Object.assign(plan, {outage: false, slow: 0});
+        await click(nv, '#records [data-action=retry]');
+        seen = await place();
+        check(S + ' Retry draws Home', at(seen, '#/feed', 'Home', 'Home', false) && seen.posts === 20);
+        return say(seen);
+      }, {shot: false});
+      await step(nv, 'Click "Bookmarks": the test holds its read and fails it after 2.5 s. Meanwhile click "Search", which Wirewalk answers; wait for the late failure.',
+        'Search, highlighted, with its search box; the late Bookmarks failure changes nothing: no message, no panel.', async () => {
+        plan.late = heldRead();
+        await nv.click('nav a:has-text("Bookmarks")');
+        await until(() => plan.late.asked, 'the Bookmarks read');
+        await click(nv, 'nav a:has-text("Search")');
+        await until(() => plan.late.answered, 'the late failure'); await nv.waitForTimeout(300);
+        seen = await place();
+        check(S + ' a late Bookmarks failure overtaken by a Search that succeeds shows nothing: Search stays, highlighted, with no failure', at(seen, '#/search', 'Search', 'the search box', false));
+        return say(seen);
+      });
+      await step(nv, 'Open "Bookmarks". Click "Home": the test holds Home\'s 20 posts for 2 s. Meanwhile the outage begins and the reader clicks "Search".',
+        'Search, highlighted, with its own failure in place of its list.', async () => {
+        plan.late = null;
+        await click(nv, 'nav a:has-text("Bookmarks")');
+        plan.lateHome = heldRead();
+        await nv.click('nav a:has-text("Home")');
+        await until(() => plan.lateHome.asked, 'Home\'s posts');
+        plan.outage = true;
+        await failsOnce(() => nv.click('nav a:has-text("Search")'));
+        seen = await place();
+        check(S + ' Search clicked while Home\'s posts are late shows Search, highlighted, with its own failure', at(seen, '#/search', 'Search', 'the search box', true) && !plan.lateHome.answered);
+        return say(seen);
+      });
+      await step(nv, 'Wait for Home\'s late posts.', 'Nothing changes: Search stays, highlighted, with its failure; Home\'s posts are not drawn.', async () => {
+        await until(() => plan.lateHome.answered, 'Home\'s late posts'); await nv.waitForTimeout(500);
+        seen = await place();
+        check(S + ' Home\'s late posts, answered after the reader moved to Search, neither draw Home nor move the navigation', at(seen, '#/search', 'Search', 'the search box', true));
+        return say(seen);
+      });
+      await step(nv, 'Wirewalk answers again. Click "Home".', 'Home with its posts.', async () => {
+        Object.assign(plan, {outage: false, lateHome: null});
+        await click(nv, 'nav a:has-text("Home")');
+        seen = await place();
+        check(S + ' after the late reads, Home is drawn normally', at(seen, '#/feed', 'Home', 'Home', false) && seen.posts === 20);
+        return say(seen);
+      }, {shot: false});
+      await nv.unroute('**/api/call');
+      await navigate(nv, () => nv.close());
+    }
+
     const scanned = report.visible_scan, hits = kind => scanned.hits.filter(x => kind.includes(x.kind));
     check('Every page state (' + scanned.states + ' scanned, ' + scanned.times_seen + ' times) shows times only in the account zone: no UTC, no Z-suffixed or raw ISO time, PST or PDT on every time', scanned.states >= 30 && scanned.times_seen > 0 && hits(['utc-or-raw-time', 'time-without-zone', 'time-format']).length === 0);
     check('No page state shows an internal ID (' + scanned.ids_watched + ' post, image, account and person IDs watched) in text, labels, placeholders, tooltips, options or inputs', hits(['id']).length === 0);

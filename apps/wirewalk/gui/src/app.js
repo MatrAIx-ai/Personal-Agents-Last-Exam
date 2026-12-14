@@ -114,8 +114,12 @@ async function again(read) {
   }
 }
 const ask = (name, args = {}) => again(() => call(name, args));
+// A read made for a place the reader has since left (a later click, Back, Retry) draws nothing: once it answers, it
+// throws "overtaken", which refresh() drops, so no view paints a stale list, header or navigation after its reads.
+function current(ctx) { if (ctx.mine !== ticket) throw Object.assign(Error('A later navigation took over.'), {code: 'overtaken'}); }
 async function read(ctx, name, args = {}) {
   const r = await ask(name, args);
+  current(ctx);
   ctx.version ??= r.version;
   if (r.as_of) clock = r.as_of;
   return r;
@@ -204,6 +208,10 @@ const about = el('section', {class: 'ww-box', 'aria-labelledby': 'about-title'})
 const recent = el('section', {class: 'ww-box', 'aria-labelledby': 'recent-title', 'data-panel': 'bookmarks'});
 const people = el('section', {class: 'ww-box', 'aria-labelledby': 'people-title', 'data-panel': 'people'});
 const dialog = el('dialog', {class: 'ww-dialog', 'aria-label': 'Confirm'});
+// A short footer under the list, at every width: the photographs' authors and licences are on the Picture credits page,
+// and the side column, which links there too, is hidden at 1023 px and less.
+const foot = el('footer', {class: 'ww-foot'}, el('a', {href: hashOf('credits'), 'data-action': 'credits'}, 'Picture credits'),
+  el('span', {}, ' · photographs from Wikimedia Commons'));
 // Two blocks across the window, as on X: the navigation column on the left, and the timeline with its
 // side column on the right; the space left over is shared between them.
 root.replaceChildren(el('div', {class: 'ww-shell'},
@@ -212,7 +220,7 @@ root.replaceChildren(el('div', {class: 'ww-shell'},
       el('span', {class: 'ww-mark', 'aria-hidden': 'true'}, 'W'), el('span', {class: 'ww-wordmark'}, 'Wirewalk'))),
     nav, me)),
   el('div', {class: 'ww-center'}, el('div', {class: 'ww-center-in'},
-    el('main', {class: 'ww-main'}, head, notes, list),
+    el('main', {class: 'ww-main'}, head, notes, list, foot),
     el('aside', {class: 'ww-side', 'aria-label': 'Search and about this feed'}, sideForm, about, recent, people)))),
 status, dialog);
 
@@ -222,10 +230,15 @@ function loading(on) {
   root.setAttribute('aria-busy', String(on));
   for (const b of root.querySelectorAll('[data-action=bookmark],[data-action=unbookmark],[data-action=more]')) b.disabled = on;
 }
-// The sticky header over the centre column: a back arrow where X has one, the title and a count.
-function header({title, sub, back: onBack, search}) {
+// The sticky header over the centre column: a back arrow where X has one, the title and a count. At phone width
+// it is X's slim top bar: on Home your account on the left and Wirewalk's mark in the middle, with the title and
+// count in a row below (where X has its timeline tabs); on Bookmarks a back arrow, as X has there on phones only.
+function header({title, sub, back: onBack, search, home, phoneBack}) {
+  head.classList.toggle('home', !!home);
   head.replaceChildren(...[
-    onBack ? el('button', {type: 'button', class: 'ww-back', 'data-action': 'back', 'aria-label': 'Back', title: 'Back', onclick: onBack}, el('span', {'aria-hidden': 'true'}, '←')) : null,
+    home ? el('span', {class: 'ww-head-me'}, initials('your-account', 'Your account', 'small')) : null,
+    home ? el('span', {class: 'ww-head-mark ww-mark', 'aria-hidden': 'true'}, 'W') : null,
+    onBack ? el('button', {type: 'button', class: 'ww-back' + (phoneBack ? ' phone' : ''), 'data-action': 'back', 'aria-label': 'Back', title: 'Back', onclick: onBack}, el('span', {'aria-hidden': 'true'}, '←')) : null,
     search ? headForm : el('div', {class: 'ww-titles'}, el('h2', {class: 'section-title'}, title), sub || null),
     refreshButton].filter(Boolean));
 }
@@ -240,15 +253,29 @@ function navigation(r) {
 }
 // A navigation shows the new place at once (its navigation item, its header and a loading note) while
 // the reads run, so no list stays under a navigation item it does not belong to. A fresh read of the same
-// place keeps the page as it is.
+// place keeps the page as it is. From here until a list is drawn no place's list is on screen (lastKey is
+// empty), so the next navigation, even back to the place last drawn, shows its own place at once too, whether
+// this one's reads are still running or have failed.
 const ARRIVING = {feed: 'Home', bookmarks: 'Bookmarks', account: 'Profile', post: 'Post', credits: 'Picture credits'};
 function arriving(r) {
+  lastKey = '';
   if (r.view === 'search') lastSearch = r.arg;
   navigation(r);
+  sides(r);
   people.replaceChildren(); // the last place's accounts; showPeople() fills it once this list is drawn
+  notes.querySelector('.ww-trouble')?.remove(); // a failed read of the last place
   if (r.view === 'search' && !r.sel) { headSearch.value = searchParams(r.arg).q || ''; header({search: true}); }
-  else header({title: ARRIVING[onPost(r) ? 'post' : r.view], back: onPost(r) || r.view === 'account' ? back(r) : null});
+  else header({title: ARRIVING[onPost(r) ? 'post' : r.view], back: onPost(r) || ['account', 'bookmarks'].includes(r.view) ? back(r) : null,
+    home: r.view === 'feed' && !r.sel, phoneBack: r.view === 'bookmarks' && !r.sel});
   list.replaceChildren(el('div', {class: 'ww-loading'}, el('span', {class: 'ww-spinner', 'aria-hidden': 'true'}), 'Loading…'));
+}
+// Which side panels a place shows; set on arrival too, so a place whose reads fail shows none of the last place's.
+function sides(r) {
+  sideForm.hidden = r.view === 'search' && !r.sel; // the search page has the box in its header
+  const lists = (r.view === 'feed' || r.view === 'search') && !r.sel;
+  recent.hidden = !lists;
+  people.hidden = !(lists || onPost(r) || r.view === 'bookmarks');
+  return lists;
 }
 function frame(r, marks) {
   const saved = marks.length;
@@ -263,11 +290,7 @@ function frame(r, marks) {
     el('dl', {}, ...fact('Public posts', count(feedTotal)), ...fact('As of', timeEl(clock)), ...fact('Your bookmarks', count(saved) + ', visible only to you')),
     el('p', {class: 'ww-fine'}, 'Times are in Pacific Time (PDT or PST), your account’s time zone, not your device’s.'),
     el('p', {class: 'ww-fine'}, 'Pictures are photographs from Wikimedia Commons that only stand in for the originals. ', el('a', {href: hashOf('credits'), 'data-action': 'credits'}, 'Picture credits')));
-  sideForm.hidden = r.view === 'search' && !r.sel; // the search page has the box in its header
-  const lists = (r.view === 'feed' || r.view === 'search') && !r.sel;
-  recent.hidden = !lists;
-  people.hidden = !(lists || onPost(r) || r.view === 'bookmarks');
-  if (!lists) return;
+  if (!sides(r)) return;
   const line = (id, name, text, href) => el('a', {class: 'ww-mini', href}, face(id, name, 'mini'),
     el('span', {class: 'ww-mini-text'}, el('strong', {}, name), el('span', {}, text)));
   recent.replaceChildren(el('h2', {id: 'recent-title'}, 'Recently bookmarked'),
@@ -523,22 +546,25 @@ function tail(page, shown, r, tool, args, end) {
   holder.append(el('button', {type: 'button', 'data-action': 'more', onclick: async () => {
     if (busy) return;
     busy = true; loading(true);
+    const mine = ticket; // a navigation meanwhile leaves this list: its answer, or its failure, then shows nothing
     try {
       const key = more.key, next = await ask(tool, {...args, limit: PAGE, cursor: page.next_cursor});
+      if (mine !== ticket) return;
       if (more.key === key) more.pages++;
       const total = shown + next.posts.length;
       holder.replaceWith(...next.posts.map(p => cell(p, r)), ...[tail(next, total, r, tool, args, end)].filter(Boolean));
       say('Showing ' + count(total) + ' of ' + plural(next.total, 'post', 'posts') + '.');
       rendered();
     } catch (error) {
+      if (mine !== ticket) return;
       fail(error.code === 'invalid_arguments' ? Object.assign(Error('This list changed since it was loaded. Refresh to start again from the newest posts.'), {code: error.code}) : error);
-    } finally { busy = false; loading(false); }
+    } finally { busy = false; if (!reading) loading(false); }
   }}, 'Show more'), el('span', {class: 'ww-more-count'}, 'Showing ' + count(shown) + ' of ' + count(page.total)));
   return holder;
 }
 async function showFeed(ctx, r) {
   const page = await pages(ctx, T.feed, {}, r);
-  header({title: 'Home', sub: subtitle(el('span', {class: 'collection-count'}, plural(page.total, 'post', 'posts')))});
+  header({title: 'Home', sub: subtitle(el('span', {class: 'collection-count'}, plural(page.total, 'post', 'posts'))), home: true});
   list.replaceChildren(...page.posts.map(p => cell(p, r)));
   if (!page.posts.length) list.append(empty('Nothing posted yet', 'Public posts appear here, newest first.'));
   else list.append(tail(page, page.posts.length, r, T.feed, {}, ['You’re all caught up', 'That’s the first post on Wirewalk. Newer posts appear at the top after a refresh.']));
@@ -597,7 +623,7 @@ async function showSearch(ctx, r) {
 }
 async function showBookmarks(ctx, r) {
   const {bookmarks} = ctx.saved;
-  header({title: 'Bookmarks', sub: subtitle(el('span', {class: 'collection-count'}, plural(bookmarks.length, 'post', 'posts')), ' · Only you can see these')});
+  header({title: 'Bookmarks', sub: subtitle(el('span', {class: 'collection-count'}, plural(bookmarks.length, 'post', 'posts')), ' · Only you can see these'), back: back(r), phoneBack: true});
   list.replaceChildren(...bookmarks.map(b => cell(b.post, r, {note: ['Saved ', timeEl(b.saved_at)]})));
   if (!bookmarks.length) list.append(empty('No bookmarks yet', can(T.add)
     ? 'Use ☆ on a post, or Bookmark on its page, to keep it here. Only you can see your bookmarks.'
@@ -631,8 +657,9 @@ async function showAccount(ctx, r) {
 // The Picture credits page: every photograph, with its Commons page, author and licence (gui/public/img/credits.json).
 // Links leave the page: they open in a new tab with rel=noopener, and nothing is fetched from Commons by the page itself.
 const LICENCE_URL = {cc0: 'https://creativecommons.org/publicdomain/zero/1.0/'};
-async function showCredits() {
+async function showCredits(ctx) {
   const {pictures, note} = await request('/img/credits.json');
+  current(ctx);
   const kinds = [['a', 'Organization avatars'], ['b', 'Profile banners'], ['l', 'Link card pictures']];
   header({title: 'Picture credits', sub: subtitle(plural(Object.keys(pictures).length, 'photograph', 'photographs'), ' · Wikimedia Commons')});
   const outside = (href, text) => el('a', {href, target: '_blank', rel: 'noopener noreferrer', class: 'ww-outside'}, text);
@@ -657,7 +684,7 @@ const MISSING = {post: 'Post not found', account: 'Account not found', search: '
 let ticket = 0, renders = 0, lastKey = '', reading = 0;
 function rendered() { root.dataset.rendered = location.hash; root.dataset.renders = String(++renders); }
 async function refresh({keepStatus = false, quiet = false, background = false} = {}) {
-  const mine = ++ticket, r = route(), ctx = {version: null}, key = [r.view, r.arg, r.sel].join('/'), moved = key !== lastKey;
+  const mine = ++ticket, r = route(), ctx = {version: null, mine}, key = [r.view, r.arg, r.sel].join('/'), moved = key !== lastKey;
   if (r.stray) history.replaceState(history.state, '', hashOf('feed')); // Back then skips the stray address
   loading(true); reading++;
   if (moved && !quiet) arriving(r);
@@ -674,7 +701,7 @@ async function refresh({keepStatus = false, quiet = false, background = false} =
       for (const i of root.querySelectorAll('img')) { const src = i.getAttribute('src'); reuse.set(src, [...(reuse.get(src) || []), i]); }
     }
     frame(r, ctx.saved.bookmarks);
-    try { await (onPost(r) ? showPost : VIEWS[r.view])(ctx, r); if (!people.hidden) showPeople(r); }
+    try { await (onPost(r) ? showPost : VIEWS[r.view])(ctx, r); current(ctx); if (!people.hidden) showPeople(r); }
     catch (error) {
       if (!['not_found', 'invalid_arguments'].includes(error.code) || mine !== ticket) throw error;
       viewVersion = ctx.version;
@@ -698,10 +725,12 @@ async function refresh({keepStatus = false, quiet = false, background = false} =
     rendered();
     return true;
   } catch (error) {
+    if (error.code === 'overtaken') return; // as at the checks above: the later navigation draws the page
     if (mine !== ticket) return false;
     if (quiet) { if (background) throw error; return false; }
     fail(error);
-    if (moved) list.replaceChildren(trouble(error)); else notes.replaceChildren(trouble(error));
+    // A new place shows the failure in place of its list, which leaves no place's list on screen (see arriving()).
+    if (moved) { lastKey = ''; list.replaceChildren(trouble(error)); } else notes.replaceChildren(trouble(error));
     return false;
   } finally { reuse = null; reading--; if (mine === ticket && !busy) loading(false); }
 }
@@ -795,6 +824,11 @@ a{color:inherit}
 .ww-back:hover{background:var(--ww-soft);border-color:transparent}
 .ww-refresh{margin-left:auto;flex:none;border:1px solid var(--ww-frame);border-radius:999px;background:#fff;padding:5px 14px;font-weight:700;font-size:14px}
 .ww-refresh:hover{background:var(--ww-soft);border-color:var(--ww-frame)}
+.ww-head-me,.ww-head-mark,.ww-back.phone{display:none}
+.ww-avatar.small{width:32px;height:32px;font-size:13px}
+.ww-foot{padding:16px;color:var(--ww-muted);font-size:13px}
+.ww-foot a{color:var(--ww-accent);text-decoration:none}
+.ww-foot a:hover{text-decoration:underline}
 .ww-note{padding:12px 16px;background:#fff7e3;border-bottom:1px solid #efdcaa;color:#664d0f;font-size:14px}
 
 /* search boxes */
@@ -991,35 +1025,41 @@ button.ww-count:hover{background:transparent;text-decoration:underline}
   .ww-me{width:auto}
 }
 @media (max-width:1023px){.ww-center-in{width:600px}.ww-side{display:none}}
+/* phones, as X lays out its phone page: a slim top bar (53 px), one full-width column of posts, and a bar of
+   navigation icons at the bottom (the labels stay for screen readers) */
 @media (max-width:699px){
+  :root{--ww-head:53px}
   .ww-shell,.ww-center,.ww-center-in{display:block;width:auto}
   .ww-main{width:auto}
   .ww-left{position:fixed;inset:auto 0 0 0;z-index:20;display:block;background:#fffffff2;backdrop-filter:blur(12px);border-top:1px solid var(--ww-line)}
   .ww-left-in{position:static;width:auto;height:auto;padding:0}
   .ww-brand,.ww-me{display:none}
-  .ww-nav{flex-direction:row;justify-content:space-around;width:100%}
-  .ww-nav-item{flex-direction:column;gap:2px;padding:6px 14px 8px;font-size:12px;border-radius:12px}
-  .ww-nav-label{position:static;width:auto;height:auto;overflow:visible;clip:auto;clip-path:none}
-  .ww-nav .ww-ico{width:24px;height:24px;font-size:22px;transform:scale(.92)}
+  .ww-nav{flex-direction:row;justify-content:space-around;width:100%;gap:0}
+  .ww-nav-item{flex:1;justify-content:center;height:53px;padding:0;border-radius:0}
+  .ww-nav .ww-ico{width:26px;height:26px;font-size:24px}
   .ww-main{border:0;padding-bottom:120px}
-  .ww-head{gap:12px;padding:4px 12px}
+  .ww-head{gap:12px;padding:0 16px}
+  .ww-head .section-title{font-size:17px}
   .ww-head .ww-search input{height:38px}
-  .ww-post{padding:12px}
-  .ww-focal{padding:12px 12px 0}
-  .ww-focal.chained::before{left:31px}
-  .ww-profile{padding:0 12px 14px}
-  .ww-banner{width:calc(100% + 24px);margin:0 -12px}
+  .ww-refresh{padding:4px 12px;font-size:13px}
+  .ww-back.phone{display:grid}
+  /* Home: your account, Wirewalk's mark in the middle and Refresh; the title and count in a row below, the title
+     underlined as X underlines the timeline shown */
+  .ww-head.home{display:grid;grid-template-columns:1fr auto 1fr;grid-template-rows:var(--ww-head) auto;align-items:center;gap:0 12px}
+  .ww-head.home .ww-head-me{display:block;grid-area:1/1;justify-self:start}
+  .ww-head.home .ww-head-mark{display:grid;grid-area:1/2;width:30px;height:30px;font-size:19px;border-radius:9px}
+  .ww-head.home .ww-refresh{grid-area:1/3;justify-self:end;margin-left:0}
+  .ww-head.home .ww-titles{grid-area:2/1/3/4;display:flex;align-items:baseline;gap:8px;min-width:0}
+  .ww-head.home .section-title{position:relative;font-size:15px;line-height:var(--ww-head);flex:none}
+  .ww-head.home .section-title::after{content:"";position:absolute;left:0;right:0;bottom:0;height:4px;border-radius:2px;background:var(--ww-accent)}
+  /* post rows as X's: 16 px at the sides, 8 px between the avatar and the text */
+  .ww-row,.ww-context{gap:8px}
   .ww-avatar.large{width:80px;height:80px;margin-top:-40px;font-size:28px;border-width:3px}
   .ww-filter-form{grid-template-columns:1fr}
   .ww-stat{min-width:60px}
   .ww-card-thumb{width:64px;font-size:22px}
   .ww-card-art{min-height:64px}
-  /* the full date and time take their own line under the name and handle */
-  .ww-line,.ww-quote-head{flex-wrap:wrap;row-gap:0}
-  .ww-line>span[aria-hidden=true],.ww-quote-head>span[aria-hidden=true]:not(.ww-avatar){display:none}
-  .ww-line>.ww-time,.ww-line>time{flex-basis:100%}
-  .ww-quote-head>time{flex-basis:100%;padding-left:25px}
-  #status{bottom:84px}
+  #status{bottom:72px}
 }
 `;
 const sheet = new CSSStyleSheet();
