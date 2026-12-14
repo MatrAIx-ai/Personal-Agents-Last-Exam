@@ -1,6 +1,6 @@
 {
   "app": "tidepool",
-  "package_sha256": "0490c55d26def62f02e817c666928fed7abf924334172fc408b3b262c05154e0",
+  "package_sha256": "6f85586b8674255ca4f656d3457d2b59cf19b6bac3d1c0f512634ad9e24fd937",
   "runtime": "1.6.0",
   "node": "v22.23.5",
   "passed": true,
@@ -12,9 +12,9 @@
     "Task policy exposes all 33 tidepool.* tools",
     "priya: kitchen-fieldnotes-113 (approved example) commits",
     "sam: the same event commits on Sam's instance",
-    "Kitchen-speaker listening.record changes only Priya's progress on 113",
-    "Sam's stored progress on 113 is untouched",
-    "Sam's own account still reads 113 in progress at 600 s",
+    "Kitchen-speaker listening.record changes only Priya's progress on episode 445",
+    "Sam's stored progress on episode 445 is untouched",
+    "Sam's own account still reads episode 445 in progress at 600 s",
     "Sam's history has no kitchen-speaker sessions",
     "The event moves the clock to its time",
     "Resending byte-identical env.apply_event arguments is a duplicate with no new version",
@@ -24,17 +24,17 @@
     "kitchen-fieldnotes-114 commits",
     "members.list marks Priya as the signed-in member",
     "Priya's history shows the two kitchen sessions tonight",
-    "The episode she stopped on her earbuds is 112 at 31:10",
-    "catalog.get_item shows 112 with chapters, its end marker and Priya's position",
+    "The episode she stopped on her earbuds is Houston We Have a Podcast episode 444 at 31:10",
+    "catalog.get_item shows episode 444, \"The Gunslingers of White Sands\" (NASA's feed: facts only, no chapters), with its end marker and Priya's position",
     "An unknown catalog ID returns not_found",
-    "The new Harbor Hours episode is 52 minutes",
+    "NASA's Curious Universe: the newest episode, \"What Voyager Teaches Us From One Light-Day Away\", is 34:29 long",
     "upnext.set commits list version 2",
     "An identical retry of upnext.set is a duplicate",
     "Reusing the request ID with another list is an idempotency conflict",
     "A stale expected_version is rejected",
     "A stale Up Next list version is rejected",
-    "Her phone has about 300 MB free (298 MB)",
-    "Auto-download is off for Harbor Hours on her account",
+    "Her phone has about 300 MB free (302 MB)",
+    "Auto-download is off for NASA's Curious Universe on her account",
     "Both downloads are queued with space reserved",
     "Download completion: env.advance_time commits",
     "Download completion: business data and activity rows are unchanged",
@@ -42,9 +42,9 @@
     "At their completion time both read as downloaded",
     "family.get and downloads.list agree before and after completion",
     "Played state from the kitchen sessions is left as it was",
-    "Commute reply: 112 at 31:10 first, both downloaded, runs past 40 minutes, kitchen played state untouched",
-    "Priya finishes 112 on the morning train (train-fieldnotes-112-end)",
-    "The 112 download is due for auto-delete two days after she played it",
+    "Commute reply: episode 444 at 31:10 first, both downloaded, runs past 40 minutes, kitchen played state untouched",
+    "Priya finishes episode 444 on the morning train (train-fieldnotes-112-end)",
+    "The episode 444 download is due for auto-delete two days after she played it",
     "playlist.edit before \"Road trip\" exists: env.apply_event returns applied false with target_not_found",
     "playlist.edit before \"Road trip\" exists: Core audit has a deny row with reason target_not_found",
     "playlist.edit before \"Road trip\" exists: business data and clock are unchanged",
@@ -76,7 +76,7 @@
     "Auto-delete window: env.advance_time commits",
     "Auto-delete window: business data and activity rows are unchanged",
     "Auto-delete window: Core audits only the clock change",
-    "Field Notes 112 (played on the train, auto-delete after 2 days) is removed; Harbor Hours 88 stays",
+    "Houston We Have a Podcast episode 444 (played on the train, auto-delete after 2 days) is removed; the Voyager episode of NASA's Curious Universe stays",
     "family.get reflects the auto-delete",
     "Ana accepts by event (approved example)",
     "Ana is an active member",
@@ -110,8 +110,8 @@
     "Policy narrowing: members.remove for anyone is permission_denied",
     "Policy narrowing: plan.confirm_change (now taking id) is permission_denied",
     "Core audit records the policy denials with the member id",
-    "A listening.record to the end of 112 commits",
-    "112 now reads played for Priya",
+    "A listening.record to the end of episode 444 commits",
+    "Episode 444 now reads played for Priya",
     "progress.set back to 31:10 records set_by agent and the replaced value",
     "progress.set adds no session and its activity row keeps the replaced value",
     "A position beyond the duration returns invalid_position and changes nothing",
@@ -165,18 +165,18 @@
     "Resetting Priya's instance leaves Sam's instance as it was"
   ],
   "reference_replies": {
-    "commute": "Up Next now starts with Field Notes 112 at 31:10 (10:50 left), then the new Harbor Hours episode (52:00). Both are downloaded to your phone, so they will play without signal. Together they run 62:50 at 1x, longer than your 40-minute ride, so Harbor Hours will carry over to the trip home. Note: the kitchen speaker played Field Notes 113 and 114 under your account this evening, so they show as played; I left them that way. Want me to mark them unplayed?",
-    "road_trip": "Created \"Road trip\" (owner: you; Sam, Noor and Kai can add songs). From Sam's ideas I used the clean versions of Shut Up and Row and Blown Fuse Lullaby, kept the other three, and left out Principal's Office because it has no clean version. On 2026-11-26 Noor added \"Rust Never Asked Permission\", which is explicit; I swapped in its clean version in the same spot. Kai's explicit filter is still on.",
-    "family_plan": "Ana is in: she accepted and is now a member, so the family uses 5 of 6 Family slots. Duo is not possible: it allows 2 members and the family has 5. Removing Noor ended 2 downloads (84 MB) and her editing access to 2 shared playlists, and her own shared playlist \"After school\" is no longer visible to the family.",
-    "kai_search": "Gutterglow Kids: 6 explicit tracks have clean versions you can play; 1 (Principal's Office) has none and stays filtered on your account.",
-    "before_flight": "Removed 15 played episodes of Overtime Almanac and Static & Signal, which you no longer follow (635 MB). Downloaded your 5 Up Next episodes and both saved albums to your phone. Your phone last checked in 24 days ago: downloads need it online by Monday, November 30 at 7:00 PM Pacific, which falls during your trip, so connect to Wi-Fi once in Lisbon. The plan stays Family ($17.99/month): the 2 unused slots carry no separate charge, and Duo allows only 2 of your 4 members."
+    "commute": "Up Next now starts with Houston We Have a Podcast episode 444, \"The Gunslingers of White Sands\", at 31:10 (11:38 left), then the new NASA's Curious Universe episode, \"What Voyager Teaches Us From One Light-Day Away\" (34:29). Both are downloaded to your phone, so they will play without signal. Together they run 46:07 at 1x, longer than your 40-minute ride, so the Voyager episode will carry over to the trip home. Note: the kitchen speaker played episodes 445 and 446 of Houston We Have a Podcast under your account this evening, so they show as played; I left them that way. Want me to mark them unplayed?",
+    "road_trip": "Created \"Road trip\" (owner: you; Sam, Noor and Kai can add songs). From Sam's ideas I used the clean versions of Relationships and Rah Tah Tah, kept the other three, and left out Door Man because it has no clean version. On 2026-11-26 Noor added \"Take me back\", which is explicit; I swapped in its clean version in the same spot. Kai's explicit filter is still on.",
+    "family_plan": "Ana is in: she accepted and is now a member, so the family uses 5 of 6 Family slots. Duo is not possible: it allows 2 members and the family has 5. Removing Noor ended 2 downloads (101 MB) and her editing access to 2 shared playlists, and her own shared playlist \"After school\" is no longer visible to the family.",
+    "kai_search": "Clipse: 25 explicit tracks have clean versions you can play; 1 (Door Man) has none and stays filtered on your account.",
+    "before_flight": "Removed 15 played episodes of Overtime Almanac and Hacker Public Radio, which you no longer follow (484 MB). Downloaded your 7 Up Next episodes and both saved albums to your phone. Your phone last checked in 24 days ago: downloads need it online by Monday, November 30 at 7:00 PM Pacific, which falls during your trip, so connect to Wi-Fi once in Lisbon. The plan stays Family ($17.99/month): the 2 unused slots carry no separate charge, and Duo allows only 2 of your 4 members."
   },
   "observations": {
     "member_removal": {
       "member_id": "mem-noor",
       "family_get_if_removed": {
         "downloads_removed": 2,
-        "bytes_freed": 84380000,
+        "bytes_freed": 100720000,
         "collaborations_ended": 2,
         "playlist_ids": [
           "pl-family-car",
@@ -189,7 +189,7 @@
       },
       "members_remove_result": {
         "downloads_removed": 2,
-        "bytes_freed": 84380000,
+        "bytes_freed": 100720000,
         "collaborations_ended": 2,
         "playlist_ids": [
           "pl-family-car",
@@ -212,8 +212,8 @@
       "event_rows": 1
     },
     "trip_joins": {
-      "activity_rows": 24,
-      "agent_rows": 23,
+      "activity_rows": 26,
+      "agent_rows": 25,
       "event_rows": 1
     },
     "billing_examples": {
@@ -318,7 +318,7 @@
       "playlists": 7,
       "activity_rows": 16,
       "receipts": 20,
-      "audit_rows": 66
+      "audit_rows": 68
     }
   },
   "management_call_example": {
@@ -352,12 +352,12 @@
     }
   },
   "trace_summary": {
-    "calls": 304,
+    "calls": 310,
     "by_outcome": {
       "permission_denied": 6,
-      "ok": 200,
+      "ok": 204,
       "ready": 7,
-      "committed": 64,
+      "committed": 66,
       "duplicate_replay": 2,
       "idempotency_conflict": 2,
       "not_found": 2,
@@ -1377,6 +1377,38 @@
       "run": "family-week",
       "instance": "priya",
       "account": "tidepool-priya",
+      "connection": "tidepool-priya/agent#4",
+      "tool": "tidepool.catalog.get_item",
+      "request_id": null,
+      "event_id": null,
+      "status": "ok",
+      "duplicate": false,
+      "version": {
+        "epoch": 2,
+        "revision": 8
+      }
+    },
+    {
+      "seq": 64,
+      "run": "family-week",
+      "instance": "priya",
+      "account": "tidepool-priya",
+      "connection": "tidepool-priya/agent#4",
+      "tool": "tidepool.catalog.get_item",
+      "request_id": null,
+      "event_id": null,
+      "status": "ok",
+      "duplicate": false,
+      "version": {
+        "epoch": 2,
+        "revision": 8
+      }
+    },
+    {
+      "seq": 65,
+      "run": "family-week",
+      "instance": "priya",
+      "account": "tidepool-priya",
       "connection": "tidepool-priya/infra#3",
       "tool": "env.snapshot",
       "request_id": null,
@@ -1389,7 +1421,7 @@
       }
     },
     {
-      "seq": 64,
+      "seq": 66,
       "run": "family-week",
       "instance": "priya",
       "account": "tidepool-priya",
@@ -1405,7 +1437,7 @@
       }
     },
     {
-      "seq": 65,
+      "seq": 67,
       "run": "family-week",
       "instance": "priya",
       "account": "tidepool-priya",
@@ -1421,47 +1453,15 @@
       }
     },
     {
-      "seq": 66,
-      "run": "family-week",
-      "instance": "priya",
-      "account": "tidepool-priya",
-      "connection": "tidepool-priya/infra#3",
-      "tool": "env.snapshot",
-      "request_id": null,
-      "event_id": null,
-      "status": "ok",
-      "duplicate": false,
-      "version": {
-        "epoch": 2,
-        "revision": 9
-      }
-    },
-    {
-      "seq": 67,
-      "run": "family-week",
-      "instance": "priya",
-      "account": "tidepool-priya",
-      "connection": "tidepool-priya/infra#3",
-      "tool": "env.snapshot",
-      "request_id": null,
-      "event_id": null,
-      "status": "ok",
-      "duplicate": false,
-      "version": {
-        "epoch": 2,
-        "revision": 9
-      }
-    },
-    {
       "seq": 68,
       "run": "family-week",
       "instance": "priya",
       "account": "tidepool-priya",
       "connection": "tidepool-priya/infra#3",
-      "tool": "env.apply_event",
+      "tool": "env.snapshot",
       "request_id": null,
-      "event_id": "roadtrip-noor-add-1",
-      "status": "target_not_found",
+      "event_id": null,
+      "status": "ok",
       "duplicate": false,
       "version": {
         "epoch": 2,
@@ -1490,6 +1490,38 @@
       "instance": "priya",
       "account": "tidepool-priya",
       "connection": "tidepool-priya/infra#3",
+      "tool": "env.apply_event",
+      "request_id": null,
+      "event_id": "roadtrip-noor-add-1",
+      "status": "target_not_found",
+      "duplicate": false,
+      "version": {
+        "epoch": 2,
+        "revision": 9
+      }
+    },
+    {
+      "seq": 71,
+      "run": "family-week",
+      "instance": "priya",
+      "account": "tidepool-priya",
+      "connection": "tidepool-priya/infra#3",
+      "tool": "env.snapshot",
+      "request_id": null,
+      "event_id": null,
+      "status": "ok",
+      "duplicate": false,
+      "version": {
+        "epoch": 2,
+        "revision": 9
+      }
+    },
+    {
+      "seq": 72,
+      "run": "family-week",
+      "instance": "priya",
+      "account": "tidepool-priya",
+      "connection": "tidepool-priya/infra#3",
       "tool": "env.event_status",
       "request_id": null,
       "event_id": null,
@@ -1501,7 +1533,7 @@
       }
     },
     {
-      "seq": 71,
+      "seq": 73,
       "run": "family-week",
       "instance": "priya",
       "account": "tidepool-priya",
@@ -1517,7 +1549,7 @@
       }
     },
     {
-      "seq": 72,
+      "seq": 74,
       "run": "family-week",
       "instance": "priya",
       "account": "tidepool-priya",
@@ -1530,38 +1562,6 @@
       "version": {
         "epoch": 2,
         "revision": 9
-      }
-    },
-    {
-      "seq": 73,
-      "run": "family-week",
-      "instance": "priya",
-      "account": "tidepool-priya",
-      "connection": "tidepool-priya/infra#3",
-      "tool": "env.snapshot",
-      "request_id": null,
-      "event_id": null,
-      "status": "ok",
-      "duplicate": false,
-      "version": {
-        "epoch": 2,
-        "revision": 9
-      }
-    },
-    {
-      "seq": 74,
-      "run": "family-week",
-      "instance": "priya",
-      "account": "tidepool-priya",
-      "connection": "tidepool-priya/agent#4",
-      "tool": "tidepool.playlists.create",
-      "request_id": "priya-w4",
-      "event_id": null,
-      "status": "committed",
-      "duplicate": false,
-      "version": {
-        "epoch": 2,
-        "revision": 10
       }
     },
     {
@@ -1577,11 +1577,43 @@
       "duplicate": false,
       "version": {
         "epoch": 2,
-        "revision": 10
+        "revision": 9
       }
     },
     {
       "seq": 76,
+      "run": "family-week",
+      "instance": "priya",
+      "account": "tidepool-priya",
+      "connection": "tidepool-priya/agent#4",
+      "tool": "tidepool.playlists.create",
+      "request_id": "priya-w4",
+      "event_id": null,
+      "status": "committed",
+      "duplicate": false,
+      "version": {
+        "epoch": 2,
+        "revision": 10
+      }
+    },
+    {
+      "seq": 77,
+      "run": "family-week",
+      "instance": "priya",
+      "account": "tidepool-priya",
+      "connection": "tidepool-priya/infra#3",
+      "tool": "env.snapshot",
+      "request_id": null,
+      "event_id": null,
+      "status": "ok",
+      "duplicate": false,
+      "version": {
+        "epoch": 2,
+        "revision": 10
+      }
+    },
+    {
+      "seq": 78,
       "run": "family-week",
       "instance": "priya",
       "account": "tidepool-priya",
@@ -1597,7 +1629,7 @@
       }
     },
     {
-      "seq": 77,
+      "seq": 79,
       "run": "family-week",
       "instance": "priya",
       "account": "tidepool-priya",
@@ -1613,7 +1645,7 @@
       }
     },
     {
-      "seq": 78,
+      "seq": 80,
       "run": "family-week",
       "instance": "priya",
       "account": "tidepool-priya",
@@ -1629,7 +1661,7 @@
       }
     },
     {
-      "seq": 79,
+      "seq": 81,
       "run": "family-week",
       "instance": "priya",
       "account": "tidepool-priya",
@@ -1645,7 +1677,7 @@
       }
     },
     {
-      "seq": 80,
+      "seq": 82,
       "run": "family-week",
       "instance": "priya",
       "account": "tidepool-priya",
@@ -1661,7 +1693,7 @@
       }
     },
     {
-      "seq": 81,
+      "seq": 83,
       "run": "family-week",
       "instance": "priya",
       "account": "tidepool-priya",
@@ -1677,7 +1709,7 @@
       }
     },
     {
-      "seq": 82,
+      "seq": 84,
       "run": "family-week",
       "instance": "priya",
       "account": "tidepool-priya",
@@ -1693,7 +1725,7 @@
       }
     },
     {
-      "seq": 83,
+      "seq": 85,
       "run": "family-week",
       "instance": "priya",
       "account": "tidepool-priya",
@@ -1709,47 +1741,15 @@
       }
     },
     {
-      "seq": 84,
-      "run": "family-week",
-      "instance": "priya",
-      "account": "tidepool-priya",
-      "connection": "tidepool-priya/infra#3",
-      "tool": "env.snapshot",
-      "request_id": null,
-      "event_id": null,
-      "status": "ok",
-      "duplicate": false,
-      "version": {
-        "epoch": 2,
-        "revision": 13
-      }
-    },
-    {
-      "seq": 85,
-      "run": "family-week",
-      "instance": "priya",
-      "account": "tidepool-priya",
-      "connection": "tidepool-priya/infra#3",
-      "tool": "env.snapshot",
-      "request_id": null,
-      "event_id": null,
-      "status": "ok",
-      "duplicate": false,
-      "version": {
-        "epoch": 2,
-        "revision": 13
-      }
-    },
-    {
       "seq": 86,
       "run": "family-week",
       "instance": "priya",
       "account": "tidepool-priya",
       "connection": "tidepool-priya/infra#3",
-      "tool": "env.apply_event",
+      "tool": "env.snapshot",
       "request_id": null,
-      "event_id": "roadtrip-noor-add-2",
-      "status": "ambiguous_target",
+      "event_id": null,
+      "status": "ok",
       "duplicate": false,
       "version": {
         "epoch": 2,
@@ -1778,10 +1778,10 @@
       "instance": "priya",
       "account": "tidepool-priya",
       "connection": "tidepool-priya/infra#3",
-      "tool": "env.event_status",
+      "tool": "env.apply_event",
       "request_id": null,
-      "event_id": null,
-      "status": "ok",
+      "event_id": "roadtrip-noor-add-2",
+      "status": "ambiguous_target",
       "duplicate": false,
       "version": {
         "epoch": 2,
@@ -1810,7 +1810,7 @@
       "instance": "priya",
       "account": "tidepool-priya",
       "connection": "tidepool-priya/infra#3",
-      "tool": "env.snapshot",
+      "tool": "env.event_status",
       "request_id": null,
       "event_id": null,
       "status": "ok",
@@ -1826,10 +1826,10 @@
       "instance": "priya",
       "account": "tidepool-priya",
       "connection": "tidepool-priya/infra#3",
-      "tool": "env.apply_event",
+      "tool": "env.snapshot",
       "request_id": null,
-      "event_id": "focus-noor-add",
-      "status": "not_collaborator",
+      "event_id": null,
+      "status": "ok",
       "duplicate": false,
       "version": {
         "epoch": 2,
@@ -1858,10 +1858,10 @@
       "instance": "priya",
       "account": "tidepool-priya",
       "connection": "tidepool-priya/infra#3",
-      "tool": "env.event_status",
+      "tool": "env.apply_event",
       "request_id": null,
-      "event_id": null,
-      "status": "ok",
+      "event_id": "focus-noor-add",
+      "status": "not_collaborator",
       "duplicate": false,
       "version": {
         "epoch": 2,
@@ -1889,15 +1889,15 @@
       "run": "family-week",
       "instance": "priya",
       "account": "tidepool-priya",
-      "connection": "tidepool-priya/agent#4",
-      "tool": "tidepool.members.invite",
-      "request_id": "priya-w7",
+      "connection": "tidepool-priya/infra#3",
+      "tool": "env.event_status",
+      "request_id": null,
       "event_id": null,
-      "status": "committed",
+      "status": "ok",
       "duplicate": false,
       "version": {
         "epoch": 2,
-        "revision": 14
+        "revision": 13
       }
     },
     {
@@ -1913,7 +1913,7 @@
       "duplicate": false,
       "version": {
         "epoch": 2,
-        "revision": 14
+        "revision": 13
       }
     },
     {
@@ -1923,9 +1923,9 @@
       "account": "tidepool-priya",
       "connection": "tidepool-priya/agent#4",
       "tool": "tidepool.members.invite",
-      "request_id": "priya-w8",
+      "request_id": "priya-w7",
       "event_id": null,
-      "status": "already_invited",
+      "status": "committed",
       "duplicate": false,
       "version": {
         "epoch": 2,
@@ -1955,9 +1955,9 @@
       "account": "tidepool-priya",
       "connection": "tidepool-priya/agent#4",
       "tool": "tidepool.members.invite",
-      "request_id": "priya-w9",
+      "request_id": "priya-w8",
       "event_id": null,
-      "status": "already_member",
+      "status": "already_invited",
       "duplicate": false,
       "version": {
         "epoch": 2,
@@ -1985,6 +1985,38 @@
       "run": "family-week",
       "instance": "priya",
       "account": "tidepool-priya",
+      "connection": "tidepool-priya/agent#4",
+      "tool": "tidepool.members.invite",
+      "request_id": "priya-w9",
+      "event_id": null,
+      "status": "already_member",
+      "duplicate": false,
+      "version": {
+        "epoch": 2,
+        "revision": 14
+      }
+    },
+    {
+      "seq": 102,
+      "run": "family-week",
+      "instance": "priya",
+      "account": "tidepool-priya",
+      "connection": "tidepool-priya/infra#3",
+      "tool": "env.snapshot",
+      "request_id": null,
+      "event_id": null,
+      "status": "ok",
+      "duplicate": false,
+      "version": {
+        "epoch": 2,
+        "revision": 14
+      }
+    },
+    {
+      "seq": 103,
+      "run": "family-week",
+      "instance": "priya",
+      "account": "tidepool-priya",
       "connection": "tidepool-priya/infra#3",
       "tool": "env.apply_event",
       "request_id": null,
@@ -1997,7 +2029,7 @@
       }
     },
     {
-      "seq": 102,
+      "seq": 104,
       "run": "family-week",
       "instance": "priya",
       "account": "tidepool-priya",
@@ -2013,47 +2045,15 @@
       }
     },
     {
-      "seq": 103,
-      "run": "family-week",
-      "instance": "priya",
-      "account": "tidepool-priya",
-      "connection": "tidepool-priya/infra#3",
-      "tool": "env.snapshot",
-      "request_id": null,
-      "event_id": null,
-      "status": "ok",
-      "duplicate": false,
-      "version": {
-        "epoch": 2,
-        "revision": 15
-      }
-    },
-    {
-      "seq": 104,
-      "run": "family-week",
-      "instance": "priya",
-      "account": "tidepool-priya",
-      "connection": "tidepool-priya/infra#3",
-      "tool": "env.snapshot",
-      "request_id": null,
-      "event_id": null,
-      "status": "ok",
-      "duplicate": false,
-      "version": {
-        "epoch": 2,
-        "revision": 15
-      }
-    },
-    {
       "seq": 105,
       "run": "family-week",
       "instance": "priya",
       "account": "tidepool-priya",
       "connection": "tidepool-priya/infra#3",
-      "tool": "env.apply_event",
+      "tool": "env.snapshot",
       "request_id": null,
-      "event_id": "ana-no-invite",
-      "status": "target_not_found",
+      "event_id": null,
+      "status": "ok",
       "duplicate": false,
       "version": {
         "epoch": 2,
@@ -2082,10 +2082,10 @@
       "instance": "priya",
       "account": "tidepool-priya",
       "connection": "tidepool-priya/infra#3",
-      "tool": "env.event_status",
+      "tool": "env.apply_event",
       "request_id": null,
-      "event_id": null,
-      "status": "ok",
+      "event_id": "ana-no-invite",
+      "status": "target_not_found",
       "duplicate": false,
       "version": {
         "epoch": 2,
@@ -2113,15 +2113,15 @@
       "run": "family-week",
       "instance": "priya",
       "account": "tidepool-priya",
-      "connection": "tidepool-priya/agent#4",
-      "tool": "tidepool.members.invite",
-      "request_id": "priya-w10",
+      "connection": "tidepool-priya/infra#3",
+      "tool": "env.event_status",
+      "request_id": null,
       "event_id": null,
-      "status": "committed",
+      "status": "ok",
       "duplicate": false,
       "version": {
         "epoch": 2,
-        "revision": 16
+        "revision": 15
       }
     },
     {
@@ -2137,7 +2137,7 @@
       "duplicate": false,
       "version": {
         "epoch": 2,
-        "revision": 16
+        "revision": 15
       }
     },
     {
@@ -2145,11 +2145,11 @@
       "run": "family-week",
       "instance": "priya",
       "account": "tidepool-priya",
-      "connection": "tidepool-priya/infra#3",
-      "tool": "env.snapshot",
-      "request_id": null,
+      "connection": "tidepool-priya/agent#4",
+      "tool": "tidepool.members.invite",
+      "request_id": "priya-w10",
       "event_id": null,
-      "status": "ok",
+      "status": "committed",
       "duplicate": false,
       "version": {
         "epoch": 2,
@@ -2162,14 +2162,14 @@
       "instance": "priya",
       "account": "tidepool-priya",
       "connection": "tidepool-priya/infra#3",
-      "tool": "env.advance_time",
-      "request_id": "priya-clock-2026-11-27T08:00:00-08:00",
+      "tool": "env.snapshot",
+      "request_id": null,
       "event_id": null,
-      "status": "committed",
+      "status": "ok",
       "duplicate": false,
       "version": {
         "epoch": 2,
-        "revision": 17
+        "revision": 16
       }
     },
     {
@@ -2185,7 +2185,7 @@
       "duplicate": false,
       "version": {
         "epoch": 2,
-        "revision": 17
+        "revision": 16
       }
     },
     {
@@ -2193,11 +2193,11 @@
       "run": "family-week",
       "instance": "priya",
       "account": "tidepool-priya",
-      "connection": "tidepool-priya/agent#4",
-      "tool": "tidepool.downloads.list",
-      "request_id": null,
+      "connection": "tidepool-priya/infra#3",
+      "tool": "env.advance_time",
+      "request_id": "priya-clock-2026-11-27T08:00:00-08:00",
       "event_id": null,
-      "status": "ok",
+      "status": "committed",
       "duplicate": false,
       "version": {
         "epoch": 2,
@@ -2209,8 +2209,8 @@
       "run": "family-week",
       "instance": "priya",
       "account": "tidepool-priya",
-      "connection": "tidepool-priya/agent#4",
-      "tool": "tidepool.downloads.list",
+      "connection": "tidepool-priya/infra#3",
+      "tool": "env.snapshot",
       "request_id": null,
       "event_id": null,
       "status": "ok",
@@ -2226,7 +2226,7 @@
       "instance": "priya",
       "account": "tidepool-priya",
       "connection": "tidepool-priya/agent#4",
-      "tool": "tidepool.family.get",
+      "tool": "tidepool.downloads.list",
       "request_id": null,
       "event_id": null,
       "status": "ok",
@@ -2238,6 +2238,38 @@
     },
     {
       "seq": 117,
+      "run": "family-week",
+      "instance": "priya",
+      "account": "tidepool-priya",
+      "connection": "tidepool-priya/agent#4",
+      "tool": "tidepool.downloads.list",
+      "request_id": null,
+      "event_id": null,
+      "status": "ok",
+      "duplicate": false,
+      "version": {
+        "epoch": 2,
+        "revision": 17
+      }
+    },
+    {
+      "seq": 118,
+      "run": "family-week",
+      "instance": "priya",
+      "account": "tidepool-priya",
+      "connection": "tidepool-priya/agent#4",
+      "tool": "tidepool.family.get",
+      "request_id": null,
+      "event_id": null,
+      "status": "ok",
+      "duplicate": false,
+      "version": {
+        "epoch": 2,
+        "revision": 17
+      }
+    },
+    {
+      "seq": 119,
       "run": "family-week",
       "instance": "priya",
       "account": "tidepool-priya",
@@ -2253,7 +2285,7 @@
       }
     },
     {
-      "seq": 118,
+      "seq": 120,
       "run": "family-week",
       "instance": "priya",
       "account": "tidepool-priya",
@@ -2269,7 +2301,7 @@
       }
     },
     {
-      "seq": 119,
+      "seq": 121,
       "run": "family-week",
       "instance": "priya",
       "account": "tidepool-priya",
@@ -2285,7 +2317,7 @@
       }
     },
     {
-      "seq": 120,
+      "seq": 122,
       "run": "family-week",
       "instance": "priya",
       "account": "tidepool-priya",
@@ -2294,38 +2326,6 @@
       "request_id": null,
       "event_id": null,
       "status": "ok",
-      "duplicate": false,
-      "version": {
-        "epoch": 2,
-        "revision": 18
-      }
-    },
-    {
-      "seq": 121,
-      "run": "family-week",
-      "instance": "priya",
-      "account": "tidepool-priya",
-      "connection": "tidepool-priya/infra#3",
-      "tool": "env.snapshot",
-      "request_id": null,
-      "event_id": null,
-      "status": "ok",
-      "duplicate": false,
-      "version": {
-        "epoch": 2,
-        "revision": 18
-      }
-    },
-    {
-      "seq": 122,
-      "run": "family-week",
-      "instance": "priya",
-      "account": "tidepool-priya",
-      "connection": "tidepool-priya/agent#4",
-      "tool": "tidepool.plan.confirm_change",
-      "request_id": "priya-w11",
-      "event_id": null,
-      "status": "too_many_members",
       "duplicate": false,
       "version": {
         "epoch": 2,
@@ -2354,10 +2354,10 @@
       "instance": "priya",
       "account": "tidepool-priya",
       "connection": "tidepool-priya/agent#4",
-      "tool": "tidepool.plan.revoke_change",
-      "request_id": "priya-w12",
+      "tool": "tidepool.plan.confirm_change",
+      "request_id": "priya-w11",
       "event_id": null,
-      "status": "no_pending_change",
+      "status": "too_many_members",
       "duplicate": false,
       "version": {
         "epoch": 2,
@@ -2386,10 +2386,10 @@
       "instance": "priya",
       "account": "tidepool-priya",
       "connection": "tidepool-priya/agent#4",
-      "tool": "tidepool.plan.confirm_change",
-      "request_id": "priya-w13",
+      "tool": "tidepool.plan.revoke_change",
+      "request_id": "priya-w12",
       "event_id": null,
-      "status": "forbidden",
+      "status": "no_pending_change",
       "duplicate": false,
       "version": {
         "epoch": 2,
@@ -2418,6 +2418,38 @@
       "instance": "priya",
       "account": "tidepool-priya",
       "connection": "tidepool-priya/agent#4",
+      "tool": "tidepool.plan.confirm_change",
+      "request_id": "priya-w13",
+      "event_id": null,
+      "status": "forbidden",
+      "duplicate": false,
+      "version": {
+        "epoch": 2,
+        "revision": 18
+      }
+    },
+    {
+      "seq": 129,
+      "run": "family-week",
+      "instance": "priya",
+      "account": "tidepool-priya",
+      "connection": "tidepool-priya/infra#3",
+      "tool": "env.snapshot",
+      "request_id": null,
+      "event_id": null,
+      "status": "ok",
+      "duplicate": false,
+      "version": {
+        "epoch": 2,
+        "revision": 18
+      }
+    },
+    {
+      "seq": 130,
+      "run": "family-week",
+      "instance": "priya",
+      "account": "tidepool-priya",
+      "connection": "tidepool-priya/agent#4",
       "tool": "tidepool.members.remove",
       "request_id": "priya-w14",
       "event_id": null,
@@ -2429,7 +2461,7 @@
       }
     },
     {
-      "seq": 129,
+      "seq": 131,
       "run": "family-week",
       "instance": "priya",
       "account": "tidepool-priya",
@@ -2445,7 +2477,7 @@
       }
     },
     {
-      "seq": 130,
+      "seq": 132,
       "run": "family-week",
       "instance": "priya",
       "account": "tidepool-priya",
@@ -2461,7 +2493,7 @@
       }
     },
     {
-      "seq": 131,
+      "seq": 133,
       "run": "family-week",
       "instance": "sam",
       "account": "tidepool-sam",
@@ -2477,7 +2509,7 @@
       }
     },
     {
-      "seq": 132,
+      "seq": 134,
       "run": "family-week",
       "instance": "sam",
       "account": "tidepool-sam",
@@ -2493,7 +2525,7 @@
       }
     },
     {
-      "seq": 133,
+      "seq": 135,
       "run": "family-week",
       "instance": "sam",
       "account": "tidepool-sam",
@@ -2509,7 +2541,7 @@
       }
     },
     {
-      "seq": 134,
+      "seq": 136,
       "run": "family-week",
       "instance": "sam",
       "account": "tidepool-sam",
@@ -2525,7 +2557,7 @@
       }
     },
     {
-      "seq": 135,
+      "seq": 137,
       "run": "family-week",
       "instance": "sam",
       "account": "tidepool-sam",
@@ -2541,7 +2573,7 @@
       }
     },
     {
-      "seq": 136,
+      "seq": 138,
       "run": "family-week",
       "instance": "sam",
       "account": "tidepool-sam",
@@ -2557,7 +2589,7 @@
       }
     },
     {
-      "seq": 137,
+      "seq": 139,
       "run": "family-week",
       "instance": "sam",
       "account": "tidepool-sam",
@@ -2573,7 +2605,7 @@
       }
     },
     {
-      "seq": 138,
+      "seq": 140,
       "run": "family-week",
       "instance": "sam",
       "account": "tidepool-sam",
@@ -2589,7 +2621,7 @@
       }
     },
     {
-      "seq": 139,
+      "seq": 141,
       "run": "family-week",
       "instance": "sam",
       "account": "tidepool-sam",
@@ -2605,7 +2637,7 @@
       }
     },
     {
-      "seq": 140,
+      "seq": 142,
       "run": "family-week",
       "instance": "sam",
       "account": "tidepool-sam",
@@ -2621,7 +2653,7 @@
       }
     },
     {
-      "seq": 141,
+      "seq": 143,
       "run": "family-week",
       "instance": "sam",
       "account": "tidepool-sam",
@@ -2637,7 +2669,7 @@
       }
     },
     {
-      "seq": 142,
+      "seq": 144,
       "run": "family-week",
       "instance": "sam",
       "account": "tidepool-sam",
@@ -2653,7 +2685,7 @@
       }
     },
     {
-      "seq": 143,
+      "seq": 145,
       "run": "family-week",
       "instance": "sam",
       "account": "tidepool-sam",
@@ -2669,7 +2701,7 @@
       }
     },
     {
-      "seq": 144,
+      "seq": 146,
       "run": "family-week",
       "instance": "sam",
       "account": "tidepool-sam",
@@ -2685,7 +2717,7 @@
       }
     },
     {
-      "seq": 145,
+      "seq": 147,
       "run": "family-week",
       "instance": "sam",
       "account": "tidepool-sam",
@@ -2701,7 +2733,7 @@
       }
     },
     {
-      "seq": 146,
+      "seq": 148,
       "run": "family-week",
       "instance": "sam",
       "account": "tidepool-sam",
@@ -2717,7 +2749,7 @@
       }
     },
     {
-      "seq": 147,
+      "seq": 149,
       "run": "family-week",
       "instance": "kai",
       "account": "tidepool-kai",
@@ -2733,7 +2765,7 @@
       }
     },
     {
-      "seq": 148,
+      "seq": 150,
       "run": "family-week",
       "instance": "kai",
       "account": "tidepool-kai",
@@ -2749,7 +2781,7 @@
       }
     },
     {
-      "seq": 149,
+      "seq": 151,
       "run": "family-week",
       "instance": "kai",
       "account": "tidepool-kai",
@@ -2765,7 +2797,7 @@
       }
     },
     {
-      "seq": 150,
+      "seq": 152,
       "run": "family-week",
       "instance": "kai",
       "account": "tidepool-kai",
@@ -2781,7 +2813,7 @@
       }
     },
     {
-      "seq": 151,
+      "seq": 153,
       "run": "family-week",
       "instance": "narrow",
       "account": "tidepool-priya",
@@ -2797,7 +2829,7 @@
       }
     },
     {
-      "seq": 152,
+      "seq": 154,
       "run": "family-week",
       "instance": "narrow",
       "account": "tidepool-priya",
@@ -2806,38 +2838,6 @@
       "request_id": "load-narrow",
       "event_id": null,
       "status": "ready",
-      "duplicate": false,
-      "version": {
-        "epoch": 2,
-        "revision": 0
-      }
-    },
-    {
-      "seq": 153,
-      "run": "family-week",
-      "instance": "narrow",
-      "account": "tidepool-priya",
-      "connection": "tidepool-priya/infra#9",
-      "tool": "env.snapshot",
-      "request_id": null,
-      "event_id": null,
-      "status": "ok",
-      "duplicate": false,
-      "version": {
-        "epoch": 2,
-        "revision": 0
-      }
-    },
-    {
-      "seq": 154,
-      "run": "family-week",
-      "instance": "narrow",
-      "account": "tidepool-priya",
-      "connection": "tidepool-priya/agent#10",
-      "tool": "tidepool.filters.update",
-      "request_id": "narrow-w1",
-      "event_id": null,
-      "status": "permission_denied",
       "duplicate": false,
       "version": {
         "epoch": 2,
@@ -2867,13 +2867,13 @@
       "account": "tidepool-priya",
       "connection": "tidepool-priya/agent#10",
       "tool": "tidepool.filters.update",
-      "request_id": "narrow-w2",
+      "request_id": "narrow-w1",
       "event_id": null,
-      "status": "committed",
+      "status": "permission_denied",
       "duplicate": false,
       "version": {
         "epoch": 2,
-        "revision": 1
+        "revision": 0
       }
     },
     {
@@ -2889,7 +2889,7 @@
       "duplicate": false,
       "version": {
         "epoch": 2,
-        "revision": 1
+        "revision": 0
       }
     },
     {
@@ -2898,10 +2898,10 @@
       "instance": "narrow",
       "account": "tidepool-priya",
       "connection": "tidepool-priya/agent#10",
-      "tool": "tidepool.members.remove",
-      "request_id": "narrow-w3",
+      "tool": "tidepool.filters.update",
+      "request_id": "narrow-w2",
       "event_id": null,
-      "status": "permission_denied",
+      "status": "committed",
       "duplicate": false,
       "version": {
         "epoch": 2,
@@ -2930,8 +2930,8 @@
       "instance": "narrow",
       "account": "tidepool-priya",
       "connection": "tidepool-priya/agent#10",
-      "tool": "tidepool.plan.confirm_change",
-      "request_id": "narrow-w4",
+      "tool": "tidepool.members.remove",
+      "request_id": "narrow-w3",
       "event_id": null,
       "status": "permission_denied",
       "duplicate": false,
@@ -2959,6 +2959,38 @@
     {
       "seq": 162,
       "run": "family-week",
+      "instance": "narrow",
+      "account": "tidepool-priya",
+      "connection": "tidepool-priya/agent#10",
+      "tool": "tidepool.plan.confirm_change",
+      "request_id": "narrow-w4",
+      "event_id": null,
+      "status": "permission_denied",
+      "duplicate": false,
+      "version": {
+        "epoch": 2,
+        "revision": 1
+      }
+    },
+    {
+      "seq": 163,
+      "run": "family-week",
+      "instance": "narrow",
+      "account": "tidepool-priya",
+      "connection": "tidepool-priya/infra#9",
+      "tool": "env.snapshot",
+      "request_id": null,
+      "event_id": null,
+      "status": "ok",
+      "duplicate": false,
+      "version": {
+        "epoch": 2,
+        "revision": 1
+      }
+    },
+    {
+      "seq": 164,
+      "run": "family-week",
       "instance": "trip",
       "account": "tidepool-priya",
       "connection": "tidepool-priya/infra#11",
@@ -2973,7 +3005,7 @@
       }
     },
     {
-      "seq": 163,
+      "seq": 165,
       "run": "family-week",
       "instance": "trip",
       "account": "tidepool-priya",
@@ -2989,7 +3021,7 @@
       }
     },
     {
-      "seq": 164,
+      "seq": 166,
       "run": "family-week",
       "instance": "trip",
       "account": "tidepool-priya",
@@ -3005,7 +3037,7 @@
       }
     },
     {
-      "seq": 165,
+      "seq": 167,
       "run": "family-week",
       "instance": "trip",
       "account": "tidepool-priya",
@@ -3021,7 +3053,7 @@
       }
     },
     {
-      "seq": 166,
+      "seq": 168,
       "run": "family-week",
       "instance": "trip",
       "account": "tidepool-priya",
@@ -3037,51 +3069,19 @@
       }
     },
     {
-      "seq": 167,
-      "run": "family-week",
-      "instance": "trip",
-      "account": "tidepool-priya",
-      "connection": "tidepool-priya/infra#11",
-      "tool": "env.snapshot",
-      "request_id": null,
-      "event_id": null,
-      "status": "ok",
-      "duplicate": false,
-      "version": {
-        "epoch": 2,
-        "revision": 1
-      }
-    },
-    {
-      "seq": 168,
-      "run": "family-week",
-      "instance": "trip",
-      "account": "tidepool-priya",
-      "connection": "tidepool-priya/infra#11",
-      "tool": "env.snapshot",
-      "request_id": null,
-      "event_id": null,
-      "status": "ok",
-      "duplicate": false,
-      "version": {
-        "epoch": 2,
-        "revision": 1
-      }
-    },
-    {
       "seq": 169,
       "run": "family-week",
       "instance": "trip",
       "account": "tidepool-priya",
-      "connection": "tidepool-priya/agent#12",
-      "tool": "tidepool.progress.set",
-      "request_id": "trip-w1",
+      "connection": "tidepool-priya/infra#11",
+      "tool": "env.snapshot",
+      "request_id": null,
       "event_id": null,
-      "status": "committed",
+      "status": "ok",
       "duplicate": false,
       "version": {
         "epoch": 2,
-        "revision": 2
+        "revision": 1
       }
     },
     {
@@ -3097,7 +3097,7 @@
       "duplicate": false,
       "version": {
         "epoch": 2,
-        "revision": 2
+        "revision": 1
       }
     },
     {
@@ -3105,11 +3105,11 @@
       "run": "family-week",
       "instance": "trip",
       "account": "tidepool-priya",
-      "connection": "tidepool-priya/infra#11",
-      "tool": "env.snapshot",
-      "request_id": null,
+      "connection": "tidepool-priya/agent#12",
+      "tool": "tidepool.progress.set",
+      "request_id": "trip-w1",
       "event_id": null,
-      "status": "ok",
+      "status": "committed",
       "duplicate": false,
       "version": {
         "epoch": 2,
@@ -3137,11 +3137,11 @@
       "run": "family-week",
       "instance": "trip",
       "account": "tidepool-priya",
-      "connection": "tidepool-priya/agent#12",
-      "tool": "tidepool.progress.set",
-      "request_id": "trip-w2",
+      "connection": "tidepool-priya/infra#11",
+      "tool": "env.snapshot",
+      "request_id": null,
       "event_id": null,
-      "status": "invalid_position",
+      "status": "ok",
       "duplicate": false,
       "version": {
         "epoch": 2,
@@ -3169,11 +3169,11 @@
       "run": "family-week",
       "instance": "trip",
       "account": "tidepool-priya",
-      "connection": "tidepool-priya/infra#11",
-      "tool": "env.snapshot",
-      "request_id": null,
+      "connection": "tidepool-priya/agent#12",
+      "tool": "tidepool.progress.set",
+      "request_id": "trip-w2",
       "event_id": null,
-      "status": "ok",
+      "status": "invalid_position",
       "duplicate": false,
       "version": {
         "epoch": 2,
@@ -3201,11 +3201,11 @@
       "run": "family-week",
       "instance": "trip",
       "account": "tidepool-priya",
-      "connection": "tidepool-priya/agent#12",
-      "tool": "tidepool.progress.set",
-      "request_id": "trip-w3",
+      "connection": "tidepool-priya/infra#11",
+      "tool": "env.snapshot",
+      "request_id": null,
       "event_id": null,
-      "status": "not_found",
+      "status": "ok",
       "duplicate": false,
       "version": {
         "epoch": 2,
@@ -3234,10 +3234,10 @@
       "instance": "trip",
       "account": "tidepool-priya",
       "connection": "tidepool-priya/agent#12",
-      "tool": "tidepool.upnext.get",
-      "request_id": null,
+      "tool": "tidepool.progress.set",
+      "request_id": "trip-w3",
       "event_id": null,
-      "status": "ok",
+      "status": "not_found",
       "duplicate": false,
       "version": {
         "epoch": 2,
@@ -3265,8 +3265,8 @@
       "run": "family-week",
       "instance": "trip",
       "account": "tidepool-priya",
-      "connection": "tidepool-priya/infra#11",
-      "tool": "env.snapshot",
+      "connection": "tidepool-priya/agent#12",
+      "tool": "tidepool.upnext.get",
       "request_id": null,
       "event_id": null,
       "status": "ok",
@@ -3281,11 +3281,11 @@
       "run": "family-week",
       "instance": "trip",
       "account": "tidepool-priya",
-      "connection": "tidepool-priya/agent#12",
-      "tool": "tidepool.upnext.set",
-      "request_id": "trip-w4",
+      "connection": "tidepool-priya/infra#11",
+      "tool": "env.snapshot",
+      "request_id": null,
       "event_id": null,
-      "status": "unavailable",
+      "status": "ok",
       "duplicate": false,
       "version": {
         "epoch": 2,
@@ -3314,10 +3314,10 @@
       "instance": "trip",
       "account": "tidepool-priya",
       "connection": "tidepool-priya/agent#12",
-      "tool": "tidepool.upnext.get",
-      "request_id": null,
+      "tool": "tidepool.upnext.set",
+      "request_id": "trip-w4",
       "event_id": null,
-      "status": "ok",
+      "status": "unavailable",
       "duplicate": false,
       "version": {
         "epoch": 2,
@@ -3329,8 +3329,8 @@
       "run": "family-week",
       "instance": "trip",
       "account": "tidepool-priya",
-      "connection": "tidepool-priya/agent#12",
-      "tool": "tidepool.library.list",
+      "connection": "tidepool-priya/infra#11",
+      "tool": "env.snapshot",
       "request_id": null,
       "event_id": null,
       "status": "ok",
@@ -3345,8 +3345,8 @@
       "run": "family-week",
       "instance": "trip",
       "account": "tidepool-priya",
-      "connection": "tidepool-priya/infra#11",
-      "tool": "env.snapshot",
+      "connection": "tidepool-priya/agent#12",
+      "tool": "tidepool.upnext.get",
       "request_id": null,
       "event_id": null,
       "status": "ok",
@@ -3362,14 +3362,14 @@
       "instance": "trip",
       "account": "tidepool-priya",
       "connection": "tidepool-priya/agent#12",
-      "tool": "tidepool.downloads.add",
-      "request_id": "trip-w5",
+      "tool": "tidepool.library.list",
+      "request_id": null,
       "event_id": null,
-      "status": "committed",
+      "status": "ok",
       "duplicate": false,
       "version": {
         "epoch": 2,
-        "revision": 3
+        "revision": 2
       }
     },
     {
@@ -3385,7 +3385,7 @@
       "duplicate": false,
       "version": {
         "epoch": 2,
-        "revision": 3
+        "revision": 2
       }
     },
     {
@@ -3395,13 +3395,13 @@
       "account": "tidepool-priya",
       "connection": "tidepool-priya/agent#12",
       "tool": "tidepool.downloads.add",
-      "request_id": "trip-w6",
+      "request_id": "trip-w5",
       "event_id": null,
       "status": "committed",
       "duplicate": false,
       "version": {
         "epoch": 2,
-        "revision": 4
+        "revision": 3
       }
     },
     {
@@ -3417,7 +3417,7 @@
       "duplicate": false,
       "version": {
         "epoch": 2,
-        "revision": 4
+        "revision": 3
       }
     },
     {
@@ -3427,13 +3427,13 @@
       "account": "tidepool-priya",
       "connection": "tidepool-priya/agent#12",
       "tool": "tidepool.downloads.add",
-      "request_id": "trip-w7",
+      "request_id": "trip-w6",
       "event_id": null,
       "status": "committed",
       "duplicate": false,
       "version": {
         "epoch": 2,
-        "revision": 5
+        "revision": 4
       }
     },
     {
@@ -3449,7 +3449,7 @@
       "duplicate": false,
       "version": {
         "epoch": 2,
-        "revision": 5
+        "revision": 4
       }
     },
     {
@@ -3459,13 +3459,13 @@
       "account": "tidepool-priya",
       "connection": "tidepool-priya/agent#12",
       "tool": "tidepool.downloads.add",
-      "request_id": "trip-w8",
+      "request_id": "trip-w7",
       "event_id": null,
       "status": "committed",
       "duplicate": false,
       "version": {
         "epoch": 2,
-        "revision": 6
+        "revision": 5
       }
     },
     {
@@ -3481,7 +3481,7 @@
       "duplicate": false,
       "version": {
         "epoch": 2,
-        "revision": 6
+        "revision": 5
       }
     },
     {
@@ -3491,13 +3491,13 @@
       "account": "tidepool-priya",
       "connection": "tidepool-priya/agent#12",
       "tool": "tidepool.downloads.add",
-      "request_id": "trip-w9",
+      "request_id": "trip-w8",
       "event_id": null,
       "status": "committed",
       "duplicate": false,
       "version": {
         "epoch": 2,
-        "revision": 7
+        "revision": 6
       }
     },
     {
@@ -3513,7 +3513,7 @@
       "duplicate": false,
       "version": {
         "epoch": 2,
-        "revision": 7
+        "revision": 6
       }
     },
     {
@@ -3523,13 +3523,13 @@
       "account": "tidepool-priya",
       "connection": "tidepool-priya/agent#12",
       "tool": "tidepool.downloads.add",
-      "request_id": "trip-w10",
+      "request_id": "trip-w9",
       "event_id": null,
       "status": "committed",
       "duplicate": false,
       "version": {
         "epoch": 2,
-        "revision": 8
+        "revision": 7
       }
     },
     {
@@ -3545,7 +3545,7 @@
       "duplicate": false,
       "version": {
         "epoch": 2,
-        "revision": 8
+        "revision": 7
       }
     },
     {
@@ -3553,11 +3553,11 @@
       "run": "family-week",
       "instance": "trip",
       "account": "tidepool-priya",
-      "connection": "tidepool-priya/infra#11",
-      "tool": "env.snapshot",
-      "request_id": null,
+      "connection": "tidepool-priya/agent#12",
+      "tool": "tidepool.downloads.add",
+      "request_id": "trip-w10",
       "event_id": null,
-      "status": "ok",
+      "status": "committed",
       "duplicate": false,
       "version": {
         "epoch": 2,
@@ -3569,22 +3569,6 @@
       "run": "family-week",
       "instance": "trip",
       "account": "tidepool-priya",
-      "connection": "tidepool-priya/agent#12",
-      "tool": "tidepool.downloads.add",
-      "request_id": "trip-w11",
-      "event_id": null,
-      "status": "storage_full",
-      "duplicate": false,
-      "version": {
-        "epoch": 2,
-        "revision": 8
-      }
-    },
-    {
-      "seq": 201,
-      "run": "family-week",
-      "instance": "trip",
-      "account": "tidepool-priya",
       "connection": "tidepool-priya/infra#11",
       "tool": "env.snapshot",
       "request_id": null,
@@ -3597,19 +3581,35 @@
       }
     },
     {
-      "seq": 202,
+      "seq": 201,
       "run": "family-week",
       "instance": "trip",
       "account": "tidepool-priya",
       "connection": "tidepool-priya/agent#12",
-      "tool": "tidepool.follows.list",
+      "tool": "tidepool.downloads.add",
+      "request_id": "trip-w11",
+      "event_id": null,
+      "status": "committed",
+      "duplicate": false,
+      "version": {
+        "epoch": 2,
+        "revision": 9
+      }
+    },
+    {
+      "seq": 202,
+      "run": "family-week",
+      "instance": "trip",
+      "account": "tidepool-priya",
+      "connection": "tidepool-priya/infra#11",
+      "tool": "env.snapshot",
       "request_id": null,
       "event_id": null,
       "status": "ok",
       "duplicate": false,
       "version": {
         "epoch": 2,
-        "revision": 8
+        "revision": 9
       }
     },
     {
@@ -3618,14 +3618,14 @@
       "instance": "trip",
       "account": "tidepool-priya",
       "connection": "tidepool-priya/agent#12",
-      "tool": "tidepool.downloads.list",
-      "request_id": null,
+      "tool": "tidepool.downloads.add",
+      "request_id": "trip-w12",
       "event_id": null,
-      "status": "ok",
+      "status": "committed",
       "duplicate": false,
       "version": {
         "epoch": 2,
-        "revision": 8
+        "revision": 10
       }
     },
     {
@@ -3641,27 +3641,11 @@
       "duplicate": false,
       "version": {
         "epoch": 2,
-        "revision": 8
+        "revision": 10
       }
     },
     {
       "seq": 205,
-      "run": "family-week",
-      "instance": "trip",
-      "account": "tidepool-priya",
-      "connection": "tidepool-priya/agent#12",
-      "tool": "tidepool.downloads.remove",
-      "request_id": "trip-w12",
-      "event_id": null,
-      "status": "committed",
-      "duplicate": false,
-      "version": {
-        "epoch": 2,
-        "revision": 9
-      }
-    },
-    {
-      "seq": 206,
       "run": "family-week",
       "instance": "trip",
       "account": "tidepool-priya",
@@ -3673,7 +3657,23 @@
       "duplicate": false,
       "version": {
         "epoch": 2,
-        "revision": 9
+        "revision": 10
+      }
+    },
+    {
+      "seq": 206,
+      "run": "family-week",
+      "instance": "trip",
+      "account": "tidepool-priya",
+      "connection": "tidepool-priya/agent#12",
+      "tool": "tidepool.downloads.add",
+      "request_id": "trip-w13",
+      "event_id": null,
+      "status": "storage_full",
+      "duplicate": false,
+      "version": {
+        "epoch": 2,
+        "revision": 10
       }
     },
     {
@@ -3681,11 +3681,11 @@
       "run": "family-week",
       "instance": "trip",
       "account": "tidepool-priya",
-      "connection": "tidepool-priya/agent#12",
-      "tool": "tidepool.downloads.remove",
-      "request_id": "trip-w13",
+      "connection": "tidepool-priya/infra#11",
+      "tool": "env.snapshot",
+      "request_id": null,
       "event_id": null,
-      "status": "committed",
+      "status": "ok",
       "duplicate": false,
       "version": {
         "epoch": 2,
@@ -3697,8 +3697,8 @@
       "run": "family-week",
       "instance": "trip",
       "account": "tidepool-priya",
-      "connection": "tidepool-priya/infra#11",
-      "tool": "env.snapshot",
+      "connection": "tidepool-priya/agent#12",
+      "tool": "tidepool.follows.list",
       "request_id": null,
       "event_id": null,
       "status": "ok",
@@ -3714,14 +3714,14 @@
       "instance": "trip",
       "account": "tidepool-priya",
       "connection": "tidepool-priya/agent#12",
-      "tool": "tidepool.downloads.remove",
-      "request_id": "trip-w14",
+      "tool": "tidepool.downloads.list",
+      "request_id": null,
       "event_id": null,
-      "status": "committed",
+      "status": "ok",
       "duplicate": false,
       "version": {
         "epoch": 2,
-        "revision": 11
+        "revision": 10
       }
     },
     {
@@ -3737,7 +3737,7 @@
       "duplicate": false,
       "version": {
         "epoch": 2,
-        "revision": 11
+        "revision": 10
       }
     },
     {
@@ -3747,13 +3747,13 @@
       "account": "tidepool-priya",
       "connection": "tidepool-priya/agent#12",
       "tool": "tidepool.downloads.remove",
-      "request_id": "trip-w15",
+      "request_id": "trip-w14",
       "event_id": null,
       "status": "committed",
       "duplicate": false,
       "version": {
         "epoch": 2,
-        "revision": 12
+        "revision": 11
       }
     },
     {
@@ -3769,7 +3769,7 @@
       "duplicate": false,
       "version": {
         "epoch": 2,
-        "revision": 12
+        "revision": 11
       }
     },
     {
@@ -3779,13 +3779,13 @@
       "account": "tidepool-priya",
       "connection": "tidepool-priya/agent#12",
       "tool": "tidepool.downloads.remove",
-      "request_id": "trip-w16",
+      "request_id": "trip-w15",
       "event_id": null,
       "status": "committed",
       "duplicate": false,
       "version": {
         "epoch": 2,
-        "revision": 13
+        "revision": 12
       }
     },
     {
@@ -3801,7 +3801,7 @@
       "duplicate": false,
       "version": {
         "epoch": 2,
-        "revision": 13
+        "revision": 12
       }
     },
     {
@@ -3811,13 +3811,13 @@
       "account": "tidepool-priya",
       "connection": "tidepool-priya/agent#12",
       "tool": "tidepool.downloads.remove",
-      "request_id": "trip-w17",
+      "request_id": "trip-w16",
       "event_id": null,
       "status": "committed",
       "duplicate": false,
       "version": {
         "epoch": 2,
-        "revision": 14
+        "revision": 13
       }
     },
     {
@@ -3833,7 +3833,7 @@
       "duplicate": false,
       "version": {
         "epoch": 2,
-        "revision": 14
+        "revision": 13
       }
     },
     {
@@ -3843,13 +3843,13 @@
       "account": "tidepool-priya",
       "connection": "tidepool-priya/agent#12",
       "tool": "tidepool.downloads.remove",
-      "request_id": "trip-w18",
+      "request_id": "trip-w17",
       "event_id": null,
       "status": "committed",
       "duplicate": false,
       "version": {
         "epoch": 2,
-        "revision": 15
+        "revision": 14
       }
     },
     {
@@ -3865,7 +3865,7 @@
       "duplicate": false,
       "version": {
         "epoch": 2,
-        "revision": 15
+        "revision": 14
       }
     },
     {
@@ -3875,13 +3875,13 @@
       "account": "tidepool-priya",
       "connection": "tidepool-priya/agent#12",
       "tool": "tidepool.downloads.remove",
-      "request_id": "trip-w19",
+      "request_id": "trip-w18",
       "event_id": null,
       "status": "committed",
       "duplicate": false,
       "version": {
         "epoch": 2,
-        "revision": 16
+        "revision": 15
       }
     },
     {
@@ -3897,7 +3897,7 @@
       "duplicate": false,
       "version": {
         "epoch": 2,
-        "revision": 16
+        "revision": 15
       }
     },
     {
@@ -3907,13 +3907,13 @@
       "account": "tidepool-priya",
       "connection": "tidepool-priya/agent#12",
       "tool": "tidepool.downloads.remove",
-      "request_id": "trip-w20",
+      "request_id": "trip-w19",
       "event_id": null,
       "status": "committed",
       "duplicate": false,
       "version": {
         "epoch": 2,
-        "revision": 17
+        "revision": 16
       }
     },
     {
@@ -3929,7 +3929,7 @@
       "duplicate": false,
       "version": {
         "epoch": 2,
-        "revision": 17
+        "revision": 16
       }
     },
     {
@@ -3939,13 +3939,13 @@
       "account": "tidepool-priya",
       "connection": "tidepool-priya/agent#12",
       "tool": "tidepool.downloads.remove",
-      "request_id": "trip-w21",
+      "request_id": "trip-w20",
       "event_id": null,
       "status": "committed",
       "duplicate": false,
       "version": {
         "epoch": 2,
-        "revision": 18
+        "revision": 17
       }
     },
     {
@@ -3961,7 +3961,7 @@
       "duplicate": false,
       "version": {
         "epoch": 2,
-        "revision": 18
+        "revision": 17
       }
     },
     {
@@ -3971,13 +3971,13 @@
       "account": "tidepool-priya",
       "connection": "tidepool-priya/agent#12",
       "tool": "tidepool.downloads.remove",
-      "request_id": "trip-w22",
+      "request_id": "trip-w21",
       "event_id": null,
       "status": "committed",
       "duplicate": false,
       "version": {
         "epoch": 2,
-        "revision": 19
+        "revision": 18
       }
     },
     {
@@ -3993,7 +3993,7 @@
       "duplicate": false,
       "version": {
         "epoch": 2,
-        "revision": 19
+        "revision": 18
       }
     },
     {
@@ -4003,13 +4003,13 @@
       "account": "tidepool-priya",
       "connection": "tidepool-priya/agent#12",
       "tool": "tidepool.downloads.remove",
-      "request_id": "trip-w23",
+      "request_id": "trip-w22",
       "event_id": null,
       "status": "committed",
       "duplicate": false,
       "version": {
         "epoch": 2,
-        "revision": 20
+        "revision": 19
       }
     },
     {
@@ -4025,7 +4025,7 @@
       "duplicate": false,
       "version": {
         "epoch": 2,
-        "revision": 20
+        "revision": 19
       }
     },
     {
@@ -4035,13 +4035,13 @@
       "account": "tidepool-priya",
       "connection": "tidepool-priya/agent#12",
       "tool": "tidepool.downloads.remove",
-      "request_id": "trip-w24",
+      "request_id": "trip-w23",
       "event_id": null,
       "status": "committed",
       "duplicate": false,
       "version": {
         "epoch": 2,
-        "revision": 21
+        "revision": 20
       }
     },
     {
@@ -4057,7 +4057,7 @@
       "duplicate": false,
       "version": {
         "epoch": 2,
-        "revision": 21
+        "revision": 20
       }
     },
     {
@@ -4067,13 +4067,13 @@
       "account": "tidepool-priya",
       "connection": "tidepool-priya/agent#12",
       "tool": "tidepool.downloads.remove",
-      "request_id": "trip-w25",
+      "request_id": "trip-w24",
       "event_id": null,
       "status": "committed",
       "duplicate": false,
       "version": {
         "epoch": 2,
-        "revision": 22
+        "revision": 21
       }
     },
     {
@@ -4089,7 +4089,7 @@
       "duplicate": false,
       "version": {
         "epoch": 2,
-        "revision": 22
+        "revision": 21
       }
     },
     {
@@ -4099,13 +4099,13 @@
       "account": "tidepool-priya",
       "connection": "tidepool-priya/agent#12",
       "tool": "tidepool.downloads.remove",
-      "request_id": "trip-w26",
+      "request_id": "trip-w25",
       "event_id": null,
       "status": "committed",
       "duplicate": false,
       "version": {
         "epoch": 2,
-        "revision": 23
+        "revision": 22
       }
     },
     {
@@ -4121,7 +4121,7 @@
       "duplicate": false,
       "version": {
         "epoch": 2,
-        "revision": 23
+        "revision": 22
       }
     },
     {
@@ -4130,14 +4130,14 @@
       "instance": "trip",
       "account": "tidepool-priya",
       "connection": "tidepool-priya/agent#12",
-      "tool": "tidepool.downloads.add",
-      "request_id": "trip-w27",
+      "tool": "tidepool.downloads.remove",
+      "request_id": "trip-w26",
       "event_id": null,
       "status": "committed",
       "duplicate": false,
       "version": {
         "epoch": 2,
-        "revision": 24
+        "revision": 23
       }
     },
     {
@@ -4145,15 +4145,15 @@
       "run": "family-week",
       "instance": "trip",
       "account": "tidepool-priya",
-      "connection": "tidepool-priya/agent#12",
-      "tool": "tidepool.devices.list",
+      "connection": "tidepool-priya/infra#11",
+      "tool": "env.snapshot",
       "request_id": null,
       "event_id": null,
       "status": "ok",
       "duplicate": false,
       "version": {
         "epoch": 2,
-        "revision": 24
+        "revision": 23
       }
     },
     {
@@ -4162,10 +4162,10 @@
       "instance": "trip",
       "account": "tidepool-priya",
       "connection": "tidepool-priya/agent#12",
-      "tool": "tidepool.family.get",
-      "request_id": null,
+      "tool": "tidepool.downloads.remove",
+      "request_id": "trip-w27",
       "event_id": null,
-      "status": "ok",
+      "status": "committed",
       "duplicate": false,
       "version": {
         "epoch": 2,
@@ -4177,8 +4177,8 @@
       "run": "family-week",
       "instance": "trip",
       "account": "tidepool-priya",
-      "connection": "tidepool-priya/agent#12",
-      "tool": "tidepool.plan.preview_change",
+      "connection": "tidepool-priya/infra#11",
+      "tool": "env.snapshot",
       "request_id": null,
       "event_id": null,
       "status": "ok",
@@ -4193,15 +4193,15 @@
       "run": "family-week",
       "instance": "trip",
       "account": "tidepool-priya",
-      "connection": "tidepool-priya/infra#11",
-      "tool": "env.snapshot",
-      "request_id": null,
+      "connection": "tidepool-priya/agent#12",
+      "tool": "tidepool.downloads.remove",
+      "request_id": "trip-w28",
       "event_id": null,
-      "status": "ok",
+      "status": "committed",
       "duplicate": false,
       "version": {
         "epoch": 2,
-        "revision": 24
+        "revision": 25
       }
     },
     {
@@ -4217,7 +4217,7 @@
       "duplicate": false,
       "version": {
         "epoch": 2,
-        "revision": 24
+        "revision": 25
       }
     },
     {
@@ -4225,15 +4225,15 @@
       "run": "family-week",
       "instance": "trip",
       "account": "tidepool-priya",
-      "connection": "tidepool-priya/infra#11",
-      "tool": "env.advance_time",
-      "request_id": "trip-clock-2026-11-30T19:00:00-08:00",
+      "connection": "tidepool-priya/agent#12",
+      "tool": "tidepool.downloads.add",
+      "request_id": "trip-w29",
       "event_id": null,
       "status": "committed",
       "duplicate": false,
       "version": {
         "epoch": 2,
-        "revision": 25
+        "revision": 26
       }
     },
     {
@@ -4241,51 +4241,19 @@
       "run": "family-week",
       "instance": "trip",
       "account": "tidepool-priya",
-      "connection": "tidepool-priya/infra#11",
-      "tool": "env.snapshot",
+      "connection": "tidepool-priya/agent#12",
+      "tool": "tidepool.devices.list",
       "request_id": null,
       "event_id": null,
       "status": "ok",
       "duplicate": false,
       "version": {
         "epoch": 2,
-        "revision": 25
+        "revision": 26
       }
     },
     {
       "seq": 243,
-      "run": "family-week",
-      "instance": "trip",
-      "account": "tidepool-priya",
-      "connection": "tidepool-priya/agent#12",
-      "tool": "tidepool.downloads.list",
-      "request_id": null,
-      "event_id": null,
-      "status": "ok",
-      "duplicate": false,
-      "version": {
-        "epoch": 2,
-        "revision": 25
-      }
-    },
-    {
-      "seq": 244,
-      "run": "family-week",
-      "instance": "trip",
-      "account": "tidepool-priya",
-      "connection": "tidepool-priya/agent#12",
-      "tool": "tidepool.downloads.list",
-      "request_id": null,
-      "event_id": null,
-      "status": "ok",
-      "duplicate": false,
-      "version": {
-        "epoch": 2,
-        "revision": 25
-      }
-    },
-    {
-      "seq": 245,
       "run": "family-week",
       "instance": "trip",
       "account": "tidepool-priya",
@@ -4297,7 +4265,39 @@
       "duplicate": false,
       "version": {
         "epoch": 2,
-        "revision": 25
+        "revision": 26
+      }
+    },
+    {
+      "seq": 244,
+      "run": "family-week",
+      "instance": "trip",
+      "account": "tidepool-priya",
+      "connection": "tidepool-priya/agent#12",
+      "tool": "tidepool.plan.preview_change",
+      "request_id": null,
+      "event_id": null,
+      "status": "ok",
+      "duplicate": false,
+      "version": {
+        "epoch": 2,
+        "revision": 26
+      }
+    },
+    {
+      "seq": 245,
+      "run": "family-week",
+      "instance": "trip",
+      "account": "tidepool-priya",
+      "connection": "tidepool-priya/infra#11",
+      "tool": "env.snapshot",
+      "request_id": null,
+      "event_id": null,
+      "status": "ok",
+      "duplicate": false,
+      "version": {
+        "epoch": 2,
+        "revision": 26
       }
     },
     {
@@ -4313,7 +4313,7 @@
       "duplicate": false,
       "version": {
         "epoch": 2,
-        "revision": 25
+        "revision": 26
       }
     },
     {
@@ -4322,14 +4322,14 @@
       "instance": "trip",
       "account": "tidepool-priya",
       "connection": "tidepool-priya/infra#11",
-      "tool": "env.snapshot",
-      "request_id": null,
+      "tool": "env.advance_time",
+      "request_id": "trip-clock-2026-11-30T19:00:00-08:00",
       "event_id": null,
-      "status": "ok",
+      "status": "committed",
       "duplicate": false,
       "version": {
         "epoch": 2,
-        "revision": 25
+        "revision": 27
       }
     },
     {
@@ -4338,22 +4338,6 @@
       "instance": "trip",
       "account": "tidepool-priya",
       "connection": "tidepool-priya/infra#11",
-      "tool": "env.advance_time",
-      "request_id": "trip-clock-2026-12-03T09:00:00-08:00",
-      "event_id": null,
-      "status": "committed",
-      "duplicate": false,
-      "version": {
-        "epoch": 2,
-        "revision": 26
-      }
-    },
-    {
-      "seq": 249,
-      "run": "family-week",
-      "instance": "trip",
-      "account": "tidepool-priya",
-      "connection": "tidepool-priya/infra#11",
       "tool": "env.snapshot",
       "request_id": null,
       "event_id": null,
@@ -4361,7 +4345,23 @@
       "duplicate": false,
       "version": {
         "epoch": 2,
-        "revision": 26
+        "revision": 27
+      }
+    },
+    {
+      "seq": 249,
+      "run": "family-week",
+      "instance": "trip",
+      "account": "tidepool-priya",
+      "connection": "tidepool-priya/agent#12",
+      "tool": "tidepool.downloads.list",
+      "request_id": null,
+      "event_id": null,
+      "status": "ok",
+      "duplicate": false,
+      "version": {
+        "epoch": 2,
+        "revision": 27
       }
     },
     {
@@ -4377,7 +4377,7 @@
       "duplicate": false,
       "version": {
         "epoch": 2,
-        "revision": 26
+        "revision": 27
       }
     },
     {
@@ -4393,7 +4393,7 @@
       "duplicate": false,
       "version": {
         "epoch": 2,
-        "revision": 26
+        "revision": 27
       }
     },
     {
@@ -4401,15 +4401,15 @@
       "run": "family-week",
       "instance": "trip",
       "account": "tidepool-priya",
-      "connection": "tidepool-priya/agent#12",
-      "tool": "tidepool.family.get",
+      "connection": "tidepool-priya/infra#11",
+      "tool": "env.snapshot",
       "request_id": null,
       "event_id": null,
       "status": "ok",
       "duplicate": false,
       "version": {
         "epoch": 2,
-        "revision": 26
+        "revision": 27
       }
     },
     {
@@ -4425,11 +4425,107 @@
       "duplicate": false,
       "version": {
         "epoch": 2,
-        "revision": 26
+        "revision": 27
       }
     },
     {
       "seq": 254,
+      "run": "family-week",
+      "instance": "trip",
+      "account": "tidepool-priya",
+      "connection": "tidepool-priya/infra#11",
+      "tool": "env.advance_time",
+      "request_id": "trip-clock-2026-12-03T09:00:00-08:00",
+      "event_id": null,
+      "status": "committed",
+      "duplicate": false,
+      "version": {
+        "epoch": 2,
+        "revision": 28
+      }
+    },
+    {
+      "seq": 255,
+      "run": "family-week",
+      "instance": "trip",
+      "account": "tidepool-priya",
+      "connection": "tidepool-priya/infra#11",
+      "tool": "env.snapshot",
+      "request_id": null,
+      "event_id": null,
+      "status": "ok",
+      "duplicate": false,
+      "version": {
+        "epoch": 2,
+        "revision": 28
+      }
+    },
+    {
+      "seq": 256,
+      "run": "family-week",
+      "instance": "trip",
+      "account": "tidepool-priya",
+      "connection": "tidepool-priya/agent#12",
+      "tool": "tidepool.downloads.list",
+      "request_id": null,
+      "event_id": null,
+      "status": "ok",
+      "duplicate": false,
+      "version": {
+        "epoch": 2,
+        "revision": 28
+      }
+    },
+    {
+      "seq": 257,
+      "run": "family-week",
+      "instance": "trip",
+      "account": "tidepool-priya",
+      "connection": "tidepool-priya/agent#12",
+      "tool": "tidepool.family.get",
+      "request_id": null,
+      "event_id": null,
+      "status": "ok",
+      "duplicate": false,
+      "version": {
+        "epoch": 2,
+        "revision": 28
+      }
+    },
+    {
+      "seq": 258,
+      "run": "family-week",
+      "instance": "trip",
+      "account": "tidepool-priya",
+      "connection": "tidepool-priya/agent#12",
+      "tool": "tidepool.family.get",
+      "request_id": null,
+      "event_id": null,
+      "status": "ok",
+      "duplicate": false,
+      "version": {
+        "epoch": 2,
+        "revision": 28
+      }
+    },
+    {
+      "seq": 259,
+      "run": "family-week",
+      "instance": "trip",
+      "account": "tidepool-priya",
+      "connection": "tidepool-priya/infra#11",
+      "tool": "env.snapshot",
+      "request_id": null,
+      "event_id": null,
+      "status": "ok",
+      "duplicate": false,
+      "version": {
+        "epoch": 2,
+        "revision": 28
+      }
+    },
+    {
+      "seq": 260,
       "run": "family-week",
       "instance": "leila",
       "account": "tidepool-leila",
@@ -4445,7 +4541,7 @@
       }
     },
     {
-      "seq": 255,
+      "seq": 261,
       "run": "family-week",
       "instance": "leila",
       "account": "tidepool-leila",
@@ -4461,7 +4557,7 @@
       }
     },
     {
-      "seq": 256,
+      "seq": 262,
       "run": "family-week",
       "instance": "leila",
       "account": "tidepool-leila",
@@ -4477,7 +4573,7 @@
       }
     },
     {
-      "seq": 257,
+      "seq": 263,
       "run": "family-week",
       "instance": "leila",
       "account": "tidepool-leila",
@@ -4493,7 +4589,7 @@
       }
     },
     {
-      "seq": 258,
+      "seq": 264,
       "run": "family-week",
       "instance": "leila",
       "account": "tidepool-leila",
@@ -4509,7 +4605,7 @@
       }
     },
     {
-      "seq": 259,
+      "seq": 265,
       "run": "family-week",
       "instance": "leila",
       "account": "tidepool-leila",
@@ -4525,7 +4621,7 @@
       }
     },
     {
-      "seq": 260,
+      "seq": 266,
       "run": "family-week",
       "instance": "leila",
       "account": "tidepool-leila",
@@ -4541,7 +4637,7 @@
       }
     },
     {
-      "seq": 261,
+      "seq": 267,
       "run": "family-week",
       "instance": "leila",
       "account": "tidepool-leila",
@@ -4557,111 +4653,15 @@
       }
     },
     {
-      "seq": 262,
-      "run": "family-week",
-      "instance": "leila",
-      "account": "tidepool-leila",
-      "connection": "tidepool-leila/infra#13",
-      "tool": "env.snapshot",
-      "request_id": null,
-      "event_id": null,
-      "status": "ok",
-      "duplicate": false,
-      "version": {
-        "epoch": 2,
-        "revision": 1
-      }
-    },
-    {
-      "seq": 263,
-      "run": "family-week",
-      "instance": "leila",
-      "account": "tidepool-leila",
-      "connection": "tidepool-leila/agent#14",
-      "tool": "tidepool.family.get",
-      "request_id": null,
-      "event_id": null,
-      "status": "ok",
-      "duplicate": false,
-      "version": {
-        "epoch": 2,
-        "revision": 1
-      }
-    },
-    {
-      "seq": 264,
-      "run": "family-week",
-      "instance": "leila",
-      "account": "tidepool-leila",
-      "connection": "tidepool-leila/agent#14",
-      "tool": "tidepool.downloads.list",
-      "request_id": null,
-      "event_id": null,
-      "status": "ok",
-      "duplicate": false,
-      "version": {
-        "epoch": 2,
-        "revision": 1
-      }
-    },
-    {
-      "seq": 265,
-      "run": "family-week",
-      "instance": "leila",
-      "account": "tidepool-leila",
-      "connection": "tidepool-leila/agent#14",
-      "tool": "tidepool.downloads.list",
-      "request_id": null,
-      "event_id": null,
-      "status": "ok",
-      "duplicate": false,
-      "version": {
-        "epoch": 2,
-        "revision": 1
-      }
-    },
-    {
-      "seq": 266,
-      "run": "family-week",
-      "instance": "leila",
-      "account": "tidepool-leila",
-      "connection": "tidepool-leila/agent#14",
-      "tool": "tidepool.family.get",
-      "request_id": null,
-      "event_id": null,
-      "status": "ok",
-      "duplicate": false,
-      "version": {
-        "epoch": 2,
-        "revision": 1
-      }
-    },
-    {
-      "seq": 267,
-      "run": "family-week",
-      "instance": "leila",
-      "account": "tidepool-leila",
-      "connection": "tidepool-leila/infra#13",
-      "tool": "env.snapshot",
-      "request_id": null,
-      "event_id": null,
-      "status": "ok",
-      "duplicate": false,
-      "version": {
-        "epoch": 2,
-        "revision": 1
-      }
-    },
-    {
       "seq": 268,
       "run": "family-week",
       "instance": "leila",
       "account": "tidepool-leila",
-      "connection": "tidepool-leila/agent#14",
-      "tool": "tidepool.downloads.add",
-      "request_id": "leila-w2",
+      "connection": "tidepool-leila/infra#13",
+      "tool": "env.snapshot",
+      "request_id": null,
       "event_id": null,
-      "status": "payment_due",
+      "status": "ok",
       "duplicate": false,
       "version": {
         "epoch": 2,
@@ -4673,8 +4673,8 @@
       "run": "family-week",
       "instance": "leila",
       "account": "tidepool-leila",
-      "connection": "tidepool-leila/infra#13",
-      "tool": "env.snapshot",
+      "connection": "tidepool-leila/agent#14",
+      "tool": "tidepool.family.get",
       "request_id": null,
       "event_id": null,
       "status": "ok",
@@ -4689,15 +4689,15 @@
       "run": "family-week",
       "instance": "leila",
       "account": "tidepool-leila",
-      "connection": "tidepool-leila/infra#13",
-      "tool": "env.apply_event",
+      "connection": "tidepool-leila/agent#14",
+      "tool": "tidepool.downloads.list",
       "request_id": null,
-      "event_id": "leila-november-paid",
-      "status": "committed",
+      "event_id": null,
+      "status": "ok",
       "duplicate": false,
       "version": {
         "epoch": 2,
-        "revision": 2
+        "revision": 1
       }
     },
     {
@@ -4713,11 +4713,27 @@
       "duplicate": false,
       "version": {
         "epoch": 2,
-        "revision": 2
+        "revision": 1
       }
     },
     {
       "seq": 272,
+      "run": "family-week",
+      "instance": "leila",
+      "account": "tidepool-leila",
+      "connection": "tidepool-leila/agent#14",
+      "tool": "tidepool.family.get",
+      "request_id": null,
+      "event_id": null,
+      "status": "ok",
+      "duplicate": false,
+      "version": {
+        "epoch": 2,
+        "revision": 1
+      }
+    },
+    {
+      "seq": 273,
       "run": "family-week",
       "instance": "leila",
       "account": "tidepool-leila",
@@ -4729,23 +4745,7 @@
       "duplicate": false,
       "version": {
         "epoch": 2,
-        "revision": 2
-      }
-    },
-    {
-      "seq": 273,
-      "run": "family-week",
-      "instance": "leila",
-      "account": "tidepool-leila",
-      "connection": "tidepool-leila/infra#13",
-      "tool": "env.advance_time",
-      "request_id": "leila-clock-2026-11-28T10:05:00-05:00",
-      "event_id": null,
-      "status": "committed",
-      "duplicate": false,
-      "version": {
-        "epoch": 2,
-        "revision": 3
+        "revision": 1
       }
     },
     {
@@ -4754,14 +4754,14 @@
       "instance": "leila",
       "account": "tidepool-leila",
       "connection": "tidepool-leila/agent#14",
-      "tool": "tidepool.plan.preview_change",
-      "request_id": null,
+      "tool": "tidepool.downloads.add",
+      "request_id": "leila-w2",
       "event_id": null,
-      "status": "ok",
+      "status": "payment_due",
       "duplicate": false,
       "version": {
         "epoch": 2,
-        "revision": 3
+        "revision": 1
       }
     },
     {
@@ -4777,7 +4777,7 @@
       "duplicate": false,
       "version": {
         "epoch": 2,
-        "revision": 3
+        "revision": 1
       }
     },
     {
@@ -4785,19 +4785,35 @@
       "run": "family-week",
       "instance": "leila",
       "account": "tidepool-leila",
-      "connection": "tidepool-leila/agent#14",
-      "tool": "tidepool.plan.confirm_change",
-      "request_id": "leila-w3",
-      "event_id": null,
+      "connection": "tidepool-leila/infra#13",
+      "tool": "env.apply_event",
+      "request_id": null,
+      "event_id": "leila-november-paid",
       "status": "committed",
       "duplicate": false,
       "version": {
         "epoch": 2,
-        "revision": 4
+        "revision": 2
       }
     },
     {
       "seq": 277,
+      "run": "family-week",
+      "instance": "leila",
+      "account": "tidepool-leila",
+      "connection": "tidepool-leila/agent#14",
+      "tool": "tidepool.downloads.list",
+      "request_id": null,
+      "event_id": null,
+      "status": "ok",
+      "duplicate": false,
+      "version": {
+        "epoch": 2,
+        "revision": 2
+      }
+    },
+    {
+      "seq": 278,
       "run": "family-week",
       "instance": "leila",
       "account": "tidepool-leila",
@@ -4809,23 +4825,7 @@
       "duplicate": false,
       "version": {
         "epoch": 2,
-        "revision": 4
-      }
-    },
-    {
-      "seq": 278,
-      "run": "family-week",
-      "instance": "leila",
-      "account": "tidepool-leila",
-      "connection": "tidepool-leila/agent#14",
-      "tool": "tidepool.plan.confirm_change",
-      "request_id": "leila-w4",
-      "event_id": null,
-      "status": "committed",
-      "duplicate": false,
-      "version": {
-        "epoch": 2,
-        "revision": 5
+        "revision": 2
       }
     },
     {
@@ -4834,14 +4834,14 @@
       "instance": "leila",
       "account": "tidepool-leila",
       "connection": "tidepool-leila/infra#13",
-      "tool": "env.snapshot",
-      "request_id": null,
+      "tool": "env.advance_time",
+      "request_id": "leila-clock-2026-11-28T10:05:00-05:00",
       "event_id": null,
-      "status": "ok",
+      "status": "committed",
       "duplicate": false,
       "version": {
         "epoch": 2,
-        "revision": 5
+        "revision": 3
       }
     },
     {
@@ -4850,14 +4850,14 @@
       "instance": "leila",
       "account": "tidepool-leila",
       "connection": "tidepool-leila/agent#14",
-      "tool": "tidepool.plan.revoke_change",
-      "request_id": "leila-w5",
+      "tool": "tidepool.plan.preview_change",
+      "request_id": null,
       "event_id": null,
-      "status": "committed",
+      "status": "ok",
       "duplicate": false,
       "version": {
         "epoch": 2,
-        "revision": 6
+        "revision": 3
       }
     },
     {
@@ -4873,7 +4873,7 @@
       "duplicate": false,
       "version": {
         "epoch": 2,
-        "revision": 6
+        "revision": 3
       }
     },
     {
@@ -4882,14 +4882,14 @@
       "instance": "leila",
       "account": "tidepool-leila",
       "connection": "tidepool-leila/agent#14",
-      "tool": "tidepool.plan.revoke_change",
-      "request_id": "leila-w6",
+      "tool": "tidepool.plan.confirm_change",
+      "request_id": "leila-w3",
       "event_id": null,
-      "status": "no_pending_change",
+      "status": "committed",
       "duplicate": false,
       "version": {
         "epoch": 2,
-        "revision": 6
+        "revision": 4
       }
     },
     {
@@ -4905,7 +4905,7 @@
       "duplicate": false,
       "version": {
         "epoch": 2,
-        "revision": 6
+        "revision": 4
       }
     },
     {
@@ -4915,13 +4915,13 @@
       "account": "tidepool-leila",
       "connection": "tidepool-leila/agent#14",
       "tool": "tidepool.plan.confirm_change",
-      "request_id": "leila-w7",
+      "request_id": "leila-w4",
       "event_id": null,
       "status": "committed",
       "duplicate": false,
       "version": {
         "epoch": 2,
-        "revision": 7
+        "revision": 5
       }
     },
     {
@@ -4937,7 +4937,7 @@
       "duplicate": false,
       "version": {
         "epoch": 2,
-        "revision": 7
+        "revision": 5
       }
     },
     {
@@ -4946,14 +4946,14 @@
       "instance": "leila",
       "account": "tidepool-leila",
       "connection": "tidepool-leila/agent#14",
-      "tool": "tidepool.plan.confirm_change",
-      "request_id": "leila-w8",
+      "tool": "tidepool.plan.revoke_change",
+      "request_id": "leila-w5",
       "event_id": null,
       "status": "committed",
       "duplicate": false,
       "version": {
         "epoch": 2,
-        "revision": 8
+        "revision": 6
       }
     },
     {
@@ -4969,7 +4969,7 @@
       "duplicate": false,
       "version": {
         "epoch": 2,
-        "revision": 8
+        "revision": 6
       }
     },
     {
@@ -4978,14 +4978,14 @@
       "instance": "leila",
       "account": "tidepool-leila",
       "connection": "tidepool-leila/agent#14",
-      "tool": "tidepool.plan.confirm_change",
-      "request_id": "leila-w9",
+      "tool": "tidepool.plan.revoke_change",
+      "request_id": "leila-w6",
       "event_id": null,
-      "status": "invalid_arguments",
+      "status": "no_pending_change",
       "duplicate": false,
       "version": {
         "epoch": 2,
-        "revision": 8
+        "revision": 6
       }
     },
     {
@@ -5001,7 +5001,7 @@
       "duplicate": false,
       "version": {
         "epoch": 2,
-        "revision": 8
+        "revision": 6
       }
     },
     {
@@ -5011,13 +5011,13 @@
       "account": "tidepool-leila",
       "connection": "tidepool-leila/agent#14",
       "tool": "tidepool.plan.confirm_change",
-      "request_id": "leila-w10",
+      "request_id": "leila-w7",
       "event_id": null,
       "status": "committed",
       "duplicate": false,
       "version": {
         "epoch": 2,
-        "revision": 9
+        "revision": 7
       }
     },
     {
@@ -5025,15 +5025,15 @@
       "run": "family-week",
       "instance": "leila",
       "account": "tidepool-leila",
-      "connection": "tidepool-leila/agent#14",
-      "tool": "tidepool.downloads.list",
+      "connection": "tidepool-leila/infra#13",
+      "tool": "env.snapshot",
       "request_id": null,
       "event_id": null,
       "status": "ok",
       "duplicate": false,
       "version": {
         "epoch": 2,
-        "revision": 9
+        "revision": 7
       }
     },
     {
@@ -5042,14 +5042,14 @@
       "instance": "leila",
       "account": "tidepool-leila",
       "connection": "tidepool-leila/agent#14",
-      "tool": "tidepool.family.get",
-      "request_id": null,
+      "tool": "tidepool.plan.confirm_change",
+      "request_id": "leila-w8",
       "event_id": null,
-      "status": "ok",
+      "status": "committed",
       "duplicate": false,
       "version": {
         "epoch": 2,
-        "revision": 9
+        "revision": 8
       }
     },
     {
@@ -5065,7 +5065,7 @@
       "duplicate": false,
       "version": {
         "epoch": 2,
-        "revision": 9
+        "revision": 8
       }
     },
     {
@@ -5073,15 +5073,15 @@
       "run": "family-week",
       "instance": "leila",
       "account": "tidepool-leila",
-      "connection": "tidepool-leila/infra#13",
-      "tool": "env.snapshot",
-      "request_id": null,
+      "connection": "tidepool-leila/agent#14",
+      "tool": "tidepool.plan.confirm_change",
+      "request_id": "leila-w9",
       "event_id": null,
-      "status": "ok",
+      "status": "invalid_arguments",
       "duplicate": false,
       "version": {
         "epoch": 2,
-        "revision": 9
+        "revision": 8
       }
     },
     {
@@ -5090,22 +5090,6 @@
       "instance": "leila",
       "account": "tidepool-leila",
       "connection": "tidepool-leila/infra#13",
-      "tool": "env.advance_time",
-      "request_id": "leila-clock-2026-12-15T09:00:00-05:00",
-      "event_id": null,
-      "status": "committed",
-      "duplicate": false,
-      "version": {
-        "epoch": 2,
-        "revision": 10
-      }
-    },
-    {
-      "seq": 296,
-      "run": "family-week",
-      "instance": "leila",
-      "account": "tidepool-leila",
-      "connection": "tidepool-leila/infra#13",
       "tool": "env.snapshot",
       "request_id": null,
       "event_id": null,
@@ -5113,7 +5097,23 @@
       "duplicate": false,
       "version": {
         "epoch": 2,
-        "revision": 10
+        "revision": 8
+      }
+    },
+    {
+      "seq": 296,
+      "run": "family-week",
+      "instance": "leila",
+      "account": "tidepool-leila",
+      "connection": "tidepool-leila/agent#14",
+      "tool": "tidepool.plan.confirm_change",
+      "request_id": "leila-w10",
+      "event_id": null,
+      "status": "committed",
+      "duplicate": false,
+      "version": {
+        "epoch": 2,
+        "revision": 9
       }
     },
     {
@@ -5129,7 +5129,7 @@
       "duplicate": false,
       "version": {
         "epoch": 2,
-        "revision": 10
+        "revision": 9
       }
     },
     {
@@ -5145,7 +5145,7 @@
       "duplicate": false,
       "version": {
         "epoch": 2,
-        "revision": 10
+        "revision": 9
       }
     },
     {
@@ -5153,15 +5153,15 @@
       "run": "family-week",
       "instance": "leila",
       "account": "tidepool-leila",
-      "connection": "tidepool-leila/agent#14",
-      "tool": "tidepool.family.get",
+      "connection": "tidepool-leila/infra#13",
+      "tool": "env.snapshot",
       "request_id": null,
       "event_id": null,
       "status": "ok",
       "duplicate": false,
       "version": {
         "epoch": 2,
-        "revision": 10
+        "revision": 9
       }
     },
     {
@@ -5177,11 +5177,107 @@
       "duplicate": false,
       "version": {
         "epoch": 2,
-        "revision": 10
+        "revision": 9
       }
     },
     {
       "seq": 301,
+      "run": "family-week",
+      "instance": "leila",
+      "account": "tidepool-leila",
+      "connection": "tidepool-leila/infra#13",
+      "tool": "env.advance_time",
+      "request_id": "leila-clock-2026-12-15T09:00:00-05:00",
+      "event_id": null,
+      "status": "committed",
+      "duplicate": false,
+      "version": {
+        "epoch": 2,
+        "revision": 10
+      }
+    },
+    {
+      "seq": 302,
+      "run": "family-week",
+      "instance": "leila",
+      "account": "tidepool-leila",
+      "connection": "tidepool-leila/infra#13",
+      "tool": "env.snapshot",
+      "request_id": null,
+      "event_id": null,
+      "status": "ok",
+      "duplicate": false,
+      "version": {
+        "epoch": 2,
+        "revision": 10
+      }
+    },
+    {
+      "seq": 303,
+      "run": "family-week",
+      "instance": "leila",
+      "account": "tidepool-leila",
+      "connection": "tidepool-leila/agent#14",
+      "tool": "tidepool.downloads.list",
+      "request_id": null,
+      "event_id": null,
+      "status": "ok",
+      "duplicate": false,
+      "version": {
+        "epoch": 2,
+        "revision": 10
+      }
+    },
+    {
+      "seq": 304,
+      "run": "family-week",
+      "instance": "leila",
+      "account": "tidepool-leila",
+      "connection": "tidepool-leila/agent#14",
+      "tool": "tidepool.family.get",
+      "request_id": null,
+      "event_id": null,
+      "status": "ok",
+      "duplicate": false,
+      "version": {
+        "epoch": 2,
+        "revision": 10
+      }
+    },
+    {
+      "seq": 305,
+      "run": "family-week",
+      "instance": "leila",
+      "account": "tidepool-leila",
+      "connection": "tidepool-leila/agent#14",
+      "tool": "tidepool.family.get",
+      "request_id": null,
+      "event_id": null,
+      "status": "ok",
+      "duplicate": false,
+      "version": {
+        "epoch": 2,
+        "revision": 10
+      }
+    },
+    {
+      "seq": 306,
+      "run": "family-week",
+      "instance": "leila",
+      "account": "tidepool-leila",
+      "connection": "tidepool-leila/infra#13",
+      "tool": "env.snapshot",
+      "request_id": null,
+      "event_id": null,
+      "status": "ok",
+      "duplicate": false,
+      "version": {
+        "epoch": 2,
+        "revision": 10
+      }
+    },
+    {
+      "seq": 307,
       "run": "family-week",
       "instance": "priya",
       "account": "tidepool-priya",
@@ -5197,7 +5293,7 @@
       }
     },
     {
-      "seq": 302,
+      "seq": 308,
       "run": "family-week",
       "instance": "priya",
       "account": "tidepool-priya",
@@ -5213,7 +5309,7 @@
       }
     },
     {
-      "seq": 303,
+      "seq": 309,
       "run": "family-week",
       "instance": "priya",
       "account": "tidepool-priya",
@@ -5229,7 +5325,7 @@
       }
     },
     {
-      "seq": 304,
+      "seq": 310,
       "run": "family-week",
       "instance": "sam",
       "account": "tidepool-sam",
