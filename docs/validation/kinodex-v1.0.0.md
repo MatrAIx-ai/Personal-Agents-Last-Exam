@@ -10,15 +10,18 @@ Checked on 2026-12-01 (UTC) on macOS 27.2.1 (Darwin arm64) with Node v22.23.2 an
 
 **Updated 2026-12-12: the catalog is real.** Titles, episodes, people and credits now come from Wikidata, English Wikipedia and TVmaze, and the review's GUI points are fixed; see [Revision of 2026-12-12: the real catalog](#revision-of-2026-12-12-the-real-catalog), which describes package `b92f537`. "All data is synthetic" above, and the tables below, describe the earlier packages they name.
 
-**Updated 2026-12-14: film and series genres.** Each film's genres now follow its Wikipedia lead, main genre first, and series genres leave out TVmaze's setting tags; see [Revision of 2026-12-14: film and series genres](#revision-of-2026-12-14-film-and-series-genres), which describes package `679125e`. The figures of the 2026-12-12 section describe package `b92f537` and are historical where this revision gives new ones.
+**Updated 2026-12-14: film and series genres.** Each film's genres now follow its Wikipedia lead, main genre first, and each series' genres follow its Wikipedia lead, then TVmaze; see [Revision of 2026-12-14: film and series genres](#revision-of-2026-12-14-film-and-series-genres), which describes package `57cab3e`. The figures of the 2026-12-12 section describe package `b92f537` and are historical where this revision give## Revision of 2026-12-14: film and series genres
 
-## Revision of 2026-12-14: film and series genres
+This revision answers Chenngzz's re-review of `2471df02` (package `b92f537`; [comment](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/226#issuecomment-7690529450), 2026-12-14). The recommendation was "Small fixes", with one must-fix and no should-fix.
 
-This revision answers Chenngzz's re-review of `2471df02` (package `b92f537`; [comment](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/226#issuecomment-7690529450), 2026-12-14). The recommendation was "Small fixes", with one must-fix and no should-fix. The package went through two commits: `6cd8e98` fixed the film genres, and `679125e` the series genres and the source wording. Only `679125e` was run in full, and the docs commit of `6cd8e98` is superseded.
+**Commits.** The revision went through three package commits, each run in full (browser test, business tests, verifier, walkthrough, dataset demo) and each with its own docs commit. Only the last is current; the others stay in the history, superseded:
+1. `6cd8e98` (docs `fc1766f3`): film genres from the Wikipedia lead.
+2. `679125e` (docs `43530f1f`): series genres without TVmaze's setting tags, and the source wording.
+3. `57cab3e` (this document): series genres from each series' Wikipedia lead, then TVmaze; the `list` layout pair relabelled as measured; small corrections from an independent audit.
 
 | Item | Status | What changed | Evidence |
 | --- | --- | --- | --- |
-| Must fix 1: the genre mapping drops main genres and adds wrong ones (`dev/import-real-catalog.cjs:104-107`, `:285-289`) | Done | A film's genres come from its English Wikipedia lead first and from Wikidata second. No fixed order or cap can drop the main genre. The same check of the series found two wrong series genres, also fixed. The dataset was rebuilt with the existing builders | `apps/kinodex/data/real/films.json` and `series.json` (`genres_from` on each title); two business tests; README "Real data", *Film genres* |
+| Must fix 1: the genre mapping drops main genres and adds wrong ones (`dev/import-real-catalog.cjs:104-107`, `:285-289`) | Done | Each title's genres come from its English Wikipedia lead first, then from Wikidata for films and TVmaze for series. No fixed order or cap can drop the main genre. The dataset was rebuilt with the existing builders | `apps/kinodex/data/real/films.json` and `series.json` (`genres_from` on each title); two business tests; README "Real data", *Film genres* and *Series genres* |
 
 **Film rule** (`dev/import-real-catalog.cjs`, at `GENRE_WORDS`).
 - **The lead first.** The first sentence of a film's lead says what the film is ("Apocalypse Now is a 1979 American epic war film").
@@ -27,83 +30,96 @@ This revision answers Chenngzz's re-review of `2471df02` (package `b92f537`; [co
   - Compound phrases keep every genre word. "black comedy war film" would give War, Comedy; "epic historical war drama film" gives Drama, History, War.
 - **Wikidata second.** Wikidata's genre statements (P136; preferred rank first, though none of the 160 films has one) add the genres they name most often until there are three. When the lead already names three, they add one more.
 - **What Wikidata cannot add.**
-  - Animation, Documentary and Musical describe a film's form, so they come from the lead alone. Wikidata files live-action films with animated characters, and music biopics, under them.
+  - Animation, Documentary and Musical describe a film's form, so they come from the lead alone.
   - Science fiction and Fantasy go together only when the lead names both. When the lead names neither and Wikidata names both, neither is added.
   - Family is added whatever the count.
-- **No genre in the lead.** Two leads name none (*Fight Club*, "a 1999 American film"; *Dead Poets Society*, "a 1989 American coming-of-age film"); those films take Wikidata's most-named genre first.
+- **No genre in the lead.** Two leads name none (*Fight Club*, "a 1999 American film"; *Dead Poets Society*, "a 1989 American coming-of-age film"). Those films take Wikidata's most-named genre first.
 
-**Series rule** (at `TVMAZE_GENRE`).
-- A series' genres are the genres TVmaze lists that name a kind of story, in TVmaze's order.
-- TVmaze's tags for a setting or subject (Medical, Legal, Sports, Music, Food) name no genre. A medical series can be a sitcom, and a series about musicians is not a musical.
-- So a series is a Comedy only when TVmaze lists Comedy, and no series is a Musical (TVmaze has no such genre).
-- Espionage reads as Thriller and Supernatural as Fantasy. A series TVmaze types as Animation is Animation first.
-- The series' Wikipedia leads were not read: TVmaze's own list is enough under this rule, so no new request was made.
-- `series.json` keeps TVmaze's list and type in `genres_from`.
+**Series rule** (at `TVMAZE_GENRE`). It is the film rule, with TVmaze in Wikidata's place.
+- **The lead first.** The first sentence of the series' English Wikipedia lead gives the main genre and every genre it names ("an American sports comedy-drama television series": Comedy, then Drama). A series TVmaze types as Animation is Animation too.
+- **How each article was found.** Through Wikidata, by the series' IMDb ID (P345), or by its TVmaze ID (P8600) for the one series TVmaze gives no IMDb ID.
+  - The importer read the 46 articles through its cache, at most one request a second, with the User-Agent `Kinodex-import/1.0` and a contact address.
+  - *The Vampire Lestat* has no English article.
+- **TVmaze second, with no cap.** Every genre TVmaze lists is then added. TVmaze lists at most three, in one fixed order for every series (Drama before Comedy, and so on), not by importance, so a cap would drop a genre by that order.
+- **What TVmaze cannot add.**
+  - Science fiction and Fantasy go together only when the lead names both.
+  - TVmaze's tags for a setting or subject (Medical, Legal, Sports, Music, Food) name no genre. A medical series can be a sitcom, and a series about musicians is not a musical.
+  - Espionage reads as Thriller and Supernatural as Fantasy.
+- **No genre in the lead.** A series with no article, or whose lead names no genre (*Andor*, *Stranger Things*, *Watson*), has TVmaze's genres in TVmaze's order.
 
-**Tests.** Two business tests:
-- **Films.** The first test reads each film's synopsis, which opens with the lead sentence, through its own word list, written apart from the importer. It checks:
-  - the first genre on every film;
-  - that every genre the lead names is kept;
+**Tests.** Two business tests read the leads through their own word list, written apart from the importer.
+- **Films:** from each synopsis, which opens with the lead sentence. The test checks:
+  - every film's first genre;
+  - every genre the lead names is kept;
   - the form and science-fiction/fantasy limits;
-  - the reviewer's film examples.
-- **Series.** The second test checks every series against TVmaze's list and the reviewer-style examples:
+  - the reviewer's examples.
+- **Series:** from `genres_from`. The test checks:
+  - every series' first genre;
+  - every genre comes from the lead, TVmaze or the Animation type;
+  - every lead or TVmaze genre is kept unless the science-fiction/fantasy rule leaves it out;
+  - *Ted Lasso*, *Hacks* and *The Bear* are Comedy first;
   - *St. Denis Medical* is Comedy only;
-  - *The Vampire Lestat* is not Musical;
-  - no series is Musical.
+  - *The Vampire Lestat* is not Musical, and no series is.
 
-Both tests fail on the old data.
+Both tests fail on the data of the commits before them.
 
 **What changed in the catalog** (from `b92f537`).
-- **Films.** 123 of the 160 films have different genres. For 86 the set changed; for 37 only the order. 93 films have a different first genre.
+- **Films.** 123 of 160 films have different genres. For 86 the set changed; for 37 only the order. 93 films have a different first genre.
 - **One synopsis.** The sentence splitter cut *Guardians of the Galaxy*'s lead at "Vol. 1)"; the synopsis now has the whole first sentence.
-- **Series.** 2 of the 47 changed:
-  - *St. Denis Medical* (TVmaze: Comedy, Medical) went from Comedy, Drama to **Comedy**;
-  - *The Vampire Lestat* (TVmaze: Horror, Music, Supernatural) went from Horror, Musical, Fantasy to **Horror, Fantasy**.
-  - Medical→Drama and Music→Musical were the old mappings; the dropped Legal→Drama and Sports→Comedy changed no series.
+- **Series.** 22 of 47 series changed, and 16 have a different first genre. Each change was read against the lead and TVmaze's list.
 
-| Title | Before (`b92f537`) | After (`679125e`) | The source says |
+| Title | Before (`b92f537`) | After (`57cab3e`) | The source says |
 | --- | --- | --- | --- |
 | *Apocalypse Now* | Horror, Thriller, Action | **War**, Drama, Thriller | lead: "a 1979 American epic war film" |
 | *Avatar* | Animation, Science fiction, Action | Science fiction, Action, Adventure | lead: "a 2009 epic science fiction film" |
 | *Paddington in Peru* | Animation, Action, Adventure | Comedy, Adventure, Family | lead: "a 2024 live-action animated adventure comedy film" |
 | *Alien* | Science fiction, Horror, Fantasy | Horror, Science fiction, Thriller | lead: "a 1979 science fiction horror film" |
 | *The Terminator* | Science fiction, Horror, Fantasy | Action, Science fiction, Thriller | lead: "a 1984 American science fiction action film" |
-| *St. Denis Medical* (series) | Comedy, Drama | Comedy | TVmaze: Comedy, Medical |
-| *The Vampire Lestat* (series) | Horror, Musical, Fantasy | Horror, Fantasy | TVmaze: Horror, Music, Supernatural |
+| *Ted Lasso* (series) | Drama, Comedy | **Comedy**, Drama | lead: "an American sports comedy-drama television series"; TVmaze: Drama, Comedy, Sports |
+| *Hacks* (series) | Drama, Comedy, Romance | **Comedy**, Drama, Romance | lead: "an American dark comedy drama television series" |
+| *The Bear* (series) | Drama, Comedy | **Comedy**, Drama | lead: "an American comedy-drama television series"; TVmaze: Drama, Comedy, Food |
+| *St. Denis Medical* (series) | Comedy, Drama | Comedy | lead: "an American television mockumentary sitcom"; TVmaze: Comedy, Medical |
+| *The Vampire Lestat* (series) | Horror, Musical, Fantasy | Horror, Fantasy | no English article; TVmaze: Horror, Music, Supernatural |
+| *Twisted Metal* (series) | Action, Fantasy, Science fiction | Comedy, Science fiction, Action | lead: "an American post-apocalyptic action comedy television series"; TVmaze's Fantasy left out |
 
 - **Genre counts over the 160 films.**
-  - War rose from 4 to 6 films: *Apocalypse Now*, *Saving Private Ryan*, *Schindler's List*, *Troy*, *300* and *Captain America: The First Avenger*.
-  - Animation fell from 4 to 0. All four were live-action films with animated characters: *Avatar*, *Paddington in Peru*, *Detective Pikachu* and *Coyote vs. Acme*.
+  - War rose from 4 to 6 films.
+  - Animation fell from 4 to 0. All four were live-action films with animated characters.
   - Fantasy fell from 56 to 25, and Musical from 7 to 5 (*Amadeus* and *Michael* are not musicals).
-- **Inglourious Basterds**, re-read. Its cached lead says "Inglourious Basterds is a 2009 black comedy film written and directed by Quentin Tarantino". The genre phrase has no war word; the only "War" in the lead names Castellari's 1978 film.
-  - Wikidata names drama five times, history three times and war twice.
-  - Under the rule the film is therefore Comedy, Drama, History.
-  - It was left as the sources give it, with no special case.
-- **Every film checked.** A table of old genres, new genres and evidence for all 160 films was read row by row. It stays with the contributor; `genres_from` carries the same evidence.
+- **Borderline outcomes.** These follow the stated rules and contradict no lead; a reviewer may still question them.
+  - *Inglourious Basterds* has no War. Its cached lead calls it "a 2009 black comedy film"; the lead's only "War" names Castellari's 1978 film. Wikidata names drama five times, history three times and war twice, so it is Comedy, Drama, History.
+  - *Inception*'s main genre is Crime, the head word of "a science fiction heist film" (a heist film is a crime film).
+  - *Interstellar* is Drama first, from "a science fiction drama film". *Scarface* is Drama first, from "an epic crime drama film".
+  - *The Prestige* is Thriller, Mystery, Fantasy. Its lead says only "thriller film", and Fantasy comes from Wikidata's "fantasy film" statement. Its device is arguably science fiction, but Wikidata names no science fiction for it.
+  - *Doctor Strange*, *Thor* and *Superman* have no Fantasy and no Science fiction: their leads say "superhero film", and Wikidata names both.
+  - *Twisted Metal* (series) had Fantasy from TVmaze; it no longer does, because its lead calls it post-apocalyptic (science fiction).
+- **Every title checked.** A table of old genres, new genres and evidence for all 160 films and 47 series was read row by row. It stays with the contributor; `genres_from` carries the same evidence.
 
 **Source wording.**
-- `dev/real-sources.cjs` and `data/CREDITS.md` now say where genres come from (`contribution/dataset.json` and the dataset declarations are generated from `dev/real-sources.cjs`):
-  - film genres: from the English Wikipedia lead (the main genre and the others it names), then Wikidata P136;
-  - series genres: from TVmaze, under the series rule.
+- `dev/real-sources.cjs` (and so `contribution/dataset.json` and the dataset declarations), `data/CREDITS.md` and the coverage report now say where genres come from:
+  - films: the English Wikipedia lead, then Wikidata P136;
+  - series: the English Wikipedia lead, then TVmaze, under the series rule.
+- The importer's comment no longer calls TVmaze's first genre the main one.
 
-**The redraw.** Guide severities are bounded by certificate and genres (`dev/guide-bounds.cjs`), so the guides were redrawn.
-- The generator draws guide severities from its main random stream, so every synthetic record drawn after them was redrawn too.
-- Every new guide version stays within its bounds (business test T13). Every scenario fact the business tests and the walkthrough check still holds.
-- The series fix changed no record but the two titles.
+**The redraw.**
+- **Guides.** Guide severities are bounded by certificate and genres (`dev/guide-bounds.cjs`), so the film-genre change redrew the guides.
+- **Everything drawn after them.** The generator draws guide severities from its main random stream, so every synthetic record drawn after them was redrawn too.
+- **The series changes redrew nothing.** They left every guide's draws the same, so they changed only the series titles.
+- **Bounds and scenario facts.** Every guide version stays within its bounds (business test T13). Every scenario fact the business tests and walkthrough check still holds.
 
-Counts from `b92f537` to `679125e` ("differ" counts records that are not byte-identical):
+Counts from `b92f537` to `57cab3e`, matched by record ID; "changed" means not byte-identical:
 
-| Records | Fixture before → after | Evaluation dataset before → after |
+| Records | Fixture | Evaluation dataset |
 | --- | --- | --- |
-| Titles (genres; one synopsis) | 207, 125 differ | 207, 125 differ |
-| Parental guides | 207, 123 differ (134 of 267 versions; 119 with a different severity) | 207, 140 differ (157 versions; 135 with a different severity); versions 292 → 290 |
-| Offers | 1,377 → 1,380, 1,336 differ | 1,601 → 1,604, 1,560 differ |
-| Public reviews | 184, none differ | 223 → 224, 46 differ |
-| Diary entries | 250, 3 differ (who it was watched with) | 250, 21 differ (19 review texts, 3 watched-with) |
-| Lists | 3, 2 differ (titles) | 6, 5 differ |
-| Alerts | 5, none differ | 20 → 21, 16 differ |
-| Corrections | 3, 2 differ (other titles, same kinds and outcomes) | 9, 8 differ |
-| Notices | 4, 2 differ | 20 → 21, 20 differ |
+| Titles (genres; one synopsis) | 207: 145 changed (123 films, 22 series) | 207: 145 changed |
+| Parental guides | 207: 123 changed (134 of 267 versions; 119 with a different severity) | 207: 140 changed (157 versions; 135 with a different severity); versions 292 → 290 |
+| Offers | 1,377 → 1,380: 1,333 changed, 3 new | 1,601 → 1,604: 1,557 changed, 3 new |
+| Public reviews | 184: none changed | 223 → 224: 45 changed, 1 new |
+| Diary entries | 250: 3 changed (who it was watched with) | 250: 21 changed (19 review texts, 3 watched-with) |
+| Lists | 3: 2 changed (titles) | 6: 5 changed |
+| Alerts | 5: none changed | 20 → 21: 15 changed, 1 new |
+| Corrections | 3: 2 changed (other titles, same kinds and outcomes) | 9: 8 changed |
+| Notices | 4: 2 changed | 20 → 21: 18 changed, 1 new |
 | Episodes, people, credits, services | unchanged | unchanged |
 
 - **Unchanged scenario data.** The scenario titles' fixture offers are unchanged, apart from those of *The Gilded Age* and *Only Murders in the Building*, whose parts are their seasons. The fixture's alerts are unchanged too.
@@ -116,20 +132,19 @@ Counts from `b92f537` to `679125e` ("differ" counts records that are not byte-id
   | Distinct dates | 673 | 676 |
 
   17 months still have more synthetic dated records.
-- **Seed sizes**, as compact JSON: fixture 1,787,477 bytes, Ines 1,728,567, evaluation 1,912,062. All are under the tested 1,950,000.
+- **Seed sizes**, as compact JSON: fixture 1,787,550 bytes, Ines 1,728,640, evaluation 1,912,135. All are under the tested 1,950,000.
 
 **Layout.**
-- **After the film-genre redraw.** The Kinodex side of all 14 pairs was measured again.
-  - `guide`, `list` and `reviews` measured slightly different facts.
-  - Every score is the same to two places; the average is **0.57**.
-- **After the series fix.** All 14 pairs measured the same facts again, so the layout files are kept.
-- **The qualitative label** follows the rule Wirewalk (PR #209) uses. A pair is qualitative when its two sides show different data and that difference, not the layout, explains its lowest-agreeing rows.
-  - Applied to all 14 pairs, it labels `list` (0.66) and `watchlist` (0.82). The saved pages hold 500 and 83 titles; Kinodex's hold 8 and 14.
-  - Both stay in the average with the label. Without them the average is 0.54.
-  - The rule and the table are in the [layout README](../../apps/kinodex/evidence/layout/README.md#one-rule-for-the-qualitative-label).
-- **Detective Pikachu's offer count.** The layout README's figure, stale since before this revision, is corrected: 5 US offers now, 4 at `b92f537`.
+- **Re-measuring.**
+  - After the film-genre redraw, `guide`, `list` and `reviews` measured slightly different facts. Every score stayed the same to two places, and the average is **0.57**.
+  - After each series revision, all 14 pairs measured the same facts, so the layout files are kept.
+- **The qualitative label.** It follows the rule Wirewalk (PR #209) uses: a pair is qualitative when its two sides show different data, and that difference, not the layout, explains all its rows below 50% (or its lowest row when none is below 50%).
+  - Applied to all 14 pairs, every row below 50% listed, it labels only `watchlist` (0.82). The saved watchlist shows 28 of 83 titles; Dana's holds 14.
+  - It stays in the average with the label. Without it the average is 0.55 over 13 pairs (0.5503).
+- **`list` corrected.** The docs of `679125e` also labelled `list` qualitative. An audit found that one of its two low rows, content start (64 against 205), is layout: Letterboxd's list column is centred, which the same table calls layout for `diary`. `list` is now measured.
+- **Detective Pikachu's offer count.** The layout README's figure is corrected: 5 US offers, 4 at `b92f537`.
 
-**Evidence for `679125e`.**
+**Evidence for `57cab3e`.**
 
 | Layer | Report | Result |
 | --- | --- | --- |
@@ -137,24 +152,26 @@ Counts from `b92f537` to `679125e` ("differ" counts records that are not byte-id
 | Generated files | `dev/build-contracts.cjs`, `dev/import-real-catalog.cjs` (from its cached answers), `dev/build-fixtures.cjs` and `dev/build-dataset.cjs`, in a `git archive` of the commit | every committed file byte-identical |
 | Public App verifier | [public-runtime.node22.json](kinodex/public-runtime.node22.json) | passed, 52 checks |
 | Real-MCP walkthrough | [mcp-walkthrough.node22.json](kinodex/mcp-walkthrough.node22.json) | passed, 119 checks over 198 calls |
-| Evaluation dataset over real MCP | [dataset-demo.node22.json](kinodex/dataset-demo.node22.json) | passed, 36 checks; one load request of 1,925,685 bytes |
+| Evaluation dataset over real MCP | [dataset-demo.node22.json](kinodex/dataset-demo.node22.json) | passed, 36 checks; one load request of 1,925,894 bytes |
 | Dataset coverage | [coverage.json](kinodex/coverage.json) | 676 distinct dates in 24 of 24 months; 72.8% of all records real or mixed, 41.0% of dated records |
 | Realism | `node apps/kinodex/tests/realism.cjs` | PASS every realism limit; `real.catalog` 0 differences |
 | Pictures | `node apps/kinodex/dev/check-pictures.cjs` | ok: 207 title photographs, 183 person portraits, no drawn pictures (unchanged) |
-| Web page in a browser | [evidence/README.md](kinodex/evidence/README.md), [evidence/report.json](kinodex/evidence/report.json) | passed, 274 checks over 112 steps in 22 sequences, in installed Google Chrome 158.0.8127.108 (Playwright 1.56.1), 2026-12-14 08:37:46 to 08:45:07 UTC, on the clean tree. Against the run at `b92f537`, 8 step observations differ: list sizes, an alert's title and counts of times on a page, where the data moved, and a request ID that is new on every run. Their rows in the index give what this run read |
-| Layout | [layout README](../../apps/kinodex/evidence/layout/README.md) | 0.57 over 14 pairs, pass; `list` and `watchlist` qualitative |
+| Web page in a browser | [evidence/README.md](kinodex/evidence/README.md), [evidence/report.json](kinodex/evidence/report.json) | passed, 274 checks over 112 steps in 22 sequences, in installed Google Chrome 158.0.8127.108 (Playwright 1.56.1), 2026-12-14 09:26:45 to 09:34:05 UTC, on the clean tree. Against the run at `b92f537`, 8 step observations differ: list sizes, an alert's title and counts of times on a page, where the data moved, and a request ID that is new on every run. Their rows in the index give what this run read |
+| Layout | [layout README](../../apps/kinodex/evidence/layout/README.md) | 0.57 over 14 pairs, pass; `watchlist` qualitative |
 
 **Package identity.**
-- Commit `679125ecf64f7cc7b13e48f6d4cd97e6b11b9362`.
-- SHA-256 `7087616f1559d2d1f319551ea08e46371be90dc8b05f63336f7b61707821dc91`, the same in the verifier, walkthrough, dataset demo and browser reports.
-- Git tree `aa8d5ee66493d8c487f6f007060c3e66af481910`.
-- 19,631,267 bytes in 324 files, of which 3,021,104 are `data/` and 7,449,744 the pictures folder.
+- Commit `57cab3eeac5b533899da08bd3b96ab319e79c523`.
+- SHA-256 `ed09374b1134b0d84743ade2b4c1101b59a31135c6eeb0922cc9f8c55c115f41`, the same in the verifier, walkthrough, dataset demo and browser reports.
+- Git tree `cfbf5d3de0646aaa15cbfa15eed025cfb056e913`.
+- 19,650,148 bytes in 324 files, of which 3,031,185 are `data/` and 7,449,744 the pictures folder.
 
 **Not run in this revision:** the Node 18 runs, the CI job reproduction, the independent base validator, the repository reference suite and a local merge with current `main`. Their reports in `kinodex/` describe earlier packages.
 
 **Not claimed:**
-- That every title's genres match IMDb's or Letterboxd's. They are what the stored Wikipedia lead, Wikidata and TVmaze say, under the rules above.
+- That every title's genres match IMDb's or Letterboxd's. They are what the stored Wikipedia leads, Wikidata and TVmaze say, under the rules above.
 - War for *Inglourious Basterds*, whose lead and Wikidata favour other genres.
+
+her genres.
 
 ## Revision of 2026-12-12: the real catalog
 

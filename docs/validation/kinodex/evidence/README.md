@@ -1,20 +1,20 @@
 # Kinodex web page: GUI evidence
 
-Kinodex's approved delivery was MCP only. The web page was added because a track reviewer recorded on #217 that "A GUI or website is required of every Environment in this track" ([comment](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/217#issuecomment-7264763096)), and the reviewer of [#226](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/226) has since reviewed it against the GUI standard (2026-12-02 and 2026-12-09). This index describes the run of 2026-12-14 on package `679125e`, with the real catalog and the film and series genres revised after the re-review of 2026-12-14 (earlier runs, on `b92f537` and `6cd8e98`, are in the history of this file). This index follows [`docs/submission-evidence.md` §1](../../../submission-evidence.md#1-gui-reference-implementation-and-workflow-sequence): the reference products, the implemented pages, an ordered sequence for each approved workflow and example request and for the stale, lost-response, not-found, empty, read-only and small-screen cases, and the test that produced each step. The page and its use are described in the App README's [Web page](../../../../apps/kinodex/README.md#web-page) section. After the re-review of 2026-11-30 the page shows every time in the account's time zone, shows no internal IDs, draws posters, and lays out the watchlist, list page and log form after signed-in Letterboxd captures; sequence T1 and a scan of every step's page check the first two.
+Kinodex's approved delivery was MCP only. The web page was added because a track reviewer recorded on #217 that "A GUI or website is required of every Environment in this track" ([comment](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/217#issuecomment-7264763096)), and the reviewer of [#226](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/226) has since reviewed it against the GUI standard (2026-12-02 and 2026-12-09). This index describes the run of 2026-12-14 on package `57cab3e`, with the real catalog and the film and series genres revised after the re-review of 2026-12-14 (earlier runs, on `b92f537`, `6cd8e98` and `679125e`, are in the history of this file). This index follows [`docs/submission-evidence.md` §1](../../../submission-evidence.md#1-gui-reference-implementation-and-workflow-sequence): the reference products, the implemented pages, an ordered sequence for each approved workflow and example request and for the stale, lost-response, not-found, empty, read-only and small-screen cases, and the test that produced each step. The page and its use are described in the App README's [Web page](../../../../apps/kinodex/README.md#web-page) section. After the re-review of 2026-11-30 the page shows every time in the account's time zone, shows no internal IDs, draws posters, and lays out the watchlist, list page and log form after signed-in Letterboxd captures; sequence T1 and a scan of every step's page check the first two.
 
 ## Implementation under test
 
 | Item | Value |
 | --- | --- |
-| App package commit | `679125ecf64f7cc7b13e48f6d4cd97e6b11b9362` (tree clean: yes) |
-| Package SHA-256 | `7087616f1559d2d1f319551ea08e46371be90dc8b05f63336f7b61707821dc91` |
+| App package commit | `57cab3eeac5b533899da08bd3b96ab319e79c523` (tree clean: yes) |
+| Package SHA-256 | `ed09374b1134b0d84743ade2b4c1101b59a31135c6eeb0922cc9f8c55c115f41` |
 | Host | `runtime/web/server.cjs` of the public runtime (unchanged) |
 | Browser | Installed Google Chrome 158.0.8127.108 (`--channel chrome`), driven by Playwright 1.56.1 on Node v22.23.5 |
 | Viewports | Desktop 1360×900; phone 390×844 |
 | Browser time zone | `Asia/Kolkata`, so that a time shown in the browser's zone instead of the account's (America/Los_Angeles for Dana, Europe/London for Ines) would show |
 | Data and clock | The evaluation dataset (`apps/kinodex/data/evaluation/`: a real catalog from Wikidata, Wikipedia and TVmaze, with synthetic offers, guides, reviews and account records), loaded through Infra `env.load_seed` by `apps/kinodex/examples/web.cjs`; Dana Marsh's account (`kinodex-dana`, US, Brightreel and Northcast). Ines Calloway's account (`examples/task-data/`, UK) for W13. Clock 2026-12-01 09:00 −08:00, moved by Infra where a step says so |
 | Runs | `browser-kinodex-a` (sandbox), `browser-kinodex-early` (sandbox), `browser-kinodex-read-only` (scenario), `browser-kinodex-ines` (sandbox), `browser-kinodex-region` (sandbox); one account instance each |
-| When | 2026-12-14 08:37:46 to 2026-12-14 08:45:07 UTC |
+| When | 2026-12-14 09:26:45 to 2026-12-14 09:34:05 UTC |
 | Result | PASS: 274 checks over 112 steps in 22 sequences ([report.json](report.json)); no console error or warning beyond the two the test provokes on purpose (a lost response in S2, a refused write in S4), no failed file, 112 pages read for IDs, UTC and zone-less times with none found |
 
 The titles that play the approved workflows' parts are real: the steps name them (for example *Harry Potter and the Philosopher's Stone* plays *Lantern Hill*, *The Pitt* plays *Harbor Lights*, *The Fellowship of the Ring* plays *Salt Year*); the package README's "Real data" table maps every part.
@@ -271,7 +271,7 @@ The test drops the response to the first log after Kinodex commits it; the page 
 | Step | Action | Expected | Observed | Screen |
 | ---: | --- | --- | --- | --- |
 | 1 | Log Win or Lose S1.E6 on Dec 10 with Mira and Jules, ★★★★; the response to Save is lost after Kinodex commits it. | The page reports the dropped connection and that a retry cannot apply it twice. | Status "The connection dropped before Kinodex answered. Try again: the same request is resent, so it cannot be applied twice."; MCP shows the entry committed | [s2-01](s2-01.png) |
-| 2 | Click "Save" again. | The same request ID is resent; Kinodex returns the original receipt; one entry exists. | Request IDs web-9a73ea35-97b3-4040-b5cd-c165fa71993b = web-9a73ea35-97b3-4040-b5cd-c165fa71993b; Logged Win or Lose S1.E6 on Thu, Dec 10, 2026. | [s2-02](s2-02.png) |
+| 2 | Click "Save" again. | The same request ID is resent; Kinodex returns the original receipt; one entry exists. | Request IDs web-5d49ed13-46d0-4b3b-bc00-0a03dd823de7 = web-5d49ed13-46d0-4b3b-bc00-0a03dd823de7; Logged Win or Lose S1.E6 on Thu, Dec 10, 2026. | [s2-02](s2-02.png) |
 
 ### S3. Unknown title and person, a search with no results, and an account with no history
 
@@ -353,7 +353,7 @@ Phone viewport 390×844; every page measures 390 px wide.
 
 ## Layout comparison with the original pages
 
-Part 3 of the GUI standard: the `gui-layout-compare` skill measured 14 pairs of a Kinodex page and a saved page of the original product, at 1360×900 on both sides, and scored each from 0 to 1. Everything is in [`apps/kinodex/evidence/layout/`](../../../../apps/kinodex/evidence/layout/README.md). Average **0.57** over 14 pairs, pass mark 0.50: pass (Kinodex side measured again on 2026-12-14: after the film-genre redraw `guide`, `list` and `reviews` measured slightly different facts, every score the same to two places; on this package, after the series fix, all 14 pairs measured the same facts again). `list` and `watchlist` are labelled **qualitative**: the two sides show different data, and that difference explains their lowest-agreeing rows (the layout README states the rule and applies it to every pair).
+Part 3 of the GUI standard: the `gui-layout-compare` skill measured 14 pairs of a Kinodex page and a saved page of the original product, at 1360×900 on both sides, and scored each from 0 to 1. Everything is in [`apps/kinodex/evidence/layout/`](../../../../apps/kinodex/evidence/layout/README.md). Average **0.57** over 14 pairs, pass mark 0.50: pass. The Kinodex side was measured again on 2026-12-14: after the film-genre redraw `guide`, `list` and `reviews` measured slightly different facts, every score the same to two places; after each series revision, on this package too, all 14 pairs measured the same facts. `watchlist` is labelled **qualitative**: the two sides show different data, and that difference explains its lowest-agreeing row; without it the average is 0.55 over 13 pairs (the layout README states the rule and applies it to every pair; `list` was labelled qualitative too until an audit found one of its two lowest rows is layout).
 
 | Pair | Original page (as saved) | Kinodex page and state | Layout |
 | --- | --- | --- | ---: |
@@ -368,7 +368,7 @@ Part 3 of the GUI standard: the `gui-layout-compare` skill measured 14 pairs of 
 | `watch-title` | JustWatch, The Shawshank Redemption title page | `#/watch/pikachu` with My services and My watchlist off: Kinodex's Where to watch page for one title, because its offers are a section of the title page | 0.28 |
 | `diary` | Letterboxd, a member's diary | `#/diary` | 0.71 |
 | `lists` | Letterboxd, a member's lists | `#/lists` | 0.59 |
-| `list` | Letterboxd, a ranked list | `#/list/ls-01` | 0.66 (qualitative) |
+| `list` | Letterboxd, a ranked list | `#/list/ls-01` | 0.66 |
 | `reviews` | Letterboxd, reviews of the Shawshank Redemption | `#/reviews` | 0.65 |
 | `watchlist` | Letterboxd, a member's watchlist (saved signed out; the member's name blurred, its two advertisements removed) | `#/watchlist` | 0.82 (qualitative) |
 
@@ -406,7 +406,7 @@ The skill's "more alike another page" flags were each checked in the side-by-sid
 
 ## Results by layer
 
-| Layer | Command | Result at `679125e` |
+| Layer | Command | Result at `57cab3e` |
 | --- | --- | --- |
 | GUI (browser acceptance) | `node apps/kinodex/tests/browser.cjs --channel chrome` | PASS, 274 checks over 112 steps in 22 sequences, Google Chrome 158, Node 22.23.5 |
 | MCP | `npm run app:verify -- --app apps/kinodex`; `node apps/kinodex/examples/mcp-walkthrough.cjs`; `node apps/kinodex/examples/dataset-demo.cjs` | Verifier 52 checks; walkthrough 119 checks; dataset demo 36 checks (Node 22.23.5) |
