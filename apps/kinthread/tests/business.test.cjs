@@ -508,6 +508,11 @@ test('public calendar provenance and real shares reconcile by kind and Pacific m
   const months = {}, kinds = {};
   assert.equal(new Set(calendar.records.map(r => r.record_id)).size, 314);
   for (const r of calendar.records) {
+    assert.doesNotMatch(r.title, /\(\s*(?:unnamed|not named)\b|\bpermit\s*\)/i, r.record_id);
+    if (r.source_event_name === 'CARNIVAL') {
+      assert.equal(r.title, 'Carnival', r.record_id);
+      assert.equal(r.title_note, 'Event name not given in the permit', r.record_id);
+    }
     assert.equal(r.provenance, 'real');
     assert.ok(calendar.sources[r.source_id] && r.source_url && r.license);
     assert.ok(r.start_date <= r.end_date && r.start_date <= calendar.window.end && r.end_date >= calendar.window.start);
