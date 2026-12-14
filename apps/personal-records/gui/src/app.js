@@ -1,18 +1,124 @@
-import { mount, el, time, metadata, tag, transfer } from '/shared/client.js';
+import { mount, el, time, metadata, tag, transfer, download } from '/shared/client.js';
 
 const uiState = {
   limit: 20,
   offset: 0,
   category: '',
   verificationState: '',
+  tag: '',
+  knownTags: new Set(),
+  sortBy: 'default', // 'default' | 'title' | 'date_desc'
+  listLayout: 'grid', // 'grid' | 'list'
   lastQuery: '',
   total: 0,
   allTotal: 0,
   categoryCounts: {},
   lastSection: 'all',
   viewMode: 'list', // 'list' | 'detail'
-  detailTab: 'details' // 'details' | 'content' | 'links' | 'proposals'
+  detailTab: 'details', // 'details' | 'content' | 'links' | 'proposals'
+  previewTab: 'file' // 'file' | 'text'
 };
+
+function base64ToBytes(base64) {
+  const bin = atob(base64);
+  const bytes = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+  return bytes;
+}
+
+function base64ToBlobUrl(base64, mimeType) {
+  return URL.createObjectURL(new Blob([base64ToBytes(base64)], { type: mimeType }));
+}
+
+const CATEGORY_ACCENTS = {
+  tax: '#17541f',
+  employment: '#1e40af',
+  insurance: '#6d28d9',
+  property: '#b45309',
+  utilities: '#0f766e',
+  healthcare: '#be123c',
+  banking: '#0369a1',
+  legal: '#4338ca',
+  other: '#475569'
+};
+
+function renderTextPageToBlobImg(title, text, mimeShort, { width = 380, height = 480, fontSize = 13, lineHeight = 19, maxLines = 18, accent = '#17541f' } = {}) {
+  const img = el('img', { alt: `${title} (${mimeShort} preview)` });
+  img.style.width = '100%';
+  img.style.height = '100%';
+  img.style.display = 'block';
+  img.style.objectFit = 'cover';
+  img.style.objectPosition = 'top center';
+
+  const canvas = document.createElement('canvas');
+  canvas.width = width;
+  canvas.height = height;
+  const ctx = canvas.getContext('2d');
+  if (!ctx) return img;
+
+  // White paper sheet
+  ctx.fillStyle = '#ffffff';
+  ctx.fillRect(0, 0, width, height);
+
+  // Subtle top accent & header
+  const pad = Math.round(width * 0.08);
+  ctx.fillStyle = accent;
+  ctx.fillRect(0, 0, width, Math.max(4, Math.round(height * 0.012)));
+
+  ctx.fillStyle = '#1e293b';
+  ctx.font = `600 ${Math.round(fontSize * 1.15)}px -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif`;
+  ctx.fillText(String(title || 'Document').slice(0, 32), pad, pad + fontSize);
+
+  ctx.fillStyle = '#64748b';
+  ctx.font = `600 ${Math.max(10, Math.round(fontSize * 0.8))}px ui-monospace, SFMono-Regular, Menlo, monospace`;
+  ctx.fillText(mimeShort, width - pad - ctx.measureText(mimeShort).width, pad + fontSize);
+
+  // Divider rule
+  const ruleY = pad + Math.round(fontSize * 1.8);
+  ctx.strokeStyle = '#e2e8f0';
+  ctx.lineWidth = 1;
+  ctx.beginPath();
+  ctx.moveTo(pad, ruleY);
+  ctx.lineTo(width - pad, ruleY);
+  ctx.stroke();
+
+  // Wrapped body text
+  ctx.fillStyle = '#334155';
+  ctx.font = `${fontSize}px ui-monospace, SFMono-Regular, Menlo, monospace`;
+  const maxWidth = width - pad * 2;
+  const wrapped = [];
+  for (const rawLine of String(text || '').split(/\r?\n/)) {
+    let current = '';
+    for (const word of rawLine.split(/(\s+)/)) {
+      const candidate = current + word;
+      if (ctx.measureText(candidate).width > maxWidth && current.length > 0) {
+        wrapped.push(current.trimEnd());
+        current = word.trimStart();
+      } else {
+        current = candidate;
+      }
+    }
+    wrapped.push(current);
+    if (wrapped.length >= maxLines) break;
+  }
+
+  let y = ruleY + Math.round(lineHeight * 1.3);
+  for (const line of wrapped.slice(0, maxLines)) {
+    ctx.fillText(line, pad, y);
+    y += lineHeight;
+  }
+
+  // Footer
+  ctx.fillStyle = '#94a3b8';
+  ctx.font = `${Math.max(10, Math.round(fontSize * 0.78))}px -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif`;
+  ctx.fillText('Page 1 of 1', pad, height - Math.round(pad * 0.55));
+
+  canvas.toBlob(blob => {
+    if (blob) img.src = URL.createObjectURL(blob);
+  }, 'image/png');
+
+  return img;
+}
 
 function renderHighlightedText(rawText, claims, processingStatus) {
   if (!rawText) {
@@ -122,29 +228,64 @@ function applyPaperlessChrome(ui) {
   const sidebar = document.querySelector('.sidebar');
   if (sidebar) {
     sidebar.style.background = '#f6f7f9';
-    sidebar.style.padding = '18px 14px';
-    sidebar.style.gap = '18px';
+    sidebar.style.padding = '0 0 18px 0';
+    sidebar.style.gap = '14px';
   }
 
+  const brand = document.querySelector('.brand');
+  if (brand) {
+    brand.style.height = '64px';
+    brand.style.background = '#17541f';
+    brand.style.color = '#ffffff';
+    brand.style.padding = '0 18px';
+    brand.style.margin = '0';
+    brand.style.display = 'flex';
+    brand.style.alignItems = 'center';
+    brand.style.gap = '10px';
+    const h1 = brand.querySelector('h1');
+    if (h1) {
+      h1.style.color = '#ffffff';
+      h1.style.fontSize = '18px';
+      h1.style.margin = '0';
+    }
+  }
   const brandMark = document.querySelector('.brand-mark');
-  if (brandMark) brandMark.style.background = '#17541f';
+  if (brandMark) {
+    brandMark.style.background = 'rgba(255,255,255,0.18)';
+    brandMark.style.color = '#ffffff';
+  }
 
-  // Move global actions (Upload, Import, Check expiries) into the top toolbar like Paperless-ngx
+  const nav = document.querySelector('.sidebar nav');
+  if (nav) nav.style.padding = '0 12px';
+
+  const sidebarFoot = document.querySelector('.sidebar-foot');
+  if (sidebarFoot) sidebarFoot.style.margin = 'auto 14px 0';
+
+  // Full-width dark-green Paperless-ngx top bar (#17541f)
   const toolbar = document.querySelector('.toolbar');
   const sidebarActions = document.querySelector('.sidebar > .actions');
   if (toolbar) {
     toolbar.style.height = '64px';
     toolbar.style.padding = '12px 24px';
     toolbar.style.gap = '10px';
+    toolbar.style.background = '#17541f';
+    toolbar.style.borderBottom = '1px solid #124218';
+    toolbar.style.color = '#ffffff';
     const searchInput = toolbar.querySelector('input[type="search"]');
     if (searchInput) {
-      searchInput.style.height = '40px';
+      searchInput.style.height = '38px';
       searchInput.style.padding = '0 14px';
+      searchInput.style.background = 'rgba(255, 255, 255, 0.14)';
+      searchInput.style.color = '#ffffff';
+      searchInput.style.border = '1px solid rgba(255, 255, 255, 0.25)';
     }
     const refreshBtn = toolbar.querySelector('button:last-child');
     if (refreshBtn) {
-      refreshBtn.style.height = '40px';
+      refreshBtn.style.height = '38px';
       refreshBtn.style.padding = '0 12px';
+      refreshBtn.style.background = 'transparent';
+      refreshBtn.style.border = '1px solid rgba(255,255,255,0.28)';
+      refreshBtn.style.color = '#ffffff';
     }
     if (sidebarActions && sidebarActions.children.length > 0) {
       sidebarActions.style.display = 'none';
@@ -152,19 +293,19 @@ function applyPaperlessChrome(ui) {
       if (!topActions) {
         topActions = el('div', { class: 'actions pr-top-actions' });
         topActions.style.display = 'flex';
-        topActions.style.gap = '6px';
+        topActions.style.gap = '8px';
         topActions.style.alignItems = 'center';
         toolbar.insertBefore(topActions, refreshBtn);
       }
       topActions.replaceChildren(...[...sidebarActions.children].map(btn => {
         btn.classList.remove('primary');
         btn.style.whiteSpace = 'nowrap';
-        btn.style.height = '40px';
+        btn.style.height = '38px';
         btn.style.padding = '0 12px';
-        btn.style.border = '0';
-        btn.style.background = 'transparent';
+        btn.style.border = '1px solid rgba(255,255,255,0.28)';
+        btn.style.background = 'rgba(255,255,255,0.08)';
         btn.style.boxShadow = 'none';
-        btn.style.color = '#637087';
+        btn.style.color = '#ffffff';
         btn.style.fontSize = '12px';
         btn.style.fontWeight = '500';
         return btn;
@@ -201,6 +342,7 @@ function syncSectionFilters(sectionId, ui) {
   uiState.lastSection = sectionId;
   uiState.offset = 0;
   uiState.viewMode = 'list';
+  uiState.tag = '';
   if (sectionId === 'all' || sectionId === 'proposals') {
     uiState.category = '';
     uiState.verificationState = '';
@@ -235,6 +377,7 @@ export const config = {
     return {
       limit: uiState.limit,
       offset: uiState.offset,
+      ...(uiState.tag ? { query: [q, uiState.tag].filter(Boolean).join(' ') } : {}),
       ...(uiState.category ? { category: uiState.category } : {}),
       ...(uiState.verificationState ? { verification_state: uiState.verificationState } : {})
     };
@@ -279,6 +422,9 @@ export const config = {
     uiState.total = filteredMeta.total ?? ui.records.length;
     uiState.allTotal = allMeta.total ?? uiState.total;
     uiState.categoryCounts = allMeta.category_counts || {};
+    for (const rec of ui.records || []) {
+      for (const t of rec.tags || []) uiState.knownTags.add(t);
+    }
     return {
       proposals: propRes.proposals || [],
       links: linkRes.links || []
@@ -286,8 +432,13 @@ export const config = {
   },
   sections: ui => {
     const pendingCount = (ui.aux.proposals || []).filter(p => p.status === 'PENDING').length;
+    const taxCount = uiState.categoryCounts.tax || 0;
+    const empCount = uiState.categoryCounts.employment || 0;
     return [
       { id: 'all', label: `Documents (${uiState.allTotal})`, symbol: '📁', count: false, filter: () => true },
+      { id: 'cat:tax', label: `Tax Documents (${taxCount})`, symbol: '▣', count: false, filter: () => true },
+      { id: 'cat:employment', label: `Payslips & Work (${empCount})`, symbol: '▤', count: false, filter: () => true },
+      { id: 'confirmed', label: 'User Confirmed', symbol: '✓', count: false, filter: () => true },
       { id: 'proposals', label: `Proposals (${pendingCount})`, symbol: '📝', count: false, filter: () => true }
     ];
   },
@@ -297,6 +448,18 @@ export const config = {
 
     const countBadge = document.querySelector('.collection-count');
     if (countBadge) countBadge.textContent = String(uiState.total);
+
+    const sectionTitle = document.querySelector('.section-title');
+    if (sectionTitle && uiState.section !== 'proposals') {
+      if (uiState.category) {
+        const catTitle = uiState.category.charAt(0).toUpperCase() + uiState.category.slice(1);
+        sectionTitle.textContent = `${catTitle} Documents (${uiState.total})`;
+      } else if (uiState.verificationState || uiState.tag || (document.querySelector('input[type="search"]')?.value || '')) {
+        sectionTitle.textContent = `Filtered Documents (${uiState.total})`;
+      } else {
+        sectionTitle.textContent = `Documents (${uiState.allTotal})`;
+      }
+    }
 
     const container = el('div', { class: 'pr-list-wrap' });
 
@@ -335,15 +498,34 @@ export const config = {
     stateSelect.style.padding = '6px 10px';
     stateSelect.style.fontSize = '12px';
 
+    const tagOptions = Array.from(uiState.knownTags).sort();
+    const tagSelect = el('select', {
+      'aria-label': 'Filter by tag',
+      onchange: e => {
+        uiState.tag = e.target.value;
+        uiState.offset = 0;
+        ui.refresh().catch(ui.error);
+      }
+    },
+      el('option', { value: '' }, 'Tags: All'),
+      ...tagOptions.map(t =>
+        el('option', { value: t, selected: uiState.tag === t }, t)
+      )
+    );
+    tagSelect.style.width = 'auto';
+    tagSelect.style.padding = '6px 10px';
+    tagSelect.style.fontSize = '12px';
+
     const searchInput = document.querySelector('input[type="search"]');
     const queryVal = searchInput?.value || '';
-    const hasFilters = Boolean(uiState.category || uiState.verificationState || queryVal);
+    const hasFilters = Boolean(uiState.category || uiState.verificationState || uiState.tag || queryVal);
     const clearBtn = hasFilters
       ? el('button', {
           type: 'button',
           onclick: () => {
             uiState.category = '';
             uiState.verificationState = '';
+            uiState.tag = '';
             uiState.offset = 0;
             if (searchInput) searchInput.value = '';
             ui.refresh().catch(ui.error);
@@ -355,7 +537,35 @@ export const config = {
       clearBtn.style.fontSize = '12px';
     }
 
-    const filterRow = el('div', { class: 'actions' }, catSelect, stateSelect, clearBtn);
+    const sortSelect = el('select', {
+      'aria-label': 'Sort documents',
+      onchange: e => {
+        uiState.sortBy = e.target.value;
+        ui.render?.() || ui.refresh().catch(ui.error);
+      }
+    },
+      el('option', { value: 'default', selected: uiState.sortBy === 'default' }, 'Sort: Default'),
+      el('option', { value: 'title', selected: uiState.sortBy === 'title' }, 'Sort: Title A–Z'),
+      el('option', { value: 'date_desc', selected: uiState.sortBy === 'date_desc' }, 'Sort: Newest')
+    );
+    sortSelect.style.width = 'auto';
+    sortSelect.style.padding = '6px 10px';
+    sortSelect.style.fontSize = '12px';
+
+    const layoutBtn = el('button', {
+      type: 'button',
+      onclick: () => {
+        uiState.listLayout = uiState.listLayout === 'grid' ? 'list' : 'grid';
+        ui.refresh().catch(ui.error);
+      }
+    }, uiState.listLayout === 'grid' ? 'View: Grid' : 'View: List');
+    layoutBtn.style.padding = '6px 10px';
+    layoutBtn.style.fontSize = '12px';
+
+    const filterRow = el('div', { class: 'row-top' },
+      el('div', { class: 'actions' }, catSelect, stateSelect, tagSelect, clearBtn),
+      el('div', { class: 'actions' }, sortSelect, layoutBtn)
+    );
     filterRow.style.padding = '0 22px 12px';
     filterRow.style.alignItems = 'center';
 
@@ -364,6 +574,7 @@ export const config = {
     const activeTags = [];
     if (uiState.category) activeTags.push(tag(`category:${uiState.category}`));
     if (uiState.verificationState) activeTags.push(tag(`state:${uiState.verificationState}`));
+    if (uiState.tag) activeTags.push(tag(`tag:${uiState.tag}`));
     if (queryVal) activeTags.push(tag(`query:${queryVal}`));
 
     const totalPages = Math.max(1, Math.ceil(uiState.total / uiState.limit));
@@ -398,53 +609,60 @@ export const config = {
     if (!shown.length) {
       container.append(el('div', { class: 'empty' }, el('h3', {}, 'No matching records'), el('p', {}, 'Try resetting filters or uploading a document.')));
     } else {
+      const sortedShown = [...shown];
+      if (uiState.sortBy === 'title') sortedShown.sort((a, b) => a.title.localeCompare(b.title));
+      else if (uiState.sortBy === 'date_desc') sortedShown.sort((a, b) => (b.updated_at || '').localeCompare(a.updated_at || ''));
+
       const grid = el('div', { class: 'pr-card-grid' });
       grid.style.display = 'grid';
-      grid.style.gridTemplateColumns = 'repeat(auto-fill, minmax(200px, 1fr))';
-      grid.style.gap = '14px';
+      grid.style.gridTemplateColumns = uiState.listLayout === 'list' ? '1fr' : 'repeat(auto-fill, minmax(185px, 1fr))';
+      grid.style.gap = uiState.listLayout === 'list' ? '8px' : '12px';
       grid.style.padding = '16px 22px';
-      for (const d of shown) {
+      for (const d of sortedShown) {
         const isFailed = d.processing_status === 'EXTRACTION_FAILED';
         const mimeShort = (d.mime_type || 'text/plain').split('/').pop().toUpperCase().replace('PLAIN', 'TXT');
         const repDate = d.source_reference?.represented_date || d.represented_date;
-        const dateLabel = repDate?.value ? repDate.value : time(d.updated_at);
+        const dateLabel = repDate?.value ? repDate.value : 'Undated';
+        const stateLabel = d.verification_state === 'USER_CONFIRMED' ? 'Confirmed' : d.verification_state === 'SUPERSEDED' ? 'Superseded' : 'Inferred';
+        const accent = CATEGORY_ACCENTS[d.category] || '#475569';
 
-        // Actual document thumbnail rendered from synthetic preview_text, or compact file-type fallback
+        // Rendered thumbnail for supported files (images, PDFs, TXT), or compact fallback
         let thumbBody;
-        if (d.preview_text && !isFailed) {
-          const excerpt = el('pre', {}, d.preview_text);
-          excerpt.style.margin = '0';
-          excerpt.style.fontSize = '9.5px';
-          excerpt.style.lineHeight = '1.35';
-          excerpt.style.color = '#3b4758';
-          excerpt.style.whiteSpace = 'pre-wrap';
-          excerpt.style.overflow = 'hidden';
-          excerpt.style.maxHeight = '106px';
-          excerpt.style.fontFamily = 'ui-monospace, SFMono-Regular, Menlo, monospace';
-          thumbBody = excerpt;
+        if (d.thumbnail_base64) {
+          const img = el('img', { src: base64ToBlobUrl(d.thumbnail_base64, d.mime_type), alt: d.title });
+          img.style.width = '100%';
+          img.style.height = '100%';
+          img.style.objectFit = 'cover';
+          img.style.display = 'block';
+          thumbBody = img;
+        } else if (d.preview_text && !isFailed) {
+          thumbBody = renderTextPageToBlobImg(d.title, d.preview_text, mimeShort, {
+            width: 380,
+            height: 480,
+            fontSize: 13,
+            lineHeight: 19,
+            maxLines: 18,
+            accent
+          });
         } else {
           const fallback = el('div', {},
             el('strong', {}, mimeShort),
             el('small', {}, isFailed ? 'Text unavailable' : 'No preview')
           );
           fallback.style.textAlign = 'center';
-          fallback.style.padding = '20px 8px';
+          fallback.style.padding = '36px 8px';
           fallback.style.color = '#6e7c91';
           thumbBody = fallback;
         }
 
-        const catBadge = tag(d.category);
-        catBadge.style.position = 'absolute';
-        catBadge.style.top = '6px';
-        catBadge.style.right = '6px';
-
-        const thumb = el('div', {}, catBadge, thumbBody);
+        const thumb = el('div', {}, thumbBody);
         thumb.style.position = 'relative';
-        thumb.style.background = d.preview_text && !isFailed ? '#ffffff' : '#f1f4f8';
+        thumb.style.background = '#f1f4f8';
         thumb.style.border = '1px solid #e2e7ef';
         thumb.style.borderRadius = '6px';
-        thumb.style.padding = '10px';
-        thumb.style.height = '132px';
+        thumb.style.height = uiState.listLayout === 'list' ? '64px' : '165px';
+        thumb.style.width = uiState.listLayout === 'list' ? '56px' : '100%';
+        thumb.style.flexShrink = '0';
         thumb.style.overflow = 'hidden';
 
         const titleEl = el('span', { class: 'record-title' }, d.title);
@@ -462,14 +680,51 @@ export const config = {
           class: 'pr-card-preview-btn',
           onclick: e => {
             e.stopPropagation();
+            uiState.previewTab = 'file';
             uiState.viewMode = 'detail';
             ui.select(d.id).catch(ui.error);
           }
         }, 'Preview');
-        openAction.style.width = '100%';
-        openAction.style.padding = '6px 10px';
-        openAction.style.fontSize = '12px';
-        openAction.style.borderRadius = '6px';
+        openAction.style.flex = '1';
+        openAction.style.padding = '5px 8px';
+        openAction.style.fontSize = '11px';
+
+        const textAction = el('button', {
+          type: 'button',
+          onclick: e => {
+            e.stopPropagation();
+            uiState.previewTab = 'text';
+            uiState.viewMode = 'detail';
+            ui.select(d.id).catch(ui.error);
+          }
+        }, 'Text');
+        textAction.style.padding = '5px 8px';
+        textAction.style.fontSize = '11px';
+
+        const downloadAction = el('button', {
+          type: 'button',
+          title: 'Download file',
+          onclick: async e => {
+            e.stopPropagation();
+            try {
+              const res = await ui.call('personal-records.get_document', { document_id: d.id });
+              const ver = res?.item?.selected_version;
+              if (!ver?.content_base64) {
+                ui.error(new Error('No downloadable file bytes for this document.'));
+                return;
+              }
+              const ext = (ver.mime_type || '').includes('pdf') ? 'pdf' : ((ver.mime_type || '').split('/')[1] || 'txt');
+              download(`${d.id}_v${res.item.current_version_number}.${ext}`, ver.mime_type || 'application/octet-stream', base64ToBytes(ver.content_base64));
+            } catch (err) {
+              ui.error(err);
+            }
+          }
+        }, 'Download');
+        downloadAction.style.padding = '5px 8px';
+        downloadAction.style.fontSize = '11px';
+
+        const cardActions = el('div', { class: 'actions' }, openAction, textAction, downloadAction);
+        cardActions.style.gap = '4px';
 
         const card = el('div', {
           class: 'record',
@@ -477,6 +732,7 @@ export const config = {
           role: 'button',
           tabindex: '0',
           onclick: () => {
+            uiState.previewTab = 'file';
             uiState.viewMode = 'detail';
             ui.select(d.id).catch(ui.error);
           }
@@ -485,18 +741,20 @@ export const config = {
           titleEl,
           metaRowCard,
           el('div', { class: 'tags' },
-            tag(d.verification_state),
-            isFailed ? tag('TEXT_UNAVAILABLE') : null
+            tag(d.category),
+            tag(stateLabel),
+            isFailed ? tag('Text unavailable') : null
           ),
-          openAction
+          cardActions
         );
         card.style.border = '1px solid var(--line)';
         card.style.boxShadow = 'none';
         card.style.borderRadius = '8px';
-        card.style.padding = '12px';
-        card.style.minHeight = '320px';
+        card.style.padding = '10px';
+        card.style.minHeight = uiState.listLayout === 'list' ? 'auto' : '305px';
         card.style.display = 'flex';
-        card.style.flexDirection = 'column';
+        card.style.flexDirection = uiState.listLayout === 'list' ? 'row' : 'column';
+        card.style.alignItems = uiState.listLayout === 'list' ? 'center' : 'stretch';
         card.style.justifyContent = 'space-between';
         card.style.gap = '8px';
         card.style.background = '#fff';
@@ -530,9 +788,7 @@ export const config = {
       ? allPending
       : allPending.filter(p => p.target_id === d.id);
     const repDate = d.source_reference?.represented_date;
-    const repLabel = repDate
-      ? (repDate.value ? `${repDate.value} (${repDate.precision}, ${repDate.provenance})` : `Unresolved (${repDate.provenance})`)
-      : '—';
+    const repLabel = repDate?.value ? repDate.value : 'Not stated in document';
 
     // Put "← Back to Documents" at the far right of .detail-actions with matching borderless styling
     const detailActions = document.querySelector('.detail-actions .actions');
@@ -652,21 +908,80 @@ export const config = {
     }
     leftCol.append(tabBar, tabBody);
 
-    // Right column (Paperless-ngx Document Preview pane — prominent white sheet)
-    const rightCol = el('div', { class: 'query-result pr-detail-preview' },
-      el('h3', {}, 'Document Preview & Passage Anchors'),
-      renderHighlightedText(ver.raw_text, claims, d.processing_status)
+    // Right column (File-first Paperless-ngx Document Preview pane — ~75% width, fits cleanly above the fold)
+    const mimeShort = (ver.mime_type || 'text/plain').split('/').pop().toUpperCase().replace('PLAIN', 'TXT');
+    const accent = CATEGORY_ACCENTS[d.category] || '#475569';
+    const previewTabs = el('div', { class: 'row-top' },
+      el('div', { class: 'actions' },
+        el('button', {
+          type: 'button',
+          class: uiState.previewTab === 'file' ? 'primary' : '',
+          onclick: () => { uiState.previewTab = 'file'; ui.select(d.id).catch(ui.error); }
+        }, 'File Preview'),
+        el('button', {
+          type: 'button',
+          class: uiState.previewTab === 'text' ? 'primary' : '',
+          onclick: () => { uiState.previewTab = 'text'; ui.select(d.id).catch(ui.error); }
+        }, 'Extracted Text & Passages'),
+        ver.content_base64
+          ? el('button', {
+              type: 'button',
+              onclick: () => {
+                const ext = mimeShort.toLowerCase();
+                download(`${d.id}_v${d.current_version_number}.${ext}`, ver.mime_type || 'application/octet-stream', base64ToBytes(ver.content_base64));
+              }
+            }, 'Download file')
+          : null
+      ),
+      tag(mimeShort)
+    );
+    previewTabs.style.marginBottom = '12px';
+    previewTabs.style.alignItems = 'center';
+
+    let fileBody;
+    if (uiState.previewTab === 'file') {
+      if (ver.mime_type?.startsWith('image/') && ver.content_base64) {
+        const img = el('img', { src: base64ToBlobUrl(ver.content_base64, ver.mime_type), alt: d.title });
+        img.style.width = '100%';
+        img.style.maxHeight = '620px';
+        img.style.objectFit = 'contain';
+        img.style.borderRadius = '4px';
+        fileBody = img;
+      } else if (ver.raw_text && d.processing_status !== 'EXTRACTION_FAILED') {
+        const pageImg = renderTextPageToBlobImg(d.title, ver.raw_text, mimeShort, {
+          width: 820,
+          height: 1040,
+          fontSize: 16,
+          lineHeight: 25,
+          maxLines: 34,
+          accent
+        });
+        pageImg.style.objectFit = 'contain';
+        pageImg.style.maxHeight = '610px';
+        pageImg.style.borderRadius = '3px';
+        pageImg.style.boxShadow = '0 6px 20px rgba(0, 0, 0, 0.25)';
+        const frame = el('div', {}, pageImg);
+        frame.style.background = '#525659';
+        frame.style.padding = '16px';
+        frame.style.borderRadius = '8px';
+        fileBody = frame;
+      } else {
+        fileBody = el('p', { class: 'muted' }, 'Text extraction unavailable for this file (original bytes preserved). Use Download file to inspect.');
+      }
+    } else {
+      fileBody = renderHighlightedText(ver.raw_text, claims, d.processing_status);
+    }
+
+    const rightCol = el('div', { class: 'pr-detail-preview' },
+      previewTabs,
+      fileBody
     );
     rightCol.style.margin = '0';
-    rightCol.style.minHeight = '560px';
-    rightCol.style.padding = '24px 28px';
-    rightCol.style.background = '#ffffff';
-    rightCol.style.border = '1px solid #d7dde6';
-    rightCol.style.boxShadow = '0 2px 8px rgba(15, 23, 42, 0.04)';
+    rightCol.style.padding = '0';
 
     const splitGrid = el('div', { class: 'pr-detail-split' }, leftCol, rightCol);
     splitGrid.style.display = 'grid';
-    splitGrid.style.gridTemplateColumns = 'minmax(300px, 380px) minmax(0, 1fr)';
+    splitGrid.style.gridTemplateColumns = 'minmax(260px, 320px) minmax(0, 1fr)';
     splitGrid.style.gap = '24px';
     splitGrid.style.alignItems = 'start';
 

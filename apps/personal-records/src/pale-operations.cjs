@@ -67,6 +67,7 @@ function handleTool(ctx, data, name, args) {
           updated_at: doc.updated_at,
           mime_type: latest?.mime_type || 'text/plain',
           preview_text: rawText ? rawText.slice(0, 280) : '',
+          thumbnail_base64: (latest?.mime_type?.startsWith('image/') && latest?.byte_size <= 131072) ? latest.content_base64 : null,
           represented_date: doc.source_reference?.represented_date || null
         };
       });
@@ -89,6 +90,7 @@ function handleTool(ctx, data, name, args) {
           sha256: ver.sha256,
           mime_type: ver.mime_type,
           byte_size: ver.byte_size,
+          content_base64: ver.content_base64,
           change_summary: ver.change_summary ?? null,
           extraction_revision: ver.extraction_revision,
           extraction_source: ver.extraction_source,

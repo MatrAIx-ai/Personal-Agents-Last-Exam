@@ -3,7 +3,31 @@
 const fs = require('node:fs');
 const path = require('node:path');
 const crypto = require('node:crypto');
+const zlib = require('node:zlib');
 const assert = require('node:assert/strict');
+
+function buildSyntheticFlatePdf(text) {
+  const lines = String(text || '').split(/\r?\n/).slice(0, 28);
+  const ops = ['BT', '/F1 11 Tf', '54 740 Td', '15 TL'];
+  for (const line of lines) {
+    const escaped = line.replace(/\\/g, '\\\\').replace(/\(/g, '\\(').replace(/\)/g, '\\)');
+    ops.push(`(${escaped}) Tj T*`);
+  }
+  ops.push('ET');
+  const compressed = zlib.deflateSync(Buffer.from(ops.join('\n'), 'latin1'));
+  const obj1 = '1 0 obj\n<< /Type /Catalog /Pages 2 0 R >>\nendobj\n';
+  const obj2 = '2 0 obj\n<< /Type /Pages /Kids [3 0 R] /Count 1 >>\nendobj\n';
+  const obj3 = '3 0 obj\n<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Contents 4 0 R /Resources << /Font << /F1 5 0 R >> >> >>\nendobj\n';
+  const obj4Head = `4 0 obj\n<< /Filter /FlateDecode /Length ${compressed.length} >>\nstream\n`;
+  const obj4Tail = '\nendstream\nendobj\n';
+  const obj5 = '5 0 obj\n<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>\nendobj\n';
+  const trailer = 'trailer\n<< /Root 1 0 R /Size 6 >>\n%%EOF\n';
+  return Buffer.concat([
+    Buffer.from('%PDF-1.4\n' + obj1 + obj2 + obj3 + obj4Head, 'latin1'),
+    compressed,
+    Buffer.from(obj4Tail + obj5 + trailer, 'latin1')
+  ]);
+}
 
 const SESSION_CUTOFF_DAY = '2026-11-17';
 const SESSION_CUTOFF_MONTH = '2026-11';
@@ -70,7 +94,9 @@ function convertFixtureToPaleSeed(sourcePath, { accountId = 'records-maya', owne
   for (const [idx, item] of (raw.documents || []).entries()) {
     const id = item.fixture_id || `doc_${idx + 1}`;
     const text = item.content_text || '';
-    const buf = Buffer.from(text, 'utf8');
+    const isPdf = item.mime_type === 'application/pdf' || id === 'doc_tax_w2_2025' || id === 'doc_tax_1040_2025';
+    const mimeType = isPdf ? 'application/pdf' : (item.mime_type || 'text/plain');
+    const buf = isPdf ? buildSyntheticFlatePdf(text) : Buffer.from(text, 'utf8');
     const sha256 = crypto.createHash('sha256').update(buf).digest('hex');
     const rep = parseRepresentedDate(text);
 
@@ -143,12 +169,12 @@ function convertFixtureToPaleSeed(sourcePath, { accountId = 'records-maya', owne
         {
           version_number: 1,
           sha256,
-          mime_type: item.mime_type || 'text/plain',
+          mime_type: mimeType,
           byte_size: buf.length,
           content_base64: buf.toString('base64'),
           change_summary: null,
           extraction_revision: 'ext_rev_01',
-          extraction_source: 'UTF8_TEXT',
+          extraction_source: isPdf ? 'PDF_LOCAL_TEXT' : 'UTF8_TEXT',
           raw_text: text,
           extracted_fields: item.expected_fields || {},
           created_at: availableAt
