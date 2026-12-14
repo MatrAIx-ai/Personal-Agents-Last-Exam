@@ -2,7 +2,7 @@
 
 These are the business pages of Alderbrook Mutual for one policyholder (the account holder of the run). They are plain HTML, CSS and JavaScript modules with no build step. The public Web Host (`runtime/web/server.cjs`) serves them and connects them to the App's Agent tools. Nothing is stored in the browser: every page reads the App run again, and every change is an Agent tool call.
 
-The workflow follows Progressive's online claims center, as in the approved plan: a claims list with a claim summary, a Report a Claim form, and a page to share photos and files for a request. The page layout was measured against the GEICO account and claims portal pages (see `evidence/README.md`). Alderbrook keeps its own name, colours, icons, drawings and synthetic data, and it copies no branding or pictures.
+The workflow follows Progressive's online claims center, as in the approved plan: a claims list with a claim summary, a Report a Claim form, and a page to share photos and files for a request. No Progressive page in these states is available. GEICO account and claims portal pages in their empty state (no claim) are compared in writing only, with no layout score; they are not Progressive pages and not claim detail (see `evidence/README.md`). Alderbrook keeps its own name, colours, icons, drawings and synthetic data, and it copies no branding or pictures.
 
 ## Start
 
@@ -25,10 +25,10 @@ The launcher loads one account of `data/evaluation/` with `env.load_seed`. `--as
 | --- | --- | --- |
 | `/policies` | Account overview: a greeting band, one card per policy in force (policy period, status, vehicles or address with their drawings, deductibles, rental benefit or limit, open claims) and the earlier terms | `preferences.get`, `policies.list`, `claims.list` |
 | `/policies/:policy_id` | One policy term: tabs for the terms of the same policy number, the coverages with deductibles and limits, the rental benefit, one drawing per vehicle or the building of the address, the drivers and the claims of the term | `policies.list`, `claims.list` |
-| `/claims` | Claims: start a new auto or renters claim, Share photos and files (opens the request that waits for an answer, or says that none waits), and "Your claims" with a Show filter (all, open, closed, withdrawn) | `claims.list`, `claims.get` |
+| `/claims` | Claims: start a new auto or renters claim, Share photos and files (opens the request that waits for an answer, or says that none waits), and "Your claims" (each row: the claim number and status, then the next step of an open claim) with a Show filter (all, open, closed, withdrawn) | `claims.list`, `claims.get` |
 | `/claims/new` | Report a claim, first page: what to expect, what to have ready, then Start claim | none |
 | `/claims/new/loss` | Report a claim form: policy, what happened (coverage), the car or home, loss day and time, description, estimated damage, police report number and driver. Check coverage shows the deductible, the limit, the last day to file, the expected payment and every problem, and saves nothing. File claim files it and opens the new claim | `claims.list`, `coverage.check`, `claims.file` |
-| `/claims/:claim_id` | Claim summary: state, progress tracker, information requests with due times, the decision on each repair line, disputes, offers and rental (read only), evidence items, the money summary, the loss details and the claim history | `claims.get` |
+| `/claims/:claim_id` | Claim summary: a status bar with the state and the next step, progress tracker, information requests with due times, the decision on each repair line, disputes, offers and rental (read only), evidence items, the money summary, the loss details and the claim history | `claims.get` |
 | `/claims/:claim_id/edit` | Edit details dialog over the claim page: what happened, police report number, driver | `claims.get`, `claims.update` |
 | `/claims/:claim_id/requests/:request_id` | Share information and evidence: add evidence items (dialog), answer each question and attach items, Send answers | `claims.get`, `claims.add_evidence`, `requests.respond` |
 | `/claims/:claim_id/payments` | Payments of one claim: what was paid, still due, the deductible, and one row per payment | `claims.get`, `payments.list` |

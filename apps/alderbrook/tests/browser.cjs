@@ -62,7 +62,7 @@ async function open(browser, {profile = 'sandbox', viewport, label, account, asO
   t.text = async (locator = page.locator('main')) => (await locator.innerText()).replace(/\s+/g, ' ');
   t.close = async () => { await context.close(); await agent.close(); await infra.close(); await host.close(); fs.rmSync(stateDir, {recursive: true, force: true}); };
   const shotNo = {}, seen = {};
-  t.shot = async (folder, name, focus) => {
+  t.shot = async (folder, name, focus, fullPage = false) => {
     const words = (await page.locator('body').innerText()).replace(/\s+/g, ' '), bad = words.match(/\b(undefined|null|NaN)\b/);
     check('the ' + folder + ' ' + name + ' state shows no null, undefined or NaN', !bad, bad && bad[0]);
     const badAttr = await attrLeak(page);
@@ -72,7 +72,7 @@ async function open(browser, {profile = 'sandbox', viewport, label, account, asO
     const dir = path.join(args.evidence, t.mobile ? 'mobile' : 'desktop', folder);
     fs.mkdirSync(dir, {recursive: true});
     shotNo[folder] = (shotNo[folder] || 0) + 1;
-    const buffer = await page.screenshot({path: path.join(dir, String(shotNo[folder]).padStart(2, '0') + '-' + name + '.jpg'), type: 'jpeg', quality: 72});
+    const buffer = await page.screenshot({path: path.join(dir, String(shotNo[folder]).padStart(2, '0') + '-' + name + '.jpg'), type: 'jpeg', quality: 72, fullPage});
     const key = crypto.createHash('sha256').update(buffer).digest('hex');
     seen[folder] = seen[folder] || new Map();
     check('the ' + folder + ' ' + name + ' picture differs from the other pictures of its sequence', !seen[folder].has(key), seen[folder].get(key));
@@ -578,6 +578,62 @@ async function mobileMenu(t) {
   check('a menu link opens its page', t.page.url().endsWith('/claims'));
 }
 
+// One populated account in a fresh run: Check, File, reload, then the insurer's request (an Infra event) is answered on the same claim.
+async function walkthrough(browser, viewport) {
+  const label = viewport.width < 600 ? 'mobile' : 'desktop';
+  const t = await open(browser, {viewport, label: 'walk-' + label});
+  try {
+    current = label + ' W9 walkthrough: ';
+    const folder = '9-walkthrough';
+    await t.go('/claims');
+    const before = (await t.get('claims.list')).items.length;
+    check('the account starts with its claims', before === 4 && await t.page.locator('li[data-claim]').count() === before);
+    await t.shot(folder, 'start-populated-list');
+    await t.go('/claims/new/loss?kind=auto');
+    await fillLoss(t, {coverage: 'collision', subject: ROGUE, on: '2026-04-07', at: '17:30', amount: '2,600', text: 'Another car backed into the front of the car in the Elmwood Avenue lot. The bumper and the left headlight are broken.'});
+    const panel = await runCheck(t);
+    check('Check shows the result and saves nothing', panel.includes('Covered.') && (await t.get('claims.list')).items.length === before);
+    await t.shot(folder, 'check-covered', t.page.locator('.check-panel'));
+    await button(t, 'File claim').click(); await t.page.waitForURL(/\/claims\/clm-/); await t.settled();
+    const id = decodeURIComponent(t.page.url().split('/').pop()), number = id.replace('clm-', '');
+    const status = async () => t.text(t.page.locator('.status-bar'));
+    check('File shows the new claim number and the status Open', (await t.text()).includes('Claim filed. Your claim number is ' + number) && (await status()).includes('Open'));
+    await t.shot(folder, 'filed-claim-number', t.page.locator('main .notice-success'));
+    await t.page.reload(); await t.settled();
+    check('reload shows the same claim number and status', (await t.text(t.page.locator('.claim-head'))).includes('Claim ' + number) && (await status()).includes('Open') && (await status()).includes('Wait for the estimate'));
+    await t.shot(folder, 'filed-after-reload', t.page.locator('.status-bar'));
+    const now = (await t.get('policies.list')).now, due = '2026-04-15T17:00:00-04:00';
+    const sent = await t.infra.call('env.apply_event', {expected_version: await t.version(), event: {event_id: 'ev-walk-' + label, at: now, operation: 'alderbrook.request.issued',
+      payload: {info_request_id: 'req-walk-' + label, claim_id: id, asks: [{key: 'photos', text: 'Photos of the damage from four sides.'}, {key: 'driver', text: 'Who was driving, and is that person listed on the policy?'}], due_at: due, issued_by: 'Adjuster K. Adeyemi'}}});
+    check('the insurer request event is applied in the Infra process', sent.status === 'ok' || sent.version !== undefined, sent);
+    const rid = (await t.get('claims.get', {id})).claim.requests[0]?.id;
+    await t.page.reload(); await t.settled();
+    check('the claim page shows the new request, the same number and status, and the next step', !!rid && (await t.text(t.page.locator('.claim-head'))).includes('Claim ' + number) && (await status()).includes('Open')
+      && (await status()).includes('Answer 2 questions by Apr 15, 2026') && await t.page.locator(`[data-request="${rid}"]`).count() === 1);
+    await t.shot(folder, 'request-arrived', null, true);
+    await t.page.getByRole('link', {name: 'Answer this request'}).click(); await t.settled();
+    check('Answer this request opens the request of this claim', t.page.url().endsWith(`/claims/${id}/requests/${rid}`) && (await t.text()).includes(number));
+    await t.shot(folder, 'request-open');
+    await t.page.getByLabel('Your answer to: Photos of the damage from four sides.').fill('I will send the photos from the repair shop.');
+    await t.page.getByLabel('Your answer to: Who was driving, and is that person listed on the policy?').fill('Tess Abernathy was driving. She is listed on the policy.');
+    await button(t, 'Send answers').click(); await t.settled();
+    check('Send answers marks the request answered', (await t.text(t.page.locator('.request-banner'))).includes('Answered'));
+    await t.shot(folder, 'request-answered', t.page.locator('.request-banner'));
+    await t.go('/claims/' + id); await t.page.reload(); await t.settled();
+    const c = (await t.get('claims.get', {id})).claim, r = c.requests.find(x => x.id === rid);
+    check('after reload the claim keeps its number and status, the request reads Answered, and no Answer button is left', (await t.text(t.page.locator('.claim-head'))).includes('Claim ' + number) && (await status()).includes('Open')
+      && (await t.text(t.page.locator('#requests'))).includes('Answered') && await t.page.getByRole('link', {name: 'Answer this request'}).count() === 0);
+    check('claims.get reads the same: open, the request answered with both answers', c.state === 'open' && r.state === 'answered' && r.asks.every(a => a.answer && a.answer.text));
+    await t.shot(folder, 'claim-after-reload-answered', null, true);
+    await t.go('/claims');
+    check('the claims list shows the claim as open with no answer waiting', (await t.text(t.page.locator(`li[data-claim="${id}"]`))).includes('Open') && await t.page.locator('#waiting a[href*="' + id + '"]').count() === 0);
+    await t.shot(folder, 'list-after', t.page.locator(`li[data-claim="${id}"]`));
+    t.saveJson(folder, 'mcp-readback-' + id, {tools: ['alderbrook.claims.get'], claim: {id: c.id, number, state: c.state, coverage: c.coverage, subject_id: c.subject_id, loss_at: c.loss_at, filed_at: c.filed_at}, request: r});
+    current = label + ' W9 walkthrough ';
+    check('no browser errors', t.errors.length === 0, t.errors);
+  } finally { await t.close(); }
+}
+
 async function emptyRun(browser) {
   current = 'empty account: ';
   const t = await open(browser, {viewport: DESKTOP, label: 'empty', asOf: '2025-03-01T10:00:00-05:00'});
@@ -690,6 +746,7 @@ async function datasetSweep(browser) {
         check('no unexpected browser errors', t.errors.length === 0, t.errors);
       } finally { await t.close(); }
     }
+    for (const viewport of [DESKTOP, MOBILE]) await walkthrough(browser, viewport);
     await emptyRun(browser);
     await scenarioRun(browser);
     report.dataset = await datasetSweep(browser);

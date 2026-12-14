@@ -31,8 +31,10 @@ node apps/alderbrook/tests/browser.cjs                      # browser test; need
 
 - Core workflows: the claims list and claim status, filing a claim (Check coverage, then File claim), and answering an information request (evidence items and answers). Read-only pages: policies, the payments of a claim and notifications.
 - Disputes, the payee, offers, rentals, estimates, withdrawal and preferences stay MCP-only. Evidence items have no file, so the page has no photo upload.
-- Pages, routes and the tools each page calls: [`gui/README.md`](gui/README.md). Screenshots, the ordered sequences, the layout comparison and the browser test report: [`evidence/README.md`](evidence/README.md).
+- Pages, routes and the tools each page calls: [`gui/README.md`](gui/README.md). Screenshots, the ordered sequences, the written reference comparison and the browser test report: [`evidence/README.md`](evidence/README.md).
 - `tests/browser.cjs` prints `SKIP` and exits with code 77 when Playwright or a browser is missing.
+- Reference: no Progressive page in these states is available. GEICO empty-state pages (the author's own account, no claim) are compared in writing only, with no layout score. They are not Progressive pages and not claim detail.
+- Revision of 14 December 2026: on a narrow screen, each claims list row and the claim page now lead with the claim number, the status and the next step. A walkthrough on a populated claim (Check, File, reload, then open the request and respond) runs in the browser test at both screen sizes.
 
 ## Workflows and operations
 
@@ -147,7 +149,7 @@ src/                         Rules, views, operations, events, notification text
 schemas/                     Seed, state and event rules, Mail's wire schema and copied public contracts
 contribution/                Capabilities, the publish declaration, the GUI declaration (gui.json), empty media catalog and provenance
 gui/                         Policyholder web pages: plain HTML, CSS and JavaScript modules, no build step
-evidence/                    GUI screenshots, sequences, browser test report and layout comparison
+evidence/                    GUI screenshots, sequences, browser test report and written reference comparison
 infra/                       Infra-run Mail sender and an example Router grant
 fixtures/                    Initial records, account bindings, policy and clock
 data/evaluation/             Synthetic evaluation seeds, bindings, manifest and coverage report

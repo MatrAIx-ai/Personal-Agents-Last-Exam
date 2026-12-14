@@ -219,7 +219,7 @@
     "A Mail commit whose acknowledgement is lost. The Mail script shows a receiver that does not answer, and a receiver that refuses.",
     "Remote deployment, OAuth, HTTPS or production credentials. All checks use local stdio MCP.",
     "The official CI result. On a pull request from a fork the workflow run waits for a maintainer.",
-    "Acceptance of GEICO as the measured layout reference instead of Progressive. The maintainer is asked in the pull request."
+    "A Progressive reference page in these states. None is available; the GEICO empty-state pages are only a qualitative substitute, not Progressive pages and not claim detail."
   ],
   "remaining": [
     "Human review of realism: the claim rules, the amounts, the adjuster wording and the notification wording.",
@@ -248,41 +248,10 @@
       "dataset_sweep_accounts": 36
     },
     "layout": {
-      "reference": "GEICO, measured live in the author's signed-in session on 2026-12-03, blurred or masked pictures",
-      "desktop": {
-        "viewport": "1048x1739",
-        "report": "apps/alderbrook/evidence/layout/report/index.html",
-        "pairs_scored": 4,
-        "average": 0.53,
-        "result": "pass",
-        "pairs": {
-          "claims": 0.17,
-          "report-claim": 0.5,
-          "policy": 0.69,
-          "home": 0.73
-        },
-        "not_applicable": {
-          "claim, request, payments, report form": "No GEICO claim; a real claim cannot be filed for a capture",
-          "notifications": "Not captured; read-only page outside the core workflows"
-        },
-        "claims_state": "Alderbrook account as of 2025-03-01 with no claim, as GEICO's empty list"
-      },
-      "mobile": {
-        "viewport": "440x956 (narrowest Chrome window)",
-        "report": "apps/alderbrook/evidence/layout/mobile/report/index.html",
-        "pairs_scored": 3,
-        "average": 0.43,
-        "result": "fail",
-        "pairs": {
-          "claims": 0.0,
-          "report-claim": 0.96,
-          "home": 0.33
-        },
-        "not_applicable": {
-          "policy": "Leaving the claims portal opened a Leave site dialog; no capture"
-        },
-        "why": "The empty Alderbrook claims page has no content column and no three-row list; the overview greeting band does not count as a top bar. No element was shaped to raise a score."
-      }
+      "scored": false,
+      "reason": "No Progressive page in these states is available (it needs a Progressive policy). Every reference pair is N/A for layout scoring.",
+      "written_comparison": "apps/alderbrook/evidence/reference/README.md",
+      "substitute_pictures": "GEICO empty-state pages from the author's own account, blurred; not Progressive pages, not claim detail; not scored"
     },
     "checks_after_change": {
       "business": "80 of 80",
@@ -295,6 +264,33 @@
       "dev_checks": "passed",
       "git_diff_check": "clean",
       "test_web_browser": "not run: Playwright's own Chromium is not installed; the App test used installed Chrome"
+    },
+    "revision_2026_12_14": {
+      "reason": "Maintainer review of 03449a1",
+      "base_commit": "03449a1 (working tree on top)",
+      "package_sha256": "a3e8fd3617a4a3c20d2122d2b7714a5ba7221214e8321e47b7d2ea77e016a264",
+      "public_verifier": {
+        "checks": 43,
+        "passed": 43
+      },
+      "browser_test": {
+        "with_evidence": {
+          "checks": 1681,
+          "passed": 1681
+        },
+        "without_evidence": {
+          "checks": 1582,
+          "passed": 1582
+        }
+      },
+      "walkthrough": "apps/alderbrook/evidence/gui/{desktop,mobile}/9-walkthrough",
+      "checks_after_change": {
+        "business": "80 of 80",
+        "mcp_integration": "124 of 124",
+        "mail_integration": "47 of 47",
+        "evaluation_integration": "182 of 182"
+      },
+      "narrow_evidence": "apps/alderbrook/evidence/gui/mobile/narrow-revision (before and after pictures, overflow check)"
     }
   }
 }

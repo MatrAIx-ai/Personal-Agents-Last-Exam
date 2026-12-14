@@ -6,13 +6,13 @@ This is the GUI evidence index that [`docs/submission-evidence.md`](../../../doc
 
 | Item | Value |
 | --- | --- |
-| App | Alderbrook 1.0.0, Core API 1.2.0, commit `dd7b3eb`, on top of `8832a83` (local merge of `origin/main`) |
+| App | Alderbrook 1.0.0, Core API 1.2.0, working tree on top of commit `03449a1` (revision of 14 December 2026; first GUI commit `dd7b3eb`, on top of the local merge `8832a83`) |
 | Host | Public Web Host `runtime/web/server.cjs` (runtime 1.6.0), started by `examples/web.cjs` from a prepared copy of the package |
 | Browser | Google Chrome 158.0.8127.108 (headless) through Playwright 1.56.1, the repository's pinned version |
-| Viewports | Desktop 1440 x 900 and mobile 390 x 844, both through the three core workflows and the read-only pages. The layout comparison uses 1048 x 1739, the viewport of the GEICO captures |
-| Run and account | A fresh `sandbox` run per viewport with the evaluation account `alderbrook-abernathy` (synthetic) loaded as of `2026-04-08T10:00:00-04:00` with `dev/select-evaluation-seed.cjs`: 4 policy terms, 4 claims, claim 0004 open with request `req-0004` waiting. A separate run for the error states, the same account as of `2025-03-01T10:00:00-05:00` (no claim yet) for the empty states, a `scenario` run for the read-only checks, and one run for each of the 36 evaluation accounts at the seed clock. Browser time zone Asia/Tokyo, to show that the pages use the account's time zone |
-| Date | 3 December 2026 |
-| Test | `tests/browser.cjs`: **1603 of 1603 checks passed** ([report](reports/browser.json)), no unexpected browser error |
+| Viewports | Desktop 1440 x 900 and mobile 390 x 844, both through the three core workflows and the read-only pages. |
+| Run and account | A fresh `sandbox` run per viewport with the evaluation account `alderbrook-abernathy` (synthetic) loaded as of `2026-04-08T10:00:00-04:00` with `dev/select-evaluation-seed.cjs`: 4 policy terms, 4 claims, claim 0004 open with request `req-0004` waiting. A separate run for the error states, the same account as of `2025-03-01T10:00:00-05:00` (no claim yet) for the empty states, a `scenario` run for the read-only checks, one fresh run per viewport for the walkthrough (sequence 9), and one run for each of the 36 evaluation accounts at the seed clock. Browser time zone Asia/Tokyo, to show that the pages use the account's time zone |
+| Date | 3 December 2026; screenshots and the browser report made again on 14 December 2026 |
+| Test | `tests/browser.cjs`: **1681 of 1681 checks passed** (14 December 2026, Node 26.14.0) ([report](reports/browser.json)), no unexpected browser error |
 
 Reproduce from the repository root (after `npm ci`; a Chromium from `npx playwright install chromium`, or `ALDERBROOK_BROWSER_CHANNEL=chrome` for an installed Chrome):
 
@@ -26,21 +26,16 @@ The MCP readback in each sequence is a separate Agent MCP connection to the same
 
 ## Reference screenshots
 
-**Progressive is the workflow reference** of the approved plan and of the posted scope (online claims center: report a claim, claim summary, share photos and files). Its claims center needs a signed-in Progressive policy, which the author does not have. **GEICO is the measured reference**: the author holds a GEICO auto policy, and GEICO's signed-in account and claims portal were measured live on 3 December 2026 in Chrome at 1048 x 1739 and in a narrow window at 440 x 956. The maintainer is asked in the pull request to accept GEICO for the measured screens. Details, masking and the pairs are in [`layout/README.md`](layout/README.md); the masked pictures are in the [desktop report](layout/report/index.html) and the [narrow-window report](layout/mobile/report/index.html). The raw captures stay outside this repository. Alderbrook copies no GEICO or Progressive logo, colour, picture or text.
+**Progressive is the workflow reference** of the approved plan and of the posted scope (online claims center: report a claim, claim summary, share photos and files). Its claims center needs a signed-in Progressive policy, which the author does not have, so no Progressive page in any of these states is available. No Progressive page was captured or measured.
 
-| GEICO page (blurred or masked) | Matching Alderbrook page | Workflow |
-| --- | --- | --- |
-| Claims portal home: start a new claim, "Your claims" (empty: the author has no claim) | `/claims` on the account before its first claim (also empty) | 1 claims list, 2 start |
-| Report a claim, first page, nothing entered | `/claims/new` | 2 file a claim |
-| View policy: term tabs, banner, details, vehicles, drivers | `/policies/:policy_id` | Policies page |
-| Account dashboard: greeting band, policy card | `/policies` | Policies page |
+**No layout pair is scored.** Every reference pair is N/A for layout scoring, because no Progressive page in these states is available. The comparison is written only: [`reference/README.md`](reference/README.md) puts the GEICO pages from the author's own account beside the matching Alderbrook pages and says what each shows. Those GEICO pages are empty-state pages (the author has no GEICO claim). They are a substitute for reading page structure, not a reference: they are not Progressive pages, and none is a claim detail page. The raw captures stay outside this repository. Alderbrook copies no GEICO or Progressive logo, colour, picture or text.
 
-**Not measured (N/A), with the reason for each:**
+**Pages with no picture at all**, with the reason. Their comparison is the text of the Progressive help pages below:
 
 - Claim summary with requests and decisions (`/claims/:claim_id`), answer a request (`/claims/:claim_id/requests/:request_id`) and the payments of a claim (`/claims/:claim_id/payments`): the author has no GEICO claim, and a real claim cannot be filed only to capture a page.
 - The report form after the first page (`/claims/new/loss`): GEICO's next step asks for a real loss.
 - Notifications (`/notifications`): read-only page outside the core workflows; not captured.
-- **Narrow-window pairs:** GEICO was captured at 440 x 956, the narrowest Chrome window, not at 390 x 844. The policy page has no narrow-window capture: leaving the claims portal opened a "Leave site?" browser dialog and the capture stopped. The Alderbrook screenshots at 390 x 844 are below.
+- **Narrow window:** the GEICO pictures were taken at 440 x 956, the narrowest Chrome window, not at 390 x 844, and there is no narrow GEICO policy picture. The narrow evidence is the Alderbrook screenshots at 390 x 844 and the narrow-screen revision below.
 
 **Progressive help pages named in the scope (qualitative, not scored).** Read on 3 December 2026. Neither page shows a screenshot of the claims center any more (the scope expected older screenshots there); the only images are logos and menu icons. So the comparison is with the steps the pages describe. No content of these pages is in this repository.
 
@@ -50,24 +45,9 @@ The MCP readback in each sequence is a separate Agent MCP connection to the same
 | Same page, "Track your claim online" | `/claims/:claim_id`, `/claims/:claim_id/payments` | Claim status, coverages and limits, the repair estimate, repair or total-loss status, payments | No rep messaging or contacts; Alderbrook shows the written decision on each line and the claim history |
 | [Guided Photo](https://www.progressive.com/claims/faq/guided-photo/), "How to access Progressive's Guided Photo", steps 1 and 2 | `/claims/:claim_id/requests/:request_id` | Open the claim, choose to provide photos and files, add notes, share existing photos, police reports or the other driver's insurance information | No file upload: an evidence item is a record with a kind, a date and a description (scope: intended difference) |
 
-## Layout comparison
+## Intentional differences
 
-[Desktop report](layout/report/index.html) and [narrow-window report](layout/mobile/report/index.html) (open from a checkout), [desktop scores](layout/layout-compare.txt), [narrow-window scores](layout/mobile/layout-compare.txt), [setup and commands](layout/README.md).
-
-- Desktop 1048 x 1739: **4 of 4 pairs scored, average 0.53, pass.**
-- Narrow window 440 x 956: **3 of 3 pairs scored, average 0.43, fail.** The claims pair (0.00) and the overview (0.33) explain the fail; see the rows below. No element was added or shaped to raise a score. No narrow-window policy capture.
-
-| Pair | Alderbrook | GEICO | Desktop | Narrow window | Intentional differences |
-| --- | --- | --- | --- | --- | --- |
-| Claims | `/claims` on the account as of Mar 1, 2025 (no claim, like GEICO) | Claims portal home, "Your claims" empty | 0.17 | 0.00 | Both lists are empty. GEICO has three start choices (claim, glass, roadside) and enough text for a content column; Alderbrook has two start choices (auto, renters; glass and roadside are outside the App) and too little text on an empty account, so the tool finds neither a list nor a content column. At 440 px the tool also finds no top bar on GEICO's page |
-| Report a claim, first page | `/claims/new` | Start a new claim | 0.50 | 0.96 | Desktop list rows 0%: GEICO has three invisible full-width blocks 663 px tall; Alderbrook adds none. Alderbrook adds a "Have these ready" list (the questions of the form, as in Progressive's step 2) |
-| Policy | `/policies/pol-auto-2507` | View policy | 0.69 | N/A | One drawn picture per vehicle beside its details (GEICO shows none). Coverages are listed as rows because the App has deductibles, limits and a rental benefit; no billing or documents |
-| Policies overview | `/policies` | Account dashboard | 0.73 | 0.33 | No billing or renewal box: the App has no premiums or bills. Narrow window: GEICO's greeting band counts as part of its top bar and Alderbrook's taller band with its drawing does not; the measure also finds a grid of policy cards and drawings that GEICO's dashboard does not have. Not restyled for the score |
-| Claim summary, answer a request, payments, report form, notifications | `/claims/:id`, `/claims/:id/requests/:id`, `/claims/:id/payments`, `/claims/new/loss`, `/notifications` | none captured | N/A | N/A | See above |
-
-Other intentional differences:
-
-- **Theme.** GEICO's account pages were dark because of the author's system setting; Alderbrook keeps its own light theme. Colours are not scored.
+- **Theme.** GEICO's account pages were dark because of the author's system setting; Alderbrook keeps its own light theme.
 - **Edit details is a dialog** over the claim page, with its own address (`/claims/:claim_id/edit`) so a reload keeps it open. Back after a save does not open it again.
 - **Add an evidence item is a dialog** on the request page, where a real portal opens a file picker. There is no file (scope).
 - **Claim numbers** are shown as the number part of the claim ID (claim 0004); no other ID is shown.
@@ -83,9 +63,9 @@ Screenshots: [desktop](gui/desktop/1-claims-and-status/), [mobile](gui/mobile/1-
 
 | Step | Screenshot | Control and action | Expected and observed |
 | --- | --- | --- | --- |
-| Start | `01-start-claims-list` | Open `/claims` | "Waiting for your answer" with one row for the open request (Share photos and files for claim 0004, due Apr 18, 2026, 12:00 AM), two start choices (auto, renters) and one row per claim of `claims.list`, newest first: claim 0004 Collision Open, 0003 and 0001 Comprehensive Closed: Paid, 0002 Personal property Closed: Paid; 0002 and 0001 show their flags |
+| Start | `01-start-claims-list` | Open `/claims` | "Waiting for your answer" with one row for the open request (Share photos and files for claim 0004, due Apr 18, 2026, 12:00 AM), two start choices (auto, renters) and one row per claim of `claims.list`, newest first, each row led by its claim number and status: claim 0004 Collision Open (next step: answer 2 questions by Apr 18, 2026, 12:00 AM), 0003 and 0001 Comprehensive Closed: Paid, 0002 Personal property Closed: Paid; 0002 and 0001 show their flags |
 | Filter | `02-filtered-open` | Show: Open | The address reads `/claims?state=open`; one row, claim 0004, as `claims.list` with `state: open` |
-| Status | `03-open-claim-status` | Claim 0004 | State Open; tracker Reported Apr 5, 2026, Information "Waiting for you"; the request of Adjuster K. Adeyemi with 2 questions, answer by Apr 18, 2026, 12:00 AM; the rental at $37.54 a day; 2 evidence items |
+| Status | `03-open-claim-status` | Claim 0004 | Status bar: Open, next step "Answer 2 questions by Apr 18, 2026, 12:00 AM"; tracker Reported Apr 5, 2026, Information "Waiting for you"; the request of Adjuster K. Adeyemi with 2 questions, answer by Apr 18, 2026, 12:00 AM; the rental at $37.54 a day; 2 evidence items |
 | Decisions | `04-closed-claim-decisions` | Show: Closed, then claim 0002 | Closed: Paid; each repair line with its decision (Denied with the reason, Approved in part); the dispute "Decision changed" by Claims supervisor P. Ferrante; the money summary of `claims.get` (approved $669.43, deductible $500.00, owes $169.43, paid $169.43, still due $0.00, not approved $834.65) |
 | Reload | `05-closed-claim-after-reload` | Reload | The same page text (the test compares it); the picture shows the money summary |
 | MCP | `mcp-readback.json` | `alderbrook.claims.list`, `alderbrook.claims.get` | The same open claims, request, rental, summary, flags and line decisions |
@@ -157,6 +137,32 @@ Screenshots: [errors](gui/desktop/6-errors/), [empty](gui/desktop/7-empty/), [vi
 | `not_found` | `11-claim-not-found` | Unknown claim, request, policy, payments page and route, an unknown filter | "Claim not found", "Request not found", "Policy not found", "Page not found", "That filter is not known" |
 | Empty | `7-empty/01-claims-empty`, `02-notifications-empty` | The account as of Mar 1, 2025 (policies, no claim) | "You have no claims. When you report one, it shows here." and "No notifications yet." A new claim with no requests or payments: sequence 2, step 7 |
 | View-only account | `8-read-only/01-claims`, `02-open-claim`, `03-request` | `--profile scenario` | The banner "This account is view only"; the start choices and the waiting request are shown turned off with the reason; no Start claim, File, Edit details, Answer, Add an evidence item or Send answers; a direct write is refused by the Host with 403 and nothing changes |
+
+### 9. Walkthrough on a populated claim (added 14 December 2026)
+
+Screenshots: [desktop](gui/desktop/9-walkthrough/), [mobile](gui/mobile/9-walkthrough/). A fresh `sandbox` run per viewport with the default account (4 claims). Steps `05` and `08` are full-page pictures, so the claim number, the status bar and the request show in one picture.
+
+| Step | Screenshot | Control and action | Expected and observed |
+| --- | --- | --- | --- |
+| Start | `01-start-populated-list` | Open `/claims` | The 4 claims of the account; claim 0004 Open with "Next step: answer 2 questions by Apr 18, 2026, 12:00 AM" |
+| Check | `02-check-covered` | Report form: Collision, the 2018 Nissan Rogue, Apr 7, 2026 at 17:30, estimated damage 2,600, a description; Check coverage | Covered. Nothing is saved: `claims.list` still has 4 claims |
+| File | `03-filed-claim-number` | File claim | "Claim filed. Your claim number is 0005." Status Open |
+| Reload | `04-filed-after-reload` | Reload | Claim 0005, status Open, next step "Wait for the estimate. Nothing is needed from you now." |
+| Request | `05-request-arrived` | The insurer sends a request (an Infra event `alderbrook.request.issued` with 2 questions, due Apr 15, 2026, 5:00 PM); reload | The same claim 0005 and status Open; next step "Answer 2 questions by Apr 15, 2026, 5:00 PM"; the request card with Answer this request |
+| Open | `06-request-open` | Answer this request | The request page of claim 0005 |
+| Respond | `07-request-answered` | Write both answers; Send answers | The banner reads Answered |
+| Reload | `08-claim-after-reload-answered` | Open claim 0005 and reload | The same claim number and status Open; the request reads Answered with both answers; no Answer button |
+| List | `09-list-after` | Open `/claims` | Claim 0005 Open; no answer waits for it |
+| MCP | `mcp-readback-clm-0005.json` | `alderbrook.claims.get` | `clm-0005` `open`, `collision`, `veh-1-2507`; the request `answered` with both answer texts |
+
+### Narrow-screen revision of the claims list and claim status (14 December 2026)
+
+After review, the claims list and the claim page were made easier to scan at 390 x 844:
+
+- Each claims list row starts with the claim number and its status side by side. The coverage and the item follow in bold. Open claims then show a "Next step" line (answer the request by its due time, or what Alderbrook Mutual is waiting for). The loss and report dates and the policy come last, in small text.
+- The claim page has a status bar under the title with the status and the next step. At 390 x 844 the progress tracker is a vertical list with each date on the right.
+- The browser test checks that no page scrolls sideways at 390 x 844. A separate check of `/claims`, an open claim and a closed claim at 390 x 844 and 1440 x 900 found no sideways scroll and no clipped text, before and after the change (`overflow-before.json`, `overflow-after.json`).
+- Full-page pictures before and after, at 390 x 844: [gui/mobile/narrow-revision/](gui/mobile/narrow-revision/) (`before-claims`, `after-claims`, `before-claim-open`, `after-claim-open`, `before-claim-closed`, `after-claim-closed`).
 
 ## Interaction check
 

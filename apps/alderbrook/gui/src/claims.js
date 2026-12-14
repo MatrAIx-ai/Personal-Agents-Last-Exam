@@ -21,19 +21,24 @@ export async function claimsPage(ctx) {
   const [all, shown] = await Promise.all([read('claims.list'), read('claims.list', valid && state ? {state} : {})]);
   const items = [...shown.items].sort((a, b) => b.filed_at.localeCompare(a.filed_at));
   const inForce = kind => ctx.policies.some(p => p.in_force && p.kind === kind), filing = can('claims.file');
-  const waiting = [];
-  for (const c of all.items.filter(x => x.state === 'open')) for (const r of (await read('claims.get', {id: c.id})).claim.requests.filter(x => x.state === 'open')) waiting.push({claim: c, request: r});
+  const waiting = [], details = {};
+  for (const c of all.items.filter(x => x.state === 'open')) {
+    details[c.id] = (await read('claims.get', {id: c.id})).claim;
+    for (const r of details[c.id].requests.filter(x => x.state === 'open')) waiting.push({claim: c, request: r});
+  }
   const counts = Object.fromEntries(FILTERS.map(([v]) => [v, v ? all.items.filter(c => c.state === v).length : all.items.length]));
   const select = el('select', {id: 'claim-state', name: 'state'}, FILTERS.map(([v, label]) => el('option', {value: v, selected: v === state}, label + ' (' + counts[v] + ')')));
   select.addEventListener('change', () => ctx.navigate(select.value ? '/claims?state=' + select.value : '/claims'));
   const list = items.length ? el('ul', {class: 'claim-rows'}, items.map(c => {
-    const policy = ctx.policyOf(c.policy_id), flags = c.flags.filter(f => FLAGS[f]);
+    const policy = ctx.policyOf(c.policy_id), flags = c.flags.filter(f => FLAGS[f]), next = details[c.id] ? nextStep(ctx, details[c.id]) : null;
     return el('li', {'data-claim': c.id}, el('a', {href: '/claims/' + c.id, 'data-link': '', class: 'claim-row'}, typeIcon(c.coverage),
-      el('span', {class: 'grow'}, el('strong', {}, 'Claim ' + claimNumber(c.id) + ' · ' + COVERAGES[c.coverage].name),
-        el('span', {class: 'sub'}, subjectName(policy, c.subject_id)),
-        el('span', {class: 'sub'}, 'Loss on ' + ctx.clock.date(c.loss_at) + ' · reported ' + ctx.clock.date(c.filed_at) + ' · ' + policyTitle(policy) + ' ' + policy.number),
+      el('span', {class: 'grow'}, el('span', {class: 'row-top'}, el('strong', {class: 'claim-no'}, 'Claim ' + claimNumber(c.id)), stateBadge(c)),
+        el('span', {class: 'row-what'}, COVERAGES[c.coverage].name + ' · ' + subjectName(policy, c.subject_id)),
+        next ? el('span', {class: 'next-step' + (next.you ? ' you' : '')}, el('strong', {}, 'Next step: '), next.text) : null,
+        el('span', {class: 'sub'}, 'Loss on ' + ctx.clock.date(c.loss_at) + ' · reported ' + ctx.clock.date(c.filed_at)),
+        el('span', {class: 'sub'}, policyTitle(policy) + ' ' + policy.number),
         flags.length ? el('span', {class: 'row-flags'}, flags.map(f => el('span', {class: 'flag-chip tone-' + FLAGS[f][1]}, flagText(f, c.coverage)))) : null),
-      stateBadge(c), icon('next')));
+      icon('next')));
   })) : emptyState(el('span', {class: 'empty-doc'}, icon('doc')), state && valid ? 'You have no ' + FILTERS.find(([v]) => v === state)[1].toLowerCase() + ' claims.' : 'You have no claims. When you report one, it shows here.');
   const node = el('div', {class: 'page'},
     el('p', {class: 'as-of'}, 'As of ' + ctx.clock.dateTime(ctx.clock.now)),
@@ -52,10 +57,10 @@ export async function claimsPage(ctx) {
   return {title: 'Claims', node};
 }
 
-function tracker(ctx, claim) {
+function trackerSteps(claim) {
   const answered = claim.requests.length && claim.requests.every(r => r.state !== 'open');
   const decided = claim.determinations.length || claim.offers.length;
-  const steps = [
+  return [
     ['Reported', claim.filed_at],
     ['Information', claim.requests.length ? (answered ? claim.requests.flatMap(r => r.asks.map(a => a.answer?.answered_at)).filter(Boolean).sort().at(-1) || claim.requests.at(-1).issued_at : null) : null, claim.requests.some(r => r.state === 'open') ? 'Waiting for you' : null],
     ['Estimate', claim.estimates[0]?.submitted_at || null],
@@ -63,6 +68,19 @@ function tracker(ctx, claim) {
     ['Payment', claim.payments[0]?.issued_at || null],
     [claim.state === 'withdrawn' ? 'Withdrawn' : 'Closed', claim.closed_at || claim.withdrawn_at],
   ];
+}
+
+const WAIT_FOR = {Estimate: 'the estimate', Decision: 'the decision on each line', Offer: 'the settlement offer', Payment: 'the payment', Closed: 'the claim to close'};
+function nextStep(ctx, claim) {
+  if (claim.state !== 'open') return null;
+  const open = claim.requests.filter(r => r.state === 'open').sort((a, b) => a.due_at.localeCompare(b.due_at))[0];
+  if (open) return {you: true, text: 'answer ' + plural(open.asks.length, 'question') + ' by ' + ctx.clock.dateTime(open.due_at)};
+  const step = trackerSteps(claim).find(s => !s[1] && s[0] !== 'Information');
+  return step && WAIT_FOR[step[0]] ? {you: false, text: 'wait for ' + WAIT_FOR[step[0]] + '. Nothing is needed from you now.'} : null;
+}
+
+function tracker(ctx, claim) {
+  const steps = trackerSteps(claim);
   let current = claim.state === 'open' ? steps.findIndex(s => !s[1]) : -1;
   return el('ol', {class: 'tracker', 'aria-label': 'Claim progress'}, steps.map(([label, at, note], i) => el('li', {class: at ? 'done' : i === current ? 'current' : 'todo'},
     el('span', {class: 'dot', 'aria-hidden': 'true'}, at ? icon('check') : null), el('span', {class: 'step-label'}, label),
@@ -136,6 +154,13 @@ function driverText(policy, d) {
   return policy.listed_people.find(p => p.person_id === d.person_id)?.name || 'A listed driver';
 }
 
+function statusBar(ctx, claim) {
+  const next = nextStep(ctx, claim), ended = claim.closed_at || claim.withdrawn_at;
+  return el('div', {class: 'status-bar', 'data-status': claim.state}, el('div', {class: 'status-cell'}, el('span', {class: 'sub'}, 'Status'), stateBadge(claim)),
+    el('div', {class: 'status-cell grow'}, el('span', {class: 'sub'}, next ? 'Next step' : claim.state === 'withdrawn' ? 'Withdrawn on' : claim.state === 'closed' ? 'Closed on' : 'Next step'),
+      el('strong', {class: 'status-next' + (next?.you ? ' you' : '')}, next ? next.text[0].toUpperCase() + next.text.slice(1) : ended ? ctx.clock.date(ended) : 'Nothing is needed from you now.')));
+}
+
 export async function claimPage(ctx) {
   const id = ctx.params[0];
   let out;
@@ -149,7 +174,8 @@ export async function claimPage(ctx) {
     ctx.flash ? notice('success', ctx.flash) : null,
     el('div', {class: 'claim-head'}, typeIcon(claim.coverage, 'lg'),
       el('div', {class: 'grow'}, el('h1', {}, 'Claim ' + claimNumber(claim.id)), el('p', {class: 'lead'}, COVERAGES[claim.coverage].name + ' · ' + subjectName(policy, claim.subject_id))),
-      el('div', {class: 'head-side'}, stateBadge(claim), canEdit ? el('a', {href: editHref, 'data-link': '', class: 'button'}, icon('edit'), 'Edit details') : null)),
+      el('div', {class: 'head-side'}, canEdit ? el('a', {href: editHref, 'data-link': '', class: 'button'}, icon('edit'), 'Edit details') : null)),
+    statusBar(ctx, claim),
     claim.flags.filter(f => FLAGS[f]).map(f => el('div', {'data-flag': f}, notice(FLAGS[f][1] === 'bad' ? 'error' : 'info', flagText(f, claim.coverage)))),
     tracker(ctx, claim),
     el('div', {class: 'claim-grid'},
