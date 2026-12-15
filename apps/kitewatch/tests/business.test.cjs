@@ -1321,7 +1321,7 @@ test('Dataset: searching "yo-yo" as Tali finds the yo-yo videos, titles first, a
 // disasters and deaths (a dead or dying star is astronomy, as in levelFor). The criterion: 13+ is for a video centred on
 // deaths, casualties, accidents or an accident's investigation, or on graphic ground footage of a disaster's human toll; a
 // scientific or data visualisation (a storm from orbit, a flood map, a fire's spread seen from a satellite) keeps its level.
-const NOT_FOR_CHILD = /\b(badass|9\/11|911|terroris\w*|sex\w*|porn\w*|nud(e|ity)|naked|erotic\w*|drugs?|cocaine|heroin|cannabis|marijuana|alcohol\w*|beers?|wines?|vodka|whiske?y|drunk\w*|cigarettes?|tobacco|smoking|vap(e|ing)|fuck\w*|shit\w*|bitch\w*|kill(s|ed|er|ers|ing)?|murder\w*|guns?|rifles?|pistols?|weapons?|shooter|bombs?|war|warfare|combat|battles?|kamikaze|massacre|genocide|terroris\w*|hostages?|blood(y)?|gore|horror|zombies?|ghouls?|corpses?|torture\w*|suicid\w*|deaths?|died|dies|dying(?!\s+stars?\b)|dead(?!\s+stars?\b)|memorials?|remembrance|fallen|funerals?|tragedy|tragic|accidents?|victims?|disasters?|assassinat\w*)\b/i;
+const NOT_FOR_CHILD = /\b(badass|9\/11|911|terroris\w*|sex\w*|porn\w*|nud(e|ity)|naked|erotic\w*|drugs?|cocaine|heroin|cannabis|marijuana|alcohol\w*|beers?|wines?|vodka|whiske?y|drunk\w*|cigarettes?|tobacco|smoking|vap(e|ing)|fuck\w*|shit\w*|bitch\w*|kill(s|ed|er|ers|ing)?|murder\w*|guns?|rifles?|pistols?|weapons?|shooter|bombs?|war|warfare|combat|battles?|kamikaze|massacre|genocide|terroris\w*|hostages?|blood(?!\s+(?:samples?|tests?|pressure|cells?|flow)\b)|bloody|gore|horror|zombies?|ghouls?|corpses?|torture\w*|suicid\w*|deaths?|died|dies|dying(?!\s+stars?\b)|dead(?!\s+stars?\b)|memorials?|remembrance|fallen|funerals?|tragedy|tragic|accidents?|victims?|disasters?|assassinat\w*)\b/i;
 const NOT_FOR_ALL = /\b(dead|dying|disease[sd]?|illness\w*|cancer|virus(es)?|pandemic|covid\w*|depression|creepy|scary|spooky|haunted|nightmares?|vampires?|monsters?)\b/i;
 // Videos whose subject is an accident or a death although no word of the title says so, found by reading every title
 // the child could see: each is 13+, out of her reach.
@@ -1348,8 +1348,10 @@ test('Dataset: no title the child can see names sex, drugs, alcohol, tobacco, sw
   for (const id of ['vid-c196580455', 'vid-c196567013', 'vid-c196579235', 'vid-c196566542', 'vid-c187991938'])
     assert.ok(NOT_FOR_CHILD.test(REAL_VIDEOS.find(v => v.video_id === id).title), id + ': the word list catches its title');
   // Scientific and data visualisations stay within the child's reach: the Palisades and Eaton fires' spread on satellite
-  // terrain, the 2024 Atlantic hurricane season and the Mozambique flood map.
-  for (const id of ['vid-c169784914', 'vid-c159929831', 'vid-c198678573'])
+  // terrain, the 2024 Atlantic hurricane season and the Mozambique flood map; so does science that names an explosion in
+  // physics or blood in medicine (TRACERS' magnetic explosions, the station's blood samples).
+  assert.ok(!NOT_FOR_CHILD.test('Space Station Astronauts Collect Blood Samples for Science') && NOT_FOR_CHILD.test('Minetest Mod Review: Blood Splatter'), 'blood in medical science passes; gore does not');
+  for (const id of ['vid-c169784914', 'vid-c159929831', 'vid-c198678573', 'vid-c170219737', 'vid-c187682686'])
     for (const account of ['ines', 'joss']) { const v = DATASET[account].seed.videos.find(x => x.video_id === id); if (v) assert.ok(['all', '9+'].includes(v.content_level), account + ' ' + id + ' is a visualisation and stays within 9+'); }
   assert.ok(!NOT_FOR_CHILD.test('Dying Star Creates Brand New Planet') && !NOT_FOR_CHILD.test('Astronomers find unique disc of debris around dead star'), 'a dead or dying star is astronomy');
   // The re-check's two: "BADASS Instrument Testing" and the fire department's 9/11 memorial are 13+.

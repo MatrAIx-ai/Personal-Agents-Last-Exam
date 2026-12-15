@@ -974,13 +974,17 @@ const ID_PATTERN = /(?<![A-Za-z0-9-])((?:kitewatch|person|ch|vid|row|sub|ntc|fb|
     page.expected.push(/status of 403 \(Forbidden\)/);
     const tokenCalls = [];
     await homeVia('#/home', () => refuse('Invalid request token', tokenCalls, 99));
-    await step(page, 'Open Home while the Host refuses the feed read with 403 "Invalid request token".', 'The page does not ask again: it says calmly that the session expired, with Reload page, and shows none of the Host\'s words.', async () => {
+    // After an expired session the background check stops until the page is reloaded: no account read for 4.5 s (it runs every 3 s).
+    const checksAfter = [], onCheck = q => { if (new URL(q.url()).pathname === '/api/call' && q.postDataJSON()?.name === K('account.get')) checksAfter.push(Date.now()); };
+    page.on('request', onCheck); await page.waitForTimeout(4500); page.off('request', onCheck);
+    await step(page, 'Open Home while the Host refuses the feed read with 403 "Invalid request token".', 'The page does not ask again: it says calmly that the session expired, with Reload page, and shows none of the Host\'s words; the background check stops until the page is reloaded.', async () => {
       const inPage = await text(page, '[data-load-error]'), toastNow = (await page.locator('#toast').isVisible()) ? await text(page, '#toast') : '';
       check('S2 a 403 "Invalid request token" is not asked again', tokenCalls.length === 1 && (await count(page, '[data-load-error]')) === 1);
+      check('S2 after "Invalid request token" the background check sends nothing until the page is reloaded', checksAfter.length === 0);
       check('S2 a 403 "Invalid request token" says the session expired, with Reload page, and never the Host\'s words', /session expired/i.test(inPage) && /session expired/i.test(toastNow)
         && (await count(page, '[data-load-error="session_expired"] [data-action=reload]')) === 1 && !/Invalid request token/i.test(inPage + ' ' + toastNow + ' ' + await page.evaluate(() => document.body.innerText)));
-      provoked('s2', 'The Host refuses a read with 403 "Invalid request token"', inPage, 'Reload page, which opens a new session (next)');
-      return 'The feed read was asked once; ' + inPage + (toastNow ? ' Message: ' + toastNow : '');
+      provoked('s2', 'The Host refuses a read with 403 "Invalid request token"', inPage + '; no background check sent until the page is reloaded', 'Reload page, which opens a new session (next)');
+      return 'The feed read was asked once; background checks in the next 4.5 s: ' + checksAfter.length + '; ' + inPage + (toastNow ? ' Message: ' + toastNow : '');
     });
     await page.unroute('**/api/call');
     await page.click('[data-load-error] [data-action=reload]');

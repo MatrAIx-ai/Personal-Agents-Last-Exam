@@ -79,6 +79,8 @@ function topicsFor(v) {
 // Content level (Kitewatch's own classification; no source gives one). The household's child sees videos up to 9+.
 // - 13+ (above the child's limit): a title that names sex; drugs, alcohol or tobacco; swearing ("badass" included);
 //   killing, weapons, a shooter game, war, combat, battle or a kamikaze; a terror attack (9/11); a crash or an explosion; blood, gore, horror, zombies or ghouls.
+//   An explosion in physics (a magnetic, solar, stellar, cosmic or supernova explosion) and blood in medical science (blood
+//   samples, tests, pressure, cells or flow) are not a casualty, and do not count.
 //   Also a title that names a death, dying or the dead, a memorial or remembrance of the dead, a tragedy, an accident or
 //   its victims, or a disaster (GRAVE). The criterion: 13+ is for a video centred on deaths, casualties, accidents or
 //   an accident's investigation, or on graphic ground footage of a disaster's human toll. A scientific or data
@@ -99,7 +101,7 @@ const SUBJECT_13 = {
   'vid-c196567621': '1593 Transported Soldier Legend: its frames show the article, in which the soldier knows of the governor\'s assassination',
   'vid-c196568261': 'Oddly Specific Wikipedia Articles: its description shows "List of people who have died while on the toilet"',
 };
-const ADULT = /\b(sex|sexual(ity)?|sexy|porn\w*|nude|nudity|naked|drugs?|alcohol(ic)?|beers?|wines?|drunk(en)?|cannabis|cocaine|smoking|smokers?|cigarettes?|tobacco|vape|vaping|fuck\w*|shit\w*|bitch\w*|badass|damn\w*|crap\w*|9\/11|911|terror\w*|attacks?|attacked|kill|kills|killed|killer|killers|killing|murder\w*|weapons?|guns?|rifles?|shooter|shooters|shootout|bombs?|war|wars|wartime|warfare|combat|battles?|kamikaze|crash|explosions?|blood|bloody|gore|horror|zombies?|ghouls?|torture|suicide)\b/i;
+const ADULT = /\b(sex|sexual(ity)?|sexy|porn\w*|nude|nudity|naked|drugs?|alcohol(ic)?|beers?|wines?|drunk(en)?|cannabis|cocaine|smoking|smokers?|cigarettes?|tobacco|vape|vaping|fuck\w*|shit\w*|bitch\w*|badass|damn\w*|crap\w*|9\/11|911|terror\w*|attacks?|attacked|kill|kills|killed|killer|killers|killing|murder\w*|weapons?|guns?|rifles?|shooter|shooters|shootout|bombs?|war|wars|wartime|warfare|combat|battles?|kamikaze|crash|(?<!(?:magnetic|solar|stellar|cosmic|supernova)\s)explosions?|blood(?!\s+(?:samples?|tests?|pressure|cells?|flow)\b)|bloody|gore|horror|zombies?|ghouls?|torture|suicide)\b/i;
 const GRAVE = /\b(death|deaths|died|dies|dying(?!\s+stars?\b)|dead(?!\s+stars?\b)|memorials?|remembrance|fallen|tragedy|tragic|accidents?|victims?|disasters?)\b/i;
 const MILD = /\b(dead|dying|disease[sd]?|illness(es)?|cancer|virus(es)?|pandemic|covid|depression|creepy|scary|spooky|haunted|(?<!blue )ghosts?|monsters?|vampires?|nightmares?)\b/i;
 function levelFor(v) {

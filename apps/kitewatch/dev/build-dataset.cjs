@@ -197,16 +197,20 @@ function feedbackAfter(prefix, rows, specs, rng, start) {
       channel_id: kind === 'not_interested' ? null : v.channel_id, created_at: U.iso(at)};
   });
 }
-const partialOf = channel => rows => {
-  // A row in the daytime (07:00-22:00 in the account's zone), so the feedback that follows it falls in waking hours.
+const partialOf = (channel, placed = []) => rows => {
+  // A row in the daytime (07:00-22:00 in the account's zone), so the feedback that follows it falls in waking hours; and,
+  // for a channel the feedback turns away, after the account's last hand-placed row on that channel (`placed`, the
+  // re-cast fixture rows), so that no hand-placed viewing of what it turned away comes after it.
+  const last = Math.max(0, ...placed.filter(x => videoById.get(x.video_id).channel_id === channel).map(x => Date.parse(x.watched_at)));
   const own = rows.filter(x => videoById.get(x.video_id).channel_id === channel && Date.parse(x.watched_at) < CLOCK_MS - 30 * U.DAY
-    && U.minutesOf(x.watched_at) >= 7 * 60 && U.minutesOf(x.watched_at) <= 22 * 60);
+    && Date.parse(x.watched_at) > last && U.minutesOf(x.watched_at) >= 7 * 60 && U.minutesOf(x.watched_at) <= 22 * 60);
   const row = own.find(x => x.watched_s < 0.4 * videoById.get(x.video_id).duration_s) ?? own[0];
   if (!row) throw Error('No row of ' + channel + ' for feedback');
   return row;
 };
-const inesFeedback = [...fx.feedback, ...feedbackAfter('fb-ines-', inesRows, R.INES_FEEDBACK.map(([k, c]) => [k, partialOf(c)]), U.stream(SEED + 7), 3)];
-const jossFeedback = feedbackAfter('fb-joss-', jossRows, R.JOSS_FEEDBACK.map(([k, c]) => [k, partialOf(c)]), U.stream(SEED + 8), 1);
+const turnedAway = (kind, placed) => kind === 'dont_recommend_channel' ? placed : [];
+const inesFeedback = [...fx.feedback, ...feedbackAfter('fb-ines-', inesRows, R.INES_FEEDBACK.map(([k, c]) => [k, partialOf(c, turnedAway(k, fx.history))]), U.stream(SEED + 7), 3)];
+const jossFeedback = feedbackAfter('fb-joss-', jossRows, R.JOSS_FEEDBACK.map(([k, c]) => [k, partialOf(c, turnedAway(k, jx.history))]), U.stream(SEED + 8), 1);
 function honour(rows, feedback) {
   return rows.filter(r => !feedback.some(f => Date.parse(r.watched_at) > Date.parse(f.created_at)
     && (f.kind === 'not_interested' ? r.video_id === f.video_id : videoById.get(r.video_id).channel_id === f.channel_id)));

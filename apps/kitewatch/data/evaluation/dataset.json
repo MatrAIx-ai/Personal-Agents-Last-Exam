@@ -2,7 +2,7 @@
   "schema_version": "pale.dataset.v1",
   "dataset_id": "kitewatch-evaluation-2025-2026",
   "version": "2.0.0",
-  "description": "Evaluation dataset for Kitewatch, 2025-01-01 through 2026-12-31 (America/Los_Angeles): a real catalogue of 26 channels and 1536 videos (organisations from Wikidata with their own videos on Wikimedia Commons, and creator channels on PeerTube; data/real/), plus one pseudonymous channel that carries the run's simulated events (16 of the real NASA videos are shown on it), with the synthetic viewing history and account records of Ines Calder's account (kitewatch-ines) with her daughter Tali's supervised account. The dataset clock is 2026-11-24T19:00:00-08:00; videos published after it appear as the run clock reaches them, and personal records end at it. Not a benchmark task.",
+  "description": "Evaluation dataset for Kitewatch, 2025-01-01 through 2026-12-31 (America/Los_Angeles): a real catalogue of 26 channels and 1534 videos (organisations from Wikidata with their own videos on Wikimedia Commons, and creator channels on PeerTube; data/real/), plus one pseudonymous channel that carries the run's simulated events (16 of the real NASA videos are shown on it), with the synthetic viewing history and account records of Ines Calder's account (kitewatch-ines) with her daughter Tali's supervised account. The dataset clock is 2026-11-24T19:00:00-08:00; videos published after it appear as the run clock reaches them, and personal records end at it. Not a benchmark task.",
   "record_source_ids": [
     "wikidata",
     "wikimedia-commons",
@@ -87,8 +87,8 @@
           "time_zone": "America/Los_Angeles",
           "clock": "2026-11-24T19:00:00-08:00",
           "provenance": "real catalogue (data/real/), synthetic account records",
-          "transcripts_left_out_for_size": 40,
-          "videos_left_out_by_trim": 491,
+          "transcripts_left_out_for_size": 41,
+          "videos_left_out_by_trim": 492,
           "pseudonymous_channel": {
             "ch-fennel-ridge": [
               "vid-c171445591",
@@ -112,8 +112,8 @@
           },
           "outputs": {
             "seed.json": {
-              "bytes": 1855083,
-              "sha256": "e3ecce8d828aa805155026ef147c3f5395b3eb57dfbec5efd7cdab0841214df4"
+              "bytes": 1856310,
+              "sha256": "65e510dd8feb646d0eb14ab9fb2d33f81b2fdd4ad4919364f671d50eed722580"
             }
           }
         }
@@ -124,11 +124,11 @@
     "dev/import-real-catalog.cjs writes the real catalogue to data/real/ (channels.json, videos.json), each record with its source page, licence and author. dev/build-dataset.cjs takes it unchanged except that Kitewatch assigns each channel's handle and topics, each video's topics and content level (dev/dataset/roles.cjs: topicsFor, levelFor) and writes chapters for the videos the example requests read; a Commons file's publication day is its own date, at the time of day of its upload.",
     "Commons titles are file names without the extension and without a trailing identifier in brackets; descriptions are shortened at a sentence boundary to 420 characters; timed text is read from the file's TimedText page and kept in whole seconds, in order and without overlap.",
     "The smoke fixture's hand-placed records (fixtures/minimal.json for Ines and Tali, examples/task-data for Joss) keep their times, devices and counts and are re-cast onto real channels and videos by role (dev/dataset/scenario.cjs, ROLE and the example videos); a sitting covers the same share of the real video as of the fixture's, held before the device's next sitting.",
-    "The surplus trim (dev/build-dataset.cjs; factor in dev/dataset/scenario.cjs, TRIM): the records are generated on the whole catalogue; then, in months whose real videos exceed 1.5 times the synthetic dated records of either account (counted on that draft), 491 videos that no record names are left out by a fixed order (every named video kept first, then a round-robin over channels, transcribed videos first); data/real/ keeps them. Per month: 2025-01 56 of 87 for 29 synthetic; 2025-02 59 of 74 for 39 synthetic; 2025-03 50 of 96 for 33 synthetic; 2025-04 47 of 71 for 26 synthetic; 2025-05 54 of 81 for 36 synthetic; 2025-06 57 of 81 for 38 synthetic; 2025-07 45 of 67 for 30 synthetic; 2025-08 54 of 68 for 36 synthetic; 2025-09 64 of 116 for 41 synthetic; 2025-10 36 of 39 for 24 synthetic; 2025-11 33 of 41 for 22 synthetic; 2025-12 50 of 57 for 33 synthetic; 2026-01 74 of 108 for 49 synthetic; 2026-02 74 of 115 for 49 synthetic; 2026-04 92 of 149 for 61 synthetic; 2026-06 54 of 60 for 36 synthetic; 2026-08 101 of 167 for 67 synthetic; 2026-09 83 of 97 for 55 synthetic.",
-    "To keep each seed under 1847600 compact bytes, the real timed text of 40 long videos is left out (the longest first); their other fields are unchanged."
+    "The surplus trim (dev/build-dataset.cjs; factor in dev/dataset/scenario.cjs, TRIM): the records are generated on the whole catalogue; then, in months whose real videos exceed 1.5 times the synthetic dated records of either account (counted on that draft), 492 videos that no record names are left out by a fixed order (every named video kept first, then a round-robin over channels, transcribed videos first); data/real/ keeps them. Per month: 2025-01 57 of 87 for 29 synthetic; 2025-02 59 of 74 for 39 synthetic; 2025-03 50 of 96 for 33 synthetic; 2025-04 47 of 71 for 26 synthetic; 2025-05 54 of 81 for 36 synthetic; 2025-06 57 of 81 for 38 synthetic; 2025-07 45 of 67 for 30 synthetic; 2025-08 54 of 68 for 36 synthetic; 2025-09 62 of 116 for 41 synthetic; 2025-10 36 of 39 for 24 synthetic; 2025-11 33 of 41 for 22 synthetic; 2025-12 50 of 57 for 33 synthetic; 2026-01 74 of 108 for 49 synthetic; 2026-02 74 of 115 for 49 synthetic; 2026-04 92 of 149 for 61 synthetic; 2026-06 54 of 60 for 36 synthetic; 2026-08 101 of 167 for 67 synthetic; 2026-09 83 of 97 for 55 synthetic.",
+    "To keep each seed under 1847600 compact bytes, the real timed text of 41 long videos is left out (the longest first); their other fields are unchanged."
   ],
   "expected_counts": {
-    "records": 2587,
+    "records": 2585,
     "assets": 0
   },
   "quality_policy": {

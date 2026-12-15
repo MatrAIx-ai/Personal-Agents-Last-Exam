@@ -51,11 +51,16 @@ LOOK = {
     'vid-c196567410': 20,                   # its poster frame is a page of etymology text; 20% is the beets on a board
     'vid-c165400006': 60,                   # its own frame is a text-only question slide; 60% is a slide with an old map
     'vid-p-ub8aWsdfQHEEhedT9BPHBR': 40,     # its own frame and 60% are a terminal of text, 20% is near black; 40% is the slide with the speaker
-    # The audit of 2026-12-15 (pictures under the text measure, or kept by it, that show a logo, a wordmark or named portraits):
+    # The audit of 2026-12-15 (pictures under the text measure, or kept by it, that show a logo or a wordmark):
     'vid-c188743552': 40,                   # its poster frame is the Artemis logo on a banner; 40% is the rocket rolling out of the Vehicle Assembly Building
     'vid-c188479070': 40,                   # its poster frame is a drawing of JPL's buildings with the NASA logo; 40% is the cloud of atoms
     'vid-c194931624': 20,                   # its own frame names ASTROBOTIC over the lander, 60% INTUITIVE MACHINES; 20% is a spacecraft over the Moon with a short caption line, under the text measure
-    'vid-c185608050': 20,                   # its own frame is a slide of named portraits with a task force's logo; 20% is a slide of the session's questions, with no logo, name or portrait
+    # Videos the surplus trim brought in after the fixes of 2026-12-15, looked at:
+    'vid-p-2kxCDvfu4c1PBPsUGXaxEb': 20,     # the least-text frame (60%) is a text-only slide; 20% is the lecture's UML class diagram
+    'vid-p-fpmTvuYQoaz5QxtQvJq65h': 'own',  # a screencast of the code, with the lecture's note on the string library beside it
+    'vid-p-n6eHWPuPBDmaY58qPvCgn8': 'own',  # a screencast of QGIS styling the project's map
+    'vid-p-wbMurburPewtTEX5o6RBdu': 'own',  # the talk's slide on stage, with the speaker
+    'vid-c188624407': 40,                   # its poster frame and 20% show the America 250 emblem on the boosters, 60% a close-up of it; 40% is Orion atop the rocket
 }
 # iGEM's video files are on static.igem.org, which answers 403 to every request (its robots.txt too), so no full-size
 # frame of an iGEM video can be read. (video.igem.org's storyboard is readable, but its frames are 192x108, too small for
@@ -129,6 +134,7 @@ DROP = {
     'vid-c196578855': 'one still picture on a plain pink card with a caption, the same in its poster frame and every frame tried',
     'vid-p-46QPRWpXhHbxVmq7qViAPo': 'its own picture is a designed title card (the title over the creator and the QGIS logo), and its frames at 20%, 40% and 60% are black',
     'vid-p-hZehrbfyf6XqnL3DybfU2x': 'a main title sequence: its own picture and every frame tried is a character card that names the character or its performer',
+    'vid-c185608050': 'its own picture is a slide of named portraits with a task force\'s logo, and its frames at 20%, 40% and 60% are text-only slides',
 }
 # Videos the surplus trim brought in after the content levels of 2026-12-15, whose own PeerTube thumbnail is a designed
 # title card (text-heavy by the measure above, and looked at) and for which no frame was taken: left out, and the trim

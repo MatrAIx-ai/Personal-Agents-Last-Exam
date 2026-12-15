@@ -484,6 +484,8 @@ async function request(url, method = 'GET', value) {
   if (hostBusy) throw Object.assign(Error(MESSAGES.busy), {code: 'connection_lost', busy: true, detail: out.error});
   const refusal = r.status !== 403 || url !== '/api/call' ? null
     : out.error === 'Invalid request token' ? 'session_expired' : out.error === 'Business operation not permitted' ? 'not_available' : null;
+  // An expired session stops the background check until the page is reloaded: every further check would be refused too.
+  if (refusal === 'session_expired') sessionExpired = true;
   if (refusal) throw Object.assign(Error(MESSAGES[refusal]), {code: refusal, detail: out.error});
   if (!r.ok) throw Object.assign(Error(out.error || 'Request failed'), {code: 'http_' + r.status, detail: out.error});
   return out;
@@ -1579,7 +1581,7 @@ async function refresh({keepStatus = false, quiet = false} = {}) {
 // (the assistant, an event, the clock), it re-renders in place. It waits while a write, a dialog, a menu, an open form
 // or a focused field is in use, so it never fights the person's own action or wipes what they are typing.
 const POLL_MS = 3000;
-let polling = false;
+let polling = false, sessionExpired = false;
 const sameVersion = (a, b) => !!a && !!b && a.epoch === b.epoch && a.revision === b.revision;
 function idle() {
   const a = document.activeElement;
@@ -1587,7 +1589,7 @@ function idle() {
     && !(a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName));
 }
 async function poll() {
-  if (polling || !pageVersion || !idle()) return;
+  if (sessionExpired || polling || !pageVersion || !idle()) return;
   polling = true;
   try {
     const {version} = await call(T.account);
