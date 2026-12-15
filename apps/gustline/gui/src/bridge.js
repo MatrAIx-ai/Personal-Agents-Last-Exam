@@ -9,7 +9,7 @@ export class BusinessError extends Error {
   constructor(code, message) { super(message); this.code = code; }
 }
 const MESSAGES = {
-  stale_version: 'Gustline changed since this form opened. Reload the page and try again.',
+  stale_version: 'Something in Gustline changed after this page opened, perhaps in another tab. Reload the page to see the latest, then try again.',
   permission_denied: 'This operation is not allowed for this account.'
 };
 
@@ -49,7 +49,11 @@ export const attempt = (name, args = {}) => call(name, args).catch(error => ({er
 
 // A write with the version from when its form opened. The same write sent again (after a lost reply) reuses
 // its request_id; a refusal from the App clears it, so a corrected form is a new request.
+// A one-click action with nothing typed into a form (mark as read, pause, delete, make default) passes 'fresh':
+// it is checked against Gustline's state as it is now, so a change made in another tab does not refuse it. The App
+// still refuses it when the object itself no longer allows it (already paused, deleted, in use).
 export async function write(name, args, formVersion) {
+  if (formVersion === 'fresh') { await call('gustline.settings.get', {}); formVersion = version; }
   const payload = {...args, expected_version: formVersion || version}, key = name + JSON.stringify(payload);
   if (!pending.has(key)) pending.set(key, 'gustline-web-' + crypto.randomUUID());
   try {

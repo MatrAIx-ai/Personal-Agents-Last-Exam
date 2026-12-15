@@ -1,99 +1,217 @@
 {
   "schema_version": "pale.dataset.v1",
   "dataset_id": "gustline-scenario-packs",
-  "version": "1.1.0",
-  "description": "Delivered evaluation data for Gustline: three synthetic account seeds with scenario events, together covering 2025-01-01 to 2026-12-07, each loadable with env.load_seed. Every record is synthetic; none is observed. Coverage by month: evidence/coverage.md.",
+  "version": "2.0.0",
+  "description": "Delivered evaluation data for Gustline: three account seeds with their scenario weeks, together covering 2025-01-01 to 2026-12-13, each loadable with env.load_seed. Observations, air readings, forecasts, forecast discussions and alerts are real public records for the real area behind each invented zone; the accounts themselves are invented. Real share by record kind and month: evidence/data/real-data-report.md; coverage by month: evidence/coverage.md.",
   "record_source_ids": [
-    "gustline-pack-desert-storm",
-    "gustline-pack-smoke-week",
-    "gustline-pack-commuter-week"
+    "nws-asos",
+    "nws-mos-gfs",
+    "nws-mos-nam",
+    "nws-nbm",
+    "nws-afd",
+    "nws-vtec",
+    "nws-aqa",
+    "epa-airnow-hourly",
+    "epa-airnow-daily",
+    "gustline-account-desert-storm",
+    "gustline-account-smoke-week",
+    "gustline-account-commuter-week"
   ],
   "sources": [
     {
-      "source_id": "gustline-pack-desert-storm",
+      "source_id": "nws-asos",
+      "kind": "collected",
+      "description": "NWS/FAA ASOS routine hourly surface observations for the stations behind each zone (temperature, dew point, humidity, wind, gusts, visibility, precipitation), from the Iowa Environmental Mesonet ASOS archive.",
+      "uri": "https://mesonet.agron.iastate.edu/request/download.phtml",
+      "license": "Public domain (U.S. Government work)",
+      "usage": "permitted",
+      "collection": {
+        "method": "IEM asos.py download, one CSV per station, 2025-01-01 to 2026-12-14 (report_type=3, routine hourly)",
+        "collected_at": "2026-12-14T20:00:00Z"
+      },
+      "generation": null
+    },
+    {
+      "source_id": "nws-mos-gfs",
+      "kind": "collected",
+      "description": "NWS GFS Model Output Statistics (MAV): the \"Gustline model\" forecasts, 3-hourly guidance to 72 hours, interpolated to hours.",
+      "uri": "https://mesonet.agron.iastate.edu/mos/",
+      "license": "Public domain (U.S. Government work)",
+      "usage": "permitted",
+      "collection": {
+        "method": "IEM mos.py download per station, model GFS, 2025-01-01 to 2026-12-14",
+        "collected_at": "2026-12-14T20:00:00Z"
+      },
+      "generation": null
+    },
+    {
+      "source_id": "nws-mos-nam",
+      "kind": "collected",
+      "description": "NWS NAM Model Output Statistics (MET): the \"Regional Weather Office\" forecasts until the NAM was retired (last run 2026-11-03), 3-hourly guidance to 72 hours, interpolated to hours.",
+      "uri": "https://mesonet.agron.iastate.edu/mos/",
+      "license": "Public domain (U.S. Government work)",
+      "usage": "permitted",
+      "collection": {
+        "method": "IEM mos.py download per station, model NAM, 2025-01-01 to 2026-12-14",
+        "collected_at": "2026-12-14T20:00:00Z"
+      },
+      "generation": null
+    },
+    {
+      "source_id": "nws-nbm",
+      "kind": "collected",
+      "description": "NWS National Blend of Models station guidance (NBS): the \"Regional Weather Office\" forecasts after the NAM was retired in November 2026, 3-hourly to 72 hours with a gust forecast, interpolated to hours.",
+      "uri": "https://mesonet.agron.iastate.edu/mos/",
+      "license": "Public domain (U.S. Government work)",
+      "usage": "permitted",
+      "collection": {
+        "method": "IEM mos.py download per station, model NBS, 2026-10-01 to 2026-12-14",
+        "collected_at": "2026-12-14T20:00:00Z"
+      },
+      "generation": null
+    },
+    {
+      "source_id": "nws-afd",
+      "kind": "collected",
+      "description": "NWS Area Forecast Discussions of the forecast offices covering each zone: the key messages, discussion and long-term sections, attached to the Regional Weather Office forecasts.",
+      "uri": "https://mesonet.agron.iastate.edu/wx/afos/",
+      "license": "Public domain (U.S. Government work)",
+      "usage": "permitted",
+      "collection": {
+        "method": "IEM AFOS retrieve.py, products AFD<office>, 2025-01-01 to 2026-12-14",
+        "collected_at": "2026-12-14T20:00:00Z"
+      },
+      "generation": null
+    },
+    {
+      "source_id": "nws-vtec",
+      "kind": "collected",
+      "description": "NWS watches, warnings and advisories for each zone: every product of each VTEC event (issue, extension, continuation, cancellation), with its headline and precautionary actions.",
+      "uri": "https://mesonet.agron.iastate.edu/vtec/",
+      "license": "Public domain (U.S. Government work)",
+      "usage": "permitted",
+      "collection": {
+        "method": "IEM vtec_events_byugc.py per zone, then vtec_event.py per event, 2025-01-01 to 2026-12-14",
+        "collected_at": "2026-12-14T20:00:00Z"
+      },
+      "generation": null
+    },
+    {
+      "source_id": "nws-aqa",
+      "kind": "collected",
+      "description": "Air Quality Alert messages issued by the state air agencies and relayed by NWS Chicago and Milwaukee.",
+      "uri": "https://mesonet.agron.iastate.edu/wx/afos/",
+      "license": "Public domain (U.S. Government work)",
+      "usage": "permitted",
+      "collection": {
+        "method": "IEM AFOS retrieve.py, products AQALOT and AQAMKX, 2025-01-01 to 2026-12-14",
+        "collected_at": "2026-12-14T20:00:00Z"
+      },
+      "generation": null
+    },
+    {
+      "source_id": "epa-airnow-hourly",
+      "kind": "collected",
+      "description": "EPA AirNow hourly monitor readings (PM2.5, PM10, ozone) for the monitors behind each air area: 21 UTC each day, and every hour of each scenario week.",
+      "uri": "https://files.airnowtech.org/airnow/",
+      "license": "Public domain (U.S. Government work)",
+      "usage": "permitted",
+      "collection": {
+        "method": "HourlyData_YYYYMMDDHH.dat files from the AirNow file archive",
+        "collected_at": "2026-12-14T20:00:00Z"
+      },
+      "generation": null
+    },
+    {
+      "source_id": "epa-airnow-daily",
+      "kind": "collected",
+      "description": "EPA AirNow daily monitor summaries (24-hour PM2.5, 8-hour ozone): the basis of the filled-in air-quality forecasts.",
+      "uri": "https://files.airnowtech.org/airnow/",
+      "license": "Public domain (U.S. Government work)",
+      "usage": "permitted",
+      "collection": {
+        "method": "daily_data.dat files from the AirNow file archive, 2025-01-01 to 2026-12-13",
+        "collected_at": "2026-12-14T20:00:00Z"
+      },
+      "generation": null
+    },
+    {
+      "source_id": "gustline-account-desert-storm",
       "kind": "synthetic",
-      "description": "Kai Morgan's account: a storm day at Dune Flats Park in September 2026 (two providers, a flood watch issued then moved earlier, a park closure), after history from January 2025. All people, places, stations, monitors, forecasts, observations and alerts are fictional; no real weather, air-quality or alert data is collected.",
+      "description": "Kai Morgan's own account in a September 2026 storm week at Dune Flats Park, with the real Flood Watch issued on 20 September and extended: the person, their saved places and labels, alert rules, settings and notifications are invented; the place, zone, station and monitor names are invented too. Every observation, air reading, forecast and alert in the seed is a real record (the collected sources).",
       "uri": null,
       "license": "MIT",
       "usage": "permitted",
       "collection": null,
       "generation": {
-        "method": "seeded procedural generation with a regional climate model (scripts/history.cjs) and replay through the App's own event handlers",
-        "tool": "apps/gustline/scripts/generate-fixtures.cjs",
-        "tool_version": "1.1.0",
-        "seed": 20271009,
+        "method": "saved places, rules and settings written by hand; past notifications made by replaying the real records through the App's own event handlers; air-quality forecasts filled in from the next days' real readings",
+        "tool": "apps/gustline/scripts/real-packs.cjs",
+        "tool_version": "2.0.0",
+        "seed": 20271101,
         "parameters": {
-          "prng": "mulberry32",
-          "history_seed": 20271108,
           "partition": "examples/packs/desert-storm/seed.json",
           "account_id": "gustline-kai",
-          "provenance": "synthetic",
-          "expected_records": 41,
-          "virtual_now": "2026-09-11T14:00:00-06:00",
-          "history_from": "2025-01-01",
-          "history_until": "2026-09-08"
+          "expected_records": 277,
+          "virtual_now": "2026-09-20T18:00:00-06:00",
+          "history_from": "2025-01-01"
         }
       }
     },
     {
-      "source_id": "gustline-pack-smoke-week",
+      "source_id": "gustline-account-smoke-week",
       "kind": "synthetic",
-      "description": "Marcus Webb's account: a wildfire-smoke week at a Cedar Basin campground in October 2026 (five days of hourly PM2.5 and ozone, daily air forecasts, a smoke advisory issued, extended and cancelled), after history from January 2025. All people, places, stations, monitors, forecasts, observations and alerts are fictional; no real weather, air-quality or alert data is collected.",
+      "description": "Marcus Webb's own account in a July 2026 wildfire-smoke week at Lake Michigan shore campgrounds, with the daily Air Quality Alerts issued while smoke lingered: the person, their saved places and labels, alert rules, settings and notifications are invented; the place, zone, station and monitor names are invented too. Every observation, air reading, forecast and alert in the seed is a real record (the collected sources).",
       "uri": null,
       "license": "MIT",
       "usage": "permitted",
       "collection": null,
       "generation": {
-        "method": "seeded procedural generation with a regional climate model (scripts/history.cjs) and replay through the App's own event handlers",
-        "tool": "apps/gustline/scripts/generate-fixtures.cjs",
-        "tool_version": "1.1.0",
-        "seed": 20271010,
+        "method": "saved places, rules and settings written by hand; past notifications made by replaying the real records through the App's own event handlers; air-quality forecasts filled in from the next days' real readings",
+        "tool": "apps/gustline/scripts/real-packs.cjs",
+        "tool_version": "2.0.0",
+        "seed": 20271102,
         "parameters": {
-          "prng": "mulberry32",
-          "history_seed": 20271109,
           "partition": "examples/packs/smoke-week/seed.json",
           "account_id": "gustline-marcus",
-          "provenance": "synthetic",
-          "expected_records": 47,
-          "virtual_now": "2026-10-05T08:00:00-07:00",
-          "history_from": "2025-01-01",
-          "history_until": "2026-10-03"
+          "expected_records": 317,
+          "virtual_now": "2026-07-13T06:00:00-05:00",
+          "history_from": "2025-01-01"
         }
       }
     },
     {
-      "source_id": "gustline-pack-commuter-week",
+      "source_id": "gustline-account-commuter-week",
       "kind": "synthetic",
-      "description": "Priya Nair's account: a December 2026 winter commuting week in Lakeport (twice-daily forecasts, a winter storm warning issued then extended, a wind advisory, a cold snap at school-bus time), after history from January 2025. All people, places, stations, monitors, forecasts, observations and alerts are fictional; no real weather, air-quality or alert data is collected.",
+      "description": "Priya Nair's own account in a December 2026 commuting week in River City, with dense fog on most mornings: the person, their saved places and labels, alert rules, settings and notifications are invented; the place, zone, station and monitor names are invented too. Every observation, air reading, forecast and alert in the seed is a real record (the collected sources).",
       "uri": null,
       "license": "MIT",
       "usage": "permitted",
       "collection": null,
       "generation": {
-        "method": "seeded procedural generation with a regional climate model (scripts/history.cjs) and replay through the App's own event handlers",
-        "tool": "apps/gustline/scripts/generate-fixtures.cjs",
-        "tool_version": "1.1.0",
-        "seed": 20271011,
+        "method": "saved places, rules and settings written by hand; past notifications made by replaying the real records through the App's own event handlers; air-quality forecasts filled in from the next days' real readings",
+        "tool": "apps/gustline/scripts/real-packs.cjs",
+        "tool_version": "2.0.0",
+        "seed": 20271103,
         "parameters": {
-          "prng": "mulberry32",
-          "history_seed": 20271110,
           "partition": "examples/packs/commuter-week/seed.json",
           "account_id": "gustline-priya",
-          "provenance": "synthetic",
-          "expected_records": 78,
-          "virtual_now": "2026-12-07T06:00:00-06:00",
-          "history_from": "2025-01-01",
-          "history_until": "2026-12-03"
+          "expected_records": 239,
+          "virtual_now": "2026-12-06T18:00:00-08:00",
+          "history_from": "2025-01-01"
         }
       }
     }
   ],
   "transformations": [
-    "All times are RFC 3339 with the place's UTC offset; values are stored in metric units.",
-    "History IDs start with h- (alerts al-h-); the scenario week keeps its own IDs."
+    "All times are RFC 3339 with the place's UTC offset; values are converted to metric units (°C, km/h, km, mm) and rounded to 0.1.",
+    "Observations: the routine report nearest 3 pm local each day of the history, and every routine report from four days before the clock to the end of the scenario week. A report with no gust gives its sustained wind as the gust; feels-like is IEM's heat index or wind chill.",
+    "Forecasts: MOS 3-hourly values interpolated to hours; humidity, feels-like, gusts (1.3 to 1.45 × wind) and a clear-sky UV estimate are derived from them; the period words are written from the numbers (mixed records).",
+    "Alerts: one alert per VTEC event, a version per product that changes it (NEW is the alert; EXT/EXA/EXB and continuations with new times are updates; CAN/UPG the cancellation; continuations that change nothing are left out); headlines in sentence case; precautionary text cut at a sentence near 320 characters; issuers named generically. Air Quality Alert messages on consecutive days form one alert with updates.",
+    "Air-quality forecasts have no public archive: each is filled in from the real 24-hour PM2.5 and 8-hour ozone of the next two days.",
+    "History IDs start with h- (alerts al-h-); the scenario week keeps plain IDs. Station, monitor and place names are invented; coordinates of places are rounded to 0.01°."
   ],
   "expected_counts": {
-    "records": 166,
+    "records": 833,
     "assets": 0
   },
   "quality_policy": {
@@ -104,6 +222,6 @@
   "review": {
     "status": "pending",
     "reviewer": null,
-    "notes": "Automatic checks do not replace human review of the realism of the weather and air series and the wording of alerts and notifications."
+    "notes": "Real records: check the drawn examples in evidence/data/ against their saved source files. Automatic checks do not replace human review of the wording of notifications."
   }
 }

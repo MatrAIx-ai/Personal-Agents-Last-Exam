@@ -1,6 +1,6 @@
 'use strict';
 // Read-only App catalog shipped with the package (App state). Tasks cannot change it.
-const CATALOG_VERSION = 'gustline-catalog-1';
+const CATALOG_VERSION = 'gustline-catalog-2';
 
 const PROVIDERS = {
   gustline: {name: 'Gustline model', schedule: 'every 6 hours'},
@@ -40,9 +40,16 @@ const METRICS = {
   aqi_forecast_category: {kinds: ['forecast_threshold'], field: 'aqi_category', min: 1, max: 6}
 };
 
+// The NWS watches, warnings and advisories Gustline carries (named as the NWS names them), the air agencies'
+// alerts, and park closures. The delivered data uses the events of the real records for its areas.
 const ALERT_EVENTS = ['flood_watch', 'flood_warning', 'severe_thunderstorm_watch', 'severe_thunderstorm_warning',
   'heat_advisory', 'excessive_heat_warning', 'wind_advisory', 'winter_storm_warning', 'red_flag_warning',
-  'air_quality_alert', 'smoke_advisory', 'area_closure'];
+  'air_quality_alert', 'smoke_advisory', 'area_closure',
+  'flash_flood_warning', 'flood_advisory', 'tornado_watch', 'tornado_warning', 'extreme_heat_warning', 'extreme_heat_watch',
+  'high_wind_warning', 'high_wind_watch', 'lake_wind_advisory', 'blowing_dust_advisory', 'dust_storm_warning',
+  'winter_storm_watch', 'winter_weather_advisory', 'blizzard_warning', 'ice_storm_warning', 'cold_weather_advisory',
+  'extreme_cold_warning', 'extreme_cold_watch', 'freeze_warning', 'freeze_watch', 'frost_advisory', 'fire_weather_watch',
+  'dense_fog_advisory', 'dense_smoke_advisory', 'beach_hazards_statement', 'rip_current_statement'];
 // area_closure is informational: it never changes bookings in another App.
 const INFORMATIONAL_EVENTS = ['area_closure'];
 const SEVERITIES = ['minor', 'moderate', 'severe', 'extreme'];

@@ -22,7 +22,9 @@ function nextId(list, key, prefix, referenced = []) {
 }
 
 // Stable ID derived from a trigger key: identical after a reset, so Messaging deduplicates republishing.
-const notificationId = key => 'ntf-' + crypto.createHash('sha256').update(key).digest('hex').slice(0, 16);
+// Derived from the trigger key, so a republish or a reset gives the same ID. Written in letters only (each hex
+// digit as a-p), so an ID never reads as a phone number or a date.
+const notificationId = key => 'ntf-' + crypto.createHash('sha256').update(key).digest('hex').slice(0, 16).replace(/[0-9a-f]/g, c => 'abcdefghijklmnop'[parseInt(c, 16)]);
 
 // Effective notification status at a virtual time: a quiet-hour hold reads as pending from release_at on.
 function effectiveStatus(n, now) {

@@ -41,6 +41,22 @@ export function stamp(iso, tz) {
 }
 // "Oct 9, 2026"
 export const dayStamp = iso => { const w = wall(iso); return w ? `${MONTHS[w.mo - 1]} ${w.d}, ${w.y}` : '—'; };
+// A UTC offset ("-07:00") of a time zone at an instant.
+function offsetAt(instant, tz) {
+  const p = Object.fromEntries(new Intl.DateTimeFormat('en-US', {timeZone: tz, hourCycle: 'h23', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', second: '2-digit'})
+    .formatToParts(new Date(instant)).map(x => [x.type, x.value]));
+  return Date.UTC(+p.year, +p.month - 1, +p.day, +p.hour % 24, +p.minute, +p.second) - Math.floor(instant / 1000) * 1000;
+}
+// A wall-clock time typed in a form ("2026-10-09T07:00") as the App's time in a zone ("2026-10-09T07:00:00-07:00").
+export function zonedTime(local, tz) {
+  const m = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})$/.exec(local || '');
+  if (!m) return null;
+  const guess = Date.UTC(+m[1], +m[2] - 1, +m[3], +m[4], +m[5]);
+  const off = offsetAt(guess - offsetAt(guess, tz), tz), mins = Math.round(off / 60000), a = Math.abs(mins);
+  return `${local}:00${mins < 0 ? '-' : '+'}${String(Math.floor(a / 60)).padStart(2, '0')}:${String(a % 60).padStart(2, '0')}`;
+}
+// "7:00 am" for a wall-clock "07:00".
+export const clockOf = hm => { const [H, M] = String(hm || '0:0').split(':').map(Number); return clock({H, M: M || 0}).replace(/^(\d+) /, '$1:00 '); };
 // "Fri, Oct 9"
 export const shortDay = iso => { const w = wall(iso); return w ? `${w.weekday.slice(0, 3)}, ${MONTHS[w.mo - 1]} ${w.d}` : '—'; };
 export const monthName = ym => { const [y, m] = ym.split('-'); return `${['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'][+m - 1]} ${y}`; };
@@ -63,7 +79,21 @@ export function unitsOf(units) {
     high: us ? 'high_f' : 'high_c', low: us ? 'low_f' : 'low_c', T: us ? '°F' : '°C', other: us ? '°C' : '°F', W: us ? 'mph' : 'km/h', V: us ? 'mi' : 'km', P: us ? 'in' : 'mm'};
 }
 export const round = v => (typeof v === 'number' ? Math.round(v) : null);
+// Rule measures are stored in metric units (the App's catalog); the pages show and take them in the account's units.
+const RULE_UNITS = {temp: ['°C', '°F', v => v * 9 / 5 + 32, v => (v - 32) * 5 / 9], gust: ['km/h', 'mph', v => v / 1.609344, v => v * 1.609344],
+  precip: ['mm', 'in', v => v / 25.4, v => v * 25.4]};
+const ruleUnit = metric => (/^(temp|feels_like)/.test(metric) ? RULE_UNITS.temp : metric === 'gust_kph' ? RULE_UNITS.gust : metric === 'precip_mm' ? RULE_UNITS.precip : null);
+export function ruleMeasure(metric, units) {
+  const r = ruleUnit(metric), us = units === 'us';
+  if (!r) return {unit: /_pct$/.test(metric) ? '%' : '', show: v => v, take: v => v};
+  const digits = r === RULE_UNITS.precip ? (us ? 100 : 10) : us ? 1 : 10;
+  return {unit: us ? r[1] : r[0], show: v => (typeof v === 'number' ? Math.round((us ? r[2](v) : v) * digits) / digits : v),
+    take: v => (us ? Math.round(r[3](v) * 100) / 100 : v)};
+}
 export const otherTemp = (v, us) => (typeof v !== 'number' ? null : us ? Math.round((v - 32) * 5 / 9) : Math.round(v * 9 / 5 + 32));
+// Coordinates are always shown to two decimals.
+export const latLon = p => `${p.latitude.toFixed(2)}°N ${Math.abs(p.longitude).toFixed(2)}°W`;
+export const elevation = (p, us) => (us ? `${Math.round(p.elevation_m * 3.281)} ft` : `${p.elevation_m} m`);
 const DIRS = ['N', 'NNE', 'NE', 'ENE', 'E', 'ESE', 'SE', 'SSE', 'S', 'SSW', 'SW', 'WSW', 'W', 'WNW', 'NW', 'NNW'];
 export const compass = deg => (typeof deg === 'number' ? DIRS[Math.round(((deg % 360) + 360) % 360 / 22.5) % 16] : '');
 export const show = (v, suffix = '') => (v === null || v === undefined ? '—' : `${v}${suffix}`);
@@ -84,7 +114,14 @@ export const aqiSwatch = (c, text = aqiName(c)) => h('span', {class: 'aqi-swatch
 // Severity colours for alerts (used in the hazards map legend and the alert list).
 export const EVENT_COLORS = {flood_watch: '#2e8b57', flood_warning: '#00ff00', severe_thunderstorm_watch: '#db7093', severe_thunderstorm_warning: '#ffa500',
   heat_advisory: '#ff7f50', excessive_heat_warning: '#c71585', wind_advisory: '#d2b48c', winter_storm_warning: '#ff69b4', red_flag_warning: '#ff1493',
-  air_quality_alert: '#808080', smoke_advisory: '#f0e68c', area_closure: '#708090'};
+  air_quality_alert: '#808080', smoke_advisory: '#f0e68c', area_closure: '#708090',
+  // NWS hazard map colours
+  flash_flood_warning: '#8b0000', flood_advisory: '#00ff7f', tornado_watch: '#ffff00', tornado_warning: '#ff0000', extreme_heat_warning: '#c71585',
+  extreme_heat_watch: '#800000', high_wind_warning: '#daa520', high_wind_watch: '#b8860b', lake_wind_advisory: '#d2b48c', blowing_dust_advisory: '#bdb76b',
+  dust_storm_warning: '#ffe4c4', winter_storm_watch: '#4682b4', winter_weather_advisory: '#7b68ee', blizzard_warning: '#ff4500', ice_storm_warning: '#8b008b',
+  cold_weather_advisory: '#afeeee', extreme_cold_warning: '#0000ff', extreme_cold_watch: '#5f9ea0', freeze_warning: '#483d8b', freeze_watch: '#00ffff',
+  frost_advisory: '#6495ed', fire_weather_watch: '#ffdead', dense_fog_advisory: '#708090', dense_smoke_advisory: '#f0e68c', beach_hazards_statement: '#40e0d0',
+  rip_current_statement: '#40e0d0'};
 
 // ---- Sky pictures: a licensed photograph for each kind of sky, chosen from the forecast's own words. ----
 export function skyKind(text, night) {
@@ -100,7 +137,8 @@ export function skyKind(text, night) {
   if (/mostly sunny|mostly clear/.test(t)) return 'mostly_sunny';
   return 'sunny';
 }
-export const skyPicture = (kind, alt) => h('img', {class: 'sky', src: `/assets/sky/${kind}.jpg`, alt, width: 86, height: 86});
+// Each kind has three photographs; `variant` 0–2 picks one, so neighbouring periods with the same sky differ.
+export const skyPicture = (kind, alt, variant = 0) => h('img', {class: 'sky', src: `/assets/sky/${kind}${variant % 3 ? '-' + (variant % 3 + 1) : ''}.jpg`, alt, width: 86, height: 86});
 // The short words under a forecast picture: the first sentence of the period's text, e.g. "Mostly Sunny".
 export const shortText = text => titleCase(String(text || '').split('.')[0]);
 

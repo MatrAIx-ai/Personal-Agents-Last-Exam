@@ -55,6 +55,21 @@ function fixture({seed = require('../fixtures/minimal.json'), now = require('../
         return structuredClone(data);
       } catch (e) { ctx.virtual_now = previous; throw e; }
     },
+    // A whole scenario week in order: each event is checked against the event schema and time order and applied
+    // as Core applies it; the full seed schema and validateSeed run once, after the last event (per event they
+    // would re-check a two-year, 2 MB seed a thousand times).
+    replay(events) {
+      let state = structuredClone(data);
+      for (const event of events) {
+        assert.ok(eventValid(event), 'Event schema ' + event.event_id);
+        assert.ok(Date.parse(event.at) >= Date.parse(ctx.virtual_now), 'Core rejects backwards time');
+        ctx.virtual_now = event.at;
+        state = plugin.applyEvent({...ctx, role: 'infra'}, state, event);
+        revision++;
+      }
+      validate(state);
+      data = state;
+    },
     // Infra's env.advance_time: moves the clock and runs no App code.
     advance(to) { assert.ok(Date.parse(to) > Date.parse(ctx.virtual_now)); ctx.virtual_now = to; revision++; }
   };

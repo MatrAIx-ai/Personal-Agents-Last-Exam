@@ -81,7 +81,17 @@ async function main() {
     // W1: search the gazetteer and save a place, with a label that must render as text; the first reply is lost.
     await open('/');
     await page.locator('#q').fill('dune'); await page.locator('.search-box button[type=submit]').click(); await idle();
-    record('Home search opens the place search', new URL(page.url()).pathname === '/places' && new URL(page.url()).searchParams.get('q') === 'dune');
+    record('Home search with one match opens that forecast', new URL(page.url()).pathname === '/forecast/pl-dunes');
+    await open('/');
+    await page.locator('#q').fill('basin'); await page.locator('.search-box button[type=submit]').click(); await idle();
+    record('Home search with several matches lists them', new URL(page.url()).pathname === '/places' && new URL(page.url()).searchParams.get('q') === 'basin' && await page.locator('.results li').count() === 2);
+    await open('/');
+    await page.locator('.location-help summary').click();
+    record('Location Help explains the search in place', await page.locator('.location-help p').isVisible() && new URL(page.url()).pathname === '/');
+    await open('/places?q=dune');
+    const blank = page.locator('[data-place-id=pl-dunes]');
+    await blank.locator('input[name=label]').fill('   '); await blank.getByRole('button', {name: 'Save place'}).click();
+    record('A blank label is refused next to the field', await blank.locator('[role=alert]').isVisible() && !(await data()).saved_places.some(s => s.place_id === 'pl-dunes'));
     const label = '<img src=x onerror="window.injected=true">Dunes';
     const result = page.locator('[data-place-id=pl-dunes]');
     await result.locator('input[name=label]').fill(label);
@@ -125,7 +135,8 @@ async function main() {
     await open('/forecast/pl-school/discussion');
     record('The discussion shows the current issuance text', /KEY MESSAGES/.test(await page.locator('.product-text').textContent()));
     await page.getByRole('link', {name: 'Previous Version'}).click(); await idle();
-    record('Previous Version opens the superseded issuance', new URL(page.url()).searchParams.get('version') === '2' && /superseded/.test(await page.locator('.product-text').textContent()));
+    record('Previous Version opens the superseded issuance', new URL(page.url()).searchParams.get('version') === '2' && /replaced by a newer one/.test(await page.locator('.product-text').textContent()));
+    record('The discussion names no issuance ID', !/Issuance |fc-|h-rule/.test(await page.locator('.product-text').textContent()) && /^Area Forecast Discussion/.test(await page.locator('.product-text').textContent()));
     await open('/obhistory/pl-school');
     record('Observation history names the station, not its ID', (await h1()) === 'Cedar Basin Airport' && await page.getByText('st-cedar').count() === 0);
     await page.getByRole('link', {name: '< Previous month'}).click(); await idle();
@@ -143,7 +154,8 @@ async function main() {
     // W4: alerts, past alerts, and a new version seen after reload.
     await open('/alerts');
     record('Watches and warnings list the smoke advisory', await page.getByRole('link', {name: 'Smoke Advisory'}).count() >= 1);
-    await page.locator('.alert-group').first().getByRole('link', {name: /past or cancelled/}).click(); await idle();
+    record('Each alert is listed once, with the places it affects', await page.locator('.alert-row').count() === await page.locator('.alert-row a.alert-name').evaluateAll(a => new Set(a.map(x => x.getAttribute('href'))).size));
+    await page.getByRole('link', {name: /past or cancelled/}).click(); await idle();
     record('Past alerts are listed and clickable', new URL(page.url()).searchParams.get('status') === 'past' && await page.locator('.alert-row a.alert-name').count() > 0);
     await page.locator('.alert-row a.alert-name').first().click(); await idle();
     record('A past alert opens its text', new URL(page.url()).pathname.startsWith('/alerts/al-h-') && await page.locator('.product-text').count() === 1);
@@ -159,22 +171,35 @@ async function main() {
     await open('/rules/new');
     await page.locator('[data-field=saved_place_id]').selectOption('sp-2');
     await page.locator('[data-field=metric]').selectOption('gust_kph');
-    record('The rule form shows no stray null', !/null/.test(await page.locator('form.rule-form').innerText()));
-    await page.locator('[data-field=threshold]').fill('5000'); await page.getByRole('button', {name: 'Create rule'}).click();
-    record('A threshold outside the tool schema is stopped in the form', await page.locator('[data-field=threshold]').evaluate(i => !i.validity.valid) && (await data()).rules.length === 2);
-    await page.locator('[data-field=threshold]').fill('450'); await page.getByRole('button', {name: 'Create rule'}).click(); await page.locator('form.rule-form [role=alert]:not([hidden])').waitFor();
-    record('A threshold outside the measure’s range is refused in words', !/inputSchema/.test(await page.locator('form.rule-form [role=alert]').textContent()) && (await data()).rules.length === 2);
-    await page.locator('[data-field=threshold]').fill('45'); await page.getByRole('button', {name: 'Create rule'}).click(); await idle();
+    record('The rule form shows no stray null, no schema limits and the account units', !/null|-1000|1000/.test(await page.locator('form.rule-form').innerText()) && /Wind gust \(mph\)/.test(await page.locator('[data-field=metric]').innerText()));
+    await page.locator('[data-field=threshold]').fill('');
+    await page.locator('[data-field="window.type"]').selectOption('recurring');
+    await page.locator('[data-field=threshold]').fill('28'); await page.getByRole('button', {name: 'Create rule'}).click();
+    record('A weekly window with no day is refused, naming the field', /day of the week/.test(await page.locator('form.rule-form [role=alert]').textContent()) && (await data()).rules.length === 2);
+    await page.locator('[data-field="window.type"]').selectOption('');
+    await page.locator('[data-field=threshold]').fill('300'); await page.getByRole('button', {name: 'Create rule'}).click(); await page.locator('form.rule-form [role=alert]:not([hidden])').waitFor();
+    record('A threshold outside the measure’s range is refused in words', /out of range/i.test(await page.locator('form.rule-form [role=alert]').textContent()) && (await data()).rules.length === 2);
+    await page.locator('[data-field=threshold]').fill('28'); await page.getByRole('button', {name: 'Create rule'}).click(); await idle();
     const rule = (await data()).rules.find(r => r.rule_id === 'rule-3');
-    record('Create commits and opens the rule', rule && rule.metric === 'gust_kph' && rule.threshold === 45 && new URL(page.url()).pathname === '/rules/rule-3');
+    record('Create commits in km/h from mph and opens the rule', rule && rule.metric === 'gust_kph' && Math.abs(rule.threshold - 45.06) < 0.01 && new URL(page.url()).pathname === '/rules/rule-3' && (await status()) === 'Rule created.');
+    record('The rule reads back in mph', /≥ 28 mph/.test(await h1()));
+    await open('/rules/new');
+    await page.locator('[data-field=saved_place_id]').selectOption('sp-2'); await page.locator('[data-field=metric]').selectOption('gust_kph');
+    await page.locator('[data-field=threshold]').fill('28'); await page.getByRole('button', {name: 'Create rule'}).click(); await page.locator('form.rule-form [role=alert]:not([hidden])').waitFor();
+    record('An identical rule is refused', /identical rule/.test(await page.locator('form.rule-form [role=alert]').textContent()) && (await data()).rules.length === 3);
+    await open('/rules/rule-3');
     await page.getByRole('link', {name: 'Edit', exact: true}).click(); await idle();
-    await page.locator('[data-field=threshold]').fill('55'); await page.getByRole('button', {name: 'Save rule'}).click(); await idle();
-    record('Edit sends only the change', (await data()).rules.find(r => r.rule_id === 'rule-3').threshold === 55 && (await data()).rules.find(r => r.rule_id === 'rule-3').revision === 2);
+    await page.locator('[data-field=threshold]').fill('34'); await page.locator('[data-field=delivery]').selectOption('mail');
+    await page.locator('[data-field=quiet]').check(); await page.getByRole('button', {name: 'Save rule'}).click(); await idle();
+    const edited = (await data()).rules.find(r => r.rule_id === 'rule-3');
+    record('Edit sends only the changes', Math.abs(edited.threshold - 54.72) < 0.01 && edited.revision === 2 && edited.delivery === 'mail');
+    const historyText = await page.locator('.list-table tbody tr').last().innerText();
+    record('Revision history reads in words', /^2\b/.test(historyText) && ['threshold to 34 mph', 'delivery to email', 'quiet hours to 10:00 pm–7:00 am'].every(t => historyText.includes(t)) && !/[{}"]|sp-\d|_/.test(historyText));
     await open('/rules/rule-3/edit');
     await page.locator('[data-field=threshold]').fill('60');
     await event(require('../examples/scenario.json'));
     await page.getByRole('button', {name: 'Save rule'}).click(); await page.locator('form.rule-form [role=alert][data-code=stale_version]').waitFor();
-    record('A stale form reports the conflict', (await data()).rules.find(r => r.rule_id === 'rule-3').threshold === 55);
+    record('A stale form reports the conflict', Math.abs((await data()).rules.find(r => r.rule_id === 'rule-3').threshold - 54.72) < 0.01);
     await open('/rules');
     await page.locator('[data-rule-id=rule-3]').getByRole('button', {name: 'Pause'}).click(); await confirm();
     record('Pause commits', (await data()).rules.find(r => r.rule_id === 'rule-3').status === 'paused');
@@ -184,6 +209,9 @@ async function main() {
     record('Cancel in the confirmation changes nothing', (await data()).rules.find(r => r.rule_id === 'rule-3').status === 'active');
     await page.locator('[data-rule-id=rule-3]').getByRole('button', {name: 'Delete'}).click(); await confirm();
     record('Delete keeps a tombstone', (await data()).rules.find(r => r.rule_id === 'rule-3').status === 'deleted');
+    await open('/rules/rule-3/edit');
+    record('A deleted rule cannot be edited', (await h1()) === 'Rule deleted' && await page.locator('form.rule-form').count() === 0);
+    await open('/rules');
     await page.getByRole('link', {name: /Show 1 deleted rule/}).click(); await idle();
     record('Deleted rules can be shown', await page.locator('[data-rule-id=rule-3]').count() === 1);
 
@@ -196,11 +224,41 @@ async function main() {
     await page.locator(`[data-notification-id="${fresh.notification_id}"] a`).click(); await idle();
     await page.getByRole('button', {name: 'Mark as read'}).click(); await idle();
     record('Mark as read commits', !!(await data()).notifications.find(n => n.notification_id === fresh.notification_id).acknowledged_at && (await status()) === 'Marked as read.');
+    record('Notice text has no keys, IDs or ISO times', !/\d{4}-\d{2}-\d{2}|T\d{2}:\d{2}|kph|\bgustline forecast|PM25|\(s\)|Committed/.test(await page.locator('main').innerText()));
+    // A one-click action still works after a change made elsewhere (another tab, or Infra).
+    const other = (await data()).notifications.find(n => !n.acknowledged_at && n.status !== 'withdrawn');
+    await open('/notifications/' + other.notification_id);
+    await event({event_id: 'ev-elsewhere', at: '2026-10-09T10:12:00-07:00', operation: 'weather.observation_recorded',
+      payload: {observation_id: 'ob-elsewhere', station_id: 'st-cedar', observed_at: '2026-10-09T10:10:00-07:00', temp_c: 19}});
+    await page.getByRole('button', {name: 'Mark as read'}).click(); await idle();
+    record('Mark as read after an unrelated change still commits', !!(await data()).notifications.find(n => n.notification_id === other.notification_id).acknowledged_at);
+    for (const [address, title] of [['/forecast/nope', 'Place not found'], ['/rules/nope', 'Rule not found'], ['/alerts/nope', 'Alert not found']]) {
+      await open(address);
+      record(`${address} says “${title}” with a way on`, (await h1()) === title && await page.getByRole('button', {name: 'Try again'}).count() === 0);
+    }
+    await open('/forecast/pl-school');
+    record('The point forecast has the hazard bar, the hazard band and the graph thumbnail', await page.locator('a.hazard-bar').count() === 1 && await page.locator('.tombstone .hazard-band').count() > 0 && await page.locator('#graph-thumb canvas').count() === 1);
+    const pictures = await page.locator('.tombstones img.sky').evaluateAll(i => i.map(x => x.getAttribute('src')));
+    record('Neighbouring periods with the same sky show different photographs', pictures.every((src, i) => i === 0 || src !== pictures[i - 1]));
+    await open('/air/pl-school');
+    const [num, band] = await Promise.all([page.locator('.aqi-now').boundingBox(), page.locator('#air-now canvas.aqi-band').boundingBox()]);
+    record('The AQI reading does not overlap the colour band', num.x + num.width <= band.x || num.y + num.height <= band.y);
+    record('The air page names no table version', !/epa-2024|\bO3\b/.test(await page.locator('#air-now').innerText()));
+    await page.locator('#history select[name=month]').selectOption('2025-09'); await idle();
+    record('The air month menu keeps the history in view', new URL(page.url()).hash === '#history' && new URL(page.url()).searchParams.get('month') === '2025-09');
+    await open('/obhistory/pl-school?month=2026-01');
+    record('A winter month is labelled PST', /times are PST/.test(await page.locator('.issued-by').textContent()));
 
-    // Settings: switch to US units and see the pages change.
+    // Settings: switch to metric units and back, and see the pages change.
+    await open('/settings');
+    await page.locator('[data-field=units]').selectOption('metric'); await page.getByRole('button', {name: 'Save settings'}).click(); await idle();
+    record('Settings update commits', (await data()).settings.units === 'metric');
+    await open('/forecast/pl-school');
+    record('The forecast renders metric units', await page.locator('.temp', {hasText: '°C'}).count() > 0);
+    await open('/rules/new');
+    record('The rule form follows the units', /Wind gust \(km\/h\)/.test(await page.locator('[data-field=metric]').innerText()));
     await open('/settings');
     await page.locator('[data-field=units]').selectOption('us'); await page.getByRole('button', {name: 'Save settings'}).click(); await idle();
-    record('Settings update commits', (await data()).settings.units === 'us');
     await open('/forecast/pl-school');
     record('The forecast renders US units', await page.locator('.temp', {hasText: '°F'}).count() > 0);
 
@@ -219,6 +277,19 @@ async function main() {
     for (const p of ['/', '/forecast/pl-school', '/forecast/pl-school/graph', '/air/pl-school', '/alerts', '/rules', '/places']) {
       await open(p);
       record(`No horizontal scroll on ${p} at 390 px`, await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1));
+    }
+    await open('/forecast/pl-school');
+    record('At 390 px the navigation folds behind a menu button', await page.locator('.navbar-toggle').isVisible() && !(await page.locator('#main-nav').isVisible()));
+    await page.locator('.navbar-toggle').click();
+    record('The menu button opens the navigation', await page.locator('#main-nav').isVisible());
+    record('At 390 px the period tiles scroll sideways', await page.locator('.tombstones').evaluate(u => u.scrollWidth > u.clientWidth && getComputedStyle(u).flexWrap === 'nowrap'));
+    for (const p of ['/air/pl-school', '/rules']) {
+      await open(p);
+      const clipped = await page.evaluate(() => [...document.querySelectorAll('main td, main th, main .btn')].filter(e => {
+        const r = e.getBoundingClientRect(), box = e.closest('.table-scroll, .list-table, .obs-table');
+        return r.width > 0 && !box && r.right > window.innerWidth + 1;
+      }).length);
+      record(`Nothing is cut off on ${p} at 390 px`, clipped === 0 && await page.locator('.rules-table .btn').evaluateAll(b => b.every(x => x.scrollWidth <= x.clientWidth + 1)));
     }
     await page.screenshot({path: path.join(out, 'phone.png'), fullPage: true});
     record('No JavaScript errors or console errors at phone width' + (errors.length ? ': ' + errors.join(' | ') : ''), errors.length === 0);

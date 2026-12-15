@@ -1,0 +1,326 @@
+{
+  "schema": "pale.real-data.v1",
+  "app": "gustline",
+  "timezone": "America/Chicago",
+  "product": "weather.gov (National Weather Service), with EPA AirNow readings",
+  "seed_files": [
+    "examples/packs/desert-storm/seed.json",
+    "examples/packs/smoke-week/seed.json",
+    "examples/packs/commuter-week/seed.json"
+  ],
+  "labels": "evidence/data/labels.json",
+  "kinds": [
+    {
+      "kind": "observations",
+      "path": "observations",
+      "id_field": "observation_id",
+      "date_field": "observed_at",
+      "public": true,
+      "identifying_fields": [
+        "station"
+      ]
+    },
+    {
+      "kind": "air_observations",
+      "path": "air_observations",
+      "id_field": "observation_id",
+      "date_field": "observed_at",
+      "public": true,
+      "identifying_fields": [
+        "aqsid"
+      ]
+    },
+    {
+      "kind": "issuances",
+      "path": "issuances",
+      "id_field": "issuance_id",
+      "date_field": "issued_at",
+      "public": true,
+      "text_fields": [
+        "products",
+        "daily"
+      ],
+      "text_policy": "licensed",
+      "identifying_fields": [
+        "station"
+      ]
+    },
+    {
+      "kind": "air_issuances",
+      "path": "air_issuances",
+      "id_field": "issuance_id",
+      "date_field": "issued_at",
+      "public": true,
+      "identifying_fields": [
+        "aqsid"
+      ]
+    },
+    {
+      "kind": "alerts",
+      "path": "alerts",
+      "id_field": "alert_id",
+      "date_field": null,
+      "public": true,
+      "text_fields": [
+        "versions"
+      ],
+      "text_policy": "licensed",
+      "identifying_fields": [
+        "office"
+      ]
+    },
+    {
+      "kind": "saved_places",
+      "path": "saved_places",
+      "id_field": "saved_place_id",
+      "date_field": "created_at",
+      "public": false,
+      "reason": "the person's own saved places and labels; the product never publishes them"
+    },
+    {
+      "kind": "rules",
+      "path": "rules",
+      "id_field": "rule_id",
+      "date_field": "created_at",
+      "public": false,
+      "reason": "the person's own alert rules"
+    },
+    {
+      "kind": "notifications",
+      "path": "notifications",
+      "id_field": "notification_id",
+      "date_field": "created_at",
+      "public": false,
+      "reason": "notices Gustline made for this account by replaying the real records through its own handlers"
+    }
+  ],
+  "local_collection": [
+    {
+      "kind": "observations",
+      "records": 116247,
+      "pages": 7,
+      "raw_files": 7,
+      "raw_bytes": 11734466,
+      "raw_list_sha256": "b83779b7d9df095ce3352f03473247b9ddbc0d36a0bbb436f565771453250edd",
+      "by_source": {
+        "nws-asos": 116247
+      },
+      "by_month": {
+        "2024-12": 42,
+        "2025-01": 5145,
+        "2025-02": 4606,
+        "2025-03": 5038,
+        "2025-04": 4895,
+        "2025-05": 5138,
+        "2025-06": 4886,
+        "2025-07": 5130,
+        "2025-08": 4961,
+        "2025-09": 4832,
+        "2025-10": 5007,
+        "2025-11": 4860,
+        "2025-12": 5116,
+        "2026-01": 5094,
+        "2026-02": 4565,
+        "2026-03": 5054,
+        "2026-04": 4816,
+        "2026-05": 5091,
+        "2026-06": 4977,
+        "2026-07": 5137,
+        "2026-08": 5108,
+        "2026-09": 4949,
+        "2026-10": 4830,
+        "2026-11": 4845,
+        "2026-12": 2125
+      },
+      "dates": [
+        "2026-12-14"
+      ]
+    },
+    {
+      "kind": "issuances",
+      "records": 29559,
+      "pages": 57,
+      "raw_files": 57,
+      "raw_bytes": 64000842,
+      "raw_list_sha256": "34c9a45fff798392f4fc7db35ceda7180ea187cc4724d63d4fd6cc194b7d9a43",
+      "by_source": {
+        "nws-mos-gfs": 19943,
+        "nws-mos-nam": 9026,
+        "nws-nbm": 590
+      },
+      "by_month": {
+        "2024-12": 14,
+        "2025-01": 1295,
+        "2025-02": 1176,
+        "2025-03": 1302,
+        "2025-04": 1253,
+        "2025-05": 1295,
+        "2025-06": 1273,
+        "2025-07": 1227,
+        "2025-08": 1240,
+        "2025-09": 1187,
+        "2025-10": 1240,
+        "2025-11": 1200,
+        "2025-12": 1254,
+        "2026-01": 1302,
+        "2026-02": 1176,
+        "2026-03": 1302,
+        "2026-04": 1260,
+        "2026-05": 1302,
+        "2026-06": 1274,
+        "2026-07": 1302,
+        "2026-08": 1302,
+        "2026-09": 1247,
+        "2026-10": 1550,
+        "2026-11": 1098,
+        "2026-12": 488
+      },
+      "dates": [
+        "2026-12-14"
+      ]
+    },
+    {
+      "kind": "air_observations",
+      "records": 7776,
+      "pages": 1586,
+      "raw_files": 1586,
+      "raw_bytes": 1156432455,
+      "raw_list_sha256": "3e868ef907af971e004bf869b336870dd1c67fb642d2c03c77a1821dafc2c64f",
+      "by_source": {
+        "epa-airnow-hourly": 7776
+      },
+      "by_month": {
+        "2025-01": 155,
+        "2025-02": 140,
+        "2025-03": 155,
+        "2025-04": 150,
+        "2025-05": 153,
+        "2025-06": 150,
+        "2025-07": 151,
+        "2025-08": 150,
+        "2025-09": 150,
+        "2025-10": 154,
+        "2025-11": 150,
+        "2025-12": 153,
+        "2026-01": 154,
+        "2026-02": 140,
+        "2026-03": 154,
+        "2026-04": 150,
+        "2026-05": 155,
+        "2026-06": 147,
+        "2026-07": 1535,
+        "2026-08": 140,
+        "2026-09": 1070,
+        "2026-10": 845,
+        "2026-11": 143,
+        "2026-12": 1332
+      },
+      "dates": [
+        "2026-12-14"
+      ]
+    },
+    {
+      "kind": "air_issuances",
+      "records": 3519,
+      "pages": 712,
+      "raw_files": 712,
+      "raw_bytes": 305570166,
+      "raw_list_sha256": "c216f9bc4c182b9814b91ce185c5440efc3dd1857b4842de4491c1903e6360af",
+      "by_source": {
+        "epa-airnow-daily": 3519
+      },
+      "by_month": {
+        "2025-01": 155,
+        "2025-02": 140,
+        "2025-03": 155,
+        "2025-04": 149,
+        "2025-05": 153,
+        "2025-06": 150,
+        "2025-07": 151,
+        "2025-08": 149,
+        "2025-09": 150,
+        "2025-10": 155,
+        "2025-11": 150,
+        "2025-12": 155,
+        "2026-01": 155,
+        "2026-02": 140,
+        "2026-03": 155,
+        "2026-04": 150,
+        "2026-05": 155,
+        "2026-06": 147,
+        "2026-07": 155,
+        "2026-08": 142,
+        "2026-09": 150,
+        "2026-10": 155,
+        "2026-11": 144,
+        "2026-12": 59
+      },
+      "dates": [
+        "2026-12-14"
+      ]
+    },
+    {
+      "kind": "alerts",
+      "records": 879,
+      "pages": 726,
+      "raw_files": 726,
+      "raw_bytes": 13365506,
+      "raw_list_sha256": "f577af458cc22f7b3f4acf680f76e47d7cd7ea7dda4b3e29d7662290197645c7",
+      "by_source": {
+        "nws-vtec": 723,
+        "nws-aqa": 156
+      },
+      "by_month": {
+        "2025-01": 41,
+        "2025-02": 47,
+        "2025-03": 65,
+        "2025-04": 19,
+        "2025-05": 28,
+        "2025-06": 13,
+        "2025-07": 28,
+        "2025-08": 18,
+        "2025-09": 16,
+        "2025-10": 17,
+        "2025-11": 37,
+        "2025-12": 40,
+        "2026-01": 56,
+        "2026-02": 29,
+        "2026-03": 31,
+        "2026-04": 43,
+        "2026-05": 23,
+        "2026-06": 29,
+        "2026-07": 22,
+        "2026-08": 19,
+        "2026-09": 39,
+        "2026-10": 26,
+        "2026-11": 23,
+        "2026-12": 170
+      },
+      "dates": [
+        "2026-12-14"
+      ]
+    }
+  ],
+  "selection": "Per pack and per real area: the routine ASOS report nearest 3 pm local each day from 2025-01-01, every routine report of the four days before the clock; the AirNow reading at 21 UTC each day and every hour of the four days before the clock; every VTEC event for the area's zone and every Air Quality Alert message naming it; the 12 UTC GFS and NAM MOS runs of the 30 days before the clock and the 00 and 12 UTC runs of the last three days, replayed through Gustline; the seed keeps the runs of the last 36 hours and the first 36 hours of each run a past notice was made from. The scenario week carries the same kinds as events.",
+  "product_counts": [],
+  "leak_scan": {
+    "run_at": "2026-12-14",
+    "terms": 20,
+    "hits": 0,
+    "covers": [
+      "aqsid",
+      "office",
+      "station"
+    ]
+  },
+  "note": "Sources (URL, licence, collection.collected_at) are declared once, in contribution/dataset.json and examples/packs/dataset.json; this file refers to them by source_id. local_collection and leak_scan are written by collect_stats.py from the raw folder (kept on the contributor's machine).",
+  "clocks": {
+    "examples/packs/desert-storm/seed.json": "2026-09-20T18:00:00-06:00",
+    "examples/packs/smoke-week/seed.json": "2026-07-13T06:00:00-05:00",
+    "examples/packs/commuter-week/seed.json": "2026-12-06T18:00:00-08:00"
+  },
+  "product_domains": [
+    "weather.gov",
+    "airnow.gov"
+  ]
+}

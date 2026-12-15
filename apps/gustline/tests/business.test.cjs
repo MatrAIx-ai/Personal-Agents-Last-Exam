@@ -98,7 +98,7 @@ test('W2 observations: corrections keep the earlier value; future windows are re
   assert.equal(rows.length, 4);
   const corrected = rows.find(r => r.observed_at === '2026-10-09T08:00:00-07:00');
   assert.equal(corrected.corrected, true);
-  assert.equal(corrected.temp_c, 17.9);
+  assert.equal(corrected.temp_f, 64.2); // the fixture account reads in U.S. units: 17.9 °C
   assert.equal(corrected.revisions[0].observation_id, 'ob-cedar-0800');
   unchanged(f, () => f.call('gustline.observations.get', {place_id: 'pl-home', from: '2026-10-09T06:00:00-07:00', to: '2026-10-09T11:00:00-07:00'}), 'not_yet_observed');
   unchanged(f, () => f.event({event_id: 'ev-bad', at: '2026-10-09T09:45:00-07:00', operation: 'weather.observation_recorded',
@@ -242,7 +242,7 @@ test('W5 a hazard that returns after a withdrawal is notified again; a held "cle
   assert.equal(pending.length, 1);
   assert.equal(pending[0].phase, 'met');
   assert.equal(pending[0].trigger_key, 'rule-2|2026-10-10|met|2');
-  assert.match(pending[0].title, /70/);
+  assert.match(pending[0].title, /43 mph/); // 70 km/h, in the account's U.S. units
   // After a "met" the person has heard, clearing notifies (notify_on_clear) and a return notifies again.
   f.event(forecastEvent('2026-10-10T08:02:00-07:00', issuance({id: 'fc-d', issued: '2026-10-10T08:00:00-07:00', gust: () => 30})));
   f.event(forecastEvent('2026-10-10T09:02:00-07:00', issuance({id: 'fc-e', issued: '2026-10-10T09:00:00-07:00', gust: t => (at17(t) ? 66 : 20)})));
@@ -295,7 +295,7 @@ test('W5 a severe alert bypasses quiet hours only with severe_override; a newer 
 test('W5 rule limit and missing rules', () => {
   const g = fixture();
   unchanged(g, () => g.call('gustline.rules.get', {rule_id: 'rule-99'}), 'rule_not_found');
-  for (let i = 0; i < 23; i++) g.call('gustline.rules.create', {saved_place_id: 'sp-1', kind: 'official_alert'});
+  for (let i = 0; i < 23; i++) g.call('gustline.rules.create', {saved_place_id: 'sp-1', kind: 'forecast_threshold', metric: 'temp_max_c', comparator: 'gte', threshold: 10 + i, look_ahead_hours: 24});
   unchanged(g, () => g.call('gustline.rules.create', {saved_place_id: 'sp-1', kind: 'official_alert'}), 'rule_limit');
 });
 
@@ -345,7 +345,7 @@ test('W2 a correction can name the original observation ID', () => {
   f.event(corr('ob-c1', 'ob-cedar-0800', '2026-10-09T09:40:00-07:00', 17.9));
   f.event(corr('ob-c2', 'ob-cedar-0800', '2026-10-09T09:45:00-07:00', 18.1));
   const row = f.call('gustline.observations.get', {place_id: 'pl-home', from: '2026-10-09T08:00:00-07:00', to: '2026-10-09T08:00:00-07:00'}).observations[0];
-  assert.equal(row.temp_c, 18.1);
+  assert.equal(row.temp_f, 64.6); // 18.1 °C
   assert.equal(row.revisions.length, 2);
 });
 
@@ -357,16 +357,17 @@ test('W3 reads state that PM AQI is hourly, not NowCast', () => {
   assert.match(require('../tools.json').find(t => t.name === 'gustline.air.current').description, /not EPA NowCast/);
 });
 
-test('W2 forecast history lists three issuances with two superseded (desert pack)', () => {
+test('W2 forecast history lists the current issuance first and the earlier ones superseded (desert pack)', () => {
   const d = path.resolve(__dirname, '../examples/packs/desert-storm');
   const {virtual_now, events} = require(path.join(d, 'events.json'));
   const f = fixture({seed: require(path.join(d, 'seed.json')), now: virtual_now, binding: require(path.join(d, 'binding.json'))});
-  for (const e of events) f.event(e);
+  f.replay(events);
   const h = f.call('gustline.forecast.history', {place_id: 'pl-dunes', kind: 'weather', provider: 'regional_office'}).issuances;
-  assert.deepEqual(h.map(i => i.status), ['current', 'superseded', 'superseded']);
+  assert.ok(h.length >= 3, 'the office issued through the storm week');
+  assert.deepEqual(h.map(i => i.status), ['current', ...h.slice(1).map(() => 'superseded')]);
 });
 
-test('fixtures: history runs from January 2025; the task timeline starts in 2026; packs stay under 640 KB', () => {
+test('fixtures: history runs from January 2025; the task timeline starts in 2026; each seed loads under the 2 MiB cap', () => {
   const packs = ['desert-storm', 'smoke-week', 'commuter-week'];
   const seeds = [['minimal', require('../fixtures/minimal.json'), require('../fixtures/clock.json').initial_time],
     ...packs.map(p => [p, require(`../examples/packs/${p}/seed.json`), require(`../examples/packs/${p}/events.json`).virtual_now])];
@@ -380,8 +381,9 @@ test('fixtures: history runs from January 2025; the task timeline starts in 2026
   }
   for (const p of packs) {
     const dir = path.resolve(__dirname, '../examples/packs', p);
-    const bytes = fs.readdirSync(dir).reduce((sum, f) => sum + fs.statSync(path.join(dir, f)).size, 0);
-    assert.ok(bytes < 640 * 1024, p + ' is ' + bytes + ' bytes');
+    // env.load_seed takes one request of at most 2 MiB; the events are applied one by one.
+    const bytes = fs.statSync(path.join(dir, 'seed.json')).size;
+    assert.ok(bytes < 2 * 1024 * 1024 - 64 * 1024, p + ' seed is ' + bytes + ' bytes');
   }
 });
 
@@ -417,7 +419,7 @@ test('W5 high and low temperature rules compare the warmest or coolest hour of e
   const fired = list(f).map(n => n.rule_id);
   assert.ok(!fired.includes('rule-3'), 'a single cool hour does not make the high 15 or lower');
   assert.ok(fired.includes('rule-4'), 'the low reaches 9');
-  assert.match(list(f).find(n => n.rule_id === 'rule-4').title, /^Low temperature 9°C forecast/);
+  assert.match(list(f).find(n => n.rule_id === 'rule-4').title, /^Low temperature 48 °F forecast/); // 9 °C
 });
 
 test('W5 notice text keeps acronyms in rule descriptions', () => {
@@ -490,9 +492,9 @@ for (const name of ['desert-storm', 'smoke-week', 'commuter-week']) {
   test(`pack ${name}: loads, replays every event, and stays physically consistent`, () => {
     const dirPack = path.resolve(__dirname, '../examples/packs', name);
     const seed = require(path.join(dirPack, 'seed.json')), {virtual_now, events} = require(path.join(dirPack, 'events.json'));
-    for (const file of ['seed.json', 'events.json']) assert.ok(fs.statSync(path.join(dirPack, file)).size < 560 * 1024, file + ' under 560 KB');
+    for (const file of ['seed.json', 'events.json']) assert.ok(fs.statSync(path.join(dirPack, file)).size < 1984 * 1024, file + ' under 1,984 KB');
     const f = fixture({seed, now: virtual_now, binding: require(path.join(dirPack, 'binding.json'))});
-    for (const e of events) f.event(e);
+    f.replay(events);
     const data = f.data;
     for (const i of data.issuances) {
       for (const h of i.hourly) {
@@ -528,4 +530,41 @@ test('dataset: the evaluation packs cover every month of 2025-2026, and the comm
   assert.equal(r.dataset.loaded_business_records, r.dataset.expected_business_records);
   assert.ok(r.global.distinct_dates_without_daily_observations >= 100, 'alerts, notices and issuances, not only daily observations');
   run({check: true});
+});
+
+test('W1 labels are trimmed, and a label with no letter or number is refused', () => {
+  const f = fixture();
+  unchanged(f, () => f.call('gustline.saved_places.add', {place_id: 'pl-dunes', label: '   '}), 'invalid_label');
+  unchanged(f, () => f.call('gustline.saved_places.rename', {saved_place_id: 'sp-1', label: ' - '}), 'invalid_label');
+  const id = f.call('gustline.saved_places.add', {place_id: 'pl-dunes', label: '  Dune   Flats hikes '}).saved_place_id;
+  assert.equal(f.call('gustline.saved_places.list').saved_places.find(s => s.saved_place_id === id).label, 'Dune Flats hikes');
+});
+
+test('W5 an identical rule, a window already over and a weekly window of no length are refused', () => {
+  const f = fixture();
+  const r = {saved_place_id: 'sp-1', kind: 'forecast_threshold', metric: 'temp_max_c', comparator: 'gte', threshold: 30, look_ahead_hours: 24};
+  f.call('gustline.rules.create', r);
+  unchanged(f, () => f.call('gustline.rules.create', r), 'duplicate_rule');
+  f.call('gustline.rules.create', {...r, delivery: 'mail'}); // a different setting is a different rule
+  unchanged(f, () => f.call('gustline.rules.create', {...r, threshold: 31, window: {type: 'absolute', from: '2025-01-01T00:00:00-08:00', to: '2025-01-02T00:00:00-08:00'}}), 'invalid_rule');
+  unchanged(f, () => f.call('gustline.rules.create', {...r, threshold: 32, window: {type: 'recurring', days: [1], start: '09:00', end: '09:00'}}), 'invalid_rule');
+  const later = f.call('gustline.rules.create', {...r, threshold: 33, window: {type: 'absolute', from: '2026-10-10T00:00:00-07:00', to: '2026-10-11T00:00:00-07:00'}}).rule_id;
+  unchanged(f, () => f.call('gustline.rules.update', {rule_id: later, patch: {threshold: 30, window: null}}), 'duplicate_rule');
+});
+
+test('W5 notice text names things in words, in the account units, with no keys, IDs or ISO times', () => {
+  const f = fixture();
+  const gustRule = f.call('gustline.rules.create', {saved_place_id: 'sp-2', kind: 'forecast_threshold', metric: 'gust_kph', comparator: 'gte', threshold: 40, look_ahead_hours: 48,
+    window: {type: 'absolute', from: '2026-10-09T12:00:00-07:00', to: '2026-10-12T00:00:00-07:00'}}).rule_id;
+  f.call('gustline.rules.create', {saved_place_id: 'sp-2', kind: 'official_alert'});
+  f.event(forecastEvent('2026-10-09T11:02:00-07:00', issuance({id: 'fc-wind', issued: '2026-10-09T11:00:00-07:00', gust: () => 70})));
+  f.event(alertEvent('2026-10-09T11:30:00-07:00', alert({alert_id: 'wa-1', event: 'wind_advisory', severity: 'moderate', issued_at: '2026-10-09T11:30:00-07:00', headline: 'Wind Advisory until 6 PM'})));
+  const notes = list(f);
+  assert.ok(notes.length >= 2);
+  for (const n of notes) {
+    const text = n.title + ' ' + n.body;
+    assert.doesNotMatch(text, /\d{4}-\d{2}-\d{2}|T\d{2}:\d{2}|kph|km\/h|°C|\b(gustline|regional_office|pm25|o3|moderate)\b|rule-\d|fc-|\(s\)/, text);
+  }
+  assert.match(notes.find(n => n.rule_id === gustRule).body, /Gustline model forecast issued 11:00 am PDT Fri, Oct 9 .* 43 mph .* from 12:00 pm PDT Fri, Oct 9 to 12:00 am PDT Mon, Oct 12/);
+  assert.match(notes.find(n => n.title.startsWith('Wind Advisory')).body, /Severity: Moderate\./);
 });

@@ -80,7 +80,7 @@ function header(shell) {
     h('li', {class: here === '/' ? 'active' : null}, link('/', {}, 'Home')),
     menu('Forecast', pl ? [['Local forecast', '/forecast/' + pl], ['Hourly weather graph', `/forecast/${pl}/graph`], ['Tabular forecast', `/forecast/${pl}/tabular`],
       ['Forecast discussion', `/forecast/${pl}/discussion`], ['Your places'], ...placeLinks] : [['Add a place first', '/places']]),
-    menu('Past Weather', pl ? [['Observation history', '/obhistory/' + pl], ['Air quality history', `/air/${pl}?view=history`]] : [['Add a place first', '/places']]),
+    menu('Past Weather', pl ? [['Observation history', '/obhistory/' + pl], ['Air quality history', `/air/${pl}#history`]] : [['Add a place first', '/places']]),
     menu('Alerts', [['Watches, warnings & advisories', '/alerts'], ['My alert rules', '/rules'], ['New alert rule', '/rules/new'], ['Notifications', '/notifications']]),
     h('li', {class: here.startsWith('/air/') ? 'active' : null}, link(pl ? '/air/' + pl : '/places', {}, 'Air Quality')),
     h('li', {class: here === '/places' ? 'active' : null}, link('/places', {}, 'My Places')),
@@ -89,7 +89,14 @@ function header(shell) {
     h('div', {class: 'banner'}, link('/', {class: 'brand', 'aria-label': 'Gustline home'}, h('img', {src: '/assets/gustline-mark.png', alt: '', class: 'brand-mark', width: 52, height: 52}),
       h('span', {class: 'brand-text'}, h('strong', {}, 'GUSTLINE'), h('small', {}, 'WEATHER · AIR QUALITY · ALERTS FOR YOUR PLACES'))),
     h('div', {class: 'banner-swoosh', 'aria-hidden': 'true'})),
-    h('nav', {class: 'navbar', 'aria-label': 'Main'}, nav));
+    h('nav', {class: 'navbar', 'aria-label': 'Main'}, menuButton(nav), nav));
+}
+// On a phone the navigation folds behind one menu button, as weather.gov's does.
+function menuButton(nav) {
+  const b = h('button', {type: 'button', class: 'navbar-toggle', 'aria-expanded': 'false', 'aria-controls': 'main-nav'}, h('span', {class: 'bars', 'aria-hidden': 'true'}), 'Menu');
+  nav.id = 'main-nav';
+  b.addEventListener('click', e => { e.stopPropagation(); const open = !nav.classList.contains('open'); nav.classList.toggle('open', open); b.setAttribute('aria-expanded', String(open)); });
+  return b;
 }
 function footer() {
   return h('footer', {class: 'site-footer'}, h('div', {class: 'footer-grid'},
@@ -112,6 +119,16 @@ function match(path) {
   }
   return null;
 }
+// An address naming a place, rule, alert or notice that does not exist: a not-found page with a way on, not a retry.
+const MISSING = {place_not_found: ['Place not found', 'Gustline has no place at this address.', '/places', 'Find a place'],
+  rule_not_found: ['Rule not found', 'There is no alert rule at this address.', '/rules', 'Your alert rules'],
+  alert_not_found: ['Alert not found', 'There is no alert at this address.', '/alerts', 'Watches and warnings'],
+  alert_version_not_found: ['Alert version not found', 'That alert has no such version.', '/alerts', 'Watches and warnings'],
+  notification_not_found: ['Notice not found', 'There is no notice at this address.', '/notifications', 'All notifications']};
+async function missing(code) {
+  const [title, text, href, label] = MISSING[code] || ['Page not found', 'This address is not a Gustline page.', '/', 'Go to the home page'];
+  return {title, main: h('div', {class: 'page'}, h('h1', {class: 'page-title'}, title), h('p', {}, text), link(href, {class: 'btn btn-primary'}, label), ' ', link('/', {class: 'btn'}, 'Gustline home'))};
+}
 const notFound = async () => ({title: 'Page not found', main: h('div', {class: 'page'}, h('h1', {class: 'page-title'}, 'Page not found'),
   h('p', {}, 'This address is not a Gustline page.'), link('/', {class: 'btn btn-primary'}, 'Go to the home page'))});
 
@@ -126,7 +143,8 @@ async function render({keepStatus = true} = {}) {
     const ctx = {params: found.params, query: new URLSearchParams(location.search), path: location.pathname, shell, go, perform, confirm: confirmDialog, say, render};
     view = await found.page(ctx);
   } catch (error) {
-    view = {title: 'Not available', main: h('div', {class: 'page'}, h('h1', {class: 'page-title'}, 'This page could not be shown'),
+    if (/_not_found$/.test(error.code || '')) view = await missing(error.code);
+    else view = {title: 'Not available', main: h('div', {class: 'page'}, h('h1', {class: 'page-title'}, 'This page could not be shown'),
       h('p', {class: 'form-error', role: 'alert'}, error.message), h('button', {type: 'button', class: 'btn btn-primary', onclick: () => render()}, 'Try again'))};
   }
   if (mine !== ticket) return;
@@ -185,7 +203,7 @@ document.addEventListener('submit', event => {
   const q = new URLSearchParams();
   for (const [k, v] of new FormData(form)) if (String(v) !== '') q.append(k, v);
   const s = q.toString();
-  go(form.getAttribute('action') + (s ? '?' + s : ''));
+  go(form.getAttribute('action') + (s ? '?' + s : '') + (form.dataset.hash ? '#' + form.dataset.hash : ''));
 });
 document.addEventListener('change', event => {
   const form = event.target.closest('form[data-autosubmit]');

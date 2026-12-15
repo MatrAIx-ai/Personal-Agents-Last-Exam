@@ -78,31 +78,34 @@ Gustline has no timers and no clock event. Infra moves time with an event's `at`
 
 ## Scenario packs
 
-Each pack in `examples/packs/<name>/` has a `seed.json` and `binding.json` that a task can load with `env.load_seed`. Its `events.json` holds the seed's `virtual_now` and the events in time order. The tests load every pack and replay all its events.
+Each pack in `examples/packs/<name>/` has a `seed.json` and `binding.json` that a task can load with `env.load_seed`. Its `events.json` holds the seed's `virtual_now` and the events in time order. The tests load every pack and replay all its events. Each pack is one person's invented account over **real weather, air-quality and alert records**: every observation, air reading, forecast, forecast discussion and alert is a real public record for the real area behind each invented zone (see Data).
 
-| Pack | Contents |
-| :--- | :--- |
-| `desert-storm` | September 2026. A park in `America/Denver` for a person in `America/Chicago`: two providers with three issuances each, storms arriving earlier in later issuances, a Flood Watch that is issued and then updated, an informational park closure, 48 observations, a trip-window thunder rule, an alert rule, and heat and gust rules |
-| `smoke-week` | October 2026. Two air areas and monitors with five days of hourly PM2.5 and O3 (240 rows), ten daily air-quality forecasts, a smoke advisory that is issued, extended and cancelled, an observed-AQI trip rule, an AQI-category forecast rule, a fire-weather alert rule and a frost rule at home |
-| `commuter-week` | A December 2026 winter week in `America/Chicago`: home, work and school with two issuances a day, snow on Tuesday and Wednesday, a Winter Storm Warning that is issued and then extended, a Friday Wind Advisory and arctic front, and five rules (commute gusts, wind chill at school-bus time, winter alerts with the quiet-hour override, summer storm and heat alerts, afternoon heat at pickup) |
+| Pack | Clock | Real week | Contents |
+| :--- | :--- | :--- | :--- |
+| `desert-storm` | 2026-09-20 18:00 MDT | The El Paso NWS office's Flood Watch for the Alamogordo area, issued on 20 September and extended, with storms through 25 September | A park in `America/Denver` (real area: Holloman/Alamogordo, NM) and home in `America/Chicago` (Austin, TX); both forecast sources, hourly observations, the flood-watch chain, a trip-window thunder rule, flood and heat alert rules, heat and gust rules |
+| `smoke-week` | 2026-07-13 06:00 CDT | Canadian wildfire smoke over the Lake Michigan shore, 13 to 20 July 2026, with an Air Quality Alert every day | Two lakeshore campgrounds (Indiana Dunes and Harrington Beach areas) and home (Chicago); hourly PM2.5 and ozone from two AirNow monitors (24-hour PM2.5 above 190 µg/m³ on 16 July), daily air forecasts, the alert chains, an observed-AQI trip rule, an AQI-category forecast rule, an air-quality alert rule and a heat rule at home |
+| `commuter-week` | 2026-12-06 18:00 PST | Dense fog on most mornings in the Sacramento Valley, 6 to 13 December 2026 | Home, work, school and grandparents in `America/Los_Angeles` (Sacramento and Davis); metric units; both forecast sources twice a day, Dense Fog Advisories, six rules (commute gusts, cold at school-bus time, fog and wind alerts with the quiet-hour override, summer heat alerts, afternoon heat at pickup, freezing at home) |
 
 ## Data
 
-`scripts/generate-fixtures.cjs` writes every fixture and pack deterministically from a fixed seed; `npm run check` fails if a regenerated file differs.
+**Real records in the evaluation packs.** `scripts/real-collect.cjs` downloads the public sources into a raw folder kept on the contributor's machine (`GUSTLINE_RAW`, about 1.5 GB); `scripts/real-extract.cjs` turns them into `data/real/<pack>.json` (the records each pack uses, in Gustline's units and shapes, each naming its raw file); `scripts/real-packs.cjs` builds the packs from those files, and `scripts/generate-fixtures.cjs` writes them deterministically (`npm run check` fails on drift).
 
-**Timeline.** Every fixture's own clock is in 2026: the minimal fixture at 2026-10-09 09:30 PDT, the packs in September, October and December 2026. History starts on 2025-01-01, so together the packs cover 2025-01-01 to 2026-12-07. The evaluation data is declared in `examples/packs/dataset.json`; [evidence/coverage.md](evidence/coverage.md) counts it by month and pack (`npm run coverage`, checked by `npm run check`).
+| Record kind | Real source (all public-domain U.S. government data) | Label |
+| :--- | :--- | :--- |
+| Station observations | NWS/FAA ASOS routine hourly reports (Iowa Environmental Mesonet archive): the report nearest 3 pm local each day from 2025-01-01, every report of the four days before the clock and through the week | real |
+| Air readings | EPA AirNow hourly monitor data: 21 UTC each day, every hour of the four days before the clock and through the week | real |
+| Forecasts | "Gustline model": GFS MOS; "Regional Weather Office": NAM MOS until the NAM was retired (last run 2026-11-03), then the National Blend of Models; 3-hourly guidance interpolated to hours, period words written from the numbers | mixed |
+| Forecast discussions | The NWS office's Area Forecast Discussion (key messages, discussion, long term), attached to the Regional Weather Office forecasts | with the forecast |
+| Alerts | NWS watches, warnings and advisories: one alert per VTEC event, one version per product that changes it; Air Quality Alert messages relayed by NWS Chicago and Milwaukee | mixed (headline case, generic issuer) |
+| Air-quality forecasts | No public archive: filled in from the next two days' real 24-hour PM2.5 and 8-hour ozone | filled |
 
-**History from 2025-01-01** (`scripts/history.cjs`). Weather follows a simple seasonal climate for each place: rounded regional monthly highs, wet days, a diurnal range and 6.5 °C per km of elevation. So January in Lakeport is cold and snowy, and July at Dune Flats is hot with monsoon storms. What each account keeps, all readable through the App's tools:
+Names stay Gustline's own: places, zones, stations, monitors and air districts are invented, and each zone stands for one real area (the table in [evidence/data/record-kinds.md](evidence/data/record-kinds.md)). The accounts (people, saved places, rules, settings) are invented, and past notifications come from replaying the real records through Gustline's own handlers in time order. Official texts keep their words; links and phone numbers are removed. History IDs start with `h-`, past alerts with `al-h-`.
 
-- one afternoon observation per day for every saved place's station, with dew point, wind direction and visibility (`gustline.observations.get`);
-- one early-afternoon reading per day for every saved place's air monitor: PM2.5 and PM10 from the season (winter inversions, multi-day wildfire-smoke episodes in the smoke months, desert dust) and ozone higher in summer (`gustline.air.observations`);
-- past official alerts drawn from the season's typical events, issued at varied times, about a quarter of them later extended or cancelled (`gustline.alerts.list`, `gustline.alerts.get`);
-- the forecast issuances, air forecasts and observations that past rules fired on (`gustline.forecast.history`, `gustline.observations.get`);
-- the notifications they produced.
+The real share by record kind and month, the collection statistics and three drawn examples (the saved source beside the stored record) are in [evidence/data/real-data-report.md](evidence/data/real-data-report.md), produced by the `env-real-data` skill's `check_real_data.py` (PASS). [evidence/coverage.md](evidence/coverage.md) counts the data by month and pack (`npm run coverage`, checked by `npm run check`): together the packs cover 2025-01-01 to 2026-12-06, every month with records.
 
-Notifications come from replaying those events through Gustline's own handlers in time order, so each has exactly the trigger key, text and status rules the App itself produces. A rule fires in a month only when its threshold is plausible for that place and season (no heat notices in a Lakeport January), by a varying margin, up to three times a month. A history issuance keeps only the eight hours around the hour the rule read. Every issuance carries a forecast discussion, and every daily period its day and night wording, both written by `scripts/discussion.cjs` from the issuance's own numbers so the words never disagree with the values. History IDs start with `h-`, and past alerts with `al-h-`.
+Each seed stays under the 2 MiB `env.load_seed` request limit (the largest is about 1.8 MB; the proposal estimated 400 KB for synthetic packs, before real two-year histories), and pack files keep one record per line. The seed keeps in full the forecasts of the last 36 hours; an older forecast a past notice was made from keeps its first 36 hours.
 
-Every pack stays under 640 KB in total (the proposal estimated 400 KB, before daily air-monitor history was added), and pack files keep one record per line. All places, stations, issuances, observations, alerts, people and rules are synthetic. The EPA AQI breakpoints and the NOAA solar equations are public-domain U.S. government works, recorded in `contribution/dataset.json`.
+**The minimal fixture** (`fixtures/minimal.json`, Ana's account at 2026-10-09 09:30 PDT, the proposal's worked example) stays synthetic: the business and browser tests depend on its exact values. Its history comes from `scripts/history.cjs` (a seasonal climate for each place, replayed through the App's handlers); it is reported separately and is not part of the evaluation data. The EPA AQI breakpoints and the NOAA solar equations are public-domain U.S. government works, recorded in `contribution/dataset.json`.
 
 ## Implementation notes
 
@@ -110,11 +113,14 @@ Every pack stays under 640 KB in total (the proposal estimated 400 KB, before da
   - A deleted rule is kept as a tombstone (`status: deleted`) with its revision history. Its ID is never reused, and any of its notifications not yet sent are withdrawn.
   - A paused rule keeps notifications already created.
   - Forecast rules read one provider (`provider`, default `gustline`).
+  - A rule must be able to fire: an absolute window that has already ended, or a weekly window that starts and ends at the same time, is refused (`invalid_rule`). A second live rule with exactly the same settings is refused (`duplicate_rule`).
+  - Thresholds are stored in metric units. The pages show and take them in the account's units, and notice text uses the account's units as well.
+- **Labels:** a saved place's label is trimmed and inner spaces are collapsed. A label with no letter or number is refused (`invalid_label`).
 - **Repeat notifications:** within one window occurrence, a "met" notification is sent once. If the person already heard "met", clearing sends "cleared" (when `notify_on_clear` is set). A met notice still held by quiet hours is withdrawn without a "cleared". A condition that returns after a clear notifies again (`|met|2`). A rule without a window notifies for the first date that meets it in each evaluation.
 - **Alert updates and cancels:** they must reference the latest version and keep the same `event`. Version numbers may skip but must increase.
 - **Corrections:** a correction may name the observation's current or any earlier ID.
 - **High and low temperature rules:** `temp_max_c` compares the warmest forecast hour of each window occurrence (or local date) within the look-ahead, and `temp_min_c` the coolest. So "high at most 15 °C" means the whole period stays at or below 15 °C, not that one cool hour exists.
-- **Places:** all places are fictional. The proposal planned about six real places sourced from USGS GNIS. They were replaced so that no synthetic record implies conditions at a real location.
+- **Places:** all place names are Gustline's own. The proposal planned about six real places sourced from USGS GNIS; the names stayed invented, and since the real-data round each zone stands for one real area whose records it carries (evidence/data/record-kinds.md).
 
 ## Limitations
 
