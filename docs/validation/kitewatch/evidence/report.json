@@ -1,8 +1,8 @@
 {
   "schema": "kitewatch.browser-acceptance.v1",
   "app_id": "kitewatch",
-  "package_sha256": "48eee03351660fc0af647d16ef7fa8cf893fa86f81a68f8d71feed674c504d09",
-  "package_commit": "f3df81dc0ba3bfed1f8bc7ebd9ba566a76a6ea64",
+  "package_sha256": "609b3310806d1f12dadec5890130e888108ddb079668061c8aca2f9df5638761",
+  "package_commit": "031108c77a097610196bbc1615d6e9933da09790",
   "package_tree_clean": true,
   "runtime_version": "1.6.0",
   "host": "runtime/web/server.cjs (unmodified)",
@@ -26,38 +26,38 @@
     "ines": "kitewatch-ines",
     "joss": "kitewatch-joss"
   },
-  "started_at": "2026-12-15T22:37:54.371Z",
+  "started_at": "2026-12-15T23:01:58.355Z",
   "runs": {
     "browser-kitewatch-a": {
       "account": "ines",
       "profile": "sandbox",
       "clock": "2026-11-25T09:00:00-08:00",
-      "state_dir": "kitewatch-web-GfxyIb"
+      "state_dir": "kitewatch-web-IOUcSd"
     },
     "browser-kitewatch-early": {
       "account": "ines",
       "profile": "sandbox",
       "clock": "2025-01-02T12:00:00-08:00",
-      "state_dir": "kitewatch-web-STTblV"
+      "state_dir": "kitewatch-web-betmby"
     },
     "browser-kitewatch-joss": {
       "account": "joss",
       "profile": "sandbox",
       "clock": "2026-11-24T19:00:00-08:00",
-      "state_dir": "kitewatch-web-HPz8TX"
+      "state_dir": "kitewatch-web-789u19"
     },
     "browser-kitewatch-read-only": {
       "account": "ines",
       "profile": "scenario",
       "clock": "2026-11-24T19:00:00-08:00",
-      "state_dir": "kitewatch-web-KDqDUg",
+      "state_dir": "kitewatch-web-o5CSrx",
       "policy": "scenario profile limited to the 18 read tools (set through Infra env.load_seed)"
     },
     "browser-kitewatch-gui-checks": {
       "account": "ines",
       "profile": "sandbox",
       "clock": "2026-11-25T09:00:00-08:00",
-      "state_dir": "kitewatch-web-fA0tSN"
+      "state_dir": "kitewatch-web-bzCGVa"
     }
   },
   "checks": [
@@ -350,7 +350,7 @@
           "n": 10,
           "action": "Open Feedback.",
           "expected": "The Don’t recommend choices, each with Delete.",
-          "observed": "Don’t recommend Lunatics Project: Work in Progress — Recorded Just now — Delete",
+          "observed": "Don’t recommend Moos-a-dee — Recorded Just now — Delete",
           "screenshot": "e1-10.jpg",
           "url_route": "#/feedback"
         }
@@ -802,7 +802,7 @@
           "expected": "An empty playlist says how to add videos.",
           "observed": "No videos in this playlist yet — Use Save on a video’s page to add it here.",
           "screenshot": "w5-02.jpg",
-          "url_route": "#/playlist/pl-8636c99b2abd"
+          "url_route": "#/playlist/pl-8b14abaf1b59"
         },
         {
           "n": 3,
@@ -810,7 +810,7 @@
           "expected": "The first two swap places.",
           "observed": "MCP order: 3 items, second is What’s Up: November 2026",
           "screenshot": "w5-03.jpg",
-          "url_route": "#/playlist/pl-8636c99b2abd"
+          "url_route": "#/playlist/pl-8b14abaf1b59"
         },
         {
           "n": 4,
@@ -818,7 +818,7 @@
           "expected": "Two items remain and the playlist is unlisted.",
           "observed": "MCP 2 items, unlisted",
           "screenshot": "w5-04.jpg",
-          "url_route": "#/playlist/pl-8636c99b2abd"
+          "url_route": "#/playlist/pl-8b14abaf1b59"
         },
         {
           "n": 5,
@@ -826,7 +826,7 @@
           "expected": "Kitewatch asks for a name, as the Save panel does; nothing is saved.",
           "observed": "Shown: “Give the playlist a name.”; MCP name still “Winter shop list”",
           "screenshot": "w5-05.jpg",
-          "url_route": "#/playlist/pl-8636c99b2abd"
+          "url_route": "#/playlist/pl-8b14abaf1b59"
         },
         {
           "n": 6,
@@ -834,7 +834,7 @@
           "expected": "The playlist stays.",
           "observed": "MCP playlist still listed",
           "screenshot": "w5-06.jpg",
-          "url_route": "#/playlist/pl-8636c99b2abd"
+          "url_route": "#/playlist/pl-8b14abaf1b59"
         },
         {
           "n": 7,
@@ -976,7 +976,7 @@
           "n": 5,
           "action": "Open Home while the Host times out the first read of the feed (HTTP 400, \"MCP request timed out\").",
           "expected": "The page asks again after a short wait and shows the feed, with no message.",
-          "observed": "The feed read was asked twice, 440 ms apart; Home shows 30 videos; Last message (now hidden) \"The connection to Kitewatch dropped before it answered.\"",
+          "observed": "The feed read was asked twice, 460 ms apart; Home shows 30 videos; Last message (now hidden) \"The connection to Kitewatch dropped before it answered.\"",
           "screenshot": "s2-05.jpg",
           "url_route": "#/home"
         },
@@ -984,7 +984,7 @@
           "n": 6,
           "action": "Open Home while the Host refuses the first four reads of the feed with 403 \"Business operation not permitted\" (its tools/list failed under Core's lock).",
           "expected": "The page asks again with growing waits and shows the feed, with no message.",
-          "observed": "The feed read was asked 5 times, 427, 936, 1951, 3917 ms apart; Home shows 30 videos; Last message (now hidden) \"The connection to Kitewatch dropped before it answered.\"",
+          "observed": "The feed read was asked 5 times, 428, 969, 2112, 3974 ms apart; Home shows 30 videos; Last message (now hidden) \"The connection to Kitewatch dropped before it answered.\"",
           "screenshot": "s2-06.jpg",
           "url_route": "#/home"
         },
@@ -1016,7 +1016,7 @@
           "n": 10,
           "action": "Open Home while the Host answers the first tool discovery with 400 \"Tool discovery failed\".",
           "expected": "The page asks again after a short wait and shows Home, with no message.",
-          "observed": "Tool discovery was asked 2 times; the retry came 420 ms after the failure; Home shows 30 videos",
+          "observed": "Tool discovery was asked 2 times; the retry came 480 ms after the failure; Home shows 30 videos",
           "screenshot": "s2-10.jpg",
           "url_route": "#/home"
         },
@@ -1024,7 +1024,7 @@
           "n": 11,
           "action": "Open Home while the connection of the first tool discovery drops before the Host answers.",
           "expected": "The page asks again after a short wait and shows Home, with no message.",
-          "observed": "Tool discovery was asked 2 times; the retry came 481 ms after the drop; Home shows 30 videos",
+          "observed": "Tool discovery was asked 2 times; the retry came 497 ms after the drop; Home shows 30 videos",
           "screenshot": "s2-11.jpg",
           "url_route": "#/home"
         },
@@ -3417,54 +3417,6 @@
     {
       "run": "browser-kitewatch-gui-checks",
       "error": "net::ERR_ABORTED",
-      "path": "/img/v/vid-c158941706.jpg",
-      "expected": true
-    },
-    {
-      "run": "browser-kitewatch-gui-checks",
-      "error": "net::ERR_ABORTED",
-      "path": "/img/v/vid-c159151414.jpg",
-      "expected": true
-    },
-    {
-      "run": "browser-kitewatch-gui-checks",
-      "error": "net::ERR_ABORTED",
-      "path": "/img/v/vid-p-349pRhjDxMCeAHhvSV64jD.jpg",
-      "expected": true
-    },
-    {
-      "run": "browser-kitewatch-gui-checks",
-      "error": "net::ERR_ABORTED",
-      "path": "/img/v/vid-c188815362.jpg",
-      "expected": true
-    },
-    {
-      "run": "browser-kitewatch-gui-checks",
-      "error": "net::ERR_ABORTED",
-      "path": "/img/v/vid-c166860631.jpg",
-      "expected": true
-    },
-    {
-      "run": "browser-kitewatch-gui-checks",
-      "error": "net::ERR_ABORTED",
-      "path": "/img/v/vid-p-m28MMN4oXERCsfDrfmB9oZ.jpg",
-      "expected": true
-    },
-    {
-      "run": "browser-kitewatch-gui-checks",
-      "error": "net::ERR_ABORTED",
-      "path": "/img/v/vid-c199772060.jpg",
-      "expected": true
-    },
-    {
-      "run": "browser-kitewatch-gui-checks",
-      "error": "net::ERR_ABORTED",
-      "path": "/img/v/vid-c175998267.jpg",
-      "expected": true
-    },
-    {
-      "run": "browser-kitewatch-gui-checks",
-      "error": "net::ERR_ABORTED",
       "path": "/api/call",
       "expected": true
     },
@@ -3496,6 +3448,12 @@
       "run": "browser-kitewatch-gui-checks",
       "error": "net::ERR_ABORTED",
       "path": "/img/v/vid-p-apihbXV6ksJkwSRgkfjBHN.jpg",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-gui-checks",
+      "error": "net::ERR_ABORTED",
+      "path": "/img/v/vid-c203158679.jpg",
       "expected": true
     },
     {
@@ -3645,7 +3603,19 @@
     {
       "run": "browser-kitewatch-gui-checks",
       "error": "net::ERR_ABORTED",
+      "path": "/img/c/ch-sotm-2026.jpg",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-gui-checks",
+      "error": "net::ERR_ABORTED",
       "path": "/img/c/ch-wikimedia.jpg",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-gui-checks",
+      "error": "net::ERR_ABORTED",
+      "path": "/img/v/vid-c197830826.jpg",
       "expected": true
     },
     {
@@ -3693,6 +3663,30 @@
     {
       "run": "browser-kitewatch-gui-checks",
       "error": "net::ERR_ABORTED",
+      "path": "/img/v/vid-p-hPvs8VdMmFBByvbJgTFdCs.jpg",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-gui-checks",
+      "error": "net::ERR_ABORTED",
+      "path": "/api/call",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-gui-checks",
+      "error": "net::ERR_ABORTED",
+      "path": "/img/v/vid-c171445591.jpg",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-gui-checks",
+      "error": "net::ERR_ABORTED",
+      "path": "/img/c/ch-lunatics-wip.jpg",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-gui-checks",
+      "error": "net::ERR_ABORTED",
       "path": "/img/v/vid-c203208587.jpg",
       "expected": true
     },
@@ -3712,402 +3706,6 @@
       "run": "browser-kitewatch-gui-checks",
       "error": "net::ERR_ABORTED",
       "path": "/img/c/ch-nasa-kennedy.jpg",
-      "expected": true
-    },
-    {
-      "run": "browser-kitewatch-gui-checks",
-      "error": "net::ERR_ABORTED",
-      "path": "/img/v/vid-c203343526.jpg",
-      "expected": true
-    },
-    {
-      "run": "browser-kitewatch-gui-checks",
-      "error": "net::ERR_ABORTED",
-      "path": "/img/v/vid-c203209596.jpg",
-      "expected": true
-    },
-    {
-      "run": "browser-kitewatch-gui-checks",
-      "error": "net::ERR_ABORTED",
-      "path": "/img/v/vid-c203077586.jpg",
-      "expected": true
-    },
-    {
-      "run": "browser-kitewatch-gui-checks",
-      "error": "net::ERR_ABORTED",
-      "path": "/img/v/vid-c203077483.jpg",
-      "expected": true
-    },
-    {
-      "run": "browser-kitewatch-gui-checks",
-      "error": "net::ERR_ABORTED",
-      "path": "/img/v/vid-c203158592.jpg",
-      "expected": true
-    },
-    {
-      "run": "browser-kitewatch-gui-checks",
-      "error": "net::ERR_ABORTED",
-      "path": "/img/v/vid-c203195123.jpg",
-      "expected": true
-    },
-    {
-      "run": "browser-kitewatch-gui-checks",
-      "error": "net::ERR_ABORTED",
-      "path": "/img/v/vid-c204276863.jpg",
-      "expected": true
-    },
-    {
-      "run": "browser-kitewatch-gui-checks",
-      "error": "net::ERR_ABORTED",
-      "path": "/img/v/vid-c203032464.jpg",
-      "expected": true
-    },
-    {
-      "run": "browser-kitewatch-gui-checks",
-      "error": "net::ERR_ABORTED",
-      "path": "/img/v/vid-c202946859.jpg",
-      "expected": true
-    },
-    {
-      "run": "browser-kitewatch-gui-checks",
-      "error": "net::ERR_ABORTED",
-      "path": "/api/call",
-      "expected": true
-    },
-    {
-      "run": "browser-kitewatch-gui-checks",
-      "error": "net::ERR_ABORTED",
-      "path": "/img/c/ch-wikimedia.jpg",
-      "expected": true
-    },
-    {
-      "run": "browser-kitewatch-gui-checks",
-      "error": "net::ERR_ABORTED",
-      "path": "/img/v/vid-p-3j3zmD5LKFYTPMwhH7ijQr.jpg",
-      "expected": true
-    },
-    {
-      "run": "browser-kitewatch-gui-checks",
-      "error": "net::ERR_ABORTED",
-      "path": "/img/v/vid-c203686104.jpg",
-      "expected": true
-    },
-    {
-      "run": "browser-kitewatch-gui-checks",
-      "error": "net::ERR_ABORTED",
-      "path": "/img/v/vid-c203533713.jpg",
-      "expected": true
-    },
-    {
-      "run": "browser-kitewatch-gui-checks",
-      "error": "net::ERR_ABORTED",
-      "path": "/img/c/ch-nasa-kennedy.jpg",
-      "expected": true
-    },
-    {
-      "run": "browser-kitewatch-gui-checks",
-      "error": "net::ERR_ABORTED",
-      "path": "/img/v/vid-c203343526.jpg",
-      "expected": true
-    },
-    {
-      "run": "browser-kitewatch-gui-checks",
-      "error": "net::ERR_ABORTED",
-      "path": "/img/v/vid-c203209596.jpg",
-      "expected": true
-    },
-    {
-      "run": "browser-kitewatch-gui-checks",
-      "error": "net::ERR_ABORTED",
-      "path": "/img/v/vid-c203077586.jpg",
-      "expected": true
-    },
-    {
-      "run": "browser-kitewatch-gui-checks",
-      "error": "net::ERR_ABORTED",
-      "path": "/img/v/vid-c203077483.jpg",
-      "expected": true
-    },
-    {
-      "run": "browser-kitewatch-gui-checks",
-      "error": "net::ERR_ABORTED",
-      "path": "/img/v/vid-c203158592.jpg",
-      "expected": true
-    },
-    {
-      "run": "browser-kitewatch-gui-checks",
-      "error": "net::ERR_ABORTED",
-      "path": "/img/v/vid-c203195123.jpg",
-      "expected": true
-    },
-    {
-      "run": "browser-kitewatch-gui-checks",
-      "error": "net::ERR_ABORTED",
-      "path": "/img/v/vid-c204276863.jpg",
-      "expected": true
-    },
-    {
-      "run": "browser-kitewatch-gui-checks",
-      "error": "net::ERR_ABORTED",
-      "path": "/img/v/vid-c203032464.jpg",
-      "expected": true
-    },
-    {
-      "run": "browser-kitewatch-gui-checks",
-      "error": "net::ERR_ABORTED",
-      "path": "/img/v/vid-c202946859.jpg",
-      "expected": true
-    },
-    {
-      "run": "browser-kitewatch-gui-checks",
-      "error": "net::ERR_ABORTED",
-      "path": "/api/call",
-      "expected": true
-    },
-    {
-      "run": "browser-kitewatch-gui-checks",
-      "error": "net::ERR_ABORTED",
-      "path": "/img/v/vid-c203686104.jpg",
-      "expected": true
-    },
-    {
-      "run": "browser-kitewatch-gui-checks",
-      "error": "net::ERR_ABORTED",
-      "path": "/img/v/vid-c203209596.jpg",
-      "expected": true
-    },
-    {
-      "run": "browser-kitewatch-gui-checks",
-      "error": "net::ERR_ABORTED",
-      "path": "/img/v/vid-c203077586.jpg",
-      "expected": true
-    },
-    {
-      "run": "browser-kitewatch-gui-checks",
-      "error": "net::ERR_ABORTED",
-      "path": "/img/v/vid-c203077483.jpg",
-      "expected": true
-    },
-    {
-      "run": "browser-kitewatch-gui-checks",
-      "error": "net::ERR_ABORTED",
-      "path": "/img/v/vid-c203158592.jpg",
-      "expected": true
-    },
-    {
-      "run": "browser-kitewatch-gui-checks",
-      "error": "net::ERR_ABORTED",
-      "path": "/img/v/vid-c203195123.jpg",
-      "expected": true
-    },
-    {
-      "run": "browser-kitewatch-gui-checks",
-      "error": "net::ERR_ABORTED",
-      "path": "/img/v/vid-c204276863.jpg",
-      "expected": true
-    },
-    {
-      "run": "browser-kitewatch-gui-checks",
-      "error": "net::ERR_ABORTED",
-      "path": "/img/v/vid-c203032464.jpg",
-      "expected": true
-    },
-    {
-      "run": "browser-kitewatch-gui-checks",
-      "error": "net::ERR_ABORTED",
-      "path": "/img/v/vid-c202946859.jpg",
-      "expected": true
-    },
-    {
-      "run": "browser-kitewatch-gui-checks",
-      "error": "net::ERR_ABORTED",
-      "path": "/api/call",
-      "expected": true
-    },
-    {
-      "run": "browser-kitewatch-gui-checks",
-      "error": "net::ERR_ABORTED",
-      "path": "/img/v/vid-c203209596.jpg",
-      "expected": true
-    },
-    {
-      "run": "browser-kitewatch-gui-checks",
-      "error": "net::ERR_ABORTED",
-      "path": "/img/v/vid-c203077586.jpg",
-      "expected": true
-    },
-    {
-      "run": "browser-kitewatch-gui-checks",
-      "error": "net::ERR_ABORTED",
-      "path": "/img/v/vid-c203077483.jpg",
-      "expected": true
-    },
-    {
-      "run": "browser-kitewatch-gui-checks",
-      "error": "net::ERR_ABORTED",
-      "path": "/img/v/vid-c203158592.jpg",
-      "expected": true
-    },
-    {
-      "run": "browser-kitewatch-gui-checks",
-      "error": "net::ERR_ABORTED",
-      "path": "/img/v/vid-c203195123.jpg",
-      "expected": true
-    },
-    {
-      "run": "browser-kitewatch-gui-checks",
-      "error": "net::ERR_ABORTED",
-      "path": "/img/v/vid-c204276863.jpg",
-      "expected": true
-    },
-    {
-      "run": "browser-kitewatch-gui-checks",
-      "error": "net::ERR_ABORTED",
-      "path": "/img/v/vid-c203032464.jpg",
-      "expected": true
-    },
-    {
-      "run": "browser-kitewatch-gui-checks",
-      "error": "net::ERR_ABORTED",
-      "path": "/img/v/vid-c202946859.jpg",
-      "expected": true
-    },
-    {
-      "run": "browser-kitewatch-gui-checks",
-      "error": "net::ERR_ABORTED",
-      "path": "/img/v/vid-p-3ZVunxm1cgYeQ3NeHMBKyo.jpg",
-      "expected": true
-    },
-    {
-      "run": "browser-kitewatch-gui-checks",
-      "error": "net::ERR_ABORTED",
-      "path": "/img/v/vid-p-3j3zmD5LKFYTPMwhH7ijQr.jpg",
-      "expected": true
-    },
-    {
-      "run": "browser-kitewatch-gui-checks",
-      "error": "net::ERR_ABORTED",
-      "path": "/img/v/vid-c195238382.jpg",
-      "expected": true
-    },
-    {
-      "run": "browser-kitewatch-gui-checks",
-      "error": "net::ERR_ABORTED",
-      "path": "/img/v/vid-p-hPvs8VdMmFBByvbJgTFdCs.jpg",
-      "expected": true
-    },
-    {
-      "run": "browser-kitewatch-gui-checks",
-      "error": "net::ERR_ABORTED",
-      "path": "/img/v/vid-c203077586.jpg",
-      "expected": true
-    },
-    {
-      "run": "browser-kitewatch-gui-checks",
-      "error": "net::ERR_ABORTED",
-      "path": "/img/v/vid-c203077483.jpg",
-      "expected": true
-    },
-    {
-      "run": "browser-kitewatch-gui-checks",
-      "error": "net::ERR_ABORTED",
-      "path": "/img/v/vid-c203158592.jpg",
-      "expected": true
-    },
-    {
-      "run": "browser-kitewatch-gui-checks",
-      "error": "net::ERR_ABORTED",
-      "path": "/img/v/vid-c203195123.jpg",
-      "expected": true
-    },
-    {
-      "run": "browser-kitewatch-gui-checks",
-      "error": "net::ERR_ABORTED",
-      "path": "/img/v/vid-c204276863.jpg",
-      "expected": true
-    },
-    {
-      "run": "browser-kitewatch-gui-checks",
-      "error": "net::ERR_ABORTED",
-      "path": "/img/v/vid-c203032464.jpg",
-      "expected": true
-    },
-    {
-      "run": "browser-kitewatch-gui-checks",
-      "error": "net::ERR_ABORTED",
-      "path": "/img/v/vid-c202946859.jpg",
-      "expected": true
-    },
-    {
-      "run": "browser-kitewatch-gui-checks",
-      "error": "net::ERR_ABORTED",
-      "path": "/api/call",
-      "expected": true
-    },
-    {
-      "run": "browser-kitewatch-gui-checks",
-      "error": "net::ERR_ABORTED",
-      "path": "/img/v/vid-c203533713.jpg",
-      "expected": true
-    },
-    {
-      "run": "browser-kitewatch-gui-checks",
-      "error": "net::ERR_ABORTED",
-      "path": "/img/v/vid-c203343526.jpg",
-      "expected": true
-    },
-    {
-      "run": "browser-kitewatch-gui-checks",
-      "error": "net::ERR_ABORTED",
-      "path": "/img/v/vid-c203209596.jpg",
-      "expected": true
-    },
-    {
-      "run": "browser-kitewatch-gui-checks",
-      "error": "net::ERR_ABORTED",
-      "path": "/img/v/vid-c203077586.jpg",
-      "expected": true
-    },
-    {
-      "run": "browser-kitewatch-gui-checks",
-      "error": "net::ERR_ABORTED",
-      "path": "/img/v/vid-c203077483.jpg",
-      "expected": true
-    },
-    {
-      "run": "browser-kitewatch-gui-checks",
-      "error": "net::ERR_ABORTED",
-      "path": "/img/v/vid-c203158592.jpg",
-      "expected": true
-    },
-    {
-      "run": "browser-kitewatch-gui-checks",
-      "error": "net::ERR_ABORTED",
-      "path": "/img/v/vid-c203195123.jpg",
-      "expected": true
-    },
-    {
-      "run": "browser-kitewatch-gui-checks",
-      "error": "net::ERR_ABORTED",
-      "path": "/img/v/vid-c204276863.jpg",
-      "expected": true
-    },
-    {
-      "run": "browser-kitewatch-gui-checks",
-      "error": "net::ERR_ABORTED",
-      "path": "/img/v/vid-c203032464.jpg",
-      "expected": true
-    },
-    {
-      "run": "browser-kitewatch-gui-checks",
-      "error": "net::ERR_ABORTED",
-      "path": "/img/v/vid-c202946859.jpg",
-      "expected": true
-    },
-    {
-      "run": "browser-kitewatch-gui-checks",
-      "error": "net::ERR_ABORTED",
-      "path": "/img/v/vid-c193226806.jpg",
       "expected": true
     },
     {
@@ -4191,601 +3789,949 @@
     {
       "run": "browser-kitewatch-gui-checks",
       "error": "net::ERR_ABORTED",
-      "path": "/img/v/vid-p-emxD9gbA3foNUqsmD116tq.jpg",
-      "expected": true
-    },
-    {
-      "run": "browser-kitewatch-gui-checks",
-      "error": "net::ERR_ABORTED",
-      "path": "/img/v/vid-c203343526.jpg",
-      "expected": true
-    },
-    {
-      "run": "browser-kitewatch-gui-checks",
-      "error": "net::ERR_ABORTED",
-      "path": "/img/v/vid-c203209596.jpg",
-      "expected": true
-    },
-    {
-      "run": "browser-kitewatch-gui-checks",
-      "error": "net::ERR_ABORTED",
-      "path": "/img/v/vid-c203077586.jpg",
-      "expected": true
-    },
-    {
-      "run": "browser-kitewatch-gui-checks",
-      "error": "net::ERR_ABORTED",
-      "path": "/img/v/vid-c203077483.jpg",
-      "expected": true
-    },
-    {
-      "run": "browser-kitewatch-gui-checks",
-      "error": "net::ERR_ABORTED",
-      "path": "/img/v/vid-c203158592.jpg",
-      "expected": true
-    },
-    {
-      "run": "browser-kitewatch-gui-checks",
-      "error": "net::ERR_ABORTED",
-      "path": "/img/v/vid-c203195123.jpg",
-      "expected": true
-    },
-    {
-      "run": "browser-kitewatch-gui-checks",
-      "error": "net::ERR_ABORTED",
-      "path": "/img/v/vid-c204276863.jpg",
-      "expected": true
-    },
-    {
-      "run": "browser-kitewatch-gui-checks",
-      "error": "net::ERR_ABORTED",
-      "path": "/img/v/vid-c203032464.jpg",
-      "expected": true
-    },
-    {
-      "run": "browser-kitewatch-gui-checks",
-      "error": "net::ERR_ABORTED",
-      "path": "/img/v/vid-c202946859.jpg",
-      "expected": true
-    },
-    {
-      "run": "browser-kitewatch-gui-checks",
-      "error": "net::ERR_ABORTED",
-      "path": "/api/call",
-      "expected": true
-    },
-    {
-      "run": "browser-kitewatch-gui-checks",
-      "error": "net::ERR_ABORTED",
-      "path": "/img/v/vid-c203208587.jpg",
-      "expected": true
-    },
-    {
-      "run": "browser-kitewatch-gui-checks",
-      "error": "net::ERR_ABORTED",
-      "path": "/img/v/vid-c203158679.jpg",
-      "expected": true
-    },
-    {
-      "run": "browser-kitewatch-gui-checks",
-      "error": "net::ERR_ABORTED",
-      "path": "/img/v/vid-c203533713.jpg",
-      "expected": true
-    },
-    {
-      "run": "browser-kitewatch-gui-checks",
-      "error": "net::ERR_ABORTED",
-      "path": "/img/c/ch-nasa-kennedy.jpg",
-      "expected": true
-    },
-    {
-      "run": "browser-kitewatch-gui-checks",
-      "error": "net::ERR_ABORTED",
-      "path": "/img/v/vid-c203343526.jpg",
-      "expected": true
-    },
-    {
-      "run": "browser-kitewatch-gui-checks",
-      "error": "net::ERR_ABORTED",
-      "path": "/img/v/vid-c203209596.jpg",
-      "expected": true
-    },
-    {
-      "run": "browser-kitewatch-gui-checks",
-      "error": "net::ERR_ABORTED",
-      "path": "/img/v/vid-c203077586.jpg",
-      "expected": true
-    },
-    {
-      "run": "browser-kitewatch-gui-checks",
-      "error": "net::ERR_ABORTED",
-      "path": "/img/v/vid-c203077483.jpg",
-      "expected": true
-    },
-    {
-      "run": "browser-kitewatch-gui-checks",
-      "error": "net::ERR_ABORTED",
-      "path": "/img/v/vid-c203158592.jpg",
-      "expected": true
-    },
-    {
-      "run": "browser-kitewatch-gui-checks",
-      "error": "net::ERR_ABORTED",
-      "path": "/img/v/vid-c203195123.jpg",
-      "expected": true
-    },
-    {
-      "run": "browser-kitewatch-gui-checks",
-      "error": "net::ERR_ABORTED",
-      "path": "/img/v/vid-c204276863.jpg",
-      "expected": true
-    },
-    {
-      "run": "browser-kitewatch-gui-checks",
-      "error": "net::ERR_ABORTED",
-      "path": "/img/v/vid-c203032464.jpg",
-      "expected": true
-    },
-    {
-      "run": "browser-kitewatch-gui-checks",
-      "error": "net::ERR_ABORTED",
-      "path": "/img/v/vid-c202946859.jpg",
-      "expected": true
-    },
-    {
-      "run": "browser-kitewatch-gui-checks",
-      "error": "net::ERR_ABORTED",
-      "path": "/img/v/vid-p-3ZVunxm1cgYeQ3NeHMBKyo.jpg",
-      "expected": true
-    },
-    {
-      "run": "browser-kitewatch-gui-checks",
-      "error": "net::ERR_ABORTED",
-      "path": "/img/v/vid-p-3j3zmD5LKFYTPMwhH7ijQr.jpg",
-      "expected": true
-    },
-    {
-      "run": "browser-kitewatch-gui-checks",
-      "error": "net::ERR_ABORTED",
-      "path": "/img/v/vid-c195238382.jpg",
-      "expected": true
-    },
-    {
-      "run": "browser-kitewatch-gui-checks",
-      "error": "net::ERR_ABORTED",
-      "path": "/img/v/vid-c203158679.jpg",
-      "expected": true
-    },
-    {
-      "run": "browser-kitewatch-gui-checks",
-      "error": "net::ERR_ABORTED",
-      "path": "/img/v/vid-c203533713.jpg",
-      "expected": true
-    },
-    {
-      "run": "browser-kitewatch-gui-checks",
-      "error": "net::ERR_ABORTED",
-      "path": "/img/c/ch-nasa-kennedy.jpg",
-      "expected": true
-    },
-    {
-      "run": "browser-kitewatch-gui-checks",
-      "error": "net::ERR_ABORTED",
-      "path": "/img/v/vid-c203343526.jpg",
-      "expected": true
-    },
-    {
-      "run": "browser-kitewatch-gui-checks",
-      "error": "net::ERR_ABORTED",
-      "path": "/img/v/vid-c203209596.jpg",
-      "expected": true
-    },
-    {
-      "run": "browser-kitewatch-gui-checks",
-      "error": "net::ERR_ABORTED",
-      "path": "/img/v/vid-c203077586.jpg",
-      "expected": true
-    },
-    {
-      "run": "browser-kitewatch-gui-checks",
-      "error": "net::ERR_ABORTED",
-      "path": "/img/v/vid-c203077483.jpg",
-      "expected": true
-    },
-    {
-      "run": "browser-kitewatch-gui-checks",
-      "error": "net::ERR_ABORTED",
-      "path": "/img/v/vid-c203158592.jpg",
-      "expected": true
-    },
-    {
-      "run": "browser-kitewatch-gui-checks",
-      "error": "net::ERR_ABORTED",
-      "path": "/img/v/vid-c203195123.jpg",
-      "expected": true
-    },
-    {
-      "run": "browser-kitewatch-gui-checks",
-      "error": "net::ERR_ABORTED",
-      "path": "/img/v/vid-c204276863.jpg",
-      "expected": true
-    },
-    {
-      "run": "browser-kitewatch-gui-checks",
-      "error": "net::ERR_ABORTED",
-      "path": "/img/v/vid-c203032464.jpg",
-      "expected": true
-    },
-    {
-      "run": "browser-kitewatch-gui-checks",
-      "error": "net::ERR_ABORTED",
-      "path": "/img/v/vid-c202946859.jpg",
-      "expected": true
-    },
-    {
-      "run": "browser-kitewatch-gui-checks",
-      "error": "net::ERR_ABORTED",
-      "path": "/api/call",
-      "expected": true
-    },
-    {
-      "run": "browser-kitewatch-gui-checks",
-      "error": "net::ERR_ABORTED",
-      "path": "/img/c/ch-qgis-hydro.jpg",
-      "expected": true
-    },
-    {
-      "run": "browser-kitewatch-gui-checks",
-      "error": "net::ERR_ABORTED",
-      "path": "/img/v/vid-p-3ZVunxm1cgYeQ3NeHMBKyo.jpg",
-      "expected": true
-    },
-    {
-      "run": "browser-kitewatch-gui-checks",
-      "error": "net::ERR_ABORTED",
-      "path": "/img/v/vid-p-3j3zmD5LKFYTPMwhH7ijQr.jpg",
-      "expected": true
-    },
-    {
-      "run": "browser-kitewatch-gui-checks",
-      "error": "net::ERR_ABORTED",
-      "path": "/img/v/vid-c195238382.jpg",
-      "expected": true
-    },
-    {
-      "run": "browser-kitewatch-gui-checks",
-      "error": "net::ERR_ABORTED",
-      "path": "/img/v/vid-p-popHNy3LNucBQavwQioupN.jpg",
-      "expected": true
-    },
-    {
-      "run": "browser-kitewatch-gui-checks",
-      "error": "net::ERR_ABORTED",
-      "path": "/img/v/vid-p-vLVxVfFtUPeEwFP6tmeZtE.jpg",
-      "expected": true
-    },
-    {
-      "run": "browser-kitewatch-gui-checks",
-      "error": "net::ERR_ABORTED",
-      "path": "/img/v/vid-p-mAM35CbtWoAAoJzNELWTUd.jpg",
-      "expected": true
-    },
-    {
-      "run": "browser-kitewatch-gui-checks",
-      "error": "net::ERR_ABORTED",
-      "path": "/img/v/vid-p-fWBY4izmphyhhvXjctKBVt.jpg",
-      "expected": true
-    },
-    {
-      "run": "browser-kitewatch-gui-checks",
-      "error": "net::ERR_ABORTED",
-      "path": "/img/v/vid-p-ibNEPeehJuuUVnvRyCj5Ha.jpg",
-      "expected": true
-    },
-    {
-      "run": "browser-kitewatch-gui-checks",
-      "error": "net::ERR_ABORTED",
-      "path": "/img/v/vid-p-uRiiz6cAnc9rh9wxUmsZZQ.jpg",
-      "expected": true
-    },
-    {
-      "run": "browser-kitewatch-gui-checks",
-      "error": "net::ERR_ABORTED",
-      "path": "/img/v/vid-p-1W9BU5Wi8sKDLtNzcY3Qp3.jpg",
-      "expected": true
-    },
-    {
-      "run": "browser-kitewatch-gui-checks",
-      "error": "net::ERR_ABORTED",
-      "path": "/img/v/vid-p-2d4JaunhNW99xX9jWtEYbP.jpg",
-      "expected": true
-    },
-    {
-      "run": "browser-kitewatch-gui-checks",
-      "error": "net::ERR_ABORTED",
-      "path": "/img/v/vid-p-5hjJwKuLgk3wt1bt7wZHT4.jpg",
-      "expected": true
-    },
-    {
-      "run": "browser-kitewatch-gui-checks",
-      "error": "net::ERR_ABORTED",
       "path": "/img/v/vid-p-hPvs8VdMmFBByvbJgTFdCs.jpg",
-      "expected": true
-    },
-    {
-      "run": "browser-kitewatch-gui-checks",
-      "error": "net::ERR_ABORTED",
-      "path": "/img/v/vid-c203208587.jpg",
-      "expected": true
-    },
-    {
-      "run": "browser-kitewatch-gui-checks",
-      "error": "net::ERR_ABORTED",
-      "path": "/img/v/vid-c203158679.jpg",
-      "expected": true
-    },
-    {
-      "run": "browser-kitewatch-gui-checks",
-      "error": "net::ERR_ABORTED",
-      "path": "/img/v/vid-c203533713.jpg",
-      "expected": true
-    },
-    {
-      "run": "browser-kitewatch-gui-checks",
-      "error": "net::ERR_ABORTED",
-      "path": "/img/c/ch-nasa-kennedy.jpg",
-      "expected": true
-    },
-    {
-      "run": "browser-kitewatch-gui-checks",
-      "error": "net::ERR_ABORTED",
-      "path": "/img/v/vid-c203343526.jpg",
-      "expected": true
-    },
-    {
-      "run": "browser-kitewatch-gui-checks",
-      "error": "net::ERR_ABORTED",
-      "path": "/img/v/vid-c203209596.jpg",
-      "expected": true
-    },
-    {
-      "run": "browser-kitewatch-gui-checks",
-      "error": "net::ERR_ABORTED",
-      "path": "/img/v/vid-c203077586.jpg",
-      "expected": true
-    },
-    {
-      "run": "browser-kitewatch-gui-checks",
-      "error": "net::ERR_ABORTED",
-      "path": "/img/v/vid-c203077483.jpg",
-      "expected": true
-    },
-    {
-      "run": "browser-kitewatch-gui-checks",
-      "error": "net::ERR_ABORTED",
-      "path": "/img/v/vid-c203158592.jpg",
-      "expected": true
-    },
-    {
-      "run": "browser-kitewatch-gui-checks",
-      "error": "net::ERR_ABORTED",
-      "path": "/img/v/vid-c203195123.jpg",
-      "expected": true
-    },
-    {
-      "run": "browser-kitewatch-gui-checks",
-      "error": "net::ERR_ABORTED",
-      "path": "/img/v/vid-c204276863.jpg",
-      "expected": true
-    },
-    {
-      "run": "browser-kitewatch-gui-checks",
-      "error": "net::ERR_ABORTED",
-      "path": "/img/v/vid-c203032464.jpg",
-      "expected": true
-    },
-    {
-      "run": "browser-kitewatch-gui-checks",
-      "error": "net::ERR_ABORTED",
-      "path": "/img/v/vid-c202946859.jpg",
-      "expected": true
-    },
-    {
-      "run": "browser-kitewatch-gui-checks",
-      "error": "net::ERR_ABORTED",
-      "path": "/api/call",
-      "expected": true
-    },
-    {
-      "run": "browser-kitewatch-gui-checks",
-      "error": "net::ERR_ABORTED",
-      "path": "/img/v/vid-c203158679.jpg",
-      "expected": true
-    },
-    {
-      "run": "browser-kitewatch-gui-checks",
-      "error": "net::ERR_ABORTED",
-      "path": "/img/v/vid-c203533713.jpg",
-      "expected": true
-    },
-    {
-      "run": "browser-kitewatch-gui-checks",
-      "error": "net::ERR_ABORTED",
-      "path": "/img/c/ch-nasa-kennedy.jpg",
-      "expected": true
-    },
-    {
-      "run": "browser-kitewatch-gui-checks",
-      "error": "net::ERR_ABORTED",
-      "path": "/img/v/vid-c203343526.jpg",
-      "expected": true
-    },
-    {
-      "run": "browser-kitewatch-gui-checks",
-      "error": "net::ERR_ABORTED",
-      "path": "/img/v/vid-c203209596.jpg",
-      "expected": true
-    },
-    {
-      "run": "browser-kitewatch-gui-checks",
-      "error": "net::ERR_ABORTED",
-      "path": "/img/v/vid-c203077586.jpg",
-      "expected": true
-    },
-    {
-      "run": "browser-kitewatch-gui-checks",
-      "error": "net::ERR_ABORTED",
-      "path": "/img/v/vid-c203077483.jpg",
-      "expected": true
-    },
-    {
-      "run": "browser-kitewatch-gui-checks",
-      "error": "net::ERR_ABORTED",
-      "path": "/img/v/vid-c203158592.jpg",
-      "expected": true
-    },
-    {
-      "run": "browser-kitewatch-gui-checks",
-      "error": "net::ERR_ABORTED",
-      "path": "/img/v/vid-c203195123.jpg",
-      "expected": true
-    },
-    {
-      "run": "browser-kitewatch-gui-checks",
-      "error": "net::ERR_ABORTED",
-      "path": "/img/v/vid-c204276863.jpg",
-      "expected": true
-    },
-    {
-      "run": "browser-kitewatch-gui-checks",
-      "error": "net::ERR_ABORTED",
-      "path": "/img/v/vid-c203032464.jpg",
-      "expected": true
-    },
-    {
-      "run": "browser-kitewatch-gui-checks",
-      "error": "net::ERR_ABORTED",
-      "path": "/img/v/vid-c202946859.jpg",
-      "expected": true
-    },
-    {
-      "run": "browser-kitewatch-gui-checks",
-      "error": "net::ERR_ABORTED",
-      "path": "/img/v/vid-p-hPvs8VdMmFBByvbJgTFdCs.jpg",
-      "expected": true
-    },
-    {
-      "run": "browser-kitewatch-gui-checks",
-      "error": "net::ERR_ABORTED",
-      "path": "/img/v/vid-c203158679.jpg",
-      "expected": true
-    },
-    {
-      "run": "browser-kitewatch-gui-checks",
-      "error": "net::ERR_ABORTED",
-      "path": "/img/v/vid-c203533713.jpg",
-      "expected": true
-    },
-    {
-      "run": "browser-kitewatch-gui-checks",
-      "error": "net::ERR_ABORTED",
-      "path": "/img/c/ch-nasa-kennedy.jpg",
-      "expected": true
-    },
-    {
-      "run": "browser-kitewatch-gui-checks",
-      "error": "net::ERR_ABORTED",
-      "path": "/img/v/vid-c203343526.jpg",
-      "expected": true
-    },
-    {
-      "run": "browser-kitewatch-gui-checks",
-      "error": "net::ERR_ABORTED",
-      "path": "/img/v/vid-c203209596.jpg",
-      "expected": true
-    },
-    {
-      "run": "browser-kitewatch-gui-checks",
-      "error": "net::ERR_ABORTED",
-      "path": "/img/v/vid-c203077586.jpg",
-      "expected": true
-    },
-    {
-      "run": "browser-kitewatch-gui-checks",
-      "error": "net::ERR_ABORTED",
-      "path": "/img/v/vid-c203077483.jpg",
-      "expected": true
-    },
-    {
-      "run": "browser-kitewatch-gui-checks",
-      "error": "net::ERR_ABORTED",
-      "path": "/img/v/vid-c203158592.jpg",
-      "expected": true
-    },
-    {
-      "run": "browser-kitewatch-gui-checks",
-      "error": "net::ERR_ABORTED",
-      "path": "/img/v/vid-c203195123.jpg",
-      "expected": true
-    },
-    {
-      "run": "browser-kitewatch-gui-checks",
-      "error": "net::ERR_ABORTED",
-      "path": "/img/v/vid-c204276863.jpg",
-      "expected": true
-    },
-    {
-      "run": "browser-kitewatch-gui-checks",
-      "error": "net::ERR_ABORTED",
-      "path": "/img/v/vid-c203032464.jpg",
-      "expected": true
-    },
-    {
-      "run": "browser-kitewatch-gui-checks",
-      "error": "net::ERR_ABORTED",
-      "path": "/img/v/vid-c202946859.jpg",
-      "expected": true
-    },
-    {
-      "run": "browser-kitewatch-gui-checks",
-      "error": "net::ERR_ABORTED",
-      "path": "/api/call",
-      "expected": true
-    },
-    {
-      "run": "browser-kitewatch-gui-checks",
-      "error": "net::ERR_ABORTED",
-      "path": "/img/v/vid-p-3j3zmD5LKFYTPMwhH7ijQr.jpg",
-      "expected": true
-    },
-    {
-      "run": "browser-kitewatch-gui-checks",
-      "error": "net::ERR_ABORTED",
-      "path": "/img/v/vid-c195238382.jpg",
-      "expected": true
-    },
-    {
-      "run": "browser-kitewatch-gui-checks",
-      "error": "net::ERR_ABORTED",
-      "path": "/img/v/vid-c196925240.jpg",
-      "expected": true
-    },
-    {
-      "run": "browser-kitewatch-gui-checks",
-      "error": "net::ERR_ABORTED",
-      "path": "/img/v/vid-c196557505.jpg",
-      "expected": true
-    },
-    {
-      "run": "browser-kitewatch-gui-checks",
-      "error": "net::ERR_ABORTED",
-      "path": "/img/v/vid-c196503158.jpg",
       "expected": true
     },
     {
       "run": "browser-kitewatch-gui-checks",
       "error": "net::ERR_ABORTED",
       "path": "/img/v/vid-c203686104.jpg",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-gui-checks",
+      "error": "net::ERR_ABORTED",
+      "path": "/img/v/vid-c203208587.jpg",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-gui-checks",
+      "error": "net::ERR_ABORTED",
+      "path": "/img/v/vid-c203158679.jpg",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-gui-checks",
+      "error": "net::ERR_ABORTED",
+      "path": "/img/v/vid-c203533713.jpg",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-gui-checks",
+      "error": "net::ERR_ABORTED",
+      "path": "/img/c/ch-nasa-kennedy.jpg",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-gui-checks",
+      "error": "net::ERR_ABORTED",
+      "path": "/img/v/vid-c203343526.jpg",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-gui-checks",
+      "error": "net::ERR_ABORTED",
+      "path": "/img/v/vid-c203209596.jpg",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-gui-checks",
+      "error": "net::ERR_ABORTED",
+      "path": "/img/v/vid-c203077586.jpg",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-gui-checks",
+      "error": "net::ERR_ABORTED",
+      "path": "/img/v/vid-c203077483.jpg",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-gui-checks",
+      "error": "net::ERR_ABORTED",
+      "path": "/img/v/vid-c203158592.jpg",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-gui-checks",
+      "error": "net::ERR_ABORTED",
+      "path": "/img/v/vid-c203195123.jpg",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-gui-checks",
+      "error": "net::ERR_ABORTED",
+      "path": "/img/v/vid-c204276863.jpg",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-gui-checks",
+      "error": "net::ERR_ABORTED",
+      "path": "/img/v/vid-c203032464.jpg",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-gui-checks",
+      "error": "net::ERR_ABORTED",
+      "path": "/img/v/vid-c202946859.jpg",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-gui-checks",
+      "error": "net::ERR_ABORTED",
+      "path": "/api/call",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-gui-checks",
+      "error": "net::ERR_ABORTED",
+      "path": "/img/v/vid-c171445591.jpg",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-gui-checks",
+      "error": "net::ERR_ABORTED",
+      "path": "/img/v/vid-c203686104.jpg",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-gui-checks",
+      "error": "net::ERR_ABORTED",
+      "path": "/img/v/vid-c203209596.jpg",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-gui-checks",
+      "error": "net::ERR_ABORTED",
+      "path": "/img/v/vid-c203077586.jpg",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-gui-checks",
+      "error": "net::ERR_ABORTED",
+      "path": "/img/v/vid-c203077483.jpg",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-gui-checks",
+      "error": "net::ERR_ABORTED",
+      "path": "/img/v/vid-c203158592.jpg",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-gui-checks",
+      "error": "net::ERR_ABORTED",
+      "path": "/img/v/vid-c203195123.jpg",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-gui-checks",
+      "error": "net::ERR_ABORTED",
+      "path": "/img/v/vid-c204276863.jpg",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-gui-checks",
+      "error": "net::ERR_ABORTED",
+      "path": "/img/v/vid-c203032464.jpg",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-gui-checks",
+      "error": "net::ERR_ABORTED",
+      "path": "/img/v/vid-c202946859.jpg",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-gui-checks",
+      "error": "net::ERR_ABORTED",
+      "path": "/api/call",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-gui-checks",
+      "error": "net::ERR_ABORTED",
+      "path": "/img/v/vid-c203209596.jpg",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-gui-checks",
+      "error": "net::ERR_ABORTED",
+      "path": "/img/v/vid-c203077586.jpg",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-gui-checks",
+      "error": "net::ERR_ABORTED",
+      "path": "/img/v/vid-c203077483.jpg",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-gui-checks",
+      "error": "net::ERR_ABORTED",
+      "path": "/img/v/vid-c203158592.jpg",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-gui-checks",
+      "error": "net::ERR_ABORTED",
+      "path": "/img/v/vid-c203195123.jpg",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-gui-checks",
+      "error": "net::ERR_ABORTED",
+      "path": "/img/v/vid-c204276863.jpg",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-gui-checks",
+      "error": "net::ERR_ABORTED",
+      "path": "/img/v/vid-c203032464.jpg",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-gui-checks",
+      "error": "net::ERR_ABORTED",
+      "path": "/img/v/vid-c202946859.jpg",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-gui-checks",
+      "error": "net::ERR_ABORTED",
+      "path": "/img/v/vid-p-umuWpX3o96sc6eukHsRWhg.jpg",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-gui-checks",
+      "error": "net::ERR_ABORTED",
+      "path": "/img/v/vid-p-3ZVunxm1cgYeQ3NeHMBKyo.jpg",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-gui-checks",
+      "error": "net::ERR_ABORTED",
+      "path": "/img/v/vid-p-3j3zmD5LKFYTPMwhH7ijQr.jpg",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-gui-checks",
+      "error": "net::ERR_ABORTED",
+      "path": "/img/v/vid-c195238382.jpg",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-gui-checks",
+      "error": "net::ERR_ABORTED",
+      "path": "/img/v/vid-c162003509.jpg",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-gui-checks",
+      "error": "net::ERR_ABORTED",
+      "path": "/img/v/vid-c203077586.jpg",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-gui-checks",
+      "error": "net::ERR_ABORTED",
+      "path": "/img/v/vid-c203077483.jpg",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-gui-checks",
+      "error": "net::ERR_ABORTED",
+      "path": "/img/v/vid-c203158592.jpg",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-gui-checks",
+      "error": "net::ERR_ABORTED",
+      "path": "/img/v/vid-c203195123.jpg",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-gui-checks",
+      "error": "net::ERR_ABORTED",
+      "path": "/img/v/vid-c204276863.jpg",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-gui-checks",
+      "error": "net::ERR_ABORTED",
+      "path": "/img/v/vid-c203032464.jpg",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-gui-checks",
+      "error": "net::ERR_ABORTED",
+      "path": "/img/v/vid-c202946859.jpg",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-gui-checks",
+      "error": "net::ERR_ABORTED",
+      "path": "/api/call",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-gui-checks",
+      "error": "net::ERR_ABORTED",
+      "path": "/img/v/vid-c203533713.jpg",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-gui-checks",
+      "error": "net::ERR_ABORTED",
+      "path": "/img/v/vid-c203343526.jpg",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-gui-checks",
+      "error": "net::ERR_ABORTED",
+      "path": "/img/v/vid-c203209596.jpg",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-gui-checks",
+      "error": "net::ERR_ABORTED",
+      "path": "/img/v/vid-c203077586.jpg",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-gui-checks",
+      "error": "net::ERR_ABORTED",
+      "path": "/img/v/vid-c203077483.jpg",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-gui-checks",
+      "error": "net::ERR_ABORTED",
+      "path": "/img/v/vid-c203158592.jpg",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-gui-checks",
+      "error": "net::ERR_ABORTED",
+      "path": "/img/v/vid-c203195123.jpg",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-gui-checks",
+      "error": "net::ERR_ABORTED",
+      "path": "/img/v/vid-c204276863.jpg",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-gui-checks",
+      "error": "net::ERR_ABORTED",
+      "path": "/img/v/vid-c203032464.jpg",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-gui-checks",
+      "error": "net::ERR_ABORTED",
+      "path": "/img/v/vid-c202946859.jpg",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-gui-checks",
+      "error": "net::ERR_ABORTED",
+      "path": "/img/c/ch-nasa-kennedy.jpg",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-gui-checks",
+      "error": "net::ERR_ABORTED",
+      "path": "/img/v/vid-c203343526.jpg",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-gui-checks",
+      "error": "net::ERR_ABORTED",
+      "path": "/img/v/vid-c203209596.jpg",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-gui-checks",
+      "error": "net::ERR_ABORTED",
+      "path": "/img/v/vid-c203077586.jpg",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-gui-checks",
+      "error": "net::ERR_ABORTED",
+      "path": "/img/v/vid-c203077483.jpg",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-gui-checks",
+      "error": "net::ERR_ABORTED",
+      "path": "/img/v/vid-c203158592.jpg",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-gui-checks",
+      "error": "net::ERR_ABORTED",
+      "path": "/img/v/vid-c203195123.jpg",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-gui-checks",
+      "error": "net::ERR_ABORTED",
+      "path": "/img/v/vid-c204276863.jpg",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-gui-checks",
+      "error": "net::ERR_ABORTED",
+      "path": "/img/v/vid-c203032464.jpg",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-gui-checks",
+      "error": "net::ERR_ABORTED",
+      "path": "/img/v/vid-c202946859.jpg",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-gui-checks",
+      "error": "net::ERR_ABORTED",
+      "path": "/api/call",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-gui-checks",
+      "error": "net::ERR_ABORTED",
+      "path": "/img/v/vid-p-m2PgMP5x99TYN2uYnr7WYa.jpg",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-gui-checks",
+      "error": "net::ERR_ABORTED",
+      "path": "/img/v/vid-p-umuWpX3o96sc6eukHsRWhg.jpg",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-gui-checks",
+      "error": "net::ERR_ABORTED",
+      "path": "/img/v/vid-p-3ZVunxm1cgYeQ3NeHMBKyo.jpg",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-gui-checks",
+      "error": "net::ERR_ABORTED",
+      "path": "/img/v/vid-p-3j3zmD5LKFYTPMwhH7ijQr.jpg",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-gui-checks",
+      "error": "net::ERR_ABORTED",
+      "path": "/img/v/vid-c193226806.jpg",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-gui-checks",
+      "error": "net::ERR_ABORTED",
+      "path": "/img/v/vid-c193437027.jpg",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-gui-checks",
+      "error": "net::ERR_ABORTED",
+      "path": "/img/c/ch-nasa-kennedy.jpg",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-gui-checks",
+      "error": "net::ERR_ABORTED",
+      "path": "/img/v/vid-c203343526.jpg",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-gui-checks",
+      "error": "net::ERR_ABORTED",
+      "path": "/img/v/vid-c203209596.jpg",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-gui-checks",
+      "error": "net::ERR_ABORTED",
+      "path": "/img/v/vid-c203077586.jpg",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-gui-checks",
+      "error": "net::ERR_ABORTED",
+      "path": "/img/v/vid-c203077483.jpg",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-gui-checks",
+      "error": "net::ERR_ABORTED",
+      "path": "/img/v/vid-c203158592.jpg",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-gui-checks",
+      "error": "net::ERR_ABORTED",
+      "path": "/img/v/vid-c203195123.jpg",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-gui-checks",
+      "error": "net::ERR_ABORTED",
+      "path": "/img/v/vid-c204276863.jpg",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-gui-checks",
+      "error": "net::ERR_ABORTED",
+      "path": "/img/v/vid-c203032464.jpg",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-gui-checks",
+      "error": "net::ERR_ABORTED",
+      "path": "/img/v/vid-c202946859.jpg",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-gui-checks",
+      "error": "net::ERR_ABORTED",
+      "path": "/api/call",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-gui-checks",
+      "error": "net::ERR_ABORTED",
+      "path": "/img/v/vid-c203158679.jpg",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-gui-checks",
+      "error": "net::ERR_ABORTED",
+      "path": "/img/v/vid-c203533713.jpg",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-gui-checks",
+      "error": "net::ERR_ABORTED",
+      "path": "/img/c/ch-nasa-kennedy.jpg",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-gui-checks",
+      "error": "net::ERR_ABORTED",
+      "path": "/img/v/vid-c203343526.jpg",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-gui-checks",
+      "error": "net::ERR_ABORTED",
+      "path": "/img/v/vid-c203209596.jpg",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-gui-checks",
+      "error": "net::ERR_ABORTED",
+      "path": "/img/v/vid-c203077586.jpg",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-gui-checks",
+      "error": "net::ERR_ABORTED",
+      "path": "/img/v/vid-c203077483.jpg",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-gui-checks",
+      "error": "net::ERR_ABORTED",
+      "path": "/img/v/vid-c203158592.jpg",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-gui-checks",
+      "error": "net::ERR_ABORTED",
+      "path": "/img/v/vid-c203195123.jpg",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-gui-checks",
+      "error": "net::ERR_ABORTED",
+      "path": "/img/v/vid-c204276863.jpg",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-gui-checks",
+      "error": "net::ERR_ABORTED",
+      "path": "/img/v/vid-c203032464.jpg",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-gui-checks",
+      "error": "net::ERR_ABORTED",
+      "path": "/img/v/vid-c202946859.jpg",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-gui-checks",
+      "error": "net::ERR_ABORTED",
+      "path": "/img/v/vid-p-umuWpX3o96sc6eukHsRWhg.jpg",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-gui-checks",
+      "error": "net::ERR_ABORTED",
+      "path": "/img/v/vid-p-3ZVunxm1cgYeQ3NeHMBKyo.jpg",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-gui-checks",
+      "error": "net::ERR_ABORTED",
+      "path": "/img/v/vid-p-3j3zmD5LKFYTPMwhH7ijQr.jpg",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-gui-checks",
+      "error": "net::ERR_ABORTED",
+      "path": "/img/v/vid-c195238382.jpg",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-gui-checks",
+      "error": "net::ERR_ABORTED",
+      "path": "/img/v/vid-p-hPvs8VdMmFBByvbJgTFdCs.jpg",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-gui-checks",
+      "error": "net::ERR_ABORTED",
+      "path": "/img/v/vid-c187812968.jpg",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-gui-checks",
+      "error": "net::ERR_ABORTED",
+      "path": "/img/v/vid-c203158679.jpg",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-gui-checks",
+      "error": "net::ERR_ABORTED",
+      "path": "/img/v/vid-c203533713.jpg",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-gui-checks",
+      "error": "net::ERR_ABORTED",
+      "path": "/img/c/ch-nasa-kennedy.jpg",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-gui-checks",
+      "error": "net::ERR_ABORTED",
+      "path": "/img/v/vid-c203343526.jpg",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-gui-checks",
+      "error": "net::ERR_ABORTED",
+      "path": "/img/v/vid-c203209596.jpg",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-gui-checks",
+      "error": "net::ERR_ABORTED",
+      "path": "/img/v/vid-c203077586.jpg",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-gui-checks",
+      "error": "net::ERR_ABORTED",
+      "path": "/img/v/vid-c203077483.jpg",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-gui-checks",
+      "error": "net::ERR_ABORTED",
+      "path": "/img/v/vid-c203158592.jpg",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-gui-checks",
+      "error": "net::ERR_ABORTED",
+      "path": "/img/v/vid-c203195123.jpg",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-gui-checks",
+      "error": "net::ERR_ABORTED",
+      "path": "/img/v/vid-c204276863.jpg",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-gui-checks",
+      "error": "net::ERR_ABORTED",
+      "path": "/img/v/vid-c203032464.jpg",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-gui-checks",
+      "error": "net::ERR_ABORTED",
+      "path": "/img/v/vid-c202946859.jpg",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-gui-checks",
+      "error": "net::ERR_ABORTED",
+      "path": "/api/call",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-gui-checks",
+      "error": "net::ERR_ABORTED",
+      "path": "/img/v/vid-c203158679.jpg",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-gui-checks",
+      "error": "net::ERR_ABORTED",
+      "path": "/img/v/vid-c203533713.jpg",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-gui-checks",
+      "error": "net::ERR_ABORTED",
+      "path": "/img/c/ch-nasa-kennedy.jpg",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-gui-checks",
+      "error": "net::ERR_ABORTED",
+      "path": "/img/v/vid-c203343526.jpg",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-gui-checks",
+      "error": "net::ERR_ABORTED",
+      "path": "/img/v/vid-c203209596.jpg",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-gui-checks",
+      "error": "net::ERR_ABORTED",
+      "path": "/img/v/vid-c203077586.jpg",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-gui-checks",
+      "error": "net::ERR_ABORTED",
+      "path": "/img/v/vid-c203077483.jpg",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-gui-checks",
+      "error": "net::ERR_ABORTED",
+      "path": "/img/v/vid-c203158592.jpg",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-gui-checks",
+      "error": "net::ERR_ABORTED",
+      "path": "/img/v/vid-c203195123.jpg",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-gui-checks",
+      "error": "net::ERR_ABORTED",
+      "path": "/img/v/vid-c204276863.jpg",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-gui-checks",
+      "error": "net::ERR_ABORTED",
+      "path": "/img/v/vid-c203032464.jpg",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-gui-checks",
+      "error": "net::ERR_ABORTED",
+      "path": "/img/v/vid-c202946859.jpg",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-gui-checks",
+      "error": "net::ERR_ABORTED",
+      "path": "/img/v/vid-p-3ZVunxm1cgYeQ3NeHMBKyo.jpg",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-gui-checks",
+      "error": "net::ERR_ABORTED",
+      "path": "/img/v/vid-p-3j3zmD5LKFYTPMwhH7ijQr.jpg",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-gui-checks",
+      "error": "net::ERR_ABORTED",
+      "path": "/img/v/vid-c195238382.jpg",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-gui-checks",
+      "error": "net::ERR_ABORTED",
+      "path": "/img/v/vid-c203533713.jpg",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-gui-checks",
+      "error": "net::ERR_ABORTED",
+      "path": "/img/c/ch-nasa-kennedy.jpg",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-gui-checks",
+      "error": "net::ERR_ABORTED",
+      "path": "/img/v/vid-c203343526.jpg",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-gui-checks",
+      "error": "net::ERR_ABORTED",
+      "path": "/img/v/vid-c203209596.jpg",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-gui-checks",
+      "error": "net::ERR_ABORTED",
+      "path": "/img/v/vid-c203077586.jpg",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-gui-checks",
+      "error": "net::ERR_ABORTED",
+      "path": "/img/v/vid-c203077483.jpg",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-gui-checks",
+      "error": "net::ERR_ABORTED",
+      "path": "/img/v/vid-c203158592.jpg",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-gui-checks",
+      "error": "net::ERR_ABORTED",
+      "path": "/img/v/vid-c203195123.jpg",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-gui-checks",
+      "error": "net::ERR_ABORTED",
+      "path": "/img/v/vid-c204276863.jpg",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-gui-checks",
+      "error": "net::ERR_ABORTED",
+      "path": "/img/v/vid-c203032464.jpg",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-gui-checks",
+      "error": "net::ERR_ABORTED",
+      "path": "/img/v/vid-c202946859.jpg",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-gui-checks",
+      "error": "net::ERR_ABORTED",
+      "path": "/api/call",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-gui-checks",
+      "error": "net::ERR_ABORTED",
+      "path": "/img/v/vid-c203158679.jpg",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-gui-checks",
+      "error": "net::ERR_ABORTED",
+      "path": "/img/v/vid-c203533713.jpg",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-gui-checks",
+      "error": "net::ERR_ABORTED",
+      "path": "/img/c/ch-nasa-kennedy.jpg",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-gui-checks",
+      "error": "net::ERR_ABORTED",
+      "path": "/img/v/vid-c203343526.jpg",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-gui-checks",
+      "error": "net::ERR_ABORTED",
+      "path": "/img/v/vid-c203209596.jpg",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-gui-checks",
+      "error": "net::ERR_ABORTED",
+      "path": "/img/v/vid-c203077586.jpg",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-gui-checks",
+      "error": "net::ERR_ABORTED",
+      "path": "/img/v/vid-c203077483.jpg",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-gui-checks",
+      "error": "net::ERR_ABORTED",
+      "path": "/img/v/vid-c203158592.jpg",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-gui-checks",
+      "error": "net::ERR_ABORTED",
+      "path": "/img/v/vid-c203195123.jpg",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-gui-checks",
+      "error": "net::ERR_ABORTED",
+      "path": "/img/v/vid-c204276863.jpg",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-gui-checks",
+      "error": "net::ERR_ABORTED",
+      "path": "/img/v/vid-c203032464.jpg",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-gui-checks",
+      "error": "net::ERR_ABORTED",
+      "path": "/img/v/vid-c202946859.jpg",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-gui-checks",
+      "error": "net::ERR_ABORTED",
+      "path": "/api/call",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-gui-checks",
+      "error": "net::ERR_ABORTED",
+      "path": "/img/v/vid-p-hPvs8VdMmFBByvbJgTFdCs.jpg",
       "expected": true
     }
   ],
@@ -4817,13 +4763,13 @@
     {
       "sequence": "s2",
       "failure": "One read times out at the Host (HTTP 400, \"MCP request timed out\")",
-      "shown": "Nothing: the page asked again 440 ms later and showed 30 videos",
+      "shown": "Nothing: the page asked again 460 ms later and showed 30 videos",
       "recovery": "Automatic: one retry of the read; a read that keeps failing ends in the in-page message with Retry (previous steps)"
     },
     {
       "sequence": "s2",
       "failure": "Four reads in a row refused by the Host with 403 \"Business operation not permitted\" (its tools/list failed under Core's lock)",
-      "shown": "Nothing: the page asked again after 427, 936, 1951, 3917 ms and showed 30 videos",
+      "shown": "Nothing: the page asked again after 428, 969, 2112, 3974 ms and showed 30 videos",
       "recovery": "Automatic: exponential backoff plus jitter, four retries; a read still refused after them ends in the calm busy message (next steps)"
     },
     {
@@ -4847,13 +4793,13 @@
     {
       "sequence": "s2",
       "failure": "One tool discovery answered by the Host with 400 \"Tool discovery failed\" (its tools/list failed under Core's lock)",
-      "shown": "Nothing: the page asked again 420 ms later and showed 30 videos",
+      "shown": "Nothing: the page asked again 480 ms later and showed 30 videos",
       "recovery": "Automatic: the same retry as for a lost read; when every try fails, the page says Kitewatch is busy, with Retry (next step)"
     },
     {
       "sequence": "s2",
       "failure": "One tool discovery whose connection dropped (connection reset) before the Host answered",
-      "shown": "Nothing: the page asked again 481 ms later and showed 30 videos",
+      "shown": "Nothing: the page asked again 497 ms later and showed 30 videos",
       "recovery": "Automatic: the same retry as for a lost read; when every try fails, the page says the connection dropped, with Retry"
     },
     {
@@ -6319,5 +6265,5 @@
       "count": 11
     }
   ],
-  "finished_at": "2026-12-15T22:53:32.412Z"
+  "finished_at": "2026-12-15T23:17:17.253Z"
 }
