@@ -51,6 +51,14 @@
     "Price details stay expanded after a chart resize",
     "Price history keeps listings and shop terms local",
     "History filtered by shop agrees with the published prices",
+    "The one-year Carrefour chart matches the dated market rows",
+    "Back restores all shops without losing the All range",
+    "Back and Forward restore both chart choices and plotted prices without duplicate range entries",
+    "Returning from details and reloading restore the same filtered chart",
+    "A direct link in a second tab restores the same shop, range, summary and canvas",
+    "Default history choices clear the query",
+    "Direct link and reload open history/3017620422003?shop=unknown&range=99",
+    "Unknown history choices fall back to all shops and three months",
     "Direct link and reload open history/3017620422003",
     "Back, Forward and the Prices control preserve the product",
     "Direct link and reload open alert/3017620422003",
@@ -60,6 +68,8 @@
     "GUI creation persisted exactly once",
     "MCP confirms EUR 5 and the exact pack, sellers and amount",
     "The observed EUR 4.05 price qualifies",
+    "Back after saving an alert returns to the product without a resubmittable form",
+    "Forward reopens the exact saved alert without adding a watch or changing its history",
     "Direct link and reload open watches",
     "Paused-only filter hides the active alert",
     "Active-only filter finds the new alert",
@@ -121,7 +131,7 @@
         "width": 1280,
         "height": 900
       },
-      "sha256": "9d92614faa1d90084adb6e60b438ed367541e19a54201b6247288990082c49b4"
+      "sha256": "36b3b5bbdb3b0ae73f5cf940ee82b98e6864adb3b8ebbcdb3698f0733796730a"
     },
     {
       "profile": "sandbox",
@@ -133,7 +143,7 @@
         "width": 1280,
         "height": 900
       },
-      "sha256": "982607a9e4d6614042173a6d1fb0f330dd311334ad6910ba882246f66096f90f"
+      "sha256": "a7e7db34cd1eb172265cff43c900b2484a3995a04b5d58a68b1c6dcce5ad8ed7"
     },
     {
       "profile": "sandbox",
@@ -145,7 +155,7 @@
         "width": 1280,
         "height": 900
       },
-      "sha256": "6ebb868bf2adff473c3c702f9c228c3302919c55139fc8efa8a80d565638c22b"
+      "sha256": "e98d2527c84a31d571d015dfdee028dda458c0cf4e84883134726fc8b40d0911"
     },
     {
       "profile": "sandbox",
@@ -157,7 +167,7 @@
         "width": 1280,
         "height": 900
       },
-      "sha256": "a4af63777a1dcbae97024def059c3faa9fbe47260aec6cfffe39e9ad4364d6fd"
+      "sha256": "5bc3308ed6d758b29f28c11964cbb605110a385111396efbc695c5275344c6a4"
     },
     {
       "profile": "sandbox",
@@ -169,11 +179,11 @@
         "width": 1280,
         "height": 900
       },
-      "sha256": "2a2e72326f2f773247e8f76609fd7af429b4acec841d5231310f82b66f1e3825"
+      "sha256": "335d6bedc5980192d1ca59c7b5f3c87df40660349f43baef406adb51ff1beef3"
     },
     {
       "profile": "sandbox",
-      "route": "#/history/3017620422003",
+      "route": "#/history/3017620422003?range=0",
       "action": "Inspect the earliest observation on the chart",
       "expected": "The branch and shop conditions are visible",
       "file": "04-history.png",
@@ -181,7 +191,19 @@
         "width": 1280,
         "height": 900
       },
-      "sha256": "adceca62232fe502acf21ca79fecfd1177541a549e5ae2905f4a23682055463b"
+      "sha256": "dc5d4781e03084d93ef8d7a9800c2ec2dd7acea719df6189a908ff4e3a05d956"
+    },
+    {
+      "profile": "sandbox",
+      "route": "#/history/3017620422003?shop=carrefour&range=12",
+      "action": "Reload the one-year Carrefour chart",
+      "expected": "The selected shop, year, summary and plotted prices persist",
+      "file": "04a-history-filter.png",
+      "viewport": {
+        "width": 1280,
+        "height": 900
+      },
+      "sha256": "dfb511162fef82884f944f6058ac26eb3e6cd6c8b238bad978ca2dab83754c83"
     },
     {
       "profile": "sandbox",
@@ -193,7 +215,7 @@
         "width": 1280,
         "height": 900
       },
-      "sha256": "621b709cbf6332cec31ff66b0b67a0cfc3273b78b773329a41bf2e78be3414b3"
+      "sha256": "85673fb956c7a7d69252cab88287bee66363bcc78d588957ddbb6e5e6354d03b"
     },
     {
       "profile": "sandbox",
@@ -205,7 +227,7 @@
         "width": 1280,
         "height": 900
       },
-      "sha256": "a0380a55182b40e50c8a85dd4aaa9131def88e5c194e0aa02685f51b0d5f712a"
+      "sha256": "7cbdbef73a72bc6d05c0797c805e4d6499ef79b532d60b7d6307927955a86f5e"
     },
     {
       "profile": "sandbox",
@@ -217,7 +239,19 @@
         "width": 1280,
         "height": 900
       },
-      "sha256": "079e2998b65e4d246b875c6824d9a7a0ad9f209e387b1d52891a0c859013f166"
+      "sha256": "ae8400d45d89a1f2248f256dac4c68cf9c23d3ad9030632c779e0ec5585fb7d2"
+    },
+    {
+      "profile": "sandbox",
+      "route": "#/product/3017620422003",
+      "action": "Go Back immediately after saving",
+      "expected": "The product page has no filled form or Save button",
+      "file": "07a-back.png",
+      "viewport": {
+        "width": 1280,
+        "height": 900
+      },
+      "sha256": "22a836579102c01fb3ab88e8b2e457e6ff0ad6779ae62d06de2902774c971abd"
     },
     {
       "profile": "sandbox",
@@ -229,7 +263,7 @@
         "width": 1280,
         "height": 900
       },
-      "sha256": "b30ca9b8c12f1e1a64e6365d66db2a65fb348eed282a3f7921bc79b33f2fc275"
+      "sha256": "d6099b66dc8b1b6e83be7f064fd214fa2c98846f106de2bc23d64c6e3b025098"
     },
     {
       "profile": "sandbox",
@@ -241,7 +275,7 @@
         "width": 1280,
         "height": 900
       },
-      "sha256": "d4d023d94541e758ee8e8a72890f0f0387b3c8ae55e5bd688f700cb6aa2bd18b"
+      "sha256": "2eb863930c9ed46fb4e6b9d97e777f6fccde49ab95b16e0bfc008a4132852401"
     },
     {
       "profile": "sandbox",
@@ -253,7 +287,7 @@
         "width": 1280,
         "height": 900
       },
-      "sha256": "079e2998b65e4d246b875c6824d9a7a0ad9f209e387b1d52891a0c859013f166"
+      "sha256": "ae8400d45d89a1f2248f256dac4c68cf9c23d3ad9030632c779e0ec5585fb7d2"
     },
     {
       "profile": "sandbox",
@@ -265,7 +299,7 @@
         "width": 1280,
         "height": 900
       },
-      "sha256": "7f9f903cac99dd7d749cc5ef99109e2f91314fa1d4ef03cce3eb542bc69ffa60"
+      "sha256": "19a1807f615229b656bfad9ce82f90c13d97de30cf4a066d2ca79b959b2c3203"
     },
     {
       "profile": "sandbox",
@@ -277,7 +311,7 @@
         "width": 1280,
         "height": 900
       },
-      "sha256": "db4c845a6e1ed870a46f851f2e4d97e1209ba9f76d4a10f54609928c41faaca4"
+      "sha256": "f9be1c129225c1735f9017f7aa7a50d9dc451d7917de0a46f292c72eb1df6f02"
     },
     {
       "profile": "sandbox",
@@ -289,7 +323,7 @@
         "width": 1280,
         "height": 900
       },
-      "sha256": "b22d59172d36fa407613d40f8e889c4d82c53c1c70024a50c62e07a410e8787d"
+      "sha256": "bfcfb3c7e7a5c8ad448ada84b232187130960a0699f84b82785cdf1dd687d341"
     },
     {
       "profile": "sandbox",
@@ -301,7 +335,7 @@
         "width": 1280,
         "height": 900
       },
-      "sha256": "beb90b77d648ad1bbd23d75dd693e98fec0727e1380331fcd5623a053996f013"
+      "sha256": "d30922e211c25e2208ae2b428123f6fd60067631cd04c79160fc72ba3bd6fba0"
     },
     {
       "profile": "sandbox",
@@ -313,7 +347,7 @@
         "width": 1280,
         "height": 900
       },
-      "sha256": "eba3cf4a74710d0f7c793d9fc7c145e171480a8c3268916bebb0c44c44f0beeb"
+      "sha256": "ab8bdcd45c4cae2d76e378c56ddfa4089347016d97a35edc85015cf34bd97944"
     },
     {
       "profile": "sandbox",
@@ -325,7 +359,7 @@
         "width": 1280,
         "height": 900
       },
-      "sha256": "e0189e305a467feb6656b755c813ecb772cdb163c3a466badef36b934597197b"
+      "sha256": "34dac1dfd088f2b4ae2b30b444d24a6d6cda0f8ee132728c2262cd65ea648c66"
     },
     {
       "profile": "sandbox",
@@ -337,7 +371,7 @@
         "width": 1280,
         "height": 900
       },
-      "sha256": "ec73d142b5bbf575f3a37932a8c8a5723421a1b79be829c9b7a202f25b03f346"
+      "sha256": "91c13d985713588ef290b049d45bb290c2f2aed41c55c22b446dbc87770c1ca2"
     },
     {
       "profile": "sandbox",
@@ -349,7 +383,7 @@
         "width": 1280,
         "height": 900
       },
-      "sha256": "2ace58f6de5bd717c764f6980d0a4536037a54b89c0390c28824b721afcfc78e"
+      "sha256": "a923b97a0b7559d48a76ac6a75d2283d774878ab3d25b73ad64df153ee01719c"
     },
     {
       "profile": "sandbox",
@@ -361,7 +395,7 @@
         "width": 1280,
         "height": 900
       },
-      "sha256": "6d5df6cbbac06acb5a8101bd6df9c1a6b25cc39aa9d6b8c6ed8170c4d5b3b646"
+      "sha256": "c88b3787024c877b754b04a793fd5efa684874123454bfa69ce3e4d38beb63ac"
     },
     {
       "profile": "sandbox",
@@ -373,7 +407,7 @@
         "width": 390,
         "height": 844
       },
-      "sha256": "0a06c4e7388b99981a483c159522865a3db4c3687557fff28b8868ca44ff2f37"
+      "sha256": "3e6d3d6dfb18614c11855391e5bf165bcc4ddb9aa6188cdebd60b207925fa91d"
     },
     {
       "profile": "scenario",
@@ -385,7 +419,7 @@
         "width": 1280,
         "height": 900
       },
-      "sha256": "8c3491b53f10dd0426ac25311373682e3518e1c61483f8880f3a50267a4d3340"
+      "sha256": "c0a29e3fb69a358afd1da21c9912c742a0016daeaade35a041c82d4e1030115c"
     }
   ],
   "receipts": [
@@ -411,6 +445,33 @@
       },
       "watch_id": "pw-watch-44",
       "watch_revision": 1
+    },
+    {
+      "profile": "sandbox",
+      "action": "pricewatch.watch.get",
+      "version": {
+        "epoch": 1,
+        "revision": 1
+      },
+      "watch_id": "pw-watch-44",
+      "watch_revision": 1,
+      "state": "active",
+      "criteria": {
+        "product_family_id": "3017620422003",
+        "variant_revision": "standard",
+        "pack_amount": 400,
+        "pack_unit": "g",
+        "quantity": 1,
+        "currency": "EUR",
+        "allowed_seller_ids": [
+          "auchan",
+          "carrefour",
+          "leclerc"
+        ],
+        "ceiling_minor": 500
+      },
+      "active_candidates": 1,
+      "history_entries": 2
     },
     {
       "profile": "sandbox",
@@ -761,12 +822,12 @@
       }
     }
   ],
-  "tested_at_utc": "2026-12-14T19:18:50.436Z",
+  "tested_at_utc": "2026-12-15T07:35:21.833Z",
   "app_version": "1.1.0",
   "runtime_version": "1.6.0",
   "node": "v22.16.0",
   "playwright": "1.56.1",
   "timezone": "Europe/Paris",
   "product": "3017620422003",
-  "browser": "158.0.8127.109"
+  "browser": "159.0.8154.59"
 }

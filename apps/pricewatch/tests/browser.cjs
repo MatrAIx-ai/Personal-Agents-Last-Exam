@@ -133,7 +133,7 @@ async function exercise(browser, prepared, profile) {
       // Avoid highlighting the control under the pointer on the previous page.
       await page.mouse.move(0,0);
       const route = new URL(page.url()).hash;
-      assert.ok(!route || /^#\/[a-zA-Z0-9%_.:/-]+(?:\?(?:(?:shop|scope|sort|order|filter)=[a-z]+&?)+)?$/.test(route),
+      assert.ok(!route || /^#\/[a-zA-Z0-9%_.:/-]+(?:\?(?:(?:(?:shop|scope|sort|order|filter)=[a-z]+|range=(?:0|6|12|24))&?)+)?$/.test(route),
         'Capture business routes only');
       await page.evaluate(async () => {
         // Pin the sticky masthead to the top of a full-document capture.
@@ -327,6 +327,13 @@ async function exercise(browser, prepared, profile) {
     await page.locator('#offers').waitFor();
     await click('history','history/' + product,'prices');
     await page.locator('#offers').waitFor({state:'detached'});
+    const historyRoute='history/'+product;
+    await page.goBack();
+    await ready(productRoute,'history');
+    await page.locator('#offers').waitFor();
+    await page.goForward();
+    await ready(historyRoute,'prices');
+    await page.locator('#offers').waitFor({state:'detached'});
     // Derive expected chart day counts from the published observations independently of the GUI.
     const quotes = require('../data/market.json').quotes.filter(q=>q.gtin===product);
     const days = rows => new Set(rows.map(q=>q.date)).size;
@@ -338,6 +345,7 @@ async function exercise(browser, prepared, profile) {
     for (const months of [6,12,24,0]) {
       const range = page.locator('[data-range="'+months+'"]');
       await range.click();
+      await ready(historyRoute+'?range='+months,'prices');
       const cutoff = new Date(before.snapshot.virtual_now);
       cutoff.setUTCMonth(cutoff.getUTCMonth()-months);
       const rows = quotes.filter(q=>!months || Date.parse(q.date+'T12:00:00Z')>=cutoff.getTime());
@@ -364,15 +372,68 @@ async function exercise(browser, prepared, profile) {
     await page.locator('#shop').selectOption('carrefour');
     check('History filtered by shop agrees with the published prices', (await stats.innerText())
       .includes(dayLabel(quotes.filter(q=>q.seller_id==='carrefour'))));
-    await page.locator('#shop').selectOption('');
-    await page.locator('[data-range="3"]').click();
+    // Compare the graph itself as well as the controls, summary and latest point.
+    const chartState=async tab=>tab.evaluate(()=>({
+      shop:document.querySelector('#shop').value,
+      range:document.querySelector('[data-range][aria-pressed="true"]').dataset.range,
+      stats:document.querySelector('#stats').innerText,
+      latest:document.querySelector('#selected strong').textContent,
+      plot:document.querySelector('#graph canvas').toDataURL()
+    }));
+    const allShopRoute=historyRoute+'?shop=carrefour&range=0';
+    await ready(allShopRoute,'prices');
+    const allDates=await chartState(page);
+    await page.locator('[data-range="12"]').click();
+    const yearlyRoute=historyRoute+'?shop=carrefour&range=12';
+    await ready(yearlyRoute,'prices');
+    const yearly=await chartState(page);
+    const yearStart=new Date(before.snapshot.virtual_now);
+    yearStart.setUTCMonth(yearStart.getUTCMonth()-12);
+    const yearRows=quotes.filter(q=>q.seller_id==='carrefour' && Date.parse(q.date+'T12:00:00Z')>=yearStart.getTime());
+    check('The one-year Carrefour chart matches the dated market rows',
+      yearly.shop==='carrefour' && yearly.range==='12' && yearly.stats.includes(dayLabel(yearRows)) &&
+      allDates.range==='0' && allDates.plot!==yearly.plot);
+    await page.locator('[data-range="12"]').click();
     await page.goBack();
-    await ready(productRoute,'history');
-    await page.locator('#offers').waitFor();
+    await ready(allShopRoute,'prices');
+    assert.deepEqual(await chartState(page),allDates);
+    await page.goBack();
+    await ready(historyRoute+'?range=0','prices');
+    check('Back restores all shops without losing the All range',
+      await page.locator('#shop').inputValue()==='' && (await stats.innerText()).includes(dayLabel(quotes)));
     await page.goForward();
-    await ready('history/' + product,'prices');
-    await page.locator('#offers').waitFor({state:'detached'});
-    await reopen('history/'+product,'prices');
+    await ready(allShopRoute,'prices');
+    assert.deepEqual(await chartState(page),allDates);
+    await page.goForward();
+    await ready(yearlyRoute,'prices');
+    assert.deepEqual(await chartState(page),yearly);
+    check('Back and Forward restore both chart choices and plotted prices without duplicate range entries',true);
+    await click('about','about/'+product,'prices');
+    await page.goBack();
+    await ready(yearlyRoute,'prices');
+    assert.deepEqual(await chartState(page),yearly);
+    await page.reload();
+    await ready(yearlyRoute,'prices');
+    assert.deepEqual(await chartState(page),yearly);
+    check('Returning from details and reloading restore the same filtered chart',true);
+    const other=await context.newPage();
+    try {
+      await other.goto(host.url+'/#/'+yearlyRoute);
+      await other.locator('main[data-ready="true"] #graph canvas').waitFor();
+      assert.deepEqual(await chartState(other),yearly);
+      check('A direct link in a second tab restores the same shop, range, summary and canvas',true);
+    } finally { await other.close(); }
+    await shot('04a-history-filter','Reload the one-year Carrefour chart','The selected shop, year, summary and plotted prices persist');
+    await page.locator('#shop').selectOption('');
+    await ready(historyRoute+'?range=12','prices');
+    await page.locator('[data-range="3"]').click();
+    await ready(historyRoute,'prices');
+    const defaultChart=await chartState(page);
+    check('Default history choices clear the query',defaultChart.shop==='' && defaultChart.range==='3');
+    await reopen(historyRoute+'?shop=unknown&range=99','prices');
+    assert.deepEqual(await chartState(page),defaultChart);
+    check('Unknown history choices fall back to all shops and three months',true);
+    await reopen(historyRoute,'prices');
     await click('prices',productRoute,'new-alert');
     await page.locator('#offers').waitFor();
     check('Back, Forward and the Prices control preserve the product', true);
@@ -439,6 +500,17 @@ async function exercise(browser, prepared, profile) {
     check('The observed EUR 4.05 price qualifies', current(initial).some(c=>c.total_minor===405));
     await by('candidate').waitFor();
     await shot('07-created','Save the alert', 'The persisted watch shows its qualifying offer');
+    await page.goBack();
+    await ready(productRoute,'new-alert');
+    check('Back after saving an alert returns to the product without a resubmittable form',
+      !await by('save').count() && !await by('ceiling').count() && await count()===originalCount+1);
+    await shot('07a-back','Go Back immediately after saving','The product page has no filled form or Save button');
+    await page.goForward();
+    await ready(detail,'target');
+    await target('€5.00');
+    assert.deepEqual(await readWatch(),initial);
+    check('Forward reopens the exact saved alert without adding a watch or changing its history',
+      await count()===originalCount+1);
     await click('watches','watches','watch-'+id);
     await reopen('watches','watch-'+id);
     await page.locator('#filter').selectOption('paused');

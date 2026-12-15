@@ -1,6 +1,6 @@
 # PriceWatch 1.1.0 validation
 
-[Delivery evidence](evidence/README.md) · [December 14 review](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/221#issuecomment-7690565500) · [Earlier review](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/221#issuecomment-7647572531) · [Data sources](data/SOURCES.md) · [Local media](PHOTO-CREDITS.md)
+[Delivery evidence](evidence/README.md) · [December 15 review](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/221#issuecomment-7726923902) · [December 14 review](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/221#issuecomment-7690565500) · [Earlier review](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/221#issuecomment-7647572531) · [Data sources](data/SOURCES.md) · [Local media](PHOTO-CREDITS.md)
 
 The original approved watch design is unchanged. The December review adds a browser interface on the official PALE Web Host, dated public prices, photographs and layout evidence. The test base and [submission policy](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/blob/ee1be4bf7f991443a531f49180a6b27f900ba746/docs/submission-evidence.md) are pinned to `ee1be4bf7f991443a531f49180a6b27f900ba746`. Runtime 1.6.0, Core API 1.2.0, optional Notes 1.0.0. The package has no custom validator, shared contract patch or runtime fork.
 
@@ -8,7 +8,9 @@ The original approved watch design is unchanged. The December review adds a brow
 
 | Check | Evidence |
 | --- | --- |
-| Real browser control and persistence | [Driver](tests/browser.cjs) and [108 assertions with receipts](evidence/browser/report.json). Two profiles, cold navigation, back and reload, form errors and cancellation, read-only and stale writes, separate MCP reads and writes, an Infra quote, mobile layout and reset. |
+| Real browser control and persistence | [Driver](tests/browser.cjs) and [118 assertions with receipts](evidence/browser/report.json). Two profiles, cold navigation, back and reload, form errors and cancellation, read-only and stale writes, separate MCP reads and writes, an Infra quote, mobile layout and reset. |
+| New alert history | After saving, Back reaches the product without a Save button. Forward returns to the saved alert. Independent reads confirm that the count increased by exactly one and the full alert, matches and transitions remain unchanged. |
+| Chart navigation | A dated price count is derived from the raw market rows. The browser compares the selected shop and period, summary, latest point and the rendered canvas on history navigation, reload and a direct visit in another tab. Invalid choices, default routes, All dates and repeated button clicks have regression coverage. |
 | Listing privacy | The generated catalogue test checks every shop, branch and photo credit. It rejects URLs and location ID fields. Browser checks inspect rendered links, including collapsed offers, product details, chart details and photo credits. The data suite verifies every original price URL. |
 | Navigation and text | Browser Back after each confirmation reaches the saved state. A cold visit to each obsolete link leaves the independent watch read, transitions and revision unchanged. Tests also check five tab titles, singular labels and the exact selections and rows after Back, reload and direct visits. |
 | Page layout | [Official comparison](evidence/layout/README.md). All three public pairs scored, mean 0.87 with pass mark 0.50. The reference sign-in barrier and local private workflows are documented separately. |
@@ -49,7 +51,7 @@ node apps/pricewatch/tests/market-integration.cjs .artifacts/pricewatch-market.j
 npm test
 ```
 
-The browser test uses the repository's pinned Playwright package, installed Google Chrome and two temporary loopback sessions. The attached run used Node 22.16.0, Chrome 158.0.8127.109 and Playwright 1.56.1. No site login or market network access is needed for replay. Run from the repository root.
+The browser test uses the repository's pinned Playwright package, installed Google Chrome and two temporary loopback sessions. The attached run used Node 22.16.0, Chrome 159.0.8154.59 and Playwright 1.56.1. No site login or market network access is needed for replay. Run from the repository root.
 
 ```sh
 npm ci --ignore-scripts

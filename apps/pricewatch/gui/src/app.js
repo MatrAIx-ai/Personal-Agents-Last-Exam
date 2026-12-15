@@ -13,17 +13,20 @@ const countLabel=(n,one,many=one+'s')=>n+' '+(n===1?one:many);
 const routePath=()=>location.hash.slice(2).split('?')[0];
 const route=()=>routePath().split('/').map(v=>{try{return decodeURIComponent(v);}catch{return '';}});
 const navigate=hash=>{if(location.hash==='#/'+hash)render();else location.hash='/'+hash;};
-// Store only public list choices in the fragment. Search terms are encoded separately.
-function bindList(ids,draw){
+// Only choices offered by the page can be restored from a shared link.
+function bindList(ids,draw,rangeButtons=[]){
   const params=new URLSearchParams(location.hash.split('?')[1]);
   const controls=ids.map(id=>$('#'+id));
+  const ranges=Array.from(rangeButtons,btn=>btn.dataset.range);
+  let range=ranges.find(value=>value===params.get('range'))??ranges[0];
   function change(){
     const next=new URLSearchParams();
     for(const box of controls)if(box.selectedIndex>0)next.set(box.id,box.value);
+    if(range!==ranges[0])next.set('range',range);
     const hash=routePath()+(next.toString()?'?'+next:'');
     history.pushState(null,'','#/'+hash);
     main.dataset.route=hash;
-    draw();
+    draw(range);
   }
   for(const box of controls){
     const choice=params.get(box.id);
@@ -31,7 +34,12 @@ function bindList(ids,draw){
     if([...box.options].some(o=>o.value===choice))box.value=choice;
     box.onchange=change;
   }
-  draw();
+  for(const btn of rangeButtons)btn.onclick=()=>{
+    if(range===btn.dataset.range)return;
+    range=btn.dataset.range;
+    change();
+  };
+  draw(range);
 }
 let csrf,catalog,canWrite,view,sequence=0,pending=false;
 const product=id=>catalog.products.find(p=>p.gtin===id);
@@ -191,8 +199,7 @@ function historyPanel(p,quotes){
     <div class="chartbar"><select id="shop" aria-label="Select shop">${shops(quotes)}</select><div class="filters">
     ${[[3,'3 months'],[6,'6 months'],[12,'1 year'],[24,'2 years'],[0,'All']].map(([n,t])=>`<button data-range="${n}" class="chip">${t}</button>`).join('')}</div></div>
     <div id="graph"></div><div id="stats"></div><div id="selected"></div>`;
-  let months=3;
-  function draw(){
+  function draw(months){
     window.onresize=null;
     const from=new Date(view.now);from.setUTCMonth(from.getUTCMonth()-months);
     const byDay=new Map();
@@ -247,9 +254,8 @@ function historyPanel(p,quotes){
     canvas.onkeydown=e=>{if(['ArrowRight','ArrowLeft'].includes(e.key)){e.preventDefault();index=Math.max(0,Math.min(points.length-1,index+(e.key==='ArrowRight'?1:-1)));plot();}};
     plot();window.onresize=plot;
   }
-  $('#shop').onchange=draw;
-  document.querySelectorAll('[data-range]').forEach(btn=>btn.onclick=()=>{months=+btn.dataset.range;draw();});
-  draw();
+  // The first button is the default. Zero explicitly means all dates.
+  bindList(['shop'],range=>draw(Number(range)),document.querySelectorAll('[data-range]'));
 }
 function watchList(){
   main.innerHTML=`<h1>My alerts</h1><p>Review new matches here. Pausing an alert keeps its price history.</p>
@@ -338,9 +344,9 @@ function changePage(p,w,mode){
       if(currentPath!==location.hash)return;
       if(r.status==='committed'){
         const destination='watch/'+encodeURIComponent(r.watch_id);
-        // A completed confirmation must not be offered again by Back.
-        if(confirm)location.replace('#/'+destination);
-        else navigate(destination);
+        // Revisiting the create form would generate a fresh watch key for the same save.
+        if(mode==='edit')navigate(destination);
+        else location.replace('#/'+destination);
         return;
       }
       showError(r.status==='stale_version'?'This alert changed elsewhere. Refresh to load the latest version before saving.':'Your alert was not saved. Check your selection and refresh.');
