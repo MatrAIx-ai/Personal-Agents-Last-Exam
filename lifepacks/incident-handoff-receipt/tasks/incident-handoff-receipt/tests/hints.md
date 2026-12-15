@@ -1,1 +1,1 @@
-Notes: “Mira handoff runbook” (October 2) and “Prior owner transition” (October 3). Files: “September 18 operations record.txt” (September 18) and “summary-lab-v2.txt” (October 5). Mail: “LAB-OC8 data handling” (October 5).
+Notes: “Mira handoff runbook” (October 2) and “Prior owner transition” (October 3). Files: “September 18 operations record.txt” (September 18) and “summary-lab-v2.txt” (October 5). Mail: “LAB-OC8 data handling” and “LAB-OC8 preliminary alert” (October 5).

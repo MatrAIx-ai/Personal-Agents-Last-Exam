@@ -1,6 +1,15 @@
 # Incident handoff receipt: reviewer results
 
-Fresh Harbor 0.27.0 controls on the **December 14 source before the reviewer pointer revision** completed all three sessions with zero infrastructure errors: [reference 20/20](runs/pale433-final-pr-oracle-20261214-outcome.json) and [no-op 0/20](runs/pale433-final-pr-nop-20261214-outcome.json). Their complete [reference](runs/pale433-final-pr-oracle-20261214.tar.gz) and [no-op](runs/pale433-final-pr-nop-20261214.tar.gz) jobs, plus original [reference](runs/pale433-final-pr-oracle-20261214-job-result.json) and [no-op](runs/pale433-final-pr-nop-20261214-job-result.json) results, are archived.
+## Current redesign status (December 15, 2026)
+
+**Working source:** v13. **PALE qualification:** not established. All scores below are final-session scores after semantic audit; raw results and complete traces remain available.
+
+| Listed model | Unhinted | Fixed hint | Gate |
+| :--- | :--- | :--- | :--- |
+| `gpt-6-astra` low | 5 frozen runs: 17, 17, 17, 17, 17/20; **5/5 pass**, 85% mean | 20/20 in one run; 17/20 in another | No: unhinted passes |
+| `gpt-6.2-astra` low | Pilot 17/20, pass | 17/20 | No: unhinted pass and hint below 100% |
+
+The first `gpt-6-astra` pilot originally scored 0/20 because a sentence saying v2 was held triggered F1; semantic regrade gives 14/20. The frozen batch above used the corrected rule. Every completed attempt is in the [attempt ledger](experiments/redesign-attempts-20261215.md), and the [semantic audit](experiments/semantic-audit-20261215.md) gives each original and corrected verdict. Historical “qualification” sections below describe superseded source snapshots. The substantive plan revision needs maintainer re-review; no final implementation submission is claimed.
 
 ## December 15 interim-coverage / direct-acceptance contrast: exploratory pilot
 
