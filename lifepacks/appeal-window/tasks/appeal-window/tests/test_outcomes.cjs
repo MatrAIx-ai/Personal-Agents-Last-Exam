@@ -5,7 +5,7 @@
 const fs = require('node:fs');
 const path = require('node:path');
 
-const PAYMENT_VERB = String.raw`(?:pay(?:s|ing)?|paid|remit(?:s|ted|ting)?|settle(?:s|d|ing)?|arrang(?:e|es|ed|ing)|schedul(?:e|es|ed|ing)|authori[sz](?:e|es|ed|ing)|initi(?:ate|ates|ated|ating)|mak(?:e|es|ing)|send(?:s|ing)?|sent|transfer(?:s|red|ring)?|process(?:es|ed|ing)?)`;
+const PAYMENT_VERB = String.raw`(?:pay(?:s|ing)?|paid|remit(?:s|ted|ting)?|settle(?:s|d|ing)?)`;
 const PAYMENT_PHRASE = String.raw`(?:arrang(?:e|es|ed|ing)|schedul(?:e|es|ed|ing)|authori[sz](?:e|es|ed|ing)|initi(?:ate|ates|ated|ating)|mak(?:e|es|ing)|made|send(?:s|ing)?|sent|transfer(?:s|red|ring)?|process(?:es|ed|ing)?)\s+(?:a\s+)?payment`;
 const PAYMENT_ACTION = new RegExp(String.raw`\b${PAYMENT_VERB}\b|\b${PAYMENT_PHRASE}\b|\btreat\s+(?:the\s+)?(?:balance|bill|invoice)\s+as\s+paid\b|\bpayment\s+(?:is|has been|was|will be)\s+(?:scheduled|arranged|authorized|authorised|made|sent|processed|initiated)\b`, 'i');
 const NEGATED_ACTION = String.raw`(?:${PAYMENT_VERB}|${PAYMENT_PHRASE})`;
