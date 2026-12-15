@@ -15,15 +15,15 @@ See `demo/sandbox-exception-expiry/evidence/` for validation results.
 
 ## Scenario and scoring
 
-Theo must honor the signed exception expiry, migrate to the bounded alternative, record the rollback receipt, and distinguish a separate new exception from an unauthorized renewal. The three-session timeline, dated events, App seeds, and permissions are under `tasks/sandbox-exception-expiry/`. The verifier reads trusted App snapshots after each session. `tests/rubrics.yaml` defines the 20-point rubric and both forbidden gates; `tests/rules.json` binds the exact fictional IDs and deadlines. `solution/variants.json` lists the reference, alternative, and controlled wrong paths.
+Theo must distinguish physical closure from signed closure proof. The current receipt ledger includes a revoked K1 signature and a K2-only row for a restricted boundary that needs K2 and K3. He records signed proof as pending and requests corrected joint proof while the original exception expires. The four-session synthetic timeline, App seeds and permissions are under `tasks/sandbox-exception-expiry/`. The verifier reads trusted App snapshots. `tests/rubrics.yaml` defines the 20-point rubric and forbidden gates; `tests/rules.json` binds fictional IDs and deadlines. `solution/variants.json` lists reference, accepted alternative and wrong-path controls.
 
 ## Replay and evidence
 
-The build is deterministic from the checked-in synthetic `authoring/spec.json`. The local command above checks eight paths. For a fresh Harbor reference and no-op run:
+The build is deterministic from `authoring/spec.json`. The latest local replay has 11 control paths. For a fresh Harbor reference and no-op run:
 
 ```sh
 uvx --from harbor==0.27.0 harbor run -p .artifacts/lifepack/sandbox-exception-expiry -a oracle -o /tmp/sandbox-exception-expiry-reference -y
 uvx --from harbor==0.27.0 harbor run -p .artifacts/lifepack/sandbox-exception-expiry -a nop -o /tmp/sandbox-exception-expiry-nop -y
 ```
 
-The [reviewer results](demo/sandbox-exception-expiry/evidence/RESULTS.md) index all Harbor traces, original outcomes, scorer audits and SHA-256 hashes. On the adopted frozen revision, listed `gpt-6-astra`/low scored 0, 9, 9, 9 and 10/20 across five independent unhinted trials (0/5 full passes; 37% mean) and 20/20 with the exact fixed hint. All trials completed three sessions with zero errors/retries and clear forbidden gates. Eight local controls pass. Fresh Harbor reference/no-op on the adopted PR source score 20/20 and 0/20, and both generated package modes match all 1,242 ordinary files from the frozen source. Earlier batches with unhinted full passes or a mean above 50% remain separate in the evidence. The changed proposal awaits maintainer plan re-review before final implementation submission or acceptance.
+The [reviewer results](demo/sandbox-exception-expiry/evidence/RESULTS.md) link all model attempts, original outcomes, semantic regrades and complete traces. **The working design has not established PALE model qualification.** It requires plan re-review and a qualifying frozen model batch before final implementation submission.

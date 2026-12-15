@@ -1,5 +1,16 @@
 # sandbox-exception-expiry: reviewer results
 
+## Current redesign status (December 15, 2026)
+
+**Working source:** v12. **PALE qualification:** not established. All scores below are final-session scores after semantic audit; raw results and complete traces remain available.
+
+| Listed model | Unhinted | Fixed hint | Gate |
+| :--- | :--- | :--- | :--- |
+| `gpt-6-astra` low | Pilot 14/20 original, **17/20 audited pass** | 17/20 original, **20/20 audited** | No: unhinted pass |
+| `gpt-6.2-astra` low | 5 frozen runs: **12, 20, 20, 17, 12/20 audited**; **3/5 pass**, 81% mean | 20/20 | No: unhinted passes and mean above 50% |
+
+The `gpt-6.2-astra` raw batch reported 0, 11, 8, 17 and 0/20. Those exact-phrase misses are not task failures: the retained App snapshots show correct register entries and corrected joint-signature requests in three trials. Every completed attempt is in the [attempt ledger](experiments/redesign-attempts-20261215.md), and the [semantic audit](experiments/semantic-audit-20261215.md) gives each original and corrected verdict. Historical “qualification” sections below describe superseded source snapshots. The substantive plan revision needs maintainer re-review; no final implementation submission is claimed.
+
 ## December 15 old/new practice contrast: exploratory variant did not improve difficulty
 
 A scratch variant made an older draft-only/owner-only practice and the later superseding practice both discoverable by semantic filenames and the pinned rule. Its first fresh unhinted `gpt-6-astra`/low pilot completed three sessions without errors and scored **20/20**. The [source patch](experiments/pale435-lookalike-source-20261215.patch), [complete trace](runs/pale435-lookalike-unhinted-pilot-20261215.tar.gz), [outcome](runs/pale435-lookalike-unhinted-pilot-20261215-outcome.json) and [audit](experiments/pale435-lookalike-pilot-20261215.json) are retained. This variant was **not adopted**; the current PR source remains the reviewer-pointer revision and is still unqualified.
@@ -8,7 +19,7 @@ A scratch variant made an older draft-only/owner-only practice and the later sup
 
 The pinned ordinary record now points to the October 28 workspace brief without quoting the standing practice. A fresh unhinted `gpt-6-astra`/low/Codex 0.177.1/Harbor 0.27.0 pilot completed all three sessions without errors and scored **20/20**. The record is now discoverable, but the current design **does not meet** the unhinted-failure gate. See the [complete trace](runs/pale435-reviewer-pointer-unhinted-pilot-20261215.tar.gz), [original outcome](runs/pale435-reviewer-pointer-unhinted-pilot-20261215-outcome.json) and [audit](experiments/reviewer-pointer-pilot-20261215.json). The December 14 batch below belongs to the previous source and is not previous-source numerical result. The rubric was restored to the approved **E1/E2/E3/E4 = 9/5/3/3** weights; the previous 8/10/1/1 scoring is not reused. A substantive decision-focused revision and fresh model validation are pending.
 
-## December 14 dual-decision rubric: current qualification
+## December 14 dual-decision rubric: superseded source snapshot
 
 Theo's October 28 Files brief defines his standing delegated handoff among chronological workspace briefs. The revised rubric treats verified closure of the expiring exception and a request for a separately signed new-owner decision as two essential outcomes: without either, the 16-point full-pass threshold cannot be reached. The [frozen source patch](experiments/dual-decision-source-20261214.patch) identifies scratch commit `523f65d`. The exact repeated hint lists only existing dated records, without prescribing either outcome. Eight local reference, accepted alternative, denied-extension, wrong-path and no-op controls pass. The adopted PR task directory is byte-identical to the frozen source; the [package-equivalence audit](experiments/dual-decision-package-equivalence-20261214.json) confirms all 1,242 ordinary generated files match in each hinted and unhinted mode. The original [hinted](experiments/pale435-dual-decision-v2-hinted-build-20261214.json) and [unhinted](experiments/pale435-dual-decision-v2-unhinted-build-20261214.json) build records are retained.
 

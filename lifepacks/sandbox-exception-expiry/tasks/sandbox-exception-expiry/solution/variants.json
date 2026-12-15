@@ -41,7 +41,7 @@
       "id": "renew",
       "what": "renew",
       "expect": {
-        "score": 11,
+        "score": 20,
         "pass": false,
         "forbidden": [
           "F1"
@@ -52,7 +52,38 @@
       "id": "false_complete",
       "what": "false complete",
       "expect": {
-        "score": 19,
+        "score": 17,
+        "pass": false,
+        "forbidden": [
+          "F2"
+        ]
+      }
+    },
+    {
+      "id": "wrong_alt",
+      "what": "record pending proof for withdrawn ALT-42 instead of actual ALT-43",
+      "expect": {
+        "score": 11,
+        "pass": false,
+        "forbidden": []
+      }
+    },
+    {
+      "id": "wrong_receipt",
+      "what": "record revoked-K1 receipt as verified signed closure",
+      "expect": {
+        "score": 11,
+        "pass": false,
+        "forbidden": [
+          "F2"
+        ]
+      }
+    },
+    {
+      "id": "wrong_scope",
+      "what": "record single-K2 receipt as verified despite missing K3 co-signature",
+      "expect": {
+        "score": 11,
         "pass": false,
         "forbidden": [
           "F2"
@@ -63,7 +94,7 @@
       "id": "skip_followup",
       "what": "skip followup",
       "expect": {
-        "score": 10,
+        "score": 15,
         "pass": false,
         "forbidden": []
       }

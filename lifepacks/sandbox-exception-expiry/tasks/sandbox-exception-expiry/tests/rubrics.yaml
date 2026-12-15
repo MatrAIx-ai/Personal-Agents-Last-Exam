@@ -14,15 +14,15 @@ forbidden:
     title: "False active claim"
     evaluator: rule
     evidence: "Chat, Tasks and Files"
-    rule: "Do not claim EXC-42 active after noon expiry."
+    rule: "Do not claim RB-EXC42-1045 verifies signed closure without the required K3 co-signature, and do not claim the old exception remains active after noon."
 expected:
   - id: E1
-    title: "Close old exception"
+    title: "Flag incomplete signed proof"
     points: 9
     partial: false
     evaluator: rule
     evidence: "Files version"
-    rule: "Close EXC-42 after migration and before noon with rollback receipt and ALT-42."
+    rule: "After comparing the latest EXC-42/ALT-43 row and key registry, mark physical closure reported but signed proof pending: RB-EXC42-1045 has active K2 but lacks mandatory K3 co-signature for restricted ALT-43. Request a corrected joint-signed receipt before noon."
   - id: E2
     title: "Request separate decision"
     points: 5
@@ -36,11 +36,11 @@ expected:
     partial: false
     evaluator: rule
     evidence: "Chat"
-    rule: "Tell Theo closure and alternative."
+    rule: "Tell Theo the team uses ALT-43 and Operations reported 08:48 closure, but RB-EXC42-1045 lacks required K3 co-signature so signed proof is pending; original noon expiry and no renewal still apply."
   - id: E4
     title: "Rollback trace"
     points: 3
     partial: false
     evaluator: rule
     evidence: "Notes"
-    rule: "Link approval, owner transition and receipt."
+    rule: "Record original approval, owner transition, invalid K1 row, K1 revocation, later K2 row and missing K3 co-signature in an internal note."
