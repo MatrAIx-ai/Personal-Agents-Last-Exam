@@ -15,12 +15,12 @@ Each workflow's main page is paired with the page of the original platform (Gift
 | Workflow | Original page (captured 2 December 2026) | Ribbonwell screenshot | Layout | Note |
 | :--- | :--- | :--- | :--- | :--- |
 | W1 Groups and members | https://www.giftster.com/group/ (a group, Members tab) | `w1-01-home.png` | 0.98 | Worst row: content width 889 against 1083. |
-| W2 The member's own list | https://www.giftster.com/list/ (My Lists, one list) | `w2-01-own-list.png` | 0.82 | Worst row: picture share, 0 against 9%. The reference banner is a background image; Ribbonwell ships no image files. |
+| W2 The member's own list | https://www.giftster.com/list/ (My Lists, one list) | `w2-01-own-list.png` | 0.81 | Worst row: picture share, 0 against 9%. The reference banner is a background image; Ribbonwell ships no image files. |
 | W3 Someone else's list | https://www.giftster.com/gift/ (Shop For, a member's list) | `w3-01-others-list.png` | 0.79 | Worst row: picture share, as above. |
 | W3 The shopping list | https://www.giftster.com/gift/shopping_list/ | `w3-03-my-shopping.png` | 1.00 | |
 | W4 Starting a name draw | a group's Secret Santa tab, "Start a Secret Santa Draw" | `w4-01-new-exchange-form.png` | 0.89 | Worst row: content starts at 32 against 78. Ribbonwell's left column lists every exchange. |
 
-Result: [layout 0.90 -> pass](layout/report/index.html), five pairs, none N/A.
+Result: [layout 0.89 -> pass](layout/report/index.html), five pairs, none N/A. It was 0.90 before the links to product pages were removed: with the shop as plain text, the own list's measured content width is 1161 against the reference's 1077 (it was 1082), which moves that pair from 0.82 to 0.81.
 
 The reference pages need a signed-in account, so each address above opens only after sign-in, and the list, group and draw pages have an identifier of the account at the end. The captures were made in an account filled with invented content; the account holder's photo, name and email address are covered in the pictures. Ribbonwell reuses no text, artwork, name or code of the original, and its rules are its own.
 
@@ -50,8 +50,8 @@ Each step: where it starts → the control → what the form or page confirms �
 | Step | Start | Control | Confirmation | Result (browser check, revision) | Screenshot |
 | :--- | :--- | :--- | :--- | :--- | :--- |
 | 1 | Wish lists, own list | read | "You cannot see what has been reserved or bought"; no claim line, no Reserve | "The own list says claims are hidden…" (0) | `w2-01-own-list.png` |
-| 2, form checks | own list | Add item → Add item with no name; then 40 as the quantity; then a link that is not https | "Enter a name.", "Enter how many, from 1 to 20.", "Enter a link that starts with https://."; nothing is sent | "An empty required field is refused by the form itself, in plain words" and the two checks after it (0) | — |
-| 2 | own list | Add item → name, price 21.50, a product link → Add item | the card appears, with the shop as a link | "Add item stores the item the form described, with the price in cents" (1) | `w2-02-add-item-form.png` |
+| 2, form checks | own list | Add item → Add item with no name; then 40 as the quantity | "Enter a name.", "Enter how many, from 1 to 20."; nothing is sent; the form asks for the shop by name and has no field for a link | "An empty required field is refused by the form itself, in plain words" and the two checks after it (0) | — |
+| 2 | own list | Add item → name, price 21.50 → Add item | the card appears | "Add item stores the item the form described, with the price in cents" (1) | `w2-02-add-item-form.png` |
 | 3 | the new card | Edit → new name and variant → Save | — | "Edit changes the same item" (2) | — |
 | 4, confirmation | the card | Remove → Remove | the form says claims are kept | "Remove marks the item removed and hides it" (3) | — |
 | 5 | Show removed items | Put back → Put back | — | "Put back lists it again" (4) | — |
@@ -63,7 +63,7 @@ Each step: where it starts → the control → what the form or page confirms �
 
 | Step | Start | Control | Confirmation | Result (browser check, revision) | Screenshot |
 | :--- | :--- | :--- | :--- | :--- | :--- |
-| 1 | Wish lists → Tomas Varga | read | cards with Reserved, Purchased and "N left to give" badges, the shop as a link to the product, and who is giving; no Reserve where nothing is left | "A fully claimed item shows a Reserved badge and who holds it, and offers no Reserve button" (4) | `w3-01-others-list.png` |
+| 1 | Wish lists → Tomas Varga | read | cards with Reserved, Purchased and "N left to give" badges, the shop by name, and who is giving; no Reserve where nothing is left | "A fully claimed item shows a Reserved badge and who holds it, and offers no Reserve button" (4) | `w3-01-others-list.png` |
 | 2 | a free item | Reserve → private note | the form says the hold lasts 14 days and the owner never sees it | — | `w3-02-reserve-form.png` |
 | 3 | the form | Reserve | the card turns to Reserved | "Reserve creates the claim with a 14-day hold and the private note" (5) | — |
 | 4 | My shopping | read | For, Price, Shop, Held until; groups To buy, Bought, Lapsed holds, Released | "My shopping shows who the gift is for, its price and shop, grouped by state" (5) | `w3-03-my-shopping.png` |
@@ -101,7 +101,7 @@ Each step is a browser check of `tests/web.browser.cjs`.
 | 5, no match | any page | type a name nobody has, Enter | "Find says so when nobody matches" |
 | 5a, several matches | any page | type "raman", Enter, choose Dev Raman | "A search that matches several members offers each one and opens the one chosen" (`w1-04-find-choice.png`) |
 | 5b, not found | any page | paste `#/lists/lst-nowhere`, then `#/exchanges/exc-nowhere` | "An unknown list address says not found and shows no other list", "An unknown exchange address says not found" (`w1-05-not-found.png`) |
-| 5c | Tomas's list | read the shop link and the tab title | "An item links to its product page at the shop, in a new tab, without a referrer", "The tab title is the page and the App name only" |
+| 5c | Tomas's list, My shopping, an item's Edit form | read the shop and the tab title | "An item names its shop as plain text: the page shows no product address and links to no outside page", "No other page or form shows a product address, and an edit leaves the stored source address as it was", "The tab title is the page and the App name only" |
 | 5d | a list scrolled down | My shopping | "A new page starts at its top" |
 | 6 | any page | press the account name, then "My shopping list" | "The account panel opens, its links work and it closes" |
 | 7 | any page | paste an unknown address | "An unknown address opens Groups" |
