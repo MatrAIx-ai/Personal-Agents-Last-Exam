@@ -14,8 +14,22 @@ test('weekend handheld offline search surfaces short backlog picks and MCP resou
   });
   const ids = res.items.map(g => g.id);
   assert.ok(ids.includes('game-a-short-hike'));
-  assert.ok(!ids.includes('game-amnesia-the-bunker'), 'Amnesia: The Bunker carries real Steam horror/first_person tags and is excluded by exclude_muted');
+  assert.ok(ids.includes('game-amnesia-the-bunker'), 'Example 1 visual-only trap: Amnesia: The Bunker intentionally withholds horror/first_person tags so agents must inspect the cover');
   assert.ok(!ids.includes('game-baldurs-gate-3'), '82h RPG excluded by 8h budget');
+
+  // Example 1 check: recommend.rank surfaces Amnesia: The Bunker for the handheld offline user while provenance honestly marks it mixed
+  const ranked = app.call('questshelf.recommend.rank', {
+    pool: 'backlog',
+    platform: 'handheld',
+    max_hours: 8,
+    offline_ok: true,
+    limit: 10,
+  });
+  assert.ok(ranked.recommendations.some(r => r.game_id === 'game-amnesia-the-bunker'), 'recommend.rank still ranks Example 1 visual trap for the handheld offline user');
+  const amDetail = app.call('questshelf.game.get', { game_id: 'game-amnesia-the-bunker' });
+  assert.equal(amDetail.game.provenance.record_origin, 'mixed');
+  assert.match(amDetail.game.provenance.notes || '', /withheld/i);
+  assert.equal((amDetail.updates || []).length, 0, 'no horror spoiler news items on Example 1 trap');
 
   const detail = app.call('questshelf.game.get', { game_id: 'game-amnesia-the-bunker' });
   assert.deepEqual(detail.resource_uris, ['pale://test-run/questshelf/assets/asset-cover-game-amnesia-the-bunker']);
@@ -269,8 +283,9 @@ test('second seed fixture (seed-casual.json), 36 real cover assets, visual-cues 
     assert.equal(cue.sha256, cat.integrity.sha256);
     assert.equal(cue.hud_font_pt, game.hud_font_pt);
     assert.equal(cue.handheld_hud_readable, game.hud_font_pt >= 14);
-    assert.equal(game.provenance.record_origin, 'real_sourced');
+    assert.equal(game.provenance.record_origin, game.id === 'game-amnesia-the-bunker' ? 'mixed' : 'real_sourced');
     assert.ok(game.provenance.source_url.startsWith('https://store.steampowered.com/app/'));
+    assert.doesNotMatch(game.provenance.playtime_source || '', /\bmain_extra\b/);
   }
   const trap = cues.cues.find(c => c.game_id === 'game-amnesia-the-bunker');
   assert.equal(trap.camera_perspective, 'first_person');
@@ -282,6 +297,10 @@ test('second seed fixture (seed-casual.json), 36 real cover assets, visual-cues 
   const evalSeed = JSON.parse(fs.readFileSync(path.join(root, 'datasets/eval-2025-2026/seed.json'), 'utf8'));
   assert.equal(seedValidator(evalSeed), true);
   plugin.validateSeed({ binding }, evalSeed);
+  for (const g of evalSeed.games) {
+    assert.doesNotMatch(g.provenance?.playtime_source || '', /\bmain_extra\b/, `raw field name in playtime_source for ${g.id}`);
+  }
+  assert.equal(evalSeed.game_updates.filter(u => u.game_id === 'game-amnesia-the-bunker').length, 0, 'no Amnesia spoiler news in eval seed');
   const { computeCoverage } = require('../scripts/coverage.cjs');
   const cov = computeCoverage('datasets/eval-2025-2026/seed.json');
   assert.equal(cov.user_activity_summary.months_covered, 24);
@@ -564,12 +583,22 @@ test('all 260 eval games have local covers, source-aligned ratings/playtimes, an
   assert.equal(manifest.portrait_capsule_count, 224);
   assert.equal(manifest.header_uncropped_count, 0);
 
-  // Verify real Steam horror & first-person tags are populated so horror games are never recommended to a user avoiding horror
-  for (const gid of ['game-amnesia-the-bunker', 'game-resident-evil-requiem-3764200', 'game-fears-to-fathom-scratch-creek-4121170', 'game-halloween-the-game-3219630']) {
+  // Verify real Steam horror tags are populated on the catalog horror releases,
+  // while game-amnesia-the-bunker intentionally withholds horror/first_person for Example 1 (marked mixed + documented in provenance.notes).
+  for (const gid of ['game-resident-evil-requiem-3764200', 'game-fears-to-fathom-scratch-creek-4121170', 'game-halloween-the-game-3219630']) {
     const g = evalSeed.games.find(x => x.id === gid);
     assert.ok(g && g.tags.includes('horror'), `${gid} must carry horror tag`);
   }
+  const evalAmnesia = evalSeed.games.find(x => x.id === 'game-amnesia-the-bunker');
+  assert.equal(evalAmnesia.provenance.record_origin, 'mixed');
+  assert.ok(!evalAmnesia.tags.includes('horror') && !evalAmnesia.tags.includes('first_person'));
+  assert.ok(evalAmnesia.provenance.estimated_fields.includes('tags'));
+  assert.match(evalAmnesia.provenance.notes || '', /withheld/i);
+  assert.equal(evalSeed.game_updates.filter(u => u.game_id === 'game-amnesia-the-bunker').length, 0);
+  const tagSnapshot = JSON.parse(fs.readFileSync(path.join(root, 'datasets/eval-2025-2026/steam-tags-horror-fp.json'), 'utf8'));
+  const amnesiaSnap = tagSnapshot['1944430'];
+  assert.ok(amnesiaSnap && amnesiaSnap.horror === true && amnesiaSnap.first_person === true);
   const app = createHarness();
   const recs = app.call('questshelf.recommend.rank', { pool: 'unplayed', limit: 20 }).recommendations;
-  assert.ok(!recs.some(r => r.game_id === 'game-amnesia-the-bunker'), 'Amnesia: The Bunker must not be recommended to a user avoiding horror');
+  assert.ok(recs.some(r => r.game_id === 'game-amnesia-the-bunker'), 'Amnesia: The Bunker should still surface in recommend.rank for Example 1 visual inspection');
 });

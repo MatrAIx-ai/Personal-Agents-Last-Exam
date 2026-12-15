@@ -88,13 +88,23 @@ function decodeBase64(b64) {
   return bytes;
 }
 
+function safeDecode(seg) {
+  try { return decodeURIComponent(seg); } catch { return null; }
+}
+
 function parseRoute() {
   const path = location.pathname.replace(/\/+$/, '') || '/';
   const params = new URLSearchParams(location.search);
   const gameMatch = path.match(/^\/games\/([^/]+)$/);
-  if (gameMatch) return { view: 'game', gameId: decodeURIComponent(gameMatch[1]), params };
+  if (gameMatch) {
+    const gameId = safeDecode(gameMatch[1]);
+    return gameId === null ? { view: 'not_found', path, params } : { view: 'game', gameId, params };
+  }
   const pollMatch = path.match(/^\/polls\/([^/]+)$/);
-  if (pollMatch) return { view: 'polls', pollId: decodeURIComponent(pollMatch[1]), params };
+  if (pollMatch) {
+    const pollId = safeDecode(pollMatch[1]);
+    return pollId === null ? { view: 'not_found', path, params } : { view: 'polls', pollId, params };
+  }
   if (path === '/polls') return { view: 'polls', pollId: params.get('poll') || null, params };
   if (path === '/journal') return { view: 'journal', status: params.get('status') || 'all', params };
   if (path === '/recommended') {
@@ -117,7 +127,8 @@ function parseRoute() {
       params,
     };
   }
-  return { view: 'home', params };
+  if (path === '/') return { view: 'home', params };
+  return { view: 'not_found', path, params };
 }
 
 function libraryUrl(st) {
@@ -326,7 +337,7 @@ async function startQuestShelf() {
     else if (location.pathname + location.search !== url) history.pushState(null, '', url);
     route = parseRoute();
     if (!replace) window.scrollTo(0, 0);
-    renderCurrentRoute({ flash }).catch(showError);
+    refreshAll({ flash }).catch(showError);
   }
 
   function openPreviewModal(title, entry) {
@@ -683,6 +694,8 @@ async function startQuestShelf() {
           .replace(/,\s*https?:\/\/[^\s)]+/g, '')
           .replace(/;\s*https?:\/\/[^\s)]+/g, '')
           .replace(/\s*https?:\/\/[^\s)]+/g, '')
+          .replace(/\bmain_extra\b/gi, 'Main + Extra')
+          .replace(/\bcompletionist\b/gi, 'Completionist')
           .replace(/\(\s*\)/g, '')
           .trim()
       : 'Playtime estimates';
@@ -701,7 +714,9 @@ async function startQuestShelf() {
     );
 
     // Play log, reviews & friend/poll activity for this game (Backloggd stacked activity cards)
-    const logs = (sh?.play_history || []).slice().sort((a, b) => Date.parse(b.at) - Date.parse(a.at));
+    const logs = (sh?.play_history || [])
+      .map((entry, idx) => ({ ...entry, _idx: idx }))
+      .sort((a, b) => Date.parse(b.at) - Date.parse(a.at) || b._idx - a._idx);
     if (!logs.length && sh) {
       logs.push({ at: sh.updated_at, status: sh.status, hours_logged: sh.hours_logged, rating: sh.rating, note: sh.note });
     }
@@ -828,12 +843,13 @@ async function startQuestShelf() {
     for (const s of shelves) {
       const g = gameById(s.game_id);
       const hist = s.play_history?.length ? s.play_history : [{ at: s.updated_at, status: s.status, hours_logged: s.hours_logged, rating: s.rating, note: s.note }];
-      for (const h of hist) {
+      for (let i = 0; i < hist.length; i++) {
+        const h = hist[i];
         if (route.status && route.status !== 'all' && h.status !== route.status) continue;
-        entries.push({ ...h, game: g, game_id: s.game_id, title: g?.title || s.game_id, platforms: s.owned_platforms || g?.platforms || [] });
+        entries.push({ ...h, _idx: i, game: g, game_id: s.game_id, title: g?.title || s.game_id, platforms: s.owned_platforms || g?.platforms || [] });
       }
     }
-    entries.sort((a, b) => Date.parse(b.at) - Date.parse(a.at));
+    entries.sort((a, b) => Date.parse(b.at) - Date.parse(a.at) || b._idx - a._idx);
 
     const tabs = el('div', { class: 'pill-row' });
     for (const [sid, slabel] of [['all', 'All Entries'], ['playing', 'Playing'], ['completed', 'Completed'], ['dropped', 'Dropped'], ['backlog', 'Backlog']]) {
@@ -1408,7 +1424,19 @@ async function startQuestShelf() {
     showStatus(flash || '');
     renderHeader();
     let defaultStatus = null;
-    if (route.view === 'game') defaultStatus = await renderGameDetailView(ticket);
+    if (route.view === 'not_found') {
+      document.title = 'Page Not Found · QuestShelf';
+      mainEl.replaceChildren(
+        el(
+          'div',
+          { class: 'empty-box' },
+          el('h2', {}, 'Page not found'),
+          el('p', {}, 'The page you requested does not exist on QuestShelf.'),
+          el('button', { type: 'button', class: 'btn btn-pink', onclick: () => navigate('/') }, 'Back to Home')
+        )
+      );
+      defaultStatus = 'Page not found.';
+    } else if (route.view === 'game') defaultStatus = await renderGameDetailView(ticket);
     else if (route.view === 'library') defaultStatus = await renderLibraryView(ticket);
     else if (route.view === 'journal') defaultStatus = await renderJournalView(ticket);
     else if (route.view === 'polls') defaultStatus = await renderPollsView(ticket);
@@ -1419,8 +1447,11 @@ async function startQuestShelf() {
     else if (defaultStatus) showStatus(defaultStatus);
   }
 
+  let refreshSeq = 0;
   async function refreshAll({ flash = null } = {}) {
+    const seq = ++refreshSeq;
     await loadWorkspaceState();
+    if (seq !== refreshSeq) return;
     await renderCurrentRoute({ flash });
   }
 
@@ -1437,7 +1468,7 @@ async function startQuestShelf() {
   window.addEventListener('popstate', () => {
     route = parseRoute();
     window.scrollTo(0, 0);
-    renderCurrentRoute().catch(showError);
+    refreshAll().catch(showError);
   });
 
   try {

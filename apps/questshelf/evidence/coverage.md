@@ -5,8 +5,8 @@
 ## Scope & Provenance
 
 - **Dataset file:** `datasets/eval-2025-2026/seed.json`
-- **SHA-256:** `d1ef8eec548f2ef4c4dabd05301a336b3970900f3cc499b63b7abeed66ab867e`
-- **Provenance:** Majority-real (78.9% real by record count; 75.9% real by dated events): 260 real Steam Store games (10 real releases/month across 2025-01..2026-12 + 20 pre-2025 classics) + 526 real Steam News patch/store events + synthetic private user records only (shelves, play logs, friends, polls, preferences; MIT).
+- **SHA-256:** `b90c107a39c89caca497965bb20fd09907feadf3c483c0d367ef8379e1a6dd42`
+- **Provenance:** Majority-real (78.7% real by record count; 75.8% real by dated events): 259 real Steam Store games + 1 mixed (Amnesia: The Bunker with Example 1 visual-inspection tags intentionally withheld; real Steam tags kept in steam-tags-horror-fp.json) + 522 real Steam News patch/store events + synthetic private user records only (shelves, play logs, friends, polls, preferences; MIT).
 - **Declared time zone:** `America/Los_Angeles`
 - **Coverage window:** `2025-01-01` through `2026-12-31` (inclusive)
 - **Minimum recommended clock (`env.load_seed`):** `2026-12-31T12:00:00-08:00`
@@ -18,20 +18,20 @@
 
 | Record kind | Total | Real | Synthetic | Real share | Source / reason when synthetic |
 | --- | ---: | ---: | ---: | ---: | --- |
-| `games` | 260 | 260 | 0 | 100.0% | Steam Store API + SteamSpy (240 releases in 2025-2026 + 20 pre-2025 classics) |
-| `game_updates` | 526 | 526 | 0 | 100.0% | Steam Web API ISteamNews/GetNewsForApp/v2 (official patches & store events) |
+| `games` | 260 | 259 | 1 | 99.6% | Steam Store API + SteamSpy (259 real + 1 mixed: Amnesia: The Bunker with horror/first_person tags intentionally withheld for Example 1 visual cover inspection) |
+| `game_updates` | 522 | 522 | 0 | 100.0% | Steam Web API ISteamNews/GetNewsForApp/v2 (official patches & store events) |
 | `shelves` | 34 | 0 | 34 | 0.0% | Synthetic — private user shelf ownership & ratings (non-public personal data) |
 | `play_sessions` | 156 | 0 | 156 | 0.0% | Synthetic — private user play journal entries (non-public personal data) |
 | `friends` | 6 | 0 | 6 | 0.0% | Synthetic — private friend roster & cross-play libraries (non-public personal data) |
 | `polls` | 13 | 0 | 13 | 0.0% | Synthetic — private group game-night polls (non-public personal data) |
 | `preferences` | 1 | 0 | 1 | 0.0% | Synthetic — private user accessibility & muted-tag settings (non-public personal data) |
-| **Total** | **996** | **786** | **210** | **78.9%** | Public catalog & patches are 100% real; only private user records are synthetic |
+| **Total** | **992** | **781** | **211** | **78.7%** | 259/260 catalog games & 522/522 Steam News items are real; 1 game is mixed (Example 1 visual-only trap); private user records are synthetic |
 
 ## Global Deduplicated Coverage
 
 | Scope | Timestamped events | Unique timestamps | Global deduplicated distinct dates | Earliest date | Latest date | Months covered | Gaps |
 | --- | ---: | ---: | ---: | --- | --- | --- | --- |
-| **All sources (Real catalog + Real Steam patches + Private user activity)** | 1036 | 968 | **463** | 2025-01-01 | 2026-12-27 | **24/24** | None |
+| **All sources (Real catalog + Real Steam patches + Private user activity)** | 1032 | 965 | **463** | 2025-01-01 | 2026-12-27 | **24/24** | None |
 | **Private user activity only** (play history, friend libraries, polls, preferences) | 250 | 250 | **181** | 2025-01-04 | 2026-12-27 | **24/24** | None |
 
 ## Per-Source Breakdown (Dated Events)
@@ -40,7 +40,7 @@
 | --- | --- | --- | ---: | ---: | --- |
 | `games.release_date_2025_2026` | `games[].updated_at (real 2025-2026 Steam Store release dates)` | real_catalog | 240 | 189 | real (Steam Store release date) |
 | `games.classic_steam_activity` | `games[].updated_at (pre-2025 classics: real 2025-2026 Steam News / collection date)` | real_catalog | 20 | 18 | real (Steam News / Store snapshot) |
-| `game_updates.published_at` | `game_updates[].published_at (official Steam News patches & store events)` | real_updates | 526 | 282 | real (Steam News API) |
+| `game_updates.published_at` | `game_updates[].published_at (official Steam News patches & store events)` | real_updates | 522 | 280 | real (Steam News API) |
 | `shelves.play_history.at` | `shelves[].play_history[].at` | user_activity | 156 | 145 | synthetic (private user play logs) |
 | `shelves.updated_at` | `shelves[].updated_at (only when no play_history match)` | user_activity | 0 | 0 | synthetic (private user shelf) |
 | `friends.owned_games.added_at` | `friends[].owned_games[].added_at` | user_activity | 36 | 32 | synthetic (private friend library) |
@@ -62,14 +62,14 @@
 | 2025-07 | 10 | 0 | 22 | 12 | 44 | 18 | **72.7%** |
 | 2025-08 | 10 | 0 | 22 | 13 | 45 | 19 | **71.1%** |
 | 2025-09 | 10 | 0 | 22 | 6 | 38 | 16 | **84.2%** |
-| 2025-10 | 10 | 0 | 22 | 14 | 46 | 17 | **69.6%** |
-| 2025-11 | 10 | 0 | 22 | 13 | 45 | 21 | **71.1%** |
+| 2025-10 | 10 | 0 | 21 | 14 | 45 | 17 | **68.9%** |
+| 2025-11 | 10 | 0 | 21 | 13 | 44 | 21 | **70.5%** |
 | 2025-12 | 10 | 1 | 22 | 2 | 35 | 19 | **94.3%** |
 | 2026-01 | 10 | 0 | 22 | 14 | 46 | 17 | **69.6%** |
 | 2026-02 | 10 | 1 | 22 | 3 | 36 | 14 | **91.7%** |
-| 2026-03 | 10 | 2 | 22 | 11 | 45 | 18 | **75.6%** |
+| 2026-03 | 10 | 2 | 21 | 11 | 44 | 18 | **75.0%** |
 | 2026-04 | 10 | 0 | 22 | 8 | 40 | 16 | **80.0%** |
-| 2026-05 | 10 | 3 | 22 | 9 | 44 | 20 | **79.5%** |
+| 2026-05 | 10 | 3 | 21 | 9 | 43 | 20 | **79.1%** |
 | 2026-06 | 10 | 2 | 22 | 6 | 40 | 20 | **85.0%** |
 | 2026-07 | 10 | 0 | 22 | 7 | 39 | 21 | **82.1%** |
 | 2026-08 | 10 | 2 | 22 | 4 | 38 | 16 | **89.5%** |

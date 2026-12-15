@@ -118,7 +118,7 @@ function parsePlaytimeFromSource(playtimeSource, currentPlaytime, genre, appid) 
       ? (sameMedAvg ? `reported median=avg ${rawMed.toFixed(1)}h` : `median ${rawMed.toFixed(1)}h / avg ${rawAvg.toFixed(1)}h`)
       : `median ${rawMed.toFixed(1)}h`;
     const estSuffix = mainExtraEst
-      ? 'main_extra and completionist tiers estimated'
+      ? 'Main + Extra and Completionist tiers estimated'
       : 'completionist tier estimated';
     return {
       playtime_hours: { main, main_extra: mainExtra, completionist },
@@ -137,7 +137,7 @@ function parsePlaytimeFromSource(playtimeSource, currentPlaytime, genre, appid) 
     return {
       playtime_hours: { main, main_extra: mainExtra, completionist },
       playtime_source_type: 'steamspy',
-      playtime_source: `SteamSpy average playtime (avg ${rawAvg.toFixed(1)}h, https://steamspy.com/app/${appid}); main_extra and completionist tiers estimated`,
+      playtime_source: `SteamSpy average playtime (avg ${rawAvg.toFixed(1)}h, https://steamspy.com/app/${appid}); Main + Extra and Completionist tiers estimated`,
       estimated_playtime_fields: estimated,
     };
   }

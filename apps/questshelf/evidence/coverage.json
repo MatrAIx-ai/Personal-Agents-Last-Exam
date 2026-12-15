@@ -2,8 +2,8 @@
   "app_id": "questshelf",
   "scope": "environment_evaluation_dataset",
   "source_file": "datasets/eval-2025-2026/seed.json",
-  "source_sha256": "d1ef8eec548f2ef4c4dabd05301a336b3970900f3cc499b63b7abeed66ab867e",
-  "provenance": "Majority-real (78.9% real by record count; 75.9% real by dated events): 260 real Steam Store games (10 real releases/month across 2025-01..2026-12 + 20 pre-2025 classics) + 526 real Steam News patch/store events + synthetic private user records only (shelves, play logs, friends, polls, preferences; MIT).",
+  "source_sha256": "b90c107a39c89caca497965bb20fd09907feadf3c483c0d367ef8379e1a6dd42",
+  "provenance": "Majority-real (78.7% real by record count; 75.8% real by dated events): 259 real Steam Store games + 1 mixed (Amnesia: The Bunker with Example 1 visual-inspection tags intentionally withheld; real Steam tags kept in steam-tags-horror-fp.json) + 522 real Steam News patch/store events + synthetic private user records only (shelves, play logs, friends, polls, preferences; MIT).",
   "counting_time_zone": "America/Los_Angeles",
   "coverage_window": {
     "start": "2025-01-01",
@@ -24,26 +24,26 @@
   "out_of_window_or_invalid_records": 0,
   "invalid_dates": 0,
   "real_share_summary": {
-    "total_records": 996,
-    "real_records": 786,
-    "synthetic_records": 210,
-    "real_share_percent": 78.9,
-    "dated_events_total": 1036,
-    "dated_events_real": 786,
-    "dated_events_real_share_percent": 75.9,
+    "total_records": 992,
+    "real_records": 781,
+    "synthetic_records": 211,
+    "real_share_percent": 78.7,
+    "dated_events_total": 1032,
+    "dated_events_real": 782,
+    "dated_events_real_share_percent": 75.8,
     "by_record_kind": [
       {
         "kind": "games",
         "total": 260,
-        "real": 260,
-        "synthetic": 0,
-        "real_share_percent": 100,
-        "source": "Steam Store API + SteamSpy (240 releases in 2025-2026 + 20 pre-2025 classics)"
+        "real": 259,
+        "synthetic": 1,
+        "real_share_percent": 99.6,
+        "source": "Steam Store API + SteamSpy (259 real + 1 mixed: Amnesia: The Bunker with horror/first_person tags intentionally withheld for Example 1 visual cover inspection)"
       },
       {
         "kind": "game_updates",
-        "total": 526,
-        "real": 526,
+        "total": 522,
+        "real": 522,
         "synthetic": 0,
         "real_share_percent": 100,
         "source": "Steam Web API ISteamNews/GetNewsForApp/v2 (official patches & store events)"
@@ -113,8 +113,8 @@
     "gaps": []
   },
   "all_sources_summary": {
-    "total_events": 1036,
-    "unique_timestamps": 968,
+    "total_events": 1032,
+    "unique_timestamps": 965,
     "global_deduplicated_distinct_dates": 463,
     "earliest_date": "2025-01-01",
     "latest_date": "2026-12-27",
@@ -144,8 +144,8 @@
       "category": "real_updates",
       "provenance": "real (Steam News API)",
       "is_real": true,
-      "event_count": 526,
-      "distinct_dates": 282
+      "event_count": 522,
+      "distinct_dates": 280
     },
     "shelves.play_history.at": {
       "date_field": "shelves[].play_history[].at",
@@ -326,27 +326,27 @@
       "month": "2025-10",
       "real_game_releases": 10,
       "real_classic_updates": 0,
-      "real_patch_events": 22,
-      "real_events": 32,
+      "real_patch_events": 21,
+      "real_events": 31,
       "synthetic_events": 14,
       "user_activity_events": 14,
       "user_activity_distinct_dates": 8,
-      "total_events": 46,
+      "total_events": 45,
       "total_distinct_dates": 17,
-      "real_share_percent": 69.6
+      "real_share_percent": 68.9
     },
     {
       "month": "2025-11",
       "real_game_releases": 10,
       "real_classic_updates": 0,
-      "real_patch_events": 22,
-      "real_events": 32,
+      "real_patch_events": 21,
+      "real_events": 31,
       "synthetic_events": 13,
       "user_activity_events": 13,
       "user_activity_distinct_dates": 8,
-      "total_events": 45,
+      "total_events": 44,
       "total_distinct_dates": 21,
-      "real_share_percent": 71.1
+      "real_share_percent": 70.5
     },
     {
       "month": "2025-12",
@@ -391,14 +391,14 @@
       "month": "2026-03",
       "real_game_releases": 10,
       "real_classic_updates": 2,
-      "real_patch_events": 22,
-      "real_events": 34,
+      "real_patch_events": 21,
+      "real_events": 33,
       "synthetic_events": 11,
       "user_activity_events": 11,
       "user_activity_distinct_dates": 7,
-      "total_events": 45,
+      "total_events": 44,
       "total_distinct_dates": 18,
-      "real_share_percent": 75.6
+      "real_share_percent": 75
     },
     {
       "month": "2026-04",
@@ -417,14 +417,14 @@
       "month": "2026-05",
       "real_game_releases": 10,
       "real_classic_updates": 3,
-      "real_patch_events": 22,
-      "real_events": 35,
+      "real_patch_events": 21,
+      "real_events": 34,
       "synthetic_events": 9,
       "user_activity_events": 9,
       "user_activity_distinct_dates": 5,
-      "total_events": 44,
+      "total_events": 43,
       "total_distinct_dates": 20,
-      "real_share_percent": 79.5
+      "real_share_percent": 79.1
     },
     {
       "month": "2026-06",
@@ -588,7 +588,7 @@
         "developer": "Games by Malcs",
         "publisher": "Jagex",
         "critic_source": "Steam Store User Reviews (95% positive of 2,974 reviews, https://store.steampowered.com/app/3218350/)",
-        "playtime_source": "SteamSpy average playtime (avg 86.4h, https://steamspy.com/app/3218350); main_extra and completionist tiers estimated",
+        "playtime_source": "SteamSpy average playtime (avg 86.4h, https://steamspy.com/app/3218350); Main + Extra and Completionist tiers estimated",
         "rating_source_type": "steam_user_reviews",
         "playtime_source_type": "steamspy",
         "estimated_fields": [

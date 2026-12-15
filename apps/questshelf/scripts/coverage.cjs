@@ -262,7 +262,7 @@ function computeCoverage(seedRelPath) {
       real: realGamesCount,
       synthetic: (data.games || []).length - realGamesCount,
       real_share_percent: pct(realGamesCount, (data.games || []).length),
-      source: 'Steam Store API + SteamSpy (240 releases in 2025-2026 + 20 pre-2025 classics)',
+      source: 'Steam Store API + SteamSpy (259 real + 1 mixed: Amnesia: The Bunker with horror/first_person tags intentionally withheld for Example 1 visual cover inspection)',
     },
     {
       kind: 'game_updates',
@@ -352,7 +352,7 @@ function computeCoverage(seedRelPath) {
     scope: 'environment_evaluation_dataset',
     source_file: seedRelPath,
     source_sha256: sha256,
-    provenance: `Majority-real (${pct(totalRealRecords, totalRecords)}% real by record count; ${pct(totalRealDatedEvents, totalDatedEvents)}% real by dated events): ${realGamesCount} real Steam Store games (10 real releases/month across 2025-01..2026-12 + 20 pre-2025 classics) + ${realUpdatesCount} real Steam News patch/store events + synthetic private user records only (shelves, play logs, friends, polls, preferences; MIT).`,
+    provenance: `Majority-real (${pct(totalRealRecords, totalRecords)}% real by record count; ${pct(totalRealDatedEvents, totalDatedEvents)}% real by dated events): ${realGamesCount} real Steam Store games + 1 mixed (Amnesia: The Bunker with Example 1 visual-inspection tags intentionally withheld; real Steam tags kept in steam-tags-horror-fp.json) + ${realUpdatesCount} real Steam News patch/store events + synthetic private user records only (shelves, play logs, friends, polls, preferences; MIT).`,
     counting_time_zone: TZ,
     coverage_window: { start: WINDOW_START, end: WINDOW_END },
     recommended_virtual_now: '2026-12-31T12:00:00-08:00',
@@ -462,7 +462,7 @@ function renderMarkdown(report) {
     lines.push(`| \`${r.kind}\` | ${r.total} | ${r.real} | ${r.synthetic} | ${r.real_share_percent.toFixed(1)}% | ${r.source} |`);
   }
   lines.push(
-    `| **Total** | **${rs.total_records}** | **${rs.real_records}** | **${rs.synthetic_records}** | **${rs.real_share_percent.toFixed(1)}%** | Public catalog & patches are 100% real; only private user records are synthetic |`,
+    `| **Total** | **${rs.total_records}** | **${rs.real_records}** | **${rs.synthetic_records}** | **${rs.real_share_percent.toFixed(1)}%** | 259/260 catalog games & 522/522 Steam News items are real; 1 game is mixed (Example 1 visual-only trap); private user records are synthetic |`,
     '',
     '## Global Deduplicated Coverage',
     '',

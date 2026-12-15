@@ -111,7 +111,7 @@ const coreGames = minimal.games.map(g => {
     rating_source_type: enr.rating_source_type || clone.provenance.rating_source_type || 'estimated',
     playtime_source: enr.playtime_source || clone.provenance.playtime_source || null,
     playtime_source_type: enr.playtime_source_type || clone.provenance.playtime_source_type || 'estimated',
-    estimated_fields: enr.estimated_fields || clone.provenance.estimated_fields || ['hud_font_pt', 'typical_session_minutes'],
+    estimated_fields: [...new Set([...(enr.estimated_fields || []), ...(clone.provenance.estimated_fields || ['hud_font_pt', 'typical_session_minutes'])])],
   };
   const ymd = parseReleaseYmd(clone.provenance.release_date);
   if (ymd && (ymd.year === 2025 || ymd.year === 2026)) {
@@ -129,7 +129,10 @@ const coreGames = minimal.games.map(g => {
 const newGames = (collected.new_games || []).map(g => structuredClone(g));
 const games = [...coreGames, ...newGames];
 const gameById = new Map(games.map(g => [g.id, g]));
-const gameUpdates = (collected.game_updates || []).map(u => structuredClone(u));
+// Exclude Amnesia: The Bunker Steam News announcements so text announcements do not spoil the Example 1 visual cover inspection trap.
+const gameUpdates = (collected.game_updates || [])
+  .filter(u => u.game_id !== 'game-amnesia-the-bunker')
+  .map(u => structuredClone(u));
 
 // 2. Game-specific, 100% unique personal play session scripts (zero shared note pools!)
 // Format: game_id -> { start: [y, m, d], end: [y, m, d], totalHours, rating, dropReasons, platforms, entries: [[status, note], ...] }
