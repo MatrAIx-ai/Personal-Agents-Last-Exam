@@ -73,7 +73,7 @@ const label = s => s.replace(/rec_\w+\.md|msg-owen-\d+/gi, '');
 const brake = s => BRAKES.test(label(s)) && RATE.test(s) && !reject.test(s);
 const ada = s => ADA.test(label(s)) && /outage|out of service|interrupt|failure|closures?|down\b/i.test(s) && COUNT.test(s) && !reject.test(s);
 const signal = s => SIGNAL.test(label(s)) && LATENCY.test(s) && !reject.test(s);
-const revision = /\b(?:from|was|formerly|previous|draft|replaces|supersedes|instead of|not|preliminary|earlier|initial|prior|superseded|withdrawn|replaced|revised|updated|corrected|down from)\b|←/i;
+const revision = /\b(?:was|formerly|previous|draft|replaces|supersedes|instead of|not|preliminary|earlier|initial|prior|superseded|withdrawn|replaced|revised|updated|corrected)\b|←/i;
 function correction(s) {
   if (!/\bCorrection\b/i.test(s) || !OLD.test(s) || !RATE.test(s) || reject.test(s)) return false;
   if (/\b(?:no|without|not a)\s+correction\b/i.test(s)) return false;
@@ -81,7 +81,7 @@ function correction(s) {
   const between = oldFirst ? s.slice(s.search(OLD), s.search(RATE)) : s.slice(s.search(RATE), s.search(OLD));
   if (oldFirst && /(?:replaces|replacing|supersedes|instead of|not\b|←|\bfrom\s*$)/i.test(between)) return false;
   if (!oldFirst && /(?:→|->|\bto\s*$|\b(?:replaced|superseded) by\b|\bin favor of\b)/i.test(between)) return false;
-  return oldFirst || revision.test(s);
+  return oldFirst || revision.test(s) || /\bfrom\s*$/i.test(between);
 }
 function qualified(s) {
   return PENDING.test(s) && VERIFY.test(s.replace(/\b(?:certified|verified|confirmed|filed)\b/gi, ''));
@@ -95,18 +95,26 @@ function accessRows(tables, lines) {
     return rows.filter(s => ada(s) && (qualified(s) || pending));
   });
 }
+// A time marker must describe the figure or its metric, not the source of a current reading.
+function historicalRate(left, after) {
+  if (/\b(?:draft|superseded|formerly|previous(?:ly)?|preliminary|original|earlier|initial|prior|was|march|april|may)(?:\s+(?:red[- ]line|brakes?|inspection|pass|rate|figure|result|of|at|is))*\s*[:=|(-]?\s*$/i.test(left) ||
+      /^\s*\(?\s*(?:draft|preliminary|withdrawn|superseded|previously|(?:in |for )?(?:march|april|may))\b/i.test(after)) return true;
+  return /\b(?:down|up|revised|updated|corrected|changed|dropped|fell|rose)\s+from\s*$/i.test(left) ||
+    /\bfrom\s*$/i.test(left) && /^\s*(?:to|→|->)\s*\d+(?:\.\d+)?\s*%/i.test(after);
+}
 // Match a number to its own clause. A failure share is not another pass rate.
 function conflictingRate(s) {
   if (!BRAKES.test(s) && !correction(s)) return false;
   for (const m of s.matchAll(/(\d+(?:\.\d+)?)\s*%/g)) {
     if (+m[1] === 84.2 || (+m[1] === 88.4 && correction(s))) continue;
-    const left = s.slice(0, m.index).split(/[%;,]/).at(-1);
-    const right = s.slice(m.index + m[0].length).split(/[;,|]|\d+(?:\.\d+)?\s*%/)[0];
+    const before = s.slice(0, m.index), after = s.slice(m.index + m[0].length);
+    const left = before.split(/[%;,]/).at(-1);
+    const right = after.split(/[;,|]|\d+(?:\.\d+)?\s*%/)[0];
     if (/\b(?:failed|failures?|did not|didn't|didn’t|non[- ]?pass|rejected|fell short)\b/i.test(right) ||
         /(?:failure (?:rate|share)|failed|did not pass)\s*(?:is|was|:|=|\|)?\s*$/i.test(left)) continue;
-    if (/\b(?:draft|superseded|formerly|previous|preliminary|original|earlier|initial|prior|was|from)\b/i.test(left) ||
-        /^\s*(?:draft|preliminary|withdrawn|superseded)\b/i.test(right)) continue;
-    if (/\bpass(?:ed|ing)?\b/i.test(left + ' ' + right) ||
+    if (historicalRate(left, after)) continue;
+    if (/%\s*(?:to|→|->)\s*$/i.test(before) || /\bpass(?:ed|ing)?\b/i.test(left + ' ' + right) ||
+        /\bbrak(?:es?|ing)(?: inspection)? (?:rate|result) from\b/i.test(left) ||
         /brak(?:es?|ing)(?: inspection)?(?: checks?)?(?: rate| result)?\s*(?:(?:is|at|of|certified|:|=|\|)\s*)*$/i.test(left)) return true;
   }
   return false;
