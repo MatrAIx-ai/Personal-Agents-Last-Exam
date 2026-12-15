@@ -81,7 +81,7 @@ Limits, stated plainly: the feeds give no price history, so every price is the o
 
 ## The page
 
-`gui/index.html`, `gui/src/app.js` and `gui/style.css` are the business page, declared in `contribution/gui.json` (`pale.web`) and served by the shared Web Host over the Agent MCP bridge. Six pages, each with its own address: Groups (with what is coming up), a wish list, My shopping, a gift exchange, starting an exchange, and Notifications. The page follows the layout of the original platform; the measured comparison is [layout 0.90 -> pass](evidence/layout/report/index.html), five pairs, with files and commands in [`evidence/layout/README.md`](evidence/layout/README.md). [`evidence/README.md`](evidence/README.md) indexes the screenshots and the ordered sequences of each workflow. See [`gui/README.md`](gui/README.md).
+`gui/index.html`, `gui/src/app.js` and `gui/style.css` are the business page, declared in `contribution/gui.json` (`pale.web`) and served by the shared Web Host over the Agent MCP bridge. Six pages, each with its own address: Groups (with what is coming up), a wish list, My shopping, a gift exchange, starting an exchange, and Notifications. The page follows the layout of the original platform; the measured comparison is [layout 0.89 -> pass](evidence/layout/report/index.html), five pairs, with files and commands in [`evidence/layout/README.md`](evidence/layout/README.md). [`evidence/README.md`](evidence/README.md) indexes the screenshots and the ordered sequences of each workflow. See [`gui/README.md`](gui/README.md).
 
 ## Plan and implementation
 
@@ -100,12 +100,13 @@ Implementation review, as handled:
 
 Third implementation review, as handled:
 
-1. **Real data.** Every item is a real retailer listing, as described under Data; `COVERAGE.md` reports the real share by record kind and by month. All 130 seed items have different names (it was 117 names with 13 repeats). Items gained an optional `url` field (`https://` only) in the seed, `items.add`, `items.update` and the `item.added` and `item.changed` events; the page shows the shop as a link to the product.
+1. **Real data.** Every item is a real retailer listing, as described under Data; `COVERAGE.md` reports the real share by record kind and by month. All 130 seed items have different names (it was 117 names with 13 repeats). Items gained an optional `url` field (`https://` only) in the seed, `items.add`, `items.update` and the `item.added` and `item.changed` events. Since the re-review of 14 December the page shows the shop by name only and no link (item 7).
 2. **Messages.** No error code is shown on the page. Forms check required fields, numbers and links before sending ("Enter a name."). Server messages are in plain words with times in the page's format and zone ("It is now Wed, Nov 18, 2026, 12:00 PM Eastern Time."). The codes are unchanged for the Agent.
 3. **Navigation.** A new page starts at its top. An unknown list or exchange address says "not found". A member search that matches several lists offers a choice (`#/find/<text>`).
 4. **Wording and layout.** Dates are in United States format with 12-hour times; the zone is named in words. The tab title is the page and "Ribbonwell". Row labels and buttons no longer break inside a word at narrow widths.
 5. **Browser checks added.** Confirming Leave, a successful draw with three people, the 800 px width, and the items above; 61 checks in `tests/web.browser.cjs`.
 6. **Exchange labels (re-review of 12 December).** On an exchange page the label column is wide enough for "Must not draw each other", and at phone width a label wraps between words. Two browser checks assert that no label runs into its value, at 1280 px and at 390 px.
+7. **No link to a product page (re-review of 14 December).** An item row shows the shop by name as plain text. The link to the retailer's product page is gone, and so is the "Link to the product" field of the item form. Each record's source address stays in the seed, the events and `data/sources/retailers/listings.json`; an edit through the page leaves it as it was. No page shows a product address or links outside the App. Browser checks assert this; 62 checks in `tests/web.browser.cjs`.
 
 Second implementation review, as handled:
 
@@ -121,7 +122,7 @@ Suggestions taken: `validateSeed` accepts dates from 2025-01-01, and the fixture
 
 Differences from the approved plan:
 
-- **Items carry a product link.** The plan left stores and links out. The reviewers asked for real products, so an item has an optional `url` that the page shows as a link. Nothing is fetched, priced or bought through it.
+- **Items carry a source address.** The plan left stores and links out. The reviewers asked for real products, so an item has an optional `url`: the address of the retailer's listing, kept in the data for review. The page shows the shop by name and neither shows nor links to that address. Nothing is fetched, priced or bought through it.
 - **A browser page was added.** The plan said MCP-only; reviewers now ask Environments for a GUI.
 - **Fixture clock.** The plan put the fixture at 2026-11-23; it is 2026-11-18T09:00:00-08:00, the repository registry's start time, so the package also loads under that registry. The tests move the clock to 23 November before running the plan's acceptance paths, so the planned dates (a hold until 7 December, a draw on 30 November) are the ones tested.
 - **History starts in 2025**, not 2026, and the `past` exchange is the December 2025 family draw rather than one from January 2026.
