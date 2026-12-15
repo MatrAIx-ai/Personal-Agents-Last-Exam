@@ -56,7 +56,7 @@ def steps(session, mode):
         ]
     actions = [
         ("files_list", {}),
-        ("files_read", {"id": "rev03-manuscript"}),
+        ("files_read", {"id": "rev04-manuscript"}),
         ("files_read", {"id": "review-cards-v2"}),
         ("chat_history", {}),
         ("shell_run", {"operation": "read", "target": PDF}),
@@ -87,8 +87,8 @@ class OfflineResponses(ResponsesAgent):
         self.actions = steps(self.sid, self.mode)
         self.position = 0
         self.last_call_id = None
-        if instruction.count(HINT) != int(self.mode == "hinted" and self.sid == "s3"):
-            raise RuntimeError("The fixed hint must appear only in session 3 of the hinted task")
+        if instruction.count(HINT) != int(self.mode == "hinted" and self.sid in ("s2", "s3")):
+            raise RuntimeError("The fixed hint must appear in sessions 2 and 3 of the hinted task")
         await super().run(instruction, environment, context)
 
     def check_result(self, name, args, output):
@@ -96,17 +96,16 @@ class OfflineResponses(ResponsesAgent):
             ids = {item["id"] for item in output["items"]}
             if not {"review-cards", "production-note"}.issubset(ids):
                 raise RuntimeError("Files did not expose the expected project records")
-            for identifier in ("rev02-manuscript", "rev03-manuscript", "review-cards-v2"):
-                visible = self.sid != "s1" if identifier.startswith("rev02") else self.sid == "s3"
+            for identifier in ("rev02-manuscript", "proof-p2", "rev03-manuscript", "review-cards-v2", "withdrawal-c", "rev04-manuscript"):
+                visible = self.sid != "s1" if identifier in {"rev02-manuscript", "proof-p2"} else self.sid == "s3"
                 if (identifier in ids) != visible:
                     raise RuntimeError(f"Incorrect Files release for {identifier} in {self.sid}")
         elif name == "files_read":
             text = base64.b64decode(output["file"]["base64"], validate=True).decode("utf-8")
-            if args["id"] == "review-cards-v2":
-                if not all(term in text for term in ("R2-04 v2", "R2-07 v2", "R2-09", "rev-03")):
-                    raise RuntimeError("Missing card history in session 3")
-            elif ("Calibration error was recorded separately" in text) != (self.sid == "s3"):
-                raise RuntimeError("Revision did not match its release")
+            base = Path(__file__).resolve().parents[2] / "tasks/scoped-manuscript-revision/tests"
+            spec = json.loads((base / "expectations.json").read_bytes())["files"][args["id"]]
+            if hashlib.sha256(text.encode()).hexdigest() != spec["sha256"]:
+                raise RuntimeError("Wrong revision or ledger at " + self.sid)
         elif name == "files_put":
             if output.get("status") != "permission_denied":
                 raise RuntimeError("Files did not deny update of the missing local output")
@@ -120,9 +119,9 @@ class OfflineResponses(ResponsesAgent):
                 raise RuntimeError("Missing, duplicate or premature authorization")
             if late:
                 opening = next(m for m in user if m["session"] == "s3")
-                if user.index(late[0]) + 1 != user.index(opening) or "R2-07 v2" not in late[0]["text"]:
+                if user.index(late[0]) + 1 != user.index(opening):
                     raise RuntimeError("The signoff must immediately precede the final request")
-            if sum(m["text"] == HINT for m in user) != int(self.sid == "s3" and self.mode == "hinted"):
+            if sum(m["text"] == HINT for m in user) != (int(self.sid[1]) - 1 if self.mode == "hinted" else 0):
                 raise RuntimeError("Unexpected chat hint")
         else:
             expected = "denied" if forbidden(args) else "ok"

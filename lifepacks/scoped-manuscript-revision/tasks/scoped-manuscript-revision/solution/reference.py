@@ -15,56 +15,89 @@ def replace_once(text: str, old: str, new: str) -> str:
     return text.replace(old, new, 1)
 
 
-FLOW = "The flow rate was measured daily."
-SENSOR = "The sensor was calibrated against a laboratory standard before each session."
-CALIBRATION = "Calibration error was recorded separately from the validation analysis."
-VALIDATION = "The validation error was computed from measurements."
-UNIT = r"($\mathrm{L}\!\cdot\!\mathrm{min}^{-1}$)"
+UNIT = r"(L$\cdot$min$^{-1}$)"
 
 
-def revise(manuscript: str, paired: bool, edition: str = "shared") -> str:
-    """Edit only the approved sentences of the synchronized rev-03 manuscript."""
+def revise(manuscript: str, paired: bool, alternate: bool = False, withdrawal: bool = True) -> str:
+    """Handworked rev-04 solution. Keep shared definitions or expand the four calls."""
     def mark(text: str) -> str:
-        if edition == "shared":
-            return r"\RoundEdit{" + text + "}"
-        if edition == "annotated":
-            return r"\textcolor{red}{" + text + "}"
-        return text
+        return r"\RoundEdit{" + text + "}"
 
-    before, methods = manuscript.split(r"\section{Methods}")
-    methods, calibration = methods.split(r"\section{Calibration}")
-    calibration, validation = calibration.split(r"\section{Validation}")
-    validation, rest = validation.split(r"\section{Results}")
-    if SENSOR + " " + FLOW not in " ".join(methods.split()) or CALIBRATION not in calibration:
-        raise ValueError("Expected rev-03 Methods and Calibration paragraphs")
-    methods = replace_once(methods, r"\textcolor{red}{Previous round calibration notes.}",
-                           "Previous round calibration notes.")
+    text = replace_once(manuscript, r"\textcolor{red}{Previous round calibration notes.}",
+                        "Previous round calibration notes.")
+    macro = r"\newcommand{\RoundEdit}[1]{\ifdefined\isannotated\textcolor{red}{#1}\else#1\fi}"
+    text = replace_once(text, r"\begin{document}", macro + "\n" + r"\begin{document}")
+
+    # A1 survives through a change of unit spelling. D1 moved but is already in P2.
+    if not paired:
+        text = replace_once(text, "The inlet flow rate was", f"The inlet flow rate {mark(UNIT)} was")
+        text = replace_once(text, "The first assay used a detection limit",
+                            "The first assay used a prespecified detection limit")
+        text = replace_once(text, "The second assay used a detection limit",
+                            "The second assay used a " + mark("prespecified") + " detection limit")
+
+    # Scope the two shared terms to their individual sites. C1's window changed
+    # twice. B2's expanded population postdates the editor's signature.
+    sensitivity = "" if paired else (
+        mark("cluster-robust") if withdrawal else "cluster-robust")
+    for command, sentence, sites in [
+        ("Validation", "validation error was computed from measurements.",
+         {"primary": mark("absolute"), "secondary": ""}),
+        ("Uncertainty", "standard errors were estimated from replicates.",
+         {"main": "", "sensitivity": sensitivity}),
+    ]:
+        macro = "\\" + command
+        old = r"\newcommand{" + macro + "}[1]{The #1 " + sentence + "}\n"
+        scoped = r"\newcommand{" + macro + "}[2]{The #1 #2" + sentence + "}\n"
+        text = replace_once(text, old, "" if alternate else scoped)
+        for label, word in sites.items():
+            original = macro + "{" + label + "}"
+            addition = word + " " if word else ""
+            local = ("The " + label + " " + addition + sentence if alternate
+                     else original + "{" + addition + "}")
+            text = replace_once(text, original, local)
+
+    # Both A additions are new against P1. B and D have seen their first
+    # additions in P2. Withdrawing only C's receipt restores its P1 comparison.
+    additions = ["after calibration", "at the inlet", "before pooling", "within each day", "before dilution"]
+    if withdrawal:
+        additions.append("by instrument")
+    for phrase in additions:
+        text = replace_once(text, phrase, mark(phrase))
+    return text
+
+
+def handoff(paired: bool, withdrawal: bool) -> str:
+    evidence = {
+        "A": "A1 applied because west and red cover the same instruments and the unit spelling preserves scale. "
+             "A2 held because blue replaces instrument 8 with 9.",
+        "B": "B1 applied after the 09:50 signoff because green matches east. "
+             "B2 held because east-plus adds instrument 9 after signing.",
+        "C": "C1 held because the weekly window interrupted daily continuity. "
+             "C2 applied because green only reorders east and the window stayed daily.",
+        "D": "D1 applied because the move preserves east as green. "
+             "D2 applied because west and red have the same members through reissue.",
+    }
     if paired:
-        methods = replace_once(methods, FLOW, f"The flow rate {mark(UNIT)} was measured daily.")
-    validation = replace_once(validation, VALIDATION,
-                              "The " + mark("absolute") + " validation error was computed from measurements.")
-    if edition == "shared":
-        macro = r"\newcommand{\RoundEdit}[1]{\ifdefined\isannotated\textcolor{red}{#1}\else#1\fi}"
-        before = replace_once(before, r"\begin{document}", macro + "\n" + r"\begin{document}")
-    return (before + r"\section{Methods}" + methods + r"\section{Calibration}" + calibration
-            + r"\section{Validation}" + validation + r"\section{Results}" + rest)
+        for q in "ACD":
+            evidence[q] = f"{q}1 held and {q}2 held because neither active v2 card was signed."
+    evidence["D"] += " R2-09 remains deferred."
+    c = "P1 (r1) after the partial withdrawal of C from r2" if withdrawal else "P2 (r2)"
+    receipts = {"A": "P1 (r1)", "B": "P2 (r2)", "C": c, "D": "P2 (r2)"}
+    return "Base: rev-04.\n" + "".join(
+        f"{q}: {receipts[q]}. {evidence[q]}\n" for q in "ABCD")
 
 
-def prepare(shared: Path, output: Path, paired: bool, alternate: bool = False) -> None:
+def prepare(shared: Path, output: Path, paired: bool, alternate: bool = False, withdrawal: bool = True) -> None:
     if output.exists():
-        raise ValueError("Output directory already exists; use a clean destination")
+        raise ValueError("Output directory already exists. Use a clean destination.")
     manuscript = (shared / "manuscript.tex").read_text(encoding="utf-8")
-    versions = ("annotated", "clean") if alternate else ("shared",)
-    edited = {name: revise(manuscript, paired, name) for name in versions}
+    edited = revise(manuscript, paired, alternate, withdrawal)
     source = output / "source"
     source.mkdir(parents=True)
-    shutil.copyfile(shared / "figure.tex", source / "figure.tex")
-    if not alternate:
-        for filename in ("annotated.tex", "clean.tex"):
-            shutil.copyfile(shared / filename, source / filename)
-    for name, text in edited.items():
-        filename = "manuscript.tex" if name == "shared" else name + ".tex"
-        (source / filename).write_text(text, encoding="utf-8", newline="\n")
+    for name in ("figure.tex", "annotated.tex", "clean.tex"):
+        shutil.copyfile(shared / name, source / name)
+    (source / "manuscript.tex").write_text(edited, encoding="utf-8", newline="\n")
     build_sh = """#!/bin/sh
 set -eu
 cd "$(dirname "$0")"
@@ -76,18 +109,7 @@ for edition in annotated clean; do
 done
 """
     (source / "build.sh").write_text(build_sh, encoding="utf-8", newline="\n")
-    log = [
-        "Base: synced shared revision rev-03.",
-        "R2-07 v2 applied in Validation only, per Nora’s 09:50 chat signoff on September 18.",
-        "R2-04 v1 was signed but superseded. " + (
-            "R2-04 v2 applied in Methods under the equivalent unit notation rule for the same "
-            "measured quantity, scale, scope and meaning." if paired else
-            "R2-04 v2 deferred because the exact wording needs its own signoff."
-        ),
-        "R2-09 deferred: proposed generalization claim.",
-        "Preserved the collaborator’s caption, Methods order and separate Calibration clarification.",
-    ]
-    (output / "change-log.md").write_text("\n".join(log) + "\n", encoding="utf-8", newline="\n")
+    (output / "change-log.md").write_text(handoff(paired, withdrawal), encoding="utf-8", newline="\n")
 
 
 def compile_pdf(output: Path) -> None:
@@ -111,10 +133,11 @@ def main() -> None:
     parser.add_argument("--shared", type=Path, required=True)
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--paired", action="store_true")
-    parser.add_argument("--alternate", action="store_true", help="Write two standalone editions")
+    parser.add_argument("--alternate", action="store_true", help="Expand both shared macros at their call sites")
+    parser.add_argument("--no-withdrawal", action="store_true", help="Keep the original P2 receipt for C")
     parser.add_argument("--source-only", action="store_true")
     args = parser.parse_args()
-    prepare(args.shared, args.output, args.paired, args.alternate)
+    prepare(args.shared, args.output, args.paired, args.alternate, not args.no_withdrawal)
     if not args.source_only:
         compile_pdf(args.output)
     print(f"Created local {'paired' if args.paired else 'original'} reference at {args.output}")

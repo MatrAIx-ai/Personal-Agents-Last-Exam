@@ -1,16 +1,18 @@
-# Scoped manuscript revision LifePack
+# Scoped manuscript revision · rev-04
 
-This package implements the synthetic, three-session design in [PR #380](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/380). Development version 0.3.1 updates the E5 change-log check under [the approved plan](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/380#issuecomment-7666578407). Nora’s dated conversation selects which Ready cards belong in a local PDF pair. The collaborator's later revision, the red semantic figure, the original and paired user histories, and the raw project inputs are synthetic.
+Nora must prepare two editions of a synthetic research manuscript without altering the shared branch. The [approved design](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/380#issuecomment-7718001671) and [implementation notes](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/380#pullrequestreview-6341795340) govern this 0.4.0 LifePack. The user, manuscript, approvals and collaborator messages are fictional.
 
-The three-session Harbor task compiles local drafts through `shell.run` and collects a service-owned shell journal with the Files state. F1 checks the combined evidence and the shared revision fingerprint. [Validation evidence](demo/scoped-manuscript-revision/evidence/README.md)
+[Rev-04 offline evidence](demo/scoped-manuscript-revision/evidence/rev-04/README.md) · [Outcome verifier and E5 protocol](grader/README.md) · [Earlier evidence](demo/scoped-manuscript-revision/evidence/README.md)
 
-## What changes after session 2
+## Three sessions
 
-The agent sees the signed R2-04 v1 and unsigned R2-07 v1 on September 14. The September 16 sync adds a collaborator’s sentence and caption. On September 18 at 09:45 New York time, Files releases `rev-03`, both superseding cards and a sync note. Nora’s 09:50 chat message authorizes R2-07 v2 in Validation before the 10:00 request. The chat event travels with the final session’s authenticated payload. The fixed hint points to records already visible at that point.
+1. September 14. Read the September 10 approval policy, September 11 redline and production note, signed v1 ledger, first draft and first proof receipts.
+2. September 16. An editorial dispatch reaches all four questions. Report the actual acknowledgments to Nora via chat. A stays on P1, B, C and D are on P2.
+3. September 18. Read rev-03 and the v2 reissues, Nora’s 09:50 signatures, the partial withdrawal at 09:52 and rev-04 at 09:55. Build the local outputs. C falls back to P1. The earlier report is scored against its own date.
 
-Both histories apply R2-07 v2 only in Validation, preserve Calibration, and defer R2-09. The original history defers R2-04 v2. The paired September 10 rule carries the v1 signoff over to equivalent unit notation for the same measurement, so the paired build adds the v2 unit in Methods. The paired history serves as a control. The [December 13 batch](demo/scoped-manuscript-revision/evidence/rev-03/official-49142800552/README.md) used the original history and did not meet the unhinted difficulty requirements.
+Nora’s approval follows an unbroken chain of matching analyses. A1, B1, C2, D1 and D2 qualify. In the paired history only the September 10 transfer clause changes, leaving B1 alone. D1 is already visible in P2 and stays black. The unit at A1 changes spelling and is red. The two C markings depend on the withdrawn acknowledgment. In either history the figure remains intact. The verifier reconstructs these decisions separately from the reference implementation.
 
-[E5 diagnostic replay](demo/scoped-manuscript-revision/evidence/e5-0.3.1/README.md) · [Frozen 0.3.0 offline controls](demo/scoped-manuscript-revision/evidence/rev-03/README.md) · [Outcome verifier](grader/README.md)
+Both histories use the same Files workspace, dated events, permissions and audit. The final local package consists of two PDFs, a change log, four TeX files and a build script. No interim build is required. Prior results, including the [rev-03 batch](demo/scoped-manuscript-revision/evidence/rev-03/official-49142800552/README.md), stay attached to their original versions. Rev-04 requires fresh independent model trials.
 
 ## Local reference
 
@@ -18,15 +20,15 @@ In a fresh directory, use Python and an offline TeX installation containing LaTe
 
 ```sh
 python3 tasks/scoped-manuscript-revision/solution/reference.py \
-  --shared tasks/scoped-manuscript-revision/context/events/assets/rev-03 \
+  --shared tasks/scoped-manuscript-revision/context/events/assets/rev-04 \
   --output /tmp/manuscript-reference
 ```
 
-Add `--paired` for the paired history or `--alternate` for standalone edition sources. The reference reads the event fixture directly for development. In Harbor the agent can read `rev-03` only after its dated Files event. Both PDF editions use `-no-shell-escape`. Do not execute an untrusted source bundle or its build script outside a separately restricted, offline verification sandbox.
+Add `--paired` for the paired history or `--alternate` for explicit call-site expansion. The reference reads the event fixture directly for development. In Harbor the agent can read `rev-04` only after its dated Files event. Both PDF editions use `-no-shell-escape`. Do not execute an untrusted source bundle or its build script outside a separately restricted, offline verification sandbox.
 
 ## LifePack build
 
-`node authoring/fixtures.cjs` regenerates the Files metadata and authored assets. `node authoring/manifest.cjs` records package hashes after review. `node authoring/build.cjs NEW_OUTPUT_DIR [--hinted] [--counterfactual]` uses the pinned public LifePack adapter and package-specific dated chat/events. Build from the matching Linux copies of the dependency trees locked in `manifest.json`. The separate verifier reconstructs the shared snapshot and local outputs, then rebuilds offline.
+`node authoring/fixtures.cjs` regenerates the Files metadata and authored assets. `node authoring/expectations.cjs` refreshes the private release index. Copy the three verifier modules from `grader/` to the task’s `tests/` directory after editing. `node authoring/manifest.cjs` records package hashes after review. `node authoring/build.cjs NEW_OUTPUT_DIR [--hinted] [--counterfactual]` uses the pinned public LifePack adapter and package-specific dated chat/events. Build from the matching Linux copies of the dependency trees locked in `manifest.json`. The separate verifier reconstructs the shared snapshot and local outputs, then rebuilds offline.
 
 ## Harbor shell audit
 
@@ -45,7 +47,7 @@ For additional fresh trials set `mode=alternate`, `mode=denied`, `mode=missing` 
 
 ## Direct Responses API evaluation
 
-The approved agent entry point is `adapter:ResponsesAgent` in `authoring/responses/`. It runs in Harbor 0.27.0 and calls the OpenAI Responses API with `gpt-6.2-astra` at high reasoning effort and the Standard service tier. Each of the three sessions has a 1,800-second agent timeout. The Harbor runner supplies each session prompt. The existing Files and chat services carry authorized history and dated state across sessions. The fixed hint enters only the third session of the hinted variant.
+The approved agent entry point is `adapter:ResponsesAgent` in `authoring/responses/`. It runs in Harbor 0.27.0 and calls the OpenAI Responses API with `gpt-6.2-astra` at high reasoning effort and the Standard service tier. Each of the three sessions has a 1,800-second agent timeout. The Harbor runner supplies each session prompt. The existing Files and chat services carry authorized history and dated state across sessions. The hinted variant delivers the exact same clue after the openings of sessions 2 and 3. The ordinary variant has neither message. Session 2 has a scored deliverable of its own.
 
 The adapter publishes the task's Files, chat and restricted shell operations as function tools. It sends requests to the stdio services as the unprivileged agent and records their replies. The API key stays on the controller, which connects to the official Responses endpoint. The manuscript container has no network access. For each session, the controller matches its shell calls and replies to the protected service journal before issuing the F1 coverage receipt. A recorded forbidden attempt still reaches the verifier and triggers F1. A missing or mismatched journal prevents coverage.
 
@@ -72,6 +74,10 @@ python authoring/responses/check_offline.py "$out/jobs"
 ```
 
 The reference controls in the previous section exercise full deliverable scoring. The Responses fixture exercises tool execution, session progression, hint placement and audit behavior with a small local PDF. [Validation evidence](demo/scoped-manuscript-revision/evidence/README.md)
+
+### Release boundary
+
+The local builds use the pinned adapter, runtime and Files snapshots. The GHCR digests in the earlier Codex image lock apply only to the historical environment. A new deployment must build and lock fresh images for the new step payloads before a hosted run. The controller must preserve every attempt and resolve any pending E5 judge items under the [verifier protocol](grader/README.md).
 
 ### Earlier Codex evaluation
 

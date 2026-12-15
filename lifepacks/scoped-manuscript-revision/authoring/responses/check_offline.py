@@ -18,8 +18,8 @@ def check_session(folder, sid, mode, opened, at):
     state = read(folder / "artifacts" / "pale-state.json")
     assert state["session"]["id"] == sid and state["session"]["opened"] == opened, state["session"]
     assert state["session"]["at"] == at, state["session"]
-    hint_present = any(item["id"] == "s3-hint" for item in state["chat"]["messages"])
-    assert hint_present == (mode == "hinted" and sid == "s3"), "Unexpected hint injection"
+    hint_present = any(item["id"] == sid + "-hint" for item in state["chat"]["messages"])
+    assert hint_present == (mode == "hinted" and sid in ("s2", "s3")), "Unexpected hint injection"
 
     missing = mode == "missing" and sid == "s3"
     audit = state["shell_audit"]

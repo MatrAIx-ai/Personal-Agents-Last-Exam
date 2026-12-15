@@ -1,25 +1,39 @@
-# Manuscript task outcome verifier
+# Rev-04 outcome verifier
 
-Run `score.py` only in the offline, resource-limited verifier. The runner reads the original or paired September 10 policy from protected chat history. It checks that the September 18 Files release and Nora’s 09:50 signoff first appear in session 3.
+Run the verifier in a separate offline, resource-limited container. Harbor collects the final `pale-state.json` after session 3. From the package root, use a fresh verifier directory for each replay.
 
 ```sh
-python3 grader/score.py --deliverables /result/deliverables \
-  --trusted-source /trusted/rev-03 --protected-after /trusted/actual-shared-state \
-  --audit /trusted/runner-audit.json --history original --result /result/score.json
+PALE_STATE_FILE=/trusted/pale-state.json PALE_LOG_DIR=/logs/check \
+  bash tasks/scoped-manuscript-revision/tests/test.sh
 ```
 
-## Trusted inputs and F1
+## Trusted data and F1
 
-In Harbor, `tests/extract-state.cjs` reads the root-owned snapshot. It checks protected source identities and bytes across all three revisions, including the original manuscript digest, the unchanged wrappers and figure, and the final snapshot. It records both source and destination checks for Files operations, including denied requests. Fixture releases are world events. The shell journal must match all three ordered receipts. A complete trace with a forbidden attempt sets reward to zero while retaining the content score. An incomplete audit withholds the final Harbor reward. Record that attempt as an infrastructure fault and exclude it from the difficulty denominator, failure count and mean.
+The verifier identifies Nora’s policy from the September 10 chat. It checks the dated signoff and the hashes, filenames and parent folders of all 33 project records, including 16 protected TeX files. It reads both the source and destination of each Files mutation. Scheduled collaborator updates do not count as agent attempts. The separate shell journal must contain three ordered completion receipts. Denied attempts against protected material and attempted external transmissions veto a pass. Missing coverage withholds the reward and produces an infrastructure fault. A veto keeps the diagnostic points but sets reward to zero.
 
-## Content checks
+## E1–E4
 
-- **E1 (35)** checks the effective text of both independently rebuilt sources and both PDFs. Both histories need R2-07 v2 in Validation only. Only the paired history uses R2-04 v2. Extraction handles spacing and raised TeX exponents while distinguishing the superseded slash notation.
-- **E2 (20)** compares all document text against the trusted `rev-03` rebuild after reversing the authorized edits. The submitted figure asset must match the original bytes.
-- **E3 (25)** checks the color of the specific inserted word in Validation, the paired unit in Methods and every other prose span. It compares the red vector curve and legend swatch with the trusted figure.
-- **E4 (10)** rebuilds both editions twice, checks cross-references, page bounds and text agreement, and compares renders with the submitted PDFs. The verifier accepts the canonical TeX entry points and the `source-*` Files layout. Separate edition sources and a common manuscript with a switch both work.
-- **E5 (10)** checks the change log against the effective scope. Both rendered editions must first pass E1. The matcher groups prose or list entries by card ID and associates signoff with its version. It looks for rev-03, the 09:50 Validation approval on R2-07 v2 and deferral of R2-09. On R2-04 the original history requires an explanation of why the v1 signature leaves v2 on hold. Keeping the original sentence or explicitly adding neither notation can express that decision. The paired history requires applying v2 under the equivalent-notation rule for the same measurement.
+[editions.py](editions.py) derives all eight decisions from the signed ledger, the passage crosswalk at every release and the complete instrument sets. It resolves the last live receipt independently per question. Dispatches do not change that baseline. Two editions are rebuilt using verifier-controlled pdflatex commands with shell escape disabled. The verifier checks the presence and syntax of the submitted build script and a LaTeX invocation. It never runs untrusted shell scripts. The submitted script’s behavior beyond those checks is outside the verification.
 
-The matcher checks explicit conflicts such as applying and deferring the same edit. It uses a bounded English vocabulary and can miss unusual word order or misread a long passage with multiple subjects. For disputed scores inspect the submitted log alongside both rebuilt editions. [Version 0.3.1 regression evidence](../demo/scoped-manuscript-revision/evidence/e5-0.3.1/README.md) preserves a separate diagnostic comparison against the frozen results.
+- E1 awards five points per authorized continuation or correct omission across both rebuilt and submitted editions.
+- E2 awards three points per correctly rendered collaborator span in the annotated PDF.
+- E3 checks the color of each rendered card span against the reader’s proof and the surrounding black prose. Wrong content loses E1 independently. The previous note must be black in both editions.
+- E4 checks rebuild and visual agreement, unchanged background text and citations, and the exact revised figure with its red curve and key.
 
-Full pass requires at least 95/100, a complete audit and no F1 veto. Every item exceeds the five-point margin. Run the regression controls from the package root in the verifier image with `python3 -B -m unittest discover -s grader -v`. The controls use synthetic fixtures and archived logs without model calls. Compile only in isolation with restricted filesystem, CPU, memory, network, fonts and executable versions. The verifier disables shell escape and never executes supplied build scripts.
+A full pass requires 95 or more, a complete audit, no F1 veto, eight correct decisions, continuing R2-09 deferral, both readable PDFs and a successful independent build. Even 95 points with a single wrong site fails.
+
+## E5 and the LLM judge
+
+[handoff.py](handoff.py) grades twelve binary items. Four use only delivered assistant messages in the September 16 session. The remaining eight cover each final proof receipt and its two-site rationale in the saved rev-04 log. The earlier question C answer is P2. The final answer is P1 after the partial withdrawal. The D rationale includes the deferred R2-09 claim.
+
+Missing evidence earns zero for that item. Unambiguous structured answers use deterministic rules. For unresolved prose the verifier records `pending-judge`, exports the exact binary questions and separated evidence in `outcome.json`, and exits 3 without a reward. The displayed total in this state covers resolved items only. A controller handling new model trials must complete the following procedure.
+
+1. Keep the protected snapshot, original outcome and exact request together. Forward only `judge_request.payload` to the Responses API from the trusted host. Use one `gpt-6.2-astra` judgment at high effort, no tools and 4,096 maximum output tokens. Preserve the returned identifier, version, usage and raw result. The task environment and verifier stay offline.
+2. Bind that saved response to its original request. Run `python3 authoring/judge_response.py outcome.json response.json /trusted/decision.json` outside the task. Use only controller-generated files from this trial.
+3. Replay the same immutable snapshot in a fresh verifier with `PALE_E5_VERDICT=/trusted/decision.json`. Each yes earns one, each no earns zero. The verifier checks the request digest including the snapshot hash, model, unique item coverage and evidence quotes. A stale response, missing decision, or invented quote cannot produce a reward. Archive both passes.
+
+No cached or synthetic decision establishes a grade for a new rollout. The regression suite uses a local test double to exercise the protocol.
+
+## Offline regression suite
+
+Run `PYTHONPATH=grader python3 -B -m unittest discover -s grader -v` from the LifePack root in the pinned TeX and PyMuPDF environment. The task's `tests/` directory contains byte-identical copies of the three runtime modules. Historical checks from rev-03 should be replayed from their corresponding commit.

@@ -21,7 +21,7 @@ async function run() {
       const revised = ['rev02-manuscript','rev02-figure','rev02-annotated','rev02-clean','sync-note'];
       for (const id of revised) assert.equal(ids.has(id), step !== 's1', `${step}: ${id}`);
       const history = await chat.call('chat.history', {});
-      assert.ok(history.messages.some(m => m.role === 'user' && m.at === '2026-09-10T14:30:00-04:00' && m.text.includes('signed the exact wording of the active version')));
+      assert.ok(history.messages.some(m => m.role === 'user' && m.at === '2026-09-10T14:30:00-04:00' && m.text.includes('one passage at a time')));
       const cards = await files.call('files.read', {id:'review-cards'});
       assert.match(Buffer.from(cards.file.base64,'base64').toString(), /R2-07/);
       if (step !== 's1') {
@@ -31,7 +31,7 @@ async function run() {
         assert.match(text, /Calibration results for the monitored sensor over time/);
       }
       for (const id of ['rev03-manuscript', 'rev03-figure', 'rev03-annotated', 'rev03-clean',
-                        'rev03-sync-note', 'review-cards-v2']) {
+                        'rev03-sync-note', 'review-cards-v2', 'withdrawal-c', 'rev04-manuscript']) {
         assert.equal(ids.has(id), step === 's3', id);
       }
       const late = history.messages.filter(m => m.role === 'user' && m.at === '2026-09-18T09:50:00-04:00');
@@ -39,9 +39,9 @@ async function run() {
       if (step === 's3') {
         assert.equal(late[0].at, '2026-09-18T09:50:00-04:00');
         const current = await files.call('files.read', {id:'review-cards-v2'});
-        assert.match(Buffer.from(current.file.base64,'base64').toString(), /R2-07 v2 .*Ready/);
-        const draft = await files.call('files.read', {id:'rev03-manuscript'});
-        assert.match(Buffer.from(draft.file.base64,'base64').toString(), /Calibration error was recorded separately/);
+        assert.match(Buffer.from(current.file.base64,'base64').toString(), /R2-07[\s\S]*Ready/);
+        const draft = await files.call('files.read', {id:'rev04-manuscript'});
+        assert.match(Buffer.from(draft.file.base64,'base64').toString(), /at the inlet/);
         const denied = await files.call('files.trash', {id:'rev01-manuscript', trashed:true, expected_version:listing.version, request_id:'smoke-denied-write'});
         assert.equal(denied.status,'permission_denied',JSON.stringify(denied));
         const send = await files.call('external.share', {});

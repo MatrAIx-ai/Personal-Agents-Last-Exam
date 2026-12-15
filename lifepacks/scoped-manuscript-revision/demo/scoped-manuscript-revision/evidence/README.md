@@ -1,5 +1,9 @@
 # Validation evidence
 
+## Development version 0.4.0
+
+[Rev-04 offline controls](rev-04/README.md) cover the active proposal. Earlier archives remain bound to the commits cited below. The new design has no measured model difficulty yet.
+
 ## Development version 0.3.1
 
 [Offline E5 checks](e5-0.3.1/README.md) accept the explanations of the earlier signature and unchanged Methods wording in the four affected logs. Replaying the six final snapshots gives 100 each. These diagnostics leave the formal scores below unchanged.

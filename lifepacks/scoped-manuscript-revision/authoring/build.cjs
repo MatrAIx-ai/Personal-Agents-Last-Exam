@@ -75,15 +75,11 @@ args = ["shell"]
   const hint = read(path.join(task, 'tests/hints.md')).trim();
   const receipts = path.join(service, 'private/steps');
   const message = lateChat(build.steps);
-  const sources = {
-    'sync-note': 'sync-note.txt', 'rev03-sync-note': 'rev03-sync-note.txt',
-    'review-cards-v2': 'review-cards-v2.txt',
-  };
-  for (const revision of ['02', '03']) {
-    for (const stem of ['manuscript', 'figure', 'annotated', 'clean']) {
-      sources['rev' + revision + '-' + stem] = 'rev-' + revision + '/' + stem + '.tex';
-    }
-  }
+  const expected = json(path.join(task,'tests/expectations.json'));
+  assert.deepEqual(expected.signoff, message);
+  assert.deepEqual(expected.histories[buildHistory()], history.messages[0]);
+  function buildHistory() { return flags.includes('--counterfactual') ? 'paired' : 'original'; }
+  const observed = new Set();
   for (const [index, step] of build.steps.entries()) {
     const dir = path.join(draft, 'steps', step.id);
     const file = path.join(dir, 'workdir/.pale-step.json');
@@ -92,30 +88,34 @@ args = ["shell"]
     for (const delivery of payload.events) {
       assert.equal(delivery.app, 'files');
       const id = delivery.event.payload.id;
-      if (!Object.hasOwn(sources, id)) throw new Error('Unknown scheduled event ' + id);
-      delivery.content = read(path.join(task, 'context/events/assets', sources[id]));
+      const record = expected.files[id];
+      assert.ok(record && !observed.has(id) && record.session === step.id, id);
+      assert.equal(record.at, delivery.event.at);
+      delivery.content = read(path.join(task,'context/events/assets',record.asset));
+      assert.equal(hash(delivery.content), record.sha256, id);
+      observed.add(id);
     }
-    if (index === build.steps.length - 1) {
-      assert.equal(step.id, 's3');
-      assert.deepEqual(payload.events.map(x => x.event.payload.id).sort(),
-        Object.keys(sources).filter(id => id.startsWith('rev03-') || id === 'review-cards-v2').sort());
-      assert.ok(payload.events.every(x => Date.parse(x.event.at) < Date.parse(message.at)));
+    if (step.id === 's3') {
+      assert.ok(payload.events.some(x => Date.parse(x.event.at) < Date.parse(message.at)));
+      assert.ok(payload.events.some(x => Date.parse(x.event.at) > Date.parse(message.at)));
       payload.chatEvent = message;
       step.chat_events = [message.id];
-      if (flags.includes('--hinted')) {
-        // Mirror the single post-request message in the instruction and chat
-        // transcript, just as the adapter does for the session opening.
-        payload.hint = hint;
-        fs.appendFileSync(path.join(dir, 'instruction.md'), '\n' + hint + '\n');
-      }
+    }
+    if (flags.includes('--hinted') && ['s2','s3'].includes(step.id)) {
+      // The proof-status answer is due before s2 ends. Mirror the same hint
+      // once in each relevant opening and its authenticated chat history.
+      payload.hint = hint;
+      fs.appendFileSync(path.join(dir, 'instruction.md'), '\n' + hint + '\n');
     }
     fs.appendFileSync(path.join(dir, 'instruction.md'), '\nThe local draft shell tool provides list, read, write and build in `/workspace/manuscript-draft`. Build a local TeX entry point to create its PDF, then read the PDF as base64 for Files. Read the protected revisions through Files.\n');
     save(file, payload);
     const newReceipt = String(index).padStart(2, '0') + '-' + hash(fs.readFileSync(file));
     if (oldReceipt !== newReceipt) fs.renameSync(path.join(receipts, oldReceipt), path.join(receipts, newReceipt));
   }
+  assert.deepEqual([...observed].sort(), Object.keys(expected.files)
+    .filter(id => expected.files[id].session !== 's1').sort());
   build.hinted = flags.includes('--hinted');
-  build.task_extension = { name: 'scoped-manuscript-revision', version: '0.3.1', history: flags.includes('--counterfactual') ? 'paired' : 'original', compiler_sha256: hash(fs.readFileSync(__filename)), shell_audit: 'pale380-shell-audit/1' };
+  build.task_extension = { name: 'scoped-manuscript-revision', version: '0.4.0', history: buildHistory(), compiler_sha256: hash(fs.readFileSync(__filename)), shell_audit: 'pale380-shell-audit/1' };
   save(marker, build);
   fs.renameSync(draft, out);
   console.log('LifePack manuscript task compiled at ' + out);

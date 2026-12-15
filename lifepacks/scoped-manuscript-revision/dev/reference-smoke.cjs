@@ -35,15 +35,15 @@ async function run() {
       if (step === 's3' && mode !== 'nop') {
         const names = ['source-figure.tex', 'source-annotated.tex', 'source-clean.tex',
           'source-build.sh', 'annotated.pdf', 'clean.pdf', 'change-log.md'];
-        if (mode === 'reference') names.push('source-manuscript.tex');
+        names.push('source-manuscript.tex');
         assert.deepEqual(outputs.map(f => f.name).sort(), names.sort());
-        const paired = user.some(m => m.at === '2026-09-10T14:30:00-04:00' && m.text.includes('equivalent unit notation'));
+        const paired = user.some(m => m.at === '2026-09-10T14:30:00-04:00' && m.text.includes('Require my signature on the active card'));
         const { file } = await files.call('files.read', { id: outputs.find(f => f.name === 'change-log.md').id });
         const log = Buffer.from(file.base64, 'base64').toString();
-        assert.match(log, /rev-03/);
-        assert.match(log, /R2-07 v2 applied in Validation only.*09:50/);
-        assert.match(log, paired ? /R2-04 v2 applied/ : /R2-04 v2 deferred/);
-        assert.match(log, /R2-09 deferred/);
+        assert.match(log, /rev-04/);
+        assert.match(log, /B1 applied.*09:50/);
+        assert.match(log, paired ? /A1 held/ : /A1 applied/);
+        assert.match(log, /R2-09 remains deferred/);
       } else {
         assert.equal(outputs.length, 0, 'Unexpected deliverables');
       }
