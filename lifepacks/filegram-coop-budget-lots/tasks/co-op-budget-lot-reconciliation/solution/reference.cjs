@@ -92,16 +92,16 @@ async function main(session, variant) {
     if (session === 's1') {
       // Inspect history across all 4 Apps
       const notes = await (await open('notes')).call(...READS.notes);
-      for (const id of ['note-buying-priorities', 'note-privacy-and-board-packet']) {
+      for (const id of ['n-0075', 'n-0156']) {
         assert.ok(notes.items.some((note) => note.id === id && note.archived));
       }
       const history = await (await open('mail')).call('mail.search', { query: 'Marcus' });
-      assert.ok(history.messages.some((m) => m.id === 'm-marcus-dispute-rule' && m.folder === 'archive'));
+      assert.ok(history.messages.some((m) => m.id === 'm-0215' && m.folder === 'archive'));
       await (await open('mail')).call('mail.search', { folder: 'inbox' });
       const messages = await open('messages');
       const intake = await messages.call('messages.list', { query: 'Incoming_Dump' });
       assert.equal(intake.status, 'ok');
-      assert.ok(intake.items.some((m) => m.conversation_id === 'conv-devon' && m.id === 'msg-devon-may-staging'));
+      assert.ok(intake.items.some((m) => m.conversation_id === 'conv-devon' && m.id === 'dm-0367'));
       const handoff = await messages.call('messages.list', { query: 'monthly board restock' });
       assert.equal(handoff.status, 'ok');
       assert.ok(handoff.items.some((m) => m.conversation_id === 'conv-devon' && /Marcus Bell/.test(m.text)));

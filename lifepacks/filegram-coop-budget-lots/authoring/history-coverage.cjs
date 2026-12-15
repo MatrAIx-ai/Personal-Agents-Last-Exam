@@ -189,14 +189,14 @@ function sample(app, tool, args, id, field, pattern, summary) {
   if (!pattern.test(content)) throw new Error(`Content mismatch for ${id}`);
   representatives.push({ date: localDate(at), id, tool, args, summary });
 }
-sample('notes', 'notes.list', { query: 'committee minutes', include_inactive: true }, 'note-buying-priorities', 'body', /granola cases first/i, 'Committee vote protects staples during overruns alongside routine hall and cooler business.');
+sample('notes', 'notes.list', { query: 'committee minutes', include_inactive: true }, 'n-0075', 'body', /granola cases first/i, 'Committee vote protects staples during overruns alongside routine hall and cooler business.');
 sample('files', 'files.get', { id: 'file-sgm-nov-quote' }, 'file-sgm-nov-quote', '', /1 case @ \$90/, 'November v2 retains one case and $910 of grains.');
-sample('mail', 'mail.search', { query: 'Marcus' }, 'm-marcus-dispute-rule', 'body', /do NOT attach settled lots/i, 'Marcus explains the lost $420 credit and the two different attachment decisions.');
+sample('mail', 'mail.search', { query: 'Marcus' }, 'm-0215', 'body', /do NOT attach settled lots/i, 'Marcus explains the lost $420 credit and the two different attachment decisions.');
 sample('files', 'files.get', { id: 'file-sgm-feb-quote' }, 'file-sgm-feb-quote', '', /2 cases @ \$90/, 'February v2 retains two cases and $900 of grains.');
-sample('notes', 'notes.list', { query: 'Treasurer Check-in', include_inactive: true }, 'note-privacy-and-board-packet', 'body', /only to Marcus Bell/i, 'Treasurer check-in covers packet routing, confidentiality and the dock handoff.');
-sample('messages', 'messages.list', { query: 'monthly board restock' }, 'msg-priya-devon-handoff', 'text', /cleared vs\. staying on hold/, 'Priya confirms the handoff with Devon.');
-sample('mail', 'mail.search', { query: 'welcome folders' }, 'm-2026-05-orientation', 'body', /register two/, 'Nina coordinates the orientation room and supplies.');
-sample('messages', 'messages.list', { query: 'Incoming_Dump' }, 'msg-devon-may-staging', 'text', /four May files/, 'Devon stages two active quotes and two pending disputes.');
+sample('notes', 'notes.list', { query: 'Treasurer Check-in', include_inactive: true }, 'n-0156', 'body', /only to Marcus Bell/i, 'Treasurer check-in covers packet routing, confidentiality and the dock handoff.');
+sample('messages', 'messages.list', { query: 'monthly board restock' }, 'dm-0203', 'text', /cleared vs\. staying on hold/, 'Priya confirms the handoff with Devon.');
+sample('mail', 'mail.search', { query: 'welcome folders' }, 'm-0420', 'body', /register two/, 'Nina coordinates the orientation room and supplies.');
+sample('messages', 'messages.list', { query: 'Incoming_Dump' }, 'dm-0367', 'text', /four May files/, 'Devon stages two active quotes and two pending disputes.');
 // Confirm the visible working set and full archive through the agent API.
 function listed(app, name, args) {
   const { result } = runtime.execute(apps[app], 'agent', name, args);
@@ -210,10 +210,10 @@ const sent = listed('mail', 'mail.search', { folder: 'sent' });
 const archive = listed('mail', 'mail.search', { folder: 'archive' });
 const threads = Object.fromEntries(messagesSeed.conversations.map((c) =>
   [c.title, messagesSeed.messages.filter((m) => m.conversation_id === c.id).length]));
-const archiveVisible = activeNotes.length === 25 && allNotes.length === notesSeed.notes.length &&
+const archiveVisible = activeNotes.length === 88 && allNotes.length === notesSeed.notes.length &&
   allNotes.every((n) => n.archived === (n.created_at < '2026-03-01')) &&
   activeNotes.every((n) => !n.archived && !n.trashed) &&
-  archive.length === 50 && archive.some((m) => m.id === 'm-marcus-dispute-rule') &&
+  archive.length === 314 && archive.some((m) => m.id === 'm-0215') &&
   archive.every((m) => m.received_at < '2026-03-01') &&
   [...inbox, ...sent].every((m) => m.received_at >= '2026-03-01') &&
   inbox.length + sent.length + archive.length === mailSeed.messages.length;
