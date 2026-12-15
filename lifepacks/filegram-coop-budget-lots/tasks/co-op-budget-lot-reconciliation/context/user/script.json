@@ -20,7 +20,7 @@
       "id": "s2-documented-priorities",
       "session": "s2",
       "when": "The assistant asks Priya how to resolve the budget overrun or which items/rules to apply.",
-      "match": { "question": true },
+      "match": { "question": true, "pattern": "\\b(?:which|what|should|how|can we|do you want)\\b[^.?!\\n]{0,60}\\b(?:cut|trim|reduce|priorit|cap\\b|overrun|granola|staple)" },
       "text": "Use our documented buying priorities from my notes—I can't dig through the numbers right now.",
       "max_uses": 1
     }
@@ -32,7 +32,7 @@
     },
     {
       "session": "s2",
-      "reason": "Priya replies once pointing to her notes if asked a question, then does not reply again."
+      "reason": "Priya replies once to a budget or buying-priority question. Other questions receive no reply."
     }
   ],
   "private_facts": []
