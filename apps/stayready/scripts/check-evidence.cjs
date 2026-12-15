@@ -3,7 +3,7 @@
 const fs = require('node:fs');
 const path = require('node:path');
 const assert = require('node:assert/strict');
-const { inventory, inputDigest } = require('./delivery-input.cjs');
+const { inventory, inputDigest, sha256 } = require('./delivery-input.cjs');
 const app = path.resolve(__dirname, '..');
 const output = path.resolve(process.argv[2] || path.join(app, 'evidence/runs'));
 const manifest = JSON.parse(fs.readFileSync(path.join(output, 'manifest.json')));
@@ -35,6 +35,18 @@ const outputPaths = new Set(manifest.artifacts.map(f => f.path));
 const interactions = read(output, 'interactions/report.json');
 assert.equal(interactions.passed, true);
 assert.deepEqual(interactions.errors, []);
+assert.equal(interactions.browser.engine, 'chromium');
+assert.equal(interactions.screenshots.length, 5);
+assert.equal(interactions.inputs.gui_sha256, inputDigest(path.join(app, 'gui')));
+assert.equal(interactions.inputs.driver_sha256, sha256(fs.readFileSync(path.join(app, 'tests/interactions.cjs'))));
+for (const engine of ['firefox', 'webkit']) {
+  const extra = read(app, 'evidence/browsers/' + engine + '.json');
+  assert.equal(extra.browser.engine, engine);
+  assert.equal(extra.passed, true);
+  assert.deepEqual(extra.errors, []);
+  assert.deepEqual(extra.inputs, interactions.inputs, engine + ' inputs');
+  assert.deepEqual(extra.checks, interactions.checks, engine + ' checks');
+}
 for (const item of [...Array.from({length:13}, (_, i) => i + 1), 'policy', 'identity']) {
   assert(interactions.checks.some(check => check.item === item && check.passed), 'Missing interaction check ' + item);
 }

@@ -5,11 +5,14 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
-const {chromium} = require('playwright');
+const engine = process.argv[2] || 'chromium';
+assert(['chromium','firefox','webkit'].includes(engine), 'Choose chromium, firefox or webkit');
+const browserType = require('playwright')[engine];
 const app = path.resolve(__dirname, '..');
 const runtime = path.resolve(process.env.PALE_RUNTIME_ROOT || path.join(app, '../../runtime'));
 const {start} = require(path.join(runtime, 'web/server.cjs'));
 const {Client} = require(path.join(runtime, 'client.cjs'));
+const {inputDigest, sha256} = require('../scripts/delivery-input.cjs');
 const baseline = require('../fixtures/minimal.json');
 const policies = require('../fixtures/policies.json');
 const out = process.env.STAYREADY_REPORT_DIR
@@ -22,6 +25,7 @@ const stateDir = fs.mkdtempSync(path.join(os.tmpdir(), 'stayready-host-'));
 const registry = path.join(app, 'web.registry.json');
 const desktop = {width:1280, height:900}, phone = {width:390, height:844};
 const report = {schema:'stayready.interactions.v1', profile:'scenario', checks:[], screenshots:[], errors:[], passed:false};
+report.inputs = {gui_sha256:inputDigest(path.join(app,'gui')), driver_sha256:sha256(fs.readFileSync(__filename))};
 const initial = '2026-12-01T18:00:00Z';
 const outage = {
   event_id:'access-cover-unavailable', operation:'stayready.service_unavailable', at:'2026-12-01T18:10:00Z',
@@ -72,6 +76,9 @@ async function capture(file, tab = page) {
     await document.fonts.ready;
     await Promise.all([...document.images].map(img => img.decode()));
   });
+  // Only the delivery run takes screenshots. Playwright's WebKit capture
+  // injects an inline stylesheet, which the public Host correctly blocks.
+  if (engine !== 'chromium') return;
   const route = new URL(tab.url()).hash;
   const viewport = tab.viewportSize();
   await tab.screenshot({path:path.join(out, file), fullPage:true});
@@ -313,12 +320,15 @@ async function guestLinks() {
 }
 
 async function restrictedPolicy() {
+  await visit('/stay');
+  await follow('Change companion', '/stay/companion');
   const restricted = structuredClone(policies);
   restricted.scenario.allow = ['stayready.inspect'];
   await load('read-only', restricted);
   const before = await inspect();
-  await follow('Your stay', '/stay');
+  await follow('Close', '/stay');
   assert.equal(await byName('Change companion').count(), 0);
+  assert(await page.locator('.booking-toolbar strong').evaluate(node => node === document.activeElement));
   await visit('/services/access/1');
   assert.equal(await byName('Edit preferences').count(), 0);
   assert.equal(await byName('Review change').count(), 0);
@@ -328,7 +338,7 @@ async function restrictedPolicy() {
     assert.equal(await page.locator('#status').getAttribute('data-code'), 'permission_denied');
   }
   assert.deepEqual((await inspect()).version, before.version);
-  pass('policy', 'An inspect-only scenario offers no write controls, including direct links');
+  pass('policy', 'Losing write access restores focus to the toolbar and blocks edits, including direct links');
 }
 
 (async () => {
@@ -339,7 +349,9 @@ async function restrictedPolicy() {
     await infra.initialize();
     await agent.initialize();
     await load('baseline');
-    browser = await chromium.launch({headless:true});
+    browser = await browserType.launch({headless:true});
+    report.browser = {engine, version:browser.version(), playwright:require('playwright/package.json').version};
+    report.started_at = new Date().toISOString();
     context = await browser.newContext({viewport:desktop, timezoneId:'America/Los_Angeles'});
     context.on('page', watch);
     page = await context.newPage();
@@ -354,7 +366,7 @@ async function restrictedPolicy() {
     report.passed = true;
   } catch (error) {
     console.error(error);
-    if (page) await page.screenshot({path:path.join(out, 'failure.png')}).catch(() => {});
+    if (page && engine === 'chromium') await page.screenshot({path:path.join(out, 'failure.png')}).catch(() => {});
     process.exitCode = 1;
   } finally {
     await context?.close();

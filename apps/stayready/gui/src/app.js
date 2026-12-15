@@ -258,8 +258,10 @@ function restoreFocus(previous) {
   if (!previous || previous.from !== routePath) return;
   const opener = [...document.querySelectorAll('[data-opens]')]
     .find(node => node.dataset.opens === previous.opener);
-  // A hotel reply may have removed the original action, e.g. Withdraw.
-  (opener || toolbarTitle).focus();
+  // A reply can remove or hide the original action. Checking its rendered
+  // boxes also lets WebKit finish clearing modal inertness before focus().
+  const target = opener?.getClientRects().length ? opener : toolbarTitle;
+  target.focus();
 }
 
 async function applyRoute(route, serial) {
