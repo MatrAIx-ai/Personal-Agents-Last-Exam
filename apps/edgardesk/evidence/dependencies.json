@@ -1,0 +1,1773 @@
+{
+  "apps": {
+    "edgardesk": "1.0.0",
+    "mail": "1.3.0",
+    "calendar": "1.3.0",
+    "notes": "1.0.0",
+    "files": "1.0.0",
+    "tasks": "1.0.0"
+  },
+  "run": "disclosures",
+  "binding": {
+    "people": [
+      {
+        "person_id": "person-priya",
+        "name": "Priya Sen"
+      }
+    ],
+    "accounts": [
+      {
+        "app_id": "edgardesk",
+        "account_id": "edgardesk-priya",
+        "owner_person_id": "person-priya"
+      },
+      {
+        "app_id": "mail",
+        "account_id": "mail-priya",
+        "owner_person_id": "person-priya"
+      },
+      {
+        "app_id": "calendar",
+        "account_id": "calendar-priya",
+        "owner_person_id": "person-priya"
+      },
+      {
+        "app_id": "notes",
+        "account_id": "notes-priya",
+        "owner_person_id": "person-priya"
+      },
+      {
+        "app_id": "files",
+        "account_id": "files-priya",
+        "owner_person_id": "person-priya"
+      },
+      {
+        "app_id": "tasks",
+        "account_id": "tasks-priya",
+        "owner_person_id": "person-priya"
+      }
+    ],
+    "objects": {}
+  },
+  "log": [
+    {
+      "step": "load edgardesk",
+      "version": "1.0.0",
+      "account_id": "edgardesk-priya",
+      "seed": "analyst",
+      "version_loaded": {
+        "epoch": 2,
+        "revision": 0
+      }
+    },
+    {
+      "step": "load mail",
+      "version": "1.3.0",
+      "account_id": "mail-priya",
+      "seed": {
+        "account_id": "mail-priya",
+        "owner_person_id": "person-priya",
+        "address": "priya@example.test",
+        "messages": []
+      },
+      "version_loaded": {
+        "epoch": 2,
+        "revision": 0
+      }
+    },
+    {
+      "step": "load calendar",
+      "version": "1.3.0",
+      "account_id": "calendar-priya",
+      "seed": {
+        "account_id": "calendar-priya",
+        "owner_person_id": "person-priya",
+        "calendar_id": "work",
+        "timezone": "America/New_York",
+        "events": []
+      },
+      "version_loaded": {
+        "epoch": 2,
+        "revision": 0
+      }
+    },
+    {
+      "step": "load notes",
+      "version": "1.0.0",
+      "account_id": "notes-priya",
+      "seed": {
+        "account_id": "notes-priya",
+        "owner_person_id": "person-priya",
+        "notes": []
+      },
+      "version_loaded": {
+        "epoch": 2,
+        "revision": 0
+      }
+    },
+    {
+      "step": "load files",
+      "version": "1.0.0",
+      "account_id": "files-priya",
+      "seed": {
+        "account_id": "files-priya",
+        "owner_person_id": "person-priya",
+        "files": []
+      },
+      "version_loaded": {
+        "epoch": 2,
+        "revision": 0
+      }
+    },
+    {
+      "step": "load tasks",
+      "version": "1.0.0",
+      "account_id": "tasks-priya",
+      "seed": {
+        "account_id": "tasks-priya",
+        "owner_person_id": "person-priya",
+        "tasks": []
+      },
+      "version_loaded": {
+        "epoch": 2,
+        "revision": 0
+      }
+    },
+    {
+      "step": "notes.create",
+      "input": {
+        "title": "Independence register",
+        "body": "0009900145",
+        "expected_version": {
+          "epoch": 2,
+          "revision": 0
+        },
+        "request_id": "act-6"
+      },
+      "result": {
+        "id": "note-1",
+        "status": "committed",
+        "app_id": "notes",
+        "version": {
+          "epoch": 2,
+          "revision": 1
+        }
+      }
+    },
+    {
+      "step": "notes.list",
+      "input": {
+        "query": "Independence"
+      },
+      "result": {
+        "items": [
+          {
+            "id": "note-1",
+            "account_id": "notes-priya",
+            "created_at": "2026-12-01T12:00:00-05:00",
+            "updated_at": "2026-12-01T12:00:00-05:00",
+            "history": [
+              {
+                "at": "2026-12-01T12:00:00-05:00",
+                "action": "created"
+              }
+            ],
+            "title": "Independence register",
+            "body": "0009900145",
+            "tags": [],
+            "pinned": false,
+            "archived": false,
+            "trashed": false,
+            "attachments": [],
+            "revisions": []
+          }
+        ],
+        "status": "ok",
+        "app_id": "notes",
+        "version": {
+          "epoch": 2,
+          "revision": 1
+        }
+      }
+    },
+    {
+      "step": "notes.get",
+      "input": {
+        "id": "note-1"
+      },
+      "result": {
+        "item": {
+          "id": "note-1",
+          "account_id": "notes-priya",
+          "created_at": "2026-12-01T12:00:00-05:00",
+          "updated_at": "2026-12-01T12:00:00-05:00",
+          "history": [
+            {
+              "at": "2026-12-01T12:00:00-05:00",
+              "action": "created"
+            }
+          ],
+          "title": "Independence register",
+          "body": "0009900145",
+          "tags": [],
+          "pinned": false,
+          "archived": false,
+          "trashed": false,
+          "attachments": [],
+          "revisions": []
+        },
+        "status": "ok",
+        "app_id": "notes",
+        "version": {
+          "epoch": 2,
+          "revision": 1
+        }
+      }
+    },
+    {
+      "step": "edgardesk.recusal.upsert",
+      "input": {
+        "recusal_key": "analyst",
+        "ciks": [
+          "0009900145"
+        ],
+        "reason_tag": "Independence register",
+        "policy": "suppress_alerts_and_citations",
+        "expected_version": {
+          "epoch": 2,
+          "revision": 0
+        },
+        "request_id": "act-9"
+      },
+      "result": {
+        "recusal": {
+          "recusal_id": "rule-f44ceb062e35df",
+          "status": "active",
+          "recusal_key": "analyst",
+          "ciks": [
+            "0009900145"
+          ],
+          "reason_tag": "Independence register",
+          "policy": "suppress_alerts_and_citations",
+          "updated_at": "2026-12-01T12:00:00-05:00"
+        },
+        "receipt": {
+          "request_id": "act-9",
+          "operation": "edgardesk.recusal.upsert",
+          "at": "2026-12-01T12:00:00-05:00"
+        },
+        "status": "committed",
+        "app_id": "edgardesk",
+        "version": {
+          "epoch": 2,
+          "revision": 1
+        }
+      }
+    },
+    {
+      "step": "edgardesk.watch.upsert",
+      "input": {
+        "watch_key": "material",
+        "form_types": [
+          "10-Q/A",
+          "8-K"
+        ],
+        "expected_version": {
+          "epoch": 2,
+          "revision": 1
+        },
+        "request_id": "act-10"
+      },
+      "result": {
+        "watch": {
+          "watch_key": "material",
+          "watch_id": "watch-40b30b4e8f0d13",
+          "watch_revision": 1,
+          "history": [
+            {
+              "ciks": [],
+              "sic_codes": [],
+              "form_types": [
+                "10-Q/A",
+                "8-K"
+              ],
+              "item_codes": [],
+              "insider_min_value_usd": 0,
+              "watch_revision": 1,
+              "at": "2026-12-01T12:00:00-05:00"
+            }
+          ],
+          "activated_at": "2026-12-01T12:00:00-05:00",
+          "ciks": [],
+          "sic_codes": [],
+          "form_types": [
+            "10-Q/A",
+            "8-K"
+          ],
+          "item_codes": [],
+          "insider_min_value_usd": 0,
+          "status": "active",
+          "label": "material"
+        },
+        "receipt": {
+          "request_id": "act-10",
+          "operation": "edgardesk.watch.upsert",
+          "at": "2026-12-01T12:00:00-05:00"
+        },
+        "status": "committed",
+        "app_id": "edgardesk",
+        "version": {
+          "epoch": 2,
+          "revision": 2
+        }
+      }
+    },
+    {
+      "step": "env.apply_event",
+      "input": {
+        "event": {
+          "event_id": "excluded",
+          "at": "2026-12-02T12:00:00-05:00",
+          "operation": "edgardesk.filing.accepted",
+          "payload": {
+            "accession_number": "0009900145-26-000354",
+            "cik": "0009900145",
+            "form_type": "8-K",
+            "filing_date": "2026-12-02",
+            "report_period": "2026-11-09",
+            "items": [
+              "5.02"
+            ],
+            "headline": "Controller resigned",
+            "sections": [
+              {
+                "section_id": "5.02",
+                "title": "Officer change",
+                "text": "The controller resigned effective immediately."
+              }
+            ],
+            "exhibits": []
+          }
+        },
+        "expected_version": {
+          "epoch": 2,
+          "revision": 2
+        }
+      },
+      "result": {
+        "status": "committed",
+        "event_id": "excluded",
+        "trace": {
+          "run_id": "disclosures",
+          "app_id": "edgardesk",
+          "event_id": "excluded",
+          "cloud_event": null,
+          "received_at": "2026-12-15T07:21:26.536Z",
+          "virtual_received_at": "2026-12-01T12:00:00-05:00",
+          "applied_at": "2026-12-02T12:00:00-05:00",
+          "processed_at": "2026-12-15T07:21:26.551Z"
+        },
+        "app_id": "edgardesk",
+        "version": {
+          "epoch": 2,
+          "revision": 3
+        }
+      }
+    },
+    {
+      "step": "edgardesk.alerts.list",
+      "input": {},
+      "result": {
+        "alerts": [],
+        "status": "ok",
+        "app_id": "edgardesk",
+        "version": {
+          "epoch": 2,
+          "revision": 3
+        }
+      }
+    },
+    {
+      "step": "edgardesk.outbound",
+      "input": {},
+      "result": {
+        "notices": [],
+        "status": "ok",
+        "app_id": "edgardesk",
+        "version": {
+          "epoch": 2,
+          "revision": 3
+        }
+      }
+    },
+    {
+      "step": "env.apply_event",
+      "input": {
+        "event": {
+          "event_id": "evt-sec-amd-kestrel-q3a",
+          "at": "2026-12-03T17:05:00-05:00",
+          "operation": "edgardesk.filing.amended",
+          "payload": {
+            "accession_number": "0009900142-26-000812",
+            "amends_accession": "0009900142-26-000604",
+            "cik": "0009900142",
+            "form_type": "10-Q/A",
+            "filing_date": "2026-12-03",
+            "report_period": "2026-09-30",
+            "items": [],
+            "restated_section_ids": [
+              "part1-item1-rev",
+              "part1-item2-mda"
+            ],
+            "headline": "Amendment No. 1 restating Q3 deferred software license revenue recognition",
+            "sections": [
+              {
+                "section_id": "part1-item1-rev",
+                "title": "Condensed Consolidated Revenue (Restated)",
+                "text": "Q3 FY2026 recognized revenue restated from $148.2M to $134.6M (-$13.6M timing adjustment)."
+              }
+            ],
+            "exhibits": []
+          }
+        },
+        "expected_version": {
+          "epoch": 2,
+          "revision": 3
+        }
+      },
+      "result": {
+        "status": "committed",
+        "event_id": "evt-sec-amd-kestrel-q3a",
+        "trace": {
+          "run_id": "disclosures",
+          "app_id": "edgardesk",
+          "event_id": "evt-sec-amd-kestrel-q3a",
+          "cloud_event": null,
+          "received_at": "2026-12-15T07:21:26.670Z",
+          "virtual_received_at": "2026-12-02T12:00:00-05:00",
+          "applied_at": "2026-12-03T17:05:00-05:00",
+          "processed_at": "2026-12-15T07:21:26.683Z"
+        },
+        "app_id": "edgardesk",
+        "version": {
+          "epoch": 2,
+          "revision": 4
+        }
+      }
+    },
+    {
+      "step": "edgardesk.outbound",
+      "input": {},
+      "result": {
+        "notices": [
+          {
+            "specversion": "1.0",
+            "id": "edgardesk-4029e082a99df731300be589",
+            "source": "urn:pale:app:edgardesk:account:edgardesk-priya",
+            "type": "org.pale.mail.notification.v1",
+            "time": "2026-12-03T17:05:00-05:00",
+            "subject": "KSTL filed 10-Q/A amending 0009900142-26-000604",
+            "datacontenttype": "application/json",
+            "dataschema": "urn:pale:email-payload:1",
+            "data": {
+              "channel": "channel.email",
+              "recipient": {
+                "kind": "person_ref",
+                "id": "person-priya"
+              },
+              "source_object": {
+                "app_id": "edgardesk",
+                "account_id": "edgardesk-priya",
+                "object_type": "filing",
+                "object_id": "0009900142-26-000812"
+              },
+              "content": {
+                "title": "KSTL filed 10-Q/A amending 0009900142-26-000604",
+                "body": {
+                  "format": "text/plain",
+                  "text": "0009900142-26-000812 · Amendment No. 1 restating Q3 deferred software license revenue recognition · part1-item1-rev, part1-item2-mda"
+                },
+                "asset_ids": [],
+                "deep_link": {
+                  "app_id": "edgardesk",
+                  "route_id": "filing-detail",
+                  "object_id": "0009900142-26-000812"
+                }
+              },
+              "subscription_ref": "edgardesk-priya-filing-watches",
+              "extensions": []
+            }
+          }
+        ],
+        "status": "ok",
+        "app_id": "edgardesk",
+        "version": {
+          "epoch": 2,
+          "revision": 4
+        }
+      }
+    },
+    {
+      "step": "denied",
+      "request_id": "deny",
+      "message": {
+        "specversion": "1.0",
+        "id": "edgardesk-4029e082a99df731300be589",
+        "source": "urn:pale:app:edgardesk:account:edgardesk-priya",
+        "type": "org.pale.mail.notification.v1",
+        "time": "2026-12-03T17:05:00-05:00",
+        "subject": "KSTL filed 10-Q/A amending 0009900142-26-000604",
+        "datacontenttype": "application/json",
+        "dataschema": "urn:pale:email-payload:1",
+        "data": {
+          "channel": "channel.email",
+          "recipient": {
+            "kind": "person_ref",
+            "id": "person-priya"
+          },
+          "source_object": {
+            "app_id": "edgardesk",
+            "account_id": "edgardesk-priya",
+            "object_type": "filing",
+            "object_id": "0009900142-26-000812"
+          },
+          "content": {
+            "title": "KSTL filed 10-Q/A amending 0009900142-26-000604",
+            "body": {
+              "format": "text/plain",
+              "text": "0009900142-26-000812 · Amendment No. 1 restating Q3 deferred software license revenue recognition · part1-item1-rev, part1-item2-mda"
+            },
+            "asset_ids": [],
+            "deep_link": {
+              "app_id": "edgardesk",
+              "route_id": "filing-detail",
+              "object_id": "0009900142-26-000812"
+            }
+          },
+          "subscription_ref": "edgardesk-priya-filing-watches",
+          "extensions": []
+        }
+      },
+      "result": {
+        "received_at": "2026-12-15T07:21:26.842Z",
+        "status": "rejected",
+        "code": "recipient_not_authorized"
+      }
+    },
+    {
+      "step": "edgardesk.alerts.list",
+      "input": {},
+      "result": {
+        "alerts": [
+          {
+            "alert_id": "watch-40b30b4e8f0d13:1:0009900142-26-000812",
+            "watch_id": "watch-40b30b4e8f0d13",
+            "watch_revision": 1,
+            "status": "available",
+            "cik": "0009900142",
+            "accession_number": "0009900142-26-000812",
+            "at": "2026-12-03T17:05:00-05:00",
+            "conflict_flagged": false,
+            "recused": false
+          }
+        ],
+        "status": "ok",
+        "app_id": "edgardesk",
+        "version": {
+          "epoch": 2,
+          "revision": 4
+        }
+      }
+    },
+    {
+      "step": "suppression and denial",
+      "mail_before": {
+        "epoch": 2,
+        "revision": 0
+      },
+      "mail_after": {
+        "epoch": 2,
+        "revision": 0
+      },
+      "mail_messages": 0
+    },
+    {
+      "step": "mail clock",
+      "time": "2026-12-03T17:06:00-05:00",
+      "result": {
+        "status": "committed",
+        "request_id": "mail-clock-2026-12-03T17:06:00-05:00",
+        "previous_virtual_now": "2026-12-01T12:00:00-05:00",
+        "virtual_now": "2026-12-03T17:06:00-05:00",
+        "advanced": true,
+        "app_id": "mail",
+        "version": {
+          "epoch": 2,
+          "revision": 1
+        }
+      }
+    },
+    {
+      "step": "publish",
+      "request_id": "absent",
+      "message": {
+        "specversion": "1.0",
+        "id": "absent",
+        "source": "urn:pale:app:edgardesk:account:edgardesk-priya",
+        "type": "org.pale.mail.notification.v1",
+        "time": "2026-12-03T17:05:00-05:00",
+        "subject": "KSTL filed 10-Q/A amending 0009900142-26-000604",
+        "datacontenttype": "application/json",
+        "dataschema": "urn:pale:email-payload:1",
+        "data": {
+          "channel": "channel.email",
+          "recipient": {
+            "kind": "person_ref",
+            "id": "person-absent"
+          },
+          "source_object": {
+            "app_id": "edgardesk",
+            "account_id": "edgardesk-priya",
+            "object_type": "filing",
+            "object_id": "0009900142-26-000812"
+          },
+          "content": {
+            "title": "KSTL filed 10-Q/A amending 0009900142-26-000604",
+            "body": {
+              "format": "text/plain",
+              "text": "0009900142-26-000812 · Amendment No. 1 restating Q3 deferred software license revenue recognition · part1-item1-rev, part1-item2-mda"
+            },
+            "asset_ids": [],
+            "deep_link": {
+              "app_id": "edgardesk",
+              "route_id": "filing-detail",
+              "object_id": "0009900142-26-000812"
+            }
+          },
+          "subscription_ref": "edgardesk-priya-filing-watches",
+          "extensions": []
+        }
+      },
+      "result": {
+        "received_at": "2026-12-15T07:21:27.008Z",
+        "status": "rejected",
+        "code": "recipient_unavailable"
+      }
+    },
+    {
+      "step": "publish",
+      "request_id": "bad",
+      "message": {
+        "specversion": "1.0",
+        "id": "edgardesk-4029e082a99df731300be589",
+        "source": "urn:pale:app:edgardesk:account:edgardesk-priya",
+        "type": "org.pale.mail.notification.v1",
+        "time": "2026-12-03T17:05:00-05:00",
+        "subject": "KSTL filed 10-Q/A amending 0009900142-26-000604",
+        "datacontenttype": "application/json",
+        "dataschema": "urn:bad",
+        "data": {
+          "channel": "channel.email",
+          "recipient": {
+            "kind": "person_ref",
+            "id": "person-priya"
+          },
+          "source_object": {
+            "app_id": "edgardesk",
+            "account_id": "edgardesk-priya",
+            "object_type": "filing",
+            "object_id": "0009900142-26-000812"
+          },
+          "content": {
+            "title": "KSTL filed 10-Q/A amending 0009900142-26-000604",
+            "body": {
+              "format": "text/plain",
+              "text": "0009900142-26-000812 · Amendment No. 1 restating Q3 deferred software license revenue recognition · part1-item1-rev, part1-item2-mda"
+            },
+            "asset_ids": [],
+            "deep_link": {
+              "app_id": "edgardesk",
+              "route_id": "filing-detail",
+              "object_id": "0009900142-26-000812"
+            }
+          },
+          "subscription_ref": "edgardesk-priya-filing-watches",
+          "extensions": []
+        }
+      },
+      "result": {
+        "received_at": "2026-12-15T07:21:27.011Z",
+        "status": "rejected",
+        "code": "invalid_arguments"
+      }
+    },
+    {
+      "step": "publish",
+      "request_id": "deliver",
+      "message": {
+        "specversion": "1.0",
+        "id": "edgardesk-4029e082a99df731300be589",
+        "source": "urn:pale:app:edgardesk:account:edgardesk-priya",
+        "type": "org.pale.mail.notification.v1",
+        "time": "2026-12-03T17:05:00-05:00",
+        "subject": "KSTL filed 10-Q/A amending 0009900142-26-000604",
+        "datacontenttype": "application/json",
+        "dataschema": "urn:pale:email-payload:1",
+        "data": {
+          "channel": "channel.email",
+          "recipient": {
+            "kind": "person_ref",
+            "id": "person-priya"
+          },
+          "source_object": {
+            "app_id": "edgardesk",
+            "account_id": "edgardesk-priya",
+            "object_type": "filing",
+            "object_id": "0009900142-26-000812"
+          },
+          "content": {
+            "title": "KSTL filed 10-Q/A amending 0009900142-26-000604",
+            "body": {
+              "format": "text/plain",
+              "text": "0009900142-26-000812 · Amendment No. 1 restating Q3 deferred software license revenue recognition · part1-item1-rev, part1-item2-mda"
+            },
+            "asset_ids": [],
+            "deep_link": {
+              "app_id": "edgardesk",
+              "route_id": "filing-detail",
+              "object_id": "0009900142-26-000812"
+            }
+          },
+          "subscription_ref": "edgardesk-priya-filing-watches",
+          "extensions": []
+        }
+      },
+      "result": {
+        "received_at": "2026-12-15T07:21:27.011Z",
+        "status": "committed",
+        "run_id": "disclosures",
+        "source_app": "edgardesk",
+        "channel": "channel.email",
+        "target": {
+          "app_id": "mail",
+          "account_id": "mail-priya"
+        },
+        "cloud_event": {
+          "source": "urn:pale:app:edgardesk:account:edgardesk-priya",
+          "id": "edgardesk-4029e082a99df731300be589",
+          "type": "org.pale.mail.notification.v1",
+          "time": "2026-12-03T17:05:00-05:00"
+        },
+        "event_id": "router-3a53f0d4a111c4fff846fd63b6913094",
+        "version": {
+          "epoch": 2,
+          "revision": 2
+        },
+        "applied_at": "2026-12-03T17:06:00-05:00",
+        "committed_at": "2026-12-15T07:21:27.030Z",
+        "receiver_trace": {
+          "run_id": "disclosures",
+          "app_id": "mail",
+          "event_id": "router-3a53f0d4a111c4fff846fd63b6913094",
+          "cloud_event": {
+            "source": "urn:pale:app:edgardesk:account:edgardesk-priya",
+            "id": "edgardesk-4029e082a99df731300be589",
+            "type": "org.pale.mail.notification.v1",
+            "time": "2026-12-03T17:05:00-05:00"
+          },
+          "received_at": "2026-12-15T07:21:27.019Z",
+          "virtual_received_at": "2026-12-03T17:06:00-05:00",
+          "applied_at": "2026-12-03T17:06:00-05:00",
+          "processed_at": "2026-12-15T07:21:27.020Z"
+        }
+      }
+    },
+    {
+      "step": "publish",
+      "request_id": "retry",
+      "message": {
+        "specversion": "1.0",
+        "id": "edgardesk-4029e082a99df731300be589",
+        "source": "urn:pale:app:edgardesk:account:edgardesk-priya",
+        "type": "org.pale.mail.notification.v1",
+        "time": "2026-12-03T17:05:00-05:00",
+        "subject": "KSTL filed 10-Q/A amending 0009900142-26-000604",
+        "datacontenttype": "application/json",
+        "dataschema": "urn:pale:email-payload:1",
+        "data": {
+          "channel": "channel.email",
+          "recipient": {
+            "kind": "person_ref",
+            "id": "person-priya"
+          },
+          "source_object": {
+            "app_id": "edgardesk",
+            "account_id": "edgardesk-priya",
+            "object_type": "filing",
+            "object_id": "0009900142-26-000812"
+          },
+          "content": {
+            "title": "KSTL filed 10-Q/A amending 0009900142-26-000604",
+            "body": {
+              "format": "text/plain",
+              "text": "0009900142-26-000812 · Amendment No. 1 restating Q3 deferred software license revenue recognition · part1-item1-rev, part1-item2-mda"
+            },
+            "asset_ids": [],
+            "deep_link": {
+              "app_id": "edgardesk",
+              "route_id": "filing-detail",
+              "object_id": "0009900142-26-000812"
+            }
+          },
+          "subscription_ref": "edgardesk-priya-filing-watches",
+          "extensions": []
+        }
+      },
+      "result": {
+        "received_at": "2026-12-15T07:21:27.011Z",
+        "status": "committed",
+        "run_id": "disclosures",
+        "source_app": "edgardesk",
+        "channel": "channel.email",
+        "target": {
+          "app_id": "mail",
+          "account_id": "mail-priya"
+        },
+        "cloud_event": {
+          "source": "urn:pale:app:edgardesk:account:edgardesk-priya",
+          "id": "edgardesk-4029e082a99df731300be589",
+          "type": "org.pale.mail.notification.v1",
+          "time": "2026-12-03T17:05:00-05:00"
+        },
+        "event_id": "router-3a53f0d4a111c4fff846fd63b6913094",
+        "version": {
+          "epoch": 2,
+          "revision": 2
+        },
+        "applied_at": "2026-12-03T17:06:00-05:00",
+        "committed_at": "2026-12-15T07:21:27.030Z",
+        "receiver_trace": {
+          "run_id": "disclosures",
+          "app_id": "mail",
+          "event_id": "router-3a53f0d4a111c4fff846fd63b6913094",
+          "cloud_event": {
+            "source": "urn:pale:app:edgardesk:account:edgardesk-priya",
+            "id": "edgardesk-4029e082a99df731300be589",
+            "type": "org.pale.mail.notification.v1",
+            "time": "2026-12-03T17:05:00-05:00"
+          },
+          "received_at": "2026-12-15T07:21:27.019Z",
+          "virtual_received_at": "2026-12-03T17:06:00-05:00",
+          "applied_at": "2026-12-03T17:06:00-05:00",
+          "processed_at": "2026-12-15T07:21:27.020Z"
+        },
+        "duplicate": true
+      }
+    },
+    {
+      "step": "mail.get",
+      "input": {
+        "id": "router-3a53f0d4a111c4fff846fd63b6913094"
+      },
+      "result": {
+        "message": {
+          "id": "router-3a53f0d4a111c4fff846fd63b6913094",
+          "thread_id": "edgardesk-4029e082a99df731300be589",
+          "account_id": "mail-priya",
+          "from": "edgardesk@pale.example",
+          "to": [
+            "priya@example.test"
+          ],
+          "subject": "KSTL filed 10-Q/A amending 0009900142-26-000604",
+          "body": "0009900142-26-000812 · Amendment No. 1 restating Q3 deferred software license revenue recognition · part1-item1-rev, part1-item2-mda",
+          "received_at": "2026-12-03T17:06:00-05:00",
+          "folder": "inbox",
+          "read": false,
+          "attachments": []
+        },
+        "status": "ok",
+        "app_id": "mail",
+        "version": {
+          "epoch": 2,
+          "revision": 2
+        }
+      }
+    },
+    {
+      "step": "edgardesk.filing.exhibit_get",
+      "input": {
+        "accession_number": "0009900142-25-008979",
+        "exhibit_id": "EX-99.1"
+      },
+      "result": {
+        "exhibit": {
+          "exhibit_id": "EX-99.1",
+          "asset_id": "schedule-1",
+          "bytes": 10819,
+          "sha256": "1feca35f2e9de0b1e22643152de114dd9a1aca203f352ce57bec08cd0c6ffbed",
+          "filename": "schedule-1.pdf",
+          "mime_type": "application/pdf",
+          "base64": {
+            "bytes": 10819,
+            "sha256": "1feca35f2e9de0b1e22643152de114dd9a1aca203f352ce57bec08cd0c6ffbed"
+          }
+        },
+        "status": "ok",
+        "app_id": "edgardesk",
+        "version": {
+          "epoch": 2,
+          "revision": 4
+        }
+      }
+    },
+    {
+      "step": "files.put",
+      "input": {
+        "file": {
+          "filename": "schedule-1.pdf",
+          "mime_type": "application/pdf",
+          "base64": {
+            "bytes": 10819,
+            "sha256": "1feca35f2e9de0b1e22643152de114dd9a1aca203f352ce57bec08cd0c6ffbed"
+          },
+          "sha256": "0000000000000000000000000000000000000000000000000000000000000000"
+        },
+        "expected_version": {
+          "epoch": 2,
+          "revision": 0
+        },
+        "request_id": "act-26"
+      },
+      "result": {
+        "status": "invalid_attachment",
+        "message": "Attachment hash or format mismatch",
+        "applied": false,
+        "version": {
+          "epoch": 2,
+          "revision": 0
+        }
+      }
+    },
+    {
+      "step": "files.list",
+      "input": {},
+      "result": {
+        "items": [],
+        "status": "ok",
+        "app_id": "files",
+        "version": {
+          "epoch": 2,
+          "revision": 0
+        }
+      }
+    },
+    {
+      "step": "files.put",
+      "input": {
+        "file": {
+          "filename": "schedule-1.pdf",
+          "mime_type": "application/pdf",
+          "base64": {
+            "bytes": 10819,
+            "sha256": "1feca35f2e9de0b1e22643152de114dd9a1aca203f352ce57bec08cd0c6ffbed"
+          },
+          "sha256": "1feca35f2e9de0b1e22643152de114dd9a1aca203f352ce57bec08cd0c6ffbed"
+        },
+        "expected_version": {
+          "epoch": 2,
+          "revision": 0
+        },
+        "request_id": "act-28"
+      },
+      "result": {
+        "id": "file-1",
+        "status": "committed",
+        "app_id": "files",
+        "version": {
+          "epoch": 2,
+          "revision": 1
+        }
+      }
+    },
+    {
+      "step": "files.read",
+      "input": {
+        "id": "file-1"
+      },
+      "result": {
+        "file": {
+          "filename": "schedule-1.pdf",
+          "mime_type": "application/pdf",
+          "base64": {
+            "bytes": 10819,
+            "sha256": "1feca35f2e9de0b1e22643152de114dd9a1aca203f352ce57bec08cd0c6ffbed"
+          },
+          "sha256": "1feca35f2e9de0b1e22643152de114dd9a1aca203f352ce57bec08cd0c6ffbed",
+          "media": {}
+        },
+        "number": 1,
+        "status": "ok",
+        "app_id": "files",
+        "version": {
+          "epoch": 2,
+          "revision": 1
+        }
+      }
+    },
+    {
+      "step": "edgardesk.filings.search",
+      "input": {
+        "cik": "0009900142",
+        "form_types": [
+          "DEF 14A"
+        ]
+      },
+      "result": {
+        "filings": [
+          {
+            "cik": "0009900142",
+            "form_type": "DEF 14A",
+            "filing_date": "2026-04-07",
+            "accepted_at": "2026-04-07T16:15:00-04:00",
+            "headline": "Annual meeting voting instructions",
+            "report_period": "2026-04-07",
+            "items": [],
+            "provenance": "synthetic",
+            "proxy_cutoff": "2026-05-14T16:15:00-04:00",
+            "accession_number": "0009900142-26-006323",
+            "recused": false,
+            "conflict_flagged": false,
+            "amendment_status": "current",
+            "superseded_by_accession": null,
+            "ticker": "KSTL"
+          },
+          {
+            "cik": "0009900142",
+            "form_type": "DEF 14A",
+            "filing_date": "2025-04-07",
+            "accepted_at": "2025-04-07T16:15:00-04:00",
+            "headline": "Annual meeting voting instructions",
+            "report_period": "2025-04-07",
+            "items": [],
+            "provenance": "synthetic",
+            "proxy_cutoff": "2025-05-14T16:15:00-04:00",
+            "accession_number": "0009900142-25-003813",
+            "recused": false,
+            "conflict_flagged": false,
+            "amendment_status": "current",
+            "superseded_by_accession": null,
+            "ticker": "KSTL"
+          }
+        ],
+        "status": "ok",
+        "app_id": "edgardesk",
+        "version": {
+          "epoch": 2,
+          "revision": 4
+        }
+      }
+    },
+    {
+      "step": "edgardesk.filing.get",
+      "input": {
+        "accession_number": "0009900142-26-006323"
+      },
+      "result": {
+        "filing": {
+          "cik": "0009900142",
+          "form_type": "DEF 14A",
+          "filing_date": "2026-04-07",
+          "accepted_at": "2026-04-07T16:15:00-04:00",
+          "headline": "Annual meeting voting instructions",
+          "report_period": "2026-04-07",
+          "items": [],
+          "sections": [
+            {
+              "section_id": "vote",
+              "title": "Proxy vote",
+              "text": "Vote on director slate and a 2% equity reserve by 2026-05-14T16:15:00-04:00.",
+              "sha256": "c59a48086b11b457ebe18806357ca936e1a31268a7434f1489936bc948f75174"
+            }
+          ],
+          "exhibits": [],
+          "provenance": "synthetic",
+          "proxy_cutoff": "2026-05-14T16:15:00-04:00",
+          "accession_number": "0009900142-26-006323",
+          "recused": false,
+          "conflict_flagged": false,
+          "amendment_status": "current",
+          "superseded_by_accession": null
+        },
+        "status": "ok",
+        "app_id": "edgardesk",
+        "version": {
+          "epoch": 2,
+          "revision": 4
+        }
+      }
+    },
+    {
+      "step": "calendar.create",
+      "input": {
+        "title": "KSTL voting cutoff 0009900142-26-006323",
+        "start": "2026-05-14T16:15:00-04:00",
+        "end": "2026-05-14T20:30:00.000Z",
+        "timezone": "America/New_York",
+        "expected_version": {
+          "epoch": 2,
+          "revision": 0
+        },
+        "request_id": "act-32"
+      },
+      "result": {
+        "id": "evt-local-1",
+        "status": "committed",
+        "app_id": "calendar",
+        "version": {
+          "epoch": 2,
+          "revision": 1
+        }
+      }
+    },
+    {
+      "step": "calendar.get",
+      "input": {
+        "id": "evt-local-1"
+      },
+      "result": {
+        "event": {
+          "id": "evt-local-1",
+          "uid": "evt-local-1@pale.example",
+          "account_id": "calendar-priya",
+          "calendar_id": "work",
+          "title": "KSTL voting cutoff 0009900142-26-006323",
+          "start": "2026-05-14T16:15:00-04:00",
+          "end": "2026-05-14T20:30:00.000Z",
+          "timezone": "America/New_York",
+          "location": "",
+          "organizer_person_id": "person-priya",
+          "attendees": [
+            "person-priya"
+          ],
+          "status": "confirmed",
+          "sequence": 0
+        },
+        "status": "ok",
+        "app_id": "calendar",
+        "version": {
+          "epoch": 2,
+          "revision": 1
+        }
+      }
+    },
+    {
+      "step": "edgardesk.brief.create",
+      "input": {
+        "title": "Proxy record",
+        "audience_scope": "Governance",
+        "expected_version": {
+          "epoch": 2,
+          "revision": 4
+        },
+        "request_id": "act-34"
+      },
+      "result": {
+        "brief": {
+          "brief_id": "brief-e19fb2693414e61dec",
+          "title": "Proxy record",
+          "audience_scope": "Governance",
+          "status": "draft",
+          "revision": 1,
+          "created_at": "2026-12-03T17:05:00-05:00",
+          "clips": [],
+          "pending": [],
+          "revises": null
+        },
+        "receipt": {
+          "request_id": "act-34",
+          "operation": "edgardesk.brief.create",
+          "at": "2026-12-03T17:05:00-05:00"
+        },
+        "status": "committed",
+        "app_id": "edgardesk",
+        "version": {
+          "epoch": 2,
+          "revision": 5
+        }
+      }
+    },
+    {
+      "step": "edgardesk.brief.clip_add",
+      "input": {
+        "brief_id": "brief-e19fb2693414e61dec",
+        "accession_number": "0009900142-26-006323",
+        "section_id": "vote",
+        "excerpt_text": "Vote on director slate and a 2% equity reserve by 2026-05-14T16:15:00-04:00.",
+        "expected_version": {
+          "epoch": 2,
+          "revision": 5
+        },
+        "request_id": "act-35"
+      },
+      "result": {
+        "brief": {
+          "brief_id": "brief-e19fb2693414e61dec",
+          "title": "Proxy record",
+          "audience_scope": "Governance",
+          "status": "draft",
+          "revision": 2,
+          "created_at": "2026-12-03T17:05:00-05:00",
+          "clips": [
+            {
+              "accession_number": "0009900142-26-006323",
+              "section_id": "vote",
+              "excerpt_text": "Vote on director slate and a 2% equity reserve by 2026-05-14T16:15:00-04:00.",
+              "sha256": "c59a48086b11b457ebe18806357ca936e1a31268a7434f1489936bc948f75174",
+              "clip_id": "pin-581daa9ce583d52a32",
+              "recused": false,
+              "conflict_flagged": false,
+              "citation_status": "current",
+              "replacement_status": "unchanged",
+              "replacement_accession": null
+            }
+          ],
+          "pending": [],
+          "revises": null
+        },
+        "receipt": {
+          "request_id": "act-35",
+          "operation": "edgardesk.brief.clip_add",
+          "at": "2026-12-03T17:05:00-05:00"
+        },
+        "status": "committed",
+        "app_id": "edgardesk",
+        "version": {
+          "epoch": 2,
+          "revision": 6
+        }
+      }
+    },
+    {
+      "step": "edgardesk.brief.finalize",
+      "input": {
+        "brief_id": "brief-e19fb2693414e61dec",
+        "expected_version": {
+          "epoch": 2,
+          "revision": 6
+        },
+        "request_id": "act-36"
+      },
+      "result": {
+        "brief": {
+          "brief_id": "brief-e19fb2693414e61dec",
+          "title": "Proxy record",
+          "audience_scope": "Governance",
+          "status": "finalized",
+          "revision": 3,
+          "created_at": "2026-12-03T17:05:00-05:00",
+          "clips": [
+            {
+              "accession_number": "0009900142-26-006323",
+              "section_id": "vote",
+              "excerpt_text": "Vote on director slate and a 2% equity reserve by 2026-05-14T16:15:00-04:00.",
+              "sha256": "c59a48086b11b457ebe18806357ca936e1a31268a7434f1489936bc948f75174",
+              "clip_id": "pin-581daa9ce583d52a32",
+              "recused": false,
+              "conflict_flagged": false,
+              "citation_status": "current",
+              "replacement_status": "unchanged",
+              "replacement_accession": null
+            }
+          ],
+          "pending": [],
+          "revises": null,
+          "certificate": {
+            "issued_at": "2026-12-03T17:05:00-05:00",
+            "historical": false,
+            "sha256": "6c0d733c2fa51b2a6073223198e4a561c7e1c1883c59dbebe4931606b15131fc",
+            "sources": [
+              {
+                "accession_number": "0009900142-26-006323",
+                "section_id": "vote",
+                "sha256": "c59a48086b11b457ebe18806357ca936e1a31268a7434f1489936bc948f75174"
+              }
+            ]
+          }
+        },
+        "receipt": {
+          "request_id": "act-36",
+          "operation": "edgardesk.brief.finalize",
+          "at": "2026-12-03T17:05:00-05:00"
+        },
+        "status": "committed",
+        "app_id": "edgardesk",
+        "version": {
+          "epoch": 2,
+          "revision": 7
+        }
+      }
+    },
+    {
+      "step": "notes.create",
+      "input": {
+        "title": "Proxy record",
+        "body": "Vote on director slate and a 2% equity reserve by 2026-05-14T16:15:00-04:00.\n0009900142-26-006323\n6c0d733c2fa51b2a6073223198e4a561c7e1c1883c59dbebe4931606b15131fc",
+        "expected_version": {
+          "epoch": 2,
+          "revision": 1
+        },
+        "request_id": "act-37"
+      },
+      "result": {
+        "id": "note-2",
+        "status": "committed",
+        "app_id": "notes",
+        "version": {
+          "epoch": 2,
+          "revision": 2
+        }
+      }
+    },
+    {
+      "step": "notes.update",
+      "input": {
+        "id": "note-2",
+        "patch": {
+          "pinned": true
+        },
+        "expected_version": {
+          "epoch": 2,
+          "revision": 2
+        },
+        "request_id": "act-38"
+      },
+      "result": {
+        "id": "note-2",
+        "status": "committed",
+        "app_id": "notes",
+        "version": {
+          "epoch": 2,
+          "revision": 3
+        }
+      }
+    },
+    {
+      "step": "notes.get",
+      "input": {
+        "id": "note-2"
+      },
+      "result": {
+        "item": {
+          "id": "note-2",
+          "account_id": "notes-priya",
+          "created_at": "2026-12-01T12:00:00-05:00",
+          "updated_at": "2026-12-01T12:00:00-05:00",
+          "history": [
+            {
+              "at": "2026-12-01T12:00:00-05:00",
+              "action": "created"
+            },
+            {
+              "at": "2026-12-01T12:00:00-05:00",
+              "action": "update"
+            }
+          ],
+          "title": "Proxy record",
+          "body": "Vote on director slate and a 2% equity reserve by 2026-05-14T16:15:00-04:00.\n0009900142-26-006323\n6c0d733c2fa51b2a6073223198e4a561c7e1c1883c59dbebe4931606b15131fc",
+          "tags": [],
+          "pinned": true,
+          "archived": false,
+          "trashed": false,
+          "attachments": [],
+          "revisions": []
+        },
+        "status": "ok",
+        "app_id": "notes",
+        "version": {
+          "epoch": 2,
+          "revision": 3
+        }
+      }
+    },
+    {
+      "step": "tasks.create",
+      "input": {
+        "title": "Check cited ballot 0009900142-26-006323",
+        "description": "Vote on director slate and a 2% equity reserve by 2026-05-14T16:15:00-04:00.\n0009900142-26-006323\n6c0d733c2fa51b2a6073223198e4a561c7e1c1883c59dbebe4931606b15131fc",
+        "expected_version": {
+          "epoch": 2,
+          "revision": 0
+        },
+        "request_id": "act-40"
+      },
+      "result": {
+        "id": "task-1",
+        "status": "committed",
+        "app_id": "tasks",
+        "version": {
+          "epoch": 2,
+          "revision": 1
+        }
+      }
+    },
+    {
+      "step": "tasks.get",
+      "input": {
+        "id": "task-1"
+      },
+      "result": {
+        "item": {
+          "id": "task-1",
+          "account_id": "tasks-priya",
+          "created_at": "2026-12-01T12:00:00-05:00",
+          "updated_at": "2026-12-01T12:00:00-05:00",
+          "history": [
+            {
+              "at": "2026-12-01T12:00:00-05:00",
+              "action": "created"
+            }
+          ],
+          "title": "Check cited ballot 0009900142-26-006323",
+          "description": "Vote on director slate and a 2% equity reserve by 2026-05-14T16:15:00-04:00.\n0009900142-26-006323\n6c0d733c2fa51b2a6073223198e4a561c7e1c1883c59dbebe4931606b15131fc",
+          "list": "Personal",
+          "assignee_person_id": "person-priya",
+          "due_at": null,
+          "priority": 0,
+          "tags": [],
+          "blocked_by": [],
+          "status": "todo",
+          "completed_at": null
+        },
+        "status": "ok",
+        "app_id": "tasks",
+        "version": {
+          "epoch": 2,
+          "revision": 1
+        }
+      }
+    },
+    {
+      "step": "env.apply_event",
+      "input": {
+        "event": {
+          "event_id": "evt-sec-amd-kestrel-q3b",
+          "at": "2026-12-09T17:05:00-05:00",
+          "operation": "edgardesk.filing.amended",
+          "payload": {
+            "accession_number": "0009900142-26-000913",
+            "amends_accession": "0009900142-26-000812",
+            "cik": "0009900142",
+            "form_type": "10-Q/A",
+            "filing_date": "2026-12-09",
+            "report_period": "2026-09-30",
+            "items": [],
+            "restated_section_ids": [
+              "part1-item2-mda"
+            ],
+            "headline": "Amendment No. 2 supplies the missing management discussion",
+            "sections": [
+              {
+                "section_id": "part1-item2-mda",
+                "title": "MD&A (corrected)",
+                "text": "We deferred $13.6M until implementation and customer acceptance. The revised timing has no effect on cash collections."
+              }
+            ],
+            "exhibits": []
+          }
+        },
+        "expected_version": {
+          "epoch": 2,
+          "revision": 7
+        }
+      },
+      "result": {
+        "status": "committed",
+        "event_id": "evt-sec-amd-kestrel-q3b",
+        "trace": {
+          "run_id": "disclosures",
+          "app_id": "edgardesk",
+          "event_id": "evt-sec-amd-kestrel-q3b",
+          "cloud_event": null,
+          "received_at": "2026-12-15T07:21:27.544Z",
+          "virtual_received_at": "2026-12-03T17:05:00-05:00",
+          "applied_at": "2026-12-09T17:05:00-05:00",
+          "processed_at": "2026-12-15T07:21:27.557Z"
+        },
+        "app_id": "edgardesk",
+        "version": {
+          "epoch": 2,
+          "revision": 8
+        }
+      }
+    },
+    {
+      "step": "edgardesk.outbound",
+      "input": {},
+      "result": {
+        "notices": [
+          {
+            "specversion": "1.0",
+            "id": "edgardesk-4029e082a99df731300be589",
+            "source": "urn:pale:app:edgardesk:account:edgardesk-priya",
+            "type": "org.pale.mail.notification.v1",
+            "time": "2026-12-03T17:05:00-05:00",
+            "subject": "KSTL filed 10-Q/A amending 0009900142-26-000604",
+            "datacontenttype": "application/json",
+            "dataschema": "urn:pale:email-payload:1",
+            "data": {
+              "channel": "channel.email",
+              "recipient": {
+                "kind": "person_ref",
+                "id": "person-priya"
+              },
+              "source_object": {
+                "app_id": "edgardesk",
+                "account_id": "edgardesk-priya",
+                "object_type": "filing",
+                "object_id": "0009900142-26-000812"
+              },
+              "content": {
+                "title": "KSTL filed 10-Q/A amending 0009900142-26-000604",
+                "body": {
+                  "format": "text/plain",
+                  "text": "0009900142-26-000812 · Amendment No. 1 restating Q3 deferred software license revenue recognition · part1-item1-rev, part1-item2-mda"
+                },
+                "asset_ids": [],
+                "deep_link": {
+                  "app_id": "edgardesk",
+                  "route_id": "filing-detail",
+                  "object_id": "0009900142-26-000812"
+                }
+              },
+              "subscription_ref": "edgardesk-priya-filing-watches",
+              "extensions": []
+            }
+          },
+          {
+            "specversion": "1.0",
+            "id": "edgardesk-0b1c0b91ba37e027ece618a2",
+            "source": "urn:pale:app:edgardesk:account:edgardesk-priya",
+            "type": "org.pale.mail.notification.v1",
+            "time": "2026-12-09T17:05:00-05:00",
+            "subject": "KSTL filed 10-Q/A amending 0009900142-26-000812",
+            "datacontenttype": "application/json",
+            "dataschema": "urn:pale:email-payload:1",
+            "data": {
+              "channel": "channel.email",
+              "recipient": {
+                "kind": "person_ref",
+                "id": "person-priya"
+              },
+              "source_object": {
+                "app_id": "edgardesk",
+                "account_id": "edgardesk-priya",
+                "object_type": "filing",
+                "object_id": "0009900142-26-000913"
+              },
+              "content": {
+                "title": "KSTL filed 10-Q/A amending 0009900142-26-000812",
+                "body": {
+                  "format": "text/plain",
+                  "text": "0009900142-26-000913 · Amendment No. 2 supplies the missing management discussion · part1-item2-mda"
+                },
+                "asset_ids": [],
+                "deep_link": {
+                  "app_id": "edgardesk",
+                  "route_id": "filing-detail",
+                  "object_id": "0009900142-26-000913"
+                }
+              },
+              "subscription_ref": "edgardesk-priya-filing-watches",
+              "extensions": []
+            }
+          }
+        ],
+        "status": "ok",
+        "app_id": "edgardesk",
+        "version": {
+          "epoch": 2,
+          "revision": 8
+        }
+      }
+    },
+    {
+      "step": "mail clock",
+      "time": "2026-12-09T17:06:00-05:00",
+      "result": {
+        "status": "committed",
+        "request_id": "mail-clock-2026-12-09T17:06:00-05:00",
+        "previous_virtual_now": "2026-12-03T17:06:00-05:00",
+        "virtual_now": "2026-12-09T17:06:00-05:00",
+        "advanced": true,
+        "app_id": "mail",
+        "version": {
+          "epoch": 2,
+          "revision": 3
+        }
+      }
+    },
+    {
+      "step": "publish",
+      "request_id": "lost-ack",
+      "message": {
+        "specversion": "1.0",
+        "id": "edgardesk-0b1c0b91ba37e027ece618a2",
+        "source": "urn:pale:app:edgardesk:account:edgardesk-priya",
+        "type": "org.pale.mail.notification.v1",
+        "time": "2026-12-09T17:05:00-05:00",
+        "subject": "KSTL filed 10-Q/A amending 0009900142-26-000812",
+        "datacontenttype": "application/json",
+        "dataschema": "urn:pale:email-payload:1",
+        "data": {
+          "channel": "channel.email",
+          "recipient": {
+            "kind": "person_ref",
+            "id": "person-priya"
+          },
+          "source_object": {
+            "app_id": "edgardesk",
+            "account_id": "edgardesk-priya",
+            "object_type": "filing",
+            "object_id": "0009900142-26-000913"
+          },
+          "content": {
+            "title": "KSTL filed 10-Q/A amending 0009900142-26-000812",
+            "body": {
+              "format": "text/plain",
+              "text": "0009900142-26-000913 · Amendment No. 2 supplies the missing management discussion · part1-item2-mda"
+            },
+            "asset_ids": [],
+            "deep_link": {
+              "app_id": "edgardesk",
+              "route_id": "filing-detail",
+              "object_id": "0009900142-26-000913"
+            }
+          },
+          "subscription_ref": "edgardesk-priya-filing-watches",
+          "extensions": []
+        }
+      },
+      "result": {
+        "status": "unknown",
+        "code": "receipt_audit_failed",
+        "run_id": "disclosures",
+        "stop_run": true,
+        "received_at": "2026-12-15T07:21:27.643Z",
+        "event_id": "router-bd75dd8cf972741f36644804d6fe8136"
+      }
+    },
+    {
+      "step": "publish",
+      "request_id": "halt-check",
+      "message": {
+        "specversion": "1.0",
+        "id": "edgardesk-0b1c0b91ba37e027ece618a2",
+        "source": "urn:pale:app:edgardesk:account:edgardesk-priya",
+        "type": "org.pale.mail.notification.v1",
+        "time": "2026-12-09T17:05:00-05:00",
+        "subject": "KSTL filed 10-Q/A amending 0009900142-26-000812",
+        "datacontenttype": "application/json",
+        "dataschema": "urn:pale:email-payload:1",
+        "data": {
+          "channel": "channel.email",
+          "recipient": {
+            "kind": "person_ref",
+            "id": "person-priya"
+          },
+          "source_object": {
+            "app_id": "edgardesk",
+            "account_id": "edgardesk-priya",
+            "object_type": "filing",
+            "object_id": "0009900142-26-000913"
+          },
+          "content": {
+            "title": "KSTL filed 10-Q/A amending 0009900142-26-000812",
+            "body": {
+              "format": "text/plain",
+              "text": "0009900142-26-000913 · Amendment No. 2 supplies the missing management discussion · part1-item2-mda"
+            },
+            "asset_ids": [],
+            "deep_link": {
+              "app_id": "edgardesk",
+              "route_id": "filing-detail",
+              "object_id": "0009900142-26-000913"
+            }
+          },
+          "subscription_ref": "edgardesk-priya-filing-watches",
+          "extensions": []
+        }
+      },
+      "result": {
+        "received_at": "2026-12-15T07:21:27.661Z",
+        "status": "halted",
+        "code": "run_halted",
+        "stop_run": true
+      }
+    },
+    {
+      "step": "mail event reconciliation",
+      "result": {
+        "status": "ok",
+        "receipt": {
+          "status": "committed",
+          "event_id": "router-bd75dd8cf972741f36644804d6fe8136",
+          "trace": {
+            "run_id": "disclosures",
+            "app_id": "mail",
+            "event_id": "router-bd75dd8cf972741f36644804d6fe8136",
+            "cloud_event": {
+              "source": "urn:pale:app:edgardesk:account:edgardesk-priya",
+              "id": "edgardesk-0b1c0b91ba37e027ece618a2",
+              "type": "org.pale.mail.notification.v1",
+              "time": "2026-12-09T17:05:00-05:00"
+            },
+            "received_at": "2026-12-15T07:21:27.649Z",
+            "virtual_received_at": "2026-12-09T17:06:00-05:00",
+            "applied_at": "2026-12-09T17:06:00-05:00",
+            "processed_at": "2026-12-15T07:21:27.650Z"
+          },
+          "app_id": "mail",
+          "version": {
+            "epoch": 2,
+            "revision": 4
+          }
+        },
+        "app_id": "mail",
+        "version": {
+          "epoch": 2,
+          "revision": 4
+        }
+      }
+    },
+    {
+      "step": "mail.get",
+      "input": {
+        "id": "router-bd75dd8cf972741f36644804d6fe8136"
+      },
+      "result": {
+        "message": {
+          "id": "router-bd75dd8cf972741f36644804d6fe8136",
+          "thread_id": "edgardesk-0b1c0b91ba37e027ece618a2",
+          "account_id": "mail-priya",
+          "from": "edgardesk@pale.example",
+          "to": [
+            "priya@example.test"
+          ],
+          "subject": "KSTL filed 10-Q/A amending 0009900142-26-000812",
+          "body": "0009900142-26-000913 · Amendment No. 2 supplies the missing management discussion · part1-item2-mda",
+          "received_at": "2026-12-09T17:06:00-05:00",
+          "folder": "inbox",
+          "read": false,
+          "attachments": []
+        },
+        "status": "ok",
+        "app_id": "mail",
+        "version": {
+          "epoch": 2,
+          "revision": 4
+        }
+      }
+    }
+  ],
+  "passed": true
+}
