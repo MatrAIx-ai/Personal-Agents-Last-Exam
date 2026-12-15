@@ -1,6 +1,6 @@
 {
   "revision_2026_12_14": {
-    "recorded_at": "2026-12-14T18:27:36Z",
+    "recorded_at": "2026-12-15T21:42:49Z",
     "answers": {
       "implementation_review": "https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/253#issuecomment-7550431009 (2026-12-09, at 2423c8f)",
       "sources_answer": "https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/253#issuecomment-7646982520 (2026-12-12)",
@@ -9,11 +9,26 @@
     "previous_submission": {
       "head": "2423c8f237bd191da8537645fd17d9d909bc7c4a"
     },
-    "app_package_commit": "41e35c24626ab43fe6243d62c728b674c79170ee",
-    "app_package_sha256": "fcbd3313c78156bdd8b5711cee1b720fbf17ff63a3ef214df274b5c33d64ce0e",
-    "app_package_git_tree": "7724fc90cea35e6cf07fafed23efd7a873c08736",
-    "app_package_bytes": 45171571,
-    "app_package_files": 1779,
+    "first_package_of_revision": {
+      "commit": "41e35c24626ab43fe6243d62c728b674c79170ee",
+      "sha256": "fcbd3313c78156bdd8b5711cee1b720fbf17ff63a3ef214df274b5c33d64ce0e",
+      "git_tree": "7724fc90cea35e6cf07fafed23efd7a873c08736",
+      "bytes": 45171571,
+      "files": 1779,
+      "note": "The same revision before the audit fixes of 2026-12-15; its documents were in b1382bc8.",
+      "figures_corrected": {
+        "check_pictures_printed": "1612 pictures (1614 was the folder's file count, with index.json and credits.json)",
+        "videos_of_exactly_120_s_in_ines_seed": 27,
+        "videos_with_peertube_chapter_lists": 121,
+        "channel_pictures": "21 named Commons photographs (20 that fit a channel, and Fennel Ridge Skywatch's) and 6 Wikidata photographs, 27 in all",
+        "videos_showing_a_picked_frame": 461
+      }
+    },
+    "app_package_commit": "0a2a8ad3e2ab75a4b34735bcbba4cfc76265c79b",
+    "app_package_sha256": "ccdcd25c5c24d68999fb2f0718e880d8dedcd898764843de554793fd0d95c2f6",
+    "app_package_git_tree": "2a6a7744148f838b99537e86be2c7bc878abd368",
+    "app_package_bytes": 45075003,
+    "app_package_files": 1775,
     "package_hash_agrees_in": [
       "public-runtime.node22.json",
       "mcp-walkthrough.node22.json",
@@ -23,10 +38,10 @@
     "tested_node": "v22.23.5",
     "also_in_this_revision": [
       "Video search matches whole words of a video's own title and description only (never its topics); a hyphenated term is one phrase; title matches first. videos.search gains an optional offset; the search page and Search as Tali read to the last match.",
-      "Content levels by a stated rule on titles (13+ for sex, drugs, alcohol, tobacco, swearing, a terror attack, killing, weapons, war, blood or horror; at least 9+ for death, a memorial or remembrance, a tragedy or accident, disease, disasters or frightening things; one video 9+ by name for a description that lists people who died), each raised video looked at; a business test with its own word lists.",
+      "Content levels by a stated rule (13+ for sex, drugs, alcohol, tobacco, swearing, a terror attack, killing, weapons, a kamikaze, war, blood, horror or ghouls, and for a title naming a death, a memorial or remembrance, a tragedy, an accident or a disaster; 13+ also for a video centred on an accident or a death with no word for it, each with its reason; a scientific or data visualisation keeps its level; at least 9+ for disease, frightening things or a dead or dying star), each raised video looked at; a business test with its own word lists and the same criterion.",
       "Every video picture screened for title, logo and warning cards (dev/screen-frames.py) and looked at: frames at 20%, 40% or 60% in place of text-heavy pictures (dev/dataset/frame-picks.json), and the videos whose every frame is a card left out with the reason.",
-      "Every channel picture a photograph with no face, logo or readable text: 20 named Commons photographs and 6 Wikidata photographs.",
-      "The transcripts' licence named in apps/kitewatch/data/CREDITS.md: CC BY-SA 4.0, as Wikimedia Commons states for all its text, with who last revised each TimedText page. Counted by the video's real channel, 205 of the 216 transcripts are on NASA videos (200 of them on videos OptimusPrimeBot uploaded with NASA's published caption files) and 11 on the Wikimedia Foundation's.",
+      "Every channel picture a photograph with no face, logo or readable text: 21 named Commons photographs (20 that fit a channel, and Fennel Ridge Skywatch's) and 6 Wikidata photographs, 27 in all.",
+      "The transcripts' licence named in apps/kitewatch/data/CREDITS.md: CC BY-SA 4.0, as Wikimedia Commons states for all its text, with who last revised each TimedText page. Counted by the video's real channel, 206 of the 217 transcripts are on NASA videos (201 of them on videos OptimusPrimeBot uploaded with NASA's published caption files) and 11 on the Wikimedia Foundation's.",
       "Every page load's first read, GET /api/tools, is asked again with the lost-read backoff when the Host answers 400 \"Tool discovery failed\" under Core's lock; when every try fails the page says Kitewatch is busy, in the page with Retry or as a message over the page it keeps. Browser S2 injects it.",
       "Retry budget: reads and the tool discovery are asked again four times with exponential backoff plus jitter (about 0.4, 0.9, 1.8 and 3.5 s, each up to a quarter longer); writes are resent once with the same request ID; one failed background check is kept quiet; when the budget runs out the page says Kitewatch is busy and never shows the Host's or Core's words. Browser S2 plants four lock 403s then success, a 403/400 mix, and one failed check."
     ],
@@ -49,31 +64,36 @@
       "dataset_demo": {
         "checks": 72,
         "load_request_bytes": {
-          "ines": 1854621,
-          "joss": 1760989,
-          "ines_2026_slice": 1354090
+          "ines": 1856823,
+          "joss": 1764669,
+          "ines_2026_slice": 1367468
         },
         "passed": true
       },
       "browser": {
-        "checks": 198,
-        "steps": 179,
+        "checks": 202,
+        "steps": 180,
         "sequences": 29,
-        "browser": "Google Chrome 158.0.8127.108",
-        "playwright": "1.56.1",
+        "browser": "Google Chrome 159.0.8154.59",
+        "playwright": "1.65.1",
         "passed": true,
-        "started_at": "2026-12-14T18:00:24.748Z",
-        "finished_at": "2026-12-14T18:16:09.439Z"
+        "started_at": "2026-12-15T21:21:38.293Z",
+        "finished_at": "2026-12-15T21:37:00.895Z",
+        "expected_failures": 26,
+        "page_states_scanned": 180,
+        "scan_hits": 0
       },
       "extra_states": {
         "steps": 4,
         "passed": true,
-        "browser": "Google Chrome 158.0.8127.108"
+        "browser": "Google Chrome 158.0.8127.108",
+        "not_run_again_describes": "41e35c2"
       },
       "chrome_sweep": {
         "routes": 16,
         "passed": true,
-        "browser": "Google Chrome 158.0.8127.108"
+        "browser": "Google Chrome 158.0.8127.108",
+        "not_run_again_describes": "41e35c2"
       },
       "layout": {
         "desktop_average": 0.75,
@@ -85,37 +105,38 @@
         "phone_average": 0.86,
         "phone_pairs": 9,
         "kitewatch_facts_remeasured_on_package": {
-          "desktop": "identical",
-          "phone": "identical"
-        }
+          "desktop": "channel pair measured again (its data changed); every other page reads the same data as on 41e35c2, where its facts were measured again",
+          "phone": "channel pair measured again; every other page reads the same data as on 41e35c2"
+        },
+        "desktop_channel_pair": 0.82
       },
       "pictures": {
-        "files": 1612,
-        "videos_with_own_picture": 1531,
-        "videos": 1541,
-        "picked_frames": 461,
-        "videos_left_out_as_cards": 28,
+        "files": 1608,
+        "videos_with_own_picture": 1527,
+        "videos": 1537,
+        "picked_frames": 462,
+        "videos_left_out_as_cards": 42,
         "channels": 27,
         "people": 54,
-        "folder_files": 1614,
-        "folder_bytes": 29370547
+        "folder_files": 1610,
+        "folder_bytes": 29273976
       },
       "evaluation_dataset": {
         "ines": {
-          "sha256": "3fb9eaaeeea702892a686b5c5bd85ef9c684c542ad9acc531889f935dac1171f",
-          "bytes": 1852900,
-          "compact_bytes": 1840907,
-          "records": 2604,
-          "real_or_mixed_share_all": 0.601,
-          "real_or_mixed_share_dated": 0.599,
+          "sha256": "e3ecce8d828aa805155026ef147c3f5395b3eb57dfbec5efd7cdab0841214df4",
+          "bytes": 1855083,
+          "compact_bytes": 1843110,
+          "records": 2592,
+          "real_or_mixed_share_all": 0.603,
+          "real_or_mixed_share_dated": 0.6,
           "months_real_leads": 24,
           "distinct_dates": 631
         },
         "joss": {
-          "sha256": "5d164b12c6e6de1063aaa9e5cdcefe4cc6266ed08122659db00beb1abf629227",
-          "bytes": 1757806,
-          "compact_bytes": 1747341,
-          "records": 2076,
+          "sha256": "c1d2d90785b3037c3e8129607273740ddc947d74ce25084779b89832c995209c",
+          "bytes": 1761467,
+          "compact_bytes": 1751022,
+          "records": 2072,
           "real_or_mixed_share_all": 0.754,
           "real_or_mixed_share_dated": 0.752,
           "months_real_leads": 24,
@@ -130,12 +151,12 @@
         "mcp_clients": 2,
         "mcp_reads": [
           {
-            "ok": 830,
+            "ok": 837,
             "locked": 0,
             "other": 0
           },
           {
-            "ok": 850,
+            "ok": 833,
             "locked": 0,
             "other": 0
           }
@@ -151,8 +172,10 @@
           },
           "page_400_403": 2,
           "reached_screen": 0,
-          "passed": true
-        }
+          "passed": true,
+          "not_run_again_describes": "41e35c2"
+        },
+        "browser": "Google Chrome 159.0.8154.59"
       }
     },
     "not_regenerated": [
@@ -161,7 +184,19 @@
       "dataset-demo.node18.json",
       "reference-suite.node18.json",
       "reference-suite.node22.json",
-      "base-runtime.json"
+      "base-runtime.json",
+      "evidence/extra-states.json",
+      "evidence/chrome-sweep.json",
+      "evidence/dialog-references.json",
+      "evidence/load-check-4-clients.json"
+    ],
+    "audit_fixes_2026_12_15": [
+      "Wrong figures in the documents of 41e35c2 corrected (see first_package_of_revision.figures_corrected); the layout README names no unpushed commit.",
+      "Content levels: 13 titles in the seeds moved to 13+ (British Airways Flight 5390, the four Ghoul Productions shorts, Robert Todd Lincoln, 1593 Transported Soldier Legend, Oddly Specific Wikipedia Articles, NASA's three Days of Remembrance, Death's Branding, Kamikaze GT); scientific and data visualisations of storms, floods and fires keep their level; the business test states the criterion and fails on the data of 41e35c2.",
+      "Thumbnails: Artemis II Rollout and How Atoms Are Defying Gravity show their 40% frames, Building toward a Moon Base and Celebrate Women 2026 their 20% frames; Revised Main Title Sequence is left out (character cards in every frame tried).",
+      "The surplus trim, changed by the new levels, brought in 13 Kate Making Waves videos whose own thumbnail is a designed title card and of which no clean frame was taken for this build; each was left out and replaced, in seven rounds, until none failed. Real or mixed records lead in every month of both seeds.",
+      "The page says the Host's two refusals in its own words (\"Your session expired. Reload the page.\" with Reload page; \"This action isn't available.\") and asks neither again; GET /api/tools is asked again after a dropped connection. Browser S2 checks them.",
+      "Layout: the Jet Propulsion Laboratory's channel pair measured again (desktop 0.82, was 0.83; phone 0.72); averages desktop 0.75, phone 0.86."
     ]
   },
   "historical_note": "Every key after revision_2026_12_14 describes package 13490c6 (2026-12-03) and its invented catalogue; it is kept as recorded then.",
