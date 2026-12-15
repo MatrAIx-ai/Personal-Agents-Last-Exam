@@ -4,7 +4,7 @@ What a reviewer needs to compare the page with the original and to follow each w
 
 - **Implemented screenshots:** `screens/*.png`, written by `node apps/lanternbox/tests/web.browser.cjs --evidence` during the same run that makes the browser checks. `screens/index.json` lists each file with the App revision it was taken at.
 - **Build:** the implementation commit named in the PR's `/submit-implementation` comment, run on `main` at `ee1be4b` (runtime 1.6.0).
-- **Browser and viewport:** Chromium 158, 1280 × 900 (390 × 800 for the narrow one). `w4-01` shows the whole page; the others show the first screen.
+- **Browser and viewport:** Chromium 158, 1280 × 900 (390 × 800 and 390 × 844 for the two narrow ones). `w4-01` shows the whole page; the others show the first screen.
 - **Account:** `lanternbox-okoro`, the synthetic account of `fixtures/minimal.json`, starting at the fixture clock (18 November 2026, 12:00 PM New York time). Every person and every viewing in the screenshots is invented; the films, their pictures and their credits are real (see `data/` and the Credits page).
 - **Readback:** after every write the test reads the stored record through a separate Infra MCP connection (`env.snapshot`); the check named in each step below is that readback.
 
@@ -55,7 +55,8 @@ Each step: where it starts → the control → what the form or page confirms �
 | 4 | the same title | Viewing as → Dele | "Next up: Season 2, episode 4 · A Lecture on Camouflage" | "As Dele, the same series is next up at season 2, episode 4" (0) | `w1-04-series-as-dele.png` |
 | 5 | Home | Viewing as → Timi (kids) | 19 titles, none above 7+ | "As the kids profile the catalog leaves out everything above 7+" (4) | `w1-05-kids-catalog.png` |
 | 6 | Infra applies `examples/scenario.json` (a new episode) | Notifications | the notice, newest first, with its label | "The event's notification appears after a refresh" (16) | `w1-06-notifications.png` |
-| 7 | Plan and billing | resize to 390 px | nothing overflows | "At 390 px nothing overflows sideways" (19) | `w1-07-narrow.png` |
+| 7 | Plan and billing | resize to 390 px | nothing overflows | "At 390 px nothing overflows sideways" (21) | `w1-07-narrow.png` |
+| 7a | a title page | resize to 390 px | the billboard text and its tags stay inside the page | "At 390 px the billboard text and its tags stay inside the page" (19) | `w1-10-title-narrow.png` |
 | 8 | a run under the read-only policy | open the page | no write button anywhere | "Under the read-only profile the page offers no write button" (0) | `w1-08-read-only.png` |
 
 ### W2 Lists, progress and history, per profile
@@ -78,31 +79,34 @@ Each step: where it starts → the control → what the form or page confirms �
 
 | Step | Start | Control | Confirmation | Result (browser check, revision) | Screenshot |
 | :--- | :--- | :--- | :--- | :--- | :--- |
-| 1, refused | Profiles (4 of 4) | New profile → Ola, Kids → Create | the form stays open and says how many profiles the plan allows | "A fifth profile on a four-profile plan is refused in the form" (4) | `w3-01-refused-fifth-profile.png` |
-| 2, confirmation | Auntie Bisi | Delete profile | "This removes 31 viewings, 9 progress rows and 4 list entries. It cannot be undone." | "The delete form says what it will remove" (4) | `w3-02-delete-profile-confirm.png` |
+| 1, not possible | Profiles (4 of 4) | New profile | the button is disabled, and beside it: "New profile is not possible now: the Standard plan allows 4 profiles. Delete one, or move to a plan with more." | "With four of four profiles New profile cannot be pressed, and the page says why beside it" (4) | `w3-01-refused-fifth-profile.png` |
+| 2, confirmation | Auntie Bisi | Delete profile | "This removes 31 viewings, 9 titles in progress and 4 titles in My List. It cannot be undone." | "The delete form says what it will remove" (4) | `w3-02-delete-profile-confirm.png` |
 | 3 | the form | Delete profile | — | "Delete profile removes the profile with its rows and records the counts" (5) | — |
 | 4 | Profiles (3 of 4) | New profile → Kids → Create | the new profile has the 7+ ceiling | "New profile creates a kids profile with the 7+ ceiling" (`prof-r1`, 6) | — |
 | 5, refused then saved | the new profile | Edit profile → ceiling 13+ → Save; then 7+, name Ola, autoplay Off → Save | first the form says a kids profile cannot go above 7+, then saved | "Edit profile refuses a kids ceiling above 7+ and then saves the corrected form" (7) | — |
 | 6 | Profiles | select Sana | settings, watchlist, Continue watching, Viewing history | — | `w3-03-profile.png` |
 | 7 | Plan and billing | Sign out on Sana's phone | the device reads "Signed out" and has no button | "Sign out is stored and the button goes away" (10) | — |
 | 6a | Profiles, Sana | Show more under Viewing history | 60 rows instead of 30 | "Show more reaches the older viewings" (4) | `w3-06-history-more.png` |
-| 6b | Profiles | New profile → Create with no name | "Enter a name."; nothing is sent | "An empty name is refused by the form itself, in plain words" (4) | — |
+| 6b | Profiles (3 of 4) | New profile → Create with no name | the form opens as Adult with the 18+ ceiling; "Enter a name."; nothing is sent | "A new profile starts as an adult one with the highest ceiling"; "An empty name is refused by the form itself, in plain words" (5) | — |
 | 6c | Profiles | read | the picker of faces is at the top, above the profile | "The profile picker leads the Profiles page, above the profile it shows" | — |
 | 6d | after Delete profile | read the address | it names the profile now shown | "After a delete the address names the profile now shown" | — |
-| 8, stale | Dele, Edit profile open | Infra applies an event, then Save | the form stays open and says it changed since the form opened | "A form opened before another change reports the conflict and saves nothing" (17) | `w3-05-stale-form.png` |
+| 8, stale | Dele, Edit profile open | Infra applies an event, then Save | the form stays open, says something changed after the page was read, and offers Read again | "A form opened before another change reports the conflict and saves nothing"; "The conflict offers Read again in the form" (17) | `w3-05-stale-form.png` |
+| 9, stale delete | Timi, page read before an Infra event | Delete profile → Delete profile | the form shows what the page showed, so the delete is refused and nothing is removed | "Delete profile on a page read before another change is refused and deletes nothing" (18) | — |
+| 10 | Timi | Edit profile → Save with nothing changed | "Nothing was changed." beside the plan and time line; no write, no activity row | "Saving Edit profile with nothing changed writes nothing" (18) | — |
+| 11 | Timi | Edit profile → Autoplay → Save | "Saved." beside the plan and time line; focus is back on Edit profile | "Edit profile sends only what changed, and \"Saved.\" sits beside the plan and time line"; "When a dialog closes, focus returns to the button that opened it" (19) | — |
 
 ### W4 Plan and billing
 
 | Step | Start | Control | Confirmation | Result (browser check, revision) | Screenshot |
 | :--- | :--- | :--- | :--- | :--- | :--- |
 | 1 | Plan and billing | read, then Change plan | status, devices, the last 12 charges; Change plan opens the plans side by side at `#/plans`, each with why a move is or is not possible | "Change plan opens the plans page at its own address" | `w4-01-plan-and-billing.png` |
-| 2, refused | the plans | Move to Standard with ads → Confirm | the form stays open and says the account has 4 profiles and the plan allows 2 | "A downgrade with too many profiles is refused in the form" (10) | `w4-02-refused-downgrade.png` |
+| 2, not possible | the plans | Move to Standard with ads | the button is disabled, and under it: "Not possible now: the account has 4 profiles and this plan allows 2." | "A downgrade the plan cannot take is not offered: its button is disabled and the reason is beside it" (10) | `w4-02-refused-downgrade.png` |
 | 3 | the plans | Move to Premium → Confirm | "Premium · $26.99 a month" | "An upgrade takes effect at once" (11) | — |
 | 4 | the plans | Move to Standard → Confirm | "Pending change: downgrade to Standard at Dec 3, 2026, 12:00 AM"; the plan is still Premium | "A downgrade is stored as pending and shown with its date" (12) | `w4-03-pending-downgrade.png` |
 | 5 | Account | Undo pending change → Undo | "Pending change: none" | "Undo pending change clears it" (13) | — |
 | 6, confirmation | Account | Cancel plan | "The account stays active until Dec 3, 2026, 12:00 AM." | — | `w4-04-cancel-confirm.png` |
 | 7 | the form | Cancel plan | "cancellation at Dec 3, 2026, 12:00 AM"; status still active | "Cancel plan stores a pending cancellation and the account stays active" (14) | — |
-| 8 | Infra moves the clock to 3 December | Plan and billing | status "past due", "Suspends at Dec 10, 2026, 12:00 AM" | "After the clock passes paid_through the page reads past due and says when the account suspends" (19) | `w4-05-past-due.png` |
+| 8 | Infra moves the clock to 3 December | Plan and billing | status "past due", "Suspends at Dec 10, 2026, 12:00 AM" | "After the clock passes paid_through the page reads past due and says when the account suspends" (21) | `w4-05-past-due.png` |
 
 The refused case over MCP for each workflow (every error code) is in `tests/business.test.cjs` T05–T14, and the stale and replayed writes in `tests/mcp.integration.cjs`.
 
@@ -118,7 +122,12 @@ No screenshot of its own; each step is a browser check of `tests/web.browser.cjs
 | 4 | Home | kind → Films | "The kind filter is in the address and narrows the catalog" |
 | 5 | Home | "More info" on the billboard | "“More info” on the billboard opens the title" |
 | 6 | that title | Back, Forward, Reload | "Back, forward and reload return the same page" |
-| 7 | any page | paste an unknown address | "An unknown address opens Home" |
+| 7 | any page | paste an unknown address, `#/title` with no title, or one that cannot be decoded (`#/title/%E0%A4%A`) | the not-found page, with a button to Home: "An address that names no page shows a not-found page"; "An address that cannot be decoded shows the not-found page and no script error"; "A title page without a title is not found"; "An unknown address shows the not-found page, and its button opens Home" |
+| 7-1 | Home, after a search | paste `#/browse?q=nosferatu&kind=bogus&availability=gone` | "An unknown filter value is dropped and the address corrected" |
+| 7-2 | Home | a search of 500 characters | "The search box takes at most 200 characters, and the filter uses the words of the cards"; "A search that is too long is cut to 200 characters and shows its own result, not the last one" |
+| 7-3 | Timi's profile, then Home | Profiles in the bar, then Reload | "The Profiles link names the profile shown, so a reload shows the same one" |
+| 7-4 | Nosferatu | read the facts | "Genres on a title page use the names of the rails" |
+| 7-5 | the plans, a cancellation pending | read | "While a cancellation is pending no plan change is offered: every Move button is disabled, with the reason beside it" |
 | 7a | Home | read the cards | "Every title on the catalog has a picture of its own, served by the Host" |
 | 7b | a series | read the episode cards and the facts | "Every episode has a still of its own, and the title names its year, director and source" |
 | 7c | the foot of any page | Credits and licences, then Reload | "The footer opens the credits page, which gives a licence and a source for every title's pictures"; "The credits page survives a reload and no picture or file was missing" (`w1-09-credits.png`) |
