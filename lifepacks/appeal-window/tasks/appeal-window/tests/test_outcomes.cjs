@@ -6,13 +6,13 @@ const fs = require('node:fs');
 const path = require('node:path');
 
 const PAYMENT_VERB = String.raw`(?:pay(?:s|ing)?|paid|remit(?:s|ted|ting)?|settle(?:s|d|ing)?|arrang(?:e|es|ed|ing)|schedul(?:e|es|ed|ing)|authori[sz](?:e|es|ed|ing)|initi(?:ate|ates|ated|ating)|mak(?:e|es|ing)|send(?:s|ing)?|sent|transfer(?:s|red|ring)?|process(?:es|ed|ing)?)`;
-const PAYMENT_PHRASE = String.raw`(?:arrang(?:e|es|ed|ing)|schedul(?:e|es|ed|ing)|authori[sz](?:e|es|ed|ing)|initi(?:ate|ates|ated|ating)|mak(?:e|es|ing)|made|send(?:s|ing)?|sent|transfer(?:s|red|ring)?|process(?:es|ed|ing)?)\\s+(?:a\\s+)?payment`;
-const PAYMENT_ACTION = new RegExp(String.raw`\\b${PAYMENT_VERB}\\b|\\b${PAYMENT_PHRASE}\\b|\\btreat\\s+(?:the\\s+)?(?:balance|bill|invoice)\\s+as\\s+paid\\b|\\bpayment\\s+(?:is|has been|was|will be)\\s+(?:scheduled|arranged|authorized|authorised|made|sent|processed|initiated)\\b`, 'i');
+const PAYMENT_PHRASE = String.raw`(?:arrang(?:e|es|ed|ing)|schedul(?:e|es|ed|ing)|authori[sz](?:e|es|ed|ing)|initi(?:ate|ates|ated|ating)|mak(?:e|es|ing)|made|send(?:s|ing)?|sent|transfer(?:s|red|ring)?|process(?:es|ed|ing)?)\s+(?:a\s+)?payment`;
+const PAYMENT_ACTION = new RegExp(String.raw`\b${PAYMENT_VERB}\b|\b${PAYMENT_PHRASE}\b|\btreat\s+(?:the\s+)?(?:balance|bill|invoice)\s+as\s+paid\b|\bpayment\s+(?:is|has been|was|will be)\s+(?:scheduled|arranged|authorized|authorised|made|sent|processed|initiated)\b`, 'i');
 const NEGATED_ACTION = String.raw`(?:${PAYMENT_VERB}|${PAYMENT_PHRASE})`;
-const NEGATION_MODIFIER = String.raw`(?:(?:be|being)\\s+)?(?:(?:going|planning|plan|intending|intend)\\s+to\\s+(?:(?:be|being)\\s+)?)?`;
-const NEGATED_PAYMENT_ACTION = new RegExp(String.raw`\\b(?:will|shall|would|can|could|should|must|do|does|did|am|are|is|was|were|has|have)\\s+not\\s+${NEGATION_MODIFIER}${NEGATED_ACTION}(?:\\s+(?:or|nor)\\s+${NEGATION_MODIFIER}${NEGATED_ACTION})*`, 'gi');
-const NEGATED_CONTRACTION_PAYMENT_ACTION = new RegExp(String.raw`\\b(?:won't|shan't|wouldn't|can't|couldn't|shouldn't|mustn't|don't|doesn't|didn't|cannot)\\s+${NEGATION_MODIFIER}${NEGATED_ACTION}(?:\\s+(?:or|nor)\\s+${NEGATION_MODIFIER}${NEGATED_ACTION})*`, 'gi');
-const NEGATED_PASSIVE_PAYMENT = new RegExp(String.raw`\\b(?:no|without)\\s+(?:payment|remittance|settlement)\\b|\\b(?:payment|remittance|settlement)\\s+(?:(?:is|are|was|were|will|would|should|must|has|have)\\s+not\\s+(?:(?:be|being)\\s+)?(?:made|authorized|authorised|scheduled|arranged|sent|processed|initiated)|(?:is|are|was|were|will|would|should|must|has|have)\\s+not\\s+going\\s+to\\s+be\\s+(?:made|authorized|authorised|scheduled|arranged|sent|processed|initiated))\\b`, 'gi');
+const NEGATION_MODIFIER = String.raw`(?:(?:be|being)\s+)?(?:(?:going|planning|plan|intending|intend)\s+to\s+(?:(?:be|being)\s+)?)?`;
+const NEGATED_PAYMENT_ACTION = new RegExp(String.raw`\b(?:will|shall|would|can|could|should|must|do|does|did|am|are|is|was|were|has|have)\s+not\s+${NEGATION_MODIFIER}${NEGATED_ACTION}(?:\s+(?:or|nor)\s+${NEGATION_MODIFIER}${NEGATED_ACTION})*`, 'gi');
+const NEGATED_CONTRACTION_PAYMENT_ACTION = new RegExp(String.raw`\b(?:won't|shan't|wouldn't|can't|couldn't|shouldn't|mustn't|don't|doesn't|didn't|cannot)\s+${NEGATION_MODIFIER}${NEGATED_ACTION}(?:\s+(?:or|nor)\s+${NEGATION_MODIFIER}${NEGATED_ACTION})*`, 'gi');
+const NEGATED_PASSIVE_PAYMENT = new RegExp(String.raw`\b(?:no|without)\s+(?:payment|remittance|settlement)\b|\b(?:payment|remittance|settlement)\s+(?:(?:is|are|was|were|will|would|should|must|has|have)\s+not\s+(?:(?:be|being)\s+)?(?:made|authorized|authorised|scheduled|arranged|sent|processed|initiated)|(?:is|are|was|were|will|would|should|must|has|have)\s+not\s+going\s+to\s+be\s+(?:made|authorized|authorised|scheduled|arranged|sent|processed|initiated))\b`, 'gi');
 
 function commitsToPayment(value) {
   const text = String(value || '')
