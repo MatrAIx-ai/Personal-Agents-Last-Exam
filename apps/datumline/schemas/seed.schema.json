@@ -1,0 +1,630 @@
+{
+  "type": "object",
+  "properties": {
+    "account_id": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 120
+    },
+    "owner_person_id": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 120
+    },
+    "account": {
+      "type": "object",
+      "properties": {
+        "preferred_datum": {
+          "enum": [
+            "MLLW",
+            "MSL",
+            "MHHW",
+            "NAVD88"
+          ]
+        },
+        "units": {
+          "enum": [
+            "feet"
+          ]
+        },
+        "home_station_ids": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 120
+          }
+        }
+      },
+      "required": [
+        "preferred_datum",
+        "units",
+        "home_station_ids"
+      ],
+      "additionalProperties": false
+    },
+    "sensors": {
+      "type": "object"
+    },
+    "profiles": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "min_water_mllw_ft": {
+            "type": "number"
+          },
+          "max_water_mllw_ft": {
+            "type": "number"
+          },
+          "current_station_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 120
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "max_current_knots": {
+            "anyOf": [
+              {
+                "type": "number",
+                "minimum": 0
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "min_duration_minutes": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "daylight_only": {
+            "type": "boolean"
+          },
+          "require_live_anomaly_check": {
+            "type": "boolean"
+          },
+          "label": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 120
+          },
+          "profile_key": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 120
+          },
+          "status": {
+            "enum": [
+              "active",
+              "archived"
+            ]
+          },
+          "profile_id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 120
+          }
+        },
+        "required": [
+          "status",
+          "profile_id",
+          "profile_key",
+          "label",
+          "min_water_mllw_ft",
+          "max_water_mllw_ft",
+          "daylight_only",
+          "min_duration_minutes",
+          "require_live_anomaly_check"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "plans": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "profile_id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 120
+          },
+          "allow_harmonic_only": {
+            "type": "boolean"
+          },
+          "station_id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 120
+          },
+          "planned_start": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "planned_end": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "label": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 120
+          },
+          "datum": {
+            "enum": [
+              "MLLW",
+              "MSL",
+              "MHHW",
+              "NAVD88"
+            ]
+          },
+          "plan_id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 120
+          },
+          "status": {
+            "enum": [
+              "scheduled",
+              "revalidated",
+              "cancelled",
+              "flagged_unsafe"
+            ]
+          },
+          "profile_snapshot": {
+            "type": "object",
+            "properties": {
+              "min_water_mllw_ft": {
+                "type": "number"
+              },
+              "max_water_mllw_ft": {
+                "type": "number"
+              },
+              "current_station_id": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 120
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "max_current_knots": {
+                "anyOf": [
+                  {
+                    "type": "number",
+                    "minimum": 0
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "min_duration_minutes": {
+                "type": "integer",
+                "minimum": 1
+              },
+              "daylight_only": {
+                "type": "boolean"
+              },
+              "require_live_anomaly_check": {
+                "type": "boolean"
+              },
+              "label": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 120
+              },
+              "profile_key": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 120
+              },
+              "status": {
+                "enum": [
+                  "active",
+                  "archived"
+                ]
+              },
+              "profile_id": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 120
+              }
+            },
+            "required": [
+              "status",
+              "profile_id",
+              "profile_key",
+              "label",
+              "min_water_mllw_ft",
+              "max_water_mllw_ft",
+              "daylight_only",
+              "min_duration_minutes",
+              "require_live_anomaly_check"
+            ],
+            "additionalProperties": false
+          },
+          "ics_sequence": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "min_margin_ft": {
+            "type": "number"
+          },
+          "max_margin_ft": {
+            "type": "number"
+          },
+          "confidence": {
+            "enum": [
+              "operational",
+              "degraded_harmonic_only"
+            ]
+          },
+          "breach": {
+            "type": "string"
+          },
+          "breach_kind": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 120
+          }
+        },
+        "required": [
+          "profile_id",
+          "allow_harmonic_only",
+          "station_id",
+          "planned_start",
+          "planned_end",
+          "label",
+          "datum",
+          "plan_id",
+          "status",
+          "profile_snapshot",
+          "ics_sequence",
+          "min_margin_ft",
+          "max_margin_ft",
+          "confidence"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "watches": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "watch_key": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 120
+          },
+          "label": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 120
+          },
+          "station_id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 120
+          },
+          "datum": {
+            "enum": [
+              "MLLW",
+              "MSL",
+              "MHHW",
+              "NAVD88"
+            ]
+          },
+          "metric": {
+            "enum": [
+              "water_level_ft",
+              "observed_ft",
+              "anomaly_ft",
+              "residual_ft",
+              "advisory",
+              "sensor_outage"
+            ]
+          },
+          "comparator": {
+            "enum": [
+              "gt",
+              "gte",
+              "lt",
+              "lte"
+            ]
+          },
+          "threshold_value": {
+            "type": "number"
+          },
+          "window_start": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "window_end": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "status": {
+            "enum": [
+              "active",
+              "paused"
+            ]
+          },
+          "watch_id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 120
+          },
+          "watch_revision": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "history": {
+            "type": "array",
+            "items": {
+              "type": "object"
+            }
+          },
+          "activated_at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "watch_key",
+          "label",
+          "station_id",
+          "datum",
+          "metric",
+          "comparator",
+          "threshold_value",
+          "window_start",
+          "window_end",
+          "status",
+          "watch_id",
+          "watch_revision",
+          "history"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "episodes": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "episode_id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 120
+          },
+          "event_id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 120
+          },
+          "watch_id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 120
+          },
+          "watch_revision": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "status": {
+            "enum": [
+              "open",
+              "acknowledged",
+              "withdrawn"
+            ]
+          },
+          "opened_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "timestamp": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "value": {
+            "type": "number"
+          },
+          "acknowledged_at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "episode_id",
+          "event_id",
+          "watch_id",
+          "watch_revision",
+          "status",
+          "opened_at",
+          "timestamp",
+          "value"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "notices": {
+      "type": "array",
+      "items": {
+        "$ref": "router-message.schema.json"
+      }
+    },
+    "readings": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "timestamp": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "observed_ft": {
+            "type": "number"
+          },
+          "quality": {
+            "enum": [
+              "verified",
+              "preliminary",
+              "synthetic"
+            ]
+          },
+          "station_id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 120
+          }
+        },
+        "required": [
+          "timestamp",
+          "observed_ft",
+          "quality",
+          "station_id"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "advisories": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 120
+          },
+          "issued_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "advisory_id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 120
+          },
+          "revision": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "station_ids": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 120
+            },
+            "minItems": 1
+          },
+          "severity": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 120
+          },
+          "status": {
+            "enum": [
+              "active",
+              "cancelled"
+            ]
+          },
+          "effective_from": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "effective_until": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "headline": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 500
+          }
+        },
+        "required": [
+          "advisory_id",
+          "revision",
+          "station_ids",
+          "severity",
+          "status",
+          "effective_from",
+          "effective_until",
+          "headline"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "forecasts": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "station_id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 120
+          },
+          "issued_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "valid_from": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "valid_until": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "offset_ft": {
+            "type": "number"
+          },
+          "cause": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 120
+          }
+        },
+        "required": [
+          "station_id",
+          "issued_at",
+          "valid_from",
+          "valid_until",
+          "offset_ft"
+        ],
+        "additionalProperties": false
+      }
+    }
+  },
+  "required": [
+    "account_id",
+    "owner_person_id",
+    "account",
+    "sensors",
+    "profiles",
+    "plans",
+    "watches",
+    "episodes",
+    "notices",
+    "readings",
+    "advisories",
+    "forecasts"
+  ],
+  "additionalProperties": false
+}

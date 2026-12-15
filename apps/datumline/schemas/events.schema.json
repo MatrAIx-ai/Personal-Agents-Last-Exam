@@ -1,0 +1,280 @@
+{
+  "type": "object",
+  "oneOf": [
+    {
+      "type": "object",
+      "properties": {
+        "event_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "operation": {
+          "const": "datumline.gauge.observation_batch"
+        },
+        "payload": {
+          "type": "object",
+          "properties": {
+            "station_id": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 120
+            },
+            "datum": {
+              "const": "MLLW"
+            },
+            "readings": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "timestamp": {
+                    "type": "string",
+                    "format": "date-time"
+                  },
+                  "observed_ft": {
+                    "type": "number"
+                  },
+                  "quality": {
+                    "enum": [
+                      "verified",
+                      "preliminary",
+                      "synthetic"
+                    ]
+                  }
+                },
+                "required": [
+                  "timestamp",
+                  "observed_ft",
+                  "quality"
+                ],
+                "additionalProperties": false
+              },
+              "minItems": 1
+            }
+          },
+          "required": [
+            "station_id",
+            "datum",
+            "readings"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "event_id",
+        "at",
+        "operation",
+        "payload"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "event_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "operation": {
+          "const": "datumline.anomaly.forecast_issued"
+        },
+        "payload": {
+          "type": "object",
+          "properties": {
+            "station_id": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 120
+            },
+            "issued_at": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "valid_from": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "valid_until": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "offset_ft": {
+              "type": "number"
+            },
+            "cause": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 120
+            }
+          },
+          "required": [
+            "station_id",
+            "issued_at",
+            "valid_from",
+            "valid_until",
+            "offset_ft"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "event_id",
+        "at",
+        "operation",
+        "payload"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "event_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "operation": {
+          "const": "datumline.station.sensor_outage"
+        },
+        "payload": {
+          "type": "object",
+          "properties": {
+            "station_id": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 120
+            },
+            "sensor_status": {
+              "enum": [
+                "operational",
+                "degraded_harmonic_only"
+              ]
+            },
+            "reason": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 120
+            }
+          },
+          "required": [
+            "station_id",
+            "sensor_status"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "event_id",
+        "at",
+        "operation",
+        "payload"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "event_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "operation": {
+          "const": "datumline.advisory.upserted"
+        },
+        "payload": {
+          "type": "object",
+          "properties": {
+            "id": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 120
+            },
+            "issued_at": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "advisory_id": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 120
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "station_ids": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 120
+              },
+              "minItems": 1
+            },
+            "severity": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 120
+            },
+            "status": {
+              "enum": [
+                "active",
+                "cancelled"
+              ]
+            },
+            "effective_from": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "effective_until": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "headline": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 500
+            }
+          },
+          "required": [
+            "advisory_id",
+            "revision",
+            "station_ids",
+            "severity",
+            "status",
+            "effective_from",
+            "effective_until",
+            "headline"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "event_id",
+        "at",
+        "operation",
+        "payload"
+      ],
+      "additionalProperties": false
+    }
+  ]
+}

@@ -1,0 +1,83 @@
+{
+  "schema_version": "pale.gui.v1",
+  "status": "implemented",
+  "surface_id": "datumline-web",
+  "audience": [
+    "reviewer"
+  ],
+  "state_connection": {
+    "app_ids": [
+      "datumline"
+    ],
+    "adapter": "pale.mcp_bridge",
+    "authoritative_state": "app_runtime"
+  },
+  "routes": [
+    {
+      "path": "/",
+      "route_id": "stations",
+      "asset_bindings": []
+    },
+    {
+      "path": "/station/:id",
+      "route_id": "station",
+      "asset_bindings": []
+    },
+    {
+      "path": "/station/:id/water-levels",
+      "route_id": "water-levels",
+      "asset_bindings": []
+    },
+    {
+      "path": "/station/:id/predictions",
+      "route_id": "predictions",
+      "asset_bindings": []
+    },
+    {
+      "path": "/currents",
+      "route_id": "currents",
+      "asset_bindings": []
+    },
+    {
+      "path": "/planner",
+      "route_id": "planner",
+      "asset_bindings": []
+    }
+  ],
+  "content_policy": {
+    "untrusted_html": "text_only",
+    "svg": "disabled",
+    "remote_fetch": "disabled",
+    "remote_allowlist": [],
+    "missing_asset_behavior": "placeholder"
+  },
+  "observation": {
+    "mechanism": "screen_observation",
+    "payload_policy": "visible_surface_only"
+  },
+  "extensions": [
+    {
+      "namespace": "pale.web",
+      "version": "1",
+      "required": false,
+      "data": {
+        "page": "gui/index.html",
+        "controller": "gui/src/app.js",
+        "style": "gui/src/style.css",
+        "root": "gui",
+        "audience": [
+          "user",
+          "agent"
+        ],
+        "host": "runtime/web/server.cjs",
+        "transport": "agent-mcp-bridge",
+        "status": "implemented"
+      }
+    }
+  ],
+  "entrypoint": {
+    "kind": "local_web",
+    "location": "#example"
+  },
+  "renderer_ref": "gui/src/app.js"
+}

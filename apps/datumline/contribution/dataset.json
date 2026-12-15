@@ -1,0 +1,84 @@
+{
+  "schema_version":"pale.dataset.v1",
+  "dataset_id":"datumline-minimal",
+  "version":"1.0.0",
+  "description":"2025-01-01 through 2026-12-15 UTC. Collected 1,027,064 valid readings and 128 NWS products. Seed 121,891 readings and 73 advisories. Replay 6,289 archived readings and 54 advisories. See evidence/data/sources.json for request URLs, UTC timestamps and SHA-256; data/catalog.json for survey epochs.",
+  "record_source_ids":[
+    "coops",
+    "nws",
+    "ui-generated"
+  ],
+  "sources":[
+    {
+      "source_id":"ui-generated",
+      "kind":"synthetic",
+      "description":"Station traces, account and future scenario",
+      "uri":null,
+      "license":"CC-BY-4.0",
+      "usage":"permitted",
+      "collection":null,
+      "generation":{
+        "method":"Window solver, original diagrams and future AR(1)",
+        "tool":"scripts/generate_synthetic.cjs and scripts/evidence.py",
+        "tool_version":"1",
+        "seed":472,
+        "parameters":{}
+      }
+    },
+    {
+      "source_id":"coops",
+      "kind":"collected",
+      "description":"All six gauge IDs (9414290, 8443970, 9447130, 8665530, 8418150, 8771450), subordinate 9414792 and bins SFB1203/18 BOS1114/8 PUG1516/17 ACT6651/1. Retain UTC hours plus six-minute samples within ten minutes of first-of-month extrema or absolute hourly residual >= 0.90 ft. NWS KMTR CFWMTR days 1,8,15,22 then daily from 2026-11-15, first supported CAZ006 VTEC per product. Split by 2026-11-18 17:00 UTC.",
+      "uri":"https://api.tidesandcurrents.noaa.gov/",
+      "license":"US public domain (NOAA)",
+      "usage":"permitted",
+      "generation":null,
+      "collection":{
+        "method":"Public archive APIs",
+        "collected_at":"2026-12-15T06:22:27+00:00"
+      }
+    },
+    {
+      "source_id":"nws",
+      "kind":"collected",
+      "description":"All six gauge IDs (9414290, 8443970, 9447130, 8665530, 8418150, 8771450), subordinate 9414792 and bins SFB1203/18 BOS1114/8 PUG1516/17 ACT6651/1. Retain UTC hours plus six-minute samples within ten minutes of first-of-month extrema or absolute hourly residual >= 0.90 ft. NWS KMTR CFWMTR days 1,8,15,22 then daily from 2026-11-15, first supported CAZ006 VTEC per product. Split by 2026-11-18 17:00 UTC.",
+      "uri":"https://mesonet.agron.iastate.edu/api/1/",
+      "license":"US public domain (NOAA)",
+      "usage":"permitted",
+      "generation":null,
+      "collection":{
+        "method":"Public archive APIs",
+        "collected_at":"2026-12-15T06:22:48+00:00"
+      }
+    }
+  ],
+  "transformations":[
+    "All six gauge IDs (9414290, 8443970, 9447130, 8665530, 8418150, 8771450), subordinate 9414792 and bins SFB1203/18 BOS1114/8 PUG1516/17 ACT6651/1. Retain UTC hours plus six-minute samples within ten minutes of first-of-month extrema or absolute hourly residual >= 0.90 ft. NWS KMTR CFWMTR days 1,8,15,22 then daily from 2026-11-15, first supported CAZ006 VTEC per product. Split by 2026-11-18 17:00 UTC.",
+    "stations | 11 | real, public",
+    "extrema | 19035 | real, public",
+    "hours | 4386 | real, public",
+    "currents | 22240 | real, public",
+    "observations | 121891 | real, public",
+    "advisories | 73 | real, public",
+    "profiles | 3 | private, synthetic",
+    "plans | 42 | private, synthetic",
+    "watches | 14 | private, synthetic",
+    "episodes | 0 | private, synthetic",
+    "notices | 0 | private, synthetic",
+    "accounts | 1 | private, synthetic"
+  ],
+  "expected_counts":{
+    "records":11,
+    "assets":8
+  },
+  "quality_policy":{
+    "duplicate_records":"reject",
+    "duplicate_assets":"reject",
+    "missing_assets":"allow_declared"
+  },
+  "review":{
+    "status":"pending",
+    "reviewer":null,
+    "notes":"Pending human review of measurement coverage and scenario realism."
+  }
+}
