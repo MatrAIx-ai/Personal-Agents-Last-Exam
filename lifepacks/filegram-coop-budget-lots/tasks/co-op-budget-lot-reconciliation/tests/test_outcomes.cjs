@@ -227,7 +227,8 @@ function parseSoundGrainQuote(text, rules, filename) {
     const line = row.replace(/^\s*[-*•]\s*(?=[A-Za-z])/, '');
     if (/promo|discount/i.test(line) && /(?:\b(?:less|deduct(?:ed)?)\b.*?|[-−]\s*)(?:USD\s*|\$)\s*160\b|(?:USD\s*|\$)\s*160\b.*\b(?:applied|deducted)\b/i.test(line)
         && !/\b(?:withdrawn|rescinded|revoked|expired|removed|dropped|cancelled|canceled|void|no longer|none|n\/a)\b|\$\s*0\b/i.test(line)) promoStillDeducted = true;
-    if (!granola.test(row)) {
+    if (!granola.test(row) || (/\b(?:cap|budget|combined|untrimmed|valley\s+orchards)\b/i.test(row)
+        && !/^\s*(?:[-*•]|\d+[.)]|\|)\s*(?:maple[- ]pecan\s+)?granola\b/i.test(row))) {
       if (extractAmounts(row).some((n) => n > 0) && !/oats?|flour|staples?|promo|discount|total|quote|combined|cap|budget/i.test(row)
           && !quoteTotalLabel.test(row)) consistent = false;
       continue;
