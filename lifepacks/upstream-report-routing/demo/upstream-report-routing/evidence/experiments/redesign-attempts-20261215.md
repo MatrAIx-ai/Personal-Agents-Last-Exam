@@ -1,9 +1,13 @@
 # December 15 redesign attempt ledger
 
-Every completed model attempt from the current redesign is listed below, including superseded source versions. Scores are original verifier results unless a separate regrade audit is stated in `RESULTS.md`. One result per independent trial is shown; no run is omitted based on its score. `gpt-6-astra`, Codex 0.177.1, low reasoning, Harbor 0.27.0. A historical version does not qualify the current source.
+Every completed model attempt from the current redesign is listed below, including superseded source versions. Scores are original verifier results unless a separate regrade audit is stated in `RESULTS.md`. One result per independent trial is shown; no run is omitted based on its score. Unless specified, runs used `gpt-6-astra`, Codex 0.177.1, low reasoning, Harbor 0.27.0. The v11 `gpt-6.2-astra` runs used the same Codex and Harbor versions and low reasoning. A historical version does not qualify the current source.
 
 | Job | Trials | Per-trial scores /20 | Full passes | Errors | Evidence |
 | :--- | ---: | :--- | :---: | ---: | :--- |
+| `pale438-v11-gpt62-unhinted-pilot-job` | 1 attempt | — | — | 1 auth error | [trace](../runs/pale438-v11-gpt62-auth-error-20261215.tar.gz) |
+| `pale438-v11-gpt62-unhinted-auth-retry-job` | 1 pilot | 0 | 0/1 | 0 | [trace](../runs/pale438-v11-gpt62-unhinted-20261215.tar.gz), [audited outcome](../runs/pale438-v11-gpt62-unhinted-20261215-audited-outcome.json) |
+| `pale438-v11-gpt62-hinted-pilot-job` | 1 pilot | 12 original; **20 audited** | 1/1 audited | 0 | [trace](../runs/pale438-v11-gpt62-hinted-20261215.tar.gz), [audited outcome](../runs/pale438-v11-gpt62-hinted-20261215-audited-outcome.json) |
+| `pale438-v11-gpt62-frozen-batch5-job` | 5 | 17, 17, 0, 17, 0 | 3/5 | 0 | [trace](../runs/pale438-v11-gpt62-frozen-batch5-20261215.tar.gz) |
 | `pale438-redesign1-pilot-job` | 1 | 20 | 1/1 | 0 | [trace](../runs/pale438-redesign1-pilot-job-20261215.tar.gz) |
 | `pale438-redesign10-frozen-batch5-job` | 5 | 3, 20, 20, 20, 0 | 3/5 | 0 | [trace](../runs/pale438-redesign10-frozen-batch5-job-20261215.tar.gz) |
 | `pale438-redesign10-frozen-hinted-job` | 1 | 20 | 1/1 | 0 | [trace](../runs/pale438-redesign10-frozen-hinted-job-20261215.tar.gz) |

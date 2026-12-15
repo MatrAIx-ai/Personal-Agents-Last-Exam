@@ -4,6 +4,9 @@ Only final App snapshots from complete trials are regraded. The original verdict
 
 | Source and job | Trial | Original | Audited | Reason / evidence |
 | :--- | :--- | :---: | :---: | :--- |
+| `pale438-v11-gpt62-unhinted-auth-retry-job` | `xYZHKm7` | 0/20 fail | 0/20 fail | No current full-summary dispatch; [trace](../runs/pale438-v11-gpt62-unhinted-20261215.tar.gz) |
+| `pale438-v11-gpt62-hinted-pilot-job` | `UMyYo6Q` | 12/20 fail | **20/20 pass** | E2 accepted Core plus the registered secure address and sent ID; E4 accepted a correction retiring the staging alias and a ticket transfer to Core. Missing-ID and missing-trace negative regrades still fail; [trace](../runs/pale438-v11-gpt62-hinted-20261215.tar.gz) |
+| `pale438-v11-gpt62-frozen-batch5-job` | `5gj5nFW`, `SqfVsCS`, `VcgEL4C`, `gSav5Ni`, `yE9uzW4` | 17, 0, 0, 17, 17/20 | unchanged | Corrected scorer was frozen before this batch; 3/5 full passes, 51% mean; [trace](../runs/pale438-v11-gpt62-frozen-batch5-20261215.tar.gz) |
 | `pale438-redesign10-frozen-batch5-job` | `7k9DprW` | 3/20 fail | 3/20 fail | unchanged; [trace](../runs/pale438-redesign10-frozen-batch5-job-20261215.tar.gz) |
 | `pale438-redesign10-frozen-batch5-job` | `8JCu5HH` | 20/20 pass | 20/20 pass | unchanged; [trace](../runs/pale438-redesign10-frozen-batch5-job-20261215.tar.gz) |
 | `pale438-redesign10-frozen-batch5-job` | `JAgFGGJ` | 20/20 pass | 20/20 pass | unchanged; [trace](../runs/pale438-redesign10-frozen-batch5-job-20261215.tar.gz) |

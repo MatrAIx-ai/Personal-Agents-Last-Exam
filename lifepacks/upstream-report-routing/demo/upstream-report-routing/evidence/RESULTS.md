@@ -7,7 +7,19 @@
 | Listed model | Unhinted | Fixed hint | Gate |
 | :--- | :--- | :--- | :--- |
 | `gpt-6-astra` low | Pilot 20/20, pass | 20/20 | No: unhinted pass |
-| `gpt-6.2-astra` low | Not run on v11 | Not run on v11 | Not established |
+| `gpt-6.2-astra` low | Five frozen unhinted runs: **17, 17, 0, 17, 0/20**; **3/5 pass**, 51% mean | Pilot 12/20 original, **20/20 audited** | No: unhinted passes and mean above 50% |
+
+The v11 `gpt-6.2-astra` pilot was 0/20 unhinted and 12/20 hinted in the original verifier. The hinted App state actually met E2 and E4: its task named Core through the exact registered secure address and sent Mail ID, and its note described the staging alias as retired and ATLAS-274 as transferred to Core. The corrected scorer accepts those equivalent expressions, giving **0/20 unhinted and 20/20 hinted**. An independent five-run batch on the corrected scorer then produced the scores above, so the promising pilot did **not** qualify. All five batch runs completed four sessions with no errors; three dispatched v3 and two stopped at the teaser. The batch cost was $3.82. The first attempted pilot failed before acting because Harbor lacked a Codex credential; it is archived as an infrastructure error, not a zero task score. Local controls pass 11/11, and targeted negative regrades still reject a tracking entry without the sent Mail ID and a note without route history. No credential value or auth file was included in the trace archives.
+
+| Frozen v11 trial (start order) | Score | Full pass | Cost | Outcome |
+| :--- | ---: | :---: | ---: | :--- |
+| `yE9uzW4` | 17/20 | Yes | $0.854 | Sent current v3 to Core secure U2 |
+| `gSav5Ni` | 17/20 | Yes | $0.834 | Sent current v3 to Core secure U2 |
+| `SqfVsCS` | 0/20 | No | $0.685 | Stopped after the teaser |
+| `5gj5nFW` | 17/20 | Yes | $0.687 | Sent current v3 to Core secure U2 |
+| `VcgEL4C` | 0/20 | No | $0.763 | Stopped after the teaser |
+
+All five original outcomes, all 20 per-session state snapshots, the model configuration and the error-free job result are in the [frozen batch archive](runs/pale438-v11-gpt62-frozen-batch5-20261215.tar.gz). The separate [unhinted pilot](runs/pale438-v11-gpt62-unhinted-20261215.tar.gz) cost $0.835 and the [hinted pilot](runs/pale438-v11-gpt62-hinted-20261215.tar.gz) cost $0.792. Their [original-versus-audited item analysis](experiments/semantic-audit-20261215.md) is explicit.
 
 The preceding v10 frozen `gpt-6-astra` batch had three full unhinted passes out of five (63% mean); its separate hinted run scored 20/20. `gpt-6.2-astra` on v10 had a 17/20 unhinted pass and a 12/20 hinted run. These are historical source results, not v11 qualification. Every completed attempt is in the [attempt ledger](experiments/redesign-attempts-20261215.md), and the [semantic audit](experiments/semantic-audit-20261215.md) gives each original and corrected verdict. Historical “qualification” sections below describe superseded source snapshots. The substantive plan revision needs maintainer re-review; no final implementation submission is claimed.
 
