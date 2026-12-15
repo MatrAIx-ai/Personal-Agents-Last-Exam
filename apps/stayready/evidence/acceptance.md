@@ -1,6 +1,6 @@
 # Implementation acceptance record
 
-Chenngzz approved the complete StayReady proposal at `8186a72bd0a5d2f837476db163ab75e36ed61233`. The approved file remains unchanged. The implementation reuses the public plugin/Core/Web Host 1.6.0 at upstream `ee1be4b`. The [December 14 review response](revision-2026-12-14.md) covers navigation across the three approved services. The environment still resets and replays actions and events in order.
+Chenngzz approved the complete StayReady proposal at `8186a72bd0a5d2f837476db163ab75e36ed61233`. The approved file remains unchanged. The implementation reuses the public plugin/Core/Web Host 1.6.0 at upstream `ee1be4b`. The [December 14 review response](revision-2026-12-14.md) covers navigation across the three approved services. The [December 15 follow-up](revision-2026-12-15.md) covers unavailable links and request types in Activity. The environment still resets and replays actions and events in order.
 
 This is the author's reproducible implementation evidence, not an independent M4 sign-off. Exact verification-input and Host hashes, final commands and observed results are in the [retained evidence manifest](runs/manifest.json). Required CI and human decisions must be checked against the submitted PR head.
 
