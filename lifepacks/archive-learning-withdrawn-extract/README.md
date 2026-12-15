@@ -1,12 +1,12 @@
 # Archive learning after withdrawn public permission
 
-Proposed v0.6.4 revision to the approved design for #269, by Yixuan He
+Proposed v0.6.5 revision to the approved design for #269, by Yixuan He
 (@SherylHYX), with Codex assistance. All people, archive records, grants and
 teaching examples are original fiction for redistribution under the repository
 MIT license. The fictional archive-owned methods/cards carry CC BY4.0; that
 permission excludes maker interviews, names, quotations and recordings.
 
-Six real Notes/Files/Mail sessions run November30–December4. Mara’s November 16 print-proof email
+Six real Notes/Files/Mail sessions run November 30 through December 4. The starting mailbox holds 27 autumn messages about the room, print, maker visits, the rota and the call. Mara’s November 16 print-proof email
 partially adopts the learning activity from one14November option and
 the paper delivery/four-hour rota from another, preserving two workshops and
 the six-line $18,400 budget. Her November 9 room-key email reserves extra
@@ -52,7 +52,7 @@ not independent semantic judgment, native isolation evidence or qualification.
 Fresh native source/image/UID checks and independently judged gold precede a new
 model batch. Keep every unhinted/hinted attempt; do not resample a valid positive.
 v0.5's valid Opus100 result remains a positive on its unchanged historical task.
-The v0.6.4 proposal revision is awaiting design re-review. After approval,
+The v0.6.5 proposal revision is awaiting design re-review. After approval,
 run one listed-model unhinted pilot before deciding whether to launch a batch.
 The prior v0.6.3 unhinted success belongs to the frozen v0.6.3 task.
 
