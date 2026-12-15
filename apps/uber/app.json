@@ -1,0 +1,43 @@
+{
+  "schema_version": 1,
+  "app_id": "uber",
+  "version": "0.7.0",
+  "core_api_version": "1.2.0",
+  "maintainer": {
+    "contact": "Repository issue / PR tagged app:uber"
+  },
+  "license": "MIT",
+  "entrypoint": "plugin.cjs",
+  "service": "service.cjs",
+  "tools": "tools.json",
+  "schemas": {
+    "seed": "schemas/seed.schema.json",
+    "state": "schemas/state.schema.json",
+    "events": "schemas/events.schema.json"
+  },
+  "fixtures": {
+    "seed": "fixtures/minimal.json",
+    "binding": "fixtures/binding.json",
+    "policies": "fixtures/policies.json"
+  },
+  "dependencies": [],
+  "event_types": [
+    "uber.supply.set",
+    "uber.ride.transition"
+  ],
+  "capabilities": {
+    "modes": [
+      "synthetic"
+    ],
+    "resources": false,
+    "ui": "Passenger web interface via shared Agent MCP bridge",
+    "real_delivery": false
+  },
+  "limitations": [
+    "Offline simulation only; no production Uber integration or real payments.",
+    "Synthetic pricing and dispatch. Provisional road-center endpoints do not establish legal curb access.",
+    "Five bounded city pilots with 296 provisional places, four simulated products, supported rider constraints, reservations/guest rides and synthetic 2025\u20132026 history. Authenticated reference alternatives, historical calibration and human realism/curb review remain pending."
+  ],
+  "dataset": "contribution/dataset.json",
+  "contribution": "contribution/contribution.json"
+}

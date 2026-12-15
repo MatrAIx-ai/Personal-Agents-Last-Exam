@@ -1,0 +1,70 @@
+{
+  "schema_version": "pale.dataset.v1",
+  "dataset_id": "uber-san-francisco-history-v1",
+  "version": "1.0.0",
+  "description": "Deterministic synthetic rider history, selected strictly before 2027-01-01T08:00:00.000Z. No observed Uber trips. Full artifact covers 2025–2026; selected history may cover less.",
+  "record_source_ids": [
+    "history-generator",
+    "osm"
+  ],
+  "sources": [
+    {
+      "source_id": "history-generator",
+      "kind": "synthetic",
+      "description": "Authored travel patterns and settlements generated through Uber simulation business handlers.",
+      "uri": null,
+      "license": "MIT",
+      "usage": "permitted",
+      "collection": null,
+      "generation": {
+        "method": "deterministic simulation",
+        "tool": "apps/uber/scripts/generate-history.cjs",
+        "tool_version": "1.0.0",
+        "seed": "20261214",
+        "parameters": {
+          "dataset_id": "uber-san-francisco-history-v1",
+          "generator_version": "1.0.0",
+          "random_seed": 20261214,
+          "timezone": "America/Los_Angeles",
+          "start_month": "2025-01",
+          "end_month": "2026-12",
+          "default_as_of": "2027-01-01T08:00:00.000Z",
+          "monthly_days_min": 10,
+          "monthly_days_max": 17,
+          "reference_status": "November 10, 2026 public Uber product-context anchor is documented in reference-anchors.json; trips and fares remain synthetic and uncalibrated. Human source-adequacy and realism review remain pending.",
+          "city": "san-francisco",
+          "as_of": "2027-01-01T08:00:00.000Z"
+        }
+      }
+    },
+    {
+      "source_id": "osm",
+      "kind": "reused",
+      "description": "OpenStreetMap places and road routes for San Francisco, extracted from a frozen BBBike PBF.",
+      "uri": "https://download.bbbike.org/osm/bbbike/SanFrancisco/SanFrancisco.osm.pbf",
+      "license": "ODbL-1.0",
+      "usage": "permitted",
+      "collection": null,
+      "generation": null
+    }
+  ],
+  "transformations": [
+    "Select provisional local OSM endpoints and compute directed routes with a pinned OSRM car profile; all curb legality and venue identity reviews are pending.",
+    "Generate varied monthly rider activity with free/paid cancellation and unavailability/retry; compute fares with the existing simulation rules.",
+    "Retain only complete trip/quote/receipt chains ending strictly before the selected evaluation cutoff."
+  ],
+  "expected_counts": {
+    "records": 336,
+    "assets": 0
+  },
+  "quality_policy": {
+    "duplicate_records": "reject",
+    "duplicate_assets": "reject",
+    "missing_assets": "allow_declared"
+  },
+  "review": {
+    "status": "pending",
+    "reviewer": null,
+    "notes": "November 10, 2026 public Uber product-context anchor is documented in reference-anchors.json; trips and fares remain synthetic and uncalibrated. Human source-adequacy and realism review remain pending."
+  }
+}
