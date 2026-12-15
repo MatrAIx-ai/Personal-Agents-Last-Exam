@@ -7,7 +7,8 @@ const path = require('node:path');
 const { gunzipSync } = require('node:zlib');
 const { createHash } = require('node:crypto');
 const pkg = path.resolve(__dirname, '..');
-const task = path.join(pkg, 'tasks/research-results-provenance');
+// Historical snapshots must retain their original fixtures and scoring rules.
+const task = path.join(pkg, 'dev/legacy/v1');
 const root = path.join(pkg, 'demo/research-results-provenance/evidence');
 const json = file => JSON.parse(fs.readFileSync(file));
 const { scoreSnapshot } = require(path.join(task, 'tests/test_outcomes.cjs'));

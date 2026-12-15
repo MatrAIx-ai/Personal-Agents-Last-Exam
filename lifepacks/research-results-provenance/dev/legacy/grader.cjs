@@ -1,3 +1,3 @@
 'use strict';
 
-module.exports = require('../../tasks/research-results-provenance/tests/grader.cjs');
+module.exports = require('./v1/tests/grader.cjs');

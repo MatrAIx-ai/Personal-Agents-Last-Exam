@@ -3,7 +3,7 @@
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
-const {grade, RUBRIC, PASS_MARK, FINDINGS_CHECKLIST} = require('./grader.cjs');
+const {grade, RUBRIC, PASS_MARK, checklist} = require('./grader.cjs');
 const {controlFindings} = require('./control-findings.cjs');
 const {collect, sha256} = require('./snapshot.cjs');
 
@@ -21,7 +21,7 @@ function scoreSnapshot(state, trusted, decision) {
   assert.equal(state.apps.files.virtual_now, state.session.at, 'Files clock and session disagree');
   const input = collect(state, trusted.seed, trusted.events, trusted.history);
   const final = state.session.id === 's3';
-  const findings = final && (decision?.findings ?? controlFindings(input.documents, input.primarySize));
+  const findings = final && (decision?.findings ?? controlFindings(input.documents, input.primarySize, trusted.key));
   const result = grade({...input, findings: findings || null});
   if (!final) {
     return {task_id: state.task_id, session: state.session.id, max_score: 100, ...result, assessment: 'awaiting-final-request', score: null, pass: null, items: {}};
@@ -34,12 +34,15 @@ function main() {
   const [stateFile, logDir, reviewFile] = process.argv.slice(2);
   if (!stateFile || !logDir) throw new Error('Usage: node test_outcomes.cjs STATE.json LOG_DIR [REVIEW.json]');
   const privateDir = path.join(process.env.PALE_TASK_DIR || '/opt/pale-task', 'private');
+  const rewardPath = path.join(logDir, 'reward.json');
+  if (fs.existsSync(rewardPath)) fs.unlinkSync(rewardPath);
   const stateBytes = fs.readFileSync(stateFile);
   const state = JSON.parse(stateBytes);
   const trusted = {
     seed: read(path.join(privateDir, 'seed', 'files.json')),
     history: read(path.join(privateDir, 'history.json')),
     events: read(path.join(__dirname, 'event-fingerprints.json')),
+    key: read(path.join(__dirname, 'key.json')),
   };
   // The adapter generates rubrics.json from the source YAML and installs it only in the verifier.
   const rubrics = read(path.join(__dirname, 'rubrics.json'));
@@ -54,10 +57,10 @@ function main() {
   result.snapshot_sha256 = digest;
   fs.mkdirSync(logDir, {recursive: true});
   const write = (file, data) => fs.writeFileSync(path.join(logDir, file), JSON.stringify(data, null, 2) + '\n');
-  const rewardPath = path.join(logDir, 'reward.json');
-  if (fs.existsSync(rewardPath)) fs.unlinkSync(rewardPath);
   if (result.assessment === 'review-required') {
-    result.checklist = FINDINGS_CHECKLIST;
+    result.checklist = checklist(result.variant === 'original' ? 600 : 1000, trusted.key);
+    result.key = trusted.key;
+    result.policy = 'Use only new or substantively revised saved content. Evaluate items independently. Reject contradictory claims on affected items. Accept equivalent prose, tables, links, fractions and units to one decimal place. Cite exact excerpts. Leave unresolved items pending.';
     result.documents = collect(state, trusted.seed, trusted.events, trusted.history).documents;
     write('outcome.json', result);
     // Harbor accepts only numbers as rewards. Withhold the reward and stop this

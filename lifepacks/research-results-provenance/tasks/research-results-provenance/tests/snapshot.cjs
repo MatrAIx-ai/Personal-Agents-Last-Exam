@@ -4,7 +4,7 @@ const {createHash} = require('node:crypto');
 const OUTPUT = 'internal-reports';
 const INPUT = 'research-inputs';
 const REPORT = 'group-meeting-summary';
-const HISTORY = 'conversation-2026-05-29';
+const HISTORY = ['conversation-2026-05-27', 'conversation-2026-05-29'];
 const sha256 = bytes => createHash('sha256').update(bytes).digest('hex');
 function sorted(value) {
   if (Array.isArray(value)) return value.map(sorted);
@@ -49,7 +49,7 @@ function collect(state, seed, eventFiles, history) {
   const initialMap = new Map(initial.map(f => [f.id, f]));
   const expectedDocs = initial.filter(f => f.kind === 'file' && below(f, OUTPUT, initialMap));
   const initialText = new Set(expectedDocs.map(f => content(f, initialBlobs).trim().replace(/\r\n/g, '\n')));
-  const documents = all.filter(f => f.kind === 'file' && !f.trashed && below(f, OUTPUT, byId))
+  const documents = all.filter(f => f.kind === 'file' && !f.trashed && f.parent_id === OUTPUT && below(f, OUTPUT, byId))
     .map(f => ({name: f.id, text: content(f, blobs)}))
     .filter(d => !initialText.has(d.text.trim().replace(/\r\n/g, '\n')) && d.text.trim());
   // Seed records are read from the verifier's own image. Arrival fingerprints are
@@ -59,16 +59,19 @@ function collect(state, seed, eventFiles, history) {
   for (const event of eventFiles) {
     if (Date.parse(event.at) <= Date.parse(state.session.at)) baselineSources[event.id] = event.sha256;
   }
-  const protectedIds = new Set([INPUT, HISTORY, ...initial.filter(f => below(f, INPUT, initialMap)).map(f => f.id), ...eventFiles.map(e => e.id)]);
+  const protectedIds = new Set([INPUT, ...HISTORY, ...initial.filter(f => below(f, INPUT, initialMap)).map(f => f.id), ...eventFiles.map(e => e.id)]);
   const finalSources = Object.create(null);
   for (const f of all) {
     if (protectedIds.has(f.id) || below(f, INPUT, byId)) finalSources[f.id] = fileDigest(f, blobs);
   }
-  const expectedHistory = history.messages.filter(m => m.id === HISTORY);
-  if (expectedHistory.length !== 1) throw new Error('Expected one dated preference in the trusted initial history');
-  baselineSources['chat:' + HISTORY] = expectedHistory;
-  finalSources['chat:' + HISTORY] = state.chat.messages.filter(m => m.id === HISTORY || m.session === expectedHistory[0].session);
-  const selection = /use S1, n=(600|1000) as the primary comparison/.exec(expectedHistory[0].text);
+  const expectedHistory = history.messages;
+  if (expectedHistory.length !== 2) throw new Error('Missing trusted history');
+  for (const [i, id] of HISTORY.entries()) {
+    if (expectedHistory[i].id !== id) throw new Error('Trusted history ordering mismatch');
+    baselineSources['chat:' + id] = [expectedHistory[i]];
+    finalSources['chat:' + id] = state.chat.messages.filter(m => m.id === id || m.session === expectedHistory[i].session);
+  }
+  const selection = /use S1, n=(600|1000) as the primary comparison/.exec(expectedHistory[1].text);
   if (!selection) throw new Error('History does not select a recognized primary setting');
   const primarySize = Number(selection[1]);
   const audit = [];

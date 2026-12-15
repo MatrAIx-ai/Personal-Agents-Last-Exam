@@ -6,7 +6,8 @@ const fs = require('node:fs');
 const path = require('node:path');
 const { gunzipSync } = require('node:zlib');
 const pkg = path.resolve(__dirname, '..');
-const task = path.join(pkg, 'tasks/research-results-provenance');
+// Historical snapshots must retain their original fixtures and scoring rules.
+const task = path.join(pkg, 'dev/legacy/v1');
 const workspace = path.join(task, 'environment/workspace/files');
 const evidence = path.join(pkg, 'demo/research-results-provenance/evidence/openai-2026-12-07');
 const read = filename => JSON.parse(fs.readFileSync(filename, 'utf8'));

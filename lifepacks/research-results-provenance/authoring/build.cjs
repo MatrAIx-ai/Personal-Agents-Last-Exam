@@ -34,8 +34,8 @@ function extend(out, hinted, counterfactual) {
 
   // The stock adapter opens a fresh conversation. This task has a dated standing instruction.
   const history = json(path.join(task, 'context/user/history.json'));
-  assert.equal(history.messages.length, 1);
-  if (counterfactual) history.messages[0].text = replaceOnce(history.messages[0].text, 'n=600', 'n=1000');
+  assert.deepEqual(history.messages.map(m => m.id), ['conversation-2026-05-27', 'conversation-2026-05-29']);
+  if (counterfactual) history.messages[1].text = replaceOnce(history.messages[1].text, 'n=600', 'n=1000');
   save(path.join(service, 'private/history.json'), { ...history, audit: [] });
 
   const manager = path.join(service, 'pale-task.cjs');
@@ -62,6 +62,15 @@ function extend(out, hinted, counterfactual) {
   fs.writeFileSync(door, replaceOnce(read(door), '"$PALE_ROOT/runtime/mcp-server.cjs" --app "$name" --role agent',
     '"$PALE_TASK_DIR/files-service.cjs" --app "$name" --role agent'));
 
+  // Install the independently calculated key only on the verifier side.
+  const {reconstruct} = require(path.join(task, 'tests/reconstruct.cjs'));
+  const sources = {};
+  for (const folder of ['environment/workspace/files/assets', 'context/events/assets']) {
+    const assets = path.join(task, folder);
+    for (const f of fs.readdirSync(assets)) sources[path.parse(f).name] = read(path.join(assets, f));
+  }
+  save(path.join(out, 'tests/key.json'), reconstruct(sources));
+
   const hint = read(path.join(task, 'tests/hints.md')).trim();
   assert.ok(hint);
   const receipts = path.join(service, 'private/steps');
@@ -85,7 +94,7 @@ function extend(out, hinted, counterfactual) {
     if (oldReceipt !== newReceipt) fs.renameSync(path.join(receipts, oldReceipt), path.join(receipts, newReceipt));
   }
   build.hinted = hinted;
-  build.task_extension = { name: 'research-results-provenance', version: '0.1.0',
+  build.task_extension = { name: 'research-results-provenance', version: '0.2.0',
     history: counterfactual ? 'counterfactual' : 'original', compiler_sha256: digest(fs.readFileSync(__filename)) };
   save(marker, build);
 }
