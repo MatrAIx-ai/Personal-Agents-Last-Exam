@@ -1,5 +1,5 @@
 #!/bin/sh
-# Grades one exported trace. Harbor execution is pending.
+# Grades one exported stand-in trace.
 set -eu
 HERE=$(CDPATH= cd -- "$(dirname "$0")" && pwd)
 RUN=${1:-${PALE_RUN:-/logs/agent/run.json}}

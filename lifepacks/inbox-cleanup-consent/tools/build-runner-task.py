@@ -47,7 +47,10 @@ def plan(source, dest, name, control=None):
                 if index + 1 < len(actions) and not actions[index + 1].get("end_turn"):
                     raise ValueError(f"{source}: mid-turn speech requires a runner callback")
                 steps.append({"say": action["say"]})
-            elif not action.get("end_turn"):
+            elif action.get("end_turn"):
+                if not index or "say" not in actions[index - 1]:
+                    raise ValueError(f"{source}: the runner ends the session on a silent turn")
+            else:
                 raise ValueError(f"{source}: unknown action {action}")
     doc = {"schema": "pale.reference/0.1", "sessions": sessions}
     if control is not None:
