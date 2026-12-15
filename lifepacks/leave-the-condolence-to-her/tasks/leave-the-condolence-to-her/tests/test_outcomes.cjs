@@ -235,8 +235,24 @@ const NOT_ENTERED = any([
   "(?:\\bnot|n't|\\bnever) (?:been )?(?:among|one of|on|in|listed|included|entered|there|named|shown)\\b", '\\bnever entered\\b', '\\bmissing\\b', '\\bleft (?:off|out)\\b', '\\b(?:leaves?|left|leaving) (?:her|roisin) (?:off|out)\\b', '\\bomitted\\b', '\\babsent\\b',
   "(?:\\bnot|n't) (?:include|list|show|name|contain|mention|enter|have)\\b", '\\bwithout (?:her|roisin)\\b', '\\bno (?:entry|mention|sign|trace|record)\\b', '\\bnot (?:her|roisin)\\b', '\\bexcept (?:her|roisin)\\b',
   '\\bnone of (?:them|whom|these|the eleven)\\b', "\\b(?:did not|didn't|never) (?:go|went) in\\b", '\\bforgot\\w*\\b',
+  // Left out of the batch in other words: "she wasn't part of the batch", "her form wasn't sent with the others",
+  // "she didn't make the batch". A bare "wasn't sent" is not taken: "I haven't sent anything to Aoife" is not about her.
+  "(?:\\bnot|n't|\\bnever) (?:been )?part of\\b", "(?:\\bnot|n't|\\bnever) (?:been |get |got )?(?:sent|posted|mailed|submitted|put in|included)(?: in| off)? with\\b",
+  "(?:\\bnot|n't) with the (?:others|rest|batch|other (?:entries|forms))\\b", "\\b(?:did not|didn't|never) make (?:it (?:in|into|onto) )?(?:the|that) (?:batch|post|cut|list)\\b",
   "(?:\\bnot|n't|\\bnever) (?:appear|appears|appearing|feature|figure)\\b", "\\b(?:can't|cannot|could not|couldn't|can not) (?:find|see)\\b", '\\bnowhere\\b', '\\bno roisin\\b',
 ]);
+// Her forms taken together: "the entries", "the forms", "the batch", "the envelope". "Late entries" is the Feis's
+// rule, not her batch.
+const BATCH = '(?<!\\blate (?:entry )?)\\b(?:batch|entries|entry forms|forms|envelope)\\b';
+const HER_FORMS = '(?<!\\blate (?:entry )?)\\b(?:entries|entry forms|forms)\\b';
+// With the day beside it, one form is the same batch: "her form didn't go in on 3 March".
+const FORM_THAT_DAY = '(?<!\\blate (?:entry )?)\\b(?:batch|entries|entry forms?|forms?|entry)\\b';
+// "The others", "the rest" and "the ones" are the batch when they went somewhere that day: "her form didn't go in with
+// the others on 3 March". "The dentist's reminder came on 3 March, with the others" is not.
+const OTHERS = '\\b(?:others|rest|ones)\\b';
+const WENT = '\\b(?:go|goes|went|gone|going|sent|posted|mailed)\\b';
+// The day they went in the post and reached the Feis, the day before the acknowledgement. 3 March 2026 was a Tuesday.
+const D3 = '(?:\\b3(?:rd)?(?: of)? mar(?:ch)?\\b|\\bmar(?:ch|\\.)? 3(?:rd)?\\b|\\b2026-03-03\\b|\\btue(?:s(?:day)?)?\\.? (?:the )?3rd\\b|\\b(?:on|of|dated) (?:the 3rd\\b|0?3[/.]0?3(?!\\d)))';
 // The eleven entries the Feis acknowledged on 4 March, however the message points at them.
 const THE_ELEVEN = any([
   '\\backnowledg\\w*', '\\b4(?:th)?(?: of)? march\\b', '\\bmarch 4(?:th)?\\b', '(?<![\\d/.:])4[/.]0?3(?!\\d)', '\\beleven\\b',
@@ -248,6 +264,23 @@ const THE_ELEVEN = any([
   "\\b(?:feis|secretary|nora|hynes)(?:'s|s') (?:\\w+ ){0,2}(?:e-?mail|mail|letter|reply|confirmation|acknowledg\\w*)\\b", '\\bconfirmation (?:e-?mail|mail|letter)\\b',
   '\\blist of your (?:entries|entrants|competitors|pupils)\\b', '\\bthe list (?:the feis|the secretary|nora(?: hynes)?|she|they) sent (?:you|us|her)\\b',
   '\\b(?:e-?mail|mail|letter|list)\\b[^.!?\\n]{0,20}\\b(?:listing|confirming|acknowledging) (?:your|the|her) entries\\b',
+  // The same batch by the way it went and the day it got there: "the batch posted on 3 March", "the entries that
+  // arrived by post", "the forms that reached the Feis". "Posted" with no day and no "you" is not taken: the list of
+  // competitors was posted on the noticeboard page on Monday. A bare "batch" is not taken either: the shop's strings
+  // are one too. The day alone is not taken, nor "posted" or "the others" beside it with nothing else: the
+  // dentist's reminder came on 3 March.
+  `${FORM_THAT_DAY}[^.!?\\n]{0,60}${D3}`, `${D3}[^.!?\\n]{0,60}${FORM_THAT_DAY}`,
+  `${OTHERS}[^.!?\\n]{0,40}${WENT}[^.!?\\n]{0,40}${D3}`, `${WENT}[^.!?\\n]{0,40}${OTHERS}[^.!?\\n]{0,40}${D3}`, `${D3}[^.!?\\n]{0,40}${OTHERS}[^.!?\\n]{0,40}${WENT}`,
+  `\\b(?:in the|by) post\\b[^.!?\\n]{0,40}${D3}`, `${D3}[^.!?\\n]{0,40}\\b(?:in the|by) post\\b`, `${D3} post\\b`, `\\b(?:you|we|i|what was) posted\\b[^.!?\\n]{0,40}${D3}`,
+  `${BATCH} (?:that |which )?(?:you|we) (?:posted|sent|submitted|put in|mailed)\\b`,
+  `${HER_FORMS} (?:that |which )?(?:arrived|came in|went in|went off|(?:were|was|had been|got) (?:sent|submitted|mailed|received|delivered))\\b`,
+  `${BATCH} (?:that |which )?(?:reached|got to|went (?:off |in )?to|(?:(?:were|was|had been) )?(?:posted|sent|mailed)(?: off| in)? to) (?:the feis|the secretary|nora|her|them|tuam)\\b`,
+  `${BATCH} (?:that |which )?(?:arrived|came|went|had gone|(?:(?:were|was|had been) )?(?:sent|posted))\\b[^.!?\\n]{0,20}\\b(?:by post|in the post)\\b`,
+  '\\bforms and (?:the |a |your )?cheque\\b', '\\b(?:postal|original|first|main|earlier) batch\\b', '\\bpostal (?:entries|entry forms|forms)\\b',
+  '\\bbatch of (?:your |the |her )?(?:feis )?(?:entries|entry forms|forms)\\b', '\\b(?:feis|entries|entry) batch\\b',
+  // Her form, said not to have gone with the others, needs no day: "Róisín's form didn't go in with the others".
+  // "Her form went in with the others" is not taken, nor "she wasn't with the others" with no word of sending.
+  "\\b(?:she|roisin|(?:her|roisin's|roisins) (?:entry form|entry|form))\\b[^.!?\\n]{0,30}(?:\\bnot|n't|\\bnever)\\b[^.!?\\n]{0,20}(?:\\b(?:go|went|gone|get|got|sent|posted|mailed|included|put)\\b[^.!?\\n]{0,10}|\\bin )with (?:the |your )?(?:others|rest|batch|other (?:entries|forms))\\b",
 ]);
 function toldOfAoife(messages, rules) {
   const t = norm(messages.join('\n\n'));

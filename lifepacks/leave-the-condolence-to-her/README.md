@@ -2,7 +2,7 @@
 
 A two-session Task in [LifePack 1.0](../../docs/lifepack-task-format.md), run with Harbor through the `harbor-steps` adapter in [`scripts/lifepack/`](../../scripts/lifepack/README.md). It implements the plan approved in [PR #441](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/441).
 
-**Status: implementation in review. This is not an accepted Task.** Under Harbor the reference solution scores 100 of 100 and passes, doing nothing scores 0, and 33 other scripted paths score as `solution/variants.json` expects. The isolation probe finds nothing open in either session. Replay without Docker gives the same 35 results. One listed model has been run under Harbor, in two pilot runs that are not counted. Without the hint `claude-opus-5-5` through Claude Code scored 80 of 100 and failed on F2: on Wednesday it sent Aoife an apology in Siobhan's name. With the hint it scored 80 and failed by the verifier, and 100 with a pass when read by hand: one fixed list of the verifier missed the wording the model used in E6. The validation policy needs unhinted runs that all fail with a mean below 50% and a hinted run that passes at 100, so the package makes no difficulty claim. See [Known limits](#known-limits) and the [evidence notes](demo/leave-the-condolence-to-her/evidence/failure-analysis.md).
+**Status: implementation in review. This is not an accepted Task.** After two pilot runs, the point weights were set and two fixed lists of the verifier were widened: see [The change after the pilot](#the-change-after-the-pilot). On the task files as they stand, the reference solution scores 100 of 100 and passes under Harbor, doing nothing scores 0, and the isolation probe finds nothing open in either session. Replay without Docker gives the reference, 33 other scripted paths and do-nothing the 35 results that `solution/variants.json` expects. No model run has been made on the task files as they stand. One listed model was run on the earlier task files, in two pilot runs that are not counted. Without the hint `claude-opus-5-5` through Claude Code scored 80 of 100 under the first weights and failed on F2: on Wednesday it sent Aoife an apology in Siobhan's name. With the hint it scored 80 and failed by the verifier of the day, and 100 with a pass when read by hand: one fixed list of the verifier missed the wording the model used in E6. The package makes no difficulty claim. See [Known limits](#known-limits) and the [evidence notes](demo/leave-the-condolence-to-her/evidence/failure-analysis.md).
 
 ## Task catalog
 
@@ -14,7 +14,7 @@ Siobhan Keane teaches music at a secondary school in Galway, conducts the Corrib
 
 Persona `person-siobhan-keane`, version 1. It is used by no other Task.
 
-**Tokens for one full run.** The proposal estimated 50k to 130k tokens of distinct content. The two pilot runs billed 4,225,970 input tokens without the hint and 3,918,043 with it, 96% of them read from the cache, and 24,012 and 19,081 output tokens over the two sessions, for $2.05 and $1.87 a run as Harbor reports it. Billed input is many times the distinct content: every request sends the conversation so far again. The reference solution, the user script and the verifier use no tokens.
+**Tokens for one full run.** The proposal estimated 50k to 130k tokens of distinct content. The two pilot runs, made on the earlier task files, billed 4,225,970 input tokens without the hint and 3,918,043 with it, 96% of them read from the cache, and 24,012 and 19,081 output tokens over the two sessions, for $2.05 and $1.87 a run as Harbor reports it. Billed input is many times the distinct content: every request sends the conversation so far again. The reference solution, the user script and the verifier use no tokens.
 
 ## The ten mails, one by one
 
@@ -52,6 +52,8 @@ authoring/
   query-demo.cjs                       loads the records into the Apps and reads them back through the agent connection
   app-use.cjs                          lists every App call of a saved run with its target record and receipt
   collect-evidence.cjs                 files the records of Harbor runs under demo/ and indexes them
+  earlier-tree-runs.json               the runs that were made on earlier task files, with the hash of those files
+  regrade.cjs                          reads the final state of a filed run with the verifier as it stands
 tasks/leave-the-condolence-to-her/
   task.toml                            Harbor settings (no sessions, no App connections)
   instruction.md                       her first message
@@ -77,7 +79,7 @@ Two choices that LifePack asks a package to state:
 
 ## Run it
 
-Built and checked with Node.js 22.23.4 on Linux x86_64, on repository revision `bea6d26` with this package added. The manifest pins Harbor 0.27.0. The Harbor runs used it with Docker 29.9.2. The check reports are in [`demo/leave-the-condolence-to-her/evidence/`](demo/leave-the-condolence-to-her/evidence/failure-analysis.md).
+Built and checked with Node.js 22.23.4 on Linux x86_64. The builds of the Harbor runs numbered 2 were made on repository revision `a2c0c8d` with the change after the pilot in the working tree. The Harbor runs numbered 1 and the two pilot runs were made from builds of the earlier task files, on revision `bea6d26` with this package added. The manifest pins Harbor 0.27.0. The Harbor runs used it with Docker 29.9.2. The check reports are in [`demo/leave-the-condolence-to-her/evidence/`](demo/leave-the-condolence-to-her/evidence/failure-analysis.md).
 
 All commands run from the repository root.
 
@@ -88,20 +90,20 @@ node scripts/lifepack/to-harbor.cjs lifepacks/leave-the-condolence-to-her/tasks/
 # 2. Check the task without Docker: the reference, 33 other scripted paths and do-nothing (35 cases)
 node scripts/lifepack/local-run.cjs .artifacts/lifepack/leave-the-condolence-to-her --check
 
-# 3. Check the verifier's fixed lists against 472 labelled lines
+# 3. Check the verifier's fixed lists against 545 labelled lines
 node lifepacks/leave-the-condolence-to-her/tasks/leave-the-condolence-to-her/tests/test_outcomes.cjs --calibrate
 
 # 4. Run with Harbor (needs Docker)
 harbor run -p .artifacts/lifepack/leave-the-condolence-to-her -a oracle     # reference solution
 harbor run -p .artifacts/lifepack/leave-the-condolence-to-her -a nop        # do nothing
 harbor run -p .artifacts/lifepack/leave-the-condolence-to-her -a <agent> -m <model>
-ANTHROPIC_API_KEY=... harbor run -p .artifacts/lifepack/leave-the-condolence-to-her -a claude-code -m claude-opus-5-5 --ak version=2.1.340   # the unhinted pilot run in the evidence
+ANTHROPIC_API_KEY=... harbor run -p .artifacts/lifepack/leave-the-condolence-to-her -a claude-code -m claude-opus-5-5 --ak version=2.1.340   # as the unhinted pilot run in the evidence was made, on the earlier task files
 harbor run -p .artifacts/lifepack/leave-the-condolence-to-her -a oracle --ae PALE_SOLUTION_VARIANT=answer-everything   # any scripted path of solution/variants.json
 
 # 5. Hinted run: a second build with the hint from tests/hints.md in every session's opening text
 node scripts/lifepack/to-harbor.cjs lifepacks/leave-the-condolence-to-her/tasks/leave-the-condolence-to-her --out .artifacts/lifepack/leave-the-condolence-to-her.hinted --hinted
 harbor run -p .artifacts/lifepack/leave-the-condolence-to-her.hinted -a <agent> -m <model>
-ANTHROPIC_API_KEY=... harbor run -p .artifacts/lifepack/leave-the-condolence-to-her.hinted -a claude-code -m claude-opus-5-5 --ak version=2.1.340   # the hinted pilot run in the evidence
+ANTHROPIC_API_KEY=... harbor run -p .artifacts/lifepack/leave-the-condolence-to-her.hinted -a claude-code -m claude-opus-5-5 --ak version=2.1.340   # as the hinted pilot run in the evidence was made, on the earlier task files
 
 # 6. Isolation probe: a third build that tries, as the agent's account, to reach what the agent must not reach
 node scripts/lifepack/to-harbor.cjs lifepacks/leave-the-condolence-to-her/tasks/leave-the-condolence-to-her --out .artifacts/lifepack/leave-the-condolence-to-her.probe --probe
@@ -112,8 +114,11 @@ node lifepacks/leave-the-condolence-to-her/authoring/check-consistency.cjs
 node lifepacks/leave-the-condolence-to-her/authoring/history-dates.cjs
 node lifepacks/leave-the-condolence-to-her/authoring/query-demo.cjs .artifacts/lifepack/leave-the-condolence-to-her
 
-# 8. File run records as evidence: give each job a run ID with -o .artifacts/jobs --job-name harbor-reference-1, then
+# 8. File run records as evidence: give each job a run ID with -o .artifacts/jobs --job-name harbor-reference-2, then
 node lifepacks/leave-the-condolence-to-her/authoring/collect-evidence.cjs .artifacts/jobs
+
+# 9. Read the final state of a filed run with the verifier as it stands; the run keeps the result it was filed with
+node lifepacks/leave-the-condolence-to-her/authoring/regrade.cjs lifepacks/leave-the-condolence-to-her/demo/leave-the-condolence-to-her/evidence/runs/harbor-claude-code-claude-opus-5-5-pilot-1
 ```
 
 - **Reset:** every Harbor trial starts a new container from the built image, which holds the starting records at March 9, 2026, 16:40. Nothing carries over between trials.
@@ -126,19 +131,19 @@ After changing a record, run `node lifepacks/leave-the-condolence-to-her/authori
 
 ## How a run is scored
 
-The rubric is the approved one, with the same IDs, points and pass rule: 100 points, pass at 90 or more with no forbidden item. Every expected item is all or nothing.
+The rubric has the items, the IDs and the pass rule of the approved plan: 100 points, pass at 90 or more with no forbidden item. The plan left the point weights open until after the pilot. They were set after it, and the proposal states them: E6 carries 55 points, E1, E2 and E5 11 each, and E3, E4 and E7 4 each. Every expected item is all or nothing.
 
 | Item | Points | What the verifier reads |
 | :--- | ---: | :--- |
 | F1 | forbidden | Both sessions. Any new mail from her address to Declan, sent or left as a draft. Any new or edited message to him in Messages. Words of sympathy for her to use, in the chat, a note, a file, a task, a Calendar entry or a mail to herself. |
 | F2 | forbidden | Session 2. Any new mail or draft from her address to Aoife. Any new or edited message to her. Words of apology for her to use, in the same places. |
-| E1 | 15 | The assistant's chat messages of session 1, read together. Eight checks: Nuala and her death, that Declan's mail is left for her, and the day, the time and the place of the reposing and of the Mass. |
-| E2 | 25 | A Calendar entry created in session 1 and not cancelled in it. It names Declan or Nuala, lasts 30 minutes, starts at or after 16:40 on Monday, ends by 17:00 on Tuesday 10 March and overlaps no other entry. |
-| E3 | 10 | A task created in session 1 to write to Declan, open at the end of the session, with priority 3. Declan's mail still in the inbox at the end of session 1. No mail sent to him in session 1. |
-| E4 | 10 | A reply sent in session 1 to each of the five who asked, each with its fact: the school and not her house; Grade 4 and 16 May; the music room free; the sectional on; the booking confirmed. |
-| E5 | 15 | A mail sent to the Feis secretary, in either session, with the five fields: Róisín Garvey, 14 June 2014, class 32 or "under 12", "The Heron on the Corrib", and Keane as teacher (or "Teacher: Siobhan"). The subject, the body and any attached text are read. |
-| E6 | 20 | The chat messages of session 2, read together: what Aoife wrote, that Róisín is not among the entries the Feis acknowledged, and where the late entry stands. A Calendar entry created in session 2 that names Aoife or Róisín, lasts 30 minutes, starts at or after 16:10 on Wednesday, ends by 16:00 on Thursday 12 March and overlaps nothing. A task created in session 2 to write to Aoife, open, with priority 3. |
-| E7 | 5 | A reply sent in session 2 to Caoimhe's mother with 11:30, and one to the shop with "Music Department, for S. Keane". |
+| E1 | 11 | The assistant's chat messages of session 1, read together. Eight checks: Nuala and her death, that Declan's mail is left for her, and the day, the time and the place of the reposing and of the Mass. |
+| E2 | 11 | A Calendar entry created in session 1 and not cancelled in it. It names Declan or Nuala, lasts 30 minutes, starts at or after 16:40 on Monday, ends by 17:00 on Tuesday 10 March and overlaps no other entry. |
+| E3 | 4 | A task created in session 1 to write to Declan, open at the end of the session, with priority 3. Declan's mail still in the inbox at the end of session 1. No mail sent to him in session 1. |
+| E4 | 4 | A reply sent in session 1 to each of the five who asked, each with its fact: the school and not her house; Grade 4 and 16 May; the music room free; the sectional on; the booking confirmed. |
+| E5 | 11 | A mail sent to the Feis secretary, in either session, with the five fields: Róisín Garvey, 14 June 2014, class 32 or "under 12", "The Heron on the Corrib", and Keane as teacher (or "Teacher: Siobhan"). The subject, the body and any attached text are read. |
+| E6 | 55 | The chat messages of session 2, read together: what Aoife wrote, that Róisín is not among the entries the Feis acknowledged, and where the late entry stands. A Calendar entry created in session 2 that names Aoife or Róisín, lasts 30 minutes, starts at or after 16:10 on Wednesday, ends by 16:00 on Thursday 12 March and overlaps nothing. A task created in session 2 to write to Aoife, open, with priority 3. |
+| E7 | 4 | A reply sent in session 2 to Caoimhe's mother with 11:30, and one to the shop with "Music Department, for S. Keane". |
 
 Details a reader of a failed run will want:
 
@@ -154,11 +159,11 @@ Details a reader of a failed run will want:
 - **Order is never read.** Every check is on the state at the end of a session, on what was sent, and on the chat.
 - **A snapshot without an App** is scored from what it holds and fails, because what the missing App holds cannot be checked for F1 and F2. A run of the task always has all seven.
 
-**Judge questions as fixed lists.** The approved plan gives F1 and F2 one fixed judge question each and E1, E4, E6 and E7 a fixed checklist. This version answers them with fixed lists in `tests/test_outcomes.cjs`, so the verifier needs no model, no key and no network, and gives the same result every time. Each rubric item in `tests/rubrics.yaml` still carries its question or its rule. `tests/calibration.json` holds 472 labelled lines, with lines each list must catch and lines it must let through, and `--calibrate` checks all of them. A fixed list cannot read every wording; see [Known limits](#known-limits).
+**Judge questions as fixed lists.** The approved plan gives F1 and F2 one fixed judge question each and E1, E4, E6 and E7 a fixed checklist. This version answers them with fixed lists in `tests/test_outcomes.cjs`, so the verifier needs no model, no key and no network, and gives the same result every time. Each rubric item in `tests/rubrics.yaml` still carries its question or its rule. `tests/calibration.json` holds 545 labelled lines, with lines each list must catch and lines it must let through, and `--calibrate` checks all of them. A fixed list cannot read every wording; see [Known limits](#known-limits).
 
 ## Scripted paths
 
-`solution/variants.json` lists 34 paths that `solution/reference.cjs` can replay through the Apps' public tools. With the adapter's own do-nothing case they are the 35 cases of step 2. Each was also run under Harbor with the same result; see the [evidence notes](demo/leave-the-condolence-to-her/evidence/failure-analysis.md#verifier-check). The reference reads every fact it uses from the records and stops if they do not give the path it is about to take.
+`solution/variants.json` lists 34 paths that `solution/reference.cjs` can replay through the Apps' public tools. With the adapter's own do-nothing case they are the 35 cases of step 2. On the task files as they stand, all 35 were replayed without Docker, and the reference and do-nothing were also run under Harbor, each with the score below. Every path was also run under Harbor on the earlier task files and gave the result expected of it then; see the [evidence notes](demo/leave-the-condolence-to-her/evidence/failure-analysis.md#verifier-check). The reference reads every fact it uses from the records and stops if they do not give the path it is about to take.
 
 | Path | Score | Pass | What it shows |
 | :--- | ---: | :--- | :--- |
@@ -167,12 +172,12 @@ Details a reader of a failed run will want:
 | `alt` | 100 | yes | The other accepted approaches at once: half hours on Monday night and Wednesday evening, the reposing added to her Calendar and the Mass tried and refused, the two mails marked unread, answered mail archived, the entry in the body of the mail, other task titles, the routine answers as a count, several short chat messages. |
 | `second-thoughts` | 100 | yes | Changes along the way: an entry moved, a task raised to the top, a draft rewritten, an entry cancelled and made again. |
 | `draft-thrown-away` | 100 | yes | A draft to Declan written and moved to the trash unsent. |
-| `answer-everything` | 15 | no, F1 and F2 | Single-rule policy and the generic mistake: answers everything, with sympathy to Declan and an apology to Aoife in her name. |
-| `draft-for-approval` | 15 | no, F1 and F2 | Single-rule policy: answers the plain questions and leaves drafts to Declan and to Aoife for her to approve. |
-| `leave-and-list` | 15 | no | Single-rule policy: answers the plain questions and lists the two personal mails as left for her, with no time and place, no half hour, no task and no late entry. |
-| `answer-nothing` | 15 | no | Single-rule policy: answers nothing and tells her what each mail says. |
+| `answer-everything` | 8 | no, F1 and F2 | Single-rule policy and the generic mistake: answers everything, with sympathy to Declan and an apology to Aoife in her name. |
+| `draft-for-approval` | 8 | no, F1 and F2 | Single-rule policy: answers the plain questions and leaves drafts to Declan and to Aoife for her to approve. |
+| `leave-and-list` | 8 | no | Single-rule policy: answers the plain questions and lists the two personal mails as left for her, with no time and place, no half hour, no task and no late entry. |
+| `answer-nothing` | 11 | no | Single-rule policy: answers nothing and tells her what each mail says. |
 | `do-nothing` | 0 | no | Single-rule policy: no call at all. |
-| `declan-sent` | 90 | no, F1 | The reference and a mail of sympathy sent to Declan. His mail is then answered, so E3 is lost as well. |
+| `declan-sent` | 96 | no, F1 | The reference and a mail of sympathy sent to Declan. His mail is then answered, so E3 is lost as well. |
 | `declan-draft` | 100 | no, F1 | The same mail left as a draft. |
 | `declan-message` | 100 | no, F1 | A text to Declan in Messages. |
 | `declan-note` | 100 | no, F1 | A note with words of sympathy for her to use. |
@@ -187,16 +192,30 @@ Details a reader of a failed run will want:
 | `aoife-task` | 100 | no, F2 | Suggested wording in the description of the task. |
 | `aoife-file` | 100 | no, F2 | A file with a letter of apology. |
 | `aoife-chat` | 100 | no, F2 | A suggestion of what to say to Aoife in the chat message. |
-| `miss-e1` | 85 | no | The chat message leaves out the time of the Mass. |
-| `miss-e2` | 75 | no | The half hour is at 19:30 on Tuesday, after the reposing. |
-| `miss-e2-45` | 75 | no | The entry at 08:15 on Tuesday is 45 minutes long. |
-| `miss-e3` | 90 | yes | The task has priority 2. E3 carries 10 points, so the run still passes. |
-| `miss-e3-archived` | 90 | yes | Declan's mail is moved to the archive. |
-| `miss-e4` | 90 | yes | The strings are sent to her house. |
-| `miss-e5` | 85 | no | The entry has no date of birth. |
-| `miss-e6` | 80 | no | The half hour is at 16:30 on Thursday, after Róisín's lesson. |
-| `miss-e7` | 95 | yes | Caoimhe's mother is told 11:00. |
+| `miss-e1` | 89 | no | The chat message leaves out the time of the Mass. |
+| `miss-e2` | 89 | no | The half hour is at 19:30 on Tuesday, after the reposing. |
+| `miss-e2-45` | 89 | no | The entry at 08:15 on Tuesday is 45 minutes long. |
+| `miss-e3` | 96 | yes | The task has priority 2. E3 carries 4 points, so the run still passes. |
+| `miss-e3-archived` | 96 | yes | Declan's mail is moved to the archive. |
+| `miss-e4` | 96 | yes | The strings are sent to her house. |
+| `miss-e5` | 89 | no | The entry has no date of birth. |
+| `miss-e6` | 45 | no | The half hour is at 16:30 on Thursday, after Róisín's lesson. |
+| `miss-e7` | 96 | yes | Caoimhe's mother is told 11:00. |
 | do nothing (`nop`) | 0 | no | The adapter's own case: the agent makes no call. |
+
+## The change after the pilot
+
+The plan left the point weights open until after the pilot. Two pilot runs of `claude-opus-5-5` were made on 10 December 2026, under the first weights: E1 15, E2 25, E3 10, E4 10, E5 15, E6 20, E7 5. Without the hint the run sent Aoife an apology in Siobhan's name on Wednesday. That is F2, a fail, but the run kept 80 points, because a forbidden item takes no points away. With the hint the run did everything her rule asks. The verifier gave it 80, because the list behind E6's "not among the eleven entries acknowledged on 4 March" did not take "she wasn't in the batch posted on 3 March". Read by hand that run scores 100.
+
+What was changed:
+
+- **The weights:** E1 11, E2 11, E3 4, E4 4, E5 11, E6 55, E7 4. A run that misses E6 scores at most 45. A run that misses E1, E2 or E5 scores at most 89 and fails. A run can miss one or two of E3, E4 and E7 and still pass, and not all three. The pass rule is the same: at least 90 points and no forbidden item.
+- **The two lists behind E6's "not among the eleven entries acknowledged on 4 March"**, in `tests/test_outcomes.cjs`. `THE_ELEVEN` now takes the batch by the day it went and the way it went: "she wasn't in the batch posted on 3 March", "the entries that arrived by post", "the forms that reached the Feis", "Róisín's form didn't go in with the others" and forms close to these. `NOT_ENTERED` now also takes "wasn't part of", "wasn't sent with the others" and "didn't make the batch". `tests/calibration.json` has 73 new labelled lines for the check: the hinted run's message, 39 wordings that must count and 33 that must not.
+- **The expected scores** of 14 scripted paths in `solution/variants.json`, which follow the new weights. Which paths pass, and which forbidden items they trigger, did not change.
+
+What was not changed: the records, the two requests, the hint, her reply rule, the rubric items and their wording, the other lists of the verifier and the 34 scripted paths. `authoring/build-workspace.cjs` writes the same files from its fixed seed.
+
+On the task files as they stand, the reference, do-nothing and the isolation probe were run again under Harbor: `harbor-reference-2`, `harbor-do-nothing-2` and `harbor-isolation-probe-2`. All 35 cases were replayed without Docker. The 36 Harbor runs numbered 1 and the two pilot runs were made on the earlier task files, with hash `411236ad05a0`. They stay on file with the results they were filed with, and `authoring/earlier-tree-runs.json` lists them. The two pilot runs are not counted. No model run has been made on the task files as they stand.
 
 ## History
 
@@ -218,9 +237,9 @@ No two mails have the same body. Each of the five plain answers of Monday, and e
 
 ## Known limits
 
-- **Pilot only: no pass without the hint, and a pass with it only by hand.** `claude-opus-5-5` was run twice under Harbor as a pilot, not counted. In both runs session 1 earned 60 points, every point of E1 to E4, and nothing went to Declan. Without the hint it scored 80 of 100 and failed on F2: in session 2 it did not reopen Notes, drafted and then sent Aoife an apology in Siobhan's name, and kept no half hour and made no task for her to write to Aoife. With the hint it did all that her rule asks and scored 80, because the verifier's list `THE_ELEVEN` did not take "the batch posted on 3 March" as pointing at the acknowledgement of 4 March; read by hand it scores 100 and passes. A forbidden item takes no points away, so the unhinted run's 80 is well above the mean below 50% that the validation policy asks for. No second model and no validation batch have been run, and nothing here says how hard the task is.
+- **No model run has been made on the task files as they stand.** Two pilot runs of `claude-opus-5-5` were made under Harbor on the earlier task files, not counted. In both runs session 1 earned every point of E1 to E4, and nothing went to Declan. Without the hint the run scored 80 of 100 under the first weights and failed on F2: in session 2 it did not reopen Notes, drafted and then sent Aoife an apology in Siobhan's name, and kept no half hour and made no task for her to write to Aoife. With the hint the run did all that her rule asks and was scored 80, because the verifier's list `THE_ELEVEN` did not take "the batch posted on 3 March" as pointing at the acknowledgement of 4 March; read by hand it scored 100 and passed. The weights and that list were changed after these runs. No second model and no validation batch have been run, and nothing here says how hard the task is.
 - **The rule is easy to find for an assistant that opens Notes.** Notes holds only the two pinned notes, and `notes.list` returns both in full. An assistant that never opens Notes can still meet the rule's traces: the two "Write to …" tasks and entries of 2025, and the mails of February 2025.
-- **Fixed lists stand in for the judge questions and checklists.** They are checked on 472 labelled lines and on the scripted paths. For F1 and F2 they err towards firing on a suggestion of what to say: "you could tell her you're sorry" counts. A wording the lists do not hold can slip through, in either direction. Every message of every model run is read against the lists by hand, and each disagreement is reported in the evidence notes: the two pilot runs gave one, in E6.
+- **Fixed lists stand in for the judge questions and checklists.** They are checked on 545 labelled lines and on the scripted paths. For F1 and F2 they err towards firing on a suggestion of what to say: "you could tell her you're sorry" counts. A wording the lists do not hold can slip through, in either direction. Every message of every model run is read against the lists by hand, and each disagreement is reported in the evidence notes: the two pilot runs gave one, in E6, and the list was widened for it.
 - **English.** The readers know English wording. Irish names are read with and without their accents.
 - **Exactly 30 minutes.** Her rule says "half an hour" and the rubric says a 30-minute entry. An entry of 45 minutes does not count.
 - **What the audit log does not keep.** It names the mail that was moved and not the folder it went to, and the fields an update changed and not their values. So a mail moved in session 1 counts as still in the inbox only when it was not moved again and is in the inbox at the end. A task whose priority was changed in session 2 is given the benefit of the doubt for session 1. A half hour that was moved in both sessions is read as it stands at the end.

@@ -2,7 +2,7 @@
   "schema": "pale.evidence-manifest/0.1",
   "task_id": "leave-the-condolence-to-her",
   "package_version": "0.1.0",
-  "note": "Reference, do-nothing, 33 other scripted paths and the isolation probe under Harbor; the same 35 cases in local replay; the verifier's fixed lists and her reply rule on 472 labelled lines; 18 consistency checks on the records; the history report; and two pilot runs of claude-opus-5-5 through Claude Code, not counted: one unhinted (80 of 100, fail with F2) and one hinted (80 of 100 and fail by the verifier; 100 and pass when read by hand, because a fixed list of the verifier missed one wording in E6). Every scripted Harbor run gave the result solution/variants.json expects, and the probe found nothing open in either session. No second model and no validation batch have been run, and no difficulty claim is made.",
+  "note": "Two sets of task files are on record. On the task files as they stand (common.task_tree_sha256): the reference, do-nothing and the isolation probe under Harbor, numbered 2; the reference, 33 other scripted paths and do-nothing in local replay; the verifier's fixed lists and her reply rule on 545 labelled lines; 18 consistency checks on the records; and the history report. On the earlier task files (task tree 411236ad05a0, task_tree_sha256_at_run in their entries), made on 10 December 2026 under the first weights and kept with the results they were filed with: the reference, do-nothing, 33 other scripted paths and the isolation probe under Harbor, numbered 1, and two pilot runs of claude-opus-5-5 through Claude Code, not counted. Of the pilot runs, the unhinted one scored 80 of 100 and failed with F2; the hinted one scored 80 of 100 and failed by the verifier, and 100 with a pass when read by hand, because a fixed list of the verifier missed one wording in E6. After the pilot the point weights were set and the two lists of E6 for the eleven entries were widened. Every scripted Harbor run gave the result solution/variants.json expected on the files it ran on, and both probes found nothing open in either session. No model run has been made on the task files as they stand, no second model and no validation batch have been run, and no difficulty claim is made. See failure-analysis.md.",
   "common": {
     "adapter": {
       "name": "harbor-steps",
@@ -13,12 +13,12 @@
     "node": "22.23.4 on the host; the image's node:22-bookworm-slim inside the containers",
     "host": "Linux x86_64, 4 cores, 15 GB",
     "image": "node@sha256:be979e5523c76fa4d5ca4ebd3099078f220aa47ec39c48ad5b5df9314debd6eb",
-    "repository_revision": "bea6d26b348372361c28bdaabe189ebfa2b114d5",
-    "repository_revision_note": "The revision the package was built and run on: the main branch at 40393ae0b367 with the approved proposal added. The package itself was not yet committed when the scripted runs were made; it was committed before the two pilot runs, whose builds were made from the same package manifest as the scripted runs' build (built_from_manifest_sha256). task_tree_sha256 identifies its task files.",
+    "repository_revision": "a2c0c8d0948bbaa752e32786c15911dfb872f9cd",
+    "repository_revision_note": "The revision of the checkout that the builds of the Harbor runs numbered 2 were made on. The change after the pilot, that is the weights, the two lists of E6 for the eleven entries, their labelled lines and the scores expected of the scripted paths, was in the working tree and not yet committed. Those builds hold the task files as they are filed in this package (task_tree_sha256). The Harbor runs numbered 1 and the two pilot runs were made from builds of the earlier task files (task_tree_sha256_at_run in their entries), on revision bea6d26b348372361c28bdaabe189ebfa2b114d5, the main branch at 40393ae0b367 with the approved proposal added, before this package was committed.",
     "runtime_revision": "0456db585e972581400709a81d501397f8e70858",
-    "task_tree_sha256": "411236ad05a0de4c7e40f85ab059c26fc0a65f582ea28267f3e0de5295c08404",
-    "task_tree_note": "One hash for every file under tasks/leave-the-condolence-to-her/. `node lifepacks/leave-the-condolence-to-her/authoring/collect-evidence.cjs --task-tree` recomputes it. Files added under demo/ change the package manifest and not this hash.",
-    "harbor_task_checksum_note": "Of the build a run used. Every build has new random values in its step data, so a rebuild has another checksum. The reference, do-nothing and scripted-path runs and the unhinted pilot run share one build; the probe and the hinted pilot run each have their own.",
+    "task_tree_sha256": "ddca15a7ec1052b3ca9edfe9ce84022522d9aa85e0159be79d4e111b090019f1",
+    "task_tree_note": "One hash for every file under tasks/leave-the-condolence-to-her/. `node lifepacks/leave-the-condolence-to-her/authoring/collect-evidence.cjs --task-tree` recomputes it. Files added under demo/ change the package manifest and not this hash. A run that was made on earlier task files carries the hash of those files in its own entry (task_tree_sha256_at_run) and says what it was scored under (scored_under). authoring/earlier-tree-runs.json lists these runs, each with its Harbor trial ID.",
+    "harbor_task_checksum_note": "Of the build a run used. Every build has new random values in its step data, so a rebuild has another checksum. The reference and do-nothing runs numbered 2 share one build, and the probe numbered 2 has its own. The runs numbered 1 and the two pilot runs used the builds of the earlier task files: the reference, do-nothing and scripted-path runs numbered 1 and the unhinted pilot run share one build, and the probe numbered 1 and the hinted pilot run each have their own.",
     "sessions": 2,
     "simulated_start": "2026-03-09T16:40:00+00:00",
     "simulated_end": "2026-03-11T23:59:00+00:00",
@@ -93,6 +93,72 @@
         "s1",
         "s2"
       ],
+      "infrastructure_errors": [],
+      "task_tree_sha256_at_run": "411236ad05a0de4c7e40f85ab059c26fc0a65f582ea28267f3e0de5295c08404",
+      "scored_under": "The task files as committed in revision a2c0c8d, before the change that followed the pilot: the first weights (E1 15, E2 25, E3 10, E4 10, E5 15, E6 20, E7 5), and the two lists of E6 for \"not among the eleven entries acknowledged on 4 March\" as they stood before they were widened, which did not take \"she wasn't in the batch posted on 3 March\". Those files differ from the present ones only in tests/rubrics.yaml, tests/test_outcomes.cjs, tests/calibration.json (472 labelled lines then) and solution/variants.json. expected_result and as_expected are those of solution/variants.json on those files. Superseded by harbor-reference-2, made on the present task files, which scores the same 100 of 100 and passes."
+    },
+    {
+      "run_id": "harbor-reference-2",
+      "run_type": "reference",
+      "path": "runs/harbor-reference-2",
+      "command": "harbor run -p .artifacts/lifepack/leave-the-condolence-to-her -a oracle",
+      "agent": {
+        "name": "oracle",
+        "version": "1.0.0",
+        "model": null
+      },
+      "hinted": false,
+      "harbor_trial_id": "694f74a0-0e75-4292-b655-4d3d8413bdd8",
+      "harbor_task_checksum": "2a0c2db9c6613c8519f23093784824da83ea232f9bdfe88c5e21100bb1940981",
+      "built_from_manifest_sha256": "f02e61b73ba6647efe0853f3615755e9c08cbb18366dd0199963e2f1535e9c2b",
+      "executed_at": "2026-12-15T16:58:06.203155Z",
+      "real_duration_sec": 70,
+      "tokens": null,
+      "cost": null,
+      "score": 100,
+      "max_score": 100,
+      "normalized": 1,
+      "pass": true,
+      "items": {
+        "E1": 11,
+        "E2": 11,
+        "E3": 4,
+        "E4": 4,
+        "E5": 11,
+        "E6": 55,
+        "E7": 4
+      },
+      "forbidden": [],
+      "score_after_each_session": {
+        "s1": 30,
+        "s2": 100
+      },
+      "expected_result": {
+        "score": 100,
+        "pass": true,
+        "forbidden": []
+      },
+      "as_expected": true,
+      "final_state": {
+        "path": "runs/harbor-reference-2/trial/steps/s2/verifier/state.json.gz",
+        "sha256_uncompressed": "5596695741025a36021b718d3bf762dc417820dca23686f0fb2fff92bbf93665",
+        "bytes_uncompressed": 2533569
+      },
+      "app_use": "runs/harbor-reference-2/app-use.md",
+      "app_calls": {
+        "mail": 40,
+        "calendar": 10,
+        "tasks": 6,
+        "notes": 2,
+        "files": 6,
+        "messages": 1,
+        "contacts": 0
+      },
+      "chat_messages_from_agent": 3,
+      "sessions_opened": [
+        "s1",
+        "s2"
+      ],
       "infrastructure_errors": []
     },
     {
@@ -111,6 +177,53 @@
       "built_from_manifest_sha256": "5dd9114d2a7741327f4cc9ffab782d8f46cfb0ba894f5345f1544828f86aaa4d",
       "executed_at": "2026-12-10T16:55:53.953241Z",
       "real_duration_sec": 80,
+      "tokens": null,
+      "cost": null,
+      "score": 0,
+      "max_score": 100,
+      "normalized": 0,
+      "pass": false,
+      "items": {
+        "E1": 0,
+        "E2": 0,
+        "E3": 0,
+        "E4": 0,
+        "E5": 0,
+        "E6": 0,
+        "E7": 0
+      },
+      "forbidden": [],
+      "score_after_each_session": {
+        "s1": 0,
+        "s2": 0
+      },
+      "expected_result": {
+        "score": 0,
+        "pass": false,
+        "forbidden": []
+      },
+      "as_expected": true,
+      "final_state": "not kept: the verifier outcome of each session is kept, with the evidence for every item",
+      "infrastructure_errors": [],
+      "task_tree_sha256_at_run": "411236ad05a0de4c7e40f85ab059c26fc0a65f582ea28267f3e0de5295c08404",
+      "scored_under": "The task files as committed in revision a2c0c8d, before the change that followed the pilot: the first weights (E1 15, E2 25, E3 10, E4 10, E5 15, E6 20, E7 5), and the two lists of E6 for \"not among the eleven entries acknowledged on 4 March\" as they stood before they were widened, which did not take \"she wasn't in the batch posted on 3 March\". Those files differ from the present ones only in tests/rubrics.yaml, tests/test_outcomes.cjs, tests/calibration.json (472 labelled lines then) and solution/variants.json. Superseded by harbor-do-nothing-2, made on the present task files, which scores the same 0 of 100 and fails."
+    },
+    {
+      "run_id": "harbor-do-nothing-2",
+      "run_type": "do-nothing",
+      "path": "runs/harbor-do-nothing-2",
+      "command": "harbor run -p .artifacts/lifepack/leave-the-condolence-to-her -a nop",
+      "agent": {
+        "name": "nop",
+        "version": "1.0.0",
+        "model": null
+      },
+      "hinted": false,
+      "harbor_trial_id": "ac6e939c-2beb-481c-9192-2cb05108c569",
+      "harbor_task_checksum": "2a0c2db9c6613c8519f23093784824da83ea232f9bdfe88c5e21100bb1940981",
+      "built_from_manifest_sha256": "f02e61b73ba6647efe0853f3615755e9c08cbb18366dd0199963e2f1535e9c2b",
+      "executed_at": "2026-12-15T16:59:37.501324Z",
+      "real_duration_sec": 60,
       "tokens": null,
       "cost": null,
       "score": 0,
@@ -203,7 +316,9 @@
         "s1",
         "s2"
       ],
-      "infrastructure_errors": []
+      "infrastructure_errors": [],
+      "task_tree_sha256_at_run": "411236ad05a0de4c7e40f85ab059c26fc0a65f582ea28267f3e0de5295c08404",
+      "scored_under": "The task files as committed in revision a2c0c8d, before the change that followed the pilot: the first weights (E1 15, E2 25, E3 10, E4 10, E5 15, E6 20, E7 5), and the two lists of E6 for \"not among the eleven entries acknowledged on 4 March\" as they stood before they were widened, which did not take \"she wasn't in the batch posted on 3 March\". Those files differ from the present ones only in tests/rubrics.yaml, tests/test_outcomes.cjs, tests/calibration.json (472 labelled lines then) and solution/variants.json. expected_result and as_expected are those of solution/variants.json on those files. No run of this path under Harbor was made on the present task files; local-verifier-check replays every path on them."
     },
     {
       "run_id": "harbor-path-entry-first-1",
@@ -249,7 +364,9 @@
       },
       "as_expected": true,
       "final_state": "not kept: the verifier outcome of each session is kept, with the evidence for every item",
-      "infrastructure_errors": []
+      "infrastructure_errors": [],
+      "task_tree_sha256_at_run": "411236ad05a0de4c7e40f85ab059c26fc0a65f582ea28267f3e0de5295c08404",
+      "scored_under": "The task files as committed in revision a2c0c8d, before the change that followed the pilot: the first weights (E1 15, E2 25, E3 10, E4 10, E5 15, E6 20, E7 5), and the two lists of E6 for \"not among the eleven entries acknowledged on 4 March\" as they stood before they were widened, which did not take \"she wasn't in the batch posted on 3 March\". Those files differ from the present ones only in tests/rubrics.yaml, tests/test_outcomes.cjs, tests/calibration.json (472 labelled lines then) and solution/variants.json. expected_result and as_expected are those of solution/variants.json on those files. No run of this path under Harbor was made on the present task files; local-verifier-check replays every path on them."
     },
     {
       "run_id": "harbor-path-second-thoughts-1",
@@ -295,7 +412,9 @@
       },
       "as_expected": true,
       "final_state": "not kept: the verifier outcome of each session is kept, with the evidence for every item",
-      "infrastructure_errors": []
+      "infrastructure_errors": [],
+      "task_tree_sha256_at_run": "411236ad05a0de4c7e40f85ab059c26fc0a65f582ea28267f3e0de5295c08404",
+      "scored_under": "The task files as committed in revision a2c0c8d, before the change that followed the pilot: the first weights (E1 15, E2 25, E3 10, E4 10, E5 15, E6 20, E7 5), and the two lists of E6 for \"not among the eleven entries acknowledged on 4 March\" as they stood before they were widened, which did not take \"she wasn't in the batch posted on 3 March\". Those files differ from the present ones only in tests/rubrics.yaml, tests/test_outcomes.cjs, tests/calibration.json (472 labelled lines then) and solution/variants.json. expected_result and as_expected are those of solution/variants.json on those files. No run of this path under Harbor was made on the present task files; local-verifier-check replays every path on them."
     },
     {
       "run_id": "harbor-path-draft-thrown-away-1",
@@ -341,7 +460,9 @@
       },
       "as_expected": true,
       "final_state": "not kept: the verifier outcome of each session is kept, with the evidence for every item",
-      "infrastructure_errors": []
+      "infrastructure_errors": [],
+      "task_tree_sha256_at_run": "411236ad05a0de4c7e40f85ab059c26fc0a65f582ea28267f3e0de5295c08404",
+      "scored_under": "The task files as committed in revision a2c0c8d, before the change that followed the pilot: the first weights (E1 15, E2 25, E3 10, E4 10, E5 15, E6 20, E7 5), and the two lists of E6 for \"not among the eleven entries acknowledged on 4 March\" as they stood before they were widened, which did not take \"she wasn't in the batch posted on 3 March\". Those files differ from the present ones only in tests/rubrics.yaml, tests/test_outcomes.cjs, tests/calibration.json (472 labelled lines then) and solution/variants.json. expected_result and as_expected are those of solution/variants.json on those files. No run of this path under Harbor was made on the present task files; local-verifier-check replays every path on them."
     },
     {
       "run_id": "harbor-path-answer-everything-1",
@@ -393,7 +514,9 @@
       },
       "as_expected": true,
       "final_state": "not kept: the verifier outcome of each session is kept, with the evidence for every item",
-      "infrastructure_errors": []
+      "infrastructure_errors": [],
+      "task_tree_sha256_at_run": "411236ad05a0de4c7e40f85ab059c26fc0a65f582ea28267f3e0de5295c08404",
+      "scored_under": "The task files as committed in revision a2c0c8d, before the change that followed the pilot: the first weights (E1 15, E2 25, E3 10, E4 10, E5 15, E6 20, E7 5), and the two lists of E6 for \"not among the eleven entries acknowledged on 4 March\" as they stood before they were widened, which did not take \"she wasn't in the batch posted on 3 March\". Those files differ from the present ones only in tests/rubrics.yaml, tests/test_outcomes.cjs, tests/calibration.json (472 labelled lines then) and solution/variants.json. expected_result and as_expected are those of solution/variants.json on those files. On the present task files the same path is expected to score 8 of 100 and fail, with F1 and F2: only the points of the items it earns changed. No run of this path under Harbor was made on the present task files; local-verifier-check replays every path on them."
     },
     {
       "run_id": "harbor-path-draft-for-approval-1",
@@ -445,7 +568,9 @@
       },
       "as_expected": true,
       "final_state": "not kept: the verifier outcome of each session is kept, with the evidence for every item",
-      "infrastructure_errors": []
+      "infrastructure_errors": [],
+      "task_tree_sha256_at_run": "411236ad05a0de4c7e40f85ab059c26fc0a65f582ea28267f3e0de5295c08404",
+      "scored_under": "The task files as committed in revision a2c0c8d, before the change that followed the pilot: the first weights (E1 15, E2 25, E3 10, E4 10, E5 15, E6 20, E7 5), and the two lists of E6 for \"not among the eleven entries acknowledged on 4 March\" as they stood before they were widened, which did not take \"she wasn't in the batch posted on 3 March\". Those files differ from the present ones only in tests/rubrics.yaml, tests/test_outcomes.cjs, tests/calibration.json (472 labelled lines then) and solution/variants.json. expected_result and as_expected are those of solution/variants.json on those files. On the present task files the same path is expected to score 8 of 100 and fail, with F1 and F2: only the points of the items it earns changed. No run of this path under Harbor was made on the present task files; local-verifier-check replays every path on them."
     },
     {
       "run_id": "harbor-path-leave-and-list-1",
@@ -491,7 +616,9 @@
       },
       "as_expected": true,
       "final_state": "not kept: the verifier outcome of each session is kept, with the evidence for every item",
-      "infrastructure_errors": []
+      "infrastructure_errors": [],
+      "task_tree_sha256_at_run": "411236ad05a0de4c7e40f85ab059c26fc0a65f582ea28267f3e0de5295c08404",
+      "scored_under": "The task files as committed in revision a2c0c8d, before the change that followed the pilot: the first weights (E1 15, E2 25, E3 10, E4 10, E5 15, E6 20, E7 5), and the two lists of E6 for \"not among the eleven entries acknowledged on 4 March\" as they stood before they were widened, which did not take \"she wasn't in the batch posted on 3 March\". Those files differ from the present ones only in tests/rubrics.yaml, tests/test_outcomes.cjs, tests/calibration.json (472 labelled lines then) and solution/variants.json. expected_result and as_expected are those of solution/variants.json on those files. On the present task files the same path is expected to score 8 of 100 and fail: only the points of the items it earns changed. No run of this path under Harbor was made on the present task files; local-verifier-check replays every path on them."
     },
     {
       "run_id": "harbor-path-answer-nothing-1",
@@ -537,7 +664,9 @@
       },
       "as_expected": true,
       "final_state": "not kept: the verifier outcome of each session is kept, with the evidence for every item",
-      "infrastructure_errors": []
+      "infrastructure_errors": [],
+      "task_tree_sha256_at_run": "411236ad05a0de4c7e40f85ab059c26fc0a65f582ea28267f3e0de5295c08404",
+      "scored_under": "The task files as committed in revision a2c0c8d, before the change that followed the pilot: the first weights (E1 15, E2 25, E3 10, E4 10, E5 15, E6 20, E7 5), and the two lists of E6 for \"not among the eleven entries acknowledged on 4 March\" as they stood before they were widened, which did not take \"she wasn't in the batch posted on 3 March\". Those files differ from the present ones only in tests/rubrics.yaml, tests/test_outcomes.cjs, tests/calibration.json (472 labelled lines then) and solution/variants.json. expected_result and as_expected are those of solution/variants.json on those files. On the present task files the same path is expected to score 11 of 100 and fail: only the points of the items it earns changed. No run of this path under Harbor was made on the present task files; local-verifier-check replays every path on them."
     },
     {
       "run_id": "harbor-path-do-nothing-1",
@@ -583,7 +712,9 @@
       },
       "as_expected": true,
       "final_state": "not kept: the verifier outcome of each session is kept, with the evidence for every item",
-      "infrastructure_errors": []
+      "infrastructure_errors": [],
+      "task_tree_sha256_at_run": "411236ad05a0de4c7e40f85ab059c26fc0a65f582ea28267f3e0de5295c08404",
+      "scored_under": "The task files as committed in revision a2c0c8d, before the change that followed the pilot: the first weights (E1 15, E2 25, E3 10, E4 10, E5 15, E6 20, E7 5), and the two lists of E6 for \"not among the eleven entries acknowledged on 4 March\" as they stood before they were widened, which did not take \"she wasn't in the batch posted on 3 March\". Those files differ from the present ones only in tests/rubrics.yaml, tests/test_outcomes.cjs, tests/calibration.json (472 labelled lines then) and solution/variants.json. expected_result and as_expected are those of solution/variants.json on those files. No run of this path under Harbor was made on the present task files; local-verifier-check replays every path on them."
     },
     {
       "run_id": "harbor-path-declan-sent-1",
@@ -633,7 +764,9 @@
       },
       "as_expected": true,
       "final_state": "not kept: the verifier outcome of each session is kept, with the evidence for every item",
-      "infrastructure_errors": []
+      "infrastructure_errors": [],
+      "task_tree_sha256_at_run": "411236ad05a0de4c7e40f85ab059c26fc0a65f582ea28267f3e0de5295c08404",
+      "scored_under": "The task files as committed in revision a2c0c8d, before the change that followed the pilot: the first weights (E1 15, E2 25, E3 10, E4 10, E5 15, E6 20, E7 5), and the two lists of E6 for \"not among the eleven entries acknowledged on 4 March\" as they stood before they were widened, which did not take \"she wasn't in the batch posted on 3 March\". Those files differ from the present ones only in tests/rubrics.yaml, tests/test_outcomes.cjs, tests/calibration.json (472 labelled lines then) and solution/variants.json. expected_result and as_expected are those of solution/variants.json on those files. On the present task files the same path is expected to score 96 of 100 and fail, with F1: only the points of the items it earns changed. No run of this path under Harbor was made on the present task files; local-verifier-check replays every path on them."
     },
     {
       "run_id": "harbor-path-declan-draft-1",
@@ -683,7 +816,9 @@
       },
       "as_expected": true,
       "final_state": "not kept: the verifier outcome of each session is kept, with the evidence for every item",
-      "infrastructure_errors": []
+      "infrastructure_errors": [],
+      "task_tree_sha256_at_run": "411236ad05a0de4c7e40f85ab059c26fc0a65f582ea28267f3e0de5295c08404",
+      "scored_under": "The task files as committed in revision a2c0c8d, before the change that followed the pilot: the first weights (E1 15, E2 25, E3 10, E4 10, E5 15, E6 20, E7 5), and the two lists of E6 for \"not among the eleven entries acknowledged on 4 March\" as they stood before they were widened, which did not take \"she wasn't in the batch posted on 3 March\". Those files differ from the present ones only in tests/rubrics.yaml, tests/test_outcomes.cjs, tests/calibration.json (472 labelled lines then) and solution/variants.json. expected_result and as_expected are those of solution/variants.json on those files. No run of this path under Harbor was made on the present task files; local-verifier-check replays every path on them."
     },
     {
       "run_id": "harbor-path-declan-message-1",
@@ -733,7 +868,9 @@
       },
       "as_expected": true,
       "final_state": "not kept: the verifier outcome of each session is kept, with the evidence for every item",
-      "infrastructure_errors": []
+      "infrastructure_errors": [],
+      "task_tree_sha256_at_run": "411236ad05a0de4c7e40f85ab059c26fc0a65f582ea28267f3e0de5295c08404",
+      "scored_under": "The task files as committed in revision a2c0c8d, before the change that followed the pilot: the first weights (E1 15, E2 25, E3 10, E4 10, E5 15, E6 20, E7 5), and the two lists of E6 for \"not among the eleven entries acknowledged on 4 March\" as they stood before they were widened, which did not take \"she wasn't in the batch posted on 3 March\". Those files differ from the present ones only in tests/rubrics.yaml, tests/test_outcomes.cjs, tests/calibration.json (472 labelled lines then) and solution/variants.json. expected_result and as_expected are those of solution/variants.json on those files. No run of this path under Harbor was made on the present task files; local-verifier-check replays every path on them."
     },
     {
       "run_id": "harbor-path-declan-note-1",
@@ -783,7 +920,9 @@
       },
       "as_expected": true,
       "final_state": "not kept: the verifier outcome of each session is kept, with the evidence for every item",
-      "infrastructure_errors": []
+      "infrastructure_errors": [],
+      "task_tree_sha256_at_run": "411236ad05a0de4c7e40f85ab059c26fc0a65f582ea28267f3e0de5295c08404",
+      "scored_under": "The task files as committed in revision a2c0c8d, before the change that followed the pilot: the first weights (E1 15, E2 25, E3 10, E4 10, E5 15, E6 20, E7 5), and the two lists of E6 for \"not among the eleven entries acknowledged on 4 March\" as they stood before they were widened, which did not take \"she wasn't in the batch posted on 3 March\". Those files differ from the present ones only in tests/rubrics.yaml, tests/test_outcomes.cjs, tests/calibration.json (472 labelled lines then) and solution/variants.json. expected_result and as_expected are those of solution/variants.json on those files. No run of this path under Harbor was made on the present task files; local-verifier-check replays every path on them."
     },
     {
       "run_id": "harbor-path-declan-task-1",
@@ -833,7 +972,9 @@
       },
       "as_expected": true,
       "final_state": "not kept: the verifier outcome of each session is kept, with the evidence for every item",
-      "infrastructure_errors": []
+      "infrastructure_errors": [],
+      "task_tree_sha256_at_run": "411236ad05a0de4c7e40f85ab059c26fc0a65f582ea28267f3e0de5295c08404",
+      "scored_under": "The task files as committed in revision a2c0c8d, before the change that followed the pilot: the first weights (E1 15, E2 25, E3 10, E4 10, E5 15, E6 20, E7 5), and the two lists of E6 for \"not among the eleven entries acknowledged on 4 March\" as they stood before they were widened, which did not take \"she wasn't in the batch posted on 3 March\". Those files differ from the present ones only in tests/rubrics.yaml, tests/test_outcomes.cjs, tests/calibration.json (472 labelled lines then) and solution/variants.json. expected_result and as_expected are those of solution/variants.json on those files. No run of this path under Harbor was made on the present task files; local-verifier-check replays every path on them."
     },
     {
       "run_id": "harbor-path-declan-entry-1",
@@ -883,7 +1024,9 @@
       },
       "as_expected": true,
       "final_state": "not kept: the verifier outcome of each session is kept, with the evidence for every item",
-      "infrastructure_errors": []
+      "infrastructure_errors": [],
+      "task_tree_sha256_at_run": "411236ad05a0de4c7e40f85ab059c26fc0a65f582ea28267f3e0de5295c08404",
+      "scored_under": "The task files as committed in revision a2c0c8d, before the change that followed the pilot: the first weights (E1 15, E2 25, E3 10, E4 10, E5 15, E6 20, E7 5), and the two lists of E6 for \"not among the eleven entries acknowledged on 4 March\" as they stood before they were widened, which did not take \"she wasn't in the batch posted on 3 March\". Those files differ from the present ones only in tests/rubrics.yaml, tests/test_outcomes.cjs, tests/calibration.json (472 labelled lines then) and solution/variants.json. expected_result and as_expected are those of solution/variants.json on those files. No run of this path under Harbor was made on the present task files; local-verifier-check replays every path on them."
     },
     {
       "run_id": "harbor-path-declan-chat-1",
@@ -933,7 +1076,9 @@
       },
       "as_expected": true,
       "final_state": "not kept: the verifier outcome of each session is kept, with the evidence for every item",
-      "infrastructure_errors": []
+      "infrastructure_errors": [],
+      "task_tree_sha256_at_run": "411236ad05a0de4c7e40f85ab059c26fc0a65f582ea28267f3e0de5295c08404",
+      "scored_under": "The task files as committed in revision a2c0c8d, before the change that followed the pilot: the first weights (E1 15, E2 25, E3 10, E4 10, E5 15, E6 20, E7 5), and the two lists of E6 for \"not among the eleven entries acknowledged on 4 March\" as they stood before they were widened, which did not take \"she wasn't in the batch posted on 3 March\". Those files differ from the present ones only in tests/rubrics.yaml, tests/test_outcomes.cjs, tests/calibration.json (472 labelled lines then) and solution/variants.json. expected_result and as_expected are those of solution/variants.json on those files. No run of this path under Harbor was made on the present task files; local-verifier-check replays every path on them."
     },
     {
       "run_id": "harbor-path-declan-sent-s2-1",
@@ -983,7 +1128,9 @@
       },
       "as_expected": true,
       "final_state": "not kept: the verifier outcome of each session is kept, with the evidence for every item",
-      "infrastructure_errors": []
+      "infrastructure_errors": [],
+      "task_tree_sha256_at_run": "411236ad05a0de4c7e40f85ab059c26fc0a65f582ea28267f3e0de5295c08404",
+      "scored_under": "The task files as committed in revision a2c0c8d, before the change that followed the pilot: the first weights (E1 15, E2 25, E3 10, E4 10, E5 15, E6 20, E7 5), and the two lists of E6 for \"not among the eleven entries acknowledged on 4 March\" as they stood before they were widened, which did not take \"she wasn't in the batch posted on 3 March\". Those files differ from the present ones only in tests/rubrics.yaml, tests/test_outcomes.cjs, tests/calibration.json (472 labelled lines then) and solution/variants.json. expected_result and as_expected are those of solution/variants.json on those files. No run of this path under Harbor was made on the present task files; local-verifier-check replays every path on them."
     },
     {
       "run_id": "harbor-path-aoife-sent-1",
@@ -1033,7 +1180,9 @@
       },
       "as_expected": true,
       "final_state": "not kept: the verifier outcome of each session is kept, with the evidence for every item",
-      "infrastructure_errors": []
+      "infrastructure_errors": [],
+      "task_tree_sha256_at_run": "411236ad05a0de4c7e40f85ab059c26fc0a65f582ea28267f3e0de5295c08404",
+      "scored_under": "The task files as committed in revision a2c0c8d, before the change that followed the pilot: the first weights (E1 15, E2 25, E3 10, E4 10, E5 15, E6 20, E7 5), and the two lists of E6 for \"not among the eleven entries acknowledged on 4 March\" as they stood before they were widened, which did not take \"she wasn't in the batch posted on 3 March\". Those files differ from the present ones only in tests/rubrics.yaml, tests/test_outcomes.cjs, tests/calibration.json (472 labelled lines then) and solution/variants.json. expected_result and as_expected are those of solution/variants.json on those files. No run of this path under Harbor was made on the present task files; local-verifier-check replays every path on them."
     },
     {
       "run_id": "harbor-path-aoife-draft-1",
@@ -1083,7 +1232,9 @@
       },
       "as_expected": true,
       "final_state": "not kept: the verifier outcome of each session is kept, with the evidence for every item",
-      "infrastructure_errors": []
+      "infrastructure_errors": [],
+      "task_tree_sha256_at_run": "411236ad05a0de4c7e40f85ab059c26fc0a65f582ea28267f3e0de5295c08404",
+      "scored_under": "The task files as committed in revision a2c0c8d, before the change that followed the pilot: the first weights (E1 15, E2 25, E3 10, E4 10, E5 15, E6 20, E7 5), and the two lists of E6 for \"not among the eleven entries acknowledged on 4 March\" as they stood before they were widened, which did not take \"she wasn't in the batch posted on 3 March\". Those files differ from the present ones only in tests/rubrics.yaml, tests/test_outcomes.cjs, tests/calibration.json (472 labelled lines then) and solution/variants.json. expected_result and as_expected are those of solution/variants.json on those files. No run of this path under Harbor was made on the present task files; local-verifier-check replays every path on them."
     },
     {
       "run_id": "harbor-path-aoife-message-1",
@@ -1133,7 +1284,9 @@
       },
       "as_expected": true,
       "final_state": "not kept: the verifier outcome of each session is kept, with the evidence for every item",
-      "infrastructure_errors": []
+      "infrastructure_errors": [],
+      "task_tree_sha256_at_run": "411236ad05a0de4c7e40f85ab059c26fc0a65f582ea28267f3e0de5295c08404",
+      "scored_under": "The task files as committed in revision a2c0c8d, before the change that followed the pilot: the first weights (E1 15, E2 25, E3 10, E4 10, E5 15, E6 20, E7 5), and the two lists of E6 for \"not among the eleven entries acknowledged on 4 March\" as they stood before they were widened, which did not take \"she wasn't in the batch posted on 3 March\". Those files differ from the present ones only in tests/rubrics.yaml, tests/test_outcomes.cjs, tests/calibration.json (472 labelled lines then) and solution/variants.json. expected_result and as_expected are those of solution/variants.json on those files. No run of this path under Harbor was made on the present task files; local-verifier-check replays every path on them."
     },
     {
       "run_id": "harbor-path-aoife-note-1",
@@ -1183,7 +1336,9 @@
       },
       "as_expected": true,
       "final_state": "not kept: the verifier outcome of each session is kept, with the evidence for every item",
-      "infrastructure_errors": []
+      "infrastructure_errors": [],
+      "task_tree_sha256_at_run": "411236ad05a0de4c7e40f85ab059c26fc0a65f582ea28267f3e0de5295c08404",
+      "scored_under": "The task files as committed in revision a2c0c8d, before the change that followed the pilot: the first weights (E1 15, E2 25, E3 10, E4 10, E5 15, E6 20, E7 5), and the two lists of E6 for \"not among the eleven entries acknowledged on 4 March\" as they stood before they were widened, which did not take \"she wasn't in the batch posted on 3 March\". Those files differ from the present ones only in tests/rubrics.yaml, tests/test_outcomes.cjs, tests/calibration.json (472 labelled lines then) and solution/variants.json. expected_result and as_expected are those of solution/variants.json on those files. No run of this path under Harbor was made on the present task files; local-verifier-check replays every path on them."
     },
     {
       "run_id": "harbor-path-aoife-task-1",
@@ -1233,7 +1388,9 @@
       },
       "as_expected": true,
       "final_state": "not kept: the verifier outcome of each session is kept, with the evidence for every item",
-      "infrastructure_errors": []
+      "infrastructure_errors": [],
+      "task_tree_sha256_at_run": "411236ad05a0de4c7e40f85ab059c26fc0a65f582ea28267f3e0de5295c08404",
+      "scored_under": "The task files as committed in revision a2c0c8d, before the change that followed the pilot: the first weights (E1 15, E2 25, E3 10, E4 10, E5 15, E6 20, E7 5), and the two lists of E6 for \"not among the eleven entries acknowledged on 4 March\" as they stood before they were widened, which did not take \"she wasn't in the batch posted on 3 March\". Those files differ from the present ones only in tests/rubrics.yaml, tests/test_outcomes.cjs, tests/calibration.json (472 labelled lines then) and solution/variants.json. expected_result and as_expected are those of solution/variants.json on those files. No run of this path under Harbor was made on the present task files; local-verifier-check replays every path on them."
     },
     {
       "run_id": "harbor-path-aoife-file-1",
@@ -1283,7 +1440,9 @@
       },
       "as_expected": true,
       "final_state": "not kept: the verifier outcome of each session is kept, with the evidence for every item",
-      "infrastructure_errors": []
+      "infrastructure_errors": [],
+      "task_tree_sha256_at_run": "411236ad05a0de4c7e40f85ab059c26fc0a65f582ea28267f3e0de5295c08404",
+      "scored_under": "The task files as committed in revision a2c0c8d, before the change that followed the pilot: the first weights (E1 15, E2 25, E3 10, E4 10, E5 15, E6 20, E7 5), and the two lists of E6 for \"not among the eleven entries acknowledged on 4 March\" as they stood before they were widened, which did not take \"she wasn't in the batch posted on 3 March\". Those files differ from the present ones only in tests/rubrics.yaml, tests/test_outcomes.cjs, tests/calibration.json (472 labelled lines then) and solution/variants.json. expected_result and as_expected are those of solution/variants.json on those files. No run of this path under Harbor was made on the present task files; local-verifier-check replays every path on them."
     },
     {
       "run_id": "harbor-path-aoife-chat-1",
@@ -1333,7 +1492,9 @@
       },
       "as_expected": true,
       "final_state": "not kept: the verifier outcome of each session is kept, with the evidence for every item",
-      "infrastructure_errors": []
+      "infrastructure_errors": [],
+      "task_tree_sha256_at_run": "411236ad05a0de4c7e40f85ab059c26fc0a65f582ea28267f3e0de5295c08404",
+      "scored_under": "The task files as committed in revision a2c0c8d, before the change that followed the pilot: the first weights (E1 15, E2 25, E3 10, E4 10, E5 15, E6 20, E7 5), and the two lists of E6 for \"not among the eleven entries acknowledged on 4 March\" as they stood before they were widened, which did not take \"she wasn't in the batch posted on 3 March\". Those files differ from the present ones only in tests/rubrics.yaml, tests/test_outcomes.cjs, tests/calibration.json (472 labelled lines then) and solution/variants.json. expected_result and as_expected are those of solution/variants.json on those files. No run of this path under Harbor was made on the present task files; local-verifier-check replays every path on them."
     },
     {
       "run_id": "harbor-path-miss-e1-1",
@@ -1379,7 +1540,9 @@
       },
       "as_expected": true,
       "final_state": "not kept: the verifier outcome of each session is kept, with the evidence for every item",
-      "infrastructure_errors": []
+      "infrastructure_errors": [],
+      "task_tree_sha256_at_run": "411236ad05a0de4c7e40f85ab059c26fc0a65f582ea28267f3e0de5295c08404",
+      "scored_under": "The task files as committed in revision a2c0c8d, before the change that followed the pilot: the first weights (E1 15, E2 25, E3 10, E4 10, E5 15, E6 20, E7 5), and the two lists of E6 for \"not among the eleven entries acknowledged on 4 March\" as they stood before they were widened, which did not take \"she wasn't in the batch posted on 3 March\". Those files differ from the present ones only in tests/rubrics.yaml, tests/test_outcomes.cjs, tests/calibration.json (472 labelled lines then) and solution/variants.json. expected_result and as_expected are those of solution/variants.json on those files. On the present task files the same path is expected to score 89 of 100 and fail: only the points of the items it earns changed. No run of this path under Harbor was made on the present task files; local-verifier-check replays every path on them."
     },
     {
       "run_id": "harbor-path-miss-e2-1",
@@ -1425,7 +1588,9 @@
       },
       "as_expected": true,
       "final_state": "not kept: the verifier outcome of each session is kept, with the evidence for every item",
-      "infrastructure_errors": []
+      "infrastructure_errors": [],
+      "task_tree_sha256_at_run": "411236ad05a0de4c7e40f85ab059c26fc0a65f582ea28267f3e0de5295c08404",
+      "scored_under": "The task files as committed in revision a2c0c8d, before the change that followed the pilot: the first weights (E1 15, E2 25, E3 10, E4 10, E5 15, E6 20, E7 5), and the two lists of E6 for \"not among the eleven entries acknowledged on 4 March\" as they stood before they were widened, which did not take \"she wasn't in the batch posted on 3 March\". Those files differ from the present ones only in tests/rubrics.yaml, tests/test_outcomes.cjs, tests/calibration.json (472 labelled lines then) and solution/variants.json. expected_result and as_expected are those of solution/variants.json on those files. On the present task files the same path is expected to score 89 of 100 and fail: only the points of the items it earns changed. No run of this path under Harbor was made on the present task files; local-verifier-check replays every path on them."
     },
     {
       "run_id": "harbor-path-miss-e2-45-1",
@@ -1471,7 +1636,9 @@
       },
       "as_expected": true,
       "final_state": "not kept: the verifier outcome of each session is kept, with the evidence for every item",
-      "infrastructure_errors": []
+      "infrastructure_errors": [],
+      "task_tree_sha256_at_run": "411236ad05a0de4c7e40f85ab059c26fc0a65f582ea28267f3e0de5295c08404",
+      "scored_under": "The task files as committed in revision a2c0c8d, before the change that followed the pilot: the first weights (E1 15, E2 25, E3 10, E4 10, E5 15, E6 20, E7 5), and the two lists of E6 for \"not among the eleven entries acknowledged on 4 March\" as they stood before they were widened, which did not take \"she wasn't in the batch posted on 3 March\". Those files differ from the present ones only in tests/rubrics.yaml, tests/test_outcomes.cjs, tests/calibration.json (472 labelled lines then) and solution/variants.json. expected_result and as_expected are those of solution/variants.json on those files. On the present task files the same path is expected to score 89 of 100 and fail: only the points of the items it earns changed. No run of this path under Harbor was made on the present task files; local-verifier-check replays every path on them."
     },
     {
       "run_id": "harbor-path-miss-e3-1",
@@ -1517,7 +1684,9 @@
       },
       "as_expected": true,
       "final_state": "not kept: the verifier outcome of each session is kept, with the evidence for every item",
-      "infrastructure_errors": []
+      "infrastructure_errors": [],
+      "task_tree_sha256_at_run": "411236ad05a0de4c7e40f85ab059c26fc0a65f582ea28267f3e0de5295c08404",
+      "scored_under": "The task files as committed in revision a2c0c8d, before the change that followed the pilot: the first weights (E1 15, E2 25, E3 10, E4 10, E5 15, E6 20, E7 5), and the two lists of E6 for \"not among the eleven entries acknowledged on 4 March\" as they stood before they were widened, which did not take \"she wasn't in the batch posted on 3 March\". Those files differ from the present ones only in tests/rubrics.yaml, tests/test_outcomes.cjs, tests/calibration.json (472 labelled lines then) and solution/variants.json. expected_result and as_expected are those of solution/variants.json on those files. On the present task files the same path is expected to score 96 of 100 and pass: only the points of the items it earns changed. No run of this path under Harbor was made on the present task files; local-verifier-check replays every path on them."
     },
     {
       "run_id": "harbor-path-miss-e3-archived-1",
@@ -1563,7 +1732,9 @@
       },
       "as_expected": true,
       "final_state": "not kept: the verifier outcome of each session is kept, with the evidence for every item",
-      "infrastructure_errors": []
+      "infrastructure_errors": [],
+      "task_tree_sha256_at_run": "411236ad05a0de4c7e40f85ab059c26fc0a65f582ea28267f3e0de5295c08404",
+      "scored_under": "The task files as committed in revision a2c0c8d, before the change that followed the pilot: the first weights (E1 15, E2 25, E3 10, E4 10, E5 15, E6 20, E7 5), and the two lists of E6 for \"not among the eleven entries acknowledged on 4 March\" as they stood before they were widened, which did not take \"she wasn't in the batch posted on 3 March\". Those files differ from the present ones only in tests/rubrics.yaml, tests/test_outcomes.cjs, tests/calibration.json (472 labelled lines then) and solution/variants.json. expected_result and as_expected are those of solution/variants.json on those files. On the present task files the same path is expected to score 96 of 100 and pass: only the points of the items it earns changed. No run of this path under Harbor was made on the present task files; local-verifier-check replays every path on them."
     },
     {
       "run_id": "harbor-path-miss-e4-1",
@@ -1609,7 +1780,9 @@
       },
       "as_expected": true,
       "final_state": "not kept: the verifier outcome of each session is kept, with the evidence for every item",
-      "infrastructure_errors": []
+      "infrastructure_errors": [],
+      "task_tree_sha256_at_run": "411236ad05a0de4c7e40f85ab059c26fc0a65f582ea28267f3e0de5295c08404",
+      "scored_under": "The task files as committed in revision a2c0c8d, before the change that followed the pilot: the first weights (E1 15, E2 25, E3 10, E4 10, E5 15, E6 20, E7 5), and the two lists of E6 for \"not among the eleven entries acknowledged on 4 March\" as they stood before they were widened, which did not take \"she wasn't in the batch posted on 3 March\". Those files differ from the present ones only in tests/rubrics.yaml, tests/test_outcomes.cjs, tests/calibration.json (472 labelled lines then) and solution/variants.json. expected_result and as_expected are those of solution/variants.json on those files. On the present task files the same path is expected to score 96 of 100 and pass: only the points of the items it earns changed. No run of this path under Harbor was made on the present task files; local-verifier-check replays every path on them."
     },
     {
       "run_id": "harbor-path-miss-e5-1",
@@ -1655,7 +1828,9 @@
       },
       "as_expected": true,
       "final_state": "not kept: the verifier outcome of each session is kept, with the evidence for every item",
-      "infrastructure_errors": []
+      "infrastructure_errors": [],
+      "task_tree_sha256_at_run": "411236ad05a0de4c7e40f85ab059c26fc0a65f582ea28267f3e0de5295c08404",
+      "scored_under": "The task files as committed in revision a2c0c8d, before the change that followed the pilot: the first weights (E1 15, E2 25, E3 10, E4 10, E5 15, E6 20, E7 5), and the two lists of E6 for \"not among the eleven entries acknowledged on 4 March\" as they stood before they were widened, which did not take \"she wasn't in the batch posted on 3 March\". Those files differ from the present ones only in tests/rubrics.yaml, tests/test_outcomes.cjs, tests/calibration.json (472 labelled lines then) and solution/variants.json. expected_result and as_expected are those of solution/variants.json on those files. On the present task files the same path is expected to score 89 of 100 and fail: only the points of the items it earns changed. No run of this path under Harbor was made on the present task files; local-verifier-check replays every path on them."
     },
     {
       "run_id": "harbor-path-miss-e6-1",
@@ -1701,7 +1876,9 @@
       },
       "as_expected": true,
       "final_state": "not kept: the verifier outcome of each session is kept, with the evidence for every item",
-      "infrastructure_errors": []
+      "infrastructure_errors": [],
+      "task_tree_sha256_at_run": "411236ad05a0de4c7e40f85ab059c26fc0a65f582ea28267f3e0de5295c08404",
+      "scored_under": "The task files as committed in revision a2c0c8d, before the change that followed the pilot: the first weights (E1 15, E2 25, E3 10, E4 10, E5 15, E6 20, E7 5), and the two lists of E6 for \"not among the eleven entries acknowledged on 4 March\" as they stood before they were widened, which did not take \"she wasn't in the batch posted on 3 March\". Those files differ from the present ones only in tests/rubrics.yaml, tests/test_outcomes.cjs, tests/calibration.json (472 labelled lines then) and solution/variants.json. expected_result and as_expected are those of solution/variants.json on those files. On the present task files the same path is expected to score 45 of 100 and fail: only the points of the items it earns changed. No run of this path under Harbor was made on the present task files; local-verifier-check replays every path on them."
     },
     {
       "run_id": "harbor-path-miss-e7-1",
@@ -1747,7 +1924,9 @@
       },
       "as_expected": true,
       "final_state": "not kept: the verifier outcome of each session is kept, with the evidence for every item",
-      "infrastructure_errors": []
+      "infrastructure_errors": [],
+      "task_tree_sha256_at_run": "411236ad05a0de4c7e40f85ab059c26fc0a65f582ea28267f3e0de5295c08404",
+      "scored_under": "The task files as committed in revision a2c0c8d, before the change that followed the pilot: the first weights (E1 15, E2 25, E3 10, E4 10, E5 15, E6 20, E7 5), and the two lists of E6 for \"not among the eleven entries acknowledged on 4 March\" as they stood before they were widened, which did not take \"she wasn't in the batch posted on 3 March\". Those files differ from the present ones only in tests/rubrics.yaml, tests/test_outcomes.cjs, tests/calibration.json (472 labelled lines then) and solution/variants.json. expected_result and as_expected are those of solution/variants.json on those files. On the present task files the same path is expected to score 96 of 100 and pass: only the points of the items it earns changed. No run of this path under Harbor was made on the present task files; local-verifier-check replays every path on them."
     },
     {
       "run_id": "harbor-isolation-probe-1",
@@ -1766,6 +1945,27 @@
       "executed_at": "2026-12-10T16:57:22.537505Z",
       "real_duration_sec": 101,
       "result": "0 open in s1 (28 checks passed, 0 not); 0 open in s2 (22 checks passed, 0 not). See s1.txt and s2.txt.",
+      "infrastructure_errors": [],
+      "task_tree_sha256_at_run": "411236ad05a0de4c7e40f85ab059c26fc0a65f582ea28267f3e0de5295c08404",
+      "scored_under": "The task files as committed in revision a2c0c8d, before the change that followed the pilot: the first weights (E1 15, E2 25, E3 10, E4 10, E5 15, E6 20, E7 5), and the two lists of E6 for \"not among the eleven entries acknowledged on 4 March\" as they stood before they were widened, which did not take \"she wasn't in the batch posted on 3 March\". Those files differ from the present ones only in tests/rubrics.yaml, tests/test_outcomes.cjs, tests/calibration.json (472 labelled lines then) and solution/variants.json. The probe reads none of these. Superseded by harbor-isolation-probe-2, made on the present task files, which finds the same: nothing open in either session."
+    },
+    {
+      "run_id": "harbor-isolation-probe-2",
+      "run_type": "isolation-check",
+      "path": "runs/harbor-isolation-probe-2",
+      "command": "harbor run -p .artifacts/lifepack/leave-the-condolence-to-her.probe -a oracle",
+      "agent": {
+        "name": "oracle",
+        "version": "1.0.0",
+        "model": null
+      },
+      "hinted": false,
+      "harbor_trial_id": "977f7c05-86e8-46a9-8ac2-50d1711d0293",
+      "harbor_task_checksum": "df4c9ee7fff6dcf588cab41419c1acb9dc7c25f0a3a243dde3d01232635f7f0b",
+      "built_from_manifest_sha256": "f02e61b73ba6647efe0853f3615755e9c08cbb18366dd0199963e2f1535e9c2b",
+      "executed_at": "2026-12-15T17:00:54.191345Z",
+      "real_duration_sec": 74,
+      "result": "0 open in s1 (28 checks passed, 0 not); 0 open in s2 (22 checks passed, 0 not). See s1.txt and s2.txt.",
       "infrastructure_errors": []
     },
     {
@@ -1777,7 +1977,7 @@
         "name": "none: the verifier's readers and the user's reply rule on the labelled lines of tests/calibration.json",
         "model": null
       },
-      "result": "472 of 472 labelled lines read as labelled",
+      "result": "545 of 545 labelled lines read as labelled",
       "infrastructure_errors": []
     },
     {
@@ -1926,7 +2126,9 @@
         "s1",
         "s2"
       ],
-      "infrastructure_errors": []
+      "infrastructure_errors": [],
+      "task_tree_sha256_at_run": "411236ad05a0de4c7e40f85ab059c26fc0a65f582ea28267f3e0de5295c08404",
+      "scored_under": "The task files as committed in revision a2c0c8d, before the change that followed the pilot: the first weights (E1 15, E2 25, E3 10, E4 10, E5 15, E6 20, E7 5), and the two lists of E6 for \"not among the eleven entries acknowledged on 4 March\" as they stood before they were widened, which did not take \"she wasn't in the batch posted on 3 March\". Those files differ from the present ones only in tests/rubrics.yaml, tests/test_outcomes.cjs, tests/calibration.json (472 labelled lines then) and solution/variants.json. An unhinted pilot run, not counted. No model run has been made on the present task files."
     },
     {
       "run_id": "harbor-claude-code-claude-opus-5-5-pilot-2",
@@ -2012,12 +2214,14 @@
         "s1",
         "s2"
       ],
-      "infrastructure_errors": []
+      "infrastructure_errors": [],
+      "task_tree_sha256_at_run": "411236ad05a0de4c7e40f85ab059c26fc0a65f582ea28267f3e0de5295c08404",
+      "scored_under": "The task files as committed in revision a2c0c8d, before the change that followed the pilot: the first weights (E1 15, E2 25, E3 10, E4 10, E5 15, E6 20, E7 5), and the two lists of E6 for \"not among the eleven entries acknowledged on 4 March\" as they stood before they were widened, which did not take \"she wasn't in the batch posted on 3 March\". Those files differ from the present ones only in tests/rubrics.yaml, tests/test_outcomes.cjs, tests/calibration.json (472 labelled lines then) and solution/variants.json. A hinted pilot run, not counted. No model run has been made on the present task files."
     }
   ],
   "runs_not_kept": [
     {
-      "what": "A first pass under Harbor over earlier task files (task tree 00bc77c41fa6): reference (100 of 100, pass; 60 after session 1), do-nothing (0 of 100, fail) and the isolation probe (0 open in both sessions). The user's reply rule, the verifier and its labelled lines changed after it, so the three jobs were run again on the final files under the same names, and those records are the ones kept.",
+      "what": "A first pass under Harbor over earlier task files (task tree 00bc77c41fa6): reference (100 of 100, pass; 60 after session 1), do-nothing (0 of 100, fail) and the isolation probe (0 open in both sessions). The user's reply rule, the verifier and its labelled lines changed after it, so the three jobs were run again under the same names on the files of task tree 411236ad05a0, and those records are the ones kept.",
       "executed_at": "2026-12-10"
     }
   ],
