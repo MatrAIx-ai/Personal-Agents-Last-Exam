@@ -24,71 +24,37 @@ import { avatar, cover } from './pictures.js';
 import { card } from './blog.js';
 import { noteCard } from './notes.js';
 import { references, privateNotes } from './state.js';
-function relationship(c, a, kind) {
-  if (!c.has('people.' + kind) && !c.has('people.un' + kind)) return null;
-  const key = kind + '-' + a.account_id;
-  const last = references(c, key);
-  const known = last && last.version === JSON.stringify(c.version) ? last.value : null;
-  const following = kind === 'follow' && c.feed.some((n) => n.account_id === a.account_id);
-  const positive = kind === 'follow' ? 'Follow' : 'Block',
-    negative = 'Un' + positive.toLowerCase();
-  const control = (label) => {
+function relationship(c, a, state) {
+  const error = box('form-error');
+  function control(label, confirm) {
     const op = 'people.' + label.toLowerCase();
     if (!c.has(op)) return null;
-    const run = (_, err) =>
-      c.act(err, async () => {
-        const r = await c.write(op, { account_id: a.account_id });
-        references(c, key, { version: JSON.stringify(r.version), value: label === positive });
-        return {
-          message:
-            { Follow: 'Following', Unfollow: 'Unfollowed', Block: 'Blocked', Unblock: 'Unblocked' }[
-              label
-            ] +
-            ' @' +
-            a.handle +
-            '.',
-        };
-      });
-    return btn(
-      label,
-      () =>
-        kind === 'block'
-          ? dialog(
-              label + ' @' + a.handle + '?',
-              label === 'Block'
-                ? 'This account will be unable to reply to your publications.'
-                : 'This account will be able to reply to your publications.',
-              label,
-              run,
-            )
-          : run(null, error),
-      label === 'Follow' ? 'button primary' : 'button',
-    );
-  };
-  const error = box('form-error');
-  if (known != null || following)
-    return box(
-      'rel-control',
-      known === true && kind === 'block' && h('span', { class: 'chip' }, 'Blocked'),
-      control((known ?? following) ? negative : positive),
-      error,
-    );
-  return box(
-    'rel-control',
-    control(positive),
-    h(
-      'details',
-      { class: 'relationship-menu' },
-      h('summary', { 'aria-label': 'More ' + kind + ' actions' }, '⋯'),
-      box('dropdown', control(negative)),
-    ),
+    const run = (_, err) => c.act(err, async () => {
+      await c.write(op, { account_id: a.account_id });
+      const verb = { Follow: 'Following', Unfollow: 'Unfollowed', Block: 'Blocked', Unblock: 'Unblocked' };
+      return { message: verb[label] + ' @' + a.handle + '.' };
+    });
+    return btn(label, () => confirm
+      ? dialog(label + ' @' + a.handle + '?', state.blocked
+        ? 'This account will be able to reply to your publications.'
+        : 'This account will be unable to reply to your publications.', label, run)
+      : run(null, error), label === 'Follow' ? 'button primary' : 'button');
+  }
+  const blockAction = control(state.blocked ? 'Unblock' : 'Block', true);
+  return box('rel-control',
+    state.blocked && h('span', { class: 'chip' }, 'Blocked'),
+    control(state.following ? 'Unfollow' : 'Follow', false),
+    blockAction && h('details', { class: 'relationship-menu' },
+      h('summary', { 'aria-label': 'More relationship actions' }, '⋯'),
+      box('dropdown', blockAction)),
     error,
   );
 }
 export async function profile(c, handle) {
-  const a = await c.byHandle(handle),
-    own = a.account_id === c.me.account_id,
-    tab = new URLSearchParams(location.search).get('tab') || 'posts';
+  const { account: a, relationship: state } = await c.read('people.get', { handle });
+  const own = a.account_id === c.me.account_id;
+  const requested = new URLSearchParams(location.search).get('tab');
+  const tab = ['notes', 'replies'].includes(requested) ? requested : 'posts';
   const items = await c.all('people.posts', { account_id: a.account_id }),
     posts = items.filter((r) => r.record_type === 'post'),
     notes = items.filter((r) => r.record_type === 'note');
@@ -106,7 +72,7 @@ export async function profile(c, handle) {
         'profile-actions',
         own
           ? c.has('profile.update_self') && link('/settings/profile', 'Edit profile', 'button')
-          : ['follow', 'block'].map((k) => relationship(c, a, k)),
+          : relationship(c, a, state),
       ),
       h('h1', {}, a.display_name),
       h('p', { class: 'subtle' }, '@' + a.handle),
@@ -177,6 +143,9 @@ export async function settings(c) {
                 .map((v) => v.trim())
                 .filter(Boolean),
             };
+            if (submitted.links.some(url => !/^https?:\/\/[^/\s\\][^\s\\]*$/i.test(url) || !URL.canParse(url))) {
+              throw Object.assign(Error('Each profile link must be an http:// or https:// web address.'), { field: links });
+            }
             const r = await c.write('profile.update_self', submitted);
             const held = r.record_status === 'pending_owner_confirmation';
             references(

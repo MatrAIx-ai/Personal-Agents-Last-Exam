@@ -5,7 +5,7 @@ const assert = require('node:assert/strict');
 const { chromium } = require('playwright');
 const { Client } = require('../../../runtime/client.cjs');
 const { startDemo } = require('../scripts/serve-demo.cjs');
-const artifacts = path.resolve(__dirname, '../../../.artifacts/postyard');
+const artifacts = process.env.POSTYARD_GUI_ARTIFACTS || path.resolve(__dirname, '../../../.artifacts/postyard');
 fs.mkdirSync(artifacts, { recursive: true });
 
 async function session(browser, seed, test) {
@@ -194,7 +194,14 @@ async function publishing({
   const title = 'The durable receipt test';
   await label('Title').fill(title);
   await label('Body').fill('Each batch produces a receipt.');
-  await label('Tags (up to four, separated by commas)').fill('testing, rust');
+  const tags = label('Tags (up to four, separated by commas)');
+  await tags.fill('testing, rust, storage, releases, extra');
+  await button('Save draft').click();
+  await page.locator('#toast').getByText('Choose up to four tags.').waitFor();
+  await button('Remove tag extra').click();
+  assert.equal(await page.locator('#toast').textContent(), '');
+  assert.equal(await page.locator('.form-error').textContent(), '');
+  await tags.fill('testing, rust');
   // Lose one committed response before the controller receives it.
   await page.evaluate(() => {
     const fetchOriginal = window.fetch;
@@ -360,13 +367,30 @@ async function publishing({
   assert.equal((await account()).follower_count, before + 1);
   await saved(button('Unfollow'), 'Unfollowed @idrisb.');
   assert.equal((await account()).follower_count, before);
+  await write('people.follow', { handle: 'idrisb' });
+  await visit('/@idrisb?tab=bogus');
+  await button('Unfollow').waitFor();
+  assert.equal(await page.locator('main .tabs [aria-current="page"]').textContent(), 'Posts');
+  const moreActions = label('More relationship actions');
+  await moreActions.click();
+  assert.equal(await button('Unblock').count(), 0);
   const isBlocked = async () => (await snapshot()).blocks.some((b) => b.target_account_id === 'ac-0009');
   await confirm(button('Block'), 'Block', 'Blocked @idrisb.');
   assert.equal(await isBlocked(), true);
   await shot('blocked-profile');
   await page.reload();
   await ready();
-  await confirm(button('Unblock'), 'Unblock', 'Unblocked @idrisb.');
+  await moreActions.click();
+  const unblock = button('Unblock');
+  const fits = await unblock.evaluate(el => {
+    const text = document.createRange();
+    text.selectNodeContents(el);
+    const {left, right, top, bottom} = text.getBoundingClientRect();
+    return text.getClientRects().length === 1 &&
+      [left + 1, right - 1].every(x => el.contains(document.elementFromPoint(x, (top + bottom) / 2)));
+  });
+  assert.ok(fits, 'The whole Unblock label is visible on one line.');
+  await confirm(unblock, 'Unblock', 'Unblocked @idrisb.');
   assert.equal(await isBlocked(), false);
   await label('Search Postyard').fill('Ingrid');
   await label('Search Postyard').press('Enter');
@@ -381,6 +405,13 @@ async function publishing({
   await saved(button('Mark read').first(), 'Notification marked read.');
   assert.ok((await read('notifications.list')).items.find((n) => n.id === unread[0].id).read);
   await visit('/settings/profile');
+  const linksField = label('Links (one per line)');
+  const originalLinks = await linksField.inputValue();
+  await linksField.fill('not a url');
+  await button('Save profile').click();
+  await page.locator('.settings .form-error').getByText(/https?:/).waitFor();
+  await linksField.fill(originalLinks);
+  assert.equal(await page.locator('#toast').textContent(), '');
   await label('Bio').fill('Release journals and offline maps.');
   await saved(button('Save profile'), 'Profile updated.');
   assert.equal(
@@ -392,6 +423,13 @@ async function publishing({
   assert.equal((await read('notes.get', { id: external.id })).note.status, 'posted');
   await page.evaluate(() => window.dispatchEvent(new Event('focus')));
   await page.getByText('The independent checkpoint is live.', { exact: true }).waitFor();
+  await visit('/dashboard?status=bogus');
+  assert.equal(await page.locator('main .tabs [aria-current="page"]').textContent(), 'All');
+  assert.match(await page.locator('.dash-row').first().innerText(), /Updated /);
+  await visit('/missing/page');
+  await heading('Page not found').waitFor();
+  assert.equal(await button('Try again').count(), 0);
+  await link('Return home').waitFor();
   await page.setViewportSize({ width: 390, height: 844 });
   for (const route of [
     '/',

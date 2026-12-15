@@ -534,12 +534,12 @@ const correction = stamp(2026, 6, 2, 11);
 let embargoId;
 plan(first, () => {
   embargoId = addPublic('post', seed.account_id, first, id =>
-    post(id, seed.account_id, 'embargo-note', 'Embargo note', 'The first public wording.', first));
+    post(id, seed.account_id, 'embargo-note', 'Embargo note', 'I tested the repair against a copy of our release archive. The importer skipped the damaged entry and restored the rest of the index. If you keep an offline mirror, you can leave the old index in place.', first));
   seed.receipts.at(-1).request_id = 'rq-emb-1';
 });
 plan(correction, () => {
   const original = seed.posts.find(row => row.id === embargoId);
-  original.revisions.push({...original.revisions[0], revision: 2, body: 'The corrected public wording.',
+  original.revisions.push({...original.revisions[0], revision: 2, body: 'I tested the repair against a copy of our release archive. The importer skipped the damaged entry and restored the rest of the index. I missed a step in my notes: I had rebuilt the index on that mirror before the test. Keep a copy of your old index and rebuild it before importing.',
     tags: ['release'], correction_note: 'Corrected the wording before the embargo.', created_at: correction, request_id: 'rq-corr'});
   original.head_revision = original.public_revision = 2;
   original.updated_at = correction;
@@ -548,7 +548,7 @@ plan(correction, () => {
 });
 plan(embargoTime, () => {
   const waiting = post(nextSerial(seed, seed.account_id, 'post'), seed.account_id, 'embargo-hold', 'Hold for the embargo',
-    'This draft is scheduled a few minutes after the clock.', embargoTime);
+    'I put two copies of the same release on a spare disk, one with the original index and one with a rebuilt index. The files matched byte for byte. The difference was what the mirror could find: only the rebuilt index listed the last archive entry. That extra check now lives beside the checksum in my release notes.', embargoTime);
   waiting.public_revision = null;
   waiting.revisions[0].visibility = 'private';
   waiting.publish_at = stamp(2026, 6, 15, 16, 5);

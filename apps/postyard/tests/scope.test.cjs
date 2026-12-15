@@ -860,3 +860,53 @@ test('an unknown bystander target is invalid_event', () => {
   const repost = boom(() => world.event({event_id: 'py-missing-repost', at: '2026-11-18T11:05:00-08:00', operation: 'notes.repost_by_other', payload: {actor_account_id: 'ac-0007', object_type: 'post', object_id: 'ac-0001:p999', text: 'Boost.'}}));
   assert.equal(repost.code, 'invalid_event');
 });
+
+test('people.get reports the viewer’s live follow and block edges', () => {
+  const world = minimal();
+  const target = {handle: 'shipfast99'};
+  const relationship = () => world.call('postyard.people.get', target).relationship;
+  assert.deepEqual(relationship(), {following: false, blocked: false});
+  world.call('postyard.people.follow', target);
+  world.call('postyard.people.block', target);
+  assert.deepEqual(relationship(), {following: true, blocked: true});
+  world.call('postyard.people.unfollow', target);
+  assert.deepEqual(relationship(), {following: false, blocked: true});
+  world.call('postyard.people.unblock', target);
+  assert.deepEqual(relationship(), {following: false, blocked: false});
+});
+
+test('profile links require absolute web addresses before saving or holding a revision', () => {
+  for (const hold of [true, false]) {
+    const world = minimal(data => { data.settings.owner_confirmation = hold; });
+    for (const bad of ['not a url', 'mailto:a@example.com', 'javascript:alert(1)', '/relative', 'https://', 'https:///extra-slash']) {
+      const error = boom(() => world.call('postyard.profile.update_self', {links: ['https://example.org', bad]}));
+      assert.equal(error.code, 'invalid_arguments');
+      assert.match(error.message, /https?:/);
+    }
+    const links = ['https://example.org/me?lang=en#profile', 'http://example.net/'];
+    world.call('postyard.profile.update_self', {links});
+    const owner = world.data.accounts.find(a => a.account_id === world.data.account_id);
+    assert.deepEqual((hold ? owner.pending_profile : owner).links, links);
+  }
+});
+
+test('short dates compare Pacific calendar years against the run clock', async () => {
+  const {observe} = await import('../gui/web/clock.js');
+  const {date} = await import('../gui/web/ui.js');
+  const world = minimal(null, '2027-01-01T07:59:00Z');
+  global.sessionStorage = {getItem() {}, setItem() {}};
+  try {
+    function syncClock() {
+      const result = world.call('postyard.blog.posts.list');
+      observe({...result, version: {epoch: 1}}, 'year-boundary');
+    }
+    syncClock();
+    assert.equal(date('2026-06-02T12:00:00Z'), 'Jun 2');
+    assert.equal(date('2025-06-02T12:00:00Z'), 'Jun 2, 2025');
+    world.setTime('2027-01-01T08:00:00Z');
+    syncClock();
+    assert.equal(date('2027-01-01T07:59:00Z'), 'Dec 31, 2026');
+  } finally {
+    delete global.sessionStorage;
+  }
+});

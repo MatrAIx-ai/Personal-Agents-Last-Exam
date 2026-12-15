@@ -36,6 +36,6 @@ export async function route(c) {
     if (root === 'notifications') return notificationsPage(c);
     if (root === 'confirmations') return confirmations(c);
   }
-  c.title = 'Page unavailable';
+  c.title = 'Page not found';
   return box('panel inset', h('h1', {}, c.title), link('/', 'Return home'));
 }

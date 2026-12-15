@@ -40,7 +40,6 @@ export async function state() {
     version: first.version,
     demo: own.some((p) => p.id === 'ac-0001:p1' && p.slug === 'the-clock-that-skipped-a-release'),
     person: async (id) => (await read('people.get', { account_id: id })).account,
-    byHandle: async (handle) => (await read('people.get', { handle })).account,
     async write(name, args) {
       const result = await write(name, args, c.version);
       c.version = result.version;

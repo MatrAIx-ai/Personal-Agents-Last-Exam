@@ -61,7 +61,7 @@ export async function editor(c, id) {
             tags.value = tagList()
               .filter((t) => t !== tag)
               .join(', ');
-            showTags();
+            tags.dispatchEvent(new Event('input', { bubbles: true }));
             tags.focus();
           },
           'tag-remove',
@@ -92,8 +92,8 @@ export async function editor(c, id) {
           slug: slug.value.trim() || slugify(title.value),
         };
         if (!fields.title.trim() || !fields.body.trim()) throw Error('Enter a title and body.');
-        if ([...fields.title].length > 200) throw Error('Keep the title within 200 characters.');
-        if (fields.tags.length > 4) throw Error('Choose up to four tags.');
+        if ([...fields.title].length > 200) throw Object.assign(Error('Keep the title within 200 characters.'), { field: title });
+        if (fields.tags.length > 4) throw Object.assign(Error('Choose up to four tags.'), { field: tags });
         const publish_at = mode === 'Schedule' ? scheduleTime(clock.value) : null;
         let result;
         if (published) {
@@ -136,7 +136,7 @@ export async function editor(c, id) {
                   ? 'Revision published.'
                   : 'Post published.',
         };
-      });
+      }, form);
     if (mode === 'Save draft') return commit();
     if (mode === 'Schedule' && schedule.hidden) {
       schedule.hidden = false;

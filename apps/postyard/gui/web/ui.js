@@ -30,31 +30,28 @@ export const editUrl = (id) => '/dashboard/posts/' + enc(id) + '/edit';
 export const tagUrl = (tag) => '/t/' + enc(tag);
 export const num = (n) => Number(n).toLocaleString('en-US');
 export const zone = 'America/Los_Angeles';
+const calendarYear = new Intl.DateTimeFormat('en-US', { timeZone: zone, year: 'numeric' });
+const otherYear = value => calendarYear.format(new Date(value)) !== calendarYear.format(observedTime());
+const shortDate = { timeZone: zone, month: 'short', day: 'numeric' };
+const monthDay = new Intl.DateTimeFormat('en-US', shortDate);
+const withYear = new Intl.DateTimeFormat('en-US', { ...shortDate, year: 'numeric' });
+const withTime = new Intl.DateTimeFormat('en-US', {
+  ...shortDate, year: 'numeric', hour: 'numeric', minute: '2-digit', timeZoneName: 'short',
+});
 export function date(value, full = false) {
-  return new Intl.DateTimeFormat('en-US', {
-    timeZone: zone,
-    month: 'short',
-    day: 'numeric',
-    ...(full ? { year: 'numeric', hour: 'numeric', minute: '2-digit', timeZoneName: 'short' } : {}),
-  }).format(new Date(value));
+  const format = full ? withTime : otherYear(value) ? withYear : monthDay;
+  return format.format(new Date(value));
 }
 export function time(value, mode = 'short') {
-  const seconds = Math.max(0, (observedTime() - Date.parse(value)) / 1000);
-  const relative =
-    seconds < 60
-      ? 'now'
-      : seconds < 3600
-        ? Math.floor(seconds / 60) + 'm'
-        : seconds < 86400
-          ? Math.floor(seconds / 3600) + 'h'
-          : seconds < 604800
-            ? Math.floor(seconds / 86400) + 'd'
-            : date(value);
-  return h(
-    'time',
-    { datetime: value, title: date(value, true) },
-    mode === 'relative' ? relative : date(value, mode === 'full'),
-  );
+  let label = date(value, mode === 'full');
+  if (mode === 'relative' && !otherYear(value)) {
+    const seconds = Math.max(0, (observedTime() - Date.parse(value)) / 1000);
+    if (seconds < 60) label = 'now';
+    else if (seconds < 3600) label = Math.floor(seconds / 60) + 'm';
+    else if (seconds < 86400) label = Math.floor(seconds / 3600) + 'h';
+    else if (seconds < 604800) label = Math.floor(seconds / 86400) + 'd';
+  }
+  return h('time', { datetime: value, title: date(value, true) }, label);
 }
 export function scheduleTime(local) {
   if (!local) throw Error('Choose a date and time in Pacific time.');

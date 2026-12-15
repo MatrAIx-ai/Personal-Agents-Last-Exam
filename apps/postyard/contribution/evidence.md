@@ -35,7 +35,7 @@ npm test
 
 `npm test --prefix apps/postyard` runs the business, scope and article-text tests. `tests/runtime.test.cjs` is the host suite and runs from a checkout that contains `runtime/prepare.cjs`. The isolated verifier runs `tests/business.test.cjs` and `examples/run.cjs` with a stripped environment. The copied package used by `app:verify` contains the App only.
 
-On Node v24.22.3 the package suite passed 55 tests, the Host suite passed 4, and `app:verify` passed 43 checks. The runtime clock and resource registration are exercised against the public Host. The PR description records the current submission head and package digest.
+On Node v24.22.3 the package suite passed 59 tests, the Host suite passed 4, and `app:verify` passed 43 checks. The runtime clock and resource registration are exercised against the public Host. The PR description records the current submission head and package digest.
 
 The evaluation data comprises February, June and December checkpoints of one publishing history. The December totals in `contribution/coverage.json` count each publication, follow and unfollow once. The source totals show the two scheduled June records excluded at that clock. Run `node apps/postyard/scripts/coverage.cjs --update-dataset` after regeneration to refresh coverage and dataset provenance. A normal coverage run verifies the recorded counts and hashes. Human realism review is pending.
 
@@ -95,6 +95,7 @@ The three publication profiles use the `bot` kind and have no bound person. They
 Run these commands from the repository root to rebuild the four seeds and their provenance from the bundled archive, refresh the dataset hashes, and verify the shares.
 
 ```sh
+python3 apps/postyard/scripts/collect-real-posts.py --renormalize apps/postyard/data/real/posts.json
 node apps/postyard/scripts/build-fixtures.cjs
 node apps/postyard/scripts/generate-gui-demo.cjs
 node apps/postyard/scripts/coverage.cjs --update-dataset

@@ -2,6 +2,7 @@
 const assert = require('node:assert/strict');
 const test = require('node:test');
 const posts = require('../data/real/posts.json');
+const {scan, render} = require('./rendered-articles.cjs');
 
 const assetLabels = /^\s*\[(?:png|svg|jpe?g|gif|webp|pdf)\](?:\s*\[[^\[\]\n]+\])*\s*$/i;
 const indented = /^(?: {4}|\t)/;
@@ -40,25 +41,32 @@ test('archived prose has no Markdown escapes or orphaned image labels', () => {
 
 test('bodyText renders quotes, nested lists and rules and preserves code', async () => {
   const {bodyText} = await import('../gui/web/blog.js');
-  // Only the createElement/append portion of the DOM is needed for this fixture.
-  global.document = {createElement(tag) {
-    return {tag, children: [], append(...children) { this.children.push(...children); }};
-  }};
   const tree = n => typeof n === 'string' ? n : [n.tag, ...n.children.filter(c => c !== '').map(tree)];
   const sample = '> raw\n  - raw\n---\n\\# [PNG] [SVG]';
-  try {
-    const body = ['> A `quote`', '>', '> Another paragraph', '1. Parent', '',
-      '   - First child', '     1. Grandchild', '   - Second child', '2. Sibling', '---',
-      '````text', sample, '```', '````', '', '    > indented sample'].join('\n');
-    assert.deepEqual(bodyText(body).map(tree), [
-      ['blockquote', ['p', 'A ', ['code', 'quote']], ['p', 'Another paragraph']],
-      ['ol', ['li', 'Parent', ['ul', ['li', 'First child', ['ol', ['li', 'Grandchild']]],
-        ['li', 'Second child']]], ['li', 'Sibling']],
-      ['hr'], ['pre', ['code', sample + '\n```']], ['pre', ['code', '> indented sample']],
-    ]);
-    assert.deepEqual(bodyText("undefined reference to `open64' in `getrandom`").map(tree),
-      [['p', "undefined reference to `open64' in ", ['code', 'getrandom']]]);
-  } finally {
-    delete global.document;
+  const body = ['> A `quote`', '>', '> Another paragraph', '1. Parent', '',
+    '   - First child', '     1. Grandchild', '   - Second child', '2. Sibling', '---',
+    '````text', sample, '```', '````', '', '    > indented sample'].join('\n');
+  assert.deepEqual(render(bodyText, body).map(tree), [
+    ['blockquote', ['p', 'A ', ['code', 'quote']], ['p', 'Another paragraph']],
+    ['ol', ['li', 'Parent', ['ul', ['li', 'First child', ['ol', ['li', 'Grandchild']]],
+      ['li', 'Second child']]], ['li', 'Sibling']],
+    ['hr'], ['pre', ['code', sample + '\n```']], ['pre', ['code', '> indented sample']],
+  ]);
+  assert.deepEqual(render(bodyText, "undefined reference to `open64' in `getrandom`").map(tree),
+    [['p', "undefined reference to `open64' in ", ['code', 'getrandom']]]);
+  assert.deepEqual(render(bodyText, 'On Windows ```filepath.IsAbs(`\\foo`)```; the backtick (`` ` ``).').map(tree),
+    [['p', 'On Windows ', ['code', 'filepath.IsAbs(`\\foo`)'], '; the backtick (', ['code', '`'], ').']]);
+});
+
+test('all rendered imports are free of leftover markup, prose code blocks and the JavaScript notice', async () => {
+  const {bodyText} = await import('../gui/web/blog.js');
+  assert.equal(posts.length, 416);
+  const hpa = posts.find(p => p.title.includes('HorizontalPodAutoscaler Configurable Tolerance'));
+  assert.match(hpa.body, /desiredReplicas = ceil\(currentReplicas × currentMetricValue\/desiredMetricValue\)/);
+  assert.match(hpa.body, /50 × \(90\/75\) = 60/);
+  for (const post of posts) {
+    for (const [category, matches] of Object.entries(scan(bodyText, post))) {
+      assert.deepEqual(matches, [], post.source_path + ' ' + category);
+    }
   }
 });

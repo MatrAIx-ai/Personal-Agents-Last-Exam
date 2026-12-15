@@ -43,7 +43,8 @@ def toml_field(head, key):
 FENCE = re.compile(r'^([ \t]*(?:>[ \t]*)*)(`{3,}|~{3,})')
 ITEM = re.compile(r'^(\s*)(?:[-+*]|\d+[.)])[ \t]+')
 CODE_SPAN = re.compile(r'(?<![\\`])(`+)(?!`)((?:(?!\n[ \t]*\n).)*?)(?<!`)\1(?!`)', re.S)
-SPAN_OR_ESCAPE = re.compile(CODE_SPAN.pattern + r'|\\([#\[\]`])', re.S)
+# Preserve code spans while normalizing math delimiters and escaped prose punctuation.
+ARCHIVED_INLINE = re.compile(CODE_SPAN.pattern + r'|\\{1,2}\((?P<math>[^\n]*?)\\{1,2}\)' + r"|\\(?P<escape>[#\[\]`'.-])", re.S)
 ASSET_LABELS = re.compile(r'\s*\[(?:png|svg|jpe?g|gif|webp|pdf)\](?:\s*\[[^\[\]\n]+\])*\s*', re.I)
 REFERENCE = re.compile(r'^ {0,3}\[([^\]^\n][^\]\n]*)\]:[ \t]*(?:\n[ \t]*)?\S+[^\n]*$', re.M)
 LABEL = r'\[((?:[^\[\]]|\[[^\[\]]*\])*)\]'
@@ -98,20 +99,47 @@ def literal_blocks(body):
         yield False, '\n'.join(lines[start:])
 
 
+# These source headings and a noscript fallback retained their HTML indentation.
+GOAL_HEADINGS = {
+    'Bring the Async Rust experience closer to parity with sync Rust',
+    'Resolve the biggest blockers to Linux building on stable Rust',
+    'Organize Rust All-Hands 2025',
+}
+JS_NOTICE = 'For the best experience, view this blog post in a browser with JavaScript enabled.'
+
+
+def math_text(expression):
+    expression = re.sub(r'ceil\\left\\lceil\s*(.*?)\s*\\right\\rceil', r'ceil(\1)', expression)
+    expression = expression.replace(r'\times', '×').replace(r'\left\lceil', '⌈').replace(r'\right\rceil', '⌉')
+    return re.sub(r'\\frac\{(\w+)\}\{(\w+)\}', r'\1/\2', expression)
+
+
 def finish_body(body):
     """Clean archived prose without running the source-to-excerpt conversion again."""
     out = []
     removed = False
     for code, chunk in literal_blocks(body):
         lines = chunk.split('\n')
+        if code and lines[0] == '```math' and lines[-1] == '```':
+            out.append(math_text('\n'.join(lines[1:-1])))
+            continue
+        if chunk == '    ' + JS_NOTICE:
+            removed = True
+            continue
+        if len(lines) == 1 and chunk.startswith('    ') and chunk.strip() in GOAL_HEADINGS:
+            out.append('### ' + chunk.strip())
+            continue
         # Indented chart captions survive HTML removal looking like code. Only
         # discard a whole such block when every nonblank line is an asset label.
         if code and not all(not line.strip() or ASSET_LABELS.fullmatch(line) for line in lines):
             out.append(chunk)
             removed = False
             continue
-        chunk = SPAN_OR_ESCAPE.sub(lambda m: m[3] or m[0], chunk)
+        chunk = chunk.replace('`external-provisioner` `\n', '`external-provisioner`\n')
+        chunk = ARCHIVED_INLINE.sub(lambda m: math_text(m['math']) if m['math'] is not None else m['escape'] or m[0], chunk)
         for line in chunk.split('\n'):
+            if line.startswith('    ') and line.strip() in GOAL_HEADINGS:
+                line = '### ' + line.strip()
             if ASSET_LABELS.fullmatch(line):
                 removed = True
             elif not (removed and not line and (not out or not out[-1])):

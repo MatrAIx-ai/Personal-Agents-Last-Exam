@@ -662,7 +662,7 @@ async function people(u) {
   const before = await shot(
     'profile',
     'Search for Idris and open his profile.',
-    'The profile offers Follow and Block.',
+    'The profile offers Follow and a relationship menu.',
     heading('Idris Bell'),
     who(),
   );
@@ -696,6 +696,7 @@ async function people(u) {
     u.evidence('env.snapshot', {}, (r) =>
       r.snapshot.data.blocks.some((b) => b.target_account_id === before.account_id),
     );
+  await label('More relationship actions').click();
   await button('Block').click();
   assert.equal(
     await shot(
@@ -718,7 +719,9 @@ async function people(u) {
     ),
     true,
   );
+  await label('More relationship actions').click();
   await modal('Unblock', 'Unblocked @idrisb.');
+  await label('More relationship actions').click();
   assert.equal(
     await shot(
       'unblocked',

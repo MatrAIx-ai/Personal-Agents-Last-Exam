@@ -107,6 +107,7 @@ async function render({ focus = false, preserve = false, message = '' } = {}) {
     const retained = focus || preserve ? changes() : [];
     shell(c);
     main.replaceChildren(page);
+    inputError = null;
     restore(retained);
     currentPage = key;
     lastVersion = stamp;
@@ -127,13 +128,15 @@ async function render({ focus = false, preserve = false, message = '' } = {}) {
       toast(reason + error.message + ' Your input is still here.', true);
       return;
     }
-    document.title = 'Page unavailable · Postyard';
+    const missing = ['not_found', 'not_published'].includes(error.code) || error instanceof URIError;
+    const title = missing ? 'Page not found' : 'Page unavailable';
+    document.title = title + ' · Postyard';
     main.replaceChildren(
       box(
         'panel inset',
-        h('h1', {}, 'Page unavailable'),
-        h('p', {}, error.message),
-        btn('Try again', () => render()),
+        h('h1', {}, title),
+        !(error instanceof URIError) && h('p', {}, error.message),
+        !missing && btn('Try again', () => render()),
         link('/', 'Return home', 'button'),
       ),
     );
@@ -152,9 +155,18 @@ async function go(url, message = '') {
   }
   await render({ message });
 }
-async function act(err, operation) {
+let inputError;
+document.addEventListener('input', ({ target }) => {
+  if (inputError?.scope.contains(target)) {
+    inputError.inline.textContent = '';
+    if (document.querySelector('#toast').textContent === inputError.message) toast('');
+    inputError = null;
+  }
+});
+async function act(err, operation, form = err?.closest('form')) {
   if (busy) return;
   busy = true;
+  inputError = null;
   ticket++;
   toast('');
   const controls = [...document.querySelectorAll('button:not(:disabled)')];
@@ -175,6 +187,8 @@ async function act(err, operation) {
       if (err) {
         err.textContent = error.message;
         err.setAttribute('role', 'alert');
+        const scope = error.field || form;
+        if (scope) inputError = { scope, inline: err, message: error.message };
       }
       toast(error.message, true);
     }

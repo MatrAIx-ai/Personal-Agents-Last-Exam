@@ -72,6 +72,10 @@
               "type": "null"
             }
           ]
+        },
+        "virtual_now": {
+          "type": "string",
+          "format": "date-time"
         }
       }
     }
@@ -1762,6 +1766,22 @@
         },
         "account": {
           "type": "object"
+        },
+        "relationship": {
+          "type": "object",
+          "description": "The bound account's relationship to the requested account.",
+          "required": [
+            "following",
+            "blocked"
+          ],
+          "properties": {
+            "following": {
+              "type": "boolean"
+            },
+            "blocked": {
+              "type": "boolean"
+            }
+          }
         }
       }
     }

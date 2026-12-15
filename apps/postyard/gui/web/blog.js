@@ -286,10 +286,23 @@ export function postActions(c, p) {
   return box('actions', actions);
 }
 function articleText(line) {
-  // A backtick after whitespace that starts a word (e.g. `getrandom`)
-  // opens its own span even when a compiler diagnostic contains a stray backtick.
-  return line.split(/(`[^`\n]*[^\s`]`|`[^`\n]+`(?!\w))/g).flatMap((span, i) =>
-    i % 2 ? h('code', {}, span.slice(1, -1)) : rich(span));
+  // Match spans to a closing run of the same length. A single backtick before
+  // a word can open a new span after an unmatched tick in a compiler diagnostic.
+  const spans = /(?<!`)(`+)(?!`)([^\n]*?)(?<!`)\1(?!`)/g;
+  const parts = [];
+  let start = 0;
+  let match;
+  while ((match = spans.exec(line))) {
+    const value = match[2];
+    if (match[1].length === 1 && /\s$/.test(value) && /^\w/.test(line.slice(match.index + match[0].length))) {
+      spans.lastIndex--;
+      continue;
+    }
+    parts.push(...rich(line.slice(start, match.index)));
+    parts.push(h('code', {}, value.startsWith(' ') && value.endsWith(' ') && value.trim() ? value.slice(1, -1) : value));
+    start = match.index + match[0].length;
+  }
+  return [...parts, ...rich(line.slice(start))];
 }
 const listItem = /^([ \t]*)([-+*]|\d+[.)])([ \t]+)(.*)$/;
 const quotePrefix = /^ {0,3}> ?/;
@@ -491,8 +504,16 @@ export async function article(c, id) {
 }
 export async function dashboard(c) {
   c.title = 'Dashboard';
-  const params = new URLSearchParams(location.search),
-    filter = params.get('status') || 'all';
+  const statuses = {
+    all: 'All',
+    draft: 'Drafts',
+    published: 'Published',
+    scheduled: 'Scheduled',
+    unpublished: 'Unpublished',
+    waiting: 'Waiting',
+  };
+  const requested = new URLSearchParams(location.search).get('status');
+  const filter = Object.hasOwn(statuses, requested) ? requested : 'all';
   const ownNotes = await c.all('people.posts', { account_id: c.me.account_id });
   const pendingNotes = await privateNotes(c);
   const visibleNotes = ownNotes.filter((n) => n.record_type === 'note');
@@ -527,14 +548,7 @@ export async function dashboard(c) {
         'panel inset',
         h('h2', {}, 'Your posts'),
         tabs(
-          Object.entries({
-            all: 'All',
-            draft: 'Drafts',
-            published: 'Published',
-            scheduled: 'Scheduled',
-            unpublished: 'Unpublished',
-            waiting: 'Waiting',
-          }).map(([k, v]) => [v, '/dashboard' + (k === 'all' ? '' : '?status=' + k), k]),
+          Object.entries(statuses).map(([k, v]) => [v, '/dashboard' + (k === 'all' ? '' : '?status=' + k), k]),
           filter,
         ),
         rows.map((p) =>
@@ -542,7 +556,7 @@ export async function dashboard(c) {
             'dash-row',
             chip(p),
             h('h3', {}, link(postUrl(p.id), p.title)),
-            time(p.updated_at),
+            h('span', {}, 'Updated ', time(p.updated_at)),
             postActions(c, p),
           ),
         ),

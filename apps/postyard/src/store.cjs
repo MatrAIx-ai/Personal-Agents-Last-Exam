@@ -607,7 +607,7 @@ function listPosts(data, ctx, args) {
   let rows = data.posts.filter(post => post.account_id === data.account_id);
   if (args.status) rows = rows.filter(post => post.status === args.status);
   rows.sort((a, b) => instant(b.updated_at, 'invalid_seed') - instant(a.updated_at, 'invalid_seed') || (a.id < b.id ? 1 : -1));
-  return page(rows.map(post => viewPost(data, ctx, post, 'owner')), args);
+  return {...page(rows.map(post => viewPost(data, ctx, post, 'owner')), args), virtual_now: ctx.virtual_now};
 }
 
 function getPost(data, ctx, args) {
@@ -871,10 +871,10 @@ function peopleGet(data, args) {
   if (!args.account_id && !args.handle) fail('invalid_arguments', 'account_id or handle is required.');
   const account = resolveAccount(data, args);
   return {
-    account: {
-      account_id: account.account_id, handle: account.handle, display_name: account.display_name,
-      bio: account.bio, links: [...account.links], kind: account.kind, person_id: account.person_id,
-      follower_count: account.follower_count, following_count: account.following_count
+    account: publicAccount(account),
+    relationship: {
+      following: Boolean(activeFollow(data, data.account_id, account.account_id)),
+      blocked: blocked(data, data.account_id, account.account_id)
     }
   };
 }
@@ -1170,7 +1170,7 @@ function unfollowAccount(data, ctx, args) {
 function blockAccount(data, ctx, args) {
   const account = resolveAccount(data, args);
   if (account.account_id === data.account_id) fail('invalid_arguments', 'An account cannot block itself.');
-  const exists = data.blocks.some(row => row.account_id === data.account_id && row.target_account_id === account.account_id);
+  const exists = blocked(data, data.account_id, account.account_id);
   if (exists) fail('invalid_arguments', 'That account is already blocked.');
   data.blocks.push({account_id: data.account_id, target_account_id: account.account_id, at: ctx.virtual_now});
   return {account_id: account.account_id, record_status: 'blocked'};
@@ -1178,10 +1178,19 @@ function blockAccount(data, ctx, args) {
 
 function unblockAccount(data, args) {
   const account = resolveAccount(data, args);
-  const exists = data.blocks.some(row => row.account_id === data.account_id && row.target_account_id === account.account_id);
+  const exists = blocked(data, data.account_id, account.account_id);
   if (!exists) fail('not_found', 'That account is not blocked.');
   data.blocks = data.blocks.filter(row => !(row.account_id === data.account_id && row.target_account_id === account.account_id));
   return {account_id: account.account_id, record_status: 'unblocked'};
+}
+
+function isWebAddress(link) {
+  if (!/^https?:\/\/[^/\s\\][^\s\\]*$/i.test(link)) return false;
+  try {
+    return Boolean(new URL(link).hostname);
+  } catch {
+    return false;
+  }
 }
 
 function updateSelf(data, ctx, args) {
@@ -1192,6 +1201,9 @@ function updateSelf(data, ctx, args) {
   const links = args.links === undefined ? [...account.links] : args.links;
   if (!Array.isArray(links) || links.length > 8 || links.some(item => typeof item !== 'string' || !item || chars(item) > 200)) {
     fail('invalid_arguments', 'links are invalid.');
+  }
+  if (args.links && links.some(link => !isWebAddress(link))) {
+    fail('invalid_arguments', 'Each profile link must be an http:// or https:// web address.');
   }
   if (confirms(data)) {
     const revision = profileCeiling(account) + 1;
