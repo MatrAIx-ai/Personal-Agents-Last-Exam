@@ -13,13 +13,18 @@
 // in dev/pictures/descriptions.json, written by looking at it; dev/pictures/rejected.json lists the files looked at and
 // refused, with the reason, and the collector stops if a choice is one of them.
 // Every request goes to Wikimedia one at a time, at most one a second, with the User-Agent
-// "Turnrow-import/1.0 (+<TURNROW_CONTACT>)", and is cached under PICTURE_CACHE (default
-// ~/PALE-captures/turnrow/real-2026-12-14/pictures, never committed); only the resized JPEGs are. With --offline nothing is
-// fetched. Usage, from apps/turnrow: node dev/collect-pictures.cjs [--offline]   (macOS `sips` resizes and crops)
-const fs = require('node:fs'), os = require('node:os'), path = require('node:path'), crypto = require('node:crypto'), {execFileSync} = require('node:child_process');
+// "Turnrow-import/1.0 (+<TURNROW_CONTACT>)", and is cached in a folder outside the repository, given by PICTURE_CACHE
+// (required; never committed); only the resized JPEGs are. With --offline nothing is fetched. Usage, from apps/turnrow: node dev/collect-pictures.cjs [--offline]   (macOS `sips` resizes and crops)
+const fs = require('node:fs'), path = require('node:path'), crypto = require('node:crypto'), {execFileSync} = require('node:child_process');
 
 const pkg = path.resolve(__dirname, '..'), out = path.join(pkg, 'gui/public/img');
-const CACHE = process.env.PICTURE_CACHE || path.join(os.homedir(), 'PALE-captures/turnrow/real-2026-12-14/pictures');
+// The cache folder: required, so that no default path on any machine is written into the package.
+const CACHE = process.env.PICTURE_CACHE ? path.resolve(process.env.PICTURE_CACHE) : null;
+if (!CACHE && require.main === module) {
+  console.error('Set PICTURE_CACHE to the folder outside the repository that holds (or will hold) the downloaded pictures, e.g.\n'
+    + '  PICTURE_CACHE=<cache folder> node dev/collect-pictures.cjs --offline');
+  process.exit(2);
+}
 const UA = 'Turnrow-import/1.0 (+' + (process.env.TURNROW_CONTACT || 'https://github.com/byshail') + ')';
 const OFFLINE = process.argv.includes('--offline');
 const COLLECTED = '2026-12-14';
@@ -29,6 +34,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
 // ---------- cached fetch: CACHE/<host>/<sha1(url)>.body with a .meta.json beside it ----------
 let last = 0;
 async function get(url, {json = true} = {}) {
+  if (!CACHE) throw Error('PICTURE_CACHE is not set');
   const host = new URL(url).hostname, file = path.join(CACHE, host, crypto.createHash('sha1').update(url).digest('hex'));
   if (fs.existsSync(file + '.body')) { const buf = fs.readFileSync(file + '.body'); return json ? JSON.parse(buf.toString('utf8')) : buf; }
   if (OFFLINE) throw Error('Not in the cache (offline): ' + url);

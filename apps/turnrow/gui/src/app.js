@@ -299,6 +299,18 @@ async function nameIds(texts) {
 }
 
 // ---------- Host connection ----------
+// While another MCP client (an assistant reading back to back) holds Core's file lock, Core gives up waiting after 2.5 s
+// (runtime/core/mcp.cjs) and the Host answers for it (runtime/web/server.cjs): 400 with Core's
+// {"code":-32001,"message":"App is locked; …"} or "MCP request timed out", 400 "Tool discovery failed" on /api/tools,
+// or 403 "Business operation not permitted" on /api/call when its own tools/list failed. None of these ran the tool.
+// Each is "busy" here, and the page never shows the Host's or Core's words for it. A 403 for a tool this page did not
+// discover, and 403 "Invalid request token", are refusals, not busy answers.
+const LOCKED = /App is locked|MCP request timed out/;
+function hostBusy(url, status, text, name) {
+  if (url === '/api/tools') return status === 400 && (/Tool discovery failed/.test(text) || LOCKED.test(text));
+  if (url !== '/api/call' || !tools.has(name)) return false;
+  return status === 400 ? LOCKED.test(text) : status === 403 && text === 'Business operation not permitted';
+}
 async function request(url, method = 'GET', value) {
   let r;
   try {
@@ -306,8 +318,20 @@ async function request(url, method = 'GET', value) {
       ...(method === 'POST' ? {body: JSON.stringify(value)} : {})});
   } catch { throw Object.assign(Error(MESSAGES.connection_lost), {code: 'connection_lost'}); }
   const out = await r.json().catch(() => ({}));
+  if (!r.ok && hostBusy(url, r.status, String(out.error || ''), value?.name)) throw Object.assign(Error(MESSAGES.busy), {code: 'busy'});
   if (!r.ok) throw Object.assign(Error(out.error || 'Request failed'), {code: 'http_' + r.status});
   return out;
+}
+// A read or the tool list that met a busy Host is asked again after about 0.4, 0.9, 1.8 and 3.5 s, each up to a quarter
+// longer at random (6.6 to 8.3 s in all, never in step with another client); then the page says Turnrow is busy.
+// A write is sent once: a busy answer keeps its request ID, so trying again resends the same request (write(), below).
+const RETRY_MS = [400, 900, 1800, 3500];
+const pause = attempt => new Promise(done => setTimeout(done, RETRY_MS[attempt] * (1 + Math.random() / 4)));
+async function patiently(send) {
+  for (let attempt = 0; ; attempt++) {
+    try {return await send();}
+    catch (error) {if (error.code !== 'busy' || attempt >= RETRY_MS.length) throw error; await pause(attempt);}
+  }
 }
 // Every code Turnrow, Core or the page can return, in plain words.
 const MESSAGES = {
@@ -337,9 +361,15 @@ const MESSAGES = {
   idempotency_conflict: 'That request was already used for something else. Refresh and try again.',
   invalid_arguments: 'Some of the details are missing or not valid.',
   connection_lost: 'The connection dropped before Turnrow answered. Try again: the same request is resent, so it cannot be applied twice.',
+  busy: 'Turnrow is busy right now. Try again in a moment.',
+  busy_write: 'Turnrow is busy right now and did not answer in time. Try again: the same request is resent, so it cannot be applied twice.',
 };
+const WRITES = new Set(['create', 'update', 'delist', 'deliver', 'cancelSale', 'buy', 'refund', 'file', 'withdraw', 'alert', 'editAlert', 'deleteAlert'].map(k => T[k]));
 async function call(name, args = {}) {
-  const r = await request('/api/call', 'POST', {name, arguments: args});
+  const send = () => request('/api/call', 'POST', {name, arguments: args});
+  let r;
+  if (!WRITES.has(name)) r = await patiently(send);
+  else try {r = await send();} catch (error) {throw error.code === 'busy' ? Object.assign(Error(MESSAGES.busy_write), {code: 'busy'}) : error;}
   if (!['ok', 'committed', 'ready'].includes(r.status)) throw Object.assign(Error(MESSAGES[r.status] || 'Turnrow could not do that. Refresh and try again.'), {code: r.status, detail: r.message || ''});
   return r;
 }
@@ -480,8 +510,9 @@ const radios = (name, options, checked) => el('div', {class: 'tr-options', role:
   el('label', {}, el('input', {type: 'radio', name, value, checked: value === checked ? 'checked' : false}), el('span', {}, label, help ? el('small', {}, help) : ''))));
 
 // ---------- writes ----------
-// expected_version is the version the current page was drawn from. A request ID is reused only after a lost response,
-// so the retry is the same request and cannot apply twice; any answered failure clears it.
+// expected_version is the version the current page was drawn from. A request ID is reused only after a lost response
+// or a busy Host (which may have timed out after Turnrow committed), so the retry is the same request and cannot apply
+// twice; any answered failure clears it.
 async function write(tool, args, {done, quiet = false} = {}) {
   if (busy) return null;
   const signature = tool + JSON.stringify(args) + JSON.stringify(pageVersion);
@@ -494,7 +525,7 @@ async function write(tool, args, {done, quiet = false} = {}) {
     if (!quiet) say(done);
     return result;
   } catch (error) {
-    if (error.code !== 'connection_lost') pending.delete(signature);
+    if (!['connection_lost', 'busy'].includes(error.code)) pending.delete(signature);
     fail(error);
     throw error;
   } finally {busy = false; loading(false);}
@@ -1190,7 +1221,7 @@ async function refresh({keepStatus = false, scroll = false} = {}) {
   const mine = ++ticket, r = route();
   loading(true);
   try {
-    tools = new Set((await request('/api/tools')).tools.map(t => t.name));
+    tools = new Set((await patiently(() => request('/api/tools'))).tools.map(t => t.name));
     const acct = await call(T.account, {});
     // The earliest read of this render gives the page its version.
     setVersion(acct);
@@ -1214,8 +1245,22 @@ async function refresh({keepStatus = false, scroll = false} = {}) {
     root.dataset.rendered = location.hash;
     root.dataset.renders = String(++renders);
     if (scroll) window.scrollTo(0, 0);
-  } catch (error) {if (mine === ticket) fail(error);}
+  } catch (error) {
+    if (mine !== ticket) return;
+    if (error.code === 'busy') busyView(r); else fail(error);
+  }
   finally {if (mine === ticket) loading(false);}
+}
+// The Host stayed busy past the retries: a calm page in place of this one, with Try again, never the Host's words.
+function busyView(r) {
+  renderNav(r);
+  const box = empty('Turnrow is busy right now', 'Turnrow is answering other requests and could not load this page in time. Nothing was changed.',
+    el('button', {type: 'button', class: 'tr-primary', 'data-action': 'try-again', onclick: () => refresh()}, 'Try again'));
+  box.dataset.busy = '';
+  main.replaceChildren(box);
+  say(MESSAGES.busy); status.dataset.code = 'busy';
+  root.dataset.rendered = location.hash;
+  root.dataset.renders = String(++renders);
 }
 
 // ---------- start ----------

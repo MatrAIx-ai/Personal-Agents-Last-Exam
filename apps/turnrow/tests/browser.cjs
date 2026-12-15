@@ -76,7 +76,7 @@ const event = id => load('examples/events.json').find(e => e.event_id === id);
     account: data('seed.json').account_id, started_at: new Date().toISOString(), runs: {}, checks: [], sequences: [], console: [], mcp_confirmations: 0,
     visible_scan: {states: 0, ids_watched: IDS.length, ids_matching_pattern: IDS.filter(id => PREFIX.test(id)).length, times_seen: 0, hits: []}, passed: false,
   };
-  const hosts = [], clients = [];
+  const hosts = [], clients = [], pages = [], planted = new WeakSet();
   // A failed check names what was seen, when the caller says.
   const check = (name, value, seen) => {assert.ok(value, name + (seen === undefined ? '' : ' — seen: ' + JSON.stringify(seen))); report.checks.push(name);};
   let seq;
@@ -147,8 +147,23 @@ const event = id => load('examples/events.json').find(e => e.event_id === id);
     const page = await context.newPage();
     page.setDefaultTimeout(20000);
     page.expected = [];
-    page.on('console', m => {if (['error', 'warning'].includes(m.type())) report.console.push({run: h.run, type: m.type(), text: m.text(), expected: page.expected.some(r => r.test(m.text()))});});
-    page.on('pageerror', e => report.console.push({run: h.run, type: 'pageerror', text: e.message, expected: false}));
+    pages.push(page); page.trId = pages.length;
+    page.on('console', m => {if (['error', 'warning'].includes(m.type())) report.console.push({run: h.run, page: page.trId, type: m.type(), text: m.text(), expected: page.expected.some(r => r.test(m.text()))});});
+    page.on('pageerror', e => report.console.push({run: h.run, page: page.trId, type: 'pageerror', text: e.message, expected: false}));
+    // Every business call and tool-list read is recorded with its answer, so that a refusal can be matched with the
+    // page's later retry of the same call (classify(), at the end). The tools of the last /api/tools answer are the
+    // tools the page discovered.
+    page.calls = []; page.discovered = new Set();
+    page.on('response', r => {
+      const where = new URL(r.url()).pathname;
+      if (!['/api/call', '/api/tools'].includes(where)) return;
+      let sent = null; try {sent = where === '/api/call' ? r.request().postDataJSON() : null;} catch {/* not JSON */}
+      const c = {run: h.run, path: where, tool: sent?.name || null, key: sent ? JSON.stringify(sent) : 'GET ' + where, status: r.status(), planted: planted.has(r.request()),
+        discovered: !!sent && page.discovered.has(sent.name), provoked: page.expected.some(x => x.test('status of ' + r.status() + ' (' + r.statusText() + ')'))};
+      page.calls.push(c);
+      if (where === '/api/tools' && r.ok()) c.done = r.json().then(x => {page.discovered = new Set(x.tools.map(t => t.name));}, () => {});
+      else if (!r.ok()) c.done = r.json().then(x => {c.error = String(x.error || '');}, () => {c.error = '';});
+    });
     // A picture that does not load is a failure: every /img/ request must answer 200.
     page.on('response', r => {if (/\/img\//.test(new URL(r.url()).pathname)) {report.image_requests = (report.image_requests || 0) + 1; if (r.status() !== 200) report.console.push({run: h.run, type: 'image', text: 'image request ' + r.url() + ' answered ' + r.status(), expected: false});}});
     page.on('requestfailed', r => {if (/\/img\//.test(new URL(r.url()).pathname)) report.console.push({run: h.run, type: 'image', text: 'image request failed ' + r.url(), expected: false});});
@@ -179,6 +194,33 @@ const event = id => load('examples/events.json').find(e => e.event_id === id);
     return shows;
   };
   const upcoming = list => list.filter(s => !s.ended && s.status !== 'cancelled');
+  // A refused call is expected only when the Host answered for a busy Core (Core's lock or the Host's timeout as a 400,
+  // the tool-list 400, or the 403 for a tool the page had discovered) and the page then sent the same call again and it
+  // was answered. Refusals a step planted, and the read-only run's provoked 403, are counted apart. The browser's console
+  // line for each planted or retried refusal is then marked expected; any other refused call stays in `other` and fails
+  // the run, and any other console line fails the console check.
+  async function classify() {
+    const out = report.refusals = {planted: 0, provoked: 0, recovered: {}, other: []};
+    for (const page of pages) {
+      await Promise.all(page.calls.map(c => c.done));
+      let lines = 0;
+      page.calls.forEach((c, i) => {
+        if (c.status < 400) return;
+        if (c.planted) {out.planted++; lines++; return;}
+        if (c.provoked) {out.provoked++; return;}
+        const kind = c.path === '/api/tools' ? (c.status === 400 && /Tool discovery failed|App is locked|MCP request timed out/.test(c.error) ? 'tool-list 400' : null)
+          : c.status === 400 ? (/App is locked/.test(c.error) ? 'lock 400' : /MCP request timed out/.test(c.error) ? 'timeout 400' : null)
+          : c.status === 403 && c.error === 'Business operation not permitted' && c.discovered ? 'lock 403' : null;
+        if (!kind || !page.calls.slice(i + 1).some(x => x.key === c.key && x.status < 400)) {out.other.push({run: c.run, path: c.path, tool: c.tool, status: c.status, error: c.error}); return;}
+        const k = c.run + ' · ' + kind + ' · ' + (c.tool || c.path);
+        out.recovered[k] = (out.recovered[k] || 0) + 1; lines++;
+      });
+      for (const e of report.console) if (lines > 0 && e.page === page.trId && !e.expected && e.type === 'error' && /Failed to load resource: the server responded with a status of 40[03]/.test(e.text)) {
+        e.expected = true; e.expected_as = 'a planted refusal, or a busy answer the page asked again with success'; lines--;
+      }
+    }
+    return out;
+  }
 
   try {
     // ======== Ines Varela's account: the evaluation dataset at its clock, Thursday 3 December 2026 09:00 ========
@@ -981,6 +1023,94 @@ const event = id => load('examples/events.json').find(e => e.event_id === id);
       return rows + ' credits, the page still reading ' + me.owner.name + '\'s account over MCP; ' + (await text(page, '.tr-sub'));
     });
 
+    // B. A busy Host. While another MCP client holds Core's file lock, the Host answers for Core with a 400 or a 403
+    // (runtime/web/server.cjs). Those answers are planted here in the Host's own words and shape, on turnrow.account.get
+    // (the first read of every page), on /api/tools or on a write, so that each step is exact. The page must ask a read
+    // again with backoff and jitter, show a calm busy page when its retries run out, and send a write once, keeping its
+    // request ID for the next try.
+    sequence('b1', 'A busy Host: reads asked again, the busy page, and a write sent once', null);
+    const RAW = /Business operation not permitted|App is locked|Tool discovery failed|MCP request timed out|-32001|Invalid request token|"code"/;
+    const FORBID = [403, 'Business operation not permitted'], TIMEOUT = [400, 'MCP request timed out: tools/call'], TIMEOUT_LIST = [400, 'MCP request timed out: tools/list'],
+      LOCK = [400, JSON.stringify({code: -32001, message: 'App is locked; retry later. No write was committed.'})], NODISC = [400, 'Tool discovery failed'];
+    // Answers the next calls of `tool`, and the next /api/tools reads, with the planted refusals in order, then lets the
+    // Host answer. Counts every call of each, and keeps the request IDs of a write.
+    async function plant(pg, {tool = 'turnrow.account.get', call = [], list = []} = {}) {
+      const used = {call: 0, list: 0, ids: []};
+      const answer = (route, x) => {planted.add(route.request()); return route.fulfill({status: x[0], contentType: 'application/json', body: JSON.stringify({error: x[1]})});};
+      await pg.route('**/api/tools', route => {const x = list[used.list++]; return x ? answer(route, x) : route.fallback();});
+      await pg.route('**/api/call', route => {
+        const body = route.request().postDataJSON();
+        if (body.name !== tool) return route.fallback();
+        if (body.arguments.request_id) used.ids.push(body.arguments.request_id);
+        const x = call[used.call++]; return x ? answer(route, x) : route.fallback();
+      });
+      return used;
+    }
+    const unplant = async pg => {await pg.unroute('**/api/tools'); await pg.unroute('**/api/call');};
+    const onScreen = async pg => (await text(pg, '#main')) + ' ' + (await text(pg, '#status'));
+    const noError = async pg => (await pg.locator('#status[data-error=true], [data-busy]').count()) === 0;
+    await step(page, 'Open My tickets while the Host answers turnrow.account.get four times with 403 "Business operation not permitted" (its answer when its own tool list fails under Core\'s lock), then answers.',
+      'The page asks again after about 0.4, 0.9, 1.8 and 3.5 s and shows My tickets; nothing about the refusals reaches the screen.', async () => {
+      const used = await plant(page, {call: [FORBID, FORBID, FORBID, FORBID]}), t0 = Date.now();
+      await tab(page, 'wallet'); await unplant(page);
+      const seconds = (Date.now() - t0) / 1000, shown = await onScreen(page), tickets = (await a.agent.call('turnrow.wallet.list', {})).tickets;
+      check('B four 403s for a discovered tool, then an answer: My tickets shows after the backoff (6.6 s or more), with no error, no busy page and no Host text',
+        used.call >= 5 && seconds >= 6.6 && await noError(page) && !RAW.test(shown) && (await page.locator('tr[data-seat]').count()) > 0 && tickets.length > 0, {calls: used.call, seconds, shown: shown.slice(0, 200)});
+      return used.call + ' account.get calls (4 refused) in ' + seconds.toFixed(1) + ' s; status "' + (await text(page, '#status')) + '"; ' + (await page.locator('tr[data-seat]').count()) + ' seats shown; MCP wallet.list: ' + tickets.length + ' tickets';
+    });
+    await step(page, 'Open Sales while the Host answers /api/tools once with 400 "Tool discovery failed" (its own tool list failed under Core\'s lock), then answers.',
+      'The page asks for the tool list again and shows Sales, with no error.', async () => {
+      const used = await plant(page, {list: [NODISC]});
+      await tab(page, 'sales'); await unplant(page);
+      const shown = await onScreen(page), sales = (await a.agent.call('turnrow.sales.list', {})).sales;
+      check('B a 400 "Tool discovery failed" on /api/tools is asked again: Sales shows the sales sales.list returns, with no error and no Host text',
+        used.list === 2 && await noError(page) && !RAW.test(shown) && (await page.locator('[data-sale]').count()) === sales.length, {list: used.list, shown: shown.slice(0, 200)});
+      return used.list + ' /api/tools reads (1 refused); status "' + (await text(page, '#status')) + '"; ' + sales.length + ' sales, as MCP returns';
+    });
+    await step(page, 'Open Purchases while the Host refuses turnrow.account.get five times in a row: 403, 400 "MCP request timed out", 403, 400 "MCP request timed out" (tool list), then Core\'s own lock answer, 400 {"code":-32001,"message":"App is locked; …"}.',
+      'After its four retries the page shows a calm "Turnrow is busy right now" page with Try again; no Host or Core text reaches the screen.', async () => {
+      const used = await plant(page, {call: [FORBID, TIMEOUT, FORBID, TIMEOUT_LIST, LOCK]});
+      await tab(page, 'purchases');
+      const shown = await onScreen(page);
+      await unplant(page);
+      const me = (await a.agent.call('turnrow.account.get')).account;
+      check('B out of retries the page shows the busy page with Try again, no error and no Host or Core text',
+        used.call === 5 && (await page.locator('[data-busy] [data-action=try-again]').count()) === 1 && (await page.locator('#status[data-error=true]').count()) === 0
+        && /Turnrow is busy right now/.test(shown) && !RAW.test(shown), {calls: used.call, shown: shown.slice(0, 200)});
+      return 'Page: "' + (await text(page, '[data-busy]')) + '"; status "' + (await text(page, '#status')) + '"; ' + used.call + ' account.get calls, all refused; MCP account.get answers for ' + me.owner.name;
+    });
+    await step(page, 'Click "Try again" now that the Host answers.', 'Purchases shows, as purchases.list returns, and the page is up to date.', async () => {
+      await click(page, '[data-busy] [data-action=try-again]');
+      const purchases = (await a.agent.call('turnrow.purchases.list', {})).purchases;
+      check('B Try again shows Purchases once Turnrow answers', (await page.locator('[data-busy]').count()) === 0 && (await page.locator('[data-purchase]').count()) === purchases.length
+        && (await text(page, '#status')) === 'Up to date.');
+      return 'Status "' + (await text(page, '#status')) + '"; ' + purchases.length + ' purchases, as MCP returns';
+    });
+    const pairWP = (await a.agent.call('turnrow.listings.search', {show_id: WP, quantity: 2, adjacent_only: true, limit: 1})).listings[0].for_quantity.all_in_per_ticket_cents;
+    const busyMax = Math.max(1, Math.floor(pairWP / 100) - 5);
+    let busyWrite;
+    await step(page, 'Open Ronja Räubertochter, click "Set price alert", ask for 2 seats together up to ' + money(busyMax * 100) + ' each (the cheapest pair is ' + money(pairWP) + ') and click "Save alert" while the Host answers the write with Core\'s lock, 400 {"code":-32001,…}.',
+      'The page sends the write once and does not repeat it by itself; the dialog says in plain words that Turnrow is busy and that trying again resends the same request; no alert is saved.', async () => {
+      await nav(page, '#/show/' + WP);
+      const before = (await a.agent.call('turnrow.alerts.list', {show_id: WP})).alerts.length;
+      await page.click('[data-action=set-alert]'); await dialog(page);
+      await page.fill('dialog input[name=max]', String(busyMax));
+      busyWrite = await plant(page, {tool: 'turnrow.alerts.create', call: [LOCK]});
+      await page.click('dialog [data-action=dialog-submit]'); await refused(page, 'busy');
+      await page.waitForTimeout(1500); // a page that resent the write by itself would have done so by now
+      const box = await text(page, 'dialog .form-error'), status = await text(page, '#status'), after = (await a.agent.call('turnrow.alerts.list', {show_id: WP})).alerts.length;
+      check('B a write that meets a busy Host is sent once, says Turnrow is busy in plain words, and saves nothing', busyWrite.call === 1 && /Turnrow is busy right now/.test(box)
+        && !RAW.test(box + ' ' + status) && after === before, {calls: busyWrite.call, box, status});
+      return 'Dialog: "' + box + '"; ' + busyWrite.call + ' alerts.create sent; MCP alerts.list: ' + after + ' alerts for the show, as before';
+    });
+    await step(page, 'Click "Save alert" again.', 'The page resends the same request, with the same request ID, and the alert is saved once.', async () => {
+      await write(page, 'dialog [data-action=dialog-submit]', 'Price alert saved.');
+      await unplant(page);
+      const saved = (await a.agent.call('turnrow.alerts.list', {show_id: WP})).alerts.filter(x => x.status === 'active' && x.max_all_in_per_ticket_cents === busyMax * 100);
+      check('B the second click resends the write with the same request ID, and exactly one alert is saved', busyWrite.ids.length === 2 && busyWrite.ids[0] === busyWrite.ids[1] && saved.length === 1);
+      return 'Request IDs ' + busyWrite.ids.join(' = ') + '; MCP alerts.list: one active alert at ' + money(saved[0].max_all_in_per_ticket_cents);
+    });
+
     // M. Small screen.
     sequence('m1', 'Small-screen pass', null);
     const phone = await open(a, PHONE);
@@ -1027,6 +1157,8 @@ const event = id => load('examples/events.json').find(e => e.event_id === id);
       scanned.states >= 60 && scanned.times_seen > 0 && hits(['utc-or-raw-time', 'time-without-zone', 'time-format']).length === 0);
     check('No page state shows a Turnrow record ID (' + scanned.ids_watched + ' seed IDs, all matching the watched pattern), a seat code or a section code in text, labels, placeholders, tooltips, options or inputs',
       scanned.ids_matching_pattern === scanned.ids_watched && hits(['id', 'seat-or-section-code', 'id-in-input-value']).length === 0);
+    const refusals = await classify(), recovered = Object.values(refusals.recovered).reduce((n, x) => n + x, 0);
+    check('Every refused call (' + refusals.planted + ' planted, ' + refusals.provoked + ' provoked, ' + recovered + ' busy answers asked again with success) is accounted for: none other', refusals.other.length === 0, refusals.other);
     const unexpected = report.console.filter(x => !x.expected);
     check('No unexpected console errors, CSP warnings or page errors', unexpected.length === 0);
     report.passed = true;

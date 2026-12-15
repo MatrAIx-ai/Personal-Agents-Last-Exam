@@ -4,11 +4,11 @@ This folder holds a measurement made with the `gui-layout-compare` skill. The sk
 - **How it measures:** both sides are opened in a real browser at the same viewport, and the structure the browser laid out is compared: top bar, columns, cards, list rows and picture share.
 - **What it is not:** a score supports the layout review; it is not App acceptance.
 
-**Status: complete.** All 4 expected pairs are scored, at 1360 x 900 on both sides. Every other original page is N/A, with its reason in [Pairs not measured](#pairs-not-measured-na-with-the-reasons); `event-price-breakdown` is N/A until a StubHub page of that dialog over the same event is saved.
+**Status: complete.** All 4 expected pairs are scored, at 1360 x 900 on both sides. Every other original page is N/A, with its reason in [Pairs not measured](#pairs-not-measured-na-with-the-reasons), `event-price-breakdown` among them.
 
 ## Result
 
-**Desktop, 1360 x 900: a pass.** Average **0.72** over 4 pairs against the pass mark of 0.50 (`complete: true`). Turnrow's side was measured again on 2026-12-14 on the real-data package (the evaluation dataset with its real venues and events, at its clock); StubHub's side is the measurement of 2026-12-06, unchanged. Every score below is of the Turnrow page it names, measured in this run.
+**Desktop, 1360 x 900: a pass.** Average **0.72** over 4 pairs against the pass mark of 0.50 (`complete: true`). Turnrow's side was measured again on 2026-12-14 on the real-data package (the evaluation dataset with its real venues and events, at its clock); StubHub's side is the measurement of 2026-12-06, unchanged. Every score below is of the Turnrow page it names, measured in this run. The package of 2026-12-15 (the page asks a busy Host again, and shows a busy page only when the Host stays busy past its retries) changes none of the measured pages as they are measured here, so no pair was measured again.
 
 | Pair | StubHub page (as saved) | Turnrow route and state | Score | Label |
 | --- | --- | --- | ---: | --- |
@@ -20,7 +20,7 @@ This folder holds a measurement made with the `gui-layout-compare` skill. The sk
 The numbers are in [layout-compare.txt](layout-compare.txt); the report page [report/index.html](report/index.html) shows each pair's two pictures side by side with its score and structure table. It opens from a checkout, because GitHub shows HTML as source; it loads nothing from elsewhere.
 
 **The label rule.** A pair is *qualitative* when its two sides show different data and that difference, not the layout, explains its lowest-agreeing rows; otherwise it is labelled *layout*. Every pair keeps its score in the average either way. The two sides always show different events (StubHub's Olivia Rodrigo concert, Turnrow's own data), so the test is whether that difference explains the worst rows:
-- `event-page` is **qualitative**: its three worst rows (top bar, content start 105 against 663, picture share 19% against 91%) come from the saved StubHub page's map pane, which was empty: a blank canvas fills the left half, so the page's content seems to start at the listing column. That is a property of what the saved page holds, not of Turnrow's layout; a fresh capture with the map drawn is needed (below).
+- `event-page` is **qualitative**: its three worst rows (top bar, content start 105 against 663, picture share 19% against 91%) come from the saved StubHub page's map pane, which was empty: a blank canvas fills the left half, so the page's content seems to start at the listing column. That is a property of what the saved page holds, not of Turnrow's layout ([why the pane is blank](#the-blank-map-pane-and-why-there-is-no-new-capture)).
 - The other three are **layout**: their worst rows (list row height, top bar height, cells per row, the start of the content) come from how each page arranges the same kinds of parts, as described next.
 
 ### What differs, from the worst rows
@@ -74,27 +74,15 @@ python3 capture/finish.py .
 - **Turnrow's state:** Ines Varela's account in the evaluation dataset (`apps/turnrow/data/evaluation/`: real venues and events, a synthetic account and market) at its clock, Thursday 3 December 2026, 09:00 Berlin time. The event is Hertha BSC v SV Darmstadt 98 at the Olympiastadion Berlin (Sat 12 Dec 2026, 13:00); the listing is the cheapest 2-ticket listing.
 - **Reproducing:** running `layout_compare.py` again on the committed facts files with `--no-report` reproduces `layout-compare.txt` byte for byte (checked); its text does not depend on the pictures. A report run after `finish.py` should go elsewhere (`--report DIR2`).
 
-### A new StubHub event page: what is needed, and the commands
+### The blank map pane, and why there is no new capture
 
-The review asked for the event page to be saved again with its map drawn, and the comparison of the price dialog needs a StubHub page of that dialog over the same event. The contributor was asked for a new capture of an Olympiastadion or Waldbühne event (signed out, quantity 2, the map drawn), saved as MHTML in the captures folder. None dated 2026-12-14 or later exists yet: the newest event page there, `event-page-2.mhtml`, is an Olivia Rodrigo page in Oakland saved on 2026-12-09, before the request, so it is not used. When the capture arrives:
+StubHub's event page draws its seating map with MapLibre, a map library that paints with script into one `<canvas>` element. The saved `event-page.mhtml` keeps that element (`<canvas class="maplibregl-canvas" aria-label="Map">`) but not what was painted on it, and it holds no `<script>` element at all: Chrome's "Save as, Webpage, Single File" stores the page's elements, styles and pictures, not its scripts or a canvas's pixels. So when the file is opened nothing draws the map, and the left half of the page is a blank canvas. The skill measures what the browser lays out, so this blank pane is what gives `event-page` its worst rows, and why the pair is labelled qualitative.
 
-```sh
-L=apps/turnrow/evidence/layout
-# 1. Save StubHub's event page (signed out, 2 tickets, map drawn) as DIR/event-page.mhtml; optionally its checkout with the
-#    Price Breakdown dialog open as DIR/event-price-breakdown.mhtml. Add ("event-price-breakdown", <url>, <Turnrow route>) to
-#    PAGES and {"event-price-breakdown": ("[data-action=price-breakdown]", "dialog[open]")} to CLICK in capture/measure.py.
-python3 $L/capture/measure.py ref $L/reference.json $L/shots-ref --mhtml DIR --only event-page
-python3 $L/capture/measure.py app $L/candidate.json $L/shots-app "$ACCESS_URL" --only event-page
-sh $L/capture/slim.sh $L/shots-*/*.jpg
-cd $L && S=../../../../skills/env/skills/gui-layout-compare/scripts
-python3 $S/layout_compare.py reference.json candidate.json --title "Turnrow and StubHub (1360 x 900)" > layout-compare.txt && python3 capture/finish.py .
-```
-
-Personal areas are blurred by `measure.py` as for the other pages. If the new page shows another event than Turnrow's, the pair stays labelled by the rule above.
+The review of 2026-12-09 suggested saving the event page again with its map drawn (should-fix 7). **No new capture was made:** the contributor chose to go ahead with the saved pages. `event-page` stays measured against the saved page (0.59, qualitative), and `event-price-breakdown` stays N/A ([below](#pairs-not-measured-na-with-the-reasons)).
 
 ## Reference pages: what each is
 
-The reference pages are MHTML files the contributor saved from live sessions of StubHub with Chrome's "Save as, Webpage, Single File". They are kept outside the repository (in a `PALE-captures/turnrow` folder in the contributor's home directory), because an MHTML holds the whole page and can hold personal data. The facts name each by its file name only. The browser title of each was printed and each picture was looked at, to be sure it is the page named; none is a sign-in, error, cookie, region or bot-check page.
+The reference pages are MHTML files the contributor saved from live sessions of StubHub with Chrome's "Save as, Webpage, Single File". They are kept outside the repository, in the contributor's own captures folder, because an MHTML holds the whole page and can hold personal data. The facts name each by its file name only. The browser title of each was printed and each picture was looked at, to be sure it is the page named; none is a sign-in, error, cookie, region or bot-check page.
 
 | File | Browser title | Source address pattern | Is it the page named? |
 | --- | --- | --- | --- |
@@ -121,7 +109,7 @@ Following the skill and the GUI standard, these are in neither measurement list.
 
 | Turnrow page or step | Original page it would pair with | N/A reason |
 | --- | --- | --- |
-| Turnrow's **Price breakdown** dialog, opened from the order summary | `event-price-breakdown`: StubHub's checkout of another listing with its Price Breakdown dialog open | **N/A until a new capture:** the skill measures the page's structure, which a modal dialog drawn over the page does not change, so the pair's facts were the checkout pair's and its score repeated `event-listing-selected`'s. By eye the two dialogs have the same parts in the same order (Tickets, Fees, a bold Total price, a way to close it). The commands to measure it from a new capture are [above](#a-new-stubhub-event-page-what-is-needed-and-the-commands). |
+| Turnrow's **Price breakdown** dialog, opened from the order summary | `event-price-breakdown`: StubHub's checkout of another listing with its Price Breakdown dialog open | **N/A:** the skill measures the page's structure, which a modal dialog drawn over the page does not change, so the pair's facts were the checkout pair's and its score repeated `event-listing-selected`'s. By eye the two dialogs have the same parts in the same order (Tickets, Fees, a bold Total price, a way to close it). No new capture was made ([above](#the-blank-map-pane-and-why-there-is-no-new-capture)). |
 | Payment step (none in Turnrow) | `checkout-payment`: StubHub's checkout at its payment step; `event-price-breakdown-payment` was not opened: unused (N/A: no payment step) | Saved, but **no Turnrow page matches it**: Turnrow has no card entry or payment-method step (the card on file is a label and Buy takes a maximum total). Not paired. |
 | The "How many tickets?" dialog on the event page | `event-quantity` | **Not collected:** no capture of it exists. |
 | Explore with a category, city and date range applied (`#/explore//concert/Berlin/2027-06-01/2027-06-30`) | `explore-filtered` | **Not collected:** no capture of a filtered StubHub search exists. (The saved search is a plain "concert" search; its Concerts pairing is `explore-search`.) |

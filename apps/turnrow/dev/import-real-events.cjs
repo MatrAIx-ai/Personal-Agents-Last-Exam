@@ -7,16 +7,22 @@
 //                  (DFL), other Olympiastadion events (the stadium's own pages), Waldbühne concerts (its programme
 //                  page) and Volksoper main-house performances (its schedule pages); each record names its source URL,
 //                  and for archived pages the capture timestamp
-// Facts only. Raw answers are cached under TURNROW_RAW (default ~/PALE-captures/turnrow/real-2026-12-14/raw, never
+// Facts only. Raw answers are cached in a raw folder outside the repository, given by TURNROW_RAW (required; never
 // committed), one file per URL; with --offline nothing is fetched and a missing answer is an error, so a rerun on the same
 // cache writes the same bytes. The User-Agent contact comes from TURNROW_CONTACT. The Internet Archive is read at most
 // once every four seconds, Wikimedia once a second, other hosts once every two seconds.
 // Usage, from the package directory: TURNROW_CONTACT=<url> node dev/import-real-events.cjs [--offline]
-const fs = require('node:fs'), path = require('node:path'), crypto = require('node:crypto'), os = require('node:os'), zlib = require('node:zlib');
+const fs = require('node:fs'), path = require('node:path'), crypto = require('node:crypto'), zlib = require('node:zlib');
 const {READ_ON, CHARTS, SECTIONS, VOLKSOPER_ROWS, HERTHA_2026_27, CLUB_SLUG, NAME_CASE, PERFORMER_OF_TITLE} = require('./real-sources.cjs');
 const {zonedTime, zonedInstant} = require('../src/domain-utils.cjs');
 const pkg = path.resolve(__dirname, '..');
-const RAW = process.env.TURNROW_RAW || path.join(os.homedir(), 'PALE-captures/turnrow/real-2026-12-14/raw');
+// The raw folder: required, so that no default path on any machine is written into the package.
+const RAW = process.env.TURNROW_RAW ? path.resolve(process.env.TURNROW_RAW) : null;
+if (!RAW && require.main === module) {
+  console.error('Set TURNROW_RAW to the raw folder outside the repository that holds (or will hold) the cached answers, e.g.\n'
+    + '  TURNROW_RAW=<raw folder> node dev/import-real-events.cjs --offline');
+  process.exit(2);
+}
 const UA = 'Turnrow-import/1.0 (+' + (process.env.TURNROW_CONTACT || 'https://github.com/byshail') + ')';
 const OFFLINE = process.argv.includes('--offline');
 const WINDOW = ['2025-01-01', '2026-12-31'], AFTER = ['2027-01-01', '2027-12-31'];
