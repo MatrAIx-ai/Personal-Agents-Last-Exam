@@ -14,6 +14,7 @@
 const fs = require('node:fs'), path = require('node:path'), crypto = require('node:crypto');
 const plugin = require('../plugin.cjs');
 const {textStats, LIMITS} = require('../tests/realism.cjs');
+const {endOf} = require('./dataset/times.cjs');
 const pkg = path.resolve(__dirname, '..'), dir = path.join(pkg, 'data/evaluation');
 const TIME_ZONE = 'Europe/Berlin', WINDOW = ['2025-01-01', '2026-12-31'];
 
@@ -27,6 +28,9 @@ const localDate = new Intl.DateTimeFormat('en-CA', {timeZone: TIME_ZONE, year: '
 const dateOf = iso => localDate.format(new Date(Date.parse(iso)));
 const pct = (a, b) => b ? Math.round(1000 * a / b) / 10 : 0;
 const realById = new Map(realEvents.map(e => [e.event_id, e]));
+// How each show's end was set (dev/dataset/times.cjs): published by the source, or derived by a stated rule.
+const endRule = s => endOf(realById.get(s.show_id)).rule;
+const endRules = list => Object.fromEntries(['published', 'same production', 'genre median', 'typical'].map(r => [r, list.filter(x => endRule(x) === r).length]));
 
 // ---- Shows announced for after the window (2027) are reported apart; the window views leave them out ----
 const inWin = iso => dateOf(iso) <= WINDOW[1];
@@ -40,7 +44,11 @@ const OWN_REASON = 'Ines\'s own account (private by nature: no public source hol
 const KINDS = [
   {kind: 'venues', records: seed.venues.length, provenance: 'real', source: 'Wikidata (CC0) for name, coordinates, address and capacity; the Waldbühne\'s address from its own site; one freely licensed Commons seating chart each'},
   {kind: 'sections', records: sections, provenance: 'real', source: 'read off each venue\'s Commons chart (data/real/sections.json)'},
-  {kind: 'shows', records: windowShows.length, provenance: 'mixed', source: 'title, kind, performer, venue, date and start time real (DFL, the venues\' own pages via the Internet Archive); end and announcement times, face values and resale rules synthetic (no source publishes them per event)'},
+  {kind: 'shows', records: windowShows.length, provenance: 'mixed', source: 'title, kind, performer, venue, date and start time real (DFL, the venues\' own pages via the Internet Archive); '
+    + 'the end time real where the Volksoper\'s page publishes one (' + windowShows.filter(x => endRule(x) === 'published').length + ' shows), otherwise derived by a stated rule '
+    + '(field ends_at: the same production\'s published running time, else the genre\'s median published running time, else a typical running time for the kind; the stadium\'s '
+    + 'and the Waldbühne\'s pages give no end time); the announcement time derived by a stated rule, never later than the first archived page that lists the show; face values '
+    + 'and resale rules synthetic (no source publishes them per event)'},
   {kind: 'market_listings', records: windowMarket.length, provenance: 'synthetic', source: 'no ticket site allows reusing its listings, prices or sellers; kept in proportion (a few per upcoming show), sellers by first name and initial'},
   {kind: 'wallet', records: seed.wallet.length, provenance: 'synthetic', source: OWN_REASON},
   {kind: 'listings', records: seed.listings.length, provenance: 'synthetic', source: OWN_REASON},
@@ -115,7 +123,8 @@ const report = {
   time_zone: TIME_ZONE, window: WINDOW, dataset_clock: clock,
   method: 'All records: every record kind including the venues\' sections. Dated records: each record once, on its own date (shows on starts_at; market listings and account records '
     + 'on the time they were made) in Europe/Berlin. Old top-level figure: venues and shows against every top-level record (expected_counts). A show is "mixed": its title, '
-    + 'performer, venue, date and start time are real, its end and announcement times, face values and rules synthetic.',
+    + 'performer, venue, date and start time are real, and its end time where the source publishes one; any other end and its announcement time are derived by stated rules '
+    + '(show_times), its face values and rules synthetic.',
   all_records: {kinds: KINDS, not_counted: NOT_COUNTED, real_or_mixed: realOrMixed, synthetic: allRecords - realOrMixed, records: allRecords, share: pct(realOrMixed, allRecords)},
   public_kinds: {kinds: publicKinds.map(k => k.kind), real_or_mixed: publicReal, records: publicKinds.reduce((n, k) => n + k.records, 0),
     share: pct(publicReal, publicKinds.reduce((n, k) => n + k.records, 0))},
@@ -131,6 +140,14 @@ const report = {
     announced_after_clock: afterShows.filter(x => Date.parse(x.announced_at) > Date.parse(clock)).map(x => x.show_id),
     first: afterShows.map(x => x.starts_at).sort()[0] ?? null, last: afterShows.map(x => x.starts_at).sort().at(-1) ?? null,
     market_listings: seed.market_listings.length - windowMarket.length},
+  show_times: {ends_at_window: endRules(windowShows), ends_at_after_window: endRules(afterShows),
+    end_rule: 'published: the endDate of the Volksoper\'s schedule page, from the most recent capture that gives one (named on the record in data/real/events.json); otherwise derived: '
+      + 'same production (the running time of the nearest performance of the same production with a published end), genre median (the median published running time of the '
+      + 'Volksoper genre), typical (a Hertha game 1 h 55, another match 2 h 30, an NFL game 3 h 30, a Waldbühne concert 2 h 30, a stadium concert 3 h). The Waldbühne\'s '
+      + 'schema.org endDate gives a date only, and the stadium\'s pages give no end time.',
+    announced_rule: 'derived: the Volksoper\'s season programme in spring, the league\'s fixture list in early July, another sports event six weeks ahead, a concert seven months '
+      + 'ahead, never later than the first archived page read that lists the show; a show already listed before the window opens is announced on its first morning, 1 January 2025.',
+    announced_on_first_morning: seed.shows.filter(x => x.announced_at.startsWith('2025-01-01')).length},
   shows_by_source: Object.fromEntries([...new Set(windowShows.map(sourceOf))].sort().map(k => [k, windowShows.filter(s => sourceOf(s) === k).length])),
   shows_with_typical_time: windowShows.filter(s => realById.get(s.show_id)?.time_source === 'typical').map(s => s.show_id),
   sources: dataset.sources.map(s => ({source_id: s.source_id, kind: s.kind, license: s.license, uri: s.uri})),
@@ -164,6 +181,8 @@ function markdown() {
       + `They are in the seed so that Explore lists the coming season beside the opera: ${report.announced_after_window.announced_by_clock} of them are announced by the dataset clock and listed there; the other ${report.announced_after_window.announced_after_clock.length} (${report.announced_after_window.announced_after_clock.join(', ')}), read on the venue's page after the clock, carry synthetic announcement times after it. With ${report.announced_after_window.market_listings} market listings for the January games, they are left out of every count above. Provisional kick-off times (not yet fixed by the DFL or the DFB): ${report.announced_after_window.provisional_times.length}; typical start times (the venue gives none yet): ${report.announced_after_window.typical_times.length}.`, '',
     '## Venues', '', row(['Venue', 'Sections', 'Row ranges', 'Seats', 'Shows']), row(['---', '---:', '---:', '---:', '---:']),
     ...report.venues.map(v => row([v.name, v.sections, v.row_ranges, v.seats, v.shows])), '',
+    '## Show end and announcement times', '', `- End times of the ${windowShows.length} shows in the window: ` + Object.entries(report.show_times.ends_at_window).map(([k, n]) => k + ' ' + n).join(', ') + '.',
+    `- ${report.show_times.end_rule}`, `- Announcement times: ${report.show_times.announced_rule} (${report.show_times.announced_on_first_morning} shows announced on the window's first morning.)`, '',
     '## Shows by source', '', ...Object.entries(report.shows_by_source).map(([k, n]) => `- ${k}: ${n}`),
     `- Start time not given by the source (a typical time is used): ${report.shows_with_typical_time.length ? report.shows_with_typical_time.join(', ') : 'none'}.`, '',
     '## Free text', '', `${report.text.free_texts} texts written by people (claim and decision notes); the most repeated normalised sentence appears in ${report.text.top_sentences[0]?.records ?? 0} (limit ${report.text.sentence_limit}); ${report.text.near_duplicate_pairs} pairs share ${LIMITS.jaccard * 100}% or more of their word 5-grams. Notices are Turnrow's own templated messages.`, '',

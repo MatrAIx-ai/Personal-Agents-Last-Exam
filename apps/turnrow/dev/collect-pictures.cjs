@@ -166,7 +166,7 @@ async function main() {
     fs.mkdirSync(path.dirname(dest), {recursive: true});
     if (j.kind === 'chart') dims.set(key, chart(raw, dest)); else photo(raw, dest, j.title);
     const subject = DESCRIPTIONS['File:' + j.title];
-    credits[key] = {title: i.title, source_url: i.source, author: C.AUTHORS[j.title] || i.author, license: i.license, license_url: i.license_url || licenceLink(i.license), collected: COLLECTED,
+    credits[key] = {title: i.title, source_url: i.source, author: C.AUTHORS[j.title] || i.author, license: i.license, license_url: i.license_url || licenceLink(i.license), collected: C.COLLECTED_ON[j.title] ?? COLLECTED,
       from: 'Wikimedia Commons', kind: j.kind, subject};
   }
   // The Olympiastadion's plan is a photograph of the plan displayed at the stadium (freedom of panorama, § 59 UrhG).

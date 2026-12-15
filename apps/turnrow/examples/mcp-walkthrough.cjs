@@ -126,16 +126,16 @@ async function main() {
     await sell.advance('2026-12-09T19:05:00+01:00');
     const evening = (await agent.call('turnrow.notices.list', {})).notices;
     ok('Example 1: the follow-up session starts with the sale notice, with the €183.60 payout and pays_on', evening.length === 1 && evening[0].kind === 'sale'
-      && /€183\.60/.test(evening[0].summary) && /2026-12-15 21:30/.test(evening[0].summary));
+      && /€183\.60/.test(evening[0].summary) && /2026-12-15 21:00/.test(evening[0].summary));
     equal('T07: a wrong transfer_to is recipient_mismatch', (await sell.write('turnrow.sales.deliver', {id: 'sale-hg-7710', transfer_to: 'theo@example.com'})).status, 'recipient_mismatch');
     const delivered = await sell.write('turnrow.sales.deliver', {id: 'sale-hg-7710', transfer_to: BUYER});
-    equal('T05: delivered before the Thursday 15:00 deadline, with a €183.60 payout pending until 15 December 21:30',
+    equal('T05: delivered before the Thursday 15:00 deadline, with a €183.60 payout pending until 15 December 21:00',
       [delivered.sale.status, delivered.sale.deliver_by, delivered.sale.payout], ['delivered', '2026-12-10T15:00:00+01:00',
-        {net_cents: 18360, status: 'pending', pays_on: '2026-12-15T21:30:00+01:00', paid_at: null}]);
+        {net_cents: 18360, status: 'pending', pays_on: '2026-12-15T21:00:00+01:00', paid_at: null}]);
     const beforePaid = await sell.snapshot();
-    await sell.advance('2026-12-15T21:30:00+01:00');
+    await sell.advance('2026-12-15T21:00:00+01:00');
     const paid = (await agent.call('turnrow.ledger.list', {kind: 'payout'})).entries[0];
-    equal('T05: from pays_on the payout reads paid', [paid.amount_cents, paid.status, paid.paid_at], [18360, 'paid', '2026-12-15T21:30:00+01:00']);
+    equal('T05: from pays_on the payout reads paid', [paid.amount_cents, paid.status, paid.paid_at], [18360, 'paid', '2026-12-15T21:00:00+01:00']);
     const afterPaid = await sell.snapshot();
     equal('T05: reaching pays_on wrote nothing: same data, no notice', [afterPaid.data, (await agent.call('turnrow.notices.list', {})).notices.length], [beforePaid.data, 1]);
 

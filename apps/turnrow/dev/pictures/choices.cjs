@@ -65,7 +65,7 @@ const SHOW = {
   'Bruno Mars': 'BrunoMars24KMagicWorldTourLive (cropped).jpg',
   'Foo Fighters': 'FoosLollBerlin190917-74 (cropped).jpg',
   'System Of A Down': 'SoaD-2013-1.jpg',
-  'Die Toten Hosen': 'Die-Toten-Hosen 2013.jpg',
+  'Die Toten Hosen': 'Sziget festival 2009 - day 2 die toten hosen 4.jpg',
   // No free photograph of the performer on Commons without a personality-rights tag: the Waldbühne during a concert.
   'Die Schlagernacht des Jahres': 'Waldbühne Berlin August 2023 Peter Fox 003.jpg',
   '25. Berliner Taschenlampenkonzert': 'Waldbühne Berlin August 2023 Peter Fox 001.jpg',
@@ -109,11 +109,13 @@ const VIEW = {
 const AUTHORS = {
   'AndreaBocelliMar10.jpg': 'Angela George',
   'Berlin Olympiastadion during footballmatch hertha bsc berlin vs borussia dortmund 02 20070421.jpg': 'Sir James',
-  'Die-Toten-Hosen 2013.jpg': 'Michael Schilling (derivative work: Parzi)',
   'Lollapalooza Berlin 2018 10.jpg': 'C.Suthorn',
   'Olympiastadion Berlin 2015.jpg': 'Thomas Wolf, www.foto-tw.de',
   'Wien Volksoper Curtain.jpg': 'Andreas Praefcke',
 };
+
+// Files chosen after the first collection (2026-12-14), with the day they were collected.
+const COLLECTED_ON = {'Sziget festival 2009 - day 2 die toten hosen 4.jpg': '2026-12-15'};
 
 // Where an upright picture's subject is not near its top: how far down the crop starts, as a share of the height that
 // does not fit (0 keeps the top, 0.5 the centre). Others keep their upper part (a portrait's face).
@@ -139,4 +141,4 @@ function viewFor(venue, section) {
 const chartFile = venueId => 'chart/' + venueId + '.jpg';
 const chartChoice = venueId => CHARTS[venueId].file.replace(/^File:/, '');
 
-module.exports = {slug, SHOW, VOLKSOPER_GENRE, VENUE, VIEW, AUTHORS, CROP, showFile, showChoice, levelsOf, viewFile, viewFor, chartFile, chartChoice};
+module.exports = {slug, SHOW, VOLKSOPER_GENRE, VENUE, VIEW, AUTHORS, CROP, showFile, showChoice, levelsOf, viewFile, viewFor, chartFile, chartChoice, COLLECTED_ON};

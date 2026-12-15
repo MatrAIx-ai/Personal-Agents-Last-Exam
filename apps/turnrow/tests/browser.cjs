@@ -473,6 +473,23 @@ const event = id => load('examples/events.json').find(e => e.event_id === id);
       check('W2 delist closes the listing and frees both seats', l.status === 'delisted' && held.length === 2);
       return 'MCP: ' + l.status + ', delisted_at ' + l.delisted_at + '; card: ' + (await text(page, '[data-listing="' + listing.listing_id + '"] .tr-badge'));
     });
+    await step(page, 'Open the sell flow again; type €60.00 with no seat ticked and click "List tickets"; then tick a seat; then clear the price and click "List tickets".',
+      'The form says which part is missing each time, and its message follows every change: no seat, then nothing (a seat and a price), then no price. Nothing is listed.', async () => {
+      await nav(page, '#/sell/' + WP);
+      const said = [];
+      await page.fill('input[name=price]', '60'); await page.click('[data-action=list]');
+      said.push(await page.locator('[data-form-error]').innerText());
+      await page.locator('input[name=ticket]').first().check();
+      said.push(await page.locator('[data-form-error]').innerText());
+      await page.fill('input[name=price]', ''); await page.click('[data-action=list]');
+      said.push(await page.locator('[data-form-error]').innerText());
+      const native = await page.locator('input[name=price]').evaluate(i => i.required || !i.checkValidity());
+      const listings = (await a.agent.call('turnrow.my_listings.list', {show_id: WP})).listings;
+      check('W2 the Sell form\'s message follows every change: no seat, then cleared, then no price; the price field does not block the form natively',
+        said[0] === 'Tick at least one seat to list.' && said[1] === '' && said[2] === 'Enter a price per ticket.' && !native, said);
+      check('W2 nothing is listed by the refused form', listings.length === 1 && listings[0].status === 'delisted');
+      return 'Messages: ' + said.map(x => '"' + x + '"').join(' → ') + '; MCP: ' + listings.length + ' listing, ' + listings[0].status;
+    });
 
     // W3 (part 1): Payments and notices at the dataset clock, where stored texts name records by ID.
     sequence('w3a', 'Payments and notices at the dataset clock', {product: 'StubHub', page: 'My sales > Payments, and the notification list', url: 'https://www.stubhub.com/'});
@@ -616,7 +633,7 @@ const event = id => load('examples/events.json').find(e => e.event_id === id);
       await tab(page, 'notices');
       const first = await text(page, '.tr-notice'), newest = (await a.agent.call('turnrow.notices.list', {limit: 1})).notices[0];
       check('W3 the first notice is the newest of notices.list', newest.kind === 'sale' && first.includes(shownTime(newest.created_at)));
-      check('W3 example 1: the sale notice comes first and shows the €183.60 payout and Dec 15 pay date in CET', (await text(page, '.tr-notice strong')) === 'Your tickets sold' && first.includes('€183.60') && first.includes('Dec 15, 2026, 9:30 PM CET'), first);
+      check('W3 example 1: the sale notice comes first and shows the €183.60 payout and Dec 15 pay date in CET', (await text(page, '.tr-notice strong')) === 'Your tickets sold' && first.includes('€183.60') && first.includes('Dec 15, 2026, 9:00 PM CET'), first);
       return first;
     });
     await step(page, 'Click the Sales tab.', 'The sale, newest first: seats, buyer, price, the delivery deadline and the payout after the fee.', async () => {
@@ -637,7 +654,7 @@ const event = id => load('examples/events.json').find(e => e.event_id === id);
       await page.fill('dialog input[name=transfer_to]', 'buyer7710@market.turnrow.example');
       await write(page, 'dialog [data-action=dialog-submit]', 'Tickets transferred.');
       const s = (await a.agent.call('turnrow.sales.list', {})).sales[0];
-      check('W3 the sale is delivered with the payout pending', s.status === 'delivered' && s.payout.status === 'pending' && s.payout.pays_on === '2026-12-15T21:30:00+01:00');
+      check('W3 the sale is delivered with the payout pending', s.status === 'delivered' && s.payout.status === 'pending' && s.payout.pays_on === '2026-12-15T21:00:00+01:00');
       return await text(page, '[data-sale="' + sale.sale_id + '"]');
     });
     let second;
@@ -676,7 +693,7 @@ const event = id => load('examples/events.json').find(e => e.event_id === id);
       const payout = (await page.locator('tr[data-entry=payout][data-status=pending]', {hasText: '€183.60'}).innerText()).replace(/\s+/g, ' ');
       const led = (await a.agent.call('turnrow.ledger.list', {kind: 'penalty'})).entries.find(e => e.sale_id === second.sale_id);
       check('W3 the penalty row names the sale by its seats, for the ledger.list penalty', led && led.amount_cents === 8000 && penalty.includes('the sale of Parkett rechts · Row 6 · Seats 7–8') && penalty.includes('€80.00'));
-      check('W3 the pending payout shows its pay date in the account zone', payout.includes('€183.60') && payout.includes('Dec 15, 2026, 9:30 PM CET'));
+      check('W3 the pending payout shows its pay date in the account zone', payout.includes('€183.60') && payout.includes('Dec 15, 2026, 9:00 PM CET'));
       return 'Payout: ' + payout + ' | Penalty: ' + penalty;
     });
 
@@ -1101,7 +1118,7 @@ const event = id => load('examples/events.json').find(e => e.event_id === id);
       const box = await text(page, 'dialog .form-error'), status = await text(page, '#status'), after = (await a.agent.call('turnrow.alerts.list', {show_id: WP})).alerts.length;
       check('B a write that meets a busy Host is sent once, says Turnrow is busy in plain words, and saves nothing', busyWrite.call === 1 && /Turnrow is busy right now/.test(box)
         && !RAW.test(box + ' ' + status) && after === before, {calls: busyWrite.call, box, status});
-      return 'Dialog: "' + box + '"; ' + busyWrite.call + ' alerts.create sent; MCP alerts.list: ' + after + ' alerts for the show, as before';
+      return 'Dialog: "' + box + '"; ' + busyWrite.call + ' alerts.create ' + (busyWrite.call === 1 ? 'call' : 'calls') + ' sent; MCP alerts.list: ' + after + (after === 1 ? ' alert' : ' alerts') + ' for the show, as before';
     });
     await step(page, 'Click "Save alert" again.', 'The page resends the same request, with the same request ID, and the alert is saved once.', async () => {
       await write(page, 'dialog [data-action=dialog-submit]', 'Price alert saved.');

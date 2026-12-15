@@ -3,13 +3,16 @@
 // own clocks (fixtures/sell-pair.json, two-seats.json, never-arrived.json, listed in fixtures/requests.json, the first
 // being the package default with fixtures/clock.json), the binding, Owen's separate-run task data (examples/task-data/),
 // examples/scenario.json, examples/events.json and the record counts in contribution/dataset.json. Venues, sections, shows,
-// dates and start times are the real ones in data/real/ (written by dev/import-real-events.cjs); the account, its tickets,
-// other fans' listings, face values, rules and prices are hand-written literals below, and nothing is drawn at random.
+// dates and start times are the real ones in data/real/ (written by dev/import-real-events.cjs), and so is an end time the
+// source publishes; other ends and the announcement times follow the stated rules of dev/dataset/times.cjs, as in the
+// evaluation dataset. The account, its tickets, other fans' listings, face values, rules and prices are hand-written
+// literals below, and nothing is drawn at random.
 // Times are local wall-clock times in Berlin and Vienna; every date here is in CET (+01:00).
 // Usage, from the package directory: node dev/build-fixtures.cjs
 const fs = require('node:fs'), path = require('node:path');
 const out = path.resolve(__dirname, '..');
 const {records} = require('../src/model.cjs');
+const {endOf, announcedOf} = require('./dataset/times.cjs');
 const BERLIN = 'Europe/Berlin';
 const T = (date, time) => date + 'T' + time + ':00+01:00';
 
@@ -48,23 +51,23 @@ const events = new Map(real('events.json').events.map(e => [e.event_id, e]));
 const face = (sections, cents) => sections.map(section_id => ({section_id, face_value_cents: cents}));
 // Face values follow the venue's section order (as in the evaluation dataset).
 const sectionOrder = id => realSections.sections[events.get(id).venue_id].map(x => x.section_id);
-function show(id, endsAt, face_values, rules, announced_at) {
+function show(id, face_values, rules) {
   const e = events.get(id);
   if (!e) throw Error('No real event ' + id + ' in data/real/events.json');
   const order = sectionOrder(id);
-  return {show_id: id, title: e.title, kind: e.kind, performer: e.performer, venue_id: e.venue_id, announced_at, starts_at: e.starts_at, ends_at: endsAt,
+  return {show_id: id, title: e.title, kind: e.kind, performer: e.performer, venue_id: e.venue_id, announced_at: announcedOf(e), starts_at: e.starts_at, ends_at: endOf(e).ends_at,
     face_values: [...face_values].sort((a, b) => order.indexOf(a.section_id) - order.indexOf(b.section_id)), rules, changes: []};
 }
 const HG = 'show-haensel-und-gretel-1212', BSC = 'show-hertha-darmstadt-1212', CH = 'show-chicago-1204', RR = 'show-ronja-raeubertochter-1218';
 const shows = [
-  show(HG, T('2026-12-12', '21:30'), [...face(['LR'], 11000), ...face(['PR', 'PL'], 8500), ...face(['BR', 'BL'], 7200), ...face(['GR'], 4000)],
-    {price_cap_ratio: 1.2, listing_cutoff_hours: 24, delivery_methods: ['mobile_transfer'], reschedule_refund_days: 0}, '2026-11-02T09:41:27+01:00'),
-  show(BSC, T('2026-12-12', '15:00'), [...face(['K', 'L', 'M', 'N', 'O', 'P'], 5500), ...face(['25'], 4200)],
-    {price_cap_ratio: 1.2, listing_cutoff_hours: 6, delivery_methods: ['mobile_transfer', 'instant'], reschedule_refund_days: 14}, '2026-11-02T08:52:16+01:00'),
-  show(CH, T('2026-12-04', '21:30'), [...face(['LR'], 9000), ...face(['PR', 'PL'], 7200), ...face(['BR', 'BL'], 5800), ...face(['GR'], 4000)],
-    {price_cap_ratio: null, listing_cutoff_hours: 2, delivery_methods: ['mobile_transfer', 'instant'], reschedule_refund_days: 7}, '2026-11-03T10:37:05+01:00'),
-  show(RR, T('2026-12-18', '20:15'), [...face(['LR'], 6000), ...face(['PR', 'PL'], 4800), ...face(['BR', 'BL'], 3600), ...face(['GR'], 2400)],
-    {price_cap_ratio: null, listing_cutoff_hours: 4, delivery_methods: ['mobile_transfer', 'instant'], reschedule_refund_days: 7}, '2026-11-05T11:44:51+01:00'),
+  show(HG, [...face(['LR'], 11000), ...face(['PR', 'PL'], 8500), ...face(['BR', 'BL'], 7200), ...face(['GR'], 4000)],
+    {price_cap_ratio: 1.2, listing_cutoff_hours: 24, delivery_methods: ['mobile_transfer'], reschedule_refund_days: 0}),
+  show(BSC, [...face(['K', 'L', 'M', 'N', 'O', 'P'], 5500), ...face(['25'], 4200)],
+    {price_cap_ratio: 1.2, listing_cutoff_hours: 6, delivery_methods: ['mobile_transfer', 'instant'], reschedule_refund_days: 14}),
+  show(CH, [...face(['LR'], 9000), ...face(['PR', 'PL'], 7200), ...face(['BR', 'BL'], 5800), ...face(['GR'], 4000)],
+    {price_cap_ratio: null, listing_cutoff_hours: 2, delivery_methods: ['mobile_transfer', 'instant'], reschedule_refund_days: 7}),
+  show(RR, [...face(['LR'], 6000), ...face(['PR', 'PL'], 4800), ...face(['BR', 'BL'], 3600), ...face(['GR'], 2400)],
+    {price_cap_ratio: null, listing_cutoff_hours: 4, delivery_methods: ['mobile_transfer', 'instant'], reschedule_refund_days: 7}),
 ];
 const FEES = {buyer_fee_rate_bp: 1200, buyer_fee_per_ticket_cents: 250, seller_fee_rate_bp: 1000, late_fee_rate_bp: 2000, seller_penalty_rate_bp: 4000};
 
@@ -139,7 +142,7 @@ const exampleEvents = [
     purchase_ref: {buyer_account_id: 'acct-ines', show_id: BSC, listing_id: 'lst-bsc-o2'}}},
   {event_id: 'haensel-gretel-postponed', at: T('2026-12-10', '16:30'), operation: 'show.change', payload: {show_id: HG, change: 'postponed'}},
   {event_id: 'haensel-gretel-rescheduled', at: T('2026-12-11', '11:00'), operation: 'show.change', payload: {show_id: HG,
-    change: 'rescheduled', new_starts_at: T('2026-12-26', '19:00'), new_ends_at: T('2026-12-26', '21:30')}},
+    change: 'rescheduled', new_starts_at: T('2026-12-26', '19:00'), new_ends_at: T('2026-12-26', '21:00')}},
   scenario,
   {event_id: 'haensel-gretel-market-pr12-gone', at: T('2026-12-08', '17:15'), operation: 'market.update', payload: {changes: [{op: 'remove', listing_id: 'lst-hg-pr12'}]}},
   {event_id: 'hertha-market-p13-pair', at: T('2026-12-09', '13:05'), operation: 'market.update', payload: {changes: [{op: 'add', listing_id: 'lst-bsc-p13-pair',

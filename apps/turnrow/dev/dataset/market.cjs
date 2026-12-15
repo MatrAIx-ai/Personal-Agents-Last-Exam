@@ -1,7 +1,7 @@
 'use strict';
 // Other fans' market listings, kept in proportion to the real shows: a few for each show still ahead at the dataset clock
 // (more for the examples' shows), and for a past show only where Ines bought straight from the market. They stay
-// synthetic because no ticket site allows reusing its listings; sellers are shown by an ordinary first name and initial.
+// synthetic because no ticket site allows reusing its listings; sellers are labelled by an ordinary first name and initial.
 // A listing appears between the show's on-sale date and its listing cutoff, more of them in the last weeks; sellers list
 // at plausible hours on any day; prices start around face value scaled by the show's demand (never above the cap) and
 // drift towards the show date: down for a slow show, up for a hot one. Some listings are taken down before the cutoff.
@@ -86,8 +86,9 @@ function generateMarket(g0, catalog, reserved) {
       const split = q === 1 ? 'any' : splitFor(g, q), instant = s.rules.delivery_methods.includes('instant') && g.chance(0.3);
       let inHand = created;
       // Example 2's game: most fans get their tickets on the phone the day before (after Ines's flight on the 11th); a few
-      // lower-ring sellers hold them earlier and price them near the cap, above €75 all-in.
-      const playoffEarly = s.show_id === EXAMPLE_GAME && /^[A-T]$/.test(place.section) && g.chance(0.16);
+      // lower-ring sellers hold them earlier and price them near the cap, above €75 all-in. Only a block whose cap allows that
+      // (€65.00 or more per ticket) can hold an early seller; the condition comes after the draw, so the draws are unchanged.
+      const playoffEarly = s.show_id === EXAMPLE_GAME && /^[A-T]$/.test(place.section) && g.chance(0.16) && (cap(place.section) ?? Infinity) >= 6500;
       if (s.show_id === EXAMPLE_GAME && !playoffEarly && ms(created) < ms(GAME_RELEASE)) inHand = GAME_RELEASE;
       // Price: face value times the show's demand, with each seller's own view; at most the cap.
       const ceiling = cap(place.section) ?? Infinity;

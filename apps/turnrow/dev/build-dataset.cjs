@@ -103,9 +103,9 @@ if (require.main === module) {
     description: 'Evaluation dataset for Turnrow, 2025-01-01 through 2026-12-31 (Europe/Berlin): three real venues, the Olympiastadion Berlin, the Waldbühne and the Volksoper Wien, '
       + 'with ' + seed.venues.reduce((n, v) => n + v.sections.length, 0) + ' sections read off their freely licensed seating charts, and ' + seed.shows.length + ' real shows ('
       + byVenue('venue-olympiastadion-berlin') + ' at the Olympiastadion, ' + count(seed.shows, s => s.performer === 'Hertha BSC') + ' of them Hertha BSC home games; '
-      + byVenue('venue-waldbuehne-berlin') + ' Waldbühne concerts; ' + byVenue('venue-volksoper-wien') + ' Volksoper performances), each with its real title, date and start time. '
+      + byVenue('venue-waldbuehne-berlin') + ' Waldbühne concerts; ' + byVenue('venue-volksoper-wien') + ' Volksoper performances), each with its real title, date and start time, and the end time where the Volksoper\'s page publishes one. '
       + 'Synthetic, with the reason in dataset.json and the README: ' + seed.market_listings.length + ' other fans\' market listings (no ticket site allows reusing its listings), '
-      + 'face values, resale rules, end and announcement times and the Berlin venues\' row ranges (not published), the fee rates (not published), and the history of Ines Varela\'s account '
+      + 'face values, resale rules and the Berlin venues\' row ranges (not published), end times the source does not give and announcement times (derived by stated rules, dev/dataset/times.cjs), the fee rates (not published), and the history of Ines Varela\'s account '
       + '(acct-ines; private by nature): ' + seed.wallet.length + ' wallet tickets, ' + seed.listings.length + ' listings, ' + seed.sales.length + ' sales, ' + seed.purchases.length
       + ' purchases, ' + seed.claims.length + ' claims and ' + seed.alerts.length + ' price alerts. The dataset clock is ' + CLOCK + '; shows and market listings after it appear as '
       + 'the run clock reaches them, and the account\'s records end at it. dev/coverage-report.cjs gives the real share by record kind and by month. Not a benchmark task.',
@@ -117,16 +117,17 @@ if (require.main === module) {
         uri: null, license: 'MIT', usage: 'permitted', collection: null,
         generation: {method: 'manual', tool: 'dev/build-fixtures.cjs', tool_version: '1.0.0', seed: null, parameters: {}}},
       {source_id: 'generated', kind: 'synthetic', description: 'Records written by dev/build-dataset.cjs with a fixed-seed generator: the Berlin venues\' row ranges, each show\'s '
-        + 'end time, announcement time, face values, resale rules and demand, other fans\' market listings with their price drift (sellers by first name and initial), and '
+        + 'end time where the source gives none and its announcement time (both by the stated rules of dev/dataset/times.cjs), face values, resale rules and demand, other fans\' market listings with their price drift (sellers by first name and initial), and '
         + 'Ines\'s account history replayed through the App\'s own handlers and events. No listing, price, seller or account record was collected from a website: StubHub and '
         + 'SeatGeek inform the interaction design only.',
         uri: null, license: 'MIT', usage: 'permitted', collection: null,
         generation: {method: 'template', tool: 'dev/build-dataset.cjs', tool_version: '2.0.0', seed: SEED, parameters: {window: ['2025-01-01', '2026-12-31'],
           time_zone: 'Europe/Berlin', clock: CLOCK, real_events: realEvents.length, outputs: {'seed.json': {bytes: Buffer.byteLength(text), sha256}}}}},
     ],
-    transformations: ['Each real event in data/real/events.json becomes one show with its real title, kind, performer, venue, date and start time; its end time, announcement time, face '
-      + 'values, resale rules and demand are generated (dev/dataset/catalog.cjs). The smoke fixtures\' four shows keep the end times, face values, rules and announcement times '
-      + 'written in dev/build-fixtures.cjs.',
+    transformations: ['Each real event in data/real/events.json becomes one show with its real title, kind, performer, venue, date and start time, and its published end time where '
+      + 'the source gives one; any other end time and the announcement time follow the stated rules of dev/dataset/times.cjs, and the face values, resale rules and demand are '
+      + 'generated (dev/dataset/catalog.cjs). The smoke fixtures\' four shows keep the face values and rules written in dev/build-fixtures.cjs; their end and announcement times '
+      + 'follow the same rules.',
       'The smoke fixtures\' market listings, wallet tickets, purchase and charge are included verbatim.',
       'Ines\'s listings, sales, purchases, claims, alerts, ledger rows and notices come from replaying her timeline through the App\'s handlers and events up to the dataset clock; '
       + 'the activity rows of that replay are not kept, and payouts that reached pays_on before the clock carry their paid_at.'],

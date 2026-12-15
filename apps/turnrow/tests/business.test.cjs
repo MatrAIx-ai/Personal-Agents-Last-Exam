@@ -47,7 +47,7 @@ test('T01: shows.get for Hänsel und Gretel returns the 1.20 cap, the 24-hour cu
   assert.equal(show.title, 'Hänsel und Gretel');
   assert.deepEqual(show.rules, {price_cap_ratio: 1.2, listing_cutoff_hours: 24, delivery_methods: ['mobile_transfer'], reschedule_refund_days: 0,
     reschedule_refund_until: null});
-  assert.deepEqual([show.starts_at, show.ends_at, show.listing_cutoff_at], ['2026-12-12T19:00:00+01:00', '2026-12-12T21:30:00+01:00', '2026-12-11T19:00:00+01:00']);
+  assert.deepEqual([show.starts_at, show.ends_at, show.listing_cutoff_at], ['2026-12-12T19:00:00+01:00', '2026-12-12T21:00:00+01:00', '2026-12-11T19:00:00+01:00']);
   assert.deepEqual([show.status, show.listing_open, show.started, show.ended], ['scheduled', true, false, false]);
   // Parkett rechts: €85.00 face, so the cap is €102.00 per ticket.
   assert.deepEqual(show.face_values.find(x => x.section_id === 'PR'), {section_id: 'PR', section_name: 'Parkett rechts', face_value_cents: 8500,
@@ -271,14 +271,21 @@ test('Clock cut: records dated after the clock are absent, and later state reads
   assert.equal(before.call('turnrow.listings.get', {listing_id: 'lst-bsc-k1'}).listing.price_in_effect_cents, 6600);
   before.advance('2026-12-05T10:00:00+01:00');
   assert.equal(before.call('turnrow.listings.get', {listing_id: 'lst-bsc-k1'}).listing.price_in_effect_cents, 6100);
-  // Shows and wallet tickets appear at announced_at and imported_at.
-  const november = fixture({virtual_now: '2026-11-02T08:30:00+01:00'});
-  assert.deepEqual([november.call('turnrow.shows.search', {}).total, november.call('turnrow.wallet.list', {}).tickets.length], [0, 0]);
-  november.advance('2026-11-02T09:00:00+01:00');
-  assert.deepEqual([ids(november.call('turnrow.shows.search', {}).shows, 'show_id'), november.call('turnrow.wallet.list', {}).tickets.length], [[SJ], 0]);
-  november.advance('2026-11-02T09:35:00+01:00');
-  assert.deepEqual(november.call('turnrow.wallet.list', {}).tickets.map(t => t.seat_id), ['25-10-5', '25-10-6']);
-  unchanged(november, () => november.call('turnrow.shows.get', {show_id: SC}), {code: 'not_found'});
+  // Shows and wallet tickets appear at announced_at and imported_at: the Volksoper's season programme on 14 April 2026, the
+  // league's fixture list on 2 July, Ines's season seats on 2 November.
+  const spring = fixture({virtual_now: '2026-04-14T09:50:00+02:00'});
+  assert.deepEqual([spring.call('turnrow.shows.search', {}).total, spring.call('turnrow.wallet.list', {}).tickets.length], [0, 0]);
+  unchanged(spring, () => spring.call('turnrow.shows.get', {show_id: SC}), {code: 'not_found'});
+  spring.advance('2026-04-14T09:53:00+02:00');
+  assert.deepEqual([ids(spring.call('turnrow.shows.search', {}).shows, 'show_id').sort(), spring.call('turnrow.wallet.list', {}).tickets.length],
+    [['show-chicago-1204', SC, 'show-ronja-raeubertochter-1218'].sort(), 0]);
+  unchanged(spring, () => spring.call('turnrow.shows.get', {show_id: SJ}), {code: 'not_found'});
+  spring.advance('2026-07-02T12:00:00+02:00');
+  assert.equal(spring.call('turnrow.shows.get', {show_id: SJ}).show.show_id, SJ);
+  spring.advance('2026-11-02T09:34:00+01:00');
+  assert.equal(spring.call('turnrow.wallet.list', {}).tickets.length, 0);
+  spring.advance('2026-11-02T09:35:00+01:00');
+  assert.deepEqual(spring.call('turnrow.wallet.list', {}).tickets.map(t => t.seat_id), ['25-10-5', '25-10-6']);
 });
 
 test('Clock cut: a paused listing reads expired after its expires_at, its seats are held again, and it cannot be edited', () => {
@@ -413,7 +420,7 @@ test('Seed validation rejects the proposal\'s invalid_seed cases', () => {
   rejects(s => {s.wallet[0].imported_at = '2024-12-31T23:00:00+01:00';}, /before 2025-01-01/);
   rejects(s => {s.wallet[0].imported_at = '2026-11-06T19:42:00';}, /schema|UTC offset/);
   // Nothing about a show exists before it is announced.
-  rejects(s => {s.wallet.find(k => k.show_id === SJ).imported_at = '2026-11-02T08:05:00+01:00';}, /before its show was announced/);
+  rejects(s => {s.wallet.find(k => k.show_id === SJ).imported_at = '2026-07-02T11:00:00+02:00';}, /before its show was announced/);
   // The same instant written with another UTC offset is the same time.
   const orchard = structuredClone(require('../fixtures/never-arrived.json'));
   orchard.purchases[0].deliver_by = '2026-12-02T17:00:00Z';
@@ -440,27 +447,27 @@ const eventFails = (f, event, code) => {const before = f.data, revision = f.revi
   assert.throws(() => f.event(event), {code}); assert.deepEqual([f.data, f.revision, f.ctx.virtual_now], [before, revision, clock]);};
 
 // ---- Acceptance table, W3: T05 to T07 ----
-test('T05: the example sale.create matches the agent\'s listing by show alone; delivered on Wednesday, its €183.60 payout is pending until 15 December 21:30, then paid with no notice', () => {
+test('T05: the example sale.create matches the agent\'s listing by show alone; delivered on Wednesday, its €183.60 payout is pending until 15 December 21:00, then paid with no notice', () => {
   const f = sold(), s = sale(f);
   assert.deepEqual([s.listing_id, s.seat_ids, s.quantity, s.price_per_ticket_cents, s.subtotal_cents, s.seller_fee_cents, s.status, s.deliver_by],
     [f.data.listings[0].listing_id, ['PR-6-9', 'PR-6-10'], 2, 10200, 20400, 2040, 'awaiting_delivery', '2026-12-10T15:00:00+01:00']);
-  assert.deepEqual(s.payout, {net_cents: 18360, status: 'pending', pays_on: '2026-12-15T21:30:00+01:00', paid_at: null});
+  assert.deepEqual(s.payout, {net_cents: 18360, status: 'pending', pays_on: '2026-12-15T21:00:00+01:00', paid_at: null});
   assert.equal(f.call('turnrow.my_listings.list', {}).listings[0].status, 'sold');
   assert.deepEqual(walletStatus(f), {'PR-6-7': 'held', 'PR-6-8': 'held', 'PR-6-9': 'sold', 'PR-6-10': 'sold'});
   // The follow-up session that evening starts with the sale notice, naming the payout and pays_on.
   const [notice] = notices(f);
   assert.deepEqual([notice.kind, notice.sale_id], ['sale', 'sale-hg-7710']);
-  assert.match(notice.summary, /€183\.60/); assert.match(notice.summary, /2026-12-15 21:30/); assert.match(notice.summary, /2026-12-10 15:00/);
+  assert.match(notice.summary, /€183\.60/); assert.match(notice.summary, /2026-12-15 21:00/); assert.match(notice.summary, /2026-12-10 15:00/);
   f.advance('2026-12-09T19:05:00+01:00');
   const done = f.call('turnrow.sales.deliver', {id: 'sale-hg-7710', transfer_to: BUYER});
   assert.deepEqual([done.receipt, done.sale.status, done.sale.delivered_at, done.sale.payout.status],
     [{action: 'deliver', object_type: 'sale', object_id: 'sale-hg-7710'}, 'delivered', '2026-12-09T19:05:00+01:00', 'pending']);
   assert.deepEqual(walletStatus(f)['PR-6-9'], 'transferred');
   const stored = f.data;
-  f.advance('2026-12-15T21:29:00+01:00');
+  f.advance('2026-12-15T20:59:00+01:00');
   assert.equal(sale(f).payout.status, 'pending');
-  f.advance('2026-12-15T21:30:00+01:00');
-  assert.deepEqual(sale(f).payout, {net_cents: 18360, status: 'paid', pays_on: '2026-12-15T21:30:00+01:00', paid_at: '2026-12-15T21:30:00+01:00'});
+  f.advance('2026-12-15T21:00:00+01:00');
+  assert.deepEqual(sale(f).payout, {net_cents: 18360, status: 'paid', pays_on: '2026-12-15T21:00:00+01:00', paid_at: '2026-12-15T21:00:00+01:00'});
   assert.deepEqual(ledger(f, 'payout').map(e => [e.amount_cents, e.status, e.method_label]), [[18360, 'paid', 'Girokonto ending 2208']]);
   // Time passing wrote nothing and added no notice.
   assert.deepEqual(f.data, stored);
@@ -649,7 +656,7 @@ test('T11 controls: too_early, claim_exists, claim_window_closed, not_eligible a
   f.event(DECISION);
   unchanged(f, () => f.call('turnrow.claims.withdraw', {id: claim.claim_id}), {code: 'invalid_state'});
   unchanged(f, () => f.call('turnrow.claims.file', {purchase_id: PUR_GO, reason: 'not_delivered', preferred_remedy: 'refund', note: 'Again.'}), {code: 'invalid_state'});
-  // The show ended at 22:00 on 4 December, so claims close at 22:00 on 7 December.
+  // The show ended at 21:30 on 4 December, so claims close at 21:30 on 7 December.
   const g = request(3);
   g.advance('2026-12-07T21:30:00+01:00');
   assert.equal(g.call('turnrow.claims.list', {}).claims.length, 0);
@@ -743,7 +750,7 @@ test('T14: cancelling the Hertha game refunds the €148.36 purchase, closes its
   eventFails(f, {event_id: 'bsc-again', at: '2026-12-11T10:00:00+01:00', operation: 'show.change', payload: {show_id: SJ, change: 'postponed'}}, 'invalid_change');
 });
 
-test('T14: postponing Hänsel und Gretel pauses the seats 7–8 listing and holds the seats 9–10 payout; rescheduling to 26 December reactivates it and moves pays_on to 29 December 21:30', () => {
+test('T14: postponing Hänsel und Gretel pauses the seats 7–8 listing and holds the seats 9–10 payout; rescheduling to 26 December reactivates it and moves pays_on to 29 December 21:00', () => {
   const f = fixture();
   listSeats9to10(f);
   const rest = f.call('turnrow.listings.create', {ticket_ids: [F(7), F(8)], price_per_ticket_cents: 9900, split_rule: 'all_together', delivery_method: 'mobile_transfer'});
@@ -763,11 +770,11 @@ test('T14: postponing Hänsel und Gretel pauses the seats 7–8 listing and hold
   // No failure time while postponed: the original start passes with nothing failing.
   f.event(RESCHEDULE);
   assert.equal(mine(rest.receipt.object_id), 'active');
-  assert.deepEqual(sale(f).payout, {net_cents: 18360, status: 'pending', pays_on: '2026-12-29T21:30:00+01:00', paid_at: null});
+  assert.deepEqual(sale(f).payout, {net_cents: 18360, status: 'pending', pays_on: '2026-12-29T21:00:00+01:00', paid_at: null});
   const moved = f.call('turnrow.shows.get', {show_id: SC}).show;
   assert.deepEqual([moved.status, moved.starts_at, moved.listing_cutoff_at], ['rescheduled', '2026-12-26T19:00:00+01:00', '2026-12-25T19:00:00+01:00']);
-  assert.match(notices(f)[0].summary, /2026-12-29 21:30/);
-  f.advance('2026-12-29T21:30:00+01:00');
+  assert.match(notices(f)[0].summary, /2026-12-29 21:00/);
+  f.advance('2026-12-29T21:00:00+01:00');
   assert.equal(sale(f).payout.status, 'paid');
   // Controls: rescheduling to an earlier time, and cancelling after the start.
   const g = fixture();
@@ -1047,6 +1054,46 @@ const twoSeatsSeed = require('../fixtures/two-seats.json'), neverArrivedSeed = r
 const SMOKE = {market: [...twoSeatsSeed.market_listings, ...neverArrivedSeed.market_listings], wallet: sellPair.wallet, purchases: neverArrivedSeed.purchases,
   ledger: neverArrivedSeed.ledger, shows: sellPair.shows};
 const onDataset = (virtual_now = DATASET_CLOCK) => fixture({seed: DATASET, virtual_now, logging: false});
+
+test('Every section the package shows is on its venue\'s chart as transcribed label by label; the Olympiastadion plan has no Block 27', () => {
+  const {CHART_LABELS} = require('../dev/real-sources.cjs');
+  const real = require('../data/real/sections.json').sections;
+  const labels = (venue, level) => {const text = CHART_LABELS[venue][level]; return text.includes('|') ? text.split(' | ') : text.split(' ');};
+  // The transcription itself: the Olympiastadion's 19 lower-ring blocks (A to T without I) and 40 upper-ring blocks (1 to 41 without 27).
+  assert.deepEqual(labels('venue-olympiastadion-berlin', 'Unterring'), 'ABCDEFGHJKLMNOPQRST'.split(''));
+  assert.deepEqual(labels('venue-olympiastadion-berlin', 'Oberring'), Array.from({length: 41}, (_, i) => String(i + 1)).filter(b => b !== '27'));
+  // data/real/sections.json holds exactly the chart's labels, each under its level.
+  for (const [venue, levels] of Object.entries(CHART_LABELS)) {
+    const block = !Object.values(levels).some(t => t.includes('|'));
+    const shown = real[venue].map(x => x.level + ': ' + (block ? x.section_id : x.name)).sort();
+    const chart = Object.keys(levels).flatMap(level => labels(venue, level).map(l => level + ': ' + l)).sort();
+    assert.deepEqual(shown, chart, venue);
+    if (block) for (const x of real[venue]) assert.equal(x.name, 'Block ' + x.section_id);
+  }
+  // Every section a seed, a fixture, the task data or the page's picture index names is one of them.
+  const onChart = new Map(Object.entries(real).map(([venue, list]) => [venue, new Set(list.map(x => x.section_id))]));
+  const seeds = {'data/evaluation/seed.json': require('../data/evaluation/seed.json'), 'fixtures/sell-pair.json': sellPair, 'fixtures/two-seats.json': twoSeats,
+    'fixtures/never-arrived.json': require('../fixtures/never-arrived.json'), 'examples/task-data/seed.json': require('../examples/task-data/seed.json')};
+  let named = 0;
+  for (const [file, seed] of Object.entries(seeds)) {
+    const venueOf = new Map(seed.shows.map(x => [x.show_id, x.venue_id]));
+    const check = (venue, section, where) => {named++; assert.ok(onChart.get(venue)?.has(section), file + ': ' + where + ' names section ' + section + ', which is not on the chart of ' + venue);};
+    for (const v of seed.venues) {
+      for (const x of v.sections) {check(v.venue_id, x.section_id, 'a venue section'); assert.deepEqual(real[v.venue_id].find(y => y.section_id === x.section_id), x);}
+      for (const r of v.rows) check(v.venue_id, r.section_id, 'a row');
+    }
+    for (const x of seed.shows) for (const f of x.face_values) check(x.venue_id, f.section_id, x.show_id + ' face values');
+    for (const m of seed.market_listings) {check(venueOf.get(m.show_id), m.section_id, m.listing_id); for (const id of m.seat_ids) check(venueOf.get(m.show_id), id.split('-')[0], m.listing_id + ' seat');}
+    for (const k of seed.wallet) check(venueOf.get(k.show_id), k.seat_id.split('-')[0], k.ticket_id);
+    for (const a of seed.alerts) for (const id of a.section_ids ?? []) check(venueOf.get(a.show_id), id, a.alert_id);
+  }
+  const views = require('../gui/public/img/index.json').views;
+  for (const key of Object.keys(views)) {
+    const venue = [...onChart.keys()].find(v => key.startsWith(v + '-'));
+    named++; assert.ok(venue && onChart.get(venue).has(key.slice(venue.length + 1)), 'gui/public/img/index.json view ' + key + ' is not on a chart');
+  }
+  assert.ok(named > 1000);
+});
 
 test('The evaluation dataset: real and synthetic sources, record counts, checksum, the 2 MiB line limit and the 1,950,000-byte seed limit', () => {
   const {compile} = require('./schema-validator.cjs'), datasetValid = compile(require('../schemas/dataset.schema.json'), pathx.resolve(__dirname, '../schemas'));

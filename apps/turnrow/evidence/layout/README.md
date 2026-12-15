@@ -8,11 +8,14 @@ This folder holds a measurement made with the `gui-layout-compare` skill. The sk
 
 ## Result
 
-**Desktop, 1360 x 900: a pass.** Average **0.72** over 4 pairs against the pass mark of 0.50 (`complete: true`). Turnrow's side was measured again on 2026-12-14 on the real-data package (the evaluation dataset with its real venues and events, at its clock); StubHub's side is the measurement of 2026-12-06, unchanged. Every score below is of the Turnrow page it names, measured in this run. The package of 2026-12-15 (the page asks a busy Host again, and shows a busy page only when the Host stays busy past its retries) changes none of the measured pages as they are measured here, so no pair was measured again.
+**Desktop, 1360 x 900: a pass.** Average **0.72** over 4 pairs against the pass mark of 0.50 (`complete: true`). Turnrow's side was measured on 2026-12-14 on the real-data package (the evaluation dataset with its real venues and events, at its clock), and its two event pages again on 2026-12-15 (below); StubHub's side is the measurement of 2026-12-06, unchanged. Every score below is of the Turnrow page it names.
+- **Measured again on 2026-12-15:** `event-page` and `event-listing-selected`. The audit of 2026-12-15 removed Block 27, which the Olympiastadion's plan does not have, and gave the shows their published or rule-derived end and announcement times; the evaluation dataset was rebuilt, so the Hertha BSC v SV Darmstadt 98 page shows other listings (13 for 2 tickets at the clock, the cheapest now Block 21 Row 23). Both pairs keep their scores (0.59 and 0.85); `event-page`'s picture share is 17% (19% before) and the page is shorter.
+- **Not measured again:** `explore-home` and `explore-search`. Measured on 2026-12-15 as a check, both gave the same facts as on 2026-12-14 (the same 70 upcoming events at the clock, in the same cards and rows; only the "From" prices differ), so their facts and pictures are those of 2026-12-14.
+- The busy-Host revision of 2026-12-15 changes none of the measured pages (a busy page shows only when the Host stays busy past its retries).
 
 | Pair | StubHub page (as saved) | Turnrow route and state | Score | Label |
 | --- | --- | --- | ---: | --- |
-| `event-listing-selected` | The checkout page of one listing: event picture, "Order summary", 2 x $535.82, "Total price $1,072", Price breakdown, FanProtect; nothing bought, nothing entered | `#/show/show-hertha-darmstadt-1212/2//mkt-hertha-darmstadt-1212-006`: the cheapest 2-ticket listing (Block 11, Row 12) chosen, so the order summary with the event picture and the seat view opens above the listings | 0.85 | layout |
+| `event-listing-selected` | The checkout page of one listing: event picture, "Order summary", 2 x $535.82, "Total price $1,072", Price breakdown, FanProtect; nothing bought, nothing entered | `#/show/show-hertha-darmstadt-1212/2//mkt-hertha-darmstadt-1212-003`: the cheapest 2-ticket listing (Block 21, Row 23) chosen, so the order summary with the event picture and the seat view opens above the listings | 0.85 | layout |
 | `explore-search` | StubHub's results page for the search "concert": performer tiles, "1000+ events" as rows (date, performer, venue, See tickets) | `#/explore//concert`: Concerts, the category filter of Explore (27 upcoming concerts at the clock; see below) | 0.75 | layout |
 | `explore-home` | StubHub's home page, signed in as saved: search box, Recently viewed, favourite team, Popular events | `#/explore`: Explore events: the next four sports events, concerts and theatre performances, a row each, then the 70 upcoming events by month | 0.71 | layout |
 | `event-page` | The event page of the same event: event picture, title, time and venue, the map pane on the left (empty in the saved file), listings with their seat-view pictures on the right, quantity "2 tickets" | `#/show/show-hertha-darmstadt-1212`: Hertha BSC v SV Darmstadt 98, Olympiastadion Berlin, Sat 12 Dec 2026, quantity 2, "Lowest price": the stadium's seating plan with its block list on the left, the listings on the right | 0.59 | qualitative |
@@ -20,7 +23,7 @@ This folder holds a measurement made with the `gui-layout-compare` skill. The sk
 The numbers are in [layout-compare.txt](layout-compare.txt); the report page [report/index.html](report/index.html) shows each pair's two pictures side by side with its score and structure table. It opens from a checkout, because GitHub shows HTML as source; it loads nothing from elsewhere.
 
 **The label rule.** A pair is *qualitative* when its two sides show different data and that difference, not the layout, explains its lowest-agreeing rows; otherwise it is labelled *layout*. Every pair keeps its score in the average either way. The two sides always show different events (StubHub's Olivia Rodrigo concert, Turnrow's own data), so the test is whether that difference explains the worst rows:
-- `event-page` is **qualitative**: its three worst rows (top bar, content start 105 against 663, picture share 19% against 91%) come from the saved StubHub page's map pane, which was empty: a blank canvas fills the left half, so the page's content seems to start at the listing column. That is a property of what the saved page holds, not of Turnrow's layout ([why the pane is blank](#the-blank-map-pane-and-why-there-is-no-new-capture)).
+- `event-page` is **qualitative**: its three worst rows (top bar, content start 105 against 663, picture share 17% against 91%) come from the saved StubHub page's map pane, which was empty: a blank canvas fills the left half, so the page's content seems to start at the listing column. That is a property of what the saved page holds, not of Turnrow's layout ([why the pane is blank](#the-blank-map-pane-and-why-there-is-no-new-capture)).
 - The other three are **layout**: their worst rows (list row height, top bar height, cells per row, the start of the content) come from how each page arranges the same kinds of parts, as described next.
 
 ### What differs, from the worst rows
@@ -33,7 +36,7 @@ The numbers are in [layout-compare.txt](layout-compare.txt); the report page [re
 ### The flagged pairs
 
 The skill reports three pairs as more alike another reference page, and asks for a look at the side-by-side. Each was looked at in the report, and each pairs the page it names:
-- `event-page` is more alike `event-listing-selected` (0.84) than its own reference (0.59): StubHub's saved event page has a blank map pane over its left half, so its structure reads as a single listing column; StubHub's checkout is the other reference with two content columns. Both Turnrow pages are the same event; the event page is the right pair.
+- `event-page` is more alike `event-listing-selected` (0.83) than its own reference (0.59): StubHub's saved event page has a blank map pane over its left half, so its structure reads as a single listing column; StubHub's checkout is the other reference with two content columns. Both Turnrow pages are the same event; the event page is the right pair.
 - `explore-home` is more alike `explore-search` (0.72 against 0.71), and `explore-search` more alike `explore-home` (0.81 against 0.75): Turnrow's Explore home and its Concerts filter are one page (the same card grid, filtered), while StubHub's home and its results page differ. Each Turnrow page is paired with the StubHub page that does the same job: the home page with the home page, the concert results with the concert results.
 
 ### The `explore-search` pairing
@@ -53,7 +56,7 @@ The saved search is for the word "concert". Turnrow's text search matches a show
 
 ## How it was measured
 
-From the repository root, with Playwright 1.56.0 (Python 3.13) and installed Google Chrome 158.0.8127.108 (`channel="chrome"`, headless). The Turnrow side ran on the public Web Host (`runtime/web/server.cjs`) through `apps/turnrow/examples/web.cjs`, on the package as committed with this folder (the seed's SHA-256 is in `apps/turnrow/data/evaluation/dataset.json`).
+From the repository root, with Playwright 1.56.0 (Python 3.13) and installed Google Chrome (`channel="chrome"`, headless): 158.0.8127.108 on 2026-12-14, 159.0.8154.59 for the two event pages on 2026-12-15 (`--only event-page`, `--only event-listing-selected`). The Turnrow side ran on the public Web Host (`runtime/web/server.cjs`) through `apps/turnrow/examples/web.cjs`, on the package as committed with this folder (the seed's SHA-256 is in `apps/turnrow/data/evaluation/dataset.json`).
 
 ```sh
 L=apps/turnrow/evidence/layout
@@ -70,7 +73,7 @@ python3 capture/finish.py .
 - **Settle time:** 2,500 ms for the saved pages and 1,500 ms for Turnrow after the skill's own load wait. Turnrow's pages are measured once `#app` reports a finished render (`aria-busy="false"`).
 - **`capture/measure.py`** imports the skill's own `FACTS`, `CHALLENGE`, `load`, `shoot`, `shot_name` and `summary`, and writes the skill's JSON shape. `--only NAME` measures one pair and replaces only its entry.
 - **Pictures:** the skill saves JPEG at quality 70; `slim.sh` optimises them losslessly with `jpegtran`; `finish.py` points each `shot` at the report's copy and removes the capture folders. The two pictures of the retired `event-price-breakdown` pair were removed from `report/shots/`.
-- **When:** the StubHub pages were saved on 2026-12-06 between 21:58 and 22:29 UTC and measured that day. Turnrow's side was measured on 2026-12-14.
+- **When:** the StubHub pages were saved on 2026-12-06 between 21:58 and 22:29 UTC and measured that day. Turnrow's side was measured on 2026-12-14, and its two event pages again on 2026-12-15.
 - **Turnrow's state:** Ines Varela's account in the evaluation dataset (`apps/turnrow/data/evaluation/`: real venues and events, a synthetic account and market) at its clock, Thursday 3 December 2026, 09:00 Berlin time. The event is Hertha BSC v SV Darmstadt 98 at the Olympiastadion Berlin (Sat 12 Dec 2026, 13:00); the listing is the cheapest 2-ticket listing.
 - **Reproducing:** running `layout_compare.py` again on the committed facts files with `--no-report` reproduces `layout-compare.txt` byte for byte (checked); its text does not depend on the pictures. A report run after `finish.py` should go elsewhere (`--report DIR2`).
 

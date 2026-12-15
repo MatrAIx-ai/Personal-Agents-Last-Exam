@@ -167,7 +167,8 @@ async function olympiastadion() {
     for (const m of html.matchAll(/<div class="card-body[^"]*">\s*(\d{2})\.(\d{2})\.(\d{4})\s*<\/div>\s*<a href="https:\/\/olympiastadion\.berlin\/de\/termin\/([^"/]+)\/?"/g)) {
       const date = m[3] + '-' + m[2] + '-' + m[1], e = m[4];
       if (!inWindow(date) || SKIP_OS.test(e)) continue;
-      if (!seen.has(date + ' ' + e)) seen.set(date + ' ' + e, {date, slug: e, list_capture: ts.at(-1), list_url: url});
+      if (!seen.has(date + ' ' + e)) seen.set(date + ' ' + e, {date, slug: e, list_capture: ts.at(-1), list_url: url, first: ts.at(-1)});
+      else if (ts.at(-1) < seen.get(date + ' ' + e).first) seen.get(date + ' ' + e).first = ts.at(-1);
     }
   }
   const out = [];
@@ -196,7 +197,7 @@ async function olympiastadion() {
     out.push({venue_id: 'venue-olympiastadion-berlin', kind: sports ? 'sports' : 'concert', title: name, performer: performerOf(name),
       slug: slug(name.replace(/\b20\d\d\b/g, '')), starts_at: local(e.date, time ? time[1].padStart(2, '0') + ':' + time[2] : (sports ? '20:45' : '19:00'), BERLIN),
       time_source: time ? 'source' : 'typical', source_id: 'olympiastadion-berlin', source_url: wayback(e.list_capture, e.list_url), captured_at: tsIso(e.list_capture),
-      facts: {event_page: pg ? wayback(pg.ts, pg.url) : url, event_page_captured_at: pg ? tsIso(pg.ts) : null}});
+      facts: {event_page: pg ? wayback(pg.ts, pg.url) : url, event_page_captured_at: pg ? tsIso(pg.ts) : null, first_listed: tsIso(e.first)}});
   }
   return out;
 }
@@ -249,26 +250,39 @@ const genreOf = (title, desc) => {
   return /musical/i.test(d) ? 'musical' : /familien|kinder|jugendchor/i.test(d) ? 'family' : /operette/i.test(d) ? 'operetta' : /ballett/i.test(d) ? 'ballet'
     : /konzert|adventsingen|requiem|gala|singalong/i.test(d) ? 'concert' : /\boper\b|oper von|große oper/i.test(d) ? 'opera' : 'other';
 };
+// A performance's end is the endDate the page gives ("19:00 - 21:00"), from the most recent capture that gives one (a later
+// capture carries any change of the running time); that capture is named on the record. first_listed is the earliest
+// capture that lists the performance.
 async function volksoper() {
-  const out = [], seen = new Set();
+  const out = [], seen = new Map();
   for (const [ts, url, from, to] of VO_PAGES) {
     const html = await get(wayback(ts, url), {optional: true});
     if (!html) {console.warn('skipped (the Archive did not serve it): ' + wayback(ts, url)); continue;}
     for (const art of html.match(/<article\b[^>]*>[\s\S]*?<\/article>/g) ?? []) {
       if (!art.includes('schema.org/Event')) continue;
       const loc = (/<span class="event-location">([\s\S]*?)<\/span>/.exec(art) ?? [, ''])[1].trim(), start = (/itemprop="startDate"\s+content="([^"]+)"/.exec(art) ?? [])[1];
+      const end = (/itemprop="endDate"\s+content="([^"]+)"/.exec(art) ?? [])[1];
       const title = text((/<h2 class="event-title"[^>]*>([\s\S]*?)<\/h2>/.exec(art) ?? [, ''])[1]), desc = text((/<p class="event-description">([\s\S]*?)<\/p>/.exec(art) ?? [, ''])[1]);
       const prod = (/href="(https:\/\/www\.volksoper\.at\/produktion\/[^"]+)"/.exec(art) ?? [])[1] ?? null;
       // Performances only: not the season presentation, and not a day marked as having no performance.
       if (loc !== 'Volksoper' || !start || !title || /Spielplanpräsentation|Keine Vorstellung/i.test(title) || start.slice(0, 10) < from || start.slice(0, 10) > to) continue;
-      // A performance listed on two pages (a season page and a month page) is taken once, from the first.
+      // A performance listed on two pages (a season page and a month page) is taken once, from the first; the other pages
+      // can still give its end and an earlier first listing.
       const key = Date.parse(start) + ' ' + title;
-      if (seen.has(key)) continue;
-      seen.add(key);
-      const genre = genreOf(title, desc);
-      out.push({venue_id: 'venue-volksoper-wien', kind: genre === 'concert' ? 'concert' : 'theatre', title, performer: 'Volksoper Wien', slug: slug(title),
-        starts_at: zonedTime(Date.parse(start), VIENNA), time_source: 'source', source_id: 'volksoper-wien', source_url: wayback(ts, url), captured_at: tsIso(ts),
-        facts: {genre, production_page: prod, location: loc}});
+      if (!seen.has(key)) {
+        const genre = genreOf(title, desc);
+        const record = {venue_id: 'venue-volksoper-wien', kind: genre === 'concert' ? 'concert' : 'theatre', title, performer: 'Volksoper Wien', slug: slug(title),
+          starts_at: zonedTime(Date.parse(start), VIENNA), time_source: 'source', source_id: 'volksoper-wien', source_url: wayback(ts, url), captured_at: tsIso(ts),
+          facts: {genre, production_page: prod, location: loc, first_listed: tsIso(ts)}};
+        seen.set(key, {record, endTs: null, firstTs: ts});
+        out.push(record);
+      }
+      const hit = seen.get(key);
+      if (ts < hit.firstTs) {hit.firstTs = ts; hit.record.facts.first_listed = tsIso(ts);}
+      if (end && (!hit.endTs || ts > hit.endTs)) {
+        hit.endTs = ts;
+        Object.assign(hit.record, {ends_at: zonedTime(Date.parse(end), VIENNA), end_source: 'source', end_source_url: wayback(ts, url), end_captured_at: tsIso(ts)});
+      }
     }
   }
   return out;

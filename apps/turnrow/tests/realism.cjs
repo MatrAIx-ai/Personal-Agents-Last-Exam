@@ -83,12 +83,14 @@ function realism(seed, {clock = '2026-12-03T09:00:00+01:00'} = {}) {
   const start = id => {const s = shows.get(id), r = s.changes.filter(c => c.change === 'rescheduled').at(-1); return r ? r.new_starts_at : s.starts_at;};
   const generated = m => m.created_event_id === null || m.created_event_id.startsWith('market-');
 
-  // 1. Real shows: every show is a real event of data/real/events.json, with its title, kind, performer, venue and start time;
-  //    the evaluation dataset holds every real event (a seed with fewer than 50 shows is a smoke seed and holds a subset).
+  // 1. Real shows: every show is a real event of data/real/events.json, with its title, kind, performer, venue and start time,
+  //    and its end time where the source publishes one; the evaluation dataset holds every real event (a seed with fewer
+  //    than 50 shows is a smoke seed and holds a subset).
   for (const x of seed.shows) {
     const e = REAL_EVENTS.get(x.show_id);
     if (!e) {add('real shows', x.show_id + ' is not in data/real/events.json'); continue;}
     for (const k of ['title', 'kind', 'performer', 'venue_id', 'starts_at']) if (x[k] !== e[k]) add('real shows', x.show_id + ' ' + k + ' is "' + x[k] + '", the source says "' + e[k] + '"');
+    if (e.end_source === 'source' && x.ends_at !== e.ends_at) add('real shows', x.show_id + ' ends at ' + x.ends_at + ', the source says ' + e.ends_at);
   }
   if (seed.shows.length >= 50) for (const id of REAL_EVENTS.keys()) if (!shows.has(id)) add('real shows', id + ' is missing');
   //    Real venues: name, city, address and time zone as data/real/venues.json; every section as read off the chart.
@@ -98,8 +100,15 @@ function realism(seed, {clock = '2026-12-03T09:00:00+01:00'} = {}) {
     for (const k of ['name', 'city', 'address', 'time_zone']) if (v[k] !== r[k]) add('real shows', v.venue_id + ' ' + k + ' is "' + v[k] + '", the source says "' + r[k] + '"');
     for (const x of v.sections) {const c = chart.get(x.section_id); if (!c || c.name !== x.name || c.level !== x.level) add('real shows', v.venue_id + ' section ' + x.section_id + ' is not on its chart');}
   }
-  // 2. Synthetic end times: a show runs 1.5 to 4 hours.
-  for (const x of seed.shows) {const len = hours(x.starts_at, x.ends_at); if (len < 1.5 || len > 4) add('start times', x.show_id + ' runs ' + len.toFixed(2) + ' h');}
+  // 2. Derived end times: a show without a published end runs 1.5 to 4 hours, or as long as a published performance of the
+  //    same production (a published end is kept as published: the Volksoper's run from 30 minutes to 4 h 15).
+  const publishedRuns = new Map();
+  for (const e of REAL_EVENTS.values()) if (e.end_source === 'source') publishedRuns.set(e.title, [...(publishedRuns.get(e.title) ?? []), hours(e.starts_at, e.ends_at)]);
+  for (const x of seed.shows) {
+    if (REAL_EVENTS.get(x.show_id)?.end_source === 'source') continue;
+    const len = hours(x.starts_at, x.ends_at);
+    if ((len < 1.5 || len > 4) && !(publishedRuns.get(x.title) ?? []).includes(len)) add('start times', x.show_id + ' runs ' + len.toFixed(2) + ' h');
+  }
   // 3. Announcements: from a few days to a season ahead (the Volksoper announces a season in spring; the league its fixture
   //    list in July; the Waldbühne lists the next summer's concerts up to twenty months ahead).
   for (const s of seed.shows) {

@@ -37,10 +37,10 @@ PAGES = [
     ("explore-home", "https://www.stubhub.com/", "#/explore"),
     ("explore-search", "https://www.stubhub.com/secure/Search?q=concert", "#/explore//concert"),
     ("event-page", "https://www.stubhub.com/<performer>-tickets/event/<number>", "#/show/show-hertha-darmstadt-1212"),
-    ("event-listing-selected", "https://checkout.stubhub.com/secure/buy/checkout", "#/show/show-hertha-darmstadt-1212/2//mkt-hertha-darmstadt-1212-006"),
+    ("event-listing-selected", "https://checkout.stubhub.com/secure/buy/checkout", "#/show/show-hertha-darmstadt-1212/2//mkt-hertha-darmstadt-1212-003"),
 ]
-# event-price-breakdown is N/A until a StubHub page of that dialog over the same event is saved: a modal dialog does not
-# change the page structure the skill measures, so a measurement of it would repeat the checkout pair's facts.
+# event-price-breakdown is N/A: a modal dialog does not change the page structure the skill measures, so a measurement of
+# it would repeat the checkout pair's facts; no new StubHub capture was made (README).
 
 # Pairs whose Turnrow state needs a click after the route has loaded (none now; kept for the price breakdown pair).
 CLICK = {}

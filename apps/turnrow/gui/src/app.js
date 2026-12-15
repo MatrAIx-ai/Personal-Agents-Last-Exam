@@ -840,6 +840,9 @@ async function showSell(r) {
     } catch (e) {preview.textContent = e.message;}
   };
   form.addEventListener('input', () => {clearTimeout(form.timer); form.timer = setTimeout(update, 250);});
+  // A message beside the List button follows every change: it names what is still missing, or goes when nothing is. The price
+  // is not natively required, so the form's own message names it (the field carries aria-required).
+  for (const type of ['input', 'change']) form.addEventListener(type, () => {if (formError.textContent) formError.textContent = sellProblem(sellArgs(form), show) || '';});
   form.append(
     el('section', {class: 'tr-step'}, el('h3', {}, 'Which tickets?'), el('p', {class: 'tr-sub'}, 'A listing holds seats from one section and row.'),
       ...[...rows].map(([key, list]) => el('fieldset', {class: 'tr-options'}, el('span', {}, el('strong', {}, seatsText(list.map(k => k.seat_id), {short: true}))),
@@ -853,7 +856,7 @@ async function showSell(r) {
       field('Tickets in hand from (optional)', el('input', {type: 'datetime-local', name: 'in_hand'}), 'Leave empty if you can transfer them now. In ' + zoneLabel() + '.')),
     el('section', {class: 'tr-step'}, el('h3', {}, 'Price per ticket'),
       radios('pricing', [['fixed', 'Fixed price', 'Buyers pay the price you set.'], ['match_lowest', 'Match the lowest', 'Turnrow sells at ' + money(account.rules.match_lowest_undercut_cents) + ' below the cheapest other listing in your section, never below your floor and never above your price.']], 'fixed'),
-      field('Price per ticket', amountIn('price', null, {required: true})),
+      field('Price per ticket', amountIn('price', null, {'aria-required': 'true'})),
       field('Floor (for "Match the lowest")', amountIn('floor', null)),
       preview),
     el('section', {class: 'tr-step'}, el('h3', {}, 'When should the listing end?'),

@@ -20,7 +20,8 @@ const SOURCES = [
     + 'NFL, athletics, concerts): date from the stadium\'s own "Termine" list and start time from each event page on olympiastadion.berlin, as archived by the '
     + 'Internet Archive (each capture URL and timestamp is in data/real/events.json), read ' + READ_ON + '; the concerts already announced for 2027 (U2, the '
     + 'Backstreet Boys, Lollapalooza Berlin) from the stadium\'s live events page https://olympiastadion.berlin/de/termine/, read once on ' + READ_ON + ' (robots.txt '
-    + 'disallows nothing there; no archived capture holds them yet). Facts only.',
+    + 'disallows nothing there; no archived capture holds them yet). Each event\'s source_url is the capture whose "Termine" list names it: that list runs along '
+    + 'every event page, so it is often another event\'s page; the event\'s own page is in facts.event_page. Facts only.',
   uri: 'https://olympiastadion.berlin/de/events_de/', license: 'Facts only (dates, times, titles); no text or picture reproduced', usage: 'permitted',
   collection: {method: 'Wayback Machine captures (web.archive.org/web/<timestamp>id_/...), then dev/import-real-events.cjs', collected_at: READ_ON + 'T05:30:00Z'}, generation: null},
   {source_id: 'waldbuehne-berlin', kind: 'collected', description: 'Concerts at the Waldbühne Berlin (date, start time, artist) from the venue\'s own "Programm & Tickets" page on '
@@ -28,7 +29,7 @@ const SOURCES = [
     + 'page\'s schema.org data; read ' + READ_ON + '. Facts only.',
   uri: 'https://www.waldbuehne-berlin.de/programm-und-tickets/', license: 'Facts only (dates, times, titles); no text or picture reproduced', usage: 'permitted',
   collection: {method: 'Wayback Machine captures, then dev/import-real-events.cjs', collected_at: READ_ON + 'T05:30:00Z'}, generation: null},
-  {source_id: 'volksoper-wien', kind: 'collected', description: 'Performances in the main house of the Volksoper Wien (date, start time, work, its one-line description) from the '
+  {source_id: 'volksoper-wien', kind: 'collected', description: 'Performances in the main house of the Volksoper Wien (date, start time, the end time where the page gives one, and the work, whose genre is read from its one-line description; the description itself is not kept) from the '
     + 'house\'s own schedule pages on volksoper.at (the 2024-25, 2025-26 and 2026-27 season pages and the June 2025 and September, November and December 2026 month pages), as archived by '
     + 'the Internet Archive (each capture URL and timestamp is in data/real/events.json). Only performances whose location is "Volksoper" are kept (not the foyers, '
     + 'the Kasino or other stages). volksoper.at\'s robots.txt (read ' + READ_ON + ') disallows nothing for any user agent, and its llms.txt welcomes automated readers; its '
@@ -64,7 +65,7 @@ const SOURCES = [
 const CHARTS = {
   'venue-olympiastadion-berlin': {file: 'File:Olympiastadion Berlin - Stadionplan.JPG', url: 'https://commons.wikimedia.org/wiki/File:Olympiastadion_Berlin_-_Stadionplan.JPG',
     author: 'Auto1234', license: 'CC BY-SA 3.0', date: '2012-03-30', sha1: 'e057df205e9464d4ed0e2a1c485dc4d19b3abd33',
-    note: 'Photograph of the stadium plan displayed at the Olympiastadion; freedom of panorama (§ 59 UrhG). Upper ring blocks 1-41, lower ring blocks A-T (no I).'},
+    note: 'Photograph of the stadium plan displayed at the Olympiastadion; freedom of panorama (§ 59 UrhG). Upper ring blocks 1-26 and 28-41 (the plan has no block 27), lower ring blocks A-T (no I).'},
   'venue-waldbuehne-berlin': {file: 'File:Waldbühne Berlin.png', url: 'https://commons.wikimedia.org/wiki/File:Waldb%C3%BChne_Berlin.png',
     author: 'OpenStreetMap contributors', license: 'CC BY-SA 2.0', date: '2012-10-18', sha1: 'bc9b26e357393bc1e98fdcb79d17b9aca583811b',
     note: 'Map from OpenStreetMap data showing blocks A-L (no J) in three rings around the stage.'},
@@ -72,17 +73,21 @@ const CHARTS = {
     author: 'Volksoper Wien', license: 'CC BY-SA 3.0', date: '2009-09-14', sha1: '6038655f4cd569c7ea1372bf81b5fed23e8a34ae',
     note: 'The house\'s own seating plan, released by the Volksoper Wien (VRTS permission confirmed). Parkett rows 1-21, Balkon, Galerie and Logen 1-4, each right and left.'},
 };
-const letters = s => s.split('');
+// What each chart shows, transcribed label by label from the full-resolution Commons file (written out, not generated), by
+// level. The Olympiastadion plan's upper ring runs 1 to 41 without 27 (26 and 28 share one dividing line), its lower ring A
+// to T without I (H and J are the small blocks by the Marathontor; "Gäste", "Presse" and "Ehrentribüne" are labels, not
+// blocks). The Waldbühne map shows A to L without J; the Volksoper plan names its areas. tests/business.test.cjs checks that
+// every section the package shows is on this list.
+const CHART_LABELS = {
+  'venue-olympiastadion-berlin': {Unterring: 'A B C D E F G H J K L M N O P Q R S T',
+    Oberring: '1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 19 20 21 22 23 24 25 26 28 29 30 31 32 33 34 35 36 37 38 39 40 41'},
+  'venue-waldbuehne-berlin': {'Inner ring': 'A B C D E', 'Middle ring': 'F G H', 'Outer ring': 'I K L'},
+  'venue-volksoper-wien': {Parkett: 'Parkett rechts | Parkett links', Logen: 'Logen rechts | Logen links', Balkon: 'Balkon rechts | Balkon links', Galerie: 'Galerie rechts | Galerie links'},
+};
+const blocks = (venueId, level) => CHART_LABELS[venueId][level].split(' ').map(b => ({section_id: b, name: 'Block ' + b, level}));
 const SECTIONS = {
-  'venue-olympiastadion-berlin': [
-    ...letters('ABCDEFGHJKLMNOPQRST').map(b => ({section_id: b, name: 'Block ' + b, level: 'Unterring'})),
-    ...Array.from({length: 41}, (_, i) => String(i + 1)).map(b => ({section_id: b, name: 'Block ' + b, level: 'Oberring'})),
-  ],
-  'venue-waldbuehne-berlin': [
-    ...letters('ABCDE').map(b => ({section_id: b, name: 'Block ' + b, level: 'Inner ring'})),
-    ...letters('FGH').map(b => ({section_id: b, name: 'Block ' + b, level: 'Middle ring'})),
-    ...letters('IKL').map(b => ({section_id: b, name: 'Block ' + b, level: 'Outer ring'})),
-  ],
+  'venue-olympiastadion-berlin': [...blocks('venue-olympiastadion-berlin', 'Unterring'), ...blocks('venue-olympiastadion-berlin', 'Oberring')],
+  'venue-waldbuehne-berlin': [...blocks('venue-waldbuehne-berlin', 'Inner ring'), ...blocks('venue-waldbuehne-berlin', 'Middle ring'), ...blocks('venue-waldbuehne-berlin', 'Outer ring')],
   'venue-volksoper-wien': [
     {section_id: 'PR', name: 'Parkett rechts', level: 'Parkett'}, {section_id: 'PL', name: 'Parkett links', level: 'Parkett'},
     {section_id: 'LR', name: 'Logen rechts', level: 'Logen'}, {section_id: 'LL', name: 'Logen links', level: 'Logen'},
@@ -152,8 +157,8 @@ function sourcesFor(ids) {
   return SOURCES.filter(x => ids.includes(x.source_id)).map(x => {
     const mine = captures.filter(c => c.source_id === x.source_id);
     if (!mine.length) return x;
-    return {...x, collection: {...x.collection, method: x.collection.method + ' The ' + mine.length + ' Wayback Machine captures read (capture URL, archived at): '
+    return {...x, collection: {...x.collection, method: x.collection.method + '. The ' + mine.length + ' Wayback Machine captures read (capture URL, archived at): '
       + mine.map(c => c.url + ' (' + c.captured_at + ')').join('; ') + '.'}};
   });
 }
-module.exports = {READ_ON, SOURCES, CHARTS, SECTIONS, VOLKSOPER_ROWS, HERTHA_2026_27, CLUB_SLUG, NAME_CASE, PERFORMER_OF_TITLE, sourcesFor};
+module.exports = {READ_ON, SOURCES, CHARTS, CHART_LABELS, SECTIONS, VOLKSOPER_ROWS, HERTHA_2026_27, CLUB_SLUG, NAME_CASE, PERFORMER_OF_TITLE, sourcesFor};
