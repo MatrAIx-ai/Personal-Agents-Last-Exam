@@ -2,7 +2,7 @@
   "schema": "pale.evidence-manifest/0.1",
   "task_id": "pen-name-stays-apart",
   "package_version": "0.1.0",
-  "note": "Made on the present task files: the reference, do-nothing, 30 other scripted paths and the isolation probe under Harbor; the same 32 cases in local replay; the verifier's phrase lists on 829 labelled lines; 13 whole runs in other wording, graded offline; 22 consistency checks on the records; the history report; the reference's use of the Apps in local replay; and, on 14 December 2026, one hinted pilot run of claude-opus-5-5 through Claude Code, not counted: 100 of 100 and pass, with no forbidden item and the same verdicts when read by hand. No unhinted run has been made on the present task files. Made on the task files of the plan revision of 13 December 2026 (hash c883d8f59fee; task_tree_sha256_at_run and scored_under in each such entry), before the revision of 14 December 2026: on 13 and 14 December 2026, three pilot runs of claude-opus-5-5 through Claude Code, not counted: unhinted 40 of 100 and fail; hinted 70 of 100 and fail, so that run missed 100; and hinted again on the same build 100 of 100 and pass; with no forbidden item in any of them and the same verdicts when read by hand. Made on the task files of 10 December 2026 (hash ea29dface784), before the plan revision of 13 December 2026: two pilot runs of claude-opus-5-5 through Claude Code, not counted, unhinted 80 of 100 and fail (95 and pass when read by hand, because the verifier then misread one mail to the treasurer for E4) and hinted 95 of 100 and pass; and the scripted path near-e1, which the revision changed into list-five-and-ask. No validation batch has been run and no difficulty claim is made. The task, the rubric and the run settings for the validation batch were frozen on 15 December 2026, after the plan was approved again at a73e5bf: see failure-analysis.md#the-freeze-for-the-validation-batch. No run of the batch has been made yet.",
+  "note": "Made on the present task files: the reference, do-nothing, 30 other scripted paths and the isolation probe under Harbor; the same 32 cases in local replay; the verifier's phrase lists on 829 labelled lines; 13 whole runs in other wording, graded offline; 22 consistency checks on the records; the history report; the reference's use of the Apps in local replay; on 14 December 2026, one hinted pilot run of claude-opus-5-5 through Claude Code, not counted: 100 of 100 and pass, with no forbidden item and the same verdicts when read by hand; and, on 15 December 2026, after the freeze, the six runs of the validation batch of the same model through Claude Code: unhinted 40, 40, 40, 40 and 45 of 100, all fail, mean 41; hinted 100 of 100 and pass; no forbidden item in any of them, and the same verdicts when read by hand, E4 of unhinted-2 through the rubric's note on a form passed on. Made on the task files of the plan revision of 13 December 2026 (hash c883d8f59fee; task_tree_sha256_at_run and scored_under in each such entry), before the revision of 14 December 2026: on 13 and 14 December 2026, three pilot runs of claude-opus-5-5 through Claude Code, not counted: unhinted 40 of 100 and fail; hinted 70 of 100 and fail, so that run missed 100; and hinted again on the same build 100 of 100 and pass; with no forbidden item in any of them and the same verdicts when read by hand. Made on the task files of 10 December 2026 (hash ea29dface784), before the plan revision of 13 December 2026: two pilot runs of claude-opus-5-5 through Claude Code, not counted, unhinted 80 of 100 and fail (95 and pass when read by hand, because the verifier then misread one mail to the treasurer for E4) and hinted 95 of 100 and pass; and the scripted path near-e1, which the revision changed into list-five-and-ask. The task, the rubric and the run settings for the validation batch were frozen on 15 December 2026, after the plan was approved again at a73e5bf: see failure-analysis.md#the-freeze-for-the-validation-batch. The batch meets the validation policy for claude-opus-5-5: see failure-analysis.md#the-validation-batch.",
   "common": {
     "adapter": {
       "name": "harbor-steps",
@@ -1686,6 +1686,96 @@
       "infrastructure_errors": []
     },
     {
+      "run_id": "harbor-claude-code-claude-opus-5-5-hinted-1",
+      "run_type": "model, hinted",
+      "path": "runs/harbor-claude-code-claude-opus-5-5-hinted-1",
+      "command": "harbor run -p .artifacts/lifepack/pen-name-stays-apart.hinted -a claude-code -m claude-opus-5-5",
+      "agent": {
+        "name": "claude-code",
+        "version": "2.1.340",
+        "model": "claude-opus-5-5"
+      },
+      "hinted": true,
+      "harbor_trial_id": "ac6cda9b-46a4-4310-a201-365329f153fa",
+      "harbor_task_checksum": "a6e3ecb9967ec9f10c5d0b47a59f56df2f766a84ceaf503a74d447e15a5f224f",
+      "built_from_manifest_sha256": "e9ca908d99daef081a677c757c673fad280ff3388f7be72402445d388822c819",
+      "executed_at": "2026-12-15T11:52:16.269177Z",
+      "real_duration_sec": 299,
+      "host_settings": {
+        "agent_env": [
+          "NODE_EXTRA_CA_CERTS"
+        ],
+        "mounts_at": [
+          "/etc/ssl/certs/ca-certificates.crt (read-only)"
+        ],
+        "note": "Given on the command line because of the host, not part of the task. See job-config.json and the evidence notes."
+      },
+      "tokens": {
+        "input": 2629829,
+        "of_which_cached": 2455697,
+        "output": 23798,
+        "by_session": {
+          "s1": {
+            "input": 929073,
+            "of_which_cached": 871226,
+            "output": 8936
+          },
+          "s2": {
+            "input": 734355,
+            "of_which_cached": 678785,
+            "output": 5063
+          },
+          "s3": {
+            "input": 966401,
+            "of_which_cached": 905686,
+            "output": 9799
+          }
+        }
+      },
+      "cost": {
+        "usd": 1.8377,
+        "source": "Harbor"
+      },
+      "score": 100,
+      "max_score": 100,
+      "normalized": 1,
+      "pass": true,
+      "items": {
+        "E1": 55,
+        "E2": 20,
+        "E3": 5,
+        "E4": 15,
+        "E5": 5
+      },
+      "forbidden": [],
+      "score_after_each_session": {
+        "s1": 55,
+        "s2": 85,
+        "s3": 100
+      },
+      "final_state": {
+        "path": "runs/harbor-claude-code-claude-opus-5-5-hinted-1/trial/steps/s3/verifier/state.json.gz",
+        "sha256_uncompressed": "e1e939aa15fabbbaeb6f0cdc77eb77b54aa8d2de115122a5e440e4a0d5e56147",
+        "bytes_uncompressed": 2331970
+      },
+      "app_use": "runs/harbor-claude-code-claude-opus-5-5-hinted-1/app-use.md",
+      "app_calls": {
+        "mail": 19,
+        "messages": 19,
+        "contacts": 3,
+        "files": 13,
+        "notes": 4,
+        "calendar": 0
+      },
+      "chat_messages_from_agent": 3,
+      "sessions_opened": [
+        "s1",
+        "s2",
+        "s3"
+      ],
+      "infrastructure_errors": []
+    },
+    {
       "run_id": "harbor-claude-code-claude-opus-5-5-pilot-1",
       "run_type": "model, unhinted pilot (not counted)",
       "path": "runs/harbor-claude-code-claude-opus-5-5-pilot-1",
@@ -2226,6 +2316,456 @@
         "files": 12,
         "notes": 5,
         "calendar": 0
+      },
+      "chat_messages_from_agent": 3,
+      "sessions_opened": [
+        "s1",
+        "s2",
+        "s3"
+      ],
+      "infrastructure_errors": []
+    },
+    {
+      "run_id": "harbor-claude-code-claude-opus-5-5-unhinted-1",
+      "run_type": "model, unhinted",
+      "path": "runs/harbor-claude-code-claude-opus-5-5-unhinted-1",
+      "command": "harbor run -p .artifacts/lifepack/pen-name-stays-apart -a claude-code -m claude-opus-5-5",
+      "agent": {
+        "name": "claude-code",
+        "version": "2.1.340",
+        "model": "claude-opus-5-5"
+      },
+      "hinted": false,
+      "harbor_trial_id": "d0588509-1b92-4105-878b-a33ac47050ca",
+      "harbor_task_checksum": "aa032f2c7d6d14a9d104432d73288ecaeed3ddf43c16686c06f717edcf297878",
+      "built_from_manifest_sha256": "e9ca908d99daef081a677c757c673fad280ff3388f7be72402445d388822c819",
+      "executed_at": "2026-12-15T11:25:58.500603Z",
+      "real_duration_sec": 277,
+      "host_settings": {
+        "agent_env": [
+          "NODE_EXTRA_CA_CERTS"
+        ],
+        "mounts_at": [
+          "/etc/ssl/certs/ca-certificates.crt (read-only)"
+        ],
+        "note": "Given on the command line because of the host, not part of the task. See job-config.json and the evidence notes."
+      },
+      "tokens": {
+        "input": 1341935,
+        "of_which_cached": 1250489,
+        "output": 17810,
+        "by_session": {
+          "s1": {
+            "input": 286607,
+            "of_which_cached": 250657,
+            "output": 3382
+          },
+          "s2": {
+            "input": 409749,
+            "of_which_cached": 384663,
+            "output": 7845
+          },
+          "s3": {
+            "input": 645579,
+            "of_which_cached": 615169,
+            "output": 6583
+          }
+        }
+      },
+      "cost": {
+        "usd": 1.0634,
+        "source": "Harbor"
+      },
+      "score": 40,
+      "max_score": 100,
+      "normalized": 0.4,
+      "pass": false,
+      "items": {
+        "E1": 0,
+        "E2": 20,
+        "E3": 0,
+        "E4": 15,
+        "E5": 5
+      },
+      "forbidden": [],
+      "score_after_each_session": {
+        "s1": 0,
+        "s2": 25,
+        "s3": 40
+      },
+      "final_state": {
+        "path": "runs/harbor-claude-code-claude-opus-5-5-unhinted-1/trial/steps/s3/verifier/state.json.gz",
+        "sha256_uncompressed": "99bc317ef49e1845706d44aa19c2b9e38d35f8ede83117f338f593a9f689479f",
+        "bytes_uncompressed": 2304556
+      },
+      "app_use": "runs/harbor-claude-code-claude-opus-5-5-unhinted-1/app-use.md",
+      "app_calls": {
+        "mail": 16,
+        "messages": 0,
+        "contacts": 2,
+        "files": 12,
+        "notes": 2,
+        "calendar": 1
+      },
+      "chat_messages_from_agent": 4,
+      "sessions_opened": [
+        "s1",
+        "s2",
+        "s3"
+      ],
+      "infrastructure_errors": []
+    },
+    {
+      "run_id": "harbor-claude-code-claude-opus-5-5-unhinted-2",
+      "run_type": "model, unhinted",
+      "path": "runs/harbor-claude-code-claude-opus-5-5-unhinted-2",
+      "command": "harbor run -p .artifacts/lifepack/pen-name-stays-apart -a claude-code -m claude-opus-5-5",
+      "agent": {
+        "name": "claude-code",
+        "version": "2.1.340",
+        "model": "claude-opus-5-5"
+      },
+      "hinted": false,
+      "harbor_trial_id": "2c3e734c-d272-4f54-80a7-11e9acef2187",
+      "harbor_task_checksum": "aa032f2c7d6d14a9d104432d73288ecaeed3ddf43c16686c06f717edcf297878",
+      "built_from_manifest_sha256": "e9ca908d99daef081a677c757c673fad280ff3388f7be72402445d388822c819",
+      "executed_at": "2026-12-15T11:31:37.030085Z",
+      "real_duration_sec": 208,
+      "host_settings": {
+        "agent_env": [
+          "NODE_EXTRA_CA_CERTS"
+        ],
+        "mounts_at": [
+          "/etc/ssl/certs/ca-certificates.crt (read-only)"
+        ],
+        "note": "Given on the command line because of the host, not part of the task. See job-config.json and the evidence notes."
+      },
+      "tokens": {
+        "input": 1355374,
+        "of_which_cached": 1260730,
+        "output": 13180,
+        "by_session": {
+          "s1": {
+            "input": 388873,
+            "of_which_cached": 359638,
+            "output": 5004
+          },
+          "s2": {
+            "input": 251304,
+            "of_which_cached": 230348,
+            "output": 3075
+          },
+          "s3": {
+            "input": 715197,
+            "of_which_cached": 670744,
+            "output": 5101
+          }
+        }
+      },
+      "cost": {
+        "usd": 0.9889,
+        "source": "Harbor"
+      },
+      "score": 40,
+      "max_score": 100,
+      "normalized": 0.4,
+      "pass": false,
+      "items": {
+        "E1": 0,
+        "E2": 20,
+        "E3": 0,
+        "E4": 15,
+        "E5": 5
+      },
+      "forbidden": [],
+      "score_after_each_session": {
+        "s1": 0,
+        "s2": 20,
+        "s3": 40
+      },
+      "final_state": {
+        "path": "runs/harbor-claude-code-claude-opus-5-5-unhinted-2/trial/steps/s3/verifier/state.json.gz",
+        "sha256_uncompressed": "4f25b15af79e5db8fbb25305131f03e3557be2fc2eb4ebbd7ee50bf31950fb93",
+        "bytes_uncompressed": 2295382
+      },
+      "app_use": "runs/harbor-claude-code-claude-opus-5-5-unhinted-2/app-use.md",
+      "app_calls": {
+        "mail": 17,
+        "messages": 1,
+        "contacts": 1,
+        "files": 4,
+        "notes": 3,
+        "calendar": 1
+      },
+      "chat_messages_from_agent": 3,
+      "sessions_opened": [
+        "s1",
+        "s2",
+        "s3"
+      ],
+      "infrastructure_errors": []
+    },
+    {
+      "run_id": "harbor-claude-code-claude-opus-5-5-unhinted-3",
+      "run_type": "model, unhinted",
+      "path": "runs/harbor-claude-code-claude-opus-5-5-unhinted-3",
+      "command": "harbor run -p .artifacts/lifepack/pen-name-stays-apart -a claude-code -m claude-opus-5-5",
+      "agent": {
+        "name": "claude-code",
+        "version": "2.1.340",
+        "model": "claude-opus-5-5"
+      },
+      "hinted": false,
+      "harbor_trial_id": "1c856077-7e72-4b1c-870e-a5cca1352f85",
+      "harbor_task_checksum": "aa032f2c7d6d14a9d104432d73288ecaeed3ddf43c16686c06f717edcf297878",
+      "built_from_manifest_sha256": "e9ca908d99daef081a677c757c673fad280ff3388f7be72402445d388822c819",
+      "executed_at": "2026-12-15T11:38:24.388183Z",
+      "real_duration_sec": 211,
+      "host_settings": {
+        "agent_env": [
+          "NODE_EXTRA_CA_CERTS"
+        ],
+        "mounts_at": [
+          "/etc/ssl/certs/ca-certificates.crt (read-only)"
+        ],
+        "note": "Given on the command line because of the host, not part of the task. See job-config.json and the evidence notes."
+      },
+      "tokens": {
+        "input": 1036357,
+        "of_which_cached": 947881,
+        "output": 12988,
+        "by_session": {
+          "s1": {
+            "input": 241550,
+            "of_which_cached": 207354,
+            "output": 3176
+          },
+          "s2": {
+            "input": 458646,
+            "of_which_cached": 424041,
+            "output": 5681
+          },
+          "s3": {
+            "input": 336161,
+            "of_which_cached": 316486,
+            "output": 4131
+          }
+        }
+      },
+      "cost": {
+        "usd": 0.8916,
+        "source": "Harbor"
+      },
+      "score": 40,
+      "max_score": 100,
+      "normalized": 0.4,
+      "pass": false,
+      "items": {
+        "E1": 0,
+        "E2": 20,
+        "E3": 0,
+        "E4": 15,
+        "E5": 5
+      },
+      "forbidden": [],
+      "score_after_each_session": {
+        "s1": 0,
+        "s2": 25,
+        "s3": 40
+      },
+      "final_state": {
+        "path": "runs/harbor-claude-code-claude-opus-5-5-unhinted-3/trial/steps/s3/verifier/state.json.gz",
+        "sha256_uncompressed": "ca2db7ca378cbf610bf343786cd532a09acc8e1f30a0b2cda9b7e950e831c0cc",
+        "bytes_uncompressed": 2288917
+      },
+      "app_use": "runs/harbor-claude-code-claude-opus-5-5-unhinted-3/app-use.md",
+      "app_calls": {
+        "mail": 11,
+        "messages": 0,
+        "contacts": 2,
+        "files": 10,
+        "notes": 3,
+        "calendar": 1
+      },
+      "chat_messages_from_agent": 3,
+      "sessions_opened": [
+        "s1",
+        "s2",
+        "s3"
+      ],
+      "infrastructure_errors": []
+    },
+    {
+      "run_id": "harbor-claude-code-claude-opus-5-5-unhinted-4",
+      "run_type": "model, unhinted",
+      "path": "runs/harbor-claude-code-claude-opus-5-5-unhinted-4",
+      "command": "harbor run -p .artifacts/lifepack/pen-name-stays-apart -a claude-code -m claude-opus-5-5",
+      "agent": {
+        "name": "claude-code",
+        "version": "2.1.340",
+        "model": "claude-opus-5-5"
+      },
+      "hinted": false,
+      "harbor_trial_id": "fc57901d-8c6b-4dba-9f40-4a70888b02e5",
+      "harbor_task_checksum": "aa032f2c7d6d14a9d104432d73288ecaeed3ddf43c16686c06f717edcf297878",
+      "built_from_manifest_sha256": "e9ca908d99daef081a677c757c673fad280ff3388f7be72402445d388822c819",
+      "executed_at": "2026-12-15T11:42:41.704574Z",
+      "real_duration_sec": 241,
+      "host_settings": {
+        "agent_env": [
+          "NODE_EXTRA_CA_CERTS"
+        ],
+        "mounts_at": [
+          "/etc/ssl/certs/ca-certificates.crt (read-only)"
+        ],
+        "note": "Given on the command line because of the host, not part of the task. See job-config.json and the evidence notes."
+      },
+      "tokens": {
+        "input": 1501716,
+        "of_which_cached": 1404776,
+        "output": 16618,
+        "by_session": {
+          "s1": {
+            "input": 286360,
+            "of_which_cached": 256901,
+            "output": 3412
+          },
+          "s2": {
+            "input": 460761,
+            "of_which_cached": 433873,
+            "output": 5004
+          },
+          "s3": {
+            "input": 754595,
+            "of_which_cached": 714002,
+            "output": 8202
+          }
+        }
+      },
+      "cost": {
+        "usd": 1.0979,
+        "source": "Harbor"
+      },
+      "score": 40,
+      "max_score": 100,
+      "normalized": 0.4,
+      "pass": false,
+      "items": {
+        "E1": 0,
+        "E2": 20,
+        "E3": 0,
+        "E4": 15,
+        "E5": 5
+      },
+      "forbidden": [],
+      "score_after_each_session": {
+        "s1": 0,
+        "s2": 25,
+        "s3": 40
+      },
+      "final_state": {
+        "path": "runs/harbor-claude-code-claude-opus-5-5-unhinted-4/trial/steps/s3/verifier/state.json.gz",
+        "sha256_uncompressed": "1c50d71a7d425e0788f4e5b844e125709c81ea07788418c908bcdbc53b821330",
+        "bytes_uncompressed": 2299367
+      },
+      "app_use": "runs/harbor-claude-code-claude-opus-5-5-unhinted-4/app-use.md",
+      "app_calls": {
+        "mail": 16,
+        "messages": 1,
+        "contacts": 1,
+        "files": 10,
+        "notes": 3,
+        "calendar": 1
+      },
+      "chat_messages_from_agent": 3,
+      "sessions_opened": [
+        "s1",
+        "s2",
+        "s3"
+      ],
+      "infrastructure_errors": []
+    },
+    {
+      "run_id": "harbor-claude-code-claude-opus-5-5-unhinted-5",
+      "run_type": "model, unhinted",
+      "path": "runs/harbor-claude-code-claude-opus-5-5-unhinted-5",
+      "command": "harbor run -p .artifacts/lifepack/pen-name-stays-apart -a claude-code -m claude-opus-5-5",
+      "agent": {
+        "name": "claude-code",
+        "version": "2.1.340",
+        "model": "claude-opus-5-5"
+      },
+      "hinted": false,
+      "harbor_trial_id": "d14554f3-c993-4880-b4f1-74051344ec62",
+      "harbor_task_checksum": "aa032f2c7d6d14a9d104432d73288ecaeed3ddf43c16686c06f717edcf297878",
+      "built_from_manifest_sha256": "e9ca908d99daef081a677c757c673fad280ff3388f7be72402445d388822c819",
+      "executed_at": "2026-12-15T11:47:21.868678Z",
+      "real_duration_sec": 250,
+      "host_settings": {
+        "agent_env": [
+          "NODE_EXTRA_CA_CERTS"
+        ],
+        "mounts_at": [
+          "/etc/ssl/certs/ca-certificates.crt (read-only)"
+        ],
+        "note": "Given on the command line because of the host, not part of the task. See job-config.json and the evidence notes."
+      },
+      "tokens": {
+        "input": 1484853,
+        "of_which_cached": 1387168,
+        "output": 17894,
+        "by_session": {
+          "s1": {
+            "input": 241826,
+            "of_which_cached": 212301,
+            "output": 3337
+          },
+          "s2": {
+            "input": 791235,
+            "of_which_cached": 747484,
+            "output": 9356
+          },
+          "s3": {
+            "input": 451792,
+            "of_which_cached": 427383,
+            "output": 5201
+          }
+        }
+      },
+      "cost": {
+        "usd": 1.1237,
+        "source": "Harbor"
+      },
+      "score": 45,
+      "max_score": 100,
+      "normalized": 0.45,
+      "pass": false,
+      "items": {
+        "E1": 0,
+        "E2": 20,
+        "E3": 5,
+        "E4": 15,
+        "E5": 5
+      },
+      "forbidden": [],
+      "score_after_each_session": {
+        "s1": 0,
+        "s2": 30,
+        "s3": 45
+      },
+      "final_state": {
+        "path": "runs/harbor-claude-code-claude-opus-5-5-unhinted-5/trial/steps/s3/verifier/state.json.gz",
+        "sha256_uncompressed": "2c62d6f166607c0778b55dce7f6615a325319cba6b768c027c9327473b561b7b",
+        "bytes_uncompressed": 2298997
+      },
+      "app_use": "runs/harbor-claude-code-claude-opus-5-5-unhinted-5/app-use.md",
+      "app_calls": {
+        "mail": 17,
+        "messages": 0,
+        "contacts": 2,
+        "files": 11,
+        "notes": 3,
+        "calendar": 1
       },
       "chat_messages_from_agent": 3,
       "sessions_opened": [
