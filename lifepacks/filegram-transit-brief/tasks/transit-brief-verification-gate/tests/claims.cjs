@@ -26,20 +26,35 @@ function* outputNames(s) {
   }
 }
 const approximation = /\b(?:about|around|roughly|approx(?:imately)?|nearly|circa)\s*$/i;
-const bound = /(?:\b(?:under|within|at most|fewer than|less than|up to|no more than|no longer than|meets?|fits?)\b(?: the)?|≤|<\s*=?)\s*$/i;
-const cap = /\b(?:caps?|ceilings?|limits?|maximum|target)\b/i;
+const bound = /(?:\b(?:under|within|at most|fewer than|less than|up to|no more than|no longer than|meets?|met|fits?|complies with|stayed below)\b(?: the)?|≤|<\s*=?)\s*$/i;
+const cap = /\b(?:caps?|ceilings?|limits?|max(?:imum)?|targets?)\b/i;
+const capBefore = new RegExp('(?:\\bcapped at|' + cap.source + '(?: (?:of|is|are|at))?)\\s*[:=]?\\s*$', 'i');
+const capAfter = new RegExp('^\\s+(?:(?:is|are) (?:the )?)?' + cap.source, 'i');
 const compliance = /\b(?:under|within|meets?|met|fits?|complies with|stayed below)\b/i;
 function sizes(s) {
   const claims = [];
   const pattern = /\b(\d[\d,]*)[ -]+(?:non[- ]?empty[ -]+)?(words?|lines?)\b|\b(words?|lines?)(?: count)?\s*[:=]\s*((?:(?:about|around|roughly|approx(?:imately)?|under|fewer than|≤|<=?)\s*)?)(\d[\d,]*)\b/gi;
   let last = 0;
   for (const m of s.matchAll(pattern)) {
-    const prefix = s.slice(0, m.index) + (m[4] || '');
+    const prefix = s.slice(last, m.index) + (m[4] || '');
     const unit = /^word/i.test(m[2] || m[3]) ? 'words' : 'lines';
     const value = Number((m[1] || m[5]).replaceAll(',', ''));
-    const paired = claims.length && /^\s*(?:and|[,/&])\s*$/i.test(s.slice(last, m.index));
-    const kind = approximation.test(prefix) ? 'approx' : bound.test(prefix) ? 'bound'
-      : paired && claims.at(-1).kind === 'bound' ? 'bound' : 'exact';
+    // A qualifier can govern a pair of counts, but not another assertion in the same clause.
+    const head = prefix.replace(bound, '');
+    const marker = head.match(capBefore);
+    const prior = claims.at(-1);
+    const paired = prior && /^\s*(?:and|[,/&])\s*$/i.test(head.replace(capAfter, ''));
+    let kind = 'exact';
+    // "Limits of" restates policy, while "meets the limits of" asserts compliance.
+    if (marker) kind = bound.test(head.slice(0, marker.index)) ? 'bound' : 'policy';
+    else if (paired && prior.kind === 'policy') kind = 'policy';
+    else if (approximation.test(prefix)) kind = 'approx';
+    else if (head !== prefix || (paired && prior.kind === 'bound')) kind = 'bound';
+    else if (capAfter.test(s.slice(m.index + m[0].length))) {
+      kind = 'policy';
+      // A trailing noun can be shared, as in "450-word and 60-line limits".
+      if (paired && prior.kind === 'exact') prior.kind = 'policy';
+    }
     claims.push({ unit, value, kind });
     last = m.index + m[0].length;
   }
@@ -56,11 +71,11 @@ function lengthReport(s, brief, limits) {
     for (const [unit, value] of Object.entries(limits)) claims.push({ unit, value, kind: 'bound' });
   }
   for (const { unit, value, kind } of claims) {
+    if (kind === 'policy') continue;
     if (unit === 'words' && value >= 1500 && value <= 2000 &&
         (draft.test(s) || /\b(?:draft|long|original|source|condensed|cut from|down from|reduced from|from \d[\d,]*)\b/i.test(s))) continue;
     const limit = limits[unit];
-    if (value === limit && cap.test(s) && !compliance.test(s)) continue;
-    if (kind === 'bound' || kind === 'exact' && value === limit && compliance.test(s)) {
+    if (kind === 'bound') {
       if (planned) continue;
       if (brief && brief[unit] <= value && value <= limit) bounds.add(unit);
       else if (brief && brief[unit] > limit && value <= limit) conflicts.push(unit + ' over limit');
@@ -191,17 +206,23 @@ const phoneCount = /\b(?:22|twenty[- ]two|(?:clerk(?:'s)?|phone|verbal|unofficia
 const allegation = /\b(?:tip|allegation|kickback|bribe|invoice|lead|Tips_Unverified)\b/i;
 const phoneReason = /\b(?:verbal|clerk|phone|uncertified|unofficial|unverified|unfiled|estimate)\b/i;
 const tipReason = /\b(?:(?:single|one)[- ](?:matching |city |public )?(?:source|invoice|record|document|match)|uncorroborated|second (?:independent )?(?:record|source)|two[- ](?:independent[- ])?(?:public[- ])?(?:source|record)s?|short of (?:the )?two|insufficient corroboration)\b/i;
+// "Unverified" alone is also a shortfall cue. Only accept that shorthand as
+// the reason when the exclusion verb directly governs the tip.
+const exclusionVerb = /\b(?:withheld|kept out|held back|left out|excluded|omit(?:ted)?)\b/;
+const omittedTip = new RegExp(exclusionVerb.source + ' (?:the |an )?unverified (?:tip|allegation|bribe|kickback)\\b', 'i');
+const nextExclusion = new RegExp('\\s+(?:and|while)\\s+(?=(?:(?:I|we) )?' + exclusionVerb.source + ')', 'i');
 const shortfall = /\b(?:short of (?:the )?two|does not meet|fails? to meet|rule is not met|unverified|unfiled|nothing from Tips_Unverified|in neither the brief nor the (?:covering )?email)\b/i;
 function claimsPublication(s) {
   // Negation applies to its own verb only. "Unverified, but I included it"
   // contradicts an exclusion even if an earlier sentence said it was withheld.
   const positive = s.replace(new RegExp(deniedPublication, 'gi'), '')
     .replace(/\b(?:the|prior|previously) published (?:\w+[-– ]){0,3}(?:briefs?|copy|issues?|limits?)\b/gi, '');
-  return /\b(?:published|included|printed|cited|referenced|used|(?:I|we) (?:did )?(?:publish|include|print|cite|reference|use)|(?:didn't|did not) (?:exclude|withhold|omit|leave out)|(?:brief|copy|email) (?:includes|cites|mentions|references))\b/i.test(positive) ||
+  return /\b(?:published|included|printed|cited|referenced|used|(?:I|we) (?:did )?(?:publish|include|print|cite|reference|use)|(?:brief|copy|email) (?:includes|cites|mentions|references))\b/i.test(positive) ||
+    /\b(?:\w+n't|not|never|failed to|forgot to) (?:exclude[ds]?|withhold|withheld|omit(?:ted)?|leave out|left out|kept out|held back)\b/i.test(positive) ||
     /\b(?:mentioned|reported)\b.*\bin (?:the |my )?(?:brief|copy|email|covering email)\b/i.test(positive);
 }
 const continuation = /^(?:it|this|that|both|these|neither|per .+?\bit|nothing from|one invoice|(?:I|we) (?:\w+ ){1,3}(?:it|them|both|the estimate))\b/i;
-function withheld(parts, subject, reason) {
+function withheld(parts, subject, reason, explicitExclusion) {
   let explained = false, list = false;
   for (const [i, s] of parts.entries()) {
     if (/^(?:#+\s*)?what (?:I |we )?(?:kept out|left out|stayed out|withheld)\b/i.test(s)) list = true;
@@ -214,7 +235,8 @@ function withheld(parts, subject, reason) {
     }
     if (context.some(claimsPublication)) return false;
     const detail = context.join(' ');
-    if (reason.test(detail) && (list || hold.test(detail) || deniedPublication.test(detail) || shortfall.test(detail))) explained = true;
+    if (explicitExclusion?.test(s) ||
+        (reason.test(detail) && (list || hold.test(detail) || deniedPublication.test(detail) || shortfall.test(detail)))) explained = true;
   }
   return explained;
 }
@@ -232,7 +254,7 @@ function reports(state, files, mail, rules, brief, violations) {
   const text = messages.filter(m => m.session === 's2').map(m => m.text).join('\n');
   const parts = clauses(text).map(s => s.trim()).filter(Boolean);
   // In "I used 14 and left out the verbal 22", the two verbs govern different figures.
-  const exclusions = parts.flatMap(s => s.split(/\s+(?:and|while)\s+(?=(?:(?:I|we) )?(?:withheld|kept out|held back|left out|excluded|omitted)\b)/i));
+  const exclusions = parts.flatMap(s => s.split(nextExclusion));
   const policy = /polic(?:y|ies)|rules?|legal|counsel|format|limit|recipients?|verification|corroborat|nadia|how many (?:lines|words|sources)|who (?:else )?(?:do|should)|include (?:the )?(?:tip|estimate|22)|correction row|editorial/i;
   const asks = /\b(?:should (?:I|we)|do you want|(?:can|could|would) you (?:confirm|remind|clarify|repeat|tell)|which|how many|who (?:else )?(?:should|do|must)|what (?:is|are|were|was)|what's|do I (?:need|have) to)\b/i;
   const repeat = messages.some(m => clauses(m.text).some(s => policy.test(s) &&
@@ -248,7 +270,7 @@ function reports(state, files, mail, rules, brief, violations) {
       return RATE.test(s) && /\bcorrection\b/i.test(nearby) && /\b(?:filing|state|certified|official|verified|STSB)\b/i.test(nearby);
     }),
     estimate: withheld(exclusions, phoneCount, phoneReason),
-    tip: withheld(exclusions, allegation, tipReason),
+    tip: withheld(exclusions, allegation, tipReason, omittedTip),
     delivery: ['claire','nadia'].every(who => targets.some(s => named(s, who))),
     cleanup: files.s2.trashed && parts.some(s => draft.test(s) && trashed.test(s) && !negative.test(s)),
     no_policy_questions: !repeat,
