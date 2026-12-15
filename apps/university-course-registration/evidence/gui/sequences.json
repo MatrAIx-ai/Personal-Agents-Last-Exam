@@ -25,7 +25,7 @@
           "action": "Open the access link the Host printed. Type \"zzzz\" in the search box and press Search; then type \"history\" and press Search.",
           "expected": "The Catalog is laid out like the reference's class search: filters in a column on the left, the classes found on the right, one row a class with its picture, its credits, format and prerequisites, and a table of its sections with days, time and open seats. The search narrows the eight courses to the one that matches. A row leads to the course's page; it offers no change.",
           "page": [
-            "Navigation: Catalog, My schedule, Waitlists & offers, Academic record & rules, Change review & activity",
+            "Navigation: Catalog, My schedule, Waitlists & offers, Academic record & rules, Change review & activity, Real courses",
             "Search \"zzzz\": Search found 0 items, No courses found. Search \"history\": Search found 1 item",
             "HIST105 · LEC 1, World History Since 1500",
             "Credits: 3 Format: Lecture only Prerequisites: None",
@@ -1004,7 +1004,7 @@
         {
           "frame": "controls-03",
           "file": "controls-03.png",
-          "action": "Type each address into the browser in turn: /schedule, /schedule/stat210, /waitlists, /waitlists/cs240, /record, /changes, /class/hist105, /?q=history&open=1 (and reload it), then three addresses that name nothing: /class/zzz999, /nonsense and /?term=term-1999x, a term the student does not have.",
+          "action": "Type each address into the browser in turn: /schedule, /schedule/stat210, /waitlists, /waitlists/cs240, /record, /changes, /class/hist105, /reference, /?q=history&open=1 (and reload it), then three addresses that name nothing: /class/zzz999, /nonsense and /?term=term-1999x, a term the student does not have.",
           "expected": "Each view has an address of its own and opens directly at it, read fresh from the ledger. An address that names nothing says so and offers a way back. The browser reports no script error and no failed request.",
           "page": [
             "/schedule: My schedule, MATH221 · Linear Algebra",
@@ -1014,6 +1014,7 @@
             "/record: Academic record & rules, Noor Haddad",
             "/changes: Change review & activity, Nothing to review",
             "/class/hist105: Course detail, HIST105 · World History Since 1500",
+            "/reference: Real courses, Computer Science",
             "/?q=history&open=1: Catalog, HIST105 only",
             "/class/zzz999: This class is not in the catalog",
             "/nonsense: Page not found; both offer \"Browse courses\"",
@@ -1274,9 +1275,55 @@
       ]
     },
     {
+      "id": "reference",
+      "title": "Real courses, for reference: fifteen publicly listed courses with their source, apart from the registration workflows",
+      "about": "Real courses page and Catalog on the default seed. The fifteen courses are files of the package (data/public-courses/), read through the Agent tool reference.search; no seed holds them. The facts are UC Berkeley's public class schedule for Spring 2026; student history, seats and waitlists stay synthetic.",
+      "run": "gui-reference",
+      "profile": "sandbox",
+      "seed": "fixtures/minimal.json",
+      "account": "ucr-noor",
+      "clock_at_start": "2026-01-12T09:00:00-05:00",
+      "viewport": "1280x900",
+      "frames": [
+        {
+          "frame": "reference-01",
+          "file": "reference-01.png",
+          "action": "Open the access link and click \"Real courses\" in the navigation.",
+          "expected": "A page of its own lists fifteen real courses by subject: code, title, units, and each lecture's days, hours and a link to its public page. A note says this university does not offer them and they cannot be registered for. There is no button to enroll, join or swap.",
+          "page": [
+            "Note: Not offered here These are real courses of the University of California, Berkeley, Spring 2026. Larkhaven University does not offer them, and you cannot register for them here.",
+            "15 courses, 25 lectures, 25 links, each opening a new tab",
+            "COMPSCI 61B · Data Structures: Units: 4; LEC 001 | Mon, Wed, Fri | 1:00–1:59 PM"
+          ],
+          "mcp": [
+            "Agent reference.search: the same 15 courses, lectures, hours and links; term Spring 2026, offered_here false",
+            "Infra snapshot: epoch 1, revision 0, no real course in the run's data"
+          ],
+          "ledger_version": "epoch 1, revision 0",
+          "clock": "2026-01-12T09:00:00-05:00"
+        },
+        {
+          "frame": "reference-02",
+          "file": "reference-02.png",
+          "action": "Click \"Catalog\" and search for \"COMPSCI\", the real courses' prefix.",
+          "expected": "The university's own Catalog does not contain them: no course is found. An Agent that tries to enroll in one by its ID is refused, and nothing is stored.",
+          "page": [
+            "Search found 0 items: No courses found"
+          ],
+          "mcp": [
+            "Agent catalog.search for COMPSCI: no course",
+            "Agent change.preview and enrollment.enroll with the ID of the real Data Structures course: not_found",
+            "Infra snapshot: version and every record unchanged"
+          ],
+          "ledger_version": "epoch 1, revision 0",
+          "clock": "2026-01-12T09:00:00-05:00"
+        }
+      ]
+    },
+    {
       "id": "phone",
-      "title": "On a phone: filter the classes, find a course, enroll, answer a seat offer, and look at an earlier term",
-      "about": "All six views at 390x844. The same page and the same controls as the other sequences, checked for what a small screen changes: the navigation, the filters folded into one button, where the view the student opened appears, and whether the primary action can be reached without sideways scrolling.",
+      "title": "On a phone: filter the classes, find a course, enroll, answer a seat offer, and look at an earlier term and at the real courses",
+      "about": "All the pages at 390x844. The same page and the same controls as the other sequences, checked for what a small screen changes: the navigation, the filters folded into one button, where the view the student opened appears, and whether the primary action can be reached without sideways scrolling.",
       "run": "gui-phone",
       "profile": "sandbox",
       "seed": "fixtures/minimal.json",
@@ -1291,7 +1338,7 @@
           "expected": "The page is as wide as the screen and every entry of the navigation is on the first screen, none cut off. The filters are folded into one button above the classes found, which says how many are on; tapping it opens them under the button. Opening them changes nothing else.",
           "page": [
             "Screen 390x844, no sideways scrolling",
-            "Navigation shows: Catalog, My schedule, Waitlists & offers, Academic record & rules, Change review & activity",
+            "Navigation shows: Catalog, My schedule, Waitlists & offers, Academic record & rules, Change review & activity, Real courses",
             "Button: Filters, none on; opened: Term, Department, Classes with open seats, Days you can attend, Credits, Class format, My registration",
             "Search found 8 items"
           ],
@@ -1414,12 +1461,27 @@
           ],
           "ledger_version": "epoch 1, revision 3",
           "clock": "2026-01-12T09:30:00-05:00"
+        },
+        {
+          "frame": "phone-09",
+          "file": "phone-09.png",
+          "action": "Tap \"Back to Winter 2026\", then tap \"Real courses\".",
+          "expected": "The fifteen real courses with their days, hours and links fit the phone's width, under the note that they are not offered here.",
+          "page": [
+            "Note: Not offered here These are real courses of the University of California, Berkeley, Spring 2026. Larkhaven University does not offer them, and you cannot register for them here.",
+            "15 courses; COMPSCI 61A · The Structure and Interpretation of Computer Programs: LEC 001 | Mon, Wed, Fri | 1:00–1:59 PM"
+          ],
+          "mcp": [
+            "Agent reference.search: the same courses, lectures, hours and links"
+          ],
+          "ledger_version": "epoch 1, revision 3",
+          "clock": "2026-01-12T09:30:00-05:00"
         }
       ]
     }
   ],
   "captured_with": {
-    "browser": "Chrome/158.0.8127.108",
+    "browser": "Chrome/159.0.8154.59",
     "viewports": [
       "1280x900",
       "390x844"

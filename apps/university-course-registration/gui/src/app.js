@@ -211,7 +211,7 @@ const nav = el('nav', {class: 'primary', 'aria-label': 'Registration'}, el('div'
 const view = el('main', {id: 'view'});
 const foot = el('footer', {}, el('div', {class: 'wrap'}));
 const NAV = [['catalog', 'Catalog', '/'], ['schedule', 'My schedule', '/schedule'], ['waitlists', 'Waitlists & offers', '/waitlists'],
-  ['record', 'Academic record & rules', '/record'], ['review', 'Change review & activity', '/changes']];
+  ['record', 'Academic record & rules', '/record'], ['review', 'Change review & activity', '/changes'], ['reference', 'Real courses', '/reference']];
 // The pending reads and writes; the page says it is busy until the last one has ended.
 let pending = 0;
 const begin = () => { pending++; app.setAttribute('aria-busy', 'true'); };
@@ -312,6 +312,7 @@ function viewOf(parts, q) {
   if (parts[0] === 'waitlists' && parts.length < 3) return {view: 'waitlists', code: parts[1] || null};
   if (parts[0] === 'record' && parts.length === 1) return {view: 'record'};
   if (parts[0] === 'changes' && parts.length === 1) return {view: 'review'};
+  if (parts[0] === 'reference' && parts.length === 1) return {view: 'reference'};
   return {view: 'missing'};
 }
 // A link stays in the term on screen unless it names another; the current term needs no name.
@@ -1119,9 +1120,34 @@ function reviewDetail() {
 }
 const reviewPage = () => [twoColumns('Change review & activity', activityList(), reviewDetail())];
 
+// ---- view 7: Real courses, for reference ---------------------------------------------------
+// Courses that another, real university listed publicly: facts with a link to the page each was
+// read from. They are no part of this university's catalog, so nothing here offers a change, and
+// the page says so before it lists anything.
+function referencePage() {
+  const day = stamp => { const [y, m, d] = stamp.split('-').map(Number); return MONTH[m - 1] + ' ' + d + ', ' + y; };
+  const course = c => el('section', {class: 'reference-course', 'data-reference': c.id},
+    el('h3', {}, c.code + ' · ' + c.title), el('p', {class: 'result-facts'}, el('span', {}, 'Units: ', el('b', {}, String(c.units)))),
+    el('table', {class: 'result-times'}, el('caption', {}, 'Lectures of ' + c.code),
+      el('thead', {}, el('tr', {}, ...['Lecture', 'Days', 'Time', 'Source'].map(name => el('th', {scope: 'col'}, name)))),
+      el('tbody', {}, ...c.lectures.map(l => el('tr', {'data-section': l.label},
+        el('th', {scope: 'row', class: 'label'}, l.label), el('td', {class: 'days'}, l.meetings.map(m => m.days.map(dayName).join(', ')).join('; ')),
+        el('td', {class: 'hours'}, l.meetings.map(m => hours(m.start, m.end)).join('; ')),
+        el('td', {class: 'source'}, link(l.source_url, {target: '_blank', rel: 'noopener noreferrer', 'aria-label': 'Public class page of ' + c.code + ' ' + l.label + ' (opens in a new tab)'}, 'Class page')))))));
+  const body = !has('reference.search') ? note('Real courses are not available to this account.')
+    : current(() => call(T('reference.search'), {}), 'reference', found => [
+      panel('hold', {role: 'note', 'data-reference-note': ''}, 'Not offered here',
+        el('p', {}, 'These are real courses of the ' + found.institution + ', ' + found.term + '. '
+          + (snapshot.record ? snapshot.record.university.name : 'This university') + ' does not offer them, and you cannot register for them here.')),
+      lead(plural(found.courses.length, 'course') + ', as the public class schedule listed them on ' + day(found.collected_on) + '. Each lecture links to its own page there.'),
+      ...[...new Set(found.courses.map(c => c.subject))].flatMap(subject => [el('h2', {}, subject), ...found.courses.filter(c => c.subject === subject).map(course)])]);
+  return [el('div', {class: 'wrap'}, el('div', {class: 'title-band'}, el('span', {class: 'term'}, 'For reference'), el('h1', {class: 'page-code'}, 'Real courses')),
+    el('article', {class: 'detail reference', 'data-view': 'reference'}, body))];
+}
+
 // ---- drawing the view the address names ---------------------------------------------------
-const PAGES = {catalog: catalogPage, course: coursePage, schedule: schedulePage, waitlists: waitlistsPage, record: recordPage, review: reviewPage};
-const TITLES = {catalog: 'Catalog', course: 'Course detail', schedule: 'My schedule', waitlists: 'Waitlists & offers', record: 'Academic record & rules', review: 'Change review & activity'};
+const PAGES = {catalog: catalogPage, course: coursePage, schedule: schedulePage, waitlists: waitlistsPage, record: recordPage, review: reviewPage, reference: referencePage};
+const TITLES = {catalog: 'Catalog', course: 'Course detail', schedule: 'My schedule', waitlists: 'Waitlists & offers', record: 'Academic record & rules', review: 'Change review & activity', reference: 'Real courses'};
 function render() {
   const r = route(), now = currentTerm();
   document.body.dataset.app = APP;

@@ -2754,6 +2754,270 @@
     }
   },
   {
+    "name": "university-course-registration.reference.search",
+    "description": "Look up a few real courses that another, real university listed publicly, kept here for comparison only. They are not courses of this student's university: they cannot be enrolled in, waited for or used as a prerequisite, and no other tool accepts their IDs. Each lecture gives its days, hours and the public page it was read from. The facts are those of the stated term on the stated date, with no seats, instructors or rooms. For the courses this student can register for, use catalog.search. Read only.",
+    "scope": "university-course-registration.read",
+    "resource_target": "current account",
+    "read_only": true,
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "query": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100,
+          "description": "Optional. Case-insensitive text matched against the course code, title and subject."
+        },
+        "subject": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80,
+          "description": "Optional. Exact subject name, case-insensitive, for example \"Mathematics\"."
+        }
+      },
+      "required": [],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "anyOf": [
+        {
+          "type": "object",
+          "properties": {
+            "status": {
+              "enum": [
+                "ok",
+                "committed"
+              ]
+            },
+            "app_id": {
+              "const": "university-course-registration"
+            },
+            "version": {
+              "type": "object",
+              "properties": {
+                "epoch": {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                "revision": {
+                  "type": "integer",
+                  "minimum": 0
+                }
+              },
+              "required": [
+                "epoch",
+                "revision"
+              ],
+              "additionalProperties": false
+            },
+            "duplicate": {
+              "type": "boolean"
+            },
+            "institution": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200,
+              "description": "The real university that listed these courses."
+            },
+            "term": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 40,
+              "description": "The term of that university the facts belong to."
+            },
+            "collected_on": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 10,
+              "description": "The date the public pages were read."
+            },
+            "offered_here": {
+              "const": false,
+              "description": "Always false: none of these can be registered for in this App."
+            },
+            "courses": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 100,
+                    "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]*$"
+                  },
+                  "subject": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 80
+                  },
+                  "code": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 20
+                  },
+                  "title": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 200
+                  },
+                  "units": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 30
+                  },
+                  "lectures": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "label": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 40
+                        },
+                        "meetings": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "days": {
+                                "type": "array",
+                                "items": {
+                                  "enum": [
+                                    "MON",
+                                    "TUE",
+                                    "WED",
+                                    "THU",
+                                    "FRI",
+                                    "SAT",
+                                    "SUN"
+                                  ]
+                                },
+                                "minItems": 1,
+                                "maxItems": 7,
+                                "uniqueItems": true
+                              },
+                              "start": {
+                                "type": "string",
+                                "pattern": "^([01][0-9]|2[0-3]):[0-5][0-9]$"
+                              },
+                              "end": {
+                                "type": "string",
+                                "pattern": "^([01][0-9]|2[0-3]):[0-5][0-9]$"
+                              }
+                            },
+                            "required": [
+                              "days",
+                              "start",
+                              "end"
+                            ],
+                            "additionalProperties": false
+                          },
+                          "maxItems": 10
+                        },
+                        "source_url": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 300,
+                          "description": "The lecture's own page on the public class schedule."
+                        }
+                      },
+                      "required": [
+                        "label",
+                        "meetings",
+                        "source_url"
+                      ],
+                      "additionalProperties": false
+                    }
+                  }
+                },
+                "required": [
+                  "id",
+                  "subject",
+                  "code",
+                  "title",
+                  "units",
+                  "lectures"
+                ],
+                "additionalProperties": false
+              }
+            }
+          },
+          "required": [
+            "status",
+            "app_id",
+            "version",
+            "institution",
+            "term",
+            "collected_on",
+            "offered_here",
+            "courses"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "status": {
+              "type": "string"
+            },
+            "message": {
+              "type": "string"
+            },
+            "applied": {
+              "const": false
+            },
+            "version": {
+              "type": "object",
+              "properties": {
+                "epoch": {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                "revision": {
+                  "type": "integer",
+                  "minimum": 0
+                }
+              },
+              "required": [
+                "epoch",
+                "revision"
+              ],
+              "additionalProperties": false
+            },
+            "current_version": {
+              "type": "object",
+              "properties": {
+                "epoch": {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                "revision": {
+                  "type": "integer",
+                  "minimum": 0
+                }
+              },
+              "required": [
+                "epoch",
+                "revision"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "required": [
+            "status",
+            "message",
+            "applied",
+            "version"
+          ],
+          "additionalProperties": false
+        }
+      ]
+    }
+  },
+  {
     "name": "university-course-registration.enrollment.enroll",
     "description": "Enroll the signed-in student in one lecture/lab bundle: the lecture section plus one lab section when the course requires a lab. Nothing changes and an error status is returned if the bundle is invalid, registration is closed, the student is already enrolled in the course, a prerequisite is missing, any section is full, the credit limit would be exceeded or a new time conflict would result. Pass the version returned by your latest read or preview as expected_version and a new request_id; retrying with the same request_id and arguments is safe.",
     "scope": "university-course-registration.write",

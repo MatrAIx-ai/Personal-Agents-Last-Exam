@@ -587,6 +587,22 @@ test('an earlier term is read through MCP with term_id, as it closed, and a chan
   assert.deepEqual((await agent.call(tool('schedule.get'), {term_id: 'term-2025w'})).enrollments, schedule.enrollments);
 });
 
+test('the real courses are read through MCP, the same in every run and after a reset, and no write accepts one', async () => {
+  const infra = await connect('infra', 'reference', 'sandbox'), agent = await connect('agent', 'reference'), before = await snapshot(infra);
+  const found = await agent.call(tool('reference.search'), {});
+  assert.deepEqual([found.status, found.offered_here, found.term, found.courses.length, found.version], ['ok', false, 'Spring 2026', 15, before.version]);
+  assert.ok(found.courses.every(c => c.lectures.every(l => l.source_url.startsWith('https://classes.berkeley.edu/content/2026-spring-'))));
+  const refused = await agent.call(tool('enrollment.enroll'), {section_ids: [found.courses[0].id], expected_version: found.version, request_id: 'it-reference-1'});
+  assert.equal(refused.status, 'not_found');
+  const after = await snapshot(infra);
+  assert.deepEqual([after.version, after.snapshot.data], [before.version, before.snapshot.data]);
+  assert.ok(!JSON.stringify(after.snapshot.data).includes(found.courses[0].code), 'the run\'s own data holds no real course');
+  await infra.call('env.reset', {expected_version: after.version, request_id: 'it-reference-reset'});
+  await connect('infra', 'reference-2', 'scenario');
+  const other = await connect('agent', 'reference-2');
+  for (const client of [agent, other]) assert.deepEqual((await client.call(tool('reference.search'), {})).courses, found.courses);
+});
+
 test('the business Web Host serves the six views on the same ledger and exposes nothing else', async () => {
   const {start} = require(path.join(runtime, 'web/server.cjs'));
   const host = await start({app: APP, registry, run: 'web', stateDir, profile: 'sandbox'});
@@ -611,7 +627,7 @@ test('the business Web Host serves the six views on the same ledger and exposes 
     assert.deepEqual([icon.status, icon.headers.get('content-type')], [200, 'image/x-icon']);
     assert.match(document, /<link rel="icon" href="\/favicon\.ico"/);
     // Each view has an address of its own, and every one of them serves the same page.
-    for (const route of ['/class/cs240', '/schedule', '/schedule/math221', '/waitlists', '/record', '/changes', '/?department=History']) {
+    for (const route of ['/class/cs240', '/schedule', '/schedule/math221', '/waitlists', '/record', '/changes', '/reference', '/?department=History']) {
       const direct = await fetch(host.url + route);
       assert.deepEqual([direct.status, await direct.text()], [200, document], route);
     }
@@ -628,14 +644,14 @@ test('the business Web Host serves the six views on the same ledger and exposes 
       assert.equal((await post('/api/call', {name, arguments: {}}, headers)).status, 403, name);
     }
     for (const route of ['/fixtures/minimal.json', '/fixtures/scenarios/offers.json', '/src/operations.cjs', '/dev/contracts.cjs', '/tools.json', '/gui/src/view.js',
-      '/src/app.js', '/src/view.js', '/README.md', '/gui/README.md', '/gui/site/site.css', '/app.json', '/contribution/gui.json', '/art/../../src/app.js']) {
+      '/src/app.js', '/src/view.js', '/README.md', '/gui/README.md', '/gui/site/site.css', '/app.json', '/contribution/gui.json', '/data/public-courses/courses.json', '/art/../../src/app.js']) {
       assert.equal((await fetch(host.url + route, {headers: {Cookie: cookie}})).status, 404, route);
     }
     // Every read the six views use answers through the browser route.
     const catalog = await call(tool('catalog.search'), {});
     assert.equal(catalog.courses.length, 8);
     for (const [name, args] of [['course.get', {id: 'crs-cs240'}], ['schedule.get', {}], ['waitlist.list', {}], ['record.get', {}], ['activity.list', {}],
-      ['change.preview', {action: 'enroll', section_ids: HIST.section_ids}]]) {
+      ['change.preview', {action: 'enroll', section_ids: HIST.section_ids}], ['reference.search', {}]]) {
       assert.equal((await call(tool(name), args)).status, 'ok', name);
     }
     // A write made through the browser route is the same commit an MCP client sees.

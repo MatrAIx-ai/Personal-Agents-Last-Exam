@@ -462,6 +462,27 @@ function tools() {
         cancelled_entry_ids: cancelledEntries()
       })),
 
+    tool('reference.search', true,
+      'Look up a few real courses that another, real university listed publicly, kept here for comparison only. They are '
+      + 'not courses of this student\'s university: they cannot be enrolled in, waited for or used as a prerequisite, and no '
+      + 'other tool accepts their IDs. Each lecture gives its days, hours and the public page it was read from. The facts '
+      + 'are those of the stated term on the stated date, with no seats, instructors or rooms. For the courses this student '
+      + 'can register for, use catalog.search. Read only.',
+      readInput({
+        query: note(text(100), 'Optional. Case-insensitive text matched against the course code, title and subject.'),
+        subject: note(text(80), 'Optional. Exact subject name, case-insensitive, for example "Mathematics".')
+      }),
+      result({
+        institution: note(text(), 'The real university that listed these courses.'),
+        term: note(text(40), 'The term of that university the facts belong to.'),
+        collected_on: note(text(10), 'The date the public pages were read.'),
+        offered_here: note(one(false), 'Always false: none of these can be registered for in this App.'),
+        courses: arr(obj({
+          id: id(), subject: text(80), code: text(20), title: text(), units: int(0, 30),
+          lectures: arr(obj({label: text(40), meetings: meetings(), source_url: note(text(300), 'The lecture\'s own page on the public class schedule.')}))
+        }))
+      })),
+
     tool('enrollment.enroll', false,
       'Enroll the signed-in student in one lecture/lab bundle: the lecture section plus one lab section when the '
       + 'course requires a lab. Nothing changes and an error status is returned if the bundle is invalid, registration '

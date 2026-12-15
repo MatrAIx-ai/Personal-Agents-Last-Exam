@@ -34,7 +34,7 @@ test('generated contracts and package declarations agree', () => {
   assert.deepEqual([web.root, web.spa, web.public], ['gui/site', true, undefined]);
   const published = require('node:fs').readdirSync(require('node:path').join(__dirname, '..', web.root), {recursive: true}).map(String).filter(name => /\.[a-z0-9]+$/.test(name));
   assert.deepEqual(published.filter(name => !/^art[\\/][a-z0-9-]+\.png$/.test(name)).sort(), ['favicon.ico', 'index.html', 'site.css']);
-  assert.deepEqual(gui.routes.map(r => r.path), ['/', '/class', '/schedule', '/waitlists', '/record', '/changes']);
+  assert.deepEqual(gui.routes.map(r => r.path), ['/', '/class', '/schedule', '/waitlists', '/record', '/changes', '/reference']);
   const controller = require('node:fs').readFileSync(require('node:path').join(__dirname, '..', web.controller), 'utf8');
   for (const file of [web.page, gui.renderer_ref, web.root + '/site.css']) assert.ok(require('node:fs').existsSync(require('node:path').join(__dirname, '..', file)), file);
   // Every picture the controller can ask for is in that folder, and the folder holds no other.
@@ -432,3 +432,4 @@ require('./suite-scenarios.cjs');
 require('./suite-evaluation.cjs');
 require('./suite-combined.cjs');
 require('./suite-visibility.cjs');
+require('./suite-reference.cjs');

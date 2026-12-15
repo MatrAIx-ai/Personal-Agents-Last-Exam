@@ -24,14 +24,14 @@ Both runs measure this App on the full-term seed, `fixtures/display/full-term.js
 
 ## How it was measured
 
-Measured on 2026-12-04, from the working tree that became the commit containing these files. The reference pages were measured once that day; this App's pages were measured again the same day after the follow-up of 2026-12-04 made Winter 2026 the current term and added the term switch, against the same `reference.json` files.
+The reference pages were measured on 2026-12-04. This App's pages were measured again on 2026-12-15, from the working tree that became the commit containing these files, against the same `reference.json` files, because the navigation bar gained an entry ("Real courses"). The four scores did not change.
 
 | | |
 | :--- | :--- |
 | App | `university-course-registration` 1.0.0 on public runtime 1.6.0, Core API 1.2.0 |
 | Host | the public Web Host, `runtime/web/server.cjs`, on loopback, started by `dev/serve.cjs` |
-| Run measured | run `layout-term`, profile `sandbox`, seed `fixtures/display/full-term.json` (synthetic account `ucr-noor`, clock 2026-01-12T09:00:00-05:00), freshly loaded and only read |
-| Browser | Google Chrome 158.0.8127.108, headless, driven by Playwright 1.56.0 for Python (Python 3.14.3) |
+| Run measured | run `layout-real`, profile `sandbox`, seed `fixtures/display/full-term.json` (synthetic account `ucr-noor`, clock 2026-01-12T09:00:00-05:00), freshly loaded and only read |
+| Browser | Google Chrome, headless: 158.0.8127.108 for the reference, 159.0.8154.59 for this App; driven by Playwright 1.56.0 for Python (Python 3.14) |
 | Screens | 1280 by 900 and 390 by 844, each the same on both sides, device scale factor 1 |
 | Settle time | reference: 6,000 ms after load, then until the search page's own "Loading results." notice is gone; this App: 2,500 ms |
 | Skill | `gui-layout-compare`, facts version 9, pass mark 0.50, ceiling 0.97 (its defaults) |
@@ -42,7 +42,7 @@ The commands, for one run, from its folder (`desktop/` shown; for `phone/` use `
 # Step 2, the reference side. The skill's own measurement; see below for the one thing this wrapper adds.
 python3 ../../../dev/layout-reference.py reference.json --shots shots-ref --width 1280 --height 900
 
-# Step 2, this App. In another terminal: node ../../../dev/serve.cjs --scenario full-term --run layout-term --port 4392
+# Step 2, this App. In another terminal: node ../../../dev/serve.cjs --scenario full-term --run layout-real --port 4392
 python3 $K/layout_facts.py candidate.json --width 1280 --height 900 --settle-ms 2500 --shots shots-app \
   --first "<the access link serve.cjs printed>" \
   "catalog=http://127.0.0.1:4392/?department=Computer+Science" "course=http://127.0.0.1:4392/class/cs240"

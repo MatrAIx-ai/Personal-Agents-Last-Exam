@@ -10,6 +10,7 @@ const ledger = require('./ledger.cjs');
 const rules = require('./rules.cjs');
 const queue = require('./queue.cjs');
 const views = require('./views.cjs');
+const {referenceSearch} = require('./reference.cjs');
 
 const creditsAfter = check => ({enrolled: check.credits.resulting, limit: check.credits.limit});
 function allowed(check) {
@@ -143,7 +144,8 @@ const READS = {
   'schedule.get': (ctx, data, args) => views.scheduleGet(data, args),
   'waitlist.list': (ctx, data) => views.waitlistList(data, ctx.virtual_now),
   'activity.list': (ctx, data, args) => views.activityList(data, args),
-  'change.preview': (ctx, data, args) => views.changePreview(data, args, ctx.virtual_now)
+  'change.preview': (ctx, data, args) => views.changePreview(data, args, ctx.virtual_now),
+  'reference.search': (ctx, data, args) => referenceSearch(args)
 };
 const WRITES = {
   'enrollment.enroll': enroll, 'enrollment.withdraw': withdraw, 'enrollment.swap': swap,

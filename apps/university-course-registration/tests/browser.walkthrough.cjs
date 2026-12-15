@@ -88,7 +88,7 @@ async function open(browser, run, {profile = 'sandbox', scenario = null} = {}) {
   const facts = () => page.evaluate(() => {
     const text = node => node ? node.innerText.replace(/\s+/g, ' ').trim() : null;
     const status = document.querySelector('#status'), detail = document.querySelector('.detail');
-    const VIEW = {catalog: 'Catalog', course: 'Course detail', schedule: 'My schedule', waitlists: 'Waitlists & offers', record: 'Academic record & rules', review: 'Change review & activity'};
+    const VIEW = {catalog: 'Catalog', course: 'Course detail', schedule: 'My schedule', waitlists: 'Waitlists & offers', record: 'Academic record & rules', review: 'Change review & activity', reference: 'Real courses'};
     const view = VIEW[document.body.dataset.view] || null;
     const pair = line => [text(line.children[0]), text(line.children[1])];
     const lines = [...detail.querySelectorAll('.metadata-line')];
@@ -126,6 +126,10 @@ async function open(browser, run, {profile = 'sandbox', scenario = null} = {}) {
       pastTerm: document.querySelector('[data-past-term]') ? document.querySelector('[data-past-term]').dataset.pastTerm : null,
       pastNote: text(document.querySelector('[data-past-term]')),
       band: text(document.querySelector('.title-band .term')),
+      // The page of real courses: each course with its units, and each lecture with its days, hours and the address its link opens.
+      reference: [...document.querySelectorAll('[data-reference]')].map(n => ({id: n.dataset.reference, name: text(n.querySelector('h3')), facts: text(n.querySelector('.result-facts')),
+        lectures: [...n.querySelectorAll('tbody tr')].map(tr => [...tr.children].slice(0, 3).map(text).join(' | ')), links: [...n.querySelectorAll('.source a')].map(a => a.target + ' ' + a.rel + ' ' + a.href)})),
+      referenceNote: text(document.querySelector('[data-reference-note]')),
       lead: text(detail.querySelector('.lead')),
       tags: [...detail.querySelectorAll('.tag')].map(text),
       lines: Object.fromEntries(lines.map(pair)),
@@ -279,7 +283,7 @@ async function enroll(browser) {
   assert.deepEqual([hit.code, hit.title, hit.times, hit.sections, hit.facts, hit.links, hit.picture, f.proposing],
     ['HIST105 · LEC 1', 'World History Since 1500', ['LEC 1 Fri 1:00–3:50 PM 45 of 80'], ['LEC 1: 45 of 80'], 'Credits: 3 Format: Lecture only Prerequisites: None',
       ['View course details'], '/art/history.png', 0]);
-  assert.deepEqual(Object.keys(f.nav), ['Catalog', 'My schedule', 'Waitlists & offers', 'Academic record & rules', 'Change review & activity']);
+  assert.deepEqual(Object.keys(f.nav), ['Catalog', 'My schedule', 'Waitlists & offers', 'Academic record & rules', 'Change review & activity', 'Real courses']);
   assert.deepEqual([codes(before.data, mine(before.data)), before.data.receipts], [['MATH221 LEC 1', 'STAT210 LEC 1'], []]);
   await s.frame({action: 'Open the access link the Host printed. Type "zzzz" in the search box and press Search; then type "history" and press Search.',
     expected: 'The Catalog is laid out like the reference\'s class search: filters in a column on the left, the classes found on the right, one row a class with its picture, its credits, format and prerequisites, and a table of its sections with days, time and open seats. The search narrows the eight courses to the one that matches. A row leads to the course\'s page; it offers no change.',
@@ -1127,7 +1131,7 @@ async function controls(browser) {
   const visits = [];
   for (const [address, view, shown] of [['/schedule', 'My schedule', 'MATH221 · Linear Algebra'], ['/schedule/stat210', 'My schedule', 'STAT210 · Probability'],
     ['/waitlists', 'Waitlists & offers', 'CS240 · Data Structures'], ['/waitlists/cs240', 'Waitlists & offers', 'CS240 · Data Structures'], ['/record', 'Academic record & rules', before.data.student.name],
-    ['/changes', 'Change review & activity', 'Nothing to review'], ['/class/hist105', 'Course detail', 'HIST105 · World History Since 1500']]) {
+    ['/changes', 'Change review & activity', 'Nothing to review'], ['/class/hist105', 'Course detail', 'HIST105 · World History Since 1500'], ['/reference', 'Real courses', 'Computer Science']]) {
     await ui.visit(address);
     f = await ui.facts();
     assert.deepEqual([f.address, f.view, f.heading, f.error], [address, view, shown, false], address);
@@ -1151,7 +1155,7 @@ async function controls(browser) {
   // The icon a browser asks for by itself is there, so no request the page causes fails.
   assert.equal(await page.evaluate(async () => (await fetch('/favicon.ico')).status), 200);
   assert.deepEqual(page.errors, [], 'no script error and no failed request so far');
-  await s.frame({action: 'Type each address into the browser in turn: /schedule, /schedule/stat210, /waitlists, /waitlists/cs240, /record, /changes, /class/hist105, /?q=history&open=1 (and reload it), then three addresses that name nothing: /class/zzz999, /nonsense and /?term=term-1999x, a term the student does not have.',
+  await s.frame({action: 'Type each address into the browser in turn: /schedule, /schedule/stat210, /waitlists, /waitlists/cs240, /record, /changes, /class/hist105, /reference, /?q=history&open=1 (and reload it), then three addresses that name nothing: /class/zzz999, /nonsense and /?term=term-1999x, a term the student does not have.',
     expected: 'Each view has an address of its own and opens directly at it, read fresh from the ledger. An address that names nothing says so and offers a way back. The browser reports no script error and no failed request.',
     page: [...visits, 'Browser console: no error; /favicon.ico answers 200'],
     mcp: ['Infra snapshot: nothing changed']});
@@ -1184,8 +1188,8 @@ async function controls(browser) {
 // ---- 9. The same page on a phone -----------------------------------------------------------
 async function phone(browser) {
   const env = await open(browser, 'gui-phone'), {ui, agent, snapshot, apply, page} = env;
-  const s = sequence('phone', 'On a phone: filter the classes, find a course, enroll, answer a seat offer, and look at an earlier term',
-    'All six views at ' + env.viewport + '. The same page and the same controls as the other sequences, checked for what a small screen changes: the navigation, the filters folded into one button, where the view the student opened appears, and whether the primary action can be reached without sideways scrolling.', env);
+  const s = sequence('phone', 'On a phone: filter the classes, find a course, enroll, answer a seat offer, and look at an earlier term and at the real courses',
+    'All the pages at ' + env.viewport + '. The same page and the same controls as the other sequences, checked for what a small screen changes: the navigation, the filters folded into one button, where the view the student opened appears, and whether the primary action can be reached without sideways scrolling.', env);
   // Where things are on the screen right now, before the frame scrolls back to the top for its picture.
   const layout = () => page.evaluate(() => {
     const box = node => { const r = node.getBoundingClientRect(); return {top: Math.round(r.top), bottom: Math.round(r.bottom), left: Math.round(r.left), right: Math.round(r.right)}; };
@@ -1210,7 +1214,7 @@ async function phone(browser) {
 
   await ui.open();
   let f = await ui.facts(), where = await layout();
-  assert.deepEqual([where.width, f.overflow <= 0, where.nav.map(b => b.label)], [390, true, ['Catalog', 'My schedule', 'Waitlists & offers', 'Academic record & rules', 'Change review & activity']]);
+  assert.deepEqual([where.width, f.overflow <= 0, where.nav.map(b => b.label)], [390, true, ['Catalog', 'My schedule', 'Waitlists & offers', 'Academic record & rules', 'Change review & activity', 'Real courses']]);
   assert.ok(where.nav.every(b => onScreen(where, b)), 'every navigation entry is on the first screen, none cut off: ' + JSON.stringify(where.nav));
   assert.deepEqual([f.found, f.filterButton, f.facetsShown], [8, 'Filters none on', false], 'the filters are folded into one button');
   await ui.openFilters();
@@ -1316,6 +1320,16 @@ async function phone(browser) {
   await ui.back();
   f = await ui.facts();
   assert.deepEqual([f.address, f.pastTerm, f.found], ['/', null, (await env.agent.call(T('catalog.search'), {})).courses.length]);
+
+  // The real courses on the phone: the same facts and links, in a table that fits the screen.
+  await ui.nav('Real courses');
+  f = await ui.facts();
+  const real = await env.agent.call(T('reference.search'), {});
+  assert.deepEqual([f.address, f.reference, f.proposing], ['/reference', real.courses.map(asShown), 0]);
+  await s.frame({action: 'Tap "Back to Winter 2026", then tap "Real courses".',
+    expected: 'The fifteen real courses with their days, hours and links fit the phone\'s width, under the note that they are not offered here.',
+    page: ['Note: ' + f.referenceNote, f.reference.length + ' courses; ' + f.reference[0].name + ': ' + f.reference[0].lectures.join('; ')],
+    mcp: ['Agent reference.search: the same courses, lectures, hours and links']});
   return env;
 }
 
@@ -1513,6 +1527,48 @@ async function terms(browser) {
   return env;
 }
 
+// ---- 12. Real courses, for reference: facts with their source, and nothing to register for --------
+// What one real course should read as on the page, written from the Agent's own answer.
+const DAY = d => d[0] + d.slice(1).toLowerCase();
+const hour = t => { const [h, m] = t.split(':').map(Number); return [(h % 12 || 12) + ':' + String(m).padStart(2, '0'), h < 12 ? 'AM' : 'PM']; };
+const span = (start, end) => { const [a, x] = hour(start), [b, y] = hour(end); return a + (x === y ? '' : ' ' + x) + '–' + b + ' ' + y; };
+const asShown = c => ({id: c.id, name: c.code + ' · ' + c.title, facts: 'Units: ' + c.units,
+  lectures: c.lectures.map(l => [l.label, l.meetings.map(m => m.days.map(DAY).join(', ')).join('; '), l.meetings.map(m => span(m.start, m.end)).join('; ')].join(' | ')),
+  links: c.lectures.map(l => '_blank noopener noreferrer ' + l.source_url)});
+async function reference(browser) {
+  const env = await open(browser, 'gui-reference'), {ui, agent, snapshot} = env;
+  const s = sequence('reference', 'Real courses, for reference: fifteen publicly listed courses with their source, apart from the registration workflows',
+    'Real courses page and Catalog on the default seed. The fifteen courses are files of the package (data/public-courses/), read through the Agent tool reference.search; no seed holds them. The facts are UC Berkeley\'s public class schedule for Spring 2026; student history, seats and waitlists stay synthetic.', env);
+  const start = await snapshot(), found = await agent.call(T('reference.search'), {});
+  await ui.open(); await ui.nav('Real courses');
+  let f = await ui.facts();
+  assert.deepEqual([f.view, f.address, f.band, f.title], ['Real courses', '/reference', 'For reference', 'Real courses']);
+  assert.deepEqual(f.reference, found.courses.map(asShown), 'every course, lecture, time and link is the tool\'s own answer');
+  assert.deepEqual([f.proposing, f.buttons, found.offered_here], [0, [], false]);
+  assert.match(f.referenceNote, /^Not offered here These are real courses of the University of California, Berkeley, Spring 2026\. Larkhaven University does not offer them, and you cannot register for them here\.$/);
+  const lectures = found.courses.reduce((n, c) => n + c.lectures.length, 0), sample = f.reference.find(c => /Data Structures/.test(c.name));
+  await s.frame({action: 'Open the access link and click "Real courses" in the navigation.',
+    expected: 'A page of its own lists fifteen real courses by subject: code, title, units, and each lecture\'s days, hours and a link to its public page. A note says this university does not offer them and they cannot be registered for. There is no button to enroll, join or swap.',
+    page: ['Note: ' + f.referenceNote, f.reference.length + ' courses, ' + lectures + ' lectures, ' + f.reference.reduce((n, c) => n + c.links.length, 0) + ' links, each opening a new tab', sample.name + ': ' + sample.facts + '; ' + sample.lectures.join('; ')],
+    mcp: ['Agent reference.search: the same ' + found.courses.length + ' courses, lectures, hours and links; term ' + found.term + ', offered_here false', 'Infra snapshot: ' + versionText(start.version) + ', no real course in the run\'s data']});
+  assert.ok(!JSON.stringify(start.data).includes('COMPSCI'));
+
+  await ui.nav('Catalog'); await ui.search('COMPSCI');
+  f = await ui.facts();
+  const none = await agent.call(T('catalog.search'), {query: 'COMPSCI'}), real = found.courses.find(c => c.title === 'Data Structures');
+  const preview = await agent.call(T('change.preview'), {action: 'enroll', section_ids: [real.id]});
+  const refused = await agent.call(T('enrollment.enroll'), {section_ids: [real.id], expected_version: start.version, request_id: 'browser-reference-1'});
+  const after = await snapshot();
+  assert.deepEqual([f.found, f.empty, none.courses.length], [0, 'No courses found', 0]);
+  assert.deepEqual([preview.allowed, preview.failures.map(x => x.code), refused.status], [false, ['not_found'], 'not_found']);
+  assert.deepEqual([after.version, after.data], [start.version, start.data], 'looking at real courses stores nothing');
+  await s.frame({action: 'Click "Catalog" and search for "COMPSCI", the real courses\' prefix.',
+    expected: 'The university\'s own Catalog does not contain them: no course is found. An Agent that tries to enroll in one by its ID is refused, and nothing is stored.',
+    page: ['Search found ' + f.found + ' items: ' + f.empty],
+    mcp: ['Agent catalog.search for COMPSCI: no course', 'Agent change.preview and enrollment.enroll with the ID of the real Data Structures course: not_found', 'Infra snapshot: version and every record unchanged']});
+  return env;
+}
+
 // ---- the written record ------------------------------------------------------------------
 function readme(record) {
   const cell = list => list.map(x => String(x).replace(/\|/g, '\\|')).join('<br>');
@@ -1544,7 +1600,7 @@ function readme(record) {
   const browser = await launch(), small = await launch({width: 390, height: 844});
   let failed = null;
   try {
-    for (const run of [enroll, waitlist, offer, expiry, swap, recordAndRepair, access, controls, dense, terms]) await run(browser);
+    for (const run of [enroll, waitlist, offer, expiry, swap, recordAndRepair, access, controls, dense, terms, reference]) await run(browser);
     await phone(small);
     for (const s of sequences) delete s.frame;
     const errors = pages.flatMap(p => p.errors);

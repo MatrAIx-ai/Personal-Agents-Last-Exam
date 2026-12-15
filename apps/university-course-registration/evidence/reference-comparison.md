@@ -35,7 +35,7 @@ Opened on 2026-12-02. They are older than the public class schedule and show ano
 
 ## Where the reference pictures are
 
-The approved proposal says public university pages are cited as interaction references and are not redistributed as screenshots. Eleven pictures are in the package all the same, each for a stated reason, and no others:
+The approved proposal says public university pages are cited as interaction references and are not redistributed as screenshots. Eleven pictures of reference screens are in the package all the same, each for a stated reason, and no others:
 
 - Four pictures of the public class search and class page, with instructor names removed, two for each screen size, in [layout/desktop/report/](layout/desktop/report/index.html) and [layout/phone/report/](layout/phone/report/index.html): the GUI reviews of 2026-12-02 and 2026-12-03 ask for measured layout reports that show the reference beside the implementation.
 - One picture cut from the public Swap job aid, with two instructor names covered, in [reference/swap-job-aid-2016.png](reference/swap-job-aid-2016.png): the job aid is a PDF, so its screens cannot be shown by linking to a picture.
