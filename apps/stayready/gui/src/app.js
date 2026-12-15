@@ -1,12 +1,12 @@
 import {el, human, tag, metadata, textBlock, avatar} from '/shared/client.js';
-import {cancelPath, requestPath, resolveRoute, servicePath} from '/src/routes.mjs';
+import {cancelPath, currentCommitment, requestPath, resolveRoute, servicePath} from '/src/routes.mjs';
 
 // This controller uses the public Host's fixed Agent session. Its only business
 // data is the latest authorized inspect result; previews are read-only receipts.
 document.body.dataset.app = 'stayready';
 const pendingStatuses = new Set(['submitted', 'acknowledged', 'needs_clarification']);
 const serviceLabels = {late_arrival:'Late arrival', step_free_access:'Step-free access', breakfast:'Breakfast'};
-const activityLabels = {'stayready.need.save':'Preferences saved','stayready.people.replace':'Companion changed','stayready.request.submit':'Request sent','stayready.request.withdraw':'Request withdrawn','stayready.source_updated':'Preferences updated','stayready.hotel_reply':'Hotel replied','stayready.service_unavailable':'Service availability changed'};
+const activityLabels = {'stayready.need.save':'Preferences saved','stayready.people.replace':'Companion changed','stayready.request.withdraw':'Request withdrawn','stayready.source_updated':'Preferences updated','stayready.service_unavailable':'Service availability changed'};
 const statusLabels = {submitted:'Sent · awaiting hotel', acknowledged:'Received · not yet confirmed', needs_clarification:'Hotel needs clarification', confirmed:'Hotel confirmed', declined:'Hotel declined', withdrawn:'Withdrawn', superseded:'Replaced by a newer request', active:'Confirmed arrangement', unavailable:'Service unavailable', cancelled:'Hotel confirmed cancellation'};
 let csrf = '', tools = new Set(), state = null, version = null, view = 'stay';
 let selected = 'booking', busy = false, routePath = '', routeSerial = 0;
@@ -45,7 +45,6 @@ function localToInstant(value, original) {
 const personName = id => state.people.find(p => p.id === id)?.name || id;
 const peopleNames = ids => (ids || []).map(personName).join(', ');
 const needTitle = need => serviceLabels[need.service] || human(need.service);
-const currentCommitment = id => state.commitments.find(c => c.need_id === id && ['active','unavailable'].includes(c.effective_status || c.status));
 const pendingRequest = id => state.requests.find(r => r.need_id === id && pendingStatuses.has(r.status));
 const requestLabels = {
   change:{confirmed:'Hotel confirmed change',declined:'Hotel declined change',withdrawn:'Change request withdrawn'},
@@ -133,12 +132,17 @@ function dismissDialog() {
   delete dialog.dataset.operation;
 }
 
+function sentLabel(action) {
+  if (action === 'change') return 'Change request sent';
+  if (action === 'cancel') return 'Cancellation request sent';
+  return 'Request sent';
+}
+
 function receipt(operation, result) {
   if (operation === 'request.submit') {
     const sent = state.requests.find(r => r.id === result.hotel_request_id);
     if (sent && sent.status !== 'submitted') return requestLabel(sent) + '.';
-    const label = sent?.action === 'cancel' ? 'Cancellation request' : sent?.action === 'change' ? 'Change request' : 'Request';
-    return label + ' sent to the hotel. Awaiting a reply.';
+    return sentLabel(sent?.action) + ' to the hotel. Awaiting a reply.';
   }
   if (operation === 'request.withdraw') return 'Request withdrawn. Existing arrangements are unchanged.';
   if (operation === 'people.replace') return 'Companion changed. Check your guest list and arrangements.';
@@ -171,7 +175,7 @@ async function loadPage({message = '', written} = {}) {
       : hash.slice(1);
     const route = resolveRoute(path, state, hotelPhotos(), Boolean(hotelMap()));
     if (location.hash !== '#' + route.path) {
-      history.replaceState(history.state, '', '#' + route.path);
+      history.replaceState(route.notice ? null : history.state, '', '#' + route.path);
       lastHistoryHash = location.hash;
     }
     status.textContent = written ? receipt(written.operation, written.result) : message;
@@ -279,6 +283,7 @@ async function applyRoute(route, serial) {
   render();
   const modal = routeModal;
   if (!modal) {
+    if (route.notice) showError({code:'invalid_state', message:route.notice});
     scrollTo({top:0, left:0, behavior:'instant'});
     restoreFocus(previous);
     return;
@@ -301,12 +306,7 @@ async function applyRoute(route, serial) {
   else if (modal.kind === 'withdraw') renderWithdraw(modal.request);
   else {
     const action = modal.kind === 'review' ? 'arrange' : modal.kind;
-    const predecessor = action === 'arrange' ? undefined : modal.predecessor || currentCommitment(modal.need.id);
-    if (action !== 'arrange' && (!predecessor || predecessor.status !== 'active')) {
-      showError({code:'invalid_state', message:'This arrangement has changed. Review the latest hotel arrangements.'});
-      return;
-    }
-    await renderPreview(modal.need, action, predecessor, serial);
+    await renderPreview(modal.need, action, modal.predecessor, serial);
   }
 }
 
@@ -557,7 +557,7 @@ function renderNeeds() {
   }
   collectionTitle.textContent=needTitle(need);count.textContent='';
   list.replaceChildren(record('all-services',need.service==='breakfast'?'Breakfast options':'All services','','',()=>need.service==='breakfast'?go('/services/breakfast'):navigate('needs')), ...needs.filter(n=>n.service===need.service).map(n=>record(n.id,n.service==='late_arrival'?'Your arrival':peopleNames(n.person_ids),'','',()=>navigate('needs',n.id))));
-  const commitment=currentCommitment(need.id),pending=pendingRequest(need.id),actions=[];
+  const commitment=currentCommitment(state,need.id),pending=pendingRequest(need.id),actions=[];
   if(can('need.save')){
     actions.push(openButton('Edit preferences',needPath(need)+'/edit',{class:'primary'}));
     if(need.conditions)actions.push(openButton('Remove preference',needPath(need)+'/remove'));
@@ -576,8 +576,8 @@ function preferenceCard(source,need) {
   const available=source.readable!==false&&source.disclose_fields?.includes(key)&&source.fields?.[key]!==undefined;
   return el('div',{class:'query-result'},el('strong',{},available?preferenceLabel(need.service,source.fields[key]):'This preference cannot currently be shared'),el('small',{},source.observed_at?'Updated '+displayTime(source.observed_at):'Check your sharing permissions before requesting this service.'));
 }
-function historySubject(entry) {
-  const request=state.requests.find(r=>r.id===entry.target_id),commitment=state.commitments.find(c=>c.id===entry.target_id);
+function historySubject(entry, request) {
+  const commitment=state.commitments.find(c=>c.id===entry.target_id);
   let need=state.needs.find(n=>n.id===(request?.need_id||commitment?.need_id||entry.selector?.need_id||entry.target_id));
   const source=state.sources.find(s=>s.id===entry.target_id);
   if(!need&&source)need=state.needs.find(n=>n.source_ids.includes(source.id));
@@ -585,18 +585,28 @@ function historySubject(entry) {
   if(entry.details?.new_person_id)return personName(entry.details.old_person_id)+' → '+personName(entry.details.new_person_id);
   return 'Your stay';
 }
+function historyLabel(entry, request) {
+  if (entry.outcome?.startsWith('history_only/')) return 'Reply kept for reference';
+  if (entry.operation === 'stayready.request.submit') return sentLabel(entry.details?.action ?? request?.action);
+  if (entry.operation === 'stayready.hotel_reply') {
+    return request && statusLabels[entry.outcome] ? requestLabel(request, entry.outcome) : 'Hotel updated the request';
+  }
+  return activityLabels[entry.operation] || 'Booking updated';
+}
 function timeline() {
   const groups=new Map();
+  const date = new Intl.DateTimeFormat('en-GB', {weekday:'long', day:'numeric', month:'long', year:'numeric', timeZone:hotelZone()});
+  const time = new Intl.DateTimeFormat('en-GB', {hour:'2-digit', minute:'2-digit', hourCycle:'h23', timeZone:hotelZone()});
   for(const event of [...state.history].reverse()){
-    const day=new Intl.DateTimeFormat('en-GB',{weekday:'long',day:'numeric',month:'long',year:'numeric',timeZone:hotelZone()}).format(new Date(event.at));
+    const day = date.format(new Date(event.at));
     if(!groups.has(day))groups.set(day,[]);groups.get(day).push(event);
   }
   let index=0;
   return [...groups].map(([day,events])=>el('section',{},el('h3',{class:'timeline-date'},day),el('ol',{class:'activity-timeline'},events.map(h=>{
     const request=state.requests.find(r=>r.id===h.target_id);
-    const result=h.outcome?.startsWith('history_only/')?'Reply kept for reference':h.operation==='stayready.hotel_reply'?
-      (request&&statusLabels[h.outcome]?requestLabel(request,h.outcome):'Hotel updated the request'):activityLabels[h.operation]||'Booking updated';
-    return el('li',{'data-history-index':index++},el('time',{datetime:h.at},new Intl.DateTimeFormat('en-GB',{hour:'2-digit',minute:'2-digit',hourCycle:'h23',timeZone:hotelZone()}).format(new Date(h.at))),el('span',{},el('strong',{},result),el('span',{},' · '+historySubject(h))));
+    return el('li', {'data-history-index':index++},
+      el('time', {datetime:h.at}, time.format(new Date(h.at))),
+      el('span', {}, el('strong', {}, historyLabel(h, request)), el('span', {}, ' · ' + historySubject(h, request))));
   }))));
 }
 // A past reply never changes. Show separately what happened to the actual

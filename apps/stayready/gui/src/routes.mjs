@@ -14,6 +14,11 @@ export function servicePath(state, need) {
   return need.service === 'late_arrival' ? base : base + '/' + numberOf(state.people, need.person_ids[0]);
 }
 
+// A temporary outage changes availability, but the booking is still active.
+export function currentCommitment(state, needId) {
+  return state.commitments.find(c => c.need_id === needId && c.status === 'active');
+}
+
 export function requestPath(state, id) {
   const number = numberOf(state.requests, id);
   return number ? '/requests/' + number : '/requests';
@@ -60,6 +65,13 @@ export function resolveRoute(path, state, photos, hasMap) {
     const predecessor = lookup(state.commitments, match[1]);
     const need = predecessor && state.needs.find(n => n.id === predecessor.need_id);
     if (!need) return missing;
+    // A numbered cancellation is tied to these terms, never their successor.
+    if (predecessor.status !== 'active') {
+      const notice = predecessor.status === 'cancelled'
+        ? 'The hotel has already cancelled this arrangement.'
+        : 'The hotel has replaced this arrangement. Review the latest details before cancelling.';
+      return {...arrangements, notice};
+    }
     return {...arrangements, path:cancelPath(state, predecessor.id), modal:{kind:'cancel', need, predecessor}};
   }
   match = /^\/services\/(arrival|access|breakfast)(?:\/([^/]+))?(?:\/([^/]+))?$/.exec(path);
@@ -75,5 +87,10 @@ export function resolveRoute(path, state, photos, hasMap) {
   const kind = arrival ? second : third;
   if (!kind) return parent;
   if (!['edit','remove','review','change','cancel'].includes(kind)) return missing;
+  if (kind === 'change' || kind === 'cancel') {
+    const predecessor = currentCommitment(state, need.id);
+    if (!predecessor) return {...parent, notice:'There is no confirmed arrangement to ' + kind + '.'};
+    return surface(parent, kind, kind, {need, predecessor});
+  }
   return surface(parent, kind, kind, {need});
 }

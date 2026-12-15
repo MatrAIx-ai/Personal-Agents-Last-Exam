@@ -14,6 +14,7 @@ const arrangements = {
   active:'Confirmed arrangement', unavailable:'Service unavailable',
   cancelled:'Hotel confirmed cancellation', superseded:'Replaced by a newer request'
 };
+const sentLabels = {arrange:'Request sent', change:'Change request sent', cancel:'Cancellation request sent'};
 const morning = new Intl.DateTimeFormat('en-GB', {weekday:'short', day:'numeric', month:'short', timeZone:'UTC'});
 const day = value => morning.format(new Date(value + 'T12:00:00Z')).replace(',', '');
 const normalized = s => s.replace(/\s+/g, ' ').trim();
@@ -53,7 +54,8 @@ function verifyTerms(text, terms, data) {
 function historyChecks(out, report) {
   const gallery = path.join(out,'guest-states');
   fs.mkdirSync(gallery, {recursive:true});
-  const totals = report.history = {threads:0,replies:0,commitments:0,activities:0,routes:0,examples:[]};
+  const totals = report.history = {threads:0,replies:0,commitments:0,activities:0,routes:0,examples:[],
+    submissions:{arrange:0, change:0, cancel:0}};
   const captured = new Set();
 
   async function check(page, host, row, data, entry, liveCommitments) {
@@ -157,10 +159,19 @@ function historyChecks(out, report) {
     }
 
     await open('/activity');
-    const times = await page.locator('[data-history-index] time').evaluateAll(nodes=>nodes.map(n=>n.dateTime));
-    assert.deepEqual(times, data.history.map(h=>h.at).reverse());
-    totals.activities+=times.length;
-    row.activity_entries=times.length;
+    const events = [...data.history].reverse();
+    const activity = await page.locator('[data-history-index]').evaluateAll(rows => rows.map(item => ({
+      at:item.querySelector('time').dateTime, label:item.querySelector('strong').innerText
+    })));
+    assert.deepEqual(activity.map(item => item.at), events.map(h => h.at));
+    for (const [i, event] of events.entries()) {
+      if (event.operation !== 'stayready.request.submit') continue;
+      const request = data.requests.find(r => r.id === event.target_id);
+      assert.equal(activity[i].label, sentLabels[request.action], entry.scenario_id + ' ' + request.id);
+      totals.submissions[request.action]++;
+    }
+    totals.activities+=activity.length;
+    row.activity_entries=activity.length;
     await capture('/activity',entry.purpose,'Service history across multiple changes');
   }
 
@@ -170,6 +181,7 @@ function historyChecks(out, report) {
     assert.equal(totals.threads,expected('requests'));
     assert.equal(totals.commitments,expected('commitments'));
     assert.equal(totals.activities,expected('history'));
+    assert.equal(Object.values(totals.submissions).reduce((sum, n) => sum + n, 0), totals.threads);
     assert.equal(totals.replies,require('../datasets/coverage.json').prior_history.replies);
     const escape = text => String(text).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;');
     const cards=totals.examples.map(example=>'<article id="'+example.workflow+'"><h2>'+escape(example.title)+

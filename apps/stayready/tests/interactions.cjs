@@ -1,5 +1,5 @@
 'use strict';
-// Black-box regression for the December 14 review. Two tabs share the same
+// Black-box regressions for the December 14 and 15 reviews. Two tabs share the same
 // Web Host. Only the independent clients change the world outside the GUI.
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
@@ -154,6 +154,36 @@ async function navigation() {
   pass(7, 'Reversed, equal, early and late access windows identify the field, focus it and do not write');
 }
 
+async function missingArrangements() {
+  const before = await inspect();
+  const status = page.locator('#status');
+  const previews = [];
+  const recordPreview = request => {
+    if (request.url().endsWith('/api/call') && request.postDataJSON()?.name === 'stayready.request.preview')
+      previews.push(request.url());
+  };
+  page.on('request', recordPreview);
+  for (const service of ['/services/arrival', '/services/access/2', '/services/breakfast/2']) {
+    for (const action of ['change', 'cancel']) {
+      await visit('/services');
+      await visit(service + '/' + action, page, service);
+      assert.equal(await status.innerText(), 'There is no confirmed arrangement to ' + action + '.');
+      assert.equal(await page.locator('dialog[open], .request-review').count(), 0);
+      assert(await byName('Review request').isVisible());
+      if (service === '/services/arrival' && action === 'change') await capture('no-arrangement.png');
+      await page.goBack();
+      await ready('/services');
+      await page.goForward();
+      await ready(service);
+      assert.equal(await status.innerText(), '');
+    }
+  }
+  page.off('request', recordPreview);
+  assert.deepEqual(previews, []);
+  assert.deepEqual((await inspect()).version, before.version);
+  pass('missing-arrangement', 'Without a confirmed arrangement, change and cancel links return to the service without a preview or write');
+}
+
 async function historyAndFocus() {
   const version = (await inspect()).version;
   await visit('/stay');
@@ -293,6 +323,10 @@ async function outsideChanges({saved, breakfast}) {
   await capture('unavailable.png');
   await visit('/services/access/1');
   assert((await page.locator('.detail').innerText()).includes(outage.payload.reason));
+  await follow('Review cancellation', '/services/access/1/cancel');
+  assert(await byName('Send cancellation request').isVisible());
+  await follow('Close', '/services/access/1');
+  assert.deepEqual((await inspect()).version, applied.version);
   pass(1, 'Navigation reflects an independent withdrawal and an Infra outage even with an older inspect in flight',
     {event:outage, version:applied.version});
 }
@@ -317,6 +351,38 @@ async function guestLinks() {
   }
   assert.deepEqual((await inspect()).version, before);
   pass('identity', 'A former guest link cannot edit a new companion and malformed numbers never open a form');
+}
+
+async function activityActions() {
+  await load('activity');
+  await page.setViewportSize(phone);
+  await visit('/services/breakfast/2');
+  await follow('Review request', '/services/breakfast/2/review');
+  await follow('Send to hotel', '/requests/1');
+  await visit('/services/access/1');
+  await follow('Review change', '/services/access/1/change');
+  await follow('Send to hotel', '/requests/2');
+  await visit('/services/access/1');
+  await follow('Review cancellation', '/services/access/1/cancel');
+  await follow('Send cancellation request', '/requests/3');
+  const sent = await inspect();
+  assert.deepEqual(sent.view.requests.map(r => [r.action, r.status]),
+    [['arrange', 'submitted'], ['change', 'superseded'], ['cancel', 'submitted']]);
+  await page.locator('[data-record-id=history]').click();
+  await ready('/activity');
+  const rows = page.locator('.activity-timeline li > span');
+  const expected = [
+    'Cancellation request sent · Step-free access for Alex Morgan',
+    'Change request sent · Step-free access for Alex Morgan',
+    'Request sent · Breakfast for Jamie Chen'
+  ];
+  assert.deepEqual(await rows.allTextContents(), expected);
+  await capture('activity-actions.png');
+  await page.reload();
+  await ready('/activity');
+  assert.deepEqual(await rows.allTextContents(), expected);
+  assert.deepEqual((await inspect()).version, sent.version);
+  pass('activity-actions', 'Activity distinguishes requests, changes and cancellations even after supersession and reload');
 }
 
 async function restrictedPolicy() {
@@ -358,9 +424,11 @@ async function restrictedPolicy() {
     await page.goto(host.accessUrl);
     await ready('/stay');
     await navigation();
+    await missingArrangements();
     await historyAndFocus();
     await outsideChanges(await conflictingReviews());
     await guestLinks();
+    await activityActions();
     await restrictedPolicy();
     assert.deepEqual(report.errors, []);
     report.passed = true;

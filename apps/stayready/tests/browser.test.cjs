@@ -580,6 +580,17 @@ async function preview(label='Review request'){await page.getByRole('button',{na
    await page.locator('.detail .previous-arrangement[data-status=superseded]').isVisible()&&await page.locator('.request-status').innerText()==='Hotel confirmed change');
   await capture('access-change-confirmed','Open arrangements, then the approved change without refreshing','The hotel approved 19:00 and the earlier 15:00 terms are historical');
 
+  async function checkOldLink(link, destination, message, version) {
+   await page.goto(host.url + '/#' + link);
+   await routeReady(destination);
+   const notice = await page.locator('#status').innerText();
+   assert.deepEqual((await observed('after old link ' + link)).version, version);
+   check('Old link ' + link + ' returns to ' + destination + ' without opening a review or writing',
+    new URL(page.url()).hash === '#' + destination && message.test(notice) &&
+    await page.locator('.request-review, dialog[open]').count() === 0, {notice});
+  }
+  await checkOldLink('/arrangements/1/cancel', '/arrangements', /replaced this arrangement/, changed.version);
+
   async function askToCancelAccess(){
    await nav('Customise your stay');await routeReady('/services');await select('need-access-person-1');await routeReady('/services/access/1');
    await preview('Review cancellation');
@@ -612,6 +623,8 @@ async function preview(label='Review request'){await page.getByRole('button',{na
    await page.locator('.request-status').innerText()==='Hotel confirmed change'&&
    await page.locator('.request-current[data-status=cancelled]').isVisible()&&await page.locator('.detail .previous-arrangement[data-status=superseded]').isVisible());
   await capture('mobile-earlier-arrangement','Reopen the earlier change after cancellation','The original hotel decision, subsequent cancellation and earlier terms are all labelled');
+  await checkOldLink('/services/access/1/change', '/services/access/1', /no confirmed arrangement to change/, cancelledAccess.version);
+  await checkOldLink('/arrangements/2/cancel', '/arrangements', /already cancelled this arrangement/, cancelledAccess.version);
   await page.setViewportSize(report.viewport);
   check('No page requests an external origin for data, images or fonts',report.external_requests.length===0);
   const expectedConsoleErrors=['Failed to load resource: net::ERR_FAILED','Failed to load resource: the server responded with a status of 403 (Forbidden)'];

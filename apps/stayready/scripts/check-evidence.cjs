@@ -47,7 +47,10 @@ const interactions = read(output, 'interactions/report.json');
 assert.equal(interactions.passed, true);
 assert.deepEqual(interactions.errors, []);
 assert.equal(interactions.browser.engine, 'chromium');
-assert.equal(interactions.screenshots.length, 5);
+assert.deepEqual(interactions.screenshots.map(frame => frame.file).sort(), [
+  'access-bounds.png', 'access-overview.png', 'activity-actions.png', 'breakfast-sent.png',
+  'no-arrangement.png', 'second-tab-conflict.png', 'unavailable.png'
+]);
 assert.equal(interactions.inputs.gui_sha256, inputDigest(path.join(app, 'gui')));
 assert.equal(interactions.inputs.driver_sha256, sha256(fs.readFileSync(path.join(app, 'tests/interactions.cjs'))));
 for (const engine of ['firefox', 'webkit']) {
@@ -58,7 +61,7 @@ for (const engine of ['firefox', 'webkit']) {
   assert.deepEqual(extra.inputs, interactions.inputs, engine + ' inputs');
   assert.deepEqual(extra.checks, interactions.checks, engine + ' checks');
 }
-for (const item of [...Array.from({length:13}, (_, i) => i + 1), 'policy', 'identity']) {
+for (const item of [...Array.from({length:13}, (_, i) => i + 1), 'policy', 'identity', 'missing-arrangement', 'activity-actions']) {
   assert(interactions.checks.some(check => check.item === item && check.passed), 'Missing interaction check ' + item);
 }
 for (const frame of interactions.screenshots) assert(outputPaths.has('interactions/' + frame.file), frame.file);
