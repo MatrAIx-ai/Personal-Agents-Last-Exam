@@ -4,16 +4,16 @@
   "dataset_id": "turnrow-evaluation-2025-2026",
   "dataset_version": "2.0.0",
   "seed": {
-    "bytes": 1991427,
-    "compact_json_bytes": 1154712,
-    "sha256": "0dc5e85d44a61de166239a89ecbc329ac79421e32ab2585f775365412a0dd2d3",
+    "bytes": 1986281,
+    "compact_json_bytes": 1153641,
+    "sha256": "e641086cd19cc82ed6b9da2e49022ad545eb830dd892375eed880e8ebb68f7f4",
     "matches_dataset_json": true,
-    "records": 1185
+    "records": 1191
   },
   "record_counts": {
     "venues": 3,
     "shows": 703,
-    "market_listings": 185,
+    "market_listings": 191,
     "wallet": 154,
     "listings": 33,
     "sales": 30,
@@ -28,9 +28,9 @@
     {
       "venue_id": "venue-olympiastadion-berlin",
       "name": "Olympiastadion Berlin",
-      "sections": 60,
-      "row_ranges": 1364,
-      "seats": 42128,
+      "sections": 59,
+      "row_ranges": 1340,
+      "seats": 41360,
       "shows": 53
     },
     {
@@ -56,7 +56,7 @@
     "2026-12-31"
   ],
   "dataset_clock": "2026-12-03T09:00:00+01:00",
-  "method": "All records: every record kind including the venues' sections. Dated records: each record once, on its own date (shows on starts_at; market listings and account records on the time they were made) in Europe/Berlin. Old top-level figure: venues and shows against every top-level record (expected_counts). A show is \"mixed\": its title, performer, venue, date and start time are real, its end and announcement times, face values and rules synthetic.",
+  "method": "All records: every record kind including the venues' sections. Dated records: each record once, on its own date (shows on starts_at; market listings and account records on the time they were made) in Europe/Berlin. Old top-level figure: venues and shows against every top-level record (expected_counts). A show is \"mixed\": its title, performer, venue, date and start time are real, and its end time where the source publishes one; any other end and its announcement time are derived by stated rules (show_times), its face values and rules synthetic.",
   "all_records": {
     "kinds": [
       {
@@ -67,7 +67,7 @@
       },
       {
         "kind": "sections",
-        "records": 79,
+        "records": 78,
         "provenance": "real",
         "source": "read off each venue's Commons chart (data/real/sections.json)"
       },
@@ -75,11 +75,11 @@
         "kind": "shows",
         "records": 666,
         "provenance": "mixed",
-        "source": "title, kind, performer, venue, date and start time real (DFL, the venues' own pages via the Internet Archive); end and announcement times, face values and resale rules synthetic (no source publishes them per event)"
+        "source": "title, kind, performer, venue, date and start time real (DFL, the venues' own pages via the Internet Archive); the end time real where the Volksoper's page publishes one (356 shows), otherwise derived by a stated rule (field ends_at: the same production's published running time, else the genre's median published running time, else a typical running time for the kind; the stadium's and the Waldbühne's pages give no end time); the announcement time derived by a stated rule, never later than the first archived page that lists the show; face values and resale rules synthetic (no source publishes them per event)"
       },
       {
         "kind": "market_listings",
-        "records": 181,
+        "records": 187,
         "provenance": "synthetic",
         "source": "no ticket site allows reusing its listings, prices or sellers; kept in proportion (a few per upcoming show), sellers by first name and initial"
       },
@@ -135,7 +135,7 @@
     "not_counted": [
       {
         "kind": "row ranges",
-        "records": 1700,
+        "records": 1676,
         "provenance": "mixed (Volksoper: the chart's row numbers, seat ranges approximate) / synthetic (Berlin venues: their charts show blocks only)",
         "note": "reported as part of their section, not counted on their own"
       },
@@ -146,10 +146,10 @@
         "note": "StubHub publishes no fee figures (\"Service Fees may vary\"); its cancellation, postponement and guarantee rules are followed as facts (README)"
       }
     ],
-    "real_or_mixed": 748,
-    "synthetic": 516,
-    "records": 1264,
-    "share": 59.2
+    "real_or_mixed": 747,
+    "synthetic": 522,
+    "records": 1269,
+    "share": 58.9
   },
   "public_kinds": {
     "kinds": [
@@ -158,29 +158,29 @@
       "shows",
       "market_listings"
     ],
-    "real_or_mixed": 748,
-    "records": 929,
-    "share": 80.5
+    "real_or_mixed": 747,
+    "records": 934,
+    "share": 80
   },
   "old_top_level": {
     "real_or_mixed": 669,
-    "records": 1185,
-    "share": 56.5
+    "records": 1191,
+    "share": 56.2
   },
   "dated": {
     "real_or_mixed": 666,
-    "synthetic": 516,
-    "records": 1182,
-    "share": 56.3,
+    "synthetic": 522,
+    "records": 1188,
+    "share": 56.1,
     "by_month": [
       {
         "month": "2025-01",
         "real_or_mixed": 32,
-        "synthetic": 30,
-        "share": 51.6,
+        "synthetic": 28,
+        "share": 53.3,
         "shows": 32,
-        "market_listings": 3,
-        "own_records": 27,
+        "market_listings": 2,
+        "own_records": 26,
         "shows_by_venue": {
           "olympiastadion": 1,
           "waldbuehne": 0,
@@ -191,10 +191,10 @@
       {
         "month": "2025-02",
         "real_or_mixed": 29,
-        "synthetic": 22,
-        "share": 56.9,
+        "synthetic": 23,
+        "share": 55.8,
         "shows": 29,
-        "market_listings": 5,
+        "market_listings": 6,
         "own_records": 17,
         "shows_by_venue": {
           "olympiastadion": 2,
@@ -206,11 +206,11 @@
       {
         "month": "2025-03",
         "real_or_mixed": 32,
-        "synthetic": 13,
-        "share": 71.1,
+        "synthetic": 14,
+        "share": 69.6,
         "shows": 32,
         "market_listings": 2,
-        "own_records": 11,
+        "own_records": 12,
         "shows_by_venue": {
           "olympiastadion": 2,
           "waldbuehne": 0,
@@ -221,11 +221,11 @@
       {
         "month": "2025-04",
         "real_or_mixed": 28,
-        "synthetic": 10,
-        "share": 73.7,
+        "synthetic": 14,
+        "share": 66.7,
         "shows": 28,
         "market_listings": 0,
-        "own_records": 10,
+        "own_records": 14,
         "shows_by_venue": {
           "olympiastadion": 2,
           "waldbuehne": 0,
@@ -236,11 +236,11 @@
       {
         "month": "2025-05",
         "real_or_mixed": 33,
-        "synthetic": 13,
-        "share": 71.7,
+        "synthetic": 11,
+        "share": 75,
         "shows": 33,
         "market_listings": 0,
-        "own_records": 13,
+        "own_records": 11,
         "shows_by_venue": {
           "olympiastadion": 3,
           "waldbuehne": 1,
@@ -251,11 +251,11 @@
       {
         "month": "2025-06",
         "real_or_mixed": 34,
-        "synthetic": 5,
-        "share": 87.2,
+        "synthetic": 9,
+        "share": 79.1,
         "shows": 34,
         "market_listings": 1,
-        "own_records": 4,
+        "own_records": 8,
         "shows_by_venue": {
           "olympiastadion": 3,
           "waldbuehne": 4,
@@ -266,11 +266,11 @@
       {
         "month": "2025-07",
         "real_or_mixed": 9,
-        "synthetic": 36,
-        "share": 20,
+        "synthetic": 38,
+        "share": 19.1,
         "shows": 9,
         "market_listings": 0,
-        "own_records": 36,
+        "own_records": 38,
         "shows_by_venue": {
           "olympiastadion": 2,
           "waldbuehne": 7,
@@ -296,11 +296,11 @@
       {
         "month": "2025-09",
         "real_or_mixed": 25,
-        "synthetic": 14,
-        "share": 64.1,
+        "synthetic": 17,
+        "share": 59.5,
         "shows": 25,
-        "market_listings": 2,
-        "own_records": 12,
+        "market_listings": 3,
+        "own_records": 14,
         "shows_by_venue": {
           "olympiastadion": 1,
           "waldbuehne": 1,
@@ -311,11 +311,11 @@
       {
         "month": "2025-10",
         "real_or_mixed": 32,
-        "synthetic": 20,
-        "share": 61.5,
+        "synthetic": 18,
+        "share": 64,
         "shows": 32,
         "market_listings": 3,
-        "own_records": 17,
+        "own_records": 15,
         "shows_by_venue": {
           "olympiastadion": 2,
           "waldbuehne": 0,
@@ -326,11 +326,11 @@
       {
         "month": "2025-11",
         "real_or_mixed": 30,
-        "synthetic": 21,
-        "share": 58.8,
+        "synthetic": 19,
+        "share": 61.2,
         "shows": 30,
-        "market_listings": 4,
-        "own_records": 17,
+        "market_listings": 3,
+        "own_records": 16,
         "shows_by_venue": {
           "olympiastadion": 3,
           "waldbuehne": 0,
@@ -341,11 +341,11 @@
       {
         "month": "2025-12",
         "real_or_mixed": 34,
-        "synthetic": 11,
-        "share": 75.6,
+        "synthetic": 9,
+        "share": 79.1,
         "shows": 34,
         "market_listings": 2,
-        "own_records": 9,
+        "own_records": 7,
         "shows_by_venue": {
           "olympiastadion": 2,
           "waldbuehne": 0,
@@ -356,11 +356,11 @@
       {
         "month": "2026-01",
         "real_or_mixed": 33,
-        "synthetic": 21,
-        "share": 61.1,
+        "synthetic": 17,
+        "share": 66,
         "shows": 33,
         "market_listings": 1,
-        "own_records": 20,
+        "own_records": 16,
         "shows_by_venue": {
           "olympiastadion": 1,
           "waldbuehne": 0,
@@ -371,10 +371,10 @@
       {
         "month": "2026-02",
         "real_or_mixed": 28,
-        "synthetic": 17,
-        "share": 62.2,
+        "synthetic": 16,
+        "share": 63.6,
         "shows": 28,
-        "market_listings": 2,
+        "market_listings": 1,
         "own_records": 15,
         "shows_by_venue": {
           "olympiastadion": 2,
@@ -389,8 +389,8 @@
         "synthetic": 7,
         "share": 82.5,
         "shows": 33,
-        "market_listings": 1,
-        "own_records": 6,
+        "market_listings": 2,
+        "own_records": 5,
         "shows_by_venue": {
           "olympiastadion": 2,
           "waldbuehne": 0,
@@ -401,11 +401,11 @@
       {
         "month": "2026-04",
         "real_or_mixed": 28,
-        "synthetic": 16,
-        "share": 63.6,
+        "synthetic": 18,
+        "share": 60.9,
         "shows": 28,
         "market_listings": 5,
-        "own_records": 11,
+        "own_records": 13,
         "shows_by_venue": {
           "olympiastadion": 2,
           "waldbuehne": 0,
@@ -416,11 +416,11 @@
       {
         "month": "2026-05",
         "real_or_mixed": 37,
-        "synthetic": 25,
-        "share": 59.7,
+        "synthetic": 23,
+        "share": 61.7,
         "shows": 37,
         "market_listings": 7,
-        "own_records": 18,
+        "own_records": 16,
         "shows_by_venue": {
           "olympiastadion": 4,
           "waldbuehne": 2,
@@ -446,11 +446,11 @@
       {
         "month": "2026-07",
         "real_or_mixed": 6,
-        "synthetic": 25,
-        "share": 19.4,
+        "synthetic": 29,
+        "share": 17.1,
         "shows": 6,
         "market_listings": 6,
-        "own_records": 19,
+        "own_records": 23,
         "shows_by_venue": {
           "olympiastadion": 4,
           "waldbuehne": 2,
@@ -461,11 +461,11 @@
       {
         "month": "2026-08",
         "real_or_mixed": 8,
-        "synthetic": 18,
-        "share": 30.8,
+        "synthetic": 21,
+        "share": 27.6,
         "shows": 8,
-        "market_listings": 3,
-        "own_records": 15,
+        "market_listings": 10,
+        "own_records": 11,
         "shows_by_venue": {
           "olympiastadion": 2,
           "waldbuehne": 6,
@@ -476,11 +476,11 @@
       {
         "month": "2026-09",
         "real_or_mixed": 29,
-        "synthetic": 14,
-        "share": 67.4,
+        "synthetic": 26,
+        "share": 52.7,
         "shows": 29,
-        "market_listings": 10,
-        "own_records": 4,
+        "market_listings": 21,
+        "own_records": 5,
         "shows_by_venue": {
           "olympiastadion": 1,
           "waldbuehne": 1,
@@ -491,11 +491,11 @@
       {
         "month": "2026-10",
         "real_or_mixed": 34,
-        "synthetic": 38,
-        "share": 47.2,
+        "synthetic": 42,
+        "share": 44.7,
         "shows": 34,
-        "market_listings": 17,
-        "own_records": 21,
+        "market_listings": 22,
+        "own_records": 20,
         "shows_by_venue": {
           "olympiastadion": 2,
           "waldbuehne": 0,
@@ -506,10 +506,10 @@
       {
         "month": "2026-11",
         "real_or_mixed": 28,
-        "synthetic": 57,
-        "share": 32.9,
+        "synthetic": 49,
+        "share": 36.4,
         "shows": 28,
-        "market_listings": 40,
+        "market_listings": 32,
         "own_records": 17,
         "shows_by_venue": {
           "olympiastadion": 3,
@@ -521,10 +521,10 @@
       {
         "month": "2026-12",
         "real_or_mixed": 40,
-        "synthetic": 64,
-        "share": 38.5,
+        "synthetic": 55,
+        "share": 42.1,
         "shows": 40,
-        "market_listings": 64,
+        "market_listings": 55,
         "own_records": 0,
         "shows_by_venue": {
           "olympiastadion": 1,
@@ -537,7 +537,7 @@
     "months_with_more_synthetic": [
       {
         "month": "2025-07",
-        "reason": "36 of the account's own records (her Hertha season seats are issued this month); the Volksoper is closed in July and August"
+        "reason": "38 of the account's own records (her Hertha season seats are issued this month); the Volksoper is closed in July and August"
       },
       {
         "month": "2025-08",
@@ -545,23 +545,23 @@
       },
       {
         "month": "2026-07",
-        "reason": "19 of the account's own records (her Hertha season seats are issued this month); 6 market listings for the shows still ahead at the clock; the Volksoper is closed in July and August"
+        "reason": "23 of the account's own records (her Hertha season seats are issued this month); 6 market listings for the shows still ahead at the clock; the Volksoper is closed in July and August"
       },
       {
         "month": "2026-08",
-        "reason": "15 of the account's own records; the Volksoper is closed in July and August"
+        "reason": "11 of the account's own records; 10 market listings for the shows still ahead at the clock; the Volksoper is closed in July and August"
       },
       {
         "month": "2026-10",
-        "reason": "21 of the account's own records; 17 market listings for the shows still ahead at the clock"
+        "reason": "20 of the account's own records; 22 market listings for the shows still ahead at the clock"
       },
       {
         "month": "2026-11",
-        "reason": "17 of the account's own records; 40 market listings for the shows still ahead at the clock"
+        "reason": "17 of the account's own records; 32 market listings for the shows still ahead at the clock"
       },
       {
         "month": "2026-12",
-        "reason": "64 market listings for the shows still ahead at the clock"
+        "reason": "55 market listings for the shows still ahead at the clock"
       }
     ]
   },
@@ -610,6 +610,23 @@
     "first": "2027-01-16T20:30:00+01:00",
     "last": "2027-09-11T19:00:00+02:00",
     "market_listings": 4
+  },
+  "show_times": {
+    "ends_at_window": {
+      "published": 356,
+      "same production": 114,
+      "genre median": 112,
+      "typical": 84
+    },
+    "ends_at_after_window": {
+      "published": 0,
+      "same production": 0,
+      "genre median": 0,
+      "typical": 37
+    },
+    "end_rule": "published: the endDate of the Volksoper's schedule page, from the most recent capture that gives one (named on the record in data/real/events.json); otherwise derived: same production (the running time of the nearest performance of the same production with a published end), genre median (the median published running time of the Volksoper genre), typical (a Hertha game 1 h 55, another match 2 h 30, an NFL game 3 h 30, a Waldbühne concert 2 h 30, a stadium concert 3 h). The Waldbühne's schema.org endDate gives a date only, and the stadium's pages give no end time.",
+    "announced_rule": "derived: the Volksoper's season programme in spring, the league's fixture list in early July, another sports event six weeks ahead, a concert seven months ahead, never later than the first archived page read that lists the show; a show already listed before the window opens is announced on its first morning, 1 January 2025.",
+    "announced_on_first_morning": 198
   },
   "shows_by_source": {
     "dfl": 33,
@@ -701,9 +718,9 @@
     }
   ],
   "totals": {
-    "global_distinct_dates": 614,
+    "global_distinct_dates": 612,
     "months_with_records": 24,
-    "counted": 1182,
+    "counted": 1188,
     "excluded": 0
   },
   "text": {
@@ -742,15 +759,15 @@
       },
       {
         "sentence": "transfer them to buyer market turnrow example by #date",
-        "notices": 20
-      },
-      {
-        "sentence": "they were delivered instantly",
-        "notices": 10
+        "notices": 25
       },
       {
         "sentence": "bought # tickets for hertha bsc v #",
         "notices": 6
+      },
+      {
+        "sentence": "they were delivered instantly",
+        "notices": 5
       },
       {
         "sentence": "bought # tickets for hertha bsc v spvgg greuther f rth block # row # seats # and # at $# each",

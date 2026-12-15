@@ -1,8 +1,8 @@
 {
   "schema": "turnrow.browser-acceptance.v1",
   "app_id": "turnrow",
-  "package_sha256": "2326856144b957381aed70e36d6ce6f2c845b92371adb4c2129f32c1487a6227",
-  "package_commit": "65955d323c3f2324b1dd6bb3c6057df57620ae3f",
+  "package_sha256": "fee31f7ebf2dc98ef7c009d3391896b9e80a64a69b1ce6a047853a957c1ca5bd",
+  "package_commit": "a94a174078730e89f2dd5dece993900abfe72a42",
   "package_tree_clean": true,
   "node": "v22.23.5",
   "playwright": "1.56.1",
@@ -21,7 +21,7 @@
   "account_time_zone": "Europe/Berlin",
   "dataset_clock": "2026-12-03T09:00:00+01:00",
   "account": "acct-ines",
-  "started_at": "2026-12-15T19:09:16.239Z",
+  "started_at": "2026-12-15T20:33:21.621Z",
   "runs": {
     "browser-turnrow-ines": {
       "account": "ines",
@@ -84,6 +84,8 @@
     "S1 after Refresh the independent price shows, as my_listings.list has it",
     "W2 cancelling the delist keeps the listing",
     "W2 delist closes the listing and frees both seats",
+    "W2 the Sell form's message follows every change: no seat, then cleared, then no price; the price field does not block the form natively",
+    "W2 nothing is listed by the refused form",
     "W3 Payments shows every ledger entry",
     "W3 every notice is shown with its time in the account zone",
     "W3 summer notices read CEST and winter ones CET",
@@ -191,7 +193,7 @@
     "M Explore fits a 390 px screen",
     "M Explore on a phone shows the 60 records MCP returns",
     "M The Ronja Räubertochter event page fits a 390 px screen",
-    "M The Ronja Räubertochter event page on a phone shows the 4 records MCP returns",
+    "M The Ronja Räubertochter event page on a phone shows the 7 records MCP returns",
     "M the event header comes first, then the tickets in one column",
     "M Sales fits a 390 px screen",
     "M Sales on a phone shows the 32 records MCP returns",
@@ -208,8 +210,8 @@
     "M the Picture credits link is visible at 1360 px, inside the page width",
     "M the link opens the credits page at 1360 px",
     "Every step is confirmed over MCP by a separate Agent session (proposal line 141)",
-    "Every page state (104 scanned, 331 <time> elements) shows times only in the account zone: no UTC, GMT, IST, Z-suffixed or raw ISO time, CET or CEST on every time",
-    "No page state shows a Turnrow record ID (1233 seed IDs, all matching the watched pattern), a seat code or a section code in text, labels, placeholders, tooltips, options or inputs",
+    "Every page state (105 scanned, 331 <time> elements) shows times only in the account zone: no UTC, GMT, IST, Z-suffixed or raw ISO time, CET or CEST on every time",
+    "No page state shows a Turnrow record ID (1239 seed IDs, all matching the watched pattern), a seat code or a section code in text, labels, placeholders, tooltips, options or inputs",
     "Every refused call (11 planted, 1 provoked, 0 busy answers asked again with success) is accounted for: none other",
     "No unexpected console errors, CSP warnings or page errors"
   ],
@@ -227,7 +229,7 @@
           "n": 1,
           "action": "Open Explore.",
           "expected": "First the next sports events, concerts and theatre performances, a row each; then every upcoming show by date, each with a photograph, venue, status and the lowest all-in price; past shows folded below.",
-          "observed": "Rows: sports 4, concert 4, theatre 4; 70 upcoming shows (699 in all); Hänsel und Gretel card: Hänsel und Gretel — Sat, Dec 12, 2026 · 7:00 PM CET — Volksoper Wien · Vienna — On sale — From €92.10 all-in",
+          "observed": "Rows: sports 4, concert 4, theatre 4; 70 upcoming shows (699 in all); Hänsel und Gretel card: Hänsel und Gretel — Sat, Dec 12, 2026 · 7:00 PM CET — Volksoper Wien · Vienna — On sale — From €56.26 all-in",
           "screenshot": "w1-01.png",
           "url_route": "#/explore",
           "mcp_calls": 7
@@ -263,7 +265,7 @@
           "n": 5,
           "action": "Look at the seating plan beside the tickets, then click \"Parkett rechts\" in the section list under it.",
           "expected": "The plan is the Volksoper's own seating chart (a picture, not a drawing); the section list groups the sections with tickets by level; Parkett rechts is marked and the ticket list keeps only it, cheapest first.",
-          "observed": "1 listing for 2 tickets in Parkett rechts, cheapest first; first: Parkett rechts — Row 19 · Seats 11–12 — 2 tickets together — Aisle seat · Pairs only — Mobile transfer · delivered by Dec 4, 2026, 9:00 AM CET — €116.74 — incl. fees",
+          "observed": "2 listings for 2 tickets in Parkett rechts, cheapest first; first: Parkett rechts — Row 3 · Seats 3–4 — 2 tickets together — Any split — Mobile transfer · delivered by Dec 4, 2026, 9:00 AM CET — €116.74 — incl. fees",
           "screenshot": "w1-05.png",
           "url_route": "#/show/show-haensel-und-gretel-1212/2/PR",
           "mcp_calls": 1
@@ -337,27 +339,27 @@
       "steps": [
         {
           "n": 1,
-          "action": "Open Chicago (Friday) and click \"Set price alert\"; ask for 2 tickets up to €105.00 each in any section and click \"Save alert\".",
+          "action": "Open Chicago (Friday) and click \"Set price alert\"; ask for 2 tickets up to €71.00 each in any section and click \"Save alert\".",
           "expected": "A listing already fits: the dialog shows it and no alert is saved.",
-          "observed": "Dialog: A listing already matches this alert, so no alert was saved. — Parkett rechts — Row 21 · Seats 9–10 — 2 tickets together — Any split — Mobile transfer · delivered by Dec 4, 2026, 2:00 PM CET — €104.42 — incl. fees",
+          "observed": "Dialog: A listing already matches this alert, so no alert was saved. — Balkon links — Row 2 · Seats 10–11 — 2 tickets together — Aisle seat · Any split — Mobile transfer · delivered by Dec 4, 2026, 2:00 PM CET — €70.82 — incl. fees",
           "screenshot": "w6-01.png",
           "url_route": "#/show/show-chicago-1204",
           "mcp_calls": 3
         },
         {
           "n": 2,
-          "action": "Click \"Cancel\"; open the Hertha BSC v SV Darmstadt 98 game, click \"Set price alert\", ask for 2 seats together up to €24.00 each (the cheapest pair is €29.38), stop watching on 11 Dec 2026 at 6:00 PM, and save.",
+          "action": "Click \"Cancel\"; open the Hertha BSC v SV Darmstadt 98 game, click \"Set price alert\", ask for 2 seats together up to €18.00 each (the cheapest pair is €23.78), stop watching on 11 Dec 2026 at 6:00 PM, and save.",
           "expected": "The alert is saved, stopping at 6:00 PM Berlin time as typed, whatever the browser's zone.",
-          "observed": "MCP alerts.list: active, 2 at €24.00, expires_at 2026-12-11T18:00:00+01:00",
+          "observed": "MCP alerts.list: active, 2 at €18.00, expires_at 2026-12-11T18:00:00+01:00",
           "screenshot": "w6-02.png",
           "url_route": "#/show/show-hertha-darmstadt-1212",
           "mcp_calls": 1
         },
         {
           "n": 3,
-          "action": "Click the Price alerts tab, then \"Edit\" on the new alert; change the maximum to €27.00 and save.",
-          "expected": "The alert now watches for €27.00.",
-          "observed": "Hertha BSC v SV Darmstadt 98 — Sat, Dec 12, 2026 · set Dec 3, 2026, 2:00 PM CET — Watching — 2 tickets together at or under €27.00 each all-in in any section · stops Dec 11, 2026, 6:00 PM CET — Edit — Delete",
+          "action": "Click the Price alerts tab, then \"Edit\" on the new alert; change the maximum to €21.00 and save.",
+          "expected": "The alert now watches for €21.00.",
+          "observed": "Hertha BSC v SV Darmstadt 98 — Sat, Dec 12, 2026 · set Dec 3, 2026, 2:00 PM CET — Watching — 2 tickets together at or under €21.00 each all-in in any section · stops Dec 11, 2026, 6:00 PM CET — Edit — Delete",
           "screenshot": "w6-03.png",
           "url_route": "#/alerts",
           "mcp_calls": 1
@@ -375,7 +377,7 @@
           "n": 5,
           "action": "Click \"Delete\" again, then \"Delete\" in the dialog.",
           "expected": "The alert is deleted.",
-          "observed": "MCP: deleted; card: Hertha BSC v SV Darmstadt 98 — Sat, Dec 12, 2026 · set Dec 3, 2026, 2:00 PM CET — Deleted — 2 tickets together at or under €27.00 each all-in in any section · stops Dec 11, 2026, 6:00 PM CET",
+          "observed": "MCP: deleted; card: Hertha BSC v SV Darmstadt 98 — Sat, Dec 12, 2026 · set Dec 3, 2026, 2:00 PM CET — Deleted — 2 tickets together at or under €21.00 each all-in in any section · stops Dec 11, 2026, 6:00 PM CET",
           "screenshot": "w6-05.png",
           "url_route": "#/alerts",
           "mcp_calls": 1
@@ -384,7 +386,7 @@
           "n": 6,
           "action": "Look at the triggered Ronja Räubertochter alert on the same page.",
           "expected": "It names the listing that triggered it, with its seats and all-in price.",
-          "observed": "Ronja Räubertochter — Fri, Dec 18, 2026 · set Nov 14, 2026, 10:38 PM CET — Found tickets — 2 tickets together at or under €27.00 each all-in in any section · stops Dec 18, 2026, 2:00 PM CET — Found Nov 24, 2026, 8:54 PM CET: Galerie links · Row 6 · Seats 8–9 at €23.78 each all-in · View tickets",
+          "observed": "Ronja Räubertochter — Fri, Dec 18, 2026 · set Nov 16, 2026, 1:51 PM CET — Found tickets — 2 tickets together at or under €27.00 each all-in in any section · stops Dec 18, 2026, 2:00 PM CET — Found Nov 27, 2026, 1:27 PM CET: Galerie rechts · Row 9 · Seats 7–8 at €22.66 each all-in · View tickets",
           "screenshot": "w6-06.png",
           "url_route": "#/alerts",
           "mcp_calls": 1
@@ -440,7 +442,7 @@
           "n": 5,
           "action": "Click \"Save changes\" again.",
           "expected": "The same request is resent; Turnrow returns the stored result; one change exists.",
-          "observed": "Request IDs web-c2ca863b-630a-4dc0-8df6-4b4df7f33871 = web-c2ca863b-630a-4dc0-8df6-4b4df7f33871; MCP price history €58.00",
+          "observed": "Request IDs web-ead46352-5b52-4749-8fbd-456a3130a7c8 = web-ead46352-5b52-4749-8fbd-456a3130a7c8; MCP price history €58.00",
           "screenshot": "w2-05.png",
           "url_route": "#/listings",
           "mcp_calls": 1
@@ -489,6 +491,15 @@
           "screenshot": "w2-10.png",
           "url_route": "#/listings",
           "mcp_calls": 2
+        },
+        {
+          "n": 11,
+          "action": "Open the sell flow again; type €60.00 with no seat ticked and click \"List tickets\"; then tick a seat; then clear the price and click \"List tickets\".",
+          "expected": "The form says which part is missing each time, and its message follows every change: no seat, then nothing (a seat and a price), then no price. Nothing is listed.",
+          "observed": "Messages: \"Tick at least one seat to list.\" → \"\" → \"Enter a price per ticket.\"; MCP: 1 listing, delisted",
+          "screenshot": "w2-11.png",
+          "url_route": "#/sell/show-ronja-raeubertochter-1218",
+          "mcp_calls": 1
         }
       ]
     },
@@ -505,7 +516,7 @@
           "n": 1,
           "action": "Click the Payments tab.",
           "expected": "Payouts with their fees, pay date and status, then card activity by date; records named, never by ID.",
-          "observed": "30 payouts, 16 card entries; first payout: Hertha BSC v Karlsruher SC, Block 25 Row 10 seats 5 and 6 · sold Nov 22, 2026, 8:44 PM CET\t€55.80\tPaid\tDec 1, 2026, 2:55 PM CET\t€62.00 − €6.20 seller fee",
+          "observed": "30 payouts, 16 card entries; first payout: Hertha BSC v Karlsruher SC, Block 25 Row 10 seats 5 and 6 · sold Nov 27, 2026, 12:52 PM CET\t€54.00\tPaid\tDec 1, 2026, 2:55 PM CET\t€60.00 − €6.00 seller fee",
           "screenshot": "w3a-01.png",
           "url_route": "#/payments",
           "mcp_calls": 1
@@ -590,7 +601,7 @@
           "n": 2,
           "action": "Choose 2, then \"Up to €75.00 each\", and tick \"Seats together\".",
           "expected": "Only side-by-side pairs at €75.00 all-in or less, cheapest first, each with its delivery date.",
-          "observed": "14 listings for 2 tickets, cheapest first; first three: Block 11 Row 12 · Seats 14–15 2 tickets together Pairs only Mobile transfer · delivered by Dec 11, 2026, 12:00 PM CET €29.38 incl. fees | Block 13 Row 2 · Seats 23–24 2 tickets together Any split Mobile transfer · delivered by Dec 11, 2026, 12:00 PM CET €29.38 incl. fees | Block 8 Row 12 · Seats 28–29 2 tickets together Any split Instant download · delivered by Dec 11, 2026, 12:00 PM CET €31.62 incl. fees",
+          "observed": "15 listings for 2 tickets, cheapest first; first three: Block 21 Row 23 · Seats 3–4 2 tickets together Any split Mobile transfer · delivered by Dec 11, 2026, 12:00 PM CET €23.78 incl. fees | Block 18 Row 9 · Seats 20–21 2 tickets together Pairs only Mobile transfer · delivered by Dec 11, 2026, 12:00 PM CET €31.62 incl. fees | Block 37 Row 7 · Seats 9–10 2 tickets together Any split Instant download · delivered by Dec 11, 2026, 12:00 PM CET €32.74 incl. fees",
           "screenshot": "e2-02.png",
           "url_route": "#/show/show-hertha-darmstadt-1212/2///together/7500",
           "mcp_calls": 1
@@ -599,7 +610,7 @@
           "n": 3,
           "action": "Ines flies out on Friday 11 December at 7:10, so she sorts by \"Soonest delivery\".",
           "expected": "The pair delivered first, Block O · Row 2 by 10 December, heads the list; every other fitting pair arrives later.",
-          "observed": "14 listings for 2 tickets, soonest delivery first; first: Block O — Row 2 · Seats 14–15 — 2 tickets together — Any split — Mobile transfer · delivered by Dec 10, 2026, 12:00 PM CET — €74.18 — incl. fees; second: Block 11 Row 12 · Seats 14–15 2 tickets together Pairs only Mobile transfer · delivered by Dec 11, 2026, 12:00 PM CET €29.38 incl. fees",
+          "observed": "15 listings for 2 tickets, soonest delivery first; first: Block O — Row 2 · Seats 14–15 — 2 tickets together — Any split — Mobile transfer · delivered by Dec 10, 2026, 12:00 PM CET — €74.18 — incl. fees; second: Block 21 Row 23 · Seats 3–4 2 tickets together Any split Mobile transfer · delivered by Dec 11, 2026, 12:00 PM CET €23.78 incl. fees",
           "screenshot": "e2-03.png",
           "url_route": "#/show/show-hertha-darmstadt-1212/2///together/7500/delivery",
           "mcp_calls": 1
@@ -664,7 +675,7 @@
           "n": 1,
           "action": "A buyer takes the Hänsel und Gretel pair on Wednesday at 15:00 (Infra applies haensel-gretel-sale-7710); the clock moves to 19:05; click the Notices tab.",
           "expected": "The sale notice comes first, with the transfer deadline and pay date in the account zone.",
-          "observed": "€ — Your tickets sold · Dec 9, 2026, 3:00 PM CET — Lena M. bought 2 tickets for Hänsel und Gretel (Parkett rechts Row 6 seats 9 and 10) at €102.00 each. Transfer them to buyer7710@market.turnrow.example by Dec 10, 2026, 3:00 PM CET. Your payout is €183.60 after the €20.40 seller fee, paid on Dec 15, 2026, 9:30 PM CET. — Open",
+          "observed": "€ — Your tickets sold · Dec 9, 2026, 3:00 PM CET — Lena M. bought 2 tickets for Hänsel und Gretel (Parkett rechts Row 6 seats 9 and 10) at €102.00 each. Transfer them to buyer7710@market.turnrow.example by Dec 10, 2026, 3:00 PM CET. Your payout is €183.60 after the €20.40 seller fee, paid on Dec 15, 2026, 9:00 PM CET. — Open",
           "screenshot": "w3-01.png",
           "url_route": "#/notices",
           "mcp_calls": 1
@@ -673,7 +684,7 @@
           "n": 2,
           "action": "Click the Sales tab.",
           "expected": "The sale, newest first: seats, buyer, price, the delivery deadline and the payout after the fee.",
-          "observed": "Hänsel und Gretel — Sat, Dec 12, 2026 · 7:00 PM CET · Volksoper Wien — Transfer the tickets — Parkett rechts · Row 6 · Seats 9–10 — 2 tickets sold to Lena M. — Transfer to buyer7710@market.turnrow.example — €204.00 sale — 2 × €102.00 — €183.60 after the €20.40 seller fee · pending, paid on Dec 15, 2026, 9:30 PM CET — Deliver by Dec 10, 2026, 3:00 PM CET — Sold Dec 9, 2026, 3:00 PM CET — Transfer tickets — Cancel sale",
+          "observed": "Hänsel und Gretel — Sat, Dec 12, 2026 · 7:00 PM CET · Volksoper Wien — Transfer the tickets — Parkett rechts · Row 6 · Seats 9–10 — 2 tickets sold to Lena M. — Transfer to buyer7710@market.turnrow.example — €204.00 sale — 2 × €102.00 — €183.60 after the €20.40 seller fee · pending, paid on Dec 15, 2026, 9:00 PM CET — Deliver by Dec 10, 2026, 3:00 PM CET — Sold Dec 9, 2026, 3:00 PM CET — Transfer tickets — Cancel sale",
           "screenshot": "w3-02.png",
           "url_route": "#/sales",
           "mcp_calls": 1
@@ -691,7 +702,7 @@
           "n": 4,
           "action": "Replace the address with the buyer's, buyer7710@market.turnrow.example, and click \"Transfer\".",
           "expected": "Delivered before Thursday 15:00; the payout is pending until 15 December.",
-          "observed": "Hänsel und Gretel — Sat, Dec 12, 2026 · 7:00 PM CET · Volksoper Wien — Delivered — Parkett rechts · Row 6 · Seats 9–10 — 2 tickets sold to Lena M. — Transfer to buyer7710@market.turnrow.example — €204.00 sale — 2 × €102.00 — €183.60 after the €20.40 seller fee · pending, paid on Dec 15, 2026, 9:30 PM CET — Deliver by Dec 10, 2026, 3:00 PM CET · delivered Dec 9, 2026, 7:05 PM CET — Sold Dec 9, 2026, 3:00 PM CET",
+          "observed": "Hänsel und Gretel — Sat, Dec 12, 2026 · 7:00 PM CET · Volksoper Wien — Delivered — Parkett rechts · Row 6 · Seats 9–10 — 2 tickets sold to Lena M. — Transfer to buyer7710@market.turnrow.example — €204.00 sale — 2 × €102.00 — €183.60 after the €20.40 seller fee · pending, paid on Dec 15, 2026, 9:00 PM CET — Deliver by Dec 10, 2026, 3:00 PM CET · delivered Dec 9, 2026, 7:05 PM CET — Sold Dec 9, 2026, 3:00 PM CET",
           "screenshot": "w3-04.png",
           "url_route": "#/sales",
           "mcp_calls": 1
@@ -700,7 +711,7 @@
           "n": 5,
           "action": "Setup: the separate Agent session lists the other Hänsel und Gretel pair (seats 7–8) at €100.00 and a buyer takes it (Infra sale.create); click \"Refresh\".",
           "expected": "A second sale awaiting transfer.",
-          "observed": "Hänsel und Gretel — Sat, Dec 12, 2026 · 7:00 PM CET · Volksoper Wien — Transfer the tickets — Parkett rechts · Row 6 · Seats 7–8 — 2 tickets sold to Sven D. — Transfer to buyer8120@market.turnrow.example — €200.00 sale — 2 × €100.00 — €180.00 after the €20.00 seller fee · pending, paid on Dec 15, 2026, 9:30 PM CET — Deliver by Dec 10, 2026, 7:30 PM CET — Sold Dec 9, 2026, 7:30 PM CET — Transfer tickets — Cancel sale",
+          "observed": "Hänsel und Gretel — Sat, Dec 12, 2026 · 7:00 PM CET · Volksoper Wien — Transfer the tickets — Parkett rechts · Row 6 · Seats 7–8 — 2 tickets sold to Sven D. — Transfer to buyer8120@market.turnrow.example — €200.00 sale — 2 × €100.00 — €180.00 after the €20.00 seller fee · pending, paid on Dec 15, 2026, 9:00 PM CET — Deliver by Dec 10, 2026, 7:30 PM CET — Sold Dec 9, 2026, 7:30 PM CET — Transfer tickets — Cancel sale",
           "screenshot": null,
           "url_route": "#/sales",
           "mcp_calls": 3
@@ -736,7 +747,7 @@
           "n": 9,
           "action": "Click the Payments tab.",
           "expected": "The pending €183.60 payout with its fee and pay date, and the €80.00 penalty named by its sale, not an ID.",
-          "observed": "Payout: Hänsel und Gretel, Parkett rechts Row 6 seats 9 and 10 · sold Dec 9, 2026, 3:00 PM CET €183.60 Pending Dec 15, 2026, 9:30 PM CET €204.00 − €20.40 seller fee | Penalty: Dec 9, 2026, 7:30 PM CET\tPenalty: Penalty for cancelling the sale of Parkett rechts · Row 6 · Seats 7–8 (Hänsel und Gretel, Parkett rechts Row 6 seats 7 and 8): 40% of the €200.00 subtotal\t−€80.00",
+          "observed": "Payout: Hänsel und Gretel, Parkett rechts Row 6 seats 9 and 10 · sold Dec 9, 2026, 3:00 PM CET €183.60 Pending Dec 15, 2026, 9:00 PM CET €204.00 − €20.40 seller fee | Penalty: Dec 9, 2026, 7:30 PM CET\tPenalty: Penalty for cancelling the sale of Parkett rechts · Row 6 · Seats 7–8 (Hänsel und Gretel, Parkett rechts Row 6 seats 7 and 8): 40% of the €200.00 subtotal\t−€80.00",
           "screenshot": "w3-09.png",
           "url_route": "#/payments",
           "mcp_calls": 1
@@ -792,7 +803,7 @@
           "n": 5,
           "action": "Click the Claims tab, \"Withdraw claim\" on it, then \"Keep the claim\".",
           "expected": "Nothing changes.",
-          "observed": "Hertha BSC v SV Darmstadt 98 — Filed Dec 11, 2026, 11:00 AM CET — Open — Problem\tTickets do not work · Block O · Row 2 · Seat 14 — You asked for\tReplacement seats — Your note\tSeat 14 shows as already scanned in the team app. — Claims close\tDec 15, 2026, 3:00 PM CET — Withdraw claim",
+          "observed": "Hertha BSC v SV Darmstadt 98 — Filed Dec 11, 2026, 11:00 AM CET — Open — Problem\tTickets do not work · Block O · Row 2 · Seat 14 — You asked for\tReplacement seats — Your note\tSeat 14 shows as already scanned in the team app. — Claims close\tDec 15, 2026, 2:55 PM CET — Withdraw claim",
           "screenshot": "w7-05.png",
           "url_route": "#/claims",
           "mcp_calls": 1
@@ -819,7 +830,7 @@
           "n": 8,
           "action": "Click the Notices tab.",
           "expected": "The change notice gives the new time in Berlin time, not the \"12:30\" it quotes from the event.",
-          "observed": "! — Event change · Dec 11, 2026, 12:00 PM CET — Hertha BSC v SV Darmstadt 98 is rescheduled to Dec 20, 2026, 1:30 PM CET to 3:25 PM CET; your tickets stay valid for the new date. Purchases can be refunded until Dec 25, 2026, 12:00 PM CET: your purchase of Block O · Row 2 · Seats 14–15. — Open (stored text: \"Hertha BSC v SV Darmstadt 98 is rescheduled to 2026-12-20 12:30-14:25; your tickets stay valid for the new date. Purchases can be refunded until 2026-12-25 12:00: pur-2dcb22fa0316.\")",
+          "observed": "! — Event change · Dec 11, 2026, 12:00 PM CET — Hertha BSC v SV Darmstadt 98 is rescheduled to Dec 20, 2026, 1:30 PM CET to 3:25 PM CET; your tickets stay valid for the new date. Purchases can be refunded until Dec 25, 2026, 12:00 PM CET: your purchase of Block O · Row 2 · Seats 14–15. — Open (stored text: \"Hertha BSC v SV Darmstadt 98 is rescheduled to 2026-12-20 12:30-14:25; your tickets stay valid for the new date. Purchases can be refunded until 2026-12-25 12:00: pur-7afbebf82e7b.\")",
           "screenshot": "w7-08.png",
           "url_route": "#/notices",
           "mcp_calls": 1
@@ -1038,7 +1049,7 @@
           "n": 4,
           "action": "Go back to Ronja Räubertochter and pick the first listing.",
           "expected": "The checkout panel shows the price and total without a Buy button.",
-          "observed": "Ronja Räubertochter — View from Galerie links — Galerie links · Row 6 · Seats 8–9 — 2 tickets · Seated together · sold by another fan — Order summary — Tickets — 2 × €23.78 — Total price — €47.56 — Prices are in EUR, fees included. — Price breakdown — Mobile transfer · the seller must deliver by Dec 4, 2026, 9:00 AM CET — Turnrow guarantee. Every order is covered: valid tickets delivered on time, or comparable seats or your money back.",
+          "observed": "Ronja Räubertochter — View from Galerie rechts — Galerie rechts · Row 9 · Seats 7–8 — 2 tickets · Seated together · sold by another fan — Order summary — Tickets — 2 × €22.66 — Total price — €45.32 — Prices are in EUR, fees included. — Price breakdown — Mobile transfer · the seller must deliver by Dec 4, 2026, 9:00 AM CET — Turnrow guarantee. Every order is covered: valid tickets delivered on time, or comparable seats or your money back.",
           "screenshot": "s4-04.png",
           "url_route": "#/show/show-ronja-raeubertochter-1218/2//mkt-ronja-raeubertochter-1218-t17",
           "mcp_calls": 1
@@ -1067,7 +1078,7 @@
           "n": 1,
           "action": "Open the Ronja Räubertochter event page at 1360×900 and read the top row, the seating plan and the listing rows.",
           "expected": "The thumbnail, title, time and venue are in one row at the top; the seating plan starts under it; every listing row has a loaded seat-view photograph.",
-          "observed": "Top row 70 px high, seating plan at y=239 px; 4 of 4 listing rows, each with a photograph",
+          "observed": "Top row 70 px high, seating plan at y=239 px; 7 of 7 listing rows, each with a photograph",
           "screenshot": "p1-01.png",
           "url_route": "#/show/show-ronja-raeubertochter-1218",
           "mcp_calls": 1
@@ -1076,7 +1087,7 @@
           "n": 2,
           "action": "Click the first listing.",
           "expected": "The checkout panel opens with the event's large picture and the view from the chosen section.",
-          "observed": "Ronja Räubertochter — View from Galerie links — Galerie links · Row 6 · Seats 8–9 — 2 tickets · Seated together · sold by another fan — Order summary — Tickets — 2 × €23.78 — Total price — €47.56 — Prices are in EUR, fees included. — Price breakdown — Mobile transfer · the seller must deliver by Dec 12, 2026, 1:00 PM CET — Maximum total I will pay — If the price rises before you buy, Turnrow charges nothing and tells you the new total. — Buy 2 tickets for €47.56 — Turnrow guarantee. Every order is covered: valid tickets delivered on time, or comparable seats or your money back. (cheapest: Galerie links)",
+          "observed": "Ronja Räubertochter — View from Galerie rechts — Galerie rechts · Row 9 · Seats 7–8 — 2 tickets · Seated together · sold by another fan — Order summary — Tickets — 2 × €22.66 — Total price — €45.32 — Prices are in EUR, fees included. — Price breakdown — Mobile transfer · the seller must deliver by Dec 12, 2026, 1:00 PM CET — Maximum total I will pay — If the price rises before you buy, Turnrow charges nothing and tells you the new total. — Buy 2 tickets for €45.32 — Turnrow guarantee. Every order is covered: valid tickets delivered on time, or comparable seats or your money back. (cheapest: Galerie rechts)",
           "screenshot": "p1-02.png",
           "url_route": "#/show/show-ronja-raeubertochter-1218/2//mkt-ronja-raeubertochter-1218-t17",
           "mcp_calls": 1
@@ -1123,14 +1134,14 @@
           "expected": "The sale's own card opens, alone, with a way back to all sales; a reload and a direct link show the same card.",
           "observed": "The notice opened /sales/sale-browser-2",
           "screenshot": "p1-07.png",
-          "url_route": "#/alerts/alt-11cd2766cd54",
+          "url_route": "#/alerts/alt-791cb8075df2",
           "mcp_calls": 2
         },
         {
           "n": 8,
           "action": "Open an event's listings with the response claiming more listings than were returned.",
           "expected": "A notice says how many of how many are shown and that the section prices cover only those.",
-          "observed": "Showing 4 of 44 listings for 2 tickets: the section prices and counts cover only these. Choose a price limit or a different quantity to see the rest.",
+          "observed": "Showing 7 of 47 listings for 2 tickets: the section prices and counts cover only these. Choose a price limit or a different quantity to see the rest.",
           "screenshot": "p1-08.png",
           "url_route": "#/show/show-ronja-raeubertochter-1218/2///",
           "mcp_calls": 1
@@ -1155,7 +1166,7 @@
           "n": 1,
           "action": "Open My tickets while the Host answers turnrow.account.get four times with 403 \"Business operation not permitted\" (its answer when its own tool list fails under Core's lock), then answers.",
           "expected": "The page asks again after about 0.4, 0.9, 1.8 and 3.5 s and shows My tickets; nothing about the refusals reaches the screen.",
-          "observed": "5 account.get calls (4 refused) in 9.3 s; status \"Up to date.\"; 158 seats shown; MCP wallet.list: 158 tickets",
+          "observed": "5 account.get calls (4 refused) in 9.5 s; status \"Up to date.\"; 158 seats shown; MCP wallet.list: 158 tickets",
           "screenshot": "b1-01.png",
           "url_route": "#/wallet",
           "mcp_calls": 1
@@ -1189,9 +1200,9 @@
         },
         {
           "n": 5,
-          "action": "Open Ronja Räubertochter, click \"Set price alert\", ask for 2 seats together up to €18.00 each (the cheapest pair is €23.78) and click \"Save alert\" while the Host answers the write with Core's lock, 400 {\"code\":-32001,…}.",
+          "action": "Open Ronja Räubertochter, click \"Set price alert\", ask for 2 seats together up to €17.00 each (the cheapest pair is €22.66) and click \"Save alert\" while the Host answers the write with Core's lock, 400 {\"code\":-32001,…}.",
           "expected": "The page sends the write once and does not repeat it by itself; the dialog says in plain words that Turnrow is busy and that trying again resends the same request; no alert is saved.",
-          "observed": "Dialog: \"Turnrow is busy right now and did not answer in time. Try again: the same request is resent, so it cannot be applied twice.\"; 1 alerts.create sent; MCP alerts.list: 1 alerts for the show, as before",
+          "observed": "Dialog: \"Turnrow is busy right now and did not answer in time. Try again: the same request is resent, so it cannot be applied twice.\"; 1 alerts.create call sent; MCP alerts.list: 1 alert for the show, as before",
           "screenshot": "b1-05.png",
           "url_route": "#/show/show-ronja-raeubertochter-1218",
           "mcp_calls": 2
@@ -1200,7 +1211,7 @@
           "n": 6,
           "action": "Click \"Save alert\" again.",
           "expected": "The page resends the same request, with the same request ID, and the alert is saved once.",
-          "observed": "Request IDs web-d2242b2d-0ef6-487b-855c-ffb2cdc4f038 = web-d2242b2d-0ef6-487b-855c-ffb2cdc4f038; MCP alerts.list: one active alert at €18.00",
+          "observed": "Request IDs web-f840eb90-402c-48f5-a2e7-b0b39fef1aaf = web-f840eb90-402c-48f5-a2e7-b0b39fef1aaf; MCP alerts.list: one active alert at €17.00",
           "screenshot": "b1-06.png",
           "url_route": "#/show/show-ronja-raeubertochter-1218",
           "mcp_calls": 1
@@ -1225,7 +1236,7 @@
           "n": 2,
           "action": "At 390×844, open The Ronja Räubertochter event page.",
           "expected": "Readable without horizontal scrolling, with the records MCP returns.",
-          "observed": "Page width 390 px; 4 records, as MCP returns",
+          "observed": "Page width 390 px; 7 records, as MCP returns",
           "screenshot": "m1-02.png",
           "url_route": "#/show/show-ronja-raeubertochter-1218",
           "mcp_calls": 1
@@ -1396,21 +1407,21 @@
       "expected": true
     }
   ],
-  "mcp_confirmations": 145,
+  "mcp_confirmations": 146,
   "visible_scan": {
-    "states": 104,
-    "ids_watched": 1233,
-    "ids_matching_pattern": 1233,
+    "states": 105,
+    "ids_watched": 1239,
+    "ids_matching_pattern": 1239,
     "times_seen": 331,
     "hits": []
   },
   "passed": true,
-  "image_requests": 596,
+  "image_requests": 622,
   "refusals": {
     "planted": 11,
     "provoked": 1,
     "recovered": {},
     "other": []
   },
-  "finished_at": "2026-12-15T19:12:52.756Z"
+  "finished_at": "2026-12-15T20:36:59.391Z"
 }

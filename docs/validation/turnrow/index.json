@@ -359,9 +359,13 @@
     {
       "package": "65955d3",
       "note": "2026-12-15: the page rides out a busy Host (reads and the tool list asked again with backoff and jitter, a write sent once with its request ID, a calm busy page with Try again); browser steps that plant the Host's busy answers and a refusal classifier; TURNROW_RAW and PICTURE_CACHE required; the own-records count explained; no new StubHub capture, by decision (see revision_2026_12_15)"
+    },
+    {
+      "package": "a94a174",
+      "note": "2026-12-15: the fixes of a pre-push audit: the Olympiastadion's sections transcribed from its chart (no Block 27, with a business test); the Volksoper's published end times and stated rules for the rest; announcement times no later than the first capture that lists a show; the Sell form's message follows every change; a concert photograph of Die Toten Hosen; README wording; the two event layout pairs measured again (see revision_2026_12_15_audit)"
     }
   ],
-  "superseded_note": "app_package_commit, app_package_sha256, app_package_git_tree, app_package_bytes, package_hash_agrees_in, tested_node and checks describe the first submission (package 851a60d) and are historical, as are revision_2026_12_06, revision_2026_12_14 (package 48dd9cd) and the reports listed in historical_reports. The current package is revision_2026_12_15 (package 65955d3). The files mcp-walkthrough.node22.json, dataset-demo.node22.json, coverage.json, evidence/report.json, evidence/README.md, the evidence screenshots, browser-acceptance.revision.node22.json and public-runtime.revision.node22.json now hold the runs on 65955d3, and evidence/load-check.json is new; their versions for 48dd9cd are in git history (commit 3860171), and earlier ones at f5a16a8.",
+  "superseded_note": "app_package_commit, app_package_sha256, app_package_git_tree, app_package_bytes, package_hash_agrees_in, tested_node and checks describe the first submission (package 851a60d) and are historical, as are revision_2026_12_06, revision_2026_12_14 (package 48dd9cd), revision_2026_12_15 (package 65955d3) and the reports listed in historical_reports. The current package is revision_2026_12_15_audit (package a94a174). The files mcp-walkthrough.node22.json, dataset-demo.node22.json, coverage.json, evidence/report.json, evidence/README.md, evidence/load-check.json, the evidence screenshots, browser-acceptance.revision.node22.json and public-runtime.revision.node22.json now hold the runs on a94a174; their versions for 65955d3 are in git history (commit bead2c5), for 48dd9cd at 3860171, and earlier ones at f5a16a8.",
   "revision_2026_12_06": {
     "recorded_at": "2026-12-06",
     "review": "PR #254 review of commit c13d793246666a62b61f8744199df13e549bf253",
@@ -481,9 +485,9 @@
     }
   },
   "current_package": {
-    "commit": "65955d323c3f2324b1dd6bb3c6057df57620ae3f",
-    "sha256": "2326856144b957381aed70e36d6ce6f2c845b92371adb4c2129f32c1487a6227",
-    "see": "revision_2026_12_15"
+    "commit": "a94a174078730e89f2dd5dece993900abfe72a42",
+    "sha256": "fee31f7ebf2dc98ef7c009d3391896b9e80a64a69b1ce6a047853a957c1ca5bd",
+    "see": "revision_2026_12_15_audit"
   },
   "historical_reports": {
     "first_submission (851a60d)": [
@@ -933,6 +937,199 @@
       }
     },
     "playwright_note": "The browser test and the load check drove Google Chrome 159.0.8154.59 with Playwright 1.56.1, the repository's pinned version (recorded in each report).",
+    "not_rerun": [
+      "Node 18",
+      "repository suite (npm test at the root)",
+      "CI job command and the independent base validator",
+      "local merge with current main",
+      "browser run in Playwright's own Chromium",
+      "env-real-data check_real_data.py (needs evidence/data/real-data.json and labels, not shipped)"
+    ],
+    "superseded_by": "revision_2026_12_15_audit: its package, runs and reports replace these; the busy-Host handling is unchanged"
+  },
+  "revision_2026_12_15_audit": {
+    "recorded_at": "2026-12-15",
+    "audit": "pre-push audit of bead2c5 (package 65955d3), 2026-12-15: two must-fix points (Block 27 is not on the Olympiastadion chart; the README said no source publishes end times) and smaller points",
+    "answers": {
+      "block_27": "dropped: the chart's labels are transcribed in dev/real-sources.cjs (CHART_LABELS: lower ring A-T without I, 19 blocks; upper ring 1-41 without 27, 40 blocks); a business test checks every section of every seed, fixture, task data and picture index against them",
+      "end_times": "the Volksoper's published endDate for 356 of 582 performances (each record names the capture that gives it); other ends derived by stated rules in dev/dataset/times.cjs (coverage show_times)",
+      "announcements": "never later than the earliest capture read that lists the show (facts.first_listed); a show listed before the window opens is announced on its first morning (rule stated in the README)",
+      "sell_form": "the message follows every change; the price field carries aria-required, so the form's own \"Enter a price per ticket.\" can show (browser step w2-11)",
+      "readme": "sellers as the page and tools show them; stadium source URLs; the cached 2024-25 season page cut at 1 MiB; the busy-Host summary; the opening lines",
+      "picture": "Die Toten Hosen: the retouched award photograph replaced by a concert photograph (Sziget Festival 2009, CC BY 2.0, opethpainter); 6 more files refused (30 in all)",
+      "not_changed": [
+        "a Volksoper house photograph without a VRTS ticket on Commons",
+        "the env-real-data skill's real-data.json, labels and side-by-side pictures (not shipped)"
+      ]
+    },
+    "end_times_window": {
+      "published": 356,
+      "same production": 114,
+      "genre median": 112,
+      "typical": 84
+    },
+    "end_times_after_window": {
+      "published": 0,
+      "same production": 0,
+      "genre median": 0,
+      "typical": 37
+    },
+    "example_1_end": "Hänsel und Gretel 2026-12-12 19:00-21:00 (published); payout due 2026-12-15T21:00:00+01:00",
+    "example_2_answer": "lst-bsc-o2, Block O Row 2 seats 14-15, total €148.36 (unchanged)",
+    "app_package_commit": "a94a174078730e89f2dd5dece993900abfe72a42",
+    "app_package_sha256": "fee31f7ebf2dc98ef7c009d3391896b9e80a64a69b1ce6a047853a957c1ca5bd",
+    "app_package_git_tree": "4c893cfabb5b728ebd7bb04b22bc510a5d53c289",
+    "app_package_files": 188,
+    "app_package_bytes": 10682466,
+    "package_hash_agrees_in": [
+      "public-runtime.revision.node22.json",
+      "mcp-walkthrough.node22.json",
+      "dataset-demo.node22.json",
+      "browser-acceptance.revision.node22.json",
+      "evidence/report.json",
+      "evidence/load-check.json"
+    ],
+    "tested_node": {
+      "22": "v22.23.5"
+    },
+    "tested_os": "Darwin 27.2.0 arm64 (macOS 27.2.1)",
+    "evaluation_dataset": {
+      "path": "apps/turnrow/data/evaluation/seed.json",
+      "sha256": "e641086cd19cc82ed6b9da2e49022ad545eb830dd892375eed880e8ebb68f7f4",
+      "bytes": 1986281,
+      "compact_json_bytes": 1153641,
+      "records": 1232,
+      "load_seed_request_bytes": 1173827,
+      "record_counts": {
+        "venues": 3,
+        "shows": 703,
+        "market_listings": 191,
+        "wallet": 154,
+        "listings": 33,
+        "sales": 30,
+        "purchases": 14,
+        "claims": 2,
+        "alerts": 26,
+        "ledger": 15,
+        "notices": 61,
+        "activity": 0
+      },
+      "sections": 78,
+      "row_ranges": 1676
+    },
+    "real_share": {
+      "all_records": [
+        747,
+        1269,
+        58.9
+      ],
+      "dated_records": [
+        666,
+        1188,
+        56.1
+      ],
+      "months_mostly_real": 17,
+      "public_kinds": [
+        747,
+        934,
+        80
+      ],
+      "old_top_level": [
+        669,
+        1191,
+        56.2
+      ]
+    },
+    "pictures": {
+      "files": 77,
+      "bytes": 4883084,
+      "event_pictures": 58,
+      "show_titles": 136,
+      "venue_pictures": 3,
+      "view_pictures": 13,
+      "sections_served": 79,
+      "seating_plans": 3,
+      "refused": 30,
+      "licences": {
+        "CC BY-SA": 52,
+        "CC BY": 20,
+        "CC0": 3,
+        "public domain": 2
+      },
+      "authors": 66,
+      "source": "Wikimedia Commons, each chosen by looking at it (apps/turnrow/dev/pictures/choices.cjs)"
+    },
+    "layout": {
+      "pairs": 4,
+      "average": 0.72,
+      "scores": {
+        "event-listing-selected": 0.85,
+        "explore-search": 0.75,
+        "explore-home": 0.71,
+        "event-page": 0.59
+      },
+      "labels": {
+        "event-page": "qualitative",
+        "others": "layout"
+      },
+      "not_applicable": [
+        "event-price-breakdown (a modal dialog does not change the page structure the skill measures; no new capture was made)",
+        "checkout-payment",
+        "quantity dialog",
+        "filtered search",
+        "signed-in seller and buyer pages"
+      ],
+      "measured": "Turnrow side on 2026-12-14; StubHub side 2026-12-06; Google Chrome 158.0.8127.108, Playwright 1.56.0 (Python)",
+      "measured_again": "event-page and event-listing-selected on 2026-12-15 (scores 0.59 and 0.85 unchanged; event-page flagged as more alike event-listing-selected, 0.83); explore-home and explore-search gave the same facts and keep the measurement of 2026-12-14"
+    },
+    "checks": {
+      "business_tests_node22": {
+        "tests": 50,
+        "pass": 50,
+        "fail": 0
+      },
+      "consistency": "exit 0",
+      "realism": "exit 0",
+      "public_app_verifier_node22": 49,
+      "mcp_walkthrough_node22": 83,
+      "dataset_demo_node22": 16,
+      "event_example": "examples/run.cjs runs",
+      "check_pictures": "ok, 77 pictures, 4,883,084 bytes",
+      "offline_rebuild": "git archive of a94a174: import-real-events --offline, collect-pictures --offline, build-fixtures, build-dataset and build-contracts rebuild the package byte for byte; unset TURNROW_RAW or PICTURE_CACHE exits 2",
+      "browser": {
+        "passed": true,
+        "checks": 165,
+        "steps": 105,
+        "sequences": 16,
+        "mcp_confirmations": 146,
+        "image_requests": 622,
+        "page_states_scanned": 105,
+        "scan_hits": 0,
+        "refusals": {
+          "planted": 11,
+          "provoked": 1,
+          "recovered": 0,
+          "other": 0
+        },
+        "browser": "Google Chrome 159.0.8154.59",
+        "playwright": "1.56.1",
+        "node": "v22.23.5"
+      },
+      "load_check": {
+        "passed": true,
+        "page_answers": 168,
+        "page_400_403": 0,
+        "busy_answers": 0,
+        "busy_asked_again_ok": 0,
+        "other_refusals": 0,
+        "reached_screen": 0,
+        "busy_pages": 0,
+        "status_errors": 0,
+        "raw_text_on_screen": 0,
+        "mcp_reads_ok": 2710,
+        "mcp_reads_locked": 0
+      }
+    },
     "not_rerun": [
       "Node 18",
       "repository suite (npm test at the root)",
