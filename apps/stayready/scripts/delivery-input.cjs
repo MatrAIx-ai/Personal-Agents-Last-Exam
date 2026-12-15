@@ -32,4 +32,14 @@ function inputDigest(root, files = inventory(root, true)) {
   }
   return hash.digest('hex');
 }
-module.exports = { inventory, inputDigest, sha256 };
+// LifePack copies the entire apps tree into the agent image. Its build and
+// test output may include later events, reply rules or expected outcomes.
+// Retain the process status even on failure, never either task stream.
+function commandResult(name, argv, result, normalize) {
+  const status = { exit_code: result.status };
+  if (name.startsWith('upstream-lifepack-') || argv.some(arg => /(^|[\\/])lifepacks?[\\/]/.test(arg))) {
+    return { ...status, output_policy: 'metadata-only' };
+  }
+  return { ...status, output: normalize(result.stdout || ''), errors: normalize(result.stderr || '') };
+}
+module.exports = { inventory, inputDigest, sha256, commandResult };

@@ -4,7 +4,7 @@ This is the delivery evidence for StayReady 0.1.0 in PR #44, revised in response
 
 **Hash scope:** `input_sha256` and each retained verifier’s `package_sha256` identify the exact isolated App input **excluding generated `evidence/runs/**`**. They are not the hash of the final package containing the reports. The manifest inventories all included input bytes and all output artifacts. The submission comment pins the final Git SHA and a separate direct-verifier full-package hash; see the explanation below before comparing hashes.
 
-The [run summary](runs/summary.json), [manifest](runs/manifest.json) and [commands with actual outputs](runs/commands.json) record results, versions, input hashes and artifact hashes. All retained evidence now lives inside the App; no new top-level evidence directory or root registry is required. The large ordered MCP traces are losslessly compressed, not truncated. Read them with `gzip -dc PATH.json.gz`.
+The [run summary](runs/summary.json), [manifest](runs/manifest.json) and [command log](runs/commands.json) record results, versions, input hashes and artifact hashes. The App contains the retained evidence. The five LifePack commands use the [metadata-only policy](#upstream-lifepack-dependency-lock). App checks keep their normalized output and diagnostics. Read the losslessly compressed MCP traces with `gzip -dc PATH.json.gz`.
 
 | Evidence | What it establishes |
 | --- | --- |
@@ -51,7 +51,9 @@ To retain a new run after successful verification, replace only `apps/stayready/
 
 The upstream example at `examples/lifepacks/offer-start-date/manifest.json` locks all of `apps/`, `examples/apps/` and their registries. Adding StayReady changes that snapshot even though the example does not use StayReady. Its unrefreshed candidate build therefore fails explicitly with `pale-apps: source integrity mismatch`. Follow the upstream [input-lock instructions](../../../scripts/lifepack/README.md#reproducible-inputs): after committing the final App and its retained reports, refresh only the example manifest's `pale-apps` source revision, source URL and content hash against that retrievable commit. The shared validator, runtime, example behavior and old example evidence remain unchanged.
 
-The retained runner checks the original LifePack example in the independent `ee1be4b` checkout, identified by `$BASE` in the commands. After the lock refresh, run its Node 18/22 tests and seven scripted paths against the final candidate too. Record those results in the PR comment for the final commit or CI because adding another App report would change the very dependency snapshot being tested. This order avoids a circular report/lock hash. Harbor/Docker isolation remains a separate CI check.
+The retained runner checks the original LifePack example in the independent `ee1be4b` checkout, identified by `$BASE` in the commands. Its Docker build copies the complete Apps tree into the agent image. Task command output can reveal later events or expected results in the first session. The [runner](../scripts/validate-delivery.cjs) therefore records LifePack command metadata, elapsed time and exit codes while keeping both output streams out of the package. A nonzero exit still fails validation. [Regression tests](../tests/command-evidence.test.cjs) cover success, failure, timeout and renamed commands. The [evidence checker](../scripts/check-evidence.cjs) rejects unexpected fields in those records.
+
+After the lock refresh, run the Node 18/22 tests and seven scripted paths against the final candidate. For the container check, follow the [upstream Harbor job](../../../.github/workflows/lifepack-example.yml) and run [the upstream checker](../../../tests/lifepack/check-harbor.cjs) on its per-session artifacts. Record candidate results against the final SHA on the PR. Adding the logs here would change the dependency snapshot and expose task data to the agent.
 
 ## Hotel data audit
 

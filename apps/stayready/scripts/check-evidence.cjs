@@ -16,6 +16,17 @@ assert.deepEqual(inventory(output).filter(f => f.path !== 'manifest.json'), mani
 // Cross-check the links between the capture, the browser run and the package.
 const layout = path.join(app, 'evidence/layout');
 const read = (root, file) => JSON.parse(fs.readFileSync(path.join(root, file)));
+const commands = read(output, 'commands.json');
+assert(commands.some(row => row.name === 'command-evidence' && row.exit_code === 0));
+const lifeChecks = commands.filter(row => row.name.startsWith('upstream-lifepack-'));
+assert.deepEqual(lifeChecks.map(row => row.name).sort(),
+  ['build', 'local', 'manifest', 'node18', 'node22'].map(check => 'upstream-lifepack-base-' + check));
+for (const row of lifeChecks) {
+  assert.equal(row.exit_code, 0, row.name);
+  assert.equal(row.output_policy, 'metadata-only', row.name);
+  assert.deepEqual(Object.keys(row).sort(),
+    ['command', 'cwd', 'duration_ms', 'environment', 'exit_code', 'name', 'output_policy'], row.name);
+}
 const capture = read(layout, 'capture.json');
 const measured = read(layout, 'inputs.json');
 const browser = read(output, 'browser/report.json');

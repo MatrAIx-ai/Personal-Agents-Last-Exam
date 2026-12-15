@@ -8,7 +8,7 @@ const path = require('node:path');
 const assert = require('node:assert/strict');
 const zlib = require('node:zlib');
 const { spawnSync } = require('node:child_process');
-const { inventory, inputDigest } = require('./delivery-input.cjs');
+const { inventory, inputDigest, commandResult } = require('./delivery-input.cjs');
 
 const app = path.resolve(__dirname, '..');
 const checkout = path.resolve(app, '../..');
@@ -46,8 +46,7 @@ function run(name, executable, argv, env = {}, cwd = isolated) {
     NODE_PATH: process.env.NODE_PATH || path.join(checkout, 'node_modules'),
     PATH: path.dirname(executable) + path.delimiter + process.env.PATH, ...env }, encoding: 'utf8', timeout: 240000, maxBuffer: 32 * 1024 * 1024 });
   commands.push({ name, command: [executable, ...argv].map(normalize), environment: Object.fromEntries(Object.entries(env).map(([k, v]) => [k, normalize(v)])),
-    cwd: normalize(cwd), exit_code: result.status, duration_ms: Date.now() - start,
-    output: normalize(result.stdout || ''), errors: normalize(result.stderr || '') });
+    cwd: normalize(cwd), duration_ms: Date.now() - start, ...commandResult(name, argv, result, normalize) });
   json(path.join(output, 'commands.json'), commands);
   if (result.status !== 0) throw new Error(name + ': ' + (result.error || result.stderr || result.stdout));
   console.log('PASS ' + name);
@@ -71,6 +70,7 @@ try {
   }
   run('business', node22, ['--test', path.join(isolatedApp, 'tests/business.test.cjs')]);
   run('dataset-invariants', node22, ['--test', path.join(isolatedApp, 'tests/dataset.test.cjs')]);
+  run('command-evidence', node22, ['--test', path.join(isolatedApp, 'tests/command-evidence.test.cjs')]);
   run('example', node22, [path.join(isolatedApp, 'examples/run.cjs')]);
   run('package-start', node22, [path.join(isolatedApp, 'tests/package-start.cjs')]);
   for (const [name, file] of [
