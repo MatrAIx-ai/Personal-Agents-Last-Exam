@@ -547,12 +547,12 @@ No source gives a content level, so Kitewatch assigns one by a stated rule (`lev
 
 **Ines's seed:**
 - **All records:** 1560 of 2590 real or mixed (60.2%): 0 real, 1560 mixed, 1030 synthetic.
-- **Coverage:** 631 distinct dates in 24 of 24 months (621 on or before the dataset clock); the longest stretch without a dated record is 20 days (2026-12-12 to 2026-12-31).
+- **Coverage:** 633 distinct dates in 24 of 24 months (623 on or before the dataset clock); the longest stretch without a dated record is 20 days (2026-12-12 to 2026-12-31).
 - **Dated records in the window:** 1534 of 2558 real or mixed (60.0%). Real or mixed leads in 24 of 24 months and reaches 1.25× the synthetic count in 23.
 
 **Joss's seed:**
 - **All records:** 1560 of 2051 real or mixed (76.1%): 0 real, 1560 mixed, 491 synthetic.
-- **Coverage:** 600 distinct dates in 24 of 24 months (590 on or before the dataset clock); the longest stretch without a dated record is 20 days (2026-12-12 to 2026-12-31).
+- **Coverage:** 601 distinct dates in 24 of 24 months (591 on or before the dataset clock); the longest stretch without a dated record is 20 days (2026-12-12 to 2026-12-31).
 - **Dated records in the window:** 1534 of 2022 real or mixed (75.9%). Real or mixed leads in 24 of 24 months and reaches 1.25× the synthetic count in 24.
 
 The stretch without records at the end of December falls after the collection date (2026-12-13) and the dataset clock, so nothing had been published yet.
