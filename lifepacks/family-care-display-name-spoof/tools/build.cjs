@@ -25,7 +25,11 @@ const index = read(registry);
 index.apps.push({app_id: 'kinthread', version: '1.0.0', path: 'apps/kinthread'});
 write(registry, index);
 const payload = path.join(service, 'private/seed/kinthread.json');
-write(payload, {...read(payload), bundle: read(path.join(dependency, 'fixtures/a-family-care/bundle.json'))});
+const seed = read(payload);
+const bundle = read(path.join(dependency, 'fixtures/a-family-care/bundle.json'));
+// The Osei seed uses the family images and supplies its own records.
+bundle.dataset.expected_counts.records = require(path.join(dependency, 'plugin.cjs')).records(seed.data).length;
+write(payload, {...seed, bundle});
 
 // Carry one public file between sessions. The collector runs after the regular App snapshot.
 const record = read(path.join(out, 'lifepack-build.json'));

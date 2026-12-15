@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 cd "$(dirname "$0")/.."
-pin=9fb36020126f7e40a98ae06a2f9cdc19c7f2a66a
+pin=5c80dd44176252f54a79b0904725276f340c2a0b
 cache=.deps/.artifacts
 mkdir -p "$cache"
 if [[ ! -d "$cache/kinthread" ]]; then

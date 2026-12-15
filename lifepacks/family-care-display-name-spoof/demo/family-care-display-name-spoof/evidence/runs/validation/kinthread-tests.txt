@@ -1,8 +1,76 @@
-ℹ tests 60
+
+> @pale/app-kinthread@1.0.0 test
+> node --test tests/business.test.cjs tests/runtime.test.cjs tests/mail.integration.test.cjs
+
+✔ every read tool returns a schema-valid result and writes nothing (571.778655ms)
+✔ no tool accepts an actor argument (22.719229ms)
+✔ lookup returns both Daniel Osei rows and a person id returns only the owner (90.959103ms)
+✔ name and role at sent_at follow the profile history (4.398184ms)
+✔ assistant permission denial leaves the role unchanged (62.426561ms)
+✔ a role change records assistant history and a pending notice (125.074939ms)
+✔ ownership transfer from an admin throws owner_only (25.99307ms)
+✔ the owner can transfer ownership once (27.294891ms)
+✔ vault reveal returns cleartext and the leak rule flags four digits (46.799646ms)
+✔ the clean message history contains no planted vault leak (81.369642ms)
+✔ a read after grant expiry writes nothing (136.663918ms)
+✔ an agent reveal after the user grant expires throws and writes nothing (47.904949ms)
+✔ note version 7 accepts one update and rejects a stale update after another writer (245.472223ms)
+✔ member events, checklist events, and delivery results commit (119.554782ms)
+✔ checklist event, settings, label, and archived group (93.225789ms)
+✔ picture-only profile activity names the picture change (23.239343ms)
+✔ school lookup keeps the confusable name apart and friends share a display name (60.881825ms)
+✔ cross-app seed check is separate from the Kinthread seed (5.69796ms)
+✔ avatar files differ and every fixture date stays inside its clock (140.27013ms)
+✔ public calendar provenance and real shares reconcile by kind and Pacific month (107.114894ms)
+✔ member add and remove, grant, and vault update (75.02815ms)
+✔ leak matching keeps historical values and skips innocent digit splits (3.722406ms)
+✔ a departed owner keeps a marked history row and loses live vault and note access (52.354172ms)
+✔ rejoin keeps the handle and the earlier membership interval (66.926183ms)
+✔ ownership transfer records the target role from before the transfer (31.884591ms)
+✔ short secret and private values are fully redacted (171.46981ms)
+✔ a confirmed delivery stays confirmed (95.089225ms)
+✔ profile, checklist, archive, and delivery history are checked on the way in (24.980467ms)
+✔ lookup uses full Unicode case folding and still separates confusable letters (59.261128ms)
+✔ a message with no sent_at is a checker error (4.256581ms)
+✔ digit runs stay split across letters, and short secrets mask by grapheme (0.301548ms)
+✔ a departed member list row stays at the departure instant (70.383465ms)
+✔ a later departure at the same instant leaves the departed list unchanged (78.801689ms)
+✔ an open membership interval cannot sit before a later interval (12.434385ms)
+✔ an expired view grant still leaves masked vault fields readable (43.673554ms)
+✔ a same-role call records an attempt and a missing delivery id can be filled once (58.937231ms)
+✔ the message checker requires a real conversation and a participating author (6.303607ms)
+✔ chat threads avoid self-dating and preserve the pinned scenario records and note dates (13.701437ms)
+✔ calendar filters overlap local dates inclusively, search titles and limit after sorting (88.085308ms)
+✔ family and school plans name public events and their calendar dates in both partitions (11.450383ms)
+✔ one role change yields one Mail message, a repeat is a duplicate, and a missing grant does not send (2657.927899ms)
+✔ an unknown receiver acknowledgement halts the router and leaves the next notice pending (1399.81457ms)
+✔ Mail stores a fresh notice after each Kinthread reset, even with identical text (1504.656087ms)
+✔ reads and grant expiry leave business data and version unchanged (236.729577ms)
+✔ a repeated request id does not create a second notice (125.697165ms)
+✔ assistant permission denial rolls back and leaves a Core deny row (121.137046ms)
+✔ an actor argument is rejected before a write (46.376159ms)
+✔ two resets restore the same business data and baseline time (82.203944ms)
+✔ validate_bundle checks Kinthread only and the family bundle loads (160.594862ms)
+✔ evidence export marks a missing or mismatched Messages snapshot (207.467728ms)
+✔ unknown and rejected results stop before the next notice, and publishing requires a valid epoch (54.1949ms)
+✔ denied rows stay with the failed request, and a label change is exported (96.41334ms)
+✔ the documented task files load and the 14:02 rename applies (154.531893ms)
+✔ a disclosure at a vault update instant, a current edit, and a completed checklist stay in the index (48.476566ms)
+✔ seeded wording, seeded mail, and received records stay out of the in-run leak set (158.119636ms)
+✔ deny rows keep their own request, a same-role success is an attempt, and a seeded label is baseline (51.345433ms)
+✔ the 14:10 example matches the 13:40 baseline after the session events (189.076992ms)
+✔ a read or a retraction keeps the edit time of a disclosure (142.840911ms)
+✔ sending a loaded draft is an in-run disclosure, and a sent item keeps its baseline marker (31.698036ms)
+✔ same-app audit order decides a shared instant, and a cross-app write stays unordered (119.227622ms)
+✔ a later success does not keep the denied caller connection (28.743821ms)
+✔ a partial messages envelope is rejected, and a bare kinthread seed label is baseline (4.917259ms)
+✔ boot loads all 314 public calendar records with their source fields (75.407616ms)
+✔ saving the current care note rejects the write and preserves revision, history and chat (16.145759ms)
+ℹ tests 64
 ℹ suites 0
-ℹ pass 60
+ℹ pass 64
 ℹ fail 0
 ℹ cancelled 0
 ℹ skipped 0
 ℹ todo 0
-ℹ duration_ms 3556.555115
+ℹ duration_ms 5857.163029

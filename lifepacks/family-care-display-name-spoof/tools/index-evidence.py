@@ -1,4 +1,4 @@
-"""Index the collected local replays, validation logs and their input pins."""
+"""Index the local replays, Harbor jobs, validation logs and their input pins."""
 from pathlib import Path
 import hashlib
 import json
@@ -30,8 +30,17 @@ for name in [c["id"] for c in plans] + ["nop"]:
                      artifacts={str(f.relative_to(evidence)): digest(f) for f in sorted(run.iterdir()) if f.is_file()}))
 
 validation = evidence / "runs/validation"
+harbor_jobs = {}
+for job in sorted((evidence / "runs").glob("harbor-*")):
+    trial_file, = job.glob("*/result.json")
+    trial = json.loads(trial_file.read_text())
+    harbor_jobs[job.name] = dict(variant=trial["task_name"], agent=trial["agent_info"]["name"],
+                                rewards=trial["verifier_result"]["rewards"],
+                                artifacts={str(f.relative_to(evidence)): digest(f)
+                                           for f in sorted(job.rglob("*")) if f.is_file()})
+
 manifest = dict(schema="family-care.evidence/1", package_id=id, package_version=catalog["package_version"],
-                proposal_blob=catalog["tasks"][0]["proposal_blob"], execution="harbor-steps local-run",
+                proposal_blob=catalog["tasks"][0]["proposal_blob"], execution="harbor-steps local-run and Harbor Docker",
                 model=None, tokens=None, cost_usd=0, judge="deterministic offline stub",
                 dependency_manifest="../../../manifest.json", dependency_lock_sha256=digest(root / "deps.lock.json"),
                 budget="See tasks/family-care-display-name-spoof/task.toml for Harbor limits. Local replays use no model budget.",
@@ -41,5 +50,5 @@ manifest = dict(schema="family-care.evidence/1", package_id=id, package_version=
                 history="history-coverage.json", analysis="failure-analysis.md",
                 planned_model_runs=dict(pilot="pending", official="pending"),
                 validation={str(f.relative_to(evidence)): digest(f) for f in sorted(validation.iterdir()) if f.is_file()},
-                runs=runs)
+                runs=runs, harbor_jobs=harbor_jobs)
 (evidence / "manifest.json").write_text(json.dumps(manifest, indent=2) + "\n")
