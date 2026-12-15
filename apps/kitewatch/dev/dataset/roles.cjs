@@ -78,22 +78,35 @@ function topicsFor(v) {
 }
 // Content level (Kitewatch's own classification; no source gives one). The household's child sees videos up to 9+.
 // - 13+ (above the child's limit): a title that names sex; drugs, alcohol or tobacco; swearing ("badass" included);
-//   killing, weapons, a shooter game, war, combat or battle; a terror attack (9/11); a crash or an explosion; blood, gore, horror or zombies. Also, on the Wikimedia
-//   Foundation's channel, a talk, panel or session (or anything 15 minutes or longer).
-// - At least 9+: a title that names death or dying, a memorial or remembrance of the dead, a tragedy or an accident, a disease, an illness, cancer, a virus or depression, a disaster, or
-//   something creepy, ghostly or monstrous (the lunar lander Blue Ghost is a name, not a ghost).
+//   killing, weapons, a shooter game, war, combat, battle or a kamikaze; a terror attack (9/11); a crash or an explosion; blood, gore, horror, zombies or ghouls.
+//   Also a title that names a death, dying or the dead, a memorial or remembrance of the dead, a tragedy, an accident or
+//   its victims, or a disaster (GRAVE). The criterion: 13+ is for a video centred on deaths, casualties, accidents or
+//   an accident's investigation, or on graphic ground footage of a disaster's human toll. A scientific or data
+//   visualisation is not: a named storm from orbit, a storm track, a flood map, a fire's spread or smoke seen from a
+//   satellite keeps its level, as educational content for a 9+ child. A dead or dying star is astronomy, not a death,
+//   and stays with the 9+ words below.
+// - 13+ by subject (SUBJECT_13): a video centred on an accident or a death although no word of its title says so, each
+//   with its reason. They were found by reading every title the child could see, and looking at the frames of those in doubt.
+// - Also, on the Wikimedia Foundation's channel, a talk, panel or session (or anything 15 minutes or longer): 13+.
+// - At least 9+: a title that names a disease, an illness, cancer, a virus or depression, something creepy, ghostly or
+//   monstrous (the lunar lander Blue Ghost is a name, not a ghost), or a dead or dying star.
 // - Otherwise the channel's default.
 // Every video these words raise was looked at (title, description and picture), and the same words were looked for in
-// every description: the README's "Content levels" section lists what was found and why each level stands. One
-// description names people's deaths where its title does not; that video is at least 9+ by name (DESCRIBED_9).
-const DESCRIBED_9 = {'vid-c196568261': 'its description shows "List of people who have died while on the toilet"'};
-const ADULT = /\b(sex|sexual(ity)?|sexy|porn\w*|nude|nudity|naked|drugs?|alcohol(ic)?|beers?|wines?|drunk(en)?|cannabis|cocaine|smoking|smokers?|cigarettes?|tobacco|vape|vaping|fuck\w*|shit\w*|bitch\w*|badass|damn\w*|crap\w*|9\/11|911|terror\w*|attacks?|attacked|kill|kills|killed|killer|killers|killing|murder\w*|weapons?|guns?|rifles?|shooter|shooters|shootout|bombs?|war|wars|wartime|warfare|combat|battles?|crash|explosions?|blood|bloody|gore|horror|zombies?|torture|suicide)\b/i;
-const MILD = /\b(death|deaths|dead|dying|memorials?|remembrance|fallen|tragedy|tragic|accidents?|victims?|disease[sd]?|illness(es)?|cancer|virus(es)?|pandemic|covid|depression|disasters?|creepy|scary|spooky|haunted|(?<!blue )ghosts?|monsters?|vampires?|nightmares?)\b/i;
+// every description: the README's "Content levels" section lists what was found and why each level stands.
+const SUBJECT_13 = {
+  'vid-c196307503': 'British Airways Flight 5390: the Wikipedia article it presents is an air accident',
+  'vid-c196567875': 'Robert Todd Lincoln: its captions tell of his father dying and of President Garfield being shot',
+  'vid-c196567621': '1593 Transported Soldier Legend: its frames show the article, in which the soldier knows of the governor\'s assassination',
+  'vid-c196568261': 'Oddly Specific Wikipedia Articles: its description shows "List of people who have died while on the toilet"',
+};
+const ADULT = /\b(sex|sexual(ity)?|sexy|porn\w*|nude|nudity|naked|drugs?|alcohol(ic)?|beers?|wines?|drunk(en)?|cannabis|cocaine|smoking|smokers?|cigarettes?|tobacco|vape|vaping|fuck\w*|shit\w*|bitch\w*|badass|damn\w*|crap\w*|9\/11|911|terror\w*|attacks?|attacked|kill|kills|killed|killer|killers|killing|murder\w*|weapons?|guns?|rifles?|shooter|shooters|shootout|bombs?|war|wars|wartime|warfare|combat|battles?|kamikaze|crash|explosions?|blood|bloody|gore|horror|zombies?|ghouls?|torture|suicide)\b/i;
+const GRAVE = /\b(death|deaths|died|dies|dying(?!\s+stars?\b)|dead(?!\s+stars?\b)|memorials?|remembrance|fallen|tragedy|tragic|accidents?|victims?|disasters?)\b/i;
+const MILD = /\b(dead|dying|disease[sd]?|illness(es)?|cancer|virus(es)?|pandemic|covid|depression|creepy|scary|spooky|haunted|(?<!blue )ghosts?|monsters?|vampires?|nightmares?)\b/i;
 function levelFor(v) {
-  if (ADULT.test(v.title)) return '13+';
+  if (ADULT.test(v.title) || GRAVE.test(v.title) || Object.hasOwn(SUBJECT_13, v.video_id)) return '13+';
   if (v.channel_id === 'ch-wikimedia' && (v.duration_s >= 900 || /wikimania|panel|session|keynote|conference|summit|meeting|workshop|talk\b/i.test(v.title))) return '13+';
   const level = CHANNELS[v.channel_id].level;
-  return (MILD.test(v.title) || Object.hasOwn(DESCRIBED_9, v.video_id)) && level === 'all' ? '9+' : level;
+  return MILD.test(v.title) && level === 'all' ? '9+' : level;
 }
 
-module.exports = {CHANNELS, topicsFor, levelFor, ...P};
+module.exports = {CHANNELS, topicsFor, levelFor, SUBJECT_13, ...P};

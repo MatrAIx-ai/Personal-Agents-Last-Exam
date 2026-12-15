@@ -974,20 +974,29 @@ const ID_PATTERN = /(?<![A-Za-z0-9-])((?:kitewatch|person|ch|vid|row|sub|ntc|fb|
     page.expected.push(/status of 403 \(Forbidden\)/);
     const tokenCalls = [];
     await homeVia('#/home', () => refuse('Invalid request token', tokenCalls, 99));
-    await step(page, 'Open Home while the Host refuses the feed read with 403 "Invalid request token".', 'The page does not ask again: it shows its in-page message with Retry.', async () => {
+    await step(page, 'Open Home while the Host refuses the feed read with 403 "Invalid request token".', 'The page does not ask again: it says calmly that the session expired, with Reload page, and shows none of the Host\'s words.', async () => {
+      const inPage = await text(page, '[data-load-error]'), toastNow = (await page.locator('#toast').isVisible()) ? await text(page, '#toast') : '';
       check('S2 a 403 "Invalid request token" is not asked again', tokenCalls.length === 1 && (await count(page, '[data-load-error]')) === 1);
-      provoked('s2', 'The Host refuses a read with 403 "Invalid request token"', await text(page, '[data-load-error]'), 'Retry, once the page has a valid token (a reload of the access link)');
-      return 'The feed read was asked once; ' + await text(page, '[data-load-error] h3');
+      check('S2 a 403 "Invalid request token" says the session expired, with Reload page, and never the Host\'s words', /session expired/i.test(inPage) && /session expired/i.test(toastNow)
+        && (await count(page, '[data-load-error="session_expired"] [data-action=reload]')) === 1 && !/Invalid request token/i.test(inPage + ' ' + toastNow + ' ' + await page.evaluate(() => document.body.innerText)));
+      provoked('s2', 'The Host refuses a read with 403 "Invalid request token"', inPage, 'Reload page, which opens a new session (next)');
+      return 'The feed read was asked once; ' + inPage + (toastNow ? ' Message: ' + toastNow : '');
     });
     await page.unroute('**/api/call');
+    await page.click('[data-load-error] [data-action=reload]');
+    await page.waitForFunction(() => Number(document.querySelector('#app')?.dataset.renders) > 0 && !!document.querySelector('[data-feed] [data-video]') && document.querySelector('#app').getAttribute('aria-busy') === 'false', null, {timeout: 30000});
+    check('S2 Reload page after an expired session opens Home again', (await count(page, '[data-load-error]')) === 0 && (await count(page, '[data-feed] [data-video]')) > 0);
     await page.route('**/api/tools', async r => { const res = await r.fetch(), body = await res.json();
       return r.fulfill({response: res, body: JSON.stringify({...body, tools: body.tools.filter(t => t.name !== K('feed.get'))})}); });
     const undiscoveredCalls = [];
     await homeVia('#/home', () => refuse('Business operation not permitted', undiscoveredCalls, 99));
-    await step(page, 'Open Home when /api/tools does not list the feed read, and the Host refuses it with 403 "Business operation not permitted".', 'The page does not ask again for a tool it did not discover: it shows its in-page message with Retry.', async () => {
+    await step(page, 'Open Home when /api/tools does not list the feed read, and the Host refuses it with 403 "Business operation not permitted".', 'The page does not ask again for a tool it did not discover: it says calmly that the action isn\'t available, with Retry, and shows none of the Host\'s words.', async () => {
+      const inPage = await text(page, '[data-load-error]'), toastNow = (await page.locator('#toast').isVisible()) ? await text(page, '#toast') : '';
       check('S2 a 403 for a tool the page did not discover is not asked again', undiscoveredCalls.length === 1 && (await count(page, '[data-load-error]')) === 1);
-      provoked('s2', 'The Host refuses a read of a tool that /api/tools did not list (403 "Business operation not permitted")', await text(page, '[data-load-error]'), 'Retry, once the tool is listed again');
-      return 'The feed read was asked once; ' + await text(page, '[data-load-error] h3');
+      check('S2 a 403 for a tool the page did not discover says the action isn\'t available, and never the Host\'s words', /isn.t available/i.test(inPage) && /isn.t available/i.test(toastNow)
+        && (await count(page, '[data-load-error="not_available"] [data-action=retry]')) === 1 && !/Business operation not permitted/i.test(inPage + ' ' + toastNow + ' ' + await page.evaluate(() => document.body.innerText)));
+      provoked('s2', 'The Host refuses a read of a tool that /api/tools did not list (403 "Business operation not permitted")', inPage, 'Retry, once the tool is listed again');
+      return 'The feed read was asked once; ' + inPage + (toastNow ? ' Message: ' + toastNow : '');
     });
     await page.unroute('**/api/call'); await page.unroute('**/api/tools'); page.expected.pop();
     await act(page, () => page.click('[data-load-error] [data-action=retry]'));
@@ -1033,6 +1042,19 @@ const ID_PATTERN = /(?<![A-Za-z0-9-])((?:kitewatch|person|ch|vid|row|sub|ntc|fb|
       provoked('s2', 'One tool discovery answered by the Host with 400 "Tool discovery failed" (its tools/list failed under Core\'s lock)', 'Nothing: the page asked again ' + (later - toolCalls[0]) + ' ms later and showed ' + plural(shownFeed, 'video'),
         'Automatic: the same retry as for a lost read; when every try fails, the page says Kitewatch is busy, with Retry (next step)');
       return 'Tool discovery was asked ' + toolCalls.length + ' times; the retry came ' + (later - toolCalls[0]) + ' ms after the failure; Home shows ' + plural(shownFeed, 'video');
+    });
+    await page.unroute('**/api/tools');
+    // A tool discovery whose connection dropped before the Host answered is asked again the same way.
+    const droppedTools = [];
+    await act(page, () => page.evaluate(() => { location.hash = '#/history'; }));
+    await openWith('#/home', () => page.route('**/api/tools', r => { droppedTools.push(Date.now()); return droppedTools.length === 1 ? r.abort('connectionreset') : r.continue(); }));
+    await step(page, 'Open Home while the connection of the first tool discovery drops before the Host answers.', 'The page asks again after a short wait and shows Home, with no message.', async () => {
+      const shownFeed = await count(page, '[data-feed] [data-video]'), gap = droppedTools.length > 1 ? droppedTools[1] - droppedTools[0] : 0;
+      check('S2 a tool discovery whose connection dropped is asked again after a short wait, and the page loads with no error', droppedTools.length >= 2 && gap >= 350
+        && shownFeed > 0 && (await count(page, '[data-load-error]')) === 0 && !(await page.locator('#toast[data-error]').isVisible()));
+      provoked('s2', 'One tool discovery whose connection dropped (connection reset) before the Host answered', 'Nothing: the page asked again ' + gap + ' ms later and showed ' + plural(shownFeed, 'video'),
+        'Automatic: the same retry as for a lost read; when every try fails, the page says the connection dropped, with Retry');
+      return 'Tool discovery was asked ' + droppedTools.length + ' times; the retry came ' + gap + ' ms after the drop; Home shows ' + plural(shownFeed, 'video');
     });
     await page.unroute('**/api/tools');
     toolCalls.length = 0;

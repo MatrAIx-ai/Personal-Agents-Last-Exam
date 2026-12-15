@@ -32,6 +32,9 @@ const CACHE = process.env.PICTURE_CACHE || path.join(os.tmpdir(), 'kitewatch-pic
 const {PSEUDONYMS, CHANNELS: SETTINGS} = require('./dataset/roles.cjs');
 const UA = 'Kitewatch-import/1.0 (+' + (process.env.KITEWATCH_CONTACT || 'offline') + ')';
 const COLLECTED = '2026-12-14';
+// A video picture read from the network after the collection date (a frame picked in a later round) carries the day it
+// was read: the UTC date of its cached source file, when that is later than COLLECTED.
+const readOn = file => { const day = fs.statSync(file).mtime.toISOString().slice(0, 10); return day > COLLECTED ? day : COLLECTED; };
 const VW = Number(process.env.KW_VW || 480), VH = Math.round(VW * 9 / 16), VQ = Number(process.env.KW_VQ || 45), SQ = 192;
 const read = file => JSON.parse(fs.readFileSync(path.join(pkg, file), 'utf8'));
 const sleep = ms => new Promise(r => setTimeout(r, ms));
@@ -137,7 +140,7 @@ async function main() {
     const key = 'v/' + id + '.jpg';
     resize(f.file, path.join(out, key), VW, VH, VQ); keep.add(key);
     credits[key] = {title: r.title, source_url: r.source.url, author: r.source.author || 'Unknown', license: r.source.licence, license_url: r.source.licence_url,
-      collected: COLLECTED, from: r.source.kind === 'commons' ? 'Wikimedia Commons' : 'PeerTube (' + r.source.host + ')',
+      collected: readOn(f.file), from: r.source.kind === 'commons' ? 'Wikimedia Commons' : 'PeerTube (' + r.source.host + ')',
       kind: (f.pick ? `frame of the video at ${Math.round(f.pick * 100)}% (${f.at} s), in place of its ${r.source.kind === 'commons' ? 'poster frame' : 'creator\'s thumbnail'}, which is mostly text`
         : r.source.kind === 'commons' ? (f.at ? `frame of the video at ${f.at} s` : 'frame of the video (poster frame)') : 'the creator\'s thumbnail of the video')
         + (PSEUDONYMS[v.channel_id] ? `; the video is shown on the pseudonymous channel ${PSEUDONYMS[v.channel_id].name}` : '')};

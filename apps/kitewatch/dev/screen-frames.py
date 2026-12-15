@@ -51,6 +51,11 @@ LOOK = {
     'vid-c196567410': 20,                   # its poster frame is a page of etymology text; 20% is the beets on a board
     'vid-c165400006': 60,                   # its own frame is a text-only question slide; 60% is a slide with an old map
     'vid-p-ub8aWsdfQHEEhedT9BPHBR': 40,     # its own frame and 60% are a terminal of text, 20% is near black; 40% is the slide with the speaker
+    # The audit of 2026-12-15 (pictures under the text measure, or kept by it, that show a logo, a wordmark or named portraits):
+    'vid-c188743552': 40,                   # its poster frame is the Artemis logo on a banner; 40% is the rocket rolling out of the Vehicle Assembly Building
+    'vid-c188479070': 40,                   # its poster frame is a drawing of JPL's buildings with the NASA logo; 40% is the cloud of atoms
+    'vid-c194931624': 20,                   # its own frame names ASTROBOTIC over the lander, 60% INTUITIVE MACHINES; 20% is a spacecraft over the Moon with a short caption line, under the text measure
+    'vid-c185608050': 20,                   # its own frame is a slide of named portraits with a task force's logo; 20% is a slide of the session's questions, with no logo, name or portrait
 }
 # iGEM's video files are on static.igem.org, which answers 403 to every request (its robots.txt too), so no full-size
 # frame of an iGEM video can be read. (video.igem.org's storyboard is readable, but its frames are 192x108, too small for
@@ -123,7 +128,27 @@ DROP = {
     'vid-p-qvuGJFbbYHRRJRnyhRMZpR': 'a soundtrack shown over the album\'s logo card: its own picture and every frame tried',
     'vid-c196578855': 'one still picture on a plain pink card with a caption, the same in its poster frame and every frame tried',
     'vid-p-46QPRWpXhHbxVmq7qViAPo': 'its own picture is a designed title card (the title over the creator and the QGIS logo), and its frames at 20%, 40% and 60% are black',
+    'vid-p-hZehrbfyf6XqnL3DybfU2x': 'a main title sequence: its own picture and every frame tried is a character card that names the character or its performer',
 }
+# Videos the surplus trim brought in after the content levels of 2026-12-15, whose own PeerTube thumbnail is a designed
+# title card (text-heavy by the measure above, and looked at) and for which no frame was taken: left out, and the trim
+# brings in the next video, screened the same way, until none fails.
+NO_FRAME_TAKEN = "the video's own picture is a designed title card, and no clean frame of it was taken for this build"
+DROP.update({vid: NO_FRAME_TAKEN for vid in [
+    'vid-p-37kk4u9V5LdntSGKKuRjBN',
+    'vid-p-3PD7HDunumrCR1zJKHUVfo',
+    'vid-p-9bot67T4Pni3wE5A8piK7P',
+    'vid-p-qrZZNTSDgcRSzhdyBvonj3',
+    'vid-p-jCVN3FVziPkp77EDfDigNw',
+    'vid-p-eAX6dWJRq9iaXurovSrLq6',
+    'vid-p-wANFvm4ucZ4MyYE1PsJZDf',
+    'vid-p-qGTNGL8D4w6YsacU4vYRHx',
+    'vid-p-3GtvEdyCdWmWJoEX4Rai7H',
+    'vid-p-vWps7G8qmKvmNbykFzd65Z',
+    'vid-p-2kTtY5ezRL6nKUB87e23JJ',
+    'vid-p-d29egQjB55VjQap4BrASNK',
+    'vid-p-9UXZzcXi97gFZqoUN5XmsJ',
+]})
 DROP.update({vid: 'its own picture is the project\'s title or logo card, and no full-size frame of the video can be read (static.igem.org, which holds the files, refuses requests; the instance\'s 192x108 storyboard frames are too small for the page)' for vid in IGEM_CARDS})
 
 

@@ -28,7 +28,7 @@ Kitewatch shortens descriptions at a sentence boundary and assigns topics and co
 | xolatgames video-shelf 🎬🙂 | [PeerTube, fediverse.tv](https://fediverse.tv/video-channels/xolatgames_videos) | 41 | CC BY 4.0, CC BY-SA 4.0 | xolatgames (41) |
 | Lunatics Project Reports | [PeerTube, tv.filmfreedom.net](https://tv.filmfreedom.net/video-channels/lunatics_reports) | 50 | CC BY-SA 4.0 | Lunatics Project (50) |
 | Lunatics Project: Timelapse Screencasts | [PeerTube, tv.filmfreedom.net](https://tv.filmfreedom.net/video-channels/lunatics_timelapses) | 24 | CC BY-SA 4.0 | Lunatics Project (24) |
-| Lunatics Project: Work in Progress | [PeerTube, tv.filmfreedom.net](https://tv.filmfreedom.net/video-channels/lunatics_wip) | 37 | CC BY-SA 4.0 | Lunatics Project (37) |
+| Lunatics Project: Work in Progress | [PeerTube, tv.filmfreedom.net](https://tv.filmfreedom.net/video-channels/lunatics_wip) | 36 | CC BY-SA 4.0 | Lunatics Project (36) |
 | Lunatics Tutorials | [PeerTube, tv.filmfreedom.net](https://tv.filmfreedom.net/video-channels/lunatics_tutorials) | 27 | CC BY-SA 4.0 | Lunatics Project (27) |
 | Doc's Yo-Yo Videos | [PeerTube, spectra.video](https://spectra.video/video-channels/yoyo) | 30 | CC BY 4.0, CC BY-SA 4.0 | Doctor P. Popular (30) |
 | Moos-a-dee | [PeerTube, spectra.video](https://spectra.video/video-channels/moosadee) | 46 | CC BY 4.0, CC BY-SA 4.0 | Rachel Wil Sha Singh (46) |
@@ -36,7 +36,7 @@ Kitewatch shortens descriptions at a sentence boundary and assigns topics and co
 | Mergin Maps | [PeerTube, videos.qwast-gis.com](https://videos.qwast-gis.com/video-channels/merginmaps) | 28 | CC BY 4.0 | hansakwast (28) |
 | QGIS for Hydrological Applications | [PeerTube, videos.qwast-gis.com](https://videos.qwast-gis.com/video-channels/qgishydro) | 59 | CC BY 4.0 | hansakwast (59) |
 | Roots & Calluses | [PeerTube, video.katehildenbrand.com](https://video.katehildenbrand.com/video-channels/katehildenbrand) | 19 | CC BY-SA 4.0 | Kate Hildenbrand (19) |
-| Kate Making Waves | [PeerTube, video.katehildenbrand.com](https://video.katehildenbrand.com/video-channels/makingwaves) | 50 | CC BY-SA 4.0 | Kate Hildenbrand (50) |
+| Kate Making Waves | [PeerTube, video.katehildenbrand.com](https://video.katehildenbrand.com/video-channels/makingwaves) | 37 | CC BY-SA 4.0 | Kate Hildenbrand (37) |
 | SotM 2026 - State of the Map 2026 \| Paris | [PeerTube, peertube.openstreetmap.fr](https://peertube.openstreetmap.fr/video-channels/sotm_2026) | 126 | CC BY 4.0, CC BY-SA 4.0 | OpenStreetMap France (126) |
 | 2026 Live Stage Talks | [PeerTube, video.igem.org](https://video.igem.org/video-channels/2026_live_stage_talks) | 45 | CC BY 4.0 | iGEM Teams (45) |
 | 2026 Presentations | [PeerTube, video.igem.org](https://video.igem.org/video-channels/2026_presentations) | 8 | CC BY 4.0 | iGEM Teams (8) |
@@ -69,13 +69,13 @@ Its channel picture is *A VLT Auxiliary Telescope watches the Milky Way* by Dave
 
 ## Transcripts
 
-The transcripts of 216 videos in the evaluation datasets are the English TimedText pages of their Commons files, read 2026-12-14. A TimedText page is a wiki page of Wikimedia Commons, and Commons states one licence for the text of all its pages: Creative Commons Attribution-Share Alike 4.0 (https://creativecommons.org/licenses/by-sa/4.0/), read from the site's own API (`meta=siteinfo&siprop=rightsinfo`) on 2026-12-14. The transcripts keep that licence. Each video record names its page and the revision read (`source.timed_text`); the page's history names everyone who wrote it.
+The transcripts of 217 videos in the evaluation datasets are the English TimedText pages of their Commons files, read 2026-12-14. A TimedText page is a wiki page of Wikimedia Commons, and Commons states one licence for the text of all its pages: Creative Commons Attribution-Share Alike 4.0 (https://creativecommons.org/licenses/by-sa/4.0/), read from the site's own API (`meta=siteinfo&siprop=rightsinfo`) on 2026-12-14. The transcripts keep that licence. Each video record names its page and the revision read (`source.timed_text`); the page's history names everyone who wrote it.
 
-Counted by the video's real channel: 205 of the 216 transcripts are on NASA videos (NASA and its four centres; 10 of them are shown on Fennel Ridge Skywatch), and 11 on the Wikimedia Foundation's. Of the 205 NASA transcripts, 200 are on videos that OptimusPrimeBot uploaded from NASA's library with the caption file NASA published with each (a work of the United States government, in the public domain), and the last revision of 27 of those pages is by another Commons user; the other 5 are on videos uploaded by Commons users. The table counts the pages read by who made their last revision and who uploaded the video:
+Counted by the video's real channel: 206 of the 217 transcripts are on NASA videos (NASA and its four centres; 10 of them are shown on Fennel Ridge Skywatch), and 11 on the Wikimedia Foundation's. Of the 206 NASA transcripts, 201 are on videos that OptimusPrimeBot uploaded from NASA's library with the caption file NASA published with each (a work of the United States government, in the public domain), and the last revision of 27 of those pages is by another Commons user; the other 5 are on videos uploaded by Commons users. The table counts the pages read by who made their last revision and who uploaded the video:
 
 | Last revision by | Video uploaded by | Pages |
 | --- | --- | ---: |
-| OptimusPrimeBot | OptimusPrimeBot | 173 |
+| OptimusPrimeBot | OptimusPrimeBot | 174 |
 | Don-vip | OptimusPrimeBot | 26 |
 | CKoerner (WMF) | CKoerner (WMF) | 4 |
 | LTraer (WMF) | EJacubovich-WMF | 4 |
@@ -90,4 +90,4 @@ Counted by the video's real channel: 205 of the 216 transcripts are on NASA vide
 
 ## Left out
 
-`data/real/videos.json` lists 83 videos collected but left out, each with its reason: two personal-health updates, translations, cuts without voice-over, videos posted twice, and 28 whose own picture is a title, logo or cast card and which have no clean frame (every frame tried is a card, black, or cannot be read).
+`data/real/videos.json` lists 97 videos collected but left out, each with its reason: two personal-health updates, translations, cuts without voice-over, videos posted twice, and 42 whose own picture is a title, logo or cast card and which have no clean frame (every frame tried is a card, black, or cannot be read, or, for 13 Kate Making Waves videos, no clean frame was taken for this build).

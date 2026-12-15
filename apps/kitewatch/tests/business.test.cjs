@@ -1317,19 +1317,42 @@ test('Dataset: searching "yo-yo" as Tali finds the yo-yo videos, titles first, a
 });
 
 // Independent of roles.cjs levelFor: words a child should not meet in a title. A video the child can see (level all or
-// 9+) names none of the first list, and an all-level video names none of the second.
-const NOT_FOR_CHILD = /\b(badass|9\/11|911|terroris\w*|sex\w*|porn\w*|nud(e|ity)|naked|erotic\w*|drugs?|cocaine|heroin|cannabis|marijuana|alcohol\w*|beers?|wines?|vodka|whiske?y|drunk\w*|cigarettes?|tobacco|smoking|vap(e|ing)|fuck\w*|shit\w*|bitch\w*|kill(s|ed|er|ers|ing)?|murder\w*|guns?|rifles?|pistols?|weapons?|shooter|bombs?|war|warfare|combat|battles?|massacre|genocide|terroris\w*|hostages?|blood(y)?|gore|horror|zombies?|corpses?|torture\w*|suicid\w*)\b/i;
-const NOT_FOR_ALL = /\b(death|deaths|dead|dying|memorials?|remembrance|tragedy|tragic|disease[sd]?|illness\w*|cancer|virus(es)?|pandemic|covid\w*|depression|disasters?|creepy|scary|spooky|haunted|nightmares?|vampires?|monsters?)\b/i;
-test('Dataset: no title the child can see names sex, drugs, alcohol, tobacco, swearing, killing, weapons, war, terror, blood or horror; no all-level title names death, a memorial, disease or a frightening thing', () => {
+// 9+) names none of the first list, and an all-level video names none of the second. The first list includes accidents,
+// disasters and deaths (a dead or dying star is astronomy, as in levelFor). The criterion: 13+ is for a video centred on
+// deaths, casualties, accidents or an accident's investigation, or on graphic ground footage of a disaster's human toll; a
+// scientific or data visualisation (a storm from orbit, a flood map, a fire's spread seen from a satellite) keeps its level.
+const NOT_FOR_CHILD = /\b(badass|9\/11|911|terroris\w*|sex\w*|porn\w*|nud(e|ity)|naked|erotic\w*|drugs?|cocaine|heroin|cannabis|marijuana|alcohol\w*|beers?|wines?|vodka|whiske?y|drunk\w*|cigarettes?|tobacco|smoking|vap(e|ing)|fuck\w*|shit\w*|bitch\w*|kill(s|ed|er|ers|ing)?|murder\w*|guns?|rifles?|pistols?|weapons?|shooter|bombs?|war|warfare|combat|battles?|kamikaze|massacre|genocide|terroris\w*|hostages?|blood(y)?|gore|horror|zombies?|ghouls?|corpses?|torture\w*|suicid\w*|deaths?|died|dies|dying(?!\s+stars?\b)|dead(?!\s+stars?\b)|memorials?|remembrance|fallen|funerals?|tragedy|tragic|accidents?|victims?|disasters?|assassinat\w*)\b/i;
+const NOT_FOR_ALL = /\b(dead|dying|disease[sd]?|illness\w*|cancer|virus(es)?|pandemic|covid\w*|depression|creepy|scary|spooky|haunted|nightmares?|vampires?|monsters?)\b/i;
+// Videos whose subject is an accident or a death although no word of the title says so, found by reading every title
+// the child could see: each is 13+, out of her reach.
+const ABOUT_DEATH = {
+  'vid-c196307503': 'British Airways Flight 5390, an air accident',
+  'vid-c196567875': 'Robert Todd Lincoln, told through his father dying and President Garfield being shot',
+  'vid-c196567621': '1593 Transported Soldier Legend, whose frames show the governor\'s assassination',
+  'vid-c196568261': 'Oddly Specific Wikipedia Articles, whose description lists people who died on the toilet',
+};
+test('Dataset: no title the child can see names sex, drugs, alcohol, tobacco, swearing, killing, weapons, war, terror, blood, horror, an accident, a disaster or a death; no all-level title names disease or a frightening thing', () => {
   for (const account of ['ines', 'joss']) for (const v of DATASET[account].seed.videos) {
     if (['all', '9+'].includes(v.content_level)) assert.ok(!NOT_FOR_CHILD.test(v.title), `${account}: ${v.video_id} (${v.content_level}) ${v.title}`);
     if (v.content_level === 'all') assert.ok(!NOT_FOR_ALL.test(v.title), `${account}: ${v.video_id} (all) ${v.title}`);
   }
   // The video the audit found: Patreon calling yo-yoing "sexual activity" is 13+, out of the child's reach.
   assert.equal(DATASET.ines.seed.videos.find(v => v.video_id === 'vid-p-w2xxJiDp4nhB7CTmCg5ej4')?.content_level, '13+');
+  // Accidents and deaths: the videos centred on one with no word for it are 13+; the word list catches the rest of that
+  // kind, such as the Hindenburg disaster, the Ghoul Productions shorts and NASA's Day of Remembrance.
+  for (const [id, why] of Object.entries(ABOUT_DEATH)) {
+    let seen = 0;
+    for (const account of ['ines', 'joss']) { const v = DATASET[account].seed.videos.find(x => x.video_id === id); if (v) { seen++; assert.equal(v.content_level, '13+', account + ' ' + id + ': ' + why); } }
+    assert.ok(seen > 0, id + ' is in a dataset');
+  }
+  for (const id of ['vid-c196580455', 'vid-c196567013', 'vid-c196579235', 'vid-c196566542', 'vid-c187991938'])
+    assert.ok(NOT_FOR_CHILD.test(REAL_VIDEOS.find(v => v.video_id === id).title), id + ': the word list catches its title');
+  // Scientific and data visualisations stay within the child's reach: the Palisades and Eaton fires' spread on satellite
+  // terrain, the 2024 Atlantic hurricane season and the Mozambique flood map.
+  for (const id of ['vid-c169784914', 'vid-c159929831', 'vid-c198678573'])
+    for (const account of ['ines', 'joss']) { const v = DATASET[account].seed.videos.find(x => x.video_id === id); if (v) assert.ok(['all', '9+'].includes(v.content_level), account + ' ' + id + ' is a visualisation and stays within 9+'); }
+  assert.ok(!NOT_FOR_CHILD.test('Dying Star Creates Brand New Planet') && !NOT_FOR_CHILD.test('Astronomers find unique disc of debris around dead star'), 'a dead or dying star is astronomy');
   // The re-check's two: "BADASS Instrument Testing" and the fire department's 9/11 memorial are 13+.
-  // Oddly Specific Wikipedia Articles: its description lists people who died; it is 9+ by name.
-  for (const account of ['ines', 'joss']) { const v = DATASET[account].seed.videos.find(x => x.video_id === 'vid-c196568261'); if (v) assert.equal(v.content_level, '9+', account + ' vid-c196568261'); }
   for (const id of ['vid-c181399415', 'vid-c187796202']) {
     assert.ok(NOT_FOR_CHILD.test(REAL_VIDEOS.find(v => v.video_id === id).title), id + ': the word list catches its title');
     for (const account of ['ines', 'joss']) { const v = DATASET[account].seed.videos.find(x => x.video_id === id); if (v) assert.equal(v.content_level, '13+', account + ' ' + id); }

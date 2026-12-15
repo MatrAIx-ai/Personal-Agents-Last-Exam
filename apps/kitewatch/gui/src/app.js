@@ -473,13 +473,19 @@ async function request(url, method = 'GET', value) {
   // the call was not run at all; both are asked again like a lost answer (a write with its same request ID).
   // Under the same lock the Host's own tools/list can fail, and it then answers 403 "Business operation not permitted"
   // for a tool this page discovered through /api/tools: that call was not run either, so it is asked again the same way.
-  // A 403 for a tool the page never discovered, or "Invalid request token", is a refusal and is never asked again.
   // The same lock makes the Host answer GET /api/tools with 400 "Tool discovery failed". Each of these is the Host being
   // busy, never a refusal: its own words (Core's {"code":-32001,"message":"App is locked; …"} among them) are kept as
   // `detail` and never shown; the page says Kitewatch is busy.
+  // A 403 "Invalid request token" (the session's token no longer matches, so a reload is needed) or a 403 for a tool the
+  // page never discovered is a refusal: it is never asked again, and the page says so calmly in its own words
+  // (session_expired, not_available), never in the Host's.
   const lockedOut = r.status === 403 && url === '/api/call' && out.error === 'Business operation not permitted' && tools.has(value?.name);
   const hostBusy = /timed out|App is locked/i.test(out.error || '') || lockedOut || (url === '/api/tools' && r.status === 400 && /Tool discovery failed/.test(out.error || ''));
-  if (!r.ok) throw Object.assign(Error(hostBusy ? MESSAGES.busy : out.error || 'Request failed'), {code: hostBusy ? 'connection_lost' : 'http_' + r.status, busy: hostBusy, detail: out.error});
+  if (hostBusy) throw Object.assign(Error(MESSAGES.busy), {code: 'connection_lost', busy: true, detail: out.error});
+  const refusal = r.status !== 403 || url !== '/api/call' ? null
+    : out.error === 'Invalid request token' ? 'session_expired' : out.error === 'Business operation not permitted' ? 'not_available' : null;
+  if (refusal) throw Object.assign(Error(MESSAGES[refusal]), {code: refusal, detail: out.error});
+  if (!r.ok) throw Object.assign(Error(out.error || 'Request failed'), {code: 'http_' + r.status, detail: out.error});
   return out;
 }
 // Every Kitewatch error code in plain words.
@@ -503,6 +509,8 @@ const MESSAGES = {
   already_recorded: 'That feedback is already recorded.',
   permission_denied: 'This run can read Kitewatch but cannot make changes.',
   http_403: 'This run can read Kitewatch but cannot make changes.',
+  session_expired: 'Your session expired. Reload the page.',
+  not_available: 'This action isn’t available.',
   busy: 'Kitewatch is busy and could not answer just now. Try again in a moment.'
 };
 // At most four calls at a time, so that a page with many rows (twenty search results, a playlist's covers) does not
@@ -541,14 +549,15 @@ async function call(name, args = {}) {
 }
 // The page's first read on every load: which tools this run allows. Under Core's lock the Host's own tools/list can
 // fail, and it then answers GET /api/tools with 400 "Tool discovery failed" (or its MCP timeout); that read is asked again
-// with the same backoff and limit as a lost read. When every try fails, the page says Kitewatch is busy, in plain words.
-// A dropped connection is not the Host's answer and keeps the lost-connection message.
+// with the same backoff and limit as a lost read, and so is a discovery whose connection dropped before the Host answered.
+// When every try fails, the page says Kitewatch is busy, in plain words, or, after a dropped connection, that the
+// connection dropped.
 async function discoverTools() {
   for (let attempt = 0; ; attempt++) {
     try { return new Set((await request('/api/tools')).tools.map(t => t.name)); }
     catch (error) {
-      if (!error.busy) throw error;
-      if (attempt >= READ_RETRY_MS.length) throw busyError();
+      if (error.code !== 'connection_lost') throw error;
+      if (attempt >= READ_RETRY_MS.length) throw error.busy ? busyError() : error;
       await backoff(attempt);
     }
   }
@@ -1505,9 +1514,11 @@ function rendered(quiet) {
 // under the new address. A change of view state (rows shown, a position, a filter) keeps the page as it is.
 const RECORD_VIEWS = ['video', 'channel', 'playlist', 'search', 'supervision'];
 // A page that could not load says so in the page, in place of its placeholders, with Retry: the message stays there
-// after its toast is dismissed.
+// after its toast is dismissed. An expired session cannot be retried: its button reloads the page, which opens a new one.
 const loadFailed = (error, retry) => el('div', {class: 'empty', 'data-load-error': error.code || 'error'}, el('h3', {}, error.code === 'busy' ? 'Kitewatch is busy' : 'This page couldn’t load'),
-  el('p', {}, error.message), el('button', {type: 'button', class: 'btn primary', 'data-action': 'retry', onclick: retry}, 'Retry'));
+  el('p', {}, error.message), error.code === 'session_expired'
+    ? el('button', {type: 'button', class: 'btn primary', 'data-action': 'reload', onclick: () => location.reload()}, 'Reload page')
+    : el('button', {type: 'button', class: 'btn primary', 'data-action': 'retry', onclick: retry}, 'Retry'));
 const skeleton = () => el('div', {class: 'skeleton', 'data-loading': '', role: 'status', 'aria-label': 'Loading'},
   ...Array.from({length: 8}, () => el('div', {class: 'sk-card'}, el('i', {class: 'sk-thumb'}), el('i', {class: 'sk-line'}), el('i', {class: 'sk-line short'}))));
 async function refresh({keepStatus = false, quiet = false} = {}) {
