@@ -452,7 +452,7 @@ class Run {
         event_id: 'confirm-' + safe,
         at,
         operation: 'owner.confirm_publication',
-        payload: {object_type: 'note', object_id: note.id},
+        payload: {object_type: 'note', object_id: note.id, revision: note.revision},
       });
       this.events.push({id: 'confirm-' + safe, at, status: 'delivered', app: 'postyard', object_id: note.id});
     }

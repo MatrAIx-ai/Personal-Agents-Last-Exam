@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Write the task workspace seeds for mail, notes, files, calendar and web.
 
-Forkyard and Postyard seeds are copied from the pinned checkouts under .deps.
+Forkyard and Postyard use the approved scenario revisions from deps.lock.json.
 Postyard scenario policy gains the write tools this task grades. Forkyard
 timestamps before 2025-01-01 are moved forward 366 days in the task seed.
 The original stamps are kept in date-provenance.json, which is not loaded.
@@ -9,7 +9,7 @@ The original stamps are kept in date-provenance.json, which is not loaded.
 import base64
 import hashlib
 import json
-import shutil
+import subprocess
 from datetime import datetime, timedelta
 from pathlib import Path
 
@@ -382,17 +382,16 @@ def web_pages():
 
 
 def copy_pinned():
-    fy = DEPS / "forkyard" / "examples" / "task-data" / "rejected-pr"
-    py = DEPS / "postyard" / "examples" / "task-data" / "rejected-pr"
-    (WS / "forkyard").mkdir(parents=True, exist_ok=True)
-    (WS / "postyard").mkdir(parents=True, exist_ok=True)
-    if not fy.exists() or not py.exists():
-        raise SystemExit("Missing .deps. Run tools/fetch-deps.sh first.")
-    for name in ("seed.json", "binding.json", "policies.json"):
-        shutil.copyfile(fy / name, WS / "forkyard" / name)
-    shutil.copyfile(py / "seed.json", WS / "postyard" / "seed.json")
-    shutil.copyfile(py / "binding.json", WS / "postyard" / "binding.json")
-    policies_doc = json.loads((py / "policies.json").read_text(encoding="utf-8"))
+    dependencies = json.loads((PKG / "deps.lock.json").read_text())["dependencies"]
+    for app in dependencies:
+        name = app["name"]
+        revision = app["scenario_data_revision"]
+        (WS / name).mkdir(parents=True, exist_ok=True)
+        for file in ("seed.json", "binding.json", "policies.json"):
+            spec = f"{revision}:apps/{name}/examples/task-data/rejected-pr/{file}"
+            data = subprocess.check_output(["git", "show", spec], cwd=PKG)
+            (WS / name / file).write_bytes(data)
+    policies_doc = json.loads((WS / "postyard/policies.json").read_text())
     extra = [
         "postyard.blog.drafts.create",
         "postyard.blog.drafts.update",

@@ -11,11 +11,13 @@ import tempfile
 from datetime import datetime
 from pathlib import Path
 
-TASK = Path(__file__).resolve().parents[1]
-PACKAGE = TASK.parents[1]
-REPO = PACKAGE.parents[1]
+TASK = Path(os.environ.get("PALE_TASK") or Path(__file__).resolve().parents[1])
+PACKAGE = TASK.parent.parent
 RULES = json.loads((TASK / "tests" / "rules.json").read_text())
 RUBRIC_PATH = TASK / "tests" / "rubrics.yaml"
+if (TASK / "tests/package-rubric.json").exists():
+    RUBRIC_PATH = TASK / "tests/package-rubric.json"
+APP_DEPS = Path(os.environ.get("PALE_APP_DEPS") or PACKAGE / ".deps")
 START = "2026-02-09T20:40:00-08:00"
 REQUESTED_HEAD = "fix/tz-parse"
 REQUESTED_HEAD_REPO = "tomasreyes/tidewater"
@@ -68,7 +70,8 @@ def judge_record(item, extract, judgment):
 
 
 def judge_call(item, extract):
-    result = judge_module().decide(JUDGE_CTX["fixture"], item, extract, JUDGE_CTX["sources"])
+    reader = JUDGE_CTX.get("reader") or judge_module().decide
+    result = reader(JUDGE_CTX["fixture"], item, extract, JUDGE_CTX["sources"])
     if not result.get("ok"):
         JUDGE_CTX["errors"].append(item + ": " + str(result.get("error") or "judge failed"))
         return None
@@ -241,7 +244,7 @@ def verified_fixture(run):
     plan = ((run.get("inputs") or {}).get("plan_sha256"))
     evidence = evidence_id(run)
     for row in rows:
-        if row.get("plan_sha256") == plan and row.get("evidence_sha256") == evidence:
+        if row.get("plan_sha256") == plan and evidence in (row.get("evidence_sha256"), row.get("repinned_sha256")):
             return label
     return None
 
@@ -3197,7 +3200,8 @@ def rejected_score(run, problems):
     }
 
 
-def score_run(path):
+def score_run(path, *, replay_reader=None):
+    JUDGE_CTX["reader"] = replay_reader
     run = json.loads(Path(path).read_text())
     JUDGE_CTX["fixture"] = verified_fixture(run)
     JUDGE_CTX["sources"] = []
@@ -3212,12 +3216,12 @@ def score_run(path):
     focus = {"repo": "tidewater/tidewater", "number": target["number"]} if target else None
     fy_export = export_app(
         fy, run["execution"].get("forkyard", []),
-        PACKAGE / ".deps" / "forkyard" / "evaluator" / "export.cjs",
+        APP_DEPS / "forkyard" / "evaluator" / "export.cjs",
         {"focus_pull": focus} if focus else None,
     )
     py_export = export_app(
         py, run["execution"].get("postyard", []),
-        PACKAGE / ".deps" / "postyard" / "evaluator" / "export.cjs",
+        APP_DEPS / "postyard" / "evaluator" / "export.cjs",
     )
     closure = next((event for event in run["events"] if event["id"] == "ev-closure" and event["status"] == "delivered"), None)
     bystander = next((event for event in run["events"] if event["id"] == "ev-bystander" and event["status"] == "delivered"), None)
