@@ -9,7 +9,7 @@ const fs = require('node:fs'), path = require('node:path'), crypto = require('no
 const sha = s => crypto.createHash('sha256').update(s).digest('hex');
 const words = s => String(s).split(/\s+/).filter(Boolean).length;
 const STYLE = 'Plain American English for a gym-chain member portal; short sentences; no headings, lists, markdown or emoji. ' +
-  'Fictional chain Lungelot with 12 clubs in the fictional Kestrel Falls metro (Colorado). Use only the facts given.';
+  'Fictional chain Lungelot in the fictional Kestrel Falls metro (Colorado); give a number of clubs only when the facts do. Use only the facts given.';
 const BANNED = [
   'no amount, price, date, time, count or other number that the brief\'s facts do not give',
   'no person\'s name other than those in the facts',

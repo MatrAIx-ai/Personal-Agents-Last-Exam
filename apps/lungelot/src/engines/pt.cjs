@@ -101,8 +101,8 @@ function checkCancel(data, {id, accept_forfeit = false}, nowMs) {
   if (s.state !== 'booked' || now >= ms(s.start)) fail('not_cancellable', 'Session ' + id + ' on ' + when(ms(s.start)) + ' is ' +
     (s.state === 'booked' ? 'already under way or over' : s.state.replace(/_/g, ' ')) + ' and cannot be cancelled.');
   const ahead = ms(s.start) - now, late = ahead < hours * zone.HOUR;
-  if (late && accept_forfeit !== true) fail('late_cancellation', 'The session on ' + when(ms(s.start)) + ' starts in ' + Math.round(ahead / zone.MINUTE) / 60 +
-    ' hours; cancelling less than ' + hours + ' hours ahead forfeits it. Cancel with accept_forfeit: true to forfeit the session.');
+  if (late && accept_forfeit !== true) fail('late_cancellation', 'The session on ' + when(ms(s.start)) + ' starts in ' + zone.duration(ahead) +
+    '; cancelling less than ' + hours + ' hours ahead forfeits it. Cancel with accept_forfeit: true to forfeit the session.');
   return {session_id:id, outcome:late ? 'late_cancelled' : 'cancelled', hours_ahead:ahead / zone.HOUR};
 }
 module.exports = {counts, validAt, usable, trainerOf, slotOf, slots, checkBook, checkCancel};

@@ -123,7 +123,7 @@ function build(root, {fixture, text, sources, binding}) {
   const index = sources.price_index.filter(r => (r.period >= '2025-01' || r.period === '2024-09') && r.released_on <= clockDate);
   for (const r of index) direct('price_index', 'price_index', 'index_id', midnight(r.released_on), r);
   for (const r of sources.market_facts.filter(x => x.published_on <= clockDate)) direct('market_fact', 'market_facts', 'fact_id', midnight(r.published_on), r);
-  for (const a of catalog.announcements(cat.clubs, text, clockDate)) direct('announcement', 'announcements', 'announcement_id', a.posted_at, a);
+  for (const a of catalog.announcements(cat.clubs, text, clockDate, sources.holidays)) direct('announcement', 'announcements', 'announcement_id', a.posted_at, a);
   for (const [id, size, days, bought] of [['ptp-nadia-20250210', 12, 180, '2025-02-10'], ['ptp-nadia-20260820', 8, 120, '2026-08-20']]) {
     direct('pt_package', 'pt_packages', 'package_id', midnight(bought), {package_id:id, size, valid_days:days, purchased_on:bought, expires_on:zone.addDays(bought, days),
       state:'active', closed_at:null, forfeited_count:0});
@@ -209,7 +209,9 @@ function build(root, {fixture, text, sources, binding}) {
   // ---- PT: bookings, cancellations, completions and the trainer's notes ----------------------------------------------------
   const sessionId = date => 'pts-nadia-' + date.replace(/-/g, '');
   const ptRows = [...PT_2025.map(r => ['ptp-nadia-20250210', ...r]), ...PT_2026.map(r => ['ptp-nadia-20260820', ...r])];
-  let n2025 = 0, n2026 = 0;
+  // Each note follows on from the package's previous note: a repeated plan keeps both items, any other plan carries the
+  // newer item over and adds one.
+  const lastNote = new Map();
   for (const [pkg, booked, date, time, outcome, when] of ptRows) {
     const id = sessionId(date), start = at(date, time), slot = ids.slotId(MARISOL, start);
     E.push(at(booked, '12:30'), 'book ' + id, t => {
@@ -222,12 +224,17 @@ function build(root, {fixture, text, sources, binding}) {
       E.push(inst(when), 'trainer cancels ' + id, t => E.event('pt.trainer_cancelled', {session_id:id}, t));
     } else if (outcome === 'completed') {
       scan(NADIA, date, hhmm(toMin(time) - 10), HOME, null);
-      const n = pkg.endsWith('20250210') ? ++n2025 : ++n2026, size = pkg.endsWith('20250210') ? 12 : 8;
-      const r = rng('note|' + id), focus = r.shuffle(FOCUS).slice(0, 2);
-      const t = text.brief('session:' + id + ':note', {record_id:id, kind:'session', words:[40, 70], max_chars:800,
-        about:'The trainer\'s short note after a completed personal-training session, written to the member.',
-        facts:{trainer:'Marisol Vega', member:'Nadia', date:zone.weekdayDate(date), session:'session ' + n + ' of the ' + size + '-session package', worked_on:focus,
-          next_time:r.pick(['add a little load', 'slow the tempo', 'more rest between sets', 'repeat the same plan', 'a short warm-up on the bike first'])}});
+      const r = rng('note|' + id), drawn = r.shuffle(FOCUS), prev = lastNote.get(pkg);
+      const focus = !prev ? drawn.slice(0, 2) : prev.next_time === 'repeat the same plan' ? prev.worked_on.slice()
+        : [prev.worked_on[1], drawn.find(x => !prev.worked_on.includes(x))];
+      const facts = {member:'Nadia', worked_on:focus,
+        next_time:r.pick(['add a little load', 'slow the tempo', 'more rest between sets', 'repeat the same plan', 'a short warm-up on the bike first'])};
+      if (prev) facts.last_plan = prev.next_time;
+      lastNote.set(pkg, facts);
+      const t = text.brief('session:' + id + ':note', {record_id:id, kind:'session', words:[25, 45], max_chars:800,
+        about:'The short note Marisol Vega, the member\'s trainer, types after a completed personal-training session, to Nadia in the first person. ' +
+          'The view already shows the trainer, the date and the session number: no self-introduction, date, package or session number and no signature. ' +
+          (prev ? 'Follow on from last time\'s plan (last_plan), then say ' : 'Say ') + 'what you worked on and give a goal for next time.', facts});
       const end = start + 60 * zone.MINUTE;
       E.push(end, 'note ' + id, tt => E.direct('pt_session', tt, d => {
         const s = d.pt_sessions.find(x => x.session_id === id);

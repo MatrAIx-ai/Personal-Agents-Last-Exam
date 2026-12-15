@@ -110,8 +110,13 @@ function clock(value) {
   return (hh % 12 === 0 ? 12 : hh % 12) + ':' + pad(mm) + ' ' + (hh < 12 ? 'AM' : 'PM');
 }
 const abbr = value => (offsetMinutes(value) === -360 ? 'MDT' : 'MST');
+// A length of real time to the minute: '13 h 30 min', '23 h', '45 min'.
+function duration(ms) {
+  const m = Math.round(Math.abs(ms) / MINUTE), h = Math.floor(m / 60), r = m % 60;
+  return (ms < 0 ? '-' : '') + (h ? h + ' h' + (r ? ' ' : '') : '') + (r || !h ? r + ' min' : '');
+}
 // UTC stamp for iCalendar: 20261125T010000Z.
 const utcStamp = value => new Date(Math.floor(parse(value) / 1000) * 1000).toISOString().replace(/[-:]/g, '').replace('.000', '');
 module.exports = {TZ, MINUTE, HOUR, DAY, WEEKDAYS, WEEKDAY_NAMES, MONTH_NAMES, isDate, isTime, parse, offsetMinutes, parts,
   localDate, localTime, toDate, iso, weekday, addDays, daysBetween, addMonths, lastDayOfMonth, endOfMonth, ageOn, atLocal,
-  startOfDay, endOfDay, longDate, monthDay, weekdayDate, clock, abbr, utcStamp};
+  startOfDay, endOfDay, longDate, monthDay, weekdayDate, clock, abbr, duration, utcStamp};

@@ -118,11 +118,12 @@ function paymentFailed(data, chargeId, subkind, now) {
   const unpaid = (data.charges || []).filter(x => x.state === 'declined');
   const balance = money.sum(unpaid.map(x => x.amount_cents));
   const first = unpaid.map(x => x.declined_since).filter(Boolean).sort()[0] || zone.localDate(a.at);
-  const from = zone.addDays(first, terms(data).past_due_grace_days);
+  const from = zone.addDays(first, terms(data).past_due_grace_days), retry = a.attempt > 1;
+  const declinedOn = zone.localDate(a.at) === c.date ? ' was declined on the billing date' : ' was declined on ' + zone.longDate(a.at);
   return {
-    title:'Lungelot: payment of ' + amount + ' declined',
-    body:(a.attempt === 2 ? 'A second attempt to collect ' + amount + ' for ' : 'Your payment of ' + amount + ' for ') + what + zone.longDate(c.date) +
-      ' was declined on ' + zone.longDate(a.at) + ' (' + cardLabel(find(data.cards, 'method_id', a.method_id)) + ').\n\n' +
+    title:retry ? 'Lungelot: retry of the ' + amount + ' charge of ' + zone.longDate(c.date) + ' declined' : 'Lungelot: payment of ' + amount + ' declined',
+    body:(retry ? 'The retry of the same ' + amount + ' charge for ' : 'Your payment of ' + amount + ' for ') + what + zone.longDate(c.date) +
+      declinedOn + ' (' + cardLabel(find(data.cards, 'method_id', a.method_id)) + ').' + (retry ? ' It is not a new charge.' : '') + '\n\n' +
       'Your account is past due: the balance is ' + money.format(balance) + '. ' +
       (today < from ? 'If it is still unpaid, check-ins are refused from ' + zone.longDate(from) + '.' : 'Check-ins are refused until it is paid.') +
       '\n\nPay it in Billing.'
@@ -147,7 +148,7 @@ function priceChange(data, noticeId, subkind, now) {
     const [y, m] = b.period.split('-').map(Number);
     parts.push('This change follows the ' + money.formatTenthsPct(Math.abs(b.change_tenths_pct)) + (b.change_tenths_pct < 0 ? ' fall' : ' rise') +
       ' in the U.S. consumer price index for club membership and participant sports fees over the 12 months to ' + zone.MONTH_NAMES[m - 1] + ' ' + y + '.');
-  }
+  } else parts.push('Lungelot sets this price; it is not tied to a price index.');
   parts.push('See the price history in Membership.');
   return {title:'Lungelot: ' + name + ' price changes to ' + price + ' on ' + zone.longDate(n.effective_from), body:parts.join('\n\n')};
 }
@@ -158,11 +159,15 @@ function cancellationUpdate(data, cancellationId, subkind, now) {
   const short = d => (d.slice(0, 4) === eff.slice(0, 4) ? zone.monthDay(d) : zone.longDate(d));
   const addons = addonsEnding(data, eff);
   if (subkind === 'reversed') {
+    const dues = duesOn(data, eff), fee = nextFee(data, today);
+    const resume = [dues && dues.kind === 'dues' && dues.cents > 0 ? 'Dues continue as usual: ' + amountOn({date:eff, cents:dues.cents}) + '.' : '',
+      inEffect(data, fee) ? 'The ' + money.format(terms(data).annual_fee_cents) + ' annual fee on ' + zone.longDate(fee) + ' is charged as usual.' : ''].filter(Boolean);
     return {
       title:'Lungelot: cancellation reversed (' + c.reversal_confirmation + ')',
       body:'Your cancellation (confirmation ' + c.confirmation + ') was reversed on ' + zone.longDate(c.reversed_at) + ' (reversal ' +
         c.reversal_confirmation + ').\n\nYour membership' + (addons.length ? ' and ' + addonPhrase(addons) + ' continue' : ' continues') +
-        ' after ' + zone.longDate(last) + '; nothing ends on ' + zone.longDate(eff) + '.\n\nSee Membership > Cancel.'
+        ' after ' + zone.longDate(last) + '; nothing ends on ' + zone.longDate(eff) + '.' + (resume.length ? ' ' + resume.join(' ') : '') +
+        '\n\nSee Membership > Cancel.'
     };
   }
   const received = zone.longDate(c.received_on);

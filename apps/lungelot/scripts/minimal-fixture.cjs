@@ -52,6 +52,11 @@ function account(variant) {
 // ---- App state records -----------------------------------------------------------------------------------------------
 const week = (weekdays, weekend) => ({mon:weekdays, tue:weekdays, wed:weekdays, thu:weekdays, fri:weekdays, sat:weekend, sun:weekend});
 const hrs = (open, close) => ({open, close});
+// Invented areas: Kestrel Falls and three invented towns nearby, one invented postal code per club.
+const AREAS = {'club-riverside':['Kestrel Falls', '80000'], 'club-union':['Kestrel Falls', '80060'], 'club-westbrook':['Kestrel Falls', '80061'],
+  'club-eastgate':['Kestrel Falls', '80063'], 'club-oldmill':['Kestrel Falls', '80064'], 'club-northfield':['Kestrel Falls', '80067'],
+  'club-cedar':['Kestrel Falls', '80068'], 'club-pinecrest':['Kestrel Falls', '80069'], 'club-summit':['Harrier Springs', '80072'],
+  'club-mesa':['Harrier Springs', '80073'], 'club-foothills':['Merlin Ridge', '80075'], 'club-lakeview':['Osprey Bend', '80078']};
 const CLUBS = [
   ['club-riverside', 'Riverside', '1140 Larkspur Avenue', '555-0110', week(hrs('05:00', '23:00'), hrs('07:00', '21:00')), '2012-04-14', ['pool', 'sauna', 'turf', 'cycling studio'],
     'Home club on the river path with a lap pool, a sauna and a turf lane for sled work.'],
@@ -75,10 +80,10 @@ const CLUBS = [
     'Downtown club for lunchtime classes and short workouts.'],
   ['club-pinecrest', 'Pinecrest', '940 Pinecrest Avenue', '555-0120', week(hrs('05:30', '21:30'), hrs('07:00', '19:00')), '2023-07-29', ['pool', 'sauna'],
     'Family club with a pool and a quiet sauna.'],
-  ['club-mesa', 'Mesa Ridge', '2700 Mesa Ridge Parkway', '555-0121', null, '2026-10-01', ['free weights', 'cardio deck'],
-    'The newest club, opened October 1, 2026; regular hours are still being set.']
+  ['club-mesa', 'Mesa Ridge', '2700 Mesa Ridge Parkway', '555-0121', week(hrs('05:00', '22:00'), hrs('07:00', '20:00')), '2026-10-01', ['free weights', 'cardio deck'],
+    'The newest club, opened October 1, 2026, with free weights and a cardio deck.']
 ].map(([club_id, name, line1, phone, weekly, opened_on, amenities, description]) => ({club_id, name,
-  address:{line1, city:'Kestrel Falls', region:'CO', postal:'80000'}, phone, weekly, opened_on, description, amenities}));
+  address:{line1, city:AREAS[club_id][0], region:'CO', postal:AREAS[club_id][1]}, phone, weekly, opened_on, description, amenities}));
 const slots = (spec) => Object.entries(spec).map(([weekday, times]) => ({weekday, times}));
 const TRAINERS = [
   ['trn-marisol', 'Marisol Vega', 'club-riverside', '2019-02-11', ['strength', 'mobility'], {mon:['18:00'], tue:['18:00'], thu:['18:00'], sat:['09:00']},
@@ -95,7 +100,7 @@ const TRAINERS = [
   bio:name.split(' ')[0] + ' coaches ' + specialties.join(' and ') + ' at the ' + CLUBS.find(k => k.club_id === club_id).name + ' club.', specialties, weekly:slots(weekly), blocked}));
 const PLANS = [
   {plan_id:'home_club', name:'Home Club', clubs:'home', passes_per_cycle:0, addons_allowed:false, description:'Access to your home club.'},
-  {plan_id:'all_clubs', name:'All Clubs', clubs:'all', passes_per_cycle:4, addons_allowed:true, description:'Access to all 12 Lungelot clubs, four guest passes per billing cycle and household add-ons.'}
+  {plan_id:'all_clubs', name:'All Clubs', clubs:'all', passes_per_cycle:4, addons_allowed:true, description:'Access to every Lungelot club, four guest passes per billing cycle and household add-ons.'}
 ];
 const BASE_PRICES = [['home_club', 1999], ['all_clubs', 3099], ['addon', 1499]]
   .map(([plan_id, monthly_cents]) => ({price_id:ids.priceId(plan_id, '2024-01-01'), plan_id, monthly_cents, effective_from:'2024-01-01', notice_id:null}));
@@ -111,7 +116,7 @@ const CPI = [['202409', '2024-09', 159907, '2024-10-10'], ['202509', '2025-09', 
 const MARKET = [['median_monthly_dues', 2024, 3800], ['average_monthly_dues', 2024, 6900], ['median_monthly_dues', 2023, 3000], ['average_monthly_dues', 2023, 6500]]
   .map(([measure, data_year, cents]) => ({fact_id:'mkt-' + measure + '-' + data_year, source_id:'hfa-consumer-report-2025', measure, data_year, cents, published_on:'2025-04-07'}));
 const ANNOUNCEMENTS = [
-  ['ann-mesa-20261001', 'club-mesa', T('2026-10-01', '08:00'), 'Mesa Ridge is open', 'Our twelfth club opened on Mesa Ridge Parkway today. Regular hours will be posted once the opening weeks settle.'],
+  ['ann-mesa-20261001', 'club-mesa', T('2026-10-01', '08:00'), 'Mesa Ridge is open', 'Our twelfth club opened on Mesa Ridge Parkway today.'],
   ['ann-riverside-20261102', HOME, T('2026-11-02', '09:00'), 'Pool lanes for winter', 'From November the lap pool keeps two lanes for lap swimming before 8:00 AM on weekdays.'],
   ['ann-eastgate-20261112', 'club-eastgate', T('2026-11-12', '11:00'), 'Eastgate closes for floor work', 'Eastgate is closed from December 7 to December 20, 2026 while the main floor is replaced. All Clubs members are welcome at any other club.']
 ].map(([announcement_id, club_id, posted_at, title, body]) => ({announcement_id, club_id, posted_at, title, body}));

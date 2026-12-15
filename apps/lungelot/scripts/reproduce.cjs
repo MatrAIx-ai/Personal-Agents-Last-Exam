@@ -76,12 +76,12 @@ const app = (p) => APP_REL + '/' + p;
 const EXPECTED_DIFF = [app('evidence/connected-trace.json'), app('evidence/default-seed-run.json'), app('evidence/permissions.json')];
 
 const SHA = [
-  ['data/default-seed.json', '1f355a3b75feda3f5b8d16f457c224ce8d21ffebc9c6cf60ae2c0d8045961959'],
-  ['data/end-seed.json', 'fdf951d5d85e88fbf1b6c7b947304e394798dc259f455a3c1308fafa566d9501'],
+  ['data/default-seed.json', 'b420494683384ef2b12eabeb4141e06b87d3eadfa5ecaf8695b28b967e4b49c2'],
+  ['data/end-seed.json', 'd620c9301885bf38b8bdebc5ee525a1a21198c3d06aeb73398e53ca8aff85bd4'],
   ['examples/schedule.json', 'c40174b0690abc4b474724faa3b0c78ae0c8da126d7f11e4d10eb14a1067807d'],
-  ['data/text/briefs.json', '82360c40db441f7bbff681da1b1eb15c6d15c82e706cb1941b25f5b195acb346'],
-  ['data/text/bank.json', 'bb107d21960291c75c2830328c381697111a98407b7f4ba812bd9a3f25fa037a'],
-  ['fixtures/minimal.json', '9551a97769e68b717d59d421a2d54236674fc77e1b99e541debf5d2d2c47f338'],
+  ['data/text/briefs.json', 'd841a931b59d9768b10a81de71b9fc0f8744d48bb1d677d6e7e4da835b652cf2'],
+  ['data/text/bank.json', '325a9c9139145091360f9baebaf3a90e0bd4a6605496ca654d3e0548a6a122e1'],
+  ['fixtures/minimal.json', '359c1f09f797fc2cbe10e7d0f877f75b1b278b543cdfafb8a3786dc0090e1b8b'],
 ];
 
 function verifyReport(file, res) {
@@ -137,11 +137,11 @@ const steps = [
   },
   {
     n: 7, dir: 'app', cmds: [{ cmd: 'npm run fixtures' }],
-    expected: 'PASS minimal fixture: 50480 bytes, 95 records, 70 activity entries; ...; fixtures/ and contribution/dataset.json byte-identical',
+    expected: 'PASS minimal fixture: 50753 bytes, 95 records, 70 activity entries; ...; fixtures/ and contribution/dataset.json byte-identical',
     unchanged: [app('fixtures'), app('contribution/dataset.json')],
     check: ([a]) => {
       const l = lineStarting(a, 'PASS minimal fixture');
-      return { ok: a.status === 0 && l.startsWith('PASS minimal fixture: 50480 bytes, 95 records, 70 activity entries;'), observed: (l || lastLine(a)).slice(0, 90) };
+      return { ok: a.status === 0 && l.startsWith('PASS minimal fixture: 50753 bytes, 95 records, 70 activity entries;'), observed: (l || lastLine(a)).slice(0, 90) };
     },
   },
   {
@@ -159,19 +159,19 @@ const steps = [
   },
   {
     n: 10, dir: 'app', cmds: [{ cmd: 'node scripts/check-text.cjs --check --json evidence/data/check-text.json' }],
-    expected: 'PASS text: 109 entries for 109 briefs, 9171 words (titles 247 more), failed 0, problems 0 (no network call); evidence/data/check-text.json byte-identical',
+    expected: 'PASS text: 110 entries for 110 briefs, 4196 words (titles 195 more), failed 0, problems 0 (no network call); evidence/data/check-text.json byte-identical',
     unchanged: [app('evidence/data/check-text.json')],
     check: ([a]) => {
-      const t = 'PASS text: 109 entries for 109 briefs, 9171 words (titles 247 more), failed 0, problems 0';
+      const t = 'PASS text: 110 entries for 110 briefs, 4196 words (titles 195 more), failed 0, problems 0';
       return { ok: a.status === 0 && has(a, t), observed: lineStarting(a, 'PASS text') || lastLine(a) };
     },
   },
   {
     n: 11, dir: 'app', cmds: [{ cmd: 'npm run dataset' }],
-    expected: 'PASS dataset: default 446397 bytes, 871 records, 601 check-ins (11 refused); end 482497 bytes, 946 records, 666 check-ins (13 refused); schedule 68 events and 5 member actions, replay equals the end seed; pinned 26; text 109/109 from the bank, 0 missing; data/ and examples/schedule.json byte-identical',
+    expected: 'PASS dataset: default 428928 bytes, 871 records, 601 check-ins (11 refused); end 465028 bytes, 946 records, 666 check-ins (13 refused); schedule 68 events and 5 member actions, replay equals the end seed; pinned 26; text 110/110 from the bank, 0 missing; data/ and examples/schedule.json byte-identical',
     unchanged: [app('data'), app('examples/schedule.json')],
     check: ([a]) => {
-      const t = 'PASS dataset: default 446397 bytes, 871 records, 601 check-ins (11 refused); end 482497 bytes, 946 records, 666 check-ins (13 refused); schedule 68 events and 5 member actions, replay equals the end seed; pinned 26; text 109/109 from the bank, 0 missing';
+      const t = 'PASS dataset: default 428928 bytes, 871 records, 601 check-ins (11 refused); end 465028 bytes, 946 records, 666 check-ins (13 refused); schedule 68 events and 5 member actions, replay equals the end seed; pinned 26; text 110/110 from the bank, 0 missing';
       return { ok: a.status === 0 && lastLine(a) === t, observed: lastLine(a).slice(0, 120) };
     },
   },
@@ -200,11 +200,11 @@ const steps = [
   },
   {
     n: 14, dir: 'app', cmds: [{ cmd: 'npm run dataset:json' }],
-    expected: 'PASS dataset.json: 26487 bytes, 8 sources, 37 transformations, expected_counts {"records":95,"assets":0}; asset gate ... 95, 871 and 946 records passed; ...; contribution/dataset.json byte-identical',
+    expected: 'PASS dataset.json: 27782 bytes, 8 sources, 38 transformations, expected_counts {"records":95,"assets":0}; asset gate ... 95, 871 and 946 records passed; ...; contribution/dataset.json byte-identical',
     unchanged: [app('contribution/dataset.json')],
     check: ([a]) => {
       const l = lineStarting(a, 'PASS dataset.json');
-      const ok = a.status === 0 && l.startsWith('PASS dataset.json: 26487 bytes, 8 sources, 37 transformations, expected_counts {"records":95,"assets":0}; asset gate fixtures/minimal.json 95 records passed, data/default-seed.json 871 records passed, data/end-seed.json 946 records passed;') &&
+      const ok = a.status === 0 && l.startsWith('PASS dataset.json: 27782 bytes, 8 sources, 38 transformations, expected_counts {"records":95,"assets":0}; asset gate fixtures/minimal.json 95 records passed, data/default-seed.json 871 records passed, data/end-seed.json 946 records passed;') &&
         lastLine(a) === 'wrote apps/lungelot/contribution/dataset.json';
       return { ok, observed: (l || lastLine(a)).slice(0, 110) };
     },
@@ -224,10 +224,10 @@ const steps = [
   },
   {
     n: 16, dir: 'app', cmds: [{ cmd: 'npm run perf' }],
-    expected: 'PASS perf: default passed, 471768 B line, slowest ... ms; end passed, 507868 B line, slowest ... ms (every call under 1000 ms)',
+    expected: 'PASS perf: default passed, 455589 B line, slowest ... ms; end passed, 491689 B line, slowest ... ms (every call under 1000 ms)',
     check: ([a]) => {
       const l = lineStarting(a, 'PASS perf') || lineStarting(a, 'FAIL perf');
-      const m = l.match(/^PASS perf: default passed, 471768 B line, slowest ([\d.]+) ms; end passed, 507868 B line, slowest ([\d.]+) ms/);
+      const m = l.match(/^PASS perf: default passed, 455589 B line, slowest ([\d.]+) ms; end passed, 491689 B line, slowest ([\d.]+) ms/);
       return { ok: a.status === 0 && !!m && Number(m[1]) < 1000 && Number(m[2]) < 1000, observed: l || lastLine(a) };
     },
   },
@@ -242,11 +242,11 @@ const steps = [
   },
   {
     n: 18, dir: 'app', cmds: [{ cmd: 'npm run default-seed' }],
-    expected: 'PASS default: 446398 B, 871 records; load_seed line 471784 B; slowest call ... ms; 12/12 checks, PASS end: 482498 B, 946 records; load_seed line 507880 B; slowest call ... ms; 7/7 checks, PASS default-seed run (rewrites evidence/default-seed-run.json)',
+    expected: 'PASS default: 428929 B, 871 records; load_seed line 455605 B; slowest call ... ms; 12/12 checks, PASS end: 465029 B, 946 records; load_seed line 491701 B; slowest call ... ms; 7/7 checks, PASS default-seed run (rewrites evidence/default-seed-run.json)',
     check: ([a]) => {
       const d = lineStarting(a, 'PASS default:'), e = lineStarting(a, 'PASS end:');
-      const md = d.match(/^PASS default: 446398 B, 871 records; load_seed line 471784 B; slowest call ([\d.]+) ms; 12\/12 checks$/);
-      const me = e.match(/^PASS end: 482498 B, 946 records; load_seed line 507880 B; slowest call ([\d.]+) ms; 7\/7 checks$/);
+      const md = d.match(/^PASS default: 428929 B, 871 records; load_seed line 455605 B; slowest call ([\d.]+) ms; 12\/12 checks$/);
+      const me = e.match(/^PASS end: 465029 B, 946 records; load_seed line 491701 B; slowest call ([\d.]+) ms; 7\/7 checks$/);
       const ok = a.status === 0 && !!md && !!me && Number(md[1]) < 1000 && Number(me[1]) < 1000 && lastLine(a) === 'PASS default-seed run';
       return { ok, observed: [d, e, lastLine(a)].filter(Boolean).join(' / ') };
     },

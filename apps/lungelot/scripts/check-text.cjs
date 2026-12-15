@@ -109,7 +109,7 @@ const AMENITIES = [
 const EQUIPMENT = /\b(treadmills?|ellipticals?|rowers?|rowing machines?|stair ?(?:climbers?|steppers?|mills?)|bikes?|bicycles?|squat racks?|power racks?|racks?|cable (?:machines?|stations?)|dumbbells?|kettlebells?|barbells?|sleds?|battle ropes?|medicine balls?|foam rollers?|benches|bench|plates?|machines?|mats?)\b/g;
 const EQUIPMENT_OF = {'cardio deck':'treadmill elliptical rower rowing stair bike machine', 'free weights':'dumbbell barbell rack bench plate kettlebell',
   'cycling studio':'bike', turf:'sled', 'stationary bikes':'bike machine', 'treadmills':'machine', 'rowing machines':'rower machine', 'squat racks':'rack',
-  'cable stations':'cable machine', 'adjustable benches':'bench', 'new dumbbell pairs up to the heaviest rack':'dumbbell rack weights'};
+  'cable stations':'cable machine', 'adjustable benches':'bench', 'new pairs of dumbbells':'dumbbell weights'};
 const SEASONS = /\b(summer|winter|autumn|springtime)\b/g;
 const ALL_CLUBS = /\b(all|every|each)\b[^.]{0,40}\b(clubs?|locations?|gyms?)\b|\bchain[- ]?wide\b|\bacross (the|our|all|every)\b[^.]{0,30}\b(chain|clubs?|lungelot)\b/;
 
@@ -179,7 +179,7 @@ function createChecker({briefs, groups, hints = {}, extra = () => []}) {
         else if (LONG_DATE.test(x) || /^\d{4}-\d\d-\d\d$/.test(x)) need(dateSeen(content, [...datesIn(x)][0]), label);
         else if (/\b\d\d:\d\d\b/.test(x)) need([...x.matchAll(/\b(\d\d):(\d\d)\b/g)].every(m => times.has(Number(m[1]) * 60 + Number(m[2]))), label);
         else if (/^\d{4}$/.test(x)) need(new RegExp('\\b' + x + '\\b').test(t), label);
-        else need(hasPhrase(t, x), label);
+        else need(hasPhrase(t, x) || (typeof r[k] === 'string' && !Array.isArray(v) && hasPhrase(t, r[k])), label);
       }
     }
     return err;

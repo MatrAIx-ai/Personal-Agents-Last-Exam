@@ -57,5 +57,5 @@ test('item 27: DST pins at engine level (local-date cycle, suspension instant, r
 
   // 4. Spring forward: 18:00 MDT on 2026-03-08 cancelled at 18:00 MST the day before is 23 real hours ahead: late.
   assert.throws(() => pt.checkCancel(data, {id:'pts-nadia-20260308'}, '2026-03-07T18:00:00-07:00'),
-    e => e.code === 'late_cancellation' && /23 hours/.test(e.message));
+    e => e.code === 'late_cancellation' && /starts in 23 h;/.test(e.message));
 });

@@ -304,7 +304,7 @@ const TOOLS = [
       market:arr(obj({fact_id:pattern(P.market_fact), source_id:ID, source_title:TEXT(300), measure:ENUM(...MEASURES), data_year:INT(1900, 2100), cents:CENTS,
         published_on:DAY})),
       document:NULLABLE(FILE('application/pdf'))})),
-  read('billing.list', 'List charges newest first (from and to are local dates, kinds filters charge kinds, limit at most 200, default 50): lines, amount, state (paid, declined, collected), attempts, payments with the masked card, receipt ID; plus the unpaid balance.',
+  read('billing.list', 'List charges newest first (from and to are local dates, kinds filters charge kinds, limit at most 200, default 50): lines, amount, state (paid, declined, collected), attempts, payments with the masked card, receipt ID; plus the unpaid balance. Billing covers the membership agreement\'s charges only (dues, fees, prorations, freeze fees); PT packages are paid separately at the club.',
     [], opt({from:DAY, to:DAY, kinds:arr(ENUM(...CHARGE_KINDS), {uniqueItems:true}), limit:LIMIT(200)}),
     obj({charges:arr(CHARGE_VIEW), balance_cents:CENTS})),
   read('billing.schedule', 'Show what billing will do: awaiting_posting (past billing dates in effect without a posting; they change neither balance nor standing), the upcoming charges and changes for the next cycles (1-6, default 3: dues or freeze fees, annual fees, plan and price changes, the effective cancellation) and the next billing date.',

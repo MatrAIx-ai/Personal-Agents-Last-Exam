@@ -10,8 +10,9 @@
    "context": "The agreement's prices, billing, freeze and cancellation terms are stated elsewhere in the agreement; these paragraphs cover only their own section.",
    "rules": [
     "State every fact of the section with its numbers as given. State no other rule, fee, price, amount, period, deadline, limit, exception or consequence: no refunds, freezes, cancellation steps, fees or notice periods unless the section's facts give them.",
+    "Name no plan and say nothing about which clubs the membership covers unless the section's facts give it: the plan can change after signing. When a section has few facts, stay near the bottom of the word range: say once, in plain words, whom each fact applies to and what it means in practice. Give no tips, advice or closing remark, and never restate a fact or list the same items twice.",
     "A fact's key names what its value belongs to: passes_per_cycle_all_clubs is the number of guest passes on the All Clubs plan, passes_per_cycle_home_club on the Home Club plan. Never turn a plan's figure into a rule about which club is visited.",
-    "State each fact once and do not restate it later in the paragraph. Reach the word range by saying plainly what the fact means for the member, not by repeating it, and do not describe how or when a record is made unless the facts say so.",
+    "State each fact and each contact detail once. Reach the word range by saying plainly what a fact means for the member (whom it applies to, when, what follows and where to act), not by repeating it, and do not describe how or when a record is made unless the facts say so. No sentence about the paragraph, the agreement, how to read it or why it is written, and no closing sentence that sums up or gives general advice.",
     "Do not refer to section numbers, other documents, laws, states, courts or third parties. Name no person.",
     "Start with a sentence, not with the section's name and a colon. Write \"Lungelot\" or \"we\" for the chain and \"you\" for the member.",
     "Write each section differently: do not open two sections the same way and do not close them with the same kind of sentence."
@@ -26,9 +27,10 @@
    "context": "",
    "rules": [
     "Title: 3 to 10 words, sentence case (capitalize only the first word and names), no final period, at most \"title_chars\" characters. It names the news; it is not a date line. Every title is worded differently from every other title, including the titles listed as already used.",
-    "Body: name the club exactly as \"club\" and state every fact: the work or the new item, its count, the date or dates exactly as given, and what stays open or closed. The \"posted\" date is when the post went up; you may leave it out.",
-    "Name no equipment, room, feature, brand, model, contractor, charity, food bank, sponsor or staff member that the facts do not give, and no times. A food drive asks members to bring food donations to the place given, without listing items or naming who receives them.",
-    "Write as the club's team (\"we\"). No stock openers such as \"Exciting news\", \"Heads up\" or \"Big news\", and do not open two posts the same way."
+    "Body: name the club exactly as \"club\" and state every fact: the work or the new item, its count (new items are an addition: say the club has added that many, not that it now has that many in all), the date or dates exactly as given, and what stays open or closed. The \"posted\" date is when the post went up; you may leave it out.",
+    "Name no equipment, room, feature, brand, model, contractor, charity, food bank, sponsor or staff member that the facts do not give, and no times other than those the facts give. A food drive asks members to bring food donations to the place given, without listing items or naming who receives them.",
+    "Write as the club's team (\"we\") and address members one way in a post (\"you\" or \"members\", not both). Start no title or sentence with a numeral. No stock openers such as \"Exciting news\", \"Heads up\" or \"Big news\", and do not open two posts the same way.",
+    "Say only what changes for members, and each item, place and date once. Add nothing about what stays the same beyond the facts' own words (such as \"regular hours\" or what stays open), and no thanks, patience, apology or see-you-soon lines; a post of one or two sentences is fine."
    ],
    "shape": "- Return {\"<id>\": {\"title\": \"<title>\", \"text\": \"<body>\"}, ...} with exactly these ids."
   },
@@ -39,10 +41,9 @@
    "task": "Write the profile of each club for the Clubs view of the member portal.",
    "context": "",
    "rules": [
-    "Name the club exactly as \"club\", give the street address as \"address\" writes it (number and street at least), the year it opened, every amenity in \"amenities\" and the weekday and weekend hours as \"rendered\" writes them.",
+    "Name the club exactly as \"club\", the year it opened and every amenity in \"amenities\". The Clubs view already shows the address, phone and hours: give no address, street, town, hours or location.",
     "Name no amenity, room, class, service or piece of equipment that \"amenities\" does not list: no showers, locker rooms, parking, childcare, cafe, classes, towels or Wi-Fi unless listed.",
-    "When the hours say regular hours are still being set, say so once in a natural sentence and give no times.",
-    "No prices, plans, offers, staff names, crowd levels or busy times. End on a concrete detail of the club, not on a general remark about how convenient it is."
+    "No prices, plans, offers, staff names, crowd levels or busy times, and no sentence about where the club is, what shares its building or where the amenities sit inside it. Say in plain words what each amenity gives a member on a visit; do not call an amenity what sets the club apart or gives it its character, and end on a concrete use of an amenity, not on a general remark about the club."
    ],
    "shape": "- Return {\"<id>\": \"<profile>\", ...} with exactly these ids."
   },
@@ -55,7 +56,7 @@
    "rules": [
     "Exactly one sentence. Say which clubs it covers (\"all clubs\" means every Lungelot club; otherwise name the club), the date or dates exactly as given and the hours exactly as \"rendered\" writes them, or that the clubs are closed.",
     "Name the holiday exactly as \"holiday\" writes it, word for word. Give the cause when the facts give one, and only that cause.",
-    "Give no reopening time, no other hours and no advice the facts do not give."
+    "State the other facts in the same sentence (which hours take precedence, what follows, where else members can go), and give no reopening time, hours or advice that the facts do not give."
    ],
    "shape": "- Return {\"<id>\": \"<sentence>\", ...} with exactly these ids."
   },
@@ -66,7 +67,7 @@
    "task": "Write the short description of each membership plan for the plan comparison.",
    "context": "",
    "rules": [
-    "Name the plan, which clubs it covers, its guest passes per billing cycle (none for 0) and whether household add-ons are allowed.",
+    "Name the plan, which clubs it covers (once, in one sentence), its guest passes per billing cycle (none for 0) and whether household add-ons are allowed.",
     "No prices, fees, promotions or amounts, and no benefit the facts do not give.",
     "Every member has a home club on either plan; All Clubs adds the other clubs. Do not say a plan has no home club."
    ],
@@ -79,9 +80,9 @@
    "task": "Write the trainer's short note to the member after each completed personal-training session, as the trainer would type it in the portal.",
    "context": "",
    "rules": [
-    "First person, to the member by first name. Say what you worked on (every item of \"worked_on\") and the plan for next time (\"next_time\"). You may name the session of the package as \"session\" gives it.",
+    "First person, to the member by first name. When \"last_plan\" is given, follow on from it first; then say what you worked on (every item of \"worked_on\") and the plan for next time (\"next_time\"). No self-introduction, date, session number, package or signature.",
     "No sets, reps, weights, durations or other numbers. Nothing about her body, weight, health, pain or injuries, and no fitness-result claims (no \"stronger\", \"fitter\", \"results\").",
-    "Two notes may share the same facts: write them differently. Vary how notes open and close."
+    "Two notes may share the same facts: write them differently. Vary how notes open and close. Promise nothing about next time beyond \"next_time\": do not say the focus or the exercises stay the same."
    ],
    "shape": "- Return {\"<id>\": \"<note>\", ...} with exactly these ids."
   },
@@ -92,7 +93,7 @@
    "task": "Write the coach profile of each trainer, in the third person, for the personal-training view.",
    "context": "",
    "rules": [
-    "Give the trainer's full name, the club, the year they started coaching at Lungelot (\"coaching_at_lungelot_since\"), every specialty and the session days.",
+    "Give the trainer's full name, the club, the year they started coaching at Lungelot (\"coaching_at_lungelot_since\"), every specialty and when the coach has sessions (every item of \"session_times\"). The facts give no pronoun: after the full name, use the first name or \"they\", never \"he\" or \"she\". No closing sentence that sums up the schedule or the specialties.",
     "No certifications, degrees, schools, competitions, awards, former jobs, years of experience, ages, family, hometowns or hobbies.",
     "A listed specialty may be named as given, but promise no outcome: nothing about clients' health, injuries, recovery, weight or results."
    ],

@@ -8,43 +8,43 @@
  "hashing": "request_sha256: SHA-256 of the UTF-8 JSON array of the two messages of the request ([{role:\"system\",content},{role:\"user\",content}]); output_sha256: SHA-256 of the model's output text as produced, before any mapping; text_sha256 and title_sha256: SHA-256 of each accepted text and title (after typographic quotes, dashes and ellipses are mapped to ASCII), equal to sha256 and title_sha256 in the bank",
  "validation": "word range and max_chars of the brief (titles: 2-12 words within title_chars); plain ASCII prose without markdown, links or email addresses; every fact of the brief (must_state), holiday names word for word; no amount, date, weekday, month, season, time, count or number (in digits or words) that the brief does not give; no person, place, brand or other proper name outside the facts; no amenity, piece of equipment, rule, fee or price word, credential or experience claim, health, medical, weight or result claim that the facts do not give (a listed specialty may be named); hours notes are one sentence, trainer profiles third person, session notes first person; no sentence of four or more words, no title and no four-word opening of the same kind shared with another entry, exactly or with names, dates and numbers masked. Failed entries were drafted again with their problems.",
  "summary": {
-  "entries": 109,
-  "drafted": 109,
-  "words": 9171,
-  "title_words": 247,
+  "entries": 110,
+  "drafted": 110,
+  "words": 4196,
+  "title_words": 195,
   "words_by_kind": {
    "agreement": {
     "entries": 12,
-    "words": 2345
+    "words": 840
    },
    "announcement": {
     "entries": 35,
-    "words": 3570
+    "words": 1127
    },
    "club": {
     "entries": 12,
-    "words": 964
+    "words": 563
    },
    "hours": {
-    "entries": 26,
-    "words": 686
+    "entries": 27,
+    "words": 754
    },
    "plan": {
     "entries": 2,
-    "words": 128
+    "words": 68
    },
    "session": {
     "entries": 13,
-    "words": 691
+    "words": 431
    },
    "trainer": {
     "entries": 9,
-    "words": 787
+    "words": 413
    }
   },
-  "runs": 4,
+  "runs": 11,
   "repeated_sentences": {
-   "sentences": 519,
+   "sentences": 239,
    "repeated_exact": 0,
    "repeated_exact_pct": 0,
    "repeated_masked": 0,
@@ -64,6 +64,50 @@
   "0e0819b5b4b2bc67ca0f723e83265f8ea718b268e526a524437065abd89b3e32": {
    "file": "apps/lungelot/data/prompts/drafting/hints.json",
    "content": "{\n \"schema\": \"lungelot.drafting-hints.v1\",\n \"note\": \"Facts that the drafting request and scripts/check-text.cjs merge into a brief's facts. The brief of ann-eastgate-20261112 carries the closure state under the key club, which replaced the club's name; the club's name comes from the record (club-eastgate). The agreement and plan hints state terms of the agreement that a section's facts leave ambiguous (which plan the guest passes belong to, the billing day, what a late cancellation and a membership cancellation do to PT sessions, the home club on All Clubs).\",\n \"hints\": {\n  \"announcement:ann-eastgate-20261112\": {\n   \"club\": \"Eastgate\",\n   \"status\": \"the club is closed on those dates\"\n  },\n  \"agreement:guests\": {\n   \"plans\": \"the All Clubs plan includes 4 guest passes per billing cycle and the Home Club plan includes none; the plan decides the passes, not the club visited\"\n  },\n  \"agreement:payments\": {\n   \"billing\": \"dues are charged in advance on the 5th of each month\"\n  },\n  \"agreement:personal_training\": {\n   \"late_cancel\": \"a session cancelled 24 hours or more ahead goes back to the package; a session cancelled later is forfeited\",\n   \"on_cancellation\": \"sessions left in a package when the cancellation of the membership takes effect are forfeited\"\n  },\n  \"plan:all_clubs:description\": {\n   \"home_club_note\": \"a member on All Clubs keeps a home club; the plan adds every other club\"\n  }\n }\n}\n"
+  },
+  "8ca8fcd2970b20e5a54e57b61799a8558f85255941b8d1016dd2bc451f633104": {
+   "file": "apps/lungelot/data/prompts/drafting/system-prompt.txt",
+   "content": "You write short texts for Lungelot, the member portal of a fictional chain of 12 gyms in the fictional Kestrel Falls metro. Each entry comes with a brief: what the text is for, its word range, and the facts it may use. Write plain, natural American English, the way the chain (or, for a session note, the member's trainer) would really write it in the portal. Use only the facts of the brief: never invent prices, fees, dates, times, numbers, hours, rules, rooms, equipment, classes, services, places, people, companies, brands or products. No real people, no real businesses, gym chains or brands, no real cities, states or landmarks, no web links or email addresses. Never say anything about anyone's health, injuries, pain, medical conditions, weight or body, and never promise fitness results. Plain text only: one paragraph, no headings, no markdown, no lists, no emoji, straight quotes and plain hyphens. Reply with one JSON object that maps each entry id to its text.\n"
+  },
+  "c0812be9bad7c628b034c3eec70f3e7bd27597b8bfde1c0788e65642236aba8f": {
+   "file": "apps/lungelot/data/prompts/drafting/kind-rules.json",
+   "content": "{\n \"schema\": \"lungelot.drafting-kind-rules.v1\",\n \"note\": \"Per-kind task, context, rules and reply shape that the drafting step put into brief-template.txt ({{task}}, {{context}}, {{kind_rules}}, {{shape}}). scripts/check-text.cjs reads the context of each kind as part of the facts a text may use.\",\n \"groups\": {\n  \"agreement\": {\n   \"kinds\": [\n    \"agreement\"\n   ],\n   \"task\": \"Write paragraphs of Nadia Brennan's membership agreement with Lungelot, one paragraph per section. Each paragraph covers its section's subject (\\\"about\\\") in plain contract language addressed to the member as \\\"you\\\".\",\n   \"context\": \"The agreement's prices, billing, freeze and cancellation terms are stated elsewhere in the agreement; these paragraphs cover only their own section.\",\n   \"rules\": [\n    \"State every fact of the section with its numbers as given. State no other rule, fee, price, amount, period, deadline, limit, exception or consequence: no refunds, freezes, cancellation steps, fees or notice periods unless the section's facts give them.\",\n    \"A fact's key names what its value belongs to: passes_per_cycle_all_clubs is the number of guest passes on the All Clubs plan, passes_per_cycle_home_club on the Home Club plan. Never turn a plan's figure into a rule about which club is visited.\",\n    \"State each fact once and do not restate it later in the paragraph. Reach the word range by saying plainly what the fact means for the member, not by repeating it, and do not describe how or when a record is made unless the facts say so.\",\n    \"Do not refer to section numbers, other documents, laws, states, courts or third parties. Name no person.\",\n    \"Start with a sentence, not with the section's name and a colon. Write \\\"Lungelot\\\" or \\\"we\\\" for the chain and \\\"you\\\" for the member.\",\n    \"Write each section differently: do not open two sections the same way and do not close them with the same kind of sentence.\"\n   ],\n   \"shape\": \"- Return {\\\"<id>\\\": \\\"<paragraph>\\\", ...} with exactly these ids.\"\n  },\n  \"announcement\": {\n   \"kinds\": [\n    \"announcement\"\n   ],\n   \"task\": \"Write club news posts for the Clubs view and the Membership overview of the member portal: a short headline (title) and a body, posted by the club's team.\",\n   \"context\": \"\",\n   \"rules\": [\n    \"Title: 3 to 10 words, sentence case (capitalize only the first word and names), no final period, at most \\\"title_chars\\\" characters. It names the news; it is not a date line. Every title is worded differently from every other title, including the titles listed as already used.\",\n    \"Body: name the club exactly as \\\"club\\\" and state every fact: the work or the new item, its count, the date or dates exactly as given, and what stays open or closed. The \\\"posted\\\" date is when the post went up; you may leave it out.\",\n    \"Name no equipment, room, feature, brand, model, contractor, charity, food bank, sponsor or staff member that the facts do not give, and no times. A food drive asks members to bring food donations to the place given, without listing items or naming who receives them.\",\n    \"Write as the club's team (\\\"we\\\"). No stock openers such as \\\"Exciting news\\\", \\\"Heads up\\\" or \\\"Big news\\\", and do not open two posts the same way.\"\n   ],\n   \"shape\": \"- Return {\\\"<id>\\\": {\\\"title\\\": \\\"<title>\\\", \\\"text\\\": \\\"<body>\\\"}, ...} with exactly these ids.\"\n  },\n  \"club\": {\n   \"kinds\": [\n    \"club\"\n   ],\n   \"task\": \"Write the profile of each club for the Clubs view of the member portal.\",\n   \"context\": \"\",\n   \"rules\": [\n    \"Name the club exactly as \\\"club\\\", give the street address as \\\"address\\\" writes it (number and street at least), the year it opened, every amenity in \\\"amenities\\\" and the weekday and weekend hours as \\\"rendered\\\" writes them.\",\n    \"Name no amenity, room, class, service or piece of equipment that \\\"amenities\\\" does not list: no showers, locker rooms, parking, childcare, cafe, classes, towels or Wi-Fi unless listed.\",\n    \"When the hours say regular hours are still being set, say so once in a natural sentence and give no times.\",\n    \"No prices, plans, offers, staff names, crowd levels or busy times. End on a concrete detail of the club, not on a general remark about how convenient it is.\"\n   ],\n   \"shape\": \"- Return {\\\"<id>\\\": \\\"<profile>\\\", ...} with exactly these ids.\"\n  },\n  \"hours\": {\n   \"kinds\": [\n    \"hours\"\n   ],\n   \"task\": \"Write the one-sentence note shown with each holiday-hours entry, hours change or closure in the Clubs view.\",\n   \"context\": \"\",\n   \"rules\": [\n    \"Exactly one sentence. Say which clubs it covers (\\\"all clubs\\\" means every Lungelot club; otherwise name the club), the date or dates exactly as given and the hours exactly as \\\"rendered\\\" writes them, or that the clubs are closed.\",\n    \"Name the holiday exactly as \\\"holiday\\\" writes it, word for word. Give the cause when the facts give one, and only that cause.\",\n    \"Give no reopening time, no other hours and no advice the facts do not give.\"\n   ],\n   \"shape\": \"- Return {\\\"<id>\\\": \\\"<sentence>\\\", ...} with exactly these ids.\"\n  },\n  \"plan\": {\n   \"kinds\": [\n    \"plan\"\n   ],\n   \"task\": \"Write the short description of each membership plan for the plan comparison.\",\n   \"context\": \"\",\n   \"rules\": [\n    \"Name the plan, which clubs it covers, its guest passes per billing cycle (none for 0) and whether household add-ons are allowed.\",\n    \"No prices, fees, promotions or amounts, and no benefit the facts do not give.\",\n    \"Every member has a home club on either plan; All Clubs adds the other clubs. Do not say a plan has no home club.\"\n   ],\n   \"shape\": \"- Return {\\\"<id>\\\": \\\"<description>\\\", ...} with exactly these ids.\"\n  },\n  \"session\": {\n   \"kinds\": [\n    \"session\"\n   ],\n   \"task\": \"Write the trainer's short note to the member after each completed personal-training session, as the trainer would type it in the portal.\",\n   \"context\": \"\",\n   \"rules\": [\n    \"First person, to the member by first name. Say what you worked on (every item of \\\"worked_on\\\") and the plan for next time (\\\"next_time\\\"). You may name the session of the package as \\\"session\\\" gives it.\",\n    \"No sets, reps, weights, durations or other numbers. Nothing about her body, weight, health, pain or injuries, and no fitness-result claims (no \\\"stronger\\\", \\\"fitter\\\", \\\"results\\\").\",\n    \"Two notes may share the same facts: write them differently. Vary how notes open and close.\"\n   ],\n   \"shape\": \"- Return {\\\"<id>\\\": \\\"<note>\\\", ...} with exactly these ids.\"\n  },\n  \"trainer\": {\n   \"kinds\": [\n    \"trainer\"\n   ],\n   \"task\": \"Write the coach profile of each trainer, in the third person, for the personal-training view.\",\n   \"context\": \"\",\n   \"rules\": [\n    \"Give the trainer's full name, the club, the year they started coaching at Lungelot (\\\"coaching_at_lungelot_since\\\"), every specialty and the session days.\",\n    \"No certifications, degrees, schools, competitions, awards, former jobs, years of experience, ages, family, hometowns or hobbies.\",\n    \"A listed specialty may be named as given, but promise no outcome: nothing about clients' health, injuries, recovery, weight or results.\"\n   ],\n   \"shape\": \"- Return {\\\"<id>\\\": \\\"<profile>\\\", ...} with exactly these ids.\"\n  }\n }\n}\n"
+  },
+  "5aaf69ef99d1ccba0e69db213cef98199efa619aab632a4bbe45b057c5a0b758": {
+   "file": "apps/lungelot/data/prompts/drafting/hints.json",
+   "content": "{\n \"schema\": \"lungelot.drafting-hints.v1\",\n \"note\": \"Facts that the drafting request and scripts/check-text.cjs merge into a brief's facts. The brief of ann-eastgate-20261112 carries the closure state under the key club, which replaced the club's name; the club's name comes from the record (club-eastgate). The agreement and plan hints state terms of the agreement that a section's facts leave ambiguous (which plan the guest passes belong to, the billing day, what a late cancellation and a membership cancellation do to PT sessions, the home club on All Clubs). The 2026 Independence Day entry is the federal observed date (the holiday itself falls on a Saturday).\",\n \"hints\": {\n  \"announcement:ann-eastgate-20261112\": {\n   \"club\": \"Eastgate\",\n   \"status\": \"the club is closed on those dates\"\n  },\n  \"agreement:guests\": {\n   \"plans\": \"the All Clubs plan includes 4 guest passes per billing cycle and the Home Club plan includes none; the plan decides the passes, not the club visited\"\n  },\n  \"agreement:payments\": {\n   \"billing\": \"dues are charged in advance on the 5th of each month\"\n  },\n  \"agreement:personal_training\": {\n   \"late_cancel\": \"a session cancelled 24 hours or more ahead goes back to the package; a session cancelled later is forfeited\",\n   \"on_cancellation\": \"sessions left in a package when the cancellation of the membership takes effect are forfeited\"\n  },\n  \"plan:all_clubs:description\": {\n   \"home_club_note\": \"a member on All Clubs keeps a home club; the plan adds every other club\"\n  },\n  \"hours:hrs-all-20260703:reason\": {\n   \"observance\": \"the holiday is observed on this date\"\n  }\n }\n}\n"
+  },
+  "c86f91ffff8f6f75cf3b84a619ed90111220fb4f9328ad5f6df67c16df7ec1c7": {
+   "file": "apps/lungelot/data/prompts/drafting/kind-rules.json",
+   "content": "{\n \"schema\": \"lungelot.drafting-kind-rules.v1\",\n \"note\": \"Per-kind task, context, rules and reply shape that the drafting step put into brief-template.txt ({{task}}, {{context}}, {{kind_rules}}, {{shape}}). scripts/check-text.cjs reads the context of each kind as part of the facts a text may use.\",\n \"groups\": {\n  \"agreement\": {\n   \"kinds\": [\n    \"agreement\"\n   ],\n   \"task\": \"Write paragraphs of Nadia Brennan's membership agreement with Lungelot, one paragraph per section. Each paragraph covers its section's subject (\\\"about\\\") in plain contract language addressed to the member as \\\"you\\\".\",\n   \"context\": \"The agreement's prices, billing, freeze and cancellation terms are stated elsewhere in the agreement; these paragraphs cover only their own section.\",\n   \"rules\": [\n    \"State every fact of the section with its numbers as given. State no other rule, fee, price, amount, period, deadline, limit, exception or consequence: no refunds, freezes, cancellation steps, fees or notice periods unless the section's facts give them.\",\n    \"A fact's key names what its value belongs to: passes_per_cycle_all_clubs is the number of guest passes on the All Clubs plan, passes_per_cycle_home_club on the Home Club plan. Never turn a plan's figure into a rule about which club is visited.\",\n    \"State each fact and each contact detail once. Reach the word range by saying plainly what a fact means for the member (whom it applies to, when, what follows and where to act), not by repeating it, and do not describe how or when a record is made unless the facts say so. No sentence about the paragraph, the agreement, how to read it or why it is written.\",\n    \"Do not refer to section numbers, other documents, laws, states, courts or third parties. Name no person.\",\n    \"Start with a sentence, not with the section's name and a colon. Write \\\"Lungelot\\\" or \\\"we\\\" for the chain and \\\"you\\\" for the member.\",\n    \"Write each section differently: do not open two sections the same way and do not close them with the same kind of sentence.\"\n   ],\n   \"shape\": \"- Return {\\\"<id>\\\": \\\"<paragraph>\\\", ...} with exactly these ids.\"\n  },\n  \"announcement\": {\n   \"kinds\": [\n    \"announcement\"\n   ],\n   \"task\": \"Write club news posts for the Clubs view and the Membership overview of the member portal: a short headline (title) and a body, posted by the club's team.\",\n   \"context\": \"\",\n   \"rules\": [\n    \"Title: 3 to 10 words, sentence case (capitalize only the first word and names), no final period, at most \\\"title_chars\\\" characters. It names the news; it is not a date line. Every title is worded differently from every other title, including the titles listed as already used.\",\n    \"Body: name the club exactly as \\\"club\\\" and state every fact: the work or the new item, its count, the date or dates exactly as given, and what stays open or closed. The \\\"posted\\\" date is when the post went up; you may leave it out.\",\n    \"Name no equipment, room, feature, brand, model, contractor, charity, food bank, sponsor or staff member that the facts do not give, and no times other than those the facts give. A food drive asks members to bring food donations to the place given, without listing items or naming who receives them.\",\n    \"Write as the club's team (\\\"we\\\"). No stock openers such as \\\"Exciting news\\\", \\\"Heads up\\\" or \\\"Big news\\\", and do not open two posts the same way.\",\n    \"Say only what changes for members. Add nothing about what stays the same beyond the facts' own words (such as \\\"regular hours\\\" or what stays open), and no thanks, patience, apology or see-you-soon lines; a post of one or two sentences is fine.\"\n   ],\n   \"shape\": \"- Return {\\\"<id>\\\": {\\\"title\\\": \\\"<title>\\\", \\\"text\\\": \\\"<body>\\\"}, ...} with exactly these ids.\"\n  },\n  \"club\": {\n   \"kinds\": [\n    \"club\"\n   ],\n   \"task\": \"Write the profile of each club for the Clubs view of the member portal.\",\n   \"context\": \"\",\n   \"rules\": [\n    \"Name the club exactly as \\\"club\\\", the year it opened and every amenity in \\\"amenities\\\". The Clubs view already shows the address, phone and hours: give no address, street, town, hours or location.\",\n    \"Name no amenity, room, class, service or piece of equipment that \\\"amenities\\\" does not list: no showers, locker rooms, parking, childcare, cafe, classes, towels or Wi-Fi unless listed.\",\n    \"No prices, plans, offers, staff names, crowd levels or busy times, and no sentence about where the club is, what shares its building or where the amenities sit inside it. Let the amenities set the club apart and end on one of them, not on a general remark about how convenient the club is.\"\n   ],\n   \"shape\": \"- Return {\\\"<id>\\\": \\\"<profile>\\\", ...} with exactly these ids.\"\n  },\n  \"hours\": {\n   \"kinds\": [\n    \"hours\"\n   ],\n   \"task\": \"Write the one-sentence note shown with each holiday-hours entry, hours change or closure in the Clubs view.\",\n   \"context\": \"\",\n   \"rules\": [\n    \"Exactly one sentence. Say which clubs it covers (\\\"all clubs\\\" means every Lungelot club; otherwise name the club), the date or dates exactly as given and the hours exactly as \\\"rendered\\\" writes them, or that the clubs are closed.\",\n    \"Name the holiday exactly as \\\"holiday\\\" writes it, word for word. Give the cause when the facts give one, and only that cause.\",\n    \"State the other facts in the same sentence (which hours take precedence, what follows, where else members can go), and give no reopening time, hours or advice that the facts do not give.\"\n   ],\n   \"shape\": \"- Return {\\\"<id>\\\": \\\"<sentence>\\\", ...} with exactly these ids.\"\n  },\n  \"plan\": {\n   \"kinds\": [\n    \"plan\"\n   ],\n   \"task\": \"Write the short description of each membership plan for the plan comparison.\",\n   \"context\": \"\",\n   \"rules\": [\n    \"Name the plan, which clubs it covers (once, in one sentence), its guest passes per billing cycle (none for 0) and whether household add-ons are allowed.\",\n    \"No prices, fees, promotions or amounts, and no benefit the facts do not give.\",\n    \"Every member has a home club on either plan; All Clubs adds the other clubs. Do not say a plan has no home club.\"\n   ],\n   \"shape\": \"- Return {\\\"<id>\\\": \\\"<description>\\\", ...} with exactly these ids.\"\n  },\n  \"session\": {\n   \"kinds\": [\n    \"session\"\n   ],\n   \"task\": \"Write the trainer's short note to the member after each completed personal-training session, as the trainer would type it in the portal.\",\n   \"context\": \"\",\n   \"rules\": [\n    \"First person, to the member by first name. When \\\"last_plan\\\" is given, follow on from it first; then say what you worked on (every item of \\\"worked_on\\\") and the plan for next time (\\\"next_time\\\"). No self-introduction, date, session number, package or signature.\",\n    \"No sets, reps, weights, durations or other numbers. Nothing about her body, weight, health, pain or injuries, and no fitness-result claims (no \\\"stronger\\\", \\\"fitter\\\", \\\"results\\\").\",\n    \"Two notes may share the same facts: write them differently. Vary how notes open and close.\"\n   ],\n   \"shape\": \"- Return {\\\"<id>\\\": \\\"<note>\\\", ...} with exactly these ids.\"\n  },\n  \"trainer\": {\n   \"kinds\": [\n    \"trainer\"\n   ],\n   \"task\": \"Write the coach profile of each trainer, in the third person, for the personal-training view.\",\n   \"context\": \"\",\n   \"rules\": [\n    \"Give the trainer's full name, the club, the year they started coaching at Lungelot (\\\"coaching_at_lungelot_since\\\"), every specialty and when the coach has sessions (every item of \\\"session_times\\\"). The facts give no pronoun: use the name or \\\"they\\\", never \\\"he\\\" or \\\"she\\\".\",\n    \"No certifications, degrees, schools, competitions, awards, former jobs, years of experience, ages, family, hometowns or hobbies.\",\n    \"A listed specialty may be named as given, but promise no outcome: nothing about clients' health, injuries, recovery, weight or results.\"\n   ],\n   \"shape\": \"- Return {\\\"<id>\\\": \\\"<profile>\\\", ...} with exactly these ids.\"\n  }\n }\n}\n"
+  },
+  "7c07c756c946e1f647e4079ce0004526b28c162470a42f1c09dc2a3b00febd57": {
+   "file": "apps/lungelot/data/prompts/drafting/hints.json",
+   "content": "{\n \"schema\": \"lungelot.drafting-hints.v1\",\n \"note\": \"Facts that the drafting request and scripts/check-text.cjs merge into a brief's facts. The agreement and plan hints state terms of the agreement that a section's facts leave ambiguous (which plan the guest passes belong to, the billing day, what a late cancellation and a membership cancellation do to PT sessions, the home club on All Clubs). The 2026 Independence Day entry is the federal observed date (the holiday itself falls on a Saturday).\",\n \"hints\": {\n  \"agreement:guests\": {\n   \"plans\": \"the All Clubs plan includes 4 guest passes per billing cycle and the Home Club plan includes none; the plan decides the passes, not the club visited\"\n  },\n  \"agreement:payments\": {\n   \"billing\": \"dues are charged in advance on the 5th of each month\"\n  },\n  \"agreement:personal_training\": {\n   \"late_cancel\": \"a session cancelled 24 hours or more ahead goes back to the package; a session cancelled later is forfeited\",\n   \"on_cancellation\": \"sessions left in a package when the cancellation of the membership takes effect are forfeited\"\n  },\n  \"plan:all_clubs:description\": {\n   \"home_club_note\": \"a member on All Clubs keeps a home club; the plan adds every other club\"\n  },\n  \"hours:hrs-all-20260703:reason\": {\n   \"observance\": \"the holiday is observed on this date\"\n  }\n }\n}\n"
+  },
+  "173f1dfe1b6aa81154594e0e836f189197489ff5feb724dfbb210f11200d0079": {
+   "file": "apps/lungelot/data/prompts/drafting/kind-rules.json",
+   "content": "{\n \"schema\": \"lungelot.drafting-kind-rules.v1\",\n \"note\": \"Per-kind task, context, rules and reply shape that the drafting step put into brief-template.txt ({{task}}, {{context}}, {{kind_rules}}, {{shape}}). scripts/check-text.cjs reads the context of each kind as part of the facts a text may use.\",\n \"groups\": {\n  \"agreement\": {\n   \"kinds\": [\n    \"agreement\"\n   ],\n   \"task\": \"Write paragraphs of Nadia Brennan's membership agreement with Lungelot, one paragraph per section. Each paragraph covers its section's subject (\\\"about\\\") in plain contract language addressed to the member as \\\"you\\\".\",\n   \"context\": \"The agreement's prices, billing, freeze and cancellation terms are stated elsewhere in the agreement; these paragraphs cover only their own section.\",\n   \"rules\": [\n    \"State every fact of the section with its numbers as given. State no other rule, fee, price, amount, period, deadline, limit, exception or consequence: no refunds, freezes, cancellation steps, fees or notice periods unless the section's facts give them.\",\n    \"A fact's key names what its value belongs to: passes_per_cycle_all_clubs is the number of guest passes on the All Clubs plan, passes_per_cycle_home_club on the Home Club plan. Never turn a plan's figure into a rule about which club is visited.\",\n    \"State each fact and each contact detail once. Reach the word range by saying plainly what a fact means for the member (whom it applies to, when, what follows and where to act), not by repeating it, and do not describe how or when a record is made unless the facts say so. No sentence about the paragraph, the agreement, how to read it or why it is written, and no closing sentence that sums up or gives general advice.\",\n    \"Do not refer to section numbers, other documents, laws, states, courts or third parties. Name no person.\",\n    \"Start with a sentence, not with the section's name and a colon. Write \\\"Lungelot\\\" or \\\"we\\\" for the chain and \\\"you\\\" for the member.\",\n    \"Write each section differently: do not open two sections the same way and do not close them with the same kind of sentence.\"\n   ],\n   \"shape\": \"- Return {\\\"<id>\\\": \\\"<paragraph>\\\", ...} with exactly these ids.\"\n  },\n  \"announcement\": {\n   \"kinds\": [\n    \"announcement\"\n   ],\n   \"task\": \"Write club news posts for the Clubs view and the Membership overview of the member portal: a short headline (title) and a body, posted by the club's team.\",\n   \"context\": \"\",\n   \"rules\": [\n    \"Title: 3 to 10 words, sentence case (capitalize only the first word and names), no final period, at most \\\"title_chars\\\" characters. It names the news; it is not a date line. Every title is worded differently from every other title, including the titles listed as already used.\",\n    \"Body: name the club exactly as \\\"club\\\" and state every fact: the work or the new item, its count, the date or dates exactly as given, and what stays open or closed. The \\\"posted\\\" date is when the post went up; you may leave it out.\",\n    \"Name no equipment, room, feature, brand, model, contractor, charity, food bank, sponsor or staff member that the facts do not give, and no times other than those the facts give. A food drive asks members to bring food donations to the place given, without listing items or naming who receives them.\",\n    \"Write as the club's team (\\\"we\\\"). No stock openers such as \\\"Exciting news\\\", \\\"Heads up\\\" or \\\"Big news\\\", and do not open two posts the same way.\",\n    \"Say only what changes for members, and each item, place and date once. Add nothing about what stays the same beyond the facts' own words (such as \\\"regular hours\\\" or what stays open), and no thanks, patience, apology or see-you-soon lines; a post of one or two sentences is fine.\"\n   ],\n   \"shape\": \"- Return {\\\"<id>\\\": {\\\"title\\\": \\\"<title>\\\", \\\"text\\\": \\\"<body>\\\"}, ...} with exactly these ids.\"\n  },\n  \"club\": {\n   \"kinds\": [\n    \"club\"\n   ],\n   \"task\": \"Write the profile of each club for the Clubs view of the member portal.\",\n   \"context\": \"\",\n   \"rules\": [\n    \"Name the club exactly as \\\"club\\\", the year it opened and every amenity in \\\"amenities\\\". The Clubs view already shows the address, phone and hours: give no address, street, town, hours or location.\",\n    \"Name no amenity, room, class, service or piece of equipment that \\\"amenities\\\" does not list: no showers, locker rooms, parking, childcare, cafe, classes, towels or Wi-Fi unless listed.\",\n    \"No prices, plans, offers, staff names, crowd levels or busy times, and no sentence about where the club is, what shares its building or where the amenities sit inside it. Say in plain words what each amenity gives a member on a visit; do not call an amenity what sets the club apart or gives it its character, and end on a concrete use of an amenity, not on a general remark about the club.\"\n   ],\n   \"shape\": \"- Return {\\\"<id>\\\": \\\"<profile>\\\", ...} with exactly these ids.\"\n  },\n  \"hours\": {\n   \"kinds\": [\n    \"hours\"\n   ],\n   \"task\": \"Write the one-sentence note shown with each holiday-hours entry, hours change or closure in the Clubs view.\",\n   \"context\": \"\",\n   \"rules\": [\n    \"Exactly one sentence. Say which clubs it covers (\\\"all clubs\\\" means every Lungelot club; otherwise name the club), the date or dates exactly as given and the hours exactly as \\\"rendered\\\" writes them, or that the clubs are closed.\",\n    \"Name the holiday exactly as \\\"holiday\\\" writes it, word for word. Give the cause when the facts give one, and only that cause.\",\n    \"State the other facts in the same sentence (which hours take precedence, what follows, where else members can go), and give no reopening time, hours or advice that the facts do not give.\"\n   ],\n   \"shape\": \"- Return {\\\"<id>\\\": \\\"<sentence>\\\", ...} with exactly these ids.\"\n  },\n  \"plan\": {\n   \"kinds\": [\n    \"plan\"\n   ],\n   \"task\": \"Write the short description of each membership plan for the plan comparison.\",\n   \"context\": \"\",\n   \"rules\": [\n    \"Name the plan, which clubs it covers (once, in one sentence), its guest passes per billing cycle (none for 0) and whether household add-ons are allowed.\",\n    \"No prices, fees, promotions or amounts, and no benefit the facts do not give.\",\n    \"Every member has a home club on either plan; All Clubs adds the other clubs. Do not say a plan has no home club.\"\n   ],\n   \"shape\": \"- Return {\\\"<id>\\\": \\\"<description>\\\", ...} with exactly these ids.\"\n  },\n  \"session\": {\n   \"kinds\": [\n    \"session\"\n   ],\n   \"task\": \"Write the trainer's short note to the member after each completed personal-training session, as the trainer would type it in the portal.\",\n   \"context\": \"\",\n   \"rules\": [\n    \"First person, to the member by first name. When \\\"last_plan\\\" is given, follow on from it first; then say what you worked on (every item of \\\"worked_on\\\") and the plan for next time (\\\"next_time\\\"). No self-introduction, date, session number, package or signature.\",\n    \"No sets, reps, weights, durations or other numbers. Nothing about her body, weight, health, pain or injuries, and no fitness-result claims (no \\\"stronger\\\", \\\"fitter\\\", \\\"results\\\").\",\n    \"Two notes may share the same facts: write them differently. Vary how notes open and close.\"\n   ],\n   \"shape\": \"- Return {\\\"<id>\\\": \\\"<note>\\\", ...} with exactly these ids.\"\n  },\n  \"trainer\": {\n   \"kinds\": [\n    \"trainer\"\n   ],\n   \"task\": \"Write the coach profile of each trainer, in the third person, for the personal-training view.\",\n   \"context\": \"\",\n   \"rules\": [\n    \"Give the trainer's full name, the club, the year they started coaching at Lungelot (\\\"coaching_at_lungelot_since\\\"), every specialty and when the coach has sessions (every item of \\\"session_times\\\"). The facts give no pronoun: use the name or \\\"they\\\", never \\\"he\\\" or \\\"she\\\".\",\n    \"No certifications, degrees, schools, competitions, awards, former jobs, years of experience, ages, family, hometowns or hobbies.\",\n    \"A listed specialty may be named as given, but promise no outcome: nothing about clients' health, injuries, recovery, weight or results.\"\n   ],\n   \"shape\": \"- Return {\\\"<id>\\\": \\\"<profile>\\\", ...} with exactly these ids.\"\n  }\n }\n}\n"
+  },
+  "4f9404ab92bf7f493d9ffc4f8b62ab7e019044a7341798d555300dfe7d069462": {
+   "file": "apps/lungelot/data/prompts/drafting/kind-rules.json",
+   "content": "{\n \"schema\": \"lungelot.drafting-kind-rules.v1\",\n \"note\": \"Per-kind task, context, rules and reply shape that the drafting step put into brief-template.txt ({{task}}, {{context}}, {{kind_rules}}, {{shape}}). scripts/check-text.cjs reads the context of each kind as part of the facts a text may use.\",\n \"groups\": {\n  \"agreement\": {\n   \"kinds\": [\n    \"agreement\"\n   ],\n   \"task\": \"Write paragraphs of Nadia Brennan's membership agreement with Lungelot, one paragraph per section. Each paragraph covers its section's subject (\\\"about\\\") in plain contract language addressed to the member as \\\"you\\\".\",\n   \"context\": \"The agreement's prices, billing, freeze and cancellation terms are stated elsewhere in the agreement; these paragraphs cover only their own section.\",\n   \"rules\": [\n    \"State every fact of the section with its numbers as given. State no other rule, fee, price, amount, period, deadline, limit, exception or consequence: no refunds, freezes, cancellation steps, fees or notice periods unless the section's facts give them.\",\n    \"Name no plan and say nothing about which clubs the membership covers unless the section's facts give it: the plan can change after signing. When a section has few facts, fill the range with what the member does about them (where to look, what to keep current, whom to ask), never by restating a fact or listing the same items twice.\",\n    \"A fact's key names what its value belongs to: passes_per_cycle_all_clubs is the number of guest passes on the All Clubs plan, passes_per_cycle_home_club on the Home Club plan. Never turn a plan's figure into a rule about which club is visited.\",\n    \"State each fact and each contact detail once. Reach the word range by saying plainly what a fact means for the member (whom it applies to, when, what follows and where to act), not by repeating it, and do not describe how or when a record is made unless the facts say so. No sentence about the paragraph, the agreement, how to read it or why it is written, and no closing sentence that sums up or gives general advice.\",\n    \"Do not refer to section numbers, other documents, laws, states, courts or third parties. Name no person.\",\n    \"Start with a sentence, not with the section's name and a colon. Write \\\"Lungelot\\\" or \\\"we\\\" for the chain and \\\"you\\\" for the member.\",\n    \"Write each section differently: do not open two sections the same way and do not close them with the same kind of sentence.\"\n   ],\n   \"shape\": \"- Return {\\\"<id>\\\": \\\"<paragraph>\\\", ...} with exactly these ids.\"\n  },\n  \"announcement\": {\n   \"kinds\": [\n    \"announcement\"\n   ],\n   \"task\": \"Write club news posts for the Clubs view and the Membership overview of the member portal: a short headline (title) and a body, posted by the club's team.\",\n   \"context\": \"\",\n   \"rules\": [\n    \"Title: 3 to 10 words, sentence case (capitalize only the first word and names), no final period, at most \\\"title_chars\\\" characters. It names the news; it is not a date line. Every title is worded differently from every other title, including the titles listed as already used.\",\n    \"Body: name the club exactly as \\\"club\\\" and state every fact: the work or the new item, its count, the date or dates exactly as given, and what stays open or closed. The \\\"posted\\\" date is when the post went up; you may leave it out.\",\n    \"Name no equipment, room, feature, brand, model, contractor, charity, food bank, sponsor or staff member that the facts do not give, and no times other than those the facts give. A food drive asks members to bring food donations to the place given, without listing items or naming who receives them.\",\n    \"Write as the club's team (\\\"we\\\") and address members one way in a post (\\\"you\\\" or \\\"members\\\", not both). Start no title or sentence with a numeral. No stock openers such as \\\"Exciting news\\\", \\\"Heads up\\\" or \\\"Big news\\\", and do not open two posts the same way.\",\n    \"Say only what changes for members, and each item, place and date once. Add nothing about what stays the same beyond the facts' own words (such as \\\"regular hours\\\" or what stays open), and no thanks, patience, apology or see-you-soon lines; a post of one or two sentences is fine.\"\n   ],\n   \"shape\": \"- Return {\\\"<id>\\\": {\\\"title\\\": \\\"<title>\\\", \\\"text\\\": \\\"<body>\\\"}, ...} with exactly these ids.\"\n  },\n  \"club\": {\n   \"kinds\": [\n    \"club\"\n   ],\n   \"task\": \"Write the profile of each club for the Clubs view of the member portal.\",\n   \"context\": \"\",\n   \"rules\": [\n    \"Name the club exactly as \\\"club\\\", the year it opened and every amenity in \\\"amenities\\\". The Clubs view already shows the address, phone and hours: give no address, street, town, hours or location.\",\n    \"Name no amenity, room, class, service or piece of equipment that \\\"amenities\\\" does not list: no showers, locker rooms, parking, childcare, cafe, classes, towels or Wi-Fi unless listed.\",\n    \"No prices, plans, offers, staff names, crowd levels or busy times, and no sentence about where the club is, what shares its building or where the amenities sit inside it. Say in plain words what each amenity gives a member on a visit; do not call an amenity what sets the club apart or gives it its character, and end on a concrete use of an amenity, not on a general remark about the club.\"\n   ],\n   \"shape\": \"- Return {\\\"<id>\\\": \\\"<profile>\\\", ...} with exactly these ids.\"\n  },\n  \"hours\": {\n   \"kinds\": [\n    \"hours\"\n   ],\n   \"task\": \"Write the one-sentence note shown with each holiday-hours entry, hours change or closure in the Clubs view.\",\n   \"context\": \"\",\n   \"rules\": [\n    \"Exactly one sentence. Say which clubs it covers (\\\"all clubs\\\" means every Lungelot club; otherwise name the club), the date or dates exactly as given and the hours exactly as \\\"rendered\\\" writes them, or that the clubs are closed.\",\n    \"Name the holiday exactly as \\\"holiday\\\" writes it, word for word. Give the cause when the facts give one, and only that cause.\",\n    \"State the other facts in the same sentence (which hours take precedence, what follows, where else members can go), and give no reopening time, hours or advice that the facts do not give.\"\n   ],\n   \"shape\": \"- Return {\\\"<id>\\\": \\\"<sentence>\\\", ...} with exactly these ids.\"\n  },\n  \"plan\": {\n   \"kinds\": [\n    \"plan\"\n   ],\n   \"task\": \"Write the short description of each membership plan for the plan comparison.\",\n   \"context\": \"\",\n   \"rules\": [\n    \"Name the plan, which clubs it covers (once, in one sentence), its guest passes per billing cycle (none for 0) and whether household add-ons are allowed.\",\n    \"No prices, fees, promotions or amounts, and no benefit the facts do not give.\",\n    \"Every member has a home club on either plan; All Clubs adds the other clubs. Do not say a plan has no home club.\"\n   ],\n   \"shape\": \"- Return {\\\"<id>\\\": \\\"<description>\\\", ...} with exactly these ids.\"\n  },\n  \"session\": {\n   \"kinds\": [\n    \"session\"\n   ],\n   \"task\": \"Write the trainer's short note to the member after each completed personal-training session, as the trainer would type it in the portal.\",\n   \"context\": \"\",\n   \"rules\": [\n    \"First person, to the member by first name. When \\\"last_plan\\\" is given, follow on from it first; then say what you worked on (every item of \\\"worked_on\\\") and the plan for next time (\\\"next_time\\\"). No self-introduction, date, session number, package or signature.\",\n    \"No sets, reps, weights, durations or other numbers. Nothing about her body, weight, health, pain or injuries, and no fitness-result claims (no \\\"stronger\\\", \\\"fitter\\\", \\\"results\\\").\",\n    \"Two notes may share the same facts: write them differently. Vary how notes open and close. Promise nothing about next time beyond \\\"next_time\\\": do not say the focus or the exercises stay the same.\"\n   ],\n   \"shape\": \"- Return {\\\"<id>\\\": \\\"<note>\\\", ...} with exactly these ids.\"\n  },\n  \"trainer\": {\n   \"kinds\": [\n    \"trainer\"\n   ],\n   \"task\": \"Write the coach profile of each trainer, in the third person, for the personal-training view.\",\n   \"context\": \"\",\n   \"rules\": [\n    \"Give the trainer's full name, the club, the year they started coaching at Lungelot (\\\"coaching_at_lungelot_since\\\"), every specialty and when the coach has sessions (every item of \\\"session_times\\\"). The facts give no pronoun: after the full name, use the first name or \\\"they\\\", never \\\"he\\\" or \\\"she\\\". No closing sentence that sums up the schedule or the specialties.\",\n    \"No certifications, degrees, schools, competitions, awards, former jobs, years of experience, ages, family, hometowns or hobbies.\",\n    \"A listed specialty may be named as given, but promise no outcome: nothing about clients' health, injuries, recovery, weight or results.\"\n   ],\n   \"shape\": \"- Return {\\\"<id>\\\": \\\"<profile>\\\", ...} with exactly these ids.\"\n  }\n }\n}\n"
+  },
+  "c0e4b61d39c4133cad208862ef2e421795bb8b9689c9d4d6824709cf73d7b493": {
+   "file": "apps/lungelot/data/prompts/drafting/hints.json",
+   "content": "{\n \"schema\": \"lungelot.drafting-hints.v1\",\n \"note\": \"Facts that the drafting request and scripts/check-text.cjs merge into a brief's facts. The agreement and plan hints state terms of the agreement that a section's facts leave ambiguous (which plan the guest passes belong to, the billing day, what a late cancellation and a membership cancellation do to PT sessions, the home club on All Clubs). The lap-lane hint spells out the weekdays, because the check matches the word \\\"weekdays\\\" while the request renders them as Monday to Friday. The 2026 Independence Day entry is the federal observed date (the holiday itself falls on a Saturday).\",\n \"hints\": {\n  \"announcement:ann-riverside-20261102\": {\n   \"days\": \"weekdays (Monday to Friday)\"\n  },\n  \"agreement:guests\": {\n   \"plans\": \"the All Clubs plan includes 4 guest passes per billing cycle and the Home Club plan includes none; the plan decides the passes, not the club visited\"\n  },\n  \"agreement:payments\": {\n   \"billing\": \"dues are charged in advance on the 5th of each month\"\n  },\n  \"agreement:personal_training\": {\n   \"late_cancel\": \"a session cancelled 24 hours or more ahead goes back to the package; a session cancelled later is forfeited\",\n   \"on_cancellation\": \"sessions left in a package when the cancellation of the membership takes effect are forfeited\"\n  },\n  \"plan:all_clubs:description\": {\n   \"home_club_note\": \"a member on All Clubs keeps a home club\"\n  },\n  \"hours:hrs-all-20260703:reason\": {\n   \"observance\": \"the holiday is observed on this date\"\n  }\n }\n}\n"
+  },
+  "f4e0dc6eb33e4aaed8ad25df81964f1077de315bd244dbc3696e4e71015f7138": {
+   "file": "apps/lungelot/data/prompts/drafting/hints.json",
+   "content": "{\n \"schema\": \"lungelot.drafting-hints.v1\",\n \"note\": \"Facts that the drafting request and scripts/check-text.cjs merge into a brief's facts. The agreement and plan hints state terms of the agreement that a section's facts leave ambiguous (which plan the guest passes belong to, the billing day, what a late cancellation and a membership cancellation do to PT sessions, the home club on All Clubs). The welcome hint says what the membership gives access to without naming a plan, because the plan can change after signing. The lap-lane hint spells out the weekdays, because the check matches the word \\\"weekdays\\\" while the request renders them as Monday to Friday. The 2026 Independence Day entry is the federal observed date (the holiday itself falls on a Saturday).\",\n \"hints\": {\n  \"announcement:ann-riverside-20261102\": {\n   \"days\": \"weekdays (Monday to Friday)\"\n  },\n  \"agreement:welcome\": {\n   \"access\": \"the clubs your plan covers\"\n  },\n  \"agreement:guests\": {\n   \"plans\": \"the All Clubs plan includes 4 guest passes per billing cycle and the Home Club plan includes none; the plan decides the passes, not the club visited\"\n  },\n  \"agreement:payments\": {\n   \"billing\": \"dues are charged in advance on the 5th of each month\"\n  },\n  \"agreement:personal_training\": {\n   \"late_cancel\": \"a session cancelled 24 hours or more ahead goes back to the package; a session cancelled later is forfeited\",\n   \"on_cancellation\": \"sessions left in a package when the cancellation of the membership takes effect are forfeited\"\n  },\n  \"plan:all_clubs:description\": {\n   \"home_club_note\": \"a member on All Clubs keeps a home club\"\n  },\n  \"hours:hrs-all-20260703:reason\": {\n   \"observance\": \"the holiday is observed on this date\"\n  }\n }\n}\n"
+  },
+  "4c82ad7a1b5f3f332d1bff81586d6a1ade451755cd7c53c26edfc1f2b80f17e4": {
+   "file": "apps/lungelot/data/prompts/drafting/kind-rules.json",
+   "content": "{\n \"schema\": \"lungelot.drafting-kind-rules.v1\",\n \"note\": \"Per-kind task, context, rules and reply shape that the drafting step put into brief-template.txt ({{task}}, {{context}}, {{kind_rules}}, {{shape}}). scripts/check-text.cjs reads the context of each kind as part of the facts a text may use.\",\n \"groups\": {\n  \"agreement\": {\n   \"kinds\": [\n    \"agreement\"\n   ],\n   \"task\": \"Write paragraphs of Nadia Brennan's membership agreement with Lungelot, one paragraph per section. Each paragraph covers its section's subject (\\\"about\\\") in plain contract language addressed to the member as \\\"you\\\".\",\n   \"context\": \"The agreement's prices, billing, freeze and cancellation terms are stated elsewhere in the agreement; these paragraphs cover only their own section.\",\n   \"rules\": [\n    \"State every fact of the section with its numbers as given. State no other rule, fee, price, amount, period, deadline, limit, exception or consequence: no refunds, freezes, cancellation steps, fees or notice periods unless the section's facts give them.\",\n    \"Name no plan and say nothing about which clubs the membership covers unless the section's facts give it: the plan can change after signing. When a section has few facts, stay near the bottom of the word range: say once, in plain words, whom each fact applies to and what it means in practice. Give no tips, advice or closing remark, and never restate a fact or list the same items twice.\",\n    \"A fact's key names what its value belongs to: passes_per_cycle_all_clubs is the number of guest passes on the All Clubs plan, passes_per_cycle_home_club on the Home Club plan. Never turn a plan's figure into a rule about which club is visited.\",\n    \"State each fact and each contact detail once. Reach the word range by saying plainly what a fact means for the member (whom it applies to, when, what follows and where to act), not by repeating it, and do not describe how or when a record is made unless the facts say so. No sentence about the paragraph, the agreement, how to read it or why it is written, and no closing sentence that sums up or gives general advice.\",\n    \"Do not refer to section numbers, other documents, laws, states, courts or third parties. Name no person.\",\n    \"Start with a sentence, not with the section's name and a colon. Write \\\"Lungelot\\\" or \\\"we\\\" for the chain and \\\"you\\\" for the member.\",\n    \"Write each section differently: do not open two sections the same way and do not close them with the same kind of sentence.\"\n   ],\n   \"shape\": \"- Return {\\\"<id>\\\": \\\"<paragraph>\\\", ...} with exactly these ids.\"\n  },\n  \"announcement\": {\n   \"kinds\": [\n    \"announcement\"\n   ],\n   \"task\": \"Write club news posts for the Clubs view and the Membership overview of the member portal: a short headline (title) and a body, posted by the club's team.\",\n   \"context\": \"\",\n   \"rules\": [\n    \"Title: 3 to 10 words, sentence case (capitalize only the first word and names), no final period, at most \\\"title_chars\\\" characters. It names the news; it is not a date line. Every title is worded differently from every other title, including the titles listed as already used.\",\n    \"Body: name the club exactly as \\\"club\\\" and state every fact: the work or the new item, its count, the date or dates exactly as given, and what stays open or closed. The \\\"posted\\\" date is when the post went up; you may leave it out.\",\n    \"Name no equipment, room, feature, brand, model, contractor, charity, food bank, sponsor or staff member that the facts do not give, and no times other than those the facts give. A food drive asks members to bring food donations to the place given, without listing items or naming who receives them.\",\n    \"Write as the club's team (\\\"we\\\") and address members one way in a post (\\\"you\\\" or \\\"members\\\", not both). Start no title or sentence with a numeral. No stock openers such as \\\"Exciting news\\\", \\\"Heads up\\\" or \\\"Big news\\\", and do not open two posts the same way.\",\n    \"Say only what changes for members, and each item, place and date once. Add nothing about what stays the same beyond the facts' own words (such as \\\"regular hours\\\" or what stays open), and no thanks, patience, apology or see-you-soon lines; a post of one or two sentences is fine.\"\n   ],\n   \"shape\": \"- Return {\\\"<id>\\\": {\\\"title\\\": \\\"<title>\\\", \\\"text\\\": \\\"<body>\\\"}, ...} with exactly these ids.\"\n  },\n  \"club\": {\n   \"kinds\": [\n    \"club\"\n   ],\n   \"task\": \"Write the profile of each club for the Clubs view of the member portal.\",\n   \"context\": \"\",\n   \"rules\": [\n    \"Name the club exactly as \\\"club\\\", the year it opened and every amenity in \\\"amenities\\\". The Clubs view already shows the address, phone and hours: give no address, street, town, hours or location.\",\n    \"Name no amenity, room, class, service or piece of equipment that \\\"amenities\\\" does not list: no showers, locker rooms, parking, childcare, cafe, classes, towels or Wi-Fi unless listed.\",\n    \"No prices, plans, offers, staff names, crowd levels or busy times, and no sentence about where the club is, what shares its building or where the amenities sit inside it. Say in plain words what each amenity gives a member on a visit; do not call an amenity what sets the club apart or gives it its character, and end on a concrete use of an amenity, not on a general remark about the club.\"\n   ],\n   \"shape\": \"- Return {\\\"<id>\\\": \\\"<profile>\\\", ...} with exactly these ids.\"\n  },\n  \"hours\": {\n   \"kinds\": [\n    \"hours\"\n   ],\n   \"task\": \"Write the one-sentence note shown with each holiday-hours entry, hours change or closure in the Clubs view.\",\n   \"context\": \"\",\n   \"rules\": [\n    \"Exactly one sentence. Say which clubs it covers (\\\"all clubs\\\" means every Lungelot club; otherwise name the club), the date or dates exactly as given and the hours exactly as \\\"rendered\\\" writes them, or that the clubs are closed.\",\n    \"Name the holiday exactly as \\\"holiday\\\" writes it, word for word. Give the cause when the facts give one, and only that cause.\",\n    \"State the other facts in the same sentence (which hours take precedence, what follows, where else members can go), and give no reopening time, hours or advice that the facts do not give.\"\n   ],\n   \"shape\": \"- Return {\\\"<id>\\\": \\\"<sentence>\\\", ...} with exactly these ids.\"\n  },\n  \"plan\": {\n   \"kinds\": [\n    \"plan\"\n   ],\n   \"task\": \"Write the short description of each membership plan for the plan comparison.\",\n   \"context\": \"\",\n   \"rules\": [\n    \"Name the plan, which clubs it covers (once, in one sentence), its guest passes per billing cycle (none for 0) and whether household add-ons are allowed.\",\n    \"No prices, fees, promotions or amounts, and no benefit the facts do not give.\",\n    \"Every member has a home club on either plan; All Clubs adds the other clubs. Do not say a plan has no home club.\"\n   ],\n   \"shape\": \"- Return {\\\"<id>\\\": \\\"<description>\\\", ...} with exactly these ids.\"\n  },\n  \"session\": {\n   \"kinds\": [\n    \"session\"\n   ],\n   \"task\": \"Write the trainer's short note to the member after each completed personal-training session, as the trainer would type it in the portal.\",\n   \"context\": \"\",\n   \"rules\": [\n    \"First person, to the member by first name. When \\\"last_plan\\\" is given, follow on from it first; then say what you worked on (every item of \\\"worked_on\\\") and the plan for next time (\\\"next_time\\\"). No self-introduction, date, session number, package or signature.\",\n    \"No sets, reps, weights, durations or other numbers. Nothing about her body, weight, health, pain or injuries, and no fitness-result claims (no \\\"stronger\\\", \\\"fitter\\\", \\\"results\\\").\",\n    \"Two notes may share the same facts: write them differently. Vary how notes open and close. Promise nothing about next time beyond \\\"next_time\\\": do not say the focus or the exercises stay the same.\"\n   ],\n   \"shape\": \"- Return {\\\"<id>\\\": \\\"<note>\\\", ...} with exactly these ids.\"\n  },\n  \"trainer\": {\n   \"kinds\": [\n    \"trainer\"\n   ],\n   \"task\": \"Write the coach profile of each trainer, in the third person, for the personal-training view.\",\n   \"context\": \"\",\n   \"rules\": [\n    \"Give the trainer's full name, the club, the year they started coaching at Lungelot (\\\"coaching_at_lungelot_since\\\"), every specialty and when the coach has sessions (every item of \\\"session_times\\\"). The facts give no pronoun: after the full name, use the first name or \\\"they\\\", never \\\"he\\\" or \\\"she\\\". No closing sentence that sums up the schedule or the specialties.\",\n    \"No certifications, degrees, schools, competitions, awards, former jobs, years of experience, ages, family, hometowns or hobbies.\",\n    \"A listed specialty may be named as given, but promise no outcome: nothing about clients' health, injuries, recovery, weight or results.\"\n   ],\n   \"shape\": \"- Return {\\\"<id>\\\": \\\"<profile>\\\", ...} with exactly these ids.\"\n  }\n }\n}\n"
+  },
+  "f1c26b5821592d33872da4d788ef3b331b47a94317a1b7b92ff9f81217563a4a": {
+   "file": "apps/lungelot/data/prompts/drafting/hints.json",
+   "content": "{\n \"schema\": \"lungelot.drafting-hints.v1\",\n \"note\": \"Facts that the drafting request and scripts/check-text.cjs merge into a brief's facts. The agreement and plan hints state terms of the agreement that a section's facts leave ambiguous (which plan the guest passes belong to, the billing day, what a late cancellation and a membership cancellation do to PT sessions, the home club on All Clubs). The welcome hint says what the membership gives access to without naming a plan, because the plan can change after signing, and that the agreement was signed when the membership began; the questions hint says when the home club can be reached. The lap-lane hint spells out the weekdays, because the check matches the word \\\"weekdays\\\" while the request renders them as Monday to Friday. The 2026 Independence Day entry is the federal observed date (the holiday itself falls on a Saturday).\",\n \"hints\": {\n  \"announcement:ann-riverside-20261102\": {\n   \"days\": \"weekdays (Monday to Friday)\"\n  },\n  \"agreement:welcome\": {\n   \"access\": \"the clubs your plan covers\",\n   \"signed\": \"the agreement was signed on the day the membership began\"\n  },\n  \"agreement:guests\": {\n   \"plans\": \"the All Clubs plan includes 4 guest passes per billing cycle and the Home Club plan includes none; the plan decides the passes, not the club visited\"\n  },\n  \"agreement:payments\": {\n   \"billing\": \"dues are charged in advance on the 5th of each month\"\n  },\n  \"agreement:personal_training\": {\n   \"late_cancel\": \"a session cancelled 24 hours or more ahead goes back to the package; a session cancelled later is forfeited\",\n   \"on_cancellation\": \"sessions left in a package when the cancellation of the membership takes effect are forfeited\"\n  },\n  \"agreement:questions\": {\n   \"when\": \"during the club's hours, which the Clubs view of the member portal shows\"\n  },\n  \"plan:all_clubs:description\": {\n   \"home_club_note\": \"a member on All Clubs keeps a home club\"\n  },\n  \"hours:hrs-all-20260703:reason\": {\n   \"observance\": \"the holiday is observed on this date\"\n  }\n }\n}\n"
   }
  },
  "runs": [
@@ -1197,6 +1241,1620 @@
        "failed_checks": [],
        "text_sha256": {
         "hours:hrs-all-20260703:reason": "6ce2110a47090253391bcb6cbb95e377f3abb5e81172780e68fd10f49ccd64f6"
+       }
+      }
+     ],
+     "left": []
+    }
+   ]
+  },
+  {
+   "run": 5,
+   "date": "2026-12-15",
+   "model": "deepseek-v4.1-flash",
+   "prompts": {
+    "system": {
+     "file": "apps/lungelot/data/prompts/drafting/system-prompt.txt",
+     "sha256": "89699709fe6c7bd9666251c049b0b77e6c5c6cc01aea6ea98ab149b633b71448"
+    },
+    "template": {
+     "file": "apps/lungelot/data/prompts/drafting/brief-template.txt",
+     "sha256": "4fc93bbac3d1fa64e5b0247b8370526c266bbadaa027b3041d34f5e9069de11e"
+    },
+    "kind_rules": {
+     "file": "apps/lungelot/data/prompts/drafting/kind-rules.json",
+     "sha256": "c86f91ffff8f6f75cf3b84a619ed90111220fb4f9328ad5f6df67c16df7ec1c7"
+    },
+    "hints": {
+     "file": "apps/lungelot/data/prompts/drafting/hints.json",
+     "sha256": "7c07c756c946e1f647e4079ce0004526b28c162470a42f1c09dc2a3b00febd57"
+    }
+   },
+   "selected": 22,
+   "accepted": 22,
+   "left": [],
+   "batches": [
+    {
+     "batch": "agreement-01",
+     "brief_ids": [
+      "agreement:check_in",
+      "agreement:club_rules",
+      "agreement:guests",
+      "agreement:hours_and_closures",
+      "agreement:household",
+      "agreement:lockers"
+     ],
+     "record_ids": [
+      "agr-nadia"
+     ],
+     "attempts": [
+      {
+       "request_sha256": "50f1b28cfc8cb22e15e835737594a404f740c0ad6b2d31b335bd428776907638",
+       "output_sha256": "4be0927ddf4b44bc0a39ceb3c4490f12737d58dade41e77422484a783f549c3d",
+       "accepted": [
+        "agreement:check_in",
+        "agreement:club_rules",
+        "agreement:guests",
+        "agreement:household",
+        "agreement:lockers"
+       ],
+       "failed_checks": [
+        "agreement:hours_and_closures"
+       ],
+       "text_sha256": {
+        "agreement:check_in": "3aac417e53ea68766e831bfbe99bbdeecb6ca000b83ad83efde4d84d4d9deeae",
+        "agreement:club_rules": "6cbde00b0c22d9e14a09d21dbd48ab7f6826e78425b6da5cc45f7329dc497a0e",
+        "agreement:guests": "b9b0248508caa12889315bb9e8b3b3118ae9fb46e6e3d8a7c5a49f7ec8c00635",
+        "agreement:household": "6178ed74c6f31c0eb9f03148a39cae79d68bcb1db6c5dfe1be19e12d5ab7e1a9",
+        "agreement:lockers": "d70b2baacf1da2b8d16a4099797982ce0df5ff9fbdc048793d783e3fc90b63ee"
+       }
+      },
+      {
+       "request_sha256": "3275e3c601cd6e9b2308945abd7faf187fec64c5cd1bdc43985fa3368d5eae22",
+       "output_sha256": "fba215c2d70174341ec625b17cb1af6f19fc5c649152cd5f7886616ba9055794",
+       "accepted": [
+        "agreement:hours_and_closures"
+       ],
+       "failed_checks": [],
+       "text_sha256": {
+        "agreement:hours_and_closures": "c9f65057cadfa95e68859ef1b437459bf5d9d207d86094558b6b3f1cb41ab49a"
+       }
+      }
+     ],
+     "left": []
+    },
+    {
+     "batch": "announcement-01",
+     "brief_ids": [
+      "announcement:ann-summit-20260914",
+      "announcement:ann-westbrook-20260327",
+      "announcement:ann-eastgate-20261112",
+      "announcement:ann-foothills-20260423",
+      "announcement:ann-lakeview-20260110",
+      "announcement:ann-oldmill-20260416",
+      "announcement:ann-pinecrest-20260507"
+     ],
+     "record_ids": [
+      "ann-summit-20260914",
+      "ann-westbrook-20260327",
+      "ann-eastgate-20261112",
+      "ann-foothills-20260423",
+      "ann-lakeview-20260110",
+      "ann-oldmill-20260416",
+      "ann-pinecrest-20260507"
+     ],
+     "attempts": [
+      {
+       "request_sha256": "6fa1fb3d7049562feaafc4bdceeb4ebe88eb2bb27489fd8091c1ae3c330d9cff",
+       "output_sha256": "3fbd7967105c84d8464ff2cd24708f310f3d1deffce7e755f4d3428971b4f66e",
+       "accepted": [
+        "announcement:ann-summit-20260914",
+        "announcement:ann-eastgate-20261112",
+        "announcement:ann-foothills-20260423",
+        "announcement:ann-lakeview-20260110",
+        "announcement:ann-oldmill-20260416",
+        "announcement:ann-pinecrest-20260507"
+       ],
+       "failed_checks": [
+        "announcement:ann-westbrook-20260327"
+       ],
+       "text_sha256": {
+        "announcement:ann-summit-20260914": "9da29a81f1249a68d6514040afb1d981116399a97fadc67a9f1dd7b879beac04",
+        "announcement:ann-eastgate-20261112": "77bca5aaab95b137510cb888df709180e1efee83995e719952b8903174652af1",
+        "announcement:ann-foothills-20260423": "aade81549b13af93105f5485f06f4a40d5092359f69f68700db92cee5c28f380",
+        "announcement:ann-lakeview-20260110": "8d5b625caf0d68ff086b65e8eea152107d35f7b00e6d42ccce18c3aa9692de88",
+        "announcement:ann-oldmill-20260416": "f4dc940397a3a60934c73d3da6c473bd690a20f6fb5ffd1bc51d447d81d469ab",
+        "announcement:ann-pinecrest-20260507": "b4857f14b6ad24ff32b55a878d4dd10ab243453febc321f2221f742ec97d5158"
+       },
+       "title_sha256": {
+        "announcement:ann-summit-20260914": "e66f9fb7e611318b27ef996387b545bb3eb796de228776b5fabf78f4192e9e6a",
+        "announcement:ann-eastgate-20261112": "33d9e57443a2ffed533aa9b143bd938b7a56e2fab0e5dcbd625d142ee6d51e84",
+        "announcement:ann-foothills-20260423": "ac28a7e913322ebb1786a356bc180d3b3e2f078246c68c88a9c3ac269be96725",
+        "announcement:ann-lakeview-20260110": "d10a5dad7d14768acb306f00db231ffe5bf8d867799cd6e74e477cef1ee736fe",
+        "announcement:ann-oldmill-20260416": "39add513474558530f54f24de7db1bf65dd7201fb85c671833f206b714bd8326",
+        "announcement:ann-pinecrest-20260507": "b3e4de574f728c06588485a0195664191390c31a8342ad3c054e08ee6fc46158"
+       }
+      },
+      {
+       "request_sha256": "e25c8a176db41505e7ae89c82bcb3692c4deec1015b82b578949deb4303c6ee8",
+       "output_sha256": "ac78ac1135cb211642911038d0fc4b894413723ebb46f64a1734277c171b709b",
+       "accepted": [
+        "announcement:ann-westbrook-20260327"
+       ],
+       "failed_checks": [],
+       "text_sha256": {
+        "announcement:ann-westbrook-20260327": "f2479e31621750f39c785b35064545502242a3793ffc6b818db301c3bd13e6a1"
+       },
+       "title_sha256": {
+        "announcement:ann-westbrook-20260327": "cf01804986f28bc5619228500b7c5fea301bc252debe36d061e3dfd156516ed7"
+       }
+      }
+     ],
+     "left": []
+    },
+    {
+     "batch": "club-01",
+     "brief_ids": [
+      "club:club-cedar:description",
+      "club:club-eastgate:description",
+      "club:club-foothills:description",
+      "club:club-lakeview:description",
+      "club:club-mesa:description",
+      "club:club-northfield:description"
+     ],
+     "record_ids": [
+      "club-cedar",
+      "club-eastgate",
+      "club-foothills",
+      "club-lakeview",
+      "club-mesa",
+      "club-northfield"
+     ],
+     "attempts": [
+      {
+       "request_sha256": "139e4c68d8157469529e0ce347422e7288fa6a47dccf442e39b04bdb02f850e9",
+       "output_sha256": "81b9d6caa54b63621c33589cf213b087ae7d3c9f782d68bd683d90a08b74f2eb",
+       "accepted": [
+        "club:club-cedar:description",
+        "club:club-eastgate:description",
+        "club:club-foothills:description",
+        "club:club-lakeview:description",
+        "club:club-mesa:description",
+        "club:club-northfield:description"
+       ],
+       "failed_checks": [],
+       "text_sha256": {
+        "club:club-cedar:description": "0109a2e049e92ff0282345bc7e7178b60624993aedadfd32ba7b3682272c680d",
+        "club:club-eastgate:description": "fc64428c3b6be10005fffe6a9af45374e6873567cce6a8e6b9c003ae32bbd7f8",
+        "club:club-foothills:description": "f0b93db63603ae0f0fbd6e37ca457d86a0b4d4de42e443df18c3d6f71a9daa20",
+        "club:club-lakeview:description": "c96f60acddad89cf35272000b8f8d259f6db97ecb67b5b99d0f0e810f94d254c",
+        "club:club-mesa:description": "929db062951678ed13da70bb1842e1e3e20a82f529880838f95a4af2be150d16",
+        "club:club-northfield:description": "104fd7349136ec9c7eb38a53883fbf7b6a3efb7c7f4d10f9581ac8fc6a5cf08a"
+       }
+      }
+     ],
+     "left": []
+    },
+    {
+     "batch": "hours-01",
+     "brief_ids": [
+      "hours:hrs-all-20261012:reason",
+      "hours:hrs-eastgate-20261207:reason",
+      "hours:hrs-mesa-20261001:reason"
+     ],
+     "record_ids": [
+      "hrs-all-20261012",
+      "hrs-eastgate-20261207",
+      "hrs-mesa-20261001"
+     ],
+     "attempts": [
+      {
+       "request_sha256": "f45684c7e3b5952a9c9a00139ad6ae8a8c8a33a0e84aad201a61744fe1404310",
+       "output_sha256": "263fa2bc1748cd2936a763f969519f2e780d8f10d5815dd0be067ddd58dacbb2",
+       "accepted": [
+        "hours:hrs-all-20261012:reason",
+        "hours:hrs-eastgate-20261207:reason",
+        "hours:hrs-mesa-20261001:reason"
+       ],
+       "failed_checks": [],
+       "text_sha256": {
+        "hours:hrs-all-20261012:reason": "0e66f1cc421777e1fca525655b150c12270c04225ae4ea303a69af164fad3315",
+        "hours:hrs-eastgate-20261207:reason": "37dadb43a89228554a145485597cea44f02f71b08414ed708437dae11d2282fd",
+        "hours:hrs-mesa-20261001:reason": "472fecbf85b0f7b186c987f1ef2bfd83127f8b21334c06efaec0cce5c624a817"
+       }
+      }
+     ],
+     "left": []
+    }
+   ]
+  },
+  {
+   "run": 6,
+   "date": "2026-12-15",
+   "model": "deepseek-v4.1-flash",
+   "prompts": {
+    "system": {
+     "file": "apps/lungelot/data/prompts/drafting/system-prompt.txt",
+     "sha256": "89699709fe6c7bd9666251c049b0b77e6c5c6cc01aea6ea98ab149b633b71448"
+    },
+    "template": {
+     "file": "apps/lungelot/data/prompts/drafting/brief-template.txt",
+     "sha256": "4fc93bbac3d1fa64e5b0247b8370526c266bbadaa027b3041d34f5e9069de11e"
+    },
+    "kind_rules": {
+     "file": "apps/lungelot/data/prompts/drafting/kind-rules.json",
+     "sha256": "173f1dfe1b6aa81154594e0e836f189197489ff5feb724dfbb210f11200d0079"
+    },
+    "hints": {
+     "file": "apps/lungelot/data/prompts/drafting/hints.json",
+     "sha256": "7c07c756c946e1f647e4079ce0004526b28c162470a42f1c09dc2a3b00febd57"
+    }
+   },
+   "selected": 76,
+   "accepted": 75,
+   "left": [
+    "announcement:ann-riverside-20261102"
+   ],
+   "batches": [
+    {
+     "batch": "agreement-01",
+     "brief_ids": [
+      "agreement:check_in",
+      "agreement:club_rules",
+      "agreement:hours_and_closures",
+      "agreement:lockers",
+      "agreement:notices"
+     ],
+     "record_ids": [
+      "agr-nadia"
+     ],
+     "attempts": [
+      {
+       "request_sha256": "561c2ca98000e4cfd5ea1f7accdb55225f82d433864d0859641a97a285396f6d",
+       "output_sha256": "9c96b30b08717b442443f0dfa7167d31dfa53d171fe30c44eeb378b0ddb8d558",
+       "accepted": [
+        "agreement:check_in",
+        "agreement:club_rules",
+        "agreement:hours_and_closures",
+        "agreement:lockers",
+        "agreement:notices"
+       ],
+       "failed_checks": [],
+       "text_sha256": {
+        "agreement:check_in": "36204503788aa7a10af5719a93d5032cc0d1b080d6ef20258a9fe7d7ef72fff5",
+        "agreement:club_rules": "2d6d583aef99e2f3292b722a313d65fde19042b93ca3a8f052f5daf435ed0b9f",
+        "agreement:hours_and_closures": "81042ac3ebac1cc865046048c2052052be9bfd6d9debf52251afb7497e78afbd",
+        "agreement:lockers": "a299476650e281c67094dd87bc8a0efb95294af42e95a981ae44db0b84c16c23",
+        "agreement:notices": "65b4c4d239c0a295bda7473fe8edc6dad47e6587744e613953baa792c083a1de"
+       }
+      }
+     ],
+     "left": []
+    },
+    {
+     "batch": "agreement-02",
+     "brief_ids": [
+      "agreement:payments",
+      "agreement:personal_training",
+      "agreement:questions",
+      "agreement:records",
+      "agreement:welcome"
+     ],
+     "record_ids": [
+      "agr-nadia"
+     ],
+     "attempts": [
+      {
+       "request_sha256": "1ac7e3bf03e419eaf369bf0f764e774119bfb864ddb4ad45d71cb7b46900b97f",
+       "output_sha256": "12ff9eaea06f01f8ea98026a89e19d670e57d17639d483ef22b9787b2cc6a0e9",
+       "accepted": [
+        "agreement:payments",
+        "agreement:personal_training",
+        "agreement:records",
+        "agreement:welcome"
+       ],
+       "failed_checks": [
+        "agreement:questions"
+       ],
+       "text_sha256": {
+        "agreement:payments": "d9e458a71cff6bc62570b6d5e1a578c327fdffd4c2bb1dc46bf70d8dcf9cd701",
+        "agreement:personal_training": "994f4a2a7e5ebcbb7a516c9cee03bca4670e9739e9498c64cd9b7771485ef7b2",
+        "agreement:records": "5e3fea60ff383339d06914674711ca3bfeb8904190d4afc75dd98fe0ff11bfd8",
+        "agreement:welcome": "84aac739bbd16aa7846ac79f8580d408ae02227bbdac51cff9bb41a3b90a3a2c"
+       }
+      },
+      {
+       "request_sha256": "b2a265b41333c7a51ee64ee8ee88244ccde440587a0f3f17718590a3a3120a46",
+       "output_sha256": "112f9deb4c6b24cc7c6a4c381c12d45c4f21eb8051846cbeaf526bb392a9ed22",
+       "accepted": [
+        "agreement:questions"
+       ],
+       "failed_checks": [],
+       "text_sha256": {
+        "agreement:questions": "1925b38f637b7b726085932ba5e878102df47310515fe5cab22c5361ea40e5e2"
+       }
+      }
+     ],
+     "left": []
+    },
+    {
+     "batch": "announcement-01",
+     "brief_ids": [
+      "announcement:ann-westbrook-20260327",
+      "announcement:ann-oldmill-20260416",
+      "announcement:ann-cedar-20251201",
+      "announcement:ann-oldmill-20260226",
+      "announcement:ann-riverside-20250430",
+      "announcement:ann-foothills-20260212"
+     ],
+     "record_ids": [
+      "ann-westbrook-20260327",
+      "ann-oldmill-20260416",
+      "ann-cedar-20251201",
+      "ann-oldmill-20260226",
+      "ann-riverside-20250430",
+      "ann-foothills-20260212"
+     ],
+     "attempts": [
+      {
+       "request_sha256": "e0dce6b16d665f39d9398dad13e679dca2ede784ceb04263345a760d28f94b70",
+       "output_sha256": "7107d52096364cd9777066e3d45bb5f8e06708803a240835cce31503d98ecff4",
+       "accepted": [
+        "announcement:ann-oldmill-20260416",
+        "announcement:ann-cedar-20251201",
+        "announcement:ann-oldmill-20260226",
+        "announcement:ann-riverside-20250430",
+        "announcement:ann-foothills-20260212"
+       ],
+       "failed_checks": [
+        "announcement:ann-westbrook-20260327"
+       ],
+       "text_sha256": {
+        "announcement:ann-oldmill-20260416": "d65996c4ba7c9fce6cd324b3a98ca7ef0afd66a86cf6a459849062555bd87f3c",
+        "announcement:ann-cedar-20251201": "5806b7b6f1ae994295a253d8cab42296ce14cfeaa7430efc1b1da4778455fd8d",
+        "announcement:ann-oldmill-20260226": "1252bca1a5c14237c32faa072773a39527e06822b4dbf2436f96391083570d0d",
+        "announcement:ann-riverside-20250430": "0890956dc939ca12662aab1efbb2d041ded05aef9aba43547c4dc533e66c82fb",
+        "announcement:ann-foothills-20260212": "724260f8c5c4d9698a68e9fcbecdfeab150c506d3084e67814fe512299b0c785"
+       },
+       "title_sha256": {
+        "announcement:ann-oldmill-20260416": "3aa5567fa28fb0d2921ec22fd635b042b81f19c0e0134f1091f57937ad8afdcd",
+        "announcement:ann-cedar-20251201": "d6a908d50e44573c31ef20612554d106c573a453b75f59f3da2b25ba440ab4b7",
+        "announcement:ann-oldmill-20260226": "8c4c86237cd9be1fe5d6eb808e34380fdcc9893edd155b6924b876b29442cf43",
+        "announcement:ann-riverside-20250430": "63cd71b775f77e19a7bfb2cc467aa1a5bc0b4bcc5da55830089f7db20d71db19",
+        "announcement:ann-foothills-20260212": "ba45d13528e10a8a1bbb9b7ee6a8478d83fde4e5e69001b5c3f1f0fdc6c0d0a6"
+       }
+      },
+      {
+       "request_sha256": "7fb365b36c55ab232a5599464e5ac85cdeb3abc55fb55b69fbc928aa87c0d4a1",
+       "output_sha256": "9be454e5db06db4f9abf99f2deb31da6037fec8dd22ea285f4d83bd6017cac40",
+       "accepted": [
+        "announcement:ann-westbrook-20260327"
+       ],
+       "failed_checks": [],
+       "text_sha256": {
+        "announcement:ann-westbrook-20260327": "6f30484f662a1acb8dcf5faded18e95cee3707b5ccded2132da730e04f7143d0"
+       },
+       "title_sha256": {
+        "announcement:ann-westbrook-20260327": "cf01804986f28bc5619228500b7c5fea301bc252debe36d061e3dfd156516ed7"
+       }
+      }
+     ],
+     "left": []
+    },
+    {
+     "batch": "announcement-02",
+     "brief_ids": [
+      "announcement:ann-riverside-20260815",
+      "announcement:ann-summit-20250817",
+      "announcement:ann-union-20260213",
+      "announcement:ann-eastgate-20260422",
+      "announcement:ann-lakeview-20250205",
+      "announcement:ann-northfield-20260718"
+     ],
+     "record_ids": [
+      "ann-riverside-20260815",
+      "ann-summit-20250817",
+      "ann-union-20260213",
+      "ann-eastgate-20260422",
+      "ann-lakeview-20250205",
+      "ann-northfield-20260718"
+     ],
+     "attempts": [
+      {
+       "request_sha256": "d567c595435fe594d2fc106797ae5b2356aeb7b7695fae1af61c70ae200ef496",
+       "output_sha256": "fa71986c03677cadc170d7820e58985a21a9732cfa439b98028afbd3cf79a614",
+       "accepted": [
+        "announcement:ann-riverside-20260815",
+        "announcement:ann-summit-20250817",
+        "announcement:ann-union-20260213",
+        "announcement:ann-eastgate-20260422",
+        "announcement:ann-lakeview-20250205",
+        "announcement:ann-northfield-20260718"
+       ],
+       "failed_checks": [],
+       "text_sha256": {
+        "announcement:ann-riverside-20260815": "dc55547cb5b62b89a35de7ff7e2504291702cc81ac008a832b46ae5ef9a7bc74",
+        "announcement:ann-summit-20250817": "493e7e75f7371e3a6090d30b9441382c282c59fe0f85dab90622477ddf545d66",
+        "announcement:ann-union-20260213": "3ecffa804113facf2505ead23523067756a895fda52b5e9323bf389deea272fd",
+        "announcement:ann-eastgate-20260422": "0be4d500b7cfd46bb093c4dcb09ce5216d5cf588127dd7b7f1f4e2c241f361d5",
+        "announcement:ann-lakeview-20250205": "db91b4b649b35516937916a057a3f28095ea1c6b1a78f4cbb60bfe931ada61a8",
+        "announcement:ann-northfield-20260718": "acb11c9cec1869d92f32c6f0922057bcad4c376686e3b8d6db46a841d63263f8"
+       },
+       "title_sha256": {
+        "announcement:ann-riverside-20260815": "f02f284338d55d3a067a9f6186e40b1ceb73ad034e68e0ab67293ad5fd676615",
+        "announcement:ann-summit-20250817": "2518dd45496c17700bdc3e44b40c17484fa99553867c14ce2a5150a2954e4b77",
+        "announcement:ann-union-20260213": "fef93a934649e611c4ae84658419f2f375dc1d22fc09f868de7492b971094e76",
+        "announcement:ann-eastgate-20260422": "931e3c44959d98771b1039b939d84f4176cccba59cff82fab964dd5c85544027",
+        "announcement:ann-lakeview-20250205": "1a51f0a8c2784655e778d4a070195f0f674172cc535d6687e97f528b8c57890e",
+        "announcement:ann-northfield-20260718": "dd335fcdf150a8a26fe438f80fe160af15ed751086a217a85333ee94444f0cd3"
+       }
+      }
+     ],
+     "left": []
+    },
+    {
+     "batch": "announcement-03",
+     "brief_ids": [
+      "announcement:ann-pinecrest-20250323",
+      "announcement:ann-union-20260726",
+      "announcement:ann-mesa-20261001",
+      "announcement:ann-cedar-20250707",
+      "announcement:ann-eastgate-20251006",
+      "announcement:ann-lakeview-20260520"
+     ],
+     "record_ids": [
+      "ann-pinecrest-20250323",
+      "ann-union-20260726",
+      "ann-mesa-20261001",
+      "ann-cedar-20250707",
+      "ann-eastgate-20251006",
+      "ann-lakeview-20260520"
+     ],
+     "attempts": [
+      {
+       "request_sha256": "1409d27f194dd7561648cbb78c7ca90d744088ea0d6e8b7eb5bd9e5e7615b2b5",
+       "output_sha256": "9d87ec3c4ebe41e7413070a42cd64587d84e45e65005e8c8e75a6f65d149cd9c",
+       "accepted": [
+        "announcement:ann-pinecrest-20250323",
+        "announcement:ann-union-20260726",
+        "announcement:ann-mesa-20261001",
+        "announcement:ann-eastgate-20251006",
+        "announcement:ann-lakeview-20260520"
+       ],
+       "failed_checks": [
+        "announcement:ann-cedar-20250707"
+       ],
+       "text_sha256": {
+        "announcement:ann-pinecrest-20250323": "dc5fc2d4321047afbf82f793fd9f00f3a585375a17647eef959dda16162c7f77",
+        "announcement:ann-union-20260726": "5450ef4f9197810ab682a841bf91d69c8b099134aff6d1f0f257ca64d54ced5b",
+        "announcement:ann-mesa-20261001": "6206bd5f4b493a4974bc99c86013a443b809ed04a3a006805b74f6e0957396d6",
+        "announcement:ann-eastgate-20251006": "b7c0666b2c4b88b922a74ba680f0bb9d801134b4c949a0ffb66c1826669aee76",
+        "announcement:ann-lakeview-20260520": "acabd03ad4eb4b1dd95a645a01ec827a79bcbd706cecdc313a5d648bcf2058eb"
+       },
+       "title_sha256": {
+        "announcement:ann-pinecrest-20250323": "6359713d9e42621c2d94cccd633fccb9f12893e8a2fc8734d1970d15abf23ea5",
+        "announcement:ann-union-20260726": "225d8a85dd08d9f2d77141798f801d23f5abdf640af195c7a4b714ee33a51270",
+        "announcement:ann-mesa-20261001": "bc624484a167697de9bffda2bb6b2f9a60fdaf789081228a6a1e2bb22611fdef",
+        "announcement:ann-eastgate-20251006": "0c8f82d7a75d401178fdd9d35811f1656c3e5075c86c4665fa817deeab1f85a7",
+        "announcement:ann-lakeview-20260520": "9d296a939c7bab7ea7d7c331c5fe04e0d9c83cd4fb22a4b3b6397ab0d7402c68"
+       }
+      },
+      {
+       "request_sha256": "ed6a5d3f2837981b7ee08ea9e7b3abd3295770a36744d7c7a0bf79ce7a8cb81b",
+       "output_sha256": "e85e531f480ca43a64080ac79c6ce7c2a4c5e432de9fb2ce7071c36af527ba49",
+       "accepted": [
+        "announcement:ann-cedar-20250707"
+       ],
+       "failed_checks": [],
+       "text_sha256": {
+        "announcement:ann-cedar-20250707": "5a2de7056207971fac5d1ce96c2238d20d046b1ce3d620bb6bfe0516cb8cc8f6"
+       },
+       "title_sha256": {
+        "announcement:ann-cedar-20250707": "bfaf97d28a8894ddd2d6b27165906ddb07574aa554ef59bfda47363c7ab3a849"
+       }
+      }
+     ],
+     "left": []
+    },
+    {
+     "batch": "announcement-04",
+     "brief_ids": [
+      "announcement:ann-oldmill-20250502",
+      "announcement:ann-westbrook-20250426",
+      "announcement:ann-riverside-20261102",
+      "announcement:ann-cedar-20260512",
+      "announcement:ann-foothills-20250430",
+      "announcement:ann-riverside-20251011"
+     ],
+     "record_ids": [
+      "ann-oldmill-20250502",
+      "ann-westbrook-20250426",
+      "ann-riverside-20261102",
+      "ann-cedar-20260512",
+      "ann-foothills-20250430",
+      "ann-riverside-20251011"
+     ],
+     "attempts": [
+      {
+       "request_sha256": "7f32c6294df48f0a5bc7163ea578e6ac190e5b91f5b1a9bb6c04525cefea9899",
+       "output_sha256": "922e62a545864df59f58b4becf53ca7f289ce03ccfac42341aea4d370dbd97ac",
+       "accepted": [
+        "announcement:ann-oldmill-20250502",
+        "announcement:ann-westbrook-20250426",
+        "announcement:ann-foothills-20250430",
+        "announcement:ann-riverside-20251011"
+       ],
+       "failed_checks": [
+        "announcement:ann-riverside-20261102",
+        "announcement:ann-cedar-20260512"
+       ],
+       "text_sha256": {
+        "announcement:ann-oldmill-20250502": "4e3de4a4db3805bda1e66abc72a8dccb7ae4861891bd0349404a803eb9275d41",
+        "announcement:ann-westbrook-20250426": "54a5a4bd48f25f73928a874d75aaf36753b1e2367e5ee82741ce0d54a113eb96",
+        "announcement:ann-foothills-20250430": "4da81001ae1c52cc9565202a5d07648e5ff9bf43250ca83cf200f07761251b71",
+        "announcement:ann-riverside-20251011": "394883ad516c7fcba7d26e697ffe105e59109ac0b50a2e2c4355ea2d289e84fe"
+       },
+       "title_sha256": {
+        "announcement:ann-oldmill-20250502": "10f9898e532cb3081405ef82f1f6d54d1498ebc452f50eb5a4224d77939895d8",
+        "announcement:ann-westbrook-20250426": "5125dc4f0326643438e895043fb7d49314eaf80c3ba8f2ef78909d33d11f5180",
+        "announcement:ann-foothills-20250430": "68634ece6d43999cda2104fac295eac5f5c6ae90481f023303c8fb27b652ddc7",
+        "announcement:ann-riverside-20251011": "7856e678018594d0f7b02c4f646d7fc8e6e1202eb1bde29a5ff5bb5363f906d6"
+       }
+      },
+      {
+       "request_sha256": "a52c805865d48cfdd19a2032e185e994a048ab6a37bf03068697d50079d3cd8d",
+       "output_sha256": "78cded1ef1dd85c33f3e7f63a481d745431ab3c8a3f845fe38869fae419503ee",
+       "accepted": [],
+       "failed_checks": [
+        "announcement:ann-riverside-20261102",
+        "announcement:ann-cedar-20260512"
+       ],
+       "text_sha256": {},
+       "title_sha256": {}
+      },
+      {
+       "request_sha256": "c6155c1574217cc8710fada44a9ec15df67861e876195c81507ec694584ab451",
+       "output_sha256": "fa230e32f878e10f5469977ca37799646fca66212f7f348c1398f9e27e043599",
+       "accepted": [
+        "announcement:ann-cedar-20260512"
+       ],
+       "failed_checks": [
+        "announcement:ann-riverside-20261102"
+       ],
+       "text_sha256": {
+        "announcement:ann-cedar-20260512": "b6a9a8672b6eb732b93bf7fc91efe217aec97da2b9be6a2fb78a5663701814bb"
+       },
+       "title_sha256": {
+        "announcement:ann-cedar-20260512": "fb252bab5d6266452f925dac12e39b9a0da6bc101a4e41c0873b181ccd1ba83b"
+       }
+      }
+     ],
+     "left": [
+      "announcement:ann-riverside-20261102"
+     ]
+    },
+    {
+     "batch": "announcement-05",
+     "brief_ids": [
+      "announcement:ann-union-20250614",
+      "announcement:ann-pinecrest-20251108",
+      "announcement:ann-summit-20250114",
+      "announcement:ann-westbrook-20250928",
+      "announcement:ann-northfield-20250302",
+      "announcement:ann-northfield-20251028"
+     ],
+     "record_ids": [
+      "ann-union-20250614",
+      "ann-pinecrest-20251108",
+      "ann-summit-20250114",
+      "ann-westbrook-20250928",
+      "ann-northfield-20250302",
+      "ann-northfield-20251028"
+     ],
+     "attempts": [
+      {
+       "request_sha256": "72cd7d5d576aa294806f2c429410c5d0809c8d4e46078abbc1b782e4089e07eb",
+       "output_sha256": "9738f59f4c756d005d24fff2b752a10c49b25983581eb010f070c3fadb035a4c",
+       "accepted": [
+        "announcement:ann-union-20250614",
+        "announcement:ann-pinecrest-20251108",
+        "announcement:ann-northfield-20251028"
+       ],
+       "failed_checks": [
+        "announcement:ann-summit-20250114",
+        "announcement:ann-westbrook-20250928",
+        "announcement:ann-northfield-20250302"
+       ],
+       "text_sha256": {
+        "announcement:ann-union-20250614": "3b31da3a89e137ddf0c1d123b0cd6212b15948578f458b469f2b00270f053c76",
+        "announcement:ann-pinecrest-20251108": "23d63226e7e0f25eda762bad23c927d355fa24ecd87444074f72c7ff8ec624e7",
+        "announcement:ann-northfield-20251028": "ff8b09bbadfd35640f797c04b3c50cb748252c9206d165dedcbdf75cb4d2cdf8"
+       },
+       "title_sha256": {
+        "announcement:ann-union-20250614": "b00be860d84129b783391ba91bd1204d2b47a08a217a5e6aef23cd227a70b8e3",
+        "announcement:ann-pinecrest-20251108": "abf176774728420278769d095df270f6f95c3ba4df6277d9b0930ed35e4f007c",
+        "announcement:ann-northfield-20251028": "59a5923a994abf2cb61351877bf969726ff6828c483d9614355f01d59feb6b60"
+       }
+      },
+      {
+       "request_sha256": "a70f60a7b384d59d30cd2b26188bee602b9dafca5cd07000df1a294f5c642356",
+       "output_sha256": "cc03d0eadfdd73f92d69872a21d9f1c9343fc2086fa82b1911f2d934ee267c37",
+       "accepted": [
+        "announcement:ann-summit-20250114",
+        "announcement:ann-westbrook-20250928",
+        "announcement:ann-northfield-20250302"
+       ],
+       "failed_checks": [],
+       "text_sha256": {
+        "announcement:ann-summit-20250114": "a796ba75f39af495828cb6b30686a5849fd071e36fdfa07ee7f18f77889184b3",
+        "announcement:ann-westbrook-20250928": "7e06faf954384c3fd620c40dd12f26cefb77ef10d35fb09f7d73484c308f49df",
+        "announcement:ann-northfield-20250302": "e13471ed5ee02385c00a4a3520d50c1200f950a4df7260040dc6820096bfd679"
+       },
+       "title_sha256": {
+        "announcement:ann-summit-20250114": "3699d2f33aac50235d401ff9279504114d889162e542392f422a84c79ad8aa78",
+        "announcement:ann-westbrook-20250928": "92361858edb8806898f012ba63aadbbd8d7cfb2773de1946d82b8b92ff410f99",
+        "announcement:ann-northfield-20250302": "40c42d7ac6a5e681c3901c360cd943dafae96c774367f9fe2484d255a4c13679"
+       }
+      }
+     ],
+     "left": []
+    },
+    {
+     "batch": "club-01",
+     "brief_ids": [
+      "club:club-cedar:description",
+      "club:club-eastgate:description",
+      "club:club-foothills:description",
+      "club:club-lakeview:description",
+      "club:club-mesa:description",
+      "club:club-northfield:description"
+     ],
+     "record_ids": [
+      "club-cedar",
+      "club-eastgate",
+      "club-foothills",
+      "club-lakeview",
+      "club-mesa",
+      "club-northfield"
+     ],
+     "attempts": [
+      {
+       "request_sha256": "a2d10c1f315bfbf7e96de35fa158c97c0a7c313130664d0957122d24b7d94fcc",
+       "output_sha256": "ce26008ef0ca3fb2cea71ed215968c1b1b258a66a9762f518a9de8d92cebe8a1",
+       "accepted": [
+        "club:club-cedar:description",
+        "club:club-eastgate:description",
+        "club:club-foothills:description",
+        "club:club-lakeview:description",
+        "club:club-mesa:description",
+        "club:club-northfield:description"
+       ],
+       "failed_checks": [],
+       "text_sha256": {
+        "club:club-cedar:description": "ac289f7e1d4a1de6e722cae24df81006592ff8441979108434cebcf13d5729c6",
+        "club:club-eastgate:description": "ead215a309fb2d774f977b950b92f7b6ff9f166f083e922df1e76117b5965289",
+        "club:club-foothills:description": "581d86b69e3da315c1d5d2cb795e7413ebdc4a4d8d11668bad87f250a1224caf",
+        "club:club-lakeview:description": "b68b5c66f238075de440ab3002a634025941b0faef750456bfb3d80d33284535",
+        "club:club-mesa:description": "36e1b0f4ec09811dfc818ebadca412d8159fc371cb3305a0ecb5832c908d0232",
+        "club:club-northfield:description": "9b37c1cdf3007c71522a71626a97190cd100d975b20460a19a04c3f9906c5fbb"
+       }
+      }
+     ],
+     "left": []
+    },
+    {
+     "batch": "club-02",
+     "brief_ids": [
+      "club:club-oldmill:description",
+      "club:club-pinecrest:description",
+      "club:club-riverside:description",
+      "club:club-summit:description",
+      "club:club-union:description",
+      "club:club-westbrook:description"
+     ],
+     "record_ids": [
+      "club-oldmill",
+      "club-pinecrest",
+      "club-riverside",
+      "club-summit",
+      "club-union",
+      "club-westbrook"
+     ],
+     "attempts": [
+      {
+       "request_sha256": "649a28045fea06495d79a433b4230163ba4d2339c9141a46ccc7dfada9a8a862",
+       "output_sha256": "9ea7168cdd00022d95d019922f4cfb9f7bd04cf4d12c07b8b4f8dce9387c491e",
+       "accepted": [
+        "club:club-oldmill:description",
+        "club:club-pinecrest:description",
+        "club:club-riverside:description",
+        "club:club-summit:description",
+        "club:club-union:description",
+        "club:club-westbrook:description"
+       ],
+       "failed_checks": [],
+       "text_sha256": {
+        "club:club-oldmill:description": "31b8d0abe2d7524905116ed99cbd20f064d60e1dbae78af3fe94a64c77f2df59",
+        "club:club-pinecrest:description": "4ce74b0aab84573206a89c46a4337dc9af12129891338cae9633fe4e6d09a67d",
+        "club:club-riverside:description": "0d3b4eedc43a01759942e13e610fb9184634f1707e3438fa93f23756640ca007",
+        "club:club-summit:description": "c5cd63ef3cb66622aab062f4d8a0ad4a4b7533c6844f6802ce052f305f60e7e0",
+        "club:club-union:description": "78dfa285c7d78544c33f1e790b791ccf343abd2f7671e2d9300749d4ebbfc9d4",
+        "club:club-westbrook:description": "0ef4756a9c24a888cf52df50e859c735bcdcf77ad955f7ac9552fa25f74f6204"
+       }
+      }
+     ],
+     "left": []
+    },
+    {
+     "batch": "plan-01",
+     "brief_ids": [
+      "plan:all_clubs:description",
+      "plan:home_club:description"
+     ],
+     "record_ids": [
+      "all_clubs",
+      "home_club"
+     ],
+     "attempts": [
+      {
+       "request_sha256": "e16773fd5c0dec4e2280e572b5c77717c7c65ea4da0b34eeb547e2be7d149d35",
+       "output_sha256": "ac12361d169ce5ae10c4d669aaa0029481460f89130499b302771c95964e5f46",
+       "accepted": [
+        "plan:all_clubs:description",
+        "plan:home_club:description"
+       ],
+       "failed_checks": [],
+       "text_sha256": {
+        "plan:all_clubs:description": "1efa9051035f71a44505a6043c1c1d9a7bfbdbf42be781c7868ade1176fd6038",
+        "plan:home_club:description": "e2d8e1383d507d928e0ed368e86858d618336ba744a9a2fb66cb7a073118e43f"
+       }
+      }
+     ],
+     "left": []
+    },
+    {
+     "batch": "session-01",
+     "brief_ids": [
+      "session:pts-nadia-20250213:note",
+      "session:pts-nadia-20250225:note",
+      "session:pts-nadia-20250313:note",
+      "session:pts-nadia-20250403:note",
+      "session:pts-nadia-20250422:note",
+      "session:pts-nadia-20250515:note",
+      "session:pts-nadia-20250605:note"
+     ],
+     "record_ids": [
+      "pts-nadia-20250213",
+      "pts-nadia-20250225",
+      "pts-nadia-20250313",
+      "pts-nadia-20250403",
+      "pts-nadia-20250422",
+      "pts-nadia-20250515",
+      "pts-nadia-20250605"
+     ],
+     "attempts": [
+      {
+       "request_sha256": "2d0ba70a0cf7fccda07c17eeb2f38b331f6ef96e2ca049410272b0ddfc58e503",
+       "output_sha256": "b9788927b7d67bb3e8a4955be5df38e680eef3816e1267cc5f8ed1d39366084a",
+       "accepted": [
+        "session:pts-nadia-20250213:note",
+        "session:pts-nadia-20250225:note",
+        "session:pts-nadia-20250515:note"
+       ],
+       "failed_checks": [
+        "session:pts-nadia-20250313:note",
+        "session:pts-nadia-20250403:note",
+        "session:pts-nadia-20250422:note",
+        "session:pts-nadia-20250605:note"
+       ],
+       "text_sha256": {
+        "session:pts-nadia-20250213:note": "bf2b4c21d580ed9edf34b7efe8608d7c5a1ddd67e99b840e00078fac7df62e0d",
+        "session:pts-nadia-20250225:note": "9e7b3bcd930a21a771cf36cc1460da25a6403f6d222b4bb352081eabacb4af23",
+        "session:pts-nadia-20250515:note": "40cdba903b87ed9d1941b145c1f77d709281c71e3fbfb2db7137c3cab0f12492"
+       }
+      },
+      {
+       "request_sha256": "0356ce05ff805f7c92b2982aaba8cd7fa30eb9d7ad82dc50ea1c0b17d27a3377",
+       "output_sha256": "20f705c447f440bc61c05936561c6bfc5c55d18bdf897f88f32561de0e282d4e",
+       "accepted": [
+        "session:pts-nadia-20250313:note",
+        "session:pts-nadia-20250403:note",
+        "session:pts-nadia-20250422:note",
+        "session:pts-nadia-20250605:note"
+       ],
+       "failed_checks": [],
+       "text_sha256": {
+        "session:pts-nadia-20250313:note": "45021f40b7ebe36e44c7f7889e461194e36c3f04964893b81312479281b66f11",
+        "session:pts-nadia-20250403:note": "dbe11321b124f9eb8985409ec501852ee774cd8ec3cf1709c4d0118cefed3b81",
+        "session:pts-nadia-20250422:note": "69bab0de4df0955100d0dc13948cdeebaeb569aacd9c1dbaf8d0f05e49e9e236",
+        "session:pts-nadia-20250605:note": "db47b316700d7dea885708e655bc66f8133f6e4646d9f05b1eb41602512ce89e"
+       }
+      }
+     ],
+     "left": []
+    },
+    {
+     "batch": "session-02",
+     "brief_ids": [
+      "session:pts-nadia-20250715:note",
+      "session:pts-nadia-20250731:note",
+      "session:pts-nadia-20260827:note",
+      "session:pts-nadia-20260915:note",
+      "session:pts-nadia-20261006:note",
+      "session:pts-nadia-20261029:note"
+     ],
+     "record_ids": [
+      "pts-nadia-20250715",
+      "pts-nadia-20250731",
+      "pts-nadia-20260827",
+      "pts-nadia-20260915",
+      "pts-nadia-20261006",
+      "pts-nadia-20261029"
+     ],
+     "attempts": [
+      {
+       "request_sha256": "4f202152446ce909823a44b4380665bf723562b78aad75c2cdef80527858f7e5",
+       "output_sha256": "3c6e836fe4d8d284d1c5d94756a81414a4e23d8aefef991bec8dd9f971f2b727",
+       "accepted": [
+        "session:pts-nadia-20250715:note",
+        "session:pts-nadia-20250731:note",
+        "session:pts-nadia-20260915:note",
+        "session:pts-nadia-20261006:note",
+        "session:pts-nadia-20261029:note"
+       ],
+       "failed_checks": [
+        "session:pts-nadia-20260827:note"
+       ],
+       "text_sha256": {
+        "session:pts-nadia-20250715:note": "4f4823001039a2a6d625b38464f381ad50f29f0e8e45f6784189d55fd11067e9",
+        "session:pts-nadia-20250731:note": "69865948b94930be0c48a0b9b2145032b6a02dc57674cbdd04bf4b10dee71032",
+        "session:pts-nadia-20260915:note": "b4bd5566cbbd85f2fa15c66b6bd698e4c8f06e0362f791a69ec259e0de990ac6",
+        "session:pts-nadia-20261006:note": "c32b5b2dd3b9290ce4431461e831f3afb3a8b6569e5e77bb24d8872ef65c079b",
+        "session:pts-nadia-20261029:note": "a45f10d0c918747053ec7098ebb1b0342e08c208302e1b5fead92ed57bf7ac01"
+       }
+      },
+      {
+       "request_sha256": "aa83a261db806283417555fc002b45368868cfec8e2cec8243e235d3cebd9fc5",
+       "output_sha256": "2cf5427a8ec09d17cf41a7855bdafce41441f716c8cb6b045b1a12f68b2f1f7d",
+       "accepted": [
+        "session:pts-nadia-20260827:note"
+       ],
+       "failed_checks": [],
+       "text_sha256": {
+        "session:pts-nadia-20260827:note": "f22b54133cf31f0ae71544ffbb8d6ed7e0432c3765b2f05fb5db7b8559eff085"
+       }
+      }
+     ],
+     "left": []
+    },
+    {
+     "batch": "trainer-01",
+     "brief_ids": [
+      "trainer:trn-camila:bio",
+      "trainer:trn-grant:bio",
+      "trainer:trn-ines:bio",
+      "trainer:trn-joel:bio",
+      "trainer:trn-keiko:bio"
+     ],
+     "record_ids": [
+      "trn-camila",
+      "trn-grant",
+      "trn-ines",
+      "trn-joel",
+      "trn-keiko"
+     ],
+     "attempts": [
+      {
+       "request_sha256": "08935eca63042a13d32876843b4e9a4514fe55759cd289fc2007680906f8ae0a",
+       "output_sha256": "dfc60bb34b4b03c102a71cbd58f6477deabca3abe6147d48e7f76df2529fc4e8",
+       "accepted": [
+        "trainer:trn-camila:bio",
+        "trainer:trn-grant:bio",
+        "trainer:trn-ines:bio",
+        "trainer:trn-joel:bio",
+        "trainer:trn-keiko:bio"
+       ],
+       "failed_checks": [],
+       "text_sha256": {
+        "trainer:trn-camila:bio": "dc0894637fac6a2b468816ca51249aba3e18956564ed6f47e9bc11884f5d42ea",
+        "trainer:trn-grant:bio": "a9afd5b51a18cd8f583364caf1bf50d942833e631870cd87a283244c1ca1b899",
+        "trainer:trn-ines:bio": "ca7dced1163886460d75342d408c2b4a3dad3bd85af777d367461dc58c1966a3",
+        "trainer:trn-joel:bio": "e809e1e071a0d4cbfb391fe22806546f26d6c5278e9822cfd792b06c4bfaf61f",
+        "trainer:trn-keiko:bio": "7e68aefc7ea266b07e5802bc40fc929360264834aa6a70b38d305a7620969ae6"
+       }
+      }
+     ],
+     "left": []
+    },
+    {
+     "batch": "trainer-02",
+     "brief_ids": [
+      "trainer:trn-lena:bio",
+      "trainer:trn-marisol:bio",
+      "trainer:trn-sam:bio",
+      "trainer:trn-theo:bio"
+     ],
+     "record_ids": [
+      "trn-lena",
+      "trn-marisol",
+      "trn-sam",
+      "trn-theo"
+     ],
+     "attempts": [
+      {
+       "request_sha256": "f02a10e588beebc42ea6acd4b40e1d561715c562bdede30f6a463d69c3038870",
+       "output_sha256": "9d62930af54c9868b0d0e1af01d557b16bfbd161abaeb231c411c35c10cb5d5d",
+       "accepted": [
+        "trainer:trn-lena:bio",
+        "trainer:trn-marisol:bio",
+        "trainer:trn-sam:bio",
+        "trainer:trn-theo:bio"
+       ],
+       "failed_checks": [],
+       "text_sha256": {
+        "trainer:trn-lena:bio": "38b9057493e128fd84e18f0a6bb6d97731bb74d26f435aead357510616bb6398",
+        "trainer:trn-marisol:bio": "09c754ef21317026188d9987e3f443cb473b0d647f2cf76a134682564c7ea3c3",
+        "trainer:trn-sam:bio": "7d127d390e40a4d722a645579982242e3969c733dfb63ef88591778c0fb89d47",
+        "trainer:trn-theo:bio": "969451b6243b0931fcdc91a8e5d320dc9ed526bea27f126c6f24970f22bcbeb2"
+       }
+      }
+     ],
+     "left": []
+    }
+   ]
+  },
+  {
+   "run": 7,
+   "date": "2026-12-15",
+   "model": "deepseek-v4.1-flash",
+   "prompts": {
+    "system": {
+     "file": "apps/lungelot/data/prompts/drafting/system-prompt.txt",
+     "sha256": "89699709fe6c7bd9666251c049b0b77e6c5c6cc01aea6ea98ab149b633b71448"
+    },
+    "template": {
+     "file": "apps/lungelot/data/prompts/drafting/brief-template.txt",
+     "sha256": "4fc93bbac3d1fa64e5b0247b8370526c266bbadaa027b3041d34f5e9069de11e"
+    },
+    "kind_rules": {
+     "file": "apps/lungelot/data/prompts/drafting/kind-rules.json",
+     "sha256": "4f9404ab92bf7f493d9ffc4f8b62ab7e019044a7341798d555300dfe7d069462"
+    },
+    "hints": {
+     "file": "apps/lungelot/data/prompts/drafting/hints.json",
+     "sha256": "c0e4b61d39c4133cad208862ef2e421795bb8b9689c9d4d6824709cf73d7b493"
+    }
+   },
+   "selected": 31,
+   "accepted": 31,
+   "left": [],
+   "batches": [
+    {
+     "batch": "agreement-01",
+     "brief_ids": [
+      "agreement:hours_and_closures",
+      "agreement:lockers",
+      "agreement:notices",
+      "agreement:payments"
+     ],
+     "record_ids": [
+      "agr-nadia"
+     ],
+     "attempts": [
+      {
+       "request_sha256": "411f58a91031d69b6b2cbaf30b3f6ae601302229b2f2cd2d949d51963dd7fa89",
+       "output_sha256": "71485dde824b221ccede0e97f046f811be71e6c6352f1de7bf87566a88b8c111",
+       "accepted": [
+        "agreement:hours_and_closures",
+        "agreement:lockers",
+        "agreement:notices",
+        "agreement:payments"
+       ],
+       "failed_checks": [],
+       "text_sha256": {
+        "agreement:hours_and_closures": "3a3e8af957463040e763793e07a421cdf6cdba3e5dcbf1c7a4e0b67fd4cdf2da",
+        "agreement:lockers": "314df0072370336b92e10a62f296288834623cc1858bf1cfd4db94f21f34ea1a",
+        "agreement:notices": "abcad45322d057881517cbb40a95dbbbd03caf80539d3fce60ab3aba4816f76f",
+        "agreement:payments": "2d1a8481db719bc0831313aa0afcb6f1650258151ddd54d7ab807cdbccf5f0f0"
+       }
+      }
+     ],
+     "left": []
+    },
+    {
+     "batch": "agreement-02",
+     "brief_ids": [
+      "agreement:questions",
+      "agreement:records",
+      "agreement:welcome"
+     ],
+     "record_ids": [
+      "agr-nadia"
+     ],
+     "attempts": [
+      {
+       "request_sha256": "90796f6996fd1228b9218e95d9d39aa4e9a656e4442bd906f3fc9bc383c8063b",
+       "output_sha256": "300aab95a9e2e281f4f7d6010b7ce885e73df38d5c53e12c3f0ef1d432bc78dd",
+       "accepted": [
+        "agreement:questions",
+        "agreement:records",
+        "agreement:welcome"
+       ],
+       "failed_checks": [],
+       "text_sha256": {
+        "agreement:questions": "85c13479eeed7bcd985ab3bc13ab2c989532d8f032d7c61f92d0a200078df37b",
+        "agreement:records": "949b1e7052b7c9475fdf2b53911ca5185eb5da7336ee2d605f34c4718f235ec2",
+        "agreement:welcome": "1de2e83b5c12330b5f66bc7ef13adfc87e47be8a4a5e612c9c76a9d0a512fbd0"
+       }
+      }
+     ],
+     "left": []
+    },
+    {
+     "batch": "announcement-01",
+     "brief_ids": [
+      "announcement:ann-oldmill-20260226",
+      "announcement:ann-riverside-20261102",
+      "announcement:ann-cedar-20260512",
+      "announcement:ann-riverside-20251011",
+      "announcement:ann-union-20250614",
+      "announcement:ann-summit-20250114"
+     ],
+     "record_ids": [
+      "ann-oldmill-20260226",
+      "ann-riverside-20261102",
+      "ann-cedar-20260512",
+      "ann-riverside-20251011",
+      "ann-union-20250614",
+      "ann-summit-20250114"
+     ],
+     "attempts": [
+      {
+       "request_sha256": "ca3605a709c9848660dd188b973f30ea8701e3719076f4f998ce632f44a372b4",
+       "output_sha256": "a5cb67faba511dea2acc0721829e3dc0b4a08d49bc4cc3a49e0a7174c7ab524f",
+       "accepted": [
+        "announcement:ann-oldmill-20260226",
+        "announcement:ann-riverside-20261102",
+        "announcement:ann-riverside-20251011",
+        "announcement:ann-union-20250614"
+       ],
+       "failed_checks": [
+        "announcement:ann-cedar-20260512",
+        "announcement:ann-summit-20250114"
+       ],
+       "text_sha256": {
+        "announcement:ann-oldmill-20260226": "49b803ccf936986adac83e5c05c34d62d508b19bbbf76cd1d801c6f349baed54",
+        "announcement:ann-riverside-20261102": "46adc8b089cbbb19ada710716d76760cf10fe00503be4924f639fe4a24d0182f",
+        "announcement:ann-riverside-20251011": "22454b44fa6657a01008c279283f916eb3052080f7dbb028c09651423ab5b0c8",
+        "announcement:ann-union-20250614": "f38eb19d26ccbd89bc14b7e1ec26361e8fd7aa9b987c450d548a18e7de4cfe22"
+       },
+       "title_sha256": {
+        "announcement:ann-oldmill-20260226": "b6618b4f5f8e33b59cdecd6e706d62f9224daa3cfa352f6f78fef78c9743e564",
+        "announcement:ann-riverside-20261102": "e57f14b3253c77c33e4e044d0d97723880eb655f1a3423f2e7e078e683c242a0",
+        "announcement:ann-riverside-20251011": "bc3add32996c10235ebc0418132f41b59c2b9e8e493178de14cad033524a3725",
+        "announcement:ann-union-20250614": "bd7318ec65604c2e6fd237c5b8af241e452d93589c90de0424ddd0d8586b31f1"
+       }
+      },
+      {
+       "request_sha256": "f31a46fb84dee38118a9f4a8f55a35912ee073dc322d1b2fe7af8bc1f4ed8b6d",
+       "output_sha256": "fa8e7813626949880ebcbd8445031e20b863dfcacc66dc065a000e5426bf3542",
+       "accepted": [
+        "announcement:ann-cedar-20260512",
+        "announcement:ann-summit-20250114"
+       ],
+       "failed_checks": [],
+       "text_sha256": {
+        "announcement:ann-cedar-20260512": "56a4a2ecffbaac57b615009e1fbb487c440291d302b6df6606c9c11bcd009015",
+        "announcement:ann-summit-20250114": "47bd3bada9215092a37f69e00d0a98e874c85c49abc66c07c464e859961ff402"
+       },
+       "title_sha256": {
+        "announcement:ann-cedar-20260512": "d0741a4136b275c59d73570071d114e450febbd1e3ce839812c4fab47d4c9ba3",
+        "announcement:ann-summit-20250114": "fdbaaba09dc0869e0d59bdd9a89cd00f2efb87e46d2052cb4ccdb034f3aad420"
+       }
+      }
+     ],
+     "left": []
+    },
+    {
+     "batch": "club-01",
+     "brief_ids": [
+      "club:club-eastgate:description",
+      "club:club-northfield:description",
+      "club:club-oldmill:description"
+     ],
+     "record_ids": [
+      "club-eastgate",
+      "club-northfield",
+      "club-oldmill"
+     ],
+     "attempts": [
+      {
+       "request_sha256": "8953147d214f5a58d6f1bbe0a86c4d18192d0161e63ab1c48ec8eea0b447cc13",
+       "output_sha256": "0aafaf061bbd7c2ed2e6420f8fcaa3a17049b2269d275f0131aa0ef97292c563",
+       "accepted": [
+        "club:club-eastgate:description",
+        "club:club-northfield:description",
+        "club:club-oldmill:description"
+       ],
+       "failed_checks": [],
+       "text_sha256": {
+        "club:club-eastgate:description": "a37f6eda862d37fc107e34e8ddc6693fc51de5b182d45e49f85923c13a81162c",
+        "club:club-northfield:description": "a73fb9dd3d3be88361619cc4cc50b417b6c78b0bc50eb68777a47c903555f988",
+        "club:club-oldmill:description": "92fc759095d5cd081c1c36889ed7cd282bc25f8bba98d9695c9df4efb9768f9d"
+       }
+      }
+     ],
+     "left": []
+    },
+    {
+     "batch": "plan-01",
+     "brief_ids": [
+      "plan:all_clubs:description",
+      "plan:home_club:description"
+     ],
+     "record_ids": [
+      "all_clubs",
+      "home_club"
+     ],
+     "attempts": [
+      {
+       "request_sha256": "f9e057719633f9891ca3be2f67a6941777b521e53653fe100b53091a0992b239",
+       "output_sha256": "6b9d2a5b5a659d8173a71bc8fb6e882ab25e9dab155b98f1e9b398e036d4a5dd",
+       "accepted": [
+        "plan:all_clubs:description",
+        "plan:home_club:description"
+       ],
+       "failed_checks": [],
+       "text_sha256": {
+        "plan:all_clubs:description": "39461f847ae7348532897318c0417c8d59491a19ff0fd8ac6a2301aae13eebed",
+        "plan:home_club:description": "b7f6373e1268bca7d59ddaf616313d830ab50eba87230e89163adff195d714f9"
+       }
+      }
+     ],
+     "left": []
+    },
+    {
+     "batch": "session-01",
+     "brief_ids": [
+      "session:pts-nadia-20250213:note",
+      "session:pts-nadia-20250225:note",
+      "session:pts-nadia-20250515:note",
+      "session:pts-nadia-20260827:note"
+     ],
+     "record_ids": [
+      "pts-nadia-20250213",
+      "pts-nadia-20250225",
+      "pts-nadia-20250515",
+      "pts-nadia-20260827"
+     ],
+     "attempts": [
+      {
+       "request_sha256": "f844a3306bbbf79c8809ae539b2218ef0951cb3c2e29f49781a7493d84e5dafa",
+       "output_sha256": "acec6eafa35dc2ad00f238fa8d995eaebee534978c1d0735ba78659beb4c58ba",
+       "accepted": [
+        "session:pts-nadia-20250213:note",
+        "session:pts-nadia-20250225:note",
+        "session:pts-nadia-20250515:note",
+        "session:pts-nadia-20260827:note"
+       ],
+       "failed_checks": [],
+       "text_sha256": {
+        "session:pts-nadia-20250213:note": "f0b3dea859ded444a2ca17895cece004d10dd489d7bdfad00fdbb6c07bb6bd5a",
+        "session:pts-nadia-20250225:note": "dfbf07cda54d70fbede2af82a8533132abbec3de4e6270fe1ea201f58d6f2484",
+        "session:pts-nadia-20250515:note": "a54b0ed05d6fb14255620bd55b4b3a2f57ff8d673b5a91787d3804893eaa1ecc",
+        "session:pts-nadia-20260827:note": "45697788d17221605542d751e7fe723624532ae897bc452122c48f60f3832bf6"
+       }
+      }
+     ],
+     "left": []
+    },
+    {
+     "batch": "trainer-01",
+     "brief_ids": [
+      "trainer:trn-camila:bio",
+      "trainer:trn-grant:bio",
+      "trainer:trn-ines:bio",
+      "trainer:trn-joel:bio",
+      "trainer:trn-keiko:bio"
+     ],
+     "record_ids": [
+      "trn-camila",
+      "trn-grant",
+      "trn-ines",
+      "trn-joel",
+      "trn-keiko"
+     ],
+     "attempts": [
+      {
+       "request_sha256": "0096dcc9440b7049072f8b20461572835e695fe45201df5b639ae47b1368717b",
+       "output_sha256": "2532c2e2d504ca6c87289fd8bb8d9e7a629f7769216ba84f51f2e5d33aba46d3",
+       "accepted": [
+        "trainer:trn-camila:bio",
+        "trainer:trn-grant:bio",
+        "trainer:trn-ines:bio",
+        "trainer:trn-keiko:bio"
+       ],
+       "failed_checks": [
+        "trainer:trn-joel:bio"
+       ],
+       "text_sha256": {
+        "trainer:trn-camila:bio": "8b0203773ea418b403ebef02850342aa0cd96e00a7b599fa4093b97a9cb4f171",
+        "trainer:trn-grant:bio": "d470aff38ac5ba67dbc58dda62b8e58312b8194998b8381a5bff52528d35f094",
+        "trainer:trn-ines:bio": "4e6577a721ad76a694ca3d620fc57ff85bbb2345168c2fc81783d47254b23ffb",
+        "trainer:trn-keiko:bio": "916da53d19b7ee2a64598a803f8e419c356b79d92a8737a8d3c57a4cc6937f51"
+       }
+      },
+      {
+       "request_sha256": "735da2f8312e60baf0ada2a9e9e3bc068228cb39b7c1e49702b18dfa80c823d2",
+       "output_sha256": "60984e6d5a39a38da5134d124ec0a24add1cd1862b75bb470da16bc028b6b591",
+       "accepted": [
+        "trainer:trn-joel:bio"
+       ],
+       "failed_checks": [],
+       "text_sha256": {
+        "trainer:trn-joel:bio": "d2ac4cadea9d4911e1ad4bccc97227d1fba26f03b8d31447af05466a31dd0fc7"
+       }
+      }
+     ],
+     "left": []
+    },
+    {
+     "batch": "trainer-02",
+     "brief_ids": [
+      "trainer:trn-lena:bio",
+      "trainer:trn-marisol:bio",
+      "trainer:trn-sam:bio",
+      "trainer:trn-theo:bio"
+     ],
+     "record_ids": [
+      "trn-lena",
+      "trn-marisol",
+      "trn-sam",
+      "trn-theo"
+     ],
+     "attempts": [
+      {
+       "request_sha256": "60359cee5db7beddec3b6895119863c0223396ddc03348a4c01b40dc5abdaa52",
+       "output_sha256": "5167e2708647f4c34f946b7b1940e8ef37b3cf7c248dad443dd6b6c6a2ae626f",
+       "accepted": [
+        "trainer:trn-lena:bio",
+        "trainer:trn-marisol:bio",
+        "trainer:trn-sam:bio",
+        "trainer:trn-theo:bio"
+       ],
+       "failed_checks": [],
+       "text_sha256": {
+        "trainer:trn-lena:bio": "abaaaa0786b6aea625730d8b40eac592b406ae63ba5feb253b4dfa6220b88895",
+        "trainer:trn-marisol:bio": "7ae3a37381a73384d2d590c8e3488209345902151049fcf7b195cecd057aea5e",
+        "trainer:trn-sam:bio": "9e3471297c115af4fe7b7d703514da0402d7e55efc34faf70c24161272db4f42",
+        "trainer:trn-theo:bio": "df8f3ea89b93662d34cf69c34e4e43c35f98ee336ebbd7b4891f1070a4c80d25"
+       }
+      }
+     ],
+     "left": []
+    }
+   ]
+  },
+  {
+   "run": 8,
+   "date": "2026-12-15",
+   "model": "deepseek-v4.1-flash",
+   "prompts": {
+    "system": {
+     "file": "apps/lungelot/data/prompts/drafting/system-prompt.txt",
+     "sha256": "89699709fe6c7bd9666251c049b0b77e6c5c6cc01aea6ea98ab149b633b71448"
+    },
+    "template": {
+     "file": "apps/lungelot/data/prompts/drafting/brief-template.txt",
+     "sha256": "4fc93bbac3d1fa64e5b0247b8370526c266bbadaa027b3041d34f5e9069de11e"
+    },
+    "kind_rules": {
+     "file": "apps/lungelot/data/prompts/drafting/kind-rules.json",
+     "sha256": "4c82ad7a1b5f3f332d1bff81586d6a1ade451755cd7c53c26edfc1f2b80f17e4"
+    },
+    "hints": {
+     "file": "apps/lungelot/data/prompts/drafting/hints.json",
+     "sha256": "c0e4b61d39c4133cad208862ef2e421795bb8b9689c9d4d6824709cf73d7b493"
+    }
+   },
+   "selected": 11,
+   "accepted": 11,
+   "left": [],
+   "batches": [
+    {
+     "batch": "agreement-01",
+     "brief_ids": [
+      "agreement:lockers",
+      "agreement:notices",
+      "agreement:questions",
+      "agreement:records",
+      "agreement:welcome"
+     ],
+     "record_ids": [
+      "agr-nadia"
+     ],
+     "attempts": [
+      {
+       "request_sha256": "bb1385f1aa424642fe64c6c1df9fdb3e3672e3afe3c68b85c736373c1624f768",
+       "output_sha256": "54edac93cde7774e55411aefb10d7d11beb3e9b71e441171aa92b4a26d5f3ea7",
+       "accepted": [
+        "agreement:lockers",
+        "agreement:notices",
+        "agreement:questions",
+        "agreement:records",
+        "agreement:welcome"
+       ],
+       "failed_checks": [],
+       "text_sha256": {
+        "agreement:lockers": "a56e9245f55b3efd07901e7a1c6ffed67615f77633b665c414ed7d1de80cb748",
+        "agreement:notices": "dc57952072ee947313e7ee3f5453c62723bc95e93e30d0234bb60784f56337d9",
+        "agreement:questions": "518262e3675f6c6e1299cca65bae5eaec82443c8a8cb1b70a9dce86cb8627c58",
+        "agreement:records": "7e9563a656d835ecb49177b4c08e811accad27b14b674b1b3df14e6028cd4b04",
+        "agreement:welcome": "82b1e7b46b545e376cd449cede2929df2e831431376e5080197476cb4f7d24ab"
+       }
+      }
+     ],
+     "left": []
+    },
+    {
+     "batch": "club-01",
+     "brief_ids": [
+      "club:club-northfield:description",
+      "club:club-oldmill:description"
+     ],
+     "record_ids": [
+      "club-northfield",
+      "club-oldmill"
+     ],
+     "attempts": [
+      {
+       "request_sha256": "47c6c9e011110542e43f62cd9e44d947b61abb1b12a8fa9440a755a1cdfe3f08",
+       "output_sha256": "852375cc07c6e6b4024153e842054c62d10de149be4fb2e3518add5fe0b04d3d",
+       "accepted": [
+        "club:club-northfield:description",
+        "club:club-oldmill:description"
+       ],
+       "failed_checks": [],
+       "text_sha256": {
+        "club:club-northfield:description": "8175468a507eb307829c7eb9a7ec5cf8a239e9fd45e1659497af119c47c6e18f",
+        "club:club-oldmill:description": "882c128e13b132462e9b99400e596d9d4d7536bb1531167b65eb251a22a9d8fd"
+       }
+      }
+     ],
+     "left": []
+    },
+    {
+     "batch": "plan-01",
+     "brief_ids": [
+      "plan:home_club:description"
+     ],
+     "record_ids": [
+      "home_club"
+     ],
+     "attempts": [
+      {
+       "request_sha256": "a45291322efdb009414f68f4427dd5aa9a9692d11ae9f4e152cd80e296ef2500",
+       "output_sha256": "067973609bc3327e11c34606f7806f0385aebc3e5f12b515b6715395855186ea",
+       "accepted": [
+        "plan:home_club:description"
+       ],
+       "failed_checks": [],
+       "text_sha256": {
+        "plan:home_club:description": "20450eec8909397a79ad0dff2b61cd0a8e4099e82125620bd47803736bcb3b2e"
+       }
+      }
+     ],
+     "left": []
+    },
+    {
+     "batch": "trainer-01",
+     "brief_ids": [
+      "trainer:trn-grant:bio",
+      "trainer:trn-joel:bio",
+      "trainer:trn-marisol:bio"
+     ],
+     "record_ids": [
+      "trn-grant",
+      "trn-joel",
+      "trn-marisol"
+     ],
+     "attempts": [
+      {
+       "request_sha256": "2315424ba249df412e96aebc618e6a74b49df7e6e432c929ef8f555775fcb739",
+       "output_sha256": "a03df4ce9920fca4c1f887ed51b688c5c8f32220b512c5dc3174e5b2a002e7e0",
+       "accepted": [
+        "trainer:trn-grant:bio",
+        "trainer:trn-joel:bio"
+       ],
+       "failed_checks": [
+        "trainer:trn-marisol:bio"
+       ],
+       "text_sha256": {
+        "trainer:trn-grant:bio": "c386b9f4b71aaf7c78bc8dbb2d2e647c2e328f5945574f21e982c8bc9ca442ac",
+        "trainer:trn-joel:bio": "6946dc571767cee439079c930870e93678f53104b6eaee60313d81fd998af4f0"
+       }
+      },
+      {
+       "request_sha256": "cdba6e89566647f8e22a0d527c734b4b22b6caad9a51fbeb23ee299e76aacb45",
+       "output_sha256": "14c9dfc3bdc6e89491be53fde6b06f7dd079113dab760e8ce56076bf6eee78a7",
+       "accepted": [
+        "trainer:trn-marisol:bio"
+       ],
+       "failed_checks": [],
+       "text_sha256": {
+        "trainer:trn-marisol:bio": "ef59e710f6b2dde162c2106e671358aef0fc933e94d0d8422f8585d9e561c697"
+       }
+      }
+     ],
+     "left": []
+    }
+   ]
+  },
+  {
+   "run": 9,
+   "date": "2026-12-15",
+   "model": "deepseek-v4.1-flash",
+   "prompts": {
+    "system": {
+     "file": "apps/lungelot/data/prompts/drafting/system-prompt.txt",
+     "sha256": "89699709fe6c7bd9666251c049b0b77e6c5c6cc01aea6ea98ab149b633b71448"
+    },
+    "template": {
+     "file": "apps/lungelot/data/prompts/drafting/brief-template.txt",
+     "sha256": "4fc93bbac3d1fa64e5b0247b8370526c266bbadaa027b3041d34f5e9069de11e"
+    },
+    "kind_rules": {
+     "file": "apps/lungelot/data/prompts/drafting/kind-rules.json",
+     "sha256": "4c82ad7a1b5f3f332d1bff81586d6a1ade451755cd7c53c26edfc1f2b80f17e4"
+    },
+    "hints": {
+     "file": "apps/lungelot/data/prompts/drafting/hints.json",
+     "sha256": "f4e0dc6eb33e4aaed8ad25df81964f1077de315bd244dbc3696e4e71015f7138"
+    }
+   },
+   "selected": 2,
+   "accepted": 2,
+   "left": [],
+   "batches": [
+    {
+     "batch": "agreement-01",
+     "brief_ids": [
+      "agreement:questions",
+      "agreement:welcome"
+     ],
+     "record_ids": [
+      "agr-nadia"
+     ],
+     "attempts": [
+      {
+       "request_sha256": "38137ea24baf62d4f0e61fe88b9179d1f092b9e34f51bf40772c9d90e018a8f3",
+       "output_sha256": "99f3ec73c08f53bccb5a029c5fce84ec69c8b95671cc00df45ce466d8c47553e",
+       "accepted": [
+        "agreement:questions",
+        "agreement:welcome"
+       ],
+       "failed_checks": [],
+       "text_sha256": {
+        "agreement:questions": "bec2f1e15e1f29c4d3fd4a9c238b253235add1edc4713e8b14d9446c4ea87766",
+        "agreement:welcome": "41269bdf1614ac03bb8ba973418d5c54d98595490458af5000eebe1a23a4c5c4"
+       }
+      }
+     ],
+     "left": []
+    }
+   ]
+  },
+  {
+   "run": 10,
+   "date": "2026-12-15",
+   "model": "deepseek-v4.1-flash",
+   "prompts": {
+    "system": {
+     "file": "apps/lungelot/data/prompts/drafting/system-prompt.txt",
+     "sha256": "89699709fe6c7bd9666251c049b0b77e6c5c6cc01aea6ea98ab149b633b71448"
+    },
+    "template": {
+     "file": "apps/lungelot/data/prompts/drafting/brief-template.txt",
+     "sha256": "4fc93bbac3d1fa64e5b0247b8370526c266bbadaa027b3041d34f5e9069de11e"
+    },
+    "kind_rules": {
+     "file": "apps/lungelot/data/prompts/drafting/kind-rules.json",
+     "sha256": "4c82ad7a1b5f3f332d1bff81586d6a1ade451755cd7c53c26edfc1f2b80f17e4"
+    },
+    "hints": {
+     "file": "apps/lungelot/data/prompts/drafting/hints.json",
+     "sha256": "f1c26b5821592d33872da4d788ef3b331b47a94317a1b7b92ff9f81217563a4a"
+    }
+   },
+   "selected": 2,
+   "accepted": 2,
+   "left": [],
+   "batches": [
+    {
+     "batch": "agreement-01",
+     "brief_ids": [
+      "agreement:questions",
+      "agreement:welcome"
+     ],
+     "record_ids": [
+      "agr-nadia"
+     ],
+     "attempts": [
+      {
+       "request_sha256": "d94ce019d452249fee0f900c2098c1779ff6b6a1ac686cbf78b444a47a4e7aff",
+       "output_sha256": "00c95b6d834df1dfeb4b2d8708deb117134ad89c88c7164e314e5b59d09ac167",
+       "accepted": [
+        "agreement:questions",
+        "agreement:welcome"
+       ],
+       "failed_checks": [],
+       "text_sha256": {
+        "agreement:questions": "546a9afe9358f662ef8502c8bc8b2cddc14d549a95b34bbd48a468bb1feb7c85",
+        "agreement:welcome": "aba6574f832bf6e0c0b96abfa259a1fdddb48774afb81f902a20ff4adcc368fb"
+       }
+      }
+     ],
+     "left": []
+    }
+   ]
+  },
+  {
+   "run": 11,
+   "date": "2026-12-15",
+   "model": "deepseek-v4.1-flash",
+   "prompts": {
+    "system": {
+     "file": "apps/lungelot/data/prompts/drafting/system-prompt.txt",
+     "sha256": "89699709fe6c7bd9666251c049b0b77e6c5c6cc01aea6ea98ab149b633b71448"
+    },
+    "template": {
+     "file": "apps/lungelot/data/prompts/drafting/brief-template.txt",
+     "sha256": "4fc93bbac3d1fa64e5b0247b8370526c266bbadaa027b3041d34f5e9069de11e"
+    },
+    "kind_rules": {
+     "file": "apps/lungelot/data/prompts/drafting/kind-rules.json",
+     "sha256": "b1e39f6a6f01bdfd7ef4052f8e0896127a7bc801e95dda7d5d50bad8ae86b0ce"
+    },
+    "hints": {
+     "file": "apps/lungelot/data/prompts/drafting/hints.json",
+     "sha256": "95fefe94a402f63130bf769213a5b30d9b19ce0eade8a2053d98aee7dd88e357"
+    }
+   },
+   "selected": 3,
+   "accepted": 3,
+   "left": [],
+   "batches": [
+    {
+     "batch": "announcement-01",
+     "brief_ids": [
+      "announcement:ann-oldmill-20260226",
+      "announcement:ann-riverside-20250430",
+      "announcement:ann-riverside-20261102"
+     ],
+     "record_ids": [
+      "ann-oldmill-20260226",
+      "ann-riverside-20250430",
+      "ann-riverside-20261102"
+     ],
+     "attempts": [
+      {
+       "request_sha256": "5feb6eafa6e3534b66209ea7c06749ff7ca3e96a0c3d16f7316d54c918b7e7be",
+       "output_sha256": "3e6856d1cd0ae94649da45fb572bc143f4e538a0d0900301eb1cac51f2ba97bc",
+       "accepted": [
+        "announcement:ann-oldmill-20260226",
+        "announcement:ann-riverside-20250430",
+        "announcement:ann-riverside-20261102"
+       ],
+       "failed_checks": [],
+       "text_sha256": {
+        "announcement:ann-oldmill-20260226": "7c9a878e2952a02e3028d24e2007553d1edfefdd30c1894aee8a1bc5c0ccc6aa",
+        "announcement:ann-riverside-20250430": "41ebc20ef420701c5ecb1bd9c8493578a8d52b8c20f25f7af972827a53ca3ca7",
+        "announcement:ann-riverside-20261102": "e29a1610ad92baf7174d358ab68058b9c7c2ecc16903cc5375c30bbcae4bdf07"
+       },
+       "title_sha256": {
+        "announcement:ann-oldmill-20260226": "de0e5fa5373ef168170a994e8641f301dd3a0927971ff2717df076f31b1f52cb",
+        "announcement:ann-riverside-20250430": "d83e674372f6e448d074ac6480a2aaf8c9c0ca259477690db3bd576c8a87e318",
+        "announcement:ann-riverside-20261102": "9b251c82a09f0f95e9decc45f40583bebcff9d9fff5530e71a4016ed5d011ea8"
        }
       }
      ],

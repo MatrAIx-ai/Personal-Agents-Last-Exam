@@ -127,6 +127,13 @@ function produce({strict = false, textDir = null} = {}) {
     const transitions = plugin.effectiveState(data, clock).transitions.map(x => x.rule + ' ' + x.record_ids.join(','));
     const outside = Object.entries(RANGES).filter(([k, [lo, hi]]) => n[k] < lo || n[k] > hi).map(([k, [lo, hi]]) => k + ' ' + n[k] + ' (' + lo + '-' + hi + ')');
     if (name === 'default' && n.nadia_november_admitted !== 10) outside.push('Nadia has ' + n.nadia_november_admitted + ' admitted November visits by the clock, not 10');
+    // A chain-wide holiday inside a club's own hours entry gives the holiday hours that day.
+    for (const h of data.hours_changes.filter(x => x.club_id && x.kind === 'hours')) {
+      for (const x of data.hours_changes.filter(y => y.club_id === null && y.holiday && y.kind === 'hours' && h.from <= y.from && y.from <= h.to)) {
+        const got = require('../src/engines/access.cjs').hoursOn(data, h.club_id, x.from).change_id;
+        if (got !== x.change_id) outside.push(h.club_id + ' on ' + x.from + ' takes its hours from ' + got + ', not the holiday entry ' + x.change_id);
+      }
+    }
     if (bytes > SEED_LIMIT) outside.push(name + ' seed ' + bytes + ' bytes > ' + SEED_LIMIT);
     if (line.with_80kb_dataset >= LINE_LIMIT) outside.push(name + ' env.load_seed line ' + line.with_80kb_dataset + ' bytes >= ' + LINE_LIMIT);
     problems.push(...outside.map(x => name + ': ' + x));

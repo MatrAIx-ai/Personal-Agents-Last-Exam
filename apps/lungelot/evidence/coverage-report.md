@@ -8,10 +8,10 @@ Every dated field is counted as its America/Denver calendar date (date-only fiel
 
 ## Default seed
 
-File `apps/lungelot/data/default-seed.json` (446398 bytes, SHA-256 `1f355a3b75feda3f5b8d16f457c224ce8d21ffebc9c6cf60ae2c0d8045961959`), clock `2026-11-18T09:00:00-07:00`.
+File `apps/lungelot/data/default-seed.json` (428929 bytes, SHA-256 `b420494683384ef2b12eabeb4141e06b87d3eadfa5ecaf8695b28b967e4b49c2`), clock `2026-11-18T09:00:00-07:00`.
 
 - Loaded through `env.load_seed` with `virtual_now` and its own bundle: ready, 871 records, quality gate passed. `env.snapshot`: virtual_now `2026-11-18T09:00:00-07:00`, initial_virtual_now `2026-11-18T09:00:00-07:00`.
-- SHA-256 of canonical JSON: file `31a4993dfc1e37ff244283043a331151cdb08b873f9e38f929d8b6d571c8bd6e`, loaded snapshot data `31a4993dfc1e37ff244283043a331151cdb08b873f9e38f929d8b6d571c8bd6e` (equal).
+- SHA-256 of canonical JSON: file `7e2c419346768229fe4ed5f2db221782c2b71705357872607afe0c70ce8543c3`, loaded snapshot data `7e2c419346768229fe4ed5f2db221782c2b71705357872607afe0c70ce8543c3` (equal).
 - Records (records(seed)): **871**: real 26, mixed 23, synthetic 822; activity entries 840.
 - Global deduplicated distinct dates in the window: **510** (primary date fields only: 502). Primary date fields in the window run from 2025-01-01 to 2026-12-25; over every record kind the earliest date is 2012-04-14 and the latest 2027-01-01; records dated outside the window: 27.
 - Gaps: months without any record: none; longest run without a primary-dated record up to the clock: 20 days (2026-07-12 to 2026-07-31).
@@ -85,7 +85,7 @@ Retrievals through the App's own tools (Agent connection, same run):
 | bls-cpi-serf01 | `lungelot.agreement.get` | `{}` | ok (version 2.0) | `{"price_history_entry":{"effective_from":"2026-01-01","monthly_cents":3299,"notice_id":"pcn-allclubs-2026","basis":{"source_id":"bls-cpi-serf01","series_id":"CUUR0000SERF01","period":"2025-09","base_period":"2024-09","index_ids":["cpi-serf01-202409","cpi-serf01-202509"],"change_tenths_pct":62}},"basis_values":[{"index_id":"cpi-serf01-202409","period":"2024-09","value":"159.907","released_on":"2024-10-10"},{"index_id":"cpi-serf01-202509","period":"2025-09","value":"169.758","released_on":"2025-10-24"}],"price_index_loaded":22}` | yes |
 | hfa-consumer-report-2025 | `lungelot.agreement.get` | `{}` | ok (version 2.0) | `{"market":{"fact_id":"mkt-median_monthly_dues-2024","cents":3800,"data_year":2024,"published_on":"2025-04-07","source_title":"Health & Fitness Association, 2025 U.S. Health & Fitness Consumer Report (data year 2024)"}}` | yes |
 | evaluation-dataset | `lungelot.visits.list` | `{"month":"2026-11","member_id":"mbr-nadia"}` | ok (version 2.0) | `{"admitted":10,"refused":0,"oldest":"chk-nadia-20261102","newest":"chk-nadia-20261118"}` | yes |
-| bulk-text | `lungelot.clubs.list` | `{}` | ok (version 2.0) | `{"announcement":{"announcement_id":"ann-riverside-20261102","title":"Riverside sets winter lap lane schedule"},"text":"drafted bank"}` | yes |
+| bulk-text | `lungelot.clubs.list` | `{}` | ok (version 2.0) | `{"announcement":{"announcement_id":"ann-riverside-20261102","title":"Winter lap lanes at Riverside"},"text":"drafted bank"}` | yes |
 | hfa-press-2024 | - | - | not loaded; no retrieval | HFA release of 2024-10-16 (2023 average dues); corroborates a dues figure | yes |
 | bls-atus-a3 | - | - | not loaded; no retrieval | BLS ATUS Table A-3 (2025); named by the approved plan for check-in hour weights; not fetched at build, nothing from it stored | yes |
 | B1 /company/policies/member_policies | - | - | not loaded; no retrieval | reference page, read 2026-11-29; rule structures | yes |
@@ -94,10 +94,10 @@ Retrievals through the App's own tools (Agent connection, same run):
 
 ## End-of-window seed
 
-File `apps/lungelot/data/end-seed.json` (482498 bytes, SHA-256 `fdf951d5d85e88fbf1b6c7b947304e394798dc259f455a3c1308fafa566d9501`), clock `2026-12-31T21:00:00-07:00`.
+File `apps/lungelot/data/end-seed.json` (465029 bytes, SHA-256 `d620c9301885bf38b8bdebc5ee525a1a21198c3d06aeb73398e53ca8aff85bd4`), clock `2026-12-31T21:00:00-07:00`.
 
 - Loaded through `env.load_seed` with `virtual_now` and its own bundle: ready, 946 records, quality gate passed. `env.snapshot`: virtual_now `2026-12-31T21:00:00-07:00`, initial_virtual_now `2026-12-31T21:00:00-07:00`.
-- SHA-256 of canonical JSON: file `f4e662df31c0a7bac6aa5e14972547e0ea3bb0c2258522e259d9c42043210964`, loaded snapshot data `f4e662df31c0a7bac6aa5e14972547e0ea3bb0c2258522e259d9c42043210964` (equal).
+- SHA-256 of canonical JSON: file `da547d80949e7dc99ff8badd919501a7c2481330c5c6e130f5ffaf12a7395215`, loaded snapshot data `da547d80949e7dc99ff8badd919501a7c2481330c5c6e130f5ffaf12a7395215` (equal).
 - Records (records(seed)): **946**: real 26, mixed 23, synthetic 897; activity entries 917.
 - Global deduplicated distinct dates in the window: **545** (primary date fields only: 537). Primary date fields in the window run from 2025-01-01 to 2026-12-31; over every record kind the earliest date is 2012-04-14 and the latest 2027-01-01; records dated outside the window: 27.
 - Gaps: months without any record: none; longest run without a primary-dated record up to the clock: 20 days (2026-07-12 to 2026-07-31).
@@ -171,7 +171,7 @@ Retrievals through the App's own tools (Agent connection, same run):
 | bls-cpi-serf01 | `lungelot.agreement.get` | `{}` | ok (version 2.0) | `{"price_history_entry":{"effective_from":"2026-01-01","monthly_cents":3299,"notice_id":"pcn-allclubs-2026","basis":{"source_id":"bls-cpi-serf01","series_id":"CUUR0000SERF01","period":"2025-09","base_period":"2024-09","index_ids":["cpi-serf01-202409","cpi-serf01-202509"],"change_tenths_pct":62}},"basis_values":[{"index_id":"cpi-serf01-202409","period":"2024-09","value":"159.907","released_on":"2024-10-10"},{"index_id":"cpi-serf01-202509","period":"2025-09","value":"169.758","released_on":"2025-10-24"}],"price_index_loaded":22}` | yes |
 | hfa-consumer-report-2025 | `lungelot.agreement.get` | `{}` | ok (version 2.0) | `{"market":{"fact_id":"mkt-median_monthly_dues-2024","cents":3800,"data_year":2024,"published_on":"2025-04-07","source_title":"Health & Fitness Association, 2025 U.S. Health & Fitness Consumer Report (data year 2024)"}}` | yes |
 | evaluation-dataset | `lungelot.visits.list` | `{"month":"2026-11","member_id":"mbr-nadia"}` | ok (version 2.0) | `{"admitted":17,"refused":0,"oldest":"chk-nadia-20261102","newest":"chk-nadia-20261130"}` | yes |
-| bulk-text | `lungelot.clubs.list` | `{}` | ok (version 2.0) | `{"announcement":{"announcement_id":"ann-riverside-20261102","title":"Riverside sets winter lap lane schedule"},"text":"drafted bank"}` | yes |
+| bulk-text | `lungelot.clubs.list` | `{}` | ok (version 2.0) | `{"announcement":{"announcement_id":"ann-riverside-20261102","title":"Winter lap lanes at Riverside"},"text":"drafted bank"}` | yes |
 | hfa-press-2024 | - | - | not loaded; no retrieval | HFA release of 2024-10-16 (2023 average dues); corroborates a dues figure | yes |
 | bls-atus-a3 | - | - | not loaded; no retrieval | BLS ATUS Table A-3 (2025); named by the approved plan for check-in hour weights; not fetched at build, nothing from it stored | yes |
 | B1 /company/policies/member_policies | - | - | not loaded; no retrieval | reference page, read 2026-11-29; rule structures | yes |
@@ -180,10 +180,10 @@ Retrievals through the App's own tools (Agent connection, same run):
 
 ## Smoke fixture (source authored; not the evaluation dataset)
 
-File `apps/lungelot/fixtures/minimal.json` (50480 bytes, SHA-256 `9551a97769e68b717d59d421a2d54236674fc77e1b99e541debf5d2d2c47f338`), clock `2026-11-18T09:00:00-07:00`.
+File `apps/lungelot/fixtures/minimal.json` (50753 bytes, SHA-256 `359c1f09f797fc2cbe10e7d0f877f75b1b278b543cdfafb8a3786dc0090e1b8b`), clock `2026-11-18T09:00:00-07:00`.
 
 - Loaded through `env.load_seed` with `virtual_now` and its own bundle: ready, 95 records, quality gate passed. `env.snapshot`: virtual_now `2026-11-18T09:00:00-07:00`, initial_virtual_now `2026-11-18T09:00:00-07:00`.
-- SHA-256 of canonical JSON: file `4f41478b9712dc25a122e34c8a353f27803b6eac018d5e518f759c9886f31b8e`, loaded snapshot data `4f41478b9712dc25a122e34c8a353f27803b6eac018d5e518f759c9886f31b8e` (equal).
+- SHA-256 of canonical JSON: file `8ce8b7be60d82f27e995e2275d3015027b98d55ae72324ce279b2235578b374e`, loaded snapshot data `8ce8b7be60d82f27e995e2275d3015027b98d55ae72324ce279b2235578b374e` (equal).
 - Records (records(seed)): **95**: real 6, mixed 3, synthetic 86; activity entries 70.
 - Global deduplicated distinct dates in the window: **35** (primary date fields only: 31). Primary date fields in the window run from 2025-04-07 to 2026-12-25; over every record kind the earliest date is 2012-04-14 and the latest 2027-01-01; records dated outside the window: 27.
 - Gaps: months without any record: 2025-01, 2025-02, 2025-03, 2025-07, 2025-08, 2025-10, 2025-12, 2026-02, 2026-03, 2026-04; longest run without a primary-dated record up to the clock: 180 days (2025-11-15 to 2026-05-13).

@@ -332,8 +332,10 @@ function clubSheet(){
   h('section',{class:'lg-sheet lg-club-sheet',role:'dialog','aria-modal':'true','aria-label':'Club'},
    h('div',{class:'lg-sheet-grip'}),h('button',{type:'button',class:'lg-icon-btn lg-sheet-close','aria-label':'Close','data-action':'close-club',onclick:close},icon('close')),...body));
 }
-function pageHead(title,lede){
- return [tabs(),h('h1',{class:'lg-h1'},title),lede?h('p',{class:'lg-lede'},lede):null,
+function homeBand(d){const c=d.account.membership.home_club;return picture('clubs',c.club_id,c.name+' club, your home club','lg-band-pic');}
+function pageHead(title,lede,band,tall){
+ const h1=h('h1',{class:'lg-h1'},title);
+ return [tabs(),band?h('section',{class:'lg-pageband'+(tall?' lg-pageband-tall':''),'data-band':'page'},band,h1):h1,lede?h('p',{class:'lg-lede'},lede):null,
   h('p',{class:'lg-updated'},'Updated '+stamp(P.asOf)+' · ',h('button',{type:'button',class:'lg-linklike','data-action':'reload',disabled:busy,onclick:()=>reload()},'Refresh')),
   banners('page'),flashBox()];
 }
@@ -438,10 +440,9 @@ function plans(d){
  const out=[tabs()];
  out.push(h('div',{class:'lg-band','data-band':'current-plan'},h('span',{class:'lg-band-label'},'Your plan'),h('strong',{},m.plan.name),statusPill(m.state),
   h('span',{class:'lg-band-price'},money(m.promotion?m.promotion.monthly_cents:(ag.plans.find(p=>p.plan_id===m.plan.plan_id)||{}).price_now_cents)+'/mo')));
- out.push(picture('hero','plans','A Lungelot club floor with racks, benches and a window onto the foothills','lg-plans-pic'));
- out.push(h('h1',{class:'lg-h1'},'Compare plans'),h('p',{class:'lg-lede'},'Two plans with one monthly price each. Upgrading starts today and is prorated; switching down takes effect on your next billing date.'),
+ const head=[h('h1',{class:'lg-h1'},'Compare plans'),h('p',{class:'lg-lede'},'Two plans with one monthly price each. Upgrading starts today and is prorated; switching down takes effect on your next billing date.'),
   h('p',{class:'lg-updated'},'Updated '+stamp(P.asOf)+' · ',h('button',{type:'button',class:'lg-linklike','data-action':'reload',disabled:busy,onclick:()=>reload()},'Refresh')),
-  flashBox(),...banners('plans'));
+  flashBox(),...banners('plans')];
  const cards=ag.plans.map(p=>{
   const current=p.plan_id===m.plan.plan_id,noticed=priceNoticed(p),lower=p.price_now_cents<(ag.plans.find(x=>x.plan_id===m.plan.plan_id)||p).price_now_cents;
   const kind=current?null:lower?'downgrade':'upgrade',tool='plan.change';
@@ -458,7 +459,8 @@ function plans(d){
      h('div',{class:'lg-actions'},btn(kind==='downgrade'?'Switch at next billing date':'Upgrade now (prorated)',kind,()=>quotePlan(kind),'lg-btn lg-btn-primary lg-btn-wide',
       {disabled:!can(tool),'data-kind':kind}),gateNote(tool))));
  });
- out.push(h('div',{class:'lg-plan-grid','data-section':'plans'},cards));
+ out.push(h('section',{class:'lg-pageband lg-plansband','data-band':'plans'},picture('hero','plans','A Lungelot club floor with racks, benches and a window onto the foothills','lg-band-pic'),
+  ...head,h('div',{class:'lg-plan-grid','data-section':'plans'},cards)));
  out.push(small('Both plans: '+money(ag.agreement.terms.annual_fee_cents)+' annual fee each '+monthDay('2000-'+ag.agreement.terms.annual_fee_date)+
   ', billed on the '+ordinal(ag.agreement.terms.billing_day)+' of each month. Switching to Home Club ends a promotion and every household add-on.',{class:'lg-small lg-fee-line','data-fee-line':''}));
  const f=ag.agreement.terms.freeze;
@@ -522,7 +524,7 @@ function planSheet(){
 // ---- Billing and receipts ----
 function billing(d){
  const a=d.account,st=a.standing,b=d.billing,sch=d.schedule,due=b.balance_cents||st.balance_cents||0;
- const out=[...pageHead('Billing and receipts')];
+ const out=[...pageHead('Billing and receipts',null,homeBand(d))];
  const declined=b.charges.filter(c=>c.state==='declined');
  if(due>0)out.push(h('div',{class:'lg-banner lg-bad','data-past-due':''},icon('alert'),h('div',{},h('strong',{},'Your payment was declined'),
   h('p',{},declined.map(c=>money(c.amount_cents)+' declined on '+longDate(c.date)).join('; ')+'. '+(st.suspended?'Check-ins are on hold until the balance is paid.':
@@ -555,7 +557,7 @@ function billing(d){
   small('No charges scheduled.'))));
  const groups=new Map();for(const c of b.charges){const k=c.date.slice(0,7);if(!groups.has(k))groups.set(k,[]);groups.get(k).push(c);}
  const keys=[...groups.keys()],linked=!!R.id&&b.charges.some(c=>c.charge_id===R.id),shown=M.allMonths||linked?keys:keys.slice(0,6);
- out.push(section('Payments and receipts',{'data-section':'history'},shown.map(k=>h('div',{class:'lg-month','data-month':k},h('h3',{class:'lg-month-head'},monthYear(k+'-01')),
+ out.push(section('Payments and receipts',{'data-section':'history'},small('Billing covers the charges of your membership agreement: dues, the annual fee, prorations and freeze fees. Personal-training packages are paid separately at the club.',{'data-billing-scope':''}),shown.map(k=>h('div',{class:'lg-month','data-month':k},h('h3',{class:'lg-month-head'},monthYear(k+'-01')),
   groups.get(k).map(c=>txn(c)))),keys.length>shown.length?btn('Show '+(keys.length-shown.length)+' earlier months','more-months',()=>{M.allMonths=true;render();},'lg-btn lg-btn-ghost lg-btn-wide'):null));
  return out;
 }
@@ -591,7 +593,7 @@ function freezePage(d){
  const fl=d.freeze,ag=d.agreement,f=ag.agreement.terms.freeze,a=d.account;
  const F=M.freeze||(M.freeze={start:fl.start_options.includes(fl.earliest_start)?fl.earliest_start:fl.start_options[0],cycles:f.min_cycles,kind:'standard',note:null});
  const out=[...pageHead('Freeze your membership','Freeze '+f.min_cycles+' to '+f.max_cycles+' whole billing cycles from a billing date at least '+f.lead_days+' days ahead: '+
-  money(f.fee_cents)+' a cycle instead of dues'+(f.medical_waiver?', waived with a provider’s note':'')+'. Up to '+f.yearly_cap_cycles+' frozen cycles per calendar year; the annual fee is still charged.')];
+  money(f.fee_cents)+' a cycle instead of dues'+(f.medical_waiver?', waived with a provider’s note':'')+'. Up to '+f.yearly_cap_cycles+' frozen cycles per calendar year; the annual fee is still charged.',homeBand(d))];
  out.push(section(null,{'data-section':'cap'},card({class:'lg-card lg-cap'},h('h2',{class:'lg-h3'},'Frozen cycles left'),fl.cap.map(c=>h('div',{class:'lg-meter','data-year':String(c.year),
   'data-left':String(c.left)},h('div',{class:'lg-meter-text'},h('strong',{},c.year+': '+c.left+' of '+(c.used+c.left)+' cycles left'),h('span',{class:'lg-small'},c.used+' used')),
   h('div',{class:'lg-meter-bar'},Array.from({length:c.used+c.left},(_,i)=>h('span',{class:i<c.used?'lg-pip lg-pip-used':'lg-pip'}))))))));
@@ -679,7 +681,7 @@ function freezeEndSheet(){
 function cancelPage(d){
  const a=d.account,m=a.membership,ag=d.agreement,cx=ag.agreement.cancellation,qr=d.quote,refused=qr.refused||null;
  const out=[...pageHead('Cancel your membership','Your agreement asks for '+cx.notice_days+' days’ notice: a cancellation takes effect on the first billing date at least '+
-  cx.notice_days+' days after we receive it, and no dues are charged that day.')];
+  cx.notice_days+' days after we receive it, and no dues are charged that day.',homeBand(d),true)];
  const c=m.cancellation;
  if(refused&&refused.code==='already_effective'){
   out.push(refusalBanner(refused));

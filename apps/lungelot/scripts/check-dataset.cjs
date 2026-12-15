@@ -60,7 +60,8 @@ function facts(data) {
     const ch = data.hours_changes.filter(h => (h.club_id === null || h.club_id === clubId) && h.from <= D && D <= h.to && ms(h.created_at) <= asOf);
     if (ch.some(h => h.kind === 'closure')) return 'closed';
     const own = ch.filter(h => h.kind === 'hours' && h.club_id === clubId), chain = ch.filter(h => h.kind === 'hours' && h.club_id === null);
-    const h = (own.length ? own : chain).sort((a, b) => ms(b.created_at) - ms(a.created_at))[0];
+    const holiday = chain.filter(h => h.holiday);
+    const h = (holiday.length ? holiday : own.length ? own : chain).sort((a, b) => ms(b.created_at) - ms(a.created_at))[0];
     if (h) return {open:h.open, close:h.close};
     if (club.weekly === null) return 'unknown';
     return club.weekly[zone.weekday(D)] || 'closed';

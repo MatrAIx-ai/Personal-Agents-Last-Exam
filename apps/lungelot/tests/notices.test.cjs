@@ -97,7 +97,7 @@ test('one notice of each kind passes Mail\'s router-message and email-payload sc
   expected.data.content.title = swap(expected.data.content.title);
   expected.data.content.body.text = swap(expected.data.content.body.text);
   assert.deepEqual(notices.envelope(cxl, {account:'acct-nadia', person:'person-nadia', epoch}), expected);
-  assert.match(pay.body, /\$57\.97 for your dues of December 5, 2026 was declined on December 5, 2026 \(Credit card ending 8812\)/);
+  assert.match(pay.body, /\$57\.97 for your dues of December 5, 2026 was declined on the billing date \(Credit card ending 8812\)/);
   assert.match(pay.body, /check-ins are refused from December 15, 2026/);
   assert.match(price.body, /from \$32\.99 to \$35\.99 a month on January 1, 2027/);
   assert.match(price.body, /Your own dues from January 5, 2027: \$65\.97 a month with Owen's and Isla's add-ons\./);

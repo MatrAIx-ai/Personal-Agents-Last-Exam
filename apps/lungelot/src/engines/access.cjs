@@ -13,15 +13,17 @@ function clubOf(data, clubId) {
   if (!club) fail('not_found', 'There is no club ' + clubId + '.');
   return club;
 }
-// Hours on local date D: a closure (club or chain) closes it; else the club's own hours change, then the chain's; else
-// the weekly hours (a null day is closed); else unknown. {state: 'open' | 'closed' | 'unknown', open, close, change_id}.
+// Hours on local date D: a closure (club or chain) closes it; else a chain-wide holiday entry; else the club's own hours
+// change, then the chain's; else the weekly hours (a null day is closed); else unknown.
+// {state: 'open' | 'closed' | 'unknown', open, close, change_id}.
 function hoursOn(data, clubId, D, {asOf = null} = {}) {
   const club = clubOf(data, clubId), d = zone.toDate(D);
   const changes = data.hours_changes.filter(h => (h.club_id === null || h.club_id === clubId) && h.from <= d && d <= h.to &&
     membership.seen(h.created_at, asOf)).sort(byNewest);
   const closure = changes.find(h => h.kind === 'closure');
   if (closure) return {state:'closed', open:null, close:null, change_id:closure.change_id};
-  const hours = changes.find(h => h.kind === 'hours' && h.club_id === clubId) || changes.find(h => h.kind === 'hours');
+  const hours = changes.find(h => h.kind === 'hours' && h.club_id === null && h.holiday) || changes.find(h => h.kind === 'hours' && h.club_id === clubId) ||
+    changes.find(h => h.kind === 'hours');
   if (hours) return {state:'open', open:hours.open, close:hours.close, change_id:hours.change_id};
   if (club.weekly === null) return {state:'unknown', open:null, close:null, change_id:null};
   const day = club.weekly[zone.weekday(d)];
