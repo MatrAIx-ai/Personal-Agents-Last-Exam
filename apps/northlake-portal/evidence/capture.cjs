@@ -148,7 +148,7 @@ async function run() {
     await page.goto(host.url + '/providers');
     await step(page, {id:'18-provider-finder', workflow:'appointments', state:'start', description:'Find a Provider: search box and common searches by specialty', checks:[['Specialty tiles shown', (await page.count('.common .option-tile')) >= 4]]});
     await page.click('.common a[href="/providers?specialty=Physical%20Therapy"]'); await page.ready();
-    await step(page, {id:'19-provider-results', workflow:'appointments', state:'intermediate', description:'Physical Therapy providers: filters, cards with photo, rating, network status, clinic and next available time', control:'Physical Therapy', checks:[['Two providers', (await page.count('.provider-card')) === 2], ['Pictures per provider', (await page.count('.provider-card .avatar-img')) === 2]]});
+    await step(page, {id:'19-provider-results', workflow:'appointments', state:'intermediate', description:'Physical Therapy providers: filters, cards with photo, rating, network status, clinic and next available time', control:'Physical Therapy', checks:[['At least five providers for the filter to narrow', (await page.count('.provider-card')) >= 5], ['Pictures per provider', (await page.count('.provider-card .avatar-img')) === (await page.count('.provider-card'))]]});
     await page.click('.provider-card[data-id="prov-bhatt"] h3 a'); await page.ready();
     // A day more than 24 hours ahead, so the cancellation below falls outside the notice window and carries no fee.
     await page.click('.slots-days a:nth-child(3)'); await page.ready();

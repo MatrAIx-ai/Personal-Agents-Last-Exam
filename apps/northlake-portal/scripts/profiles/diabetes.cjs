@@ -166,7 +166,7 @@ module.exports = {
     data.records.allergies.push({allergy_id:'alg-sulfa', name:'Sulfonamide antibiotics', reaction:'Rash', severity:'mild', noted_on:'2014-08-19'});
     data.records.immunizations.push(
       {immunization_id:'imm-flu-2026', name:'Influenza vaccine, high-dose', given_on:'2026-10-13', location:'Northlake Eastbank Clinic'},
-      {immunization_id:'imm-flu-2025', name:'Influenza vaccine, quadrivalent', given_on:'2025-10-14', location:'Northlake Health Main Campus'},
+      {immunization_id:'imm-flu-2025', name:'Influenza vaccine, trivalent', given_on:'2025-10-14', location:'Northlake Health Main Campus'},
       {immunization_id:'imm-pcv20-2025', name:'Pneumococcal conjugate vaccine (PCV20)', given_on:'2025-10-14', location:'Northlake Health Main Campus'},
       {immunization_id:'imm-covid-2024', name:'COVID-19 vaccine, 2024-2025 formula', given_on:'2024-10-18', location:'Northlake Pharmacy, Main Campus'},
       {immunization_id:'imm-tdap-2021', name:'Tdap (tetanus, diphtheria, pertussis)', given_on:'2021-03-09', location:'Northlake Eastbank Clinic'});

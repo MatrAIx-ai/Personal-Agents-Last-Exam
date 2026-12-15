@@ -27,8 +27,12 @@ test('standalone seed: reads describe the fixture and change nothing', () => {
   assert.deepEqual(billing.claims.find(c => c.claim_id === 'clm-0821').flags, ['unstatemented']);
   assert.deepEqual(billing.claims.find(c => c.claim_id === 'clm-0814').flags, ['past_due']);
   const search = f.call(T + 'providers.search', {specialty:'Dermatology'}).providers;
-  assert.deepEqual(search.map(p => [p.provider_id, p.network_status]), [['prov-castellanos', 'in_network'], ['prov-haddad', 'out_of_network']]);
-  assert.equal(f.call(T + 'providers.search', {in_network_only:true, specialty:'Dermatology'}).providers.length, 1);
+  const status = id => (search.find(p => p.provider_id === id) || {}).network_status;
+  assert.deepEqual([status('prov-castellanos'), status('prov-haddad')], ['in_network', 'out_of_network']);
+  assert.ok(search.length >= 5, 'the specialty filter has at least five providers to narrow');
+  assert.deepEqual(search.map(p => p.network_status), [...search.map(p => p.network_status)].sort(), 'in-network providers come first');
+  const inNet = f.call(T + 'providers.search', {in_network_only:true, specialty:'Dermatology'}).providers;
+  assert.ok(inNet.length >= 1 && inNet.length < search.length && inNet.every(p => p.network_status === 'in_network'));
   assert.equal(f.call(T + 'providers.get', {id:'prov-reyes'}).provider.rating_label, 'No ratings yet');
   assert.ok(f.call(T + 'appointments.slots', {provider_id:'prov-okafor'}).slots.every(s => s.status === 'open'));
   assert.equal(f.call(T + 'appointments.list', {status:'upcoming'}).appointments[0].appointment_id, 'appt-5102');

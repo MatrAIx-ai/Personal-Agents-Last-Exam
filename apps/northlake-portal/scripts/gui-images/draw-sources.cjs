@@ -120,7 +120,8 @@ function portrait(id) {
     rect(50, 66, 20, 22, skin, 6) + circle(60, 50, 22, skin) + fill(hairShape, hair) + circle(52, 52, 2.2, INK) + circle(68, 52, 2.2, INK) + stroke('M54 62 C57 65 63 65 66 62', '#8a4b3b', 2) +
     (glasses ? stroke('M44 52 H56 M64 52 H76 M56 52 L64 52', INK, 1.5) + circle(50, 52, 6, 'none', `stroke="${INK}" stroke-width="1.5"`) + circle(70, 52, 6, 'none', `stroke="${INK}" stroke-width="1.5"`) : ''));
 }
-const providers = JSON.parse(fs.readFileSync(path.resolve(__dirname, '../../fixtures/minimal.json'), 'utf8')).providers;
+// Every provider of every reset fixture gets a portrait (the default patient's directory plus each profile's own providers).
+const providers = [...new Map(['minimal.json', 'profiles/diabetes.json', 'profiles/fracture.json'].flatMap(f => JSON.parse(fs.readFileSync(path.resolve(__dirname, '../../fixtures', f), 'utf8')).providers).map(p => [p.provider_id, p])).values()];
 for (const p of providers) write('avatar-' + p.provider_id, portrait(p.provider_id));
 write('avatar-staff', svg(120, 120, circle(60, 60, 60, '#d9dee6') + circle(60, 48, 20, '#f4f6f8') + fill('M22 118 C24 90 42 80 60 80 C78 80 96 90 98 118 Z', '#f4f6f8')));
 console.log('wrote ' + fs.readdirSync(out).length + ' sources to ' + path.relative(process.cwd(), out));

@@ -13,7 +13,7 @@ The reference is MyChart (Epic's patient portal) as one health system deploys it
 | visits | `/visits` | Appointments and Visits: upcoming, past visits by period | 0.94 | 3 |
 | visit | `/visits/appt-5102` | Visit Details: appointment card with directions | 1.00 | 3 |
 | provider-finder | `/providers` | Find a Provider: hero, search card, common searches | 0.85 | 6 |
-| provider-results | `/providers?specialty=Internal%20Medicine` | Provider results: filters, provider cards | 0.63 | 12 |
+| provider-results | `/providers?specialty=Internal%20Medicine` | Provider results: filters, provider cards | 0.62 | 12 |
 | billing | `/billing` | Billing Summary: account card and links | 1.00 | 6 |
 | billing-account | `/billing/account` | Billing account, Overview tab | 0.75 | 11 |
 | billing-details | `/billing/account?tab=details` | Billing account, Details tab: visit accounts | 0.92 | 9 |

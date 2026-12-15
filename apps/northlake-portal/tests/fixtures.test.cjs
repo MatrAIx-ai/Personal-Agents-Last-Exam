@@ -1,4 +1,5 @@
 'use strict';
+const fs = require('node:fs'), path = require('node:path');
 // The three reset fixtures: each validates, loads into the simulator, answers the main reads for its own patient, takes a
 // write, and keeps the invariants the proposal promises (cent-exact claims, statements over known records, results tied
 // to their visits, history inside the evaluation window, a provider network for the plan on file).
@@ -23,6 +24,12 @@ for (const p of PROFILES) test('fixture ' + p.name + ': validates, reads and wri
   for (const r of d.records.results) {if (r.appointment_id) assert.ok(appts.has(r.appointment_id), r.result_id); if (r.claim_id) assert.ok(claims.has(r.claim_id), r.result_id);}
   assert.ok(d.claims.some(c => c.history.some(h => h.status === 'denied') && c.status === 'paid'), 'one denial later reprocessed');
   assert.ok(d.providers.some(x => x.networks.some(n => n.plan_id === d.patient.insurance.plan_id)), 'network status for the plan on file');
+  for (const x of d.providers) assert.ok(fs.existsSync(path.join(__dirname, '../gui/public/avatar-' + x.provider_id + '.png')), 'portrait for ' + x.provider_id);
+  for (const key of ['specialty', 'clinic_id']) {
+    const groups = {}; for (const p of d.providers) groups[p[key]] = (groups[p[key]] || 0) + 1;
+    for (const s of ['Internal Medicine', 'Orthopedics', 'Cardiology', 'Dermatology', 'Physical Therapy']) if (key === 'specialty') assert.ok(groups[s] >= 5, s + ' has at least five providers');
+    if (key === 'clinic_id') for (const c of d.clinics) assert.ok(groups[c.clinic_id] >= 5, c.clinic_id + ' has at least five providers');
+  }
   // History (everything dated before the clock) lies inside the evaluation window; the open-slot calendar runs past it.
   const dated = [...d.appointments.map(a => a.start), ...d.claims.map(c => c.posted_at), ...d.payments.map(x => x.at), ...d.threads.flatMap(t => t.messages.map(m => m.at)), ...d.records.results.map(r => r.released_at)].filter(at => Date.parse(at) < Date.parse(f.ctx.virtual_now));
   for (const at of dated) assert.ok(at.slice(0, 10) >= WINDOW[0] && at.slice(0, 10) <= WINDOW[1], 'history outside the window: ' + at);

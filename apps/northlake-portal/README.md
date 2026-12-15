@@ -41,6 +41,16 @@ Each profile ships with its binding and clock beside the seed (`<name>.binding.j
 
 Twelve events in `schemas/events.schema.json` are applied by Infra through `env.apply_event`; the handler reads the event's `at` as now. `examples/scenario.json` is the single staff reply the public verifier applies; `examples/schedule.json` is a ten-event schedule (slot taken, waitlist offer, interstitial set and cleared by the user, adjudication, reminder, clinic-side move, thread closed, statement ready) that `examples/run.cjs` applies after it. A `reprocessed` posting records two history entries, `resubmitted` (status `reprocessing`) and then the new decision, in one event. Reminders and statements are not timers: nothing happens when `env.advance_time` moves the clock. Reset restores the seed and clears previews, approvals and offers because they live in business data.
 
+## Data: revised scope (2026-12-14)
+
+The approved proposal said "No crawling" and every record was synthetic. After the review of 2026-12-12 the scope is revised, as agreed on the pull request: the kinds of record a health system publishes are grounded in open US government data, and the patient's chart stays synthetic. `contribution/dataset.json` records the same in its description and its six collected sources.
+
+- **Provider directory.** Each seed holds the providers its chart names, written with the story, plus 50 providers drawn from the CMS Doctors and Clinicians national file (release of 2026-10-30, read 2026-12-14): ten per specialty. Real per provider: specialty, credentials, a five-year practice band, whether telehealth is offered, and whether the practice is in the hospital's own town. Names are invented and nothing links a record to the clinician. `scripts/build-directory.cjs --raw <folder>` builds `scripts/directory.json` on the contributor's machine; the raw file stays there.
+- **Reference facts the chart names.** Medication names and strengths were checked against RxNorm, two dosing sentences against openFDA labels, vaccine names against the CDC code list, and the lipid and A1c ranges against MedlinePlus. One correction came of it: the 2025 influenza vaccine is trivalent.
+- **Not collected.** No health system's own website is read. The terms of use of the site this App is modelled on forbid any automated access and limit copying to personal use, so clinic hours, plans and network status, provider languages, ratings and bios, schedulable visit types and the billing office's policy stay synthetic.
+
+The record-kinds table, the manifest, one label per record and the check's report are in `evidence/data/`.
+
 ## Documents and attachments
 
 `billing.statement` returns a text-based PDF (Courier, PDF 1.4, hand-written by `src/documents.cjs`, no library) and `messages.export` returns UTF-8 text; both carry filename, MIME type, base64 bytes and SHA-256 in the shape `files.put` and `mail.attachment.add` accept, and both are generated from the records at read time, so the same ledger gives the same bytes. Documents attached to a message are PDF, PNG, JPEG or plain text, at most 2 per message and 512 KiB each; the handler checks format, size and hash (`attachment_invalid`) before Core stores the bytes against the message. Reading an attachment needs the platform registration `runtime/registrations/northlake-portal.json` (`message` → `northlake-portal.messages.get`). The fixture bundle holds no assets.
@@ -56,6 +66,9 @@ app.json                     Package identity, entry points, twelve event types
 registry.json                Package-local registry for the Web Host and examples (path ".")
 tools.json                   Generated: 32 agent operations with input/output schemas
 scripts/contracts.cjs        Single source for record shapes, events and tool contracts
+scripts/build-directory.cjs  Builds scripts/directory.json (50 directory providers) from the CMS national file; run locally with --raw
+scripts/directory.json       The directory providers: real specialty, credential and practice facts under invented names
+scripts/real-data-evidence.cjs, real-data-examples.cjs   Write evidence/data: manifest, labels, example pictures
 scripts/build.cjs            Renders tools.json, seed/events/state schemas, policies (--check in tests)
 scripts/generate-fixture.cjs Writes the three reset fixtures from their profiles
 scripts/fixture-lib.cjs      Fixture engine: health system, calendars, ledger helpers, writers

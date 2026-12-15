@@ -158,7 +158,7 @@ module.exports = {
       {medication_id:'med-clobetasol', name:'Clobetasol 0.05% cream', instructions:'Apply a thin layer to the rash twice daily for up to two weeks.', prescribed_by:'Dr. Luis Castellanos, MD', provider_id:'prov-castellanos', started_on:'2025-07-08', status:'discontinued', refills_left:0, last_filled_on:'2025-07-08'});
     data.records.immunizations.push(
       {immunization_id:'imm-tdap-2026', name:'Tdap (tetanus, diphtheria, pertussis), booster after injury', given_on:'2026-09-12', location:'Northlake Health Main Campus'},
-      {immunization_id:'imm-flu-2025', name:'Influenza vaccine, quadrivalent', given_on:'2025-10-07', location:'Northlake Health Main Campus'},
+      {immunization_id:'imm-flu-2025', name:'Influenza vaccine, trivalent', given_on:'2025-10-07', location:'Northlake Health Main Campus'},
       {immunization_id:'imm-covid-2024', name:'COVID-19 vaccine, 2024-2025 formula', given_on:'2024-10-22', location:'Northlake Pharmacy, Main Campus'});
     data.records.health_issues.push(
       {issue_id:'iss-fracture', name:'Closed fracture of the distal left radius', noted_on:'2026-09-12', status:'active'},

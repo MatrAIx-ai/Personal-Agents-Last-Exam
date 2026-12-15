@@ -75,6 +75,17 @@ function daySlots(p, dayMs, r) {
 }
 for (const p of data.providers) for (let d = 0; d < DAYS; d++) daySlots(p, START + d * 86400000, rand);
 for (const p of data.providers) for (let t = START + DAYS * 86400000; t < CALENDAR_END; t += 86400000) daySlots(p, t, rand2);
+// ---- the rest of the directory: providers drawn from open US government data (scripts/directory.json, written by
+// scripts/build-directory.cjs). They join after the calendars above are drawn, and their own calendars come from a
+// third stream, so every slot and record that existed before them keeps its ID, status and bytes. Each keeps two
+// clinic days a week with two template times, which holds the seed well under the 2 MiB load limit.
+  let state3 = 20261214; const rand3 = () => {state3 = (state3 * 1103515245 + 12345) % 2147483648; return state3 / 2147483648;};
+for (const d of require('./directory.json').providers) {
+  const {schedule_days, schedule_times, ...p} = d;
+  if (data.providers.some(x => x.provider_id === p.provider_id)) throw new Error('Directory provider ID is taken: ' + p.provider_id);
+  data.providers.push(p); schedules[p.provider_id] = schedule_times;
+  for (let t = START; t < CALENDAR_END; t += 86400000) if (schedule_days.includes(new Date(t + 8 * 3600000).getUTCDay())) daySlots(p, t, rand3);
+}
 // Historical and booked slots referenced by appointments (added explicitly so every appointment matches a slot).
 function slotFor(prov, start, end, status, types = ['follow_up']) {
   const p = data.providers.find(x => x.provider_id === prov);
@@ -127,7 +138,7 @@ for (const r of ROUTINE) {
   // statement that carries the charge also carries the payment and closes at a zero balance.
   const total = resp.reduce((s, [, v]) => s + v, 0), payDay = addDays(r.day, 27);
   if (total > 0) data.payments.push({payment_id:'pay-h' + n, at:T(payDay, '19:05'), kind:'payment', amount_cents:total, method:'portal_card_on_file', last4:profile.patient.card_on_file.last4, allocations:resp.map(([claim_id, amount_cents]) => ({claim_id, amount_cents})),
-    confirmation_number:'NLH-' + (seq * 7919).toString(16).toUpperCase().padStart(10, '0'), note:'Online payment, ' + nextMonth(r.day).slice(0, 4) + ' statement'});
+    confirmation_number:'NLH-A' + (seq * 7919).toString(16).toUpperCase().padStart(9, '0'), note:'Online payment, ' + nextMonth(r.day).slice(0, 4) + ' statement'});
   // One statement per month: a second visit in the same month joins the first visit's statement (Rosa has one visit a month).
   const existing = data.statements.find(x => x.statement_id === stmtId);
   if (existing) {existing.claim_ids.push(...ids); if (total > 0) existing.payment_ids.push('pay-h' + n);}

@@ -1,10 +1,11 @@
 {
   "schema_version": "pale.dataset.v1",
   "dataset_id": "northlake-portal-rosa",
-  "version": "1.0.0",
-  "description": "Synthetic patient-portal history for three reset fixtures on one health system: the delivered fixture (Rosa Delgado; fixtures/minimal.json) from January 2025 to the clock on 2026-11-18 plus the open-slot calendar through 2027-03-31, and two further fixtures under fixtures/profiles/ with the same clock and calendar span: Daniel Osei (type 2 diabetes managed in primary care on an HMO: diabetes education, quarterly A1c visits, eye and kidney checks, a prior-authorization appeal, a denied glucose-monitor claim) and Elena Varga (a wrist fracture: urgent care, closed reduction and cast, weekly X-rays, hand therapy, a disputed out-of-network radiology read). Each fixture: message threads with their messages, claims with cent-exact insurance arithmetic including a denial later reprocessed, payments, monthly statements, appointments on a provider calendar, a waitlist entry, and the clinical records the pages show. expected_counts.records is the delivered fixture's count; the further fixtures hold 97 and 91 records.",
+  "version": "1.1.0",
+  "description": "Patient-portal history, synthetic for the chart and grounded in open US government data for the provider directory and the reference facts the chart names, for three reset fixtures on one health system: the delivered fixture (Rosa Delgado; fixtures/minimal.json) from January 2025 to the clock on 2026-11-18 plus the open-slot calendar through 2027-03-31, and two further fixtures under fixtures/profiles/ with the same clock and calendar span: Daniel Osei (type 2 diabetes managed in primary care on an HMO: diabetes education, quarterly A1c visits, eye and kidney checks, a prior-authorization appeal, a denied glucose-monitor claim) and Elena Varga (a wrist fracture: urgent care, closed reduction and cast, weekly X-rays, hand therapy, a disputed out-of-network radiology read). Each fixture: message threads with their messages, claims with cent-exact insurance arithmetic including a denial later reprocessed, payments, monthly statements, appointments on a provider calendar, a waitlist entry, and the clinical records the pages show. expected_counts.records is the delivered fixture's count; the further fixtures hold 97 and 91 records. Revised scope, agreed on the pull request on 2026-12-14 in reply to the review of 2026-12-12: the approved baseline was \"No crawling\", every record synthetic. Public record kinds are grounded in open US government data read on 2026-12-14: the provider directory (CMS) and the reference facts the chart names (RxNorm, openFDA, CDC CVX, MedlinePlus). No health system's own website is collected, because the terms of use of the site this App is modelled on forbid any automated access and limit copying to personal use. Stays synthetic: the patient's chart: threads, visits, claims, payments, statements, result values, medications, allergies, immunizations, letters, the patient's details; provider languages, ratings and counts, accepting new patients, and the interest named in a bio; clinics: names, addresses, hours; plans and each provider's network status; online-schedulable visit types and open times; the billing office's hours, cancellation policy and fee.",
   "record_source_ids": [
-    "generated"
+    "generated",
+    "cms-doctors-and-clinicians"
   ],
   "sources": [
     {
@@ -49,10 +50,89 @@
           "portraits": "shape and colours from a hash of the provider ID"
         }
       }
+    },
+    {
+      "source_id": "cms-doctors-and-clinicians",
+      "kind": "collected",
+      "description": "CMS Doctors and Clinicians national downloadable file, release of 2026-10-30 (3,621,155 rows). Read for the provider directory: primary specialty, credential, telehealth flag, graduation year (kept only as a five-year band) and practice town of the clinicians of one hospital and of the four towns around it. Names, identifiers, addresses, phone numbers, schools and group practices are not kept.",
+      "uri": "https://data.cms.gov/provider-data/dataset/mj5m-pzi6",
+      "license": "US government work, public domain",
+      "usage": "permitted",
+      "collection": {
+        "method": "one file download from the Provider Data Catalog",
+        "collected_at": "2026-12-14T20:00:00Z"
+      },
+      "generation": null
+    },
+    {
+      "source_id": "cms-facility-affiliation",
+      "kind": "collected",
+      "description": "CMS Facility Affiliation Data, release of 2026-10-30: the 872 clinicians listed for one hospital. Used to choose whose rows are read from the national file and to give the hospital's own count per specialty beside the directory's.",
+      "uri": "https://data.cms.gov/provider-data/dataset/27ea-46a8",
+      "license": "US government work, public domain",
+      "usage": "permitted",
+      "collection": {
+        "method": "two requests to the Provider Data Catalog API",
+        "collected_at": "2026-12-14T20:00:00Z"
+      },
+      "generation": null
+    },
+    {
+      "source_id": "nlm-rxnorm",
+      "kind": "collected",
+      "description": "RxNorm names through the NLM RxNav API. Every medication name and strength in the three charts was looked up and found (12 of 12), so the names the chart prints are real products. Nothing was copied into the seed beyond the name and strength already written.",
+      "uri": "https://rxnav.nlm.nih.gov/REST/drugs.json",
+      "license": "Free to use with credit to the U.S. National Library of Medicine",
+      "usage": "permitted",
+      "collection": {
+        "method": "nine API requests, one per ingredient",
+        "collected_at": "2026-12-14T20:00:00Z"
+      },
+      "generation": null
+    },
+    {
+      "source_id": "openfda-drug-labels",
+      "kind": "collected",
+      "description": "openFDA drug labels. Two dosing sentences were spot-checked against the dosage section of a label (clobetasol: no more than two consecutive weeks). The charts' instructions are our own wording.",
+      "uri": "https://api.fda.gov/drug/label.json",
+      "license": "CC0-1.0",
+      "usage": "permitted",
+      "collection": {
+        "method": "two API requests",
+        "collected_at": "2026-12-14T20:00:00Z"
+      },
+      "generation": null
+    },
+    {
+      "source_id": "cdc-cvx",
+      "kind": "collected",
+      "description": "CDC vaccine code list (CVX). The six vaccine names in the charts were checked against it; the 2025 seasonal influenza entries were corrected from quadrivalent to trivalent, which the list records as the form in use since the 2024/2025 season.",
+      "uri": "https://www2a.cdc.gov/vaccines/iis/iisstandards/vaccines.asp?rpt=cvx",
+      "license": "US government work, public domain",
+      "usage": "permitted",
+      "collection": {
+        "method": "one page request",
+        "collected_at": "2026-12-14T20:00:00Z"
+      },
+      "generation": null
+    },
+    {
+      "source_id": "medlineplus-medical-tests",
+      "kind": "collected",
+      "description": "MedlinePlus medical test pages (cholesterol levels, triglycerides, hemoglobin A1c). The lipid and A1c reference ranges the result pages print agree with them. The same site's pages for the metabolic panel, eGFR and the albumin/creatinine ratio give no numbers, so those ranges remain typical laboratory ranges, not confirmed against an open source.",
+      "uri": "https://medlineplus.gov/lab-tests/",
+      "license": "Public domain (NLM-authored medical test information)",
+      "usage": "permitted",
+      "collection": {
+        "method": "seven page requests",
+        "collected_at": "2026-12-14T20:00:00Z"
+      },
+      "generation": null
     }
   ],
   "transformations": [
-    "Slot calendars and ledger arithmetic computed; IDs, dates and references checked by validateSeed; amounts stored as integer cents."
+    "Slot calendars and ledger arithmetic computed; IDs, dates and references checked by validateSeed; amounts stored as integer cents.",
+    "Directory providers: scripts/build-directory.cjs reads the CMS national file on the contributor's machine, keeps specialty, credential, a five-year practice band, the telehealth flag and whether the practice is in the hospital's own town, drops every identifying field and assigns an invented name; scripts/fixture-lib.cjs adds them after the authored providers with calendars from a third random stream, so earlier records keep their bytes."
   ],
   "expected_counts": {
     "records": 95,

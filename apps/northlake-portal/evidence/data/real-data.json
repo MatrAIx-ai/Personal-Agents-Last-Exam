@@ -1,0 +1,206 @@
+{
+  "schema": "pale.real-data.v1",
+  "app": "northlake-portal",
+  "timezone": "America/Los_Angeles",
+  "product": "MyChart (patient portal of one health system)",
+  "seed_files": [
+    "fixtures/minimal.json",
+    "fixtures/profiles/diabetes.json",
+    "fixtures/profiles/fracture.json"
+  ],
+  "labels": "evidence/data/labels.json",
+  "kinds": [
+    {
+      "kind": "providers",
+      "path": "providers",
+      "id_field": "provider_id",
+      "date_field": null,
+      "public": true,
+      "catalogue": true,
+      "filters": [
+        "specialty",
+        "clinic_id"
+      ],
+      "distribution_fields": [
+        "specialty",
+        "credentials"
+      ],
+      "text_fields": [
+        "bio"
+      ],
+      "text_policy": "rewritten",
+      "people_fields": [
+        "name"
+      ],
+      "people": "invented",
+      "identifying_fields": [
+        "name",
+        "npi",
+        "phone",
+        "address"
+      ]
+    },
+    {
+      "kind": "clinics",
+      "path": "clinics",
+      "id_field": "clinic_id",
+      "date_field": null,
+      "public": false,
+      "reason": "published by a health system, but not collected: clinic names, hours and parking notes appear only on its own site, whose terms of use forbid automated access and limit copying to personal use; federal data carries practice addresses only, which must not ship. The three clinics are invented places of an invented health system"
+    },
+    {
+      "kind": "slots",
+      "path": "slots",
+      "id_field": "slot_id",
+      "date_field": "start",
+      "public": false,
+      "reason": "generated availability on an invented calendar; no open source publishes a health system's open appointment times"
+    },
+    {
+      "kind": "appointments",
+      "path": "appointments",
+      "id_field": "appointment_id",
+      "date_field": "start",
+      "public": false,
+      "reason": "the patient's own chart; a health system never publishes it"
+    },
+    {
+      "kind": "waitlist",
+      "path": "waitlist",
+      "id_field": "waitlist_entry_id",
+      "date_field": "earliest",
+      "public": false,
+      "reason": "the patient's own chart; a health system never publishes it"
+    },
+    {
+      "kind": "threads",
+      "path": "threads",
+      "id_field": "thread_id",
+      "date_field": "opened_at",
+      "public": false,
+      "reason": "the patient's own chart; a health system never publishes it"
+    },
+    {
+      "kind": "claims",
+      "path": "claims",
+      "id_field": "claim_id",
+      "date_field": "service_date",
+      "public": false,
+      "reason": "the patient's own chart; a health system never publishes it"
+    },
+    {
+      "kind": "payments",
+      "path": "payments",
+      "id_field": "payment_id",
+      "date_field": "at",
+      "public": false,
+      "reason": "the patient's own chart; a health system never publishes it"
+    },
+    {
+      "kind": "statements",
+      "path": "statements",
+      "id_field": "statement_id",
+      "date_field": "period_start",
+      "public": false,
+      "reason": "the patient's own chart; a health system never publishes it"
+    },
+    {
+      "kind": "results",
+      "path": "records.results",
+      "id_field": "result_id",
+      "date_field": "collected_at",
+      "public": false,
+      "reason": "the patient's own chart; a health system never publishes it"
+    },
+    {
+      "kind": "medications",
+      "path": "records.medications",
+      "id_field": "medication_id",
+      "date_field": "started_on",
+      "public": false,
+      "reason": "the patient's own chart; a health system never publishes it"
+    },
+    {
+      "kind": "immunizations",
+      "path": "records.immunizations",
+      "id_field": "immunization_id",
+      "date_field": "given_on",
+      "public": false,
+      "reason": "the patient's own chart; a health system never publishes it"
+    }
+  ],
+  "local_collection": [
+    {
+      "kind": "providers",
+      "records": 741,
+      "pages": 1,
+      "raw_files": 1,
+      "raw_bytes": 902441643,
+      "raw_list_sha256": "67c2590d37c4f05e2170cc4ac7de58073d27224850ed73c173c631dcc80b7955",
+      "by_source": {
+        "cms-doctors-and-clinicians": 741
+      },
+      "by_month": {
+        "2026-12": 741
+      },
+      "dates": [
+        "2026-12-14"
+      ]
+    }
+  ],
+  "selection": "Eight clinicians per specialty, 40 in all. Internal Medicine, Orthopedics and Cardiology are drawn from the 872 clinicians CMS lists as affiliated with one hospital; Dermatology and Physical Therapy, where that list has one and none, from every clinician the same file lists in the four towns around it. Within a specialty the clinicians with a published credential and graduation year are ordered by a salted SHA-256 of their identifier and the first eight are taken, so the pick follows no field. scripts/build-directory.cjs does all of it.",
+  "product_counts": [
+    {
+      "kind": "providers",
+      "query": "Internal Medicine (clinicians affiliated with the hospital, CMS release of 2026-10-30)",
+      "count": 97,
+      "captured": "2026-12-14"
+    },
+    {
+      "kind": "providers",
+      "query": "Orthopedics (clinicians affiliated with the hospital, CMS release of 2026-10-30)",
+      "count": 25,
+      "captured": "2026-12-14"
+    },
+    {
+      "kind": "providers",
+      "query": "Cardiology (clinicians affiliated with the hospital, CMS release of 2026-10-30)",
+      "count": 13,
+      "captured": "2026-12-14"
+    },
+    {
+      "kind": "providers",
+      "query": "Dermatology (clinicians in the four towns around the hospital, CMS release of 2026-10-30)",
+      "count": 54,
+      "captured": "2026-12-14"
+    },
+    {
+      "kind": "providers",
+      "query": "Physical Therapy (clinicians in the four towns around the hospital, CMS release of 2026-10-30)",
+      "count": 552,
+      "captured": "2026-12-14"
+    }
+  ],
+  "note": "Sources are declared once, in contribution/dataset.json. local_collection, local_distributions and leak_scan are written by the skill's collect_stats.py from the raw folder, which stays on the contributor's machine.",
+  "clocks": {
+    "fixtures/minimal.json": "2026-11-18T09:00:00-08:00",
+    "fixtures/profiles/diabetes.json": "2026-11-18T09:00:00-08:00",
+    "fixtures/profiles/fracture.json": "2026-11-18T09:00:00-08:00"
+  },
+  "product_domains": [],
+  "pictures": {
+    "policy": "Provider portraits are vector drawings made for this package by scripts/gui-images; no photograph of a real clinician is used",
+    "licence": "CC0-1.0"
+  },
+  "leak_scan": {
+    "run_at": "2026-12-15",
+    "terms": 1811,
+    "hits": 0,
+    "covers": [
+      "address",
+      "name",
+      "npi",
+      "phone"
+    ]
+  }
+}

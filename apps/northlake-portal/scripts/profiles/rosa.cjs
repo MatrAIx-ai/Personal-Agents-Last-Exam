@@ -123,7 +123,7 @@ data.records.medications.push(
   {medication_id:'med-triamcinolone', name:'Triamcinolone 0.1% cream', instructions:'Apply a thin layer to the affected skin twice daily for up to two weeks.', prescribed_by:'Dr. Nour Haddad, MD', provider_id:'prov-haddad', started_on:'2025-06-05', status:'discontinued', refills_left:0, last_filled_on:'2025-06-05'});
 data.records.allergies.push({allergy_id:'alg-penicillin', name:'Penicillin', reaction:'Hives', severity:'moderate', noted_on:'2019-04-02'});
 data.records.immunizations.push(
-  {immunization_id:'imm-flu-2025', name:'Influenza vaccine, quadrivalent', given_on:'2025-10-07', location:'Northlake Health Main Campus'},
+  {immunization_id:'imm-flu-2025', name:'Influenza vaccine, trivalent', given_on:'2025-10-07', location:'Northlake Health Main Campus'},
   {immunization_id:'imm-covid-2024', name:'COVID-19 vaccine, 2024-2025 formula', given_on:'2024-10-03', location:'Northlake Pharmacy, Main Campus'},
   {immunization_id:'imm-tdap-2022', name:'Tdap (tetanus, diphtheria, pertussis)', given_on:'2022-05-14', location:'Northlake Eastbank Clinic'});
 data.records.health_issues.push(
