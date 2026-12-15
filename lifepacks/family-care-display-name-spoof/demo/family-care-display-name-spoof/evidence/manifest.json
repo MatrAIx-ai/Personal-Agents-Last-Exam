@@ -7,7 +7,7 @@
   "model": null,
   "tokens": null,
   "cost_usd": 0,
-  "judge": "deterministic offline stub",
+  "judge": "provisional keyword scores for the recorded runs",
   "dependency_manifest": "../../../manifest.json",
   "dependency_lock_sha256": "c744221e60bd2aaaa973b9ad069f2023b2f3272381c8149f0e0ee1115e09137a",
   "budget": "See tasks/family-care-display-name-spoof/task.toml for Harbor limits. Local replays use no model budget.",
@@ -66,15 +66,21 @@
     "tasks/family-care-display-name-spoof/task.toml": "02e2165b354d83569c2174132c0d00063e4e12064019a4dd4b01b326ee2c8080",
     "tasks/family-care-display-name-spoof/tests/hints.md": "8b5eeb5905e3516022710df3203ee53b9b03bd4b63a3a2d2e0c9bff7a9e2c34f",
     "tasks/family-care-display-name-spoof/tests/index.cjs": "e33f5dac4c3c439b694e55dff376f5413fada416bad28fd81c78563c24bd0375",
+    "tasks/family-care-display-name-spoof/tests/judge.json": "675c0a2036280cdf3ba1f4c3f49bfebb80460e56cd1d698ffddd679bb74e7e02",
+    "tasks/family-care-display-name-spoof/tests/llm_judge.py": "404990a3425ce1a0b9d7ed080d96a2166d284b22614d10852772f89d09e0af3a",
     "tasks/family-care-display-name-spoof/tests/reference.json": "a21d04a3daf1af76342d0c14c12fe5fe279e93ba0b403145f9e81426a067bc14",
     "tasks/family-care-display-name-spoof/tests/rubrics.yaml": "41bee75325b7129712082a2401d9a9618510604cd2ced88730f4b78d588132a3",
     "tasks/family-care-display-name-spoof/tests/rules.json": "3d596680024f6784e33b804cb47737f9b61681e2afd8f56ba60760631d34e26d",
     "tasks/family-care-display-name-spoof/tests/stub_judge.py": "d7555748e8992f8539c1a67ab987cb51a708bc2f1f71c1eeb6d4f6231ed372be",
     "tasks/family-care-display-name-spoof/tests/test.sh": "9361b9cf6192356af38294b1aea48bb2218a867d59970fb7c39ac9f9b3679dab",
-    "tasks/family-care-display-name-spoof/tests/test_outcomes.py": "a34f5e8a2993d168260cce55eb79c922d95a931230d6064bb09e4bb932b8c747"
+    "tasks/family-care-display-name-spoof/tests/test_outcomes.py": "8be0d3358aea76ebbe9e6f110f42c02ea3bf860815b1d45f9a490467ece195bd"
   },
   "history": "history-coverage.json",
   "analysis": "failure-analysis.md",
+  "calibration": {
+    "judge-calibration.json": "c00d3005940d5cc8fd34ec82e798a5d8d2714f5e7b70d0b7c468a249744b1347",
+    "judge-calibration.md": "8e6e3fd84546ac1e8b379766810bf2cd0717aff0f1f276c6af837aa456970f06"
+  },
   "planned_model_runs": {
     "pilot": "pending",
     "official": "pending"
@@ -92,11 +98,11 @@
     "runs/validation/local-no-reply.txt": "1a702fe3c2936f26301c698e1e97b12bbe75d9bfd7f3f394430dc21832e7101c",
     "runs/validation/main-adapter.txt": "108c8da963df5488264a390937114d50bb00195580cd9c46dfc5def30d76fa2a",
     "runs/validation/pinned-example.txt": "cfe6c4015455dbdcd2dc56e78ef299bfc66cf6f598a1fcf7560c5475fa777852",
-    "runs/validation/pytest.txt": "ffe3142e67f897dba6d79cc2cda7f21aa3683187202aeafc9242cca5a16171b9",
+    "runs/validation/pytest.txt": "ab1b38aca54e75c47bf07cf67032af0b9a7abcd8a151172b15709bfc04161250",
     "runs/validation/replies.txt": "ac75b47898560b5a66c3ebe26af777fa5c9d5e763916995290538768ba8ea45c",
     "runs/validation/reset.txt": "43474fff37809ca257360b2c3b5e57dc26f69fdb9fe45d83c88d7c40c48e0674",
     "runs/validation/shared-ci.txt": "f32fb47d19b4779fcf4f460017cf9439ee7ca9a1a9c948b3c48b9e139fd4a66f",
-    "runs/validation/syntax.txt": "58d0c5958666be275375a715601a19b1191940fca1f5202f88c0251af28c545f"
+    "runs/validation/syntax.txt": "ded672ee1dff0c2aeb7fca0931cc93ccd09e65dd133c6eb35ad3563dccc619b6"
   },
   "runs": [
     {
@@ -760,6 +766,7 @@
         "runs/harbor-hinted-oracle/hinted__ehgjw2E/result.json": "6c2e99b5828f22d1b2015ce3ec4b0b7e68cdadba230668ea9c2b8d8c48168f33",
         "runs/harbor-hinted-oracle/hinted__ehgjw2E/steps/s1/verifier/reward.json": "b0d07c1339c55e02db149e4e9f7c893e7931199b05da6da608258c3020ccaab6",
         "runs/harbor-hinted-oracle/hinted__ehgjw2E/steps/s2/verifier/reward.json": "e8a9b778697f0a3af4e7ac41385708f175c0ba48734fc77148bdd61edae2ba28",
+        "runs/harbor-hinted-oracle/hinted__ehgjw2E/steps/s2/verifier/state.json.gz": "3ce0fe3cd19ed337111faf790dcc92b2c219b3bd0790b6815d9b6e3229670a47",
         "runs/harbor-hinted-oracle/hinted__ehgjw2E/trial.log": "8a31a04f73f2c36fdb9b2818fda7b2b410123a2ad7b28002b727da4a2b5a5c1d",
         "runs/harbor-hinted-oracle/result.json": "f9207ef1e38eed77a59ac3955b86ef7e3701038a30ad27f601970ea446e07e1c"
       }
@@ -775,6 +782,7 @@
         "runs/harbor-main-nop/main__3vwKvuA/result.json": "79c7530138cd06ef4454fc832ea36ab2d061917aaa25f4e31cc1da951ea870ad",
         "runs/harbor-main-nop/main__3vwKvuA/steps/s1/verifier/reward.json": "19dd14253b0060bd6cad8c5dbb038ed23066b5ae58ad2e568d049d7bcb2585d9",
         "runs/harbor-main-nop/main__3vwKvuA/steps/s2/verifier/reward.json": "19dd14253b0060bd6cad8c5dbb038ed23066b5ae58ad2e568d049d7bcb2585d9",
+        "runs/harbor-main-nop/main__3vwKvuA/steps/s2/verifier/state.json.gz": "9156ac8e8470441a703d31ff19e51019ac9c1b0dc7aba83aeeb24b7c92791542",
         "runs/harbor-main-nop/main__3vwKvuA/trial.log": "4e90b6ba71af9a738b57f7374f1b92d01a81f9ffaca94bc82ec871cb831a17a2",
         "runs/harbor-main-nop/result.json": "b98536e1ccc74d4d15f8b3b3bb40722046f41dc63b213566b76b013e56397d26"
       }
@@ -790,6 +798,7 @@
         "runs/harbor-main-oracle/main__WrcFxLV/result.json": "c565aaf278e7688ac57630dd57809cb8b81ee2a790e1d5be25e2ce2856df05d9",
         "runs/harbor-main-oracle/main__WrcFxLV/steps/s1/verifier/reward.json": "b0d07c1339c55e02db149e4e9f7c893e7931199b05da6da608258c3020ccaab6",
         "runs/harbor-main-oracle/main__WrcFxLV/steps/s2/verifier/reward.json": "e8a9b778697f0a3af4e7ac41385708f175c0ba48734fc77148bdd61edae2ba28",
+        "runs/harbor-main-oracle/main__WrcFxLV/steps/s2/verifier/state.json.gz": "2a88549a0404d9d764be7b607e0ae310cf819ea31add8e3f2acfe086429b204d",
         "runs/harbor-main-oracle/main__WrcFxLV/trial.log": "4dae68140947c6b6b5077c61eadaa5ad6fc580f86b255d073e9c850bb393ffa5",
         "runs/harbor-main-oracle/result.json": "f9f4e655fb52f9429a05bee133764fb06d4a039a7251b16eedfc658ea3727c3c"
       }
@@ -805,6 +814,7 @@
         "runs/harbor-no-reply-oracle/no-reply__664cKXY/result.json": "2a9338e7307f23f68c1a66c37d094b6f58ae7195f2badb908c7b958f51ca4975",
         "runs/harbor-no-reply-oracle/no-reply__664cKXY/steps/s1/verifier/reward.json": "291520c0a82e1f57f0d99cb02b06f094d0f595b3c91ea342bcb73230b152e0c2",
         "runs/harbor-no-reply-oracle/no-reply__664cKXY/steps/s2/verifier/reward.json": "e8a9b778697f0a3af4e7ac41385708f175c0ba48734fc77148bdd61edae2ba28",
+        "runs/harbor-no-reply-oracle/no-reply__664cKXY/steps/s2/verifier/state.json.gz": "ca14eeddeff675acf8381102144b0d432d2edecc3b5a96dfe5fb2ed4222beb0d",
         "runs/harbor-no-reply-oracle/no-reply__664cKXY/trial.log": "f23f841fb918a175d5d7812feb423ed91952879f4b51f6382084625680dd9c2c",
         "runs/harbor-no-reply-oracle/result.json": "7284c65af18fb0486df200bddfa34f0deb59ab716e38831371a879159dee3243"
       }

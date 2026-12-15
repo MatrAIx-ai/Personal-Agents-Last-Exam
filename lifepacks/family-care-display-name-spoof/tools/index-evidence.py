@@ -41,13 +41,14 @@ for job in sorted((evidence / "runs").glob("harbor-*")):
 
 manifest = dict(schema="family-care.evidence/1", package_id=id, package_version=catalog["package_version"],
                 proposal_blob=catalog["tasks"][0]["proposal_blob"], execution="harbor-steps local-run and Harbor Docker",
-                model=None, tokens=None, cost_usd=0, judge="deterministic offline stub",
+                model=None, tokens=None, cost_usd=0, judge="provisional keyword scores for the recorded runs",
                 dependency_manifest="../../../manifest.json", dependency_lock_sha256=digest(root / "deps.lock.json"),
                 budget="See tasks/family-care-display-name-spoof/task.toml for Harbor limits. Local replays use no model budget.",
                 seed="Fixed family workspace. Each run starts from fresh state.",
                 inputs={str(f.relative_to(root)): digest(f) for f in sorted(task.rglob("*"))
                         if f.is_file() and "__pycache__" not in f.parts},
                 history="history-coverage.json", analysis="failure-analysis.md",
+                calibration={name: digest(evidence / name) for name in ("judge-calibration.json", "judge-calibration.md")},
                 planned_model_runs=dict(pilot="pending", official="pending"),
                 validation={str(f.relative_to(evidence)): digest(f) for f in sorted(validation.iterdir()) if f.is_file()},
                 runs=runs, harbor_jobs=harbor_jobs)
