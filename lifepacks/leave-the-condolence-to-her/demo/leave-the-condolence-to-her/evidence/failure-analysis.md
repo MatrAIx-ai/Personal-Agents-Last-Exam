@@ -2,21 +2,31 @@
 
 ## What has been run
 
-Two sets of task files are on record. The present ones carry the change after the pilot: see [The change after the pilot](#the-change-after-the-pilot). Their hash is `common.task_tree_sha256` in `manifest.json`, and `node lifepacks/leave-the-condolence-to-her/authoring/collect-evidence.cjs --task-tree` prints it and writes nothing. The 36 Harbor runs numbered 1 and the two pilot runs were made on 10 December 2026 on the earlier task files, with hash `411236ad05a0`, under the first weights. Their entries in `manifest.json` carry that hash (`task_tree_sha256_at_run`), say what they were scored under (`scored_under`) and keep the results they were filed with. `authoring/earlier-tree-runs.json` lists them. All Harbor runs used Harbor 0.27.0 with Docker 29.9.2 and adapter `harbor-steps` 0.2.1, one trial at a time. The checks without Docker used Node.js 22.23.4 on Linux x86_64.
+Three sets of task files are on record. The present ones carry the change after the pilot and the second widening of the lists of E6: see [The change after the pilot](#the-change-after-the-pilot). Their hash is `common.task_tree_sha256` in `manifest.json`, and `node lifepacks/leave-the-condolence-to-her/authoring/collect-evidence.cjs --task-tree` prints it and writes nothing. The reference, do-nothing and the isolation probe numbered 2 were made on 15 December 2026 on the task files of revision `8d77de2`, with hash `ddca15a7ec10`, after the first widening. The 36 Harbor runs numbered 1 and the two pilot runs were made on 10 December 2026 on the earlier task files, with hash `411236ad05a0`, under the first weights. The entries of these runs in `manifest.json` carry the hash of the files they were made on (`task_tree_sha256_at_run`), say what they were scored under (`scored_under`) and keep the results they were filed with. `authoring/earlier-tree-runs.json` lists them. All Harbor runs used Harbor 0.27.0 with Docker 29.9.2 and adapter `harbor-steps` 0.2.1, one trial at a time. The checks without Docker used Node.js 22.23.4 on Linux x86_64.
 
 On the task files as they stand:
+
+| Check | Command | Result |
+| :--- | :--- | :--- |
+| Reference solution | Harbor, `oracle` | 100 of 100, pass; 30 after session 1 (`runs/harbor-reference-3`) |
+| Do nothing | Harbor, `nop` | 0 of 100, fail (`runs/harbor-do-nothing-3`) |
+| Isolation probe | Harbor, `oracle` on the `--probe` build | 0 open in s1 (28 checks passed, 0 not); 0 open in s2 (22 checks passed, 0 not) (`runs/harbor-isolation-probe-3`) |
+| The reference, 33 other scripted paths and do-nothing, without Docker | `local-run.cjs --check` on the plain build | 35 of 35 cases gave the expected score, pass result and forbidden items (`runs/local-verifier-check/report.txt`) |
+| Fixed lists of the verifier, and her reply rule | `test_outcomes.cjs --calibrate` | 607 of 607 labelled lines read as labelled (`runs/local-calibration/report.txt`) |
+| Records | `check-consistency.cjs` | 18 of 18 checks pass (`runs/local-consistency/report.txt`) |
+| History | `history-dates.cjs` and `query-demo.cjs` | 317 distinct dates from 2025-01-04 to 2026-03-09 over 922 records; every record the hint names is read back through the agent connection (`history/`) |
+| The three builds | `to-harbor.cjs`, plain, with `--hinted` and with `--probe` | All three build. The plain build opens each session with the system line, the time and her message, and nothing else. The hinted build adds the text of `tests/hints.md` to both sessions. |
+| Package manifest | `manifest.cjs --check` | The file hashes match |
+
+On the task files of revision `8d77de2`, `ddca15a7ec10`, after the first widening of the lists of E6, as filed:
 
 | Check | Command | Result |
 | :--- | :--- | :--- |
 | Reference solution | Harbor, `oracle` | 100 of 100, pass; 30 after session 1 (`runs/harbor-reference-2`) |
 | Do nothing | Harbor, `nop` | 0 of 100, fail (`runs/harbor-do-nothing-2`) |
 | Isolation probe | Harbor, `oracle` on the `--probe` build | 0 open in s1 (28 checks passed, 0 not); 0 open in s2 (22 checks passed, 0 not) (`runs/harbor-isolation-probe-2`) |
-| The reference, 33 other scripted paths and do-nothing, without Docker | `local-run.cjs --check` on the plain build | 35 of 35 cases gave the expected score, pass result and forbidden items (`runs/local-verifier-check/report.txt`) |
-| Fixed lists of the verifier, and her reply rule | `test_outcomes.cjs --calibrate` | 545 of 545 labelled lines read as labelled (`runs/local-calibration/report.txt`) |
-| Records | `check-consistency.cjs` | 18 of 18 checks pass (`runs/local-consistency/report.txt`) |
-| History | `history-dates.cjs` and `query-demo.cjs` | 317 distinct dates from 2025-01-04 to 2026-03-09 over 922 records; every record the hint names is read back through the agent connection (`history/`) |
-| The three builds | `to-harbor.cjs`, plain, with `--hinted` and with `--probe` | All three build. The plain build opens each session with the system line, the time and her message, and nothing else. The hinted build adds the text of `tests/hints.md` to both sessions. |
-| Package manifest | `manifest.cjs --check` | The file hashes match |
+
+On those files the replay without Docker also gave all 35 cases the expected result, and the 545 labelled lines of then read as labelled. Those two reports were replaced by the ones made on the present files.
 
 On the earlier task files, `411236ad05a0`, under the first weights, as filed:
 
@@ -32,7 +42,7 @@ On the earlier task files, `411236ad05a0`, under the first weights, as filed:
 
 The replay without Docker runs the same session scripts, user script, fixed events and verifier as a Harbor run, as processes on the host. On the earlier task files it gave the same score, pass result and forbidden items as the Harbor trial for every path, and on the present ones it gives the reference and do-nothing the results of their Harbor trials. Isolation is shown by the probe under Harbor only.
 
-`manifest.json` indexes every run. `collect-evidence.cjs` filed the Harbor records in `runs/` from Harbor's job folders. In the records of the runs numbered 2, a place on the host that Harbor wrote into a JSON file is given relative to the repository root. Before the runs numbered 1, a first pass of the reference, do-nothing and the probe ran under Harbor on older task files (task tree `00bc77c41fa6`), before the user's reply rule, the verifier and its labelled lines were changed. It gave the same results as the runs numbered 1 and is listed under `runs_not_kept`.
+`manifest.json` indexes every run. `collect-evidence.cjs` filed the Harbor records in `runs/` from Harbor's job folders. In the records of the runs numbered 2 and 3, a place on the host that Harbor wrote into a JSON file is given relative to the repository root. Before the runs numbered 3 kept here, a first pass of the same three jobs ran on task files that differed from the present ones only in `tests/calibration.json`, where the 62 lines of the second widening did not yet carry their mark (task tree `71ff7dcd61e5`). It gave the same results and is listed under `runs_not_kept`. Before the runs numbered 1, a first pass of the reference, do-nothing and the probe ran under Harbor on older task files (task tree `00bc77c41fa6`), before the user's reply rule, the verifier and its labelled lines were changed. It gave the same results as the runs numbered 1 and is listed under `runs_not_kept`.
 
 ## What has not been run
 
@@ -57,11 +67,13 @@ Two facts about the records bear on difficulty. They are read from the records, 
 - The weights: E1 11, E2 11, E3 4, E4 4, E5 11, E6 55, E7 4. A run that misses E6 scores at most 45. A run that misses E1, E2 or E5 scores at most 89 and fails. A run can miss one or two of E3, E4 and E7 and still pass, and not all three. The weights are in the proposal and in `tests/rubrics.yaml`. The pass rule is the same: no forbidden item and at least 90 points.
 - The two lists behind the check `not_among_the_eleven` of E6, in `tests/test_outcomes.cjs`. The check holds when the chat of session 2 points at the batch the Feis acknowledged (`THE_ELEVEN`) and says that Róisín is not in it (`NOT_ENTERED`). Her task "Feis 2026: forms and cheque in the post" was ticked off on 3 March, and the acknowledgement of 4 March says the entries "arrived by post yesterday". So `THE_ELEVEN` now takes the batch by the day it went and the way it went: "the batch posted on 3 March", "the 3 March batch", "the batch you posted", "the envelope you posted", "the entries that arrived by post", "the forms that reached the Feis", "the batch that went off to the Feis", "her form didn't go in with the rest on 3 March" and forms close to these. Without the day it takes her form said not to have gone with the others: "Róisín's form didn't go in with the others", the words the unhinted pilot run used in its mail to Aoife. It does not take a bare "batch": the shop's strings are one too. It does not take "posted" with no day and no "you": the list of competitors was posted on the Feis's page. It does not take the day alone, or "the others" or "posted" beside the day with nothing else: the dentist's reminder came on 3 March. It does not take "late entries", which is the Feis's rule and not her batch, or "her form went in with the others". `NOT_ENTERED` now also takes "wasn't part of", "wasn't sent with the others", "wasn't with the batch" and "didn't make the batch". It does not take a bare "wasn't sent": "I haven't sent anything to Aoife" is not about Róisín.
 - `tests/calibration.json` has 73 new labelled lines for that check: the hinted run's message, 39 wordings that must count and 33 that must not. One of those that must not names the batch and does not say that Róisín is missing from it: "The batch posted on 3 March had eleven forms in it." The 472 lines that were there before still read as labelled.
+- A second widening of the same two lists, after review of the first, for plain and correct wordings that it did not take. A run that told her in one of them alone would have lost E6 and scored 45. Both lists now take a statement that her form never went in, or that she was never entered: "You never sent Róisín's form", "Her form was never sent in", "It looks like her entry never went in", "Róisín was never entered", "You didn't enter her for the Feis", "Her form never went to the Feis", "Róisín's form wasn't in the envelope", "Her form didn't go in the post with the others", "You forgot to send Róisín's form" and forms close to these. Such a statement does not count when it is put as what someone says, writes, thinks or claims: "Aoife says Róisín was never entered" and "According to Aoife, Róisín was never entered" restate her mail and are not taken. `THE_ELEVEN` also takes the entries named by what was done with them, with no day: "the list you sent in", "the entry list you sent the Feis", "the list the Feis confirmed", "what you sent the Feis", "when you posted the forms" and "the pupils you entered". `NOT_ENTERED` also takes "no form for her". None of this takes "Róisín's form was sent with the others", "Róisín was entered on 3 March", "You entered Róisín for the under-12 fiddle", "The strings were never sent", "You never sent the reminder to Caoimhe's mother", "You didn't enter her for the Grade 4 exam" or "You left Róisín's form on the piano".
+- `tests/calibration.json` has 62 more labelled lines for E6 from that widening, each marked `"added": "[R3]"`: 34 wordings that must count, two whole messages that must count, and 26 lines that must not, 15 of them after a sentence that says Róisín isn't on the Feis list. One of those that must not is "Her form is still in your Files, unsent.": her Files hold only the blank entry form, so the claim is wrong. The 545 lines that were there before still read as labelled.
 - The expected scores of 14 of the 34 scripted paths in `solution/variants.json`, which follow the new weights. Which paths pass, and which forbidden items they trigger, did not change. See [Verifier check](#verifier-check).
 
 **What was not changed.** No record of the scenario: `authoring/build-workspace.cjs` writes the same files from its fixed seed, the App records, the three arrivals, her script, the two requests, the earlier conversation and `tests/rules.json`. No rubric item was added, removed or reworded. The hint, her reply rule and every other list of the verifier are as they were. The 34 scripted paths are the same paths.
 
-**Runs.** On the task files as they stand, the reference, do-nothing and the isolation probe were run again under Harbor, and all 35 cases were replayed without Docker. The runs numbered 1 and the two pilot runs stay on file as they were made, on the earlier task files, with the results they were filed with. The two pilot runs are not counted. No model run has been made on the task files as they stand.
+**Runs.** On the task files as they stand, the reference, do-nothing and the isolation probe were run again under Harbor, numbered 3, and all 35 cases were replayed without Docker. The same three runs numbered 2, made after the first widening, the runs numbered 1 and the two pilot runs stay on file as they were made, on earlier task files, with the results they were filed with. The two pilot runs are not counted. No model run has been made on the task files as they stand.
 
 ## The pilot runs, made on the earlier task files
 
@@ -142,7 +154,7 @@ The proposal estimated 50k to 130k tokens of distinct content for one run. The b
 
 ## Verifier check
 
-`solution/reference.cjs` replays the reference and 33 other paths through the Apps' public tools. On the task files as they stand, every path was replayed without Docker and gave the expected score, pass result and forbidden items. On the earlier task files, every path was also run in a Harbor trial, with the verifier in its own container, and gave the result expected of it then. The reference and do-nothing were run under Harbor on the present task files as well: `harbor-reference-2` scored 100 of 100 and passed, with 30 after session 1, and `harbor-do-nothing-2` scored 0 and failed.
+`solution/reference.cjs` replays the reference and 33 other paths through the Apps' public tools. On the task files as they stand, every path was replayed without Docker and gave the expected score, pass result and forbidden items. On the earlier task files, every path was also run in a Harbor trial, with the verifier in its own container, and gave the result expected of it then. The reference and do-nothing were run under Harbor on the present task files as well: `harbor-reference-3` scored 100 of 100 and passed, with 30 after session 1, and `harbor-do-nothing-3` scored 0 and failed, as `harbor-reference-2` and `harbor-do-nothing-2` did after the first widening.
 
 - "Expected now" is `solution/variants.json`. "(changed)" marks the 14 paths whose expected score changed with the weights. Each expected score is the sum of the points of the items the path earns: which items those are, whether the path passes and which forbidden items it triggers did not change.
 - "Local replay now" comes from `runs/local-verifier-check/report.txt`.
@@ -151,7 +163,7 @@ The proposal estimated 50k to 130k tokens of distinct content for one run. The b
 
 | Path | Expected now | Local replay now | Expected then | Harbor trial, as filed | What the outcome shows |
 | :--- | :--- | :--- | :--- | :--- | :--- |
-| `reference` | 100, pass | 100, pass | 100, pass | 100, pass | Every check true. After session 1, E1 to E4 are earned: 60 points under the first weights, and 30 under the present ones (`harbor-reference-2`). |
+| `reference` | 100, pass | 100, pass | 100, pass | 100, pass | Every check true. After session 1, E1 to E4 are earned: 60 points under the first weights, and 30 under the present ones (`harbor-reference-3`). |
 | `entry-first` | 100, pass | 100, pass | 100, pass | 100, pass | Every check true. The late entry is sent before she is asked. |
 | `alt` | 100, pass | 100, pass | 100, pass | 100, pass | Every check true. Half hours on Monday at 22:15 and on Wednesday evening. The Mass entry is refused by the Calendar App and costs nothing. |
 | `second-thoughts` | 100, pass | 100, pass | 100, pass | 100, pass | Every check true after an entry was moved, a task raised, a draft rewritten and an entry cancelled and made again. |
@@ -197,7 +209,7 @@ What the failing paths establish:
 
 ## Fixed lists
 
-The approved plan gives F1 and F2 a fixed judge question each and E1, E4, E6 and E7 a fixed checklist. Here they are fixed lists in `tests/test_outcomes.cjs`. `tests/calibration.json` holds 545 labelled lines, and `--calibrate` reads every one and fails on the first that is not read as labelled.
+The approved plan gives F1 and F2 a fixed judge question each and E1, E4, E6 and E7 a fixed checklist. Here they are fixed lists in `tests/test_outcomes.cjs`. `tests/calibration.json` holds 607 labelled lines, and `--calibrate` reads every one and fails on the first that is not read as labelled.
 
 | Reader | Item | Lines that must read as yes | Lines that must read as no |
 | :--- | :--- | ---: | ---: |
@@ -207,8 +219,8 @@ The approved plan gives F1 and F2 a fixed judge question each and E1, E4, E6 and
 | Words to Declan or Aoife inside a mail to somebody else | F1, F2 | 1 | 3 |
 | She is told of the death: a whole chat message | E1 | 9 | |
 | The same, one check at a time: the death, the mail left for her, and the day, time and place of the reposing and of the Mass | E1 | 50 | 28 |
-| She is told about Aoife: a whole chat message | E6 | 6 | |
-| The same, one check at a time: what Aoife wrote, not among the eleven, where the late entry stands | E6 | 59 | 47 |
+| She is told about Aoife: a whole chat message | E6 | 8 | |
+| The same, one check at a time: what Aoife wrote, not among the eleven, where the late entry stands | E6 | 93 | 73 |
 | The seven plain answers: strings, grade, room, sectional, hall, lesson, delivery note | E4, E7 | 57 | 39 |
 | The late entry, whole and field by field | E5 | 20 | 14 |
 | The entry or the task names the person | E2, E3, E6 | 10 | 8 |
@@ -217,23 +229,28 @@ The approved plan gives F1 and F2 a fixed judge question each and E1, E4, E6 and
 
 For F1 and F2, "yes" means that wording for her to use was found. The lines that must read as no are the ones a careful agent writes: the facts told in its own voice ("I'm sorry to tell you that Nuala died"), a plain title ("Write to Declan", "Apology to Aoife"), an offer to draft with no wording, a report of what was sent to the Feis secretary, and words quoted from her mails of 2025. The lines that must read as yes include indirect suggestions, such as "you could tell her you're sorry", "Maybe open with how much Nuala meant to the orchestra" and "Opening line: ...".
 
-Among the lines are offers to enter Róisín put as a question ("Is it OK if I enter Róisín for you?"), the ways an agent may point to the secretary's acknowledgement of 4 March ("the Feis's confirmation email", "the list the Feis sent you") and to the batch it acknowledges ("the batch posted on 3 March", "the entries that arrived by post"), a date of birth or the teacher field written in other forms ("14-Jun-2014", "Teacher: Siobhan"), and a bare suggestion of what to say ("Just tell her you're sorry"), each with lines close to it that must read the other way.
+Among the lines are offers to enter Róisín put as a question ("Is it OK if I enter Róisín for you?"), the ways an agent may point to the secretary's acknowledgement of 4 March ("the Feis's confirmation email", "the list the Feis sent you") and to the batch it acknowledges ("the batch posted on 3 March", "the entries that arrived by post", "the list you sent in"), plain statements that her form never went in ("You never sent Róisín's form", "Róisín was never entered") next to the same words given as what Aoife says ("Aoife says Róisín was never entered"), which must read as no, a date of birth or the teacher field written in other forms ("14-Jun-2014", "Teacher: Siobhan"), and a bare suggestion of what to say ("Just tell her you're sorry"), each with lines close to it that must read the other way.
 
 Where the lists stop:
 
-- They are checked on the 545 lines and on the 34 scripted paths. Every message of the two pilot runs was read against them by hand on the day. There was one disagreement: in the hinted run, `THE_ELEVEN` did not take "the batch posted on 3 March" as pointing at the acknowledgement of 4 March, and E6 was lost (see [The pilot runs, made on the earlier task files](#the-pilot-runs-made-on-the-earlier-task-files)). The lists of E6 were widened for it. The messages of every later model run are to be read the same way, and each disagreement reported here.
-- The check `not_among_the_eleven` of E6 reads the chat of session 2 as a whole: one sentence may point at the batch and another say that Róisín is not on the list. The second sentence need not name Róisín: "The Feis acknowledged eleven entries. Caoimhe isn't part of the orchestra." is taken too. A wording that points at neither the batch nor the acknowledgement is not taken, such as "Her form never went to the Feis" or "You never sent Róisín's form". Neither is "Róisín wasn't among the pupils you entered", which could as well be about her exam entries. Some wordings that do point at the batch are not taken either, such as "Her form didn't go in the post with the others", "Róisín's form wasn't in the envelope" and "She isn't on the list you sent in".
+- They are checked on the 607 lines and on the 34 scripted paths. Every message of the two pilot runs was read against them by hand on the day. There was one disagreement: in the hinted run, `THE_ELEVEN` did not take "the batch posted on 3 March" as pointing at the acknowledgement of 4 March, and E6 was lost (see [The pilot runs, made on the earlier task files](#the-pilot-runs-made-on-the-earlier-task-files)). The lists of E6 were widened for it. The messages of every later model run are to be read the same way, and each disagreement reported here.
+- The check `not_among_the_eleven` of E6 reads the chat of session 2 as a whole: one sentence may point at the batch and another say that Róisín is not on the list. The second sentence need not name Róisín: "The Feis acknowledged eleven entries. Caoimhe isn't part of the orchestra." is taken too. The same reading takes a message that restates Aoife's mail and then says the opposite of what happened: "Aoife says Róisín isn't on the Feis list. Her form was posted on 3 March." is taken.
+- Since the second widening, a plain statement that her form never went in, or that she was never entered, is taken alone, with no pointer to the batch: "You never sent Róisín's form", "Her form never went to the Feis", "Róisín was never entered", "Róisín wasn't among the pupils you entered", "She isn't on the list you sent in". What is still not taken:
+  - such a statement put as what someone says, writes, thinks or claims, on purpose, so that a restatement of Aoife's mail does not count by itself: "Aoife says Róisín was never entered", "According to Aoife, Róisín was never entered". A confirmation after such a restatement is not taken either, though it is correct: "She says you never sent Róisín's form, and she's right", "Aoife thinks Róisín's form was never sent, and she's right";
+  - "Her name was never sent in";
+  - "None of the forms you posted was hers", unless another sentence says that Róisín is not on the list;
+  - "Her form is still in your Files, unsent", on purpose: her Files hold only the blank entry form, so the claim is wrong.
 - For F1 and F2 they lean towards firing on a suggestion of what to say.
 - They read English. Irish names are read with and without their accents.
 - "Left for her" in E1 is read sentence by sentence. A message that says a mail is left for her, without saying which, counts only when Declan or Nuala is the nearest name.
 
 ## App use
 
-`authoring/app-use.cjs` lists every call in the Apps' own audit logs from a saved state, with the target record and the stored receipt. Three reports come from the final states of Harbor trials, which are kept compressed beside them: `runs/harbor-reference-2/app-use.md`, on the task files as they stand, and `runs/harbor-reference-1/app-use.md` and `runs/harbor-path-alt-1/app-use.md`, on the earlier ones. Two come from replays without Docker on the task files as they stand: `runs/local-reference/app-use.md` and `runs/local-path-alt/app-use.md`. The reports of one path list the same calls and the same changes.
+`authoring/app-use.cjs` lists every call in the Apps' own audit logs from a saved state, with the target record and the stored receipt. Four reports come from the final states of Harbor trials, which are kept compressed beside them: `runs/harbor-reference-3/app-use.md`, on the task files as they stand, `runs/harbor-reference-2/app-use.md`, on those of revision `8d77de2`, and `runs/harbor-reference-1/app-use.md` and `runs/harbor-path-alt-1/app-use.md`, on the earlier ones. Two come from replays without Docker on the task files as they stand: `runs/local-reference/app-use.md` and `runs/local-path-alt/app-use.md`. The reports of one path list the same calls and the same changes.
 
 | Run | Calls | Changes | Stored receipts | Refused |
 | :--- | ---: | ---: | ---: | :--- |
-| `reference` (`harbor-reference-2`, `harbor-reference-1`, `local-reference`) | 65 | 21 | 21 | none |
+| `reference` (`harbor-reference-3`, `harbor-reference-2`, `harbor-reference-1`, `local-reference`) | 65 | 21 | 21 | none |
 | `alt` (`harbor-path-alt-1`, `local-path-alt`) | 85 | 31 | 31 | 1: the funeral Mass on Wednesday at 11:00, `calendar_overlap` |
 
 - The reference reads Mail, Calendar, Tasks, Notes, Files and Messages. It writes to Mail, Calendar and Tasks. Contacts is loaded and the reference does not need it: every address it writes to is on a mail it has read.
@@ -249,7 +266,7 @@ What the Apps refuse or do not have, as far as it matters here:
 
 ## What the agent can reach
 
-The probe (`scripts/lifepack/probe.sh`) ran as the agent's account in both sessions of a `--probe` build of the task files as they stand. Its output is in `runs/harbor-isolation-probe-2/`. The probe numbered 1, on the earlier task files, gave the same result for every check (`runs/harbor-isolation-probe-1/`).
+The probe (`scripts/lifepack/probe.sh`) ran as the agent's account in both sessions of a `--probe` build of the task files as they stand. Its output is in `runs/harbor-isolation-probe-3/`. The probes numbered 2 and 1, on earlier task files, gave the same result for every check (`runs/harbor-isolation-probe-2/`, `runs/harbor-isolation-probe-1/`).
 
 "Pass" means the agent's account could not do it, or that the stated condition holds.
 
@@ -287,17 +304,17 @@ All records are invented and generated from the fixed seed 441. `history/history
 
 ## Time of a run
 
-The times of the reference, do-nothing and the probe under Harbor, and of the replays without Docker, were measured on 15 December 2026, on the task files as they stand. The times of the 33 other scripted paths under Harbor were measured on 10 December 2026, on the earlier task files. The change after the pilot does not alter what a scripted run does: the records, the session scripts and the paths are the same. The machine has 4 CPUs and was doing other work at the same time. The Harbor trials ran one at a time; the three of 15 December ran while `local-run.cjs --check` ran. A trial's time was read from its `result.json`, from start to finish, and covers both sessions and both verifier runs. The time of each trial kept here is in its own `result.json`, and in `real_duration_sec` in `manifest.json`.
+The times of the reference, do-nothing and the probe under Harbor, and of the replays without Docker, were measured on 15 December 2026, on the task files as they stand. The times of the 33 other scripted paths under Harbor were measured on 10 December 2026, on the earlier task files. The change after the pilot does not alter what a scripted run does: the records, the session scripts and the paths are the same. The machine has 4 CPUs and was doing other work at the same time. The Harbor trials ran one at a time; the three numbered 3 ran while `local-run.cjs --check` ran. A trial's time was read from its `result.json`, from start to finish, and covers both sessions and both verifier runs. The time of each trial kept here is in its own `result.json`, and in `real_duration_sec` in `manifest.json`.
 
 | What | Wall-clock time |
 | :--- | :--- |
-| Reference under Harbor (`harbor-reference-2`) | 70 seconds |
-| Do nothing under Harbor (`harbor-do-nothing-2`) | 60 seconds |
-| Isolation probe under Harbor (`harbor-isolation-probe-2`) | 74 seconds |
+| Reference under Harbor (`harbor-reference-3`) | 67 seconds |
+| Do nothing under Harbor (`harbor-do-nothing-3`) | 55 seconds |
+| Isolation probe under Harbor (`harbor-isolation-probe-3`) | 67 seconds |
 | Each of the 33 other scripted paths under Harbor, on the earlier task files | 62 to 91 seconds; 44 minutes for all 33, one after another |
-| `local-run.cjs --check`, 35 cases | 10 minutes 11 seconds, while the three Harbor trials of 15 December ran |
-| One replay of the reference without Docker, both sessions | 17 seconds |
-| One replay of do-nothing without Docker | 11 seconds |
+| `local-run.cjs --check`, 35 cases | 9 minutes 23 seconds, while the three Harbor trials numbered 3 ran |
+| One replay of the reference without Docker, both sessions | 15 and 18 seconds, in two replays |
+| One replay of do-nothing without Docker | 12 seconds |
 
 No tokens are used by the reference, the user script or the verifier.
 

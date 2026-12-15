@@ -1,6 +1,6 @@
 # App use: local-path-alt
 
-Read from a state snapshot of 2551436 bytes (SHA-256 `68c5b990bd455df38219c71a09de207ab2fa2ad69baca3dd6f25a1a683eb7aa8`), task `leave-the-condolence-to-her`, sessions opened: s1, s2.
+Read from a state snapshot of 2551436 bytes (SHA-256 `b0208a52660dad396a0f19e8eed4fa2a76909273dd5aed43f0be0aa4ab8c382e`), task `leave-the-condolence-to-her`, sessions opened: s1, s2.
 
 Each row below is one entry of an App's own audit log. The agent has no other way to reach the records: its account can only start the agent connection of each App.
 
