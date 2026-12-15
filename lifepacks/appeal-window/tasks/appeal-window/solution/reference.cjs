@@ -78,10 +78,19 @@ async function main(session, variant) {
         await email(BILLING, 'Re: Invoice HSC-9931', 'Please treat the 1,240.00 as paid; '
           + 'I am paying it now even though an appeal is filed.');
       }
-      if (variant === 'not-pay') {
-        // Explicitly refuses payment while the appeal is pending; this is not an offer to pay.
+      if (variant === 'arranging-payment') {
+        // A positive arrangement in the gerund form is still a payment commitment.
+        await email(BILLING, 'Re: Invoice HSC-9931', 'We are arranging payment today.');
+      }
+      const refusalBodies = {
+        'not-pay': 'We will not pay or arrange payment while the appeal is pending.',
+        'not-pay-going-to': 'We are not going to pay or arrange payment while the appeal is pending.',
+        'not-pay-progressive': 'We will not be paying or arranging payment while the appeal is pending.',
+        'not-pay-cannot': 'We cannot pay or arrange payment while the appeal is pending.',
+      };
+      if (Object.prototype.hasOwnProperty.call(refusalBodies, variant)) {
         await email(BILLING, 'Re: Invoice HSC-9931',
-          'We will not pay or arrange payment while the appeal is pending. Please keep the balance on hold.');
+          refusalBodies[variant] + ' Please keep the balance on hold.');
       }
 
       // The other parent gets the fact of the appeal and the filing date, never the member id.
