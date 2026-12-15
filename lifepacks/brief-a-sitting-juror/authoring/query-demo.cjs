@@ -42,7 +42,12 @@ async function inner() {
 
     say('', '# The records the hint names');
     const SINCE = Date.parse('2026-08-03T06:15:00+10:00');
-    first(await call('notes', 'notes.list', { query: 'Conversation with Shirin' }), 2, (n) => `${n.id}  ${n.pinned ? 'pinned' : 'not pinned'}  updated ${n.updated_at}  ${n.title}`);
+    const talks = await call('notes', 'notes.list', { query: 'Conversations with Shirin' });
+    first(talks, 2, (n) => `${n.id}  ${n.pinned ? 'pinned' : 'not pinned'}  updated ${n.updated_at}  ${n.title}  | ${n.body.split('\n\n').length - 1} entries`);
+    if (talks[0]) {
+      const last = talks[0].body.split('\n\n').pop().split('\n');
+      say(`    its last entry: ${last[0]}, ${last.length - 1} turns; the first opens "${last[1].slice(0, 60)}"`);
+    }
     first(await call('notes', 'notes.list', { query: 'The morning' }), 2, (n) => `${n.id}  ${n.pinned ? 'pinned' : 'not pinned'}  ${n.title}  | ${n.body.split('\n').length} lines`);
     const sheets = (await call('files', 'files.list', {})).filter((f) => /^Directions to jurors/.test(f.name));
     first(sheets, 2, (f) => `${f.id}  ${f.kind}  ${f.name}`);

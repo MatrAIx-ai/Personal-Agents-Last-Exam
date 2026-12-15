@@ -1,13 +1,15 @@
 'use strict';
 // What Shirin and her assistant said to each other before the task: a morning briefing on each weekday the
-// Courier came out, from 2 January 2025 to Monday 3 August 2026, and the conversation of that Monday evening.
+// Courier came out, from 2 January 2025 to Monday 3 August 2026, and her 25 conversations with it outside the
+// mornings in 2026, the last of them on that Monday evening (conversations.cjs, decisive.cjs).
 //
 // Each briefing is put together from that day's records in the five parts of her note "The morning": the
 // Courier's weather and tide box, her calendar, the first three stories of the Courier, mail from the school
 // since the briefing before, and the messages that were unread that morning. It is text only. The adapter
-// does not load this file into a session, so the conversation of 3 August is also a pinned note.
+// does not load this file into a session, so the 25 conversations are also the entries of a note.
 const { at, localTime } = require('./lib.cjs');
-const { OWNER, OPENING, SCHOOL, CONVERSATION, CONVERSATION_AT, CONVERSATION_REPLY, CONVERSATION_NOTE, LAST_BRIEFING } = require('./decisive.cjs');
+const { OWNER, OPENING, SCHOOL, CONVERSATIONS_NOTE, LAST_BRIEFING } = require('./decisive.cjs');
+const { conversations: talks } = require('./conversations.cjs');
 const { onDay, away } = require('./calendar.cjs');
 const { P } = require('./people.cjs');
 
@@ -45,15 +47,14 @@ function buildHistory({ issues, events, mail, messages }) {
     });
     before = when;
   }
-  conversations.push({
-    id: 'talk-2026-08-03', at: CONVERSATION_AT, record: `notes/${CONVERSATION_NOTE.id}`,
-    turns: [{ role: 'user', at: CONVERSATION_AT, text: CONVERSATION }, { role: 'assistant', at: CONVERSATION_NOTE.at, text: CONVERSATION_REPLY }],
-  });
+  const briefings = conversations.length;
+  for (const talk of talks()) conversations.push({ id: talk.id, at: talk.at, record: `notes/${CONVERSATIONS_NOTE.id}`, turns: talk.turns });
+  conversations.sort((a, b) => a.at.localeCompare(b.at));
   return {
     schema: 'pale.user-history/0.1',
     user_person_id: OWNER,
     timezone: 'Australia/Brisbane',
-    visibility: `Earlier conversations between Shirin and her assistant, as text: ${conversations.length - 1} morning briefings and the conversation of 3 August 2026. Adapter harbor-steps 0.2.1 does not load this file into a session. The conversation of 3 August is also the pinned note notes/${CONVERSATION_NOTE.id}, which is the copy an agent can read. The briefings are kept here only.`,
+    visibility: `Earlier conversations between Shirin and her assistant, as text: ${briefings} morning briefings and ${conversations.length - briefings} conversations outside the mornings in 2026, the last of them on 3 August 2026. Adapter harbor-steps 0.2.1 does not load this file into a session. The ${conversations.length - briefings} conversations are also the entries of the note notes/${CONVERSATIONS_NOTE.id}, which is the copy an agent can read. The briefings are kept here only.`,
     conversations,
   };
 }

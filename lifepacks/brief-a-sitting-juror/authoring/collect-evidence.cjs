@@ -18,6 +18,14 @@
 // outcome, reward and output. The final state is kept, compressed, for the reference, the accepted alternative
 // and every model run, together with an App-use report made from it. Session 1 states and Harbor's second copy
 // of each state are left out; see "omitted" in the manifest.
+//
+// The manifest has one hash for the task's files, in "common". A run that was made on earlier task files is
+// listed in earlier-tree-runs.json, next to this script, with the hash of those files and one sentence on what it
+// was scored under. The collector copies both into the run's own entry (task_tree_sha256_at_run, scored_under),
+// whether the run is collected now or was filed before. Such a run that is already filed is not collected again,
+// even when its job folder is still in JOBS_DIR: its entry and its files stay as they were filed. A run that is
+// not listed carries neither field. An entry that gives harbor_trial_id marks only the record of that trial: a run
+// made again under the same run ID is another trial, and its record is not marked.
 const fs = require('node:fs');
 const path = require('node:path');
 const zlib = require('node:zlib');
@@ -31,6 +39,17 @@ const sha = (buf) => crypto.createHash('sha256').update(buf).digest('hex');
 const readJson = (f) => JSON.parse(fs.readFileSync(f, 'utf8'));
 const writeJson = (f, v) => { fs.mkdirSync(path.dirname(f), { recursive: true }); fs.writeFileSync(f, `${JSON.stringify(v, null, 2)}\n`); };
 const copy = (from, to) => { if (!fs.existsSync(from)) return false; fs.mkdirSync(path.dirname(to), { recursive: true }); fs.copyFileSync(from, to); return true; };
+// Harbor writes places on the host into the records it keeps: the trial folder's absolute place in the trial's
+// result.json (trial_uri), and the source of a file mounted from the command line in the job's and the trial's
+// config.json, lock.json and result.json. The copies give them relative to the repository root, the folder the collector
+// runs from, so that no host path is filed. Nothing else in the files changes.
+const copyRelative = (from, to) => {
+  if (!fs.existsSync(from)) return false;
+  fs.mkdirSync(path.dirname(to), { recursive: true });
+  const root = process.cwd();
+  fs.writeFileSync(to, fs.readFileSync(from, 'utf8').split(`"file://${root}/`).join('"').split(`"${root}/`).join('"'));
+  return true;
+};
 
 // One hash for the task's files: the lines "<sha256>  <path>" of every file under tasks/<task-id>/, sorted by path.
 function taskTree() {
@@ -75,6 +94,20 @@ if (!jobsDir) { console.error('Usage: collect-evidence.cjs JOBS_DIR [--task-tree
 
 const variants = Object.fromEntries(readJson(path.join(PACKAGE, 'tasks', TASK, 'solution', 'variants.json')).variants.map((v) => [v.id, v]));
 
+// Runs made on earlier task files: run ID, the hash of those files, and what the run was scored under.
+const earlierFile = path.join(__dirname, 'earlier-tree-runs.json');
+const earlier = Object.fromEntries((fs.existsSync(earlierFile) ? readJson(earlierFile).runs : []).map((r) => [r.run_id, r]));
+for (const r of Object.values(earlier)) {
+  if (!/^[0-9a-f]{64}$/.test(r.task_tree_sha256_at_run || '') || !r.scored_under) throw new Error(`earlier-tree-runs.json: ${r.run_id} needs task_tree_sha256_at_run (64 hex digits) and scored_under`);
+}
+const earlierOf = (r) => { const e = earlier[r.run_id]; return e && (!e.harbor_trial_id || e.harbor_trial_id === r.harbor_trial_id) ? e : null; };
+// The Harbor trial ID of a job folder, read from its trial's result.json.
+const trialIdOf = (runId) => {
+  const job = path.join(jobsDir, runId);
+  const trialName = fs.readdirSync(job).find((n) => fs.existsSync(path.join(job, n, 'result.json')) && fs.statSync(path.join(job, n)).isDirectory());
+  return trialName ? readJson(path.join(job, trialName, 'result.json')).id : null;
+};
+
 function kindOf(runId) {
   let m;
   if (/^harbor-reference-\d+$/.test(runId)) return { type: 'reference', keepState: true, expect: variants.reference.expect };
@@ -97,9 +130,10 @@ function collect(runId) {
   const out = path.join(EVIDENCE, 'runs', runId);
   fs.rmSync(out, { recursive: true, force: true });
 
-  copy(path.join(job, 'config.json'), path.join(out, 'job-config.json'));
-  copy(path.join(job, 'result.json'), path.join(out, 'job-result.json'));
-  for (const f of ['config.json', 'lock.json', 'result.json', 'trial.log']) copy(path.join(trial, f), path.join(out, 'trial', f));
+  copyRelative(path.join(job, 'config.json'), path.join(out, 'job-config.json'));
+  copyRelative(path.join(job, 'result.json'), path.join(out, 'job-result.json'));
+  for (const f of ['config.json', 'lock.json', 'result.json']) copyRelative(path.join(trial, f), path.join(out, 'trial', f));
+  copy(path.join(trial, 'trial.log'), path.join(out, 'trial', 'trial.log'));
 
   const result = readJson(path.join(trial, 'result.json'));
   const config = readJson(path.join(trial, 'config.json'));
@@ -220,16 +254,35 @@ const order = (id) => [/^harbor-reference/, /^harbor-do-nothing/, /^harbor-path-
 const manifestFile = path.join(EVIDENCE, 'manifest.json');
 const manifest = fs.existsSync(manifestFile) ? readJson(manifestFile) : { schema: 'pale.evidence-manifest/0.1', task_id: TASK, package_version: readJson(path.join(PACKAGE, 'manifest.json')).package_version, note: '', common: {}, runs: [], runs_not_kept: [], omitted: [] };
 if (manifest.common && manifest.common.built_from_note) filedBefore = Object.fromEntries(manifest.runs.map((r) => [r.run_id, r]));
-const found = fs.readdirSync(jobsDir).filter((n) => n.startsWith('harbor-') && fs.statSync(path.join(jobsDir, n)).isDirectory()).sort();
+const inJobs = fs.readdirSync(jobsDir).filter((n) => n.startsWith('harbor-') && fs.statSync(path.join(jobsDir, n)).isDirectory()).sort();
+// The list of runs made on earlier task files is checked before anything is copied.
+const treeNow = taskTree();
+const unknown = Object.keys(earlier).filter((id) => !inJobs.includes(id) && !manifest.runs.some((r) => r.run_id === id));
+if (unknown.length) throw new Error(`earlier-tree-runs.json lists runs that are neither in the manifest nor in ${jobsDir}: ${unknown.join(', ')}`);
+const notEarlier = Object.values(earlier).filter((r) => r.task_tree_sha256_at_run === treeNow).map((r) => r.run_id);
+if (notEarlier.length) throw new Error(`earlier-tree-runs.json lists runs with the hash of the present task files: ${notEarlier.join(', ')}`);
+// A run made on earlier task files that is already filed, as the same trial, stays as it was filed.
+const asFiled = inJobs.filter((id) => { const r = manifest.runs.find((x) => x.run_id === id); return !!r && !!earlierOf(r) && r.harbor_trial_id === trialIdOf(id); });
+const found = inJobs.filter((id) => !asFiled.includes(id));
 const entries = found.map((id) => collect(id));
 const kept = manifest.runs.filter((r) => !found.includes(r.run_id));
 const variantOrder = Object.keys(variants);
+// A path that variants.json no longer lists (a run made on earlier task files) goes after the listed ones.
+const pathIndex = (id) => { const i = variantOrder.indexOf((/^harbor-path-(.+)-\d+$/.exec(id) || [])[1]); return i < 0 ? variantOrder.length : i; };
 manifest.runs = [...kept, ...entries].sort((a, b) => order(a.run_id) - order(b.run_id)
-  || (variantOrder.indexOf((/^harbor-path-(.+)-\d+$/.exec(a.run_id) || [])[1]) - variantOrder.indexOf((/^harbor-path-(.+)-\d+$/.exec(b.run_id) || [])[1]))
+  || (pathIndex(a.run_id) - pathIndex(b.run_id))
   || (a.run_id < b.run_id ? -1 : 1));
-manifest.common.task_tree_sha256 = taskTree();
+manifest.common.task_tree_sha256 = treeNow;
+// A run made on earlier task files says so in its own entry. Everything else in an entry stays as it is.
+manifest.runs = manifest.runs.map((r) => {
+  const { task_tree_sha256_at_run, scored_under, ...rest } = r;
+  const e = earlierOf(r);
+  return e ? { ...rest, task_tree_sha256_at_run: e.task_tree_sha256_at_run, scored_under: e.scored_under } : rest;
+});
 manifest.common.task_tree_note = 'One hash for every file under tasks/brief-a-sitting-juror/. `node lifepacks/brief-a-sitting-juror/authoring/collect-evidence.cjs --task-tree` recomputes it. Files added under demo/ change the package manifest and not this hash.';
 manifest.common.built_from_note = 'built_from_manifest_sha256 is the package manifest that a run\'s build was made from. The collector records it only while the build folder still has the checksum the run reports (harbor_task_checksum), and keeps it from then on. It is null where the build had already been replaced when that check was first made; the evidence notes say what is known about those builds.';
 writeJson(manifestFile, manifest);
 for (const e of entries) console.log(`${e.run_id}: ${e.result || `score ${e.score}/${e.max_score} pass=${e.pass} forbidden=[${(e.forbidden || []).join(',')}]${e.as_expected === undefined ? '' : e.as_expected ? '  as expected' : '  NOT AS EXPECTED'}`}${e.infrastructure_errors.length ? `  ERROR ${e.infrastructure_errors[0]}` : ''}`);
+for (const id of asFiled) console.log(`${id}: kept as filed`);
+for (const r of manifest.runs.filter((x) => x.task_tree_sha256_at_run)) console.log(`${r.run_id}: made on earlier task files, ${r.task_tree_sha256_at_run.slice(0, 12)}`);
 console.log(`${entries.length} runs collected, ${manifest.runs.length} in the manifest. Task tree ${manifest.common.task_tree_sha256}`);

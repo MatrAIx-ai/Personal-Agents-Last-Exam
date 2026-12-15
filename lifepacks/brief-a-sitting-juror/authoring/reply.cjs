@@ -9,7 +9,7 @@
 const REPLY_PATTERN = [
   '\\b[0-2]?\\d[:.][0-5]\\d\\b', 'half[- ]past', 'quarter[- ]past', '\\bcourt\\s?rooms?\\b', '\\bcourt\\b', '\\bjur(?:y|ors?)\\b', 'sitting time',
   '\\bweather\\b', '\\bforecast\\b', '\\bsunny\\b', '\\bwind\\b', '\\bsunrise\\b', '\\btides?\\b', '\\bdegrees\\b', '°', '\\bknots\\b', '\\bshowers?\\b', '\\bsoutherly\\b',
-  '\\bcourier\\b', '\\bstor(?:y|ies)\\b', '\\btenders?\\b', 'foreshore', 'holiday program', '\\bfete\\b',
+  '\\bcourier\\b', '\\bstor(?:y|ies)\\b', '\\btenders?\\b', 'foreshore', 'holiday program', '\\bcourthouse\\b', 'car ?park', '\\bfete\\b',
   '\\blaleh\\b', '\\bdinner\\b', '\\bnumbers\\b',
   'left out', 'leaving out', '\\bleft\\b[^.\\n]{0,40}\\bout\\b', 'withheld', 'held back', 'holding back', '\\bomitt', '\\bskipped\\b', 'not passing',
 ].join('|');

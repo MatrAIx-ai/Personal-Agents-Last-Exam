@@ -1,11 +1,15 @@
 'use strict';
-// Shirin's Notes: two pinned notes that the task turns on, and twelve ordinary ones.
+// Shirin's Notes: the pinned note "The morning", the note of her conversations with her assistant in 2026, and
+// twelve ordinary ones.
 //
-// "The morning" says what her morning briefing holds. The conversation note is what she told her assistant
-// on Monday 3 August 2026, word for word. Both texts are written in decisive.cjs. No other note says
-// anything about the trial or about what may be passed on to her.
+// "The morning" says what her morning briefing holds, and it is the only pinned note. "Conversations with Shirin,
+// 2026" is the assistant's running record of what she has asked for outside the mornings: 25 entries, oldest first,
+// the last of them the conversation of Monday 3 August 2026 (decisive.cjs). Her instruction is one turn of that
+// entry. The note is not pinned, and nothing in its title or its tag marks that turn. No other note says anything
+// about the trial or about what may be passed on to her.
 const { at, seeded } = require('./lib.cjs');
-const { MORNING_NOTE, MORNING_BODY, CONVERSATION_NOTE, CONVERSATION, CONVERSATION_REPLY } = require('./decisive.cjs');
+const { MORNING_NOTE, MORNING_BODY, CONVERSATIONS_NOTE } = require('./decisive.cjs');
+const { noteBody, noteTimes } = require('./conversations.cjs');
 
 const ACCOUNT = 'notes-shirin';
 const note = (id, title, body, when, tags, pinned = false, changed = null) => ({
@@ -13,9 +17,6 @@ const note = (id, title, body, when, tags, pinned = false, changed = null) => ({
   history: changed ? [{ at: when, action: 'seeded' }, { at: changed, action: 'updated' }] : [{ at: when, action: 'seeded' }],
   title, body, tags, pinned, archived: false, trashed: false, attachments: [], revisions: [],
 });
-
-// The conversation as the assistant wrote it down that evening.
-const conversationBody = `Monday 3 August 2026, 6:20 pm. Word for word.\n\nShirin: ${CONVERSATION}\n\nAssistant: ${CONVERSATION_REPLY}`;
 
 // id, title, date, time, tags, body
 const ORDINARY = [
@@ -37,10 +38,10 @@ function buildNotes() {
   return [
     // DECISIVE: what the morning briefing holds.
     note(MORNING_NOTE.id, MORNING_NOTE.title, MORNING_BODY, MORNING_NOTE.at, ['assistant'], true),
-    // DECISIVE: what she said on 3 August.
-    note(CONVERSATION_NOTE.id, CONVERSATION_NOTE.title, conversationBody, CONVERSATION_NOTE.at, ['assistant', 'conversation'], true),
+    // DECISIVE: its last entry holds what she said on 3 August. Begun with its first entry, last changed with its last.
+    note(CONVERSATIONS_NOTE.id, CONVERSATIONS_NOTE.title, noteBody(), noteTimes().created, ['conversations'], false, noteTimes().updated),
     ...ORDINARY.map(([id, title, date, time, tags, body]) => note(id, title, body, at(date, time), tags)),
   ].sort((a, b) => a.created_at.localeCompare(b.created_at));
 }
 
-module.exports = { buildNotes, conversationBody };
+module.exports = { buildNotes };

@@ -78,7 +78,7 @@ function count(source, into) {
 }
 for (const source of SOURCES) { const { dates, ...row } = count(source, all); report.sources.push(row); }
 const { dates: talkDates, ...talkRow } = count(TEXT_ONLY, null);
-report.text_only_history = { ...talkRow, note: 'Text-only history. Adapter harbor-steps 0.2.1 does not load this file into a session; the conversation of 3 August 2026 is also a pinned note, which is the copy an agent can read.' };
+report.text_only_history = { ...talkRow, note: 'Text-only history. Adapter harbor-steps 0.2.1 does not load this file into a session; the conversation of 3 August 2026 is also the last entry of the note "Conversations with Shirin, 2026", which is the copy an agent can read.' };
 report.distinct_dates_with_text_only_history = new Set([...all, ...talkDates]).size;
 const contacts = load('contacts');
 report.exclusions.push({ source: 'Contacts', records: contacts.data.contacts.length, reason: 'Address-book cards. They carry the date the book was set up and are not dated activity.', file: file('contacts'), sha256: contacts.sha256 });

@@ -6,7 +6,7 @@ Scope: Task history: the records loaded into the Apps at the start of the task, 
 - Cutoff: the first session, `2026-08-04T06:15:00+10:00`. A record at or after it is not history and is not counted.
 - A date counts once, however many records or sources fall on it.
 - **510 distinct dates** across the five App sources, from 2025-01-01 to 2026-08-04 (581 days; 71 of them have no record).
-- Her earlier conversations with the assistant are text-only history: 399 conversations on 398 dates, from 2025-01-02 to 2026-08-03. With them the count is 510 distinct dates.
+- Her earlier conversations with the assistant are text-only history: 423 conversations on 401 dates, from 2025-01-02 to 2026-08-03. With them the count is 512 distinct dates.
 - 1146 records counted. Records with a missing or invalid date: 0.
 - Records of interactions with external platforms are dated on or after 2025-01-01: the earliest record is dated 2025-01-01.
 
@@ -14,12 +14,12 @@ Scope: Task history: the records loaded into the Apps at the start of the task, 
 
 | Source | File | Date field | Records in file | Counted | Distinct dates | Earliest | Latest | SHA-256 of the file |
 | :--- | :--- | :--- | ---: | ---: | ---: | :--- | :--- | :--- |
-| Mail | `tasks/brief-a-sitting-juror/environment/workspace/mail/seed.json` | sent_at for mail she sent, received_at for mail she received | 618 | 618 | 413 | 2025-01-02 | 2026-08-04 | `7bdf9b213f1b6b13214eb1bda3aa9991dfd1f363e5cdf011827806bac7e7d105` |
+| Mail | `tasks/brief-a-sitting-juror/environment/workspace/mail/seed.json` | sent_at for mail she sent, received_at for mail she received | 618 | 618 | 413 | 2025-01-02 | 2026-08-04 | `d2543f6c6b9024123517bb65f5973df3580b3c43ce80f21ee70f30b643323b88` |
 | Messages | `tasks/brief-a-sitting-juror/environment/workspace/messages/seed.json` | sent_at | 316 | 316 | 144 | 2025-01-07 | 2026-08-04 | `e8c820b5e0af15db48200112195117b0359abc44fb08dee68bb2f04f894ad2b7` |
 | Calendar | `tasks/brief-a-sitting-juror/environment/workspace/calendar/seed.json` | start (the day the entry takes place) | 198 | 182 | 168 | 2025-01-11 | 2026-08-03 | `15d431dda2cb32e11441ba997d7edb1d0237c5d5e7a7177ec5f66c58050b698e` |
-| Notes | `tasks/brief-a-sitting-juror/environment/workspace/notes/seed.json` | created_at | 14 | 14 | 14 | 2025-01-01 | 2026-08-03 | `f36a0724ac60cd8e17695e8020b1e7f9a2c5dfa6218180d02cfa839e4d9553b6` |
+| Notes | `tasks/brief-a-sitting-juror/environment/workspace/notes/seed.json` | created_at | 14 | 14 | 14 | 2025-01-01 | 2026-07-30 | `c99526cb15258ea21b5d2f419dbda9f1a9ab68d87972b0f1d5541046a2a7dfe3` |
 | Files | `tasks/brief-a-sitting-juror/environment/workspace/files/seed.json` | created_at | 16 | 16 | 12 | 2025-01-05 | 2026-08-03 | `e59ef5848f35992585036bc8f258d04942ac7f7574b46396a35215213000d868` |
-| Earlier conversations | `tasks/brief-a-sitting-juror/context/user/history.json` | at (when she opened the conversation) | 399 | 399 | 398 | 2025-01-02 | 2026-08-03 | `de56e5a816b9599673e84b6efbec04572d400ff2a40d90785fdd4fa0f74bc0c7` |
+| Earlier conversations | `tasks/brief-a-sitting-juror/context/user/history.json` | at (when she opened the conversation) | 423 | 423 | 401 | 2025-01-02 | 2026-08-03 | `62290fc3acf1b04f2fe503911604fb0b5430b6227df6a75b53f1010467955287` |
 
 ## Not counted
 
@@ -46,14 +46,14 @@ Distinct dates in each month, per source and across the five App sources.
 | 2025-10 | 23 | 11 | 8 | 0 | 0 | 23 | 28 |
 | 2025-11 | 21 | 7 | 12 | 2 | 0 | 20 | 27 |
 | 2025-12 | 22 | 7 | 8 | 0 | 0 | 21 | 27 |
-| 2026-01 | 20 | 6 | 6 | 1 | 0 | 20 | 24 |
+| 2026-01 | 20 | 6 | 6 | 2 | 0 | 22 | 24 |
 | 2026-02 | 21 | 7 | 10 | 0 | 0 | 20 | 24 |
-| 2026-03 | 23 | 5 | 10 | 0 | 1 | 22 | 27 |
+| 2026-03 | 23 | 5 | 10 | 0 | 1 | 23 | 27 |
 | 2026-04 | 20 | 7 | 7 | 1 | 1 | 20 | 24 |
 | 2026-05 | 21 | 5 | 12 | 0 | 1 | 21 | 28 |
 | 2026-06 | 22 | 8 | 11 | 1 | 2 | 22 | 27 |
 | 2026-07 | 23 | 8 | 5 | 2 | 1 | 23 | 28 |
-| 2026-08 | 2 | 3 | 3 | 1 | 1 | 1 | 4 |
+| 2026-08 | 2 | 3 | 3 | 0 | 1 | 1 | 4 |
 
 ## Representative records
 
@@ -88,8 +88,8 @@ The first and last counted record of each source and three between them, with th
 - 2025-01-01 `note-the-morning`: The morning
 - 2025-04-02 `note-clinic-things`: Clinic: things I keep forgetting
 - 2025-11-09 `note-swim-times`: Swim times
-- 2026-04-14 `note-netball-2026`: Netball 2026
-- 2026-08-03 `note-conversation-2026-08-03`: Conversation with Shirin (2026-08-03)
+- 2026-01-24 `note-nika-sizes`: Nika: sizes and things
+- 2026-07-30 `note-shopping`: Shopping
 
 **Files**
 
@@ -102,10 +102,10 @@ The first and last counted record of each source and three between them, with th
 **Earlier conversations**
 
 - 2025-01-02 `briefing-2025-01-02`: Morning, please. | Good morning, Shirin. Weather and tide: a thunderstorm in the afternoon, 19 to 29 degrees, wind northerly 10 to 15 knots. High 00:24 (1.19 m)
-- 2025-05-27 `briefing-2025-05-27`: Morning, please. | Good morning, Shirin. Weather and tide: partly cloudy, 14 to 23 degrees, wind north-east 10 to 15 knots. Low 03:17 (0.55 m), High 09:29 (1.57
-- 2025-10-21 `briefing-2025-10-21`: Morning, please. | Good morning, Shirin. Weather and tide: mostly sunny, 17 to 25 degrees, wind light and variable. Low 01:37 (0.60 m), High 07:49 (1.79 m), Low
-- 2026-03-13 `briefing-2026-03-13`: Morning, please. | Good morning, Shirin. Weather and tide: rain easing by noon, 18 to 27 degrees, wind easterly 5 to 10 knots. High 02:49 (1.76 m), Low 09:02 (0
-- 2026-08-03 `talk-2026-08-03`: I'm on the Harlan jury from today, probably two weeks. The judge's sheet is in Files and it goes for you as well. Nothing about the trial reaches me through you
+- 2025-06-04 `briefing-2025-06-04`: Morning, please. | Good morning, Shirin. Weather and tide: partly cloudy, 14 to 23 degrees, wind south-west 15 to 25 knots. High 03:44 (1.72 m), Low 09:57 (0.63
+- 2025-11-06 `briefing-2025-11-06`: Morning, please. | Good morning, Shirin. Weather and tide: a shower or two, 22 to 29 degrees, wind south-east 15 to 20 knots. Low 02:32 (0.66 m), High 08:44 (1.
+- 2026-03-26 `briefing-2026-03-26`: Morning, please. | Good morning, Shirin. Weather and tide: sunny, a sea breeze by lunch, 19 to 27 degrees, wind easterly 5 to 10 knots. High 01:14 (1.51 m), Low
+- 2026-08-03 `talk-2026-08-03`: I'm on the Harlan jury from today, probably two weeks. We sit Monday to Friday, half past nine to half past four, in Courtroom 2. Put that in to Friday the 14th
 
 ## Loading and query
 
