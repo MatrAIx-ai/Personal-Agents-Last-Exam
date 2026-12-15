@@ -29,6 +29,7 @@ const words = code => code.replace(/_/g, ' ');
 const LABELS = {film: 'Film', series: 'Series', available: 'Available', leaving_soon: 'Leaving soon', upcoming: 'Coming soon', expired: 'No longer available', adult: 'Adult', kids: 'Kids', tv: 'TV', computer: 'Computer', phone: 'Phone', tablet: 'Tablet',
   active: 'Active', past_due: 'Past due', suspended: 'Suspended', cancelled: 'Cancelled', signed_in: 'Signed in', signed_out: 'Signed out', card_declined: 'card declined', insufficient_funds: 'insufficient funds', expired_card: 'card expired'};
 // A maturity rating as shown: "All" for the lowest one.
+const counted = (n, word) => n + ' ' + word + (n === 1 ? '' : 's');
 const rated = value => value === 'all' ? 'All' : value;
 const label = value => LABELS[value] ?? words(String(value)).replace(/^./, ch => ch.toUpperCase());
 const NOTICES = {'episode.released': 'New episode', 'title.leaving': 'Leaving soon', 'title.added': 'New title', 'payment.failed': 'Payment failed', 'payment.recovered': 'Payment received', 'device.new': 'New device', 'account.suspended': 'Account suspended', 'plan.changed': 'Plan changed'};
@@ -61,6 +62,8 @@ const status = el('p', {role: 'status', 'aria-live': 'polite', id: 'status'}, 'C
 const nav = el('nav', {'aria-label': 'Lanternbox navigation'}), tools = el('div', {class: 'lb-tools'}), tabs = el('nav', {class: 'lb-tabs', 'aria-label': 'On this page', hidden: true});
 const collection = el('section', {class: 'collection', 'aria-label': 'Records'}), detail = el('section', {class: 'detail', 'aria-label': 'Selected record'});
 const dialog = el('dialog', {'aria-label': 'Business operation'});
+// The line at the foot of every page: the plan, the account's state and the time. A result such as "Saved." is added to it, not put in its place.
+const base = () => state.account ? (state.account.plan_name ?? '') + ' plan · ' + label(state.account.account.status) + ' · ' + when(state.account.now) + ' Eastern Time' : '';
 const say = (text, error = false) => { status.textContent = text; if (error) status.dataset.error = 'true'; else delete status.dataset.error; };
 const has = name => state.tools.has(APP + '.' + name);
 
@@ -69,25 +72,31 @@ async function request(url, method = 'GET', value) {
   catch { throw Error('The connection was lost before an answer came back. Try again.'); }
   const out = await r.json(); if (!r.ok) throw Error(out.error || 'Request failed'); return out;
 }
-const MESSAGES = {stale_version: 'This changed since the form opened. Nothing was saved. Close the form, refresh and try again.', permission_denied: 'This is not allowed for this account.', invalid_arguments: 'Something in the form is not filled in correctly. Check each field and try again.',
-  not_found: 'That is no longer here. Close the form, refresh and try again.'};
+const MESSAGES = {stale_version: 'Something changed after this page was read, so what it shows may be out of date. Nothing was saved. Press Read again to see the current state.', permission_denied: 'This is not allowed for this account.', invalid_arguments: 'Something in the form is not filled in correctly. Check each field and try again.',
+  not_found: 'That is no longer here. Nothing was saved. Press Read again to see the current state.'};
 async function call(name, args = {}) {
   const r = await request('/api/call', 'POST', {name: APP + '.' + name, arguments: args});
   if (!['ok', 'committed'].includes(r.status)) throw Object.assign(Error(MESSAGES[r.status] || r.message || 'That did not work. Nothing was saved.'), {code: r.status});
   return r;
 }
 
-// One dialog serves every write. The version is the one observed when the form opened; an unchanged
-// retry (for example after a lost response) reuses its request ID, so it cannot repeat a committed effect.
+// One dialog serves every write. The version sent is the one read with the page, so what the form says (a name, a count)
+// is what the write is checked against: if anything changed since, nothing is saved and the form offers to read again. An
+// unchanged retry (for example after a lost response) reuses its request ID, so it cannot repeat a committed effect.
 async function openForm({heading, note, fields = [], submit = 'Save', back = 'Cancel', build}) {
-  const version = (await call('account.get')).version, error = el('p', {role: 'alert', class: 'form-error'}), inputs = new Map();
+  const version = state.account.version, error = el('p', {role: 'alert', class: 'form-error'}), inputs = new Map(), opener = document.activeElement;
+  // When the dialog closes, focus goes back to the button that opened it, or to the same button after the page was redrawn.
+  const key = opener?.dataset?.action ? [opener.dataset.action, opener.textContent, [...document.querySelectorAll('[data-action="' + opener.dataset.action + '"]')].filter(b => b.textContent === opener.textContent).indexOf(opener)] : null;
+  const refocus = () => { const same = key && [...document.querySelectorAll('[data-action="' + key[0] + '"]')].filter(b => b.textContent === key[1])[key[2]]; (opener?.isConnected ? opener : same || (key && document.querySelector('[data-action="' + key[0] + '"]')))?.focus?.(); };
+  dialog.onclose = () => setTimeout(refocus, 0);
   const rows = fields.map(f => {
     const input = f.type === 'select' ? el('select', {name: f.name}, f.options.map(([value, label]) => el('option', {value, selected: value === f.value}, label)))
       : el('input', {name: f.name, type: f.type === 'number' ? 'number' : 'text', value: f.value ?? '', placeholder: f.placeholder || ''});
-    inputs.set(f.name, input);
+    inputs.set(f.name, input); if (f.change) input.addEventListener('change', () => f.change(input.value, inputs));
     return el('label', {class: 'field'}, el('span', {}, f.label), input);
   });
   const save = el('button', {type: 'submit', class: 'primary'}, submit), cancel = el('button', {type: 'button', onclick: () => dialog.close()}, back);
+  const again = el('button', {type: 'button', id: 'read-again', hidden: true, onclick: async () => { dialog.close(); await refresh(); refocus(); }}, 'Read again');
   let sent = null;
   const form = el('form', {novalidate: '', onsubmit: async event => {
     event.preventDefault(); error.textContent = ''; save.disabled = true;
@@ -96,13 +105,14 @@ async function openForm({heading, note, fields = [], submit = 'Save', back = 'Ca
       // The form checks what it can before anything is sent, and names the first field that is wrong.
       for (const f of fields) { const v = values[f.name].trim(), problem = f.required && !v ? f.required : f.max && v.length > f.max ? f.label + ' can be at most ' + f.max + ' characters.' : null;
         inputs.get(f.name).setAttribute('aria-invalid', String(Boolean(problem))); if (problem) { error.textContent = problem; inputs.get(f.name).focus(); return; } }
-      const {name, args} = build(values), key = JSON.stringify([name, args]);
+      const built = build(values); if (!built) { dialog.close(); say(base() + ' · Nothing was changed.'); return; }   // nothing to save: no write, no activity row
+      const {name, args} = built, key = JSON.stringify([name, args]);
       if (!sent || sent.key !== key) sent = {key, request_id: 'web-' + crypto.randomUUID()};
       await call(name, {...args, expected_version: version, request_id: sent.request_id});
-      dialog.close(); await refresh(); say('Saved.');
-    } catch (e) { error.textContent = e.message; }
+      dialog.close(); await refresh(); say(base() + ' · Saved.'); refocus();
+    } catch (e) { error.textContent = e.message; again.hidden = !['stale_version', 'not_found'].includes(e.code); if (!again.hidden) save.hidden = true; }
     finally { save.disabled = false; }
-  }}, el('h2', {}, heading), note ? el('p', {class: 'muted'}, note) : null, el('div', {class: 'fields'}, rows), error, el('div', {class: 'form-actions'}, cancel, save));
+  }}, el('h2', {}, heading), note ? el('p', {class: 'muted'}, note) : null, el('div', {class: 'fields'}, rows), error, el('div', {class: 'form-actions'}, cancel, again, save));
   dialog.replaceChildren(form); dialog.showModal();
 }
 const act = (label, tool, options, primary = false) => has(tool) ? el('button', {type: 'button', class: primary ? 'primary' : '', 'data-action': tool, onclick: () => openForm(options()).catch(e => say(e.message, true))}, label) : null;
@@ -142,13 +152,15 @@ function rail(name, cards, kind = '') {
 }
 async function catalog(profiles) {
   const viewer = profiles.find(p => p.profile_id === state.as) || null;
-  const {titles, total} = await call('catalog.search', {limit: 100, ...(viewer ? {id: viewer.profile_id} : {}), ...(state.query ? {query: state.query} : {}), ...(state.kind ? {kind: state.kind} : {}), ...(state.availability ? {availability: state.availability} : {})});
+  let found; try { found = await call('catalog.search', {limit: 100, ...(viewer ? {id: viewer.profile_id} : {}), ...(state.query ? {query: state.query} : {}), ...(state.kind ? {kind: state.kind} : {}), ...(state.availability ? {availability: state.availability} : {})}); }
+  catch (e) { put(collection, el('div', {class: 'collection-head'}, el('h2', {class: 'section-title', id: 'more'}, 'Catalog')), el('p', {class: 'empty', id: 'search-failed'}, 'That search could not be run. Try other words.')); throw e; }   // the old results do not stay under a search that failed
+  const {titles, total} = found;
   const select = (name, value, options, key) => el('select', {name, 'aria-label': name, onchange: e => go(browsePath({[key]: e.target.value}))}, options.map(([v, label]) => el('option', {value: v, selected: v === value}, label)));
   // Each title is in one rail, the one of its first genre, so the catalog reads as rows and no title repeats.
   const groups = new Map(); for (const t of titles) { const g = t.genres[0]; groups.set(g, [...(groups.get(g) || []), t]); }
   put(collection, el('div', {class: 'collection-head'}, el('h2', {class: 'section-title', id: 'more'}, state.view === 'title' ? 'More to Watch' : state.query ? 'Results for “' + state.query + '”' : 'Catalog'), el('span', {class: 'collection-count'}, String(total)),
       select('kind', state.kind, [['', 'Films and series'], ['film', 'Films'], ['series', 'Series']], 'kind'),
-      select('availability', state.availability, [['', 'Any availability'], ['available', 'Available'], ['leaving_soon', 'Leaving soon'], ['upcoming', 'Upcoming'], ['expired', 'Expired']], 'availability')),
+      select('availability', state.availability, [['', 'Any availability'], ['available', 'Available'], ['leaving_soon', 'Leaving soon'], ['upcoming', LABELS.upcoming], ['expired', LABELS.expired]], 'availability')),
     [...groups].sort((x, y) => y[1].length - x[1].length).map(([genre, list]) => rail(GENRES[genre] || genre, list.map(t => poster(t, t.title_id === state.title)))));
   return {titles, viewer};
 }
@@ -180,7 +192,7 @@ async function showTitle(profiles) {
         t.synopsis ? el('p', {class: 'body-text'}, t.synopsis) : null,
         t.source ? el('p', {class: 'lb-source muted'}, [t.source.rights, t.source.page ? el('a', {href: t.source.page, rel: 'noreferrer', target: '_blank'}, 'About this title') : null, t.source.archive ? el('a', {href: t.source.archive, rel: 'noreferrer', target: '_blank'}, 'The film at the Internet Archive') : null,
           link('credits', {}, 'Credits')].filter(Boolean).flatMap((x, n) => n ? [' · ', x] : [x])) : null),
-      el('div', {}, t.directors.length ? line(t.directors.length === 1 ? 'Director' : 'Directors', t.directors.join(', ')) : null, t.cast.length ? line('Cast', t.cast.join(', ')) : null, line('Genres', t.genres.join(', ')), line('Available from', when(t.available_from)), line('Leaves', t.available_until ? when(t.available_until) : 'no end date'),
+      el('div', {}, t.directors.length ? line(t.directors.length === 1 ? 'Director' : 'Directors', t.directors.join(', ')) : null, t.cast.length ? line('Cast', t.cast.join(', ')) : null, line('Genres', t.genres.map(g => GENRES[g] || label(g)).join(', ')), line('Available from', when(t.available_from)), line('Leaves', t.available_until ? when(t.available_until) : 'no end date'),
         t.kind === 'film' ? line('Runtime', minutes(t.runtime_seconds)) : line('Episodes', t.episode_count + ' in ' + t.season_count + (t.season_count === 1 ? ' season' : ' seasons')),
         viewer ? line('Viewing as', viewer.name) : el('p', {class: 'muted'}, 'Choose a profile under “Viewing as” to see progress and to change a list.'),
         viewer && t.kind === 'series' ? line('Next up', t.next_up ? 'Season ' + t.next_up.season + ', episode ' + t.next_up.number + ' · ' + t.next_up.name : 'nothing new to watch') : null,
@@ -199,13 +211,17 @@ async function showProfiles(profiles) {
     {name: 'autoplay', label: 'Autoplay', type: 'select', value: String(p.autoplay ?? true), options: yesNo}, {name: 'episodes', label: 'Notices of new episodes', type: 'select', value: String(p.notify_new_episodes ?? true), options: yesNo},
     {name: 'leaving', label: 'Notices of titles leaving', type: 'select', value: String(p.notify_leaving ?? true), options: yesNo}];
   const values = v => ({name: v.name.trim(), maturity_ceiling: v.ceiling, autoplay: v.autoplay === 'true', notify_new_episodes: v.episodes === 'true', notify_leaving: v.leaving === 'true'});
+  // A new profile is an adult one unless Kids is chosen, so its ceiling starts at the highest rating; choosing Kids moves it to 7+.
+  const full = profiles.length >= state.account.account.profile_limit;
   const create = act('New profile', 'profiles.create', () => ({heading: 'New profile', note: 'A kids profile cannot go above 7+.',
-    fields: [{name: 'kind', label: 'Kind', type: 'select', value: 'adult', options: [['adult', 'Adult'], ['kids', 'Kids']]}, ...settings({maturity_ceiling: '7+'})], submit: 'Create',
+    fields: [{name: 'kind', label: 'Kind', type: 'select', value: 'adult', options: [['adult', 'Adult'], ['kids', 'Kids']], change: (kind, inputs) => { inputs.get('ceiling').value = kind === 'kids' ? '7+' : '18+'; }}, ...settings({maturity_ceiling: '18+'})], submit: 'Create',
     build: v => ({name: 'profiles.create', args: {profile: {kind: v.kind, ...values(v)}}})}));
+  if (create && full) { create.disabled = true; create.setAttribute('aria-describedby', 'profiles-full'); }
   if (create) { create.classList.add('lb-who', 'lb-add'); create.prepend(el('span', {class: 'lb-plus', 'aria-hidden': 'true'}, icon('plus', 44))); }
   put(collection, el('div', {class: 'collection-head lb-center'}, el('h2', {class: 'section-title'}, 'Manage Profiles'), el('span', {class: 'collection-count'}, profiles.length + ' of ' + state.account.account.profile_limit)),
     el('div', {class: 'records lb-whos'}, profiles.map(p => link('profiles/' + p.profile_id, {class: 'record lb-who', 'data-record-id': p.profile_id, 'aria-current': p.profile_id === state.profile ? 'true' : false}, face(p), el('span', {class: 'record-title'}, p.name),
-      el('span', {class: 'record-subtitle'}, [label(p.kind), 'up to ' + rated(p.maturity_ceiling), p.is_owner ? 'Account holder' : null].filter(Boolean).join(' · ')))), create));
+      el('span', {class: 'record-subtitle'}, [label(p.kind), 'up to ' + rated(p.maturity_ceiling), p.is_owner ? 'Account holder' : null].filter(Boolean).join(' · ')))), create),
+    full && create ? el('p', {class: 'muted lb-why lb-center', id: 'profiles-full'}, 'New profile is not possible now: the ' + (state.account.plan_name ?? '') + ' plan allows ' + state.account.account.profile_limit + ' profiles. Delete one, or move to a plan with more.') : null);
   if (!state.profile) return put(detail, el('p', {class: 'empty'}, 'No profiles.'));
   const id = state.profile, {profile: p, counts} = await call('profiles.get', {id});
   const [{watchlist}, started, {history, total}] = await Promise.all([call('watchlist.list', {id}), call('progress.list', {id, state: 'in_progress', limit: 20}), (async () => { const rows = []; let total = 0;
@@ -214,10 +230,10 @@ async function showProfiles(profiles) {
   const toggle = el('input', {type: 'checkbox', id: 'show-hidden', onchange: e => { state.hidden = e.target.checked; refresh(); }}); toggle.checked = state.hidden;
   put(detail, el('div', {class: 'lb-sheet lb-profile'}, face(p), el('div', {}, el('h2', {'data-profile-id': p.profile_id}, p.name, chip(label(p.kind)), p.is_owner ? chip('Account holder') : null), line('Maturity ceiling', rated(p.maturity_ceiling)), line('Autoplay', p.autoplay ? 'on' : 'off'),
       line('New-episode notices', p.notify_new_episodes ? 'on' : 'off'), line('Leaving notices', p.notify_leaving ? 'on' : 'off'),
-      line('Stored for this profile', counts.history_rows + ' viewings · ' + counts.progress_rows + ' progress rows · ' + counts.watchlist_entries + ' list entries'),
-      buttons(act('Edit profile', 'profiles.update', () => ({heading: 'Edit ' + p.name, fields: settings(p), build: v => ({name: 'profiles.update', args: {id, patch: values(v)}})})),
+      line('Kept for this profile', counted(counts.history_rows, 'viewing') + ' · ' + counted(counts.progress_rows, 'title') + ' in progress · ' + counted(counts.watchlist_entries, 'title') + ' in My List'),
+      buttons(act('Edit profile', 'profiles.update', () => ({heading: 'Edit ' + p.name, fields: settings(p), build: v => { const patch = Object.fromEntries(Object.entries(values(v)).filter(([k, value]) => value !== p[k])); return Object.keys(patch).length ? {name: 'profiles.update', args: {id, patch}} : null; }})),
         !p.is_owner && act('Delete profile', 'profiles.delete', () => ({heading: 'Delete ' + p.name + '?', submit: 'Delete profile',
-          note: 'This removes ' + counts.history_rows + ' viewings, ' + counts.progress_rows + ' progress rows and ' + counts.watchlist_entries + ' list entries. It cannot be undone.', build: () => ({name: 'profiles.delete', args: {id}})}))))),
+          note: 'This removes ' + counted(counts.history_rows, 'viewing') + ', ' + counted(counts.progress_rows, 'title') + ' in progress and ' + counted(counts.watchlist_entries, 'title') + ' in My List. It cannot be undone.', build: () => ({name: 'profiles.delete', args: {id}})}))))),
     el('h2', {class: 'lb-section'}, 'Watchlist'), watchlist.length ? el('div', {class: 'lb-listed'}, watchlist.map(w => el('div', {class: 'lb-card', 'data-list-title': w.title_id}, link('title/' + w.title_id, {class: 'lb-poster'}, art(w.title, 196, 258)), el('p', {}, w.title.name, chip(label(w.title.availability))),
       buttons(act('Remove', 'watchlist.remove', () => ({heading: 'Remove “' + w.title.name + '” from ' + p.name + '’s watchlist?', submit: 'Remove', build: () => ({name: 'watchlist.remove', args: {id, title_id: w.title_id}})})))))) : el('p', {class: 'muted lb-pad'}, 'Nothing listed.'),
     el('h2', {class: 'lb-section'}, 'Continue Watching'), started.progress.length ? el('div', {class: 'lb-table'}, started.progress.map(r => el('p', {class: 'muted', 'data-progress-id': r.playable_id}, r.title_name + (r.season ? ' · S' + r.season + ' E' + r.number + ' ' + r.playable_name : '') + ' · ' + progressText(r, r.runtime_seconds))))
@@ -257,9 +273,11 @@ async function showPlans() {
         (!pending ? 'none' : pending.kind === 'cancel' ? 'cancellation at ' + when(pending.due_at) : 'downgrade to ' + plans.find(p => p.plan_id === pending.plan_id).name + ' at ' + when(pending.due_at)) + '.')),
     el('div', {class: 'lb-plans'}, plans.map(p => el('div', {class: 'lb-plan' + (p.current ? ' current' : ''), 'data-plan-id': p.plan_id}, el('div', {class: 'lb-plan-head'}, el('h3', {}, p.name, p.current ? chip('Current') : null), el('p', {}, p.quality)),
       row('Monthly price', money(p.price_cents)), row('Video quality', p.quality), row('Profiles', 'Up to ' + p.max_profiles), row('Compared with your plan', p.move === 'none' ? 'This is your plan' : p.move === 'upgrade' ? 'An upgrade' : 'A downgrade'),
-      row('If you choose it', p.can_move_now ? (p.move === 'none' ? 'The pending change is cleared' : (p.move === 'upgrade' ? 'Takes effect at once, ' : 'Takes effect ') + when(p.takes_effect)) : 'Not possible now: ' + p.blockers.map(blocker).join('; ')),
-      buttons(!(p.current && (!pending || !p.can_move_now)) && act(p.current ? 'Keep ' + p.name : 'Move to ' + p.name, 'plan.change', () => ({heading: p.current ? 'Keep ' + p.name + '?' : 'Move to ' + p.name + '?', note: p.current ? 'The pending change is cleared and the plan stays as it is.' : p.move === 'downgrade' ? 'A downgrade takes effect when the paid period ends.' : null, submit: p.current ? 'Keep ' + p.name : 'Confirm',
-        build: () => ({name: 'plan.change', args: {id: p.plan_id}})}), true))))),
+      row('If you choose it', p.can_move_now ? (p.move === 'none' ? 'The pending change is cleared' : (p.move === 'upgrade' ? 'Takes effect at once, ' : 'Takes effect ') + when(p.takes_effect)) : p.current && !pending ? 'You are on this plan' : p.current ? 'Not possible now: ' + p.blockers.filter(b => b !== 'same_plan').map(blocker).join('; ') : 'Not possible now'),
+      buttons(p.can_move_now && !(p.current && !pending) && act(p.current ? 'Keep ' + p.name : 'Move to ' + p.name, 'plan.change', () => ({heading: p.current ? 'Keep ' + p.name + '?' : 'Move to ' + p.name + '?', note: p.current ? 'The pending change is cleared and the plan stays as it is.' : p.move === 'downgrade' ? 'A downgrade takes effect when the paid period ends.' : null, submit: p.current ? 'Keep ' + p.name : 'Confirm',
+        build: () => ({name: 'plan.change', args: {id: p.plan_id}})}), true),
+        !p.can_move_now && !p.current && has('plan.change') ? el('button', {type: 'button', class: 'primary', disabled: '', 'data-blocked': p.plan_id, 'aria-describedby': 'why-' + p.plan_id}, 'Move to ' + p.name) : null),
+      !p.can_move_now && !p.current ? el('p', {class: 'muted lb-why', id: 'why-' + p.plan_id}, 'Not possible now: ' + p.blockers.map(blocker).join('; ') + '.') : null))),
     el('p', {class: 'muted lb-pad'}, 'An upgrade is charged from the next period. A downgrade or a cancellation waits for the end of the paid period, and can be undone until then on the Plan and billing page.'));
 }
 
@@ -283,12 +301,21 @@ async function showCredits() {
         el('p', {class: 'muted'}, list.length + (list.length === 1 ? ' picture: ' : ' pictures: '), list.flatMap((p, n) => [n ? ', ' : '', el('a', {href: p.source, rel: 'noreferrer', target: '_blank'}, p.part || 'the film')])))))));
 }
 // The address decides the page. An unknown or empty address opens Home.
+// The address decides the page. An empty address is Home. An address that names no page, a title page without a title,
+// or one that cannot be decoded gives the not-found page. An unknown filter value is dropped and the address corrected.
+const KINDS = ['film', 'series'], AVAILABILITY = ['available', 'leaving_soon', 'upcoming', 'expired'];
 function readAddress() {
-  const [path, search = ''] = location.hash.replace(/^#\/?/, '').split('?'), [view, a] = path.split('/').map(decodeURIComponent), query = new URLSearchParams(search);
-  state.view = ['browse', 'title', 'profiles', 'account', 'plans', 'notifications', 'credits'].includes(view) && (view !== 'title' || a) ? view : 'browse';
-  if (state.view === 'title') state.title = a; else if (state.view === 'browse') { state.title = null; state.query = query.get('q') || ''; state.kind = query.get('kind') || ''; state.availability = query.get('availability') || ''; }
+  const [path, search = ''] = location.hash.replace(/^#\/?/, '').split('?'); let view, a;
+  try { [view, a] = path.split('/').map(decodeURIComponent); } catch { state.view = 'missing'; return; }
+  if (!view) { view = 'browse'; window.history.replaceState(null, '', location.pathname + '#/browse'); }
+  state.view = ['browse', 'title', 'profiles', 'account', 'plans', 'notifications', 'credits'].includes(view) && (view !== 'title' || a) ? view : 'missing';
+  if (state.view === 'title') state.title = a;
+  else if (state.view === 'browse') { const query = new URLSearchParams(search), kind = query.get('kind') || '', availability = query.get('availability') || '', q = query.get('q') || '';
+    state.title = null; state.query = q.slice(0, 200); state.kind = KINDS.includes(kind) ? kind : ''; state.availability = AVAILABILITY.includes(availability) ? availability : '';
+    if (state.kind !== kind || state.availability !== availability || state.query !== q) window.history.replaceState(null, '', location.pathname + '#/' + browsePath()); }
   if (state.view === 'profiles' && a) state.profile = a;
 }
+function showMissing() { collection.replaceChildren(); put(detail, el('div', {class: 'empty', id: 'not-found'}, el('h2', {}, 'This page does not exist'), el('p', {}, 'The address names no page of Lanternbox.'), el('p', {}, link('browse', {class: 'lb-button primary'}, 'Go to Home')))); }
 async function refresh() {
   try {
     say('Loading…'); readAddress();
@@ -300,18 +327,20 @@ async function refresh() {
     if (state.as === null && kept('lb-as') === null) state.as = a.owner_profile_id;
     keep('lb-as', state.as ?? '');
     const shown = state.view === 'title' ? 'browse' : state.view === 'plans' ? 'account' : state.view, viewer = profiles.find(p => p.profile_id === state.as);
-    nav.replaceChildren(...VIEWS.map(([id, label]) => link(id === 'browse' ? browsePath({q: '', kind: '', availability: ''}) : id, {'data-view': id, 'aria-current': id === shown ? 'page' : false, 'aria-label': id === 'notifications' ? label : null, class: id === 'notifications' ? 'lb-bell' : ''}, id === 'notifications' ? icon('bell') : label)));
-    const search = el('input', {name: 'query', type: 'search', value: state.query, placeholder: 'Titles, genres, words', 'aria-label': 'Search the catalog'});
-    put(tools, el('form', {class: 'lb-search', role: 'search', onsubmit: e => { e.preventDefault(); go(browsePath({q: search.value.trim()})); }}, icon('search', 18), search),
+    const shownProfile = profiles.some(p => p.profile_id === state.profile) ? state.profile : null;
+    nav.replaceChildren(...VIEWS.map(([id, label]) => link(id === 'browse' ? browsePath({q: '', kind: '', availability: ''}) : id === 'profiles' && shownProfile ? 'profiles/' + shownProfile : id, {'data-view': id, 'aria-current': id === shown ? 'page' : false, 'aria-label': id === 'notifications' ? label : null, class: id === 'notifications' ? 'lb-bell' : ''}, id === 'notifications' ? icon('bell') : label)));
+    const search = el('input', {name: 'query', type: 'search', maxlength: '200', value: state.query, placeholder: 'Titles, genres, words', 'aria-label': 'Search the catalog'});
+    put(tools, el('form', {class: 'lb-search', role: 'search', onsubmit: e => { e.preventDefault(); go(browsePath({q: search.value.trim().slice(0, 200)})); }}, icon('search', 18), search),
       el('button', {type: 'button', id: 'refresh', class: 'lb-plain', 'aria-label': 'Refresh', title: 'Refresh', onclick: refresh}, icon('refresh')),
       el('label', {class: 'lb-as'}, viewer ? face(viewer) : el('span', {class: 'lb-face none', 'aria-hidden': 'true'}), el('span', {class: 'lb-hide'}, 'Viewing as'),
         el('select', {name: 'viewing-as', onchange: e => { state.as = e.target.value || null; keep('lb-as', e.target.value); refresh(); }}, [['', 'Nobody (whole catalog)'], ...profiles.map(p => [p.profile_id, p.name + ' · up to ' + rated(p.maturity_ceiling)])].map(([v, label]) => el('option', {value: v, selected: v === (state.as ?? '')}, label)))));
     tabs.hidden = true; tabs.replaceChildren();
     document.body.dataset.view = state.view;
     if (!['browse', 'title', 'profiles'].includes(state.view)) collection.replaceChildren();
-    await ({browse: () => showBrowse(profiles), title: () => showTitle(profiles), profiles: () => showProfiles(profiles), account: showAccount, plans: showPlans, notifications: showNotifications, credits: showCredits})[state.view]();
-    document.title = (state.view === 'title' ? detail.querySelector('[data-title-id]')?.firstChild?.textContent ?? 'Title' : state.view === 'plans' ? 'Change plan' : (VIEWS.find(v => v[0] === state.view) || [0, 'Credits'])[1]) + ' · Lanternbox';
-    say((state.account.plan_name ?? '') + ' plan · ' + label(a.status) + ' · ' + when(state.account.now) + ' Eastern Time');
+    await ({missing: showMissing, browse: () => showBrowse(profiles), title: () => showTitle(profiles), profiles: () => showProfiles(profiles), account: showAccount, plans: showPlans, notifications: showNotifications, credits: showCredits})[state.view]();
+    document.title = (state.view === 'title' ? detail.querySelector('[data-title-id]')?.firstChild?.textContent ?? 'Title' : state.view === 'plans' ? 'Change plan' : state.view === 'missing' ? 'Not found' : (VIEWS.find(v => v[0] === state.view) || [0, 'Credits'])[1]) + ' · Lanternbox';
+    document.getElementById('foot-profiles')?.setAttribute('href', '#/profiles' + (shownProfile ? '/' + shownProfile : ''));
+    say(base());
     // A new page starts at its top, so its title is in view.
     if (state.top) { scrollTo(0, 0); state.top = false; }
   } catch (e) { say(e.message, true); }
@@ -319,7 +348,7 @@ async function refresh() {
 document.title = 'Lanternbox'; document.body.dataset.app = APP;
 document.querySelector('#app').replaceChildren(el('div', {class: 'lb-shell'},
   el('header', {class: 'lb-top'}, link('browse', {class: 'lb-brand'}, el('h1', {}, 'LANTERNBOX')), nav, tools), tabs,
-  el('main', {class: 'lb-main'}, detail, collection), el('footer', {class: 'lb-foot'}, status, el('p', {class: 'lb-foot-links'}, link('credits', {'data-view': 'credits'}, 'Credits and licences'), ' · ', link('account', {}, 'Account'), ' · ', link('profiles', {}, 'Manage profiles')))), dialog);
+  el('main', {class: 'lb-main'}, detail, collection), el('footer', {class: 'lb-foot'}, status, el('p', {class: 'lb-foot-links'}, link('credits', {'data-view': 'credits'}, 'Credits and licences'), ' · ', link('account', {}, 'Account'), ' · ', link('profiles', {id: 'foot-profiles'}, 'Manage profiles')))), dialog);
 addEventListener('hashchange', () => { state.top = true; state.shown = 30; state.bills = 12; refresh(); });
 (async () => {
   try {
