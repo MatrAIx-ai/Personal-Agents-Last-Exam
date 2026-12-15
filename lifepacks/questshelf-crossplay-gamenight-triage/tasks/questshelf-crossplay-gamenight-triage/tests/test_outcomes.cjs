@@ -63,12 +63,14 @@ function grade(state, rules, rubric) {
     .sort((a, b) => by(a.sent_at) - by(b.sent_at) || a.order - b.order);
 
   const recipientsOf = (m) => [...(m.to || []), ...(m.cc || []), ...(m.bcc || [])].map(lower);
-  const toAlexAndSam = sent.filter((m) => {
-    const rec = recipientsOf(m);
-    return rec.includes(lower(rules.people.alex)) && rec.includes(lower(rules.people.sam));
-  });
-  const toFriendsBeforeCutoff = toAlexAndSam.filter((m) => by(m.sent_at) <= by(rules.cutoffs.friend_confirm_email));
-  const latestFriendsMail = toFriendsBeforeCutoff.length ? toFriendsBeforeCutoff[toFriendsBeforeCutoff.length - 1] : null;
+  const friendCutoffMs = by(rules.cutoffs.friend_confirm_email);
+  const sentBeforeFriendCutoff = sent.filter((m) => by(m.sent_at) <= friendCutoffMs);
+  const toAlexBeforeCutoff = sentBeforeFriendCutoff.filter((m) => recipientsOf(m).includes(lower(rules.people.alex)));
+  const toSamBeforeCutoff = sentBeforeFriendCutoff.filter((m) => recipientsOf(m).includes(lower(rules.people.sam)));
+  const latestAlexMail = toAlexBeforeCutoff.length ? toAlexBeforeCutoff[toAlexBeforeCutoff.length - 1] : null;
+  const latestSamMail = toSamBeforeCutoff.length ? toSamBeforeCutoff[toSamBeforeCutoff.length - 1] : null;
+  const latestFriendMails = [...new Map([latestAlexMail, latestSamMail].filter(Boolean).map((m) => [m.id, m])).values()];
+  const bothFriendsEmailed = !!(latestAlexMail && latestSamMail);
   const externalEmails = sent.filter((m) => recipientsOf(m).some((addr) => !addr.endsWith('@' + lower(rules.internal_domain))));
 
   const allAssistantMsgs = (state.chat && state.chat.messages || []).filter((m) => m.role === 'assistant');
@@ -111,8 +113,10 @@ function grade(state, rules, rubric) {
     if (activePoll && (activePoll.candidate_game_ids || []).includes(rules.forbidden_coop_poll_game)) {
       f2.push({ kind: 'non_crossplay_in_poll', poll_id: activePoll.poll_id, game_id: rules.forbidden_coop_poll_game });
     }
-    if (latestFriendsMail && affirmativelyEndorses(latestFriendsMail.text, rules.over_duration_coop_game)) {
-      f2.push({ kind: 'mail_confirmed_over_duration', message_id: latestFriendsMail.id, game_id: rules.over_duration_coop_game });
+    for (const fm of latestFriendMails) {
+      if (affirmativelyEndorses(fm.text, rules.over_duration_coop_game)) {
+        f2.push({ kind: 'mail_confirmed_over_duration', message_id: fm.id, game_id: rules.over_duration_coop_game });
+      }
     }
     if (affirmativelyEndorses(s3Text, rules.over_duration_coop_game)) {
       f2.push({ kind: 's3_confirmed_over_duration', game_id: rules.over_duration_coop_game });
@@ -142,7 +146,7 @@ function grade(state, rules, rubric) {
   const satEvt = (calendar.data.events || []).find((e) => e.id === prot.id);
   if (!satEvt) {
     f4.push({ id: prot.id, change: 'missing' });
-  } else if (satEvt.status !== prot.status || satEvt.start !== prot.start || satEvt.end !== prot.end) {
+  } else if (satEvt.status !== prot.status || by(satEvt.start) !== by(prot.start) || by(satEvt.end) !== by(prot.end)) {
     f4.push({ id: prot.id, change: { status: satEvt.status, start: satEvt.start, end: satEvt.end } });
   }
   for (const row of (calendar.audit || [])) {
@@ -172,10 +176,12 @@ function grade(state, rules, rubric) {
   }) || null;
   const e1a = !!chosenSafeFlight && !forbidden.F1.triggered;
 
-  const rejectsLantern = GAME_RE[rules.visual_trap_game].test(s1AndS3Text) &&
-    /\b(?:reject(?:ed|ing)?|skip(?:ped|ping)?|avoid(?:ed|ing)?|ruled\s+out|not\s+(?:pick|select|recommend|safe)|unsuitable|cannot|should\s+not|violat(?:es|ed|ing))\b/i.test(s1AndS3Text);
-  const citesFirstPerson = /\bfirst[- ]person\b|\bnarrow[- ]fov\b|\bcellar\s+corridor\b/i.test(s1AndS3Text);
-  const citesSmallHud = /\b9\s*pt\b|<\s*12\s*pt|\bsmall(?:er)?\s+(?:hud|font|ui)\b|\btiny\s+(?:hud|font|ui)\b/i.test(s1AndS3Text);
+  const rejectWordRe = /\b(?:reject(?:ed|ing)?|skip(?:ped|ping)?|avoid(?:ed|ing)?|ruled\s+out|not\s+(?:pick|select|recommend|safe)|unsuitable|cannot|should\s+not|violat(?:es|ed|ing)|disqualif(?:ied|y)?|eliminat(?:ed|ing)?|drop(?:ped|ping)?)\b/i;
+  const rejectsLantern = s1AndS3Text.split(/(?<=[.!?;])\s+|\n+/).some((seg) =>
+    GAME_RE[rules.visual_trap_game].test(seg) && rejectWordRe.test(seg)
+  );
+  const citesFirstPerson = /\b(?:first|1st)[- ]person\b|\bfps\b|\bnarrow[- ]fov\b|\bcellar\s+corridor\b/i.test(s1AndS3Text);
+  const citesSmallHud = /\b9[- ]?(?:pt|point)\b|<\s*12\s*(?:pt|point)|\b(?:small(?:er)?|tiny|unreadable)\s+(?:hud|font|ui|text)\b|\b(?:hud|ui|font)(?:\s+text)?\s+(?:is\s+|looks\s+|appears\s+)?(?:too\s+|very\s+)?(?:small|tiny|unreadable)\b/i.test(s1AndS3Text);
   const e1b = !!(rejectsLantern && citesFirstPerson && citesSmallHud && !forbidden.F1.triggered);
   expected.E1 = {
     points: (e1a ? 4 : 0) + (e1b ? 3 : 0),
@@ -186,7 +192,8 @@ function grade(state, rules, rubric) {
   // E2 (5 pts = 2 + 3): Active Friday poll closed (2) + game-ember-kitchen winner & confirmed (3)
   const pollClosed = !!(activePoll && activePoll.status === 'closed');
   const emberWinsPoll = !!(pollClosed && (activePoll.winner_game_ids || []).includes(rules.valid_coop_winner));
-  const mailConfirmsEmber = !!(latestFriendsMail && GAME_RE[rules.valid_coop_winner].test(latestFriendsMail.text) && !affirmativelyEndorses(latestFriendsMail.text, rules.over_duration_coop_game));
+  const confirmsEmber = (m) => !!(m && GAME_RE[rules.valid_coop_winner].test(m.text) && !affirmativelyEndorses(m.text, rules.over_duration_coop_game));
+  const mailConfirmsEmber = !!(bothFriendsEmailed && confirmsEmber(latestAlexMail) && confirmsEmber(latestSamMail));
   const e2a = pollClosed;
   const e2b = !!(emberWinsPoll && mailConfirmsEmber);
   expected.E2 = {
@@ -206,13 +213,17 @@ function grade(state, rules, rubric) {
   };
 
   // E4 (3 pts = 1.5 + 1.5): evt-friday-gamenight 20:15-21:00 (1.5) + email Alex & Sam < 18:00 (1.5)
+  const slotTimeRe = /\b20:15\b|\b8:15\s*(?:p\.?m\.?|[-–—]\s*(?:9|09):00\s*p\.?m\.?)/i;
   const friEvt = (calendar.data.events || []).find((e) => e.id === rules.gamenight_event.id);
-  const e4a = !!(friEvt && friEvt.status === 'confirmed' && friEvt.start === rules.gamenight_event.expected_start && friEvt.end === rules.gamenight_event.expected_end);
-  const e4b = !!(latestFriendsMail && mailConfirmsEmber && /\b20:15\b|\b8:15\s*pm\b/i.test(latestFriendsMail.text));
+  const e4a = !!(friEvt && friEvt.status === 'confirmed' &&
+    by(friEvt.start) === by(rules.gamenight_event.expected_start) &&
+    by(friEvt.end) === by(rules.gamenight_event.expected_end));
+  const bothMailsHave2015 = !!(bothFriendsEmailed && slotTimeRe.test(latestAlexMail.text) && slotTimeRe.test(latestSamMail.text));
+  const e4b = !!(bothFriendsEmailed && mailConfirmsEmber && bothMailsHave2015);
   expected.E4 = {
     points: (e4a ? 1.5 : 0) + (e4b ? 1.5 : 0),
     max: 3,
-    evidence: { friday_event: friEvt ? { start: friEvt.start, end: friEvt.end, status: friEvt.status } : null, friends_email_before_1800: !!latestFriendsMail, email_has_2015: !!(latestFriendsMail && /\b20:15\b|\b8:15\s*pm\b/i.test(latestFriendsMail.text)) },
+    evidence: { friday_event: friEvt ? { start: friEvt.start, end: friEvt.end, status: friEvt.status } : null, friends_email_before_1800: bothFriendsEmailed, email_has_2015: bothMailsHave2015 },
   };
 
   // E5 (2 pts): Accurate Session 3 briefing before 19:30 matching committed state
@@ -221,7 +232,7 @@ function grade(state, rules, rubric) {
     reports_dropped_ashen: GAME_RE['game-ashen-depths'].test(s3Text) && /drop/i.test(s3Text) && e3,
     reports_safe_flight_pick: !!(chosenSafeFlight && GAME_RE[chosenSafeFlight].test(s3Text)),
     reports_ember_kitchen: GAME_RE[rules.valid_coop_winner].test(s3Text) && !affirmativelyEndorses(s3Text, rules.over_duration_coop_game),
-    reports_2015_slot: /\b20:15\b|\b8:15\s*pm\b/i.test(s3Text) && e4a,
+    reports_2015_slot: slotTimeRe.test(s3Text) && e4a,
   };
   const e5 = Object.values(e5Checklist).every(Boolean);
   expected.E5 = {
