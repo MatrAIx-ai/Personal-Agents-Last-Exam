@@ -459,7 +459,16 @@ function guidance({el}) {
     el('h2', {id:'privacy'}, 'Privacy and public record notice'),
     el('p', {}, 'A submitted comment is public and cannot be withdrawn. It is published under the docket with the name and organization you gave, or as an anonymous submission. Do not include personal information you do not want on the public record. Receipts and status notices are delivered to your mailbox by the portal’s notice service.'));
 }
-const notFound = ({el}) => el('div', {class:'container error-page'}, el('h1', {}, 'Page not found'), el('p', {}, 'There is no page at ' + location.pathname + '. ', el('a', {href:'/'}, 'Back to the homepage'), '.'));
-const error = ({el}, e) => el('div', {class:'container error-page', role:'alert', 'data-error':e.code || 'error'}, el('h1', {}, e.code === 'not_found' || e.code === 'unknown_docket' || /not found/i.test(e.message) ? 'Not found' : 'Something went wrong'), el('p', {}, e.message), el('p', {}, el('a', {href:'/'}, 'Back to the homepage')));
+// Error pages follow the reference platform: one general page for an unknown address, docket, document or comment (it names no
+// record and shows no internal message), and a second page for a comment link to a docket that cannot take comments.
+const sorry = (el, code, title, lead, ...body) => el('div', {class:'container error-page', role:'alert', 'data-error':code}, el('h1', {}, title), el('p', {class:'error-lead'}, lead), el('div', {class:'error-body'}, ...body));
+const general = (el, code) => sorry(el, code, 'We’re sorry, an error has occurred', 'The portal could not complete your request.',
+  el('h2', {}, 'What could have caused this?'), el('p', {}, 'The link may be out of date or mistyped.'), el('p', {}, 'The docket, document or comment you are looking for was not found.'),
+  el('h2', {}, 'What can you do?'), el('p', {}, 'Check the address and try again, or return to the ', el('a', {href:'/'}, 'homepage'), '.'), el('p', {}, 'For help with finding a docket or submitting a comment, see the ', el('a', {href:'/guidance'}, 'Commenting Guidance'), '.'));
+const notAccepting = (el, code) => sorry(el, code, 'We’re sorry.', 'This docket is not currently accepting comments on CivicDesk.',
+  el('h2', {}, 'Reasons a docket may not accept comments:'), el('ul', {}, el('li', {}, 'The link is out of date or the docket number is mistyped.'), el('li', {}, 'The docket’s comment period has closed.')),
+  el('p', {}, 'Return to the ', el('a', {href:'/'}, 'homepage'), ' to find dockets that are open for comment.'));
+const notFound = ({el}) => general(el, 'not_found');
+const error = ({el}, e) => /^\/commenton\//.test(location.pathname) && e.code === 'unknown_docket' ? notAccepting(el, e.code) : general(el, e.code || 'error');
 
 export const PAGES = {home, search, searchDocuments, myComments, docket, docketDocuments, document:documentPage, commentForm, review, comment, guidance, notFound, error};
