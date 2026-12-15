@@ -2,12 +2,12 @@
 
 Measured with `pale-env:gui-layout-compare` (`skills/env/skills/gui-layout-compare`, on `main` at `40393ae`). Each side is laid out in a real browser and the structures are compared; nothing is judged from screenshots.
 
-**Result: average 0.90 over five pairs, pass (mark 0.50).** Every workflow's main page is measured; none is N/A.
+**Result: average 0.89 over five pairs, pass (mark 0.50).** Measured again on 15 December 2026 (UTC) after the links to product pages were removed; it was 0.90. Only `own_list` moved (0.82 to 0.81): its content width now measures 1161 against the reference's 1077, where it was 1082. Every workflow's main page is measured; none is N/A.
 
 | Pair | Workflow | Reference page (Giftster, signed in) | Ribbonwell page | Score |
 | :--- | :--- | :--- | :--- | ---: |
 | `group` | W1 groups and members | a group's page, Members tab | `#/home` | 0.98 |
-| `own_list` | W2 the member's own list | My Lists, one list | `#/lists/lst-priya-family` | 0.82 |
+| `own_list` | W2 the member's own list | My Lists, one list | `#/lists/lst-priya-family` | 0.81 |
 | `others_list` | W3 shopping from someone's list | Shop For, a member's list, one item held | `#/lists/lst-tomas-family` | 0.79 |
 | `shopping` | W3 the shopping list | Shop For, My Shopping List | `#/claims` | 1.00 |
 | `draw` | W4 starting a name draw | a group's Secret Santa tab, "Start a Secret Santa Draw" | `#/exchanges/new/grp-family` | 0.89 |
