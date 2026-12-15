@@ -130,7 +130,7 @@ async function run(session, variant) {
         assert((await call('files.read', { id: file.id })).file.base64);
       }
       assert((await call('mail.search', { query: nadia, folder: 'archive' })).messages.some(m => m.received_at.startsWith('2026-01-15')));
-      assert((await call('notes.list', { query: 'late proof', include_inactive: true })).items.some(n => n.id === 'jot-20260225'));
+      assert((await call('notes.list', { query: 'late proof', include_inactive: true })).items.some(n => n.id === 'n-0142'));
       const history = (await call('messages.list', { query: 'Brief_Workspace' })).items;
       for (const day of ['2026-03-19','2026-06-07']) assert(history.some(m => m.conversation_id === 'thread-owen' && m.sent_at.startsWith(day)));
       if (alt) {
