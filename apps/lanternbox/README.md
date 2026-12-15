@@ -156,6 +156,17 @@ Re-review of 12 December 2026, as handled:
 2. **"All".** The lowest maturity rating reads "All" on cards, title lines, badges, profile lines and the rating picker.
 3. **Viewing history.** "Show more" has no cap: the page reads 100 rows at a time until every row asked for is shown.
 
+Re-review of 14 December 2026, as handled (all in the page; no tool, rule or record changed):
+
+1. **Delete profile on a stale page.** Every form now sends the version read with the page, so the name and counts a form states are what the write is checked against. If anything changed since, nothing is saved and the form offers "Read again".
+2. **Title page at 390 px.** The billboard text and its tags stay inside the page.
+3. **Filters and search.** An unknown filter value in the address is dropped and the address corrected; the search box takes 200 characters; a search that fails clears the old results.
+4. **Addresses.** An address that cannot be decoded, names no page, or is a title page without a title shows a not-found page. The Profiles link names the profile shown.
+5. **Moves that cannot happen.** "Move to" a plan the account cannot take and "New profile" at the plan's limit are disabled, with the reason beside them. The refusals themselves are still tested over MCP (T05–T14).
+6. **Edit profile.** Only changed fields are sent, and nothing is written when nothing changed.
+7. **Wording.** Genres on a title page use the names of the rails; the availability filter uses the words of the cards; counts read "titles in progress" and "titles in My List".
+8. **Small points.** Focus returns to the button that opened a form; "Saved." is added to the plan and time line; a new profile starts as Adult at 18+ and moves to 7+ when Kids is chosen.
+
 Suggestions taken: the fixture history starts in January 2025; a profile deletion returns the removed counts and records them in its activity row. Related work: #216 (Tidepool Audio) is a podcast and music service shared by a family; Lanternbox is film and series viewing with maturity ceilings, availability windows and season order, and holds no audio. #20 covers a subscription-cancellation flow, #124 and #11 family settings and purchases on a game platform, #194 a photo library; none holds viewing state. Task #83 describes the shared-series need.
 
 Differences from the approved plan:
