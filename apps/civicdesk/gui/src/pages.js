@@ -460,6 +460,6 @@ function guidance({el}) {
     el('p', {}, 'A submitted comment is public and cannot be withdrawn. It is published under the docket with the name and organization you gave, or as an anonymous submission. Do not include personal information you do not want on the public record. Receipts and status notices are delivered to your mailbox by the portal’s notice service.'));
 }
 const notFound = ({el}) => el('div', {class:'container error-page'}, el('h1', {}, 'Page not found'), el('p', {}, 'There is no page at ' + location.pathname + '. ', el('a', {href:'/'}, 'Back to the homepage'), '.'));
-const error = ({el}, e) => el('div', {class:'container error-page', role:'alert', 'data-error':e.code || 'error'}, el('h1', {}, e.code === 'not_found' || /not found/i.test(e.message) ? 'Not found' : 'Something went wrong'), el('p', {}, e.message), el('p', {}, el('a', {href:'/'}, 'Back to the homepage')));
+const error = ({el}, e) => el('div', {class:'container error-page', role:'alert', 'data-error':e.code || 'error'}, el('h1', {}, e.code === 'not_found' || e.code === 'unknown_docket' || /not found/i.test(e.message) ? 'Not found' : 'Something went wrong'), el('p', {}, e.message), el('p', {}, el('a', {href:'/'}, 'Back to the homepage')));
 
 export const PAGES = {home, search, searchDocuments, myComments, docket, docketDocuments, document:documentPage, commentForm, review, comment, guidance, notFound, error};

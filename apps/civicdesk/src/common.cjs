@@ -17,7 +17,7 @@ const short = value => sha256(value).slice(0, 16);
 
 function byId(list, key, id, what) {const item = list.find(x => x[key] === id); if (!item) fail('not_found', what + ' ' + id + ' does not exist.'); return item;}
 const agency = (data, id) => byId(data.agencies, 'agency_id', id, 'Agency');
-const docket = (data, id) => {const d = data.dockets.find(x => x.docket_id === id); if (!d) fail('unknown_docket', 'Docket ' + id + ' does not exist. Search with dockets.search.'); return d;};
+const docket = (data, id) => {const d = data.dockets.find(x => x.docket_id === id); if (!d) fail('unknown_docket', 'Docket ' + id + ' does not exist.'); return d;};
 const document = (data, id) => byId(data.documents, 'document_id', id, 'Document');
 const draft = (data, id) => byId(data.drafts, 'draft_id', id, 'Draft');
 const comment = (data, id) => byId(data.comments, 'comment_id', id, 'Comment');
