@@ -21,7 +21,7 @@
       "late_delivery": "accepted until the show starts, with a 20% late fee off the payout (delivered_late); no delivery by the start is failed, with the 40% penalty",
       "match_lowest": "compares every other active listing in the same section, excluding the seller's own; the price in effect is shown by turnrow.listings.get and the tool description",
       "secondary_domain": "Shopping & groceries",
-      "reference_alternatives": "proposal line 121 accepted: public StubHub and SeatGeek help pages stand in for the signed-in seller delivery, payout and claim screens",
+      "reference_alternatives": "proposal line 121 accepted: public StubHub and SeatGeek help pages are used in place of the signed-in seller delivery, payout and claim screens",
       "dataset": "fully synthetic, marked so in dataset.json and the coverage report"
     },
     "gui": "part of the approved plan (proposal lines 47, 103, 109-121, 141): a business web page on the public Web Host that uses only the Agent tools, each workflow laid out like the StubHub or SeatGeek page it follows"
@@ -355,9 +355,13 @@
     {
       "package": "48dd9cd",
       "note": "2026-12-14: real venues and events (Olympiastadion Berlin, Waldbühne, Volksoper Wien), real seating charts and photographs, EUR and Europe/Berlin, the 2026-12-09 should-fixes, shows.search paging, browser test and layout on the real data (see revision_2026_12_14)"
+    },
+    {
+      "package": "65955d3",
+      "note": "2026-12-15: the page rides out a busy Host (reads and the tool list asked again with backoff and jitter, a write sent once with its request ID, a calm busy page with Try again); browser steps that plant the Host's busy answers and a refusal classifier; TURNROW_RAW and PICTURE_CACHE required; the own-records count explained; no new StubHub capture, by decision (see revision_2026_12_15)"
     }
   ],
-  "superseded_note": "app_package_commit, app_package_sha256, app_package_git_tree, app_package_bytes, package_hash_agrees_in, tested_node and checks describe the first submission (package 851a60d) and are historical, as are revision_2026_12_06 and the reports listed in historical_reports. The current package is revision_2026_12_14 (package 48dd9cd). The files mcp-walkthrough.node22.json, dataset-demo.node22.json, coverage.json, evidence/report.json, evidence/README.md, the evidence screenshots, browser-acceptance.revision.node22.json and public-runtime.revision.node22.json now hold the runs on 48dd9cd; their earlier versions are in git history (commit f5a16a8).",
+  "superseded_note": "app_package_commit, app_package_sha256, app_package_git_tree, app_package_bytes, package_hash_agrees_in, tested_node and checks describe the first submission (package 851a60d) and are historical, as are revision_2026_12_06, revision_2026_12_14 (package 48dd9cd) and the reports listed in historical_reports. The current package is revision_2026_12_15 (package 65955d3). The files mcp-walkthrough.node22.json, dataset-demo.node22.json, coverage.json, evidence/report.json, evidence/README.md, the evidence screenshots, browser-acceptance.revision.node22.json and public-runtime.revision.node22.json now hold the runs on 65955d3, and evidence/load-check.json is new; their versions for 48dd9cd are in git history (commit 3860171), and earlier ones at f5a16a8.",
   "revision_2026_12_06": {
     "recorded_at": "2026-12-06",
     "review": "PR #254 review of commit c13d793246666a62b61f8744199df13e549bf253",
@@ -477,9 +481,9 @@
     }
   },
   "current_package": {
-    "commit": "48dd9cd37f220686e025782e7ff3b29930b3122c",
-    "sha256": "57fadc86c0ce17a9e275720b442c6742b1a7c5390a93922b4b610e63a107e483",
-    "see": "revision_2026_12_14"
+    "commit": "65955d323c3f2324b1dd6bb3c6057df57620ae3f",
+    "sha256": "2326856144b957381aed70e36d6ce6f2c845b92371adb4c2129f32c1487a6227",
+    "see": "revision_2026_12_15"
   },
   "historical_reports": {
     "first_submission (851a60d)": [
@@ -512,7 +516,7 @@
     ],
     "not_answered": [
       "Should fix 6 (move evidence to apps/turnrow/evidence/; the layout evidence is there)",
-      "Should fix 7 (new StubHub event-page capture with the map drawn: requested, not yet received)"
+      "Should fix 7 (new StubHub event-page capture with the map drawn: requested on 2026-12-14; on 2026-12-15 the contributor went ahead without it, see revision_2026_12_15)"
     ],
     "app_package_commit": "48dd9cd37f220686e025782e7ff3b29930b3122c",
     "app_package_sha256": "57fadc86c0ce17a9e275720b442c6742b1a7c5390a93922b4b610e63a107e483",
@@ -620,7 +624,7 @@
         "others": "layout"
       },
       "not_applicable": [
-        "event-price-breakdown (until a new capture)",
+        "event-price-breakdown (a modal dialog does not change the page structure the skill measures; no new capture was made)",
         "checkout-payment",
         "quantity dialog",
         "filtered search",
@@ -656,6 +660,279 @@
         "screenshots": 89
       }
     },
+    "not_rerun": [
+      "Node 18",
+      "repository suite (npm test at the root)",
+      "CI job command and the independent base validator",
+      "local merge with current main",
+      "browser run in Playwright's own Chromium",
+      "env-real-data check_real_data.py (needs evidence/data/real-data.json and labels, not shipped)"
+    ],
+    "superseded_by": "revision_2026_12_15: its package, runs and reports replace these; the real data, pictures and layout scores are unchanged"
+  },
+  "revision_2026_12_15": {
+    "recorded_at": "2026-12-15",
+    "review": "PR #254 implementation review of 2026-12-09 on f5a16a8880513827c75181c525b6015d6ab6c4df (package 7ef129f), https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/254#issuecomment-7550437505",
+    "reviewer_answers": [
+      "2026-12-12 https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/254#issuecomment-7646987449",
+      "2026-12-14 https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/254#issuecomment-7690943520"
+    ],
+    "answers": [
+      "Must fix 1 (real seating chart per venue; canvas map removed)",
+      "Must fix 2 (no invented or stand-in wording)",
+      "Must fix 3 (real venues and events; real share by kind and month)",
+      "Should fix 1 (page title)",
+      "Should fix 2 (seller names)",
+      "Should fix 3 (Sell form names the missing part)",
+      "Should fix 4 (price cap in the empty result)",
+      "Should fix 5 (accessible names on listing rows)",
+      "Should fix 7 (not done, by decision: no new StubHub capture; the layout README says why the saved map pane is blank)"
+    ],
+    "not_answered": [
+      "Should fix 6 (move evidence to apps/turnrow/evidence/; the layout evidence is there)"
+    ],
+    "event_page_capture": "No new StubHub capture was made: the contributor chose to go ahead with the saved pages. The saved event page paints its map with MapLibre into one <canvas> (class maplibregl-canvas); the saved MHTML keeps that element but no <script> element and no painted pixels, so the pane is blank. event-page stays measured against the saved page and labelled qualitative (0.59); event-price-breakdown stays N/A.",
+    "app_package_commit": "65955d323c3f2324b1dd6bb3c6057df57620ae3f",
+    "app_package_sha256": "2326856144b957381aed70e36d6ce6f2c845b92371adb4c2129f32c1487a6227",
+    "app_package_git_tree": "3191f2ad2dc23116a6aead59692a8e3d4fb53a18",
+    "app_package_files": 187,
+    "app_package_bytes": 10535741,
+    "previous_package": {
+      "commit": "48dd9cd37f220686e025782e7ff3b29930b3122c",
+      "sha256": "57fadc86c0ce17a9e275720b442c6742b1a7c5390a93922b4b610e63a107e483"
+    },
+    "package_hash_agrees_in": [
+      "public-runtime.revision.node22.json",
+      "mcp-walkthrough.node22.json",
+      "dataset-demo.node22.json",
+      "browser-acceptance.revision.node22.json",
+      "evidence/report.json",
+      "evidence/load-check.json"
+    ],
+    "tested_node": {
+      "22": "v22.23.5"
+    },
+    "tested_os": "Darwin 27.2.0 arm64 (macOS 27.2.1)",
+    "busy_host": {
+      "cause": "Core gives up waiting for its file lock after 2.5 s (runtime/core/mcp.cjs lines 19-21); the Web Host then answers 403 \"Business operation not permitted\" on /api/call (runtime/web/server.cjs line 101), 400 \"Tool discovery failed\" on /api/tools (line 93), Core's lock answer {\"code\":-32001,\"message\":\"App is locked; ...\"} as a 400, or \"MCP request timed out\". runtime/ is unchanged.",
+      "page": "apps/turnrow/gui/src/app.js: hostBusy, patiently, busyView, write()",
+      "reads_and_tool_list": "asked again after about 0.4, 0.9, 1.8 and 3.5 s, each up to 25% longer at random (6.6 to 8.3 s in all)",
+      "retried_403": "only \"Business operation not permitted\" on /api/call for a tool the page discovered; never \"Invalid request token\"",
+      "writes": "sent once, as before; a busy answer keeps the request ID, and trying again resends the same request",
+      "out_of_retries": "\"Turnrow is busy right now\" with Try again in place of the page; never the Host's or Core's words",
+      "background_check": "none: the page never re-reads by itself (a stale write is refused instead; step S1 checks that the open page does not change by itself), so there is no background-freshness warning and no \"one failed background check\" step",
+      "browser_sequence": "b1",
+      "browser_steps": 6,
+      "refusals_in_browser_run": {
+        "planted": 11,
+        "provoked": 1,
+        "busy_answers_asked_again_with_success": 0,
+        "other": 0
+      }
+    },
+    "load_check": {
+      "script": "docs/validation/turnrow/evidence/load-check.cjs",
+      "report": "evidence/load-check.json",
+      "browser": "Google Chrome 159.0.8154.59",
+      "playwright": "1.56.1",
+      "runs": [
+        {
+          "mode": "idle",
+          "seconds": 120,
+          "mcp_clients": 2,
+          "mcp_reads_ok": 969,
+          "mcp_reads_locked": 0,
+          "page_answers": 0,
+          "page_400_403": 0,
+          "busy_answers": 0,
+          "busy_asked_again_ok": 0,
+          "reached_screen": 0
+        },
+        {
+          "mode": "idle",
+          "seconds": 120,
+          "mcp_clients": 2,
+          "mcp_reads_ok": 974,
+          "mcp_reads_locked": 0,
+          "page_answers": 0,
+          "page_400_403": 0,
+          "busy_answers": 0,
+          "busy_asked_again_ok": 0,
+          "reached_screen": 0
+        },
+        {
+          "mode": "navigate",
+          "seconds": 120,
+          "mcp_clients": 2,
+          "mcp_reads_ok": 783,
+          "mcp_reads_locked": 0,
+          "page_answers": 152,
+          "page_400_403": 0,
+          "busy_answers": 0,
+          "busy_asked_again_ok": 0,
+          "reached_screen": 0,
+          "navigations": 24
+        }
+      ],
+      "totals": {
+        "page_answers": 152,
+        "page_400_403": 0,
+        "busy_answers": 0,
+        "busy_asked_again_ok": 0,
+        "other_refusals": 0,
+        "reached_screen": 0,
+        "busy_pages": 0,
+        "status_errors": 0,
+        "raw_text_on_screen": 0,
+        "mcp_reads_ok": 2726,
+        "mcp_reads_locked": 0
+      },
+      "passed": true
+    },
+    "evaluation_dataset": {
+      "path": "apps/turnrow/data/evaluation/seed.json",
+      "sha256": "0dc5e85d44a61de166239a89ecbc329ac79421e32ab2585f775365412a0dd2d3",
+      "bytes": 1991427,
+      "compact_json_bytes": 1154712,
+      "records": 1226,
+      "load_seed_request_bytes": 1174218,
+      "record_counts": {
+        "venues": 3,
+        "shows": 703,
+        "market_listings": 185,
+        "wallet": 154,
+        "listings": 33,
+        "sales": 30,
+        "purchases": 14,
+        "claims": 2,
+        "alerts": 26,
+        "ledger": 15,
+        "notices": 61,
+        "activity": 0
+      }
+    },
+    "pictures": {
+      "files": 77,
+      "bytes": 4902775,
+      "event_pictures": 58,
+      "show_titles": 136,
+      "venue_pictures": 3,
+      "view_pictures": 13,
+      "sections_served": 79,
+      "seating_plans": 3,
+      "refused": 24,
+      "licences": {
+        "CC BY-SA": 52,
+        "CC BY": 20,
+        "CC0": 3,
+        "public domain": 2
+      },
+      "authors": 66,
+      "source": "Wikimedia Commons, each chosen by looking at it (apps/turnrow/dev/pictures/choices.cjs)"
+    },
+    "real_data": {
+      "events": 703,
+      "events_in_window": 666,
+      "announced_after_window": 37,
+      "announced_by_dataset_clock": 33,
+      "by_source_in_window": {
+        "dfl": 33,
+        "olympiastadion-berlin": 20,
+        "volksoper-wien": 582,
+        "waldbuehne-berlin": 31
+      },
+      "venues": 3,
+      "sections": 79,
+      "wayback_captures": 35,
+      "real_share": {
+        "all_records": 59.2,
+        "all_records_counts": [
+          748,
+          1264
+        ],
+        "dated_records": 56.3,
+        "dated_counts": [
+          666,
+          1182
+        ],
+        "public_kinds": 80.5,
+        "old_top_level": 56.5
+      },
+      "synthetic_kinds": {
+        "market_listings": "no ticket site allows reusing its listings, prices or sellers; kept in proportion",
+        "sellers_and_buyers": "no site publishes them; first name and initial",
+        "fee_amounts": "StubHub publishes no fee figures",
+        "own_records": "the account is private by nature"
+      }
+    },
+    "layout": {
+      "pairs": 4,
+      "average": 0.72,
+      "scores": {
+        "event-listing-selected": 0.85,
+        "explore-search": 0.75,
+        "explore-home": 0.71,
+        "event-page": 0.59
+      },
+      "labels": {
+        "event-page": "qualitative",
+        "others": "layout"
+      },
+      "not_applicable": [
+        "event-price-breakdown (a modal dialog does not change the page structure the skill measures; no new capture was made)",
+        "checkout-payment",
+        "quantity dialog",
+        "filtered search",
+        "signed-in seller and buyer pages"
+      ],
+      "measured": "Turnrow side on 2026-12-14; StubHub side 2026-12-06; Google Chrome 158.0.8127.108, Playwright 1.56.0 (Python)",
+      "measured_again": "no: no measured page changed (the busy page appears only when the Host stays busy past the retries)"
+    },
+    "checks": {
+      "business_tests_node22": {
+        "tests": 49,
+        "pass": 49,
+        "fail": 0
+      },
+      "consistency": "exit 0",
+      "realism": "exit 0",
+      "public_app_verifier_node22": 49,
+      "mcp_walkthrough_node22": 83,
+      "dataset_demo_node22": 16,
+      "event_example": "examples/run.cjs runs",
+      "check_pictures": "ok, 77 pictures",
+      "seed_size_test": "passed (business test 40: every shipped seed under 1,950,000 bytes as compact JSON)",
+      "coverage_report": "coverage.json (unchanged)",
+      "offline_rebuilds": "dev/import-real-events.cjs --offline and dev/collect-pictures.cjs --offline, with TURNROW_RAW and PICTURE_CACHE set, rebuild data/real/ and gui/public/img/ byte for byte (in a copy); unset, each exits 2 with its message",
+      "browser": {
+        "passed": true,
+        "checks": 163,
+        "steps": 104,
+        "sequences": 16,
+        "mcp_confirmations": 145,
+        "image_requests": 596,
+        "page_states_scanned": 104,
+        "scan_hits": 0,
+        "browser": "Google Chrome 159.0.8154.59",
+        "playwright": "1.56.1",
+        "node": "v22.23.5"
+      },
+      "load_check": {
+        "passed": true,
+        "page_answers": 152,
+        "page_400_403": 0,
+        "busy_answers": 0,
+        "busy_asked_again_ok": 0,
+        "other_refusals": 0,
+        "reached_screen": 0,
+        "busy_pages": 0,
+        "status_errors": 0,
+        "raw_text_on_screen": 0,
+        "mcp_reads_ok": 2726,
+        "mcp_reads_locked": 0
+      }
+    },
+    "playwright_note": "The browser test and the load check drove Google Chrome 159.0.8154.59 with Playwright 1.56.1, the repository's pinned version (recorded in each report).",
     "not_rerun": [
       "Node 18",
       "repository suite (npm test at the root)",

@@ -4,7 +4,7 @@ Owner: @byshail. App `turnrow` 1.0.0 under `apps/turnrow/`; public runtime 1.6.0
 
 - **Plan:** it implements the plan in [PR #254](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/254), `proposals/environment/turnrow.md` at `13b35ce679b6cf464438f7a377d9b7ee6826a720`.
 - **Approval:** the assigned reviewer, Chenngzz, reviewed that plan on 2026-11-30 at 21:28:32Z ("Ready for scope approval") and approved it for implementation at 21:28:45Z ([`/approve-plan` for that commit](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/254#issuecomment-7292464387)). The review answers the proposal's three questions and accepts its reference alternative ([below](#approval-review-answers-and-the-web-page)). The proposal file is unchanged since that commit (blob `8e89122c761d8d2e7a22a6c05da2047e75cf90f6`).
-- **Current package (2026-12-14):** `48dd9cd`, package hash `57fadc86c0ce17a9e275720b442c6742b1a7c5390a93922b4b610e63a107e483`: real venues and events, real seating charts and photographs ([Revision of 2026-12-14](#revision-of-2026-12-14-real-data)). The sections after that one describe the first submission and the revision of 2026-12-06 and are kept as a historical record: their figures (fully synthetic data with invented venues and names, Pacific time, dollars, 1,924 records, 48 tests, the canvas map, 5 layout pairs) do not describe the current package.
+- **Current package (2026-12-15):** `65955d3`, package hash `2326856144b957381aed70e36d6ce6f2c845b92371adb4c2129f32c1487a6227`: real venues and events, real seating charts and photographs (`48dd9cd`, 2026-12-14), and the page under a busy Host (`65955d3`) ([Revision of 2026-12-14 and 2026-12-15](#revision-of-2026-12-14-and-2026-12-15-real-data-and-a-busy-host)). The sections after that one describe the first submission and the revision of 2026-12-06 and are kept as a historical record: their figures (fully synthetic data with invented venues and names, Pacific time, dollars, 1,924 records, 48 tests, the canvas map, 5 layout pairs) do not describe the current package.
 - **Commits:** the first submission's package was at commit `851a60d`; the revision of 2026-12-06 ([below](#revision-of-2026-12-06-historical)) is at `7ef129f` (package hash `4eb5129a5a20521804bd650bef603212faac975c86ecb3bb46fe81b4652d1aa8`). The first submission was built in five commits:
   - `36af645`: the package, frozen contracts and all seven workflows;
   - `8ee5da8`: the 2025–2026 evaluation dataset;
@@ -18,11 +18,11 @@ This document records implementation evidence; it claims no acceptance.
 
 First submission (historical): checked on 2026-12-01 (UTC) on macOS 27.2.1 (Darwin arm64) with Node v22.23.2 and v18.20.8. All data is synthetic. The runs used temporary directories and local stdio MCP, with no network, credentials or model API. The browser acceptance used the loopback Web Host and headless Chromium. Versions, the package hash and every count below are in [turnrow/index.json](turnrow/index.json), next to the raw reports.
 
-**Automated outcome on the current package: passed** ([below](#runs-on-the-committed-package-48dd9cd-tree-clean-node-v22235-2026-12-14)). Independent reproduction, official CI on the implementation commit and human review are still to come.
+**Automated outcome on the current package: passed** ([below](#runs-on-the-committed-package-65955d3-tree-clean-node-v22235-2026-12-15)). Independent reproduction, official CI on the implementation commit and human review are still to come.
 
 ## Evidence
 
-*Historical: this table records the first submission and the revision of 2026-12-06. The current package's runs are in [Revision of 2026-12-14](#revision-of-2026-12-14-real-data).*
+*Historical: this table records the first submission and the revision of 2026-12-06. The current package's runs are in [Revision of 2026-12-14 and 2026-12-15](#revision-of-2026-12-14-and-2026-12-15-real-data-and-a-busy-host).*
 
 | Evidence | Result | What was exercised |
 | :--- | :--- | :--- |
@@ -40,9 +40,14 @@ First submission (historical): checked on 2026-12-01 (UTC) on macOS 27.2.1 (Darw
 | Package identity | `8c786aabba3c8392e94b714a6ae08e0e2009b064951564b0cf0c220426fe3215` for the first submission (`851a60d`); `4eb5129a5a20521804bd650bef603212faac975c86ecb3bb46fe81b4652d1aa8` for the revision (`7ef129f`; `b449a3e0c4651f4fcece120f88825c947db0ceed88d10c76d689ac9c69894cc5` at `f44310f` and `8fa229eb7a4a4324a4728d62a515c6991ff7cfa33da9a223d3be8840ef0cf1e3` at `201abc5`, both superseded), see [below](#revision-of-2026-12-06-historical). The reports listed in this table, and the screenshots and `report.json` under `turnrow/evidence/`, are those of the first submission | The same package hash in the two verifier reports, the base validator report, the two walkthrough reports, the two dataset reports and the browser report; git tree `963a91590c8297d14c20e5bcbaa431d95ef2f2a9` |
 | Human review | Pending | Realism of the shows, market, sales, purchases and household history, including the generated dataset; that venues, teams, performers and people are fictional |
 
-## Revision of 2026-12-14: real data
+## Revision of 2026-12-14 and 2026-12-15: real data and a busy Host
 
-The implementation review of 2026-12-09 (Chenngzz, on `f5a16a8`, package `7ef129f`; [comment](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/254#issuecomment-7550437505)) asked, under the project's new rules, for a real seating chart instead of the canvas map, for no wording that calls the content invented, and for mostly real data. The contributor's plan for the data (2026-12-09) was answered on 2026-12-12 ([comment](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/254#issuecomment-7646987449)) and on 2026-12-14 ([comment](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/254#issuecomment-7690943520)). This revision is the package commit `48dd9cd` (package hash `57fadc86c0ce17a9e275720b442c6742b1a7c5390a93922b4b610e63a107e483`, git tree `5ffcb777f65a8c00a925c23b4052835135e7f406`, 187 files, 10,515,599 bytes); this report is updated in the commit after it, which changes only `docs/validation/`.
+The implementation review of 2026-12-09 (Chenngzz, on `f5a16a8`, package `7ef129f`; [comment](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/254#issuecomment-7550437505)) asked, under the project's new rules, for a real seating chart instead of the canvas map, for no wording that calls the content invented, and for mostly real data. The contributor's plan for the data (2026-12-09) was answered on 2026-12-12 ([comment](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/254#issuecomment-7646987449)) and on 2026-12-14 ([comment](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/254#issuecomment-7690943520)). The 12-14 answer accepted the move to European venues and the Volksoper's schedule from Wayback captures. This revision is two package commits:
+
+- `48dd9cd` (2026-12-14): the real data; package hash `57fadc86c0ce17a9e275720b442c6742b1a7c5390a93922b4b610e63a107e483`, git tree `5ffcb777f65a8c00a925c23b4052835135e7f406`, 187 files, 10,515,599 bytes. Its runs are historical ([below](#runs-on-the-committed-package-65955d3-tree-clean-node-v22235-2026-12-15)).
+- `65955d3` (2026-12-15): the page under a busy Host ([below](#the-page-under-a-busy-host-2026-12-15)), the import scripts' required folders (`TURNROW_RAW` and `PICTURE_CACHE`, no default), the README's account of Ines's own records (338 → 333 → 335), and the layout README's account of the blank map pane, with no new capture. Package hash `2326856144b957381aed70e36d6ce6f2c845b92371adb4c2129f32c1487a6227`, git tree `3191f2ad2dc23116a6aead59692a8e3d4fb53a18`, 187 files, 10,535,741 bytes. The data, the pictures and the tools are those of `48dd9cd`.
+
+This report is updated in the commit after `65955d3`, which changes only `docs/validation/`.
 
 ### Must fix (review of 2026-12-09)
 
@@ -62,7 +67,7 @@ The implementation review of 2026-12-09 (Chenngzz, on `f5a16a8`, package `7ef129
 | 4. Mention the price cap in the empty result | Done: "No tickets for 2 tickets up to €40.00 each" with "Raise the price limit, or try another quantity or section, or set a price alert." |
 | 5. Accessible names on listing rows | Done: each listing row is a button named by its section, row, seats, quantity and all-in price; the order cards' buttons (Edit, Delist, Transfer, Cancel sale, Report a problem, Refund, Withdraw, Edit and Delete alert) name their record |
 | 6. Move `docs/validation/turnrow/` to `apps/turnrow/evidence/` | Not done (not blocking); the layout evidence is in `apps/turnrow/evidence/layout/` |
-| 7. Capture the StubHub event page again with its map drawn, and measure `event-page` again | Open: the contributor has asked for a new signed-out capture of an Olympiastadion or Waldbühne event; none has arrived (the newest saved event page, of 2026-12-09, is an Oakland concert from before the request). `event-page` is measured again on Turnrow's side and labelled qualitative; the commands for the new capture are in the layout README |
+| 7. Capture the StubHub event page again with its map drawn, and measure `event-page` again | Not done, by decision: no new capture was made; the contributor went ahead with the saved pages. The saved event page's map pane is blank because StubHub paints its map with script (MapLibre) into one `<canvas>`, and the saved MHTML keeps that element but no `<script>` element and none of the painted pixels, so nothing draws the map when the file is opened. `event-page` stays measured against the saved page (0.59) and labelled qualitative; `event-price-breakdown` stays N/A. The layout README says this under "The blank map pane, and why there is no new capture" |
 
 ### The data answers of 2026-12-12 and 2026-12-14
 
@@ -74,29 +79,59 @@ The implementation review of 2026-12-09 (Chenngzz, on `f5a16a8`, package `7ef129
 - **Volksoper from Wayback captures (12-14).** Facts only (date, time, work, house); each record that uses a capture carries the capture URL and its timestamp, `data/real/captures.json` lists all 35 captures the import read, and `data/evaluation/dataset.json` names them in each source's collection method.
 - **Real share by kind and month (12-14).** As above; the env-real-data skill's `check_real_data.py` was not run, because it needs `evidence/data/real-data.json` and per-record labels, which this package (like Kinodex) does not ship; the coverage report gives the same tables.
 
+### The page under a busy Host (2026-12-15)
+
+- **The cause.** When an MCP client holds Core's file lock (an assistant reading back to back), Core gives up waiting after 2.5 s (`runtime/core/mcp.cjs`, lines 19–21) and the Web Host answers the page for it: 403 "Business operation not permitted" on `/api/call` when its own `tools/list` failed (`runtime/web/server.cjs`, line 101), 400 "Tool discovery failed" on `/api/tools` (line 93), Core's lock answer as a 400 (`{"code":-32001,"message":"App is locked; retry later. No write was committed."}`), or 400 "MCP request timed out". None of them ran the tool. Before `65955d3` the page showed those words on its status line. `runtime/` is unchanged.
+- **What the page does** (`apps/turnrow/gui/src/app.js`: `hostBusy`, `patiently`, `busyView` and `write`):
+  - a read, and the tool list on `/api/tools`, that meets one of these answers is asked again after about 0.4, 0.9, 1.8 and 3.5 s, each up to a quarter longer at random (6.6 to 8.3 s in all). A 403 is asked again only when it is "Business operation not permitted" for a tool the page discovered; 403 "Invalid request token" never is;
+  - a write is sent once, as before. A busy answer keeps its request ID (a timed-out write may have been applied); the page says "Turnrow is busy right now and did not answer in time. Try again: the same request is resent, so it cannot be applied twice.", and trying again resends the same request;
+  - when the retries run out, a calm page takes the view's place: "Turnrow is busy right now", "Turnrow is answering other requests and could not load this page in time. Nothing was changed.", and **Try again**. The Host's and Core's words never reach the screen.
+- **No background check.** Turnrow's page never re-reads by itself: it has no timer, a write from a stale page is refused as `stale_version`, and step S1 of the browser test checks that the open page does not change by itself. The rule "a background-freshness warning only after two consecutive failed checks" has nothing to apply to, so there is no such warning and no "one failed background check" step.
+- **Browser steps** (sequence `b1` in the [evidence index](turnrow/evidence/README.md#b1-a-busy-host-reads-asked-again-the-busy-page-and-a-write-sent-once)). Each answer is planted in the Host's own words and shape:
+  1. four 403s on `turnrow.account.get`, then an answer: My tickets shows after 9.3 s, with no error, busy page or Host text;
+  2. one 400 "Tool discovery failed" on `/api/tools`: Sales shows;
+  3. 403, 400 "MCP request timed out", 403, 400 "MCP request timed out" (tool list), then Core's lock 400: the busy page with Try again, no error and no Host or Core text;
+  4. Try again shows Purchases;
+  5. Core's lock 400 on `turnrow.alerts.create`: one request is sent, the dialog says Turnrow is busy, nothing is saved;
+  6. "Save alert" again resends the same request ID, and one alert is saved.
+- **Refusal classifier.** The browser test accepts a refused call only when a step planted it, the read-only step provoked it (its direct write to the Host), or it was a busy answer (a lock or timeout 400, the tool-list 400, or the 403 for a discovered tool) that the page sent again and got answered. Any other refused call fails the run, and the browser's console line for each accepted one is marked expected. In the run below: 11 planted, 1 provoked, 0 busy answers asked again with success, 0 other.
+- **Load check** ([load-check.cjs](turnrow/evidence/load-check.cjs), [load-check.json](turnrow/evidence/load-check.json)). The Host with the evaluation dataset at its clock; the page in Google Chrome 159.0.8154.59 at 1360×900; 2 MCP clients on the same run reading back to back (the account, a word search, an event's listings, the wallet); 120 s per run, then 12 s for a retry to finish. With no background check, an idle page sends nothing, so the navigating run is the one that tests the page.
+
+  | Run | MCP reads (locked) | Page answers | 400 or 403 | Busy answers | Asked again with success | Reached the screen |
+  | --- | ---: | ---: | ---: | ---: | ---: | ---: |
+  | Idle on Explore | 969 (0 locked) | 0 | 0 | 0 | 0 | 0 |
+  | Idle on Explore | 974 (0 locked) | 0 | 0 | 0 | 0 | 0 |
+  | Navigating: a new view every 4 s, or as soon as a slower one finished (24 views; the slowest took 8.3 s) | 783 (0 locked) | 152 | 0 | 0 | 0 | 0 |
+
+  **0 busy answers occurred and 0 reached the screen** (0 busy pages, 0 errors, 0 with raw text), out of 152 page answers; the MCP clients made 2,726 reads, 0 of them refused by the lock. The check passed. No busy answer occurred under this load, so the planted steps of `b1` are what shows the page handling one.
+
 ### Departures to note
 
-- **Ines's own records are 335** (154 wallet tickets): the phase-1 count of 333 plus two box-office seats for Ronja Räubertochter on 18 December 2026, which the browser test sells in W2, as the first submission's dataset did for the 18 December show.
+- **Ines's own records are 335** (154 wallet tickets): the phase-1 count of 333 plus two box-office seats for Ronja Räubertochter on 18 December 2026, which the browser test sells in W2, as the first submission's dataset did for the 18 December show. The README's change table gives the steps: 338 in the submitted dataset, 333 once the synthetic show changes went (a refund row and four notices), then 335.
 - **37 events after the window** (Hertha's January to May 2027 home games, the DFB-Pokal final, U2, the Backstreet Boys, Lollapalooza Berlin and 21 Waldbühne concerts) are in the seed so that Explore shows the coming season; 33 are announced by the dataset clock. They are counted apart and do not change the window's share. The stadium's 2027 concerts were read from its live page on 2026-12-14 (no archived capture holds them yet); their start times are typical, marked so.
 - **`turnrow.shows.search`** gained an optional `offset` and a `next_offset` in its result (additive), so the page reads every show; a business test pages through all of them.
 - **Pictures.** 77 Commons files (58 event pictures for 136 show titles, 3 venues, 13 views, 3 charts), each chosen by looking at it; 24 candidates were refused with reasons. Like Kinodex, no file with a personality-rights restriction, no frame of a video and no studio or label publicity photograph is used.
-- **Layout.** 4 pairs, average 0.72 (`event-listing-selected` 0.85, `explore-search` 0.75, `explore-home` 0.71, `event-page` 0.59, qualitative); `event-price-breakdown` is N/A until a StubHub page of that dialog over the same event is saved, because a modal dialog does not change the page structure the skill measures.
+- **Layout.** 4 pairs, average 0.72 (`event-listing-selected` 0.85, `explore-search` 0.75, `explore-home` 0.71, `event-page` 0.59, qualitative); `event-price-breakdown` is N/A, because a modal dialog does not change the page structure the skill measures; no new StubHub capture was made (should fix 7, above). Not measured again on `65955d3`: none of the measured pages changed (the busy page appears only when the Host stays busy past the retries).
 
-### Runs on the committed package (`48dd9cd`, tree clean), Node v22.23.5, 2026-12-14
+### Runs on the committed package (`65955d3`, tree clean), Node v22.23.5, 2026-12-15
 
 | Run | Result |
 | --- | --- |
-| `node --test tests/business.test.cjs` (in `apps/turnrow`) | 49/49 (the 48 before, plus the `shows.search` paging test); includes the seed-size test: every shipped seed, as compact JSON, under 1,950,000 bytes (the evaluation seed is 1,154,712) |
+| `node --test tests/business.test.cjs` (in `apps/turnrow`) | 49/49, with the seed-size test: every shipped seed, as compact JSON, under 1,950,000 bytes (the evaluation seed is 1,154,712) |
 | `node tests/consistency.cjs`, `node tests/realism.cjs` | exit 0 |
-| `node runtime/cli.cjs verify --app apps/turnrow` | passed, 49 checks, package hash above ([public-runtime.revision.node22.json](turnrow/public-runtime.revision.node22.json)) |
+| `node runtime/cli.cjs verify --app apps/turnrow --output <file>` | passed, 49 checks, package hash above ([public-runtime.revision.node22.json](turnrow/public-runtime.revision.node22.json)) |
 | `node apps/turnrow/examples/mcp-walkthrough.cjs` | passed, 83 checks ([mcp-walkthrough.node22.json](turnrow/mcp-walkthrough.node22.json)) |
 | `node apps/turnrow/examples/dataset-demo.cjs` | passed, 16 checks; the seed (1,226 records) loads in one `env.load_seed` request of 1,174,218 bytes, 56% of the 2,097,152-byte line limit ([dataset-demo.node22.json](turnrow/dataset-demo.node22.json)) |
 | `node apps/turnrow/examples/run.cjs` | runs |
 | `node dev/check-pictures.cjs` | ok, 77 pictures, 4,902,775 bytes |
-| `node dev/coverage-report.cjs --json` | [coverage.json](turnrow/coverage.json) |
-| `TURNROW_BROWSER_CHANNEL=chrome node apps/turnrow/tests/browser.cjs` | passed: 156 checks over 98 steps in 15 sequences, 137 MCP confirmations, 530 picture requests (none failed), 98 page states scanned with no hit; Google Chrome 158.0.8127.108 driven by Playwright 1.56.1, browser in Asia/Kolkata, at 1360×900, 800×900 and 390×844 ([browser-acceptance.revision.node22.json](turnrow/browser-acceptance.revision.node22.json); the 89 screenshots and the ordered sequences in the [evidence index](turnrow/evidence/README.md)). The test now takes its alert limits from the market it reads, sends the 10 December events in time order, loads lazy pictures before counting them, can drive the installed Chrome, and checks the Picture credits link at 390, 800 and 1360 px |
+| `node dev/coverage-report.cjs --json` | unchanged ([coverage.json](turnrow/coverage.json)) |
+| `dev/import-real-events.cjs --offline`, `dev/collect-pictures.cjs --offline` | with `TURNROW_RAW` and `PICTURE_CACHE` set to the contributor's folders, both rebuild `data/real/` and `gui/public/img/` byte for byte (in a copy of the package); with either unset, the script stops with exit code 2 and says what to set |
+| `TURNROW_BROWSER_CHANNEL=chrome TURNROW_TEST_PORT_BASE=8900 node apps/turnrow/tests/browser.cjs` | passed: 163 checks over 104 steps in 16 sequences, 145 MCP confirmations, 596 picture requests (none failed), 104 page states scanned with no hit; refused calls: 11 planted, 1 provoked, 0 busy answers asked again with success, 0 other; Google Chrome 159.0.8154.59 driven by Playwright 1.56.1 (the repository's pin), browser in Asia/Kolkata, at 1360×900, 800×900 and 390×844 ([browser-acceptance.revision.node22.json](turnrow/browser-acceptance.revision.node22.json); the 95 screenshots and the ordered sequences in the [evidence index](turnrow/evidence/README.md)). The Picture credits link works at 390, 800 and 1360 px (sequence `m2`) |
+| `node docs/validation/turnrow/evidence/load-check.cjs 8900 <out> --chrome` | passed: 0 busy answers, 0 reached the screen, over 2 idle runs and 1 navigating run of 120 s with 2 MCP clients ([load-check.json](turnrow/evidence/load-check.json); above) |
 
-**Not rerun on this package:** Node 18; the repository suite (`npm test` at the root); the CI job command and the independent base validator; the local merge with current `main`; a browser run in Playwright's own Chromium. The reports for Node 18 (`*.node18.json`), `reference-suite.*.json` and `base-runtime.json` are the first submission's, kept as a historical record.
+*Historical:* the runs on `48dd9cd` (2026-12-14): business tests 49/49, the verifier's 49 checks, the walkthrough's 83, the dataset demo's 16, and the browser test's 156 checks over 98 steps in 15 sequences with 137 MCP confirmations, in Google Chrome 158.0.8127.108. Their reports were replaced by those above; they are in git history (commit `3860171`).
+
+**Not rerun on this package:** Node 18; the repository suite (`npm test` at the root); the CI job command and the independent base validator; the local merge with current `main`; a browser run in Playwright's own Chromium; the layout measurement (no measured page changed). The reports for Node 18 (`*.node18.json`), `reference-suite.*.json` and `base-runtime.json` are the first submission's, kept as a historical record.
 
 ## Revision of 2026-12-06 (historical)
 
@@ -144,7 +179,7 @@ node apps/turnrow/dev/coverage-report.cjs
 npm test
 ```
 
-The browser acceptance needs the repository's pinned Playwright (`npm ci`, then `npx playwright install chromium`): `node apps/turnrow/tests/browser.cjs --out .artifacts/turnrow-web`; the run of 2026-12-14 used the installed Google Chrome (`TURNROW_BROWSER_CHANNEL=chrome`, Web Hosts on `TURNROW_TEST_PORT_BASE=8900` to 8909). To use the page yourself, run `node apps/turnrow/examples/web.cjs` (or `--account owen` for Owen's run) and open the printed link.
+The browser acceptance needs the repository's pinned Playwright (`npm ci`, then `npx playwright install chromium`): `node apps/turnrow/tests/browser.cjs --out .artifacts/turnrow-web`; the runs of 2026-12-14 and 2026-12-15 used the installed Google Chrome (`TURNROW_BROWSER_CHANNEL=chrome`, Web Hosts on `TURNROW_TEST_PORT_BASE=8900` to 8909). The load check: `node docs/validation/turnrow/evidence/load-check.cjs 8900 .artifacts/turnrow-load-check.json --chrome` (one Web Host at a time, on the port given). To use the page yourself, run `node apps/turnrow/examples/web.cjs` (or `--account owen` for Owen's run) and open the printed link.
 
 The package alone: copy `apps/turnrow/` to an empty directory and run `npm test` and `npm run example` there. To check the generated files, run `npm run build:fixtures`, `npm run build:contracts` and `npm run build:dataset` in a copy and compare it with the original. The independent check, from a separate export of the base revision:
 
@@ -194,7 +229,7 @@ The proposal says that a record dated after the clock does not exist yet, and th
 
 ## Evaluation dataset and clock cutoff
 
-*Historical (first submission): the figures in this section are of the fully synthetic dataset of 2026-12-01. The current dataset (real venues and events, 1,226 records) is described in [Revision of 2026-12-14](#revision-of-2026-12-14-real-data), the package README and [coverage.json](turnrow/coverage.json).*
+*Historical (first submission): the figures in this section are of the fully synthetic dataset of 2026-12-01. The current dataset (real venues and events, 1,226 records) is described in [Revision of 2026-12-14 and 2026-12-15](#revision-of-2026-12-14-and-2026-12-15-real-data-and-a-busy-host), the package README and [coverage.json](turnrow/coverage.json).*
 
 The proposal plans the dataset (`data/evaluation/`, covering 2025-01-01 through 2026-12-31) together with its generator, coverage report and demo. All are delivered. `seed.json` holds Ines Varela's account and the market around it (1,924 records, 1,750,342 bytes; sha256 in `dataset.json` and [coverage.json](turnrow/coverage.json)), with its binding, policies, clock and `dataset.json`. The dataset clock is 2026-12-03 09:00 Pacific. The account's records end there; market listings, their price changes and removals continue to 2026-12-19 and appear as the run clock reaches them. Every smoke-fixture record of the three example requests is included verbatim.
 
@@ -260,7 +295,7 @@ The plan's web page is in `0a07cdf`, and `851a60d` lays the event page out as in
   - an ordered sequence of action, expected and observed result for each step, with a screenshot;
   - the reference screenshots, each beside the matching Turnrow screens, with where each came from.
 
-  The StubHub event page, its listings, the checkout order summary and the price breakdown are product screens, captured signed out (the checkout was opened only to read the summary; nothing was bought). **Help pages stand in for product screens in W2, W3, W5 and W7:** the seller's sell flow, sales, payouts, claim and order pages need a signed-in seller account, which the contributor does not have, so the public StubHub and SeatGeek help pages for those steps are used, as proposal line 121 proposed and the approval review accepted. **W6 has no reference:** SeatGeek's event page and its tracking alerts answered the capturing browser with a bot check, which was not solved. The captures also depart from line 121's capture plan: they are single screens at 1360×740 (product pages) and 1360×703 (help pages), taken signed out in the contributor's Chrome through a browser extension, rather than full pages at 1360×900 and 390×844 covering every step; and there are no hand captures from a signed-in account. [`turnrow/evidence/reference-provenance.txt`](turnrow/evidence/reference-provenance.txt) records each capture's URL, date, viewport and browser.
+  The StubHub event page, its listings, the checkout order summary and the price breakdown are product screens, captured signed out (the checkout was opened only to read the summary; nothing was bought). **Help pages are used in place of product screens in W2, W3, W5 and W7:** the seller's sell flow, sales, payouts, claim and order pages need a signed-in seller account, which the contributor does not have, so the public StubHub and SeatGeek help pages for those steps are used, as proposal line 121 proposed and the approval review accepted. **W6 has no reference:** SeatGeek's event page and its tracking alerts answered the capturing browser with a bot check, which was not solved. The captures also depart from line 121's capture plan: they are single screens at 1360×740 (product pages) and 1360×703 (help pages), taken signed out in the contributor's Chrome through a browser extension, rather than full pages at 1360×900 and 390×844 covering every step; and there are no hand captures from a signed-in account. [`turnrow/evidence/reference-provenance.txt`](turnrow/evidence/reference-provenance.txt) records each capture's URL, date, viewport and browser.
 - **Outcomes by layer.** GUI: 120 browser checks, on both Node versions (first submission); 148 on Node 22 after the revision of 2026-12-06. MCP: the verifier's 49 checks, the walkthrough's 83 and the dataset demo's 16. Business: 48 tests.
 
 ## Plan and implementation
@@ -300,10 +335,9 @@ In `turnrow/reference-suite.node*.json`, report paths inside stage commands were
 - No agent trials or model runs.
 - The web page is local and single-account (the loopback Host binds one run); there is no reviewer console.
 - No production deployment, payments, ticket transfers or external marketplaces.
-- The layout comparison (`gui-layout-compare`) is in `apps/turnrow/evidence/layout/` and, since 2026-12-14, covers 4 pairs (average 0.72; `event-page` labelled qualitative pending a new StubHub capture with the map drawn; `event-price-breakdown` N/A until a capture of that dialog); earlier it covered 5 pairs; every other original page is N/A with its reason, and two captures (quantity dialog, filtered search) were not collected. It is a layout measurement, not acceptance. The GUI screenshots and the evidence index under `docs/validation/turnrow/evidence/` are still the first submission's and are not under `apps/turnrow/evidence/` (Should fix 1).
+- The layout comparison (`gui-layout-compare`) is in `apps/turnrow/evidence/layout/` and, since 2026-12-14, covers 4 pairs (average 0.72; `event-page` labelled qualitative, because the saved StubHub page's map pane is blank; `event-price-breakdown` N/A); earlier it covered 5 pairs; every other original page is N/A with its reason, and two captures (quantity dialog, filtered search) were not collected. No new StubHub capture was made. It is a layout measurement, not acceptance. The GUI screenshots and the evidence index are under `docs/validation/turnrow/evidence/`, not `apps/turnrow/evidence/` (Should fix 6 of 2026-12-09).
 - No reference screens for W6 price alerts, and help pages instead of signed-in screens for the seller pages, as accepted in the approval review.
 - Remaining:
   - independent maintainer reproduction and acceptance;
   - official PR CI on the implementation commit (`public-runtime (18)`, `public-runtime (22)`, `base-runtime-compatibility`);
   - human review of realism: the real events and their synthetic market, account and prices;
-  - a new StubHub event-page capture with the map drawn (requested), to measure `event-page` and `event-price-breakdown` again.

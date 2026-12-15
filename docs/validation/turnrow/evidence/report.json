@@ -1,12 +1,12 @@
 {
   "schema": "turnrow.browser-acceptance.v1",
   "app_id": "turnrow",
-  "package_sha256": "57fadc86c0ce17a9e275720b442c6742b1a7c5390a93922b4b610e63a107e483",
-  "package_commit": "48dd9cd37f220686e025782e7ff3b29930b3122c",
+  "package_sha256": "2326856144b957381aed70e36d6ce6f2c845b92371adb4c2129f32c1487a6227",
+  "package_commit": "65955d323c3f2324b1dd6bb3c6057df57620ae3f",
   "package_tree_clean": true,
   "node": "v22.23.5",
   "playwright": "1.56.1",
-  "browser": "Google Chrome 158.0.8127.108",
+  "browser": "Google Chrome 159.0.8154.59",
   "viewports": {
     "desktop": {
       "width": 1360,
@@ -21,7 +21,7 @@
   "account_time_zone": "Europe/Berlin",
   "dataset_clock": "2026-12-03T09:00:00+01:00",
   "account": "acct-ines",
-  "started_at": "2026-12-14T08:31:41.526Z",
+  "started_at": "2026-12-15T19:09:16.239Z",
   "runs": {
     "browser-turnrow-ines": {
       "account": "ines",
@@ -182,6 +182,12 @@
     "P the credits page lists all 77 photographs, each with a loaded picture",
     "P every credit links to its Commons page and licence in a new tab with rel=noopener",
     "P a reload keeps the credits page",
+    "B four 403s for a discovered tool, then an answer: My tickets shows after the backoff (6.6 s or more), with no error, no busy page and no Host text",
+    "B a 400 \"Tool discovery failed\" on /api/tools is asked again: Sales shows the sales sales.list returns, with no error and no Host text",
+    "B out of retries the page shows the busy page with Try again, no error and no Host or Core text",
+    "B Try again shows Purchases once Turnrow answers",
+    "B a write that meets a busy Host is sent once, says Turnrow is busy in plain words, and saves nothing",
+    "B the second click resends the write with the same request ID, and exactly one alert is saved",
     "M Explore fits a 390 px screen",
     "M Explore on a phone shows the 60 records MCP returns",
     "M The Ronja Räubertochter event page fits a 390 px screen",
@@ -202,8 +208,9 @@
     "M the Picture credits link is visible at 1360 px, inside the page width",
     "M the link opens the credits page at 1360 px",
     "Every step is confirmed over MCP by a separate Agent session (proposal line 141)",
-    "Every page state (98 scanned, 331 <time> elements) shows times only in the account zone: no UTC, GMT, IST, Z-suffixed or raw ISO time, CET or CEST on every time",
+    "Every page state (104 scanned, 331 <time> elements) shows times only in the account zone: no UTC, GMT, IST, Z-suffixed or raw ISO time, CET or CEST on every time",
     "No page state shows a Turnrow record ID (1233 seed IDs, all matching the watched pattern), a seat code or a section code in text, labels, placeholders, tooltips, options or inputs",
+    "Every refused call (11 planted, 1 provoked, 0 busy answers asked again with success) is accounted for: none other",
     "No unexpected console errors, CSP warnings or page errors"
   ],
   "sequences": [
@@ -433,7 +440,7 @@
           "n": 5,
           "action": "Click \"Save changes\" again.",
           "expected": "The same request is resent; Turnrow returns the stored result; one change exists.",
-          "observed": "Request IDs web-9b79050c-92bc-4601-82a2-f5717f76edb2 = web-9b79050c-92bc-4601-82a2-f5717f76edb2; MCP price history €58.00",
+          "observed": "Request IDs web-c2ca863b-630a-4dc0-8df6-4b4df7f33871 = web-c2ca863b-630a-4dc0-8df6-4b4df7f33871; MCP price history €58.00",
           "screenshot": "w2-05.png",
           "url_route": "#/listings",
           "mcp_calls": 1
@@ -812,7 +819,7 @@
           "n": 8,
           "action": "Click the Notices tab.",
           "expected": "The change notice gives the new time in Berlin time, not the \"12:30\" it quotes from the event.",
-          "observed": "! — Event change · Dec 11, 2026, 12:00 PM CET — Hertha BSC v SV Darmstadt 98 is rescheduled to Dec 20, 2026, 1:30 PM CET to 3:25 PM CET; your tickets stay valid for the new date. Purchases can be refunded until Dec 25, 2026, 12:00 PM CET: your purchase of Block O · Row 2 · Seats 14–15. — Open (stored text: \"Hertha BSC v SV Darmstadt 98 is rescheduled to 2026-12-20 12:30-14:25; your tickets stay valid for the new date. Purchases can be refunded until 2026-12-25 12:00: pur-c8d05b415bee.\")",
+          "observed": "! — Event change · Dec 11, 2026, 12:00 PM CET — Hertha BSC v SV Darmstadt 98 is rescheduled to Dec 20, 2026, 1:30 PM CET to 3:25 PM CET; your tickets stay valid for the new date. Purchases can be refunded until Dec 25, 2026, 12:00 PM CET: your purchase of Block O · Row 2 · Seats 14–15. — Open (stored text: \"Hertha BSC v SV Darmstadt 98 is rescheduled to 2026-12-20 12:30-14:25; your tickets stay valid for the new date. Purchases can be refunded until 2026-12-25 12:00: pur-2dcb22fa0316.\")",
           "screenshot": "w7-08.png",
           "url_route": "#/notices",
           "mcp_calls": 1
@@ -1140,6 +1147,67 @@
       ]
     },
     {
+      "id": "b1",
+      "title": "A busy Host: reads asked again, the busy page, and a write sent once",
+      "reference": null,
+      "steps": [
+        {
+          "n": 1,
+          "action": "Open My tickets while the Host answers turnrow.account.get four times with 403 \"Business operation not permitted\" (its answer when its own tool list fails under Core's lock), then answers.",
+          "expected": "The page asks again after about 0.4, 0.9, 1.8 and 3.5 s and shows My tickets; nothing about the refusals reaches the screen.",
+          "observed": "5 account.get calls (4 refused) in 9.3 s; status \"Up to date.\"; 158 seats shown; MCP wallet.list: 158 tickets",
+          "screenshot": "b1-01.png",
+          "url_route": "#/wallet",
+          "mcp_calls": 1
+        },
+        {
+          "n": 2,
+          "action": "Open Sales while the Host answers /api/tools once with 400 \"Tool discovery failed\" (its own tool list failed under Core's lock), then answers.",
+          "expected": "The page asks for the tool list again and shows Sales, with no error.",
+          "observed": "2 /api/tools reads (1 refused); status \"Up to date.\"; 32 sales, as MCP returns",
+          "screenshot": "b1-02.png",
+          "url_route": "#/sales",
+          "mcp_calls": 1
+        },
+        {
+          "n": 3,
+          "action": "Open Purchases while the Host refuses turnrow.account.get five times in a row: 403, 400 \"MCP request timed out\", 403, 400 \"MCP request timed out\" (tool list), then Core's own lock answer, 400 {\"code\":-32001,\"message\":\"App is locked; …\"}.",
+          "expected": "After its four retries the page shows a calm \"Turnrow is busy right now\" page with Try again; no Host or Core text reaches the screen.",
+          "observed": "Page: \"Turnrow is busy right now — Turnrow is answering other requests and could not load this page in time. Nothing was changed. — Try again\"; status \"Turnrow is busy right now. Try again in a moment.\"; 5 account.get calls, all refused; MCP account.get answers for Ines Varela",
+          "screenshot": "b1-03.png",
+          "url_route": "#/purchases",
+          "mcp_calls": 1
+        },
+        {
+          "n": 4,
+          "action": "Click \"Try again\" now that the Host answers.",
+          "expected": "Purchases shows, as purchases.list returns, and the page is up to date.",
+          "observed": "Status \"Up to date.\"; 15 purchases, as MCP returns",
+          "screenshot": "b1-04.png",
+          "url_route": "#/purchases",
+          "mcp_calls": 1
+        },
+        {
+          "n": 5,
+          "action": "Open Ronja Räubertochter, click \"Set price alert\", ask for 2 seats together up to €18.00 each (the cheapest pair is €23.78) and click \"Save alert\" while the Host answers the write with Core's lock, 400 {\"code\":-32001,…}.",
+          "expected": "The page sends the write once and does not repeat it by itself; the dialog says in plain words that Turnrow is busy and that trying again resends the same request; no alert is saved.",
+          "observed": "Dialog: \"Turnrow is busy right now and did not answer in time. Try again: the same request is resent, so it cannot be applied twice.\"; 1 alerts.create sent; MCP alerts.list: 1 alerts for the show, as before",
+          "screenshot": "b1-05.png",
+          "url_route": "#/show/show-ronja-raeubertochter-1218",
+          "mcp_calls": 2
+        },
+        {
+          "n": 6,
+          "action": "Click \"Save alert\" again.",
+          "expected": "The page resends the same request, with the same request ID, and the alert is saved once.",
+          "observed": "Request IDs web-d2242b2d-0ef6-487b-855c-ffb2cdc4f038 = web-d2242b2d-0ef6-487b-855c-ffb2cdc4f038; MCP alerts.list: one active alert at €18.00",
+          "screenshot": "b1-06.png",
+          "url_route": "#/show/show-ronja-raeubertochter-1218",
+          "mcp_calls": 1
+        }
+      ]
+    },
+    {
       "id": "m1",
       "title": "Small-screen pass",
       "reference": null,
@@ -1238,26 +1306,111 @@
   "console": [
     {
       "run": "browser-turnrow-ines",
+      "page": 1,
       "type": "error",
       "text": "Failed to load resource: net::ERR_CONNECTION_RESET",
       "expected": true
     },
     {
       "run": "browser-turnrow-read-only",
+      "page": 4,
       "type": "error",
       "text": "Failed to load resource: the server responded with a status of 403 (Forbidden)",
       "expected": true
+    },
+    {
+      "run": "browser-turnrow-ines",
+      "page": 1,
+      "type": "error",
+      "text": "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+      "expected": true
+    },
+    {
+      "run": "browser-turnrow-ines",
+      "page": 1,
+      "type": "error",
+      "text": "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+      "expected": true
+    },
+    {
+      "run": "browser-turnrow-ines",
+      "page": 1,
+      "type": "error",
+      "text": "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+      "expected": true
+    },
+    {
+      "run": "browser-turnrow-ines",
+      "page": 1,
+      "type": "error",
+      "text": "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+      "expected": true
+    },
+    {
+      "run": "browser-turnrow-ines",
+      "page": 1,
+      "type": "error",
+      "text": "Failed to load resource: the server responded with a status of 400 (Bad Request)",
+      "expected": true
+    },
+    {
+      "run": "browser-turnrow-ines",
+      "page": 1,
+      "type": "error",
+      "text": "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+      "expected": true
+    },
+    {
+      "run": "browser-turnrow-ines",
+      "page": 1,
+      "type": "error",
+      "text": "Failed to load resource: the server responded with a status of 400 (Bad Request)",
+      "expected": true
+    },
+    {
+      "run": "browser-turnrow-ines",
+      "page": 1,
+      "type": "error",
+      "text": "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+      "expected": true
+    },
+    {
+      "run": "browser-turnrow-ines",
+      "page": 1,
+      "type": "error",
+      "text": "Failed to load resource: the server responded with a status of 400 (Bad Request)",
+      "expected": true
+    },
+    {
+      "run": "browser-turnrow-ines",
+      "page": 1,
+      "type": "error",
+      "text": "Failed to load resource: the server responded with a status of 400 (Bad Request)",
+      "expected": true
+    },
+    {
+      "run": "browser-turnrow-ines",
+      "page": 1,
+      "type": "error",
+      "text": "Failed to load resource: the server responded with a status of 400 (Bad Request)",
+      "expected": true
     }
   ],
-  "mcp_confirmations": 137,
+  "mcp_confirmations": 145,
   "visible_scan": {
-    "states": 98,
+    "states": 104,
     "ids_watched": 1233,
     "ids_matching_pattern": 1233,
     "times_seen": 331,
     "hits": []
   },
   "passed": true,
-  "image_requests": 530,
-  "finished_at": "2026-12-14T08:34:52.996Z"
+  "image_requests": 596,
+  "refusals": {
+    "planted": 11,
+    "provoked": 1,
+    "recovered": {},
+    "other": []
+  },
+  "finished_at": "2026-12-15T19:12:52.756Z"
 }
