@@ -1,0 +1,61 @@
+{
+  "schema": "pale.package-equivalence/0.1",
+  "rebuild_method": "Stock scripts/lifepack/to-harbor.cjs for unhinted; task-local authoring/build-hinted.cjs for hinted. The shared adapter source lock remains unchanged.",
+  "comparisons": [
+    {
+      "mode": "hinted",
+      "model_run_package": "/data1/songyang/pale437-final-frozen-hinted-20261215",
+      "pr_rebuild_package": "/data1/songyang/pale437-tasklocal-hinted-audit",
+      "all_file_count_each": 1252,
+      "identical_files": 1245,
+      "union_difference_paths": [
+        "environment/pale-task/private/steps/00-65e865cf01718c006fc742186f949ec888910d4826201b9e01ae8b64d8a604b6",
+        "environment/pale-task/private/steps/00-be8b46081fc8f54a6e0402c531a241806b4d52ce9ca1e30398066afeabb979c5",
+        "environment/pale-task/private/steps/01-7a1c132e91eb66ac879d19a52a25c70c51273d8c26d8d24915b1f9363b598fac",
+        "environment/pale-task/private/steps/01-b933e6a8fa63b4c4d76b9d8a58fe6477d2ea427c265fc1ee559d5c8a87df4ceb",
+        "environment/pale-task/private/steps/02-2fac3a6ef3f33e7ba75a7d4e61fa9baa3bd34bb47fec3f7bfa9a3fee125fafae",
+        "environment/pale-task/private/steps/02-62f9fe26897e1a89582a5390f67f625efc3760d6a3f277afaa9c3dd8414f38d7",
+        "lifepack-build.json",
+        "steps/s1/workdir/.pale-step.json",
+        "steps/s2/workdir/.pale-step.json",
+        "steps/s3/workdir/.pale-step.json"
+      ],
+      "key_hashes": {
+        "steps/s1/instruction.md": "26e1b8e173caaa06cc39e1fa066896f7a7632b455bb242a8e3881a4b44628f06",
+        "steps/s2/instruction.md": "b78d5931136febe30b38bfc5bab34eeb2d6c1f8d6fd19fc0654b8e1f4bf2e137",
+        "steps/s3/instruction.md": "b41782ad904a2524dad49d65e8dd39053c7e0bf1099217fad659529a7a70e7dd",
+        "tests/test_outcomes.cjs": "5bebebdc28848850e0f970818de08b5bb579540f9a4f697bb5304fc5ef9d7811",
+        "tests/rules.json": "6084501506d9eff6716d1353b596809b2fdc054f920088a0b8a56aafc642f3bd",
+        "task.toml": "b79a26be2dd2f65b1dcafc5a3464e8ce63dae6804bf202fc731260239fdf68ba"
+      }
+    },
+    {
+      "mode": "unhinted",
+      "model_run_package": "/data1/songyang/pale437-final-frozen-unhinted-20261215",
+      "pr_rebuild_package": "/data1/songyang/pale437-tasklocal-unhinted-audit",
+      "all_file_count_each": 1252,
+      "identical_files": 1245,
+      "union_difference_paths": [
+        "environment/pale-task/private/steps/00-738a62c0a785a9737d5d10e5a4b60df31dc8e87b333616c56cb6266912755f95",
+        "environment/pale-task/private/steps/00-73b8cb85053dc083a0df083c94218f23b903b4e680485190baee53f3419a7d3b",
+        "environment/pale-task/private/steps/01-167aad0ca56febfea5edfbfa2519a34be14e7acc53a84a5d56f2d4d27945454b",
+        "environment/pale-task/private/steps/01-a80b7a8984db804497ba24e4ed31bf7df4d9c941fbaa3590f2223e0c5b81238d",
+        "environment/pale-task/private/steps/02-a3dbd051962e4c327d5e7a1c9082c2bda07b073f2d23407941694d1eb9cb8032",
+        "environment/pale-task/private/steps/02-df69461ecfe9790f27a099810901e6469fd5899aca6e889619743de392d8e6dc",
+        "lifepack-build.json",
+        "steps/s1/workdir/.pale-step.json",
+        "steps/s2/workdir/.pale-step.json",
+        "steps/s3/workdir/.pale-step.json"
+      ],
+      "key_hashes": {
+        "steps/s1/instruction.md": "11ea54570f67ba68a3fe84524748ddf89820b7632a88b3d40e2001377fcd64d2",
+        "steps/s2/instruction.md": "3f702425dd90e87bf6de695307c72c3c60e42a57f675bf066256798c0f8f87ad",
+        "steps/s3/instruction.md": "344f7691e4b5d60e1c743c8a91900c0e40f58da3c358755d38fa498fcd607706",
+        "tests/test_outcomes.cjs": "5bebebdc28848850e0f970818de08b5bb579540f9a4f697bb5304fc5ef9d7811",
+        "tests/rules.json": "6084501506d9eff6716d1353b596809b2fdc054f920088a0b8a56aafc642f3bd",
+        "task.toml": "b79a26be2dd2f65b1dcafc5a3464e8ce63dae6804bf202fc731260239fdf68ba"
+      }
+    }
+  ],
+  "difference_explanation": "Three nonce-bound private step-hash files have different names in each build (six union paths); three step payloads contain fresh random nonces; generated build metadata differs. All other file paths and bytes match in both hinted and unhinted builds, including step instructions, grader, app fixtures, runtime and task configuration."
+}

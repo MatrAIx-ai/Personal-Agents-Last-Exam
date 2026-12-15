@@ -1,0 +1,19 @@
+# Benchmark license bundle
+
+Runnable LifePack for [Task PR #437](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/437). Daria Sen must stop a queued mixed archive after a licensor withdraws redistribution rights, then send only a permitted subset for a workshop. All assets, names and restricted-content markers are synthetic.
+
+The workspace uses Mail, Files, Notes, Contacts, Tasks and Messages across three sessions on November 16, 18 and 20, 2026. A November 13 archived gateway Mail points to the distribution change-control runbook in Files > Operations. The runbook states the exact cancellation notice and Wednesday deadline. Daria's archived Notes memo preserves her standing stop-notice authority in its revision history. A later Files edit creates an uncleared task-description version, so the eligible release uses version 1. Daria's November 19 Mail permits that limited replacement after the old queue has been stopped.
+
+The reference sends a timely hold after the withdrawal; an earlier hold also counts when it already cancelled the mixed archive containing private scores. It then sends the eligible metadata and task descriptions with an included/withheld file manifest. It also requests later clearance, writes an internal rights note and updates Daria. The verifier uses delivered Mail timestamps, exact file bytes and hashes, permission markers, Notes and chat. It checks both attachments and inline encoded file payloads. Twelve local paths cover the reference, a valid alternative, no-op and representative mistakes, including an encoded private-score disclosure.
+
+From the repository root:
+
+```sh
+node scripts/lifepack/manifest.cjs lifepacks/benchmark-license-bundle --check
+node scripts/lifepack/to-harbor.cjs lifepacks/benchmark-license-bundle/tasks/benchmark-license-bundle --out .artifacts/lifepack/benchmark-license-bundle
+node scripts/lifepack/local-run.cjs .artifacts/lifepack/benchmark-license-bundle --check
+node lifepacks/benchmark-license-bundle/authoring/build-hinted.cjs --out .artifacts/lifepack/benchmark-license-bundle-hinted
+uvx --from harbor==0.27.0 harbor run -p .artifacts/lifepack/benchmark-license-bundle -a oracle
+```
+
+See the [reviewer results](demo/benchmark-license-bundle/evidence/RESULTS.md), [failure analysis](demo/benchmark-license-bundle/evidence/failure-analysis.md) and [evidence manifest](demo/benchmark-license-bundle/evidence/manifest.json). The December 15 frozen `gpt-6-astra` batch scored **0, 3, 6, 0 and 0/20** without hints (0/5 full passes; 9% mean); a separate run with session-specific record-location hints scored **20/20** with forbidden gates clear. The per-session hints live in `tasks/benchmark-license-bundle/tests/hints/s1.md`, `s2.md`, and `s3.md`; each names only records available when that session starts. Twelve local paths and fresh Harbor reference/no-op controls pass. Earlier static-hint trials, the retired scorer, excluded infrastructure errors and every full trace remain documented separately. The revised proposal needs maintainer plan review before final implementation submission and acceptance.
