@@ -32,12 +32,13 @@ const {prepare, plan} = require('../examples/gui-demo.cjs');
     const errors = [], failed = [];
     // While the test itself cuts the connection (section 6b), the failed requests and the browser's own console
     // line about each are the point of the test, not failures of the run. Script errors always count.
-    let cutting = false;
+    // `losing` is the same for the 400 the test answers in the Host's place when the Host loses the phone's reply.
+    let cutting = false, losing = false;
     page.on('pageerror', e => errors.push(e.message));
-    page.on('console', m => { if (m.type() === 'error' && !(cutting && /ERR_CONNECTION_FAILED/.test(m.text()))) errors.push(m.text()); });
+    page.on('console', m => { if (m.type() === 'error' && !(cutting && /ERR_CONNECTION_FAILED/.test(m.text())) && !(losing && /status of 400/.test(m.text()))) errors.push(m.text()); });
     // A request the test's own next navigation cancels (the favicon, when a page is left at once) is not a failure.
     page.on('requestfailed', r => { const why = r.failure()?.errorText || ''; if (why !== 'net::ERR_ABORTED' && !(cutting && why === 'net::ERR_CONNECTION_FAILED')) failed.push(r.url() + ' ' + why); });
-    page.on('response', r => { if (r.status() >= 400) failed.push(r.status() + ' ' + r.url()); });
+    page.on('response', r => { if (r.status() >= 400 && !(losing && r.status() === 400 && r.url().endsWith('/api/call'))) failed.push(r.status() + ' ' + r.url()); });
     const mcp = (name, args = {}) => host.client.call(name, args);
     const reminders = async () => (await mcp('notify.reminder.list')).items;
     // The dataset has earlier reminders with the same titles; the one this week is the newest.
@@ -245,6 +246,59 @@ const {prepare, plan} = require('../examples/gui-demo.cjs');
     await add.click();
     await page.getByText('The phone already has a reminder exactly like this one').waitFor();
     check('A reminder typed a second time, the same in every field, is refused in words and not saved again', (await titled('Return the library card')).length === 1);
+    // (d) The Host passes Add on to the phone and then loses the phone's reply. It answers 400, as it does for a
+    // refusal, but the reminder may be saved: the form must keep the same request, not offer a fresh Add.
+    losing = true;
+    await fillNew('Pay the water bill');
+    const sentD = []; let cutD = true;
+    await page.route('**/api/call', async route => {
+      if (!named(route.request(), 'notify.reminder.create')) return route.continue();
+      sentD.push(route.request().postDataJSON().arguments.request_id);
+      if (!cutD) return route.continue();
+      if (sentD.length === 1) await route.fetch(); // the phone has saved it; the Host's answer below is what runtime/web/server.cjs sends when the MCP reply times out
+      return route.fulfill({status:400, contentType:'application/json', body:JSON.stringify({error:'MCP request timed out: tools/call'})});
+    });
+    await add.click();
+    await page.getByRole('button', {name:'Try Again'}).waitFor();
+    check('When the Host loses the phone\'s reply to Add, the form does not offer Add again: the outcome is not known and it offers Try Again',
+      await add.count() === 0 && await page.getByLabel('Title').isDisabled() &&
+      (await page.locator('.form-error').textContent()).includes('it is not known yet whether this reminder was saved') && (await titled('Pay the water bill')).length === 1);
+    cutD = false;
+    await page.getByRole('button', {name:'Try Again'}).click();
+    await heading('Scheduled').waitFor(); await page.getByText('Reminder added').waitFor();
+    const [savedOnceD] = await titled('Pay the water bill');
+    check('Try Again after a lost reply is the same request: one reminder, listed under its ID',
+      new Set(sentD).size === 1 && sentD.length === 4 && (await titled('Pay the water bill')).length === 1 &&
+      (await page.locator('.row.added').getAttribute('href')) === '/reminder/' + savedOnceD.id);
+    await page.unroute('**/api/call');
+    // A 400 the Host answers before it passes the call on is still a refusal: nothing reached the phone, and Add is offered again.
+    await fillNew('Pay the gas bill');
+    await page.route('**/api/call', route => named(route.request(), 'notify.reminder.create') ?
+      route.fulfill({status:400, contentType:'application/json', body:JSON.stringify({error:'Invalid business request'})}) : route.continue());
+    await add.click();
+    await page.getByText('Invalid business request').waitFor();
+    check('A request the Host refuses before the phone sees it stays a refusal: Add is offered again and nothing is saved',
+      await add.count() === 1 && await page.getByLabel('Title').isEnabled() && await page.getByRole('button', {name:'Try Again'}).count() === 0 && (await titled('Pay the gas bill')).length === 0);
+    await page.unroute('**/api/call');
+    losing = false;
+    // (e) Cancel, after the timer has read the phone again, so the lists the page holds are no longer the ones the
+    // confirmation was opened with; then the phone cannot be read. The change must land on what the page draws from.
+    await page.goto(host.url + '/reminder/' + savedOnceD.id); await heading('Pay the water bill').waitFor();
+    const again = Promise.all(['notify.reminder.list', 'notify.feed.list', 'notify.focus.get'].map(name => page.waitForResponse(r => named(r.request(), name)).then(r => r.finished())));
+    await page.evaluate(() => { window.dispatchEvent(new Event('focus')); }); await again; await page.waitForTimeout(300);
+    let cancelledE = false;
+    await page.route('**/api/call', async route => {
+      if (named(route.request(), 'notify.reminder.cancel')) { await route.continue(); cancelledE = true; return; }
+      return cancelledE ? route.abort('connectionfailed') : route.continue();
+    });
+    await page.getByRole('button', {name:'Cancel Reminder'}).first().click();
+    await page.locator('dialog').getByRole('button', {name:'Cancel Reminder'}).click();
+    await heading('Cancelled').waitFor(); await page.getByText('Saved. The phone could not be read again').waitFor();
+    check('A cancel saved after the page had read the phone again is shown under Cancelled even when the list cannot be read',
+      await page.locator('.row', {hasText:'Pay the water bill'}).count() === 1 && (await titled('Pay the water bill'))[0].status === 'cancelled');
+    await page.unroute('**/api/call');
+    await page.getByRole('button', {name:'Refresh'}).click();
+    await page.getByText('Saved. The phone could not be read again').waitFor({state:'detached'});
     cutting = false;
 
     // 7. Notification Centre.

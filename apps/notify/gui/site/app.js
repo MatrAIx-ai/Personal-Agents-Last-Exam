@@ -59,10 +59,15 @@ async function reread() {
 // After a change is saved the phone is read again. If that read fails the change is still saved, so the page
 // does not go back to the form or the confirmation, where the same change could be sent a second time. It makes
 // the same change to what it holds, says that the phone could not be read, and keeps reading (see poll).
+//
+// `local` looks its record up again, by ID, in what the page holds now (`held`). A reading in between, by the timer
+// or after a stale version, replaces those lists, and the record a form or a confirmation was opened with is then
+// no longer the one the pages are drawn from.
 async function settle(local) {
   try { await reread(); }
   catch { local(); state.behind = true; }
 }
+const held = (list, id) => list.find(x => x.id === id);
 // What the page says when a change is refused or its outcome is not known.
 const UNKNOWN = ' Try Again asks the phone about the same change, which is never made twice.';
 function refusal(e, unknown) {
@@ -234,7 +239,7 @@ function cancelDialog(r) {
       error.textContent = refusal(e, 'The phone did not answer, so it is not known yet whether the reminder was cancelled.' + UNKNOWN);
       await reread().catch(() => {}); return;
     }
-    await settle(() => { r.status = 'cancelled'; });
+    await settle(() => { const now = held(state.reminders, r.id); if (now) now.status = 'cancelled'; });
     dialog.close(); state.toast = 'Reminder cancelled'; go('/list/cancelled');
   }}, 'Cancel Reminder');
   const dialog = h('dialog', {class:'sheet', 'aria-label':'Cancel this reminder?'},
@@ -302,10 +307,11 @@ function formPage(id) {
     }
     // Saved. From here the form is left whatever happens next, so it cannot be sent a second time.
     if (r) {
-      await settle(() => Object.assign(r, patch, {fire_at:saved.fire_at}, patch.fire_at ? {anchor:null} : {}));
+      await settle(() => { const now = held(state.reminders, r.id); if (now) Object.assign(now, patch, {fire_at:saved.fire_at}, patch.fire_at ? {anchor:null} : {}); });
       state.toast = 'Reminder updated'; go(backTo);
     } else {
-      await settle(() => state.reminders.push({id:saved.id, title:name, body, fire_at:saved.fire_at, anchor:null, actionable:flag.checked,
+      // A reading while the answer was awaited may already hold the new reminder; it is not added a second time.
+      await settle(() => held(state.reminders, saved.id) || state.reminders.push({id:saved.id, title:name, body, fire_at:saved.fire_at, anchor:null, actionable:flag.checked,
         status:'scheduled', fired_at:null, feed_item_id:null, created_at:state.now, updated_at:state.now, history:[{action:'scheduled', at:state.now}]}));
       state.added = saved.id; state.toast = 'Reminder added'; go('/list/scheduled');
     }
@@ -347,7 +353,7 @@ function markRead(f) {
     event.preventDefault(); event.stopPropagation(); button.disabled = true;
     try { await write('notify.feed.mark_read', {id:f.id}, reread); }
     catch (e) { button.disabled = false; state.error = refusal(e, 'The phone did not answer. Mark as Read can be chosen again; a notification is marked once.'); await reread().catch(() => {}); render(); return; }
-    await settle(() => { f.read_at = state.now; });
+    await settle(() => { const now = held(state.feed, f.id); if (now) now.read_at = state.now; });
     render();
   }}, 'Mark as Read');
   return button;

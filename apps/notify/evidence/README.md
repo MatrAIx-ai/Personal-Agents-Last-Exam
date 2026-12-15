@@ -36,7 +36,7 @@ No pair could be measured with `gui-layout-compare`, so there is no layout run f
 - App: Notify 1.0.0 at the commit that adds this file, served by `node apps/notify/examples/gui-demo.cjs` on the unmodified public Web Host (`runtime/web/server.cjs`).
 - State: the dataset phone `notify-priya` (Priya Shah, synthetic, America/Los_Angeles; two years of reminders and notifications) loaded through Core on the Sunday after the dataset ends. The demo then sets ten reminders for the coming weeks with the Agent's own `notify.reminder.create` (two of them anchored to Calendar events), plays Sunday night as Infra events (two order pushes, a bank push that arrives during Sleep, a reminder that fires) and stops the clock at Monday 2027-01-04 08:10 Pacific. The plan is [`examples/gui-demo.json`](../examples/gui-demo.json).
 - Browser: Google Chrome 158.0.8127.109 (headless) driven by Playwright 1.56.1, viewport 375×812 at device scale 2 (steps 1-18) and 1280×800 (steps 19-20), browser time zone Asia/Tokyo, so every time on the pages is the phone's (Pacific) and not the browser's.
-- The whole sequence is [`tests/browser.cjs`](../tests/browser.cjs): `node apps/notify/tests/browser.cjs` repeats it and writes its 53 checks to `.artifacts/notify/report.json`. Each step below reads its result back through the Agent's MCP tools; Infra steps are applied by the test through Core on the same run.
+- The whole sequence is [`tests/browser.cjs`](../tests/browser.cjs): `node apps/notify/tests/browser.cjs` repeats it and writes its 57 checks to `.artifacts/notify/report.json`. Each step below reads its result back through the Agent's MCP tools; Infra steps are applied by the test through Core on the same run.
 
 ## Ordered demonstration
 

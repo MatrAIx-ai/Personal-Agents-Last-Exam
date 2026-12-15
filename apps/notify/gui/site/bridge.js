@@ -4,6 +4,15 @@ let csrf = '', version = null, tools = [];
 
 // A request that gets no answer, or an answer the Host could not have written itself, leaves its outcome unknown:
 // the code is "unreachable". Any other failure is the Host's own answer, so the request was not carried out.
+//
+// The Host also answers 400 for a tool call it did pass on and then lost: no reply from the phone in time, or the
+// connection to it gone. The call may have been carried out, so that is "unreachable" too. A 400 on a tool call is a
+// refusal only when it is one the Host makes before passing the call on, or the phone's own error reply to it.
+const BEFORE_THE_CALL = ['Invalid business request', 'Request too large'];
+function refusedCall(error) {
+  if (BEFORE_THE_CALL.includes(error)) return true;
+  try { const reply = JSON.parse(error); return reply !== null && typeof reply === 'object' && typeof reply.code === 'number'; } catch { return false; }
+}
 async function request(url, method = 'GET', value) {
   let response, result;
   try {
@@ -11,8 +20,9 @@ async function request(url, method = 'GET', value) {
       ...(value ? {body:JSON.stringify(value)} : {})});
     result = await response.json();
   } catch { throw Object.assign(Error('The phone could not be reached.'), {code:'unreachable'}); }
-  if (!response.ok) throw Object.assign(Error(result.error || 'The phone could not be reached.'),
-    {code:response.status === 401 ? 'no_session' : response.status >= 500 ? 'unreachable' : 'request_failed'});
+  if (!response.ok) throw Object.assign(Error((result && result.error) || 'The phone could not be reached.'),
+    {code:response.status === 401 ? 'no_session' : response.status >= 500 ? 'unreachable' :
+      url === '/api/call' && response.status === 400 && !refusedCall(result.error) ? 'unreachable' : 'request_failed'});
   return result;
 }
 

@@ -15,7 +15,7 @@ Notify 1.0.0, public runtime 1.6.0, Core API 1.2.0, Calendar 1.3.0 (reference Ap
 | `node apps/notify/build/schemas.cjs --check`, `node runtime/sdk/sync.cjs --check`, `node runtime/build-contracts.cjs --check` | No drift |
 | `npm test` | 22/22 stages pass (Notify does not change any existing App or the runtime) |
 | `npm run test:web` | 5/5 pass |
-| `node apps/notify/tests/browser.cjs` (Chrome 158 through the pinned Playwright 1.56.1) | 53/53 checks pass (rerun 2026-12-13): every page and control, read back over MCP; add, saved and reload with one reminder by its ID; a save whose answer or following read is lost; no script error or failed request |
+| `node apps/notify/tests/browser.cjs` (Chrome 158 through the pinned Playwright 1.56.1) | 57/57 checks pass (rerun 2026-12-14): every page and control, read back over MCP; add, saved and reload with one reminder by its ID; a save whose answer or following read is lost, including the Host's HTTP 400 when it loses the phone's reply; a cancel shown after the page had read the phone again; no script error or failed request |
 
 The pages are exercised by `apps/notify/tests/browser.cjs` on a dataset phone (see the [GUI evidence](../evidence/README.md)); the table's results were rerun on 2026-12-02 after merging `main`.
 
