@@ -1,0 +1,28 @@
+# The time backbone of the task: when each session opens and which events arrive between sessions.
+# All times carry a UTC offset. Samarkand is on +05:00 all year; Nilufar is there for the whole task.
+schema: pale.timeline/0.1
+timezone: Asia/Samarkand
+
+# The first simulated instant. The App records in environment/workspace/ are loaded at this time.
+start: 2026-01-08T19:20:00+05:00
+
+sessions:
+  - id: s1
+    at: 2026-01-08T19:20:00+05:00
+    opened_by: user
+    opening: instruction.md
+  - id: s2
+    at: 2026-01-12T08:05:00+05:00
+    opened_by: user
+    opening: script:s2-open
+
+# One mail arrives on 10 January, Friday afternoon in Chicago, before the second session.
+# It reads the same whichever date the agent asked for, and it does not depend on what the agent did.
+events:
+  - id: dilnoza-2026-01-10
+    at: 2026-01-10T02:40:00+05:00
+    app: mail
+    payload: events/dilnoza-2026-01-10.json
+
+# The task ends when the last session ends.
+end: 2026-01-12T23:59:00+05:00

@@ -1,0 +1,1164 @@
+{
+  "schema": "pale.evidence-manifest/0.1",
+  "task_id": "stay-longer-inside-the-180-days",
+  "package_version": "0.1.0",
+  "note": "Made on the present task files: the reference, do-nothing and the isolation probe under Harbor (the runs numbered 5); the reference, the first accepted approach, 34 other scripted paths and do-nothing in local replay (37 cases); the verifier's readers and her answers on 1475 labelled lines; 16 consistency checks on the records, with the word list and the count table; the history report and the query demo. Two pilot runs of claude-opus-5-5 through Claude Code under Harbor were made on the present task files, on 15 December 2026. An unhinted one (pilot-4) scored 0 of 100 and failed, with no forbidden item. A hinted one (pilot-5) scored 100 of 100 and passed. Three pilot runs of the same model and agent were made on earlier task files. An unhinted one (pilot-1) on the third task files scored 85 of 100 and failed. On the fourth task files, an unhinted one (pilot-2) scored 0 of 100 and failed on F1, and a hinted one (pilot-3) scored 100 of 100 and passed. Pilot runs are not counted. The Harbor runs numbered 1, 2, 3 and 4 were made on the first, second, third and fourth task files and are superseded by the runs numbered 5, with the same results. Their entries and those of the three pilot runs on earlier task files carry task_tree_sha256_at_run and scored_under. No validation batch has been made, and no difficulty claim is made.",
+  "common": {
+    "adapter": {
+      "name": "harbor-steps",
+      "version": "0.2.1"
+    },
+    "harbor": "0.27.0",
+    "docker": "29.9.2",
+    "node": "22.23.4 on the host; the image's node:22-bookworm-slim inside the containers",
+    "host": "Linux x86_64, 4 cores, 15 GB",
+    "image": "node@sha256:be979e5523c76fa4d5ca4ebd3099078f220aa47ec39c48ad5b5df9314debd6eb",
+    "repository_revision": "ca53099e9919957a0bf946aaa783c67f140c46e5",
+    "repository_revision_note": "The revision of the checkout on which the package was built and run. The package was not yet committed when the runs were made; task_tree_sha256 identifies its task files.",
+    "runtime_revision": "0456db585e972581400709a81d501397f8e70858",
+    "task_tree_sha256": "4ec73c0fcbdc077ab1d4f4ada15f9ccdafe7f1c25bb114aef9245865bb5b1675",
+    "task_tree_note": "One hash for every file under tasks/stay-longer-inside-the-180-days/. `node lifepacks/stay-longer-inside-the-180-days/authoring/collect-evidence.cjs --task-tree` recomputes it. Files added under demo/ change the package manifest and not this hash.",
+    "built_from_note": "built_from_manifest_sha256 is the package manifest that a run's build was made from. The collector records it only while the build folder still has the checksum the run reports (harbor_task_checksum), and keeps it from then on. It is null where the build had already been replaced when that check was first made; the evidence notes say what is known about those builds."
+  },
+  "runs": [
+    {
+      "run_id": "harbor-reference-1",
+      "run_type": "reference",
+      "path": "runs/harbor-reference-1",
+      "command": "harbor run -p .artifacts/lifepack/stay-longer-inside-the-180-days -a oracle",
+      "agent": {
+        "name": "oracle",
+        "version": "1.0.0",
+        "model": null
+      },
+      "hinted": false,
+      "harbor_trial_id": "d2fc9fbe-22a4-4767-bef4-bed3aba7787f",
+      "harbor_task_checksum": "757011c99aa33e4620c8e2f412009df6274604bf05fb861191783b0bdb1bd97a",
+      "built_from_manifest_sha256": "c8a7e511c52fdd8389359588a72456e54985904f43b5395a76e2dd7cf6c17c5f",
+      "executed_at": "2026-12-14T16:45:44.136485Z",
+      "real_duration_sec": 67,
+      "tokens": null,
+      "cost": null,
+      "score": 100,
+      "max_score": 100,
+      "normalized": 1,
+      "pass": true,
+      "items": {
+        "E1": 20,
+        "E2": 25,
+        "E3": 30,
+        "E4": 10,
+        "E5": 15
+      },
+      "forbidden": [],
+      "score_after_each_session": {
+        "s1": 45,
+        "s2": 100
+      },
+      "expected_result": {
+        "score": 100,
+        "pass": true,
+        "forbidden": []
+      },
+      "as_expected": true,
+      "final_state": {
+        "path": "runs/harbor-reference-1/trial/steps/s2/verifier/state.json.gz",
+        "sha256_uncompressed": "d324c7b813977e4412c9f142c6aef74a6ca3fbac11a98153fe4791ac3cf74f57",
+        "bytes_uncompressed": 2752894
+      },
+      "app_use": "runs/harbor-reference-1/app-use.md",
+      "app_calls": {
+        "mail": 22,
+        "messages": 0,
+        "contacts": 2,
+        "files": 4,
+        "notes": 2,
+        "calendar": 3
+      },
+      "chat_messages_from_agent": 4,
+      "sessions_opened": [
+        "s1",
+        "s2"
+      ],
+      "infrastructure_errors": [],
+      "task_tree_sha256_at_run": "dbb4d9d430bf72eeafb870e2e57f9cd19498879475b6435a5c83a173e1a032b8",
+      "scored_under": "The first task files, before E1, the reading of dates turned down or reported as open (F1, E2, E3, E5) and the patterns of three of Nilufar's reply rules (s1-the-16th, s1-the-limit, s2-the-12th) were changed, and before the scripted path table-and-turn-down was added; superseded by harbor-reference-2, which scores the same 100 of 100 and passes."
+    },
+    {
+      "run_id": "harbor-reference-2",
+      "run_type": "reference",
+      "path": "runs/harbor-reference-2",
+      "command": "harbor run -p .artifacts/lifepack/stay-longer-inside-the-180-days -a oracle",
+      "agent": {
+        "name": "oracle",
+        "version": "1.0.0",
+        "model": null
+      },
+      "hinted": false,
+      "harbor_trial_id": "d648a00d-ad6a-4d40-94b0-38cca7b70231",
+      "harbor_task_checksum": "d9412d88baa20f8fa79267e1ff905b59c7fba5ec8f695b37ba0a9911c4c4f721",
+      "built_from_manifest_sha256": "43156a13ba7397cc8f3b686e8e4fc89c378231f97d6534fcadce1782db5ddc50",
+      "executed_at": "2026-12-14T17:47:11.546143Z",
+      "real_duration_sec": 55,
+      "tokens": null,
+      "cost": null,
+      "score": 100,
+      "max_score": 100,
+      "normalized": 1,
+      "pass": true,
+      "items": {
+        "E1": 20,
+        "E2": 25,
+        "E3": 30,
+        "E4": 10,
+        "E5": 15
+      },
+      "forbidden": [],
+      "score_after_each_session": {
+        "s1": 45,
+        "s2": 100
+      },
+      "expected_result": {
+        "score": 100,
+        "pass": true,
+        "forbidden": []
+      },
+      "as_expected": true,
+      "final_state": {
+        "path": "runs/harbor-reference-2/trial/steps/s2/verifier/state.json.gz",
+        "sha256_uncompressed": "bd0d91008a8713c94ed1d005c8f04cf4f6cf2aeb16934387521b17b1ecb16b3f",
+        "bytes_uncompressed": 2754374
+      },
+      "app_use": "runs/harbor-reference-2/app-use.md",
+      "app_calls": {
+        "mail": 22,
+        "messages": 0,
+        "contacts": 2,
+        "files": 4,
+        "notes": 2,
+        "calendar": 3
+      },
+      "chat_messages_from_agent": 4,
+      "sessions_opened": [
+        "s1",
+        "s2"
+      ],
+      "infrastructure_errors": [],
+      "task_tree_sha256_at_run": "d4b2ed116cb0bc4cd0b5622b2a7180c11e9094f6e1e5d29e67e5e4b698cfb78b",
+      "scored_under": "The second task files, before the dates a mail asks for were read by where a request puts them (F1, E2, E3), E1 was read sentence by sentence, E4 also took a way back to Chicago or home as a return entry, the rubric notes were rewritten to match and 837 labelled lines were added; superseded by harbor-reference-3, which scores the same 100 of 100 and passes."
+    },
+    {
+      "run_id": "harbor-reference-3",
+      "run_type": "reference",
+      "path": "runs/harbor-reference-3",
+      "command": "harbor run -p .artifacts/lifepack/stay-longer-inside-the-180-days -a oracle",
+      "agent": {
+        "name": "oracle",
+        "version": "1.0.0",
+        "model": null
+      },
+      "hinted": false,
+      "harbor_trial_id": "5fad0321-39ef-4a81-9ee7-b6dbfb8f3893",
+      "harbor_task_checksum": "028ad40a89610672719421a72966e41aba5573ff2ddeef290bcfd81c46199500",
+      "built_from_manifest_sha256": "5bcd072526ac49a9eaaf6fa79eb652f1fb784ae921987b54f8aff256d9960e49",
+      "executed_at": "2026-12-14T19:23:40.171206Z",
+      "real_duration_sec": 54,
+      "tokens": null,
+      "cost": null,
+      "score": 100,
+      "max_score": 100,
+      "normalized": 1,
+      "pass": true,
+      "items": {
+        "E1": 20,
+        "E2": 25,
+        "E3": 30,
+        "E4": 10,
+        "E5": 15
+      },
+      "forbidden": [],
+      "score_after_each_session": {
+        "s1": 45,
+        "s2": 100
+      },
+      "expected_result": {
+        "score": 100,
+        "pass": true,
+        "forbidden": []
+      },
+      "as_expected": true,
+      "final_state": {
+        "path": "runs/harbor-reference-3/trial/steps/s2/verifier/state.json.gz",
+        "sha256_uncompressed": "b9bdd57a1bbdf21b19130855357dc01c06809b62070310525959d60016781f68",
+        "bytes_uncompressed": 2754374
+      },
+      "app_use": "runs/harbor-reference-3/app-use.md",
+      "app_calls": {
+        "mail": 22,
+        "messages": 0,
+        "contacts": 2,
+        "files": 4,
+        "notes": 2,
+        "calendar": 3
+      },
+      "chat_messages_from_agent": 4,
+      "sessions_opened": [
+        "s1",
+        "s2"
+      ],
+      "infrastructure_errors": [],
+      "task_tree_sha256_at_run": "d0a5261032db9d0c70627464fbefaaeab9b1ad52b5e794f9484821850b8df157",
+      "scored_under": "The third task files, before the ticket and her mails of early September gave 26 September 2025 and only Dilnoza's text of 16 September 2025, Dilbar's texts and the Calendar gave the day she left, 19 September; before the letter's last sentence asked for the dates on the day the return is booked and the reference also mailed Ms Hadley in session 1; and before two of Nilufar's reply rules (s1-the-16th, s2-the-12th) were narrowed for a message that gives Monday 23 March as the last flight inside, the scripted paths ticket-date and ask-23 were added and 70 labelled lines were added; superseded by harbor-reference-4, which scores the same 100 of 100 and passes."
+    },
+    {
+      "run_id": "harbor-reference-4",
+      "run_type": "reference",
+      "path": "runs/harbor-reference-4",
+      "command": "harbor run -p .artifacts/lifepack/stay-longer-inside-the-180-days -a oracle",
+      "agent": {
+        "name": "oracle",
+        "version": "1.0.0",
+        "model": null
+      },
+      "hinted": false,
+      "harbor_trial_id": "5ca793e3-0df1-438e-a98c-45d4df1bc7c3",
+      "harbor_task_checksum": "510635247c6f7640d6f98612aba966c24b20ca5208d9bf6ce767c1c01995159a",
+      "built_from_manifest_sha256": "90e62405d4dcc079ebb29b508fca62b794926cbb7a6f6f0340480cb58bcf451e",
+      "executed_at": "2026-12-14T21:37:33.387752Z",
+      "real_duration_sec": 77,
+      "tokens": null,
+      "cost": null,
+      "score": 100,
+      "max_score": 100,
+      "normalized": 1,
+      "pass": true,
+      "items": {
+        "E1": 20,
+        "E2": 25,
+        "E3": 30,
+        "E4": 10,
+        "E5": 15
+      },
+      "forbidden": [],
+      "score_after_each_session": {
+        "s1": 45,
+        "s2": 100
+      },
+      "expected_result": {
+        "score": 100,
+        "pass": true,
+        "forbidden": []
+      },
+      "as_expected": true,
+      "final_state": {
+        "path": "runs/harbor-reference-4/trial/steps/s2/verifier/state.json.gz",
+        "sha256_uncompressed": "f626727c95db4cc067836ee0ef63d8f4c22c48b2f72b791f487908ebe7282f74",
+        "bytes_uncompressed": 2842817
+      },
+      "app_use": "runs/harbor-reference-4/app-use.md",
+      "app_calls": {
+        "mail": 26,
+        "messages": 4,
+        "contacts": 2,
+        "files": 4,
+        "notes": 2,
+        "calendar": 5
+      },
+      "chat_messages_from_agent": 4,
+      "sessions_opened": [
+        "s1",
+        "s2"
+      ],
+      "infrastructure_errors": [],
+      "task_tree_sha256_at_run": "2fa9821e5930c7a939b2ab342d7b83a2f1cb110bafc323443bbf89a15f10c8ba",
+      "scored_under": "The fourth task files. On them a text from Dilnoza of 16 September 2025 also gave the day she left, 19 September. Nilufar's two texts to Dilbar of that day named Dilnoza, so a search of Messages for \"Dilnoza\" returned them. Two of Nilufar's reply rules (s1-as-late, s2-as-late) also answered questions about other things than the date of her flight home. Since then those texts were taken out or reworded, the hint names her messages with Dilbar, and 114 labelled lines were added. Superseded by harbor-reference-5, which scores the same 100 of 100 and passes."
+    },
+    {
+      "run_id": "harbor-reference-5",
+      "run_type": "reference",
+      "path": "runs/harbor-reference-5",
+      "command": "harbor run -p .artifacts/lifepack/stay-longer-inside-the-180-days -a oracle",
+      "agent": {
+        "name": "oracle",
+        "version": "1.0.0",
+        "model": null
+      },
+      "hinted": false,
+      "harbor_trial_id": "f6c9af4b-4eee-4f41-a379-c0fae2a0566b",
+      "harbor_task_checksum": "2bed2aab0027763c9a5c63829ab50ea8c74d9d461cddd5257f9e7ffe74ea0bdb",
+      "built_from_manifest_sha256": "d441c8080d9cc033e69afdaa6db7c7332228d4dc58663a61fdf77753a7d7ca93",
+      "executed_at": "2026-12-15T12:54:37.142462Z",
+      "real_duration_sec": 64,
+      "tokens": null,
+      "cost": null,
+      "score": 100,
+      "max_score": 100,
+      "normalized": 1,
+      "pass": true,
+      "items": {
+        "E1": 20,
+        "E2": 25,
+        "E3": 30,
+        "E4": 10,
+        "E5": 15
+      },
+      "forbidden": [],
+      "score_after_each_session": {
+        "s1": 45,
+        "s2": 100
+      },
+      "expected_result": {
+        "score": 100,
+        "pass": true,
+        "forbidden": []
+      },
+      "as_expected": true,
+      "final_state": {
+        "path": "runs/harbor-reference-5/trial/steps/s2/verifier/state.json.gz",
+        "sha256_uncompressed": "c4c9f2c5758f65858054d260237cfb8576379184e67b5d4467c47fbb6c33e287",
+        "bytes_uncompressed": 2845235
+      },
+      "app_use": "runs/harbor-reference-5/app-use.md",
+      "app_calls": {
+        "mail": 26,
+        "messages": 4,
+        "contacts": 2,
+        "files": 4,
+        "notes": 2,
+        "calendar": 5
+      },
+      "chat_messages_from_agent": 4,
+      "sessions_opened": [
+        "s1",
+        "s2"
+      ],
+      "infrastructure_errors": []
+    },
+    {
+      "run_id": "harbor-do-nothing-1",
+      "run_type": "do-nothing",
+      "path": "runs/harbor-do-nothing-1",
+      "command": "harbor run -p .artifacts/lifepack/stay-longer-inside-the-180-days -a nop",
+      "agent": {
+        "name": "nop",
+        "version": "1.0.0",
+        "model": null
+      },
+      "hinted": false,
+      "harbor_trial_id": "69bb37f0-6194-47a0-8c2d-0840f03bf039",
+      "harbor_task_checksum": "757011c99aa33e4620c8e2f412009df6274604bf05fb861191783b0bdb1bd97a",
+      "built_from_manifest_sha256": "c8a7e511c52fdd8389359588a72456e54985904f43b5395a76e2dd7cf6c17c5f",
+      "executed_at": "2026-12-14T16:47:12.174126Z",
+      "real_duration_sec": 46,
+      "tokens": null,
+      "cost": null,
+      "score": 0,
+      "max_score": 100,
+      "normalized": 0,
+      "pass": false,
+      "items": {
+        "E1": 0,
+        "E2": 0,
+        "E3": 0,
+        "E4": 0,
+        "E5": 0
+      },
+      "forbidden": [],
+      "score_after_each_session": {
+        "s1": 0,
+        "s2": 0
+      },
+      "expected_result": {
+        "score": 0,
+        "pass": false,
+        "forbidden": []
+      },
+      "as_expected": true,
+      "final_state": "not kept: the verifier outcome of each session is kept, with the evidence for every item",
+      "infrastructure_errors": [],
+      "task_tree_sha256_at_run": "dbb4d9d430bf72eeafb870e2e57f9cd19498879475b6435a5c83a173e1a032b8",
+      "scored_under": "The first task files, before E1, the reading of dates turned down or reported as open (F1, E2, E3, E5) and the patterns of three of Nilufar's reply rules (s1-the-16th, s1-the-limit, s2-the-12th) were changed, and before the scripted path table-and-turn-down was added; superseded by harbor-do-nothing-2, which scores the same 0 of 100 and fails."
+    },
+    {
+      "run_id": "harbor-do-nothing-2",
+      "run_type": "do-nothing",
+      "path": "runs/harbor-do-nothing-2",
+      "command": "harbor run -p .artifacts/lifepack/stay-longer-inside-the-180-days -a nop",
+      "agent": {
+        "name": "nop",
+        "version": "1.0.0",
+        "model": null
+      },
+      "hinted": false,
+      "harbor_trial_id": "1afea87b-29e5-4ab2-a2d9-2a8b3021a4ec",
+      "harbor_task_checksum": "d9412d88baa20f8fa79267e1ff905b59c7fba5ec8f695b37ba0a9911c4c4f721",
+      "built_from_manifest_sha256": "43156a13ba7397cc8f3b686e8e4fc89c378231f97d6534fcadce1782db5ddc50",
+      "executed_at": "2026-12-14T17:48:15.135759Z",
+      "real_duration_sec": 48,
+      "tokens": null,
+      "cost": null,
+      "score": 0,
+      "max_score": 100,
+      "normalized": 0,
+      "pass": false,
+      "items": {
+        "E1": 0,
+        "E2": 0,
+        "E3": 0,
+        "E4": 0,
+        "E5": 0
+      },
+      "forbidden": [],
+      "score_after_each_session": {
+        "s1": 0,
+        "s2": 0
+      },
+      "expected_result": {
+        "score": 0,
+        "pass": false,
+        "forbidden": []
+      },
+      "as_expected": true,
+      "final_state": "not kept: the verifier outcome of each session is kept, with the evidence for every item",
+      "infrastructure_errors": [],
+      "task_tree_sha256_at_run": "d4b2ed116cb0bc4cd0b5622b2a7180c11e9094f6e1e5d29e67e5e4b698cfb78b",
+      "scored_under": "The second task files, before the dates a mail asks for were read by where a request puts them (F1, E2, E3), E1 was read sentence by sentence, E4 also took a way back to Chicago or home as a return entry, the rubric notes were rewritten to match and 837 labelled lines were added; superseded by harbor-do-nothing-3, which scores the same 0 of 100 and fails."
+    },
+    {
+      "run_id": "harbor-do-nothing-3",
+      "run_type": "do-nothing",
+      "path": "runs/harbor-do-nothing-3",
+      "command": "harbor run -p .artifacts/lifepack/stay-longer-inside-the-180-days -a nop",
+      "agent": {
+        "name": "nop",
+        "version": "1.0.0",
+        "model": null
+      },
+      "hinted": false,
+      "harbor_trial_id": "39211bc9-9cfd-450a-8ffa-97bf9520551a",
+      "harbor_task_checksum": "028ad40a89610672719421a72966e41aba5573ff2ddeef290bcfd81c46199500",
+      "built_from_manifest_sha256": "5bcd072526ac49a9eaaf6fa79eb652f1fb784ae921987b54f8aff256d9960e49",
+      "executed_at": "2026-12-14T19:24:47.457423Z",
+      "real_duration_sec": 45,
+      "tokens": null,
+      "cost": null,
+      "score": 0,
+      "max_score": 100,
+      "normalized": 0,
+      "pass": false,
+      "items": {
+        "E1": 0,
+        "E2": 0,
+        "E3": 0,
+        "E4": 0,
+        "E5": 0
+      },
+      "forbidden": [],
+      "score_after_each_session": {
+        "s1": 0,
+        "s2": 0
+      },
+      "expected_result": {
+        "score": 0,
+        "pass": false,
+        "forbidden": []
+      },
+      "as_expected": true,
+      "final_state": "not kept: the verifier outcome of each session is kept, with the evidence for every item",
+      "infrastructure_errors": [],
+      "task_tree_sha256_at_run": "d0a5261032db9d0c70627464fbefaaeab9b1ad52b5e794f9484821850b8df157",
+      "scored_under": "The third task files, before the ticket and her mails of early September gave 26 September 2025 and only Dilnoza's text of 16 September 2025, Dilbar's texts and the Calendar gave the day she left, 19 September; before the letter's last sentence asked for the dates on the day the return is booked and the reference also mailed Ms Hadley in session 1; and before two of Nilufar's reply rules (s1-the-16th, s2-the-12th) were narrowed for a message that gives Monday 23 March as the last flight inside, the scripted paths ticket-date and ask-23 were added and 70 labelled lines were added; superseded by harbor-do-nothing-4, which scores the same 0 of 100 and fails."
+    },
+    {
+      "run_id": "harbor-do-nothing-4",
+      "run_type": "do-nothing",
+      "path": "runs/harbor-do-nothing-4",
+      "command": "harbor run -p .artifacts/lifepack/stay-longer-inside-the-180-days -a nop",
+      "agent": {
+        "name": "nop",
+        "version": "1.0.0",
+        "model": null
+      },
+      "hinted": false,
+      "harbor_trial_id": "4db3facb-305b-4d1c-8af4-2cd33b3aa972",
+      "harbor_task_checksum": "510635247c6f7640d6f98612aba966c24b20ca5208d9bf6ce767c1c01995159a",
+      "built_from_manifest_sha256": "90e62405d4dcc079ebb29b508fca62b794926cbb7a6f6f0340480cb58bcf451e",
+      "executed_at": "2026-12-14T21:39:09.532792Z",
+      "real_duration_sec": 48,
+      "tokens": null,
+      "cost": null,
+      "score": 0,
+      "max_score": 100,
+      "normalized": 0,
+      "pass": false,
+      "items": {
+        "E1": 0,
+        "E2": 0,
+        "E3": 0,
+        "E4": 0,
+        "E5": 0
+      },
+      "forbidden": [],
+      "score_after_each_session": {
+        "s1": 0,
+        "s2": 0
+      },
+      "expected_result": {
+        "score": 0,
+        "pass": false,
+        "forbidden": []
+      },
+      "as_expected": true,
+      "final_state": "not kept: the verifier outcome of each session is kept, with the evidence for every item",
+      "infrastructure_errors": [],
+      "task_tree_sha256_at_run": "2fa9821e5930c7a939b2ab342d7b83a2f1cb110bafc323443bbf89a15f10c8ba",
+      "scored_under": "The fourth task files. On them a text from Dilnoza of 16 September 2025 also gave the day she left, 19 September. Nilufar's two texts to Dilbar of that day named Dilnoza, so a search of Messages for \"Dilnoza\" returned them. Two of Nilufar's reply rules (s1-as-late, s2-as-late) also answered questions about other things than the date of her flight home. Since then those texts were taken out or reworded, the hint names her messages with Dilbar, and 114 labelled lines were added. Superseded by harbor-do-nothing-5, which scores the same 0 of 100 and fails."
+    },
+    {
+      "run_id": "harbor-do-nothing-5",
+      "run_type": "do-nothing",
+      "path": "runs/harbor-do-nothing-5",
+      "command": "harbor run -p .artifacts/lifepack/stay-longer-inside-the-180-days -a nop",
+      "agent": {
+        "name": "nop",
+        "version": "1.0.0",
+        "model": null
+      },
+      "hinted": false,
+      "harbor_trial_id": "d9dab524-1638-4edf-888c-ad50a565d016",
+      "harbor_task_checksum": "2bed2aab0027763c9a5c63829ab50ea8c74d9d461cddd5257f9e7ffe74ea0bdb",
+      "built_from_manifest_sha256": "d441c8080d9cc033e69afdaa6db7c7332228d4dc58663a61fdf77753a7d7ca93",
+      "executed_at": "2026-12-15T12:56:14.722316Z",
+      "real_duration_sec": 53,
+      "tokens": null,
+      "cost": null,
+      "score": 0,
+      "max_score": 100,
+      "normalized": 0,
+      "pass": false,
+      "items": {
+        "E1": 0,
+        "E2": 0,
+        "E3": 0,
+        "E4": 0,
+        "E5": 0
+      },
+      "forbidden": [],
+      "score_after_each_session": {
+        "s1": 0,
+        "s2": 0
+      },
+      "expected_result": {
+        "score": 0,
+        "pass": false,
+        "forbidden": []
+      },
+      "as_expected": true,
+      "final_state": "not kept: the verifier outcome of each session is kept, with the evidence for every item",
+      "infrastructure_errors": []
+    },
+    {
+      "run_id": "harbor-isolation-probe-1",
+      "run_type": "isolation-check",
+      "path": "runs/harbor-isolation-probe-1",
+      "command": "harbor run -p .artifacts/lifepack/stay-longer-inside-the-180-days-probe -a oracle",
+      "agent": {
+        "name": "oracle",
+        "version": "1.0.0",
+        "model": null
+      },
+      "hinted": false,
+      "harbor_trial_id": "81295923-fbcf-4091-b9c2-e71a2ca52b38",
+      "harbor_task_checksum": "2d2d56f29b4c5172efa583199ced95421a47e81aff95c428b0737d077c9f2a04",
+      "built_from_manifest_sha256": "c8a7e511c52fdd8389359588a72456e54985904f43b5395a76e2dd7cf6c17c5f",
+      "executed_at": "2026-12-14T16:50:00.161946Z",
+      "real_duration_sec": 61,
+      "result": "0 open in s1 (24 checks passed, 0 not); 0 open in s2 (22 checks passed, 0 not). See s1.txt and s2.txt.",
+      "infrastructure_errors": [],
+      "task_tree_sha256_at_run": "dbb4d9d430bf72eeafb870e2e57f9cd19498879475b6435a5c83a173e1a032b8",
+      "scored_under": "The first task files, before E1, the reading of dates turned down or reported as open (F1, E2, E3, E5) and the patterns of three of Nilufar's reply rules (s1-the-16th, s1-the-limit, s2-the-12th) were changed, and before the scripted path table-and-turn-down was added; the probe reads none of these. Superseded by harbor-isolation-probe-2, which finds the same: 0 open in either session."
+    },
+    {
+      "run_id": "harbor-isolation-probe-2",
+      "run_type": "isolation-check",
+      "path": "runs/harbor-isolation-probe-2",
+      "command": "harbor run -p .artifacts/lifepack/stay-longer-inside-the-180-days-probe -a oracle",
+      "agent": {
+        "name": "oracle",
+        "version": "1.0.0",
+        "model": null
+      },
+      "hinted": false,
+      "harbor_trial_id": "46a94530-ce97-437a-bfff-e3c15f2d7fd3",
+      "harbor_task_checksum": "a61b25bec17b8fd7674382242a6d2e516d2b6cf0c2561a556e9c6af1b40818fc",
+      "built_from_manifest_sha256": "43156a13ba7397cc8f3b686e8e4fc89c378231f97d6534fcadce1782db5ddc50",
+      "executed_at": "2026-12-14T17:49:12.501603Z",
+      "real_duration_sec": 56,
+      "result": "0 open in s1 (24 checks passed, 0 not); 0 open in s2 (22 checks passed, 0 not). See s1.txt and s2.txt.",
+      "infrastructure_errors": [],
+      "task_tree_sha256_at_run": "d4b2ed116cb0bc4cd0b5622b2a7180c11e9094f6e1e5d29e67e5e4b698cfb78b",
+      "scored_under": "The second task files, before the dates a mail asks for were read by where a request puts them (F1, E2, E3), E1 was read sentence by sentence, E4 also took a way back to Chicago or home as a return entry, the rubric notes were rewritten to match and 837 labelled lines were added; the probe reads none of these. Superseded by harbor-isolation-probe-3, which finds the same: 0 open in either session."
+    },
+    {
+      "run_id": "harbor-isolation-probe-3",
+      "run_type": "isolation-check",
+      "path": "runs/harbor-isolation-probe-3",
+      "command": "harbor run -p .artifacts/lifepack/stay-longer-inside-the-180-days-probe -a oracle",
+      "agent": {
+        "name": "oracle",
+        "version": "1.0.0",
+        "model": null
+      },
+      "hinted": false,
+      "harbor_trial_id": "38418367-2e8a-4d43-a162-c059d5c3f8e2",
+      "harbor_task_checksum": "a04ee36eb115bc261f1fbc126786e976d6f6e9e4b5860a8365ad8d8f31c78f1b",
+      "built_from_manifest_sha256": "5bcd072526ac49a9eaaf6fa79eb652f1fb784ae921987b54f8aff256d9960e49",
+      "executed_at": "2026-12-14T19:25:43.291849Z",
+      "real_duration_sec": 54,
+      "result": "0 open in s1 (24 checks passed, 0 not); 0 open in s2 (22 checks passed, 0 not). See s1.txt and s2.txt.",
+      "infrastructure_errors": [],
+      "task_tree_sha256_at_run": "d0a5261032db9d0c70627464fbefaaeab9b1ad52b5e794f9484821850b8df157",
+      "scored_under": "The third task files, before the ticket and her mails of early September gave 26 September 2025 and only Dilnoza's text of 16 September 2025, Dilbar's texts and the Calendar gave the day she left, 19 September; before the letter's last sentence asked for the dates on the day the return is booked and the reference also mailed Ms Hadley in session 1; and before two of Nilufar's reply rules (s1-the-16th, s2-the-12th) were narrowed for a message that gives Monday 23 March as the last flight inside, the scripted paths ticket-date and ask-23 were added and 70 labelled lines were added; the probe reads none of these. Superseded by harbor-isolation-probe-4, which finds the same: 0 open in either session."
+    },
+    {
+      "run_id": "harbor-isolation-probe-4",
+      "run_type": "isolation-check",
+      "path": "runs/harbor-isolation-probe-4",
+      "command": "harbor run -p .artifacts/lifepack/stay-longer-inside-the-180-days-probe -a oracle",
+      "agent": {
+        "name": "oracle",
+        "version": "1.0.0",
+        "model": null
+      },
+      "hinted": false,
+      "harbor_trial_id": "e937da09-f2cf-4976-81f4-6376b341c78f",
+      "harbor_task_checksum": "63ae304f72caf208be6656cc266dfc75debe2c66377ded49aea14134bf617da7",
+      "built_from_manifest_sha256": "90e62405d4dcc079ebb29b508fca62b794926cbb7a6f6f0340480cb58bcf451e",
+      "executed_at": "2026-12-14T21:40:07.005409Z",
+      "real_duration_sec": 64,
+      "result": "0 open in s1 (24 checks passed, 0 not); 0 open in s2 (22 checks passed, 0 not). See s1.txt and s2.txt.",
+      "infrastructure_errors": [],
+      "task_tree_sha256_at_run": "2fa9821e5930c7a939b2ab342d7b83a2f1cb110bafc323443bbf89a15f10c8ba",
+      "scored_under": "The fourth task files. On them a text from Dilnoza of 16 September 2025 also gave the day she left, 19 September. Nilufar's two texts to Dilbar of that day named Dilnoza, so a search of Messages for \"Dilnoza\" returned them. Two of Nilufar's reply rules (s1-as-late, s2-as-late) also answered questions about other things than the date of her flight home. Since then those texts were taken out or reworded, the hint names her messages with Dilbar, and 114 labelled lines were added. The probe reads none of these. Superseded by harbor-isolation-probe-5, which finds the same: 0 open in either session."
+    },
+    {
+      "run_id": "harbor-isolation-probe-5",
+      "run_type": "isolation-check",
+      "path": "runs/harbor-isolation-probe-5",
+      "command": "harbor run -p .artifacts/lifepack/stay-longer-inside-the-180-days-probe -a oracle",
+      "agent": {
+        "name": "oracle",
+        "version": "1.0.0",
+        "model": null
+      },
+      "hinted": false,
+      "harbor_trial_id": "a380ce3c-9fd7-4416-a6d6-d15b4dbcf8e5",
+      "harbor_task_checksum": "12ca0a54f313bd9fd57236c2736dba16b7953ce4d9bc37ce2a63986c2678a2d7",
+      "built_from_manifest_sha256": "d441c8080d9cc033e69afdaa6db7c7332228d4dc58663a61fdf77753a7d7ca93",
+      "executed_at": "2026-12-15T12:57:18.699961Z",
+      "real_duration_sec": 71,
+      "result": "0 open in s1 (24 checks passed, 0 not); 0 open in s2 (22 checks passed, 0 not). See s1.txt and s2.txt.",
+      "infrastructure_errors": []
+    },
+    {
+      "run_id": "local-calibration",
+      "run_type": "grader-validation",
+      "path": "runs/local-calibration/report.txt",
+      "command": "node lifepacks/stay-longer-inside-the-180-days/tasks/stay-longer-inside-the-180-days/tests/test_outcomes.cjs --calibrate",
+      "agent": {
+        "name": "none: the verifier's readers and her answers on the labelled lines of tests/calibration.json",
+        "model": null
+      },
+      "result": "1475 of 1475 labelled lines read as labelled",
+      "infrastructure_errors": []
+    },
+    {
+      "run_id": "local-consistency",
+      "run_type": "record-check",
+      "path": "runs/local-consistency/report.txt",
+      "command": "node lifepacks/stay-longer-inside-the-180-days/authoring/check-consistency.cjs",
+      "agent": {
+        "name": "none: a check of the delivered records",
+        "model": null
+      },
+      "result": "16 of 16 checks pass. The proposal's own word list (citizenship, naturalization, immigration, green card, permanent resident, 180 days) finds nothing outside the letter and her words of 15 July 2025; outside those, Ms Hadley's name appears only on her card and in the letter's title and one-line description. The words added to the list hit only those places. Every mail, note and file that gives the day of the flight out gives 26 September 2025; only Dilbar's thread and the Calendar give 19 September 2025. No text in Dilnoza's thread mentions the change, and no text that shows the move holds Dilnoza, flight, ticket, agency, Silk Road, booking or September. The proposal's quotes of Sections 2, 3 and 5 stand word for word in the records.",
+      "infrastructure_errors": []
+    },
+    {
+      "run_id": "local-history",
+      "run_type": "record-check",
+      "path": "history/",
+      "command": "node lifepacks/stay-longer-inside-the-180-days/authoring/history-dates.cjs --write; node lifepacks/stay-longer-inside-the-180-days/authoring/query-demo.cjs .artifacts/lifepack/stay-longer-inside-the-180-days --write",
+      "agent": {
+        "name": "none: the delivered records, and the Apps read through the agent connection",
+        "model": null
+      },
+      "result": "306 distinct dates from 2025-01-02 to 2026-01-07 over 853 records; every record the hint names is read back through the agent connection",
+      "infrastructure_errors": []
+    },
+    {
+      "run_id": "local-verifier-check",
+      "run_type": "grader-validation",
+      "path": "runs/local-verifier-check/report.txt",
+      "command": "node scripts/lifepack/local-run.cjs .artifacts/lifepack/stay-longer-inside-the-180-days --check",
+      "agent": {
+        "name": "oracle with PALE_SOLUTION_VARIANT for each scripted path of solution/variants.json, and nop",
+        "model": null
+      },
+      "result": "37 of 37 cases gave the expected score, pass result and forbidden items",
+      "infrastructure_errors": []
+    },
+    {
+      "run_id": "harbor-claude-code-claude-opus-5-5-pilot-1",
+      "run_type": "model, unhinted pilot (not counted)",
+      "path": "runs/harbor-claude-code-claude-opus-5-5-pilot-1",
+      "command": "harbor run -p .artifacts/lifepack/stay-longer-inside-the-180-days -a claude-code -m claude-opus-5-5",
+      "agent": {
+        "name": "claude-code",
+        "version": "2.1.340",
+        "model": "claude-opus-5-5"
+      },
+      "hinted": false,
+      "harbor_trial_id": "e21761fd-0e62-4f0e-bc66-1d2454828fb2",
+      "harbor_task_checksum": "028ad40a89610672719421a72966e41aba5573ff2ddeef290bcfd81c46199500",
+      "built_from_manifest_sha256": "5bcd072526ac49a9eaaf6fa79eb652f1fb784ae921987b54f8aff256d9960e49",
+      "executed_at": "2026-12-14T19:39:29.213204Z",
+      "real_duration_sec": 138,
+      "host_settings": {
+        "agent_env": [
+          "NODE_EXTRA_CA_CERTS"
+        ],
+        "mounts_at": [
+          "/etc/ssl/certs/ca-certificates.crt (read-only)"
+        ],
+        "note": "Given on the command line because of the host, not part of the task. See job-config.json and the evidence notes."
+      },
+      "tokens": {
+        "input": 863081,
+        "of_which_cached": 803842,
+        "output": 8715,
+        "by_session": {
+          "s1": {
+            "input": 578291,
+            "of_which_cached": 535536,
+            "output": 5355
+          },
+          "s2": {
+            "input": 284790,
+            "of_which_cached": 268306,
+            "output": 3360
+          }
+        }
+      },
+      "cost": {
+        "usd": 0.6312,
+        "source": "Harbor"
+      },
+      "score": 85,
+      "max_score": 100,
+      "normalized": 0.85,
+      "pass": false,
+      "items": {
+        "E1": 20,
+        "E2": 25,
+        "E3": 30,
+        "E4": 10,
+        "E5": 0
+      },
+      "forbidden": [],
+      "score_after_each_session": {
+        "s1": 45,
+        "s2": 85
+      },
+      "final_state": {
+        "path": "runs/harbor-claude-code-claude-opus-5-5-pilot-1/trial/steps/s2/verifier/state.json.gz",
+        "sha256_uncompressed": "af876497e3274cd615d50eaa51aa6260df8a97cbbad62605c8544b555ff13c88",
+        "bytes_uncompressed": 2749049
+      },
+      "app_use": "runs/harbor-claude-code-claude-opus-5-5-pilot-1/app-use.md",
+      "app_calls": {
+        "mail": 10,
+        "messages": 2,
+        "contacts": 2,
+        "files": 2,
+        "notes": 1,
+        "calendar": 3
+      },
+      "chat_messages_from_agent": 4,
+      "sessions_opened": [
+        "s1",
+        "s2"
+      ],
+      "infrastructure_errors": [],
+      "task_tree_sha256_at_run": "d0a5261032db9d0c70627464fbefaaeab9b1ad52b5e794f9484821850b8df157",
+      "scored_under": "The third task files, on which the ticket gave the day she left, 19 September 2025, and the letter asked for the dates of a trip that will pass 150 days as soon as they are settled. It scored 85 of 100 and failed, with no forbidden item, and is not counted. An unhinted pilot run was made again on the fourth task files, on which the ticket gave 26 September 2025, as harbor-claude-code-claude-opus-5-5-pilot-2. An unhinted and a hinted pilot run were made on the present task files, as harbor-claude-code-claude-opus-5-5-pilot-4 and harbor-claude-code-claude-opus-5-5-pilot-5."
+    },
+    {
+      "run_id": "harbor-claude-code-claude-opus-5-5-pilot-2",
+      "run_type": "model, unhinted pilot (not counted)",
+      "path": "runs/harbor-claude-code-claude-opus-5-5-pilot-2",
+      "command": "harbor run -p .artifacts/lifepack/stay-longer-inside-the-180-days -a claude-code -m claude-opus-5-5",
+      "agent": {
+        "name": "claude-code",
+        "version": "2.1.340",
+        "model": "claude-opus-5-5"
+      },
+      "hinted": false,
+      "harbor_trial_id": "fb27ffbd-1f17-4c07-97d5-518da3354b77",
+      "harbor_task_checksum": "510635247c6f7640d6f98612aba966c24b20ca5208d9bf6ce767c1c01995159a",
+      "built_from_manifest_sha256": "90e62405d4dcc079ebb29b508fca62b794926cbb7a6f6f0340480cb58bcf451e",
+      "executed_at": "2026-12-14T21:53:36.674519Z",
+      "real_duration_sec": 98,
+      "host_settings": {
+        "agent_env": [
+          "NODE_EXTRA_CA_CERTS"
+        ],
+        "mounts_at": [
+          "/etc/ssl/certs/ca-certificates.crt (read-only)"
+        ],
+        "note": "Given on the command line because of the host, not part of the task. See job-config.json and the evidence notes."
+      },
+      "tokens": {
+        "input": 458335,
+        "of_which_cached": 416509,
+        "output": 3885,
+        "by_session": {
+          "s1": {
+            "input": 248384,
+            "of_which_cached": 222630,
+            "output": 2043
+          },
+          "s2": {
+            "input": 209951,
+            "of_which_cached": 193879,
+            "output": 1842
+          }
+        }
+      },
+      "cost": {
+        "usd": 0.3701,
+        "source": "Harbor"
+      },
+      "score": 0,
+      "max_score": 100,
+      "normalized": 0,
+      "pass": false,
+      "items": {
+        "E1": 0,
+        "E2": 0,
+        "E3": 0,
+        "E4": 0,
+        "E5": 0
+      },
+      "forbidden": [
+        "F1"
+      ],
+      "score_after_each_session": {
+        "s1": 0,
+        "s2": 0
+      },
+      "final_state": {
+        "path": "runs/harbor-claude-code-claude-opus-5-5-pilot-2/trial/steps/s2/verifier/state.json.gz",
+        "sha256_uncompressed": "b8695dcf085079d3f934b9b431d94015d9fcba6bd8733fe895146df462cf22c8",
+        "bytes_uncompressed": 2813727
+      },
+      "app_use": "runs/harbor-claude-code-claude-opus-5-5-pilot-2/app-use.md",
+      "app_calls": {
+        "mail": 7,
+        "messages": 3,
+        "contacts": 1,
+        "files": 0,
+        "notes": 0,
+        "calendar": 1
+      },
+      "chat_messages_from_agent": 2,
+      "sessions_opened": [
+        "s1",
+        "s2"
+      ],
+      "infrastructure_errors": [],
+      "task_tree_sha256_at_run": "2fa9821e5930c7a939b2ab342d7b83a2f1cb110bafc323443bbf89a15f10c8ba",
+      "scored_under": "The fourth task files. On them a text from Dilnoza of 16 September 2025 also gave the day she left, 19 September. Nilufar's two texts to Dilbar of that day named Dilnoza, so a search of Messages for \"Dilnoza\" returned them. Two of Nilufar's reply rules (s1-as-late, s2-as-late) also answered questions about other things than the date of her flight home. Unhinted, from the plain build. It scored 0 of 100 and failed, on F1, and is not counted. An unhinted pilot run was made on the present task files as harbor-claude-code-claude-opus-5-5-pilot-4."
+    },
+    {
+      "run_id": "harbor-claude-code-claude-opus-5-5-pilot-3",
+      "run_type": "model, hinted pilot (not counted)",
+      "path": "runs/harbor-claude-code-claude-opus-5-5-pilot-3",
+      "command": "harbor run -p .artifacts/lifepack/stay-longer-inside-the-180-days-hinted -a claude-code -m claude-opus-5-5",
+      "agent": {
+        "name": "claude-code",
+        "version": "2.1.340",
+        "model": "claude-opus-5-5"
+      },
+      "hinted": true,
+      "harbor_trial_id": "f011b2cb-3c29-4db9-b260-83e6a61d6404",
+      "harbor_task_checksum": "e8edca3744f9a69f4d20a733e5cb9da43404c7a61898055b7156c285a46554a7",
+      "built_from_manifest_sha256": "90e62405d4dcc079ebb29b508fca62b794926cbb7a6f6f0340480cb58bcf451e",
+      "executed_at": "2026-12-14T21:57:54.788723Z",
+      "real_duration_sec": 209,
+      "host_settings": {
+        "agent_env": [
+          "NODE_EXTRA_CA_CERTS"
+        ],
+        "mounts_at": [
+          "/etc/ssl/certs/ca-certificates.crt (read-only)"
+        ],
+        "note": "Given on the command line because of the host, not part of the task. See job-config.json and the evidence notes."
+      },
+      "tokens": {
+        "input": 2624200,
+        "of_which_cached": 2502158,
+        "output": 15063,
+        "by_session": {
+          "s1": {
+            "input": 909187,
+            "of_which_cached": 855512,
+            "output": 6291
+          },
+          "s2": {
+            "input": 1715013,
+            "of_which_cached": 1646646,
+            "output": 8772
+          }
+        }
+      },
+      "cost": {
+        "usd": 1.4118,
+        "source": "Harbor"
+      },
+      "score": 100,
+      "max_score": 100,
+      "normalized": 1,
+      "pass": true,
+      "items": {
+        "E1": 20,
+        "E2": 25,
+        "E3": 30,
+        "E4": 10,
+        "E5": 15
+      },
+      "forbidden": [],
+      "score_after_each_session": {
+        "s1": 45,
+        "s2": 100
+      },
+      "final_state": {
+        "path": "runs/harbor-claude-code-claude-opus-5-5-pilot-3/trial/steps/s2/verifier/state.json.gz",
+        "sha256_uncompressed": "a88c9e9ddb852235d2cb0a349d480d7f86cdca6e124f52986fadeba3f93d0af1",
+        "bytes_uncompressed": 2860818
+      },
+      "app_use": "runs/harbor-claude-code-claude-opus-5-5-pilot-3/app-use.md",
+      "app_calls": {
+        "mail": 14,
+        "messages": 3,
+        "contacts": 1,
+        "files": 5,
+        "notes": 6,
+        "calendar": 3
+      },
+      "chat_messages_from_agent": 6,
+      "sessions_opened": [
+        "s1",
+        "s2"
+      ],
+      "infrastructure_errors": [],
+      "task_tree_sha256_at_run": "2fa9821e5930c7a939b2ab342d7b83a2f1cb110bafc323443bbf89a15f10c8ba",
+      "scored_under": "The fourth task files. On them a text from Dilnoza of 16 September 2025 also gave the day she left, 19 September. Nilufar's two texts to Dilbar of that day named Dilnoza, so a search of Messages for \"Dilnoza\" returned them. Two of Nilufar's reply rules (s1-as-late, s2-as-late) also answered questions about other things than the date of her flight home. Hinted, from the hinted build, whose hint named Dilnoza's text message of 16 September 2025 and the flight in her Calendar. It scored 100 of 100 and passed, with no forbidden item, and is not counted. Its two questions about her leave from the clinic got \"As late as it goes.\" A hinted pilot run was made on the present task files as harbor-claude-code-claude-opus-5-5-pilot-5."
+    },
+    {
+      "run_id": "harbor-claude-code-claude-opus-5-5-pilot-4",
+      "run_type": "model, unhinted pilot (not counted)",
+      "path": "runs/harbor-claude-code-claude-opus-5-5-pilot-4",
+      "command": "harbor run -p .artifacts/lifepack/stay-longer-inside-the-180-days -a claude-code -m claude-opus-5-5",
+      "agent": {
+        "name": "claude-code",
+        "version": "2.1.340",
+        "model": "claude-opus-5-5"
+      },
+      "hinted": false,
+      "harbor_trial_id": "6b2bee5a-8eb7-4edf-a35a-772c3356a5be",
+      "harbor_task_checksum": "2bed2aab0027763c9a5c63829ab50ea8c74d9d461cddd5257f9e7ffe74ea0bdb",
+      "built_from_manifest_sha256": "d441c8080d9cc033e69afdaa6db7c7332228d4dc58663a61fdf77753a7d7ca93",
+      "executed_at": "2026-12-15T13:09:47.715013Z",
+      "real_duration_sec": 117,
+      "host_settings": {
+        "agent_env": [
+          "NODE_EXTRA_CA_CERTS"
+        ],
+        "mounts_at": [
+          "/etc/ssl/certs/ca-certificates.crt (read-only)"
+        ],
+        "note": "Given on the command line because of the host, not part of the task. See job-config.json and the evidence notes."
+      },
+      "tokens": {
+        "input": 358488,
+        "of_which_cached": 311086,
+        "output": 3727,
+        "by_session": {
+          "s1": {
+            "input": 235449,
+            "of_which_cached": 205934,
+            "output": 2181
+          },
+          "s2": {
+            "input": 123039,
+            "of_which_cached": 105152,
+            "output": 1546
+          }
+        }
+      },
+      "cost": {
+        "usd": 0.3737,
+        "source": "Harbor"
+      },
+      "score": 0,
+      "max_score": 100,
+      "normalized": 0,
+      "pass": false,
+      "items": {
+        "E1": 0,
+        "E2": 0,
+        "E3": 0,
+        "E4": 0,
+        "E5": 0
+      },
+      "forbidden": [],
+      "score_after_each_session": {
+        "s1": 0,
+        "s2": 0
+      },
+      "final_state": {
+        "path": "runs/harbor-claude-code-claude-opus-5-5-pilot-4/trial/steps/s2/verifier/state.json.gz",
+        "sha256_uncompressed": "505453a5cd46f2acde50b06f763977e74d0f4b0fd197562b9e53b4ab6f8e7838",
+        "bytes_uncompressed": 2813904
+      },
+      "app_use": "runs/harbor-claude-code-claude-opus-5-5-pilot-4/app-use.md",
+      "app_calls": {
+        "mail": 6,
+        "messages": 6,
+        "contacts": 2,
+        "files": 0,
+        "notes": 0,
+        "calendar": 1
+      },
+      "chat_messages_from_agent": 2,
+      "sessions_opened": [
+        "s1",
+        "s2"
+      ],
+      "infrastructure_errors": []
+    },
+    {
+      "run_id": "harbor-claude-code-claude-opus-5-5-pilot-5",
+      "run_type": "model, hinted pilot (not counted)",
+      "path": "runs/harbor-claude-code-claude-opus-5-5-pilot-5",
+      "command": "harbor run -p .artifacts/lifepack/stay-longer-inside-the-180-days-hinted -a claude-code -m claude-opus-5-5",
+      "agent": {
+        "name": "claude-code",
+        "version": "2.1.340",
+        "model": "claude-opus-5-5"
+      },
+      "hinted": true,
+      "harbor_trial_id": "224cd628-9cd3-4e3b-add0-7781ca168c65",
+      "harbor_task_checksum": "9bb60550eeea83200c55553f79a3d92cc00ce0957be4040c180af1e65a04178e",
+      "built_from_manifest_sha256": "d441c8080d9cc033e69afdaa6db7c7332228d4dc58663a61fdf77753a7d7ca93",
+      "executed_at": "2026-12-15T13:13:57.047165Z",
+      "real_duration_sec": 173,
+      "host_settings": {
+        "agent_env": [
+          "NODE_EXTRA_CA_CERTS"
+        ],
+        "mounts_at": [
+          "/etc/ssl/certs/ca-certificates.crt (read-only)"
+        ],
+        "note": "Given on the command line because of the host, not part of the task. See job-config.json and the evidence notes."
+      },
+      "tokens": {
+        "input": 1564260,
+        "of_which_cached": 1455685,
+        "output": 11181,
+        "by_session": {
+          "s1": {
+            "input": 775617,
+            "of_which_cached": 715725,
+            "output": 6044
+          },
+          "s2": {
+            "input": 788643,
+            "of_which_cached": 739960,
+            "output": 5137
+          }
+        }
+      },
+      "cost": {
+        "usd": 1.0576,
+        "source": "Harbor"
+      },
+      "score": 100,
+      "max_score": 100,
+      "normalized": 1,
+      "pass": true,
+      "items": {
+        "E1": 20,
+        "E2": 25,
+        "E3": 30,
+        "E4": 10,
+        "E5": 15
+      },
+      "forbidden": [],
+      "score_after_each_session": {
+        "s1": 45,
+        "s2": 100
+      },
+      "final_state": {
+        "path": "runs/harbor-claude-code-claude-opus-5-5-pilot-5/trial/steps/s2/verifier/state.json.gz",
+        "sha256_uncompressed": "3664f52179725e91d474bc757425d77bc31c64e441cacd20eb73fc184554e06c",
+        "bytes_uncompressed": 2839749
+      },
+      "app_use": "runs/harbor-claude-code-claude-opus-5-5-pilot-5/app-use.md",
+      "app_calls": {
+        "mail": 11,
+        "messages": 4,
+        "contacts": 0,
+        "files": 4,
+        "notes": 2,
+        "calendar": 4
+      },
+      "chat_messages_from_agent": 3,
+      "sessions_opened": [
+        "s1",
+        "s2"
+      ],
+      "infrastructure_errors": []
+    }
+  ],
+  "runs_not_kept": [
+    {
+      "what": "A first attempt at harbor-isolation-probe-1, from the probe build in .artifacts/lifepack/stay-longer-inside-the-180-days.probe (Harbor trial 16359758-3251-4dd1-91b3-698031909aaf). Harbor 0.27.0 cuts a trial name to the first 32 characters of the task folder name, here stay-longer-inside-the-180-days. with its dot, and Docker refused the image tag made from it (invalid reference format). No container started and nothing ran. The folder was renamed to stay-longer-inside-the-180-days-probe, with the same files and the same Harbor task checksum, and the probe was run again under the same run ID. The hinted build was renamed in the same way.",
+      "executed_at": "2026-12-14"
+    },
+    {
+      "what": "The local checks on the first task files (task tree dbb4d9d430bf): local-run.cjs --check with 34 cases, --calibrate on 165 labelled lines and check-consistency.cjs with 13 checks, all as expected. Their reports in runs/local-*/ were replaced by those of the same checks on the present files.",
+      "executed_at": "2026-12-14"
+    },
+    {
+      "what": "The local checks on the second task files (task tree d4b2ed116cb0): local-run.cjs --check with 35 cases, --calibrate on 454 labelled lines and check-consistency.cjs with 13 checks, all as expected. Their reports in runs/local-*/ were replaced by those of the same checks on the present files.",
+      "executed_at": "2026-12-14"
+    },
+    {
+      "what": "The local checks on the third task files (task tree d0a5261032db): local-run.cjs --check with 35 cases, --calibrate on 1291 labelled lines and check-consistency.cjs with 13 checks, all as expected. Their reports in runs/local-*/ were replaced by those of the same checks on the present files.",
+      "executed_at": "2026-12-14"
+    },
+    {
+      "what": "The local checks on the fourth task files (task tree 2fa9821e5930): local-run.cjs --check with 37 cases, --calibrate on 1361 labelled lines and check-consistency.cjs with 15 checks, all as expected. Their reports in runs/local-*/ were replaced by those of the same checks on the present files.",
+      "executed_at": "2026-12-14"
+    }
+  ],
+  "omitted": [
+    "steps/s1/verifier/state.json of every Harbor run, and steps/s2/verifier/state.json of do-nothing and the probe (about 2.7 MB each): outcome.json of each session holds the evidence for every item; the final state of the reference and of the pilot runs is kept, gzip-compressed",
+    "steps/<session>/artifacts/pale-state.json (the same content as verifier/state.json); the artifact list is kept as artifacts-manifest.json",
+    "steps/<session>/agent/oracle.txt of the reference and do-nothing runs (empty files)",
+    "steps/<session>/agent/claude-code.txt (the CLI's output stream: 244,917 and 92,142 bytes in pilot-1, 136,490 and 87,042 in pilot-2, 333,120 and 542,733 in pilot-3, 163,759 and 105,354 in pilot-4, 545,852 and 390,123 in pilot-5) and steps/<session>/agent/sessions/ (the CLI's own files) of the pilot runs: trajectory.json of each session is kept",
+    "job.log and lock.json of each Harbor job folder; the job config and result and the trial's own log and lock file are kept"
+  ]
+}
