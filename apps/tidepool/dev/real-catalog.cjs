@@ -186,17 +186,20 @@ function originWords(d) {
   return out;
 }
 const sentence = t => t[0].toUpperCase() + t.slice(1) + (/[.!?]$/.test(t) ? '' : '.');
-// The bio: the description where the lead agrees (or there is no article); the description without its origin where
-// the lead names another; only what MusicBrainz states where the description is missing, not about music (a sign of a
-// wrong Wikidata match, as for the band T. Rex, linked to an actor) or nothing is left without its origin.
+// The bio: the description where the lead agrees; the description without its origin where the lead names another; only
+// what MusicBrainz states where the description is missing, not about music (a sign of a wrong Wikidata match, as for the
+// band T. Rex, linked to an actor), unchecked (the artist has no English Wikipedia article, or its lead is empty) or
+// nothing is left without its origin.
 // A stray word in a Wikidata description, left out (Patrick Sébastien's reads "French TV personality, hist, singer, ...").
 const DESCRIPTION_FIXES = {Q3369875: [', hist,', ',']};
+// A description no English Wikipedia lead could be checked against is not used.
+const UNCHECKED = ['no English article', 'no article lead'];
 function bio(a) {
   const fallback = (a.group ? 'Band' : 'Artist') + ' with releases listed on MusicBrainz.';
   const fix = DESCRIPTION_FIXES[a.wikidata];
   const raw = a.description && fix ? a.description.replace(fix[0], fix[1]) : a.description;
   const d = raw && !NOT_A_DESCRIPTION.test(raw) ? raw.trim() : null;
-  if (!d || a.description_about_music === false || a.description_check === 'the English Wikipedia lead is not about a musician') return fallback;
+  if (!d || a.description_about_music === false || UNCHECKED.includes(a.description_check) || a.description_check === 'the English Wikipedia lead is not about a musician') return fallback;
   if (a.description_check !== 'differs from the English Wikipedia lead') return sentence(d);
   const n = originWords(d).length, rest = d.split(/\s+/).slice(n).join(' ').trim();
   return n && rest ? sentence(rest) : fallback;

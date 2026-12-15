@@ -615,6 +615,24 @@ const git = args => { try { return execFileSync('git', ['-C', pkg, ...args], {en
       check('With the lock held 3.2 s during a navigation, Up Next shows with no banner and no raw text', errors === 0 && !RAW.test(shown) && /Up Next/.test(shown) && new URL(pageN.url()).hash === '#/upnext');
       return 'lock held 3.2 s; ' + shown.slice(0, 80);
     });
+    await step(pageN, 'Open History while the Host answers family.get with 403 "Invalid request token" (its session no longer matches the page).',
+      'The page does not retry; it says calmly that the session expired, with a Reload button, and never the Host\'s text.', async () => {
+      pageN.expected = [/status of 403/];
+      const used = await plant({call: [[403, 'Invalid request token'], [403, 'Invalid request token']]});
+      await route(pageN, '#/history');
+      const shown = await screen(), view = await pageN.locator('[data-session-expired]').count();
+      await unplant(); pageN.expected = [];
+      check('A 403 "Invalid request token" is not retried and shows "Your session expired. Reload the page to continue." with no raw text', used.call === 1 && view === 1
+        && /Your session expired\. Reload the page to continue\./.test(shown) && !RAW.test(shown));
+      return 'family.get answered ' + used.call + ' time; ' + shown.slice(0, 100);
+    });
+    await step(pageN, 'Click Reload.', 'The page starts a new session and shows History.', async () => {
+      // Reload starts the page again, so its render count starts again too.
+      await Promise.all([pageN.waitForEvent('load'), pageN.click('[data-action=reload]')]); await after(pageN, 0);
+      const reloaded = await screen();
+      check('Reload after an expired session shows the page again', /Listening history/.test(reloaded) && !RAW.test(reloaded) && (await pageN.locator('[data-session-expired]').count()) === 0);
+      return reloaded.slice(0, 100);
+    });
 
     // ================= Run B: example 2, the road-trip playlist; then an invitation =================
     const b = await host('browser-tidepool-roadtrip');
@@ -981,6 +999,18 @@ const git = args => { try { return execFileSync('git', ['-C', pkg, ...args], {en
       const p = await playlist(f, 'pl-priya-focus');
       check('W4 a song found under the table is added at the end', p.tracks.at(-1).track_id === add && (await pageF.locator('table.tracks tr[data-track-id="' + add + '"]').count()) === 1);
       return 'Status "' + await text(pageF, '#status') + '"';
+    });
+    await step(pageF, 'On "Focus", search "e" under the table, then click "Show more" until the list ends.', 'The search says how many songs it found; each click adds a page; the last row is the last song MCP lists for "e".', async () => {
+      const args = {query: 'e', item_type: 'track'}, total = (await f.agent.call('tidepool.catalog.search', {...args, limit: 1})).total;
+      const last = (await f.agent.call('tidepool.catalog.search', {...args, limit: 1, offset: total - 1})).results[0].track_id;
+      await pageF.fill('[data-section=find] input', 'e'); await click(pageF, '[data-action=find-songs]');
+      const said = await pageF.getAttribute('[data-section=find] [data-found]', 'data-found'), first = await pageF.locator('[data-section=find] [data-result]').count();
+      let clicks = 0;
+      while (await pageF.locator('[data-section=find] [data-action=show-more]').count()) { await act(pageF, () => pageF.click('[data-section=find] [data-action=show-more]')); clicks++; }
+      const rows = await pageF.locator('[data-section=find] [data-result]').evaluateAll(xs => xs.map(x => x.dataset.result));
+      check('W4 "Add songs" says how many songs it found and pages to the last one (' + total + ' for "e", ' + clicks + ' clicks)', Number(said) === total && total > 100 && first === 50
+        && rows.length === total && new Set(rows).size === total && rows.at(-1) === last);
+      return said + ' found; first page ' + first + ', ' + clicks + ' clicks, ' + rows.length + ' rows';
     });
     await step(pageF, 'Open Up Next; choose Move up in the ⋯ menu of episode 2; then focus the drag handle (≡) of episode 3 and press the up arrow.', 'Episodes 1 and 2 change places, then 2 and 3.', async () => {
       await nav(pageF, 'upnext');

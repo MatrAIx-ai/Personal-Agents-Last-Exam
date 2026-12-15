@@ -113,9 +113,12 @@ const tracksOf = r => (r.media || []).flatMap(m => (m.tracks || []).map(t => ({p
 const creditOf = ac => (ac || []).map(c => ({mbid: c.artist.id, name: c.name, artist_name: c.artist.name, joinphrase: c.joinphrase || '',
   ...(c.artist.type ? {type: c.artist.type} : {}), ...(c.artist.disambiguation ? {disambiguation: c.artist.disambiguation} : {})}));
 // MusicBrainz's special-purpose artists ([unknown], [anonymous], [traditional], [no artist], Various Artists, ...): not
-// artists at all, so neither they nor their releases are taken.
-const SPECIAL_NAMES = /^\[(unknown|anonymous|traditional|no artist|data|dialogue|disney|theatre|church chimes|language instruction|nature sounds|christmas music|computer|orchestra|choir)\]$/i;
-const special = c => !!c && (c.mbid === VARIOUS || /special purpose/i.test(c.disambiguation || '') || SPECIAL_NAMES.test(c.artist_name || c.name || ''));
+// artists at all. Every artist of a credit is checked, not only the first: a release whose credit names one anywhere is
+// not taken, and nor is a track whose own credit names one ("[traditional] arr. ..."). A special-purpose name is a
+// bracketed name of letters and spaces ("[:SITD:]" is a band).
+const SPECIAL_NAMES = /^\[[a-z][a-z ]*\]$/i;
+const special = c => !!c && (c.mbid === VARIOUS || /special purpose/i.test(c.disambiguation || '') || SPECIAL_NAMES.test(c.artist_name || '') || SPECIAL_NAMES.test(c.name || ''));
+const anySpecial = cs => (cs || []).some(special);
 const creditText = cs => cs.map(c => c.name + c.joinphrase).join('');
 // One group: the browse of its releases with recordings (up to three pages of 25), then the standard and clean releases.
 async function groupRecord(g, selection, artistId, groupCredit = null) {
@@ -130,6 +133,11 @@ async function groupRecord(g, selection, artistId, groupCredit = null) {
   const relCredit = creditOf(standard['artist-credit']), relType = Object.fromEntries(relCredit.map(c => [c.mbid, c.type]));
   const tracks = tracksOf(standard), cleanTracks = clean ? tracksOf(clean) : null,
     credit = (groupCredit && groupCredit.length ? groupCredit : relCredit).map(c => c.type || !relType[c.mbid] ? c : {...c, type: relType[c.mbid]});
+  // A special-purpose artist anywhere in the group's or the release's credit: the group is not taken. A track whose own
+  // credit names one is left out (after its clean twin is paired by position, so the pairing does not shift).
+  if (anySpecial(credit) || anySpecial(relCredit)) return null;
+  const keep = tracks.map(t => !anySpecial(t.credit));
+  if (!keep.some(Boolean)) return null;
   return {
     mbid: g.id, title: g.title, primary_type: g['primary-type'], first_release_date: g['first-release-date'], artist_mbid: artistId, selection,
     artist_credit: credit,
@@ -138,7 +146,8 @@ async function groupRecord(g, selection, artistId, groupCredit = null) {
       ...(t.credit.length && creditText(t.credit) !== creditText(credit) ? {artist_credit: t.credit} : {}),
       length_s: t.length_ms ? Math.round(t.length_ms / 1000) : null,
       clean_recording_mbid: cleanTracks && cleanTracks[i] && cleanTracks[i].recording !== t.recording ? cleanTracks[i].recording : null,
-      clean_length_s: cleanTracks && cleanTracks[i] && cleanTracks[i].recording !== t.recording && cleanTracks[i].length_ms ? Math.round(cleanTracks[i].length_ms / 1000) : null})),
+      clean_length_s: cleanTracks && cleanTracks[i] && cleanTracks[i].recording !== t.recording && cleanTracks[i].length_ms ? Math.round(cleanTracks[i].length_ms / 1000) : null}))
+      .filter((_, i) => keep[i]),
     source: 'https://musicbrainz.org/release-group/' + g.id, licence: 'CC0 1.0',
   };
 }
@@ -256,7 +265,7 @@ async function music() {
     }
     for (const g of window) {
       const rec = await groupRecord(g, 'sampled-artist', mbid, credits[g.id]);
-      if (rec && !special(rec.artist_credit[0])) groups.push(rec);
+      if (rec) groups.push(rec);
     }
     console.error('artist', name, groups.length);
   }
@@ -288,7 +297,7 @@ async function music() {
           for (const g of j['release-groups'] || []) {
             const credit = g['artist-credit'] || [];
             if (seen.has(g.id)) continue; seen.add(g.id);
-            if ((g['secondary-types'] || []).length || credit.length !== 1 || special(creditOf(credit)[0]) || known.has(credit[0].artist.id)) continue;
+            if ((g['secondary-types'] || []).length || credit.length !== 1 || anySpecial(creditOf(credit)) || known.has(credit[0].artist.id)) continue;
             if (!(g['first-release-date'] || '').startsWith(m) || !/^\d{4}-\d{2}-\d{2}$/.test(g['first-release-date'])) continue;
             list.push({id: g.id, title: g.title, 'primary-type': g['primary-type'], 'first-release-date': g['first-release-date'], artist: credit[0].artist.id, artist_name: credit[0].artist.name, credit: creditOf(credit)});
             artistNames[credit[0].artist.id] = credit[0].artist.name;
@@ -313,7 +322,7 @@ async function music() {
         if (n >= want) break;
         if (used.has(c.artist) || !wd[c.artist]) continue;
         const rec = await groupRecord(c, 'top-up', c.artist, c.credit);
-        if (!rec || !rec.tracks.length || rec.tracks.some(t => !t.length_s) || special(rec.artist_credit[0])) continue;
+        if (!rec || !rec.tracks.length || rec.tracks.some(t => !t.length_s)) continue;
         used.add(c.artist);
         rec.top_up = {month: m, type, rank: ++n, album_quota: type === 'album' ? quota : null, single_quota: type === 'single' ? quota : null};
         groups.push(rec);

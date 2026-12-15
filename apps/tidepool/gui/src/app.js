@@ -519,17 +519,27 @@ function cover(id, title, kind, cls = '') {
   return el('span', {class: 'cover ' + kind + (inner ? '' : ' blank') + (cls ? ' ' + cls : ''), 'data-cover': kind},
     inner || el('span', {class: 'glyph' + (named ? ' ini' : ''), 'aria-hidden': 'true'}, named ? initials(title) : kind === 'saved' ? '♥' : '♪'));
 }
-// A playlist's first album pictures, read again only when its track list changes.
+// Runs fn over the list at most n at a time, in order.
+async function inTurn(list, n, fn) {
+  const out = new Array(list.length);
+  let next = 0;
+  await Promise.all(Array.from({length: Math.min(n, list.length)}, async () => { while (next < list.length) { const i = next++; out[i] = await fn(list[i], i); } }));
+  return out;
+}
+// A playlist's first album pictures, read again only when its track list changes. The reads go a few at a time, so the
+// page does not queue dozens of its own calls behind Core's lock. A read that failed is not remembered: the cover shows
+// what was read (or a plain tile) and the next render asks again.
 async function loadPlaylistArt(list) {
-  await Promise.all(list.map(async p => {
+  await inTurn(list, 2, async p => {
     const known = plArt.get(p.playlist_id);
     if (known && known.version === p.track_version) return;
     try {
       const {playlist} = await call(T.playlist, {id: me.member_id, playlist_id: p.playlist_id});
-      const items = await Promise.all(playlist.tracks.slice(0, 12).map(t => call(T.item, {item_id: t.track_id}).then(x => x.item.album_id, () => null)));
-      plArt.set(p.playlist_id, {version: p.track_version, albums: [...new Set(items.filter(Boolean))]});
-    } catch { plArt.set(p.playlist_id, {version: p.track_version, albums: []}); }
-  }));
+      let failed = false;
+      const items = await inTurn(playlist.tracks.slice(0, 12), 3, t => call(T.item, {item_id: t.track_id}).then(x => x.item.album_id, () => { failed = true; return null; }));
+      plArt.set(p.playlist_id, {version: failed ? null : p.track_version, albums: [...new Set(items.filter(Boolean))]});
+    } catch { /* not remembered; the next render reads it again */ }
+  });
 }
 const avatar = (m, cls = '') => el('span', {class: 'av ' + cls, 'data-hue': String(hue(m?.member_id || m?.person_id) % 6), 'aria-hidden': 'true'}, initials(m?.display_name || m?.name));
 const eBadge = () => el('span', {class: 'e', title: 'Explicit', 'aria-label': 'Explicit'}, 'E');
@@ -557,6 +567,9 @@ async function request(url, method = 'GET', value) {
       ...(method === 'POST' ? {body: JSON.stringify(value)} : {})});
   } catch { throw Object.assign(Error('The connection to Tidepool dropped before it answered.'), {code: 'connection_lost'}); }
   const out = await r.json().catch(() => ({}));
+  // The Host refuses a request whose token no longer matches its session (it was restarted, or the session ended): a
+  // reload starts a new one. Never retried, and never the Host's own text.
+  if (r.status === 403 && out.error === 'Invalid request token') throw Object.assign(Error(MESSAGES.session_expired), {code: 'session_expired', detail: ''});
   if (!r.ok) throw Object.assign(Error(out.error || 'Request failed'), {code: 'http_' + r.status});
   return out;
 }
@@ -566,6 +579,7 @@ const BUSY = 'Tidepool is busy right now (another app is using it). Try again in
 const MESSAGES = {
   stale_version: 'Something changed since this page was loaded (on another device, by your assistant, a family member or time passing). Refresh, then try again.',
   connection_lost: 'The connection dropped before Tidepool answered. Try again: the same request is resent, so it cannot be applied twice.',
+  session_expired: 'Your session expired. Reload the page to continue.',
   not_found: 'Tidepool has no such item, or it is not available to this account yet.',
   unavailable: 'This item is no longer available in Tidepool. It stays in your history, but it can’t be queued, saved or downloaded.',
   forbidden: 'Your account can’t make this change.',
@@ -587,9 +601,11 @@ const MESSAGES = {
 // discovery failed" (its own tools/list timed out on /api/tools), or 403 "Business operation not permitted" for a tool
 // this page discovered (the same on /api/call).
 // None committed anything. Reads and tool discovery are retried with exponential backoff and jitter, about 7 s in
-// all; a write is resent with the same request ID at most four times, as before. A 403 for a tool the page did not
-// discover, and 403 "Invalid request token", are never retried. When the budget runs out the page says Tidepool is
-// busy, never the Host's own text.
+// all; a write refused this way is resent automatically at most four times, with the same arguments and so the same
+// request ID (Tidepool applies it once). That automatic resend is this page's own (added with the retry standard); a
+// write the person retries after a lost response is the same request too. A 403 for a tool the page did not discover is
+// never retried, and nor is 403 "Invalid request token": the page says the session expired and to reload. When the
+// budget runs out the page says Tidepool is busy, never the Host's own text.
 const READ_BACKOFF_MS = [400, 900, 1800, 3500], WRITE_BACKOFF_MS = [200, 400, 800, 1600];
 const lockRefusal = (e, name) => (e.code === 'http_400' && /App is locked|-32001|Tool discovery failed|MCP request timed out/.test(e.message))
   || (e.code === 'http_403' && e.message === 'Business operation not permitted' && !!name && !!tools && tools.has(name));
@@ -1066,7 +1082,9 @@ async function showPlaylist(r) {
   const by = p.visibility === 'collaborative' || new Set(p.tracks.map(t => t.added_by)).size > 1;
   const length = p.tracks.reduce((n, t) => n + t.duration_s, 0), skipped = p.tracks.filter(t => t.skipped_for_you).length;
   const others = p.collaborators.map(memberName);
-  const query = ui.plSearch[id] || '', found = editor && query ? (await call(T.search, {query, item_type: 'track', limit: 20})).results : [];
+  // "Add songs" pages to the end like every long list: 50 songs a page, with the total.
+  const query = ui.plSearch[id] || '', findList = 'pl-find/' + id + '/' + query;
+  const findRes = editor && query ? await paged(T.search, {query, item_type: 'track'}, 'results', 50, findList) : {results: [], total: 0}, found = findRes.results;
   const inList = new Set(p.tracks.map(t => t.track_id));
   const box = errorBox(), q = el('input', {type: 'search', name: 'add-query', value: query, placeholder: 'Search for songs', 'aria-label': 'Search for songs to add'});
   paint(el('div', {class: 'hero', 'data-hue': String(hue(id) % 6), 'data-playlist-id': id},
@@ -1088,12 +1106,14 @@ async function showPlaylist(r) {
   p.tracks.length ? trackTable(p.tracks.map(t => ({...t, album_id: albums.get(t.track_id)?.album_id})), {playlist: p, albums, added: true, by})
     : empty('This playlist is empty', editor ? 'Find songs below to add them.' : 'No songs have been added yet.', 'playlist'),
   editor ? el('section', {class: 'section', 'data-section': 'find'}, el('h3', {}, 'Add songs to this playlist'),
-    el('form', {class: 'filters', onsubmit: e => { e.preventDefault(); ui.plSearch[id] = q.value.trim(); refresh(); }}, field('Search', q),
+    el('form', {class: 'filters', onsubmit: e => { e.preventDefault(); ui.plSearch[id] = q.value.trim(); ui.pages['pl-find/' + id + '/' + ui.plSearch[id]] = 1; refresh(); }}, field('Search', q),
       el('div', {class: 'form-actions'}, el('button', {type: 'submit', 'data-action': 'find-songs'}, 'Search'))),
+    query && found.length ? el('p', {class: 'muted', 'data-found': String(findRes.total)}, plural(findRes.total, 'song') + ' found for “' + query + '”' + (findRes.total > found.length ? ', ' + found.length + ' shown' : '')) : null,
     query ? (found.length ? el('div', {class: 'card'}, ...found.map(t => el('div', {class: 'row', 'data-result': t.track_id},
       el('span', {class: 'pos'}, '♪'), el('div', {}, el('strong', {}, t.explicit ? eBadge() : null, t.title), el('small', {}, (t.artist_credit || t.artist_name) + ' · ' + t.album_title + ' · ' + mmss(t.duration_s))),
       el('div', {class: 'acts'}, inList.has(t.track_id) ? el('span', {class: 'tag clean'}, 'In playlist')
-        : button('Add', {'data-action': 'add-track', 'data-add': t.track_id}, () => editTracks(p, [{op: 'add', track_id: t.track_id}], 'Added “' + t.title + '” to “' + p.name + '”.', {box})))))) : empty('No songs found', 'Try other words.')) : null, box) : null);
+        : button('Add', {'data-action': 'add-track', 'data-add': t.track_id}, () => editTracks(p, [{op: 'add', track_id: t.track_id}], 'Added “' + t.title + '” to “' + p.name + '”.', {box})))))) : empty('No songs found', 'Try other words.')) : null,
+    query ? showMore(findList, found.length, findRes.total, 'songs') : null, box) : null);
 }
 // Edit details and sharing (owner), or create a playlist. A direct link opens the form for anyone; Tidepool
 // refuses a change from someone who is not the owner, and the refusal is shown in the form.
@@ -1729,6 +1749,12 @@ async function refresh({keepStatus = false} = {}) {
       paint(el('h2', {class: 'page-title'}, 'Tidepool is busy'), el('div', {'data-busy': ''}, empty('Busy, try again', BUSY, 'busy')),
         el('p', {class: 'section'}, el('button', {type: 'button', 'data-action': 'try-again', onclick: () => refresh()}, 'Try again')));
       say('Busy, try again in a moment.');
+      rendered();
+    } else if (error.code === 'session_expired') {
+      // The session ended: a calm page with Reload, never the Host's text; nothing is retried.
+      paint(el('h2', {class: 'page-title'}, 'Session expired'), el('div', {'data-session-expired': ''}, empty('Your session expired', 'Reload the page to continue.', 'session')),
+        el('p', {class: 'section'}, el('button', {type: 'button', 'data-action': 'reload', onclick: () => location.reload()}, 'Reload')));
+      say(MESSAGES.session_expired);
       rendered();
     } else fail(error);
   }

@@ -158,7 +158,7 @@ const showsReal = seed.shows.filter(s => realShows.has(s.show_id)).length;
 const episodesMixed = seed.episodes.filter(e => realShows.has(e.show_id) && episodeLabels.has(e.episode_id)).length;
 const episodesReal = seed.episodes.filter(e => realShows.has(e.show_id)).length - episodesMixed;
 const KINDS = [
-  ['artists', seed.artists.length, 0, 0, 'MusicBrainz artist; the bio is Wikidata\'s English description, its origin kept only where the English Wikipedia lead agrees'],
+  ['artists', seed.artists.length, 0, 0, 'MusicBrainz artist; the bio is Wikidata\'s English description where the English Wikipedia lead checks it (its origin kept only where the lead agrees), otherwise a plain line of what MusicBrainz states'],
   ['albums (albums, EPs, singles)', seed.albums.length, 0, 0, 'MusicBrainz release group and its standard release (title, first release date, track list) with the group\'s artist credit; the artist is the first credited'],
   ['tracks', tracksBy.real || 0, tracksBy.mixed || 0, tracksBy.synthetic || 0, 'MusicBrainz recordings (title, length); explicit flag real where MusicBrainz marks the recording or pairs it with a clean twin, otherwise unsourced (mixed)'],
   ['shows', showsReal, 0, seed.shows.length - showsReal, 'Public podcast feeds: NASA x3 (public domain) and Hacker Public Radio (CC BY-SA 4.0)', REASONS.shows],

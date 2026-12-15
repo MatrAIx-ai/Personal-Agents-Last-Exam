@@ -21,8 +21,18 @@ function frame(i) {
 }
 // Words that refuse a file wherever they stand in its description, credit, author, permission or categories.
 // Several languages: Divulgação and divulgación (Portuguese and Spanish publicity), Pressefoto and presse, conferenza stampa,
-// and "shot for" a client.
-const WORDS = /\b(press|press ?kits?|presse|pressefoto\w*|stampa|management|agency|promo\w*|publicity|labels?|unidentified|unknown|anonymous|public relations|communications|divulga[cç][aã]o|divulgaci[oó]n|shot for)\b|יח["״]?צ|יחסי ציבור/i, PR = /\bPR\b/;
+// and "shot for" a client; Hebrew public relations; and Japanese, Chinese and Korean public relations, publicity, press and
+// official photographs (CJK_WORDS). Those stand outside the \b group: \b never matches beside a CJK character.
+const CJK_WORDS = [
+  // Japanese: public relations (広報, as in 内閣広報室), publicity and advertising, publicity material, official photograph,
+  // press, press photograph, press conference, promotion.
+  '広報', '宣伝', '宣材', '公式写真', 'オフィシャル写真', 'プレス', '報道', '記者会見', 'プロモーション', '広告',
+  // Chinese (simplified and traditional): publicity, press office, news office or bureau, press release, public relations,
+  // official photograph, publicity photograph, press conference.
+  '宣传', '宣傳', '新闻处', '新聞處', '新闻办', '新聞辦', '新闻局', '新聞局', '新闻稿', '新聞稿', '公关', '公關', '官方照片', '官方相片', '官方写真', '记者会', '記者會',
+  // Korean: public relations (홍보), press release, press photograph, official photograph, press, the press, press conference.
+  '홍보', '보도자료', '보도사진', '보도 사진', '공식사진', '공식 사진', '프레스', '언론', '기자회견'];
+const WORDS = new RegExp('\\b(press|press ?kits?|presse|pressefoto\\w*|stampa|management|agency|promo\\w*|publicity|labels?|unidentified|unknown|anonymous|public relations|communications|divulga[cç][aã]o|divulgaci[oó]n|shot for)\\b|יח["״]?צ|יחסי ציבור|' + CJK_WORDS.join('|'), 'i'), PR = /\bPR\b/;
 // "Photo by" or "Foto:" followed by an agency or company.
 const BY_COMPANY = /\b(photo(graph)?s?\s+by|foto\s*:|photo\s*:|ph\s*:)\s*[^|;\n]{0,60}?\b(agency|ag[eê]ncia|agencia|agentur|records|recordings|ltd|inc|llc|gmbh|entertainment|management|media|press|studios?|productions?|communications|PR)\b/i;
 // A picture made by a generator, not a camera.
@@ -120,4 +130,4 @@ function kindRefusal(i, kind) {
   if (vrt(i) && kind === 'candid') return 'a VRT-permission portrait that is not a concert or event photograph';
   return null;
 }
-module.exports = {FRAME_CATEGORY, FRAME_TEXT, FRAME_TITLE, CHANNEL, frame, WORDS, PR, words, spaced, cjk, named, confirmation, SELF, own, MASCOT, ALLOWED, FORBIDDEN, UNCLEAR, unnamed, NOT_PHOTO, PROMO, PRESS_TITLE, AGENCY_CREDIT, LABEL, opening, plain, selfUpload, OWN_WORK, PHOTOGRAPHER, selfPublished, BY_COMPANY, AI, MAINTENANCE, maintenance, vrt, unclearAuthor, KINDS, kindRefusal};
+module.exports = {CJK_WORDS, FRAME_CATEGORY, FRAME_TEXT, FRAME_TITLE, CHANNEL, frame, WORDS, PR, words, spaced, cjk, named, confirmation, SELF, own, MASCOT, ALLOWED, FORBIDDEN, UNCLEAR, unnamed, NOT_PHOTO, PROMO, PRESS_TITLE, AGENCY_CREDIT, LABEL, opening, plain, selfUpload, OWN_WORK, PHOTOGRAPHER, selfPublished, BY_COMPANY, AI, MAINTENANCE, maintenance, vrt, unclearAuthor, KINDS, kindRefusal};

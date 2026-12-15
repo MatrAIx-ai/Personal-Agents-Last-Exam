@@ -9,7 +9,7 @@ Labels: **real**, every stored fact from a public source (derived fields, such a
 | --- | --- | --- | --- | ---: | ---: | --- | --- |
 | artists | yes | no | `musicbrainz`, `wikidata` | 1098 | 937 | 937 / 0 / 0 / 0 |  |
 | albums (albums, EPs, singles) | yes | no | `musicbrainz` | 1219 | 1057 | 1057 / 0 / 0 / 0 |  |
-| tracks | yes | no | `musicbrainz` | 4368 | 3698 | 309 / 3389 / 0 / 0 | mixed: MusicBrainz has no explicit flag for these recordings and their release has no clean twin, so the flag is unsourced (tr-saltline-14, which the story needs explicit with no clean version, carries a flag set by Tidepool) |
+| tracks | yes | no | `musicbrainz` | 4367 | 3670 | 309 / 3361 / 0 / 0 | mixed: MusicBrainz has no explicit flag for these recordings and their release has no clean twin, so the flag is unsourced (tr-saltline-14, which the story needs explicit with no clean version, carries a flag set by Tidepool) |
 | shows | yes | no | `nasa-podcasts`, `hacker-public-radio`; synthetic: `authored` | 4 | 8 | 4 / 0 / 0 / 4 | No Tier A feed plays this part. Tier A means public domain or CC BY / CC BY-SA: the approved scope uses NASA's three podcasts and Hacker Public Radio, and on 2026-12-14 the feeds read from NOAA, NASA, CDC, NIH, NPS and USGS were too sparse, had stopped in 2025 or are for personal use only. So the show and its episodes stay synthetic. |
 | episodes | yes | no | `nasa-podcasts`, `hacker-public-radio`; synthetic: `authored`, `generated` | 676 | 786 | 508 / 144 / 0 / 134 | mixed: NASA's three feeds give each enclosure a length of 0, so the file size is Tidepool's, computed at 16,000 bytes a second of the duration (field `size`); every other field is the feed's; Episodes of the four shows that stay synthetic (see shows). |
 | plans | yes (Spotify publishes its plans and prices) | yes (current prices) | `authored` |  | 3 | 0 / 0 / 0 / 3 | Tidepool's own plans and prices (the reviewer allowed either on 2026-12-12); no source gives the 2025-26 price history behind the invoices. |
@@ -27,7 +27,7 @@ Labels: **real**, every stored fact from a public source (derived fields, such a
 | playlists | no | no | `authored`, `generated` |  | 6 | 0 / 0 / 0 / 6 | The members' own playlists. |
 | notifications | no | no | `authored`, `generated` |  | 239 | 0 / 0 / 0 / 239 | Notices written by the App's rules (new episodes of followed shows, playlist edits, a declined charge). |
 | billing (plan changes and payments) | no | no | `authored`, `generated` |  | 26 | 0 / 0 / 0 / 26 | The account's own invoices and plan changes. |
-| **All records** |  |  |  |  | 8042 | 2815 / 3533 / 0 / 1694 | 78.9% real or mixed; 35.0% real only |
+| **All records** |  |  |  |  | 8014 | 2815 / 3505 / 0 / 1694 | 78.9% real or mixed; 35.1% real only |
 
 Dated records (episodes, releases and the family's dated records): 1537 real and 144 mixed of 3031 (50.7% real, 55.5% real or mixed). Real records alone lead in 24 of 24 months; the lowest month is 2025-01 at 1.1 times its synthetic records. `node dev/coverage-report.cjs` gives each record kind month by month.
 

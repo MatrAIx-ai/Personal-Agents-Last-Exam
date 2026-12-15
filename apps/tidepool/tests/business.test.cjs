@@ -1522,6 +1522,12 @@ test('an artist\'s bio is Wikidata\'s description of the artist, checked against
   // A stray word is left out: Patrick Sébastien's description reads "French TV personality, hist, singer, ...".
   assert.match(byName('Patrick Sébastien').bio, /^French TV personality, singer, /);
   assert.ok(evalSeed.artists.every(a => !/\bhist\b/.test(a.bio)));
+  // A description no English Wikipedia lead could check is not used: an artist with no English article gets the plain
+  // bio (Allen Omoregie's Wikidata description, "Nigerian Gospel singer", is not shown).
+  const unchecked = src.music.artists.filter(r => r.description && r.description_check === 'no English article');
+  assert.ok(unchecked.length > 50);
+  assert.equal(byName('Allen Omoregie').bio, 'Artist with releases listed on MusicBrainz.');
+  for (const r of unchecked) { const a = evalSeed.artists.find(x => x.name === r.name && x.artist_id === (r.part ? 'art-' + r.part : 'art-' + r.mbid.slice(0, 8))); if (a) assert.match(a.bio, /^(Artist|Band) with releases listed on MusicBrainz\.$/, a.artist_id); }
   // Every bio follows the rule exactly.
   const recOf = new Map(src.music.artists.map(a => [a.part ? 'art-' + a.part : 'art-' + a.mbid.slice(0, 8), a]));
   const sentence = t => t[0].toUpperCase() + t.slice(1) + (/[.!?]$/.test(t) ? '' : '.');
@@ -1530,7 +1536,7 @@ test('an artist\'s bio is Wikidata\'s description of the artist, checked against
     const fix = real.DESCRIPTION_FIXES[r.wikidata], raw = r.description && fix ? r.description.replace(fix[0], fix[1]) : r.description;
     const d = raw && !/^(this article|wikimedia|disambiguation)/i.test(raw) ? raw.trim() : null;
     let want = fallback;
-    if (d && r.description_about_music !== false && r.description_check !== 'the English Wikipedia lead is not about a musician') {
+    if (d && r.description_about_music !== false && !['no English article', 'no article lead', 'the English Wikipedia lead is not about a musician'].includes(r.description_check)) {
       if (r.description_check !== 'differs from the English Wikipedia lead') want = sentence(d);
       else { const n = real.originWords(d).length, rest = d.split(/\s+/).slice(n).join(' ').trim(); if (n && rest) want = sentence(rest); }
     }
@@ -1559,17 +1565,67 @@ test('every download in the shipped seeds completes one simulated minute after i
   assert.equal(evalSeed.downloads.length, 111);
 });
 
-test('MusicBrainz\'s special-purpose artists ([unknown], [anonymous], Various Artists, ...) and their releases are not in the catalogue', () => {
+test('MusicBrainz\'s special-purpose artists ([unknown], [anonymous], [traditional], Various Artists, ...) are in no credit: every artist of every release and track credit is checked', () => {
   const real = require('../dev/real-catalog.cjs'), src = real.load();
-  const SPECIAL = /^\[(unknown|anonymous|traditional|no artist|data|dialogue|disney|theatre|church chimes|language instruction)\]$|^Various Artists$/i;
-  for (const seed of [evalSeed, minimal, solo]) {
-    assert.ok(!seed.artists.some(a => SPECIAL.test(a.name)), 'no special-purpose artist');
-    assert.ok(!seed.albums.some(a => /^\[unknown\]|unknown artist/i.test(a.artist_credit || '')), 'no release credited to one');
+  // A special-purpose artist: Various Artists' MBID, MusicBrainz's "special purpose" disambiguation, or a bracketed name of
+  // letters and spaces. "[:SITD:]" is a band, not one of them.
+  const VARIOUS = '89ad4ac3-39f7-470e-963a-56509c546377', SPECIAL = /^\[[a-z][a-z ]*\]$/i;
+  const special = c => c.mbid === VARIOUS || /special purpose/i.test(c.disambiguation || '') || SPECIAL.test(c.artist_name || '') || SPECIAL.test(c.name || '');
+  assert.ok(!special({mbid: 'bb1c0a99-6abe-4675-ada5-601da83a926f', name: '[:SITD:]', artist_name: '[:SITD:]', disambiguation: 'Shadows in the Dark'}), '[:SITD:] is a band');
+  assert.ok(special({mbid: '9be7f096-97ec-4615-8957-8d40b5dcbc41', name: '[traditional]', artist_name: '[traditional]', disambiguation: 'special purpose artist'}));
+  // The snapshot the seeds are built from: every artist of every release credit and of every track's own credit.
+  let credits = 0;
+  for (const g of src.music.release_groups) {
+    for (const c of g.artist_credit) { credits++; assert.ok(!special(c), g.title + ' is credited to ' + c.artist_name); }
+    for (const t of g.tracks) for (const c of t.artist_credit || []) { credits++; assert.ok(!special(c), g.title + ': "' + t.title + '" is credited to ' + c.artist_name); }
+  }
+  assert.ok(credits > 1500, credits + ' credited artists checked');
+  assert.ok(src.music.release_groups.some(g => g.artist_credit.some(c => c.name === '[:SITD:]')), '[:SITD:] stays');
+  // "[traditional] arr. Arlety Valdés & Yudelkis Lafuente" on "Canto a Eleggua" is gone, and its album keeps its other tracks.
+  const letter = src.music.release_groups.find(g => g.mbid === '08364ea1-ea29-4c70-badb-be151f05746f');
+  assert.ok(letter && letter.tracks.length === 16 && !letter.tracks.some(t => /Canto a Eleggua/.test(t.title)));
+  // The seeds: no special-purpose artist, and no credit text that names one, on any album or track.
+  const NAMED = /\[(unknown|anonymous|traditional|no artist|data|dialogue|disney|theatre|church chimes|language instruction|nature sounds|christmas music|computer|orchestra|choir)\]|\bVarious Artists\b|unknown artist/i;
+  for (const [name, seed] of [['data/evaluation/seed.json', evalSeed], ['fixtures/minimal.json', minimal], ['examples/task-data/seed.json', solo]]) {
+    assert.ok(!seed.artists.some(a => SPECIAL.test(a.name) || /^Various Artists$/i.test(a.name)), name + ': no special-purpose artist');
+    for (const x of [...seed.albums, ...seed.tracks]) assert.doesNotMatch(x.artist_credit || '', NAMED, name + ' ' + (x.track_id || x.album_id));
   }
   assert.ok(!evalSeed.artists.some(a => a.artist_id === 'art-125ec42a'), '[unknown] (125ec42a) is gone');
-  // Nor in the snapshot the seeds are built from: no group is credited first to a special-purpose artist.
-  for (const g of src.music.release_groups) {
-    const c = g.artist_credit[0];
-    assert.ok(!(c.mbid === '89ad4ac3-39f7-470e-963a-56509c546377' || /special purpose/i.test(c.disambiguation || '') || SPECIAL.test(c.artist_name)), g.title + ' is credited to ' + c.artist_name);
+  assert.ok(!evalSeed.tracks.some(t => /Canto a Eleggua/.test(t.title)));
+});
+
+test('the picture screen refuses publicity and press words in every language it reads (Japanese, Chinese and Korean too), planted in a copy of a shipped portrait\'s record', () => {
+  const screen = require('../dev/pictures/screen.cjs'), {execFileSync} = require('node:child_process'), os = require('node:os');
+  const records = require('../dev/pictures/screened.json');
+  const [key, s] = Object.entries(records.pictures)[0];
+  const record = x => ({title: x.title, description: x.description || '', credit: x.credit || '', artist: x.author_field || '', author: x.author || '', uploader: x.uploader, permission: x.permission || '', allCategories: x.categories || []});
+  assert.equal(screen.words(record(s)), null, 'the unplanted record passes');
+  // Every word, planted in the description, and the Cabinet PR Office's name as the author.
+  const planted = ['Divulgação', 'divulgación', 'Pressefoto', 'presse', 'conferenza stampa', 'public relations', '撮影：内閣広報室', '宣伝写真', '宣材', '公式写真', 'プレス', '宣传', '宣傳', '新闻处', '新聞處', '公关', '홍보', '보도자료', '공식 사진', ...screen.CJK_WORDS];
+  for (const w of planted) assert.ok(screen.words(record({...s, description: s.description + ' ' + w})), 'refused: ' + w);
+  assert.match(screen.words(record({...s, author_field: '内閣官房内閣広報室'})), /広報/);
+  for (const w of ['広報', '宣传', '홍보', '新闻处']) assert.ok(screen.words(record({...s, categories: [...s.categories, 'Category:' + w + ' 2025']})), 'refused in a category: ' + w);
+  // The checker refuses the planted copy of the package and passes the shipped one.
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'tidepool-screen-'));
+  try {
+    for (const p of ['dev', 'gui/public/img', 'data/evaluation/seed.json', 'data/real/music.json', 'fixtures/minimal.json', 'examples/task-data/seed.json'])
+      fs.cpSync(path.join(root, p), path.join(dir, p), {recursive: true});
+    const run = () => { try { execFileSync(process.execPath, [path.join(dir, 'dev/check-pictures.cjs')], {stdio: 'pipe'}); return 0; } catch (e) { return e.status; } };
+    assert.equal(run(), 0, 'the shipped pictures pass');
+    for (const w of ['撮影：内閣広報室', '宣传照片', '홍보 사진', 'Foto: Divulgação']) {
+      const copy = structuredClone(records); copy.pictures[key].description += ' ' + w;
+      fs.writeFileSync(path.join(dir, 'dev/pictures/screened.json'), JSON.stringify(copy));
+      assert.equal(run(), 1, 'check-pictures refuses "' + w + '"');
+    }
+  } finally { fs.rmSync(dir, {recursive: true, force: true}); }
+  // The portraits refused in the audit of 2026-12-15 are not shipped: a press office's (Japan's Cabinet Public Relations
+  // Office, the Belgian Presidency of the Council of the EU, a government's or a municipality's), a conference's or
+  // venue's own stream, and a crop whose credited author is in the original frame.
+  const credits = require('../gui/public/img/credits.json').pictures, rejected = require('../dev/pictures/rejected.json').titles;
+  for (const id of ['art-f0d4005f', 'art-45655af1', 'art-1541678f', 'art-60530915', 'art-04bb4a12', 'art-8c95b354', 'art-d648c6f7', 'art-e68f711c']) {
+    assert.ok(!credits['r/' + id + '.jpg'] && !fs.existsSync(path.join(root, 'gui/public/img/r', id + '.jpg')), id + ' has no portrait');
+    assert.ok(Object.values(rejected).some(r => r.artist_id === id && /^Audit: /.test(r.reason)), id + ' is in rejected.json with its reason');
   }
+  // US government documentary photographs of public events stay (public domain; not the artist's publicity).
+  for (const id of ['art-650e7db6', 'art-b779262a', 'art-d8c85c0e']) assert.ok(credits['r/' + id + '.jpg'], id + ' keeps its portrait');
 });
