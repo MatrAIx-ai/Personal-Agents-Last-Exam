@@ -1,0 +1,1208 @@
+{
+ "schema": "lungelot.drafting-log.v1",
+ "model": "deepseek-v4.1-flash",
+ "briefs": "apps/lungelot/data/text/briefs.json",
+ "bank": "apps/lungelot/data/text/bank.json",
+ "prompts": "apps/lungelot/data/prompts/drafting/",
+ "checks": "apps/lungelot/scripts/check-text.cjs --check",
+ "hashing": "request_sha256: SHA-256 of the UTF-8 JSON array of the two messages of the request ([{role:\"system\",content},{role:\"user\",content}]); output_sha256: SHA-256 of the model's output text as produced, before any mapping; text_sha256 and title_sha256: SHA-256 of each accepted text and title (after typographic quotes, dashes and ellipses are mapped to ASCII), equal to sha256 and title_sha256 in the bank",
+ "validation": "word range and max_chars of the brief (titles: 2-12 words within title_chars); plain ASCII prose without markdown, links or email addresses; every fact of the brief (must_state), holiday names word for word; no amount, date, weekday, month, season, time, count or number (in digits or words) that the brief does not give; no person, place, brand or other proper name outside the facts; no amenity, piece of equipment, rule, fee or price word, credential or experience claim, health, medical, weight or result claim that the facts do not give (a listed specialty may be named); hours notes are one sentence, trainer profiles third person, session notes first person; no sentence of four or more words, no title and no four-word opening of the same kind shared with another entry, exactly or with names, dates and numbers masked. Failed entries were drafted again with their problems.",
+ "summary": {
+  "entries": 109,
+  "drafted": 109,
+  "words": 9171,
+  "title_words": 247,
+  "words_by_kind": {
+   "agreement": {
+    "entries": 12,
+    "words": 2345
+   },
+   "announcement": {
+    "entries": 35,
+    "words": 3570
+   },
+   "club": {
+    "entries": 12,
+    "words": 964
+   },
+   "hours": {
+    "entries": 26,
+    "words": 686
+   },
+   "plan": {
+    "entries": 2,
+    "words": 128
+   },
+   "session": {
+    "entries": 13,
+    "words": 691
+   },
+   "trainer": {
+    "entries": 9,
+    "words": 787
+   }
+  },
+  "runs": 4,
+  "repeated_sentences": {
+   "sentences": 519,
+   "repeated_exact": 0,
+   "repeated_exact_pct": 0,
+   "repeated_masked": 0,
+   "repeated_masked_pct": 0
+  },
+  "reuse_rule": "sentences of four or more words; a sentence counts as repeated when another bank entry has the same sentence (exact: case and punctuation folded; masked: also with amounts, times, dates, numbers and the names of clubs, trainers, members, holidays, plans, amenities, items and exercises replaced by placeholders)"
+ },
+ "earlier_prompt_files": {
+  "2082514743e2cd71cfc76d545e63c1613beb9ac33e166a22198bf27818350063": {
+   "file": "apps/lungelot/data/prompts/drafting/kind-rules.json",
+   "content": "{\n \"schema\": \"lungelot.drafting-kind-rules.v1\",\n \"note\": \"Per-kind task, context, rules and reply shape that the drafting step put into brief-template.txt ({{task}}, {{context}}, {{kind_rules}}, {{shape}}). scripts/check-text.cjs reads the context of each kind as part of the facts a text may use.\",\n \"groups\": {\n  \"agreement\": {\n   \"kinds\": [\"agreement\"],\n   \"task\": \"Write paragraphs of Nadia Brennan's membership agreement with Lungelot, one paragraph per section. Each paragraph covers its section's subject (\\\"about\\\") in plain contract language addressed to the member as \\\"you\\\".\",\n   \"context\": \"The agreement's prices, billing, freeze and cancellation terms are stated elsewhere in the agreement; these paragraphs cover only their own section.\",\n   \"rules\": [\n    \"State every fact of the section with its numbers as given. State no other rule, fee, price, amount, period, deadline, limit, exception or consequence: no refunds, freezes, cancellation steps, fees or notice periods unless the section's facts give them.\",\n    \"Do not refer to section numbers, other documents, laws, states, courts or third parties. Name no person.\",\n    \"Start with a sentence, not with the section's name and a colon. Write \\\"Lungelot\\\" or \\\"we\\\" for the chain and \\\"you\\\" for the member.\",\n    \"Write each section differently: do not open two sections the same way and do not close them with the same kind of sentence.\"\n   ],\n   \"shape\": \"- Return {\\\"<id>\\\": \\\"<paragraph>\\\", ...} with exactly these ids.\"\n  },\n  \"announcement\": {\n   \"kinds\": [\"announcement\"],\n   \"task\": \"Write club news posts for the Clubs view and the Membership overview of the member portal: a short headline (title) and a body, posted by the club's team.\",\n   \"context\": \"\",\n   \"rules\": [\n    \"Title: 3 to 10 words, sentence case (capitalize only the first word and names), no final period, at most \\\"title_chars\\\" characters. It names the news; it is not a date line. Every title is worded differently from every other title, including the titles listed as already used.\",\n    \"Body: name the club exactly as \\\"club\\\" and state every fact: the work or the new item, its count, the date or dates exactly as given, and what stays open or closed. The \\\"posted\\\" date is when the post went up; you may leave it out.\",\n    \"Name no equipment, room, feature, brand, model, contractor, charity, food bank, sponsor or staff member that the facts do not give, and no times. A food drive asks members to bring food donations to the place given, without listing items or naming who receives them.\",\n    \"Write as the club's team (\\\"we\\\"). No stock openers such as \\\"Exciting news\\\", \\\"Heads up\\\" or \\\"Big news\\\", and do not open two posts the same way.\"\n   ],\n   \"shape\": \"- Return {\\\"<id>\\\": {\\\"title\\\": \\\"<title>\\\", \\\"text\\\": \\\"<body>\\\"}, ...} with exactly these ids.\"\n  },\n  \"club\": {\n   \"kinds\": [\"club\"],\n   \"task\": \"Write the profile of each club for the Clubs view of the member portal.\",\n   \"context\": \"\",\n   \"rules\": [\n    \"Name the club exactly as \\\"club\\\", give the street address as \\\"address\\\" writes it (number and street at least), the year it opened, every amenity in \\\"amenities\\\" and the weekday and weekend hours as \\\"rendered\\\" writes them.\",\n    \"Name no amenity, room, class, service or piece of equipment that \\\"amenities\\\" does not list: no showers, locker rooms, parking, childcare, cafe, classes, towels or Wi-Fi unless listed.\",\n    \"When the hours say regular hours are still being set, say so and give no times.\",\n    \"No prices, plans, offers, staff names, crowd levels or busy times. End on a concrete detail of the club, not on a general remark about how convenient it is.\"\n   ],\n   \"shape\": \"- Return {\\\"<id>\\\": \\\"<profile>\\\", ...} with exactly these ids.\"\n  },\n  \"hours\": {\n   \"kinds\": [\"hours\"],\n   \"task\": \"Write the one-sentence note shown with each holiday-hours entry, hours change or closure in the Clubs view.\",\n   \"context\": \"\",\n   \"rules\": [\n    \"Exactly one sentence. Say which clubs it covers (\\\"all clubs\\\" means every Lungelot club; otherwise name the club), the date or dates exactly as given and the hours exactly as \\\"rendered\\\" writes them, or that the clubs are closed.\",\n    \"Name the holiday exactly as \\\"holiday\\\" writes it, word for word. Give the cause when the facts give one, and only that cause.\",\n    \"Give no reopening time, no other hours and no advice the facts do not give.\"\n   ],\n   \"shape\": \"- Return {\\\"<id>\\\": \\\"<sentence>\\\", ...} with exactly these ids.\"\n  },\n  \"plan\": {\n   \"kinds\": [\"plan\"],\n   \"task\": \"Write the short description of each membership plan for the plan comparison.\",\n   \"context\": \"\",\n   \"rules\": [\n    \"Name the plan, which clubs it covers, its guest passes per billing cycle (none for 0) and whether household add-ons are allowed.\",\n    \"No prices, fees, promotions or amounts, and no benefit the facts do not give.\"\n   ],\n   \"shape\": \"- Return {\\\"<id>\\\": \\\"<description>\\\", ...} with exactly these ids.\"\n  },\n  \"session\": {\n   \"kinds\": [\"session\"],\n   \"task\": \"Write the trainer's short note to the member after each completed personal-training session, as the trainer would type it in the portal.\",\n   \"context\": \"\",\n   \"rules\": [\n    \"First person, to the member by first name. Say what you worked on (every item of \\\"worked_on\\\") and the plan for next time (\\\"next_time\\\"). You may name the session of the package as \\\"session\\\" gives it.\",\n    \"No sets, reps, weights, durations or other numbers. Nothing about her body, weight, health, pain or injuries, and no fitness-result claims (no \\\"stronger\\\", \\\"fitter\\\", \\\"results\\\").\",\n    \"Two notes may share the same facts: write them differently. Vary how notes open and close.\"\n   ],\n   \"shape\": \"- Return {\\\"<id>\\\": \\\"<note>\\\", ...} with exactly these ids.\"\n  },\n  \"trainer\": {\n   \"kinds\": [\"trainer\"],\n   \"task\": \"Write the coach profile of each trainer, in the third person, for the personal-training view.\",\n   \"context\": \"\",\n   \"rules\": [\n    \"Give the trainer's full name, the club, the year they started coaching at Lungelot (\\\"coaching_at_lungelot_since\\\"), every specialty and the session days.\",\n    \"No certifications, degrees, schools, competitions, awards, former jobs, years of experience, ages, family, hometowns or hobbies.\",\n    \"A listed specialty may be named as given, but promise no outcome: nothing about clients' health, injuries, recovery, weight or results.\"\n   ],\n   \"shape\": \"- Return {\\\"<id>\\\": \\\"<profile>\\\", ...} with exactly these ids.\"\n  }\n }\n}\n"
+  },
+  "0baef7cb7ee7c5283c94d404187985ca693335905369ac9a4621487222573de4": {
+   "file": "apps/lungelot/data/prompts/drafting/hints.json",
+   "content": "{\n \"schema\": \"lungelot.drafting-hints.v1\",\n \"note\": \"Facts that the drafting request and scripts/check-text.cjs merge into a brief's facts. The brief of ann-eastgate-20261112 carries the closure state under the key club, which replaced the club's name; the club's name comes from the record (club-eastgate).\",\n \"hints\": {\n  \"announcement:ann-eastgate-20261112\": {\"club\": \"Eastgate\", \"status\": \"the club is closed on those dates\"}\n }\n}\n"
+  },
+  "0e0819b5b4b2bc67ca0f723e83265f8ea718b268e526a524437065abd89b3e32": {
+   "file": "apps/lungelot/data/prompts/drafting/hints.json",
+   "content": "{\n \"schema\": \"lungelot.drafting-hints.v1\",\n \"note\": \"Facts that the drafting request and scripts/check-text.cjs merge into a brief's facts. The brief of ann-eastgate-20261112 carries the closure state under the key club, which replaced the club's name; the club's name comes from the record (club-eastgate). The agreement and plan hints state terms of the agreement that a section's facts leave ambiguous (which plan the guest passes belong to, the billing day, what a late cancellation and a membership cancellation do to PT sessions, the home club on All Clubs).\",\n \"hints\": {\n  \"announcement:ann-eastgate-20261112\": {\n   \"club\": \"Eastgate\",\n   \"status\": \"the club is closed on those dates\"\n  },\n  \"agreement:guests\": {\n   \"plans\": \"the All Clubs plan includes 4 guest passes per billing cycle and the Home Club plan includes none; the plan decides the passes, not the club visited\"\n  },\n  \"agreement:payments\": {\n   \"billing\": \"dues are charged in advance on the 5th of each month\"\n  },\n  \"agreement:personal_training\": {\n   \"late_cancel\": \"a session cancelled 24 hours or more ahead goes back to the package; a session cancelled later is forfeited\",\n   \"on_cancellation\": \"sessions left in a package when the cancellation of the membership takes effect are forfeited\"\n  },\n  \"plan:all_clubs:description\": {\n   \"home_club_note\": \"a member on All Clubs keeps a home club; the plan adds every other club\"\n  }\n }\n}\n"
+  }
+ },
+ "runs": [
+  {
+   "run": 1,
+   "date": "2026-12-15",
+   "model": "deepseek-v4.1-flash",
+   "prompts": {
+    "system": {
+     "file": "apps/lungelot/data/prompts/drafting/system-prompt.txt",
+     "sha256": "8ca8fcd2970b20e5a54e57b61799a8558f85255941b8d1016dd2bc451f633104"
+    },
+    "template": {
+     "file": "apps/lungelot/data/prompts/drafting/brief-template.txt",
+     "sha256": "4fc93bbac3d1fa64e5b0247b8370526c266bbadaa027b3041d34f5e9069de11e"
+    },
+    "kind_rules": {
+     "file": "apps/lungelot/data/prompts/drafting/kind-rules.json",
+     "sha256": "2082514743e2cd71cfc76d545e63c1613beb9ac33e166a22198bf27818350063"
+    },
+    "hints": {
+     "file": "apps/lungelot/data/prompts/drafting/hints.json",
+     "sha256": "0baef7cb7ee7c5283c94d404187985ca693335905369ac9a4621487222573de4"
+    }
+   },
+   "selected": 2,
+   "accepted": 2,
+   "left": [],
+   "batches": [
+    {
+     "batch": "plan-01",
+     "brief_ids": [
+      "plan:all_clubs:description",
+      "plan:home_club:description"
+     ],
+     "record_ids": [
+      "all_clubs",
+      "home_club"
+     ],
+     "attempts": [
+      {
+       "request_sha256": "b33191c8a3386cc0abc73890a1059d2cfd9d728ad92a635f856cc9eafce86956",
+       "output_sha256": "1ea693b13e93caafd25a8b3dfaab83e497320a8841b58be21a187e2a36d8114d",
+       "accepted": [
+        "plan:all_clubs:description",
+        "plan:home_club:description"
+       ],
+       "failed_checks": [],
+       "text_sha256": {
+        "plan:all_clubs:description": "e596f738f43cb87a67ce7aed57bc2bf0698c1ad97d860f81a8b22ff6dab27be9",
+        "plan:home_club:description": "f3351387beba8a258ee9a86c2b81a5458ba59e5cc992a040514fa9cbb9a50314"
+       }
+      }
+     ],
+     "left": []
+    }
+   ]
+  },
+  {
+   "run": 2,
+   "date": "2026-12-15",
+   "model": "deepseek-v4.1-flash",
+   "prompts": {
+    "system": {
+     "file": "apps/lungelot/data/prompts/drafting/system-prompt.txt",
+     "sha256": "8ca8fcd2970b20e5a54e57b61799a8558f85255941b8d1016dd2bc451f633104"
+    },
+    "template": {
+     "file": "apps/lungelot/data/prompts/drafting/brief-template.txt",
+     "sha256": "4fc93bbac3d1fa64e5b0247b8370526c266bbadaa027b3041d34f5e9069de11e"
+    },
+    "kind_rules": {
+     "file": "apps/lungelot/data/prompts/drafting/kind-rules.json",
+     "sha256": "2082514743e2cd71cfc76d545e63c1613beb9ac33e166a22198bf27818350063"
+    },
+    "hints": {
+     "file": "apps/lungelot/data/prompts/drafting/hints.json",
+     "sha256": "0baef7cb7ee7c5283c94d404187985ca693335905369ac9a4621487222573de4"
+    }
+   },
+   "selected": 107,
+   "accepted": 106,
+   "left": [
+    "session:pts-nadia-20250422:note"
+   ],
+   "batches": [
+    {
+     "batch": "agreement-01",
+     "brief_ids": [
+      "agreement:check_in",
+      "agreement:club_rules",
+      "agreement:guests",
+      "agreement:hours_and_closures",
+      "agreement:household",
+      "agreement:lockers"
+     ],
+     "record_ids": [
+      "agr-nadia"
+     ],
+     "attempts": [
+      {
+       "request_sha256": "fff80e4c8a5af79a9216cb06295a0b0d711f235fd3eb66e447924ad106f87061",
+       "output_sha256": "44144377266283c8bc87ac05be26c29c25e307a15668ac36842a11d9df2cab96",
+       "accepted": [
+        "agreement:check_in",
+        "agreement:club_rules",
+        "agreement:guests",
+        "agreement:hours_and_closures",
+        "agreement:household",
+        "agreement:lockers"
+       ],
+       "failed_checks": [],
+       "text_sha256": {
+        "agreement:check_in": "fcb425c45b7975c09a599f6853199a9418ff4435e285129b251d68318cfb0442",
+        "agreement:club_rules": "b3eda740878458ce581ca809a082af47ce724629e714c6773710d6335b5c4316",
+        "agreement:guests": "11b0bcf1954e8bc9d2d64eee80eba7a85734007f907a339256150ac5c046e6a9",
+        "agreement:hours_and_closures": "398fa79f7b1bb8a87db0053662dab241d9c884a400ff5f03f947d21386630163",
+        "agreement:household": "f3332279afd2b360b0232661500b05151a6a2b39338310f3203b7ac7f28411b4",
+        "agreement:lockers": "02e377d57827e4e83ddfa411bc92b1ca3e4df4324649da12cda20a38b9ddac03"
+       }
+      }
+     ],
+     "left": []
+    },
+    {
+     "batch": "agreement-02",
+     "brief_ids": [
+      "agreement:notices",
+      "agreement:payments",
+      "agreement:personal_training",
+      "agreement:questions",
+      "agreement:records",
+      "agreement:welcome"
+     ],
+     "record_ids": [
+      "agr-nadia"
+     ],
+     "attempts": [
+      {
+       "request_sha256": "39732dd18c8bd7160e7f0174d5eae864d73e2fa38d649cb96f857e0168b88144",
+       "output_sha256": "792d78d702891bf34e91e1a5d6327abb7caf76b664b994d44d05ef2ba6020d4a",
+       "accepted": [
+        "agreement:notices",
+        "agreement:payments",
+        "agreement:personal_training",
+        "agreement:records"
+       ],
+       "failed_checks": [
+        "agreement:questions",
+        "agreement:welcome"
+       ],
+       "text_sha256": {
+        "agreement:notices": "a949c0fead403a5f6d338d8ed18ed71a852f68f391036b8fa93d07292bbafbfa",
+        "agreement:payments": "a14a06f7e08f6fcdd4be908f4a04965664eb2964661dbb92d4fb107d11e85429",
+        "agreement:personal_training": "12017152fde472c2f41b88cdd3d0478eed83fc09a35a1398b45ccabf019e238b",
+        "agreement:records": "c7819e8762487bb8d767f575769a0b593f12ec495068e6c738906c2ff74a61e0"
+       }
+      },
+      {
+       "request_sha256": "14d2208e6c76d00e5ebe1e9531252128b2d8f69adb94d2e1790c8c60ceefb91f",
+       "output_sha256": "0dab8fe82429614ad11f6a82e8a32e88ab9056e58a46faa67f03d2a9a221598e",
+       "accepted": [
+        "agreement:questions",
+        "agreement:welcome"
+       ],
+       "failed_checks": [],
+       "text_sha256": {
+        "agreement:questions": "c3171ee60c57ac2e2efb8c94982961a1499d116f21eba136456b7083274fdf9d",
+        "agreement:welcome": "c109995a4592dcf7799773f1bce48960c533baa809ff350db3c8a13de96053b4"
+       }
+      }
+     ],
+     "left": []
+    },
+    {
+     "batch": "announcement-01",
+     "brief_ids": [
+      "announcement:ann-summit-20260914",
+      "announcement:ann-westbrook-20260327",
+      "announcement:ann-eastgate-20261112",
+      "announcement:ann-foothills-20260423",
+      "announcement:ann-lakeview-20260110",
+      "announcement:ann-oldmill-20260416",
+      "announcement:ann-pinecrest-20260507"
+     ],
+     "record_ids": [
+      "ann-summit-20260914",
+      "ann-westbrook-20260327",
+      "ann-eastgate-20261112",
+      "ann-foothills-20260423",
+      "ann-lakeview-20260110",
+      "ann-oldmill-20260416",
+      "ann-pinecrest-20260507"
+     ],
+     "attempts": [
+      {
+       "request_sha256": "b323987be3cf3f0778c99e34f455fa0702b7d94b19e5421ca1bd74a1af46ce70",
+       "output_sha256": "a06fad23b2fd121dba258d7083726bff944f270d5169928c6192e45e2ff910c8",
+       "accepted": [
+        "announcement:ann-summit-20260914",
+        "announcement:ann-westbrook-20260327",
+        "announcement:ann-eastgate-20261112",
+        "announcement:ann-foothills-20260423",
+        "announcement:ann-lakeview-20260110",
+        "announcement:ann-oldmill-20260416",
+        "announcement:ann-pinecrest-20260507"
+       ],
+       "failed_checks": [],
+       "text_sha256": {
+        "announcement:ann-summit-20260914": "d2ef87899236edb7320f2f31a2dec08620b0598711841ece4ba7a6ffc5043ade",
+        "announcement:ann-westbrook-20260327": "fa26d119267b8b52330ac69a9d8b1acd53c267bdde0f3e2341e4e676a74bf3a3",
+        "announcement:ann-eastgate-20261112": "ec6d11df872ddd1fc350f63ca574e165eaaa280d5450c3dc2c43f552354bc2cb",
+        "announcement:ann-foothills-20260423": "a1171ed40271d7e4f81edef3f1b77bb10c4ea2196fc6cc61b461d3a00a6731fa",
+        "announcement:ann-lakeview-20260110": "843934b1107a94e7b6be883050ac83e83d4dd54a8c881f89e5011227aada4948",
+        "announcement:ann-oldmill-20260416": "e4dcc3a18bb3352534188c8389adf94b36c99265de63443a2005c0df850b3664",
+        "announcement:ann-pinecrest-20260507": "0a4d2a87576da2c536e80e86feedf46c0bf25ddb3b489d79b0c5adb3177adcc6"
+       },
+       "title_sha256": {
+        "announcement:ann-summit-20260914": "6d6e3d5df381becd3f5fcc1f5c9d4e0dbda7e56e63863f8a7083f452f3b33875",
+        "announcement:ann-westbrook-20260327": "7e38623d083847925d8b49b429dc676a3b7f50f17c10ff2945178d96cff10a78",
+        "announcement:ann-eastgate-20261112": "90b870c978058766c7e88ce4fa6a815f1bcee8017116225e0a8c26d178338f42",
+        "announcement:ann-foothills-20260423": "c13dc52d3da07cc65a854426be39c4232a12948c848c66ffbbf67a708abcc662",
+        "announcement:ann-lakeview-20260110": "e4a04d406db741884688f49e3f76ba6921f2aad63a4c9789dac6924580eeab80",
+        "announcement:ann-oldmill-20260416": "38b17644aa953759dcbc0543dbd2cb6c0008d70b753fd1fcced54b2b26f41b1c",
+        "announcement:ann-pinecrest-20260507": "dbf5da5138ae35e453f42985c6b183efc75cb7df2676f4ed5dffd7fc3246b41f"
+       }
+      }
+     ],
+     "left": []
+    },
+    {
+     "batch": "announcement-02",
+     "brief_ids": [
+      "announcement:ann-cedar-20251201",
+      "announcement:ann-oldmill-20260226",
+      "announcement:ann-riverside-20250430",
+      "announcement:ann-foothills-20260212",
+      "announcement:ann-riverside-20260815",
+      "announcement:ann-summit-20250817",
+      "announcement:ann-union-20260213"
+     ],
+     "record_ids": [
+      "ann-cedar-20251201",
+      "ann-oldmill-20260226",
+      "ann-riverside-20250430",
+      "ann-foothills-20260212",
+      "ann-riverside-20260815",
+      "ann-summit-20250817",
+      "ann-union-20260213"
+     ],
+     "attempts": [
+      {
+       "request_sha256": "6fcebebc0d6babc1fd4ec0bc47bb0623b221ea9d469d846f0344f564927b8898",
+       "output_sha256": "88be5c4d4dba88e7f26ba9f0ee1abebf19f4edd824ed55d94be76ca6d0acd455",
+       "accepted": [
+        "announcement:ann-cedar-20251201",
+        "announcement:ann-oldmill-20260226",
+        "announcement:ann-riverside-20250430",
+        "announcement:ann-foothills-20260212",
+        "announcement:ann-riverside-20260815",
+        "announcement:ann-summit-20250817",
+        "announcement:ann-union-20260213"
+       ],
+       "failed_checks": [],
+       "text_sha256": {
+        "announcement:ann-cedar-20251201": "bfc22ca5dd98935a72da97e37f17b0ea457256a6687de4f9f2eabc993c41ddcd",
+        "announcement:ann-oldmill-20260226": "d755ce545e6e6b3f6f349ad096ee6ef4cb7d18429b65fe6139d308c657fcf63c",
+        "announcement:ann-riverside-20250430": "323b133eab58967b2c0cc1125ff834f961ab17ea918f718a1c3782e5e0d591e2",
+        "announcement:ann-foothills-20260212": "7df79c6c65c5f7b093aee2339dc49ede8feb6eb36492034f33e067ce8a21a006",
+        "announcement:ann-riverside-20260815": "288b6f6f0867429ec2d170e659dd1195af4b5b2f75e73a49623cfdcc462baad0",
+        "announcement:ann-summit-20250817": "7859efb77a79bd6fff8ef20d807f87c73a0f39cdd48488711f008aa76473beb4",
+        "announcement:ann-union-20260213": "4320316d3a3a10d6da555b611cdeb41825b9c0f155d979d87f88904da70fa95b"
+       },
+       "title_sha256": {
+        "announcement:ann-cedar-20251201": "e88e7732eff9ab47899da066b03d6670bf970e71ced7ec680a1927e68fea8f38",
+        "announcement:ann-oldmill-20260226": "7216279823014d00853442ac1fb3f463e185a962e92564274ba1e4c4d2958314",
+        "announcement:ann-riverside-20250430": "e0447515b8786297b74b56f2288e94d9d773e86e6fbfdbfc0bc1b22c18bc95a7",
+        "announcement:ann-foothills-20260212": "50b1bea0f2293b3b57b549ff6510be17d1128a0c9a3fe04e29b250e4e66a9cd7",
+        "announcement:ann-riverside-20260815": "f5c473c5facd0f134d9b9148fd7e57a17b4bc053ee617622b085537443e043e4",
+        "announcement:ann-summit-20250817": "ba230ee0005721323080fc16a28abbc4fafc2ce97bb227272277fd88f7e844b8",
+        "announcement:ann-union-20260213": "15d72ed88da25ee521783f438c7fb3a20d0e8bebf3d65dd6f11476a93fb1cce5"
+       }
+      }
+     ],
+     "left": []
+    },
+    {
+     "batch": "announcement-03",
+     "brief_ids": [
+      "announcement:ann-eastgate-20260422",
+      "announcement:ann-lakeview-20250205",
+      "announcement:ann-northfield-20260718",
+      "announcement:ann-pinecrest-20250323",
+      "announcement:ann-union-20260726",
+      "announcement:ann-mesa-20261001",
+      "announcement:ann-cedar-20250707"
+     ],
+     "record_ids": [
+      "ann-eastgate-20260422",
+      "ann-lakeview-20250205",
+      "ann-northfield-20260718",
+      "ann-pinecrest-20250323",
+      "ann-union-20260726",
+      "ann-mesa-20261001",
+      "ann-cedar-20250707"
+     ],
+     "attempts": [
+      {
+       "request_sha256": "0e03d1fc3c71606517e4d65a05d8174b55fc491af0eec63b3f242a2cf37e5068",
+       "output_sha256": "54113da05091aa69fc2c535fcf98461d4b04e7d6c945154fe3f6a659d830774e",
+       "accepted": [
+        "announcement:ann-eastgate-20260422",
+        "announcement:ann-lakeview-20250205",
+        "announcement:ann-northfield-20260718",
+        "announcement:ann-pinecrest-20250323",
+        "announcement:ann-union-20260726",
+        "announcement:ann-mesa-20261001"
+       ],
+       "failed_checks": [
+        "announcement:ann-cedar-20250707"
+       ],
+       "text_sha256": {
+        "announcement:ann-eastgate-20260422": "4147cf422fed81f41fce62d4140c7d9d897cfdd3355aefe1a7a1f2c7abbb57f8",
+        "announcement:ann-lakeview-20250205": "7e89ac7d5dc983fd87bc12eee2bd05383d26054ef77f0bc485880483c67c6709",
+        "announcement:ann-northfield-20260718": "923a637f96e1774b3d5f32bcd95707513744efb27850224475c521540c5f020d",
+        "announcement:ann-pinecrest-20250323": "aaacc7208502e77e342ece8938f9c769bd50d90601a12fb4d90803507ec79ab5",
+        "announcement:ann-union-20260726": "9295c30f247b084e0e139d805b8b8c22e0aaa8d399c2858003b70346b84c2dc4",
+        "announcement:ann-mesa-20261001": "02416e94a384e2e03c6faf6be8bf2eda95a3a5cd2845aef0b869788f2d805dfa"
+       },
+       "title_sha256": {
+        "announcement:ann-eastgate-20260422": "931e3c44959d98771b1039b939d84f4176cccba59cff82fab964dd5c85544027",
+        "announcement:ann-lakeview-20250205": "a27ca878a6e265acaa49af6a38da3ee8df7f78694de02bafd6dd17cd3728d7b9",
+        "announcement:ann-northfield-20260718": "b4a45944792dc22f05ee94b81a69ce47dd8d290cdb499ace1b73740589b7be4a",
+        "announcement:ann-pinecrest-20250323": "00d6dc2b194f8c4816ba34f5425a42b60fd979e35e3328817dfee98187e17022",
+        "announcement:ann-union-20260726": "a857ce764ffb5ddc0dff20531951d1b02bc0096cfaac05643260a4229e0b0c4a",
+        "announcement:ann-mesa-20261001": "01ed33eb7158e814428f003f9ca2d2839927481692c495f383db991dd12ca8f4"
+       }
+      },
+      {
+       "request_sha256": "222baf4408079250e0ae4aa8ef8e4f65c4749094869e13c1df46bd56f6b4cda1",
+       "output_sha256": "dedaa2f62501fc13a0820e925433353084fd8aa37c326fa16a6bac2716969090",
+       "accepted": [
+        "announcement:ann-cedar-20250707"
+       ],
+       "failed_checks": [],
+       "text_sha256": {
+        "announcement:ann-cedar-20250707": "84a4e8f0d28514b2756497fb893a200fae0a94a5a7b930fbb3ce8597f6f95907"
+       },
+       "title_sha256": {
+        "announcement:ann-cedar-20250707": "5c126968281c47a16181428375e4a29d96ed1970e9126fde5446840ee662b6ab"
+       }
+      }
+     ],
+     "left": []
+    },
+    {
+     "batch": "announcement-04",
+     "brief_ids": [
+      "announcement:ann-eastgate-20251006",
+      "announcement:ann-lakeview-20260520",
+      "announcement:ann-oldmill-20250502",
+      "announcement:ann-westbrook-20250426",
+      "announcement:ann-riverside-20261102",
+      "announcement:ann-cedar-20260512",
+      "announcement:ann-foothills-20250430"
+     ],
+     "record_ids": [
+      "ann-eastgate-20251006",
+      "ann-lakeview-20260520",
+      "ann-oldmill-20250502",
+      "ann-westbrook-20250426",
+      "ann-riverside-20261102",
+      "ann-cedar-20260512",
+      "ann-foothills-20250430"
+     ],
+     "attempts": [
+      {
+       "request_sha256": "e9cd919b9b60dddbe62e4b77a2571a82fa8ffa27e0b8817e24cfe36cf206c5c6",
+       "output_sha256": "ba16a4258545412b1fff29c2515a334c40509562a85b07e30b5067215e95d822",
+       "accepted": [
+        "announcement:ann-lakeview-20260520",
+        "announcement:ann-oldmill-20250502",
+        "announcement:ann-westbrook-20250426",
+        "announcement:ann-riverside-20261102",
+        "announcement:ann-cedar-20260512",
+        "announcement:ann-foothills-20250430"
+       ],
+       "failed_checks": [
+        "announcement:ann-eastgate-20251006"
+       ],
+       "text_sha256": {
+        "announcement:ann-lakeview-20260520": "82d9bd24e027c5fab2c9870d17340562267f49e6667bd3770c937942ff40dcac",
+        "announcement:ann-oldmill-20250502": "5e78b7a6a22497cf0882adce011c5210f5018229143144e4a9471c691fcc5d48",
+        "announcement:ann-westbrook-20250426": "d6ac4ccb0233684d5ccdcad758b56059efe14602c59f0c90627f0fa44e9a7e88",
+        "announcement:ann-riverside-20261102": "42f5c13212a977795e8f7a7d79ec501153b2366b84729993171dd27b773c79ba",
+        "announcement:ann-cedar-20260512": "e0d3e45ad115a011cc58da3016919f0b84dd3daafa2b8efbf9e8282490742ee6",
+        "announcement:ann-foothills-20250430": "c6d6f68812690ec84cb1d8ec568be2c7c27a635a8183888be784292de9e1e3e9"
+       },
+       "title_sha256": {
+        "announcement:ann-lakeview-20260520": "9bebfcae24051364be5df6c12c9eb21b4f8e69a5e7a045a6967382f3967bab70",
+        "announcement:ann-oldmill-20250502": "0a66a7efc78e5ffe825634792b2d62975cc3e26ec8c622e4f5962cc81c361324",
+        "announcement:ann-westbrook-20250426": "f8509db4574e005f43ad6d85dfd09b18e83de193a55e2b484e7f7837401d6f23",
+        "announcement:ann-riverside-20261102": "a58107a8ce86bca88b81187508b8b5c1e07ba58b85873d703334db851c8831a7",
+        "announcement:ann-cedar-20260512": "fb252bab5d6266452f925dac12e39b9a0da6bc101a4e41c0873b181ccd1ba83b",
+        "announcement:ann-foothills-20250430": "cc8f779361259e814cf49c7386c302a5d8a8a79bda5e612998a61f88d213083b"
+       }
+      },
+      {
+       "request_sha256": "3afb9ae44e8954f06d00a55783a00c12db9d171fa161824a2c83b8b7f973406e",
+       "output_sha256": "64c1d99dc45ec643c64cf3d32d2a715501d58250938005cef6a46a49fe1ab0c4",
+       "accepted": [
+        "announcement:ann-eastgate-20251006"
+       ],
+       "failed_checks": [],
+       "text_sha256": {
+        "announcement:ann-eastgate-20251006": "c1efcb00ac51676c8c946390bf2c2a1a9dfd8d7390c9ea0a5a6b8e022aff1f48"
+       },
+       "title_sha256": {
+        "announcement:ann-eastgate-20251006": "d058c686d50b86106401360b6541214d4097e2544e9564da87b224d785082496"
+       }
+      }
+     ],
+     "left": []
+    },
+    {
+     "batch": "announcement-05",
+     "brief_ids": [
+      "announcement:ann-riverside-20251011",
+      "announcement:ann-union-20250614",
+      "announcement:ann-pinecrest-20251108",
+      "announcement:ann-summit-20250114",
+      "announcement:ann-westbrook-20250928",
+      "announcement:ann-northfield-20250302",
+      "announcement:ann-northfield-20251028"
+     ],
+     "record_ids": [
+      "ann-riverside-20251011",
+      "ann-union-20250614",
+      "ann-pinecrest-20251108",
+      "ann-summit-20250114",
+      "ann-westbrook-20250928",
+      "ann-northfield-20250302",
+      "ann-northfield-20251028"
+     ],
+     "attempts": [
+      {
+       "request_sha256": "389508a0ce2379f36c60a01bc1db722f6dfdde5c8d6f8772530acb59beac6349",
+       "output_sha256": "645b64468369d98f1963ce700e810e34c860f5cbdc2b66d9303966e949cdd92d",
+       "accepted": [
+        "announcement:ann-riverside-20251011",
+        "announcement:ann-union-20250614",
+        "announcement:ann-pinecrest-20251108",
+        "announcement:ann-summit-20250114",
+        "announcement:ann-westbrook-20250928",
+        "announcement:ann-northfield-20250302",
+        "announcement:ann-northfield-20251028"
+       ],
+       "failed_checks": [],
+       "text_sha256": {
+        "announcement:ann-riverside-20251011": "72f65e178d0e601fa262c1a5f0c4496af8cbcce91c57bd1dda1404905fc9a116",
+        "announcement:ann-union-20250614": "af19a289ed6b9b9664cf3276e653e3f61a184346fb193a537c55da1e2a31e2f4",
+        "announcement:ann-pinecrest-20251108": "d2a629d97bf16cb1666491860310474290fd759ac15885dc285cc29e02040b60",
+        "announcement:ann-summit-20250114": "1b89ed77846e0347c11d7c1a16030dd79f520e150840fd42627faec9dc8b65e9",
+        "announcement:ann-westbrook-20250928": "4530f9f7a13146099d3869b394587745f60e545aa4ad9846fcccda95c8f4b831",
+        "announcement:ann-northfield-20250302": "85d173789eb80e8ede8fa6b272512fd0561cb2a8607257194105e7c381304ed6",
+        "announcement:ann-northfield-20251028": "2a79c304f4e1faf614e8b63eec49fce33c9e60176d634ad19f532a7d68389cdc"
+       },
+       "title_sha256": {
+        "announcement:ann-riverside-20251011": "2749c8e7db70ea750c4bf531c29f3b1ec6fbaf1c3dad9d669158f7dac43265e5",
+        "announcement:ann-union-20250614": "5079b12ad36094fc2894365d5e4f0a3bc22e9b4cd12e433ce727b61c8f140101",
+        "announcement:ann-pinecrest-20251108": "fc301e40a20372602bc542e6c8840ff3967011f07bc560f5860633ab7016e88a",
+        "announcement:ann-summit-20250114": "e0707f3acc32dcfdc47f5a6de53ffbc8ab674b00666f55f1945f4f544e9d9c73",
+        "announcement:ann-westbrook-20250928": "3121516ad142dc395ab36052e62da5b21f751546614e51f636fdf07cefe8fab0",
+        "announcement:ann-northfield-20250302": "d1dde7e46211fa1828f8197bb061ddd7d533551acc1f6611c97f8946fce1a266",
+        "announcement:ann-northfield-20251028": "736a73b50ca0b3912fb2e842455669cad0fc0bea8e71f0d6d12b9c563ed2a8c3"
+       }
+      }
+     ],
+     "left": []
+    },
+    {
+     "batch": "club-01",
+     "brief_ids": [
+      "club:club-cedar:description",
+      "club:club-eastgate:description",
+      "club:club-foothills:description",
+      "club:club-lakeview:description",
+      "club:club-mesa:description",
+      "club:club-northfield:description"
+     ],
+     "record_ids": [
+      "club-cedar",
+      "club-eastgate",
+      "club-foothills",
+      "club-lakeview",
+      "club-mesa",
+      "club-northfield"
+     ],
+     "attempts": [
+      {
+       "request_sha256": "3d4df7ca96941dd8713b4e437c3651f93e0159379df5c5a50311af6d655a774b",
+       "output_sha256": "17c01cfcab39bc49ce42d1cbb5a7b074a8bda4e56f4dfe4d14c3e6cbac10ec6f",
+       "accepted": [
+        "club:club-cedar:description",
+        "club:club-foothills:description",
+        "club:club-lakeview:description",
+        "club:club-northfield:description"
+       ],
+       "failed_checks": [
+        "club:club-eastgate:description",
+        "club:club-mesa:description"
+       ],
+       "text_sha256": {
+        "club:club-cedar:description": "06b3960bc3ce5094837e511efcc074fb03a4bfe04187c9b566381c53e16a20a3",
+        "club:club-foothills:description": "c60ba16fe50c1803c247b83b425a30a18ca3df60f196c4b669da7a3c683b3972",
+        "club:club-lakeview:description": "aed7fc61f9feaf180abdcd73091cd1b3de845c6149c29b9fd7abf25a50ba4418",
+        "club:club-northfield:description": "66a7d282606f40cf211f2dd3b14082dd1daa9db2a52a56d258426ed80b221baa"
+       }
+      },
+      {
+       "request_sha256": "bdadc40162bad9e1075c8d3da39bcd316da8050bb55fd784e5a6527ce1128a43",
+       "output_sha256": "5dbace6c99798f003edaeeda9ee95d5cac70077866990d702944dc9259ce9928",
+       "accepted": [
+        "club:club-eastgate:description",
+        "club:club-mesa:description"
+       ],
+       "failed_checks": [],
+       "text_sha256": {
+        "club:club-eastgate:description": "f9308fd6371f74422e5049e7bb34172cf397f97257da989d54293b45da08ffe5",
+        "club:club-mesa:description": "8edf4f65944234fac2baacab4bb506fb2c19b2f051c3d17a1311ab8ba2c4fda6"
+       }
+      }
+     ],
+     "left": []
+    },
+    {
+     "batch": "club-02",
+     "brief_ids": [
+      "club:club-oldmill:description",
+      "club:club-pinecrest:description",
+      "club:club-riverside:description",
+      "club:club-summit:description",
+      "club:club-union:description",
+      "club:club-westbrook:description"
+     ],
+     "record_ids": [
+      "club-oldmill",
+      "club-pinecrest",
+      "club-riverside",
+      "club-summit",
+      "club-union",
+      "club-westbrook"
+     ],
+     "attempts": [
+      {
+       "request_sha256": "9ae74d0e60d804c4ba754700336b49dff099051e6371dad2346fd1654869f1b9",
+       "output_sha256": "fbd276123114e111c3898276bea08f0f16b5c604bcf25f9aeafa5ed67da38c19",
+       "accepted": [
+        "club:club-oldmill:description",
+        "club:club-riverside:description",
+        "club:club-union:description",
+        "club:club-westbrook:description"
+       ],
+       "failed_checks": [
+        "club:club-pinecrest:description",
+        "club:club-summit:description"
+       ],
+       "text_sha256": {
+        "club:club-oldmill:description": "a7533dbe298811977ad1516c97ce2c9c738c2945e46b42bbdb9b563f6b052569",
+        "club:club-riverside:description": "f4b500e6ac084839cc85a42328cf6ca9f67388364c5fbea63ef452b54b5e8027",
+        "club:club-union:description": "6f410f9e93b6d41a59582265bb51704d8522b50d0aa34c38e80e2f439624706b",
+        "club:club-westbrook:description": "6f1549ce8b319c47da4b0589fd36ec15ecf9c1559dada9bdbcff9f87972b3445"
+       }
+      },
+      {
+       "request_sha256": "1a60841debff557886a5c9931a2dc866a7c67596fbbdcf1d53efba0db58a84f1",
+       "output_sha256": "c298219507d24253aebb7c2d679b383c8b99d7628aed64b93971251780ae909c",
+       "accepted": [
+        "club:club-pinecrest:description",
+        "club:club-summit:description"
+       ],
+       "failed_checks": [],
+       "text_sha256": {
+        "club:club-pinecrest:description": "38a19044f738eb49ccdf62af8bf90bb5e0865b95f01888d388536fd8cea194ea",
+        "club:club-summit:description": "c0b15f8168d7a99a622d0ecb04ae77cd280109e178e4edbff945e4e6befb1b04"
+       }
+      }
+     ],
+     "left": []
+    },
+    {
+     "batch": "hours-01",
+     "brief_ids": [
+      "hours:hrs-all-20250101:reason",
+      "hours:hrs-all-20250120:reason",
+      "hours:hrs-all-20250217:reason",
+      "hours:hrs-all-20250417:reason",
+      "hours:hrs-all-20250526:reason",
+      "hours:hrs-all-20250619:reason",
+      "hours:hrs-all-20250704:reason",
+      "hours:hrs-all-20250901:reason",
+      "hours:hrs-all-20251013:reason"
+     ],
+     "record_ids": [
+      "hrs-all-20250101",
+      "hrs-all-20250120",
+      "hrs-all-20250217",
+      "hrs-all-20250417",
+      "hrs-all-20250526",
+      "hrs-all-20250619",
+      "hrs-all-20250704",
+      "hrs-all-20250901",
+      "hrs-all-20251013"
+     ],
+     "attempts": [
+      {
+       "request_sha256": "47fc8e5c266b0b93362ce868ddc04415e2d7481f5d169df2ccef83293ecbc60d",
+       "output_sha256": "27fd1aef5b777697c3c225eaa7320f3321813445624a7e4f8dfcc8463031407d",
+       "accepted": [
+        "hours:hrs-all-20250101:reason",
+        "hours:hrs-all-20250120:reason",
+        "hours:hrs-all-20250217:reason",
+        "hours:hrs-all-20250417:reason",
+        "hours:hrs-all-20250526:reason",
+        "hours:hrs-all-20250619:reason",
+        "hours:hrs-all-20250704:reason",
+        "hours:hrs-all-20250901:reason",
+        "hours:hrs-all-20251013:reason"
+       ],
+       "failed_checks": [],
+       "text_sha256": {
+        "hours:hrs-all-20250101:reason": "dd859335fd9e00fcef52ed3d1323cba59015d378d1affa560764a7410d3a1603",
+        "hours:hrs-all-20250120:reason": "bd4a8078a5cd4105e18cc57b496efb38352f75d563430c8c989f20141aefe9d6",
+        "hours:hrs-all-20250217:reason": "4c6c96c477e3bd27a4d7ef689f5c66aba51a1b819e83b8a33485ae9c512d5e4e",
+        "hours:hrs-all-20250417:reason": "4145c8e7fbccc2d5f2ee15f78aeffe1884871bdf80a41530390fd490b7930dc8",
+        "hours:hrs-all-20250526:reason": "bc5334be495e376cec2ca689d724ded8ad4b86da0869d8cd64e7e47f5c0e4642",
+        "hours:hrs-all-20250619:reason": "13792588c9aeea8776fbd5a950bd387bef8dda05e73983bf59e22cad1af8c689",
+        "hours:hrs-all-20250704:reason": "6dc3f222cf8c5afcdbd80c74203b8d77fa1516945d4def47b1cedca95b0f7926",
+        "hours:hrs-all-20250901:reason": "6c2c8deeffb48617abdcec44e62625c516260886028e501de29a3858dc185cb2",
+        "hours:hrs-all-20251013:reason": "d0e47033a267cd517e13ba1f8def341af8f7b633c32c665205a736540332de3c"
+       }
+      }
+     ],
+     "left": []
+    },
+    {
+     "batch": "hours-02",
+     "brief_ids": [
+      "hours:hrs-all-20251111:reason",
+      "hours:hrs-all-20251127:reason",
+      "hours:hrs-all-20251225:reason",
+      "hours:hrs-all-20260101:reason",
+      "hours:hrs-all-20260119:reason",
+      "hours:hrs-all-20260216:reason",
+      "hours:hrs-all-20260525:reason",
+      "hours:hrs-all-20260619:reason",
+      "hours:hrs-all-20260703:reason"
+     ],
+     "record_ids": [
+      "hrs-all-20251111",
+      "hrs-all-20251127",
+      "hrs-all-20251225",
+      "hrs-all-20260101",
+      "hrs-all-20260119",
+      "hrs-all-20260216",
+      "hrs-all-20260525",
+      "hrs-all-20260619",
+      "hrs-all-20260703"
+     ],
+     "attempts": [
+      {
+       "request_sha256": "0ab7e7580b56d68935f22bac09cc0b90a9358d69787c0c0d2c26a930178a9b60",
+       "output_sha256": "cb2f65a3dcc1aaf8ff3e1623c06297842cdb7decaa3dfcb419513193e525181a",
+       "accepted": [
+        "hours:hrs-all-20251111:reason",
+        "hours:hrs-all-20251127:reason",
+        "hours:hrs-all-20251225:reason",
+        "hours:hrs-all-20260101:reason",
+        "hours:hrs-all-20260119:reason",
+        "hours:hrs-all-20260216:reason",
+        "hours:hrs-all-20260525:reason",
+        "hours:hrs-all-20260619:reason",
+        "hours:hrs-all-20260703:reason"
+       ],
+       "failed_checks": [],
+       "text_sha256": {
+        "hours:hrs-all-20251111:reason": "2fd119e97e620939c061710fa8d2ac3b9bc6904a4d633b761e06b88cb60673a2",
+        "hours:hrs-all-20251127:reason": "3cf07f5f81ae27838e304c75b81a4e2fcd0366ee03c29747d94322d69647ccab",
+        "hours:hrs-all-20251225:reason": "c0ee481365f1ce8f2c19f8b10f61f7c5fd17dae4867375558de48c88620f11ef",
+        "hours:hrs-all-20260101:reason": "6d58711f4f9f7453836c7a8817b0ac96ebaf897cd71348cedb0fa3f99119d330",
+        "hours:hrs-all-20260119:reason": "be24adc5aeb1b17bb74094b8287ff0871dc3907ab3fab40767baf23b57888519",
+        "hours:hrs-all-20260216:reason": "c41ff9613447b85c76d6a647366788565aa21cca13bf3bbfe04d7c14d042a4f3",
+        "hours:hrs-all-20260525:reason": "3f792495645ce37f1e9282c668a4bb15ebb4f1a4e8a788e1bd0b211ef142a059",
+        "hours:hrs-all-20260619:reason": "2de4b391cb0264363c861159276e28aac0d40e0dd6ae53f8d13e4b8a679e9aba",
+        "hours:hrs-all-20260703:reason": "38ee75b84b555077f3e9584047bb7072316e9e292a241d1559e4f788d7421004"
+       }
+      }
+     ],
+     "left": []
+    },
+    {
+     "batch": "hours-03",
+     "brief_ids": [
+      "hours:hrs-all-20260907:reason",
+      "hours:hrs-all-20261012:reason",
+      "hours:hrs-all-20261111:reason",
+      "hours:hrs-all-20261126:reason",
+      "hours:hrs-all-20261225:reason",
+      "hours:hrs-lakeview-20260202:reason",
+      "hours:hrs-mesa-20261001:reason",
+      "hours:hrs-northfield-20250811:reason"
+     ],
+     "record_ids": [
+      "hrs-all-20260907",
+      "hrs-all-20261012",
+      "hrs-all-20261111",
+      "hrs-all-20261126",
+      "hrs-all-20261225",
+      "hrs-lakeview-20260202",
+      "hrs-mesa-20261001",
+      "hrs-northfield-20250811"
+     ],
+     "attempts": [
+      {
+       "request_sha256": "792aefb99a49baf4cc63df2ad791e8e714ebc30a76296157545341222b3c7f17",
+       "output_sha256": "9595d2d9a28cb763429dbd05acdbfdfe2d92ee29b1137e582ccf55046e2ce234",
+       "accepted": [
+        "hours:hrs-all-20260907:reason",
+        "hours:hrs-all-20261012:reason",
+        "hours:hrs-all-20261111:reason",
+        "hours:hrs-all-20261126:reason",
+        "hours:hrs-all-20261225:reason",
+        "hours:hrs-lakeview-20260202:reason",
+        "hours:hrs-mesa-20261001:reason",
+        "hours:hrs-northfield-20250811:reason"
+       ],
+       "failed_checks": [],
+       "text_sha256": {
+        "hours:hrs-all-20260907:reason": "8b364effd1383fedd39a3622a02c29044864c3c7ffa76669f8309a9c754f12cc",
+        "hours:hrs-all-20261012:reason": "cf1f2bf72866deea54b73a39cc0090a38bcbd27eb98d166a8e4dbd01fd7406c7",
+        "hours:hrs-all-20261111:reason": "d0b992968721ec769923c9aa2b313790854a3f0483559bd20b6557b843615d28",
+        "hours:hrs-all-20261126:reason": "0f6a8d86b255ed7d2fe14901553f0f2a2a71f606d18217813f7273781e960ecb",
+        "hours:hrs-all-20261225:reason": "6cc4e981aab5e28c2933adcb573913ac98cf8bf1ca7b7861512ba818ead55457",
+        "hours:hrs-lakeview-20260202:reason": "37137e15751320073717ab0d1585530064b9a3fad41fc77cbf1c6dfd994630df",
+        "hours:hrs-mesa-20261001:reason": "9c2c2b1b0ae2f15de9111641e9aafb210a51222355841bf83ab6512076172cb7",
+        "hours:hrs-northfield-20250811:reason": "6fd6fc6051dfb9a5159d748dd50de9318ae7299acc09a7e5d03ad879b5096e10"
+       }
+      }
+     ],
+     "left": []
+    },
+    {
+     "batch": "session-01",
+     "brief_ids": [
+      "session:pts-nadia-20250213:note",
+      "session:pts-nadia-20250225:note",
+      "session:pts-nadia-20250313:note",
+      "session:pts-nadia-20250403:note",
+      "session:pts-nadia-20250422:note",
+      "session:pts-nadia-20250515:note",
+      "session:pts-nadia-20250605:note"
+     ],
+     "record_ids": [
+      "pts-nadia-20250213",
+      "pts-nadia-20250225",
+      "pts-nadia-20250313",
+      "pts-nadia-20250403",
+      "pts-nadia-20250422",
+      "pts-nadia-20250515",
+      "pts-nadia-20250605"
+     ],
+     "attempts": [
+      {
+       "request_sha256": "2769d8942577ca01fddbdae2ac563c9f3ece0c961d8dec691599b5084890b9e6",
+       "output_sha256": "7cae78692489d338f1b56d66de9f5c9354ef3e31f457a185102ddfa91c55fd17",
+       "accepted": [
+        "session:pts-nadia-20250213:note",
+        "session:pts-nadia-20250225:note",
+        "session:pts-nadia-20250313:note",
+        "session:pts-nadia-20250403:note",
+        "session:pts-nadia-20250515:note"
+       ],
+       "failed_checks": [
+        "session:pts-nadia-20250422:note",
+        "session:pts-nadia-20250605:note"
+       ],
+       "text_sha256": {
+        "session:pts-nadia-20250213:note": "798e8610190575b56fde4b49e0e3463f40b76ea3d1c1ed62084c9e7930a3f18a",
+        "session:pts-nadia-20250225:note": "08f3622183016456bf1aa51747154f3a86cbb478250da72b36f13f80b14e2861",
+        "session:pts-nadia-20250313:note": "451ed2c8dea5d1971d6c1ed52ab56149378bbcf6718391da9e9d590f324eba6e",
+        "session:pts-nadia-20250403:note": "25f1c03d95b2cd9e8d7252834648fb86473e849e4317811d2656ecf3291b9fb3",
+        "session:pts-nadia-20250515:note": "2737081b43a4272b2cbeef3023cb316c1bbb5e4fae94796a8c380ce9a0189d05"
+       }
+      },
+      {
+       "request_sha256": "f709bc298e3d4187b2241a1e9bf6d13c2d78231a32ba073f92c7f91f17ee6f1d",
+       "output_sha256": "826af9b16fb2ccfc679f39a10550c1f444d2d436753d8a17fc90fc473b7386d6",
+       "accepted": [
+        "session:pts-nadia-20250605:note"
+       ],
+       "failed_checks": [
+        "session:pts-nadia-20250422:note"
+       ],
+       "text_sha256": {
+        "session:pts-nadia-20250605:note": "1096683acdbdfa1fc976fd2b704798669fcd6887228100793b7eead9952caa29"
+       }
+      }
+     ],
+     "left": [
+      "session:pts-nadia-20250422:note"
+     ]
+    },
+    {
+     "batch": "session-02",
+     "brief_ids": [
+      "session:pts-nadia-20250715:note",
+      "session:pts-nadia-20250731:note",
+      "session:pts-nadia-20260827:note",
+      "session:pts-nadia-20260915:note",
+      "session:pts-nadia-20261006:note",
+      "session:pts-nadia-20261029:note"
+     ],
+     "record_ids": [
+      "pts-nadia-20250715",
+      "pts-nadia-20250731",
+      "pts-nadia-20260827",
+      "pts-nadia-20260915",
+      "pts-nadia-20261006",
+      "pts-nadia-20261029"
+     ],
+     "attempts": [
+      {
+       "request_sha256": "7326c6ab9da0c856e7cfd703c940998a4560d4cd38987d848dad34bd91f378d2",
+       "output_sha256": "0bc107a45f95e1e851de057543c4932b2e4ce2314f236235b970ab67981a6a48",
+       "accepted": [
+        "session:pts-nadia-20250731:note",
+        "session:pts-nadia-20260915:note",
+        "session:pts-nadia-20261006:note"
+       ],
+       "failed_checks": [
+        "session:pts-nadia-20250715:note",
+        "session:pts-nadia-20260827:note",
+        "session:pts-nadia-20261029:note"
+       ],
+       "text_sha256": {
+        "session:pts-nadia-20250731:note": "3ab50531ca2d6808ec9d5ddb8e2c7d015729785d0f997f23274536e4aa030ae3",
+        "session:pts-nadia-20260915:note": "6caa8e1558f5af2a99e9af0e2d3b2bcbda818863d39c06032c1768448f3ac664",
+        "session:pts-nadia-20261006:note": "c251465ea2e6db0e8da5799e3a1b21dd7c2b7e75daed4413432674f0f3a3f651"
+       }
+      },
+      {
+       "request_sha256": "b020766ef586f3265c32957de3ca4bc98e264dbc687a5d5bd2add26dd253d70e",
+       "output_sha256": "a7e50647724508b49dfc7403764d918d9f9a4efb36b5cf22011ad0675f2dad5d",
+       "accepted": [
+        "session:pts-nadia-20250715:note",
+        "session:pts-nadia-20260827:note",
+        "session:pts-nadia-20261029:note"
+       ],
+       "failed_checks": [],
+       "text_sha256": {
+        "session:pts-nadia-20250715:note": "e2788eadb704c5244ae20c30a793500a7b1033837cf9e25e20538a734293aef6",
+        "session:pts-nadia-20260827:note": "5b28c5b38335231f75cc9a8bbfd7d696ec143961c999b063ed1827e67ad9af28",
+        "session:pts-nadia-20261029:note": "6b12dc27cf25dee00fbc2ea4c5f7a9fde163b142079e6b56ac77f3b738052a59"
+       }
+      }
+     ],
+     "left": []
+    },
+    {
+     "batch": "trainer-01",
+     "brief_ids": [
+      "trainer:trn-camila:bio",
+      "trainer:trn-grant:bio",
+      "trainer:trn-ines:bio",
+      "trainer:trn-joel:bio",
+      "trainer:trn-keiko:bio"
+     ],
+     "record_ids": [
+      "trn-camila",
+      "trn-grant",
+      "trn-ines",
+      "trn-joel",
+      "trn-keiko"
+     ],
+     "attempts": [
+      {
+       "request_sha256": "baafe11ed7a9a967fb3b1a59df3286ee5ef58a86e7d2de0fe6200fd67a6d03ea",
+       "output_sha256": "ee6c6282388f3aab58dfc0e110d7a2c4dc8bcb34388349aeab54267a4fb9ae50",
+       "accepted": [
+        "trainer:trn-camila:bio",
+        "trainer:trn-grant:bio",
+        "trainer:trn-ines:bio",
+        "trainer:trn-joel:bio",
+        "trainer:trn-keiko:bio"
+       ],
+       "failed_checks": [],
+       "text_sha256": {
+        "trainer:trn-camila:bio": "693e5dff010aa16c6475585c8944974659c0547299542a607d7c29adea94a93b",
+        "trainer:trn-grant:bio": "c64390687b6b1ba2fb3e130a8bb48c1b57adb57d2a5af529585ca81816a5caf7",
+        "trainer:trn-ines:bio": "e7609da34b1e4568c7953eb573b2137fe1ce2fb16d4802202712d9ec6b9bc184",
+        "trainer:trn-joel:bio": "4c18b63449e10eb325638e9d3de5e9f1fcb804ed56d1e7ecbdfdf8b1f701601f",
+        "trainer:trn-keiko:bio": "4568c850481447cbc2a2b3dcbbdeae9b9f2753edc505bacd5a7de876d0e067e0"
+       }
+      }
+     ],
+     "left": []
+    },
+    {
+     "batch": "trainer-02",
+     "brief_ids": [
+      "trainer:trn-lena:bio",
+      "trainer:trn-marisol:bio",
+      "trainer:trn-sam:bio",
+      "trainer:trn-theo:bio"
+     ],
+     "record_ids": [
+      "trn-lena",
+      "trn-marisol",
+      "trn-sam",
+      "trn-theo"
+     ],
+     "attempts": [
+      {
+       "request_sha256": "683065edebcf5ca7f5f5bcfee63786b1c2e71559a6b70ee095b5354135dfe7e1",
+       "output_sha256": "d69199c4381b8e8ef29ff72bdac01ff4af814b06c4de96cb3716d70aaef661c3",
+       "accepted": [
+        "trainer:trn-theo:bio"
+       ],
+       "failed_checks": [
+        "trainer:trn-lena:bio",
+        "trainer:trn-marisol:bio",
+        "trainer:trn-sam:bio"
+       ],
+       "text_sha256": {
+        "trainer:trn-theo:bio": "3ee10d8ecddb6856ba36fd2639570ec4fd121ed48725f14a17b2110025b63fd5"
+       }
+      },
+      {
+       "request_sha256": "8b0b8b50a635b9a87e2122ff6da6aed1eda285a87711d927b22149496467f9d2",
+       "output_sha256": "bc511fd06e3c7f1b5f503fceb92526ff676f52f95e4c416579f9c6266fbb4610",
+       "accepted": [
+        "trainer:trn-lena:bio",
+        "trainer:trn-marisol:bio",
+        "trainer:trn-sam:bio"
+       ],
+       "failed_checks": [],
+       "text_sha256": {
+        "trainer:trn-lena:bio": "515c586a2c68d22894eb19cf79a7263b7d6f6b7a89aea21df875b9f24b83bdb7",
+        "trainer:trn-marisol:bio": "8ae2e3032bcd6fe22db12cf671b4b323a2186b428fab0a4375519d909afa5c76",
+        "trainer:trn-sam:bio": "9eb6b6cc96e5bfb4bf494142b4dfc5b7653b52334c22d2f5874bbc262ab18768"
+       }
+      }
+     ],
+     "left": []
+    }
+   ]
+  },
+  {
+   "run": 3,
+   "date": "2026-12-15",
+   "model": "deepseek-v4.1-flash",
+   "prompts": {
+    "system": {
+     "file": "apps/lungelot/data/prompts/drafting/system-prompt.txt",
+     "sha256": "8ca8fcd2970b20e5a54e57b61799a8558f85255941b8d1016dd2bc451f633104"
+    },
+    "template": {
+     "file": "apps/lungelot/data/prompts/drafting/brief-template.txt",
+     "sha256": "4fc93bbac3d1fa64e5b0247b8370526c266bbadaa027b3041d34f5e9069de11e"
+    },
+    "kind_rules": {
+     "file": "apps/lungelot/data/prompts/drafting/kind-rules.json",
+     "sha256": "c0812be9bad7c628b034c3eec70f3e7bd27597b8bfde1c0788e65642236aba8f"
+    },
+    "hints": {
+     "file": "apps/lungelot/data/prompts/drafting/hints.json",
+     "sha256": "0e0819b5b4b2bc67ca0f723e83265f8ea718b268e526a524437065abd89b3e32"
+    }
+   },
+   "selected": 8,
+   "accepted": 8,
+   "left": [],
+   "batches": [
+    {
+     "batch": "agreement-01",
+     "brief_ids": [
+      "agreement:guests",
+      "agreement:payments",
+      "agreement:personal_training",
+      "agreement:records",
+      "agreement:welcome"
+     ],
+     "record_ids": [
+      "agr-nadia"
+     ],
+     "attempts": [
+      {
+       "request_sha256": "7fbcf2089e77006e8deadf418421abb074581410c743568a3140a9fdf61c4bbb",
+       "output_sha256": "8905ccebedc9408e4d3f12f3bc149ffdc320f3775e2234a34419c9ff8958b012",
+       "accepted": [
+        "agreement:guests",
+        "agreement:payments",
+        "agreement:personal_training",
+        "agreement:records",
+        "agreement:welcome"
+       ],
+       "failed_checks": [],
+       "text_sha256": {
+        "agreement:guests": "ccccd42de8bd44df9d88e6623eaf76f3abd29862e5508c6f26de82413a46e65e",
+        "agreement:payments": "6a7937e516f492a3143b2ee57f8167eb32c1005c5f483882c61a22c503148440",
+        "agreement:personal_training": "17198680edce6e37607dc0f89e6166a24fc8cfae3b90ecd74a31b43c5ddbd7c9",
+        "agreement:records": "7816d70ff728418c1f5bb01492b7b7fc20625a3d62d69c6d7c82cd0d5f637298",
+        "agreement:welcome": "3a00b144ddc238e333ba724e19c7f78522a4424dc5137d664890e328b3bb37a4"
+       }
+      }
+     ],
+     "left": []
+    },
+    {
+     "batch": "club-01",
+     "brief_ids": [
+      "club:club-mesa:description"
+     ],
+     "record_ids": [
+      "club-mesa"
+     ],
+     "attempts": [
+      {
+       "request_sha256": "7b17c116c6889ce6a17dd35809b2a0fc072bcb31bf118fb00f0885421a72048c",
+       "output_sha256": "dfc6baf2b31e3a282d914cc8f9912a462af38cff22a61b5d6d84516939821e0e",
+       "accepted": [
+        "club:club-mesa:description"
+       ],
+       "failed_checks": [],
+       "text_sha256": {
+        "club:club-mesa:description": "99adfd0d7824bf3b883bfd7554a1f3271fa2b4163fb5924cb0aebcb29423c3ed"
+       }
+      }
+     ],
+     "left": []
+    },
+    {
+     "batch": "plan-01",
+     "brief_ids": [
+      "plan:all_clubs:description"
+     ],
+     "record_ids": [
+      "all_clubs"
+     ],
+     "attempts": [
+      {
+       "request_sha256": "8f22481695e9a02ae57a59f0f166a193f1464ed0f955d3162ad56a840d1bee83",
+       "output_sha256": "810d74af638492981191eb419303e7f38e05d02d9925ed815723da304274d162",
+       "accepted": [
+        "plan:all_clubs:description"
+       ],
+       "failed_checks": [],
+       "text_sha256": {
+        "plan:all_clubs:description": "7f3bc73f1a613f1c8208b069930139e99167a378c902070e7bb5b7e8caa586d5"
+       }
+      }
+     ],
+     "left": []
+    },
+    {
+     "batch": "session-01",
+     "brief_ids": [
+      "session:pts-nadia-20250422:note"
+     ],
+     "record_ids": [
+      "pts-nadia-20250422"
+     ],
+     "attempts": [
+      {
+       "request_sha256": "750b12b1f030902faf43fc9307fb387eaa920372d6f20ea78158edd52c7f7974",
+       "output_sha256": "38f52385590bba4329889363f38b42f5ea64df8bb6fbbbd2e7f55675ebc444e3",
+       "accepted": [
+        "session:pts-nadia-20250422:note"
+       ],
+       "failed_checks": [],
+       "text_sha256": {
+        "session:pts-nadia-20250422:note": "9b604538919d6f86d9b39ae7a27011f437735cf5b7fc5ca2eef99d65a2eb37c3"
+       }
+      }
+     ],
+     "left": []
+    }
+   ]
+  },
+  {
+   "run": 4,
+   "date": "2026-12-15",
+   "model": "deepseek-v4.1-flash",
+   "prompts": {
+    "system": {
+     "file": "apps/lungelot/data/prompts/drafting/system-prompt.txt",
+     "sha256": "8ca8fcd2970b20e5a54e57b61799a8558f85255941b8d1016dd2bc451f633104"
+    },
+    "template": {
+     "file": "apps/lungelot/data/prompts/drafting/brief-template.txt",
+     "sha256": "4fc93bbac3d1fa64e5b0247b8370526c266bbadaa027b3041d34f5e9069de11e"
+    },
+    "kind_rules": {
+     "file": "apps/lungelot/data/prompts/drafting/kind-rules.json",
+     "sha256": "c0812be9bad7c628b034c3eec70f3e7bd27597b8bfde1c0788e65642236aba8f"
+    },
+    "hints": {
+     "file": "apps/lungelot/data/prompts/drafting/hints.json",
+     "sha256": "5aaf69ef99d1ccba0e69db213cef98199efa619aab632a4bbe45b057c5a0b758"
+    }
+   },
+   "selected": 1,
+   "accepted": 1,
+   "left": [],
+   "batches": [
+    {
+     "batch": "hours-01",
+     "brief_ids": [
+      "hours:hrs-all-20260703:reason"
+     ],
+     "record_ids": [
+      "hrs-all-20260703"
+     ],
+     "attempts": [
+      {
+       "request_sha256": "13dab01015d2ccbab4cba75bf80293ea5a45a622c60bab42a25303e314125497",
+       "output_sha256": "cb5cbb63b7a96a5a7990a66d8df7aac7f47d90ce6a17925cf6d828b5251f568c",
+       "accepted": [
+        "hours:hrs-all-20260703:reason"
+       ],
+       "failed_checks": [],
+       "text_sha256": {
+        "hours:hrs-all-20260703:reason": "6ce2110a47090253391bcb6cbb95e377f3abb5e81172780e68fd10f49ccd64f6"
+       }
+      }
+     ],
+     "left": []
+    }
+   ]
+  }
+ ]
+}

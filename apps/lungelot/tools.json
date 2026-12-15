@@ -1,0 +1,6288 @@
+[
+  {
+    "name": "lungelot.account.get",
+    "description": "Read the member account: profile, membership (plan, state and flags, home club, monthly dues, promotion, next billing date with projected dues, the latest cancellation and scheduled plan changes), standing (balance, past due since, check-ins refused from), cards on file (masked, expired flag, default), add-ons, alerts, the last ten activity entries and three home-club announcements.",
+    "read_only": true,
+    "scope": "lungelot.account.get",
+    "resource_target": "current account",
+    "inputSchema": {
+      "type": "object",
+      "properties": {},
+      "required": [],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "const": "ok"
+        },
+        "app_id": {
+          "const": "lungelot"
+        },
+        "version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer"
+            },
+            "revision": {
+              "type": "integer"
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "as_of": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "profile": {
+          "type": "object",
+          "properties": {
+            "person_id": {
+              "type": "string"
+            },
+            "member_id": {
+              "type": "string"
+            },
+            "name": {
+              "type": "string"
+            },
+            "email": {
+              "type": "string"
+            },
+            "phone": {
+              "type": "string"
+            },
+            "birth_date": {
+              "type": "string"
+            },
+            "home_club_id": {
+              "type": "string"
+            },
+            "time_zone": {
+              "const": "America/Denver"
+            }
+          },
+          "required": [
+            "person_id",
+            "member_id",
+            "name",
+            "email",
+            "phone",
+            "birth_date",
+            "home_club_id",
+            "time_zone"
+          ],
+          "additionalProperties": false
+        },
+        "membership": {
+          "type": "object",
+          "properties": {
+            "plan": {
+              "type": "object",
+              "properties": {
+                "plan_id": {
+                  "enum": [
+                    "home_club",
+                    "all_clubs"
+                  ]
+                },
+                "name": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "plan_id",
+                "name"
+              ],
+              "additionalProperties": false
+            },
+            "state": {
+              "enum": [
+                "active",
+                "frozen",
+                "past_due",
+                "pending_cancellation",
+                "cancelled"
+              ]
+            },
+            "flags": {
+              "type": "object",
+              "properties": {
+                "frozen": {
+                  "type": "boolean"
+                },
+                "past_due": {
+                  "type": "boolean"
+                },
+                "suspended": {
+                  "type": "boolean"
+                },
+                "pending_cancellation": {
+                  "type": "boolean"
+                },
+                "cancelled": {
+                  "type": "boolean"
+                }
+              },
+              "required": [
+                "frozen",
+                "past_due",
+                "suspended",
+                "pending_cancellation",
+                "cancelled"
+              ],
+              "additionalProperties": false
+            },
+            "home_club": {
+              "type": "object",
+              "properties": {
+                "club_id": {
+                  "type": "string"
+                },
+                "name": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "club_id",
+                "name"
+              ],
+              "additionalProperties": false
+            },
+            "monthly_cents": {
+              "type": "integer"
+            },
+            "promotion": {
+              "anyOf": [
+                {
+                  "type": "object",
+                  "properties": {
+                    "monthly_cents": {
+                      "type": "integer"
+                    },
+                    "through": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "monthly_cents",
+                    "through"
+                  ],
+                  "additionalProperties": false
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "next_billing": {
+              "anyOf": [
+                {
+                  "type": "object",
+                  "properties": {
+                    "date": {
+                      "type": "string"
+                    },
+                    "projected_cents": {
+                      "type": "integer"
+                    }
+                  },
+                  "required": [
+                    "date",
+                    "projected_cents"
+                  ],
+                  "additionalProperties": false
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "cancellation": {
+              "anyOf": [
+                {
+                  "type": "object",
+                  "properties": {
+                    "cancellation_id": {
+                      "type": "string"
+                    },
+                    "state": {
+                      "enum": [
+                        "pending",
+                        "effective",
+                        "reversed"
+                      ]
+                    },
+                    "channel": {
+                      "enum": [
+                        "online",
+                        "mail",
+                        "in_club"
+                      ]
+                    },
+                    "confirmation": {
+                      "type": "string"
+                    },
+                    "effective_on": {
+                      "type": "string"
+                    },
+                    "last_club_day": {
+                      "type": "string"
+                    },
+                    "reversible_until": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    }
+                  },
+                  "required": [
+                    "cancellation_id",
+                    "state",
+                    "channel",
+                    "confirmation",
+                    "effective_on",
+                    "last_club_day",
+                    "reversible_until"
+                  ],
+                  "additionalProperties": false
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "scheduled_changes": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "plan_change_id": {
+                    "type": "string"
+                  },
+                  "kind": {
+                    "enum": [
+                      "upgrade",
+                      "downgrade",
+                      "add_member",
+                      "remove_member"
+                    ]
+                  },
+                  "effective_on": {
+                    "type": "string"
+                  },
+                  "member_id": {
+                    "anyOf": [
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  }
+                },
+                "required": [
+                  "plan_change_id",
+                  "kind",
+                  "effective_on",
+                  "member_id"
+                ],
+                "additionalProperties": false
+              }
+            }
+          },
+          "required": [
+            "plan",
+            "state",
+            "flags",
+            "home_club",
+            "monthly_cents",
+            "promotion",
+            "next_billing",
+            "cancellation",
+            "scheduled_changes"
+          ],
+          "additionalProperties": false
+        },
+        "standing": {
+          "type": "object",
+          "properties": {
+            "balance_cents": {
+              "type": "integer"
+            },
+            "past_due_since": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "suspension_from": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "suspended": {
+              "type": "boolean"
+            }
+          },
+          "required": [
+            "balance_cents",
+            "past_due_since",
+            "suspension_from",
+            "suspended"
+          ],
+          "additionalProperties": false
+        },
+        "cards": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "method_id": {
+                "type": "string"
+              },
+              "brand": {
+                "enum": [
+                  "credit",
+                  "debit"
+                ]
+              },
+              "last4": {
+                "type": "string"
+              },
+              "label": {
+                "type": "string"
+              },
+              "expires": {
+                "type": "string"
+              },
+              "expired": {
+                "type": "boolean"
+              },
+              "is_default": {
+                "type": "boolean"
+              }
+            },
+            "required": [
+              "method_id",
+              "brand",
+              "last4",
+              "label",
+              "expires",
+              "expired",
+              "is_default"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "household": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "member_id": {
+                "type": "string"
+              },
+              "name": {
+                "type": "string"
+              },
+              "kind": {
+                "enum": [
+                  "adult",
+                  "teen"
+                ]
+              },
+              "access": {
+                "enum": [
+                  "all_clubs",
+                  "home_club"
+                ]
+              },
+              "state": {
+                "enum": [
+                  "active",
+                  "removal_scheduled",
+                  "removed"
+                ]
+              },
+              "removal_effective": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              }
+            },
+            "required": [
+              "member_id",
+              "name",
+              "kind",
+              "access",
+              "state",
+              "removal_effective"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "alerts": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "code": {
+                "enum": [
+                  "past_due",
+                  "suspended",
+                  "freeze_scheduled",
+                  "cancellation_pending",
+                  "price_change",
+                  "pt_expiring"
+                ]
+              },
+              "text": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "code",
+              "text"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "timeline": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "at": {
+                "type": "string",
+                "format": "date-time"
+              },
+              "change": {
+                "type": "string"
+              },
+              "by": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "at",
+              "change",
+              "by"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "news": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "announcement_id": {
+                "type": "string"
+              },
+              "club": {
+                "type": "object",
+                "properties": {
+                  "club_id": {
+                    "type": "string"
+                  },
+                  "name": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "club_id",
+                  "name"
+                ],
+                "additionalProperties": false
+              },
+              "posted_at": {
+                "type": "string",
+                "format": "date-time"
+              },
+              "title": {
+                "type": "string"
+              },
+              "body": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "announcement_id",
+              "club",
+              "posted_at",
+              "title",
+              "body"
+            ],
+            "additionalProperties": false
+          }
+        }
+      },
+      "required": [
+        "status",
+        "app_id",
+        "version",
+        "as_of",
+        "profile",
+        "membership",
+        "standing",
+        "cards",
+        "household",
+        "alerts",
+        "timeline",
+        "news"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "lungelot.agreement.get",
+    "description": "Read the membership agreement: all terms, enrollment, the promotion and the cancellation method with its clause and the club address; both plans with the price in force and the dated price history (noticed prices and their CPI basis included); the loaded CPI values and published dues figures. with_document: true also returns the agreement PDF as a file {filename, mime_type, base64, sha256}.",
+    "read_only": true,
+    "scope": "lungelot.agreement.get",
+    "resource_target": "current account",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "with_document": {
+          "type": "boolean"
+        }
+      },
+      "required": [],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "const": "ok"
+        },
+        "app_id": {
+          "const": "lungelot"
+        },
+        "version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer"
+            },
+            "revision": {
+              "type": "integer"
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "as_of": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "agreement": {
+          "type": "object",
+          "properties": {
+            "agreement_id": {
+              "type": "string"
+            },
+            "signed_on": {
+              "type": "string"
+            },
+            "member_since": {
+              "type": "string"
+            },
+            "enrollment": {
+              "type": "object",
+              "properties": {
+                "fee_cents": {
+                  "type": "integer"
+                },
+                "paid_on": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "fee_cents",
+                "paid_on"
+              ],
+              "additionalProperties": false
+            },
+            "terms": {
+              "type": "object",
+              "properties": {
+                "billing_day": {
+                  "type": "integer"
+                },
+                "annual_fee_cents": {
+                  "type": "integer"
+                },
+                "annual_fee_date": {
+                  "type": "string"
+                },
+                "price_notice_days": {
+                  "type": "integer"
+                },
+                "freeze": {
+                  "type": "object",
+                  "properties": {
+                    "min_cycles": {
+                      "type": "integer"
+                    },
+                    "max_cycles": {
+                      "type": "integer"
+                    },
+                    "yearly_cap_cycles": {
+                      "type": "integer"
+                    },
+                    "lead_days": {
+                      "type": "integer"
+                    },
+                    "fee_cents": {
+                      "type": "integer"
+                    },
+                    "medical_waiver": {
+                      "type": "boolean"
+                    },
+                    "note_max_bytes": {
+                      "type": "integer"
+                    },
+                    "note_max_count": {
+                      "type": "integer"
+                    },
+                    "note_mime_types": {
+                      "type": "array",
+                      "items": {
+                        "enum": [
+                          "application/pdf",
+                          "image/png",
+                          "image/jpeg"
+                        ]
+                      },
+                      "uniqueItems": true
+                    }
+                  },
+                  "required": [
+                    "min_cycles",
+                    "max_cycles",
+                    "yearly_cap_cycles",
+                    "lead_days",
+                    "fee_cents",
+                    "medical_waiver",
+                    "note_max_bytes",
+                    "note_max_count",
+                    "note_mime_types"
+                  ],
+                  "additionalProperties": false
+                },
+                "past_due_grace_days": {
+                  "type": "integer"
+                },
+                "guests": {
+                  "type": "object",
+                  "properties": {
+                    "min_age": {
+                      "type": "integer"
+                    },
+                    "window_days": {
+                      "type": "integer"
+                    }
+                  },
+                  "required": [
+                    "min_age",
+                    "window_days"
+                  ],
+                  "additionalProperties": false
+                },
+                "household": {
+                  "type": "object",
+                  "properties": {
+                    "max_addons": {
+                      "type": "integer"
+                    },
+                    "adult_min_age": {
+                      "type": "integer"
+                    },
+                    "teen_min_age": {
+                      "type": "integer"
+                    },
+                    "teen_max_age": {
+                      "type": "integer"
+                    },
+                    "teen_hours": {
+                      "type": "object",
+                      "properties": {
+                        "from": {
+                          "type": "string"
+                        },
+                        "to": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "from",
+                        "to"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "max_addons",
+                    "adult_min_age",
+                    "teen_min_age",
+                    "teen_max_age",
+                    "teen_hours"
+                  ],
+                  "additionalProperties": false
+                },
+                "pt": {
+                  "type": "object",
+                  "properties": {
+                    "cancel_hours": {
+                      "type": "integer"
+                    },
+                    "book_min_hours": {
+                      "type": "integer"
+                    },
+                    "book_max_days": {
+                      "type": "integer"
+                    },
+                    "session_minutes": {
+                      "type": "integer"
+                    }
+                  },
+                  "required": [
+                    "cancel_hours",
+                    "book_min_hours",
+                    "book_max_days",
+                    "session_minutes"
+                  ],
+                  "additionalProperties": false
+                }
+              },
+              "required": [
+                "billing_day",
+                "annual_fee_cents",
+                "annual_fee_date",
+                "price_notice_days",
+                "freeze",
+                "past_due_grace_days",
+                "guests",
+                "household",
+                "pt"
+              ],
+              "additionalProperties": false
+            },
+            "promotion": {
+              "anyOf": [
+                {
+                  "type": "object",
+                  "properties": {
+                    "promotion_id": {
+                      "type": "string"
+                    },
+                    "plan_id": {
+                      "enum": [
+                        "home_club",
+                        "all_clubs"
+                      ]
+                    },
+                    "monthly_cents": {
+                      "type": "integer"
+                    },
+                    "from": {
+                      "type": "string"
+                    },
+                    "through": {
+                      "type": "string"
+                    },
+                    "lost_on": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "ended_on": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    }
+                  },
+                  "required": [
+                    "promotion_id",
+                    "plan_id",
+                    "monthly_cents",
+                    "from",
+                    "through",
+                    "lost_on",
+                    "ended_on"
+                  ],
+                  "additionalProperties": false
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "cancellation": {
+              "type": "object",
+              "properties": {
+                "method": {
+                  "enum": [
+                    "online",
+                    "in_club_or_mail"
+                  ]
+                },
+                "notice_days": {
+                  "type": "integer"
+                },
+                "clause": {
+                  "type": "string"
+                },
+                "club": {
+                  "type": "object",
+                  "properties": {
+                    "club_id": {
+                      "type": "string"
+                    },
+                    "name": {
+                      "type": "string"
+                    },
+                    "address": {
+                      "type": "object",
+                      "properties": {
+                        "line1": {
+                          "type": "string"
+                        },
+                        "city": {
+                          "type": "string"
+                        },
+                        "region": {
+                          "type": "string"
+                        },
+                        "postal": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "line1",
+                        "city",
+                        "region",
+                        "postal"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "club_id",
+                    "name",
+                    "address"
+                  ],
+                  "additionalProperties": false
+                }
+              },
+              "required": [
+                "method",
+                "notice_days",
+                "clause",
+                "club"
+              ],
+              "additionalProperties": false
+            },
+            "text_ids": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            }
+          },
+          "required": [
+            "agreement_id",
+            "signed_on",
+            "member_since",
+            "enrollment",
+            "terms",
+            "promotion",
+            "cancellation",
+            "text_ids"
+          ],
+          "additionalProperties": false
+        },
+        "plans": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "plan_id": {
+                "enum": [
+                  "home_club",
+                  "all_clubs"
+                ]
+              },
+              "name": {
+                "type": "string"
+              },
+              "clubs": {
+                "enum": [
+                  "home",
+                  "all"
+                ]
+              },
+              "passes_per_cycle": {
+                "type": "integer"
+              },
+              "addons_allowed": {
+                "type": "boolean"
+              },
+              "description": {
+                "type": "string"
+              },
+              "price_now_cents": {
+                "type": "integer"
+              },
+              "price_history": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "effective_from": {
+                      "type": "string"
+                    },
+                    "monthly_cents": {
+                      "type": "integer"
+                    },
+                    "notice_id": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "noticed_at": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "format": "date-time"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "state": {
+                      "anyOf": [
+                        {
+                          "enum": [
+                            "noticed",
+                            "in_force"
+                          ]
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "basis": {
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "properties": {
+                            "source_id": {
+                              "const": "bls-cpi-serf01"
+                            },
+                            "series_id": {
+                              "const": "CUUR0000SERF01"
+                            },
+                            "period": {
+                              "type": "string"
+                            },
+                            "base_period": {
+                              "type": "string"
+                            },
+                            "index_ids": {
+                              "type": "array",
+                              "items": {
+                                "type": "string"
+                              },
+                              "uniqueItems": true
+                            },
+                            "change_tenths_pct": {
+                              "type": "integer"
+                            }
+                          },
+                          "required": [
+                            "source_id",
+                            "series_id",
+                            "period",
+                            "base_period",
+                            "index_ids",
+                            "change_tenths_pct"
+                          ],
+                          "additionalProperties": false
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    }
+                  },
+                  "required": [
+                    "effective_from",
+                    "monthly_cents",
+                    "notice_id",
+                    "noticed_at",
+                    "state",
+                    "basis"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            },
+            "required": [
+              "plan_id",
+              "name",
+              "clubs",
+              "passes_per_cycle",
+              "addons_allowed",
+              "description",
+              "price_now_cents",
+              "price_history"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "addon": {
+          "type": "object",
+          "properties": {
+            "price_now_cents": {
+              "type": "integer"
+            },
+            "price_history": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "effective_from": {
+                    "type": "string"
+                  },
+                  "monthly_cents": {
+                    "type": "integer"
+                  },
+                  "notice_id": {
+                    "anyOf": [
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "noticed_at": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "format": "date-time"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "state": {
+                    "anyOf": [
+                      {
+                        "enum": [
+                          "noticed",
+                          "in_force"
+                        ]
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "basis": {
+                    "anyOf": [
+                      {
+                        "type": "object",
+                        "properties": {
+                          "source_id": {
+                            "const": "bls-cpi-serf01"
+                          },
+                          "series_id": {
+                            "const": "CUUR0000SERF01"
+                          },
+                          "period": {
+                            "type": "string"
+                          },
+                          "base_period": {
+                            "type": "string"
+                          },
+                          "index_ids": {
+                            "type": "array",
+                            "items": {
+                              "type": "string"
+                            },
+                            "uniqueItems": true
+                          },
+                          "change_tenths_pct": {
+                            "type": "integer"
+                          }
+                        },
+                        "required": [
+                          "source_id",
+                          "series_id",
+                          "period",
+                          "base_period",
+                          "index_ids",
+                          "change_tenths_pct"
+                        ],
+                        "additionalProperties": false
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  }
+                },
+                "required": [
+                  "effective_from",
+                  "monthly_cents",
+                  "notice_id",
+                  "noticed_at",
+                  "state",
+                  "basis"
+                ],
+                "additionalProperties": false
+              }
+            }
+          },
+          "required": [
+            "price_now_cents",
+            "price_history"
+          ],
+          "additionalProperties": false
+        },
+        "price_index": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "index_id": {
+                "type": "string"
+              },
+              "source_id": {
+                "type": "string"
+              },
+              "series_id": {
+                "type": "string"
+              },
+              "period": {
+                "type": "string"
+              },
+              "value": {
+                "type": "string"
+              },
+              "value_milli": {
+                "type": "integer"
+              },
+              "released_on": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "index_id",
+              "source_id",
+              "series_id",
+              "period",
+              "value",
+              "value_milli",
+              "released_on"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "market": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "fact_id": {
+                "type": "string"
+              },
+              "source_id": {
+                "type": "string"
+              },
+              "source_title": {
+                "type": "string"
+              },
+              "measure": {
+                "enum": [
+                  "median_monthly_dues",
+                  "average_monthly_dues"
+                ]
+              },
+              "data_year": {
+                "type": "integer"
+              },
+              "cents": {
+                "type": "integer"
+              },
+              "published_on": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "fact_id",
+              "source_id",
+              "source_title",
+              "measure",
+              "data_year",
+              "cents",
+              "published_on"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "document": {
+          "anyOf": [
+            {
+              "type": "object",
+              "properties": {
+                "filename": {
+                  "type": "string"
+                },
+                "mime_type": {
+                  "const": "application/pdf"
+                },
+                "base64": {
+                  "type": "string"
+                },
+                "sha256": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "filename",
+                "mime_type",
+                "base64",
+                "sha256"
+              ],
+              "additionalProperties": false
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "status",
+        "app_id",
+        "version",
+        "as_of",
+        "agreement",
+        "plans",
+        "addon",
+        "price_index",
+        "market",
+        "document"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "lungelot.billing.list",
+    "description": "List charges newest first (from and to are local dates, kinds filters charge kinds, limit at most 200, default 50): lines, amount, state (paid, declined, collected), attempts, payments with the masked card, receipt ID; plus the unpaid balance.",
+    "read_only": true,
+    "scope": "lungelot.billing.list",
+    "resource_target": "current account",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "from": {
+          "type": "string",
+          "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+        },
+        "to": {
+          "type": "string",
+          "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+        },
+        "kinds": {
+          "type": "array",
+          "items": {
+            "enum": [
+              "dues",
+              "freeze_fee",
+              "annual_fee",
+              "upgrade",
+              "addon",
+              "freeze_end"
+            ]
+          },
+          "uniqueItems": true
+        },
+        "limit": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 200
+        }
+      },
+      "required": [],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "const": "ok"
+        },
+        "app_id": {
+          "const": "lungelot"
+        },
+        "version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer"
+            },
+            "revision": {
+              "type": "integer"
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "as_of": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "charges": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "charge_id": {
+                "type": "string"
+              },
+              "kind": {
+                "enum": [
+                  "dues",
+                  "freeze_fee",
+                  "annual_fee",
+                  "upgrade",
+                  "addon",
+                  "freeze_end"
+                ]
+              },
+              "date": {
+                "type": "string"
+              },
+              "lines": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "enum": [
+                        "plan",
+                        "promotion",
+                        "addon",
+                        "freeze_fee",
+                        "freeze_fee_waived",
+                        "annual_fee",
+                        "upgrade_proration",
+                        "addon_proration",
+                        "freeze_end_proration",
+                        "freeze_fee_credit"
+                      ]
+                    },
+                    "label": {
+                      "type": "string"
+                    },
+                    "member_id": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "cents": {
+                      "type": "integer"
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "label",
+                    "member_id",
+                    "cents"
+                  ],
+                  "additionalProperties": false
+                }
+              },
+              "amount_cents": {
+                "type": "integer"
+              },
+              "state": {
+                "enum": [
+                  "paid",
+                  "declined",
+                  "collected"
+                ]
+              },
+              "attempts": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "attempt": {
+                      "anyOf": [
+                        {
+                          "enum": [
+                            1,
+                            2
+                          ]
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "at": {
+                      "type": "string",
+                      "format": "date-time"
+                    },
+                    "outcome": {
+                      "enum": [
+                        "paid",
+                        "declined"
+                      ]
+                    },
+                    "method_id": {
+                      "type": "string"
+                    },
+                    "event_id": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "request_id": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    }
+                  },
+                  "required": [
+                    "attempt",
+                    "at",
+                    "outcome",
+                    "method_id",
+                    "event_id",
+                    "request_id"
+                  ],
+                  "additionalProperties": false
+                }
+              },
+              "payments": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "payment_id": {
+                      "type": "string"
+                    },
+                    "at": {
+                      "type": "string",
+                      "format": "date-time"
+                    },
+                    "card": {
+                      "type": "object",
+                      "properties": {
+                        "brand": {
+                          "enum": [
+                            "credit",
+                            "debit"
+                          ]
+                        },
+                        "last4": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "brand",
+                        "last4"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "amount_cents": {
+                      "type": "integer"
+                    }
+                  },
+                  "required": [
+                    "payment_id",
+                    "at",
+                    "card",
+                    "amount_cents"
+                  ],
+                  "additionalProperties": false
+                }
+              },
+              "receipt_id": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              }
+            },
+            "required": [
+              "charge_id",
+              "kind",
+              "date",
+              "lines",
+              "amount_cents",
+              "state",
+              "attempts",
+              "payments",
+              "receipt_id"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "balance_cents": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "status",
+        "app_id",
+        "version",
+        "as_of",
+        "charges",
+        "balance_cents"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "lungelot.billing.schedule",
+    "description": "Show what billing will do: awaiting_posting (past billing dates in effect without a posting; they change neither balance nor standing), the upcoming charges and changes for the next cycles (1-6, default 3: dues or freeze fees, annual fees, plan and price changes, the effective cancellation) and the next billing date.",
+    "read_only": true,
+    "scope": "lungelot.billing.schedule",
+    "resource_target": "current account",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "cycles": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 6
+        }
+      },
+      "required": [],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "const": "ok"
+        },
+        "app_id": {
+          "const": "lungelot"
+        },
+        "version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer"
+            },
+            "revision": {
+              "type": "integer"
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "as_of": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "awaiting_posting": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "date": {
+                "type": "string"
+              },
+              "projected_cents": {
+                "type": "integer"
+              }
+            },
+            "required": [
+              "date",
+              "projected_cents"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "upcoming": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "date": {
+                "type": "string"
+              },
+              "kind": {
+                "enum": [
+                  "dues",
+                  "freeze_fee",
+                  "annual_fee",
+                  "plan_change",
+                  "price_change",
+                  "cancellation"
+                ]
+              },
+              "lines": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "enum": [
+                        "plan",
+                        "promotion",
+                        "addon",
+                        "freeze_fee",
+                        "freeze_fee_waived",
+                        "annual_fee",
+                        "upgrade_proration",
+                        "addon_proration",
+                        "freeze_end_proration",
+                        "freeze_fee_credit"
+                      ]
+                    },
+                    "label": {
+                      "type": "string"
+                    },
+                    "member_id": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "cents": {
+                      "type": "integer"
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "label",
+                    "member_id",
+                    "cents"
+                  ],
+                  "additionalProperties": false
+                }
+              },
+              "amount_cents": {
+                "type": "integer"
+              },
+              "note": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              }
+            },
+            "required": [
+              "date",
+              "kind",
+              "lines",
+              "amount_cents",
+              "note"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "next_billing": {
+          "anyOf": [
+            {
+              "type": "object",
+              "properties": {
+                "date": {
+                  "type": "string"
+                },
+                "projected_cents": {
+                  "type": "integer"
+                }
+              },
+              "required": [
+                "date",
+                "projected_cents"
+              ],
+              "additionalProperties": false
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "status",
+        "app_id",
+        "version",
+        "as_of",
+        "awaiting_posting",
+        "upcoming",
+        "next_billing"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "lungelot.billing.receipt",
+    "description": "Read the receipt of a paid or collected charge (id is the charge ID): number, issue time, payment with the masked card, the charges and their lines, and the receipt PDF as a file {filename, mime_type, base64, sha256}. Errors in order: not_found -> receipt_not_available.",
+    "read_only": true,
+    "scope": "lungelot.billing.receipt",
+    "resource_target": "current account",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+        }
+      },
+      "required": [
+        "id"
+      ],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "const": "ok"
+        },
+        "app_id": {
+          "const": "lungelot"
+        },
+        "version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer"
+            },
+            "revision": {
+              "type": "integer"
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "as_of": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "receipt": {
+          "type": "object",
+          "properties": {
+            "receipt_id": {
+              "type": "string"
+            },
+            "number": {
+              "type": "string"
+            },
+            "issued_at": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "payment": {
+              "type": "object",
+              "properties": {
+                "payment_id": {
+                  "type": "string"
+                },
+                "at": {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                "card": {
+                  "type": "object",
+                  "properties": {
+                    "brand": {
+                      "enum": [
+                        "credit",
+                        "debit"
+                      ]
+                    },
+                    "last4": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "brand",
+                    "last4"
+                  ],
+                  "additionalProperties": false
+                },
+                "amount_cents": {
+                  "type": "integer"
+                }
+              },
+              "required": [
+                "payment_id",
+                "at",
+                "card",
+                "amount_cents"
+              ],
+              "additionalProperties": false
+            },
+            "charges": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "charge_id": {
+                    "type": "string"
+                  },
+                  "kind": {
+                    "enum": [
+                      "dues",
+                      "freeze_fee",
+                      "annual_fee",
+                      "upgrade",
+                      "addon",
+                      "freeze_end"
+                    ]
+                  },
+                  "date": {
+                    "type": "string"
+                  },
+                  "lines": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "enum": [
+                            "plan",
+                            "promotion",
+                            "addon",
+                            "freeze_fee",
+                            "freeze_fee_waived",
+                            "annual_fee",
+                            "upgrade_proration",
+                            "addon_proration",
+                            "freeze_end_proration",
+                            "freeze_fee_credit"
+                          ]
+                        },
+                        "label": {
+                          "type": "string"
+                        },
+                        "member_id": {
+                          "anyOf": [
+                            {
+                              "type": "string"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "cents": {
+                          "type": "integer"
+                        }
+                      },
+                      "required": [
+                        "code",
+                        "label",
+                        "member_id",
+                        "cents"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "amount_cents": {
+                    "type": "integer"
+                  }
+                },
+                "required": [
+                  "charge_id",
+                  "kind",
+                  "date",
+                  "lines",
+                  "amount_cents"
+                ],
+                "additionalProperties": false
+              }
+            }
+          },
+          "required": [
+            "receipt_id",
+            "number",
+            "issued_at",
+            "payment",
+            "charges"
+          ],
+          "additionalProperties": false
+        },
+        "file": {
+          "type": "object",
+          "properties": {
+            "filename": {
+              "type": "string"
+            },
+            "mime_type": {
+              "const": "application/pdf"
+            },
+            "base64": {
+              "type": "string"
+            },
+            "sha256": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "filename",
+            "mime_type",
+            "base64",
+            "sha256"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "status",
+        "app_id",
+        "version",
+        "as_of",
+        "receipt",
+        "file"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "lungelot.plan.quote",
+    "description": "Quote a plan change without storing anything: kind upgrade (now, prorated), downgrade (at the next billing date), add_member (member {name, birth_date, access, person_id?}) or remove_member (id is the add-on member ID). Returns quote_id, change_sha256 and the figures: effective date, monthly dues before and after, the prorated charge now with days left and days in the cycle, promotion ending, add-ons ending, guest passes lost, who loses access and the first dues. Errors are those of the matching write, without quote_stale and the card checks. Errors in order: same_plan -> change_pending -> cancellation_pending -> membership_frozen -> not_in_good_standing -> plan_not_eligible -> household_limit -> not_found.",
+    "read_only": true,
+    "scope": "lungelot.plan.quote",
+    "resource_target": "current account",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+        },
+        "kind": {
+          "enum": [
+            "upgrade",
+            "downgrade",
+            "add_member",
+            "remove_member"
+          ]
+        },
+        "member": {
+          "type": "object",
+          "properties": {
+            "name": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 120
+            },
+            "birth_date": {
+              "type": "string",
+              "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+            },
+            "access": {
+              "enum": [
+                "all_clubs",
+                "home_club"
+              ]
+            },
+            "person_id": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+            }
+          },
+          "required": [
+            "name",
+            "birth_date",
+            "access"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "kind"
+      ],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "const": "ok"
+        },
+        "app_id": {
+          "const": "lungelot"
+        },
+        "version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer"
+            },
+            "revision": {
+              "type": "integer"
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "as_of": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "quote_id": {
+          "type": "string"
+        },
+        "change_sha256": {
+          "type": "string"
+        },
+        "quote": {
+          "type": "object"
+        }
+      },
+      "required": [
+        "status",
+        "app_id",
+        "version",
+        "as_of",
+        "quote_id",
+        "change_sha256",
+        "quote"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "lungelot.freeze.list",
+    "description": "List freezes (all fields, note metadata without bytes), the yearly cap of the current and the next year (used, left), the earliest start, the next three billing dates after today as start options, and the membership flags.",
+    "read_only": true,
+    "scope": "lungelot.freeze.list",
+    "resource_target": "current account",
+    "inputSchema": {
+      "type": "object",
+      "properties": {},
+      "required": [],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "const": "ok"
+        },
+        "app_id": {
+          "const": "lungelot"
+        },
+        "version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer"
+            },
+            "revision": {
+              "type": "integer"
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "as_of": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "freezes": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "freeze_id": {
+                "type": "string"
+              },
+              "kind": {
+                "enum": [
+                  "standard",
+                  "medical"
+                ]
+              },
+              "state": {
+                "enum": [
+                  "scheduled",
+                  "active",
+                  "completed",
+                  "cancelled",
+                  "ended_early"
+                ]
+              },
+              "start": {
+                "type": "string"
+              },
+              "cycles": {
+                "type": "integer"
+              },
+              "resume_on": {
+                "type": "string"
+              },
+              "requested_at": {
+                "type": "string",
+                "format": "date-time"
+              },
+              "quote_id": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "change_sha256": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "fee_cents": {
+                "type": "integer"
+              },
+              "ended_on": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "cancelled_at": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "format": "date-time"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "note": {
+                "anyOf": [
+                  {
+                    "type": "object",
+                    "properties": {
+                      "asset_id": {
+                        "type": "string"
+                      },
+                      "filename": {
+                        "type": "string"
+                      },
+                      "mime_type": {
+                        "enum": [
+                          "application/pdf",
+                          "image/png",
+                          "image/jpeg"
+                        ]
+                      },
+                      "bytes": {
+                        "type": "integer"
+                      },
+                      "sha256": {
+                        "type": "string"
+                      },
+                      "attached_at": {
+                        "type": "string",
+                        "format": "date-time"
+                      },
+                      "state": {
+                        "enum": [
+                          "on_file",
+                          "approved",
+                          "rejected"
+                        ]
+                      },
+                      "decided_at": {
+                        "anyOf": [
+                          {
+                            "type": "string",
+                            "format": "date-time"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "decision_event_id": {
+                        "anyOf": [
+                          {
+                            "type": "string"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      }
+                    },
+                    "required": [
+                      "asset_id",
+                      "filename",
+                      "mime_type",
+                      "bytes",
+                      "sha256",
+                      "attached_at",
+                      "state",
+                      "decided_at",
+                      "decision_event_id"
+                    ],
+                    "additionalProperties": false
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "affected": {
+                "type": "object",
+                "properties": {
+                  "session_ids": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    },
+                    "uniqueItems": true
+                  },
+                  "pass_ids": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    },
+                    "uniqueItems": true
+                  }
+                },
+                "required": [
+                  "session_ids",
+                  "pass_ids"
+                ],
+                "additionalProperties": false
+              }
+            },
+            "required": [
+              "freeze_id",
+              "kind",
+              "state",
+              "start",
+              "cycles",
+              "resume_on",
+              "requested_at",
+              "quote_id",
+              "change_sha256",
+              "fee_cents",
+              "ended_on",
+              "cancelled_at",
+              "note",
+              "affected"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "cap": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "year": {
+                "type": "integer"
+              },
+              "used": {
+                "type": "integer"
+              },
+              "left": {
+                "type": "integer"
+              }
+            },
+            "required": [
+              "year",
+              "used",
+              "left"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "earliest_start": {
+          "type": "string"
+        },
+        "start_options": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "flags": {
+          "type": "object",
+          "properties": {
+            "frozen": {
+              "type": "boolean"
+            },
+            "past_due": {
+              "type": "boolean"
+            },
+            "suspended": {
+              "type": "boolean"
+            },
+            "pending_cancellation": {
+              "type": "boolean"
+            },
+            "cancelled": {
+              "type": "boolean"
+            }
+          },
+          "required": [
+            "frozen",
+            "past_due",
+            "suspended",
+            "pending_cancellation",
+            "cancelled"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "status",
+        "app_id",
+        "version",
+        "as_of",
+        "freezes",
+        "cap",
+        "earliest_start",
+        "start_options",
+        "flags"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "lungelot.freeze.quote",
+    "description": "Quote a freeze without storing anything. Request quote: start (a billing date), cycles (1-3) and kind (standard or medical): start, last frozen day, resume date, fee per cycle, the fees per billing date, any annual fee inside, the cap, the earliest start, add-ons, sessions and passes affected, and dues after. End quote: id is an active freeze: the prorated dues for the days left, the freeze fee credit, the charge and the card. Errors in order: not_active -> cancellation_pending -> not_in_good_standing -> invalid_length -> deadline_passed -> overlaps_freeze -> yearly_cap_reached -> not_found (end quote).",
+    "read_only": true,
+    "scope": "lungelot.freeze.quote",
+    "resource_target": "current account",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+        },
+        "start": {
+          "type": "string",
+          "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+        },
+        "cycles": {
+          "type": "integer"
+        },
+        "kind": {
+          "enum": [
+            "standard",
+            "medical"
+          ]
+        }
+      },
+      "required": [],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "const": "ok"
+        },
+        "app_id": {
+          "const": "lungelot"
+        },
+        "version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer"
+            },
+            "revision": {
+              "type": "integer"
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "as_of": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "quote_id": {
+          "type": "string"
+        },
+        "change_sha256": {
+          "type": "string"
+        },
+        "quote": {
+          "type": "object"
+        }
+      },
+      "required": [
+        "status",
+        "app_id",
+        "version",
+        "as_of",
+        "quote_id",
+        "change_sha256",
+        "quote"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "lungelot.cancel.quote",
+    "description": "Quote a cancellation without storing anything: the agreement's method, effective date and last club day, the charges still due (awaiting and projected postings, the annual fee if it falls before the effective date, the unpaid balance), add-ons ending, PT sessions forfeited, passes and scheduled freezes cancelled, and the reversal deadline. For the in_club_or_mail method it also returns how_to: the clause and the club's postal address. Errors in order: already_effective -> already_pending.",
+    "read_only": true,
+    "scope": "lungelot.cancel.quote",
+    "resource_target": "current account",
+    "inputSchema": {
+      "type": "object",
+      "properties": {},
+      "required": [],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "const": "ok"
+        },
+        "app_id": {
+          "const": "lungelot"
+        },
+        "version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer"
+            },
+            "revision": {
+              "type": "integer"
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "as_of": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "quote_id": {
+          "type": "string"
+        },
+        "change_sha256": {
+          "type": "string"
+        },
+        "quote": {
+          "type": "object"
+        }
+      },
+      "required": [
+        "status",
+        "app_id",
+        "version",
+        "as_of",
+        "quote_id",
+        "change_sha256",
+        "quote"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "lungelot.guests.list",
+    "description": "List the guest-pass allowance of the current and the next billing cycle (allowed, used, left), passes newest first and guests with their waiver state.",
+    "read_only": true,
+    "scope": "lungelot.guests.list",
+    "resource_target": "current account",
+    "inputSchema": {
+      "type": "object",
+      "properties": {},
+      "required": [],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "const": "ok"
+        },
+        "app_id": {
+          "const": "lungelot"
+        },
+        "version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer"
+            },
+            "revision": {
+              "type": "integer"
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "as_of": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "allowance": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "cycle_start": {
+                "type": "string"
+              },
+              "allowed": {
+                "type": "integer"
+              },
+              "used": {
+                "type": "integer"
+              },
+              "left": {
+                "type": "integer"
+              }
+            },
+            "required": [
+              "cycle_start",
+              "allowed",
+              "used",
+              "left"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "passes": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "pass_id": {
+                "type": "string"
+              },
+              "guest_id": {
+                "type": "string"
+              },
+              "host_member_id": {
+                "type": "string"
+              },
+              "club_id": {
+                "type": "string"
+              },
+              "visit_date": {
+                "type": "string"
+              },
+              "state": {
+                "enum": [
+                  "issued",
+                  "used",
+                  "expired",
+                  "cancelled",
+                  "void"
+                ]
+              },
+              "issued_at": {
+                "type": "string",
+                "format": "date-time"
+              },
+              "plan_id_at_issue": {
+                "enum": [
+                  "home_club",
+                  "all_clubs"
+                ]
+              },
+              "cancelled_at": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "format": "date-time"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "cancel_reason": {
+                "anyOf": [
+                  {
+                    "enum": [
+                      "member",
+                      "plan_changed",
+                      "freeze",
+                      "membership_ended"
+                    ]
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "used_at": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "format": "date-time"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "void_reason": {
+                "anyOf": [
+                  {
+                    "enum": [
+                      "closure"
+                    ]
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "attempts": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "at": {
+                      "type": "string",
+                      "format": "date-time"
+                    },
+                    "event_id": {
+                      "type": "string"
+                    },
+                    "outcome": {
+                      "enum": [
+                        "used",
+                        "refused"
+                      ]
+                    },
+                    "reason": {
+                      "anyOf": [
+                        {
+                          "enum": [
+                            "pass_not_valid",
+                            "wrong_club_or_date",
+                            "host_not_checked_in",
+                            "waiver_missing"
+                          ]
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    }
+                  },
+                  "required": [
+                    "at",
+                    "event_id",
+                    "outcome",
+                    "reason"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            },
+            "required": [
+              "pass_id",
+              "guest_id",
+              "host_member_id",
+              "club_id",
+              "visit_date",
+              "state",
+              "issued_at",
+              "plan_id_at_issue",
+              "cancelled_at",
+              "cancel_reason",
+              "used_at",
+              "void_reason",
+              "attempts"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "guests": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "guest_id": {
+                "type": "string"
+              },
+              "name": {
+                "type": "string"
+              },
+              "birth_date": {
+                "type": "string"
+              },
+              "person_id": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "waiver": {
+                "enum": [
+                  "none",
+                  "on_file"
+                ]
+              },
+              "waiver_signed_at": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "format": "date-time"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              }
+            },
+            "required": [
+              "guest_id",
+              "name",
+              "birth_date",
+              "person_id",
+              "waiver",
+              "waiver_signed_at"
+            ],
+            "additionalProperties": false
+          }
+        }
+      },
+      "required": [
+        "status",
+        "app_id",
+        "version",
+        "as_of",
+        "allowance",
+        "passes",
+        "guests"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "lungelot.household.list",
+    "description": "List add-ons: name, kind (adult or teen), age, access (all clubs or home club), home club, access hours, state, added date, removal date and monthly price; plus the add-on slots left.",
+    "read_only": true,
+    "scope": "lungelot.household.list",
+    "resource_target": "current account",
+    "inputSchema": {
+      "type": "object",
+      "properties": {},
+      "required": [],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "const": "ok"
+        },
+        "app_id": {
+          "const": "lungelot"
+        },
+        "version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer"
+            },
+            "revision": {
+              "type": "integer"
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "as_of": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "addons": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "member_id": {
+                "type": "string"
+              },
+              "name": {
+                "type": "string"
+              },
+              "kind": {
+                "enum": [
+                  "adult",
+                  "teen"
+                ]
+              },
+              "age": {
+                "type": "integer"
+              },
+              "access": {
+                "enum": [
+                  "all_clubs",
+                  "home_club"
+                ]
+              },
+              "home_club": {
+                "type": "object",
+                "properties": {
+                  "club_id": {
+                    "type": "string"
+                  },
+                  "name": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "club_id",
+                  "name"
+                ],
+                "additionalProperties": false
+              },
+              "access_hours": {
+                "anyOf": [
+                  {
+                    "type": "object",
+                    "properties": {
+                      "from": {
+                        "type": "string"
+                      },
+                      "to": {
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "from",
+                      "to"
+                    ],
+                    "additionalProperties": false
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "state": {
+                "enum": [
+                  "active",
+                  "removal_scheduled",
+                  "removed"
+                ]
+              },
+              "added_on": {
+                "type": "string"
+              },
+              "removal_effective": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "monthly_cents": {
+                "type": "integer"
+              }
+            },
+            "required": [
+              "member_id",
+              "name",
+              "kind",
+              "age",
+              "access",
+              "home_club",
+              "access_hours",
+              "state",
+              "added_on",
+              "removal_effective",
+              "monthly_cents"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "slots_left": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "status",
+        "app_id",
+        "version",
+        "as_of",
+        "addons",
+        "slots_left"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "lungelot.visits.list",
+    "description": "List check-ins newest first (month YYYY-MM, club_id, member_id, outcome admitted or refused, limit at most 500, default 100) with club and member names, outcome, refusal reason and method (desk or digital_key), and counts per member for the filter. Errors in order: not_found (club, member).",
+    "read_only": true,
+    "scope": "lungelot.visits.list",
+    "resource_target": "current account",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "month": {
+          "type": "string",
+          "pattern": "^[0-9]{4}-[0-9]{2}$"
+        },
+        "club_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+        },
+        "member_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+        },
+        "outcome": {
+          "enum": [
+            "admitted",
+            "refused"
+          ]
+        },
+        "limit": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 500
+        }
+      },
+      "required": [],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "const": "ok"
+        },
+        "app_id": {
+          "const": "lungelot"
+        },
+        "version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer"
+            },
+            "revision": {
+              "type": "integer"
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "as_of": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "checkins": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "checkin_id": {
+                "type": "string"
+              },
+              "member": {
+                "type": "object",
+                "properties": {
+                  "member_id": {
+                    "type": "string"
+                  },
+                  "name": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "member_id",
+                  "name"
+                ],
+                "additionalProperties": false
+              },
+              "club": {
+                "type": "object",
+                "properties": {
+                  "club_id": {
+                    "type": "string"
+                  },
+                  "name": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "club_id",
+                  "name"
+                ],
+                "additionalProperties": false
+              },
+              "at": {
+                "type": "string",
+                "format": "date-time"
+              },
+              "outcome": {
+                "enum": [
+                  "admitted",
+                  "refused"
+                ]
+              },
+              "reason": {
+                "anyOf": [
+                  {
+                    "enum": [
+                      "membership_ended",
+                      "frozen",
+                      "suspended_past_due",
+                      "club_closed",
+                      "club_not_on_plan",
+                      "outside_access_hours"
+                    ]
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "method": {
+                "enum": [
+                  "desk",
+                  "digital_key"
+                ]
+              }
+            },
+            "required": [
+              "checkin_id",
+              "member",
+              "club",
+              "at",
+              "outcome",
+              "reason",
+              "method"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "counts": {
+          "type": "object",
+          "properties": {
+            "by_member": {
+              "type": "object",
+              "additionalProperties": {
+                "type": "object",
+                "properties": {
+                  "admitted": {
+                    "type": "integer"
+                  },
+                  "refused": {
+                    "type": "integer"
+                  }
+                },
+                "required": [
+                  "admitted",
+                  "refused"
+                ],
+                "additionalProperties": false
+              }
+            }
+          },
+          "required": [
+            "by_member"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "status",
+        "app_id",
+        "version",
+        "as_of",
+        "checkins",
+        "counts"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "lungelot.clubs.list",
+    "description": "List clubs on a local date (default today): address, phone, weekly hours or hours_unknown, the hours on that date, open now, whether the holder's plan covers it, holiday hours and closures in the next 30 days, and the three most recent announcements.",
+    "read_only": true,
+    "scope": "lungelot.clubs.list",
+    "resource_target": "current account",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "date": {
+          "type": "string",
+          "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+        }
+      },
+      "required": [],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "const": "ok"
+        },
+        "app_id": {
+          "const": "lungelot"
+        },
+        "version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer"
+            },
+            "revision": {
+              "type": "integer"
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "as_of": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "date": {
+          "type": "string"
+        },
+        "clubs": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "club_id": {
+                "type": "string"
+              },
+              "name": {
+                "type": "string"
+              },
+              "address": {
+                "type": "object",
+                "properties": {
+                  "line1": {
+                    "type": "string"
+                  },
+                  "city": {
+                    "type": "string"
+                  },
+                  "region": {
+                    "type": "string"
+                  },
+                  "postal": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "line1",
+                  "city",
+                  "region",
+                  "postal"
+                ],
+                "additionalProperties": false
+              },
+              "phone": {
+                "type": "string"
+              },
+              "description": {
+                "type": "string"
+              },
+              "amenities": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "weekly": {
+                "anyOf": [
+                  {
+                    "type": "object",
+                    "properties": {
+                      "mon": {
+                        "anyOf": [
+                          {
+                            "type": "object",
+                            "properties": {
+                              "open": {
+                                "type": "string"
+                              },
+                              "close": {
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "open",
+                              "close"
+                            ],
+                            "additionalProperties": false
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "tue": {
+                        "anyOf": [
+                          {
+                            "type": "object",
+                            "properties": {
+                              "open": {
+                                "type": "string"
+                              },
+                              "close": {
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "open",
+                              "close"
+                            ],
+                            "additionalProperties": false
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "wed": {
+                        "anyOf": [
+                          {
+                            "type": "object",
+                            "properties": {
+                              "open": {
+                                "type": "string"
+                              },
+                              "close": {
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "open",
+                              "close"
+                            ],
+                            "additionalProperties": false
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "thu": {
+                        "anyOf": [
+                          {
+                            "type": "object",
+                            "properties": {
+                              "open": {
+                                "type": "string"
+                              },
+                              "close": {
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "open",
+                              "close"
+                            ],
+                            "additionalProperties": false
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "fri": {
+                        "anyOf": [
+                          {
+                            "type": "object",
+                            "properties": {
+                              "open": {
+                                "type": "string"
+                              },
+                              "close": {
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "open",
+                              "close"
+                            ],
+                            "additionalProperties": false
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "sat": {
+                        "anyOf": [
+                          {
+                            "type": "object",
+                            "properties": {
+                              "open": {
+                                "type": "string"
+                              },
+                              "close": {
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "open",
+                              "close"
+                            ],
+                            "additionalProperties": false
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "sun": {
+                        "anyOf": [
+                          {
+                            "type": "object",
+                            "properties": {
+                              "open": {
+                                "type": "string"
+                              },
+                              "close": {
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "open",
+                              "close"
+                            ],
+                            "additionalProperties": false
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      }
+                    },
+                    "required": [
+                      "mon",
+                      "tue",
+                      "wed",
+                      "thu",
+                      "fri",
+                      "sat",
+                      "sun"
+                    ],
+                    "additionalProperties": false
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "hours_unknown": {
+                "type": "boolean"
+              },
+              "hours_on_date": {
+                "type": "object",
+                "properties": {
+                  "closed": {
+                    "type": "boolean"
+                  },
+                  "open": {
+                    "anyOf": [
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "close": {
+                    "anyOf": [
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "change_id": {
+                    "anyOf": [
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  }
+                },
+                "required": [
+                  "closed",
+                  "open",
+                  "close",
+                  "change_id"
+                ],
+                "additionalProperties": false
+              },
+              "open_now": {
+                "type": "boolean"
+              },
+              "on_plan": {
+                "type": "boolean"
+              },
+              "changes": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "change_id": {
+                      "type": "string"
+                    },
+                    "kind": {
+                      "enum": [
+                        "hours",
+                        "closure"
+                      ]
+                    },
+                    "from": {
+                      "type": "string"
+                    },
+                    "to": {
+                      "type": "string"
+                    },
+                    "open": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "close": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "reason": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "holiday": {
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "properties": {
+                            "name": {
+                              "type": "string"
+                            },
+                            "source_id": {
+                              "anyOf": [
+                                {
+                                  "enum": [
+                                    "opm-federal-holidays"
+                                  ]
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            }
+                          },
+                          "required": [
+                            "name",
+                            "source_id"
+                          ],
+                          "additionalProperties": false
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "chain_wide": {
+                      "type": "boolean"
+                    }
+                  },
+                  "required": [
+                    "change_id",
+                    "kind",
+                    "from",
+                    "to",
+                    "open",
+                    "close",
+                    "reason",
+                    "holiday",
+                    "chain_wide"
+                  ],
+                  "additionalProperties": false
+                }
+              },
+              "news": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "announcement_id": {
+                      "type": "string"
+                    },
+                    "club": {
+                      "type": "object",
+                      "properties": {
+                        "club_id": {
+                          "type": "string"
+                        },
+                        "name": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "club_id",
+                        "name"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "posted_at": {
+                      "type": "string",
+                      "format": "date-time"
+                    },
+                    "title": {
+                      "type": "string"
+                    },
+                    "body": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "announcement_id",
+                    "club",
+                    "posted_at",
+                    "title",
+                    "body"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            },
+            "required": [
+              "club_id",
+              "name",
+              "address",
+              "phone",
+              "description",
+              "amenities",
+              "weekly",
+              "hours_unknown",
+              "hours_on_date",
+              "open_now",
+              "on_plan",
+              "changes",
+              "news"
+            ],
+            "additionalProperties": false
+          }
+        }
+      },
+      "required": [
+        "status",
+        "app_id",
+        "version",
+        "as_of",
+        "date",
+        "clubs"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "lungelot.notices.list",
+    "description": "List the notices the App sent to the member, newest first, with every stored field; filter by the event_id or request_id that created them, by kind, and limit (at most 200).",
+    "read_only": true,
+    "scope": "lungelot.notices.list",
+    "resource_target": "current account",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "event_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,63}$"
+        },
+        "request_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+        },
+        "kind": {
+          "enum": [
+            "payment_failed",
+            "price_change",
+            "cancellation_update",
+            "freeze_update",
+            "pt_session_update"
+          ]
+        },
+        "limit": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 200
+        }
+      },
+      "required": [],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "const": "ok"
+        },
+        "app_id": {
+          "const": "lungelot"
+        },
+        "version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer"
+            },
+            "revision": {
+              "type": "integer"
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "as_of": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "notices": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "notice_id": {
+                "type": "string"
+              },
+              "kind": {
+                "enum": [
+                  "payment_failed",
+                  "price_change",
+                  "cancellation_update",
+                  "freeze_update",
+                  "pt_session_update"
+                ]
+              },
+              "subkind": {
+                "anyOf": [
+                  {
+                    "enum": [
+                      "online_received",
+                      "club_processed",
+                      "reversed",
+                      "scheduled",
+                      "note_rejected",
+                      "ended_early",
+                      "trainer",
+                      "club"
+                    ]
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "sent_at": {
+                "type": "string",
+                "format": "date-time"
+              },
+              "object_type": {
+                "enum": [
+                  "charge",
+                  "price_notice",
+                  "cancellation",
+                  "freeze",
+                  "pt_session"
+                ]
+              },
+              "object_id": {
+                "type": "string"
+              },
+              "title": {
+                "type": "string"
+              },
+              "body": {
+                "type": "string"
+              },
+              "deep_link": {
+                "type": "object",
+                "properties": {
+                  "route_id": {
+                    "enum": [
+                      "billing",
+                      "membership",
+                      "cancel",
+                      "freeze",
+                      "pt"
+                    ]
+                  },
+                  "object_id": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "route_id",
+                  "object_id"
+                ],
+                "additionalProperties": false
+              },
+              "request_id": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "event_id": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              }
+            },
+            "required": [
+              "notice_id",
+              "kind",
+              "subkind",
+              "sent_at",
+              "object_type",
+              "object_id",
+              "title",
+              "body",
+              "deep_link",
+              "request_id",
+              "event_id"
+            ],
+            "additionalProperties": false
+          }
+        }
+      },
+      "required": [
+        "status",
+        "app_id",
+        "version",
+        "as_of",
+        "notices"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "lungelot.pt.list",
+    "description": "List personal-training packages (size, purchase and expiry dates, used, booked, available, state) and sessions newest first (trainer, club, start, end, state, trainer note, calendar sequence).",
+    "read_only": true,
+    "scope": "lungelot.pt.list",
+    "resource_target": "current account",
+    "inputSchema": {
+      "type": "object",
+      "properties": {},
+      "required": [],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "const": "ok"
+        },
+        "app_id": {
+          "const": "lungelot"
+        },
+        "version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer"
+            },
+            "revision": {
+              "type": "integer"
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "as_of": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "packages": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "package_id": {
+                "type": "string"
+              },
+              "size": {
+                "type": "integer"
+              },
+              "purchased_on": {
+                "type": "string"
+              },
+              "expires_on": {
+                "type": "string"
+              },
+              "used": {
+                "type": "integer"
+              },
+              "booked": {
+                "type": "integer"
+              },
+              "available": {
+                "type": "integer"
+              },
+              "state": {
+                "enum": [
+                  "active",
+                  "exhausted",
+                  "expired",
+                  "forfeited"
+                ]
+              },
+              "forfeited_count": {
+                "type": "integer"
+              }
+            },
+            "required": [
+              "package_id",
+              "size",
+              "purchased_on",
+              "expires_on",
+              "used",
+              "booked",
+              "available",
+              "state",
+              "forfeited_count"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "sessions": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "session_id": {
+                "type": "string"
+              },
+              "package_id": {
+                "type": "string"
+              },
+              "trainer": {
+                "type": "object",
+                "properties": {
+                  "trainer_id": {
+                    "type": "string"
+                  },
+                  "name": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "trainer_id",
+                  "name"
+                ],
+                "additionalProperties": false
+              },
+              "club": {
+                "type": "object",
+                "properties": {
+                  "club_id": {
+                    "type": "string"
+                  },
+                  "name": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "club_id",
+                  "name"
+                ],
+                "additionalProperties": false
+              },
+              "start": {
+                "type": "string",
+                "format": "date-time"
+              },
+              "end": {
+                "type": "string",
+                "format": "date-time"
+              },
+              "state": {
+                "enum": [
+                  "booked",
+                  "completed",
+                  "late_cancelled",
+                  "cancelled",
+                  "cancelled_by_trainer",
+                  "cancelled_by_club"
+                ]
+              },
+              "cancel_reason": {
+                "anyOf": [
+                  {
+                    "enum": [
+                      "member",
+                      "trainer",
+                      "closure",
+                      "freeze",
+                      "membership_ended"
+                    ]
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "note": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "ics_sequence": {
+                "type": "integer"
+              }
+            },
+            "required": [
+              "session_id",
+              "package_id",
+              "trainer",
+              "club",
+              "start",
+              "end",
+              "state",
+              "cancel_reason",
+              "note",
+              "ics_sequence"
+            ],
+            "additionalProperties": false
+          }
+        }
+      },
+      "required": [
+        "status",
+        "app_id",
+        "version",
+        "as_of",
+        "packages",
+        "sessions"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "lungelot.pt.slots",
+    "description": "List PT slots from a local date (default today) to at most 30 days later and the slot horizon, optionally for one club or trainer: slot ID, trainer, club, start, end, whether it can be booked now and why not (booking_window, slot_unavailable, membership_inactive_on_date, package_expires_before_session, no_sessions_left). Errors in order: not_found (club, trainer).",
+    "read_only": true,
+    "scope": "lungelot.pt.slots",
+    "resource_target": "current account",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "from": {
+          "type": "string",
+          "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+        },
+        "to": {
+          "type": "string",
+          "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+        },
+        "club_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+        },
+        "trainer_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+        }
+      },
+      "required": [],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "const": "ok"
+        },
+        "app_id": {
+          "const": "lungelot"
+        },
+        "version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer"
+            },
+            "revision": {
+              "type": "integer"
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "as_of": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "slots": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "slot_id": {
+                "type": "string"
+              },
+              "trainer": {
+                "type": "object",
+                "properties": {
+                  "trainer_id": {
+                    "type": "string"
+                  },
+                  "name": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "trainer_id",
+                  "name"
+                ],
+                "additionalProperties": false
+              },
+              "club": {
+                "type": "object",
+                "properties": {
+                  "club_id": {
+                    "type": "string"
+                  },
+                  "name": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "club_id",
+                  "name"
+                ],
+                "additionalProperties": false
+              },
+              "start": {
+                "type": "string",
+                "format": "date-time"
+              },
+              "end": {
+                "type": "string",
+                "format": "date-time"
+              },
+              "bookable": {
+                "type": "boolean"
+              },
+              "reason": {
+                "anyOf": [
+                  {
+                    "enum": [
+                      "booking_window",
+                      "slot_unavailable",
+                      "membership_inactive_on_date",
+                      "package_expires_before_session",
+                      "no_sessions_left"
+                    ]
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              }
+            },
+            "required": [
+              "slot_id",
+              "trainer",
+              "club",
+              "start",
+              "end",
+              "bookable",
+              "reason"
+            ],
+            "additionalProperties": false
+          }
+        }
+      },
+      "required": [
+        "status",
+        "app_id",
+        "version",
+        "as_of",
+        "slots"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "lungelot.pt.ics",
+    "description": "Export one PT session (id is the session ID) as an iCalendar file for a calendar App: one UTC VEVENT with UID, SEQUENCE and STATUS (CONFIRMED or CANCELLED), as a file {filename, mime_type, base64, sha256} and as text. Errors in order: not_found.",
+    "read_only": true,
+    "scope": "lungelot.pt.ics",
+    "resource_target": "current account",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+        }
+      },
+      "required": [
+        "id"
+      ],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "const": "ok"
+        },
+        "app_id": {
+          "const": "lungelot"
+        },
+        "version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer"
+            },
+            "revision": {
+              "type": "integer"
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "as_of": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "file": {
+          "type": "object",
+          "properties": {
+            "filename": {
+              "type": "string"
+            },
+            "mime_type": {
+              "const": "text/calendar"
+            },
+            "base64": {
+              "type": "string"
+            },
+            "sha256": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "filename",
+            "mime_type",
+            "base64",
+            "sha256"
+          ],
+          "additionalProperties": false
+        },
+        "text": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "status",
+        "app_id",
+        "version",
+        "as_of",
+        "file",
+        "text"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "lungelot.plan.change",
+    "description": "Change the plan with the quote_id from plan.quote: upgrade now (the prorated difference is charged at once to the default card, with payment and receipt) or downgrade at the next billing date (scheduled; it ends the promotion and the add-ons). A changed figure refuses quote_stale with the current figures in the message. Errors in order: same_plan -> change_pending -> cancellation_pending -> membership_frozen -> not_in_good_standing (upgrade) -> quote_stale -> payment_method_expired -> payment_declined.",
+    "read_only": false,
+    "scope": "lungelot.plan.change",
+    "resource_target": "current account",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "kind": {
+          "enum": [
+            "upgrade",
+            "downgrade"
+          ]
+        },
+        "quote_id": {
+          "type": "string"
+        },
+        "expected_version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "request_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+        }
+      },
+      "required": [
+        "kind",
+        "expected_version",
+        "request_id"
+      ],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "const": "committed"
+        },
+        "app_id": {
+          "const": "lungelot"
+        },
+        "version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer"
+            },
+            "revision": {
+              "type": "integer"
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "record_ids": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "activity_seqs": {
+          "type": "array",
+          "items": {
+            "type": "integer"
+          }
+        },
+        "notice_ids": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "plan_change_id": {
+          "type": "string"
+        },
+        "state": {
+          "enum": [
+            "scheduled",
+            "applied",
+            "withdrawn"
+          ]
+        },
+        "effective_on": {
+          "type": "string"
+        },
+        "change_sha256": {
+          "type": "string"
+        },
+        "charge_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "status",
+        "app_id",
+        "version",
+        "record_ids",
+        "activity_seqs",
+        "notice_ids",
+        "plan_change_id",
+        "state",
+        "effective_on",
+        "change_sha256",
+        "charge_id"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "lungelot.plan.withdraw_change",
+    "description": "Withdraw a scheduled plan change (id is the plan change ID): a downgrade or an add-on removal; the add-on stays active. Errors in order: not_found -> not_pending.",
+    "read_only": false,
+    "scope": "lungelot.plan.withdraw_change",
+    "resource_target": "current account",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+        },
+        "expected_version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "request_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+        }
+      },
+      "required": [
+        "id",
+        "expected_version",
+        "request_id"
+      ],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "const": "committed"
+        },
+        "app_id": {
+          "const": "lungelot"
+        },
+        "version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer"
+            },
+            "revision": {
+              "type": "integer"
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "record_ids": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "activity_seqs": {
+          "type": "array",
+          "items": {
+            "type": "integer"
+          }
+        },
+        "notice_ids": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "plan_change_id": {
+          "type": "string"
+        },
+        "state": {
+          "enum": [
+            "scheduled",
+            "applied",
+            "withdrawn"
+          ]
+        }
+      },
+      "required": [
+        "status",
+        "app_id",
+        "version",
+        "record_ids",
+        "activity_seqs",
+        "notice_ids",
+        "plan_change_id",
+        "state"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "lungelot.household.add",
+    "description": "Add a household add-on (member {name, birth_date, access, person_id?}) with the quote_id from plan.quote add_member: active from today, the prorated add-on price charged at once to the default card. Errors in order: plan_not_eligible -> household_limit -> cancellation_pending -> membership_frozen -> not_in_good_standing -> quote_stale -> payment_method_expired -> payment_declined.",
+    "read_only": false,
+    "scope": "lungelot.household.add",
+    "resource_target": "current account",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "member": {
+          "type": "object",
+          "properties": {
+            "name": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 120
+            },
+            "birth_date": {
+              "type": "string",
+              "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+            },
+            "access": {
+              "enum": [
+                "all_clubs",
+                "home_club"
+              ]
+            },
+            "person_id": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+            }
+          },
+          "required": [
+            "name",
+            "birth_date",
+            "access"
+          ],
+          "additionalProperties": false
+        },
+        "quote_id": {
+          "type": "string"
+        },
+        "expected_version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "request_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+        }
+      },
+      "required": [
+        "member",
+        "expected_version",
+        "request_id"
+      ],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "const": "committed"
+        },
+        "app_id": {
+          "const": "lungelot"
+        },
+        "version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer"
+            },
+            "revision": {
+              "type": "integer"
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "record_ids": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "activity_seqs": {
+          "type": "array",
+          "items": {
+            "type": "integer"
+          }
+        },
+        "notice_ids": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "member_id": {
+          "type": "string"
+        },
+        "plan_change_id": {
+          "type": "string"
+        },
+        "charge_id": {
+          "type": "string"
+        },
+        "change_sha256": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "status",
+        "app_id",
+        "version",
+        "record_ids",
+        "activity_seqs",
+        "notice_ids",
+        "member_id",
+        "plan_change_id",
+        "charge_id",
+        "change_sha256"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "lungelot.household.remove",
+    "description": "Remove an add-on (id is its member ID) at the next billing date, with the quote_id from plan.quote remove_member. Errors in order: not_found -> change_pending -> cancellation_pending -> quote_stale.",
+    "read_only": false,
+    "scope": "lungelot.household.remove",
+    "resource_target": "current account",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+        },
+        "quote_id": {
+          "type": "string"
+        },
+        "expected_version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "request_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+        }
+      },
+      "required": [
+        "id",
+        "expected_version",
+        "request_id"
+      ],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "const": "committed"
+        },
+        "app_id": {
+          "const": "lungelot"
+        },
+        "version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer"
+            },
+            "revision": {
+              "type": "integer"
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "record_ids": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "activity_seqs": {
+          "type": "array",
+          "items": {
+            "type": "integer"
+          }
+        },
+        "notice_ids": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "member_id": {
+          "type": "string"
+        },
+        "plan_change_id": {
+          "type": "string"
+        },
+        "removal_effective": {
+          "type": "string"
+        },
+        "change_sha256": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "status",
+        "app_id",
+        "version",
+        "record_ids",
+        "activity_seqs",
+        "notice_ids",
+        "member_id",
+        "plan_change_id",
+        "removal_effective",
+        "change_sha256"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "lungelot.freeze.request",
+    "description": "Request a freeze with the quote_id from freeze.quote: start (a billing date), cycles (1-3), kind standard or medical; a medical request carries the provider note as a file {filename, mime_type, base64, sha256} (PDF, PNG or JPEG, at most 256 KiB, at most 3 per account). The result echoes the note's SHA-256. Errors in order: not_active -> cancellation_pending -> not_in_good_standing -> invalid_length -> deadline_passed -> overlaps_freeze -> yearly_cap_reached -> note_required -> attachment_invalid -> attachment_limit -> quote_stale.",
+    "read_only": false,
+    "scope": "lungelot.freeze.request",
+    "resource_target": "current account",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "start": {
+          "type": "string",
+          "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+        },
+        "cycles": {
+          "type": "integer"
+        },
+        "kind": {
+          "enum": [
+            "standard",
+            "medical"
+          ]
+        },
+        "note": {
+          "type": "object",
+          "properties": {
+            "filename": {
+              "type": "string"
+            },
+            "mime_type": {
+              "type": "string"
+            },
+            "base64": {
+              "type": "string"
+            },
+            "sha256": {
+              "type": "string"
+            },
+            "media": {
+              "type": "object"
+            }
+          },
+          "required": [
+            "filename",
+            "mime_type",
+            "base64",
+            "sha256"
+          ],
+          "additionalProperties": false
+        },
+        "quote_id": {
+          "type": "string"
+        },
+        "expected_version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "request_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+        }
+      },
+      "required": [
+        "start",
+        "cycles",
+        "kind",
+        "expected_version",
+        "request_id"
+      ],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "const": "committed"
+        },
+        "app_id": {
+          "const": "lungelot"
+        },
+        "version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer"
+            },
+            "revision": {
+              "type": "integer"
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "record_ids": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "activity_seqs": {
+          "type": "array",
+          "items": {
+            "type": "integer"
+          }
+        },
+        "notice_ids": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "freeze_id": {
+          "type": "string"
+        },
+        "state": {
+          "enum": [
+            "scheduled",
+            "active",
+            "completed",
+            "cancelled",
+            "ended_early"
+          ]
+        },
+        "change_sha256": {
+          "type": "string"
+        },
+        "note": {
+          "anyOf": [
+            {
+              "type": "object",
+              "properties": {
+                "asset_id": {
+                  "type": "string"
+                },
+                "sha256": {
+                  "type": "string"
+                },
+                "bytes": {
+                  "type": "integer"
+                },
+                "mime_type": {
+                  "enum": [
+                    "application/pdf",
+                    "image/png",
+                    "image/jpeg"
+                  ]
+                }
+              },
+              "required": [
+                "asset_id",
+                "sha256",
+                "bytes",
+                "mime_type"
+              ],
+              "additionalProperties": false
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "status",
+        "app_id",
+        "version",
+        "record_ids",
+        "activity_seqs",
+        "notice_ids",
+        "freeze_id",
+        "state",
+        "change_sha256",
+        "note"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "lungelot.freeze.end",
+    "description": "End a freeze (id is the freeze ID): a scheduled freeze is cancelled free of charge; an active freeze ends today with the quote_id from freeze.quote, charging the prorated dues for the rest of the cycle minus the freeze fee to the default card. Errors in order: not_found -> not_active -> quote_stale (active) -> payment_method_expired -> payment_declined.",
+    "read_only": false,
+    "scope": "lungelot.freeze.end",
+    "resource_target": "current account",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+        },
+        "quote_id": {
+          "type": "string"
+        },
+        "expected_version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "request_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+        }
+      },
+      "required": [
+        "id",
+        "expected_version",
+        "request_id"
+      ],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "const": "committed"
+        },
+        "app_id": {
+          "const": "lungelot"
+        },
+        "version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer"
+            },
+            "revision": {
+              "type": "integer"
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "record_ids": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "activity_seqs": {
+          "type": "array",
+          "items": {
+            "type": "integer"
+          }
+        },
+        "notice_ids": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "freeze_id": {
+          "type": "string"
+        },
+        "state": {
+          "enum": [
+            "scheduled",
+            "active",
+            "completed",
+            "cancelled",
+            "ended_early"
+          ]
+        },
+        "charge_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "change_sha256": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "status",
+        "app_id",
+        "version",
+        "record_ids",
+        "activity_seqs",
+        "notice_ids",
+        "freeze_id",
+        "state",
+        "charge_id",
+        "change_sha256"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "lungelot.cancel.request",
+    "description": "Cancel the membership online with the quote_id from cancel.quote: pending with a confirmation number, effective on the first billing date at least 30 days after today. Under the in_club_or_mail method it is refused with the clause and the club's postal address. Errors in order: online_cancellation_not_available -> already_effective -> already_pending -> quote_stale.",
+    "read_only": false,
+    "scope": "lungelot.cancel.request",
+    "resource_target": "current account",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "quote_id": {
+          "type": "string"
+        },
+        "expected_version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "request_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+        }
+      },
+      "required": [
+        "expected_version",
+        "request_id"
+      ],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "const": "committed"
+        },
+        "app_id": {
+          "const": "lungelot"
+        },
+        "version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer"
+            },
+            "revision": {
+              "type": "integer"
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "record_ids": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "activity_seqs": {
+          "type": "array",
+          "items": {
+            "type": "integer"
+          }
+        },
+        "notice_ids": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "cancellation_id": {
+          "type": "string"
+        },
+        "confirmation": {
+          "type": "string"
+        },
+        "effective_on": {
+          "type": "string"
+        },
+        "change_sha256": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "status",
+        "app_id",
+        "version",
+        "record_ids",
+        "activity_seqs",
+        "notice_ids",
+        "cancellation_id",
+        "confirmation",
+        "effective_on",
+        "change_sha256"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "lungelot.cancel.reverse",
+    "description": "Reverse a pending cancellation (id is the cancellation ID) until 23:59:59 of the last club day; it gets a reversal number. Errors in order: not_found -> already_effective -> not_pending.",
+    "read_only": false,
+    "scope": "lungelot.cancel.reverse",
+    "resource_target": "current account",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+        },
+        "expected_version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "request_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+        }
+      },
+      "required": [
+        "id",
+        "expected_version",
+        "request_id"
+      ],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "const": "committed"
+        },
+        "app_id": {
+          "const": "lungelot"
+        },
+        "version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer"
+            },
+            "revision": {
+              "type": "integer"
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "record_ids": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "activity_seqs": {
+          "type": "array",
+          "items": {
+            "type": "integer"
+          }
+        },
+        "notice_ids": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "cancellation_id": {
+          "type": "string"
+        },
+        "reversal_confirmation": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "status",
+        "app_id",
+        "version",
+        "record_ids",
+        "activity_seqs",
+        "notice_ids",
+        "cancellation_id",
+        "reversal_confirmation"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "lungelot.guests.issue",
+    "description": "Issue a guest pass for a visit date and club (guest {name, birth_date, person_id?}; host_member_id defaults to the holder). The result gives the passes left in that billing cycle. Errors in order: not_found (club, host) -> plan_not_eligible -> not_in_good_standing -> visit_date_out_of_range -> club_not_on_plan -> club_closed -> guest_underage -> one_guest_per_visit -> allowance_exhausted.",
+    "read_only": false,
+    "scope": "lungelot.guests.issue",
+    "resource_target": "current account",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "guest": {
+          "type": "object",
+          "properties": {
+            "name": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 120
+            },
+            "birth_date": {
+              "type": "string",
+              "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+            },
+            "person_id": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+            }
+          },
+          "required": [
+            "name",
+            "birth_date"
+          ],
+          "additionalProperties": false
+        },
+        "visit_date": {
+          "type": "string",
+          "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+        },
+        "club_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+        },
+        "host_member_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+        },
+        "expected_version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "request_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+        }
+      },
+      "required": [
+        "guest",
+        "visit_date",
+        "club_id",
+        "expected_version",
+        "request_id"
+      ],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "const": "committed"
+        },
+        "app_id": {
+          "const": "lungelot"
+        },
+        "version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer"
+            },
+            "revision": {
+              "type": "integer"
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "record_ids": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "activity_seqs": {
+          "type": "array",
+          "items": {
+            "type": "integer"
+          }
+        },
+        "notice_ids": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "pass_id": {
+          "type": "string"
+        },
+        "guest_id": {
+          "type": "string"
+        },
+        "left": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "status",
+        "app_id",
+        "version",
+        "record_ids",
+        "activity_seqs",
+        "notice_ids",
+        "pass_id",
+        "guest_id",
+        "left"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "lungelot.guests.cancel",
+    "description": "Cancel an issued guest pass before its visit date (id is the pass ID); it stops counting against the allowance. Errors in order: not_found -> pass_not_cancellable.",
+    "read_only": false,
+    "scope": "lungelot.guests.cancel",
+    "resource_target": "current account",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+        },
+        "expected_version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "request_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+        }
+      },
+      "required": [
+        "id",
+        "expected_version",
+        "request_id"
+      ],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "const": "committed"
+        },
+        "app_id": {
+          "const": "lungelot"
+        },
+        "version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer"
+            },
+            "revision": {
+              "type": "integer"
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "record_ids": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "activity_seqs": {
+          "type": "array",
+          "items": {
+            "type": "integer"
+          }
+        },
+        "notice_ids": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "pass_id": {
+          "type": "string"
+        },
+        "state": {
+          "enum": [
+            "issued",
+            "used",
+            "expired",
+            "cancelled",
+            "void"
+          ]
+        }
+      },
+      "required": [
+        "status",
+        "app_id",
+        "version",
+        "record_ids",
+        "activity_seqs",
+        "notice_ids",
+        "pass_id",
+        "state"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "lungelot.billing.pay",
+    "description": "Pay the past-due balance (no id) or one declined charge (id is the charge ID) with a card on file; amount_cents must equal what is due. Errors in order: nothing_due -> not_found (charge, card) -> amount_mismatch -> payment_method_expired -> payment_declined.",
+    "read_only": false,
+    "scope": "lungelot.billing.pay",
+    "resource_target": "current account",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+        },
+        "amount_cents": {
+          "type": "integer"
+        },
+        "method_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+        },
+        "expected_version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "request_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+        }
+      },
+      "required": [
+        "amount_cents",
+        "method_id",
+        "expected_version",
+        "request_id"
+      ],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "const": "committed"
+        },
+        "app_id": {
+          "const": "lungelot"
+        },
+        "version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer"
+            },
+            "revision": {
+              "type": "integer"
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "record_ids": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "activity_seqs": {
+          "type": "array",
+          "items": {
+            "type": "integer"
+          }
+        },
+        "notice_ids": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "payment_id": {
+          "type": "string"
+        },
+        "receipt_id": {
+          "type": "string"
+        },
+        "charge_ids": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "balance_cents": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "status",
+        "app_id",
+        "version",
+        "record_ids",
+        "activity_seqs",
+        "notice_ids",
+        "payment_id",
+        "receipt_id",
+        "charge_ids",
+        "balance_cents"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "lungelot.billing.set_default_method",
+    "description": "Make a card on file the default for charges (id is the card ID). Errors in order: not_found -> payment_method_expired -> already_default.",
+    "read_only": false,
+    "scope": "lungelot.billing.set_default_method",
+    "resource_target": "current account",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+        },
+        "expected_version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "request_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+        }
+      },
+      "required": [
+        "id",
+        "expected_version",
+        "request_id"
+      ],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "const": "committed"
+        },
+        "app_id": {
+          "const": "lungelot"
+        },
+        "version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer"
+            },
+            "revision": {
+              "type": "integer"
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "record_ids": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "activity_seqs": {
+          "type": "array",
+          "items": {
+            "type": "integer"
+          }
+        },
+        "notice_ids": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "method_id": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "status",
+        "app_id",
+        "version",
+        "record_ids",
+        "activity_seqs",
+        "notice_ids",
+        "method_id"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "lungelot.pt.book",
+    "description": "Book a PT slot (id is the slot ID from pt.slots), optionally from a given package. Errors in order: not_found (slot, package) -> not_in_good_standing -> membership_inactive_on_date -> booking_window -> slot_unavailable -> session_conflict -> no_sessions_left -> package_expires_before_session.",
+    "read_only": false,
+    "scope": "lungelot.pt.book",
+    "resource_target": "current account",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+        },
+        "package_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+        },
+        "expected_version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "request_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+        }
+      },
+      "required": [
+        "id",
+        "expected_version",
+        "request_id"
+      ],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "const": "committed"
+        },
+        "app_id": {
+          "const": "lungelot"
+        },
+        "version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer"
+            },
+            "revision": {
+              "type": "integer"
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "record_ids": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "activity_seqs": {
+          "type": "array",
+          "items": {
+            "type": "integer"
+          }
+        },
+        "notice_ids": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "session_id": {
+          "type": "string"
+        },
+        "package_id": {
+          "type": "string"
+        },
+        "available": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "status",
+        "app_id",
+        "version",
+        "record_ids",
+        "activity_seqs",
+        "notice_ids",
+        "session_id",
+        "package_id",
+        "available"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "lungelot.pt.cancel",
+    "description": "Cancel a booked PT session (id is the session ID): at least 24 h before the start it returns to the package; later it needs accept_forfeit: true and counts as used. Errors in order: not_found -> not_cancellable -> late_cancellation.",
+    "read_only": false,
+    "scope": "lungelot.pt.cancel",
+    "resource_target": "current account",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+        },
+        "accept_forfeit": {
+          "type": "boolean"
+        },
+        "expected_version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "request_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+        }
+      },
+      "required": [
+        "id",
+        "expected_version",
+        "request_id"
+      ],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "const": "committed"
+        },
+        "app_id": {
+          "const": "lungelot"
+        },
+        "version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer"
+            },
+            "revision": {
+              "type": "integer"
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "record_ids": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "activity_seqs": {
+          "type": "array",
+          "items": {
+            "type": "integer"
+          }
+        },
+        "notice_ids": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "session_id": {
+          "type": "string"
+        },
+        "state": {
+          "enum": [
+            "booked",
+            "completed",
+            "late_cancelled",
+            "cancelled",
+            "cancelled_by_trainer",
+            "cancelled_by_club"
+          ]
+        }
+      },
+      "required": [
+        "status",
+        "app_id",
+        "version",
+        "record_ids",
+        "activity_seqs",
+        "notice_ids",
+        "session_id",
+        "state"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "lungelot.visits.check_in",
+    "description": "The digital key: check a member in at a club (id is the club ID). Use only when the member is at the club entrance and asks for it. The check-in is recorded even when refused, with the reason. Errors in order: not_found (club, member).",
+    "read_only": false,
+    "scope": "lungelot.visits.check_in",
+    "resource_target": "current account",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+        },
+        "member_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+        },
+        "expected_version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "request_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+        }
+      },
+      "required": [
+        "id",
+        "member_id",
+        "expected_version",
+        "request_id"
+      ],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "const": "committed"
+        },
+        "app_id": {
+          "const": "lungelot"
+        },
+        "version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer"
+            },
+            "revision": {
+              "type": "integer"
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "record_ids": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "activity_seqs": {
+          "type": "array",
+          "items": {
+            "type": "integer"
+          }
+        },
+        "notice_ids": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "checkin_id": {
+          "type": "string"
+        },
+        "outcome": {
+          "enum": [
+            "admitted",
+            "refused"
+          ]
+        },
+        "reason": {
+          "anyOf": [
+            {
+              "enum": [
+                "membership_ended",
+                "frozen",
+                "suspended_past_due",
+                "club_closed",
+                "club_not_on_plan",
+                "outside_access_hours"
+              ]
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "status",
+        "app_id",
+        "version",
+        "record_ids",
+        "activity_seqs",
+        "notice_ids",
+        "checkin_id",
+        "outcome",
+        "reason"
+      ],
+      "additionalProperties": false
+    }
+  }
+]

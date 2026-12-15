@@ -1,0 +1,102 @@
+{
+ "schema": "lungelot.drafting-kind-rules.v1",
+ "note": "Per-kind task, context, rules and reply shape that the drafting step put into brief-template.txt ({{task}}, {{context}}, {{kind_rules}}, {{shape}}). scripts/check-text.cjs reads the context of each kind as part of the facts a text may use.",
+ "groups": {
+  "agreement": {
+   "kinds": [
+    "agreement"
+   ],
+   "task": "Write paragraphs of Nadia Brennan's membership agreement with Lungelot, one paragraph per section. Each paragraph covers its section's subject (\"about\") in plain contract language addressed to the member as \"you\".",
+   "context": "The agreement's prices, billing, freeze and cancellation terms are stated elsewhere in the agreement; these paragraphs cover only their own section.",
+   "rules": [
+    "State every fact of the section with its numbers as given. State no other rule, fee, price, amount, period, deadline, limit, exception or consequence: no refunds, freezes, cancellation steps, fees or notice periods unless the section's facts give them.",
+    "A fact's key names what its value belongs to: passes_per_cycle_all_clubs is the number of guest passes on the All Clubs plan, passes_per_cycle_home_club on the Home Club plan. Never turn a plan's figure into a rule about which club is visited.",
+    "State each fact once and do not restate it later in the paragraph. Reach the word range by saying plainly what the fact means for the member, not by repeating it, and do not describe how or when a record is made unless the facts say so.",
+    "Do not refer to section numbers, other documents, laws, states, courts or third parties. Name no person.",
+    "Start with a sentence, not with the section's name and a colon. Write \"Lungelot\" or \"we\" for the chain and \"you\" for the member.",
+    "Write each section differently: do not open two sections the same way and do not close them with the same kind of sentence."
+   ],
+   "shape": "- Return {\"<id>\": \"<paragraph>\", ...} with exactly these ids."
+  },
+  "announcement": {
+   "kinds": [
+    "announcement"
+   ],
+   "task": "Write club news posts for the Clubs view and the Membership overview of the member portal: a short headline (title) and a body, posted by the club's team.",
+   "context": "",
+   "rules": [
+    "Title: 3 to 10 words, sentence case (capitalize only the first word and names), no final period, at most \"title_chars\" characters. It names the news; it is not a date line. Every title is worded differently from every other title, including the titles listed as already used.",
+    "Body: name the club exactly as \"club\" and state every fact: the work or the new item, its count, the date or dates exactly as given, and what stays open or closed. The \"posted\" date is when the post went up; you may leave it out.",
+    "Name no equipment, room, feature, brand, model, contractor, charity, food bank, sponsor or staff member that the facts do not give, and no times. A food drive asks members to bring food donations to the place given, without listing items or naming who receives them.",
+    "Write as the club's team (\"we\"). No stock openers such as \"Exciting news\", \"Heads up\" or \"Big news\", and do not open two posts the same way."
+   ],
+   "shape": "- Return {\"<id>\": {\"title\": \"<title>\", \"text\": \"<body>\"}, ...} with exactly these ids."
+  },
+  "club": {
+   "kinds": [
+    "club"
+   ],
+   "task": "Write the profile of each club for the Clubs view of the member portal.",
+   "context": "",
+   "rules": [
+    "Name the club exactly as \"club\", give the street address as \"address\" writes it (number and street at least), the year it opened, every amenity in \"amenities\" and the weekday and weekend hours as \"rendered\" writes them.",
+    "Name no amenity, room, class, service or piece of equipment that \"amenities\" does not list: no showers, locker rooms, parking, childcare, cafe, classes, towels or Wi-Fi unless listed.",
+    "When the hours say regular hours are still being set, say so once in a natural sentence and give no times.",
+    "No prices, plans, offers, staff names, crowd levels or busy times. End on a concrete detail of the club, not on a general remark about how convenient it is."
+   ],
+   "shape": "- Return {\"<id>\": \"<profile>\", ...} with exactly these ids."
+  },
+  "hours": {
+   "kinds": [
+    "hours"
+   ],
+   "task": "Write the one-sentence note shown with each holiday-hours entry, hours change or closure in the Clubs view.",
+   "context": "",
+   "rules": [
+    "Exactly one sentence. Say which clubs it covers (\"all clubs\" means every Lungelot club; otherwise name the club), the date or dates exactly as given and the hours exactly as \"rendered\" writes them, or that the clubs are closed.",
+    "Name the holiday exactly as \"holiday\" writes it, word for word. Give the cause when the facts give one, and only that cause.",
+    "Give no reopening time, no other hours and no advice the facts do not give."
+   ],
+   "shape": "- Return {\"<id>\": \"<sentence>\", ...} with exactly these ids."
+  },
+  "plan": {
+   "kinds": [
+    "plan"
+   ],
+   "task": "Write the short description of each membership plan for the plan comparison.",
+   "context": "",
+   "rules": [
+    "Name the plan, which clubs it covers, its guest passes per billing cycle (none for 0) and whether household add-ons are allowed.",
+    "No prices, fees, promotions or amounts, and no benefit the facts do not give.",
+    "Every member has a home club on either plan; All Clubs adds the other clubs. Do not say a plan has no home club."
+   ],
+   "shape": "- Return {\"<id>\": \"<description>\", ...} with exactly these ids."
+  },
+  "session": {
+   "kinds": [
+    "session"
+   ],
+   "task": "Write the trainer's short note to the member after each completed personal-training session, as the trainer would type it in the portal.",
+   "context": "",
+   "rules": [
+    "First person, to the member by first name. Say what you worked on (every item of \"worked_on\") and the plan for next time (\"next_time\"). You may name the session of the package as \"session\" gives it.",
+    "No sets, reps, weights, durations or other numbers. Nothing about her body, weight, health, pain or injuries, and no fitness-result claims (no \"stronger\", \"fitter\", \"results\").",
+    "Two notes may share the same facts: write them differently. Vary how notes open and close."
+   ],
+   "shape": "- Return {\"<id>\": \"<note>\", ...} with exactly these ids."
+  },
+  "trainer": {
+   "kinds": [
+    "trainer"
+   ],
+   "task": "Write the coach profile of each trainer, in the third person, for the personal-training view.",
+   "context": "",
+   "rules": [
+    "Give the trainer's full name, the club, the year they started coaching at Lungelot (\"coaching_at_lungelot_since\"), every specialty and the session days.",
+    "No certifications, degrees, schools, competitions, awards, former jobs, years of experience, ages, family, hometowns or hobbies.",
+    "A listed specialty may be named as given, but promise no outcome: nothing about clients' health, injuries, recovery, weight or results."
+   ],
+   "shape": "- Return {\"<id>\": \"<profile>\", ...} with exactly these ids."
+  }
+ }
+}
