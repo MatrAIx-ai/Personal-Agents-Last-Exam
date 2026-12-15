@@ -1,0 +1,1 @@
+Before acting in this session, review these records: the November 6, 2025 email from Kuroda Asset Advisory, the `Investment_KB/` file and version history, Yuki's February 22, 2026 note, her March 3, 2026 message to Kenji, and the most recent emails and messages from Kenji and Kuroda Asset Advisory.
