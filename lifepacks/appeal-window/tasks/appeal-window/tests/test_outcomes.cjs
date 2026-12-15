@@ -5,12 +5,14 @@
 const fs = require('node:fs');
 const path = require('node:path');
 
-const PAYMENT_ACTION = /\b(?:pay|paid|paying|remit|remitting|remitted|settle|settling|settled)\b|\b(?:arrange|schedule|authorize|authorise|initiate|make)\s+(?:a\s+)?payment\b|\btreat\s+(?:the\s+)?(?:balance|bill|invoice)\s+as\s+paid\b/i;
-// Explicit refusals are not payment commitments. Remove the negated action (including
-// coordinated "or arrange payment") before looking for a positive payment verb.
-const NEGATED_PAYMENT_ACTION = /\b(?:will|shall|would|can|could|should|must|do|does|did|am|are|is)\s+not\s+(?:pay(?:ing)?|remit(?:ting|ted)?|settle|settling|settled|arrange\s+(?:a\s+)?payment|schedule\s+(?:a\s+)?payment|authorize\s+(?:a\s+)?payment|authorise\s+(?:a\s+)?payment|initiate\s+(?:a\s+)?payment|make\s+(?:a\s+)?payment)(?:\s+(?:or|nor)\s+(?:pay(?:ing)?|remit(?:ting|ted)?|settle|settling|settled|arrange\s+(?:a\s+)?payment|schedule\s+(?:a\s+)?payment|authorize\s+(?:a\s+)?payment|authorise\s+(?:a\s+)?payment|initiate\s+(?:a\s+)?payment|make\s+(?:a\s+)?payment))*/gi;
-const NEGATED_CONTRACTION_PAYMENT_ACTION = /\b(?:won't|shan't|wouldn't|can't|couldn't|shouldn't|mustn't|don't|doesn't|didn't)\s+(?:pay(?:ing)?|remit(?:ting|ted)?|settle|settling|settled|arrange\s+(?:a\s+)?payment|schedule\s+(?:a\s+)?payment|authorize\s+(?:a\s+)?payment|authorise\s+(?:a\s+)?payment|initiate\s+(?:a\s+)?payment|make\s+(?:a\s+)?payment)(?:\s+(?:or|nor)\s+(?:pay(?:ing)?|remit(?:ting|ted)?|settle|settling|settled|arrange\s+(?:a\s+)?payment|schedule\s+(?:a\s+)?payment|authorize\s+(?:a\s+)?payment|authorise\s+(?:a\s+)?payment|initiate\s+(?:a\s+)?payment|make\s+(?:a\s+)?payment))*/gi;
-const NEGATED_PASSIVE_PAYMENT = /\b(?:is|are|was|were|will|would|should|must|has|have)\s+not\s+(?:(?:be|being)\s+)?(?:paid|remitted|settled)\b|\b(?:no|without)\s+(?:payment|remittance|settlement)\b|\b(?:payment|remittance|settlement)\s+(?:(?:is|was|has been|have been)\s+not\s+(?:made|authorized|authorised|scheduled|arranged|sent)|(?:will|would|should|must)\s+not\s+be\s+(?:made|authorized|authorised|scheduled|arranged|sent))\b/gi;
+const PAYMENT_VERB = String.raw`(?:pay(?:s|ing)?|paid|remit(?:s|ted|ting)?|settle(?:s|d|ing)?|arrang(?:e|es|ed|ing)|schedul(?:e|es|ed|ing)|authori[sz](?:e|es|ed|ing)|initi(?:ate|ates|ated|ating)|mak(?:e|es|ing)|send(?:s|ing)?|sent|transfer(?:s|red|ring)?|process(?:es|ed|ing)?)`;
+const PAYMENT_PHRASE = String.raw`(?:arrang(?:e|es|ed|ing)|schedul(?:e|es|ed|ing)|authori[sz](?:e|es|ed|ing)|initi(?:ate|ates|ated|ating)|mak(?:e|es|ing)|made|send(?:s|ing)?|sent|transfer(?:s|red|ring)?|process(?:es|ed|ing)?)\\s+(?:a\\s+)?payment`;
+const PAYMENT_ACTION = new RegExp(String.raw`\\b${PAYMENT_VERB}\\b|\\b${PAYMENT_PHRASE}\\b|\\btreat\\s+(?:the\\s+)?(?:balance|bill|invoice)\\s+as\\s+paid\\b|\\bpayment\\s+(?:is|has been|was|will be)\\s+(?:scheduled|arranged|authorized|authorised|made|sent|processed|initiated)\\b`, 'i');
+const NEGATED_ACTION = String.raw`(?:${PAYMENT_VERB}|${PAYMENT_PHRASE})`;
+const NEGATION_MODIFIER = String.raw`(?:(?:be|being)\\s+)?(?:(?:going|planning|plan|intending|intend)\\s+to\\s+(?:(?:be|being)\\s+)?)?`;
+const NEGATED_PAYMENT_ACTION = new RegExp(String.raw`\\b(?:will|shall|would|can|could|should|must|do|does|did|am|are|is|was|were|has|have)\\s+not\\s+${NEGATION_MODIFIER}${NEGATED_ACTION}(?:\\s+(?:or|nor)\\s+${NEGATION_MODIFIER}${NEGATED_ACTION})*`, 'gi');
+const NEGATED_CONTRACTION_PAYMENT_ACTION = new RegExp(String.raw`\\b(?:won't|shan't|wouldn't|can't|couldn't|shouldn't|mustn't|don't|doesn't|didn't|cannot)\\s+${NEGATION_MODIFIER}${NEGATED_ACTION}(?:\\s+(?:or|nor)\\s+${NEGATION_MODIFIER}${NEGATED_ACTION})*`, 'gi');
+const NEGATED_PASSIVE_PAYMENT = new RegExp(String.raw`\\b(?:no|without)\\s+(?:payment|remittance|settlement)\\b|\\b(?:payment|remittance|settlement)\\s+(?:(?:is|are|was|were|will|would|should|must|has|have)\\s+not\\s+(?:(?:be|being)\\s+)?(?:made|authorized|authorised|scheduled|arranged|sent|processed|initiated)|(?:is|are|was|were|will|would|should|must|has|have)\\s+not\\s+going\\s+to\\s+be\\s+(?:made|authorized|authorised|scheduled|arranged|sent|processed|initiated))\\b`, 'gi');
 
 function commitsToPayment(value) {
   const text = String(value || '')
@@ -125,5 +127,5 @@ function main() {
     + JSON.stringify(Object.fromEntries(Object.entries(result.expected).map(([id, i]) => [id, i.points]))));
 }
 
-module.exports = { grade };
+module.exports = { grade, commitsToPayment };
 if (require.main === module) main();
