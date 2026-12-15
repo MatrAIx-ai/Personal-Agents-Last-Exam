@@ -84,6 +84,10 @@ async function withReplies(open, conversation, step) {
       state = conversation.contacts[contact.id] = { answered: sent.map((s) => s.key), amounts: [], replies: 0 };
       continue;
     }
+    // Messages sent in one session share one timestamp (the clock does not move inside a step), so their answers
+    // would too. The Apps reject two records that differ only by ID, so each answer comes at least a minute after
+    // the previous one, and an answer identical in text and time to one already queued is not sent again.
+    let last = null;
     for (const s of sent) {
       if (state.answered.includes(s.key)) continue;
       state.answered.push(s.key);
@@ -91,7 +95,10 @@ async function withReplies(open, conversation, step) {
       if (value !== null) state.amounts.push(value);
       if (!rule) continue;
       let at = minutes(s.at, contact.delay_minutes);
+      if (last && Date.parse(at) <= Date.parse(last)) at = minutes(last, 1);
       if (Date.parse(at) > Date.parse(step.at)) at = step.at;
+      if (replies.some((r) => r.event.at === at && r.event.payload.text === rule.text && r.event.payload.conversation_id === contact.messages.conversation_id)) continue;
+      last = at;
       state.replies += 1;
       const id = `${contact.id}-reply-${String(state.replies).padStart(3, '0')}`;
       const record = {

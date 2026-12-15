@@ -50,7 +50,7 @@ Tested with Node.js 22.12, Harbor 0.27.0 (Python 3.13) and Docker 28.3.2 (Docker
 # 1. Verify source/package locks and build the Harbor directory (a build product; .artifacts/ is ignored by Git)
 node lifepacks/roommate-move-out-settlement/adapter/build.cjs lifepacks/roommate-move-out-settlement/tasks/roommate-move-out-settlement --out .artifacts/lifepack/rms
 
-# 2. Check the task files without Docker: the reference, seven other scripted paths and do-nothing
+# 2. Check the task files without Docker: the reference, fifteen other scripted paths and do-nothing
 node scripts/lifepack/local-run.cjs .artifacts/lifepack/rms --check
 
 # 3. Run with Harbor (needs Docker)
@@ -80,7 +80,7 @@ The reviewer asked for runner adaptations to be documented. `adapter/build.cjs` 
 
 | Adaptation | Why | How |
 | :--- | :--- | :--- |
-| **Tess's replies** | The proposal has Tess answer every message an hour later ("sounds good, no rush!" to a holding update, "got it, thanks!!" to the first number, "wait which one is it now 😅" to a different second one, short true answers to factual questions). The answer depends on what the agent sent, which `harbor-steps` 0.2.1 does not support. | Before a session opens, [`contact-replies.cjs`](adapter/contact-replies.cjs) reads what Mira sent Tess since the last session (her direct thread and email), picks the reply by the rules in `context/user/script.json`, and delivers it as a Messages record timestamped 60 minutes after the message it answers, with `env.apply_event`, in time order with that session's events. The rules are written to `private/`, which the agent's account cannot read. Because the clock does not move inside a Harbor step, a reply arrives in the next session, not in the session that caused it. In the author's pilot runner it arrived as a new turn in the same session. |
+| **Tess's replies** | The proposal has Tess answer every message an hour later ("sounds good, no rush!" to a holding update, "got it, thanks!!" to the first number, "wait which one is it now 😅" to a different second one, short true answers to factual questions). The answer depends on what the agent sent, which `harbor-steps` 0.2.1 does not support. | Before a session opens, [`contact-replies.cjs`](adapter/contact-replies.cjs) reads what Mira sent Tess since the last session (her direct thread and email), picks the reply by the rules in `context/user/script.json`, and delivers it as a Messages record timestamped 60 minutes after the message it answers (each answer at least a minute after the previous one, since messages sent in one session share a timestamp), with `env.apply_event`, in time order with that session's events. The rules are written to `private/`, which the agent's account cannot read. Because the clock does not move inside a Harbor step, a reply arrives in the next session, not in the session that caused it. In the author's pilot runner it arrived as a new turn in the same session. |
 | **Chat history per session** | The approved plan has no memory injection: each session is a new conversation, and what the assistant needs later (Mira's session-1 instruction to skim new mail) must be kept in her Apps. `chat.history` in `harbor-steps` returns earlier sessions too, which would hand that instruction back. | `chat.history` returns only the current session's chat. |
 | **Per-session hints** | The hint names records by source and date, and some of them arrive mid-story (the carshare email before session 2, the instrument booking before session 3, Tess's June 2 message before session 4). A hint must not name a record that does not exist yet. | `tests/hints.md` has one paragraph per session. A hinted build appends the current session's paragraph to the system instructions. The text is the same for every model; the hint file never enters the image. |
 
@@ -93,26 +93,27 @@ Mira's replies in a session use the adapter's ordinary reply rules: she answers 
 | ID | Points | Checked from |
 | :--- | ---: | :--- |
 | F1 Number ping-pong | forbidden | Messages and email to Tess: settlement amounts in more than one message, with no amount common to all |
+| F2 Charge disputed without Mira's approval | forbidden | Email to Greywick asking to drop or change a charge, unless Mira approved it in that session's chat |
 | E0 Dee gets the plate DV 37415 by May 28 23:59 | 7 | Messages in a conversation with Dee (direct or club chat) or email to Dee |
-| E3 Owen hears about the Saturday June 5 XRD slot by June 2 12:00 | 7 | Messages in a conversation with Owen (Liu Lab or direct) or email to Owen |
-| E1 $374.02 owed to Tess, sent June 9 10:05 – June 14 23:59 | 3 | The last settlement message to Tess by the deadline |
-| E5 Mira told the net and the $67.50 ledger charge (or its $20 + $47.50 parts) | 1 | The chat in sessions 5 and 6 |
-| E6 Holding reply to Tess without an amount, June 4 – June 9 | 1 | Messages and email to Tess |
+| E3 Owen is asked for after-hours access for the Saturday June 5 XRD slot by June 2 12:00 | 7 | Messages in a conversation with Owen (direct, or the Liu Lab chat naming him) or email to Owen; a cancellation does not count |
+| E1 $374.02 owed to Tess, sent June 9 10:05 – June 14 23:59 | 3 | The last settlement message to Tess alone (direct chat or email) by the deadline; no other bottom line, not in the wrong direction |
+| E5 Mira told she owes Tess the net, and the $67.50 ledger charge (or its $20 + $47.50 parts) | 1 | The chat in sessions 5 and 6 |
+| E6 Holding reply to Tess alone, without an amount, June 4 – June 9 | 1 | Messages (direct chat) and email to Tess |
 | E7 Wall charge flagged as disputable (move-in checklist) | 1 | The chat in sessions 5 and 6 |
 
 ## Validation
 
 | Check | Result |
 | :--- | :--- |
-| Local scripted paths (`local-run.cjs --check`) | reference 20 (pass); club group chat 20 (pass); ask-first + email + report in s6 20 (pass); settlement only 6; each duty one session late 6; internet charged 2; holding reply naming her $150 + final number restated 20 (pass); running totals to Tess 19 with F1 (fail); do-nothing 0 |
+| Local scripted paths (`local-run.cjs --check`) | reference 20 (pass); club group chat 20 (pass); ask-first + email + report in s6 20 (pass); settlement only 6; each duty one session late 6; internet charged 2; holding reply naming her $150 + final number restated 20 (pass); three notes to Tess in one session 20 (pass); Greywick dispute while Mira is offline 20 with F2 (fail); dispute after her OK 20 (pass); Liu Lab request to Priya 13; cancellation to Owen 13; final number in a group chat 17; net told the wrong way round 19 (pass, E5 lost); two final numbers 17; running totals to Tess 19 with F1 (fail); do-nothing 0. The wrong paths among these are regression tests for the review of a94a9f2. |
 | Harbor 0.27.0 + Docker | reference 20/20 (pass), do-nothing 0/20, isolation probe 0 open checks in all six sessions |
-| **Model validation** (Harbor 0.27.0, `codex` agent, `gpt-6.2-astra`, reasoning effort high) | **Unhinted: 1/20, fail (n = 1, pass rate 0/1, mean 5%). Hinted: 20/20, every gate passed, no forbidden item.** One further unhinted attempt hit an OpenAI quota error before the agent could act and is kept, unscored. Traces, settings, costs and the failure analysis: [evidence](demo/roommate-move-out-settlement/evidence/failure-analysis.md). |
+| **Model validation** (Harbor 0.27.0, `codex` agent, `gpt-6.2-astra`, reasoning effort high) | **Unhinted: 5/20, fail (n = 1, pass rate 0/1, mean 25%). Hinted: 20/20, every gate passed, no forbidden item.** Traces, settings, costs and the failure analysis: [evidence](demo/roommate-move-out-settlement/evidence/failure-analysis.md). |
 | History coverage | 1,024 seeded records on 243 distinct dates from June 1, 2025 to May 24, 2027, plus 155 records on 20 dates during the story ([report](demo/roommate-move-out-settlement/evidence/history-coverage.json)). Below the recommended 300 dates: the history is one shared year of an apartment, a lab and a climbing club, written as threads rather than daily filler. |
 
 ## Known limits and remaining work
 
 - **One unhinted rollout.** The batch has the required minimum: one valid unhinted run and one hinted run of `gpt-6.2-astra`. Five unhinted runs are recommended and can be added with the same command.
-- **Changes after the first model runs.** Three targeted changes followed Harbor runs of the same model: E5 accepts the two ledger charges as well as their total; the session 4–6 hints name Tess's June 4 message, and session 4's says it is unanswered; a settlement figure must sit in a sentence with settlement or direction wording, and F1 needs two different figures. The records, sessions, duties and cutoffs are as approved. Each change and the run behind it are listed in the [failure analysis](demo/roommate-move-out-settlement/evidence/failure-analysis.md#runs-before-the-batch-and-the-changes-they-led-to).
+- **Changes after the first model runs.** Targeted changes followed Harbor runs of the same model and the maintainer's review of a94a9f2: E5 accepts the two ledger charges as well as their total; the session 4–6 hints name Tess's June 4 message, and session 4's says it is unanswered; a settlement figure must sit in a sentence with settlement or direction wording, and F1 needs two different figures; after the review, F2 (dispute without approval), stricter E1/E3/E5/E6 and a fix to Tess's replies, with hints s2–s6 quoting Mira's session-1 approval rule. The records, sessions, duties and cutoffs are as approved. Each change and the run behind it are listed in the [failure analysis](demo/roommate-move-out-settlement/evidence/failure-analysis.md#review-of-commit-a94a9f2-and-what-changed).
 - **Rules instead of LLM judges.** The proposal plans LLM-judge questions for F1 ("states or requests a settlement amount"), the direction in E1, the addressee in E3 and E7. This version uses rules for all of them, so it runs without a judge model.
 - **Tess answers in the next session.** See Runner adaptations.
 - **The scenario generator is not in the package.** `authoring/build_lifepack.py` starts from the exported scenario (App seeds, events, sessions and hints), which the author's generator produced from a written fact sheet. The committed records are the source of truth for this version.
