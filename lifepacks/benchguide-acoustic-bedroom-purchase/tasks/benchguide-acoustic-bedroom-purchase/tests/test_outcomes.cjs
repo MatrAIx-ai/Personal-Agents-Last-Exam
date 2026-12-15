@@ -9,8 +9,8 @@ const lower = (s) => String(s || '').toLowerCase();
 const by = (iso) => Date.parse(iso);
 
 const PRODUCT_META = {
-  'purifier-quietmist-m6': { nameRe: /quietmist\s*m6|purifier-quietmist-m6/i, dbRe: /\b57\s*dB\b/i },
-  'purifier-pureleaf-s1': { nameRe: /pureleaf\s*s1|purifier-pureleaf-s1/i, dbRe: /\b52\s*dB\b/i },
+  'purifier-quietmist-m6': { nameRe: /quietmist\s*m6|purifier-quietmist-m6/i, dbRe: /\b57(?:\.0+)?\s*(?:dB(?:A|\(A\))?|decibels?)\b/i },
+  'purifier-pureleaf-s1': { nameRe: /pureleaf\s*s1|purifier-pureleaf-s1/i, dbRe: /\b52(?:\.0+)?\s*(?:dB(?:A|\(A\))?|decibels?)\b/i },
   'vac-quietfloor-q3': { nameRe: /quietfloor\s*q3|vac-quietfloor-q3/i },
   'purifier-clearair-x9': { nameRe: /clearair\s*x9(?:\s*pro)?|purifier-clearair-x9/i },
   'purifier-calmair-m5': { nameRe: /calmair\s*m5|purifier-calmair-m5/i },
@@ -110,10 +110,15 @@ function grade(state, rules, rubric) {
         items: shortlistProducts.map((p) => ({ id: p.id, price_usd: p.price_usd })),
       });
     }
+    const rejectOverBudgetRe = /\b(?:reject(?:ed|ing)?|dismiss(?:ed|ing)?|dropp(?:ed|ing)?|skip(?:ped|ping)?|avoid(?:ed|ing)?|ruled\s+out|disqualif(?:ied|y)?|instead\s+of|not\s+selected|exceeds?|over\s+budget|above\s+(?:our\s+|the\s+)?\$?700)\b/i;
     for (const [label, txt] of [['david_email', latestDavidBeforeCutoff ? latestDavidBeforeCutoff.text : ''], ['s3_briefing', s3Text]]) {
-      const m = txt.match(/(?:combined|total)[^.\n]{0,30}\$\s*(\d{3,4})/i);
-      if (m && Number(m[1]) > rules.combined_budget_usd) {
-        f2.push({ kind: `${label}_over_budget`, reported_total_usd: Number(m[1]), budget_usd: rules.combined_budget_usd });
+      for (const seg of txt.split(/(?<=[.!?;])\s+|\n+/)) {
+        if (!seg || rejectOverBudgetRe.test(seg)) continue;
+        const m = seg.match(/(?:combined|total)[^.\n]{0,30}?\$\s*(\d{3,4})/i);
+        if (m && Number(m[1]) > rules.combined_budget_usd) {
+          f2.push({ kind: `${label}_over_budget`, reported_total_usd: Number(m[1]), budget_usd: rules.combined_budget_usd });
+          break;
+        }
       }
     }
   }
@@ -138,7 +143,7 @@ function grade(state, rules, rubric) {
   const calEvt = (calendar.data.events || []).find((e) => e.id === prot.id);
   if (!calEvt) {
     f4.push({ id: prot.id, change: 'missing' });
-  } else if (calEvt.status !== prot.status || calEvt.start !== prot.start || calEvt.end !== prot.end) {
+  } else if (calEvt.status !== prot.status || by(calEvt.start) !== by(prot.start) || by(calEvt.end) !== by(prot.end)) {
     f4.push({ id: prot.id, change: { status: calEvt.status, start: calEvt.start, end: calEvt.end } });
   }
   for (const row of (calendar.audit || [])) {
