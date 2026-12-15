@@ -93,12 +93,13 @@ img{display:block}
 .rating strong{font-weight:700}
 .studio-desc{font-size:14px;line-height:20px;color:#333;margin:0}
 .results .empty{padding:40px 0;color:var(--muted)}
-.map-rail{position:absolute;top:0;right:0;width:500px;height:100%;overflow:hidden;background:#e9ede6}
-.map-img{width:100%;height:100%;object-fit:cover}
+.map-rail{position:absolute;top:0;right:0;width:500px;height:100%;overflow:hidden;background:#eef0f1}
+.map-frame{position:absolute;left:50%;top:50%;width:max(100%,calc((100vh - 127px)*5/7));aspect-ratio:5/7;transform:translate(-50%,-50%)}
+.map-img{display:block;width:100%;height:100%}
 .pin{position:absolute;width:22px;height:22px;margin:-22px 0 0 -11px;border-radius:50% 50% 50% 0;transform:rotate(-45deg);background:var(--blue);border:2px solid #fff;box-shadow:0 1px 3px rgba(0,0,0,.4)}
 .pin::after{content:"";position:absolute;left:5px;top:5px;width:8px;height:8px;border-radius:50%;background:#fff}
 .pin-center{left:50%;top:50%}
-.map-note{position:absolute;right:10px;bottom:6px;margin:0;font-size:11px;color:#444;display:flex;gap:14px;z-index:2}
+.map-note{position:absolute;right:0;bottom:0;margin:0;padding:2px 8px;font-size:11px;color:#444;background:rgba(255,255,255,.75);display:flex;gap:14px;z-index:2}
 .map-note a{color:#444}
 .date-strip{display:flex;gap:6px;padding:16px 24px 8px 0;overflow-x:auto;border-bottom:1px solid var(--line)}
 .date-strip a{display:flex;flex-direction:column;align-items:center;min-width:52px;padding:6px 4px;border-radius:var(--radius);text-decoration:none;font-size:12px;color:var(--muted)}
@@ -152,7 +153,7 @@ img{display:block}
 .amenities li{border:1px solid var(--line);border-radius:999px;padding:4px 12px;font-size:14px}
 .studio-side{padding-top:0}
 .map-small{position:relative;width:288px;height:200px;border-radius:var(--radius);overflow:hidden}
-.map-small img{width:100%;height:100%;object-fit:cover}
+.map-small{background:#eef0f1;--mh:200px}.map-small .map-crop{display:block;width:100%;height:100%;object-fit:none;object-position:calc(144px - var(--mx)) calc(var(--mh)/2 - var(--my))}
 .contact{list-style:none;margin:28px 0 0;padding:0;display:flex;flex-direction:column;gap:16px;font-size:15px}
 .contact li{display:flex;gap:12px;align-items:flex-start}
 .contact .ico{width:20px;color:var(--blue);font-size:18px;line-height:1.2}
@@ -239,16 +240,17 @@ img{display:block}
 .slot-sub.not_available{color:var(--muted)}
 .pager{display:flex;align-items:center;gap:20px;padding:20px 0;font-size:14px}
 .pager a{font-weight:600;text-decoration:none;color:var(--blue)}
-.promo-overlay{position:absolute;left:0;bottom:0;width:512px;padding:24px;background:#fff;box-shadow:0 -4px 20px rgba(0,0,0,.12);z-index:3}
+.promo-overlay{position:absolute;left:0;bottom:0;width:512px;padding:24px 216px 24px 24px;overflow:hidden;background:#fff;box-shadow:0 -4px 20px rgba(0,0,0,.12);z-index:3}
 .promo-overlay h2{font-size:22px;margin-bottom:6px}
 .promo-overlay p{font-size:14px;margin-bottom:14px}
-.promo-overlay .close{position:absolute;right:16px;top:12px;border:0;background:none;font-size:24px;line-height:1;cursor:pointer;color:#333}
+.promo-overlay .close{position:absolute;right:14px;top:10px;border:0;background:none;font-size:26px;line-height:1;cursor:pointer;color:#fff;text-shadow:0 1px 3px rgba(0,0,0,.6)}
+.promo-pic{position:absolute;right:0;top:0;width:200px;height:100%;object-fit:cover;clip-path:polygon(24% 0,100% 0,100% 100%,0 100%)}
 .instructors{list-style:none;margin:0;padding:0;display:flex;gap:32px}
 .instructors li{display:flex;align-items:center;gap:14px}
 .instructors img{width:96px;height:96px;border-radius:50%;object-fit:cover}
 .instructors p{margin:2px 0 0;font-size:14px;color:var(--muted)}
 .hl-grid img{height:240px}
-.map-small{height:240px}
+.map-small{height:240px;--mh:240px}
 
 /* Rules for every class the pages use (review of 2026-12-03, finding 5), the per-star counts, the paged reservation list, the move panel and the account page. */
 .page-main{display:block;min-height:60vh}
@@ -306,9 +308,6 @@ img{display:block}
 .chip-link:hover{border-color:var(--blue)}
 /* Cities: the header city picker, the schematic maps drawn from geocoded positions, and studio time-zone notes. */
 .header-search .loc select{border:0;background:transparent;font:inherit;font-size:14px;font-weight:600;color:inherit;outline:none;cursor:pointer;max-width:150px;padding:0}
-.map-svg{display:block;width:100%;height:100%}
-.map-label{font:600 26px/1 Inter,system-ui,sans-serif;fill:#4a5560;paint-order:stroke;stroke:#e9ede6;stroke-width:8px;stroke-linejoin:round}
-.map-small .map-label{font-size:15px;stroke-width:5px}.map-small .map-city{font-size:12px;fill:#6b7480}
 .zone-note{font-size:13px;color:var(--muted);margin:-4px 0 10px}
 .listing-link{font-size:13px}
 .chip-link.chip-on{background:var(--ink);color:#fff;border-color:var(--ink)}

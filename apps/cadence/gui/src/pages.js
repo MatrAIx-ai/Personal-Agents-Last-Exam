@@ -2,6 +2,7 @@
 // studioImage, account) and returns the DOM of the page body; shell() wraps it in the header and footer shared by
 // every page. Everything shown comes from the App's own tools; the browser keeps no business state of its own.
 import {PHOTOS, MORE} from '/src/pictures.js';
+import {MAPS} from '/src/maps.js';
 const T = 'cadence.';
 const PAGE_SIZE = 10, RSV_PAGE = 20;
 const TYPE = {strength:'Strength', yoga:'Yoga', hiit:'HIIT', cycling:'Cycling', run_club:'Running', boxing:'Boxing', barre:'Barre', meditation:'Meditation', sauna:'Sauna', pilates:'Pilates', dance:'Dance', gym_time:'Gym time'};
@@ -85,41 +86,20 @@ const col = (el, title, links) => el('div', {class:'footer-col'}, el('h3', {}, t
 const chipSelect = (el, name, label, current, options) => el('label', {class:'chip' + (current ? ' chip-on' : '')}, el('span', {class:'visually-hidden'}, label),
   el('select', {name}, el('option', {value:'', selected:!current}, label), ...options.map(([v, t]) => el('option', {value:v, selected:v === current}, t))), el('span', {class:'chev', 'aria-hidden':'true'}));
 const chipToggle = (el, name, label, on) => el('label', {class:'chip chip-toggle' + (on ? ' chip-on' : '')}, el('input', {type:'checkbox', name, value:'1', checked:on}), el('span', {}, label));
-// A schematic map of the studios shown, placed from their geocoded addresses (OpenStreetMap Nominatim) and labelled by
-// neighbourhood; not to scale. The pins are links, laid over the drawing in page coordinates.
-const SVG = 'http://www.w3.org/2000/svg';
-const svgNode = (tag, attrs, text) => {const node = document.createElementNS(SVG, tag); for (const [k, v] of Object.entries(attrs)) node.setAttribute(k, v); if (text) node.textContent = text; return node;};
-function projection(studios) {
-  const pts = studios.filter(s => s.lat != null && s.lng != null);
-  if (!pts.length) return () => [0.5, 0.5];
-  const lat0 = pts.reduce((n, s) => n + s.lat, 0) / pts.length, kx = Math.cos(lat0 * Math.PI / 180);
-  const xs = pts.map(s => s.lng * kx), ys = pts.map(s => -s.lat);
-  const minX = Math.min(...xs), maxX = Math.max(...xs), minY = Math.min(...ys), maxY = Math.max(...ys);
-  const span = Math.max(maxX - minX, (maxY - minY) / 1.4, 0.03), cx = (minX + maxX) / 2, cy = (minY + maxY) / 2;
-  return s => s.lat == null || s.lng == null ? [0.5, 0.5] : [0.5 + (s.lng * kx - cx) / span * 0.78, 0.5 + (-s.lat - cy) / (span * 1.4) * 0.78];
-}
-function mapDrawing(width, height, studios, at, labels) {
-  const svg = svgNode('svg', {viewBox:'0 0 ' + width + ' ' + height, class:'map-svg', 'aria-hidden':'true'});
-  svg.append(svgNode('rect', {x:0, y:0, width, height, fill:'#e9ede6'}));
-  for (let x = 100; x < width; x += 100) svg.append(svgNode('line', {x1:x, y1:0, x2:x, y2:height, stroke:'#dde3da', 'stroke-width':2}));
-  for (let y = 100; y < height; y += 100) svg.append(svgNode('line', {x1:0, y1:y, x2:width, y2:y, stroke:'#dde3da', 'stroke-width':2}));
-  if (labels) {
-    const byHood = new Map();
-    for (const s of studios) {const [x, y] = at(s); if (!byHood.has(s.neighborhood)) byHood.set(s.neighborhood, []); byHood.get(s.neighborhood).push([x, y]);}
-    const placed = [];
-    for (const [hood, pts] of [...byHood].sort((a, b) => b[1].length - a[1].length)) {
-      const x = pts.reduce((n, p) => n + p[0], 0) / pts.length * width, y = pts.reduce((n, p) => n + p[1], 0) / pts.length * height - 26;
-      if (placed.some(p => Math.abs(p[0] - x) < 170 && Math.abs(p[1] - y) < 44)) continue;
-      placed.push([x, y]); svg.append(svgNode('text', {x, y, 'text-anchor':'middle', class:'map-label'}, hood));
-    }
-  }
-  return svg;
+// The map under the pins is a static picture of the city drawn from OpenStreetMap data (scripts/make-maps.py; streets,
+// water, parks and place names). MAPS gives each picture's frame in degrees; a studio's pin is placed from its
+// geocoded position in the same Web Mercator projection the picture was drawn in. The pins are links.
+const mercator = lat => Math.log(Math.tan(Math.PI / 4 + lat * Math.PI / 360));
+function onMap(city, s) {
+  const m = MAPS[city];
+  if (!m || s.lat == null || s.lng == null) return null;
+  return [(s.lng - m.west) / (m.east - m.west), (mercator(s.lat) - mercator(m.north)) / (mercator(m.south) - mercator(m.north))];
 }
 function mapRail(ctx, studios, city) {
-  const {el} = ctx, at = projection(studios);
-  const pins = studios.map(s => {const [x, y] = at(s); const pin = el('a', {class:'pin', href:'/studio/' + encodeURIComponent(s.studio_id), title:s.name}, el('span', {class:'visually-hidden'}, s.name)); pin.style.left = (x * 100).toFixed(1) + '%'; pin.style.top = (y * 100).toFixed(1) + '%'; return pin;});
-  return [el('aside', {class:'map-rail', 'aria-label':'Map'}, mapDrawing(1000, 1400, studios, at, true), ...pins),
-    el('p', {class:'map-note'}, el('span', {}, 'Schematic map of ' + city + ' from geocoded addresses, not to scale'), el('a', {href:'/how-it-works#studios'}, 'About the studios'))];
+  const {el} = ctx, m = MAPS[city];
+  const pins = studios.map(s => {const at = onMap(city, s); if (!at) return null; const pin = el('a', {class:'pin', href:'/studio/' + encodeURIComponent(s.studio_id), title:s.name}, el('span', {class:'visually-hidden'}, s.name)); pin.style.left = (at[0] * 100).toFixed(2) + '%'; pin.style.top = (at[1] * 100).toFixed(2) + '%'; return pin;});
+  return [el('aside', {class:'map-rail', 'aria-label':'Map'}, el('div', {class:'map-frame'}, m ? el('img', {class:'map-img', src:m.file, alt:'Street map of ' + city, width:'1500', height:'2100'}) : null, ...pins)),
+    el('p', {class:'map-note'}, el('span', {}, 'Map data © OpenStreetMap contributors'), el('a', {href:'/how-it-works#studios'}, 'About the studios'))];
 }
 // The studios with a class in the booking window, from the studio summaries the class search carries (name, neighbourhood,
 // position, distance, rating); the page reads the full studio record only for the rows it shows.
@@ -195,7 +175,7 @@ async function search(ctx) {
     el('p', {class:'studio-desc'}, s.description, el('span', {class:'studio-next'}, fmt.plural(s.count, 'class', 'classes') + ' in the next two weeks, next ' + fmt.date(s.next, s.timezone) + ' at ' + fmt.timeZ(s.next, s.timezone, home) + '.')))));
   const pager = el('nav', {class:'pager', 'aria-label':'Pages'}, page > 1 ? el('a', {href:'/search' + qs(query, {page:page - 1 === 1 ? '' : page - 1})}, '‹ Previous') : null,
     el('span', {}, fmt.plural(studios.length, 'studio', 'studios') + ' · page ' + page + ' of ' + pages), page < pages ? el('a', {href:'/search' + qs(query, {page:page + 1})}, 'Next page ›') : null);
-  const overlay = a ? el('div', {class:'promo-overlay', role:'complementary'}, el('h2', {}, a.plan.status === 'trial' ? 'Your ' + a.plan.name : a.plan.name),
+  const overlay = a ? el('div', {class:'promo-overlay', role:'complementary'}, el('img', {class:'promo-pic', src:PHOTOS.cycling || PHOTOS.hiit || PHOTOS.yoga, alt:''}), el('h2', {}, a.plan.status === 'trial' ? 'Your ' + a.plan.name : a.plan.name),
     el('p', {}, a.plan.status === 'trial' ? a.plan.trial_days_left + ' days left: your first visit at each studio is included.' : fmt.credits(a.plan.credits_remaining) + ' left this period.'),
     el('a', {class:'btn btn-primary btn-sm', href:'/plan'}, 'See your plan'), el('button', {type:'button', class:'close', 'aria-label':'Dismiss', onclick:e => e.currentTarget.closest('.promo-overlay').remove()}, '×')) : null;
   return el('div', {},
@@ -250,7 +230,14 @@ async function classes(ctx) {
 }
 
 // The small map is centred on the studio's neighborhood through the CSSOM (the Host allows no inline styles).
-const smallMap = (el, s) => {const svg = mapDrawing(288, 240, [s], () => [0.5, 0.5], false); svg.setAttribute('role', 'img'); svg.setAttribute('aria-label', 'Map of ' + s.neighborhood + ', ' + s.city); svg.removeAttribute('aria-hidden'); svg.append(svgNode('text', {x:144, y:60, 'text-anchor':'middle', class:'map-label'}, s.neighborhood), svgNode('text', {x:144, y:214, 'text-anchor':'middle', class:'map-label map-city'}, s.city + ', ' + s.state)); return svg;};
+const smallMap = (el, s) => {
+  const m = MAPS[s.city], at = onMap(s.city, s);
+  if (!m || !at) return null;
+  // The city picture at its own size, cropped by the box around the studio (the offsets are set through the style object).
+  const img = el('img', {class:'map-crop', src:m.file, alt:'Street map around ' + s.neighborhood + ', ' + s.city});
+  img.style.setProperty('--mx', Math.round(at[0] * 1500) + 'px'); img.style.setProperty('--my', Math.round(at[1] * 2100) + 'px');
+  return img;
+};
 // The rating block (the studio's own per-star counts), the recent member reviews on the studio record, the location card
 // and a dated class row are shared by the studio, class, reservation, waitlist and home pages.
 const histogram = (el, s) => {const counts = s.rating_breakdown || [0, 0, 0, 0, 0], total = counts.reduce((n, k) => n + k, 0); return el('div', {class:'hist'}, ...[5, 4, 3, 2, 1].map(n => {const k = counts[n - 1], fill = el('span', {}); fill.style.width = (total ? Math.round(k / total * 100) : 0) + '%'; return el('div', {class:'hist-row', 'data-stars':String(n)}, el('span', {}, String(n)), el('span', {class:'hist-bar'}, fill), el('span', {class:'hist-n'}, fmt.num(k)));}));};

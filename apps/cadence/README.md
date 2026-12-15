@@ -72,7 +72,8 @@ schemas/                     Generated seed/events/state schemas and copied publ
 contribution/                Capabilities, GUI declaration, media catalog and dataset provenance
 assets/                      Generated studio pictures (one JPEG per pictured studio, from the CC0 sources)
 gui/                         Business pages (pale.web), served as the Host's static root: entry page, stylesheet, controller, pages, pictures and the compatible reviewer renderer; nothing else lives here
-scripts/gui-images/          The drawn picture sources (SVG, CC0) and the script that renders them to gui/public; the maps are drawn by the pages from geocoded positions
+scripts/gui-images/          The drawn picture sources (SVG, CC0) and the script that renders them to gui/public; the maps are not drawn here (see scripts/make-maps.py)
+scripts/make-maps.py         Draws the six static city maps (gui/public/map-<city>.png) and their frames (gui/src/maps.js) from OpenStreetMap data
 GUI.md                       GUI startup and boundaries
 fixtures/                    Generated records, binding, policies and clock
 examples/                    Verifier event, eight-event schedule, standalone runner, editable task data, Messaging config and the connected Mail/Calendar example

@@ -4,8 +4,8 @@ Measured with the `gui-layout-compare` skill (`skills/env/skills/gui-layout-comp
 
 | Pair | Cadence page | ClassPass page (public) | Reference picture | Score |
 | --- | --- | --- | --- | --- |
-| search | `/search` (studio search beside the map) | https://classpass.com/search (studio results for the browser's location, signed out; measured 2026-12-02 with the map loaded) | the whole page: 803 px tall at this width | 0.92 |
-| studio | `/studio/studio-velloway` | https://classpass.com/studios/barre3-kirkland (measured 2026-12-06) | full height, 5174 px | 0.92 |
+| search | `/search` (studio search beside the map) | https://classpass.com/search (studio results for the browser's location, signed out; measured 2026-12-02 with the map loaded) | the whole page: 803 px tall at this width | 0.94 |
+| studio | `/studio/studio-velloway` | https://classpass.com/studios/barre3-kirkland (measured 2026-12-06) | full height, 5174 px | 0.90 |
 | plan | `/plan` | https://classpass.com/plans (measured 2026-12-06) | full height, 3066 px | 0.66 |
 | how-it-works | `/how-it-works` | https://classpass.com/how-classpass-works (measured 2026-12-06) | full height, 4736 px | 0.95 |
 
