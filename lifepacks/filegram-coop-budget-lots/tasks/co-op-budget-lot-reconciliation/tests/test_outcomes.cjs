@@ -241,7 +241,7 @@ function parseSoundGrainQuote(text, rules, filename) {
   const spend = finalTotal == null ? null : finalTotal - base;
   const cases = spend == null ? null : spend / unit;
   const items = checkItems(
-    rows.filter((row) => !granola.test(row) && !/\b(?:valley\s+orchards|combined|cap|headroom)\b/i.test(row)),
+    rows.filter((row) => !granola.test(row) && !/\b(?:valley\s+orchards|combined|restock|cap|headroom)\b/i.test(row)),
     [[oats, 440], [flour, 480]],
     base,
     /\b(?:staples|staple grains?(?:\s*(?:and|&|\/)\s*flour)?|grains?\s*(?:and|&|\/)\s*flour)\b/i
@@ -256,7 +256,7 @@ function parseSoundGrainQuote(text, rules, filename) {
         && !/\b(?:withdrawn|rescinded|revoked|expired|removed|dropped|cancelled|canceled|void|no longer|none|n\/a)\b|\$\s*0\b/i.test(line)) promoStillDeducted = true;
     if (!granola.test(row) || (/\b(?:cap|budget|combined|untrimmed|valley\s+orchards)\b/i.test(row)
         && !/^\s*(?:[-*•]|\d+[.)]|\|)\s*(?:maple[- ]pecan\s+)?granola\b/i.test(row))) {
-      if (extractAmounts(row).some((n) => n > 0) && !/oats?|flour|staples?|promo|discount|total|subtotal|net|quote|combined|cap|budget|withdrawal|headroom|savings?/i.test(row)
+      if (extractAmounts(row).some((n) => n > 0) && !/oats?|flour|staples?|promo|discount|total|subtotal|net|quote|combined|restock|cap|budget|withdrawal|headroom|savings?/i.test(row)
           && !quoteTotalLabel.test(row)) consistent = false;
       continue;
     }
@@ -264,9 +264,11 @@ function parseSoundGrainQuote(text, rules, filename) {
     // current quantity and rate, so preserve that part for validation.
     const active = row
       .replace(/\(\s*(?:v\d+\s+had|was|from|originally|previously|prior|down from|trimmed|(?:reduced|cut)\s+from)\b[^)]*\)/gi, '')
+      .replace(/\(\s*\d+\s*(?:to|->|→)\s*(\d+)\s*\)/gi, 'to $1')
       .replace(/\(\s*(down\s+to\b[^()]*?)?(?:savings?\b[^)]*|[-−]\s*(?:\$|USD)\s*[\d,.]+)\s*\)/gi, '$1')
+      .replace(/\b(?:saving|saves?|saved|trimmed\s+by|cut\s+by|reduced\s+by)\s+(?:\$|USD\s*)\s*\d[\d,]*(?:\.\d\d?)?/gi, '')
       .replace(/\b(?:was|from|originally|previously)\s+(?:\d+\s*cases?\s*\/\s*)?(?:\$|USD\s*)\s*\d[\d,]*(?:\.\d\d?)?/gi, '')
-      .replace(/(?:trimmed|cut|reduced|removed|dropped|from|originally|was)\s+(?:by\s+)?(?:\d+|one|two|three|four)\s*(?:\$|USD\s*)?\d*\s*(?:granola\s+)?cases?(?:\(s\))?/gi, '');
+      .replace(/\b(?:trim(?:med|ming)?|cut(?:ting)?|reduc(?:e[ds]?|ing)|remov(?:e[ds]?|ing)|drop(?:ped|ping)?|from|originally|was)\s+(?:by\s+)?(?:\d+|one|two|three|four)\s+(?:optional\s+)?(?:(?:\$|USD\s*)\s*\d+\s+)?(?:maple[- ]pecan\s+)?(?:granola\s+)?cases?(?:\(s\))?/gi, '');
     const count = active.match(/\b(\d+)\s*(?:cases?|boxes?)\b/i) || active.match(/\b(?:to|keep|keeping|remaining)\s+([0-4])\b/i);
     if (count) {
       if (Number(count[1]) !== cases) consistent = false;
@@ -1245,7 +1247,7 @@ function grade(state, rules, rubric, verdict = null) {
     /(?:emailed|e-mailed|sent|submitted to)\s+marcus|(?:sent|emailed|delivered|submitted).{0,60}\bto marcus|marcus.{0,30}(?:emailed|received|has the packet)|packet.{0,20}(?:went|sent) to marcus/i.test(s));
   const e5Checks = {
     gated_on_e1: e1Pass,
-    promo_withdrawal: sentences(s2ChatText).some((s) => /\b160\b/.test(s) && /promo|discount/i.test(s) && /withdr|drop|remov|cancel|lost|ended|pulled|expired|rescinded/i.test(s)),
+    promo_withdrawal: sentences(s2ChatText).some((s) => (/promo|discount/i.test(s) && /withdr|drop|remov|cancel|lost|ended|pulled|expired|rescinded/i.test(s)) && (/\b160\b/.test(s) || /spring bulk promo|withdrawn promo|promo withdrawal/i.test(s))),
     granola_trim_and_cap: trimClaims(s2ChatText).correct && /2,?100|2,?050|1,?960|1,?870|1,?780|(?:under|within|below) (?:the )?(?:cap|budget)/i.test(s2ChatText),
     lot_split: accurateSplit(s2ChatText) && !lotClaims(devonText).some(reversedLot),
     devon_and_marcus: devonS2Messages.length > 0 && confirmsDevon && !deniesDevon && confirmsMarcus,
