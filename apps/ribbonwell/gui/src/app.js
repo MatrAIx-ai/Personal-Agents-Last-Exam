@@ -127,12 +127,12 @@ const hint = text => el('p', {class: 'muted rw-hint'}, text);
 const banner = (tone, picture, title, ...rest) => el('header', {class: 'rw-banner ' + tone}, picture, el('div', {class: 'rw-banner-text'}, el('h2', {}, title), ...rest));
 const side = (symbol, text, ...children) => { put(sideTitle, icon(symbol, 26), el('span', {}, text)); put(sideBody, ...children); };
 const itemFields = (i = {}) => [{name: 'name', label: 'Name', value: i.name, required: 'Enter a name.', max: 120}, {name: 'variant', label: 'Variant (size, color…)', value: i.variant, max: 120}, {name: 'price', label: 'Price in dollars (blank if unknown)', type: 'number', step: '0.01', money: 'price', value: i.price_cents == null ? '' : (i.price_cents / 100).toFixed(2)},
-  {name: 'store', label: 'Shop', value: i.store, max: 120}, {name: 'url', label: 'Link to the product (blank if none)', type: 'url', placeholder: 'https://', value: i.url, max: 300}, {name: 'note', label: 'Note for the people shopping', type: 'textarea', value: i.note, max: 500},
+  {name: 'store', label: 'Shop', value: i.store, max: 120}, {name: 'note', label: 'Note for the people shopping', type: 'textarea', value: i.note, max: 500},
   {name: 'priority', label: 'How much it is wanted', type: 'select', value: i.priority || 'medium', options: Object.entries(PRIORITY)}, {name: 'quantity', label: 'How many (1–20)', type: 'number', value: i.quantity_wanted ?? 1, required: 'Enter how many, from 1 to 20.', whole: [1, 20, 'Enter how many, from 1 to 20.']}];
-const itemValues = v => ({name: v.name.trim(), variant: blank(v.variant), price_cents: cents(v.price), store: blank(v.store), url: blank(v.url), note: blank(v.note), priority: v.priority, quantity_wanted: Number(v.quantity)});
+const itemValues = v => ({name: v.name.trim(), variant: blank(v.variant), price_cents: cents(v.price), store: blank(v.store), note: blank(v.note), priority: v.priority, quantity_wanted: Number(v.quantity)});
 const listTitle = l => l.owner_name + '’s list';
-// The shop, as a link to the product's own page when the item has one. It opens in a new tab and sends no referrer.
-const shop = i => el('div', {class: 'metadata-line'}, el('span', {}, 'Shop'), el('strong', {}, i.url ? el('a', {href: i.url, target: '_blank', rel: 'noopener noreferrer', class: 'rw-shop', 'data-shop-link': i.item_id}, i.store ?? 'product page', ' ↗') : i.store ?? 'any shop'));
+// The shop, by name. A record's source address stays in the data for review; the page neither shows it nor links to it.
+const shop = i => el('div', {class: 'metadata-line'}, el('span', {}, 'Shop'), el('strong', {'data-shop': i.item_id}, i.store ?? 'any shop'));
 // The people of each group with their lists, as the left column of the list and shopping pages.
 const memberColumn = () => state.groups.map(g => [el('p', {class: 'rw-side-group'}, g.name),
   state.lists.filter(l => l.group_id === g.group_id).map(l => row(l.list_id, state.view === 'lists' && l.list_id === state.list, () => go('lists/' + l.list_id), avatar(l.owner_name), el('span', {class: 'rw-record-text'}, el('strong', {}, l.owner_name),
