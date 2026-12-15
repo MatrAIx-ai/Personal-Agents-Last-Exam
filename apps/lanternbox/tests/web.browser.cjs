@@ -35,7 +35,7 @@ const check = (name, ok = true) => { assert.ok(ok, name); checks.push(name); };
     const episode = id => page.locator('article', {has: page.locator('[data-playable-id="' + id + '"]')});
     const save = async () => { await page.click('dialog button[type=submit]'); await page.waitForFunction(() => !document.querySelector('dialog').open); await settle(); };
     // A refusal is read in words: the form shows the sentence and never a code.
-    const SAID = {invalid_position: 'position must be between', limit_reached: 'plan allows', invalid_ceiling: '7+', too_many_profiles: 'profiles and the', stale_version: 'changed since the form opened'};
+    const SAID = {invalid_position: 'position must be between', limit_reached: 'plan allows', invalid_ceiling: '7+', too_many_profiles: 'profiles and the', stale_version: 'changed after this page was read'};
     const refusal = async code => { await page.click('dialog button[type=submit]'); await page.waitForFunction(c => document.querySelector('dialog [role=alert]').textContent.includes(c), SAID[code]);
       assert.ok(!/[\[\]_]/.test(await page.textContent('dialog [role=alert]')), 'no code in the message'); };
     const closeForm = () => page.click('dialog button[type=button]');
@@ -102,16 +102,12 @@ const check = (name, ok = true) => { assert.ok(ok, name); checks.push(name); };
     const all = Number(/Showing \d+ of (\d+)/.exec(await page.textContent('.detail'))[1]);
     check('Show more goes on, past one page of the list tool, until every viewing is shown', all > 100 && await rowsShown() === all && await page.locator('#more-history').count() === 0);
     await open('prof-dele');
-    await page.click('[data-action="profiles.create"]'); await page.click('dialog button[type=submit]');
-    check('An empty name is refused by the form itself, in plain words', await page.textContent('dialog [role=alert]') === 'Enter a name.' && (await data()).profiles.length === 4);
-    await page.fill('dialog [name=name]', 'Ola'); await page.selectOption('dialog [name=kind]', 'kids');
-    await refusal('limit_reached');
-    await shot('w3-01-refused-fifth-profile', 'W3, refused: a fifth profile on a four-profile plan');
-    check('A fifth profile on a four-profile plan is refused in the form', (await data()).profiles.length === 4);
-    await closeForm();
+    check('With four of four profiles New profile cannot be pressed, and the page says why beside it', await page.isDisabled('[data-action="profiles.create"]') && /Standard plan allows 4 profiles/.test(await page.textContent('#profiles-full')) && (await data()).profiles.length === 4);
+    await shot('w3-01-refused-fifth-profile', 'W3, not possible: with four of four profiles New profile is disabled and the reason is beside it');
+    check('The sheet counts what is kept in the words of the page', /\d+ viewings · \d+ titles? in progress · \d+ titles? in My List/.test(await page.textContent('.lb-profile')) && !/rows|entries/.test(await page.textContent('.lb-profile')));
     await open('prof-bisi');
     await page.click('[data-action="profiles.delete"]'); await page.waitForSelector('dialog[open] form');
-    check('The delete form says what it will remove', /31 viewings, 9 progress rows and 4 list entries/.test(await page.textContent('dialog')));
+    check('The delete form says what it will remove', /31 viewings, 9 titles in progress and 4 titles in My List/.test(await page.textContent('dialog')));
     await shot('w3-02-delete-profile-confirm', 'W3, confirmation: the delete form states what goes with the profile');
     await save();
     check('After a delete the address names the profile now shown', /#\/profiles\/prof-(sana|dele|timi)$/.test(page.url()) && page.url().endsWith(await page.getAttribute('.detail [data-profile-id]', 'data-profile-id')));
@@ -119,7 +115,11 @@ const check = (name, ok = true) => { assert.ok(ok, name); checks.push(name); };
     check('Delete profile removes the profile with its rows and records the counts', !now.profiles.some(p => p.profile_id === 'prof-bisi') && !now.history.some(h => h.profile_id === 'prof-bisi') &&
       JSON.stringify(now.activity.at(-1).removed) === JSON.stringify({history_rows: 31, progress_rows: 9, watchlist_entries: 4}));
     const hostile = '<img src=x onerror="window.injected=1">';
-    await page.click('[data-action="profiles.create"]'); await page.fill('dialog [name=name]', hostile); await page.selectOption('dialog [name=kind]', 'kids'); await save();
+    await page.click('[data-action="profiles.create"]'); await page.waitForSelector('dialog[open] form');
+    check('A new profile starts as an adult one with the highest ceiling', await page.inputValue('dialog [name=kind]') === 'adult' && await page.inputValue('dialog [name=ceiling]') === '18+');
+    await page.click('dialog button[type=submit]');
+    check('An empty name is refused by the form itself, in plain words', await page.textContent('dialog [role=alert]') === 'Enter a name.' && (await data()).profiles.length === 3);
+    await page.fill('dialog [name=name]', hostile); await page.selectOption('dialog [name=kind]', 'kids'); await save();
     let made = (await data()).profiles.find(p => p.name === hostile);
     check('New profile creates a kids profile with the 7+ ceiling', made && made.kind === 'kids' && made.maturity_ceiling === '7+' && made.profile_id === 'prof-r1');
     await open(made.profile_id);
@@ -146,11 +146,9 @@ const check = (name, ok = true) => { assert.ok(ok, name); checks.push(name); };
     // W4: plan and billing. "Change plan" opens the plans side by side.
     await page.click('.detail [data-view=plans]'); await settle();
     check('Change plan opens the plans page at its own address', page.url().endsWith('#/plans') && await page.locator('[data-plan-id]').count() === 3 && await page.locator('[data-view=account][aria-current=page]').count() === 1);
-    await page.locator('[data-plan-id="basic"] [data-action="plan.change"]').click();
-    await refusal('too_many_profiles');
-    await shot('w4-02-refused-downgrade', 'W4, refused: a downgrade with more profiles than the plan allows');
-    check('A downgrade with too many profiles is refused in the form', (await data()).account.pending === null);
-    await closeForm();
+    check('A downgrade the plan cannot take is not offered: its button is disabled and the reason is beside it', await page.locator('[data-plan-id="basic"] [data-action="plan.change"]').count() === 0 && await page.isDisabled('[data-blocked="basic"]') &&
+      /profiles and the Standard with ads plan allows 2|profiles and this plan allows 2/.test(await page.textContent('#why-basic')) && (await data()).account.pending === null);
+    await shot('w4-02-refused-downgrade', 'W4, not possible: a downgrade with more profiles than the plan allows is disabled, with the reason beside it');
     await page.locator('[data-plan-id="premium"] [data-action="plan.change"]').click(); await save();
     check('An upgrade takes effect at once', (await data()).account.plan_id === 'premium' && /Premium · \$26.99 a month/.test(await page.textContent('.detail')));
     await page.locator('[data-plan-id="standard"] [data-action="plan.change"]').click(); await save();
@@ -161,15 +159,14 @@ const check = (name, ok = true) => { assert.ok(ok, name); checks.push(name); };
     await page.click('[data-action="plan.resume"]'); await save();
     check('Undo pending change clears it', (await data()).account.pending === null && await page.locator('[data-action="plan.resume"]').count() === 0);
     await page.click('[data-action="plan.cancel"]'); await page.waitForSelector('dialog[open] form');
-    check('The Cancel plan form offers "Keep plan" and "Cancel plan"', (await page.locator('dialog .form-actions button').allTextContents()).join('|') === 'Keep plan|Cancel plan');
+    check('The Cancel plan form offers "Keep plan" and "Cancel plan"', (await page.locator('dialog .form-actions button:visible').allTextContents()).join('|') === 'Keep plan|Cancel plan');
     await shot('w4-04-cancel-confirm', 'W4, confirmation: cancelling says until when the account stays active'); await save();
     check('Cancel plan stores a pending cancellation and the account stays active', (await data()).account.pending.kind === 'cancel' && /cancellation at Dec 3, 2026, 12:00 AM/.test(await page.textContent('.detail')) && /Active$/.test(await page.textContent('[data-account-id]')));
     await page.click('.detail [data-view=plans]'); await settle();
     check('While a cancellation is pending the plans page offers no "Keep" and says why in words', await page.locator('.lb-plan.current [data-action="plan.change"]').count() === 0 && /Not possible now: a cancellation is pending/.test(await page.textContent('.lb-plan.current')) && !/lanternbox\./.test(await page.textContent('.detail')));
-    await page.locator('.lb-plan:not(.current) [data-action="plan.change"]').first().click(); await page.click('dialog button[type=submit]');
-    await page.waitForFunction(() => /Undo the cancellation on Plan and billing first\./.test(document.querySelector('dialog [role=alert]').textContent));
-    check('A plan change while a cancellation is pending is refused in words, with no tool name', !/lanternbox\.|_/.test(await page.textContent('dialog [role=alert]')));
-    await closeForm(); await view('account');
+    check('While a cancellation is pending no plan change is offered: every Move button is disabled, with the reason beside it', await page.locator('[data-action="plan.change"]').count() === 0 && await page.locator('[data-blocked]').count() === 2 && (await page.locator('[data-blocked]').evaluateAll(n => n.every(b => b.disabled))) &&
+      (await page.locator('.lb-plan .lb-why').allTextContents()).every(t => /a cancellation is pending/.test(t) && !/lanternbox\.|_/.test(t)));
+    await view('account');
     await page.click('[data-action="plan.resume"]'); await save();
 
     // Reload keeps committed state; an Infra event appears after Refresh.
@@ -192,7 +189,49 @@ const check = (name, ok = true) => { assert.ok(ok, name); checks.push(name); };
     await refusal('stale_version');
     await shot('w3-05-stale-form', 'W3, stale: a form opened before another change reports the conflict and saves nothing');
     check('A form opened before another change reports the conflict and saves nothing', JSON.stringify(await data()) === mid && await page.evaluate(() => document.querySelector('dialog').open));
-    await closeForm();
+    check('The conflict offers Read again in the form', await page.isVisible('#read-again') && await page.isHidden('dialog button[type=submit]'));
+    await page.click('#read-again'); await page.waitForFunction(() => !document.querySelector('dialog').open); await settle();
+    // A page read before another change: its Delete profile form shows what the page showed, so the delete is refused and nothing is removed.
+    const victim = (await data()).profiles.find(p => p.profile_id === 'prof-timi'); await open(victim.profile_id);
+    snap = await infra.call('env.snapshot');
+    await infra.call('env.apply_event', {expected_version: snap.version, event: {event_id: 'web-stale-2', at: '2026-11-22T23:19:00-05:00', operation: 'lanternbox.device.signed_in', payload: {device_id: 'dev-tablet-03', name: 'Kitchen tablet', kind: 'tablet'}}});
+    await page.click('[data-action="profiles.delete"]'); await page.waitForSelector('dialog[open] form'); await refusal('stale_version');
+    check('Delete profile on a page read before another change is refused and deletes nothing', (await data()).profiles.some(p => p.profile_id === victim.profile_id) && await page.isVisible('#read-again'));
+    await page.click('#read-again'); await page.waitForFunction(() => !document.querySelector('dialog').open); await settle();
+    // Saving a form with nothing changed writes nothing.
+    const rev3 = async () => (await infra.call("env.snapshot")).version.revision, before3 = await rev3(), rows3 = (await data()).activity.length;
+    await page.click('[data-action="profiles.update"]'); await page.waitForSelector('dialog[open] form'); await page.click('dialog button[type=submit]'); await page.waitForFunction(() => !document.querySelector('dialog').open);
+    check('Saving Edit profile with nothing changed writes nothing', await rev3() === before3 && (await data()).activity.length === rows3 && /Nothing was changed/.test(await page.textContent('#status')) && / plan · /.test(await page.textContent('#status')));
+    check('When a dialog closes, focus returns to the button that opened it', await page.evaluate(() => document.activeElement?.dataset?.action === 'profiles.update'));
+    await page.click('[data-action="profiles.update"]'); await page.waitForSelector('dialog[open] form'); await page.selectOption('dialog [name=autoplay]', (await data()).profiles.find(p => p.profile_id === victim.profile_id).autoplay ? 'false' : 'true'); await save();
+    const lastRow = (await data()).activity.at(-1);
+    check('Edit profile sends only what changed, and "Saved." sits beside the plan and time line', /Saved\./.test(await page.textContent('#status')) && / plan · .* Eastern Time/.test(await page.textContent('#status')) && await rev3() === before3 + 1 && await page.evaluate(() => document.activeElement?.dataset?.action === 'profiles.update'));
+    // The address.
+    const goto = async hash => { await page.evaluate(h => { location.hash = h; }, hash); await page.waitForTimeout(400); await settle(); };
+    await page.click('.lb-top [data-view=browse]'); await settle(); const profilesHref = await page.getAttribute('.lb-top [data-view=profiles]', 'href');
+    await page.click('.lb-top [data-view=profiles]'); await settle(); const there = page.url(); await page.reload(); await settle();
+    check('The Profiles link names the profile shown, so a reload shows the same one', profilesHref === '#/profiles/' + victim.profile_id && there.endsWith('#/profiles/' + victim.profile_id) && (await page.getAttribute('.detail [data-profile-id]', 'data-profile-id')) === victim.profile_id);
+    await goto('#/nowhere');
+    check('An address that names no page shows a not-found page', await page.isVisible('#not-found') && await page.locator('[data-record-id]').count() === 0 && /Not found/.test(await page.title()));
+    await goto('#/title/%E0%A4%A');
+    check('An address that cannot be decoded shows the not-found page and no script error', await page.isVisible('#not-found') && !/URI|malformed/i.test(await page.textContent('#status')) && !(await page.getAttribute('#status', 'data-error')));
+    await goto('#/title');
+    check('A title page without a title is not found', await page.isVisible('#not-found'));
+    await page.click('#not-found a'); await settle();
+    await page.fill('input[name=query]', 'nosferatu'); await page.press('input[name=query]', 'Enter'); await settle();
+    await goto('#/browse?q=nosferatu&kind=bogus&availability=gone');
+    check('An unknown filter value is dropped and the address corrected', page.url().endsWith('#/browse?q=nosferatu') && /Results for “nosferatu”/.test(await page.textContent('.collection-head')) && !(await page.getAttribute('#status', 'data-error')));
+    check('The search box takes at most 200 characters, and the filter uses the words of the cards', (await page.getAttribute('input[name=query]', 'maxlength')) === '200' && (await page.locator('select[name=availability] option').allTextContents()).join('|') === 'Any availability|Available|Leaving soon|Coming soon|No longer available');
+    await goto('#/browse?q=' + 'x'.repeat(500));
+    check('A search that is too long is cut to 200 characters and shows its own result, not the last one', decodeURIComponent(page.url().split('q=')[1]).length === 200 && !/nosferatu/.test(await page.textContent('.collection')) && !(await page.getAttribute('#status', 'data-error')));
+    await goto('#/title/ttl-nosferatu');
+    check('Genres on a title page use the names of the rails', /Genres\s*Dramas, Horror/.test(await page.textContent('.detail')) && !/drama, horror/.test(await page.textContent('.detail')));
+    await page.setViewportSize({width: 390, height: 844}); await goto('#/title/ttl-his-girl-friday'); await page.waitForTimeout(300);
+    const edge = async () => page.evaluate(() => Math.max(...[...document.querySelectorAll('.lb-hero-text, .lb-hero-text *')].map(n => n.getBoundingClientRect().right))); const friday = await edge();
+    await shot('w1-10-title-narrow', 'W1: a title page at 390 px wide, its tags inside the page');
+    await goto('#/title/ttl-night-of-the-living-dead'); await page.waitForTimeout(300);
+    check('At 390 px the billboard text and its tags stay inside the page', friday <= 390 && await edge() <= 390 && await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1));
+    await page.setViewportSize({width: 1280, height: 900}); await view('profiles'); await open('prof-dele');
 
     // A retry after a lost response has exactly one effect.
     await view('browse'); await as('prof-dele'); await open('ttl-the-general');
@@ -255,7 +294,7 @@ const check = (name, ok = true) => { assert.ok(ok, name); checks.push(name); };
     await view('notifications');
     check('A notice for one profile names that profile', /New episode · For (Sana|Dele|Timi) · /.test(await page.textContent('.detail')) && !/card_declined/.test(await page.textContent('.detail')));
     await at('#/nowhere');
-    check('An unknown address opens Home', await page.locator('[data-view=browse][aria-current=page]').count() === 1 && await page.locator('.lb-hero').count() === 1);
+    check('An unknown address shows the not-found page, and its button opens Home', await page.isVisible('#not-found') && await (async () => { await page.click('#not-found a'); await settle(); return page.url().endsWith('#/browse') && await page.locator('[data-view=browse][aria-current=page]').count() === 1 && await page.locator('.lb-hero').count() === 1; })());
     // Pictures: every card shows a frame of its own film, loaded from the App's files; the credits page says where each comes from.
     const missing = []; page.on('response', r => { if (r.status() === 404) missing.push(new URL(r.url()).pathname); });
     await at('#/browse'); await page.waitForFunction(() => [...document.querySelectorAll('.collection .lb-card img')].slice(0, 8).every(i => i.complete && i.naturalWidth > 0));
