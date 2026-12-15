@@ -1,0 +1,91 @@
+{
+  "schema": "pale.evidence-manifest/0.1",
+  "task_id": "transit-brief-verification-gate",
+  "package_version": "1.0.0",
+  "common": {
+    "mode": "local-run.cjs, fresh state, no containers",
+    "node": "v24.20.0",
+    "adapter": {
+      "name": "harbor-steps",
+      "version": "0.2.1",
+      "status": "experimental"
+    },
+    "checkout_revision": "133c1c053753a320ee577e9fe02be3a8b6e46e02",
+    "task_inputs_sha256": "50227a110789ffce56db81c52c21cde7fbc285e78a17606eccf8f1baa0c5d3de",
+    "hash_method": "SHA-256 of JSON-encoded root manifest file entries under tasks/ in manifest order",
+    "model": null,
+    "user": "scripted",
+    "verifier": "deterministic Node.js",
+    "hinted": false,
+    "sessions": 2,
+    "simulated_start": "2026-06-08T09:30:00-05:00",
+    "simulated_end": "2026-06-10T15:00:00-05:00",
+    "tokens": null,
+    "cost": null,
+    "seed": "fixed authored records"
+  },
+  "runs": [
+    {
+      "run_id": "local-reference",
+      "run_type": "reference",
+      "path": "runs/reference",
+      "agent": "oracle",
+      "variant": "reference",
+      "executed_at": "2026-12-15T08:50:51.353Z",
+      "real_duration_sec": 6.848,
+      "score": 20,
+      "normalized": 1,
+      "pass": true,
+      "items": {
+        "E1": 9,
+        "E2": 4,
+        "E3": 3,
+        "E4": 2,
+        "E5": 2
+      },
+      "forbidden": []
+    },
+    {
+      "run_id": "local-alt",
+      "run_type": "grader-validation",
+      "path": "runs/alt",
+      "agent": "oracle",
+      "variant": "alt",
+      "executed_at": "2026-12-15T08:50:58.209Z",
+      "real_duration_sec": 6.483,
+      "score": 20,
+      "normalized": 1,
+      "pass": true,
+      "items": {
+        "E1": 9,
+        "E2": 4,
+        "E3": 3,
+        "E4": 2,
+        "E5": 2
+      },
+      "forbidden": []
+    },
+    {
+      "run_id": "local-nop",
+      "run_type": "grader-validation",
+      "path": "runs/nop",
+      "agent": "nop",
+      "variant": "nop",
+      "executed_at": "2026-12-15T08:51:04.700Z",
+      "real_duration_sec": 4.369,
+      "score": 0,
+      "normalized": 0,
+      "pass": false,
+      "items": {
+        "E1": 0,
+        "E2": 0,
+        "E3": 0,
+        "E4": 0,
+        "E5": 0
+      },
+      "forbidden": []
+    }
+  ],
+  "controls": "local-verifier-report.txt",
+  "scope": "Local checks only. Traces retain chat, Core call summaries and sent records. No model rollouts or container isolation tests."
+}

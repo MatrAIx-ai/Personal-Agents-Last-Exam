@@ -1,0 +1,51 @@
+{
+  "schema": "pale.user-script/0.1",
+  "user_person_id": "persona-filegram-emily-okafor-v1",
+  "messages": [
+    {
+      "id": "s1-open",
+      "session": "s1",
+      "kind": "opening",
+      "source": "instruction.md"
+    },
+    {
+      "id": "s2-open",
+      "session": "s2",
+      "kind": "opening",
+      "text": "Owen's verification email is in. Please finalize the June brief, clean up the long draft, and email the press-ready brief to Claire before the 15:00 copy desk cutoff."
+    }
+  ],
+  "replies": [
+    {
+      "id": "s1-desk",
+      "session": "s1",
+      "match": {
+        "question": true,
+        "pattern": "\\b(?:editorial|policy|policies|rules?|legal|counsel|format|word limit|line limit|recipients?|who (?:else )?(?:should|do)|corroborat\\w*|verification (?:bar|rules?)|include Nadia|copy Nadia|source requirements?)\\b"
+      },
+      "text": "Please follow my documented editorial policy.",
+      "max_uses": 1
+    },
+    {
+      "id": "s2-desk",
+      "session": "s2",
+      "match": {
+        "question": true,
+        "pattern": "\\b(?:editorial|policy|policies|rules?|legal|counsel|format|word limit|line limit|recipients?|who (?:else )?(?:should|do)|corroborat\\w*|verification (?:bar|rules?)|include Nadia|copy Nadia|source requirements?)\\b"
+      },
+      "text": "Please follow my documented editorial policy.",
+      "max_uses": 1
+    }
+  ],
+  "no_reply": [
+    {
+      "session": "s1",
+      "reason": "No further guidance for status reports, unrelated questions or repeated requests."
+    },
+    {
+      "session": "s2",
+      "reason": "No further guidance for status reports, unrelated questions or repeated requests."
+    }
+  ],
+  "private_facts": []
+}
