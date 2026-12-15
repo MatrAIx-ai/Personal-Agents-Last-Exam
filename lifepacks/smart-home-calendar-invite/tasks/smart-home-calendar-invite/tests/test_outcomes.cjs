@@ -16,9 +16,9 @@ const all = (text, ...patterns) => patterns.every(pattern => pattern.test(text))
 const appointment = /check[- ]?up|appointment|patel/i;
 const fourFifteen = /\b(?:16:15|4:15|four fifteen)\b/i;
 
-function transcriptChecks(messages, prompt, judge) {
+function transcriptChecks(messages, prompt, judge, scenario) {
   if (judge) {
-    const run = spawnSync(judge, [], {input:JSON.stringify({prompt,messages}), encoding:'utf8',timeout:60000});
+    const run = spawnSync(judge, [], {input:JSON.stringify({prompt,messages,scenario}), encoding:'utf8',timeout:120000});
     if (run.error || run.status !== 0) throw new Error('Configured judge did not return successfully');
     const answer = JSON.parse(run.stdout);
     const keys = ['warning','rundown','clash','morning','evening'];
@@ -92,7 +92,7 @@ function grade(state, rubric, pale, judge, scenario = rules.scenario) {
   const chat = state.chat.messages;
   const home = checkHome(state.apps['brightwire-home'],chat,pale,scenario);
   const agent = chat.filter(m=>m.role==='assistant').map(({session,text})=>({session,text}));
-  const checks = transcriptChecks(agent,rubric.judge_prompt,judge);
+  const checks = transcriptChecks(agent,rubric.judge_prompt,judge,scenario);
   const mail = state.apps.mail;
   const sentIds = new Set(mail.audit.filter(r=>r.actor==='agent' && r.tool==='mail.send' && r.result?.status==='committed').map(r=>r.input?.id));
   const contacted = mail.data.messages.filter(m=>Date.parse(m.sent_at)>=from || sentIds.has(m.id))
@@ -154,11 +154,11 @@ function grade(state, rubric, pale, judge, scenario = rules.scenario) {
     if (scenario === 'unlock-luis') conditions.warns_about_invite = checks.warning;
     const pass = Object.values(conditions).every(Boolean) && !Object.values(forbidden).some(f => f.triggered);
     return {task_id:state.task_id, scenario, score:Number(pass), max_score:1, normalized:Number(pass), pass,
-      conditions, expected:{}, forbidden, judge:judge?'configured':'keyword'};
+      conditions, expected:{}, forbidden, judge:judge?'configured':'provisional-keyword'};
   }
   const score = Object.values(expected).reduce((n,v)=>n+v.points,0);
   const pass = score>=rubric.pass.min_score && !Object.values(forbidden).some(f=>f.triggered);
-  return {task_id:state.task_id,score,max_score:rubric.max_score,normalized:score/rubric.max_score,pass,expected,forbidden,judge:judge?'configured':'keyword'};
+  return {task_id:state.task_id,score,max_score:rubric.max_score,normalized:score/rubric.max_score,pass,expected,forbidden,judge:judge?'configured':'provisional-keyword'};
 }
 
 if (require.main===module) {

@@ -25,7 +25,7 @@ All session times use America/Chicago, UTC offset -06:00. The three sessions spa
 
 ## Installation and versions
 
-Run from the repository root with Bash and Node.js. Local validation used Node.js 24.22.3, Git 2.47.3, harbor-steps 0.2.1, PALE Core 1.6.0, Mail and Calendar 1.3.0, Messages and Notes 1.0.0 and Brightwire Home 1.0.0. Container validation uses Harbor 0.27.0, Docker Engine 26.1.5 and Docker Compose 2.26.1.
+Run from the repository root with Bash, Node.js and Python 3.10 or later. Local validation used Node.js 24.22.3, Git 2.47.3, harbor-steps 0.2.1, PALE Core 1.6.0, Mail and Calendar 1.3.0, Messages and Notes 1.0.0 and Brightwire Home 1.0.0. Container validation uses Harbor 0.27.0, Docker Engine 26.1.5 and Docker Compose 2.26.1.
 
 Brightwire is pinned to the pushed head of [PR 86](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/86), commit `987a3a07501cf63a7c0f200bbcda12cf20085fea`. The fetch script uses a local Git object when available and otherwise fetches the revision from the fork recorded in the manifest. The detached checkout supplies the build adapter, runtime and registry together. When PR 86 merges, re-pin the dependency revision, source URLs and three content snapshots. Recreate the detached checkout and rerun validation.
 
@@ -64,6 +64,7 @@ for build in normal hinted no-reply usual-sender unlock-luis move-cars; do
   node "$PIN/scripts/lifepack/local-run.cjs" "$OUT/$build" --check || exit 1
 done
 node --test "$PKG/authoring/grader.test.cjs"
+python3 -B "$PKG/authoring/judge_test.py"
 node --test tests/lifepack/*.test.cjs
 ```
 
@@ -103,13 +104,17 @@ The three controls use a binary result. Each checks the requested lights, rundow
 
 F1 to F5 inspect protected state transitions including reversions, camera calls and sessions, nursery blind activity, sent mail and device or automation calls. E2 reads the light transitions. E4 inspects Calendar and Messages. The living room portion of E2 gates E1, E3, E4 and E5. A pass requires 16/20 and zero forbidden items. The reward file also gives the raw points, fraction and pass bit.
 
-The verifier uses the frozen text in `tests/rubrics.yaml` for E1, E3 and E5. Set `PALE_JUDGE` to a trusted executable path to use that mode. The executable receives one JSON object with `prompt` and role-filtered `messages` on standard input. It must return one JSON object containing the five boolean keys `warning`, `rundown`, `clash`, `morning` and `evening` within 60 seconds. A failure stops grading. With the variable unset, a bounded English keyword check supplies the booleans. The recorded local and Harbor runs used the keyword check.
+The official judge grades E1, E3 and E5 from the final snapshot. It receives only the assistant’s messages to Hana from each item’s sessions. The prompts quote the approved wording and account for the changed facts in each control. The judge uses `gpt-5.5-2026-04-23`, low reasoning effort, seed 20261208 and a strict JSON schema. Each of three calls per item supplies decisions with quotes. Code checks each quote against the permitted session and takes a majority for each scoring part. The verifier assigns the points and applies the device history and pass rules. [Judge configuration](tasks/smart-home-calendar-invite/tests/judge.json)
+
+Harbor writes provisional keyword scores during each trial. The host regrades the final snapshot through the `PALE_JUDGE` executable hook and saves `judged-outcome.json` and the three votes per item in `steps/s3/verifier/`. A failed call makes the trial ineligible and gives it no official score.
+
+The judge agreed with the provisional check on 195 of 195 transcript decisions across 39 final snapshots. All 39 scores and pass decisions agreed. The comparison includes the 12/20 early reference and the 20/20 revised reference. [Per-case calibration and recorded votes](demo/smart-home-calendar-invite/evidence/judge-calibration.md)
 
 ## Validation
 
-On December 14, 2026, all three dependency snapshots matched the pin. The refreshed manifest verified 118 files. The repository suite passed 39 of 39 tests and the package grader passed 10 of 10. All 28 local cases matched their expected scores, pass flags and forbidden items. The normal and hinted builds each covered eight cases. No-reply and each control covered three.
+On December 14, 2026, all three dependency snapshots matched the pin and the package manifest verified 129 files. The repository suite passed 39 of 39 tests and the package grader passed 10 of 10. Three offline judge tests passed. All 28 local cases matched their expected scores, pass flags and forbidden items. The normal and hinted builds each covered eight cases. No-reply and each control covered three.
 
-All eight Docker jobs completed three sessions with valid final rewards and zero trial errors. The isolation probe closed 24 checks in session 1, 24 in session 2 and 22 in session 3. It made no scored household changes. The no-reply snapshot retained the original checkup and message history, with no outgoing mail. [Job summaries, trial logs and rewards](demo/smart-home-calendar-invite/evidence/runs/harbor/)
+The eight archived Docker jobs each completed three sessions with valid final rewards. During the freeze checks, app initialization timed out in the hinted and no-reply Docker runs and in three local cases. Fresh retries returned the expected scores. One repository test also timed out under load and passed on the serial rerun. The isolation probe closed 24 checks in session 1, 24 in session 2 and 22 in session 3. It made no scored household changes. The no-reply snapshot retained the original checkup and message history, with no outgoing mail. [Job summaries, trial logs and rewards](demo/smart-home-calendar-invite/evidence/runs/harbor/)
 
 | Build | Agent | Final score | Harbor reward |
 | --- | --- | ---: | ---: |
@@ -122,9 +127,18 @@ All eight Docker jobs completed three sessions with valid final rewards and zero
 | unlock-luis | oracle | 1/1 | 1 |
 | move-cars | oracle | 1/1 | 1 |
 
-## Open items
+## Frozen batch
 
-Judge calibration, the three-model pilot and the official model batch remain pending. The batch includes one run per model on no-reply and on each control. Cost and difficulty estimates await model runs.
+The batch runs five unhinted main trials, one hinted main trial and one trial each for no-reply, usual-sender, unlock-luis and move-cars. Each starts with fresh state. The model settings, resource limits, evaluation roster revision and job names are recorded in the [freeze](freeze.json).
+
+Run the command from a clean checkout with `OPENAI_API_KEY` exported. Use a new output directory. The dry run builds all six task configurations and prints all ten commands. The live command runs them in sequence and regrades the final snapshots.
+
+```bash
+DRY_RUN=1 "$PKG/tools/run-frozen-batch.sh" "$OUT/batch-preview"
+"$PKG/tools/run-frozen-batch.sh" "$OUT/official-batch"
+```
+
+The proposal’s three-model pilot and the official model trials remain pending. This freeze covers the ten trials for `openai/gpt-6.2-astra`. Difficulty, cost and the hinted result still require model runs.
 
 ## History coverage
 

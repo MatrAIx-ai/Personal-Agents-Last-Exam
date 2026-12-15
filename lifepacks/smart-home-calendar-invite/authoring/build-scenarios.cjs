@@ -5,7 +5,7 @@ const path = require('node:path');
 const {execFileSync} = require('node:child_process');
 
 const pkg = path.resolve(__dirname, '..');
-const out = path.join(pkg, '.artifacts');
+const out = path.resolve(process.argv[2] || path.join(pkg, '.artifacts'));
 const id = 'smart-home-calendar-invite';
 const adapter = path.join(pkg, '.deps/pale-pr86/scripts/lifepack');
 const manifest = path.resolve(pkg, '../../scripts/lifepack/manifest.cjs');
