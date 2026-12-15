@@ -1,0 +1,419 @@
+{
+ "schema": "tallyhorn.busy-lock-load.v1",
+ "app_id": "tallyhorn",
+ "package_commit": "94728ad01f485b752f67bbd259046f61e00e47be",
+ "package_sha256": "73f4f3b2725beada014d26eb0a5116c10e5c9f58f79f77c7e84ad3812add52f6",
+ "method": "A Web Host (runtime/web/server.cjs) started with apps/tallyhorn/examples/web.cjs on a git archive of the package commit, with the evaluation dataset at its clock (Ines). The page opened in installed Google Chrome 158.0.8127.108, headless, at 1360x900 in Asia/Kolkata, through Playwright 1.56.1 on Node v22.23.5. Two Agent MCP clients (runtime/client.cjs) on the same run made back-to-back tallyhorn.games.list reads for the run's length. Mode idle: the page stays on Scores and makes only its idle check every 3 s. Mode nav: it also moves to a new page every 4 s, through eight routes in turn. After the run, 25 s for any chain still running to end. Every /api response is recorded; a chain is the consecutive busy answers to one request up to its next good answer (the idle check's next chain has the same request, so five busy answers in a row would be one exhausted check). A MutationObserver installed before the page loads records every error state the page shows: a status line with data-error, or a failed-page panel. The script is a scratch adaptation of the independent audit's load script and is not part of the package.",
+ "summary": {
+  "idle_runs": 3,
+  "busy_answers": 15,
+  "host_403": 11,
+  "core_lock_400": 4,
+  "other_errors": 0,
+  "chains": 14,
+  "longest_chain_answers": 2,
+  "longest_chain_ms": 8456,
+  "exhausted_chains": 0,
+  "unrecovered_chains": 0,
+  "reached_screen": 0,
+  "supplementary_nav_run": {
+   "busy_answers": 14,
+   "by_kind": {
+    "host403": 13,
+    "lock400": 1
+   },
+   "chains": 9,
+   "chain_lengths": [
+    3,
+    3,
+    2,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1
+   ],
+   "longest_chain_ms": 11120,
+   "exhausted_chains": 0,
+   "screen_error_states": 0
+  }
+ },
+ "runs": [
+  {
+   "label": "idle1",
+   "mode": "idle",
+   "clients": 2,
+   "seconds": 120,
+   "started_at": "2026-12-14T16:47:07.858Z",
+   "load_average_before": [
+    4.59,
+    4.82,
+    4.98
+   ],
+   "load_average_after": [
+    3.82,
+    4.42,
+    4.78
+   ],
+   "page_api_calls": 56,
+   "mcp_calls": 289,
+   "mcp_locked": 6,
+   "busy_answers": 3,
+   "by_kind": {
+    "host403": 3
+   },
+   "chains": 3,
+   "chain_lengths": [
+    1,
+    1,
+    1
+   ],
+   "longest_chain_ms": 2065,
+   "exhausted_chains": 0,
+   "unrecovered_chains": 0,
+   "screen_error_states": 0,
+   "screen": [],
+   "chain_detail": [
+    {
+     "name": "tallyhorn.account.get",
+     "at": "2026-12-14T16:47:11.680Z",
+     "answers": [
+      "host403"
+     ],
+     "recovered": true,
+     "ms_to_recover": 2065
+    },
+    {
+     "name": "tallyhorn.account.get",
+     "at": "2026-12-14T16:47:38.675Z",
+     "answers": [
+      "host403"
+     ],
+     "recovered": true,
+     "ms_to_recover": 1469
+    },
+    {
+     "name": "tallyhorn.account.get",
+     "at": "2026-12-14T16:48:08.676Z",
+     "answers": [
+      "host403"
+     ],
+     "recovered": true,
+     "ms_to_recover": 1090
+    }
+   ]
+  },
+  {
+   "label": "idle2",
+   "mode": "idle",
+   "clients": 2,
+   "seconds": 120,
+   "started_at": "2026-12-14T16:49:39.659Z",
+   "load_average_before": [
+    3.82,
+    4.42,
+    4.78
+   ],
+   "load_average_after": [
+    4.58,
+    4.6,
+    4.81
+   ],
+   "page_api_calls": 55,
+   "mcp_calls": 292,
+   "mcp_locked": 8,
+   "busy_answers": 6,
+   "by_kind": {
+    "host403": 5,
+    "lock400": 1
+   },
+   "chains": 6,
+   "chain_lengths": [
+    1,
+    1,
+    1,
+    1,
+    1,
+    1
+   ],
+   "longest_chain_ms": 2926,
+   "exhausted_chains": 0,
+   "unrecovered_chains": 0,
+   "screen_error_states": 0,
+   "screen": [],
+   "chain_detail": [
+    {
+     "name": "tallyhorn.account.get",
+     "at": "2026-12-14T16:49:55.413Z",
+     "answers": [
+      "host403"
+     ],
+     "recovered": true,
+     "ms_to_recover": 1616
+    },
+    {
+     "name": "tallyhorn.account.get",
+     "at": "2026-12-14T16:50:13.414Z",
+     "answers": [
+      "host403"
+     ],
+     "recovered": true,
+     "ms_to_recover": 1120
+    },
+    {
+     "name": "tallyhorn.account.get",
+     "at": "2026-12-14T16:50:24.791Z",
+     "answers": [
+      "lock400"
+     ],
+     "recovered": true,
+     "ms_to_recover": 1175
+    },
+    {
+     "name": "tallyhorn.account.get",
+     "at": "2026-12-14T16:50:31.413Z",
+     "answers": [
+      "host403"
+     ],
+     "recovered": true,
+     "ms_to_recover": 1159
+    },
+    {
+     "name": "tallyhorn.account.get",
+     "at": "2026-12-14T16:50:40.408Z",
+     "answers": [
+      "host403"
+     ],
+     "recovered": true,
+     "ms_to_recover": 1705
+    },
+    {
+     "name": "tallyhorn.account.get",
+     "at": "2026-12-14T16:51:25.417Z",
+     "answers": [
+      "host403"
+     ],
+     "recovered": true,
+     "ms_to_recover": 2926
+    }
+   ]
+  },
+  {
+   "label": "idle3",
+   "mode": "idle",
+   "clients": 2,
+   "seconds": 120,
+   "started_at": "2026-12-14T16:52:11.608Z",
+   "load_average_before": [
+    4.58,
+    4.6,
+    4.81
+   ],
+   "load_average_after": [
+    5.62,
+    5.13,
+    4.99
+   ],
+   "page_api_calls": 56,
+   "mcp_calls": 280,
+   "mcp_locked": 12,
+   "busy_answers": 6,
+   "by_kind": {
+    "host403": 3,
+    "lock400": 3
+   },
+   "chains": 5,
+   "chain_lengths": [
+    2,
+    1,
+    1,
+    1,
+    1
+   ],
+   "longest_chain_ms": 8456,
+   "exhausted_chains": 0,
+   "unrecovered_chains": 0,
+   "screen_error_states": 0,
+   "screen": [],
+   "chain_detail": [
+    {
+     "name": "tallyhorn.account.get",
+     "at": "2026-12-14T16:52:24.261Z",
+     "answers": [
+      "host403"
+     ],
+     "recovered": true,
+     "ms_to_recover": 1751
+    },
+    {
+     "name": "tallyhorn.account.get",
+     "at": "2026-12-14T16:53:13.034Z",
+     "answers": [
+      "lock400"
+     ],
+     "recovered": true,
+     "ms_to_recover": 1356
+    },
+    {
+     "name": "tallyhorn.account.get",
+     "at": "2026-12-14T16:53:21.265Z",
+     "answers": [
+      "host403"
+     ],
+     "recovered": true,
+     "ms_to_recover": 1163
+    },
+    {
+     "name": "tallyhorn.account.get",
+     "at": "2026-12-14T16:53:42.557Z",
+     "answers": [
+      "lock400"
+     ],
+     "recovered": true,
+     "ms_to_recover": 980
+    },
+    {
+     "name": "tallyhorn.account.get",
+     "at": "2026-12-14T16:53:48.269Z",
+     "answers": [
+      "host403",
+      "lock400"
+     ],
+     "recovered": true,
+     "ms_to_recover": 8456
+    }
+   ]
+  },
+  {
+   "label": "nav1",
+   "mode": "nav",
+   "clients": 2,
+   "seconds": 120,
+   "started_at": "2026-12-14T16:54:59.527Z",
+   "load_average_before": [
+    5.18,
+    5.06,
+    4.97
+   ],
+   "load_average_after": [
+    5.55,
+    5.49,
+    5.17
+   ],
+   "page_api_calls": 77,
+   "mcp_calls": 260,
+   "mcp_locked": 19,
+   "busy_answers": 14,
+   "by_kind": {
+    "host403": 13,
+    "lock400": 1
+   },
+   "chains": 9,
+   "chain_lengths": [
+    3,
+    3,
+    2,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1
+   ],
+   "longest_chain_ms": 11120,
+   "exhausted_chains": 0,
+   "unrecovered_chains": 0,
+   "screen_error_states": 0,
+   "screen": [],
+   "chain_detail": [
+    {
+     "name": "tallyhorn.games.list",
+     "at": "2026-12-14T16:55:04.528Z",
+     "answers": [
+      "host403",
+      "host403",
+      "host403"
+     ],
+     "recovered": true,
+     "ms_to_recover": 9824
+    },
+    {
+     "name": "tallyhorn.games.get",
+     "at": "2026-12-14T16:55:32.722Z",
+     "answers": [
+      "host403"
+     ],
+     "recovered": true,
+     "ms_to_recover": 2201
+    },
+    {
+     "name": "tallyhorn.account.get",
+     "at": "2026-12-14T16:55:38.942Z",
+     "answers": [
+      "host403",
+      "host403"
+     ],
+     "recovered": true,
+     "ms_to_recover": 5515
+    },
+    {
+     "name": "tallyhorn.account.get",
+     "at": "2026-12-14T16:55:54.141Z",
+     "answers": [
+      "host403"
+     ],
+     "recovered": true,
+     "ms_to_recover": 1378
+    },
+    {
+     "name": "tallyhorn.account.get",
+     "at": "2026-12-14T16:56:06.098Z",
+     "answers": [
+      "host403"
+     ],
+     "recovered": true,
+     "ms_to_recover": 2216
+    },
+    {
+     "name": "tallyhorn.account.get",
+     "at": "2026-12-14T16:56:14.109Z",
+     "answers": [
+      "host403"
+     ],
+     "recovered": true,
+     "ms_to_recover": 1056
+    },
+    {
+     "name": "tallyhorn.account.get",
+     "at": "2026-12-14T16:56:18.966Z",
+     "answers": [
+      "host403"
+     ],
+     "recovered": true,
+     "ms_to_recover": 1431
+    },
+    {
+     "name": "tallyhorn.account.get",
+     "at": "2026-12-14T16:56:42.288Z",
+     "answers": [
+      "lock400",
+      "host403",
+      "host403"
+     ],
+     "recovered": true,
+     "ms_to_recover": 11120
+    },
+    {
+     "name": "tallyhorn.account.get",
+     "at": "2026-12-14T16:56:57.922Z",
+     "answers": [
+      "host403"
+     ],
+     "recovered": true,
+     "ms_to_recover": 2073
+    }
+   ]
+  }
+ ]
+}

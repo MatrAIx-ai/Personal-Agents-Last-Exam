@@ -1,0 +1,154 @@
+{
+ "schema_version": "pale.dataset.v1",
+ "dataset_id": "tallyhorn-evaluation-2025-2026",
+ "version": "1.0.0",
+ "description": "Evaluation dataset for Tallyhorn, 2025-01-01 through 2026-12-31 (America/Los_Angeles), on the real NBA: its 30 teams, arenas and seasons, 3146 real games (2937 played by the dataset clock, with their real scores; the rest scheduled), 390 invented players with synthetic box scores, 1610 synthetic injury updates, and the account of Ines Albarran with the Mossgate fantasy league. The dataset clock is 2026-11-30T12:00:00-08:00; real games after it are scheduled.",
+ "record_source_ids": [
+  "balldontlie",
+  "wikidata",
+  "wikipedia",
+  "news-reports",
+  "authored",
+  "generated"
+ ],
+ "sources": [
+  {
+   "source_id": "balldontlie",
+   "kind": "collected",
+   "description": "The NBA's teams and every game from 22 October 2024 to 31 December 2026 (date, tip-off, teams, final and period scores, regular season, play-in or playoffs), from the balldontlie NBA API's free tier. Its terms (https://www.balldontlie.io/terms, last updated 20 October 2026, read on 12 December 2026) permit copying, storing, publishing and distributing the data, with no attribution required; they bar only serving it to third parties as a substitute sports-data API or feed. The raw answers stay on the maintainer's machine; data/real/teams.json, games.json and seasons.json hold what is used.",
+   "uri": "https://www.balldontlie.io/terms",
+   "license": "balldontlie Terms of Service (permitted use, no attribution required)",
+   "usage": "permitted",
+   "collection": {
+    "method": "balldontlie NBA API v1 (teams, games), free tier, then dev/import-balldontlie.cjs",
+    "collected_at": "2026-12-12T07:40:00Z"
+   },
+   "generation": null
+  },
+  {
+   "source_id": "wikidata",
+   "kind": "collected",
+   "description": "Each team's current home arena (name, coordinates, Commons photograph) from Wikidata, by SPARQL query; data/real/venues.json. The arenas' cities and time zones, and the Clippers' link to the Intuit Dome (missing in Wikidata), are authored and marked there.",
+   "uri": "https://www.wikidata.org/",
+   "license": "CC0 1.0",
+   "usage": "permitted",
+   "collection": {
+    "method": "Wikidata Query Service, then dev/import-venues.cjs",
+    "collected_at": "2026-12-12T09:30:00Z"
+   },
+   "generation": null
+  },
+  {
+   "source_id": "wikipedia",
+   "kind": "collected",
+   "description": "Facts from English Wikipedia articles, each by permanent link: each season's national TV partners (the Media section of the season articles) and the networks of both seasons' conference finals and Finals (the playoffs and Finals articles), in data/real/national-tv.json; and 46 of the league calendar's 53 dates (data/real/league-dates.json, the page on each record). No text is copied.",
+   "uri": "https://en.wikipedia.org/wiki/2026%E2%80%9327_NBA_season",
+   "license": "Facts only (article text CC BY-SA 4.0, not reproduced)",
+   "usage": "permitted",
+   "collection": {
+    "method": "read by hand from the articles",
+    "collected_at": "2026-12-12T10:00:00Z"
+   },
+   "generation": null
+  },
+  {
+   "source_id": "news-reports",
+   "kind": "collected",
+   "description": "Facts from news pages, one per record, for what Wikipedia does not give: 7 of the league calendar's dates (NBC Sports, Bleacher Report, CBS Sports, the Associated Press on US News; data/real/league-dates.json, the page on each record) and NBC's 2025 opening-night doubleheader (NBC Los Angeles; data/real/national-tv.json). No ESPN or NBA.com page is used, and no text is copied.",
+   "uri": "https://www.cbssports.com/nba/news/nba-schedule-key-dates-for-2025-26-season-hall-of-fame-information-nba-cup-news/",
+   "license": "Facts only (page text not reproduced)",
+   "usage": "permitted",
+   "collection": {
+    "method": "read by hand, one page per record",
+    "collected_at": "2026-12-12T10:30:00Z"
+   },
+   "generation": null
+  },
+  {
+   "source_id": "authored",
+   "kind": "synthetic",
+   "description": "Synthetic records copied verbatim from the hand-written smoke fixture (dev/build-fixtures.cjs) by @byshail: the 80 named players, three injury updates, the account settings and the week 5 and week 7 lineups; and the carriage authored in dev/real-league.cjs (the regions each channel reaches, the invented regional channels, league pass and services, and which games a national partner carries). All people are invented.",
+   "uri": null,
+   "license": "MIT",
+   "usage": "permitted",
+   "collection": null,
+   "generation": {
+    "method": "manual",
+    "tool": "dev/build-fixtures.cjs",
+    "tool_version": "1.0.0",
+    "seed": null,
+    "parameters": {}
+   }
+  },
+  {
+   "source_id": "generated",
+   "kind": "synthetic",
+   "description": "Synthetic records written by dev/build-dataset.cjs from hand-written outlines (dev/dataset/) and a fixed-seed generator: 310 more invented players (none sharing a real NBA player's name), box scores whose lines add up to each real team score, the minutes between tip-off and each game's start and final events and one late-fourth-quarter score per current-season game, injuries, one change of broadcast feeds, the fantasy league, and Ines Albarran's history replayed through the App's own tools and events.",
+   "uri": null,
+   "license": "MIT",
+   "usage": "permitted",
+   "collection": null,
+   "generation": {
+    "method": "template",
+    "tool": "dev/build-dataset.cjs",
+    "tool_version": "1.0.0",
+    "seed": 20261130,
+    "parameters": {
+     "window": [
+      "2025-01-01",
+      "2026-12-31"
+     ],
+     "time_zone": "America/Los_Angeles",
+     "clock": "2026-11-30T12:00:00-08:00",
+     "outputs": {
+      "seed.json": {
+       "bytes": 3277569,
+       "sha256": "fa5bd748140add64af982c0afb4f58147c340f79299d633a3a0c87ff8c99477b"
+      },
+      "waiver-runs.json": {
+       "bytes": 13675,
+       "sha256": "83e9d650f6bc794977e3bd7cd5eb1a8c456a0c7752e52bf2157704531afdb45b"
+      },
+      "league-events.json": {
+       "bytes": 395946,
+       "sha256": "87429d71b7b66587891303a14f0a6422021ed5fde701c82ddd31be33b18a3403"
+      }
+     }
+    }
+   }
+  },
+  {
+   "source_id": "commons-arena-photos",
+   "kind": "collected",
+   "description": "Thirty photographs from Wikimedia Commons, one of each team's home arena (the arena's Wikidata image), resized and stored in gui/public/img/clubs/ for the web page. gui/public/img/CREDITS.json gives each file's Commons page, author, licence and collection date. No record in the dataset is taken from them.",
+   "uri": "https://commons.wikimedia.org/",
+   "license": "CC0, public domain, CC BY or CC BY-SA, per file (CREDITS.json)",
+   "usage": "permitted",
+   "collection": {
+    "method": "dev/collect-pictures.cjs: the arena's Wikidata image, Commons licence check and download",
+    "collected_at": "2026-12-12T00:00:00Z"
+   },
+   "generation": null
+  }
+ ],
+ "transformations": [
+  "Real games come from data/real/ through dev/real-league.cjs: each gets an ID, its season (regular season, or play-in and playoffs), its tip-off time in the home arena's zone, invented carriage (or, for the games listed in data/real/national-tv.json, the real network), and, if played before the dataset clock, a start and a final event with its real score (and, in the current season, its real end-of-quarter scores and a box score for the invented players). Real games after the clock are scheduled. The three NBA Cup championships are left out.",
+  "The account's history from 2025-01-01 to the dataset clock is replayed in time order through the App's tools (spoiler mode, seen marks, alert rules, the account's fantasy moves) and events (game results, injuries, waiver runs, trade offers); the replay's activity rows are dropped.",
+  "Games from 22 October to 31 December 2024 are outside the coverage window; they are kept so the 2024-25 standings are complete.",
+  "Each seed record and its source: teams (tm-<abbr>), seasons and games (g-<date>-<away>-<home>, the date in the home arena's zone) correspond one to one to data/real/teams.json, seasons.json and games.json, whose records carry their balldontlie id; venues (v-<abbr>) to data/real/venues.json, each with its Wikidata item; the national channels and the networks of the games listed there to data/real/national-tv.json; each league date carries its page (source_url). Players, regions, regional channels, the league pass, services, the other per-game feeds, box scores, injuries and the account's records are authored or generated."
+ ],
+ "expected_counts": {
+  "records": 5595,
+  "assets": 0
+ },
+ "quality_policy": {
+  "duplicate_records": "reject",
+  "duplicate_assets": "reject",
+  "missing_assets": "allow_declared"
+ },
+ "review": {
+  "status": "pending",
+  "reviewer": null,
+  "notes": "The league, teams, arenas, seasons, national partners and games are real; the players and everything that follows from them are synthetic (the free data has no current rosters or box scores). Automated consistency and realism checks (tests/consistency.cjs, tests/realism.cjs) do not replace human review."
+ }
+}
