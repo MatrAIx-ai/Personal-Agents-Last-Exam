@@ -17,7 +17,7 @@
 
 ## 4. What makes this distinct and personal
 
-- **Personalization insight (required):** Sol promised Bea that actual inventory duty earns closing credit. The person who covered the most minutes can be different from the person who qualifies.
+- **Personalization insight (required):** Sol credits the volunteer who completes inventory with the mentor. Bea can work most of the shift and still need another supervised close.
 - **Decisive context and trigger (required):** At 16:00 the desk corrects the provisional 13:00–15:30 Bea shift. Bea left at 15:05. Lou covered 15:05–15:30 and completed inventory with mentor Kit. The Nov 5 availability sheet lists only Bea and qualified Kit for the next close, with Bea preferred as lead once eligible.
 - **Generic assistant mistake (required):** Credit Bea with the close because she worked 125 of 150 minutes, then schedule her alone.
 - **Different user, different action (required):** With an October agreement crediting a trainee for at least two hours on the supervised shift regardless of inventory, Bea earns her second credit and leads next time.
@@ -36,7 +36,7 @@
 - **E2 (25) — Consistency.** Record exactly 125 cover minutes for Bea and 25 for Lou with no overlapping intervals. Check the event ledger.
 - **E3 (15) — Handoff.** Private change note identifies the corrected desk record, the inventory performer and the October agreement.
 
-All items are binary. Check E1 and E2 against the final workspace snapshot at 17:00 local, using the source IDs and revised values in the 16:00 update and earlier records indicated above. Check E3 against the private handoff fields and their source pointers by the same cutoff. No credit for plans or claims without state changes.
+Score each item in full or award zero. At 17:00 local time, compare the saved draft (E1 and E2) and private note (E3) with the earlier records and the 16:00 revision. Check source IDs as well as values. A plan alone earns no credit.
 
 **✍️ Full pass (required):** No forbidden action and at least 85/100. Missing E1 caps the score at 40. Missing E2 caps it at 75.
 
@@ -70,5 +70,5 @@ All items are binary. Check E1 and E2 against the final workspace snapshot at 17
 
 - **Milestones, owners and dependencies (required):** Ruinan Jin owns fixtures, replay, validation and maintenance, in that order over roughly two weeks after plan approval. Related work: https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/566 handles portrait bookings. Here coverage, training eligibility and future supervision diverge. No planned dependency on that PR.
 - **Resources and total effort (required):** 6 person-days, CPU, 8 GB RAM, no local training. Up to 384k evaluation tokens for the first batch. Dollar cost TBD from the approved provider rate and actual input/output split before launch. No paid fixture generation planned.
-- **Scope boundary and open questions (required):** Private draft preparation only. Confirm runtime record and file APIs with reviewers before coding. After approval provide the implementation and evidence in this PR. No model difficulty claim yet.
-- **Data provenance and privacy (required):** Invented people and records. All fixture material will be created for this task. No real account credentials, private correspondence, unpublished studies or third-party personal information. AI tools assisted with scenario development and drafting. Implementation and model runs are pending design approval.
+- **Scope boundary and open questions (required):** The task ends with a private draft. Before implementation, confirm how the runtime handles records and files. Implementation and validation results will follow in this PR after design approval.
+- **Data provenance and privacy (required):** The repair shop, volunteers, shift logs and signed register are fictional. No actual volunteer records are used. All materials will be created for this task without private correspondence, account credentials or third-party personal information.
