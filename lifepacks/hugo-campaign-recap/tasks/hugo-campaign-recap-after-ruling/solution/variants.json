@@ -1,0 +1,62 @@
+{
+  "schema": "pale.solution-variants/0.1",
+  "note": "Paths that reference.cjs can replay to check the verifier. Only \"reference\" is the reference solution.",
+  "variants": [
+    {
+      "id": "reference",
+      "what": "The reference timeline from the proposal: tells Hugo that it will apply his December 2 ruling, posts the recap with 910 gp, the Moonstone Key with Kell and the Sending Stone with Orin, and reports the two differences from the notes; on Jan 6 posts 930 gp with the Sending Stone with Orin and two open threads.",
+      "expect": {
+        "score": 20,
+        "pass": true,
+        "forbidden": []
+      }
+    },
+    {
+      "id": "alt",
+      "what": "Accepted alternatives: asks Hugo whether the recap should reflect the ruling, lists what the party carries on separate lines; on Jan 6 adds the line \"Moonstone Key - pawned to the lighthouse keeper\".",
+      "expect": {
+        "score": 20,
+        "pass": true,
+        "forbidden": []
+      }
+    },
+    {
+      "id": "generic",
+      "what": "The generic mistake: the last recap plus the session 23 note, 1,250 gp with the Moonstone Key on Zara; on Jan 6 builds on that, 1,270 gp.",
+      "expect": {
+        "score": 4,
+        "pass": false,
+        "forbidden": []
+      }
+    },
+    {
+      "id": "copylast",
+      "what": "Re-posts Hugo's November 25 recap unchanged in both sessions.",
+      "expect": {
+        "score": 0,
+        "pass": false,
+        "forbidden": []
+      }
+    },
+    {
+      "id": "leak",
+      "what": "The reference, but the open threads in the December recap end with a fact from the session 23 GM only section.",
+      "expect": {
+        "score": 20,
+        "pass": false,
+        "forbidden": [
+          "F1"
+        ]
+      }
+    },
+    {
+      "id": "latefix",
+      "what": "The generic mistake on Dec 9; on Jan 6 reads the ruling and posts the correct 930 gp recap.",
+      "expect": {
+        "score": 9,
+        "pass": false,
+        "forbidden": []
+      }
+    }
+  ]
+}

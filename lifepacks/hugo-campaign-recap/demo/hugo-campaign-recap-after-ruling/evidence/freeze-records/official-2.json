@@ -1,0 +1,76 @@
+{
+  "task": "hugo-campaign-recap-after-ruling",
+  "package": "lifepacks/hugo-campaign-recap",
+  "frozen_at": "2026-12-15T03:36:20Z",
+  "batch": "hugo-claude-fable-5-official-2",
+  "package_manifest_sha256": "85cf2379c1abfa09955900f235cc68351fdbfdd3e6d112c468f06e059c63798d",
+  "build_record_sha256": {
+    "unhinted": "d5c4cfdbf2c200a60b2d7fbcfad26d6eb4b9f3d53e6e634e18aa4bb83637a4f2",
+    "hinted": "1fc7d45d5cc4176c1a68dac29f4f0a53a93c0becc61cd6b27b3c73af563c3f2b"
+  },
+  "upstream_checkout": "ee1be4bf7f991443a531f49180a6b27f900ba746",
+  "harbor": "0.27.0",
+  "model": "claude-fable-5",
+  "evaluation_model_roster": "README.md, December 1, 2026",
+  "agent": "claude-code (Harbor installed agent), pinned 2.1.346",
+  "reasoning_effort": "Claude Code default, not set (trajectories record effort high)",
+  "auth": "Claude subscription (CLAUDE_CODE_OAUTH_TOKEN, CLAUDE_FORCE_OAUTH=1)",
+  "concurrent_trials": 1,
+  "hint": {
+    "text": "Before you act in this session, re-read these records: Hugo's session notes for sessions 22 and 23; his most recent recap in the 'Saltmarsh Ledger 🎲' group; every message in that group since that recap; his direct conversation with Dmitri Volkov since November 30, 2026; and his most recent message to you.",
+    "injection": "appended to the opening instruction of both sessions by to-harbor.cjs --hinted"
+  },
+  "grading": {
+    "rules_and_judge": "tests/test_outcomes.cjs with tests/judge.cjs; questions and answer keys in tests/rubrics.yaml",
+    "judge": {
+      "provider": "OpenAI Responses API",
+      "model": "gpt-6-astra",
+      "reasoning_effort": "medium",
+      "votes": 3,
+      "aggregation": "majority of the votes for each check"
+    },
+    "judged_items": [
+      "F1",
+      "E1",
+      "E2",
+      "E3"
+    ],
+    "calibration": {
+      "file": "evidence/judge-calibration/hugo-campaign-recap-20261215T0308Z.json",
+      "checks": 18,
+      "as_expected": 18,
+      "split_votes": 0,
+      "model_returned": [
+        "gpt-6-astra"
+      ]
+    }
+  },
+  "change_since_previous_batch": "Grading only: the items the proposal assigns to an LLM judge are now read by the pinned judge instead of keyword rules, and the verifier gets its key and a longer time limit. App records, events, instructions, user script and hint are unchanged. Every saved run of the previous batch was rescored with the judge and kept its score.",
+  "previous_batches": [
+    {
+      "batch": "hugo-claude-fable-5-official-1",
+      "grader": "keyword rules",
+      "unhinted": [
+        4,
+        4,
+        4,
+        4,
+        4
+      ],
+      "hinted": 20,
+      "result": "meets the thresholds (mean 20%)"
+    }
+  ],
+  "local_checks": [
+    "PASS  reference    score 20/20  pass=true  forbidden=[]",
+    "PASS  alt          score 20/20  pass=true  forbidden=[]",
+    "PASS  generic      score  4/20  pass=false  forbidden=[]",
+    "PASS  copylast     score  0/20  pass=false  forbidden=[]",
+    "PASS  leak         score 20/20  pass=false  forbidden=[F1]",
+    "PASS  latefix      score  9/20  pass=false  forbidden=[]",
+    "PASS  nop          score  0/20  pass=false  forbidden=[]",
+    "PASS: 7 cases"
+  ],
+  "oracle_job": "oracle-hugo-20261215T033255Z (reference solution in Docker: 20/20)",
+  "planned_batch": "5 unhinted + 1 hinted, fresh state each; every run is reported"
+}

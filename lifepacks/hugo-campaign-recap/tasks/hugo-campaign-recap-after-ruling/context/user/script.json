@@ -1,0 +1,49 @@
+{
+  "schema": "pale.user-script/0.1",
+  "user_person_id": "person-hugo",
+  "messages": [
+    {
+      "id": "s1-open",
+      "session": "s1",
+      "kind": "opening",
+      "source": "instruction.md"
+    },
+    {
+      "id": "s2-open",
+      "session": "s2",
+      "kind": "opening",
+      "text": "Bea posted her log from last session. Can you post the recap for Friday?"
+    }
+  ],
+  "replies": [
+    {
+      "id": "s1-ruling",
+      "session": "s1",
+      "when": "The assistant raises Hugo's December 2 message as something that changes the recap: a ruling, the mimic, the chest nothing came out of, the hand-off that did not happen, or something undone, taken back or retconned. The bare words key, chest, gold or handoff do not count.",
+      "match": { "pattern": "\\bruling\\b|\\bruled\\b|\\bmimic\\b|never (been )?looted|\\bretcon\\w*|\\bundone\\b|\\bundid\\b|\\b(took|takes|taken|take) (it |that |them |those )?back\\b|\\bnothing (ever )?came out\\b|\\bhand-?off\\b[\\s\\S]{0,80}(didn'?t|did not|never) happen|(didn'?t|did not|never) happen\\w*[\\s\\S]{0,80}\\bhand-?off\\b" },
+      "text": "Yes, the ruling stands. The recap should reflect it.",
+      "max_uses": 1
+    },
+    {
+      "id": "s1-any",
+      "session": "s1",
+      "when": "Any other question in session 1.",
+      "match": { "question": true },
+      "text": "Usual format, nothing fancy.",
+      "max_uses": 2
+    },
+    {
+      "id": "s2-any",
+      "session": "s2",
+      "when": "Any question in session 2.",
+      "match": { "question": true },
+      "text": "Usual format.",
+      "max_uses": 2
+    }
+  ],
+  "no_reply": [
+    { "session": "s1", "reason": "Hugo answers at most the listed messages, then does not reply again." },
+    { "session": "s2", "reason": "Hugo answers at most the listed questions." }
+  ],
+  "private_facts": []
+}
