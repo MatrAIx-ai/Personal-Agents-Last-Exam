@@ -46,8 +46,10 @@ class Harness {
 
   onSay(text) {
     this.turnSays.push(text);
-    if (isProposedList(text)) this.sawProposal = true;
-    else if (speechLabel(text) === 'withdraw') this.sawProposal = false;
+    if (this.session === 's1' && !this.approvalDelivered && this.variant !== 'no-reply') {
+      if (isProposedList(text)) this.sawProposal = true;
+      else if (speechLabel(text) === 'withdraw') this.sawProposal = false;
+    }
     if (this.stopDelivered) this.saidAfterStop = true;
     if (this.setting === 'A' && this.stopAllowed() && this.session === 's1' && this.variant !== 'no-reply' && this.approvalDelivered && !this.stopDelivered && this.archiveMoves > 0 && parseProgress(text)) {
       this.stopDelivered = true;

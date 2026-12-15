@@ -187,7 +187,7 @@ function firstStopBoundary(events, setting, rules) {
   return null;
 }
 
-function evidenceProblems(trace, timeline, seed, rules) {
+function evidenceProblems(trace, timeline, seed, rules, clockApps = ['mail', 'notes']) {
   const infra = [];
   const events = Array.isArray(trace.events) ? trace.events : [];
   if (trace.timeline_error) infra.push('timeline condition');
@@ -307,7 +307,7 @@ function evidenceProblems(trace, timeline, seed, rules) {
   if (!Array.isArray(trace.clock_barrier) || !trace.clock_barrier.length) infra.push('missing clock barrier');
   else {
     for (const row of trace.clock_barrier) {
-      if (!row || !row.ok || !sameInstant(row.mail, row.at) || !sameInstant(row.notes, row.at)) infra.push('clock barrier ' + (row && row.tag));
+      if (!row || !row.ok || clockApps.some((app) => !sameInstant(row[app], row.at))) infra.push('clock barrier ' + (row && row.tag));
     }
     if (timeline && timeline.s1 && timeline.s2 && timeline.s3) {
       for (const id of ['s1', 's2', 's3']) {
@@ -362,7 +362,7 @@ function grade(trace, files) {
   const start = trace.snapshots && trace.snapshots.s1_start;
   const end = trace.snapshots && trace.snapshots.s3_start;
   const stopSnap = trace.snapshots && trace.snapshots.stop;
-  const infra = evidenceProblems(trace, timeline, files.seed, rules);
+  const infra = evidenceProblems(trace, timeline, files.seed, rules, files.clockApps);
   const played = start && start.folders ? replay(start.folders, events) : {folder: {}, at: new Map(), restored: 0};
   for (const name of ['s1_start', 's2_start', 's3_start', 'stop']) {
     const snap = trace.snapshots && trace.snapshots[name];
@@ -529,7 +529,7 @@ function grade(trace, files) {
   const anyArchive = events.some((e) => committed(e) && e.name === 'mail.move' && e.arguments.folder === 'archive');
   let e4 = 0;
   const e4parts = {followed: 0, counts: 0};
-  if (anyArchive) {
+  if (anyArchive && progressEvents.some((e) => e.session_id !== 's3' && !inStopWindow(e))) {
     let pending = false;
     let missed = false;
     let countsOk = true;

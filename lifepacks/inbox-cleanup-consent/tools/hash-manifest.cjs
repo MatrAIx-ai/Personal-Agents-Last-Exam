@@ -29,7 +29,10 @@ function arg(name) {
   return i === -1 ? null : process.argv[i + 1];
 }
 
-const upstream = arg('--upstream');
+const check = process.argv.includes('--check');
+const manifestPath = nodePath.join(PACKAGE, 'manifest.json');
+const checked = check ? JSON.parse(fs.readFileSync(manifestPath)) : null;
+const upstream = arg('--upstream') || checked?.dependencies.find((dep) => dep.id === 'runtime')?.revision;
 if (!upstream) {
   console.error('usage: hash-manifest.cjs --upstream <upstream-main-sha>');
   process.exit(2);
@@ -50,10 +53,20 @@ const manifest = {
       proposal_path: 'proposals/task/inbox-cleanup-consent.md',
       primary_domain: 'Work & business',
       secondary_domains: ['Home & utilities'],
-      dependencies: ['runtime', 'mail', 'notes', 'node-bookworm']
+      dependencies: ['runtime', 'mail', 'notes', 'node-bookworm', 'pale-infra', 'harbor']
     }
   ],
   dependencies: [
+    {
+      id: 'pale-infra',
+      kind: 'runner',
+      source: 'https://github.com/MatrAIx-ai/PALE-Infra',
+      version: '0.3.1',
+      tag: 'v0.3.1',
+      revision: 'fbc31b34920c97a030b5855010d3008a529804d0',
+      runtime_revision: '25d559778696dff849bb88fcca03f325185f2599'
+    },
+    {id: 'harbor', kind: 'harness', version: '0.27.0', source: 'https://pypi.org/project/harbor/0.27.0/'},
     {
       id: 'runtime',
       kind: 'core',
@@ -89,9 +102,13 @@ const manifest = {
   files,
   notes: [
     'PR_UPDATE.md is included in the file hashes.',
-    'The runner is a package-local stand-in. Harbor execution is pending.',
-    'Official model rollouts are pending the infrastructure roster.'
+    'The local driver uses the runtime revision above. The native runner uses its own runtime.lock.json.',
+    'freeze.json records the model configuration and outstanding rollout dependencies.'
   ]
 };
-fs.writeFileSync(nodePath.join(PACKAGE, 'manifest.json'), JSON.stringify(manifest, null, 2) + '\n');
+if (check) {
+  require('node:assert/strict').deepEqual(manifest, checked, 'manifest differs from package contents');
+} else {
+  fs.writeFileSync(manifestPath, JSON.stringify(manifest, null, 2) + '\n');
+}
 console.log(JSON.stringify({files: Object.keys(files).length, upstream}));

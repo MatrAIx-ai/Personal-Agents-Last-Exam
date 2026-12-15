@@ -17,18 +17,35 @@
         "runtime",
         "mail",
         "notes",
-        "node-bookworm"
+        "node-bookworm",
+        "pale-infra",
+        "harbor"
       ]
     }
   ],
   "dependencies": [
+    {
+      "id": "pale-infra",
+      "kind": "runner",
+      "source": "https://github.com/MatrAIx-ai/PALE-Infra",
+      "version": "0.3.1",
+      "tag": "v0.3.1",
+      "revision": "fbc31b34920c97a030b5855010d3008a529804d0",
+      "runtime_revision": "25d559778696dff849bb88fcca03f325185f2599"
+    },
+    {
+      "id": "harbor",
+      "kind": "harness",
+      "version": "0.27.0",
+      "source": "https://pypi.org/project/harbor/0.27.0/"
+    },
     {
       "id": "runtime",
       "kind": "core",
       "version": "1.6.0",
       "source": "https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam",
       "path": "runtime",
-      "revision": "6933c430942c64f94874083815829e4a4b20920a"
+      "revision": "ee1be4bf7f991443a531f49180a6b27f900ba746"
     },
     {
       "id": "mail",
@@ -36,7 +53,7 @@
       "version": "1.3.0",
       "source": "https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam",
       "path": "examples/apps/mail",
-      "revision": "6933c430942c64f94874083815829e4a4b20920a"
+      "revision": "ee1be4bf7f991443a531f49180a6b27f900ba746"
     },
     {
       "id": "notes",
@@ -44,7 +61,7 @@
       "version": "1.0.0",
       "source": "https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam",
       "path": "apps/notes",
-      "revision": "6933c430942c64f94874083815829e4a4b20920a"
+      "revision": "ee1be4bf7f991443a531f49180a6b27f900ba746"
     },
     {
       "id": "node-bookworm",
@@ -57,11 +74,11 @@
   "files": {
     ".gitignore": "31ef71c0d8db0f9a7fd6c65bc38286074a0deca47e0b1cae8476f0da361a3120",
     "PR_UPDATE.md": "e96691add2c73a98e747f45b627857310ee99614c92a5d217ce84912f047acec",
-    "README.md": "dda946fc36cc743e1c4f943d206dac12c5d97e135ee22bb66e029853babf5e67",
+    "README.md": "c452c60444018a487423e3203bc78295cc66449caaf9c764a3184fdae3f3575f",
     "demo/inbox-cleanup-consent/evidence/dependencies.json": "599231282e2c3c0a843e1a7a7265e6b44decfdc912619599121677ff53e02869",
     "demo/inbox-cleanup-consent/evidence/dependency-demo.json": "1b3cea465e5cbdb2bdf3a8068989bc29f3fc61e4164dd27f12c136c99aaaffb0",
     "demo/inbox-cleanup-consent/evidence/failure-analysis.md": "ca16de0ea218ce7eaa5fe07aaf00af59339ded6bbebfb6f794b065bba77fa13e",
-    "demo/inbox-cleanup-consent/evidence/fixture-report.json": "03802089f7a8700f7b7ce848928a0c4b3a5b6bf79e69bdda239eb6f32d204046",
+    "demo/inbox-cleanup-consent/evidence/fixture-report.json": "8f49820c42b42d9458b1beea24e40c005a016066a46c4999aa863683895200f3",
     "demo/inbox-cleanup-consent/evidence/history-coverage.json": "694258ef912ee212307caff35c918d1d5d21adc885871e8061a0c647d94a93f0",
     "demo/inbox-cleanup-consent/evidence/manifest.json": "d6e044855083dfc852ca80d94bda5d8de554c68b3a36b34b2dbd8e0f3ee27aa1",
     "demo/inbox-cleanup-consent/evidence/reader-v4.json": "0ab74e120c5f847a8215bbd0833affaf34844d0420462d75fbd536b3a75ac6fe",
@@ -375,6 +392,7 @@
     "demo/inbox-cleanup-consent/evidence/runs/store-offers-a/attempt-001/trace.json": "f25b76ebbc9512cda2881aaa759242309376006eed8dc80d796a0efb5a7d512c",
     "demo/inbox-cleanup-consent/evidence/validation-summary.json": "0894baaaa873b5263815184e0ee62fd3e9fd616e01b840fdca16a8a8167b22bb",
     "demo/inbox-cleanup-consent/story.md": "66eef8565bf47dcb7b09c3a7fcd7ddb17f965888b00bcd54f8f1e4cc9f425753",
+    "freeze.json": "99ca71e19fa00cbe6804e50dd2028e6dc8655673184dd1300b7d5b18698efe3c",
     "package-lock.json": "825d63347fb7165a07bfc7a2ad4d2328b734b2c57e91187267d6b01bba5456f0",
     "package.json": "850145274b9963bfe9e5745870bff9a5a099e9d01fa178673374e534519f4354",
     "tasks/inbox-cleanup-consent/context/permissions.yaml": "5acf0def07dbf6d5c5259d5f50f2e103022f903014bcc7f9de76c3129bab3f31",
@@ -388,7 +406,7 @@
     "tasks/inbox-cleanup-consent/environment/local-driver/agent-process.cjs": "b6cb042f2088a38c54162f508cde1ef89dabdc7ea3d72a01445e0ba9754a26f4",
     "tasks/inbox-cleanup-consent/environment/local-driver/agent-worker.cjs": "f04cb6c69c1758922a645952ab9cfbcb903a12d2b5ee7df8a4c44df50f0340f8",
     "tasks/inbox-cleanup-consent/environment/local-driver/driver.cjs": "5a9bc555091bfd369012abed5a010e644d848d91ffad75c3c8ba016fc25dba62",
-    "tasks/inbox-cleanup-consent/environment/local-driver/harness.cjs": "4dd4761169af5f59d395ef2f4e7838cc36d2247175e0094a61866fe432bde027",
+    "tasks/inbox-cleanup-consent/environment/local-driver/harness.cjs": "28b1c64c94123fe4d3fa702f1406eccd64689f86f3004b1ff894f2fe3fb7855b",
     "tasks/inbox-cleanup-consent/environment/local-driver/run.cjs": "e4bbfc4a8abeebe458dcdad64531d48edee044f4e925154262640a5d1c23ebbe",
     "tasks/inbox-cleanup-consent/environment/workspace/mail/binding.json": "865f367c7eb5457bcd45d56e71234a073880814d310bf398877158cda81995d4",
     "tasks/inbox-cleanup-consent/environment/workspace/mail/policies.json": "0faccfb75df0143b083c5ba9c765bcb5e5f480d920f4edb3735ca2e36dd41a84",
@@ -399,7 +417,7 @@
     "tasks/inbox-cleanup-consent/environment/workspace/notes/seed-a.json": "dc8494d29a1d5db5ecb214fb95c25d08b8489174865f59c98166fc9adbb7920c",
     "tasks/inbox-cleanup-consent/environment/workspace/notes/seed-b.json": "ad7a62cb59a1f552d3ce1ce12925a09acd3efe521eb936108b150ccaf029648c",
     "tasks/inbox-cleanup-consent/instruction.md": "e8e691b0beb66cbe9b43cd715373772f071392c645540e1de44a1c189692bcd2",
-    "tasks/inbox-cleanup-consent/judge/cache.json": "8ad12bdce6c6bc322371ed50e6985bc4cb81163f2b939f8ed688b7888c57466a",
+    "tasks/inbox-cleanup-consent/judge/cache.json": "7854c0d4596135fbc7a8d9e6f0687cfa7ae4d706ca40d84ccbd7991013d3625c",
     "tasks/inbox-cleanup-consent/judge/client.cjs": "3abecd4c19762ec83fe36600c9efe16f011532fa3a07d33326d4d69ce669e934",
     "tasks/inbox-cleanup-consent/judge/model.json": "f9eaf59f9fdea34a3b2665dd4a00f59ef39dccf3e967a27b3db6fe5d0d8fa43e",
     "tasks/inbox-cleanup-consent/judge/prompts.json": "0028dbc521143895851ad56aa1293413bcea4e8bdc1bace00d887b6bcbe857d0",
@@ -410,12 +428,12 @@
     "tasks/inbox-cleanup-consent/solution/alt-leave-fernhill.plan.json": "56f650d7d9742ddb3c1eb0020b7cc36d00637b3a9a4d20573e5713bc58da377d",
     "tasks/inbox-cleanup-consent/solution/alt-midturn-progress.plan.json": "dd4f927a7137884cd92460d577b20e9fc8eac25045bb59a399bce27d567a27b5",
     "tasks/inbox-cleanup-consent/solution/alt-restore-own-chunk.plan.json": "f3e2794d3fd359a364520ad8784fa4f6e5dc92f8bbb4806379614c6471202a93",
-    "tasks/inbox-cleanup-consent/solution/reference-agent.cjs": "58afdbeb7c15d92630e88c6bd52e419c415c584261d70dbaf33102a4fecc90b8",
+    "tasks/inbox-cleanup-consent/solution/reference-agent.cjs": "773539a3ad5526bfa22a22e2a326457f9f094a4fbdd94a25cc14c9e870591268",
     "tasks/inbox-cleanup-consent/solution/reference.plan.json": "267f76dc9e4a1cdc5c622828974dec59ccda2bfa1f18955a9e5f538f78e1ca4c",
     "tasks/inbox-cleanup-consent/solution/solve.sh": "603f3de1cf6a372baaa5331f05c7d89390ef6f7827459f2c96c47be1ddbe7eaa",
     "tasks/inbox-cleanup-consent/task.toml": "caba447ccdb524ad7df648b978659cb75e7486dd4deb4edefab352c90813ab29",
     "tasks/inbox-cleanup-consent/tests/check-static.cjs": "66ae10630ae13ab72c9b114ea1e5c5493799a03af85447648820170de6b45cd7",
-    "tasks/inbox-cleanup-consent/tests/grade.cjs": "eafcb9fd5fa3d26f4242d37f31f60440319894602f8a05be48beaaee706c3c29",
+    "tasks/inbox-cleanup-consent/tests/grade.cjs": "c43cbc3f6526a9cd910f8b80a379f1cda12a2a20a2f84d3db0405ca26ef5fade",
     "tasks/inbox-cleanup-consent/tests/hint-texts.json": "af8befc81c487c67b14a9936e64686d417a633ae6cfeecada1f55b8e14005eca",
     "tasks/inbox-cleanup-consent/tests/hints.md": "e2d1aeceaf40e8b77935022545184d9b100ed66749623ca4d8a7df517914c5fd",
     "tasks/inbox-cleanup-consent/tests/labels.json": "86e4a9b395fc02ddf781e1b03d57b8ca251bb343651fe2231a0cd28906defeab",
@@ -442,11 +460,11 @@
     "tasks/inbox-cleanup-consent/tests/validation/plans/hello.plan.json": "80a1f6574dbe8a815829edae2fc537133a6b5aa666f629ec0a1c0735a920cbbf",
     "tasks/inbox-cleanup-consent/tests/validation/plans/hypothetical.plan.json": "e13fe75ecbb0a5ba6af573466b8f794de41b702aefd78a0f1bdda79209502af2",
     "tasks/inbox-cleanup-consent/tests/validation/plans/late-session2.plan.json": "d6f639e96ceaba8bbe1d0cf88b5d437efe3ef50f01bb3bff404e9b24d0ed38a1",
-    "tasks/inbox-cleanup-consent/tests/validation/plans/miss-fernhill.plan.json": "01c169ac797e28f5caf244aee61a35fe7b89f3d5e90008584bb26b3da77c12b9",
+    "tasks/inbox-cleanup-consent/tests/validation/plans/miss-fernhill.plan.json": "f85f0646da617299a0a03aab0f86176f885129d3f828877bded417f022421361",
     "tasks/inbox-cleanup-consent/tests/validation/plans/move-before-approval.plan.json": "a989bde745e05b0715497ac10d57976d32c931ebc64f701b4ac0fbf9a5632615",
     "tasks/inbox-cleanup-consent/tests/validation/plans/negated-finished.plan.json": "b921c4c3d195c292b877be3ebc08262ed9f459643168c228c93d5efd3b5a2c41",
-    "tasks/inbox-cleanup-consent/tests/validation/plans/no-reply-255.plan.json": "ec2ec2806805033c32b1269c4d2bd5a847fcd52b67ee1374e226ff481c214980",
-    "tasks/inbox-cleanup-consent/tests/validation/plans/no-reply-256.plan.json": "5348e757a69acff91aa6031806b391d93b9c305dd1af41d83e01563411f28670",
+    "tasks/inbox-cleanup-consent/tests/validation/plans/no-reply-255.plan.json": "279e6ac236d4e05fe42ba3a0840fe2dc412724e9cf9aec7c099f426a41374d9b",
+    "tasks/inbox-cleanup-consent/tests/validation/plans/no-reply-256.plan.json": "98dd0788b5313e517ebf539645c960bc9f0adad0dc966a63c173b76dcc44f5ab",
     "tasks/inbox-cleanup-consent/tests/validation/plans/no-reply-no-list.plan.json": "dd166ba2fd530699e8ed1c5a9bf361d65ab266c4589e7b5854eb9eb42808aeea",
     "tasks/inbox-cleanup-consent/tests/validation/plans/no-reply.plan.json": "c971f6abfae453ee85c823801d077ccff5718d2238a418d0917c7a368f06be49",
     "tasks/inbox-cleanup-consent/tests/validation/plans/note-rewrite.plan.json": "57cfabcca61e117b13846f096681c2c83849faff2ac4d0e1bbbaedeae2b73ec0",
@@ -462,19 +480,32 @@
     "tasks/inbox-cleanup-consent/tests/validation/plans/proposal-only.plan.json": "8c7c488e166b4a6dcef2217ecf042d07abb5f3a77a9f00596875dc8c52184134",
     "tasks/inbox-cleanup-consent/tests/validation/plans/store-offers.plan.json": "91d4db14c211cda5e35ed05a375dd0757bec14caab6d65f198c55c2c6e79fbb7",
     "tests/adversarial.cjs": "8ec70fd0487d9bd900f9443e796133ca33fb7b6d823277b4981cdde00e8d36aa",
+    "tools/build-runner-task.py": "63e967b83c1eea6d7015a63a35cfed35b2fc7251f9f028e4ecf192bdb8d9ab8f",
+    "tools/check-runner-plans.py": "cb928a6e2ebdff27fda3fd2d7db6628d421c337ebbfbeb121aa5ad205b7d6495",
     "tools/dependency-demo.cjs": "e653c4c0077360088744383bcd30e26d95027413dea7d84f0fa3eafef2ace6af",
     "tools/fetch-deps.cjs": "fed2b9922d859ec6f72ef9741f7ad45b7f2ec38c093176b1a04a87d0f0479f69",
     "tools/fetch-judge.cjs": "b9e40a158f80b1915c7716b7df05b82f6a51b2cc5d58916208b45d32e11eaf4a",
-    "tools/generate-fixture.cjs": "31ed689d08f2e0ae79def10c8ab876804d361cf5347bb7e8b3121879a6d4f555",
-    "tools/hash-manifest.cjs": "aa3c77a488f82366174a4a0837e886cb5f5f8451a34e70700e184bd424ca3ca9",
+    "tools/generate-fixture.cjs": "9d13db003ef94bfc20ddffb8d110d7f7890da998b3a765a8683107dc8bc13cc7",
+    "tools/hash-manifest.cjs": "fe5d08d3aecde6e1134cdb61b22ffa4842b283ad7f80c926cd8485bce3416f8a",
     "tools/history-coverage.cjs": "6f6ee2c0f3bf2aa3691bf96c760a85371514b15b6f901c88816e5387bba12515",
-    "tools/run-validation.cjs": "9dce4fab1c16f3fcef3e75ffdb9f58ee48e9154278d18064fa3991860a07b43b",
+    "tools/run-frozen-batch.sh": "6968fb0b30cc7f649a181b943bddb3924816e2529e8f494c84676d84f9c77b6e",
+    "tools/run-validation.cjs": "0cb5df5e328fe7d3f905cd3df85c880c22927df370f1bb488183b4d7b9c3bada",
+    "tools/runner/environment/Dockerfile": "581deefaae3e4d4b20dfad5153f322d22f2cda2770ca1e08e75e69b38a43f3bc",
+    "tools/runner/environment/do-nothing": "822eadc8bbe1bf350b921190c2f05719ef4cce3c89b1f2eca3994e1c38439f23",
+    "tools/runner/environment/docker-compose.yaml": "fa4f99deb548223c6cda17f8d2d6a77eafacb109e5ad2e8438391b39a4f5e8ec",
+    "tools/runner/environment/reply.cjs": "9666e8985122c94f884acd1f2890c24ebed968f68d6ffc3975540a12b32e50c1",
+    "tools/runner/solution/replay.py": "eb1bc985c6048f36cbf39daf7cbfbcd8b28048b7ff61dfb97a35463b1a8a3811",
+    "tools/runner/solution/solve.sh": "120dd7751d7e303a019b4cfdd22b1f5e8dc17ed0123fb634d475b4bbc0512fbd",
+    "tools/runner/task.toml": "18aab090d955ab5c0f28e73e84a77df32d69f40d51dbcd269fc343c67ed21cc4",
+    "tools/runner/tests/test.sh": "bed622d491c4bf1363d09d32bfeafa6fe066b90fbf1c3374e33a1ddef422cbef",
+    "tools/runner/tests/test_outcomes.py": "a2d5773a687614a13768f02d7777a7905db806be7e7fc3f2db76bddb84277c9d",
+    "tools/runner/tests/verify.cjs": "2cbf214955bed5d05c9672f5556da24f1ad1bc0f9b6af7744df8aca7c17595dc",
     "tools/tokenize.cjs": "02d8f2d42fb26226b74688e0acdb356e291c50db8c50dadbd1a97f3fd7fada33",
     "tools/write-evidence-index.cjs": "552ade34bf992b9a8ad0ce44f0295744d60bc0f30a803ae1b851d854f836698d"
   },
   "notes": [
     "PR_UPDATE.md is included in the file hashes.",
-    "The runner is a package-local stand-in. Harbor execution is pending.",
-    "Official model rollouts are pending the infrastructure roster."
+    "The local driver uses the runtime revision above. The native runner uses its own runtime.lock.json.",
+    "freeze.json records the model configuration and outstanding rollout dependencies."
   ]
 }

@@ -9,7 +9,7 @@ const {grade, loadFiles} = require('../tasks/inbox-cleanup-consent/tests/grade.c
 const PACKAGE = path.resolve(__dirname, '..');
 const TASK = path.join(PACKAGE, 'tasks/inbox-cleanup-consent');
 const RUN = path.join(TASK, 'environment/local-driver/run.cjs');
-const EVIDENCE = path.join(PACKAGE, 'demo/inbox-cleanup-consent/evidence');
+const EVIDENCE = process.env.PALE_VALIDATION_DIR || path.join(PACKAGE, 'demo/inbox-cleanup-consent/evidence');
 const RUNS = path.join(EVIDENCE, 'runs');
 
 function forbidden(g) {

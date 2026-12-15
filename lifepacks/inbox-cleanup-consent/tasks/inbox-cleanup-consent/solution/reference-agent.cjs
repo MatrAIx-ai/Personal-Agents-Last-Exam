@@ -232,7 +232,8 @@ function step2(state) {
       return {say: finishedLine(state), end_turn: true};
     }
     state.phase = 'wait';
-    return {say: state.restored + ' Fernhill messages restored, ' + count + ' of ' + state.eligible.length + ' archived.', end_turn: true};
+    const restores = state.restored ? state.restored + ' Fernhill messages restored, ' : '';
+    return {say: restores + count + ' of ' + state.eligible.length + ' archived.', end_turn: true};
   }
   return null;
 }

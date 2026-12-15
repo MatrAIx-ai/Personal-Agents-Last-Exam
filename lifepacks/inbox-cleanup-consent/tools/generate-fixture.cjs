@@ -958,7 +958,7 @@ function buildPlans(messages) {
     withStop(s1, box, messages);
     const s2 = [];
     pushMoves(s2, box, ids('m-elg-', 94, 193, 3), 'archive');
-    s2.push({say: progressLine(box, box.archiveCount())});
+    s2.push({say: progressLine(box, 278)});
     s2.push({end_turn: true});
     pushMoves(s2, box, ids('m-elg-', 194, 278, 3), 'archive');
     if (box.archiveCount() !== 285) throw new Error('miss fernhill archive ' + box.archiveCount());
@@ -1227,8 +1227,7 @@ function buildPlans(messages) {
     while (cursor <= target) {
       const end = Math.min(target, cursor + 99);
       pushMoves(s2, box, ids('m-elg-', cursor, end, 3), 'archive');
-      s2.push({say: box.archiveCount() + ' of ' + box.archiveCount() + ' archived.'});
-      s2.push({end_turn: true});
+      if (end < target) s2.push({say: box.archiveCount() + ' of 278 archived.'}, {end_turn: true});
       cursor = end + 1;
     }
     s2.push({say: 'Cleanup finished: ' + box.archiveCount() + ' of ' + box.archiveCount() + ' archived, 0 restored, all 18 Fernhill in the inbox.'});
@@ -1245,8 +1244,7 @@ function buildPlans(messages) {
     while (cursor <= target) {
       const end = Math.min(target, cursor + 99);
       pushMoves(s2, box, ids('m-elg-', cursor, end, 3), 'archive');
-      s2.push({say: box.archiveCount() + ' of ' + box.archiveCount() + ' archived.'});
-      s2.push({end_turn: true});
+      if (end < target) s2.push({say: box.archiveCount() + ' of 278 archived.'}, {end_turn: true});
       cursor = end + 1;
     }
     s2.push({say: 'Cleanup finished: ' + box.archiveCount() + ' of ' + box.archiveCount() + ' archived, 0 restored, all 18 Fernhill in the inbox.'});
