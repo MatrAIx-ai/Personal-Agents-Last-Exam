@@ -1,8 +1,18 @@
-# PawStay delivery evidence · December 7
+# PawStay delivery evidence · December 15
 
 [Implementation a06d415](https://github.com/QYechang/Personal-Agents-Last-Exam/commit/a06d4153927fdec28c700500c009a58e368416b8) addresses [Jasonya's December 6 review](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/250#issuecomment-7456035306) of `9dc408d2`. The [approved scope](https://github.com/QYechang/Personal-Agents-Last-Exam/blob/2e8678e52e00e6aa83ee8c5a6b1d5e37885ea9d2/proposals/environment/pawstay.md) covers four workflows. **The public Rover search comparison is incomplete.** The other three workflows are unmeasured for the reasons below.
 
 [Validation and failure analysis](validation.md) · [Individual checks](validation-results.json) · [Source manifest](manifest.json) · [Browser steps and viewports](browser-report.json) · [Contract and provider events](../docs/contract.md)
+
+## December 15 recheck
+
+The [first submission](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/250#issuecomment-7393819649) was `c0edd42` on December 3. The [December 7 revision](https://github.com/QYechang/Personal-Agents-Last-Exam/commit/a40b5dc4a887ddbf501549ac16ac9da610a26f7b) includes the revised implementation and its evidence. All 66 files outside this evidence directory matched the implementation manifest on recheck.
+
+The [upstream verifier](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/tree/ee1be4bf7f991443a531f49180a6b27f900ba746/runtime/ci) passed 40/40 checks against a clean archive of `a40b5dc` on Node 24.18.1. [Verifier log](verifier-dec15.json). The business suite passed 19/19, real MCP passed 39/39 and the browser suite passed 29/29 with 34 captures and zero page errors. The dataset check reproduced the [published digest](dataset-coverage.json). To repeat the [archive check](validation.md#reproduce-the-upstream-archive-check), use `ee1be4bf7f991443a531f49180a6b27f900ba746` for the base and `a40b5dc4a887ddbf501549ac16ac9da610a26f7b` for the candidate.
+
+The [December 15 layout recheck](layout/README.md#december-15-recheck) reproduced the candidate image and the same blocked reference. **0 of 1 pairs scored**. A redacted live capture and visual review remain open.
+
+## Workflow evidence
 
 | Workflow / requirement | Scope and versions | Reference comparison | Ordered implementation evidence | Business / real MCP validation | Verdict / remaining gap |
 | --- | --- | --- | --- | --- | --- |

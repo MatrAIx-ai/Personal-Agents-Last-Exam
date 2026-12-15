@@ -15,6 +15,10 @@ App 1.0.0 at [a06d415](https://github.com/QYechang/Personal-Agents-Last-Exam/com
 
 The same-width visual comparison and score remain pending. The [earlier support-page captures](../references/sources.json) only document access failures.
 
+## December 15 recheck
+
+Using the [tool at ee1be4b](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/tree/ee1be4bf7f991443a531f49180a6b27f900ba746/skills/env/skills/gui-layout-compare), Chrome 158.0.8127.109 and Python Playwright 1.56.0, I repeated the search at 1440 × 1000 on App commit `a40b5dc4a887ddbf501549ac16ac9da610a26f7b`, Host 1.6.0, run `layout-v2-dec15`. The candidate image matched byte for byte (SHA-256 `fc08dcdb83040e0ec1e84c70a2eb40e9d06e9d64181aad22fc84c53fcdfebfab`). The measured facts matched apart from the local URL and screenshot path. The live public URL again returned a bot check. Its facts matched [reference.json](reference.json) byte for byte. The [comparison](layout-compare.txt) remains incomplete.
+
 ## Reproduce
 
 Start `node apps/pawstay/scripts/start.cjs layout-v2-dec07` from the repository root with a fresh run. Use the printed access link locally as `ACCESS_URL`, its origin plus slash as `APP_URL` and the absolute path to the pinned tool's scripts as `TOOL`. Run from this directory.
