@@ -29,6 +29,20 @@ RevisionDesk lets an assistant inspect model history, pin an exact reference in 
 - **Events and notifications (required):** Infra may introduce a new revision, advance a branch, deliver a request or update a profile. A branch move from R2 to R3 changes the default preview and adds one in-app notice. A collection pinned to R2 stays on R2. An affiliation change updates displayed context and never grants or withdraws access. Reject unknown commits, repeated payload conflicts and cross-repository references. No outbound messages.
 - **Shared data and dependencies (required):** Repository ID, immutable revision key, parent key where known, alias, synthetic principal ID, request ID and grant history. Store normalized JSON and original text summaries. Use a fictional namespace for all writable models and an independently sourced read-only catalog. Package under apps/revisiondesk/. Pin [public runtime 1.6.0](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/tree/main/runtime), Core API 1.2.0, contribution format 0.4.0 and source digests. Infra alone calls env.load_seed, env.apply_event, env.advance_time, env.snapshot and env.reset. Reset restores the bound seed and clock. The App runs standalone on Node.js 22 with this runtime.
 
+#### Workflow checks
+
+Replay these cases through the GUI and MCP from identical seeds within the test counts below. Compare the resulting records.
+
+| GUI | Agent tools | Check |
+| --- | --- | --- |
+| Catalog | `search_models`, `inspect_revision`, `compare_revisions` | RD1 Compare two commits and verify that neither the head nor the pins change. |
+| Access queue | `list_requests`, `inspect_access`, `decide_request` | RD2 Change the applicant profile after preview. Reject the stale approval and verify the request remains pending with no new grant. |
+| Collection | `pin_revision`, `list_pins`, `remove_pin` | RD3 Pin R2, advance the branch to R3, then remove the R2 pin. Confirm the head stays at R3 and permissions are unchanged. |
+
+`inspect_access` returns an opaque preview token for a decision. `decide_request` checks it against the bound maintainer, repository, request ID and version, applicant ID and profile version, branch head and repository-wide scope. A mismatch requires a fresh preview.
+
+The [Qwen3-0.6B card edit](https://huggingface.co/Qwen/Qwen3-0.6B/commit/75234702817ccb8dd24dcb274e71634fcaf36ca4) dated 2025-04-28 exposes a commit ID and a license-link change. Use it to check the collector’s date and revision fields. Verify reuse terms separately before inclusion.
+
 ## 4. Construction plan and effort
 
 **✍️ Work breakdown (required):**
