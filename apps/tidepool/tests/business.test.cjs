@@ -1620,9 +1620,9 @@ test('the picture screen refuses publicity and press words in every language it 
   } finally { fs.rmSync(dir, {recursive: true, force: true}); }
   // The portraits refused in the audit of 2026-12-15 are not shipped: a press office's (Japan's Cabinet Public Relations
   // Office, the Belgian Presidency of the Council of the EU, a government's or a municipality's), a conference's or
-  // venue's own stream, and a crop whose credited author is in the original frame.
+  // venue's own stream (ACRM, Ignite New Zealand, the Lomax), and a crop whose credited author is in the original frame.
   const credits = require('../gui/public/img/credits.json').pictures, rejected = require('../dev/pictures/rejected.json').titles;
-  for (const id of ['art-f0d4005f', 'art-45655af1', 'art-1541678f', 'art-60530915', 'art-04bb4a12', 'art-8c95b354', 'art-d648c6f7', 'art-e68f711c']) {
+  for (const id of ['art-f0d4005f', 'art-45655af1', 'art-1541678f', 'art-60530915', 'art-04bb4a12', 'art-8c95b354', 'art-d648c6f7', 'art-e68f711c', 'art-cb0b7933']) {
     assert.ok(!credits['r/' + id + '.jpg'] && !fs.existsSync(path.join(root, 'gui/public/img/r', id + '.jpg')), id + ' has no portrait');
     assert.ok(Object.values(rejected).some(r => r.artist_id === id && /^Audit: /.test(r.reason)), id + ' is in rejected.json with its reason');
   }
