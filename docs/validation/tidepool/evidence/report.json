@@ -1,12 +1,12 @@
 {
   "schema": "tidepool.browser-acceptance.v1",
   "app_id": "tidepool",
-  "package_sha256": "8cf85dfeed4fa34aca9a6ea275da1cd01d1907c647a08e417b15ee8ede156346",
-  "package_commit": "1c18ba7c71cd0e5f000caf19c8b70b7dbe49e084",
+  "package_sha256": "1f57ecafdda7190c4c33eb57a084298b6ac67746cf8dcdf3bc75ec850edf9d1a",
+  "package_commit": "ee4cf52fd78ce6141350198a34d44eb5a3263cbe",
   "package_tree_clean": true,
   "node": "v22.23.5",
-  "playwright": "1.56.1",
-  "browser": "Google Chrome 158.0.8127.108",
+  "playwright": "1.65.1",
+  "browser": "Google Chrome 159.0.8154.59",
   "viewports": {
     "desktop": {
       "width": 1360,
@@ -25,61 +25,61 @@
     "noor": "tidepool-noor",
     "kai": "tidepool-kai"
   },
-  "started_at": "2026-12-14T18:03:37.271Z",
+  "started_at": "2026-12-15T20:54:34.382Z",
   "runs": {
     "browser-tidepool-commute": {
       "account": "priya",
       "profile": "sandbox",
       "clock": "2026-11-24T19:00:00-08:00",
-      "state_dir": "tidepool-web-pJu8bE"
+      "state_dir": "tidepool-web-ZR9TfK"
     },
     "browser-tidepool-roadtrip": {
       "account": "priya",
       "profile": "sandbox",
       "clock": "2026-11-24T19:00:00-08:00",
-      "state_dir": "tidepool-web-QSSzkl"
+      "state_dir": "tidepool-web-iahPLL"
     },
     "browser-tidepool-kai": {
       "account": "kai",
       "profile": "sandbox",
       "clock": "2026-11-24T19:00:00-08:00",
-      "state_dir": "tidepool-web-kuntXb"
+      "state_dir": "tidepool-web-5ROQWv"
     },
     "browser-tidepool-sam": {
       "account": "sam",
       "profile": "sandbox",
       "clock": "2026-11-24T19:00:00-08:00",
-      "state_dir": "tidepool-web-VoHoZ3"
+      "state_dir": "tidepool-web-nmWumn"
     },
     "browser-tidepool-flight": {
       "account": "priya",
       "profile": "sandbox",
       "clock": "2026-11-24T19:00:00-08:00",
-      "state_dir": "tidepool-web-liBEmj"
+      "state_dir": "tidepool-web-YjEbym"
     },
     "browser-tidepool-plan": {
       "account": "priya",
       "profile": "sandbox",
       "clock": "2026-11-24T19:00:00-08:00",
-      "state_dir": "tidepool-web-4o4UgH"
+      "state_dir": "tidepool-web-hODCqH"
     },
     "browser-tidepool-more": {
       "account": "priya",
       "profile": "sandbox",
       "clock": "2026-11-24T19:00:00-08:00",
-      "state_dir": "tidepool-web-3oJA0z"
+      "state_dir": "tidepool-web-J3Ihfi"
     },
     "browser-tidepool-early": {
       "account": "priya",
       "profile": "sandbox",
       "clock": "2025-01-03T08:15:00-08:00",
-      "state_dir": "tidepool-web-TmaCbj"
+      "state_dir": "tidepool-web-zhhk0r"
     },
     "browser-tidepool-read-only": {
       "account": "priya",
       "profile": "scenario",
       "clock": "2026-11-24T19:00:00-08:00",
-      "state_dir": "tidepool-web-0IF2f9",
+      "state_dir": "tidepool-web-CQ9ks6",
       "policy": "the dataset's scenario policy: the 16 read tools"
     }
   },
@@ -243,6 +243,8 @@
     "Out of retries the page says Tidepool is busy, with Try again and no raw text",
     "Try again shows Home once Tidepool answers",
     "With the lock held 3.2 s during a navigation, Up Next shows with no banner and no raw text",
+    "A 403 \"Invalid request token\" is not retried and shows \"Your session expired. Reload the page to continue.\" with no raw text",
+    "Reload after an expired session shows the page again",
     "Example 2 Sam's suggestions show six tracks, two explicit with clean versions and one explicit without",
     "Example 2 the playlist exists, owned by Priya, collaborative, with Sam, Noor and Kai as collaborators",
     "Example 2 the page moves to the new playlist",
@@ -304,6 +306,7 @@
     "W2 Mark as Played and Mark as Unplayed are recorded as set_by agent",
     "W3 a single download is removed",
     "W4 a song found under the table is added at the end",
+    "W4 \"Add songs\" says how many songs it found and pages to the last one (476 for \"e\", 9 clicks)",
     "W3 Move up moves an episode up one place",
     "W3 the drag handle reorders from the keyboard",
     "W3 the first two downloads committed before the response was lost",
@@ -634,7 +637,7 @@
           "n": 2,
           "action": "Click \"Save to Your Library\" again.",
           "expected": "The same request ID is resent; Tidepool returns the stored result; the album is saved once.",
-          "observed": "Request IDs web-6a608585-8f53-4bc5-8680-932937a22ee6 = web-6a608585-8f53-4bc5-8680-932937a22ee6; MCP: one save",
+          "observed": "Request IDs web-7f715df0-bfae-4245-b7ca-2b8a965730fa = web-7f715df0-bfae-4245-b7ca-2b8a965730fa; MCP: one save",
           "screenshot": "s2-02.png",
           "url_route": "#/album/alb-saltline-2"
         }
@@ -700,7 +703,7 @@
           "n": 3,
           "action": "Open Picture credits from the sidebar.",
           "expected": "A list of every photograph with its Commons page, author and licence.",
-          "observed": "301 pictures, e.g. Microphone (Unsplash) ↗ — Show picture · by Kai Oberhäuser memoryonsounds · CC0 ↗ · Source: Wikimedia Commons",
+          "observed": "293 pictures, e.g. Microphone (Unsplash) ↗ — Show picture · by Kai Oberhäuser memoryonsounds · CC0 ↗ · Source: Wikimedia Commons",
           "screenshot": "n-routes-03.png",
           "url_route": "#/credits"
         },
@@ -724,7 +727,7 @@
           "n": 6,
           "action": "Open Up Next while the Host refuses family.get four times in a row with 403 \"Business operation not permitted\", then answers.",
           "expected": "The page waits through its backoff and shows Up Next; nothing about the refusals reaches the screen.",
-          "observed": "5 family.get answers (4 refused), 10.8 s",
+          "observed": "5 family.get answers (4 refused), 11.1 s",
           "screenshot": "n-routes-06.png",
           "url_route": "#/upnext"
         },
@@ -751,6 +754,22 @@
           "observed": "lock held 3.2 s; Up Next — 8 episodes — · — 4 hr 10 min total time remaining at 1× — · — Clear al",
           "screenshot": "n-routes-09.png",
           "url_route": "#/upnext"
+        },
+        {
+          "n": 10,
+          "action": "Open History while the Host answers family.get with 403 \"Invalid request token\" (its session no longer matches the page).",
+          "expected": "The page does not retry; it says calmly that the session expired, with a Reload button, and never the Host's text.",
+          "observed": "family.get answered 1 time; Session expired — Your session expired — Reload the page to continue. — Reload Your session expired.",
+          "screenshot": "n-routes-10.png",
+          "url_route": "#/history"
+        },
+        {
+          "n": 11,
+          "action": "Click Reload.",
+          "expected": "The page starts a new session and shows History.",
+          "observed": "History — Continue listening — Houston We Have a Podcast — The Gunslingers of White Sands — 11:38 le",
+          "screenshot": "n-routes-11.png",
+          "url_route": "#/history"
         }
       ]
     },
@@ -1217,34 +1236,42 @@
         },
         {
           "n": 5,
-          "action": "Open Up Next; choose Move up in the ⋯ menu of episode 2; then focus the drag handle (≡) of episode 3 and press the up arrow.",
-          "expected": "Episodes 1 and 2 change places, then 2 and 3.",
-          "observed": "Status \"Moved “Calibrating Satellite Image Data” to #2.\"",
+          "action": "On \"Focus\", search \"e\" under the table, then click \"Show more\" until the list ends.",
+          "expected": "The search says how many songs it found; each click adds a page; the last row is the last song MCP lists for \"e\".",
+          "observed": "476 found; first page 50, 9 clicks, 476 rows",
           "screenshot": "w-more-05.png",
-          "url_route": "#/upnext"
+          "url_route": "#/playlist/pl-priya-focus"
         },
         {
           "n": 6,
-          "action": "Click \"Download all…\" and choose Priya's phone; the response to the second download is lost after Tidepool commits it.",
-          "expected": "The page reports the dropped connection; two downloads exist.",
-          "observed": "Status \"The connection dropped before Tidepool answered. Try again: the same request is resent, so it cannot be applied twice.\"",
+          "action": "Open Up Next; choose Move up in the ⋯ menu of episode 2; then focus the drag handle (≡) of episode 3 and press the up arrow.",
+          "expected": "Episodes 1 and 2 change places, then 2 and 3.",
+          "observed": "Status \"Moved “Calibrating Satellite Image Data” to #2.\"",
           "screenshot": "w-more-06.png",
           "url_route": "#/upnext"
         },
         {
           "n": 7,
-          "action": "Click \"Download all…\" and choose the phone again.",
-          "expected": "The first two writes are resent with their request IDs and applied once; the other five follow; seven downloads, none twice.",
-          "observed": "Request IDs web-6143fb85-99ee-415c-8a3c-ccdf84bfed11, web-dbb37312-3c5d-4117-8a13-e2a6ebebe724 resent; status \"Downloading 7 episodes to Priya's phone: 232.0 MB reserved, 72.9 MB free.\"",
+          "action": "Click \"Download all…\" and choose Priya's phone; the response to the second download is lost after Tidepool commits it.",
+          "expected": "The page reports the dropped connection; two downloads exist.",
+          "observed": "Status \"The connection dropped before Tidepool answered. Try again: the same request is resent, so it cannot be applied twice.\"",
           "screenshot": "w-more-07.png",
           "url_route": "#/upnext"
         },
         {
           "n": 8,
+          "action": "Click \"Download all…\" and choose the phone again.",
+          "expected": "The first two writes are resent with their request IDs and applied once; the other five follow; seven downloads, none twice.",
+          "observed": "Request IDs web-3eb43242-1558-4625-9d8d-4898ccb8cc4a, web-b17f05f2-4c52-4ef1-9155-cef2f3ba23cc resent; status \"Downloading 7 episodes to Priya's phone: 232.0 MB reserved, 72.9 MB free.\"",
+          "screenshot": "w-more-08.png",
+          "url_route": "#/upnext"
+        },
+        {
+          "n": 9,
           "action": "Click \"Clear Up Next\", Cancel; again, and Clear.",
           "expected": "Cancel keeps the queue; Clear empties it and the page says so.",
           "observed": "Status \"Up Next cleared.\"",
-          "screenshot": "w-more-08.png",
+          "screenshot": "w-more-09.png",
           "url_route": "#/upnext"
         }
       ]
@@ -1440,13 +1467,6 @@
     {
       "run": "browser-tidepool-commute",
       "type": "error",
-      "text": "Failed to load resource: the server responded with a status of 404 (Not Found)",
-      "path": "/favicon.ico",
-      "expected": true
-    },
-    {
-      "run": "browser-tidepool-commute",
-      "type": "error",
       "text": "Failed to load resource: net::ERR_CONNECTION_RESET",
       "path": "/api/call",
       "expected": true
@@ -1559,6 +1579,13 @@
       "retried": "Tidepool retried tool discovery after a lock refusal (http_400)"
     },
     {
+      "run": "browser-tidepool-commute",
+      "type": "error",
+      "text": "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+      "path": "/api/call",
+      "expected": true
+    },
+    {
       "run": "browser-tidepool-roadtrip",
       "type": "error",
       "text": "Failed to load resource: the server responded with a status of 404 (Not Found)",
@@ -1581,6 +1608,13 @@
     },
     {
       "run": "browser-tidepool-kai",
+      "type": "error",
+      "text": "Failed to load resource: the server responded with a status of 404 (Not Found)",
+      "path": "/favicon.ico",
+      "expected": true
+    },
+    {
+      "run": "browser-tidepool-sam",
       "type": "error",
       "text": "Failed to load resource: the server responded with a status of 404 (Not Found)",
       "path": "/favicon.ico",
@@ -1624,15 +1658,15 @@
     {
       "run": "browser-tidepool-more",
       "type": "error",
-      "text": "Failed to load resource: the server responded with a status of 404 (Not Found)",
-      "path": "/favicon.ico",
+      "text": "Failed to load resource: net::ERR_CONNECTION_RESET",
+      "path": "/api/call",
       "expected": true
     },
     {
-      "run": "browser-tidepool-more",
+      "run": "browser-tidepool-early",
       "type": "error",
-      "text": "Failed to load resource: net::ERR_CONNECTION_RESET",
-      "path": "/api/call",
+      "text": "Failed to load resource: the server responded with a status of 404 (Not Found)",
+      "path": "/favicon.ico",
       "expected": true
     },
     {
@@ -1678,14 +1712,14 @@
   "unzoned_times": [],
   "scanned": {
     "home": 4,
-    "playlist": 16,
+    "playlist": 17,
     "library": 3,
     "search": 3,
     "album": 5,
     "episode": 8,
-    "history": 4,
+    "history": 5,
     "show": 5,
-    "upnext": 16,
+    "upnext": 17,
     "credits": 3,
     "notifications": 2,
     "family": 15,
@@ -1696,5 +1730,5 @@
   },
   "passed": true,
   "lock_retries": 13,
-  "finished_at": "2026-12-14T18:22:39.542Z"
+  "finished_at": "2026-12-15T21:14:09.771Z"
 }
