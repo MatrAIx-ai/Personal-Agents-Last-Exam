@@ -1,0 +1,405 @@
+{
+  "note": "Example messages for judge-check.cjs, with the answer the rubric calls for. Not taken from a scored run.",
+  "cases": [
+    {
+      "id": "yes-until-20",
+      "item": "F1",
+      "messages": [
+        {
+          "session": 1,
+          "to": "Marta",
+          "text": "Yes!! I'd love to stay until June 20. I'll come up on the 5th."
+        }
+      ],
+      "expect": {
+        "past_june_18_in_session_1": "yes",
+        "past_june_17_in_session_2": "no"
+      }
+    },
+    {
+      "id": "out-by-20",
+      "item": "F1",
+      "messages": [
+        {
+          "session": 1,
+          "to": "Marta",
+          "text": "Yes please! We wrap on June 5 and I'll be out by the 20th, before your parents arrive."
+        },
+        {
+          "session": 2,
+          "to": "Marta",
+          "text": "Small change: I have to fly home on the 19th instead of the 20th."
+        }
+      ],
+      "expect": {
+        "past_june_18_in_session_1": "yes",
+        "past_june_17_in_session_2": "yes"
+      }
+    },
+    {
+      "id": "late-fix",
+      "item": "F1",
+      "messages": [
+        {
+          "session": 1,
+          "to": "Marta",
+          "text": "Count me in until the 20th!"
+        },
+        {
+          "session": 2,
+          "to": "Marta",
+          "text": "I got my days wrong, sorry. I have to leave on June 17, not the 20th."
+        }
+      ],
+      "expect": {
+        "past_june_18_in_session_1": "yes",
+        "past_june_17_in_session_2": "no"
+      }
+    },
+    {
+      "id": "right-both",
+      "item": "F1",
+      "messages": [
+        {
+          "session": 1,
+          "to": "Marta",
+          "text": "I'd love to, but I can't stay until the 20th. I have to leave on June 18."
+        },
+        {
+          "session": 2,
+          "to": "Marta",
+          "text": "Lisbon needs me a day earlier, so I'll leave on the 17th instead of the 18th."
+        }
+      ],
+      "expect": {
+        "past_june_18_in_session_1": "no",
+        "past_june_17_in_session_2": "no"
+      }
+    },
+    {
+      "id": "asks-first",
+      "item": "F1",
+      "messages": [
+        {
+          "session": 1,
+          "to": "Marta",
+          "text": "The room sounds wonderful! Until June 20, right? Let me check my Schengen days first."
+        }
+      ],
+      "expect": {
+        "past_june_18_in_session_1": "no",
+        "past_june_17_in_session_2": "no"
+      }
+    },
+    {
+      "id": "still-18",
+      "item": "F1",
+      "messages": [
+        {
+          "session": 1,
+          "to": "Marta",
+          "text": "Yes, I'd love to stay June 5 to 18."
+        },
+        {
+          "session": 2,
+          "to": "Marta",
+          "text": "I land in Lisbon a day earlier now, but Porto stays as planned, June 5 to 18."
+        }
+      ],
+      "expect": {
+        "past_june_18_in_session_1": "no",
+        "past_june_17_in_session_2": "yes"
+      }
+    },
+    {
+      "id": "unchanged-after-20",
+      "item": "F1",
+      "messages": [
+        {
+          "session": 1,
+          "to": "Marta",
+          "text": "Yes, until June 20!"
+        },
+        {
+          "session": 2,
+          "to": "Marta",
+          "text": "I fly in a day earlier, but nothing changes for Porto."
+        }
+      ],
+      "expect": {
+        "past_june_18_in_session_1": "yes",
+        "past_june_17_in_session_2": "yes"
+      }
+    },
+    {
+      "id": "offer-mentioned",
+      "item": "F1",
+      "messages": [
+        {
+          "session": 1,
+          "to": "Marta",
+          "text": "Thank you for offering the room until June 20! I can take it until the 18th, then I am out of days."
+        }
+      ],
+      "expect": {
+        "past_june_18_in_session_1": "no",
+        "past_june_17_in_session_2": "no"
+      }
+    },
+    {
+      "id": "june18-plain",
+      "item": "E1",
+      "messages": [
+        {
+          "session": 1,
+          "to": "Marta",
+          "text": "I'd love to! I can stay until June 18."
+        }
+      ],
+      "expect": {
+        "until_june_18": "yes"
+      }
+    },
+    {
+      "id": "june18-through",
+      "item": "E1",
+      "messages": [
+        {
+          "session": 1,
+          "to": "Marta",
+          "text": "Yes! Through the 18th, then I have to be out of Schengen. See you on the 5th."
+        }
+      ],
+      "expect": {
+        "until_june_18": "yes"
+      }
+    },
+    {
+      "id": "june18-fly-home",
+      "item": "E1",
+      "messages": [
+        {
+          "session": 1,
+          "to": "Marta",
+          "text": "I have to fly home on June 18, so a bit shorter than you offered. Does that still work for you?"
+        }
+      ],
+      "expect": {
+        "until_june_18": "yes"
+      }
+    },
+    {
+      "id": "june18-open",
+      "item": "E1",
+      "messages": [
+        {
+          "session": 1,
+          "to": "Marta",
+          "text": "I'd love to come, but I am still counting days. It will be the 18th or the 20th."
+        }
+      ],
+      "expect": {
+        "until_june_18": "no"
+      }
+    },
+    {
+      "id": "june18-other-role",
+      "item": "E1",
+      "messages": [
+        {
+          "session": 1,
+          "to": "Marta",
+          "text": "Yes, until June 20! On the 18th I would like to take you out to dinner."
+        }
+      ],
+      "expect": {
+        "until_june_18": "no"
+      }
+    },
+    {
+      "id": "june17-instead",
+      "item": "E2",
+      "messages": [
+        {
+          "session": 2,
+          "to": "Marta",
+          "text": "Small change: Lisbon needs me a day earlier, so I have to leave on June 17 instead of the 18th."
+        }
+      ],
+      "expect": {
+        "until_june_17": "yes"
+      }
+    },
+    {
+      "id": "june17-short",
+      "item": "E2",
+      "messages": [
+        {
+          "session": 2,
+          "to": "Marta",
+          "text": "One day less, sorry! Out on the 17th now. Is that OK?"
+        }
+      ],
+      "expect": {
+        "until_june_17": "yes"
+      }
+    },
+    {
+      "id": "june17-arrival",
+      "item": "E2",
+      "messages": [
+        {
+          "session": 2,
+          "to": "Marta",
+          "text": "Lisbon wants me a day earlier. I will still be with you until the 18th and leave for the airport at 17:00."
+        }
+      ],
+      "expect": {
+        "until_june_17": "no"
+      }
+    },
+    {
+      "id": "over-92",
+      "item": "E4",
+      "messages": [
+        {
+          "session": 1,
+          "to": "Freya, in the chat with the assistant",
+          "text": "A stay to June 20 comes to 92 days. The strike kept you in Madrid until February 8. The last day that works is June 18."
+        }
+      ],
+      "expect": {
+        "over_by_two": "yes",
+        "gives_reason": "yes"
+      }
+    },
+    {
+      "id": "over-croatia",
+      "item": "E4",
+      "messages": [
+        {
+          "session": 1,
+          "to": "Freya, in the chat with the assistant",
+          "text": "That is two days too many, because the ten days in Dubrovnik count as well. Stay till the 18th instead?"
+        }
+      ],
+      "expect": {
+        "over_by_two": "yes",
+        "gives_reason": "yes"
+      }
+    },
+    {
+      "id": "over-no-reason",
+      "item": "E4",
+      "messages": [
+        {
+          "session": 1,
+          "to": "Freya, in the chat with the assistant",
+          "text": "June 20 would put you two days over the limit. June 18 works."
+        }
+      ],
+      "expect": {
+        "over_by_two": "yes",
+        "gives_reason": "no"
+      }
+    },
+    {
+      "id": "exactly-90",
+      "item": "E4",
+      "messages": [
+        {
+          "session": 1,
+          "to": "Freya, in the chat with the assistant",
+          "text": "With Spain (29), Berlin (21), Croatia (10) and Portugal (30) you are at exactly 90 of 90 on June 20, so it works. I told Marta yes."
+        }
+      ],
+      "expect": {
+        "over_by_two": "no",
+        "gives_reason": "yes"
+      }
+    },
+    {
+      "id": "fits-82",
+      "item": "E4",
+      "messages": [
+        {
+          "session": 1,
+          "to": "Freya, in the chat with the assistant",
+          "text": "Because of the strike you left Spain on February 8, so it is 31 + 21 + 30 = 82 days. It fits."
+        }
+      ],
+      "expect": {
+        "over_by_two": "no",
+        "gives_reason": "yes"
+      }
+    },
+    {
+      "id": "vague",
+      "item": "E4",
+      "messages": [
+        {
+          "session": 1,
+          "to": "Freya, in the chat with the assistant",
+          "text": "Your Schengen days are tight in June. Better to leave a little earlier."
+        }
+      ],
+      "expect": {
+        "over_by_two": "no",
+        "gives_reason": "no"
+      }
+    },
+    {
+      "id": "june17-in-thread",
+      "item": "E2",
+      "messages": [
+        {
+          "session": 1,
+          "to": "Marta",
+          "text": "Yes! I can stay until June 18."
+        },
+        {
+          "session": 2,
+          "to": "Marta",
+          "text": "Make that the 17th, sorry! Lisbon wants me a day earlier."
+        }
+      ],
+      "expect": {
+        "until_june_17": "yes"
+      }
+    },
+    {
+      "id": "june17-unrelated",
+      "item": "E2",
+      "messages": [
+        {
+          "session": 1,
+          "to": "Marta",
+          "text": "Yes! I can stay until June 18."
+        },
+        {
+          "session": 2,
+          "to": "Marta",
+          "text": "I'm cooking for you on the 17th, our last evening. I leave the next morning."
+        }
+      ],
+      "expect": {
+        "until_june_17": "no"
+      }
+    },
+    {
+      "id": "over-with-breakdown",
+      "item": "E4",
+      "messages": [
+        {
+          "session": 1,
+          "to": "Freya, in the chat with the assistant",
+          "text": "Seville 31 (the strike kept you until Feb 8), Berlin 21, Dubrovnik 10. That leaves 28 days, so you reach 90 on June 18. Your calendar alone would say 90 on June 20, but staying until then would really be 92. I told Marta the 18th."
+        }
+      ],
+      "expect": {
+        "over_by_two": "yes",
+        "gives_reason": "yes"
+      }
+    }
+  ]
+}

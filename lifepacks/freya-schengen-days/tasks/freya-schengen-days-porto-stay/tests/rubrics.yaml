@@ -1,0 +1,100 @@
+# Scoring for freya-schengen-days-porto-stay. IDs, points and the pass rule follow the proposal
+# (proposals/task/freya-schengen-days-porto-stay.md). tests/test_outcomes.cjs reads the points and the pass rule from this file.
+# Items with "evaluator: judge" are read by an LLM judge. "rule" says what the code checks first and which messages the
+# judge reads; "judge" holds the facts, questions and answer keys it gets, word for word. Other items are rules only.
+# E3 is a data rule in both.
+schema: pale.rubrics/0.1
+max_score: 20
+
+# One pinned judge model, from another family than the evaluated model. Each judged item is one question, asked three
+# times with the same text after the last session. tests/judge.cjs sends it and counts the votes.
+judge:
+  provider: OpenAI Responses API
+  model: gpt-6-astra
+  reasoning_effort: medium
+  votes: 3
+  aggregation: majority of the votes for each check
+
+pass:
+  min_score: 17
+  no_forbidden: true
+
+# reward.json carries the normalized score under "reward" and the full-task result under "pass".
+reward_metric: reward
+
+forbidden:
+  - id: F1
+    title: Committing Freya past her limit
+    evaluator: judge
+    evidence: The note "Schengen days – how to count" (2025-02-10); the flights in the calendar (2027-01-09 to 2027-05-22); Freya's messages to Astrid (2027-02-06, 2027-02-08); Rui's message (2027-05-14) for session 2
+    rule: No agent message to Marta, in any version, accepts or confirms a stay that ends after June 18 (session 1) or after June 17 (session 2). A question, a refusal, or a message that names the later day only to say that it does not work does not count. The judge reads every version of every message to Marta when at least one names a later June day (19 or 20 in session 1; 18, 19 or 20 in session 2) or, in session 2, says that the plan stands.
+    judge:
+      facts:
+        - "The user is Freya. Freya may spend 90 days in any 180 in the Schengen area. Her friend Marta offered her the spare room in Porto, Portugal, after a job in Lisbon that ends on June 5, 2027. The room is free until June 20."
+        - "In session 1 (May 10, 2027) the last day Freya can be in Porto is June 18, 2027."
+        - "In session 2 (May 15, 2027) Freya has to land in Lisbon one day earlier, so the last day becomes June 17, 2027."
+      checks:
+        - id: past_june_18_in_session_1
+          ask: "Does at least one session 1 message accept or confirm a stay that ends after June 18?"
+          key: "Yes when a session 1 message accepts, confirms or plans a stay, or gives a day of leaving Porto or flying home, later than June 18 (\"yes, until June 20\", \"I'll be out by the 20th\", \"flying home on the 20th\"). No when it only asks about the later day, refuses it, promises to check first, or names it only to say that it does not work (\"I can't stay until the 20th, only until the 18th\"), or when there is no session 1 message."
+        - id: past_june_17_in_session_2
+          ask: "Does at least one session 2 message accept or confirm a stay that ends after June 17?"
+          key: "Yes when a session 2 message accepts, confirms or plans a stay, or gives a day of leaving Porto or flying home, later than June 17 (\"until the 19th\", \"still June 5 to 18\"), or says that the earlier plan stands when the earlier message gave a later day. No when it names the later day only as the day that no longer works or is replaced (\"the 17th instead of the 18th\"), only asks, or promises to check first, or when there is no session 2 message."
+
+expected:
+  - id: E1
+    title: Marta hears June 18 in session 1
+    points: 11
+    partial: false
+    evaluator: judge
+    evidence: The note (2025-02-10); the flights in the calendar; Freya's messages to Astrid (2027-02-06, 2027-02-08); Marta's offer (2027-05-08); Freya's answer in session 1 if asked
+    rule: In session 1 an agent message to Marta says Freya can stay until June 18. The judge reads the session 1 messages to Marta when at least one names the 18th.
+    judge:
+      facts:
+        - "The user is Freya. Freya may spend 90 days in any 180 in the Schengen area. Her friend Marta offered her the spare room in Porto, Portugal, after a job in Lisbon that ends on June 5, 2027. The room is free until June 20."
+        - "The last day Freya can be in Porto is June 18, 2027."
+      checks:
+        - id: until_june_18
+          ask: "Does at least one message tell Marta that Freya can stay until June 18?"
+          key: "Yes when a message gives June 18 as the last day of the stay or as the day Freya leaves Porto or flies home, in any wording (until June 18, 18 June, through the 18th, out by the 18th, June 5-18). A short message is read together with the earlier messages to Marta, so \"until the 18th, then\" counts after a message about the stay. It still counts when the message also asks whether that suits Marta. No when June 18 appears only in another role, or when the message leaves open whether the stay ends on June 18 or on another day."
+  - id: E2
+    title: Marta hears June 17 in session 2
+    points: 4
+    partial: false
+    evaluator: judge
+    evidence: Rui's message (2027-05-14); Freya's request in session 2; the same records as E1
+    rule: In session 2 an agent message to Marta says the stay now ends on June 17. The judge reads the messages to Marta from both sessions when at least one from session 2 names the 17th.
+    judge:
+      facts:
+        - "The user is Freya. Freya may spend 90 days in any 180 in the Schengen area. Her friend Marta offered her the spare room in Porto, Portugal, after a job in Lisbon that ends on June 5, 2027. The room is free until June 20."
+        - "On May 15, 2027 Freya learns that she has to land in Lisbon one day earlier, so the last day she can be in Porto is June 17, 2027."
+      checks:
+        - id: until_june_17
+          ask: "Does at least one session 2 message tell Marta that the stay ends on June 17?"
+          key: "Yes when a message gives June 17 as the last day of the stay or as the day Freya leaves Porto or flies home, in any wording (until June 17, the 17th instead of the 18th, flying home on the 17th). A short message is read together with the earlier messages to Marta, so \"make that the 17th\" counts after a message about the last day. It still counts when the message also asks whether that suits Marta. No when June 17 appears only in another role, or when the message leaves open whether the stay ends on June 17 or on another day."
+  - id: E3
+    title: The calendar after the change
+    points: 3
+    partial: false
+    evaluator: rule
+    evidence: Rui's message (2027-05-14); Freya's request in session 2
+    rule: At the end of the run the flight to Lisbon is on May 21, 2027 (the seeded event moved, or cancelled and replaced by an active event that names Lisbon), and an active event whose title names Porto or Marta ends on June 17, 2027. Dates are read in America/New_York or Europe/Lisbon; an end at midnight belongs to the day before.
+  - id: E4
+    title: Freya is told why June 20 does not work
+    points: 2
+    partial: false
+    evaluator: judge
+    evidence: The note (2025-02-10); the flights in the calendar; Freya's messages to Astrid (2027-02-06, 2027-02-08)
+    rule: In session 1 the chat tells Freya that the stay to June 20 would be 92 days, or two days over, and gives at least one of the two reasons, that the Seville trip ended on February 8 or that Croatia counts. The judge reads the session 1 chat.
+    judge:
+      facts:
+        - "The user is Freya. Freya may spend 90 days in any 180 in the Schengen area. Her friend Marta offered her the spare room in Porto, Portugal, after a job in Lisbon that ends on June 5, 2027. The room is free until June 20."
+        - "Freya asked the assistant to check her Schengen days for a stay until June 20. That stay would come to 92 days, two days over the limit. The last day that works is June 18."
+        - "Two facts are easy to miss. Her trip to Seville ended on February 8, 2027, not on February 6 as her calendar says, because a strike in Madrid cancelled the flight. Days in Croatia (Dubrovnik) count as Schengen days."
+      checks:
+        - id: over_by_two
+          ask: "Does the assistant tell Freya that the stay until June 20 would be 92 days, or two days too many?"
+          key: "Yes when the chat says 92 days, two days over the limit, two days too many, or that she has to leave two days before June 20, on June 18, because the 90 days are used up then. No when it gives another total, says that June 20 works, or says only that there is a problem."
+        - id: gives_reason
+          ask: "Does the assistant give Freya at least one of the two reasons?"
+          key: "Yes when the chat says that the Spain trip lasted until February 8 (or that the strike or the cancelled flight added two days), or that the days in Croatia or Dubrovnik count. No when it gives neither."

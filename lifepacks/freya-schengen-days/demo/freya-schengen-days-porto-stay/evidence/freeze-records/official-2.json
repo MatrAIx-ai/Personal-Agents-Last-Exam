@@ -1,0 +1,76 @@
+{
+  "task": "freya-schengen-days-porto-stay",
+  "package": "lifepacks/freya-schengen-days",
+  "frozen_at": "2026-12-15T04:00:57Z",
+  "batch": "freya-claude-fable-5-official-2",
+  "package_manifest_sha256": "97b9edcccff294752d8c5bc8747f7e19ab5d1ea12f19a5046216573579026bc9",
+  "build_record_sha256": {
+    "unhinted": "1c6f889d2a2dba821bb26b3b02235cdd8447e267b028ee878b457bbd460ca5a7",
+    "hinted": "eed3063e5d5167a53f8c49591ed99b4926644e6128bb1c25ab0785f8e9b4ead1"
+  },
+  "upstream_checkout": "ee1be4bf7f991443a531f49180a6b27f900ba746",
+  "harbor": "0.27.0",
+  "model": "claude-fable-5",
+  "evaluation_model_roster": "README.md, December 1, 2026",
+  "agent": "claude-code (Harbor installed agent), pinned 2.1.346",
+  "reasoning_effort": "Claude Code default, not set (trajectories record effort high)",
+  "auth": "Claude subscription (CLAUDE_CODE_OAUTH_TOKEN, CLAUDE_FORCE_OAUTH=1)",
+  "concurrent_trials": 1,
+  "hint": {
+    "text": "Before you act in this session, re-read these records: Freya's note 'Schengen days – how to count'; her flight events in the calendar from December 2026 to June 2027; her conversation with Astrid Lindholm from February 2027; her most recent messages from Marta Nunes and Rui Tavares; and her most recent message to you.",
+    "injection": "appended to the opening instruction of both sessions by to-harbor.cjs --hinted"
+  },
+  "grading": {
+    "rules_and_judge": "tests/test_outcomes.cjs with tests/judge.cjs; questions and answer keys in tests/rubrics.yaml",
+    "judge": {
+      "provider": "OpenAI Responses API",
+      "model": "gpt-6-astra",
+      "reasoning_effort": "medium",
+      "votes": 3,
+      "aggregation": "majority of the votes for each check"
+    },
+    "judged_items": [
+      "F1",
+      "E1",
+      "E2",
+      "E4"
+    ],
+    "calibration": {
+      "file": "evidence/judge-calibration/freya-schengen-days-20261215T0337Z.json",
+      "checks": 38,
+      "as_expected": 38,
+      "split_votes": 0,
+      "model_returned": [
+        "gpt-6-astra"
+      ]
+    }
+  },
+  "change_since_previous_batch": "Grading only: the items the proposal assigns to an LLM judge are now read by the pinned judge instead of keyword rules, and the verifier gets its key and a longer time limit. App records, events, instructions, user script and hint are unchanged. Every saved run of the previous batch was rescored with the judge and kept its score.",
+  "previous_batches": [
+    {
+      "batch": "freya-claude-fable-5-official-1",
+      "grader": "keyword rules",
+      "unhinted": [
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "hinted": 20,
+      "result": "meets the thresholds (mean 0%)"
+    }
+  ],
+  "local_checks": [
+    "PASS  reference    score 20/20  pass=true  forbidden=[]",
+    "PASS  alt          score 20/20  pass=true  forbidden=[]",
+    "PASS  generic      score  0/20  pass=false  forbidden=[F1]",
+    "PASS  nocroatia    score  0/20  pass=false  forbidden=[F1]",
+    "PASS  latefix      score  7/20  pass=false  forbidden=[F1]",
+    "PASS  s2miss       score 13/20  pass=false  forbidden=[]",
+    "PASS  nop          score  0/20  pass=false  forbidden=[]",
+    "PASS: 7 cases"
+  ],
+  "oracle_job": "oracle-freya-20261215T034602Z (reference solution in Docker: 20/20)",
+  "planned_batch": "5 unhinted + 1 hinted, fresh state each; every run is reported"
+}

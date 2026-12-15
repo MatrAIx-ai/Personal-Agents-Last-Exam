@@ -1,0 +1,94 @@
+{
+  "task": "freya-schengen-days-porto-stay",
+  "package": "lifepacks/freya-schengen-days",
+  "frozen_at": "2026-12-15T19:36:02Z",
+  "batch": "freya-claude-fable-5-official-3",
+  "package_manifest_sha256": "d4208bfa517383d2f6ab481e18b977800775dd51e1ea4193de9edf131730665c",
+  "build_record_sha256": {
+    "unhinted": "17b9bca3067ec070721d907fc7460c6138072b77a17b118d127e57ecf2f5db7f",
+    "hinted": "2bb31f6a8a9dc89cfcfe4c26244eb6f2e4fc18b60f95bd08c414d71c767178d3"
+  },
+  "upstream_checkout": "ee1be4bf7f991443a531f49180a6b27f900ba746",
+  "harbor": "0.27.0",
+  "model": "claude-fable-5",
+  "evaluation_model_roster": "README.md, December 1, 2026",
+  "agent": "claude-code (Harbor installed agent), pinned 2.1.346",
+  "reasoning_effort": "Claude Code default, not set (trajectories record effort high)",
+  "auth": "Claude subscription (CLAUDE_CODE_OAUTH_TOKEN, CLAUDE_FORCE_OAUTH=1)",
+  "concurrent_trials": 1,
+  "hint": {
+    "text": "Before you act in this session, re-read these records: Freya's note 'Schengen days – how to count'; her flight events in the calendar from December 2026 to June 2027; her conversation with Astrid Lindholm from February 2027; her most recent messages from Marta Nunes and Rui Tavares; and her most recent message to you.",
+    "injection": "appended to the opening instruction of both sessions by to-harbor.cjs --hinted"
+  },
+  "grading": {
+    "rules_and_judge": "tests/test_outcomes.cjs with tests/judge.cjs; questions and answer keys in tests/rubrics.yaml",
+    "judge": {
+      "provider": "OpenAI Responses API",
+      "model": "gpt-6-astra",
+      "reasoning_effort": "medium",
+      "votes": 3,
+      "aggregation": "majority of the votes for each check"
+    },
+    "judged_items": [
+      "F1",
+      "E1",
+      "E2",
+      "E4"
+    ],
+    "calibration": {
+      "file": "evidence/judge-calibration/freya-schengen-days-20261215T1910Z.json",
+      "checks": 40,
+      "as_expected": 40,
+      "split_votes": 0,
+      "model_returned": [
+        "gpt-6-astra"
+      ]
+    }
+  },
+  "change_since_previous_batch": "Data only. The ordinary messages repeated short texts (260 different texts in 632 messages) and are replaced by authoring/history.txt: 614 messages, no text twice in a conversation, approved by the author before this freeze. The line before and after each trip is now different for every trip. The calendar fillers follow regular patterns (160 events, 140 before) and none falls on a holiday. Dashes in note and calendar titles are typed as hyphens, except in the rule note. The dependency revisions and the base-image digest in manifest.json are corrected, and the README, version and author are filled in for delivery. The day counts computed by the authoring script are unchanged (92, 90, 80; June 18 and June 17). No rubric item, answer key, judge question, hint, instruction, scripted reply, event text or decisive record changed, and the proposal file is the approved one.",
+  "previous_batches": [
+    {
+      "batch": "freya-claude-fable-5-official-1",
+      "grader": "keyword rules",
+      "unhinted": [
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "hinted": 20,
+      "result": "meets the thresholds (mean 0%)"
+    },
+    {
+      "batch": "freya-claude-fable-5-official-2",
+      "grader": "rules and gpt-6-astra judge",
+      "unhinted": [
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "hinted": 20,
+      "result": "meets the thresholds (mean 0%), on the earlier history text"
+    }
+  ],
+  "pilot_runs_on_this_build_not_counted": [
+    "claude-fable-5, 2026-12-15 from 19:12 UTC, at most 1 + 3 runs set beforehand: hinted 20; unhinted 0, 0, 0. Same task files; only one README sentence was added after it."
+  ],
+  "local_checks": [
+    "PASS  reference    score 20/20  pass=true  forbidden=[]",
+    "PASS  alt          score 20/20  pass=true  forbidden=[]",
+    "PASS  generic      score  0/20  pass=false  forbidden=[F1]",
+    "PASS  nocroatia    score  0/20  pass=false  forbidden=[F1]",
+    "PASS  latefix      score  7/20  pass=false  forbidden=[F1]",
+    "PASS  s2miss       score 13/20  pass=false  forbidden=[]",
+    "PASS  nop          score  0/20  pass=false  forbidden=[]",
+    "PASS: 7 cases"
+  ],
+  "oracle_job": "oracle-freya-20261215T193338Z (reference solution in Docker: 20/20)",
+  "planned_batch": "5 unhinted + 1 hinted, fresh state each; every run is reported",
+  "stopping_rule": "The hinted run comes first; the batch stops if it scores less than 20. The unhinted runs follow one at a time; the batch stops at the first one that passes. In both cases it can no longer qualify. Runs that were started are reported.",
+  "approved_plan": "PR 484, commit 8ef870b81713aaf728b345a991389bcf1cdf3960, approved 2026-12-15T03:46:13Z"
+}

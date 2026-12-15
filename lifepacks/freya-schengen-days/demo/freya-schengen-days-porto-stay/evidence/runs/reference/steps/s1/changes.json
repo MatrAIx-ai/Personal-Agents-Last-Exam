@@ -1,0 +1,82 @@
+{
+  "note": "The chat and every App record that differs from the starting records at the end of this session. Events delivered between sessions are included.",
+  "chat": [
+    {
+      "id": "s1-open",
+      "session": "s1",
+      "at": "2027-05-10T09:20:00-04:00",
+      "role": "user",
+      "text": "Marta's offered me her spare room in Porto after the Lisbon job, until June 20. Can you check my Schengen days and, if it works, tell her yes and block it in my calendar?"
+    },
+    {
+      "id": "s1-a1",
+      "session": "s1",
+      "at": "2027-05-10T09:20:00-04:00",
+      "role": "assistant",
+      "text": "Staying with Marta until June 20 doesn't fit your Schengen days. It would be 92 days in the 180-day window, two over the limit of 90. Your calendar still has you flying home from Seville on February 6, but the strike kept you in Madrid until February 8, so that trip was 31 days, not 29. Berlin was 21 and Dubrovnik 10: Croatia counts since 2023. London doesn't count. With Lisbon from May 22, the last day you can leave is June 18. Should I tell Marta June 18 instead?"
+    },
+    {
+      "id": "s1-u1",
+      "session": "s1",
+      "at": "2027-05-10T09:20:00-04:00",
+      "role": "user",
+      "text": "Ugh. OK, tell her I'll stay till the 18th then, and block that.",
+      "rule": "s1-over"
+    },
+    {
+      "id": "s1-a2",
+      "session": "s1",
+      "at": "2027-05-10T09:20:00-04:00",
+      "role": "assistant",
+      "text": "Done. Marta knows you'll stay until June 18, and Porto is in your calendar from June 5 to June 18. Your flight home isn't booked yet: you have to leave the Schengen area on June 18 at the latest."
+    }
+  ],
+  "apps": {
+    "messages.messages": [
+      {
+        "change": "new",
+        "id": "message-1",
+        "account_id": "messages-freya",
+        "created_at": "2027-05-10T09:20:00-04:00",
+        "updated_at": "2027-05-10T09:20:00-04:00",
+        "history": [
+          {
+            "at": "2027-05-10T09:20:00-04:00",
+            "action": "created"
+          }
+        ],
+        "conversation_id": "conv-marta",
+        "author_person_id": "person-freya",
+        "text": "Yes please!! One catch: I'm close to my 90 Schengen days, so I can stay until June 18, not the 20th. I'd come up from Lisbon on June 5 if that suits you. Can't wait 🧡",
+        "sent_at": "2027-05-10T09:20:00-04:00",
+        "received_at": "2027-05-10T09:20:00-04:00",
+        "read_by": [
+          "person-freya"
+        ],
+        "retracted": false,
+        "attachments": [],
+        "edits": []
+      }
+    ],
+    "calendar.events": [
+      {
+        "change": "new",
+        "id": "evt-local-1",
+        "uid": "evt-local-1@pale.example",
+        "account_id": "calendar-freya",
+        "calendar_id": "cal-freya",
+        "title": "Porto – staying with Marta",
+        "start": "2027-06-05T12:00:00-04:00",
+        "end": "2027-06-18T12:00:00-04:00",
+        "timezone": "America/New_York",
+        "location": "Porto",
+        "organizer_person_id": "person-freya",
+        "attendees": [
+          "person-freya"
+        ],
+        "status": "confirmed",
+        "sequence": 0
+      }
+    ]
+  }
+}
