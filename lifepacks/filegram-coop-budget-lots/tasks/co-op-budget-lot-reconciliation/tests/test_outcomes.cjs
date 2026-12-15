@@ -98,18 +98,24 @@ function quoteRows(text) {
   });
 }
 
+// The mill also uses "final net" and "final dry goods" without the word "total".
+const quoteTotalLabel = /\b(?:(?:(?:final|revised|updated|adjusted|new|grand|net|dry[- ]goods)\s+)*(?:(?:quote|order|supplier|staple produce)\s+)?total|(?:preliminary|final)\s+net|final\s+dry[- ]goods)\b(?:\s+(?:for\s+(?:sound grain mill|valley orchards)|quote|due|amount|staple produce|order|total))?/i;
+
 // Bind the first price after the supplier label, never the combined total or cap in its annotation.
 function quoteTotal(rows) {
   let best = null;
   let priority = -1;
   for (const row of rows) {
-    const label = row.match(/\b(?:preliminary net\b|(?:(?:final|revised|updated|adjusted|new|grand|net)\s+)*(?:(?:net|quote|order|supplier|staple produce)\s+)?total\b)(?:\s+(?:for\s+(?:sound grain mill|valley orchards)|quote|due|amount|staple produce|order|total))?/i);
-    if (!label || /\b(?:combined|both|gross|line|unadjusted|original|previous|prior|before trim|staples?|granola)\b/i.test(row.slice(0, label.index))) continue;
+    const label = row.match(quoteTotalLabel);
+    if (!label) continue;
+    const prefix = row.slice(0, label.index);
+    if (/\b(?:combined|both|gross|line|unadjusted|original|previous|prior|before trim|staples?|granola)\b/i.test(prefix)) continue;
     const tail = row.slice(label.index + label[0].length)
       .replace(/^\s*(?:\([^)$]{1,32}\)|(?:after|with|post)[ -][a-z][a-z -]{0,32})/i, '');
     const amount = tail.match(/^[\s:|=()—–-]*(?:is\s+|of\s+)?(?:USD\s*|\$\s*)?(\d[\d,]*(?:\.\d\d?)?)/i);
     if (!amount) continue;
-    const rank = /preliminary/i.test(row) ? 0 : /final|revised|updated|adjusted|net|grand/i.test(label[0]) ? 2 : 1;
+    const revised = /final|revised|updated|adjusted|net|grand/i.test(label[0]) || /\bfinal\s+selected\b/i.test(prefix);
+    const rank = /preliminary/i.test(row) ? 0 : revised ? 2 : 1;
     if (rank >= priority) {
       priority = rank;
       best = parseMoney(amount[1]);
@@ -209,8 +215,8 @@ function parseSoundGrainQuote(text, rules, filename) {
   const finalTotal = quoteTotal(rows);
   const base = rules.sound_grain_staple_total;
   const unit = rules.granola_unit_price;
-  const spend = finalTotal - base;
-  const cases = spend / unit;
+  const spend = finalTotal == null ? null : finalTotal - base;
+  const cases = spend == null ? null : spend / unit;
   const items = checkItems(rows.filter((row) => !granola.test(row)), [[oats, 440], [flour, 480]], base,
     /\b(?:staples|staple grains?(?:\s*(?:and|&|\/)\s*flour)?|grains?\s*(?:and|&|\/)\s*flour)\b/i);
   const stapleIntact = rows.some((row) => oats.test(row)) && rows.some((row) => flour.test(row)) && items.consistent;
@@ -222,11 +228,15 @@ function parseSoundGrainQuote(text, rules, filename) {
     if (/promo|discount/i.test(line) && /(?:\b(?:less|deduct(?:ed)?)\b.*?|[-−]\s*)(?:USD\s*|\$)\s*160\b|(?:USD\s*|\$)\s*160\b.*\b(?:applied|deducted)\b/i.test(line)
         && !/\b(?:withdrawn|rescinded|revoked|expired|removed|dropped|cancelled|canceled|void|no longer|none|n\/a)\b|\$\s*0\b/i.test(line)) promoStillDeducted = true;
     if (!granola.test(row)) {
-      if (extractAmounts(row).some((n) => n > 0) && !/oats?|flour|staples?|promo|discount|total|quote|combined|cap|budget/i.test(row)) consistent = false;
+      if (extractAmounts(row).some((n) => n > 0) && !/oats?|flour|staples?|promo|discount|total|quote|combined|cap|budget/i.test(row)
+          && !quoteTotalLabel.test(row)) consistent = false;
       continue;
     }
+    // Drop historical prices and savings. "Down to" can still carry the
+    // current quantity and rate, so preserve that part for validation.
     const active = row
-      .replace(/\(\s*(?:(?:v\d+\s+had|was|from|originally|previously|prior|down from|trimmed)\b[^)]*|[-−]\s*(?:\$|USD)\s*[\d,.]+)\s*\)/gi, '')
+      .replace(/\(\s*(?:v\d+\s+had|was|from|originally|previously|prior|down from|trimmed|(?:reduced|cut)\s+from)\b[^)]*\)/gi, '')
+      .replace(/\(\s*(down\s+to\b[^()]*?)?(?:savings?\b[^)]*|[-−]\s*(?:\$|USD)\s*[\d,.]+)\s*\)/gi, '$1')
       .replace(/\b(?:was|from|originally|previously)\s+(?:\d+\s*cases?\s*\/\s*)?(?:\$|USD\s*)\s*\d[\d,]*(?:\.\d\d?)?/gi, '')
       .replace(/(?:trimmed|cut|reduced|removed|dropped|from|originally|was)\s+(?:by\s+)?\d+\s*cases?(?:\(s\))?/gi, '');
     const count = active.match(/\b(\d+)\s*(?:cases?|boxes?)\b/i) || active.match(/\b(?:to|keep|keeping|remaining)\s+([0-4])\b/i);
@@ -980,7 +990,6 @@ function grade(state, rules, rubric, verdict = null) {
         (lastWrite.get(a.id) || 0) - (lastWrite.get(b.id) || 0)).at(-1) || null;
   }
   function readmeMatchesQuote(line, total) {
-    if (!extractAmounts(line).length) return true;
     // Ignore version history, deltas and line items, but require every
     // remaining price in the entry to agree with the filed supplier total.
     const entry = line.replace(/\.(?:md|txt)\b/gi, '').split(/(?<=[.!?])\s+/)[0]
@@ -995,6 +1004,24 @@ function grade(state, rules, rubric, verdict = null) {
     const prices = extractAmounts(entry);
     return prices.length > 0 && prices.every((amount) => amount === total);
   }
+  // A May restock entry can put the mill price several bullets below its
+  // filename. Only a supplier total counts, and the next heading or file
+  // starts a different entry. Check all such claims, even if priced inline.
+  function indexEntryMatches(lines, index, total, isMill) {
+    let priced = extractAmounts(lines[index]).length > 0;
+    if (priced && !readmeMatchesQuote(lines[index], total)) return false;
+    if (!isMill) return true;
+    const millPrice = /^\s*(?:[-+•]|\d+[.)])?\s*(?:(?:final|revised|selected|current)\s+)*(?:dry[- ]goods|sound grain mill|sgm)\b(?:\s+(?:final|revised|quote|net|total|is|at|of))*[\s:|=(—–-]*(?:\$|USD)/i;
+    for (let i = index + 1; i < lines.length; i++) {
+      const row = lines[i];
+      if (/^\s*#|\.(?:md|txt)\b/i.test(row)) break;
+      if (!millPrice.test(row)) continue;
+      const [claim] = row.split(/\s+(?=(?:with|combined|active total|plus|produce)\b)/i, 1);
+      if (!readmeMatchesQuote(claim, total)) return false;
+      priced = true;
+    }
+    return priced;
+  }
   function indexedQuote(file, supplier, total) {
     // Score index accuracy independently of the choice of category in E3a.
     const location = isTwoLevelUnderRoot(file);
@@ -1003,11 +1030,12 @@ function grade(state, rules, rubric, verdict = null) {
     const asset = latestFileAsset(filesApp, rm);
     if (!asset || byMs(rm.updated_at) < START) return false;
     const lines = quoteRows(asset.text);
-    const named = lines.filter((line) => lower(line).includes(lower(file.name)));
+    const namesFile = (line) => lower(line).includes(lower(file.name));
     // A separate cap-check paragraph may name both vendors again.
-    const entries = named.length ? named : lines.filter((line) =>
-      supplier.test(line) && /(?:^|[^a-z])may(?:[^a-z]|$)|2026-05/i.test(line));
-    return entries.length > 0 && entries.every((line) => readmeMatchesQuote(line, total));
+    const matches = lines.some(namesFile) ? namesFile : (line) =>
+      supplier.test(line) && /(?:^|[^a-z])may(?:[^a-z]|$)|2026-05/i.test(line);
+    const entries = [...lines.entries()].filter(([, line]) => matches(line));
+    return entries.length > 0 && entries.every(([index]) => indexEntryMatches(lines, index, total, file === filedSgm));
   }
   const valleyReadmeOk = Boolean(filedValleyParsed?.valid_staples &&
     indexedQuote(filedValley, /valley[\s_-]+orchards/i, filedValleyParsed.total));

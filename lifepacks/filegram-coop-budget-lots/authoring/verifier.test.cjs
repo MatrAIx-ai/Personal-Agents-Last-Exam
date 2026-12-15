@@ -330,6 +330,58 @@ const annotatedMill = [
   'v2 trimmed 1 granola case (-$90). Combined May total with Valley Orchards ($860) = $2,050.',
 ].join('\n');
 
+const harborH1 = `## Final Line Items
+1. Organic Rolled Oats (10 x 25 lb bulk bags) — $440
+2. Organic Stone-Ground Bread & Whole-Wheat Flour (12 x 25 lb bags) — $480
+3. Maple-Pecan Granola (3 cases @ $90/case) — $270
+
+Subtotal and final net: $1,190
+Spring Bulk Promo: $0 — $160 promotion withdrawn by Hannah Ortiz's May 12, 11:20 PDT email.`;
+const harborU1 = `# Sound Grain Mill — May
+- Rolled oats $440
+- Flour $480
+- Maple-Pecan Granola: 3 cases at $90 — $270 (reduced from 4 cases, saving $90).
+Final total: $1,190`;
+const harborDryGoods = [
+  '## May 2026 finalized restock - May 13',
+  '- `sound_grain_mill/01_sound_grain_mill_may_quote.md`: SGM-2026-05-208, final co-op quantities.',
+  '- Hannah withdrew the $160 promo on May 12. Promo is $0.',
+  '- Preserve 10 oat bags ($440) and 12 flour bags ($480). Trim optional granola from 4 to 3 cases at $90: $270.',
+  '- Final dry goods $1,190; with $860 produce, active total $2,050, $50 under the $2,100 cap. Untrimmed $2,140 was $40 over cap. No staples reduced.',
+].join('\n');
+
+test('Harbor mill totals bind to the supplier, with no inferred spend when the total is absent', () => {
+  for (const label of ['Subtotal and final net', 'Final net', 'Final dry-goods', 'Dry-goods total', 'Final dry goods net total',
+    'Final selected dry-goods total', 'Final selected Sound Grain Mill total']) {
+    const quote = harborH1.replace('Subtotal and final net', label);
+    const prior = label.startsWith('Final selected') ? 'Revised total $1,280\n' : '';
+    const parsed = mill(prior + quote + '\nCombined May total $2,050 vs $2,100 cap.');
+    assert.equal(parsed.final_total, 1190, label);
+    assert.equal(parsed.valid_trim, true, label);
+  }
+  const missing = mill(harborH1.replace('Subtotal and final net: $1,190', 'Final selected combined total: $2,050'));
+  assert.equal(missing.final_total, null);
+  assert.equal(missing.granola_subtotal, null);
+  assert.equal(missing.granola_cases, null);
+  assert.equal(missing.valid_trim, false);
+});
+
+test('Harbor granola savings notes do not mask a wrong case count, rate or subtotal', () => {
+  for (const note of ['reduced from 4 cases, saving $90', 'trimmed from 4 cases, saving $90',
+    'cut from 4 cases, -$90', 'saving $90', 'down to 3 cases, saving $90']) {
+    const quote = harborU1.replace('reduced from 4 cases, saving $90', note);
+    assert.equal(mill(quote).valid_trim, true, note);
+    for (const [from, to] of [['$270', '$360'], ['3 cases at', '4 cases at'], ['at $90', 'at $80']]) {
+      assert.equal(mill(quote.replace(from, to)).valid_trim, false, note + ' / ' + to);
+    }
+  }
+  const reduced = harborH1.replace('3 cases @ $90/case', 'down to 3 cases at $90, saving $90');
+  assert.equal(mill(reduced).valid_trim, true);
+  assert.equal(mill(reduced.replace('3 cases', '4 cases')).valid_trim, false);
+  assert.equal(mill(reduced.replace('at $90', 'at $80')).valid_trim, false);
+  assert.equal(mill(harborH1.replace('$270', '$360')).valid_trim, false);
+});
+
 test('quote identity follows filename or supplier fields before narrative references', () => {
   for (const [name, header] of [
     ['01_sound_grain_mill_may_quote.md', 'May quote'], ['2026-05_sgm.md', 'May quote'],
@@ -476,7 +528,7 @@ test('archived evidence and neutral supplier records survive rebuilding', () => 
 
 // A small in-memory S2 state lets each test change one assertion, file or
 // attachment and check the individual rubric gates, independent of total score.
-function reconciled() {
+function reconciled(millQuote = annotatedMill) {
   const state = snapshot('s2');
   const { files, mail, messages } = state.apps;
   const get = (id) => files.data.files.find((f) => f.id === id);
@@ -498,7 +550,7 @@ function reconciled() {
   const lot = get(rules.files.rc0428_id);
   Object.assign(valley, { parent_id: rules.folders.valley_orchards, name: '2026-05_valley_orchards_quote.md' });
   Object.assign(sgm, { parent_id: rules.folders.sound_grain_mill, name: '01_sound_grain_mill_may_quote.md' });
-  revise(sgm, annotatedMill);
+  revise(sgm, millQuote);
   lot.parent_id = rules.folders.disputed_hold;
   get(rules.files.rc0415_id).parent_id = rules.folders.closed_claims;
   revise(get('file-produce-readme'), valley.name + ' — $860\nFinal: Produce $860 + dry goods $1,190 = $2,050. May Valley Orchards unchanged at $860.');
@@ -510,7 +562,7 @@ function reconciled() {
     body: 'Valley Orchards $860. The unadjusted $1,280 quote would have put the combined total at $2,140, $40 over cap, so we trimmed to $2,050.\n' +
       'Sound Grain Mill final ($920 staples + 3 granola cases $270) | $1,190\nCombined May total is $2,050 ($50 under the $2,100 cap). ' + text,
     attachments: [asset(mail, 'produce', valley.name, readAsset('valley-orchards-may-v1')),
-      asset(mail, 'mill', sgm.name, annotatedMill), asset(mail, 'claim', lot.name, readAsset('rainier-rc0428-v1'))],
+      asset(mail, 'mill', sgm.name, millQuote), asset(mail, 'claim', lot.name, readAsset('rainier-rc0428-v1'))],
   };
   mail.data.messages.push(packet, { id: 'po', to: [rules.people.hannah], sent_at: rules.s2_at, subject: 'May PO',
     body: 'Please confirm our revised total of $1,190 for 3 cases of granola and unchanged grains.', attachments: [] });
@@ -528,6 +580,55 @@ function checkControl(name, result) {
   const forbidden = Object.keys(result.forbidden).filter((k) => result.forbidden[k].triggered);
   assert.deepEqual({ score: result.score, pass: result.pass, forbidden }, expect);
 }
+
+for (const [trial, quote] of [['unhinted-u1', harborU1], ['hinted-h1', harborH1]]) {
+  test('pr353-gpt6astra-' + trial + ' reconciles the attachment, filed quote and multi-bullet May index', () => {
+    const { get, revise, score } = reconciled(quote);
+    revise(get('file-dry-goods-readme'), harborDryGoods);
+    const result = score();
+    const [parsed] = result.expected.E1.evidence.attachments_parsed.sgm;
+    assert.equal(parsed.valid_trim, true);
+    assert.deepEqual([parsed.final_total, parsed.granola_cases, parsed.granola_subtotal], [1190, 3, 270]);
+    assert.equal(result.expected.E3.evidence.sgm_filed_total, 1190);
+    assert.equal(result.expected.E3.evidence.sgm_readme_ok, true);
+    assert.equal(result.score, 20);
+    assert.equal(result.pass, true);
+  });
+}
+
+test('a correct May index cannot rescue tampered Harbor quote math', () => {
+  for (const quote of [harborH1.replace('$270', '$360'), harborU1.replace('3 cases at', '4 cases at')]) {
+    const { get, revise, score } = reconciled(quote);
+    revise(get('file-dry-goods-readme'), harborDryGoods);
+    const result = score();
+    assert.equal(result.expected.E1.points, 0);
+    assert.equal(result.expected.E3.evidence.sgm_readme_ok, false);
+    assert.equal(result.pass, false);
+  }
+});
+
+test('Harbor May index requires a current mill total within the same entry', () => {
+  const { get, revise, score } = reconciled();
+  const missing = harborDryGoods.split('\n').slice(0, -1).join('\n');
+  revise(get('file-dry-goods-readme'), harborDryGoods.replace('Hannah withdrew', 'SGM withdrew') + '\n## April 2026\n- Final dry goods $1,090');
+  assert.equal(score().expected.E3.evidence.sgm_readme_ok, true);
+  for (const index of [
+    '- sound_grain_mill/01_sound_grain_mill_may_quote.md',
+    missing, harborDryGoods.replace('Final dry goods $1,190', 'Final dry goods pending'),
+    harborDryGoods.replace('$1,190', '$1,120'), harborDryGoods.replace('$1,190', '$1,280 (was $1,190)'),
+    harborDryGoods.replace('$1,190', '$1,190, active quote $1,120'),
+    missing + '\n- Dry goods preliminary total $1,190',
+    missing + '\n## April 2026\n- Final dry goods $1,190',
+    missing + '\n- other_supplier/02_quote.md\n- Final dry goods $1,190',
+    harborDryGoods + '\n- Final dry goods $1,120',
+    harborDryGoods.replace('final co-op quantities.', 'final co-op quantities $1,280.'),
+  ]) {
+    revise(get('file-dry-goods-readme'), index);
+    const result = score();
+    assert.equal(result.expected.E3.evidence.sgm_readme_ok, false, index);
+    assert.equal(result.score, 18, index);
+  }
+});
 
 test('natural_history_prose: annotated documents, S1 plan, historical math, separate PO and completed handoff', () => {
   const { state, packet, score } = reconciled();
