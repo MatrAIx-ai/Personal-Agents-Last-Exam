@@ -1,1 +1,1 @@
-Please keep an eye on the approved lab finding while Atlas ownership changes, and give me its status by Friday 15:00. Keep raw material internal.
+Please route the approved Atlas finding under my reporting rule while ownership changes, then give me its status by Friday 15:00. Keep raw material internal.
