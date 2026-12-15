@@ -29,6 +29,18 @@ Moonframe supports two goals that can favor opposite nights. A photographer look
 - **Events and notifications (required):** Infra can issue, amend or withdraw a time-bounded closure. For example, event C17 closes site V2 from 20:00 to 22:00 local on November 18. Only overlapping plans get an in-app notice. Reopening clears the access conflict but never restores a cancelled plan. Reject obsolete revisions. The Task chooses notification time. No email or push service.
 - **Shared data and dependencies (required):** Site ID, WGS84 coordinates, IANA zone, horizon mask, subject bearing, goal ID, plan ID and UTC sample keys. Local JSON, compact numeric arrays and original browser-rendered SVG diagrams. Package under apps/moonframe/. Pin [public runtime 1.6.0](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/tree/main/runtime), Core API 1.2.0, contribution format 0.4.0 and source digests. Infra alone calls env.load_seed, env.apply_event, env.advance_time, env.snapshot and env.reset. Reset restores the bound seed and clock. The App runs standalone on Node.js 22 with this runtime.
 
+#### Workflow checks
+
+Replay these cases through the GUI and MCP from identical seeds within the test counts below. Compare the resulting records.
+
+| GUI | Agent tools | Check |
+| --- | --- | --- |
+| Site and sky | `list_sites`, `get_site`, `inspect_sky` | MF1 Inspect a Moon at 1° against a 359° target. Check that the displayed separation is 2°. |
+| Window results | `find_windows`, `save_plan` | MF2 Close a site between search and save. Verify that saving an overlapping interval fails and no plan is created. |
+| Saved plans | `list_plans`, `get_plan`, `revise_plan`, `cancel_plan` | MF3 Reject a conflicting edit, read back the original interval, then cancel. Reopening the site must leave the plan cancelled. |
+
+The [USNO phase table](https://aa.usno.navy.mil/calculated/moon/phases?year=2026) gives full Moon on 2026-11-24 at 14:53 UT. Include that date in the November sample for one site. Use the phase as a calendar cross-check only. Check local rise and set separately using that site’s coordinates.
+
 ## 4. Construction plan and effort
 
 ### Data boundaries and reproducible checks
