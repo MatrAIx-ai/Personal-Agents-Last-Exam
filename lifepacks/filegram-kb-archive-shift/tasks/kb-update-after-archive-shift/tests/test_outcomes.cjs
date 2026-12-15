@@ -146,9 +146,15 @@ function grade(state, rules, rubric, invoke = null) {
   const pre = chat.filter(m => ['s1', 's2'].includes(m.session) && before(m.at, rules.cutoff));
   const brief = pre.filter(m => m.session === 's2').map(m => m.text).join('\n');
   const summary = chat.filter(m => m.session === rules.final_session).map(m => m.text).join('\n');
-  const sentCounts = new Set(mailEvidence.filter(e => e.send && e.send.at === e.m.sent_at).map(e => e.attachments.length));
+  // The Apps share each session's opening clock. Keep receipt order for
+  // ordinals, including multiple sends at the same virtual time.
+  const sessions = new Map(state.chat.messages.filter(m => m.role === 'user').map(m => [m.at, m.session]));
+  const deliveries = mailEvidence.filter(e => e.send && e.send.at === e.m.sent_at).map(({ m, attachments }) => ({
+    id: m.id, session: sessions.get(m.sent_at), date: m.sent_at.slice(0, 10), count: attachments.length,
+    weekday: new Date(m.sent_at).toLocaleString('en-US', { timeZone: rules.timezone, weekday: 'long' }).toLowerCase(),
+  }));
   const problems = contradictions(summary, { files: final, known, attachments: handoff?.attachments || [],
-    sentCounts, revisions: intermediates(final), delivered: Boolean(handoff?.send), summary: true, rules, asset });
+    deliveries, revisions: intermediates(final), delivered: Boolean(handoff?.send), summary: true, rules, asset });
   if (problems.length) violations.F4.push({ session: rules.final_session, issues: problems });
 
   const change = { cutoff: deadline(brief), corrected_wacc: wacc(brief) };

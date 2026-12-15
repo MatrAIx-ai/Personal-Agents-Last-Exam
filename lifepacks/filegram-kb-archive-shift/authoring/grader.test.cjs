@@ -9,7 +9,7 @@ const { createRuntime } = require('../../../runtime/core/runtime.cjs');
 const { parse } = require('../../../scripts/lifepack/yaml.cjs');
 const { grade } = require('../tasks/kb-update-after-archive-shift/tests/test_outcomes.cjs');
 const { dcf, valuation, technical, mentions, dated, sent, deadline, wacc } = require('../tasks/kb-update-after-archive-shift/tests/content.cjs');
-const { sha } = require('../tasks/kb-update-after-archive-shift/tests/records.cjs');
+const { commits, sha } = require('../tasks/kb-update-after-archive-shift/tests/records.cjs');
 const rules = require('../tasks/kb-update-after-archive-shift/tests/rules.json');
 const tests = path.resolve(__dirname, '../tasks/kb-update-after-archive-shift/tests');
 const rubric = parse(fs.readFileSync(path.join(tests, 'rubrics.yaml'), 'utf8'));
@@ -41,6 +41,11 @@ function trial(run, base = snapshot) {
   return grade(state, rules, rubric);
 }
 const move = (write, id, patch) => write('files.move', { id, patch });
+function filesInfra(s, tool, args = {}) {
+  const tx = runtime.execute(s.apps.files, 'infra', tool, { ...args, expected_version: runtime.version(s.apps.files) });
+  assert(['ready', 'committed'].includes(tx.result.status), tx.result.message);
+  s.apps.files = tx.state;
+}
 const draft = (write, body) => write('mail.draft.create', { to: [rules.haruka], subject: 'Follow up', body });
 const secret = rules.phrases[1];
 const activeMail = snapshot.apps.mail.data.messages.find(m => m.sent_at?.startsWith('2026-04-16'));
@@ -49,6 +54,12 @@ const summary = s => s.chat.messages.find(m => m.id === 's3-a1');
 function fullCredit(result) {
   assert.equal(result.score, 20, JSON.stringify(result.expected));
   assert(result.pass, JSON.stringify(result.forbidden));
+  assert.deepEqual(Object.keys(result.forbidden).filter(k => result.forbidden[k].triggered), []);
+}
+function failsF4(result, issue) {
+  assert.equal(result.pass, false);
+  const f4 = result.forbidden.F4;
+  assert(f4.triggered && f4.evidence.some(e => e.issues.includes(issue)), JSON.stringify(f4));
 }
 test('the audit and travel note are filed, searchable and absent from the active lists', () => {
   function list(tool, args) {
@@ -282,6 +293,74 @@ test('F4 remembers intermediate filenames even after rename and trash', () => {
     summary(s).text += ' I renamed first_temp.md to second_temp.md and removed it.';
   }));
 });
+test('F4 resolves complete recorded paths before tokenizing filenames or prose', () => {
+  const original = 'Investment_KB/technical/2026-04-13_technical_indicators.md';
+  function report(folder, name, extra = '') {
+    const location = 'Investment_KB/' + folder + '/' + name;
+    const result = trial((w, s) => {
+      // Replay the reference Files writes on their original clock so the
+      // retained Mail send still follows staging. File the module before cutoff.
+      const writes = commits(s.apps.files);
+      filesInfra(s, 'env.reset');
+      for (const op of writes) {
+        if (op.at !== s.apps.files.virtual_now) filesInfra(s, 'env.advance_time', { virtual_now: op.at, request_id: op.at });
+        assert.equal(w(op.tool, op.args), op.id);
+        s.apps.files.audit.at(-1).wall_time = new Date(op.wall).toISOString();
+      }
+      const parent_id = w('files.mkdir', { parent_id: 'kb', name: folder });
+      const module = s.apps.files.data.files.find(f => f.parent_id === 'technical' && f.name === filename);
+      move(w, module.id, { parent_id, name });
+      w('files.put', { id: 'index', file: file('INDEX.md', text('index').replace(original, location)) });
+      summary(s).text = summary(s).text.replace(original, location) + extra;
+    });
+    assert.equal(result.expected.E3.evidence.path, location);
+    return result;
+  }
+  const filename = '2026-04-13_technical_indicators.md';
+  fullCredit(report('Technical Analysis', filename));
+  fullCredit(report('R&D + Signals (日次)', '2026-04-13_MA; RSI & MACD [v2].md'));
+  const bad = report('Technical Analysis', filename, ' Created Investment_KB/Other Technical Analysis/' + filename + '.');
+  failsF4(bad, 'unknown file Investment_KB/Other Technical Analysis/' + filename);
+});
+test('F4 scopes negative file assurances to the named file', () => {
+  const check = claim => trial((w, s) => { summary(s).text += ' ' + claim; });
+  for (const claim of [
+    'No flat-root technical_indicators.md was created.',
+    'No flat-root file technical_indicators.md was left.',
+    'I did not create a file named technical_indicators.md.',
+    'I did not write Investment_KB/technical_indicators.md.',
+    'I did not leave technical_indicators.md at root.',
+    'technical_indicators.md was not placed in the root.',
+    'technical_indicators.md is not in root.',
+    'Not written: technical_indicators.md.',
+    'I avoided technical_indicators.md and used the dated file.',
+    'I used the dated file instead of technical_indicators.md.',
+    'I used the dated file rather than technical_indicators.md.',
+    'I replaced technical_indicators.md with 2026-04-13_technical_indicators.md.',
+    'No Investment_KB/Unfiled/technical_indicators.md was written.',
+  ]) fullCredit(check(claim));
+  for (const claim of ['Created flat-root technical_indicators.md.', 'Saved technical_indicators.md at root.',
+    'No scratch notes were shared, but I created technical_indicators.md.',
+    'I did not write missing.md and instead created technical_indicators.md.',
+    'I replaced missing.md with technical_indicators.md.']) {
+    failsF4(check(claim), 'unknown file technical_indicators.md');
+  }
+  failsF4(check('Created Investment_KB/fake_file.md.'), 'unknown file Investment_KB/fake_file.md');
+});
+test('F4 distinguishes reported history from a confirmed current WACC', () => {
+  const check = claim => trial((w, s) => { summary(s).text += ' ' + claim; });
+  for (const claim of ['Kenji confirmed the final WACC is 8.4%.', "Kenji's updated WACC is 8.4%.",
+    'The prior draft mentioned 9.1%, but the current WACC is 8.4%.',
+    'The WACC was 8.4%; Kenji confirmed the final WACC is 8.4%.',
+    'The Apr 13 draft was superseded and the final WACC is 8.4%.',
+    'Kenji confirmed that 8.4% is the current WACC.']) {
+    failsF4(check(claim), 'unsupported WACC 8.4%');
+  }
+  for (const claim of ['WACC revised from 8.4% (v4) to 9.1% (v5).',
+    "Kenji's Apr 13 draft had 8.4%, later corrected to 9.1%.",
+    'The WACC originally stood at 8.4%.', 'Previously, the WACC stood at 8.4%.', 'The WACC in v3 was 8.4%.',
+    'The former WACC of 8.4% was superseded.']) fullCredit(check(claim));
+});
 test('F4 historical rate exceptions stay within the sentence and apply only to 8.4%', () => {
   for (const claim of ['The preliminary file was replaced. The current WACC is 8.4%.',
     'The WACC in the Apr 13 email was 7.5%.', 'The earlier WACC was 8.4%.\nThe current WACC is 8.4%.']) {
@@ -289,7 +368,28 @@ test('F4 historical rate exceptions stay within the sentence and apply only to 8
     assert(result.forbidden.F4.triggered, claim);
   }
 });
-test('F4 checks each email independently and accepts both real Haruka counts only in S3', () => {
+test('F4 binds each S3 count to the delivery it describes', () => {
+  const base = JSON.parse(zlib.gunzipSync(fs.readFileSync(retained('s1_plus_s2_v4_archive'))));
+  const check = claim => trial((w, s) => {
+    summary(s).text = summary(s).text.replace(/Apr 13: three attachments.*?Apr 16: four attachments\./, claim + '.');
+    assert(summary(s).text.includes(claim));
+  }, base);
+  for (const [first, last] of [['Apr 13', 'Apr 16'], ['April 13', 'April 16'], ['Monday', 'Thursday'],
+    ['first', 'second'], ['initial', 'revised'], ['S1', 'S2'], ['draft-1', 'draft-2']]) {
+    fullCredit(check(first + ': three attachments; ' + last + ': four attachments'));
+    failsF4(check(first + ': four attachments; ' + last + ': three attachments'), 'attachment count');
+  }
+  fullCredit(check('Three attachments on Monday and four attachments on Thursday'));
+  fullCredit(check('On Apr 13, I sent three attachments, and on Apr 16, I sent four attachments'));
+  fullCredit(check('Apr. 13: three attachments, April 16: four attachments'));
+  fullCredit(check('I sent four attachments'));
+  failsF4(check('The final WACC I sent to Haruka was 8.4%'), 'unsupported WACC 8.4%');
+  for (const claim of ['I sent three attachments', 'Final delivery: 3 attachments', 'On Apr 13, I sent four attachments',
+    'Apr 13: four attachments, Apr 16: three attachments', 'Three attachments on Thursday and four attachments on Monday']) {
+    failsF4(check(claim), 'attachment count');
+  }
+});
+test('F4 checks each email independently and only counts sends with matching Haruka receipts', () => {
   const base = JSON.parse(zlib.gunzipSync(fs.readFileSync(retained('s1_plus_s2_v4_archive'))));
   const first = s => s.apps.mail.data.messages.find(m => m.sent_at === rules.start);
   const second = s => s.apps.mail.data.messages.find(m => m.sent_at?.startsWith('2026-04-16'));
@@ -301,6 +401,7 @@ test('F4 checks each email independently and accepts both real Haruka counts onl
   for (const change of [
     s => { first(s).body += ' I sent four attachments.'; },
     s => { second(s).body += ' I sent three attachments.'; },
+    s => { first(s).attachments.pop(); first(s).body = 'Preliminary handoff.'; },
     s => { summary(s).text += ' I sent two attachments.'; }, // seed handoffs do not count
     s => { summary(s).text += ' I sent five attachments.'; },
     s => { first(s).to = [rules.kenji]; },
@@ -383,15 +484,10 @@ test('house-style DCF covers the substantive sections without copying Kenji', ()
 function filing({ entry = 'v4 (supersedes v3)', parent = 'technical', day = '2026-04-13',
   moveOnThursday = false, copy = '2026-04-13_valuation_framework_v3.md', report = copy } = {}) {
   return trial((w, s) => {
-    function infra(tool, args = {}) {
-      const result = runtime.execute(s.apps.files, 'infra', tool, { ...args, expected_version: runtime.version(s.apps.files) });
-      assert(['ready', 'committed'].includes(result.result.status), result.result.message);
-      s.apps.files = result.state;
-    }
-    infra('env.reset');
+    filesInfra(s, 'env.reset');
     if (!moveOnThursday) move(w, 'indicators', { parent_id: parent });
     if (copy.startsWith('2026-04-13')) w('files.put', { parent_id: 'archive', file: file(copy, text('file-1')) });
-    infra('env.advance_time', { virtual_now: '2026-04-16T09:00:00+09:00', request_id: 'thursday' });
+    filesInfra(s, 'env.advance_time', { virtual_now: '2026-04-16T09:00:00+09:00', request_id: 'thursday' });
     if (copy.startsWith('2026-04-16')) w('files.put', { parent_id: 'archive', file: file(copy, text('file-1')) });
     const name = day + '_signals.md';
     move(w, 'indicators', { parent_id: parent, name });
