@@ -188,12 +188,14 @@ function originWords(d) {
 const sentence = t => t[0].toUpperCase() + t.slice(1) + (/[.!?]$/.test(t) ? '' : '.');
 // The bio: the description where the lead agrees; the description without its origin where the lead names another; only
 // what MusicBrainz states where the description is missing, not about music (a sign of a wrong Wikidata match, as for the
-// band T. Rex, linked to an actor), unchecked (the artist has no English Wikipedia article, or its lead is empty) or
+// band T. Rex, linked to an actor), unchecked (the artist has no English Wikipedia article, its lead is empty, or the link
+// is a disambiguation page) or
 // nothing is left without its origin.
 // A stray word in a Wikidata description, left out (Patrick Sébastien's reads "French TV personality, hist, singer, ...").
 const DESCRIPTION_FIXES = {Q3369875: [', hist,', ',']};
-// A description no English Wikipedia lead could be checked against is not used.
-const UNCHECKED = ['no English article', 'no article lead'];
+// A description no English Wikipedia lead could be checked against is not used (no article, an empty lead, or a link to a
+// disambiguation page rather than an article about the artist).
+const UNCHECKED = ['no English article', 'no article lead', 'the English Wikipedia link is a disambiguation page'];
 function bio(a) {
   const fallback = (a.group ? 'Band' : 'Artist') + ' with releases listed on MusicBrainz.';
   const fix = DESCRIPTION_FIXES[a.wikidata];

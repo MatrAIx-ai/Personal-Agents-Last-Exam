@@ -1,0 +1,184 @@
+#!/usr/bin/env node
+'use strict';
+// Maintainer script (network; not run by tests or the verifier). For every shipped portrait in dev/pictures/screened.json it
+// reads the Commons file page and its upload history, finds the Commons file the portrait was cropped or derived from, and
+// records that original in the portrait's screening record as `original`:
+//   - how the original is named: an {{Extracted from}}, {{Derived from}} or {{RetouchedPicture|orig=}} template, a
+//     [[:File:...]] link in the source or description, or a CropTool upload comment ("[[:File:X]] cropped ..."); a file
+//     whose title marks it as a crop ("(cropped)") and names nothing is looked up under the title without the mark;
+//   - the original's author, credit, description, every category (hidden ones too) and first uploader, as Commons gives
+//     them, or, for an original Commons has deleted, the deletion's date and reason from the deletion log.
+// A portrait that is not a crop of a Commons file gets `original: null` (and `original_external` when its source is an
+// outside page, such as a Flickr photo it was cropped from). dev/check-pictures.cjs screens the original with the rules of
+// dev/pictures/screen.cjs (deleted or in a maintenance category, another author, "shot for" a client, the credited author
+// standing in the frame) and refuses a crop with no record. The originals are also saved (1000 px) to the cache, to be
+// looked at: whether another person is a main figure there is decided by eye and recorded in dev/pictures/rejected.json.
+// For the portrait's uploader and author accounts, and its original's uploader, it also records any mass deletion request of
+// their files ("Commons:Deletion requests/Files uploaded by <user>") and how it was closed (`uploader_deletions`), so a
+// portrait from an account whose uploads were deleted as copyright violations is refused.
+// Run it after dev/collect-pictures.cjs, which writes screened.json without these records.
+// Usage: node dev/pictures/originals.cjs   (from apps/tidepool; PICTURE_CACHE as for collect-pictures.cjs)
+const fs = require('node:fs'), os = require('node:os'), path = require('node:path'), crypto = require('node:crypto');
+const pkg = path.resolve(__dirname, '../..');
+const cache = path.join(process.env.PICTURE_CACHE || path.join(os.tmpdir(), 'tidepool-pictures'), 'originals');
+fs.mkdirSync(path.join(cache, 'img'), {recursive: true});
+const UA = 'Tidepool-picture-collector/2.0 (+https://github.com/byshail)';
+const SCREENED = path.join(__dirname, 'screened.json');
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+let last = 0, requests = 0;
+async function get(url, init = {}) {
+  for (let attempt = 0; ; attempt++) {
+    const wait = last + 1100 - Date.now(); if (wait > 0) await sleep(wait);
+    last = Date.now(); requests++;
+    const res = await fetch(url, {...init, headers: {'User-Agent': UA, ...(init.headers || {})}}).catch(() => null);
+    if (res && res.ok) return res;
+    if (attempt < 5 && (!res || res.status === 429 || res.status >= 500)) { await sleep(5000 * (attempt + 1)); continue; }
+    throw Error('HTTP ' + (res ? res.status : 'error') + ' from ' + url);
+  }
+}
+const key = (kind, s) => path.join(cache, kind + '-' + crypto.createHash('sha1').update(s).digest('hex').slice(0, 16) + '.json');
+// One API query, cached by its parameters; continuations are followed and their pages merged.
+async function query(kind, params) {
+  const file = key(kind, JSON.stringify(params));
+  if (fs.existsSync(file)) return JSON.parse(fs.readFileSync(file, 'utf8'));
+  const pages = {}, norm = {}, redirects = {}, logs = [];
+  for (let next = {}; next;) {
+    const res = await get('https://commons.wikimedia.org/w/api.php', {method: 'POST', headers: {'Content-Type': 'application/x-www-form-urlencoded', Accept: 'application/json'},
+      body: new URLSearchParams({format: 'json', formatversion: '2', ...params, ...next})});
+    const j = await res.json(); if (j.error) throw Error('Commons: ' + j.error.info);
+    for (const x of j.query?.normalized || []) norm[x.from] = x.to;
+    for (const x of j.query?.redirects || []) redirects[x.from] = x.to;
+    for (const p of j.query?.pages || []) {
+      const o = pages[p.title] || (pages[p.title] = {...p, imageinfo: [], categories: []});
+      o.imageinfo.push(...(p.imageinfo || []).filter(i => !o.imageinfo.some(k => k.timestamp === i.timestamp && k.user === i.user)));
+      o.categories.push(...(p.categories || []).map(c => c.title).filter(c => !o.categories.includes(c)));
+      if (p.revisions) o.revisions = p.revisions;
+    }
+    logs.push(...(j.query?.logevents || []));
+    next = j.continue || null;
+  }
+  const out = {pages, norm, redirects, logs};
+  fs.writeFileSync(file, JSON.stringify(out));
+  return out;
+}
+const chunks = (list, n) => Array.from({length: Math.ceil(list.length / n)}, (_, i) => list.slice(i * n, i * n + n));
+const resolve = (r, t) => { let x = r.norm[t] || t; const seen = new Set(); while (r.redirects[x] && !seen.has(x)) { seen.add(x); x = r.redirects[x]; } return r.pages[x]; };
+const ENTITIES = {amp: '&', quot: '"', apos: '\'', lt: '<', gt: '>', nbsp: ' '};
+const text = s => (s || '').replace(/<(style|script)\b[^>]*>[\s\S]*?<\/\1>/gi, ' ').replace(/<[^>]*>/g, ' ').replace(/&(#x?[0-9a-f]+|[a-z]+);/gi, (_, e) => (e[0] === '#' ? String.fromCodePoint(parseInt(e.replace(/^#x?/i, ''), /^#x/i.test(e) ? 16 : 10))
+  : ENTITIES[e.toLowerCase()] ?? ' ')).replace(/\s+/g, ' ').trim();
+const redact = t => (t || '').replace(/[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/g, '[e-mail address]');
+const fileTitle = t => 'File:' + decodeURIComponent(t.trim().replace(/^(File|Image):/i, '')).replace(/_/g, ' ').trim();
+// The original a file page names, and how it names it.
+function named(title, page) {
+  const wikitext = page?.revisions?.[0]?.slots?.main?.content || page?.revisions?.[0]?.content || '';
+  const self = t => t.toLowerCase() === title.toLowerCase();
+  const pick = (how, list) => { const t = list.map(fileTitle).find(t => !self(t)); return t ? {title: t, how} : null; };
+  const template = [...wikitext.matchAll(/\{\{\s*(?:extracted from|derived from|derivative from)\s*\|\s*(?:1\s*=\s*)?([^|}]+)/gi)].map(m => m[1]);
+  const retouched = [...wikitext.matchAll(/\{\{\s*retouched ?picture[^}]*?\|\s*orig\s*=\s*([^|}]+)/gi)].map(m => m[1]);
+  const source = (wikitext.match(/\|\s*source\s*=([\s\S]*?)(?=\n\s*\|\s*[a-z_ ]+\s*=|\n\}\})/i) || [])[1] || '';
+  const links = s => [...s.matchAll(/\[\[\s*:\s*(?:File|Image)\s*:\s*([^\]|]+)/gi)].map(m => m[1]);
+  const cropComment = (page?.imageinfo || []).flatMap(i => [...(i.comment || '').matchAll(/\[\[\s*:\s*(?:File|Image)\s*:\s*([^\]|]+)\]\][^\n]{0,40}\b(?:cropped|extracted|crop)\b/gi)].map(m => m[1]));
+  const derivedText = [...wikitext.matchAll(/(?:cropped (?:version|from)|crop of|derivative (?:work )?of|extracted from|cropped from)\s*(?:the )?(?:image |file )?\[\[\s*:\s*(?:File|Image)\s*:\s*([^\]|]+)/gi)].map(m => m[1]);
+  return pick('template {{Extracted from}}', template) || pick('template {{RetouchedPicture}}', retouched) || pick('source link', links(source)) || pick('crop comment', cropComment)
+    || pick('description', derivedText) || null;
+}
+// An outside source the file says it was cropped from (a Flickr photo), when it names no Commons file.
+function external(page) {
+  const wikitext = page?.revisions?.[0]?.slots?.main?.content || '';
+  const source = (wikitext.match(/\|\s*source\s*=([^\n]*)/i) || [])[1] || '';
+  return /crop|extract|derivative/i.test(source) && /https?:\/\//.test(source) ? (source.match(/https?:\/\/[^\s\]|]+/) || [])[0] : null;
+}
+const CROP_MARK = /\s*(?:\(\s*(?:cropped|crop|facecrop|headshot crop)\s*\)|,?\s+cropped|-crop|\s+crop)(?=\.\w+$)/i;
+async function main() {
+  const file = JSON.parse(fs.readFileSync(SCREENED, 'utf8'));
+  // The shipped portraits and the refused ones (whose records are kept so the rules can be run on them again).
+  const entries = [...Object.entries(file.pictures), ...Object.entries(file.refused || {})];
+  const titles = entries.map(([, s]) => s.title);
+  // 1. Every portrait's page: wikitext and upload history.
+  const own = {};
+  for (const part of chunks([...titles].sort(), 50)) {
+    const r = await query('own', {action: 'query', titles: part.join('|'), redirects: '1', prop: 'revisions|imageinfo', rvprop: 'content', rvslots: 'main', iiprop: 'user|comment|timestamp', iilimit: 'max'});
+    for (const t of part) own[t] = resolve(r, t);
+  }
+  // 2. The original each names, or the title without its crop mark.
+  const found = {};
+  for (const t of titles) {
+    const n = named(t, own[t]);
+    if (n) found[t] = n;
+    else if (CROP_MARK.test(t)) found[t] = {title: t.replace(CROP_MARK, ''), how: 'title without its crop mark', guessed: true};
+  }
+  const originals = [...new Set(Object.values(found).map(f => f.title))].sort();
+  // 3. Each original: its record, every category, its first uploader; for a missing one, the deletion log.
+  const info = {};
+  for (const part of chunks(originals, 50)) {
+    const r = await query('orig', {action: 'query', titles: part.join('|'), redirects: '1', prop: 'imageinfo|categories', cllimit: 'max',
+      iiprop: 'url|extmetadata', iiurlwidth: '1000', iiextmetadatafilter: 'Artist|Credit|ImageDescription|LicenseShortName'});
+    const u = await query('origup', {action: 'query', titles: part.join('|'), redirects: '1', prop: 'imageinfo', iiprop: 'user|timestamp', iilimit: 'max'});
+    for (const t of part) {
+      const p = resolve(r, t), q = resolve(u, t);
+      info[t] = {page: p, first: (q?.imageinfo || []).slice().sort((a, b) => (a.timestamp < b.timestamp ? -1 : 1))[0]?.user || null};
+    }
+  }
+  for (const t of originals) {
+    const p = info[t].page;
+    if (p && !p.missing && p.imageinfo?.length) continue;
+    const r = await query('dellog', {action: 'query', list: 'logevents', letype: 'delete', letitle: t, lelimit: '20'});
+    const d = r.logs.filter(l => l.action === 'delete').sort((a, b) => (a.timestamp < b.timestamp ? 1 : -1))[0];
+    info[t].deleted = d ? {at: d.timestamp, reason: text(d.comment)} : null;
+  }
+  // 4. The originals' images, to be looked at.
+  for (const t of originals) {
+    const i = info[t].page?.imageinfo?.[0];
+    if (!i?.thumburl) continue;
+    const img = path.join(cache, 'img', crypto.createHash('sha1').update(t).digest('hex').slice(0, 16) + '.jpg');
+    if (!fs.existsSync(img)) fs.writeFileSync(img, Buffer.from(await (await get(i.thumburl)).arrayBuffer()));
+    info[t].image = img;
+  }
+  // 4b. Mass deletion requests of each account's uploads, and how each was closed.
+  const accounts = [...new Set(entries.flatMap(([, s]) => [s.uploader, ...(s.author_accounts || []), found[s.title] && info[found[s.title].title]?.first])
+    .filter(Boolean).map(u => u.replace(/^User:/i, '').trim()))].sort();
+  const deletions = {};
+  for (const part of chunks(accounts, 50)) {
+    const r = await query('dr', {action: 'query', titles: part.map(u => 'Commons:Deletion requests/Files uploaded by ' + u).join('|'), prop: 'revisions', rvprop: 'content', rvslots: 'main'});
+    for (const u of part) {
+      const p = resolve(r, 'Commons:Deletion requests/Files uploaded by ' + u);
+      if (!p || p.missing) continue;
+      const w = p.revisions?.[0]?.slots?.main?.content || '';
+      const closed = /\{\{\s*delh\s*\}\}/i.test(w);
+      const outcome = !closed ? 'open' : /'''\s*deleted|\bdeleted\s*:|\{\{\s*vd\s*\}\}|\{\{\s*deleted\s*\}\}/i.test(w) ? 'deleted' : /'''\s*kept|\bkept\s*:|\{\{\s*vk\s*\}\}/i.test(w) ? 'kept' : 'closed';
+      const reason = text((w.match(/=+[^\n]*=+\s*\n([\s\S]*?)(?:\n\*|\n\n|$)/) || [])[1] || '').slice(0, 200);
+      deletions[u] = {page: p.title, outcome, reason: redact(reason)};
+    }
+  }
+  // Each account with its role: the author (it claims the picture as its own: the author field links it or names it), or
+  // only the uploader of someone else's picture.
+  const plainName = x => (x || '').normalize('NFKD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^\p{L}\p{N}]+/gu, '');
+  const isAuthor = (u, author, links = []) => links.some(a => plainName(a) === plainName(u)) || (!!plainName(author) && (plainName(author) === plainName(u) || plainName(author).startsWith(plainName(u)) && plainName(u).length >= 4));
+  const accountDeletions = (list, author, links) => list.filter(Boolean).map(u => u.replace(/^User:/i, '').trim()).filter((u, k, a) => deletions[u] && a.indexOf(u) === k)
+    .map(u => ({account: u, role: isAuthor(u, author, links) ? 'author' : 'uploader', ...deletions[u]}));
+  // 5. The records.
+  const sheet = [];
+  for (const [f, s] of entries) {
+    const dels = accountDeletions([s.uploader, ...(s.author_accounts || [])], s.author, s.author_accounts || []);
+    if (dels.length) s.uploader_deletions = dels; else delete s.uploader_deletions;
+    const n = found[s.title], ext = external(own[s.title]);
+    const outside = () => { s.original = null; if (ext) s.original_external = ext; else delete s.original_external;
+      if (!ext && n && n.guessed) s.original_none = 'no Commons original named, and none under the title without its crop mark'; else delete s.original_none; };
+    if (!n) { outside(); continue; }
+    const o = info[n.title], p = o.page, i = p?.imageinfo?.[0], m = i?.extmetadata || {};
+    const exists = !!(p && !p.missing && i);
+    if (!exists && n.guessed && !o.deleted) { outside(); continue; }
+    s.original = {title: p?.title || n.title, how: n.how, exists, ...(exists ? {} : {deleted: o.deleted || null}),
+      ...(exists ? {author: text(m.Artist?.value), credit: redact(text(m.Credit?.value)), description: redact(text(m.ImageDescription?.value)), license: text(m.LicenseShortName?.value),
+        categories: p.categories || [], uploader: o.first, ...(accountDeletions([o.first], text(m.Artist?.value)).length ? {uploader_deletions: accountDeletions([o.first], text(m.Artist?.value))} : {})} : {})};
+    delete s.original_external;
+    sheet.push({file: f, person: s.person, original: s.original.title, image: o.image || null});
+  }
+  file.originals_checked = new Date().toISOString().slice(0, 10);
+  fs.writeFileSync(SCREENED, JSON.stringify(file, null, 1) + '\n');
+  fs.writeFileSync(path.join(cache, 'sheet.json'), JSON.stringify(sheet, null, 1));
+  console.log('portraits ' + entries.length + ', crops of a Commons file ' + sheet.length + ' (' + sheet.filter(x => !x.image).length + ' with no image: deleted or missing), outside sources '
+    + entries.filter(([, s]) => s.original_external).length + ', accounts checked for mass deletion requests ' + accounts.length + ' (' + Object.keys(deletions).length + ' with one: '
+    + JSON.stringify(Object.fromEntries(Object.entries(deletions).map(([u, d]) => [u, d.outcome]))) + '); network requests ' + requests);
+}
+main().catch(e => { console.error(e); process.exit(1); });

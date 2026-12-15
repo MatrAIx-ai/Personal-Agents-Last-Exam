@@ -1527,6 +1527,10 @@ test('an artist\'s bio is Wikidata\'s description of the artist, checked against
   const unchecked = src.music.artists.filter(r => r.description && r.description_check === 'no English article');
   assert.ok(unchecked.length > 50);
   assert.equal(byName('Allen Omoregie').bio, 'Artist with releases listed on MusicBrainz.');
+  // A disambiguation page is not an article to check against: Pride of Lions' English link is one ("Pride of Lions may
+  // refer to: ..."), so its Wikidata description ("Early 2000s band") is not used.
+  assert.equal(src.music.artists.find(r => r.name === 'Pride of Lions').description_check, 'the English Wikipedia link is a disambiguation page');
+  assert.equal(byName('Pride of Lions').bio, 'Band with releases listed on MusicBrainz.');
   for (const r of unchecked) { const a = evalSeed.artists.find(x => x.name === r.name && x.artist_id === (r.part ? 'art-' + r.part : 'art-' + r.mbid.slice(0, 8))); if (a) assert.match(a.bio, /^(Artist|Band) with releases listed on MusicBrainz\.$/, a.artist_id); }
   // Every bio follows the rule exactly.
   const recOf = new Map(src.music.artists.map(a => [a.part ? 'art-' + a.part : 'art-' + a.mbid.slice(0, 8), a]));
@@ -1536,7 +1540,7 @@ test('an artist\'s bio is Wikidata\'s description of the artist, checked against
     const fix = real.DESCRIPTION_FIXES[r.wikidata], raw = r.description && fix ? r.description.replace(fix[0], fix[1]) : r.description;
     const d = raw && !/^(this article|wikimedia|disambiguation)/i.test(raw) ? raw.trim() : null;
     let want = fallback;
-    if (d && r.description_about_music !== false && !['no English article', 'no article lead', 'the English Wikipedia lead is not about a musician'].includes(r.description_check)) {
+    if (d && r.description_about_music !== false && !['no English article', 'no article lead', 'the English Wikipedia link is a disambiguation page', 'the English Wikipedia lead is not about a musician'].includes(r.description_check)) {
       if (r.description_check !== 'differs from the English Wikipedia lead') want = sentence(d);
       else { const n = real.originWords(d).length, rest = d.split(/\s+/).slice(n).join(' ').trim(); if (n && rest) want = sentence(rest); }
     }
@@ -1618,14 +1622,41 @@ test('the picture screen refuses publicity and press words in every language it 
       assert.equal(run(), 1, 'check-pictures refuses "' + w + '"');
     }
   } finally { fs.rmSync(dir, {recursive: true, force: true}); }
-  // The portraits refused in the audit of 2026-12-15 are not shipped: a press office's (Japan's Cabinet Public Relations
-  // Office, the Belgian Presidency of the Council of the EU, a government's or a municipality's), a conference's or
-  // venue's own stream (ACRM, Ignite New Zealand, the Lomax), and a crop whose credited author is in the original frame.
+  // Who made the picture and what it was cut from: each rule refuses a planted copy of a shipped record.
+  const accounts = require('../dev/pictures/accounts.json').accounts;
+  const crop = Object.values(records.pictures).find(x => x.original && x.original.exists);
+  assert.ok(crop, 'a shipped crop with its original recorded');
+  assert.equal(screen.originalRefusal(crop), null, 'the shipped crop passes');
+  const withOriginal = (patch) => ({...crop, original: {...crop.original, ...patch}});
+  assert.match(screen.originalRefusal(withOriginal({exists: false, deleted: {at: '2023-12-26T00:00:00Z', reason: 'copyright violation'}})), /was deleted/);
+  assert.match(screen.originalRefusal(withOriginal({categories: [...crop.original.categories, 'Category:Deletion requests December 2026']})), /maintenance/);
+  assert.match(screen.originalRefusal(withOriginal({description: crop.original.description + ' Shot for Some Outlet'})), /Shot for/);
+  assert.match(screen.originalRefusal(withOriginal({author: 'Somebody Else Entirely'})), /is not its credited author/);
+  assert.match(screen.originalRefusal(withOriginal({author: crop.author + ' (far right on original image)'})), /in the picture/);
+  assert.equal(screen.sameAuthor('Dana L. Brown from Lucas Valley, USA', 'Danal L. Brown'), true, 'a one-letter slip is the same author');
+  assert.match(screen.organisation({artist: 'Municipality of Turin', author: 'Municipality of Turin'}, 'CC BY 3.0 IT'), /organisation/);
+  assert.match(screen.organisation({artist: 'Ass. Cult. Alan Lomax', author: 'Ass. Cult. Alan Lomax'}, 'CC BY 2.0'), /organisation/);
+  assert.equal(screen.organisation({artist: 'The White House', author: 'The White House'}, 'Public domain'), null, 'a US government photograph is kept');
+  assert.match(screen.authorInFrame({artist: 'Eva Rinaldi', author: 'Eva Rinaldi', description: 'Imbruglia with Eva Rinaldi, 2011'}), /someone shown/);
+  const flagged = {...crop, uploader_deletions: [{account: 'Rustyleigh', role: 'author', outcome: 'deleted', page: 'Commons:Deletion requests/Files uploaded by Rustyleigh'}]};
+  assert.match(screen.accountRefusal(flagged, accounts), /not its own work/);
+  assert.equal(screen.accountRefusal({...flagged, uploader_deletions: [{...flagged.uploader_deletions[0], role: 'uploader'}]}, accounts), null, 'an uploader of someone else\'s picture is not weighed');
+  assert.deepEqual(screen.accountRefusal({...flagged, uploader_deletions: [{...flagged.uploader_deletions[0], account: 'Nobody Reviewed'}]}, accounts), {unreviewed: 'Nobody Reviewed'});
+  // Every refused file keeps its Commons record and is still refused when screened again: 12 by a rule, 8 on review.
   const credits = require('../gui/public/img/credits.json').pictures, rejected = require('../dev/pictures/rejected.json').titles;
-  for (const id of ['art-f0d4005f', 'art-45655af1', 'art-1541678f', 'art-60530915', 'art-04bb4a12', 'art-8c95b354', 'art-d648c6f7', 'art-e68f711c', 'art-cb0b7933']) {
-    assert.ok(!credits['r/' + id + '.jpg'] && !fs.existsSync(path.join(root, 'gui/public/img/r', id + '.jpg')), id + ' has no portrait');
-    assert.ok(Object.values(rejected).some(r => r.artist_id === id && /^Audit: /.test(r.reason)), id + ' is in rejected.json with its reason');
+  const input = x => ({title: x.title, description: x.description || '', credit: x.credit || '', artist: x.author_field || '', author: x.author || '', uploader: x.uploader, permission: x.permission || '',
+    allCategories: x.categories || [], authorAccounts: x.author_accounts || []});
+  const byRule = x => !!(screen.words(input(x)) || screen.maintenance(input(x)) || screen.organisation(input(x), '') || screen.authorInFrame(input(x)) || screen.originalRefusal(x)
+    || (typeof screen.accountRefusal(x, accounts) === 'string'));
+  const refused = Object.values(records.refused);
+  assert.equal(refused.length, 20);
+  for (const x of refused) {
+    assert.ok(!credits['r/' + x.artist_id + '.jpg'] && !fs.existsSync(path.join(root, 'gui/public/img/r', x.artist_id + '.jpg')), x.artist_id + ' has no portrait');
+    assert.ok(byRule(x) || rejected[x.title], x.artist_id + ' is refused by a rule or on review');
   }
+  assert.deepEqual([refused.filter(byRule).length, refused.filter(x => !byRule(x)).length], [12, 8]);
+  for (const id of ['art-7ca99f66', 'art-de1d37ff', 'art-f7441bc7', 'art-2a0c2547', 'art-a78c3acd', 'art-c25a7200', 'art-f0d4005f', 'art-45655af1', 'art-04bb4a12', 'art-d648c6f7', 'art-e68f711c', 'art-60530915'])
+    assert.ok(byRule(refused.find(x => x.artist_id === id)), id + ' is refused by a rule');
   // US government documentary photographs of public events stay (public domain; not the artist's publicity).
   for (const id of ['art-650e7db6', 'art-b779262a', 'art-d8c85c0e']) assert.ok(credits['r/' + id + '.jpg'], id + ' keeps its portrait');
 });

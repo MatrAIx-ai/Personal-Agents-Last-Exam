@@ -567,9 +567,12 @@ async function request(url, method = 'GET', value) {
       ...(method === 'POST' ? {body: JSON.stringify(value)} : {})});
   } catch { throw Object.assign(Error('The connection to Tidepool dropped before it answered.'), {code: 'connection_lost'}); }
   const out = await r.json().catch(() => ({}));
-  // The Host refuses a request whose token no longer matches its session (it was restarted, or the session ended): a
-  // reload starts a new one. Never retried, and never the Host's own text.
+  // Two session refusals, never retried and never shown in the Host's own words. 403 "Invalid request token": the browser's
+  // session changed under the page (the access link was opened again, in another tab), so a reload picks up the new one.
+  // 401 ("Access link required", "Open the access link printed by the Host"): the Host has no session for this browser any
+  // more (it was restarted, or the session ended), so only the access link the Host printed opens the page again.
   if (r.status === 403 && out.error === 'Invalid request token') throw Object.assign(Error(MESSAGES.session_expired), {code: 'session_expired', detail: ''});
+  if (r.status === 401) throw Object.assign(Error(MESSAGES.access_link), {code: 'access_link', detail: ''});
   if (!r.ok) throw Object.assign(Error(out.error || 'Request failed'), {code: 'http_' + r.status});
   return out;
 }
@@ -580,6 +583,7 @@ const MESSAGES = {
   stale_version: 'Something changed since this page was loaded (on another device, by your assistant, a family member or time passing). Refresh, then try again.',
   connection_lost: 'The connection dropped before Tidepool answered. Try again: the same request is resent, so it cannot be applied twice.',
   session_expired: 'Your session expired. Reload the page to continue.',
+  access_link: 'This page\u2019s access link is no longer valid. Open the link the Host printed.',
   not_found: 'Tidepool has no such item, or it is not available to this account yet.',
   unavailable: 'This item is no longer available in Tidepool. It stays in your history, but it can’t be queued, saved or downloaded.',
   forbidden: 'Your account can’t make this change.',
@@ -604,8 +608,9 @@ const MESSAGES = {
 // all; a write refused this way is resent automatically at most four times, with the same arguments and so the same
 // request ID (Tidepool applies it once). That automatic resend is this page's own (added with the retry standard); a
 // write the person retries after a lost response is the same request too. A 403 for a tool the page did not discover is
-// never retried, and nor is 403 "Invalid request token": the page says the session expired and to reload. When the
-// budget runs out the page says Tidepool is busy, never the Host's own text.
+// never retried, and nor is 403 "Invalid request token" (the page says the session expired and to reload) or a 401 (the
+// Host was restarted: the page says to open the access link the Host printed). When the budget runs out the page says
+// Tidepool is busy, never the Host's own text.
 const READ_BACKOFF_MS = [400, 900, 1800, 3500], WRITE_BACKOFF_MS = [200, 400, 800, 1600];
 const lockRefusal = (e, name) => (e.code === 'http_400' && /App is locked|-32001|Tool discovery failed|MCP request timed out/.test(e.message))
   || (e.code === 'http_403' && e.message === 'Business operation not permitted' && !!name && !!tools && tools.has(name));
@@ -1750,6 +1755,9 @@ async function refresh({keepStatus = false} = {}) {
         el('p', {class: 'section'}, el('button', {type: 'button', 'data-action': 'try-again', onclick: () => refresh()}, 'Try again')));
       say('Busy, try again in a moment.');
       rendered();
+    } else if (error.code === 'access_link') {
+      accessLinkView();
+      rendered();
     } else if (error.code === 'session_expired') {
       // The session ended: a calm page with Reload, never the Host's text; nothing is retried.
       paint(el('h2', {class: 'page-title'}, 'Session expired'), el('div', {'data-session-expired': ''}, empty('Your session expired', 'Reload the page to continue.', 'session')),
@@ -1759,6 +1767,12 @@ async function refresh({keepStatus = false} = {}) {
     } else fail(error);
   }
   finally { if (mine === ticket) loading(false); }
+}
+
+// The Host has no session for this browser: a calm page that says to open the access link again, never the Host's text.
+function accessLinkView() {
+  paint(el('h2', {class: 'page-title'}, 'Access link needed'), el('div', {'data-access-link': ''}, empty('This page\u2019s access link is no longer valid', 'Open the link the Host printed to continue.', 'access')));
+  say(MESSAGES.access_link);
 }
 
 // ---------- start ----------
@@ -1771,5 +1785,5 @@ async function refresh({keepStatus = false} = {}) {
     } else ({csrf} = await request('/session'));
     try { pics = await request('/img/index.json'); } catch { /* covers fall back to plain tiles */ }
     await refresh();
-  } catch (error) { fail(error); }
+  } catch (error) { if (error.code === 'access_link') accessLinkView(); else fail(error); }
 })();

@@ -46,7 +46,7 @@ function words(i) {
 }
 // Maintenance categories (hidden ones included): a deletion request, a copyright violation, a missing licence, permission,
 // author or source, or an unidentified subject.
-const MAINTENANCE = /deletion requests?|requests? for deletion|speedy deletion|copyright violations?|copyvio|no machine-readable|unidentified|missing permission|permission (pending|missing)|no permission|lacking (author|source|permission|licen[cs]e)|without (source|author|licen[cs]e|permission)|questionable copyright|license review needed|disputed/i;
+const MAINTENANCE = /deletion requests?|requests? for deletion|broken file links|speedy deletion|copyright violations?|copyvio|no machine-readable|unidentified|missing permission|permission (pending|missing)|no permission|lacking (author|source|permission|licen[cs]e)|without (source|author|licen[cs]e|permission)|questionable copyright|license review needed|disputed/i;
 const maintenance = i => (i.allCategories || []).find(c => MAINTENANCE.test(c)) || null;
 // The artist's names: its seed name, its name in data/real/music.json, and every Wikidata label and alias of its item.
 const spaced = s => ' ' + (s || '').normalize('NFKD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim() + ' ';
@@ -130,4 +130,67 @@ function kindRefusal(i, kind) {
   if (vrt(i) && kind === 'candid') return 'a VRT-permission portrait that is not a concert or event photograph';
   return null;
 }
-module.exports = {CJK_WORDS, FRAME_CATEGORY, FRAME_TEXT, FRAME_TITLE, CHANNEL, frame, WORDS, PR, words, spaced, cjk, named, confirmation, SELF, own, MASCOT, ALLOWED, FORBIDDEN, UNCLEAR, unnamed, NOT_PHOTO, PROMO, PRESS_TITLE, AGENCY_CREDIT, LABEL, opening, plain, selfUpload, OWN_WORK, PHOTOGRAPHER, selfPublished, BY_COMPANY, AI, MAINTENANCE, maintenance, vrt, unclearAuthor, KINDS, kindRefusal};
+// ---------- Rules on who made the picture and what it was cut from (2026-12-15) ----------
+// An organisation publishing its own photographs (a government, a city, an EU Council presidency, a conference, a cultural
+// association) is not an independent photographer, whoever took the picture: refused. The one exception is a US government
+// documentary photograph of a public event (public domain as a work of the US government): it records the event, not
+// the artist's publicity.
+const ORG_AUTHOR = /\b(?:gobierno|government|municipality|municipio|comune|city of|ville de|presidency|presidencia|ministry|ministerio|minist[eè]re|prefecture|council of the|ass\.? ?cult|associazione|association|conference)(?![a-z])|内閣|広報|市役所|政府|區公所|구청|시청/i;
+const US_GOVERNMENT = /\b(white house|u\.?\s?s\.? (army|navy|air force|marine corps|coast guard)|united states (army|navy|air force)|dvids|nasa)\b/i;
+function organisation(i, license = '') {
+  const who = (i.artist || '') + ' ' + (i.author || '');
+  const m = ORG_AUTHOR.exec(who); if (!m) return null;
+  if (US_GOVERNMENT.test(who) && /^(public domain|pd\b|pd-)/i.test(license)) return null;
+  return 'its author is an organisation publishing its own photographs ("' + m[0] + '" in "' + (i.author || i.artist) + '")';
+}
+// The credited author standing in the picture: then someone else took it, and the credit is wrong. The author field says
+// so ("far right on original image"), or the description names the author as someone shown ("Imbruglia with Eva
+// Rinaldi").
+const AUTHOR_SHOWN = /\b(far (left|right)|(left|right|centre|center|middle) on (the )?original|on (the )?original (image|photo|picture)|pictured|in the (photo|picture|frame))\b/i;
+const nameOf = a => (a || '').replace(/\s*\(.*$/, '').replace(/\s+from\s+.*$/i, '').replace(/^(flickr user|photo by)\s+/i, '').trim();
+function authorInFrame(i) {
+  const m = AUTHOR_SHOWN.exec(i.artist || ''); if (m) return 'its author field says the author is in the picture ("' + m[0] + '")';
+  const name = nameOf(i.author);
+  if (name.split(/\s+/).length < 2 || name.length < 6) return null;
+  const esc = name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  const w = new RegExp('\\b(with|and|&|alongside|next to|beside)\\s+' + esc + '\\b', 'i').exec(i.description || '');
+  return w ? 'its description names its credited author as someone shown ("' + w[0] + '")' : null;
+}
+// The same author, written two ways ("Justin Higuchi" and "Justin Higuchi from Los Angeles, CA, USA"; "Alan Light" and
+// "Alan Light (derivative work: Nesnad)"), or with a one-letter slip ("Dana L. Brown" and "Danal L. Brown").
+const oneEdit = (x, y) => { if (Math.abs(x.length - y.length) > 1) return false; let i = 0, j = 0, e = 0;
+  while (i < x.length && j < y.length) { if (x[i] === y[j]) { i++; j++; continue; } if (++e > 1) return false; if (x.length > y.length) i++; else if (y.length > x.length) j++; else { i++; j++; } }
+  return e + (x.length - i) + (y.length - j) <= 1; };
+const sameAuthor = (a, b) => { const x = plain(nameOf(a)), y = plain(nameOf(b)); return !!x && !!y && (x === y || x.includes(y) || y.includes(x) || (Math.min(x.length, y.length) >= 8 && oneEdit(x, y))); };
+// A crop or derivative is judged by its original as well (dev/pictures/originals.cjs records it in `original`): refused
+// when the original was deleted, is in a maintenance category, has another author than the crop credits, says it was
+// "shot for" a client or is a publicity file, or shows its credited author in the frame.
+const SHOT_FOR = /\bshot for\b/i;
+function originalRefusal(s) {
+  const o = s.original; if (!o) return null;
+  if (!o.exists) return 'its original, ' + o.title + ', was deleted' + (o.deleted ? ' on ' + o.deleted.at.slice(0, 10) + ' (' + o.deleted.reason + ')' : '');
+  const oi = {title: o.title, description: o.description || '', credit: o.credit || '', artist: o.author || '', author: o.author || '', allCategories: o.categories || []};
+  let why = maintenance(oi); if (why) return 'its original, ' + o.title + ', is in a maintenance category (' + why.replace(/^Category:/, '') + ')';
+  for (const [what, value] of [['description', oi.description], ['credit', oi.credit]]) {
+    const m = SHOT_FOR.exec(value) || BY_COMPANY.exec(value) || PROMO.exec(value);
+    if (m) return 'its original\'s ' + what + ' says "' + m[0] + '"';
+  }
+  if (!sameAuthor(o.author, s.author)) return 'its original\'s author (' + o.author + ') is not its credited author (' + s.author + ')';
+  if ((why = authorInFrame(oi))) return 'in its original, ' + why.replace(/^its /, 'the ');
+  return null;
+}
+// An account whose own-work uploads Commons deleted as not its own (stolen, passed off): its other own-work claims are not
+// relied on. Every account that claims a portrait or its original as its own work (role `author`) and has a mass deletion
+// request closed as deleted, or still open, is reviewed once in dev/pictures/accounts.json; `own_work_doubted` refuses the
+// portrait. An account that only uploaded someone else's picture is not weighed: its deletions say nothing of that
+// photographer's licence.
+function accountRefusal(s, accounts) {
+  const list = [...(s.uploader_deletions || []), ...((s.original && s.original.uploader_deletions) || [])].filter(d => d.role === 'author' && (d.outcome === 'deleted' || d.outcome === 'open'));
+  for (const d of list) {
+    const v = accounts[d.account];
+    if (!v) return {unreviewed: d.account};
+    if (v.own_work_doubted) return 'its account ' + d.account + ' had uploads deleted as not its own work (' + d.page + ')';
+  }
+  return null;
+}
+module.exports = {ORG_AUTHOR, US_GOVERNMENT, organisation, AUTHOR_SHOWN, authorInFrame, sameAuthor, SHOT_FOR, originalRefusal, accountRefusal, CJK_WORDS, FRAME_CATEGORY, FRAME_TEXT, FRAME_TITLE, CHANNEL, frame, WORDS, PR, words, spaced, cjk, named, confirmation, SELF, own, MASCOT, ALLOWED, FORBIDDEN, UNCLEAR, unnamed, NOT_PHOTO, PROMO, PRESS_TITLE, AGENCY_CREDIT, LABEL, opening, plain, selfUpload, OWN_WORK, PHOTOGRAPHER, selfPublished, BY_COMPANY, AI, MAINTENANCE, maintenance, vrt, unclearAuthor, KINDS, kindRefusal};

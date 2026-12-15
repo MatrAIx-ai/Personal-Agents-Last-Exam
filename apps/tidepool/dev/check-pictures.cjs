@@ -25,9 +25,19 @@
 // review recorded it as not a studio portrait (`studio_portrait: false`); a portrait recorded with third-party text in frame
 // (`third_party_text`) must have a crop in dev/pictures/crops.json that removes it; no file refused by title or Commons page
 // ID, and no artist refused as a whole (its Wikidata item is someone else), is shipped.
+// Who made the picture and what it was cut from (rules of 2026-12-15): an organisation publishing its own photographs (a
+// government, a city, a presidency, a conference, a cultural association; a US government documentary photograph of a
+// public event is kept) is refused; so is a picture whose credited author stands in it. A crop or derivative must have its
+// Commons original recorded (dev/pictures/originals.cjs) and is refused when the original was deleted, is in a maintenance
+// category, has another author than the crop credits, says "shot for" a client or is a publicity file, or shows the
+// credited author. An account that claims a portrait as its own work and has a mass deletion request of its uploads must be
+// reviewed in dev/pictures/accounts.json, and is refused when its own-work claims are doubted there. Every refused file
+// keeps its Commons record in screened.json `refused`, and each must still be refused when screened again: by a rule, or
+// by its review entry in dev/pictures/rejected.json.
 // Usage: node dev/check-pictures.cjs   (from apps/tidepool)
 const fs = require('node:fs'), path = require('node:path'), crypto = require('node:crypto');
-const {frame, words, maintenance, unclearAuthor, kindRefusal, named, own, selfPublished, MASCOT, ALLOWED, FORBIDDEN, UNCLEAR, WORDS, PR, NOT_PHOTO, PROMO, PRESS_TITLE, AGENCY_CREDIT, LABEL, opening} = require('./pictures/screen.cjs');
+const {frame, words, maintenance, unclearAuthor, kindRefusal, named, own, selfPublished, MASCOT, ALLOWED, FORBIDDEN, UNCLEAR, WORDS, PR, NOT_PHOTO, PROMO, PRESS_TITLE, AGENCY_CREDIT, LABEL, opening,
+  organisation, authorInFrame, originalRefusal, accountRefusal} = require('./pictures/screen.cjs');
 const pkg = path.resolve(__dirname, '..'), img = path.join(pkg, 'gui/public/img');
 const read = file => JSON.parse(fs.readFileSync(path.join(pkg, file), 'utf8'));
 const LIMITS = {r: {size: 256, bytes: 60 * 1024}, s: {size: 480, bytes: 120 * 1024}};
@@ -35,8 +45,23 @@ const problems = [];
 const index = read('gui/public/img/index.json'), creditsFile = read('gui/public/img/credits.json'), credits = creditsFile.pictures;
 const described = read('dev/pictures/descriptions.json').titles, rejected = new Set(Object.keys(read('dev/pictures/rejected.json').titles));
 const crops = read('dev/pictures/crops.json').titles;
-const screenedFile = read('dev/pictures/screened.json'), screened = screenedFile.pictures;
+const screenedFile = read('dev/pictures/screened.json'), screened = screenedFile.pictures, refusedRecords = screenedFile.refused || {};
+const accounts = read('dev/pictures/accounts.json').accounts;
+const rejectedTitles = read('dev/pictures/rejected.json').titles;
 if (!/^\d{4}-\d{2}-\d{2}$/.test(screenedFile.categories_checked || '')) problems.push('screened.json: no date of the last live category check');
+if (!/^\d{4}-\d{2}-\d{2}$/.test(screenedFile.originals_checked || '')) problems.push('screened.json: no date of the last originals check (dev/pictures/originals.cjs)');
+// A crop by its title or categories ("(cropped)", "Extracted images", derivativeFX).
+const CROP = /\bcrop(ped)?\b|facecrop|-crop\b/i, CROP_CATEGORY = /^Category:(Extracted images\b|Uploaded with derivativeFX|Derivative versions)/;
+// Every screen of a portrait's Commons record, with what each says (null when it passes).
+const asInput = s => ({title: s.title, description: s.description || '', credit: s.credit || '', artist: s.author_field || '', author: s.author || '', uploader: s.uploader, permission: s.permission || '',
+  allCategories: s.categories || [], authorAccounts: s.author_accounts || []});
+function screens(s, license, names) {
+  const i = asInput(s), acc = accountRefusal(s, accounts);
+  return [['a frame of a video or a screenshot', frame(i)], ['in a maintenance category', maintenance(i)], ['PR, press, publicity, label, agency, AI or unknown author', words(i)],
+    ['of unclear authorship', unclearAuthor(i)], ['the artist\'s own upload or a self-portrait', own(i, names)], ['an organisation\'s own photograph', organisation(i, license)],
+    ['a picture its credited author stands in', authorInFrame(i)], ['judged by its original', originalRefusal(s)],
+    ['from an account whose own work is doubted', acc && !acc.unreviewed ? acc : null]];
+}
 const artists = new Map(), albums = new Map(), shows = new Map();
 for (const file of ['data/evaluation/seed.json', 'fixtures/minimal.json', 'examples/task-data/seed.json']) {
   const seed = read(file);
@@ -119,9 +144,13 @@ for (const f of [...onDisk].sort()) {
   const i = {title: s.title, description: s.description || '', credit: s.credit || '', artist: s.author_field || '', author: s.author || '', uploader: s.uploader, permission: s.permission || '',
     allCategories: s.categories || [], authorAccounts: s.author_accounts || []};
   const names = s.names || [];
-  const scans = [['a frame of a video or a screenshot', frame(i)], ['in a maintenance category', maintenance(i)], ['PR, press, publicity, label, agency, AI or unknown author', words(i)],
-    ['of unclear authorship', unclearAuthor(i)], ['the artist\'s own upload or a self-portrait', own(i, names)], ['kept by review only as a concert, event or candid photograph', kindRefusal(i, described[s.title]?.kind)]];
+  const scans = [...screens(s, c.license, names), ['kept by review only as a concert, event or candid photograph', kindRefusal(i, described[s.title]?.kind)]];
   for (const [what, why] of scans) if (why) problems.push(f + ' is ' + what + ': ' + why);
+  const acc = accountRefusal(s, accounts);
+  if (acc && acc.unreviewed) problems.push(f + ': its author account ' + acc.unreviewed + ' has a mass deletion request and no review in dev/pictures/accounts.json');
+  if (!('original' in s)) problems.push(f + ': no originals record (run dev/pictures/originals.cjs)');
+  else if (!s.original && !s.original_external && !s.original_none && (CROP.test(s.title.replace(/^File:/, '')) || (s.categories || []).some(x => CROP_CATEGORY.test(x))))
+    problems.push(f + ' is a crop whose original is not recorded');
   if (Object.values(s.scan || {}).some(Boolean) || !s.scan) problems.push('The screening record of ' + f + ' does not show every screen passed');
   if (PROMO.test(i.title) || PRESS_TITLE.test(i.title) || PROMO.test(opening(i)) || PROMO.test(i.credit) || AGENCY_CREDIT.test(i.credit) || LABEL.test(i.author)) problems.push(f + ' is a publicity, label or agency file');
   if ([i.title, i.description, ...i.allCategories].some(x => MASCOT.test(x))) problems.push(f + ' shows a mascot or logo character');
@@ -146,6 +175,16 @@ for (const f of Object.keys(credits)) if (!onDisk.has(f)) problems.push('Credit 
 // An artist refused on review (its Wikidata item is someone else) has no portrait.
 for (const k of rejected) if (k.startsWith('artist:') && index.artists?.[k.slice(7)]) problems.push('Artist refused on review has a portrait: ' + k.slice(7));
 for (const f of Object.keys(screened)) if (!credits[f] || !f.startsWith('r/')) problems.push('Screening record for a picture not shipped: ' + f);
+// The refused files, screened again: each must still be refused, by a rule or by its review entry in rejected.json, and none
+// may be shipped.
+const shippedTitles = new Set(Object.values(credits).map(c => 'File:' + c.title)), refusedBy = {rule: 0, review: 0};
+for (const [title, s] of Object.entries(refusedRecords)) {
+  if (shippedTitles.has(title)) problems.push('A refused file is shipped: ' + title);
+  const byRule = screens(s, '', s.names || []).filter(([, why]) => why);
+  if (byRule.length) refusedBy.rule++;
+  else if (rejectedTitles[title] || rejectedTitles['artist:' + s.artist_id]) refusedBy.review++;
+  else problems.push('A refused file is refused by no rule and has no review entry in rejected.json: ' + title);
+}
 (function walk(d) {
   for (const x of fs.readdirSync(d, {withFileTypes: true})) {
     const full = path.join(d, x.name);
@@ -156,4 +195,5 @@ for (const f of Object.keys(screened)) if (!credits[f] || !f.startsWith('r/')) p
 if (problems.length) { console.error(problems.length + ' problems:\n' + problems.slice(0, 60).join('\n')); process.exit(1); }
 const sum = kind => [...onDisk].filter(f => f[0] === kind).reduce((s, f) => s + fs.statSync(path.join(img, f)).size, 0);
 console.log('ok: ' + Object.keys(index.artists).length + ' of ' + artists.size + ' artists have a portrait (' + sum('r') + ' bytes; the rest show initials), ' + Object.keys(index.albums).length + ' of '
-  + albums.size + ' albums show their artist\'s, and all ' + shows.size + ' shows have a photograph (' + sum('s') + ' bytes); every portrait screened again from its Commons record (no video frame, no PR, press, label, agency, promotion or unknown author, not its own upload, no mascot, no self-published studio portrait, third-party text cropped out, no maintenance category, clear authorship, reviewed as a concert, event or candid photograph; categories checked live on ' + screenedFile.categories_checked + ') with its subject confirmed by Commons; each with an allowed licence, a named author, its own Commons page and a reviewed description; no drawn pictures');
+  + albums.size + ' albums show their artist\'s, and all ' + shows.size + ' shows have a photograph (' + sum('s') + ' bytes); every portrait screened again from its Commons record (no video frame, no PR, press, label, agency, promotion or unknown author, not its own upload, no mascot, no self-published studio portrait, third-party text cropped out, no maintenance category, clear authorship, not an organisation\'s own photograph, its credited author not in the picture, a crop judged by its original, no account whose own work is doubted, reviewed as a concert, event or candid photograph; categories checked live on ' + screenedFile.categories_checked + ', originals on ' + screenedFile.originals_checked + ') with its subject confirmed by Commons; each with an allowed licence, a named author, its own Commons page and a reviewed description; no drawn pictures; '
+  + Object.keys(refusedRecords).length + ' refused files screened again, ' + refusedBy.rule + ' refused by a rule and ' + refusedBy.review + ' by review');

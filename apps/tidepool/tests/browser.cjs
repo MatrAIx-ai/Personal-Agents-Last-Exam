@@ -561,7 +561,7 @@ const git = args => { try { return execFileSync('git', ['-C', pkg, ...args], {en
     });
 
     // Planted refusal chains (the retry standard): what the Host answers while another client holds Core's lock.
-    const RAW = /Business operation not permitted|App is locked|Tool discovery failed|MCP request timed out|-32001|Invalid request token/;
+    const RAW = /Business operation not permitted|App is locked|Tool discovery failed|MCP request timed out|-32001|Invalid request token|Access link required|Open the access link printed/;
     const plant = async (plan) => {
       const used = {tools: 0, call: 0};
       await pageN.route('**/api/tools', async r => { const x = plan.tools?.[used.tools++]; return x ? r.fulfill({status: x[0], contentType: 'application/json', body: JSON.stringify({error: x[1]})}) : r.fallback(); });
@@ -632,6 +632,23 @@ const git = args => { try { return execFileSync('git', ['-C', pkg, ...args], {en
       const reloaded = await screen();
       check('Reload after an expired session shows the page again', /Listening history/.test(reloaded) && !RAW.test(reloaded) && (await pageN.locator('[data-session-expired]').count()) === 0);
       return reloaded.slice(0, 100);
+    });
+    await step(pageN, 'Open Up Next while the Host answers family.get with 401 "Access link required", as it does after the Host was restarted.',
+      'The page does not retry; it says calmly that its access link is no longer valid and to open the link the Host printed, never the Host\'s text.', async () => {
+      pageN.expected = [/status of 401/];
+      const used = await plant({call: [[401, 'Access link required'], [401, 'Access link required']]});
+      await route(pageN, '#/upnext');
+      const shown = await screen(), view = await pageN.locator('[data-access-link]').count();
+      await unplant(); pageN.expected = [];
+      check('A 401 "Access link required" is not retried and shows "This page\u2019s access link is no longer valid. Open the link the Host printed." with no raw text', used.call === 1 && view === 1
+        && /access link is no longer valid\. Open the link the Host printed\./.test(shown) && !RAW.test(shown));
+      return 'family.get answered ' + used.call + ' time; ' + shown.slice(0, 100);
+    });
+    await step(pageN, 'Click Refresh once the Host answers again.', 'The page shows Up Next.', async () => {
+      await act(pageN, () => pageN.click('[data-action=refresh]'));
+      const back = await screen();
+      check('Refresh after the access-link message shows the page again', /Up Next/.test(back) && !RAW.test(back) && (await pageN.locator('[data-access-link]').count()) === 0);
+      return back.slice(0, 100);
     });
 
     // ================= Run B: example 2, the road-trip playlist; then an invitation =================

@@ -43,6 +43,10 @@
 // VRT-permission file is kept only as a concert or event photograph.
 // A network run with --live fetches every candidate's categories again before screening (a deletion request may be new)
 // and records that date in dev/pictures/screened.json; a run without it reuses the cache and writes the same files.
+// It also refuses an organisation's own photograph (a government, a city, a presidency, a conference, a cultural association;
+// a US government documentary photograph of a public event is kept) and a picture whose credited author stands in it, and
+// never assigns a file kept in screened.json `refused` (refused before, by a rule or on review). Crops are judged by their
+// originals in a second step: run dev/pictures/originals.cjs after this script, then dev/check-pictures.cjs.
 // Usage: node dev/collect-pictures.cjs [--live]   (from apps/tidepool; macOS `sips` converts, resizes and crops)
 const fs = require('node:fs'), os = require('node:os'), path = require('node:path'), crypto = require('node:crypto'), {execFileSync} = require('node:child_process');
 
@@ -214,7 +218,11 @@ async function wikidataNames(items) {
   return new Map([...new Set(items)].filter(Boolean).map(q => [q, JSON.parse(fs.readFileSync(keyed('wd', q), 'utf8'))]));
 }
 // The screening rules, shared with dev/check-pictures.cjs.
-const {frame, words, maintenance, unclearAuthor, kindRefusal, confirmation, own, selfPublished, MASCOT, ALLOWED, FORBIDDEN, unnamed, NOT_PHOTO, PROMO, PRESS_TITLE, AGENCY_CREDIT, LABEL, opening} = require('./pictures/screen.cjs');
+const {frame, words, maintenance, unclearAuthor, kindRefusal, confirmation, own, selfPublished, MASCOT, ALLOWED, FORBIDDEN, unnamed, NOT_PHOTO, PROMO, PRESS_TITLE, AGENCY_CREDIT, LABEL, opening,
+  organisation, authorInFrame} = require('./pictures/screen.cjs');
+// The files refused before (by a rule or on review), with their Commons records; kept when screened.json is written again.
+const PREVIOUS = fs.existsSync(path.join(__dirname, 'pictures/screened.json')) ? JSON.parse(fs.readFileSync(path.join(__dirname, 'pictures/screened.json'), 'utf8')) : {};
+const REFUSED_BEFORE = PREVIOUS.refused || {};
 // An author as Commons gives it, tidied: a transferred file's original uploader, a talk-page link or a web address after
 // the name, stray quotes; and a few written out by hand (AUTHORS).
 const AUTHORS = {
@@ -245,6 +253,9 @@ function refusal(file, i, used, names = []) {
   if (PROMO.test(i.title) || PRESS_TITLE.test(i.title) || PROMO.test(opening(i)) || PROMO.test(i.credit) || AGENCY_CREDIT.test(i.credit) || LABEL.test(i.author)) return 'publicity, label or agency';
   if (names.length && (why = own(i, names))) return 'the artist\'s own upload or a self-portrait (' + why + ')';
   if (names.length && [i.title, i.description, ...(i.allCategories || [])].some(x => MASCOT.test(x))) return 'a mascot or logo character';
+  if (names.length && (why = organisation(i, i.license))) return 'an organisation\'s own photograph (' + why + ')';
+  if (names.length && (why = authorInFrame(i))) return 'its credited author is in the picture (' + why + ')';
+  if (names.length && REFUSED_BEFORE[i.title]) return 'refused before (screened.json refused)';
   if (NOT_PHOTO.test(i.title.replace(/^File:/, '')) || NOT_PHOTO.test(opening(i))) return 'not a photograph';
   if (!/^image\/(jpeg|png|tiff)$/.test(i.mime) || !i.url || Math.min(i.w, i.h) < 200) return 'not a usable image';
   if (names.length && !confirmation(i, names)) return 'Commons does not name the artist';
@@ -380,8 +391,8 @@ async function main() {
     pictures: sorted}, null, 1) + '\n');
   fs.writeFileSync(path.join(out, 'index.json'), JSON.stringify(index) + '\n');
   fs.writeFileSync(path.join(__dirname, 'pictures/screened.json'), JSON.stringify({schema: 'tidepool.picture-screening.v1',
-    note: 'The Commons metadata each shipped portrait was screened on (author, author field, first uploader, credit, permission, description, every category), the names of its artist (seed name, Wikidata labels and aliases), the result of each screen (null when it passed) and the field that confirmed the subject. Written by dev/collect-pictures.cjs; dev/check-pictures.cjs screens it again with the rules of dev/pictures/screen.cjs.',
-    categories_checked: categoriesChecked, pictures: screened}, null, 1) + '\n');
+    note: 'The Commons metadata each shipped portrait was screened on (author, author field, first uploader, credit, permission, description, every category), the names of its artist (seed name, Wikidata labels and aliases), the result of each screen (null when it passed) and the field that confirmed the subject. Written by dev/collect-pictures.cjs; dev/check-pictures.cjs screens it again with the rules of dev/pictures/screen.cjs. `refused` keeps the same record for every portrait refused on review or by a rule, so the rules can be run again on the files they refused.',
+    categories_checked: categoriesChecked, pictures: screened, refused: REFUSED_BEFORE}, null, 1) + '\n');
   fs.writeFileSync(path.join(cache, 'outcome.json'), JSON.stringify(outcome, null, 1));
   console.log('wrote ' + portraits.size + ' artist portraits for ' + artists.size + ' artists (without: ' + JSON.stringify(without) + '), ' + Object.keys(index.albums).length + ' of '
     + albums.size + ' albums, ' + Object.keys(SHOWS).length + ' show photographs and ' + Object.keys(KEPT).length + ' kept, credits.json and index.json; network requests: ' + requests);

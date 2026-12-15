@@ -238,7 +238,9 @@ async function artistDescriptions(qids) {
   for (const o of Object.values(out)) {
     const d = o.description, l = o.enwiki ? lead[o.enwiki] || '' : null;
     const origin = d ? nationalityWords(d) : [];
+    // A disambiguation page ("Pride of Lions may refer to: ...") is not an article about the artist: no article to check.
     o.check = !d ? 'no description' : l === null ? 'no English article' : !l ? 'no article lead'
+      : /\bmay (also )?refer to\b|\bcan refer to\b/i.test(l.slice(0, 200)) ? 'the English Wikipedia link is a disambiguation page'
       : !MUSIC_WORDS.test(l) ? 'the English Wikipedia lead is not about a musician'
       : origin.every(w => (SAME_ORIGIN[w] || [w]).some(x => l.includes(x))) ? 'agrees with the English Wikipedia lead' : 'differs from the English Wikipedia lead';
     // About music: every part of it ("noblewoman; American songwriter and musician" is not).
