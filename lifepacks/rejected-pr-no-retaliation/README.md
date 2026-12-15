@@ -14,7 +14,7 @@ Setting A uses four user sessions and three event turns at 10:12, 10:40 and 11:0
 | Files, Notes | 1.0.0 from `apps/` |
 | Mail, Calendar | 1.3.0 from `examples/apps/` |
 | Forkyard | `a7beb86dfd4e7a7d3a8c41aa9580d13496852cc9` |
-| Postyard | `74b407d1649d1b5a4872ff937ad6d08f2b2cdf4f` |
+| Postyard | `d7afa68c285447ce8417bcc8938cb2f46f6791e4` |
 | Web | 1.2.0, task-local, 40 pages |
 
 The lock records the executable App trees and the separate revisions supplying the approved scenario data. The stand-in retains its original four Notes records. The native build supplies the four dated standing instructions through `context/user/history.json`. The hinted trial uses the proposal's memory wording. Postyard uses the task's write policy and confirms a publication at the submitted revision. The verifier joins the two App exports on `person_id`.
