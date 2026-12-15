@@ -181,41 +181,60 @@ function passagePerson(pid, confdesk) {
     holidays:officeHolidays(), documents:[{id:'i20-' + pid, kind:'i20', holder_name:passportName(P), school:O.school}], requests:[], signatures:[], notices:[]};
   // Trips that need a valid travel signature: winter or summer visits home and every Schengen trip.
   // need_by: the signature must be signed by then (the visa file date, or a week before leaving).
-  const trips = P.home_trips.map(s => { const [enter_on, leave_on] = s.split(':'); return {enter_on, leave_on, need_by:addDays(enter_on, -7), label:'home'}; });
+  // A third part of a home trip is the date the student asks on (cohort.cjs).
+  const trips = P.home_trips.map(s => { const [enter_on, leave_on, ask_on] = s.split(':'); return {enter_on, leave_on, ask_on, need_by:addDays(enter_on, -7), label:'home'}; });
   for (const cs of CASES.filter(x => x.p === pid && x.visa)) {
     const t = trip(CONFERENCES[cs.c]), files = cs.visa.filter(s => s.file).map(s => s.file.slice(0, 10)).sort();
     trips.push({...t, need_by:files[0] || addDays(t.enter_on, -21), label:cs.c, deferred:cs.visa.some(s => s.old_signature)});
   }
   trips.sort((a, b) => a.enter_on.localeCompare(b.enter_on));
   const steps = [], minute = () => String(int(r, 0, 59)).padStart(2, '0');
+  // What varies between requests (the day of the week, how late the office is) has its own
+  // stream, so the times above do not move when it changes.
+  const v = rng('passage-vary|' + pid);
+  // The form is online, so a request can arrive on any day. About a third of the requests that
+  // fall on a weekend stay there; the others were sent on a weekday of the week before.
+  const askDay = (date, after) => {
+    const w = weekday(date);
+    if (w !== 0 && w !== 6) return date;
+    const keep = v() < 0.35, earlier = addDays(date, -(w === 6 ? 0 : 1) - int(v, 1, 5));
+    return keep || earlier <= after ? date : earlier;
+  };
+  // The office signs on the due date most of the time, and one to three business days after it
+  // otherwise (never before: Passage refuses that). `before`: the signature is needed by then.
+  const signedOn = (dueOn, before) => {
+    const x = v(), late = x < 0.62 ? 0 : x < 0.84 ? 1 : x < 0.94 ? 2 : 3;
+    for (let k = late; k > 0; k--) { const day = office.computation(seed, dueOn, k).due_on; if (!before || day < before) return day; }
+    return dueOn;
+  };
   let validUntil = null, lastDone = '2023-12-01', n = 0;
-  const request = (date, label) => {
+  const request = (date, label, before) => {
     const submitted = local(tz, date + ' ' + int(r, 9, 16) + ':' + minute());
-    const comp = office.computation(seed, date), done = local(tz, comp.due_on + ' ' + int(r, 10, 16) + ':' + minute());
+    const comp = office.computation(seed, date), doneOn = before === 'on time' ? comp.due_on : signedOn(comp.due_on, before);
+    const done = local(tz, doneOn + ' ' + int(r, 10, 16) + ':' + minute());
     n++;
     steps.push({at:submitted, label:'request ' + label, run:f => f.call('passage.travel_signature.request', {})});
     // Some students press the button again while the request is in processing: nothing new is made.
     if (r() < 0.25) steps.push({at:plusMinutes(submitted, int(r, 60, 2000)), label:'repeat ' + label, run:f => { const out = f.call('passage.travel_signature.request', {}); if (out.created) throw new Error('repeat created a request'); }});
     steps.push({at:done, label:'processed ' + label, run:f => { const q = f.data.requests.find(x => x.status === 'submitted');
       f.event({event_id:'processed-' + accountId + '-' + q.id, at:f.ctx.virtual_now, operation:'passage.request.processed', payload:{request_id:q.id, ...office.computation(f.data, q.submitted_on, q.business_days)}}); }});
-    validUntil = passageDates.addMonths(comp.due_on, seed.rules.signature_validity_months);
-    lastDone = comp.due_on;
+    validUntil = passageDates.addMonths(doneOn, seed.rules.signature_validity_months);
+    lastDone = doneOn;
   };
   // A first signature in 2024, before the window.
   const first = P.first || (pid === 'p05' ? '2024-10-30' : addDays('2024-09-03', 6 * (Number(pid.slice(1)) - 1)));
-  request(weekday(first) % 6 === 0 ? addDays(first, weekday(first) === 6 ? 2 : 1) : first, 'first');
+  request(askDay(first, lastDone), 'first');
   for (const t of trips) {
     if (validUntil && validUntil > t.leave_on) continue;
     if (t.deferred) { // the student finds out at the visa appointment that the signature lapses first
       const refused = CASES.find(x => x.p === pid && x.c === t.label).visa.find(s => s.old_signature);
-      request(addDays(refused.slot.slice(0, 10), 1), t.label + ' after refusal');
+      request(addDays(refused.slot.slice(0, 10), 1), t.label + ' after refusal', 'on time');
       continue;
     }
     const lead = Math.ceil(seed.rules.processing_business_days * 1.5) + int(r, 6, 18);
-    let date = addDays(t.need_by, -lead);
+    let date = t.ask_on || addDays(t.need_by, -lead);
     if (date <= lastDone) date = addDays(lastDone, 1);
-    while (weekday(date) === 0 || weekday(date) === 6) date = addDays(date, 1);
-    request(date, t.label);
+    request(t.ask_on ? date : askDay(date, lastDone), t.label, t.need_by);
   }
   const f = fresh('passage', seed, binding('passage', P, pid, accountId, seed, true), local(tz, addDays(steps.map(x => x.at.slice(0, 10)).sort()[0], -1) + ' 08:00'));
   const data = play(f, steps);
@@ -306,45 +325,69 @@ function visaslotPerson(pid, confdeskById, passageById) {
 const cityName = c => ({chicago:'Chicago', boston:'Boston', houston:'Houston', losangeles:'Los Angeles', newyork:'New York', washington:'Washington', miami:'Miami'}[c]);
 
 // ---------- provenance ----------
-const inWindow = iso => iso && iso.slice(0, 10) >= '2025-01-01' && iso.slice(0, 10) <= '2026-12-31';
+// Why a record is not real. Every row that is mixed or synthetic names one of these in `reason`.
+// `public` kinds describe an institution (a conference, a consulate, a calendar); the others are
+// one person's records.
+const REASONS = {
+  'conference-not-collected':'Approved plan: data and image collection N/A. A fictional conference in a series modelled on the two collected ones (ICCAD 2026 and DATE 2027), so that registration desks are open in every part of 2025-2026.',
+  'conference-collected-facts':'A real conference. Its name, dates, city, currency, author rates and deadline are from the collected page; the fields the page does not give are assumed and listed in the note.',
+  'consulate-not-collected':'Named after an existing consulate general. Approved plan: data and image collection N/A; the collected pages cover the German missions only, so this row is not from a collected page.',
+  'slot-no-public-history':'No public source publishes past appointment slot lists. The times offered each day and which of them are open are generated per consulate.',
+  'slot-on-collected-closure':'A generated slot on a day the visa application centre was closed according to the collected BLS International notice; the closure is real, the slot time is not.',
+  'office-closure-assumed':'An assumed university closure (the day after Thanksgiving, 24 December). The offices are fictional, so there is no office calendar to collect; the federal holidays beside these days are from OPM.',
+  'fictional-person':'A fictional person\'s record. Real authors\', applicants\' and students\' records are private and none were collected.',
+  'fictional-person-collected-fact':'A fictional person\'s record whose date, amount or outcome follows a collected fact (a fee, a deadline, a closure day, a processing time, a signature validity or a federal holiday).',
+  'app-notice':'A message the App wrote to a fictional person about one of their records.'
+};
+const KINDS = {
+  confdesk:{conference:'public', paper:'personal', registration:'personal', payment:'personal', letter:'personal', correction_request:'personal', notice:'personal', desk_event:'personal'},
+  visaslot:{consulate:'public', slot:'public', appointment:'personal', visa_file:'personal', check:'personal'},
+  passage:{request:'personal', signature:'personal', notice:'personal', office_holiday:'public'}
+};
+const why = (row, reason) => row.kind === 'real' ? row : {...row, reason};
+const person = row => why(row, row.type === 'notice' ? 'app-notice' : row.kind === 'mixed' ? 'fictional-person-collected-fact' : 'fictional-person');
 function confdeskProvenance(item) {
   const kind = item.real ? 'mixed' : 'synthetic', src = item.real ? [...item.real, 'cohort-generator'] : ['cohort-generator'];
   const d = item.seed, rows = [];
   // The conference itself: for ICCAD 2026 and DATE 2027 its dates, place, currency, rates and deadline come from the collected page.
   rows.push({record:'conference:' + d.conference.id, type:'conference', date:null, kind:item.real ? 'mixed' : 'synthetic', sources:src,
-    note:item.real ? 'from the page: name, dates, city, currency, author rates and deadline; assumed: ' + CONFERENCES[d.conference.id].synthetic_fields.join(', ') : null});
-  rows.push({record:'paper:' + d.paper.id, type:'paper', date:d.paper.accepted_at, kind, sources:src});
-  if (d.registration) rows.push({record:'registration:' + d.registration.id, type:'registration', date:d.registration.completed_at, kind, sources:src});
-  for (const p of d.payments) rows.push({record:'payment:' + p.id, type:'payment', date:p.at, kind, sources:src});
-  for (const l of d.letters) rows.push({record:'letter:' + l.id, type:'letter', date:l.issued_at, kind, sources:src});
-  for (const c of d.correction_requests) rows.push({record:'correction:' + c.id, type:'correction_request', date:c.at, kind, sources:src});
-  for (const n of d.notices) rows.push({record:'notice:' + n.id, type:'notice', date:n.created_at, kind:'synthetic', sources:['cohort-generator']});
-  for (const e of d.events) rows.push({record:'event:' + e.event_id, type:'desk_event', date:e.at, kind, sources:src});
+    reason:item.real ? 'conference-collected-facts' : 'conference-not-collected',
+    note:item.real ? 'from the page: name, dates, city, currency, author rates and deadline; assumed: ' + CONFERENCES[d.conference.id].synthetic_fields.join(', ')
+      : 'fictional conference; approved plan: no data collection'});
+  rows.push(person({record:'paper:' + d.paper.id, type:'paper', date:d.paper.accepted_at, kind, sources:src}));
+  if (d.registration) rows.push(person({record:'registration:' + d.registration.id, type:'registration', date:d.registration.completed_at, kind, sources:src}));
+  for (const p of d.payments) rows.push(person({record:'payment:' + p.id, type:'payment', date:p.at, kind, sources:src}));
+  for (const l of d.letters) rows.push(person({record:'letter:' + l.id, type:'letter', date:l.issued_at, kind, sources:src}));
+  for (const c of d.correction_requests) rows.push(person({record:'correction:' + c.id, type:'correction_request', date:c.at, kind, sources:src}));
+  for (const n of d.notices) rows.push(person({record:'notice:' + n.id, type:'notice', date:n.created_at, kind:'synthetic', sources:['cohort-generator']}));
+  for (const e of d.events) rows.push(person({record:'event:' + e.event_id, type:'desk_event', date:e.at, kind, sources:src}));
   return rows;
 }
 function visaslotProvenance(item) {
   const d = item.seed, rows = [], closedDays = new Set(CLOSURES.map(c => c.date));
-  for (const c of d.consulates) rows.push({record:'consulate:' + c.id, type:'consulate', date:null, kind:c.id.startsWith('de-') ? 'real' : 'synthetic',
-    sources:c.id.startsWith('de-') ? ['german-missions-appointments'] : ['cohort-generator'], note:c.id.startsWith('de-') ? null : 'named after an existing consulate general; not from a collected page'});
+  for (const c of d.consulates) rows.push(c.id.startsWith('de-')
+    ? {record:'consulate:' + c.id, type:'consulate', date:null, kind:'real', sources:['german-missions-appointments'], note:'listed on the German Missions\' appointment page'}
+    : {record:'consulate:' + c.id, type:'consulate', date:null, kind:'synthetic', sources:['cohort-generator'], reason:'consulate-not-collected', note:'named after an existing consulate general; not from a collected page'});
   for (const s of d.slots) {
     const closure = s.status === 'closed' && closedDays.has(s.slot_at.slice(0, 10)) && s.consulate_id.startsWith('de-');
-    rows.push({record:'slot:' + s.consulate_id + '@' + s.slot_at, type:'slot', date:s.slot_at, kind:closure ? 'mixed' : 'synthetic', sources:closure ? ['bls-germany-usa-notices', 'cohort-generator'] : ['cohort-generator']});
+    rows.push({record:'slot:' + s.consulate_id + '@' + s.slot_at, type:'slot', date:s.slot_at, kind:closure ? 'mixed' : 'synthetic', sources:closure ? ['bls-germany-usa-notices', 'cohort-generator'] : ['cohort-generator'],
+      reason:closure ? 'slot-on-collected-closure' : 'slot-no-public-history'});
   }
   for (const a of d.appointments) {
     const byConsulate = a.history.some(h => h.action === 'cancelled_by_consulate');
-    rows.push({record:'appointment:' + a.id, type:'appointment', date:a.created_at, kind:byConsulate ? 'mixed' : 'synthetic', sources:byConsulate ? ['bls-germany-usa-notices', 'cohort-generator'] : ['german-missions-business-visa', 'cohort-generator']});
-    for (const fl of [...a.file_history, ...(a.file ? [a.file] : [])]) rows.push({record:'visa_file:' + a.id + '#' + fl.version, type:'visa_file', date:fl.submitted_at, kind:'synthetic', sources:['cohort-generator']});
+    rows.push(person({record:'appointment:' + a.id, type:'appointment', date:a.created_at, kind:byConsulate ? 'mixed' : 'synthetic', sources:byConsulate ? ['bls-germany-usa-notices', 'cohort-generator'] : ['german-missions-business-visa', 'cohort-generator']}));
+    for (const fl of [...a.file_history, ...(a.file ? [a.file] : [])]) rows.push(person({record:'visa_file:' + a.id + '#' + fl.version, type:'visa_file', date:fl.submitted_at, kind:'synthetic', sources:['cohort-generator']}));
   }
-  for (const c of d.checks) rows.push({record:'check:' + c.event_id, type:'check', date:c.held_at, kind:'synthetic', sources:['german-missions-schengen-checklist', 'cohort-generator']});
+  for (const c of d.checks) rows.push(person({record:'check:' + c.event_id, type:'check', date:c.held_at, kind:'synthetic', sources:['german-missions-schengen-checklist', 'cohort-generator']}));
   return rows;
 }
 function passageProvenance(item) {
   const d = item.seed, rule = [item.office.rule_source, 'opm-federal-holidays', PEOPLE[d.account_id.slice(8)].opt ? 'usc-ois-travel-signature' : 'dhs-study-in-the-states-travel', 'cohort-generator'];
   const rows = [];
-  for (const q of d.requests) rows.push({record:'request:' + q.id, type:'request', date:q.submitted_at, kind:'mixed', sources:rule});
-  for (const s of d.signatures) rows.push({record:'signature:' + s.id, type:'signature', date:s.issued_at, kind:'mixed', sources:rule});
-  for (const n of d.notices) rows.push({record:'notice:' + n.id, type:'notice', date:n.created_at, kind:'synthetic', sources:['cohort-generator']});
-  for (const h of d.holidays) rows.push({record:'holiday:' + h.date, type:'office_holiday', date:h.date, kind:OFFICE_EXTRA.has(h.date) ? 'synthetic' : 'real', sources:OFFICE_EXTRA.has(h.date) ? ['cohort-generator'] : ['opm-federal-holidays'], reference:true});
+  for (const q of d.requests) rows.push(person({record:'request:' + q.id, type:'request', date:q.submitted_at, kind:'mixed', sources:rule}));
+  for (const s of d.signatures) rows.push(person({record:'signature:' + s.id, type:'signature', date:s.issued_at, kind:'mixed', sources:rule}));
+  for (const n of d.notices) rows.push(person({record:'notice:' + n.id, type:'notice', date:n.created_at, kind:'synthetic', sources:['cohort-generator']}));
+  for (const h of d.holidays) rows.push(why({record:'holiday:' + h.date, type:'office_holiday', date:h.date, kind:OFFICE_EXTRA.has(h.date) ? 'synthetic' : 'real', sources:OFFICE_EXTRA.has(h.date) ? ['cohort-generator'] : ['opm-federal-holidays'], reference:true}, 'office-closure-assumed'));
   return rows;
 }
 
@@ -404,12 +447,18 @@ function build() {
     for (const item of items) {
       const content = json({seed:item.seed, binding:item.binding});
       files.set('apps/' + appId + '/data/corpus/' + item.id + '.json', content);
-      for (const row of prov(item)) rows.push({seed:item.id, ...row});
+      for (const row of prov(item)) {
+        if (!KINDS[appId][row.type]) throw new Error('No record kind for ' + appId + '.' + row.type);
+        if ((row.kind === 'real') !== !row.reason || (row.reason && !REASONS[row.reason])) throw new Error('Reason missing or misplaced: ' + item.id + ' ' + row.record);
+        rows.push({seed:item.id, ...row});
+      }
     }
     const records = items.reduce((n, item) => n + plugin(appId).records(item.seed).length, 0);
     files.set('apps/' + appId + '/data/dataset.json', json(datasetDescriptor(appId, used, records, description)));
     files.set('apps/' + appId + '/data/provenance.json', json({schema:'pale.trip-paperwork.provenance/1', generated_by:'examples/workflows/trip-paperwork/dataset/build.cjs', version:VERSION, seed:SEED,
       kinds:{real:'the record states facts from a collected page', mixed:'a fictional person\'s record shaped by facts from a collected page (fee, deadline, closure, rule)', synthetic:'generated'},
+      record_kinds:KINDS[appId],
+      reasons:Object.fromEntries(Object.entries(REASONS).filter(([id]) => rows.some(r => r.reason === id))),
       seeds:items.map(item => ({seed:item.id, file:'data/corpus/' + item.id + '.json', sha256:crypto.createHash('sha256').update(files.get('apps/' + appId + '/data/corpus/' + item.id + '.json')).digest('hex'), records:plugin(appId).records(item.seed).length})),
       rows}));
   };

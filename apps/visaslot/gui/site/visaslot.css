@@ -62,7 +62,12 @@ button,select,input{font:inherit;color:inherit}
 .form-label{font-weight:700;font-size:15px;padding-top:10px}
 .form-control{display:grid;gap:8px;justify-items:start;align-content:start;grid-auto-rows:max-content}
 .form-control small{color:var(--soft);font-size:13.5px}
-.form-control select,.fixed,.stay select,.stay input{min-height:42px;width:min(100%,330px);border:1px solid #b9c1cd;border-radius:3px;background:#fff;padding:0 12px}
+.form-control select,.fixed,.date-input,.stay select,.stay input{min-height:42px;width:min(100%,330px);border:1px solid #b9c1cd;border-radius:3px;background:#fff;padding:0 12px}
+.date-field{position:relative;width:min(100%,330px)}
+.date-input{width:100%;font:inherit;color:inherit;cursor:pointer;background:#fff url("/img/icon-calendar.svg") no-repeat right 11px center;padding-right:38px;text-overflow:ellipsis}
+.date-input:disabled{background-color:#f3f5f8;color:var(--soft);cursor:default}.date-input[aria-expanded=true]{border-color:#2a6fd6;box-shadow:0 0 0 2px rgba(42,111,214,.18)}
+.cal-pop{position:absolute;z-index:30;top:calc(100% + 3px);left:0;width:300px;max-width:calc(100vw - 32px);box-shadow:0 6px 18px rgba(20,32,54,.18)}
+.cal-pop .cal{width:100%}
 .fixed{display:flex;align-items:center;background:#f3f5f8;color:#3b4656}.fixed.empty{color:var(--soft)}
 select:disabled{background:#f3f5f8;color:var(--soft)}
 .cal{width:min(100%,330px);border:1px solid var(--line);padding:12px;background:#fff}
@@ -134,7 +139,7 @@ select:disabled{background:#f3f5f8;color:var(--soft)}
  .cards{grid-template-columns:1fr 1fr;gap:12px}.card{padding:18px 10px}
  .centers,.two,.docs,.foot-in{grid-template-columns:1fr}
  .form-box{padding:18px 16px 22px}.form-row{grid-template-columns:1fr;gap:4px}.form-label{padding-top:0}
- .form-control select,.fixed,.cal{width:100%}
+ .form-control select,.fixed,.date-field,.cal{width:100%}.cal-pop{width:100%}
  .table thead{display:none}.table tr{display:block;border:1px solid var(--line);margin-bottom:12px;padding:6px 0}
  .table td{display:grid;grid-template-columns:120px 1fr;gap:8px;border:0;padding:7px 14px}
  .table td[data-label]::before{content:attr(data-label);font-size:13px;font-weight:700;color:var(--soft);text-transform:uppercase}

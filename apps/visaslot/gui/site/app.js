@@ -142,17 +142,38 @@ function calendar(slots, ym, picked, link, today) {
   for (let n = 0; n < first; n++) cells.push(h('span', {class:'cal-pad'}));
   for (let d = 1; d <= days; d++) {
     const key = ym + '-' + String(d).padStart(2, '0'), open = byDay.get(key), wd = new Date(Date.UTC(y, m - 1, d)).getUTCDay();
-    cells.push(open ? h('a', {class:'cal-day open' + (picked === key ? ' picked' : ''), href:link({month:ym, date:key}), 'data-keep':'scroll', 'aria-current':picked === key ? 'date' : null,
+    cells.push(open ? h('a', {class:'cal-day open' + (picked === key ? ' picked' : ''), href:link({month:null, date:key}), 'data-keep':'scroll', 'aria-current':picked === key ? 'date' : null,
       'aria-label':day(key) + ', ' + open + (open === 1 ? ' time' : ' times') + ' available'}, String(d)) :
       h('span', {class:'cal-day ' + (key <= today ? 'past' : wd === 0 || wd === 6 ? 'off' : 'full'), title:key <= today ? 'Past' : wd === 0 || wd === 6 ? 'Weekend' : 'All appointments booked'}, String(d)));
   }
-  const step = (to, label, text) => to ? h('a', {class:'cal-step', href:link({month:to}), 'data-keep':'scroll', 'aria-label':label}, text) : h('span', {class:'cal-step off', 'aria-hidden':'true'}, text);
+  const step = (to, label, text) => to ? h('a', {class:'cal-step', href:link({month:to, pick:'date'}), 'data-keep':'scroll', 'aria-label':label}, text) : h('span', {class:'cal-step off', 'aria-hidden':'true'}, text);
   return h('div', {class:'cal'},
     h('div', {class:'cal-top'}, step(months[i - 1], 'Previous month', '«'), h('strong', {}, monthTitle(ym)), step(months[i + 1], 'Next month', '»')),
     h('div', {class:'cal-grid'}, ['Su', 'Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa'].map(w => h('span', {class:'cal-head'}, w)), cells),
     h('div', {class:'legend'}, [['open', 'Available'], ['full', 'All appointments booked'], ['picked', 'Selected day'], ['off', 'Weekly off']].map(([k, t]) => h('span', {}, h('i', {class:'key ' + k}), t))));
 }
 const row = (label, control, help) => h('div', {class:'form-row'}, h('span', {class:'form-label'}, label), h('div', {class:'form-control'}, control, help ? h('small', {}, help) : null));
+// What the site books, and what it sends elsewhere. An appointment here is one Schengen short-stay
+// application for one person; the other choices say where to go instead and offer no date.
+const SERVICE = [['schengen', 'Schengen short stay (up to 90 days)'], ['national', 'National visa (more than 90 days)']];
+const APPLICANT = [['individual', 'Individual'], ['family', 'Family or group']];
+const ELSEWHERE = {national:'National visas, for stays of more than 90 days, are not booked on this site. Ask the consulate for a national visa appointment.',
+  family:'An appointment is for one applicant. For a family or a group, choose Individual and book one appointment for each person.'};
+const choice = (list, value) => list.some(([k]) => k === value) ? value : list[0][0];
+// The date picker is part of the address (`pick=date`), like every other choice on the form, so a
+// reload or a change in the appointment system redraws it as it was. `focusOn` moves the keyboard
+// with it: into the picker when it opens, back to the date field when it closes.
+let focusOn = null;
+const pickerOpen = () => new URLSearchParams(location.search).get('pick') === 'date';
+function closePicker() {
+  const q = new URLSearchParams(location.search); q.delete('pick'); q.delete('month');
+  const s = q.toString(); focusOn = 'date'; go(location.pathname + (s ? '?' + s : ''), true);
+}
+document.addEventListener('keydown', event => { if (event.key === 'Escape' && pickerOpen()) { event.preventDefault(); closePicker(); } });
+document.addEventListener('click', event => {
+  if (!pickerOpen() || !event.target.closest || event.target.closest('.date-field') || event.target.closest('a[href]')) return;
+  closePicker(); focusOn = null;
+});
 
 async function bookPage(query, movingId) {
   const moving = movingId ? state.appointments.find(a => a.id === movingId) : null;
@@ -161,11 +182,15 @@ async function bookPage(query, movingId) {
   const base = moving ? '/appointments/' + idPart(moving.id) + '/reschedule' : '/book';
   const centerId = moving ? moving.consulate_id : query.get('center') || '';
   const center = centerId ? state.consulates.find(c => c.id === centerId) : null;
-  const link = change => { const q = new URLSearchParams(); const next = {center:moving ? null : centerId, month:query.get('month'), date:query.get('date'), time:query.get('time'), ...change};
-    if ('month' in change && !('date' in change)) { next.date = null; next.time = null; } if ('date' in change && !('time' in change)) next.time = null;
+  const service = moving ? 'schengen' : choice(SERVICE, query.get('service')), applicant = moving ? 'individual' : choice(APPLICANT, query.get('applicant'));
+  const elsewhere = service !== 'schengen' ? ELSEWHERE[service] : applicant !== 'individual' ? ELSEWHERE[applicant] : null;
+  // Any choice closes the picker unless it says otherwise; a month shown in the picker is kept only while it is open.
+  const link = change => { const q = new URLSearchParams(); const next = {center:moving ? null : centerId, service:service === 'schengen' ? null : service, applicant:applicant === 'individual' ? null : applicant,
+    month:query.get('month'), date:query.get('date'), time:query.get('time'), pick:null, ...change};
+    if ('date' in change && !('time' in change)) next.time = null; if (!next.pick) next.month = null;
     for (const [k, v] of Object.entries(next)) if (v) q.set(k, v); const s = q.toString(); return base + (s ? '?' + s : ''); };
   let slots = [], today = (state.now || '').slice(0, 10), failed = null;
-  if (center) { try { const r = await openSlots(center.id); slots = r.slots; today = r.as_of.slice(0, 10); } catch (e) { failed = e.message; } }
+  if (center && !elsewhere) { try { const r = await openSlots(center.id); slots = r.slots; today = r.as_of.slice(0, 10); } catch (e) { failed = e.message; } }
   const firstMonth = slots.length ? slots[0].slot_at.slice(0, 7) : today.slice(0, 7);
   const date = query.get('date'), dayOpen = date && slots.some(s => s.slot_at.startsWith(date));
   const ym = /^\d{4}-\d{2}$/.test(query.get('month') || '') ? query.get('month') : dayOpen ? date.slice(0, 7) : firstMonth;
@@ -176,6 +201,19 @@ async function bookPage(query, movingId) {
   const centerSelect = h('select', {name:'center', 'aria-label':'Application Center', disabled:Boolean(moving), onchange:e => go('/book' + (e.target.value ? '?center=' + idPart(e.target.value) : ''), true)},
     h('option', {value:''}, '- Select -'), state.consulates.map(c => h('option', {value:c.id}, c.name)));
   centerSelect.value = center ? center.id : '';
+  const pickOne = (name, label, list, value) => {
+    const node = h('select', {name, 'aria-label':label, disabled:Boolean(moving), onchange:e => go(link({[name]:e.target.value === list[0][0] ? null : e.target.value, date:null, time:null}), true)},
+      list.map(([k, text]) => h('option', {value:k}, text)));
+    node.value = value; return node;
+  };
+  const open = Boolean(center) && slots.length > 0 && query.get('pick') === 'date', focus = focusOn; focusOn = null;
+  const dateInput = h('input', {type:'text', class:'date-input', name:'date', readonly:true, 'aria-label':'Appointment Date', 'aria-haspopup':'dialog', 'aria-expanded':String(open),
+    disabled:!center || !slots.length, value:dayOpen ? day(date) : '', 'data-focus':focus === 'date',
+    placeholder:!center ? 'Choose an application center first' : elsewhere ? 'Not booked on this site' : slots.length ? 'Select a date' : 'No open appointments',
+    onclick:() => { if (open) closePicker(); else { focusOn = 'picker'; go(link({pick:'date', month:dayOpen ? date.slice(0, 7) : null}), true); } },
+    onkeydown:e => { if (!open && (e.key === 'Enter' || e.key === ' ' || e.key === 'ArrowDown')) { e.preventDefault(); e.target.click(); } }});
+  const picker = open ? h('div', {class:'cal-pop', role:'dialog', 'aria-label':'Choose an appointment date'}, calendar(slots, ym, dayOpen ? date : null, link, today)) : null;
+  if (picker && focus === 'picker') (picker.querySelector('.cal-day.picked') || picker.querySelector('.cal-day.open') || picker.querySelector('a')).setAttribute('data-focus', '');
   const timeSelect = h('select', {name:'time', 'aria-label':'Time Slot', disabled:!times.length, onchange:e => go(link({time:e.target.value || null}), true)},
     h('option', {value:''}, times.length ? '- Select -' : 'Choose a date first'), times.map(s => h('option', {value:s.slot_at.slice(11, 16)}, clock(s.slot_at))));
   timeSelect.value = slot ? slot.slot_at.slice(11, 16) : '';
@@ -204,12 +242,10 @@ async function bookPage(query, movingId) {
     h('section', {class:'form-box'}, h('h3', {class:'form-head'}, 'Appointment schedule'),
       errorNode(error || failed || stale),
       row('Application Center', centerSelect, center ? 'In ' + center.city + '. Times are this consulate\'s local time.' : null),
-      row('Service Type', h('span', {class:'fixed'}, 'Schengen short stay (up to 90 days)')),
-      row('Type of Applicant', h('span', {class:'fixed'}, 'Individual')),
-      row('Appointment Date', !center ? h('span', {class:'fixed empty'}, 'Choose an application center first') :
-        [h('span', {class:'fixed' + (dayOpen ? '' : ' empty')}, dayOpen ? day(date) : slots.length ? 'Select a day in the calendar' : 'No open appointments'),
-          slots.length ? calendar(slots, ym, dayOpen ? date : null, link, today) :
-            h('p', {class:'muted'}, 'There are no open appointments at this consulate right now. Cancellations release slots; check again later.')]),
+      row('Service Type', pickOne('service', 'Service Type', SERVICE, service), service !== 'schengen' ? ELSEWHERE[service] : null),
+      row('Type of Applicant', pickOne('applicant', 'Type of Applicant', APPLICANT, applicant), applicant !== 'individual' ? ELSEWHERE[applicant] : null),
+      row('Appointment Date', [h('div', {class:'date-field'}, dateInput, picker),
+        center && !elsewhere && !failed && !slots.length ? h('p', {class:'muted'}, 'There are no open appointments at this consulate right now. Cancellations release slots; check again later.') : null]),
       row('Time Slot', timeSelect),
       slot ? h('div', {class:'confirm'}, flag(center.country, 'flag big'),
         h('div', {}, h('strong', {}, center.name), h('span', {}, day(slot.slot_at) + ' at ' + clock(slot.slot_at) + ' (consulate time)'),
@@ -380,6 +416,9 @@ async function render() {
   if (mine !== turn) return; // a newer navigation already drew its page
   document.title = page.querySelector('h1').textContent + ' · VisaSlot';
   root.replaceChildren(page);
+  const target = root.querySelector('[data-focus]'), pop = root.querySelector('.cal-pop');
+  if (target) target.focus({preventScroll:true});
+  if (pop) pop.scrollIntoView({block:'nearest'}); // an open date picker is never left below the window
 }
 
 // The appointment system changes on its own (another applicant takes a slot, the consulate cancels,

@@ -74,7 +74,7 @@ PAIRS = {
     # its checklist is a PDF, and its cancel, reprint and reschedule pages ask for a reference number
     # first. They are N/A, with the reasons in apps/visaslot/evidence/README.md.
     "visaslot": {
-        "book-calendar": (lambda p: bls(p, "calendar"), "/book?center=de-losangeles"),
+        "book-calendar": (lambda p: bls(p, "calendar"), "/book?center=de-losangeles&pick=date"),
         "book-date": (lambda p: bls(p, "date"), "/book?center=de-losangeles&date=2027-01-12"),
     },
     # ConfDesk's original is ConfTool. Only one of its pages that ConfDesk has is public: the personal-data form

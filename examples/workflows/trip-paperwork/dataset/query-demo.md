@@ -794,13 +794,34 @@ env.load_seed: ready, 4 objects, clock 2026-12-31T11:30:00-06:00
 
 A signature that lapsed before the ICTR return, requested again the day after the refused appointment.
 
-env.load_seed: ready, 9 objects, clock 2025-10-10T10:44:00-04:00
+env.load_seed: ready, 11 objects, clock 2026-12-22T15:52:00-05:00
 
 ### passage.requests.list {}
 
 ```json
 {
  "items": [
+  {
+   "id": "req-0003",
+   "kind": "travel_signature",
+   "document_id": "i20-p05",
+   "submitted_at": "2026-12-22T15:52:00-05:00",
+   "submitted_on": "2026-12-22",
+   "business_days": 7,
+   "due_on": "2027-01-05",
+   "status": "submitted",
+   "processed_at": null,
+   "processed_event_id": null,
+   "signature_id": null,
+   "created_at": "2026-12-22T15:52:00-05:00",
+   "updated_at": "2026-12-22T15:52:00-05:00",
+   "history": [
+    {
+     "at": "2026-12-22T15:52:00-05:00",
+     "action": "submitted"
+    }
+   ]
+  },
   {
    "id": "req-0002",
    "kind": "travel_signature",
@@ -835,18 +856,18 @@ env.load_seed: ready, 9 objects, clock 2025-10-10T10:44:00-04:00
    "business_days": 7,
    "due_on": "2024-11-08",
    "status": "processed",
-   "processed_at": "2024-11-08T11:18:00-05:00",
+   "processed_at": "2024-11-12T11:18:00-05:00",
    "processed_event_id": "processed-passage-p05-req-0001",
    "signature_id": "sig-0001",
    "created_at": "2024-10-30T13:45:00-04:00",
-   "updated_at": "2024-11-08T11:18:00-05:00",
+   "updated_at": "2024-11-12T11:18:00-05:00",
    "history": [
     {
      "at": "2024-10-30T13:45:00-04:00",
      "action": "submitted"
     },
     {
-     "at": "2024-11-08T11:18:00-05:00",
+     "at": "2024-11-12T11:18:00-05:00",
      "action": "processed"
     }
    ]
@@ -860,8 +881,8 @@ env.load_seed: ready, 9 objects, clock 2025-10-10T10:44:00-04:00
 
 ```json
 {
- "as_of": "2025-10-10T10:44:00-04:00",
- "today": "2025-10-10",
+ "as_of": "2026-12-22T15:52:00-05:00",
+ "today": "2026-12-22",
  "timezone": "America/New_York",
  "documents": [
   {
@@ -869,7 +890,7 @@ env.load_seed: ready, 9 objects, clock 2025-10-10T10:44:00-04:00
    "kind": "i20",
    "holder_name": "NGUYEN Thi Lan",
    "school": "Bay Colony Institute of Technology",
-   "travel_signature_status": "valid",
+   "travel_signature_status": "lapsed",
    "current_signature": {
     "id": "sig-0002",
     "request_id": "req-0002",
@@ -877,8 +898,8 @@ env.load_seed: ready, 9 objects, clock 2025-10-10T10:44:00-04:00
     "issued_at": "2025-10-10T10:44:00-04:00",
     "signed_on": "2025-10-10",
     "valid_until": "2026-10-10",
-    "status": "valid",
-    "days_until_lapse": 365
+    "status": "lapsed",
+    "days_until_lapse": 0
    },
    "signatures": [
     {
@@ -888,21 +909,21 @@ env.load_seed: ready, 9 objects, clock 2025-10-10T10:44:00-04:00
      "issued_at": "2025-10-10T10:44:00-04:00",
      "signed_on": "2025-10-10",
      "valid_until": "2026-10-10",
-     "status": "valid",
-     "days_until_lapse": 365
+     "status": "lapsed",
+     "days_until_lapse": 0
     },
     {
      "id": "sig-0001",
      "request_id": "req-0001",
      "document_id": "i20-p05",
-     "issued_at": "2024-11-08T11:18:00-05:00",
-     "signed_on": "2024-11-08",
-     "valid_until": "2025-11-08",
-     "status": "valid",
-     "days_until_lapse": 29
+     "issued_at": "2024-11-12T11:18:00-05:00",
+     "signed_on": "2024-11-12",
+     "valid_until": "2025-11-12",
+     "status": "lapsed",
+     "days_until_lapse": 0
     }
    ],
-   "pending_request_id": null
+   "pending_request_id": "req-0003"
   }
  ],
  "status": "ok"

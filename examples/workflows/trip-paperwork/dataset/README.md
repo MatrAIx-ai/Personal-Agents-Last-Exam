@@ -6,9 +6,9 @@ The delivered evaluation data of ConfDesk, VisaSlot and Passage for the coverage
 | --- | --- | --- | --- |
 | ConfDesk | 44 author accounts at 14 conferences | 203 | `apps/confdesk/data/` |
 | VisaSlot | 10 visa applicants | 60 (consulates and appointments), plus 5,275 slots, 37 visa files and 32 held checks | `apps/visaslot/data/` |
-| Passage | 27 students at 6 international offices | 319 | `apps/passage/data/` |
+| Passage | 27 students at 6 international offices | 327 | `apps/passage/data/` |
 
-Coverage, counted over the records Core holds after loading: every month of 2025 and 2026 has records in all three Apps, and 489 of the 730 days in the window have at least one record (ConfDesk 105 distinct dates, VisaSlot 459, Passage 86). The full report, by month, App, record type, provenance and source, is [`docs/validation/trip-paperwork-dataset-coverage.md`](../../../../docs/validation/trip-paperwork-dataset-coverage.md).
+Coverage, counted over the records Core holds after loading: every month of 2025 and 2026 has records in all three Apps, and 493 of the 730 days in the window have at least one record (ConfDesk 105 distinct dates, VisaSlot 459, Passage 89). The full report, by month, App, record type, provenance and source, is [`docs/validation/trip-paperwork-dataset-coverage.md`](../../../../docs/validation/trip-paperwork-dataset-coverage.md).
 
 ## Files
 
@@ -16,7 +16,7 @@ Coverage, counted over the records Core holds after loading: every month of 2025
 sources.json     public pages read on 2026-11-30: URL, capture time, SHA-256 of the fetched bytes, the facts used
 cohort.cjs       the fictional people, offices, conferences, trips and visa plans
 build.cjs        generator: plays each account's history through the App and writes apps/<app>/data/
-coverage.cjs     loads every seed through Core and counts dates (writes the coverage report with --write)
+coverage.cjs     loads every seed through Core and counts dates (with --write: the coverage report and each App's real-share.md)
 coverage.json    the last report as data
 query.cjs        loads five seeds and reads them through the Agent's MCP tools (query-demo.md with --write)
 query-demo.md    that transcript
@@ -24,7 +24,8 @@ query-demo.md    that transcript
 apps/<app>/data/
   corpus/<account>.json   {seed, binding}: one account, loadable with env.load_seed
   dataset.json            pale.dataset.v1 descriptor: collected sources and the generator
-  provenance.json         per seed: file hash and record count; per record: type, date, real/mixed/synthetic, sources
+  provenance.json         per seed: file hash and record count; per record: type, date, real/mixed/synthetic, sources, and the reason it is not real
+  real-share.md           real, mixed and synthetic rows by record kind and by month, with the reason for each kind
 ```
 
 ## How the records are made
@@ -50,7 +51,7 @@ Everything else is synthetic and labelled so: the people (fictional names, unive
 
 - ConfDesk: 14 conferences, 34 accounts at EUR desks (Berlin, Munich, Stuttgart, Hamburg, Dresden, Grenoble, Lyon, Turin, Milan) and 10 at USD desks (Chicago, San Jose), each on its local time and holidays; early and late author rates; four papers removed at the deadline; three letters printed with a misspelled surname and corrected.
 - VisaSlot: 13 consulates (German, French and Italian) with different slot density and availability; 5,275 slots, of which 4,483 taken by other applicants, 708 open, 35 booked by the applicant and 49 closed; five slots were taken, then released by a cancellation and booked by the applicant; moves; an applicant cancellation; eight appointments cancelled by the consulate on real closure days; 29 appointments held complete and 3 refused (a misspelled letter, a signature that lapses before the return, a hotel booking a night short), each refusal followed by a complete appointment.
-- Passage: offices with 3, 5, 7 and 10 business days and 6- and 12-month signatures; 73 requests (46 in the window), students with one to four trips a year, including first-year and OPT students.
+- Passage: offices with 3, 5, 7 and 10 business days and 6- and 12-month signatures; 77 requests (50 in the window), students with one to four trips a year, including first-year and OPT students. Requests are sent on every day of the week, 8 of them on a weekend. The office signs 47 on the due date, 15 one business day late, 7 two and 4 three; it never signs early, because Passage refuses that. Four requests sent between 17 and 30 December 2026, for trips in January 2027, are still in processing when the dataset ends.
 
 ## Run it
 

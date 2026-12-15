@@ -74,37 +74,39 @@ const CLOSURES = [
 ];
 
 // Fictional people. Passport names are SURNAME Given names. `opt`: on OPT for the whole window, so
-// the office signs for 6 months (USC rule). `home_trips`: winter visits home that need a signature.
+// the office signs for 6 months (USC rule). `home_trips`: visits home that need a signature, as
+// 'leave:return'. A third part, 'leave:return:asked', fixes the day the student asks; the four
+// trips of January 2027 use it, and their requests are still in processing when the dataset ends.
 const PEOPLE = {
   p01:{salutation:'Ms.', surname:'CHEN', given:'Yutong', dob:'1998-07-21', nationality:'the People\'s Republic of China', office:'npu', dept:'Department of Electrical and Computer Engineering', card:'First Prairie Visa ending 4417', home_trips:['2025-12-16:2026-01-09']},
   p02:{salutation:'Mr.', surname:'OKAFOR', given:'Chinedu Emeka', dob:'1996-02-03', nationality:'the Federal Republic of Nigeria', office:'npu', dept:'Department of Computer Science', card:'NPU travel card ending 2206', home_trips:[]},
   p03:{salutation:'Ms.', surname:'RAHMAN', given:'Farhana', dob:'1997-11-30', nationality:'the People\'s Republic of Bangladesh', office:'npu', dept:'Department of Electrical and Computer Engineering', card:'First Prairie Mastercard ending 9083', home_trips:['2025-05-20:2025-06-10', '2026-12-18:2027-01-08']},
   p04:{salutation:'Mr.', surname:'KUMAR', given:'Aditya', dob:'1995-04-12', nationality:'the Republic of India', office:'bcit', dept:'Department of Electrical Engineering and Computer Science', card:'Harborline Visa ending 6631', home_trips:['2025-12-19:2026-01-12']},
-  p05:{salutation:'Ms.', surname:'NGUYEN', given:'Thi Lan', dob:'1999-09-05', nationality:'the Socialist Republic of Vietnam', office:'bcit', dept:'Department of Electrical Engineering and Computer Science', card:'Harborline Visa ending 1178', home_trips:[]},
+  p05:{salutation:'Ms.', surname:'NGUYEN', given:'Thi Lan', dob:'1999-09-05', nationality:'the Socialist Republic of Vietnam', office:'bcit', dept:'Department of Electrical Engineering and Computer Science', card:'Harborline Visa ending 1178', home_trips:['2027-01-22:2027-02-08:2026-12-22']},
   p06:{salutation:'Mr.', surname:'MOHAMMADI', given:'Reza', dob:'1994-01-27', nationality:'the Islamic Republic of Iran', office:'gcu', dept:'Department of Electrical and Computer Engineering', card:'Gulf Federal Visa ending 3054', home_trips:[]},
   p07:{salutation:'Ms.', surname:'ABDELRAHMAN', given:'Mariam', dob:'1997-06-18', nationality:'the Arab Republic of Egypt', office:'gcu', dept:'Department of Computer Engineering', card:'Gulf Federal Mastercard ending 8820', home_trips:['2025-08-01:2025-08-22']},
   p08:{salutation:'Mr.', surname:'WIJAYA', given:'Bagus', dob:'1996-10-09', nationality:'the Republic of Indonesia', office:'ivp', dept:'Department of Electrical and Computer Engineering', card:'Sierra Credit Union Visa ending 5512', home_trips:['2025-12-12:2026-01-05']},
   p09:{salutation:'Mr.', surname:'LI', given:'Haoran', dob:'1998-03-14', nationality:'the People\'s Republic of China', office:'ivp', dept:'Department of Computer Science', card:'Sierra Credit Union Visa ending 7746', home_trips:['2026-07-20:2026-08-14']},
   p10:{salutation:'Ms.', surname:'YILMAZ', given:'Elif', dob:'1997-12-01', nationality:'the Republic of Türkiye', office:'pou', dept:'Department of Electrical and Computer Engineering', card:'Capitol Visa ending 2390', home_trips:[]},
-  p11:{salutation:'Mr.', surname:'KHAN', given:'Usman', dob:'1995-08-23', nationality:'the Islamic Republic of Pakistan', office:'hdu', dept:'Department of Electrical Engineering', card:'Hudson Mastercard ending 4471', home_trips:['2025-12-20:2026-01-14']},
+  p11:{salutation:'Mr.', surname:'KHAN', given:'Usman', dob:'1995-08-23', nationality:'the Islamic Republic of Pakistan', office:'hdu', dept:'Department of Electrical Engineering', card:'Hudson Mastercard ending 4471', home_trips:['2025-12-20:2026-01-14', '2027-01-20:2027-02-06:2026-12-28']},
   p12:{salutation:'Ms.', surname:'PEREIRA', given:'Ana Luiza', dob:'1996-05-08', nationality:'the Federative Republic of Brazil', office:'hdu', dept:'Department of Electrical Engineering', card:'Hudson Visa ending 0937', home_trips:['2025-07-01:2025-07-25', '2026-06-29:2026-07-24'], opt:true, schengen_exempt:true},
   // Students who appear only in Passage: trips home or elsewhere abroad that need a travel
   // signature. `first`: the date of their earlier request (2024), whose signature lapses during 2025.
-  q01:{surname:'PATEL', given:'Rohan', office:'npu', first:'2024-01-22', home_trips:['2025-03-08:2025-03-17', '2025-12-18:2026-01-10', '2026-08-01:2026-08-20']},
-  q02:{surname:'SILVA', given:'Mateus', office:'npu', first:'2024-03-11', home_trips:['2025-05-10:2025-06-01', '2026-05-12:2026-06-05']},
-  q03:{surname:'PARK', given:'Jiwoo', office:'bcit', first:'2024-02-05', home_trips:['2025-02-14:2025-02-24', '2026-02-13:2026-02-23', '2026-08-05:2026-08-25']},
-  q04:{surname:'OSEI', given:'Kwame', office:'bcit', first:'2024-04-15', home_trips:['2025-04-30:2025-05-20', '2026-07-01:2026-07-30']},
+  q01:{surname:'PATEL', given:'Rohan', office:'npu', first:'2024-01-24', home_trips:['2025-03-08:2025-03-17', '2025-12-18:2026-01-10', '2026-08-01:2026-08-20']},
+  q02:{surname:'SILVA', given:'Mateus', office:'npu', first:'2024-03-14', home_trips:['2025-05-10:2025-06-01', '2026-05-12:2026-06-05']},
+  q03:{surname:'PARK', given:'Jiwoo', office:'bcit', first:'2024-02-06', home_trips:['2025-02-14:2025-02-24', '2026-02-13:2026-02-23', '2026-08-05:2026-08-25']},
+  q04:{surname:'OSEI', given:'Kwame', office:'bcit', first:'2024-04-19', home_trips:['2025-04-30:2025-05-20', '2026-07-01:2026-07-30']},
   q05:{surname:'HUSSEIN', given:'Layla', office:'gcu', first:'2024-05-06', home_trips:['2025-06-20:2025-07-15', '2026-06-18:2026-07-14']},
-  q06:{surname:'NAKAMURA', given:'Ren', office:'gcu', first:'2024-06-03', home_trips:['2025-07-25:2025-08-15', '2026-03-13:2026-03-22']},
-  q07:{surname:'GARCIA', given:'Lucia', office:'ivp', first:'2024-01-08', home_trips:['2025-01-24:2025-02-02', '2025-11-26:2025-11-30', '2026-04-01:2026-04-08', '2026-10-28:2026-11-04']},
-  q08:{surname:'TRAN', given:'Duc Anh', office:'ivp', first:'2024-03-25', home_trips:['2025-04-10:2025-04-21', '2026-01-28:2026-02-20']},
-  q09:{surname:'AHMED', given:'Sara', office:'pou', first:'2024-07-08', opt:true, home_trips:['2025-03-20:2025-04-02', '2025-09-05:2025-09-20', '2026-03-26:2026-04-08', '2026-09-10:2026-09-24']},
-  q10:{surname:'KIM', given:'Minseo', office:'pou', first:'2024-02-26', home_trips:['2025-02-20:2025-03-05', '2025-08-01:2025-08-20', '2026-10-02:2026-10-12']},
-  q11:{surname:'MENDOZA', given:'Carlos', office:'hdu', first:'2024-04-01', home_trips:['2025-04-12:2025-04-20', '2025-10-08:2025-10-16', '2026-05-20:2026-06-10']},
+  q06:{surname:'NAKAMURA', given:'Ren', office:'gcu', first:'2024-06-05', home_trips:['2025-07-25:2025-08-15', '2026-03-13:2026-03-22', '2027-01-14:2027-01-26:2026-12-30']},
+  q07:{surname:'GARCIA', given:'Lucia', office:'ivp', first:'2024-01-11', home_trips:['2025-01-24:2025-02-02', '2025-11-26:2025-11-30', '2026-04-01:2026-04-08', '2026-10-28:2026-11-04']},
+  q08:{surname:'TRAN', given:'Duc Anh', office:'ivp', first:'2024-03-26', home_trips:['2025-04-10:2025-04-21', '2026-01-28:2026-02-20', '2027-01-15:2027-02-01:2026-12-17']},
+  q09:{surname:'AHMED', given:'Sara', office:'pou', first:'2024-07-13', opt:true, home_trips:['2025-03-20:2025-04-02', '2025-09-05:2025-09-20', '2026-03-26:2026-04-08', '2026-09-10:2026-09-24']},
+  q10:{surname:'KIM', given:'Minseo', office:'pou', first:'2024-03-01', home_trips:['2025-02-20:2025-03-05', '2025-08-01:2025-08-20', '2026-10-02:2026-10-12']},
+  q11:{surname:'MENDOZA', given:'Carlos', office:'hdu', first:'2024-04-03', home_trips:['2025-04-12:2025-04-20', '2025-10-08:2025-10-16', '2026-05-20:2026-06-10']},
   q12:{surname:'ALI', given:'Hassan', office:'hdu', first:'2024-06-17', home_trips:['2025-06-25:2025-07-20', '2026-03-20:2026-03-30', '2026-12-17:2027-01-10']},
-  q13:{surname:'SHARMA', given:'Ananya', office:'npu', first:'2024-08-05', opt:true, home_trips:['2025-01-30:2025-02-10', '2025-07-10:2025-07-30', '2026-01-08:2026-01-20', '2026-07-09:2026-07-28']},
-  q14:{surname:'FERNANDO', given:'Nimal', office:'ivp', first:'2024-05-20', home_trips:['2025-05-28:2025-06-20', '2026-09-24:2026-10-05']},
-  q15:{surname:'OKONKWO', given:'Adaeze', office:'pou', first:'2025-09-15', home_trips:['2025-12-19:2026-01-06', '2026-11-20:2026-11-30']}
+  q13:{surname:'SHARMA', given:'Ananya', office:'npu', first:'2024-08-08', opt:true, home_trips:['2025-01-30:2025-02-10', '2025-07-10:2025-07-30', '2026-01-08:2026-01-20', '2026-07-09:2026-07-28']},
+  q14:{surname:'FERNANDO', given:'Nimal', office:'ivp', first:'2024-05-21', home_trips:['2025-05-28:2025-06-20', '2026-09-24:2026-10-05']},
+  q15:{surname:'OKONKWO', given:'Adaeze', office:'pou', first:'2025-09-17', home_trips:['2025-12-19:2026-01-06', '2026-11-20:2026-11-30']}
 };
 
 // Conferences. `real`: fields taken from a collected page (the rest, listed in `synthetic_fields`,

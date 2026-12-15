@@ -85,15 +85,42 @@ const {prepare, plan, registry} = require('../examples/gui-demo.cjs');
     await page.getByLabel('Application Center').selectOption(IT);
     await page.getByText('There are no open appointments at this consulate right now.').waitFor();
     check('A consulate with nothing open says so', (await slots(IT)).length === 0);
-    await page.getByLabel('Application Center').selectOption(DE); await page.locator('.cal').waitFor(); await shot('02-book-calendar');
+    await page.getByLabel('Application Center').selectOption(DE); await page.waitForFunction(() => !document.querySelector('[aria-label="Appointment Date"]').disabled);
+    const dateField = page.getByLabel('Appointment Date'), picker = page.getByRole('dialog', {name:'Choose an appointment date'});
+    check('Service Type and Type of Applicant are drop-downs, on Schengen short stay and Individual',
+      JSON.stringify(await page.getByLabel('Service Type').locator('option').allTextContents()) === JSON.stringify(['Schengen short stay (up to 90 days)', 'National visa (more than 90 days)']) &&
+      JSON.stringify(await page.getByLabel('Type of Applicant').locator('option').allTextContents()) === JSON.stringify(['Individual', 'Family or group']) &&
+      await page.getByLabel('Service Type').inputValue() === 'schengen' && await page.getByLabel('Type of Applicant').inputValue() === 'individual');
+    await page.getByLabel('Service Type').selectOption('national'); await page.getByText('National visas, for stays of more than 90 days, are not booked on this site.').waitFor();
+    check('A national visa is sent to the consulate: no date, no time and no Book', await dateField.isDisabled() && await page.getByLabel('Time Slot').isDisabled() && await page.getByRole('button', {name:'Book Appointment'}).isDisabled());
+    await page.reload(); await page.getByText('National visas, for stays of more than 90 days, are not booked on this site.').waitFor();
+    await page.getByLabel('Service Type').selectOption('schengen'); await page.waitForFunction(() => !document.querySelector('[aria-label="Appointment Date"]').disabled);
+    await page.getByLabel('Type of Applicant').selectOption('family'); await page.getByText('For a family or a group, choose Individual and book one appointment for each person.').waitFor();
+    check('A family or group is told to book one appointment a person: no date is offered', await dateField.isDisabled() && (await appointments()).length === 6);
+    await page.getByLabel('Type of Applicant').selectOption('individual'); await page.waitForFunction(() => !document.querySelector('[aria-label="Appointment Date"]').disabled);
+    check('The date picker is closed until the date field is used', await picker.count() === 0 && await dateField.inputValue() === '' && await dateField.getAttribute('placeholder') === 'Select a date');
+    await dateField.click(); await picker.waitFor(); await shot('02-book-calendar');
     const open = await slots(DE), december = [...new Set(open.filter(s => s.slot_at.startsWith('2026-12')).map(s => s.slot_at.slice(0, 10)))];
-    check('The calendar opens on the first month with open days and marks exactly the MCP slots\' days',
+    check('The date picker opens on the first month with open days and marks exactly the MCP slots\' days',
       (await page.locator('.cal-top strong').textContent()) === 'December 2026' && await page.locator('.cal-day.open').count() === december.length);
+    await page.keyboard.press('Escape'); await picker.waitFor({state:'detached'});
+    check('Escape closes the picker and returns to the date field', await page.evaluate(() => document.activeElement.getAttribute('aria-label')) === 'Appointment Date' && !page.url().includes('pick='));
+    await page.keyboard.press('Enter'); await picker.waitFor();
+    check('The keyboard opens the picker and lands on an open day', await page.evaluate(() => document.activeElement.classList.contains('cal-day')));
+    await page.locator('.form-head').click(); await picker.waitFor({state:'detached'});
+    check('A click outside closes the picker', await dateField.inputValue() === '');
+    await dateField.click(); await picker.waitFor();
     await page.getByRole('link', {name:'Next month'}).click(); await page.getByText('January 2027', {exact:true}).waitFor();
     await page.getByRole('link', {name:'Previous month'}).click(); await page.getByText('December 2026', {exact:true}).waitFor();
-    await page.getByRole('link', {name:'Next month'}).click();
+    await page.getByRole('link', {name:'Next month'}).click(); await page.getByText('January 2027', {exact:true}).waitFor();
+    await page.reload(); await picker.waitFor();
+    check('The month arrows keep the picker open, and so does a reload', (await page.locator('.cal-top strong').textContent()) === 'January 2027');
     await page.getByRole('link', {name:/^Thursday, January 14, 2027, 2 times available$/}).click();
-    await page.waitForURL(/date=2027-01-14/); await page.locator('.cal-day.picked', {hasText:'14'}).waitFor();
+    await page.waitForURL(/date=2027-01-14/); await picker.waitFor({state:'detached'});
+    check('Choosing a day fills the date field and closes the picker', await dateField.inputValue() === 'Thursday, January 14, 2027' && !page.url().includes('pick='));
+    await dateField.click(); await picker.waitFor();
+    check('Opened again, the picker shows the chosen day\'s month with that day marked', (await page.locator('.cal-top strong').textContent()) === 'January 2027' && await page.locator('.cal-day.picked', {hasText:'14'}).count() === 1);
+    await page.keyboard.press('Escape'); await picker.waitFor({state:'detached'});
     check('A day offers exactly its open times, in the consulate\'s clock', JSON.stringify(await page.getByLabel('Time Slot').locator('option').allTextContents()) === JSON.stringify(['- Select -', '8:00 AM', '12:00 PM']));
     await page.getByLabel('Time Slot').selectOption('12:00'); await page.locator('.confirm').waitFor();
     check('The chosen appointment is summarised before anything is booked', (await page.locator('.confirm').textContent()).includes('Thursday, January 14, 2027 at 12:00 PM') && (await appointments()).length === 6);
@@ -124,9 +151,12 @@ const {prepare, plan, registry} = require('../examples/gui-demo.cjs');
     check('Reschedule keeps the consulate fixed', await page.getByLabel('Application Center').isDisabled() && await page.getByLabel('Application Center').inputValue() === DE);
     await page.getByRole('link', {name:'Keep the current time'}).click(); await title('Your Appointment').waitFor();
     check('Keep the current time returns without a change', (await appointments()).find(a => a.id === booked.id).version === booked.version);
-    await page.getByRole('link', {name:'Reschedule'}).click(); await page.locator('.cal').waitFor();
+    await page.getByRole('link', {name:'Reschedule'}).click(); await title('Reschedule an Appointment').waitFor();
+    check('Reschedule keeps the service and the applicant fixed too', await page.getByLabel('Service Type').isDisabled() && await page.getByLabel('Type of Applicant').isDisabled());
+    await page.getByLabel('Appointment Date').click(); await page.locator('.cal-pop').waitFor();
     await page.getByRole('link', {name:'Next month'}).click();
-    await page.getByRole('link', {name:/^Friday, January 22, 2027/}).click(); await page.waitForURL(/date=2027-01-22/); await page.locator('.cal-day.picked', {hasText:'22'}).waitFor();
+    await page.getByRole('link', {name:/^Friday, January 22, 2027/}).click(); await page.waitForURL(/date=2027-01-22/);
+    await page.waitForFunction(() => document.querySelector('[aria-label="Appointment Date"]').value === 'Friday, January 22, 2027');
     await page.getByLabel('Time Slot').selectOption('13:00');
     await page.getByRole('button', {name:'Move Appointment'}).click();
     await page.getByText('Your appointment was moved to Fri, Jan 22, 2027, 1:00 PM.').waitFor(); await shot('06-moved');
@@ -194,7 +224,7 @@ const {prepare, plan, registry} = require('../examples/gui-demo.cjs');
     await page.getByRole('button', {name:'Remove'}).first().click();
     await page.getByRole('button', {name:'Find My Consulate'}).click(); await page.getByRole('heading', {name:'Your main destination is France'}).waitFor();
     check('Remove takes a stay out; a country with no consulate here says so', (await page.locator('.result').textContent()).includes('No consulate of France takes appointments here.'));
-    await page.goto(host.url + '/where-to-apply?stay=DE,2027-02-21,2027-02-25'); await page.locator('.result .center').click(); await page.locator('.cal').waitFor();
+    await page.goto(host.url + '/where-to-apply?stay=DE,2027-02-21,2027-02-25'); await page.locator('.result .center').click(); await title('Book an Appointment').waitFor();
     check('The consulate in the answer opens its booking page', page.url().endsWith('/book?center=' + DE));
 
     // 9. Direct addresses, an unknown address, phone width.
@@ -210,7 +240,9 @@ const {prepare, plan, registry} = require('../examples/gui-demo.cjs');
       await page.goto(host.url + route); await page.locator('.page-head h1').waitFor();
       assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), 'sideways scroll at ' + route);
     }
-    check('At phone width no page scrolls sideways'); await page.goto(host.url + '/book?center=' + DE + '&date=2027-01-19'); await page.locator('.cal').waitFor(); await shot('14-phone-book');
+    check('At phone width no page scrolls sideways'); await page.goto(host.url + '/book?center=' + DE + '&date=2027-01-19&pick=date'); await page.locator('.cal-pop').waitFor();
+    check('At phone width the date picker stays inside the page', await page.evaluate(() => { const r = document.querySelector('.cal-pop').getBoundingClientRect(); return r.left >= 0 && r.right <= innerWidth + 1; }));
+    await page.locator('.date-field').scrollIntoViewIfNeeded(); await shot('14-phone-book');
     check('No script errors and no failed requests during the whole run', errors.length === 0 && failed.length === 0);
     if (errors.length || failed.length) throw Error(JSON.stringify({errors, failed}));
 
