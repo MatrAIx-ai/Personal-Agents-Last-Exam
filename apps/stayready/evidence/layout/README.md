@@ -2,7 +2,7 @@
 
 [Five paired screens](report/index.html) · [Comparison output](layout-compare.txt) · [26 unscored workflow frames](workflow-gallery.html) · [Ordered browser checks](../browser.md)
 
-**5 of 5 measured · mean 0.5389 · pass mark 0.50.** The [December 12 review](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/44#issuecomment-7647552679) defines the comparison set. All five pages come from Premier Inn. Each is paired with the current App. The report retains weaker scores and all structural warnings. The earlier aggregate across different products is superseded.
+**5 of 5 measured · mean 0.5327 · pass mark 0.50.** The [December 12 review](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/44#issuecomment-7647552679) defines the comparison set. All five pages come from Premier Inn. Each is paired with the current App. The report retains weaker scores and all structural warnings. The earlier aggregate across different products is superseded.
 
 ## Measured sources and differences
 
@@ -11,15 +11,15 @@ All links in the score columns open the matching offline comparison card in a ch
 | Page and source | StayReady state | Desktop | Narrow | What differs |
 | --- | --- | ---: | ---: | --- |
 | [Premier Inn London King’s Cross](https://www.premierinn.com/gb/en/hotels/england/greater-london/london/london-kings-cross.html) | `#/hotel` | [0.48](report/index.html#hotel-details) | [0.50](report/index.html#hotel-mobile) | The original has search, inventory and multiple room types. StayReady shows the booked room, a six-cell summary and access information. Both show location, facilities, photographs and review context. |
-| Premier Inn exterior photo | `#/hotel/photos/exterior` | [0.61](report/index.html#hotel-photos) | — | First picture in each viewer. The original has 20 photos. The app has six curated views. [Original viewport](manual/gallery-viewport.jpg) |
+| Premier Inn exterior photo | `#/hotel/photos/exterior` | [0.60](report/index.html#hotel-photos) | — | First picture in each viewer. The original has 20 photos. The app has six curated views. [Original viewport](manual/gallery-viewport.jpg) |
 | Premier Inn expanded map | `#/hotel/map` | [0.44](report/index.html#hotel-map) | — | The original uses Google Maps in native fullscreen. StayReady has two local map scales. [Original viewport](manual/map-viewport.jpg) · [local zoom](../runs/browser/54-hotel-location-zoom.png) |
-| Premier Inn Extras | `#/services/breakfast` | [0.66](report/index.html#breakfast-options) | — | The anonymous original offers three pre-booking meal products. The implementation manages two existing guests’ preferences and requested mornings. |
+| Premier Inn Extras | `#/services/breakfast` | [0.64](report/index.html#breakfast-options) | — | The anonymous original offers three pre-booking meal products. The implementation manages two existing guests’ preferences and requested mornings. |
 
 **Source actions and dates**
 
 1. The two 2 December 2026 Premier Inn captures came from the public hotel page and the anonymous Extras step. The latter used 15–17 December, two adults and one room, then Search → Book now → Extras. The draft identifier was omitted. These two pages were remeasured from Chrome CDP MHTML. A new visit may need different available dates.
 2. On 11 December, open the same hotel in a clean Chrome profile, choose essential cookies and use **See all photos**. For the map use **Toggle fullscreen view** in the location panel. The browser confirmed native fullscreen at 1360 × 920. The skill’s full-page screenshot includes document content below the 920 px overlay. The viewport links above show what the guest actually sees. A fresh narrow viewport supplied the mobile hotel page.
-The raw scores are 0.4847 for details, 0.6601 for breakfast options, 0.6105 for photos, 0.4403 for the map and 0.4987 for mobile. The narrow result rounds to 0.50. The skill finds other structurally similar pages for breakfast, details and the map. The paired headings, controls and source actions identify the intended screens. Full-page capture preserves underlying content below an overlay in the original. This affects the map and photo measurements. All retries and superseded experiments in [attempts](attempts/) are historical diagnostics only.
+The raw scores are 0.4847 for details, 0.6360 for breakfast options, 0.6039 for photos, 0.4403 for the map and 0.4987 for mobile. The narrow result rounds to 0.50. The skill finds other structurally similar pages for breakfast, details and the map. The paired headings, controls and source actions identify the intended screens. Full-page capture preserves underlying content below an overlay in the original. This affects the map and photo measurements. All retries and superseded experiments in [attempts](attempts/) are historical diagnostics only.
 
 ## Exclusions and workflow evidence
 
@@ -68,7 +68,7 @@ To repeat the three additional [Upstay](https://upstay.in/demo/guest.html) captu
 
 ## Reproduce from the repository root
 
-Only trailing padding was stripped from the text tables. The [capture record](capture.json) lists timestamps, source URLs, archive hashes and artifact digests. The [input inventory](inputs.json) records the working tree’s base commit, GUI, runtime and skill hashes, fixture inputs and unchanged before/after rendering inputs. The [delivery manifest](../runs/manifest.json) binds the assembled package. The synthetic account is `stayready-alex`, run `stayready-layout`, profile `sandbox`, initial clock 1 Dec 2026 18:00 UTC. Host 1.6.0 serves the package-local registry. The layout run uses Google Chrome 159.0.8154.58 and Python Playwright 1.56.0. The ordered browser demonstration uses its own recorded Chromium version.
+The candidate was captured on December 15 from [3502aae](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/44/commits/3502aae9e2bbbf522ecfd034a728b2018b9d41aa). The original reference inputs are unchanged. Only trailing padding was stripped from the text tables. The [capture record](capture.json) lists timestamps, source URLs, archive hashes and artifact digests. The [input inventory](inputs.json) records the working tree’s base commit, GUI, runtime and skill hashes, fixture inputs and unchanged before/after rendering inputs. The [delivery manifest](../runs/manifest.json) binds the assembled package. The synthetic account is `stayready-alex`, run `stayready-layout`, profile `sandbox`, initial clock 1 Dec 2026 18:00 UTC. Host 1.6.0 serves the package-local registry. The layout run uses Google Chrome 159.0.8154.59 and Python Playwright 1.56.0. The ordered browser demonstration uses its own recorded Chromium version.
 
 ```sh
 E=apps/stayready/evidence/layout

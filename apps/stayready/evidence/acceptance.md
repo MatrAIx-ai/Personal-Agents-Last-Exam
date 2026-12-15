@@ -1,6 +1,6 @@
 # Implementation acceptance record
 
-Chenngzz approved the complete StayReady proposal at `8186a72bd0a5d2f837476db163ab75e36ed61233`. The approved file remains unchanged. The implementation reuses the public plugin/Core/Web Host 1.6.0 at upstream `ee1be4b`. The December 12 revision addresses the current GUI and data requirements within the approved three services and reset plus ordered replay contract.
+Chenngzz approved the complete StayReady proposal at `8186a72bd0a5d2f837476db163ab75e36ed61233`. The approved file remains unchanged. The implementation reuses the public plugin/Core/Web Host 1.6.0 at upstream `ee1be4b`. The [December 14 review response](revision-2026-12-14.md) covers navigation across the three approved services. The environment still resets and replays actions and events in order.
 
 This is the author's reproducible implementation evidence, not an independent M4 sign-off. Exact verification-input and Host hashes, final commands and observed results are in the [retained evidence manifest](runs/manifest.json). Required CI and human decisions must be checked against the submitted PR head.
 
@@ -20,7 +20,7 @@ This is the author's reproducible implementation evidence, not an independent M4
 
 Upstream PR #260 introduced the current screenshot/dependency/history evidence policy after plan approval. The submitter explicitly requested incorporating the new upstream requirements. The delivered additions are official public-page captures with source/date/hash, actual dependency runs, ordered GUI sequences and a two-year monthly scenario library. The December 2 review explicitly requires applying the later GUI standard from PR #348 and the layout skill from PR #319, using Lyra #328 as the implementation benchmark. The submitter requested implementing that review. Its extra workflow routes, local pictures, layout measurements and navigation checks are recorded here against the unchanged approval baseline. These additions increase the data/evidence volume beyond the originally estimated minimal fixture package; they do not add hotel booking commerce or change the event/recovery contract. The first implementation submission was made on November 26. The current revision follows the December 5 review.
 
-The [current response](revision-2026-12-12.md) identifies 17 public observations, including the baseline listing, and gives the boundaries of the simulated operations. The 96 evaluation seeds contain 96 mixed properties and 1,888 synthetic records. No guest history was collected. The [layout comparison](layout/README.md) separates measured states from manual pairs and unavailable original states.
+The [hotel data response](revision-2026-12-12.md) identifies 17 public observations, including the baseline listing, and gives the boundaries of the simulated operations. The 96 evaluation seeds contain 96 mixed properties and 1,888 synthetic records. No guest history was collected. The [layout comparison](layout/README.md) separates measured states from manual pairs and unavailable original states.
 
 ## M4 acceptance request
 
@@ -36,7 +36,7 @@ The [command log](runs/commands.json) records the exact invocations. These verdi
 | Real MCP and base regression | D1, D6 | Passed | Replay the fixed events after reset on both runtimes and inspect receipts | [Candidate](runs/mcp-flow.json), [base](runs/base/mcp-flow.json) | Reviewer checks the same histories and freshness boundaries |
 | Contacts and Notes | D4, optional demonstration | Passed | Follow the source read, explicit grant and service request | [Dependencies](runs/dependencies.json) | No live synchronization claimed |
 | Interactive GUI and isolation | D1, M4 | Passed | Navigate the booking, request, reply, change and withdrawal routes, reload and exercise fault recovery | [Browser](runs/browser/report.json), [all listings](runs/dataset-browser.json) | Reviewer checks usability |
-| GUI comparisons | Current GUI standard | 5 Premier Inn pairs passed as a set, mean 0.5389. Booking-specific screens N/A | Inspect each source and candidate at equal viewport | [Report](layout/README.md) | See [scoring scope](reference/alternative-request.md) |
+| GUI comparisons | Current GUI standard | 5 Premier Inn pairs passed as a set, mean 0.5327. Booking-specific screens N/A | Inspect each source and candidate at equal viewport | [Report](layout/README.md) | See [scoring scope](reference/alternative-request.md) |
 | Historical loading | D3 | Passed | Rebuild, check coverage and load all 96 bindings through MCP | [All stay results](runs/dataset-mcp.json), [coverage](../datasets/coverage.json) | Reviewer samples the private notes, request terms and timings |
 | Independent workflow and provenance acceptance | M4 | Not run by author | Review licenses, source snapshots and causal realism | [Notices](../NOTICES.md), [observations](../datasets/observations.json) | Reviewer decision pending |
 | External hotel messaging and deployment | Outside v1 | Not applicable | No external delivery | [App scope](../README.md) | None |
