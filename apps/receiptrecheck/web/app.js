@@ -423,6 +423,11 @@ function claimDialog(purchase, line, award, previous) {
   const qty = el('input', {type: 'number', name: 'quantity', min: 1, max, step: 1,
     value: previous?.quantity || 1, required: true, 'aria-label': 'Missing quantity'});
   const evidence = captureSelector(purchase, Boolean(purchase.requiresImage), previous?.captureId || purchase.captureId);
+  if (evidence.required && evidence.options.length === 1) {
+    openDialog('Receipt image unavailable', muted('This claim needs a readable photo of this purchase. Check your receipt tray before filing.'),
+      link('/receipts', 'secondary', 'Check receipts'));
+    return;
+  }
   const item = product(line.sku);
   const form = el('form', {}, box('line', photo(item), box('grow', el('strong', {}, item.name),
     muted(item.size + ' · ' + money(award.unitCents) + ' back each'))),
@@ -507,6 +512,10 @@ function responseForm(claim, purchase) {
   const note = el('textarea', {required: true, name: 'note', maxlength: 500, rows: 3,
     placeholder: 'Add the requested details', 'aria-label': 'Response'});
   const photo = captureSelector(purchase, claim.photoRequired, claim.captureId);
+  if (photo.required && photo.options.length === 1) {
+    return box('response', title('Receipt image unavailable'), muted(claim.history.at(-1)?.note),
+      muted('The reviewer needs a readable photo of this purchase. No matching photo is available. Your claim remains open.'));
+  }
   const form = el('form', {class: 'response'}, title('Send more evidence'),
     muted(claim.history.at(-1)?.note), el('label', {}, 'Response', note), el('label', {}, 'Receipt evidence', photo),
     el('button', {type: 'submit', 'data-action': 'respond', class: 'primary'}, 'Send response'));

@@ -1,6 +1,7 @@
 'use strict';
 
 const assert = require('node:assert/strict');
+const {createHash} = require('node:crypto');
 const fs = require('node:fs');
 const path = require('node:path');
 const os = require('node:os');
@@ -28,6 +29,7 @@ async function main() {
     const page = await browser.newPage({viewport, timezoneId: 'America/Los_Angeles', locale: 'en-US'});
     page.setDefaultTimeout(10000);
     page.on('pageerror', error => errors.push(error.message));
+    page.on('console', msg => { if (msg.type() === 'error') errors.push(msg.text()); });
     page.on('response', r => { if (r.status() >= 400) errors.push([r.status(), new URL(r.url()).pathname]); });
     const locate = selector => page.locator(selector);
     const action = name => locate('[data-action="' + name + '"]');
@@ -92,8 +94,16 @@ async function main() {
     await page.goForward();
     await wait();
     await click(locate('nav a[href="/receipts"]'));
+    const captureResponse = page.waitForResponse(response =>
+      new URL(response.url()).pathname === '/api/call' &&
+      response.request().postDataJSON()?.name === 'receiptrecheck.get_capture');
     await click(locate('[data-capture-id="capture-1"]'));
     await capture('03-receipt', 'Check your receipt');
+    const imageBytes = Buffer.from((await (await captureResponse).json()).value.file.base64, 'base64');
+    const imageSha256 = createHash('sha256').update(imageBytes).digest('hex');
+    const paper = (await agent.call('receiptrecheck.get_capture', {id: 'capture-1'})).value;
+    assert.equal(imageSha256, paper.file.sha256);
+    assert.deepEqual(imageBytes, Buffer.from(paper.file.base64, 'base64'));
     await click(action('zoom'));
     await click(action('close'));
     await click(action('preview-receipt'));
@@ -171,10 +181,59 @@ async function main() {
     await capture('17-mobile', 'All offers');
     await go('/claims/' + claimId);
     await capture('18-mobile-claim', 'Paid');
+    await page.setViewportSize(viewport);
+    await go('/earnings/' + submitted);
+    await event('receipt.processed', {purchaseId: submitted, credits: []});
+    await capture('19-paper-shortfall', 'Claim missing cash back');
+    await click(action('claim'));
+    assert.equal(await locate('select[name="captureId"]').inputValue(), 'capture-1');
+    await click(action('cancel-claim'));
+    await click(action('claim'));
+    await click(action('preview-claim'));
+    await capture('20-paper-preview', 'Receipt photo');
+    await click(action('file-claim'));
+    const paperClaim = new URL(page.url()).pathname.split('/').pop();
+    await event('evidence.requested', {claimId: paperClaim, note: 'Which line shows the hummus?', photoRequired: true});
+    await capture('21-paper-evidence', 'Send more evidence');
+    await locate('textarea[name="note"]').fill('HUMMUS W/RO is the first line, $4.72.');
+    await click(action('respond'));
+    await capture('22-paper-response', 'Response sent');
+    const reply = (await overview()).value.claims.find(c => c.id === paperClaim);
+    assert.equal(reply.history.at(-1).captureId, 'capture-1');
+    await click(page.getByText('View attached photo', {exact: true}));
+    await action('zoom').waitFor();
+    await page.goBack();
+    await wait();
+    const adjustment = {decisionId: 'hummus-review', awardId: 'hummus-correction'};
+    await event('claim.decided', {...adjustment, claimId: paperClaim, units: 1, note: 'Confirmed the hummus.'});
+    await capture('23-paper-approved', 'Approved · payment pending');
+    assert.equal((await overview()).value.balanceCents, settled.value.balanceCents);
+    await event('reward.posted', {...adjustment, amountCents: 50});
+    await event('reward.posted', {...adjustment, amountCents: 50});
+    await page.reload();
+    await capture('24-paper-paid', 'Paid');
+    const posted = (await agent.call('receiptrecheck.reconcile', {id: submitted})).value;
+    assert.equal(posted.entries.length, 1);
+    assert.equal(posted.postedCents, 50);
+    assert.equal(posted.shortfallCents, 0);
+    assert.equal((await overview()).value.balanceCents, settled.value.balanceCents + 50);
+    await go('/earnings/two-missing');
+    await click(action('claim'));
+    await click(action('preview-claim'));
+    await click(action('file-claim'));
+    const noPhoto = new URL(page.url()).pathname.split('/').pop();
+    await event('evidence.requested', {claimId: noPhoto, note: 'Please attach the receipt.', photoRequired: true});
+    await capture('25-no-photo', 'No matching photo is available');
+    assert.equal(await action('respond').count(), 0);
+    await click(action('withdraw'));
+    await click(action('confirm-withdraw'));
+    assert.equal((await overview()).value.claims.find(c => c.id === noPhoto).status, 'withdrawn');
     assert.deepEqual(errors, []);
     const report = {runtime: require(path.join(runtime, 'package.json')).version,
       browser: browser.version(), account: 'shopper-1', run, steps, claimId, postedEntryIds: item.entries.map(e => e.id),
-      submitted, postedCents: item.postedCents, shortfallCents: item.shortfallCents, errors};
+      submitted, postedCents: item.postedCents, shortfallCents: item.shortfallCents,
+      paper: {imageSha256, paperClaim, entry: posted.entries[0].id, postedCents: posted.postedCents,
+        shortfallCents: posted.shortfallCents}, errors};
     if (save) fs.writeFileSync(path.join(app, 'evidence/browser.json'), JSON.stringify(report, null, 2) + '\n');
     console.log('Browser and independent MCP checks passed for ' + steps.length + ' visible states.');
   } finally {

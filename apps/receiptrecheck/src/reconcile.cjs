@@ -1,5 +1,6 @@
 'use strict';
 const {find, fail} = require('./model.cjs');
+const {isDeepStrictEqual} = require('node:util');
 
 const sum = (rows, field) => rows.reduce((n, row) => n + row[field], 0);
 const open = claim => ['submitted', 'evidence_requested'].includes(claim.status);
@@ -11,6 +12,15 @@ function readCapture(ctx, capture) {
   return file;
 }
 
+function checkPrintedFacts(receipt, capture) {
+  if (receipt.totalCents !== capture.totalCents || receipt.purchasedAt !== capture.purchasedAt ||
+      (receipt.taxCents ?? 0) !== (capture.taxCents ?? 0) ||
+      (receipt.otherItemsCents ?? 0) !== (capture.otherItemsCents ?? 0) ||
+      !isDeepStrictEqual(receipt.lines, capture.lines)) {
+    fail('needs_review', 'The printed details disagree with the existing transaction.');
+  }
+}
+
 function preview(ctx, data, {id, allocations = []}) {
   const capture = find(data.captures, id);
   readCapture(ctx, capture);
@@ -20,9 +30,7 @@ function preview(ctx, data, {id, allocations = []}) {
   const identity = [capture.storeId, day, capture.terminalId, capture.transactionId].join('/');
   const existing = data.purchases.find(p => p.identity === identity);
   if (existing) {
-    if (existing.totalCents !== capture.totalCents || JSON.stringify(existing.lines) !== JSON.stringify(capture.lines)) {
-      fail('needs_review', 'The printed details disagree with the existing transaction.');
-    }
+    checkPrintedFacts(existing, capture);
     fail('duplicate_receipt', 'This purchase is already in your history.');
   }
   const terms = data.offers.filter(o => data.active.includes(o.id) && o.storeId === capture.storeId &&
@@ -56,7 +64,7 @@ function preview(ctx, data, {id, allocations = []}) {
     }
   }
   if (seen.size !== allocations.length) fail('invalid_allocation', 'Unrecognized receipt line.');
-  return {identity, terms: structuredClone(terms), awards, choices, lines: capture.lines,
+  return {identity, terms: structuredClone(terms), awards, choices, lines: structuredClone(capture.lines),
     otherItemsCents: capture.otherItemsCents || 0, taxCents: capture.taxCents || 0,
     totalCents: capture.totalCents, storeId: capture.storeId, purchasedAt: capture.purchasedAt};
 }
@@ -117,13 +125,14 @@ function claimPreview(ctx, data, args) {
 
 function checkEvidence(ctx, data, receipt, captureId) {
   const image = find(data.captures, captureId);
+  readCapture(ctx, image);
   if (!receipt.captureId || image.transactionId !== find(data.captures, receipt.captureId).transactionId ||
       image.storeId !== receipt.storeId || image.purchasedAt !== receipt.purchasedAt ||
       image.terminalId !== find(data.captures, receipt.captureId).terminalId) {
     fail('wrong_receipt', 'Choose evidence from this transaction.');
   }
   if (image.unreadable) fail('unreadable', 'A clearer image is required.');
-  readCapture(ctx, image);
+  checkPrintedFacts(receipt, image);
 }
 
 module.exports = {preview, reconcile, claimPreview, readCapture, checkEvidence, open, sum};

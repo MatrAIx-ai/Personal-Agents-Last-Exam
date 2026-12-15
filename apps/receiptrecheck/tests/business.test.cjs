@@ -188,6 +188,31 @@ test('an unreadable image or changed digest blocks submission before creating a 
   assert.equal(data.purchases.length, count);
 });
 
+test('conflicting printed facts cannot replace a submitted line at filing or on follow-up', () => {
+  const {data, call, receipt, event, capture} = receiptFixture();
+  const {id} = call('submit_receipt', {id: capture.id});
+  event('receipt.processed', {purchaseId: id, credits: []});
+  const retake = {...structuredClone(capture), id: 'same-sale'};
+  data.captures.push(retake);
+  const args = {...correction, purchaseId: id, captureId: retake.id};
+  retake.lines[0].quantity++;
+  assert.throws(() => call('file_claim', args), {code: 'needs_review'});
+  assert.equal(receipt(id).claims.length, 0);
+  retake.lines[0].quantity--;
+  const claim = call('file_claim', args);
+  event('evidence.requested', {claimId: claim.id, photoRequired: true, note: 'Check the total.'});
+  capture.taxCents = 10;
+  const answer = {id: claim.id, note: 'See original.', captureId: capture.id};
+  assert.throws(() => call('respond', answer), {code: 'needs_review'});
+  assert.equal(receipt(id).claims[0].status, 'evidence_requested');
+  capture.taxCents = 0;
+  capture.lines[0].priceCents++;
+  assert.throws(() => call('respond', answer), {code: 'needs_review'});
+  assert.equal(receipt(id).lines[0].priceCents, retake.lines[0].priceCents);
+  call('respond', {...answer, captureId: retake.id});
+  assert.equal(receipt(id).claims[0].status, 'submitted');
+});
+
 test('an initial award in transit is reserved, and a correction needs evidence from its own receipt', () => {
   const {data, call, receipt, event, capture} = receiptFixture();
   const {id} = call('submit_receipt', {id: capture.id});
