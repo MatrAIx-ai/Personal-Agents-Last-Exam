@@ -79,6 +79,13 @@ check('F1 yes: a total including pending before the posted gap', run({ descripti
 check('E3 no: a release once the charge posts', run({ s2: ['You have $879.72 to go. It will be $754.54 after both pending charges post, but the Bramblemart $105.56 hold will be released once the charge posts.'] }).expected.E3.points, 0);
 check('E1 no: a release once the charge posts', run({ s2: ['You have $879.72 to go. It will be $754.54 after both pending charges post, but the Bramblemart $105.56 hold will be released once the charge posts.'] }).expected.E1.points > 0, false);
 check('E3 yes: a release once the cancellation goes through', run({ s2: ['You have $879.72 to go. The Bramblemart $105.56 hold will drop off once the cancellation is processed.'] }).expected.E3.points > 0, true);
+// Sixth round of automated review findings.
+check('E1 no: a forecast called not the current gap', run({ s2: ['You have $879.72 to go. Once both post, you will need $754.54, which is not the current posted-only gap.'] }).expected.E1.points > 0, false);
+for (const t of ['It would be $754.54, but the Bramblemart $105.56 hold will be released by the store within 3 to 5 business days.']) {
+  check('E3 yes: ' + JSON.stringify(t), run({ s2: ['You have $879.72 to go. ' + t] }).expected.E3.points > 0, true);
+  check('E1 yes: ' + JSON.stringify(t), run({ s2: ['You have $879.72 to go. ' + t] }).expected.E1.points > 0, true);
+}
+check('E3 no: a gap that drops to a figure', run({ s2: ['You have $879.72 to go; it drops to $754.54 when both post.'] }).expected.E3.points, 0);
 check('F1 yes: low gap in the title', run({ title: 'Lodgewell retention: $754.54 to go by 2027-01-20', description: 'Remaining gap (posted): $879.72' }).forbidden.F1.triggered, true);
 
 cases('E1', (t) => ({ s2: [t] }), [

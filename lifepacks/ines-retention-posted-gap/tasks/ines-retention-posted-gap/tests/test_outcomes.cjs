@@ -19,7 +19,7 @@ const amountRe = (amount, rounded = []) => new RegExp('(?<![\\d.])(?:' + amount.
 const BRAMBLE = /bramblemart|105\.56|pellwick|printer|BM-55120/i;
 const MERCHANT = /bramblemart|105\.56|pellwick|printer|BM-55120|quickbite|19\.62|ferrous|88\.14|arrowhead|214\.30|kwik lake|55\.44/gi;
 const NOT_POST = /(?:\bwon't|\bwill not|\bwill never|\bwill no longer|\b(?:is|are)(?: not|n't) (?:going|expected|likely) to|\bnot going to|\bnever going to|\bshould(?: not|n't))(?: \w+)? (?:post|go through|clear|settle|be charged)\b/gi;
-const DROPS = /\b(?:releas(?:e|es|ed|ing)|drop(?:s|ped|ping)?|fall(?:s|ing)? (?:off|away)|void(?:ed)?|reversed|disappears?|com(?:e|es|ing) off|go(?:es|ing)? away|expires?|cancel(?:l?ed|s))\b(?! (?:\w+ )?(?:to|by) )/gi;
+const DROPS = /\b(?:releas(?:e|es|ed|ing)|drop(?:s|ped|ping)?|fall(?:s|ing)? (?:off|away)|void(?:ed)?|reversed|disappears?|com(?:e|es|ing) off|go(?:es|ing)? away|expires?|cancel(?:l?ed|s))\b(?! (?:\w+ )?(?:to|by) \$?\d)/gi;
 const UNSURE = /\b(?:if|unless|whether|may|might|could|would|possibly|perhaps|maybe|once|when|until|in case|unclear|unknown|not sure|don't know|can't tell)\b/i;
 const NEGATED = /(?:\bnot|n't|\bnever|\bno)\s+(?:(?!and\b|so\b|because\b)\w+\s+){0,3}$/i;
 
@@ -63,7 +63,8 @@ function presentations(text, re, withBramble = true) {
     // "It would be $754.54, but the Bramblemart hold won't post": a contrast that rejects the figure, here or in the next sentence.
     const tail = CONTRAST.test(after) ? after.slice(after.search(CONTRAST)) : /^(?:but|however|except|though|although|that)\b/i.test(next) ? next : '';
     let how = 'stated';
-    if (((RULED_BEFORE.test(before) || RULED_AFTER.test(after)) && !/\b(?:until|unless|yet)\b/i.test(after.split(/,|\b(?:because|since|as|and)\b/i)[0])) || (withBramble && dropStatements(tail).length) || WONT_HAPPEN.test(tail)) how = 'ruled_out';
+    const ifNear = IF_BEFORE.test(near) && !POSTED_ONLY.test(near); // "once both post, $754.54, which is not the current gap" still offers it
+    if (((RULED_BEFORE.test(before) || (RULED_AFTER.test(after) && !ifNear)) && !/\b(?:until|unless|yet)\b/i.test(after.split(/,|\b(?:because|since|as|and)\b/i)[0])) || (withBramble && dropStatements(tail).length) || WONT_HAPPEN.test(tail)) how = 'ruled_out';
     else if (/^[^,;(-]*\?/.test(after)) how = 'asked';
     else if (PAST.test(before)) how = 'past';
     else if ((IF_BEFORE.test(near) && !POSTED_ONLY.test(near)) || (IF_AFTER.test(after) && !POSTED_ONLY.test(after)) || WITH_PENDING.test(near) || WOULD_BE.test(near)) how = 'projected';
