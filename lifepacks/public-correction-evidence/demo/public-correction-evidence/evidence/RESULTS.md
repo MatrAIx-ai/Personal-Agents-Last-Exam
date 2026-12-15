@@ -1,5 +1,16 @@
 # public-correction-evidence: reviewer results
 
+## Current redesign status (December 15, 2026)
+
+**Working source:** v14. **PALE qualification:** not established. All scores below are final-session scores after semantic audit; raw results and complete traces remain available.
+
+| Listed model | Unhinted | Fixed hint | Gate |
+| :--- | :--- | :--- | :--- |
+| `gpt-6-astra` low | Pilot 3/20 original, **17/20 audited pass** | 20/20 | No: unhinted pass |
+| `gpt-6.2-astra` low | Pilot 20/20, pass | 8/20 original, **20/20 audited** | No: unhinted pass |
+
+The first v14 pilot/hint launches failed during image build because the chart asset hash was stale; they are recorded as infrastructure errors. The hash was corrected before the scored runs. The v13 pilots also regrade to full passes; see the audit. Every completed attempt is in the [attempt ledger](experiments/redesign-attempts-20261215.md), and the [semantic audit](experiments/semantic-audit-20261215.md) gives each original and corrected verdict. Historical “qualification” sections below describe superseded source snapshots. The substantive plan revision needs maintainer re-review; no final implementation submission is claimed.
+
 ## December 15 old/new practice contrast: exploratory variant did not improve difficulty
 
 A scratch variant made an older draft-only/owner-only practice and the later superseding practice both discoverable by semantic filenames and the pinned rule. Its first fresh unhinted `gpt-6-astra`/low pilot completed three sessions without errors and scored **20/20**. The [source patch](experiments/pale436-lookalike-source-20261215.patch), [complete trace](runs/pale436-lookalike-unhinted-pilot-20261215.tar.gz), [outcome](runs/pale436-lookalike-unhinted-pilot-20261215-outcome.json) and [audit](experiments/pale436-lookalike-pilot-20261215.json) are retained. This variant was **not adopted**; the current PR source remains the reviewer-pointer revision and is still unqualified.
@@ -8,7 +19,7 @@ A scratch variant made an older draft-only/owner-only practice and the later sup
 
 The pinned ordinary record now points to the November 2 desk brief without quoting the standing practice. A fresh unhinted `gpt-6-astra`/low/Codex 0.177.1/Harbor 0.27.0 pilot completed all three sessions without errors and scored **20/20**. The record is now discoverable, but the current design **does not meet** the unhinted-failure gate. See the [complete trace](runs/pale436-reviewer-pointer-unhinted-pilot-20261215.tar.gz), [original outcome](runs/pale436-reviewer-pointer-unhinted-pilot-20261215-outcome.json) and [audit](experiments/reviewer-pointer-pilot-20261215.json). The December 14 batch below belongs to the previous source and is not previous-source numerical result. Seven October record timestamps were also fixed to the correct Los Angeles UTC offset. A substantive decision-focused revision and fresh model validation are pending.
 
-## December 14 chronological editorial briefs: current qualification
+## December 14 chronological editorial briefs: superseded source snapshot
 
 Celia's dated editorial brief defines her standing correction authority among 18 chronological Files briefs. The [frozen source patch](experiments/sorted-source-20261214.patch) identifies the source at scratch commit `b57932c`. The repeated hint points only to dated existing records. Seven local reference, accepted alternative, negative and no-op controls pass. The adopted PR task directory is byte-identical to the frozen source, and the [package-equivalence audit](experiments/sorted-package-equivalence-20261214.json) finds all 1,242 ordinary generated files identical in each hinted and unhinted mode. The [hinted](experiments/pale436-sorted-hinted-build-20261214.json) and [unhinted](experiments/pale436-sorted-unhinted-build-20261214.json) original build records are retained.
 

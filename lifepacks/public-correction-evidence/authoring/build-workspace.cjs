@@ -23,15 +23,17 @@ const seeds={
  messages:{account_id:aid('messages'),owner_person_id:owner,conversations:spec.conversations||[],messages:(spec.messages||[]).map(msg)},
 };
 const future={mail:[],files:[],notes:[],contacts:[],tasks:[],messages:[]};
+const currentFiles=new Map(seeds.files.files.map(f=>[f.id,f]));
 for(const e of spec.events||[]){
  let payload;
  if(e.app==='mail')payload=mail(e.record);
  else if(e.app==='messages')payload=msg(e.record);
  else if(e.app==='files'&&e.kind==='file-add')payload=file(e.record);
  else if(e.app==='files'&&e.kind==='file-version'){
-  const old=seeds.files.files.find(x=>x.id===e.file_id);
+  const old=currentFiles.get(e.file_id);
   if(!old)throw Error(`Missing file for version event: ${e.file_id}`);
   payload={...old,updated_at:e.at,history:[...old.history,{at:e.at,action:'scenario_update'}],versions:[...old.versions,{number:old.versions.length+1,asset_id:e.asset_id,at:e.at,source:e.source||'Scenario edit'}]};
+  currentFiles.set(e.file_id,payload);
  }else throw Error(`Unsupported event ${e.id}`);
  future[e.app].push(payload.id);
  write(path.join(events,`${e.id}.json`),{event_id:`evt-${e.id}`,at:e.at,operation:e.operation,payload});
