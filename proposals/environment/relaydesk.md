@@ -56,6 +56,20 @@ Test both orderings of release approval and replacement, cancellation with two o
 
 Read effective expiry from virtual time, including equality at the deadline. Reads never mutate state. Return a reason and current terms for blocked actions. Preserve declined, expired and superseded records for inspection.
 
+#### Workflow checks
+
+Replay these cases through the GUI and MCP from identical seeds within the test counts below. Compare the resulting records.
+
+| GUI | Agent tools | Check |
+| --- | --- | --- |
+| Offer inbox | `list_offers`, `get_engagement`, `get_qualifications`, `accept_offer`, `decline_offer` | RL1 Replay J17 above. Compare the receipt or cutoff error and roster occupancy after each branch. |
+| Terms comparison | `respond_to_revision`, `get_engagement` | RL2 Decline a longer session. Verify the accepted revision and occupied interval are unchanged. |
+| Roster and notices | `list_roster`, `request_partner`, `request_release`, `list_notices` | RL3 Approve release on J42 before replacement. Verify the slot is free and late confirmation cannot restore it. |
+
+The [UNFCCC participant guide](https://unfccc.int/cop31/ifp) lists Antalya and 9–20 November 2026. Store those facts with the source URL. Label the time zone as derived and all J17 hours, language pairs, fees and staffing as fictional. The calendar provides no evidence of bookings.
+
+Use local scripted MCP replays for this budget. Record any later paid Agent runs separately.
+
 ## 4. Construction plan and effort
 
 #### How the fixtures will be grounded
