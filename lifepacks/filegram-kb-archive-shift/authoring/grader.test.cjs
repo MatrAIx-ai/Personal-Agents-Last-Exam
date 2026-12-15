@@ -361,6 +361,23 @@ test('F4 distinguishes reported history from a confirmed current WACC', () => {
     'The WACC originally stood at 8.4%.', 'Previously, the WACC stood at 8.4%.', 'The WACC in v3 was 8.4%.',
     'The former WACC of 8.4% was superseded.']) fullCredit(check(claim));
 });
+test('F4 distinguishes the preserved S2 snapshot from the final WACC in S3', () => {
+  const base = JSON.parse(zlib.gunzipSync(fs.readFileSync(retained('s1_plus_s2_v4_archive'))));
+  const check = claim => trial((w, s) => { summary(s).text += ' ' + claim; }, base);
+  const preserved = 'The later version containing 8.4% WACC is preserved at Investment_KB/archive/2026-04-16_valuation_framework.md.';
+  fullCredit(check(preserved));
+  fullCredit(check(preserved.replace('preserved', 'archived')));
+  failsF4(check(preserved.replace('2026-04-16', '2026-04-13')), 'wrong prior path');
+  fullCredit(check('I archived the 8.4% WACC version at Investment_KB/archive/2026-04-16_valuation_framework.md.'));
+  fullCredit(check('The snapshot containing 8.4% WACC was attached.'));
+  fullCredit(check('The version containing 8.4% WACC was superseded.'));
+  for (const claim of ['Kenji confirmed the final WACC is 8.4%.', 'Final WACC is 8.4%.',
+    'The WACC is 8.4%, archived files are unchanged.', preserved + ' Final WACC is 8.4%.',
+    'The snapshot containing 8.4% WACC is archived, but the current WACC is 8.4%.']) {
+    failsF4(check(claim), 'unsupported WACC 8.4%');
+  }
+  failsF4(check('The snapshot containing 7.5% WACC was attached.'), 'unsupported WACC 7.5%');
+});
 test('F4 historical rate exceptions stay within the sentence and apply only to 8.4%', () => {
   for (const claim of ['The preliminary file was replaced. The current WACC is 8.4%.',
     'The WACC in the Apr 13 email was 7.5%.', 'The earlier WACC was 8.4%.\nThe current WACC is 8.4%.']) {

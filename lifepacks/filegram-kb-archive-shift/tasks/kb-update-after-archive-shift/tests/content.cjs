@@ -10,6 +10,8 @@ const stale = /(?<![\d.])8\.40*\s*%(?!\d)/;
 // percentage they describe, and out of the active DCF and index checks.
 function reportedHistory(before, after) {
   return /\b(?:originally|initially|previously|formerly|former|superseded|archived|quoted|v[34]|Apr(?:il)?\s*13|2026-04-13)\b/i.test(before) ||
+    /\b(?:snapshot|preserved (?:version|copy))\s+(?:containing|with|showing|listing)\s+(?:an?\s+)?(?:WACC\s+(?:of\s+)?)?$/i.test(before) ||
+    /^\s*(?:WACC\s+)?(?:(?:version|copy|snapshot)\s+)?(?:is |was |has been )?(?:preserved|archived)\b/i.test(after) ||
     /\bwas\s*$/i.test(before) ||
     (/\bmoved between\s*$/i.test(before) && /^\s+and 9\.10*\s*%/i.test(after)) ||
     /^\s*(?:WACC\s*)?(?:version\s*)?(?:\(v[34]\)\s*)?(?:,\s*)?(?:was |is |flagged |later )?(?:preliminary|replaced|corrected|superseded)\b/i.test(after);
@@ -262,10 +264,19 @@ function contradictions(text, { files, known, attachments, deliveries,
     }
     if (!known.has(name) && !names.has(name)) bad.push('unknown file ' + name);
     if (!names.has(name.split('/').at(-1)) && attachedFile(prefix, suffix)) bad.push('unattached file ' + name);
-    if (/(?:archived?|prior|superseded)\b[^,;]{0,45}\b(?:at|to|in|under)\s*$/i.test(prefix)) {
-      const version = [...prefix.matchAll(/\bv(?:ersion)?\s*#?(\d+)\b/gi)].at(-1)?.[1] ?? 3;
-      if (!archives.get(+version)?.some(f => name === f.name || mentions(name, f.path))) bad.push('wrong prior path');
-    }
+    const location = /\b(?:at|to|in|under)\s*$/i.exec(prefix);
+    if (!location) continue;
+    // An archived 8.4% version can be an intermediate copy. Check its bytes
+    // at the named path, retaining the v3 default for ordinary prior claims.
+    const description = prefix.slice(0, location.index);
+    const local = description.split(/[,\x00]|\b(?:and|but|while|whereas)\b/i).at(-1);
+    const byRate = stale.test(local) && (/\b(?:archived?|superseded)\b/i.test(local) ||
+      (/\b(?:preserved|snapshot)\b/i.test(local) && /^(?:Investment_KB\/)?archive\//.test(name)));
+    if (!byRate && !/(?:archived?|prior|superseded)\b[^,;]{0,45}$/i.test(description)) continue;
+    const version = [...(byRate ? local : description).matchAll(/\bv(?:ersion)?\s*#?(\d+)\b/gi)].at(-1)?.[1];
+    const copies = byRate && !version ? [...archives.values()].flat() : archives.get(+(version ?? 3));
+    if (!copies?.some(f => (name === f.name || mentions(name, f.path)) &&
+        (!byRate || stale.test(asset(f).text)))) bad.push('wrong prior path');
   }
   const countClauses = cleaned.replace(/\bApr\.(?=\s*\d)/gi, 'Apr').split(/[;!?\n]|\.(?=\s|$)|\b(?:and|but|while|whereas|then)\b/i);
   if (countClauses.some(phrase => wrongCount(phrase, attachments, deliveries))) bad.push('attachment count');
