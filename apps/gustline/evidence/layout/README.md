@@ -1,43 +1,58 @@
 # Gustline layout comparison with weather.gov
 
-Measured with the [`gui-layout-compare`](../../../../skills/env/skills/gui-layout-compare/SKILL.md) skill, as `docs/gui-standard.md` §3 asks, against live weather.gov pages (not screenshots or archives). [`report/index.html`](report/index.html) shows each Gustline page beside the weather.gov page it follows, with the score and the structure table. GitHub shows it as source, so open it from a checkout.
+Measured with the [`gui-layout-compare`](../../../../skills/env/skills/gui-layout-compare/SKILL.md) skill, as `docs/gui-standard.md` §3 asks. [`report/index.html`](report/index.html) shows each Gustline page beside the weather.gov page it follows, with the score and the structure table. GitHub shows it as source, so open it from a checkout.
 
-**Result: average 0.89 over 4 pairs, pass mark 0.50 → pass.** Every expected pair is scored, none failed, and each pair compares nine to twelve of the thirteen structures.
+**Result: average 0.91 over 4 pairs, pass mark 0.50 → pass.** Every expected pair is scored, none failed, and each pair compares nine to twelve of the thirteen structures.
 
-| Pair | Gustline page | weather.gov page (live) | Structures compared | Score | Worst rows and why |
+Both sides hold real weather. The weather.gov pages were saved from live weather.gov on 2026-12-14, 23:02 UTC. The Gustline pages show the commuter-week evaluation pack: Priya's account in River City, which stands for Sacramento, with its real events up to 7:30 am PST on 10 December 2026, under the real Dense Fog Advisory (see `../data/`).
+
+| Pair | Gustline page | weather.gov page (saved from live) | Structures compared | Score | Worst rows and why |
 | :--- | :--- | :--- | :---: | :---: | :--- |
-| `place` | `/forecast/pl-dunes` (no hazard) | <https://forecast.weather.gov/MapClick.php?lat=38.5449&lon=-121.7405> (Davis, CA) | 12 | 0.92 | Row height 52 vs 30 px: Dune Flats' detailed-forecast lines wrap to two lines, and weather.gov's fit on one. Picture share is 5% vs 10%, see below. |
-| `hazard` | `/forecast/pl-school` (Smoke Advisory in effect) | `MapClick.php?lat=31.2071&lon=-88.6000` (a point with hazards in effect, see below) | 12 | 0.95 | Picture share is 5% vs 10%. Both pages have one photograph per forecast period, 86 px square. weather.gov's right column adds five product images (radar, satellite, the hourly graph and two forecast maps). Gustline has no such images, so it has the map, air-quality and sun panels instead. Card height is 216 vs 191 px, because Gustline's right-column panels hold a little more text. |
-| `graph` | `/forecast/pl-school/graph` | `MapClick.php?lat=38.5449&lon=-121.7405&unit=0&lg=english&FcstType=graphical` | 10 | 0.69 | List rows appear on Gustline's side only (820 × 192 px, three cells). Gustline draws each chart on its own canvas inside a bordered box, and three such boxes make a list. weather.gov's charts are images without boxes. Every structure on both pages agrees at 84–100%. See "Warnings". |
-| `tabular` | `/forecast/pl-school/tabular` | `MapClick.php?lat=38.5449&lon=-121.7405&unit=0&lg=english&FcstType=digital` | 9 | 1.00 | Row height 30 vs 34 px. |
+| `place` | `/forecast/pl-maple-gran` | `MapClick.php?lat=38.5600&lon=-121.4700` (Sacramento, no hazard in effect) | 12 | 0.98 | Card height 245 vs 191 px. Gustline's right-column panels (hourly-graph thumbnail, air quality, sun) hold more lines than weather.gov's "About this forecast". |
+| `hazard` | `/forecast/pl-home-ash` (Dense Fog Advisory in effect) | `MapClick.php?lat=40.1164&lon=-88.2434` (Champaign, IL, inside a Winter Weather Advisory at capture time) | 12 | 0.98 | The same card height. |
+| `graph` | `/forecast/pl-home-ash/graph` | `MapClick.php?lat=38.5600&lon=-121.4700&unit=0&lg=english&FcstType=graphical` | 10 | 0.69 | List rows appear on Gustline's side only (820 × 192 px, three cells). Gustline draws each chart on its own canvas inside a bordered box, and three such boxes make a list. weather.gov's charts are images without boxes. Every structure both pages have agrees at 84–100%. See "Warnings". |
+| `tabular` | `/forecast/pl-home-ash/tabular` | `…&FcstType=digital` | 9 | 1.00 | — |
 
 ## Warnings
 
-- **`graph` is more alike `tabular` (0.70 vs 0.69).** weather.gov's graph and tabular pages share the same header, element form and 48-hour controls, and differ only in charts versus tables. Gustline's graph page has its charts in boxes that the measure counts as a list, and weather.gov's tabular page has a list (its table rows). So the graph page matches the tabular reference on the list rows, and the difference is 0.01. The pair does show the same page.
-- **`place` is more alike `hazard` (0.92 vs 0.92).** Both references are weather.gov point-forecast pages; one has a hazards box and one does not. A Gustline point forecast is equally like either, which is expected.
+- **`graph` is more alike `tabular` (0.70 vs 0.69).** weather.gov's graph and tabular pages share the same header, element form and 48-hour controls, and differ only in charts versus tables. Gustline's graph page has its charts in boxes that the measure counts as a list, and weather.gov's tabular page has a list (its table rows). So the graph page matches the tabular reference on the list rows, by 0.01. The pair does show the same page.
+- **`hazard` is more alike `place` (0.98 vs 0.98).** Both references are weather.gov point-forecast pages, one with a hazards box and one without. A Gustline point forecast is equally like either, which is expected.
 
-## Pages measured for information only: [`text-pages/`](text-pages/)
+## Pages measured for information only
 
-On four weather.gov pages the measure finds almost no structure. It finds no content column, card grid or list on the weather.gov side, only the top bar and the text's edges, or for the hazard text nothing at all. A score on so few rows says little, and an unscored reference would leave the run incomplete. So these four pages are measured in a separate run, reported here and compared by screenshot in `../README.md`, but not counted in the result above.
+The pages below are not counted in the result above. On each, weather.gov's own page gives the measure fewer than eight of the thirteen structures, or none. A score on so few rows says little.
+
+### At phone width: [`phone/`](phone/)
+
+| Pair | Gustline page | weather.gov page | Viewport | Structures compared | Score |
+| :--- | :--- | :--- | :---: | :---: | :---: |
+| `phone` | `/forecast/pl-home-ash` | `MapClick.php?lat=38.5600&lon=-121.4700` | 390 × 844 | 4 | 0.69 (pass mark 0.50) |
+
+At 390 px, weather.gov's point forecast shows no columns, cards or list to the measure. Only the top bar, the content edges and the pictures are left: its period tiles are a single scrolling strip, and the detailed forecast is plain text. The lowest row is the top bar, 113 vs 83 px: Gustline's banner and the folded menu button against weather.gov's single banner row. The pages are compared by screenshot as well: `../reference/r-w2-1-point-forecast-phone.jpg` and `../implementation/i-w2-8-point-forecast-phone.jpg`.
+
+### Text pages: [`text-pages/`](text-pages/)
 
 | Pair | Gustline page | weather.gov page | Structures on weather.gov's page | Score |
 | :--- | :--- | :--- | :---: | :---: |
-| `home` | `/` | <https://www.weather.gov/> | 3 (the text's edges and the pictures; no top bar, column, card grid or list is found, because the 990 px home template has no full-width bar) | 0.55 |
-| `discussion` | `/forecast/pl-school/discussion` | `product.php?site=STO&issuedby=STO&product=AFD` | 3 (top bar and the text's edges) | 0.34. The measure takes Gustline's discussion, a `<pre>` inside a panel, as having no text edges. |
-| `observations` | `/obhistory/pl-school` | `data/obhistory/KEDU.html` | 6 (top bar, text edges, table rows) | 1.00 |
-| `alert` | `/alerts/aqa-77` | `showsigwx.php?warnzone=MSZ076&warncounty=MSC041&…` | none (unscored: "the reference shows no content column, card grid or list") | — |
+| `home` | `/` | <https://www.weather.gov/> | 3. The text's edges and the pictures; the 990 px home template has no full-width bar, column, card grid or list. | 0.51 |
+| `discussion` | `/forecast/pl-home-ash/discussion?provider=regional_office` (the real NWS Sacramento discussion) | `product.php?site=STO&issuedby=STO&product=AFD` | 3 (top bar and the text's edges) | 0.82 |
+| `observations` | `/obhistory/pl-home-ash` | `data/obhistory/KSAC.html` | 6 (top bar, text edges, table rows) | 1.00 |
+| `alert` | `/alerts/al-sto-2026-fgy-33` | the hazards page for the Champaign point (`showsigwx.php?warnzone=ILZ045&…`) | none | unscored: "the reference shows no content column, card grid or list" |
+| `alerts` | `/alerts?place=pl-home-ash` (watches and warnings for one place) | the same hazards page: it is itself the list of the products in effect for one point | none | unscored, for the same reason |
+
+weather.gov's hazards page is a run of product texts with no structure the measure can read, so neither Gustline page can be scored against it. Both pairs are compared by screenshot in `../README.md`.
 
 ## How it was run
 
-- **Commands:** [`measure.sh`](measure.sh), from the repository root, after starting the pages with [`serve.cjs`](serve.cjs). `serve.cjs` copies the App and starts a fresh run of the minimal fixture with the profile `sandbox`. That is the synthetic account `gustline-ana` at the virtual time 2026-10-09 09:30 PDT, with no events applied:
+- **References:** `scripts/capture-references.cjs`, run on 2026-12-14 at 23:02 UTC with `HAZARD_POINT=40.1164,-88.2434`, saved each weather.gov page as a JPEG in `../reference/` and as MHTML (Chrome's single-file snapshot, CDP `Page.captureSnapshot`). **The MHTML files are kept outside the repository**, on the contributor's machine, in `PALE-raw/gustline-reference-mhtml/`. `../reference/references.json` gives each file's name and SHA-256. The facts files name each reference as `file://MHTML/<file>`, its name in that folder. The measurement below can be rerun on exactly those pages.
+- **Gustline pages:** [`serve.cjs`](serve.cjs) copies the App and starts a fresh run (profile `sandbox`). It loads the commuter-week pack with its real events up to the time given, replayed through Gustline's own handlers and loaded with one `env.load_seed`:
 
   ```sh
-  node apps/gustline/evidence/layout/serve.cjs --port 4318 &
-  PYTHON=python3 sh apps/gustline/evidence/layout/measure.sh "http://127.0.0.1:4318/#access=…" "31.2071,-88.6000" "https://forecast.weather.gov/showsigwx.php?warnzone=MSZ076&warncounty=MSC041&firewxzone=MSZ076&local_place1=4%20Miles%20NW%20Leakesville%20MS&product1=Dense+Fog+Advisory&lat=31.2071&lon=-88.6"
+  node apps/gustline/evidence/layout/serve.cjs --pack commuter-week --until 2026-12-10T07:30:00-08:00 --port 4318 &
+  MHTML=/path/to/gustline-reference-mhtml PYTHON=python3 sh apps/gustline/evidence/layout/measure.sh "http://127.0.0.1:4318/#access=…"
   ```
 
-- **The hazard pair** needs a weather.gov point inside a hazard in effect when the script runs. This run used a point 4 miles north-west of Leakesville, Mississippi (31.2071 N, 88.6000 W), inside a Flood Warning and a Dense Fog Advisory on 2026-12-05, the same hazard as the reference captures `../reference/r-w4-*.jpg`.
-- **Versions:** App commit `1d7457c`; runtime 1.6.0 public Web Host; Python 3.11.17 with Playwright 1.56.0 and its Chromium (141.0.7390.37); Node 22.23.2.
-- **Viewport and settle time:** 1280 × 900 on both sides; 3,000 ms on weather.gov and 1,500 ms on Gustline.
-- **Captured:** 2026-12-05 05:57 UTC (weather.gov), and Gustline in the same minutes.
-- **Not committed:** no MHTML was saved. The facts files are enough to rerun the scoring (`layout_compare.py reference.json candidate.json`).
+- **Commands:** [`measure.sh`](measure.sh): the layout run, the phone run and the text-pages run.
+- **Versions:** App commit `193270a` (the pages measured are that commit's); runtime 1.6.0 public Web Host; Python 3.11.17 with Playwright 1.56.0 and its Chromium; Node 22.23.2.
+- **Viewport and settle time:** 1280 × 900 on both sides (390 × 844 for `phone`); 3,000 ms on weather.gov and 1,500 ms on Gustline.
+- **Not committed:** the MHTML files (see above) and the per-run picture folders (`shots-*`). The report keeps its own pictures.

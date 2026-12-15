@@ -1,110 +1,144 @@
 # Gustline delivery evidence
 
-Delivery evidence index for PR #126, following [`docs/submission-evidence.md`](../../../docs/submission-evidence.md) and [`docs/gui-standard.md`](../../../docs/gui-standard.md). Both were merged after the plan was approved (#248/#260 on 2026-11-25, #348 on 2026-12-02); they are recorded here as added delivery work for the approved scope.
+Delivery evidence index for PR #126, following [`docs/submission-evidence.md`](../../../docs/submission-evidence.md) and [`docs/gui-standard.md`](../../../docs/gui-standard.md). Both were merged after the plan was approved (#248/#260 on 2026-11-25, #348 on 2026-12-02). They are recorded here as added delivery work for the approved scope, as is the real-data work of this round (below).
 
 ## The product Gustline mirrors
 
 **weather.gov**, the U.S. National Weather Service's public website (`www.weather.gov` and its `forecast.weather.gov` pages). Every Gustline page uses its navigation (a banner, then a grey bar with Home, Forecast, Past Weather, Alerts and further menus), its grey-headed panels and its page set, and every reference screenshot below is a weather.gov page.
 
-**Against the approval baseline.** The approved proposal (`d6509db`) named two public interaction references, weather.gov and AirNow, and the last delivery also compared EnviroFlash and NOAA/USNO pages. On 2026-12-03 the reviewer ruled that an Environment mirrors one product. Gustline now mirrors weather.gov only. AirNow, EnviroFlash, NOAA GML and USNO are no longer references, and their captures were removed. The data model, the tools' behaviour and the workflows are unchanged. The other changes in this round, also recorded against the baseline:
+**Against the approval baseline (`d6509db`).** The approved proposal named weather.gov and AirNow as interaction references. On 2026-12-03 the reviewer ruled that an Environment mirrors one product, so Gustline mirrors weather.gov only. The changes since the baseline, recorded against it:
 
-- one read tool was added, `gustline.air.observations` (monitor readings over a window, each with its AQI), because the air-quality half had no retrievable history. The Agent now has 26 tools, 16 of them reads;
-- read results gained names next to IDs: `station` in `observations.get`, `monitor` in `air.current` and `air.observations`, `air_area_name` in `air.forecast`, and each issuance's `products` in `forecast.history`;
-- the data gained a daily air-monitor reading for every saved place from 2025-01-01, dew point, wind direction and visibility on the daily station observations, a forecast discussion for every issuance and day/night wording for every daily period. The packs now total 384–574 KB each; the proposal estimated under 400 KB.
+- one read tool was added, `gustline.air.observations`, and read results gained names next to IDs (`station`, `monitor`, `air_area_name`, each issuance's `products`). The Agent has 26 tools, 16 of them reads;
+- **real data (this round).** The approved proposal said "No weather, air-quality or alert data is collected". On 2026-12-08 the reviewer asked for real records to be the bulk of the dataset. Every observation, air reading, forecast, forecast discussion and alert in the evaluation packs is now a real public record. The sources are NWS ASOS, GFS/NAM MOS and the National Blend, NWS forecast discussions, NWS VTEC products, Air Quality Alert messages and EPA AirNow. Each pack moved to a real week with the same story, because the old dates had no such weather. The alert vocabulary grew from 12 to 38 events, those of the real records. The packs are now 0.7–1.8 MB per seed, under the 2 MiB `env.load_seed` limit; the proposal estimated 400 KB for synthetic packs. See [`data/`](data/) and the dataset row below;
+- the rule and notice text is written in the account's units, and labels, rules and windows that cannot work are refused. The details are in the README's implementation notes.
 
 ### Gaps: workflows weather.gov has no screen for
 
 | Workflow | What weather.gov offers | What Gustline does instead |
 | :--- | :--- | :--- |
-| W3 Air quality (current AQI, per-pollutant values, forecast, history) | Air Quality Alerts in its hazards, and `airquality.weather.gov`, a viewer of model guidance maps that sends readers to AirNow for AQI. Neither shows a monitor's AQI. | `/air/{place}` is built from weather.gov's own parts: the current-conditions panel (the monitor's name, the AQI as the big number, the category, a colour band, a row per pollutant), a forecast row like the extended forecast, an AQI categories panel, and a month table like the observation history. The forecast page also has an "Air Quality" panel in its right column. No AirNow page is used as a reference. |
+| W3 Air quality (current AQI, per-pollutant values, forecast, history) | Air Quality Alerts in its hazards, and `airquality.weather.gov`, a viewer of model guidance maps that sends readers to AirNow for AQI. Neither shows a monitor's AQI. | `/air/{place}` is built from weather.gov's own parts: the current-conditions panel (the monitor's name, the AQI as the big number, the category, a colour band, a row per pollutant), a forecast row like the extended forecast, an AQI categories panel, and a month table like the observation history. No AirNow page is used as a reference. |
 | W6 Sun times | None. | A "Sun and Daylight" panel in the forecast page's right column, styled like "About this Forecast". |
-| W1 Saved places with labels | Only a browser-local list of recent locations. Searching opens the point forecast. | The search works like weather.gov's (the home box opens the place). Saving, renaming and removing places are on `/places`, an account page in the layout of weather.gov's office pages: a menu box on the left and panels on the right. |
+| W1 Saved places with labels | Only a browser-local list of recent locations. Searching opens the point forecast. | The search works like weather.gov's: one match opens that place's forecast, several open the list. Saving, renaming and removing places are on `/places`, an account page in the layout of weather.gov's office pages, with a menu box on the left and panels on the right. |
 | W5 Alert rules and notifications | None. weather.gov does not notify anyone. | `/rules`, `/rules/new`, `/rules/{rule}`, `/notifications` and `/notifications/{id}`, in the same office-page layout. |
 | Settings | None. | `/settings`, in the same layout. |
 
 These pages have no reference screenshot and no layout score. That is N/A by `docs/gui-standard.md` §3, not a substitute page.
 
+Two differences stand, with their reasons. The maps are a locator of the places by latitude and longitude on a graticule, with no base map: the App ships offline, and its places are invented. weather.gov's right column carries radar, satellite and forecast-map images, which Gustline has no source for; it carries a thumbnail of its own hourly graph instead.
+
 ## Layout measurement
 
-The [`gui-layout-compare`](../../../skills/env/skills/gui-layout-compare/SKILL.md) skill was run against live weather.gov pages. [`layout/README.md`](layout/README.md) gives the commands, versions and URLs, and [`layout/report/index.html`](layout/report/index.html) shows each pair side by side; open it from a checkout.
+The [`gui-layout-compare`](../../../skills/env/skills/gui-layout-compare/SKILL.md) skill measured both sides:
 
-**Layout run: average 0.89 over 4 pairs, pass mark 0.50 → pass.** Each scored pair compares nine to twelve of the thirteen structures.
+- **weather.gov:** the pages were saved as MHTML from live weather.gov, and the files are kept outside the repository ([`layout/README.md`](layout/README.md) says where).
+- **Gustline:** the pages show the commuter-week pack's real state.
 
-The weather.gov home page, forecast discussion, observation history and hazard text give the measure only three to six structures, or none. For those four the skill finds no content column, card grid or list on weather.gov's own page. They were measured in a separate, information-only run, [`layout/text-pages/`](layout/text-pages/), and are compared below by screenshot.
+[`layout/report/index.html`](layout/report/index.html) shows each pair side by side; open it from a checkout.
+
+**Layout run: average 0.91 over 4 pairs, pass mark 0.50 → pass.** Each scored pair compares nine to twelve of the thirteen structures.
+
+The phone page (390 × 844, 0.69) and the text pages (home, forecast discussion, observation history, the hazards page) give the measure fewer than eight structures on weather.gov's side, or none. They are measured in separate, information-only runs ([`layout/phone/`](layout/phone/), [`layout/text-pages/`](layout/text-pages/)) and compared below by screenshot. Each row below gives either a score or the reason it has none.
 
 ## Screenshot pairs
 
-Every reference is a full-page weather.gov capture at 1280 × 900 (`reference/references.json` gives each URL and time), and every Gustline capture is a full page of the synthetic account `gustline-ana` (`fixtures/minimal.json`) at the virtual time 9:30 am PDT on Oct 9, 2026 (`implementation/implementation.json` gives each action, the expected and observed result, and the reference). The Layout column gives the pair's score from the layout run.
+Every reference is a full-page weather.gov capture at 1280 × 900 (390 × 844 for the phone). `reference/references.json` gives each URL, capture time and its MHTML file's SHA-256.
+
+Every Gustline capture is a full page of the **commuter-week** evaluation pack: Priya Nair's account in River City, the real area behind it Sacramento. It holds the pack's real events up to **7:30 am PST on Thursday, December 10, 2026**, a morning under the real Dense Fog Advisory NWS Sacramento issued the day before. The steps after it apply the pack's next real events.
+
+The air-quality history captures use the **smoke-week** pack at noon on July 16, 2026, the height of the real wildfire smoke on the Lake Michigan shore. `implementation/implementation.json` gives each action, the expected and observed result, and the reference. The Layout column gives the pair's score, or why it has none.
 
 ### W1 Find and save a place
 
 | Step | weather.gov | Gustline | Layout | Action → expected / observed |
 | :--- | :--- | :--- | :--- | :--- |
-| 1 Start | [r-w1-1](reference/r-w1-1-home.jpg): the home page, with its place search, "Customize Your Weather.gov" box and hazards map | [i-w1-1](implementation/i-w1-1-home.jpg): the same layout. The place search is on the left, the hazard headline at the top, the "Your Gustline Places" box below the search, then the quick links and a hazards map with its legend. | information only: 0.55, 3 structures on weather.gov's page | Open Gustline |
-| 2 Search | [r-w1-2](reference/r-w1-2-search-suggestions.jpg): suggestions while typing | [i-w1-2](implementation/i-w1-2-search.jpg): the matches for "basin" | N/A: a typing state | Type and press Go → two matches |
-| 3 Save | N/A (gap) | [i-w1-3](implementation/i-w1-3-saved.jpg): saved with the label "Dune Flats hikes" | N/A | Save place → `sp-3` in App state |
-| 4 Outcome | [r-w1-3](reference/r-w1-3-point-forecast.jpg): the point forecast | [i-w1-4](implementation/i-w1-4-place-forecast.jpg): the saved place's point forecast | 0.92 (`place`) | Open it → forecast with two sources |
+| 1 Start | [r-w1-1](reference/r-w1-1-home.jpg): the home page, with its place search and hazards map | [i-w1-1](implementation/i-w1-1-home.jpg): the place search on the left, the Dense Fog Advisory as the headline, "Your Gustline Places", the quick links, and the hazards map with its legend | information only: 0.51, 3 structures on weather.gov's page | Open Gustline |
+| 2 Search | [r-w1-2](reference/r-w1-2-search-suggestions.jpg): suggestions while typing | [i-w1-2](implementation/i-w1-2-search.jpg): "fitness" matches one place, so its forecast opens, with "Save this place" | N/A: a typing state | Type and press Go → Lakeside Fitness |
+| 3 Save | N/A (gap) | [i-w1-3](implementation/i-w1-3-saved.jpg): saved as "Gym" | N/A | Save place → `sp-5` in App state |
+| 4 Outcome | [r-w1-3](reference/r-w1-3-point-forecast.jpg): the point forecast | [i-w1-4](implementation/i-w1-4-place-forecast.jpg): the saved place's point forecast | 0.98 (`place`) | Open it |
 | 5–7 Errors | N/A (gap) | [i-w1-5](implementation/i-w1-5-no-match.jpg) no match; [i-w1-6](implementation/i-w1-6-remove-confirm.jpg) confirmation; [i-w1-7](implementation/i-w1-7-remove-refused.jpg) removal refused because a rule uses the place | N/A | Nothing changes in App state |
 
 ### W2 Forecast, observations and issuances
 
 | Page | weather.gov | Gustline | Layout | Differences |
 | :--- | :--- | :--- | :--- | :--- |
-| Point forecast | [r-w1-3](reference/r-w1-3-point-forecast.jpg), [r-w4-1](reference/r-w4-1-forecast-with-hazard.jpg) | [i-w2-1](implementation/i-w2-1-point-forecast.jpg): current conditions at "Cedar Basin Airport", the extended forecast with a photograph per period, the detailed forecast, the map, "About this Forecast" with the forecast source menu, and the air-quality and sun panels | 0.95 (`hazard`), 0.92 (`place`) | Gustline's issuances run 72 hours, so the extended forecast has six periods, not nine. The map places the known places by latitude and longitude, with no base map. |
-| Hourly graph | [r-w2-2](reference/r-w2-2-hourly-graph.jpg) | [i-w2-2](implementation/i-w2-2-hourly-graph.jpg): the element form, the 48-hour period menu, Back/Forward 2 Days, and three charts (temperatures; wind and gusts; humidity, precipitation, sky cover and thunder) | 0.69 (`graph`) | Precipitation types are one "Precipitation amount" chart, off by default. |
+| Point forecast | [r-w1-3](reference/r-w1-3-point-forecast.jpg), [r-w4-1](reference/r-w4-1-forecast-with-hazard.jpg) | [i-w2-1](implementation/i-w2-1-point-forecast.jpg): the hazards box; current conditions at River City Executive Airport (the real 6:53 am KSAC report: fog/mist, 40 °F, 1.7 mi, calm); the extended forecast with a photograph per period, the chance of precipitation on it, the "Click here for hazard details and duration" bar and the advisory's band; the detailed forecast; the map, the hourly-graph thumbnail, "About this Forecast", air quality and sun | 0.98 (`hazard`), 0.98 (`place`) | The forecast runs as far as the MOS guidance (about 72 hours), so it has five to seven periods, not fourteen. The map is a locator (see Gaps). |
+| Hourly graph | [r-w2-2](reference/r-w2-2-hourly-graph.jpg) | [i-w2-2](implementation/i-w2-2-hourly-graph.jpg): the element form, the 48-hour period menu, Back/Forward 2 Days, and three charts of the GFS MOS forecast | 0.69 (`graph`) | Precipitation types are one "Precipitation amount" chart, off by default. |
 | Tabular forecast | [r-w2-3](reference/r-w2-3-tabular.jpg) | [i-w2-3](implementation/i-w2-3-tabular.jpg) | 1.00 (`tabular`) | — |
-| Forecast discussion | [r-w2-4](reference/r-w2-4-forecast-discussion.jpg) | [i-w2-4](implementation/i-w2-4-discussion.jpg) shows the current issuance's text (`forecast.get` → `products`). [i-w2-5](implementation/i-w2-5-discussion-previous.jpg) shows "Previous Version". | information only: 0.34, 3 structures | Every version back to 2025 is numbered. A link opens the other provider's discussion. |
-| Observation history | [r-w2-5](reference/r-w2-5-observation-history.jpg) | [i-w2-6](implementation/i-w2-6-observation-history.jpg): a month of readings at "Cedar Basin Airport", back to January 2025 | information only: 1.00, 6 structures | One reading a day (history), so the page is by month, not by three days. |
-| Second provider | — | [i-w2-7](implementation/i-w2-7-second-provider.jpg): "Forecast source: Regional Weather Office" | — | weather.gov has one forecaster per point, so it has no such menu. Gustline offers it in "About this Forecast". |
-| Phone | [r-w2-1](reference/r-w2-1-point-forecast-phone.jpg) | [i-w2-8](implementation/i-w2-8-point-forecast-phone.jpg) | — | One column; no horizontal scroll |
+| Forecast discussion | [r-w2-4](reference/r-w2-4-forecast-discussion.jpg) (NWS Sacramento) | [i-w2-4](implementation/i-w2-4-discussion.jpg): the Regional Weather Office's current issuance, carrying NWS Sacramento's own discussion of that morning; [i-w2-5](implementation/i-w2-5-discussion-previous.jpg) "Previous Version", the issuance before with its discussion | information only: 0.82, 3 structures | Every version is numbered; a link opens the other source's discussion (the model's, written from its numbers). |
+| Observation history | [r-w2-5](reference/r-w2-5-observation-history.jpg) (KSAC) | [i-w2-6](implementation/i-w2-6-observation-history.jpg): November 2026, the real afternoon reports at the same station, back to January 2025 | information only: 1.00, 6 structures | History holds one report a day, so the page is by month, not by three days. |
+| Second source | — | [i-w2-7](implementation/i-w2-7-second-provider.jpg): "Forecast source: Regional Weather Office" (National Blend guidance) | — | weather.gov has one forecaster per point, so it has no such menu. Gustline offers it in "About this Forecast". |
+| Phone | [r-w2-1](reference/r-w2-1-point-forecast-phone.jpg) | [i-w2-8](implementation/i-w2-8-point-forecast-phone.jpg): the navigation folded behind a menu button, one column, the period tiles scrolling sideways | information only: 0.69, 4 structures (weather.gov's 390 px page has no columns, cards or list) | No horizontal page scroll |
 
 ### W3 Air quality (gap: no weather.gov page)
 
-[i-w3-1](implementation/i-w3-1-air-quality.jpg) is the current air quality at "Cedar Basin - Library": AQI 100 Moderate, the colour band from 0 to 500 with its marker, a row each for PM2.5 and ozone (concentration, averaging, AQI, category), and PM10 marked "not reported". Below are the two forecast days with their category colours and narrative, the AQI categories, and October's readings. [i-w3-2](implementation/i-w3-2-air-history.jpg) is August 2025: a reading a day, wildfire smoke reaching "Unhealthy for Sensitive Groups", and the highest AQI of each day charted. Layout: N/A, see Gaps.
+- [i-w3-1](implementation/i-w3-1-air-quality.jpg): the real AirNow reading at "River City - Elm Street" (Downtown Sacramento's monitor), with the colour band, a row per pollutant, the forecast days, the categories and December's readings.
+- [i-w3-2](implementation/i-w3-2-air-smoke.jpg): the smoke-week pack at noon on July 16, 2026. The Lakeshore Dunes monitor (Ogden Dunes, IN) reads PM2.5 186.9 µg/m³ at 11 am: AQI 262, "Very Unhealthy". The forecast days come from the monitor's next two days, and July's hourly readings show the smoke arriving.
+- [i-w3-3](implementation/i-w3-3-air-history.jpg): June 2025, a reading a day with the June Canadian smoke.
+
+Layout: N/A, see Gaps.
 
 ### W4 Official alerts
 
 | Step | weather.gov | Gustline | Layout |
 | :--- | :--- | :--- | :--- |
-| Hazard on the forecast | [r-w4-1](reference/r-w4-1-forecast-with-hazard.jpg): the hazards box above a point forecast | [i-w2-1](implementation/i-w2-1-point-forecast.jpg): "Hazardous Weather Conditions: Smoke Advisory until …" above the forecast | 0.95 (`hazard`) |
-| Watches and warnings | (the hazards box and the home map) | [i-w4-1](implementation/i-w4-1-alerts.jpg): each saved place with the hazards in effect or expected, and a link to its past alerts | — |
-| Alert text | [r-w4-2](reference/r-w4-2-hazard-text.jpg) | [i-w4-2](implementation/i-w4-2-alert-text.jpg): WHAT / WHERE / WHEN / SEVERITY / actions, the versions, the area | information only: unscored (weather.gov's hazard text has no measured structure) |
-| New version | — | [i-w4-3](implementation/i-w4-3-alert-version-2.jpg): Infra publishes version 2 (extended). After a reload the page shows version 2, and version 1 stays readable. | — |
-| Past alerts | — | [i-w4-4](implementation/i-w4-4-past-alerts.jpg): every past or cancelled alert since 2025, each opening its text | — |
+| Hazard on the forecast | [r-w4-1](reference/r-w4-1-forecast-with-hazard.jpg): the hazards box, the hazard band and bar above a point forecast (Champaign, IL, Winter Weather Advisory) | [i-w2-1](implementation/i-w2-1-point-forecast.jpg): "Hazardous Weather Conditions: Dense Fog Advisory until 12:00 pm PST", the bar and the band | 0.98 (`hazard`) |
+| Watches and warnings for a place | [r-w4-2](reference/r-w4-2-hazard-text.jpg): the hazards page, every product in effect for the point | [i-w4-1](implementation/i-w4-1-alerts.jpg): `/alerts?place=pl-home-ash`, the products in effect for Home, and the past ones | information only: unscored, weather.gov's hazards page has no measured structure |
+| Alert text | [r-w4-2](reference/r-w4-2-hazard-text.jpg) | [i-w4-2](implementation/i-w4-2-alert-text.jpg): the real Dense Fog Advisory: headline, WHAT / WHERE / WHEN, the precautionary actions as issued, the versions, the area | information only: unscored, the same reason |
+| New version | — | [i-w4-3](implementation/i-w4-3-alert-version-2.jpg): Infra applies the pack's events to noon, ending with NWS Sacramento's real cancellation at 11:56 am. After a reload the page shows version 2, "Dense fog advisory is cancelled", and version 1 stays readable. | — |
+| Past alerts | — | [i-w4-4](implementation/i-w4-4-past-alerts.jpg): every past or cancelled alert for Home since January 2025, each opening its text | — |
 
 ### W5 Rules and notifications (gap: no weather.gov page)
 
-[i-w5-1](implementation/i-w5-1-rules.jpg) rules in words → [i-w5-2](implementation/i-w5-2-new-rule.jpg) new-rule form with no stray `null` → [i-w5-3](implementation/i-w5-3-rule-created.jpg) "Rule rule-3 created." → [i-w5-4](implementation/i-w5-4-stale.jpg) a stale form refused, threshold unchanged → [i-w5-5](implementation/i-w5-5-pause-confirm.jpg) and [i-w5-6](implementation/i-w5-6-paused.jpg) pause → [i-w5-7](implementation/i-w5-7-notifications.jpg) the scenario notice "AQI 132 at Kids' school" → [i-w5-8](implementation/i-w5-8-marked-read.jpg) marked as read. Each write is checked in App state by `scripts/capture-gui.cjs`. A threshold outside the tool schema is stopped in the form, and one outside the measure's range is refused in words (browser check). Layout: N/A, see Gaps.
+The sequence:
+
+1. [i-w5-1](implementation/i-w5-1-rules.jpg): the rules, in words and in the account's units.
+2. [i-w5-2](implementation/i-w5-2-new-rule.jpg): the new-rule form, in mph, with no schema limits shown.
+3. [i-w5-3](implementation/i-w5-3-rule-created.jpg): "Rule created.". `rule-7` is in App state, with 25 mph stored as 40.23 km/h.
+4. [i-w5-4](implementation/i-w5-4-stale.jpg): a stale form refused while the next real event lands; the threshold is unchanged.
+5. [i-w5-5](implementation/i-w5-5-pause-confirm.jpg) and [i-w5-6](implementation/i-w5-6-paused.jpg): pause.
+6. [i-w5-7](implementation/i-w5-7-notifications.jpg): this week's notices, made from the real records, for example "Dense fog advisory in effect from midnight tonight to noon PST Thursday".
+7. [i-w5-8](implementation/i-w5-8-marked-read.jpg): the notice marked as read.
+
+`scripts/capture-gui.cjs` checks each write in App state. The browser check also refuses:
+
+- a blank label;
+- an identical rule;
+- a weekly window with no day;
+- a threshold outside the measure's range, refused in words.
+
+Revision history reads in words, and a deleted rule cannot be edited. Layout: N/A, see Gaps.
 
 ### W6 Daylight (gap: no weather.gov page) and settings
 
-[i-w6-1](implementation/i-w6-1-daylight.jpg) is the "Sun and Daylight" panel for Oct 9, 2026: sunrise 7:10 am and sunset 6:38 pm PDT, from NOAA's solar equations. It has no weather.gov reference, so it is paired with none. The previous `implementation.json` paired it with a USNO file that was never captured, and that pairing is gone. [i-s-1](implementation/i-s-1-settings.jpg) is Settings. Layout: N/A, see Gaps.
+[i-w6-1](implementation/i-w6-1-daylight.jpg) is the "Sun and Daylight" panel for Dec 10, 2026: sunrise 7:12 am and sunset 4:44 pm PST, from NOAA's solar equations. [i-s-1](implementation/i-s-1-settings.jpg) is Settings. Layout: N/A, see Gaps.
 
 ## Delivery evidence index
 
 | Workflow / requirement | Scope and pinned versions | Reference screenshots | Implemented sequence / actions | Business and MCP tests | Dependency result / files / receipts | Date report / source mapping | Verdict and remaining gap |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
-| W1 places and settings | Required; Gustline 1.0.0 | W1 above (weather.gov) | i-w1-1 … i-w1-7, i-s-1; browser check: save with a lost reply retried once, rename, make default, refused removal | `W1 …` (`npm test`); repeated `request_id` (runtime integration) | N/A | N/A | Passed. [Layout 0.92](layout/report/index.html). Saving places is a gap (no weather.gov page) |
-| W2 forecasts, observations, issuances | Required | W2 above (weather.gov) | i-w2-1 … i-w2-8 | `W2 …`; `stale_version` after an event (runtime integration) | N/A | N/A | Passed. [Layout: hazard 0.95, graph 0.69, tabular 1.00](layout/report/index.html) |
-| W3 air quality | Required | N/A: gap, see "Gaps" | i-w3-1, i-w3-2 | `W3 …` incl. 35.4→100, 35.5→101, not-NowCast labels; daily readings from 2025 with their AQI | N/A | `air_observations` in [coverage.md](coverage.md) | Passed (hourly, not NowCast, as approved). No layout score |
-| W4 official alerts | Required | W4 above (weather.gov) | i-w4-1 … i-w4-4 | `W4 …` | N/A | N/A | Passed. [Layout 0.95](layout/report/index.html). Locator instead of a zone map |
-| W5 rules and notifications | Required | N/A: gap | i-w5-1 … i-w5-8; browser check: create, edit, stale, out-of-range, pause, resume, delete, mark read | `W5 …`; `env.advance_time` releases a quiet-hour hold (runtime integration) | See the Mail row | N/A | Passed. No layout score |
+| W1 places and settings | Required; Gustline 1.0.0 | W1 above (weather.gov) | i-w1-1 … i-w1-7, i-s-1; browser check: one-match and several-match search, blank label refused, save with a lost reply retried once, rename, make default, refused removal | `W1 …` (`npm test`); repeated `request_id` (runtime integration) | N/A | N/A | Passed. [Layout 0.98](layout/report/index.html). Saving places is a gap (no weather.gov page) |
+| W2 forecasts, observations, issuances | Required | W2 above (weather.gov) | i-w2-1 … i-w2-8 | `W2 …`; `stale_version` after an event (runtime integration) | N/A | Forecasts: GFS/NAM MOS and the National Blend; discussions: NWS AFD ([data](data/record-kinds.md)) | Passed. [Layout: hazard 0.98, graph 0.69, tabular 1.00](layout/report/index.html); phone 0.69 (information only) |
+| W3 air quality | Required | N/A: gap, see "Gaps" | i-w3-1 … i-w3-3 | `W3 …` incl. 35.4→100, 35.5→101, not-NowCast labels | N/A | EPA AirNow hourly readings | Passed (hourly, not NowCast, as approved). No layout score |
+| W4 official alerts | Required | W4 above (weather.gov) | i-w4-1 … i-w4-4 | `W4 …` | N/A | NWS VTEC products, Air Quality Alert messages | Passed. [Layout 0.98](layout/report/index.html). Locator instead of a zone map |
+| W5 rules and notifications | Required | N/A: gap | i-w5-1 … i-w5-8; browser check: create (in mph), identical rule refused, edit, revision history in words, stale, out-of-range, pause, resume, delete, deleted rule not editable, mark read after an unrelated change | `W5 …` incl. notice text in words and units, refused windows and duplicates; `env.advance_time` releases a quiet-hour hold (runtime integration) | See the Mail row | N/A | Passed. No layout score |
 | W6 daylight | Required | N/A: gap | i-w6-1 | `W2 daylight…` | N/A | N/A | Passed. No layout score |
-| Web pages through the shared Host | Added on 2026-11-24; GUI standard (#348) on 2026-12-02 | weather.gov, above | `tests/browser.test.cjs`: 197 checks over 19 declared pages and 64 in-App links (direct visit, reload, back/forward, every link, every write in App state, 1280 and 390 px, no console errors) | — | Every write checked through a separate Infra connection | N/A | Passed. [average 0.89 over 4 pairs, pass mark 0.50 → pass](layout/report/index.html) |
-| MCP contract and permissions | Required; runtime 1.6.0, Core API 1.2.0 | N/A | 26 Agent tools, `env.*` Infra only | `npm run app:verify -- --app apps/gustline`: 60 checks, `business` and `event-example` stages | N/A | N/A | Passed |
+| Web pages through the shared Host | Added on 2026-11-24; GUI standard (#348) on 2026-12-02 | weather.gov, above | `tests/browser.test.cjs`: 222 checks over 19 declared pages and 62 in-App links (direct visit, reload, back/forward, every link, every write in App state, 1280 and 390 px with the folded menu, nothing cut off, no console errors) | — | Every write checked through a separate Infra connection | N/A | Passed. [average 0.91 over 4 pairs, pass mark 0.50 → pass](layout/report/index.html) |
+| MCP contract and permissions | Required; runtime 1.6.0, Core API 1.2.0 | N/A | 26 Agent tools, `env.*` Infra only | `npm run app:verify -- --app apps/gustline`: 62 checks, `business` and `event-example` stages | N/A | N/A | Passed |
 | Mail delivery (`channel.email`) | Delivered optional connection; Mail 1.3.0, Messaging, `urn:pale:email-message:2` | N/A | `src/publisher.cjs` publishes `pending_delivery` notices; Infra records `notification.delivery_recorded` | `examples/mail-integration/run.cjs` (`npm run integration`) | 4 cases: committed receipt and the inbox message read back with `mail.get`; republish → `duplicate: true`, inbox unchanged; ungranted recipient → `recipient_not_authorized`, `delivery_failed`, inbox empty; quiet-hour hold published once with its original ID after `env.advance_time` | N/A | Passed. Receiver delivery is shown; recipient confirmation is out of scope |
 | Resets, time and pack loading | Required | N/A | `env.reset` twice; `env.advance_time`; `env.load_seed` for each pack | `tests/runtime.integration.cjs` | Byte-identical resets; each pack's January 2025 observations, notifications and multi-version alerts read back through Agent tools | [coverage.md](coverage.md) | Passed |
-| Dataset coverage 2025-01-01 to 2026-12-31 | Required (policy §3); `examples/packs/dataset.json`, `gustline-scenario-packs` 1.1.0, all synthetic | N/A | `npm run build`, `npm run coverage` | `dataset:` and `fixtures:` business tests; `npm run check` fails on a stale report | Seed files with sha256 in [coverage.md](coverage.md) | [coverage.md](coverage.md), [coverage.json](coverage.json) | Passed: every month has records; 3,830 records on 704 dates. Daily station and air-monitor readings carry every date. No real-data anchor: every record is synthetic |
-| Photographs | GUI standard §1 | N/A | 13 Wikimedia Commons photographs in `gui/assets/sky/`, credited in `gui/assets/credits.json` and on `/credits` | browser check: every page's pictures load | Licences: public domain, CC0, CC BY 2.0/4.0, CC BY-SA 2.0/3.0/4.0 | N/A | Passed |
-| Human review of realism and wording | Required by `dataset.json` review | N/A | A second person reads the representative content in [coverage.md](coverage.md) and the notices from `npm run example` | N/A | N/A | N/A | **Pending:** the result will be recorded in both `dataset.json` files |
+| Dataset coverage and real data, 2025-01-01 to 2026-12-31 | Required (policy §3); `examples/packs/dataset.json`, `gustline-scenario-packs` 2.0.0 | N/A | `scripts/real-collect.cjs` → `real-extract.cjs` → `real-packs.cjs` → `npm run build`; `npm run coverage`; `real-evidence.cjs` and the env-real-data skill's `collect_stats.py` and `check_real_data.py` | `dataset:` and `fixtures:` business tests; `npm run check` fails on a stale report or a drifted seed | Raw files kept on the contributor's machine; each record's raw file and SHA-256 in [data/labels.json](data/labels.json) | [coverage.md](coverage.md) (8,328 records on 705 dates, every month; real share by kind and month), [data/real-data-report.md](data/real-data-report.md) (**PASS**), [data/record-kinds.md](data/record-kinds.md) | Passed. Observations and air readings are real; forecasts and alerts are real with stated changes (mixed); air forecasts are filled (no public archive), so December 2026, the collection month, is below 80% real for them (advisory). Places and accounts are invented, as approved |
+| Photographs | GUI standard §1 | N/A | 39 Wikimedia Commons photographs in `gui/assets/sky/` (three per kind of sky, so neighbouring periods differ), credited in `gui/assets/credits.json` and on `/credits`; `node scripts/sky-photos.cjs --check` | browser check: every page's pictures load; neighbouring periods differ | Licences: public domain, CC0, CC BY 2.0–4.0, CC BY-SA 2.0–4.0 | N/A | Passed |
+| Human review of realism and wording | Required by `dataset.json` review | N/A | A second person reads the drawn examples in [data/](data/), the representative content in [coverage.md](coverage.md) and the notices from `npm run example` | N/A | N/A | N/A | **Pending:** the result will be recorded in both `dataset.json` files |
 
 ## Rerun
 
 ```sh
-# From the repository root (needs npm ci and Chromium; the captures and the layout run need network access)
-node apps/gustline/scripts/capture-references.cjs   # evidence/reference/ (weather.gov, full pages)
+# From the repository root (needs npm ci and Chromium; the reference captures and the data collection need network access)
+HAZARD_POINT=<lat,lon inside a hazard now> REFERENCE_MHTML_DIR=<folder outside the repo> node apps/gustline/scripts/capture-references.cjs
 node apps/gustline/scripts/capture-gui.cjs          # evidence/implementation/ (also asserts each write in App state)
 node apps/gustline/tests/browser.test.cjs           # the browser check
 cd apps/gustline && npm test && npm run check && npm run coverage && npm run integration
+# real data: GUSTLINE_RAW=<raw folder> node scripts/real-collect.cjs && node scripts/real-extract.cjs && npm run build
+#            node scripts/real-evidence.cjs, then the env-real-data skill (see data/real-data-report.md)
 # layout: see layout/README.md
 ```
