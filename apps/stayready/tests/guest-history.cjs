@@ -14,7 +14,8 @@ const arrangements = {
   active:'Confirmed arrangement', unavailable:'Service unavailable',
   cancelled:'Hotel confirmed cancellation', superseded:'Replaced by a newer request'
 };
-const day = new Intl.DateTimeFormat('en-GB', { day:'numeric', month:'short', year:'numeric', timeZone:'UTC' });
+const morning = new Intl.DateTimeFormat('en-GB', {weekday:'short', day:'numeric', month:'short', timeZone:'UTC'});
+const day = value => morning.format(new Date(value + 'T12:00:00Z')).replace(',', '');
 const normalized = s => s.replace(/\s+/g, ' ').trim();
 function includes(text, phrase) {
   assert(normalized(text).includes(normalized(phrase)), 'Missing visible detail: ' + phrase);
@@ -39,7 +40,7 @@ function verifyTerms(text, terms, data) {
     includes(text, clock.format(new Date(instant)));
   for (const id of terms.person_ids) includes(text, data.people.find(p => p.id === id).name);
   if (terms.meal_request) includes(text, terms.meal_request);
-  for (const date of terms.morning_dates || []) includes(text, day.format(new Date(date+'T12:00:00Z')));
+  for (const date of terms.morning_dates || []) includes(text, day(date));
   if (terms.route_id) includes(text, data.property.routes.find(r => r.id === terms.route_id).label);
   if (terms.entrance_id === 'reception-contact') {
     assert.doesNotMatch(text, /^Entrance$/m);
@@ -86,7 +87,7 @@ function historyChecks(out, report) {
     }
     // Verify all request threads, including the earlier ones after a change.
     for (const request of data.requests) {
-      const route = '/requests/' + encodeURIComponent(request.id);
+      const route = '/requests/' + (data.requests.indexOf(request) + 1);
       await open(route);
       const expected = requestLabel(request);
       const detail = page.locator('.detail');
@@ -99,7 +100,7 @@ function historyChecks(out, report) {
       }
       if (expected==='Partly confirmed') {
         const coverage = await detail.locator('.request-coverage').innerText();
-        for (const date of request.conditions.morning_dates) includes(coverage, day.format(new Date(date+'T12:00:00Z')));
+        for (const date of request.conditions.morning_dates) includes(coverage, day(date));
       }
       verifyTerms(await detail.locator('.request-summary').innerText(), request.conditions, data);
       const messages = detail.locator('.hotel-reply');

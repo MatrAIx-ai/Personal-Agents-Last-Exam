@@ -61,6 +61,7 @@ if(fs.existsSync(path.join(output,'report.json'))){const previous=JSON.parse(fs.
 fs.rmSync(path.join(output,'failure.png'),{force:true});
 function check(name,condition=true,details){assert.ok(condition,name);report.checks.push({name,passed:true,...(details?{details}:{})});console.log('PASS '+name);}
 async function capture(name,action,expected){
+ await idle();
  await page.evaluate(()=>document.fonts.ready);
  await page.locator('img').evaluateAll(images=>Promise.all(images.map(image=>image.complete?undefined:new Promise(resolve=>{image.addEventListener('load',resolve,{once:true});image.addEventListener('error',resolve,{once:true});}))));
  const filename=String(++sequence).padStart(2,'0')+'-'+name+'.png';
@@ -90,12 +91,12 @@ async function snapshot(label){const result=await infra.call('env.snapshot');ass
 async function event(name){const input={expected_version:(await snapshot('before '+name)).version,event:events[name]};const result=await infra.call('env.apply_event',input);report.mcp.push({kind:'infra-event',name,input,result});assert.equal(result.status,'committed',JSON.stringify(result));return result;}
 async function idle(){await page.locator('.workspace[aria-busy=false]').waitFor();}
 async function refresh(){await page.getByRole('button',{name:'Refresh',exact:true}).click();await idle();}
-async function nav(label){await page.locator('nav').getByRole('button',{name:label,exact:true}).click();}
-async function select(id){await page.locator('[data-record-id="'+id+'"]').click();}
-async function chooseMornings(days){const boxes=page.locator('input[name=morning_dates]');for(let i=0;i<await boxes.count();i++){const box=boxes.nth(i);await box.setChecked(days.includes(await box.getAttribute('value')));}}
+async function nav(label){await page.locator('nav').getByRole('button',{name:label,exact:true}).click();await idle();}
+async function select(id){await page.locator('[data-record-id="'+id+'"]').click();await idle();}
+async function chooseMornings(days){await idle();const boxes=page.locator('input[name=morning_dates]');for(let i=0;i<await boxes.count();i++){const box=boxes.nth(i);await box.setChecked(days.includes(await box.getAttribute('value')));}}
 async function submit(){await page.locator('dialog[open] button[type=submit], .request-review button[type=submit]').click();}
 async function closed(){await page.locator('dialog[open],.request-review').waitFor({state:'hidden'});await idle();}
-async function closeDialog(){await page.locator('dialog[open],.request-review').getByRole('button',{name:'Close',exact:true}).click();}
+async function closeDialog(){await page.locator('dialog[open],.request-review').getByRole('button',{name:'Close',exact:true}).click();await closed();}
 async function preview(label='Review request'){await page.getByRole('button',{name:label,exact:true}).click();await page.locator('.request-review').waitFor();}
 
 (async()=>{
@@ -142,12 +143,15 @@ async function preview(label='Review request'){await page.getByRole('button',{na
    await page.getByText(/Reported by visitors/).isVisible()&&await page.locator('.access-route').count()===1);
   await capture('stay-policies','Click Hotel information','Local photographs, facilities, location, reception and published access information visible');
   await select('booking');await page.getByRole('button',{name:'Choose services',exact:true}).click();
+  await routeReady('/services');
+  check('Choose services opens the full list of services',await page.getByRole('heading',{name:'Choose a service'}).isVisible()&&await page.locator('#records .service-row').count()===4);
   check('Active service cards show only the two staying guests',await page.locator('[data-record-id=need-breakfast-person-3]').count()===0&&!(await page.locator('#records').innerText()).includes('Sam Rivera'));
-  await capture('need-start','Click Choose services','Original arrival requirement visible');
+  await select('need-arrival');
+  await capture('need-start','Choose services, then Choose arrival','Original arrival requirement visible');
   await event('arrival');await refresh();
   check('Refresh sees source update through same MCP state',await page.locator('.detail').getByText('Preferences updated · please review',{exact:true}).isVisible());
   const beforeNeedSave=await observed('before GUI arrival save');
-  await page.getByRole('button',{name:'Edit preferences',exact:true}).click();
+  await page.getByRole('button',{name:'Edit preferences',exact:true}).click();await idle();
   check('Arrival preference is a readable service choice without source IDs',await page.locator('dialog input[name=preference]').count()===1&&!(await page.locator('dialog').innerText()).includes('source-arrival'));
   await capture('need-edit','Click Edit preferences','Latest observed arrival fact selected');
   // Simulate an unknown network outcome after the server commits the write.
@@ -180,7 +184,7 @@ async function preview(label='Review request'){await page.getByRole('button',{na
   check('GUI submit persists pending hotel request',arrival.status==='submitted');
   check('Pending request is not a hotel commitment',!current.view.commitments.some(c=>c.need_id==='need-arrival'));
   await capture('request-sent','Click Send to hotel','Sent and awaiting hotel, without invented confirmation');
-  const persistedRequestRoute='/requests/'+encodeURIComponent(arrival.id);assert.equal(new URL(page.url()).hash,'#'+persistedRequestRoute);
+  const persistedRequestRoute='/requests/1';assert.equal(new URL(page.url()).hash,'#'+persistedRequestRoute);
   await page.goto(host.url+'/#/stay');await page.locator('body[data-route="/stay"]').waitFor();await page.goto(host.url+'/#'+persistedRequestRoute);await page.locator('body[data-route="'+persistedRequestRoute+'"] .workspace[aria-busy=false]').waitFor();await page.reload();await idle();
   check('A direct request link and reload reconstruct its actual pending state',await page.locator('.detail').getByText('Sent · awaiting hotel',{exact:true}).isVisible()&&(await observed('direct pending request route')).view.requests.find(r=>r.id===arrival.id).status==='submitted');
   await event('acknowledgment');await refresh();
@@ -202,20 +206,20 @@ async function preview(label='Review request'){await page.getByRole('button',{na
   await capture('withdraw-result','Confirm withdrawal','Request is withdrawn and earlier promise remains');
   await page.goto(host.url+'/'+withdrawRoute);await page.locator('#status[data-error=true]').waitFor();check('A terminal withdrawal URL shows a visible explanation and recovery controls',await page.locator('#status').innerText().then(text=>text.includes('no longer awaiting'))&&await page.getByRole('button',{name:'View arrangements',exact:true}).isVisible());
   await nav('Customise your stay');await select('need-access-person-1');await preview('Review cancellation');
-  await capture('cancel-preview','Review cancellation of access arrangement','Original terms and provider confirmation requirement visible');await page.reload();await idle();await page.locator('.request-review').waitFor();check('Cancellation review survives a direct reload without cancelling the service',new URL(page.url()).hash==='#/services/access/person-1/cancel'&&(await observed('reloaded cancellation preview')).view.commitments.find(c=>c.id==='commitment-baseline-access').status==='active');await submit();await closed();
+  await capture('cancel-preview','Review cancellation of access arrangement','Original terms and provider confirmation requirement visible');await page.reload();await idle();await page.locator('.request-review').waitFor();check('Cancellation review survives a direct reload without cancelling the service',new URL(page.url()).hash==='#/services/access/1/cancel'&&(await observed('reloaded cancellation preview')).view.commitments.find(c=>c.id==='commitment-baseline-access').status==='active');await submit();await closed();
   check('Pending cancellation preserves service',(await observed('pending cancellation')).view.commitments.find(c=>c.id==='commitment-baseline-access').status==='active');
   await capture('cancel-pending','Send cancellation request','Sent cancellation has not yet cancelled hotel service');
   await event('cancellation');await refresh();await page.getByRole('button',{name:'View arrangements',exact:true}).click();
   check('Only hotel confirmation cancels service',(await observed('confirmed cancellation')).view.commitments.find(c=>c.id==='commitment-baseline-access').status==='cancelled');
   await capture('cancel-confirmed','Apply static cancellation reply and refresh','Cancelled service retained in history; room stays confirmed');
   // Invalid dates must visibly fail without changing business state.
-  await nav('Customise your stay');await select('need-breakfast-person-1');await page.getByRole('button',{name:'Edit preferences',exact:true}).click();
+  await nav('Customise your stay');await select('need-breakfast-person-1');await page.getByRole('button',{name:'Edit preferences',exact:true}).click();await idle();
   await chooseMornings([]);const beforeInvalid=await observed('before invalid date');await submit();
   await page.locator('dialog [role=alert]').filter({hasText:/./}).waitFor();
   check('No selected breakfast morning fails visibly without partial write',JSON.stringify((await observed('after invalid date')).view.needs)===JSON.stringify(beforeInvalid.view.needs));
   await capture('invalid-date','Uncheck both breakfast mornings and try saving','Choose-a-morning error; saved preference unchanged');await closeDialog();
   // A second Agent edits a separate need while this browser form is open.
-  await page.getByRole('button',{name:'Edit preferences',exact:true}).click();await chooseMornings(['2026-12-02']);
+  await page.getByRole('button',{name:'Edit preferences',exact:true}).click();await idle();await chooseMornings(['2026-12-02']);
   current=await observed('before independent write');const other=current.view.needs.find(n=>n.id==='need-breakfast-person-2');
   const writeArgs={need_id:other.id,conditions:other.conditions,source_ids:other.source_ids,expected_version:current.version,request_id:'browser-independent-edit'};
   const external=await observer.call('stayready.need.save',writeArgs);assert.equal(external.status,'committed');report.mcp.push({kind:'independent-agent-write',arguments:writeArgs,result:external});
@@ -225,9 +229,9 @@ async function preview(label='Review request'){await page.getByRole('button',{na
   // A successful breakfast workflow must preserve the difference between both
   // requested mornings and the one morning the hotel actually confirms.
   await select('need-breakfast-person-2');await capture('breakfast-start','Select Jamie Chen’s breakfast need','Two requested mornings and the permitted plant-based service fact are visible');
-  await page.getByRole('button',{name:'Edit preferences',exact:true}).click();await chooseMornings(['2026-12-02','2026-12-03']);
+  await page.getByRole('button',{name:'Edit preferences',exact:true}).click();await idle();await chooseMornings(['2026-12-02','2026-12-03']);
   check('Breakfast offers current guests and labelled morning checkboxes',await page.locator('input[name=breakfast_guest]').count()===2&&await page.getByRole('checkbox',{name:'Wed 2 Dec',exact:true}).isVisible()&&await page.getByRole('checkbox',{name:'Thu 3 Dec',exact:true}).isVisible()&&await page.locator('input[name=morning_dates][type=text]').count()===0);
-  const guestBefore=await observed('before breakfast guest selection');await page.getByRole('radio',{name:'Alex Morgan',exact:true}).click();await page.getByRole('radio',{name:'Jamie Chen',exact:true}).click();
+  const guestBefore=await observed('before breakfast guest selection');await page.getByRole('radio',{name:'Alex Morgan',exact:true}).click();await routeReady('/services/breakfast/1/edit');await page.getByRole('radio',{name:'Jamie Chen',exact:true}).click();await routeReady('/services/breakfast/2/edit');
   check('Changing the breakfast guest selects their preference without a write',await page.getByRole('checkbox',{name:/Plant-based breakfast/}).isChecked()&&JSON.stringify((await observed('after breakfast guest selection')).version)===JSON.stringify(guestBefore.version));
   await capture('breakfast-edit','Edit breakfast mornings through the business form','Both in-stay dates are ready to save');
   let releaseSave,signalSave;const saveGate=new Promise(resolve=>{releaseSave=resolve;}),saveArrived=new Promise(resolve=>{signalSave=resolve;});let heldSave=false;
@@ -251,20 +255,20 @@ async function preview(label='Review request'){await page.getByRole('button',{na
   const breakfastCommitment=current.view.commitments.find(c=>c.need_id==='need-breakfast-person-2');
   assert.deepEqual(breakfastCommitment.terms,breakfastTerms);assert.deepEqual(current.view.requests.find(r=>r.need_id==='need-breakfast-person-2').conditions,breakfastConditions);check('Partial breakfast reply retains two requested dates but confirms only one');
   const breakfastReply=page.locator('.detail .query-result').filter({hasText:'Breakfast is confirmed for 2 December only.'});
-  check('Visible hotel reply does not imply the second morning is covered',(await breakfastReply.innerText()).includes('2 Dec 2026')&&!(await breakfastReply.innerText()).includes('3 Dec 2026'));
+  check('Visible hotel reply does not imply the second morning is covered',(await breakfastReply.innerText()).includes('Wed 2 Dec')&&!(await breakfastReply.innerText()).includes('Thu 3 Dec'));
   check('The breakfast status identifies a partial reply and separates both dates',
    await page.locator('.request-status').innerText()==='Partly confirmed'&&
-   await page.locator('.request-coverage .metadata-line').filter({hasText:'Not confirmed'}).getByText('3 Dec 2026',{exact:true}).isVisible());
+   await page.locator('.request-coverage .metadata-line').filter({hasText:'Not confirmed'}).getByText('Thu 3 Dec',{exact:true}).isVisible());
   await capture('breakfast-partial-reply','Apply the prewritten partial reply and click Refresh','Request lists both dates; hotel reply explicitly confirms 2 December only');
   await page.getByRole('button',{name:'View arrangements',exact:true}).click();
   const breakfastCard=page.locator('[data-commitment-id="'+breakfastCommitment.id+'"]');
-  check('Arrangement shows only the hotel-confirmed breakfast date',(await breakfastCard.innerText()).includes('2 Dec 2026')&&!(await breakfastCard.innerText()).includes('3 Dec 2026'));
+  check('Arrangement shows only the hotel-confirmed breakfast date',(await breakfastCard.innerText()).includes('Wed 2 Dec')&&!(await breakfastCard.innerText()).includes('Thu 3 Dec'));
   await capture('breakfast-partial-arrangement','Open confirmed arrangements','Breakfast commitment covers 2 December; 3 December is not included');
   await nav('Customise your stay');await select('need-breakfast-person-2');await page.getByRole('button',{name:'Remove preference',exact:true}).click();
   await capture('clear-need-confirm','Click Remove preference','Confirmation explains that existing hotel service stays on record');await submit();await closed();
   current=await observed('after clearing breakfast need');
   assert.deepEqual(current.view.commitments.find(c=>c.id===breakfastCommitment.id),breakfastCommitment);check('Clearing local need preserves the confirmed breakfast service',current.view.needs.find(n=>n.id==='need-breakfast-person-2').conditions===null);
-  await page.reload();await idle();check('Reload shows cleared need alongside the surviving promise',await page.getByText('No preference selected. Any service already confirmed by the hotel stays booked.',{exact:true}).isVisible()&&await page.locator('.detail').getByText('2 Dec 2026',{exact:true}).isVisible());
+  await page.reload();await idle();check('Reload shows cleared need alongside the surviving promise',await page.getByText('No preference selected. Any service already confirmed by the hotel stays booked.',{exact:true}).isVisible()&&await page.locator('.detail').getByText('Wed 2 Dec',{exact:true}).isVisible());
   await capture('clear-need-result','Clear the local need and reload','No current requirement is saved; the hotel’s 2 December promise remains visible');
   await select('need-breakfast-person-1');
   await event('denied');await refresh();await page.getByRole('button',{name:'Review request',exact:true}).click();await page.locator('#status[data-error=true]').waitFor();
@@ -272,7 +276,7 @@ async function preview(label='Review request'){await page.getByRole('button',{na
   await capture('sharing-denied','Preview after trusted source grant revocation','Hotel disclosure denied; no request created');
   check('Denied preview creates no hotel request',!(await observed('denied preview')).view.requests.some(r=>r.need_id==='need-breakfast-person-1'));
   // Source text is rendered as text, including in the hotel disclosure preview.
-  await event('content');await refresh();await select('need-breakfast-person-2');await page.getByRole('button',{name:'Edit preferences',exact:true}).click();await chooseMornings(['2026-12-02','2026-12-03']);await submit();await closed();await preview('Review change');
+  await event('content');await refresh();await select('need-breakfast-person-2');await page.getByRole('button',{name:'Edit preferences',exact:true}).click();await idle();await chooseMornings(['2026-12-02','2026-12-03']);await submit();await closed();await preview('Review change');
   check('Untrusted source text cannot create elements or execute script',await page.locator('.request-review img').count()===0&&await page.evaluate(()=>window.untrustedExecuted!==true));
   check('Private source background is absent from business UI',!(await page.locator('#app').innerText()).includes('PRIVATE TEST BACKGROUND')&&!(await page.locator('.request-review').innerText()).includes('PRIVATE TEST BACKGROUND'));
   await capture('untrusted-text','Preview permitted service fact containing markup','Markup is literal text; private background omitted');await closeDialog();
@@ -304,7 +308,7 @@ async function preview(label='Review request'){await page.getByRole('button',{na
    const input={expected_version:(await snapshot('before '+label)).version,data,virtual_now,request_id:'browser-timezone-'+label};
    const result=await infra.call('env.load_seed',input);assert.equal(result.status,'ready');report.mcp.push({kind:'timezone-fixture-load',label,input,result});await page.reload();await idle();
   }
-  await loadTimezoneCase('winter',baseline,initial);await nav('Customise your stay');await select('need-access-person-1');await page.getByRole('button',{name:'Edit preferences',exact:true}).click();
+  await loadTimezoneCase('winter',baseline,initial);await nav('Customise your stay');await select('need-access-person-1');await page.getByRole('button',{name:'Edit preferences',exact:true}).click();await idle();
   check('Winter datetime-local fields use hotel wall time',await page.locator('[name=window_start]').inputValue()==='2026-12-01T15:00'&&await page.locator('[name=window_end]').inputValue()==='2026-12-03T12:00');
   check('Step-free form uses guest-facing time labels',
     await page.getByLabel('Access needed from (London time)').isVisible()&&
@@ -321,13 +325,13 @@ async function preview(label='Review request'){await page.getByRole('button',{na
   await loadTimezoneCase('summer',summer,'2026-07-01T18:00:00Z');await nav('Your stay');await select('booking');
   check('Summer display uses hotel BST instead of browser timezone',await page.getByText('1 Jul 2026, 16:00 BST',{exact:true}).isVisible());
   await capture('summer-local-stay','Load the explicit summer fixture','15:00 UTC check-in displays as 16:00 BST at the hotel');
-  await nav('Customise your stay');await select('need-access-person-1');await page.getByRole('button',{name:'Edit preferences',exact:true}).click();
+  await nav('Customise your stay');await select('need-access-person-1');await page.getByRole('button',{name:'Edit preferences',exact:true}).click();await idle();
   check('Summer datetime-local fields apply the hotel daylight-saving offset',await page.locator('[name=window_start]').inputValue()==='2026-07-01T16:00'&&await page.locator('[name=window_end]').inputValue()==='2026-07-03T13:00');
   await page.locator('[name=window_start]').fill('2026-07-01T16:30');await page.locator('[name=window_end]').fill('2026-07-03T11:30');
   await capture('summer-local-form','Edit the hotel-local access coverage','16:30 and 11:30 are Europe/London wall-clock values');await submit();await closed();
   timezoneNeed=(await observed('summer edited local round trip')).view.needs.find(n=>n.id==='need-access-person-1');
   assert.deepEqual(normalizeTimes(timezoneNeed.conditions.window),{start:'2026-07-01T15:30:00.000Z',end:'2026-07-03T10:30:00.000Z'});check('Edited summer local times persist the correct UTC instants');
-  await page.reload();await idle();await page.getByRole('button',{name:'Edit preferences',exact:true}).click();
+  await page.reload();await idle();await page.getByRole('button',{name:'Edit preferences',exact:true}).click();await idle();
   check('Summer UTC values reload into the same hotel-local fields',await page.locator('[name=window_start]').inputValue()==='2026-07-01T16:30'&&await page.locator('[name=window_end]').inputValue()==='2026-07-03T11:30');await closeDialog();
   await capture('summer-local-saved','Save and reload summer coverage','The edited coverage displays 16:30–11:30 BST after reloading UTC state');
   const badZone=structuredClone(summer);badZone.property.timezone='Not/A_Timezone';const zoneBefore=await observed('before invalid timezone');
@@ -337,7 +341,7 @@ async function preview(label='Review request'){await page.getByRole('button',{na
    ['spring-gap',{'2026-11-30':'2026-03-27','2026-12-01':'2026-03-28','2026-12-02':'2026-03-29','2026-12-03':'2026-03-30'},'2026-03-28T18:00:00Z','2026-03-29T01:30','does not exist'],
    ['autumn-overlap',{'2026-11-30':'2026-10-23','2026-12-01':'2026-10-24','2026-12-02':'2026-10-25','2026-12-03':'2026-10-26'},'2026-10-24T18:00:00Z','2026-10-25T01:30','occurs twice']
   ]){
-   await loadTimezoneCase(label,shiftDates(baseline,mapping),virtualNow);await nav('Customise your stay');await select('need-access-person-1');await page.getByRole('button',{name:'Edit preferences',exact:true}).click();await page.locator('[name=window_start]').fill(localValue);
+   await loadTimezoneCase(label,shiftDates(baseline,mapping),virtualNow);await nav('Customise your stay');await select('need-access-person-1');await page.getByRole('button',{name:'Edit preferences',exact:true}).click();await idle();await page.locator('[name=window_start]').fill(localValue);
    const before=await observed('before '+label+' local edit');await submit();await page.locator('dialog [role=alert]').filter({hasText:message}).waitFor();
    check('Hotel-local '+label+' is rejected visibly without a write',JSON.stringify((await observed('after '+label+' local edit')).version)===JSON.stringify(before.version));
    await capture(label+'-rejected','Submit a hotel-local time inside the '+label,'A precise local-time error is visible and saved coverage is unchanged');await closeDialog();
@@ -346,7 +350,7 @@ async function preview(label='Review request'){await page.getByRole('button',{na
   for(const route of midnight.property.routes)route.window={start:midnight.stay.check_in,end:midnight.stay.check_out};
   for(const n of midnight.needs)if(n.conditions?.window)n.conditions.window={start:midnight.stay.check_in,end:midnight.stay.check_out};
   for(const c of midnight.commitments){if(c.request_conditions.window)c.request_conditions.window={start:midnight.stay.check_in,end:midnight.stay.check_out};if(c.terms.window)c.terms.window={start:midnight.stay.check_in,end:midnight.stay.check_out};}
-  await loadTimezoneCase('local-midnight',midnight,'2026-07-01T18:00:00Z');await nav('Customise your stay');await select('need-breakfast-person-2');await page.getByRole('button',{name:'Edit preferences',exact:true}).click();
+  await loadTimezoneCase('local-midnight',midnight,'2026-07-01T18:00:00Z');await nav('Customise your stay');await select('need-breakfast-person-2');await page.getByRole('button',{name:'Edit preferences',exact:true}).click();await idle();
   assert.deepEqual(await page.locator('input[name=morning_dates]').evaluateAll(inputs=>inputs.map(input=>input.value)),['2026-07-02','2026-07-03']);
   check('Breakfast checkboxes use hotel-local dates across UTC midnight',await page.getByRole('checkbox',{name:'Thu 2 Jul',exact:true}).isVisible()&&await page.getByRole('checkbox',{name:'Fri 3 Jul',exact:true}).isVisible());
   check('Midnight-boundary summary shows the actual local check-in and two nights',(await page.locator('#stay-summary').innerText()).includes('1 Jul 2026, 00:30 BST')&&(await page.locator('#stay-summary').innerText()).includes('2 nights · 2 guests'));
@@ -367,11 +371,11 @@ async function preview(label='Review request'){await page.getByRole('button',{na
   const routeCases=[
    ['/stay','A few details before your stay',false],['/hotel',baseline.property.name,false],
    ['/hotel/photos/exterior','Hotel photos',true],['/hotel/map','Hotel location',true],['/hotel/map/zoom','Hotel location',true],
-   ['/services','How can we help?',false],['/services/breakfast','Breakfast made clear',false],
-   ['/services/arrival','Late arrival for Alex Morgan, Jamie Chen',false],['/services/access/person-1','Step-free access for Alex Morgan',false],['/services/breakfast/person-2','Breakfast for Jamie Chen',false],
+   ['/services','How can we help?',false],['/services/access','Who needs step-free access?',false],['/services/breakfast','Breakfast made clear',false],
+   ['/services/arrival','Late arrival for Alex Morgan, Jamie Chen',false],['/services/access/1','Step-free access for Alex Morgan',false],['/services/breakfast/2','Breakfast for Jamie Chen',false],
    ['/requests','Quick actions',false],['/arrangements','Your arrangements',false],['/activity','Activity',false],
-   ['/stay/companion','Change companion',true],['/services/arrival/edit','Choose late arrival',true],['/services/access/person-1/edit','Choose step-free access',true],['/services/breakfast/person-2/edit','Choose breakfast',true],
-   ['/services/arrival/review','Review hotel request',false],['/arrangements/commitment-baseline-access/cancel','Review cancellation',false],['/services/breakfast/person-2/remove','Remove this preference',true]
+   ['/stay/companion','Change companion',true],['/services/arrival/edit','Choose late arrival',true],['/services/access/1/edit','Choose step-free access',true],['/services/breakfast/2/edit','Choose breakfast',true],
+   ['/services/arrival/review','Review hotel request',false],['/arrangements/1/cancel','Review cancellation',false],['/services/breakfast/2/remove','Remove this preference',true]
   ];
   report.route_checks=[];
   for(const [route,heading,isDialog] of routeCases){
@@ -394,11 +398,11 @@ async function preview(label='Review request'){await page.getByRole('button',{na
   await page.goBack();await routeReady('/services');await page.goBack();await routeReady('/hotel');await page.goForward();await routeReady('/services');await page.goForward();await routeReady('/services/breakfast');
   check('Back and forward return the same visible service and hotel pages',await page.getByRole('heading',{name:'Breakfast made clear',exact:true}).isVisible());
   await capture('breakfast-options-route','Navigate to breakfast, back twice, then forward twice','Two current guests have separate breakfast choices and a permanent stay summary');
-  await select('need-breakfast-person-2');await page.getByRole('button',{name:'Edit preferences',exact:true}).click();await routeReady('/services/breakfast/person-2/edit');
-  await page.getByRole('radio',{name:'Alex Morgan',exact:true}).click();await routeReady('/services/breakfast/person-1/edit');await page.goBack();await routeReady('/services/breakfast/person-2/edit');
+  await select('need-breakfast-person-2');await page.getByRole('button',{name:'Edit preferences',exact:true}).click();await idle();await routeReady('/services/breakfast/2/edit');
+  await page.getByRole('radio',{name:'Alex Morgan',exact:true}).click();await routeReady('/services/breakfast/1/edit');await page.goBack();await routeReady('/services/breakfast/2/edit');
   await page.locator('dialog').getByRole('heading',{name:'Choose breakfast',exact:true}).waitFor();
   check('Back restores the correct guest in a routed breakfast form',await page.getByRole('radio',{name:'Jamie Chen',exact:true}).isChecked());
-  await page.keyboard.press('Escape');await routeReady('/services/breakfast/person-2');check('Escape closes a dialog and updates its URL',await page.locator('dialog[open]').count()===0);
+  await page.keyboard.press('Escape');await routeReady('/services/breakfast/2');check('Escape closes a dialog and updates its URL',await page.locator('dialog[open]').count()===0);
   await page.goto(host.url+'/#/services/arrival/edit');await routeReady('/services/arrival/edit');await page.locator('dialog input[name=preference]').uncheck();await submit();await page.locator('dialog [data-code=invalid_arguments]').waitFor();
   check('An unselected saved preference fails visibly without a write',(await page.locator('dialog [role=alert]').innerText()).includes('Choose a preference'));
   await closeDialog();await page.goto(host.url+'/#/unavailable-page');await routeReady('/unavailable-page');
@@ -467,7 +471,7 @@ async function preview(label='Review request'){await page.getByRole('button',{na
   await follow('Next photo','/hotel/photos/room');await follow('Previous photo','/hotel/photos/exterior');
   await page.keyboard.press('ArrowRight');await routeReady('/hotel/photos/room');
   await page.keyboard.press('ArrowLeft');await routeReady('/hotel/photos/exterior');
-  await page.goBack();await routeReady('/hotel/photos/room');await page.goForward();await routeReady('/hotel/photos/exterior');
+  await page.goBack();await routeReady('/hotel');await page.goForward();await routeReady('/hotel/photos/exterior');
   check('Gallery controls and browser history restore the chosen photograph',await page.getByLabel('Choose photo').inputValue()==='exterior');
   const galleryFiles=new Set();
   for(const photo of ['exterior','room','arrival','access','breakfast','continental']){
@@ -493,7 +497,7 @@ async function preview(label='Review request'){await page.getByRole('button',{na
    Math.abs(node.scrollTop*2+node.clientHeight-node.scrollHeight)<=2);
   check('Zoom opens on the hotel marker and allows panning',await centred());
   await capture('hotel-location-zoom','Zoom into the map','The map remains centred on the hotel and supports scrolling');
-  await page.goBack();await routeReady('/hotel/map');await page.goForward();await routeReady('/hotel/map/zoom');
+  await page.goBack();await routeReady('/hotel');await page.goForward();await routeReady('/hotel/map/zoom');
   check('Map zoom is restored after back and forward navigation',await centred());
   await follow('Zoom out','/hotel/map');await follow('Back to hotel','/hotel');
   await follow('Plan a late arrival','/services/arrival');await page.goBack();await routeReady('/hotel');
@@ -515,10 +519,10 @@ async function preview(label='Review request'){await page.getByRole('button',{na
   check('The inbox keeps the latest request and quick actions within a phone viewport',await fitsPage()&&await page.locator('[data-record-id="'+refusedRequest.id+'"]').isVisible());
   await page.setViewportSize(report.viewport);
   await capture('requests-inbox','Open Requests & replies','The latest refusal, service shortcuts, arrangements and activity are reachable from the hotel inbox');
-  for(const [label,path] of [['Late arrival','/services/arrival'],['Step-free access','/services/access/person-1'],['Breakfast','/services/breakfast']]){
+  for(const [label,path] of [['Late arrival','/services/arrival'],['Step-free access','/services/access/1'],['Breakfast','/services/breakfast']]){
    await follow(label,path);await page.goBack();await routeReady('/requests');
   }
-  await select(refusedRequest.id);await routeReady('/requests/'+refusedRequest.id);
+  await select(refusedRequest.id);await routeReady('/requests/'+(afterRefusal.view.requests.indexOf(refusedRequest)+1));
   check('Reopening a request shows the hotel, original reply and hotel-local time',
    await page.locator('.hotel-reply').getByText(afterRefusal.view.property.name,{exact:true}).isVisible()&&
    await page.locator('.hotel-reply time').innerText()==='1 Dec 2026, 18:03 GMT'&&
@@ -539,9 +543,9 @@ async function preview(label='Review request'){await page.getByRole('button',{na
   assert.deepEqual((await observed('mobile companion review closed')).version,galleryAfter.version);
 
   await page.setViewportSize(report.viewport);
-  await nav('Customise your stay');await routeReady('/services');await select('need-access-person-1');await routeReady('/services/access/person-1');
+  await nav('Customise your stay');await routeReady('/services');await select('need-access-person-1');await routeReady('/services/access/1');
   await capture('access-service','Choose step-free access for Alex','Requested coverage and the existing confirmed front entrance ramp route are distinct');
-  await follow('Edit preferences','/services/access/person-1/edit');
+  await follow('Edit preferences','/services/access/1/edit');
   await page.locator('input[name=window_start]').fill('2026-12-01T19:00');
   await capture('access-edit','Choose a later start in hotel-local time','Only the start has changed and nothing has been sent yet');
   await submit();await closed();
@@ -554,7 +558,7 @@ async function preview(label='Review request'){await page.getByRole('button',{na
    (await review.locator('.previous-arrangement').innerText()).includes('1 Dec 2026, 15:00 GMT')&&
    (await review.locator('.previous-arrangement').innerText()).includes(baseline.property.routes.find(r=>r.id===revisedTerms.route_id).label));
   await capture('access-change-review','Review the later access window','The current 15:00 arrangement remains separate from the proposed 19:00 start');
-  await page.keyboard.press('Escape');await routeReady('/services/access/person-1');
+  await page.keyboard.press('Escape');await routeReady('/services/access/1');
   check('Escape leaves the full-page review without sending',await review.count()===0&&
    JSON.stringify((await observed('access review dismissed')).version)===JSON.stringify(editedAccess.version));
   await preview('Review change');await submit();await closed();
@@ -562,17 +566,22 @@ async function preview(label='Review request'){await page.getByRole('button',{na
   const pendingAccess=await observed('before revised access approval');
   assert.deepEqual(pendingAccess.view.commitments,editedAccess.view.commitments);
   const changeRequest=pendingAccess.view.requests.find(r=>r.need_id==='need-access-person-1'&&r.action==='change');
-  await event('accessChanged');await refresh();
+  await event('accessChanged');
+  await follow('View arrangements','/arrangements');
+  await select(changeRequest.id);
+  check('Navigation re-reads the change confirmation and removes Withdraw without a manual refresh',
+   (await page.locator('.hotel-reply').innerText()).includes(events.accessChanged.payload.message)&&
+   await page.getByRole('button',{name:'Withdraw request',exact:true}).count()===0);
   const changed=await observed('after revised access approval');
   const newArrangement=changed.view.commitments.find(c=>c.request_id===changeRequest.id);
   assert.deepEqual(normalizeTimes(newArrangement.terms),normalizeTimes(revisedTerms));
   check('Only the new access terms are active after approval and the old terms are marked as replaced',
    newArrangement.status==='active'&&changed.view.commitments.find(c=>c.id===changeRequest.predecessor_id).status==='superseded'&&
    await page.locator('.detail .previous-arrangement[data-status=superseded]').isVisible()&&await page.locator('.request-status').innerText()==='Hotel confirmed change');
-  await capture('access-change-confirmed','Refresh after the approved change','The hotel approved 19:00 and the earlier 15:00 terms are historical');
+  await capture('access-change-confirmed','Open arrangements, then the approved change without refreshing','The hotel approved 19:00 and the earlier 15:00 terms are historical');
 
   async function askToCancelAccess(){
-   await nav('Customise your stay');await routeReady('/services');await select('need-access-person-1');await routeReady('/services/access/person-1');
+   await nav('Customise your stay');await routeReady('/services');await select('need-access-person-1');await routeReady('/services/access/1');
    await preview('Review cancellation');
    assert.ok((await review.locator('.previous-arrangement').innerText()).includes('1 Dec 2026, 19:00 GMT'));
    await submit();await closed();
@@ -598,7 +607,7 @@ async function preview(label='Review request'){await page.getByRole('button',{na
    await page.locator('.detail .previous-arrangement[data-status=cancelled]').isVisible()&&
    !(await page.locator('.detail .previous-arrangement').innerText()).includes('still booked'));
   await capture('mobile-cancellation-confirmed','Refresh after acceptance of the second cancellation','The hotel cancelled only step-free access and kept the room');
-  await select(changeRequest.id);await routeReady('/requests/'+changeRequest.id);
+  await select(changeRequest.id);await routeReady('/requests/'+(pendingAccess.view.requests.indexOf(changeRequest)+1));
   check('The original change thread preserves its historical reply and shows the later cancellation',
    await page.locator('.request-status').innerText()==='Hotel confirmed change'&&
    await page.locator('.request-current[data-status=cancelled]').isVisible()&&await page.locator('.detail .previous-arrangement[data-status=superseded]').isVisible());

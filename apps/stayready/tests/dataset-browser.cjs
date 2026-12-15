@@ -13,6 +13,7 @@ const manifest=require(path.join(app,'datasets/manifest.json'));
 let browser,reader,infra,host,page;
 const report={schema:'stayready.listing-render.v2',passed:false,rows:[],errors:[],network:[]};
 const history=require('./guest-history.cjs').historyChecks(out,report);
+const routes=require('./declared-routes.cjs').declaredRoutes(report);
 (async()=>{
  try{
   host=await start({app:'stayready',registry,stateDir,run,profile:'sandbox'});
@@ -24,6 +25,11 @@ const history=require('./guest-history.cjs').historyChecks(out,report);
   page.on('response',r=>{if(r.status()>=400)report.network.push([r.url(),r.status()])});
   page.on('pageerror',e=>report.errors.push(e.message));page.on('console',m=>{if(m.type()==='error')report.errors.push(m.text())});
   await page.goto(host.accessUrl);await page.locator('.workspace[aria-busy=false]').waitFor();
+  // The baseline also has a guest with an access preference but no booking
+  // for that service. The dated histories only have already-arranged access.
+  const baseline = await reader.call('stayready.inspect');
+  await routes.visit(page, host, 'baseline', baseline.view);
+  assert.deepEqual(await reader.call('stayready.inspect'), baseline);
   const before=await infra.call('env.snapshot');let expected=before.version;
   for(const [i,entry] of manifest.scenarios.entries()){
     const data=require(path.join(app,'datasets',entry.file)),binding=require(path.join(app,'datasets',entry.binding_file));
@@ -32,7 +38,7 @@ const history=require('./guest-history.cjs').historyChecks(out,report);
     assert.equal(result.status,'ready');expected=result.version;
     const width=[390,1360,320,768][i%4];await page.setViewportSize({width,height:844});
     const row={id:entry.scenario_id,property:p.id,width,pages:[]};report.rows.push(row);
-    for(const route of ['/hotel','/services','/requests']){
+    for(const route of ['/hotel','/stay','/services','/requests']){
       await page.goto(host.url+'/#'+route);await page.locator('body[data-route="'+route+'"] .workspace[aria-busy=false]').waitFor();
       const details=await page.evaluate(async()=>{
         await document.fonts.ready;await Promise.all(Array.from(document.images,image=>image.decode()));
@@ -44,6 +50,13 @@ const history=require('./guest-history.cjs').historyChecks(out,report);
         if (note) assert(!details.text.includes(note),'A private note appeared in the guest view');
       }
       assert.doesNotMatch(details.text,/fictional|synthetic|illustrat|\bfixture\b|environment|generated image|seed data/i);
+      if(route==='/stay'){
+        const hero = page.locator('.booking-photo');
+        details.exterior = await hero.locator('img').getAttribute('src');
+        assert.equal(details.exterior, '/media/' + p.id + '.jpg');
+        const label = await hero.innerText();
+        assert(label.includes(p.name) && label.includes(p.address), entry.scenario_id);
+      }
       if(route==='/hotel'){
         assert.equal(details.map,p.location.map);
         assert.equal(await page.locator('.access-route').count(),0);
@@ -64,6 +77,7 @@ const history=require('./guest-history.cjs').historyChecks(out,report);
     assert.deepEqual(inspected.view.requests,data.requests);
     assert.equal(inspected.view.commitments.length,data.commitments.length);
     await history.check(page,host,row,data,entry,inspected.view.commitments);
+    await routes.visit(page, host, entry.scenario_id, inspected.view);
     const after=await reader.call('stayready.inspect');
     assert.deepEqual(after.version,expected);
     assert.deepEqual(after.view,inspected.view);
@@ -71,6 +85,7 @@ const history=require('./guest-history.cjs').historyChecks(out,report);
   }
   assert.equal(report.rows.length,96);
   history.finish(manifest);
+  routes.finish();
   assert.deepEqual(report.errors,[]);assert.deepEqual(report.network,[]);report.passed=true;
  }catch(error){console.error(error);if(page)await page.screenshot({path:path.join(out,'dataset-failure.png'),fullPage:true});process.exitCode=1;}
  finally{

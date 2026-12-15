@@ -73,7 +73,12 @@ try {
   run('dataset-invariants', node22, ['--test', path.join(isolatedApp, 'tests/dataset.test.cjs')]);
   run('example', node22, [path.join(isolatedApp, 'examples/run.cjs')]);
   run('package-start', node22, [path.join(isolatedApp, 'tests/package-start.cjs')]);
-  for (const [name, file] of [['fixture-controls', 'tests/fixture-controls.cjs'], ['mcp-flow', 'tests/mcp-flow.cjs'], ['dependencies', 'tests/dependencies.cjs'], ['dataset-check', 'scripts/check-dataset.cjs'], ['dataset-mcp', 'tests/dataset-mcp.cjs'], ['browser', 'tests/browser.test.cjs'], ['dataset-browser', 'tests/dataset-browser.cjs']]) {
+  for (const [name, file] of [
+    ['fixture-controls', 'tests/fixture-controls.cjs'], ['mcp-flow', 'tests/mcp-flow.cjs'],
+    ['dependencies', 'tests/dependencies.cjs'], ['dataset-check', 'scripts/check-dataset.cjs'],
+    ['dataset-mcp', 'tests/dataset-mcp.cjs'], ['browser', 'tests/browser.test.cjs'],
+    ['interactions', 'tests/interactions.cjs'], ['dataset-browser', 'tests/dataset-browser.cjs']
+  ]) {
     run(name, node22, [path.join(isolatedApp, file)]);
   }
   run('mcp-base', node22, [path.join(isolatedApp, 'tests/mcp-flow.cjs')], { PALE_RUNTIME_ROOT: baseRuntime, STAYREADY_REPORT_DIR: path.join(output, 'base') });
@@ -114,6 +119,8 @@ try {
     fs.writeFileSync(file + '.gz', zlib.gzipSync(fs.readFileSync(file), { level: 9 })); fs.unlinkSync(file);
   }
   const browser = read(path.join(output, 'browser/report.json'));
+  const interactions = read(path.join(output, 'interactions/report.json'));
+  assert.equal(interactions.passed, true);
   const dataset = read(path.join(output, 'dataset-mcp.json'));
   const rendered = read(path.join(output, 'dataset-browser.json'));
   const {examples, ...historyChecks} = rendered.history;
@@ -126,6 +133,8 @@ try {
       public_verifiers: ['verify-node18', 'verify-node22', 'verify-base'].map(name => ({ name, checks: read(path.join(output, name + '.json')).checks.length })),
       mcp: read(path.join(output, 'mcp-flow.json')).checks.length, dependencies: read(path.join(output, 'dependencies.json')).checks.length,
       browser: browser.checks.length, screenshots: browser.screenshots.length, dataset_scenarios: dataset.scenarios.length,
+      interactions: interactions.checks.length, interaction_screenshots: interactions.screenshots.length,
+      route_viewports: rendered.route_matrix.length,
       dataset_browser_pages: rendered.rows.reduce((n, row) => n + row.pages.length, historyChecks.routes),
       guest_history: { ...historyChecks, illustrated_workflows: examples.length },
       platform_stages: read(path.join(output, 'platform/summary.json')).stages.length,

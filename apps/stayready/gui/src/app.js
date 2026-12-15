@@ -1,4 +1,5 @@
 import {el, human, tag, metadata, textBlock, avatar} from '/shared/client.js';
+import {cancelPath, requestPath, resolveRoute, servicePath} from '/src/routes.mjs';
 
 // This controller uses the public Host's fixed Agent session. Its only business
 // data is the latest authorized inspect result; previews are read-only receipts.
@@ -8,12 +9,14 @@ const serviceLabels = {late_arrival:'Late arrival', step_free_access:'Step-free 
 const activityLabels = {'stayready.need.save':'Preferences saved','stayready.people.replace':'Companion changed','stayready.request.submit':'Request sent','stayready.request.withdraw':'Request withdrawn','stayready.source_updated':'Preferences updated','stayready.hotel_reply':'Hotel replied','stayready.service_unavailable':'Service availability changed'};
 const statusLabels = {submitted:'Sent · awaiting hotel', acknowledged:'Received · not yet confirmed', needs_clarification:'Hotel needs clarification', confirmed:'Hotel confirmed', declined:'Hotel declined', withdrawn:'Withdrawn', superseded:'Replaced by a newer request', active:'Confirmed arrangement', unavailable:'Service unavailable', cancelled:'Hotel confirmed cancellation'};
 let csrf = '', tools = new Set(), state = null, version = null, view = 'stay';
-let selected = 'booking', refreshing = false, busy = false, routePath = '', routeSerial = 0;
-let routeModal = null, modalBase = '/stay', routing = false, lastHistoryHash = '';
+let selected = 'booking', busy = false, routePath = '', routeSerial = 0;
+let routeModal = null, modalBase = '/stay', lastHistoryHash = '';
 const hotelZone = () => state.property.timezone;
 const displayTime = value => value ? new Intl.DateTimeFormat('en-GB', {day:'numeric',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit',hourCycle:'h23',timeZoneName:'short',timeZone:hotelZone()}).format(new Date(value)) : '—';
 // A breakfast morning is a calendar date, not an instant to shift across zones.
-const displayMorning = value => new Intl.DateTimeFormat('en-GB', {day:'numeric',month:'short',year:'numeric',timeZone:'UTC'}).format(new Date(value+'T12:00:00Z'));
+const morningFormat = new Intl.DateTimeFormat('en-GB', {weekday:'short', day:'numeric', month:'short', timeZone:'UTC'});
+const shortMorning = value => morningFormat.format(new Date(value + 'T12:00:00Z')).replace(',', '');
+const morningsText = dates => dates.map(shortMorning).join(' · ');
 function localInput(value) {
   const parts=Object.fromEntries(new Intl.DateTimeFormat('en-GB',{timeZone:hotelZone(),year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).formatToParts(new Date(value)).map(p=>[p.type,p.value]));
   return parts.year+'-'+parts.month+'-'+parts.day+'T'+parts.hour+':'+parts.minute;
@@ -63,6 +66,7 @@ function requestLabel(request,outcome=request.status) {
   return requestLabels[request.action]?.[outcome]||statusLabels[outcome]||human(outcome);
 }
 const can = name => tools.has('stayready.' + name);
+const canRequest = () => can('request.preview') && can('request.submit');
 const button = (label, action, attrs={}) => el('button', {type:'button', onclick:()=>Promise.resolve(action()).catch(showError), ...attrs}, label);
 const status = el('p', {id:'status', role:'status', 'aria-live':'polite'}, 'Connecting to your stay…');
 const nav = el('nav', {class:'booking-tabs','aria-label':'StayReady navigation'});
@@ -71,15 +75,21 @@ const collectionTitle = el('h2', {class:'section-title'});
 const count = el('span', {class:'collection-count'});
 const detail = el('section', {class:'detail', 'aria-label':'Stay details'});
 const collection = el('section', {class:'collection', 'aria-label':'StayReady records'}, el('div', {class:'collection-head'}, collectionTitle, count), list);
-const toolbarTitle = el('strong', {}, 'Your stay');
+const toolbarTitle = el('strong', {tabindex:-1}, 'Your stay');
 const workspace = el('div', {class:'workspace'}, collection, detail);
 const banner = el('section',{class:'booking-photo',hidden:true});
 const summary = el('aside',{class:'stay-summary',id:'stay-summary','aria-label':'Your stay summary'});
-const refreshButton = button('Refresh', async()=>{await refresh('Your booking is up to date.');if(!dialog.open)await applyRoute();});
+const refreshButton = button('Refresh', () => loadPage({message:'Your booking is up to date.'}));
 const dialog = el('dialog', {'aria-labelledby':'operation-title'});
-dialog.addEventListener('cancel', event=>{event.preventDefault();if(!busy)go(modalBase);});
-addEventListener('keydown',event=>{
-  if(event.key==='Escape'&&!busy&&detail.querySelector('.request-review'))go(modalBase);
+dialog.addEventListener('cancel', event => {
+  event.preventDefault();
+  closeSurface();
+});
+addEventListener('keydown', event => {
+  if (event.key === 'Escape' && !event.repeat && detail.querySelector('.request-review')) {
+    event.preventDefault();
+    closeSurface();
+  }
 });
 document.querySelector('#app').replaceChildren(el('header',{class:'booking-header'},el('div',{class:'brand'},el('span',{class:'brand-mark','aria-hidden':'true'},'S'),el('h1',{},'StayReady')),nav),
   el('main',{class:'booking-layout'},banner,el('section',{class:'booking-content'},el('div',{class:'booking-toolbar'},toolbarTitle,refreshButton),status,workspace),summary),dialog);
@@ -93,112 +103,229 @@ async function request(path, method='GET', body) {
 async function call(name, args={}) {
   const result = await request('/api/call', 'POST', {name:'stayready.'+name, arguments:args});
   if (!['ok','committed','ready'].includes(result.status)) {
-    const friendly = {stale_version:'This record changed while you were working. Close this dialog, refresh, and review the latest record before trying again.', permission_denied:'This action is not permitted. No changes were made.', stale_preview:'The request or its sharing permission changed. Close this dialog and make a new preview.', invalid_arguments:'Some details are invalid. Review the dates and selected preferences.', stale_source:'Your saved preferences have changed. Review and save them before sending your request.'};
+    const friendly = {
+      stale_version:'This record changed while you were working. Review the latest details before trying again.',
+      permission_denied:'This action is not permitted. No changes were made.',
+      stale_preview:'The request or sharing permission changed. Review the latest details before sending.',
+      invalid_arguments:'Some details are invalid. Review the dates and selected preferences.',
+      stale_source:'Your saved preferences have changed. Review and save them before sending your request.',
+      invalid_state:'This service has changed. Check the current arrangement before trying again.'
+    };
     const error = Error(friendly[result.status] || result.message || result.error?.message || human(result.status)); error.code = result.status; throw error;
   }
   return result;
 }
-function showError(error) { status.textContent = error.message; status.dataset.error = 'true'; status.dataset.code = error.code || 'request_failed'; }
-async function refresh(message='') {
-  if (refreshing) return;
-  refreshing = true; workspace.setAttribute('aria-busy','true'); refreshButton.disabled = true;
+function showError(error) {
+  status.textContent = error.message;
+  status.dataset.error = 'true';
+  status.dataset.code = error.code || 'request_failed';
+}
+
+function clearStatus() {
+  status.textContent = '';
+  delete status.dataset.error;
+  delete status.dataset.code;
+}
+
+function dismissDialog() {
+  if (dialog.open) dialog.close();
+  dialog.replaceChildren();
+  delete dialog.dataset.operation;
+}
+
+function receipt(operation, result) {
+  if (operation === 'request.submit') {
+    const sent = state.requests.find(r => r.id === result.hotel_request_id);
+    if (sent && sent.status !== 'submitted') return requestLabel(sent) + '.';
+    const label = sent?.action === 'cancel' ? 'Cancellation request' : sent?.action === 'change' ? 'Change request' : 'Request';
+    return label + ' sent to the hotel. Awaiting a reply.';
+  }
+  if (operation === 'request.withdraw') return 'Request withdrawn. Existing arrangements are unchanged.';
+  if (operation === 'people.replace') return 'Companion changed. Check your guest list and arrangements.';
+  return 'Saved. Your booking is up to date.';
+}
+
+// One read path for first load, application links, Refresh, history and writes.
+// Only the most recent navigation can publish its snapshot or open a preview.
+// Never overwrite a form's expected version while the guest is filling it in.
+async function loadPage({message = '', written} = {}) {
+  const serial = ++routeSerial;
+  const hash = location.hash;
+  lastHistoryHash = hash;
+  clearStatus();
+  workspace.setAttribute('aria-busy', 'true');
+  workspace.inert = dialog.inert = true;
+  refreshButton.disabled = true;
+  let read = false;
   try {
-    const discovery = await request('/api/tools'); tools = new Set(discovery.tools.map(t => t.name));
-    const result = await call('inspect'); state = result.view; version = result.version;
-    render(); status.textContent = message || 'Updated ' + displayTime(state.virtual_now) + '.';
-    delete status.dataset.error; delete status.dataset.code; delete status.dataset.savedAt;
-  } finally { refreshing = false; workspace.setAttribute('aria-busy','false'); refreshButton.disabled = false; }
-}
-// The URL describes navigation only. Business records and preview tokens are
-// always rebuilt from the shared MCP state, never from browser storage.
-const serviceSlug = {late_arrival:'arrival',step_free_access:'access',breakfast:'breakfast'};
-function needPath(need) { return '/services/'+serviceSlug[need.service]+(need.service==='late_arrival'?'':'/'+encodeURIComponent(need.person_ids[0])); }
-function pathFor(next,id) {
-  if(next==='stay')return id==='policies'?'/hotel':'/stay';
-  if(next==='needs')return id&&state.needs.find(n=>n.id===id)?needPath(state.needs.find(n=>n.id===id)):'/services';
-  return id==='history'?'/activity':id==='arrangements'?'/arrangements':id?'/requests/'+encodeURIComponent(id):'/requests';
-}
-function navigate(next,id) { return go(pathFor(next,id)); }
-function go(path,replace=false) {
-  if(busy)return;lastHistoryHash='';
-  if(location.hash!=='#'+path)history[replace?'replaceState':'pushState'](null,'','#'+path);
-  return applyRoute().catch(showError);
-}
-async function applyRoute() {
-  const serial=++routeSerial;
-  if (!location.hash || location.hash === '#/') history.replaceState(null,'','#/stay');
-  routePath=location.hash.slice(1);
-  if (status.dataset.savedAt && status.dataset.savedAt !== routePath) {
-    if (!status.dataset.error) status.textContent = '';
-    delete status.dataset.savedAt;
-  }routeModal=null;modalBase=routePath;
-  if(dialog.open)dialog.close();
-  const parts=routePath.split('/').filter(Boolean).map(part=>{try{return decodeURIComponent(part);}catch{return '';}});
-  if(parts[0]==='stay'&&parts.length<=2){view='stay';selected='booking';if(parts[1]==='companion'){routeModal={kind:'companion'};modalBase='/stay';}else if(parts.length===2)routeModal={kind:'invalid'};}
-  else if(parts[0]==='hotel') {
-    view='stay';selected='policies';modalBase='/hotel';
-    if(routePath!=='/hotel'){
-      const photos=hotelPhotos(),index=photos.findIndex(photo=>routePath==='/hotel/photos/'+photo.id);
-      if(index>=0)routeModal={kind:'gallery',photos,index};
-      else if(['/hotel/map','/hotel/map/zoom'].includes(routePath)&&hotelMap())routeModal={kind:'map'};
-      else routeModal={kind:'invalid'};
+    const discovery = await request('/api/tools');
+    if (serial !== routeSerial || hash !== location.hash) return;
+    const result = await call('inspect');
+    if (serial !== routeSerial || hash !== location.hash) return;
+    tools = new Set(discovery.tools.map(t => t.name));
+    state = result.view;
+    version = result.version;
+    read = true;
+    const path = written?.operation === 'request.submit'
+      ? requestPath(state, written.result.hotel_request_id)
+      : hash.slice(1);
+    const route = resolveRoute(path, state, hotelPhotos(), Boolean(hotelMap()));
+    if (location.hash !== '#' + route.path) {
+      history.replaceState(history.state, '', '#' + route.path);
+      lastHistoryHash = location.hash;
+    }
+    status.textContent = written ? receipt(written.operation, written.result) : message;
+    workspace.inert = dialog.inert = false;
+    summary.hidden = false;
+    await applyRoute(route, serial);
+  } catch (error) {
+    if (serial !== routeSerial || location.hash !== lastHistoryHash) return;
+    if (read) {
+      showError(error);
+      return;
+    }
+    // A failed read must not leave a previous page's actions under a new URL.
+    dismissDialog();
+    routeModal = null;
+    banner.hidden = collection.hidden = true;
+    summary.hidden = !state || error.code === 'permission_denied';
+    if (!summary.hidden) summary.querySelector('.summary-title').textContent = 'Your stay summary · last loaded';
+    toolbarTitle.textContent = 'Booking details unavailable';
+    detail.replaceChildren(article(null, 'Booking details unavailable',
+      textBlock('Check your connection and select Refresh to load the latest details.')));
+    const resultMessage = written?.operation === 'request.submit' ? 'Your request was sent to the hotel.' : 'Your change was saved.';
+    showError(written
+      ? {code:'refresh_failed_after_commit', message:resultMessage + ' The latest hotel record could not be loaded. Select Refresh to load it. Do not send the change again.'}
+      : {code:'navigation_read_failed', message:'That page could not be loaded. Select Refresh to try again.'});
+  } finally {
+    if (serial === routeSerial) {
+      workspace.inert = dialog.inert = false;
+      workspace.setAttribute('aria-busy', 'false');
+      refreshButton.disabled = false;
     }
   }
-  else if(parts[0]==='services'){
-    view='needs';selected='overview';
-    if(parts.length>1){
-      const need=state.needs.find(n=>n.is_current&&serviceSlug[n.service]===parts[1]&&(n.service==='late_arrival'||n.person_ids[0]===parts[2]));
-      if(parts.length===2&&parts[1]==='breakfast'){selected='breakfast-overview';}
-      else if(!need){view='missing';}else{
-        selected=need.id;const base=needPath(need),tail=routePath.slice(base.length);modalBase=base;
-        if(tail){const kind=tail.slice(1);routeModal=['edit','remove','review','change','cancel'].includes(kind)?{kind,need}:{kind:'invalid'};}
-      }
-    }
-  }else if(parts[0]==='requests'){
-    view='replies';selected=parts[1]||'requests';
-    if(parts[1]&&!state.requests.some(r=>r.id===parts[1]))view='missing';
-    if(parts.length>2){routeModal=parts.length===3&&parts[2]==='withdraw'?{kind:'withdraw',request:state.requests.find(r=>r.id===parts[1])}:{kind:'invalid'};modalBase='/requests/'+encodeURIComponent(parts[1]);}
-  }else if(parts[0]==='arrangements'){
-    view='replies';selected='arrangements';
-    if(parts.length>1){const predecessor=state.commitments.find(c=>c.id===parts[1]);routeModal=parts.length===3&&parts[2]==='cancel'&&predecessor?{kind:'cancel',need:state.needs.find(n=>n.id===predecessor.need_id),predecessor}:{kind:'invalid'};modalBase='/arrangements';}
-  }else if(routePath==='/activity'){view='replies';selected='history';}
-  else view='missing';
-  if(routeModal?.kind==='invalid')view='missing';
+}
+
+const needPath = need => servicePath(state, need);
+function navigate(next, id) {
+  if (next === 'stay') return go(id === 'policies' ? '/hotel' : '/stay');
+  if (next === 'needs') return go(id ? needPath(state.needs.find(n => n.id === id)) : '/services');
+  if (id === 'history') return go('/activity');
+  if (id === 'arrangements') return go('/arrangements');
+  return go(id ? requestPath(state, id) : '/requests');
+}
+
+// History contains only navigation hints. All business data, including
+// disclosures and the version used to submit a review, comes from MCP.
+function go(path, {replace = false, entry = null} = {}) {
+  if (busy) return;
+  if (location.hash !== '#' + path) {
+    history[replace ? 'replaceState' : 'pushState'](entry, '', '#' + path);
+  }
+  return loadPage();
+}
+
+function openButton(label, path, attrs = {}) {
+  return button(label, () => go(path, {entry:{from:routePath, opener:path, depth:1}}),
+    {...attrs, 'data-opens':path});
+}
+
+async function replaceSurface(path, focus) {
+  await go(path, {replace:true, entry:history.state});
+  if (routePath === path && dialog.open) dialog.querySelector(focus)?.focus();
+}
+
+function switchBreakfastGuest(need) {
+  // Back can revisit a guest choice. Closing exits the whole edit session.
+  const origin = history.state;
+  const path = needPath(need) + '/edit';
+  if (!origin?.opener) return go(path, {replace:true});
+  return go(path, {entry:{...origin, depth:origin.depth + 1}});
+}
+
+function closeSurface() {
+  if (busy || !routeModal) return;
+  const depth = history.state?.depth;
+  if (Number.isInteger(depth) && depth > 0 && depth < history.length) {
+    history.go(-depth);
+  } else {
+    // A direct link has no known parent in this tab.
+    return go(modalBase, {replace:true});
+  }
+}
+
+function restoreFocus(previous) {
+  if (!previous || previous.from !== routePath) return;
+  const opener = [...document.querySelectorAll('[data-opens]')]
+    .find(node => node.dataset.opens === previous.opener);
+  // A hotel reply may have removed the original action, e.g. Withdraw.
+  (opener || toolbarTitle).focus();
+}
+
+async function applyRoute(route, serial) {
+  const previous = routeModal;
+  dismissDialog();
+  routePath = route.path;
+  view = route.view;
+  selected = route.selected;
+  modalBase = route.base;
+  routeModal = route.modal && {
+    ...route.modal,
+    from:history.state?.from || modalBase,
+    opener:history.state?.opener || routePath
+  };
   render();
-  if(!routeModal)scrollTo({top:0,left:0,behavior:'instant'});
-  if(view==='missing'||!routeModal)return;
-  const modal=routeModal;
-  if(modal.kind==='gallery'||modal.kind==='map') {
-    const gallery=modal.kind==='gallery';
-    document.title=(gallery?'Hotel photos':'Hotel location')+' · StayReady';
-    delete dialog.dataset.operation;
-    dialog.replaceChildren(gallery?hotelGallery(modal.photos,modal.index):mapPage());
-    dialog.showModal();
+  const modal = routeModal;
+  if (!modal) {
+    scrollTo({top:0, left:0, behavior:'instant'});
+    restoreFocus(previous);
+    return;
   }
-  else if(modal.kind==='edit')renderEditNeed(modal.need);
-  else if(modal.kind==='remove')removePreference(modal.need);
-  else if(modal.kind==='companion')renderReplacePerson();
-  else if(modal.kind==='withdraw')renderWithdraw(modal.request);
-  else await renderPreview(modal.need,modal.kind==='review'?'arrange':modal.kind,modal.kind==='review'?undefined:modal.predecessor||currentCommitment(modal.need.id),serial);
+  if (modal.kind === 'gallery' || modal.kind === 'map') {
+    const gallery = modal.kind === 'gallery';
+    document.title = (gallery ? 'Hotel photos' : 'Hotel location') + ' · StayReady';
+    dialog.replaceChildren(gallery ? hotelGallery(modal.photos, modal.index) : mapPage());
+    dialog.showModal();
+    return;
+  }
+  const operation = {edit:'need.save', remove:'need.save', companion:'people.replace', withdraw:'request.withdraw'}[modal.kind];
+  if (operation ? !can(operation) : !canRequest()) {
+    showError({code:'permission_denied',message:'You can view this stay, but this action is not available.'});
+    return;
+  }
+  if (modal.kind === 'edit') renderEditNeed(modal.need);
+  else if (modal.kind === 'remove') removePreference(modal.need);
+  else if (modal.kind === 'companion') renderReplacePerson();
+  else if (modal.kind === 'withdraw') renderWithdraw(modal.request);
+  else {
+    const action = modal.kind === 'review' ? 'arrange' : modal.kind;
+    const predecessor = action === 'arrange' ? undefined : modal.predecessor || currentCommitment(modal.need.id);
+    if (action !== 'arrange' && (!predecessor || predecessor.status !== 'active')) {
+      showError({code:'invalid_state', message:'This arrangement has changed. Review the latest hotel arrangements.'});
+      return;
+    }
+    await renderPreview(modal.need, action, predecessor, serial);
+  }
 }
-async function historyRoute() {
-  if(location.hash.slice(1)===routePath||routing||location.hash===lastHistoryHash)return;
-  if(busy){history.replaceState(null,'','#'+routePath);return;}
-  routing=true;lastHistoryHash=location.hash;let succeeded=false;try{await refresh();await applyRoute();succeeded=true;}catch(error){showError(Object.assign(Error('That page could not be loaded. Check your connection and select Refresh to try again.'),{code:'navigation_read_failed'}));}finally{routing=false;if(succeeded&&location.hash.slice(1)!==routePath)historyRoute();}
+
+function historyRoute() {
+  // A single traversal can dispatch both popstate and hashchange.
+  if (location.hash === lastHistoryHash) return;
+  if (busy) {
+    history.replaceState(null, '', '#' + routePath);
+    return;
+  }
+  loadPage();
 }
-addEventListener('popstate',historyRoute);
-addEventListener('hashchange',historyRoute);
-function editNeed(need){return go(needPath(need)+'/edit');}
-function previewRequest(need,action,predecessor){return go(action==='cancel'&&(!need.is_current||view==='replies')?'/arrangements/'+encodeURIComponent(predecessor.id)+'/cancel':needPath(need)+'/'+(action==='arrange'?'review':action));}
-function replacePerson(){return go('/stay/companion');}
-function withdraw(req){return go('/requests/'+encodeURIComponent(req.id)+'/withdraw');}
+addEventListener('popstate', historyRoute);
+addEventListener('hashchange', historyRoute);
+
 function removePreference(need){openForm('Remove this preference',[textBlock('This removes the preference from your plans. Requests already sent and services confirmed by the hotel stay on record. You can withdraw a request or ask the hotel to cancel a confirmed service separately.')],'Remove preference','need.save',()=>({need_id:need.id,conditions:null,source_ids:[]}));}
 function record(id, title, subtitle, label, action) {
   return button('', action, {class:'record','data-record-id':id,'aria-pressed':selected === id}).appendChild(el('span', {}, el('span', {class:'record-title'}, title), el('span', {class:'record-subtitle'}, subtitle), label ? el('span', {class:'row-bottom'}, tag(label)) : null)).parentElement;
 }
 function article(kicker, title, ...children) { return el('article', {}, kicker ? el('span', {class:'kicker'}, kicker) : null, el('h2', {}, title), ...children); }
 function section(title, ...children) { return el('section', {class:'attachments'}, el('h3', {}, title), ...children); }
-const shortMorning = value => new Intl.DateTimeFormat('en-GB',{weekday:'short',day:'numeric',month:'short',timeZone:'UTC'}).format(new Date(value+'T12:00:00Z')).replace(',','');
 const serviceDescription = {late_arrival:'Tell reception if you expect to arrive after 23:00 and request any help you need.',step_free_access:'Arrange a step-free route from the entrance to your room.',breakfast:'Choose breakfast mornings and a meal preference for this guest.'};
 const preferenceLabel = (service,value) => service === 'late_arrival' ? displayTime(value) : service === 'step_free_access' ? 'Step-free access to my room' : String(value);
 const propertyPictures = new Set(['harbor-lantern','birch','rowan','westbridge','moorfield','lantern','cedar','fellgate','southbank']);
@@ -229,7 +356,8 @@ function hotelPhotos() {
 }
 function hotelGallery(photos,index) {
   const photo=photos[index],credit=creditFor(photo.src);
-  const step=delta=>go('/hotel/photos/'+photos[(index+delta+photos.length)%photos.length].id);
+  const step = delta => replaceSurface('/hotel/photos/' + photos[(index + delta + photos.length) % photos.length].id,
+    delta > 0 ? '[aria-label="Next photo"]' : '[aria-label="Previous photo"]');
   const keydown=event=>{
     if(event.target===picker||event.altKey||event.ctrlKey||event.metaKey)return;
     if(event.key==='ArrowLeft'||event.key==='ArrowRight'){
@@ -237,11 +365,11 @@ function hotelGallery(photos,index) {
       step(event.key==='ArrowLeft'?-1:1);
     }
   };
-  const picker=el('select',{'aria-label':'Choose photo',onchange:event=>go('/hotel/photos/'+event.target.value)},
+  const picker=el('select',{'aria-label':'Choose photo',onchange:event=>replaceSurface('/hotel/photos/'+event.target.value, 'select')},
     photos.map(item=>el('option',{value:item.id,selected:item.id===photo.id},item.label)));
   return el('article',{class:'hotel-gallery',onkeydown:keydown},
     el('header',{},el('h2',{id:'operation-title'},'Hotel photos'),el('strong',{},(index+1)+' / '+photos.length),
-      button(icon('close'),()=>go('/hotel'),{'aria-label':'Back to hotel'})),
+      button(icon('close'),closeSurface,{'aria-label':'Back to hotel'})),
     el('figure',{},el('div',{class:'gallery-image'},picture(photo.src,photo.label),
       button(icon('previous'),()=>step(-1),{'aria-label':'Previous photo'}),
       button(icon('next'),()=>step(1),{'aria-label':'Next photo'})),
@@ -262,13 +390,13 @@ function mapFigure(expanded=false) {
   });
   return el('figure',{class:'hotel-map','data-zoomed':String(zoomed)},
     viewport,el('figcaption',{},location.attribution),
-    expanded?button(zoomed?'Zoom out':'Zoom in',()=>go(zoomed?'/hotel/map':'/hotel/map/zoom')):
-      button('View larger map',()=>go('/hotel/map')));
+    expanded?button(zoomed?'Zoom out':'Zoom in',()=>replaceSurface(zoomed?'/hotel/map':'/hotel/map/zoom', '.hotel-map button')):
+      openButton('View larger map','/hotel/map'));
 }
 function mapPage() {
   return el('article',{class:'hotel-map-page'},mapFigure(true),
     el('header',{},el('h2',{id:'operation-title'},'Hotel location'),el('p',{},state.property.name+' · '+state.property.address)),
-    button('Back to hotel',()=>go('/hotel')));
+    button('Back to hotel',closeSurface));
 }
 const facilityIcons=[
   [/wi.?fi/i,'wifi'],[/breakfast/i,'breakfast'],[/parking/i,'parking'],[/restaurant/i,'restaurant'],
@@ -291,14 +419,14 @@ function hotelIntro() {
 function hotelPage(photos) {
   const {address,reception_hours,routes,location}=state.property;
   const photo=id=>photos.find(item=>item.id===id);
-  const photoButton=(item,label)=>button([picture(item.src,item.label),el('span',{},label)],()=>go('/hotel/photos/'+item.id),{class:'photo-link','aria-label':label});
+  const photoButton=(item,label)=>openButton([picture(item.src,item.label),el('span',{},label)],'/hotel/photos/'+item.id,{class:'photo-link','aria-label':label});
   const arrival=state.needs.find(need=>need.service==='late_arrival'&&need.is_current);
   return el('article',{class:'hotel-page'},
     el('div',{class:'property-hero'},hotelIntro(),
       el('div',{class:'property-gallery'},
         photo('exterior')?picture(photo('exterior').src,state.property.name,{class:'property-photo'}):null,
         picture(photo('arrival').src,'Hotel arrival'),picture(photo('breakfast').src,'Breakfast'),
-        button('See all photos',()=>go('/hotel/photos/'+photos[0].id)))),
+        openButton('See all photos','/hotel/photos/'+photos[0].id))),
     section('Location',el('div',{class:'hotel-location'},
       hotelMap()?mapFigure():null,
       el('div',{class:'hotel-logistics'},el('h4',{},address),
@@ -335,12 +463,11 @@ function renderBanner(review=false) {
     return;
   }
   const exterior=hotelPhotos().find(photo=>photo.id==='exterior');
-  const src=booking||!exterior?roomMedia():exterior.src;
-  banner.replaceChildren(picture(src,booking?'Guest room':state.property.name),
-    el('div',{},el('p',{},booking?'Welcome, '+personName(state.owner_person_id):state.stay.room_type),
-      el('strong',{},booking?state.stay.room_type:state.property.name),
-      booking?el('p',{},'Photo · '+roomLocation()):null,
-      el('p',{},state.property.address)));
+  banner.replaceChildren(exterior ? picture(exterior.src, state.property.name) : null,
+    el('div', {}, el('p', {}, booking ? 'Welcome, ' + personName(state.owner_person_id) : state.stay.room_type),
+      el('strong', {}, state.property.name),
+      booking ? el('p', {}, state.stay.room_type) : null,
+      el('p', {}, state.property.address)));
 }
 function renderSummary() {
   const nights=Math.round((Date.parse(hotelDate(state.stay.check_out))-Date.parse(hotelDate(state.stay.check_in)))/86400000);
@@ -352,9 +479,9 @@ function renderSummary() {
     el('h3',{},state.property.name),el('small',{},state.property.address||'Hotel address available from reception'),el('div',{class:'tags'},tag('Room booking '+state.stay.reservation_status)),
     metadata('Booking ref.',state.stay.booking_reference||'See your confirmation'),metadata('Room',state.stay.room_type||'Reserved room'),metadata('Stay',nights+' nights · '+state.stay.guest_person_ids.length+' guests'),
     metadata('Check-in',displayTime(state.stay.check_in)),metadata('Check-out',displayTime(state.stay.check_out)),metadata('Guests',peopleNames(state.stay.guest_person_ids)),
-    el('section',{class:'summary-block'},el('h4',{},'Breakfast preferences'),meals.length ? meals.map(n=>el('p',{class:'summary-meals'},el('strong',{},peopleNames(n.person_ids)),el('small',{},n.conditions.meal_request),el('small',{},n.conditions.morning_dates.map(shortMorning).join(', ')))) : el('p',{class:'summary-meals'},'No breakfast preferences selected.'),
-      confirmedMeals.length ? el('div',{},el('h4',{},'Hotel-confirmed breakfast'),confirmedMeals.map(c=>el('p',{class:'summary-meals'},el('strong',{},peopleNames(c.terms.person_ids)),el('small',{},c.terms.meal_request),el('small',{},c.terms.morning_dates.map(shortMorning).join(', '))))) : el('small',{},'The hotel confirms breakfast separately.')),
-    previousMeals.length?el('section',{class:'summary-block','data-previous-guests':true},el('h4',{},'Earlier guest arrangements'),previousMeals.map(c=>el('p',{class:'summary-meals'},peopleNames(c.terms.person_ids)+' · '+c.terms.morning_dates.map(shortMorning).join(', '))),el('small',{},'Still booked for the earlier guest. You can request cancellation under Hotel arrangements.')):null,
+    el('section',{class:'summary-block'},el('h4',{},'Breakfast preferences'),meals.length ? meals.map(n=>el('p',{class:'summary-meals'},el('strong',{},peopleNames(n.person_ids)),el('small',{},n.conditions.meal_request),el('small',{},morningsText(n.conditions.morning_dates)))) : el('p',{class:'summary-meals'},'No breakfast preferences selected.'),
+      confirmedMeals.length ? el('div',{},el('h4',{},'Hotel-confirmed breakfast'),confirmedMeals.map(c=>el('p',{class:'summary-meals'},el('strong',{},peopleNames(c.terms.person_ids)),el('small',{},c.terms.meal_request),el('small',{},morningsText(c.terms.morning_dates))))) : el('small',{},'The hotel confirms breakfast separately.')),
+    previousMeals.length?el('section',{class:'summary-block','data-previous-guests':true},el('h4',{},'Earlier guest arrangements'),previousMeals.map(c=>el('p',{class:'summary-meals'},peopleNames(c.terms.person_ids)+' · '+morningsText(c.terms.morning_dates))),el('small',{},'Still booked for the earlier guest. You can request cancellation under Hotel arrangements.')):null,
     el('section',{class:'summary-block'},el('h4',{},'Room cancellation policy'),el('p',{class:'body-text'},state.stay.cancellation_policy||state.property.policy_text),el('small',{},'Changing or cancelling a service request does not cancel your room.'))));
 }
 function facts(value) {
@@ -370,18 +497,18 @@ function facts(value) {
   }
   if (value.entrance_id && value.entrance_id!=='reception-contact') rows.push(metadata('Entrance', state.property.entrances.find(e => e.id === value.entrance_id)?.label || value.entrance_id));
   if (value.access_method_id) rows.push(metadata('Arrival method', human(value.access_method_id)));
-  if (value.morning_dates) rows.push(metadata('Mornings', value.morning_dates.map(displayMorning).join(', ')));
+  if (value.morning_dates) rows.push(metadata('Mornings', morningsText(value.morning_dates)));
   if (value.meal_request) rows.push(metadata('Meal request', value.meal_request));
   return el('div', {}, rows);
 }
 function render() {
   nav.replaceChildren(...[['stay','Your stay'],['needs','Customise your stay'],['replies','Requests & replies']].map(([id,label])=>button(label,()=>navigate(id),{'aria-current':view===id?'page':null})));
-  toolbarTitle.textContent = view==='stay'?'Your booking':view==='needs'?'Customise your stay':'Requests & replies';
+  toolbarTitle.textContent = {stay:'Your booking', needs:'Customise your stay', replies:'Requests & replies', missing:'Page not found'}[view];
   renderSummary();renderBanner();
   // Keep the active request ahead of older messages, including in keyboard order.
   const detailFirst=(view==='replies'&&selected!=='history')||(view==='needs'&&selected==='overview');
   workspace.prepend(detailFirst?detail:collection);
-  document.body.dataset.flow=String((view==='needs'&&selected!=='breakfast-overview')||(view==='replies'&&selected!=='history'));
+  document.body.dataset.flow=String((view==='needs'&&!['breakfast-overview','access-overview'].includes(selected))||(view==='replies'&&selected!=='history'));
   document.body.dataset.view=view;document.body.dataset.route=routePath;document.body.dataset.page=selected==='policies'?'hotel':view==='needs'&&selected==='overview'?'services':view;document.title=(view==='stay'?(selected==='policies'?'Hotel information':'Your stay'):view==='needs'?'Customise your stay':view==='replies'?'Requests & replies':'Page not found')+' · StayReady';
   if(view==='missing'){collection.hidden=true;detail.replaceChildren(article('Page not found','This page is unavailable',textBlock('The address may be incomplete, or this guest or request is no longer part of the current stay.'),button('Return to your stay',()=>navigate('stay'))));return;}
   collection.hidden=false;if(view==='stay')renderStay();else if(view==='needs')renderNeeds();else renderReplies();
@@ -396,19 +523,29 @@ function renderStay() {
   }
   detail.replaceChildren(article('Make yourself at home','A few details before your stay',textBlock('Your room is booked. Choose when to have breakfast, let us know if you’ll arrive late or request step-free access.'),
     section('Who is staying?',el('div',{class:'people'},state.stay.guest_person_ids.map(id=>el('div',{class:'person'},avatar(personName(id)),el('div',{},el('strong',{},personName(id)),el('small',{},id===state.owner_person_id?'Lead guest':'Guest')))))),
-    el('div',{class:'reader-footer actions'},button('Choose services',()=>navigate('needs','need-arrival'),{class:'primary'}),can('people.replace')?button('Change companion',replacePerson):null),
+    el('div',{class:'reader-footer actions'},button('Choose services',()=>navigate('needs'),{class:'primary'}),can('people.replace')?openButton('Change companion','/stay/companion'):null),
     section('About changes',textBlock('You can change the companion while keeping two guests in the room. A service already confirmed for the previous guest will remain booked until the hotel confirms a change or cancellation.'),el('small',{},'For room dates, room type or guest-count changes, contact the hotel.'))));
 }
 function renderNeeds() {
   const needs=state.needs.filter(n=>n.is_current);collectionTitle.textContent='Services for your stay';count.textContent=state.stay.guest_person_ids.length+' guests';list.dataset.layout=selected==='overview'?'service-rows':'links';
   const need=needs.find(n=>n.id===selected);
+  if (selected === 'access-overview') {
+    collectionTitle.textContent = 'Step-free access';
+    const access = needs.filter(n => n.service === 'step_free_access');
+    list.replaceChildren(...access.map(n => record(n.id, peopleNames(n.person_ids),
+      n.conditions ? 'View access times and preferences' : 'Choose access times', '', () => navigate('needs', n.id))));
+    detail.replaceChildren(article('Getting to your room', 'Who needs step-free access?',
+      textBlock('Choose a guest to review their access times or ask the hotel for assistance.'),
+      button('All services', () => navigate('needs'))));
+    return;
+  }
   if(selected==='breakfast-overview'){
     collectionTitle.textContent='Breakfast for your stay';count.textContent=state.stay.guest_person_ids.length+' guests · 2 mornings';list.dataset.layout='service-rows';
-    list.replaceChildren(...needs.filter(n=>n.service==='breakfast').map((n,index)=>el('section',{class:'service-row'},picture(index%2?serviceMedia.continental:serviceMedia.breakfast,index%2?'Croissants with orange juice and coffee':'English breakfast with tea'),el('div',{class:'service-row-copy'},el('h3',{},peopleNames(n.person_ids)),el('p',{},n.conditions?.meal_request||'Choose a breakfast preference'),el('small',{},n.conditions?.morning_dates.map(shortMorning).join(' · ')||'Choose one or both mornings'),el('small',{},'The hotel confirms each morning separately.')),el('div',{class:'service-row-actions'},button('Choose breakfast',()=>navigate('needs',n.id),{'data-record-id':n.id})))));
+    list.replaceChildren(...needs.filter(n=>n.service==='breakfast').map((n,index)=>el('section',{class:'service-row'},picture(index%2?serviceMedia.continental:serviceMedia.breakfast,index%2?'Croissants with orange juice and coffee':'English breakfast with tea'),el('div',{class:'service-row-copy'},el('h3',{},peopleNames(n.person_ids)),el('p',{},n.conditions?.meal_request||'Choose a breakfast preference'),el('small',{},n.conditions?morningsText(n.conditions.morning_dates):'Choose one or both mornings'),el('small',{},'The hotel confirms each morning separately.')),el('div',{class:'service-row-actions'},button('Choose breakfast',()=>navigate('needs',n.id),{'data-record-id':n.id})))));
     detail.replaceChildren(article('Your mornings','Breakfast made clear',textBlock('Choose breakfast separately for each guest. Saving your choices does not book breakfast; review and send the request for the hotel to confirm.'),button('All services',()=>navigate('needs'))));return;
   }
   if(!need){
-    list.replaceChildren(...Object.entries(serviceLabels).map(([service,label])=>el('section',{class:'service-row'},picture(serviceMedia[service],service==='breakfast'?'English breakfast with tea':service==='late_arrival'?'A brightly lit hotel entrance at night':'An entrance ramp with handrails'),el('div',{class:'service-row-copy'},el('h3',{},label),el('p',{},serviceDescription[service]),el('small',{},service==='breakfast'?'Choose a guest and one or both mornings.':'The hotel confirms availability after you send a request.')),el('div',{class:'service-row-actions'},service==='breakfast'?button('Breakfast options',()=>go('/services/breakfast')):null,needs.filter(n=>n.service===service).map(n=>button(service==='late_arrival'?'Choose arrival':personName(n.person_ids[0]),()=>navigate('needs',n.id),{'data-record-id':n.id}))))));
+    list.replaceChildren(...Object.entries(serviceLabels).map(([service,label])=>el('section',{class:'service-row'},picture(serviceMedia[service],service==='breakfast'?'English breakfast with tea':service==='late_arrival'?'A brightly lit hotel entrance at night':'An entrance ramp with handrails'),el('div',{class:'service-row-copy'},el('h3',{},label),el('p',{},serviceDescription[service]),el('small',{},service==='breakfast'?'Choose a guest and one or both mornings.':'The hotel confirms availability after you send a request.')),el('div',{class:'service-row-actions'},service==='breakfast'?button('Breakfast options',()=>go('/services/breakfast')):service==='step_free_access'?button('Access options',()=>go('/services/access')):null,needs.filter(n=>n.service===service).map(n=>button(service==='late_arrival'?'Choose arrival':personName(n.person_ids[0]),()=>navigate('needs',n.id),{'data-record-id':n.id}))))));
     list.append(el('section',{class:'service-row'},icon('hotel'),
       el('div',{class:'service-row-copy'},el('h3',{},'Hotel arrangements'),el('p',{},'Check which services the hotel has confirmed for each guest.')),
       el('div',{class:'service-row-actions'},button('See arrangements',()=>go('/arrangements')))));
@@ -420,15 +557,16 @@ function renderNeeds() {
   list.replaceChildren(record('all-services',need.service==='breakfast'?'Breakfast options':'All services','','',()=>need.service==='breakfast'?go('/services/breakfast'):navigate('needs')), ...needs.filter(n=>n.service===need.service).map(n=>record(n.id,n.service==='late_arrival'?'Your arrival':peopleNames(n.person_ids),'','',()=>navigate('needs',n.id))));
   const commitment=currentCommitment(need.id),pending=pendingRequest(need.id),actions=[];
   if(can('need.save')){
-    actions.push(button('Edit preferences',()=>editNeed(need),{class:'primary'}));
-    if(need.conditions)actions.push(button('Remove preference',()=>go(needPath(need)+'/remove')));
+    actions.push(openButton('Edit preferences',needPath(need)+'/edit',{class:'primary'}));
+    if(need.conditions)actions.push(openButton('Remove preference',needPath(need)+'/remove'));
   }
-  if(can('request.preview')&&need.conditions)actions.push(button(commitment?'Review change':'Review request',()=>previewRequest(need,commitment?'change':'arrange',commitment)));
-  if(can('request.preview')&&commitment)actions.push(button('Review cancellation',()=>previewRequest(need,'cancel',commitment)));
-  if(pending&&can('request.withdraw'))actions.push(button('Withdraw request',()=>withdraw(pending)));
+  if(canRequest()&&need.conditions)actions.push(openButton(commitment?'Review change':'Review request',needPath(need)+(commitment?'/change':'/review')));
+  if(canRequest()&&commitment)actions.push(openButton('Review cancellation',needPath(need)+'/cancel'));
+  if(pending&&can('request.withdraw'))actions.push(openButton('Withdraw request',requestPath(state,pending.id)+'/withdraw'));
   detail.replaceChildren(article('Your choices',needTitle(need)+' for '+peopleNames(need.person_ids),el('div',{class:'tags'},need.review_required?tag('Preferences updated · please review'):null),facts(need.conditions),
     el('div',{class:'reader-footer actions'},actions),pending?section('Waiting for the hotel',tag(statusLabels[pending.status]),textBlock('Sending a request does not book this service. The hotel will confirm what it can provide. A new request replaces the one waiting for a reply.')):null,
-    commitment?section('Already confirmed by the hotel',tag(statusLabels[commitment.effective_status||commitment.status]),facts(commitment.terms),textBlock('This arrangement stays booked while you edit your preferences or wait for a reply.')):null,
+    commitment ? section('Hotel arrangement', tag(statusLabels[arrangementStatus(commitment)]), facts(commitment.terms),
+      arrangementNote(commitment) || textBlock('This arrangement stays booked while you edit your preferences or wait for a reply.')) : null,
     section('Preferences available for this guest',(need.source_ids||[]).map(id=>preferenceCard(state.sources.find(s=>s.id===id)||{id,readable:false},need)),el('p',{class:'preference-notice'},'Choose from the preferences saved for this guest. Only the service details you review are shared with the hotel. For a different request, contact the hotel directly.'))));
 }
 function preferenceCard(source,need) {
@@ -491,15 +629,15 @@ function requestThread(request) {
     guidance?el('p',{class:'request-guidance'},guidance):null,
     arrangementNote(resultingTerms(request)),
     partial?el('section',{class:'request-coverage'},
-      metadata('Confirmed',partial.confirmed.map(displayMorning).join(', ')),
-      metadata('Not confirmed',partial.missing.map(displayMorning).join(', '))):null,
+      metadata('Confirmed',morningsText(partial.confirmed)),
+      metadata('Not confirmed',morningsText(partial.missing))):null,
     el('section',{class:'request-summary'},metadata('Sent',displayTime(request.submitted_at)),facts(conditions)),
     arrangementNote(earlierTerms(request),true),
     section('Hotel replies',replies.length?replies.map(reply=>el('section',{class:'query-result hotel-reply','data-outcome':reply.outcome},
       el('header',{},icon('hotel'),el('strong',{},state.property.name),el('time',{datetime:reply.at},displayTime(reply.at))),
       tag(requestLabel(request,reply.outcome)),reply.message?textBlock(reply.message):null,
       reply.terms?facts(reply.terms):null)):textBlock('No hotel reply yet.')),
-    el('div',{class:'reader-footer actions'},pending&&can('request.withdraw')?button('Withdraw request',()=>withdraw(request)):null,button('View arrangements',()=>navigate('replies','arrangements'))));
+    el('div',{class:'reader-footer actions'},pending&&can('request.withdraw')?openButton('Withdraw request',requestPath(state,request.id)+'/withdraw'):null,button('View arrangements',()=>navigate('replies','arrangements'))));
 }
 function renderReplies() {
   collectionTitle.textContent='Your hotel requests';count.textContent=state.requests.length+(state.requests.length===1?' request':' requests');list.dataset.layout='cards';
@@ -533,22 +671,21 @@ function renderReplies() {
   const req=state.requests.find(r=>r.id===selected);
   if(!req){selected='arrangements';detail.replaceChildren(article('Confirmed by the hotel','Your arrangements',textBlock('Check the guest, dates and details for each service. A reply may confirm only part of your request.'),
     ...state.commitments.map(c=>el('section',{class:'query-result','data-commitment-id':c.id},el('h3',{},needTitle(state.needs.find(n=>n.id===c.need_id)||c)),el('div',{class:'tags'},tag(statusLabels[c.effective_status||c.status]||human(c.status))),facts(c.terms),metadata('Confirmed',displayTime(c.confirmed_at)),...(c.unavailability||[]).map(n=>textBlock((n.reason||'Service unavailable')+' · from '+displayTime(n.effective_at))),
-      ['active','unavailable'].includes(c.effective_status||c.status)&&can('request.preview')?el('div',{class:'reader-footer actions'},button('Review cancellation',()=>previewRequest(state.needs.find(n=>n.id===c.need_id),'cancel',c))):null)),
+      ['active','unavailable'].includes(c.effective_status||c.status)&&canRequest()?el('div',{class:'reader-footer actions'},openButton('Review cancellation',cancelPath(state,c.id))):null)),
     state.commitments.length?null:el('p',{class:'empty'},'The hotel has not confirmed any service arrangements yet.')));return;}
   detail.replaceChildren(requestThread(req));
 }
 function field(label, input, hint) { return el('label',{class:'field'},el('span',{},label),input,hint ? el('small',{},hint) : null); }
 function select(options, current) { const input = el('select'); for (const [value,label] of options) input.append(el('option',{value,selected:value===current},label)); return input; }
-function openForm(title, content, label, operation, values, after, formVersion=version) {
+function openForm(title, content, label, operation, values, formVersion=version) {
   const capturedVersion = structuredClone(formVersion); let pending = null;
   const reviewing=operation==='request.submit';
-  const error = el('p',{class:'form-error',role:'alert'}), submit = el('button',{type:'submit',class:'primary'},label);
-  const close = button('Close',()=>go(modalBase));
+  const error = el('p',{class:'form-error',id:'form-error',role:'alert'}), submit = el('button',{type:'submit',class:'primary'},label);
+  const close = button('Close',closeSurface);
   const form = el('form',{'aria-labelledby':'operation-title'},el('h2',{id:'operation-title',tabindex:-1},title),el('div',{class:'fields'},content),error,el('div',{class:'form-actions'},close,submit));
   if(reviewing){
     // This review can contain two sets of terms and a disclosure. Keep all
     // three in the normal page flow alongside the real booking summary.
-    dialog.replaceChildren();
     form.className='request-review';
     form.dataset.operation=operation;
     collection.hidden=true;
@@ -561,31 +698,89 @@ function openForm(title, content, label, operation, values, after, formVersion=v
   }else{
     dialog.dataset.operation = operation; dialog.replaceChildren(form); dialog.showModal();
   }
-  form.addEventListener('submit', async event=>{
-    event.preventDefault(); if(busy)return; busy=true; error.textContent='';
-    let committed=false;
-    const controls=[...form.querySelectorAll('input,select,textarea,button')].map(control=>({control,disabled:control.disabled}));
-    if(reviewing)for(const control of [refreshButton,...nav.querySelectorAll('button')])controls.push({control,disabled:control.disabled});
-    controls.forEach(({control})=>{control.disabled=true;});
+  let conflict = false;
+  form.addEventListener('submit', async event => {
+    event.preventDefault();
+    if (busy || conflict || !form.isConnected || workspace.inert) return;
+    busy = true;
+    error.replaceChildren();
+    delete error.dataset.code;
+    for (const input of form.querySelectorAll('[aria-invalid]')) {
+      input.removeAttribute('aria-invalid');
+      input.removeAttribute('aria-describedby');
+    }
+    let focus;
+    const controls = [...form.querySelectorAll('input,select,textarea,button')];
+    if (reviewing) controls.push(refreshButton, ...nav.querySelectorAll('button'));
+    const enabled = controls.filter(control => !control.disabled);
+    for (const control of enabled) control.disabled = true;
     try {
-      const args={...values(),expected_version:capturedVersion}; const signature=JSON.stringify(args);
-      if(!pending || pending.signature !== signature) pending={signature,id:'stayready-web-'+crypto.randomUUID()};
-      const result=await call(operation,{...args,request_id:pending.id});committed=true;
-      if(reviewing)detail.replaceChildren(article(null,'Request sent',textBlock('Your request has been sent. The hotel will reply separately.')));
+      const args = {...values(), expected_version:capturedVersion};
+      const signature = JSON.stringify(args);
+      // The same form, retried after a lost response, uses the same receipt.
+      if (!pending || pending.signature !== signature) {
+        pending = {signature, id:'stayready-web-' + crypto.randomUUID()};
+      }
+      const result = await call(operation, {...args, request_id:pending.id});
+      if (reviewing) detail.replaceChildren();
       else dialog.close();
-      const destination=(after&&after(result))||modalBase;
-      history.replaceState(null,'','#'+destination);await refresh('Saved. Your booking is up to date.');
-      status.dataset.savedAt=destination;
-      await applyRoute();
-    } catch(e) { if(committed){showError(Object.assign(Error('Your change was saved, but the latest hotel record could not be loaded. Select Refresh to load it; do not send the change again.'),{code:'refresh_failed_after_commit'}));return;} error.textContent=e instanceof TypeError && !e.code ? 'The reply could not be received. Retry this unchanged form to check the same operation without sending it twice.' : e.message; error.dataset.code=e.code || 'request_failed'; }
-    finally {busy=false;controls.forEach(({control,disabled})=>{control.disabled=disabled;});}
+      // Leave the submitted form even if the following read fails. The
+      // specific request URL is resolved from the newly read ledger.
+      history.replaceState(null, '', '#' + (reviewing ? '/requests' : modalBase));
+      await loadPage({written:{operation, result}});
+    } catch (e) {
+      error.textContent = e instanceof TypeError && !e.code
+        ? 'The reply could not be received. Retry this unchanged form to check the same operation without sending it twice.'
+        : e.message;
+      error.dataset.code = e.code || 'request_failed';
+      if (e.field) {
+        focus = e.field;
+        focus.setAttribute('aria-invalid', 'true');
+        focus.setAttribute('aria-describedby', error.id);
+      } else if (['stale_version', 'stale_preview'].includes(e.code)) {
+        conflict = true;
+        focus = button('Review latest details', closeSurface);
+        error.append(' ', focus);
+      }
+    } finally {
+      busy = false;
+      for (const control of enabled) control.disabled = false;
+      if (conflict) submit.disabled = true;
+      focus?.focus();
+    }
   });
 }
+
+function accessWindow(start, end, originalStart, originalEnd) {
+  const invalid = (field, message) => {
+    throw Object.assign(Error(message), {code:'invalid_arguments', field});
+  };
+  function instant(input, label, original) {
+    try { return localToInstant(input.value, original); }
+    catch (error) { invalid(input, label + ' — ' + error.message); }
+  }
+  const from = instant(start, 'Access needed from', originalStart);
+  const until = instant(end, 'Until', originalEnd);
+  const checkIn = Date.parse(state.stay.check_in);
+  const checkOut = Date.parse(state.stay.check_out);
+  if (Date.parse(from) < checkIn || Date.parse(from) >= checkOut) {
+    invalid(start, '“Access needed from” must be at or after check-in (' + displayTime(state.stay.check_in)
+      + ') and before check-out (' + displayTime(state.stay.check_out) + ').');
+  }
+  if (Date.parse(until) <= Date.parse(from)) {
+    invalid(end, '“Until” must be after “Access needed from”. Choose a later end time within your stay.');
+  }
+  if (Date.parse(until) > checkOut) {
+    invalid(end, '“Until” must be no later than check-out (' + displayTime(state.stay.check_out) + ').');
+  }
+  return {start:from, end:until};
+}
+
 function renderReplacePerson() {
   const old = state.stay.guest_person_ids.find(id=>id !== state.owner_person_id);
   const options = state.people.filter(p=>!state.stay.guest_person_ids.includes(p.id)).map(p=>[p.id,p.name]);
   const choice = select(options,options[0]?.[0]); choice.setAttribute('name','new_person_id');
-  openForm('Change companion',[textBlock('Change the companion from '+personName(old)+' while keeping two guests in your room. Services confirmed for the previous guest remain booked until the hotel confirms a change or cancellation.'),field('New companion',choice)],'Change companion','people.replace',()=>({old_person_id:old,new_person_id:choice.value}),()=>'/stay');
+  openForm('Change companion',[textBlock('Change the companion from '+personName(old)+' while keeping two guests in your room. Services confirmed for the previous guest remain booked until the hotel confirms a change or cancellation.'),field('New companion',choice)],'Change companion','people.replace',()=>({old_person_id:old,new_person_id:choice.value}));
 }
 function renderEditNeed(need) {
   const factKey={late_arrival:'arrival_at',step_free_access:'functional_need',breakfast:'meal_request'}[need.service];
@@ -600,7 +795,7 @@ function renderEditNeed(need) {
   if(need.service==='breakfast'){
     const guests=state.needs.filter(n=>n.service==='breakfast'&&n.is_current);
     inputs.push(el('fieldset',{},el('legend',{class:'choice-legend'},'Breakfast for'),el('div',{class:'morning-choices'},guests.map(n=>{
-      const input=el('input',{type:'radio',name:'breakfast_guest',value:n.person_ids[0],checked:n.id===need.id,onchange:()=>{if(!busy&&input.checked&&n.id!==need.id)editNeed(n);}});
+      const input=el('input',{type:'radio',name:'breakfast_guest',value:n.person_ids[0],checked:n.id===need.id,onchange:()=>{if(!busy&&input.checked&&n.id!==need.id)switchBreakfastGuest(n);}});
       return el('label',{class:'choice-card'},input,el('span',{},peopleNames(n.person_ids)));
     }))));
   }else inputs.push(el('p',{class:'preference-notice'},peopleNames(need.person_ids)));
@@ -612,8 +807,8 @@ function renderEditNeed(need) {
   else if(need.service==='step_free_access'){
     const originalStart=need.conditions?.window.start||state.stay.check_in,originalEnd=need.conditions?.window.end||state.stay.check_out;
     const start=el('input',{name:'window_start',type:'datetime-local',required:true,value:localInput(originalStart)}),end=el('input',{name:'window_end',type:'datetime-local',required:true,value:localInput(originalEnd)});
-    inputs.push(field('Access needed from (London time)',start),field('Until (London time)',end,'Hotel local time; daylight-saving offsets are applied automatically.'));
-    readConditions=()=>({...base,functional_need:selectedPreference().fields.functional_need,window:{start:localToInstant(start.value,originalStart),end:localToInstant(end.value,originalEnd)}});
+    inputs.push(field('Access needed from (London time)',start),field('Until (London time)',end,'Choose a time after the start and no later than check-out (' + displayTime(state.stay.check_out) + ').'));
+    readConditions=()=>({...base,functional_need:selectedPreference().fields.functional_need,window:accessWindow(start, end, originalStart, originalEnd)});
   }else{
     const mornings=[];for(let at=Date.parse(hotelDate(state.stay.check_in)+'T12:00:00Z')+86400000;at<=Date.parse(hotelDate(state.stay.check_out)+'T12:00:00Z');at+=86400000)mornings.push(new Date(at).toISOString().slice(0,10));
     const dates=mornings.map(day=>el('input',{type:'checkbox',name:'morning_dates',value:day,checked:need.conditions?.morning_dates.includes(day)}));
@@ -624,7 +819,13 @@ function renderEditNeed(need) {
 }
 async function renderPreview(need, action, predecessor, serial) {
   const args={need_id:need.id,action,...(predecessor ? {predecessor_id:predecessor.id} : {})};
-  const result=await call('request.preview',args); if(serial!==routeSerial||location.hash.slice(1)!==routePath)return; const preview=result.preview;
+  const result = await call('request.preview', args);
+  if (serial !== routeSerial || location.hash.slice(1) !== routePath) return;
+  if (result.version.epoch !== version.epoch || result.version.revision !== version.revision) {
+    showError({code:'stale_preview', message:'The booking changed during review. Select Refresh for the latest details.'});
+    return;
+  }
+  const preview=result.preview;
   // Bind this form to the version returned with this precise preview.
   const descriptions={
     arrange:'Check your details before you send. The hotel will let you know whether it can provide this service.',
@@ -644,7 +845,7 @@ async function renderPreview(need, action, predecessor, serial) {
     predecessor?arrangementNote(predecessor,true):null,
     section('Details shared with the hotel',shared.length?shared:textBlock('Only the service details shown above.')),
     pendingRequest(need.id) ? textBlock('This will replace your pending request for this service. You can still see earlier requests and replies in Activity.') : null
-  ],action === 'cancel' ? 'Send cancellation request' : 'Send to hotel','request.submit',()=>({...args,preview_token:preview.preview_token}),r=>'/requests/'+encodeURIComponent(r.hotel_request_id),result.version);
+  ],action === 'cancel' ? 'Send cancellation request' : 'Send to hotel','request.submit',()=>({...args,preview_token:preview.preview_token}),result.version);
 }
 function renderWithdraw(req) {
   if(!pendingStatuses.has(req.status)){showError(Error('This request is no longer awaiting a hotel reply and cannot be withdrawn.'));return;}
@@ -659,5 +860,5 @@ try {
   if(token) {history.replaceState(null,'',location.pathname);({csrf}=await request('/session','POST',{token}));}
   else ({csrf}=await request('/session'));
   photoCredits=await request('/media/provenance.json');
-  await refresh();await applyRoute();
+  await loadPage();
 } catch(error) {showError(error);workspace.setAttribute('aria-busy','false');}

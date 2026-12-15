@@ -105,7 +105,7 @@ async def measure(browser, out, host, urls, facts):
     await dialog.wait_for(state="hidden")
     await page.locator(".request-status[data-status=withdrawn]").wait_for()
 
-    await page.goto(urls["url"] + "/#/services/access/person-1/cancel")
+    await page.goto(urls["url"] + "/#/services/access/1/cancel")
     await button("Send cancellation request").wait_for()
     await manual("cancel-table-draft")
     await button("Send cancellation request").click()

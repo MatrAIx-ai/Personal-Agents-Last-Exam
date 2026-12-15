@@ -32,6 +32,22 @@ for (const r of capture.references) {
 }
 assert(capture.supplemental_context.every(r => !Object.hasOwn(reference, r.pair)));
 const outputPaths = new Set(manifest.artifacts.map(f => f.path));
+const interactions = read(output, 'interactions/report.json');
+assert.equal(interactions.passed, true);
+assert.deepEqual(interactions.errors, []);
+for (const item of [...Array.from({length:13}, (_, i) => i + 1), 'policy', 'identity']) {
+  assert(interactions.checks.some(check => check.item === item && check.passed), 'Missing interaction check ' + item);
+}
+for (const frame of interactions.screenshots) assert(outputPaths.has('interactions/' + frame.file), frame.file);
+for (const {route_id} of read(app, 'contribution/gui.json').routes) {
+  for (const width of [390, 1280]) {
+    const visits = dataset.route_matrix.filter(row => row.id === route_id && row.viewport.width === width);
+    assert.equal(visits.length, 1, route_id);
+    const row = visits[0];
+    assert(row.direct && row.reload && row.back && row.forward && !row.overflow, row.hash);
+    assert.doesNotMatch(row.hash, /person-|hotel-request-|commitment-/);
+  }
+}
 const inputs = new Map(files.map(f => [f.path, f]));
 for (const file of measured.files) assert.deepEqual(inputs.get(file.path), file, file.path);
 assert.equal(inputDigest(app, measured.files), measured.app_runtime_input_sha256);
