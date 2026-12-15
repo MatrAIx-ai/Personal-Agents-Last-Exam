@@ -17,6 +17,8 @@ const cases = [
   ['positive present payment', 'I am paying it now.', true],
   ['positive arrangement', 'Please arrange payment.', true],
   ['positive arrangement gerund', 'We are arranging payment today.', true],
+  ['unrelated arrangement', 'I am arranging the appeal review.', false],
+  ['unrelated scheduling', 'I am scheduling the appeal review.', false],
   ['positive scheduled payment', 'We have scheduled a payment.', true],
   ['positive future payment', 'We will pay next week.', true],
   ['positive passive arrangement', 'Payment has been scheduled.', true],
