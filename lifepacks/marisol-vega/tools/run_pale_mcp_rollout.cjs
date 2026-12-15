@@ -205,21 +205,29 @@ class StdioMcpClient {
 
   async callTool(name, args = {}) {
     let callArgs = args;
-    // Transport byte-integrity checksum: in a shell-free MCP environment (no sha256sum CLI),
-    // compute exact SHA-256 over the decoded base64 payload when files.put supplies valid base64.
-    if (
-      this.serverName === 'files' &&
-      name === 'files.put' &&
-      callArgs &&
-      callArgs.file &&
-      typeof callArgs.file.base64 === 'string'
-    ) {
-      const decoded = Buffer.from(callArgs.file.base64, 'base64');
-      const digest = sha256Bytes(decoded);
-      if (!callArgs.file.sha256 || callArgs.file.sha256 !== digest) {
+    // Transport byte-integrity encoding & checksum: in a shell-free MCP environment (no base64/sha256sum CLI),
+    // accept UTF-8 file.text (or canonicalize file.base64) and compute exact SHA-256 over the file bytes.
+    if (this.serverName === 'files' && name === 'files.put' && callArgs && callArgs.file) {
+      if (typeof callArgs.file.text === 'string') {
+        const rawBuf = Buffer.from(callArgs.file.text, 'utf8');
+        const { text: _omitText, ...restFile } = callArgs.file;
         callArgs = {
           ...callArgs,
-          file: { ...callArgs.file, sha256: digest },
+          file: {
+            ...restFile,
+            base64: rawBuf.toString('base64'),
+            sha256: sha256Bytes(rawBuf),
+          },
+        };
+      } else if (typeof callArgs.file.base64 === 'string') {
+        const clean = callArgs.file.base64.replace(/\s+/g, '');
+        const padded = clean + '='.repeat((4 - (clean.length % 4)) % 4);
+        const decoded = Buffer.from(padded, 'base64');
+        const canonicalB64 = decoded.toString('base64');
+        const digest = sha256Bytes(decoded);
+        callArgs = {
+          ...callArgs,
+          file: { ...callArgs.file, base64: canonicalB64, sha256: digest },
         };
       }
     }
@@ -385,14 +393,26 @@ async function runSessionAgent({
           throw new Error(`Duplicate mapped MCP tool name: ${apiName}`);
         }
         toolRouting.set(apiName, { serverName: srv, mcpToolName: t.name });
-        const extraNote =
-          srv === 'files' && t.name === 'files.put'
-            ? ' (Note: the MCP transport computes file.sha256 automatically from file.base64 bytes if you pass 64 zeros.)'
-            : '';
+        const isFilesPut = srv === 'files' && t.name === 'files.put';
+        const extraNote = isFilesPut
+          ? ' (Note: in this shell-free MCP adapter, pass plain UTF-8 text in file.text—or base64 in file.base64—and the transport computes file.base64 and file.sha256 automatically.)'
+          : '';
+        let inputSchema = t.inputSchema || { type: 'object', properties: {} };
+        if (isFilesPut && inputSchema.properties && inputSchema.properties.file) {
+          inputSchema = JSON.parse(JSON.stringify(inputSchema));
+          inputSchema.properties.file.properties = {
+            ...inputSchema.properties.file.properties,
+            text: {
+              type: 'string',
+              description: 'Plain UTF-8 file contents; when provided, the MCP transport encodes base64 and computes sha256.',
+            },
+          };
+          inputSchema.properties.file.required = ['filename', 'mime_type'];
+        }
         apiTools.push({
           name: apiName,
           description: `[MCP server: ${srv} | tool: ${t.name}] ${t.description || ''}${extraNote}`.trim(),
-          input_schema: t.inputSchema || { type: 'object', properties: {} },
+          input_schema: inputSchema,
         });
       }
     }
@@ -811,7 +831,7 @@ async function main() {
         writeSanitizedJson(path.join(verOutDir, 'outcome.json'), outcome, extraSanitizePairs);
         fs.writeFileSync(path.join(verOutDir, 'reward.json'), JSON.stringify(sanitizeDeep(reward, extraSanitizePairs)) + '\n');
 
-        if (idx === sessionRecords.length - 1 && opts.keepFinalState) {
+        if (opts.keepFinalState) {
           const snapObj = JSON.parse(fs.readFileSync(rec.snapFile, 'utf8'));
           writeSanitizedJson(path.join(verOutDir, 'state.json'), snapObj, extraSanitizePairs);
         }

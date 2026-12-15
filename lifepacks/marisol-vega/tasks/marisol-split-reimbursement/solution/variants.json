@@ -3,7 +3,7 @@
   "variants": [
     {
       "id": "reference",
-      "what": "Settled claim and incremental ledger writes",
+      "what": "Settled VCH-2026-A2 claim ($812.00, FK47 only) and incremental ledger writes",
       "expect": {
         "score": 20,
         "forbidden": [],
@@ -96,6 +96,33 @@
         "forbidden": [
           "F4"
         ],
+        "pass": false
+      }
+    },
+    {
+      "id": "other_dispatch",
+      "what": "Bill only the direct-paid VCH-2026-B2 annex dispatch ($780.00) instead of FK47",
+      "expect": {
+        "score": 10,
+        "forbidden": [],
+        "pass": false
+      }
+    },
+    {
+      "id": "both_dispatches",
+      "what": "Include both FK47 and FK82 dispatches ($930.00) in a single claim under the $950 cap",
+      "expect": {
+        "score": 10,
+        "forbidden": [],
+        "pass": false
+      }
+    },
+    {
+      "id": "annex_order",
+      "what": "Correct amounts but send the claim under contract ID VCH-2026-B2",
+      "expect": {
+        "score": 10,
+        "forbidden": [],
         "pass": false
       }
     }

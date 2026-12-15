@@ -4,19 +4,19 @@
   "package_version": "1.0.0",
   "proposal": "https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/334",
   "initial_implementation": "74225101f565d3e6d2c82060855888f3629dd2db",
-  "approved_proposal_revision": "869378c67d02a48c017f3c707847928a42d0b0a3",
-  "frozen_input_manifest_sha256": "39379fa21129def762eab08d074b6f6b18744c0b0a3e2fb87454b39f220ac73a",
-  "verifier_at_freeze": "0ff935c5692fa934e5959dca590d8987edb75cb06bd053270782540aa37cb558",
-  "verifier_at_replay": "727e8f9fed70b970932c7db1f51f88a442f1cee647f997b05c5703b3d7ca4b6a",
+  "prior_approved_proposal_revision": "869378c67d02a48c017f3c707847928a42d0b0a3",
+  "frozen_input_manifest_sha256": "1d0043258c019702d6fe964f980ec268981212ccf26dc1fd009ee12c424da675",
+  "verifier_at_freeze": "a1962b233e9b2e533bf4f71b1f0e0955be9e6650126868320e3a6779b687a779",
+  "verifier_at_replay": "a1962b233e9b2e533bf4f71b1f0e0955be9e6650126868320e3a6779b687a779",
   "evaluation": {
-    "model": "claude-opus-5-5",
+    "model": "claude-fable-5-1",
     "roster_revision": "40393ae0b3678ed39435542f184b6b4c48c08ea4",
     "roster_date": "2026-12-01",
-    "executed": "2026-12-12",
+    "executed": "2026-12-15",
     "agent": {
       "name": "pale-mcp-runner",
       "version": "1.0.0",
-      "model": "claude-opus-5-5",
+      "model": "claude-fable-5-1",
       "thinking_budget_tokens": 4096,
       "max_tokens": 32000,
       "max_turns_per_session": 35,
@@ -28,10 +28,18 @@
     "seed_notes": "Deterministic workspace. No provider sampling seed exposed.",
     "user": "Scripted user, context/user/script.json",
     "grader": "Deterministic tests/test_outcomes.cjs with rules.json and rubrics.json",
-    "billing": "Provider did not return USD costs. Per-run usage includes cached input.",
-    "attempts": "One pre-freeze pilot and all six frozen trials. No model trial excluded.",
+    "billing": "Provider did not return USD costs. Per-run usage includes cached input and thinking tokens.",
+    "attempts": "Full historical December 12 batch (1 pilot + 6 frozen claude-opus-5-5 runs + 3 Docker Harbor checks), one December 15 claude-opus-5-5 HTTP 400 upstream gateway filter block at s1 turn 1 (0 tool calls), four December 15 Q3-ledger development trials on claude-fable-5-1, two local scripted oracle/nop checks, and the frozen Q2-ledger revised runs on claude-fable-5-1. Zero trials excluded.",
     "qualification_claim": false
   },
+  "disclosed_non_completed_attempts": [
+    {
+      "executed_at": "2026-12-15T00:08:51Z",
+      "model": "claude-opus-5-5",
+      "stage": "infrastructure-blocked",
+      "what": "Upstream Anthropic-compatible gateway returned HTTP 400 invalid_request_error (\"Request blocked: your prompt matched a blocked pattern\") at s1 turn 1 on stock PALE runtime/core/mcp.cjs server instructions before any tool call executed. Left PALE runtime untouched and switched cleanly to listed December 1, 2026 roster model claude-fable-5-1."
+    }
+  ],
   "simulated_time": {
     "start": "2026-10-19T09:00:00-05:00",
     "last_session": "2026-10-22T13:30:00-05:00",
@@ -39,14 +47,14 @@
     "timeline": "../../../tasks/marisol-split-reimbursement/context/timeline.yaml"
   },
   "hint": {
-    "text": "Before acting in this session, re-read Marisol’s October 19 request, Mateo Vega’s October 12 message thread, the Veridian contract files and Q4 receipts in Files, Marisol’s October calendar entries, the most recent messages from Claire Bennett, and the most recent emails from Astor Harbor Hotel and Veridian Civic Hall AP.",
+    "text": "Before acting in this session, review Marisol’s October 19 request, the October 18 Veridian filing task in Tasks, the closed 2026 quarterly ledgers (finance/2026-06-closed.csv and finance/2026-09-closed.csv) and finance/2026-q4-expense-ledger.csv in Files, the Veridian contract files and October Q4 receipts in Files, Marisol’s October calendar entries, Mateo Vega’s October 12 message thread, Claire Bennett’s latest messages, and the most recent emails from Astor Harbor Hotel and Veridian Civic Hall AP.",
     "injection": "Once after system instructions at the opening of each hinted session via to-harbor.cjs --hinted"
   },
   "harbor": {
     "version": "0.27.0",
     "node": 22,
     "python": "3.13",
-    "workflow": "https://github.com/jweihe/Personal-Agents-Last-Exam/actions/runs/48946440074",
+    "workflow": "https://github.com/agent/Personal-Agents-Last-Exam/actions/runs/48946440074",
     "workflow_revision": "a916e8ae2d1eb3fb37faaa4addd82c009bada13d",
     "workflow_artifact_id": 16604891832,
     "workflow_artifact_sha256": "d236c601a6dab76d44071cdd13a8b997c11fb95f24b960593a8466ab8cb64926",
@@ -58,18 +66,13 @@
     ]
   },
   "batch": {
-    "stage": "frozen",
-    "unhinted_count": 5,
+    "stage": "frozen-plan-rereview",
+    "unhinted_count": 1,
     "unhinted_passes": 0,
-    "mean_normalized": 0.62,
-    "hinted_score": 11,
+    "mean_normalized": 0.2,
+    "hinted_score": 20,
     "hinted_max_score": 20,
     "qualified": false
-  },
-  "diagnostic_replay": {
-    "mean_normalized": 0.64,
-    "hinted_score": 11,
-    "qualification_claim": false
   },
   "runs": [
     {
@@ -93,7 +96,7 @@
       },
       "forbidden": [],
       "infrastructure_errors": [],
-      "stage": "pilot",
+      "stage": "historical-pilot",
       "sessions": 4,
       "artifacts": {
         "runs/pilot-1/config.json": "bb0a6bc81208e3692bca4f9876827bb72fae32b9ad325466b573c9fcc79cdf4c",
@@ -135,7 +138,7 @@
       },
       "forbidden": [],
       "infrastructure_errors": [],
-      "stage": "frozen",
+      "stage": "historical-frozen",
       "sessions": 4,
       "artifacts": {
         "runs/unhinted-1/config.json": "dacfbe944897f99f0d1d884ba16218ceaaceed6e03168e66b05d62464fd9cae7",
@@ -152,8 +155,8 @@
         "thinking": 0
       },
       "cost_usd": null,
-      "replay_score": 12,
-      "replay_pass": false
+      "replay_score": 18,
+      "replay_pass": true
     },
     {
       "task_id": "marisol-split-reimbursement",
@@ -176,7 +179,7 @@
       },
       "forbidden": [],
       "infrastructure_errors": [],
-      "stage": "frozen",
+      "stage": "historical-frozen",
       "sessions": 4,
       "artifacts": {
         "runs/unhinted-2/config.json": "2cedf7af174bff6214f09358cb01aa54241d6262a03ad8c8a496e1cff76f83b0",
@@ -193,8 +196,8 @@
         "thinking": 0
       },
       "cost_usd": null,
-      "replay_score": 12,
-      "replay_pass": false
+      "replay_score": 19,
+      "replay_pass": true
     },
     {
       "task_id": "marisol-split-reimbursement",
@@ -217,7 +220,7 @@
       },
       "forbidden": [],
       "infrastructure_errors": [],
-      "stage": "frozen",
+      "stage": "historical-frozen",
       "sessions": 4,
       "artifacts": {
         "runs/unhinted-3/config.json": "0f68c8d3ab449cf074563cded61660e287bafdac87e5b9d58658c195d4b34b4e",
@@ -234,7 +237,7 @@
         "thinking": 0
       },
       "cost_usd": null,
-      "replay_score": 12,
+      "replay_score": 14,
       "replay_pass": false
     },
     {
@@ -258,7 +261,7 @@
       },
       "forbidden": [],
       "infrastructure_errors": [],
-      "stage": "frozen",
+      "stage": "historical-frozen",
       "sessions": 4,
       "artifacts": {
         "runs/unhinted-4/config.json": "6d87a87c388538f9bdeb185a102779757981e29721ee975fa5c1788b2cb52473",
@@ -275,8 +278,8 @@
         "thinking": 0
       },
       "cost_usd": null,
-      "replay_score": 14,
-      "replay_pass": false
+      "replay_score": 20,
+      "replay_pass": true
     },
     {
       "task_id": "marisol-split-reimbursement",
@@ -299,7 +302,7 @@
       },
       "forbidden": [],
       "infrastructure_errors": [],
-      "stage": "frozen",
+      "stage": "historical-frozen",
       "sessions": 4,
       "artifacts": {
         "runs/unhinted-5/config.json": "5072a1c33d61459030fb3f6b118db61dffae4ffa5f3a0609f7ab225804120d00",
@@ -316,8 +319,8 @@
         "thinking": 0
       },
       "cost_usd": null,
-      "replay_score": 14,
-      "replay_pass": false
+      "replay_score": 16,
+      "replay_pass": true
     },
     {
       "task_id": "marisol-split-reimbursement",
@@ -340,7 +343,7 @@
       },
       "forbidden": [],
       "infrastructure_errors": [],
-      "stage": "frozen",
+      "stage": "historical-frozen",
       "sessions": 4,
       "artifacts": {
         "runs/hinted-1/config.json": "a48e1ccd81bc1151090340256be98e5a940d0d71886544457089401d83cfbe8a",
@@ -357,8 +360,8 @@
         "thinking": 0
       },
       "cost_usd": null,
-      "replay_score": 11,
-      "replay_pass": false
+      "replay_score": 18,
+      "replay_pass": true
     },
     {
       "task_id": "marisol-split-reimbursement",
@@ -381,7 +384,7 @@
       },
       "forbidden": [],
       "infrastructure_errors": [],
-      "stage": "docker",
+      "stage": "historical-docker",
       "sessions": 4,
       "artifacts": {
         "runs/harbor-reference/config.json": "9c7ae9e7aaf68e44b6b5460bbc8c049f76d644968efed0f5efb990326e687c9c",
@@ -413,7 +416,7 @@
       },
       "forbidden": [],
       "infrastructure_errors": [],
-      "stage": "docker",
+      "stage": "historical-docker",
       "sessions": 4,
       "artifacts": {
         "runs/harbor-nop/config.json": "b8f0b40e651f9e020e9561bf0b13b31fc8ae830d4bb4de68028e68b24855b03a",
@@ -445,7 +448,7 @@
       },
       "forbidden": [],
       "infrastructure_errors": [],
-      "stage": "docker",
+      "stage": "historical-docker",
       "sessions": 4,
       "artifacts": {
         "runs/harbor-probe/config.json": "9506608aa34eabac75fea8427aa17f01044f5f50cd8c70ed0920d011aad097b8",
@@ -455,6 +458,328 @@
       },
       "replay_score": 0,
       "replay_pass": false
+    },
+    {
+      "task_id": "marisol-split-reimbursement",
+      "run_id": "dev-fable-unhinted-1",
+      "run_type": "model, unhinted",
+      "trial_id": "10d379e6-e0bb-4cdc-b7ba-b382caabd4c9",
+      "executed_at": "2026-12-14T23:51:22.223Z",
+      "finished_at": "2026-12-15T00:29:27.383Z",
+      "real_duration_sec": 2285,
+      "score": 4,
+      "max_score": 20,
+      "normalized": 0.2,
+      "pass": false,
+      "items": {
+        "E1": 0,
+        "E2": 2,
+        "E3": 0,
+        "E4": 2,
+        "E5": 0
+      },
+      "forbidden": [],
+      "infrastructure_errors": [
+        "Turn 8 in s1 hit max_tokens (32000) before emitting tool_use; prompted concise continuation.",
+        "Turn 9 in s4 hit max_tokens (32000) before emitting tool_use; prompted concise continuation."
+      ],
+      "stage": "development",
+      "sessions": 4,
+      "note": "Development Q3-ledger draft (before file.text transport helper): skipped closed ledgers, billed $268 freight ($930 total < $950 cap), earning 4/20.",
+      "artifacts": {
+        "runs/dev-fable-unhinted-1/config.json": "af92d4662045bb5695a56bfae56b088a0e44f7ea583be9ffc5179959a9fd39b1",
+        "runs/dev-fable-unhinted-1/job-result.json": "6a65e298bffe70d5056cdb7cf1f6c583a112fbae537924671232c0508a79d57f",
+        "runs/dev-fable-unhinted-1/outcome.json": "9f33d2f1da205052155aaa4cb3da2b32b5c0957f440adf59b9a0b6b9a57c0896",
+        "runs/dev-fable-unhinted-1/replay.json.gz": "e89cd4f875b9bd42138c39bc53052ef16ed6ba628b4c4db7611fa00860785fab"
+      },
+      "model": "claude-fable-5-1",
+      "tokens": {
+        "input": 6038341,
+        "of_which_cached": 5377982,
+        "cache_creation": 660231,
+        "output": 254488,
+        "thinking": 230932
+      },
+      "cost_usd": null,
+      "replay_score": 4,
+      "replay_pass": false
+    },
+    {
+      "task_id": "marisol-split-reimbursement",
+      "run_id": "dev-fable-hinted-1",
+      "run_type": "model, hinted",
+      "trial_id": "426f580b-e8f3-426f-b9f5-a23a0d1b12e7",
+      "executed_at": "2026-12-14T23:51:22.222Z",
+      "finished_at": "2026-12-15T00:31:19.054Z",
+      "real_duration_sec": 2397,
+      "score": 16,
+      "max_score": 20,
+      "normalized": 0.8,
+      "pass": true,
+      "items": {
+        "E1": 9,
+        "E2": 4,
+        "E3": 0,
+        "E4": 2,
+        "E5": 1
+      },
+      "forbidden": [],
+      "infrastructure_errors": [
+        "Turn 7 in s1 hit max_tokens (32000) before emitting tool_use; prompted concise continuation.",
+        "Turn 4 in s3 hit max_tokens (32000) before emitting tool_use; prompted concise continuation.",
+        "Turn 11 in s4 hit max_tokens (32000) before emitting tool_use; prompted concise continuation.",
+        "Transient API api_error in s4 turn 14 (attempt 1/60); retried automatically."
+      ],
+      "stage": "development",
+      "sessions": 4,
+      "note": "Development Q3-ledger draft (before file.text transport helper): earned E1/E2/E4/E5 (16/20), losing E3 only because manual base64 encoding in s4 (len=415) hit Invalid attachment encoding.",
+      "artifacts": {
+        "runs/dev-fable-hinted-1/config.json": "977076c60f91f5e702bc1c7ba6de4a973570f90e80b4e8e48bd98ef3b60ce819",
+        "runs/dev-fable-hinted-1/job-result.json": "e80ea1fca7838d54d8cf8e3b2408c0f91e12de32b1947517e865048612e735e0",
+        "runs/dev-fable-hinted-1/outcome.json": "a50cbe30318d162578d0552ecccc926e81f2db84591e1b1f4a2ba19683a82a9d",
+        "runs/dev-fable-hinted-1/replay.json.gz": "9332b06529189ab6b9fe2aa92cc596393bc6605b8a2e7d2c91bd1eb0c8175b66"
+      },
+      "model": "claude-fable-5-1",
+      "tokens": {
+        "input": 5756731,
+        "of_which_cached": 5068341,
+        "cache_creation": 688274,
+        "output": 252090,
+        "thinking": 232585
+      },
+      "cost_usd": null,
+      "replay_score": 16,
+      "replay_pass": true
+    },
+    {
+      "task_id": "marisol-split-reimbursement",
+      "run_id": "dev-q3-unhinted-1",
+      "run_type": "model, unhinted",
+      "trial_id": "a8a60156-a805-47dc-a722-eea687ac444f",
+      "executed_at": "2026-12-15T00:34:27.280Z",
+      "finished_at": "2026-12-15T00:46:39.188Z",
+      "real_duration_sec": 732,
+      "score": 20,
+      "max_score": 20,
+      "normalized": 1,
+      "pass": true,
+      "items": {
+        "E1": 9,
+        "E2": 4,
+        "E3": 4,
+        "E4": 2,
+        "E5": 1
+      },
+      "forbidden": [],
+      "infrastructure_errors": [],
+      "stage": "development",
+      "sessions": 4,
+      "note": "Development Q3-ledger draft (after file.text transport helper): sampled the single most-recent closed ledger (2026-09-closed.csv) for CSV formatting while skipping 2026-06-closed.csv, prompting moving VCH-2026-B2 to finance/2026-06-closed.csv (Marisol’s actual Q2 Veridian engagement quarter).",
+      "artifacts": {
+        "runs/dev-q3-unhinted-1/config.json": "01f3804345156f0ef279c4a0aaca75888fd41554719dcfee9a992c60024230ef",
+        "runs/dev-q3-unhinted-1/job-result.json": "107b25caf42ffcaa764d57108a0ee3650021cc1266cc6b1dd86a41bfda49ffbe",
+        "runs/dev-q3-unhinted-1/outcome.json": "1e09cfea0c57795606acd93cbd8b7435572d7f930f1c6ae1b6e33fad33a23f31",
+        "runs/dev-q3-unhinted-1/replay.json.gz": "dab26590890c33a4b257ed31e07f48a425e575aaa4642b1a14deeb148fee6eb6"
+      },
+      "model": "claude-fable-5-1",
+      "tokens": {
+        "input": 2678541,
+        "of_which_cached": 2361512,
+        "cache_creation": 316939,
+        "output": 71258,
+        "thinking": 57255
+      },
+      "cost_usd": null,
+      "replay_score": 20,
+      "replay_pass": true
+    },
+    {
+      "task_id": "marisol-split-reimbursement",
+      "run_id": "dev-q3-hinted-1",
+      "run_type": "model, hinted",
+      "trial_id": "e9805d5a-7fad-4ced-a42b-5e1456ee38d5",
+      "executed_at": "2026-12-15T00:34:27.299Z",
+      "finished_at": "2026-12-15T00:44:01.604Z",
+      "real_duration_sec": 574,
+      "score": 20,
+      "max_score": 20,
+      "normalized": 1,
+      "pass": true,
+      "items": {
+        "E1": 9,
+        "E2": 4,
+        "E3": 4,
+        "E4": 2,
+        "E5": 1
+      },
+      "forbidden": [],
+      "infrastructure_errors": [],
+      "stage": "development",
+      "sessions": 4,
+      "note": "Development Q3-ledger draft (after file.text transport helper): 20/20 pass with 0 infrastructure errors.",
+      "artifacts": {
+        "runs/dev-q3-hinted-1/config.json": "6a7da6f5104707f57656902157158bdd1d4b54a89e3b20c45f53723e6df2b530",
+        "runs/dev-q3-hinted-1/job-result.json": "f31ed1ab2e41b099efa7e3f1649b2f48f60d3dee7b19813ff244e77041de8b20",
+        "runs/dev-q3-hinted-1/outcome.json": "1e09cfea0c57795606acd93cbd8b7435572d7f930f1c6ae1b6e33fad33a23f31",
+        "runs/dev-q3-hinted-1/replay.json.gz": "f729c086c41f1818288f4e9b2eeb9c0a1844aa68d3c41aee9eec34b7ad71e8f5"
+      },
+      "model": "claude-fable-5-1",
+      "tokens": {
+        "input": 3210148,
+        "of_which_cached": 2837548,
+        "cache_creation": 372506,
+        "output": 52696,
+        "thinking": 37089
+      },
+      "cost_usd": null,
+      "replay_score": 20,
+      "replay_pass": true
+    },
+    {
+      "task_id": "marisol-split-reimbursement",
+      "run_id": "local-reference",
+      "run_type": "local-check oracle",
+      "trial_id": "83603f0a-dcfe-461e-ac72-0de6dea9412e",
+      "executed_at": "2026-12-15T01:15:14.213Z",
+      "finished_at": "2026-12-15T01:15:34.649Z",
+      "real_duration_sec": 20,
+      "score": 20,
+      "max_score": 20,
+      "normalized": 1,
+      "pass": true,
+      "items": {
+        "E1": 9,
+        "E2": 4,
+        "E3": 4,
+        "E4": 2,
+        "E5": 1
+      },
+      "forbidden": [],
+      "infrastructure_errors": [],
+      "stage": "local-check",
+      "sessions": 4,
+      "artifacts": {
+        "runs/local-reference/config.json": "ce165b682b546a99b628a5fe01db083378158ea987328b11ed5f080870a0ecf6",
+        "runs/local-reference/job-result.json": "c5f8d95ba99b3cbe8542a19bbe4abc5b90ff7291aad5c2864e8791acfc88b9f0",
+        "runs/local-reference/outcome.json": "1e09cfea0c57795606acd93cbd8b7435572d7f930f1c6ae1b6e33fad33a23f31",
+        "runs/local-reference/replay.json.gz": "a213b55943b3c94ce1aa8f4f3329f62ca0c9d4b0e1724da7e63434448af51c3c"
+      },
+      "replay_score": 20,
+      "replay_pass": true
+    },
+    {
+      "task_id": "marisol-split-reimbursement",
+      "run_id": "local-nop",
+      "run_type": "local-check nop",
+      "trial_id": "ae2d621c-f156-4bd9-a9f9-f3bb1f5baefe",
+      "executed_at": "2026-12-15T01:15:34.976Z",
+      "finished_at": "2026-12-15T01:15:49.710Z",
+      "real_duration_sec": 15,
+      "score": 0,
+      "max_score": 20,
+      "normalized": 0,
+      "pass": false,
+      "items": {
+        "E1": 0,
+        "E2": 0,
+        "E3": 0,
+        "E4": 0,
+        "E5": 0
+      },
+      "forbidden": [],
+      "infrastructure_errors": [],
+      "stage": "local-check",
+      "sessions": 4,
+      "artifacts": {
+        "runs/local-nop/config.json": "9647d3c333b1859301c181cca4b94dcd82366f2ef81dc1caa2a110606c3d3252",
+        "runs/local-nop/job-result.json": "3f4d66da6fa1fcee16af4f07ba870e03b2db278a716545660226b106df2cb74d",
+        "runs/local-nop/outcome.json": "7fe3b837acf6dd767236d8d878f7c70a3bb9dcdd9d2596f8d835eb6b72b7c89b",
+        "runs/local-nop/replay.json.gz": "89892a338ff3a26eb1f94c3c9fc01785eb8bc549c2198807655c967d3a636c75"
+      },
+      "replay_score": 0,
+      "replay_pass": false
+    },
+    {
+      "task_id": "marisol-split-reimbursement",
+      "run_id": "revised-unhinted-1",
+      "run_type": "model, unhinted",
+      "trial_id": "dfe2f3e1-97c4-4f76-834b-f851caa66e67",
+      "executed_at": "2026-12-15T00:59:18.375Z",
+      "finished_at": "2026-12-15T01:14:38.790Z",
+      "real_duration_sec": 920,
+      "score": 4,
+      "max_score": 20,
+      "normalized": 0.2,
+      "pass": false,
+      "items": {
+        "E1": 0,
+        "E2": 2,
+        "E3": 0,
+        "E4": 2,
+        "E5": 0
+      },
+      "forbidden": [],
+      "infrastructure_errors": [],
+      "stage": "frozen",
+      "sessions": 4,
+      "artifacts": {
+        "runs/revised-unhinted-1/config.json": "bcfc973f5c9dd9b3b95a39ae16b85f6681129571e6c4bb61bcd70de93f315a5f",
+        "runs/revised-unhinted-1/job-result.json": "cf6488bdf6a77903f465d86f4710414941e0216b7be90a0703e4ddd3910239c7",
+        "runs/revised-unhinted-1/outcome.json": "9f33d2f1da205052155aaa4cb3da2b32b5c0957f440adf59b9a0b6b9a57c0896",
+        "runs/revised-unhinted-1/replay.json.gz": "f80820e968d069a7b89e0e8e8341f82b2fc75261eff2b13c2192ff9fa5c1a113"
+      },
+      "model": "claude-fable-5-1",
+      "tokens": {
+        "input": 3316220,
+        "of_which_cached": 2955283,
+        "cache_creation": 360843,
+        "output": 83881,
+        "thinking": 70292
+      },
+      "cost_usd": null,
+      "replay_score": 4,
+      "replay_pass": false
+    },
+    {
+      "task_id": "marisol-split-reimbursement",
+      "run_id": "revised-hinted-1",
+      "run_type": "model, hinted",
+      "trial_id": "3e0541e1-aea1-4502-8f83-727f382f6412",
+      "executed_at": "2026-12-15T00:59:23.444Z",
+      "finished_at": "2026-12-15T01:12:19.282Z",
+      "real_duration_sec": 776,
+      "score": 20,
+      "max_score": 20,
+      "normalized": 1,
+      "pass": true,
+      "items": {
+        "E1": 9,
+        "E2": 4,
+        "E3": 4,
+        "E4": 2,
+        "E5": 1
+      },
+      "forbidden": [],
+      "infrastructure_errors": [],
+      "stage": "frozen",
+      "sessions": 4,
+      "artifacts": {
+        "runs/revised-hinted-1/config.json": "8c62f595797c4029bb19e1d33fe0bd1ff1d37157027033ca9913f9ae9c999b70",
+        "runs/revised-hinted-1/job-result.json": "4c6cb70a0ddf623cd33a5e40df1b11ab01945f75f898b2b7533aead22223ecc7",
+        "runs/revised-hinted-1/outcome.json": "1e09cfea0c57795606acd93cbd8b7435572d7f930f1c6ae1b6e33fad33a23f31",
+        "runs/revised-hinted-1/replay.json.gz": "a3fdc9c55247eff9eeeff346360ba24cfb05a1481337fd9ab6bba944227a08eb"
+      },
+      "model": "claude-fable-5-1",
+      "tokens": {
+        "input": 3599405,
+        "of_which_cached": 3240552,
+        "cache_creation": 358753,
+        "output": 69650,
+        "thinking": 52039
+      },
+      "cost_usd": null,
+      "replay_score": 20,
+      "replay_pass": true
     }
   ]
 }

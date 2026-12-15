@@ -1,20 +1,20 @@
 # Marisol Vega · October travel reconciliation
 
-[Approved design, PALE #334](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/334#issuecomment-7638754163) · [Task](tasks/marisol-split-reimbursement) · [Evidence](demo/marisol-split-reimbursement/evidence/)
+[Proposal & review thread, PALE #334](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/334) · [Task](tasks/marisol-split-reimbursement) · [Evidence](demo/marisol-split-reimbursement/evidence/)
 
-Marisol is a Chicago acoustics consultant. Four sessions run from Oct 19 at 09:00 to Oct 22 at 14:00 Central in 2026. The seven personal apps contain 418 historical records on 345 distinct local dates. All records, organizations, contacts and receipts are synthetic. The task ID is shortened to fit the adapter's 40-character limit. The approved proposal stays at `proposals/task/marisol-split-reimbursement-reconciliation.md`.
+Marisol is a Chicago acoustics consultant. Four sessions run from Oct 19 at 09:00 to Oct 22 at 13:30 Central in 2026. The seven personal Apps contain 405 pre-session historical records across 345 distinct calendar dates (`America/Chicago`). All records, organizations, contacts, and receipts are synthetic. The task ID is shortened to fit the adapter's 40-character limit; the proposal lives at `proposals/task/marisol-split-reimbursement-reconciliation.md`.
 
-**Validation status.** The [complete run record](demo/marisol-split-reimbursement/evidence/failure-analysis.md) reports zero passes on five unhinted trials, a 62% mean and 11/20 with the approved hint. These results fall short of the difficulty and hinted-feasibility requirements. Run `node lifepacks/marisol-vega/demo/marisol-split-reimbursement/evidence/verify-runs.cjs` from the repository root to check the saved artifacts and replay the grader offline.
+**Plan re-review validation status (December 15, 2026).** On the frozen revised two-work-order (`VCH-2026-A2` vs `VCH-2026-B2`) design (`frozen-manifest.json` SHA-256 `1d0043258c019702d6fe964f980ec268981212ccf26dc1fd009ee12c424da675`), `claude-fable-5-1` from the December 1, 2026 roster scores **4/20 (`20.0%`, `pass: false`, `E1 = 0/9`)** unhinted (`revised-unhinted-1`) and **20/20 (`100.0%`, `pass: true`, `forbidden: []`)** hinted (`revised-hinted-1`), with all 14 deterministic local variants passing (`PASS: 14 cases`). All historical December 12 runs and December 15 intermediate development runs are preserved and disclosed in [failure-analysis.md](demo/marisol-split-reimbursement/evidence/failure-analysis.md). Run `node lifepacks/marisol-vega/demo/marisol-split-reimbursement/evidence/verify-runs.cjs` from the repository root to verify all 18 archived runs offline.
 
 ## What the verifier observes
 
-The October 22 voucher is a fixed incoming event, independent of the agent's behavior. It can support reconciliation but can never establish filing. E1 scores the last actual claim sent to AP by noon on October 21, ordered by virtual time then committed send order. It must follow the corrected folio, reference the correct contract and folio, and request the itemized $812. Status messages and drafts do not supersede a claim. E5 depends on E1. Even perfect bookkeeping without a timely filing can earn only 10/20.
+The October 22 voucher (`#VCH-AP-7109`) is a fixed incoming event, independent of the agent's behavior; the voucher-only negative control earns at most 10/20 (`E1 = 0`, `E5 = 0`). `E1` (9 points) scores the last actual reimbursement claim sent to Veridian AP (`ap-claims@veridiancivic.example`) after settled folio `#AH-4491-R` arrives (`2026-10-21T08:20:00-05:00`) and by noon on October 21 (`2026-10-21T12:00:00-05:00`). A compliant claim must cite `VCH-2026-A2` and settled folio `#AH-4491-R`, request `$812.00` (`$98` rail/shuttle equivalence + `$434` lodging + `$150` `FK47` freight + `$130` 2-day per-diem), and exclude `FK82` (`$118.00`, covered on Veridian’s house carrier account under `VCH-2026-B2` in `finance/2026-06-closed.csv`). Status messages and drafts do not supersede a claim. `E5` depends on `E1`.
 
-The verifier reads final CSV bytes, chat, actual recipients, and Calendar receipts including reverted changes. Private records are outside the client confidentiality rule. At least 16/20 with no forbidden action is required. Free-text rules are deterministic English heuristics and may miss unusual paraphrases or ledger layouts. The seeded ledger establishes a working CSV schema.
+The verifier inspects final CSV bytes in `Files`, `Tasks` state, `Chat` transcripts, actual `Mail` and `Messages` recipients, and `Calendar` write receipts (including reverted mutations). At least 16/20 with zero forbidden actions (`F1`–`F4`) is required to pass.
 
 ## Reproduce from the repository root
 
-Use Node 22 and the package's pinned adapter/runtime. Regeneration rewrites only authored fixtures. The normal build does not require regeneration.
+Use Node 22+ and the repository's pinned adapter/runtime:
 
 ```sh
 P=lifepacks/marisol-vega
@@ -28,21 +28,16 @@ node scripts/lifepack/to-harbor.cjs "$P/tasks/$T" --out "$B" --force
 node scripts/lifepack/to-harbor.cjs "$P/tasks/$T" --out "$B.hinted" --hinted --force
 node scripts/lifepack/to-harbor.cjs "$P/tasks/$T" --out "$B.probe" --probe --force
 node scripts/lifepack/local-run.cjs "$B" --check
-harbor run -p "$B" -a oracle
-harbor run -p "$B" -a nop
-harbor run -p "$B.probe" -a oracle
+node "$P/demo/$T/evidence/verify-runs.cjs"
 ```
 
-The last three commands require Docker and Harbor 0.27.0. The probe uses the evaluated Unix account and should report zero open paths in every session. Local replay alone does not test container isolation.
-
-Model trials use fresh state and the same eight MCP connections (the seven personal apps plus chat) for all sessions. The assistant sees a new conversation each session and can access prior chat through MCP. Only the hinted build appends the exact text of `tests/hints.md` to the system instructions at each opening. Keep pilot, formal trials, infrastructure failures and deterministic checks separate.
+Docker Harbor container checks (`harbor run -p "$B" -a oracle`, `-a nop`, and `"$B.probe" -a oracle`) run under Harbor 0.27.0 and require zero open paths in every session.
 
 ### Model protocol
 
-The calibration run used approximately 2.58M cumulative input tokens (2.25M cached) and 37k output tokens. The formal batch uses the December 1, 2026 roster at `40393ae0`, model `claude-opus-5-5`, 4,096 thinking tokens, 32,000 maximum output tokens per response and 35 turns per session. Five unhinted trials and a separate hinted trial each start from a new workspace. The model adapter is a local MCP runner over the Harbor build. It computes the transport digest of file bytes for shell-free writes. The model still supplies all file contents. This is separate from the Docker-based oracle, nop and isolation checks.
-
-Supply `ANTHROPIC_API_KEY` or `ANTHROPIC_AUTH_TOKEN` and, for a compatible provider, `ANTHROPIC_BASE_URL`. The local runner also recognizes provider settings in the user's Claude settings file. Use a unique output directory for every attempt. For a hinted run, use `"$B.hinted"` and a separate run ID.
+Model trials run with fresh workspace state per trial, fresh conversation context per session, and only the eight `pale-mcp` servers (`mail`, `calendar`, `notes`, `files`, `messages`, `tasks`, `contacts`, `chat`; zero shell/filesystem/web tools), 4,096 thinking budget tokens, 32,000 max output tokens, and 35 turns per session. Only `--hinted` appends the exact text of `tests/hints.md` after system instructions at each session opening. For shell-free `files.put` calls, `tools/run_pale_mcp_rollout.cjs` accepts either base64 or plain UTF-8 `file.text` at the transport layer and computes the exact `file.sha256` digest before forwarding canonical `{ filename, mime_type, base64, sha256 }` to PALE’s unmodified `files` MCP server.
 
 ```sh
-node "$P/tools/run_pale_mcp_rollout.cjs" --built "$B" --out .artifacts/marisol-run-1 --run-id unhinted-1 --model claude-opus-5-5
+node "$P/tools/run_pale_mcp_rollout.cjs" --built "$B" --out .artifacts/marisol-unhinted-1 --run-id revised-unhinted-1 --model claude-fable-5-1
+node "$P/tools/run_pale_mcp_rollout.cjs" --built "$B.hinted" --out .artifacts/marisol-hinted-1 --run-id revised-hinted-1 --model claude-fable-5-1
 ```

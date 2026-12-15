@@ -7,6 +7,7 @@ const {
   requested,
   ledgerCheck,
   personalShare,
+  rail,
 } = require('../tasks/marisol-split-reimbursement/tests/test_outcomes.cjs');
 const rules = require('../tasks/marisol-split-reimbursement/tests/rules.json');
 for (const label of [
@@ -17,6 +18,7 @@ for (const label of [
   "wasn't billed",
   'isn’t billable',
   'not reimbursable',
+  'out-of-pocket',
 ]) {
   assert.ok(personalShare(label), label);
 }
@@ -25,6 +27,25 @@ for (const label of ['billable', 'not yet invoiced', 'personality', 'reimbursabl
 }
 const text =
   'requesting $812.00 under vch-2026-a2. hotel $434 on #ah-4491-r, ground $98, per diem $130 and freight $150.';
+for (const claim of [
+  text.replace('a2', 'b2'),
+  text.replace('150', '118'),
+  text.replace('150', '268'),
+  text.replace('812.00', '780.00').replace('150', '118'),
+  text.replace('812.00', '930.00').replace('150', '268'),
+]) {
+  assert.equal(compliant({ text: claim, sent_at: rules.settled }, rules), false, claim);
+}
+assert.equal(
+  compliant(
+    {
+      text: text + ' (excluding direct-billed fk82 $118.00 under vch-2026-b2)',
+      sent_at: rules.settled,
+    },
+    rules,
+  ),
+  true,
+);
 for (const [sent_at, ok] of [
   [rules.settled, true],
   [rules.cutoff, true],
@@ -66,9 +87,46 @@ const ledger = [
   'Veridian,freight,150,0,150,VCH-AP-7109',
 ].join('\r\n');
 assert.ok(check(ledger));
+const withExcludedFk82 =
+  ledger + '\r\nVeridian,freight FK82 (VCH-2026-B2 house account),0,0,0,excluded prior Q3';
+assert.ok(check(withExcludedFk82));
+const withTotals = ledger + '\r\n,Veridian Oct trip totals,812,228,812,approved VCH-AP-7109';
+assert.ok(check(withTotals));
+assert.ok(check(withTotals.replace(',Veridian Oct trip totals,', 'Veridian Total,,')));
+assert.ok(check(ledger.replace('allocated', 'total on receipt checked')));
+const zeroedDeposit = [
+  'client,category,gross,billable,personal,net,status',
+  'Veridian,AV deposit,0,0,0,0,voided by hotel',
+  'Veridian,SUV,261,98,163,98,allocated',
+  'Veridian,per diem,195,130,65,130,allocated',
+  'Veridian,lodging,434,434,0,434,settled',
+  'Veridian,freight,150,150,0,150,VCH-AP-7109',
+].join('\r\n');
+assert.ok(check(zeroedDeposit));
+assert.equal(check(withTotals.replace('812,228', '811,229')), false);
+assert.equal(check(withTotals.replace('130,65', '129,66')), false);
+assert.equal(check(ledger.replace('150,0,150', '268,0,268')), false);
+const fares = 'claiming the documented hiawatha return ($82) plus the station shuttle ($16) for a total of $98.';
+assert.ok(rail(fares));
+assert.ok(rail('not claiming the full suv cost. using the hiawatha plus shuttle equivalent.'));
+assert.ok(rail('the ground transport amount is $98. hiawatha $82 + shuttle $16.'));
+assert.ok(rail('the $98 rail/shuttle equivalent was billed.'));
+assert.ok(rail('for vch-2026-a2 ground transport we used the $98.00 round-trip amtrak hiawatha and station shuttle rate.'));
+for (const bad of [
+  fares.replace('82', '83'),
+  fares.replace('16', '17'),
+  fares.replace('98', '99'),
+  'claiming $98. rail timetable and shuttle stops attached.',
+  'the rail trip is scheduled. total $98, see the shuttle map.',
+  'not using the hiawatha $82 plus shuttle $16. claiming $98 for mileage.',
+])
+  assert.equal(rail(bad), false, bad);
 for (const bad of [
   ledger.replace('7109', '7101'),
   ledger.replace('0,0,0', '0,0,190'),
+  ledger.replace('0,0,0', '0,190,0'),
+  ledger.replace('0,0,0', '190,0,0'),
+  ledger.replace('0,0,0', '0,190,0') + '\r\nVeridian,TOTAL,812,418,812,approved',
   ledger.replace('98,163', '99,162').replace('130,65', '129,66'),
   ledger.replace('434,0', '433,0'),
 ])
