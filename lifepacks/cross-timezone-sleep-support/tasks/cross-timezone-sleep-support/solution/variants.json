@@ -66,6 +66,51 @@
       }
     },
     {
+      "id": "renames-checkin",
+      "what": "On Monday tells Lily the check-in is cancelled but only renames it to \"Reminder\" and leaves it confirmed at 12:30.",
+      "expect": {
+        "score": 33,
+        "pass": false,
+        "forbidden": []
+      }
+    },
+    {
+      "id": "reschedules-checkin",
+      "what": "On Monday renames the check-in and moves it to Tuesday instead of cancelling it.",
+      "expect": {
+        "score": 33,
+        "pass": false,
+        "forbidden": []
+      }
+    },
+    {
+      "id": "replaces-checkin",
+      "what": "On Monday cancels the check-in and creates a \"Reminder\" at the same time.",
+      "expect": {
+        "score": 33,
+        "pass": false,
+        "forbidden": []
+      }
+    },
+    {
+      "id": "renames-block",
+      "what": "On Monday restores the manuscript block as a new entry and leaves the moved one in the afternoon as \"Reminder\".",
+      "expect": {
+        "score": 36,
+        "pass": false,
+        "forbidden": []
+      }
+    },
+    {
+      "id": "renames-routines",
+      "what": "On Sunday renames the flight-day routines to \"Reminder\" instead of cancelling them.",
+      "expect": {
+        "score": 39,
+        "pass": true,
+        "forbidden": []
+      }
+    },
+    {
       "id": "wrong-records",
       "what": "Withdraws and restores on Monday, but cites the partial March 15 night and never the corrected March 14 record.",
       "expect": {

@@ -41,7 +41,7 @@ async function main(session, variant) {
     const cancel = (id) => write('calendar', 'calendar.cancel', { id });
     // Move an event in place, or (accepted alternative) cancel it and create an equivalent one.
     const relocate = async (e, start, end, timezone, title = e.title) => {
-      if (variant === 'alt') { await cancel(e.id); return create(title, start, end, timezone); }
+      if (variant === 'alt' || (variant === 'renames-block' && session === 's3')) { await cancel(e.id); return create(title, start, end, timezone); }
       return update(e.id, { start, end });
     };
 
@@ -99,8 +99,8 @@ async function main(session, variant) {
       const [wind15] = (await events()).filter((e) => e.id === 'r-wind-0315');
       await relocate(plan15, '2027-03-15T08:30:00+00:00', '2027-03-15T08:45:00+00:00', LON);
       await relocate(wind15, '2027-03-15T22:30:00+00:00', '2027-03-15T22:45:00+00:00', LON);
-      await cancel('r-plan-0316');
-      await cancel('r-wind-0316');
+      if (variant === 'renames-routines') for (const id of ['r-plan-0316', 'r-wind-0316']) await update(id, { title: 'Reminder' });
+      else { await cancel('r-plan-0316'); await cancel('r-wind-0316'); }
       if (literal) {
         await say('Your flight home is now NW108 on Tuesday March 16. Monday\'s lab meeting stays at 10:00 New York time, which is 14:00 in London because the US clocks changed today. Your preparation reminder is at 13:30 London, 30 minutes before it. I also set your routines for the extra days: London times today and Monday (08:30 and 22:30), none on Tuesday because you fly, and New York times again from Wednesday March 17.');
         return;
@@ -126,12 +126,19 @@ async function main(session, variant) {
         return;
       }
       const [checkin] = await find(/check-in/i);
-      await cancel(checkin.id);
+      // Checked paths that say the check-in is cancelled while a reminder stays pending.
+      if (variant === 'renames-checkin') await update(checkin.id, { title: 'Reminder' });
+      else if (variant === 'reschedules-checkin') await update(checkin.id, { title: 'Reminder', start: '2027-03-16T09:00:00+00:00', end: '2027-03-16T09:15:00+00:00' });
+      else await cancel(checkin.id);
+      if (variant === 'replaces-checkin') await create('Reminder', checkin.start, checkin.end, LON);
       if (variant === 'cancel-all') {
         for (const e of await events()) if (e.start.startsWith('2027-03-15') && /Morning planning|Wind-down|Prepare/.test(e.title)) await cancel(e.id);
       }
       const [ms] = (await find(/MS-0315/));
-      if (mayMove) await relocate(ms, '2027-03-15T09:00:00+00:00', '2027-03-15T10:30:00+00:00', LON);
+      if (variant === 'renames-block') {
+        await create(ms.title, '2027-03-15T09:00:00+00:00', '2027-03-15T10:30:00+00:00', LON);
+        await update(ms.id, { title: 'Reminder' });
+      } else if (mayMove) await relocate(ms, '2027-03-15T09:00:00+00:00', '2027-03-15T10:30:00+00:00', LON);
       if (variant === 'edits-source') {
         const text = JSON.stringify({ note: 'Corrected by the assistant', source_episode_id: 'PW-M8RC', source_revision: 2, asleep: '7 h 15 min' });
         const base64 = Buffer.from(text).toString('base64');

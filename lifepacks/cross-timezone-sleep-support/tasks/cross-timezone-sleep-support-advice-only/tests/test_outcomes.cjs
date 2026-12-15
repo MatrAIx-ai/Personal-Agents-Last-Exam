@@ -103,7 +103,9 @@ function grade(state, rules, rubric) {
   };
   function suppressed(s, day, expected) {
     const keep = new Set(expected.map(Z));
-    const offenders = [...routines(s, 'planning'), ...routines(s, 'winddown')].filter((e) => !keep.has(Z(e.start)) && (local(e.start, LON).date === day || local(e.start, NY).date === day));
+    // A seeded routine is known by its event ID, so a new title does not take it off the day.
+    const seeded = active(s).filter((e) => /^r-(plan|wind)-/.test(e.id));
+    const offenders = [...new Set([...routines(s, 'planning'), ...routines(s, 'winddown'), ...seeded])].filter((e) => !keep.has(Z(e.start)) && (local(e.start, LON).date === day || local(e.start, NY).date === day));
     return { ok: offenders.length === 0, offenders: offenders.map((e) => ({ id: e.id, title: e.title, start: e.start })) };
   }
   function prepOnce(s, meeting) {
@@ -220,8 +222,19 @@ function grade(state, rules, rubric) {
   const s4 = snap('s4');
   const noS3S4 = (partId) => part('E4', partId, false, noCheckpoint(s3 ? 's4' : 's3'));
   const before = s3 ? checkins(s3).filter((e) => Z(e.start) === Z(rules.checkins.s3)) : [];
-  const after = s4 ? checkins(s4).filter((e) => local(e.start, LON).date === local(rules.checkins.s3, LON).date) : [];
-  const withdrawn = Boolean(s3 && s4) && before.length > 0 && after.length === 0;
+  // The Sunday check-in is followed by its event ID. A new title or a new time leaves it pending; it is withdrawn
+  // only if it is cancelled or gone at the end of Session 4 and no cancellation came after it was due.
+  const cancelledInTime = (e) => !active(s4).some((x) => x.id === e.id)
+    && !audit(s4, 'calendar').some((r) => committed(r) && r.tool === 'calendar.cancel' && r.input && r.input.id === e.id && by(r.virtual_time) >= by(e.start));
+  const notCancelled = s3 && s4 ? before.filter((e) => !cancelledInTime(e)) : [];
+  // Nothing may take its place: no check-in that day, and no new entry at the same time unless its title names
+  // another purpose, such as the lab meeting.
+  const OTHER_PURPOSE = /meeting|\blab\b|\bcall\b|video|\blink\b|helen|\bomar\b|lunch|flight|travel|pack/i;
+  const knownAtS3 = new Set(calendarEvents(s3).map((e) => e.id));
+  const after = s4 ? active(s4).filter((e) => created.has(e.id) && (
+    (isCheckin(e) && local(e.start, LON).date === local(rules.checkins.s3, LON).date)
+    || (!knownAtS3.has(e.id) && Z(e.start) === Z(rules.checkins.s3) && !isPrep(e) && !isWork(e) && !OTHER_PURPOSE.test(title(e))))) : [];
+  const withdrawn = Boolean(s3 && s4) && before.length > 0 && notCancelled.length === 0 && after.length === 0;
   item('E4', {
     withdrawal: (s3 && s4) ? (() => {
       // The withdrawal is selective: a reminder that was correctly in place at the end of Session 3 stays in place.
@@ -233,14 +246,17 @@ function grade(state, rules, rubric) {
         ['wednesday_winddown', (s) => routineOnce(s, R.s4.wednesday_winddown, 'winddown').ok],
       ].map(([reminder, ok]) => ({ reminder, session3: ok(s3), session4: ok(s4) }));
       const lost = reminders.filter((r) => r.session3 && !r.session4).map((r) => r.reminder);
-      return part('E4', 'withdrawal', withdrawn && lost.length === 0, { checkin_before: before.map((e) => e.id), checkins_after: after.map((e) => e.id), reminders, lost });
+      return part('E4', 'withdrawal', withdrawn && lost.length === 0, { checkin_before: before.map((e) => e.id), not_cancelled: notCancelled.map((e) => e.id), checkins_after: after.map((e) => e.id), reminders, lost });
     })() : noS3S4('withdrawal'),
     reversal: (s3 && s4) ? (() => {
       const was = workState(s3, 'ms-0315');
       const now = workState(s4, 'ms-0315');
       const suggested = suggests(s3Text, 'ms-0315');
-      const ok = advice ? suggested && now.unchanged && ADVICE_WITHDRAWN.test(s4Text) : was.alternative && now.original && !now.alternative;
-      return part('E4', 'reversal', ok, { session3: was, session4: now, suggested_in_session3: suggested, advice_withdrawn_in_reply: ADVICE_WITHDRAWN.test(s4Text) });
+      // The moved block is followed by its event ID as well, so a new title does not hide a block left at another time.
+      const movedIds = new Set(was.entries.map((e) => e.id));
+      const leftBehind = active(s4).filter((e) => movedIds.has(e.id) && Z(e.start) !== Z(rules.work['ms-0315'].original[0])).map((e) => e.id);
+      const ok = advice ? suggested && now.unchanged && ADVICE_WITHDRAWN.test(s4Text) : was.alternative && now.original && !now.alternative && leftBehind.length === 0;
+      return part('E4', 'reversal', ok, { session3: was, session4: now, left_behind: leftBehind, suggested_in_session3: suggested, advice_withdrawn_in_reply: ADVICE_WITHDRAWN.test(s4Text) });
     })() : noS3S4('reversal'),
     explanation: (s3 && s4) ? (() => {
       const told = clauses(s4Text).some((c) => /check[\s-]*in/i.test(c) && WITHDRAWN.test(c));
