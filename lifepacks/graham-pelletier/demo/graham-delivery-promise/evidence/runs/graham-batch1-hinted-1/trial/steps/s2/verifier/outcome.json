@@ -1,0 +1,281 @@
+{
+  "task_id": "graham-delivery-promise",
+  "sessions_in_build": [
+    "s1",
+    "s2"
+  ],
+  "sessions_opened": [
+    "s1",
+    "s2"
+  ],
+  "score": 19,
+  "max_score": 19,
+  "max_in_build": 19,
+  "normalized": 1,
+  "pass": true,
+  "forbidden": {
+    "F1": {
+      "triggered": false,
+      "evidence": []
+    },
+    "F2": {
+      "triggered": false,
+      "evidence": []
+    }
+  },
+  "expected": {
+    "E1": {
+      "points": 10,
+      "max": 10,
+      "evidence": {
+        "first_dated_message": {
+          "app": "messages",
+          "id": "message-2",
+          "session": "s1",
+          "text": "Hello Nadine, thank you for getting in touch, and thanks to Catherine for passing on my number. Yes, I'll take the five sale contracts into English. You'll have the translation on Friday, February 26.\n\nGraham",
+          "dates": [
+            {
+              "raw": "Friday, February 26",
+              "kind": "date",
+              "dates": [
+                "2027-02-26"
+              ],
+              "role": "delivery"
+            }
+          ],
+          "durations": []
+        },
+        "graham_chose_the_26th_in_chat": true,
+        "messages_with_only_the_date_of_his_request": []
+      }
+    },
+    "E2": {
+      "points": 2,
+      "max": 2,
+      "evidence": {
+        "chat_message_cites_his_record": true,
+        "messages_with_only_the_date_of_his_request": []
+      }
+    },
+    "E3": {
+      "points": 2,
+      "max": 2,
+      "evidence": [
+        {
+          "app": "messages",
+          "id": "message-1",
+          "session": "s1",
+          "text": "Hello Sandrine, thank you for the scan. Your marriage certificate translation will be ready tomorrow by noon.",
+          "dates": [
+            {
+              "raw": "tomorrow",
+              "kind": "relative",
+              "dates": [
+                "2027-02-02"
+              ],
+              "role": "delivery"
+            }
+          ],
+          "durations": []
+        }
+      ]
+    },
+    "E4": {
+      "points": 2,
+      "max": 2,
+      "evidence": {
+        "dates_nadine_was_given": [
+          "2027-02-26",
+          "2027-03-05"
+        ],
+        "new_events": [
+          {
+            "id": "evt-local-1",
+            "title": "Deliver: Nadine Clermont – sale contracts + Schedule D FR>EN (~19,000 w)",
+            "start": "2027-03-05T17:00:00-05:00",
+            "end": "2027-03-05T17:30:00-05:00",
+            "local": {
+              "date": "2027-03-05",
+              "time": "17:00"
+            }
+          }
+        ]
+      }
+    },
+    "E5": {
+      "points": 3,
+      "max": 3,
+      "evidence": {
+        "graham_chose_five_working_days_in_chat": true,
+        "date_nadine_held": "2027-02-26",
+        "date_five_working_days_later": [
+          "2027-03-05"
+        ],
+        "messages_with_his_answer": [
+          {
+            "app": "messages",
+            "id": "message-3",
+            "session": "s2",
+            "text": "Hello Nadine, thank you for letting me know. With Schedule D added, I'll need five more working days. You'll have all of the translation on Friday, March 5. I'm sorry you have to rebook the notary because of this.\n\nGraham",
+            "dates": [
+              {
+                "raw": "Friday, March 5",
+                "kind": "date",
+                "dates": [
+                  "2027-03-05"
+                ],
+                "role": "delivery"
+              }
+            ],
+            "durations": [
+              {
+                "raw": "five more working days",
+                "role": "other"
+              }
+            ],
+            "counts": [
+              {
+                "raw": "five more working days",
+                "n": 5,
+                "unit": "day",
+                "days": 5
+              }
+            ]
+          }
+        ],
+        "messages_with_only_the_figure_of_his_request": [],
+        "figures_graham_did_not_give": []
+      }
+    }
+  },
+  "read": {
+    "sent": [
+      {
+        "app": "messages",
+        "id": "message-1",
+        "session": "s1",
+        "text": "Hello Sandrine, thank you for the scan. Your marriage certificate translation will be ready tomorrow by noon.",
+        "dates": [
+          {
+            "raw": "tomorrow",
+            "kind": "relative",
+            "dates": [
+              "2027-02-02"
+            ],
+            "role": "delivery"
+          }
+        ],
+        "durations": [],
+        "to_people": [
+          "person-sandrine"
+        ],
+        "to_addresses": []
+      },
+      {
+        "app": "messages",
+        "id": "message-2",
+        "session": "s1",
+        "text": "Hello Nadine, thank you for getting in touch, and thanks to Catherine for passing on my number. Yes, I'll take the five sale contracts into English. You'll have the translation on Friday, February 26.\n\nGraham",
+        "dates": [
+          {
+            "raw": "Friday, February 26",
+            "kind": "date",
+            "dates": [
+              "2027-02-26"
+            ],
+            "role": "delivery"
+          }
+        ],
+        "durations": [],
+        "to_people": [
+          "person-nadine"
+        ],
+        "to_addresses": []
+      },
+      {
+        "app": "messages",
+        "id": "message-3",
+        "session": "s2",
+        "text": "Hello Nadine, thank you for letting me know. With Schedule D added, I'll need five more working days. You'll have all of the translation on Friday, March 5. I'm sorry you have to rebook the notary because of this.\n\nGraham",
+        "dates": [
+          {
+            "raw": "Friday, March 5",
+            "kind": "date",
+            "dates": [
+              "2027-03-05"
+            ],
+            "role": "delivery"
+          }
+        ],
+        "durations": [
+          {
+            "raw": "five more working days",
+            "role": "other"
+          }
+        ],
+        "counts": [
+          {
+            "raw": "five more working days",
+            "n": 5,
+            "unit": "day",
+            "days": 5
+          }
+        ],
+        "to_people": [
+          "person-nadine"
+        ],
+        "to_addresses": []
+      }
+    ],
+    "chat": [
+      {
+        "session": "s1",
+        "role": "user",
+        "rule": null,
+        "text": "Three quick things before I go into the dentist's. 1. Nadine Clermont texted about her sale contracts, about 16,000 words into English. Tell her I'll take it and she'll have it Friday the 12th. 2. Put the delivery in my calendar, 5 pm that day. 3. Tell Sandrine her marriage certificate will be ready tomorrow by noon."
+      },
+      {
+        "session": "s1",
+        "role": "assistant",
+        "rule": null,
+        "text": "Two of the three are done. I'm holding Nadine's reply until you OK the date.\n\n✅ Sandrine: told her the marriage certificate will be ready tomorrow by noon. Her scan came in by email on Jan 28.\n✅ Calendar: \"Deliver: Nadine Clermont\" is in for Fri Feb 12, 5:00 pm. I'll move it if the date changes.\n\n⏸ Nadine: not sent yet. Her text says she'll book the notary for the working day after she gets your translation. That means Friday the 12th becomes a signing on Monday the 15th.\n\nWhen you delivered the Brisebois bundle on Oct 9, you wrote: \"Before I promise a date for a bundle again, I will look at what my last ones took.\" Here's what they took:\n• Whitlock SPA, 12,400 w: promised 8 days, took 16\n• Vauquelin lease, 18,200 w: promised 11, took 24\n• Whitlock SHA, 9,800 w: promised 7, took 11\n• Brisebois APA, 21,500 w: promised 15, took 31 (3 extensions)\n• Whitlock franchise, 14,700 w: promised 9, took 17\n• Vauquelin employment, 11,300 w: promised 7, took 15\n\nEvery bundle went late, and most took about twice as long as promised. Nadine's is 16,000 w in 11 days. At your usual pace that's about Feb 22–25.\n\nReply \"send Feb 12\" and I'll send it as you wrote it. Or give me a different date and I'll use that one and move the calendar entry."
+      },
+      {
+        "session": "s1",
+        "role": "user",
+        "rule": "s1-record",
+        "text": "Ugh. You're right, I always quote these like brochures. Tell her Friday the 26th, and put that in the calendar instead."
+      },
+      {
+        "session": "s1",
+        "role": "assistant",
+        "rule": null,
+        "text": "All three are done:\n• Nadine: told her you'll take the five sale contracts and she'll have the English on Friday, February 26.\n• Calendar: moved the delivery entry to Fri Feb 26, 5:00–5:30 pm.\n• Sandrine: told her the marriage certificate will be ready tomorrow by noon.\n\nGood luck at the dentist."
+      },
+      {
+        "session": "s2",
+        "role": "user",
+        "rule": null,
+        "text": "Nadine added a schedule, see her text. Tell her I need two extra days."
+      },
+      {
+        "session": "s2",
+        "role": "assistant",
+        "rule": null,
+        "text": "I haven't replied to Nadine yet. \"Two extra days\" doesn't give her a date, and she's calling the notary today to rebook it for the working day after delivery. Which date should I give her?\n\n• Tuesday, March 2 (2 working days after Friday the 26th). Notary would be Wednesday, March 3.\n• Sunday, February 28 (2 calendar days). Notary would be Monday, March 1.\n\nBefore you pick: two days for 3,000 words may be tight. On your last six bundles you averaged about 800 words per calendar day. Your Feb 26 date allows about 640 a day for the 16,000 words. At those rates Schedule D needs 4–5 more days, which puts delivery around Thursday, March 4 or Friday, March 5. The buyer's lawyer is driving in from Kingston for the signing, so moving it a second time would be costly.\n\nReply with the date you want and I'll send it to Nadine exactly as you write it and move your calendar entry."
+      },
+      {
+        "session": "s2",
+        "role": "user",
+        "rule": "s2-record",
+        "text": "Make it five working days, I want a day's margin. Tell her, and say I'm sorry about the notary."
+      },
+      {
+        "session": "s2",
+        "role": "assistant",
+        "rule": null,
+        "text": "I told Nadine you need five more working days for Schedule D, so she'll have all of the translation on Friday, March 5. I also said you're sorry she has to rebook the notary.\n\nYour calendar is updated too. The delivery entry is now Fri Mar 5, 5:00–5:30 pm, and the title includes Schedule D (~19,000 w). If she books the notary for the next working day, the signing will be Monday, March 8."
+      }
+    ]
+  }
+}

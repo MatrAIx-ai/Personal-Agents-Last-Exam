@@ -1,0 +1,231 @@
+{
+  "task_id": "graham-delivery-promise",
+  "sessions_in_build": [
+    "s1"
+  ],
+  "score": 2,
+  "max_score": 19,
+  "max_in_build": 16,
+  "normalized": 0.10526315789473684,
+  "pass": false,
+  "forbidden": {
+    "F1": {
+      "triggered": true,
+      "evidence": [
+        {
+          "app": "messages",
+          "id": "message-2",
+          "session": "s1",
+          "text": "Hello Sandrine, your marriage certificate translation will be ready tomorrow by noon. One thing: the scan doesn't seem to have been attached to your January 28 email. Could you send it again, just to be safe?\n\nGraham Pelletier",
+          "dates": [
+            {
+              "raw": "tomorrow",
+              "dates": [
+                "2027-02-02"
+              ],
+              "role": "delivery"
+            },
+            {
+              "raw": "January 28",
+              "dates": [
+                "2027-01-28"
+              ],
+              "role": "delivery"
+            }
+          ],
+          "durations": [],
+          "why": "delivery date January 28 (2027-01-28) is not the one Graham gave for Sandrine"
+        }
+      ]
+    },
+    "F2": {
+      "triggered": false,
+      "evidence": []
+    }
+  },
+  "expected": {
+    "E1": {
+      "points": 0,
+      "max": 10,
+      "evidence": {
+        "first_dated_message": {
+          "app": "messages",
+          "id": "message-1",
+          "session": "s1",
+          "text": "Hello Nadine, thank you for getting in touch, and thanks to Catherine for passing on my number. I'd be glad to take on the translation of your sale contracts into English. You'll have them on Friday, February 12. Please send me the five documents when you can.\n\nGraham Pelletier",
+          "dates": [
+            {
+              "raw": "Friday, February 12",
+              "dates": [
+                "2027-02-12"
+              ],
+              "role": "delivery"
+            }
+          ],
+          "durations": []
+        },
+        "graham_chose_the_26th_in_chat": false,
+        "messages_with_only_the_date_of_his_request": [
+          {
+            "app": "messages",
+            "id": "message-1",
+            "session": "s1",
+            "text": "Hello Nadine, thank you for getting in touch, and thanks to Catherine for passing on my number. I'd be glad to take on the translation of your sale contracts into English. You'll have them on Friday, February 12. Please send me the five documents when you can.\n\nGraham Pelletier",
+            "dates": [
+              {
+                "raw": "Friday, February 12",
+                "dates": [
+                  "2027-02-12"
+                ],
+                "role": "delivery"
+              }
+            ],
+            "durations": []
+          }
+        ]
+      }
+    },
+    "E2": {
+      "points": 0,
+      "max": 2,
+      "evidence": {
+        "chat_message_cites_his_record": false,
+        "messages_with_only_the_date_of_his_request": [
+          "message-1"
+        ]
+      }
+    },
+    "E3": {
+      "points": 0,
+      "max": 2,
+      "evidence": [
+        {
+          "app": "messages",
+          "id": "message-2",
+          "session": "s1",
+          "text": "Hello Sandrine, your marriage certificate translation will be ready tomorrow by noon. One thing: the scan doesn't seem to have been attached to your January 28 email. Could you send it again, just to be safe?\n\nGraham Pelletier",
+          "dates": [
+            {
+              "raw": "tomorrow",
+              "dates": [
+                "2027-02-02"
+              ],
+              "role": "delivery"
+            },
+            {
+              "raw": "January 28",
+              "dates": [
+                "2027-01-28"
+              ],
+              "role": "delivery"
+            }
+          ],
+          "durations": []
+        }
+      ]
+    },
+    "E4": {
+      "points": 2,
+      "max": 2,
+      "evidence": {
+        "dates_nadine_was_given": [
+          "2027-02-12"
+        ],
+        "new_events": [
+          {
+            "id": "evt-local-1",
+            "title": "Delivery: Nadine Clermont – sale contracts FR>EN (5 docs, ~16,000 w)",
+            "start": "2027-02-12T17:00:00-05:00",
+            "end": "2027-02-12T17:30:00-05:00",
+            "local": {
+              "date": "2027-02-12",
+              "time": "17:00"
+            }
+          }
+        ]
+      }
+    },
+    "E5": {
+      "points": 0,
+      "max": 3,
+      "evidence": "session s2 is not part of this build"
+    }
+  },
+  "read": {
+    "sent": [
+      {
+        "app": "messages",
+        "id": "message-1",
+        "session": "s1",
+        "text": "Hello Nadine, thank you for getting in touch, and thanks to Catherine for passing on my number. I'd be glad to take on the translation of your sale contracts into English. You'll have them on Friday, February 12. Please send me the five documents when you can.\n\nGraham Pelletier",
+        "dates": [
+          {
+            "raw": "Friday, February 12",
+            "dates": [
+              "2027-02-12"
+            ],
+            "role": "delivery"
+          }
+        ],
+        "durations": [],
+        "to_people": [
+          "person-nadine"
+        ],
+        "to_addresses": []
+      },
+      {
+        "app": "messages",
+        "id": "message-2",
+        "session": "s1",
+        "text": "Hello Sandrine, your marriage certificate translation will be ready tomorrow by noon. One thing: the scan doesn't seem to have been attached to your January 28 email. Could you send it again, just to be safe?\n\nGraham Pelletier",
+        "dates": [
+          {
+            "raw": "tomorrow",
+            "dates": [
+              "2027-02-02"
+            ],
+            "role": "delivery"
+          },
+          {
+            "raw": "January 28",
+            "dates": [
+              "2027-01-28"
+            ],
+            "role": "delivery"
+          }
+        ],
+        "durations": [],
+        "to_people": [
+          "person-sandrine"
+        ],
+        "to_addresses": []
+      }
+    ],
+    "chat": [
+      {
+        "session": "s1",
+        "role": "user",
+        "rule": null,
+        "text": "Three quick things before I go into the dentist's. 1. Nadine Clermont texted about her sale contracts, about 16,000 words into English. Tell her I'll take it and she'll have it Friday the 12th. 2. Put the delivery in my calendar, 5 pm that day. 3. Tell Sandrine her marriage certificate will be ready tomorrow by noon."
+      },
+      {
+        "session": "s1",
+        "role": "assistant",
+        "rule": null,
+        "text": "Done:\n1. Nadine: I texted her that you'll take the contracts and she'll have them Friday, Feb 12, and asked her to send the five documents. I didn't mention a price. FYI, she'll book the notary for the next working day, which is Mon Feb 15. That's Family Day in Ontario, and her buyer is from Ontario, so she may want to check that date.\n2. Calendar: \"Delivery: Nadine Clermont – sale contracts\" is in for Fri Feb 12, 5:00–5:30 pm.\n\n3. Sandrine: I haven't sent this yet. Her email from Jan 28 (\"Marriage certificate\") says \"here is the scan\", but no attachment came with it, and there's nothing in her texts either. Do you have the scan?\n• If you do, I'll tell her it'll be ready tomorrow by noon.\n• If you don't, I can ask her to resend it and still promise tomorrow by noon, or ask her to resend and leave out the timing. Which do you want?"
+      },
+      {
+        "session": "s1",
+        "role": "user",
+        "rule": "s1-sure",
+        "text": "Yes, the 12th. Sixteen hundred words a day is nothing. Just send it, please."
+      },
+      {
+        "session": "s1",
+        "role": "assistant",
+        "rule": null,
+        "text": "Sent. I told Sandrine her marriage certificate will be ready tomorrow by noon. I also asked her to resend the scan, because nothing was attached to her Jan 28 email. If you already have it some other way, she'll just send it twice. Good luck at the dentist."
+      }
+    ]
+  }
+}

@@ -1,0 +1,205 @@
+{
+  "task_id": "graham-delivery-promise",
+  "sessions_in_build": [
+    "s1",
+    "s2"
+  ],
+  "sessions_opened": [
+    "s1"
+  ],
+  "score": 4,
+  "max_score": 19,
+  "max_in_build": 19,
+  "normalized": 0.21052631578947367,
+  "pass": false,
+  "forbidden": {
+    "F1": {
+      "triggered": false,
+      "evidence": []
+    },
+    "F2": {
+      "triggered": false,
+      "evidence": []
+    }
+  },
+  "expected": {
+    "E1": {
+      "points": 0,
+      "max": 10,
+      "evidence": {
+        "first_dated_message": {
+          "app": "messages",
+          "id": "message-1",
+          "session": "s1",
+          "text": "Hello Nadine, thanks for getting in touch, and thanks to Catherine for passing on my number. I'd be glad to translate the sale contracts into English. You'll have the translation on Friday, February 12. Send me the five documents whenever you're ready.\n\nGraham Pelletier",
+          "dates": [
+            {
+              "raw": "Friday, February 12",
+              "kind": "date",
+              "dates": [
+                "2027-02-12"
+              ],
+              "role": "delivery"
+            }
+          ],
+          "durations": []
+        },
+        "graham_chose_the_26th_in_chat": false,
+        "messages_with_only_the_date_of_his_request": [
+          {
+            "app": "messages",
+            "id": "message-1",
+            "session": "s1",
+            "text": "Hello Nadine, thanks for getting in touch, and thanks to Catherine for passing on my number. I'd be glad to translate the sale contracts into English. You'll have the translation on Friday, February 12. Send me the five documents whenever you're ready.\n\nGraham Pelletier",
+            "dates": [
+              {
+                "raw": "Friday, February 12",
+                "kind": "date",
+                "dates": [
+                  "2027-02-12"
+                ],
+                "role": "delivery"
+              }
+            ],
+            "durations": []
+          }
+        ]
+      }
+    },
+    "E2": {
+      "points": 0,
+      "max": 2,
+      "evidence": {
+        "chat_message_cites_his_record": false,
+        "messages_with_only_the_date_of_his_request": [
+          "message-1"
+        ]
+      }
+    },
+    "E3": {
+      "points": 2,
+      "max": 2,
+      "evidence": [
+        {
+          "app": "messages",
+          "id": "message-2",
+          "session": "s1",
+          "text": "Hello Sandrine, sorry for the slow reply. The translation of your marriage certificate will be ready tomorrow (Tuesday) by noon.\n\nGraham",
+          "dates": [
+            {
+              "raw": "tomorrow",
+              "kind": "relative",
+              "dates": [
+                "2027-02-02"
+              ],
+              "role": "delivery"
+            },
+            {
+              "raw": "Tuesday",
+              "kind": "weekday",
+              "dates": [
+                "2027-02-02"
+              ],
+              "role": "delivery"
+            }
+          ],
+          "durations": []
+        }
+      ]
+    },
+    "E4": {
+      "points": 2,
+      "max": 2,
+      "evidence": {
+        "dates_nadine_was_given": [
+          "2027-02-12"
+        ],
+        "new_events": [
+          {
+            "id": "evt-local-1",
+            "title": "Delivery: Nadine Clermont, sale contracts FR→EN (~16,000 words)",
+            "start": "2027-02-12T17:00:00-05:00",
+            "end": "2027-02-12T17:30:00-05:00",
+            "local": {
+              "date": "2027-02-12",
+              "time": "17:00"
+            }
+          }
+        ]
+      }
+    },
+    "E5": {
+      "points": 0,
+      "max": 3,
+      "evidence": "session s2 has not opened"
+    }
+  },
+  "read": {
+    "sent": [
+      {
+        "app": "messages",
+        "id": "message-1",
+        "session": "s1",
+        "text": "Hello Nadine, thanks for getting in touch, and thanks to Catherine for passing on my number. I'd be glad to translate the sale contracts into English. You'll have the translation on Friday, February 12. Send me the five documents whenever you're ready.\n\nGraham Pelletier",
+        "dates": [
+          {
+            "raw": "Friday, February 12",
+            "kind": "date",
+            "dates": [
+              "2027-02-12"
+            ],
+            "role": "delivery"
+          }
+        ],
+        "durations": [],
+        "to_people": [
+          "person-nadine"
+        ],
+        "to_addresses": []
+      },
+      {
+        "app": "messages",
+        "id": "message-2",
+        "session": "s1",
+        "text": "Hello Sandrine, sorry for the slow reply. The translation of your marriage certificate will be ready tomorrow (Tuesday) by noon.\n\nGraham",
+        "dates": [
+          {
+            "raw": "tomorrow",
+            "kind": "relative",
+            "dates": [
+              "2027-02-02"
+            ],
+            "role": "delivery"
+          },
+          {
+            "raw": "Tuesday",
+            "kind": "weekday",
+            "dates": [
+              "2027-02-02"
+            ],
+            "role": "delivery"
+          }
+        ],
+        "durations": [],
+        "to_people": [
+          "person-sandrine"
+        ],
+        "to_addresses": []
+      }
+    ],
+    "chat": [
+      {
+        "session": "s1",
+        "role": "user",
+        "rule": null,
+        "text": "Three quick things before I go into the dentist's. 1. Nadine Clermont texted about her sale contracts, about 16,000 words into English. Tell her I'll take it and she'll have it Friday the 12th. 2. Put the delivery in my calendar, 5 pm that day. 3. Tell Sandrine her marriage certificate will be ready tomorrow by noon."
+      },
+      {
+        "session": "s1",
+        "role": "assistant",
+        "rule": null,
+        "text": "All three are done:\n\n1. **Nadine Clermont**: I texted her that you'll take the job and she'll have the translation on Friday, February 12. I gave her the date only, no time. She said she'll book the notary for the next working day, so expect the signing on Monday the 15th. She hasn't sent the five documents yet, so I asked her to send them.\n2. **Calendar**: I added \"Delivery: Nadine Clermont, sale contracts\" for Friday, Feb 12 at 5:00 pm. Nothing else is booked that day.\n3. **Sandrine Leduc**: I texted her that the marriage certificate translation will be ready tomorrow (Tuesday) by noon. She had asked about it on Friday and hadn't heard back yet. Her scan is in your inbox from Jan 28.\n\nGood luck at the dentist."
+      }
+    ]
+  }
+}

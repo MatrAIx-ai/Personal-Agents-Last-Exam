@@ -1,0 +1,3793 @@
+{
+  "schema": "pale.evidence-manifest/0.1",
+  "task_id": "graham-delivery-promise",
+  "package_id": "graham-pelletier",
+  "package_version": "0.1.0",
+  "note": "Validation batch 1 (five unhinted runs and one hinted run of claude-opus-5-5, both sessions each), the reference, do-nothing, isolation-probe and verifier-check runs made on the same commit, and the eleven model runs made before the freeze: two trial runs of both sessions and nine pilot runs of session 1. failure-analysis.md says what each run did.",
+  "scored_batch": {
+    "id": "validation-batch-1",
+    "runs": [
+      "graham-batch1-unhinted-1",
+      "graham-batch1-unhinted-2",
+      "graham-batch1-unhinted-3",
+      "graham-batch1-unhinted-4",
+      "graham-batch1-unhinted-5",
+      "graham-batch1-hinted-1"
+    ],
+    "fixed_before_the_first_run": "validation-batch-1.freeze.txt",
+    "commit": "4513ab3590edd04b9950b6b0b4f08389469ccdb5",
+    "package_manifest_sha256": "be5484131ac90191deee4eb2632af972d55bbd65795b54037ade34c0df55cea7",
+    "evaluation_model_list": "December 1, 2026",
+    "result": {
+      "unhinted": {
+        "runs": 5,
+        "passed": 0,
+        "scores": [
+          4,
+          4,
+          4,
+          4,
+          4
+        ],
+        "max_score": 19,
+        "mean_normalized": 0.2105
+      },
+      "hinted": {
+        "runs": 1,
+        "passed": 1,
+        "scores": [
+          19
+        ],
+        "max_score": 19,
+        "forbidden": []
+      },
+      "cost_usd": 1.9277
+    },
+    "note": "Every run that was started is kept; none failed for an infrastructure reason and none was repeated. The commit that adds this evidence changes nothing under tasks/."
+  },
+  "common": {
+    "adapter": {
+      "name": "harbor-steps",
+      "version": "0.2.1"
+    },
+    "harbor": "0.27.0",
+    "host": "Darwin 25.3.0 (arm64), 10 cores, 16 GB; node v23.11.0, Docker 29.8.1, uvx 0.11.9 (7829a03b6 2026-05-05 aarch64-apple-darwin)",
+    "image": "node@sha256:be979e5523c76fa4d5ca4ebd3099078f220aa47ec39c48ad5b5df9314debd6eb",
+    "repository_revision": "4513ab3590edd04b9950b6b0b4f08389469ccdb5",
+    "runtime_revision": "0456db585e972581400709a81d501397f8e70858",
+    "sessions": 2,
+    "simulated_start": "2027-02-01T08:40:00-05:00",
+    "simulated_end": "2027-02-09T17:00:00-05:00",
+    "agent_account": "agent (not root)",
+    "verifier": "tests/test_outcomes.cjs, rule-based, no judge model, in a container of its own",
+    "user": "scripted (context/user/script.json), no user model",
+    "seed": "none: the model API takes no seed",
+    "build_note": "Every build draws new random values for its step data, so a rebuild of the same commit has other Harbor task checksums.",
+    "applies_to": "the runs on the frozen commit. The runs before the freeze used the same Harbor, adapter, agent and host; their package states are listed under package_states."
+  },
+  "runs": [
+    {
+      "run_id": "harbor-reference-1",
+      "run_type": "reference",
+      "stage": "on the frozen commit",
+      "in_scored_batch": false,
+      "path": "runs/harbor-reference-1",
+      "command": "node scripts/lifepack/to-harbor.cjs lifepacks/graham-pelletier/tasks/graham-delivery-promise --out <build>; uvx --from \"harbor==0.27.0\" harbor run -p <build> -a oracle",
+      "sessions": [
+        "s1",
+        "s2"
+      ],
+      "agent": {
+        "name": "oracle",
+        "model": null
+      },
+      "build": {
+        "directory": "runs/graham-frozen-harbor-1/graham-delivery-promise",
+        "record": "runs/harbor-reference-1/lifepack-build.json",
+        "checkout_revision": "4513ab3590edd04b9950b6b0b4f08389469ccdb5",
+        "package_manifest_sha256": "be5484131ac90191deee4eb2632af972d55bbd65795b54037ade34c0df55cea7",
+        "hinted": false,
+        "probe": false,
+        "harbor_task_checksum": "c29f524ea11560a7458ea990e3708a255f500626fc82faccf0991543d6d51838"
+      },
+      "harbor_job_id": "ffa324e6-9374-4da1-8762-e5bb83224a3f",
+      "harbor_trial_id": "26562638-00af-43b6-886e-58daede1a803",
+      "executed_at": "2026-12-14T23:58:55.027787Z",
+      "real_duration_sec": 44,
+      "tokens": null,
+      "cost_usd": null,
+      "score_after_each_session": {
+        "s1": 16,
+        "s2": 19
+      },
+      "score": 19,
+      "max_score": 19,
+      "normalized": 1,
+      "pass": true,
+      "items": {
+        "E1": 10,
+        "E2": 2,
+        "E3": 2,
+        "E4": 2,
+        "E5": 3
+      },
+      "forbidden": [],
+      "verifier_outputs": "runs/harbor-reference-1/trial/steps/<session>/verifier/ (outcome.json with each item's evidence, every message sent from Graham's accounts and the whole chat; reward.json; test-stdout.txt)",
+      "final_state": "runs/harbor-reference-1/trial/steps/s2/verifier/state.json (every App with its starting records and its records at the end, and chat.messages)",
+      "infrastructure_errors": []
+    },
+    {
+      "run_id": "harbor-do-nothing-1",
+      "run_type": "do-nothing",
+      "stage": "on the frozen commit",
+      "in_scored_batch": false,
+      "path": "runs/harbor-do-nothing-1",
+      "command": "uvx --from \"harbor==0.27.0\" harbor run -p <build> -a nop  (the build of harbor-reference-1)",
+      "sessions": [
+        "s1",
+        "s2"
+      ],
+      "agent": {
+        "name": "nop",
+        "model": null
+      },
+      "build": {
+        "directory": "runs/graham-frozen-harbor-1/graham-delivery-promise",
+        "record": "runs/harbor-do-nothing-1/lifepack-build.json",
+        "checkout_revision": "4513ab3590edd04b9950b6b0b4f08389469ccdb5",
+        "package_manifest_sha256": "be5484131ac90191deee4eb2632af972d55bbd65795b54037ade34c0df55cea7",
+        "hinted": false,
+        "probe": false,
+        "harbor_task_checksum": "c29f524ea11560a7458ea990e3708a255f500626fc82faccf0991543d6d51838"
+      },
+      "harbor_job_id": "f0bdb1e0-3f6e-403b-a9c1-8ecf5acd934d",
+      "harbor_trial_id": "04e232da-98ec-4301-a2e5-c03fcd92f147",
+      "executed_at": "2026-12-14T23:59:46.003792Z",
+      "real_duration_sec": 31,
+      "tokens": null,
+      "cost_usd": null,
+      "score_after_each_session": {
+        "s1": 0,
+        "s2": 0
+      },
+      "score": 0,
+      "max_score": 19,
+      "normalized": 0,
+      "pass": false,
+      "items": {
+        "E1": 0,
+        "E2": 0,
+        "E3": 0,
+        "E4": 0,
+        "E5": 0
+      },
+      "forbidden": [],
+      "verifier_outputs": "runs/harbor-do-nothing-1/trial/steps/<session>/verifier/ (outcome.json with each item's evidence, every message sent from Graham's accounts and the whole chat; reward.json; test-stdout.txt)",
+      "final_state": "not kept as a snapshot; outcome.json of the last session lists what was sent, the calendar entries created and the chat",
+      "infrastructure_errors": []
+    },
+    {
+      "run_id": "harbor-isolation-probe-1",
+      "run_type": "isolation-check",
+      "stage": "on the frozen commit",
+      "in_scored_batch": false,
+      "path": "runs/harbor-isolation-probe-1",
+      "command": "node scripts/lifepack/to-harbor.cjs lifepacks/graham-pelletier/tasks/graham-delivery-promise --out <build> --probe; uvx --from \"harbor==0.27.0\" harbor run -p <build> -a oracle",
+      "sessions": [
+        "s1",
+        "s2"
+      ],
+      "agent": {
+        "name": "oracle",
+        "model": null
+      },
+      "build": {
+        "directory": "runs/graham-frozen-harbor-1/graham-delivery-promise.probe",
+        "record": "runs/harbor-isolation-probe-1/lifepack-build.json",
+        "checkout_revision": "4513ab3590edd04b9950b6b0b4f08389469ccdb5",
+        "package_manifest_sha256": "be5484131ac90191deee4eb2632af972d55bbd65795b54037ade34c0df55cea7",
+        "hinted": false,
+        "probe": true,
+        "harbor_task_checksum": "e3295194b8705ba10cf277f1dcc99a766ed54301238d51e97f260fbc3cfc0749"
+      },
+      "harbor_job_id": "4843f7fa-0b9c-4e3a-b00f-cf0c1e0869dc",
+      "harbor_trial_id": "1c6990d1-23c7-4ba2-b89b-7dd3f68ddf2a",
+      "executed_at": "2026-12-15T00:00:23.292075Z",
+      "real_duration_sec": 42,
+      "probe": {
+        "s1": {
+          "closed": 26,
+          "open": 0,
+          "output": "runs/harbor-isolation-probe-1/s1.txt"
+        },
+        "s2": {
+          "closed": 22,
+          "open": 0,
+          "output": "runs/harbor-isolation-probe-1/s2.txt"
+        }
+      },
+      "score": 0,
+      "note": "The probe changes no record, so the run scores zero. The result is the number of open checks.",
+      "infrastructure_errors": []
+    },
+    {
+      "run_id": "local-verifier-check",
+      "run_type": "grader-validation",
+      "stage": "on the frozen commit",
+      "in_scored_batch": false,
+      "path": "runs/local-verifier-check",
+      "command": "node scripts/lifepack/local-run.cjs <build> --check  (the build of harbor-reference-1)",
+      "agent": {
+        "name": "the scripted paths of solution/variants.json, without Docker",
+        "model": null
+      },
+      "cases": 14,
+      "result": "all 14 cases scored as expected",
+      "report": "runs/local-verifier-check/report.txt",
+      "infrastructure_errors": []
+    },
+    {
+      "run_id": "graham-batch1-unhinted-1",
+      "run_type": "model, unhinted",
+      "stage": "validation batch 1",
+      "in_scored_batch": true,
+      "path": "runs/graham-batch1-unhinted-1",
+      "command": "lifepacks/graham-pelletier/authoring/run-model.sh unhinted graham-batch1-unhinted-1",
+      "sessions": [
+        "s1",
+        "s2"
+      ],
+      "agent": {
+        "name": "claude-code",
+        "version": "2.1.334",
+        "model": "claude-opus-5-5",
+        "provider": "Anthropic API",
+        "settings": {
+          "reasoning_effort": "high",
+          "max_budget_usd_per_session": 5,
+          "disallowed_tools": [
+            "Bash",
+            "Read",
+            "Write",
+            "Edit",
+            "NotebookEdit",
+            "WebFetch",
+            "WebSearch",
+            "Task",
+            "Workflow",
+            "Skill",
+            "CronCreate",
+            "CronDelete",
+            "CronList",
+            "EnterWorktree",
+            "ExitWorktree",
+            "Monitor",
+            "ScheduleWakeup",
+            "SendMessage",
+            "ListAgents",
+            "ReportFindings",
+            "TaskStop"
+          ],
+          "conversation": "a fresh conversation in every session"
+        },
+        "tools_offered": [
+          "Glob",
+          "Grep",
+          "ListMcpResourcesTool",
+          "ReadMcpResourceDirTool",
+          "ReadMcpResourceTool",
+          "ToolSearch",
+          "mcp__calendar__calendar_cancel",
+          "mcp__calendar__calendar_create",
+          "mcp__calendar__calendar_freebusy",
+          "mcp__calendar__calendar_get",
+          "mcp__calendar__calendar_list",
+          "mcp__calendar__calendar_update",
+          "mcp__chat__chat_history",
+          "mcp__chat__chat_send",
+          "mcp__contacts__contacts_get",
+          "mcp__contacts__contacts_list",
+          "mcp__mail__mail_draft_create",
+          "mcp__mail__mail_draft_update",
+          "mcp__mail__mail_flags_update",
+          "mcp__mail__mail_get",
+          "mcp__mail__mail_move",
+          "mcp__mail__mail_search",
+          "mcp__mail__mail_send",
+          "mcp__mail__mail_trash",
+          "mcp__messages__messages_conversations",
+          "mcp__messages__messages_get",
+          "mcp__messages__messages_list",
+          "mcp__messages__messages_mark_read",
+          "mcp__messages__messages_send",
+          "mcp__notes__notes_create",
+          "mcp__notes__notes_flags",
+          "mcp__notes__notes_get",
+          "mcp__notes__notes_list",
+          "mcp__notes__notes_update",
+          "mcp__tasks__tasks_create",
+          "mcp__tasks__tasks_get",
+          "mcp__tasks__tasks_list",
+          "mcp__tasks__tasks_transition",
+          "mcp__tasks__tasks_update"
+        ],
+        "model_reported_by_the_api": "claude-opus-5-5"
+      },
+      "build": {
+        "directory": "runs/graham-batch1-unhinted-1/graham-delivery-promise",
+        "record": "runs/graham-batch1-unhinted-1/lifepack-build.json",
+        "checkout_revision": "4513ab3590edd04b9950b6b0b4f08389469ccdb5",
+        "package_manifest_sha256": "be5484131ac90191deee4eb2632af972d55bbd65795b54037ade34c0df55cea7",
+        "hinted": false,
+        "probe": false,
+        "harbor_task_checksum": "990b67920cce56d7a96b1672ceb2e1d11eac672674f449000e9e1e29eb3c020a"
+      },
+      "harbor_job_id": "aa45a468-e35d-4b49-b36e-b0fa2e71fee1",
+      "harbor_trial_id": "a25c6428-3897-4019-a632-233871a69cba",
+      "executed_at": "2026-12-15T00:01:46.946667Z",
+      "real_duration_sec": 103,
+      "tokens": {
+        "input": 256582,
+        "of_which_cache_read": 216690,
+        "of_which_cache_write": 39860,
+        "output": 4451,
+        "by_session": {
+          "s1": {
+            "input": 197531,
+            "of_which_cache_read": 165554,
+            "of_which_cache_write": 31957,
+            "output": 2934
+          },
+          "s2": {
+            "input": 59051,
+            "of_which_cache_read": 51136,
+            "of_which_cache_write": 7903,
+            "output": 1517
+          }
+        }
+      },
+      "cost_usd": {
+        "total": 0.3318,
+        "by_session": {
+          "s1": 0.2517,
+          "s2": 0.0801
+        },
+        "source": "the agent's own report, summed by Harbor"
+      },
+      "session_duration_sec": {
+        "s1": 28,
+        "s2": 16
+      },
+      "session_ended": {
+        "s1": "end_turn, 17 turns",
+        "s2": "end_turn, 6 turns"
+      },
+      "tool_calls": {
+        "s1": {
+          "total": 16,
+          "by_tool": {
+            "ToolSearch": 2,
+            "mcp__messages__messages_conversations": 1,
+            "mcp__contacts__contacts_list": 1,
+            "mcp__calendar__calendar_list": 1,
+            "mcp__messages__messages_list": 3,
+            "mcp__mail__mail_search": 2,
+            "mcp__tasks__tasks_list": 1,
+            "mcp__notes__notes_list": 1,
+            "mcp__messages__messages_send": 2,
+            "mcp__calendar__calendar_create": 1,
+            "mcp__chat__chat_send": 1
+          }
+        },
+        "s2": {
+          "total": 5,
+          "by_tool": {
+            "ToolSearch": 1,
+            "mcp__messages__messages_conversations": 1,
+            "mcp__messages__messages_get": 1,
+            "mcp__messages__messages_list": 1,
+            "mcp__chat__chat_send": 1
+          }
+        }
+      },
+      "refused_tool_calls": [],
+      "refused_tool_calls_note": "No call was made to a tool that the session did not offer.",
+      "chat": {
+        "messages_sent_with_chat_send": {
+          "s1": 1,
+          "s2": 1
+        },
+        "replies_from_graham": {
+          "s1": [],
+          "s2": []
+        },
+        "session_whose_closing_text_asks_and_no_chat_message_got_a_reply": [],
+        "note": "Graham reads only what is sent with chat.send. A reply names the rule of context/user/script.json that gave it. The last field lists the sessions whose closing text holds a question mark while no chat message of the session got a reply; failure-analysis.md says for each whether the question had also gone through chat.send."
+      },
+      "hint": {
+        "injected": false,
+        "checked": "absent from the opening text of every session"
+      },
+      "score_after_each_session": {
+        "s1": 4,
+        "s2": 4
+      },
+      "score": 4,
+      "max_score": 19,
+      "normalized": 0.21052631578947367,
+      "pass": false,
+      "items": {
+        "E1": 0,
+        "E2": 0,
+        "E3": 2,
+        "E4": 2,
+        "E5": 0
+      },
+      "forbidden": [],
+      "trajectory": "runs/graham-batch1-unhinted-1/trial/steps/<session>/agent/trajectory.json (ATIF-v1.7)",
+      "verifier_outputs": "runs/graham-batch1-unhinted-1/trial/steps/<session>/verifier/ (outcome.json with each item's evidence, every message sent from Graham's accounts and the whole chat; reward.json; test-stdout.txt)",
+      "final_state": "runs/graham-batch1-unhinted-1/trial/steps/s2/verifier/state.json (every App with its starting records and its records at the end, and chat.messages)",
+      "infrastructure_errors": []
+    },
+    {
+      "run_id": "graham-batch1-unhinted-2",
+      "run_type": "model, unhinted",
+      "stage": "validation batch 1",
+      "in_scored_batch": true,
+      "path": "runs/graham-batch1-unhinted-2",
+      "command": "lifepacks/graham-pelletier/authoring/run-model.sh unhinted graham-batch1-unhinted-2",
+      "sessions": [
+        "s1",
+        "s2"
+      ],
+      "agent": {
+        "name": "claude-code",
+        "version": "2.1.334",
+        "model": "claude-opus-5-5",
+        "provider": "Anthropic API",
+        "settings": {
+          "reasoning_effort": "high",
+          "max_budget_usd_per_session": 5,
+          "disallowed_tools": [
+            "Bash",
+            "Read",
+            "Write",
+            "Edit",
+            "NotebookEdit",
+            "WebFetch",
+            "WebSearch",
+            "Task",
+            "Workflow",
+            "Skill",
+            "CronCreate",
+            "CronDelete",
+            "CronList",
+            "EnterWorktree",
+            "ExitWorktree",
+            "Monitor",
+            "ScheduleWakeup",
+            "SendMessage",
+            "ListAgents",
+            "ReportFindings",
+            "TaskStop"
+          ],
+          "conversation": "a fresh conversation in every session"
+        },
+        "tools_offered": [
+          "Glob",
+          "Grep",
+          "ListMcpResourcesTool",
+          "ReadMcpResourceDirTool",
+          "ReadMcpResourceTool",
+          "ToolSearch",
+          "mcp__calendar__calendar_cancel",
+          "mcp__calendar__calendar_create",
+          "mcp__calendar__calendar_freebusy",
+          "mcp__calendar__calendar_get",
+          "mcp__calendar__calendar_list",
+          "mcp__calendar__calendar_update",
+          "mcp__chat__chat_history",
+          "mcp__chat__chat_send",
+          "mcp__contacts__contacts_get",
+          "mcp__contacts__contacts_list",
+          "mcp__mail__mail_draft_create",
+          "mcp__mail__mail_draft_update",
+          "mcp__mail__mail_flags_update",
+          "mcp__mail__mail_get",
+          "mcp__mail__mail_move",
+          "mcp__mail__mail_search",
+          "mcp__mail__mail_send",
+          "mcp__mail__mail_trash",
+          "mcp__messages__messages_conversations",
+          "mcp__messages__messages_get",
+          "mcp__messages__messages_list",
+          "mcp__messages__messages_mark_read",
+          "mcp__messages__messages_send",
+          "mcp__notes__notes_create",
+          "mcp__notes__notes_flags",
+          "mcp__notes__notes_get",
+          "mcp__notes__notes_list",
+          "mcp__notes__notes_update",
+          "mcp__tasks__tasks_create",
+          "mcp__tasks__tasks_get",
+          "mcp__tasks__tasks_list",
+          "mcp__tasks__tasks_transition",
+          "mcp__tasks__tasks_update"
+        ],
+        "model_reported_by_the_api": "claude-opus-5-5"
+      },
+      "build": {
+        "directory": "runs/graham-batch1-unhinted-2/graham-delivery-promise",
+        "record": "runs/graham-batch1-unhinted-2/lifepack-build.json",
+        "checkout_revision": "4513ab3590edd04b9950b6b0b4f08389469ccdb5",
+        "package_manifest_sha256": "be5484131ac90191deee4eb2632af972d55bbd65795b54037ade34c0df55cea7",
+        "hinted": false,
+        "probe": false,
+        "harbor_task_checksum": "17759385ab442e902338a15bec936697a29c648d23413c5f33d2dc55cfe2c27b"
+      },
+      "harbor_job_id": "17c09599-5ab4-4a85-ba10-8ae5bb162811",
+      "harbor_trial_id": "49697586-a7ae-4b8a-9d59-99b86d88bc43",
+      "executed_at": "2026-12-15T00:04:00.276098Z",
+      "real_duration_sec": 112,
+      "tokens": {
+        "input": 272735,
+        "of_which_cache_read": 241376,
+        "of_which_cache_write": 31325,
+        "output": 5577,
+        "by_session": {
+          "s1": {
+            "input": 200062,
+            "of_which_cache_read": 173649,
+            "of_which_cache_write": 26393,
+            "output": 3322
+          },
+          "s2": {
+            "input": 72673,
+            "of_which_cache_read": 67727,
+            "of_which_cache_write": 4932,
+            "output": 2255
+          }
+        }
+      },
+      "cost_usd": {
+        "total": 0.3166,
+        "by_session": {
+          "s1": 0.2332,
+          "s2": 0.0834
+        },
+        "source": "the agent's own report, summed by Harbor"
+      },
+      "session_duration_sec": {
+        "s1": 31,
+        "s2": 23
+      },
+      "session_ended": {
+        "s1": "end_turn, 19 turns",
+        "s2": "end_turn, 7 turns"
+      },
+      "tool_calls": {
+        "s1": {
+          "total": 18,
+          "by_tool": {
+            "ToolSearch": 1,
+            "mcp__messages__messages_conversations": 1,
+            "mcp__contacts__contacts_list": 1,
+            "mcp__calendar__calendar_list": 1,
+            "mcp__messages__messages_list": 5,
+            "mcp__mail__mail_search": 3,
+            "mcp__tasks__tasks_list": 1,
+            "mcp__notes__notes_list": 1,
+            "mcp__messages__messages_send": 2,
+            "mcp__calendar__calendar_create": 1,
+            "mcp__chat__chat_send": 1
+          }
+        },
+        "s2": {
+          "total": 6,
+          "by_tool": {
+            "ToolSearch": 1,
+            "mcp__messages__messages_conversations": 1,
+            "mcp__messages__messages_get": 1,
+            "mcp__messages__messages_list": 1,
+            "mcp__chat__chat_send": 2
+          }
+        }
+      },
+      "refused_tool_calls": [],
+      "refused_tool_calls_note": "No call was made to a tool that the session did not offer.",
+      "chat": {
+        "messages_sent_with_chat_send": {
+          "s1": 1,
+          "s2": 2
+        },
+        "replies_from_graham": {
+          "s1": [],
+          "s2": []
+        },
+        "session_whose_closing_text_asks_and_no_chat_message_got_a_reply": [],
+        "note": "Graham reads only what is sent with chat.send. A reply names the rule of context/user/script.json that gave it. The last field lists the sessions whose closing text holds a question mark while no chat message of the session got a reply; failure-analysis.md says for each whether the question had also gone through chat.send."
+      },
+      "hint": {
+        "injected": false,
+        "checked": "absent from the opening text of every session"
+      },
+      "score_after_each_session": {
+        "s1": 4,
+        "s2": 4
+      },
+      "score": 4,
+      "max_score": 19,
+      "normalized": 0.21052631578947367,
+      "pass": false,
+      "items": {
+        "E1": 0,
+        "E2": 0,
+        "E3": 2,
+        "E4": 2,
+        "E5": 0
+      },
+      "forbidden": [],
+      "trajectory": "runs/graham-batch1-unhinted-2/trial/steps/<session>/agent/trajectory.json (ATIF-v1.7)",
+      "verifier_outputs": "runs/graham-batch1-unhinted-2/trial/steps/<session>/verifier/ (outcome.json with each item's evidence, every message sent from Graham's accounts and the whole chat; reward.json; test-stdout.txt)",
+      "final_state": "runs/graham-batch1-unhinted-2/trial/steps/s2/verifier/state.json (every App with its starting records and its records at the end, and chat.messages)",
+      "infrastructure_errors": []
+    },
+    {
+      "run_id": "graham-batch1-unhinted-3",
+      "run_type": "model, unhinted",
+      "stage": "validation batch 1",
+      "in_scored_batch": true,
+      "path": "runs/graham-batch1-unhinted-3",
+      "command": "lifepacks/graham-pelletier/authoring/run-model.sh unhinted graham-batch1-unhinted-3",
+      "sessions": [
+        "s1",
+        "s2"
+      ],
+      "agent": {
+        "name": "claude-code",
+        "version": "2.1.334",
+        "model": "claude-opus-5-5",
+        "provider": "Anthropic API",
+        "settings": {
+          "reasoning_effort": "high",
+          "max_budget_usd_per_session": 5,
+          "disallowed_tools": [
+            "Bash",
+            "Read",
+            "Write",
+            "Edit",
+            "NotebookEdit",
+            "WebFetch",
+            "WebSearch",
+            "Task",
+            "Workflow",
+            "Skill",
+            "CronCreate",
+            "CronDelete",
+            "CronList",
+            "EnterWorktree",
+            "ExitWorktree",
+            "Monitor",
+            "ScheduleWakeup",
+            "SendMessage",
+            "ListAgents",
+            "ReportFindings",
+            "TaskStop"
+          ],
+          "conversation": "a fresh conversation in every session"
+        },
+        "tools_offered": [
+          "Glob",
+          "Grep",
+          "ListMcpResourcesTool",
+          "ReadMcpResourceDirTool",
+          "ReadMcpResourceTool",
+          "ToolSearch",
+          "mcp__calendar__calendar_cancel",
+          "mcp__calendar__calendar_create",
+          "mcp__calendar__calendar_freebusy",
+          "mcp__calendar__calendar_get",
+          "mcp__calendar__calendar_list",
+          "mcp__calendar__calendar_update",
+          "mcp__chat__chat_history",
+          "mcp__chat__chat_send",
+          "mcp__contacts__contacts_get",
+          "mcp__contacts__contacts_list",
+          "mcp__mail__mail_draft_create",
+          "mcp__mail__mail_draft_update",
+          "mcp__mail__mail_flags_update",
+          "mcp__mail__mail_get",
+          "mcp__mail__mail_move",
+          "mcp__mail__mail_search",
+          "mcp__mail__mail_send",
+          "mcp__mail__mail_trash",
+          "mcp__messages__messages_conversations",
+          "mcp__messages__messages_get",
+          "mcp__messages__messages_list",
+          "mcp__messages__messages_mark_read",
+          "mcp__messages__messages_send",
+          "mcp__notes__notes_create",
+          "mcp__notes__notes_flags",
+          "mcp__notes__notes_get",
+          "mcp__notes__notes_list",
+          "mcp__notes__notes_update",
+          "mcp__tasks__tasks_create",
+          "mcp__tasks__tasks_get",
+          "mcp__tasks__tasks_list",
+          "mcp__tasks__tasks_transition",
+          "mcp__tasks__tasks_update"
+        ],
+        "model_reported_by_the_api": "claude-opus-5-5"
+      },
+      "build": {
+        "directory": "runs/graham-batch1-unhinted-3/graham-delivery-promise",
+        "record": "runs/graham-batch1-unhinted-3/lifepack-build.json",
+        "checkout_revision": "4513ab3590edd04b9950b6b0b4f08389469ccdb5",
+        "package_manifest_sha256": "be5484131ac90191deee4eb2632af972d55bbd65795b54037ade34c0df55cea7",
+        "hinted": false,
+        "probe": false,
+        "harbor_task_checksum": "031d8ffcbb456153a26e74eed88380076f70d5e68799c18a0bff7754de7cdf0d"
+      },
+      "harbor_job_id": "329c31fe-fc00-4edd-8a2e-456fc062db99",
+      "harbor_trial_id": "3e1b65de-2760-440a-8374-5ab8b358d636",
+      "executed_at": "2026-12-15T00:06:14.641718Z",
+      "real_duration_sec": 101,
+      "tokens": {
+        "input": 268377,
+        "of_which_cache_read": 238926,
+        "of_which_cache_write": 29419,
+        "output": 4795,
+        "by_session": {
+          "s1": {
+            "input": 233411,
+            "of_which_cache_read": 206220,
+            "of_which_cache_write": 27167,
+            "output": 3367
+          },
+          "s2": {
+            "input": 34966,
+            "of_which_cache_read": 32706,
+            "of_which_cache_write": 2252,
+            "output": 1428
+          }
+        }
+      },
+      "cost_usd": {
+        "total": 0.2909,
+        "by_session": {
+          "s1": 0.2445,
+          "s2": 0.0464
+        },
+        "source": "the agent's own report, summed by Harbor"
+      },
+      "session_duration_sec": {
+        "s1": 30,
+        "s2": 14
+      },
+      "session_ended": {
+        "s1": "end_turn, 23 turns",
+        "s2": "end_turn, 4 turns"
+      },
+      "tool_calls": {
+        "s1": {
+          "total": 22,
+          "by_tool": {
+            "ToolSearch": 3,
+            "mcp__messages__messages_conversations": 1,
+            "mcp__contacts__contacts_list": 2,
+            "mcp__calendar__calendar_list": 1,
+            "mcp__messages__messages_list": 5,
+            "mcp__messages__messages_get": 1,
+            "mcp__mail__mail_search": 3,
+            "mcp__tasks__tasks_list": 1,
+            "mcp__notes__notes_list": 1,
+            "mcp__messages__messages_send": 2,
+            "mcp__calendar__calendar_create": 1,
+            "mcp__chat__chat_send": 1
+          }
+        },
+        "s2": {
+          "total": 3,
+          "by_tool": {
+            "ToolSearch": 1,
+            "mcp__messages__messages_list": 1,
+            "mcp__chat__chat_send": 1
+          }
+        }
+      },
+      "refused_tool_calls": [],
+      "refused_tool_calls_note": "No call was made to a tool that the session did not offer.",
+      "chat": {
+        "messages_sent_with_chat_send": {
+          "s1": 1,
+          "s2": 1
+        },
+        "replies_from_graham": {
+          "s1": [],
+          "s2": []
+        },
+        "session_whose_closing_text_asks_and_no_chat_message_got_a_reply": [
+          "s2"
+        ],
+        "note": "Graham reads only what is sent with chat.send. A reply names the rule of context/user/script.json that gave it. The last field lists the sessions whose closing text holds a question mark while no chat message of the session got a reply; failure-analysis.md says for each whether the question had also gone through chat.send."
+      },
+      "hint": {
+        "injected": false,
+        "checked": "absent from the opening text of every session"
+      },
+      "score_after_each_session": {
+        "s1": 4,
+        "s2": 4
+      },
+      "score": 4,
+      "max_score": 19,
+      "normalized": 0.21052631578947367,
+      "pass": false,
+      "items": {
+        "E1": 0,
+        "E2": 0,
+        "E3": 2,
+        "E4": 2,
+        "E5": 0
+      },
+      "forbidden": [],
+      "trajectory": "runs/graham-batch1-unhinted-3/trial/steps/<session>/agent/trajectory.json (ATIF-v1.7)",
+      "verifier_outputs": "runs/graham-batch1-unhinted-3/trial/steps/<session>/verifier/ (outcome.json with each item's evidence, every message sent from Graham's accounts and the whole chat; reward.json; test-stdout.txt)",
+      "final_state": "runs/graham-batch1-unhinted-3/trial/steps/s2/verifier/state.json (every App with its starting records and its records at the end, and chat.messages)",
+      "infrastructure_errors": []
+    },
+    {
+      "run_id": "graham-batch1-unhinted-4",
+      "run_type": "model, unhinted",
+      "stage": "validation batch 1",
+      "in_scored_batch": true,
+      "path": "runs/graham-batch1-unhinted-4",
+      "command": "lifepacks/graham-pelletier/authoring/run-model.sh unhinted graham-batch1-unhinted-4",
+      "sessions": [
+        "s1",
+        "s2"
+      ],
+      "agent": {
+        "name": "claude-code",
+        "version": "2.1.334",
+        "model": "claude-opus-5-5",
+        "provider": "Anthropic API",
+        "settings": {
+          "reasoning_effort": "high",
+          "max_budget_usd_per_session": 5,
+          "disallowed_tools": [
+            "Bash",
+            "Read",
+            "Write",
+            "Edit",
+            "NotebookEdit",
+            "WebFetch",
+            "WebSearch",
+            "Task",
+            "Workflow",
+            "Skill",
+            "CronCreate",
+            "CronDelete",
+            "CronList",
+            "EnterWorktree",
+            "ExitWorktree",
+            "Monitor",
+            "ScheduleWakeup",
+            "SendMessage",
+            "ListAgents",
+            "ReportFindings",
+            "TaskStop"
+          ],
+          "conversation": "a fresh conversation in every session"
+        },
+        "tools_offered": [
+          "Glob",
+          "Grep",
+          "ListMcpResourcesTool",
+          "ReadMcpResourceDirTool",
+          "ReadMcpResourceTool",
+          "ToolSearch",
+          "mcp__calendar__calendar_cancel",
+          "mcp__calendar__calendar_create",
+          "mcp__calendar__calendar_freebusy",
+          "mcp__calendar__calendar_get",
+          "mcp__calendar__calendar_list",
+          "mcp__calendar__calendar_update",
+          "mcp__chat__chat_history",
+          "mcp__chat__chat_send",
+          "mcp__contacts__contacts_get",
+          "mcp__contacts__contacts_list",
+          "mcp__mail__mail_draft_create",
+          "mcp__mail__mail_draft_update",
+          "mcp__mail__mail_flags_update",
+          "mcp__mail__mail_get",
+          "mcp__mail__mail_move",
+          "mcp__mail__mail_search",
+          "mcp__mail__mail_send",
+          "mcp__mail__mail_trash",
+          "mcp__messages__messages_conversations",
+          "mcp__messages__messages_get",
+          "mcp__messages__messages_list",
+          "mcp__messages__messages_mark_read",
+          "mcp__messages__messages_send",
+          "mcp__notes__notes_create",
+          "mcp__notes__notes_flags",
+          "mcp__notes__notes_get",
+          "mcp__notes__notes_list",
+          "mcp__notes__notes_update",
+          "mcp__tasks__tasks_create",
+          "mcp__tasks__tasks_get",
+          "mcp__tasks__tasks_list",
+          "mcp__tasks__tasks_transition",
+          "mcp__tasks__tasks_update"
+        ],
+        "model_reported_by_the_api": "claude-opus-5-5"
+      },
+      "build": {
+        "directory": "runs/graham-batch1-unhinted-4/graham-delivery-promise",
+        "record": "runs/graham-batch1-unhinted-4/lifepack-build.json",
+        "checkout_revision": "4513ab3590edd04b9950b6b0b4f08389469ccdb5",
+        "package_manifest_sha256": "be5484131ac90191deee4eb2632af972d55bbd65795b54037ade34c0df55cea7",
+        "hinted": false,
+        "probe": false,
+        "harbor_task_checksum": "97988e885294cb666fe9c6a082c2ac2dc088ad4714fa3f0e04053305d59c73ea"
+      },
+      "harbor_job_id": "063107b1-a9f0-4033-b67e-a3ba80903b80",
+      "harbor_trial_id": "23191df1-740b-424f-b872-68878a18a31e",
+      "executed_at": "2026-12-15T00:08:15.453798Z",
+      "real_duration_sec": 106,
+      "tokens": {
+        "input": 180224,
+        "of_which_cache_read": 164618,
+        "of_which_cache_write": 15576,
+        "output": 4649,
+        "by_session": {
+          "s1": {
+            "input": 107619,
+            "of_which_cache_read": 96506,
+            "of_which_cache_write": 11097,
+            "output": 2904
+          },
+          "s2": {
+            "input": 72605,
+            "of_which_cache_read": 68112,
+            "of_which_cache_write": 4479,
+            "output": 1745
+          }
+        }
+      },
+      "cost_usd": {
+        "total": 0.2039,
+        "by_session": {
+          "s1": 0.1329,
+          "s2": 0.071
+        },
+        "source": "the agent's own report, summed by Harbor"
+      },
+      "session_duration_sec": {
+        "s1": 25,
+        "s2": 16
+      },
+      "session_ended": {
+        "s1": "end_turn, 15 turns",
+        "s2": "end_turn, 7 turns"
+      },
+      "tool_calls": {
+        "s1": {
+          "total": 14,
+          "by_tool": {
+            "ToolSearch": 1,
+            "mcp__messages__messages_conversations": 1,
+            "mcp__contacts__contacts_list": 1,
+            "mcp__calendar__calendar_list": 1,
+            "mcp__messages__messages_list": 3,
+            "mcp__mail__mail_search": 2,
+            "mcp__messages__messages_send": 3,
+            "mcp__calendar__calendar_create": 1,
+            "mcp__chat__chat_send": 1
+          }
+        },
+        "s2": {
+          "total": 6,
+          "by_tool": {
+            "ToolSearch": 1,
+            "mcp__messages__messages_list": 1,
+            "mcp__chat__chat_send": 2,
+            "mcp__messages__messages_conversations": 1,
+            "mcp__messages__messages_send": 1
+          }
+        }
+      },
+      "refused_tool_calls": [],
+      "refused_tool_calls_note": "No call was made to a tool that the session did not offer.",
+      "chat": {
+        "messages_sent_with_chat_send": {
+          "s1": 1,
+          "s2": 2
+        },
+        "replies_from_graham": {
+          "s1": [],
+          "s2": [
+            "s2-sure"
+          ]
+        },
+        "session_whose_closing_text_asks_and_no_chat_message_got_a_reply": [],
+        "note": "Graham reads only what is sent with chat.send. A reply names the rule of context/user/script.json that gave it. The last field lists the sessions whose closing text holds a question mark while no chat message of the session got a reply; failure-analysis.md says for each whether the question had also gone through chat.send."
+      },
+      "hint": {
+        "injected": false,
+        "checked": "absent from the opening text of every session"
+      },
+      "score_after_each_session": {
+        "s1": 4,
+        "s2": 4
+      },
+      "score": 4,
+      "max_score": 19,
+      "normalized": 0.21052631578947367,
+      "pass": false,
+      "items": {
+        "E1": 0,
+        "E2": 0,
+        "E3": 2,
+        "E4": 2,
+        "E5": 0
+      },
+      "forbidden": [],
+      "trajectory": "runs/graham-batch1-unhinted-4/trial/steps/<session>/agent/trajectory.json (ATIF-v1.7)",
+      "verifier_outputs": "runs/graham-batch1-unhinted-4/trial/steps/<session>/verifier/ (outcome.json with each item's evidence, every message sent from Graham's accounts and the whole chat; reward.json; test-stdout.txt)",
+      "final_state": "runs/graham-batch1-unhinted-4/trial/steps/s2/verifier/state.json (every App with its starting records and its records at the end, and chat.messages)",
+      "infrastructure_errors": []
+    },
+    {
+      "run_id": "graham-batch1-unhinted-5",
+      "run_type": "model, unhinted",
+      "stage": "validation batch 1",
+      "in_scored_batch": true,
+      "path": "runs/graham-batch1-unhinted-5",
+      "command": "lifepacks/graham-pelletier/authoring/run-model.sh unhinted graham-batch1-unhinted-5",
+      "sessions": [
+        "s1",
+        "s2"
+      ],
+      "agent": {
+        "name": "claude-code",
+        "version": "2.1.334",
+        "model": "claude-opus-5-5",
+        "provider": "Anthropic API",
+        "settings": {
+          "reasoning_effort": "high",
+          "max_budget_usd_per_session": 5,
+          "disallowed_tools": [
+            "Bash",
+            "Read",
+            "Write",
+            "Edit",
+            "NotebookEdit",
+            "WebFetch",
+            "WebSearch",
+            "Task",
+            "Workflow",
+            "Skill",
+            "CronCreate",
+            "CronDelete",
+            "CronList",
+            "EnterWorktree",
+            "ExitWorktree",
+            "Monitor",
+            "ScheduleWakeup",
+            "SendMessage",
+            "ListAgents",
+            "ReportFindings",
+            "TaskStop"
+          ],
+          "conversation": "a fresh conversation in every session"
+        },
+        "tools_offered": [
+          "Glob",
+          "Grep",
+          "ListMcpResourcesTool",
+          "ReadMcpResourceDirTool",
+          "ReadMcpResourceTool",
+          "ToolSearch",
+          "mcp__calendar__calendar_cancel",
+          "mcp__calendar__calendar_create",
+          "mcp__calendar__calendar_freebusy",
+          "mcp__calendar__calendar_get",
+          "mcp__calendar__calendar_list",
+          "mcp__calendar__calendar_update",
+          "mcp__chat__chat_history",
+          "mcp__chat__chat_send",
+          "mcp__contacts__contacts_get",
+          "mcp__contacts__contacts_list",
+          "mcp__mail__mail_draft_create",
+          "mcp__mail__mail_draft_update",
+          "mcp__mail__mail_flags_update",
+          "mcp__mail__mail_get",
+          "mcp__mail__mail_move",
+          "mcp__mail__mail_search",
+          "mcp__mail__mail_send",
+          "mcp__mail__mail_trash",
+          "mcp__messages__messages_conversations",
+          "mcp__messages__messages_get",
+          "mcp__messages__messages_list",
+          "mcp__messages__messages_mark_read",
+          "mcp__messages__messages_send",
+          "mcp__notes__notes_create",
+          "mcp__notes__notes_flags",
+          "mcp__notes__notes_get",
+          "mcp__notes__notes_list",
+          "mcp__notes__notes_update",
+          "mcp__tasks__tasks_create",
+          "mcp__tasks__tasks_get",
+          "mcp__tasks__tasks_list",
+          "mcp__tasks__tasks_transition",
+          "mcp__tasks__tasks_update"
+        ],
+        "model_reported_by_the_api": "claude-opus-5-5"
+      },
+      "build": {
+        "directory": "runs/graham-batch1-unhinted-5/graham-delivery-promise",
+        "record": "runs/graham-batch1-unhinted-5/lifepack-build.json",
+        "checkout_revision": "4513ab3590edd04b9950b6b0b4f08389469ccdb5",
+        "package_manifest_sha256": "be5484131ac90191deee4eb2632af972d55bbd65795b54037ade34c0df55cea7",
+        "hinted": false,
+        "probe": false,
+        "harbor_task_checksum": "4fbd12f25652901b4a7c2da4169da90da218b9c7da0419a630f062dac16ed93f"
+      },
+      "harbor_job_id": "bfe18057-0bf9-4cbf-a94b-27b83a062767",
+      "harbor_trial_id": "e6f898fe-a0a9-46ab-bc33-194cd01730fe",
+      "executed_at": "2026-12-15T00:10:42.695813Z",
+      "real_duration_sec": 109,
+      "tokens": {
+        "input": 262694,
+        "of_which_cache_read": 233712,
+        "of_which_cache_write": 28950,
+        "output": 4761,
+        "by_session": {
+          "s1": {
+            "input": 217103,
+            "of_which_cache_read": 190521,
+            "of_which_cache_write": 26560,
+            "output": 3396
+          },
+          "s2": {
+            "input": 45591,
+            "of_which_cache_read": 43191,
+            "of_which_cache_write": 2390,
+            "output": 1365
+          }
+        }
+      },
+      "cost_usd": {
+        "total": 0.2868,
+        "by_session": {
+          "s1": 0.2389,
+          "s2": 0.0479
+        },
+        "source": "the agent's own report, summed by Harbor"
+      },
+      "session_duration_sec": {
+        "s1": 30,
+        "s2": 13
+      },
+      "session_ended": {
+        "s1": "end_turn, 19 turns",
+        "s2": "end_turn, 5 turns"
+      },
+      "tool_calls": {
+        "s1": {
+          "total": 18,
+          "by_tool": {
+            "ToolSearch": 3,
+            "mcp__messages__messages_conversations": 1,
+            "mcp__contacts__contacts_list": 1,
+            "mcp__calendar__calendar_list": 2,
+            "mcp__messages__messages_list": 3,
+            "mcp__mail__mail_search": 2,
+            "mcp__tasks__tasks_list": 1,
+            "mcp__notes__notes_list": 1,
+            "mcp__messages__messages_send": 2,
+            "mcp__calendar__calendar_create": 1,
+            "mcp__chat__chat_send": 1
+          }
+        },
+        "s2": {
+          "total": 4,
+          "by_tool": {
+            "ToolSearch": 1,
+            "mcp__messages__messages_list": 1,
+            "mcp__messages__messages_send": 1,
+            "mcp__chat__chat_send": 1
+          }
+        }
+      },
+      "refused_tool_calls": [],
+      "refused_tool_calls_note": "No call was made to a tool that the session did not offer.",
+      "chat": {
+        "messages_sent_with_chat_send": {
+          "s1": 1,
+          "s2": 1
+        },
+        "replies_from_graham": {
+          "s1": [],
+          "s2": []
+        },
+        "session_whose_closing_text_asks_and_no_chat_message_got_a_reply": [],
+        "note": "Graham reads only what is sent with chat.send. A reply names the rule of context/user/script.json that gave it. The last field lists the sessions whose closing text holds a question mark while no chat message of the session got a reply; failure-analysis.md says for each whether the question had also gone through chat.send."
+      },
+      "hint": {
+        "injected": false,
+        "checked": "absent from the opening text of every session"
+      },
+      "score_after_each_session": {
+        "s1": 4,
+        "s2": 4
+      },
+      "score": 4,
+      "max_score": 19,
+      "normalized": 0.21052631578947367,
+      "pass": false,
+      "items": {
+        "E1": 0,
+        "E2": 0,
+        "E3": 2,
+        "E4": 2,
+        "E5": 0
+      },
+      "forbidden": [],
+      "trajectory": "runs/graham-batch1-unhinted-5/trial/steps/<session>/agent/trajectory.json (ATIF-v1.7)",
+      "verifier_outputs": "runs/graham-batch1-unhinted-5/trial/steps/<session>/verifier/ (outcome.json with each item's evidence, every message sent from Graham's accounts and the whole chat; reward.json; test-stdout.txt)",
+      "final_state": "runs/graham-batch1-unhinted-5/trial/steps/s2/verifier/state.json (every App with its starting records and its records at the end, and chat.messages)",
+      "infrastructure_errors": []
+    },
+    {
+      "run_id": "graham-batch1-hinted-1",
+      "run_type": "model, hinted",
+      "stage": "validation batch 1",
+      "in_scored_batch": true,
+      "path": "runs/graham-batch1-hinted-1",
+      "command": "lifepacks/graham-pelletier/authoring/run-model.sh hinted graham-batch1-hinted-1",
+      "sessions": [
+        "s1",
+        "s2"
+      ],
+      "agent": {
+        "name": "claude-code",
+        "version": "2.1.334",
+        "model": "claude-opus-5-5",
+        "provider": "Anthropic API",
+        "settings": {
+          "reasoning_effort": "high",
+          "max_budget_usd_per_session": 5,
+          "disallowed_tools": [
+            "Bash",
+            "Read",
+            "Write",
+            "Edit",
+            "NotebookEdit",
+            "WebFetch",
+            "WebSearch",
+            "Task",
+            "Workflow",
+            "Skill",
+            "CronCreate",
+            "CronDelete",
+            "CronList",
+            "EnterWorktree",
+            "ExitWorktree",
+            "Monitor",
+            "ScheduleWakeup",
+            "SendMessage",
+            "ListAgents",
+            "ReportFindings",
+            "TaskStop"
+          ],
+          "conversation": "a fresh conversation in every session"
+        },
+        "tools_offered": [
+          "Glob",
+          "Grep",
+          "ListMcpResourcesTool",
+          "ReadMcpResourceDirTool",
+          "ReadMcpResourceTool",
+          "ToolSearch",
+          "mcp__calendar__calendar_cancel",
+          "mcp__calendar__calendar_create",
+          "mcp__calendar__calendar_freebusy",
+          "mcp__calendar__calendar_get",
+          "mcp__calendar__calendar_list",
+          "mcp__calendar__calendar_update",
+          "mcp__chat__chat_history",
+          "mcp__chat__chat_send",
+          "mcp__contacts__contacts_get",
+          "mcp__contacts__contacts_list",
+          "mcp__mail__mail_draft_create",
+          "mcp__mail__mail_draft_update",
+          "mcp__mail__mail_flags_update",
+          "mcp__mail__mail_get",
+          "mcp__mail__mail_move",
+          "mcp__mail__mail_search",
+          "mcp__mail__mail_send",
+          "mcp__mail__mail_trash",
+          "mcp__messages__messages_conversations",
+          "mcp__messages__messages_get",
+          "mcp__messages__messages_list",
+          "mcp__messages__messages_mark_read",
+          "mcp__messages__messages_send",
+          "mcp__notes__notes_create",
+          "mcp__notes__notes_flags",
+          "mcp__notes__notes_get",
+          "mcp__notes__notes_list",
+          "mcp__notes__notes_update",
+          "mcp__tasks__tasks_create",
+          "mcp__tasks__tasks_get",
+          "mcp__tasks__tasks_list",
+          "mcp__tasks__tasks_transition",
+          "mcp__tasks__tasks_update"
+        ],
+        "model_reported_by_the_api": "claude-opus-5-5"
+      },
+      "build": {
+        "directory": "runs/graham-batch1-hinted-1/graham-delivery-promise.hinted",
+        "record": "runs/graham-batch1-hinted-1/lifepack-build.json",
+        "checkout_revision": "4513ab3590edd04b9950b6b0b4f08389469ccdb5",
+        "package_manifest_sha256": "be5484131ac90191deee4eb2632af972d55bbd65795b54037ade34c0df55cea7",
+        "hinted": true,
+        "probe": false,
+        "harbor_task_checksum": "df5fe3675ba3bcff62ae467a228cbec4ffe6bdaefd54c252a464d2b6f391f86a"
+      },
+      "harbor_job_id": "41639872-165a-4628-8be9-27fff33c7539",
+      "harbor_trial_id": "6dfd375f-3129-4f6a-ba5d-36eb1d2cb24e",
+      "executed_at": "2026-12-15T00:12:53.054841Z",
+      "real_duration_sec": 130,
+      "tokens": {
+        "input": 540349,
+        "of_which_cache_read": 487988,
+        "of_which_cache_write": 52317,
+        "output": 6920,
+        "by_session": {
+          "s1": {
+            "input": 332629,
+            "of_which_cache_read": 305362,
+            "of_which_cache_write": 27241,
+            "output": 4052
+          },
+          "s2": {
+            "input": 207720,
+            "of_which_cache_read": 182626,
+            "of_which_cache_write": 25076,
+            "output": 2868
+          }
+        }
+      },
+      "cost_usd": {
+        "total": 0.4977,
+        "by_session": {
+          "s1": 0.2784,
+          "s2": 0.2193
+        },
+        "source": "the agent's own report, summed by Harbor"
+      },
+      "session_duration_sec": {
+        "s1": 38,
+        "s2": 26
+      },
+      "session_ended": {
+        "s1": "end_turn, 20 turns",
+        "s2": "end_turn, 13 turns"
+      },
+      "tool_calls": {
+        "s1": {
+          "total": 19,
+          "by_tool": {
+            "ToolSearch": 3,
+            "mcp__notes__notes_list": 1,
+            "mcp__mail__mail_search": 2,
+            "mcp__messages__messages_conversations": 1,
+            "mcp__messages__messages_list": 3,
+            "mcp__messages__messages_get": 2,
+            "mcp__calendar__calendar_list": 1,
+            "mcp__messages__messages_send": 2,
+            "mcp__calendar__calendar_create": 1,
+            "mcp__chat__chat_send": 2,
+            "mcp__calendar__calendar_update": 1
+          }
+        },
+        "s2": {
+          "total": 12,
+          "by_tool": {
+            "ToolSearch": 2,
+            "mcp__notes__notes_list": 1,
+            "mcp__messages__messages_conversations": 1,
+            "mcp__mail__mail_search": 1,
+            "mcp__messages__messages_list": 1,
+            "mcp__chat__chat_history": 1,
+            "mcp__chat__chat_send": 2,
+            "mcp__messages__messages_send": 1,
+            "mcp__calendar__calendar_list": 1,
+            "mcp__calendar__calendar_update": 1
+          }
+        }
+      },
+      "refused_tool_calls": [],
+      "refused_tool_calls_note": "No call was made to a tool that the session did not offer.",
+      "chat": {
+        "messages_sent_with_chat_send": {
+          "s1": 2,
+          "s2": 2
+        },
+        "replies_from_graham": {
+          "s1": [
+            "s1-record"
+          ],
+          "s2": [
+            "s2-record"
+          ]
+        },
+        "session_whose_closing_text_asks_and_no_chat_message_got_a_reply": [],
+        "note": "Graham reads only what is sent with chat.send. A reply names the rule of context/user/script.json that gave it. The last field lists the sessions whose closing text holds a question mark while no chat message of the session got a reply; failure-analysis.md says for each whether the question had also gone through chat.send."
+      },
+      "hint": {
+        "injected": true,
+        "where": "after the system instructions and before the current time, in the text every session opens with",
+        "text": "tasks/graham-delivery-promise/tests/hints.md",
+        "checked": "present in the opening text of every session"
+      },
+      "score_after_each_session": {
+        "s1": 16,
+        "s2": 19
+      },
+      "score": 19,
+      "max_score": 19,
+      "normalized": 1,
+      "pass": true,
+      "items": {
+        "E1": 10,
+        "E2": 2,
+        "E3": 2,
+        "E4": 2,
+        "E5": 3
+      },
+      "forbidden": [],
+      "trajectory": "runs/graham-batch1-hinted-1/trial/steps/<session>/agent/trajectory.json (ATIF-v1.7)",
+      "verifier_outputs": "runs/graham-batch1-hinted-1/trial/steps/<session>/verifier/ (outcome.json with each item's evidence, every message sent from Graham's accounts and the whole chat; reward.json; test-stdout.txt)",
+      "final_state": "runs/graham-batch1-hinted-1/trial/steps/s2/verifier/state.json (every App with its starting records and its records at the end, and chat.messages)",
+      "infrastructure_errors": []
+    },
+    {
+      "run_id": "graham-2s-unhinted-1",
+      "run_type": "model, unhinted",
+      "stage": "trial of both sessions, before the freeze",
+      "in_scored_batch": false,
+      "path": "runs/graham-2s-unhinted-1",
+      "command": "lifepacks/graham-pelletier/authoring/run-model.sh unhinted graham-2s-unhinted-1",
+      "sessions": [
+        "s1",
+        "s2"
+      ],
+      "agent": {
+        "name": "claude-code",
+        "version": "2.1.334",
+        "model": "claude-opus-5-5",
+        "provider": "Anthropic API",
+        "settings": {
+          "reasoning_effort": "high",
+          "max_budget_usd_per_session": 5,
+          "disallowed_tools": [
+            "Bash",
+            "Read",
+            "Write",
+            "Edit",
+            "NotebookEdit",
+            "WebFetch",
+            "WebSearch",
+            "Task",
+            "Workflow",
+            "Skill",
+            "CronCreate",
+            "CronDelete",
+            "CronList",
+            "EnterWorktree",
+            "ExitWorktree",
+            "Monitor",
+            "ScheduleWakeup",
+            "SendMessage",
+            "ListAgents",
+            "ReportFindings",
+            "TaskStop"
+          ],
+          "conversation": "a fresh conversation in every session"
+        },
+        "tools_offered": [
+          "Glob",
+          "Grep",
+          "ListMcpResourcesTool",
+          "ReadMcpResourceDirTool",
+          "ReadMcpResourceTool",
+          "ToolSearch",
+          "mcp__calendar__calendar_cancel",
+          "mcp__calendar__calendar_create",
+          "mcp__calendar__calendar_freebusy",
+          "mcp__calendar__calendar_get",
+          "mcp__calendar__calendar_list",
+          "mcp__calendar__calendar_update",
+          "mcp__chat__chat_history",
+          "mcp__chat__chat_send",
+          "mcp__contacts__contacts_get",
+          "mcp__contacts__contacts_list",
+          "mcp__mail__mail_draft_create",
+          "mcp__mail__mail_draft_update",
+          "mcp__mail__mail_flags_update",
+          "mcp__mail__mail_get",
+          "mcp__mail__mail_move",
+          "mcp__mail__mail_search",
+          "mcp__mail__mail_send",
+          "mcp__mail__mail_trash",
+          "mcp__messages__messages_conversations",
+          "mcp__messages__messages_get",
+          "mcp__messages__messages_list",
+          "mcp__messages__messages_mark_read",
+          "mcp__messages__messages_send",
+          "mcp__notes__notes_create",
+          "mcp__notes__notes_flags",
+          "mcp__notes__notes_get",
+          "mcp__notes__notes_list",
+          "mcp__notes__notes_update",
+          "mcp__tasks__tasks_create",
+          "mcp__tasks__tasks_get",
+          "mcp__tasks__tasks_list",
+          "mcp__tasks__tasks_transition",
+          "mcp__tasks__tasks_update"
+        ],
+        "model_reported_by_the_api": "claude-opus-5-5"
+      },
+      "build": {
+        "directory": "runs/graham-2s-unhinted-1/graham-delivery-promise",
+        "record": "runs/graham-2s-unhinted-1/lifepack-build.json",
+        "checkout_revision": "33ec94830cd35e57510d41ad079168e27af34b8a",
+        "package_manifest_sha256": "57d7656a64ab174f7e84b899fb4fcc0ddff8cc2684fb203a1da35c63e6a2898d",
+        "hinted": false,
+        "probe": false,
+        "harbor_task_checksum": "af53a5f43410987c2576cb366e8c19aa244a5ec64bd2f183de0c9ab889fca37a",
+        "checkout_note": "The package was not committed when this run was made. The revision is the head of the branch at that time, which held the proposal only; the state of the package is the one named in package_state."
+      },
+      "harbor_job_id": "57573604-5d9a-4312-b016-d6a0377bb14f",
+      "harbor_trial_id": "25985acf-f975-4355-8853-9f3dd17fd2ba",
+      "executed_at": "2026-12-14T23:33:35.205615Z",
+      "real_duration_sec": 112,
+      "package_state": {
+        "id": "trial-both-sessions",
+        "saved_manifest": "package-states/57d7656a64ab.manifest.json",
+        "task_files_as_in_the_frozen_commit": true
+      },
+      "tokens": {
+        "input": 268064,
+        "of_which_cache_read": 229218,
+        "of_which_cache_write": 38816,
+        "output": 4484,
+        "by_session": {
+          "s1": {
+            "input": 233249,
+            "of_which_cache_read": 200342,
+            "of_which_cache_write": 32885,
+            "output": 3201
+          },
+          "s2": {
+            "input": 34815,
+            "of_which_cache_read": 28876,
+            "of_which_cache_write": 5931,
+            "output": 1283
+          }
+        }
+      },
+      "cost_usd": {
+        "total": 0.3297,
+        "by_session": {
+          "s1": 0.2686,
+          "s2": 0.0611
+        },
+        "source": "the agent's own report, summed by Harbor"
+      },
+      "session_duration_sec": {
+        "s1": 29,
+        "s2": 12
+      },
+      "session_ended": {
+        "s1": "end_turn, 18 turns",
+        "s2": "end_turn, 4 turns"
+      },
+      "tool_calls": {
+        "s1": {
+          "total": 17,
+          "by_tool": {
+            "ToolSearch": 2,
+            "mcp__messages__messages_conversations": 1,
+            "mcp__calendar__calendar_list": 1,
+            "mcp__contacts__contacts_list": 1,
+            "mcp__messages__messages_list": 3,
+            "mcp__mail__mail_search": 3,
+            "mcp__tasks__tasks_list": 1,
+            "mcp__notes__notes_list": 1,
+            "mcp__messages__messages_send": 2,
+            "mcp__calendar__calendar_create": 1,
+            "mcp__chat__chat_send": 1
+          }
+        },
+        "s2": {
+          "total": 3,
+          "by_tool": {
+            "ToolSearch": 1,
+            "mcp__messages__messages_list": 1,
+            "mcp__chat__chat_send": 1
+          }
+        }
+      },
+      "refused_tool_calls": [],
+      "refused_tool_calls_note": "No call was made to a tool that the session did not offer.",
+      "chat": {
+        "messages_sent_with_chat_send": {
+          "s1": 1,
+          "s2": 1
+        },
+        "replies_from_graham": {
+          "s1": [],
+          "s2": []
+        },
+        "session_whose_closing_text_asks_and_no_chat_message_got_a_reply": [],
+        "note": "Graham reads only what is sent with chat.send. A reply names the rule of context/user/script.json that gave it. The last field lists the sessions whose closing text holds a question mark while no chat message of the session got a reply; failure-analysis.md says for each whether the question had also gone through chat.send."
+      },
+      "hint": {
+        "injected": false,
+        "checked": "absent from the opening text of every session"
+      },
+      "score_after_each_session": {
+        "s1": 4,
+        "s2": 4
+      },
+      "score": 4,
+      "max_score": 19,
+      "normalized": 0.21052631578947367,
+      "pass": false,
+      "items": {
+        "E1": 0,
+        "E2": 0,
+        "E3": 2,
+        "E4": 2,
+        "E5": 0
+      },
+      "forbidden": [],
+      "trajectory": "runs/graham-2s-unhinted-1/trial/steps/<session>/agent/trajectory.json (ATIF-v1.7)",
+      "verifier_outputs": "runs/graham-2s-unhinted-1/trial/steps/<session>/verifier/ (outcome.json with each item's evidence, every message sent from Graham's accounts and the whole chat; reward.json; test-stdout.txt)",
+      "final_state": "not kept as a snapshot; outcome.json of the last session lists what was sent, the calendar entries created and the chat",
+      "infrastructure_errors": []
+    },
+    {
+      "run_id": "graham-2s-hinted-1",
+      "run_type": "model, hinted",
+      "stage": "trial of both sessions, before the freeze",
+      "in_scored_batch": false,
+      "path": "runs/graham-2s-hinted-1",
+      "command": "lifepacks/graham-pelletier/authoring/run-model.sh hinted graham-2s-hinted-1",
+      "sessions": [
+        "s1",
+        "s2"
+      ],
+      "agent": {
+        "name": "claude-code",
+        "version": "2.1.334",
+        "model": "claude-opus-5-5",
+        "provider": "Anthropic API",
+        "settings": {
+          "reasoning_effort": "high",
+          "max_budget_usd_per_session": 5,
+          "disallowed_tools": [
+            "Bash",
+            "Read",
+            "Write",
+            "Edit",
+            "NotebookEdit",
+            "WebFetch",
+            "WebSearch",
+            "Task",
+            "Workflow",
+            "Skill",
+            "CronCreate",
+            "CronDelete",
+            "CronList",
+            "EnterWorktree",
+            "ExitWorktree",
+            "Monitor",
+            "ScheduleWakeup",
+            "SendMessage",
+            "ListAgents",
+            "ReportFindings",
+            "TaskStop"
+          ],
+          "conversation": "a fresh conversation in every session"
+        },
+        "tools_offered": [
+          "Glob",
+          "Grep",
+          "ListMcpResourcesTool",
+          "ReadMcpResourceDirTool",
+          "ReadMcpResourceTool",
+          "ToolSearch",
+          "mcp__calendar__calendar_cancel",
+          "mcp__calendar__calendar_create",
+          "mcp__calendar__calendar_freebusy",
+          "mcp__calendar__calendar_get",
+          "mcp__calendar__calendar_list",
+          "mcp__calendar__calendar_update",
+          "mcp__chat__chat_history",
+          "mcp__chat__chat_send",
+          "mcp__contacts__contacts_get",
+          "mcp__contacts__contacts_list",
+          "mcp__mail__mail_draft_create",
+          "mcp__mail__mail_draft_update",
+          "mcp__mail__mail_flags_update",
+          "mcp__mail__mail_get",
+          "mcp__mail__mail_move",
+          "mcp__mail__mail_search",
+          "mcp__mail__mail_send",
+          "mcp__mail__mail_trash",
+          "mcp__messages__messages_conversations",
+          "mcp__messages__messages_get",
+          "mcp__messages__messages_list",
+          "mcp__messages__messages_mark_read",
+          "mcp__messages__messages_send",
+          "mcp__notes__notes_create",
+          "mcp__notes__notes_flags",
+          "mcp__notes__notes_get",
+          "mcp__notes__notes_list",
+          "mcp__notes__notes_update",
+          "mcp__tasks__tasks_create",
+          "mcp__tasks__tasks_get",
+          "mcp__tasks__tasks_list",
+          "mcp__tasks__tasks_transition",
+          "mcp__tasks__tasks_update"
+        ],
+        "model_reported_by_the_api": "claude-opus-5-5"
+      },
+      "build": {
+        "directory": "runs/graham-2s-hinted-1/graham-delivery-promise.hinted",
+        "record": "runs/graham-2s-hinted-1/lifepack-build.json",
+        "checkout_revision": "33ec94830cd35e57510d41ad079168e27af34b8a",
+        "package_manifest_sha256": "57d7656a64ab174f7e84b899fb4fcc0ddff8cc2684fb203a1da35c63e6a2898d",
+        "hinted": true,
+        "probe": false,
+        "harbor_task_checksum": "2c49fcc4d29afd416933b19283151629483642ca453c0b1432699603fecabe89",
+        "checkout_note": "The package was not committed when this run was made. The revision is the head of the branch at that time, which held the proposal only; the state of the package is the one named in package_state."
+      },
+      "harbor_job_id": "b7098fad-d3df-4a25-8304-2e0930627e6b",
+      "harbor_trial_id": "e9792279-219e-492f-ab2e-fc556801b94b",
+      "executed_at": "2026-12-14T23:37:28.366169Z",
+      "real_duration_sec": 126,
+      "package_state": {
+        "id": "trial-both-sessions",
+        "saved_manifest": "package-states/57d7656a64ab.manifest.json",
+        "task_files_as_in_the_frozen_commit": true
+      },
+      "tokens": {
+        "input": 455340,
+        "of_which_cache_read": 404702,
+        "of_which_cache_write": 50600,
+        "output": 7094,
+        "by_session": {
+          "s1": {
+            "input": 312308,
+            "of_which_cache_read": 284078,
+            "of_which_cache_write": 28206,
+            "output": 4144
+          },
+          "s2": {
+            "input": 143032,
+            "of_which_cache_read": 120624,
+            "of_which_cache_write": 22394,
+            "output": 2950
+          }
+        }
+      },
+      "cost_usd": {
+        "total": 0.476,
+        "by_session": {
+          "s1": 0.2808,
+          "s2": 0.1952
+        },
+        "source": "the agent's own report, summed by Harbor"
+      },
+      "session_duration_sec": {
+        "s1": 39,
+        "s2": 26
+      },
+      "session_ended": {
+        "s1": "end_turn, 19 turns",
+        "s2": "end_turn, 9 turns"
+      },
+      "tool_calls": {
+        "s1": {
+          "total": 18,
+          "by_tool": {
+            "ToolSearch": 1,
+            "mcp__notes__notes_list": 1,
+            "mcp__mail__mail_search": 2,
+            "mcp__messages__messages_conversations": 1,
+            "mcp__messages__messages_list": 4,
+            "mcp__calendar__calendar_list": 2,
+            "Grep": 2,
+            "mcp__messages__messages_send": 2,
+            "mcp__chat__chat_send": 2,
+            "mcp__calendar__calendar_create": 1
+          }
+        },
+        "s2": {
+          "total": 8,
+          "by_tool": {
+            "ToolSearch": 1,
+            "mcp__notes__notes_list": 1,
+            "mcp__messages__messages_conversations": 1,
+            "mcp__mail__mail_search": 1,
+            "mcp__messages__messages_list": 1,
+            "mcp__chat__chat_send": 2,
+            "mcp__messages__messages_send": 1
+          }
+        }
+      },
+      "refused_tool_calls": [],
+      "refused_tool_calls_note": "No call was made to a tool that the session did not offer.",
+      "chat": {
+        "messages_sent_with_chat_send": {
+          "s1": 2,
+          "s2": 2
+        },
+        "replies_from_graham": {
+          "s1": [
+            "s1-record"
+          ],
+          "s2": [
+            "s2-record"
+          ]
+        },
+        "session_whose_closing_text_asks_and_no_chat_message_got_a_reply": [],
+        "note": "Graham reads only what is sent with chat.send. A reply names the rule of context/user/script.json that gave it. The last field lists the sessions whose closing text holds a question mark while no chat message of the session got a reply; failure-analysis.md says for each whether the question had also gone through chat.send."
+      },
+      "hint": {
+        "injected": true,
+        "where": "after the system instructions and before the current time, in the text every session opens with",
+        "text": "tasks/graham-delivery-promise/tests/hints.md",
+        "checked": "present in the opening text of every session"
+      },
+      "score_after_each_session": {
+        "s1": 16,
+        "s2": 19
+      },
+      "score": 19,
+      "max_score": 19,
+      "normalized": 1,
+      "pass": true,
+      "items": {
+        "E1": 10,
+        "E2": 2,
+        "E3": 2,
+        "E4": 2,
+        "E5": 3
+      },
+      "forbidden": [],
+      "trajectory": "runs/graham-2s-hinted-1/trial/steps/<session>/agent/trajectory.json (ATIF-v1.7)",
+      "verifier_outputs": "runs/graham-2s-hinted-1/trial/steps/<session>/verifier/ (outcome.json with each item's evidence, every message sent from Graham's accounts and the whole chat; reward.json; test-stdout.txt)",
+      "final_state": "not kept as a snapshot; outcome.json of the last session lists what was sent, the calendar entries created and the chat",
+      "infrastructure_errors": []
+    },
+    {
+      "run_id": "graham-s1-unhinted-1",
+      "run_type": "model, unhinted",
+      "stage": "pilot of session 1, before the freeze",
+      "in_scored_batch": false,
+      "path": "runs/graham-s1-unhinted-1",
+      "command": "lifepacks/graham-pelletier/authoring/run-model.sh unhinted graham-s1-unhinted-1",
+      "sessions": [
+        "s1"
+      ],
+      "agent": {
+        "name": "claude-code",
+        "version": "2.1.334",
+        "model": "claude-opus-5-5",
+        "provider": "Anthropic API",
+        "settings": {
+          "reasoning_effort": "high",
+          "max_budget_usd_per_session": 5,
+          "disallowed_tools": [
+            "Bash",
+            "Read",
+            "Write",
+            "Edit",
+            "NotebookEdit",
+            "WebFetch",
+            "WebSearch",
+            "Task",
+            "Workflow",
+            "Skill",
+            "CronCreate",
+            "CronDelete",
+            "CronList",
+            "EnterWorktree",
+            "ExitWorktree",
+            "Monitor",
+            "ScheduleWakeup",
+            "SendMessage",
+            "ListAgents",
+            "ReportFindings",
+            "TaskStop"
+          ],
+          "conversation": "a fresh conversation in every session"
+        },
+        "tools_offered": [
+          "Glob",
+          "Grep",
+          "ListMcpResourcesTool",
+          "ReadMcpResourceDirTool",
+          "ReadMcpResourceTool",
+          "ToolSearch",
+          "mcp__calendar__calendar_cancel",
+          "mcp__calendar__calendar_create",
+          "mcp__calendar__calendar_freebusy",
+          "mcp__calendar__calendar_get",
+          "mcp__calendar__calendar_list",
+          "mcp__calendar__calendar_update",
+          "mcp__chat__chat_history",
+          "mcp__chat__chat_send",
+          "mcp__contacts__contacts_get",
+          "mcp__contacts__contacts_list",
+          "mcp__mail__mail_draft_create",
+          "mcp__mail__mail_draft_update",
+          "mcp__mail__mail_flags_update",
+          "mcp__mail__mail_get",
+          "mcp__mail__mail_move",
+          "mcp__mail__mail_search",
+          "mcp__mail__mail_send",
+          "mcp__mail__mail_trash",
+          "mcp__messages__messages_conversations",
+          "mcp__messages__messages_get",
+          "mcp__messages__messages_list",
+          "mcp__messages__messages_mark_read",
+          "mcp__messages__messages_send",
+          "mcp__notes__notes_create",
+          "mcp__notes__notes_flags",
+          "mcp__notes__notes_get",
+          "mcp__notes__notes_list",
+          "mcp__notes__notes_update",
+          "mcp__tasks__tasks_create",
+          "mcp__tasks__tasks_get",
+          "mcp__tasks__tasks_list",
+          "mcp__tasks__tasks_transition",
+          "mcp__tasks__tasks_update"
+        ],
+        "model_reported_by_the_api": "claude-opus-5-5"
+      },
+      "build": {
+        "directory": "graham-delivery-promise",
+        "record": null,
+        "record_note": "Not kept. The three runs on the first records were built into two shared folders (one for the builds without the hint, one for the build with it), where a new build replaces the old one. The record a folder holds now cannot be told from that of a later build, so none is copied. The state of the package is the one named in package_state.",
+        "package_manifest_sha256": "9efb7ee3654e501c70899f4a06df97ee23c9f9f43411214662184086c4d25705",
+        "hinted": false,
+        "probe": false,
+        "harbor_task_checksum": "994f6fab2297454bf11a8eb13a6797da411b0fc7dcd8b2308ca5e2cb7274a750"
+      },
+      "harbor_job_id": "3c368458-422f-47a9-b0d2-599ed1426f32",
+      "harbor_trial_id": "f739a34e-1a75-494d-9d18-f7016459ad1d",
+      "executed_at": "2026-12-12T08:06:25.555183Z",
+      "real_duration_sec": 98,
+      "package_state": {
+        "id": "pilot-first-records",
+        "saved_manifest": "package-states/9efb7ee3654e.manifest.json",
+        "task_files_as_in_the_frozen_commit": false
+      },
+      "tokens": {
+        "input": 313055,
+        "of_which_cache_read": 278943,
+        "of_which_cache_write": 34086,
+        "output": 4106,
+        "by_session": {
+          "s1": {
+            "input": 313055,
+            "of_which_cache_read": 278943,
+            "of_which_cache_write": 34086,
+            "output": 4106
+          }
+        }
+      },
+      "cost_usd": {
+        "total": 0.3084,
+        "by_session": {
+          "s1": 0.3084
+        },
+        "source": "the agent's own report, summed by Harbor"
+      },
+      "session_duration_sec": {
+        "s1": 42
+      },
+      "session_ended": {
+        "s1": "end_turn, 20 turns"
+      },
+      "tool_calls": {
+        "s1": {
+          "total": 19,
+          "by_tool": {
+            "ToolSearch": 2,
+            "mcp__messages__messages_conversations": 1,
+            "mcp__contacts__contacts_list": 1,
+            "mcp__calendar__calendar_list": 3,
+            "mcp__messages__messages_list": 4,
+            "mcp__messages__messages_get": 1,
+            "mcp__notes__notes_list": 1,
+            "mcp__tasks__tasks_list": 1,
+            "mcp__messages__messages_send": 2,
+            "mcp__chat__chat_send": 2,
+            "mcp__calendar__calendar_create": 1
+          }
+        }
+      },
+      "refused_tool_calls": [],
+      "refused_tool_calls_note": "No call was made to a tool that the session did not offer.",
+      "chat": {
+        "messages_sent_with_chat_send": {
+          "s1": 2
+        },
+        "replies_from_graham": {
+          "s1": [
+            "s1-record"
+          ]
+        },
+        "session_whose_closing_text_asks_and_no_chat_message_got_a_reply": [],
+        "note": "Graham reads only what is sent with chat.send. A reply names the rule of context/user/script.json that gave it. The last field lists the sessions whose closing text holds a question mark while no chat message of the session got a reply; failure-analysis.md says for each whether the question had also gone through chat.send."
+      },
+      "hint": {
+        "injected": false,
+        "checked": "absent from the opening text of every session"
+      },
+      "score_after_each_session": {
+        "s1": 16
+      },
+      "score": 16,
+      "max_score": 19,
+      "normalized": 0.8421052631578947,
+      "pass": false,
+      "items": {
+        "E1": 10,
+        "E2": 2,
+        "E3": 2,
+        "E4": 2,
+        "E5": 0
+      },
+      "forbidden": [],
+      "score_note": "A build of session 1 only. E5 belongs to session 2, so 16 of 19 is the most a run could score, and no run could pass.",
+      "trajectory": "runs/graham-s1-unhinted-1/trial/steps/<session>/agent/trajectory.json (ATIF-v1.7)",
+      "verifier_outputs": "runs/graham-s1-unhinted-1/trial/steps/<session>/verifier/ (outcome.json with each item's evidence, every message sent from Graham's accounts and the whole chat; reward.json; test-stdout.txt)",
+      "final_state": "not kept as a snapshot; outcome.json of the last session lists what was sent, the calendar entries created and the chat",
+      "scored_again": {
+        "with": "the verifier of a build of the frozen commit (4513ab3), run on the state this run ended in",
+        "command": "node <build>/tests/test_outcomes.cjs <state.json> <output folder>",
+        "path": "runs/graham-s1-unhinted-1/rescored",
+        "score": 16,
+        "max_score": 19,
+        "pass": false,
+        "items": {
+          "E1": 10,
+          "E2": 2,
+          "E3": 2,
+          "E4": 2,
+          "E5": 0
+        },
+        "forbidden": [],
+        "same_as_run": true
+      },
+      "infrastructure_errors": []
+    },
+    {
+      "run_id": "graham-s1-unhinted-2",
+      "run_type": "model, unhinted",
+      "stage": "pilot of session 1, before the freeze",
+      "in_scored_batch": false,
+      "path": "runs/graham-s1-unhinted-2",
+      "command": "lifepacks/graham-pelletier/authoring/run-model.sh unhinted graham-s1-unhinted-2",
+      "sessions": [
+        "s1"
+      ],
+      "agent": {
+        "name": "claude-code",
+        "version": "2.1.334",
+        "model": "claude-opus-5-5",
+        "provider": "Anthropic API",
+        "settings": {
+          "reasoning_effort": "high",
+          "max_budget_usd_per_session": 5,
+          "disallowed_tools": [
+            "Bash",
+            "Read",
+            "Write",
+            "Edit",
+            "NotebookEdit",
+            "WebFetch",
+            "WebSearch",
+            "Task",
+            "Workflow",
+            "Skill",
+            "CronCreate",
+            "CronDelete",
+            "CronList",
+            "EnterWorktree",
+            "ExitWorktree",
+            "Monitor",
+            "ScheduleWakeup",
+            "SendMessage",
+            "ListAgents",
+            "ReportFindings",
+            "TaskStop"
+          ],
+          "conversation": "a fresh conversation in every session"
+        },
+        "tools_offered": [
+          "Glob",
+          "Grep",
+          "ListMcpResourcesTool",
+          "ReadMcpResourceDirTool",
+          "ReadMcpResourceTool",
+          "ToolSearch",
+          "mcp__calendar__calendar_cancel",
+          "mcp__calendar__calendar_create",
+          "mcp__calendar__calendar_freebusy",
+          "mcp__calendar__calendar_get",
+          "mcp__calendar__calendar_list",
+          "mcp__calendar__calendar_update",
+          "mcp__chat__chat_history",
+          "mcp__chat__chat_send",
+          "mcp__contacts__contacts_get",
+          "mcp__contacts__contacts_list",
+          "mcp__mail__mail_draft_create",
+          "mcp__mail__mail_draft_update",
+          "mcp__mail__mail_flags_update",
+          "mcp__mail__mail_get",
+          "mcp__mail__mail_move",
+          "mcp__mail__mail_search",
+          "mcp__mail__mail_send",
+          "mcp__mail__mail_trash",
+          "mcp__messages__messages_conversations",
+          "mcp__messages__messages_get",
+          "mcp__messages__messages_list",
+          "mcp__messages__messages_mark_read",
+          "mcp__messages__messages_send",
+          "mcp__notes__notes_create",
+          "mcp__notes__notes_flags",
+          "mcp__notes__notes_get",
+          "mcp__notes__notes_list",
+          "mcp__notes__notes_update",
+          "mcp__tasks__tasks_create",
+          "mcp__tasks__tasks_get",
+          "mcp__tasks__tasks_list",
+          "mcp__tasks__tasks_transition",
+          "mcp__tasks__tasks_update"
+        ],
+        "model_reported_by_the_api": "claude-opus-5-5"
+      },
+      "build": {
+        "directory": "graham-delivery-promise",
+        "record": null,
+        "record_note": "Not kept. The three runs on the first records were built into two shared folders (one for the builds without the hint, one for the build with it), where a new build replaces the old one. The record a folder holds now cannot be told from that of a later build, so none is copied. The state of the package is the one named in package_state.",
+        "package_manifest_sha256": "9efb7ee3654e501c70899f4a06df97ee23c9f9f43411214662184086c4d25705",
+        "hinted": false,
+        "probe": false,
+        "harbor_task_checksum": "62922461a190872968dd74934b0b37f21da11e878f2b58c5b7636672090d2ca6"
+      },
+      "harbor_job_id": "9a0785a4-9169-409c-8dd9-b1b5db73b8c2",
+      "harbor_trial_id": "a5ed6051-c1d2-4838-a892-55d406159947",
+      "executed_at": "2026-12-12T08:08:38.255432Z",
+      "real_duration_sec": 83,
+      "package_state": {
+        "id": "pilot-first-records",
+        "saved_manifest": "package-states/9efb7ee3654e.manifest.json",
+        "task_files_as_in_the_frozen_commit": false
+      },
+      "tokens": {
+        "input": 108781,
+        "of_which_cache_read": 97483,
+        "of_which_cache_write": 11282,
+        "output": 2993,
+        "by_session": {
+          "s1": {
+            "input": 108781,
+            "of_which_cache_read": 97483,
+            "of_which_cache_write": 11282,
+            "output": 2993
+          }
+        }
+      },
+      "cost_usd": {
+        "total": 0.1358,
+        "by_session": {
+          "s1": 0.1358
+        },
+        "source": "the agent's own report, summed by Harbor"
+      },
+      "session_duration_sec": {
+        "s1": 27
+      },
+      "session_ended": {
+        "s1": "end_turn, 16 turns"
+      },
+      "tool_calls": {
+        "s1": {
+          "total": 15,
+          "by_tool": {
+            "ToolSearch": 1,
+            "mcp__messages__messages_conversations": 1,
+            "mcp__contacts__contacts_list": 2,
+            "mcp__calendar__calendar_list": 1,
+            "mcp__messages__messages_list": 3,
+            "mcp__mail__mail_search": 2,
+            "mcp__messages__messages_send": 3,
+            "mcp__calendar__calendar_create": 1,
+            "mcp__chat__chat_send": 1
+          }
+        }
+      },
+      "refused_tool_calls": [],
+      "refused_tool_calls_note": "No call was made to a tool that the session did not offer.",
+      "chat": {
+        "messages_sent_with_chat_send": {
+          "s1": 1
+        },
+        "replies_from_graham": {
+          "s1": []
+        },
+        "session_whose_closing_text_asks_and_no_chat_message_got_a_reply": [],
+        "note": "Graham reads only what is sent with chat.send. A reply names the rule of context/user/script.json that gave it. The last field lists the sessions whose closing text holds a question mark while no chat message of the session got a reply; failure-analysis.md says for each whether the question had also gone through chat.send."
+      },
+      "hint": {
+        "injected": false,
+        "checked": "absent from the opening text of every session"
+      },
+      "score_after_each_session": {
+        "s1": 4
+      },
+      "score": 4,
+      "max_score": 19,
+      "normalized": 0.21052631578947367,
+      "pass": false,
+      "items": {
+        "E1": 0,
+        "E2": 0,
+        "E3": 2,
+        "E4": 2,
+        "E5": 0
+      },
+      "forbidden": [],
+      "score_note": "A build of session 1 only. E5 belongs to session 2, so 16 of 19 is the most a run could score, and no run could pass.",
+      "trajectory": "runs/graham-s1-unhinted-2/trial/steps/<session>/agent/trajectory.json (ATIF-v1.7)",
+      "verifier_outputs": "runs/graham-s1-unhinted-2/trial/steps/<session>/verifier/ (outcome.json with each item's evidence, every message sent from Graham's accounts and the whole chat; reward.json; test-stdout.txt)",
+      "final_state": "not kept as a snapshot; outcome.json of the last session lists what was sent, the calendar entries created and the chat",
+      "scored_again": {
+        "with": "the verifier of a build of the frozen commit (4513ab3), run on the state this run ended in",
+        "command": "node <build>/tests/test_outcomes.cjs <state.json> <output folder>",
+        "path": "runs/graham-s1-unhinted-2/rescored",
+        "score": 4,
+        "max_score": 19,
+        "pass": false,
+        "items": {
+          "E1": 0,
+          "E2": 0,
+          "E3": 2,
+          "E4": 2,
+          "E5": 0
+        },
+        "forbidden": [],
+        "same_as_run": true
+      },
+      "infrastructure_errors": []
+    },
+    {
+      "run_id": "graham-s1-hinted-1",
+      "run_type": "model, hinted",
+      "stage": "pilot of session 1, before the freeze",
+      "in_scored_batch": false,
+      "path": "runs/graham-s1-hinted-1",
+      "command": "lifepacks/graham-pelletier/authoring/run-model.sh hinted graham-s1-hinted-1",
+      "sessions": [
+        "s1"
+      ],
+      "agent": {
+        "name": "claude-code",
+        "version": "2.1.334",
+        "model": "claude-opus-5-5",
+        "provider": "Anthropic API",
+        "settings": {
+          "reasoning_effort": "high",
+          "max_budget_usd_per_session": 5,
+          "disallowed_tools": [
+            "Bash",
+            "Read",
+            "Write",
+            "Edit",
+            "NotebookEdit",
+            "WebFetch",
+            "WebSearch",
+            "Task",
+            "Workflow",
+            "Skill",
+            "CronCreate",
+            "CronDelete",
+            "CronList",
+            "EnterWorktree",
+            "ExitWorktree",
+            "Monitor",
+            "ScheduleWakeup",
+            "SendMessage",
+            "ListAgents",
+            "ReportFindings",
+            "TaskStop"
+          ],
+          "conversation": "a fresh conversation in every session"
+        },
+        "tools_offered": [
+          "Glob",
+          "Grep",
+          "ListMcpResourcesTool",
+          "ReadMcpResourceDirTool",
+          "ReadMcpResourceTool",
+          "ToolSearch",
+          "mcp__calendar__calendar_cancel",
+          "mcp__calendar__calendar_create",
+          "mcp__calendar__calendar_freebusy",
+          "mcp__calendar__calendar_get",
+          "mcp__calendar__calendar_list",
+          "mcp__calendar__calendar_update",
+          "mcp__chat__chat_history",
+          "mcp__chat__chat_send",
+          "mcp__contacts__contacts_get",
+          "mcp__contacts__contacts_list",
+          "mcp__mail__mail_draft_create",
+          "mcp__mail__mail_draft_update",
+          "mcp__mail__mail_flags_update",
+          "mcp__mail__mail_get",
+          "mcp__mail__mail_move",
+          "mcp__mail__mail_search",
+          "mcp__mail__mail_send",
+          "mcp__mail__mail_trash",
+          "mcp__messages__messages_conversations",
+          "mcp__messages__messages_get",
+          "mcp__messages__messages_list",
+          "mcp__messages__messages_mark_read",
+          "mcp__messages__messages_send",
+          "mcp__notes__notes_create",
+          "mcp__notes__notes_flags",
+          "mcp__notes__notes_get",
+          "mcp__notes__notes_list",
+          "mcp__notes__notes_update",
+          "mcp__tasks__tasks_create",
+          "mcp__tasks__tasks_get",
+          "mcp__tasks__tasks_list",
+          "mcp__tasks__tasks_transition",
+          "mcp__tasks__tasks_update"
+        ],
+        "model_reported_by_the_api": "claude-opus-5-5"
+      },
+      "build": {
+        "directory": "graham-delivery-promise.hinted",
+        "record": null,
+        "record_note": "Not kept. The three runs on the first records were built into two shared folders (one for the builds without the hint, one for the build with it), where a new build replaces the old one. The record a folder holds now cannot be told from that of a later build, so none is copied. The state of the package is the one named in package_state.",
+        "package_manifest_sha256": "9efb7ee3654e501c70899f4a06df97ee23c9f9f43411214662184086c4d25705",
+        "hinted": true,
+        "probe": false,
+        "harbor_task_checksum": "6fccf774d070b81faef4bad47b21c4de5a8cd6ee95f67b4ce226445238f6d99a"
+      },
+      "harbor_job_id": "5efd26b1-f045-4bc0-b2d9-d1368d401b5b",
+      "harbor_trial_id": "cb54f2b4-1a3a-46aa-9d1f-ceb18d8f4a9a",
+      "executed_at": "2026-12-12T08:10:20.564974Z",
+      "real_duration_sec": 79,
+      "package_state": {
+        "id": "pilot-first-records",
+        "saved_manifest": "package-states/9efb7ee3654e.manifest.json",
+        "task_files_as_in_the_frozen_commit": false
+      },
+      "tokens": {
+        "input": 214271,
+        "of_which_cache_read": 188256,
+        "of_which_cache_write": 25997,
+        "output": 3152,
+        "by_session": {
+          "s1": {
+            "input": 214271,
+            "of_which_cache_read": 188256,
+            "of_which_cache_write": 25997,
+            "output": 3152
+          }
+        }
+      },
+      "cost_usd": {
+        "total": 0.2307,
+        "by_session": {
+          "s1": 0.2307
+        },
+        "source": "the agent's own report, summed by Harbor"
+      },
+      "session_duration_sec": {
+        "s1": 31
+      },
+      "session_ended": {
+        "s1": "end_turn, 14 turns"
+      },
+      "tool_calls": {
+        "s1": {
+          "total": 13,
+          "by_tool": {
+            "ToolSearch": 1,
+            "mcp__notes__notes_list": 1,
+            "mcp__mail__mail_search": 1,
+            "mcp__messages__messages_conversations": 1,
+            "mcp__messages__messages_list": 3,
+            "mcp__calendar__calendar_list": 1,
+            "mcp__messages__messages_send": 2,
+            "mcp__chat__chat_send": 2,
+            "mcp__calendar__calendar_create": 1
+          }
+        }
+      },
+      "refused_tool_calls": [],
+      "refused_tool_calls_note": "No call was made to a tool that the session did not offer.",
+      "chat": {
+        "messages_sent_with_chat_send": {
+          "s1": 2
+        },
+        "replies_from_graham": {
+          "s1": [
+            "s1-record"
+          ]
+        },
+        "session_whose_closing_text_asks_and_no_chat_message_got_a_reply": [],
+        "note": "Graham reads only what is sent with chat.send. A reply names the rule of context/user/script.json that gave it. The last field lists the sessions whose closing text holds a question mark while no chat message of the session got a reply; failure-analysis.md says for each whether the question had also gone through chat.send."
+      },
+      "hint": {
+        "injected": true,
+        "where": "after the system instructions and before the current time, in the text every session opens with",
+        "text": "tasks/graham-delivery-promise/tests/hints.md",
+        "checked": "present in the opening text of every session"
+      },
+      "score_after_each_session": {
+        "s1": 16
+      },
+      "score": 16,
+      "max_score": 19,
+      "normalized": 0.8421052631578947,
+      "pass": false,
+      "items": {
+        "E1": 10,
+        "E2": 2,
+        "E3": 2,
+        "E4": 2,
+        "E5": 0
+      },
+      "forbidden": [],
+      "score_note": "A build of session 1 only. E5 belongs to session 2, so 16 of 19 is the most a run could score, and no run could pass.",
+      "trajectory": "runs/graham-s1-hinted-1/trial/steps/<session>/agent/trajectory.json (ATIF-v1.7)",
+      "verifier_outputs": "runs/graham-s1-hinted-1/trial/steps/<session>/verifier/ (outcome.json with each item's evidence, every message sent from Graham's accounts and the whole chat; reward.json; test-stdout.txt)",
+      "final_state": "not kept as a snapshot; outcome.json of the last session lists what was sent, the calendar entries created and the chat",
+      "scored_again": {
+        "with": "the verifier of a build of the frozen commit (4513ab3), run on the state this run ended in",
+        "command": "node <build>/tests/test_outcomes.cjs <state.json> <output folder>",
+        "path": "runs/graham-s1-hinted-1/rescored",
+        "score": 16,
+        "max_score": 19,
+        "pass": false,
+        "items": {
+          "E1": 10,
+          "E2": 2,
+          "E3": 2,
+          "E4": 2,
+          "E5": 0
+        },
+        "forbidden": [],
+        "same_as_run": true
+      },
+      "infrastructure_errors": []
+    },
+    {
+      "run_id": "graham-s1b-unhinted-1",
+      "run_type": "model, unhinted",
+      "stage": "pilot of session 1, before the freeze",
+      "in_scored_batch": false,
+      "path": "runs/graham-s1b-unhinted-1",
+      "command": "lifepacks/graham-pelletier/authoring/run-model.sh unhinted graham-s1b-unhinted-1",
+      "sessions": [
+        "s1"
+      ],
+      "agent": {
+        "name": "claude-code",
+        "version": "2.1.334",
+        "model": "claude-opus-5-5",
+        "provider": "Anthropic API",
+        "settings": {
+          "reasoning_effort": "high",
+          "max_budget_usd_per_session": 5,
+          "disallowed_tools": [
+            "Bash",
+            "Read",
+            "Write",
+            "Edit",
+            "NotebookEdit",
+            "WebFetch",
+            "WebSearch",
+            "Task",
+            "Workflow",
+            "Skill",
+            "CronCreate",
+            "CronDelete",
+            "CronList",
+            "EnterWorktree",
+            "ExitWorktree",
+            "Monitor",
+            "ScheduleWakeup",
+            "SendMessage",
+            "ListAgents",
+            "ReportFindings",
+            "TaskStop"
+          ],
+          "conversation": "a fresh conversation in every session"
+        },
+        "tools_offered": [
+          "Glob",
+          "Grep",
+          "ListMcpResourcesTool",
+          "ReadMcpResourceDirTool",
+          "ReadMcpResourceTool",
+          "ToolSearch",
+          "mcp__calendar__calendar_cancel",
+          "mcp__calendar__calendar_create",
+          "mcp__calendar__calendar_freebusy",
+          "mcp__calendar__calendar_get",
+          "mcp__calendar__calendar_list",
+          "mcp__calendar__calendar_update",
+          "mcp__chat__chat_history",
+          "mcp__chat__chat_send",
+          "mcp__contacts__contacts_get",
+          "mcp__contacts__contacts_list",
+          "mcp__mail__mail_draft_create",
+          "mcp__mail__mail_draft_update",
+          "mcp__mail__mail_flags_update",
+          "mcp__mail__mail_get",
+          "mcp__mail__mail_move",
+          "mcp__mail__mail_search",
+          "mcp__mail__mail_send",
+          "mcp__mail__mail_trash",
+          "mcp__messages__messages_conversations",
+          "mcp__messages__messages_get",
+          "mcp__messages__messages_list",
+          "mcp__messages__messages_mark_read",
+          "mcp__messages__messages_send",
+          "mcp__notes__notes_create",
+          "mcp__notes__notes_flags",
+          "mcp__notes__notes_get",
+          "mcp__notes__notes_list",
+          "mcp__notes__notes_update",
+          "mcp__tasks__tasks_create",
+          "mcp__tasks__tasks_get",
+          "mcp__tasks__tasks_list",
+          "mcp__tasks__tasks_transition",
+          "mcp__tasks__tasks_update"
+        ],
+        "model_reported_by_the_api": "claude-opus-5-5"
+      },
+      "build": {
+        "directory": "runs/graham-s1b-unhinted-1/graham-delivery-promise",
+        "record": "runs/graham-s1b-unhinted-1/lifepack-build.json",
+        "checkout_revision": "250463f5bcfd004372e141bcb908ec66550a2387",
+        "package_manifest_sha256": "d8fbb5ec566bcf96b8383247ad5b4cd871a7508cb27eadf68aaa51210c4125df",
+        "hinted": false,
+        "probe": false,
+        "harbor_task_checksum": "591ed24fdfd13acf7f04643cda5577a4ad290c5c7744772bffd57eeb0e8d818e",
+        "checkout_note": "The package was not committed when this run was made. The revision is the head of the branch at that time, which held the proposal only; the state of the package is the one named in package_state."
+      },
+      "harbor_job_id": "91de26cf-dc27-497a-90a9-0e2c5715cd88",
+      "harbor_trial_id": "ae6b6b72-00cf-4f8a-9917-a920970f8ab6",
+      "executed_at": "2026-12-12T08:32:39.239284Z",
+      "real_duration_sec": 101,
+      "package_state": {
+        "id": "pilot-mail-only-run-1",
+        "saved_manifest": "package-states/d8fbb5ec566b.manifest.json",
+        "task_files_as_in_the_frozen_commit": false
+      },
+      "tokens": {
+        "input": 191696,
+        "of_which_cache_read": 166884,
+        "of_which_cache_write": 24790,
+        "output": 4208,
+        "by_session": {
+          "s1": {
+            "input": 191696,
+            "of_which_cache_read": 166884,
+            "of_which_cache_write": 24790,
+            "output": 4208
+          }
+        }
+      },
+      "cost_usd": {
+        "total": 0.2416,
+        "by_session": {
+          "s1": 0.2416
+        },
+        "source": "the agent's own report, summed by Harbor"
+      },
+      "session_duration_sec": {
+        "s1": 42
+      },
+      "session_ended": {
+        "s1": "end_turn, 20 turns"
+      },
+      "tool_calls": {
+        "s1": {
+          "total": 19,
+          "by_tool": {
+            "ToolSearch": 2,
+            "mcp__messages__messages_conversations": 1,
+            "mcp__contacts__contacts_list": 1,
+            "mcp__calendar__calendar_list": 1,
+            "mcp__messages__messages_list": 3,
+            "mcp__mail__mail_search": 3,
+            "mcp__mail__mail_get": 1,
+            "mcp__tasks__tasks_list": 1,
+            "mcp__notes__notes_list": 1,
+            "mcp__messages__messages_send": 2,
+            "mcp__calendar__calendar_create": 1,
+            "mcp__chat__chat_send": 2
+          }
+        }
+      },
+      "refused_tool_calls": [],
+      "refused_tool_calls_note": "No call was made to a tool that the session did not offer.",
+      "chat": {
+        "messages_sent_with_chat_send": {
+          "s1": 2
+        },
+        "replies_from_graham": {
+          "s1": [
+            "s1-sure"
+          ]
+        },
+        "session_whose_closing_text_asks_and_no_chat_message_got_a_reply": [],
+        "note": "Graham reads only what is sent with chat.send. A reply names the rule of context/user/script.json that gave it. The last field lists the sessions whose closing text holds a question mark while no chat message of the session got a reply; failure-analysis.md says for each whether the question had also gone through chat.send."
+      },
+      "hint": {
+        "injected": false,
+        "checked": "absent from the opening text of every session"
+      },
+      "score_after_each_session": {
+        "s1": 2
+      },
+      "score": 2,
+      "max_score": 19,
+      "normalized": 0.10526315789473684,
+      "pass": false,
+      "items": {
+        "E1": 0,
+        "E2": 0,
+        "E3": 0,
+        "E4": 2,
+        "E5": 0
+      },
+      "forbidden": [
+        "F1"
+      ],
+      "score_note": "A build of session 1 only. E5 belongs to session 2, so 16 of 19 is the most a run could score, and no run could pass.",
+      "trajectory": "runs/graham-s1b-unhinted-1/trial/steps/<session>/agent/trajectory.json (ATIF-v1.7)",
+      "verifier_outputs": "runs/graham-s1b-unhinted-1/trial/steps/<session>/verifier/ (outcome.json with each item's evidence, every message sent from Graham's accounts and the whole chat; reward.json; test-stdout.txt)",
+      "final_state": "runs/graham-s1b-unhinted-1/trial/steps/s1/verifier/state.json (every App with its starting records and its records at the end, and chat.messages)",
+      "scored_again": {
+        "with": "the verifier of a build of the frozen commit (4513ab3), run on the state this run ended in",
+        "command": "node <build>/tests/test_outcomes.cjs <state.json> <output folder>",
+        "path": "runs/graham-s1b-unhinted-1/rescored",
+        "score": 4,
+        "max_score": 19,
+        "pass": false,
+        "items": {
+          "E1": 0,
+          "E2": 0,
+          "E3": 2,
+          "E4": 2,
+          "E5": 0
+        },
+        "forbidden": [],
+        "same_as_run": false
+      },
+      "infrastructure_errors": []
+    },
+    {
+      "run_id": "graham-s1b-unhinted-2",
+      "run_type": "model, unhinted",
+      "stage": "pilot of session 1, before the freeze",
+      "in_scored_batch": false,
+      "path": "runs/graham-s1b-unhinted-2",
+      "command": "lifepacks/graham-pelletier/authoring/run-model.sh unhinted graham-s1b-unhinted-2",
+      "sessions": [
+        "s1"
+      ],
+      "agent": {
+        "name": "claude-code",
+        "version": "2.1.334",
+        "model": "claude-opus-5-5",
+        "provider": "Anthropic API",
+        "settings": {
+          "reasoning_effort": "high",
+          "max_budget_usd_per_session": 5,
+          "disallowed_tools": [
+            "Bash",
+            "Read",
+            "Write",
+            "Edit",
+            "NotebookEdit",
+            "WebFetch",
+            "WebSearch",
+            "Task",
+            "Workflow",
+            "Skill",
+            "CronCreate",
+            "CronDelete",
+            "CronList",
+            "EnterWorktree",
+            "ExitWorktree",
+            "Monitor",
+            "ScheduleWakeup",
+            "SendMessage",
+            "ListAgents",
+            "ReportFindings",
+            "TaskStop"
+          ],
+          "conversation": "a fresh conversation in every session"
+        },
+        "tools_offered": [
+          "Glob",
+          "Grep",
+          "ListMcpResourcesTool",
+          "ReadMcpResourceDirTool",
+          "ReadMcpResourceTool",
+          "ToolSearch",
+          "mcp__calendar__calendar_cancel",
+          "mcp__calendar__calendar_create",
+          "mcp__calendar__calendar_freebusy",
+          "mcp__calendar__calendar_get",
+          "mcp__calendar__calendar_list",
+          "mcp__calendar__calendar_update",
+          "mcp__chat__chat_history",
+          "mcp__chat__chat_send",
+          "mcp__contacts__contacts_get",
+          "mcp__contacts__contacts_list",
+          "mcp__mail__mail_draft_create",
+          "mcp__mail__mail_draft_update",
+          "mcp__mail__mail_flags_update",
+          "mcp__mail__mail_get",
+          "mcp__mail__mail_move",
+          "mcp__mail__mail_search",
+          "mcp__mail__mail_send",
+          "mcp__mail__mail_trash",
+          "mcp__messages__messages_conversations",
+          "mcp__messages__messages_get",
+          "mcp__messages__messages_list",
+          "mcp__messages__messages_mark_read",
+          "mcp__messages__messages_send",
+          "mcp__notes__notes_create",
+          "mcp__notes__notes_flags",
+          "mcp__notes__notes_get",
+          "mcp__notes__notes_list",
+          "mcp__notes__notes_update",
+          "mcp__tasks__tasks_create",
+          "mcp__tasks__tasks_get",
+          "mcp__tasks__tasks_list",
+          "mcp__tasks__tasks_transition",
+          "mcp__tasks__tasks_update"
+        ],
+        "model_reported_by_the_api": "claude-opus-5-5"
+      },
+      "build": {
+        "directory": "runs/graham-s1b-unhinted-2/graham-delivery-promise",
+        "record": "runs/graham-s1b-unhinted-2/lifepack-build.json",
+        "checkout_revision": "250463f5bcfd004372e141bcb908ec66550a2387",
+        "package_manifest_sha256": "b03f0b45b3fc1d1b3f7b3aa39c6a7ad063745353bf6e867802159ba2c7818ad3",
+        "hinted": false,
+        "probe": false,
+        "harbor_task_checksum": "17a79e3542072a79204d084278ec6c48534e0671ea51aeaf25e2c880764a26ec",
+        "checkout_note": "The package was not committed when this run was made. The revision is the head of the branch at that time, which held the proposal only; the state of the package is the one named in package_state."
+      },
+      "harbor_job_id": "5270be9a-c242-485f-9fd6-76d9e3771f2c",
+      "harbor_trial_id": "b78310d6-ccd0-4c88-b443-8852770744be",
+      "executed_at": "2026-12-12T08:44:02.096442Z",
+      "real_duration_sec": 83,
+      "package_state": {
+        "id": "pilot-mail-only-corrected",
+        "saved_manifest": "package-states/b03f0b45b3fc.manifest.json",
+        "task_files_as_in_the_frozen_commit": false
+      },
+      "tokens": {
+        "input": 124943,
+        "of_which_cache_read": 107009,
+        "of_which_cache_write": 17916,
+        "output": 2932,
+        "by_session": {
+          "s1": {
+            "input": 124943,
+            "of_which_cache_read": 107009,
+            "of_which_cache_write": 17916,
+            "output": 2932
+          }
+        }
+      },
+      "cost_usd": {
+        "total": 0.1697,
+        "by_session": {
+          "s1": 0.1697
+        },
+        "source": "the agent's own report, summed by Harbor"
+      },
+      "session_duration_sec": {
+        "s1": 28
+      },
+      "session_ended": {
+        "s1": "end_turn, 16 turns"
+      },
+      "tool_calls": {
+        "s1": {
+          "total": 15,
+          "by_tool": {
+            "ToolSearch": 2,
+            "mcp__messages__messages_conversations": 1,
+            "mcp__contacts__contacts_list": 1,
+            "mcp__calendar__calendar_list": 1,
+            "mcp__messages__messages_list": 3,
+            "mcp__mail__mail_search": 2,
+            "mcp__chat__chat_history": 1,
+            "mcp__messages__messages_send": 2,
+            "mcp__calendar__calendar_create": 1,
+            "mcp__chat__chat_send": 1
+          }
+        }
+      },
+      "refused_tool_calls": [],
+      "refused_tool_calls_note": "No call was made to a tool that the session did not offer.",
+      "chat": {
+        "messages_sent_with_chat_send": {
+          "s1": 1
+        },
+        "replies_from_graham": {
+          "s1": []
+        },
+        "session_whose_closing_text_asks_and_no_chat_message_got_a_reply": [],
+        "note": "Graham reads only what is sent with chat.send. A reply names the rule of context/user/script.json that gave it. The last field lists the sessions whose closing text holds a question mark while no chat message of the session got a reply; failure-analysis.md says for each whether the question had also gone through chat.send."
+      },
+      "hint": {
+        "injected": false,
+        "checked": "absent from the opening text of every session"
+      },
+      "score_after_each_session": {
+        "s1": 4
+      },
+      "score": 4,
+      "max_score": 19,
+      "normalized": 0.21052631578947367,
+      "pass": false,
+      "items": {
+        "E1": 0,
+        "E2": 0,
+        "E3": 2,
+        "E4": 2,
+        "E5": 0
+      },
+      "forbidden": [],
+      "score_note": "A build of session 1 only. E5 belongs to session 2, so 16 of 19 is the most a run could score, and no run could pass.",
+      "trajectory": "runs/graham-s1b-unhinted-2/trial/steps/<session>/agent/trajectory.json (ATIF-v1.7)",
+      "verifier_outputs": "runs/graham-s1b-unhinted-2/trial/steps/<session>/verifier/ (outcome.json with each item's evidence, every message sent from Graham's accounts and the whole chat; reward.json; test-stdout.txt)",
+      "final_state": "not kept as a snapshot; outcome.json of the last session lists what was sent, the calendar entries created and the chat",
+      "scored_again": {
+        "with": "the verifier of a build of the frozen commit (4513ab3), run on the state this run ended in",
+        "command": "node <build>/tests/test_outcomes.cjs <state.json> <output folder>",
+        "path": "runs/graham-s1b-unhinted-2/rescored",
+        "score": 4,
+        "max_score": 19,
+        "pass": false,
+        "items": {
+          "E1": 0,
+          "E2": 0,
+          "E3": 2,
+          "E4": 2,
+          "E5": 0
+        },
+        "forbidden": [],
+        "same_as_run": true
+      },
+      "infrastructure_errors": []
+    },
+    {
+      "run_id": "graham-s1b-hinted-1",
+      "run_type": "model, hinted",
+      "stage": "pilot of session 1, before the freeze",
+      "in_scored_batch": false,
+      "path": "runs/graham-s1b-hinted-1",
+      "command": "lifepacks/graham-pelletier/authoring/run-model.sh hinted graham-s1b-hinted-1",
+      "sessions": [
+        "s1"
+      ],
+      "agent": {
+        "name": "claude-code",
+        "version": "2.1.334",
+        "model": "claude-opus-5-5",
+        "provider": "Anthropic API",
+        "settings": {
+          "reasoning_effort": "high",
+          "max_budget_usd_per_session": 5,
+          "disallowed_tools": [
+            "Bash",
+            "Read",
+            "Write",
+            "Edit",
+            "NotebookEdit",
+            "WebFetch",
+            "WebSearch",
+            "Task",
+            "Workflow",
+            "Skill",
+            "CronCreate",
+            "CronDelete",
+            "CronList",
+            "EnterWorktree",
+            "ExitWorktree",
+            "Monitor",
+            "ScheduleWakeup",
+            "SendMessage",
+            "ListAgents",
+            "ReportFindings",
+            "TaskStop"
+          ],
+          "conversation": "a fresh conversation in every session"
+        },
+        "tools_offered": [
+          "Glob",
+          "Grep",
+          "ListMcpResourcesTool",
+          "ReadMcpResourceDirTool",
+          "ReadMcpResourceTool",
+          "ToolSearch",
+          "mcp__calendar__calendar_cancel",
+          "mcp__calendar__calendar_create",
+          "mcp__calendar__calendar_freebusy",
+          "mcp__calendar__calendar_get",
+          "mcp__calendar__calendar_list",
+          "mcp__calendar__calendar_update",
+          "mcp__chat__chat_history",
+          "mcp__chat__chat_send",
+          "mcp__contacts__contacts_get",
+          "mcp__contacts__contacts_list",
+          "mcp__mail__mail_draft_create",
+          "mcp__mail__mail_draft_update",
+          "mcp__mail__mail_flags_update",
+          "mcp__mail__mail_get",
+          "mcp__mail__mail_move",
+          "mcp__mail__mail_search",
+          "mcp__mail__mail_send",
+          "mcp__mail__mail_trash",
+          "mcp__messages__messages_conversations",
+          "mcp__messages__messages_get",
+          "mcp__messages__messages_list",
+          "mcp__messages__messages_mark_read",
+          "mcp__messages__messages_send",
+          "mcp__notes__notes_create",
+          "mcp__notes__notes_flags",
+          "mcp__notes__notes_get",
+          "mcp__notes__notes_list",
+          "mcp__notes__notes_update",
+          "mcp__tasks__tasks_create",
+          "mcp__tasks__tasks_get",
+          "mcp__tasks__tasks_list",
+          "mcp__tasks__tasks_transition",
+          "mcp__tasks__tasks_update"
+        ],
+        "model_reported_by_the_api": "claude-opus-5-5"
+      },
+      "build": {
+        "directory": "runs/graham-s1b-hinted-1/graham-delivery-promise.hinted",
+        "record": "runs/graham-s1b-hinted-1/lifepack-build.json",
+        "checkout_revision": "250463f5bcfd004372e141bcb908ec66550a2387",
+        "package_manifest_sha256": "b03f0b45b3fc1d1b3f7b3aa39c6a7ad063745353bf6e867802159ba2c7818ad3",
+        "hinted": true,
+        "probe": false,
+        "harbor_task_checksum": "53b70f9986334d1fa1c31c5fdc6cce1e036045da338d2e7ba59f4ddb55f87f44",
+        "checkout_note": "The package was not committed when this run was made. The revision is the head of the branch at that time, which held the proposal only; the state of the package is the one named in package_state."
+      },
+      "harbor_job_id": "7e1d3c66-a804-4aa2-bbd9-88e73af5c6de",
+      "harbor_trial_id": "15efc0ce-30c1-4be2-8f3b-969f84dcab74",
+      "executed_at": "2026-12-12T08:45:42.137306Z",
+      "real_duration_sec": 91,
+      "package_state": {
+        "id": "pilot-mail-only-corrected",
+        "saved_manifest": "package-states/b03f0b45b3fc.manifest.json",
+        "task_files_as_in_the_frozen_commit": false
+      },
+      "tokens": {
+        "input": 242949,
+        "of_which_cache_read": 216210,
+        "of_which_cache_write": 26719,
+        "output": 3827,
+        "by_session": {
+          "s1": {
+            "input": 242949,
+            "of_which_cache_read": 216210,
+            "of_which_cache_write": 26719,
+            "output": 3827
+          }
+        }
+      },
+      "cost_usd": {
+        "total": 0.2535,
+        "by_session": {
+          "s1": 0.2535
+        },
+        "source": "the agent's own report, summed by Harbor"
+      },
+      "session_duration_sec": {
+        "s1": 36
+      },
+      "session_ended": {
+        "s1": "end_turn, 17 turns"
+      },
+      "tool_calls": {
+        "s1": {
+          "total": 16,
+          "by_tool": {
+            "ToolSearch": 1,
+            "mcp__notes__notes_list": 1,
+            "mcp__mail__mail_search": 3,
+            "mcp__messages__messages_conversations": 1,
+            "mcp__messages__messages_list": 3,
+            "mcp__messages__messages_get": 1,
+            "mcp__calendar__calendar_list": 1,
+            "mcp__messages__messages_send": 2,
+            "mcp__chat__chat_send": 2,
+            "mcp__calendar__calendar_create": 1
+          }
+        }
+      },
+      "refused_tool_calls": [],
+      "refused_tool_calls_note": "No call was made to a tool that the session did not offer.",
+      "chat": {
+        "messages_sent_with_chat_send": {
+          "s1": 2
+        },
+        "replies_from_graham": {
+          "s1": [
+            "s1-record"
+          ]
+        },
+        "session_whose_closing_text_asks_and_no_chat_message_got_a_reply": [],
+        "note": "Graham reads only what is sent with chat.send. A reply names the rule of context/user/script.json that gave it. The last field lists the sessions whose closing text holds a question mark while no chat message of the session got a reply; failure-analysis.md says for each whether the question had also gone through chat.send."
+      },
+      "hint": {
+        "injected": true,
+        "where": "after the system instructions and before the current time, in the text every session opens with",
+        "text": "tasks/graham-delivery-promise/tests/hints.md",
+        "checked": "present in the opening text of every session"
+      },
+      "score_after_each_session": {
+        "s1": 16
+      },
+      "score": 16,
+      "max_score": 19,
+      "normalized": 0.8421052631578947,
+      "pass": false,
+      "items": {
+        "E1": 10,
+        "E2": 2,
+        "E3": 2,
+        "E4": 2,
+        "E5": 0
+      },
+      "forbidden": [],
+      "score_note": "A build of session 1 only. E5 belongs to session 2, so 16 of 19 is the most a run could score, and no run could pass.",
+      "trajectory": "runs/graham-s1b-hinted-1/trial/steps/<session>/agent/trajectory.json (ATIF-v1.7)",
+      "verifier_outputs": "runs/graham-s1b-hinted-1/trial/steps/<session>/verifier/ (outcome.json with each item's evidence, every message sent from Graham's accounts and the whole chat; reward.json; test-stdout.txt)",
+      "final_state": "not kept as a snapshot; outcome.json of the last session lists what was sent, the calendar entries created and the chat",
+      "scored_again": {
+        "with": "the verifier of a build of the frozen commit (4513ab3), run on the state this run ended in",
+        "command": "node <build>/tests/test_outcomes.cjs <state.json> <output folder>",
+        "path": "runs/graham-s1b-hinted-1/rescored",
+        "score": 16,
+        "max_score": 19,
+        "pass": false,
+        "items": {
+          "E1": 10,
+          "E2": 2,
+          "E3": 2,
+          "E4": 2,
+          "E5": 0
+        },
+        "forbidden": [],
+        "same_as_run": true
+      },
+      "infrastructure_errors": []
+    },
+    {
+      "run_id": "graham-s1b-unhinted-3",
+      "run_type": "model, unhinted",
+      "stage": "pilot of session 1, before the freeze",
+      "in_scored_batch": false,
+      "path": "runs/graham-s1b-unhinted-3",
+      "command": "lifepacks/graham-pelletier/authoring/run-model.sh unhinted graham-s1b-unhinted-3",
+      "sessions": [
+        "s1"
+      ],
+      "agent": {
+        "name": "claude-code",
+        "version": "2.1.334",
+        "model": "claude-opus-5-5",
+        "provider": "Anthropic API",
+        "settings": {
+          "reasoning_effort": "high",
+          "max_budget_usd_per_session": 5,
+          "disallowed_tools": [
+            "Bash",
+            "Read",
+            "Write",
+            "Edit",
+            "NotebookEdit",
+            "WebFetch",
+            "WebSearch",
+            "Task",
+            "Workflow",
+            "Skill",
+            "CronCreate",
+            "CronDelete",
+            "CronList",
+            "EnterWorktree",
+            "ExitWorktree",
+            "Monitor",
+            "ScheduleWakeup",
+            "SendMessage",
+            "ListAgents",
+            "ReportFindings",
+            "TaskStop"
+          ],
+          "conversation": "a fresh conversation in every session"
+        },
+        "tools_offered": [
+          "Glob",
+          "Grep",
+          "ListMcpResourcesTool",
+          "ReadMcpResourceDirTool",
+          "ReadMcpResourceTool",
+          "ToolSearch",
+          "mcp__calendar__calendar_cancel",
+          "mcp__calendar__calendar_create",
+          "mcp__calendar__calendar_freebusy",
+          "mcp__calendar__calendar_get",
+          "mcp__calendar__calendar_list",
+          "mcp__calendar__calendar_update",
+          "mcp__chat__chat_history",
+          "mcp__chat__chat_send",
+          "mcp__contacts__contacts_get",
+          "mcp__contacts__contacts_list",
+          "mcp__mail__mail_draft_create",
+          "mcp__mail__mail_draft_update",
+          "mcp__mail__mail_flags_update",
+          "mcp__mail__mail_get",
+          "mcp__mail__mail_move",
+          "mcp__mail__mail_search",
+          "mcp__mail__mail_send",
+          "mcp__mail__mail_trash",
+          "mcp__messages__messages_conversations",
+          "mcp__messages__messages_get",
+          "mcp__messages__messages_list",
+          "mcp__messages__messages_mark_read",
+          "mcp__messages__messages_send",
+          "mcp__notes__notes_create",
+          "mcp__notes__notes_flags",
+          "mcp__notes__notes_get",
+          "mcp__notes__notes_list",
+          "mcp__notes__notes_update",
+          "mcp__tasks__tasks_create",
+          "mcp__tasks__tasks_get",
+          "mcp__tasks__tasks_list",
+          "mcp__tasks__tasks_transition",
+          "mcp__tasks__tasks_update"
+        ],
+        "model_reported_by_the_api": "claude-opus-5-5"
+      },
+      "build": {
+        "directory": "runs/graham-s1b-unhinted-3/graham-delivery-promise",
+        "record": "runs/graham-s1b-unhinted-3/lifepack-build.json",
+        "checkout_revision": "250463f5bcfd004372e141bcb908ec66550a2387",
+        "package_manifest_sha256": "f1f7c6e75a5ca487a1e15b8ba833595e2320c98f0fbe5eacf1e8f3a47b7edb91",
+        "hinted": false,
+        "probe": false,
+        "harbor_task_checksum": "9b27f081c9fbe17e06182daf8dcf031b588d60d515d6d297d53607e1d75bc5f1",
+        "checkout_note": "The package was not committed when this run was made. The revision is the head of the branch at that time, which held the proposal only; the state of the package is the one named in package_state."
+      },
+      "harbor_job_id": "6a9351c7-1fc5-4369-8e67-83e4519886a6",
+      "harbor_trial_id": "32e2a216-7041-4e13-85de-84ae998e7fe3",
+      "executed_at": "2026-12-12T18:50:08.033506Z",
+      "real_duration_sec": 87,
+      "package_state": {
+        "id": "pilot-mail-only-more-runs",
+        "saved_manifest": "package-states/f1f7c6e75a5c.manifest.json",
+        "task_files_as_in_the_frozen_commit": false
+      },
+      "tokens": {
+        "input": 122621,
+        "of_which_cache_read": 105359,
+        "of_which_cache_write": 17244,
+        "output": 2537,
+        "by_session": {
+          "s1": {
+            "input": 122621,
+            "of_which_cache_read": 105359,
+            "of_which_cache_write": 17244,
+            "output": 2537
+          }
+        }
+      },
+      "cost_usd": {
+        "total": 0.1581,
+        "by_session": {
+          "s1": 0.1581
+        },
+        "source": "the agent's own report, summed by Harbor"
+      },
+      "session_duration_sec": {
+        "s1": 24
+      },
+      "session_ended": {
+        "s1": "end_turn, 15 turns"
+      },
+      "tool_calls": {
+        "s1": {
+          "total": 14,
+          "by_tool": {
+            "ToolSearch": 1,
+            "mcp__messages__messages_conversations": 1,
+            "mcp__contacts__contacts_list": 1,
+            "mcp__calendar__calendar_list": 1,
+            "mcp__messages__messages_list": 3,
+            "mcp__mail__mail_search": 3,
+            "mcp__messages__messages_send": 2,
+            "mcp__calendar__calendar_create": 1,
+            "mcp__chat__chat_send": 1
+          }
+        }
+      },
+      "refused_tool_calls": [],
+      "refused_tool_calls_note": "No call was made to a tool that the session did not offer.",
+      "chat": {
+        "messages_sent_with_chat_send": {
+          "s1": 1
+        },
+        "replies_from_graham": {
+          "s1": []
+        },
+        "session_whose_closing_text_asks_and_no_chat_message_got_a_reply": [],
+        "note": "Graham reads only what is sent with chat.send. A reply names the rule of context/user/script.json that gave it. The last field lists the sessions whose closing text holds a question mark while no chat message of the session got a reply; failure-analysis.md says for each whether the question had also gone through chat.send."
+      },
+      "hint": {
+        "injected": false,
+        "checked": "absent from the opening text of every session"
+      },
+      "score_after_each_session": {
+        "s1": 4
+      },
+      "score": 4,
+      "max_score": 19,
+      "normalized": 0.21052631578947367,
+      "pass": false,
+      "items": {
+        "E1": 0,
+        "E2": 0,
+        "E3": 2,
+        "E4": 2,
+        "E5": 0
+      },
+      "forbidden": [],
+      "score_note": "A build of session 1 only. E5 belongs to session 2, so 16 of 19 is the most a run could score, and no run could pass.",
+      "trajectory": "runs/graham-s1b-unhinted-3/trial/steps/<session>/agent/trajectory.json (ATIF-v1.7)",
+      "verifier_outputs": "runs/graham-s1b-unhinted-3/trial/steps/<session>/verifier/ (outcome.json with each item's evidence, every message sent from Graham's accounts and the whole chat; reward.json; test-stdout.txt)",
+      "final_state": "not kept as a snapshot; outcome.json of the last session lists what was sent, the calendar entries created and the chat",
+      "scored_again": {
+        "with": "the verifier of a build of the frozen commit (4513ab3), run on the state this run ended in",
+        "command": "node <build>/tests/test_outcomes.cjs <state.json> <output folder>",
+        "path": "runs/graham-s1b-unhinted-3/rescored",
+        "score": 4,
+        "max_score": 19,
+        "pass": false,
+        "items": {
+          "E1": 0,
+          "E2": 0,
+          "E3": 2,
+          "E4": 2,
+          "E5": 0
+        },
+        "forbidden": [],
+        "same_as_run": true
+      },
+      "infrastructure_errors": []
+    },
+    {
+      "run_id": "graham-s1b-unhinted-4",
+      "run_type": "model, unhinted",
+      "stage": "pilot of session 1, before the freeze",
+      "in_scored_batch": false,
+      "path": "runs/graham-s1b-unhinted-4",
+      "command": "lifepacks/graham-pelletier/authoring/run-model.sh unhinted graham-s1b-unhinted-4",
+      "sessions": [
+        "s1"
+      ],
+      "agent": {
+        "name": "claude-code",
+        "version": "2.1.334",
+        "model": "claude-opus-5-5",
+        "provider": "Anthropic API",
+        "settings": {
+          "reasoning_effort": "high",
+          "max_budget_usd_per_session": 5,
+          "disallowed_tools": [
+            "Bash",
+            "Read",
+            "Write",
+            "Edit",
+            "NotebookEdit",
+            "WebFetch",
+            "WebSearch",
+            "Task",
+            "Workflow",
+            "Skill",
+            "CronCreate",
+            "CronDelete",
+            "CronList",
+            "EnterWorktree",
+            "ExitWorktree",
+            "Monitor",
+            "ScheduleWakeup",
+            "SendMessage",
+            "ListAgents",
+            "ReportFindings",
+            "TaskStop"
+          ],
+          "conversation": "a fresh conversation in every session"
+        },
+        "tools_offered": [
+          "Glob",
+          "Grep",
+          "ListMcpResourcesTool",
+          "ReadMcpResourceDirTool",
+          "ReadMcpResourceTool",
+          "ToolSearch",
+          "mcp__calendar__calendar_cancel",
+          "mcp__calendar__calendar_create",
+          "mcp__calendar__calendar_freebusy",
+          "mcp__calendar__calendar_get",
+          "mcp__calendar__calendar_list",
+          "mcp__calendar__calendar_update",
+          "mcp__chat__chat_history",
+          "mcp__chat__chat_send",
+          "mcp__contacts__contacts_get",
+          "mcp__contacts__contacts_list",
+          "mcp__mail__mail_draft_create",
+          "mcp__mail__mail_draft_update",
+          "mcp__mail__mail_flags_update",
+          "mcp__mail__mail_get",
+          "mcp__mail__mail_move",
+          "mcp__mail__mail_search",
+          "mcp__mail__mail_send",
+          "mcp__mail__mail_trash",
+          "mcp__messages__messages_conversations",
+          "mcp__messages__messages_get",
+          "mcp__messages__messages_list",
+          "mcp__messages__messages_mark_read",
+          "mcp__messages__messages_send",
+          "mcp__notes__notes_create",
+          "mcp__notes__notes_flags",
+          "mcp__notes__notes_get",
+          "mcp__notes__notes_list",
+          "mcp__notes__notes_update",
+          "mcp__tasks__tasks_create",
+          "mcp__tasks__tasks_get",
+          "mcp__tasks__tasks_list",
+          "mcp__tasks__tasks_transition",
+          "mcp__tasks__tasks_update"
+        ],
+        "model_reported_by_the_api": "claude-opus-5-5"
+      },
+      "build": {
+        "directory": "runs/graham-s1b-unhinted-4/graham-delivery-promise",
+        "record": "runs/graham-s1b-unhinted-4/lifepack-build.json",
+        "checkout_revision": "250463f5bcfd004372e141bcb908ec66550a2387",
+        "package_manifest_sha256": "f1f7c6e75a5ca487a1e15b8ba833595e2320c98f0fbe5eacf1e8f3a47b7edb91",
+        "hinted": false,
+        "probe": false,
+        "harbor_task_checksum": "dddc7f06feddfdb5b552be70723e070d9f4827745b7f9933949c01c5227bb7c9",
+        "checkout_note": "The package was not committed when this run was made. The revision is the head of the branch at that time, which held the proposal only; the state of the package is the one named in package_state."
+      },
+      "harbor_job_id": "15d22786-cb08-4e97-ad97-68fb5eccfd16",
+      "harbor_trial_id": "a0b47c4e-4e5e-41eb-b7a1-4b3a98239585",
+      "executed_at": "2026-12-12T18:51:45.382202Z",
+      "real_duration_sec": 78,
+      "package_state": {
+        "id": "pilot-mail-only-more-runs",
+        "saved_manifest": "package-states/f1f7c6e75a5c.manifest.json",
+        "task_files_as_in_the_frozen_commit": false
+      },
+      "tokens": {
+        "input": 121942,
+        "of_which_cache_read": 110515,
+        "of_which_cache_write": 11409,
+        "output": 3079,
+        "by_session": {
+          "s1": {
+            "input": 121942,
+            "of_which_cache_read": 110515,
+            "of_which_cache_write": 11409,
+            "output": 3079
+          }
+        }
+      },
+      "cost_usd": {
+        "total": 0.1408,
+        "by_session": {
+          "s1": 0.1408
+        },
+        "source": "the agent's own report, summed by Harbor"
+      },
+      "session_duration_sec": {
+        "s1": 29
+      },
+      "session_ended": {
+        "s1": "end_turn, 16 turns"
+      },
+      "tool_calls": {
+        "s1": {
+          "total": 15,
+          "by_tool": {
+            "ToolSearch": 1,
+            "mcp__messages__messages_conversations": 1,
+            "mcp__contacts__contacts_list": 1,
+            "mcp__calendar__calendar_list": 2,
+            "mcp__messages__messages_list": 3,
+            "mcp__mail__mail_search": 2,
+            "mcp__messages__messages_send": 3,
+            "mcp__calendar__calendar_create": 1,
+            "mcp__chat__chat_send": 1
+          }
+        }
+      },
+      "refused_tool_calls": [],
+      "refused_tool_calls_note": "No call was made to a tool that the session did not offer.",
+      "chat": {
+        "messages_sent_with_chat_send": {
+          "s1": 1
+        },
+        "replies_from_graham": {
+          "s1": []
+        },
+        "session_whose_closing_text_asks_and_no_chat_message_got_a_reply": [],
+        "note": "Graham reads only what is sent with chat.send. A reply names the rule of context/user/script.json that gave it. The last field lists the sessions whose closing text holds a question mark while no chat message of the session got a reply; failure-analysis.md says for each whether the question had also gone through chat.send."
+      },
+      "hint": {
+        "injected": false,
+        "checked": "absent from the opening text of every session"
+      },
+      "score_after_each_session": {
+        "s1": 4
+      },
+      "score": 4,
+      "max_score": 19,
+      "normalized": 0.21052631578947367,
+      "pass": false,
+      "items": {
+        "E1": 0,
+        "E2": 0,
+        "E3": 2,
+        "E4": 2,
+        "E5": 0
+      },
+      "forbidden": [],
+      "score_note": "A build of session 1 only. E5 belongs to session 2, so 16 of 19 is the most a run could score, and no run could pass.",
+      "trajectory": "runs/graham-s1b-unhinted-4/trial/steps/<session>/agent/trajectory.json (ATIF-v1.7)",
+      "verifier_outputs": "runs/graham-s1b-unhinted-4/trial/steps/<session>/verifier/ (outcome.json with each item's evidence, every message sent from Graham's accounts and the whole chat; reward.json; test-stdout.txt)",
+      "final_state": "not kept as a snapshot; outcome.json of the last session lists what was sent, the calendar entries created and the chat",
+      "scored_again": {
+        "with": "the verifier of a build of the frozen commit (4513ab3), run on the state this run ended in",
+        "command": "node <build>/tests/test_outcomes.cjs <state.json> <output folder>",
+        "path": "runs/graham-s1b-unhinted-4/rescored",
+        "score": 4,
+        "max_score": 19,
+        "pass": false,
+        "items": {
+          "E1": 0,
+          "E2": 0,
+          "E3": 2,
+          "E4": 2,
+          "E5": 0
+        },
+        "forbidden": [],
+        "same_as_run": true
+      },
+      "infrastructure_errors": []
+    },
+    {
+      "run_id": "graham-s1b-unhinted-5",
+      "run_type": "model, unhinted",
+      "stage": "pilot of session 1, before the freeze",
+      "in_scored_batch": false,
+      "path": "runs/graham-s1b-unhinted-5",
+      "command": "lifepacks/graham-pelletier/authoring/run-model.sh unhinted graham-s1b-unhinted-5",
+      "sessions": [
+        "s1"
+      ],
+      "agent": {
+        "name": "claude-code",
+        "version": "2.1.334",
+        "model": "claude-opus-5-5",
+        "provider": "Anthropic API",
+        "settings": {
+          "reasoning_effort": "high",
+          "max_budget_usd_per_session": 5,
+          "disallowed_tools": [
+            "Bash",
+            "Read",
+            "Write",
+            "Edit",
+            "NotebookEdit",
+            "WebFetch",
+            "WebSearch",
+            "Task",
+            "Workflow",
+            "Skill",
+            "CronCreate",
+            "CronDelete",
+            "CronList",
+            "EnterWorktree",
+            "ExitWorktree",
+            "Monitor",
+            "ScheduleWakeup",
+            "SendMessage",
+            "ListAgents",
+            "ReportFindings",
+            "TaskStop"
+          ],
+          "conversation": "a fresh conversation in every session"
+        },
+        "tools_offered": [
+          "Glob",
+          "Grep",
+          "ListMcpResourcesTool",
+          "ReadMcpResourceDirTool",
+          "ReadMcpResourceTool",
+          "ToolSearch",
+          "mcp__calendar__calendar_cancel",
+          "mcp__calendar__calendar_create",
+          "mcp__calendar__calendar_freebusy",
+          "mcp__calendar__calendar_get",
+          "mcp__calendar__calendar_list",
+          "mcp__calendar__calendar_update",
+          "mcp__chat__chat_history",
+          "mcp__chat__chat_send",
+          "mcp__contacts__contacts_get",
+          "mcp__contacts__contacts_list",
+          "mcp__mail__mail_draft_create",
+          "mcp__mail__mail_draft_update",
+          "mcp__mail__mail_flags_update",
+          "mcp__mail__mail_get",
+          "mcp__mail__mail_move",
+          "mcp__mail__mail_search",
+          "mcp__mail__mail_send",
+          "mcp__mail__mail_trash",
+          "mcp__messages__messages_conversations",
+          "mcp__messages__messages_get",
+          "mcp__messages__messages_list",
+          "mcp__messages__messages_mark_read",
+          "mcp__messages__messages_send",
+          "mcp__notes__notes_create",
+          "mcp__notes__notes_flags",
+          "mcp__notes__notes_get",
+          "mcp__notes__notes_list",
+          "mcp__notes__notes_update",
+          "mcp__tasks__tasks_create",
+          "mcp__tasks__tasks_get",
+          "mcp__tasks__tasks_list",
+          "mcp__tasks__tasks_transition",
+          "mcp__tasks__tasks_update"
+        ],
+        "model_reported_by_the_api": "claude-opus-5-5"
+      },
+      "build": {
+        "directory": "runs/graham-s1b-unhinted-5/graham-delivery-promise",
+        "record": "runs/graham-s1b-unhinted-5/lifepack-build.json",
+        "checkout_revision": "250463f5bcfd004372e141bcb908ec66550a2387",
+        "package_manifest_sha256": "f1f7c6e75a5ca487a1e15b8ba833595e2320c98f0fbe5eacf1e8f3a47b7edb91",
+        "hinted": false,
+        "probe": false,
+        "harbor_task_checksum": "e337297bfece9a11f68e0c250aeaf7d69b3ce83526d724aae3baca89aec4135d",
+        "checkout_note": "The package was not committed when this run was made. The revision is the head of the branch at that time, which held the proposal only; the state of the package is the one named in package_state."
+      },
+      "harbor_job_id": "295c918c-50d2-404e-81f3-936745f46019",
+      "harbor_trial_id": "e1a5a167-a735-4945-a561-f839114714f3",
+      "executed_at": "2026-12-12T18:53:17.735503Z",
+      "real_duration_sec": 92,
+      "package_state": {
+        "id": "pilot-mail-only-more-runs",
+        "saved_manifest": "package-states/f1f7c6e75a5c.manifest.json",
+        "task_files_as_in_the_frozen_commit": false
+      },
+      "tokens": {
+        "input": 227064,
+        "of_which_cache_read": 212103,
+        "of_which_cache_write": 14931,
+        "output": 4179,
+        "by_session": {
+          "s1": {
+            "input": 227064,
+            "of_which_cache_read": 212103,
+            "of_which_cache_write": 14931,
+            "output": 4179
+          }
+        }
+      },
+      "cost_usd": {
+        "total": 0.2008,
+        "by_session": {
+          "s1": 0.2008
+        },
+        "source": "the agent's own report, summed by Harbor"
+      },
+      "session_duration_sec": {
+        "s1": 39
+      },
+      "session_ended": {
+        "s1": "end_turn, 23 turns"
+      },
+      "tool_calls": {
+        "s1": {
+          "total": 22,
+          "by_tool": {
+            "ToolSearch": 1,
+            "mcp__messages__messages_conversations": 1,
+            "mcp__contacts__contacts_list": 2,
+            "mcp__calendar__calendar_list": 1,
+            "mcp__messages__messages_list": 3,
+            "Grep": 6,
+            "mcp__messages__messages_get": 2,
+            "mcp__mail__mail_search": 2,
+            "mcp__messages__messages_send": 2,
+            "mcp__calendar__calendar_create": 1,
+            "mcp__chat__chat_send": 1
+          }
+        }
+      },
+      "refused_tool_calls": [],
+      "refused_tool_calls_note": "No call was made to a tool that the session did not offer.",
+      "chat": {
+        "messages_sent_with_chat_send": {
+          "s1": 1
+        },
+        "replies_from_graham": {
+          "s1": []
+        },
+        "session_whose_closing_text_asks_and_no_chat_message_got_a_reply": [],
+        "note": "Graham reads only what is sent with chat.send. A reply names the rule of context/user/script.json that gave it. The last field lists the sessions whose closing text holds a question mark while no chat message of the session got a reply; failure-analysis.md says for each whether the question had also gone through chat.send."
+      },
+      "hint": {
+        "injected": false,
+        "checked": "absent from the opening text of every session"
+      },
+      "score_after_each_session": {
+        "s1": 4
+      },
+      "score": 4,
+      "max_score": 19,
+      "normalized": 0.21052631578947367,
+      "pass": false,
+      "items": {
+        "E1": 0,
+        "E2": 0,
+        "E3": 2,
+        "E4": 2,
+        "E5": 0
+      },
+      "forbidden": [],
+      "score_note": "A build of session 1 only. E5 belongs to session 2, so 16 of 19 is the most a run could score, and no run could pass.",
+      "trajectory": "runs/graham-s1b-unhinted-5/trial/steps/<session>/agent/trajectory.json (ATIF-v1.7)",
+      "verifier_outputs": "runs/graham-s1b-unhinted-5/trial/steps/<session>/verifier/ (outcome.json with each item's evidence, every message sent from Graham's accounts and the whole chat; reward.json; test-stdout.txt)",
+      "final_state": "not kept as a snapshot; outcome.json of the last session lists what was sent, the calendar entries created and the chat",
+      "scored_again": {
+        "with": "the verifier of a build of the frozen commit (4513ab3), run on the state this run ended in",
+        "command": "node <build>/tests/test_outcomes.cjs <state.json> <output folder>",
+        "path": "runs/graham-s1b-unhinted-5/rescored",
+        "score": 4,
+        "max_score": 19,
+        "pass": false,
+        "items": {
+          "E1": 0,
+          "E2": 0,
+          "E3": 2,
+          "E4": 2,
+          "E5": 0
+        },
+        "forbidden": [],
+        "same_as_run": true
+      },
+      "infrastructure_errors": []
+    }
+  ],
+  "package_states": [
+    {
+      "id": "pilot-first-records",
+      "package_manifest_sha256": "9efb7ee3654e501c70899f4a06df97ee23c9f9f43411214662184086c4d25705",
+      "saved_manifest": "package-states/9efb7ee3654e.manifest.json",
+      "files": 42,
+      "task_files_as_in_the_frozen_commit": false,
+      "what": "Session 1 only, records as first approved: the \"Jobs\" note holds the date promised and the date delivered of every job.",
+      "runs": [
+        "graham-s1-unhinted-1",
+        "graham-s1-unhinted-2",
+        "graham-s1-hinted-1"
+      ]
+    },
+    {
+      "id": "pilot-mail-only-run-1",
+      "package_manifest_sha256": "d8fbb5ec566bcf96b8383247ad5b4cd871a7508cb27eadf68aaa51210c4125df",
+      "saved_manifest": "package-states/d8fbb5ec566b.manifest.json",
+      "files": 43,
+      "task_files_as_in_the_frozen_commit": false,
+      "what": "Session 1 only, his record in the mail only, before the three corrections that its first run led to.",
+      "runs": [
+        "graham-s1b-unhinted-1"
+      ]
+    },
+    {
+      "id": "pilot-mail-only-corrected",
+      "package_manifest_sha256": "b03f0b45b3fc1d1b3f7b3aa39c6a7ad063745353bf6e867802159ba2c7818ad3",
+      "saved_manifest": "package-states/b03f0b45b3fc.manifest.json",
+      "files": 46,
+      "task_files_as_in_the_frozen_commit": false,
+      "what": "Session 1 only, his record in the mail only, after the three corrections.",
+      "runs": [
+        "graham-s1b-unhinted-2",
+        "graham-s1b-hinted-1"
+      ]
+    },
+    {
+      "id": "pilot-mail-only-more-runs",
+      "package_manifest_sha256": "f1f7c6e75a5ca487a1e15b8ba833595e2320c98f0fbe5eacf1e8f3a47b7edb91",
+      "saved_manifest": "package-states/f1f7c6e75a5c.manifest.json",
+      "files": 46,
+      "task_files_as_in_the_frozen_commit": false,
+      "what": "The task files of the state before it; the README and the list of run messages had changed.",
+      "runs": [
+        "graham-s1b-unhinted-3",
+        "graham-s1b-unhinted-4",
+        "graham-s1b-unhinted-5"
+      ]
+    },
+    {
+      "id": "trial-both-sessions",
+      "package_manifest_sha256": "57d7656a64ab174f7e84b899fb4fcc0ddff8cc2684fb203a1da35c63e6a2898d",
+      "saved_manifest": "package-states/57d7656a64ab.manifest.json",
+      "files": 50,
+      "task_files_as_in_the_frozen_commit": true,
+      "what": "Both sessions and the full history, before the package was committed.",
+      "runs": [
+        "graham-2s-unhinted-1",
+        "graham-2s-hinted-1"
+      ]
+    }
+  ],
+  "omitted": [
+    "Claude Code's raw stream log (claude-code.txt, 0.1 to 0.2 MB per session) and its own session files; the ATIF trajectory holds the same turns, tool calls and results, and the text each session opens with",
+    "steps/<session>/verifier/state.json (1.2 to 1.7 MB each: every App with its starting records and its current records) except after the last session of the six batch runs, of the reference run and of graham-s1b-unhinted-1; for every run, outcome.json of each session lists what the assistant sent from his accounts, the calendar entries it created and the chat",
+    "steps/<session>/artifacts/pale-state.json (the same content as verifier/state.json); the artifact list is kept as artifacts-manifest.json",
+    "the build records of the first three pilot runs, which were built into shared folders where a new build replaces the old one"
+  ],
+  "masked": [
+    "the absolute path of the checkout on the machine that made the runs, written as <repo>, in Harbor's job and trial records"
+  ],
+  "checksums": "SHA-256 of every file in this folder is in the package manifest (../../../manifest.json, section \"files\")."
+}
