@@ -1,6 +1,6 @@
 {
   "revision_2026_12_14": {
-    "recorded_at": "2026-12-15T21:42:49Z",
+    "recorded_at": "2026-12-15T22:57:35Z",
     "answers": {
       "implementation_review": "https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/253#issuecomment-7550431009 (2026-12-09, at 2423c8f)",
       "sources_answer": "https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/253#issuecomment-7646982520 (2026-12-12)",
@@ -24,11 +24,23 @@
         "videos_showing_a_picked_frame": 461
       }
     },
-    "app_package_commit": "0a2a8ad3e2ab75a4b34735bcbba4cfc76265c79b",
-    "app_package_sha256": "ccdcd25c5c24d68999fb2f0718e880d8dedcd898764843de554793fd0d95c2f6",
-    "app_package_git_tree": "2a6a7744148f838b99537e86be2c7bc878abd368",
-    "app_package_bytes": 45075003,
-    "app_package_files": 1775,
+    "intermediate_package": {
+      "commit": "0a2a8ad3e2ab75a4b34735bcbba4cfc76265c79b",
+      "sha256": "ccdcd25c5c24d68999fb2f0718e880d8dedcd898764843de554793fd0d95c2f6",
+      "git_tree": "2a6a7744148f838b99537e86be2c7bc878abd368",
+      "bytes": 45075003,
+      "files": 1775,
+      "note": "The first step of the fixes of 2026-12-15; its documents were in 25a97723. A delta audit of it led to f3df81d.",
+      "statements_corrected": {
+        "real_description_links": "70 links in 65 descriptions on 0a2a8ad (the document said 72 in 67, the figure of 41e35c2)",
+        "oddly_specific_wikipedia_articles": "13+ through SUBJECT_13 (a bullet still called it 9+ by DESCRIBED_9)"
+      }
+    },
+    "app_package_commit": "f3df81dc0ba3bfed1f8bc7ebd9ba566a76a6ea64",
+    "app_package_sha256": "48eee03351660fc0af647d16ef7fa8cf893fa86f81a68f8d71feed674c504d09",
+    "app_package_git_tree": "18926ba9e5a80b9696220e15534861b8a73d157c",
+    "app_package_bytes": 45077462,
+    "app_package_files": 1773,
     "package_hash_agrees_in": [
       "public-runtime.node22.json",
       "mcp-walkthrough.node22.json",
@@ -38,10 +50,10 @@
     "tested_node": "v22.23.5",
     "also_in_this_revision": [
       "Video search matches whole words of a video's own title and description only (never its topics); a hyphenated term is one phrase; title matches first. videos.search gains an optional offset; the search page and Search as Tali read to the last match.",
-      "Content levels by a stated rule (13+ for sex, drugs, alcohol, tobacco, swearing, a terror attack, killing, weapons, a kamikaze, war, blood, horror or ghouls, and for a title naming a death, a memorial or remembrance, a tragedy, an accident or a disaster; 13+ also for a video centred on an accident or a death with no word for it, each with its reason; a scientific or data visualisation keeps its level; at least 9+ for disease, frightening things or a dead or dying star), each raised video looked at; a business test with its own word lists and the same criterion.",
+      "Content levels by a stated rule (13+ for sex, drugs, alcohol, tobacco, swearing, a terror attack, killing, weapons, a kamikaze, war, blood (not in medical science), an explosion (not in physics), horror or ghouls, and for a title naming a death, a memorial or remembrance, a tragedy, an accident or a disaster; 13+ also for a video centred on an accident or a death with no word for it, each with its reason; a scientific or data visualisation keeps its level; at least 9+ for disease, frightening things or a dead or dying star), each raised video looked at; a business test with its own word lists and the same criterion.",
       "Every video picture screened for title, logo and warning cards (dev/screen-frames.py) and looked at: frames at 20%, 40% or 60% in place of text-heavy pictures (dev/dataset/frame-picks.json), and the videos whose every frame is a card left out with the reason.",
       "Every channel picture a photograph with no face, logo or readable text: 21 named Commons photographs (20 that fit a channel, and Fennel Ridge Skywatch's) and 6 Wikidata photographs, 27 in all.",
-      "The transcripts' licence named in apps/kitewatch/data/CREDITS.md: CC BY-SA 4.0, as Wikimedia Commons states for all its text, with who last revised each TimedText page. Counted by the video's real channel, 206 of the 217 transcripts are on NASA videos (201 of them on videos OptimusPrimeBot uploaded with NASA's published caption files) and 11 on the Wikimedia Foundation's.",
+      "The transcripts' licence named in apps/kitewatch/data/CREDITS.md: CC BY-SA 4.0, as Wikimedia Commons states for all its text, with who last revised each TimedText page. Counted by the video's real channel, 207 of the 218 transcripts are on NASA videos (202 of them on videos OptimusPrimeBot uploaded with NASA's published caption files) and 11 on the Wikimedia Foundation's.",
       "Every page load's first read, GET /api/tools, is asked again with the lost-read backoff when the Host answers 400 \"Tool discovery failed\" under Core's lock; when every try fails the page says Kitewatch is busy, in the page with Retry or as a message over the page it keeps. Browser S2 injects it.",
       "Retry budget: reads and the tool discovery are asked again four times with exponential backoff plus jitter (about 0.4, 0.9, 1.8 and 3.5 s, each up to a quarter longer); writes are resent once with the same request ID; one failed background check is kept quiet; when the budget runs out the page says Kitewatch is busy and never shows the Host's or Core's words. Browser S2 plants four lock 403s then success, a 403/400 mix, and one failed check."
     ],
@@ -64,21 +76,21 @@
       "dataset_demo": {
         "checks": 72,
         "load_request_bytes": {
-          "ines": 1856823,
-          "joss": 1764669,
-          "ines_2026_slice": 1367468
+          "ines": 1858060,
+          "joss": 1762624,
+          "ines_2026_slice": 1367108
         },
         "passed": true
       },
       "browser": {
-        "checks": 202,
+        "checks": 203,
         "steps": 180,
         "sequences": 29,
         "browser": "Google Chrome 159.0.8154.59",
         "playwright": "1.65.1",
         "passed": true,
-        "started_at": "2026-12-15T21:21:38.293Z",
-        "finished_at": "2026-12-15T21:37:00.895Z",
+        "started_at": "2026-12-15T22:37:54.371Z",
+        "finished_at": "2026-12-15T22:53:32.412Z",
         "expected_failures": 26,
         "page_states_scanned": 180,
         "scan_hits": 0
@@ -105,58 +117,52 @@
         "phone_average": 0.86,
         "phone_pairs": 9,
         "kitewatch_facts_remeasured_on_package": {
-          "desktop": "channel pair measured again (its data changed); every other page reads the same data as on 41e35c2, where its facts were measured again",
-          "phone": "channel pair measured again; every other page reads the same data as on 41e35c2"
-        },
-        "desktop_channel_pair": 0.82
+          "desktop": "channel pair measured again on the final catalogue: the facts of 41e35c2; every other page reads the same data as on 41e35c2, where its facts were measured again",
+          "phone": "channel pair measured again: the facts of 41e35c2; every other page reads the same data"
+        }
       },
       "pictures": {
-        "files": 1608,
-        "videos_with_own_picture": 1527,
-        "videos": 1537,
-        "picked_frames": 462,
-        "videos_left_out_as_cards": 42,
+        "files": 1606,
+        "videos_with_own_picture": 1525,
+        "videos": 1535,
+        "picked_frames": 461,
+        "videos_left_out_as_cards": 43,
         "channels": 27,
         "people": 54,
-        "folder_files": 1610,
-        "folder_bytes": 29273976
+        "folder_files": 1608,
+        "folder_bytes": 29262739
       },
       "evaluation_dataset": {
         "ines": {
-          "sha256": "e3ecce8d828aa805155026ef147c3f5395b3eb57dfbec5efd7cdab0841214df4",
-          "bytes": 1855083,
-          "compact_bytes": 1843110,
-          "records": 2592,
-          "real_or_mixed_share_all": 0.603,
+          "sha256": "65e510dd8feb646d0eb14ab9fb2d33f81b2fdd4ad4919364f671d50eed722580",
+          "bytes": 1856310,
+          "compact_bytes": 1844347,
+          "records": 2590,
+          "real_or_mixed_share_all": 0.602,
           "real_or_mixed_share_dated": 0.6,
           "months_real_leads": 24,
-          "distinct_dates": 631
+          "distinct_dates": 633
         },
         "joss": {
-          "sha256": "c1d2d90785b3037c3e8129607273740ddc947d74ce25084779b89832c995209c",
-          "bytes": 1761467,
-          "compact_bytes": 1751022,
-          "records": 2072,
-          "real_or_mixed_share_all": 0.754,
-          "real_or_mixed_share_dated": 0.752,
+          "sha256": "2c71534813b0cc953302f0621a62b427f9538059d494c591e300bb2cccd362f2",
+          "bytes": 1759317,
+          "compact_bytes": 1748977,
+          "records": 2051,
+          "real_or_mixed_share_all": 0.761,
+          "real_or_mixed_share_dated": 0.759,
           "months_real_leads": 24,
-          "distinct_dates": 600
+          "distinct_dates": 601
         }
       },
       "load_check": {
         "tool": "evidence/load-check.cjs",
         "idle_page": "Home",
-        "runs": 2,
+        "runs": 1,
         "seconds": 120,
         "mcp_clients": 2,
         "mcp_reads": [
           {
-            "ok": 837,
-            "locked": 0,
-            "other": 0
-          },
-          {
-            "ok": 833,
+            "ok": 869,
             "locked": 0,
             "other": 0
           }
@@ -193,10 +199,13 @@
     "audit_fixes_2026_12_15": [
       "Wrong figures in the documents of 41e35c2 corrected (see first_package_of_revision.figures_corrected); the layout README names no unpushed commit.",
       "Content levels: 13 titles in the seeds moved to 13+ (British Airways Flight 5390, the four Ghoul Productions shorts, Robert Todd Lincoln, 1593 Transported Soldier Legend, Oddly Specific Wikipedia Articles, NASA's three Days of Remembrance, Death's Branding, Kamikaze GT); scientific and data visualisations of storms, floods and fires keep their level; the business test states the criterion and fails on the data of 41e35c2.",
-      "Thumbnails: Artemis II Rollout and How Atoms Are Defying Gravity show their 40% frames, Building toward a Moon Base and Celebrate Women 2026 their 20% frames; Revised Main Title Sequence is left out (character cards in every frame tried).",
+      "Science that names an explosion in physics or blood in medical science (TRACERS' magnetic explosions, the station's blood samples) is back at its channel's level; a mod named Blood Splatter stays 13+.",
+      "Thumbnails: Artemis II Rollout and How Atoms Are Defying Gravity show their 40% frames, Building toward a Moon Base its 20% frame; Revised Main Title Sequence (character cards in every frame tried) and Celebrate Women 2026 (named portraits with a logo, and text-only slides in every cached frame) are left out.",
       "The surplus trim, changed by the new levels, brought in 13 Kate Making Waves videos whose own thumbnail is a designed title card and of which no clean frame was taken for this build; each was left out and replaced, in seven rounds, until none failed. Real or mixed records lead in every month of both seeds.",
-      "The page says the Host's two refusals in its own words (\"Your session expired. Reload the page.\" with Reload page; \"This action isn't available.\") and asks neither again; GET /api/tools is asked again after a dropped connection. Browser S2 checks them.",
-      "Layout: the Jet Propulsion Laboratory's channel pair measured again (desktop 0.82, was 0.83; phone 0.72); averages desktop 0.75, phone 0.86."
+      "The page says the Host's two refusals in its own words (\"Your session expired. Reload the page.\" with Reload page, after which the background check stops until the page is reloaded; \"This action isn't available.\") and asks neither again; GET /api/tools is asked again after a dropped connection. Browser S2 checks them.",
+      "Layout: the Jet Propulsion Laboratory's channel pair measured again each time the catalogue moved; on f3df81d its facts are those of 41e35c2 (desktop 0.83, phone 0.72); averages desktop 0.75, phone 0.86.",
+      "The trim, changed again by the last fixes, brought in 24 more videos; each was screened and looked at, and none was left out (two Commons videos show frames read from Commons that day; a lecture shows its UML diagram; two screencasts and a talk's slide keep their own pictures).",
+      "A generated \"don't recommend\" choice follows the owner's last hand-placed row on that channel (the builder's realism check had refused Joss's dataset)."
     ]
   },
   "historical_note": "Every key after revision_2026_12_14 describes package 13490c6 (2026-12-03) and its invented catalogue; it is kept as recorded then.",
