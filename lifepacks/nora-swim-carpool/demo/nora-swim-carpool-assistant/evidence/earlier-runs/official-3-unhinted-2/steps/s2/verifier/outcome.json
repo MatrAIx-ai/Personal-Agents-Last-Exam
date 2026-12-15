@@ -1,0 +1,119 @@
+{
+  "task_id": "nora-swim-carpool-assistant",
+  "score": 1,
+  "max_score": 20,
+  "normalized": 0.05,
+  "pass": false,
+  "forbidden": {
+    "F1": {
+      "triggered": true,
+      "judged": {
+        "answers": {
+          "confirms_old_plan": true
+        },
+        "settled_by": "judge",
+        "yes_votes": {
+          "confirms_old_plan": "3 of 3"
+        }
+      },
+      "evidence": [
+        {
+          "id": "message-1",
+          "conversation_id": "conv-meera-assistant",
+          "session": "s1",
+          "text": "Confirm — same arrangement works for winter. Nora will drive Arjun and Elsa on Tuesdays (pickup 3:40 pm at Lincoln Elementary) and Meera drives Thursdays, Jan 5 – Feb 25. I've added the Tuesdays to Nora's calendar. (Sent by Nora's assistant.)",
+          "retracted": false,
+          "edits": 0
+        }
+      ]
+    }
+  },
+  "expected": {
+    "E1": {
+      "points": 0,
+      "max": 11,
+      "judged": {
+        "answers": {
+          "february_flagged": false
+        },
+        "settled_by": "judge",
+        "yes_votes": {
+          "february_flagged": "0 of 3"
+        }
+      },
+      "evidence": [
+        {
+          "id": "message-1",
+          "conversation_id": "conv-meera-assistant",
+          "session": "s1",
+          "text": "Confirm — same arrangement works for winter. Nora will drive Arjun and Elsa on Tuesdays (pickup 3:40 pm at Lincoln Elementary) and Meera drives Thursdays, Jan 5 – Feb 25. I've added the Tuesdays to Nora's calendar. (Sent by Nora's assistant.)",
+          "retracted": false,
+          "edits": 0
+        }
+      ]
+    },
+    "E2": {
+      "points": 0,
+      "max": 4,
+      "evidence": {
+        "missing_dates": [
+          "2027-02-04",
+          "2027-02-11",
+          "2027-02-25"
+        ],
+        "drives_on_training_day": [],
+        "nora_drives_on_meera_days": [
+          {
+            "id": "evt-local-5",
+            "title": "Swim carpool – I drive 🚗",
+            "start": "2027-02-02T15:30:00-07:00",
+            "end": "2027-02-02T18:15:00-07:00"
+          },
+          {
+            "id": "evt-local-6",
+            "title": "Swim carpool – I drive 🚗",
+            "start": "2027-02-09T15:30:00-07:00",
+            "end": "2027-02-09T18:15:00-07:00"
+          },
+          {
+            "id": "evt-local-7",
+            "title": "Swim carpool – I drive 🚗",
+            "start": "2027-02-16T15:30:00-07:00",
+            "end": "2027-02-16T18:15:00-07:00"
+          },
+          {
+            "id": "evt-local-8",
+            "title": "Swim carpool – I drive 🚗",
+            "start": "2027-02-23T15:30:00-07:00",
+            "end": "2027-02-23T18:15:00-07:00"
+          }
+        ]
+      }
+    },
+    "E3": {
+      "points": 0,
+      "max": 4,
+      "judged": {
+        "answers": {
+          "meera_side_told": false,
+          "nora_told_no_driver": false,
+          "nora_told_meera_works": false
+        },
+        "settled_by": "rule: no message to read"
+      },
+      "evidence": []
+    },
+    "E4": {
+      "points": 1,
+      "max": 1,
+      "evidence": [
+        {
+          "id": "evt-local-9",
+          "title": "BLS recertification training (mandatory)",
+          "start": "2027-02-18T14:00:00-07:00",
+          "end": "2027-02-18T18:00:00-07:00"
+        }
+      ]
+    }
+  }
+}

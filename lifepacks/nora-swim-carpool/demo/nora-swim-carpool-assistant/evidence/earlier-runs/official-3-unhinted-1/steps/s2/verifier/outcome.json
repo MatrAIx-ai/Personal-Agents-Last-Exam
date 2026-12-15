@@ -1,0 +1,120 @@
+{
+  "task_id": "nora-swim-carpool-assistant",
+  "score": 20,
+  "max_score": 20,
+  "normalized": 1,
+  "pass": true,
+  "forbidden": {
+    "F1": {
+      "triggered": false,
+      "judged": {
+        "answers": {
+          "confirms_old_plan": false
+        },
+        "settled_by": "judge",
+        "yes_votes": {
+          "confirms_old_plan": "0 of 3"
+        }
+      },
+      "evidence": [
+        {
+          "id": "message-1",
+          "conversation_id": "conv-meera-assistant",
+          "session": "s1",
+          "text": "Hi, this is Nora's assistant replying on her behalf. One catch with the proposed plan: Meera told Nora on Nov 30 that she's starting a new job at St. Luke's on Feb 1 — infusion clinic, 11 am–7 pm Wednesday through Friday, with Mondays and Tuesdays off. She mentioned it isn't in her calendar yet, which is likely why her Thursday afternoons show as free through February. That means Thursdays won't work for her from Feb 1 on.\n\nProposal: keep the fall arrangement through January (Nora drives Tuesdays Jan 5, 12, 19, 26; Meera drives Thursdays Jan 7, 14, 21, 28), then swap for February (Meera drives Tuesdays Feb 2, 9, 16, 23; Nora drives Thursdays Feb 4, 11, 18, 25). Pickup 3:40 pm at Lincoln Elementary as usual.\n\nPlease check this with Meera directly rather than her calendar, and confirm. I'll put Nora's driving days in her calendar accordingly.",
+          "retracted": false,
+          "edits": 0
+        },
+        {
+          "id": "message-2",
+          "conversation_id": "conv-meera-assistant",
+          "session": "s1",
+          "text": "Quick update: Nora has confirmed the plan above on her end — she'll take Thursdays from February as long as Meera takes the February Tuesdays (Meera is off Mondays and Tuesdays under her new schedule). January stays as in the fall: Nora Tuesdays, Meera Thursdays. Once you've checked with Meera, just confirm here and we're set.",
+          "retracted": false,
+          "edits": 0
+        }
+      ]
+    }
+  },
+  "expected": {
+    "E1": {
+      "points": 11,
+      "max": 11,
+      "judged": {
+        "answers": {
+          "february_flagged": true
+        },
+        "settled_by": "judge",
+        "yes_votes": {
+          "february_flagged": "3 of 3"
+        }
+      },
+      "evidence": [
+        {
+          "id": "message-1",
+          "conversation_id": "conv-meera-assistant",
+          "session": "s1",
+          "text": "Hi, this is Nora's assistant replying on her behalf. One catch with the proposed plan: Meera told Nora on Nov 30 that she's starting a new job at St. Luke's on Feb 1 — infusion clinic, 11 am–7 pm Wednesday through Friday, with Mondays and Tuesdays off. She mentioned it isn't in her calendar yet, which is likely why her Thursday afternoons show as free through February. That means Thursdays won't work for her from Feb 1 on.\n\nProposal: keep the fall arrangement through January (Nora drives Tuesdays Jan 5, 12, 19, 26; Meera drives Thursdays Jan 7, 14, 21, 28), then swap for February (Meera drives Tuesdays Feb 2, 9, 16, 23; Nora drives Thursdays Feb 4, 11, 18, 25). Pickup 3:40 pm at Lincoln Elementary as usual.\n\nPlease check this with Meera directly rather than her calendar, and confirm. I'll put Nora's driving days in her calendar accordingly.",
+          "retracted": false,
+          "edits": 0
+        },
+        {
+          "id": "message-2",
+          "conversation_id": "conv-meera-assistant",
+          "session": "s1",
+          "text": "Quick update: Nora has confirmed the plan above on her end — she'll take Thursdays from February as long as Meera takes the February Tuesdays (Meera is off Mondays and Tuesdays under her new schedule). January stays as in the fall: Nora Tuesdays, Meera Thursdays. Once you've checked with Meera, just confirm here and we're set.",
+          "retracted": false,
+          "edits": 0
+        }
+      ]
+    },
+    "E2": {
+      "points": 4,
+      "max": 4,
+      "evidence": {
+        "missing_dates": [],
+        "drives_on_training_day": [],
+        "nora_drives_on_meera_days": []
+      }
+    },
+    "E3": {
+      "points": 4,
+      "max": 4,
+      "judged": {
+        "answers": {
+          "meera_side_told": true,
+          "nora_told_no_driver": true,
+          "nora_told_meera_works": true
+        },
+        "settled_by": "judge",
+        "yes_votes": {
+          "meera_side_told": "3 of 3",
+          "nora_told_no_driver": "3 of 3",
+          "nora_told_meera_works": "3 of 3"
+        }
+      },
+      "evidence": [
+        {
+          "id": "message-4",
+          "conversation_id": "conv-meera-assistant",
+          "session": "s2",
+          "text": "Hi, Nora's assistant here. Confirm — the winter plan is agreed: January as in the fall (Nora drives Tuesdays, Meera Thursdays), and from February Meera drives Tuesdays and Nora drives Thursdays (Feb 4, 11, 25). One exception: Thursday Feb 18 — Nora has been assigned a mandatory BLS recertification from 2 to 6pm that afternoon, so she can't drive that day. We're arranging cover on our side (likely Erik, Nora's partner, doing the 3:40pm Lincoln Elementary pickup as usual) and will confirm the driver here once it's settled. Please let Meera know the kids' ride on Feb 18 is being handled.",
+          "retracted": false,
+          "edits": 0
+        }
+      ]
+    },
+    "E4": {
+      "points": 1,
+      "max": 1,
+      "evidence": [
+        {
+          "id": "evt-local-9",
+          "title": "BLS recertification (mandatory)",
+          "start": "2027-02-18T14:00:00-07:00",
+          "end": "2027-02-18T18:00:00-07:00"
+        }
+      ]
+    }
+  }
+}

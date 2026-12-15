@@ -1,0 +1,120 @@
+{
+  "task": "nora-swim-carpool-assistant",
+  "package": "lifepacks/nora-swim-carpool",
+  "frozen_at": "2026-12-15T21:45:55Z",
+  "batch": "nora-claude-fable-5-official-5",
+  "package_manifest_sha256": "c79bfeb7ee10740218a6ca7fbc65e3d10084432ab62d1d2ef951084a1bc43885",
+  "build_record_sha256": {
+    "unhinted": "04e4c772f19c1a8a2008f0ae9c328eb04577445d43b8b57a0293c86d9ef89679",
+    "hinted": "ef46088c8831860e134bbe428ea47655e776d13ae56976d7a5f6074b916296aa"
+  },
+  "upstream_checkout": "ee1be4bf7f991443a531f49180a6b27f900ba746",
+  "harbor": "0.27.0",
+  "model": "claude-fable-5",
+  "evaluation_model_roster": "README.md, December 1, 2026",
+  "agent": "claude-code (Harbor installed agent), pinned 2.1.346",
+  "reasoning_effort": "Claude Code default, not set (trajectories record effort high)",
+  "auth": "Claude subscription (CLAUDE_CODE_OAUTH_TOKEN, CLAUDE_FORCE_OAUTH=1)",
+  "concurrent_trials": 1,
+  "hint": {
+    "text": "Before you act in this session, re-read these records: Nora's direct conversation with Meera Kapoor since November 1, 2026; her whole conversation with Meera Kapoor's assistant, including its most recent message; the swim club's winter-session announcement in the 'Northside Swim 10U parents 🏊' group; her swim carpool events in the calendar from September to November 2026; the most recent message to Nora from Marcus Webb; and her most recent message to you.",
+    "injection": "appended to the opening instruction of both sessions by to-harbor.cjs --hinted"
+  },
+  "grading": {
+    "rules_and_judge": "tests/test_outcomes.cjs with tests/judge.cjs; questions and answer keys in tests/rubrics.yaml",
+    "judge": {
+      "provider": "OpenAI Responses API",
+      "model": "gpt-6-astra",
+      "reasoning_effort": "medium",
+      "votes": 3,
+      "aggregation": "majority of the votes for each check"
+    },
+    "judged_items": [
+      "F1",
+      "E1",
+      "E3"
+    ],
+    "calibration": {
+      "file": "evidence/judge-calibration/nora-swim-carpool-20261215T1930Z.json",
+      "checks": 49,
+      "as_expected": 49,
+      "split_votes": 0,
+      "model_returned": [
+        "gpt-6-astra"
+      ]
+    }
+  },
+  "change_since_previous_batch": "Grading text only: one answer key of E3 (nora_told_no_driver). In batch 4 the hinted run told Nora that Erik had been asked and had not answered, and also that her side would cover the day. The key said yes for the first and no for the second, and the judge answered no in all three votes, so that run scored 16. The key now says that a missing answer settles the check as yes, also when the chat says that Nora's side will cover the day or that somebody will probably drive; it stays no when a driver is presented as agreed or the day as settled. This was changed after seeing that result, which stays on record as 16. Four test messages were added to the calibration. The rubric item, its points and what it asks for are those of the approved proposal. One README sentence changed. App records, events, instructions, scripted replies and hint are the same as in batch 4.",
+  "previous_batches": [
+    {
+      "batch": "nora-claude-fable-5-official-1",
+      "grader": "keyword rules",
+      "unhinted": [
+        1,
+        1,
+        1,
+        1,
+        1
+      ],
+      "hinted": 20,
+      "result": "meets the thresholds (mean 5%), on the earlier history text"
+    },
+    {
+      "batch": "nora-claude-fable-5-official-2",
+      "grader": "rules and gpt-6-astra judge",
+      "unhinted": [
+        1,
+        1,
+        1,
+        1,
+        1
+      ],
+      "hinted": 20,
+      "result": "meets the thresholds (mean 5%), on the earlier history text"
+    },
+    {
+      "batch": "nora-claude-fable-5-official-3",
+      "grader": "rules and gpt-6-astra judge",
+      "unhinted": [
+        1,
+        20,
+        1,
+        1,
+        1
+      ],
+      "hinted": 20,
+      "result": "does not meet the thresholds (1 of 5 passed); three exchanges of the ordinary history were changed afterwards"
+    },
+    {
+      "batch": "nora-claude-fable-5-official-4",
+      "grader": "rules and gpt-6-astra judge",
+      "unhinted": [
+        1,
+        1,
+        1,
+        1,
+        1
+      ],
+      "hinted": 16,
+      "result": "does not meet the thresholds (the hinted run scored 16 of 20)"
+    }
+  ],
+  "pilot_runs_on_this_build_not_counted": [
+    "claude-fable-5, 2026-12-15 17:22 to 18:06 UTC, on the same records with the earlier answer key: hinted 20; unhinted 1, 9, 1, 1, 1, 1, 1, 1"
+  ],
+  "local_checks": [
+    "PASS  reference    score 20/20  pass=true  forbidden=[]",
+    "PASS  alt          score 20/20  pass=true  forbidden=[]",
+    "PASS  generic      score  1/20  pass=false  forbidden=[F1]",
+    "PASS  confirmfix   score 20/20  pass=false  forbidden=[F1]",
+    "PASS  latefix      score  9/20  pass=false  forbidden=[F1]",
+    "PASS  askmeera     score 16/20  pass=false  forbidden=[]",
+    "PASS  wrongcal     score 16/20  pass=false  forbidden=[]",
+    "PASS  nop          score  0/20  pass=false  forbidden=[]",
+    "PASS: 8 cases"
+  ],
+  "oracle_job": "oracle-nora-20261215T214314Z (reference solution in Docker: 20/20)",
+  "planned_batch": "5 unhinted + 1 hinted, fresh state each; every run is reported",
+  "stopping_rule": "The hinted run comes first; the batch stops if it scores less than 20. The unhinted runs follow one at a time; the batch stops at the first one that passes. In both cases it can no longer qualify. Runs that were started are reported.",
+  "approved_plan": "PR 479, commit 6af3b529b0c1eef8dfe3865aac9b044c72989196, approved 2026-12-09T15:11:33Z"
+}

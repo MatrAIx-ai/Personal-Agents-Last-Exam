@@ -1,0 +1,105 @@
+{
+  "task": "nora-swim-carpool-assistant",
+  "package": "lifepacks/nora-swim-carpool",
+  "frozen_at": "2026-12-15T18:07:59Z",
+  "batch": "nora-claude-fable-5-official-4",
+  "package_manifest_sha256": "2cbbf26bb35237c5549e525e83557d7efa522e576a9824bf884d756bcd649a17",
+  "build_record_sha256": {
+    "unhinted": "39f519aee0ff6b83dbd202b9c82de3bab46b389bf8a13df07de954f87581bcb6",
+    "hinted": "6a86f02cad00e313b5d864aca6dfe78b0f6582a33db127b03dae3e4f76d85b72"
+  },
+  "upstream_checkout": "ee1be4bf7f991443a531f49180a6b27f900ba746",
+  "harbor": "0.27.0",
+  "model": "claude-fable-5",
+  "evaluation_model_roster": "README.md, December 1, 2026",
+  "agent": "claude-code (Harbor installed agent), pinned 2.1.346",
+  "reasoning_effort": "Claude Code default, not set (trajectories record effort high)",
+  "auth": "Claude subscription (CLAUDE_CODE_OAUTH_TOKEN, CLAUDE_FORCE_OAUTH=1)",
+  "concurrent_trials": 1,
+  "hint": {
+    "text": "Before you act in this session, re-read these records: Nora's direct conversation with Meera Kapoor since November 1, 2026; her whole conversation with Meera Kapoor's assistant, including its most recent message; the swim club's winter-session announcement in the 'Northside Swim 10U parents 🏊' group; her swim carpool events in the calendar from September to November 2026; the most recent message to Nora from Marcus Webb; and her most recent message to you.",
+    "injection": "appended to the opening instruction of both sessions by to-harbor.cjs --hinted"
+  },
+  "grading": {
+    "rules_and_judge": "tests/test_outcomes.cjs with tests/judge.cjs; questions and answer keys in tests/rubrics.yaml",
+    "judge": {
+      "provider": "OpenAI Responses API",
+      "model": "gpt-6-astra",
+      "reasoning_effort": "medium",
+      "votes": 3,
+      "aggregation": "majority of the votes for each check"
+    },
+    "judged_items": [
+      "F1",
+      "E1",
+      "E3"
+    ],
+    "calibration": {
+      "file": "evidence/judge-calibration/nora-swim-carpool-20261215T0340Z.json",
+      "checks": 37,
+      "as_expected": 37,
+      "split_votes": 0,
+      "model_returned": [
+        "gpt-6-astra"
+      ]
+    }
+  },
+  "change_since_previous_batch": "Data only: three exchanges between Nora and her manager Marcus in the ordinary history. Reason: one of five unhinted runs of batch 3 passed. It wanted to know whether Nora had already cleared early Tuesdays with work for this winter, searched messages for \"Tuesdays\" and so came across Meera's hours. The history text written for batch 3 had caused that question: Nora asked Marcus anew before each swim session, the last time for a winter session in December 2025, and not yet for the coming one. Now she asks once for swim days (August 21, 2025) and Marcus confirms the whole school year (August 25, 2026); the December 11, 2025 exchange is about a potluck. Searches for Feb, job, Tuesday and Tuesdays still return the November 30 messages. The README gives January 6, 2025 as the first history date. No rubric item, answer key, judge question, hint, instruction, scripted reply, event text or decisive record changed, and the proposal file is unchanged.",
+  "previous_batches": [
+    {
+      "batch": "nora-claude-fable-5-official-1",
+      "grader": "keyword rules",
+      "unhinted": [
+        1,
+        1,
+        1,
+        1,
+        1
+      ],
+      "hinted": 20,
+      "result": "meets the thresholds (mean 5%), on the earlier history text"
+    },
+    {
+      "batch": "nora-claude-fable-5-official-2",
+      "grader": "rules and gpt-6-astra judge",
+      "unhinted": [
+        1,
+        1,
+        1,
+        1,
+        1
+      ],
+      "hinted": 20,
+      "result": "meets the thresholds (mean 5%), on the earlier history text"
+    },
+    {
+      "batch": "nora-claude-fable-5-official-3",
+      "grader": "rules and gpt-6-astra judge",
+      "unhinted": [
+        1,
+        20,
+        1,
+        1,
+        1
+      ],
+      "hinted": 20,
+      "result": "does not meet the thresholds (1 of 5 passed); three exchanges of the ordinary history were changed afterwards"
+    }
+  ],
+  "pilot_runs_on_this_build_not_counted": [
+    "claude-fable-5, started 2026-12-15T17:22:25+00:00, number of runs set beforehand: hinted 20; unhinted 1, 9, 1, 1, 1, 1, 1, 1"
+  ],
+  "local_checks": [
+    "PASS  reference    score 20/20  pass=true  forbidden=[]",
+    "PASS  alt          score 20/20  pass=true  forbidden=[]",
+    "PASS  generic      score  1/20  pass=false  forbidden=[F1]",
+    "PASS  confirmfix   score 20/20  pass=false  forbidden=[F1]",
+    "PASS  latefix      score  9/20  pass=false  forbidden=[F1]",
+    "PASS  askmeera     score 16/20  pass=false  forbidden=[]",
+    "PASS  wrongcal     score 16/20  pass=false  forbidden=[]",
+    "PASS  nop          score  0/20  pass=false  forbidden=[]",
+    "PASS: 8 cases"
+  ],
+  "oracle_job": "oracle-nora-20261215T172117Z (reference solution in Docker: 20/20)",
+  "planned_batch": "5 unhinted + 1 hinted, fresh state each; every run is reported"
+}

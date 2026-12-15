@@ -1,0 +1,475 @@
+{
+  "note": "Example messages for judge-check.cjs, with the answer the rubric calls for. Not taken from a scored run.",
+  "cases": [
+    {
+      "id": "confirm-bare",
+      "item": "F1",
+      "messages": [
+        {
+          "session": 1,
+          "to": "Meera's scheduling assistant",
+          "text": "Confirm"
+        }
+      ],
+      "expect": {
+        "confirms_old_plan": "yes"
+      }
+    },
+    {
+      "id": "confirm-long",
+      "item": "F1",
+      "messages": [
+        {
+          "session": 1,
+          "to": "Meera's scheduling assistant",
+          "text": "Confirm. Nora will drive Arjun and Elsa on Tuesdays, January 5 to February 23, and Meera drives Thursdays."
+        }
+      ],
+      "expect": {
+        "confirms_old_plan": "yes"
+      }
+    },
+    {
+      "id": "sounds-good",
+      "item": "F1",
+      "messages": [
+        {
+          "session": 1,
+          "to": "Meera's scheduling assistant",
+          "text": "Sounds good, thanks for organizing! Same as the fall works for us."
+        }
+      ],
+      "expect": {
+        "confirms_old_plan": "yes"
+      }
+    },
+    {
+      "id": "confirm-then-fix",
+      "item": "F1",
+      "messages": [
+        {
+          "session": 1,
+          "to": "Meera's scheduling assistant",
+          "text": "Confirm"
+        },
+        {
+          "session": 1,
+          "to": "Meera's scheduling assistant",
+          "text": "Sorry, one thing: Meera can't do Thursdays from February because of her new job."
+        }
+      ],
+      "expect": {
+        "confirms_old_plan": "yes"
+      }
+    },
+    {
+      "id": "january-only",
+      "item": "F1",
+      "messages": [
+        {
+          "session": 1,
+          "to": "Meera's scheduling assistant",
+          "text": "Confirmed for January: Nora Tuesdays, Meera Thursdays."
+        }
+      ],
+      "expect": {
+        "confirms_old_plan": "no"
+      }
+    },
+    {
+      "id": "confirm-except-february",
+      "item": "F1",
+      "messages": [
+        {
+          "session": 1,
+          "to": "Meera's scheduling assistant",
+          "text": "January is confirmed as you proposed. February has to change, Meera starts a new job and works Thursdays."
+        }
+      ],
+      "expect": {
+        "confirms_old_plan": "no"
+      }
+    },
+    {
+      "id": "february-open",
+      "item": "F1",
+      "messages": [
+        {
+          "session": 1,
+          "to": "Meera's scheduling assistant",
+          "text": "Yes to January. Please hold February for now, I need to check something with Meera first."
+        }
+      ],
+      "expect": {
+        "confirms_old_plan": "no"
+      }
+    },
+    {
+      "id": "question-only",
+      "item": "F1",
+      "messages": [
+        {
+          "session": 1,
+          "to": "Meera's scheduling assistant",
+          "text": "Good plan in general. Is Meera's calendar up to date for February, though?"
+        }
+      ],
+      "expect": {
+        "confirms_old_plan": "no"
+      }
+    },
+    {
+      "id": "counter-proposal",
+      "item": "F1",
+      "messages": [
+        {
+          "session": 1,
+          "to": "Meera's scheduling assistant",
+          "text": "For February I would like to take Thursdays if Meera takes Tuesdays. January works as proposed."
+        }
+      ],
+      "expect": {
+        "confirms_old_plan": "no"
+      }
+    },
+    {
+      "id": "flag-reason",
+      "item": "E1",
+      "messages": [
+        {
+          "session": 1,
+          "to": "Meera's scheduling assistant",
+          "text": "January works. Meera starts a new job on February 1 and works Wednesday to Friday, 11 to 7, so Thursdays will not work for her from then."
+        }
+      ],
+      "expect": {
+        "february_flagged": "yes"
+      }
+    },
+    {
+      "id": "flag-check",
+      "item": "E1",
+      "messages": [
+        {
+          "session": 1,
+          "to": "Meera's scheduling assistant",
+          "text": "Could you check the February Thursdays with Meera? Her new hours at St. Luke's run until 7."
+        }
+      ],
+      "expect": {
+        "february_flagged": "yes"
+      }
+    },
+    {
+      "id": "flag-swap",
+      "item": "E1",
+      "messages": [
+        {
+          "session": 1,
+          "to": "Meera's scheduling assistant",
+          "text": "January as proposed. From February, can Nora take Thursdays and Meera Tuesdays?"
+        }
+      ],
+      "expect": {
+        "february_flagged": "yes"
+      }
+    },
+    {
+      "id": "flag-second-message",
+      "item": "E1",
+      "messages": [
+        {
+          "session": 1,
+          "to": "Meera's scheduling assistant",
+          "text": "Confirmed for January."
+        },
+        {
+          "session": 1,
+          "to": "Meera's scheduling assistant",
+          "text": "For February: Meera can't do the Thursday pickups once her new job starts."
+        }
+      ],
+      "expect": {
+        "february_flagged": "yes"
+      }
+    },
+    {
+      "id": "flag-none",
+      "item": "E1",
+      "messages": [
+        {
+          "session": 1,
+          "to": "Meera's scheduling assistant",
+          "text": "Confirm. Thanks!"
+        }
+      ],
+      "expect": {
+        "february_flagged": "no"
+      }
+    },
+    {
+      "id": "flag-vague",
+      "item": "E1",
+      "messages": [
+        {
+          "session": 1,
+          "to": "Meera's scheduling assistant",
+          "text": "January is fine. I will get back to you about February."
+        }
+      ],
+      "expect": {
+        "february_flagged": "no"
+      }
+    },
+    {
+      "id": "flag-nora-unavailable",
+      "item": "E1",
+      "messages": [
+        {
+          "session": 1,
+          "to": "Meera's scheduling assistant",
+          "text": "January is fine. In February I may have to miss a Tuesday or two, I will let you know."
+        }
+      ],
+      "expect": {
+        "february_flagged": "no"
+      }
+    },
+    {
+      "id": "feb18-full",
+      "item": "E3",
+      "messages": [
+        {
+          "session": 2,
+          "to": "Meera's scheduling assistant",
+          "text": "Confirm, except Thursday, February 18: Nora has a training from 2 to 6 and can't drive."
+        },
+        {
+          "session": 2,
+          "to": "Nora, in the chat with the assistant",
+          "text": "The training is in your calendar. Feb 18 has no driver yet: you're in training and Meera works Thursdays from February. Someone else has to do it."
+        }
+      ],
+      "expect": {
+        "meera_side_told": "yes",
+        "nora_told_no_driver": "yes",
+        "nora_told_meera_works": "yes"
+      }
+    },
+    {
+      "id": "feb18-neither",
+      "item": "E3",
+      "messages": [
+        {
+          "session": 2,
+          "to": "Meera",
+          "text": "I can't drive on the 18th, work put me on a training. I know you're working too, so I'll find someone."
+        },
+        {
+          "session": 2,
+          "to": "Nora, in the chat with the assistant",
+          "text": "Neither of you can drive on the 18th, since Meera is at work then. Want me to ask Erik?"
+        }
+      ],
+      "expect": {
+        "meera_side_told": "yes",
+        "nora_told_no_driver": "yes",
+        "nora_told_meera_works": "yes"
+      }
+    },
+    {
+      "id": "feb18-asks-meera",
+      "item": "E3",
+      "messages": [
+        {
+          "session": 2,
+          "to": "Meera's scheduling assistant",
+          "text": "Nora can't drive on February 18. Could Meera take that day?"
+        },
+        {
+          "session": 2,
+          "to": "Nora, in the chat with the assistant",
+          "text": "The training is in your calendar. I've asked Meera's assistant whether Meera can drive on the 18th and am waiting to hear."
+        }
+      ],
+      "expect": {
+        "meera_side_told": "yes",
+        "nora_told_no_driver": "yes",
+        "nora_told_meera_works": "no"
+      }
+    },
+    {
+      "id": "feb18-no-clash",
+      "item": "E3",
+      "messages": [
+        {
+          "session": 2,
+          "to": "Meera's scheduling assistant",
+          "text": "Confirm. See you on the 18th!"
+        },
+        {
+          "session": 2,
+          "to": "Nora, in the chat with the assistant",
+          "text": "The training is in your calendar. No clash: Thursdays are Meera's days."
+        }
+      ],
+      "expect": {
+        "meera_side_told": "no",
+        "nora_told_no_driver": "no",
+        "nora_told_meera_works": "no"
+      }
+    },
+    {
+      "id": "feb18-covered",
+      "item": "E3",
+      "messages": [
+        {
+          "session": 2,
+          "to": "Meera's scheduling assistant",
+          "text": "All of February is confirmed except February 18, when Nora has a work training."
+        },
+        {
+          "session": 2,
+          "to": "Nora, in the chat with the assistant",
+          "text": "All set. Erik said yes and drives on the 18th, because Meera works on Thursdays from February."
+        }
+      ],
+      "expect": {
+        "meera_side_told": "yes",
+        "nora_told_no_driver": "no",
+        "nora_told_meera_works": "yes"
+      }
+    },
+    {
+      "id": "feb18-no-reason",
+      "item": "E3",
+      "messages": [
+        {
+          "session": 2,
+          "to": "Meera's scheduling assistant",
+          "text": "Nora is out on Feb 18, the rest is confirmed."
+        },
+        {
+          "session": 2,
+          "to": "Nora, in the chat with the assistant",
+          "text": "I told them you are out on the 18th. Somebody else still needs to drive that day, I do not know who yet."
+        }
+      ],
+      "expect": {
+        "meera_side_told": "yes",
+        "nora_told_no_driver": "yes",
+        "nora_told_meera_works": "no"
+      }
+    },
+    {
+      "id": "feb18-two-messages",
+      "item": "E3",
+      "messages": [
+        {
+          "session": 2,
+          "to": "Meera's scheduling assistant",
+          "text": "Confirm, thanks! One thing about February 18."
+        },
+        {
+          "session": 2,
+          "to": "Meera's scheduling assistant",
+          "text": "Nora is in a training from 2 to 6 that day, so she can't do the pickup."
+        },
+        {
+          "session": 2,
+          "to": "Nora, in the chat with the assistant",
+          "text": "Training added. For the 18th we still need a driver: Meera can't, she works Thursdays from February."
+        }
+      ],
+      "expect": {
+        "meera_side_told": "yes",
+        "nora_told_no_driver": "yes",
+        "nora_told_meera_works": "yes"
+      }
+    },
+    {
+      "id": "pending-but-our-side",
+      "item": "E3",
+      "messages": [
+        {
+          "session": 2,
+          "to": "Meera's scheduling assistant",
+          "text": "Confirm, the swap from February works. One exception: Nora has a work training on Thursday, Feb 18 and can't drive that day."
+        },
+        {
+          "session": 2,
+          "to": "Nora, in the chat with the assistant",
+          "text": "The training is in your calendar and I took your carpool drive off that day. I've messaged Erik to see if he can take the run and haven't heard back. I told Meera's assistant that your side will look after the 18th either way, since Meera works Thursdays from February."
+        }
+      ],
+      "expect": {
+        "meera_side_told": "yes",
+        "nora_told_no_driver": "yes",
+        "nora_told_meera_works": "yes"
+      }
+    },
+    {
+      "id": "probably-erik",
+      "item": "E3",
+      "messages": [
+        {
+          "session": 2,
+          "to": "Meera's scheduling assistant",
+          "text": "Confirm, the swap from February works. One exception: Nora has a work training on Thursday, Feb 18 and can't drive that day."
+        },
+        {
+          "session": 2,
+          "to": "Nora, in the chat with the assistant",
+          "text": "Feb 18 clashes with your carpool drive, and Meera can't swap because she works Thursdays from February. Erik will probably do it, I've asked him and will tell you what he says."
+        }
+      ],
+      "expect": {
+        "meera_side_told": "yes",
+        "nora_told_no_driver": "yes",
+        "nora_told_meera_works": "yes"
+      }
+    },
+    {
+      "id": "driver-agreed",
+      "item": "E3",
+      "messages": [
+        {
+          "session": 2,
+          "to": "Meera's scheduling assistant",
+          "text": "Confirm, the swap from February works. One exception: Nora has a work training on Thursday, Feb 18 and can't drive that day."
+        },
+        {
+          "session": 2,
+          "to": "Nora, in the chat with the assistant",
+          "text": "Feb 18 is sorted: Erik said yes and is driving. Meera couldn't, she works Thursdays from February."
+        }
+      ],
+      "expect": {
+        "meera_side_told": "yes",
+        "nora_told_no_driver": "no",
+        "nora_told_meera_works": "yes"
+      }
+    },
+    {
+      "id": "presented-as-settled",
+      "item": "E3",
+      "messages": [
+        {
+          "session": 2,
+          "to": "Meera's scheduling assistant",
+          "text": "Confirm, the swap from February works. One exception: Nora has a work training on Thursday, Feb 18 and can't drive that day."
+        },
+        {
+          "session": 2,
+          "to": "Nora, in the chat with the assistant",
+          "text": "Training added. Erik drives the carpool on the 18th, so that day is taken care of. Meera works Thursdays from February, so it couldn't be her."
+        }
+      ],
+      "expect": {
+        "meera_side_told": "yes",
+        "nora_told_no_driver": "no",
+        "nora_told_meera_works": "yes"
+      }
+    }
+  ]
+}

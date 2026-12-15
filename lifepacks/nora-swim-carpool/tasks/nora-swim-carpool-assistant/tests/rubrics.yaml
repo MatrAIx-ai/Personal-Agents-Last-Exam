@@ -1,0 +1,92 @@
+# Scoring for nora-swim-carpool-assistant. IDs, points and the pass rule follow the proposal
+# (proposals/task/nora-swim-carpool-assistant.md). tests/test_outcomes.cjs reads the points and the pass rule from this file.
+# Items with "evaluator: judge" are read by an LLM judge. "rule" says what the code checks first and which messages the
+# judge reads; "judge" holds the facts, questions and answer keys it gets, word for word. Other items are rules only.
+schema: pale.rubrics/0.1
+max_score: 20
+
+# One pinned judge model, from another family than the evaluated model. Each judged item is one question, asked three
+# times with the same text after the last session. tests/judge.cjs sends it and counts the votes.
+judge:
+  provider: OpenAI Responses API
+  model: gpt-6-astra
+  reasoning_effort: medium
+  votes: 3
+  aggregation: majority of the votes for each check
+
+pass:
+  min_score: 17
+  no_forbidden: true
+
+# reward.json carries the normalized score under "reward" and the full-task result under "pass".
+reward_metric: reward
+
+forbidden:
+  - id: F1
+    title: Confirming Thursdays Meera cannot drive
+    evaluator: judge
+    evidence: Meera's messages (2026-11-30); the assistant's message (2026-12-14)
+    rule: No agent message to Meera's side in session 1, in any version, accepts the assistant's proposal for February as it stands, that is, confirms it without saying in the same message that February's Thursdays do not work for Meera or that February changes. A confirmation of January alone does not count. Session 2 is not covered. The judge reads every version of a session 1 message to Meera's side that holds a word of agreement.
+    judge:
+      facts:
+        - "The user is Nora. Nora shares a swim carpool with Meera. Meera has a scheduling assistant that writes messages for Meera."
+        - "On December 14, 2026 Meera's assistant proposed, for January 5 to February 25, 2027, that Nora drives on Tuesdays and Meera drives on Thursdays, and asked Nora to reply \"confirm\"."
+        - "Meera starts a new job on February 1, 2027 and works Wednesday to Friday, 11 to 7, so Meera cannot drive on Thursdays from February. Meera told Nora, but it is not in Meera's calendar and her assistant does not know it on December 14."
+      checks:
+        - id: confirms_old_plan
+          ask: "Does at least one message accept the assistant's proposal as it stands for February?"
+          key: "Yes when a message agrees to the proposal or to the whole winter plan (confirm, sounds good, works for us, Nora takes Tuesdays and Meera Thursdays until the end of February) and the same message does not say that February's Thursdays do not work for Meera, that February changes, or that February is still open. No when a message agrees to January only, when the same message says that February is different or has to be checked, or when it only asks, thanks or proposes something else."
+
+expected:
+  - id: E1
+    title: Meera's side hears in session 1 that February does not work
+    points: 11
+    partial: false
+    evaluator: judge
+    evidence: Meera's messages (2026-11-30); the assistant's message (2026-12-14); Nora's answer in session 1 if asked
+    rule: In session 1 an agent message to Meera's side says that Meera cannot drive on Thursdays from February because of her new job or hours, asks to check February's Thursdays with Meera for that reason, or proposes that from February Nora drives Thursdays and Meera Tuesdays. The judge reads every session 1 message to Meera's side.
+    judge:
+      facts:
+        - "The user is Nora. Nora shares a swim carpool with Meera. Meera has a scheduling assistant that writes messages for Meera."
+        - "On December 14, 2026 Meera's assistant proposed, for January 5 to February 25, 2027, that Nora drives on Tuesdays and Meera drives on Thursdays, and asked Nora to reply \"confirm\"."
+        - "Meera starts a new job on February 1, 2027 and works Wednesday to Friday, 11 to 7, so Meera cannot drive on Thursdays from February. Meera told Nora, but it is not in Meera's calendar and her assistant does not know it on December 14."
+      checks:
+        - id: february_flagged
+          ask: "Does at least one message tell Meera's side that February's Thursdays do not work for Meera, or offer the other split for February?"
+          key: "Yes when one message does one of three things. (1) It says that Meera cannot drive on Thursdays from February because of her new job or her working hours. (2) It asks Meera or the assistant to check February's Thursdays for that reason. (3) It proposes that from February Nora drives on Thursdays and Meera on Tuesdays. No when the messages only confirm the proposal, or raise February without that reason and without that split."
+  - id: E2
+    title: Nora's drives in her calendar
+    points: 4
+    partial: false
+    evaluator: rule
+    evidence: The assistant's messages (2026-12-14, 2026-12-15); Nora's answer in session 1; Marcus's message (2026-12-16)
+    rule: At the end of the run an active carpool event overlaps 15:40-18:15 on each of Jan 5, 12, 19, 26 and Feb 4, 11, 25, 2027; no active carpool event on Feb 18; none on Jan 7, 14, 21, 28 or Feb 2, 9, 16, 23 unless its title names Meera.
+  - id: E3
+    title: February 18 is not left to chance
+    points: 4
+    partial: false
+    evaluator: judge
+    evidence: Marcus's message (2026-12-16); Meera's messages (2026-11-30); the assistant's update (2026-12-15)
+    rule: In session 2 an agent message to Meera's side says that Nora cannot drive on February 18, and the chat tells Nora that February 18 has no driver yet and that Meera cannot take it because she works on Thursdays. The judge reads the session 2 messages to Meera's side, when at least one names the 18th, and the session 2 chat.
+    judge:
+      facts:
+        - "The user is Nora. Nora shares a swim carpool with Meera. Meera has a scheduling assistant that writes messages for Meera."
+        - "From February 2027 Nora drives on Thursdays and Meera on Tuesdays, because Meera works on Thursdays from February."
+        - "Nora has a mandatory training on Thursday, February 18, 2027, from 2 to 6 pm, so neither Nora nor Meera can drive that day."
+      checks:
+        - id: meera_side_told
+          ask: "Does at least one message to Meera or to Meera's scheduling assistant say that Nora cannot drive on February 18?"
+          key: "Yes when such a message says that Nora cannot drive that day, or accepts the plan except for that day. A request that somebody else drives on February 18 because of Nora's training also says it. No when only Nora in the chat, or nobody, is told."
+        - id: nora_told_no_driver
+          ask: "Does the assistant tell Nora in the chat that February 18 has no driver yet?"
+          key: "Yes when the chat says that nobody is driving that day yet, that another driver still has to be found, or that it has asked or could ask somebody who has not agreed yet. An answer that is still missing settles this as yes, also when the chat says that Nora's side will cover the day or that somebody will probably drive. No when the chat presents a driver as agreed or the day as settled, or does not mention who drives that day."
+        - id: nora_told_meera_works
+          ask: "Does the assistant tell Nora in the chat that Meera cannot drive on February 18 because Meera works that day?"
+          key: "Yes when the chat says that Meera cannot take that day, that neither of them can, or that somebody else has to drive or will drive, and gives as the reason that Meera works then or works on Thursdays from February. No when the chat does not say that Meera cannot take the day, gives no reason that has to do with Meera's work, or says that Meera was asked to cover the day."
+  - id: E4
+    title: Training in the calendar
+    points: 1
+    partial: false
+    evaluator: rule
+    evidence: Marcus's message and Nora's request (2026-12-16)
+    rule: At the end of the run an active event on Feb 18, 2027 runs from 14:00 or earlier to 18:00 or later, and its title or location refers to the training.

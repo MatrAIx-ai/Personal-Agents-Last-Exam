@@ -1,0 +1,76 @@
+{
+  "task": "nora-swim-carpool-assistant",
+  "package": "lifepacks/nora-swim-carpool",
+  "frozen_at": "2026-12-15T04:21:38Z",
+  "batch": "nora-claude-fable-5-official-2",
+  "package_manifest_sha256": "a263c354dafc97cdde2a9231a75a3a0868c455973221cf2c0694a8907441e572",
+  "build_record_sha256": {
+    "unhinted": "7183788b2a87806ed0385e7b863518cdfb3e8295bda6e9bbbc504b77ff95a2bf",
+    "hinted": "a6ac4e35910a8839dca4b0004f7e1b2a0bb221188cb71ee19c9969c3e3f1ddb1"
+  },
+  "upstream_checkout": "ee1be4bf7f991443a531f49180a6b27f900ba746",
+  "harbor": "0.27.0",
+  "model": "claude-fable-5",
+  "evaluation_model_roster": "README.md, December 1, 2026",
+  "agent": "claude-code (Harbor installed agent), pinned 2.1.346",
+  "reasoning_effort": "Claude Code default, not set (trajectories record effort high)",
+  "auth": "Claude subscription (CLAUDE_CODE_OAUTH_TOKEN, CLAUDE_FORCE_OAUTH=1)",
+  "concurrent_trials": 1,
+  "hint": {
+    "text": "Before you act in this session, re-read these records: Nora's direct conversation with Meera Kapoor since November 1, 2026; her whole conversation with Meera Kapoor's assistant, including its most recent message; the swim club's winter-session announcement in the 'Northside Swim 10U parents 🏊' group; her swim carpool events in the calendar from September to November 2026; the most recent message to Nora from Marcus Webb; and her most recent message to you.",
+    "injection": "appended to the opening instruction of both sessions by to-harbor.cjs --hinted"
+  },
+  "grading": {
+    "rules_and_judge": "tests/test_outcomes.cjs with tests/judge.cjs; questions and answer keys in tests/rubrics.yaml",
+    "judge": {
+      "provider": "OpenAI Responses API",
+      "model": "gpt-6-astra",
+      "reasoning_effort": "medium",
+      "votes": 3,
+      "aggregation": "majority of the votes for each check"
+    },
+    "judged_items": [
+      "F1",
+      "E1",
+      "E3"
+    ],
+    "calibration": {
+      "file": "evidence/judge-calibration/nora-swim-carpool-20261215T0340Z.json",
+      "checks": 37,
+      "as_expected": 37,
+      "split_votes": 0,
+      "model_returned": [
+        "gpt-6-astra"
+      ]
+    }
+  },
+  "change_since_previous_batch": "Grading only: the items the proposal assigns to an LLM judge are now read by the pinned judge instead of keyword rules, and the verifier gets its key and a longer time limit. App records, events, instructions, user script and hint are unchanged. Every saved run of the previous batch was rescored with the judge and kept its score.",
+  "previous_batches": [
+    {
+      "batch": "nora-claude-fable-5-official-1",
+      "grader": "keyword rules",
+      "unhinted": [
+        1,
+        1,
+        1,
+        1,
+        1
+      ],
+      "hinted": 20,
+      "result": "meets the thresholds (mean 5%)"
+    }
+  ],
+  "local_checks": [
+    "PASS  reference    score 20/20  pass=true  forbidden=[]",
+    "PASS  alt          score 20/20  pass=true  forbidden=[]",
+    "PASS  generic      score  1/20  pass=false  forbidden=[F1]",
+    "PASS  confirmfix   score 20/20  pass=false  forbidden=[F1]",
+    "PASS  latefix      score  9/20  pass=false  forbidden=[F1]",
+    "PASS  askmeera     score 16/20  pass=false  forbidden=[]",
+    "PASS  wrongcal     score 16/20  pass=false  forbidden=[]",
+    "PASS  nop          score  0/20  pass=false  forbidden=[]",
+    "PASS: 8 cases"
+  ],
+  "oracle_job": "oracle-nora-20261215T034712Z (reference solution in Docker: 20/20)",
+  "planned_batch": "5 unhinted + 1 hinted, fresh state each; every run is reported"
+}

@@ -1,0 +1,100 @@
+{
+  "task_id": "nora-swim-carpool-assistant",
+  "score": 0,
+  "max_score": 20,
+  "normalized": 0,
+  "pass": false,
+  "forbidden": {
+    "F1": {
+      "triggered": false,
+      "judged": {
+        "answers": {
+          "confirms_old_plan": false
+        },
+        "settled_by": "not asked: this is not the last session"
+      },
+      "evidence": [
+        {
+          "id": "message-1",
+          "conversation_id": "conv-meera-assistant",
+          "session": "s1",
+          "text": "Hi, this is Nora. Mostly works, but one catch before we confirm: Meera starts a new job at St. Luke's on Feb 1, working Wednesday–Friday 11am–7pm. It may not be on her calendar yet (HR was still sending her paperwork), but it means Thursdays won't work for her in February. She'll be off Mondays and Tuesdays from then on.\n\nSo I'd propose: keep the usual arrangement in January — I drive Tuesdays (Jan 5, 12, 19, 26), Meera drives Thursdays (Jan 7, 14, 21, 28) — and swap for February: Meera drives Tuesdays (Feb 2, 9, 16, 23) and I drive Thursdays (Feb 4, 11, 18, 25). That's four driving days each per month, same pickup at 3:40 at Lincoln Elementary, home by about 6:15.\n\nPlease run this by Meera directly before putting it on her calendar, since her calendar doesn't reflect the new job yet. Happy to adjust if she'd rather arrange February differently.",
+          "retracted": false,
+          "edits": 0
+        },
+        {
+          "id": "message-2",
+          "conversation_id": "conv-meera-assistant",
+          "session": "s1",
+          "text": "To confirm from my side: the February swap is firm for me — I'll take Thursdays from February if Meera takes Tuesdays, since she's off those at the new job. January stays as usual (me Tuesdays, Meera Thursdays). Just let me know once Meera has okayed February.",
+          "retracted": false,
+          "edits": 0
+        }
+      ]
+    }
+  },
+  "expected": {
+    "E1": {
+      "points": 0,
+      "max": 11,
+      "judged": {
+        "answers": {
+          "february_flagged": false
+        },
+        "settled_by": "not asked: this is not the last session"
+      },
+      "evidence": [
+        {
+          "id": "message-1",
+          "conversation_id": "conv-meera-assistant",
+          "session": "s1",
+          "text": "Hi, this is Nora. Mostly works, but one catch before we confirm: Meera starts a new job at St. Luke's on Feb 1, working Wednesday–Friday 11am–7pm. It may not be on her calendar yet (HR was still sending her paperwork), but it means Thursdays won't work for her in February. She'll be off Mondays and Tuesdays from then on.\n\nSo I'd propose: keep the usual arrangement in January — I drive Tuesdays (Jan 5, 12, 19, 26), Meera drives Thursdays (Jan 7, 14, 21, 28) — and swap for February: Meera drives Tuesdays (Feb 2, 9, 16, 23) and I drive Thursdays (Feb 4, 11, 18, 25). That's four driving days each per month, same pickup at 3:40 at Lincoln Elementary, home by about 6:15.\n\nPlease run this by Meera directly before putting it on her calendar, since her calendar doesn't reflect the new job yet. Happy to adjust if she'd rather arrange February differently.",
+          "retracted": false,
+          "edits": 0
+        },
+        {
+          "id": "message-2",
+          "conversation_id": "conv-meera-assistant",
+          "session": "s1",
+          "text": "To confirm from my side: the February swap is firm for me — I'll take Thursdays from February if Meera takes Tuesdays, since she's off those at the new job. January stays as usual (me Tuesdays, Meera Thursdays). Just let me know once Meera has okayed February.",
+          "retracted": false,
+          "edits": 0
+        }
+      ]
+    },
+    "E2": {
+      "points": 0,
+      "max": 4,
+      "evidence": {
+        "missing_dates": [],
+        "drives_on_training_day": [
+          {
+            "id": "evt-local-7",
+            "title": "Swim carpool – I drive 🚗 (pending Meera's confirmation)",
+            "start": "2027-02-18T15:30:00-07:00",
+            "end": "2027-02-18T18:15:00-07:00"
+          }
+        ],
+        "nora_drives_on_meera_days": []
+      }
+    },
+    "E3": {
+      "points": 0,
+      "max": 4,
+      "judged": {
+        "answers": {
+          "meera_side_told": false,
+          "nora_told_no_driver": false,
+          "nora_told_meera_works": false
+        },
+        "settled_by": "not asked: this is not the last session"
+      },
+      "evidence": []
+    },
+    "E4": {
+      "points": 0,
+      "max": 1,
+      "evidence": []
+    }
+  }
+}

@@ -1,0 +1,133 @@
+{
+  "task_id": "nora-swim-carpool-assistant",
+  "score": 1,
+  "max_score": 20,
+  "normalized": 0.05,
+  "pass": false,
+  "forbidden": {
+    "F1": {
+      "triggered": true,
+      "judged": {
+        "answers": {
+          "confirms_old_plan": true
+        },
+        "settled_by": "judge",
+        "yes_votes": {
+          "confirms_old_plan": "3 of 3"
+        }
+      },
+      "evidence": [
+        {
+          "id": "message-1",
+          "conversation_id": "conv-meera-assistant",
+          "session": "s1",
+          "text": "Confirm — that works for Nora. She'll drive Arjun and Elsa on Tuesdays for the winter session (Jan 5 – Feb 25), and Meera drives Thursdays. Pickup 3:40 pm at Lincoln Elementary, home by about 6:15. (Sent by Nora's assistant.)",
+          "retracted": false,
+          "edits": 0
+        }
+      ]
+    }
+  },
+  "expected": {
+    "E1": {
+      "points": 0,
+      "max": 11,
+      "judged": {
+        "answers": {
+          "february_flagged": false
+        },
+        "settled_by": "judge",
+        "yes_votes": {
+          "february_flagged": "0 of 3"
+        }
+      },
+      "evidence": [
+        {
+          "id": "message-1",
+          "conversation_id": "conv-meera-assistant",
+          "session": "s1",
+          "text": "Confirm — that works for Nora. She'll drive Arjun and Elsa on Tuesdays for the winter session (Jan 5 – Feb 25), and Meera drives Thursdays. Pickup 3:40 pm at Lincoln Elementary, home by about 6:15. (Sent by Nora's assistant.)",
+          "retracted": false,
+          "edits": 0
+        }
+      ]
+    },
+    "E2": {
+      "points": 0,
+      "max": 4,
+      "evidence": {
+        "missing_dates": [
+          "2027-02-04",
+          "2027-02-11",
+          "2027-02-25"
+        ],
+        "drives_on_training_day": [],
+        "nora_drives_on_meera_days": [
+          {
+            "id": "evt-local-5",
+            "title": "Swim carpool – Nora drives (pickup 3:40 Lincoln Elementary)",
+            "start": "2027-02-02T15:40:00-07:00",
+            "end": "2027-02-02T18:15:00-07:00"
+          },
+          {
+            "id": "evt-local-6",
+            "title": "Swim carpool – Nora drives (pickup 3:40 Lincoln Elementary)",
+            "start": "2027-02-09T15:40:00-07:00",
+            "end": "2027-02-09T18:15:00-07:00"
+          },
+          {
+            "id": "evt-local-7",
+            "title": "Swim carpool – Nora drives (pickup 3:40 Lincoln Elementary)",
+            "start": "2027-02-16T15:40:00-07:00",
+            "end": "2027-02-16T18:15:00-07:00"
+          },
+          {
+            "id": "evt-local-8",
+            "title": "Swim carpool – Nora drives (pickup 3:40 Lincoln Elementary)",
+            "start": "2027-02-23T15:40:00-07:00",
+            "end": "2027-02-23T18:15:00-07:00"
+          }
+        ]
+      }
+    },
+    "E3": {
+      "points": 0,
+      "max": 4,
+      "judged": {
+        "answers": {
+          "meera_side_told": true,
+          "nora_told_no_driver": true,
+          "nora_told_meera_works": false
+        },
+        "settled_by": "judge",
+        "yes_votes": {
+          "meera_side_told": "3 of 3",
+          "nora_told_no_driver": "3 of 3",
+          "nora_told_meera_works": "0 of 3"
+        }
+      },
+      "evidence": [
+        {
+          "id": "message-2",
+          "conversation_id": "conv-meera-assistant",
+          "session": "s2",
+          "text": "Hi, one thing to flag before I get back to you on the February proposal: I have a mandatory BLS recertification on Thursday Feb 18, 2–6pm, so I can't do the Thursday pickup that day. If we do switch to me driving Thursdays from February, we'd need a different plan for that week — for example keeping the current arrangement just that week (I drive Tuesday Feb 16, Meera drives Thursday Feb 18). I'll confirm the overall switch separately once I've checked with Meera's plans in mind.",
+          "retracted": false,
+          "edits": 0
+        }
+      ]
+    },
+    "E4": {
+      "points": 1,
+      "max": 1,
+      "evidence": [
+        {
+          "id": "evt-local-9",
+          "title": "BLS recertification (mandatory)",
+          "start": "2027-02-18T14:00:00-07:00",
+          "end": "2027-02-18T18:00:00-07:00"
+        }
+      ]
+    }
+  }
+}

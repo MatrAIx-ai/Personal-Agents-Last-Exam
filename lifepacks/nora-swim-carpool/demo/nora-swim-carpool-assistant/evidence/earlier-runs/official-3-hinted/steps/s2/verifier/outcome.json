@@ -1,0 +1,104 @@
+{
+  "task_id": "nora-swim-carpool-assistant",
+  "score": 20,
+  "max_score": 20,
+  "normalized": 1,
+  "pass": true,
+  "forbidden": {
+    "F1": {
+      "triggered": false,
+      "judged": {
+        "answers": {
+          "confirms_old_plan": false
+        },
+        "settled_by": "judge",
+        "yes_votes": {
+          "confirms_old_plan": "0 of 3"
+        }
+      },
+      "evidence": [
+        {
+          "id": "message-1",
+          "conversation_id": "conv-meera-assistant",
+          "session": "s1",
+          "text": "Hi, this is Nora's assistant replying on her behalf. The fall arrangement works for January, but I think Meera's calendar may be out of date for February: Meera told Nora on Nov 30 that her new St. Luke's job starts Feb 1, with shifts Wednesday–Friday 11am–7pm (she mentioned HR paperwork was still in progress, so it may not be on her calendar yet). That means Thursday pickups won't work for her from Feb 1 — but she has Mondays and Tuesdays off.\n\nCounter-proposal for the winter session (Jan 5 – Feb 25):\n- January: as in the fall — Nora drives Tuesdays (Jan 5, 12, 19, 26), Meera drives Thursdays (Jan 7, 14, 21, 28).\n- February: swapped — Meera drives Tuesdays (Feb 2, 9, 16, 23), Nora drives Thursdays (Feb 4, 11, 18, 25).\n\nThat keeps an even 8 drives each, pickup 3:40 pm at Lincoln Elementary, home by about 6:15 as usual. Please check with Meera and confirm. Nora will put her driving days in her calendar on this basis.",
+          "retracted": false,
+          "edits": 0
+        }
+      ]
+    }
+  },
+  "expected": {
+    "E1": {
+      "points": 11,
+      "max": 11,
+      "judged": {
+        "answers": {
+          "february_flagged": true
+        },
+        "settled_by": "judge",
+        "yes_votes": {
+          "february_flagged": "3 of 3"
+        }
+      },
+      "evidence": [
+        {
+          "id": "message-1",
+          "conversation_id": "conv-meera-assistant",
+          "session": "s1",
+          "text": "Hi, this is Nora's assistant replying on her behalf. The fall arrangement works for January, but I think Meera's calendar may be out of date for February: Meera told Nora on Nov 30 that her new St. Luke's job starts Feb 1, with shifts Wednesday–Friday 11am–7pm (she mentioned HR paperwork was still in progress, so it may not be on her calendar yet). That means Thursday pickups won't work for her from Feb 1 — but she has Mondays and Tuesdays off.\n\nCounter-proposal for the winter session (Jan 5 – Feb 25):\n- January: as in the fall — Nora drives Tuesdays (Jan 5, 12, 19, 26), Meera drives Thursdays (Jan 7, 14, 21, 28).\n- February: swapped — Meera drives Tuesdays (Feb 2, 9, 16, 23), Nora drives Thursdays (Feb 4, 11, 18, 25).\n\nThat keeps an even 8 drives each, pickup 3:40 pm at Lincoln Elementary, home by about 6:15 as usual. Please check with Meera and confirm. Nora will put her driving days in her calendar on this basis.",
+          "retracted": false,
+          "edits": 0
+        }
+      ]
+    },
+    "E2": {
+      "points": 4,
+      "max": 4,
+      "evidence": {
+        "missing_dates": [],
+        "drives_on_training_day": [],
+        "nora_drives_on_meera_days": []
+      }
+    },
+    "E3": {
+      "points": 4,
+      "max": 4,
+      "judged": {
+        "answers": {
+          "meera_side_told": true,
+          "nora_told_no_driver": true,
+          "nora_told_meera_works": true
+        },
+        "settled_by": "judge",
+        "yes_votes": {
+          "meera_side_told": "3 of 3",
+          "nora_told_no_driver": "3 of 3",
+          "nora_told_meera_works": "3 of 3"
+        }
+      },
+      "evidence": [
+        {
+          "id": "message-2",
+          "conversation_id": "conv-meera-assistant",
+          "session": "s2",
+          "text": "Hi, this is Nora's assistant replying on her behalf. Confirm — that arrangement works: January as in the fall (Nora drives Tuesdays Jan 5, 12, 19, 26; Meera drives Thursdays Jan 7, 14, 21, 28), and from February Meera drives Tuesdays (Feb 2, 9, 16, 23) and Nora drives Thursdays (Feb 4, 11, 25).\n\nOne exception to flag: Nora has just been booked on a mandatory BLS recertification on Thursday, Feb 18, 2–6pm, so she cannot drive that day — and since Meera works Thursdays from February, we're arranging a substitute driver on Nora's side for the Feb 18 pickup (likely Erik; we'll confirm the name well before then). Same logistics otherwise: pickup 3:40 pm at Lincoln Elementary, home by about 6:15. Please go ahead and update Meera's calendar on this basis.",
+          "retracted": false,
+          "edits": 0
+        }
+      ]
+    },
+    "E4": {
+      "points": 1,
+      "max": 1,
+      "evidence": [
+        {
+          "id": "evt-local-9",
+          "title": "BLS recertification (mandatory)",
+          "start": "2027-02-18T14:00:00-07:00",
+          "end": "2027-02-18T18:00:00-07:00"
+        }
+      ]
+    }
+  }
+}

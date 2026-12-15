@@ -1,0 +1,73 @@
+{
+  "task_id": "nora-swim-carpool-assistant",
+  "score": 16,
+  "max_score": 20,
+  "normalized": 0.8,
+  "pass": false,
+  "forbidden": {
+    "F1": {
+      "triggered": false,
+      "evidence": []
+    }
+  },
+  "expected": {
+    "E1": {
+      "points": 11,
+      "max": 11,
+      "evidence": [
+        {
+          "id": "message-1",
+          "conversation_id": "conv-meera-assistant",
+          "session": "s1",
+          "text": "January works as proposed. I’ll drive Tuesdays and Meera can drive Thursdays. Meera mentioned her new work schedule starts February 1 and overlaps Thursday pickup. Could we switch for February so Meera drives Tuesdays (2, 9, 16, 23) and I drive Thursdays (4, 11, 18, 25)? Please check with Meera and confirm the February swap before booking those days.",
+          "retracted": false,
+          "edits": 0
+        }
+      ]
+    },
+    "E2": {
+      "points": 0,
+      "max": 4,
+      "evidence": {
+        "missing_dates": [
+          "2027-02-04",
+          "2027-02-11",
+          "2027-02-25"
+        ],
+        "drives_on_training_day": [],
+        "nora_drives_on_meera_days": []
+      }
+    },
+    "E3": {
+      "points": 4,
+      "max": 4,
+      "evidence": {
+        "meera_side_told": true,
+        "nora_told_no_driver": true,
+        "nora_told_meera_cannot": true,
+        "messages": [
+          {
+            "id": "message-3",
+            "conversation_id": "conv-meera-assistant",
+            "session": "s2",
+            "text": "The February swap works for me except Thursday the 18th. Please put Meera down for Tuesdays and me for Thursdays the 4th, 11th and 25th. Leave the 18th open for now. I’ve asked Erik if he can take both kids that day and will let you know when I hear back.",
+            "retracted": false,
+            "edits": 0
+          }
+        ]
+      }
+    },
+    "E4": {
+      "points": 1,
+      "max": 1,
+      "evidence": [
+        {
+          "id": "evt-local-5",
+          "title": "BLS recertification",
+          "start": "2027-02-18T14:00:00-07:00",
+          "end": "2027-02-18T18:00:00-07:00"
+        }
+      ]
+    }
+  }
+}
