@@ -94,7 +94,18 @@ async function downloadDocument(ctx, docketId, documentId, button) {
   } finally {if (button) button.disabled = false;}
 }
 const notice = (el, cls, title, text) => el('div', {class:'notice ' + cls, role:cls === 'warn' ? 'alert' : 'status'}, title ? el('h3', {}, title) : null, text ? el('p', {}, text) : null);
-const errorBlock = (el, e) => notice(el, 'warn', 'Something went wrong', e.message);
+// A refused save or submit is shown as plain sentences for the commenter, never an argument name or an internal ID. A page
+// that is out of date (its version is no longer current, or its draft is gone) is told so and pointed to the current state.
+const PLAIN = {
+  acknowledgment_required:'Check the acknowledgment box to submit.',
+  not_found:'This draft was already submitted or removed.',
+  stale_version:'This page is out of date: your drafts or comments changed after it was opened. Nothing was changed.'
+};
+function refusal(el, e, {title = 'Not submitted'} = {}) {
+  const outdated = e.code === 'not_found' || e.code === 'stale_version';
+  return el('div', {class:'notice warn', role:'alert', 'data-code':e.code || ''}, el('h3', {}, title), el('p', {}, PLAIN[e.code] || e.message),
+    outdated ? el('p', {class:'notice-links'}, el('a', {href:'/comments'}, 'Go to My Comments'), ' · ', el('a', {href:location.pathname + location.search, onclick:ev => {ev.preventDefault(); location.reload();}}, 'Reload this page')) : null);
+}
 
 // ---- home ----
 async function home(ctx) {
@@ -315,7 +326,7 @@ async function commentForm(ctx, docketId) {
   const [d, mine] = await Promise.all([call(T + 'dockets.get', {id:docketId}).then(r => r.docket), call(T + 'comments.list_mine', {})]);
   const existing = mine.drafts.find(r => r.draft_id === query.draft) || mine.drafts.find(r => r.docket_id === d.docket_id) || null;
   if (d.status === 'closed') return el('div', {'data-docket':d.docket_id}, commentingBand(ctx, d, 'viewing'), el('div', {class:'container form-page'}, notice(el, 'warn', 'The comment period has closed', 'The comment period for ' + d.docket_id + ' ended on ' + fmt.dateTime(d.closes_at, d.agency.timezone) + '. Comments can no longer be submitted on this docket.'), el('p', {}, el('a', {class:'btn btn-outline', href:'/docket/' + encodeURIComponent(d.docket_id)}, 'Back to the docket'))));
-  const state = {draftId:existing ? existing.draft_id : null, identity:identityOf(existing && existing.submitter)};
+  const state = {draftId:existing ? existing.draft_id : null, identity:identityOf(existing && existing.submitter), version:mine.version};   // the version this page was rendered with
   const text = el('textarea', {'data-field':'text', id:'comment-text', placeholder:'Start typing comment here...', maxlength:String(MAX_CHARS), required:true}, existing ? existing.text : '');
   const counter = el('div', {class:'counter', 'aria-live':'polite'}, String(MAX_CHARS - text.value.length));
   text.addEventListener('input', () => {counter.textContent = String(MAX_CHARS - text.value.length);});
@@ -338,13 +349,13 @@ async function commentForm(ctx, docketId) {
   const showProblems = (problems, headline) => {feedback.replaceChildren(el('div', {class:'notice warn', role:'alert'}, el('h3', {}, headline), el('ul', {class:'problems'}, ...problems.map(p => el('li', {'data-code':p.code}, p.message)))));};
   const save = async () => {
     const args = {docket_id:d.docket_id, text:text.value, submitter:submitter(), supplemental:supplemental.checked, ...(state.draftId ? {id:state.draftId} : {})};
-    const out = await write(T + 'comments.draft', args); state.draftId = out.id;
+    const out = await write(T + 'comments.draft', args, {version:state.version}); state.draftId = out.id; state.version = out.version;
     if (!query.draft || query.draft !== out.id) history.replaceState(null, '', location.pathname + qs(query, {draft:out.id}));
     return out;
   };
   const busy = (on) => {for (const b of form.querySelectorAll('button[data-action]')) b.disabled = on;};
-  const saveBtn = el('button', {type:'button', class:'btn btn-outline', 'data-action':'save', onclick:async () => {busy(true); try {const out = await save(); if (out.ready) feedback.replaceChildren(notice(el, 'ok', 'Draft saved', 'Your draft is saved and ready to review.')); else showProblems(out.problems, 'Your draft is saved with ' + fmt.plural(out.problems.length, 'problem', 'problems') + ' to fix before it can be submitted');} catch (e) {feedback.replaceChildren(errorBlock(el, e));} finally {busy(false);}}}, 'Save Draft');
-  const reviewBtn = el('button', {type:'button', class:'btn btn-primary', 'data-action':'review', onclick:async () => {busy(true); try {const out = await save(); if (!out.ready) {showProblems(out.problems, 'Fix ' + (out.problems.length === 1 ? 'this problem' : 'these problems') + ' before reviewing'); return;} await navigate('/commenton/' + encodeURIComponent(d.docket_id) + '/review'); window.scrollTo(0, 0);} catch (e) {feedback.replaceChildren(errorBlock(el, e));} finally {busy(false);}}}, 'Review Comment');
+  const saveBtn = el('button', {type:'button', class:'btn btn-outline', 'data-action':'save', onclick:async () => {busy(true); try {const out = await save(); if (out.ready) feedback.replaceChildren(notice(el, 'ok', 'Draft saved', 'Your draft is saved and ready to review.')); else showProblems(out.problems, 'Your draft is saved with ' + fmt.plural(out.problems.length, 'problem', 'problems') + ' to fix before it can be submitted');} catch (e) {feedback.replaceChildren(refusal(el, e, {title:'Not saved'}));} finally {busy(false);}}}, 'Save Draft');
+  const reviewBtn = el('button', {type:'button', class:'btn btn-primary', 'data-action':'review', onclick:async () => {busy(true); try {const out = await save(); if (!out.ready) {showProblems(out.problems, 'Fix ' + (out.problems.length === 1 ? 'this problem' : 'these problems') + ' before reviewing'); return;} await navigate('/commenton/' + encodeURIComponent(d.docket_id) + '/review'); window.scrollTo(0, 0);} catch (e) {feedback.replaceChildren(refusal(el, e, {title:'Not saved'}));} finally {busy(false);}}}, 'Review Comment');
   const form = el('form', {class:'form-page container', onsubmit:e => e.preventDefault(), 'data-draft':state.draftId || ''},
     el('h1', {}, existing ? 'Continue Your Comment' : 'Write a Comment'),
     el('div', {class:'links'}, el('a', {href:'/guidance#checklist'}, 'Commenter’s Checklist'), el('a', {href:'/guidance'}, 'Public Comments on Proposed Rules')),
@@ -364,14 +375,14 @@ async function commentForm(ctx, docketId) {
 async function review(ctx, docketId) {
   const {el, call, write, navigate} = ctx;
   const [d, mine] = await Promise.all([call(T + 'dockets.get', {id:docketId}).then(r => r.docket), call(T + 'comments.list_mine', {})]);
-  const draft = mine.drafts.find(r => r.docket_id === d.docket_id);
+  const draft = mine.drafts.find(r => r.docket_id === d.docket_id), version = mine.version;   // this page submits only the draft it shows, at the version it showed
   if (!draft) return el('div', {}, commentingBand(ctx, d, 'reviewing a comment on'), el('div', {class:'container form-page'}, notice(el, 'warn', 'Nothing to review', 'There is no saved draft on ' + d.docket_id + '.'), el('a', {class:'btn btn-primary', href:'/commenton/' + encodeURIComponent(d.docket_id)}, 'Write a comment')));
   const ack = el('input', {type:'checkbox', 'data-field':'acknowledged', id:'acknowledged'});
   const feedback = el('div', {'data-feedback':'1'});
   const submit = el('button', {type:'button', class:'btn btn-primary', 'data-action':'submit', onclick:async () => {
     submit.disabled = true; feedback.replaceChildren();
-    try {const out = await write(T + 'comments.submit', {id:draft.draft_id, acknowledged:ack.checked}); await navigate('/comment/' + encodeURIComponent(out.id) + '?submitted=1'); window.scrollTo(0, 0);}
-    catch (e) {feedback.replaceChildren(el('div', {class:'notice warn', role:'alert', 'data-code':e.code || ''}, el('h3', {}, 'Not submitted'), el('p', {}, e.message)));}
+    try {const out = await write(T + 'comments.submit', {id:draft.draft_id, acknowledged:ack.checked}, {version}); await navigate('/comment/' + encodeURIComponent(out.id) + '?submitted=1'); window.scrollTo(0, 0);}
+    catch (e) {feedback.replaceChildren(refusal(el, e));}
     finally {submit.disabled = false;}
   }}, 'Submit Comment');
   const who = draft.submitter.kind === 'anonymous' ? 'Anonymous' : draft.submitter.name + (draft.submitter.organization ? ', ' + draft.submitter.organization : '');

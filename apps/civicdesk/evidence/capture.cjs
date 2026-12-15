@@ -5,13 +5,14 @@
 // Node 22+ global WebSocket) with real mouse and keyboard input, walks each core workflow and its error paths,
 // checks the persisted state over the Infra MCP connection after every write, and writes ordered screenshots plus
 // gui-sequences.json. It also records the interaction checks of the GUI standard: every route by direct visit,
-// reload and back/forward; every link reachable; no console errors or failed requests. Reviewers reproduce with:
+// reload and back/forward; every link reachable; no console errors or failed requests; an out-of-date review page in a
+// second tab is refused and publishes nothing; every route fits a 390 px phone width with no sideways scroll. Reproduce with:
 //   node apps/civicdesk/evidence/capture.cjs            (CHROME_PATH=/path/to/chrome to override detection)
 const fs = require('node:fs'), path = require('node:path'), os = require('node:os'), crypto = require('node:crypto'), {spawn} = require('node:child_process');
 const root = path.resolve(__dirname, '../../..'), appDir = path.resolve(__dirname, '..');
 const {start} = require(path.join(root, 'runtime/web/server.cjs'));
 const {Client} = require(path.join(root, 'runtime/client.cjs'));
-const APP = 'civicdesk', T = APP + '.', DOCKET = 'EPA-HQ-OAR-2025-0163', SOON = 'FTC-2026-1783', CLOSED = 'OSHA-2025-0072', MINE = 'OSHA-2025-0072-0046', DOC = DOCKET + '-0001';
+const APP = 'civicdesk', T = APP + '.', DOCKET = 'EPA-HQ-OAR-2025-0163', SOON = 'FTC-2026-1783', CLOSED = 'OSHA-2025-0072', MINE = 'OSHA-2025-0072-0046', DOC = DOCKET + '-0001', STALE = 'APHIS-2026-0067', OTHER = 'VA-2026-VBA-0430';   // both still open on Dec 9, after the status event moved the clock
 const CHROME = process.env.CHROME_PATH || ['/Applications/Google Chrome.app/Contents/MacOS/Google Chrome', '/usr/bin/google-chrome', '/usr/bin/chromium', '/usr/bin/chromium-browser'].find(fs.existsSync);
 const outDir = path.join(__dirname, 'screenshots'), downloads = fs.mkdtempSync(path.join(os.tmpdir(), 'pale-capture-dl-'));
 const sha = buf => crypto.createHash('sha256').update(buf).digest('hex');
@@ -79,7 +80,8 @@ class Browser {
         await sleep(60);
       },
       async select(selector, value) {await this.eval("(function(){const s=document.querySelector(" + JSON.stringify(selector) + ");s.value=" + JSON.stringify(value) + ";s.dispatchEvent(new Event('change',{bubbles:true}));})()"); await this.ready();},
-      async shot(file) {const {data} = await b.send('Page.captureScreenshot', {format:'png'}, sessionId); fs.writeFileSync(path.join(outDir, file), Buffer.from(data, 'base64')); return file;}
+      async shot(file) {const {data} = await b.send('Page.captureScreenshot', {format:'png'}, sessionId); fs.writeFileSync(path.join(outDir, file), Buffer.from(data, 'base64')); return file;},
+      async viewport(width, height) {await b.send('Emulation.setDeviceMetricsOverride', {width, height, deviceScaleFactor:1, mobile:false}, sessionId); await sleep(150);}
     };
     return page;
   }
@@ -138,7 +140,7 @@ async function run() {
     await step(page, {id:'07-review', workflow:'comments', state:'intermediate', description:'Review step: submitting as anonymous, the docket and its deadline, the text as it will be submitted, the acknowledgment that the comment is public and permanent, Edit and Submit controls', control:'Review Comment', checks:[['Review route', (await page.url()) === '/commenton/' + DOCKET + '/review'], ['Acknowledgment shown', (await page.text('.check')).includes('cannot be withdrawn')]]});
     await page.click('[data-action="submit"]'); await page.waitFor("document.querySelector('[data-feedback] [role=alert]')");
     data = await snapshot();
-    await step(page, {id:'08-submit-unacknowledged', workflow:'comments', state:'error', description:'Submitting without the acknowledgment is refused on the review page; nothing is submitted', control:'Submit Comment (unticked)', checks:[['acknowledgment_required shown', (await page.text('[data-feedback] [role=alert]')).toLowerCase().includes('acknowledg')], ['MCP state: still no comment on the docket', !data.comments.some(c => c.docket_id === DOCKET)]]});
+    await step(page, {id:'08-submit-unacknowledged', workflow:'comments', state:'error', description:'Submitting without the acknowledgment is refused on the review page with a plain sentence; nothing is submitted', control:'Submit Comment (unticked)', checks:[['Refused in plain words, no argument name', (await page.text('[data-feedback] [role=alert]')).includes('Check the acknowledgment box to submit.') && !(await page.text('[data-feedback] [role=alert]')).includes('acknowledged:')], ['MCP state: still no comment on the docket', !data.comments.some(c => c.docket_id === DOCKET)]]});
     await page.click('[data-field="acknowledged"]'); await page.click('[data-action="submit"]'); await page.ready(); await page.waitFor("document.querySelector('[data-submitted]')");
     data = await snapshot(); const mine = data.comments.find(c => c.docket_id === DOCKET);
     await step(page, {id:'09-receipt', workflow:'comments', state:'result', description:'Receipt page after submission: success notice with the tracking number, comment ID, tracking number and status boxes, details and submitter tabs, the text as submitted, history', control:'Submit Comment (acknowledged)', checks:[['Receipt route with the new comment', !!mine && (await page.url()) === '/comment/' + mine.comment_id + '?submitted=1'], ['Tracking number shown', !!mine && (await page.text('[data-submitted]')).includes(mine.tracking_number)], ['MCP state: comment received, anonymous, draft consumed', !!mine && mine.status === 'received' && mine.submitter.kind === 'anonymous' && data.drafts.length === 0]]});
@@ -161,6 +163,22 @@ async function run() {
     await page.click('.page-tabs a[href^="/comments"]'); await page.ready(); await page.click('.result[data-id="' + mine.comment_id + '"] .result-title a'); await page.ready();
     await step(page, {id:'14-posted', workflow:'comments', state:'result', description:'After Infra applied the status event, the comment reads Posted on its receipt page, with the status change in its history', control:'env.apply_event comment.status_changed (Infra)', checks:[['Status event committed', posted.status === 'committed'], ['Page shows Posted', (await page.eval("document.querySelector('[data-comment]')?.dataset.status")) === 'posted'], ['MCP state: comment posted', (await snapshot()).comments.find(c => c.comment_id === mine.comment_id).status === 'posted']]});
 
+    // A review page submits only what it showed (must-fix of 2026-12-15). Tab A reviews an anonymous draft on the APHIS docket; a
+    // second tab opens the same review page; tab A submits. An agent then drafts a NAMED comment on another docket over MCP and
+    // gets a new draft ID, never the consumed one. Tab B, still showing the FTC text, submits: refused as out of date, nothing is
+    // published, and the page says so in plain words with a link to My Comments.
+    await page.goto(host.url + '/commenton/' + STALE); await page.type('[data-field="text"]', TEXT); await page.click('[data-kind="anonymous"]');
+    await page.click('[data-action="review"]'); await page.ready(); await page.waitFor("document.querySelector('[data-review]')");
+    const staleDraft = await page.eval("document.querySelector('[data-draft]')?.dataset.draft");
+    const tabB = await browser.page(); await tabB.goto(host.url + '/commenton/' + STALE + '/review'); await tabB.waitFor("document.querySelector('[data-review]')");
+    const tabBSame = (await tabB.eval("document.querySelector('[data-draft]')?.dataset.draft")) === staleDraft && (await tabB.text('[data-review]')).trim() === TEXT.trim();
+    await page.click('[data-field="acknowledged"]'); await page.click('[data-action="submit"]'); await page.ready(); await page.waitFor("document.querySelector('[data-submitted]')");
+    const agentVersion = (await host.client.call(T + 'comments.list_mine', {})).version;
+    const named = await host.client.call(T + 'comments.draft', {docket_id:OTHER, text:TEXT, submitter:{kind:'named', name:'Lee Park', organization:null}, expected_version:agentVersion, request_id:'capture-agent-draft-1'});
+    await tabB.click('[data-field="acknowledged"]'); await tabB.click('[data-action="submit"]'); await tabB.waitFor("document.querySelector('[data-feedback] [role=alert]')");
+    data = await snapshot(); const refusalText = await tabB.text('[data-feedback] [role=alert]');
+    await step(tabB, {id:'15-stale-review-refused', workflow:'comments', state:'error', description:'An out-of-date review page (a second tab opened before the first tab submitted the draft and before an agent drafted a named comment on another docket) is refused: the page submits only the draft it showed, at the version it showed; nothing is published; the refusal is a plain sentence with links to My Comments and to reload', control:'Submit Comment on the out-of-date review page (second tab)', checks:[['Second tab showed the same draft and text', tabBSame], ['Draft IDs are never reused: the agent\'s new draft is not ' + staleDraft, named.status === 'committed' && named.id !== staleDraft], ['Refused as out of date in plain words, with a link to My Comments', (await tabB.has('[data-feedback] [data-code="stale_version"], [data-feedback] [data-code="not_found"]')) && !/draft-\d|acknowledged:/.test(refusalText) && (await tabB.has('[data-feedback] a[href="/comments"]'))], ['MCP state: nothing published from the stale page; the named draft is still a draft', !data.comments.some(c => c.docket_id === OTHER) && data.drafts.some(r => r.draft_id === named.id) && data.comments.filter(c => c.docket_id === STALE).length === 1]]});
+
     // Interaction checks (GUI standard section 3): every route by direct visit and reload, back/forward, every link, sort, pager, no errors.
     const routes = [['/', 'home'], ['/search', 'search'], ['/search/document', 'searchDocuments'], ['/comments', 'myComments'], ['/docket/' + DOCKET, 'docket'], ['/docket/' + DOCKET + '/document', 'docketDocuments'], ['/document/' + DOCKET + '/' + DOC, 'document'], ['/commenton/' + DOCKET, 'commentForm'], ['/commenton/' + DOCKET + '/review', 'review'], ['/comment/' + mine.comment_id, 'comment'], ['/guidance', 'guidance']];
     const routeResults = [];
@@ -178,11 +196,25 @@ async function run() {
     const linkResults = []; for (const h of links) {await page.goto(host.url + h); linkResults.push({href:h, ok:!(await page.has('[data-error]')) && (await page.eval('document.body.dataset.page')) !== 'not-found'});}
     const gui = page.log.failed.filter(f => !/\/session$/.test(f.url || ''));   // the Host's GET /session is 401 before the access link is used
     await page.goto(host.url + '/comment/' + mine.comment_id); await page.reload();
-    await step(page, {id:'15-direct-visit', workflow:'interaction', state:'result', description:'Interaction checks: every route by direct visit and after reload, back/forward between search and docket, sort and pagination controls, every internal link of the home, search, docket, receipt and guidance pages, no console errors and no failed requests; shown: the receipt page after a direct visit and reload', checks:[['All ' + routes.length + ' routes by direct visit', routeResults.every(r => r.direct)], ['All routes identical after reload', routeResults.every(r => r.reload)], ['Back and forward keep page and state', backOk && forwardOk], ['Sort and pagination controls respond', sortOk && pagerOk], ['All ' + linkResults.length + ' internal links resolve', linkResults.every(l => l.ok)], ['No console errors', page.log.errors.length === 0], ['No failed requests', gui.length === 0]]});
+    await step(page, {id:'16-direct-visit', workflow:'interaction', state:'result', description:'Interaction checks: every route by direct visit and after reload, back/forward between search and docket, sort and pagination controls, every internal link of the home, search, docket, receipt and guidance pages, no console errors and no failed requests; shown: the receipt page after a direct visit and reload', checks:[['All ' + routes.length + ' routes by direct visit', routeResults.every(r => r.direct)], ['All routes identical after reload', routeResults.every(r => r.reload)], ['Back and forward keep page and state', backOk && forwardOk], ['Sort and pagination controls respond', sortOk && pagerOk], ['All ' + linkResults.length + ' internal links resolve', linkResults.every(l => l.ok)], ['No console errors', page.log.errors.length === 0 && tabB.log.errors.length === 0], ['No failed requests', gui.length === 0 && tabB.log.failed.filter(f => !/\/session$/.test(f.url || '')).length === 0]]});
+
+    // Phone width (GUI standard section 4; must-fix of 2026-12-15): every route fits 390 px with no sideways scroll, measured as
+    // document.documentElement.scrollWidth on the routes above plus a filtered search, a filtered My Comments and an error page.
+    await page.viewport(390, 844);
+    const phoneRoutes = [...routes.map(r => r[0]), '/search?status=open&agency=EPA', '/comments?status=posted', '/docket/EPA-NOPE'];
+    const phoneResults = [];
+    for (const p of phoneRoutes) {await page.goto(host.url + p); const w = await page.eval('document.documentElement.scrollWidth'); phoneResults.push({path:p, scroll_width:w, fits:w <= 390});}
+    const phoneStep = async (id, p, what, extra = []) => {await page.goto(host.url + p); const w = await page.eval('document.documentElement.scrollWidth'); return step(page, {id, workflow:'phone', state:'result', description:what, checks:[...extra, ['Fits 390 px with no sideways scroll (scrollWidth ' + w + ')', w <= 390]]});};
+    await phoneStep('17-phone-home', '/', 'Home at 390 px: stacked search box, wrapped browse pills, one-column closing-soon cards and explore boxes', [['All ' + phoneResults.length + ' routes fit 390 px (document.documentElement.scrollWidth)', phoneResults.every(r => r.fits)]]);
+    await phoneStep('18-phone-search', '/search?status=open', 'Docket search at 390 px: wrapped tab row, refine column above the results, result cards with wrapped footers');
+    await phoneStep('19-phone-docket', '/docket/' + DOCKET, 'Docket page at 390 px: wrapped docket tabs, information boxes above the summary');
+    await phoneStep('20-phone-document', '/document/' + DOCKET + '/' + DOC, 'Document page at 390 px: document ID and submissions boxes, the Federal Register text breaking where it must');
+    await page.viewport(1280, 900);
 
     const report = {schema:'pale.gui-sequences.v1', app_id:APP, captured_at:new Date().toISOString(), node:process.version, browser:await browser.version(), viewport:{width:1280, height:900},
       hosts:hosts.map(h => ({run:h.run, profile:'sandbox', url:h.url})), passed:steps.every(s => s.checks.every(c => c.passed)), steps,
-      interaction:{routes:routeResults, history:{back:backOk, forward:forwardOk}, controls:{sort:sortOk, pager:pagerOk}, links:linkResults, console_errors:page.log.errors, failed_requests:gui}};
+      interaction:{routes:routeResults, history:{back:backOk, forward:forwardOk}, controls:{sort:sortOk, pager:pagerOk}, links:linkResults, console_errors:[...page.log.errors, ...tabB.log.errors], failed_requests:gui},
+      phone:{viewport:{width:390, height:844}, routes:phoneResults}};
     fs.writeFileSync(path.join(__dirname, 'gui-sequences.json'), JSON.stringify(report, null, 2) + '\n');
     console.log((report.passed ? 'PASS: ' : 'FAIL: ') + steps.length + ' screenshots, ' + steps.reduce((s, x) => s + x.checks.length, 0) + ' checks → ' + path.relative(root, outDir));
     if (page.log.errors.length) console.log('console errors: ' + JSON.stringify(page.log.errors).slice(0, 600));

@@ -16,20 +16,22 @@ async function request(url, method = 'GET', value) {
 export async function call(name, args = {}) {
   const r = await request('/api/call', 'POST', {name, arguments:args});
   if (!['ok', 'committed', 'ready'].includes(r.status)) {
-    const message = {stale_version:'This record changed in the meantime. Reload the page and try again.', permission_denied:'This operation is not allowed for the current account and policy.'}[r.status] || r.message || r.status;
+    const message = {stale_version:'This page is out of date: your drafts or comments changed after it was opened. Nothing was changed.', permission_denied:'This operation is not allowed for the current account and policy.'}[r.status] || r.message || r.status;
     throw Object.assign(Error(message), {code:r.status});
   }
   return r;
 }
 export const has = name => tools.some(t => t.name === name);
-// A write observes the current version and reuses its request ID while its arguments are unchanged, so a retry after
-// a lost response cannot repeat a committed effect.
-export async function write(name, args) {
-  const version = (await call(T + 'comments.list_mine', {})).version;
+// A write carries the version the page was rendered with: pages take it from the list they showed and from each write's
+// result, so a page that is out of date is refused with stale_version instead of acting on records it never showed. A page
+// that passes no version is fresh and reads the current one first. The request ID is reused while the arguments are
+// unchanged, so a retry after a lost response cannot repeat a committed effect; a refused write releases it.
+export async function write(name, args, {version = null} = {}) {
+  const expected = version || (await call(T + 'comments.list_mine', {})).version;
   const key = name + JSON.stringify(args);
   if (!pendingWrites.has(key)) pendingWrites.set(key, 'web-' + crypto.randomUUID());
-  const out = await call(name, {...args, expected_version:version, request_id:pendingWrites.get(key)});
-  pendingWrites.delete(key); return out;
+  try {const out = await call(name, {...args, expected_version:expected, request_id:pendingWrites.get(key)}); pendingWrites.delete(key); return out;}
+  catch (e) {if (e.code) pendingWrites.delete(key); throw e;}
 }
 export {el, download};
 

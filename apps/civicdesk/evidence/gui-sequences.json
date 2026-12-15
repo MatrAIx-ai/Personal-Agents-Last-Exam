@@ -1,7 +1,7 @@
 {
   "schema": "pale.gui-sequences.v1",
   "app_id": "civicdesk",
-  "captured_at": "2026-12-15T04:16:59.511Z",
+  "captured_at": "2026-12-15T07:51:08.257Z",
   "node": "v24.16.0",
   "browser": "Chrome/159.0.8154.59",
   "viewport": {
@@ -12,7 +12,7 @@
     {
       "run": "capture-sandbox",
       "profile": "sandbox",
-      "url": "http://127.0.0.1:56030"
+      "url": "http://127.0.0.1:62608"
     }
   ],
   "passed": true,
@@ -152,11 +152,11 @@
       "url": "/commenton/EPA-HQ-OAR-2025-0163/review",
       "workflow": "comments",
       "state": "error",
-      "description": "Submitting without the acknowledgment is refused on the review page; nothing is submitted",
+      "description": "Submitting without the acknowledgment is refused on the review page with a plain sentence; nothing is submitted",
       "control": "Submit Comment (unticked)",
       "checks": [
         {
-          "label": "acknowledgment_required shown",
+          "label": "Refused in plain words, no argument name",
           "passed": true
         },
         {
@@ -214,7 +214,7 @@
     {
       "id": "11-duplicate-refused",
       "file": "screenshots/11-duplicate-refused.png",
-      "url": "/commenton/EPA-HQ-OAR-2025-0163?draft=draft-1",
+      "url": "/commenton/EPA-HQ-OAR-2025-0163?draft=draft-2",
       "workflow": "comments",
       "state": "error",
       "description": "A second non-supplemental comment on the same docket is a possible duplicate; the form names the earlier comment and offers the supplemental option instead",
@@ -288,8 +288,35 @@
       ]
     },
     {
-      "id": "15-direct-visit",
-      "file": "screenshots/15-direct-visit.png",
+      "id": "15-stale-review-refused",
+      "file": "screenshots/15-stale-review-refused.png",
+      "url": "/commenton/APHIS-2026-0067/review",
+      "workflow": "comments",
+      "state": "error",
+      "description": "An out-of-date review page (a second tab opened before the first tab submitted the draft and before an agent drafted a named comment on another docket) is refused: the page submits only the draft it showed, at the version it showed; nothing is published; the refusal is a plain sentence with links to My Comments and to reload",
+      "control": "Submit Comment on the out-of-date review page (second tab)",
+      "checks": [
+        {
+          "label": "Second tab showed the same draft and text",
+          "passed": true
+        },
+        {
+          "label": "Draft IDs are never reused: the agent's new draft is not draft-3",
+          "passed": true
+        },
+        {
+          "label": "Refused as out of date in plain words, with a link to My Comments",
+          "passed": true
+        },
+        {
+          "label": "MCP state: nothing published from the stale page; the named draft is still a draft",
+          "passed": true
+        }
+      ]
+    },
+    {
+      "id": "16-direct-visit",
+      "file": "screenshots/16-direct-visit.png",
       "url": "/comment/EPA-HQ-OAR-2025-0163-10551",
       "workflow": "interaction",
       "state": "result",
@@ -322,6 +349,70 @@
         },
         {
           "label": "No failed requests",
+          "passed": true
+        }
+      ]
+    },
+    {
+      "id": "17-phone-home",
+      "file": "screenshots/17-phone-home.png",
+      "url": "/",
+      "workflow": "phone",
+      "state": "result",
+      "description": "Home at 390 px: stacked search box, wrapped browse pills, one-column closing-soon cards and explore boxes",
+      "control": null,
+      "checks": [
+        {
+          "label": "All 14 routes fit 390 px (document.documentElement.scrollWidth)",
+          "passed": true
+        },
+        {
+          "label": "Fits 390 px with no sideways scroll (scrollWidth 390)",
+          "passed": true
+        }
+      ]
+    },
+    {
+      "id": "18-phone-search",
+      "file": "screenshots/18-phone-search.png",
+      "url": "/search?status=open",
+      "workflow": "phone",
+      "state": "result",
+      "description": "Docket search at 390 px: wrapped tab row, refine column above the results, result cards with wrapped footers",
+      "control": null,
+      "checks": [
+        {
+          "label": "Fits 390 px with no sideways scroll (scrollWidth 390)",
+          "passed": true
+        }
+      ]
+    },
+    {
+      "id": "19-phone-docket",
+      "file": "screenshots/19-phone-docket.png",
+      "url": "/docket/EPA-HQ-OAR-2025-0163",
+      "workflow": "phone",
+      "state": "result",
+      "description": "Docket page at 390 px: wrapped docket tabs, information boxes above the summary",
+      "control": null,
+      "checks": [
+        {
+          "label": "Fits 390 px with no sideways scroll (scrollWidth 390)",
+          "passed": true
+        }
+      ]
+    },
+    {
+      "id": "20-phone-document",
+      "file": "screenshots/20-phone-document.png",
+      "url": "/document/EPA-HQ-OAR-2025-0163/EPA-HQ-OAR-2025-0163-0001",
+      "workflow": "phone",
+      "state": "result",
+      "description": "Document page at 390 px: document ID and submissions boxes, the Federal Register text breaking where it must",
+      "control": null,
+      "checks": [
+        {
+          "label": "Fits 390 px with no sideways scroll (scrollWidth 390)",
           "passed": true
         }
       ]
@@ -620,5 +711,83 @@
     ],
     "console_errors": [],
     "failed_requests": []
+  },
+  "phone": {
+    "viewport": {
+      "width": 390,
+      "height": 844
+    },
+    "routes": [
+      {
+        "path": "/",
+        "scroll_width": 390,
+        "fits": true
+      },
+      {
+        "path": "/search",
+        "scroll_width": 390,
+        "fits": true
+      },
+      {
+        "path": "/search/document",
+        "scroll_width": 390,
+        "fits": true
+      },
+      {
+        "path": "/comments",
+        "scroll_width": 390,
+        "fits": true
+      },
+      {
+        "path": "/docket/EPA-HQ-OAR-2025-0163",
+        "scroll_width": 390,
+        "fits": true
+      },
+      {
+        "path": "/docket/EPA-HQ-OAR-2025-0163/document",
+        "scroll_width": 390,
+        "fits": true
+      },
+      {
+        "path": "/document/EPA-HQ-OAR-2025-0163/EPA-HQ-OAR-2025-0163-0001",
+        "scroll_width": 390,
+        "fits": true
+      },
+      {
+        "path": "/commenton/EPA-HQ-OAR-2025-0163",
+        "scroll_width": 390,
+        "fits": true
+      },
+      {
+        "path": "/commenton/EPA-HQ-OAR-2025-0163/review",
+        "scroll_width": 390,
+        "fits": true
+      },
+      {
+        "path": "/comment/EPA-HQ-OAR-2025-0163-10551",
+        "scroll_width": 390,
+        "fits": true
+      },
+      {
+        "path": "/guidance",
+        "scroll_width": 390,
+        "fits": true
+      },
+      {
+        "path": "/search?status=open&agency=EPA",
+        "scroll_width": 390,
+        "fits": true
+      },
+      {
+        "path": "/comments?status=posted",
+        "scroll_width": 390,
+        "fits": true
+      },
+      {
+        "path": "/docket/EPA-NOPE",
+        "scroll_width": 390,
+        "fits": true
+      }
+    ]
   }
 }

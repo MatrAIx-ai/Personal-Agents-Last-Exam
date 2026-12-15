@@ -26,7 +26,13 @@ function allIds(data) {
   for (const [list, key] of [[data.agencies, 'agency_id'], [data.dockets, 'docket_id'], [data.documents, 'document_id'], [data.drafts, 'draft_id'], [data.comments, 'comment_id']]) for (const x of list) ids.push(x[key]);
   return ids;
 }
-function nextId(data, prefix) {const ids = new Set(allIds(data)); let n = 1; while (ids.has(prefix + '-' + n)) n++; return prefix + '-' + n;}
+// IDs the App issues are never reused: a new draft takes the number after the highest one ever issued, counting the drafts
+// still open and the drafts that submitted comments consumed (a comment keeps its draft_id), so a page that still shows a
+// consumed draft can never name a newer one by accident.
+function nextId(data, prefix) {
+  const issued = [...allIds(data), ...data.comments.map(x => x.draft_id)].filter(id => typeof id === 'string' && id.startsWith(prefix + '-')).map(id => Number(id.slice(prefix.length + 1))).filter(Number.isFinite);
+  return prefix + '-' + (Math.max(0, ...issued) + 1);
+}
 function stamp(ctx, record, idKey, action, detail = null) {
   if (now(ctx) < parse(record.updated_at)) fail('invalid_time', 'The run clock must not precede the last record update.');
   record.updated_at = ctx.virtual_now;

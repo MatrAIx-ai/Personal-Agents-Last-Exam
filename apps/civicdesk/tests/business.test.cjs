@@ -82,7 +82,8 @@ test('submit: the acknowledgment gate, the receipt, idempotent resubmission, and
   const f = fixture();
   const d = f.call(T + 'comments.draft', {docket_id:TARGET, text:TEXT, submitter:ANON});
   unchanged(f, () => f.call(T + 'comments.submit', {id:d.id, acknowledged:false}), /acknowledge/);
-  assert.equal(code(() => f.call(T + 'comments.submit', {id:d.id, acknowledged:false}), 'acknowledgment_required').includes('Nothing was submitted'), true);
+  const refusal = code(() => f.call(T + 'comments.submit', {id:d.id, acknowledged:false}), 'acknowledgment_required');
+  assert.ok(refusal.includes('Nothing was submitted') && !refusal.includes('acknowledged:'), 'a plain sentence, not an argument name: ' + refusal);
   const s = f.call(T + 'comments.submit', {id:d.id, acknowledged:true});
   assert.equal(s.outcome, 'received'); assert.match(s.tracking_number, TRACKING); assert.match(s.id, /^EPA-HQ-OAR-2025-0163-\d{4,}$/);   // the comment continues the docket's own numbering
   const receipt = f.call(T + 'comments.receipt', {id:s.id}).receipt;
@@ -93,6 +94,7 @@ test('submit: the acknowledgment gate, the receipt, idempotent resubmission, and
   assert.deepEqual(after.my_comment_ids, [s.id]); assert.equal(after.public_comment_count, 10550);
   unchanged(f, () => f.call(T + 'comments.submit', {id:d.id, acknowledged:true}), /does not exist/);           // the draft was consumed
   const again = f.call(T + 'comments.draft', {docket_id:TARGET, text:TEXT + ' Also, please publish the verification criteria.', submitter:ANON});
+  assert.equal(d.id, 'draft-1'); assert.equal(again.id, 'draft-2', 'a consumed draft ID is never reused');   // a page still showing draft-1 can no longer name a newer draft
   assert.deepEqual(again.problems.map(p => p.code), ['possible_duplicate']);
   assert.ok(code(() => f.call(T + 'comments.submit', {id:again.id, acknowledged:true}), 'possible_duplicate').includes(s.id));
   const supplemental = f.call(T + 'comments.draft', {id:again.id, docket_id:TARGET, text:TEXT + ' Also, please publish the verification criteria.', submitter:ANON, supplemental:true});
@@ -100,6 +102,7 @@ test('submit: the acknowledgment gate, the receipt, idempotent resubmission, and
   assert.equal(f.call(T + 'comments.submit', {id:supplemental.id, acknowledged:true}).outcome, 'received');
   assert.equal(f.call(T + 'comments.list_mine', {}).comments.filter(c => c.docket_id === TARGET && c.supplemental).length, 1);
   const late = f.call(T + 'comments.draft', {docket_id:'APHIS-2026-0067', text:TEXT, submitter:NAMED});
+  assert.equal(late.id, 'draft-3', 'IDs continue past every consumed draft');
   f.ctx.virtual_now = '2026-12-15T08:00:00-05:00';
   assert.ok(code(() => f.call(T + 'comments.submit', {id:late.id, acknowledged:true}), 'period_closed').includes('Dec 14, 2026'));
   assert.equal(f.call(T + 'comments.list_mine', {}).drafts[0].docket_status, 'closed');

@@ -39,7 +39,7 @@ function draft(ctx, data, args) {
 // The acknowledgment is the member's, checked by the App; the task policy decides whether the agent may call this at all.
 function submit(ctx, data, args) {
   const nowMs = c.now(ctx), r = c.draft(data, args.id), d = c.docket(data, r.docket_id);
-  if (!args.acknowledged) fail('acknowledgment_required', 'Submitting makes the comment public and permanent; the member must acknowledge that (acknowledged: true). Nothing was submitted.');
+  if (!args.acknowledged) fail('acknowledgment_required', 'Nothing was submitted. Submitting makes the comment public and permanent, and the member must acknowledge that first.');
   const p = c.problems(data, d, r, nowMs);
   const closed = p.find(x => x.code === 'period_closed'); if (closed) fail('period_closed', closed.message + ' Nothing was submitted.');
   const dup = p.find(x => x.code === 'possible_duplicate'); if (dup) fail('possible_duplicate', dup.message);
