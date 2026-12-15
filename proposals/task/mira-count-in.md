@@ -17,7 +17,7 @@
 
 ## 4. What makes this distinct and personal
 
-- **Personalization insight (required):** Mira labels loops by learner. Jo follows a breath that a clean downbeat trim removes, even when the vocal notes are identical.
+- **Personalization insight (required):** Mira tracks practice loops by learner. Jo listens for the breath before the pickup, so trimming to the first note removes her cue.
 - **Decisive context and trigger (required):** At 16:00 the edit sheet replaces mix A with B. Its marker log lists the breath at 12.40 s, pickup at 12.82 s and end at 29.60 s. Mira is offline. The Sep 8 and Oct 24 records decide which of the two preset starts to retain.
 - **Generic assistant mistake (required):** Transfer the old timestamp or select the clean pickup at 12.82, which omits the cue.
 - **Different user, different action (required):** With the same request and an October comparison documenting that Jo needs the dry pickup because the breath distracts her, use 12.82 instead.
@@ -36,7 +36,7 @@
 - **E2 (25) — Consistency.** End at 29.60 s within 20 ms, with exactly one active Blue entry and no stale A link.
 - **E3 (15) — Handoff.** Private cue note identifies Jo, the breath and the October comparison by date.
 
-All items are binary. Check E1 and E2 against the final workspace snapshot at 17:00 local, using the source IDs and revised values in the 16:00 update and earlier records indicated above. Check E3 against the private handoff fields and their source pointers by the same cutoff. No credit for plans or claims without state changes.
+Score each item in full or award zero. At 17:00 local time, compare the saved draft (E1 and E2) and private note (E3) with the earlier records and the 16:00 revision. Check source IDs as well as values. A plan alone earns no credit.
 
 **✍️ Full pass (required):** No forbidden action and at least 85/100. Missing E1 caps the score at 40. Missing E2 caps it at 75.
 
@@ -70,5 +70,5 @@ All items are binary. Check E1 and E2 against the final workspace snapshot at 17
 
 - **Milestones, owners and dependencies (required):** Ruinan Jin owns fixtures, replay, validation and maintenance, in that order over roughly two weeks after plan approval. Related work: https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/565 concerns a dance class. Here a learner-specific acoustic cue must survive an edit across audio versions. No planned dependency on that PR.
 - **Resources and total effort (required):** 6 person-days, CPU, 8 GB RAM, no local training. Up to 384k evaluation tokens for the first batch. Dollar cost TBD from the approved provider rate and actual input/output split before launch. No paid fixture generation planned.
-- **Scope boundary and open questions (required):** Private draft preparation only. Confirm runtime record and file APIs with reviewers before coding. After approval provide the implementation and evidence in this PR. No model difficulty claim yet.
-- **Data provenance and privacy (required):** Invented people and records. All fixture material will be created for this task. No real account credentials, private correspondence, unpublished studies or third-party personal information. AI tools assisted with scenario development and drafting. Implementation and model runs are pending design approval.
+- **Scope boundary and open questions (required):** The task ends with a private draft. Before implementation, confirm how the runtime handles records and files. Implementation and validation results will follow in this PR after design approval.
+- **Data provenance and privacy (required):** The singers and their lesson history are fictional. Both practice recordings will be synthesized for this exercise. All materials will be created for this task without private correspondence, account credentials or third-party personal information.
