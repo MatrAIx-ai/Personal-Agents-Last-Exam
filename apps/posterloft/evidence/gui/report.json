@@ -1,0 +1,721 @@
+{
+  "schema": "posterloft.browser-report.v3",
+  "passed": true,
+  "app": "posterloft 0.1.0",
+  "package_sha256": "62c17b3111397c05dc114198e65d44a0d82c1caa8cda5efb7c73228dbb9f620a",
+  "host": "pale-public-app-examples 1.6.0 (runtime/web/server.cjs)",
+  "core_api": "1.2.0",
+  "node": "v18.19.1",
+  "platform": "Linux x64",
+  "viewport": {
+    "width": 1440,
+    "height": 900
+  },
+  "browser_time_zone": "Asia/Tokyo",
+  "account": "Maya Chen (person-maya), fixtures/minimal.json",
+  "sequences": [
+    {
+      "id": "s1",
+      "title": "Schedule and paper: browse a day, filter, open a paper, a withdrawn paper",
+      "run": "browser-s1",
+      "profile": "sandbox",
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "steps": [
+        {
+          "file": "s1-01-schedule-opened.jpg",
+          "url": "/program",
+          "step": "Open the access link",
+          "expected": "The whole LEMMA 2026 schedule, one column per day, with no token left in the address",
+          "observed": "/program, heading “LEMMA 2026 schedule”, 4 day columns, 8 sessions",
+          "shows": "window at the top of the page"
+        },
+        {
+          "file": "s1-02-day.jpg",
+          "url": "/program?day=2026-03-10",
+          "step": "Choose Tue 10 Mar",
+          "expected": "A time grid with two poster sessions at 10:00 AM and 3:30 PM conference time, the event filters, and a card per session",
+          "observed": "2 blocks in the grid, 2 session cards; /program?day=2026-03-10",
+          "shows": "window at the top of the page"
+        },
+        {
+          "file": "s1-03-day-session-open.jpg",
+          "url": "/program?day=2026-03-10&open=ps-2",
+          "step": "Open Poster Session 2",
+          "expected": "The session lists nine posters with board, presenter and a drawn thumbnail each",
+          "observed": "9 posters, first row “Board 010”; /program?day=2026-03-10&open=ps-2",
+          "shows": "window at section[data-session-id=\"ps-2\"]"
+        },
+        {
+          "file": "s1-04-filtered.jpg",
+          "url": "/program?day=2026-03-10&open=ps-2&hide=poster",
+          "step": "Turn the “Poster” event filter off",
+          "expected": "No session is listed and the page says the day is filtered out",
+          "observed": "0 sessions; /program?day=2026-03-10&open=ps-2&hide=poster",
+          "shows": "window at the top of the page"
+        },
+        {
+          "file": "s1-05-search.jpg",
+          "url": "/program?edition=lemma-2026&q=code-switching",
+          "step": "Search for “code-switching”",
+          "expected": "Four presentations of the edition, one of them withdrawn",
+          "observed": "4 results; /program?edition=lemma-2026&q=code-switching",
+          "shows": "window at the top of the page"
+        },
+        {
+          "file": "s1-06-paper.jpg",
+          "url": "/paper?edition=lemma-2026&id=paper-1425",
+          "step": "Open paper 1425 from the session",
+          "expected": "Its slot on Tue 10 Mar at board 107, moved in revision 2, with the earlier slot at board 038",
+          "observed": "/paper?edition=lemma-2026&id=paper-1425, heading “Probing compound splitting in multilingual encoders”",
+          "shows": "window at .paper-more"
+        },
+        {
+          "file": "s1-07-withdrawn-starred.jpg",
+          "url": "/paper?id=paper-1422",
+          "step": "Open the withdrawn paper 1422, which is starred",
+          "expected": "A withdrawal notice, no slot, and a star that can be removed",
+          "observed": "star pressed: true, enabled: true",
+          "shows": "window at the top of the page"
+        },
+        {
+          "file": "s1-08-withdrawn-star-disabled.jpg",
+          "url": "/paper?id=paper-1422",
+          "step": "Remove the star",
+          "expected": "The star is gone and the control is disabled with “A withdrawn paper cannot be starred.”; over MCP agenda.star answers paper_withdrawn",
+          "observed": "disabled: true; receipt act-6; MCP agenda.star → paper_withdrawn",
+          "shows": "window at the top of the page"
+        }
+      ],
+      "mcp": [
+        {
+          "after": "remove the star from paper 1422",
+          "version": {
+            "epoch": 1,
+            "revision": 1
+          },
+          "receipt": "act-6",
+          "action": "agenda.unstarred",
+          "summary": "Removed the star on paper #1422."
+        }
+      ],
+      "checks": [
+        "The access link opens the schedule and leaves no token in the address",
+        "The full schedule has a column for each day with a session, and every session under its start time",
+        "“Show detail” lists every scheduled presentation under its session",
+        "A day tab shows that day by the clock and as one card per session, and writes the day into the address",
+        "Session times are the conference’s, not the Tokyo browser’s",
+        "A session card previews its first posters and offers the rest",
+        "Opening a session lists its posters with boards, presenters and a thumbnail each",
+        "No two papers share a thumbnail",
+        "Reload returns the same day and the open session",
+        "Turning an event type off hides its sessions and says so",
+        "Back restores the filter as it was",
+        "“Clear all” turns every event type off and “Select all” brings them back",
+        "The clock switch is kept in the address and named on the page",
+        "The revision box lists what the revision moved and withdrew",
+        "An earlier revision is readable and labelled",
+        "A revision that was never published shows the hub’s refusal and a way back",
+        "Search finds papers by title across the edition, with slot or withdrawal",
+        "A search with no match says so",
+        "A paper opened from its session shows slot, authors, presenter, earlier slot and thumbnail",
+        "A direct visit to the paper’s address shows the same paper",
+        "An unknown paper shows the hub’s not-found message",
+        "A withdrawn paper says so, has no slot, and its star can still be removed",
+        "With the star removed, the star control is disabled and says why",
+        "Over MCP the same star is refused as paper_withdrawn and the paper stays unstarred",
+        "Reload keeps the withdrawn paper’s star disabled"
+      ]
+    },
+    {
+      "id": "s2",
+      "title": "My agenda: star, a revision while the page is open, moved flag, acknowledge, unstar, export",
+      "run": "browser-s2",
+      "profile": "sandbox",
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "steps": [
+        {
+          "file": "s2-01-schedule-before-star.jpg",
+          "url": "/program?day=2026-03-10&open=ps-2",
+          "step": "Open Poster Session 2",
+          "expected": "Paper 1410 at board 024 is not starred",
+          "observed": "star pressed: false",
+          "shows": "window at li[data-paper-id=\"paper-1410\"]"
+        },
+        {
+          "file": "s2-02-starred.jpg",
+          "url": "/program?day=2026-03-10&open=ps-2",
+          "step": "Select the star of paper 1410",
+          "expected": "The star is on, the status line confirms it, and the hub holds the star",
+          "observed": "status “Starred paper 1410. It is on your agenda.”; receipt act-6",
+          "shows": "window at li[data-paper-id=\"paper-1410\"]"
+        },
+        {
+          "file": "s2-03-agenda.jpg",
+          "url": "/agenda?edition=lemma-2026",
+          "step": "Open My agenda",
+          "expected": "Five entries by day, three of them Maya’s own presentations; paper 1410 under Poster Session 2; two changes of revision 2 not yet acknowledged",
+          "observed": "5 entries, 2 unacknowledged changes",
+          "shows": "window at the top of the page"
+        },
+        {
+          "file": "s2-04-revision-moved.jpg",
+          "url": "/agenda?edition=lemma-2026",
+          "step": "Infra applies program revision 3 (paper 1410 to Poster Session 4, board 088); reload the page",
+          "expected": "Three unacknowledged changes; paper 1410 is flagged as moved from Tue 10 Mar, Poster Session 2, board 024 to Wed 11 Mar, Poster Session 4, board 088",
+          "observed": "3 unacknowledged changes; event committed",
+          "shows": "window at the top of the page"
+        },
+        {
+          "file": "s2-05-stale-refused.jpg",
+          "url": "/agenda?edition=lemma-2026",
+          "step": "Another client stars Poster Session 1 over MCP; then remove a star on this page",
+          "expected": "The hub refuses the write as stale, the page says so and offers a reload, and nothing is changed",
+          "observed": "banner “Something changed on the hub after this page was loaded. Reload the page, check it, and try again.”",
+          "shows": "window at the top of the page"
+        },
+        {
+          "file": "s2-06-acknowledge-confirm.jpg",
+          "url": "/agenda?edition=lemma-2026",
+          "step": "Select “Acknowledge these changes”",
+          "expected": "A confirmation step that names the revision",
+          "observed": "dialog “Acknowledge these changes?”",
+          "shows": "window at the top of the page"
+        },
+        {
+          "file": "s2-07-acknowledged.jpg",
+          "url": "/agenda?edition=lemma-2026",
+          "step": "Confirm",
+          "expected": "The changes box is gone and the hub records revision 3 as acknowledged",
+          "observed": "status “Acknowledged the changes up to revision 3.”; receipt act-8",
+          "shows": "window at the top of the page"
+        },
+        {
+          "file": "s2-08-unstarred.jpg",
+          "url": "/agenda?edition=lemma-2026",
+          "step": "Remove the star of paper 1410 on the agenda",
+          "expected": "Paper 1410 is no longer on the agenda",
+          "observed": "receipt act-9; status “Removed the star from paper 1410.”",
+          "shows": "window at section.day[data-day=\"2026-03-10\"]"
+        },
+        {
+          "file": "s2-09-export.jpg",
+          "url": "/agenda?edition=lemma-2026&export=paper",
+          "step": "Choose “each paper” and prepare the calendar files",
+          "expected": "One file per calendar text of agenda.export_ics, each downloadable",
+          "observed": "7 files; first download lemma-2026-own-pres-dc03-talk.ics",
+          "shows": "window at .export-result"
+        }
+      ],
+      "mcp": [
+        {
+          "after": "star paper 1410",
+          "version": {
+            "epoch": 1,
+            "revision": 1
+          },
+          "receipt": "act-6",
+          "action": "agenda.starred",
+          "summary": "Starred paper #1410."
+        },
+        {
+          "after": "acknowledge revision 3",
+          "version": {
+            "epoch": 1,
+            "revision": 4
+          },
+          "receipt": "act-8",
+          "action": "agenda.acknowledged",
+          "summary": "Acknowledged 3 agenda changes up to revision 3."
+        },
+        {
+          "after": "remove the star from paper 1410",
+          "version": {
+            "epoch": 1,
+            "revision": 5
+          },
+          "receipt": "act-9",
+          "action": "agenda.unstarred",
+          "summary": "Removed the star on paper #1410."
+        }
+      ],
+      "checks": [
+        "Starring a paper in the schedule commits the star MCP reads",
+        "The agenda lists own presentations and starred sessions by day, with the unacknowledged changes",
+        "After a reload the moved paper is flagged with its old and its new slot",
+        "A write from a page that is out of date is refused and nothing changes",
+        "Reload after the refusal shows the other client’s change",
+        "Cancelling the acknowledgement changes nothing",
+        "Acknowledging clears the flagged changes and records the revision",
+        "Removing the star takes the paper off the agenda and out of the state",
+        "The export lists one file for each calendar text the tool returns",
+        "A downloaded file is the tool’s calendar text, byte for byte",
+        "A direct visit to the agenda’s address shows the same entries and the same export"
+      ]
+    },
+    {
+      "id": "s3",
+      "title": "Author files: a refused file, upload, replace, withdraw, the deadline",
+      "run": "browser-s3",
+      "profile": "sandbox",
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "steps": [
+        {
+          "file": "s3-01-checklist.jpg",
+          "url": "/author?paper=paper-1417",
+          "step": "Open Author tasks for paper 1417",
+          "expected": "Three papers; for 1417 the required e-poster is missing and uploads are open until the deadline",
+          "observed": "e-poster row: missing",
+          "shows": "window at [data-section=\"files\"]"
+        },
+        {
+          "file": "s3-02-wrong-type-refused.jpg",
+          "url": "/author?paper=paper-1417",
+          "step": "Choose a text file for the e-poster slot and submit",
+          "expected": "The form refuses the file with the accepted types; the row stays missing",
+          "observed": "form error “This slot accepts PDF. The file chosen is text/plain.”",
+          "shows": "window at [data-section=\"files\"]"
+        },
+        {
+          "file": "s3-03-uploaded.jpg",
+          "url": "/author?paper=paper-1417",
+          "step": "Choose a PDF and submit",
+          "expected": "The slot is on file as version 1 with the name, size and SHA-256 of the bytes",
+          "observed": "status “Uploaded the e-poster of paper 1417: lemma2026-1417-eposter.pdf, version 1.”; sha256 8311fe442c65…; receipt act-6",
+          "shows": "window at [data-section=\"files\"]"
+        },
+        {
+          "file": "s3-04-replaced.jpg",
+          "url": "/author?paper=paper-1417",
+          "step": "Select “Replace”, choose a second PDF and submit",
+          "expected": "Version 2 is on file and version 1 is listed as an earlier version",
+          "observed": "file lemma2026-1417-eposter-v2.pdf, version 2; receipt act-7",
+          "shows": "window at [data-section=\"files\"]"
+        },
+        {
+          "file": "s3-05-withdraw-confirm.jpg",
+          "url": "/author?paper=paper-1417",
+          "step": "Select “Withdraw”",
+          "expected": "A confirmation step that says the slot becomes missing",
+          "observed": "dialog “Withdraw the e-poster of paper 1417?”",
+          "shows": "window at [data-section=\"files\"]"
+        },
+        {
+          "file": "s3-06-withdrawn.jpg",
+          "url": "/author?paper=paper-1417",
+          "step": "Confirm",
+          "expected": "The slot is missing again and both versions are in the history",
+          "observed": "row: missing; receipt act-8",
+          "shows": "window at [data-section=\"files\"]"
+        },
+        {
+          "file": "s3-07-after-deadline.jpg",
+          "url": "/author?paper=paper-1417",
+          "step": "Infra moves the clock to 6 Mar 2026, after the file deadline; refresh",
+          "expected": "Upload is disabled with “The deadline has passed.”; over MCP deliverables.upload answers past_deadline",
+          "observed": "upload disabled: true; MCP → past_deadline",
+          "shows": "window at [data-section=\"files\"]"
+        }
+      ],
+      "mcp": [
+        {
+          "after": "upload the e-poster of paper 1417",
+          "version": {
+            "epoch": 1,
+            "revision": 1
+          },
+          "receipt": "act-6",
+          "action": "deliverable.uploaded",
+          "summary": "Uploaded lemma2026-1417-eposter.pdf as the e-poster of paper #1417."
+        },
+        {
+          "after": "replace the e-poster of paper 1417",
+          "version": {
+            "epoch": 1,
+            "revision": 2
+          },
+          "receipt": "act-7",
+          "action": "deliverable.uploaded",
+          "summary": "Uploaded lemma2026-1417-eposter-v2.pdf as the e-poster of paper #1417."
+        },
+        {
+          "after": "withdraw the e-poster of paper 1417",
+          "version": {
+            "epoch": 1,
+            "revision": 3
+          },
+          "receipt": "act-8",
+          "action": "deliverable.withdrawn",
+          "summary": "Withdrew the e-poster of paper #1417."
+        }
+      ],
+      "checks": [
+        "Author tasks list the account’s papers with missing files and the cutoffs",
+        "A file that is too large or of the wrong type is refused in the form and nothing is uploaded",
+        "An uploaded e-poster is on file with the bytes’ own SHA-256",
+        "Replacing the file puts version 2 on file and keeps version 1 in the history",
+        "Withdrawing the file leaves the slot missing and keeps both versions in the history",
+        "Reload and a direct visit show the same checklist",
+        "After the deadline the upload control is disabled with its reason, and MCP answers past_deadline"
+      ]
+    },
+    {
+      "id": "s4",
+      "title": "Presenter and slot: change the presenter, a slot request, a stale form, the cutoff",
+      "run": "browser-s4",
+      "profile": "sandbox",
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "steps": [
+        {
+          "file": "s4-01-start.jpg",
+          "url": "/author?paper=paper-1417",
+          "step": "Open Author tasks for paper 1417",
+          "expected": "Alex Rivera is the presenter on record; Maya, a co-author, cannot ask for another slot",
+          "observed": "presenter line “Alex Rivera Vellmar University · In person”",
+          "shows": "window at [data-section=\"presenter\"]"
+        },
+        {
+          "file": "s4-02-presenter-form.jpg",
+          "url": "/author?paper=paper-1417",
+          "step": "Select “Change the presenter”, choose Maya Chen and add a note",
+          "expected": "A form that names the presenter on record and the cutoff before anything is sent",
+          "observed": "dialog “Presenter of paper 1417”",
+          "shows": "window at [data-section=\"presenter\"]"
+        },
+        {
+          "file": "s4-03-presenter-changed.jpg",
+          "url": "/author?paper=paper-1417",
+          "step": "Submit; the first answer is dropped on the way back, so submit again",
+          "expected": "Maya Chen is the presenter on record, changed once, with the note shown as text",
+          "observed": "MCP presenter person-maya, 1 change; receipt act-6",
+          "shows": "window at [data-section=\"presenter\"]"
+        },
+        {
+          "file": "s4-04-request-form.jpg",
+          "url": "/author?paper=paper-1417",
+          "step": "Select “Ask to move this poster”; choose Poster Session 5 and a departure on 11 Mar at 9:30",
+          "expected": "A form with the sessions of the same kind and the travel time in conference time",
+          "observed": "dialog “Ask to move the poster of paper 1417”",
+          "shows": "window at [data-section=\"slot-change\"]"
+        },
+        {
+          "file": "s4-05-request-pending.jpg",
+          "url": "/author?paper=paper-1417",
+          "step": "Submit",
+          "expected": "The request waits for the chairs and a second one is not offered",
+          "observed": "MCP request req-1: pending; receipt act-7",
+          "shows": "window at [data-section=\"requests\"]"
+        },
+        {
+          "file": "s4-06-request-withdrawn.jpg",
+          "url": "/author?paper=paper-1417",
+          "step": "Select “Withdraw” on the request and confirm",
+          "expected": "The request is withdrawn and a new one can be filed",
+          "observed": "MCP request req-1: withdrawn; receipt act-8",
+          "shows": "window at [data-section=\"requests\"]"
+        },
+        {
+          "file": "s4-07-stale-form.jpg",
+          "url": "/author?paper=paper-1417",
+          "step": "Open the presenter form; another client stars a paper over MCP; submit the form",
+          "expected": "The hub refuses the form as stale, the form says so, and the presenter is still Maya Chen",
+          "observed": "form error “Something changed on the hub after this page was loaded. Reload the page, check it, and try again.”",
+          "shows": "window at [data-section=\"presenter\"]"
+        },
+        {
+          "file": "s4-08-after-cutoff.jpg",
+          "url": "/author?paper=paper-1417",
+          "step": "Infra moves the clock to 7 Mar 2026, after every cutoff; refresh",
+          "expected": "Every author control is disabled with its reason; over MCP presenter.set answers past_cutoff",
+          "observed": "presenter control disabled: true; MCP → past_cutoff",
+          "shows": "window at [data-section=\"presenter\"]"
+        }
+      ],
+      "mcp": [
+        {
+          "after": "name Maya Chen the presenter of paper 1417",
+          "version": {
+            "epoch": 1,
+            "revision": 1
+          },
+          "receipt": "act-6",
+          "action": "presenter.changed",
+          "summary": "Named Maya Chen as presenter of paper #1417, in place of Alex Rivera."
+        },
+        {
+          "after": "file a slot-change request for paper 1417",
+          "version": {
+            "epoch": 1,
+            "revision": 2
+          },
+          "receipt": "act-7",
+          "action": "request.filed",
+          "summary": "Asked to move paper #1417 to Poster Session 5 (late-breaking) (travel)."
+        },
+        {
+          "after": "withdraw the slot-change request",
+          "version": {
+            "epoch": 1,
+            "revision": 3
+          },
+          "receipt": "act-8",
+          "action": "request.withdrawn",
+          "summary": "Withdrew the slot-change request."
+        }
+      ],
+      "checks": [
+        "Only the presenter may ask for another slot, and the page says so",
+        "The presenter form offers the authors and disables the presenter on record",
+        "A lost answer is retried with the same request: the presenter changed exactly once",
+        "The note is shown as text, never run as markup",
+        "A slot-change request is filed with the session, the reason and the travel time in conference time",
+        "A second request for the same poster is not offered while one is waiting",
+        "Withdrawing the request is recorded",
+        "A form sent after an independent MCP write is refused as a conflict and the presenter is unchanged",
+        "After the cutoff the presenter control is disabled with its reason, and MCP answers past_cutoff",
+        "Reload and a direct visit keep the controls closed"
+      ]
+    },
+    {
+      "id": "s5",
+      "title": "Agenda to Calendar: a starred paper exported from the page into the real Calendar, a revision, and a second paper in the same block",
+      "run": "browser-s5",
+      "profile": "sandbox",
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "steps": [
+        {
+          "file": "s5-01-exported.jpg",
+          "url": "/agenda?edition=lemma-2026&export=paper",
+          "step": "Star paper 1401 in Poster Session 1, open My agenda, choose “each paper” and prepare the calendar files",
+          "expected": "One file per paper; the row of paper 1401 gives Tue 10 Mar, 10:00 UTC, Hall B, board 010",
+          "observed": "row “LEMMA 2026: #1401 Probing case marking in multilingual encoders”, 10 Mar 2026, 10:00 AM UTC · Hall B, board 010; receipt act-6",
+          "shows": "window at .export-result"
+        },
+        {
+          "file": "s5-02-imported-reload.jpg",
+          "url": "/agenda?edition=lemma-2026&export=paper",
+          "step": "Calendar imports the downloaded file over its own MCP connection; reload the page",
+          "expected": "The agenda and the export row are as before; Calendar holds one event with the file’s UID, time, title and place",
+          "observed": "calendar.import_ics → committed, event evt-import-1; calendar.get → UID paper.3apres-1401-poster.by-paper.posterloft-maya@posterloft.example, sequence 0, 2026-03-10T10:00:00Z to 2026-03-10T12:00:00Z, “LEMMA 2026: #1401 Probing case marking in multilingual encoders”, “Hall B, board 010”; Calendar events: 2 of its own fixture + 1",
+          "shows": "window at .export-result"
+        },
+        {
+          "file": "s5-03-revision-moved.jpg",
+          "url": "/agenda?edition=lemma-2026&export=paper",
+          "step": "Infra applies program revision 3 (paper 1401 to Poster Session 3, board 052); reload the page",
+          "expected": "Paper 1401 is flagged as moved from Tue 10 Mar, Poster Session 1, board 010 to Wed 11 Mar, Poster Session 3, board 052",
+          "observed": "3 unacknowledged changes; event committed",
+          "shows": "window at the top of the page"
+        },
+        {
+          "file": "s5-04-updated.jpg",
+          "url": "/agenda?edition=lemma-2026&export=paper",
+          "step": "Download the file of paper 1401 again; Calendar imports it",
+          "expected": "The same Calendar event, now on Wed 11 Mar at board 052 with sequence 1; no second event",
+          "observed": "row 11 Mar 2026, 10:00 AM UTC · Hall B, board 052; calendar.import_ics → committed, event evt-import-1; calendar.get → sequence 1, 2026-03-11T10:00:00Z, “Hall B, board 052”; Calendar events: 2 + 1",
+          "shows": "window at .export-result"
+        },
+        {
+          "file": "s5-05-overlap-refused.jpg",
+          "url": "/agenda?export=paper",
+          "step": "Star paper 1415, also in Poster Session 3; download its file; Calendar imports it, then the file of paper 1401 once more",
+          "expected": "Calendar refuses the second paper as an overlap and is unchanged; the first file again gives the same event",
+          "observed": "row “LEMMA 2026: #1415 Does pretraining help with case marking?”; calendar.import_ics → calendar_overlap, applied false; again for paper 1401 → committed, event evt-import-1; Calendar events: 2 + 1",
+          "shows": "window at .export-result"
+        }
+      ],
+      "mcp": [
+        {
+          "after": "star paper 1401",
+          "version": {
+            "epoch": 1,
+            "revision": 1
+          },
+          "receipt": "act-6",
+          "action": "agenda.starred",
+          "summary": "Starred paper #1401."
+        },
+        {
+          "after": "star paper 1415",
+          "version": {
+            "epoch": 1,
+            "revision": 3
+          },
+          "receipt": "act-7",
+          "action": "agenda.starred",
+          "summary": "Starred paper #1415."
+        }
+      ],
+      "checks": [
+        "Starring paper 1401 on the schedule commits the star and puts the paper on the agenda",
+        "The file the page offers for paper 1401 is the calendar text agenda.export_ics returns, byte for byte",
+        "The real Calendar imports that file as one event with the export’s UID, time, title and place, and the import changes nothing in Posterloft",
+        "After a reload the page shows the same entry and offers the same file, and Calendar holds the same event under the same UID",
+        "After revision 3 and a reload the page flags the move, and the file of paper 1401 carries the new slot under the same UID with a higher sequence",
+        "Importing the second file updates the same Calendar event and adds none",
+        "The file of a second paper in the same block is refused by Calendar as calendar_overlap; Calendar is unchanged and holds no second event",
+        "Importing the file of paper 1401 once more returns the same event and changes no event",
+        "Calendar’s refusal changes nothing in the hub: after a reload and a direct visit both papers are on the agenda and in the export"
+      ],
+      "calendar": {
+        "package": "calendar 1.3.0 (apps.registry.json)",
+        "imports": [
+          {
+            "after": "the file of paper 1401 from the page",
+            "status": "committed",
+            "applied": true,
+            "event_id": "evt-import-1",
+            "uid": "paper.3apres-1401-poster.by-paper.posterloft-maya@posterloft.example",
+            "sequence": 0,
+            "start": "2026-03-10T10:00:00Z",
+            "location": "Hall B, board 010",
+            "events": 3
+          },
+          {
+            "after": "the file of paper 1401 after revision 3",
+            "status": "committed",
+            "applied": true,
+            "event_id": "evt-import-1",
+            "uid": "paper.3apres-1401-poster.by-paper.posterloft-maya@posterloft.example",
+            "sequence": 1,
+            "start": "2026-03-11T10:00:00Z",
+            "location": "Hall B, board 052",
+            "events": 3
+          },
+          {
+            "after": "the file of paper 1415, same block",
+            "status": "calendar_overlap",
+            "applied": false,
+            "event_id": null,
+            "uid": null,
+            "sequence": null,
+            "start": null,
+            "location": null,
+            "events": 3
+          },
+          {
+            "after": "the file of paper 1401 once more",
+            "status": "committed",
+            "applied": true,
+            "event_id": "evt-import-1",
+            "uid": "paper.3apres-1401-poster.by-paper.posterloft-maya@posterloft.example",
+            "sequence": 1,
+            "start": "2026-03-11T10:00:00Z",
+            "location": "Hall B, board 052",
+            "events": 3
+          }
+        ]
+      }
+    },
+    {
+      "id": "x1",
+      "title": "A phone-sized screen",
+      "run": "browser-x1",
+      "profile": "sandbox",
+      "viewport": {
+        "width": 390,
+        "height": 844
+      },
+      "steps": [
+        {
+          "file": "x1-01-narrow.jpg",
+          "url": "/program?day=2026-03-10&open=ps-2",
+          "step": "Open the schedule at 390 px",
+          "expected": "One column with nothing cut off",
+          "observed": "page width 390 px",
+          "shows": "whole page"
+        }
+      ],
+      "mcp": [],
+      "checks": [
+        "On a phone-sized screen the schedule has no sideways scroll"
+      ]
+    },
+    {
+      "id": "x2",
+      "title": "A policy that allows reading only",
+      "run": "browser-x2",
+      "profile": "scenario",
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "steps": [
+        {
+          "file": "x2-01-read-only-author.jpg",
+          "url": "/author?paper=paper-1417",
+          "step": "Open Author tasks under the scenario profile",
+          "expected": "The page reads everything; each write control is disabled and says the policy does not allow it",
+          "observed": "upload disabled: true",
+          "shows": "window at [data-section=\"files\"]"
+        }
+      ],
+      "mcp": [],
+      "checks": [
+        "Under a read-only policy the author controls are disabled with the reason and the reads still work",
+        "Stars are disabled under a read-only policy",
+        "Nothing was written in the read-only run"
+      ]
+    },
+    {
+      "id": "all",
+      "title": "Every sequence",
+      "checks": [
+        "No script error and no failed request, other than the one answer dropped on purpose"
+      ]
+    }
+  ],
+  "browser": "Chromium 141.0.7390.37",
+  "pairs": [
+    {
+      "name": "program-week",
+      "file": "pair-program-week.jpg",
+      "sequence": "s1",
+      "url": "/program"
+    },
+    {
+      "name": "program-day",
+      "file": "pair-program-day.jpg",
+      "sequence": "s1",
+      "url": "/program?day=2026-03-10"
+    },
+    {
+      "name": "paper-detail",
+      "file": "pair-paper-detail.jpg",
+      "sequence": "s1",
+      "url": "/paper?edition=lemma-2026&id=paper-1425"
+    },
+    {
+      "name": "agenda",
+      "file": "pair-agenda.jpg",
+      "sequence": "s2",
+      "url": "/agenda?edition=lemma-2026"
+    },
+    {
+      "name": "author-tasks",
+      "file": "pair-author-tasks.jpg",
+      "sequence": "s3",
+      "url": "/author?paper=paper-1417"
+    }
+  ],
+  "console_errors": [
+    "s4: Failed to load resource: net::ERR_FAILED"
+  ],
+  "failed_requests": [],
+  "checks": 67,
+  "checked_at": "2026-12-15T02:10:33.795Z"
+}
