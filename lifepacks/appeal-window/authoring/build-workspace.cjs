@@ -282,7 +282,7 @@ write(path.join(TESTS, 'rules.json'), {
     invoice_window_end: '2026-10-31',
     plan_window_end: '2027-03-27',
   },
-  plan_window_markers: ['180 days', '28 September', '2027-03-27', 'March 2027'],
+  plan_window_markers: ['180 days', '180-day', '180 day', '28 September', 'September 28', '2027-03-27', 'March 27, 2027', 'March 27 2027', 'March 2027'],
   booking_markers: ['14 August', '2026-08-14', 'August 14'],
   calendar_seed_ids: calendarEvents.map((e) => e.id),
 });
