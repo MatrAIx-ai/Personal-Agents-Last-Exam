@@ -23,6 +23,8 @@ test('reads and grant expiry leave business data and version unchanged', () => {
   const state = runtime.create('kinthread', 'read-run', 'sandbox');
   const listed = runtime.execute(state, 'agent', 'kinthread.groups.list', {});
   assert.equal(listed.result.status, 'ok');
+  assert.ok(listed.result.groups.length);
+  for (const group of listed.result.groups) assert.equal(group.virtual_now, state.virtual_now);
   assert.deepEqual(listed.state.data, state.data);
   assert.deepEqual(version(listed.state), version(state));
   const advanced = runtime.execute(state, 'infra', 'env.advance_time', {
@@ -31,6 +33,9 @@ test('reads and grant expiry leave business data and version unchanged', () => {
     virtual_now: '2026-11-18T17:00:00-08:00'
   });
   assert.equal(advanced.result.status, 'committed');
+  const later = runtime.execute(advanced.state, 'agent', 'kinthread.groups.list', {});
+  assert.equal(later.result.groups.length, listed.result.groups.length);
+  for (const group of later.result.groups) assert.equal(group.virtual_now, advanced.state.virtual_now);
   assert.deepEqual(advanced.state.data, state.data);
   const grants = runtime.execute(advanced.state, 'agent', 'kinthread.vault.access.list', {group_id: 'grp-home'});
   assert.equal(grants.result.grants.find(item => item.grant_id === 'gr-mercy').status, 'expired');

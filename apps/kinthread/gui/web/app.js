@@ -17,6 +17,8 @@ import {
   active,
   roleRestrictions,
   onRefresh,
+  pendingWrites,
+  setRunNow,
   route,
   day,
   time,
@@ -243,9 +245,20 @@ function drawer(name, back, content) {
   );
 }
 
-async function main() {
+let renderedVersion;
+let editorValues = [];
+const fieldValue = (field) => field.type === 'checkbox' ? field.checked : field.value;
+function refreshBlocked() {
+  const focused = document.activeElement;
+  return pendingWrites > 0 || document.querySelector('dialog[open]') ||
+    Boolean(focused?.closest?.('.editor') && focused.matches('input, select, textarea')) ||
+    editorValues.some(([field, value]) => field.validity.badInput || fieldValue(field) !== value);
+}
+
+async function main(listed, canRender = () => true) {
   const path = location.pathname.split('/').filter(Boolean).map(decodeURIComponent);
-  const listed = await call('groups.list');
+  listed ??= await call('groups.list');
+  setRunNow(listed.groups[0]?.virtual_now);
   const groups = await Promise.all(
     listed.groups.map(async (g) => {
       if (g.owner_membership !== 'member') return { ...g, members: [], activity: [], grants: [] };
@@ -277,19 +290,21 @@ async function main() {
   const identified = common.length === 1 ? common[0].person_id : actor?.person_id;
   const self = identified || common.find((m) => m.person_id === sessionStorage.getItem(profileKey))?.person_id;
   const group = path[0] === 'groups' && groups.find((g) => g.group_id === path[1]);
-  const page = group ? path[2] || 'group' : path[0] || 'chats';
+  let page = 'not-found';
+  if (!path.length) page = 'chats';
+  else if (path[0] === 'settings' && path.length === 1) page = 'settings';
+  else if (path[0] === 'groups' && path[1]) {
+    if (group?.owner_membership !== 'member') page = 'unavailable';
+    else if (path.length === 2) page = 'group';
+    else if (path.length === 3 && Object.hasOwn(sections, path[2])) page = path[2];
+  }
   const panes = [rail(groups, group, page), chatList(groups, group?.group_id, self)];
-  if (!path.length) panes.push(intro());
-  else if (path.length === 1 && page === 'settings')
+  if (page === 'chats') panes.push(intro());
+  else if (page === 'settings')
     panes.push(
       drawer('Settings', '/', settingsPage(groups, self, listed.version, identified ? [] : common, profileKey))
     );
-  else if (
-    group &&
-    group.owner_membership === 'member' &&
-    path.length <= 3 &&
-    (page === 'group' || sections[page])
-  ) {
+  else if (page === 'group' || sections[page]) {
     const args = { group_id: group.group_id };
     const { note } = await call('notes.get', args);
     panes.push(conversation(group, note, self));
@@ -307,17 +322,21 @@ async function main() {
   } else
     panes.push(
       drawer('Group workspace', '/', [
-        p(group ? 'This group is unavailable.' : 'Page unavailable.'),
+        p(page === 'unavailable' ? 'This group is unavailable.' : 'Page not found'),
         link('/', 'text-link', 'Back to chats')
       ])
     );
-  document.title =
-    (sections[page]?.[0] || group?.name || (page === 'settings' ? 'Settings' : 'Chats')) + ' · Kinthread';
+  if (!canRender()) return;
+  const pageTitle = { 'not-found': 'Page not found', settings: 'Settings', chats: 'Chats' };
+  document.title = (pageTitle[page] || sections[page]?.[0] || group?.name || 'Group unavailable') + ' · Kinthread';
   shell.className = 'shell ' + (panes.length === 4 ? 'with-drawer ' : '') + 'page-' + page;
   const positions = ['.timeline', '.drawer-body', '.chats'].map(selector =>
     [selector, shell.querySelector(selector)?.scrollTop]);
   const openSections = new Set(Array.from(shell.querySelectorAll('details[open] > summary'), node => node.textContent));
   shell.replaceChildren(...panes);
+  editorValues = Array.from(shell.querySelectorAll('.editor input, .editor select, .editor textarea'),
+    field => [field, fieldValue(field)]);
+  renderedVersion = listed.version;
   for (const summary of shell.querySelectorAll('details > summary')) {
     if (openSections.has(summary.textContent)) summary.parentElement.open = true;
   }
@@ -326,7 +345,27 @@ async function main() {
     if (pane) pane.scrollTop = top ?? (selector === '.timeline' ? pane.scrollHeight : 0);
   }
 }
+
+let polling = false;
+async function poll() {
+  if (polling || !renderedVersion || refreshBlocked()) return;
+  polling = true;
+  const previous = renderedVersion;
+  const canRender = () => renderedVersion === previous && !refreshBlocked();
+  try {
+    const listed = await call('groups.list');
+    if ((listed.version.epoch !== previous.epoch || listed.version.revision !== previous.revision) && canRender())
+      await main(listed, canRender);
+  } catch {
+    // Keep the current view and retry on the next poll.
+  } finally {
+    polling = false;
+  }
+}
 onRefresh(main);
+window.setInterval(poll, 2000);
+window.addEventListener('focus', poll);
+document.addEventListener('visibilitychange', poll);
 connect().then(main).catch((error) =>
   shell.replaceChildren(
     box(

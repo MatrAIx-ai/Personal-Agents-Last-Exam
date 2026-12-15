@@ -63,7 +63,7 @@ async function run() {
     const receipts = [];
     const snap = async () => (await infra.call('env.snapshot')).snapshot;
     const clock = new Date((await snap()).virtual_now);
-    await page.clock.setFixedTime(clock);
+    await page.clock.setFixedTime(new Date('2035-07-04T00:00:00Z'));
     const read = async (name, args = {}) => {
       const r = await agent.call('kinthread.' + name, args);
       assert.equal(r.status, 'ok', name);
@@ -165,12 +165,18 @@ async function run() {
     assert.equal((await read('groups.get', family)).group.settings.announce_profile_changes, false);
     assert.equal(await toggle.isChecked(), false);
     await see('Today', page.locator('.timeline'));
-    await page.clock.setFixedTime(new Date(+clock + 86400000));
-    await reload();
-    await see('Yesterday', page.locator('.timeline'));
-    await page.clock.setFixedTime(clock);
     await drawer.getByText('Group admin', { exact: true }).last().click();
     await visible('details[open]');
+    const openPositions = await scroll();
+    const advanced = await infra.call('env.advance_time', {
+      virtual_now: new Date(+clock + 86400000).toISOString(),
+      expected_version: (await read('groups.list')).version,
+      request_id: randomUUID()
+    });
+    assert.equal(advanced.status, 'committed');
+    await see('Yesterday', page.locator('.timeline'));
+    await visible('details[open]');
+    assert.deepEqual(await scroll(), openPositions);
     const search = page.getByRole('searchbox', {name: 'Find members'});
     for (const term of ['OSEI', 'mercy', 'mercy-osei', '@mercy', 'MERCY OSEI', 'Ｍｅｒｃｙ']) {
       await search.fill(term);
@@ -232,6 +238,13 @@ async function run() {
       'vault_access_denied',
       'You need an active reveal or manage grant for this item.'
     );
+    await go(base + '/vault?item=nope');
+    await see('Item not found', drawer);
+    await visible('.sidebar');
+    await visible('.timeline');
+    assert.equal(await page.title(), 'Shared vault · Kinthread');
+    await drawer.getByRole('link', { name: 'All vault items' }).click();
+    await visible('.vault-row');
     await go(base + '/info');
     await page.getByRole('link', { name: 'Shared vault', exact: true }).click();
     await visible('.vault-row');
@@ -271,6 +284,8 @@ async function run() {
     assert.equal((await getGrant()).status, 'revoked');
     assert.match(await page.locator('.timeline').innerText(), /revoked Kofi Osei’s reveal access to Mom: insurance and access/);
     await see('Reveal · Revoked', kofi);
+    await see('Revoked Today · 9:00 AM', kofi);
+    assert.doesNotMatch(await kofi.innerText(), /Expires/);
 
     await page.getByRole('link', { name: 'Group info', exact: true }).click();
     await page.getByRole('link', { name: 'Care note', exact: true }).click();
@@ -315,6 +330,9 @@ async function run() {
       text: independent
     });
     assert.equal(changed.status, 'committed');
+    await page.evaluate(() => window.dispatchEvent(new Event('focus')));
+    await page.waitForTimeout(2200);
+    assert.equal(await draft.inputValue(), "Mum's physio moved to Thursday 3 pm. Kofi can drive her.");
     await write('notes.update', () => click('Save note'), 'stale_version');
     await page.getByRole('alert').filter({ hasText: 'This changed' }).waitFor();
     assert.equal(await draft.inputValue(), "Mum's physio moved to Thursday 3 pm. Kofi can drive her.");
@@ -327,8 +345,17 @@ async function run() {
     await page.getByRole('link', { name: 'Group info', exact: true }).click();
     await page.getByRole('link', { name: 'Checklist', exact: true }).click();
     const task = 'Bring the blue folder';
-    await page.getByLabel('Task', { exact: true }).fill(task);
+    const taskField = page.getByLabel('Task', { exact: true });
+    await taskField.fill('   ');
+    lastWrite = null;
+    await click('Add task');
+    await see('Enter a task.', drawer);
+    assert.equal(lastWrite, null);
+    await taskField.fill(task);
+    assert.equal(await drawer.locator('.error').textContent(), '');
     await page.getByLabel('Assignee').selectOption('person-mercy');
+    await page.getByLabel('Due in Pacific time (optional)').fill('2026-11-25T18:00');
+    assert.equal(await page.locator('#due-warning').textContent(), '');
     await page.getByLabel('Due in Pacific time (optional)').fill('2026-11-01T09:15');
     await see('This due time is earlier than now.');
     const added = await write('checklist.add', () => click('Add task'));
@@ -353,6 +380,21 @@ async function run() {
       if (status === 'removed') assert.equal(await row.count(), 0);
       else assert.match(await row.innerText(), new RegExp(status, 'i'));
     }
+    const future = (await read('checklist.list', family)).items.find(i => i.due_at?.startsWith('2026-11-25'));
+    const futureRow = page.locator('.check-row').filter({ hasText: future.text });
+    assert.doesNotMatch(await futureRow.innerText(), /Past due/);
+    await button('Complete', futureRow).click();
+    const completed = await agent.call('kinthread.checklist.complete', {
+      ...family, item_id: future.item_id, expected_version: (await read('groups.list')).version,
+      request_id: randomUUID()
+    });
+    assert.equal(completed.status, 'committed');
+    await page.evaluate(() => window.dispatchEvent(new Event('focus')));
+    await page.waitForTimeout(2200);
+    assert.match(await futureRow.innerText(), /Open/);
+    await button('Cancel', dialog).click();
+    await button('Reopen', futureRow).waitFor();
+    assert.match(await futureRow.innerText(), /Done/);
     await page.getByRole('link', { name: 'Settings', exact: true }).click();
     await drawer.locator('summary').filter({hasText: 'Assistant label'}).click();
     await page.getByLabel('New assistant label').fill('   ');
@@ -375,8 +417,16 @@ async function run() {
     assert.equal(account.assistant_label, 'Family desk');
     assert.equal(account.label_history.at(-1).label, 'Family desk');
     await see('Family desk', drawer);
+    await see('Today · 9:00 AM', drawer.locator('.history-row').filter({ hasText: 'Family desk' }));
     await shots('09-settings');
 
+    for (const route of [base + '/bogus', base + '/info/deep', base + '/group', '/settings/x', '/unknown']) {
+      await go(route);
+      await see('Page not found', drawer);
+      assert.equal(await page.title(), 'Page not found · Kinthread');
+    }
+    await go('/groups/missing');
+    await see('This group is unavailable.', drawer);
     for (const [route, selector] of [
       ['/', '.intro'],
       [base, '.timeline'],

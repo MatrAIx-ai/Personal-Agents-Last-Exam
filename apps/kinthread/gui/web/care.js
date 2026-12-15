@@ -12,6 +12,7 @@ import {
   memberName,
   memberOptions,
   stamp,
+  isPast,
   input,
   select,
   field,
@@ -55,12 +56,17 @@ export async function vaultPage(g, restriction) {
           )
         : empty('vault', 'Your vault is empty', 'Shared care items will appear here.')
     ];
-  const [{ item, version }, { grants }] = await Promise.all([
-    call('vault.item.get', { ...args, vault_item_id: id }),
-    call('vault.access.list', args)
-  ]);
   const itemArgs = { ...args, vault_item_id: id };
-  const access = grants.filter((grant) => grant.vault_item_id === id);
+  let detail;
+  try {
+    detail = await call('vault.item.get', itemArgs);
+  } catch (error) {
+    if (error.code === 'item_not_found')
+      return [title(3, 'Item not found'), link(path, 'text-link', 'All vault items')];
+    throw error;
+  }
+  const { item, version } = detail;
+  const access = g.grants.filter((grant) => grant.vault_item_id === id);
   const who = select(memberOptions(g)),
     level = select(['view', 'reveal', 'manage'].map((x) => [x, human(x)]));
   const expiry = input({ type: 'datetime-local' });
@@ -131,7 +137,9 @@ export async function vaultPage(g, restriction) {
                 'row-copy',
                 el('strong', {}, memberName(g, gr.person_id)),
                 small(human(gr.level) + ' · ' + human(gr.status)),
-                small(gr.expires_at ? 'Expires ' + stamp(gr.expires_at) : 'No expiry')
+                gr.status === 'revoked'
+                  ? gr.revoked_at && small('Revoked ' + stamp(gr.revoked_at))
+                  : small(gr.expires_at ? 'Expires ' + stamp(gr.expires_at) : 'No expiry')
               ),
               gr.status === 'active' &&
                 action('Revoke', {
@@ -215,7 +223,7 @@ export async function checklistPage(g, restriction) {
   dueField.append(warning);
   due.oninput = () => {
     try {
-      warning.textContent = Date.parse(localInstant(due.value)) < Date.now() ? 'This due time is earlier than now.' : '';
+      warning.textContent = isPast(localInstant(due.value)) ? 'This due time is earlier than now.' : '';
     } catch (error) {
       warning.textContent = error.message;
     }
@@ -233,7 +241,7 @@ export async function checklistPage(g, restriction) {
                 small(
                   [
                     human(i.status),
-                    i.status !== 'done' && Date.parse(i.due_at) < Date.now() && 'Past due',
+                    i.status !== 'done' && isPast(i.due_at) && 'Past due',
                     i.assignee ? memberName(g, i.assignee) : 'Unassigned',
                     i.due_at && stamp(i.due_at)
                   ]
@@ -267,12 +275,11 @@ export async function checklistPage(g, restriction) {
         version,
         submit: 'Add task',
         fields: [field('Task', text), field('Assignee', assignee), dueField],
-        args: () => ({
-          ...args,
-          text: text.value,
-          assignee: assignee.value || null,
-          due_at: localInstant(due.value)
-        })
+        args: () => {
+          const task = text.value.trim();
+          if (!task) throw Error('Enter a task.');
+          return { ...args, text: task, assignee: assignee.value || null, due_at: localInstant(due.value) };
+        }
       })
     )
   ];

@@ -9,6 +9,7 @@ import {
   field,
   input,
   editForm,
+  runNow,
   stamp,
   refreshSaved,
   avatar,
@@ -60,7 +61,7 @@ export function settingsPage(groups, self, version, candidates, profileKey) {
           return {label: value};
         },
         after: async r => {
-          receipts.unshift({label: r.label, at: new Date().toISOString(), revision: r.version.revision});
+          receipts.unshift({label: r.label, at: r.at || r.virtual_now || runNow, revision: r.version.revision});
           sessionStorage.setItem(key, JSON.stringify(receipts));
           await refreshSaved();
         }

@@ -30,6 +30,7 @@ function reads(ctx, data, name, args) {
         : group.members.filter(member => member.membership === 'member').length;
       return {
         group_id: group.group_id,
+        virtual_now: ctx.virtual_now,
         name: group.name,
         status: group.status,
         messages_conversation_id: group.messages_conversation_id,

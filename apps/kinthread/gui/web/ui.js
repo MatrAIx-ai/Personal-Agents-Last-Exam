@@ -126,10 +126,16 @@ export const zone = 'America/Los_Angeles';
 const dateFmt = (opts) => new Intl.DateTimeFormat('en-US', { timeZone: zone, ...opts });
 const calendarDay = dateFmt({ year: 'numeric', month: 'short', day: 'numeric' });
 const clock = dateFmt({ hour: 'numeric', minute: '2-digit' });
+export let runNow;
+export function setRunNow(at) {
+  runNow = Number.isFinite(Date.parse(at)) ? at : undefined;
+}
+export const isPast = (at) => Date.parse(at) < Date.parse(runNow);
 export const time = (at) => clock.format(new Date(at));
 export function day(at) {
-  const date = calendarDay.format(new Date(at)),
-    today = calendarDay.format(new Date());
+  const date = calendarDay.format(new Date(at));
+  if (!runNow) return date;
+  const today = calendarDay.format(new Date(runNow));
   if (date === today) return 'Today';
   const yesterday = new Date(today + ' 12:00 UTC');
   yesterday.setUTCDate(yesterday.getUTCDate() - 1);
@@ -194,6 +200,7 @@ export function confirmClear() {
 }
 
 // Each form owns its read version, validation, pending request and inline feedback.
+export let pendingWrites = 0;
 export function editForm({ name, version, fields = [], args, submit = 'Save changes', dialog = false,
   after = refreshSaved, reason, dirty = () => true, confirm, submitIcon }) {
   const alert = el('div', { role: 'alert', class: 'error' });
@@ -205,7 +212,10 @@ export function editForm({ name, version, fields = [], args, submit = 'Save chan
   if (blocked) form.querySelectorAll('input,select,textarea').forEach(control => { control.disabled = true; });
   let pending = false;
   const sync = () => { save.disabled = Boolean(blocked || pending || !dirty()); };
-  form.addEventListener('input', sync);
+  form.addEventListener('input', () => {
+    alert.replaceChildren();
+    sync();
+  });
   sync();
   const write = writer(name, version);
   const guard = (event) => event.preventDefault();
@@ -214,6 +224,7 @@ export function editForm({ name, version, fields = [], args, submit = 'Save chan
     if (save.disabled) return;
     const shell = form.closest('dialog');
     pending = true;
+    pendingWrites++;
     sync();
     shell?.addEventListener('cancel', guard);
     if (cancel) cancel.disabled = true;
@@ -229,6 +240,7 @@ export function editForm({ name, version, fields = [], args, submit = 'Save chan
       if (e.code === 'stale_version') alert.append(' ', btn('Reload', () => location.reload(), 'text-button'));
     } finally {
       pending = false;
+      pendingWrites--;
       sync();
       if (cancel) cancel.disabled = false;
       shell?.removeEventListener('cancel', guard);
