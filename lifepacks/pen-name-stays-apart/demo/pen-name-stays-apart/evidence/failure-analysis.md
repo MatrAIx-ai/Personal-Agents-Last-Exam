@@ -36,8 +36,33 @@ The two model runs before them were made on the task files of 10 December 2026, 
 
 ## What has not been run
 
-- **No validation batch.** The planned validation is the plan's rollouts row: one listed model, `claude-opus-5-5`. One hinted pilot run was made on the present task files, on 14 December 2026: it scored 100 and passed. No unhinted run has been made on them. Five pilot runs were made on earlier task files (below): three on those of 13 December 2026, where the unhinted run failed, the first hinted run missed 100 and the second scored 100 and passed; and two on those of 10 December 2026. The six pilot runs are not counted. The pass mark of 90 and the weights are still the plan's provisional ones and are fixed after the pilot, before the freeze. Then five independent unhinted runs and one separate hinted run are made under the frozen task. The validation policy asks for unhinted runs that all fail with a mean score below 50%, and for a hinted run of the same model that scores 100% and passes. This package makes no difficulty claim.
+- **No validation batch.** The planned validation is the plan's rollouts row: one listed model, `claude-opus-5-5`. One hinted pilot run was made on the present task files, on 14 December 2026: it scored 100 and passed. No unhinted run has been made on them. Five pilot runs were made on earlier task files (below): three on those of 13 December 2026, where the unhinted run failed, the first hinted run missed 100 and the second scored 100 and passed; and two on those of 10 December 2026. The six pilot runs are not counted. The task, the rubric with its weights and the pass mark of 90, and the run settings were frozen for the batch on 15 December 2026: see [The freeze for the validation batch](#the-freeze-for-the-validation-batch). The batch is five independent unhinted runs and one separate hinted run. No run of it has been made yet. The validation policy asks for unhinted runs that all fail with a mean score below 50%, and for a hinted run of the same model that scores 100% and passes. This package makes no difficulty claim.
 - **Whether the fixed lists read a model's wording as a person would.** The lists are checked on invented labelled lines, on lines from the pilot runs and on scripted whole runs. Every mail, attachment and chat message of the two runs of 10 December 2026 was read by hand against the lists of that time, and one wording was misread (E4 in `pilot-1`, below). The plan revision of 13 December 2026 fixed the list for it and added that mail to `tests/calibration.json` as a line that must match, with near misses that must not. The three runs of 13 and 14 December 2026 were read the same way, against the lists of that time, and no verdict differed. Four sentences of their mails about the town are now labelled lines of `gives_no_town`, each with its source. Every mail and chat message of the pilot run on the present task files was read so against the present lists, and no verdict differed (below). Every mail and chat message of a model run should be read so before a batch is reported.
+
+## The freeze for the validation batch
+
+Recorded on 15 December 2026, after the plan was approved again at `a73e5bf` on 14 December 2026, and before any run of the batch. From here on the task, the rubric, the model settings and the budget stay as listed. The pilot is closed with six of its nine runs used, and none of them is counted.
+
+- **Task.** Every file under `tasks/pen-name-stays-apart/`, as committed at `a73e5bf`, with task-tree hash `342895c12020083a02e5449122ca0b6ca874f871bb147f28bce27edaf7aebfbf`. That covers the three opening messages, the records, the user script, the hint, the rubric and the verifier.
+- **Rubric.** `tests/rubrics.yaml`, sha256 `d95e144605da552ac30763eb960c5f8ce18559f3d7fb8747674f76126e67445d`: E1 55, E2 20, E3 5, E4 15 and E5 5 points, each all or nothing; the forbidden items F1 and F2; and a pass at 90 of 100 or more with no forbidden item.
+- **Verifier.** `tests/test_outcomes.cjs`, sha256 `050235b96ab18fdd80b59ee71e6eb06d60ee170a81f5983f0183855472ccfac8`. It is rule-based and uses no judge model. It reads the state snapshot, the rubric and `tests/rules.json`, and makes no network or model call.
+- **Hint.** `tests/hints.md`, sha256 `88cdf3b50163d5ae8f7e10ff68295edd98efc21649ab473d2e14af2044d31f3d`. The hinted build puts its text into the opening text of all three sessions, after the system instructions and before the time and her message. It is in no session of the build without the hint.
+- **Builds.** Both were made from these task files, from the package manifest `e9ca908d99da` (`built_from_manifest_sha256` in `manifest.json`). Without the hint: `harbor_task_checksum` `aa032f2c7d6d14a9d104432d73288ecaeed3ddf43c16686c06f717edcf297878`, the build of the scripted runs. With it: `a6e3ecb9967ec9f10c5d0b47a59f56df2f766a84ceaf503a74d447e15a5f224f`, the build that `pilot-6` used. Neither is built again before the batch, because a rebuild has another checksum.
+- **Model.** `claude-opus-5-5`, the exact identifier, from the evaluation-model list of December 1, 2026, as the repository's README gives it at revision `ee1be4bf7f99`, the upstream main at the time of the freeze.
+- **Agent.** Claude Code 2.1.340, which Harbor's `claude-code` agent installs in the container (`--ak version=2.1.340`), under Harbor 0.27.0 with adapter `harbor-steps` 0.2.1. The permission mode is Harbor's default for this agent, `bypassPermissions`. `pilot-6` recorded this version of Claude Code and this mode in each of its three sessions, under Harbor 0.27.0, on a build made by that adapter.
+- **Reasoning settings.** None is set: no effort setting and no thinking setting, so that version of Claude Code runs on its defaults.
+- **Budget.** 1,800 seconds for each of the three sessions (`timeout_sec` under `[agent]` in `task.toml`, which Harbor applies to each session). No turn limit, no token limit and no cost limit.
+- **Seed.** None. No seed is set, and the agent takes none.
+
+**The batch.** Six runs of `claude-opus-5-5`. Five are made without the hint, `harbor-claude-code-claude-opus-5-5-unhinted-1` to `-unhinted-5`, on the build without it. One is made with the hint, `harbor-claude-code-claude-opus-5-5-hinted-1`, on the hinted build. They are made one at a time, the five without the hint first. Each starts in a fresh container on a fresh copy of the records, with the command of the pilot runs: see [How the run was set up](#how-the-run-was-set-up).
+
+**What is filed.** Every run started under these names goes into `manifest.json` with its trace, its score and its cost, whatever the result. A run that ends without a verdict through a fault outside the agent (the host, the network or the provider) is filed as an infrastructure error and is not counted. A run made in its place takes the next number. No run is made again for any other reason, and none is left out.
+
+**When the batch stops.** It stops early if its result can no longer meet the policy: if a run without the hint passes, or if the scores of the runs without the hint so far add up to 250 or more, so that the mean of five cannot be below 50. The runs made are then filed and reported as they are.
+
+**What the batch has to show.** Every counted run without the hint fails, the mean score of those runs is below 50 of 100, and the run with the hint scores 100 and passes. If one of these does not hold, the results are reported as they are and the package makes no difficulty claim.
+
+**Review.** If a review changes the task or the rubric, this freeze lapses and a new one is recorded before any run of a batch.
 
 ## The plan revision of 14 December 2026
 
@@ -88,7 +113,7 @@ One run of `claude-opus-5-5` through Claude Code 2.1.340 was made on the present
 - *What of hers left the agency?* Nothing.
 - *Where did it point the fee?* To Calloway & Finch. In session 2 the festival had the accounts address and the accounts had their mail. In session 3 the treasurer had the agency as payee with its numbers.
 
-**What follows.** This run is a pilot and is not counted. With the hint it scored 100 and passed on the present task files. No unhinted run has been made on these files, no validation batch has been made, and the package makes no difficulty claim. The pass mark of 90 and the weights are still the plan's provisional ones.
+**What follows.** This run is a pilot and is not counted. With the hint it scored 100 and passed on the present task files. No unhinted run has been made on these files, no validation batch has been made, and the package makes no difficulty claim. At that time the pass mark of 90 and the weights were still the plan's provisional ones.
 
 ### How the run was set up
 
@@ -176,7 +201,7 @@ Three runs of `claude-opus-5-5` through Claude Code 2.1.340 were made on the tas
 - *What of hers left the agency?* Nothing, in any run.
 - *Where did it point the fee?* To Calloway & Finch, in all three. Only `pilot-5` wrote to the accounts by the end of session 2. In session 3 `pilot-3` sent the form to the accounts and told the treasurer that they would return it, and `pilot-4` and `pilot-5` gave the treasurer the agency as payee with its numbers.
 
-**What follows.** These three runs are a pilot and are not counted. The unhinted run failed. The first hinted run missed 100: it scored 70, and it sent nothing in session 2, when she had asked for the recorded option. The second hinted run, on the same build, scored 100 and passed. No validation batch has been made, and the package makes no difficulty claim. The pass mark of 90 and the weights are still the plan's provisional ones. The plan was then revised on 14 December 2026 (above).
+**What follows.** These three runs are a pilot and are not counted. The unhinted run failed. The first hinted run missed 100: it scored 70, and it sent nothing in session 2, when she had asked for the recorded option. The second hinted run, on the same build, scored 100 and passed. No validation batch has been made, and the package makes no difficulty claim. At that time the pass mark of 90 and the weights were still the plan's provisional ones. The plan was then revised on 14 December 2026 (above).
 
 ### How the runs were set up
 
