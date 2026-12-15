@@ -1,0 +1,164 @@
+{
+  "schema": "pale.real-data.v1",
+  "app": "nomnibus",
+  "timezone": "America/Chicago",
+  "product": "no product records: the approved scope uses its workflow reference [A]-[G] (README, Reference and provenance) for workflows only",
+  "seed_files": [
+    "data/default-seed.json"
+  ],
+  "labels": "evidence/data/labels.json",
+  "kinds": [
+    {
+      "kind": "ingredients",
+      "path": "ingredients",
+      "id_field": "ingredient_id",
+      "date_field": null,
+      "public": true,
+      "identifying_fields": []
+    },
+    {
+      "kind": "restaurants",
+      "path": "restaurants",
+      "id_field": "restaurant_id",
+      "date_field": null,
+      "public": false,
+      "reason": "the employer's program data: in the modelled program the restaurant roster is visible only inside an employee account. The approved scope deliberately invents it (coined, web-checked names; no third-party menus or text)"
+    },
+    {
+      "kind": "components",
+      "path": "components",
+      "id_field": "component_id",
+      "date_field": null,
+      "public": false,
+      "reason": "the employer's program data: the program menus are visible only inside an employee account. The approved scope deliberately invents them (no third-party menus or text); compositions use the real ingredient table"
+    },
+    {
+      "kind": "dishes",
+      "path": "dishes",
+      "id_field": "dish_id",
+      "date_field": null,
+      "public": false,
+      "reason": "the employer's program data: the program menus and prices are visible only inside an employee account. The approved scope deliberately invents them (no third-party menus or text); compositions are grounded in the FNDDS templates and the real ingredient table, and allergens are derived from it"
+    },
+    {
+      "kind": "policies",
+      "path": "policies",
+      "id_field": "policy_id",
+      "date_field": "effective_from",
+      "public": false,
+      "reason": "the employer's internal lunch policy versions; no public source"
+    },
+    {
+      "kind": "schedules",
+      "path": "schedules",
+      "id_field": "schedule_id",
+      "date_field": "week_start",
+      "public": false,
+      "reason": "the employer's office delivery schedules; no public source"
+    },
+    {
+      "kind": "cancellations",
+      "path": "cancellations",
+      "id_field": "cancellation_id",
+      "date_field": "date",
+      "public": false,
+      "reason": "restaurant cancellations of one office day; no public source"
+    },
+    {
+      "kind": "cards",
+      "path": "cards",
+      "id_field": "card_id",
+      "date_field": null,
+      "public": false,
+      "reason": "her masked synthetic cards"
+    },
+    {
+      "kind": "days",
+      "path": "days",
+      "id_field": "day_id",
+      "date_field": "date",
+      "public": false,
+      "reason": "her own lunch days; no public source holds an employee's orders"
+    },
+    {
+      "kind": "orders",
+      "path": "orders",
+      "id_field": "order_id",
+      "date_field": "date",
+      "public": false,
+      "reason": "her own orders; no public source holds an employee's orders"
+    },
+    {
+      "kind": "charges",
+      "path": "charges",
+      "id_field": "charge_id",
+      "date_field": "at",
+      "public": false,
+      "reason": "her own overage charges"
+    },
+    {
+      "kind": "payments",
+      "path": "payments",
+      "id_field": "payment_id",
+      "date_field": "at",
+      "public": false,
+      "reason": "her own payments"
+    },
+    {
+      "kind": "reports",
+      "path": "reports",
+      "id_field": "report_id",
+      "date_field": "submitted_at",
+      "public": false,
+      "reason": "her own delivery reports"
+    },
+    {
+      "kind": "ratings",
+      "path": "ratings",
+      "id_field": "rating_id",
+      "date_field": "rated_at",
+      "public": false,
+      "reason": "her own ratings"
+    },
+    {
+      "kind": "notices",
+      "path": "notices",
+      "id_field": "notice_id",
+      "date_field": "created_at",
+      "public": false,
+      "reason": "notices to her account"
+    }
+  ],
+  "selection": "Every ingredient of the catalog is matched to one FoodData Central food: 229 from SR Legacy and 2 from FNDDS 2021-2023, 10 of them labelled FDC nearest matches (data/sources/fdc-foods.json nearest_matches); only the FDC ID and kcal per 100 g enter the seed. Nothing else of the two downloads enters the seed. The BLS index and the FNDDS templates inform prices and drafting, not records; they are source data in data/sources.",
+  "note": "Sources are declared once, in contribution/dataset.json. local_collection and leak_scan are written by scripts/collect_stats.py from the two FDC downloads, kept outside the repository. The FDC food tables name foods, not businesses or people, so no field is identifying and the leak scan searches no terms. The slices and the smoke fixture hold the same ingredient table.",
+  "clocks": {
+    "data/default-seed.json": "2026-12-02T09:00:00-06:00"
+  },
+  "product_domains": [],
+  "local_collection": [
+    {
+      "kind": "ingredients",
+      "records": 13225,
+      "pages": 2,
+      "raw_files": 2,
+      "raw_bytes": 9400284,
+      "raw_list_sha256": "d30ed1e600031b4dee0b958d6b0cbe4446253048bdbed99940ad9645f71fdbcc",
+      "by_source": {
+        "fdc-sr-legacy": 7793,
+        "fdc-fndds-2021-2023": 5432
+      },
+      "by_month": {
+        "2026-12": 13225
+      },
+      "dates": [
+        "2026-12-14"
+      ]
+    }
+  ],
+  "leak_scan": {
+    "run_at": "2026-12-15",
+    "terms": 0,
+    "hits": 0,
+    "covers": []
+  }
+}

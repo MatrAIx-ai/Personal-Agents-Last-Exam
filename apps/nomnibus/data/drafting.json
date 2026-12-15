@@ -1,0 +1,71 @@
+{
+ "about": "Catalog text drafted once by an open-weights LLM, then revised by hand after a pre-review. First round (model): the names of 24 restaurants, and the names, descriptions, ingredient and component choices with gram weights, tags, options and prices of their dishes and components, plus 26 further dishes and 3 components kept beside the hand-written records of the four proposal restaurants (their 12 mains garnished with cilantro by hand, so the decisive weeks' autopilot picks cannot change). Hand-written: the four proposal restaurants with their 20 dishes and 8 components (scripts/decisive.cjs, copied verbatim), 3 further components of theirs, every cuisine, kitchen list and office list, and the second-round changes below. Assigned by rule: every ID, the non-decisive dishes' calories (FDC kcal per 100 g times grams) and every allergen set (derived from data/ingredients.json).",
+ "model": "gemma-4-31B-it",
+ "weights": "open",
+ "drafted_on": "2026-12-14",
+ "requests": 78,
+ "catalog_words": {
+  "total": 5328,
+  "restaurant_names": 24,
+  "dish_names": 985,
+  "descriptions": 3660,
+  "option_labels": 482,
+  "component_names": 177,
+  "scope": "words in the names, descriptions and option labels of the 24 restaurants, 326 dishes and 66 components not hand-written in scripts/decisive.cjs, counted in data/catalog.json; the count includes the 6 hand-coined names and the second round's hand edits"
+ },
+ "cost": "no paid service; USD 0",
+ "prompt_templates": [
+  {
+   "name": "restaurant-names",
+   "sha256": "c3314a332f2a77455eb6305870169cef943c235d8ed49794c13d6983cc5ef2d7"
+  },
+  {
+   "name": "menu",
+   "sha256": "9d71f0813b80158e51c526674db2478d241c64bc0e2866158726bc58bedb36da"
+  },
+  {
+   "name": "menu-fix",
+   "sha256": "c8e7110e46bfe26b2b7b46050133ffbe7f410fc2f73aea082e0ece1018e4c61a"
+  }
+ ],
+ "declared_allergens": "Requested per dish as a cross-check only, never stored. A dish whose declared set differed from the derived one was re-drafted until both agreed.",
+ "first_round": {
+  "dishes": 342,
+  "allergen_mismatch": 37,
+  "tag_mismatch": 16,
+  "description_contradiction": 9
+ },
+ "hand_edits_after_review": {
+  "component_names": 9,
+  "dish_names_or_descriptions": 23,
+  "reason": "a name or description named an ingredient the record lacks (for example barley, pear, prunes, mussels, rice paper), or a component name was title-cased or named an absent ingredient"
+ },
+ "component_only_allergens": "Five decisive dishes have an allergen only in a component (dsh-grainwhistle-01, dsh-curryvane-02, dsh-sumaccia-01, dsh-phonetta-01, dsh-phonetta-03); across the catalog 77 dishes have at least one such allergen.",
+ "second_round": {
+  "revised_on": "2026-12-15",
+  "reason": "realism findings of a pre-review (tags, portions, repetition, cuisine fit, breads, names)",
+  "model_requests": 0,
+  "note": "No model request was made in this round: every change was written by hand and checked with the same rules as the drafts, including the declared-allergen cross-check.",
+  "dishes_replaced_by_hand": 38,
+  "dishes_edited_by_hand": 64,
+  "components_edited_by_hand": 1,
+  "restaurant_names_coined_by_hand": 6,
+  "decisive_records": "In scripts/decisive.cjs only gram weights, water and calories changed: more chickpeas in the Harvest grain bowl, sparkling water in the Sparkling ginger lemonade; prices, tags, allergens and the decisive autopilot picks are unchanged."
+ },
+ "final": {
+  "restaurants": 28,
+  "components": 74,
+  "dishes": 346,
+  "allergen_mismatch": 0,
+  "tag_mismatch": 0,
+  "description_contradiction": 0
+ },
+ "names_web_check": {
+  "checked_on": [
+   "2026-12-14",
+   "2026-12-15"
+  ],
+  "result": "Each of the 24 coined names (18 drafted, 6 coined by hand in the second round) was searched on the web as an exact term; none names an existing restaurant, chain or food brand. Earlier candidates that resembled an existing product, company or trademark were replaced."
+ },
+ "license": "CC0-1.0"
+}

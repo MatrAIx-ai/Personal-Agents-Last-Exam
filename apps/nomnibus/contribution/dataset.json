@@ -1,0 +1,231 @@
+{
+  "schema_version": "pale.dataset.v1",
+  "dataset_id": "nomnibus-iris",
+  "version": "1.0.0",
+  "description": "Workplace lunch account of one employee, Iris Kowalski (person-iris, account acct-iris, Data Platform team, Harbor office) at the fictional company Tallgrass Analytics (tallgrass.example), America/Chicago. The package loads the hand-written smoke fixture fixtures/minimal.json at 2026-12-02T09:00:00-06:00 (source authored; its record count is expected_counts.records). The evaluation dataset (source evaluation-dataset) covers 2025-01-01 to 2026-12-31: data/default-seed.json at the same clock carries her whole 2025-2026 history, examples/schedule.json stages the later events, and data/slices holds four earlier seeds with their schedules. Every seed fits one env.load_seed request (under 2 MiB); evidence/coverage.json gives each seed's bytes, request line, records, the loaded count Core returned and the load time. Real: the FDC IDs and kcal per 100 g of the 231 ingredients (USDA FoodData Central), the nine allergen codes (FDA) and the monthly CPI index for food away from home (BLS, 2026-10 anchor). Synthetic: everything else. All of Iris's records (profile, cards, days, selections, orders, charges, payments, reports, ratings, notices) are synthetic; no public source holds an employee's orders. No real person's data appears, and every address uses .example. Synthetic data, including the LLM-drafted catalog text, are CC0 1.0; the code is MIT.",
+  "record_source_ids": [
+    "authored",
+    "evaluation-dataset",
+    "catalog-drafting",
+    "fdc-sr-legacy",
+    "fdc-fndds-2021-2023",
+    "fred-cusr0000sefv",
+    "fda-food-allergies"
+  ],
+  "sources": [
+    {
+      "source_id": "authored",
+      "kind": "synthetic",
+      "description": "Hand-written synthetic records in scripts/decisive.cjs, replayed through the App's own cutoff, autopilot and notice engines by scripts/minimal-fixture.cjs into fixtures/minimal.json: the four proposal restaurants (Grainwhistle, Curryvane, Sumaccia, Phonetta) with 20 dishes and 8 components, the three policy versions with their closures, the Harbor weeks of 2026-11-09 to 2026-12-11 and the Millworks weeks of 2026-11-30 and 2026-12-07, and Iris's profile, two cards, days, orders, the overage charge chg-2026-11-13, three ratings (rtg-0185 to rtg-0187), report rpt-0012 and notices ntc-0610 to ntc-0612. The same decisive records are embedded in the evaluation dataset. The fixture's 61 ingredients carry their FDC IDs and kcal from data/ingredients.json; dish calories follow the catalog rule (FDC kcal per 100 g times grams). Schedules and menus may lie after the clock; activity does not.",
+      "uri": null,
+      "license": "CC0-1.0",
+      "usage": "permitted",
+      "collection": null,
+      "generation": {
+        "method": "scripted",
+        "tool": "apps/nomnibus/scripts/minimal-fixture.cjs",
+        "tool_version": "1.0.0",
+        "seed": null,
+        "parameters": {
+          "clock": "2026-12-02T09:00:00-06:00",
+          "time_zone": "America/Chicago",
+          "scope": "smoke fixture, not the evaluation dataset",
+          "records": 46,
+          "bytes": 57825
+        }
+      }
+    },
+    {
+      "source_id": "evaluation-dataset",
+      "kind": "synthetic",
+      "description": "Iris's account over 2025-01-01 to 2026-12-31 (America/Chicago), generated with a fixed seed: every business day is simulated as a timeline of events (publications, her own actions as nomnibus.employee.acted, deliveries, menu changes, cancellations, policy versions, declines, report decisions) applied in at order through the App's own handlers, so the engines produce every record; the decisive weeks of scripts/decisive.cjs (2026-11-09 to 2026-12-02) are inserted verbatim. Activity exists only up to each seed's clock; later activity is staged as events. Which seed carries the history: data/default-seed.json holds her activity from 2025-01-02 to 2026-12-01 and her days through 2026-12-11 (the published week of December 7-11). How a task loads it: one env.load_seed request with the seed as data, binding person-iris and acct-iris, virtual_now 2026-12-02T09:00:00-06:00 and a bundle of this file with expected_counts.records set to records(data).length from src/model.cjs (1184), then the 26 events of examples/schedule.json with env.apply_event in order (scripts/slice-seed.cjs loadArguments builds the request; examples/default-seed.cjs runs it through real Core). A slice loads the same way at its own clock with its own schedule. Counts against the proposal's ranges are in evidence/coverage.md; the notices count (152 against 450-650) is a recorded deviation, because the six notice kinds give one notice per publication, delay, affected day, decline, decision and policy, and no event produces more.",
+      "uri": null,
+      "license": "CC0-1.0",
+      "usage": "permitted",
+      "collection": null,
+      "generation": {
+        "method": "scripted timeline through the App handlers with a fixed seed; scripts/slice-seed.cjs cuts the earlier seeds and their schedules through the same rules",
+        "tool": "apps/nomnibus/scripts/generate-dataset.cjs",
+        "tool_version": "1.0.0",
+        "seed": "nomnibus-dataset-v1",
+        "parameters": {
+          "window": [
+            "2025-01-01",
+            "2026-12-31"
+          ],
+          "time_zone": "America/Chicago",
+          "clock": "2026-12-02T09:00:00-06:00",
+          "autopilot_seed": "nomnibus-iris-v1",
+          "byte_identity_check": "node scripts/generate-dataset.cjs --check rebuilds every file in memory and compares bytes",
+          "history_seed": "data/default-seed.json",
+          "seeds": [
+            {
+              "seed": "fixtures/minimal.json",
+              "clock": "2026-12-02T09:00:00-06:00",
+              "bytes": 57825,
+              "records": 46,
+              "loaded": 66,
+              "role": "smoke fixture (app.json fixtures.seed); not the evaluation dataset"
+            },
+            {
+              "seed": "data/default-seed.json",
+              "clock": "2026-12-02T09:00:00-06:00",
+              "bytes": 1397728,
+              "records": 1184,
+              "loaded": 1560,
+              "schedule": "examples/schedule.json",
+              "staged_events": 26,
+              "role": "the evaluation dataset: Iris's 2025-2026 history"
+            },
+            {
+              "seed": "data/slices/2025-03-10.json",
+              "clock": "2025-03-10T09:00:00-05:00",
+              "bytes": 353557,
+              "records": 118,
+              "loaded": 151,
+              "schedule": "data/slices/2025-03-10.schedule.json",
+              "staged_events": 996
+            },
+            {
+              "seed": "data/slices/2025-11-03.json",
+              "clock": "2025-11-03T09:00:00-06:00",
+              "bytes": 747715,
+              "records": 521,
+              "loaded": 680,
+              "schedule": "data/slices/2025-11-03.schedule.json",
+              "staged_events": 593
+            },
+            {
+              "seed": "data/slices/2026-03-09.json",
+              "clock": "2026-03-09T09:00:00-05:00",
+              "bytes": 907667,
+              "records": 739,
+              "loaded": 970,
+              "schedule": "data/slices/2026-03-09.schedule.json",
+              "staged_events": 389
+            },
+            {
+              "seed": "data/slices/2026-09-14.json",
+              "clock": "2026-09-14T09:00:00-05:00",
+              "bytes": 1232759,
+              "records": 1057,
+              "loaded": 1384,
+              "schedule": "data/slices/2026-09-14.schedule.json",
+              "staged_events": 82
+            }
+          ],
+          "request_line_bytes": "evidence/coverage.json (the request carries this file as its bundle, so its size is measured there, not here)"
+        }
+      }
+    },
+    {
+      "source_id": "catalog-drafting",
+      "kind": "synthetic",
+      "description": "Catalog text for 24 restaurants besides the four proposal restaurants, in data/catalog.json. First round, drafted once by an LLM (gemma-4-31B-it, open weights) on 2026-12-14 in 78 requests: the names of 24 restaurants, and the names, descriptions, ingredient and component choices with gram weights, tags, options and prices of their dishes and components, plus 26 further dishes and 3 components beside the four proposal restaurants. Second round, by hand on 2026-12-15 after a pre-review (no model request): 6 restaurant names coined by hand in place of drafted ones (18 drafted names remain), 38 dishes replaced and 64 dishes and 1 component edited, checked with the same rules. Hand-written throughout: the four proposal restaurants with their 20 dishes and 8 components (scripts/decisive.cjs), 3 further components of theirs, and every cuisine, kitchen list and office list. IDs, calories (FDC kcal per 100 g times grams) and every allergen set are assigned by rule, never drafted; declared allergens were requested as a cross-check and never stored. The drafted fields come to 5,328 words (names, descriptions and option labels of the 24 restaurants, 326 dishes and 66 components outside scripts/decisive.cjs, the hand edits included). Cost: no paid service; USD 0. All 24 names (18 drafted, 6 coined by hand) were checked on the web as exact terms and match no existing business. The drafting record is data/drafting.json. Output dedicated under CC0 1.0.",
+      "uri": null,
+      "license": "CC0-1.0",
+      "usage": "permitted",
+      "collection": null,
+      "generation": {
+        "method": "drafted once by an LLM (gemma-4-31B-it, open weights), then a hand-written second round after a pre-review; both checked by scripts/check-catalog.cjs",
+        "tool": "gemma-4-31B-it",
+        "tool_version": "open weights",
+        "seed": null,
+        "parameters": {
+          "model": "gemma-4-31B-it",
+          "weights": "open",
+          "drafted_on": "2026-12-14",
+          "requests": 78,
+          "second_round": {
+            "revised_on": "2026-12-15",
+            "model_requests": 0,
+            "restaurant_names_coined_by_hand": 6,
+            "dishes_replaced_by_hand": 38,
+            "dishes_edited_by_hand": 64,
+            "components_edited_by_hand": 1
+          },
+          "catalog_words": 5328,
+          "cost": "no paid service; USD 0",
+          "prompt_sha256": {
+            "restaurant-names": "c3314a332f2a77455eb6305870169cef943c235d8ed49794c13d6983cc5ef2d7",
+            "menu": "9d71f0813b80158e51c526674db2478d241c64bc0e2866158726bc58bedb36da",
+            "menu-fix": "c8e7110e46bfe26b2b7b46050133ffbe7f410fc2f73aea082e0ece1018e4c61a"
+          }
+        }
+      }
+    },
+    {
+      "source_id": "fdc-sr-legacy",
+      "kind": "collected",
+      "description": "USDA FoodData Central, SR Legacy foods (CSV), https://fdc.nal.usda.gov/fdc-datasets/FoodData_Central_sr_legacy_food_csv_2018-04.zip: 6074592 bytes, SHA-256 b80817294b8850530aaedf2e515c02593b1824f763a0ff356e5c2081643e6fd0 at download. Terms page https://fdc.nal.usda.gov/api-guide/ (125096 bytes, SHA-256 041da103f09f8291692f578cb770cd45e77cb85c238d3a8ebfb39c2b2c7eee93), checked for the CC0 statement. Records informed: the FDC ID and kcal per 100 g (nutrient 1008) of 229 of the 231 ingredients in data/ingredients.json, as facts in data/sources/fdc-foods.json; 10 of them are labelled FDC nearest matches (nearest_matches in that file, for example garam masala to curry powder and harissa to sriracha). Ingredient records are mixed: FDC ID and kcal real; name, contains, may_contain and flags set by rule (data/allergen-rules.json). Dish calories are computed from these kcal. Raw files are not redistributed.",
+      "uri": "https://fdc.nal.usda.gov/",
+      "license": "CC0-1.0",
+      "usage": "permitted",
+      "collection": {
+        "method": "downloaded once by scripts/fetch-sources.cjs (raw files kept outside the repository; only extracted facts in data/sources); SHA-256 taken at download",
+        "collected_at": "2026-12-14T22:18:54Z"
+      },
+      "generation": null
+    },
+    {
+      "source_id": "fdc-fndds-2021-2023",
+      "kind": "collected",
+      "description": "USDA FoodData Central, FNDDS 2021-2023 survey foods (CSV), https://fdc.nal.usda.gov/fdc-datasets/FoodData_Central_survey_food_csv_2024-10-31.zip: 3325692 bytes, SHA-256 5ccc25ec2777a8982fbb61378a42f415316173eb11e48c9a8ba4cb19f5a4f29c at download. Records informed: 55 lunch-food templates (food code, FDC ID, WWEIA category, recipe ingredients and gram weights) in data/sources/fndds-templates.json, given to the catalog drafting prompts; and the FDC ID and kcal of 2 ingredients (paneer and rice vinegar). Terms as fdc-sr-legacy. Raw files are not redistributed.",
+      "uri": "https://fdc.nal.usda.gov/",
+      "license": "CC0-1.0",
+      "usage": "permitted",
+      "collection": {
+        "method": "downloaded once by scripts/fetch-sources.cjs (raw files kept outside the repository; only extracted facts in data/sources); SHA-256 taken at download",
+        "collected_at": "2026-12-14T22:18:53Z"
+      },
+      "generation": null
+    },
+    {
+      "source_id": "fred-cusr0000sefv",
+      "kind": "collected",
+      "description": "BLS Consumer Price Index for All Urban Consumers: Food Away from Home in U.S. City Average (CUSR0000SEFV, seasonally adjusted), retrieved from FRED: https://fred.stlouisfed.org/graph/fredgraph.csv?id=CUSR0000SEFV (16509 bytes, SHA-256 f2cf9095536402bba289940a7682b0ab3d00cd52826a286987ca026b14fcb246 at download); series page https://fred.stlouisfed.org/series/CUSR0000SEFV (79117 bytes, SHA-256 df3310d5e6fda1d26a30695b33e0e559eb3ac5d99657efd3923ddd229e7de370), checked for the terms. Monthly values 2024-01 to 2026-11 in data/sources/bls-cusr0000sefv.json; 375.532 (2025-01) to 400.850 (2026-10). 2026-10 is the real anchor; 2025-10 is missing in the source and filled by labelled linear interpolation (386.327). Records informed: the price trend of the drafted dishes. Absolute prices are invented: each drafted dish's catalog price stands at the 2026-10 level, its base revision is deflated to the 2025-01 index and two menu changes per drafted restaurant bring it back to the anchor. The four proposal restaurants keep flat prices.",
+      "uri": "https://fred.stlouisfed.org/series/CUSR0000SEFV",
+      "license": "Public Domain: Citation Requested",
+      "usage": "permitted",
+      "collection": {
+        "method": "downloaded once by scripts/fetch-sources.cjs; SHA-256 taken at download",
+        "collected_at": "2026-12-14T22:18:55Z"
+      },
+      "generation": null
+    },
+    {
+      "source_id": "fda-food-allergies",
+      "kind": "collected",
+      "description": "FDA, Food Allergies, https://www.fda.gov/food/nutrition-food-labeling-and-critical-foods/food-allergies (content current as of 2026-03-11): the nine major food allergens (milk, eggs, fish, Crustacean shellfish, tree nuts, peanuts, wheat, soybeans, sesame). Downloaded by scripts/fetch-sources.cjs, which checks that the page still names the nine: 67940 bytes, SHA-256 30ae8cb7b1ee4531d789125d907b846131e6dd92db5803a5caf0d5d39a99a723 at download (data/sources/provenance.json). Records informed: the allergen codes (milk, egg, fish, crustacean_shellfish, tree_nuts, peanuts, wheat, soy, sesame) and the rules in data/allergen-rules.json that set every ingredient's contains and may_contain. No text is copied; the raw page is not redistributed.",
+      "uri": "https://www.fda.gov/food/nutrition-food-labeling-and-critical-foods/food-allergies",
+      "license": "Public domain (U.S. government work)",
+      "usage": "permitted",
+      "collection": {
+        "method": "read on 2026-11-29 for the proposal; downloaded by scripts/fetch-sources.cjs; SHA-256 taken at download",
+        "collected_at": "2026-12-14T23:53:30Z"
+      },
+      "generation": null
+    }
+  ],
+  "transformations": [
+    "Day, order and line IDs derive from the delivery date (day-, ord-, ln-<date>-N) and a day's overage charge is chg-<date>; other record IDs are sequential (pmt-, rpt-, rtg-, ntc-, cxl-, card-).",
+    "Notice IDs: ntc-0001 to ntc-0149 for the generated history, then the decisive block continues at ntc-0610 to ntc-0612, so the proposal's ntc-0613 is the next notice; reports end at rpt-0012 for the same reason.",
+    "Allergens and tags are never stored: they are derived per configured line from the ingredient table, components, options and the kitchen-wide list. Ingredient contains, may_contain and flags are set by data/allergen-rules.json from the FDA nine.",
+    "Prices are integer US cents; drafted dishes follow the BLS index month by month (2026-10 anchor), the four proposal restaurants keep their prices.",
+    "Real versus synthetic by record kind: ingredients mixed (FDC ID and kcal real, the rest by rule); the BLS index real (source data, 2025-10 filled and labelled); every other record synthetic, including all of Iris's."
+  ],
+  "expected_counts": {
+    "records": 46,
+    "assets": 0
+  },
+  "quality_policy": {
+    "duplicate_records": "reject",
+    "duplicate_assets": "reject",
+    "missing_assets": "allow_declared"
+  },
+  "review": {
+    "status": "pending",
+    "reviewer": null,
+    "notes": "Automated checks pass: the seed schema and validateSeed on the fixture, the default seed and the four slices; every seed loaded through real Core (evidence/coverage.md, examples/default-seed.cjs); allergens re-derived and descriptions scanned for every dish (scripts/check-catalog.cjs); every order line's price recomputed from its revision and options (validateSeed); the generator's byte-identity check. Pending (M3): the human read-through of the storyline and a 10% dish sample. Automated checks do not replace that read-through."
+  }
+}

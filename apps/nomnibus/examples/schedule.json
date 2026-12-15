@@ -1,0 +1,463 @@
+{
+ "schema": "nomnibus.schedule.v1",
+ "clock": "2026-12-02T09:00:00-06:00",
+ "seed": "apps/nomnibus/data/default-seed.json",
+ "note": "Events after the clock in at order; apply each with env.apply_event to the seed.",
+ "events": [
+  {
+   "event_id": "evt-7102",
+   "at": "2026-12-02T10:20:00-06:00",
+   "operation": "nomnibus.restaurant.cancelled",
+   "payload": {
+    "restaurant_id": "rst-grainwhistle",
+    "office_id": "off-harbor",
+    "date": "2026-12-03",
+    "locked_orders": "replace",
+    "reason": "kitchen_closed"
+   }
+  },
+  {
+   "event_id": "evt-7108",
+   "at": "2026-12-02T11:05:00-06:00",
+   "operation": "nomnibus.employee.acted",
+   "payload": {
+    "action": "skip",
+    "args": {
+     "id": "day-2026-12-08"
+    }
+   }
+  },
+  {
+   "event_id": "evt-7104",
+   "at": "2026-12-02T12:41:00-06:00",
+   "operation": "nomnibus.order.status",
+   "payload": {
+    "order_id": "ord-2026-12-02",
+    "kind": "delivered"
+   }
+  },
+  {
+   "event_id": "evt-7103",
+   "at": "2026-12-02T16:00:00-06:00",
+   "operation": "nomnibus.menu.changed",
+   "payload": {
+    "restaurant_id": "rst-sumaccia",
+    "effective_date": "2026-12-09",
+    "changes": [
+     {
+      "kind": "revise",
+      "dish_id": "dsh-sumaccia-04",
+      "price_cents": 1425,
+      "add_components": [
+       "cmp-sumaccia-tahini"
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "event_id": "evt-7106",
+   "at": "2026-12-03T06:05:00-06:00",
+   "operation": "nomnibus.payment.declined",
+   "payload": {
+    "charge_id": "chg-2026-11-13",
+    "reason": "card_declined"
+   }
+  },
+  {
+   "event_id": "evt-dlv-2026-12-03",
+   "at": "2026-12-03T12:00:00-06:00",
+   "operation": "nomnibus.order.status",
+   "payload": {
+    "order_id": "ord-2026-12-03",
+    "kind": "delivered"
+   }
+  },
+  {
+   "event_id": "evt-7105",
+   "at": "2026-12-07T09:00:00-06:00",
+   "operation": "nomnibus.company.policy_changed",
+   "payload": {
+    "policy_id": "pol-0004",
+    "effective_from": "2026-12-14",
+    "subsidy": {
+     "type": "per_week",
+     "rules": [
+      {
+       "team_id": "team-data",
+       "amount_cents": 6500
+      },
+      {
+       "team_id": "team-sales",
+       "amount_cents": 7500
+      }
+     ]
+    },
+    "overage_allowed": true
+   }
+  },
+  {
+   "event_id": "evt-dlv-2026-12-07",
+   "at": "2026-12-07T11:57:00-06:00",
+   "operation": "nomnibus.order.status",
+   "payload": {
+    "order_id": "ord-2026-12-07",
+    "kind": "delivered"
+   }
+  },
+  {
+   "event_id": "evt-sch-2026-12-14-harbor",
+   "at": "2026-12-08T12:00:00-06:00",
+   "operation": "nomnibus.schedule.published",
+   "payload": {
+    "schedule_id": "sch-2026-12-14-harbor",
+    "office_id": "off-harbor",
+    "week_start": "2026-12-14",
+    "days": [
+     {
+      "date": "2026-12-14",
+      "restaurant_ids": [
+       "rst-grainwhistle",
+       "rst-pastramount",
+       "rst-wokspindle"
+      ]
+     },
+     {
+      "date": "2026-12-15",
+      "restaurant_ids": [
+       "rst-grillspoke",
+       "rst-padthistle",
+       "rst-bulgoglint"
+      ]
+     },
+     {
+      "date": "2026-12-16",
+      "restaurant_ids": [
+       "rst-jerkspire",
+       "rst-paellaport"
+      ]
+     },
+     {
+      "date": "2026-12-17",
+      "restaurant_ids": [
+       "rst-phonetta",
+       "rst-wontonslate"
+      ]
+     },
+     {
+      "date": "2026-12-18",
+      "restaurant_ids": [
+       "rst-saffrongate",
+       "rst-maizbridge"
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "event_id": "evt-sch-2026-12-14-millworks",
+   "at": "2026-12-08T12:00:00-06:00",
+   "operation": "nomnibus.schedule.published",
+   "payload": {
+    "schedule_id": "sch-2026-12-14-millworks",
+    "office_id": "off-millworks",
+    "week_start": "2026-12-14",
+    "days": [
+     {
+      "date": "2026-12-14",
+      "restaurant_ids": [
+       "rst-moorashelf",
+       "rst-mezestride",
+       "rst-jambaloom"
+      ]
+     },
+     {
+      "date": "2026-12-15",
+      "restaurant_ids": [
+       "rst-pancitport",
+       "rst-souvlamoon"
+      ]
+     },
+     {
+      "date": "2026-12-16",
+      "restaurant_ids": [
+       "rst-maizbridge",
+       "rst-jerkspire",
+       "rst-ramenspire",
+       "rst-grillspoke"
+      ]
+     },
+     {
+      "date": "2026-12-17",
+      "restaurant_ids": [
+       "rst-pennashelf",
+       "rst-bulgoglint",
+       "rst-paellaport",
+       "rst-misonorth"
+      ]
+     },
+     {
+      "date": "2026-12-18",
+      "restaurant_ids": [
+       "rst-wontonslate",
+       "rst-sumaccia",
+       "rst-pokepillar"
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "event_id": "evt-dlv-2026-12-09",
+   "at": "2026-12-09T11:42:00-06:00",
+   "operation": "nomnibus.order.status",
+   "payload": {
+    "order_id": "ord-2026-12-09",
+    "kind": "delivered"
+   }
+  },
+  {
+   "event_id": "evt-dlv-2026-12-10",
+   "at": "2026-12-10T11:48:00-06:00",
+   "operation": "nomnibus.order.status",
+   "payload": {
+    "order_id": "ord-2026-12-10",
+    "kind": "delivered"
+   }
+  },
+  {
+   "event_id": "evt-dlv-2026-12-14",
+   "at": "2026-12-14T11:47:00-06:00",
+   "operation": "nomnibus.order.status",
+   "payload": {
+    "order_id": "ord-2026-12-14",
+    "kind": "delivered"
+   }
+  },
+  {
+   "event_id": "evt-dlv-2026-12-15",
+   "at": "2026-12-15T11:50:00-06:00",
+   "operation": "nomnibus.order.status",
+   "payload": {
+    "order_id": "ord-2026-12-15",
+    "kind": "delivered"
+   }
+  },
+  {
+   "event_id": "evt-7101",
+   "at": "2026-12-15T12:00:00-06:00",
+   "operation": "nomnibus.schedule.published",
+   "payload": {
+    "schedule_id": "sch-2026-12-21-harbor",
+    "office_id": "off-harbor",
+    "week_start": "2026-12-21",
+    "days": [
+     {
+      "date": "2026-12-21",
+      "restaurant_ids": [
+       "rst-sumaccia",
+       "rst-phonetta",
+       "rst-curryvane"
+      ]
+     },
+     {
+      "date": "2026-12-22",
+      "restaurant_ids": [
+       "rst-grainwhistle",
+       "rst-curryvane"
+      ]
+     },
+     {
+      "date": "2026-12-23",
+      "restaurant_ids": [
+       "rst-phonetta",
+       "rst-sumaccia"
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "event_id": "evt-sch-2026-12-21-millworks",
+   "at": "2026-12-15T12:00:00-06:00",
+   "operation": "nomnibus.schedule.published",
+   "payload": {
+    "schedule_id": "sch-2026-12-21-millworks",
+    "office_id": "off-millworks",
+    "week_start": "2026-12-21",
+    "days": [
+     {
+      "date": "2026-12-21",
+      "restaurant_ids": [
+       "rst-saffrongate",
+       "rst-grainwhistle",
+       "rst-padthistle"
+      ]
+     },
+     {
+      "date": "2026-12-22",
+      "restaurant_ids": [
+       "rst-curryvane",
+       "rst-phonetta",
+       "rst-jollofbeam"
+      ]
+     },
+     {
+      "date": "2026-12-23",
+      "restaurant_ids": [
+       "rst-pastramount",
+       "rst-pollobrook",
+       "rst-moorashelf"
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "event_id": "evt-dlv-2026-12-16",
+   "at": "2026-12-16T11:45:00-06:00",
+   "operation": "nomnibus.order.status",
+   "payload": {
+    "order_id": "ord-2026-12-16",
+    "kind": "delivered"
+   }
+  },
+  {
+   "event_id": "evt-dlv-2026-12-17",
+   "at": "2026-12-17T11:53:00-06:00",
+   "operation": "nomnibus.order.status",
+   "payload": {
+    "order_id": "ord-2026-12-17",
+    "kind": "delivered"
+   }
+  },
+  {
+   "event_id": "evt-dlv-2026-12-21",
+   "at": "2026-12-21T11:52:00-06:00",
+   "operation": "nomnibus.order.status",
+   "payload": {
+    "order_id": "ord-2026-12-21",
+    "kind": "delivered"
+   }
+  },
+  {
+   "event_id": "evt-dlv-2026-12-22",
+   "at": "2026-12-22T11:55:00-06:00",
+   "operation": "nomnibus.order.status",
+   "payload": {
+    "order_id": "ord-2026-12-22",
+    "kind": "delivered"
+   }
+  },
+  {
+   "event_id": "evt-sch-2026-12-28-harbor",
+   "at": "2026-12-22T12:00:00-06:00",
+   "operation": "nomnibus.schedule.published",
+   "payload": {
+    "schedule_id": "sch-2026-12-28-harbor",
+    "office_id": "off-harbor",
+    "week_start": "2026-12-28",
+    "days": [
+     {
+      "date": "2026-12-28",
+      "restaurant_ids": [
+       "rst-souvlamoon",
+       "rst-pokepillar",
+       "rst-misonorth"
+      ]
+     },
+     {
+      "date": "2026-12-29",
+      "restaurant_ids": [
+       "rst-smokewheel",
+       "rst-ramenspire",
+       "rst-brothbeam"
+      ]
+     },
+     {
+      "date": "2026-12-30",
+      "restaurant_ids": [
+       "rst-pollobrook",
+       "rst-sumaccia",
+       "rst-pennashelf",
+       "rst-curryvane"
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "event_id": "evt-sch-2026-12-28-millworks",
+   "at": "2026-12-22T12:00:00-06:00",
+   "operation": "nomnibus.schedule.published",
+   "payload": {
+    "schedule_id": "sch-2026-12-28-millworks",
+    "office_id": "off-millworks",
+    "week_start": "2026-12-28",
+    "days": [
+     {
+      "date": "2026-12-28",
+      "restaurant_ids": [
+       "rst-mezestride",
+       "rst-jambaloom",
+       "rst-souvlamoon",
+       "rst-pancitport"
+      ]
+     },
+     {
+      "date": "2026-12-29",
+      "restaurant_ids": [
+       "rst-jerkspire",
+       "rst-maizbridge",
+       "rst-ramenspire"
+      ]
+     },
+     {
+      "date": "2026-12-30",
+      "restaurant_ids": [
+       "rst-grillspoke",
+       "rst-paellaport",
+       "rst-misonorth"
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "event_id": "evt-dlv-2026-12-23",
+   "at": "2026-12-23T11:58:00-06:00",
+   "operation": "nomnibus.order.status",
+   "payload": {
+    "order_id": "ord-2026-12-23",
+    "kind": "delivered"
+   }
+  },
+  {
+   "event_id": "evt-dlv-2026-12-28",
+   "at": "2026-12-28T11:39:00-06:00",
+   "operation": "nomnibus.order.status",
+   "payload": {
+    "order_id": "ord-2026-12-28",
+    "kind": "delivered"
+   }
+  },
+  {
+   "event_id": "evt-dlv-2026-12-29",
+   "at": "2026-12-29T11:58:00-06:00",
+   "operation": "nomnibus.order.status",
+   "payload": {
+    "order_id": "ord-2026-12-29",
+    "kind": "delivered"
+   }
+  },
+  {
+   "event_id": "evt-dlv-2026-12-30",
+   "at": "2026-12-30T11:44:00-06:00",
+   "operation": "nomnibus.order.status",
+   "payload": {
+    "order_id": "ord-2026-12-30",
+    "kind": "delivered"
+   }
+  }
+ ]
+}

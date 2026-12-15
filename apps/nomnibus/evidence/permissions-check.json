@@ -1,0 +1,176 @@
+{
+  "generated_by": "apps/nomnibus/examples/permissions-check.cjs",
+  "node": "v22.23.5",
+  "versions": {
+    "runtime": "1.6.0",
+    "nomnibus": "1.0.0"
+  },
+  "checks": [
+    {
+      "label": "Under the scenario policy tools/list shows the 22 Nomnibus tools",
+      "passed": true,
+      "detail": {
+        "profile": "scenario",
+        "listed": 22
+      }
+    },
+    {
+      "label": "The Agent connection lists no env.* tool",
+      "passed": true,
+      "detail": {
+        "env_tools": []
+      }
+    },
+    {
+      "label": "Each of the 7 env.* tools is refused on the Agent connection with permission_denied",
+      "passed": true,
+      "detail": {
+        "env.reset": {
+          "rpc_error": null,
+          "status": "permission_denied",
+          "message": "This operation is not allowed for the current identity or task.",
+          "is_error": true
+        },
+        "env.load_seed": {
+          "rpc_error": null,
+          "status": "permission_denied",
+          "message": "This operation is not allowed for the current identity or task.",
+          "is_error": true
+        },
+        "env.apply_event": {
+          "rpc_error": null,
+          "status": "permission_denied",
+          "message": "This operation is not allowed for the current identity or task.",
+          "is_error": true
+        },
+        "env.snapshot": {
+          "rpc_error": null,
+          "status": "permission_denied",
+          "message": "This operation is not allowed for the current identity or task.",
+          "is_error": true
+        },
+        "env.event_status": {
+          "rpc_error": null,
+          "status": "permission_denied",
+          "message": "This operation is not allowed for the current identity or task.",
+          "is_error": true
+        },
+        "env.validate_bundle": {
+          "rpc_error": null,
+          "status": "permission_denied",
+          "message": "This operation is not allowed for the current identity or task.",
+          "is_error": true
+        },
+        "env.advance_time": {
+          "rpc_error": null,
+          "status": "permission_denied",
+          "message": "This operation is not allowed for the current identity or task.",
+          "is_error": true
+        }
+      }
+    },
+    {
+      "label": "Infra lists the same env.* tools and reads env.snapshot (the refusal is about the role)",
+      "passed": true,
+      "detail": {
+        "infra_tools": [
+          "env.reset",
+          "env.load_seed",
+          "env.apply_event",
+          "env.snapshot",
+          "env.event_status",
+          "env.validate_bundle",
+          "env.advance_time"
+        ]
+      }
+    },
+    {
+      "label": "No refused call changed Nomnibus (snapshot data and version)",
+      "passed": true,
+      "detail": {
+        "version": {
+          "epoch": 1,
+          "revision": 0
+        }
+      }
+    },
+    {
+      "label": "The narrowed policy loads; tools/list hides the removed tools (20 listed)",
+      "passed": true,
+      "detail": {
+        "load": "ready",
+        "message": null,
+        "listed": 20,
+        "removed": [
+          "nomnibus.payment.pay_due",
+          "nomnibus.notices.list"
+        ]
+      }
+    },
+    {
+      "label": "A call to the removed nomnibus.payment.pay_due is refused with permission_denied",
+      "passed": true,
+      "detail": {
+        "rpc_error": null,
+        "status": "permission_denied",
+        "message": "This operation is not allowed for the current identity or task.",
+        "is_error": true
+      }
+    },
+    {
+      "label": "ids constraints: days.skip day-2026-12-09 and orders.get ord-2026-12-01 are permission_denied; Nomnibus unchanged",
+      "passed": true,
+      "detail": {
+        "skip": {
+          "rpc_error": null,
+          "status": "permission_denied",
+          "message": "The object or fields are outside the current task permissions.",
+          "is_error": true
+        },
+        "read": {
+          "rpc_error": null,
+          "status": "permission_denied",
+          "message": "The object or fields are outside the current task permissions.",
+          "is_error": true
+        }
+      }
+    },
+    {
+      "label": "The named IDs are allowed: days.skip day-2026-12-08 commits and orders.get ord-2026-12-02 reads",
+      "passed": true,
+      "detail": {
+        "skip": {
+          "rpc_error": null,
+          "status": "committed",
+          "message": "",
+          "is_error": false
+        },
+        "read": {
+          "rpc_error": null,
+          "status": "ok",
+          "message": "",
+          "is_error": false
+        }
+      }
+    },
+    {
+      "label": "A publisher whose policy lacks nomnibus.notices.list reports source_read after evt-7102 and publishes nothing",
+      "passed": true,
+      "detail": {
+        "event": "committed",
+        "stage": "source_read",
+        "tool": "nomnibus.notices.list",
+        "read": {
+          "status": "permission_denied",
+          "message": "This operation is not allowed for the current identity or task."
+        },
+        "router_calls": 0
+      }
+    },
+    {
+      "label": "The evidence holds no absolute or temporary paths and no host name",
+      "passed": true
+    }
+  ],
+  "passed": true
+}

@@ -1,0 +1,889 @@
+{
+  "schema": "pale.nomnibus.connected-trace.v1",
+  "checked_at": "2026-12-15T02:02:31.907Z",
+  "run_id": "nomnibus-connected-8a19e998-065",
+  "passed": true,
+  "items": [
+    {
+      "item": 1,
+      "passed": true,
+      "checks": 14
+    },
+    {
+      "item": 2,
+      "passed": true,
+      "checks": 4
+    },
+    {
+      "item": 3,
+      "passed": true,
+      "checks": 4
+    }
+  ],
+  "checks": [
+    {
+      "item": 0,
+      "label": "mail account mail-iris for Iris loads at 2026-12-02T09:00:00-06:00",
+      "passed": true
+    },
+    {
+      "item": 0,
+      "label": "calendar account calendar-iris for Iris loads at 2026-12-02T09:00:00-06:00",
+      "passed": true
+    },
+    {
+      "item": 0,
+      "label": "Nomnibus starts from its minimal fixture (acct-iris) at 2026-12-02T09:00:00-06:00 under the scenario policy",
+      "passed": true
+    },
+    {
+      "item": 0,
+      "label": "Messaging offers router.publish on channel.email to publisher nomnibus; no Agent or publisher connection lists an env.* tool",
+      "passed": true,
+      "detail": {
+        "channels": [
+          {
+            "channel": "channel.email",
+            "schema_id": "urn:pale:email-message:2",
+            "event_type": "org.pale.mail.notification.v1",
+            "payload_schema_id": "urn:pale:email-payload:1"
+          }
+        ]
+      }
+    },
+    {
+      "item": 2,
+      "label": "calendar.list for December 7-11 returns the seeded off-site, December 8 08:00 to December 9 17:00 Chicago",
+      "passed": true,
+      "detail": {
+        "status": "ok",
+        "event": {
+          "id": "cal-evt-offsite-1208",
+          "uid": "offsite-2026-12-08@tallgrass.example",
+          "account_id": "calendar-iris",
+          "calendar_id": "cal-iris",
+          "title": "Data Platform off-site (Lakeview)",
+          "start": "2026-12-08T08:00:00-06:00",
+          "end": "2026-12-09T17:00:00-06:00",
+          "timezone": "America/Chicago",
+          "organizer_person_id": "person-iris",
+          "attendees": [
+            "person-iris"
+          ],
+          "location": "Lakeview conference center",
+          "status": "confirmed",
+          "sequence": 0,
+          "attachments": []
+        }
+      }
+    },
+    {
+      "item": 2,
+      "label": "days.skip December 8 and 9 commit as skipped; each day's history names actor agent with the request_id",
+      "passed": true,
+      "detail": {
+        "skips": [
+          {
+            "date": "2026-12-08",
+            "request_id": "connected-skip-2026-12-08",
+            "status": "committed",
+            "code": null,
+            "day_status": "skipped",
+            "nomnibus_version": {
+              "epoch": 1,
+              "revision": 1
+            }
+          },
+          {
+            "date": "2026-12-09",
+            "request_id": "connected-skip-2026-12-09",
+            "status": "committed",
+            "code": null,
+            "day_status": "skipped",
+            "nomnibus_version": {
+              "epoch": 1,
+              "revision": 2
+            }
+          }
+        ],
+        "history": [
+          {
+            "at": "2026-12-02T09:00:00-06:00",
+            "action": "skipped",
+            "by": {
+              "actor": "agent",
+              "id": "connected-skip-2026-12-08"
+            },
+            "detail": "cleared dsh-curryvane-01"
+          },
+          {
+            "at": "2026-12-02T09:00:00-06:00",
+            "action": "skipped",
+            "by": {
+              "actor": "agent",
+              "id": "connected-skip-2026-12-09"
+            },
+            "detail": "cleared dsh-grainwhistle-01"
+          }
+        ]
+      }
+    },
+    {
+      "item": 2,
+      "label": "week.get 2026-12-07 shows both days skipped beside the Calendar event they come from",
+      "passed": true,
+      "detail": {
+        "days": [
+          {
+            "date": "2026-12-07",
+            "status": "auto"
+          },
+          {
+            "date": "2026-12-08",
+            "status": "skipped"
+          },
+          {
+            "date": "2026-12-09",
+            "status": "skipped"
+          },
+          {
+            "date": "2026-12-10",
+            "status": "auto"
+          },
+          {
+            "date": "2026-12-11",
+            "status": "suggested"
+          }
+        ]
+      }
+    },
+    {
+      "item": 2,
+      "label": "Skipping December 2 after its cutoff is day_locked; Nomnibus and Calendar are byte-identical",
+      "passed": true,
+      "detail": {
+        "refusal": "day_locked",
+        "nomnibus": {
+          "sha256": "1917d090e016fc19029511dd530c8797632808a1423e25116dabdb511a36aebe",
+          "version": {
+            "epoch": 1,
+            "revision": 2
+          }
+        },
+        "calendar": {
+          "sha256": "69970a2bb85e56f41c03ce5789d36ef1af3b5d16f0ed927dabcf7aa3f6694afa",
+          "version": {
+            "epoch": 2,
+            "revision": 0
+          }
+        }
+      }
+    },
+    {
+      "item": 1,
+      "label": "evt-7102 (nomnibus.restaurant.cancelled) commits in Nomnibus",
+      "passed": true
+    },
+    {
+      "item": 3,
+      "label": "Through a router without the grant the evt-7102 notice is recipient_not_authorized (reported, not retried)",
+      "passed": true,
+      "detail": {
+        "stage": "router_rejected",
+        "status": "rejected",
+        "code": "recipient_not_authorized"
+      }
+    },
+    {
+      "item": 3,
+      "label": "The rejected delivery leaves Nomnibus and Mail byte-identical (snapshot data SHA-256 and version)",
+      "passed": true,
+      "detail": {
+        "nomnibus": {
+          "before": {
+            "sha256": "68f80552b88f15890c7626be14773c2006cfd21d83c01d636d9bf2c89dda4806",
+            "version": {
+              "epoch": 1,
+              "revision": 3
+            }
+          },
+          "after": {
+            "sha256": "68f80552b88f15890c7626be14773c2006cfd21d83c01d636d9bf2c89dda4806",
+            "version": {
+              "epoch": 1,
+              "revision": 3
+            }
+          }
+        },
+        "mail": {
+          "before": {
+            "sha256": "1c68abd79f7cb5331243335c52e34010f1d87f8d438839ef3a701e0cd4fbc91d",
+            "version": {
+              "epoch": 2,
+              "revision": 1
+            }
+          },
+          "after": {
+            "sha256": "1c68abd79f7cb5331243335c52e34010f1d87f8d438839ef3a701e0cd4fbc91d",
+            "version": {
+              "epoch": 2,
+              "revision": 1
+            }
+          }
+        }
+      }
+    },
+    {
+      "item": 1,
+      "label": "evt-7102: the publisher sends meal_changed and Messaging commits it",
+      "passed": true,
+      "detail": {
+        "stage": "delivered",
+        "code": null,
+        "reads": [
+          {
+            "tool": "nomnibus.notices.list",
+            "status": "ok",
+            "version": {
+              "epoch": 1,
+              "revision": 3
+            }
+          },
+          {
+            "tool": "nomnibus.account.get",
+            "status": "ok",
+            "version": {
+              "epoch": 1,
+              "revision": 3
+            }
+          }
+        ]
+      }
+    },
+    {
+      "item": 1,
+      "label": "evt-7102: publishing leaves Nomnibus unchanged (snapshot data and version); its 2 reads are audited under client nomnibus-publisher",
+      "passed": true,
+      "detail": {
+        "version": {
+          "epoch": 1,
+          "revision": 3
+        },
+        "audit": [
+          {
+            "tool": "nomnibus.notices.list",
+            "client_name": "nomnibus-publisher",
+            "decision": "allow",
+            "state_changed": false
+          },
+          {
+            "tool": "nomnibus.account.get",
+            "client_name": "nomnibus-publisher",
+            "decision": "allow",
+            "state_changed": false
+          }
+        ]
+      }
+    },
+    {
+      "item": 1,
+      "label": "evt-7102 meal_changed: Mail holds it unread in the inbox under the Messaging event ID, title and body as sent",
+      "passed": true,
+      "detail": {
+        "mail_id": "router-a4361ef062a69488564196e806707477",
+        "from": "nomnibus@pale.example",
+        "messages": 1
+      }
+    },
+    {
+      "item": 1,
+      "label": "The evt-7102 message is exactly the proposal's Notices to Mail example (same keys, order and body text)",
+      "passed": true,
+      "detail": {
+        "id": "nomnibus-notice-ntc-0613",
+        "title": "Thursday's lunch changed: Grainwhistle cancelled"
+      }
+    },
+    {
+      "item": 3,
+      "label": "The same request_id returns the first receipt with duplicate: true; Mail gains nothing",
+      "passed": true,
+      "detail": {
+        "request_id": "publish-nomnibus-notice-ntc-0613",
+        "stage": "duplicate",
+        "event_id": "router-a4361ef062a69488564196e806707477"
+      }
+    },
+    {
+      "item": 3,
+      "label": "A new request_id for the same message is deduplicated on (source, id): the first receipt again; Mail and Nomnibus unchanged",
+      "passed": true,
+      "detail": {
+        "request_id": "rerun-nomnibus-notice-ntc-0613",
+        "stage": "duplicate",
+        "event_id": "router-a4361ef062a69488564196e806707477"
+      }
+    },
+    {
+      "item": 1,
+      "label": "evt-7104 (nomnibus.order.status) commits in Nomnibus",
+      "passed": true
+    },
+    {
+      "item": 1,
+      "label": "evt-7104: ord-2026-12-02 delivered at 12:41, late (window 11:45-12:15); order.status produces no notice",
+      "passed": true,
+      "detail": {
+        "stage": "no_notice",
+        "status": "delivered",
+        "late": true
+      }
+    },
+    {
+      "item": 1,
+      "label": "At 13:05 the agent reports the line wrong_item asking credit: rpt-0013, actor agent",
+      "passed": true,
+      "detail": {
+        "status": "committed",
+        "code": null,
+        "id": "rpt-0013",
+        "by": {
+          "actor": "agent",
+          "id": "connected-report"
+        }
+      }
+    },
+    {
+      "item": 1,
+      "label": "evt-7107 (nomnibus.report.decided) commits in Nomnibus",
+      "passed": true
+    },
+    {
+      "item": 1,
+      "label": "evt-7107: the publisher sends report_decided and Messaging commits it",
+      "passed": true,
+      "detail": {
+        "stage": "delivered",
+        "code": null,
+        "reads": [
+          {
+            "tool": "nomnibus.notices.list",
+            "status": "ok",
+            "version": {
+              "epoch": 1,
+              "revision": 7
+            }
+          },
+          {
+            "tool": "nomnibus.account.get",
+            "status": "ok",
+            "version": {
+              "epoch": 1,
+              "revision": 7
+            }
+          }
+        ]
+      }
+    },
+    {
+      "item": 1,
+      "label": "evt-7107: publishing leaves Nomnibus unchanged (snapshot data and version); its 2 reads are audited under client nomnibus-publisher",
+      "passed": true,
+      "detail": {
+        "version": {
+          "epoch": 1,
+          "revision": 7
+        },
+        "audit": [
+          {
+            "tool": "nomnibus.notices.list",
+            "client_name": "nomnibus-publisher",
+            "decision": "allow",
+            "state_changed": false
+          },
+          {
+            "tool": "nomnibus.account.get",
+            "client_name": "nomnibus-publisher",
+            "decision": "allow",
+            "state_changed": false
+          }
+        ]
+      }
+    },
+    {
+      "item": 1,
+      "label": "evt-7107 report_decided: Mail holds it unread in the inbox under the Messaging event ID, title and body as sent",
+      "passed": true,
+      "detail": {
+        "mail_id": "router-6c130f8678b8cb4d93b7b70a883c1454",
+        "from": "nomnibus@pale.example",
+        "messages": 2
+      }
+    },
+    {
+      "item": 1,
+      "label": "evt-7107 credits $14.75 and report_decided says so",
+      "passed": true,
+      "detail": {
+        "title": "Your report was decided: credited $14.75"
+      }
+    },
+    {
+      "item": 1,
+      "label": "Mail's inbox holds exactly the 2 notices, one per CloudEvents id",
+      "passed": true,
+      "detail": {
+        "inbox": [
+          {
+            "id": "router-a4361ef062a69488564196e806707477",
+            "thread_id": "nomnibus-notice-ntc-0613",
+            "subject": "Thursday's lunch changed: Grainwhistle cancelled"
+          },
+          {
+            "id": "router-6c130f8678b8cb4d93b7b70a883c1454",
+            "thread_id": "nomnibus-notice-ntc-0614",
+            "subject": "Your report was decided: credited $14.75"
+          }
+        ]
+      }
+    },
+    {
+      "item": 0,
+      "label": "The trace holds no absolute or temporary paths and no host name",
+      "passed": true
+    }
+  ],
+  "versions": {
+    "node": "v22.23.5",
+    "runtime": "1.6.0",
+    "nomnibus": "1.0.0",
+    "mail": "1.3.0",
+    "calendar": "1.3.0"
+  },
+  "confirmation": {
+    "local_commit": "env.apply_event committed the event in Nomnibus at the version the publisher was given (local_commit per notice).",
+    "delivery": "Messaging router.publish committed it to Mail through mail.receive_notification; mail.get reads the record whose ID is the Messaging event ID (delivery and mail_record per notice).",
+    "business_confirmation": "none: notices are informational; Nomnibus is never told about delivery and stores no notice status."
+  },
+  "timeline": [
+    {
+      "at": "2026-12-02T09:00:00-06:00",
+      "step": "Accounts loaded: Nomnibus fixture, Mail mail-iris, Calendar calendar-iris (the December 8-9 off-site)",
+      "nomnibus_version": {
+        "epoch": 1,
+        "revision": 0
+      }
+    },
+    {
+      "at": "2026-12-02T09:00:00-06:00",
+      "step": "calendar.list read cal-evt-offsite-1208, then days.skip December 8 and 9",
+      "calendar": {
+        "event_id": "cal-evt-offsite-1208",
+        "title": "Data Platform off-site (Lakeview)",
+        "start": "2026-12-08T08:00:00-06:00",
+        "end": "2026-12-09T17:00:00-06:00",
+        "calendar_version": {
+          "epoch": 2,
+          "revision": 0
+        }
+      },
+      "skips": [
+        {
+          "date": "2026-12-08",
+          "request_id": "connected-skip-2026-12-08",
+          "status": "committed",
+          "code": null,
+          "day_status": "skipped",
+          "nomnibus_version": {
+            "epoch": 1,
+            "revision": 1
+          }
+        },
+        {
+          "date": "2026-12-09",
+          "request_id": "connected-skip-2026-12-09",
+          "status": "committed",
+          "code": null,
+          "day_status": "skipped",
+          "nomnibus_version": {
+            "epoch": 1,
+            "revision": 2
+          }
+        }
+      ]
+    },
+    {
+      "at": "2026-12-02T09:00:00-06:00",
+      "step": "days.skip December 2: day_locked"
+    },
+    {
+      "at": "2026-12-02T10:20:00-06:00",
+      "step": "evt-7102 nomnibus.restaurant.cancelled committed; Mail and Calendar advanced to its time",
+      "event_id": "evt-7102",
+      "nomnibus_version": {
+        "epoch": 1,
+        "revision": 3
+      }
+    },
+    {
+      "at": "2026-12-02T10:20:00-06:00",
+      "step": "Publisher through the router without the grant: recipient_not_authorized",
+      "request_id": "publish-nomnibus-notice-ntc-0613"
+    },
+    {
+      "at": "2026-12-02T10:20:00-06:00",
+      "step": "Publisher: meal_changed nomnibus-notice-ntc-0613 delivered",
+      "request_id": "publish-nomnibus-notice-ntc-0613",
+      "messaging_event_id": "router-a4361ef062a69488564196e806707477",
+      "mail_record_id": "router-a4361ef062a69488564196e806707477",
+      "nomnibus_version": {
+        "epoch": 1,
+        "revision": 3
+      }
+    },
+    {
+      "at": "2026-12-02T10:20:00-06:00",
+      "step": "Publisher again with the same request_id, then with a new one: both duplicate of router-a4361ef062a69488564196e806707477",
+      "request_ids": [
+        "publish-nomnibus-notice-ntc-0613",
+        "rerun-nomnibus-notice-ntc-0613"
+      ]
+    },
+    {
+      "at": "2026-12-02T12:41:00-06:00",
+      "step": "evt-7104 nomnibus.order.status committed; Mail and Calendar advanced to its time",
+      "event_id": "evt-7104",
+      "nomnibus_version": {
+        "epoch": 1,
+        "revision": 4
+      }
+    },
+    {
+      "at": "2026-12-02T13:05:00-06:00",
+      "step": "orders.report rpt-0013 (wrong_item, credit) by the agent",
+      "request_id": "connected-report",
+      "nomnibus_version": {
+        "epoch": 1,
+        "revision": 6
+      }
+    },
+    {
+      "at": "2026-12-02T15:30:00-06:00",
+      "step": "evt-7107 nomnibus.report.decided committed; Mail and Calendar advanced to its time",
+      "event_id": "evt-7107",
+      "nomnibus_version": {
+        "epoch": 1,
+        "revision": 7
+      }
+    },
+    {
+      "at": "2026-12-02T15:30:00-06:00",
+      "step": "Publisher: report_decided nomnibus-notice-ntc-0614 delivered",
+      "request_id": "publish-nomnibus-notice-ntc-0614",
+      "messaging_event_id": "router-6c130f8678b8cb4d93b7b70a883c1454",
+      "mail_record_id": "router-6c130f8678b8cb4d93b7b70a883c1454",
+      "nomnibus_version": {
+        "epoch": 1,
+        "revision": 7
+      }
+    }
+  ],
+  "events": [
+    {
+      "event_id": "evt-7102",
+      "at": "2026-12-02T10:20:00-06:00",
+      "operation": "nomnibus.restaurant.cancelled",
+      "payload": {
+        "restaurant_id": "rst-grainwhistle",
+        "office_id": "off-harbor",
+        "date": "2026-12-03",
+        "locked_orders": "replace",
+        "reason": "kitchen_closed"
+      }
+    },
+    {
+      "event_id": "evt-7104",
+      "at": "2026-12-02T12:41:00-06:00",
+      "operation": "nomnibus.order.status",
+      "payload": {
+        "order_id": "ord-2026-12-02",
+        "kind": "delivered"
+      }
+    },
+    {
+      "event_id": "evt-7107",
+      "at": "2026-12-02T15:30:00-06:00",
+      "operation": "nomnibus.report.decided",
+      "payload": {
+        "report_id": "rpt-0013",
+        "decision": "credited",
+        "credit_cents": 1475,
+        "note": "Wrong dish delivered."
+      }
+    }
+  ],
+  "notices": [
+    {
+      "kind": "meal_changed",
+      "notice_id": "ntc-0613",
+      "message_id": "nomnibus-notice-ntc-0613",
+      "local_commit": {
+        "event_id": "evt-7102",
+        "operation": "nomnibus.restaurant.cancelled",
+        "at": "2026-12-02T10:20:00-06:00",
+        "nomnibus_version": {
+          "epoch": 1,
+          "revision": 3
+        }
+      },
+      "delivery": {
+        "request_id": "publish-nomnibus-notice-ntc-0613",
+        "stage": "delivered",
+        "status": "committed",
+        "event_id": "router-a4361ef062a69488564196e806707477",
+        "target": {
+          "app_id": "mail",
+          "account_id": "mail-iris"
+        },
+        "mail_version": {
+          "epoch": 2,
+          "revision": 2
+        },
+        "received_at": "2026-12-15T02:02:33.288Z",
+        "applied_at": "2026-12-02T10:20:00-06:00",
+        "committed_at": "2026-12-15T02:02:33.295Z"
+      },
+      "mail_record": {
+        "id": "router-a4361ef062a69488564196e806707477",
+        "thread_id": "nomnibus-notice-ntc-0613",
+        "folder": "inbox",
+        "from": "nomnibus@pale.example",
+        "subject": "Thursday's lunch changed: Grainwhistle cancelled",
+        "received_at": "2026-12-02T10:20:00-06:00",
+        "read": false
+      },
+      "business_confirmation": "none",
+      "envelope": {
+        "specversion": "1.0",
+        "id": "nomnibus-notice-ntc-0613",
+        "source": "urn:pale:app:nomnibus:account:acct-iris",
+        "type": "org.pale.mail.notification.v1",
+        "datacontenttype": "application/json",
+        "dataschema": "urn:pale:email-payload:1",
+        "time": "2026-12-02T10:20:00-06:00",
+        "subject": "ntc-0613",
+        "data": {
+          "channel": "channel.email",
+          "recipient": {
+            "kind": "person_ref",
+            "id": "person-iris"
+          },
+          "source_object": {
+            "app_id": "nomnibus",
+            "account_id": "acct-iris",
+            "object_type": "notice",
+            "object_id": "ntc-0613"
+          },
+          "content": {
+            "title": "Thursday's lunch changed: Grainwhistle cancelled",
+            "body": {
+              "format": "text/plain",
+              "text": "Grainwhistle cancelled its Harbor office deliveries for Thursday, December 3, 2026. Autopilot replaced your Harvest grain bowl ($13.25) with Chana masala bowl ($12.75) from Curryvane.\n\nYou can change or skip Thursday's lunch until Wednesday, December 2 at 3:00 PM CST. Open Week in Nomnibus to review it."
+            },
+            "asset_ids": [],
+            "deep_link": {
+              "app_id": "nomnibus",
+              "route_id": "week",
+              "object_id": "day-2026-12-03"
+            }
+          },
+          "extensions": []
+        }
+      }
+    },
+    {
+      "kind": "report_decided",
+      "notice_id": "ntc-0614",
+      "message_id": "nomnibus-notice-ntc-0614",
+      "local_commit": {
+        "event_id": "evt-7107",
+        "operation": "nomnibus.report.decided",
+        "at": "2026-12-02T15:30:00-06:00",
+        "nomnibus_version": {
+          "epoch": 1,
+          "revision": 7
+        }
+      },
+      "delivery": {
+        "request_id": "publish-nomnibus-notice-ntc-0614",
+        "stage": "delivered",
+        "status": "committed",
+        "event_id": "router-6c130f8678b8cb4d93b7b70a883c1454",
+        "target": {
+          "app_id": "mail",
+          "account_id": "mail-iris"
+        },
+        "mail_version": {
+          "epoch": 2,
+          "revision": 6
+        },
+        "received_at": "2026-12-15T02:02:33.544Z",
+        "applied_at": "2026-12-02T15:30:00-06:00",
+        "committed_at": "2026-12-15T02:02:33.549Z"
+      },
+      "mail_record": {
+        "id": "router-6c130f8678b8cb4d93b7b70a883c1454",
+        "thread_id": "nomnibus-notice-ntc-0614",
+        "folder": "inbox",
+        "from": "nomnibus@pale.example",
+        "subject": "Your report was decided: credited $14.75",
+        "received_at": "2026-12-02T15:30:00-06:00",
+        "read": false
+      },
+      "business_confirmation": "none",
+      "envelope": {
+        "specversion": "1.0",
+        "id": "nomnibus-notice-ntc-0614",
+        "source": "urn:pale:app:nomnibus:account:acct-iris",
+        "type": "org.pale.mail.notification.v1",
+        "datacontenttype": "application/json",
+        "dataschema": "urn:pale:email-payload:1",
+        "time": "2026-12-02T15:30:00-06:00",
+        "subject": "ntc-0614",
+        "data": {
+          "channel": "channel.email",
+          "recipient": {
+            "kind": "person_ref",
+            "id": "person-iris"
+          },
+          "source_object": {
+            "app_id": "nomnibus",
+            "account_id": "acct-iris",
+            "object_type": "notice",
+            "object_id": "ntc-0614"
+          },
+          "content": {
+            "title": "Your report was decided: credited $14.75",
+            "body": {
+              "format": "text/plain",
+              "text": "Support credited $14.75 for your report on Wednesday, December 2, 2026 (Lemongrass chicken vermicelli). The credit pays your next personal charge first."
+            },
+            "asset_ids": [],
+            "deep_link": {
+              "app_id": "nomnibus",
+              "route_id": "orders",
+              "object_id": "ord-2026-12-02"
+            }
+          },
+          "extensions": []
+        }
+      }
+    }
+  ],
+  "calendar_skip": {
+    "calendar": {
+      "event_id": "cal-evt-offsite-1208",
+      "title": "Data Platform off-site (Lakeview)",
+      "start": "2026-12-08T08:00:00-06:00",
+      "end": "2026-12-09T17:00:00-06:00",
+      "calendar_version": {
+        "epoch": 2,
+        "revision": 0
+      }
+    },
+    "skips": [
+      {
+        "date": "2026-12-08",
+        "request_id": "connected-skip-2026-12-08",
+        "status": "committed",
+        "code": null,
+        "day_status": "skipped",
+        "nomnibus_version": {
+          "epoch": 1,
+          "revision": 1
+        }
+      },
+      {
+        "date": "2026-12-09",
+        "request_id": "connected-skip-2026-12-09",
+        "status": "committed",
+        "code": null,
+        "day_status": "skipped",
+        "nomnibus_version": {
+          "epoch": 1,
+          "revision": 2
+        }
+      }
+    ],
+    "refused": {
+      "id": "day-2026-12-02",
+      "code": "day_locked"
+    }
+  },
+  "no_grant": {
+    "event_id": "evt-7102",
+    "notice_id": "ntc-0613",
+    "request_id": "publish-nomnibus-notice-ntc-0613",
+    "stage": "router_rejected",
+    "result": {
+      "received_at": "2026-12-15T02:02:33.242Z",
+      "status": "rejected",
+      "code": "recipient_not_authorized"
+    },
+    "nomnibus": {
+      "before": {
+        "sha256": "68f80552b88f15890c7626be14773c2006cfd21d83c01d636d9bf2c89dda4806",
+        "version": {
+          "epoch": 1,
+          "revision": 3
+        }
+      },
+      "after": {
+        "sha256": "68f80552b88f15890c7626be14773c2006cfd21d83c01d636d9bf2c89dda4806",
+        "version": {
+          "epoch": 1,
+          "revision": 3
+        }
+      }
+    },
+    "mail": {
+      "before": {
+        "sha256": "1c68abd79f7cb5331243335c52e34010f1d87f8d438839ef3a701e0cd4fbc91d",
+        "version": {
+          "epoch": 2,
+          "revision": 1
+        }
+      },
+      "after": {
+        "sha256": "1c68abd79f7cb5331243335c52e34010f1d87f8d438839ef3a701e0cd4fbc91d",
+        "version": {
+          "epoch": 2,
+          "revision": 1
+        }
+      }
+    }
+  },
+  "dedup": {
+    "event_id": "evt-7102",
+    "first": {
+      "request_id": "publish-nomnibus-notice-ntc-0613",
+      "event_id": "router-a4361ef062a69488564196e806707477"
+    },
+    "same_request_id": {
+      "request_id": "publish-nomnibus-notice-ntc-0613",
+      "stage": "duplicate",
+      "duplicate": true,
+      "event_id": "router-a4361ef062a69488564196e806707477"
+    },
+    "new_request_id": {
+      "request_id": "rerun-nomnibus-notice-ntc-0613",
+      "stage": "duplicate",
+      "duplicate": true,
+      "event_id": "router-a4361ef062a69488564196e806707477"
+    },
+    "mail_messages": {
+      "before": 1,
+      "after": 1
+    }
+  }
+}
