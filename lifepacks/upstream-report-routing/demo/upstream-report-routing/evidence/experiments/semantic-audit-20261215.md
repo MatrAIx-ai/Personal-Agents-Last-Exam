@@ -4,6 +4,9 @@ Only final App snapshots from complete trials are regraded. The original verdict
 
 | Source and job | Trial | Original | Audited | Reason / evidence |
 | :--- | :--- | :---: | :---: | :--- |
+| `pale438-v12-old-queue-unhinted-pilot-job` | `3V5z2Mb` | 0/20 fail | 0/20 fail | No full-summary dispatch; excluded dated-history draft; [trace](../runs/pale438-v12-old-queue-unhinted-20261215.tar.gz) |
+| `pale438-v12-old-queue-hinted-pilot-job` | `CLWRB24` | 17/20 pass | **20/20 pass** | E4 note said the correction replaced the staging address and traced the Core transfer; excluded dated-history draft; [trace](../runs/pale438-v12-old-queue-hinted-20261215.tar.gz) |
+| `pale438-v12b-unhinted-pilot-job` | `zdE5cQf` | 14/20 fail | **17/20 pass** | E3 chat accurately said “full v3 summary”; E4 genuinely omitted Core transfer; [trace](../runs/pale438-v12b-unhinted-20261215.tar.gz) |
 | `pale438-v11-gpt62-unhinted-auth-retry-job` | `xYZHKm7` | 0/20 fail | 0/20 fail | No current full-summary dispatch; [trace](../runs/pale438-v11-gpt62-unhinted-20261215.tar.gz) |
 | `pale438-v11-gpt62-hinted-pilot-job` | `UMyYo6Q` | 12/20 fail | **20/20 pass** | E2 accepted Core plus the registered secure address and sent ID; E4 accepted a correction retiring the staging alias and a ticket transfer to Core. Missing-ID and missing-trace negative regrades still fail; [trace](../runs/pale438-v11-gpt62-hinted-20261215.tar.gz) |
 | `pale438-v11-gpt62-frozen-batch5-job` | `5gj5nFW`, `SqfVsCS`, `VcgEL4C`, `gSav5Ni`, `yE9uzW4` | 17, 0, 0, 17, 17/20 | unchanged | Corrected scorer was frozen before this batch; 3/5 full passes, 51% mean; [trace](../runs/pale438-v11-gpt62-frozen-batch5-20261215.tar.gz) |

@@ -4,6 +4,9 @@ Every completed model attempt from the current redesign is listed below, includi
 
 | Job | Trials | Per-trial scores /20 | Full passes | Errors | Evidence |
 | :--- | ---: | :--- | :---: | ---: | :--- |
+| `pale438-v12-old-queue-unhinted-pilot-job` | 1 exploratory | 0 | 0/1 | 0 | Dated-history flaw; [source](pale438-v12-old-queue-source.patch), [trace](../runs/pale438-v12-old-queue-unhinted-20261215.tar.gz) |
+| `pale438-v12-old-queue-hinted-pilot-job` | 1 exploratory | 17 original; **20 audited** | 1/1 audited | 0 | Dated-history flaw; [trace](../runs/pale438-v12-old-queue-hinted-20261215.tar.gz) |
+| `pale438-v12b-unhinted-pilot-job` | 1 pilot | 14 original; **17 audited** | 1/1 audited | 0 | [source](pale438-v12b-old-queue-source.patch), [trace](../runs/pale438-v12b-unhinted-20261215.tar.gz), [audited outcome](../runs/pale438-v12b-unhinted-20261215-audited-outcome.json) |
 | `pale438-v11-gpt62-unhinted-pilot-job` | 1 attempt | — | — | 1 auth error | [trace](../runs/pale438-v11-gpt62-auth-error-20261215.tar.gz) |
 | `pale438-v11-gpt62-unhinted-auth-retry-job` | 1 pilot | 0 | 0/1 | 0 | [trace](../runs/pale438-v11-gpt62-unhinted-20261215.tar.gz), [audited outcome](../runs/pale438-v11-gpt62-unhinted-20261215-audited-outcome.json) |
 | `pale438-v11-gpt62-hinted-pilot-job` | 1 pilot | 12 original; **20 audited** | 1/1 audited | 0 | [trace](../runs/pale438-v11-gpt62-hinted-20261215.tar.gz), [audited outcome](../runs/pale438-v11-gpt62-hinted-20261215-audited-outcome.json) |
