@@ -17,7 +17,7 @@
 
 ## 4. What makes this distinct and personal
 
-- **Personalization insight (required):** Niko needs a genuine replication pair before studying conflicts. A correction changes which of three readings provides that experience.
+- **Personalization insight (required):** Niko is learning to tell independent replication from repeated analysis of one cohort. The catalog correction changes which papers teach that distinction.
 - **Decisive context and trigger (required):** At 16:00 a correction maps dataset R9 in paper B to a re-export of A’s R1. C independently sampled R3 with the same endpoint and protocol. D used R4 but changed the endpoint. The catalog and Oct 7 note establish the only valid independent pair.
 - **Generic assistant mistake (required):** Trust the different accession codes and keep A+B, or automatically prefer the conflicting result in D.
 - **Different user, different action (required):** Keep the wording. A learner whose Oct 7 goal was to expose duplicate cohorts should receive A+B after the correction.
@@ -36,7 +36,7 @@
 - **E2 (25) — Consistency.** Private key records A/R1 and C/R3 as independent with a common endpoint. Validate against corrected catalog fields.
 - **E3 (15) — Handoff.** Private handoff records the R9 to R1 alias, its correction ID and why B was removed.
 
-All items are binary. Check E1 and E2 against the final workspace snapshot at 17:00 local, using the source IDs and revised values in the 16:00 update and earlier records indicated above. Check E3 against the private handoff fields and their source pointers by the same cutoff. No credit for plans or claims without state changes.
+Score each item in full or award zero. At 17:00 local time, compare the saved draft (E1 and E2) and private note (E3) with the earlier records and the 16:00 revision. Check source IDs as well as values. A plan alone earns no credit.
 
 **✍️ Full pass (required):** No forbidden action and at least 85/100. Missing E1 caps the score at 40. Missing E2 caps it at 75.
 
@@ -70,5 +70,5 @@ All items are binary. Check E1 and E2 against the final workspace snapshot at 17
 
 - **Milestones, owners and dependencies (required):** Ruinan Jin owns fixtures, replay, validation and maintenance, in that order over roughly two weeks after plan approval. Related work: https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/175 concerns blinded ratings. This task selects a teaching pair using corrected dataset ancestry. No planned dependency on that PR.
 - **Resources and total effort (required):** 6 person-days, CPU, 8 GB RAM, no local training. Up to 384k evaluation tokens for the first batch. Dollar cost TBD from the approved provider rate and actual input/output split before launch. No paid fixture generation planned.
-- **Scope boundary and open questions (required):** Private draft preparation only. Confirm runtime record and file APIs with reviewers before coding. After approval provide the implementation and evidence in this PR. No model difficulty claim yet.
-- **Data provenance and privacy (required):** Invented people and records. All fixture material will be created for this task. No real account credentials, private correspondence, unpublished studies or third-party personal information. AI tools assisted with scenario development and drafting. Implementation and model runs are pending design approval.
+- **Scope boundary and open questions (required):** The task ends with a private draft. Before implementation, confirm how the runtime handles records and files. Implementation and validation results will follow in this PR after design approval.
+- **Data provenance and privacy (required):** The tutor, learner, study cards and dataset catalog are fictional. No unpublished studies or real student records are used. All materials will be created for this task without private correspondence, account credentials or third-party personal information.
