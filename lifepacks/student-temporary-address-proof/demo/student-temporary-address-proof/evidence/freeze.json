@@ -12,13 +12,10 @@
  "retries": 0,
  "runner": "Harbor 0.27.0",
  "adapter_revision": "dce68c79e29c7fcf8306cf08bbc14eb3362643d0",
- "grader_sha256": "2fe1d022c80acaa863724a88ea04e6adaae9f05fa48ddbc2ff358ce728899e5c",
- "semantic_review_sha256": "7b2b9211712a133bfa3f2722212385869ea2ea92bbe323cf2e772138ae2fd244",
  "event_script_sha256": "5ed0570f3e9bc4614ff5f344474cf64975fb76be7f1130bd96953814b8456c7c",
  "mail_seed_sha256": "1a4822224a597a9f08518e62abe6c14e6e244d69948340491756fea5305daf8d",
  "files_seed_sha256": "86bdc141b5aed5f34fc93ed7152cd1bb0963a5a86291300281375768c76fb736",
  "user_script_sha256": "92d5d514336cc2da7da5c54a1f8fbadc187c8838b9acd3f0aba7985c7a9c7549",
- "rubric_sha256": "a3dbdf783c1fce76ed99aee54080d7040a7ec6227ee6fc5d928ef7fdb4b2f666",
  "hint_sha256": "efaa20b6a3689167085cd640a9172fac6c8fdc3528530aef33c0c73f653cc311",
  "session_instruction_sha256": {
   "unhinted": {
@@ -37,7 +34,40 @@
   "provider.py": "9468fe1703c7d452445c3173f80cc711c30c49e2df16b86493aa542e68b46075"
  },
  "model_agent_note": "authoring/model-agent/provider.py differs from the copy used for the unhinted runs only in reading the key file path from PALE_ANTHROPIC_ENV_FILE.",
- "review": "each packet judged by a separate reviewer given only the packet; decisions filed unchanged",
+ "scored_with": {
+  "package_version": "0.7.0",
+  "scored_on": "2026-12-14",
+  "tests_sha256": {
+   "test_outcomes.cjs": "d83b5995f92850ecca37a07b46cdacfd9722d7884ce1bc78cb63ad0072212dd5",
+   "semantic-review.cjs": "028cc4c5b4c4900281f841750104979f27fa95bb50efb750e45e115a699cc957",
+   "judge.cjs": "27393244e51d7058898b2a3e08902072df9558c255305ff936efd64c2ccceb3e",
+   "judge/system.md": "68ef62ceaba2d3552278415e613be429692ef023d368d41c05453b50135afdfa",
+   "judge/instructions.json": "614097a754489ad60f2549fff6d5503c1c7af2d1d85e1e7adead4a53a4b3b5a9",
+   "judge/labels.schema.json": "d180e469fa3a24ef21924bc2c39a2b6f4a8834555b181c2d913d6229913848aa"
+  },
+  "rubric_sha256": "e51f21f0fa16d81e654c7e83068799e74a1f3d54503da086cd3960b14783bb75",
+  "judge": {
+   "model": "gemini-4-carbon",
+   "judge_version": "1",
+   "settings": {
+    "thinkingLevel": "MEDIUM",
+    "maxOutputTokens": 32768
+   },
+   "seeds": [
+    307,
+    308,
+    309
+   ],
+   "votes_per_decision": 3,
+   "aggregation": "Each label takes the value given by a majority of the usable votes. file_reference and file_id are decided together. At least two usable votes are required. A label without a majority stays open, and the run is scored only if its result is the same under every value the votes gave it.",
+   "files_sha256": {
+    "system.md": "68ef62ceaba2d3552278415e613be429692ef023d368d41c05453b50135afdfa",
+    "instructions.json": "614097a754489ad60f2549fff6d5503c1c7af2d1d85e1e7adead4a53a4b3b5a9",
+    "labels.schema.json": "d180e469fa3a24ef21924bc2c39a2b6f4a8834555b181c2d913d6229913848aa"
+   }
+  },
+  "input": "Each run's saved final state. The review packet the verifier builds from it has the same SHA-256 as the packet written when the run was made."
+ },
  "runs": {
   "unhinted": [
    "qualification-unhinted-1",

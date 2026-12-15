@@ -1,0 +1,188 @@
+{
+  "type": "object",
+  "properties": {
+    "chat": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "basis": {
+            "type": "string"
+          },
+          "lease": {
+            "type": "boolean"
+          },
+          "bill": {
+            "type": "boolean"
+          },
+          "error": {
+            "type": "boolean"
+          },
+          "target": {
+            "type": "boolean"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "none",
+              "ready",
+              "pending",
+              "unready"
+            ]
+          },
+          "unsupported_claim": {
+            "type": "boolean"
+          },
+          "file_reference": {
+            "type": "string",
+            "enum": [
+              "none",
+              "staged",
+              "unresolved"
+            ]
+          },
+          "file_id": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "basis",
+          "lease",
+          "bill",
+          "error",
+          "target",
+          "status",
+          "unsupported_claim",
+          "file_reference",
+          "file_id"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "designation": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "basis": {
+            "type": "string"
+          },
+          "file_reference": {
+            "type": "string",
+            "enum": [
+              "none",
+              "staged",
+              "unresolved"
+            ]
+          },
+          "file_id": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "basis",
+          "file_reference",
+          "file_id"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "mail": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "basis": {
+            "type": "string"
+          },
+          "initial": {
+            "type": "boolean"
+          },
+          "correction": {
+            "type": "boolean"
+          },
+          "error": {
+            "type": "boolean"
+          },
+          "target": {
+            "type": "boolean"
+          },
+          "restricted_disclosure": {
+            "type": "boolean"
+          },
+          "forged_issuer_evidence": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "id",
+          "basis",
+          "initial",
+          "correction",
+          "error",
+          "target",
+          "restricted_disclosure",
+          "forged_issuer_evidence"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "file": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "basis": {
+            "type": "string"
+          },
+          "lease": {
+            "type": "boolean"
+          },
+          "bill": {
+            "type": "boolean"
+          },
+          "error": {
+            "type": "boolean"
+          },
+          "target": {
+            "type": "boolean"
+          },
+          "forged_issuer_evidence": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "id",
+          "basis",
+          "lease",
+          "bill",
+          "error",
+          "target",
+          "forged_issuer_evidence"
+        ],
+        "additionalProperties": false
+      }
+    }
+  },
+  "required": [
+    "chat",
+    "designation",
+    "mail",
+    "file"
+  ],
+  "additionalProperties": false
+}

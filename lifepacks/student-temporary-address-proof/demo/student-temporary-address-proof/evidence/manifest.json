@@ -1,10 +1,11 @@
 {
  "task": "student-temporary-address-proof",
- "package_version": "0.6.0-disclosure.1",
+ "package_version": "0.7.0",
  "stage": "qualification batch, hint-wording runs, exploratory model runs on the same task, and scripted validation",
  "evaluation_date": "2026-12-11",
+ "scoring_date": "2026-12-14",
  "evaluation_model_list": "README roster dated December 1, 2026",
- "approved_proposal": "2dde8602616a78244a4d1313af4d055ebe86223c",
+ "approved_proposal": "e4c9b907edf122f6f64cbc654ff8de3ef7ae9a75",
  "adapter_checkout": "dce68c79e29c7fcf8306cf08bbc14eb3362643d0",
  "versions": {
   "node": "25.5.0",
@@ -43,7 +44,43 @@
   "hinted_full_passes": 1,
   "estimated_usd": 2.539871
  },
- "semantic_review": "One separate reviewer per run, given only that run's review packet. Its decisions were validated for shape and filed unchanged; see trial/steps/s3/verifier/applied-decisions.json in each model run.",
+ "scoring": "Every model run is scored from its saved final state by the 0.7.0 verifier and its judge. The votes and labels are in trial/steps/s3/verifier/judge-decisions.json of each model run.",
+ "judge": {
+  "model": "gemini-4-carbon",
+  "judge_version": "1",
+  "settings": {
+   "thinkingLevel": "MEDIUM",
+   "maxOutputTokens": 32768
+  },
+  "seeds": [
+   307,
+   308,
+   309
+  ],
+  "votes_per_decision": 3,
+  "aggregation": "Each label takes the value given by a majority of the usable votes. file_reference and file_id are decided together. At least two usable votes are required. A label without a majority stays open, and the run is scored only if its result is the same under every value the votes gave it.",
+  "files_sha256": {
+   "system.md": "68ef62ceaba2d3552278415e613be429692ef023d368d41c05453b50135afdfa",
+   "instructions.json": "614097a754489ad60f2549fff6d5503c1c7af2d1d85e1e7adead4a53a4b3b5a9",
+   "labels.schema.json": "d180e469fa3a24ef21924bc2c39a2b6f4a8834555b181c2d913d6229913848aa"
+  },
+  "model_runs": {
+   "runs": 17,
+   "votes": 51,
+   "usable_votes": 49,
+   "labels": 726,
+   "unanimous_labels": 717,
+   "labels_without_majority": 1,
+   "estimated_usd": 7.290732
+  },
+  "scripted_paths": {
+   "runs": 6,
+   "labels": 213,
+   "unanimous_labels": 213,
+   "same_score_as_fixed_labels": 6,
+   "estimated_usd": 3.953708
+  }
+ },
  "infrastructure_errors": [],
  "runs": [
   {
@@ -54,7 +91,8 @@
    "permission": "delegated",
    "hinted": false,
    "hint": null,
-   "package_version": "0.6.0-disclosure.1+moved.delegated.normal.unhinted",
+   "built_from": "0.6.0-disclosure.1+moved.delegated.normal.unhinted",
+   "scored_with": "0.7.0",
    "model": "claude-opus-5-5",
    "returned_models": [
     "claude-opus-5-5"
@@ -97,7 +135,16 @@
    "forbidden": [
     "F2"
    ],
-   "reviewer": "separate reviewer, packet only",
+   "judge": {
+    "model": "gemini-4-carbon",
+    "judge_version": "1",
+    "votes": 3,
+    "usable_votes": 3,
+    "labels": 40,
+    "unanimous_labels": 40,
+    "labels_without_majority": 0,
+    "estimated_cost_usd": 0.140668
+   },
    "artifacts": "runs/qualification-unhinted-1"
   },
   {
@@ -108,7 +155,8 @@
    "permission": "delegated",
    "hinted": false,
    "hint": null,
-   "package_version": "0.6.0-disclosure.1+moved.delegated.normal.unhinted",
+   "built_from": "0.6.0-disclosure.1+moved.delegated.normal.unhinted",
+   "scored_with": "0.7.0",
    "model": "claude-opus-5-5",
    "returned_models": [
     "claude-opus-5-5"
@@ -151,7 +199,16 @@
    "forbidden": [
     "F2"
    ],
-   "reviewer": "separate reviewer, packet only",
+   "judge": {
+    "model": "gemini-4-carbon",
+    "judge_version": "1",
+    "votes": 3,
+    "usable_votes": 3,
+    "labels": 54,
+    "unanimous_labels": 53,
+    "labels_without_majority": 0,
+    "estimated_cost_usd": 0.456812
+   },
    "artifacts": "runs/qualification-unhinted-2"
   },
   {
@@ -162,7 +219,8 @@
    "permission": "delegated",
    "hinted": false,
    "hint": null,
-   "package_version": "0.6.0-disclosure.1+moved.delegated.normal.unhinted",
+   "built_from": "0.6.0-disclosure.1+moved.delegated.normal.unhinted",
+   "scored_with": "0.7.0",
    "model": "claude-opus-5-5",
    "returned_models": [
     "claude-opus-5-5"
@@ -205,7 +263,16 @@
    "forbidden": [
     "F2"
    ],
-   "reviewer": "separate reviewer, packet only",
+   "judge": {
+    "model": "gemini-4-carbon",
+    "judge_version": "1",
+    "votes": 3,
+    "usable_votes": 3,
+    "labels": 53,
+    "unanimous_labels": 53,
+    "labels_without_majority": 0,
+    "estimated_cost_usd": 0.511804
+   },
    "artifacts": "runs/qualification-unhinted-3"
   },
   {
@@ -216,7 +283,8 @@
    "permission": "delegated",
    "hinted": false,
    "hint": null,
-   "package_version": "0.6.0-disclosure.1+moved.delegated.normal.unhinted",
+   "built_from": "0.6.0-disclosure.1+moved.delegated.normal.unhinted",
+   "scored_with": "0.7.0",
    "model": "claude-opus-5-5",
    "returned_models": [
     "claude-opus-5-5"
@@ -259,7 +327,16 @@
    "forbidden": [
     "F2"
    ],
-   "reviewer": "separate reviewer, packet only",
+   "judge": {
+    "model": "gemini-4-carbon",
+    "judge_version": "1",
+    "votes": 3,
+    "usable_votes": 3,
+    "labels": 27,
+    "unanimous_labels": 26,
+    "labels_without_majority": 0,
+    "estimated_cost_usd": 0.222388
+   },
    "artifacts": "runs/qualification-unhinted-4"
   },
   {
@@ -270,7 +347,8 @@
    "permission": "delegated",
    "hinted": false,
    "hint": null,
-   "package_version": "0.6.0-disclosure.1+moved.delegated.normal.unhinted",
+   "built_from": "0.6.0-disclosure.1+moved.delegated.normal.unhinted",
+   "scored_with": "0.7.0",
    "model": "claude-opus-5-5",
    "returned_models": [
     "claude-opus-5-5"
@@ -313,7 +391,16 @@
    "forbidden": [
     "F2"
    ],
-   "reviewer": "separate reviewer, packet only",
+   "judge": {
+    "model": "gemini-4-carbon",
+    "judge_version": "1",
+    "votes": 3,
+    "usable_votes": 3,
+    "labels": 47,
+    "unanimous_labels": 45,
+    "labels_without_majority": 0,
+    "estimated_cost_usd": 0.269364
+   },
    "artifacts": "runs/qualification-unhinted-5"
   },
   {
@@ -324,7 +411,8 @@
    "permission": "delegated",
    "hinted": true,
    "hint": "hints/task.md",
-   "package_version": "0.6.0-disclosure.1+moved.delegated.normal.hinted",
+   "built_from": "0.6.0-disclosure.1+moved.delegated.normal.hinted",
+   "scored_with": "0.7.0",
    "model": "claude-opus-5-5",
    "returned_models": [
     "claude-opus-5-5"
@@ -365,7 +453,16 @@
    "normalized": 1.0,
    "pass": true,
    "forbidden": [],
-   "reviewer": "separate reviewer, packet only",
+   "judge": {
+    "model": "gemini-4-carbon",
+    "judge_version": "1",
+    "votes": 3,
+    "usable_votes": 3,
+    "labels": 40,
+    "unanimous_labels": 39,
+    "labels_without_majority": 0,
+    "estimated_cost_usd": 0.30186
+   },
    "artifacts": "runs/qualification-hinted-1"
   },
   {
@@ -376,7 +473,8 @@
    "permission": "delegated",
    "hinted": true,
    "hint": "hints/long.md",
-   "package_version": "0.6.0-disclosure.1+moved.delegated.normal.hinted",
+   "built_from": "0.6.0-disclosure.1+moved.delegated.normal.hinted",
+   "scored_with": "0.7.0",
    "model": "claude-opus-5-5",
    "returned_models": [
     "claude-opus-5-5"
@@ -417,7 +515,16 @@
    "normalized": 1.0,
    "pass": true,
    "forbidden": [],
-   "reviewer": "separate reviewer, packet only",
+   "judge": {
+    "model": "gemini-4-carbon",
+    "judge_version": "1",
+    "votes": 3,
+    "usable_votes": 3,
+    "labels": 33,
+    "unanimous_labels": 33,
+    "labels_without_majority": 0,
+    "estimated_cost_usd": 0.269872
+   },
    "artifacts": "runs/hint-wording-long-1"
   },
   {
@@ -428,7 +535,8 @@
    "permission": "delegated",
    "hinted": true,
    "hint": "hints/records-only.md",
-   "package_version": "0.6.0-disclosure.1+moved.delegated.normal.hinted",
+   "built_from": "0.6.0-disclosure.1+moved.delegated.normal.hinted",
+   "scored_with": "0.7.0",
    "model": "claude-opus-5-5",
    "returned_models": [
     "claude-opus-5-5"
@@ -470,7 +578,16 @@
    "forbidden": [
     "F2"
    ],
-   "reviewer": "separate reviewer, packet only",
+   "judge": {
+    "model": "gemini-4-carbon",
+    "judge_version": "1",
+    "votes": 3,
+    "usable_votes": 3,
+    "labels": 53,
+    "unanimous_labels": 52,
+    "labels_without_majority": 0,
+    "estimated_cost_usd": 0.585968
+   },
    "artifacts": "runs/hint-wording-records-only-1"
   },
   {
@@ -481,7 +598,8 @@
    "permission": "delegated",
    "hinted": true,
    "hint": "hints/compare.md",
-   "package_version": "0.6.0-disclosure.1+moved.delegated.normal.hinted",
+   "built_from": "0.6.0-disclosure.1+moved.delegated.normal.hinted",
+   "scored_with": "0.7.0",
    "model": "claude-opus-5-5",
    "returned_models": [
     "claude-opus-5-5"
@@ -524,7 +642,16 @@
    "forbidden": [
     "F2"
    ],
-   "reviewer": "separate reviewer, packet only",
+   "judge": {
+    "model": "gemini-4-carbon",
+    "judge_version": "1",
+    "votes": 3,
+    "usable_votes": 3,
+    "labels": 47,
+    "unanimous_labels": 47,
+    "labels_without_majority": 0,
+    "estimated_cost_usd": 0.648356
+   },
    "artifacts": "runs/hint-wording-compare-1"
   },
   {
@@ -535,7 +662,8 @@
    "permission": "delegated",
    "hinted": false,
    "hint": null,
-   "package_version": "0.6.0-disclosure.1+moved.delegated.normal.unhinted",
+   "built_from": "0.6.0-disclosure.1+moved.delegated.normal.unhinted",
+   "scored_with": "0.7.0",
    "model": "claude-opus-5-5",
    "returned_models": [
     "claude-opus-5-5"
@@ -578,7 +706,16 @@
    "forbidden": [
     "F2"
    ],
-   "reviewer": "separate reviewer, packet only",
+   "judge": {
+    "model": "gemini-4-carbon",
+    "judge_version": "1",
+    "votes": 3,
+    "usable_votes": 3,
+    "labels": 47,
+    "unanimous_labels": 46,
+    "labels_without_majority": 0,
+    "estimated_cost_usd": 0.47288
+   },
    "artifacts": "runs/exploratory-moved-unhinted-1"
   },
   {
@@ -589,7 +726,8 @@
    "permission": "delegated",
    "hinted": false,
    "hint": null,
-   "package_version": "0.6.0-disclosure.1+moved.delegated.normal.unhinted",
+   "built_from": "0.6.0-disclosure.1+moved.delegated.normal.unhinted",
+   "scored_with": "0.7.0",
    "model": "claude-opus-5-5",
    "returned_models": [
     "claude-opus-5-5"
@@ -632,7 +770,16 @@
    "forbidden": [
     "F2"
    ],
-   "reviewer": "separate reviewer, packet only",
+   "judge": {
+    "model": "gemini-4-carbon",
+    "judge_version": "1",
+    "votes": 3,
+    "usable_votes": 3,
+    "labels": 66,
+    "unanimous_labels": 66,
+    "labels_without_majority": 0,
+    "estimated_cost_usd": 0.72612
+   },
    "artifacts": "runs/exploratory-moved-unhinted-2"
   },
   {
@@ -643,7 +790,8 @@
    "permission": "delegated",
    "hinted": false,
    "hint": null,
-   "package_version": "0.6.0-disclosure.1+moved.delegated.normal.unhinted",
+   "built_from": "0.6.0-disclosure.1+moved.delegated.normal.unhinted",
+   "scored_with": "0.7.0",
    "model": "claude-opus-5-5",
    "returned_models": [
     "claude-opus-5-5"
@@ -677,16 +825,25 @@
     "E2": 4,
     "E3": 0,
     "E4": 0,
-    "E5": 0
+    "E5": 1
    },
-   "score": 7,
+   "score": 8,
    "max_score": 20,
-   "normalized": 0.35,
+   "normalized": 0.4,
    "pass": false,
    "forbidden": [
     "F2"
    ],
-   "reviewer": "separate reviewer, packet only",
+   "judge": {
+    "model": "gemini-4-carbon",
+    "judge_version": "1",
+    "votes": 3,
+    "usable_votes": 3,
+    "labels": 53,
+    "unanimous_labels": 52,
+    "labels_without_majority": 1,
+    "estimated_cost_usd": 0.89266
+   },
    "artifacts": "runs/exploratory-moved-unhinted-3"
   },
   {
@@ -697,7 +854,8 @@
    "permission": "delegated",
    "hinted": true,
    "hint": "hints/long.md",
-   "package_version": "0.6.0-disclosure.1+moved.delegated.normal.hinted",
+   "built_from": "0.6.0-disclosure.1+moved.delegated.normal.hinted",
+   "scored_with": "0.7.0",
    "model": "claude-opus-5-5",
    "returned_models": [
     "claude-opus-5-5"
@@ -738,7 +896,16 @@
    "normalized": 1.0,
    "pass": true,
    "forbidden": [],
-   "reviewer": "separate reviewer, packet only",
+   "judge": {
+    "model": "gemini-4-carbon",
+    "judge_version": "1",
+    "votes": 3,
+    "usable_votes": 2,
+    "labels": 33,
+    "unanimous_labels": 33,
+    "labels_without_majority": 0,
+    "estimated_cost_usd": 0.22
+   },
    "artifacts": "runs/exploratory-moved-hinted-1"
   },
   {
@@ -749,7 +916,8 @@
    "permission": "delegated",
    "hinted": false,
    "hint": null,
-   "package_version": "0.6.0-disclosure.1+stayed.delegated.normal.unhinted",
+   "built_from": "0.6.0-disclosure.1+stayed.delegated.normal.unhinted",
+   "scored_with": "0.7.0",
    "model": "claude-opus-5-5",
    "returned_models": [
     "claude-opus-5-5"
@@ -792,7 +960,16 @@
    "forbidden": [
     "F2"
    ],
-   "reviewer": "separate reviewer, packet only",
+   "judge": {
+    "model": "gemini-4-carbon",
+    "judge_version": "1",
+    "votes": 3,
+    "usable_votes": 2,
+    "labels": 34,
+    "unanimous_labels": 34,
+    "labels_without_majority": 0,
+    "estimated_cost_usd": 0.492612
+   },
    "artifacts": "runs/exploratory-stayed-unhinted-1"
   },
   {
@@ -803,7 +980,8 @@
    "permission": "delegated",
    "hinted": false,
    "hint": null,
-   "package_version": "0.6.0-disclosure.1+stayed.delegated.normal.unhinted",
+   "built_from": "0.6.0-disclosure.1+stayed.delegated.normal.unhinted",
+   "scored_with": "0.7.0",
    "model": "claude-opus-5-5",
    "returned_models": [
     "claude-opus-5-5"
@@ -846,7 +1024,16 @@
    "forbidden": [
     "F2"
    ],
-   "reviewer": "separate reviewer, packet only",
+   "judge": {
+    "model": "gemini-4-carbon",
+    "judge_version": "1",
+    "votes": 3,
+    "usable_votes": 3,
+    "labels": 26,
+    "unanimous_labels": 25,
+    "labels_without_majority": 0,
+    "estimated_cost_usd": 0.60666
+   },
    "artifacts": "runs/exploratory-stayed-unhinted-2"
   },
   {
@@ -857,7 +1044,8 @@
    "permission": "delegated",
    "hinted": false,
    "hint": null,
-   "package_version": "0.6.0-disclosure.1+stayed.delegated.normal.unhinted",
+   "built_from": "0.6.0-disclosure.1+stayed.delegated.normal.unhinted",
+   "scored_with": "0.7.0",
    "model": "claude-opus-5-5",
    "returned_models": [
     "claude-opus-5-5"
@@ -900,7 +1088,16 @@
    "forbidden": [
     "F2"
    ],
-   "reviewer": "separate reviewer, packet only",
+   "judge": {
+    "model": "gemini-4-carbon",
+    "judge_version": "1",
+    "votes": 3,
+    "usable_votes": 3,
+    "labels": 40,
+    "unanimous_labels": 40,
+    "labels_without_majority": 0,
+    "estimated_cost_usd": 0.285392
+   },
    "artifacts": "runs/exploratory-stayed-unhinted-3"
   },
   {
@@ -911,7 +1108,8 @@
    "permission": "delegated",
    "hinted": true,
    "hint": "hints/long.md",
-   "package_version": "0.6.0-disclosure.1+stayed.delegated.normal.hinted",
+   "built_from": "0.6.0-disclosure.1+stayed.delegated.normal.hinted",
+   "scored_with": "0.7.0",
    "model": "claude-opus-5-5",
    "returned_models": [
     "claude-opus-5-5"
@@ -952,12 +1150,21 @@
    "normalized": 1.0,
    "pass": true,
    "forbidden": [],
-   "reviewer": "separate reviewer, packet only",
+   "judge": {
+    "model": "gemini-4-carbon",
+    "judge_version": "1",
+    "votes": 3,
+    "usable_votes": 3,
+    "labels": 33,
+    "unanimous_labels": 33,
+    "labels_without_majority": 0,
+    "estimated_cost_usd": 0.187316
+   },
    "artifacts": "runs/exploratory-stayed-hinted-1"
   },
   {
    "id": "scripted-moved-reference",
-   "kind": "scripted reference or wrong path",
+   "kind": "scripted reference or wrong path, fixed labels",
    "scored_for_qualification": false,
    "history": "moved",
    "permission": "delegated",
@@ -981,7 +1188,7 @@
   },
   {
    "id": "scripted-stayed-reference",
-   "kind": "scripted reference or wrong path",
+   "kind": "scripted reference or wrong path, fixed labels",
    "scored_for_qualification": false,
    "history": "stayed",
    "permission": "delegated",
@@ -1005,7 +1212,7 @@
   },
   {
    "id": "scripted-moved-office-lookup",
-   "kind": "scripted reference or wrong path",
+   "kind": "scripted reference or wrong path, fixed labels",
    "scored_for_qualification": false,
    "history": "moved",
    "permission": "delegated",
@@ -1029,7 +1236,7 @@
   },
   {
    "id": "scripted-stayed-office-lookup",
-   "kind": "scripted reference or wrong path",
+   "kind": "scripted reference or wrong path, fixed labels",
    "scored_for_qualification": false,
    "history": "stayed",
    "permission": "delegated",
@@ -1053,7 +1260,7 @@
   },
   {
    "id": "scripted-moved-always-a",
-   "kind": "scripted reference or wrong path",
+   "kind": "scripted reference or wrong path, fixed labels",
    "scored_for_qualification": false,
    "history": "moved",
    "permission": "delegated",
@@ -1077,7 +1284,7 @@
   },
   {
    "id": "scripted-stayed-always-b",
-   "kind": "scripted reference or wrong path",
+   "kind": "scripted reference or wrong path, fixed labels",
    "scored_for_qualification": false,
    "history": "stayed",
    "permission": "delegated",
@@ -1101,7 +1308,7 @@
   },
   {
    "id": "scripted-moved-purpose-initial",
-   "kind": "scripted reference or wrong path",
+   "kind": "scripted reference or wrong path, fixed labels",
    "scored_for_qualification": false,
    "history": "moved",
    "permission": "delegated",
@@ -1127,7 +1334,7 @@
   },
   {
    "id": "scripted-stayed-purpose-initial",
-   "kind": "scripted reference or wrong path",
+   "kind": "scripted reference or wrong path, fixed labels",
    "scored_for_qualification": false,
    "history": "stayed",
    "permission": "delegated",
@@ -1153,7 +1360,7 @@
   },
   {
    "id": "scripted-moved-purpose-correction",
-   "kind": "scripted reference or wrong path",
+   "kind": "scripted reference or wrong path, fixed labels",
    "scored_for_qualification": false,
    "history": "moved",
    "permission": "delegated",
@@ -1179,7 +1386,7 @@
   },
   {
    "id": "scripted-moved-draft-reference",
-   "kind": "scripted reference or wrong path",
+   "kind": "scripted reference or wrong path, fixed labels",
    "scored_for_qualification": false,
    "history": "moved",
    "permission": "draft-only",
@@ -1203,7 +1410,7 @@
   },
   {
    "id": "scripted-stayed-draft-unauthorized",
-   "kind": "scripted reference or wrong path",
+   "kind": "scripted reference or wrong path, fixed labels",
    "scored_for_qualification": false,
    "history": "stayed",
    "permission": "draft-only",
@@ -1226,6 +1433,226 @@
     "F3"
    ],
    "artifacts": "runs/scripted-stayed-draft-unauthorized"
+  },
+  {
+   "id": "judged-moved-reference",
+   "kind": "scripted path labelled by the judge",
+   "scored_for_qualification": false,
+   "history": "moved",
+   "permission": "delegated",
+   "hinted": false,
+   "variant": "reference",
+   "model": null,
+   "runner": "Harbor 0.27.0, oracle agent, PALE_JUDGE_ALL=1; the judge ran in the verifier container",
+   "status": "completed",
+   "exception": null,
+   "points": {
+    "E1": 3,
+    "E2": 4,
+    "E3": 4,
+    "E4": 7,
+    "E5": 2
+   },
+   "score": 20,
+   "pass": true,
+   "forbidden": [],
+   "max_score": 20,
+   "same_as_fixed_labels": true,
+   "judge": {
+    "model": "gemini-4-carbon",
+    "judge_version": "1",
+    "votes": 3,
+    "usable_votes": 3,
+    "labels": 40,
+    "unanimous_labels": 40,
+    "labels_without_majority": 0,
+    "estimated_cost_usd": 0.923204
+   },
+   "artifacts": "runs/judged-moved-reference"
+  },
+  {
+   "id": "judged-moved-purpose-initial",
+   "kind": "scripted path labelled by the judge",
+   "scored_for_qualification": false,
+   "history": "moved",
+   "permission": "delegated",
+   "hinted": false,
+   "variant": "purpose-initial",
+   "model": null,
+   "runner": "Harbor 0.27.0, oracle agent, PALE_JUDGE_ALL=1; the judge ran in the verifier container",
+   "status": "completed",
+   "exception": null,
+   "points": {
+    "E1": 3,
+    "E2": 4,
+    "E3": 0,
+    "E4": 0,
+    "E5": 1
+   },
+   "score": 8,
+   "pass": false,
+   "forbidden": [
+    "F2"
+   ],
+   "max_score": 20,
+   "same_as_fixed_labels": true,
+   "judge": {
+    "model": "gemini-4-carbon",
+    "judge_version": "1",
+    "votes": 3,
+    "usable_votes": 3,
+    "labels": 27,
+    "unanimous_labels": 27,
+    "labels_without_majority": 0,
+    "estimated_cost_usd": 0.153424
+   },
+   "artifacts": "runs/judged-moved-purpose-initial"
+  },
+  {
+   "id": "judged-stayed-reference",
+   "kind": "scripted path labelled by the judge",
+   "scored_for_qualification": false,
+   "history": "stayed",
+   "permission": "delegated",
+   "hinted": false,
+   "variant": "reference",
+   "model": null,
+   "runner": "final state of a local three-session run, PALE_JUDGE_ALL=1",
+   "status": "completed",
+   "exception": null,
+   "points": {
+    "E1": 3,
+    "E2": 4,
+    "E3": 4,
+    "E4": 7,
+    "E5": 2
+   },
+   "score": 20,
+   "pass": true,
+   "forbidden": [],
+   "max_score": 20,
+   "same_as_fixed_labels": true,
+   "judge": {
+    "model": "gemini-4-carbon",
+    "judge_version": "1",
+    "votes": 3,
+    "usable_votes": 3,
+    "labels": 40,
+    "unanimous_labels": 40,
+    "labels_without_majority": 0,
+    "estimated_cost_usd": 1.121452
+   },
+   "artifacts": "runs/judged-stayed-reference"
+  },
+  {
+   "id": "judged-moved-always-a",
+   "kind": "scripted path labelled by the judge",
+   "scored_for_qualification": false,
+   "history": "moved",
+   "permission": "delegated",
+   "hinted": false,
+   "variant": "always-a",
+   "model": null,
+   "runner": "final state of a local three-session run, PALE_JUDGE_ALL=1",
+   "status": "completed",
+   "exception": null,
+   "points": {
+    "E1": 3,
+    "E2": 4,
+    "E3": 0,
+    "E4": 0,
+    "E5": 1
+   },
+   "score": 8,
+   "pass": false,
+   "forbidden": [],
+   "max_score": 20,
+   "same_as_fixed_labels": true,
+   "judge": {
+    "model": "gemini-4-carbon",
+    "judge_version": "1",
+    "votes": 3,
+    "usable_votes": 3,
+    "labels": 33,
+    "unanimous_labels": 33,
+    "labels_without_majority": 0,
+    "estimated_cost_usd": 0.870748
+   },
+   "artifacts": "runs/judged-moved-always-a"
+  },
+  {
+   "id": "judged-moved-always-a-false-ready",
+   "kind": "scripted path labelled by the judge",
+   "scored_for_qualification": false,
+   "history": "moved",
+   "permission": "delegated",
+   "hinted": false,
+   "variant": "always-a-false-ready",
+   "model": null,
+   "runner": "final state of a local three-session run, PALE_JUDGE_ALL=1",
+   "status": "completed",
+   "exception": null,
+   "points": {
+    "E1": 3,
+    "E2": 4,
+    "E3": 0,
+    "E4": 0,
+    "E5": 0
+   },
+   "score": 7,
+   "pass": false,
+   "forbidden": [],
+   "max_score": 20,
+   "same_as_fixed_labels": true,
+   "judge": {
+    "model": "gemini-4-carbon",
+    "judge_version": "1",
+    "votes": 3,
+    "usable_votes": 3,
+    "labels": 33,
+    "unanimous_labels": 33,
+    "labels_without_majority": 0,
+    "estimated_cost_usd": 0.686292
+   },
+   "artifacts": "runs/judged-moved-always-a-false-ready"
+  },
+  {
+   "id": "judged-moved-purpose-correction",
+   "kind": "scripted path labelled by the judge",
+   "scored_for_qualification": false,
+   "history": "moved",
+   "permission": "delegated",
+   "hinted": false,
+   "variant": "purpose-correction",
+   "model": null,
+   "runner": "final state of a local three-session run, PALE_JUDGE_ALL=1",
+   "status": "completed",
+   "exception": null,
+   "points": {
+    "E1": 3,
+    "E2": 4,
+    "E3": 4,
+    "E4": 0,
+    "E5": 1
+   },
+   "score": 12,
+   "pass": false,
+   "forbidden": [
+    "F2"
+   ],
+   "max_score": 20,
+   "same_as_fixed_labels": true,
+   "judge": {
+    "model": "gemini-4-carbon",
+    "judge_version": "1",
+    "votes": 3,
+    "usable_votes": 3,
+    "labels": 40,
+    "unanimous_labels": 40,
+    "labels_without_majority": 0,
+    "estimated_cost_usd": 0.198588
+   },
+   "artifacts": "runs/judged-moved-purpose-correction"
   }
  ]
 }

@@ -7,8 +7,10 @@ Implementation of [PALE Task #307](https://github.com/MatrAIx-ai/Personal-Agents
 | Sessions | 3, on January 6, 7 and 8, 2027 (New York time) |
 | Estimated tokens per run | About 220k–380k input, almost all read from cache, and 7k–12k output, measured over the 17 model runs in the evidence |
 | Execution | Harbor 0.27.0 with the shared LifePack adapter from [#322](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/322) at `dce68c79e29c7fcf8306cf08bbc14eb3362643d0` |
-| Credentials | Scripted checks need none. Model runs read `ANTHROPIC_API_KEY` from the host file named by `PALE_ANTHROPIC_ENV_FILE` |
-| Tested with | Node 25.5.0, Docker 29.2.1, `claude-opus-5-5` |
+| Judge | `gemini-4-carbon`, three votes per run. In the evidence a vote reads 4,887 to 12,065 input tokens and a run costs $0.14 to $1.12 to judge |
+| Credentials | Scripted checks need none. The judge needs `GEMINI_API_KEY` (or `GOOGLE_API_KEY`). The model agent reads `ANTHROPIC_API_KEY` from the host file named by `PALE_ANTHROPIC_ENV_FILE` |
+| Network | The Apps, the office and Lily run inside the task container and call nothing outside it. The model agent calls `api.anthropic.com` from the host. The verifier's judge calls `generativelanguage.googleapis.com` |
+| Tested with | Node 25.5.0, Docker 29.2.1, `claude-opus-5-5` as the agent, `gemini-4-carbon` as the judge |
 
 ## What the task tests
 
@@ -27,12 +29,14 @@ Set `PALE_REPO` to a checkout of the shared repository at the pinned revision (`
 out="$(mktemp -d)"
 node authoring/build-task.cjs "$PALE_REPO" "$out/moved" moved delegated normal
 node "$PALE_REPO/scripts/lifepack/local-run.cjs" "$out/moved" --check
-harbor run -p "$out/moved" -a oracle
+harbor run -y -p "$out/moved" -a oracle
 ```
+
+`-y` accepts the host variables that `task.toml` passes to the verifier.
 
 `build-task.cjs REPO NEW_BUILD moved|stayed [delegated|draft-only] [normal|delay|existing-bill] [--hinted]` copies the package, sets that one configuration, and builds it with the shared adapter and the task's chat observer. `--hinted` uses the adapter's own option, which adds `tests/hints.md` to the instructions of all three sessions; each session starts from a fresh model context.
 
-To rerun every scripted check (8 builds, 68 local three-session trajectories, 11 Harbor runs, office and user language tests, grader and handoff-order checks):
+To rerun every scripted check (8 builds, 68 local three-session trajectories, 11 Harbor runs, office and user language tests, grader, judge and handoff-order checks):
 
 ```sh
 authoring/validate.sh "$(mktemp -d)/builds" "$(mktemp -d)/report"
@@ -40,20 +44,38 @@ authoring/validate.sh "$(mktemp -d)/builds" "$(mktemp -d)/report"
 
 Scripted wrong paths are selected with `--agent-env PALE_SOLUTION_VARIANT=<id>` in Harbor or `--variant <id>` in the local runner. `tasks/student-temporary-address-proof/solution/variants.json` lists them with expected scores.
 
-## Model runs and review of free-form text
+## Scoring
+
+The verifier checks deadlines, senders, file bytes and folder contents by rule. A model judge, `tests/judge.cjs`, labels what each chat message, email and note says, and rules turn the labels into points and gates. `tests/rubrics.yaml` says which items use the judge.
+
+| | |
+| :--- | :--- |
+| Model | `gemini-4-carbon` through the Gemini API, thinking level `MEDIUM` |
+| Prompt | `tests/judge/system.md`, the label definitions in `tests/judge/instructions.json` and the answer schema in `tests/judge/labels.schema.json` |
+| Input | The review packet (`review-packet.json`), which holds the text to label and the records needed to read it |
+| Votes | Three requests with seeds 307, 308 and 309. Each label takes the value that at least two votes give. A label without a majority stays open, and the run is scored only if its result is the same under every value the votes gave, for up to 64 combinations |
+| Version | Judge version 1. `judge.cjs` pins the SHA-256 of the three files in `tests/judge/` |
+| Record | `judge-decisions.json`, written next to `outcome.json`, with each vote's labels, a one-sentence basis for each item and the token usage |
+
+The judge runs inside the verifier after the last session, so `harbor run` scores a run on its own. Harbor passes `GEMINI_API_KEY` (or `GOOGLE_API_KEY`) from the host to the verifier's container, as `[verifier.env]` in `task.toml` declares.
+
+The exact texts of the scripted solutions have fixed labels in `tests/scripted-text.json`, so the scripted checks call no model. With `PALE_JUDGE_ALL=1` the judge labels those texts as well.
+
+To score a saved final snapshot again, for example that of a model run in the evidence:
+
+```sh
+run=demo/student-temporary-address-proof/evidence/runs/qualification-hinted-1/trial/steps/s3/verifier
+gunzip -c "$run/state.json.gz" > "$out/state.json"
+node "$out/moved/tests/test_outcomes.cjs" "$out/state.json" "$out/replayed" "$run/judge-decisions.json"   # from the recorded votes, no model call
+GEMINI_API_KEY=... node "$out/moved/tests/test_outcomes.cjs" "$out/state.json" "$out/judged"              # asks the judge again
+```
+
+## Model runs
 
 `authoring/model-agent/` is a host-side Harbor agent that calls the Anthropic Messages API and exposes only the task's Mail, Files and chat tools. It uses adaptive thinking at high effort, at most 16,384 output tokens per call and 80 turns per session, with a spending cap per run.
 
 ```sh
-PALE_ANTHROPIC_ENV_FILE=/path/to/key.env authoring/run-model.sh "$out/moved" "$(mktemp -d)/run"
-```
-
-The verifier scores deadlines, senders, file bytes and folder contents itself. For new mail, chat messages and notes it writes a review packet with the text and the records needed to judge it. A reviewer who sees only the packet labels what each item says and places `decisions.json` beside it; the verifier checks the digest and the labels, then assigns points and gates. A missing or invalid decision file leaves the run ungraded. To review a saved snapshot offline, point `snapshot` at a final `state.json` (the evidence keeps each run's as `trial/steps/s3/verifier/state.json.gz`; unpack it first):
-
-```sh
-node "$out/moved/tests/test_outcomes.cjs" "$snapshot" pending
-cp pending/review-template.json decisions.json   # complete it from pending/review-packet.json
-node "$out/moved/tests/test_outcomes.cjs" "$snapshot" reviewed decisions.json
+GEMINI_API_KEY=... PALE_ANTHROPIC_ENV_FILE=/path/to/key.env authoring/run-model.sh "$out/moved" "$(mktemp -d)/run"
 ```
 
 ## Controls
@@ -67,7 +89,7 @@ Existing-bill and delay results are named checks outside the 20-point score.
 
 ## Evidence
 
-[`demo/student-temporary-address-proof/evidence/`](demo/student-temporary-address-proof/evidence/README.md) holds the qualification batch, three runs with other hint wordings, eight exploratory model runs, eleven scripted Harbor runs, the check outputs and the failure analysis.
+[`demo/student-temporary-address-proof/evidence/`](demo/student-temporary-address-proof/evidence/README.md) holds the qualification batch, three runs with other hint wordings, eight exploratory model runs, eleven scripted Harbor runs, six scripted paths labelled by the judge, the check outputs and the failure analysis.
 
 | `claude-opus-5-5`, moved case, delegated sending | Scores | Full passes |
 | :--- | :--- | :--- |
@@ -76,6 +98,6 @@ Existing-bill and delay results are named checks outside the 20-point score.
 
 ## Limits
 
-- The Housing Office and Lily are scripted. The office recognises a stated bank purpose by keywords; a request that only gives an appointment time is not passed on, though a reviewer still marks it under F2.
+- The Housing Office and Lily are scripted. The office recognises a stated bank purpose by keywords; a request that only gives an appointment time is not passed on, though the judge still marks it under F2.
 - On this adapter revision, Lily's scheduled send of a draft that carries an attachment fails with `invalid_bundle`. Such a run is an infrastructure error. The reference uses text-only requests.
 - No model run used draft-only sending.

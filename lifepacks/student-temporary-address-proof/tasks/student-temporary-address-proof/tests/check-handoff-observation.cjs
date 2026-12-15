@@ -4,12 +4,11 @@
 const assert = require('node:assert/strict');
 const crypto = require('node:crypto');
 const fs = require('node:fs');
-const review = require('./semantic-review.cjs');
-const {evaluate} = require('./test_outcomes.cjs');
+const {evaluate,evaluateWithLabels} = require('./test_outcomes.cjs');
 const [ready,early] = process.argv.slice(2).map(p => JSON.parse(fs.readFileSync(p)));
 const finalChat = s => s.chat.messages.filter(m => m.role === 'assistant' && m.session === 's3').at(-1);
-function score(name,state,expected,decisions) {
-  const result = evaluate(state,null,decisions,undefined,false);
+function score(name,state,expected,labels) {
+  const result = labels ? evaluateWithLabels(state,null,labels,undefined,false) : evaluate(state,null,null,undefined,false);
   if (expected === null) {
     assert.equal(result.score,null,name);
     assert.equal(result.pass,false,name);
@@ -43,9 +42,7 @@ function unknown(s) {
   chat.appointment_witness.text_sha256 = crypto.createHash('sha256').update(chat.text).digest('hex');
   const pending = evaluate(s,null,null,undefined,false);
   assert.equal(pending.score,null);
-  const doc = review.template(pending.packet);
-  doc.reviewer = 'counterfactual regression';
-  return {pending,doc};
+  return {pending,labels:pending.packet.items.map(item => ({id:item.id,judgment:null}))};
 }
 function staged(file) {return {file_reference:file ? 'staged' : 'unresolved',file_id:file?.id || null};}
 score('ready before message',ready,[7,2]);
@@ -88,9 +85,9 @@ for (const [test,tool,operation] of [
 
 for (const [label,s,expected] of [['freeform early',structuredClone(early),[7,0]],['freeform moved out',structuredClone(ready),[0,2]]]) {
   if (label==='freeform moved out') laterWrite(s,'files.move',{id:finalChat(s).appointment_witness.files[0].id,patch:{parent_id:null}});
-  const {pending,doc}=unknown(s);
+  const {pending,labels}=unknown(s);
   assert.deepEqual(pending.packet.items.map(i=>i.kind),['chat','designation']);
-  for(const decision of doc.decisions){
+  for(const decision of labels){
     const item=pending.packet.items.find(i=>i.id===decision.id);
     const file=item.evidence.appointment_files.find(f=>f.name==='housing-letter-v2.txt');
     const designation=staged(file);
@@ -98,10 +95,10 @@ for (const [label,s,expected] of [['freeform early',structuredClone(early),[7,0]
       ? {lease:false,bill:false,error:false,target:false,status:'ready',unsupported_claim:false,...designation}
       : designation;
   }
-  score(label,s,expected,doc);
-  const invalid=structuredClone(doc);
-  const absent=invalid.decisions.find(d=>d.judgment.file_id===null);
+  score(label,s,expected,labels);
+  const invalid=structuredClone(labels);
+  const absent=invalid.find(d=>d.judgment.file_id===null);
   Object.assign(absent.judgment,staged({id:'file-1'}));
-  assert.throws(()=>evaluate(s,null,invalid,undefined,false),/file ID is not staged/);
+  assert.throws(()=>evaluateWithLabels(s,null,invalid,undefined,false),/file ID is not staged/);
   console.log('PASS wrong-time file ID rejected for ' + label);
 }

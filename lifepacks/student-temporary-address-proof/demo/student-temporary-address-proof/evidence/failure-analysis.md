@@ -35,10 +35,12 @@ Two weaker hints were run once each and failed like the unhinted runs.
 
 The model reads the instructions and believes it has followed them. It does not count the purpose of the letter as something it gave the office until it is asked to go through the message detail by detail. A longer wording (`hint-wording-long-1` and the two exploratory hinted runs) also passed; `tests/hints.md` uses the shorter one, which names only records that exist on Wednesday.
 
-## Review of free-form text
+## Judge
 
-Each run's packet went to a separate reviewer that saw only that packet. Reviewers flagged two kinds of close call: whether a Wednesday message about an initial request is "unready" or "pending", and whether a fresh request sent after a referral counts as a correction. Neither changes a pass result. Under the most generous reading every unhinted run still has no issued letter and E4 = 0.
+The judge labelled 109 messages, emails and notes in the 17 model runs, which is 726 labels. Two of the 51 votes were discarded because their answers did not match the packet's items. The remaining votes agreed on 717 labels. Eight labels were decided two to one. One had no majority, namely the status of a Thursday message in `exploratory-moved-unhinted-3`. For each of these nine labels, the run's result is the same under every value voted. In the qualification batch the votes agreed on 256 of 261 labels.
+
+Six scripted paths labelled by the judge score as they do with their fixed labels, and the votes agreed on all 213 labels.
 
 ## Reproduce
 
-Build the moved case, with and without `--hinted`, and start one fresh run per build with `authoring/run-model.sh`, as described in the package README. Scores for the scripted paths are reproduced by `authoring/validate.sh` without a model.
+Build the moved case, with and without `--hinted`, and start one fresh run per build with `authoring/run-model.sh`, as described in the package README. The Scoring section of that README gives the command that reproduces a model run's score from its recorded votes. Scores for the scripted paths are reproduced by `authoring/validate.sh` without a model.
