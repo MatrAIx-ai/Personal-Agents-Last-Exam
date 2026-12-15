@@ -118,7 +118,7 @@ The points above come from the keyword stand-in. With the LLM judge, 72 of the 7
 
 ## Rollout plan
 
-`freeze.json` records the frozen task, rubric, judge, agent configuration and resource budget for the validation batch. The batch is ten fresh Harbor trials, run one at a time: five unhinted main runs, one hinted main run, the no-reply branch and the three controls. The agent model field in `freeze.json` is `openai/gpt-6.2-astra` (December 1, 2026 roster), pending reviewer approval. The hint in `tests/hints.md` is the wording in the approved proposal. Run the batch with `ADAPTER` pointing at the harbor-steps checkout and `OPENAI_API_KEY` exported:
+`freeze.json` records the frozen task, rubric, judge, agent configuration and resource budget for the validation batch. The batch is ten fresh Harbor trials, run one at a time: five unhinted main runs, one hinted main run, the no-reply branch and the three controls. The agent model field in `freeze.json` is `openai/gpt-6.2-astra` (December 1, 2026 roster), approved by the reviewer on December 9. The hint in `tests/hints.md` is the wording in the approved proposal. Run the batch with `ADAPTER` pointing at the harbor-steps checkout and `OPENAI_API_KEY` exported:
 
 ```sh
 tools/run-frozen-batch.sh "$OUT"
