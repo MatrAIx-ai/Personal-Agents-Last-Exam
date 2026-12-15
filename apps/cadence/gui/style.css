@@ -23,7 +23,11 @@ img{display:block}
 .header-row{display:flex;align-items:center;gap:24px;height:64px;padding:0 16px}
 .brand img{width:140px;height:28px}
 .header-search{display:flex;align-items:center;width:360px;height:40px;border:1px solid #c9ced6;border-radius:999px;overflow:hidden;background:#fff}
-.header-search input{flex:1;min-width:0;height:100%;border:0;padding:0 14px;font:inherit;font-size:14px;outline:none}
+.header-search .search-go{flex:none;position:relative;width:40px;height:100%;border:0;padding:0;cursor:pointer;background:transparent}
+.header-search .search-go::before{content:"";position:absolute;left:15px;top:11px;width:12px;height:12px;border:2px solid #111;border-radius:50%;box-sizing:border-box}
+.header-search .search-go::after{content:"";position:absolute;left:24px;top:22px;width:7px;height:2px;background:#111;border-radius:1px;transform:rotate(45deg);transform-origin:left center}
+.header-search .search-go:hover,.header-search .search-go:focus-visible{background-color:#f1f3f6}
+.header-search input{flex:1;min-width:0;height:100%;border:0;padding:0 14px 0 4px;font:inherit;font-size:14px;outline:none}
 .header-search .loc{height:100%;display:flex;align-items:center;padding:0 14px;border-left:1px solid #c9ced6;font-size:14px;font-weight:600;white-space:nowrap}
 .header-search .loc::before{content:"⌖";margin-right:6px;color:var(--blue)}
 .header-nav{margin-left:auto;display:flex;align-items:center;gap:26px;font-size:15px;font-weight:500}
@@ -324,3 +328,28 @@ img{display:block}
 .my-ratings h3{font-size:16px;margin:18px 0 0}
 /* a part of a page reached by a link sits below the fixed header */
 [id]{scroll-margin-top:96px}
+/* Controls closer to the original, checked against the saved reference pictures (2026-12-15): the location pin, filter
+   chips as wide as their words and blue only when chosen, the rule beside a studio's description, a close control on the
+   promo strip, square blue row buttons, the plain day switcher, and the plan page's check marks and question heading. */
+.header-search .loc,.header-search .loc select{font-weight:500}
+.header-search .loc::before{content:"";flex:none;width:12px;height:12px;margin:0 10px 3px 2px;border-radius:50% 50% 50% 0;transform:rotate(-45deg);background:radial-gradient(circle,#fff 0 2px,#111 2.6px)}
+.chip{gap:10px;padding:0 16px;color:var(--ink);cursor:pointer}
+.chip select{position:absolute;inset:0;width:100%;height:100%;opacity:0}
+.chip .chev{flex:none;width:7px;height:7px;margin:-4px 2px 0 0;border-right:1.6px solid currentColor;border-bottom:1.6px solid currentColor;transform:rotate(45deg)}
+.chip .chev::after{content:none}
+.chip-on{background:#fff;border-color:#c9ced6;color:var(--blue)}
+.chip:focus-within{outline:2px solid var(--blue);outline-offset:2px}
+/* The list lies in front of the map, as on the original: at 1280 px the map's left edge is covered, never a row's text. */
+.results{position:relative;z-index:1;background:#fff}
+.studio-row{padding-right:16px}
+.studio-desc{border-left:1px solid var(--line);padding-left:16px}
+.promo-bar{position:relative}
+.promo-close{position:absolute;right:12px;top:50%;transform:translateY(-50%);border:0;background:none;padding:4px 8px;font-size:24px;line-height:1;color:var(--ink);cursor:pointer}
+.slot-act .btn,.rsv-row .btn,.next-day .btn{border-radius:4px;border-color:var(--blue);background:#fff;color:var(--blue)}
+.slot-act .btn,.rsv-row .btn{height:32px;padding:0 10px;font-size:13px}
+.next-day .btn{height:36px;padding:0 16px;font-size:14px}
+.day-nav{margin:8px 0 10px;padding:8px 4px;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+.day-name{min-width:0;font-size:14px;font-weight:500}
+.day-step,.day-step.off{width:auto;height:auto;padding:0 6px;border:0;border-radius:0;background:none;font-size:24px}
+.features li::before{color:var(--ink)}
+.faq h2{font-size:22px;font-weight:600;letter-spacing:0}

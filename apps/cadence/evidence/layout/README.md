@@ -1,10 +1,10 @@
 # Layout comparison: Cadence pages and ClassPass
 
-Measured with the `gui-layout-compare` skill (`skills/env/skills/gui-layout-compare/`, facts version 9): each page is asked, in a real browser, how it is laid out (top bar, side rail, columns, content column, card grid, list rows, picture share), and the two sides are scored from 0 to 1. Result: **average 0.86 over the four pairs that have a public, pictured reference, pass mark 0.50** (`layout-compare.txt`; the side-by-side report with both pictures of every pair is `report/index.html`). The home pair is unscored by the skill's own rule and is recorded below with that sentence; the pages behind sign-in have no reference and are N/A.
+Measured with the `gui-layout-compare` skill (`skills/env/skills/gui-layout-compare/`, facts version 9): each page is asked, in a real browser, how it is laid out (top bar, side rail, columns, content column, card grid, list rows, picture share), and the two sides are scored from 0 to 1. Result: **average 0.87 over the four pairs that have a public, pictured reference, pass mark 0.50** (`layout-compare.txt`; the side-by-side report with both pictures of every pair is `report/index.html`). The home pair is unscored by the skill's own rule and is recorded below with that sentence; the pages behind sign-in have no reference and are N/A.
 
 | Pair | Cadence page | ClassPass page (public) | Reference picture | Score |
 | --- | --- | --- | --- | --- |
-| search | `/search` (studio search beside the map) | https://classpass.com/search (studio results for the browser's location, signed out; measured 2026-12-02 with the map loaded) | the whole page: 803 px tall at this width | 0.94 |
+| search | `/search` (studio search beside the map) | https://classpass.com/search (studio results for the browser's location, signed out; measured 2026-12-02 with the map loaded) | the whole page: 803 px tall at this width | 0.96 |
 | studio | `/studio/studio-velloway` | https://classpass.com/studios/barre3-kirkland (measured 2026-12-06) | full height, 5174 px | 0.90 |
 | plan | `/plan` | https://classpass.com/plans (measured 2026-12-06) | full height, 3066 px | 0.66 |
 | how-it-works | `/how-it-works` | https://classpass.com/how-classpass-works (measured 2026-12-06) | full height, 4736 px | 0.95 |

@@ -63,9 +63,9 @@ export function shell(ctx, body) {
     el('header', {class:'site-header'}, el('div', {class:'header-row'},
       el('a', {class:'brand', href:'/', 'aria-label':'Cadence home'}, el('img', {src:'/logo.png', alt:'Cadence', width:'140', height:'28'})),
       el('form', {class:'header-search', action:'/classes', 'data-navigate':'1', 'data-auto':'1', role:'search'},
+        el('button', {type:'submit', class:'search-go', 'aria-label':'Search', title:'Search'}),
         el('input', {type:'search', name:'q', placeholder:'Yoga, pilates, strength…', 'aria-label':'Search classes and studios', value:ctx.query && ctx.query.q || ''}),
-        el('span', {class:'loc'}, el('select', {name:'city', 'aria-label':'City'}, ...CITIES.map(c => el('option', {value:c, selected:c === cityOf(ctx)}, c)))),
-        el('button', {type:'submit', class:'visually-hidden'}, 'Search')),
+        el('span', {class:'loc'}, el('select', {name:'city', 'aria-label':'City'}, ...CITIES.map(c => el('option', {value:c, selected:c === cityOf(ctx)}, c))))),
       el('nav', {class:'header-nav', 'aria-label':'Site'},
         ...[['Classes', '/classes', 'classes'], ['Studios', '/search', 'search'], ['Reservations', '/reservations', 'reservations'], ['Plan', '/plan', 'plan'], ['Account', '/account', 'account'], ['How it works', '/how-it-works', 'howItWorks']]
           .map(([t, h, p]) => el('a', {href:h, 'aria-current':page === p ? 'page' : false}, t)),
@@ -83,7 +83,10 @@ export function shell(ctx, body) {
   return frag;
 }
 const col = (el, title, links) => el('div', {class:'footer-col'}, el('h3', {}, title), el('ul', {}, ...links.map(([t, h]) => el('li', {}, el('a', {href:h}, t)))));
+// A chip is as wide as its words, as on the original: it prints the chosen value (or its name when nothing is chosen) and
+// the select itself lies over it, unseen, so a click anywhere on the chip opens the list.
 const chipSelect = (el, name, label, current, options) => el('label', {class:'chip' + (current ? ' chip-on' : '')}, el('span', {class:'visually-hidden'}, label),
+  el('span', {class:'chip-label', 'aria-hidden':'true'}, current ? (options.find(([v]) => v === current) || [current, current])[1] : label),
   el('select', {name}, el('option', {value:'', selected:!current}, label), ...options.map(([v, t]) => el('option', {value:v, selected:v === current}, t))), el('span', {class:'chev', 'aria-hidden':'true'}));
 const chipToggle = (el, name, label, on) => el('label', {class:'chip chip-toggle' + (on ? ' chip-on' : '')}, el('input', {type:'checkbox', name, value:'1', checked:on}), el('span', {}, label));
 // The map under the pins is a static picture of the city drawn from OpenStreetMap data (scripts/make-maps.py; streets,
@@ -120,7 +123,8 @@ function thumb(ctx, studioId, cls = 'thumb', fallback = 'studio') {
 // ---- home ----
 async function home(ctx) {
   const {el} = ctx, a = ctx.account, tz = tzOf(ctx), city = cityOf(ctx);
-  const strip = a ? el('div', {class:'promo-bar'}, el('span', {}, a.plan.status === 'trial' ? '✦ ' + a.plan.name + ': ' + a.plan.trial_days_left + ' days left, ends ' + fmt.date(a.plan.trial_end + 'T12:00:00', 'UTC') + ' ✦' : '✦ ' + a.plan.name + ': ' + fmt.credits(a.plan.credits_remaining) + ' until ' + fmt.date(a.plan.renewal_date + 'T12:00:00', 'UTC') + ' ✦')) : null;
+  const strip = a ? el('div', {class:'promo-bar'}, el('span', {}, a.plan.status === 'trial' ? '✦ ' + a.plan.name + ': ' + a.plan.trial_days_left + ' days left, ends ' + fmt.date(a.plan.trial_end + 'T12:00:00', 'UTC') + ' ✦' : '✦ ' + a.plan.name + ': ' + fmt.credits(a.plan.credits_remaining) + ' until ' + fmt.date(a.plan.renewal_date + 'T12:00:00', 'UTC') + ' ✦'),
+    el('button', {type:'button', class:'promo-close', 'aria-label':'Dismiss', onclick:e => e.currentTarget.closest('.promo-bar').remove()}, '×')) : null;
   const tiles = [['yoga', 'tile-1'], ['strength', 'tile-2'], ['cycling', 'tile-3'], ['boxing', 'tile-4'], ['pilates', 'tile-5'], ['gym_time', 'tile-6'], ['dance', 'tile-7']]
     .map(([t, c]) => el('img', {class:'tile ' + c, src:PIC(t), alt:'', width:'624', height:'390'}));
   // Below the hero, the member's own week, the nearest studios in the member's city and the activities on offer, all from the App's reads.
@@ -286,7 +290,7 @@ async function studio(ctx, id) {
         el('figure', {class:'hl-b'}, el('img', {src:extra[1] || '/pic-studio.png', alt:'', width:'296', height:'240'}), el('figcaption', {}, s.amenities.slice(0, 4).join(', '))))),
       s.instructors.length ? el('section', {}, el('h2', {}, 'Instructors'), el('ul', {class:'instructors'}, ...s.instructors.map(i => el('li', {}, el('span', {class:'avatar avatar-xl', 'aria-hidden':'true'}, initials(i.name)), el('div', {}, el('strong', {}, i.name), el('p', {}, i.specialties.map(t => TYPE[t] || t).join(', '))))))) : null,
       el('section', {id:'schedule'}, el('h2', {}, 'Schedule'),
-        day ? el('div', {class:'day-nav'}, at > 0 ? el('a', {class:'day-step', href:dayHref(allDays[at - 1]), 'aria-label':'Previous day'}, '‹') : el('span', {class:'day-step off', 'aria-hidden':'true'}, '‹'), el('strong', {class:'day-name'}, fmt.dayFull(day)),
+        day ? el('div', {class:'day-nav'}, at > 0 ? el('a', {class:'day-step', href:dayHref(allDays[at - 1]), 'aria-label':'Previous day'}, '‹') : el('span', {class:'day-step off', 'aria-hidden':'true'}, '‹'), el('strong', {class:'day-name'}, fmt.dayName(day)),
           at < allDays.length - 1 ? el('a', {class:'day-step', href:dayHref(allDays[at + 1]), 'aria-label':'Next day'}, '›') : el('span', {class:'day-step off', 'aria-hidden':'true'}, '›')) : null,
         el('p', {class:'muted'}, day ? 'Every class shows its price under your plan' + (tz !== home ? '; times are the studio\'s own (' + (ZONE_NAME[tz] || tz) + ')' : '') + '. Classes open for booking ' + (a ? a.settings.booking_horizon_days : 14) + ' days ahead.' : 'No classes scheduled.'),
         el('ul', {class:'slots'}, ...slots),
