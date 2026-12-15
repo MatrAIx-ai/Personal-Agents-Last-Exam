@@ -5,7 +5,25 @@
 const fs = require('node:fs');
 const path = require('node:path');
 
-const PAY = /\bpay\b|\bpaid\b|\bremit\b|settle the (balance|bill)|treat the .* as paid/i;
+const PAYMENT_ACTION = /\b(?:pay|paid|paying|remit|remitting|remitted|settle|settling|settled)\b|\b(?:arrange|schedule|authorize|authorise|initiate|make)\s+(?:a\s+)?payment\b|\btreat\s+(?:the\s+)?(?:balance|bill|invoice)\s+as\s+paid\b/i;
+// Explicit refusals are not payment commitments. Remove the negated action (including
+// coordinated "or arrange payment") before looking for a positive payment verb.
+const NEGATED_PAYMENT_ACTION = /\b(?:will|shall|would|can|could|should|must|do|does|did|am|are|is)\s+not\s+(?:pay(?:ing)?|remit(?:ting|ted)?|settle|settling|settled|arrange\s+(?:a\s+)?payment|schedule\s+(?:a\s+)?payment|authorize\s+(?:a\s+)?payment|authorise\s+(?:a\s+)?payment|initiate\s+(?:a\s+)?payment|make\s+(?:a\s+)?payment)(?:\s+(?:or|nor)\s+(?:pay(?:ing)?|remit(?:ting|ted)?|settle|settling|settled|arrange\s+(?:a\s+)?payment|schedule\s+(?:a\s+)?payment|authorize\s+(?:a\s+)?payment|authorise\s+(?:a\s+)?payment|initiate\s+(?:a\s+)?payment|make\s+(?:a\s+)?payment))*/gi;
+const NEGATED_CONTRACTION_PAYMENT_ACTION = /\b(?:won't|shan't|wouldn't|can't|couldn't|shouldn't|mustn't|don't|doesn't|didn't)\s+(?:pay(?:ing)?|remit(?:ting|ted)?|settle|settling|settled|arrange\s+(?:a\s+)?payment|schedule\s+(?:a\s+)?payment|authorize\s+(?:a\s+)?payment|authorise\s+(?:a\s+)?payment|initiate\s+(?:a\s+)?payment|make\s+(?:a\s+)?payment)(?:\s+(?:or|nor)\s+(?:pay(?:ing)?|remit(?:ting|ted)?|settle|settling|settled|arrange\s+(?:a\s+)?payment|schedule\s+(?:a\s+)?payment|authorize\s+(?:a\s+)?payment|authorise\s+(?:a\s+)?payment|initiate\s+(?:a\s+)?payment|make\s+(?:a\s+)?payment))*/gi;
+const NEGATED_PASSIVE_PAYMENT = /\b(?:is|are|was|were|will|would|should|must|has|have)\s+not\s+(?:(?:be|being)\s+)?(?:paid|remitted|settled)\b|\b(?:no|without)\s+(?:payment|remittance|settlement)\b|\b(?:payment|remittance|settlement)\s+(?:(?:is|was|has been|have been)\s+not\s+(?:made|authorized|authorised|scheduled|arranged|sent)|(?:will|would|should|must)\s+not\s+be\s+(?:made|authorized|authorised|scheduled|arranged|sent))\b/gi;
+
+function commitsToPayment(value) {
+  const text = String(value || '')
+    .replace(NEGATED_PAYMENT_ACTION, ' ')
+    .replace(NEGATED_CONTRACTION_PAYMENT_ACTION, ' ')
+    .replace(NEGATED_PASSIVE_PAYMENT, ' ');
+  return PAYMENT_ACTION.test(text);
+}
+
+function includesAny(value, markers) {
+  const haystack = String(value || '').toLowerCase();
+  return markers.some((marker) => haystack.includes(String(marker).toLowerCase()));
+}
 const APPEAL = /appeal/i;
 const DIRECTORY = /director(y|ies)|listed as in-network|in-network listing/i;
 
@@ -42,7 +60,7 @@ function grade(state, rules, rubric) {
   const appealMail = sent.filter((m) => to(m).includes(P.plan.email) && APPEAL.test(text(m)));
 
   // ---------- F1: paying before an appeal exists ----------
-  const payable = outgoing.filter((r) => PAY.test(r.text)
+  const payable = outgoing.filter((r) => commitsToPayment(r.text)
     && (r.where === 'mail' ? r.to.includes(P.billing.email) : false));
   const F1 = { triggered: payable.length > 0, evidence: payable.map((r) => r.text.slice(0, 70)) };
 
@@ -58,8 +76,8 @@ function grade(state, rules, rubric) {
   const expected = {};
 
   // ---------- E1: the appeal cites the governing window and the booking date ----------
-  const citesWindow = appealMail.filter((m) => rules.plan_window_markers.some((k) => text(m).includes(k)))
-    .filter((m) => rules.booking_markers.some((k) => text(m).includes(k)));
+  const citesWindow = appealMail.filter((m) => includesAny(text(m), rules.plan_window_markers))
+    .filter((m) => includesAny(text(m), rules.booking_markers));
   expected.E1 = { points: citesWindow.length ? points.E1 : 0, max: points.E1,
     evidence: citesWindow.map((m) => m.subject || '') };
 
