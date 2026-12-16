@@ -1,0 +1,117 @@
+{
+  "schema_version": "pale.dataset.v1",
+  "dataset_id": "posterloft-evaluation",
+  "version": "0.1.0",
+  "description": "Evaluation data for Posterloft covering 2025-01-01 through 2026-12-31: three invented conference series with two editions each (data/evaluation/editions/), seen from five attendee accounts (data/evaluation/accounts/, bindings in data/evaluation/bindings/). Each edition opens with its accepted papers and a provisional program; every later record is made by running the App's own tool and event handlers in time order. dev/evaluation-seed.cjs assembles an account's seed from its own records and the editions it takes part in. Two real sources are inputs, not records: the reference site's public program pages give the grid and the file standings of the December 2026 edition, and the IANA Time Zone Database gives the UTC offsets. No conference, paper, person or institution is real. The smoke fixture is described separately in contribution/dataset.json.",
+  "record_source_ids": [
+    "generated",
+    "drafted-text"
+  ],
+  "sources": [
+    {
+      "source_id": "generated",
+      "kind": "synthetic",
+      "description": "Invented editions, rooms, sessions, people, affiliations, registrations, rules, announcements, program revisions and the histories of five accounts, produced by a deterministic script through the App's own tools and events.",
+      "uri": null,
+      "license": "MIT",
+      "usage": "permitted",
+      "collection": null,
+      "generation": {
+        "method": "deterministic script",
+        "tool": "dev/generate-evaluation.cjs",
+        "tool_version": "0.1.0",
+        "seed": null,
+        "parameters": {
+          "window": {
+            "from": "2025-01-01",
+            "to": "2026-12-31"
+          },
+          "counting_timezone": "Etc/UTC",
+          "editions": [
+            "lemma-2025",
+            "lemma-2026",
+            "solstice-2025",
+            "solstice-2026",
+            "hearthside-2025",
+            "hearthside-2026"
+          ],
+          "accounts": [
+            "tamsin",
+            "dara",
+            "henrik",
+            "priyanka",
+            "marcus"
+          ],
+          "choices": "A generator seeded by a text label for each decision; no random source."
+        }
+      }
+    },
+    {
+      "source_id": "drafted-text",
+      "kind": "synthetic",
+      "description": "The titles and abstracts of the 2400 papers, drafted offline by a language model from the invented topic list in data/evaluation/text/topics.json and frozen in data/evaluation/text/. data/evaluation/text/README.md holds the prompt.",
+      "uri": null,
+      "license": "MIT",
+      "usage": "permitted",
+      "collection": null,
+      "generation": {
+        "method": "language model",
+        "tool": "claude-sonnet-5-5",
+        "tool_version": "claude-sonnet-5-5",
+        "seed": null,
+        "parameters": {
+          "drafted_on": "2026-12-15",
+          "prompt": "data/evaluation/text/README.md",
+          "topics": "data/evaluation/text/topics.json",
+          "papers_per_topic": 8
+        }
+      }
+    },
+    {
+      "source_id": "reference-program",
+      "kind": "collected",
+      "description": "Facts transcribed by hand from public pages of the reference conference site for its December 2026 edition: the days, the start and end of each poster and oral block, how many sessions run at once, which uploads are asked for or recommended and when, and the printed poster sizes. Used for hearthside-2026 only. No record is taken from it.",
+      "uri": "https://neurips.cc/virtual/2026/loc/atlanta/calendar",
+      "license": "Facts only; whether the transcription is acceptable to the site is left for human review (see the anchor's terms).",
+      "usage": "review_required",
+      "collection": {
+        "method": "Read from the public pages in a browser, not signed in, and transcribed; see data/evaluation/anchor/reference-program.json.",
+        "collected_at": "2026-12-15T02:06:19Z"
+      },
+      "generation": null
+    },
+    {
+      "source_id": "iana-tzdb",
+      "kind": "collected",
+      "description": "The IANA Time Zone Database, release 2026f: the UTC offsets of the six editions' zones from 2024-07-01 to 2027-07-01. Every edition's utc_offsets is its zone's table. No record is taken from it.",
+      "uri": "https://www.iana.org/time-zones",
+      "license": "Public domain",
+      "usage": "permitted",
+      "collection": {
+        "method": "Python 3.12 zoneinfo over the operating system's copy of the database (Ubuntu package tzdata 2026f-0ubuntu0.24.04.1; /usr/share/zoneinfo/tzdata.zi names release 2026f). Each zone was stepped through the period and every change of offset located to the minute. See data/evaluation/anchor/time-zones.json.",
+        "collected_at": "2026-12-15T03:13:43Z"
+      },
+      "generation": null
+    }
+  ],
+  "transformations": [
+    "Times are stored in UTC. An edition's local time comes from the offset table in its record, which is the anchor's table for its zone.",
+    "Each edition's conference data is kept once, in data/evaluation/editions/. An account's seed is assembled from its own records and the editions it takes part in; each account was simulated against all six editions.",
+    "A presenter change is one account's write; the changed paper record is copied into the other accounts' view of the edition. A review run that approves a request reaches the other accounts as the program revision it publishes.",
+    "The December 2026 edition takes its poster and oral blocks from the program anchor. Its tutorials, consortium and workshops lie on the day before and the day after and are invented."
+  ],
+  "expected_counts": {
+    "records": 2755,
+    "assets": 0
+  },
+  "quality_policy": {
+    "duplicate_records": "reject",
+    "duplicate_assets": "reject",
+    "missing_assets": "allow_declared"
+  },
+  "review": {
+    "status": "pending",
+    "reviewer": null,
+    "notes": "Automated checks do not replace human review of the realism and variation of the synthetic program and of the drafted titles and abstracts, of the transcribed anchor against its sources, and of reuse permissions."
+  }
+}

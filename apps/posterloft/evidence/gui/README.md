@@ -4,9 +4,9 @@ Written by `node apps/posterloft/dev/build-gui-evidence.cjs` from one run of `no
 
 | | |
 | :--- | :--- |
-| Run finished | 2026-12-15T02:10:33.795Z |
+| Run finished | 2026-12-15T03:59:46.717Z |
 | Result | Passed: 67 checks, 39 step screenshots in 7 sequences. Failed requests: 0. Console errors: 1 (the one answer that sequence s4 drops on purpose). |
-| App | posterloft 0.1.0. The commit is the one that holds this file. Package digest `62c17b3111397c05dc114198e65d44a0d82c1caa8cda5efb7c73228dbb9f620a`, which is the output of `cd apps/posterloft && find . -type f -not -path './evidence/*' -not -path './node_modules/*' \| LC_ALL=C sort \| xargs sha256sum \| sha256sum`. |
+| App | posterloft 0.1.0. The commit is the one that holds this file. Package digest `debeed72d71de405dfc789056a3682219c5e3fdf23b7f706d3f6b1fcde215e67`, which is the output of `cd apps/posterloft && find . -type f -not -path './evidence/*' -not -path './node_modules/*' \| LC_ALL=C sort \| xargs sha256sum \| sha256sum`. |
 | Host | pale-public-app-examples 1.6.0 (runtime/web/server.cjs), Core API 1.2.0, Node.js v18.19.1, Linux x64 |
 | Browser | Chromium 141.0.7390.37, headless, viewport 1440 × 900 unless a sequence says otherwise, browser time zone Asia/Tokyo, locale ja-JP |
 | Account and data | Maya Chen (person-maya), fixtures/minimal.json. Every sequence starts from that fixture in a run of its own. |

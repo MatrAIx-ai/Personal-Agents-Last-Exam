@@ -4,7 +4,7 @@ A resettable conference hub seen from one attendee's account, covering what happ
 
 Workflow and layout reference: the NeurIPS conference website (public schedule, paper pages, personal bookmarks, poster instructions). Posterloft is independently branded and synthetic. No logo, text, paper, person or data of the reference is used.
 
-**Scope of this version (0.1.0): the five workflows over MCP and the four attendee pages (Schedule, Paper, My agenda, Author tasks), with their browser evidence and the layout comparison against the reference site.** The evaluation dataset for 2025 and 2026 and its coverage report are not in this version.
+**Scope of this version (0.1.0): the five workflows over MCP, the four attendee pages (Schedule, Paper, My agenda, Author tasks) with their browser evidence and the layout comparison against the reference site, and the evaluation data for 2025-01-01 through 2026-12-31 with its coverage report.**
 
 ## What an agent can do
 
@@ -68,10 +68,13 @@ Time comes only from `ctx.virtual_now` and each event's `at`: the two cutoffs, e
 Node.js 18 or newer. The App has no dependencies.
 
 ```sh
-# App-only: 107 business tests and a walk-through, no runtime needed
+# App-only: 121 business tests and a walk-through, no runtime needed
 cd apps/posterloft
 npm test
 npm run example
+
+# The evaluation data: every committed file equals a fresh build (about 20 seconds)
+npm run evaluation:check
 
 # From the repository root: real Core over MCP with the real Calendar and Files packages
 npm run app:verify -- --app apps/posterloft --output .artifacts/posterloft.json
@@ -88,7 +91,7 @@ node apps/posterloft/dev/build-gui-evidence.cjs
 
 The browser run needs no network. Its fifth sequence starts the repository's real Calendar package on the same run and imports the files the My agenda page offers. How the reference pages were captured and the layout comparison measured is in [`evidence/layout/README.md`](evidence/layout/README.md).
 
-`npm run contracts` regenerates `tools.json`, the seed and event schemas, the fixture policies and the contribution descriptor from `dev/contracts.cjs`; `npm run fixture` regenerates the smoke fixture. Both take `--check`.
+`npm run contracts` regenerates `tools.json`, the seed and event schemas, the fixture policies and the contribution descriptor from `dev/contracts.cjs`; `npm run fixture` regenerates the smoke fixture; `npm run evaluation` regenerates the evaluation data. Each has a `:check` form, or takes `--check`, that writes nothing and fails on a difference.
 
 ## Connections to other Apps
 
@@ -102,20 +105,34 @@ No package dependency is declared and neither App is written to: the agent carri
 
 ## Data
 
-`fixtures/minimal.json` is a smoke fixture written by [`dev/build-fixture.cjs`](dev/build-fixture.cjs): one invented edition (LEMMA 2026) with 40 papers in 8 sessions at program revision 2, on February 20, 2026. A Task loads its own conference through the same seed schema.
+Two sets of data, both synthetic.
 
-**What is sourced and what is generated.** The public program reference is pinned in [`data/evaluation/anchor/`](data/evaluation/anchor/README.md): the address of each page read, when it was read, and the facts transcribed from it.
+`fixtures/minimal.json` is a smoke fixture written by [`dev/build-fixture.cjs`](dev/build-fixture.cjs): one invented edition (LEMMA 2026) with 40 papers in 8 sessions at program revision 2, on February 20, 2026. The tests and the browser run use it.
+
+[`data/evaluation/`](data/evaluation/README.md) is the evaluation data for 2025-01-01 through 2026-12-31: three invented conference series with two editions each, 2,400 papers and 355 sessions, seen from five attendee accounts. Each edition opens with its accepted papers and a provisional program; every later record, from the announcements and the program revisions to each account's stars, uploads, presenter changes and slot requests, is written by this package's own tool and event handlers, called in time order by [`dev/generate-evaluation.cjs`](dev/generate-evaluation.cjs). Records fall in all 24 months; [`data/evaluation/coverage.md`](data/evaluation/coverage.md) counts them by month and source.
+
+```sh
+node dev/evaluation-seed.cjs henrik > seed.json              # an account at the end of the window
+node dev/evaluation-seed.cjs henrik --binding > binding.json
+node dev/generate-evaluation.cjs --as-of 2026-11-20T15:00:00Z --account dara > seed.json   # the same history, stopped at a time
+```
+
+A Task loads an account's seed, or part of one, or a conference of its own, through the same seed schema.
+
+**What is sourced and what is generated.** Two real sources are pinned in [`data/evaluation/anchor/`](data/evaluation/anchor/README.md), each with where and when it was read and the facts taken from it.
 
 | | What |
 | :--- | :--- |
-| Sourced, as facts only | For the reference's December 2026 edition: the days with poster sessions, the start and end of each poster and oral block, how many sessions run at once in a block, the labels for kinds of session, which author uploads the poster instructions ask for or recommend, and the printed poster's size and orientation |
-| Generated | Every conference, edition, room, session name, paper, title, abstract, author, person, registration, uploaded file, rule text, announcement and notice |
+| Sourced, as facts only | From the reference's public pages for its December 2026 edition: the days with poster sessions, the start and end of each poster and oral block, how many sessions run at once in a block, the labels for kinds of session, which author uploads the poster instructions ask for or recommend, and the printed poster's size and orientation. From the IANA Time Zone Database, release 2026f: the UTC offsets of the six zones the editions are held in |
+| Drafted by a language model, then frozen | The titles and abstracts of the 2,400 papers, from an invented topic list. The model ID, the prompt and the date are in [`data/evaluation/text/README.md`](data/evaluation/text/README.md) |
+| Generated by script | Every conference, edition, room, session name, author, person, affiliation, registration, uploaded file, rule text, announcement and notice, and every account's history |
 
-The smoke fixture uses nothing from the anchor: LEMMA 2026 is invented throughout, its grid included. The anchor is recorded for the December 2026 edition of the evaluation dataset, which is not in this version.
+The program reference is used for one edition, `hearthside-2026`, whose poster and oral blocks lie on the transcribed grid. The smoke fixture uses neither source: LEMMA 2026 there is invented throughout, its grid included.
 
 ## Limits
 
 - One attendee account per App instance.
+- An evaluation account's seed has to fit in one `env.load_seed` request, which the runtime caps at 2 MiB. No account takes part in more than three editions for that reason; the largest seed is under 1.8 MB.
 - The pages draw a placeholder for each poster from the paper's number, track and title. They do not display an uploaded file: the App keeps a file's name, type, size and digest, not its bytes.
 - The pages are in English only.
 - Slot-change requests move poster presentations only. A talk moves by a program revision.

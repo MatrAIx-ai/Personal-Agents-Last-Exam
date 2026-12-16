@@ -1,6 +1,8 @@
 'use strict';
-// The pinned program reference: a transcription of facts, with where and when each page was read.
-// These tests keep the record well formed. They do not fetch anything.
+// The two anchors: the pinned program reference, a transcription of facts with where and when each
+// page was read, and the offset tables of the six zones from the IANA Time Zone Database.
+// These tests keep the records well formed. They do not fetch anything. How the evaluation data
+// uses them is checked in suite-evaluation.cjs.
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
@@ -50,6 +52,34 @@ test('the record holds facts only: labels, uploads and sizes, and a list of what
   assert.deepEqual(anchor.author_uploads.map(u => u.item), ['virtual poster', 'paper thumbnail', 'recorded video']);
   assert.deepEqual(anchor.printed_poster.main_conference, {width_cm: 140, height_cm: 90, orientation: 'landscape'});
   for (const left of ['titles', 'abstracts', 'images', 'page text']) assert.ok(anchor.not_stored.includes(left), left);
-  // Nothing but the two files of the record sits in the folder.
-  assert.deepEqual(fs.readdirSync(dir).sort(), ['README.md', 'reference-program.json']);
+  // Nothing but the two records and their description sits in the folder.
+  assert.deepEqual(fs.readdirSync(dir).sort(), ['README.md', 'reference-program.json', 'time-zones.json']);
+});
+
+test('the time-zone record names its release and holds, for six zones, a whole table of offsets in order', () => {
+  const zones = JSON.parse(fs.readFileSync(path.join(dir, 'time-zones.json'), 'utf8'));
+  assert.equal(zones.schema, 'posterloft.anchor.time-zones.v1');
+  assert.deepEqual([zones.source.id, zones.source.license], ['iana-tzdb', 'Public domain']);
+  assert.match(zones.source.release, /^20\d\d[a-z]$/);
+  assert.match(zones.source.uri, /^https:\/\/www\.iana\.org\//);
+  assert.match(zones.source.retrieved_at, /^2026-12-\d\dT\d\d:\d\d:\d\dZ$/);
+  assert.ok(zones.source.read_with.length > 20);
+  // The period reaches past both ends of the evaluation window.
+  assert.ok(Date.parse(zones.period.from) < Date.parse('2024-11-01T00:00:00Z') && Date.parse(zones.period.to) > Date.parse('2027-02-01T00:00:00Z'));
+  assert.equal(zones.zones.length, 6);
+  assert.equal(new Set(zones.zones.map(z => z.iana)).size, 6);
+  assert.equal(new Set(zones.zones.map(z => z.edition_id)).size, 6);
+  for (const zone of zones.zones) {
+    assert.match(zone.iana, /^[A-Z][A-Za-z_]+\/[A-Z][A-Za-z_]+$/);
+    assert.equal(zone.offsets[0].from, zones.period.from, zone.iana);
+    const starts = zone.offsets.map(o => Date.parse(o.from));
+    assert.ok(starts.every((t, i) => !Number.isNaN(t) && (i === 0 || t > starts[i - 1])), zone.iana);
+    assert.ok(starts.at(-1) < Date.parse(zones.period.to), zone.iana);
+    for (const [i, row] of zone.offsets.entries()) {
+      assert.match(row.offset, /^[+-](0\d|1[0-4]):(00|30|45)$/, zone.iana);
+      assert.ok(row.abbreviation.length > 0, zone.iana);
+      // A new row is a new offset: two rows in a row never carry the same one.
+      if (i > 0) assert.notEqual(row.offset, zone.offsets[i - 1].offset, zone.iana);
+    }
+  }
 });

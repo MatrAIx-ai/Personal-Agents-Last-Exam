@@ -242,6 +242,65 @@ test('Files to Posterloft: bytes read from the real Files App are uploaded, and 
   keep('upload-files', await snapshot(files.infra));
 });
 
+test('history: each of the five evaluation accounts loads through env.load_seed and its records come back through the read tools', async () => {
+  const S = require('../dev/evaluation-seed.cjs');
+  const report = [];
+  assert.deepEqual(S.names(), ['dara', 'henrik', 'marcus', 'priyanka', 'tamsin']);
+  for (const key of S.names()) {
+    const seed = S.seedOf(key), binding = S.bindingOf(key);
+    const {infra, agent} = await pair(`history-${key}`);
+    const before = await snapshot(infra);
+    const loaded = await infra.call('env.load_seed', {expected_version: before.version, request_id: `it-history-${key}`, data: seed, binding, policies: before.snapshot.policies});
+    assert.equal(loaded.status, 'ready', key);
+    let state = await snapshot(infra);
+    assert.deepEqual(state.snapshot.data, seed, `${key}: Core holds the seed as it was given`);
+    assert.deepEqual(state.snapshot.binding.accounts, binding.accounts);
+    // The end of the window: every session is over and every cutoff has passed.
+    assert.equal((await infra.call('env.advance_time', {expected_version: state.version, request_id: `it-history-clock-${key}`, virtual_now: '2026-12-31T23:59:59+00:00'})).status, 'committed');
+
+    const account = await agent.call(tool('account.get'), {});
+    assert.equal(account.status, 'ok');
+    assert.equal(account.attendee.person_id, seed.owner_person_id);
+    assert.deepEqual(account.editions.map(e => e.edition_id), seed.editions.map(e => e.id));
+    const conferences = (await agent.call(tool('conferences.list'), {})).conferences;
+    assert.deepEqual(conferences.map(c => [c.id, c.revision]), seed.editions.map(e => [e.id, seed.revisions.filter(r => r.edition_id === e.id).length]));
+    assert.ok(conferences.every(c => Object.values(c.deadlines).every(d => d.passed)));
+    let presentations = 0;
+    for (const ed of seed.editions) {
+      const rows = [];
+      let page;
+      do { page = await agent.call(tool('program.search'), {edition_id: ed.id, limit: 100, offset: rows.length}); assert.equal(page.status, 'ok'); rows.push(...page.presentations); } while (rows.length < page.total);
+      const own = new Set(seed.papers.filter(p => p.edition_id === ed.id).map(p => p.id));
+      assert.deepEqual(rows.map(r => r.presentation_id).sort(), seed.presentations.filter(p => own.has(p.paper_id)).map(p => p.id).sort(), `${key} ${ed.id}`);
+      assert.deepEqual(page.sessions.map(s => s.id).sort(), seed.sessions.filter(s => s.edition_id === ed.id).map(s => s.id).sort());
+      assert.equal((await agent.call(tool('announcements.list'), {edition_id: ed.id})).announcements.length, seed.announcements.filter(a => a.edition_id === ed.id).length);
+      const agenda = await agent.call(tool('agenda.get'), {edition_id: ed.id});
+      assert.deepEqual([agenda.status, agenda.changes], ['ok', []]);
+      presentations += rows.length;
+    }
+    const me = seed.owner_person_id, mine = seed.papers.filter(p => p.author_ids.includes(me) || p.presenter_id === me);
+    assert.deepEqual((await agent.call(tool('author.papers'), {})).papers.map(p => p.id).sort(), mine.map(p => p.id).sort());
+    for (const paper of mine) {
+      const got = (await agent.call(tool('papers.get'), {id: paper.id})).paper;
+      assert.deepEqual([got.title, got.abstract], [paper.title, paper.abstract]);
+      const onFile = (await agent.call(tool('deliverables.list'), {paper_id: paper.id})).slots.filter(s => s.status === 'on_file');
+      assert.deepEqual(onFile.map(s => s.file.sha256).sort(), seed.deliverables.filter(d => d.paper_id === paper.id && d.versions.at(-1).withdrawn_at === null).map(d => d.versions.at(-1).sha256).sort());
+    }
+    assert.deepEqual((await agent.call(tool('requests.list'), {})).requests.map(q => [q.id, q.status]), seed.requests.map(q => [q.id, q.status]));
+    assert.deepEqual((await agent.call(tool('notices.list'), {})).notices, seed.notices);
+    assert.deepEqual((await agent.call(tool('activity.list'), {})).activity, seed.activity);
+    // Reading changed nothing, and the loaded history is the baseline a reset returns to.
+    state = await snapshot(infra);
+    assert.deepEqual(state.snapshot.data, seed);
+    assert.equal((await infra.call('env.reset', {expected_version: state.version})).status, 'ready');
+    assert.deepEqual((await snapshot(infra)).snapshot.data, seed, `${key}: reset returns to the loaded history`);
+    report.push({account: key, account_id: seed.account_id, editions: seed.editions.map(e => e.id), seed_bytes: Buffer.byteLength(JSON.stringify(seed)), papers: seed.papers.length, sessions: seed.sessions.length,
+      presentations, people: seed.people.length, stars: seed.stars.length, file_slots: seed.deliverables.length, requests: seed.requests.length, notices: seed.notices.length, receipts: seed.activity.length,
+      first_receipt: seed.activity[0].at, last_receipt: seed.activity.at(-1).at, load_status: loaded.status});
+  }
+  keep('history-loading', report);
+});
+
 test('events, clock and reset: time rules follow the supplied time, a rejected event rolls back, and reset restores the baseline', async () => {
   const {infra, agent} = await pair('lifecycle');
   const baseline = await snapshot(infra);
