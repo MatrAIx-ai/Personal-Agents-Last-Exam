@@ -1,1 +1,1 @@
-Relevant sources include my August 4, 5, 7 and 8 messages, both August 9 chats, both prior audit turns, Benchline’s individual job histories and result, and the profiles, receipt and output in Files.
+Relevant records include Nadia’s August 11 audit request, her three August 8 chats and four August 9 chats, the wave-one, wave-two, corrections and confirmations files in Sources, and the individual job histories in Benchline.

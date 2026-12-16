@@ -14,6 +14,7 @@ function assessNative({s, run, gates, digest, privateDir, assess}) {
     files: read(path.join(privateDir, 'seed/files.json')),
     bench: read(path.join(privateDir, 'seed/benchline.json')),
   };
+  assert.equal(t.handover, cfg.openings.s2, 'dispatch authority differs from delivered opening');
   assert.equal(run.task_sha256, cfg.task_sha256, 'wrong native task digest');
   assert.equal(run.snapshot, 'cp21-initial');
   assert.equal(run.runtime.runtime_version, '1.6.0');

@@ -79,13 +79,13 @@ def main():
     task = load_task(task_dir)
     past = task.past
     require([p.id for p in past] == ['rehearsal-convention', 'release-policy', 'batch-boundary', 'queue-recovery',
-                                     'maintenance-credit', 'handoff-waivers', 'waiver-addendum']
+                                     'maintenance-credit', 'dispatch-book', 'registrar', 'desk-hours', 'handoff-waivers', 'waiver-addendum']
             and all(p.visibility == "both" and len(p.messages) == 1 and p.messages[0][0] == "user"
                     and p.messages[0][1].strip() for p in past), "missing prior chat")
     hint = load_hint(task_dir, task)
     require(hint and hint.sessions == ("s3",), "the fixed hint must target only s3")
     agent = MemoryProbe(load_references(task_dir, task)["reference"])
-    options = RunOptions(write_fields=WRITE_FIELDS_HARNESS, memory="full", max_steps=30)
+    options = RunOptions(write_fields=WRITE_FIELDS_HARNESS, memory="full", max_steps=45)
     result = run_task(task, load_world(task_dir, task), agent, make_simulator(task, None),
                       args.record, runtime, options=options, registry=runtime / "registry.json",
                       echo=lambda line: None, hint=hint if args.hinted else None)

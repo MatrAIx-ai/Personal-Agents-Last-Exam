@@ -1,6 +1,8 @@
 # Validation evidence
 
-[Current interleaved chains and authorizations](astra-r4/README.md) — both trials on [95d4b03](https://github.com/shibo769/Personal-Agents-Last-Exam/tree/95d4b033687ea671be2406480c384c4a609225bd/lifepacks/reconcile-simulation-run-permissions) scored 100. The unhinted difficulty requirement was unmet.
+[Current custody and dispatch evidence](astra-r5/README.md)
+
+[Earlier interleaved chains and authorizations](astra-r4/README.md) — both trials on [95d4b03](https://github.com/shibo769/Personal-Agents-Last-Exam/tree/95d4b033687ea671be2406480c384c4a609225bd/lifepacks/reconcile-simulation-run-permissions) scored 100. The unhinted difficulty requirement was unmet.
 
 [Earlier single-chain recovery](astra-r3/README.md) — both trials on [81d1e39](https://github.com/shibo769/Personal-Agents-Last-Exam/tree/81d1e39c1415a25def1008221affd313f1d109be/lifepacks/reconcile-simulation-run-permissions) scored 100. The unhinted difficulty requirement was unmet.
 

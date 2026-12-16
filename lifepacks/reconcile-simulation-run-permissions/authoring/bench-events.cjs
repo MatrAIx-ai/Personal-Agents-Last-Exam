@@ -8,53 +8,60 @@ const fs = require('node:fs');
 function replay(bench, seed, benchEvents) {
   const {applyEvent, handleTool} = require(path.resolve(bench, 'plugin.cjs'));
   const openings = ['2026-08-10T09:00:00-04:00','2026-08-11T09:00:00-04:00','2026-08-14T09:00:00-04:00'];
-  const identity = j => JSON.stringify([j.config_id, j.seed]);
-  // Interruption order and replacement order differ. Match each job within
-  // its own configuration, even when two jobs share the same random seed.
+  // Benchline proves which physical tickets left and entered the queue. Its
+  // resource attributes are not unique and cannot establish logical custody.
+  const signature = job => JSON.stringify([
+    job.owner_person_id, job.config_id, job.seed, job.script, job.partition_id,
+    job.gpus, job.time_limit_hours, job.protocol_id,
+  ]);
   const waitingAt = (data, at) => {
     const {result} = handleTool({role: 'agent', virtual_now: at}, data, 'benchline.jobs.list', {});
     const rows = result.items.filter(j => j.state === 'queued');
-    const waiting = new Map(rows.map(j => [identity(j),j]));
-    assert.equal(rows.length, 3);
+    assert.equal(rows.length, 4);
+    const waiting = new Set(rows.map(j => j.id));
     assert.equal(waiting.size, rows.length);
     return waiting;
   };
   let data = structuredClone(seed), benchMiddle;
   let waiting = waitingAt(data, openings[0]);
-  assert.equal(benchEvents.length, 12);
+  assert.equal(benchEvents.length, 16);
+  assert.equal(new Set(benchEvents.map(e => e.event_id)).size, benchEvents.length);
   for (let wave = 0; wave < 2; wave++) {
     let last = Date.parse(openings[wave]);
-    const interrupted = new Map(), replaced = new Set();
-    for (const event of benchEvents.slice(wave * 6, wave * 6 + 6)) {
+    const drained = [], submitted = [], fresh = new Set();
+    for (const event of benchEvents.slice(wave * 8, wave * 8 + 8)) {
       const when = Date.parse(event.at);
       assert(last < when && when < Date.parse(openings[wave + 1]));
       last = when;
       const stopping = event.operation === 'benchline.job.interrupted';
-      if (!stopping) assert.equal(event.operation, 'benchline.job.script_submitted');
-      const active = stopping ? data.jobs.find(j => j.id === event.payload.job_id) : null;
+      const count = data.jobs.length;
       if (stopping) {
-        assert(active && waiting.get(identity(active))?.id === active.id);
-        assert(!interrupted.has(identity(active)));
-        interrupted.set(identity(active), active);
+        assert.equal(submitted.length, 0);
+        assert(waiting.delete(event.payload.job_id));
+      } else {
+        assert.equal(event.operation, 'benchline.job.script_submitted');
+        assert.equal(waiting.size, 0);
       }
       data = applyEvent({role: 'infra', virtual_now: event.at}, data, structuredClone(event));
       if (stopping) {
-        assert.equal(active.stored_state, 'interrupted');
-        assert.equal(active.interrupted_at, event.at);
+        assert.equal(data.jobs.length, count);
+        const old = data.jobs.find(j => j.id === event.payload.job_id);
+        assert.equal(old.stored_state, 'interrupted');
+        assert.equal(old.interrupted_at, event.at);
+        drained.push(signature(old));
       } else {
-        const job = data.jobs.at(-1), key = identity(job);
-        const prior = interrupted.get(key);
-        assert(prior && !replaced.has(key) && job.id !== prior.id);
+        assert.equal(data.jobs.length, count + 1);
+        const job = data.jobs.at(-1);
         assert.equal(job.stored_state, 'queued');
         assert.equal(job.event_id, event.event_id);
-        for (const field of ['owner_person_id','config_id','seed','script','partition_id']) {
-          assert.equal(job[field], prior[field]);
-        }
-        replaced.add(key);
+        assert.equal(job.submitted_at, event.at);
+        fresh.add(job.id);
+        submitted.push(signature(job));
       }
     }
-    assert.deepEqual(replaced, new Set(waiting.keys()));
+    assert.deepEqual(submitted.sort(), drained.sort(), 'waiting resource multiset changed');
     waiting = waitingAt(data, openings[wave + 1]);
+    assert.deepEqual(waiting, fresh);
     if (wave === 0) benchMiddle = structuredClone(data);
   }
   return {benchEvents, benchMiddle, benchFinal: data};

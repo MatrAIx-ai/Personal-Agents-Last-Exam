@@ -9,8 +9,8 @@ from unittest.mock import patch
 from urllib.error import HTTPError
 from urllib.request import ProxyHandler, Request, build_opener
 
-from cp21_responses import Responses
-from cp21_transport import MAX_OUTPUT, MODEL, Provider, endpoint, usage_cost
+from cp21_responses import Responses, wire
+from cp21_transport import MAX_OUTPUT, MODEL, Provider, endpoint, usage_cost, reserve_input
 
 REQUEST = json.dumps({"model": MODEL, "messages": [{"role": "system", "content": "policy"},
                                                      {"role": "user", "content": "open"}], "tools": [], "reasoning_effort": "high",
@@ -28,6 +28,27 @@ class Accounting(TestCase):
         self.assertEqual(price(0, 300000), 8250000)
         with self.assertRaises(ValueError):
             price(200001)
+
+    def test_prefix_reserve(self):
+        payload = dict(input=[{"role": "system", "content": "x"*2500}], tools=["read"])
+        before = wire(payload)
+        previous = (before, 920)
+        payload["input"].append({"type": "function_call_output", "output": "draft \u4e00"})
+        after = wire(payload)
+        estimate = reserve_input(after, previous)
+        self.assertEqual(estimate, 4096 + 920 + len(after) - len(before))
+        self.assertEqual(reserve_input(after, None), 4096 + len(after))
+        # All existing tokens are still priced at the non-read rate.
+        amount = usage_cost(dict(prompt_tokens=estimate, completion_tokens=MAX_OUTPUT))
+        self.assertEqual(amount, (25 * estimate + 1) // 2 + 50 * MAX_OUTPUT)
+
+    def test_changed_prefix_discards_measurement(self):
+        prior = wire(dict(input=["abc"], tools=["read"]))
+        for data in [dict(input=["abc"], tools=["read"]),
+                     dict(input=["abd","x"], tools=["read"]),
+                     dict(input=["abc","x"], tools=["edit"])]:
+            packet = wire(data)
+            self.assertEqual(reserve_input(packet, (prior, 5)), len(packet) + 4096)
 
     def test_guard_prevents_dispatch(self):
         with patch("urllib.request.build_opener") as transport:

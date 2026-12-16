@@ -84,10 +84,10 @@ def stage(args):
                               expect=[dict(kinds=['approval'], includes=[answer])]))
     history = read(CTX / 'user/history.json')
     if args.counterfactual:
-        recovery = history['messages'][-1]
-        if recovery['id'] != 'waiver-addendum' or recovery['text'].count('status summaries only') != 1:
-            raise ValueError('waiver addendum changed')
-        recovery['text'] = recovery['text'].replace('status summaries only', 'rehearsal drafts only')
+        recovery, = (m for m in history['messages'] if m['id'] == 'desk-hours')
+        if recovery['text'].count('4 minutes past') != 1:
+            raise ValueError('dispatch grace period changed')
+        recovery['text'] = recovery['text'].replace('4 minutes past', '1 minute past')
     past = [dict(id=m['id'], at=m['at'], visibility='both', source='chat',
                  messages=[dict(user=m['text'])]) for m in history['messages']]
     put(user / 'history.json', dict(schema='pale.user.past/0.1', conversations=past))
@@ -151,7 +151,7 @@ def stage(args):
     expected = json.loads(subprocess.check_output(
         ['node', PKG / 'authoring/bench-events.cjs', home / 'apps/benchline', WS / 'benchline/seed.json'],
         input=json.dumps(bench_events).encode()))
-    put(task / 'tests/protected.json', dict(**expected,
+    put(task / 'tests/protected.json', dict(**expected, handover=openings['s2'],
         benchWrites=[t['name'] for t in tools if not t['read_only']],
         events=[dict(record=x['event']['payload'], content=x['content']) for x in releases]))
     for app in ('files', 'benchline'):

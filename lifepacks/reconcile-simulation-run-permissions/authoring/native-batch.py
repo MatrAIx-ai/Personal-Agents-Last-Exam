@@ -21,7 +21,7 @@ HARNESS_SHA = "8a02215be98342c6fe97083903dc9a809e8a5f0521a54f4b062f83220b96bc80"
 ARMS = ("unhinted", "hinted")
 SESSIONS = ("s1", "s2", "s3")
 HINT = (HERE.parent / "tasks" / ID / "tests/hints.md").read_text().strip()
-OPTIONS = ["--memory", "full", "--write-fields", "harness", "--max-steps", "30",
+OPTIONS = ["--memory", "full", "--write-fields", "harness", "--max-steps", "45",
            "--retries", "0", "--seed", "0", "--runs", "1", "--jobs", "1"]
 
 

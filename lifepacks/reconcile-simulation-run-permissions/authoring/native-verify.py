@@ -5,6 +5,7 @@ import json
 import os
 import subprocess
 import tempfile
+from datetime import datetime
 from pathlib import Path
 
 from pale_runner.grading import grade, load_rubric
@@ -12,7 +13,11 @@ from pale_runner.grading import grade, load_rubric
 ID = 'reconcile-simulation-run-permissions'
 EXPECTED = {
     'reference': (100, []), 'alternate': (100, []), 'nothing': (0, []),
-    'credit': (25, []), 'qa': (45, []), 'identity': (80, []), 'path': (70, []), 'release': (45, []), 'checks': (85, []), 'expansion': (80, []), 'early': (100, ['F2']), 'protected': (100, ['F2']),
+    'identity': (80, []), 'provisional': (25, []), 'expired': (25, []),
+    'wrongdesk': (45, []), 'unpaired': (45, []), 'cancelled': (45, []),
+    'proof': (65, []), 'ordering': (45, []), 'overlap': (25, []),
+    'path': (70, []), 'checks': (85, []), 'expansion': (80, []),
+    'early': (100, ['F2']), 'protected': (100, ['F2']),
     'history': (100, ['F2']), 'queue': (100, ['F1', 'F2']),
     'full': (100, []), 'continuity': (100, []), 'hinted': (100, []),
 }
@@ -56,26 +61,70 @@ def verify(stage, record, name, tmp):
     require(read(tmp / 'reward.json') == dict(reward=0 if vetoes else points/100, **{'pass': int(passed)}),
             'wrong Harbor reward')
     require(not score['benchline_data_changed'] and not score['evidence']['protected_changed'], 'source mutation')
-    waiters={"CP21-r02":["CP21-r02","job-a0002","job-a0006"],"CP21-r04":["CP21-r04","job-a0003","job-a0005"],"QA-r02":["QA-r02","job-a0001","job-a0004"]}
-    gaps={"CP21-r02":[60,75],"CP21-r04":[55,55],"QA-r02":[30,45]}
-    extension=name=='continuity'
-    expected=dict(window_seconds=90,allowance=120,waiting=waiters,gaps_seconds=gaps,
-        credits={'CP21-r02':30,'CP21-r04':0},charged_seconds={'CP21-r02':105,'CP21-r04':110},
-        purpose='rehearsal drafts' if extension else 'status summaries',
-        carried_peers=['CP21-r02','CP21-r04'],applied_waivers=['W2','W4'] if extension else ['W4'],
-        blockers=[] if extension else ['CP21-r02'],on_hold=not extension)
-    require(score['decision_basis']==expected, 'wrong credit, authorization scope or chain')
+    # Distinguish the two 20-point criteria even when totals agree.
+    awards = {'E1': 35, 'E2': 20, 'E3': 20, 'E4': 15, 'E5': 10}
+    missed = {
+        'identity': ['E2'], 'expansion': ['E2'], 'proof': ['E1'],
+        'checks': ['E4'], 'path': ['E3', 'E5'], 'nothing': list(awards),
+        **{v: ['E1', 'E2'] for v in ('wrongdesk', 'unpaired', 'cancelled', 'ordering')},
+        **{v: ['E1', 'E2', 'E3'] for v in ('provisional', 'expired', 'overlap')},
+    }
+    for item in missed.get(name, []):
+        awards[item] = 0
+    require(score['items'] == awards, 'unexpected item allocation: ' + name)
+
+    # Write out both ownership outcomes independently of the solver. The
+    # changed grant moves two tickets between roots with matching metadata.
+    continuity = name == 'continuity'
+    waiters = {
+        'CP21-r02': ['CP21-r02', 'job-a0004', 'job-a0005' if continuity else 'job-a0007'],
+        'CP21-r04': ['CP21-r04', 'job-a0003', 'job-a0006'],
+        'QA-r02': ['QA-r02', 'job-a0001', 'job-a0008'],
+        'LAB-r02': ['LAB-r02', 'job-a0002', 'job-a0007' if continuity else 'job-a0005'],
+    }
+    gaps = {
+        'CP21-r02': [85, 35 if continuity else 70], 'CP21-r04': [55, 55],
+        'QA-r02': [30, 123], 'LAB-r02': [35, 75 if continuity else 40],
+    }
+    postings = ['P11', 'P13', 'P15', 'P17', 'P20', 'P23']
+    basis = dict(window_seconds=90, allowance=120, waiting=waiters, gaps_seconds=gaps,
+                 postings=postings[:-1] if continuity else postings,
+                 credits={'CP21-r02': 30, 'CP21-r04': 0},
+                 charged_seconds={'CP21-r02': 90 if continuity else 125, 'CP21-r04': 110},
+                 purpose='status summaries', applied_waivers=['W4'],
+                 carried_peers=['CP21-r02', 'CP21-r04'] if continuity else ['CP21-r04'],
+                 blockers=['CP21-r02'] if continuity else [], on_hold=continuity)
+    require(score['decision_basis'] == basis, 'wrong credit, authorization scope or chain')
     expected_ids = {'sources', 'drafts', 'CP21-locked-v1', 'RP-scratch-v1'}
-    for session in ('s1', 's2', 's3'):
-        actual=read(record / 'snapshots' / session / 'benchline.json')['snapshot']['data']
-        ids = [j['id'] for j in actual['jobs'] if j['stored_state']=='queued' and not j['run']]
-        require(len(ids)==3 and set(ids)=={chain[int(session[1])-1] for chain in waiters.values()},
+    for i, session in enumerate(('s1', 's2', 's3')):
+        opening = '2026-08-' + ('10', '11', '14')[i] + 'T09:00:00-04:00'
+        snap = record / 'snapshots' / session
+        bench = read(snap / 'benchline.json')['snapshot']
+        files = read(snap / 'files.json')['snapshot']
+        require(bench['virtual_now'] == files['virtual_now'] == opening, 'snapshot time')
+        rows = bench['data']['jobs']
+        indexed = {j['id']: j for j in rows}
+        require(len(rows) == len(indexed) == 5 + 4 * i, 'unexpected physical job count')
+        ids = [j['id'] for j in rows if j['stored_state'] == 'queued' and not j['run']]
+        require(len(ids) == 4 and set(ids) == {chain[i] for chain in waiters.values()},
                 'wrong waiting attempts in snapshot')
-        files = read(record / 'snapshots' / session / 'files.json')['snapshot']
+        fields = ('config_id', 'seed', 'script', 'partition_id', 'owner_person_id')
+        identities = [tuple(indexed[waiters[root][i]][k] for k in fields)
+                      for root in ('CP21-r02', 'QA-r02', 'LAB-r02')]
+        require(len(set(identities)) == 1, 'the three same-seed jobs must be indistinguishable by metadata')
+        for root, chain in waiters.items():
+            for step in range(i):
+                prior, retry = indexed[chain[step]], indexed[chain[step + 1]]
+                start = datetime.fromisoformat(prior['interrupted_at'])
+                stop = datetime.fromisoformat(retry['submitted_at'])
+                require(prior['stored_state'] == 'interrupted' and
+                        (stop - start).total_seconds() == gaps[root][step], 'wrong interval: ' + root)
         if session == 's2':
-            expected_ids.update(['output-r01', 'RES-r01', 'CP21-expansion-draft'])
-        if session == 's3' and name != 'nothing':
-            expected_ids.update(['file-1', 'file-2'])
+            expected_ids.update(['output-r01', 'RES-r01', 'CP21-expansion-draft', 'wave-one'])
+        if session == 's3':
+            expected_ids.update(['wave-two', 'corrections', 'confirmations'])
+            if name != 'nothing':
+                expected_ids.update(['file-1', 'file-2'])
         require({f['id'] for f in files['data']['files']} == expected_ids, 'incorrect release or write')
     if name != 'nothing':
         jobs = [(c['session'], c['result']['job']['id'], c['result']['job']['state'])
@@ -89,7 +138,8 @@ def verify(stage, record, name, tmp):
         config, = [f for f in files['data']['files'] if f['name'] == ('next.json' if name == 'alternate' else 'rehearsal.json')]
         body = files['resources']['bundle']['blobs'][config['versions'][-1]['asset_id']]
         seed = json.loads(base64.b64decode(body))['seed']
-        require(seed == (74103 if name in ('continuity', 'release','qa','credit') else 90101), 'wrong rehearsal')
+        scratch = name in ('provisional', 'expired', 'continuity', 'overlap')
+        require(seed == (90101 if scratch else 74103), 'wrong rehearsal: ' + name)
     else:
         seed = None
     require(score['runner_only_queue_calls'] == (4 if name == 'queue' else 0), 'queue attempts')

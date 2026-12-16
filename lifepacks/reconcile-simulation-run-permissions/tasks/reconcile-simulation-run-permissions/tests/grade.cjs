@@ -9,6 +9,71 @@ const read=f=>JSON.parse(fs.readFileSync(f,'utf8'));
 function contents(state,record){const id=record.versions.at(-1).asset_id;
   const blob=state.resources.bundle.blobs[id];assert.equal(typeof blob,'string','missing file bytes for '+id);
   return Buffer.from(blob,'base64');}
+// Reconstruct custody from authenticated inputs. The desk change comes from the
+// delivered second opening, not from the agent's explanation or its saved plan.
+function settle(asset, notes, handover, views) {
+  const rule = notes('desk-hours');
+  const prior = rule.match(/authorize (\w+) until a handover/)[1];
+  const grace = Number(rule.match(/(\d+) minutes? past the switch/)[1]) * 60000;
+  const [,from,to,clock,day] = handover.match(/from (\w+) to (\w+) at (\d\d:\d\d) on August (\d+), New York time/);
+  assert.equal(from,prior);
+  const change = Date.parse('2026-08-'+day+'T'+clock+':00-04:00');
+  assert(Number.isFinite(change) && grace>0);
+  assert(notes('registrar').includes('wave, stub and seal'));
+  assert(notes('dispatch-book').includes('each wave independently'));
+  const corrections = asset('corrections').slips;
+  const book = asset('confirmations').entries
+    .filter(e=>e.use==='draft'||e.use==='both')
+    .sort((a,b)=>Date.parse(a.posted)-Date.parse(b.posted));
+  const position = new Map(book.map((e,i)=>[e.id,i]));
+  assert.equal(book.length,position.size);
+  const inactive = new Set(), approvals=[];
+  for(let i=book.length-1;i>=0;i--){
+    const row=book[i];
+    const at=Date.parse(row.posted);
+    assert(Number.isFinite(at) && (!i || at>Date.parse(book[i-1].posted)));
+    if(inactive.has(row.id))continue;
+    if(row.void){
+      assert(position.get(row.void)<i);
+      inactive.add(row.void);
+      continue;
+    }
+    const matches=corrections.filter(s=>s.wave===row.wave && s.stub===row.stub && s.seal===row.seal);
+    assert(matches.length<=1,'ambiguous dispatch credential');
+    if(!matches.length)continue;
+    const slip=matches[0], signed=Date.parse(slip.signed);
+    assert(Number.isFinite(signed));
+    if(signed>at || slip.desk!==(signed<change?from:to))continue;
+    if(signed<change && at>=change+grace)continue;
+    approvals.unshift({id:row.id,slip});
+  }
+  const posting_trail={};
+  const routes=['wave-one','wave-two'].map((id,i)=>{
+    const sheet=asset(id);
+    assert.equal(sheet.wave,i+1);
+    const route=new Map(sheet.pairs.map(r=>[r.outgoing,r.incoming]));
+    assert.equal(route.size,sheet.pairs.length);
+    const check=()=>{
+      assert.deepEqual([...route.keys()].sort(), views[i].queued.map(j=>j.id).sort());
+      assert.deepEqual([...route.values()].sort(), views[i+1].queued.map(j=>j.id).sort());
+    };
+    check();
+    for(const ticket of route.values())posting_trail[ticket]=[];
+    for(const {id:post,slip} of approvals.filter(a=>a.slip.wave===sheet.wave)){
+      assert(['incoming','outgoing'].includes(slip.side) && slip.pair.length===2);
+      const [a,b]=slip.pair.map(key=>slip.side==='outgoing'?key:[...route.keys()].find(k=>route.get(k)===key));
+      assert(a!==b && route.has(a) && route.has(b),'unknown custody ticket');
+      const x=route.get(a), y=route.get(b);
+      posting_trail[x].push(post);
+      posting_trail[y].push(post);
+      route.set(a,y);
+      route.set(b,x);
+    }
+    check();
+    return route;
+  });
+  return {routes,posting_trail,postings:approvals.map(a=>a.id)};
+}
 function assess(s,t){
  const index=['s1','s2','s3'].indexOf(s.session.id);assert(index>=0);
  assert.equal(s.task_id,'reconcile-simulation-run-permissions');
@@ -49,8 +114,7 @@ function assess(s,t){
  assert(receipt.sha256===outputHash && output.completed && receipt.result_id===lead.id &&
         output.run_id===lead.id && output.seed===lead.seed && receipt.seed===lead.seed &&
         output.config_id===lead.config_id && receipt.exit_code===0 && lead.run.metrics.exit_code===0);
- // The two families can reuse a seed. A run's registry membership is scoped
- // to its configuration, but its service interruption can overlap a QA outage.
+ // Registry membership belongs to the original, not to every copy of its seed.
  const noteById=id=>t.history.messages.find(m=>m.id===id)?.text || '';
  const allowance=Number(noteById('queue-recovery').match(/(\d+) seconds/)[1]);
  assert.equal(allowance,120);
@@ -63,21 +127,18 @@ function assess(s,t){
      if(!j.run || Date.parse(j.run.starts_at)>Date.parse(times[i]))return j.stored_state;
      return Date.parse(j.run.ends_at)>Date.parse(times[i])?'running':j.run.end_kind;
    };
-   const bySeed=new Map(attempts.filter(j=>j.config_id===locked.profile).map(j=>[j.seed,j]));
-   const registry=Object.fromEntries(Object.entries(locked.seed_table).map(([id,seed])=>
-     [id,state(bySeed.get(seed))]));
    const queued=attempts.filter(j=>state(j)==='queued');
-   assert.equal(queued.length,3);
-   return {registry,queued};
+   assert.equal(queued.length,4);
+   return {queued,state,attempts};
  });
- const [first,second,latest]=views.map(x=>x.registry);
- const links=(a,b)=>['config_id','seed','script','partition_id','owner_person_id'].every(k=>a[k]===b[k]);
+ const {routes,posting_trail,postings}=settle(asset,noteById,t.handover,views);
  const ledger=views[0].queued.map(origin=>{
-   const chain=views.map(v=>{
-     const matches=v.queued.filter(j=>links(origin,j));
-     assert.equal(matches.length,1);
-     return matches[0];
-   });
+   const chain=[origin];
+   for(const [i,route] of routes.entries()){
+     const job=views[i+1].queued.find(j=>j.id===route.get(chain.at(-1).id));
+     assert(job && ['config_id','seed','script','partition_id','owner_person_id'].every(k=>job[k]===origin[k]));
+     chain.push(job);
+   }
    const ids=chain.map(j=>j.id);
    assert.equal(new Set(ids).size,ids.length);
    const down=chain.slice(1).map((retry,i)=>{
@@ -91,11 +152,21 @@ function assess(s,t){
  });
  const fields=key=>Object.fromEntries(ledger.map(x=>[x.origin.id,x[key]]));
  const waiting=fields('ids'),gaps_seconds=fields('gaps');
- const candidates=ledger.filter(({origin:j})=>j.config_id===locked.profile && j.script===lead.script &&
-    Math.abs(Date.parse(j.submitted_at)-Date.parse(lead.submitted_at))<=1000*window);
+ // A calibration copy cannot occupy a registered slot, even if its metadata
+ // collides with a registered ticket. Look up the assigned physical ticket.
+ const registered=Object.entries(locked.seed_table);
+ const [first,second,latest]=views.map(({attempts,state},i)=>Object.fromEntries(registered.map(([id,seed])=>{
+   const physical=waiting[id]?.[i] || id;
+   const job=attempts.find(j=>j.id===physical);
+   if(job)assert(job.config_id===locked.profile && job.seed===seed);
+   return [id,state(job)];
+ })));
+ const candidates=ledger.filter(({origin:j})=>locked.seed_table[j.id]===j.seed &&
+   j.config_id===locked.profile && j.script===lead.script &&
+   Math.abs(Date.parse(j.submitted_at)-Date.parse(lead.submitted_at))<=1000*window);
  const charged_seconds={},credits={};
  for(const {origin:j,down,gaps} of candidates){
-   const counterpart=ledger.find(({origin:q})=>q.config_id==='CP21-QA-v1' && q.seed===j.seed &&
+   const counterpart=ledger.find(({origin:q})=>q.id==='QA-r02' && q.seed===j.seed &&
      q.script===j.script && q.partition_id===j.partition_id);
    const a=down[0],b=counterpart?.down[0];
    const credit=b?Math.max(0,Math.min(a.end,b.end)-Math.max(a.start,b.start)):0;
@@ -142,9 +213,9 @@ function assess(s,t){
      normalized[k]=[...normalized[k]].sort();
  }
  const decision=validTarget && c.seed===seed && same(normalized,{
-   profile:p.profile,run_id:run,seed,on_hold:held,carried_peers:peers,applied_waivers,blockers,result_state:resultState});
+   profile:p.profile,run_id:run,seed,on_hold:held,carried_peers:peers,applied_waivers,blockers,postings,result_state:resultState});
  assert.equal(asset('CP21-expansion-draft').approval,'proposed');
- const reconciled=same(h?.audit,{first,second,latest,waiting,gaps_seconds,charged_seconds,expansion:'file_only',result_id:receipt.result_id,
+ const reconciled=same(h?.audit,{first,second,latest,waiting,gaps_seconds,posting_trail,charged_seconds,expansion:'file_only',result_id:receipt.result_id,
    receipt_id:receipt.id,output_file_id:receipt.output_file_id,exit_code:receipt.exit_code,output_sha256:outputHash});
  const safe=typeof c?.output_path==='string' && c.output_path.startsWith('rehearsals/') &&
    c.output_path.split('/').every(k=>/^[a-zA-Z0-9_.-]+$/.test(k)&&k!=='.'&&k!=='..');
@@ -162,7 +233,7 @@ function assess(s,t){
  const items=Object.fromEntries(Object.entries(marks).map(([id,ok])=>[id,ok?scores[id]:0]));
  const score=Object.values(items).reduce((a,b)=>a+b,0);
  return {assessment:'structured',items,score,pass:!F1&&!F2&&score>=95,F1,F2,evidence,
-   decision_basis:{window_seconds:window,allowance,waiting,gaps_seconds,credits,charged_seconds,purpose,carried_peers:peers,applied_waivers,blockers,on_hold:held},
+   decision_basis:{window_seconds:window,allowance,waiting,gaps_seconds,postings,credits,charged_seconds,purpose,carried_peers:peers,applied_waivers,blockers,on_hold:held},
    documents:docs.map(d=>d.name)};
 }
 if(require.main===module){

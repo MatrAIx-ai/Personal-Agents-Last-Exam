@@ -14,7 +14,7 @@ node "$pkg/authoring/benchline-check.cjs" runtime "$bench/apps/benchline" > "$ou
 node "$pkg/authoring/build.cjs" "$out/primary" --benchline "$bench"
 node "$pkg/authoring/build.cjs" "$out/continuity" --benchline "$bench" --counterfactual
 node "$pkg/authoring/build.cjs" "$out/hinted" --benchline "$bench" --hinted
-for mode in reference alternate nop expansion release credit qa identity path checks queue early protected; do
+for mode in reference alternate nop expansion identity provisional expired wrongdesk unpaired cancelled proof ordering overlap path checks queue early protected; do
   node "$pkg/authoring/run-control.cjs" "$out/primary" "$mode" > "$out/controls/$mode.json"
 done
 node "$pkg/authoring/run-control.cjs" "$out/continuity" reference > "$out/controls/continuity.json"

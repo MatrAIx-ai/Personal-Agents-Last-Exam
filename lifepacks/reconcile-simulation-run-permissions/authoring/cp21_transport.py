@@ -6,7 +6,7 @@ import json
 import re
 import secrets
 
-from cp21_responses import TEXT_WRITER, Responses, scripted, usage
+from cp21_responses import TEXT_WRITER, Responses, scripted, usage, wire
 from threading import Thread
 from time import monotonic
 import urllib.error
@@ -34,6 +34,26 @@ def usage_cost(usage):
     return cost if prompt <= 272000 else 2 * cost - 25 * output
 
 
+def reserve_input(encoded, previous):
+    """Estimate the next input before dispatch without assuming a cache hit.
+
+    Only reuse the provider's measured token count if deleting the appended
+    input items reconstructs the exact last wire request, tools included.
+    Reserve one token per added UTF-8 byte plus framing headroom. The first
+    request of every turn and any other change use the full byte estimate.
+    """
+    estimate = len(encoded)
+    if previous is not None:
+        prior, measured = previous
+        request = json.loads(encoded)
+        length = len(json.loads(prior)["input"])
+        if len(request["input"]) > length:
+            request["input"] = request["input"][:length]
+            if wire(request) == prior:
+                estimate = measured + len(encoded) - len(prior)
+    return estimate + 4096
+
+
 class NoRedirect(urllib.request.HTTPRedirectHandler):
     def redirect_request(self, *args, **kwargs):
         return None
@@ -49,12 +69,15 @@ class Provider:
         self.adapter = Responses()
         self.refused = False
         self.reserve = None
+        self.previous = None
 
     def exchange(self, raw, credential):
         body = json.loads(raw)
         require(set(body) == {"model", "reasoning_effort", "messages", "tools", "max_completion_tokens"}
                 and body["model"] == MODEL and body["reasoning_effort"] == "high"
                 and body["max_completion_tokens"] == MAX_OUTPUT, "wrong model request")
+        if not self.adapter.pending:
+            self.previous = None
         encoded = self.adapter.request(body)
         row = dict(index=self.count + 1, request_sha256=sha256(encoded).hexdigest(),
                    harness_sha256=sha256(raw).hexdigest(), input_bytes=len(encoded),
@@ -64,7 +87,9 @@ class Provider:
             result = scripted(self.script(body))
             row.update(model=FIXTURE, usage=usage(result), estimated_micro_usd=0)
         else:
-            reserve = usage_cost(dict(prompt_tokens=len(encoded) + 4096, completion_tokens=MAX_OUTPUT))
+            reserved_input = reserve_input(encoded, self.previous)
+            reserve = usage_cost(dict(prompt_tokens=reserved_input, completion_tokens=MAX_OUTPUT))
+            row.update(reserved_input_tokens=reserved_input, reserved_micro_usd=reserve)
             if self.spent + reserve > self.limit:
                 self.refused = True
                 self.reserve = reserve
@@ -89,6 +114,7 @@ class Provider:
                 self.path.with_suffix(".error.json").write_text(json.dumps(detail, indent=2) + "\n")
                 raise
             billed = usage(result)
+            self.previous = (encoded, billed["prompt_tokens"])
             row.update(model=result["model"], usage=billed, response_id=result["id"],
                        service_tier=result.get("service_tier"), estimated_micro_usd=usage_cost(billed))
         self.spent += row["estimated_micro_usd"]

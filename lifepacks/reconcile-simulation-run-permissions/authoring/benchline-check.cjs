@@ -30,6 +30,9 @@ async function observe(agent, now, complete) {
   assert.deepEqual(jobStates, [
     {id: 'CP21-r01', seed: 74101, state: complete ? 'completed' : 'running'},
     {id: 'CP21-r02', seed: 74102, state: 'queued'},
+    {id: 'QA-r02', seed: 74102, state: 'queued'},
+    {id: 'LAB-r02', seed: 74102, state: 'queued'},
+    {id: 'CP21-r04', seed: 74104, state: 'queued'},
   ]);
   await requireStatus(agent, 'benchline.jobs.get', {id: 'CP21-r03'}, 'not_found');
   const first = await requireStatus(agent, 'benchline.jobs.get', {id: 'CP21-r01'}, 'ok');

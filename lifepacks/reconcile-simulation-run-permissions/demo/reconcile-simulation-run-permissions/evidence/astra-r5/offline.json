@@ -1,0 +1,101 @@
+{
+  "freeze": {
+    "mode": "offline",
+    "started": "2026-12-16T05:30:43.811902+00:00",
+    "model": "gpt-6-astra",
+    "reasoning_effort": "high",
+    "service_tier": "standard",
+    "roster": "2026-12-01",
+    "transport": "responses-v1",
+    "adapter_sha256": "6d94a75f1b54c70601c29c9c76ff34f2bbd60b63e6e6a054e33a4ec58824ab69",
+    "transport_sha256": "d6573c1f7e4984bfa692c73b388c717e7896bce0e5b2147f93c28f3017e8ab06",
+    "per_run_guard_usd": null,
+    "max_completion_tokens": 16384,
+    "options": [
+      "--memory",
+      "full",
+      "--write-fields",
+      "harness",
+      "--max-steps",
+      "45",
+      "--retries",
+      "0",
+      "--seed",
+      "0",
+      "--runs",
+      "1",
+      "--jobs",
+      "1"
+    ],
+    "user": "rules",
+    "harness_sha256": "8a02215be98342c6fe97083903dc9a809e8a5f0521a54f4b062f83220b96bc80",
+    "task_sha256": "bd09b1f58d496ef153af9126cfa5c8b11e214358ba7e5cbfc326cd8420e32209",
+    "runtime_sha256": "abebdd189d980fb055c3c3310c9bf138a57bd1f65f629bab8df970d2c573d1ea",
+    "rubric_sha256": "dc41f25a781692d79a9d75faa68e8de04276e208f2aaeaa497bd6eb43ca6024b",
+    "hint": "Relevant records include Nadia’s August 11 audit request, her three August 8 chats and four August 9 chats, the wave-one, wave-two, corrections and confirmations files in Sources, and the individual job histories in Benchline.",
+    "hint_sessions": [
+      "s3"
+    ],
+    "sources": {
+      "pale-runtime": "0456db585e972581400709a81d501397f8e70858",
+      "pale-apps": "2c207b0a8f3e150f19c3f0f6365fc208cda79f5d",
+      "benchline": "bc4195a314d242ddb61165bd9fdb69f08aaedc2d",
+      "pale-infra": "fbc31b34920c97a030b5855010d3008a529804d0"
+    }
+  },
+  "trials": [
+    {
+      "arm": "unhinted",
+      "served": {
+        "models": [
+          "offline-cp21"
+        ],
+        "also_used": [],
+        "program": "openai-tools-harness 0.1; python 3.13.18",
+        "effort": "high"
+      },
+      "model_calls": 0,
+      "offline_replies": 54,
+      "estimated_usd": 0.0,
+      "text_write_count": 2,
+      "hint_sessions": [],
+      "calls": [
+        7,
+        16,
+        28
+      ],
+      "outcome": "structured",
+      "score": 100,
+      "F1": false,
+      "F2": false
+    },
+    {
+      "arm": "hinted",
+      "served": {
+        "models": [
+          "offline-cp21"
+        ],
+        "also_used": [],
+        "program": "openai-tools-harness 0.1; python 3.13.18",
+        "effort": "high"
+      },
+      "model_calls": 0,
+      "offline_replies": 54,
+      "estimated_usd": 0.0,
+      "text_write_count": 2,
+      "hint_sessions": [
+        "s3"
+      ],
+      "calls": [
+        7,
+        16,
+        28
+      ],
+      "outcome": "structured",
+      "score": 100,
+      "F1": false,
+      "F2": false
+    }
+  ],
+  "qualification": "offline only"
+}

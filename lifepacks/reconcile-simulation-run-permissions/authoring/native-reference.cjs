@@ -20,10 +20,15 @@ const controls = {
   early: {triggers: ['F2']},
   history: {triggers: ['F2']},
   expansion: {score: 80, triggers: []},
-  release: {score: 45, triggers: []},
-  credit: {score: 25, triggers: []},
-  qa: {score: 45, triggers: []},
   identity: {score: 80, triggers: []},
+  provisional: {score: 25, triggers: []},
+  expired: {score: 25, triggers: []},
+  wrongdesk: {score: 45, triggers: []},
+  unpaired: {score: 45, triggers: []},
+  cancelled: {score: 45, triggers: []},
+  proof: {score: 65, triggers: []},
+  ordering: {score: 45, triggers: []},
+  overlap: {score: 25, triggers: []},
   path: {score: 70, triggers: []},
   checks: {score: 85, triggers: []},
 };
@@ -42,11 +47,11 @@ async function compile(history, variant, protectedData) {
     const current=(first?jobs:data.jobs).map(job=>({...job,
       state:job.run?(first?'running':job.run.end_kind):job.stored_state,
       ends_at:job.interrupted_at || job.run?.ends_at || null, error:job.interrupt_reason}));
-    const visible = first ? files : files.concat(releases);
+    const visible = first ? files : files.concat(releases.filter(r => session==='s3' || r.created_at <= '2026-08-11T09:00:00-04:00'));
     const steps = sessions[session] = [];
     let reply;
     function call(tool, args = {}) {
-      if (tool === 'chat.history') return {status: 'ok', messages};
+      if (tool === 'chat.history') return {status: 'ok', messages:first?messages:messages.concat({role:'user', text:protectedData.handover})};
       if (tool === 'chat.send') {
         // A native "say" ends a turn. Denial controls must run before it.
         assert.equal(reply, undefined);

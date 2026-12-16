@@ -28,9 +28,9 @@ try {
   for(const f of ['permissions.cjs','task-support.cjs'])fs.copyFileSync(path.join(task,'environment',f),path.join(svc,f));
   const history=json(path.join(task,'context/user/history.json'));
   if(args.includes('--counterfactual')) {
-    const recovery=history.messages.at(-1);
-    assert.equal(recovery.id,'waiver-addendum');
-    recovery.text=once(recovery.text, 'status summaries only', 'rehearsal drafts only');
+    const recovery=history.messages.find(m=>m.id==='desk-hours');
+    assert(recovery);
+    recovery.text=once(recovery.text, '4 minutes past', '1 minute past');
   }
   save(path.join(svc,'private/history.json'),{...history,audit:[]});
   const change=(f,a,b)=>fs.writeFileSync(path.join(svc,f),once(file(path.join(svc,f)),a,b));
@@ -60,7 +60,8 @@ try {
   const expected=require('./bench-events.cjs').replay(copied,
     json(path.join(task,'environment/workspace/benchline/seed.json')),benchEvents);
   save(path.join(build,'tests/protected.json'),{...expected,events:protectedEvents,
+    handover:json(path.join(task,'context/user/script.json')).messages.find(m=>m.id==='s2-open').text,
     benchWrites:json(path.join(copied,'tools.json')).filter(t=>!t.read_only).map(t=>t.name)});
-  map.benchline_revision=pin; map.hinted=args.includes('--hinted');map.history_variant=args.includes('--counterfactual')?'locked':'scratch'; save(mark,map);
+  map.benchline_revision=pin; map.hinted=args.includes('--hinted');map.history_variant=args.includes('--counterfactual')?'scratch':'locked'; save(mark,map);
   fs.renameSync(build,out); console.log(out);
 } finally{if(fs.existsSync(build))fs.rmSync(build,{recursive:true,force:true});}

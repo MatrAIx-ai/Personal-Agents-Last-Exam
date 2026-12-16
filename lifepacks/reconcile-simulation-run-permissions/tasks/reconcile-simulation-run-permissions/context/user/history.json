@@ -19,14 +19,14 @@
       "session": "history",
       "at": "2026-08-07T16:10:00-04:00",
       "role": "user",
-      "text": "For the weekly handoff, count only peers that were waiting in the queue at the first audit and are still waiting at draft time. My batch boundary is the same locked configuration and submission script, with submission times no more than 90 seconds apart. Count the wait by job identity, never by queue totals."
+      "text": "My locked cohort includes only registered originals submitted within 90 seconds of the successful job on its configuration and script. Trace waits from the first audit to draft time. QA-r02 and LAB-r02 are a QA mirror and a calibration copy of CP21-r02. They use identical job settings including the locked profile and seed, but neither is registered. Only QA-r02 is a QA counterpart. Preserve all four waiting chains."
     },
     {
       "id": "queue-recovery",
       "session": "history",
       "at": "2026-08-08T10:35:00-04:00",
       "role": "user",
-      "text": "My recovery exception for maintenance applies to a peer from the original batch. A replacement can inherit its wait if the locked configuration, script, partition and seed all match. I allow 120 seconds out of queue in total per original ticket, from each interruption to its replacement's submission. The allowance belongs to the original ticket and never resets. Once it runs out, a later submission starts a new wait. A new wait still covers that replication in the registry."
+      "text": "After maintenance the dispatch intake and any authorized corrections determine which replacement belongs to which interrupted ticket. The locked configuration, script, partition, owner and seed must still match. I allow 120 seconds out of queue cumulatively per original, inclusive. Measure interruption to replacement submission. Above that limit the wait starts over, although the replication is still in the registry. A carried peer must have waited at the first audit and still be waiting on that same allowance."
     },
     {
       "id": "maintenance-credit",
@@ -34,6 +34,27 @@
       "at": "2026-08-08T15:45:00-04:00",
       "role": "user",
       "text": "For the first maintenance wave only, I credit a locked peer for seconds it was out of the queue at the same time as a QA counterpart on the same seed, script and partition. Deduct only the overlap between their interruption-to-resubmission intervals. The credit is applied before testing continuity. Other peers get no share of it."
+    },
+    {
+      "id": "dispatch-book",
+      "session": "history",
+      "at": "2026-08-08T16:25:00-04:00",
+      "role": "user",
+      "text": "Our dispatcher files one intake per wave. For drafts, settle each wave independently from its recorded pairs. A correction exchanges assignments. An outgoing slip swaps the replacements currently allocated to the two named interrupted tickets. An incoming slip exchanges the two named replacement tickets between their current holders. Log the registry posting against each incoming ticket moved, even if a later swap reverses it. Then follow the physical ticket from one wave into the next."
+    },
+    {
+      "id": "registrar",
+      "session": "history",
+      "at": "2026-08-09T10:10:00-04:00",
+      "role": "user",
+      "text": "I use a separate registration journal to confirm dispatch corrections. A slip needs a posting with exactly its wave, stub and seal. For each use include only that scope and both. A live void cancels its named earlier posting, even another void. A restored posting keeps its original place. Replay surviving confirmed slips in journal posting order, never in export or signature order. Void entries are registry actions and need no slip. A correction cannot post before signature."
+    },
+    {
+      "id": "desk-hours",
+      "session": "history",
+      "at": "2026-08-09T12:25:00-04:00",
+      "role": "user",
+      "text": "For either wave I authorize Kite until a handover. The incoming desk takes over at the switch itself. A desk must be authorized when it signs. For previously signed slips from the outgoing desk, the registry posting deadline is 4 minutes past the switch, excluding that endpoint. Use New York time for local instructions."
     },
     {
       "id": "handoff-waivers",
