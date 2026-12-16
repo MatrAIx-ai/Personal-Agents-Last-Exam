@@ -375,9 +375,13 @@
     {
       "package": "2b4b5d5",
       "note": "2026-12-16: the pre-push audit of 2026-12-16: a real Host restart (401) stops the background check with a calm access-link page, and the new link pasted into the same tab recovers; dialogs closed on a route change; app.json's shows described as mixed (code commit 6e3c40d, code hash e72c4ff2; evidence commit 2b4b5d5); see revision_2026_12_16_audit"
+    },
+    {
+      "package": "4e7f5be",
+      "note": "2026-12-16: the audit's M2 (STANDARD A2b: address values checked before the reads, refused sub-reads keep the page, maxlength from the schemas) and the importers' User-Agent (contact URL only to the Wikimedia sources) (code commit f92826d, code hash f7dd6ef7; evidence commit 4e7f5be); see revision_2026_12_16_m2"
     }
   ],
-  "superseded_note": "app_package_commit, app_package_sha256, app_package_git_tree, app_package_bytes, package_hash_agrees_in, tested_node and checks at the top level describe the first submission (package 851a60d) and are historical, as are revision_2026_12_06, revision_2026_12_14 (package 48dd9cd), revision_2026_12_15 (package 65955d3), revision_2026_12_15_audit (package a94a174), revision_2026_12_16 (packages bb26067 and 6ffb0dc, code 6b5b8d0) and the reports listed in historical_reports. The current package is 2b4b5d5 (package hash 4d6daddc94ecca5fa041d68bcd191a32e7e1b7a4c172f4691be25af78fe200ba; code 6e3c40d, code hash e72c4ff286bc4f2567ccd2cd06d986b31b8e3869fc03971e33b1a3b10a575c8f): see current_package and revision_2026_12_16_audit.",
+  "superseded_note": "app_package_commit, app_package_sha256, app_package_git_tree, app_package_bytes, package_hash_agrees_in, tested_node and checks at the top level describe the first submission (package 851a60d) and are historical, as are revision_2026_12_06, revision_2026_12_14 (package 48dd9cd), revision_2026_12_15 (package 65955d3), revision_2026_12_15_audit (package a94a174), revision_2026_12_16 (packages bb26067 and 6ffb0dc, code 6b5b8d0), revision_2026_12_16_audit (package 2b4b5d5, code 6e3c40d) and the reports listed in historical_reports. The current package is 4e7f5be (package hash a500437f4b5662975570799e0c9eaccdefb5539a430d0152c7926b111ba2582d; code f92826d, code hash f7dd6ef7492ba2b859d99a392a2f47c572b6f457f7dff1b90567aa7df8f1c34f): see current_package and revision_2026_12_16_m2.",
   "revision_2026_12_06": {
     "recorded_at": "2026-12-06",
     "review": "PR #254 review of commit c13d793246666a62b61f8744199df13e549bf253",
@@ -497,11 +501,11 @@
     }
   },
   "current_package": {
-    "commit": "2b4b5d5512d180747c11e88b371871733e9c2eb7",
-    "sha256": "4d6daddc94ecca5fa041d68bcd191a32e7e1b7a4c172f4691be25af78fe200ba",
-    "code_commit": "6e3c40d62d4af39645ca20d5128f303303d80ad7",
-    "code_sha256": "e72c4ff286bc4f2567ccd2cd06d986b31b8e3869fc03971e33b1a3b10a575c8f",
-    "see": "revision_2026_12_16_audit"
+    "commit": "4e7f5be493eb9aca3ba06d0a1fa67861cd7fd43d",
+    "sha256": "a500437f4b5662975570799e0c9eaccdefb5539a430d0152c7926b111ba2582d",
+    "code_commit": "f92826dd600c3cc54272c28f984056e78f74711f",
+    "code_sha256": "f7dd6ef7492ba2b859d99a392a2f47c572b6f457f7dff1b90567aa7df8f1c34f",
+    "see": "revision_2026_12_16_m2"
   },
   "historical_reports": {
     "first_submission (851a60d)": [
@@ -1393,7 +1397,7 @@
       "nit_5_app_json": "app.json: venues and sections real, shows mixed, as the coverage report labels them",
       "nit_6_index_paths": "13 earlier evidence/ path strings labelled as historical paths with their new location; the web page's files named from the repository root",
       "dialogs_A6": "Price breakdown (E2 5-6), Transfer tickets (W3 3), Cancel sale (W3 6-7), Withdraw claim (W7 5), Refund (W7 9): aria-haspopup and aria-expanded true while open, false after, Escape or Cancel returns the focus; Buy opens no dialog and has no aria-haspopup; an empty transfer address gets the dialog's own message",
-      "user_agent_note": "not changed: the importers' default User-Agent (dev/import-real-events.cjs, dev/collect-pictures.cjs) is left to the lead's ruling; every rebuild this round was --offline"
+      "user_agent_note": "answered in revision_2026_12_16_m2"
     },
     "commits": {
       "code": {
@@ -1406,7 +1410,9 @@
         "scope": "apps/turnrow/evidence/ only"
       },
       "docs": {
-        "scope": "docs/validation/ only (the commit that records this entry)"
+        "commit": "b7ed675d",
+        "scope": "docs/validation/ only",
+        "status": "superseded in this branch by the docs commit of revision_2026_12_16_m2"
       }
     },
     "hashes": {
@@ -1517,6 +1523,140 @@
       "repository suite (npm test at the root)",
       "CI job command and the independent base validator",
       "browser run in Playwright's own Chromium",
+      "env-real-data check_real_data.py (needs evidence/data/real-data.json and labels, not shipped)"
+    ],
+    "superseded_by": "revision_2026_12_16_m2"
+  },
+  "revision_2026_12_16_m2": {
+    "recorded_at": "2026-12-16",
+    "asked": "the lead added the audit's M2 (STANDARD A2b) and nit 6 (the importers' User-Agent) to the audit batch",
+    "answers": {
+      "M2_A2b": "Not found only for the record the address names; showExplore and showEvent check every other address value against turnrow.shows.search and turnrow.listings.search before the read (words <= 200 characters, a listed category, a city of 1-100 characters not blank, real calendar dates, quantity 1-6, a section of the venue, a price limit of 1-10,000,000 cents, the sort and seating choices) and leave out a value the tool would refuse, with a note; a refused tickets or search read keeps the page with a note; an error page for invalid_arguments offers Explore, not Try again; maxlength 200 on the search box and the transfer address (the claim note has 1000), and a full field says so; amounts over 10,000,000 cents get the form's own message (browser a2 at 1360 and 390 px; W3 3)",
+      "user_agent": "dev/user-agent.cjs: 'Turnrow-import/1.0 (+<contact>)' only for the Wikimedia sources (commons.wikimedia.org, upload.wikimedia.org, www.wikidata.org, *.wikipedia.org); 'Turnrow-import/1.0' with no contact for every other host (web.archive.org, raw.githubusercontent.com, www.bundesliga.com, the venues' sites); used by dev/import-real-events.cjs and dev/collect-pictures.cjs; a business test checks the choice per host; nothing fetched online; the offline rebuild stays byte-identical"
+    },
+    "commits": {
+      "code": {
+        "commit": "f92826dd600c3cc54272c28f984056e78f74711f",
+        "scope": "apps/turnrow/ without evidence/",
+        "code_sha256": "f7dd6ef7492ba2b859d99a392a2f47c572b6f457f7dff1b90567aa7df8f1c34f"
+      },
+      "evidence": {
+        "commit": "4e7f5be493eb9aca3ba06d0a1fa67861cd7fd43d",
+        "scope": "apps/turnrow/evidence/ only"
+      },
+      "docs": {
+        "scope": "docs/validation/ only (the commit that records this entry)"
+      }
+    },
+    "hashes": {
+      "code_sha256": "f7dd6ef7492ba2b859d99a392a2f47c572b6f457f7dff1b90567aa7df8f1c34f",
+      "code_sha256_covers": "apps/turnrow/ without its top-level evidence/ folder (node apps/turnrow/dev/code-hash.cjs); named in apps/turnrow/evidence/report.json and load-check.json",
+      "package_sha256": "a500437f4b5662975570799e0c9eaccdefb5539a430d0152c7926b111ba2582d",
+      "package_sha256_covers": "all of apps/turnrow/, evidence/ included; recorded only outside the package"
+    },
+    "app_package_commit": "4e7f5be493eb9aca3ba06d0a1fa67861cd7fd43d",
+    "app_package_sha256": "a500437f4b5662975570799e0c9eaccdefb5539a430d0152c7926b111ba2582d",
+    "app_package_git_tree": "c8dc790ce3bb17ab9ea755b39b6624962fbc8092",
+    "app_package_files": 326,
+    "app_package_bytes": 39167579,
+    "evidence_files": 152,
+    "evidence_bytes": 29983392,
+    "package_hash_agrees_in": [
+      "public-runtime.revision.node22.json",
+      "mcp-walkthrough.node22.json",
+      "dataset-demo.node22.json"
+    ],
+    "code_hash_agrees_in": [
+      "apps/turnrow/evidence/report.json",
+      "apps/turnrow/evidence/load-check.json"
+    ],
+    "tested_node": {
+      "22": "v22.23.5"
+    },
+    "tested_os": "Darwin 27.2.0 arm64 (macOS 27.2.1)",
+    "layout": {
+      "pairs": 4,
+      "average": 0.72,
+      "scores": {
+        "event-listing-selected": 0.85,
+        "explore-search": 0.75,
+        "explore-home": 0.71,
+        "event-page": 0.59
+      },
+      "measurement": "of 6b5b8d0 (revision_2026_12_16), kept",
+      "checked_on_code": "f92826d: the four pages measured again gave the same facts"
+    },
+    "load_check": {
+      "script": "apps/turnrow/tests/load-check.cjs",
+      "report": "apps/turnrow/evidence/load-check.json",
+      "command": "node apps/turnrow/tests/load-check.cjs 8960 --idle-runs 2 --navigate-runs 1 --seconds 120 --clients 2 --chrome",
+      "browser": "Google Chrome 159.0.8154.107",
+      "playwright": "1.56.1",
+      "totals": {
+        "page_answers": 175,
+        "page_400_403": 0,
+        "busy_answers": 0,
+        "busy_asked_again_ok": 0,
+        "other_refusals": 0,
+        "reached_screen": 0,
+        "busy_pages": 0,
+        "status_errors": 0,
+        "background_checks": 112,
+        "background_warnings": 0,
+        "raw_text_on_screen": 0,
+        "mcp_reads_ok": 2543,
+        "mcp_reads_locked": 0
+      },
+      "passed": true
+    },
+    "checks": {
+      "business_tests_node22": {
+        "tests": 51,
+        "pass": 51,
+        "fail": 0
+      },
+      "business_tests_package_alone": "51/51 in a git archive of apps/turnrow at 4e7f5be with only PATH and LANG; examples/run.cjs exit 0",
+      "consistency": "exit 0",
+      "realism": "exit 0",
+      "public_app_verifier_node22": 49,
+      "mcp_walkthrough_node22": 83,
+      "dataset_demo_node22": 16,
+      "check_pictures": "ok, 77 pictures, 4,883,084 bytes",
+      "coverage_report": "byte-identical to coverage.json",
+      "offline_rebuild": "git archive of 4e7f5be: import-real-events --offline, collect-pictures --offline, build-contracts, build-fixtures and build-dataset leave apps/turnrow/ byte-identical",
+      "merge_with_main": "git merge-tree --write-tree of 4e7f5be with upstream main 02a6c570be386b9b0fb52437439313efafc66eb5 (fetched read-only, not merged) is clean (merged tree b455489c5003e9a96a7c6fb6ee45b1188df72fd2); on a scratch copy of the merged tree the verifier passes (49 checks, the same package hash) and the business tests pass 51/51",
+      "browser": {
+        "passed": true,
+        "checks": 202,
+        "steps": 131,
+        "sequences": 19,
+        "mcp_confirmations": 215,
+        "image_requests": 913,
+        "page_states_scanned": 131,
+        "scan_hits": 0,
+        "refusals": {
+          "planted": 14,
+          "provoked": 2,
+          "recovered": 0,
+          "other": 0
+        },
+        "browser": "Google Chrome 159.0.8154.107",
+        "playwright": "1.56.1",
+        "node": "v22.23.5",
+        "code_commit": "f92826dd600c3cc54272c28f984056e78f74711f",
+        "code_tree_clean": true,
+        "command": "TURNROW_BROWSER_CHANNEL=chrome TURNROW_TEST_PORT_BASE=8920 node apps/turnrow/tests/browser.cjs --out apps/turnrow/evidence",
+        "report": "apps/turnrow/evidence/report.json",
+        "index": "apps/turnrow/evidence/README.md"
+      },
+      "load_check": "passed; see load_check"
+    },
+    "not_rerun": [
+      "Node 18",
+      "repository suite (npm test at the root)",
+      "CI job command and the independent base validator",
+      "browser run in Playwright's own Chromium",
+      "an online rebuild (the User-Agent was checked by a unit test; nothing was fetched)",
       "env-real-data check_real_data.py (needs evidence/data/real-data.json and labels, not shipped)"
     ]
   }
