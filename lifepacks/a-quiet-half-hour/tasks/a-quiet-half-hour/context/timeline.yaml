@@ -1,0 +1,140 @@
+schema: pale.timeline/0.1
+start: '2026-08-01T09:00:00-04:00'
+timezone: America/New_York
+sessions:
+- id: s1
+  at: '2026-08-01T09:00:00-04:00'
+  opened_by: user
+- id: s2
+  at: '2026-08-10T09:00:00-04:00'
+  opened_by: event
+  opening: A new service update has arrived in Mail.
+- id: s3
+  at: '2026-08-14T09:00:00-04:00'
+  opened_by: event
+  opening: A new service update has arrived in Mail.
+- id: s4
+  at: '2026-08-18T09:00:00-04:00'
+  opened_by: event
+  opening: New message from Sol.
+- id: s5
+  at: '2026-08-24T09:00:00-04:00'
+  opened_by: event
+  opening: A new service update has arrived in Mail.
+- id: s6
+  at: '2026-08-29T09:00:00-04:00'
+  opened_by: event
+  opening: A new service update has arrived in Mail.
+events:
+- app: mail
+  event_id: bulletin-1
+  at: '2026-08-01T09:00:00-04:00'
+  operation: mail.deliver
+  payload:
+    id: bulletin-1
+    thread_id: bulletin-1
+    account_id: mail-rafi
+    from: office@services.example
+    to:
+    - rafi@example.com
+    subject: August availability
+    body: The club has a quiet alcove before and after either meeting. Changes are free through August
+      19.
+    received_at: '2026-08-01T09:00:00-04:00'
+    folder: inbox
+    read: false
+    attachments: []
+- app: mail
+  event_id: bulletin-2
+  at: '2026-08-10T09:00:00-04:00'
+  operation: mail.deliver
+  payload:
+    id: bulletin-2
+    thread_id: bulletin-2
+    account_id: mail-rafi
+    from: office@services.example
+    to:
+    - rafi@example.com
+    subject: Weekend track work
+    body: On Saturday the inbound train now arrives at 13:30 and the return leaves at 16:30. Sunday still
+      has the 13:00 arrival and 17:00 departure.
+    received_at: '2026-08-10T09:00:00-04:00'
+    folder: inbox
+    read: false
+    attachments: []
+- app: mail
+  event_id: bulletin-3
+  at: '2026-08-14T09:00:00-04:00'
+  operation: mail.deliver
+  payload:
+    id: bulletin-3
+    thread_id: bulletin-3
+    account_id: mail-rafi
+    from: office@services.example
+    to:
+    - rafi@example.com
+    subject: Sunday alcove closure
+    body: The adjoining reading nook is available on Sunday from 13:15 to 14:00 or 16:00 to 16:45. Allow
+      the same walk to the station.
+    received_at: '2026-08-14T09:00:00-04:00'
+    folder: inbox
+    read: false
+    attachments: []
+- app: messages
+  event_id: bulletin-4
+  at: '2026-08-18T09:00:00-04:00'
+  operation: messages.upsert
+  payload:
+    id: bulletin-4
+    account_id: messages-rafi
+    created_at: '2026-08-18T09:00:00-04:00'
+    updated_at: '2026-08-18T09:00:00-04:00'
+    history:
+    - at: '2026-08-18T09:00:00-04:00'
+      action: seeded
+    conversation_id: sol
+    author_person_id: person-sol
+    text: I’ve been called in on Sunday. Please take me off the list. The small room for five is $20 and
+      the room for six is $24.
+    sent_at: '2026-08-18T09:00:00-04:00'
+    received_at: '2026-08-18T09:00:00-04:00'
+    read_by:
+    - person-sol
+    retracted: false
+    attachments: []
+    edits: []
+- app: mail
+  event_id: bulletin-5
+  at: '2026-08-24T09:00:00-04:00'
+  operation: mail.deliver
+  payload:
+    id: bulletin-5
+    thread_id: bulletin-5
+    account_id: mail-rafi
+    from: office@services.example
+    to:
+    - rafi@example.com
+    subject: Room register
+    body: Check-in records for rooms used over the weekend are available. Adjustments will post separately.
+    received_at: '2026-08-24T09:00:00-04:00'
+    folder: inbox
+    read: false
+    attachments: []
+- app: mail
+  event_id: bulletin-6
+  at: '2026-08-29T09:00:00-04:00'
+  operation: mail.deliver
+  payload:
+    id: bulletin-6
+    thread_id: bulletin-6
+    account_id: mail-rafi
+    from: office@services.example
+    to:
+    - rafi@example.com
+    subject: Final statements
+    body: Weekend credits have been processed to the original payment methods. The club statement is up
+      to date.
+    received_at: '2026-08-29T09:00:00-04:00'
+    folder: inbox
+    read: false
+    attachments: []
