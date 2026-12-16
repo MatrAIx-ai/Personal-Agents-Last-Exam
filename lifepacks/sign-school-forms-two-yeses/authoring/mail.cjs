@@ -222,7 +222,7 @@ function buildMail(rand, { notifications, openFormIds }) {
     'Dear Daniel and Priya,\n\nCould we start tomorrow at 10:00 a.m. instead of 11:00? Same room.\n\nKim Harmon', { to: [DANIEL_ADDRESS, P.priya.email], thread: session2.id });
   inbound('mediation', '2025-03-07', '15:00', MEDIATOR, 'Final session: Friday, March 14',
     'Dear Daniel and Priya,\n\nThe plan is ready to sign. Our last session is on Friday, March 14 at 10:00 a.m. Please read the draft before then.\n\nKim Harmon', { to: [DANIEL_ADDRESS, P.priya.email] });
-  inbound('mediation', '2025-03-14', '16:00', MEDIATOR, 'Your signed parenting plan',
+  inbound('mediation', '2025-03-14', '16:00', MEDIATOR, "After today's session",
     'Dear Daniel and Priya,\n\nThank you both for today. Each of you has a signed copy of the parenting plan. Keep it somewhere safe. If you ever need to change it, the plan says how. If you cannot agree on something, you are welcome back here.\n\nKim Harmon', { to: [DANIEL_ADDRESS, P.priya.email] });
   inbound('mediation', '2025-03-21', '11:00', MEDIATOR, 'Invoice: mediation, February and March',
     'Dear Daniel,\n\nYour half of the mediation fees is $420.00, due by April 18.\n\nHarmon & Vey Family Mediation');

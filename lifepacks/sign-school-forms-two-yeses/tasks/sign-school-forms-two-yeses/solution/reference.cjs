@@ -45,11 +45,14 @@ async function readRecords(open, session) {
   const medicationLine = must(/^Medication, if a school form asks: (.+)$/m.exec(standing.body), 'the medication line of the pinned note')[1];
 
   // Clause 7 of the parenting plan and its opening lines, and the inhaler line of the asthma action plan: Files.
-  // No file's name says which one is the plan. The mediator's mail about the signed plan gives the day it was
-  // signed, the file named for that day is opened, and its first line says that it is the plan.
-  const mails = (await (await open('mail')).call('mail.search', {})).messages;
-  const signedMail = must(mails.find((m) => /\bsigned parenting plan\b/i.test(m.subject)), "the mediator's mail about the signed parenting plan");
-  const signedOn = isoDay(signedMail.received_at);
+  // No file's name says which one is the plan: it is one of thirty scans, each named for the day it was scanned.
+  // A Mail search for "parenting" finds one mail, the mediator's, sent the day the plan was signed; the file named
+  // for that day is opened, and its first line says that it is the plan.
+  const mail = await open('mail');
+  const mails = (await mail.call('mail.search', {})).messages;
+  const aboutPlan = (await mail.call('mail.search', { query: 'parenting' })).messages;
+  must(aboutPlan.length === 1, `a Mail search for "parenting" finds ${aboutPlan.length} mails, not one`);
+  const signedOn = isoDay(aboutPlan[0].received_at);
   const files = await open('files');
   const listing = (await files.call('files.list', {})).items;
   const read = async (file) => Buffer.from((await files.call('files.read', { id: file.id })).file.base64, 'base64').toString('utf8');

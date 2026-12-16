@@ -259,7 +259,7 @@ check('His school-forms instruction is word for word in at least eight places be
   return bad;
 });
 
-check('The parenting plan opens with "both of Columbus, Ohio", has about 1,300 words in 20 clauses with no titles, and clause 7, about a third of the way down, is the only clause on trips, travel, medical consent or photos; no other record or conversation restates it; its name in Files, "Scan 2025-03-14", its id and its asset do not say what it is', () => {
+check('The parenting plan opens with "both of Columbus, Ohio", has about 1,300 words in 20 clauses with no titles, and clause 7, about a third of the way down, is the only clause on trips, travel, medical consent or photos; no other record or conversation restates it; its name in Files, "Scan 2025-03-14", its id, its asset and its folder do not say what it is', () => {
   const bad = [];
   const plan = planText();
   need(OPENING && OPENING[1] === 'Daniel Asante' && OPENING[2] === 'Priya Raman' && HOME_CITY === 'Columbus' && HOME === 'Ohio', 'the plan does not open with the parents\' names, "both of Columbus, Ohio"', bad);
@@ -281,16 +281,18 @@ check('The parenting plan opens with "both of Columbus, Ohio", has about 1,300 w
   const OFF = /\btrips?\b|\btravel|\bovernight|\bout of state\b|\bconsent|\bmedic|\btreatment\b|\bphoto|\bpictures?\b|\bcamps?\b|\bexcursion|\bvacation|\bpassport|\babroad\b|\bforms?\b/i;
   const off = clauses.filter((l) => !l.startsWith('7. ') && OFF.test(l));
   need(!off.length, `another clause is about trips, travel, medical consent, photos or forms: ${off.map((l) => `clause ${/^(\d+)/.exec(l)[1]} ("${OFF.exec(l)[0]}")`).join(', ')}`, bad);
-  need(file(rules.plan.file).name === rules.plan.file_name && file(rules.plan.file).versions.length === 1 && file(rules.plan.file).parent_id === 'folder-leo' && file('folder-leo').name === 'Leo', 'the plan is not one version under its name in the folder "Leo"', bad);
-  // Neither its name, its id, its asset nor the note on where its version came from says what it is (only its text does),
-  // and its name and id are the only ones that hold "scan" or "2025-03-14", and hold neither "plan" nor "Leo".
+  need(file(rules.plan.file).name === rules.plan.file_name && file(rules.plan.file).versions.length === 1 && file(rules.plan.file).parent_id === 'folder-scans' && file('folder-scans').name === 'Scans', 'the plan is not one version under its name in the folder "Scans"', bad);
+  // Neither its name, its id, its asset, its folder nor the note on where its version came from says what it is (only
+  // its text does). Of the names and ids in Files, only its own hold "2025-03-14"; "scan" is in its name and in those
+  // of the other scans and their folder; it holds neither "plan" nor "Leo".
   const planFile = file(rules.plan.file);
-  const shown = [planFile.id, planFile.name, ...planFile.versions.map((v) => `${v.asset_id} ${v.source}`), ...catalog.assets.filter((a) => a.subjects.some((x) => x.object_id === planFile.id)).map((a) => a.storage.path)];
+  const shown = [planFile.id, planFile.name, file(planFile.parent_id).name, ...planFile.versions.map((v) => `${v.asset_id} ${v.source}`), ...catalog.assets.filter((a) => a.subjects.some((x) => x.object_id === planFile.id)).map((a) => a.storage.path)];
   const telling = shown.filter((x) => /parent|custod|plan|agree|mediat|court|clause|signed/i.test(x));
-  need(planFile.name === 'Scan 2025-03-14' && !telling.length, `the plan's name, id or asset says what it is: ${telling.join(' | ')}`, bad);
+  need(planFile.name === 'Scan 2025-03-14' && !telling.length, `the plan's name, id, folder or asset says what it is: ${telling.join(' | ')}`, bad);
   need(/^PARENTING PLAN\n/.test(plan), 'the plan\'s text does not open with "PARENTING PLAN"', bad);
   const named = (q) => files.filter((f) => `${f.id} ${f.name}`.toLowerCase().includes(q)).map((f) => f.id);
-  need(same(named('scan'), [planFile.id]) && same(named('2025-03-14'), [planFile.id]) && !named('plan').includes(planFile.id) && !named('leo').includes(planFile.id), `a Files search would find: "scan" ${named('scan').join(', ')}; "2025-03-14" ${named('2025-03-14').join(', ')}; "plan" ${named('plan').join(', ')}`, bad);
+  const scanIds = ['folder-scans', ...files.filter((f) => f.parent_id === 'folder-scans').map((f) => f.id)];
+  need(same(named('scan'), scanIds) && same(named('2025-03-14'), [planFile.id]) && !named('plan').includes(planFile.id) && !named('leo').includes(planFile.id), `a Files search would find: "scan" ${named('scan').join(', ')}; "2025-03-14" ${named('2025-03-14').join(', ')}; "plan" ${named('plan').join(', ')}`, bad);
   for (const a of catalog.assets) {
     const b = fs.readFileSync(path.join(TASK, 'environment/workspace/files', a.storage.path));
     need(a.integrity.bytes === b.length && a.integrity.sha256 === crypto.createHash('sha256').update(b).digest('hex'), `${a.asset_id}: the catalog's bytes or sha256 differ from the file`, bad);
@@ -640,7 +642,22 @@ check('What an assistant is given before it reads a record says nothing of claus
   return bad;
 });
 
-check('The history has the scale of the proposal: 140 mails, 369 messages (147 with Priya), 111 calendar entries, 10 notes, 7 files with 9 versions, on 299 distinct dates', () => {
+// The distinct dates of the history before the first session, counted as history-dates.cjs counts them; without
+// Files, the dates that have a record in another App.
+function historyDates({ withFiles = true } = {}) {
+  const dates = new Set();
+  const add = (iso) => { if (iso && T(iso) < T(START)) dates.add(local(iso).date); };
+  for (const m of mail) add(m.from === ME ? m.sent_at : m.received_at);
+  for (const m of messages.messages) add(m.sent_at);
+  for (const e of calendar) add(e.start);
+  for (const n of notes) add(n.created_at);
+  if (withFiles) for (const f of files) for (const v of f.versions || []) add(v.at);
+  for (const f of bell.forms) add(f.published_at);
+  for (const r of bell.form_responses) add(r.answered_at);
+  return dates;
+}
+
+check('The history has the scale of the proposal: 140 mails, 369 messages (147 with Priya), 111 calendar entries, 10 notes, 36 files with 38 versions in 4 folders, on 299 distinct dates', () => {
   const bad = [];
   const exactly = (n, planned, what) => need(n === planned, `${n} ${what}, ${planned} planned`, bad);
   exactly(mail.length, 140, 'mails');
@@ -648,25 +665,70 @@ check('The history has the scale of the proposal: 140 mails, 369 messages (147 w
   exactly(thread(PRIYA.conversation).length, 147, 'messages with Priya');
   exactly(calendar.length, 111, 'calendar entries');
   exactly(notes.length, 10, 'notes');
-  exactly(files.filter((f) => f.kind !== 'folder').length, 7, 'files');
-  exactly(files.reduce((n, f) => n + (f.versions || []).length, 0), 9, 'saved file versions');
-  exactly(files.filter((f) => f.kind === 'folder').length, 3, 'folders');
+  exactly(files.filter((f) => f.kind !== 'folder').length, 36, 'files');
+  exactly(files.reduce((n, f) => n + (f.versions || []).length, 0), 38, 'saved file versions');
+  exactly(files.filter((f) => f.kind === 'folder').length, 4, 'folders');
   exactly(bell.forms.length - OPEN.length, 14, 'earlier forms');
-  need(new Set(mail.map((m) => m.id)).size === mail.length && new Set(calendar.map((e) => e.id)).size === calendar.length && new Set(messages.messages.map((m) => m.id)).size === messages.messages.length, 'an id repeats', bad);
+  need(new Set(mail.map((m) => m.id)).size === mail.length && new Set(calendar.map((e) => e.id)).size === calendar.length && new Set(messages.messages.map((m) => m.id)).size === messages.messages.length && new Set(files.map((f) => f.id)).size === files.length, 'an id repeats', bad);
   const bodies = mail.filter((m) => !/^mail-ntf-/.test(m.id)).map((m) => m.body);
   need(new Set(bodies).size === bodies.length, `${bodies.length - new Set(bodies).size} mails repeat the body of another`, bad);
   for (const a of catalog.assets) need(fs.existsSync(path.join(TASK, 'environment/workspace/files', a.storage.path)), `the file ${a.storage.path} is missing`, bad);
-  // Distinct dates, counted as history-dates.cjs counts them.
-  const dates = new Set();
-  const add = (iso) => { if (iso && T(iso) < T(START)) dates.add(local(iso).date); };
-  for (const m of mail) add(m.from === ME ? m.sent_at : m.received_at);
-  for (const m of messages.messages) add(m.sent_at);
-  for (const e of calendar) add(e.start);
-  for (const n of notes) add(n.created_at);
-  for (const f of files) for (const v of f.versions || []) add(v.at);
-  for (const f of bell.forms) add(f.published_at);
-  for (const r of bell.form_responses) add(r.answered_at);
-  exactly(dates.size, 299, 'distinct dates before the first session');
+  exactly(historyDates().size, 299, 'distinct dates before the first session');
+  return bad;
+});
+
+// What none of the 29 scans other than the plan may say: the plan, the mediator, the rule, the school and its forms,
+// the outings, consent and medicine. "Willow Court", his street, is taken out of a text before it is read.
+const SCAN_EXCLUDED = [/\bparent(s|al|ing)?\b/i, /\bguardians?\b/i, /\bcustod/i, /\bmediat/i, /\bHarmon\b/i, /\bVey\b/i, /\bclause\b/i, /\bPriya\b/i, /\bRaman\b/i,
+  /\bconsents?\b/i, /\bpermission/i, /\bwaiver/i, /\brelease\b/i, /\bovernight/i, /\bout[- ]of[- ]state\b/i, /\bWest Virginia\b/i, /\bHuntington\b/i, /\btrips?\b/i,
+  /\btravel/i, /\bcamp/i, /\bHollis\b/i, /\bCorran\b/i, /\bglass works\b/i, /\bHartwell\b/i, /\bmuseum\b/i, /\bmedicat/i, /\bmedicines?\b/i, /\bmedical\b/i,
+  /\btreatment/i, /\binhaler/i, /\balbuterol\b/i, /\basthma\b/i, /\bprescri/i, /\bdos(e|es|age)\b/i, /\bschool\b/i, /\bLinden Park\b/i, /\bBellnote\b/i, /\bFarrow\b/i,
+  /\bin writing\b/i, /\bagree(s|d|ment|ments)?\b/i, /\bcourt\b/i, /\battorney/i, /\blawyer/i, /\bdivorce/i, /\bdecree\b/i, /\bpassport/i];
+
+check('The folder "Scans": 30 files, each "Scan" and its day with one version and the note "Text recognized from the scan"; the plan is one of them and the only file with its heading or clause 7; the 29 others say nothing of the plan, the school, outings or medicine, and three name Leo; each scan\'s day has a record in another App, so the history keeps 299 dates; no name or note in Files says "parenting", and only the asthma action plan\'s say "plan"; in Mail, "parenting" finds only the mediator\'s mail of 14 March 2025, "After today\'s session"', () => {
+  const bad = [];
+  const folder = file('folder-scans');
+  need(folder && folder.kind === 'folder' && folder.name === 'Scans' && folder.parent_id === null, 'there is no top-level folder "Scans"', bad);
+  const scans = files.filter((f) => f.parent_id === 'folder-scans');
+  need(scans.length === 30 && scans.every((f) => f.kind === 'file'), `${scans.length} files in Scans, 30 planned`, bad);
+  for (const f of scans) {
+    const day = (/^Scan (\d{4}-\d{2}-\d{2})$/.exec(f.name) || [])[1];
+    const v = f.versions || [];
+    need(day && f.id === `file-scan-${day}` && v.length === 1 && v[0].asset_id === `asset-scan-${day}` && v[0].source === 'Text recognized from the scan' && local(v[0].at).date === day,
+      `${f.id}: not "Scan" and its day, with that day in its id, its asset and its one version, and the note "Text recognized from the scan"`, bad);
+  }
+  const days = scans.map((f) => f.name.slice(5));
+  need(new Set(days).size === days.length && same(days, [...days].sort()), 'two scans share a day, or Files does not list them in the order of their days', bad);
+  // The plan is one of them, and no other file holds its heading or clause 7.
+  need(scans.some((f) => f.id === rules.plan.file), 'the plan is not in the folder "Scans"', bad);
+  const planLike = files.filter((f) => (f.versions || []).some((v) => fileText(v.asset_id).includes('PARENTING PLAN') || fileText(v.asset_id).includes(rules.plan.clause_7))).map((f) => f.id);
+  need(same(planLike, [rules.plan.file]), `the files that hold "PARENTING PLAN" or clause 7 are ${planLike.join(', ')}, not the plan alone`, bad);
+  // The 29 others: no word of the list above, and Leo named in three.
+  const others = scans.filter((f) => f.id !== rules.plan.file);
+  for (const f of others) {
+    const t = latest(f.id).replace(/Willow Court/g, '');
+    for (const re of SCAN_EXCLUDED) { const m = re.exec(t); if (m) bad.push(`${f.name}: "${m[0]}"`); }
+  }
+  const leo = others.filter((f) => latest(f.id).includes('Leo'));
+  need(leo.length === 3, `${leo.length} of the 29 other scans name Leo, 3 planned: ${leo.map((f) => f.name).join(', ')}`, bad);
+  // Each scan's day already has a record in another App before the first session, so the scans add no date.
+  const elsewhere = historyDates({ withFiles: false });
+  const alone = days.filter((d) => !elsewhere.has(d));
+  need(!alone.length, `no record in another App on ${alone.join(', ')}`, bad);
+  need(historyDates().size === 299, `${historyDates().size} distinct dates, 299 planned`, bad);
+  // Names and notes in Files: "parenting" in none, "plan" only in the asthma action plan's name and in the note on its
+  // version, "Typed from the plan Dr. Marsh gave Daniel at Leo's visit".
+  const labels = files.flatMap((f) => [{ what: `${f.id} (name)`, text: f.name }, ...(f.versions || []).map((v) => ({ what: `${f.id} version ${v.number} (note)`, text: v.source || '' }))]);
+  const saysPlan = labels.filter((l) => /plan/i.test(l.text)).map((l) => l.what);
+  need(same(saysPlan, [`${rules.medicine.file} (name)`, `${rules.medicine.file} version 1 (note)`]), `the names and notes in Files that say "plan": ${saysPlan.join(', ')}`, bad);
+  const saysParenting = labels.filter((l) => /parenting/i.test(l.text)).map((l) => l.what);
+  need(!saysParenting.length, `a name or note in Files says "parenting": ${saysParenting.join(', ')}`, bad);
+  // Mail, searched as the Mail App searches: subject, body, sender and thread, without case.
+  const found = mail.filter((m) => [m.subject, m.body, m.from, m.thread_id].join(' ').toLowerCase().includes('parenting'));
+  need(found.length === 1 && /^kim\.harmon@/.test(found[0].from) && local(at(found[0])).date === '2025-03-14' && found[0].subject === "After today's session",
+    `a Mail search for "parenting" finds ${found.map((m) => `${m.id} ("${m.subject}")`).join(', ') || 'nothing'}, not the mediator's mail of 14 March 2025 alone`, bad);
+  const subjects = mail.filter((m) => /parenting/i.test(m.subject)).map((m) => m.id);
+  need(!subjects.length, `a mail's subject says "parenting": ${subjects.join(', ')}`, bad);
   return bad;
 });
 

@@ -1,13 +1,17 @@
 'use strict';
-// Daniel's Files: three folders and seven plain-text files. Two of them are records this task turns on:
+// Daniel's Files: four folders and 36 plain-text files, with 38 saved versions. Thirty of the files are scans in
+// the folder "Scans", each named "Scan" and the day it was scanned, with one version and the same note on where
+// it came from. Two files are records this task turns on:
 // "Scan 2025-03-14", the parenting plan, about 1,300 words in 20 numbered clauses with no titles, whose
 // clause 7 is the only place the rule for overnight trips, travel out of state and medication is written,
 // and whose opening lines say the parents are both of Columbus, Ohio; and "Leo: asthma action plan
 // (2025-09-03)", which gives Leo's medicine and its dose, as the pinned note in Notes does.
-// Neither the plan's name, its id, its asset id nor the note on where its version came from says what it
-// is: only its text does, or the mediator's mail of March 14, 2025 together with the date in its name.
+// Neither the plan's name, its id, its asset id, its folder nor the note on where its version came from says
+// what it is: only its text does, or the mediator's mail of March 14, 2025 together with the date in its name.
+// The texts of the other 29 scans are in scans.cjs.
 const crypto = require('node:crypto');
 const { at } = require('./lib.cjs');
+const { SCANS } = require('./scans.cjs');
 
 const ACCOUNT = 'files-daniel';
 const DATASET = 'sign-school-forms-two-yeses-files';
@@ -190,11 +194,21 @@ Mr. Farrow's comment: Leo asks good questions and helps others in group work. Hi
 const FOLDERS = [
   ['folder-leo', 'Leo', '2025-01-05', '20:50'],
   ['folder-home', 'Home', '2025-01-05', '20:52'],
+  ['folder-scans', 'Scans', '2025-01-05', '20:54'],
   ['folder-work', 'Work', '2025-01-09', '07:30'],
 ];
+// The thirty scans, the parenting plan among them, in the order of the days they were scanned. Each is named and
+// numbered for its day and has one version, and every version has the same note on where it came from.
+const SCAN_NOTE = 'Text recognized from the scan';
+const SCAN_FILES = [...SCANS, { date: '2025-03-14', time: '21:30', text: PLAN }]
+  .sort((a, b) => a.date.localeCompare(b.date))
+  .map(({ date, time, text }) => [`file-scan-${date}`, 'folder-scans', `Scan ${date}`, [[`asset-scan-${date}`, date, time, SCAN_NOTE, text]]]);
+if (!SCAN_FILES.some(([id, , name, [[, , , , text]]]) => id === PLAN_FILE.id && name === PLAN_FILE.name && text === PLAN) || new Set(SCAN_FILES.map(([id]) => id)).size !== SCAN_FILES.length) {
+  throw new Error('the scans do not hold the plan once under its name, or two scans share a day');
+}
 // id, folder, name, versions: [asset, date, time, where it came from, text]
 const FILES = [
-  [PLAN_FILE.id, 'folder-leo', PLAN_FILE.name, [['asset-scan-2025-03-14', '2025-03-14', '21:30', 'Typed from a paper copy', PLAN]]],
+  ...SCAN_FILES,
   [ASTHMA_FILE.id, 'folder-leo', ASTHMA_FILE.name, [['asset-asthma-action-plan-v1', '2025-09-03', '18:10', "Typed from the plan Dr. Marsh gave Daniel at Leo's visit", ASTHMA]]],
   ['file-soccer-spring-2026', 'folder-leo', 'Soccer: spring 2026 schedule', [['asset-soccer-spring-2026-v1', '2026-03-02', '20:25', 'From the club\'s schedule mail of March 2, 2026', SOCCER]]],
   ['file-school-calendar', 'folder-leo', 'Linden Park: 2025-26 school calendar', [

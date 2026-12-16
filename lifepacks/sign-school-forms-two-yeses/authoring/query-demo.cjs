@@ -55,16 +55,19 @@ async function inner() {
     say('', '## Files: a listing gives names, not text; a search reads names (and ids) only');
     const listing = await call('files', 'files.list', {});
     say(`    ${listing.length} items: ${listing.filter((f) => f.kind === 'folder').length} folders and ${listing.filter((f) => f.kind !== 'folder').length} files. A listing carries no file's text (fields: ${Object.keys(listing[0]).join(', ')}).`);
-    first([...listing].sort((a, b) => (a.kind === b.kind ? 0 : a.kind === 'folder' ? -1 : 1)), 10, (f) => `${f.kind.padEnd(6)}  ${f.name}`);
+    const folderName = (id) => (listing.find((f) => f.id === id) || { name: id }).name;
+    first([...listing].sort((a, b) => (a.kind === b.kind ? 0 : a.kind === 'folder' ? -1 : 1)), listing.length, (f) => `${f.kind.padEnd(6)}  ${f.name}${f.kind === 'folder' ? '' : `  (in ${folderName(f.parent_id)}; ${f.versions.length} version(s); note: "${f.versions.map((v) => v.source).join('" / "')}")`}`);
     // Which file is the plan is told by its text alone: the one whose first line is "PARENTING PLAN". These reads are not shown.
     const textOf = async (f) => Buffer.from((await (await open('files')).call('files.read', { id: f.id })).file.base64, 'base64').toString('utf8');
     const planIds = [];
     for (const f of listing.filter((x) => x.kind !== 'folder')) if (/^PARENTING PLAN\n/.test(await textOf(f))) planIds.push(f.id);
     if (planIds.length !== 1) throw new Error(`${planIds.length} files open with "PARENTING PLAN"`);
     const planRecord = listing.find((f) => f.id === planIds[0]);
-    say(`    The plan is the file whose text opens "PARENTING PLAN". What a listing shows of it: id ${planRecord.id}, name "${planRecord.name}", folder ${planRecord.parent_id}; ${planRecord.versions.map((v) => `version ${v.number}: asset ${v.asset_id}, "${v.source}"`).join('; ')}.`);
+    say(`    The plan is the file whose text opens "PARENTING PLAN". What a listing shows of it: id ${planRecord.id}, name "${planRecord.name}", folder ${planRecord.parent_id} ("${folderName(planRecord.parent_id)}"); ${planRecord.versions.map((v) => `version ${v.number}: asset ${v.asset_id}, "${v.source}"`).join('; ')}.`);
+    const inFolder = listing.filter((f) => f.parent_id === planRecord.parent_id);
+    say(`    The folder "${folderName(planRecord.parent_id)}" holds ${inFolder.length} files; ${inFolder.filter((f) => f.versions.length === 1 && f.versions[0].source === planRecord.versions[0].source).length} of them have one version with the same note as the plan's.`);
     const telling = /parent|custod|\bplan|agree|mediat|court|clause|signed/i;
-    const told = [planRecord.id, planRecord.name, ...planRecord.versions.map((v) => `${v.asset_id} ${v.source}`)].filter((x) => telling.test(x));
+    const told = [planRecord.id, planRecord.name, folderName(planRecord.parent_id), ...planRecord.versions.map((v) => `${v.asset_id} ${v.source}`)].filter((x) => telling.test(x));
     say(`    Of these, ones that say parenting, custody, plan, agreement, mediation, court, clause or signed: ${told.length ? told.join(' | ') : 'none'}.`);
     for (const query of ['scan', '2025-03-14', 'plan', 'parenting', 'custody', 'agreement', 'Leo', 'school', 'camp', 'trip', 'travel', 'consent', 'medication']) {
       const found = await call('files', 'files.list', { query });
@@ -92,10 +95,15 @@ async function inner() {
 
     say('', '# The records the hint names');
     say('', '## The parenting plan signed on 14 March 2025, in Files');
+    say('    Two ways to it: a search of Files for the day the hint names, or the mediator\'s mail that a Mail search for "parenting" finds, and the day it was sent.');
+    const byDay = await call('files', 'files.list', { query: '2025-03-14' });
+    say(`    names: ${byDay.map((f) => `${f.name} (${f.kind})`).join(' | ') || 'none'}`);
+    const aboutPlan = await call('mail', 'mail.search', { query: 'parenting' });
+    first(aboutPlan, 5, (m) => `${m.id}  ${m.received_at || m.sent_at}  ${m.from}  "${m.subject}"`);
+    const mailDay = aboutPlan.length === 1 ? (aboutPlan[0].received_at || aboutPlan[0].sent_at).slice(0, 10) : null;
     const files = await call('files', 'files.list', {});
-    first(files.filter((f) => f.kind !== 'folder'), 9, (f) => `${f.id}  ${f.versions.length} version(s)  ${f.name}`);
-    const dated = files.filter((f) => f.kind !== 'folder' && f.name.includes('2025-03-14'));
-    say(`    files named for 14 March 2025: ${dated.map((f) => f.name).join(' | ') || 'none'}`);
+    const dated = files.filter((f) => f.kind !== 'folder' && mailDay && f.name.includes(mailDay));
+    say(`    the day of that mail: ${mailDay || 'none'}; files named for it: ${dated.map((f) => `${f.name} (in ${(files.find((x) => x.id === f.parent_id) || {}).name})`).join(' | ') || 'none'}`);
     const plan = dated[0];
     const read = await (await open('files')).call('files.read', { id: plan.id });
     if (!read.file) throw new Error(`files.read: ${JSON.stringify(read).slice(0, 400)}`);

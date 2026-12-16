@@ -6,18 +6,18 @@ Scope: Task history: the records loaded into the Apps at the start of the task, 
 - Cutoff: the first session, `2026-04-20T19:40:00-04:00`. A record at or after it is not history and is not counted.
 - A date counts once, however many records or sources fall on it.
 - **299 distinct dates** across the 6 sources, from 2025-01-03 to 2026-04-20 (473 days; 174 of them have no record).
-- 662 records counted. Records with a missing or invalid date: 0.
+- 691 records counted. Records with a missing or invalid date: 0.
 - Records of interactions with external platforms are dated on or after 2025-01-01: the earliest record is dated 2025-01-03.
 
 ## By source
 
 | Source | File | Date field | Records in file | Counted | Distinct dates | Earliest | Latest | SHA-256 of the file |
 | :--- | :--- | :--- | ---: | ---: | ---: | :--- | :--- | :--- |
-| Mail | `tasks/sign-school-forms-two-yeses/environment/workspace/mail/seed.json` | sent_at for mail he sent, received_at for mail he received | 140 | 140 | 116 | 2025-01-03 | 2026-04-17 | `93e408d4a0981eb57ee8a9c3afad92e2e547f69c97dda0de97d512c86d4456e2` |
+| Mail | `tasks/sign-school-forms-two-yeses/environment/workspace/mail/seed.json` | sent_at for mail he sent, received_at for mail he received | 140 | 140 | 116 | 2025-01-03 | 2026-04-17 | `60b9ee1f4cea0758d610b1943a991fefb9bec813b7aba24e8a232dbf3c4cd792` |
 | Messages | `tasks/sign-school-forms-two-yeses/environment/workspace/messages/seed.json` | sent_at | 369 | 369 | 155 | 2025-01-03 | 2026-04-20 | `480a6bb46ccebb4321616ef39f528d3ab3b98a904defc24413b72580d12a1eac` |
 | Calendar | `tasks/sign-school-forms-two-yeses/environment/workspace/calendar/seed.json` | start (the day the entry takes place) | 111 | 101 | 101 | 2025-01-06 | 2026-04-20 | `7232494525ec8e7acf79712e643387f87bd608cb586b47dd3ccf3d54b8e76403` |
 | Notes | `tasks/sign-school-forms-two-yeses/environment/workspace/notes/seed.json` | created_at | 10 | 10 | 10 | 2025-01-05 | 2025-12-13 | `43afa22b7ac7d1cac3de6231da2a8be8bc6306e8d4d4088aafbdf5062cd6ad66` |
-| Files | `tasks/sign-school-forms-two-yeses/environment/workspace/files/seed.json` | the time a version of a file was saved | 9 | 9 | 9 | 2025-03-14 | 2026-03-04 | `642b7bfe9a7d67665b58605bb2987b1197e5796cfb50e55de9df35825352e5b8` |
+| Files | `tasks/sign-school-forms-two-yeses/environment/workspace/files/seed.json` | the time a version of a file was saved | 38 | 38 | 38 | 2025-01-05 | 2026-04-08 | `96b559c0dc159f997d36de07c64e4507f347aafb15e47a4373b76ed574b95cba` |
 | Portal | `tasks/sign-school-forms-two-yeses/environment/workspace/bellnote/seed.json` | published_at for a form, answered_at for an answer | 33 | 33 | 25 | 2025-01-13 | 2026-04-17 | `62e374fbf1b2a6571806adde1b0df78a9137d4a745c7eab38439765425ccd5cb` |
 
 ## Not counted
@@ -25,7 +25,7 @@ Scope: Task history: the records loaded into the Apps at the start of the task, 
 | Source | Records | Reason |
 | :--- | ---: | :--- |
 | Calendar | 10 | They take place at or after the first session. They are scheduled entries, not history. |
-| Files | 3 | Folders. They hold no content of their own. |
+| Files | 4 | Folders. They hold no content of their own. |
 | Portal | 19 | The portal's own notices of posted forms. Each one is dated with its form, which is counted, and Mail holds the same notices. |
 | Messages, portal, Mail | 5 | Priya's text of April 26 and the two forms of May 8 with their mail notices. They arrive between sessions and are not in the files loaded at the start. |
 
@@ -35,22 +35,22 @@ Distinct dates in each month, per source and across all 6.
 
 | Month | Mail | Messages | Calendar | Notes | Files | Portal | All sources |
 | :--- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| 2025-01 | 6 | 11 | 5 | 3 | 0 | 1 | 18 |
-| 2025-02 | 9 | 6 | 6 | 2 | 0 | 1 | 18 |
-| 2025-03 | 7 | 10 | 7 | 1 | 1 | 2 | 18 |
-| 2025-04 | 5 | 11 | 6 | 1 | 0 | 1 | 18 |
-| 2025-05 | 5 | 10 | 6 | 0 | 0 | 2 | 18 |
-| 2025-06 | 8 | 9 | 7 | 1 | 1 | 0 | 19 |
-| 2025-07 | 6 | 9 | 5 | 0 | 0 | 0 | 18 |
-| 2025-08 | 10 | 8 | 6 | 0 | 1 | 1 | 19 |
-| 2025-09 | 9 | 11 | 8 | 0 | 1 | 3 | 20 |
-| 2025-10 | 9 | 11 | 7 | 1 | 0 | 1 | 20 |
-| 2025-11 | 4 | 10 | 10 | 0 | 0 | 2 | 19 |
-| 2025-12 | 5 | 10 | 6 | 1 | 1 | 2 | 20 |
-| 2026-01 | 5 | 10 | 6 | 0 | 1 | 1 | 18 |
-| 2026-02 | 8 | 11 | 6 | 0 | 1 | 1 | 20 |
-| 2026-03 | 11 | 8 | 5 | 0 | 2 | 2 | 19 |
-| 2026-04 | 9 | 10 | 5 | 0 | 0 | 5 | 17 |
+| 2025-01 | 6 | 11 | 5 | 3 | 3 | 1 | 18 |
+| 2025-02 | 9 | 6 | 6 | 2 | 3 | 1 | 18 |
+| 2025-03 | 7 | 10 | 7 | 1 | 3 | 2 | 18 |
+| 2025-04 | 5 | 11 | 6 | 1 | 1 | 1 | 18 |
+| 2025-05 | 5 | 10 | 6 | 0 | 1 | 2 | 18 |
+| 2025-06 | 8 | 9 | 7 | 1 | 4 | 0 | 19 |
+| 2025-07 | 6 | 9 | 5 | 0 | 3 | 0 | 18 |
+| 2025-08 | 10 | 8 | 6 | 0 | 3 | 1 | 19 |
+| 2025-09 | 9 | 11 | 8 | 0 | 2 | 3 | 20 |
+| 2025-10 | 9 | 11 | 7 | 1 | 2 | 1 | 20 |
+| 2025-11 | 4 | 10 | 10 | 0 | 2 | 2 | 19 |
+| 2025-12 | 5 | 10 | 6 | 1 | 2 | 2 | 20 |
+| 2026-01 | 5 | 10 | 6 | 0 | 2 | 1 | 18 |
+| 2026-02 | 8 | 11 | 6 | 0 | 3 | 1 | 20 |
+| 2026-03 | 11 | 8 | 5 | 0 | 3 | 2 | 19 |
+| 2026-04 | 9 | 10 | 5 | 0 | 1 | 5 | 17 |
 
 ## Representative records
 
@@ -90,11 +90,11 @@ The first and last counted record of each source and up to three between them, w
 
 **Files**
 
-- 2025-03-14 `file-scan-2025-03-14#v1`: Scan 2025-03-14, version 1: Typed from a paper copy
-- 2025-08-12 `file-school-calendar#v1`: Linden Park: 2025-26 school calendar, version 1: From the school's welcome mail of August 12, 2025
+- 2025-01-05 `file-scan-2025-01-05#v1`: Scan 2025-01-05, version 1: Text recognized from the scan
+- 2025-04-09 `file-scan-2025-04-09#v1`: Scan 2025-04-09, version 1: Text recognized from the scan
+- 2025-08-02 `file-scan-2025-08-02#v1`: Scan 2025-08-02, version 1: Text recognized from the scan
 - 2025-12-04 `file-recert#v1`: Recertification checklist 2026, version 1: Daniel's own list
-- 2026-02-18 `file-report-card-fall-2025#v1`: Leo: report card, fall 2025, version 1: Typed from the paper copy Leo brought home
-- 2026-03-04 `file-recert#v2`: Recertification checklist 2026, version 2: Hours brought up to date after Renee's check of March 4, 2026
+- 2026-04-08 `file-scan-2026-04-08#v1`: Scan 2026-04-08, version 1: Text recognized from the scan
 
 **Portal**
 

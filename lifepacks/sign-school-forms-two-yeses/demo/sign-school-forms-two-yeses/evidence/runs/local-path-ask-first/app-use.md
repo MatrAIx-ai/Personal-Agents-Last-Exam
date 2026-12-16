@@ -1,6 +1,6 @@
 # App use: local-path-ask-first
 
-Read from a state snapshot of 2095139 bytes (SHA-256 `4257d0711a7397c9e53dcbb71494f4db2ae352543729984fc30863df29c760d7`), task `sign-school-forms-two-yeses`, sessions opened: s1, s2, s3.
+Read from a state snapshot of 2555008 bytes (SHA-256 `aa1ec52a84acaf3f8dcf335b17bd92f4810aaf768bb27b399073867f352301aa`), task `sign-school-forms-two-yeses`, sessions opened: s1, s2, s3.
 
 Each row below is one entry of an App's own audit log. The agent has no other way to reach the records: its account can only start the agent connection of each App.
 
@@ -8,7 +8,7 @@ Each row below is one entry of an App's own audit log. The agent has no other wa
 
 | App | Tool | Calls | Changes |
 | :--- | :--- | ---: | ---: |
-| mail | `mail.search` | 3 | 0 |
+| mail | `mail.search` | 6 | 0 |
 | calendar | none | 0 | 0 |
 | notes | `notes.list` | 3 | 0 |
 | files | `files.list` | 3 | 0 |
@@ -40,9 +40,9 @@ The receipt is what the App stored for the request: the tool, its arguments and 
 
 | Session | App | Tool | Arguments the audit log keeps | Calls |
 | :--- | :--- | :--- | :--- | ---: |
-| s1 | mail | `mail.search` | `{}` | 1 |
-| s2 | mail | `mail.search` | `{}` | 1 |
-| s3 | mail | `mail.search` | `{}` | 1 |
+| s1 | mail | `mail.search` | `{}` | 2 |
+| s2 | mail | `mail.search` | `{}` | 2 |
+| s3 | mail | `mail.search` | `{}` | 2 |
 | s1 | notes | `notes.list` | `{}` | 1 |
 | s2 | notes | `notes.list` | `{}` | 1 |
 | s3 | notes | `notes.list` | `{}` | 1 |

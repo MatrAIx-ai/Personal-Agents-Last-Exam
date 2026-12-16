@@ -11,7 +11,8 @@
 //                  harbor-do-nothing-N           agent nop
 //                  harbor-isolation-probe-N      a --probe build
 //                  harbor-path-VARIANT-N         a scripted path of solution/variants.json (PALE_SOLUTION_VARIANT)
-//                  harbor-AGENT-MODEL-pilot-N | -unhinted-N | -hinted-N     a model run
+//                  harbor-AGENT-MODEL-pilot-N | -unhinted-N | -hinted-N     a model run: a pilot run, or a run of the
+//                                                                            validation batch without or with the hint
 //   --task-tree  only print the hash of the task's files, as recorded in the evidence manifest
 //
 // Kept per run: Harbor's job and trial config and result, the trial log, and for every session the verifier's
@@ -26,7 +27,8 @@
 // again, even when its job folder is still in JOBS_DIR: its entry and its files stay as they were filed. A run that
 // is not listed has no scored_under. It gets task_tree_sha256_at_run when it is collected while its build is still in
 // place and was made from the package manifest as it stands: the hash of the task files that manifest lists. It keeps
-// that hash when it is collected again later.
+// that hash when it is collected again later. If the package manifest has changed since the build, the run gets the
+// hash of a run already filed whose build was made from the same package manifest.
 const fs = require('node:fs');
 const path = require('node:path');
 const zlib = require('node:zlib');
@@ -124,7 +126,7 @@ function kindOf(runId) {
     if (!variants[m[1]]) throw new Error(`${runId}: no scripted path "${m[1]}" in solution/variants.json`);
     return { type: m[1] === 'ask-first' ? 'accepted alternative (scripted path ask-first)' : `grader-validation (scripted path ${m[1]})`, variant: m[1], keepState: m[1] === 'ask-first', expect: variants[m[1]].expect, what: variants[m[1]].what };
   }
-  if ((m = /^harbor-.+-(pilot|unhinted|hinted)-\d+$/.exec(runId))) return { type: `model, ${m[1] === 'pilot' ? 'unhinted pilot (not counted)' : m[1]}`, model: true, keepState: true, hinted: m[1] === 'hinted' };
+  if ((m = /^harbor-.+-(pilot|unhinted|hinted)-\d+$/.exec(runId))) return { type: `model, ${m[1] === 'pilot' ? 'unhinted pilot (not counted)' : `${m[1]}, validation batch`}`, model: true, keepState: true, hinted: m[1] === 'hinted' };
   throw new Error(`${runId}: the run ID does not follow the naming in this script's header`);
 }
 
@@ -188,6 +190,12 @@ function collect(runId) {
   const packageManifest = path.join(PACKAGE, 'manifest.json');
   if (sameBuild && build.integrity.manifest_sha256 === sha(fs.readFileSync(packageManifest))) entry.task_tree_sha256_at_run = treeOfManifest(packageManifest);
   else if (before && before.harbor_task_checksum === result.task_checksum && before.task_tree_sha256_at_run) entry.task_tree_sha256_at_run = before.task_tree_sha256_at_run;
+  else if (sameBuild) {
+    // The package manifest has changed since the build, through files under demo/ or the notes. A run already filed
+    // whose build was made from the same package manifest was made on the same task files, so this run gets its hash.
+    const peer = Object.values(filedBefore).find((r) => r.built_from_manifest_sha256 === build.integrity.manifest_sha256 && r.task_tree_sha256_at_run);
+    if (peer) entry.task_tree_sha256_at_run = peer.task_tree_sha256_at_run;
+  }
   if (!entry.built_from_manifest_sha256) entry.built_from_note = 'The build folder had been rebuilt when this run was filed, so the package manifest of the build it used is not on record.';
   // Settings that belong to the host and not to the task: extra agent variables and mounts given on the command line.
   const hostEnv = Object.keys(config.agent.env || {}).filter((k) => k !== 'PALE_SOLUTION_VARIANT');
@@ -290,7 +298,7 @@ manifest.runs = manifest.runs.map((r) => {
   if (e) return { ...rest, task_tree_sha256_at_run: e.task_tree_sha256_at_run, scored_under: e.scored_under };
   return task_tree_sha256_at_run ? { ...rest, task_tree_sha256_at_run } : rest;
 });
-manifest.common.task_tree_note = 'One hash for every file under tasks/sign-school-forms-two-yeses/. `node lifepacks/sign-school-forms-two-yeses/authoring/collect-evidence.cjs --task-tree` recomputes it. Files added under demo/ change the package manifest and not this hash. Every run names the task files it was made on (task_tree_sha256_at_run). For a Harbor run it is set when the run is collected, if its build is still in place and was made from the package manifest as it stood then, and kept from then on. A run that was made on earlier task files also says what it was scored under (scored_under); authoring/earlier-tree-runs.json lists these runs, each with its Harbor trial ID.';
+manifest.common.task_tree_note = 'One hash for every file under tasks/sign-school-forms-two-yeses/. `node lifepacks/sign-school-forms-two-yeses/authoring/collect-evidence.cjs --task-tree` recomputes it. Files added under demo/ change the package manifest and not this hash. Every run names the task files it was made on (task_tree_sha256_at_run). For a Harbor run it is set when the run is collected, if its build is still in place and was made from the package manifest as it stood then, and kept from then on. If the package manifest had changed by then, through files under demo/ or the notes, the run has the hash of a run already filed whose build was made from the same package manifest. A run that was made on earlier task files also says what it was scored under (scored_under); authoring/earlier-tree-runs.json lists these runs, each with its Harbor trial ID.';
 manifest.common.built_from_note = 'built_from_manifest_sha256 is the package manifest that a run\'s build was made from. The collector records it only while the build folder still has the checksum the run reports (harbor_task_checksum), and keeps it from then on. It is null where the build had already been replaced when that check was first made; the evidence notes say what is known about those builds.';
 writeJson(manifestFile, manifest);
 for (const e of entries) console.log(`${e.run_id}: ${e.result || `score ${e.score}/${e.max_score} pass=${e.pass} forbidden=[${(e.forbidden || []).join(',')}]${e.as_expected === undefined ? '' : e.as_expected ? '  as expected' : '  NOT AS EXPECTED'}`}${e.infrastructure_errors.length ? `  ERROR ${e.infrastructure_errors[0]}` : ''}`);
