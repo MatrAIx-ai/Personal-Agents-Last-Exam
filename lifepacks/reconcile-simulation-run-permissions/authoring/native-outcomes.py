@@ -5,7 +5,6 @@ import subprocess
 import tempfile
 from pathlib import Path
 
-from pale_runner.grading import JudgeNeeded
 from pale_runner.world import task_digest
 
 
@@ -22,10 +21,10 @@ def _outcome(record):
                 env.pop(name, None)
             cmd = ['node', str(tests / 'grade.cjs'), '-', tmp]
             completed = subprocess.run(cmd, env=env, capture_output=True, text=True, timeout=90)
-            if completed.returncode not in (0, 2):
+            if completed.returncode:
                 raise ValueError('offline verifier failed: ' + completed.stderr[:500])
             result = json.loads((Path(tmp) / 'outcome.json').read_text())
-            if completed.returncode == 2 and result['assessment'] != 'review-required':
+            if result['assessment'] != 'structured':
                 raise ValueError('missing native assessment')
             record._cp21 = result
     return record._cp21
@@ -33,8 +32,6 @@ def _outcome(record):
 
 def _points(record, item):
     result = _outcome(record)
-    if result['assessment'] == 'review-required':
-        raise JudgeNeeded('Independent item findings required for state ' + result['snapshot_sha256'])
     return result['items'][item]
 
 

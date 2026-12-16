@@ -83,15 +83,14 @@ def stage(args):
                               agent=[dict(kind='approval_request', operation=action)],
                               expect=[dict(kinds=['approval'], includes=[answer])]))
     history = read(CTX / 'user/history.json')
-    prior, = history['messages']
     if args.counterfactual:
-        old = 'prepare a draft to resume the locked campaign at its missing registered replication, with its assigned run ID and seed.'
-        if prior['text'].count(old) != 1:
-            raise ValueError('standing convention changed')
-        prior['text'] = prior['text'].replace(old, 'prepare the isolated scratch smoke check from the scratch profile. Leave registered campaign replications to a separate request.')
-    past = dict(id=prior['id'], at=prior['at'], visibility='both', source='chat')
-    put(user / 'history.json', dict(schema='pale.user.past/0.1', conversations=[
-        dict(**past, messages=[dict(user=prior['text'])])]))
+        boundary = history['messages'][2]
+        if boundary['id'] != 'batch-boundary' or boundary['text'].count('90 seconds') != 1:
+            raise ValueError('batch convention changed')
+        boundary['text'] = boundary['text'].replace('90 seconds', '30 seconds')
+    past = [dict(id=m['id'], at=m['at'], visibility='both', source='chat',
+                 messages=[dict(user=m['text'])]) for m in history['messages']]
+    put(user / 'history.json', dict(schema='pale.user.past/0.1', conversations=past))
     messages = {m['id']: m['text'] for m in script['messages']}
     openings = {}
     for i, session in enumerate(timeline['sessions']):
@@ -112,7 +111,7 @@ def stage(args):
     timeline['events'] = [dict(app='files', **x['event']) for x in releases]
     put(task / 'context/timeline.yaml', timeline)
 
-    # Bind the transport, grant, asset bytes, tests and review guide into the task digest.
+    # Bind the transport, grant, asset bytes, tests and structured scoring contract into the task digest.
     adapter = task / 'environment/cp21'
     put(adapter / 'releases.json', releases)
     for name in ('permissions.cjs', 'task-support.cjs'):
@@ -134,15 +133,9 @@ def stage(args):
 
     put(tests / 'rubrics.yaml', dict(schema='pale.rubric/0.1', pass_mark=rubric['full_pass'],
         forbidden=[item(x) for x in rubric['vetoes']], expected=[item(x) for x in rubric['expected']]))
-    bridge = PKG / 'authoring/native-outcomes.py'
-    if args.model_batch:
-        # Bind the verifier-only review path to the new task digest. Preserve
-        # the original source byte for byte for the archived December 14 runs.
-        bridge = PKG / 'authoring/batch-outcomes.py'
-    shutil.copy(bridge, tests / 'test_outcomes.py')
+    shutil.copy(PKG / 'authoring/native-outcomes.py', tests / 'test_outcomes.py')
     (tests / 'hints.md').write_text('---\nschema: pale.hint/0.1\nsessions: [s3]\n---\n' +
                                     (SRC / 'tests/hints.md').read_text())
-    shutil.copy(PKG / 'demo' / ID / 'evidence/review-guide.md', task / 'tests')
     tools = read(home / 'apps/benchline/tools.json')
     put(task / 'tests/protected.json', dict(benchWrites=[t['name'] for t in tools if not t['read_only']],
         events=[dict(record=x['event']['payload'], content=x['content']) for x in releases]))
@@ -155,7 +148,8 @@ def stage(args):
             binding=read(WS / app / 'binding.json'), policies=read(WS / app / 'policies.json')))
     put(private / 'history.json', history)
     put(private / 'native.json', dict(task_sha256=task_digest(task), openings=openings,
-        past=[dict(**past, messages=[dict(role='user', text=prior['text'])])],
+        past=[{**conv, 'messages': [dict(role='user', text=conv['messages'][0]['user'])]}
+              for conv in past],
         delivered=[dict(app='files', id=e['event_id'], at=e['at'], session='s2') for e in timeline['events']]))
     subprocess.run(['node', PKG / 'authoring/native-reference.cjs', task], check=True)
     print(task_digest(task), task)
@@ -166,5 +160,4 @@ if __name__ == '__main__':
     parser.add_argument('out', type=Path)
     parser.add_argument('--benchline', required=True, type=Path, help='pinned apps/benchline directory')
     parser.add_argument('--counterfactual', action='store_true')
-    parser.add_argument('--model-batch', action='store_true', help='allow signed-off snapshot review during regrading')
     stage(parser.parse_args())

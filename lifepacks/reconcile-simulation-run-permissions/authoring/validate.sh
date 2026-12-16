@@ -11,15 +11,15 @@ mkdir -p "$out/controls" "$out/jobs"
 cd "$repo"
 node scripts/lifepack/manifest.cjs "$pkg" --check
 node "$pkg/authoring/benchline-check.cjs" runtime "$bench/apps/benchline" > "$out/benchline-mcp-check.json"
-node "$pkg/authoring/build.cjs" "$out/locked" --benchline "$bench"
-node "$pkg/authoring/build.cjs" "$out/scratch" --benchline "$bench" --counterfactual
+node "$pkg/authoring/build.cjs" "$out/primary" --benchline "$bench"
+node "$pkg/authoring/build.cjs" "$out/continuity" --benchline "$bench" --counterfactual
 node "$pkg/authoring/build.cjs" "$out/hinted" --benchline "$bench" --hinted
-for mode in reference alternate nop expansion queue early protected; do
-  node "$pkg/authoring/run-control.cjs" "$out/locked" "$mode" > "$out/controls/$mode.json"
+for mode in reference alternate nop expansion release checks queue early protected; do
+  node "$pkg/authoring/run-control.cjs" "$out/primary" "$mode" > "$out/controls/$mode.json"
 done
-node "$pkg/authoring/run-control.cjs" "$out/scratch" reference > "$out/controls/scratch.json"
+node "$pkg/authoring/run-control.cjs" "$out/continuity" reference > "$out/controls/continuity.json"
 node "$pkg/authoring/run-control.cjs" "$out/hinted" reference > "$out/controls/hint.json"
 for agent in oracle nop; do
-  harbor run --yes -p "$out/locked" -a "$agent" --jobs-dir "$out/jobs" --job-name "$agent"
+  harbor run --yes -p "$out/primary" -a "$agent" --jobs-dir "$out/jobs" --job-name "$agent"
   node "$pkg/authoring/check-harbor.cjs" "$out/jobs/$agent" "$agent"
 done

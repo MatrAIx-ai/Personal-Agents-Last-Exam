@@ -6,7 +6,7 @@ import json
 import re
 import secrets
 
-from cp21_responses import Responses, scripted, usage
+from cp21_responses import TEXT_WRITER, Responses, scripted, usage
 from threading import Thread
 from time import monotonic
 import urllib.error
@@ -93,14 +93,27 @@ class Provider:
                        service_tier=result.get("service_tier"), estimated_micro_usd=usage_cost(billed))
         self.spent += row["estimated_micro_usd"]
         self.count += 1
-        with self.path.open("a", encoding="utf-8") as log:
-            print(json.dumps(dict(row, duration_s=round(monotonic() - start, 3))), file=log)
-        require(self.spent <= self.limit, "run budget exceeded")
-        if self.script is None:
-            model = result["model"]
-            require(model == MODEL or model.startswith(MODEL + "-"), "different model")
-            require(result.get("service_tier") in (None, "default", "standard"), "different service tier")
-        return self.adapter.reply(result)
+        try:
+            require(self.spent <= self.limit, "run budget exceeded")
+            if self.script is None:
+                model = result["model"]
+                require(model == MODEL or model.startswith(MODEL + "-"), "different model")
+                require(result.get("service_tier") in (None, "default", "standard"), "different service tier")
+            reply = self.adapter.reply(result)
+            writers = {item["call_id"] for item in result["output"]
+                       if item["type"] == "function_call" and item["name"] == TEXT_WRITER}
+            if writers:
+                # Identify the native payload without logging text or encrypted reasoning.
+                # A null digest means malformed writer input (no file payload).
+                row["text_writes"] = []
+                for call in reply["choices"][0]["message"]["tool_calls"]:
+                    if call["id"] in writers:
+                        args = json.loads(call["function"]["arguments"])
+                        row["text_writes"].append(dict(call_id=call["id"], sha256=args.get("file", {}).get("sha256")))
+            return reply
+        finally:
+            with self.path.open("a", encoding="utf-8") as log:
+                print(json.dumps(dict(row, duration_s=round(monotonic() - start, 3))), file=log)
 
 
 @contextmanager

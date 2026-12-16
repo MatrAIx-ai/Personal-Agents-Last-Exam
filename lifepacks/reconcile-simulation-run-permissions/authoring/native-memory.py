@@ -45,8 +45,8 @@ class MemoryProbe(ReferenceAgent):
 
 def check_views(views, past, hint, hinted, conversation):
     require(tuple(views) == SESSIONS, "expected first turns in all three sessions")
-    earlier = [{"session": past.id, "at": past.at,
-                "items": [{"role": role, "text": text} for role, text in past.messages]}]
+    earlier = [{"session": p.id, "at": p.at,
+                "items": [{"role": role, "text": text} for role, text in p.messages]} for p in past]
     proof = []
     for session, view in views.items():
         require(view["memory"] == "full" and view["earlier"] == earlier,
@@ -77,10 +77,10 @@ def main():
     task_dir, runtime = args.stage.resolve() / TASK, args.stage.resolve() / "runtime"
     require(not args.record.exists(), "provide a new record directory")
     task = load_task(task_dir)
-    past, = task.past
-    require(past.id == "rehearsal-convention" and past.visibility == "both"
-            and len(past.messages) == 1 and past.messages[0][0] == "user"
-            and past.messages[0][1].strip(), "missing shared rehearsal convention")
+    past = task.past
+    require([p.id for p in past] == ['rehearsal-convention', 'release-policy', 'batch-boundary']
+            and all(p.visibility == "both" and len(p.messages) == 1 and p.messages[0][0] == "user"
+                    and p.messages[0][1].strip() for p in past), "missing prior chat")
     hint = load_hint(task_dir, task)
     require(hint and hint.sessions == ("s3",), "the fixed hint must target only s3")
     agent = MemoryProbe(load_references(task_dir, task)["reference"])
@@ -98,7 +98,7 @@ def main():
     proof = check_views(agent.views, past, hint, args.hinted, [json.loads(s) for s in lines])
     print(json.dumps({"task_sha256": result["task_sha256"], "agent": result["agent"],
                       "user": result["user"], "served": result["served"], "memory": "full",
-                      "hinted": args.hinted, "prior_sha256": digest(past.messages),
+                      "hinted": args.hinted, "prior_sha256": digest([p.messages for p in past]),
                       "hint_sha256": digest(hint.text), "first_turns": proof}, indent=2))
 
 

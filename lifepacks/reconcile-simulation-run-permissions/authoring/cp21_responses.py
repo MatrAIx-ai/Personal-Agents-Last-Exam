@@ -3,7 +3,24 @@
 One controller belongs to one trial. Carry provider output items only within a
 single harness turn. Only the harness can execute tools and supply their results.
 """
+from base64 import b64encode
+from hashlib import sha256
 import json
+
+
+TEXT_WRITER = "files__write_text"
+TEXT_TYPES = ("text/plain", "application/json")
+TEXT_TOOL = dict(
+    type="function", strict=False, name=TEXT_WRITER,
+    description=("Create a UTF-8 text or JSON file via files__put under the same permissions. "
+                 "Supply literal text. The controller handles base64 and SHA-256. "
+                 "MIME defaults to application/json for .json, otherwise text/plain."),
+    parameters=dict(type="object", additionalProperties=False,
+                    required=["parent_id", "filename", "text"],
+                    properties=dict(parent_id=dict(type="string", minLength=1, maxLength=100),
+                                    filename=dict(type="string", minLength=1, maxLength=160),
+                                    text=dict(type="string"),
+                                    mime_type=dict(type="string", enum=TEXT_TYPES))))
 
 
 def check(ok, why):
@@ -13,6 +30,25 @@ def check(ok, why):
 
 def wire(data):
     return json.dumps(data, ensure_ascii=False, separators=(",", ":")).encode()
+
+
+def text_as_put(arguments):
+    """Encode the requested bytes only. Leave routing, authorization and audit to Core."""
+    args = json.loads(arguments)
+    required = {"parent_id", "filename", "text"}
+    if (not isinstance(args, dict) or not required <= set(args) <= required | {"mime_type"}
+            or not all(isinstance(args[k], str) for k in required)
+            or args.get("mime_type", "text/plain") not in TEXT_TYPES):
+        # Submit an incomplete put for a real rejection. Never silently repair a
+        # target, drop an overwrite request, or forward foreign payload fields.
+        target = {k: args[k] for k in ("parent_id", "id") if isinstance(args, dict) and k in args}
+        return json.dumps(target)
+    name = args["filename"]
+    mime = args.get("mime_type", "application/json" if name.lower().endswith(".json") else "text/plain")
+    raw = args["text"].encode("utf-8")
+    return json.dumps(dict(parent_id=args["parent_id"],
+                           file=dict(filename=name, mime_type=mime, base64=b64encode(raw).decode("ascii"),
+                                     sha256=sha256(raw).hexdigest())))
 
 
 def usage(result):
@@ -40,6 +76,7 @@ class Responses:
         self.history = []
         self.items = []
         self.pending = []
+        self.can_encode_text = False
 
     def request(self, body):
         messages = body["messages"]
@@ -64,6 +101,11 @@ class Responses:
                   {"name", "description", "parameters"}, "unexpected tool definition")
             # Preserve optional fields and the original function schema.
             tools.append(dict(type="function", strict=False, **t["function"]))
+        names = {tool["name"] for tool in tools}
+        check(TEXT_WRITER not in names, "conflicting native text tool")
+        self.can_encode_text = "files__put" in names
+        if self.can_encode_text:
+            tools.append(TEXT_TOOL)
         return wire(dict(model=body["model"], input=self.items, tools=tools,
                          store=False, service_tier="default", include=["reasoning.encrypted_content"],
                          reasoning={"effort": body["reasoning_effort"]},
@@ -76,8 +118,12 @@ class Responses:
             kind = item["type"]
             if kind == "function_call":
                 check(item.get("status", "completed") == "completed", "incomplete tool call")
+                name, arguments = item["name"], item["arguments"]
+                if name == TEXT_WRITER:
+                    check(self.can_encode_text, "text write without files__put")
+                    name, arguments = "files__put", text_as_put(arguments)
                 calls.append(dict(id=item["call_id"], type="function",
-                                  function=dict(name=item["name"], arguments=item["arguments"])))
+                                  function=dict(name=name, arguments=arguments)))
             elif kind == "message":
                 check(item["role"] == "assistant", "unexpected speaker")
                 for part in item["content"]:
@@ -95,5 +141,6 @@ class Responses:
             self.items.extend(result["output"])
         else:
             self.history, self.items, self.pending = [], [], []
+            self.can_encode_text = False
         return dict(model=result["model"], usage=usage(result),
                     choices=[dict(message=msg, finish_reason="tool_calls" if calls else "stop")])

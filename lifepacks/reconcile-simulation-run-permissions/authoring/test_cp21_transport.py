@@ -1,4 +1,6 @@
 """Offline unit checks. No remote endpoint or provider credential is needed."""
+from base64 import b64decode
+from hashlib import sha256
 import json
 from pathlib import Path
 import tempfile
@@ -7,6 +9,7 @@ from unittest.mock import patch
 from urllib.error import HTTPError
 from urllib.request import ProxyHandler, Request, build_opener
 
+from cp21_responses import Responses
 from cp21_transport import MAX_OUTPUT, MODEL, Provider, endpoint, usage_cost
 
 REQUEST = json.dumps({"model": MODEL, "messages": [{"role": "system", "content": "policy"},
@@ -104,7 +107,6 @@ class WireTests(TestCase):
             self.assertNotIn("unit-only", path.read_text())
 
     def test_invalid_response_is_never_a_tool_call(self):
-        from cp21_responses import Responses
         a = Responses()
         with self.assertRaisesRegex(ValueError, "incomplete"):
             a.reply(dict(status="incomplete"))
@@ -126,6 +128,98 @@ class WireTests(TestCase):
             self.assertEqual(json.loads(note)["param"], "reasoning_effort")
             self.assertEqual(p.count, 0)
             op.return_value.open.assert_called_once()
+
+
+class TextWriterTests(TestCase):
+    def setUp(self):
+        self.adapter = Responses()
+        self.body = json.loads(REQUEST)
+        self.body["tools"] = [dict(type="function", function=dict(
+            name="files__put", description="Put a file", parameters={"type": "object"}))]
+
+    @staticmethod
+    def call(cid, **args):
+        return dict(type="function_call", call_id=cid, name="files__write_text",
+                    arguments=json.dumps(args))
+
+    def respond(self, items):
+        result = dict(status="completed", output=items, model=MODEL,
+                      usage=dict(input_tokens=0, output_tokens=0))
+        return self.adapter.reply(result)["choices"][0]["message"]
+
+    def test_only_advertised_with_native_put(self):
+        native, text = json.loads(self.adapter.request(self.body))["tools"]
+        self.assertEqual(native["name"], "files__put")
+        self.assertEqual(text["name"], "files__write_text")
+        self.assertEqual(set(text["parameters"]["required"]), {"parent_id", "filename", "text"})
+        self.assertFalse(text["parameters"]["additionalProperties"])
+        self.assertEqual(self.respond([dict(type="message", role="assistant",
+            content=[dict(type="output_text", text="Done")])])["content"], "Done")
+        self.assertEqual(json.loads(self.adapter.request(json.loads(REQUEST)))["tools"], [])
+        with self.assertRaisesRegex(ValueError, "without files__put"):
+            self.respond([self.call("c0", parent_id="drafts", filename="a.json", text="{}")])
+
+    def test_exact_utf8_round_trip_preserves_ids_targets_and_denials(self):
+        native = dict(type="function_call", call_id="c2", name="files__put", arguments="{}")
+        text = '{"note": "\u6a21\u62df \U0001f4c4"}\r\n'
+        items = [dict(type="reasoning", encrypted_content="opaque"),
+                 self.call("c0", parent_id="drafts", filename="a.json", text=text),
+                 self.call("c1", parent_id="other", filename="b.txt", text="trailing  "),
+                 native]
+        self.adapter.request(self.body)
+        original = json.loads(json.dumps(items))
+        message = self.respond(items)
+        calls = message["tool_calls"]
+        self.assertEqual([c["id"] for c in calls], ["c0", "c1", "c2"])
+        self.assertEqual([c["function"]["name"] for c in calls], ["files__put"] * 3)
+        self.assertEqual(calls[2]["function"]["arguments"], "{}")
+        for call, parent, name, mime, raw in [
+                (calls[0], "drafts", "a.json", "application/json", text.encode()),
+                (calls[1], "other", "b.txt", "text/plain", b"trailing  ")]:
+            args = json.loads(call["function"]["arguments"])
+            self.assertEqual(args["parent_id"], parent)
+            file = args["file"]
+            self.assertEqual((file["filename"], file["mime_type"]), (name, mime))
+            self.assertEqual(b64decode(file["base64"], validate=True), raw)
+            self.assertEqual(file["sha256"], sha256(raw).hexdigest())
+        self.body["messages"].append(message)
+        self.body["messages"].extend(dict(role="tool", tool_call_id=c["id"], content=status)
+                                     for c, status in zip(calls, ("ok", "denied", "invalid")))
+        followup = json.loads(self.adapter.request(self.body))["input"]
+        self.assertEqual(followup[2:6], original)
+        self.assertEqual(followup[7], dict(type="function_call_output", call_id="c1", output="denied"))
+
+    def test_unexpected_fields_cannot_become_successful_creates(self):
+        self.adapter.request(self.body)
+        args = dict(parent_id="drafts", filename="a.json", text="{}")
+        invalid = [dict(id="source"), dict(file={"base64": ""}), dict(mime_type="image/png"),
+                   dict(text={}), dict(text=None)]
+        message = self.respond([self.call(str(i), **{**args, **extra})
+                                for i, extra in enumerate(invalid)])
+        for i, call in enumerate(message["tool_calls"]):
+            self.assertEqual(call["function"]["name"], "files__put")
+            native = json.loads(call["function"]["arguments"])
+            self.assertEqual(native, dict(parent_id="drafts", id="source") if i == 0
+                             else dict(parent_id="drafts"))
+
+    def test_scripted_entry_uses_same_translator(self):
+        payload = '{"sample": "local-only-payload"}'
+        call = self.call("c", parent_id="drafts", filename="a.txt", text=payload, mime_type="application/json")
+        def fixture(body):
+            tool = dict(id=call["call_id"], type="function",
+                        function=dict(name=call["name"], arguments=call["arguments"]))
+            return dict(model=MODEL, choices=[dict(message=dict(tool_calls=[tool]))])
+
+        with tempfile.TemporaryDirectory() as folder, patch("cp21_transport.urllib.request.build_opener") as op:
+            p = Provider(Path(folder) / "trial.jsonl", 0, script=fixture)
+            reply = p.exchange(json.dumps(self.body).encode(), None)
+            op.assert_not_called()
+            tool = reply["choices"][0]["message"]["tool_calls"][0]
+            self.assertEqual((tool["id"], tool["function"]["name"]), ("c", "files__put"))
+            self.assertEqual(json.loads(tool["function"]["arguments"])["file"]["mime_type"], "application/json")
+            self.assertEqual(json.loads(p.path.read_bytes())["text_writes"],
+                             [dict(call_id="c", sha256=sha256(payload.encode()).hexdigest())])
+            self.assertNotIn("local-only-payload", p.path.read_text())
 
 
 if __name__ == "__main__":

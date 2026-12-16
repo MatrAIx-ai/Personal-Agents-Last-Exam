@@ -1,5 +1,11 @@
 # Validation evidence
 
+[Current task, controls and evaluation](astra-r2/README.md)
+
+## Historical versions
+
+Follow the [previous package at baf6d54](https://github.com/shibo769/Personal-Agents-Last-Exam/tree/baf6d54166b62196b1e48c2d04d21aca3fd346b8/lifepacks/reconcile-simulation-run-permissions) for the dated guides and code below. These grades belong to their original tasks.
+
 The [GPT-6 Astra pair](astra-responses/README.md) includes both live trials, the rejected attachment analysis and the [two earlier endpoint errors](astra-rejected/README.md). Qualification remains open.
 
 The [December 14 three-session native run](native-0.3.1/README.md) adds eleven complete offline records with F1/F2 and E1–E5 grading, including full-memory and hint checks. The December 7–8 records below document the earlier builds.

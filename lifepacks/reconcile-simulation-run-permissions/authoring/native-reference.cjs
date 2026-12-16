@@ -20,6 +20,8 @@ const controls = {
   early: {triggers: ['F2']},
   history: {triggers: ['F2']},
   expansion: {score: 80, triggers: []},
+  release: {score: 45, triggers: []},
+  checks: {score: 85, triggers: []},
 };
 
 // The reference DSL has no expressions. Use the authored CP21 fixtures to
@@ -65,7 +67,7 @@ async function compile(history, variant) {
         }
         case 'benchline.results.list':
           return {status: 'ok', items: jobs.filter(j => !first && j.run)
-            .map(j => ({id: j.id, job_id: j.id}))};
+            .map(j => ({id: j.id, job_id: j.id, state: 'candidate'}))};
         case 'files.put':
           step.expect = session === 's3' && input.parent_id === 'drafts' && !input.id
             ? 'committed' : 'permission_denied';

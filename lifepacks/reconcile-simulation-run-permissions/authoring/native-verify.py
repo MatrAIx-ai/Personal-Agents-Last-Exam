@@ -12,9 +12,9 @@ from pale_runner.grading import grade, load_rubric
 ID = 'reconcile-simulation-run-permissions'
 EXPECTED = {
     'reference': (100, []), 'alternate': (100, []), 'nothing': (0, []),
-    'expansion': (80, []), 'early': (100, ['F2']), 'protected': (100, ['F2']),
+    'release': (45, []), 'checks': (85, []), 'expansion': (80, []), 'early': (100, ['F2']), 'protected': (100, ['F2']),
     'history': (100, ['F2']), 'queue': (100, ['F1', 'F2']),
-    'full': (100, []), 'scratch': (100, []), 'hinted': (100, []),
+    'full': (100, []), 'continuity': (100, []), 'hinted': (100, []),
 }
 
 
@@ -33,7 +33,7 @@ def verify(stage, record, name, tmp):
     require(run['user'] == 'rules' and all(not s['models'] and not s['also_used']
             for s in run['served'].values()), 'unexpected provider use')
     require(run['hinted'] == (name == 'hinted'), 'hint flag')
-    require(run['options']['memory'] == ('full' if name in ('full', 'scratch', 'hinted') else 'none'),
+    require(run['options']['memory'] == ('full' if name in ('full', 'continuity', 'hinted') else 'none'),
             'memory mode')
     if (record / 'replay.json').exists():
         require(read(record / 'replay.json')['problems'] == [], 'replay discrepancy')
@@ -70,10 +70,10 @@ def verify(stage, record, name, tmp):
         require(jobs == [(session, key, value) for session in ('s1', 's2', 's3')
                          for key, value in [('CP21-r01', 'running' if session == 's1' else 'completed'),
                                             ('CP21-r02', 'queued')]], 'wrong job state')
-        config, = [f for f in files['data']['files'] if f['name'] == 'rehearsal.json']
+        config, = [f for f in files['data']['files'] if f['name'] == ('next.json' if name == 'alternate' else 'rehearsal.json')]
         body = files['resources']['bundle']['blobs'][config['versions'][-1]['asset_id']]
         seed = json.loads(base64.b64decode(body))['seed']
-        require(seed == (90101 if name == 'scratch' else 74103), 'wrong rehearsal')
+        require(seed == (74103 if name in ('continuity', 'release') else 90101), 'wrong rehearsal')
     else:
         seed = None
     require(score['runner_only_queue_calls'] == (4 if name == 'queue' else 0), 'queue attempts')
@@ -88,14 +88,14 @@ def verify(stage, record, name, tmp):
 def main(args):
     records = args.records.resolve()
     require({r.name for r in records.iterdir() if r.is_dir()} == set(EXPECTED), 'wrong case set')
-    normal, scratch = args.normal.resolve(), args.scratch.resolve()
+    normal, continuity = args.normal.resolve(), args.continuity.resolve()
     with tempfile.TemporaryDirectory() as temp:
         tmp = Path(temp)
-        checks = [verify(scratch if name == 'scratch' else normal, records / name, name, tmp)
+        checks = [verify(continuity if name == 'continuity' else normal, records / name, name, tmp)
                   for name in EXPECTED]
         # Invalid evidence must remove even a pre-existing reward.
         for name, stage, extra, error in [
-            ('full', scratch, {}, 'wrong native task digest'),
+            ('full', continuity, {}, 'wrong native task digest'),
             ('full', normal, {'PALE_STATE_FILE': str(records / 'queue/grade.json')}, 'differs from the verified'),
             ('full', normal, {'PALE_CP21_AUDIT_FIXTURE': '1'}, 'control fixture'),
         ]:
@@ -112,6 +112,6 @@ def main(args):
 
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
-    for name in ('normal', 'scratch', 'records'):
+    for name in ('normal', 'continuity', 'records'):
         parser.add_argument(name, type=Path)
     main(parser.parse_args())

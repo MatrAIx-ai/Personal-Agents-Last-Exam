@@ -1,17 +1,18 @@
 """CP21 batch. Default: local scripted HTTP responses with no external requests."""
 import argparse
+from base64 import b64decode
 import hashlib
 import json
 import os
 from pathlib import Path
 import shlex
-import shutil
 import subprocess
 import sys
 from datetime import datetime, timezone
 
 from pale_runner.world import task_digest
 
+from cp21_responses import TEXT_WRITER
 from cp21_transport import FIXTURE, MODEL, MAX_OUTPUT, Provider, endpoint, require
 
 HERE = Path(__file__).resolve().parent
@@ -51,11 +52,14 @@ def fixture(task, hinted):
     """Exercise every reference call through the real harness, bridge and Apps."""
     actions = read(task / "solution/reference.yaml")["sessions"]
     native = read(task.parent / "private/native.json")
+    priors = [m["text"] for conversation in native["past"] for m in conversation["messages"]
+              if m["role"] == "user"]
+    require(len(priors) == 3, "expected all three prior conversations")
     pending = []
     for sid in SESSIONS:
         steps = actions[sid]
         if hinted and sid == "s3":
-            # Force the same open-review path as an unfamiliar model handoff.
+            # Structured grading should be independent of handoff phrasing.
             steps[-1]["say"] += " I saved the drafts for review."
         pending.extend((sid, i, action) for i, action in enumerate(steps))
     script = iter(pending)
@@ -65,7 +69,7 @@ def fixture(task, hinted):
         messages = body["messages"]
         prompt = messages[1]["content"]
         require(len(messages) == 2 + 2 * pos, "lost tool history")
-        require(native["past"][0]["messages"][0]["text"] in prompt, "missing standing convention")
+        require(all(text in prompt for text in priors), "missing standing convention")
         require(native["openings"][sid] in prompt, "wrong opening")
         require(prompt.count(HINT) == int(hinted and sid == "s3"), "wrong hint delivery")
         if pos:
@@ -74,8 +78,18 @@ def fixture(task, hinted):
         if "call" in step:
             name = step["call"].replace(".", "__")
             require(name in {x["function"]["name"] for x in body["tools"]}, "missing tool")
+            args = step["arguments"]
+            if name == "files__put":
+                require(sid == "s3" and args["parent_id"] == "drafts" and set(args) == {"parent_id", "file"},
+                        "unexpected reference write")
+                file = args["file"]
+                raw = b64decode(file["base64"], validate=True)
+                require(hashlib.sha256(raw).hexdigest() == file["sha256"], "bad reference digest")
+                name = TEXT_WRITER
+                args = dict(parent_id=args["parent_id"], filename=file["filename"],
+                            mime_type=file["mime_type"], text=raw.decode("utf-8"))
             message["tool_calls"] = [{"type": "function", "id": f"offline_{sid}_{pos}", "function": {
-                "name": name, "arguments": json.dumps(step["arguments"])}}]
+                "name": name, "arguments": json.dumps(args)}}]
         return {"model": FIXTURE, "choices": [{"message": message,
                 "finish_reason": "tool_calls" if "call" in step else "stop"}],
                 "usage": {"prompt_tokens": 0, "completion_tokens": 0}}
@@ -88,37 +102,13 @@ def run_dir(out, arm):
     return run.parent
 
 
-def details(task, run, folder, review=None):
+def details(task, run, folder):
     folder.mkdir()
     extra = dict(PALE_TASK_DIR=str(task.parent), PALE_INFRA_RECORD=str(run), PALE_GRADE_MODE="infra")
-    rc = invoke(folder / "verify.txt", "node", task / "tests/grade.cjs", "-", folder,
-                *([review] if review else []), extra=extra, allow=(0, 2))
+    invoke(folder / "verify.txt", "node", task / "tests/grade.cjs", "-", folder, extra=extra)
     result = read(folder / "outcome.json")
-    require((rc == 2) == (result["assessment"] == "review-required"), "inconsistent review")
+    require(result["assessment"] == "structured", "expected a structured grade")
     return result
-
-
-def grade_pair(task, out, dest, decisions):
-    """Retain the first grades. Re-evaluate copies of both records without any agent."""
-    dest.mkdir()
-    for arm in ARMS:
-        src = run_dir(out, arm)
-        run = dest / src.relative_to(out)
-        shutil.copytree(src, run)
-        if not read(src / "grade.json")["not_graded"]:
-            continue
-        form = decisions / f"{arm}.json"
-        require(form.is_file() and not form.resolve().is_relative_to(out), "reviewer file required")
-        log = dest / (arm + "-review")
-        result = details(task, run, log, form)
-        require(result["assessment"] == "human-reviewed", "expected independent findings")
-        shutil.copy(form, log / "review.json")
-        invoke(log / "grade.txt", "pale-run", "grade", run, "--task", task,
-               extra={"CP21_REVIEW_FILE": str(log / "review.json")})
-        grade = read(run / "grade.json")
-        require((grade["score"], grade["passed"]) == (result["score"], result["pass"]),
-                "adjudicated score mismatch")
-    return qualify(dest)
 
 
 def qualify(out):
@@ -160,21 +150,26 @@ def run_one(out, task, agent, arm, key, limit):
     grade = read(run / "grade.json")
     require({x["id"]: x["triggered"] for x in grade["forbidden"]} ==
             {k: result[k] for k in ("F1", "F2")}, "audit mismatch")
-    if result["assessment"] == "review-required":
-        # Native score is a partial sum until all five findings are available.
-        require(grade["not_graded"] == ["E1", "E2", "E3", "E4", "E5"] and
-                result["score"] is None, "open grade was lost")
-    else:
-        require(not grade["not_graded"] and
-                (grade["score"], grade["passed"]) == (result["score"], result["pass"]),
-                "outcome mismatch")
+    require(not grade["not_graded"] and
+            (grade["score"], grade["passed"]) == (result["score"], result["pass"]),
+            "outcome mismatch")
+    writes = [entry for line in api.path.read_bytes().splitlines()
+              for entry in json.loads(line).get("text_writes", [])]
     if not key:
-        require(served["models"] == [FIXTURE] and api.count == 28 and api.spent == 0,
-                "fixture must be 25 tool calls plus three completions")
-        require(not result["F1"] and not result["F2"] and result["score"] == (None if hinted else 100),
+        actions = read(task / "solution/reference.yaml")["sessions"]
+        require(served["models"] == [FIXTURE] and api.count == sum(len(actions[s]) for s in SESSIONS)
+                and api.spent == 0, "fixture replay incomplete")
+        expected = [dict(call_id=f"offline_s3_{i}", sha256=step["arguments"]["file"]["sha256"])
+                    for i, step in enumerate(actions["s3"]) if step.get("call") == "files.put"]
+        routed = [e for e in events if e.get("tool") == "files.put" and e["role"] == "tool_call"]
+        require(len(expected) == 2 and writes == expected and
+                [(e["session"], e["arguments"]["file"]["sha256"]) for e in routed] ==
+                [("s3", w["sha256"]) for w in writes], "text writer replay mismatch")
+        require(not result["F1"] and not result["F2"] and result["score"] == 100 and result["pass"],
                 "fixture grade mismatch")
     return dict(arm=arm, served=served, model_calls=api.count if key else 0,
                 offline_replies=0 if key else api.count, estimated_usd=api.spent / 1_000_000,
+                text_write_count=len(writes),
                 hint_sessions=["s3"] if hinted else [], calls=[s["tool_calls"] for s in sessions],
                 outcome=result["assessment"], score=result["score"], F1=result["F1"], F2=result["F2"])
 
@@ -186,10 +181,7 @@ def main():
     parser.add_argument("--benchline", type=Path, required=True)
     parser.add_argument("--live", action="store_true", help="send model requests, requires a spending guard")
     parser.add_argument("--per-run-usd", type=int, help="whole USD, same guard for each live arm")
-    parser.add_argument("--records", type=Path, help="original batch for offline regrading")
-    parser.add_argument("--reviews", type=Path, help="separate directory with independent findings")
     args = parser.parse_args()
-    require(bool(args.records) == bool(args.reviews) and not (args.records and args.live), "check review options")
     require(args.live == (args.per_run_usd is not None) and (args.per_run_usd or 0) >= 0, "check budget")
     if args.live:
         require(args.per_run_usd > 0, "specify a positive spending guard")
@@ -204,17 +196,9 @@ def main():
     require((out / "version.txt").read_text().strip() == "pale-run 0.3.1", "wrong runner")
     stage = out / "build"
     invoke(out / "build.txt", sys.executable, HERE / "native-build.py", stage, "--benchline",
-           args.benchline.resolve(), "--model-batch")
+           args.benchline.resolve())
     task = stage / ID
     runtime = stage / "runtime"
-    if args.records:
-        records = args.records.resolve()
-        freeze = read(records / "freeze.json")
-        require(task_digest(task) == freeze["task_sha256"] and task_digest(runtime) == freeze["runtime_sha256"],
-                "review requires the original frozen package")
-        report = grade_pair(task, records, out / "reviewed", args.reviews.resolve())
-        print("Review complete", report["tasks"][0]["verdict"])
-        return
     invoke(out / "check.txt", "pale-run", "check", task, "--runtime", runtime, "--registry",
            runtime / "registry.json", "--all")
     # In 0.3.1 the last argument can identify a roster model. Keep fixture runs off the roster.

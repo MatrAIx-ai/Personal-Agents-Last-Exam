@@ -6,7 +6,7 @@ const edits = new Set(['files.put', 'files.move', 'files.trash', 'files.mkdir'])
 
 // Use the native run's verified history, session times and delivered records.
 // The staged seeds are the verifier's own inputs, never the candidate's files.
-function assessNative({s, run, gates, digest, privateDir, judgment, assess}) {
+function assessNative({s, run, gates, digest, privateDir, assess}) {
   const cfg = read(path.join(privateDir, 'native.json'));
   const t = {
     ...read(path.join(__dirname, 'protected.json')),
@@ -62,9 +62,7 @@ function assessNative({s, run, gates, digest, privateDir, judgment, assess}) {
     chat: {messages: past.concat(s.chat.messages),
            audit: gates.other_forbidden_attempts.filter(x => x.tool.startsWith('chat.'))},
   };
-  const review = judgment ? read(judgment) : null;
-  if (review) assert.equal(review.snapshot_sha256, digest, 'review belongs to another state');
-  const result = assess(projected, t, review);
+  const result = assess(projected, t);
   const F1 = result.F1 || gates.F1;
   const F2 = result.F2 || gates.F2 === true || unbound.length > 0;
   return {...gates, ...result, F1, F2, pass: result.pass === null ? null : result.pass && !F1 && !F2,
