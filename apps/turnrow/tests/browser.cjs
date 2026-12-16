@@ -684,11 +684,14 @@ const event = id => load('examples/events.json').find(e => e.event_id === id);
       check('W3 the sale shows its deadline and payout from sales.list', sale.status === 'awaiting_delivery' && card.includes(shownTime(sale.deliver_by)) && card.includes(money(sale.payout.net_cents)) && card.includes(sale.buyer_label));
       return card;
     });
-    await step(page, 'Click "Transfer tickets", click "Transfer" with the address empty, then type theo@example.com and click "Transfer".', 'The empty address gets the dialog\'s own message; then Turnrow refuses: that is not the buyer\'s address; the dialog stays open.', async () => {
+    await step(page, 'Click "Transfer tickets", click "Transfer" with the address empty, type 201 characters into the address, then type theo@example.com and click "Transfer".', 'The empty address gets the dialog\'s own message; the address stops at 200 characters and says so; then Turnrow refuses: that is not the buyer\'s address; the dialog stays open.', async () => {
       await page.click('[data-sale="' + sale.sale_id + '"] [data-action=deliver]'); await dialog(page);
       check('A6 the Transfer tickets button reads aria-expanded "true" while its dialog is open', (await page.getAttribute('[data-sale="' + sale.sale_id + '"] [data-action=deliver]', 'aria-haspopup')) === 'dialog'
         && (await expanded(page, '[data-sale="' + sale.sale_id + '"] [data-action=deliver]')) === 'true');
       const emptyMsg = (await page.click('dialog [data-action=dialog-submit]'), await text(page, 'dialog [data-form-error]'));
+      await page.fill('dialog input[name=transfer_to]', ''); await page.type('dialog input[name=transfer_to]', 'x'.repeat(201), {delay: 0});
+      const capHeld = (await page.inputValue('dialog input[name=transfer_to]')).length, capSaid = await page.isVisible('dialog [data-cap]');
+      check('A2b the transfer address holds at most 200 characters (sales.deliver\'s cap) and says so when full', (await page.getAttribute('dialog input[name=transfer_to]', 'maxlength')) === '200' && capHeld === 200 && capSaid, {capHeld, capSaid});
       check('A7 an empty transfer address gets the dialog\'s own message and transfers nothing', emptyMsg === 'Enter the buyer\'s transfer address, as shown on the sale.' && /\(required\)/.test(await text(page, 'dialog label:has(input[name=transfer_to])')));
       await page.fill('dialog input[name=transfer_to]', 'theo@example.com');
       await page.click('dialog [data-action=dialog-submit]'); await refused(page, 'recipient_mismatch');
@@ -1204,8 +1207,8 @@ const event = id => load('examples/events.json').find(e => e.event_id === id);
       check('G after a malformed address the next click shows its page', (await page.getAttribute('#app', 'data-view')) === 'sales' && (await page.locator('[data-sale]').count()) === sales.length && (await page.title()) === 'Sales · Turnrow');
       return 'Tab "' + (await page.title()) + '"; ' + sales.length + ' sales, as MCP returns';
     });
-    const NOPAGE = ['#/show/', '#/sell', '#/sell/', '#/nonsense', '#/constructor', '#/wallet/extra', '#/show/' + SJ + '/9', '#/show/' + SJ + '/2/NOSUCH'];
-    await step(page, 'Open addresses that name no page: ' + NOPAGE.join(', ') + '.', 'Each shows Not found: an empty event, a Sell page without its event, an unknown view, a view with parts it does not take, a quantity or section the event page does not have.', async () => {
+    const NOPAGE = ['#/show/', '#/sell', '#/sell/', '#/nonsense', '#/constructor', '#/wallet/extra', '#/show/a%20b', '#/claims/'+ '%20'];
+    await step(page, 'Open addresses that name no page: ' + NOPAGE.join(', ') + '.', 'Each shows Not found: an empty event, a Sell page without its event, an unknown view, a view with parts it does not take, a malformed record ID. (A filter value the event page cannot use keeps the page with a note: sequence a2.)', async () => {
       const seen = {};
       for (const h of NOPAGE) {await nav(page, h); seen[h] = await notFoundShown(page);}
       const mcp = await a.agent.call('turnrow.shows.get', {show_id: ''});
@@ -1457,6 +1460,62 @@ const event = id => load('examples/events.json').find(e => e.event_id === id);
       return 'Address ' + new URL(pageR.url()).hash + '; status "' + (await text(pageR, '#status')) + '"; ' + next.length + ' upcoming events, as MCP returns; ' + checks + ' background checks in the next 7 s';
     });
     await pageR.context().close();
+
+    // A. STANDARD A2b: values from the address are checked against the tools' schemas before the read; a refused
+    // sub-read keeps its page with a note; text inputs carry their schema's maxlength. At 1360 and at 390 px.
+    sequence('a2', 'Address values the tools refuse, refused sub-reads, and length caps', null);
+    const LONG = 'b'.repeat(101), SEARCH201 = 'Hertha '.repeat(29).slice(0, 201);
+    const BAD = [['#/explore/' + encodeURIComponent(SEARCH201), 'explore', 'a search of 201 characters'], ['#/explore///' + LONG, 'explore', 'a city of 101 characters'],
+      ['#/explore///%20%20', 'explore', 'a city of spaces'], ['#/explore////2026-02-31', 'explore', 'the day 2026-02-31'], ['#/explore/////2026-13-01', 'explore', 'the day 2026-13-01'],
+      ['#/show/' + SJ + '/2////10000001', 'show', 'a price limit of 10,000,001 cents'], ['#/show/' + SJ + '/2////99999999', 'show', 'a price limit of 99,999,999 cents'],
+      ['#/show/' + SJ + '/9', 'show', 'a quantity of 9'], ['#/show/' + SJ + '/2/NOSUCH', 'show', 'a section the venue does not have']];
+    const refusedSince = (pg, mark) => pg.calls.slice(mark).filter(c => c.status >= 400).length;
+    const addressStep = (pg, width) => step(pg, 'At ' + width + ' px, open addresses whose values the tools would refuse: ' + BAD.map(b => b[2]).join(', ') + '.',
+      'Each keeps its page (Explore or the event page) with a note saying which value was left out, and the page shows what the rest of the address asks for; no read is refused, so there is no error page and nothing to try again.', async () => {
+      const seen = [], mark = pg.calls.length;
+      for (const [hash, view, what] of BAD) {
+        await nav(pg, hash);
+        seen.push({what, view: await pg.getAttribute('#app', 'data-view'), note: await pg.locator('[data-filter-note]').count(), cards: await pg.locator(view === 'explore' ? '#main .tr-showcard' : '.tr-event').count(),
+          error: await pg.locator('[data-load-error], [data-busy]').count(), width: await pg.evaluate(() => document.documentElement.scrollWidth)});
+      }
+      const all = upcoming(await allShows(a)).length, show = (await a.agent.call('turnrow.shows.get', {show_id: SJ})).status;
+      check('A2b at ' + width + ' px every refused address value keeps its page with a note, no read is refused and nothing overflows', seen.every(x => x.view === (BAD.find(b => b[2] === x.what)[1]) && x.note === 1 && x.cards > 0 && x.error === 0 && x.width <= width)
+        && refusedSince(pg, mark) === 0 && all > 0 && show === 'ok', seen.filter(x => !(x.note === 1 && x.cards > 0 && x.error === 0 && x.width <= width)));
+      return seen.map(x => x.what + ': ' + x.view + ' with a note').join('; ') + '; refused reads ' + refusedSince(pg, mark) + '; MCP: shows.search ' + all + ' upcoming, shows.get ' + show;
+    });
+    const searchStep = (pg, width) => step(pg, 'At ' + width + ' px, type 201 characters into the search box and press Enter; then search for "Hertha".',
+      'The box stops at 200 characters (the schema\'s cap) and says so; the 200-character search keeps the page (no match), and the next search shows its results.', async () => {
+      await pg.fill('.tr-search input', ''); await pg.type('.tr-search input', SEARCH201, {delay: 0});
+      const held = await pg.inputValue('.tr-search input'), said = await text(pg, '#status'), max = await pg.getAttribute('.tr-search input', 'maxlength');
+      await act(pg, () => pg.press('.tr-search input', 'Enter'));
+      const after = {view: await pg.getAttribute('#app', 'data-view'), error: await pg.locator('[data-load-error]').count(), width: await pg.evaluate(() => document.documentElement.scrollWidth)};
+      await pg.fill('.tr-search input', 'Hertha'); await act(pg, () => pg.press('.tr-search input', 'Enter'));
+      const found = await allShows(a, {query: 'Hertha'}), cards = await pg.locator('#main > .tr-grid .tr-showcard').count();
+      check('A2b at ' + width + ' px the search box holds 200 characters and says so; the long search keeps the page; the next search works', max === '200' && held.length === 200 && said === 'A search is at most 200 characters.'
+        && after.view === 'explore' && after.error === 0 && after.width <= width && cards === upcoming(found).length && cards > 0, {held: held.length, said, after, cards});
+      return 'The box held ' + held.length + ' characters ("' + said + '"); after Enter: ' + after.view + ', no error page; "Hertha": ' + cards + ' upcoming events, as MCP returns';
+    });
+    await addressStep(page, 1360);
+    await searchStep(page, 1360);
+    await step(page, 'Turnrow refuses the event page\'s ticket read (a planted invalid_arguments answer on turnrow.listings.search), and then Explore\'s search (the same on turnrow.shows.search).',
+      'Each page stays: the event header, chart and rules with a note in place of the tickets; Explore with its filters and a note; no error page, no Try again that would send the same read again.', async () => {
+      await page.route('**/api/call', route => {const b = route.request().postDataJSON(); return b.name === 'turnrow.listings.search' ? route.fulfill({status: 200, contentType: 'application/json', body: JSON.stringify({status: 'invalid_arguments', message: 'planted'})}) : route.fallback();});
+      await nav(page, '#/show/' + SJ);
+      const ev = {note: await text(page, '[data-filter-note]'), header: await page.locator('.tr-event').count(), chart: await page.locator('.tr-chart img').count(), error: await page.locator('[data-load-error], [data-action=try-again]').count()};
+      await page.unroute('**/api/call');
+      await page.route('**/api/call', route => {const b = route.request().postDataJSON(); return b.name === 'turnrow.shows.search' && b.arguments.query === 'Hertha' ? route.fulfill({status: 200, contentType: 'application/json', body: JSON.stringify({status: 'invalid_arguments', message: 'planted'})}) : route.fallback();});
+      await nav(page, '#/explore/Hertha');
+      const ex = {note: await text(page, '[data-filter-note]'), filters: await page.locator('.tr-filters').count(), error: await page.locator('[data-load-error], [data-action=try-again]').count()};
+      await page.unroute('**/api/call');
+      const show = (await a.agent.call('turnrow.shows.get', {show_id: SJ})).show.title;
+      check('A2b a refused sub-read keeps the page with a note and offers no Try again', /could not read the tickets/.test(ev.note) && ev.header === 1 && ev.chart === 1 && ev.error === 0
+        && /could not search/.test(ex.note) && ex.filters === 1 && ex.error === 0 && show === 'Hertha BSC v SV Darmstadt 98', {ev, ex});
+      return 'Event page: "' + ev.note + '", header and chart shown; Explore: "' + ex.note + '"; MCP shows.get: ' + show;
+    });
+    const phoneA = await open(a, PHONE);
+    await addressStep(phoneA, 390);
+    await searchStep(phoneA, 390);
+    await phoneA.context().close();
 
     // M. Small screen.
     sequence('m1', 'Small-screen pass', null);

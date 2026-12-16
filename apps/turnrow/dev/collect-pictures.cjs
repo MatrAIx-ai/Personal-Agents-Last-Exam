@@ -12,8 +12,8 @@
 // categories, or whose credit points to a video) and no studio or label publicity photograph. Each file's description is
 // in dev/pictures/descriptions.json, written by looking at it; dev/pictures/rejected.json lists the files looked at and
 // refused, with the reason, and the collector stops if a choice is one of them.
-// Every request goes to Wikimedia one at a time, at most one a second, with the User-Agent
-// "Turnrow-import/1.0 (+<TURNROW_CONTACT>)", and is cached in a folder outside the repository, given by PICTURE_CACHE
+// Every request goes to Wikimedia one at a time, at most one a second, with the User-Agent of dev/user-agent.cjs
+// ("Turnrow-import/1.0 (+<TURNROW_CONTACT>)" for the Wikimedia hosts, a generic one for any other), and is cached in a folder outside the repository, given by PICTURE_CACHE
 // (required; never committed); only the resized JPEGs are. With --offline nothing is fetched. Usage, from apps/turnrow: node dev/collect-pictures.cjs [--offline]   (macOS `sips` resizes and crops)
 const fs = require('node:fs'), path = require('node:path'), crypto = require('node:crypto'), {execFileSync} = require('node:child_process');
 
@@ -25,7 +25,7 @@ if (!CACHE && require.main === module) {
     + '  PICTURE_CACHE=<cache folder> node dev/collect-pictures.cjs --offline');
   process.exit(2);
 }
-const UA = 'Turnrow-import/1.0 (+' + (process.env.TURNROW_CONTACT || 'https://github.com/byshail') + ')';
+const {userAgent} = require('./user-agent.cjs');
 const OFFLINE = process.argv.includes('--offline');
 const COLLECTED = '2026-12-14';
 const W = 640, H = 384, CHART_WIDTH = 1100;
@@ -44,13 +44,13 @@ async function get(url, {json = true} = {}) {
     if (wait > 0) await sleep(wait);
     last = Date.now();
     let res;
-    try { res = await fetch(url, {headers: {'User-Agent': UA, ...(json ? {Accept: 'application/json'} : {})}}); } catch { last = Date.now(); await sleep(5000 * (attempt + 1)); continue; }
+    try { res = await fetch(url, {headers: {'User-Agent': userAgent(host), ...(json ? {Accept: 'application/json'} : {})}}); } catch { last = Date.now(); await sleep(5000 * (attempt + 1)); continue; }
     if (res.status === 429 || res.status >= 500) { last = Date.now(); await sleep(Math.min(120, (Number(res.headers.get('retry-after')) || 10) * (attempt + 1)) * 1000); continue; }
     if (!res.ok) throw Error(url + ' answered ' + res.status);
     const buf = Buffer.from(await res.arrayBuffer());
     last = Date.now();
     fs.writeFileSync(file + '.body', buf);
-    fs.writeFileSync(file + '.meta.json', JSON.stringify({url, status: res.status, type: res.headers.get('content-type'), fetched_at: new Date().toISOString(), ua: UA}));
+    fs.writeFileSync(file + '.meta.json', JSON.stringify({url, status: res.status, type: res.headers.get('content-type'), fetched_at: new Date().toISOString(), ua: userAgent(host)}));
     return json ? JSON.parse(buf.toString('utf8')) : buf;
   }
   throw Error('Failed after retries: ' + url);
@@ -186,4 +186,4 @@ async function main() {
   console.log('wrote ' + jobs.size + ' pictures (' + JSON.stringify(kinds) + ') for ' + shows.size + ' show titles, credits.json and index.json');
 }
 if (require.main === module) main().catch(e => { console.error(e); process.exit(1); });
-module.exports = {get, commons, fileInfo, CACHE, UA};
+module.exports = {get, commons, fileInfo, CACHE, userAgent};

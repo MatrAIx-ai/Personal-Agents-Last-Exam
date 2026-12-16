@@ -1304,6 +1304,22 @@ test('A task can load a smaller seed for its own dates: the 2026-01-01 slice is 
   assert.deepEqual(a.call('turnrow.listings.search', {show_id: 'show-hertha-fuerth-260510'}), b.call('turnrow.listings.search', {show_id: 'show-hertha-fuerth-260510'}));
 });
 
+test('The import scripts send the contact URL only to the Wikimedia sources; every other host they read gets a generic User-Agent', () => {
+  const {userAgent} = require('../dev/user-agent.cjs');
+  const contact = 'https://example.org/contact';
+  for (const host of ['commons.wikimedia.org', 'upload.wikimedia.org', 'www.wikidata.org', 'de.wikipedia.org'])
+    assert.equal(userAgent(host, contact), 'Turnrow-import/1.0 (+' + contact + ')', host);
+  for (const host of ['web.archive.org', 'raw.githubusercontent.com', 'www.bundesliga.com', 'olympiastadion.berlin', 'www.waldbuehne-berlin.de', 'www.volksoper.at', 'notwikimedia.org', 'wikimedia.org.example.com']) {
+    assert.equal(userAgent(host, contact), 'Turnrow-import/1.0', host);
+    assert.ok(!/github|https?:|@/.test(userAgent(host)), host);
+  }
+  // Both scripts take their User-Agent from this rule, and neither builds another one.
+  for (const file of ['dev/import-real-events.cjs', 'dev/collect-pictures.cjs']) {
+    const src = fsx.readFileSync(pathx.join(__dirname, '..', file), 'utf8');
+    assert.ok(src.includes("require('./user-agent.cjs')") && !/Turnrow-import\/1\.0 \(\+'/.test(src) && !/'User-Agent': UA/.test(src), file);
+  }
+});
+
 test('The coverage report reads the delivered seed, matches its checksum and gives the real share by record kind and by month', () => {
   const {spawnSync} = require('node:child_process');
   const run = spawnSync(process.execPath, [pathx.join(__dirname, '../dev/coverage-report.cjs'), '--json'], {encoding: 'utf8'});

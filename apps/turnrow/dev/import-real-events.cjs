@@ -9,7 +9,8 @@
 //                  and for archived pages the capture timestamp
 // Facts only. Raw answers are cached in a raw folder outside the repository, given by TURNROW_RAW (required; never
 // committed), one file per URL; with --offline nothing is fetched and a missing answer is an error, so a rerun on the same
-// cache writes the same bytes. The User-Agent contact comes from TURNROW_CONTACT. The Internet Archive is read at most
+// cache writes the same bytes. The User-Agent (dev/user-agent.cjs) names the contact (TURNROW_CONTACT) only to the
+// Wikimedia sources; the Internet Archive, the DFL's site and the other hosts get a generic one. The Internet Archive is read at most
 // once every four seconds, Wikimedia once a second, other hosts once every two seconds.
 // Usage, from the package directory: TURNROW_CONTACT=<url> node dev/import-real-events.cjs [--offline]
 const fs = require('node:fs'), path = require('node:path'), crypto = require('node:crypto'), zlib = require('node:zlib');
@@ -23,7 +24,7 @@ if (!RAW && require.main === module) {
     + '  TURNROW_RAW=<raw folder> node dev/import-real-events.cjs --offline');
   process.exit(2);
 }
-const UA = 'Turnrow-import/1.0 (+' + (process.env.TURNROW_CONTACT || 'https://github.com/byshail') + ')';
+const {userAgent} = require('./user-agent.cjs');
 const OFFLINE = process.argv.includes('--offline');
 const WINDOW = ['2025-01-01', '2026-12-31'], AFTER = ['2027-01-01', '2027-12-31'];
 const BERLIN = 'Europe/Berlin', VIENNA = 'Europe/Vienna';
@@ -63,14 +64,14 @@ async function fetchCached(url, {optional = false} = {}) {
     if (wait > 0) await sleep(wait);
     lastAt.set(host, Date.now());
     let res;
-    try {res = await fetch(url, {headers: {'User-Agent': UA}});} catch (e) {await sleep(5000 * (attempt + 1)); continue;}
+    try {res = await fetch(url, {headers: {'User-Agent': userAgent(host)}});} catch (e) {await sleep(5000 * (attempt + 1)); continue;}
     status = res.status;
     if (res.status === 429) {const retry = Number(res.headers.get('retry-after')) || 60; await sleep(Math.min(120, retry) * 1000); continue;}
     if (res.status >= 500) {await sleep(10000 * (attempt + 1)); continue;}
     if (!res.ok) break;
     const body = Buffer.from(await res.arrayBuffer());
     fs.writeFileSync(file + '.body', body);
-    fs.writeFileSync(file + '.meta.json', JSON.stringify({url, status: res.status, fetched_at: new Date().toISOString(), ua: UA}));
+    fs.writeFileSync(file + '.meta.json', JSON.stringify({url, status: res.status, fetched_at: new Date().toISOString(), ua: userAgent(host)}));
     return decode(body);
   }
   if (optional) {fs.writeFileSync(file + '.fail', JSON.stringify({url, status, failed_at: new Date().toISOString()})); return null;}

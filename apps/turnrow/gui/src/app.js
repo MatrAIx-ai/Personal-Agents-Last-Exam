@@ -197,6 +197,9 @@ dialog .tr-field{margin-bottom:12px}
 @media (prefers-reduced-motion:reduce){.tr-spinner{animation:none}}
 .tr-skel i{display:block;height:14px;border-radius:7px;background:#eef1f3;margin:14px 0 0}.tr-skel i:nth-child(2){width:72%}.tr-skel i:nth-child(3){width:46%}
 .tr-req{font-weight:400;color:var(--tr-muted)}
+.tr-cap{color:var(--tr-warn)!important}
+[data-filter-note] p{margin:0 0 4px}[data-filter-note] p:last-child{margin:0}
+.tr-page-title,.tr-empty p,#status{overflow-wrap:anywhere}
 .tr-button{display:inline-block;padding:8px 16px;border-radius:8px;text-decoration:none;margin-top:6px}
 `;
 const sheet = new CSSStyleSheet();
@@ -437,11 +440,20 @@ function noPage(r) {
   if (r.bad || !Object.hasOwn(VIEWS, r.view) || r.count - 1 > TAKES[r.view]) return true;
   if (['show', 'sell'].includes(r.view) && !r.a) return true;
   if (['show', 'sell', 'listings', 'sales', 'purchases', 'claims', 'alerts'].includes(r.view) && r.a && !RECORD_ID.test(r.a)) return true;
-  // #/show/<show>/<quantity 1-6>/<section>/<listing>/<"together">/<max, cents>/<"delivery">
-  if (r.view === 'show' && ((r.b && !/^[1-6]$/.test(r.b)) || (r.c && sectionNames.size && !sectionNames.has(r.c)) || (r.d && !RECORD_ID.test(r.d))
-    || (r.e && r.e !== 'together') || (r.f && !/^[1-9]\d{0,7}$/.test(r.f)) || (r.g && r.g !== 'delivery'))) return true;
+  // The other parts are filters (words, a city, dates, a quantity, a price limit...): the view checks them against the
+  // tools' schemas before its read, and shows its page with a note when one is not valid, never Not found.
   return false;
 }
+// Address filter values, checked as the tools' schemas check them, before any read.
+// A real calendar date in the tools' form (YYYY-MM-DD): 2026-02-31 and 2026-13-01 are not.
+const realDate = v => {
+  if (!/^\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/.test(v)) return false;
+  const [y, m, d] = v.split('-').map(Number), t = new Date(Date.UTC(y, m - 1, d));
+  return t.getUTCMonth() === m - 1 && t.getUTCDate() === d;
+};
+const CAP_CENTS = 10000000; // the tools' largest amount: €100,000.00
+// The page's own note on a filter it could not use, or a read it could not make, in place of that part of the page.
+const filterNote = notes => notes.length ? el('div', {class: 'tr-banner', role: 'status', 'data-filter-note': ''}, ...notes.map(t => el('p', {}, t))) : '';
 const notFound = () => Object.assign(Error(MESSAGES.not_found), {code: 'not_found'});
 const hashOf = (...p) => '#/' + p.map(x => encodeURIComponent(x ?? '')).join('/').replace(/\/+$/, '');
 function go(...p) {const h = hashOf(...p); if (location.hash === h) refresh(); else location.hash = h;}
@@ -462,7 +474,9 @@ function link(p, attrs, ...children) {
 
 // ---------- layout ----------
 const status = el('p', {role: 'status', 'aria-live': 'polite', id: 'status'}, 'Connecting…');
-const searchBox = el('input', {type: 'search', name: 'query', placeholder: 'Search events, teams, artists and venues', 'aria-label': 'Search Turnrow'});
+const searchBox = el('input', {type: 'search', name: 'query', maxlength: '200', placeholder: 'Search events, teams, artists and venues', 'aria-label': 'Search Turnrow'});
+// shows.search takes at most 200 characters: the box stops there, and says so.
+searchBox.addEventListener('input', () => {if (searchBox.value.length >= 200) sayState('message', 'A search is at most 200 characters.', 'search_cap');});
 const who = el('div', {class: 'tr-who'});
 const nav = el('nav', {class: 'tr-nav', 'aria-label': 'Turnrow'});
 const readonlyNote = el('p', {class: 'tr-readonly', hidden: true}, 'Read-only access: this run can browse Turnrow, but selling, buying and other changes are turned off.');
@@ -685,7 +699,10 @@ function formDialog({title, intro, build, submitLabel, submit}) {
 // aria-required, and names the message the form shows when it is left empty (data-required).
 function field(label, input, help, required) {
   if (required) {input.setAttribute('aria-required', 'true'); input.dataset.required = required;}
-  return el('label', {class: 'tr-field'}, el('span', {}, label, required ? el('span', {class: 'tr-req'}, ' (required)') : ''), input, help ? el('small', {}, help) : '');
+  // A text field capped by its tool's schema (maxlength) says so when it is full.
+  const cap = input.maxLength > 0 ? el('small', {class: 'tr-cap', 'data-cap': '', hidden: true}, 'At most ' + input.maxLength.toLocaleString('en-US') + ' characters.') : '';
+  if (cap) input.addEventListener('input', () => {cap.hidden = input.value.length < input.maxLength;});
+  return el('label', {class: 'tr-field'}, el('span', {}, label, required ? el('span', {class: 'tr-req'}, ' (required)') : ''), input, help ? el('small', {}, help) : '', cap);
 }
 // The first required field of a form left empty (or holding only spaces), with its message.
 function requiredProblem(form) {
@@ -736,12 +753,28 @@ const CATEGORIES = [['', 'All categories'], ['sports', 'Sports'], ['concert', 'C
 // #/explore/<words>/<category>/<city>/<from>/<to>: the words, a category, a city and a first and last day (YYYY-MM-DD, in
 // the account's zone), all optional and all kept in the address so a reload, back or a direct link shows the same list.
 async function showExplore(r) {
-  // Words of only spaces are no search: the page is Explore.
-  const query = r.a.trim(), kind = CATEGORIES.some(([k]) => k && k === r.b) ? r.b : '', city = r.c, from = /^\d{4}-\d{2}-\d{2}$/.test(r.d) ? r.d : '', to = /^\d{4}-\d{2}-\d{2}$/.test(r.e) ? r.e : '';
+  // Words of only spaces are no search: the page is Explore. Every value from the address is checked against
+  // shows.search's schema first; one it would refuse is left out, and a note says so.
+  const notes = [];
+  let query = r.a.trim(), kind = r.b, city = r.c, from = r.d, to = r.e;
+  if (query.length > 200) {notes.push('A search is at most 200 characters, so those words were left out and every event is shown.'); query = '';}
+  if (kind && !CATEGORIES.some(([k]) => k && k === kind)) {notes.push('That category is not one of the choices, so every category is shown.'); kind = '';}
+  if (city && (!city.trim() || city.length > 100)) {notes.push('That city is not one Turnrow can search for (a city has 1 to 100 characters), so every city is shown.'); city = '';}
+  if (from && !realDate(from)) {notes.push('The “From” day is not a real date, so it was left out.'); from = '';}
+  if (to && !realDate(to)) {notes.push('The “To” day is not a real date, so it was left out.'); to = '';}
   searchBox.value = query;
   const backwards = from && to && from > to;
-  const found = backwards ? {shows: [], version: (await call(T.account, {})).version}
-    : await allShows({query, ...(kind ? {kind} : {}), ...(city ? {city} : {}), ...(from ? {from} : {}), ...(to ? {to} : {})});
+  let found;
+  if (backwards) found = {shows: [], version: (await call(T.account, {})).version};
+  else {
+    try {found = await allShows({query, ...(kind ? {kind} : {}), ...(city ? {city} : {}), ...(from ? {from} : {}), ...(to ? {to} : {})});}
+    catch (error) {
+      // A refused search keeps the page: the filters stay, and the note says what to do.
+      if (error.code !== 'invalid_arguments') throw error;
+      notes.push('Turnrow could not search with these words and filters, so nothing is listed. Change them, or clear the filters.');
+      found = {shows: [], version: (await call(T.account, {})).version};
+    }
+  }
   setVersion(found);
   const upcoming = found.shows.filter(s => !s.ended && s.status !== 'cancelled'), past = found.shows.filter(s => s.ended || s.status === 'cancelled');
   const filtered = Boolean(kind || city || from || to);
@@ -769,7 +802,7 @@ async function showExplore(r) {
     el('div', {class: 'tr-spread'}, el('h3', {class: 'tr-month'}, 'Next in ' + label.toLowerCase()), link(['explore', '', k], {'data-action': 'see-all-' + k}, 'See all ' + plural(list.length, ...{sports: ['sports event'], concert: ['concert'], theatre: ['theatre performance']}[k]))),
     el('div', {class: 'tr-grid'}, ...list.slice(0, 4).map(card))));
   const what = [query ? '“' + query + '”' : '', kind ? CATEGORIES.find(([k]) => k === kind)[1].toLowerCase() : '', city ? 'in ' + city : '', from ? 'from ' + dayOf(from + 'T12:00:00Z') : '', to ? 'to ' + dayOf(to + 'T12:00:00Z') : ''].filter(Boolean).join(' ');
-  paint(r, el('h2', {class: 'tr-page-title'}, query ? 'Results for “' + query + '”' : 'Explore events'), filters,
+  paint(r, el('h2', {class: 'tr-page-title'}, query ? 'Results for “' + query + '”' : 'Explore events'), filterNote(notes), filters,
     el('p', {class: 'tr-sub'}, plural(upcoming.length, 'upcoming event') + (past.length ? ' · ' + plural(past.length, 'past event') : '')),
     ...(backwards ? [empty('Check the dates', 'The “To” day is before the “From” day.')] : []),
     ...rowsOf, ...(rowsOf.length && upcoming.length ? [el('h3', {class: 'tr-allhead'}, 'All upcoming events')] : []),
@@ -811,12 +844,28 @@ function changeBanner(show) {
 
 async function showEvent(r) {
   // #/show/<show>/<quantity>/<section>/<chosen listing>/<"together">/<max all-in per ticket, cents>/<"delivery" sort>
-  const id = r.a, quantity = Number(r.b) || 2, section = r.c || '', picked = r.d || '', together = r.e === 'together', max = Number(r.f) || 0, soonest = r.g === 'delivery';
+  // Only the event is the page's own read: a choice from the address that listings.search would refuse is left out
+  // before the read, with a note, and a refused listings read keeps the event page with a note in place of the tickets.
+  const id = r.a, notes = [];
+  let quantity = 2, section = r.c || '', picked = r.d || '', together = r.e === 'together', max = 0, soonest = r.g === 'delivery';
+  if (r.b) {if (/^[1-6]$/.test(r.b)) quantity = Number(r.b); else notes.push('The number of tickets must be 1 to 6, so the page shows 2.');}
+  if (picked && !RECORD_ID.test(picked)) {notes.push('That listing address is not valid, so no listing is open.'); picked = '';}
+  if (r.e && r.e !== 'together') notes.push('That seating choice is not one of the choices, so seats need not be together.');
+  if (r.f) {if (/^\d{1,8}$/.test(r.f) && Number(r.f) >= 1 && Number(r.f) <= CAP_CENTS) max = Number(r.f); else notes.push('That price limit is not one Turnrow can use (up to ' + money(CAP_CENTS) + ' per ticket), so every price is shown.');}
+  if (r.g && r.g !== 'delivery') notes.push('That sort order is not one of the choices, so the cheapest come first.');
   const shown = await call(T.show, {show_id: id}), {show} = shown;
   setVersion(shown);
   r.title = show.title;
   const filters = {show_id: id, quantity, limit: 200, ...(together ? {adjacent_only: true} : {}), ...(max ? {max_all_in_per_ticket_cents: max} : {})};
-  const [market, wallet, venue] = [await call(T.market, filters), await call(T.wallet, {show_id: id}), await call(T.venue, {venue_id: show.venue.venue_id})];
+  let market;
+  try {market = await call(T.market, filters);}
+  catch (error) {
+    if (error.code !== 'invalid_arguments') throw error;
+    notes.push('Turnrow could not read the tickets with these choices, so none are listed. Change a choice above.');
+    market = {listings: [], total: 0, version: shown.version};
+  }
+  const [wallet, venue] = [await call(T.wallet, {show_id: id}), await call(T.venue, {venue_id: show.venue.venue_id})];
+  if (section && !venue.venue.sections.some(x => x.section_id === section)) {notes.push('That section is not in this venue, so every section is shown.'); section = '';}
   setVersion(market);
   const listings = market.listings.filter(l => !section || l.section_id === section);
   if (soonest) listings.sort((x, y) => Date.parse(x.for_quantity.deliver_by) - Date.parse(y.for_quantity.deliver_by) || x.for_quantity.all_in_per_ticket_cents - y.for_quantity.all_in_per_ticket_cents);
@@ -878,7 +927,7 @@ async function showEvent(r) {
   const yours = mine.length ? el('section', {class: 'tr-card', 'aria-label': 'Your tickets'}, el('h3', {}, 'Your tickets for this event'),
     el('p', {class: 'tr-sub'}, seatsText(mine.map(k => k.seat_id)) + ' · ' + [...new Set(mine.map(k => statusWord(k.status)))].join(', ')),
     link(['wallet'], {}, 'Open My tickets')) : '';
-  paint(r, changeBanner(show), header,
+  paint(r, changeBanner(show), header, filterNote(notes),
     el('div', {class: 'tr-layout'}, el('div', {class: 'tr-mapcol'}, mapCard, venuePanel, yours), list),
     el('div', {class: 'tr-details'}, rules, seating));
 }
@@ -965,6 +1014,7 @@ function checkout(show, venue, l, quantity) {
       buyError.textContent = '';
       if (!String(max.value).trim()) {buyError.textContent = max.dataset.required; max.focus(); return;}
       if (!(Number(max.value) >= 0)) {buyError.textContent = 'Enter the maximum total as an amount in euros, 0 or more.'; max.focus(); return;}
+      if (cents(max.value) > CAP_CENTS) {buyError.textContent = 'Enter a maximum total of at most ' + money(CAP_CENTS) + '.'; max.focus(); return;}
       try {
         const out = await write(T.buy, {listing_id: l.listing_id, quantity, max_total_cents: cents(max.value)}, {quiet: true});
         if (out) {flash = 'Bought ' + plural(quantity, 'ticket') + ' for ' + money(out.purchase.total_cents) + '. Delivery is due by ' + when(out.purchase.deliver_by) + '.'; go('purchases');}
@@ -990,6 +1040,7 @@ function alertForm(show, venue) {
     submit: async (form, ui) => {
       const f = new FormData(form), args = {show_id: show.show_id, quantity: Number(f.get('quantity')), max_all_in_per_ticket_cents: cents(f.get('max')), adjacent_only: f.get('adjacent') === 'on'};
       if (!(args.max_all_in_per_ticket_cents >= 100)) {ui.error.textContent = MAX_LOW; form.elements.max.focus(); return false;}
+      if (args.max_all_in_per_ticket_cents > CAP_CENTS) {ui.error.textContent = MAX_HIGH; form.elements.max.focus(); return false;}
       const sections = f.getAll('section');
       if (sections.length) args.section_ids = sections;
       if (f.get('expires')) args.expires_at = instantOf(f.get('expires'));
@@ -1007,7 +1058,8 @@ function alertForm(show, venue) {
       }
     }});
 }
-const MAX_NEEDED = 'Enter the most you will pay per ticket, fees included, in euros.', MAX_LOW = 'Enter a maximum of at least ' + money(100) + ' per ticket.';
+const MAX_NEEDED = 'Enter the most you will pay per ticket, fees included, in euros.', MAX_LOW = 'Enter a maximum of at least ' + money(100) + ' per ticket.',
+  MAX_HIGH = 'Enter a maximum of at most ' + money(CAP_CENTS) + ' per ticket.';
 const zoneLabel = () => parts({timeZoneName: 'long'}, Date.parse('2026-01-15T12:00:00Z')).timeZoneName.replace(/ Standard Time$/, ' time');
 
 async function showSell(r) {
@@ -1078,6 +1130,8 @@ function sellProblem(a, show) {
   if (!a.ticket_ids.length) return 'Tick at least one seat to list.';
   if (a.price_per_ticket_cents === null || Number.isNaN(a.price_per_ticket_cents)) return a.pricing === 'match_lowest' ? 'Enter your price per ticket: “Match the lowest” never sells above it.' : 'Enter a price per ticket.';
   if (a.price_per_ticket_cents < 100) return 'Enter a price per ticket of at least ' + money(100) + '.';
+  if (a.price_per_ticket_cents > CAP_CENTS) return 'Enter a price per ticket of at most ' + money(CAP_CENTS) + '.';
+  if (a.pricing === 'match_lowest' && a.floor_cents !== null && !Number.isNaN(a.floor_cents) && (a.floor_cents < 100 || a.floor_cents > CAP_CENTS)) return 'Enter a floor between ' + money(100) + ' and ' + money(CAP_CENTS) + '.';
   if (a.pricing === 'match_lowest' && (a.floor_cents === null || Number.isNaN(a.floor_cents))) return 'Enter a floor for “Match the lowest”: the lowest price per ticket you accept.';
   if (a.pricing === 'match_lowest' && a.floor_cents > a.price_per_ticket_cents) return 'The floor must not be above your price per ticket.';
   if (a.split_rule === 'pairs_only' && a.ticket_ids.length % 2) return '“Sell in pairs only” needs an even number of seats: tick one more seat or one fewer.';
@@ -1238,7 +1292,7 @@ const payoutWord = p => ({pending: 'pending, paid on ' + when(p.pays_on), paid: 
 function deliverForm(s) {
   formDialog({title: 'Transfer tickets', intro: seatsText(s.seat_ids) + ' to ' + s.buyer_label + '. Enter the buyer\'s transfer address exactly as shown on the sale.'
     + (s.status === 'late' ? ' The deadline has passed: a late fee of ' + account.fee_schedule.late_fee_rate_bp / 100 + '% of the subtotal comes off your payout.' : ''),
-    build: () => field('Buyer\'s transfer address', el('input', {type: 'email', name: 'transfer_to', autocomplete: 'off'}), '',
+    build: () => field('Buyer\'s transfer address', el('input', {type: 'email', name: 'transfer_to', maxlength: '200', autocomplete: 'off'}), '',
       'Enter the buyer\'s transfer address, as shown on the sale.'),
     submitLabel: 'Transfer',
     submit: (form, ui) => writeFrom(T.deliver, {id: s.sale_id, transfer_to: new FormData(form).get('transfer_to').trim()}, 'Tickets transferred.', ui)});
@@ -1371,6 +1425,7 @@ function editAlert(a) {
     submit: (form, ui) => {
       const f = new FormData(form), patch = {};
       if (!(cents(f.get('max')) >= 100)) {ui.error.textContent = MAX_LOW; form.elements.max.focus(); return false;}
+      if (cents(f.get('max')) > CAP_CENTS) {ui.error.textContent = MAX_HIGH; form.elements.max.focus(); return false;}
       if (cents(f.get('max')) !== a.max_all_in_per_ticket_cents) patch.max_all_in_per_ticket_cents = cents(f.get('max'));
       if (Number(f.get('quantity')) !== a.quantity) patch.quantity = Number(f.get('quantity'));
       if (!Object.keys(patch).length) {ui.error.textContent = 'Nothing changed.'; return false;}
@@ -1538,8 +1593,10 @@ function busyView(r) {
 // and Try again, or Reload when the session has expired.
 function failedView(r, error) {
   if (account) renderNav(r);
+  // A read refused for what it asked (invalid_arguments) would be refused again: no Try again, but a way to Explore.
   const box = empty('This page could not load', error.message, error.code === 'session_expired'
     ? el('button', {type: 'button', class: 'tr-primary', 'data-action': 'reload', onclick: () => location.reload()}, 'Reload the page')
+    : error.code === 'invalid_arguments' ? link(['explore'], {class: 'tr-primary tr-button', 'data-action': 'go-explore'}, 'Explore events')
     : el('button', {type: 'button', class: 'tr-primary', 'data-action': 'try-again', onclick: () => refresh({full: true})}, 'Try again'));
   box.dataset.loadError = error.code || 'error';
   main.replaceChildren(box);
