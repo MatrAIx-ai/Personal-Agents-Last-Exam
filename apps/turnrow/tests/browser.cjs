@@ -191,6 +191,11 @@ const event = id => load('examples/events.json').find(e => e.event_id === id);
   const dialog = page => page.waitForSelector('dialog[open]');
   const text = (page, sel) => page.locator(sel).first().innerText().then(t => t.trim().replace(/\s*\n+\s*/g, ' — '));
   const same = (x, y) => JSON.stringify(x) === JSON.stringify(y);
+  // A6: a dialog's button reads aria-expanded "true" while it is open, and "false" with the focus back on it after.
+  const expanded = (pg, sel) => pg.getAttribute(sel, 'aria-expanded');
+  // The "after" state is set by the dialog's close event, a task after the dialog closes: wait for it.
+  const collapsed = (pg, sel) => pg.waitForFunction(s => document.querySelector(s)?.getAttribute('aria-expanded') === 'false', sel, {timeout: 3000}).then(() => true, () => false);
+  const focusedOn = (pg, sel) => pg.waitForFunction(s => document.activeElement === document.querySelector(s), sel, {timeout: 3000}).then(() => true, () => false);
   const shownListings = page => page.locator('.tr-ticket').evaluateAll(xs => xs.map(x => x.dataset.listing));
   // Every show a search matches, read page by page as the page reads them (shows.search returns at most 100 at a time).
   const allShows = async (h, args = {}) => {
@@ -623,6 +628,7 @@ const event = id => load('examples/events.json').find(e => e.event_id === id);
     });
     await step(page, 'Click "Price breakdown" in the order summary.', 'A dialog splits the total into tickets and fees, as listings.search prices them.', async () => {
       await page.click('[data-action=price-breakdown]'); await dialog(page);
+      check('A6 the Price breakdown button reads aria-haspopup "dialog" and aria-expanded "true" while its dialog is open', (await page.getAttribute('[data-action=price-breakdown]', 'aria-haspopup')) === 'dialog' && (await expanded(page, '[data-action=price-breakdown]')) === 'true');
       const preview = (await a.agent.call('turnrow.fees.preview', {side: 'buy', listing_id: 'lst-bsc-o2', quantity: 2})).quote;
       const shown = {tickets: await text(page, 'dialog [data-line=tickets]'), fees: await text(page, 'dialog [data-line=fees]')}, body = await text(page, 'dialog[open]');
       check('W4 the price breakdown is tickets 2 × price and fees 2 × fee, summing to the total', shown.tickets === '2 × ' + money(chosen.for_quantity.price_per_ticket_cents)
@@ -630,8 +636,11 @@ const event = id => load('examples/events.json').find(e => e.event_id === id);
         && 2 * (chosen.for_quantity.price_per_ticket_cents + chosen.for_quantity.buyer_fee_per_ticket_cents) === chosen.for_quantity.total_cents, {shown, preview});
       return body;
     });
-    await step(page, 'Click "Close", type a maximum total €1.00 below the shown total and click "Buy".', 'Turnrow refuses: the total is above the maximum; nothing is charged.', async () => {
-      await page.click('dialog [data-action=dialog-cancel]');
+    await step(page, 'Press Escape to close the price breakdown, type a maximum total €1.00 below the shown total and click "Buy".', 'The dialog closes, aria-expanded goes back to "false" and the focus to "Price breakdown"; Turnrow refuses the purchase: the total is above the maximum; nothing is charged.', async () => {
+      await page.keyboard.press('Escape'); await page.waitForFunction(() => !document.querySelector('dialog[open]'));
+      const pbClosed = await collapsed(page, '[data-action=price-breakdown]'), pbFocus = await focusedOn(page, '[data-action=price-breakdown]');
+      check('A6 Escape closes the price breakdown, aria-expanded is "false" again and the focus is back on its button', pbClosed && pbFocus, {expanded: await expanded(page, '[data-action=price-breakdown]'), focus: await page.evaluate(() => document.activeElement?.outerHTML.slice(0, 90))});
+      check('A6 Buy opens no dialog (it buys at once, with the maximum total as its guard), so it carries no aria-haspopup', (await page.getAttribute('[data-action=buy]', 'aria-haspopup')) === null);
       await page.fill('input[name=max_total]', String((chosen.for_quantity.total_cents - 100) / 100));
       await page.click('[data-action=buy]'); await refused(page, 'price_above_max');
       check('W4 a maximum below the total buys nothing', (await a.agent.call('turnrow.purchases.list', {show_id: SJ})).purchases.length === 0);
@@ -675,8 +684,12 @@ const event = id => load('examples/events.json').find(e => e.event_id === id);
       check('W3 the sale shows its deadline and payout from sales.list', sale.status === 'awaiting_delivery' && card.includes(shownTime(sale.deliver_by)) && card.includes(money(sale.payout.net_cents)) && card.includes(sale.buyer_label));
       return card;
     });
-    await step(page, 'Click "Transfer tickets", type theo@example.com and click "Transfer".', 'Turnrow refuses: that is not the buyer\'s address; the dialog stays open.', async () => {
+    await step(page, 'Click "Transfer tickets", click "Transfer" with the address empty, then type theo@example.com and click "Transfer".', 'The empty address gets the dialog\'s own message; then Turnrow refuses: that is not the buyer\'s address; the dialog stays open.', async () => {
       await page.click('[data-sale="' + sale.sale_id + '"] [data-action=deliver]'); await dialog(page);
+      check('A6 the Transfer tickets button reads aria-expanded "true" while its dialog is open', (await page.getAttribute('[data-sale="' + sale.sale_id + '"] [data-action=deliver]', 'aria-haspopup')) === 'dialog'
+        && (await expanded(page, '[data-sale="' + sale.sale_id + '"] [data-action=deliver]')) === 'true');
+      const emptyMsg = (await page.click('dialog [data-action=dialog-submit]'), await text(page, 'dialog [data-form-error]'));
+      check('A7 an empty transfer address gets the dialog\'s own message and transfers nothing', emptyMsg === 'Enter the buyer\'s transfer address, as shown on the sale.' && /\(required\)/.test(await text(page, 'dialog label:has(input[name=transfer_to])')));
       await page.fill('dialog input[name=transfer_to]', 'theo@example.com');
       await page.click('dialog [data-action=dialog-submit]'); await refused(page, 'recipient_mismatch');
       check('W3 a wrong transfer address delivers nothing', (await a.agent.call('turnrow.sales.list', {})).sales[0].status === 'awaiting_delivery');
@@ -702,13 +715,16 @@ const event = id => load('examples/events.json').find(e => e.event_id === id);
     }, {shot: false});
     await step(page, 'Click "Cancel sale" on it.', 'The dialog states the 40% penalty in euros and the card it is charged to.', async () => {
       await page.click('[data-sale="' + second.sale_id + '"] [data-action=cancel-sale]'); await dialog(page);
+      check('A6 the Cancel sale button reads aria-expanded "true" while its dialog is open', (await expanded(page, '[data-sale="' + second.sale_id + '"] [data-action=cancel-sale]')) === 'true');
       const asked = await text(page, 'dialog[open]');
       const st = (await a.agent.call('turnrow.sales.list', {})).sales.find(x => x.sale_id === second.sale_id);
       check('W3 the cancel dialog states the €80.00 penalty (40% of the €200.00 subtotal in sales.list)', st.subtotal_cents === 20000 && asked.includes('€80.00') && asked.includes('40%') && asked.includes(me.card_label));
       return asked;
     });
-    await step(page, 'Click "Keep the sale".', 'Nothing changes.', async () => {
-      await page.click('dialog [data-action=dialog-cancel]'); await statusIs(page, 'The sale stands.');
+    await step(page, 'Press Escape on the dialog (as "Keep the sale").', 'Nothing changes; the dialog closes, aria-expanded goes back to "false" and the focus to "Cancel sale".', async () => {
+      await page.keyboard.press('Escape'); await statusIs(page, 'The sale stands.');
+      check('A6 Escape closes the cancel dialog, aria-expanded is "false" again and the focus is back on its button', await collapsed(page, '[data-sale="' + second.sale_id + '"] [data-action=cancel-sale]')
+        && await focusedOn(page, '[data-sale="' + second.sale_id + '"] [data-action=cancel-sale]'));
       check('W3 keeping the sale changes nothing', (await a.agent.call('turnrow.sales.list', {})).sales[0].status === 'awaiting_delivery');
       return 'Status "' + (await text(page, '#status')) + '"';
     });
@@ -774,7 +790,10 @@ const event = id => load('examples/events.json').find(e => e.event_id === id);
     await step(page, 'Click the Claims tab, "Withdraw claim" on it, then "Keep the claim".', 'Nothing changes.', async () => {
       await tab(page, 'claims');
       await page.click('[data-claim="' + claim2.claim_id + '"] [data-action=withdraw]'); await dialog(page);
+      const open = await expanded(page, '[data-claim="' + claim2.claim_id + '"] [data-action=withdraw]');
       await page.click('dialog [data-action=dialog-cancel]'); await statusIs(page, 'The claim stays open.');
+      check('A6 the Withdraw claim button reads aria-expanded "true" while open, "false" after, with the focus back on it', open === 'true' && await collapsed(page, '[data-claim="' + claim2.claim_id + '"] [data-action=withdraw]')
+        && await focusedOn(page, '[data-claim="' + claim2.claim_id + '"] [data-action=withdraw]'));
       check('W5 keeping the claim leaves it open', (await a.agent.call('turnrow.claims.list', {purchase_id: purchase.purchase_id})).claims[0].status === 'open');
       return await text(page, '[data-claim="' + claim2.claim_id + '"]');
     });
@@ -809,6 +828,8 @@ const event = id => load('examples/events.json').find(e => e.event_id === id);
       check('W7 the purchase card carries the reschedule banner with the new time in the account zone',
         (await text(page, '[data-purchase="' + purchase.purchase_id + '"] [data-card-banner=rescheduled]')).includes('Event rescheduled to Dec 20, 2026, 1:30 PM CET'));
       await page.click('[data-purchase="' + purchase.purchase_id + '"] [data-action=refund]'); await dialog(page);
+      check('A6 the Refund button reads aria-haspopup "dialog" and aria-expanded "true" while its dialog is open', (await page.getAttribute('[data-purchase="' + purchase.purchase_id + '"] [data-action=refund]', 'aria-haspopup')) === 'dialog'
+        && (await expanded(page, '[data-purchase="' + purchase.purchase_id + '"] [data-action=refund]')) === 'true');
       await write(page, 'dialog [data-action=dialog-confirm]', 'Refunded');
       const after_ = (await a.agent.call('turnrow.purchases.list', {show_id: SJ})).purchases[0];
       check('W7 the reschedule refund returns the full total', after_.status === 'refunded' && after_.refunded_cents === p.total_cents);
@@ -1374,6 +1395,68 @@ const event = id => load('examples/events.json').find(e => e.event_id === id);
       await other.context().close();
       return 'Status "' + said + '"; background reads: ' + n + ' when refused, ' + later + ' after 7 s more';
     }, {shot: false});
+    await step(page, 'On Price alerts, click "Edit" on the 5-ticket Ronja Räubertochter alert, type a new maximum, then press the browser\'s Back button with the dialog open.',
+      'The route change closes the dialog: the page before (the event page) shows, the alert is not changed, and no confirmation or "kept" message appears.', async () => {
+      await tab(page, 'alerts');
+      const five = (await a.agent.call('turnrow.alerts.list', {show_id: WP})).alerts.find(x => x.quantity === 5 && x.status === 'active');
+      await page.click('[data-alert="' + five.alert_id + '"] [data-action=edit-alert]'); await dialog(page);
+      await page.fill('dialog input[name=max]', String(five.max_all_in_per_ticket_cents / 100 + 7));
+      await act(page, () => page.goBack());
+      const now = (await a.agent.call('turnrow.alerts.list', {show_id: WP})).alerts.find(x => x.alert_id === five.alert_id), status = await text(page, '#status');
+      check('G a route change closes an open dialog, and the dialog writes nothing from the new page', !(await page.isVisible('dialog[open]')) && (await page.getAttribute('#app', 'data-view')) === 'show'
+        && now.max_all_in_per_ticket_cents === five.max_all_in_per_ticket_cents && !/updated|stays on|Nothing was changed/.test(status), {status, max: now.max_all_in_per_ticket_cents});
+      return 'After Back: ' + new URL(page.url()).hash.replace(/show-[a-z0-9-]+/, '…') + ', dialogs open ' + (await page.locator('dialog[open]').count()) + ', status "' + status + '"; MCP max still ' + money(now.max_all_in_per_ticket_cents);
+    });
+    // R. A real Host restart. Every Host start makes a new access link and session cookie (runtime/web/server.cjs), so a
+    // page left open meets 401 "Access link required": it must stop its background check and say calmly that only the
+    // new link helps; the old link pasted into the same tab keeps that page; the new link pasted into the same tab opens
+    // the page again, with the token gone from the address.
+    sequence('r1', 'A real Host restart: the access link', null);
+    const rr = await host('browser-turnrow-restart'), pageR = await open(rr), portR = new URL(rr.url).port;
+    pageR.expected.push(/status of 401 \(Unauthorized\)/, /status of 403 \(Forbidden\)/);
+    const callsTo = (pg, tool, since) => pg.calls.filter((c, i) => i >= since && c.tool === tool).length;
+    let restarted, ra;
+    await step(pageR, 'Open Purchases; stop this run\'s Host and start it again on the same port (' + portR + ') and state folder, with the page left open; wait.',
+      'Within a few seconds the page replaces Purchases with a calm page, "This page\'s access link is no longer valid. Open the link the Host printed.", without Try again or Reload, and never says it tries again; its background check stops (no further reads in the next 7 s). The run keeps its state.', async () => {
+      await nav(pageR, '#/purchases');
+      const oldLink = rr.accessUrl;
+      await rr.close(); hosts.splice(hosts.findIndex(x => x.run === rr.run), 1);
+      restarted = await startTurnrow({run: rr.run, stateDir: rr.stateDir, port: Number(portR)}); hosts.push(restarted);
+      // A separate Agent MCP client on the restarted Host's registry confirms the steps from here on.
+      const raw = new Client('turnrow', 'agent', rr.run, rr.stateDir, 'turnrow-browser-after-restart', {registry: restarted.registry});
+      await raw.initialize(); clients.push(raw);
+      ra = {call: async (name, args) => {report.mcp_confirmations++; return raw.call(name, args);}};
+      await pageR.waitForSelector('[data-access]', {timeout: 10000});
+      const shown = await onScreen(pageR), mark = pageR.calls.length;
+      await pageR.waitForTimeout(7000);
+      const later = pageR.calls.length - mark, purchases = (await ra.call('turnrow.purchases.list', {})).purchases.length;
+      check('R after a real Host restart the page shows the calm access-link page, stops its checks and keeps no old page', restarted.loaded === false && restarted.accessUrl !== oldLink
+        && /This page's access link is no longer valid\. Open the link the Host printed\./.test(shown) && !/tries again|Try again|Reload|Access link required|Open the access link printed/.test(shown)
+        && (await pageR.locator('[data-purchase]').count()) === 0 && (await pageR.title()) === 'Access link needed · Turnrow' && later === 0 && purchases > 0, {shown: shown.slice(0, 200), later});
+      return 'Page: "' + (await text(pageR, '[data-access]')) + '"; status "' + (await text(pageR, '#status')) + '"; tab "' + (await pageR.title()) + '"; requests in the next 7 s: ' + later + '; MCP purchases.list on the same run: ' + purchases;
+    });
+    await step(pageR, 'Paste the old access link into the same tab\'s address bar.', 'The Host refuses the old link; the calm page stays, and the token leaves the address.', async () => {
+      const mark = pageR.calls.length, n = await renders(pageR);
+      const answer = pageR.waitForResponse(r => new URL(r.url()).pathname === '/session' && r.request().method() === 'POST');
+      await pageR.evaluate(u => {location.href = u;}, rr.accessUrl);
+      const res = await answer;
+      await pageR.waitForFunction(n => Number(document.querySelector('#app').dataset.renders) > n, n);
+      const me = (await ra.call('turnrow.account.get')).account;
+      check('R the old link is refused and the calm page stays', res.status() === 403 && (await pageR.locator('[data-access]').count()) === 1 && !/access=/.test(pageR.url()) && me.owner.name === 'Ines Varela', {status: res.status(), url: pageR.url()});
+      return 'POST /session answered ' + res.status() + '; page "' + (await text(pageR, '[data-access] h3')) + '"; address ' + new URL(pageR.url()).hash + '; ' + (pageR.calls.length - mark) + ' business calls';
+    });
+    await step(pageR, 'Paste the new access link the restarted Host printed into the same tab\'s address bar.', 'The page opens a session with it and shows Explore, up to date, with the token gone from the address; the background check runs again.', async () => {
+      const n = await renders(pageR);
+      await pageR.evaluate(u => {location.href = u;}, restarted.accessUrl);
+      await pageR.waitForFunction(n => Number(document.querySelector('#app').dataset.renders) > n && document.querySelector('#app').dataset.view === 'explore' && document.querySelector('#app').getAttribute('aria-busy') === 'false', n);
+      const mark = pageR.calls.length;
+      await pageR.waitForTimeout(7000);
+      const checks = callsTo(pageR, 'turnrow.account.get', mark), next = upcoming(await allShows({agent: ra}));
+      check('R the new link pasted into the same tab opens the page again, without the token in the address, and the checks run again', /#\/explore$/.test(pageR.url()) && !/access=/.test(pageR.url())
+        && (await text(pageR, '#status')) === 'Up to date.' && (await pageR.title()) === 'Explore events · Turnrow' && (await pageR.locator('#main > .tr-grid .tr-showcard').count()) === next.length && checks >= 1, {url: pageR.url(), checks});
+      return 'Address ' + new URL(pageR.url()).hash + '; status "' + (await text(pageR, '#status')) + '"; ' + next.length + ' upcoming events, as MCP returns; ' + checks + ' background checks in the next 7 s';
+    });
+    await pageR.context().close();
 
     // M. Small screen.
     sequence('m1', 'Small-screen pass', null);

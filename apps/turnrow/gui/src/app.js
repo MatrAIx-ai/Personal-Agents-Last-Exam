@@ -336,6 +336,10 @@ async function request(url, method = 'GET', value) {
   } catch { throw Object.assign(Error(MESSAGES.connection_lost), {code: 'connection_lost'}); }
   const out = await r.json().catch(() => ({}));
   if (!r.ok && hostBusy(url, r.status, String(out.error || ''), value?.name)) throw Object.assign(Error(MESSAGES.busy), {code: 'busy'});
+  // A 401 ("Access link required", "Open the access link printed by the Host") means this page's session is not the
+  // Host's: a restarted Host makes a new access link and a new session cookie at every start (runtime/web/server.cjs).
+  // Only that new link opens a session again, so nothing is asked again, the background check stops, and the page says so.
+  if (r.status === 401) {sessionExpired = true; throw Object.assign(Error(MESSAGES.access_link), {code: 'access_link', detail: String(out.error || '')});}
   // A 403 "Invalid request token" (the session's token no longer matches: only a reload opens a new session) and a 403
   // for a tool this page did not discover are refusals: never asked again, and said in the page's own words. An expired
   // session also stops the background check, since every further check would be refused too.
@@ -389,6 +393,7 @@ const MESSAGES = {
   busy: 'Turnrow is busy right now. Try again in a moment.',
   busy_write: 'Turnrow is busy right now and did not answer in time. Try again: the same request is resent, so it cannot be applied twice.',
   session_expired: 'Your session has expired. Reload the page to continue.',
+  access_link: 'This page\'s access link is no longer valid. Open the link the Host printed.',
   not_available: 'That action is not available in this run.',
   http: 'Turnrow could not answer that request. Try again in a moment.',
   sync_failed: 'Turnrow could not check this page for changes. It tries again every few seconds.',
@@ -441,8 +446,16 @@ const notFound = () => Object.assign(Error(MESSAGES.not_found), {code: 'not_foun
 const hashOf = (...p) => '#/' + p.map(x => encodeURIComponent(x ?? '')).join('/').replace(/\/+$/, '');
 function go(...p) {const h = hashOf(...p); if (location.hash === h) refresh(); else location.hash = h;}
 // The first route is drawn only after the session is read (start, below), so the click after a malformed address works.
+// An access link (#access=<token>) opens a session whenever it is put in the address, also in a tab already open (after
+// a Host restart, the new link pasted into the same tab). A route change closes an open dialog first: a dialog never
+// outlives the page it belongs to, and never writes from another page.
 let started = false;
-window.addEventListener('hashchange', () => {if (started) refresh({scroll: true});});
+const accessToken = () => new URLSearchParams(location.hash.slice(1)).get('access');
+window.addEventListener('hashchange', () => {
+  if (accessToken()) {openSession(accessToken()); return;}
+  if (dialog.open) {dialogGone = true; dialog.close();}
+  if (started) refresh({scroll: true});
+});
 function link(p, attrs, ...children) {
   return el('a', {href: hashOf(...p), ...attrs, onclick: e => {if (e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return; e.preventDefault(); go(...p);}}, ...children);
 }
@@ -546,9 +559,10 @@ function keepView() {
 }
 // The control that opened a dialog: marked aria-expanded while the dialog is open, and given the focus back when it
 // closes, or its counterpart on the page drawn anew after a Save.
-let lastClicked = null, opener = null;
+let lastClicked = null, opener = null, dialogGone = false, dialogHash = '';
 root.addEventListener('click', e => {lastClicked = e.target.closest('button, a, [role=button]');}, true);
 function showDialog() {
+  dialogGone = false; dialogHash = location.hash;
   const from = document.activeElement && document.activeElement !== document.body ? document.activeElement : lastClicked;
   opener = from ? {node: from, key: focusKey(from)} : null;
   if (from?.hasAttribute('aria-haspopup')) from.setAttribute('aria-expanded', 'true');
@@ -559,6 +573,8 @@ dialog.addEventListener('close', () => {
   opener = null;
   if (!was) return;
   if (was.node.isConnected) was.node.setAttribute('aria-expanded', 'false');
+  // Closed by a route change: the new page takes the focus as any navigation does.
+  if (dialogGone) return;
   // After the browser's own focus return: if the opener left the page (a Save drew the page anew), focus its counterpart.
   setTimeout(() => {
     if (was.node.isConnected && !was.node.disabled) {was.node.focus({preventScroll: true}); return;}
@@ -636,7 +652,9 @@ function confirmDialog({title, text, confirm, cancel = 'Cancel', danger = false}
     dialog.replaceChildren(el('form', {method: 'dialog'}, el('h2', {}, title), ...[].concat(text).map(t => el('p', {}, t)),
       el('div', {class: 'form-actions'}, el('button', {type: 'submit', value: 'cancel', 'data-action': 'dialog-cancel'}, cancel),
         el('button', {type: 'submit', value: 'ok', class: danger ? 'tr-primary' : 'primary', 'data-action': 'dialog-confirm'}, confirm))));
-    dialog.onclose = () => resolve(dialog.returnValue === 'ok');
+    // A confirmation closed by a route change answers nothing: its page is gone, so neither the action nor its "kept"
+    // message runs.
+    dialog.onclose = () => {if (!dialogGone) resolve(dialog.returnValue === 'ok' && location.hash === dialogHash);};
     dialog.returnValue = '';
     showDialog();
   });
@@ -650,6 +668,7 @@ function formDialog({title, intro, build, submitLabel, submit}) {
   const form = el('form', {novalidate: '', onsubmit: async e => {
     e.preventDefault();
     error.textContent = ''; extra.replaceChildren();
+    if (location.hash !== dialogHash) {dialogGone = true; dialog.close(); return;}
     const missing = requiredProblem(form);
     if (missing) {error.textContent = missing.message; missing.field.focus(); return;}
     const ok = await submit(form, {error, extra});
@@ -702,6 +721,7 @@ async function write(tool, args, {done, quiet = false} = {}) {
       if (dialog.open) dialog.close();
       try {await refresh({keepStatus: true});} catch {/* the page shows what failed */}
     }
+    if (error.code === 'access_link') {if (dialog.open) dialog.close(); linkView(); throw error;}
     fail(error);
     throw error;
   } finally {busy = false; loading(false);}
@@ -1497,7 +1517,7 @@ async function refresh({keepStatus = false, scroll = false, quiet = false, full 
   } catch (error) {
     if (mine !== ticket || quiet) {if (quiet) throw error; return;}
     lastRecord = null;
-    if (error.code === 'busy') busyView(r); else failedView(r, error);
+    if (error.code === 'access_link') linkView(); else if (error.code === 'busy') busyView(r); else failedView(r, error);
   }
   finally {refreshing--; if (mine === ticket && !quiet) loading(false);}
 }
@@ -1530,13 +1550,45 @@ function failedView(r, error) {
   root.dataset.renders = String(++renders);
 }
 
+// The access link no longer opens a session (the Host was restarted): a calm page that says what to do, with no Try
+// again or Reload, which cannot help; the background check has stopped. Putting the new link in the address recovers.
+function linkView() {
+  sessionExpired = true;
+  if (dialog.open) {dialogGone = true; dialog.close();}
+  if (account) renderNav({view: ''});
+  const box = empty('This page\'s access link is no longer valid', 'Open the link the Host printed when it started (it ends in “#access=…”): paste it into this tab\'s address bar, or open it in a new tab.');
+  box.dataset.access = '';
+  main.replaceChildren(box);
+  setTitle('Access link needed');
+  sayState('expired', MESSAGES.access_link, 'access_link');
+  root.dataset.view = 'access';
+  root.dataset.rendered = location.hash;
+  root.dataset.renders = String(++renders);
+  root.setAttribute('aria-busy', 'false');
+}
+// Exchanges an access link for a session, and reads everything again. The token leaves the address either way; a link
+// the Host refuses (an older one) keeps the calm page.
+async function openSession(token) {
+  history.replaceState(null, '', location.pathname + '#/explore');
+  try {({csrf} = await request('/session', 'POST', {token}));}
+  catch (error) {
+    // An old link pasted into a page whose session still works changes nothing but the message.
+    if (started && !sessionExpired && error.code === 'http_403') {fail(Object.assign(Error('That access link is no longer valid; this page keeps its session.'), {code: 'link_refused'})); await refresh({keepStatus: true}); return;}
+    if (['access_link', 'http_403'].includes(error.code)) linkView(); else {fail(error); if (!started) linkView();}
+    return;
+  }
+  sessionExpired = false; syncFailures = 0; started = true; tools = new Set(); account = null;
+  await refresh({full: true, scroll: true});
+}
+
 // ---------- the shared state, kept current ----------
 // Every 3 s, and when the window gets the focus back, the page reads the account's version (one read of
 // turnrow.account.get, not asked again when the Host is busy). When anything changed elsewhere (the assistant, another
 // window, the market, the clock), it draws the page anew in place, keeping what the person has open or typed. It waits
 // while a write runs, a dialog is open, a field has the focus or the Sell form holds entries, so it never wipes what the
 // person is doing; the status line then says a change is waiting. Two failed checks in a row say so on the status line
-// (one is not shown), and an expired session stops the checks until the page is reloaded.
+// (one is not shown); an expired session stops the checks until the page is reloaded, and an access link the Host no
+// longer knows (it was restarted) stops them until the new link is opened.
 const POLL_MS = 3000;
 let polling = false, syncFailures = 0;
 function idle() {
@@ -1565,6 +1617,7 @@ async function poll() {
     await refresh({quiet: true});
   } catch (error) {
     if (error.code === 'session_expired') {expired(); return;}
+    if (error.code === 'access_link') {linkView(); return;}
     if (++syncFailures >= 2 && ['fresh', 'changed', 'sync', 'none'].includes(status.dataset.state)) sayState('sync', MESSAGES.sync_failed, 'sync_failed');
   } finally {polling = false;}
 }
@@ -1575,13 +1628,10 @@ document.addEventListener('visibilitychange', () => {if (!document.hidden) poll(
 // ---------- start ----------
 // The session (and its CSRF token) is read before the first route is drawn.
 (async () => {
-  try {
-    const token = new URLSearchParams(location.hash.slice(1)).get('access');
-    if (token) {
-      ({csrf} = await request('/session', 'POST', {token}));
-      history.replaceState(null, '', location.pathname + '#/explore');
-    } else ({csrf} = await request('/session'));
-  } catch (error) {
+  if (accessToken()) {await openSession(accessToken()); return;}
+  try {({csrf} = await request('/session'));}
+  catch (error) {
+    if (error.code === 'access_link') {linkView(); return;}
     root.setAttribute('aria-busy', 'false');
     main.replaceChildren(empty('Turnrow could not start', 'The page could not open a session. Reload the page to try again.',
       el('button', {type: 'button', class: 'tr-primary', 'data-action': 'reload', onclick: () => location.reload()}, 'Reload the page')));
