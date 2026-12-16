@@ -4,6 +4,8 @@ Nadia Rao audits a partial CP21 campaign before authorizing a single rehearsal d
 
 [Proposal](../../proposals/task/reconcile-simulation-run-permissions.md) · [Current evidence](demo/reconcile-simulation-run-permissions/evidence/astra-r4/README.md) · [Earlier attempts](demo/reconcile-simulation-run-permissions/evidence/astra-r3/README.md)
 
+**Current result.** GPT-6 Astra scored 100 unhinted and 100 with the fixed hint. Both trials passed the permission checks. This revision misses the difficulty threshold. See the [trial records and analysis](demo/reconcile-simulation-run-permissions/evidence/astra-r4/README.md#live-evaluation).
+
 ## Decision and scoring
 
 Three jobs wait at each audit. All three are replaced twice. The QA chain shares a random seed with a locked peer, and replacement order differs from interruption order. Reconstruct a chain from its configuration, seed, script and partition.
