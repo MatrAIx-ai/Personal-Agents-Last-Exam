@@ -223,6 +223,8 @@ def main():
     agent = "exec:" + shlex.join(["python3", str(harness), *(config + name if key else name + config)])
     freeze = dict(mode="live" if key else "offline", started=datetime.now(timezone.utc).isoformat(),
                   model=MODEL, reasoning_effort="high", service_tier="standard", roster="2026-12-01",
+                  transport="responses-v1", adapter_sha256=digest(HERE / "cp21_responses.py"),
+                  transport_sha256=digest(HERE / "cp21_transport.py"),
                   per_run_guard_usd=args.per_run_usd, max_completion_tokens=MAX_OUTPUT,
                   options=OPTIONS, user="rules", harness_sha256=HARNESS_SHA,
                   task_sha256=task_digest(task), runtime_sha256=task_digest(runtime),

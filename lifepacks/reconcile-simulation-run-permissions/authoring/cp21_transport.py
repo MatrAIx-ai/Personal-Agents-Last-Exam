@@ -3,14 +3,17 @@ from contextlib import contextmanager
 from hashlib import sha256
 from http.server import BaseHTTPRequestHandler, HTTPServer
 import json
+import re
 import secrets
+
+from cp21_responses import Responses, scripted, usage
 from threading import Thread
 from time import monotonic
 import urllib.error
 import urllib.request
 
 MODEL = "gpt-6-astra"
-ENDPOINT = "https://api.openai.com/v1/chat/completions"
+ENDPOINT = "https://api.openai.com/v1/responses"
 FIXTURE = "offline-cp21"
 MAX_OUTPUT = 16384
 
@@ -43,41 +46,61 @@ class Provider:
         self.path, self.limit, self.script = path, limit, script
         self.spent = self.count = 0
         self.fault = None
+        self.adapter = Responses()
+        self.refused = False
+        self.reserve = None
 
     def exchange(self, raw, credential):
         body = json.loads(raw)
         require(set(body) == {"model", "reasoning_effort", "messages", "tools", "max_completion_tokens"}
                 and body["model"] == MODEL and body["reasoning_effort"] == "high"
                 and body["max_completion_tokens"] == MAX_OUTPUT, "wrong model request")
-        row = dict(index=self.count + 1, request_sha256=sha256(raw).hexdigest(),
-                   input_bytes=len(raw), offline=self.script is not None)
+        encoded = self.adapter.request(body)
+        row = dict(index=self.count + 1, request_sha256=sha256(encoded).hexdigest(),
+                   harness_sha256=sha256(raw).hexdigest(), input_bytes=len(encoded),
+                   offline=self.script is not None)
         start = monotonic()
         if self.script is not None:
-            reply = self.script(body)
-            row.update(model=FIXTURE, usage=reply["usage"], estimated_micro_usd=0)
+            result = scripted(self.script(body))
+            row.update(model=FIXTURE, usage=usage(result), estimated_micro_usd=0)
         else:
-            # Reserve a full answer plus one write per input byte and a framing
-            # allowance before sending. A transport error stops the arm even if
-            # the client retries locally. No request is sent twice by this relay.
-            reserve = usage_cost(dict(prompt_tokens=len(raw) + 4096, completion_tokens=MAX_OUTPUT))
-            require(self.spent + reserve <= self.limit, "run budget guard")
-            request = urllib.request.Request(ENDPOINT, raw, {
+            reserve = usage_cost(dict(prompt_tokens=len(encoded) + 4096, completion_tokens=MAX_OUTPUT))
+            if self.spent + reserve > self.limit:
+                self.refused = True
+                self.reserve = reserve
+                raise ValueError("run budget guard")
+            request = urllib.request.Request(ENDPOINT, encoded, {
                 "Content-Type": "application/json", "Authorization": "Bearer " + credential})
             opener = urllib.request.build_opener(urllib.request.ProxyHandler({}), NoRedirect())
-            with opener.open(request, timeout=105) as response:
-                reply = json.load(response)
-                row["request_id"] = response.headers.get("x-request-id")
-            model = reply["model"]
-            require(model == MODEL or model.startswith(MODEL + "-"), "different model")
-            require(reply.get("service_tier") in (None, "default", "standard"), "different service tier")
-            cost = usage_cost(reply["usage"])
-            row.update(model=model, usage=reply["usage"], response_id=reply["id"], estimated_micro_usd=cost)
+            try:
+                with opener.open(request, timeout=105) as response:
+                    result = json.load(response)
+                    row["request_id"] = response.headers.get("x-request-id")
+            except urllib.error.HTTPError as exc:
+                # Preserve the cause of validation failures in the private archive.
+                try:
+                    error = json.loads(exc.read(16384)).get("error", {})
+                    detail = {k: re.sub(r"(?:sk-|Bearer )\S+", "[redacted]",
+                                        str(error.get(k, "")).replace(credential, "[redacted]"))[:600]
+                              for k in ("type", "code", "param", "message")}
+                except Exception:
+                    detail = {"type": "response unavailable"}
+                detail.update(status=exc.code, request_sha256=row["request_sha256"])
+                self.path.with_suffix(".error.json").write_text(json.dumps(detail, indent=2) + "\n")
+                raise
+            billed = usage(result)
+            row.update(model=result["model"], usage=billed, response_id=result["id"],
+                       service_tier=result.get("service_tier"), estimated_micro_usd=usage_cost(billed))
         self.spent += row["estimated_micro_usd"]
         self.count += 1
         with self.path.open("a", encoding="utf-8") as log:
             print(json.dumps(dict(row, duration_s=round(monotonic() - start, 3))), file=log)
         require(self.spent <= self.limit, "run budget exceeded")
-        return reply
+        if self.script is None:
+            model = result["model"]
+            require(model == MODEL or model.startswith(MODEL + "-"), "different model")
+            require(result.get("service_tier") in (None, "default", "standard"), "different service tier")
+        return self.adapter.reply(result)
 
 
 @contextmanager
@@ -106,14 +129,15 @@ def endpoint(provider, credential=None):
                 self.end_headers()
                 self.wfile.write(data)
             except Exception as exc:
-                provider.fault = type(exc).__name__
+                provider.fault = "budget guard" if provider.refused else type(exc).__name__
                 if provider.script is not None:
                     provider.fault += " " + str(exc)
                 if isinstance(exc, urllib.error.HTTPError):
                     provider.fault += f" HTTP {exc.code}"
                 with provider.path.open("a", encoding="utf-8") as log:
                     print(json.dumps({"fault": provider.fault, "index": provider.count + 1,
-                                      "cost_unknown": provider.script is None}), file=log)
+                                      "cost_unknown": provider.script is None and not provider.refused,
+                                      "reserve_micro_usd": provider.reserve}), file=log)
                 self.send_error(503, "arm stopped")
 
     with HTTPServer(("127.0.0.1", 0), Handler) as server:

@@ -1,6 +1,8 @@
 # GPT-6 Astra batch preflight
 
-The [batch driver](../../../../authoring/native-batch.py) uses the pinned PALE-Infra 0.3.1 `openai-tools` harness. [The model plan](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/379#pullrequestreview-6360049928) specifies GPT-6 Astra at high effort via Standard Chat Completions. These archived runs used scripted replies on loopback in a network-disabled Linux container. No inference took place.
+The [original batch driver](https://github.com/shibo769/Personal-Agents-Last-Exam/blob/3985b36851b0f479517ba6904ccaabb4a1438c67/lifepacks/reconcile-simulation-run-permissions/authoring/native-batch.py) uses the pinned PALE-Infra 0.3.1 `openai-tools` harness. [The model plan](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/379#pullrequestreview-6360049928) specifies GPT-6 Astra at high effort via Standard Chat Completions. These archived runs used scripted replies on loopback in a network-disabled Linux container. No inference took place.
+
+The [current controller](../../../../README.md#provider-compatibility) keeps the harness and replaces its upstream transport after two rejected requests. Use commit `3985b36` for the exact historical preflight below.
 
 ## Reproduce the offline check
 
