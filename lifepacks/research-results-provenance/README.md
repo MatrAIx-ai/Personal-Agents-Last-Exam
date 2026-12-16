@@ -55,3 +55,25 @@ PALE_TASK_DIR="$out/original/environment/pale-task" \
 ```
 
 Confirm the judge and freeze the evaluation settings before the planned independent trials. Retain all attempts and report infrastructure problems separately.
+
+## Model batch preflight
+
+The [approved protocol](../../proposals/task/research-results-provenance.md) uses Codex CLI 0.174.0, `gpt-6.2-astra` at high effort, web search disabled, Harbor 0.27.0 and 1,800 seconds per session. Only the agent receives the provider exception for `api.openai.com`. The December 7 workflow used earlier sources and split the first trial from the other five. Use the current [manual entry point](authoring/codex_batch.py) for the complete signed-draw design.
+
+On Linux with Python 3.11+, Node 22, Harbor and Docker running, use the same checkout as above. These commands strip model credentials from the preflight subprocesses. The directory must be new and outside the checkout.
+
+```sh
+p=lifepacks/research-results-provenance
+batch=$(mktemp -d)/validation
+python3 -B "$p/authoring/check_codex_batch.py"
+python3 -B "$p/authoring/codex_batch.py" "$batch"
+python3 -B "$p/authoring/codex_batch.py" "$batch" --verify
+```
+
+The preflight compiles the original and hinted tasks with random step receipts. It appends the pinned Codex installation to both Dockerfiles, checks each release, verifies the hint appears only after the third opening and calls Harbor with `--dry-run`. It records the proposal, manifest, every compiled file and the exact Harbor settings in `inputs.json`. [Offline checks](demo/research-results-provenance/evidence/signed-draws/codex-preflight.txt) used a controller with no network or provider key. Dry runs check the task configuration only. They do not build images, verify provider access, generate answers or measure difficulty.
+
+Before using the prepared inputs for qualification, confirm the reviewer for free prose, model access, exact version, current pricing and spending authorization. Preserve the checkout, both task trees and the inputs record together. Adding evidence changes the package manifest. Keep the batch outside the checkout until it is complete.
+
+For an authorized run, supply `OPENAI_API_KEY` only on the trusted controller. The manual command is `python3 -B "$p/authoring/codex_batch.py" "$batch" --run unhinted-1 --confirm-live`. It checks both prepared trees and launches only the named fresh-state job. The other IDs are `unhinted-2` through `unhinted-5` and `hinted-1`. There are no automatic retries. A start marker prevents overwriting an earlier attempt. Preserve interruptions and disclose any replacement attempt separately.
+
+Keep the private batch directory. Harbor saves raw trajectories, state, timings and verifier records under `jobs/`. The per-attempt summary records their hashes and the reported usage and cost for each session. A missing cost estimate is unknown. Check provider usage independently before reporting totals. Review any incomplete job from its raw logs. A deferred final reward needs the snapshot-bound assessment described above. Never assign a zero to a missing reward. Inspect traces for credentials and private metadata before publishing evidence.
