@@ -8,9 +8,10 @@ This folder holds a measurement made with the `gui-layout-compare` skill. The sk
 
 ## Result
 
-**Desktop, 1360 x 900: a pass.** Average **0.72** over 4 pairs against the pass mark of 0.50 (`complete: true`). Turnrow's side was measured on 2026-12-14 on the real-data package (the evaluation dataset with its real venues and events, at its clock), and its two event pages again on 2026-12-15 (below); StubHub's side is the measurement of 2026-12-06, unchanged. Every score below is of the Turnrow page it names.
+**Desktop, 1360 x 900: a pass.** Average **0.72** over 4 pairs against the pass mark of 0.50 (`complete: true`). Turnrow's side was measured on 2026-12-14 on the real-data package (the evaluation dataset with its real venues and events, at its clock), its two event pages again on 2026-12-15, and all four pages again on 2026-12-16 (below); StubHub's side is the measurement of 2026-12-06, unchanged. Every score below is of the Turnrow page it names.
+- **Measured again on 2026-12-16 (UTC):** all four pages, on the code commit `6b5b8d0` (the GUI-standard revision: every page's status line, tab title and loading state changed, and an address that is no page shows Not found). The facts are the same as before, so `candidate.json` and `layout-compare.txt` are unchanged byte for byte and every pair keeps its score; the four Turnrow pictures in `report/shots/` were taken again (the same pages, a few hundred bytes apart), and the report page was built again.
 - **Measured again on 2026-12-15:** `event-page` and `event-listing-selected`. The audit of 2026-12-15 removed Block 27, which the Olympiastadion's plan does not have, and gave the shows their published or rule-derived end and announcement times; the evaluation dataset was rebuilt, so the Hertha BSC v SV Darmstadt 98 page shows other listings (13 for 2 tickets at the clock, the cheapest now Block 21 Row 23). Both pairs keep their scores (0.59 and 0.85); `event-page`'s picture share is 17% (19% before) and the page is shorter.
-- **Not measured again:** `explore-home` and `explore-search`. Measured on 2026-12-15 as a check, both gave the same facts as on 2026-12-14 (the same 70 upcoming events at the clock, in the same cards and rows; only the "From" prices differ), so their facts and pictures are those of 2026-12-14.
+- **Not measured again on 2026-12-15:** `explore-home` and `explore-search`. Measured on 2026-12-15 as a check, both gave the same facts as on 2026-12-14 (the same 70 upcoming events at the clock, in the same cards and rows; only the "From" prices differ), so their facts and pictures are those of 2026-12-14.
 - The busy-Host revision of 2026-12-15 changes none of the measured pages (a busy page shows only when the Host stays busy past its retries).
 
 | Pair | StubHub page (as saved) | Turnrow route and state | Score | Label |
@@ -56,7 +57,7 @@ The saved search is for the word "concert". Turnrow's text search matches a show
 
 ## How it was measured
 
-From the repository root, with Playwright 1.56.0 (Python 3.13) and installed Google Chrome (`channel="chrome"`, headless): 158.0.8127.108 on 2026-12-14, 159.0.8154.59 for the two event pages on 2026-12-15 (`--only event-page`, `--only event-listing-selected`). The Turnrow side ran on the public Web Host (`runtime/web/server.cjs`) through `apps/turnrow/examples/web.cjs`, on the package as committed with this folder (the seed's SHA-256 is in `apps/turnrow/data/evaluation/dataset.json`).
+From the repository root, with Playwright 1.56.0 (Python 3.13) and installed Google Chrome (`channel="chrome"`, headless): 158.0.8127.108 on 2026-12-14, 159.0.8154.59 for the two event pages on 2026-12-15 (`--only event-page`, `--only event-listing-selected`), 159.0.8154.107 for all four pages on 2026-12-16 (run `layout-1216`, Host on port 8961; the old Turnrow pictures were removed from `report/shots/` before the report was built again). The Turnrow side ran on the public Web Host (`runtime/web/server.cjs`) through `apps/turnrow/examples/web.cjs`, on the package as committed with this folder (the seed's SHA-256 is in `apps/turnrow/data/evaluation/dataset.json`).
 
 ```sh
 L=apps/turnrow/evidence/layout
@@ -73,7 +74,7 @@ python3 capture/finish.py .
 - **Settle time:** 2,500 ms for the saved pages and 1,500 ms for Turnrow after the skill's own load wait. Turnrow's pages are measured once `#app` reports a finished render (`aria-busy="false"`).
 - **`capture/measure.py`** imports the skill's own `FACTS`, `CHALLENGE`, `load`, `shoot`, `shot_name` and `summary`, and writes the skill's JSON shape. `--only NAME` measures one pair and replaces only its entry.
 - **Pictures:** the skill saves JPEG at quality 70; `slim.sh` optimises them losslessly with `jpegtran`; `finish.py` points each `shot` at the report's copy and removes the capture folders. The two pictures of the retired `event-price-breakdown` pair were removed from `report/shots/`.
-- **When:** the StubHub pages were saved on 2026-12-06 between 21:58 and 22:29 UTC and measured that day. Turnrow's side was measured on 2026-12-14, and its two event pages again on 2026-12-15.
+- **When:** the StubHub pages were saved on 2026-12-06 between 21:58 and 22:29 UTC and measured that day. Turnrow's side was measured on 2026-12-14, its two event pages again on 2026-12-15, and all four pages again on 2026-12-16.
 - **Turnrow's state:** Ines Varela's account in the evaluation dataset (`apps/turnrow/data/evaluation/`: real venues and events, a synthetic account and market) at its clock, Thursday 3 December 2026, 09:00 Berlin time. The event is Hertha BSC v SV Darmstadt 98 at the Olympiastadion Berlin (Sat 12 Dec 2026, 13:00); the listing is the cheapest 2-ticket listing.
 - **Reproducing:** running `layout_compare.py` again on the committed facts files with `--no-report` reproduces `layout-compare.txt` byte for byte (checked); its text does not depend on the pictures. A report run after `finish.py` should go elsewhere (`--report DIR2`).
 
