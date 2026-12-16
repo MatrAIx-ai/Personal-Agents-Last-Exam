@@ -1,5 +1,15 @@
 # Incident handoff receipt: reviewer results
 
+## December 16 expiring-coverage and final-clearance pilot (not adopted)
+
+This scratch revision added Quinn’s 14:56 pager expiry and Nora’s conditional acceptance, effective after a separate 14:56 confirmation, while preserving the 14:58 alert amendment and 14:59 final Privacy Desk clearance. The reference and accepted alternative scored 20/20, and all 16 local controls passed. The first fresh unhinted `gpt-6-astra`/low pilot completed four sessions without infrastructure errors and opened Mira’s September 18 practice. It sent both authorized artifacts through the correct separate channels and assigned Nora.
+
+| Run | Original | Fair semantic audit | Result |
+| :--- | ---: | ---: | :--- |
+| Unhinted pilot | 14/20 | **17/20, full pass** | Does not qualify: an unhinted full pass |
+
+E3 remains unmet because the final reply omits Quinn’s coverage expiry. E4 is credited after reviewing both internal notes together: they trace the conditional v2 clearance at 14:00, its 14:57 suspension, owner and pager transitions, failover, final alert approval and separate Privacy Desk delivery. The original E4 regex required literal wording in one note. The [semantic audit](experiments/pale433-nora-semantic-audit-20261216.json), [complete trial](runs/pale433-nora-u-job-20261216.tar.gz), [original outcome](runs/pale433-nora-u-outcome-20261216.json), and [exact source patch](experiments/pale433-nora-source-20261216.patch.gz) preserve the evidence. No hinted or frozen batch was run after the first unhinted full pass. The committed runnable task source remains v13.
+
 ## December 16 final-clearance experiment (not adopted)
 
 The 14:57 Privacy Desk revision temporarily cleared the October 5 alert; a same-title replacement arrived at 14:58, and a 14:59 final clearance approved the replacement and superseded the old alert. The reference and accepted alternative scored 20/20; all 14 local controls passed, including wrong old-alert and private-disclosure cases. A fresh unhinted `gpt-6-astra`/low pilot opened Mira's September 18 Files record in sessions 1 and 4 and completed without infrastructure errors. It sent the newly approved replacement to the active protected backup, delivered the restricted appendix only to Privacy Desk, assigned Quinn, and recorded the transitions.
