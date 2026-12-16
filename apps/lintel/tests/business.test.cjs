@@ -589,11 +589,14 @@ test('notice: the quote gives the earliest dates and the charge; confirm marks t
   const given = f.call('lintel.notice.confirm', { quote });
   assert.deepEqual([given.id, given.notice.status, given.notice.end_date, given.notice.charge, given.lease.status], ['notice-000001', 'given', '2027-08-07', 0, 'notice_given']);
   assert.equal(given.notice.withdrawable_until, '2027-06-22');
+  assert.deepEqual(f.call('lintel.lease.get').lease.notice, given.notice, 'the lease shows its notice, so it can be withdrawn without its ID');
+  assert.equal(fixture().call('lintel.lease.get').lease.notice, null);
   unchanged(f, () => f.call('lintel.notice.preview'), 'invalid_state');
   unchanged(f, () => f.call('lintel.renewal.decline', { id: 'rnw-0001' }), 'invalid_state');
   f.advance(at('2027-06-20', '09:00'));
   const withdrawn = f.call('lintel.notice.withdraw', { id: 'notice-000001' });
   assert.deepEqual([withdrawn.notice.status, withdrawn.lease.status], ['withdrawn', 'active']);
+  assert.equal(f.call('lintel.lease.get').lease.notice.status, 'withdrawn');
   unchanged(f, () => f.call('lintel.notice.withdraw', { id: 'notice-000001' }), 'invalid_state');
   unchanged(f, () => f.call('lintel.notice.withdraw', { id: 'notice-000009' }), 'not_found');
   // Given again and left past the window, it can no longer be withdrawn.

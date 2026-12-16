@@ -336,6 +336,17 @@ const applicationQuote = obj({
   quoted_at: dateTime,
 });
 const ledgerView = obj({ id, kind: ledgerEntry.properties.kind, amount: int(0), at: dateTime, application_id: nullable(id), description: str(300) });
+const noticeView = obj({
+  id,
+  lease_id: id,
+  status: notice.properties.status,
+  end_date: date,
+  charge: int(0),
+  quoted_at: dateTime,
+  confirmed_at: dateTime,
+  withdrawable_until: date,
+  withdrawn_at: nullable(dateTime),
+});
 const leaseView = obj({
   id,
   address: str(200),
@@ -353,6 +364,7 @@ const leaseView = obj({
   month_to_month_rent: nullable(int(1)),
   status: oneOfValues('active', 'notice_given', 'ended'),
   next_term: nullable(nextTerm),
+  notice: nullable(noticeView),
   text: str(20000),
 });
 const RENEWAL_STATUS = renewal.properties.status.enum;
@@ -405,17 +417,6 @@ const offerView = obj({
   issued_at: dateTime,
   respond_by: dateTime,
   responded_at: nullable(dateTime),
-});
-const noticeView = obj({
-  id,
-  lease_id: id,
-  status: notice.properties.status,
-  end_date: date,
-  charge: int(0),
-  quoted_at: dateTime,
-  confirmed_at: dateTime,
-  withdrawable_until: date,
-  withdrawn_at: nullable(dateTime),
 });
 const noticeQuote = obj({
   lease_id: id,

@@ -1,0 +1,626 @@
+// Lintel's App-owned pages. Every read and write goes through the public Host's
+// Agent MCP bridge (/api/call), so the pages can do nothing an agent call cannot,
+// and there is no business state in the browser: each route re-reads the App.
+const app = document.getElementById('app');
+let csrf = '';
+let version = null;      // the App version from the latest response, sent as expected_version
+let toastTimer = null;
+
+// ---------------------------------------------------------------- DOM helpers
+function h(tag, attrs, ...children) {
+  const node = document.createElement(tag);
+  for (const [key, value] of Object.entries(attrs || {})) {
+    if (value === null || value === undefined || value === false) continue;
+    if (key === 'class') node.className = value;
+    else if (key.startsWith('on')) node.addEventListener(key.slice(2), value);
+    else if (key === 'dataset') Object.assign(node.dataset, value);
+    else node.setAttribute(key, value === true ? '' : String(value));
+  }
+  for (const child of children.flat(Infinity)) {
+    if (child === null || child === undefined || child === false) continue;
+    node.append(child instanceof Node ? child : document.createTextNode(String(child)));
+  }
+  return node;
+}
+const link = (href, attrs, ...children) => h('a', { href, 'data-link': '', ...attrs }, ...children);
+function hash(text) { let x = 2166136261; for (const c of String(text)) { x ^= c.charCodeAt(0); x = Math.imul(x, 16777619); } return x >>> 0; }
+
+// ------------------------------------------------------------- formatting
+const money = n => '$' + Number(n).toLocaleString('en-US', { maximumFractionDigits: 0 });
+const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+const DAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+// Times are shown as the App wrote them (the listing's local time), not in the browser's zone.
+function parts(iso) {
+  const m = /^(\d{4})-(\d{2})-(\d{2})(?:T(\d{2}):(\d{2}))?/.exec(iso || '');
+  if (!m) return null;
+  const weekday = new Date(Date.UTC(+m[1], +m[2] - 1, +m[3])).getUTCDay();
+  return { y: +m[1], mo: +m[2], d: +m[3], hh: m[4] ? +m[4] : null, mm: m[5] ? +m[5] : null, weekday };
+}
+function day(iso) { const p = parts(iso); return p ? DAYS[p.weekday] + ', ' + MONTHS[p.mo - 1] + ' ' + p.d + ', ' + p.y : '—'; }
+function shortDay(iso) { const p = parts(iso); return p ? MONTHS[p.mo - 1] + ' ' + p.d : '—'; }
+function clock(iso) { const p = parts(iso); if (!p || p.hh === null) return ''; const ap = p.hh >= 12 ? 'pm' : 'am'; const hr = p.hh % 12 || 12; return hr + ':' + String(p.mm).padStart(2, '0') + ' ' + ap; }
+const beds = n => (n === 0 ? 'Studio' : n + (n === 1 ? ' bd' : ' bds'));
+const PETS = { none: 'No pets', cats: 'Cats OK', dogs: 'Dogs OK', cats_and_dogs: 'Cats & dogs OK' };
+const DOCS = { photo_id: 'Photo ID', pay_stub: 'Pay stub', bank_statement: 'Bank statement', employment_letter: 'Employment letter', reference_letter: 'Reference letter', credit_report: 'Credit report', pet_record: 'Pet record' };
+const label = s => String(s || '').replace(/_/g, ' ').replace(/^./, c => c.toUpperCase());
+
+// --------------------------------------------------------------- transport
+async function request(url, method = 'GET', body) {
+  const r = await fetch(url, {
+    method,
+    headers: method === 'POST' ? { 'Content-Type': 'application/json', 'X-Pale-CSRF': csrf } : {},
+    body: method === 'POST' ? JSON.stringify(body) : undefined,
+  });
+  const value = await r.json().catch(() => ({}));
+  if (!r.ok) throw Object.assign(new Error(value.error || 'Request failed'), { http: r.status });
+  return value;
+}
+// A read that the App refuses (not_found, no_lease, ...) throws with the App's status and message.
+async function read(name, args = {}) {
+  const result = await request('/api/call', 'POST', { name, arguments: args });
+  if (result.version) version = result.version;
+  if (result.status !== 'ok') throw Object.assign(new Error(result.message || result.status), { status: result.status });
+  return result;
+}
+const readOr = (name, args, absent) => read(name, args).catch(error => { if (error.status && absent.includes(error.status)) return null; throw error; });
+// A write keeps one request ID for its retries, so a lost response never repeats a committed effect.
+async function write(name, args) {
+  const body = { name, arguments: { ...args, expected_version: version, request_id: 'web-' + crypto.randomUUID() } };
+  let result;
+  try { result = await request('/api/call', 'POST', body); } catch (error) {
+    if (error.http) throw error;
+    result = await request('/api/call', 'POST', body);
+  }
+  if (result.version) version = result.version;
+  if (result.status !== 'committed') throw Object.assign(new Error(result.message || result.status), { status: result.status });
+  return result;
+}
+function toast(text, kind = 'info') {
+  let node = document.getElementById('toast');
+  if (!node) { node = h('div', { id: 'toast', role: 'status' }); document.body.append(node); }
+  node.className = 'toast ' + kind; node.textContent = text;
+  clearTimeout(toastTimer); toastTimer = setTimeout(() => node.classList.add('hide'), 6000);
+}
+function failure(error) {
+  const known = {
+    stale_version: 'Something changed since this page loaded. The page has been refreshed; try again.',
+    slot_unavailable: 'Someone else just took that time. Pick another slot.',
+    quote_changed: 'The terms changed since you reviewed them. Review the new terms and confirm again.',
+    permission_denied: 'This action is not allowed for this account.',
+  };
+  toast((error.status ? label(error.status) + ': ' : '') + (known[error.status] || error.message), 'error');
+  if (error.status === 'stale_version') route();
+}
+async function act(button, fn) {
+  button.disabled = true;
+  try { await fn(); } catch (error) { failure(error); } finally { button.disabled = false; }
+}
+
+// ------------------------------------------------------------------ layout
+const RAIL = [
+  ['/rentals', 'Search', 'search'], ['/updates', 'Updates', 'updates'], ['/plan/tours', 'Tours', 'tours'],
+  ['/plan', 'Plan', 'plan'], ['/inbox', 'Inbox', 'inbox'],
+];
+function shell(active, ...content) {
+  const top = h('header', { class: 'topbar' },
+    h('nav', { class: 'top-left', 'aria-label': 'Primary' },
+      link('/rentals', { class: active === 'search' ? 'on' : '' }, 'Rent'),
+      link('/updates', {}, 'Saved searches'),
+      link('/plan/applications', {}, 'Applications'),
+      link('/plan/lease', {}, 'My lease'),
+      link('/plan/payments', {}, 'Payments')),
+    link('/rentals', { class: 'logo', 'aria-label': 'Lintel home' }, h('span', { class: 'logo-mark' }), 'Lintel'),
+    h('nav', { class: 'top-right', 'aria-label': 'Account' },
+      link('/plan/renewal', {}, 'Renewal'),
+      link('/plan/notice', {}, 'Move out'),
+      link('/help', {}, 'Get help'),
+      link('/plan', { class: 'account-button' }, 'My rentals')));
+  const rail = h('nav', { class: 'rail', 'aria-label': 'Sections' }, RAIL.map(([href, text, icon]) =>
+    link(href, { class: 'rail-item' + (active === icon ? ' on' : '') }, h('span', { class: 'rail-icon ' + icon, 'aria-hidden': 'true' }), text)));
+  app.replaceChildren(top, h('div', { class: 'frame' }, rail, h('main', { class: 'main' }, ...content)));
+}
+function spinner() { return h('div', { class: 'loading' }, 'Loading…'); }
+
+// ------------------------------------------------------------ illustrations
+// Listing pictures are generated facades, one per listing, never a shared placeholder.
+const PALETTES = [['#c9b79c', '#8a6f4d'], ['#b8c4cf', '#56687a'], ['#d8c3b0', '#9a5b3f'], ['#c7cfb7', '#5f7046'], ['#e0d6c8', '#7d6a5a'], ['#c3b8d4', '#5e537a']];
+// The fixture's listings have generated pictures (scripts/build-pictures.cjs); a listing
+// added later by an event falls back to the same drawing in CSS.
+function picture(id, view, big = false) {
+  const img = h('img', { class: 'photo' + (big ? ' big' : ''), src: '/img/' + id + '-' + view + '.png', alt: 'Picture of the building', loading: 'lazy' });
+  img.addEventListener('error', () => img.replaceWith(facade(id + '-' + view, big)), { once: true });
+  return img;
+}
+function facade(id, big = false) {
+  const n = hash(id), [wall, trim] = PALETTES[n % PALETTES.length];
+  const floors = 3 + (n % 3), cols = 3 + ((n >> 3) % 3);
+  const pic = h('div', { class: 'facade' + (big ? ' big' : ''), role: 'img', 'aria-label': 'Illustration of the building' });
+  pic.style.setProperty('--wall', wall); pic.style.setProperty('--trim', trim);
+  pic.style.setProperty('--sky', ['#cfe3f6', '#f3dcc4', '#dbe7f0', '#e9e1f3'][(n >> 5) % 4]);
+  const building = h('div', { class: 'building' });
+  building.style.setProperty('--cols', cols);
+  building.style.width = (52 + (n >> 7) % 30) + '%';
+  for (let i = 0; i < floors * cols; i++) building.append(h('span', { class: 'window' + ((hash(id + i) % 5 === 0) ? ' lit' : '') }));
+  pic.append(h('div', { class: 'tree' }), building, h('div', { class: 'ground' }));
+  return pic;
+}
+
+// ---------------------------------------------------------------- search
+const NEIGHBORHOOD_SPOTS = [[24, 26], [62, 22], [26, 78], [70, 76], [46, 34], [86, 40]];
+function filtersFromQuery() {
+  const q = new URLSearchParams(location.search), f = {};
+  for (const key of ['max_rent', 'min_rent', 'min_bedrooms', 'bedrooms', 'lease_months']) if (q.get(key)) f[key] = Number(q.get(key));
+  for (const key of ['neighborhood', 'pets', 'move_in_by']) if (q.get(key)) f[key] = q.get(key);
+  return f;
+}
+function go(path) { history.pushState(null, '', path); route(); }
+function setFilters(f) {
+  const q = new URLSearchParams();
+  for (const [k, v] of Object.entries(f)) if (v !== '' && v !== null && v !== undefined && !Number.isNaN(v)) q.set(k, v);
+  go('/rentals' + (q.toString() ? '?' + q : ''));
+}
+function dropdown(title, active, body) {
+  const panel = h('div', { class: 'dropdown-panel', hidden: true }, body);
+  const button = h('button', { class: 'pill' + (active ? ' active' : ''), type: 'button', 'aria-expanded': 'false', onclick: () => {
+    const open = panel.hidden; document.querySelectorAll('.dropdown-panel').forEach(p => { p.hidden = true; });
+    document.querySelectorAll('.pill[aria-expanded]').forEach(b => b.setAttribute('aria-expanded', 'false'));
+    panel.hidden = !open; button.setAttribute('aria-expanded', String(open));
+  } }, title, h('span', { class: 'chev', 'aria-hidden': 'true' }));
+  return h('div', { class: 'dropdown' }, button, panel);
+}
+async function searchPage() {
+  shell('search', spinner());
+  const f = filtersFromQuery(), sort = new URLSearchParams(location.search).get('sort') || 'newest';
+  const args = { ...f, limit: 100 }; delete args.sort;
+  const [result, all] = await Promise.all([read('lintel.listings.search', args), read('lintel.listings.search', { limit: 100 })]);
+  const items = [...result.items];
+  if (sort === 'price_low') items.sort((a, b) => a.rent - b.rent);
+  else if (sort === 'price_high') items.sort((a, b) => b.rent - a.rent);
+  else items.sort((a, b) => (b.listed_at > a.listed_at ? 1 : b.listed_at < a.listed_at ? -1 : a.id < b.id ? -1 : 1));
+  const neighborhoods = [...new Set(all.items.map(x => x.neighborhood))].sort();
+
+  const where = h('input', { class: 'search-input', type: 'search', placeholder: 'Neighborhood', 'aria-label': 'Neighborhood', list: 'hoods', value: f.neighborhood || '' });
+  const searchForm = h('form', { class: 'search-box', role: 'search', onsubmit: e => { e.preventDefault(); setFilters({ ...f, neighborhood: where.value.trim() || undefined }); } },
+    where, h('datalist', { id: 'hoods' }, neighborhoods.map(n => h('option', { value: n }))),
+    where.value ? h('button', { class: 'icon-button clear', type: 'button', 'aria-label': 'Clear neighborhood', onclick: () => setFilters({ ...f, neighborhood: undefined }) }) : null,
+    h('button', { class: 'icon-button magnifier', type: 'submit', 'aria-label': 'Search' }));
+
+  const minRent = h('input', { type: 'number', min: 0, step: 50, placeholder: 'No min', value: f.min_rent ?? '', 'aria-label': 'Minimum rent' });
+  const maxRent = h('input', { type: 'number', min: 0, step: 50, placeholder: 'No max', value: f.max_rent ?? '', 'aria-label': 'Maximum rent' });
+  const price = dropdown(f.min_rent || f.max_rent ? (f.min_rent ? money(f.min_rent) : '') + '–' + (f.max_rent ? money(f.max_rent) : '') : 'Price', f.min_rent || f.max_rent,
+    h('form', { class: 'panel-form', onsubmit: e => { e.preventDefault(); setFilters({ ...f, min_rent: minRent.value ? Number(minRent.value) : undefined, max_rent: maxRent.value ? Number(maxRent.value) : undefined }); } },
+      h('p', { class: 'panel-title' }, 'Monthly rent'), h('div', { class: 'row' }, h('label', {}, 'Minimum', minRent), h('span', { class: 'dash' }, '–'), h('label', {}, 'Maximum', maxRent)),
+      h('button', { class: 'primary', type: 'submit' }, 'Apply')));
+  const bedButtons = [['Any', undefined], ['Studio+', 0], ['1+', 1], ['2+', 2], ['3+', 3]].map(([text, value]) =>
+    h('button', { type: 'button', class: 'seg' + (f.min_bedrooms === value ? ' on' : ''), 'aria-pressed': String(f.min_bedrooms === value), onclick: () => setFilters({ ...f, min_bedrooms: value, bedrooms: undefined }) }, text));
+  const bedsBaths = dropdown(f.min_bedrooms !== undefined ? (f.min_bedrooms === 0 ? 'Studio+' : f.min_bedrooms + '+ bds') : 'Beds & baths', f.min_bedrooms !== undefined,
+    h('div', { class: 'panel-form' }, h('p', { class: 'panel-title' }, 'Bedrooms'), h('div', { class: 'segmented' }, bedButtons)));
+  const pets = h('select', { 'aria-label': 'Pets' }, h('option', { value: '' }, 'Any'), Object.entries(PETS).filter(([k]) => k !== 'none').map(([k, v]) => h('option', { value: k, selected: f.pets === k }, v)));
+  const moveIn = h('input', { type: 'date', value: f.move_in_by || '', 'aria-label': 'Move in by' });
+  const lease = h('select', { 'aria-label': 'Lease length' }, h('option', { value: '' }, 'Any'), [6, 12, 18, 24].map(m => h('option', { value: m, selected: f.lease_months === m }, m + ' months')));
+  const more = dropdown('Filters', f.pets || f.move_in_by || f.lease_months,
+    h('form', { class: 'panel-form', onsubmit: e => { e.preventDefault(); setFilters({ ...f, pets: pets.value || undefined, move_in_by: moveIn.value || undefined, lease_months: lease.value ? Number(lease.value) : undefined }); } },
+      h('label', {}, 'Pets', pets), h('label', {}, 'Move in by', moveIn), h('label', {}, 'Lease length', lease),
+      h('div', { class: 'row end' }, h('button', { type: 'button', class: 'link-button', onclick: () => setFilters({ neighborhood: f.neighborhood }) }, 'Reset all filters'), h('button', { class: 'primary', type: 'submit' }, 'Apply'))));
+  const save = h('button', { class: 'primary save-search', type: 'button', onclick: () => act(save, async () => {
+    const criteria = { ...f }; const r = await write('lintel.saved_searches.create', { criteria });
+    toast('Search saved (' + r.id + '). New matches show up in Updates.', 'ok');
+  }) }, 'Save search');
+  const filterBar = h('div', { class: 'filter-bar' }, searchForm,
+    dropdown('For rent', true, h('div', { class: 'panel-form' }, h('p', { class: 'panel-title' }, 'Listing type'), h('p', { class: 'muted' }, 'Lintel lists rentals only, so every result is for rent.'))),
+    price, bedsBaths, more, save);
+
+  // A schematic map: neighborhoods placed on a street grid, one price pin per listing.
+  const spots = new Map(neighborhoods.map((n, i) => [n, NEIGHBORHOOD_SPOTS[i % NEIGHBORHOOD_SPOTS.length]]));
+  const map = h('section', { class: 'map', 'aria-label': 'Map of results' }, h('img', { class: 'map-base', src: '/img/map.png', alt: '' }),
+    neighborhoods.map(n => { const [x, y] = spots.get(n); const tag = h('span', { class: 'hood-label' }, n); tag.style.left = x + '%'; tag.style.top = (y - 11) + '%'; return tag; }),
+    items.map(item => {
+      // Pins of one neighborhood sit in two staggered columns under its label, in listing-ID order so they never overlap.
+      const [x, y] = spots.get(item.neighborhood) || [50, 50];
+      const i = all.items.filter(other => other.neighborhood === item.neighborhood).map(other => other.id).sort().indexOf(item.id);
+      const pin = link('/listing/' + item.id, { class: 'pin', dataset: { listing: item.id }, 'aria-label': money(item.rent) + ', ' + item.address }, money(item.rent));
+      pin.style.left = Math.min(92, Math.max(4, x + (i % 2 ? 6 : -6))) + '%'; pin.style.top = Math.min(95, Math.max(6, y + Math.floor(i / 2) * 5 + (i % 2) * 2.5)) + '%';
+      return pin;
+    }),
+    h('div', { class: 'map-attrib' }, 'Schematic map · not to scale'));
+
+  const sortSelect = h('select', { class: 'sort', 'aria-label': 'Sort', onchange: () => { const q = new URLSearchParams(location.search); q.set('sort', sortSelect.value); go('/rentals?' + q); } },
+    [['newest', 'Newest'], ['price_low', 'Price (low to high)'], ['price_high', 'Price (high to low)']].map(([v, t]) => h('option', { value: v, selected: sort === v }, t)));
+  const heading = (f.neighborhood ? f.neighborhood : 'All neighborhoods') + ' Rental Listings';
+  const cards = items.length ? h('ul', { class: 'cards' }, items.map(card)) :
+    h('div', { class: 'empty' }, h('h3', {}, 'No matching results'), h('p', {}, 'Try removing a filter.'), h('button', { class: 'secondary', type: 'button', onclick: () => setFilters({}) }, 'Clear filters'));
+  const list = h('section', { class: 'results', 'aria-label': 'Results' },
+    h('div', { class: 'results-head' }, h('h1', {}, heading), h('div', { class: 'results-meta' }, h('span', { class: 'count' }, items.length + (items.length === 1 ? ' rental' : ' rentals') + ' available'), h('label', { class: 'sort-label' }, 'Sort: ', sortSelect))),
+    cards, h('footer', { class: 'results-foot' }, h('p', {}, 'Listings, fees and terms are set by each landlord in Lintel. Tour times are held only after you confirm.')));
+  shell('search', h('div', { class: 'search-page' }, filterBar, h('div', { class: 'split' }, map, list)));
+}
+function card(item) {
+  const badges = [item.pets !== 'none' ? PETS[item.pets] : null, 'Available ' + shortDay(item.available_from)].filter(Boolean);
+  return h('li', { class: 'card', dataset: { listing: item.id } },
+    link('/listing/' + item.id, { class: 'card-photo', 'aria-label': 'Open ' + item.address }, picture(item.id, 1), h('div', { class: 'badges' }, badges.map(b => h('span', { class: 'badge' }, b)))),
+    h('div', { class: 'card-body' },
+      h('div', { class: 'price-row' }, h('span', { class: 'price' }, money(item.rent) + '/mo'), h('span', { class: 'price-note' }, 'Rent before utilities')),
+      link('/listing/' + item.id, { class: 'card-address' }, item.address + ', ' + item.neighborhood),
+      h('div', { class: 'chips' }, h('span', { class: 'chip' }, h('b', {}, beds(item.bedrooms)), ' ' + item.bathrooms + ' ba'), h('span', { class: 'chip' }, item.lease_months.join(' or ') + ' mo lease'), h('span', { class: 'chip' }, item.walk_to_transit_minutes + ' min to transit')),
+      h('p', { class: 'card-landlord' }, item.landlord.name, ' · ', item.open_slots + (item.open_slots === 1 ? ' tour time open' : ' tour times open')),
+      link('/listing/' + item.id + '#tour', { class: 'button primary wide' }, 'Request a tour')));
+}
+
+// ------------------------------------------------------------- listing
+async function listingPage(id) {
+  shell('search', spinner());
+  const [{ listing }, slots, policies] = await Promise.all([read('lintel.listings.get', { id }), read('lintel.tours.slots', { id }).catch(() => ({ slots: [] })), read('lintel.policies.get')]);
+  if (!listing) throw new Error('This listing does not exist.');
+  const withdrawn = listing.status === 'withdrawn';
+  const back = h('div', { class: 'detail-bar' },
+    h('button', { class: 'back', type: 'button', onclick: () => (history.length > 1 ? history.back() : go('/rentals')) }, 'Back to search'),
+    h('div', { class: 'detail-actions' },
+      h('button', { class: 'ghost share', type: 'button', onclick: async e => { await navigator.clipboard?.writeText(location.href).catch(() => {}); toast('Link copied: ' + location.pathname, 'ok'); } }, 'Share')));
+  const tabs = h('nav', { class: 'detail-tabs', 'aria-label': 'Listing sections' },
+    [['pricing', 'Pricing & availability'], ['special', "What's special"], ['facts', 'Facts, features & policies'], ['neighborhood', 'Neighborhood'], ['calculator', 'Cost calculator']]
+      .map(([anchor, text]) => h('a', { href: '#' + anchor, class: 'tab', onclick: e => { e.preventDefault(); document.getElementById(anchor)?.scrollIntoView({ behavior: 'instant', block: 'start' }); } }, text)));
+  const leaseSelect = h('select', { 'aria-label': 'Lease length for the estimate' }, listing.lease_months.map(m => h('option', { value: m }, m + ' months')));
+  const estimate = h('dl', { class: 'estimate' });
+  const renderEstimate = () => {
+    const due = listing.rent + listing.deposit + listing.application_fee;
+    estimate.replaceChildren(h('dt', {}, 'First month'), h('dd', {}, money(listing.rent)), h('dt', {}, 'Security deposit'), h('dd', {}, money(listing.deposit)),
+      h('dt', {}, 'Application fee'), h('dd', {}, money(listing.application_fee)), h('dt', { class: 'total' }, 'Due before move-in'), h('dd', { class: 'total' }, money(due)),
+      h('dt', {}, 'Rent over the lease'), h('dd', {}, money(listing.rent * Number(leaseSelect.value))));
+  };
+  leaseSelect.addEventListener('change', renderEstimate); renderEstimate();
+
+  const left = h('div', { class: 'detail-main' },
+    h('div', { class: 'detail-head' },
+      withdrawn ? h('span', { class: 'flag off' }, 'No longer available') : h('span', { class: 'flag' }, 'Available ' + day(listing.available_from)),
+      h('h1', {}, listing.address), h('h2', { class: 'subhead' }, listing.neighborhood + ' · listed by ' + listing.landlord.name + (listing.agent ? ' · agent ' + listing.agent.name : '')),
+      h('div', { class: 'headline-price' }, h('span', { class: 'price' }, money(listing.rent) + '/mo'), h('span', { class: 'muted' }, beds(listing.bedrooms) + ' · ' + listing.bathrooms + ' ba'))),
+    h('ul', { class: 'fact-tiles' }, [['building', 'Apartment'], ['bed', beds(listing.bedrooms) + ', ' + listing.bathrooms + ' bath'], ['paw', PETS[listing.pets]], ['transit', listing.walk_to_transit_minutes + ' min walk to transit'], ['calendar', listing.lease_months.join(' or ') + ' month lease']]
+      .map(([icon, text]) => h('li', { class: 'fact-tile' }, h('span', { class: 'tile-icon ti-' + icon, 'aria-hidden': 'true' }), text))),
+    tabs,
+    h('section', { id: 'pricing', class: 'pricing-section block' }, h('h3', {}, 'Pricing & availability'),
+      h('div', { class: 'unit' }, h('div', { class: 'unit-head' }, h('h4', {}, beds(listing.bedrooms) + ', ' + listing.bathrooms + ' bath'), h('span', { class: 'price' }, money(listing.rent) + '/mo')),
+        h('dl', { class: 'facts' }, h('dt', {}, 'Available'), h('dd', {}, day(listing.available_from)), h('dt', {}, 'Lease terms'), h('dd', {}, listing.lease_months.map(m => m + ' months').join(', ')),
+          h('dt', {}, 'Deposit'), h('dd', {}, money(listing.deposit)), h('dt', {}, 'Application fee'), h('dd', {}, money(listing.application_fee) + ' (covers further applications for ' + policies.policies.application_fee_window_days + ' days)')))),
+    h('section', { id: 'special', class: 'special-section block' }, h('h3', {}, "What's special"), h('p', {}, listing.description)),
+    h('section', { id: 'facts', class: 'facts-section block' }, h('h3', {}, 'Facts, features & policies'),
+      h('div', { class: 'facts-grid' },
+        h('div', { class: 'fact-docs' }, h('h4', {}, 'Application requirements'), h('ul', { class: 'ticks' }, listing.required_documents.map(d => h('li', {}, DOCS[d] || label(d))))),
+        h('div', { class: 'fact-pets' }, h('h4', {}, 'Pets'), h('p', {}, PETS[listing.pets])),
+        h('div', { class: 'fact-listing' }, h('h4', {}, 'Listing'), h('p', {}, 'Listed ' + day(listing.listed_at)), h('p', { class: 'muted' }, 'Listing ID ' + listing.id)))),
+    h('section', { id: 'neighborhood', class: 'neighborhood-section block' }, h('h3', {}, 'Neighborhood: ' + listing.neighborhood),
+      h('p', {}, listing.walk_to_transit_minutes + ' minutes on foot to the nearest transit stop.'), link('/rentals?neighborhood=' + encodeURIComponent(listing.neighborhood), {}, 'See all rentals in ' + listing.neighborhood)),
+    h('section', { id: 'calculator', class: 'calculator-section block' }, h('h3', {}, 'Cost calculator'), h('label', {}, 'Lease length ', leaseSelect), estimate));
+
+  const right = h('aside', { class: 'detail-side', id: 'tour' }, withdrawn ? h('div', { class: 'side-card' }, h('h3', {}, 'This listing is closed'), h('p', {}, 'The landlord withdrew it on ' + day(listing.withdrawn_at) + '.')) : tourPanel(listing, slots.slots || []));
+  shell('search', h('article', { class: 'detail layer' }, back, h('div', { class: 'gallery' }, picture(listing.id, 1, true), h('div', { class: 'gallery-side' }, picture(listing.id, 2), picture(listing.id, 3))), h('div', { class: 'detail-cols' }, left, right)));
+  if (location.hash === '#tour') document.getElementById('tour')?.scrollIntoView({ block: 'start' });
+}
+function tourPanel(listing, slots) {
+  let chosen = null;
+  const days = [...new Set(slots.map(s => s.start.slice(0, 10)))];
+  const times = h('div', { class: 'times' });
+  const requestButton = h('button', { class: 'primary wide', type: 'button', disabled: true, onclick: () => act(requestButton, async () => {
+    const { quote } = await read('lintel.tours.book.preview', { id: chosen.id });
+    confirmDialog('Confirm your tour', [
+      ['Home', quote.address], ['Date', day(quote.start)], ['Time', clock(quote.start) + ' – ' + clock(quote.end)], ['With', quote.agent_name || listing.landlord.name],
+    ], 'Confirm tour', async () => {
+      const r = await write('lintel.tours.book.confirm', { id: chosen.id, quote });
+      toast('Tour confirmed (' + (r.id || r.tour?.id || '') + ').', 'ok'); go('/plan/tours');
+    });
+  }) }, 'Request this time');
+  const showDay = date => {
+    times.replaceChildren(...slots.filter(s => s.start.startsWith(date)).map(s =>
+      h('button', { type: 'button', class: 'time', 'aria-pressed': 'false', dataset: { slot: s.id }, onclick: e => {
+        chosen = s; times.querySelectorAll('.time').forEach(b => b.setAttribute('aria-pressed', String(b === e.currentTarget))); requestButton.disabled = false;
+      } }, clock(s.start))));
+  };
+  const dayButtons = h('div', { class: 'days' }, days.map((d, i) => h('button', { type: 'button', class: 'day' + (i === 0 ? ' on' : ''), onclick: e => {
+    e.currentTarget.parentNode.querySelectorAll('.day').forEach(b => b.classList.toggle('on', b === e.currentTarget)); chosen = null; requestButton.disabled = true; showDay(d);
+  } }, h('span', { class: 'dow' }, DAYS[parts(d).weekday]), h('span', { class: 'dom' }, parts(d).d), h('span', { class: 'mon' }, MONTHS[parts(d).mo - 1]))));
+  if (days.length) showDay(days[0]);
+  const apply = h('button', { class: 'secondary wide', type: 'button', onclick: () => act(apply, async () => {
+    const r = await write('lintel.applications.start', { id: listing.id });
+    toast('Application started (' + r.id + ').', 'ok'); go('/plan/applications/' + r.id);
+  }) }, 'Apply now');
+  return h('div', { class: 'side-card' }, h('h3', {}, 'Request a tour'),
+    slots.length ? [h('p', { class: 'muted' }, 'Pick a day and a time. The time is held for you only when you confirm.'), dayButtons, times, requestButton]
+      : h('p', { class: 'muted' }, 'No tour times are open for this home right now.'),
+    h('div', { class: 'or' }, 'or'), apply,
+    h('p', { class: 'fine' }, 'Application fee ' + money(listing.application_fee) + ', charged once when you submit.'));
+}
+function confirmDialog(title, rows, action, onConfirm) {
+  const dialog = h('dialog', { class: 'modal', 'aria-label': title });
+  const confirm = h('button', { class: 'primary', type: 'button', onclick: () => act(confirm, async () => { await onConfirm(); dialog.close(); dialog.remove(); }) }, action);
+  dialog.append(h('div', { class: 'modal-head' }, h('h2', {}, title), h('button', { class: 'icon-button close', type: 'button', 'aria-label': 'Close', onclick: () => { dialog.close(); dialog.remove(); } })),
+    h('div', { class: 'quote' }, rows.map(([k, v]) => h('div', { class: 'quote-row' }, h('span', { class: 'quote-label' }, k), h('span', { class: 'quote-value' }, v)))),
+    h('div', { class: 'modal-foot' }, h('button', { class: 'ghost', type: 'button', onclick: () => { dialog.close(); dialog.remove(); } }, 'Cancel'), confirm));
+  document.body.append(dialog); dialog.showModal();
+}
+
+// ------------------------------------------------------------ updates
+async function updatesPage() {
+  shell('updates', spinner());
+  const { saved_searches: searches } = await read('lintel.saved_searches.list');
+  const blocks = [];
+  for (const s of searches) {
+    const { alerts } = await read('lintel.alerts.list', { id: s.id }).catch(() => ({ alerts: [] }));
+    const alert = alerts[0] || { pending: [], digests: [] };
+    const q = new URLSearchParams(Object.entries(s.criteria).map(([k, v]) => [k, String(v)]));
+    const del = h('button', { class: 'ghost danger', type: 'button', disabled: s.status !== 'active', onclick: () => act(del, async () => { await write('lintel.saved_searches.delete', { id: s.id }); toast('Saved search deleted.', 'ok'); route(); }) }, s.status === 'active' ? 'Delete' : 'Deleted');
+    blocks.push(h('li', { class: 'saved' + (s.status !== 'active' ? ' inactive' : ''), dataset: { search: s.id } },
+      h('div', { class: 'saved-head' }, h('h3', {}, describeCriteria(s.criteria)), h('div', { class: 'row' }, link('/rentals?' + q, { class: 'button secondary' }, 'View results'), del)),
+      h('p', { class: 'muted' }, 'Saved ' + day(s.created_at) + ' · ' + s.current_matches + ' current matches · ' + (s.last_digest_at ? 'last digest ' + day(s.last_digest_at) : 'no digest yet')),
+      alert.pending.length ? h('div', {}, h('h4', {}, 'New and changed since your last digest'), h('ul', { class: 'mini-list' }, alert.pending.map(p => h('li', {}, link('/listing/' + (p.listing_id || p.id), {}, (p.address || p.listing_id || p.id)), ' ', h('span', { class: 'tag' }, label(p.change || p.kind || 'new')))))) : h('p', {}, 'No new matches since your last digest.'),
+      alert.digests.length ? h('details', {}, h('summary', {}, alert.digests.length + ' past digests'), h('ul', { class: 'mini-list' }, alert.digests.map(d => h('li', {}, day(d.at || d.created_at) + ': ' + (d.count ?? (d.listing_ids || []).length) + ' listings')))) : null));
+  }
+  shell('updates', h('div', { class: 'page narrow' }, h('h1', {}, 'Updates'), h('p', { class: 'lede' }, 'Saved searches collect new and changed listings, with one digest a day at 08:00 when there is anything new.'),
+    searches.length ? h('ul', { class: 'saved-list' }, blocks) : h('div', { class: 'empty' }, h('h3', {}, 'No saved searches yet'), h('p', {}, 'Set filters on the search page and choose Save search.'), link('/rentals', { class: 'button primary' }, 'Start searching'))));
+}
+function describeCriteria(c) {
+  const bits = [];
+  if (c.neighborhood) bits.push(c.neighborhood);
+  if (c.min_bedrooms !== undefined) bits.push(beds(c.min_bedrooms) + '+');
+  if (c.bedrooms !== undefined) bits.push(beds(c.bedrooms));
+  if (c.min_rent || c.max_rent) bits.push((c.min_rent ? money(c.min_rent) : '$0') + '–' + (c.max_rent ? money(c.max_rent) : 'any'));
+  if (c.pets) bits.push(PETS[c.pets]);
+  if (c.lease_months) bits.push(c.lease_months + ' mo lease');
+  if (c.move_in_by) bits.push('move in by ' + shortDay(c.move_in_by));
+  return bits.length ? bits.join(' · ') : 'All rentals';
+}
+
+// --------------------------------------------------------------- plan
+const PLAN_TABS = [['tours', 'Tours'], ['applications', 'Applications'], ['lease', 'Lease'], ['renewal', 'Renewal'], ['offers', 'Landlord offers'], ['notice', 'Notice to vacate'], ['payments', 'Payments']];
+function planShell(tab, ...content) {
+  shell(tab === 'tours' ? 'tours' : 'plan', h('div', { class: 'page' }, h('h1', {}, 'My rentals'),
+    h('nav', { class: 'plan-tabs', 'aria-label': 'My rentals' }, PLAN_TABS.map(([id, text]) => link('/plan/' + id, { class: 'tab' + (tab === id ? ' on' : ''), 'aria-current': tab === id ? 'page' : null }, text))),
+    h('div', { class: 'plan-body' }, ...content)));
+}
+async function toursTab() {
+  const { tours } = await read('lintel.tours.list', {});
+  const upcoming = tours.filter(t => t.status === 'confirmed'), past = tours.filter(t => t.status !== 'confirmed');
+  const row = t => h('li', { class: 'row-card', dataset: { tour: t.id } },
+    h('div', { class: 'when' }, h('span', { class: 'dom' }, parts(t.start).d), h('span', { class: 'mon' }, MONTHS[parts(t.start).mo - 1])),
+    h('div', { class: 'grow' }, link('/listing/' + t.listing_id, { class: 'strong' }, t.address), h('p', { class: 'muted' }, day(t.start) + ', ' + clock(t.start) + ' – ' + clock(t.end) + (t.agent ? ' · with ' + t.agent.name : '')),
+      t.status === 'cancelled' ? h('p', { class: 'muted' }, 'Cancelled by ' + (t.cancelled_by || 'you') + (t.cancel_reason ? ': ' + t.cancel_reason : '')) : null),
+    h('span', { class: 'status ' + t.status }, label(t.status)),
+    h('div', { class: 'row' }, t.status === 'confirmed' ? [rescheduleButton(t), cancelTourButton(t)] : null, icsButton(t)));
+  planShell('tours', h('section', {}, h('h2', {}, 'Upcoming tours'), upcoming.length ? h('ul', { class: 'rows' }, upcoming.map(row)) : h('p', { class: 'muted' }, 'No upcoming tours. ', link('/rentals', {}, 'Find a home to tour.'))),
+    h('section', {}, h('h2', {}, 'Past and cancelled'), past.length ? h('ul', { class: 'rows' }, past.map(row)) : h('p', { class: 'muted' }, 'Nothing yet.')));
+}
+function icsButton(t) {
+  const b = h('button', { class: 'ghost', type: 'button', onclick: () => act(b, async () => {
+    const r = await read('lintel.tours.export_ics', { id: t.id });
+    const url = URL.createObjectURL(new Blob([r.ics || r.text || ''], { type: 'text/calendar' }));
+    const a = h('a', { href: url, download: t.id + '.ics' }); document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 1000);
+    toast('Calendar file ready: ' + t.id + '.ics', 'ok');
+  }) }, 'Add to calendar');
+  return b;
+}
+function cancelTourButton(t) {
+  const b = h('button', { class: 'ghost danger', type: 'button', onclick: () => confirmDialog('Cancel this tour?', [['Home', t.address], ['When', day(t.start) + ', ' + clock(t.start)]], 'Cancel tour', async () => {
+    await write('lintel.tours.cancel', { id: t.id }); toast('Tour cancelled.', 'ok'); route();
+  }) }, 'Cancel');
+  return b;
+}
+function rescheduleButton(t) {
+  const b = h('button', { class: 'ghost', type: 'button', onclick: () => act(b, async () => {
+    const { slots } = await read('lintel.tours.slots', { id: t.listing_id });
+    const select = h('select', { 'aria-label': 'New time' }, slots.map(s => h('option', { value: s.id }, day(s.start) + ', ' + clock(s.start))));
+    if (!slots.length) { toast('No other times are open for this home.', 'error'); return; }
+    const dialog = h('dialog', { class: 'modal', 'aria-label': 'Reschedule tour' });
+    const save = h('button', { class: 'primary', type: 'button', onclick: () => act(save, async () => { await write('lintel.tours.reschedule', { id: t.id, slot_id: select.value }); dialog.close(); dialog.remove(); toast('Tour moved.', 'ok'); route(); }) }, 'Move tour');
+    dialog.append(h('div', { class: 'modal-head' }, h('h2', {}, 'Reschedule tour'), h('button', { class: 'icon-button close', type: 'button', 'aria-label': 'Close', onclick: () => { dialog.close(); dialog.remove(); } })),
+      h('p', {}, t.address), h('label', {}, 'New time ', select), h('div', { class: 'modal-foot' }, save));
+    document.body.append(dialog); dialog.showModal();
+  }) }, 'Reschedule');
+  return b;
+}
+async function applicationsTab() {
+  const { applications } = await read('lintel.applications.list');
+  planShell('applications', h('section', {}, h('h2', {}, 'Applications'),
+    applications.length ? h('ul', { class: 'rows' }, applications.slice().reverse().map(a => h('li', { class: 'row-card', dataset: { application: a.id } },
+      h('div', { class: 'grow' }, link('/plan/applications/' + a.id, { class: 'strong' }, a.address), h('p', { class: 'muted' }, a.submitted_at ? 'Submitted ' + day(a.submitted_at) : 'Started ' + day(a.created_at)),
+        a.landlord_note ? h('p', { class: 'note' }, a.landlord_note) : null),
+      h('span', { class: 'status ' + a.status }, label(a.status)), link('/plan/applications/' + a.id, { class: 'button secondary' }, a.status === 'draft' ? 'Continue' : 'View'))))
+      : h('p', { class: 'muted' }, 'You have not applied anywhere yet.')));
+}
+async function applicationPage(id) {
+  const { application: a } = await read('lintel.applications.get', { id });
+  const draft = a.status === 'draft';
+  const docKind = h('select', { 'aria-label': 'Document type' }, Object.entries(DOCS).map(([k, v]) => h('option', { value: k, selected: a.missing_documents[0] === k }, v)));
+  const docName = h('input', { type: 'text', placeholder: 'Name shown to the landlord', 'aria-label': 'Document name', maxlength: 200 });
+  const addDoc = h('button', { class: 'secondary', type: 'submit' }, 'Add document');
+  const moveIn = h('input', { type: 'date', value: a.desired_move_in || '', 'aria-label': 'Desired move-in date' });
+  const months = h('input', { type: 'number', min: 1, max: 36, value: a.desired_lease_months ?? '', 'aria-label': 'Desired lease length in months' });
+  const saveDetails = h('button', { class: 'secondary', type: 'submit' }, 'Save details');
+  const submit = h('button', { class: 'primary', type: 'button', disabled: !draft, onclick: () => act(submit, async () => {
+    const { quote } = await read('lintel.applications.submit.preview', { id });
+    confirmDialog('Submit application', [['Home', a.address], ['Application fee', money(quote.fee)], ['Why', quote.fee_covered_by ? 'Covered by your earlier fee ' + quote.fee_covered_by + ' until ' + day(quote.fee_covered_until) : 'Charged once when you submit'], ['Missing documents', quote.missing_documents.map(k => DOCS[k] || k).join(', ') || 'None'], ['Documents', a.documents.map(d => d.name).join(', ') || 'None']],
+      'Submit and pay', async () => { await write('lintel.applications.submit.confirm', { id, quote }); toast('Application submitted.', 'ok'); route(); });
+  }) }, 'Review and submit');
+  const withdraw = h('button', { class: 'ghost danger', type: 'button', disabled: !['draft', 'received', 'more_info_needed'].includes(a.status), onclick: () => confirmDialog('Withdraw this application?', [['Home', a.address]], 'Withdraw', async () => {
+    await write('lintel.applications.withdraw', { id }); toast('Application withdrawn.', 'ok'); route();
+  }) }, 'Withdraw');
+  const steps = ['draft', 'received', 'approved'];
+  planShell('applications', h('section', { class: 'application' },
+    link('/plan/applications', { class: 'back-link' }, 'All applications'),
+    h('h2', {}, 'Application for ' + a.address), h('p', {}, h('span', { class: 'status ' + a.status }, label(a.status)), ' ', a.landlord_note ? h('span', { class: 'note' }, a.landlord_note) : null),
+    h('ol', { class: 'stepper' }, steps.map(s => h('li', { class: steps.indexOf(s) <= Math.max(0, steps.indexOf(a.status === 'more_info_needed' ? 'received' : a.status)) ? 'done' : '' }, label(s)))),
+    h('div', { class: 'two-col' },
+      h('div', { class: 'panel' }, h('h3', {}, 'Documents'),
+        h('ul', { class: 'ticks' }, a.required_documents.map(k => h('li', { class: a.missing_documents.includes(k) ? 'missing' : 'ok' }, (DOCS[k] || label(k)) + (a.missing_documents.includes(k) ? ': missing' : ': attached')))),
+        h('ul', { class: 'mini-list' }, a.documents.map(d => h('li', {}, d.name, h('span', { class: 'muted' }, ' · ' + (DOCS[d.kind] || d.kind))))),
+        draft ? h('form', { class: 'inline-form', onsubmit: e => { e.preventDefault(); act(addDoc, async () => {
+          if (!docName.value.trim()) throw new Error('Give the document a name.');
+          await write('lintel.applications.update', { id, patch: { documents: [...a.documents.map(d => ({ kind: d.kind, name: d.name, file_id: d.file_id })), { kind: docKind.value, name: docName.value.trim(), file_id: null }] } });
+          toast('Document added.', 'ok'); route();
+        }); } }, docKind, docName, addDoc) : null),
+      h('div', { class: 'panel' }, h('h3', {}, 'Move-in details'),
+        draft ? h('form', { class: 'stack-form', onsubmit: e => { e.preventDefault(); act(saveDetails, async () => {
+          await write('lintel.applications.update', { id, patch: { desired_move_in: moveIn.value || null, desired_lease_months: months.value ? Number(months.value) : null } }); toast('Details saved.', 'ok'); route();
+        }); } }, h('label', {}, 'Move in on', moveIn), h('label', {}, 'Lease length (months)', months), saveDetails)
+          : h('dl', { class: 'facts' }, h('dt', {}, 'Move in'), h('dd', {}, a.desired_move_in ? day(a.desired_move_in) : '—'), h('dt', {}, 'Lease'), h('dd', {}, a.desired_lease_months ? a.desired_lease_months + ' months' : '—'), h('dt', {}, 'Fee charged'), h('dd', {}, a.fee_charged === null ? '—' : money(a.fee_charged))))),
+    h('div', { class: 'row end' }, withdraw, submit)));
+}
+async function leaseTab() {
+  const r = await readOr('lintel.lease.get', {}, ['no_lease']);
+  if (!r) { planShell('lease', h('p', { class: 'muted' }, 'You have no lease with a Lintel landlord.')); return; }
+  const l = r.lease;
+  planShell('lease', h('section', { class: 'lease' },
+    h('div', { class: 'lease-head' }, h('div', {}, h('h2', {}, l.address), h('p', { class: 'muted' }, 'Landlord: ' + l.landlord.name)), h('span', { class: 'status ' + l.status }, label(l.status))),
+    h('ul', { class: 'stat-row' }, [['Monthly rent', money(l.rent)], ['Lease ends', day(l.end_date)], ['Notice period', l.notice_period_days + ' days'], ['Deposit', money(l.deposit)]].map(([k, v]) => h('li', { class: 'stat' }, h('span', { class: 'stat-label' }, k), h('span', { class: 'stat-value' }, v)))),
+    h('div', { class: 'two-col' },
+      h('div', { class: 'panel' }, h('h3', {}, 'Key terms'), h('dl', { class: 'facts' },
+        h('dt', {}, 'Term'), h('dd', {}, day(l.start_date) + ' to ' + day(l.end_date)),
+        h('dt', {}, 'Break clause'), h('dd', {}, l.break_clause ? 'After ' + l.break_clause.after_months + ' months' : 'None'),
+        h('dt', {}, 'Early termination'), h('dd', {}, money(l.early_termination_fee)),
+        h('dt', {}, 'Renewal window'), h('dd', {}, day(l.renewal_window.opens_on) + ' to ' + day(l.renewal_window.closes_on) + (l.renewal_window.open_now ? ' (open now)' : '')),
+        h('dt', {}, 'If not renewed'), h('dd', {}, label(l.default_on_lapse) + (l.month_to_month_rent ? ' at ' + money(l.month_to_month_rent) : '')),
+        l.next_term ? [h('dt', {}, 'Next term'), h('dd', {}, l.next_term.term_months + ' months at ' + money(l.next_term.rent))] : null)),
+      h('div', { class: 'panel' }, h('h3', {}, 'What you can do'), h('ul', { class: 'link-list' },
+        h('li', {}, link('/plan/renewal', {}, 'Review renewal offers')), h('li', {}, link('/plan/offers', {}, 'Landlord offers')), h('li', {}, link('/plan/notice', {}, 'Give notice to vacate')), h('li', {}, link('/plan/payments', {}, 'Payments and fees'))))),
+    h('details', { class: 'lease-text', open: true }, h('summary', {}, 'Lease document'), h('pre', {}, l.text))));
+}
+async function renewalTab() {
+  const found = await readOr('lintel.renewal.get', {}, ['not_found', 'no_lease']);
+  if (!found) { planShell('renewal', h('p', { class: 'muted' }, 'No renewal offer has been made on your lease yet.')); return; }
+  const blocks = [];
+  {
+    const r = found.renewal, id = r.id;
+    const open = r.status === 'open';
+    const options = h('ul', { class: 'options' }, r.options.map(o => {
+      const pick = h('button', { class: 'primary', type: 'button', disabled: !open, onclick: () => act(pick, async () => {
+        const { quote } = await read('lintel.renewal.accept.preview', { id, option_id: o.option_id });
+        confirmDialog('Accept ' + o.term_months + '-month renewal', [['Rent', money(quote.rent ?? o.rent) + '/mo'], ['Term', (quote.term_months ?? o.term_months) + ' months'], ['Early termination', money(quote.early_termination_fee ?? o.early_termination_fee)], ['Term dates', day(quote.start_date) + ' to ' + day(quote.end_date)], ['Total rent', money(quote.total_rent)], ['Break clause', quote.break_clause_after_months ? 'After ' + quote.break_clause_after_months + ' months' : 'None']],
+          'Accept renewal', async () => { await write('lintel.renewal.accept.confirm', { id, quote }); toast('Renewal accepted.', 'ok'); route(); });
+      }) }, 'Choose');
+      return h('li', { class: 'option' + (r.accepted_option_id === o.option_id ? ' chosen' : ''), dataset: { option: o.option_id } }, h('span', { class: 'term' }, o.term_months + ' months'), h('span', { class: 'price' }, money(o.rent) + '/mo'),
+        h('span', { class: 'muted' }, (o.break_clause_after_months ? 'Break after ' + o.break_clause_after_months + ' mo · ' : '') + 'Early termination ' + money(o.early_termination_fee)), r.accepted_option_id === o.option_id ? h('span', { class: 'status approved' }, 'Accepted') : pick);
+    }));
+    const term = h('input', { type: 'number', min: 1, max: 36, placeholder: '6' });
+    const brk = h('input', { type: 'number', min: 1, max: 35, placeholder: 'None' });
+    const note = h('input', { type: 'text', maxlength: 500, placeholder: 'Optional note to the landlord' });
+    const ask = h('button', { class: 'secondary', type: 'submit', disabled: !open }, 'Ask for these terms');
+    const decline = h('button', { class: 'ghost danger', type: 'button', disabled: !open, onclick: () => confirmDialog('Decline this renewal offer?', [['If unanswered', label(r.if_unanswered.default_on_lapse) + ' at ' + money(r.if_unanswered.rent) + ' from ' + day(r.if_unanswered.from_date)]], 'Decline', async () => {
+      await write('lintel.renewal.decline', { id }); toast('Renewal declined.', 'ok'); route();
+    }) }, 'Decline offer');
+    blocks.push(h('section', { class: 'renewal', dataset: { renewal: id } },
+      h('div', { class: 'lease-head' }, h('div', {}, h('h2', {}, 'Renewal offer for ' + r.address), h('p', { class: 'muted' }, 'Offered ' + day(r.issued_at) + ' · respond by ' + day(r.respond_by) + ', ' + clock(r.respond_by))), h('span', { class: 'status ' + r.status }, label(r.status))),
+      options,
+      h('p', { class: 'muted' }, 'If you do not answer: ' + label(r.if_unanswered.default_on_lapse) + ' at ' + money(r.if_unanswered.rent) + '/mo from ' + day(r.if_unanswered.from_date) + '.'),
+      r.terms_requests.length ? h('div', {}, h('h3', {}, 'Your requests'), h('ul', { class: 'mini-list' }, r.terms_requests.map(t => h('li', {}, t.term_months + ' months' + (t.break_clause_after_months ? ', break after ' + t.break_clause_after_months : '') + ' · ' + label(t.status) + (t.answer_note ? ': ' + t.answer_note : ''))))) : null,
+      open ? h('form', { class: 'inline-form', onsubmit: e => { e.preventDefault(); act(ask, async () => {
+        if (!term.value) throw new Error('Enter the term you want.');
+        const ask = { id, term_months: Number(term.value) };
+        if (brk.value) ask.break_clause_after_months = Number(brk.value);
+        if (note.value.trim()) ask.note = note.value.trim();
+        await write('lintel.renewal.request_terms', ask);
+        toast('Request sent to the landlord.', 'ok'); route();
+      }); } }, h('span', { class: 'form-title' }, 'Want different terms?'), h('label', { class: 'field' }, 'Term (months)', term), h('label', { class: 'field' }, 'Break clause after (months)', brk), h('label', { class: 'field grow' }, 'Note', note), ask) : null,
+      h('div', { class: 'row end' }, decline)));
+  }
+  planShell('renewal', ...blocks);
+}
+async function offersTab() {
+  const found = await readOr('lintel.offers.list', {}, ['no_lease']);
+  const offers = found ? found.offers : [];
+  planShell('offers', h('section', {}, h('h2', {}, 'Landlord offers'),
+    offers.length ? h('ul', { class: 'rows' }, offers.map(o => {
+      const respond = decision => { const b = h('button', { class: decision === 'accept' ? 'primary' : 'ghost danger', type: 'button', disabled: o.status !== 'open', onclick: () => confirmDialog((decision === 'accept' ? 'Accept' : 'Decline') + ' this offer?', [['Offer', 'Extend to a ' + o.term_months + '-month lease'], ['Lease would end', day(o.new_end_date)], ['Credit', money(o.incentive)], ['Respond by', day(o.respond_by)]], decision === 'accept' ? 'Accept' : 'Decline', async () => {
+        await write('lintel.offers.respond', { id: o.id, decision }); toast('Response sent.', 'ok'); route();
+      }) }, decision === 'accept' ? 'Accept' : 'Decline'); return b; };
+      return h('li', { class: 'row-card', dataset: { offer: o.id } }, h('div', { class: 'grow' }, h('p', { class: 'strong' }, 'Extend to a ' + o.term_months + '-month lease, ' + money(o.incentive) + ' credit'), h('p', { class: 'muted' }, 'The lease at ' + o.address + ' would end ' + day(o.new_end_date) + '. Offered ' + day(o.issued_at) + ', respond by ' + day(o.respond_by) + '.')),
+        h('span', { class: 'status ' + o.status }, label(o.status)), h('div', { class: 'row' }, respond('decline'), respond('accept')));
+    })) : h('p', { class: 'muted' }, 'Your landlord has not made any offers.')));
+}
+async function noticeTab() {
+  const lease = (await readOr('lintel.lease.get', {}, ['no_lease']))?.lease;
+  if (!lease) { planShell('notice', h('p', { class: 'muted' }, 'You have no lease, so there is nothing to give notice on.')); return; }
+  const notices = lease.notice ? [lease.notice] : [];
+  const date = h('input', { type: 'date', 'aria-label': 'Move-out date', required: true });
+  const check = h('button', { class: 'primary', type: 'submit' }, 'Check this date');
+  const form = h('form', { class: 'inline-form', onsubmit: e => { e.preventDefault(); act(check, async () => {
+    const { quote } = await read('lintel.notice.preview', { end_date: date.value });
+    confirmDialog('Give notice to vacate', [['Move-out date', day(quote.end_date)], ['Earliest possible', day(quote.earliest_end_date)], ['Earliest without a charge', day(quote.earliest_penalty_free_end_date)], ['Charge', money(quote.charge) + (quote.charge_reason ? ' (' + quote.charge_reason + ')' : '')]],
+      'Give notice', async () => { await write('lintel.notice.confirm', { quote }); toast('Notice given.', 'ok'); route(); });
+  }); } }, h('label', {}, 'I plan to move out on ', date), check);
+  planShell('notice', h('section', {}, h('h2', {}, 'Notice to vacate'),
+    h('p', {}, 'Your lease asks for ' + lease.notice_period_days + ' days notice. A notice can be withdrawn within ' + (lease.notice_withdrawal_days ?? '—') + ' days of giving it.'),
+    lease.status === 'notice_given' ? null : form,
+    notices.length ? h('ul', { class: 'rows' }, notices.map(n => {
+      const w = h('button', { class: 'ghost danger', type: 'button', disabled: n.status !== 'given', title: n.status === 'given' ? 'Can be withdrawn until ' + day(n.withdrawable_until) : null, onclick: () => confirmDialog('Withdraw your notice?', [['Move-out date', day(n.end_date)]], 'Withdraw notice', async () => { await write('lintel.notice.withdraw', { id: n.id }); toast('Notice withdrawn.', 'ok'); route(); }) }, 'Withdraw');
+      return h('li', { class: 'row-card', dataset: { notice: n.id } }, h('div', { class: 'grow' }, h('p', { class: 'strong' }, 'Moving out ' + day(n.end_date)), h('p', { class: 'muted' }, 'Given ' + day(n.confirmed_at) + (n.charge ? ' · charge ' + money(n.charge) : '') + (n.status === 'given' ? ' · can be withdrawn until ' + day(n.withdrawable_until) : n.withdrawn_at ? ' · withdrawn ' + day(n.withdrawn_at) : ''))), h('span', { class: 'status ' + n.status }, label(n.status)), w);
+    })) : null));
+}
+async function paymentsTab() {
+  const p = await read('lintel.payments.schedule');
+  planShell('payments', h('section', {}, h('h2', {}, 'Payments'),
+    h('div', { class: 'two-col' },
+      h('div', { class: 'panel' }, h('h3', {}, 'Upcoming rent'), p.upcoming_rent.length ? h('ul', { class: 'mini-list' }, p.upcoming_rent.map(r => h('li', {}, day(r.due_date) + ': ' + money(r.amount)))) : h('p', { class: 'muted' }, 'Nothing due.')),
+      h('div', { class: 'panel' }, h('h3', {}, 'Application fee'), h('p', {}, p.application_fee.covered_until ? 'Your last fee covers applications until ' + day(p.application_fee.covered_until) + '.' : 'Your next application will be charged its fee.'), h('p', { class: 'muted' }, 'A paid fee covers further applications for ' + p.application_fee.window_days + ' days.'))),
+    h('h3', {}, 'History'),
+    h('table', { class: 'ledger' }, h('thead', {}, h('tr', {}, h('th', {}, 'Date'), h('th', {}, 'Description'), h('th', { class: 'num' }, 'Amount'))),
+      h('tbody', {}, p.ledger.slice().reverse().map(e => h('tr', { dataset: { entry: e.id } }, h('td', {}, day(e.at)), h('td', {}, e.description), h('td', { class: 'num' + (/credit|refund/.test(e.kind) ? ' credit' : '') }, (/credit|refund/.test(e.kind) ? '−' : '') + money(e.amount))))))));
+}
+
+// -------------------------------------------------------------- inbox, help
+async function inboxPage() {
+  shell('inbox', spinner());
+  const { notifications } = await read('lintel.notifications.list');
+  const target = n => ({ tour: '/plan/tours', application: '/plan/applications/' + n.source_object.object_id, renewal: '/plan/renewal', offer: '/plan/offers', notice: '/plan/notice', saved_search: '/updates', listing: '/listing/' + n.source_object.object_id })[n.source_object.object_type] || '/plan';
+  shell('inbox', h('div', { class: 'page narrow' }, h('h1', {}, 'Inbox'), h('p', { class: 'lede' }, 'Every message Lintel has sent you, newest first.'),
+    h('ul', { class: 'inbox' }, notifications.slice().reverse().map(n => h('li', { class: 'message', dataset: { notification: n.id } },
+      h('div', { class: 'message-head' }, link(target(n), { class: 'strong' }, n.title), h('time', {}, shortDay(n.created_at))), h('p', {}, n.text))))));
+}
+async function helpPage() {
+  shell('help', spinner());
+  const { policies } = await read('lintel.policies.get');
+  shell('help', h('div', { class: 'page narrow' }, h('h1', {}, 'Get help'),
+    h('section', { class: 'panel' }, h('h3', {}, 'How tours work'), h('p', {}, 'Pick a time on a listing and confirm. Times are shared with other renters, so a time can be taken before you confirm. You can reschedule or cancel until the tour starts.')),
+    h('section', { class: 'panel' }, h('h3', {}, 'Application fees'), h('p', {}, 'The fee is charged once when you submit. It then covers further applications for ' + policies.application_fee_window_days + ' days.')),
+    h('section', { class: 'panel' }, h('h3', {}, 'Saved search digests'), h('p', {}, 'When a saved search has new or changed matches, you get one digest a day at ' + String(policies.digest_hour_local).padStart(2, '0') + ':00.'))));
+}
+
+// ---------------------------------------------------------------- router
+async function route() {
+  document.querySelectorAll('dialog').forEach(d => d.remove());
+  const path = location.pathname.replace(/\/+$/, '') || '/';
+  try {
+    let m;
+    if (path === '/' || path === '/rentals') return await searchPage();
+    if ((m = /^\/listing\/([A-Za-z0-9_.:-]+)$/.exec(path))) return await listingPage(m[1]);
+    if (path === '/updates') return await updatesPage();
+    if (path === '/inbox') return await inboxPage();
+    if (path === '/help') return await helpPage();
+    if (path === '/plan' || path === '/plan/tours') return await toursTab();
+    if (path === '/plan/applications') return await applicationsTab();
+    if ((m = /^\/plan\/applications\/([A-Za-z0-9_.:-]+)$/.exec(path))) return await applicationPage(m[1]);
+    if (path === '/plan/lease') return await leaseTab();
+    if (path === '/plan/renewal') return await renewalTab();
+    if (path === '/plan/offers') return await offersTab();
+    if (path === '/plan/notice') return await noticeTab();
+    if (path === '/plan/payments') return await paymentsTab();
+    shell('', h('div', { class: 'page narrow' }, h('h1', {}, 'Page not found'), link('/rentals', { class: 'button primary' }, 'Back to search')));
+  } catch (error) {
+    shell('', h('div', { class: 'page narrow' }, h('h1', {}, 'Something went wrong'), h('p', {}, error.message), link('/rentals', { class: 'button primary' }, 'Back to search')));
+  }
+}
+document.addEventListener('click', event => {
+  const a = event.target.closest('a[data-link]');
+  if (a && a.origin === location.origin && !event.metaKey && !event.ctrlKey && !event.shiftKey && event.button === 0) {
+    event.preventDefault(); if (a.pathname + a.search + a.hash !== location.pathname + location.search + location.hash) { history.pushState(null, '', a.pathname + a.search + a.hash); route(); }
+  }
+  if (!event.target.closest('.dropdown')) document.querySelectorAll('.dropdown-panel').forEach(p => { p.hidden = true; });
+});
+window.addEventListener('popstate', route);
+(async () => {
+  const token = new URLSearchParams(location.hash.slice(1)).get('access');
+  try {
+    if (token) { history.replaceState(null, '', location.pathname + location.search); ({ csrf } = await request('/session', 'POST', { token })); }
+    else ({ csrf } = await request('/session'));
+  } catch (error) {
+    app.replaceChildren(h('div', { class: 'page narrow' }, h('h1', {}, 'Open the access link'), h('p', {}, 'Start the Host and open the link it prints. ' + error.message)));
+    return;
+  }
+  await route();
+})();

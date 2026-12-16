@@ -1,0 +1,120 @@
+{
+  "schema_version": "pale.gui.v1",
+  "status": "declared",
+  "surface_id": "lintel-renter",
+  "audience": [
+    "reviewer"
+  ],
+  "state_connection": {
+    "app_ids": [
+      "lintel"
+    ],
+    "adapter": "pale.mcp_bridge",
+    "authoritative_state": "app_runtime"
+  },
+  "routes": [
+    {
+      "route_id": "main",
+      "path": "/",
+      "asset_bindings": []
+    },
+    {
+      "route_id": "search",
+      "path": "/rentals",
+      "asset_bindings": []
+    },
+    {
+      "route_id": "listing",
+      "path": "/listing/:id",
+      "asset_bindings": []
+    },
+    {
+      "route_id": "updates",
+      "path": "/updates",
+      "asset_bindings": []
+    },
+    {
+      "route_id": "tours",
+      "path": "/plan/tours",
+      "asset_bindings": []
+    },
+    {
+      "route_id": "applications",
+      "path": "/plan/applications",
+      "asset_bindings": []
+    },
+    {
+      "route_id": "application",
+      "path": "/plan/applications/:id",
+      "asset_bindings": []
+    },
+    {
+      "route_id": "lease",
+      "path": "/plan/lease",
+      "asset_bindings": []
+    },
+    {
+      "route_id": "renewal",
+      "path": "/plan/renewal",
+      "asset_bindings": []
+    },
+    {
+      "route_id": "offers",
+      "path": "/plan/offers",
+      "asset_bindings": []
+    },
+    {
+      "route_id": "notice",
+      "path": "/plan/notice",
+      "asset_bindings": []
+    },
+    {
+      "route_id": "payments",
+      "path": "/plan/payments",
+      "asset_bindings": []
+    },
+    {
+      "route_id": "inbox",
+      "path": "/inbox",
+      "asset_bindings": []
+    },
+    {
+      "route_id": "help",
+      "path": "/help",
+      "asset_bindings": []
+    }
+  ],
+  "content_policy": {
+    "untrusted_html": "text_only",
+    "svg": "disabled",
+    "remote_fetch": "disabled",
+    "remote_allowlist": [],
+    "missing_asset_behavior": "placeholder"
+  },
+  "observation": {
+    "mechanism": "screen_observation",
+    "payload_policy": "visible_surface_only"
+  },
+  "extensions": [
+    {
+      "namespace": "pale.web",
+      "version": "1",
+      "required": false,
+      "data": {
+        "page": "gui/web/index.html",
+        "controller": "gui/web/app.js",
+        "style": "gui/web/style.css",
+        "icon": "gui/web/favicon.svg",
+        "root": "gui/web",
+        "spa": true,
+        "audience": [
+          "agent",
+          "user"
+        ],
+        "host": "runtime/web/server.cjs",
+        "transport": "agent-mcp-bridge",
+        "status": "implemented"
+      }
+    }
+  ]
+}

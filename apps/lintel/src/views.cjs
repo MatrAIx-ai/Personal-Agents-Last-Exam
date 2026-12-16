@@ -95,6 +95,11 @@ function leaseStatus(ctx, data, lease) {
   if (lease.status === 'active' && nextTermOf(ctx, data, lease) === null && lease.default_on_lapse === 'ends' && day > lease.end_date) return 'ended';
   return lease.status;
 }
+// The lease's most recent notice, given or withdrawn, so a notice can be found and withdrawn from the lease.
+function latestNotice(data, lease) {
+  const notices = data.notices.filter(n => n.lease_id === lease.id);
+  return notices.length ? noticeView(data, notices[notices.length - 1]) : null;
+}
 function leaseView(ctx, data, lease) {
   const day = today(ctx, data);
   const opens = addDays(lease.end_date, -lease.renewal_window.opens_days_before_end);
@@ -105,7 +110,7 @@ function leaseView(ctx, data, lease) {
     break_clause: lease.break_clause, early_termination_fee: lease.early_termination_fee,
     renewal_window: { opens_on: opens, closes_on: closes, open_now: day >= opens && day <= closes },
     default_on_lapse: lease.default_on_lapse, month_to_month_rent: lease.month_to_month_rent, status: leaseStatus(ctx, data, lease),
-    next_term: nextTermOf(ctx, data, lease), text: lease.text,
+    next_term: nextTermOf(ctx, data, lease), notice: latestNotice(data, lease), text: lease.text,
   };
 }
 

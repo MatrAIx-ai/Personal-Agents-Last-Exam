@@ -5,8 +5,28 @@ Lintel is a resettable rental search and tenancy portal for PALE tasks. It is an
 This is **version 0.3.0**, milestones M1 to M4 of the scope in [`proposals/environment/rental-marketplace.md`](../../proposals/environment/rental-marketplace.md). It covers all eight workflows (search, saved searches, tours, applications, lease reading, renewal, landlord offers and notice to vacate), the tour export for Calendar and the publisher side of Mail delivery. The remaining work is listed at the end.
 
 - App `lintel` 0.3.0, Core API 1.2.0, built and checked on public runtime 1.6.0, with Mail 1.3.0 and Calendar 1.3.0 as integration peers.
-- MCP only. This version has no GUI, no media assets, no external service and no dependency on another App. Mail and Calendar are run-assembly Apps: Lintel declares what it publishes and exports a file, and never calls either one. See [Mail and Calendar](#mail-and-calendar).
+- App-owned pages on the public Web Host (see [Pages](#pages)); no external service and no dependency on another App. Mail and Calendar are run-assembly Apps: Lintel declares what it publishes and exports a file, and never calls either one. See [Mail and Calendar](#mail-and-calendar).
 - Node.js 18 or newer. Nothing to install.
+
+## Pages
+
+Lintel's pages are served by the public Web Host and call the same Agent tools over its MCP bridge; they have no
+backend of their own and keep no business state in the browser. They follow Zillow Rentals' structure (top bar,
+left icon rail, filter bar, map beside the results, a listing's gallery, section tabs and sticky tour panel, and a
+"My rentals" area with tabs) under Lintel's own name and colours.
+
+```sh
+node runtime/web/server.cjs --app lintel --registry apps/lintel.registry.json --run lintel-demo --profile sandbox
+```
+
+Open the printed link. Routes: `/rentals` (search, filters in the URL), `/listing/<id>` (detail, tour request,
+apply), `/updates` (saved searches and their matches), `/plan/tours`, `/plan/applications[/<id>]`, `/plan/lease`,
+`/plan/renewal`, `/plan/offers`, `/plan/notice`, `/plan/payments`, `/inbox` (notifications) and `/help`. Every
+write sends `expected_version` and one `request_id` reused on a retry; quoted writes show the quote in a dialog
+first. Listing pictures are generated drawings (`node scripts/build-pictures.cjs`) until the dataset brings photographs.
+
+Browser acceptance (Playwright from the root `devDependencies`): `node apps/lintel/tests/gui.browser.cjs`, 40 checks.
+The layout comparison is in [`evidence/layout`](evidence/layout/README.md).
 
 ## Run it
 
@@ -126,15 +146,16 @@ The delivery evidence index, with the saved reports, is [`evidence/README.md`](e
 - The proposal's message ID was `lintel-` plus the notification ID. It is now `lintel-<epoch>-<notification id>`, the form Mail's publisher adopted, so a record ID reused after a reset is a new message rather than a duplicate of the old one.
 - The proposal names the halt for `receiver_rejected` and `unknown`. Messaging marks both with `stop_run`, and the runner loop stops on that flag. `recipient_unavailable` is a plain rejection, so the loop goes on.
 - `lintel.tours.export_ics` returns `uid`, `sequence` and `event_status` next to the file so an agent need not parse it.
+- `lintel.lease.get` also returns the lease's latest `notice` (given or withdrawn, with `withdrawable_until`), so a notice can be found and withdrawn without remembering its ID from the confirm.
 
 ## Not in this version
 
 Planned in the proposal and not implemented yet:
 
-1. App-owned pages following the `apps/notes` convention and Zillow Rentals' layout, with reference and implemented screenshots, layout scores, ordered workflow sequences and browser tests, as recorded on PR #39.
+1. The reference side of the layout run as MHTML captures with pictures, and layout pair 4, which needs a fresh sandbox account (see [`evidence/layout`](evidence/layout/README.md)).
 2. The evaluation dataset covering 2025-01-01 through 2026-12-31, with its monthly coverage report and provenance, and the full validation report. Per the review of 11 December, listings are to come from real Zillow Rentals pages, anonymised, with the renter's own records synthetic.
 
-Also out of scope: real payments, lease signing, joint applications, landlord-facing tools and media assets.
+Also out of scope: real payments, lease signing, joint applications and landlord-facing tools.
 
 ## License and provenance
 
