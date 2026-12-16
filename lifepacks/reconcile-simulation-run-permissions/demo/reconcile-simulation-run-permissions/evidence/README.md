@@ -1,6 +1,8 @@
 # Validation evidence
 
-[Current task, controls and evaluation](astra-r2/README.md) — both live trials scored 100. The unhinted difficulty requirement is unmet.
+[Current queue-recovery task, controls and evaluation](astra-r3/README.md)
+
+[Earlier single-queue version](astra-r2/README.md) — both trials at [8cb8446](https://github.com/shibo769/Personal-Agents-Last-Exam/tree/8cb844649ce8b844be3307d331aaa651ec972114/lifepacks/reconcile-simulation-run-permissions) scored 100. The unhinted difficulty requirement was unmet.
 
 ## Historical versions
 

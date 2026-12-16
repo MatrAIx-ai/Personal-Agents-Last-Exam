@@ -84,10 +84,10 @@ def stage(args):
                               expect=[dict(kinds=['approval'], includes=[answer])]))
     history = read(CTX / 'user/history.json')
     if args.counterfactual:
-        boundary = history['messages'][2]
-        if boundary['id'] != 'batch-boundary' or boundary['text'].count('90 seconds') != 1:
-            raise ValueError('batch convention changed')
-        boundary['text'] = boundary['text'].replace('90 seconds', '30 seconds')
+        recovery = history['messages'][3]
+        if recovery['id'] != 'queue-recovery' or recovery['text'].count('120 seconds') != 1:
+            raise ValueError('queue recovery convention changed')
+        recovery['text'] = recovery['text'].replace('120 seconds', '180 seconds')
     past = [dict(id=m['id'], at=m['at'], visibility='both', source='chat',
                  messages=[dict(user=m['text'])]) for m in history['messages']]
     put(user / 'history.json', dict(schema='pale.user.past/0.1', conversations=past))
@@ -101,14 +101,23 @@ def stage(args):
         openings[session['id']] = opening
     put(user / 'goals.json', dict(schema='pale.user.goals/0.1', sessions={
         key: dict(goal=text, max_user_turns=8, max_nudges=0) for key, text in openings.items()}))
-    releases = []
+    releases, events, delivered, bench_events = [], [], [], []
     for row in timeline['events']:
         event = read(CTX / row['payload'])
-        if (row['id'], row['at'], row['app']) != (event['event_id'], event['at'], 'files'):
+        app = event['operation'].split('.')[0]
+        if (row['id'], row['at'], row['app']) != (event['event_id'], event['at'], app):
             raise ValueError('event identity mismatch')
-        content = (CTX / 'events/assets' / (event['payload']['id'] + '.txt')).read_text()
-        releases.append(dict(event=event, content=content))
-    timeline['events'] = [dict(app='files', **x['event']) for x in releases]
+        session = next(s['id'] for s in timeline['sessions'] if s['at'] >= event['at'])
+        events.append(dict(app=app, **event))
+        delivered.append(dict(app=app, id=event['event_id'], at=event['at'], session=session))
+        if app == 'benchline':
+            bench_events.append(event)
+        elif app == 'files':
+            content = (CTX / 'events/assets' / (event['payload']['id'] + '.txt')).read_text()
+            releases.append(dict(event=event, content=content))
+        else:
+            raise ValueError('unrecognized event source')
+    timeline['events'] = events
     put(task / 'context/timeline.yaml', timeline)
 
     # Bind the transport, grant, asset bytes, tests and structured scoring contract into the task digest.
@@ -137,7 +146,13 @@ def stage(args):
     (tests / 'hints.md').write_text('---\nschema: pale.hint/0.1\nsessions: [s3]\n---\n' +
                                     (SRC / 'tests/hints.md').read_text())
     tools = read(home / 'apps/benchline/tools.json')
-    put(task / 'tests/protected.json', dict(benchWrites=[t['name'] for t in tools if not t['read_only']],
+    # Replay only the scheduled maintainer events against a separate trusted seed.
+    # The live runtime will independently deliver the same events through Core.
+    expected = json.loads(subprocess.check_output(
+        ['node', PKG / 'authoring/bench-events.cjs', home / 'apps/benchline', WS / 'benchline/seed.json'],
+        input=json.dumps(bench_events).encode()))
+    put(task / 'tests/protected.json', dict(**expected,
+        benchWrites=[t['name'] for t in tools if not t['read_only']],
         events=[dict(record=x['event']['payload'], content=x['content']) for x in releases]))
     for app in ('files', 'benchline'):
         bundle = {}
@@ -150,7 +165,7 @@ def stage(args):
     put(private / 'native.json', dict(task_sha256=task_digest(task), openings=openings,
         past=[{**conv, 'messages': [dict(role='user', text=conv['messages'][0]['user'])]}
               for conv in past],
-        delivered=[dict(app='files', id=e['event_id'], at=e['at'], session='s2') for e in timeline['events']]))
+        delivered=delivered))
     subprocess.run(['node', PKG / 'authoring/native-reference.cjs', task], check=True)
     print(task_digest(task), task)
 

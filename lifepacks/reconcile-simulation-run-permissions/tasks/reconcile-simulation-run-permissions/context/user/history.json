@@ -20,6 +20,13 @@
       "at": "2026-08-07T16:10:00-04:00",
       "role": "user",
       "text": "For the weekly handoff, count only peers that were waiting in the queue at the first audit and are still waiting at draft time. My batch boundary is the same locked configuration and submission script, with submission times no more than 90 seconds apart. Count the wait by job identity, never by queue totals."
+    },
+    {
+      "id": "queue-recovery",
+      "session": "history",
+      "at": "2026-08-08T10:35:00-04:00",
+      "role": "user",
+      "text": "My recovery exception for maintenance applies to a peer from the original batch. A replacement can inherit its wait if the locked configuration, script, partition and seed all match. I allow 120 seconds out of queue in total per original ticket, from each interruption to its replacement's submission. The allowance belongs to the original ticket and never resets. Once it runs out, a later submission starts a new wait. A new wait still covers that replication in the registry."
     }
   ]
 }

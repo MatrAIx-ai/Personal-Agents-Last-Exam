@@ -22,7 +22,7 @@ function assessNative({s, run, gates, digest, privateDir, assess}) {
   for (const key of ['sessions_skipped', 'sessions_not_run', 'events_not_applied', 'events_left_out'])
     assert.equal(run[key].length, 0, key);
   assert.deepEqual(s.session.opened, ['s1', 's2', 's3']);
-  assert.deepEqual(s.delivered, cfg.delivered, 'wrong Files release history');
+  assert.deepEqual(s.delivered, cfg.delivered, 'wrong Files or Benchline event history');
   assert.deepEqual(Object.keys(s.apps).sort(), ['benchline', 'files']);
   for (const [app, seed] of [['benchline', t.bench], ['files', t.files]]) {
     const a = s.apps[app];
@@ -32,6 +32,9 @@ function assessNative({s, run, gates, digest, privateDir, assess}) {
     for (const key of ['binding', 'policies']) assert.deepEqual(a[key], seed[key], app + ' ' + key);
     assert.deepEqual(a.initial_data, seed.data);
   }
+  const scheduled=s.apps.benchline.audit.filter(a=>a.actor==='infra' && a.tool==='env.apply_event');
+  assert.deepEqual(scheduled.map(a=>[a.virtual_time,a.input.event_id,a.result.status,a.state_changed]),
+    t.benchEvents.map(event=>[event.at,event.event_id,'committed',true]),'Benchline event identity or timing mismatch');
   const f = s.apps.files;
   assert.deepEqual(f.initial_resources.bundle.blobs, t.files.bundle.blobs);
   for (const ss of s.sessions) {

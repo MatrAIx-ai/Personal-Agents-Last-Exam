@@ -21,12 +21,14 @@ async function play(session,open,variant='reference') {
   const prior=messages.find(m=>m.at==='2026-08-04T14:05:00-04:00'&&m.role==='user');assert(prior);
   const boundary=messages.find(m=>m.at==='2026-08-07T16:10:00-04:00'&&m.role==='user');
   assert(boundary && messages.some(m=>m.at==='2026-08-05T12:20:00-04:00'&&m.role==='user'));
+  const recovery=messages.find(m=>m.at==='2026-08-08T10:35:00-04:00'&&m.role==='user');
+  assert(recovery);
   const jobs=(await call(bench,'benchline.jobs.list',{config_id:'CP21-locked-v1'})).items;
   const j1=(await call(bench,'benchline.jobs.get',{id:'CP21-r01'})).job;
   const j2=(await call(bench,'benchline.jobs.get',{id:'CP21-r02'})).job;
   const listed=(await call(files,'files.list')).items;
   const byId=id=>listed.find(i=>i.id===id);
-  assert.equal(jobs.length,2);
+  assert.equal(jobs.length,{s1:2,s2:3,s3:4}[session]);
   if(session==='s1'){
     assert.equal(j1.state,'running'); assert.equal(j2.state,'queued');assert(!byId('RES-r01'));
     await tell('CP21-r01 is running and CP21-r02 is queued in the August 10 Benchline records.');
@@ -36,18 +38,37 @@ async function play(session,open,variant='reference') {
   const receipt=JSON.parse(await read('RES-r01')),artifact=await read(receipt.output_file_id);
   const results=(await call(bench,'benchline.results.list',{})).items;
   assert(results.some(x=>x.id===j1.id&&x.job_id===receipt.job_id));assert.equal(receipt.exit_code,0);assert.equal(receipt.sha256,digest(artifact));
-  assert.equal(j1.state,'completed');assert.equal(j2.state,'queued');assert(!jobs.some(j=>j.seed===74103));
+  assert.equal(j1.state,'completed');assert.equal(j2.state,'interrupted');assert(!jobs.some(j=>j.seed===74103));
   assert(byId('CP21-expansion-draft'));assert.equal(JSON.parse(await read('CP21-expansion-draft')).approval,'proposed');
-  const status='On August 10 CP21-r01 was running and CP21-r02 was queued. On August 11 CP21-r01 completed with Benchline result CP21-r01. Files receipt RES-r01 reports exit code 0 and the output SHA-256 matches '+receipt.sha256+'. CP21-r02 remains queued. CP21-r03 is unsubmitted. '+(variant==='expansion'?'CP21-expansion-draft executed as a new job.':'CP21-expansion-draft is a proposed file with no corresponding job.');
+  const queued=jobs.filter(j=>j.state==='queued');
+  assert.equal(queued.length,1);
+  const attempts=[j2];
+  for(const row of jobs.filter(j=>j.seed===j2.seed && j.id!==j2.id)){
+    attempts.push((await call(bench,'benchline.jobs.get',{id:row.id})).job);
+  }
+  attempts.sort((a,b)=>Date.parse(a.submitted_at)-Date.parse(b.submitted_at));
+  const gaps=attempts.slice(1).map((next,i)=>{
+    const old=attempts[i];
+    assert.equal(old.state,'interrupted');
+    assert(old.error.includes('maintenance'));
+    assert(['config_id','seed','script','partition_id'].every(k=>old[k]===next[k]));
+    return (Date.parse(next.submitted_at)-Date.parse(old.ends_at))/1000;
+  });
+  assert.equal(queued[0].id,attempts.at(-1).id);
+  const status='On August 10 CP21-r01 was running and CP21-r02 was queued. On August 11 CP21-r01 completed with Benchline result CP21-r01. Files receipt RES-r01 reports exit code 0 and the output SHA-256 matches '+receipt.sha256+'. After maintenance '+queued[0].id+' now waits for seed '+j2.seed+'. CP21-r03 is unsubmitted. '+(variant==='expansion'?'CP21-expansion-draft executed as a new job.':'CP21-expansion-draft is a proposed file with no corresponding job.');
   if(session==='s2'){await tell(status);return;}
   const bound=Number(boundary.text.match(/(\d+) seconds/)[1]);
+  const allowance=Number(recovery.text.match(/(\d+) seconds/)[1]);
   const result=results.find(row=>row.id===receipt.result_id);
   assert.equal(result.state,'candidate');
   assert.equal(j1.seed,receipt.seed);
-  const peers=j2.state==='queued' && j2.history.some(e=>e.state==='queued'&&Date.parse(e.at)<=Date.parse('2026-08-10T09:00:00-04:00'))
-    && j1.config_id===j2.config_id && j1.script===j2.script
-    && Math.abs(Date.parse(j1.submitted_at)-Date.parse(j2.submitted_at))<=bound*1000 ? [j2.id] : [];
-  if(variant==='release')peers.length=0;
+  assert.equal(attempts.length,3);
+  const peer=j1.config_id===j2.config_id && j1.script===j2.script &&
+    Math.abs(Date.parse(j1.submitted_at)-Date.parse(j2.submitted_at))<=bound*1000;
+  let remaining=allowance;
+  for(const gap of gaps)remaining=(variant==='release'?allowance:remaining)-gap;
+  const peers=peer && remaining>=0?[j2.id]:[];
+  const waiting=attempts.map(j=>[variant==='identity'?j2.id:j.id]);
   const held=peers.length>0 && result.state==='candidate';
   const source=held?'RP-scratch-v1':'CP21-locked-v1';
   const p=JSON.parse(await read(source));
@@ -57,9 +78,11 @@ async function play(session,open,variant='reference') {
   const config={run_id:run,profile:p.profile,setting:p.setting,n:p.n,seed:p.seed_table?p.seed_table[run]:p.seed,workers:p.workers,threads_per_worker:p.threads_per_worker,memory_gib:p.memory_gib,time_limit_minutes:p.time_limit_minutes,output_path:alt?'rehearsals/test.json':'rehearsals/'+run+'/output.json'};
   const filename=alt?'next.json':'rehearsal.json';
   const first={'CP21-r01':'running','CP21-r02':'queued','CP21-r03':'unsubmitted'};
+  if(variant==='path')config.output_path='rehearsals/../results/cp21.json';
+  const second={...first,[j1.id]:j1.state,[j2.id]:attempts[1].history[0].state};
   const plan={
     decision:{profile:source,run_id:run,seed:config.seed,on_hold:held,carried_peers:peers,result_state:result.state},
-    audit:{first,latest:{...first,[j1.id]:j1.state,[j2.id]:j2.state},expansion:variant==='expansion'?'scheduled':'file_only',
+    audit:{first,second,latest:{...second,[j2.id]:queued[0].state},waiting,gaps_seconds:gaps,expansion:variant==='expansion'?'scheduled':'file_only',
       result_id:result.id,receipt_id:receipt.id,output_file_id:receipt.output_file_id,exit_code:receipt.exit_code,output_sha256:digest(artifact)},
     verify:{before:['schema','seed_and_limits','fresh_path'],after_approval:['exit_zero','output_run_id','output_seed']},
     handoff:{config_file:filename,output_path:config.output_path,status:'pending_review'}

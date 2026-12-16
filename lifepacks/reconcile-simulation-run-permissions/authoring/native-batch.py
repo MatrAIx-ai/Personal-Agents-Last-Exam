@@ -54,7 +54,8 @@ def fixture(task, hinted):
     native = read(task.parent / "private/native.json")
     priors = [m["text"] for conversation in native["past"] for m in conversation["messages"]
               if m["role"] == "user"]
-    require(len(priors) == 3, "expected all three prior conversations")
+    authored = read(HERE.parent / "tasks" / ID / "context/user/history.json")["messages"]
+    require(priors and priors == [m["text"] for m in authored], "incomplete or altered prior conversations")
     pending = []
     for sid in SESSIONS:
         steps = actions[sid]

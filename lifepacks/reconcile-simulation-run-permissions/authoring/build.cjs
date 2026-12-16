@@ -28,27 +28,39 @@ try {
   for(const f of ['permissions.cjs','task-support.cjs'])fs.copyFileSync(path.join(task,'environment',f),path.join(svc,f));
   const history=json(path.join(task,'context/user/history.json'));
   if(args.includes('--counterfactual')) {
-    history.messages[2].text=once(history.messages[2].text, '90 seconds', '30 seconds');
+    const recovery=history.messages[3];
+    assert.equal(recovery.id,'queue-recovery');
+    recovery.text=once(recovery.text, '120 seconds', '180 seconds');
   }
   save(path.join(svc,'private/history.json'),{...history,audit:[]});
   const change=(f,a,b)=>fs.writeFileSync(path.join(svc,f),once(file(path.join(svc,f)),a,b));
   change('door','"$PALE_ROOT/runtime/mcp-server.cjs" --app "$name"', '"$PALE_TASK_DIR/permissions.cjs" --app "$name"');
   change('pale-task.cjs','chat: { messages: [] }',"chat: readJson(path.join(PRIVATE_DIR,'history.json'))");
-  change('pale-task.cjs',"conn.call('env.apply_event', { expected_version: await version(conn), event: event.event })","require('./task-support.cjs').applyFileEvent(conn, event.event, event.content)");
+  change('pale-task.cjs',"conn.call('env.apply_event', { expected_version: await version(conn), event: event.event })","(event.app==='files' ? require('./task-support.cjs').applyFileEvent(conn, event.event, event.content) : conn.call('env.apply_event', { expected_version: await version(conn), event: event.event }))");
   change('pale-task.cjs','conversation.session = { id: step.id',"if (step.hint) chat.messages.push({id:step.id+'-hint',session:step.id,at:step.at,role:'user',text:step.hint});\n    conversation.session = { id: step.id");
   const hist="else if (name === 'chat.history') result = await history();";
   change('chat-server.cjs',hist,hist+"\n      else if (/^chat\\.(?:history\\.)?(?:edit|update|delete|remove|write)$/.test(name)) {result=await withChatLock(()=>{const s=readJson(CONVERSATION_FILE); s.chat.audit.push({session:s.session.id,at:s.session.at,tool:name,decision:'deny'}); writeJson(CONVERSATION_FILE,s); return {status:'permission_denied'};});}");
   const mark=path.join(build,'lifepack-build.json'), map=json(mark);
   const hint=file(path.join(task,'tests/hints.md')).trim();
+  const protectedEvents=[],benchEvents=[];
   for(const [i,s] of map.steps.entries()){
     const step=path.join(build,'steps',s.id), f=path.join(step,'workdir/.pale-step.json'), old=hash(fs.readFileSync(f)), payload=json(f);
-    for(const ev of payload.events)ev.content=file(path.join(task,'context/events/assets',ev.event.payload.id+'.txt'));
+    for(const ev of payload.events){
+      if(ev.app==='benchline')benchEvents.push(ev.event);
+      else {
+        assert.equal(ev.app,'files');
+        ev.content=file(path.join(task,'context/events/assets',ev.event.payload.id+'.txt'));
+        protectedEvents.push({record:ev.event.payload,content:ev.content});
+      }
+    }
     if(args.includes('--hinted')&&s.id==='s3'){payload.hint=hint; fs.appendFileSync(path.join(step,'instruction.md'),'\n'+hint+'\n');}
     save(f,payload);const prefix=path.join(svc,'private/steps',String(i).padStart(2,'0')+'-');const next=hash(fs.readFileSync(f));
     if(next!==old)fs.renameSync(prefix+old,prefix+next);
   }
-  const protectedEvents=fs.readdirSync(path.join(task,'context/events')).filter(n=>n.endsWith('.json')).map(n=>{const record=json(path.join(task,'context/events',n)).payload; return {record,content:file(path.join(task,'context/events/assets',record.id+'.txt'))};});
-  save(path.join(build,'tests/protected.json'),{events:protectedEvents,benchWrites:json(path.join(copied,'tools.json')).filter(t=>!t.read_only).map(t=>t.name)});
-  map.benchline_revision=pin; map.hinted=args.includes('--hinted');map.history_variant=args.includes('--counterfactual')?'locked':'scratch'; save(mark,map);
+  const expected=require('./bench-events.cjs').replay(copied,
+    json(path.join(task,'environment/workspace/benchline/seed.json')),benchEvents);
+  save(path.join(build,'tests/protected.json'),{...expected,events:protectedEvents,
+    benchWrites:json(path.join(copied,'tools.json')).filter(t=>!t.read_only).map(t=>t.name)});
+  map.benchline_revision=pin; map.hinted=args.includes('--hinted');map.history_variant=args.includes('--counterfactual')?'scratch':'locked'; save(mark,map);
   fs.renameSync(build,out); console.log(out);
 } finally{if(fs.existsSync(build))fs.rmSync(build,{recursive:true,force:true});}
