@@ -428,6 +428,8 @@ dialog .close-x{position:absolute;top:12px;right:12px;width:34px;height:34px;bor
 @media (prefers-reduced-motion:reduce){.sk{animation:none}}
 #status[data-warn=true]{color:var(--sand)}
 .field .req{color:var(--muted);font-weight:400}
+.tp-search{position:relative}
+.search-note{position:absolute;left:18px;top:100%;margin:4px 0 0;font-size:12px;color:var(--sand);white-space:nowrap;background:var(--pane);padding:2px 6px;border-radius:4px;z-index:6}
 `;
 const sheet = new CSSStyleSheet();
 sheet.replaceSync(CSS);
@@ -663,6 +665,30 @@ function route() {
 // Views that show one record: an address without its ID (#/album/) is no page.
 const ID_VIEWS = ['playlist', 'album', 'artist', 'track', 'show', 'episode', 'member'];
 const LIBRARY_FILTERS = ['all', 'playlists', 'albums', 'podcasts'];
+// catalog.search takes at most 200 characters (tools.json); both search boxes stop there, and a longer search in an
+// address is said in the page's own words instead of being sent.
+// Counted in characters, as the schema counts them.
+const QUERY_MAX = 200, TOO_LONG = 'A search can be at most ' + QUERY_MAX + ' characters.';
+// The caps of the other text fields, from the same schemas (playlists.create and update_settings).
+const NAME_MAX = 100, DESC_MAX = 300;
+// A text field stops at its tool's limit (maxlength) and, when it gets there, says so in the page's own words in
+// `note` (a typed or pasted text longer than the limit is cut there by the browser).
+function capped(input, max, message, note) {
+  const hides = note.hidden;
+  input.setAttribute('maxlength', String(max));
+  input.addEventListener('input', () => {
+    if (input.value.length >= max) { note.textContent = message; note.dataset.code = 'at_limit'; note.hidden = false; }
+    else if (note.dataset.code === 'at_limit') { note.textContent = ''; delete note.dataset.code; note.hidden = hides; }
+  });
+  return input;
+}
+// The read of the record the address names (the album, playlist, show, episode, artist, song, member or plan). Only
+// its refusal, not_found or invalid_arguments (an ID Tidepool cannot read), makes the address Not found; any other
+// refused read or write leaves the page standing (refresh()).
+const own = promise => promise.catch(e => { throw Object.assign(e, {own: true}); });
+const noRecord = message => Object.assign(Error(message), {code: 'not_found', own: true});
+// A refusal about the page as a whole (busy, the session) is shown as a page, never in place.
+const pageLevel = e => ['busy', 'session_expired', 'access_link'].includes(e.code);
 // Why an address is no page, or null when it names one.
 function noPage(r) {
   if (r.malformed || !Object.hasOwn(VIEWS, r.view)) return 'Tidepool has no such page.';
@@ -699,9 +725,12 @@ const nav = el('nav', {class: 'tp-nav', 'aria-label': 'Tidepool'});
 const libHead = el('div', {class: 'lib-head'});
 const libChips = el('div', {class: 'chips', role: 'group', 'aria-label': 'Show in Your Library'});
 const libList = el('div', {class: 'lib-list', 'data-library': ''});
-const searchBox = el('input', {type: 'search', name: 'query', placeholder: 'Search songs, albums, artists and podcasts', 'aria-label': 'Search Tidepool'});
-const searchForm = el('form', {class: 'tp-search', role: 'search', onsubmit: e => { e.preventDefault(); location.hash = hashOf('search', searchBox.value.trim()); }},
-  el('span', {class: 'lens', 'aria-hidden': 'true'}), searchBox);
+const searchNote = el('p', {class: 'search-note', role: 'status', 'data-search-note': '', hidden: ''});
+const searchBox = capped(el('input', {type: 'search', name: 'query', placeholder: 'Search songs, albums, artists and podcasts', 'aria-label': 'Search Tidepool'}), QUERY_MAX, TOO_LONG, searchNote);
+const searchForm = el('form', {class: 'tp-search', role: 'search', onsubmit: e => {
+  e.preventDefault(); searchNote.hidden = true; delete searchNote.dataset.code;
+  location.hash = hashOf('search', searchBox.value.trim());
+}}, el('span', {class: 'lens', 'aria-hidden': 'true'}), searchBox, searchNote);
 const bell = el('a', {class: 'icon-btn', href: '#/notifications', 'aria-label': 'Notifications', title: 'Notifications', 'data-action': 'notifications'}, '♪');
 const accountBtn = el('button', {type: 'button', class: 'avatar-btn', 'data-action': 'account', ...POPUP, onclick: () => accountDialog()});
 const page = el('main', {class: 'page', id: 'page'});
@@ -1087,6 +1116,7 @@ async function showSearch(r) {
   const q = (r.args[0] || '').trim(), type = r.args[1] || 'all', kind = SEARCH_TYPES.find(x => x[0] === type) || SEARCH_TYPES[0];
   searchBox.value = q;
   if (!q) return paint(el('h2', {class: 'page-title'}, 'Search'), empty('Search Tidepool', 'Find songs, albums, artists, podcasts and episodes: type in the search box above.', 'search'));
+  if ([...q].length > QUERY_MAX) return paint(el('h2', {class: 'page-title'}, 'Search'), empty('That search is too long', TOO_LONG + ' Type a shorter one in the search box above.', 'search-too-long'));
   const list = 'search/' + q + '/' + kind[0];
   const res = kind[0] === 'podcasts'
     ? await Promise.all(['show', 'episode'].map(t => paged(T.search, {query: q, item_type: t}, 'results', 50, list))).then(([a, b]) => ({total: a.total + b.total, results: [...a.results, ...b.results]}))
@@ -1156,7 +1186,7 @@ async function showSaved() {
 async function showPlaylist(r) {
   const [id, sub] = r.args;
   if (sub === 'settings') return showPlaylistForm(id);
-  const {playlist: p} = await call(T.playlist, {id: me.member_id, playlist_id: id});
+  const {playlist: p} = await own(call(T.playlist, {id: me.member_id, playlist_id: id}));
   const albums = await albumsOf(p.tracks.map(t => t.track_id));
   const editor = ['owner', 'collaborator'].includes(p.your_role) && can(T.editTracks);
   const by = p.visibility === 'collaborative' || new Set(p.tracks.map(t => t.added_by)).size > 1;
@@ -1164,9 +1194,19 @@ async function showPlaylist(r) {
   const others = p.collaborators.map(memberName);
   // "Add songs" pages to the end like every long list: 50 songs a page, with the total.
   const query = ui.plSearch[id] || '', findList = 'pl-find/' + id + '/' + query;
-  const findRes = editor && query ? await paged(T.search, {query, item_type: 'track'}, 'results', 50, findList) : {results: [], total: 0}, found = findRes.results;
+  // The search under the table is a read of its own: a refusal of it (or a search too long to send) is said in this
+  // section and leaves the playlist standing, and the search is not kept, so the page reads normally next time.
+  const tooLong = [...query].length > QUERY_MAX;
+  let findRes = {results: [], total: 0}, findRefused = tooLong ? TOO_LONG : '';
+  if (editor && query && !tooLong) {
+    try { findRes = await paged(T.search, {query, item_type: 'track'}, 'results', 50, findList); }
+    catch (e) { if (pageLevel(e)) throw e; findRefused = e.message; }
+  }
+  if (findRefused) delete ui.plSearch[id];
+  const found = findRes.results;
   const inList = new Set(p.tracks.map(t => t.track_id));
-  const box = errorBox(), q = el('input', {type: 'search', name: 'add-query', value: query, placeholder: 'Search for songs', 'aria-label': 'Search for songs to add'});
+  const box = errorBox(), findNote = el('p', {class: 'inline-error', role: 'alert', 'data-find-note': '', hidden: ''});
+  const q = capped(el('input', {type: 'search', name: 'add-query', value: query, placeholder: 'Search for songs', 'aria-label': 'Search for songs to add'}), QUERY_MAX, TOO_LONG, findNote);
   paint(el('div', {class: 'hero', 'data-hue': String(hue(id) % 6), 'data-playlist-id': id},
     cover(id, p.name, 'playlist', 'big'),
     el('div', {}, el('span', {class: 'kind', 'data-visibility': p.visibility}, VISIBILITY[p.visibility]),
@@ -1189,18 +1229,19 @@ async function showPlaylist(r) {
     el('form', {class: 'filters', onsubmit: e => { e.preventDefault(); ui.plSearch[id] = q.value.trim(); ui.pages['pl-find/' + id + '/' + ui.plSearch[id]] = 1; refresh(); }}, field('Search', q),
       el('div', {class: 'form-actions'}, el('button', {type: 'submit', 'data-action': 'find-songs'}, 'Search'))),
     query && found.length ? el('p', {class: 'muted', 'data-found': String(findRes.total)}, plural(findRes.total, 'song') + ' found for “' + query + '”' + (findRes.total > found.length ? ', ' + found.length + ' shown' : '')) : null,
-    query ? (found.length ? el('div', {class: 'card'}, ...found.map(t => el('div', {class: 'row', 'data-result': t.track_id},
+    findNote, query && findRefused ? el('p', {class: 'inline-error', role: 'alert', 'data-code': tooLong ? 'too_long' : 'find_refused'}, findRefused + ' Nothing was added.') : query ? (found.length ? el('div', {class: 'card'}, ...found.map(t => el('div', {class: 'row', 'data-result': t.track_id},
       el('span', {class: 'pos'}, '♪'), el('div', {}, el('strong', {}, t.explicit ? eBadge() : null, t.title), el('small', {}, (t.artist_credit || t.artist_name) + ' · ' + t.album_title + ' · ' + mmss(t.duration_s))),
       el('div', {class: 'acts'}, inList.has(t.track_id) ? el('span', {class: 'tag clean'}, 'In playlist')
         : button('Add', {'data-action': 'add-track', 'data-add': t.track_id}, () => editTracks(p, [{op: 'add', track_id: t.track_id}], 'Added “' + t.title + '” to “' + p.name + '”.', {box})))))) : empty('No songs found', 'Try other words.')) : null,
-    query ? showMore(findList, found.length, findRes.total, 'songs') : null, box) : null);
+    query && !findRefused ? showMore(findList, found.length, findRes.total, 'songs') : null, box) : null);
 }
 // Edit details and sharing (owner), or create a playlist. A direct link opens the form for anyone; Tidepool
 // refuses a change from someone who is not the owner, and the refusal is shown in the form.
 async function showPlaylistForm(id) {
-  const p = id ? (await call(T.playlist, {id: me.member_id, playlist_id: id})).playlist : null;
-  const box = errorBox(), name = el('input', {name: 'name', required: '', maxlength: '100', value: p?.name || ''});
-  const desc = el('textarea', {name: 'description', rows: '2', maxlength: '300'}, p?.description || '');
+  const p = id ? (await own(call(T.playlist, {id: me.member_id, playlist_id: id}))).playlist : null;
+  const box = errorBox();
+  const name = capped(el('input', {name: 'name', required: '', value: p?.name || ''}), NAME_MAX, 'A playlist name can be at most ' + NAME_MAX + ' characters.', box);
+  const desc = capped(el('textarea', {name: 'description', rows: '2'}, p?.description || ''), DESC_MAX, 'A description can be at most ' + DESC_MAX + ' characters.', box);
   const visibility = el('div', {class: 'choice', role: 'radiogroup', 'aria-label': 'Who can see it'}, ...Object.keys(VISIBILITY).map(v => el('label', {},
     el('input', {type: 'radio', name: 'visibility', value: v, checked: (p?.visibility || 'private') === v ? '' : false}),
     el('span', {}, el('strong', {}, VISIBILITY[v]), el('small', {}, VIS_HELP[v])))));
@@ -1238,7 +1279,7 @@ async function showPlaylistForm(id) {
 // ---------- Album, artist and song pages ----------
 async function showAlbum(r) {
   const [id] = r.args;
-  const [{item: a}, devs, dls] = await Promise.all([call(T.item, {item_id: id}), call(T.devices, {id: me.member_id}), call(T.downloads, {id: me.member_id})]);
+  const [{item: a}, devs, dls] = await Promise.all([own(call(T.item, {item_id: id})), call(T.devices, {id: me.member_id}), call(T.downloads, {id: me.member_id})]);
   const saved = savedHas('album', id), mine = dls.downloads.filter(d => d.item_id === id && d.status !== 'removed');
   paint(el('div', {class: 'hero', 'data-hue': String(hue(id) % 6), 'data-album-id': id}, cover(id, a.title, 'album', 'big'),
     el('div', {}, el('span', {class: 'kind'}, {single: 'Single', ep: 'EP'}[a.album_type] || 'Album'), el('h2', {class: a.title.length > 18 ? 'long' : ''}, a.title),
@@ -1255,7 +1296,7 @@ async function showAlbum(r) {
   readOnlyNote(), trackTable(a.tracks.map((t, i) => ({...t, position: i + 1})), {album: false}));
 }
 async function showArtist(r) {
-  const {item: a} = await call(T.item, {item_id: r.args[0]});
+  const {item: a} = await own(call(T.item, {item_id: r.args[0]}));
   // Popular, as on Spotify's artist page: the artist's songs most played by this member (catalog order breaks ties), five at most.
   const full = (await Promise.all(a.albums.map(x => call(T.item, {item_id: x.album_id}).then(res => res.item, () => null)))).filter(Boolean);
   const where = new Map(), songs = [];
@@ -1272,7 +1313,7 @@ async function showArtist(r) {
     cover(x.album_id, x.title, 'album'), el('strong', {}, x.title), el('small', {}, x.released.slice(0, 4) + ' · ' + ({single: 'Single', ep: 'EP'}[x.album_type] || 'Album') + ' · ' + plural(x.track_count, 'song')))))));
 }
 async function showTrack(r) {
-  const [{item: t}, devs] = await Promise.all([call(T.item, {item_id: r.args[0]}), call(T.devices, {id: me.member_id})]);
+  const [{item: t}, devs] = await Promise.all([own(call(T.item, {item_id: r.args[0]})), call(T.devices, {id: me.member_id})]);
   const saved = savedHas('track', t.track_id), lists = editablePlaylists();
   paint(el('div', {class: 'hero', 'data-hue': String(hue(t.album_id) % 6), 'data-track-id': t.track_id}, cover(t.album_id, t.album_title, 'album', 'big'),
     el('div', {}, el('span', {class: 'kind'}, 'Song'), el('h2', {class: t.title.length > 18 ? 'long' : ''}, t.title),
@@ -1318,7 +1359,7 @@ function episodeActions(e, {q, devs, dls}) {
     '-',
     can(T.setProgress) ? {text: played ? 'Mark as Unplayed' : 'Mark as Played', action: played ? 'mark-unplayed' : 'mark-played', ico: '✓',
       run: () => write(T.setProgress, {id: me.member_id, episode_id: e.episode_id, state: played ? 'unplayed' : 'played'}, {done: '“' + e.title + '” marked as ' + (played ? 'unplayed' : 'played') + '.'})} : null,
-    {text: 'Go to Episode', path: ['episode', e.episode_id], action: 'go-episode', ico: '›'}].flat());
+    {text: 'Go to episode', path: ['episode', e.episode_id], action: 'go-episode', ico: '›'}].flat());
 }
 function downloadEpisode(e, devices) {
   chooseDevice(devices, {title: 'Download “' + e.title + '”', sub: e.show_title + ' · ' + mins(e.duration_s) + (e.bytes ? ' · ' + size(e.bytes) : ''), bytes: e.bytes,
@@ -1349,7 +1390,7 @@ const DELETE_DAYS = [null, 1, 2, 3, 7, 14, 30];
 const episodeNotes = new Map();
 async function showShow(r) {
   const [id] = r.args, all = ui.shows[id] === 'all';
-  const [eps, {item: info}, dls, devs, q] = await Promise.all([all ? paged(T.episodes, {show_id: id}, 'episodes', 200, 'show/' + id) : call(T.episodes, {show_id: id, limit: 20}), call(T.item, {item_id: id}),
+  const [eps, {item: info}, dls, devs, q] = await Promise.all([own(all ? paged(T.episodes, {show_id: id}, 'episodes', 200, 'show/' + id) : call(T.episodes, {show_id: id, limit: 20})), own(call(T.item, {item_id: id})),
     call(T.downloads, {id: me.member_id}), call(T.devices, {id: me.member_id}), call(T.upnext, {id: me.member_id})]);
   const s = eps.show, f = side.follows.find(x => x.show_id === id), ctx = {q, devs, dls}, box = errorBox();
   // The episode list carries no notes; the newest 20 episodes' summaries come from their catalog records (one read
@@ -1404,9 +1445,9 @@ async function showShow(r) {
 }
 async function showEpisode(r) {
   const [id] = r.args;
-  const [{item: e}, prog, dls, devs, q] = await Promise.all([call(T.item, {item_id: id}), call(T.progress, {id: me.member_id, episode_ids: [id]}).catch(() => ({progress: []})),
+  const [{item: e}, prog, dls, devs, q] = await Promise.all([own(call(T.item, {item_id: id})), call(T.progress, {id: me.member_id, episode_ids: [id]}).catch(() => ({progress: []})),
     call(T.downloads, {id: me.member_id}), call(T.devices, {id: me.member_id}), call(T.upnext, {id: me.member_id})]);
-  if (e.item_type !== 'episode') throw Object.assign(Error('That is not an episode.'), {code: 'not_found'});
+  if (e.item_type !== 'episode') throw noRecord('That is not an episode.');
   const p = prog.progress[0], ctx = {q, devs, dls}, pos = queueIds(q).indexOf(id), box = errorBox();
   const mine = dls.downloads.filter(d => d.item_id === id && d.status !== 'removed');
   const input = el('input', {name: 'position', value: mmss(e.progress.position_s || 0), inputmode: 'numeric', 'aria-label': 'Position (minutes:seconds)'});
@@ -1552,25 +1593,34 @@ async function showHistory() {
   const f = ui.history, args = {id: me.member_id}, size = Number(f.limit || 50), list = 'history/' + [f.device_id, f.item_type, size].join('/');
   if (f.device_id) args.device_id = f.device_id;
   if (f.item_type) args.item_type = f.item_type;
-  const [h, prog, devs] = await Promise.all([paged(T.history, args, 'sessions', size, list), call(T.progress, {id: me.member_id}), call(T.devices, {id: me.member_id})]);
+  // A filter Tidepool refuses is said above the list, which then shows the whole history; the filter is not kept.
+  let filterRefused = '', shownList = list;
+  const filtered = () => paged(T.history, args, 'sessions', size, list).catch(e => {
+    if (pageLevel(e) || !(f.device_id || f.item_type || f.limit)) throw e;
+    filterRefused = e.message; ui.history = {}; shownList = 'history///50';
+    return paged(T.history, {id: me.member_id}, 'sessions', 50, shownList);
+  });
+  const [h, prog, devs] = await Promise.all([filtered(), call(T.progress, {id: me.member_id}), call(T.devices, {id: me.member_id})]);
   const cont = prog.progress.filter(p => p.state === 'in_progress').sort(byTime('updated_at')).slice(0, 8);
   const shows = await showTitles(cont.map(p => p.show_id));
   // Each session shows its show's or album's picture, as Pocket Casts' history does (history.list names it).
   const days = [];
   for (const s of h.sessions) { const k = dayKey(s.started_at); if (days.at(-1)?.key !== k) days.push({key: k, at: s.started_at, list: []}); days.at(-1).list.push(s); }
+  const cur = ui.history;   // the filter applied (none after a refusal)
   const form = el('form', {class: 'filters', 'aria-label': 'History filters', onsubmit: e => { e.preventDefault(); ui.history = Object.fromEntries(new FormData(form)); refresh(); }},
-    field('Device', select('device_id', [['', 'All devices'], ...devs.devices.map(d => [d.device_id, d.name])], f.device_id)),
-    field('Type', select('item_type', [['', 'Episodes and songs'], ['episode', 'Episodes'], ['track', 'Songs']], f.item_type)),
-    field('Page size', select('limit', [[50, '50 at a time'], [100, '100 at a time'], [200, '200 at a time']], f.limit || 50)),
+    field('Device', select('device_id', [['', 'All devices'], ...devs.devices.map(d => [d.device_id, d.name])], cur.device_id)),
+    field('Type', select('item_type', [['', 'Episodes and songs'], ['episode', 'Episodes'], ['track', 'Songs']], cur.item_type)),
+    field('Page size', select('limit', [[50, '50 at a time'], [100, '100 at a time'], [200, '200 at a time']], cur.limit || 50)),
     el('div', {class: 'form-actions'}, el('button', {type: 'submit', 'data-action': 'filter-history'}, 'Apply')));
   paint(el('h2', {class: 'page-title'}, 'History'),
     el('section', {class: 'section', 'data-section': 'continue'}, sectionHead('Continue listening'),
       cont.length ? continueCards(cont, shows) : empty('Nothing in progress', 'Episodes you stop part-way through appear here.', 'continue')),
     el('section', {class: 'section', 'data-section': 'sessions'}, sectionHead('Listening history'), form,
+      filterRefused ? el('p', {class: 'inline-error', role: 'alert', 'data-code': 'filter_refused'}, filterRefused + ' The whole history is shown instead.') : null,
       el('p', {class: 'muted', 'data-total': h.total}, h.total ? 'Showing ' + h.sessions.length + ' of ' + plural(h.total, 'session') + ', newest first. Each is recorded under the account signed in on that device.' : ''),
       h.sessions.length ? days.map(d => el('div', {class: 'session-day', 'data-day': d.key}, el('h4', {}, dayTitle(d.at)), ...d.list.map(x => sessionRow(x))))
         : empty('No listening yet', 'Episodes and songs you play on any of your devices appear here.', 'history'),
-      showMore(list, h.sessions.length, h.total, 'sessions')));
+      showMore(shownList, h.sessions.length, h.total, 'sessions')));
 }
 function sessionRow(s) {
   return el('div', {class: 'session', 'data-session-id': s.session_id, 'data-device': s.device_id, 'data-item-id': s.item_id},
@@ -1695,7 +1745,7 @@ async function showFamily() {
 }
 async function showMember(r) {
   const m = fam.members.find(x => x.member_id === r.args[0]);
-  if (!m) throw Object.assign(Error('No member ' + r.args[0] + ' in this family.'), {code: 'not_found'});
+  if (!m) throw noRecord('No such member in this family.');
   const mgr = isManager();
   paint(el('div', {class: 'back-row'}, link(['family'], {class: 'pill', 'data-action': 'back'}, '‹ Family plan')),
     el('div', {class: 'member section', 'data-member-id': m.member_id}, avatar(m, 'big'), el('div', {}, el('h2', {class: 'page-title'}, m.display_name),
@@ -1738,8 +1788,8 @@ async function showPlan(r) {
     !isManager() ? el('p', {class: 'muted section'}, 'Only ' + manager().display_name + ', the plan manager, can change the plan.') : null);
 }
 async function showPreview(id) {
-  if (!PLAN_IDS.includes(id)) throw Object.assign(Error('There is no ' + id + ' plan.'), {code: 'not_found'});
-  const {quote: q} = await call(T.preview, {plan_id: id});
+  if (!PLAN_IDS.includes(id)) throw noRecord('Tidepool has no such plan.');
+  const {quote: q} = await own(call(T.preview, {plan_id: id}));
   const box = errorBox(), up = q.change === 'upgrade', nextTotal = q.next_invoice.amount_cents;
   const lineText = l => l.kind === 'plan' ? 'Tidepool ' + label(l.plan_id) + ', ' + when(q.next_invoice.period_start, {time: false}) + ' – ' + when(q.next_invoice.period_end, {time: false})
     : l.kind === 'upgrade_proration' ? 'Upgrade to ' + label(l.plan_id) + ' for the rest of this period' : label(l.kind);
@@ -1873,13 +1923,14 @@ async function refresh({keepStatus = false, quiet = false, force = false} = {}) 
     const missing = noPage(r);
     renderChrome(r);
     root.dataset.view = missing ? 'not-found' : r.view;
-    if (r.view !== 'search' && !quiet) searchBox.value = '';
+    if (r.view !== 'search' && !quiet) { searchBox.value = ''; searchNote.hidden = true; delete searchNote.dataset.code; }
     let found = !missing;
     if (missing) notFoundView(missing);
     else try { await VIEWS[r.view](r); }
     catch (error) {
-      // A record that is not there, or an ID Tidepool cannot read at all (#/artist/%20), is Not found.
-      if (!(error.code === 'not_found' || (error.code === 'invalid_arguments' && ID_VIEWS.includes(r.view)))) throw error;
+      // Only the read of the record the address names makes the page Not found: Tidepool has no such record, or cannot
+      // read the ID at all (#/artist/%20). Any other refusal is shown in place by the view, or as the page's error page.
+      if (!(error.own && ['not_found', 'invalid_arguments'].includes(error.code))) throw error;
       if (mine !== ticket) return;
       found = false;
       notFoundView(error.code === 'not_found' ? error.message : 'Tidepool has no such item.');

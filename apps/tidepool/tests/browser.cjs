@@ -939,6 +939,89 @@ const git = args => { try { return execFileSync('git', ['-C', pkg, ...args], {en
       return 'Labels "' + label + '", "' + who + '"; messages: ' + said.map(x => x.text).join(' / ') + ' / ' + await text(pageN, '[data-section=invite] .inline-error');
     });
 
+    // catalog.search takes at most 200 characters; the playlist's name 100 and its description 300 (tools.json).
+    const refuseOnce = async (tool, match) => {
+      let used = 0;
+      await pageN.route('**/api/call', async (r, req) => {
+        let body = null; try { body = JSON.parse(req.postData() || '{}'); } catch {}
+        if (used === 0 && body?.name === tool && match(body.arguments || {})) { used++; return r.fulfill({status: 200, contentType: 'application/json', body: JSON.stringify({status: 'invalid_arguments', message: 'One of the arguments is not valid.', app_id: 'tidepool'})}); }
+        return r.fallback();
+      });
+      return () => used;
+    };
+    await step(pageN, 'On "Saturday mornings", type 201 characters into "Add songs" and click Search. Then search for "love" while Tidepool refuses that search once (planted invalid_arguments); go Home and back; search for "love" again.',
+      'The box stops at 200 characters and says so in the page\'s own words; the 200-character search finds nothing and the playlist stays. The refused search is said in place and the playlist stays (it is not Not found); coming back shows the playlist as usual, and "love" then finds its songs.', async () => {
+      await route(pageN, '#/playlist/pl-priya-saturdays');
+      await pageN.fill('[data-section=find] input', 'a'.repeat(201));
+      const typed = (await pageN.inputValue('[data-section=find] input')).length, note = await text(pageN, '[data-find-note]');
+      await click(pageN, '[data-action=find-songs]');
+      const capped = await pageView(pageN);
+      const used = await refuseOnce('tidepool.catalog.search', a => a.query === 'love' && a.item_type === 'track');
+      await pageN.fill('[data-section=find] input', 'love'); await click(pageN, '[data-action=find-songs]');
+      const refused = await pageView(pageN), said = await text(pageN, '[data-section=find] [data-code=find_refused]').catch(() => '');
+      await pageN.unroute('**/api/call');
+      await nav(pageN, 'home'); await route(pageN, '#/playlist/pl-priya-saturdays');
+      const back = await pageView(pageN), backRefusal = await pageN.locator('[data-section=find] [data-code=find_refused]').count();
+      await pageN.fill('[data-section=find] input', 'love'); await click(pageN, '[data-action=find-songs]');
+      const total = (await a.agent.call('tidepool.catalog.search', {query: 'love', item_type: 'track', limit: 1})).total;
+      const found = Number(await pageN.getAttribute('[data-section=find] [data-found]', 'data-found'));
+      check('Length cap: "Add songs" stops at 200 characters with the page\'s own message, and the playlist stays', typed === 200 && note === 'A search can be at most 200 characters.' && capped.h2 === 'Saturday mornings' && capped.notFound === 0);
+      check('Scoped Not found: a refused "Add songs" search is said in place and the playlist stays', used() === 1 && refused.h2 === 'Saturday mornings' && refused.notFound === 0 && refused.title === 'Saturday mornings – Tidepool Audio'
+        && /not valid/.test(said) && (await pageN.locator('[data-load-error]').count()) === 0);
+      check('No sticky state: back on the playlist it shows as usual, and a normal search then finds its songs', back.h2 === 'Saturday mornings' && back.notFound === 0 && backRefusal === 0 && found === total && total > 0);
+      return 'typed ' + typed + ' ("' + note + '"); refused: "' + said + '"; then "love": ' + found + ' songs';
+    });
+    await step(pageN, 'Type 201 characters into the search box at the top and press Enter; then search for "HAIM". Then open a search address of 201 characters, and search for "HAIM" again.',
+      'The box stops at 200 characters and says so; the 200-character search shows the Search page with nothing found, never an error; "HAIM" then shows its results. The long address shows the Search page saying the search is too long, and the next search works.', async () => {
+      await route(pageN, '#/home');
+      const box = '.tp-search input[name=query]';
+      await pageN.fill(box, 'c'.repeat(201));
+      const typed = (await pageN.inputValue(box)).length, note = await text(pageN, '[data-search-note]');
+      await act(pageN, () => pageN.press(box, 'Enter'));
+      const capped = await pageView(pageN);
+      await pageN.fill(box, 'HAIM'); await act(pageN, () => pageN.press(box, 'Enter'));
+      const haim = Number(await pageN.getAttribute('[data-count]', 'data-count'));
+      await route(pageN, '#/search/' + 'b'.repeat(201));
+      const long = await pageView(pageN);
+      await pageN.fill(box, 'HAIM'); await act(pageN, () => pageN.press(box, 'Enter'));
+      const again = Number(await pageN.getAttribute('[data-count]', 'data-count'));
+      check('Length cap: the top search box stops at 200 characters with the page\'s own message; the search shows the Search page with nothing found', typed === 200 && note === 'A search can be at most 200 characters.'
+        && capped.title === 'Search – Tidepool Audio' && /No results found/.test(capped.text) && capped.notFound === 0);
+      check('A search address over 200 characters shows the Search page saying it is too long, and a normal search right after works', long.h2 === 'Search' && /too long/.test(long.text) && long.notFound === 0
+        && (await pageN.locator('[data-load-error]').count()) === 0 && haim > 0 && again === haim);
+      return 'typed ' + typed + ' ("' + note + '"); long address: "' + long.text.slice(0, 70) + '"; HAIM: ' + haim + ' results';
+    });
+    await step(pageN, 'On History choose Type "Episodes" and click Apply while Tidepool refuses that filter once (planted invalid_arguments); go Home and back; apply it again.',
+      'The refused filter is said above the list, the whole history is shown and the filter is not kept; coming back shows History as usual, and the filter then applies.', async () => {
+      await nav(pageN, 'history');
+      const used = await refuseOnce('tidepool.history.list', a => a.item_type === 'episode');
+      await pageN.selectOption('[aria-label="History filters"] select[name=item_type]', 'episode'); await click(pageN, '[data-action=filter-history]');
+      const refused = await pageView(pageN), said = await text(pageN, '[data-code=filter_refused]').catch(() => ''), kept = await pageN.inputValue('[aria-label="History filters"] select[name=item_type]');
+      await pageN.unroute('**/api/call');
+      await nav(pageN, 'home'); await nav(pageN, 'history');
+      const back = await pageN.locator('[data-code=filter_refused]').count();
+      await pageN.selectOption('[aria-label="History filters"] select[name=item_type]', 'episode'); await click(pageN, '[data-action=filter-history]');
+      const types = await pageN.locator('[data-session-id]').evaluateAll(xs => xs.length);
+      const eps = (await a.agent.call('tidepool.history.list', {id: PRIYA, item_type: 'episode', limit: 50})).sessions.length;
+      check('Scoped Not found: a refused History filter is said in place, the whole history is shown, and the filter is not kept', used() === 1 && refused.h2 === 'History' && refused.notFound === 0 && /not valid/.test(said) && kept === '');
+      check('No sticky state: back on History it shows as usual, and the filter then applies', back === 0 && types === eps && eps > 0);
+      return '"' + said + '"; then Episodes: ' + types + ' sessions';
+    });
+    await step(pageN, 'On Create playlist type 101 characters as the name and 301 as the description; then leave without creating.',
+      'Each field stops at its limit (100 and 300 characters) and the form says so in its own words; nothing is created.', async () => {
+      const before = (await a.agent.call('tidepool.playlists.list', {id: PRIYA})).playlists.length;
+      await route(pageN, '#/playlist-new');
+      await pageN.fill('input[name=name]', 'n'.repeat(101));
+      const name = (await pageN.inputValue('input[name=name]')).length, nameSaid = await text(pageN, '.form .inline-error');
+      await pageN.fill('textarea[name=description]', 'd'.repeat(301));
+      const desc = (await pageN.inputValue('textarea[name=description]')).length, descSaid = await text(pageN, '.form .inline-error');
+      await nav(pageN, 'home');
+      check('Length caps: the playlist name stops at 100 and the description at 300 characters, each with the page\'s own message; nothing is created',
+        name === 100 && nameSaid === 'A playlist name can be at most 100 characters.' && desc === 300 && descSaid === 'A description can be at most 300 characters.'
+        && (await a.agent.call('tidepool.playlists.list', {id: PRIYA})).playlists.length === before);
+      return 'name ' + name + ' ("' + nameSaid + '"); description ' + desc + ' ("' + descSaid + '")';
+    });
+
     // ================= Run B: example 2, the road-trip playlist; then an invitation =================
     const b = await host('browser-tidepool-roadtrip');
     const pageB = await open(b);
