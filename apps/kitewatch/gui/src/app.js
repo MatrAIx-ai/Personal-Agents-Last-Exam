@@ -597,6 +597,12 @@ const partError = error => el('p', {class: 'inline-error', role: 'alert', 'data-
 const part = (promise, fallback) => Promise.resolve(promise).catch(error => fallback(error));
 // The tools' length cap on search words (videos.search, channels.search, videos.transcript: maxLength 200).
 const QUERY_MAX = 200;
+// A playlist's name and description over the tools' caps (150; 5,000) are said in Kitewatch's own words, before any write.
+const tooLong = (box, name, desc) => {
+  const text = name.value.trim().length > 150 ? 'A playlist name can be at most 150 characters.' : desc && desc.value.length > 5000 ? 'A description can be at most 5,000 characters.' : null;
+  if (text) box.textContent = text;
+  return !!text;
+};
 // The access link in the address (#access=…), at start or pasted into the open tab: it opens a new session.
 const accessToken = () => new URLSearchParams(location.hash.slice(1)).get('access');
 async function openSession(token) {
@@ -1135,6 +1141,7 @@ async function saveDialog(v) {
       field('Name (required)', name), field('Privacy', privacy),
       el('div', {class: 'form-actions'}, button('Create', {class: 'btn brand', 'data-action': 'create-playlist'}, () => {
         if (!name.value.trim()) { box.textContent = 'Give the playlist a name.'; return; }
+        if (tooLong(box, name)) return;
         dialog.close();
         write(T.createPlaylist, {name: name.value.trim(), privacy: privacy.value, video_ids: [v.video_id]}, {done: 'Created ' + name.value.trim() + ' with this video.', focus: '[data-action=save]'});
       }))),
@@ -1231,6 +1238,7 @@ async function commentsSection(v) {
     if (open) {
       const text = el('textarea', {name: 'reply', placeholder: 'Add a reply…', 'aria-label': 'Reply to ' + c.author.name, maxlength: '10000'});
       replyForm = el('div', {class: 'comment-box'}, personPic(account.owner.name), el('form', {onsubmit: e => { e.preventDefault();
+        if (text.value.length > 10000) { rbox.textContent = MESSAGES.invalid_text; return; }
         write(T.post, {video_id: v.video_id, text: text.value, parent_id: c.comment_id}, {box: rbox, then: async () => { ui.replyTo = null; await refresh({keepStatus: true}); }, done: 'Reply posted.'}); }},
         text, el('div', {class: 'form-actions'}, el('button', {type: 'button', class: 'btn', onclick: () => { ui.replyTo = null; refresh(); }}, 'Cancel'),
           el('button', {type: 'submit', class: 'btn brand', 'data-write': '', 'data-action': 'post-reply'}, 'Reply'))));
@@ -1246,6 +1254,7 @@ async function commentsSection(v) {
   return el('section', {class: 'comments', 'data-comments': String(total)},
     el('h3', {}, plural(total, 'Comment')),
     writable() && v.status === 'available' ? el('div', {class: 'comment-box'}, personPic(account.owner.name), el('form', {onsubmit: e => { e.preventDefault();
+      if (text.value.length > 10000) { box.textContent = MESSAGES.invalid_text; return; }
       write(T.post, {video_id: v.video_id, text: text.value}, {box, done: 'Comment posted.'}); }},
       text, el('div', {class: 'form-actions'}, el('button', {type: 'submit', class: 'btn brand', 'data-write': '', 'data-action': 'post-comment'}, 'Comment')))) : null,
     box, ...comments.map((c, i) => one(c, threads[i])),
@@ -1287,8 +1296,10 @@ async function showVideo(r) {
   const state = gone ? 'No longer available' : v.status === 'upcoming' ? 'Premieres ' + when(v.premiere_at) : null;
   const [side, comments, chan] = await Promise.all([gone ? null : transcriptPanel(v, at),
     gone ? null : part(commentsSection(v), error => el('section', {class: 'comments', 'data-comments-error': error.code || 'error'}, el('h3', {}, 'Comments'), partError(error))),
-    part(call(T.channel, {channel_id: v.channel_id, limit: 7}).then(x => x.channel), () => ({videos: []}))]);
-  const more = gone ? [] : chan.videos.filter(x => x.video_id !== v.video_id).slice(0, 6);
+    part(call(T.channel, {channel_id: v.channel_id, limit: 7}).then(x => x.channel), error => ({error}))]);
+  // The channel's read gives the video count, the subscribe controls and "More from": when it fails, the channel line keeps
+  // the video's own channel name and says so in place of the controls, and the rest of the watch page stands.
+  const more = gone || chan.error ? [] : chan.videos.filter(x => x.video_id !== v.video_id).slice(0, 6);
   // "More from this channel": under the transcript on a wide screen, and after the description on a phone (one copy shows at a time).
   const moreFrom = cls => more.length ? el('section', {class: 'more-from ' + cls}, el('h3', {class: 'section-head'}, 'More from ' + v.channel_name),
     el('div', {class: 'grid', 'data-more-from': v.channel_id}, ...more.map(x => videoCard(x)))) : null;
@@ -1302,8 +1313,8 @@ async function showVideo(r) {
           gone ? el('div', {class: 'cap'}, el('strong', {}, v.title), el('span', {}, 'This video was removed by its channel.')) : playerBar(v, at)),
         el('h2', {}, v.title),
         el('div', {class: 'owner'}, link(['channel', v.channel_id], {'aria-label': v.channel_name, tabindex: '-1'}, channelPic({channel_id: v.channel_id, name: v.channel_name})),
-          el('div', {class: 'name'}, link(['channel', v.channel_id], {}, v.channel_name), el('div', {class: 'muted'}, v.channel_handle + ' · ' + plural(chan.video_count, 'video'))),
-          el('div', {class: 'subctl'}, ...subscribeControls(chan, box)),
+          el('div', {class: 'name'}, link(['channel', v.channel_id], {}, v.channel_name), el('div', {class: 'muted'}, v.channel_handle + (chan.error ? '' : ' · ' + plural(chan.video_count, 'video')))),
+          el('div', {class: 'subctl', 'data-channel-error': chan.error ? chan.error.code || 'error' : null}, ...(chan.error ? [partError(chan.error)] : subscribeControls(chan, box))),
           el('div', {class: 'acts'}, writable() && !gone ? button('☰ Save', {'data-action': 'save'}, () => saveDialog(v)) : null)),
         box,
         el('div', {class: 'desc'},
@@ -1447,6 +1458,7 @@ async function showPlaylists() {
       field('Name (required)', name), field('Description', desc), field('Privacy', privacy),
       el('div', {class: 'form-actions'}, button('Create', {class: 'btn brand', 'data-action': 'create-playlist'}, () => {
         if (!name.value.trim()) { box.textContent = 'Give the playlist a name.'; return; }
+        if (tooLong(box, name, desc)) return;
         write(T.createPlaylist, {name: name.value.trim(), description: desc.value, privacy: privacy.value}, {box, done: 'Created ' + name.value.trim() + '.', focus: '[data-new-playlist] > summary'});
       })), box) : null);
 }
@@ -1468,6 +1480,7 @@ async function showPlaylist(r) {
         button('Save', {class: 'btn brand', 'data-action': 'save-playlist'}, () => {
           const patch = {};
           if (!name.value.trim()) { box.textContent = 'Give the playlist a name.'; return; }
+        if (tooLong(box, name, desc)) return;
           if (name.value.trim() !== p.name) patch.name = name.value.trim();
           if (desc.value !== p.description) patch.description = desc.value;
           if (privacy.value !== p.privacy) patch.privacy = privacy.value;
@@ -1562,7 +1575,7 @@ async function showSupervision(r) {
         ? plural(total, 'video') + ' that ' + name + ' can see' + (total > shown.length ? '; showing ' + shown.length + '.' : '.')
         : 'No video that ' + name + ' can see matches “' + ui.childQuery + '”.'),
       ...shown.map(row),
-      ...(total > shown.length ? [el('button', {type: 'button', class: 'btn', 'data-action': 'more-child-search', onclick: () => { ui.childLimit = want + 10; runChildSearch().catch(error => fail(error)); }}, 'Show more')] : []));
+      ...(total > shown.length ? [el('button', {type: 'button', class: 'btn', 'data-action': 'more-child-search', onclick: () => { ui.childLimit = want + 10; runChildSearch().catch(error => childOut.replaceChildren(partError(error))); }}, 'Show more')] : []));
   };
   const days = new Map();
   for (const row of hist.rows) { const d = zdate(row.watched_at); if (!days.has(d)) days.set(d, []); days.get(d).push(row); }
@@ -1586,13 +1599,14 @@ async function showSupervision(r) {
         showMore(hist.rows.length, hist.total, 'more-child-history', n => ['supervision', index, n])),
       el('aside', {class: 'controls'},
         el('div', {class: 'panel'}, el('h3', {}, 'Can ' + name + ' watch it?'),
-          el('form', {onsubmit: e => { e.preventDefault(); runCheck().catch(error => fail(error)); }}, checkInput, el('div', {class: 'form-actions'}, el('button', {type: 'submit', class: 'btn', 'data-action': 'check'}, 'Check'))),
+          el('form', {onsubmit: e => { e.preventDefault(); runCheck().catch(error => checkOut.replaceChildren(partError(error))); }}, checkInput, el('div', {class: 'form-actions'}, el('button', {type: 'submit', class: 'btn', 'data-action': 'check'}, 'Check'))),
           checkOut),
         el('div', {class: 'panel'}, el('h3', {}, 'Search as ' + name),
-          el('form', {onsubmit: e => { e.preventDefault(); runChildSearch().catch(error => fail(error)); }}, asChild, el('div', {class: 'form-actions'}, el('button', {type: 'submit', class: 'btn', 'data-action': 'child-search'}, 'Search'))),
+          el('form', {onsubmit: e => { e.preventDefault(); runChildSearch().catch(error => childOut.replaceChildren(partError(error))); }}, asChild, el('div', {class: 'form-actions'}, el('button', {type: 'submit', class: 'btn', 'data-action': 'child-search'}, 'Search'))),
           childOut))));
-  if (ui.checkQuery) await runCheck();
-  if (ui.childQuery) await runChildSearch();
+  // The check and the search as the child are parts of the page: a read that fails says so in its own box, the page stays.
+  if (ui.checkQuery) await runCheck().catch(error => checkOut.replaceChildren(partError(error)));
+  if (ui.childQuery) await runChildSearch().catch(error => childOut.replaceChildren(partError(error)));
 }
 
 const VIEWS = {home: showHome, feedback: showFeedback, search: showSearch, channel: showChannel, video: showVideo, subscriptions: showSubscriptions,

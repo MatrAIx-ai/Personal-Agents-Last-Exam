@@ -1348,13 +1348,48 @@ const ID_PATTERN = /(?<![A-Za-z0-9-])((?:kitewatch|person|ch|vid|row|sub|ntc|fb|
       provoked('s7', 'A transcript search in the address over the 200-character cap', overTranscript.inline + ' (in the transcript panel; the watch page stands)', 'A shorter transcript search');
       return 'In the panel: "' + overTranscript.inline + '", no read sent; then “meteor”: ' + plural(segs, 'matching segment');
     });
+    // Sub-reads refused by Kitewatch (a business invalid_arguments answer, injected): each is said in place and the page
+    // stands; Refresh, once the refusal stops, brings each part back. Only the route's own read is Not found.
+    const REFUSED = JSON.stringify({status: 'invalid_arguments', message: 'Arguments do not match the input schema'});
+    let refuseNames = [];
+    await page.route('**/api/call', r => { const j = r.request().postDataJSON(); return refuseNames.includes(j?.name) ? r.fulfill({status: 200, contentType: 'application/json', body: REFUSED}) : r.continue(); });
+    refuseNames = [K('comments.list'), K('videos.transcript'), K('channels.get')];
+    await route(page, '#/video/' + CARD + '/0/transcript');
+    const watchRefused = {watch: await count(page, '[data-watch]'), comments: await count(page, '[data-comments-error]'), transcript: await count(page, '[data-transcript-error]'),
+      channel: await count(page, '[data-channel-error]'), loadErr: await count(page, '[data-load-error]'), notFound: await count(page, '[data-not-found]'), message: await text(page, '[data-comments-error] [data-part-error]')};
+    refuseNames = [K('supervision.history'), K('channels.search')];
+    await route(page, '#/supervision');
+    const supRefused = {parts: await count(page, '[data-part-error]'), check: await count(page, '[data-check]'), loadErr: await count(page, '[data-load-error]')};
+    refuseNames = [K('videos.get')];
+    await route(page, '#/video/' + CARD);
+    const ownRefused = {notFound: await count(page, '[data-not-found]'), loadErr: await count(page, '[data-load-error]')};
+    refuseNames = [];
+    await route(page, '#/video/' + CARD + '/0/transcript');
+    await act(page, () => page.click('[data-action=refresh]'));
+    await step(page, 'With Kitewatch refusing the watch page’s comments, transcript and channel reads (invalid_arguments, injected), open the watch page; then Supervision with its history and channel list refused; then the watch page with its own video read refused; then stop the refusals and press Refresh.',
+      'Each refused part says so in place and the page stands; only the refused read of the video the address names is Not found; Refresh brings every part back.', async () => {
+      const back = {comments: await count(page, '[data-comments]'), segs: await count(page, '[data-segment]'), sub: await count(page, '.subctl button'), parts: await count(page, '[data-part-error]')};
+      check('S7 a refused sub-read is said in place and the page stands; only the route\'s own read is Not found; Refresh brings the parts back',
+        watchRefused.watch === 1 && watchRefused.comments === 1 && watchRefused.transcript === 1 && watchRefused.channel === 1 && watchRefused.loadErr === 0 && watchRefused.notFound === 0
+        && supRefused.parts === 2 && supRefused.check === 1 && supRefused.loadErr === 0 && ownRefused.notFound === 1 && ownRefused.loadErr === 0
+        && back.comments === 1 && back.segs > 0 && back.sub > 0 && back.parts === 0);
+      provoked('s7', 'Sub-reads refused by Kitewatch (invalid_arguments, injected): comments, transcript and channel on the watch page; history and channel list on Supervision', 'In place: "' + watchRefused.message + '"; the page stands', 'Refresh once the refusal stops');
+      return 'Watch page: 3 parts refused in place ("' + watchRefused.message + '"), no error page; Supervision: 2 parts in place; own video read refused: Not found; after Refresh: comments, ' + plural(back.segs, 'transcript segment') + ' and the subscribe controls back';
+    });
+    await page.unroute('**/api/call');
     await page.fill('textarea[name=comment]', 'x'.repeat(10001));
     const commentLen = (await page.inputValue('textarea[name=comment]')).length;
+    // Over the cap by script (fill() stops at maxlength), then submitted: Kitewatch's own words, nothing written.
+    await page.evaluate(() => { const t = document.querySelector('textarea[name=comment]'); t.value = 'x'.repeat(10001); t.form.requestSubmit(); });
+    const commentOver = await text(page, '.comments .inline-error');
     await page.fill('textarea[name=comment]', '');
     await page.click('[data-action=save]'); await page.waitForSelector('dialog[open] [data-save-dialog]');
     await page.click('dialog [data-save-dialog] summary'); await page.fill('dialog [data-save-dialog] input[name=name]', 'p'.repeat(151));
     const nameLen = (await page.inputValue('dialog [data-save-dialog] input[name=name]')).length;
     const playlistsBefore = (await a.read('playlists.list')).playlists.length;
+    await page.evaluate(() => { document.querySelector('dialog [data-save-dialog] input[name=name]').value = 'p'.repeat(151); });
+    await page.click('dialog [data-action=create-playlist]');
+    const nameOver = await text(page, 'dialog .inline-error');
     await page.goBack();
     await page.waitForFunction(() => !document.querySelector('dialog').open, null, {timeout: 5000}).catch(() => {});
     const dialogOpen = await page.evaluate(() => document.querySelector('dialog').open);
@@ -1374,14 +1409,15 @@ const ID_PATTERN = /(?<![A-Za-z0-9-])((?:kitewatch|person|ch|vid|row|sub|ntc|fb|
     await page.fill('input[name=as-child]', 'yo-yo'); await page.click('[data-action=child-search]');
     await page.locator('[data-child-result]').first().waitFor({state: 'visible'});
     const supAfter = {check: await count(page, '[data-check-video]'), child: await count(page, '[data-child-result]')};
-    await step(page, 'Type 10,001 characters into the comment box and 151 into a new playlist’s name in the Save dialog; press Back with the dialog open; on Supervision, put 201 characters in each search field and submit, then check “Conversation with the Trustees” and search “yo-yo” as the child.',
+    await step(page, 'Type 10,001 characters into the comment box and 151 into a new playlist’s name in the Save dialog, and submit each with one character over its cap; press Back with the dialog open; on Supervision, put 201 characters in each search field and submit, then check “Conversation with the Trustees” and search “yo-yo” as the child.',
       'Each field takes at most its cap (10,000; 150; 200); Back closes the dialog and nothing is created; over the cap each Supervision search says so in place and the page stays; the next searches work.', async () => {
-      check('S7 the comment box and the playlist name take at most their caps', commentLen === 10000 && nameLen === 150);
+      check('S7 the comment box and the playlist name take at most their caps, and over the cap say so in Kitewatch\'s words without writing',
+        commentLen === 10000 && nameLen === 150 && commentOver === 'A comment needs some text, and at most 10,000 characters.' && nameOver === 'A playlist name can be at most 150 characters.');
       check('S7 Back closes an open dialog, so it cannot write after its page is gone', dialogOpen === false && (await a.read('playlists.list')).playlists.length === playlistsBefore);
       check('S7 the Supervision search fields take at most the tools\' 200 characters, say so over the cap in place, and the next search works',
         supCaps.length === 2 && supCaps.every(x => x === '200') && Object.values(supOver).every(x => x.typed === 200 && /at most 200 characters/.test(x.message) && x.page === 2)
         && supAfter.check > 0 && supAfter.child > 0 && !sentOver());
-      return 'Comment ' + commentLen + ', playlist name ' + nameLen + '; after Back the dialog is ' + (dialogOpen ? 'OPEN' : 'closed') + '; Supervision fields take '
+      return 'Comment ' + commentLen + ' ("' + commentOver + '" at 10,001), playlist name ' + nameLen + ' ("' + nameOver + '" at 151); after Back the dialog is ' + (dialogOpen ? 'OPEN' : 'closed') + '; Supervision fields take '
         + supOver['check-query'].typed + ' and ' + supOver['as-child'].typed + ', say "' + supOver['as-child'].message + '" over the cap; then ' + plural(supAfter.check, 'checked video') + ' and ' + plural(supAfter.child, 'result') + ' as the child';
     });
     // A real restart: the Host stops and starts again on the same port and state folder, with a new access link. The open
