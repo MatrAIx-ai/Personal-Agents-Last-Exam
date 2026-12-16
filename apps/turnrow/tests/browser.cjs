@@ -1784,6 +1784,20 @@ const event = id => load('examples/events.json').find(e => e.event_id === id);
         && later.alerts === 0 && later.checks >= 1 && later.status === during.status && gone, {before, during, later, seconds});
       return 'After the reset (' + seconds.toFixed(1) + ' s): view ' + during.view + ', the alert card still shown, status "' + during.status + '"; in the next 7 s: ' + later.checks + ' background checks, ' + later.alerts + ' alert reads; MCP: the alert is gone';
     });
+    await step(pageX, 'Open #/show/show-no-such-event (an event Turnrow does not have). A price alert is then set over MCP, so the background check reads the page again; wait, clicking nothing.',
+      'The page stays Turnrow\'s Not found page, with nothing on the status line and no tab marked: a page being opened is no standing page, so its read again shows Not found, never "The page shows what was read before.".', async () => {
+      await nav(pageX, '#/show/show-no-such-event');
+      const opened = {view: await pageX.getAttribute('#app', 'data-view'), status: await text(pageX, '#status'), syncs: Number(await pageX.getAttribute('#app', 'data-syncs') || 0)};
+      const made = (await x.write('turnrow.alerts.create', {show_id: WP, quantity: 4, max_all_in_per_ticket_cents: 150, adjacent_only: false})).alert;
+      await pageX.waitForFunction(n => Number(document.querySelector('#app').dataset.syncs || 0) > n, opened.syncs, {timeout: 8000});
+      await pageX.waitForTimeout(300);
+      const after = {view: await pageX.getAttribute('#app', 'data-view'), status: await text(pageX, '#status'), kept: await pageX.getAttribute('#status', 'data-kept'),
+        marked: await pageX.locator('.tr-nav [aria-current=page]').count(), title: await pageX.title(), syncs: Number(await pageX.getAttribute('#app', 'data-syncs') || 0)};
+      const mcp = (await x.agent.call('turnrow.shows.get', {show_id: 'show-no-such-event'})).status;
+      check('D a Not found page read again by the background check stays Not found, with nothing on the status line and no tab marked', opened.view === 'not-found' && opened.status === '' && made.status === 'active'
+        && after.view === 'not-found' && after.status === '' && after.kept === null && after.marked === 0 && after.title === 'Not found · Turnrow' && after.syncs > opened.syncs && mcp === 'not_found', {opened, after, mcp});
+      return 'Opened: ' + opened.view + '; after the change over MCP and ' + (after.syncs - opened.syncs) + ' background redraw: ' + after.view + ', status "' + after.status + '", ' + after.marked + ' tabs marked, tab "' + after.title + '"; MCP shows.get: ' + mcp;
+    });
     await step(pageX, 'Open Price alerts, with a price alert set over MCP. Click "Delete" on it and confirm, while Turnrow refuses the page\'s read after the delete (turnrow.alerts.list answers internal_error). Then wait, clicking nothing.',
       'The delete is done; the page stays as drawn and the status line says both, "Price alert deleted." and that Turnrow could not read the page, which shows what was read before. The next background check reads the page again: the alert shows as Deleted and the status line says "Up to date.".', async () => {
       const made = (await x.write('turnrow.alerts.create', {show_id: WP, quantity: 3, max_all_in_per_ticket_cents: 150, adjacent_only: false})).alert;
@@ -1846,6 +1860,39 @@ const event = id => load('examples/events.json').find(e => e.event_id === id);
       return Object.entries(seen).map(([k, s]) => k + ': "' + s.during + '" (tab "' + s.title + '") → ' + s.said.map(t => '"' + t + '"').join(' → ')).join('; ') + '; MCP: purchases ' + bought + ' → ' + now.bought + ', the alert ' + now.alert;
     });
     await pageX.context().close();
+    const phoneD = await open(x, PHONE);
+    await step(phoneD, 'At 390 px: click "Refresh" on the event page while its own read is refused (not_found); on the Sell form, type 0001-01-01 00:00 as "Tickets in hand from" and click "List tickets"; open Payments while its first read answers Core\'s internal_error; delete a price alert set over MCP while the read after the delete answers internal_error.',
+      'Each new state fits the phone width, with its words in full: the kept event page and its status line, the form\'s own message, the calm "This page could not load" page, and the status line that says both what was done and that the page shows what was read before.', async () => {
+      const width = () => phoneD.evaluate(() => document.documentElement.scrollWidth), seen = {};
+      await nav(phoneD, '#/show/' + SJ);
+      await answerWith(phoneD, 'turnrow.shows.get', {status: 'not_found', message: 'No such show.', applied: false});
+      await click(phoneD, '[data-action=refresh]');
+      seen.kept = {status: await text(phoneD, '#status'), view: await phoneD.getAttribute('#app', 'data-view'), width: await width()};
+      await unplant(phoneD);
+      await nav(phoneD, '#/sell/' + WP);
+      await phoneD.check('input[name=ticket] >> nth=0'); await phoneD.fill('input[name=price]', '30'); await phoneD.fill('input[name=in_hand]', '0001-01-01T00:00');
+      await phoneD.click('[data-action=list]');
+      seen.form = {status: await text(phoneD, '#main [data-form-error]'), width: await width()};
+      await nav(phoneD, '#/wallet');
+      await answerWith(phoneD, 'turnrow.ledger.list', CORE);
+      await tab(phoneD, 'payments');
+      seen.error = {status: await text(phoneD, '#status'), page: await text(phoneD, '[data-load-error] h3'), width: await width()};
+      await unplant(phoneD);
+      const made = (await x.write('turnrow.alerts.create', {show_id: WP, quantity: 5, max_all_in_per_ticket_cents: 150, adjacent_only: false})).alert;
+      await tab(phoneD, 'alerts');
+      await phoneD.click('[data-alert="' + made.alert_id + '"] [data-action=delete-alert]'); await dialog(phoneD);
+      await answerWith(phoneD, 'turnrow.alerts.list', CORE);
+      await act(phoneD, () => phoneD.click('dialog [data-action=dialog-confirm]'));
+      await phoneD.waitForSelector('#status[data-kept=true]', {timeout: 5000});
+      seen.both = {status: await text(phoneD, '#status'), width: await width()};
+      await unplant(phoneD);
+      const mcp = (await x.agent.call('turnrow.alerts.list', {show_id: WP})).alerts.find(a => a.alert_id === made.alert_id).status;
+      check('D at 390 px the kept page, the form\'s message, the calm error page and the two-part status line fit the width', Object.values(seen).every(o => o.width <= PHONE.width)
+        && seen.kept.status === 'Turnrow has no such record. The page shows what was read before.' && seen.kept.view === 'show' && seen.form.status === 'Check “Tickets in hand from”: choose a time from Jan 1, 2025 to Dec 31, 9999.'
+        && seen.error.status === 'Turnrow could not read that.' && seen.error.page === 'This page could not load' && seen.both.status === 'Price alert deleted. Turnrow could not read that. The page shows what was read before.' && mcp === 'deleted', seen);
+      return Object.entries(seen).map(([k, o]) => k + ': "' + o.status + '" (' + o.width + ' px)').join('; ') + '; MCP: the alert ' + mcp;
+    });
+    await phoneD.context().close();
 
     // M. Small screen.
     sequence('m1', 'Small-screen pass', null);

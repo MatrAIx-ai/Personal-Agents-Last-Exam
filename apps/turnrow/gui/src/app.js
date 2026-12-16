@@ -1599,7 +1599,9 @@ async function refresh({keepStatus = false, scroll = false, quiet = false, full 
       // The tab title follows the page: an event's or record's own name where the view gives one, else its heading.
       setTitle(r.title || main.querySelector('.tr-page-title')?.textContent.trim() || '');
     } catch (error) {
-      if (error.code !== 'not_found' || standing || quiet) throw error;
+      // A page that is not standing (being opened, or the Not found page itself, which the background check reads again
+      // after a change elsewhere) shows Not found; a standing page keeps what it shows (below, and poll()).
+      if (error.code !== 'not_found' || standing) throw error;
       gone = true;
     }
     if (gone) {
