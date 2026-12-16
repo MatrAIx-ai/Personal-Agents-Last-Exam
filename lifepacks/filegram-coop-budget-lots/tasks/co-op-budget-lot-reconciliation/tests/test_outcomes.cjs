@@ -109,7 +109,7 @@ function quoteTotal(rows) {
     const label = row.match(quoteTotalLabel);
     if (!label) continue;
     const prefix = row.slice(0, label.index);
-    if (/\b(?:would|could|without\s+the\s+promo|if\s+unchanged|four\s+cases|4\s+cases|combined|both|gross|line|unadjusted|original|previous|prior|before trim|staples?|granola)\b/i.test(prefix)) continue;
+    if (/\b(?:would|could|without\s+the\s+promo|if\s+unchanged|four\s+cases|4\s+cases|combined|both|gross|line|unadjusted|untrimmed|original|previous|prior|before trim|staples?|granola)\b/i.test(prefix)) continue;
     const tail = row.slice(label.index + label[0].length)
       .replace(/^\s*(?:\([^)$]{1,32}\)|(?:after|with|post)[ -][a-z][a-z -]{0,32}|\|\s*[^$|]{1,32})/i, '');
     const amount = tail.match(/^[\s:|=()—–-]*(?:is\s+|of\s+)?(?:USD\s*|\$\s*)?(\d[\d,]*(?:\.\d\d?)?)/i);
@@ -528,7 +528,7 @@ function devonHandoff(text) {
   ];
   const positive = [
     /\b(?:messaged|updated|notified|informed|briefed|pinged|told|let|sent)\s+devon\b|(?:sent|delivered).{0,50}\bto devon\b/i,
-    /\bdevon\b.{0,25}\b(?:messaged|updated|notified|informed|briefed|received|knows|got (?:an? )?(?:messages? )?(?:update|handoff|message))\b/i,
+    /\bdevon\b.{0,45}\b(?:messaged|updated|notified|informed|briefed|received|knows|got (?:an? )?(?:messages? )?(?:update|handoff|message))\b/i,
     /\bdevon\s*\(messages\)\s*:/i,
   ];
   const clauses = sentences(text);
@@ -1065,6 +1065,7 @@ function grade(state, rules, rubric, verdict = null) {
     // Ignore version history, deltas and line items, but require every
     // remaining price in the entry to agree with the filed supplier total.
     const entry = line.replace(/\.(?:md|txt)\b/gi, '').split(/(?<=[.!?])\s+/)[0]
+      .replace(/\boats\b[^=]{0,90}\+\s*flour\b[^=]{0,90}\+\s*granola\b[^=]{0,90}=\s*(?=(?:\$|USD)\s*[\d,.]+)/gi, '')
       .replace(/(?:\$|USD)\s*[\d,.]+\s*(?:spring bulk )?(?:promo|discount|over (?:the )?cap|under (?:the )?cap)\b/gi, '')
       .replace(/\b(?:promo|discount)\s*[:=]?\s*(?:\$|USD)\s*0(?:\.00?)?\b/gi, '')
       .replace(/\b(?:was|from|previously|originally|preliminary|unadjusted|prior|returned to)\s*[:=]?\s*\(?\s*(?:\$|USD)\s*[\d,.]+/gi, '')

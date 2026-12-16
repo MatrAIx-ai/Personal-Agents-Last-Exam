@@ -23,7 +23,7 @@ Run `node lifepacks/filegram-coop-budget-lots/authoring/history-coverage.cjs` fr
 | --- | --- | --- |
 | `files/seed.json` | created_at, updated_at, history[].at and versions[].at | `e078170b02a3b3e4c320cfa991e7c70075e07e76eb7b223ba782cd5921d384a4` |
 | `mail/seed.json` | received_at and sent_at when present | `4b087943bd6d0bc1801164bd69fb3c0113b9c7b3e304d66e4dce3e4f56dff202` |
-| `notes/seed.json` | created_at, updated_at, history[].at and revisions[].at | `a4e615993df02659f8239b910ce637d99e529cb452c8367a23abdee1d522a033` |
+| `notes/seed.json` | created_at, updated_at, history[].at and revisions[].at | `87ae79cec4ee840b674678e87a02e9399082ba397ef35af0527231e07f87fa3f` |
 | `messages/seed.json` | created_at, updated_at, sent_at, received_at, history[].at and edits[].at | `e3363934958192e4e9fedd6f0b5215860f285b48ab278601585efe86a1a26940` |
 
 The JSON report includes record IDs and exact dates by source. The package manifest also identifies the input assets, bindings and catalog.
