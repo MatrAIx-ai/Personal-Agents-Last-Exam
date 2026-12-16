@@ -1,8 +1,8 @@
 {
   "schema": "turnrow.browser-acceptance.v1",
   "app_id": "turnrow",
-  "code_sha256": "952e6275d216a36f45c7837c218c78fd652207e0756e88ce6831b6f5df87ca19",
-  "code_commit": "6b5b8d0ae39178b0744d0f6c645da4feaadb8e89",
+  "code_sha256": "e72c4ff286bc4f2567ccd2cd06d986b31b8e3869fc03971e33b1a3b10a575c8f",
+  "code_commit": "6e3c40d62d4af39645ca20d5128f303303d80ad7",
   "code_tree_clean": true,
   "node": "v22.23.5",
   "playwright": "1.56.1",
@@ -21,7 +21,7 @@
   "account_time_zone": "Europe/Berlin",
   "dataset_clock": "2026-12-03T09:00:00+01:00",
   "account": "acct-ines",
-  "started_at": "2026-12-16T06:17:42.162Z",
+  "started_at": "2026-12-16T08:12:09.505Z",
   "runs": {
     "browser-turnrow-ines": {
       "account": "ines",
@@ -41,6 +41,11 @@
     "browser-turnrow-read-only": {
       "account": "ines",
       "profile": "scenario",
+      "clock": null
+    },
+    "browser-turnrow-restart": {
+      "account": "ines",
+      "profile": "sandbox",
       "clock": null
     }
   },
@@ -99,7 +104,10 @@
     "W4 the filters show listings.search with adjacent_only and the maximum, cheapest first",
     "W4 example 2: sorted by delivery, Block O Row 2 comes first and is the only pair delivered before the flight",
     "W4 the order summary shows 2 × the all-in price, the total and the delivery date from listings.search",
+    "A6 the Price breakdown button reads aria-haspopup \"dialog\" and aria-expanded \"true\" while its dialog is open",
     "W4 the price breakdown is tickets 2 × price and fees 2 × fee, summing to the total",
+    "A6 Escape closes the price breakdown, aria-expanded is \"false\" again and the focus is back on its button",
+    "A6 Buy opens no dialog (it buys at once, with the maximum total as its guard), so it carries no aria-haspopup",
     "W4 a maximum below the total buys nothing",
     "W4 example 2: one purchase of Block O Row 2 at the shown total",
     "W4 the Purchases page shows its status and deadline",
@@ -107,10 +115,14 @@
     "W3 the first notice is the newest of notices.list",
     "W3 example 1: the sale notice comes first and shows the €183.60 payout and Dec 15 pay date in CET",
     "W3 the sale shows its deadline and payout from sales.list",
+    "A6 the Transfer tickets button reads aria-expanded \"true\" while its dialog is open",
+    "A7 an empty transfer address gets the dialog's own message and transfers nothing",
     "W3 a wrong transfer address delivers nothing",
     "W3 the sale is delivered with the payout pending",
     "Setup: the second listing commits",
+    "A6 the Cancel sale button reads aria-expanded \"true\" while its dialog is open",
     "W3 the cancel dialog states the €80.00 penalty (40% of the €200.00 subtotal in sales.list)",
+    "A6 Escape closes the cancel dialog, aria-expanded is \"false\" again and the focus is back on its button",
     "W3 keeping the sale changes nothing",
     "W3 the cancelled sale carries the 40% penalty",
     "W3 the penalty row names the sale by its seats, for the ledger.list penalty",
@@ -122,12 +134,14 @@
     "W7 the rescheduled banner shows the new and original times",
     "W7 after the new date, selling reopens for the seats in the wallet",
     "W5 the invalid-tickets claim names the ticked seat",
+    "A6 the Withdraw claim button reads aria-expanded \"true\" while open, \"false\" after, with the focus back on it",
     "W5 keeping the claim leaves it open",
     "W5 the claim is withdrawn",
     "W7 a time stored in UTC is shown in the account zone",
     "W7 the reschedule notice is shown in the account zone",
     "W7 the refund window is shown in the account zone",
     "W7 the purchase card carries the reschedule banner with the new time in the account zone",
+    "A6 the Refund button reads aria-haspopup \"dialog\" and aria-expanded \"true\" while its dialog is open",
     "W7 the reschedule refund returns the full total",
     "Setup: the listing and the alert commit",
     "W7 the cancelled show has a banner and no selling or alert controls",
@@ -204,6 +218,10 @@
     "G after \"Save changes\" the focus returns to the Edit button that opened the dialog",
     "G one ticket reads in the singular (never \"1 ticket together\"), and an empty maximum total gets the page's own message and buys nothing",
     "G an expired session is said in the page's words, with Reload, and stops the background check",
+    "G a route change closes an open dialog, and the dialog writes nothing from the new page",
+    "R after a real Host restart the page shows the calm access-link page, stops its checks and keeps no old page",
+    "R the old link is refused and the calm page stays",
+    "R the new link pasted into the same tab opens the page again, without the token in the address, and the checks run again",
     "M Explore fits a 390 px screen",
     "M Explore on a phone shows the 60 records MCP returns",
     "M The Ronja Räubertochter event page fits a 390 px screen",
@@ -224,9 +242,9 @@
     "M the Picture credits link is visible at 1360 px, inside the page width",
     "M the link opens the credits page at 1360 px",
     "Every step is confirmed over MCP by a separate Agent session (proposal line 141)",
-    "Every page state (122 scanned, 400 <time> elements) shows times only in the account zone: no UTC, GMT, IST, Z-suffixed or raw ISO time, CET or CEST on every time",
+    "Every page state (126 scanned, 400 <time> elements) shows times only in the account zone: no UTC, GMT, IST, Z-suffixed or raw ISO time, CET or CEST on every time",
     "No page state shows a Turnrow record ID (1239 seed IDs, all matching the watched pattern), a seat code or a section code in text, labels, placeholders, tooltips, options or inputs",
-    "Every refused call (14 planted, 1 provoked, 0 busy answers asked again with success) is accounted for: none other",
+    "Every refused call (14 planted, 2 provoked, 0 busy answers asked again with success) is accounted for: none other",
     "No unexpected console errors, CSP warnings or page errors"
   ],
   "sequences": [
@@ -465,7 +483,7 @@
           "n": 5,
           "action": "Click \"Save changes\" again.",
           "expected": "The same request is resent; Turnrow returns the stored result; one change exists.",
-          "observed": "Request IDs web-1d7091dc-720b-461e-9a01-2c32b97d3695 = web-1d7091dc-720b-461e-9a01-2c32b97d3695; MCP price history €58.00",
+          "observed": "Request IDs web-ffda055c-e443-4484-886e-9933f3c4895e = web-ffda055c-e443-4484-886e-9933f3c4895e; MCP price history €58.00",
           "screenshot": "w2-05.png",
           "url_route": "#/listings",
           "mcp_calls": 1
@@ -474,7 +492,7 @@
           "n": 6,
           "action": "A separate Agent MCP session reprices the listing to €57.00 while My listings is open; wait, clicking nothing.",
           "expected": "Within a few seconds the open page shows €57.00 by itself (the background check), and the status line says it is up to date only after that read.",
-          "observed": "MCP listings.update: committed; the page showed €57.00 per ticket after 2.4 s; status \"Up to date.\"",
+          "observed": "MCP listings.update: committed; the page showed €57.00 per ticket after 2.9 s; status \"Up to date.\"",
           "screenshot": "w2-06.png",
           "url_route": "#/listings",
           "mcp_calls": 2
@@ -658,8 +676,8 @@
         },
         {
           "n": 6,
-          "action": "Click \"Close\", type a maximum total €1.00 below the shown total and click \"Buy\".",
-          "expected": "Turnrow refuses: the total is above the maximum; nothing is charged.",
+          "action": "Press Escape to close the price breakdown, type a maximum total €1.00 below the shown total and click \"Buy\".",
+          "expected": "The dialog closes, aria-expanded goes back to \"false\" and the focus to \"Price breakdown\"; Turnrow refuses the purchase: the total is above the maximum; nothing is charged.",
           "observed": "Status \"The total is now €148.36, above your maximum. Nothing was charged.\"",
           "screenshot": "e2-06.png",
           "url_route": "#/show/show-hertha-darmstadt-1212/2//lst-bsc-o2/together/7500/delivery",
@@ -714,8 +732,8 @@
         },
         {
           "n": 3,
-          "action": "Click \"Transfer tickets\", type theo@example.com and click \"Transfer\".",
-          "expected": "Turnrow refuses: that is not the buyer's address; the dialog stays open.",
+          "action": "Click \"Transfer tickets\", click \"Transfer\" with the address empty, then type theo@example.com and click \"Transfer\".",
+          "expected": "The empty address gets the dialog's own message; then Turnrow refuses: that is not the buyer's address; the dialog stays open.",
           "observed": "Dialog: That is not the buyer's transfer address. Transfer to the address shown on the sale.",
           "screenshot": "w3-03.png",
           "url_route": "#/sales",
@@ -750,8 +768,8 @@
         },
         {
           "n": 7,
-          "action": "Click \"Keep the sale\".",
-          "expected": "Nothing changes.",
+          "action": "Press Escape on the dialog (as \"Keep the sale\").",
+          "expected": "Nothing changes; the dialog closes, aria-expanded goes back to \"false\" and the focus to \"Cancel sale\".",
           "observed": "Status \"The sale stands. Transfer the tickets by Dec 10, 2026, 7:30 PM CET.\"",
           "screenshot": "w3-07.png",
           "url_route": "#/sales",
@@ -853,7 +871,7 @@
           "n": 8,
           "action": "Click the Notices tab.",
           "expected": "The change notice gives the new time in Berlin time, not the \"12:30\" it quotes from the event.",
-          "observed": "! — Event change · Dec 11, 2026, 12:00 PM CET — Hertha BSC v SV Darmstadt 98 is rescheduled to Dec 20, 2026, 1:30 PM CET to 3:25 PM CET; your tickets stay valid for the new date. Purchases can be refunded until Dec 25, 2026, 12:00 PM CET: your purchase of Block O · Row 2 · Seats 14–15. — Open (stored text: \"Hertha BSC v SV Darmstadt 98 is rescheduled to 2026-12-20 12:30-14:25; your tickets stay valid for the new date. Purchases can be refunded until 2026-12-25 12:00: pur-e2c7510461b9.\")",
+          "observed": "! — Event change · Dec 11, 2026, 12:00 PM CET — Hertha BSC v SV Darmstadt 98 is rescheduled to Dec 20, 2026, 1:30 PM CET to 3:25 PM CET; your tickets stay valid for the new date. Purchases can be refunded until Dec 25, 2026, 12:00 PM CET: your purchase of Block O · Row 2 · Seats 14–15. — Open (stored text: \"Hertha BSC v SV Darmstadt 98 is rescheduled to 2026-12-20 12:30-14:25; your tickets stay valid for the new date. Purchases can be refunded until 2026-12-25 12:00: pur-f95af8d64b64.\")",
           "screenshot": "w7-08.png",
           "url_route": "#/notices",
           "mcp_calls": 1
@@ -1189,7 +1207,7 @@
           "n": 1,
           "action": "Open My tickets while the Host answers turnrow.wallet.list (the page's first read) four times with 403 \"Business operation not permitted\" (its answer when its own tool list fails under Core's lock), then answers.",
           "expected": "The page asks again after about 0.4, 0.9, 1.8 and 3.5 s and shows My tickets; nothing about the refusals reaches the screen.",
-          "observed": "5 wallet.list calls (4 refused) in 9.4 s; status \"Up to date.\"; 158 seats shown; MCP wallet.list: 158 tickets",
+          "observed": "5 wallet.list calls (4 refused) in 8.9 s; status \"Up to date.\"; 158 seats shown; MCP wallet.list: 158 tickets",
           "screenshot": "b1-01.png",
           "url_route": "#/wallet",
           "mcp_calls": 1
@@ -1234,7 +1252,7 @@
           "n": 6,
           "action": "Click \"Save alert\" again.",
           "expected": "The page resends the same request, with the same request ID, and the alert is saved once.",
-          "observed": "Request IDs web-c696f973-de54-464d-be31-7c85a238291b = web-c696f973-de54-464d-be31-7c85a238291b; MCP alerts.list: one active alert at €17.00",
+          "observed": "Request IDs web-e872c0c4-8b3d-4ea9-a655-317ace986cc7 = web-e872c0c4-8b3d-4ea9-a655-317ace986cc7; MCP alerts.list: one active alert at €17.00",
           "screenshot": "b1-06.png",
           "url_route": "#/show/show-ronja-raeubertochter-1218",
           "mcp_calls": 1
@@ -1322,7 +1340,7 @@
           "n": 9,
           "action": "Two price alerts for Ronja Räubertochter are set over MCP; open Price alerts. Then the separate MCP session deletes the first (turnrow.alerts.delete); wait, clicking nothing.",
           "expected": "Within a few seconds the page shows that alert as Deleted with no Delete button, by itself; the status line says \"Up to date.\" only after that read.",
-          "observed": "Before: active; MCP alerts.delete committed; the card read \"Deleted\" after 1.0 s; status \"Up to date.\"",
+          "observed": "Before: active; MCP alerts.delete committed; the card read \"Deleted\" after 1.6 s; status \"Up to date.\"",
           "screenshot": "g1-09.png",
           "url_route": "#/alerts",
           "mcp_calls": 2
@@ -1389,6 +1407,49 @@
           "screenshot": null,
           "url_route": "#/show/show-hertha-darmstadt-1212/1//mkt-hertha-darmstadt-1212-003",
           "mcp_calls": 1
+        },
+        {
+          "n": 17,
+          "action": "On Price alerts, click \"Edit\" on the 5-ticket Ronja Räubertochter alert, type a new maximum, then press the browser's Back button with the dialog open.",
+          "expected": "The route change closes the dialog: the page before (the event page) shows, the alert is not changed, and no confirmation or \"kept\" message appears.",
+          "observed": "After Back: #/show/…/1//mkt-hertha-darmstadt-1212-003, dialogs open 0, status \"Up to date.\"; MCP max still €25.00",
+          "screenshot": "g1-17.png",
+          "url_route": "#/show/show-hertha-darmstadt-1212/1//mkt-hertha-darmstadt-1212-003",
+          "mcp_calls": 2
+        }
+      ]
+    },
+    {
+      "id": "r1",
+      "title": "A real Host restart: the access link",
+      "reference": null,
+      "steps": [
+        {
+          "n": 1,
+          "action": "Open Purchases; stop this run's Host and start it again on the same port (8924) and state folder, with the page left open; wait.",
+          "expected": "Within a few seconds the page replaces Purchases with a calm page, \"This page's access link is no longer valid. Open the link the Host printed.\", without Try again or Reload, and never says it tries again; its background check stops (no further reads in the next 7 s). The run keeps its state.",
+          "observed": "Page: \"This page's access link is no longer valid — Open the link the Host printed when it started (it ends in “#access=…”): paste it into this tab's address bar, or open it in a new tab.\"; status \"This page's access link is no longer valid. Open the link the Host printed.\"; tab \"Access link needed · Turnrow\"; requests in the next 7 s: 0; MCP purchases.list on the same run: 14",
+          "screenshot": "r1-01.png",
+          "url_route": "#/purchases",
+          "mcp_calls": 1
+        },
+        {
+          "n": 2,
+          "action": "Paste the old access link into the same tab's address bar.",
+          "expected": "The Host refuses the old link; the calm page stays, and the token leaves the address.",
+          "observed": "POST /session answered 403; page \"This page's access link is no longer valid\"; address #/explore; 0 business calls",
+          "screenshot": "r1-02.png",
+          "url_route": "#/explore",
+          "mcp_calls": 1
+        },
+        {
+          "n": 3,
+          "action": "Paste the new access link the restarted Host printed into the same tab's address bar.",
+          "expected": "The page opens a session with it and shows Explore, up to date, with the token gone from the address; the background check runs again.",
+          "observed": "Address #/explore; status \"Up to date.\"; 70 upcoming events, as MCP returns; 2 background checks in the next 7 s",
+          "screenshot": "r1-03.png",
+          "url_route": "#/explore",
+          "mcp_calls": 7
         }
       ]
     },
@@ -1601,23 +1662,37 @@
       "text": "Failed to load resource: the server responded with a status of 403 (Forbidden)",
       "expected": true,
       "expected_as": "a planted refusal, or a busy answer the page asked again with success"
+    },
+    {
+      "run": "browser-turnrow-restart",
+      "page": 6,
+      "type": "error",
+      "text": "Failed to load resource: the server responded with a status of 401 (Unauthorized)",
+      "expected": true
+    },
+    {
+      "run": "browser-turnrow-restart",
+      "page": 6,
+      "type": "error",
+      "text": "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+      "expected": true
     }
   ],
-  "mcp_confirmations": 183,
+  "mcp_confirmations": 194,
   "visible_scan": {
-    "states": 122,
+    "states": 126,
     "ids_watched": 1239,
     "ids_matching_pattern": 1239,
     "times_seen": 400,
     "hits": []
   },
   "passed": true,
-  "image_requests": 716,
+  "image_requests": 727,
   "refusals": {
     "planted": 14,
-    "provoked": 1,
+    "provoked": 2,
     "recovered": {},
     "other": []
   },
-  "finished_at": "2026-12-16T06:21:55.590Z"
+  "finished_at": "2026-12-16T08:16:53.053Z"
 }
