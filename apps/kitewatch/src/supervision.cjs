@@ -32,8 +32,16 @@ function supervisionHistory(ctx, vis, args, idx, now) {
   if (args.from !== undefined && args.to !== undefined && instant(args.from) >= instant(args.to)) {
     fail('invalid_range', 'from (' + args.from + ') must be before to (' + args.to + ').');
   }
+  // A day that is no real calendar day (2026-02-31) is refused rather than read as another; the last day a date can name
+  // (9999-12-31) runs to the end of time, as its next day cannot be written in four digits.
+  if (args.date !== undefined) {
+    const [y, m, d] = args.date.split('-').map(Number), day = new Date(0);
+    day.setUTCFullYear(y, m - 1, d);   // setUTCFullYear keeps years 0-99 as written (Date.UTC would read 0001 as 1901)
+    if (day.getUTCMonth() !== m - 1) fail('invalid_arguments', 'date (' + args.date + ') is not a calendar day.');
+  }
+  const next = args.date === undefined ? null : addDays(args.date, 1);
   const from = Math.max(args.from === undefined ? -Infinity : instant(args.from), args.date === undefined ? -Infinity : dayStart(args.date, tz));
-  const to = Math.min(args.to === undefined ? Infinity : instant(args.to), args.date === undefined ? Infinity : dayStart(addDays(args.date, 1), tz));
+  const to = Math.min(args.to === undefined ? Infinity : instant(args.to), next === null || !/^\d{4}-\d{2}-\d{2}$/.test(next) ? Infinity : dayStart(next, tz));
   const found = sup.rows.filter(r => instant(r.watched_at) >= from && instant(r.watched_at) < to && (args.outcome === undefined || r.outcome === args.outcome))
     .sort(c.latestFirst);
   return {total: found.length, rows: found.slice(0, args.limit ?? 50).map(r => ({row_id: r.row_id,

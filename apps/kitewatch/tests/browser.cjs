@@ -75,6 +75,9 @@ const ageOf = (iso, now) => { const s = Math.floor((Date.parse(now) - Date.parse
 const CLOCK_IN_TEXT = /\b\d{1,2}:\d{2}(?::\d{2})?\s?(?:AM|PM)\b(?! (?:PST|PDT)\b)/;
 const SOURCE_TIMES = [...new Set(['data/evaluation/seed.json', 'data/evaluation/joss/seed.json'].flatMap(f => JSON.parse(fs.readFileSync(path.join(__dirname, '..', f), 'utf8')).videos)
   .flatMap(v => [v.title, v.description || '']).filter(t => CLOCK_IN_TEXT.test(t)))];
+// Words of Core and the Web Host that must never show on the page: Core's handler failure and error codes, the Host's MCP and
+// tool-discovery errors, its lock and token refusals, and the raw fallback the page once had.
+const HOST_WORDS = /App handler failed|internal_error|MCP request|Arguments do not match|Tool discovery failed|Business operation not permitted|Invalid request token|App is locked|Access link required|Request failed|RangeError/g;
 const ID_PATTERN = /(?<![A-Za-z0-9-])((?:kitewatch|person|ch|vid|row|sub|ntc|fb|pl|sup|cm|dev|web)-[a-z0-9]+(?:-[a-z0-9]+)*)(?![A-Za-z0-9-])/;
 
 (async () => {
@@ -126,6 +129,8 @@ const ID_PATTERN = /(?<![A-Za-z0-9-])((?:kitewatch|person|ch|vid|row|sub|ntc|fb|
     for (const t of seen.page) if (!SOURCE_TIMES.some(x => x.includes(t.trim()) || t.includes(x))) for (const m of t.matchAll(/\b\d{1,2}:\d{2}\s?(?:AM|PM)\b(?! (?:PST|PDT)\b)/g)) hit('time-without-zone', m[0] + ' in "' + t.trim().slice(0, 80) + '"');
     // A value that never reached the page shows as a word of code ("null", "undefined", "NaN", "[object Object]").
     for (const t of seen.page) for (const m of t.matchAll(/\b(?:null|undefined|NaN)\b|\[object Object\]/g)) hit('placeholder', m[0] + ' in "' + t.trim().slice(0, 80) + '"');
+    // Core's and the Host's own words never reach the page (the GUI standard's 2c): only Kitewatch's calm messages.
+    for (const t of seen.texts) for (const m of t.matchAll(HOST_WORDS)) hit('host-words', m[0] + ' in "' + t.trim().slice(0, 80) + '"');
     for (const t of seen.times) if (!ZONE_TIME.test(t)) hit('time-format', t);
     // An age ("3 days ago") carries the full time in the account zone as its tooltip.
     for (const [t, title] of seen.ages) if (!AGE_TEXT.test(t) || !ZONE_TIME.test(title)) hit('age-format', t + ' / ' + title);
@@ -1493,6 +1498,198 @@ const ID_PATTERN = /(?<![A-Za-z0-9-])((?:kitewatch|person|ch|vid|row|sub|ntc|fb|
     });
     await rp.context().close();
 
+    // ---------- S8: extreme values (2c), refused reads of a standing page (2d), a redirect's loading state (A4), route changes (A5b) ----------
+    sequence('s8', 'Extreme values, refused reads of a standing page, the loading state after a redirect, and route changes closing the bell and menus', null);
+    const BIG = '9007199254740992';   // 2^53
+    const EXTREME_ADDRESSES = ['#/history/0', '#/history/-1', '#/history/' + BIG, '#/notices/0', '#/notices/' + BIG,
+      '#/channel/' + SCENE.main + '/latest/0', '#/channel/' + SCENE.main + '/latest/-1', '#/channel/' + SCENE.main + '/oldest/' + BIG,
+      '#/search/mars/videos/0', '#/search/mars/videos/' + BIG, '#/video/' + CARD + '/-1', '#/video/' + CARD + '/' + BIG,
+      '#/supervision/' + BIG, '#/supervision/0/0', '#/supervision/0/' + BIG, '#/credits/0', '#/credits/' + BIG];
+    const extremeFrom = page.calls.length, extremeSeen = [];
+    for (const hash of EXTREME_ADDRESSES) {
+      await route(page, hash);
+      extremeSeen.push({hash, note: await count(page, '[data-address-note]'), loadErr: await count(page, '[data-load-error]'), notFound: await count(page, '[data-not-found]'),
+        heading: (await page.locator('main h2').first().textContent().catch(() => '')).trim()});
+    }
+    const extremeSent = page.calls.slice(extremeFrom).filter(c => /9007199254740992|":-1\b|"limit":0\b/.test(c.sig || ''));
+    await step(page, 'Open addresses with 0, -1 and 2^53 in every number they hold: the rows shown on History, Notifications, a channel, a search and the child’s history; a watch position; the child’s index; the credits page size.',
+      'Each page stands at the nearest valid value with Kitewatch’s note in place; no read is sent with the value; no error page and no Not found.', async () => {
+      check('S8 every number in an address at 0, -1 or 2^53 shows the nearest page with the note, sends no read with it, and is never an error page or Not found',
+        extremeSeen.every(x => x.note === 1 && x.loadErr === 0 && x.notFound === 0 && x.heading) && extremeSent.length === 0);
+      return extremeSeen.map(x => x.hash.replace(CARD, '<video>').replace(SCENE.main, '<channel>') + ': ' + x.heading).join('; ') + '. Reads sent with such a value: ' + extremeSent.length;
+    });
+    // The history range pickers: their bounds, and days outside them set past the picker by script (Preview submits no form).
+    const runToday = new Intl.DateTimeFormat('en-CA', {timeZone: ACCOUNT_ZONE}).format(new Date((await a.read('account.get')).virtual_now));
+    const runTomorrow = new Date(Date.parse(runToday + 'T12:00:00Z') + 86400000).toISOString().slice(0, 10);
+    await route(page, '#/history');
+    const pickers = await page.evaluate(() => [...document.querySelectorAll('[data-range] input[type=date]')].map(i => ({name: i.name, min: i.min, max: i.max})));
+    const setDays = (f, t) => page.evaluate(([f, t]) => { for (const [n, v] of [['from', f], ['to', t]]) { const i = document.querySelector('[data-range] input[name=' + n + ']'); i.value = v; i.dispatchEvent(new Event('input', {bubbles: true})); } }, [f, t]);
+    const pickerFrom = page.calls.length, pickerSeen = [];
+    for (const [f, t] of [['0001-01-01', '2026-11-20'], ['2026-11-20', '9999-12-31'], ['1999-12-31', '2026-11-20'], ['2026-11-20', runTomorrow]]) {
+      await setDays(f, t); await page.click('[data-action=preview-range]');
+      await page.waitForFunction(() => document.querySelector('[data-range] .inline-error')?.dataset.code === 'out_of_bounds');
+      pickerSeen.push({f, t, message: await text(page, '[data-range] .inline-error'), preview: await count(page, '[data-range-preview] p')});
+    }
+    const pickerSent = page.calls.slice(pickerFrom).filter(c => c.sig?.startsWith(K('history.list')));
+    await step(page, 'On History, read the range pickers’ bounds; then set, past the picker, the first day to 0001-01-01, the last to 9999-12-31, the first to 1999-12-31 and the last to tomorrow, clicking Preview each time.',
+      'Both pickers take January 1, 2000 to today; each day outside gets Kitewatch’s own message beside the form, and no read is sent.', async () => {
+      check('S8 the range pickers carry min and max (2000-01-01 to today); a day outside them gets Kitewatch\'s message and sends no read',
+        pickers.length === 2 && pickers.every(p => p.min === '2000-01-01' && p.max === runToday) && pickerSeen.every(x => x.message === 'Pick days from January 1, 2000 to today.' && x.preview === 0) && pickerSent.length === 0);
+      provoked('s8', 'History range days outside the pickers\' bounds (0001-01-01, 9999-12-31, 1999-12-31, tomorrow), set by script', 'Beside the form: "' + pickerSeen[0].message + '"', 'Days inside the bounds (next step)');
+      return 'Pickers ' + pickers.map(p => p.name + ' ' + p.min + ' to ' + p.max).join(', ') + '; ' + pickerSeen.map(x => x.f + ' to ' + x.t + ': "' + x.message + '"').join('; ') + '; reads sent: ' + pickerSent.length;
+    });
+    await setDays('2026-11-21', '2026-11-21'); await page.click('[data-action=preview-range]'); await page.waitForSelector('[data-range-preview] strong');
+    await step(page, 'Pick 21 November for both days and click Preview.', 'The day’s rows are counted, with no message beside the form.', async () => {
+      const validPreview = await text(page, '[data-range-preview]'), want = (await a.read('history.list', {from: '2026-11-21T00:00:00-08:00', to: '2026-11-22T00:00:00-08:00', limit: 1})).total;
+      check('S8 a day inside the pickers\' bounds previews its rows', validPreview.startsWith(want + ' row') && want > 0 && (await count(page, '[data-range] .inline-error[data-code]')) === 0);
+      return validPreview;
+    });
+    // The position slider's keys past either end of the video clamp to it.
+    await route(page, '#/video/' + CARD);
+    const videoEnd = Number(await page.getAttribute('[data-action=seek-bar]', 'aria-valuemax'));
+    const press = async key => { await act(page, async () => { await page.focus('[data-action=seek-bar]'); await page.keyboard.press(key); }); return Number(await page.getAttribute('[data-action=seek-bar]', 'aria-valuenow')); };
+    const ends = {ArrowLeft: await press('ArrowLeft'), PageDown: await press('PageDown'), End: await press('End'), ArrowRight: await press('ArrowRight'), PageUp: await press('PageUp')};
+    await step(page, 'On a watch page at 0:00, press ← and Page Down on the position slider; press End, then → and Page Up.', 'The position stays at 0:00 before the start and at the video’s length past the end; the address follows.', async () => {
+      const at = await page.evaluate(() => location.hash);
+      check('S8 the position slider clamps at both ends of the video',
+        ends.ArrowLeft === 0 && ends.PageDown === 0 && ends.End === videoEnd && ends.ArrowRight === videoEnd && ends.PageUp === videoEnd && at === '#/video/' + CARD + '/' + videoEnd);
+      return Object.entries(ends).map(([k, v]) => k + ' → ' + v + ' s').join(', ') + ' (length ' + videoEnd + ' s); address ends in /' + at.split('/').pop();
+    });
+    // Core's and the Host's own words never reach the page: an internal_error answer ("App handler failed") to a sub-read and to
+    // the route's own read, and a Host error page (HTTP 500, "MCP request failed") to a page's only read.
+    const CORE = JSON.stringify({status: 'internal_error', message: 'App handler failed: RangeError: Invalid time value'});
+    let coreNames = [], hostError = null;
+    await page.route('**/api/call', r => { const j = r.request().postDataJSON();
+      if (j?.name === hostError) return r.fulfill({status: 500, contentType: 'application/json', body: JSON.stringify({error: 'MCP request failed: tools/call'})});
+      return coreNames.includes(j?.name) ? r.fulfill({status: 200, contentType: 'application/json', body: CORE}) : r.continue(); });
+    coreNames = [K('comments.list')];
+    await route(page, '#/video/' + SLAB);
+    const corePart = {part: await text(page, '[data-comments-error] [data-part-error]').catch(() => ''), watch: await count(page, '[data-watch]')};
+    coreNames = [K('videos.get')];
+    await page.evaluate(h => { location.hash = h; }, '#/video/' + TOOLS);   // a page that cannot load does not count as rendered
+    await page.locator('[data-load-error]').waitFor({state: 'visible'});
+    const coreOwn = {view: await text(page, '[data-load-error]'), retry: await count(page, '[data-load-error] [data-action=retry]'), home: await count(page, '[data-load-error] [data-action=go-home]'), title: await page.title()};
+    const coreBodyOwn = await page.evaluate(() => document.body.innerText);
+    await step(page, 'With Kitewatch answering internal_error ("App handler failed: RangeError …", injected) to a watch page’s comments, then to the video’s own read on opening another video.',
+      'Kitewatch’s own calm words, never Core’s: the comments say so in place and that watch page stands; the other video’s page says it couldn’t load and offers Go to Home.', async () => {
+      check('S8 Core\'s internal_error shows Kitewatch\'s own words, never Core\'s: in place on a part, and as the page\'s calm message on the own read, with Go to Home',
+        corePart.watch === 1 && corePart.part === 'Kitewatch couldn’t answer just now.' && /Kitewatch couldn’t answer just now\./.test(coreOwn.view) && coreOwn.retry === 0 && coreOwn.home === 1
+        && coreOwn.title === 'This page couldn’t load - Kitewatch' && !/App handler failed|internal_error|RangeError/.test(coreBodyOwn));
+      provoked('s8', 'Kitewatch answering internal_error ("App handler failed: RangeError …", injected) to the comments and to the video\'s own read', 'In place: "' + corePart.part + '"; the video: "' + coreOwn.view + '"', 'Go to Home, or another page');
+      return 'Comments: "' + corePart.part + '" (that watch page stands); the other video: "' + coreOwn.view + '", tab “' + coreOwn.title + '”';
+    });
+    coreNames = []; hostError = K('history.list'); page.expected.push(/status of 500/);
+    await page.evaluate(() => { location.hash = '#/history'; });
+    await page.locator('[data-load-error]').waitFor({state: 'visible'});
+    const host500 = {view: await text(page, '[data-load-error]'), retry: await count(page, '[data-load-error] [data-action=retry]')};
+    await step(page, 'With the Host answering HTTP 500 {"error":"MCP request failed: tools/call"} (injected) to History’s only read, open History.', 'The page says it couldn’t load in Kitewatch’s words, never the Host’s, and offers Retry.', async () => {
+      check('S8 a Host error page shows Kitewatch\'s own words, never the Host\'s, and offers Retry',
+        /Kitewatch couldn’t answer just now\./.test(host500.view) && host500.retry === 1 && !/MCP request|Request failed/.test(await page.evaluate(() => document.body.innerText)));
+      provoked('s8', 'The Host answering HTTP 500 {"error":"MCP request failed: tools/call"} (injected) to History\'s only read', host500.view, 'Retry (next step)');
+      return host500.view;
+    });
+    hostError = null;
+    await act(page, () => page.click('[data-load-error] [data-action=retry]'));
+    await page.unroute('**/api/call');
+    page.expected.pop();
+    await step(page, 'Once the Host answers again, click Retry.', 'History loads.', async () => {
+      check('S8 Retry after a Host error page loads the page', (await count(page, '[data-history]')) === 1 && (await count(page, '[data-load-error]')) === 0);
+      return 'History shows ' + plural(await count(page, '[data-row]'), 'row');
+    });
+    // A page already standing: Kitewatch refusing a read of its own record (Show more, Refresh, a position) leaves it as drawn,
+    // under the address it was drawn with, and says so; only opening a record that is refused is Not found (S7).
+    let refuseOwn = null;
+    await page.route('**/api/call', r => r.request().postDataJSON()?.name === refuseOwn ? r.fulfill({status: 200, contentType: 'application/json', body: REFUSED}) : r.continue());
+    const keptCount = () => page.evaluate(() => Number(document.querySelector('#app').dataset.kept || 0));
+    const keptAfter = async action => { const n = await keptCount(); await action(); await page.waitForFunction(n => Number(document.querySelector('#app').dataset.kept || 0) > n && document.querySelector('#app').getAttribute('aria-busy') === 'false', n); };
+    const standingNow = async sel => ({page: await count(page, sel), notFound: await count(page, '[data-not-found]'), loadErr: await count(page, '[data-load-error]'), hash: await page.evaluate(() => location.hash), message: await text(page, '#toast-text')});
+    const standing = {};
+    await route(page, '#/channel/ch-nasa');   // over 100 videos, so it has Show more
+    const channelShown = await count(page, '[data-channel-videos] [data-video]');
+    refuseOwn = K('channels.get');
+    await keptAfter(() => page.click('[data-action=more-channel-videos]'));
+    standing.channel = {...await standingNow('[data-channel]'), videos: await count(page, '[data-channel-videos] [data-video]')};
+    refuseOwn = null;
+    await click(page, '[data-action=more-channel-videos]');
+    standing.channelAfter = await count(page, '[data-channel-videos] [data-video]');
+    await route(page, '#/video/' + CARD);
+    refuseOwn = K('videos.get');
+    await keptAfter(() => page.click('[data-action=refresh]'));
+    standing.watch = await standingNow('[data-watch]');
+    await keptAfter(async () => { await page.focus('[data-action=seek-bar]'); await page.keyboard.press('End'); });
+    standing.seek = {...await standingNow('[data-watch]'), at: await page.getAttribute('[data-action=seek-bar]', 'aria-valuenow')};
+    for (const [hash, tool, sel] of [['#/playlist/' + WATCH_LATER, 'playlists.get', '[data-playlist-page]'], ['#/supervision', 'supervision.get', '[data-check]']]) {
+      refuseOwn = null; await route(page, hash);
+      refuseOwn = K(tool);
+      await keptAfter(() => page.click('[data-action=refresh]'));
+      standing[tool] = await standingNow(sel);
+    }
+    await step(page, 'With Kitewatch refusing the page’s own read (invalid_arguments, injected): Show more on a channel; Refresh and the End key on a watch page; Refresh on Watch Later and on Supervision.',
+      'Each page stays as drawn, under its own address, with Kitewatch’s message; never Not found or an error page.', async () => {
+      const kept = 'Kitewatch couldn’t read that, so the page shows what it read before.';
+      const stood = x => x.page === 1 && x.notFound === 0 && x.loadErr === 0 && x.message === kept;
+      check('S8 a refused read of a page already standing leaves it as drawn, under its address, with Kitewatch\'s message; never Not found or an error page',
+        stood(standing.channel) && standing.channel.videos === channelShown && standing.channel.hash === '#/channel/ch-nasa'
+        && stood(standing.watch) && stood(standing.seek) && standing.seek.at === '0' && standing.seek.hash === '#/video/' + CARD
+        && stood(standing['playlists.get']) && stood(standing['supervision.get']));
+      provoked('s8', 'Kitewatch refusing the own read of a page already standing (invalid_arguments, injected): Show more, Refresh, a position', 'Message "' + standing.channel.message + '"; the page stays as drawn', 'Show more or Refresh once the refusal stops (this step and the next)');
+      return 'Channel: ' + standing.channel.videos + ' videos kept, address ' + standing.channel.hash + '; watch page kept on Refresh and on End (position ' + standing.seek.at + ' s); Watch Later and Supervision kept on Refresh; message "' + standing.channel.message + '"';
+    });
+    refuseOwn = null;
+    await click(page, '[data-action=refresh]');
+    standing.back = await count(page, '[data-check]');
+    await page.unroute('**/api/call');
+    await step(page, 'Once the refusal stops: Show more on the channel (done before the watch page), and Refresh on Supervision.', 'Show more adds the next 100 videos, and Refresh reads Supervision again, with no reload.', async () => {
+      check('S8 after a refused read of a standing page, Show more and Refresh work without a reload', standing.channelAfter > channelShown && standing.back === 1 && (await count(page, '[data-not-found], [data-load-error]')) === 0);
+      return 'Channel: ' + channelShown + ' then ' + standing.channelAfter + ' videos; Supervision read again (' + (await page.title()) + ')';
+    });
+    // A redirect after a write shows the loading state: Delete playlist goes to Playlists, whose read is held back 3 s.
+    const loadingPl = (await a.write('playlists.create', {name: 'Loading check', video_ids: [CARD]})).receipt.object_id;
+    await route(page, '#/playlist/' + loadingPl);
+    let slowPlaylists = false;
+    await page.route('**/api/call', async r => { if (slowPlaylists && r.request().postDataJSON()?.name === K('playlists.list')) await new Promise(res => setTimeout(res, 3000)); return r.continue(); });
+    await page.click('[data-edit-playlist] summary'); await page.click('[data-action=delete-playlist]');
+    const beforeRedirect = await renders(page);
+    slowPlaylists = true;
+    await page.click('dialog [data-action=dialog-ok]');
+    await page.waitForFunction(() => location.hash === '#/playlists' && !!document.querySelector('main [data-loading]'));
+    await step(page, 'Open a playlist, then Edit details → Delete playlist, and confirm (the Playlists read is held back 3 s).', 'At once the address is Playlists and loading placeholders stand where the list will be; the deleted playlist’s page is gone.', async () => {
+      const loadingNow = {placeholders: await page.locator('main [data-loading]').isVisible(), old: await count(page, '[data-playlist-page]'), busy: await page.getAttribute('#app', 'aria-busy')};
+      check('S8 the redirect after Delete playlist shows the loading placeholders at once, never the deleted playlist under the new address', loadingNow.placeholders && loadingNow.old === 0 && loadingNow.busy === 'true');
+      return 'Address #/playlists; placeholders ' + (loadingNow.placeholders ? 'visible' : 'NOT visible') + '; deleted playlist’s page: ' + (loadingNow.old ? 'STILL SHOWN' : 'gone') + '; busy ' + loadingNow.busy;
+    });
+    await after(page, beforeRedirect);
+    slowPlaylists = false; await page.unroute('**/api/call');
+    await step(page, 'Wait for Playlists.', 'The list without the deleted playlist, and the message that it was deleted.', async () => {
+      const gone = !(await attrs(page, '[data-playlists] [data-playlist]', 'data-playlist')).includes(loadingPl) && !(await a.read('playlists.list')).playlists.some(p => p.playlist_id === loadingPl);
+      const said = await shown(page, 'Deleted Loading check.');
+      check('S8 after the redirect Playlists lists no deleted playlist and says it was deleted', gone && !!said && (await count(page, '[data-loading]')) === 0);
+      return said + '; ' + plural(await count(page, '[data-playlists] [data-playlist]'), 'playlist') + ' listed';
+    });
+    // A route change closes the ⋮ menu and the bell, by Back and by a link.
+    await route(page, '#/history'); await route(page, '#/home');
+    const closedBy = {};
+    await page.locator('[data-feed] [data-action=menu]').first().click();
+    closedBy.menuOpen = await count(page, '.popup:not([hidden])');
+    await act(page, () => page.evaluate(() => history.back()));
+    closedBy.menuBack = {menus: await count(page, '.popup:not([hidden])'), expanded: await count(page, '[aria-haspopup=menu][aria-expanded=true]'), hash: await page.evaluate(() => location.hash)};
+    await page.click('[data-action=bell]'); await page.waitForSelector('#notif-panel footer [data-action=see-all-notices]');
+    closedBy.bellOpen = await page.getAttribute('[data-action=bell]', 'aria-expanded');
+    await act(page, () => page.evaluate(() => history.forward()));
+    closedBy.bellForward = {hidden: await page.locator('#notif-panel').isHidden(), expanded: await page.getAttribute('[data-action=bell]', 'aria-expanded'), hash: await page.evaluate(() => location.hash)};
+    await page.locator('[data-feed] [data-action=menu]').first().click();
+    await page.click('[data-action=bell]'); await page.waitForSelector('#notif-panel footer [data-action=see-all-notices]');
+    await nav(page, 'Subscriptions');
+    closedBy.link = {menus: await count(page, '.popup:not([hidden])'), hidden: await page.locator('#notif-panel').isHidden(), expanded: await page.getAttribute('[data-action=bell]', 'aria-expanded'), hash: await page.evaluate(() => location.hash)};
+    await step(page, 'On Home, open a video’s ⋮ menu and press Back; open the bell and press Forward; open a ⋮ menu and the bell, then click Subscriptions in the guide.', 'Each route change closes the open menu and the bell’s panel, and every button that opened one says it is closed.', async () => {
+      check('S8 a route change (Back, Forward, a link) closes the ⋮ menu and the bell, with aria-expanded reset',
+        closedBy.menuOpen === 1 && closedBy.menuBack.menus === 0 && closedBy.menuBack.expanded === 0 && closedBy.menuBack.hash === '#/history'
+        && closedBy.bellOpen === 'true' && closedBy.bellForward.hidden && closedBy.bellForward.expanded === 'false' && closedBy.bellForward.hash === '#/home'
+        && closedBy.link.menus === 0 && closedBy.link.hidden && closedBy.link.expanded === 'false' && closedBy.link.hash === '#/subscriptions');
+      return 'Back: ' + closedBy.menuBack.menus + ' menus open on ' + closedBy.menuBack.hash + '; Forward: bell ' + (closedBy.bellForward.hidden ? 'closed' : 'OPEN') + ', aria-expanded ' + closedBy.bellForward.expanded
+        + '; a guide link: ' + closedBy.link.menus + ' menus, bell ' + (closedBy.link.hidden ? 'closed' : 'OPEN') + ', on ' + closedBy.link.hash;
+    });
+
     // ================= Run B: an early-clock run, for empty states =================
     sequence('s4', 'Empty states (an early-clock run)', null);
     const b = await host('browser-kitewatch-early', {clock: '2025-01-02T12:00:00-08:00'});
@@ -1869,6 +2066,7 @@ const ID_PATTERN = /(?<![A-Za-z0-9-])((?:kitewatch|person|ch|vid|row|sub|ntc|fb|
     check('Every page state (' + scanned.states + ' scanned, ' + scanned.times_seen + ' times) shows times only in the account zone: no UTC, no Z-suffixed or raw ISO time, PST or PDT on every time', scanned.states >= 40 && scanned.times_seen > 0 && hits(['utc-or-raw-time', 'time-without-zone', 'time-format', 'age-format']).length === 0);
     check('No page state shows a Kitewatch ID in text, labels, placeholders, tooltips, options or inputs', hits(['id']).length === 0);
     check('No page state shows a word of code ("null", "undefined", "NaN", "[object Object]") where a value belongs', hits(['placeholder']).length === 0);
+    check('No page state shows Core\'s or the Host\'s own words ("App handler failed", "internal_error", "MCP request …" and the Host\'s refusals)', hits(['host-words']).length === 0);
     // Lesson 15: a 400 whose body is Core's lock or the Host's timeout counts as expected only if the page then asked the
     // same call again and that answered; each such console line is matched to one of them, and they are listed with counts.
     for (const x of retryable) x.entry.recovered = x.entry.expected = x.page.calls.some(c => c.sig === x.sig && c.t > x.t);

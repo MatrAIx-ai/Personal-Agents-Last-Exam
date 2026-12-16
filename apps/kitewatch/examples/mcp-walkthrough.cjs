@@ -316,6 +316,47 @@ async function main() {
     equal('Lesson 1: identical full tools/call results with and without the later feedback row', twins[0].results, twins[1].results);
     equal('Lesson 1: identical stored data after the agent\'s write replaced it', twins[0].data, twins[1].data);
 
+    // ---- Extreme values over MCP (the GUI standard's 2c): every number, date and time a tool takes, at either end ----
+    // Each answer is a refusal Kitewatch or Core names (invalid_arguments, invalid_range, stale_version) or a valid
+    // result; never internal_error. A fresh run, so a range delete that succeeds changes no other check.
+    const ext = await session('extreme', INES);
+    await ext.loadSeed({data: load('fixtures/minimal.json'), binding: load('fixtures/binding.json'), policies: {scenario: {allow: ALL, constraints: {}}, sandbox: {allow: ALL, constraints: {}}}, request_id: 'extreme'});
+    // Times at either end, in UTC and at the widest offsets (+14:00, -12:00), and bare dates where a date-time is asked.
+    const BIG = 2 ** 53, NUMBERS = [0, -1, BIG], DAYS = ['0001-01-01', '9999-12-31', '2026-02-31'];
+    const TIMES = ['0001-01-01T00:00:00Z', '9999-12-31T23:59:59Z', '0001-01-01T00:00:00+14:00', '9999-12-31T23:59:59-12:00', '0001-01-01', '9999-12-31'];
+    const EXTREME = {
+      'channels.search': [{query: 'nasa'}, {limit: NUMBERS}], 'channels.get': [{channel_id: 'ch-hollow-bench'}, {offset: NUMBERS, limit: NUMBERS}],
+      'videos.search': [{query: 'scraper'}, {offset: NUMBERS, limit: NUMBERS, published_after: TIMES, published_before: TIMES}],
+      'videos.transcript': [{video_id: 'vid-hb-0377'}, {from_s: NUMBERS, to_s: NUMBERS}], 'notices.list': [{}, {limit: NUMBERS, since: TIMES}],
+      'history.list': [{}, {limit: NUMBERS, from: TIMES, to: TIMES}], 'feed.get': [{}, {limit: NUMBERS}], 'comments.list': [{video_id: 'vid-hb-0377'}, {limit: NUMBERS}],
+      'supervision.history': [{supervised_id: 'sup-tali'}, {limit: NUMBERS, from: TIMES, to: TIMES, date: DAYS}],
+      'history.delete_range': [{id: INES, from: WEEKEND.from, to: WEEKEND.to}, {from: TIMES, to: TIMES}],
+      'account.update': [{id: INES}, {patch: NUMBERS.map(n => ({auto_delete_months: n}))}],
+    };
+    const sent = (field, values) => field + (values === NUMBERS ? ' 0, -1, 2^53' : values === TIMES ? ' at years 1 and 9999 (UTC, +14:00, -12:00, bare date)'
+      : values === DAYS ? ' 0001-01-01, 9999-12-31, 2026-02-31' : ' with auto_delete_months 0, -1, 2^53');
+    const CALM = ['ok', 'committed', 'invalid_arguments', 'invalid_range', 'stale_version'], byStatus = {}, byTool = {};
+    const tally = (tool, status) => { byStatus[status] = (byStatus[status] || 0) + 1; (byTool[tool] ??= {})[status] = (byTool[tool][status] || 0) + 1; };
+    for (const [tool, [base, fields]] of Object.entries(EXTREME)) {
+      const statuses = [];
+      for (const [field, values] of Object.entries(fields)) for (const value of values) {
+        const a = {...base, [field]: value};
+        const out = WRITES.has(k(tool)) ? await ext.write(k(tool), a) : await ext.agent.call(k(tool), a);
+        statuses.push(out.status); tally(tool, out.status);
+      }
+      ok('2c: ' + tool + ', ' + Object.entries(fields).map(([f, v]) => sent(f, v)).join('; ') + ': each a named refusal or a valid result, never internal_error', statuses.every(x => CALM.includes(x)));
+    }
+    // The version a write names: epoch 0, -1 and 2^53, revision -1 and 2^53. Core refuses each before the App runs.
+    const versions = [{epoch: 0, revision: 0}, {epoch: -1, revision: 0}, {epoch: BIG, revision: 0}, {epoch: 1, revision: -1}, {epoch: 1, revision: BIG}];
+    const versionStatuses = [];
+    for (const [i, expected_version] of versions.entries()) {
+      const out = await ext.agent.call(k('history.delete_range'), {id: INES, from: WEEKEND.from, to: WEEKEND.to, expected_version, request_id: 'extreme-version-' + i});
+      versionStatuses.push(out.status); tally('expected_version', out.status);
+    }
+    ok('2c: a write naming version epoch 0, -1 or 2^53, or revision -1 or 2^53, is refused (invalid_arguments or stale_version), never internal_error',
+      versionStatuses.every(x => CALM.includes(x) && x !== 'committed'));
+    figures.extreme_values = {by_status: byStatus, by_tool: byTool};
+
     const report = {schema: 'kitewatch.walkthrough.v1', app_id: 'kitewatch', package_sha256: packageSha256,
       runtime_version: require(path.join(runtime, 'package.json')).version, node: process.version, passed: true,
       checks: checks.length, check_labels: checks, figures, calls: trace.length, trace};

@@ -494,7 +494,7 @@ async function request(url, method = 'GET', value) {
   // An expired session stops the background check until the page is reloaded: every further check would be refused too.
   if (refusal === 'session_expired') sessionExpired = true;
   if (refusal) throw Object.assign(Error(MESSAGES[refusal]), {code: refusal, detail: out.error});
-  if (!r.ok) throw Object.assign(Error(out.error || 'Request failed'), {code: 'http_' + r.status, detail: out.error});
+  if (!r.ok) throw Object.assign(Error(MESSAGES['http_' + r.status] || MESSAGES.unknown), {code: 'http_' + r.status, detail: out.error});
   return out;
 }
 // Every Kitewatch error code in plain words.
@@ -522,7 +522,11 @@ const MESSAGES = {
   link_invalid: 'This page’s access link is no longer valid. Open the link the Host printed.',
   query_too_long: 'Search words can be at most 200 characters.',
   not_available: 'This action isn’t available.',
-  busy: 'Kitewatch is busy and could not answer just now. Try again in a moment.'
+  busy: 'Kitewatch is busy and could not answer just now. Try again in a moment.',
+  // Any answer Kitewatch has no words for (Core's internal_error, a Host error page): said calmly, never in their words.
+  unknown: 'Kitewatch couldn’t answer just now.',
+  // A read of a page already standing that Kitewatch refused: the page stays as it was.
+  kept: 'Kitewatch couldn’t read that, so the page shows what it read before.'
 };
 // At most four calls at a time, so that a page with many rows (twenty search results, a playlist's covers) does not
 // queue more on the Host's one MCP connection than it answers in time. A read whose answer was lost or busy is asked
@@ -555,7 +559,7 @@ async function call(name, args = {}) {
       await backoff(attempt);
     }
   }
-  if (!['ok', 'committed', 'ready'].includes(r.status)) throw Object.assign(Error(MESSAGES[r.status] || r.message || r.status), {code: r.status, detail: r.message});
+  if (!['ok', 'committed', 'ready'].includes(r.status)) throw Object.assign(Error(MESSAGES[r.status] || MESSAGES.unknown), {code: r.status, detail: r.message});
   return r;
 }
 // The page's first read on every load: which tools this run allows. Under Core's lock the Host's own tools/list can
@@ -857,7 +861,7 @@ const errorBox = () => el('div', {class: 'inline-error', role: 'alert'});
 // Viewing rows (history, a child's history), newest first. A list read returns at most 500 rows and has no offset, so
 // past that each further read is bounded by the oldest row shown (`to` is exclusive: it is set one second later and
 // rows already shown are dropped). Returns the rows wanted and the total.
-const PAGE = 100, READ_MAX = 500;
+const PAGE = 100, READ_MAX = 500, FIRST_DAY = '2000-01-01';   // FIRST_DAY: the earliest day the history range pickers take
 async function viewingRows(tool, args, want) {
   const first = await call(tool, {...args, limit: Math.min(want, READ_MAX)});
   const rows = [...first.rows], seen = new Set(rows.map(r => r.row_id));
@@ -1412,15 +1416,20 @@ async function showHistory(r) {
     account.auto_delete_months == null ? 'off' : String(account.auto_delete_months), {'aria-label': 'Auto-delete watch history', 'data-write': ''});
   autoDelete.onchange = () => write(T.updateAccount, {id: account.account_id, patch: {auto_delete_months: autoDelete.value === 'off' ? null : Number(autoDelete.value)}},
     {box, done: r => autoDelete.value === 'off' ? 'Watch history is kept until you delete it.' : 'Rows older than ' + autoDelete.value + ' months are deleted' + (r.removed_count ? ' (' + plural(r.removed_count, 'row') + ' removed now).' : '.')});
-  const from = el('input', {type: 'date', name: 'from'}), to = el('input', {type: 'date', name: 'to'});
+  // The pickers take whole days from 1 January 2000 to today in the account zone. A day outside them (typed, or set any
+  // other way) gets Kitewatch's own words before any read: Preview submits no form, so the browser's own check never runs.
+  const today = zdate(new Date(clockNow).toISOString()), dayOk = d => /^\d{4}-\d{2}-\d{2}$/.test(d) && d >= FIRST_DAY && d <= today;
+  const from = el('input', {type: 'date', name: 'from', min: FIRST_DAY, max: today}), to = el('input', {type: 'date', name: 'to', min: FIRST_DAY, max: today});
   if (ui.range) { from.value = ui.range.from; to.value = ui.range.to; }
   const preview = el('div', {'data-range-preview': ''}), rangeBox = errorBox();
   // Whole days in the account zone: from the start of the first day to the start of the day after the last.
   const nextDay = d => new Date(Date.parse(d + 'T12:00:00Z') + 86400000).toISOString().slice(0, 10);
   const readRange = () => { const a = instantOf(from.value + 'T00:00'), b = to.value ? instantOf(nextDay(to.value) + 'T00:00') : null; return a == null || b == null ? null : {from: zonedIso(a), to: zonedIso(b)}; };
   const previewRange = async () => {
+    rangeBox.textContent = ''; delete rangeBox.dataset.code; preview.replaceChildren();
+    if (!from.value || !to.value) { rangeBox.textContent = 'Pick both a first and a last day.'; return; }
+    if (!dayOk(from.value) || !dayOk(to.value)) { rangeBox.textContent = 'Pick days from January 1, 2000 to today.'; rangeBox.dataset.code = 'out_of_bounds'; return; }
     const range = readRange();
-    rangeBox.textContent = ''; preview.replaceChildren();
     if (!range) { rangeBox.textContent = 'Pick both a first and a last day.'; return; }
     ui.range = {from: from.value, to: to.value};
     try {
@@ -1669,6 +1678,11 @@ const skeleton = () => el('div', {class: 'skeleton', 'data-loading': '', role: '
 let toolsKnown = false;
 async function refresh({keepStatus = false, quiet = false, fresh = false} = {}) {
   const mine = ++ticket, r = route(), record = r.view + '/' + (RECORD_VIEWS.includes(r.view) ? r.args[0] || '' : ''), shown = toastSeq;
+  // A page already standing: the same record, drawn from reads that succeeded (no placeholders, Not found or error view).
+  // A read of it that fails (Show more, a sort, a position, a panel, Refresh, the background check) leaves it as drawn,
+  // under the address and version it was drawn with.
+  const standing = record === lastRecord && !!page.childElementCount && !page.querySelector('[data-loading], [data-not-found], [data-load-error]');
+  const drawn = {hash: root.dataset.rendered, version: pageVersion};
   if (!quiet && record !== lastRecord) { lastRecord = record; paint(skeleton()); }
   refreshing++;
   if (!quiet) loading(true);
@@ -1695,6 +1709,9 @@ async function refresh({keepStatus = false, quiet = false, fresh = false} = {}) 
     }
     catch (error) {
       if (!error.own || !['not_found', 'video_unavailable', 'invalid_arguments'].includes(error.code)) throw error;
+      // Not found applies while a page is being opened, or when the record itself is gone (deleted elsewhere, so it does
+      // not stay on screen). Kitewatch refusing a read of a page already standing leaves the page as drawn (below).
+      if (standing && error.code === 'invalid_arguments') throw Object.assign(error, {message: MESSAGES.kept});
       if (error.code === 'invalid_arguments') error.message = MESSAGES.not_found;
       paint(el('h2', {class: 'title'}, 'Not found'), el('div', {'data-not-found': ''}, empty('This page isn’t available', error.message + ' Check the link, or go back to Home.',
         link(['home'], {class: 'btn primary'}, 'Go to Home'))));
@@ -1711,6 +1728,16 @@ async function refresh({keepStatus = false, quiet = false, fresh = false} = {}) 
   } catch (error) {
     if (mine !== ticket) return;
     if (error.code === 'not_available') toolsKnown = false;   // read the tools again before the next try
+    if (standing) {
+      // The page stays as drawn: its address and the version its writes send go back to those it was drawn with, so a
+      // reload opens what is shown and the background check reads it again. The message says why it was not read again.
+      pageVersion = drawn.version;
+      if (drawn.hash && location.hash !== drawn.hash) history.replaceState(null, '', drawn.hash);
+      if (quiet) { syncState(false); return; }
+      fail(error);
+      root.dataset.kept = String(Number(root.dataset.kept || 0) + 1);
+      return;
+    }
     if (quiet) { syncState(false); return; }
     // In place of the placeholders (or of nothing, at the start); Retry shows them again and reads the page anew. The
     // guide marks the section of the address that failed, not the page before it. A busy Host is said once, calmly: in

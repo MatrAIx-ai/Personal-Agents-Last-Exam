@@ -1055,6 +1055,53 @@ test('Clock rule: each event gives the same results and reads whether or not a l
       started_at: '2026-11-25T20:30:00-08:00', watched_s: 870})]], false);
 });
 
+// ---- Extreme values (the GUI standard's 2c): every number, date and time a tool takes, at either end ----
+test('Extreme values: 0, -1, 1.5, ±2^53 and times at years 1 and 9999 are refused by the schema or by Kitewatch with a named code, or answered; never a crash or an uncoded error', () => {
+  const {compile} = require('./schema-validator.cjs');
+  const valid = new Map(tools.map(t => [t.name, compile(t.inputSchema, require('node:path').resolve(__dirname, '..'))]));
+  const NUMBERS = [0, -1, 1.5, 2 ** 53, -(2 ** 53)];
+  const TIMES = ['0001-01-01T00:00:00Z', '9999-12-31T23:59:59Z', '0001-01-01T00:00:00+14:00', '9999-12-31T23:59:59-12:00', '0001-01-01', '9999-12-31', '2026-02-31T00:00:00Z'];
+  const DAYS = ['0001-01-01', '9999-12-31', '2026-02-31', '0000-00-00'];
+  const BASE = {
+    'kitewatch.channels.search': {query: 'nasa'}, 'kitewatch.channels.get': {channel_id: 'ch-hollow-bench'}, 'kitewatch.videos.search': {query: 'scraper'},
+    'kitewatch.videos.transcript': {video_id: 'vid-hb-0377'}, 'kitewatch.notices.list': {}, 'kitewatch.history.list': {}, 'kitewatch.feed.get': {},
+    'kitewatch.supervision.history': {supervised_id: 'sup-tali'}, 'kitewatch.comments.list': {video_id: 'vid-hb-0377'},
+    'kitewatch.history.delete_range': {id: INES, ...WEEKEND}};
+  const cases = [];
+  for (const [name, base] of Object.entries(BASE)) {
+    for (const [key, s] of Object.entries(tools.find(t => t.name === name).inputSchema.properties)) {
+      const values = s.type === 'integer' || s.type === 'number' ? NUMBERS : s.format === 'date-time' ? TIMES : key === 'date' ? DAYS : [];
+      for (const v of values) cases.push([name, {...base, [key]: v}]);
+    }
+  }
+  for (const name of ['kitewatch.history.list', 'kitewatch.supervision.history', 'kitewatch.history.delete_range']) {
+    cases.push([name, {...BASE[name], from: '0001-01-01T00:00:00Z', to: '9999-12-31T23:59:59Z'}]);
+  }
+  for (const n of NUMBERS) cases.push(['kitewatch.account.update', {id: INES, patch: {auto_delete_months: n}}]);
+  const tally = {schema: 0, answered: 0, refused: {}};
+  for (const [name, args] of cases) {
+    const f = fixture({logging: false}), tool = tools.find(t => t.name === name);
+    if (!valid.get(name)(tool.read_only ? args : {expected_version: f.version, request_id: 'extreme-1', ...args})) { tally.schema++; continue; }
+    try { f.call(name, args); tally.answered++; }
+    catch (error) {
+      if (error instanceof assert.AssertionError) throw error;   // a result that fails its output schema
+      assert.ok(error.code && error.code !== 'internal_error', name + ' ' + JSON.stringify(args) + ': ' + (error.code || error.name) + ' ' + error.message);
+      tally.refused[error.code] = (tally.refused[error.code] || 0) + 1;
+    }
+  }
+  assert.equal(cases.length, 135);
+  assert.deepEqual(tally, {schema: 89, answered: 41, refused: {invalid_arguments: 1, invalid_range: 4}});
+  // The calendar's ends answer as an empty read, and a range over the whole calendar deletes every row; 2026-02-31 is no day.
+  const f = fixture();
+  assert.equal(f.call('kitewatch.supervision.history', {supervised_id: 'sup-tali', date: '9999-12-31'}).total, 0);
+  assert.equal(f.call('kitewatch.supervision.history', {supervised_id: 'sup-tali', date: '0001-01-01'}).total, 0);
+  assert.throws(() => f.call('kitewatch.supervision.history', {supervised_id: 'sup-tali', date: '2026-02-31'}), {code: 'invalid_arguments'});
+  assert.equal(f.call('kitewatch.history.list', {from: '9999-12-31T23:59:59-12:00'}).total, 0);
+  const all = f.call('kitewatch.history.list', {limit: 500}).total;
+  assert.equal(f.call('kitewatch.history.delete_range', {id: INES, from: '0001-01-01T00:00:00+14:00', to: '9999-12-31T23:59:59-12:00'}).deleted_count, all);
+  assert.equal(f.call('kitewatch.history.list', {}).total, 0);
+});
+
 // ---- The evaluation dataset (data/evaluation/) ----
 const fs = require('node:fs'), path = require('node:path'), crypto = require('node:crypto');
 const {consistency, examples: exampleChecks} = require('./consistency.cjs');
