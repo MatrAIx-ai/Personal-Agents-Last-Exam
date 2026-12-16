@@ -10,7 +10,7 @@ test('share_link.create copies the current revision, with the plan\'s expiry and
   f.at('2026-06-01T09:00:00-04:00');
   const {link} = f.call('keyhollow.share_link.create', {item_id:'item-10', expiry_days:3, max_views:2, recipient:'anyone_with_link'});
   assert.deepEqual([link.id, link.revision, link.expires_at, link.status, link.views], ['link-2', 1, '2026-06-04T09:00:00-04:00', 'active', 0]);
-  assert.match(link.url, /^https:\/\/share\.keyhollow\.example\/s\/[0-9a-f]{32}$/);
+  assert.match(link.url, /^https:\/\/share\.keyhollow\.example\/s\/[A-Za-z0-9_-]{22}$/);
   // Later changes to the item are not visible through the link.
   f.call('keyhollow.item.update', {id:'item-10', patch:{fields:{note:'New alarm code AC-9QK4MW2HZT.'}}});
   assert.equal(f.data.links[1].revision, 1);

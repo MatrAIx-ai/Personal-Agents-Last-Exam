@@ -258,7 +258,7 @@ const WRITES = {
     }
     if (args.recipient !== 'anyone_with_link' && !rules.validEmail(args.recipient)) fail('invalid_value', 'The recipient is anyone_with_link or one .example email address.');
     const id = c.nextId(data, 'link');
-    const token = crypto.createHmac('sha256', data.organization.generator_seed).update('share-link:' + id).digest('hex').slice(0, 32);
+    const token = crypto.createHmac('sha256', data.organization.generator_seed).update('share-link:' + id).digest('base64url').slice(0, 22);
     const link = {id, item_id:item.id, revision:d.items.get(item.id).current.number, created_by_member_id:d.me, created_at:ctx.virtual_now,
       expires_at:time.iso(time.addLocalDays(ctx.virtual_now, days, d.zone), d.zone), max_views:args.max_views, recipient:args.recipient,
       url:'https://share.keyhollow.example/s/' + token, status:'active', revoked_at:null, revoked_reason:null, cause, revoked_cause:null};
