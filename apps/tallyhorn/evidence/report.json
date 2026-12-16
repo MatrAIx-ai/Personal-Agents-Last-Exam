@@ -1,8 +1,8 @@
 {
   "schema": "tallyhorn.browser-acceptance.v2",
   "app_id": "tallyhorn",
-  "code_sha256": "010499ec05a9831676c4b77dc847437d365fe00b7fcf81a069eec84d8d074745",
-  "code_commit": "a3d7e2e9bd3378da25927d103be30d7fea4ee7be",
+  "code_sha256": "0635bc6579731c84376f966ea0d1d223e45711829c34f76eb96c355e7b9a13ce",
+  "code_commit": "527325d4ba9595279a5f19465bbe3fdb61c42a5d",
   "code_tree_clean": true,
   "node": "v22.23.5",
   "playwright": "1.65.1",
@@ -24,38 +24,38 @@
     "ines": "tallyhorn-ines",
     "noa": "tallyhorn-noa"
   },
-  "started_at": "2026-12-16T08:37:13.037Z",
+  "started_at": "2026-12-16T19:46:12.132Z",
   "runs": {
     "browser-tallyhorn-a": {
       "account": "ines",
       "profile": "sandbox",
       "clock": "2026-11-30T12:00:00-08:00",
-      "state_dir": "tallyhorn-web-FLS8l5"
+      "state_dir": "tallyhorn-web-5naGq2"
     },
     "browser-tallyhorn-restart": {
       "account": "ines",
       "profile": "sandbox",
       "clock": "2026-11-30T12:00:00-08:00",
-      "state_dir": "tallyhorn-web-JWCAol"
+      "state_dir": "tallyhorn-web-XlDmbK"
     },
     "browser-tallyhorn-noa": {
       "account": "noa",
       "profile": "sandbox",
       "clock": "2026-11-30T12:00:00-08:00",
-      "state_dir": "tallyhorn-web-iYayhl"
+      "state_dir": "tallyhorn-web-FYo5kh"
     },
     "browser-tallyhorn-read-only": {
       "account": "ines",
       "profile": "scenario",
       "clock": "2026-11-30T12:00:00-08:00",
-      "state_dir": "tallyhorn-web-Q2h4OD",
+      "state_dir": "tallyhorn-web-kVd1FR",
       "policy": "scenario profile of data/evaluation/policies.json: the 18 read tools"
     },
     "browser-tallyhorn-sweep": {
       "account": "ines",
       "profile": "sandbox",
       "clock": "2026-11-30T12:00:00-08:00",
-      "state_dir": "tallyhorn-web-rZjBIW"
+      "state_dir": "tallyhorn-web-acA87w"
     }
   },
   "checks": [
@@ -169,6 +169,22 @@
     "G2 after a real Host restart the page shows the calm access-link view, says nothing of trying again, and its background check stops (no request in 9 s)",
     "G2 the old access link, pasted into the tab after a restart, keeps the calm view and sends nothing to Tallyhorn",
     "G2 the new access link pasted into the same tab opens a new session in place: Scores shows, up to date, and the background check runs again",
+    "G3 over MCP, 29 reads and 8 writes at the ends of the calendar and of the integers each give their expected answer (ok, invalid_arguments, not_found for week 30, stale_version), never internal_error, and change nothing",
+    "G3 the last day of the calendar (#/scores/9999-12-31, #/watch/9999-12-31) is an empty day with no › after it, never Core's \"App handler failed\" (the must-fix of 2026-12-16)",
+    "G3 the first day (#/scores/0001-01-01) is an empty Monday with no ‹ before it, and a day before the year 1 shows the current day with a sentence",
+    "G3 › from Dec 30, 9999 and ‹ from Jan 2, 0001 reach the calendar's ends, where they stop",
+    "G3 the date picker has the tools' limits (min 0001-01-01, max 9999-12-31); a day in them opens, a day past them gets the page's own sentence",
+    "G3 an answer the page has no sentence for (Core's internal_error) shows the page's own calm sentence with Go to Scores, never Core's words",
+    "G3 a write refused with a status the page has no sentence for (invalid_plugin_result) says \"Tallyhorn could not answer this request.\" and nothing of Core's",
+    "G3 a refused part of Players (the roster), Alerts (the teams) or My Team (the week's points) shows in place while the page's own list stands; Refresh then reads it whole",
+    "G3 a refused league.get on #/standings (no season in the address) is the page's own failure, never Not found",
+    "G3 a redirect after a write (Save closes the panel onto the list) says \"Loading your alerts…\" while the list loads, then \"Alert updated.\"",
+    "G3 a Save refused because the alert was deleted elsewhere keeps the Alerts page (address #/alerts) with a sentence saying so, never Not found",
+    "G3 browser Back closes an open edit panel and returns the focus to its Edit button (aria-expanded true, then false)",
+    "G3 after a section link and after browser Back the focus is on the new page's heading, not the page body",
+    "G3 Matchup's last week offers no \"Week 26 ›\"",
+    "G3 search words of punctuation alone get the page's own sentence, in the box and from the address, and a normal search right after works",
+    "G3 at 390 px Escape closes the edit panel, the delete dialog, Past offers and the Drop dialog, each returning the focus to its control; Edit carries aria-expanded; Back closes the panel with the focus on Edit",
     "M the scoreboard fits a 390 px screen",
     "M the phone scoreboard shows each game's channels in its row",
     "M the game page with where to watch fits a 390 px screen",
@@ -236,12 +252,13 @@
     "P4 at 390×844, that load says \"This page could not be loaded\" in a plain sentence, never the Host's \"MCP request timed out\", with Try again, and its tab title says \"Not loaded · Tallyhorn\"",
     "P4 after a fresh load that failed, Try again loads the page once Tallyhorn answers, with its section marked",
     "P4-SLOW: every failed request in its tab is one the test planted (73), and only those are counted as provoked there",
-    "Every page state (198 scanned, 3053 times) shows times only in the account zone with its abbreviation: no UTC, GMT, Z-suffixed or raw ISO time",
+    "Every page state (210 scanned, 3270 times) shows times only in the account zone with its abbreviation: no UTC, GMT, Z-suffixed or raw ISO time",
     "No page state shows a Tallyhorn ID in text, labels, placeholders, tooltips, options or inputs",
     "The empty-value scan flags null, undefined, NaN, [object Object] and Invalid Date where a value belongs, and not words that contain them",
-    "No page state shows null, undefined, NaN, [object Object] or Invalid Date where a value belongs (198 states, every route included)",
-    "No page state calls its records or pictures invented or stand-ins (198 states, every route included)",
-    "No unexpected console errors, CSP warnings, page errors or failed requests (expected: 91 provoked by a step; 0 lock, 0 Host 403, 0 tool-list and 0 timeout answers that the page retried and recovered from)"
+    "No page state shows null, undefined, NaN, [object Object] or Invalid Date where a value belongs (210 states, every route included)",
+    "No page state calls its records or pictures invented or stand-ins (210 states, every route included)",
+    "No page state shows Core's or the Host's own words (\"App handler failed\", internal_error, \"MCP request …\", \"Invalid request token\" and the like; 210 states, every route included)",
+    "No unexpected console errors, CSP warnings, page errors or failed requests (expected: 94 provoked by a step; 0 lock, 0 Host 403, 0 tool-list and 0 timeout answers that the page retried and recovered from)"
   ],
   "sequences": [
     {
@@ -919,7 +936,7 @@
           "n": 11,
           "action": "Leave Alerts open; the assistant deletes the Utah Jazz alert.",
           "expected": "Within a few seconds the alert disappears from the open page, which says \"Updated with the latest changes.\"",
-          "observed": "Gone after 4.8 s; Updated with the latest changes.",
+          "observed": "Gone after 4.3 s; Updated with the latest changes.",
           "screenshot": "g1-11.jpg",
           "url_route": "#/alerts"
         },
@@ -1024,7 +1041,7 @@
           "expected": "The Host refuses it; the calm view stays, and the page sends no request to Tallyhorn.",
           "observed": "This access link is no longer valid — This page's access link is no longer valid. Open the link the Host printed.",
           "screenshot": null,
-          "url_route": "#access=891b9b4eaf2c059b215d197039000959acb05641031ca8ce4292f87838a33bba"
+          "url_route": "#access=…"
         },
         {
           "n": 8,
@@ -1033,6 +1050,109 @@
           "observed": "Up to date. (1 request(s) since)",
           "screenshot": "g2-08.jpg",
           "url_route": "#/scores"
+        }
+      ]
+    },
+    {
+      "id": "g3",
+      "title": "Extreme values, an answer the page has no sentence for, parts refused in place, panels and focus (GUI standard 2c, 2b, 2d, 4, 5b and 6; audit of 2026-12-16)",
+      "reference": null,
+      "steps": [
+        {
+          "n": 1,
+          "action": "Over MCP, the independent Agent client sends every date, date-time, week and count argument of the read tools at the calendar's and the integers' ends (0001-01-01, 9999-12-31, date-times at ±14:00 and −23:59, 0, −1, 2^53), and writes with a margin, a rank, an expiry or an expected_version out of range.",
+          "expected": "Each read answers ok, or invalid_arguments for a value outside its schema, or not_found for week 30 (the league has 25); each write is refused with invalid_arguments or stale_version; never internal_error, and the state version does not move.",
+          "observed": "invalid_arguments: 20, not_found: 2, ok: 14, stale_version: 1; version 2.116 before and after",
+          "screenshot": null,
+          "url_route": "#/scores"
+        },
+        {
+          "n": 2,
+          "action": "Open #/scores/9999-12-31 and #/watch/9999-12-31 (the last day of the calendar), then #/scores/0001-01-01 and #/scores/0000-06-01.",
+          "expected": "Each of the first three is that day with no games (\"No games are scheduled on Fri, Dec 31, 9999.\"), with no › after the last day and no ‹ before the first; the day strip has only days that exist; a day before the year 1 shows the current day with a sentence. Never \"App handler failed\" or another of Core's words.",
+          "observed": "#/scores/9999-12-31: Fri, Dec 31, 9999, ‹ A, › BUTTON:disabled, strip 9999-12-28…9999-12-31 — #/watch/9999-12-31: the day with no games, strip 9999-12-28…9999-12-31 — #/scores/0001-01-01: Mon, Jan 1, 0001, ‹ BUTTON:disabled, › A, strip 0001-01-01…0001-01-04 — #/scores/0000-06-01: Wed, Dec 2, 2026 (“0000-06-01” is before Jan 1, 0001, the first day Tallyhorn can show, so this shows Wed, Dec 2, 2026, the current day.), ‹ A, › A, strip 2026-11-29…2026-12-05",
+          "screenshot": "g3-02.jpg",
+          "url_route": "#/scores/0000-06-01"
+        },
+        {
+          "n": 3,
+          "action": "From #/scores/9999-12-30 click ›; from #/scores/0001-01-02 click ‹.",
+          "expected": "Each button moves one day, to the last or first day of the calendar, where the same button is disabled.",
+          "observed": "#/scores/9999-12-31 (› disabled) and #/scores/0001-01-01 (‹ disabled)",
+          "screenshot": null,
+          "url_route": "#/scores/0001-01-01"
+        },
+        {
+          "n": 4,
+          "action": "On Scores, read the date picker's limits; choose Dec 31, 9999 in it; then type a day after it (10000-01-01).",
+          "expected": "The picker takes Jan 1, 0001 to Dec 31, 9999; Dec 31, 9999 opens that empty day; a day past it is refused with the page's own sentence and the page stays.",
+          "observed": "min 0001-01-01, max 9999-12-31; opened #/scores/9999-12-31; then: Choose a day from Jan 1, 0001 to Dec 31, 9999.",
+          "screenshot": null,
+          "url_route": "#/scores/9999-12-31"
+        },
+        {
+          "n": 5,
+          "action": "Tallyhorn answers a day's games.list with Core's internal_error (\"App handler failed\"), planted by the test; open that day. Then Add an alert while alerts.create is answered with Core's invalid_plugin_result.",
+          "expected": "The day shows \"This page could not be loaded\" with \"Tallyhorn could not answer this request.\" and Go to Scores (trying again would get the same answer), tab title \"Not loaded · Tallyhorn\"; the refused write says the same on the status line; Core's words appear nowhere.",
+          "observed": "This page could not be loaded — Tallyhorn could not answer this request. — Go to Scores (Not loaded · Tallyhorn) | Tallyhorn could not answer this request.",
+          "screenshot": "g3-05.jpg",
+          "url_route": "#/scores"
+        },
+        {
+          "n": 6,
+          "action": "Open Players while fantasy.roster.get is refused, Alerts while league.get is refused, and My Team while fantasy.matchup.get is refused (each a fresh load); then let the read through and click Refresh. Last, open #/standings while league.get is refused.",
+          "expected": "Each page stands with its own list and says in place which part could not be read (the roster for Add and Claim, the teams for the alert forms, this week's fantasy points); Refresh then reads the page whole. #/standings names no season, so its refused read is the page's own failure, not Not found.",
+          "observed": "#/players/all: 50 rows with the part missing, then 50 (Up to date.); #/alerts: 2 rows with the part missing, then 2 (Up to date.); #/team: 12 rows with the part missing, then 12 (Up to date.); #/standings: Not loaded · Tallyhorn",
+          "screenshot": "g3-06.jpg",
+          "url_route": "#/scores"
+        },
+        {
+          "n": 7,
+          "action": "Click Edit on the Chicago Bulls alert, change the margin to 4 and click Save while the alerts' read after the save is slowed; watch the status line.",
+          "expected": "While the list loads after the save, the status line says \"Loading your alerts…\" over the loading panel, never \"Up to date.\" or \"Saving…\"; then \"Alert updated.\"",
+          "observed": "true|Saving… → true|loading|Loading your alerts… → false|Loading your alerts… → false|Alert updated.",
+          "screenshot": null,
+          "url_route": "#/alerts"
+        },
+        {
+          "n": 8,
+          "action": "With the background check paused, click Edit on the Denver Nuggets alert; the assistant deletes that alert; click Save.",
+          "expected": "Tallyhorn refuses the stale save; the page reads the current state again and stays: the address is the Alerts list, which says the alert was deleted elsewhere; never Not found.",
+          "observed": "The alert you were editing has been deleted elsewhere, so it is no longer listed. (#/alerts, Alerts · Tallyhorn); status: Something changed since this page was loaded (a game update, the assistant, another window or time passing), so nothing was saved. The page now shows the current state; try again.",
+          "screenshot": "g3-08.jpg",
+          "url_route": "#/alerts"
+        },
+        {
+          "n": 9,
+          "action": "Click Edit on the Chicago Bulls alert, then press the browser's Back button.",
+          "expected": "The panel closes with the address (#/alerts), and the focus goes back to that alert's Edit button, which says it is collapsed.",
+          "observed": "Opened (focus on kind, aria-expanded true); after Back: #/alerts, focus on Edit, aria-expanded false",
+          "screenshot": null,
+          "url_route": "#/alerts"
+        },
+        {
+          "n": 10,
+          "action": "From Scores click Standings in the section tabs; then press the browser's Back button.",
+          "expected": "After each change of page the focus is on the new page's heading, never on the page body.",
+          "observed": "Focus after the link: \"NBA standings\"; after Back: \"Scores\"",
+          "screenshot": null,
+          "url_route": "#/scores"
+        },
+        {
+          "n": 11,
+          "action": "Open Matchup for the league's last week; then Players, type \"[\" in the search box and click Search; then open #/players/all/1/%5B; then search for \"dar\".",
+          "expected": "The last week offers \"‹ Week\" before it and no week after it. Search words of punctuation alone get the page's own sentence in place, by the box and from the address, and the list is not searched; \"dar\" then finds Dario Venn.",
+          "observed": "Week 25 tabs: ‹ Week 24; box: Search words need a letter or a digit.; address: Search words need a letter or a digit. This shows the list without them.",
+          "screenshot": null,
+          "url_route": "#/players/all/1/dar"
+        },
+        {
+          "n": 12,
+          "action": "At 390×844: on Alerts click Edit on the Chicago Bulls alert and press Escape; click Delete on it and press Escape; on Trades open Past offers and press Escape; on My Team click Drop on a bench player and press Escape; then on Alerts click Edit and press the browser's Back button.",
+          "expected": "Each panel, dialog and section closes with Escape, and the focus returns to the control that opened it; Edit says whether its panel is open; Back closes the panel with the focus on Edit. No sideways scrolling.",
+          "observed": "{\"edit\":{\"expanded\":\"true\",\"focus\":\"kind\",\"fits\":true},\"editEscape\":{\"panel\":0,\"focus\":true,\"expanded\":\"false\"},\"dialog\":{\"open\":true,\"focus\":\"dialog-cancel\"},\"dialogEscape\":{\"open\":false,\"focus\":true},\"details\":true,\"drop\":{\"drops\":5,\"open\":false,\"focus\":true},\"back\":{\"hash\":\"#/alerts\",\"panel\":0,\"focus\":true,\"fits\":true}}",
+          "screenshot": "g3-12.jpg",
+          "url_route": "#/alerts"
         }
       ]
     },
@@ -1627,6 +1747,42 @@
       "text": "the server responded with a status of 403 (Forbidden) at POST /api/call (tallyhorn.account.get): {\"error\":\"Invalid request token\"}",
       "expected": true,
       "expected_as": "a 403 \"Invalid request token\" planted by the test"
+    },
+    {
+      "run": "browser-tallyhorn-restart",
+      "type": "requestfailed",
+      "text": "GET /img/clubs/tm-por.jpg net::ERR_CONNECTION_RESET",
+      "expected": true
+    },
+    {
+      "run": "browser-tallyhorn-restart",
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_RESET",
+      "expected": true
+    },
+    {
+      "run": "browser-tallyhorn-restart",
+      "type": "requestfailed",
+      "text": "GET /img/clubs/tm-mil.jpg net::ERR_CONNECTION_REFUSED",
+      "expected": true
+    },
+    {
+      "run": "browser-tallyhorn-restart",
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_REFUSED",
+      "expected": true
+    },
+    {
+      "run": "browser-tallyhorn-restart",
+      "type": "requestfailed",
+      "text": "GET /img/clubs/tm-dal.jpg net::ERR_CONNECTION_REFUSED",
+      "expected": true
+    },
+    {
+      "run": "browser-tallyhorn-restart",
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_REFUSED",
+      "expected": true
     },
     {
       "run": "browser-tallyhorn-restart",
@@ -2832,20 +2988,20 @@
     }
   ],
   "visible_scan": {
-    "states": 198,
-    "times_seen": 3053,
+    "states": 210,
+    "times_seen": 3270,
     "hits": []
   },
-  "harness_lock_retries": 1,
+  "harness_lock_retries": 2,
   "expected_failures": {
-    "provoked": 91,
+    "provoked": 94,
     "recovered": [],
     "planted": 75
   },
   "passed": true,
   "dead_controls": [],
   "cancelled_when_page_moved_on": {
-    "fetch": 4
+    "fetch": 8
   },
   "core_interactions": [
     {
@@ -2889,5 +3045,5 @@
       "passed": true
     }
   ],
-  "finished_at": "2026-12-16T08:57:31.984Z"
+  "finished_at": "2026-12-16T20:08:40.138Z"
 }
