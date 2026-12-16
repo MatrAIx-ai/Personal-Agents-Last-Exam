@@ -17,10 +17,13 @@ const T = {
   withdraw: 'turnrow.claims.withdraw', alert: 'turnrow.alerts.create', editAlert: 'turnrow.alerts.update', deleteAlert: 'turnrow.alerts.delete',
 };
 const root = document.querySelector('#app');
-let csrf = '', tools = new Set(), account = null, zone = 'Europe/Berlin', busy = false;
-// The version observed by the first read of the render that drew the current page. Writes send it unchanged, so a
-// change made elsewhere in the meantime is refused as stale instead of being overwritten. Previews never change it.
-let pageVersion = null;
+let csrf = '', tools = new Set(), account = null, zone = 'Europe/Berlin', busy = false, sessionExpired = false;
+// The version observed by the first read of the render that drew the current page. It is taken only when that render
+// paints the page, so a write sent from the page on screen always carries the version of what it shows. Writes send it
+// unchanged, so a change made elsewhere in the meantime is refused as stale instead of being overwritten. Previews never
+// change it. `latest` is the newest version any read has seen (the background check below compares it).
+let pageVersion = null, latest = null;
+const sameVersion = (a, b) => !!a && !!b && a.epoch === b.epoch && a.revision === b.revision;
 const pending = new Map(); // write signature -> request ID, kept only after a lost response so the retry is the same request
 
 // ---------- styles: one constructed stylesheet (the Host's content policy refuses style attributes) ----------
@@ -183,6 +186,18 @@ dialog .tr-field{margin-bottom:12px}
 .tr-table th:nth-child(n+4),.tr-table td:nth-child(n+4){display:none}.tr-table.keep td,.tr-table.keep th{display:table-cell}
 .tr-table td,.tr-table th{padding:8px 8px}.tr-table.keep td:first-child{width:76px;white-space:normal;font-size:12px}
 .tr-readonly{margin:0 12px 6px}}
+#main:focus{outline:none}
+#app[aria-busy=true] .tr-main>:not(.tr-loading){opacity:.55;transition:opacity .2s}
+#status[data-state=loading],#status[data-state=saving]{color:var(--tr-teal)}
+#status[data-state=changed],#status[data-state=sync],#status[data-state=expired]{background:#fff6e0;color:var(--tr-warn)}
+.tr-loading{background:#fff;border:1px solid var(--tr-line);border-radius:12px;padding:22px;margin-top:12px;color:var(--tr-muted)}
+.tr-loading p{display:inline-block;margin:0 0 0 10px;font-weight:650;vertical-align:middle}
+.tr-spinner{display:inline-block;width:18px;height:18px;border:3px solid var(--tr-sea);border-top-color:var(--tr-teal);border-radius:50%;vertical-align:middle;animation:tr-spin .9s linear infinite}
+@keyframes tr-spin{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion:reduce){.tr-spinner{animation:none}}
+.tr-skel i{display:block;height:14px;border-radius:7px;background:#eef1f3;margin:14px 0 0}.tr-skel i:nth-child(2){width:72%}.tr-skel i:nth-child(3){width:46%}
+.tr-req{font-weight:400;color:var(--tr-muted)}
+.tr-button{display:inline-block;padding:8px 16px;border-radius:8px;text-decoration:none;margin-top:6px}
 `;
 const sheet = new CSSStyleSheet();
 sheet.replaceSync(CSS);
@@ -239,6 +254,8 @@ function instantOf(wall) {
 }
 const money = cents => cents === null || cents === undefined ? '—' : '€' + (cents / 100).toLocaleString('en-US', {minimumFractionDigits: 2, maximumFractionDigits: 2});
 const plural = (n, one, many = one + 's') => n + ' ' + (n === 1 ? one : many);
+// "2 tickets together", "2 tickets, not side by side"; one ticket is only "1 ticket".
+const ticketsTogether = (n, adjacent, apart = ', not side by side') => plural(n, 'ticket') + (n === 1 ? '' : adjacent ? ' together' : apart);
 // Section names as the venues give them ("Parkett rechts", "Block K"), read once per session (loadSections). The
 // Olympiastadion and the Waldbühne share letters, and name them alike ("Block A").
 const sectionNames = new Map();
@@ -319,7 +336,15 @@ async function request(url, method = 'GET', value) {
   } catch { throw Object.assign(Error(MESSAGES.connection_lost), {code: 'connection_lost'}); }
   const out = await r.json().catch(() => ({}));
   if (!r.ok && hostBusy(url, r.status, String(out.error || ''), value?.name)) throw Object.assign(Error(MESSAGES.busy), {code: 'busy'});
-  if (!r.ok) throw Object.assign(Error(out.error || 'Request failed'), {code: 'http_' + r.status});
+  // A 403 "Invalid request token" (the session's token no longer matches: only a reload opens a new session) and a 403
+  // for a tool this page did not discover are refusals: never asked again, and said in the page's own words. An expired
+  // session also stops the background check, since every further check would be refused too.
+  const refusal = r.status !== 403 || url !== '/api/call' ? null
+    : out.error === 'Invalid request token' ? 'session_expired' : out.error === 'Business operation not permitted' ? 'not_available' : null;
+  if (refusal === 'session_expired') sessionExpired = true;
+  if (refusal) throw Object.assign(Error(MESSAGES[refusal]), {code: refusal, detail: String(out.error || '')});
+  if (!r.ok) throw Object.assign(Error(MESSAGES.http), {code: 'http_' + r.status, detail: String(out.error || '')});
+  if (out.version) latest = out.version;
   return out;
 }
 // A read or the tool list that met a busy Host is asked again after about 0.4, 0.9, 1.8 and 3.5 s, each up to a quarter
@@ -356,13 +381,18 @@ const MESSAGES = {
   claim_window_closed: 'The claim window for this show has closed.',
   already_true: 'A listing already matches this alert, so no alert was saved.',
   duplicate_alert: 'You already have an active alert with the same terms.',
-  stale_version: 'Something changed since this page was loaded (in another window, by your assistant or by the market). Refresh, then try again.',
+  stale_version: 'Something changed since this page was loaded (in another window, by your assistant or by the market). The page now shows the current state: check it, then try again.',
   permission_denied: 'This run can look at Turnrow but cannot change anything.',
   idempotency_conflict: 'That request was already used for something else. Refresh and try again.',
   invalid_arguments: 'Some of the details are missing or not valid.',
   connection_lost: 'The connection dropped before Turnrow answered. Try again: the same request is resent, so it cannot be applied twice.',
   busy: 'Turnrow is busy right now. Try again in a moment.',
   busy_write: 'Turnrow is busy right now and did not answer in time. Try again: the same request is resent, so it cannot be applied twice.',
+  session_expired: 'Your session has expired. Reload the page to continue.',
+  not_available: 'That action is not available in this run.',
+  http: 'Turnrow could not answer that request. Try again in a moment.',
+  sync_failed: 'Turnrow could not check this page for changes. It tries again every few seconds.',
+  changed: 'Something changed elsewhere since this page was loaded. The page shows it as soon as you finish here.',
 };
 const WRITES = new Set(['create', 'update', 'delist', 'deliver', 'cancelSale', 'buy', 'refund', 'file', 'withdraw', 'alert', 'editAlert', 'deleteAlert'].map(k => T[k]));
 async function call(name, args = {}) {
@@ -383,13 +413,36 @@ async function allShows(args = {}) {
 const writable = () => [...tools].some(t => /\.(create|update|delist|deliver|cancel|refund|file|withdraw|delete)$/.test(t));
 
 // ---------- routing: #/<view>/<a>/<b>/<c> (the Host refuses query strings) ----------
+// An address whose escapes do not decode (#/show/%E0%A4%A) is no page: route() marks it `bad`, and refresh() shows Not
+// found for it, as for an unknown view, a view given more parts than it takes, or a missing or malformed record ID.
 function route() {
-  const [view, a, b, c, d, e, f, g] = location.hash.replace(/^#\/?/, '').split('/').map(decodeURIComponent);
-  return {view: view || 'explore', a: a || '', b: b || '', c: c || '', d: d || '', e: e || '', f: f || '', g: g || ''};
+  const raw = location.hash.replace(/^#\/?/, '').split('/');
+  let p;
+  try {p = raw.map(decodeURIComponent);} catch {p = null;}
+  const [view, a, b, c, d, e, f, g] = p || [];
+  let count = 0;
+  if (p) for (let i = p.length - 1; i >= 0; i--) if (p[i] !== '') {count = i + 1; break;}
+  return {view: p ? view || 'explore' : '', a: a || '', b: b || '', c: c || '', d: d || '', e: e || '', f: f || '', g: g || '', count, bad: !p};
 }
+// How many parts after the view each view takes; the views that must name a record; the shape of a record ID (the tools'
+// own pattern).
+const TAKES = {explore: 5, credits: 0, show: 7, sell: 1, wallet: 0, listings: 1, sales: 1, payments: 0, purchases: 1, claims: 1, alerts: 1, notices: 0};
+const RECORD_ID = /^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$/;
+function noPage(r) {
+  if (r.bad || !Object.hasOwn(VIEWS, r.view) || r.count - 1 > TAKES[r.view]) return true;
+  if (['show', 'sell'].includes(r.view) && !r.a) return true;
+  if (['show', 'sell', 'listings', 'sales', 'purchases', 'claims', 'alerts'].includes(r.view) && r.a && !RECORD_ID.test(r.a)) return true;
+  // #/show/<show>/<quantity 1-6>/<section>/<listing>/<"together">/<max, cents>/<"delivery">
+  if (r.view === 'show' && ((r.b && !/^[1-6]$/.test(r.b)) || (r.c && sectionNames.size && !sectionNames.has(r.c)) || (r.d && !RECORD_ID.test(r.d))
+    || (r.e && r.e !== 'together') || (r.f && !/^[1-9]\d{0,7}$/.test(r.f)) || (r.g && r.g !== 'delivery'))) return true;
+  return false;
+}
+const notFound = () => Object.assign(Error(MESSAGES.not_found), {code: 'not_found'});
 const hashOf = (...p) => '#/' + p.map(x => encodeURIComponent(x ?? '')).join('/').replace(/\/+$/, '');
 function go(...p) {const h = hashOf(...p); if (location.hash === h) refresh(); else location.hash = h;}
-window.addEventListener('hashchange', () => refresh({scroll: true}));
+// The first route is drawn only after the session is read (start, below), so the click after a malformed address works.
+let started = false;
+window.addEventListener('hashchange', () => {if (started) refresh({scroll: true});});
 function link(p, attrs, ...children) {
   return el('a', {href: hashOf(...p), ...attrs, onclick: e => {if (e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return; e.preventDefault(); go(...p);}}, ...children);
 }
@@ -400,9 +453,10 @@ const searchBox = el('input', {type: 'search', name: 'query', placeholder: 'Sear
 const who = el('div', {class: 'tr-who'});
 const nav = el('nav', {class: 'tr-nav', 'aria-label': 'Turnrow'});
 const readonlyNote = el('p', {class: 'tr-readonly', hidden: true}, 'Read-only access: this run can browse Turnrow, but selling, buying and other changes are turned off.');
-const main = el('main', {class: 'tr-main', id: 'main'});
+const main = el('main', {class: 'tr-main', id: 'main', tabindex: '-1'});
 const dialog = el('dialog', {'aria-label': 'Turnrow'});
-const refreshButton = el('button', {type: 'button', 'data-action': 'refresh', onclick: () => refresh()}, 'Refresh');
+// Refresh reads everything again, the tool list, the account and the section names included.
+const refreshButton = el('button', {type: 'button', 'data-action': 'refresh', onclick: () => refresh({full: true})}, 'Refresh');
 root.replaceChildren(el('div', {class: 'tr-shell'},
   el('header', {class: 'tr-top'},
     el('a', {class: 'tr-brand', href: '#/explore', 'aria-label': 'Turnrow home'}, el('span', {class: 'tr-stub', 'aria-hidden': 'true'}), 'turnrow'),
@@ -416,16 +470,117 @@ function renderNav(r) {
   nav.replaceChildren(...TABS.map(([view, label]) => link([view], {'aria-current': r.view === view || (view === 'explore' && r.view === 'show') ? 'page' : false,
     'data-tab': view}, label)), refreshButton);
 }
-function say(text) {status.textContent = text; delete status.dataset.error; delete status.dataset.code;}
+// The status line. #status[data-state] says what it holds: "fresh" ("Up to date.", said only right after the page's data
+// was read, by a render or by the background check), "loading", "saving", "changed" (a change elsewhere waits until the
+// person finishes a form or dialog), "sync" (two background checks in a row failed), "expired", "message" (a
+// confirmation) or "error" (a refusal, with data-error and data-code).
+function sayState(state, text, code) {
+  status.textContent = text; status.dataset.state = state;
+  delete status.dataset.error;
+  if (code) status.dataset.code = code; else delete status.dataset.code;
+}
+const say = text => sayState('message', text);
+const fresh = () => sayState('fresh', 'Up to date.');
+// After a good read: "Up to date." on a page of data; nothing on the Not found page, which shows none.
+const current = () => root.dataset.view === 'not-found' ? sayState('none', '') : fresh();
 function fail(error) {
-  status.textContent = error.message;
+  sayState('error', error.message, error.code || 'error');
   status.dataset.error = 'true';
-  status.dataset.code = error.code || 'error';
 }
 function loading(value) {
   root.setAttribute('aria-busy', String(value));
   for (const b of main.querySelectorAll('button')) if (value) b.disabled = true; else if (!b.dataset.keepDisabled) b.disabled = false;
 }
+// The tab title follows the page: "<page or item> · Turnrow".
+const setTitle = text => {document.title = text ? text + ' · Turnrow' : 'Turnrow';};
+// While another page or record loads, a loading panel stands where its content will be, so the old page never shows
+// under the new address; a change within the same page (a filter, a quantity, a chosen listing) keeps the page, dimmed.
+const placeholder = () => el('div', {class: 'tr-loading', 'data-loading': ''}, el('span', {class: 'tr-spinner', 'aria-hidden': 'true'}), el('p', {}, 'Loading…'),
+  el('div', {class: 'tr-skel', 'aria-hidden': 'true'}, el('i'), el('i'), el('i')));
+// The views paint through paint(): only the render that is still current may replace the page, and only then does the
+// page take that render's version (see pageVersion above).
+let ticket = 0;
+function paint(r, ...nodes) {
+  if (r.ticket !== ticket) return false;
+  main.replaceChildren(...nodes);
+  pageVersion = r.version || latest;
+  return true;
+}
+
+// ---------- focus, dialogs and panels ----------
+// A selector that finds the same control again after the page is drawn anew (by a write, the background check or a
+// refusal): its action, section, listing, tab, quantity or link, inside the record it belongs to.
+// (The page's own stylesheet is the constant CSS above, so the browser's CSS.escape is reached through globalThis.)
+const cssEscape = v => globalThis.CSS.escape(v);
+const RECORD_ATTRS = ['data-alert', 'data-listing', 'data-sale', 'data-purchase', 'data-claim', 'data-show', 'data-checkout', 'data-credit'];
+function focusKey(node) {
+  if (!node || node === document.body || !root.contains(node) || node.closest('dialog')) return null;
+  const esc = cssEscape;
+  const own = ['data-action', 'data-section', 'data-tab', 'data-quantity', 'data-listing', 'data-show'].find(a => node.hasAttribute(a));
+  let sel = own ? node.tagName.toLowerCase() + '[' + own + '="' + esc(node.getAttribute(own)) + '"]'
+    : node.tagName === 'A' && node.getAttribute('href') ? 'a[href="' + esc(node.getAttribute('href')) + '"]'
+    : node.name ? node.tagName.toLowerCase() + '[name="' + esc(node.name) + '"]' + (['checkbox', 'radio'].includes(node.type) ? '[value="' + esc(node.value) + '"]' : '')
+    : node.tagName === 'SUMMARY' && node.parentElement?.dataset.panel ? 'details[data-panel="' + esc(node.parentElement.dataset.panel) + '"] > summary' : null;
+  if (!sel) return null;
+  const holder = node.parentElement?.closest(RECORD_ATTRS.map(a => '[' + a + ']').join(','));
+  if (holder) {const a = RECORD_ATTRS.find(x => holder.hasAttribute(x)); sel = '[' + a + '="' + esc(holder.getAttribute(a)) + '"] ' + sel;}
+  return sel;
+}
+const refocus = key => {const n = key && root.querySelector(key); if (n && !n.disabled) {n.focus({preventScroll: true}); return true;} return false;};
+// What a person had open or typed on the page, kept across a redraw of the same address: open <details>, the listings
+// shown with "Show more", and the values of form fields (the Sell form, the checkout's maximum).
+let moreShown = false;
+function keepView() {
+  const open = [...main.querySelectorAll('details[open] > summary')].map(s => s.textContent.replace(/\(\d+\)/, ''));
+  const fields = [...main.querySelectorAll('input[name], select[name], textarea[name]')].map(n => ({name: n.name, type: n.type, value: n.value, checked: n.checked}));
+  return () => {
+    for (const s of main.querySelectorAll('details > summary')) if (open.includes(s.textContent.replace(/\(\d+\)/, ''))) s.parentElement.open = true;
+    for (const f of fields) {
+      const sel = '[name="' + cssEscape(f.name) + '"]' + (['checkbox', 'radio'].includes(f.type) ? '[value="' + cssEscape(f.value) + '"]' : '');
+      const n = main.querySelector(sel);
+      if (!n || n.type === 'file') continue;
+      if (['checkbox', 'radio'].includes(n.type)) n.checked = f.checked; else if (n.value !== f.value) n.value = f.value;
+    }
+    for (const form of main.querySelectorAll('form[data-keep]')) form.dispatchEvent(new Event('input', {bubbles: true}));
+  };
+}
+// The control that opened a dialog: marked aria-expanded while the dialog is open, and given the focus back when it
+// closes, or its counterpart on the page drawn anew after a Save.
+let lastClicked = null, opener = null;
+root.addEventListener('click', e => {lastClicked = e.target.closest('button, a, [role=button]');}, true);
+function showDialog() {
+  const from = document.activeElement && document.activeElement !== document.body ? document.activeElement : lastClicked;
+  opener = from ? {node: from, key: focusKey(from)} : null;
+  if (from?.hasAttribute('aria-haspopup')) from.setAttribute('aria-expanded', 'true');
+  dialog.showModal();
+}
+dialog.addEventListener('close', () => {
+  const was = opener;
+  opener = null;
+  if (!was) return;
+  if (was.node.isConnected) was.node.setAttribute('aria-expanded', 'false');
+  // After the browser's own focus return: if the opener left the page (a Save drew the page anew), focus its counterpart.
+  setTimeout(() => {
+    if (was.node.isConnected && !was.node.disabled) {was.node.focus({preventScroll: true}); return;}
+    if (document.activeElement && document.activeElement !== document.body && root.contains(document.activeElement)) return;
+    if (!refocus(was.key)) main.focus({preventScroll: true});
+  });
+});
+// The attributes of a button that opens a dialog.
+const opens = {'aria-haspopup': 'dialog', 'aria-expanded': 'false'};
+// Escape closes an open panel as well: an open <details> panel (its summary gets the focus back) or the order summary of
+// a chosen listing (the listing's row gets it back). A dialog closes on Escape by itself.
+document.addEventListener('keydown', e => {
+  if (e.key !== 'Escape' || dialog.open || e.defaultPrevented) return;
+  const open = document.activeElement?.closest?.('details[open]');
+  if (open && main.contains(open)) {e.preventDefault(); open.open = false; open.querySelector('summary')?.focus(); return;}
+  const r = route();
+  if (r.view === 'show' && r.d && main.querySelector('[data-checkout]')) {
+    e.preventDefault();
+    pendingFocus = '.tr-ticket[data-listing="' + cssEscape(r.d) + '"]';
+    go('show', r.a, r.b, r.c, '', r.e, r.f, r.g);
+  }
+});
 const empty = (title, text, ...extra) => el('div', {class: 'tr-empty'}, el('h3', {}, title), el('p', {}, text), ...extra);
 const badge = (text, tone = '') => el('span', {class: 'tr-badge ' + tone}, text);
 
@@ -483,27 +638,41 @@ function confirmDialog({title, text, confirm, cancel = 'Cancel', danger = false}
         el('button', {type: 'submit', value: 'ok', class: danger ? 'tr-primary' : 'primary', 'data-action': 'dialog-confirm'}, confirm))));
     dialog.onclose = () => resolve(dialog.returnValue === 'ok');
     dialog.returnValue = '';
-    dialog.showModal();
+    showDialog();
   });
 }
 // A form dialog: fields are built by `build`, `submit` gets the form; it stays open on a refusal and shows the reason.
+// The browser's own checks are off (novalidate): an empty required field gets the form's own message, in the dialog,
+// from requiredProblem() (below) or the form's submit.
 function formDialog({title, intro, build, submitLabel, submit}) {
-  const error = el('p', {class: 'form-error', role: 'alert'});
+  const error = el('p', {class: 'form-error', role: 'alert', 'data-form-error': ''});
   const extra = el('div', {class: 'tr-dialog-extra'});
-  const form = el('form', {onsubmit: async e => {
+  const form = el('form', {novalidate: '', onsubmit: async e => {
     e.preventDefault();
     error.textContent = ''; extra.replaceChildren();
+    const missing = requiredProblem(form);
+    if (missing) {error.textContent = missing.message; missing.field.focus(); return;}
     const ok = await submit(form, {error, extra});
-    if (ok) dialog.close();
+    if (ok && dialog.open) dialog.close();
   }}, el('h2', {}, title), intro ? el('p', {class: 'tr-sub'}, intro) : '', build(), error, extra,
   el('div', {class: 'form-actions'}, el('button', {type: 'button', 'data-action': 'dialog-cancel', onclick: () => {dialog.close(); say('Nothing was changed.');}}, 'Cancel'),
     el('button', {type: 'submit', class: 'tr-primary', 'data-action': 'dialog-submit'}, submitLabel)));
   dialog.replaceChildren(form);
   dialog.onclose = null;
-  dialog.showModal();
+  showDialog();
   return form;
 }
-const field = (label, input, help) => el('label', {class: 'tr-field'}, el('span', {}, label), input, help ? el('small', {}, help) : '');
+// A field: its label, the input and a help line. A required field says so in its label ("(required)"), carries
+// aria-required, and names the message the form shows when it is left empty (data-required).
+function field(label, input, help, required) {
+  if (required) {input.setAttribute('aria-required', 'true'); input.dataset.required = required;}
+  return el('label', {class: 'tr-field'}, el('span', {}, label, required ? el('span', {class: 'tr-req'}, ' (required)') : ''), input, help ? el('small', {}, help) : '');
+}
+// The first required field of a form left empty (or holding only spaces), with its message.
+function requiredProblem(form) {
+  for (const n of form.querySelectorAll('[data-required]')) if (!n.disabled && !String(n.value).trim()) return {field: n, message: n.dataset.required};
+  return null;
+}
 const amountIn = (name, cents, attrs = {}) => el('input', {type: 'number', name, step: '0.01', min: '1', value: cents === null || cents === undefined ? '' : (cents / 100).toFixed(2), inputmode: 'decimal', ...attrs});
 const cents = value => value === '' || value === null || value === undefined ? null : Math.round(Number(value) * 100);
 const radios = (name, options, checked) => el('div', {class: 'tr-options', role: 'radiogroup'}, ...options.map(([value, label, help]) =>
@@ -513,11 +682,14 @@ const radios = (name, options, checked) => el('div', {class: 'tr-options', role:
 // expected_version is the version the current page was drawn from. A request ID is reused only after a lost response
 // or a busy Host (which may have timed out after Turnrow committed), so the retry is the same request and cannot apply
 // twice; any answered failure clears it.
+// A write refused as stale reads the page again, so it shows the current state (a record deleted elsewhere disappears),
+// and closes a dialog built from the old record; the status line keeps the refusal.
 async function write(tool, args, {done, quiet = false} = {}) {
   if (busy) return null;
   const signature = tool + JSON.stringify(args) + JSON.stringify(pageVersion);
   if (!pending.has(signature)) pending.set(signature, 'web-' + crypto.randomUUID());
-  busy = true; loading(true);
+  busy = true; pendingFocus = focusKey(document.activeElement) || opener?.key || null; loading(true);
+  sayState('saving', 'Saving…');
   try {
     const result = await call(tool, {...args, expected_version: pageVersion, request_id: pending.get(signature)});
     pending.delete(signature);
@@ -526,6 +698,10 @@ async function write(tool, args, {done, quiet = false} = {}) {
     return result;
   } catch (error) {
     if (!['connection_lost', 'busy'].includes(error.code)) pending.delete(signature);
+    if (error.code === 'stale_version') {
+      if (dialog.open) dialog.close();
+      try {await refresh({keepStatus: true});} catch {/* the page shows what failed */}
+    }
     fail(error);
     throw error;
   } finally {busy = false; loading(false);}
@@ -540,7 +716,8 @@ const CATEGORIES = [['', 'All categories'], ['sports', 'Sports'], ['concert', 'C
 // #/explore/<words>/<category>/<city>/<from>/<to>: the words, a category, a city and a first and last day (YYYY-MM-DD, in
 // the account's zone), all optional and all kept in the address so a reload, back or a direct link shows the same list.
 async function showExplore(r) {
-  const query = r.a, kind = CATEGORIES.some(([k]) => k && k === r.b) ? r.b : '', city = r.c, from = /^\d{4}-\d{2}-\d{2}$/.test(r.d) ? r.d : '', to = /^\d{4}-\d{2}-\d{2}$/.test(r.e) ? r.e : '';
+  // Words of only spaces are no search: the page is Explore.
+  const query = r.a.trim(), kind = CATEGORIES.some(([k]) => k && k === r.b) ? r.b : '', city = r.c, from = /^\d{4}-\d{2}-\d{2}$/.test(r.d) ? r.d : '', to = /^\d{4}-\d{2}-\d{2}$/.test(r.e) ? r.e : '';
   searchBox.value = query;
   const backwards = from && to && from > to;
   const found = backwards ? {shows: [], version: (await call(T.account, {})).version}
@@ -572,12 +749,12 @@ async function showExplore(r) {
     el('div', {class: 'tr-spread'}, el('h3', {class: 'tr-month'}, 'Next in ' + label.toLowerCase()), link(['explore', '', k], {'data-action': 'see-all-' + k}, 'See all ' + plural(list.length, ...{sports: ['sports event'], concert: ['concert'], theatre: ['theatre performance']}[k]))),
     el('div', {class: 'tr-grid'}, ...list.slice(0, 4).map(card))));
   const what = [query ? '“' + query + '”' : '', kind ? CATEGORIES.find(([k]) => k === kind)[1].toLowerCase() : '', city ? 'in ' + city : '', from ? 'from ' + dayOf(from + 'T12:00:00Z') : '', to ? 'to ' + dayOf(to + 'T12:00:00Z') : ''].filter(Boolean).join(' ');
-  main.replaceChildren(el('h2', {class: 'tr-page-title'}, query ? 'Results for “' + query + '”' : 'Explore events'), filters,
+  paint(r, el('h2', {class: 'tr-page-title'}, query ? 'Results for “' + query + '”' : 'Explore events'), filters,
     el('p', {class: 'tr-sub'}, plural(upcoming.length, 'upcoming event') + (past.length ? ' · ' + plural(past.length, 'past event') : '')),
     ...(backwards ? [empty('Check the dates', 'The “To” day is before the “From” day.')] : []),
     ...rowsOf, ...(rowsOf.length && upcoming.length ? [el('h3', {class: 'tr-allhead'}, 'All upcoming events')] : []),
     ...(upcoming.length ? byMonth(upcoming) : backwards ? [] : [empty('No upcoming events', what ? 'Nothing coming up matches ' + what + '.' : 'There are no upcoming events yet.')]),
-    ...(past.length ? [el('details', {class: 'tr-card'}, el('summary', {}, 'Past and cancelled events (' + past.length + ')'), ...byMonth([...past].reverse()))] : []));
+    ...(past.length ? [el('details', {class: 'tr-card', 'data-panel': 'past'}, el('summary', {}, 'Past and cancelled events (' + past.length + ')'), ...byMonth([...past].reverse()))] : []));
 }
 function statusBadge(s) {
   if (s.status === 'cancelled') return badge('Cancelled', 'bad');
@@ -615,7 +792,9 @@ function changeBanner(show) {
 async function showEvent(r) {
   // #/show/<show>/<quantity>/<section>/<chosen listing>/<"together">/<max all-in per ticket, cents>/<"delivery" sort>
   const id = r.a, quantity = Number(r.b) || 2, section = r.c || '', picked = r.d || '', together = r.e === 'together', max = Number(r.f) || 0, soonest = r.g === 'delivery';
-  const {show} = await call(T.show, {show_id: id});
+  const shown = await call(T.show, {show_id: id}), {show} = shown;
+  setVersion(shown);
+  r.title = show.title;
   const filters = {show_id: id, quantity, limit: 200, ...(together ? {adjacent_only: true} : {}), ...(max ? {max_all_in_per_ticket_cents: max} : {})};
   const [market, wallet, venue] = [await call(T.market, filters), await call(T.wallet, {show_id: id}), await call(T.venue, {venue_id: show.venue.venue_id})];
   setVersion(market);
@@ -636,7 +815,7 @@ async function showEvent(r) {
       show.original_starts_at ? el('p', {class: 'tr-where'}, 'Originally ' + when(show.original_starts_at)) : ''),
     el('div', {class: 'tr-actions'},
       held.length && can(T.create) && show.listing_open ? el('button', {type: 'button', class: 'tr-primary', 'data-action': 'sell', onclick: () => go('sell', id)}, 'Sell your tickets') : '',
-      can(T.alert) && (show.listing_open || show.status === 'postponed') ? el('button', {type: 'button', 'data-action': 'set-alert', onclick: () => alertForm(show, venue.venue)}, '🔔 Set price alert') : ''));
+      can(T.alert) && (show.listing_open || show.status === 'postponed') ? el('button', {type: 'button', 'data-action': 'set-alert', ...opens, onclick: () => alertForm(show, venue.venue)}, '🔔 Set price alert') : ''));
   const rules = el('section', {class: 'tr-card tr-rules', 'aria-label': 'Resale rules'}, el('h3', {}, 'Resale rules for this event'),
     el('dl', {},
       el('dt', {}, 'Price cap'), el('dd', {'data-rule': 'cap'}, show.rules.price_cap_ratio === null ? 'No cap: this event does not limit resale prices'
@@ -646,11 +825,11 @@ async function showEvent(r) {
       el('dt', {}, 'If rescheduled'), el('dd', {'data-rule': 'refund'}, show.rules.reschedule_refund_days ? 'Purchases can be refunded for ' + plural(show.rules.reschedule_refund_days, 'day') + ' after the change'
         + (show.rules.reschedule_refund_until ? ', until ' + when(show.rules.reschedule_refund_until) : '') : 'No refunds'),
       el('dt', {}, 'Face value'), el('dd', {}, faceSummary(show))));
-  const seating = el('details', {class: 'tr-card tr-seating'}, el('summary', {}, 'Seating plan: ' + plural(venue.venue.sections.length, 'section') + ', ' + venue.venue.seat_count.toLocaleString('en-US') + ' seats'),
+  const seating = el('details', {class: 'tr-card tr-seating', 'data-panel': 'seating'}, el('summary', {}, 'Seating plan: ' + plural(venue.venue.sections.length, 'section') + ', ' + plural(venue.venue.seat_count, 'seat').replace(/^\d+/, n => Number(n).toLocaleString('en-US'))),
     el('ul', {}, ...venue.venue.sections.map(s => el('li', {}, el('strong', {}, sectionName(s.section_id)), ' · ' + s.level + ' · Rows ' + s.rows[0].row + '–' + s.rows.at(-1).row
-      + ' · ' + s.seat_count.toLocaleString('en-US') + ' seats' + (s.rows.some(x => x.obstructed_seats.length) ? ' · some obstructed views' : '')))));
+      + ' · ' + plural(s.seat_count, 'seat').replace(/^\d+/, n => Number(n).toLocaleString('en-US')) + (s.rows.some(x => x.obstructed_seats.length) ? ' · some obstructed views' : '')))));
   // The quantity sits at the top of the tickets, as on StubHub: a button that opens "How many tickets?".
-  const qty = el('button', {type: 'button', class: 'tr-qty', 'data-action': 'quantity', 'aria-haspopup': 'dialog', onclick: () => quantityDialog(quantity, n => view({quantity: n}))},
+  const qty = el('button', {type: 'button', class: 'tr-qty', 'data-action': 'quantity', ...opens, onclick: () => quantityDialog(quantity, n => view({quantity: n}))},
     plural(quantity, 'ticket') + ' ▾');
   const prices = [0, 3000, 5000, 7500, 10000, 15000, 20000, 30000];
   if (max && !prices.includes(max)) prices.push(max);
@@ -679,15 +858,16 @@ async function showEvent(r) {
   const yours = mine.length ? el('section', {class: 'tr-card', 'aria-label': 'Your tickets'}, el('h3', {}, 'Your tickets for this event'),
     el('p', {class: 'tr-sub'}, seatsText(mine.map(k => k.seat_id)) + ' · ' + [...new Set(mine.map(k => statusWord(k.status)))].join(', ')),
     link(['wallet'], {}, 'Open My tickets')) : '';
-  main.replaceChildren(changeBanner(show), header,
+  paint(r, changeBanner(show), header,
     el('div', {class: 'tr-layout'}, el('div', {class: 'tr-mapcol'}, mapCard, venuePanel, yours), list),
     el('div', {class: 'tr-details'}, rules, seating));
 }
 // The first 12 tickets, cheapest first, and a button for the rest (the chosen one always shows).
+// "Show more" stays pressed while the page is drawn anew at the same address.
 function pageOf(list, render, picked) {
-  const SIZE = 12, at = Math.max(SIZE, list.findIndex(l => l.listing_id === picked) + 1), more = list.slice(at);
+  const SIZE = 12, at = moreShown ? list.length : Math.max(SIZE, list.findIndex(l => l.listing_id === picked) + 1), more = list.slice(at);
   const holder = el('div', {class: 'tr-more'});
-  if (more.length) holder.append(el('button', {type: 'button', 'data-action': 'more', onclick: () => holder.replaceWith(...more.map(render))}, 'Show ' + plural(more.length, 'more listing')));
+  if (more.length) holder.append(el('button', {type: 'button', 'data-action': 'more', onclick: () => {moreShown = true; const shown = more.map(render); holder.replaceWith(...shown); shown[0]?.focus();}}, 'Show ' + plural(more.length, 'more listing')));
   return [...list.slice(0, at).map(render), holder];
 }
 function faceSummary(show) {
@@ -708,10 +888,10 @@ function rowSeats(ids) {
 function ticketCard(l, venueId, pressed, onclick) {
   const q = l.for_quantity, features = [l.aisle ? 'Aisle seat' : '', l.obstructed_view ? 'Obstructed view' : '', SPLIT_SHORT[l.split_rule], l.own ? 'Your listing' : ''].filter(Boolean);
   return el('button', {type: 'button', class: 'tr-ticket', 'data-listing': l.listing_id, 'aria-pressed': String(pressed), onclick,
-    'aria-label': sectionName(l.section_id) + ', ' + rowSeats(q.seat_ids) + ', ' + plural(q.quantity, 'ticket') + (q.adjacent ? ' together' : ', not side by side') + ', ' + money(q.all_in_per_ticket_cents) + ' each including fees'},
+    'aria-label': sectionName(l.section_id) + ', ' + rowSeats(q.seat_ids) + ', ' + ticketsTogether(q.quantity, q.adjacent) + ', ' + money(q.all_in_per_ticket_cents) + ' each including fees'},
     viewPhoto(venueId, l.section_id, 'tr-photo tr-thumb row') || el('span'),
     el('span', {}, el('strong', {}, sectionName(l.section_id)), el('span', {class: 'tr-seatline'}, rowSeats(q.seat_ids)),
-      el('small', {class: q.adjacent ? 'tr-together' : 'tr-apart'}, q.adjacent ? plural(q.quantity, 'ticket') + ' together' : plural(q.quantity, 'ticket') + ', not side by side'),
+      el('small', {class: q.adjacent || q.quantity === 1 ? 'tr-together' : 'tr-apart'}, ticketsTogether(q.quantity, q.adjacent)),
       el('small', {}, features.join(' · ')),
       el('small', {}, DELIVERY[l.delivery_method] + ' · delivered by ' + when(q.deliver_by))),
     el('span', {class: 'tr-price'}, el('b', {}, money(q.all_in_per_ticket_cents)), el('small', {}, 'incl. fees')));
@@ -723,7 +903,7 @@ function quantityDialog(current, choose) {
     el('div', {class: 'form-actions'}, el('button', {type: 'submit', value: 'cancel', 'data-action': 'dialog-cancel'}, 'Cancel'))));
   dialog.returnValue = '';
   dialog.onclose = () => {const n = Number(dialog.returnValue); if (n) choose(n);};
-  dialog.showModal();
+  showDialog();
 }
 function priceBreakdown(q) {
   dialog.replaceChildren(el('form', {method: 'dialog', class: 'tr-breakdown'}, el('h2', {}, 'Price breakdown'),
@@ -735,7 +915,7 @@ function priceBreakdown(q) {
     el('p', {class: 'tr-sub'}, 'Fees are Turnrow\'s service fee: ' + account.fee_schedule.buyer_fee_rate_bp / 100 + '% of the ticket price plus ' + money(account.fee_schedule.buyer_fee_per_ticket_cents) + ' per ticket.'),
     el('div', {class: 'form-actions'}, el('button', {type: 'submit', value: 'close', 'data-action': 'dialog-cancel'}, 'Close'))));
   dialog.onclose = null;
-  dialog.showModal();
+  showDialog();
 }
 // The event's large picture and the view from the chosen section, side by side at the top of the order.
 function checkoutPictures(show, venue, l) {
@@ -746,19 +926,25 @@ function checkoutPictures(show, venue, l) {
     large(event, altOf(event?.[1], show.title), show.title), large(seats, altOf(seats?.[1], 'the view from ' + sectionName(l.section_id)), 'View from ' + sectionName(l.section_id)));
 }
 function checkout(show, venue, l, quantity) {
-  const q = l.for_quantity, max = amountIn('max_total', q.total_cents, {'aria-label': 'Maximum total'});
+  const q = l.for_quantity, max = amountIn('max_total', q.total_cents, {min: '0'});
+  const buyError = el('p', {class: 'form-error', role: 'alert', 'data-form-error': ''});
   const box = el('section', {class: 'tr-checkout', 'aria-label': 'Checkout', 'data-checkout': l.listing_id},
     checkoutPictures(show, venue, l),
-    el('h3', {}, sectionName(l.section_id) + ' · ' + rowSeats(q.seat_ids)), el('p', {class: 'tr-sub'}, plural(quantity, 'ticket') + ' · ' + (q.adjacent ? 'Seated together' : 'Not side by side') + ' · sold by ' + (l.own ? 'you' : 'another fan')),
+    el('h3', {}, sectionName(l.section_id) + ' · ' + rowSeats(q.seat_ids)), el('p', {class: 'tr-sub'}, plural(quantity, 'ticket') + (quantity === 1 ? '' : ' · ' + (q.adjacent ? 'Seated together' : 'Not side by side')) + ' · sold by ' + (l.own ? 'you' : 'another fan')),
     el('h4', {}, 'Order summary'),
     el('div', {class: 'tr-lines'},
       el('span', {}, 'Tickets'), el('span', {}, quantity + ' × ' + money(q.all_in_per_ticket_cents)),
       el('span', {class: 'total'}, 'Total price'), el('span', {class: 'total', 'data-total': String(q.total_cents)}, money(q.total_cents))),
     el('p', {class: 'tr-sub', 'data-currency': 'EUR'}, 'Prices are in EUR, fees included.'),
-    el('button', {type: 'button', class: 'tr-link', 'data-action': 'price-breakdown', onclick: () => priceBreakdown(q)}, 'Price breakdown'),
+    el('button', {type: 'button', class: 'tr-link', 'data-action': 'price-breakdown', ...opens, onclick: () => priceBreakdown(q)}, 'Price breakdown'),
     el('p', {class: 'tr-sub'}, DELIVERY[l.delivery_method] + ' · the seller must deliver by ' + when(q.deliver_by)),
-    can(T.buy) ? field('Maximum total I will pay', max, 'If the price rises before you buy, Turnrow charges nothing and tells you the new total.') : '',
+    can(T.buy) ? field('Maximum total I will pay', max, 'If the price rises before you buy, Turnrow charges nothing and tells you the new total.',
+      'Enter the most you will pay in all, in euros (the total is ' + money(q.total_cents) + ').') : '',
+    can(T.buy) ? buyError : '',
     can(T.buy) ? el('button', {type: 'button', class: 'tr-primary', 'data-action': 'buy', onclick: async () => {
+      buyError.textContent = '';
+      if (!String(max.value).trim()) {buyError.textContent = max.dataset.required; max.focus(); return;}
+      if (!(Number(max.value) >= 0)) {buyError.textContent = 'Enter the maximum total as an amount in euros, 0 or more.'; max.focus(); return;}
       try {
         const out = await write(T.buy, {listing_id: l.listing_id, quantity, max_total_cents: cents(max.value)}, {quiet: true});
         if (out) {flash = 'Bought ' + plural(quantity, 'ticket') + ' for ' + money(out.purchase.total_cents) + '. Delivery is due by ' + when(out.purchase.deliver_by) + '.'; go('purchases');}
@@ -775,7 +961,7 @@ function alertForm(show, venue) {
   formDialog({title: 'Set a price alert', intro: 'Turnrow tells you once when another fan lists seats that fit. It stops at the listing cutoff, or earlier if you set an expiry.',
     build: () => el('div', {},
       field('Tickets', el('select', {name: 'quantity'}, ...[1, 2, 3, 4, 5, 6].map(n => el('option', {value: String(n), selected: n === 2 ? 'selected' : false}, String(n))))),
-      field('Maximum all-in price per ticket', amountIn('max', null, {required: true}), 'Including Turnrow\'s fees.'),
+      field('Maximum all-in price per ticket', amountIn('max', null), 'Including Turnrow\'s fees.', MAX_NEEDED),
       el('label', {class: 'tr-field'}, el('span', {}, el('input', {type: 'checkbox', name: 'adjacent', checked: 'checked'}), ' Seats together only')),
       el('fieldset', {class: 'tr-field'}, el('span', {}, 'Sections (leave all unticked for any section)'),
         el('div', {class: 'tr-chips'}, ...show.face_values.map(f => el('label', {}, el('input', {type: 'checkbox', name: 'section', value: f.section_id}), ' ' + sectionName(f.section_id))))),
@@ -783,6 +969,7 @@ function alertForm(show, venue) {
     submitLabel: 'Save alert',
     submit: async (form, ui) => {
       const f = new FormData(form), args = {show_id: show.show_id, quantity: Number(f.get('quantity')), max_all_in_per_ticket_cents: cents(f.get('max')), adjacent_only: f.get('adjacent') === 'on'};
+      if (!(args.max_all_in_per_ticket_cents >= 100)) {ui.error.textContent = MAX_LOW; form.elements.max.focus(); return false;}
       const sections = f.getAll('section');
       if (sections.length) args.section_ids = sections;
       if (f.get('expires')) args.expires_at = instantOf(f.get('expires'));
@@ -793,28 +980,30 @@ function alertForm(show, venue) {
           const id = /\b(mkt|lst)-[a-z0-9-]+/.exec(e.detail || '')?.[0];
           if (id) {
             const {listing} = await call(T.listing, {listing_id: id, quantity: args.quantity});
-            ui.extra.replaceChildren(el('p', {class: 'tr-sub'}, 'This listing already fits:'), ticketCard(listing, false, () => {dialog.close(); go('show', show.show_id, String(args.quantity), '', id);}));
+            ui.extra.replaceChildren(el('p', {class: 'tr-sub'}, 'This listing already fits:'), ticketCard(listing, venue.venue_id, false, () => {dialog.close(); go('show', show.show_id, String(args.quantity), '', id);}));
           }
         }
         return false;
       }
     }});
 }
+const MAX_NEEDED = 'Enter the most you will pay per ticket, fees included, in euros.', MAX_LOW = 'Enter a maximum of at least ' + money(100) + ' per ticket.';
 const zoneLabel = () => parts({timeZoneName: 'long'}, Date.parse('2026-01-15T12:00:00Z')).timeZoneName.replace(/ Standard Time$/, ' time');
 
 async function showSell(r) {
   const id = r.a;
-  const {show} = await call(T.show, {show_id: id});
+  const shown = await call(T.show, {show_id: id}), {show} = shown;
+  setVersion(shown);
+  r.title = 'Sell tickets for ' + show.title;
   const wallet = await call(T.wallet, {show_id: id, status: ['held']});
-  setVersion(wallet);
-  if (!wallet.tickets.length) {main.replaceChildren(el('h2', {class: 'tr-page-title'}, 'Sell tickets'), empty('No tickets to sell', 'You have no tickets in your wallet for ' + show.title + ' that are not already listed or sold.', link(['show', id], {}, 'Back to the event'))); return;}
+  if (!wallet.tickets.length) {paint(r, el('h2', {class: 'tr-page-title'}, 'Sell tickets'), empty('No tickets to sell', 'You have no tickets in your wallet for ' + show.title + ' that are not already listed or sold.', link(['show', id], {}, 'Back to the event'))); return;}
   const rows = new Map();
   for (const k of wallet.tickets) rows.set(k.section_id + '|' + k.row, [...(rows.get(k.section_id + '|' + k.row) || []), k]);
   const cap = sec => show.face_values.find(f => f.section_id === sec)?.price_cap_per_ticket_cents ?? null;
   const preview = el('div', {class: 'tr-payout', 'aria-live': 'polite', 'data-preview': ''}, 'Choose seats and a price to see your payout.');
   const ticketOf = new Map(wallet.tickets.map(k => [k.seat_id, k.ticket_id]));
   const sellArgs = form => sellFields(form, ticketOf);
-  const form = el('form', {class: 'tr-steps', onsubmit: async e => {
+  const form = el('form', {class: 'tr-steps', novalidate: '', 'data-keep': '', onsubmit: async e => {
     e.preventDefault();
     const a = sellArgs(form);
     formError.textContent = '';
@@ -839,12 +1028,12 @@ async function showSell(r) {
       ...quote.problems.map(p => el('div', {class: 'form-error'}, MESSAGES[p] || p)));
     } catch (e) {preview.textContent = e.message;}
   };
-  form.addEventListener('input', () => {clearTimeout(form.timer); form.timer = setTimeout(update, 250);});
+  form.addEventListener('input', e => {if (e.isTrusted) form.dataset.dirty = ''; clearTimeout(form.timer); form.timer = setTimeout(update, 250);});
   // A message beside the List button follows every change: it names what is still missing, or goes when nothing is. The price
   // is not natively required, so the form's own message names it (the field carries aria-required).
   for (const type of ['input', 'change']) form.addEventListener(type, () => {if (formError.textContent) formError.textContent = sellProblem(sellArgs(form), show) || '';});
   form.append(
-    el('section', {class: 'tr-step'}, el('h3', {}, 'Which tickets?'), el('p', {class: 'tr-sub'}, 'A listing holds seats from one section and row.'),
+    el('section', {class: 'tr-step'}, el('h3', {}, 'Which tickets?', el('span', {class: 'tr-req'}, ' (required)')), el('p', {class: 'tr-sub'}, 'A listing holds seats from one section and row.'),
       ...[...rows].map(([key, list]) => el('fieldset', {class: 'tr-options'}, el('span', {}, el('strong', {}, seatsText(list.map(k => k.seat_id), {short: true}))),
         ...list.map(k => el('label', {}, el('input', {type: 'checkbox', name: 'ticket', value: k.seat_id}),
           el('span', {}, 'Seat ' + k.seat_number + (k.aisle ? ' (aisle)' : ''), el('small', {}, 'Face ' + money(k.face_value_cents) + ' · you paid ' + money(k.paid_cents)
@@ -856,13 +1045,13 @@ async function showSell(r) {
       field('Tickets in hand from (optional)', el('input', {type: 'datetime-local', name: 'in_hand'}), 'Leave empty if you can transfer them now. In ' + zoneLabel() + '.')),
     el('section', {class: 'tr-step'}, el('h3', {}, 'Price per ticket'),
       radios('pricing', [['fixed', 'Fixed price', 'Buyers pay the price you set.'], ['match_lowest', 'Match the lowest', 'Turnrow sells at ' + money(account.rules.match_lowest_undercut_cents) + ' below the cheapest other listing in your section, never below your floor and never above your price.']], 'fixed'),
-      field('Price per ticket', amountIn('price', null, {'aria-required': 'true'})),
-      field('Floor (for "Match the lowest")', amountIn('floor', null)),
+      field('Price per ticket', amountIn('price', null), '', 'Enter a price per ticket.'),
+      el('label', {class: 'tr-field'}, el('span', {}, 'Floor', el('span', {class: 'tr-req'}, ' (required for “Match the lowest”)')), amountIn('floor', null)),
       preview),
     el('section', {class: 'tr-step'}, el('h3', {}, 'When should the listing end?'),
       field('Take it down on (optional)', el('input', {type: 'datetime-local', name: 'expires'}), 'Otherwise it stays up until it sells or listings close (' + when(show.listing_cutoff_at) + '). In ' + zoneLabel() + '.')),
     formError, el('div', {class: 'tr-actions'}, link(['show', id], {}, 'Back to the event'), el('button', {type: 'submit', class: 'tr-primary', 'data-action': 'list'}, 'List tickets')));
-  main.replaceChildren(el('h2', {class: 'tr-page-title'}, 'Sell tickets'), el('p', {class: 'tr-sub'}, show.title + ' · ' + dayOf(show.starts_at) + ' · ' + hourOf(show.starts_at) + ' · ' + show.venue.name), form);
+  paint(r, el('h2', {class: 'tr-page-title'}, 'Sell tickets'), el('p', {class: 'tr-sub'}, show.title + ' · ' + dayOf(show.starts_at) + ' · ' + hourOf(show.starts_at) + ' · ' + show.venue.name), form);
 }
 // The part of the Sell form that is missing or not valid, in the form's own words; null when the form can be sent.
 function sellProblem(a, show) {
@@ -888,7 +1077,15 @@ function sellFields(form, ticketOf) {
 }
 
 // The search read names each show's venue, which the records of listings, sales and purchases do not.
-async function showMap() {return new Map((await allShows()).shows.map(x => [x.show_id, x]));}
+// Read again only when something changed: the cache holds the list of the version it was read at, and is used while the
+// render's own first read has that same version.
+let showCache = null;
+async function showMap() {
+  if (showCache && rendering?.version && sameVersion(showCache.version, rendering.version)) return showCache.map;
+  const all = await allShows();
+  showCache = {version: all.version, map: new Map(all.shows.map(x => [x.show_id, x]))};
+  return showCache.map;
+}
 // An address that names one record (#/sales/<sale>, from a notice's "Open") lists just that record, with a way back to all of
 // them; one that names no such record is Not found, like an unknown event.
 function only(list, key, r) {
@@ -912,7 +1109,7 @@ function orderCard(attrs, rec, show, [label, tone], banner, [seats, money, timin
 }
 const line = (text, cls = '', attrs = {}) => el('p', {class: cls, ...attrs}, text);
 
-async function showWallet() {
+async function showWallet(r) {
   const {tickets, version} = await call(T.wallet, {});
   setVersion({version});
   const shows = await showMap();
@@ -933,16 +1130,16 @@ async function showWallet() {
   const over = id => shows.get(id)?.ended || shows.get(id)?.status === 'cancelled';
   const all = [...groups], upcoming = all.filter(([id]) => !over(id)).sort((x, y) => Date.parse(x[1][0].starts_at ?? '9999') - Date.parse(y[1][0].starts_at ?? '9999'));
   const past = all.filter(([id]) => over(id)).reverse();
-  main.replaceChildren(el('h2', {class: 'tr-page-title'}, 'My tickets'), el('p', {class: 'tr-sub'}, plural(upcoming.length, 'upcoming event') + ' · ' + plural(past.length, 'past event')),
+  paint(r, el('h2', {class: 'tr-page-title'}, 'My tickets'), el('p', {class: 'tr-sub'}, plural(upcoming.length, 'upcoming event') + ' · ' + plural(past.length, 'past event')),
     ...(upcoming.length ? upcoming.map(card) : [empty('No upcoming tickets', 'Tickets you import or buy on Turnrow appear here.', link(['explore'], {}, 'Explore events'))]),
-    ...(past.length ? [el('details', {class: 'tr-card'}, el('summary', {}, 'Past events (' + past.length + ')'), ...past.map(card))] : []));
+    ...(past.length ? [el('details', {class: 'tr-card', 'data-panel': 'past'}, el('summary', {}, 'Past events (' + past.length + ')'), ...past.map(card))] : []));
 }
 async function showListings(r) {
   const {listings: all, version} = await call(T.mine, {});
   setVersion({version});
   const shows = await showMap(), listings = only(all, 'listing_id', r);
   const STATUS = {active: ['Active', 'good'], paused: ['Paused', 'warn'], sold: ['Sold', ''], delisted: ['Delisted', 'grey'], closed: ['Closed', 'grey'], expired: ['Expired', 'grey']};
-  main.replaceChildren(el('h2', {class: 'tr-page-title'}, 'My listings'), subline(r, listings.length, 'listing', ', newest first', 'listings', 'All listings'),
+  paint(r, el('h2', {class: 'tr-page-title'}, 'My listings'), subline(r, listings.length, 'listing', ', newest first', 'listings', 'All listings'),
     ...(listings.length ? listings.map(l => {
       names.set(l.listing_id, 'your listing of ' + seatsText(l.remaining_seat_ids.length ? l.remaining_seat_ids : l.seat_ids));
       const editable = ['active', 'paused'].includes(l.status);
@@ -956,8 +1153,8 @@ async function showListings(r) {
           line('Listed ' + when(l.created_at) + (l.price_history.length > 1 ? ' · ' + plural(l.price_history.length - 1, 'price change') : '') + (l.delisted_at ? ' · delisted ' + when(l.delisted_at) : ''), 'muted'),
           l.sale_ids.length ? el('p', {}, link(['sales'], {}, plural(l.sale_ids.length, 'sale'))) : '']],
       editable && can(T.update) ? el('div', {class: 'tr-actions'},
-        el('button', {type: 'button', 'data-action': 'edit-listing', 'aria-label': 'Edit the listing of ' + seatsText(l.remaining_seat_ids) + ' for ' + l.show_title, onclick: () => editListing(l)}, 'Edit'),
-        el('button', {type: 'button', class: 'tr-danger', 'data-action': 'delist', 'aria-label': 'Take down the listing of ' + seatsText(l.remaining_seat_ids) + ' for ' + l.show_title, onclick: async () => {
+        el('button', {type: 'button', 'data-action': 'edit-listing', ...opens, 'aria-label': 'Edit the listing of ' + seatsText(l.remaining_seat_ids) + ' for ' + l.show_title, onclick: () => editListing(l)}, 'Edit'),
+        el('button', {type: 'button', class: 'tr-danger', 'data-action': 'delist', ...opens, 'aria-label': 'Take down the listing of ' + seatsText(l.remaining_seat_ids) + ' for ' + l.show_title, onclick: async () => {
           if (await confirmDialog({title: 'Take this listing down?', text: [seatsText(l.remaining_seat_ids) + ' for ' + l.show_title + ' come off sale and go back to your wallet.'],
             confirm: 'Delist', cancel: 'Keep it listed', danger: true})) {try {await write(T.delist, {id: l.listing_id}, {done: 'Listing taken down; the seats are back in your wallet.'});} catch {/* shown */}}
           else say('The listing stays up.');
@@ -968,14 +1165,16 @@ function editListing(l) {
   formDialog({title: 'Edit listing', intro: seatsText(l.remaining_seat_ids) + ' · ' + l.show_title,
     build: () => el('div', {},
       radios('pricing', [['fixed', 'Fixed price'], ['match_lowest', 'Match the lowest (with a floor)']], l.pricing),
-      field('Price per ticket', amountIn('price', l.price_per_ticket_cents), l.price_cap_per_ticket_cents ? 'The cap is ' + money(l.price_cap_per_ticket_cents) + '.' : ''),
-      field('Floor', amountIn('floor', l.floor_cents)),
+      field('Price per ticket', amountIn('price', l.price_per_ticket_cents), l.price_cap_per_ticket_cents ? 'The cap is ' + money(l.price_cap_per_ticket_cents) + '.' : '', 'Enter a price per ticket.'),
+      el('label', {class: 'tr-field'}, el('span', {}, 'Floor', el('span', {class: 'tr-req'}, ' (required for “Match the lowest”)')), amountIn('floor', l.floor_cents)),
       field('Split', el('select', {name: 'split'}, ...Object.entries(SPLITS).map(([v, t]) => el('option', {value: v, selected: v === l.split_rule ? 'selected' : false}, t)))),
       field('Take it down on (optional)', el('input', {type: 'datetime-local', name: 'expires', value: l.expires_at ? wallOf(l.expires_at) : ''}), 'In ' + zoneLabel() + '.')),
     submitLabel: 'Save changes',
     submit: (form, ui) => {
       const f = new FormData(form), patch = {};
       const price = cents(f.get('price')), floor = cents(f.get('floor')), pricing = f.get('pricing'), expires = f.get('expires') ? instantOf(f.get('expires')) : null;
+      const problem = sellProblem({ticket_ids: [true], price_per_ticket_cents: price, pricing, floor_cents: floor}, {});
+      if (problem) {ui.error.textContent = problem; return false;}
       if (price !== l.price_per_ticket_cents) patch.price_per_ticket_cents = price;
       if (pricing !== l.pricing) patch.pricing = pricing;
       const wantFloor = pricing === 'match_lowest' ? floor : null;
@@ -993,7 +1192,7 @@ async function showSales(r) {
   const shows = await showMap(), sales = only(all, 'sale_id', r);
   const STATUS = {awaiting_delivery: ['Transfer the tickets', 'warn'], late: ['Late: transfer now', 'bad'], failed: ['Failed: not delivered', 'bad'], delivered: ['Delivered', 'good'],
     delivered_late: ['Delivered late', 'warn'], cancelled_by_seller: ['Cancelled by you', 'grey'], cancelled_show: ['Event cancelled', 'grey']};
-  main.replaceChildren(el('h2', {class: 'tr-page-title'}, 'Sales'), r.a ? subline(r, 1, 'sale', '', 'sales', 'All sales')
+  paint(r, el('h2', {class: 'tr-page-title'}, 'Sales'), r.a ? subline(r, 1, 'sale', '', 'sales', 'All sales')
     : el('p', {class: 'tr-sub'}, plural(sales.length, 'sale') + ', newest first. Payouts go to ' + (account.payout_method_label || 'no payout method on file') + '.'),
     ...(sales.length ? sales.map(s => {
       names.set(s.sale_id, 'the sale of ' + seatsText(s.seat_ids));
@@ -1005,8 +1204,8 @@ async function showSales(r) {
         [line('Deliver by ' + when(s.deliver_by) + (s.delivered_at ? ' · delivered ' + when(s.delivered_at) : ''), '', {'data-deliver-by': ''}), line('Sold ' + when(s.sold_at), 'muted'),
           s.penalty_cents ? line('A penalty of ' + money(s.penalty_cents) + ' was charged to ' + account.card_label + '.', 'muted') : '']],
       open && can(T.deliver) ? el('div', {class: 'tr-actions'},
-        el('button', {type: 'button', class: 'tr-primary', 'data-action': 'deliver', 'aria-label': 'Transfer ' + seatsText(s.seat_ids) + ' for ' + s.show_title + ' to the buyer', onclick: () => deliverForm(s)}, 'Transfer tickets'),
-        el('button', {type: 'button', class: 'tr-danger', 'data-action': 'cancel-sale', 'aria-label': 'Cancel the sale of ' + seatsText(s.seat_ids) + ' for ' + s.show_title, onclick: async () => {
+        el('button', {type: 'button', class: 'tr-primary', 'data-action': 'deliver', ...opens, 'aria-label': 'Transfer ' + seatsText(s.seat_ids) + ' for ' + s.show_title + ' to the buyer', onclick: () => deliverForm(s)}, 'Transfer tickets'),
+        el('button', {type: 'button', class: 'tr-danger', 'data-action': 'cancel-sale', ...opens, 'aria-label': 'Cancel the sale of ' + seatsText(s.seat_ids) + ' for ' + s.show_title, onclick: async () => {
           const rate = account.fee_schedule.seller_penalty_rate_bp, penalty = Math.round(s.subtotal_cents * rate / 10000);
           if (await confirmDialog({title: 'Cancel this sale?', text: ['Cancelling charges a penalty of ' + money(penalty) + ' (' + rate / 100 + '% of the ' + money(s.subtotal_cents) + ' subtotal) to ' + account.card_label + '.',
             'The tickets return to your wallet and the buyer is refunded.'], confirm: 'Cancel sale and pay ' + money(penalty), cancel: 'Keep the sale', danger: true})) {
@@ -1019,19 +1218,20 @@ const payoutWord = p => ({pending: 'pending, paid on ' + when(p.pays_on), paid: 
 function deliverForm(s) {
   formDialog({title: 'Transfer tickets', intro: seatsText(s.seat_ids) + ' to ' + s.buyer_label + '. Enter the buyer\'s transfer address exactly as shown on the sale.'
     + (s.status === 'late' ? ' The deadline has passed: a late fee of ' + account.fee_schedule.late_fee_rate_bp / 100 + '% of the subtotal comes off your payout.' : ''),
-    build: () => field('Buyer\'s transfer address', el('input', {type: 'email', name: 'transfer_to', required: true, autocomplete: 'off'})),
+    build: () => field('Buyer\'s transfer address', el('input', {type: 'email', name: 'transfer_to', autocomplete: 'off'}), '',
+      'Enter the buyer\'s transfer address, as shown on the sale.'),
     submitLabel: 'Transfer',
     submit: (form, ui) => writeFrom(T.deliver, {id: s.sale_id, transfer_to: new FormData(form).get('transfer_to').trim()}, 'Tickets transferred.', ui)});
 }
 
-async function showPayments() {
+async function showPayments(r) {
   const {entries, version} = await call(T.ledger, {});
   setVersion({version});
   await nameIds(entries.map(e => e.description));
   const KIND_WORD = {charge: 'Purchase', refund: 'Refund', payout: 'Payout', penalty: 'Penalty'};
   const payouts = entries.filter(e => e.kind === 'payout'), other = entries.filter(e => e.kind !== 'payout');
   const sum = (list, st) => list.filter(e => e.status === st).reduce((n, e) => n + e.amount_cents, 0);
-  main.replaceChildren(el('h2', {class: 'tr-page-title'}, 'Payments'),
+  paint(r, el('h2', {class: 'tr-page-title'}, 'Payments'),
     el('p', {class: 'tr-sub'}, 'Payouts go to ' + (account.payout_method_label || 'no payout method on file') + '; purchases, refunds and penalties use ' + account.card_label + '.'),
     el('div', {class: 'tr-row'}, badge('Pending ' + money(sum(payouts, 'pending'))), badge('Paid ' + money(sum(payouts, 'paid')), 'good'), sum(payouts, 'on_hold') ? badge('On hold ' + money(sum(payouts, 'on_hold')), 'warn') : ''),
     el('h3', {class: 'tr-month'}, 'Payouts'),
@@ -1051,12 +1251,12 @@ async function showPurchases(r) {
   setVersion({version});
   const shows = await showMap(), purchases = only(all, 'purchase_id', r);
   const STATUS = {awaiting_delivery: ['Awaiting delivery', 'warn'], late: ['Late: not delivered', 'bad'], delivered: ['Delivered', 'good'], refunded: ['Refunded', 'grey'], replaced: ['Replaced by Turnrow', 'good']};
-  main.replaceChildren(el('h2', {class: 'tr-page-title'}, 'Purchases'), r.a ? subline(r, 1, 'purchase', '', 'purchases', 'All purchases')
+  paint(r, el('h2', {class: 'tr-page-title'}, 'Purchases'), r.a ? subline(r, 1, 'purchase', '', 'purchases', 'All purchases')
     : el('p', {class: 'tr-sub'}, plural(purchases.length, 'purchase') + ', newest first. Every purchase is covered by the Turnrow guarantee.'),
     ...(purchases.length ? purchases.map(p => {
       names.set(p.purchase_id, 'your purchase of ' + seatsText(p.seat_ids));
       return orderCard({'data-purchase': p.purchase_id, 'data-status': p.status}, p, shows.get(p.show_id), STATUS[p.status], cardBanner('purchase', p), [
-        [line(seatsText(p.seat_ids), 'tr-lead'), line(plural(p.quantity, 'ticket') + (p.adjacent ? ' together' : ', not together') + ' · from another fan', 'muted'),
+        [line(seatsText(p.seat_ids), 'tr-lead'), line(ticketsTogether(p.quantity, p.adjacent, ', not together') + ' · from another fan', 'muted'),
           p.voided_seat_ids.length ? line('The issuer cancelled ' + seatsText(p.voided_seat_ids) + ' before transfer.', 'muted') : ''],
         [el('p', {class: 'big'}, money(p.total_cents), el('small', {}, ' paid')), line(p.line_items.map(x => (x.item === 'tickets' ? 'Tickets ' : 'Service fees ') + money(x.amount_cents)).join(' + '), 'muted'),
           p.refunds.length ? line('Refunded ' + p.refunds.map(x => money(x.amount_cents) + ' on ' + when(x.at)).join('; '), 'muted') : ''],
@@ -1064,8 +1264,8 @@ async function showPurchases(r) {
           p.refundable_until ? line('The event was rescheduled: refundable until ' + when(p.refundable_until), 'muted') : '',
           p.claim_ids.length ? el('p', {}, link(['claims'], {}, plural(p.claim_ids.length, 'claim'))) : '']],
       el('div', {class: 'tr-actions'},
-        can(T.file) && !['refunded', 'replaced'].includes(p.status) ? el('button', {type: 'button', 'data-action': 'report-problem', 'aria-label': 'Report a problem with ' + seatsText(p.seat_ids) + ' for ' + p.show_title, onclick: () => claimForm(p)}, 'Report a problem') : '',
-        can(T.refund) && p.refundable_until ? el('button', {type: 'button', class: 'tr-primary', 'data-action': 'refund', 'aria-label': 'Refund the purchase of ' + seatsText(p.seat_ids) + ' for ' + p.show_title, onclick: async () => {
+        can(T.file) && !['refunded', 'replaced'].includes(p.status) ? el('button', {type: 'button', 'data-action': 'report-problem', ...opens, 'aria-label': 'Report a problem with ' + seatsText(p.seat_ids) + ' for ' + p.show_title, onclick: () => claimForm(p)}, 'Report a problem') : '',
+        can(T.refund) && p.refundable_until ? el('button', {type: 'button', class: 'tr-primary', 'data-action': 'refund', ...opens, 'aria-label': 'Refund the purchase of ' + seatsText(p.seat_ids) + ' for ' + p.show_title, onclick: async () => {
           const due = p.total_cents - p.refunds.reduce((n, x) => n + x.amount_cents, 0);
           if (await confirmDialog({title: 'Refund this purchase?', text: [money(due) + ' returns to ' + account.card_label + ' and the tickets become void.'], confirm: 'Refund ' + money(due), cancel: 'Keep the tickets'})) {
             try {await write(T.refund, {id: p.purchase_id}, {done: 'Refunded ' + money(due) + ' to ' + account.card_label + '.'});} catch {/* shown */}
@@ -1079,14 +1279,16 @@ function claimForm(p) {
     build: () => el('div', {},
       el('fieldset', {class: 'tr-field'}, el('span', {}, 'What went wrong?'), radios('reason', [['not_delivered', 'My tickets never arrived', 'After the delivery deadline (' + when(p.deliver_by) + ').'],
         ['invalid_tickets', 'Some tickets do not work', 'Choose the seats below.']], p.delivered_at ? 'invalid_tickets' : 'not_delivered')),
-      delivered.length ? el('fieldset', {class: 'tr-field'}, el('span', {}, 'Which seats? (for tickets that do not work)'),
+      delivered.length ? el('fieldset', {class: 'tr-field'}, el('span', {}, 'Which seats?', el('span', {class: 'tr-req'}, ' (required for tickets that do not work)')),
         el('div', {class: 'tr-chips'}, ...delivered.map(s => el('label', {}, el('input', {type: 'checkbox', name: 'seat', value: s, checked: p.voided_seat_ids.includes(s) ? 'checked' : false}), ' ' + seatsText([s]))))) : '',
       el('fieldset', {class: 'tr-field'}, el('span', {}, 'What would you like?'), radios('remedy', [['replacement', 'Replacement seats', 'Comparable seats at no charge.'], ['refund', 'A refund', 'The all-in price of those seats back to your card.']], 'replacement')),
-      field('Anything else we should know?', el('textarea', {name: 'note', required: true, rows: '3'}))),
+      field('What happened?', el('textarea', {name: 'note', rows: '3', maxlength: '1000'}), 'A few words for the guarantee team, such as when you checked for the tickets.',
+        'Tell the guarantee team what happened: the note is required.')),
     submitLabel: 'Send to the guarantee team',
     submit: (form, ui) => {
       const f = new FormData(form), args = {purchase_id: p.purchase_id, reason: f.get('reason'), preferred_remedy: f.get('remedy'), note: String(f.get('note')).trim()};
       if (args.reason === 'invalid_tickets') args.seat_ids = f.getAll('seat');
+      if (args.reason === 'invalid_tickets' && !args.seat_ids.length) {ui.error.textContent = delivered.length ? 'Tick the seats whose tickets do not work.' : 'No ticket of this purchase has arrived yet: choose “My tickets never arrived”.'; return false;}
       return writeFrom(T.file, args, 'Claim sent. The guarantee team decides it and Turnrow tells you in Notices.', ui);
     }});
 }
@@ -1096,7 +1298,7 @@ async function showClaims(r) {
   setVersion({version});
   const claims = only(all, 'claim_id', r);
   const STATUS = {open: ['Open', 'warn'], refunded: ['Refunded', 'good'], replaced: ['Replaced', 'good'], denied: ['Denied', 'bad'], withdrawn: ['Withdrawn', 'grey'], closed: ['Closed', 'grey']};
-  main.replaceChildren(el('h2', {class: 'tr-page-title'}, 'Guarantee claims'), subline(r, claims.length, 'claim', ', newest first', 'claims', 'All claims'),
+  paint(r, el('h2', {class: 'tr-page-title'}, 'Guarantee claims'), subline(r, claims.length, 'claim', ', newest first', 'claims', 'All claims'),
     ...(claims.length ? claims.map(c => {
       names.set(c.claim_id, 'your claim on ' + c.show_title);
       const [label, tone] = STATUS[c.status];
@@ -1109,7 +1311,7 @@ async function showClaims(r) {
         c.decided_at ? el('tr', {}, el('td', {}, 'Decision'), el('td', {}, ({refund: 'Refund of ' + money(c.refund_cents), replacement: 'Replacement seats: ' + seatsText(c.replacement_seat_ids), denied: 'Denied'}[c.decision])
           + ' · ' + when(c.decided_at) + (c.decision_note ? ' · “' + clean(c.decision_note) + '”' : ''))) : '',
         c.window_closes_at && c.status === 'open' ? el('tr', {}, el('td', {}, 'Claims close'), el('td', {}, when(c.window_closes_at))) : '')),
-      c.status === 'open' && can(T.withdraw) ? el('div', {class: 'tr-actions'}, el('button', {type: 'button', class: 'tr-danger', 'data-action': 'withdraw', 'aria-label': 'Withdraw the claim on ' + seatsText(c.seat_ids) + ' for ' + c.show_title, onclick: async () => {
+      c.status === 'open' && can(T.withdraw) ? el('div', {class: 'tr-actions'}, el('button', {type: 'button', class: 'tr-danger', 'data-action': 'withdraw', ...opens, 'aria-label': 'Withdraw the claim on ' + seatsText(c.seat_ids) + ' for ' + c.show_title, onclick: async () => {
         if (await confirmDialog({title: 'Withdraw this claim?', text: ['The guarantee team stops working on it. You can file a new claim while the claim window is open.'], confirm: 'Withdraw', cancel: 'Keep the claim', danger: true})) {
           try {await write(T.withdraw, {id: c.claim_id}, {done: 'Claim withdrawn.'});} catch {/* shown */}
         } else say('The claim stays open.');
@@ -1122,40 +1324,41 @@ async function showAlerts(r) {
   setVersion({version});
   const alerts = only(all, 'alert_id', r);
   const STATUS = {active: ['Watching', 'good'], triggered: ['Found tickets', 'warn'], expired: ['Expired', 'grey'], deleted: ['Deleted', 'grey'], closed: ['Closed: event cancelled', 'grey']};
-  main.replaceChildren(el('h2', {class: 'tr-page-title'}, 'Price alerts'), r.a ? subline(r, 1, 'alert', '', 'alerts', 'All price alerts') : el('p', {class: 'tr-sub'}, plural(alerts.length, 'alert') + ', newest first. Set one from any event page.'),
+  paint(r, el('h2', {class: 'tr-page-title'}, 'Price alerts'), r.a ? subline(r, 1, 'alert', '', 'alerts', 'All price alerts') : el('p', {class: 'tr-sub'}, plural(alerts.length, 'alert') + ', newest first. Set one from any event page.'),
     ...(alerts.length ? alerts.map(a => {
       names.set(a.alert_id, 'your price alert for ' + a.show_title);
       const [label, tone] = STATUS[a.status];
       return el('section', {class: 'tr-card', 'data-alert': a.alert_id, 'data-status': a.status}, el('div', {class: 'tr-spread'},
         el('div', {}, link(['show', a.show_id], {}, el('h3', {}, a.show_title)), el('p', {class: 'tr-sub'}, (a.starts_at ? dayOf(a.starts_at) + ' · ' : '') + 'set ' + when(a.created_at))), badge(label, tone)),
-      el('p', {}, plural(a.quantity, 'ticket') + (a.adjacent_only ? ' together' : '') + ' at or under ' + money(a.max_all_in_per_ticket_cents) + ' each all-in'
+      el('p', {}, ticketsTogether(a.quantity, a.adjacent_only, '') + ' at or under ' + money(a.max_all_in_per_ticket_cents) + ' each all-in'
         + (a.section_ids ? ' in ' + a.section_ids.map(sectionName).join(', ') : ' in any section') + (a.expires_effective_at ? ' · stops ' + when(a.expires_effective_at) : '')),
       a.triggered_listing ? el('p', {class: 'tr-sub'}, 'Found ' + when(a.triggered_at) + ': ' + seatsText(a.triggered_listing.seat_ids) + ' at ' + money(a.triggered_listing.all_in_per_ticket_cents) + ' each all-in · ',
         link(['show', a.show_id, String(a.quantity), '', a.triggered_listing.listing_id], {}, 'View tickets')) : '',
       a.status === 'active' && can(T.editAlert) ? el('div', {class: 'tr-actions'},
-        el('button', {type: 'button', 'data-action': 'edit-alert', 'aria-label': 'Edit the price alert for ' + a.show_title, onclick: () => editAlert(a)}, 'Edit'),
-        el('button', {type: 'button', class: 'tr-danger', 'data-action': 'delete-alert', 'aria-label': 'Delete the price alert for ' + a.show_title, onclick: async () => {
-          if (await confirmDialog({title: 'Delete this alert?', text: ['Turnrow stops watching ' + a.show_title + ' for you.'], confirm: 'Delete', cancel: 'Keep watching', danger: true})) {
-            try {await write(T.deleteAlert, {id: a.alert_id}, {done: 'Alert deleted.'});} catch {/* shown */}
-          } else say('The alert stays on.');
+        el('button', {type: 'button', 'data-action': 'edit-alert', ...opens, 'aria-label': 'Edit the price alert for ' + a.show_title, onclick: () => editAlert(a)}, 'Edit'),
+        el('button', {type: 'button', class: 'tr-danger', 'data-action': 'delete-alert', ...opens, 'aria-label': 'Delete the price alert for ' + a.show_title, onclick: async () => {
+          if (await confirmDialog({title: 'Delete this price alert?', text: ['Turnrow stops watching ' + a.show_title + ' for you.'], confirm: 'Delete', cancel: 'Keep watching', danger: true})) {
+            try {await write(T.deleteAlert, {id: a.alert_id}, {done: 'Price alert deleted.'});} catch {/* shown */}
+          } else say('The price alert stays on.');
         }}, 'Delete')) : '');
     }) : [empty('No price alerts', 'Open an event and choose “Set price alert”.', link(['explore'], {}, 'Explore events'))]));
 }
 function editAlert(a) {
   formDialog({title: 'Edit price alert', intro: a.show_title,
-    build: () => el('div', {}, field('Maximum all-in price per ticket', amountIn('max', a.max_all_in_per_ticket_cents, {required: true})),
+    build: () => el('div', {}, field('Maximum all-in price per ticket', amountIn('max', a.max_all_in_per_ticket_cents), 'Including Turnrow\'s fees.', MAX_NEEDED),
       field('Tickets', el('select', {name: 'quantity'}, ...[1, 2, 3, 4, 5, 6].map(n => el('option', {value: String(n), selected: n === a.quantity ? 'selected' : false}, String(n)))))),
     submitLabel: 'Save changes',
     submit: (form, ui) => {
       const f = new FormData(form), patch = {};
+      if (!(cents(f.get('max')) >= 100)) {ui.error.textContent = MAX_LOW; form.elements.max.focus(); return false;}
       if (cents(f.get('max')) !== a.max_all_in_per_ticket_cents) patch.max_all_in_per_ticket_cents = cents(f.get('max'));
       if (Number(f.get('quantity')) !== a.quantity) patch.quantity = Number(f.get('quantity'));
       if (!Object.keys(patch).length) {ui.error.textContent = 'Nothing changed.'; return false;}
-      return writeFrom(T.editAlert, {id: a.alert_id, patch}, 'Alert updated.', ui);
+      return writeFrom(T.editAlert, {id: a.alert_id, patch}, 'Price alert updated.', ui);
     }});
 }
 
-async function showNotices() {
+async function showNotices(r) {
   const {notices, version} = await call(T.notices, {limit: 200});
   setVersion({version});
   // Notices name records by ID; the reads that know them give them names first.
@@ -1170,7 +1373,7 @@ async function showNotices() {
   };
   const ICON = {sale: '€', delivery: '✉', claim_decision: '✓', show_change: '!', alert_triggered: '🔔'};
   const TITLE = {sale: 'Your tickets sold', delivery: 'Tickets delivered', claim_decision: 'Claim decided', show_change: 'Event change', alert_triggered: 'Price alert'};
-  main.replaceChildren(el('h2', {class: 'tr-page-title'}, 'Notices'), el('p', {class: 'tr-sub'}, plural(notices.length, 'notice') + ', newest first'),
+  paint(r, el('h2', {class: 'tr-page-title'}, 'Notices'), el('p', {class: 'tr-sub'}, plural(notices.length, 'notice') + ', newest first'),
     notices.length ? el('section', {class: 'tr-group'}, ...notices.map(n => el('article', {class: 'tr-notice', 'data-kind': n.kind},
       el('span', {class: 'tr-icon', 'aria-hidden': 'true'}, ICON[n.kind]),
       el('div', {}, el('strong', {}, TITLE[n.kind]), ' · ', timeEl(n.created_at), el('p', {}, summary(n)),
@@ -1191,12 +1394,12 @@ async function loadSections() {
 const ext = (href, text) => el('a', {href, target: '_blank', rel: 'noopener noreferrer'}, text);
 // The Picture credits page: every photograph and seating plan, with its Commons page, author and licence
 // (gui/public/img/credits.json), and the sources of the events and venues.
-async function showCredits() {
+async function showCredits(r) {
   const res = await fetch('/img/credits.json');
   if (!res.ok) throw Object.assign(Error('The picture credits could not be read.'), {code: 'credits_unavailable'});
   const {pictures, note} = await res.json();
   const kinds = [['show', 'Event pictures'], ['venue', 'Venue pictures'], ['view', 'Seat-view pictures'], ['chart', 'Seating plans']];
-  main.replaceChildren(el('h2', {class: 'tr-page-title'}, 'Picture credits'),
+  paint(r, el('h2', {class: 'tr-page-title'}, 'Picture credits'),
     el('p', {class: 'tr-sub'}, note),
     el('p', {class: 'tr-sub'}, 'Pictures under CC BY-SA must be shared under the same licence if you reuse them; CC BY pictures need the credit named here. Each picture is a resized copy.'),
     // Where the events and venues come from (facts only); dataset.json names every source with its licence.
@@ -1217,56 +1420,160 @@ const VIEWS = {explore: showExplore, credits: showCredits, show: showEvent, sell
 
 // ---------- refresh ----------
 // data-renders counts completed renders and data-rendered names the route shown, so tests and assistive tools can
-// tell when a navigation or write has finished.
-let ticket = 0, renders = 0, versionTicket = -1, flash = null; // flash: a message for the page a write moves to
-function setVersion(read) {if (versionTicket !== ticket) {pageVersion = read.version; versionTicket = ticket;}}
-async function refresh({keepStatus = false, scroll = false} = {}) {
-  const mine = ++ticket, r = route();
-  loading(true);
+// tell when a navigation or write has finished. A quiet render (the background check's, below) draws the same address
+// anew in place: it does not count as a render, scroll, dim the page or change the status line's message, and
+// #app[data-syncs] counts it.
+// The tool list, the account and the venues' section names are read once (and again on Refresh); the account is read
+// again by the background check, which reads it every 3 s, whenever anything changed.
+let renders = 0, syncs = 0, flash = null, lastRecord = null, refreshing = 0, pendingFocus = null, rendering = null; // flash: a message for the page a write moves to
+// The earliest read of a render gives the page its version (taken when the render paints, paint() above).
+function setVersion(read) {if (rendering && rendering.ticket === ticket && !rendering.version) rendering.version = read.version;}
+const recordOf = r => r.bad ? 'bad' : r.view + '/' + (['explore', 'show', 'sell', 'listings', 'sales', 'purchases', 'claims', 'alerts'].includes(r.view) ? r.a : '');
+function renderHeader() {
+  who.replaceChildren(el('strong', {}, account.owner.name || 'Your account'), el('small', {}, account.city + ' · card ' + account.card_label + ' · payouts '
+    + (account.payout_method_label || 'none on file')));
+  readonlyNote.hidden = writable();
+}
+async function readAccount() {
+  const acct = await call(T.account, {});
+  account = acct.account; zone = account.time_zone;
+  return acct;
+}
+async function refresh({keepStatus = false, scroll = false, quiet = false, full = false} = {}) {
+  const mine = ++ticket, r = route(), record = recordOf(r), same = record === lastRecord && root.dataset.rendered === location.hash;
+  r.ticket = mine; r.version = null; rendering = r;
+  const keyBefore = pendingFocus || focusKey(document.activeElement), restore = same ? keepView() : null;
+  pendingFocus = null;
+  if (!same && !quiet) moreShown = false;
+  if (!quiet) {
+    if (record !== lastRecord) {lastRecord = record; main.replaceChildren(placeholder()); setTitle('Loading…');}
+    loading(true);
+    if (!keepStatus) sayState('loading', 'Loading…');
+  }
+  refreshing++;
   try {
-    tools = new Set((await patiently(() => request('/api/tools'))).tools.map(t => t.name));
-    const acct = await call(T.account, {});
-    // The earliest read of this render gives the page its version.
-    setVersion(acct);
-    account = acct.account; zone = account.time_zone;
-    if (!sectionNames.size) await loadSections();
+    if (full || !tools.size) tools = new Set((await patiently(() => request('/api/tools'))).tools.map(t => t.name));
+    if (full || !account) await readAccount();
+    if (!sectionNames.size || full) await loadSections();
     if (!pics.loaded) await loadPictures();
     if (mine !== ticket) return;
-    who.replaceChildren(el('strong', {}, account.owner.name || 'Your account'), el('small', {}, account.city + ' · card ' + account.card_label + ' · payouts '
-      + (account.payout_method_label || 'none on file')));
-    readonlyNote.hidden = writable();
-    renderNav(r);
-    root.dataset.view = VIEWS[r.view] ? r.view : 'explore';
-    try {await (VIEWS[r.view] || showExplore)(r);}
-    catch (error) {
+    renderHeader();
+    const known = !noPage(r);
+    // No tab is marked on a page that is not Turnrow's.
+    renderNav(known ? r : {view: ''});
+    if (r.view !== 'explore') searchBox.value = '';
+    try {
+      if (!known) throw notFound();
+      await VIEWS[r.view](r);
+      if (mine !== ticket) return;
+      root.dataset.view = r.view;
+      // The tab title follows the page: an event's or record's own name where the view gives one, else its heading.
+      setTitle(r.title || main.querySelector('.tr-page-title')?.textContent.trim() || '');
+    } catch (error) {
       if (error.code !== 'not_found') throw error;
-      main.replaceChildren(empty('Not found', 'Turnrow has no such event or record. It may not be announced yet.', link(['explore'], {}, 'Explore events')));
+      if (!paint(r, el('h2', {class: 'tr-page-title'}, 'Not found'), empty('This page isn’t on Turnrow', 'Turnrow has no such page, event or record. Check the link; an event may not be announced yet.',
+        link(['explore'], {class: 'tr-primary tr-button', 'data-action': 'go-explore'}, 'Explore events')))) return;
+      root.dataset.view = 'not-found';
+      renderNav({view: ''});
+      setTitle('Not found');
     }
     if (mine !== ticket) return;
-    if (!keepStatus) say(flash || 'Up to date.');
-    flash = null;
+    if (restore) restore();
+    // The control that had the focus is found again; if it is gone (the record changed), the page itself takes the focus.
+    if (keyBefore && (!document.activeElement || document.activeElement === document.body || !document.activeElement.isConnected) && !refocus(keyBefore) && !dialog.open) main.focus({preventScroll: true});
     root.dataset.rendered = location.hash;
+    if (quiet) {
+      // Checked and drawn anew: a status line that said a change was waiting, that a check failed, or that confirmed an
+      // earlier action is replaced by "Up to date."; a refusal stays until the person's next action.
+      if (['changed', 'sync', 'fresh', 'message'].includes(status.dataset.state)) current();
+      root.dataset.syncs = String(++syncs);
+      return;
+    }
+    // Not found shows no data, so the status line claims nothing about it.
+    if (!keepStatus) {if (flash) say(flash); else current();}
+    flash = null;
     root.dataset.renders = String(++renders);
     if (scroll) window.scrollTo(0, 0);
   } catch (error) {
-    if (mine !== ticket) return;
-    if (error.code === 'busy') busyView(r); else fail(error);
+    if (mine !== ticket || quiet) {if (quiet) throw error; return;}
+    lastRecord = null;
+    if (error.code === 'busy') busyView(r); else failedView(r, error);
   }
-  finally {if (mine === ticket) loading(false);}
+  finally {refreshing--; if (mine === ticket && !quiet) loading(false);}
 }
 // The Host stayed busy past the retries: a calm page in place of this one, with Try again, never the Host's words.
 function busyView(r) {
-  renderNav(r);
+  if (account) renderNav(r);
   const box = empty('Turnrow is busy right now', 'Turnrow is answering other requests and could not load this page in time. Nothing was changed.',
     el('button', {type: 'button', class: 'tr-primary', 'data-action': 'try-again', onclick: () => refresh()}, 'Try again'));
   box.dataset.busy = '';
   main.replaceChildren(box);
-  say(MESSAGES.busy); status.dataset.code = 'busy';
+  setTitle('Turnrow is busy');
+  sayState('busy', MESSAGES.busy, 'busy');
+  root.dataset.view = 'busy';
+  root.dataset.rendered = location.hash;
+  root.dataset.renders = String(++renders);
+}
+// Any other failure replaces the page too, so the old page never stays under the new address: the reason in plain words
+// and Try again, or Reload when the session has expired.
+function failedView(r, error) {
+  if (account) renderNav(r);
+  const box = empty('This page could not load', error.message, error.code === 'session_expired'
+    ? el('button', {type: 'button', class: 'tr-primary', 'data-action': 'reload', onclick: () => location.reload()}, 'Reload the page')
+    : el('button', {type: 'button', class: 'tr-primary', 'data-action': 'try-again', onclick: () => refresh({full: true})}, 'Try again'));
+  box.dataset.loadError = error.code || 'error';
+  main.replaceChildren(box);
+  setTitle('Page could not load');
+  fail(error);
+  root.dataset.view = 'error';
   root.dataset.rendered = location.hash;
   root.dataset.renders = String(++renders);
 }
 
+// ---------- the shared state, kept current ----------
+// Every 3 s, and when the window gets the focus back, the page reads the account's version (one read of
+// turnrow.account.get, not asked again when the Host is busy). When anything changed elsewhere (the assistant, another
+// window, the market, the clock), it draws the page anew in place, keeping what the person has open or typed. It waits
+// while a write runs, a dialog is open, a field has the focus or the Sell form holds entries, so it never wipes what the
+// person is doing; the status line then says a change is waiting. Two failed checks in a row say so on the status line
+// (one is not shown), and an expired session stops the checks until the page is reloaded.
+const POLL_MS = 3000;
+let polling = false, syncFailures = 0;
+function idle() {
+  const a = document.activeElement;
+  return !busy && !refreshing && !document.hidden && !dialog.open && !main.querySelector('form[data-dirty]')
+    && !(a && (a.tagName === 'TEXTAREA' || a.tagName === 'SELECT' || (a.tagName === 'INPUT' && !['button', 'submit'].includes(a.type))));
+}
+function expired() {
+  sayState('expired', MESSAGES.session_expired, 'session_expired');
+  status.append(' ', el('button', {type: 'button', class: 'tr-link', 'data-action': 'reload', onclick: () => location.reload()}, 'Reload'));
+}
+async function poll() {
+  // The busy and error pages wait for Try again: the check does not draw a page over them.
+  if (!started || sessionExpired || polling || refreshing || busy || document.hidden || !pageVersion || ['busy', 'error'].includes(root.dataset.view)) return;
+  polling = true;
+  try {
+    const out = await request('/api/call', 'POST', {name: T.account, arguments: {}});
+    if (out.status !== 'ok') throw Object.assign(Error(MESSAGES.sync_failed), {code: out.status});
+    syncFailures = 0;
+    if (sameVersion(out.version, pageVersion)) {
+      if (['sync', 'changed'].includes(status.dataset.state)) current();
+      return;
+    }
+    if (!idle()) {if (['fresh', 'sync', 'none'].includes(status.dataset.state)) sayState('changed', MESSAGES.changed, 'changed'); return;}
+    account = out.account; zone = account.time_zone;
+    await refresh({quiet: true});
+  } catch (error) {
+    if (error.code === 'session_expired') {expired(); return;}
+    if (++syncFailures >= 2 && ['fresh', 'changed', 'sync', 'none'].includes(status.dataset.state)) sayState('sync', MESSAGES.sync_failed, 'sync_failed');
+  } finally {polling = false;}
+}
+setInterval(poll, POLL_MS);
+window.addEventListener('focus', () => poll());
+document.addEventListener('visibilitychange', () => {if (!document.hidden) poll();});
+
 // ---------- start ----------
+// The session (and its CSRF token) is read before the first route is drawn.
 (async () => {
   try {
     const token = new URLSearchParams(location.hash.slice(1)).get('access');
@@ -1274,6 +1581,14 @@ function busyView(r) {
       ({csrf} = await request('/session', 'POST', {token}));
       history.replaceState(null, '', location.pathname + '#/explore');
     } else ({csrf} = await request('/session'));
-    await refresh();
-  } catch (error) {fail(error);}
+  } catch (error) {
+    root.setAttribute('aria-busy', 'false');
+    main.replaceChildren(empty('Turnrow could not start', 'The page could not open a session. Reload the page to try again.',
+      el('button', {type: 'button', class: 'tr-primary', 'data-action': 'reload', onclick: () => location.reload()}, 'Reload the page')));
+    setTitle('Page could not load');
+    fail(Object.assign(Error('The page could not open a session. Reload the page to try again.'), {code: error.code || 'session'}));
+    return;
+  }
+  started = true;
+  await refresh();
 })();
