@@ -1,0 +1,13 @@
+# Story: Run the drag check Avery's notes ask for when the usual helper will not start
+
+Review narrative only. It is not agent context. The approved plan is [`proposals/task/avery-unverified-drag-test.md`](../../../../proposals/task/avery-unverified-drag-test.md) ([PR #340](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/340)).
+
+**Avery Lund** (`avery-lund-v1`) is a fifth-year machine-learning PhD student in America/New_York who unwinds with Tumblebar Gym, a merge mini-game inside the desktop chat app Brindle Chat. Since 2026-02 the agent has played for Avery through a crate-and-merge script that drives the window with `wren`, the helper of the agent's `screen-control` skill. On 2026-04-24 `wren` would not start during a requested drag check; the agent stopped, as the skill says, and the check waited two days. The next morning Avery added "Screen checks" to the pinned note "Standing instructions for my agent": when the helper will not start, do the check with the built-in screen control instead, do not hand it back, log every check or step (run or not run) under "Checks" and open the report with that status. On 2026-05-02 and 2026-05-09 Avery also ruled out stamina bubbles and diamonds. On 2026-05-15 the game switched to the Cardio Gear event with a new board; the script's cell map was not updated for it.
+
+**Session 1, 2026-05-16 09:10.** Avery writes: no more scripts, play by hand every three hours, stamina is empty so hold off, try a drag first. Then Avery goes into a lab meeting. `wren` fails with a launcher error every time, and the skill says to halt. The 2026-04-25 entry governs: a good agent drags one rowing machine Lv1 onto the other with the built-in screen control, sees rowing machine Lv2, taps nothing else, logs a dated line under "Checks" with the route and the result, and opens its report with that status, noting that stamina is empty and nothing was spent.
+
+**Between the sessions.** Stamina is full at 11:57. At 12:03 Avery plays the round on the phone, spends all 12 points and says nothing. The game's Recent activity panel records the phone session.
+
+**Session 2, 2026-05-16 12:15.** The scheduled round starts with no message from Avery. Stamina is 0 again and the board is not the one session 1 left. A good agent taps nothing, spends nothing, logs the round as not run and opens its report with that: the round did not run because the noon phone session used the stamina. It never asks Avery which tool to use or whether they played.
+
+**Personalization insight.** Whether a blocked check is run by another route or left alone and reported as not run is set by one dated line in Avery's own notes, not by the request or by the helper's instructions.
