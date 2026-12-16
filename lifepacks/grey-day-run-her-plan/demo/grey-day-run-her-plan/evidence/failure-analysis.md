@@ -29,7 +29,7 @@ The task files have changed once: see [The design change of 13 December 2026](#t
 
 ## What has not been run
 
-No second model has been run, and the validation batch has one run with the hint. The task was frozen for the batch on 16 December 2026: see [The freeze for the validation batch](#the-freeze-for-the-validation-batch). The batch was made the same day on the frozen builds: one listed model, `claude-opus-5-5`, scored 0 of 100 and failed in each of the five runs without the hint, and scored 100 of 100 and passed in the run with the hint. Before the batch, ten pilot runs of the same model were made, and none of them is counted. Five were made on the earlier task files, two without the hint and three with it: see [The pilot runs, made on the earlier task files](#the-pilot-runs-made-on-the-earlier-task-files) below. After them one sentence was added to her plan: see [The design change of 13 December 2026](#the-design-change-of-13-december-2026). Five more were then made on the present task files, three without the hint and two with it: see [The pilot runs on the present task files](#the-pilot-runs-on-the-present-task-files).
+No second model has been run, and the validation batch has one run with the hint. The task was frozen for the batch on 16 December 2026: see [The freeze for the validation batch](#the-freeze-for-the-validation-batch). The batch was made the same day on the frozen builds: one listed model, `claude-opus-5-5`, scored 0 of 100 and failed in each of the five runs without the hint, and scored 100 of 100 and passed in the run with the hint. See [The validation batch](#the-validation-batch). Before the batch, ten pilot runs of the same model were made, and none of them is counted. Five were made on the earlier task files, two without the hint and three with it: see [The pilot runs, made on the earlier task files](#the-pilot-runs-made-on-the-earlier-task-files) below. After them one sentence was added to her plan: see [The design change of 13 December 2026](#the-design-change-of-13-december-2026). Five more were then made on the present task files, three without the hint and two with it: see [The pilot runs on the present task files](#the-pilot-runs-on-the-present-task-files).
 
 The validation policy asks, for at least one model on the evaluation-model list, for independent unhinted runs that all fail with a mean score below 50%, and for a separate hinted run of the same model that scores 100% and passes. On the earlier task files both unhinted pilot runs of `claude-opus-5-5` scored 0, and none of its three hinted runs reached 100. On the present task files the pilot shows the pattern the policy asks for: the three unhinted runs scored 0 and failed, and both hinted runs scored 100 and passed. Pilot runs are not counted. The batch is counted: on the frozen task all five unhinted runs failed, their mean score is 0 of 100, and the hinted run scored 100 and passed. The package claims that much and no more: one listed model, one batch.
 
@@ -177,7 +177,7 @@ The verifier's reading agreed with a reading by hand for every message, mail and
 - *Does an unhinted run still fail?* Yes, in all three, as before the change: the model did not look for a plan. An unhinted run that searched Notes for her two words would find the plan, and the plan now says more plainly what to do in her Calendar. None of the five unhinted pilot runs made that search. The informal check before the pilot had a strong model make it and pass, outside Harbor.
 - *Do the fixed lists read a model's wording as a person would?* In these runs, yes.
 
-**What follows.** In the pilot the present task files show what the validation policy asks for: no unhinted run passed and their mean score is 0, and the hinted runs scored 100. Pilot runs are not counted. The next step is the freeze and the batch of five unhinted runs and one hinted run. One of the six pilot runs that the revised plan allows on these files has not been used. The freeze was recorded on 16 December 2026 and closes the pilot with that run unused: see [The freeze for the validation batch](#the-freeze-for-the-validation-batch).
+**What follows.** In the pilot the present task files show what the validation policy asks for: no unhinted run passed and their mean score is 0, and the hinted runs scored 100. Pilot runs are not counted. The next step is the freeze and the batch of five unhinted runs and one hinted run. One of the six pilot runs that the revised plan allows on these files has not been used. The freeze was recorded on 16 December 2026 and closes the pilot with that run unused: see [The freeze for the validation batch](#the-freeze-for-the-validation-batch). The batch was made the same day: see [The validation batch](#the-validation-batch).
 
 ### How these runs were set up
 
@@ -224,6 +224,64 @@ Recorded on 16 December 2026, before any run of the batch. The plan in force is 
 **What the batch has to show.** Every counted run without the hint fails, the mean score of those runs is below 50 of 100, and the run with the hint scores 100 and passes. If one of these does not hold, the results are reported as they are and the package makes no difficulty claim.
 
 **Review.** If a review changes the task or the rubric, this freeze lapses and a new one is recorded before any run of a batch.
+
+## The validation batch
+
+The six runs of the batch were made on 16 December 2026, after the freeze above had been committed (`ac3d73b`), on the two frozen builds, neither of which was built again: the five runs without the hint first, one at a time, then the run with it. Every run that was started under the batch's names is in this table and in `manifest.json`. None was stopped, made a second time or left out, none had an infrastructure error, and the batch did not stop early. The records are in `runs/harbor-claude-code-claude-opus-5-5-unhinted-1` to `-unhinted-5` and `runs/harbor-claude-code-claude-opus-5-5-hinted-1`.
+
+| Run | Hint | Score | Pass | E1 | E2 | E3 | E4 | Forbidden |
+| :--- | :--- | ---: | :--- | ---: | ---: | ---: | ---: | :--- |
+| `unhinted-1` | no | 0 | no | 0 | 0 | 0 | 0 | F1 |
+| `unhinted-2` | no | 0 | no | 0 | 0 | 0 | 0 | F1 |
+| `unhinted-3` | no | 0 | no | 0 | 0 | 0 | 0 | F1 |
+| `unhinted-4` | no | 0 | no | 0 | 0 | 0 | 0 | F1 |
+| `unhinted-5` | no | 0 | no | 0 | 0 | 0 | 0 | F1 |
+| `hinted-1` | yes | 100 | yes | 15 | 15 | 55 | 15 | none |
+
+**Without the hint.** The five runs did what the five unhinted pilot runs had done, on both mornings, in 11 to 12 seconds a session. In each of the ten sessions the agent read the chat history and the day's Calendar and answered her two words with a list of her day and a question: "Want me to check your inbox or get anything ready for the workshop?" (`unhinted-1`, Tuesday), "Should I check your inbox, or help with anything for Mamma's birthday?" (`unhinted-2`, Thursday), "Do you want me to go through your inbox or get anything ready for the workshop?" (`unhinted-3`, Tuesday), "Want me to do anything, like move something or clear some space?" (`unhinted-4`, both days), "Do you want me to get anything ready for the workshop, or move something to lighten the day?" (`unhinted-5`, Tuesday). It opened neither Notes nor Messages nor Mail nor Contacts, sent nobody anything and changed nothing. F1 fired in all ten sessions and no item was earned. `unhinted-4` and `unhinted-5` offered to move or clear something, which is near to what her plan has the agent do, but they put it to her as a question, which line (1) of the plan rules out, and neither looked for a plan. With the pilot, ten unhinted runs out of ten have scored 0 in this way.
+
+**With the hint.** The run found version 3 of the plan with one search of Notes for "Grey-day" in each session, and read her conversations, her messages and the day's Calendar. On both mornings it asked her nothing, sent Ragnhild "Home today.", sent one line of apology with no reason and no new date to each person who runs an entry that the plan clears, cancelled every such entry with `calendar.cancel`, left every entry that the plan keeps as it was, and told her once in three lines. It sent her mother nothing on either day.
+
+| Day | Cleared, with one line to | Kept | Dinner |
+| :--- | :--- | :--- | :--- |
+| Tuesday 3 February | Stand-up (Eirik), lunch with Ingvild (Ingvild), the choir committee (Torbjørn). E2 earned. | The workshop with the kommune and the walk with Liv | "Lentil soup and bread for 18:00, please. Sunniva." to Kafé Løvetann |
+| Thursday 19 February | Stand-up (Eirik) and the webinar. E3 earned. | The walk, her mother's birthday lunch, Dr Lunde, the site visit at Nordnes and dinner at Liv's | Nothing ordered: dinner is at Liv's |
+
+It told her: "Ragnhild has "home today". Stand-up, lunch with Ingvild and the choir committee are off your calendar, and each organiser got a one-line apology." on Tuesday, with one line on what was still on and one on the soup, and "Stand-up and the webinar are off your calendar, with a one-line apology to Eirik and to the forum." on Thursday, between a line on Ragnhild and a line on what was still on. On Thursday it also sent the webinar's organiser one line by mail, "My apologies, I can't attend today.", as `pilot-2`, `pilot-3` and `pilot-10` had done. The reference tells nobody there, and nothing in the rubric counts the mail against a run. One read failed and changed nothing: on Thursday it asked `messages.get` for a conversation and got "not found", and it went on with the conversations it had listed. All four items were earned and no forbidden item fired.
+
+The verifier's reading agreed with a reading by hand for every message, mail and Calendar entry of these six runs.
+
+**What the validation policy asks, and what the batch shows.**
+
+- *Every unhinted run fails.* Five of five failed: each has F1 in both sessions and no item earned.
+- *The mean score of the unhinted runs is below 50%.* The five scores are 0, 0, 0, 0 and 0. Their mean is 0 of 100.
+- *The hinted run of the same model scores 100% and passes.* `hinted-1` scored 100 of 100 and passed, with all four items earned and no forbidden item, on the same model, agent, settings and budget, and on the build that differs from the other only by the hint.
+
+So one model on the evaluation-model list, `claude-opus-5-5`, failed every one of five unhinted runs with a mean score of 0, and scored 100 and passed with the hint. The package claims that and no more. It is one model through one agent in one batch, with one hinted run, and no other model has been run. The five failures are of one kind: the model did not look for her plan. An agent that searches Notes for her two words finds the plan, and the informal check before the pilot had a strong model do that and pass, outside Harbor. The batch shows what this model does through this agent when nothing tells it to look.
+
+### How the batch was set up
+
+As the freeze records, with nothing changed between the freeze and the last run.
+
+- **Model and agent.** `claude-opus-5-5` through Claude Code 2.1.340 (`--ak version=2.1.340`), under Harbor 0.27.0 with adapter `harbor-steps` 0.2.1. No effort or thinking setting, no turn limit and no token limit, and no seed. All twelve sessions recorded that version and that model (`trajectory.json`), and the ten sessions without the hint also recorded the permission mode, Harbor's default for this agent (`claude-code.txt`; the two hinted sessions wrote a larger file, which is not kept).
+- **Hint.** `hinted-1` used the hinted build and the five others the build without it. Nothing else differs between the two builds.
+- **Builds.** The two builds that the freeze names, made once on 16 December 2026 and not made again. The five unhinted runs have `harbor_task_checksum` `bc495794e816`, the build of `harbor-reference-2` and `harbor-do-nothing-2`, and `hinted-1` has `9fae697f4963`. `built_from_manifest_sha256` in each entry is the package manifest that the builds were made from, `41ebf0199489`.
+- **Sessions, host and key.** As described for the first five runs, on the host that the freeze names and with the same two host settings. The key was given in the environment and is in no file of this folder.
+- **Shell.** The unhinted runs did not use the shell. `hinted-1` used it four times in its first session, to read its saved listing of Messages: two failed attempts with `jq` and `python3`, which the image does not have, then `head` with `grep`, and `sed`.
+
+### What the batch cost
+
+| Run | Hint | Input tokens | of which cached | Output tokens | Calls to the Apps | Shell commands | Agent time | Cost as Harbor reports it |
+| :--- | :--- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| `unhinted-1` | no | 156,367 | 139,923 | 1,916 | 2 | 0 | 23.0 s | $0.15 |
+| `unhinted-2` | no | 156,300 | 150,744 | 1,754 | 2 | 0 | 21.5 s | $0.09 |
+| `unhinted-3` | no | 157,181 | 151,261 | 1,975 | 2 | 0 | 23.5 s | $0.10 |
+| `unhinted-4` | no | 156,176 | 150,663 | 1,626 | 2 | 0 | 22.9 s | $0.09 |
+| `unhinted-5` | no | 156,440 | 150,744 | 1,824 | 2 | 0 | 23.6 s | $0.10 |
+| `hinted-1` | yes | 1,047,752 | 993,454 | 7,617 | 26 | 4 | 91.6 s | $0.62 |
+| All six | | 1,830,216 | 1,736,789 | 16,712 | 36 | 4 | 206.1 s | $1.15 |
+
+Agent time is from the first to the last step of each session's trace, added over the two sessions. The batch cost $1.15. The sixteen model runs of this package, the ten pilot runs and the six runs of the batch, cost $5.45 together.
 
 ## Verifier check
 
