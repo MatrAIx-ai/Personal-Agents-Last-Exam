@@ -2,7 +2,7 @@
 // W2 writes: the person's own listings. Every check runs on the clock-cut view (views.state), so nothing dated after
 // the clock decides an outcome or reaches a result; the write then replaces the seeded future of what it touches
 // (supersede.cjs).
-const {fail, instant, zonedTime, dollars, seatParts, seatOrder} = require('./domain-utils.cjs');
+const {fail, instant, zonedTime, outsideCalendar, dollars, seatParts, seatOrder} = require('./domain-utils.cjs');
 const {log} = require('./diagnostics.cjs');
 const c = require('./catalog.cjs');
 const V = require('./views.cjs');
@@ -36,6 +36,13 @@ function checkTerms(S, show, sectionId, count, terms, changed) {
   }
   if (terms.split_rule === 'pairs_only' && count % 2 === 1) fail('invalid_split', 'pairs_only cannot sell an odd number of seats (' + count + ').');
   const {at, venue} = V.show(S, show.show_id);
+  // A time outside Turnrow's calendar (before 2025-01-01 or after 9999-12-31 in the account's zone, domain-utils) is
+  // refused, not stored: an in-hand time of 0001-01-01 answered invalid_seed (the data check after the write) before.
+  for (const key of ['in_hand_at', 'expires_at']) {
+    if (changed.has(key) && terms[key] !== null && terms[key] !== undefined && outsideCalendar(terms[key], S.data.time_zone)) {
+      fail('invalid_deadline', key + ' ' + terms[key] + ' is outside 2025-01-01 to 9999-12-31 in the account\'s time zone.');
+    }
+  }
   if (at.starts_at !== null && instant(terms.in_hand_at) > instant(P.latestInHand(at.starts_at, venue.time_zone))) {
     fail('invalid_deadline', 'in_hand_at must be at least 2 hours before the start (' + P.latestInHand(at.starts_at, venue.time_zone) + ').');
   }

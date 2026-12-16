@@ -48,6 +48,15 @@ function zonedTime(ms, timeZone) {
   return p.year + '-' + two(p.month) + '-' + two(p.day) + 'T' + two(p.hour) + ':' + two(p.minute) + ':' + two(p.second)
     + sign + two(Math.floor(abs / 60)) + ':' + two(abs % 60);
 }
+// A time an Agent sends (a listing's in-hand or expiry time, an alert's expiry) must lie in the calendar Turnrow keeps:
+// not before 2025-01-01 in the account's zone (the proposal's lower bound on history, which validateSeed requires of
+// every stored time) and not after 9999-12-31 23:59:59 there, so that it can be written in that zone with a four-digit
+// year and named with the zone's abbreviation (CET or CEST; time-zone data ends with the year 9999). Outside, the write
+// is refused as invalid_deadline, never stored.
+function outsideCalendar(value, timeZone) {
+  const t = instant(value);
+  return t < zonedInstant('2025-01-01', '00:00', timeZone) || t >= zonedInstant('9999-12-31', '23:59', timeZone) + 60000;
+}
 function validTimeZone(timeZone) {
   try {new Intl.DateTimeFormat('en-US', {timeZone}); return true;} catch {return false;}
 }
@@ -90,5 +99,5 @@ const seatOrder = (a, b) => {
   return x.section_id.localeCompare(y.section_id) || x.row.localeCompare(y.row) || x.number - y.number;
 };
 
-module.exports = {fail, copy, instant, hasOffset, HOUR, atOrBefore, localDate, zonedInstant, zonedTime, validTimeZone, validDate, plusHours, stampOf, rate, dollars,
+module.exports = {fail, copy, instant, hasOffset, HOUR, atOrBefore, localDate, zonedInstant, zonedTime, outsideCalendar, validTimeZone, validDate, plusHours, stampOf, rate, dollars,
   newId, references, personName, person, seatParts, seatOrder};

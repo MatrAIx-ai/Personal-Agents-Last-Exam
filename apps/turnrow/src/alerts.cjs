@@ -2,7 +2,7 @@
 // W6: price alerts. An alert is checked when it is created and after each market.update; market prices change only by
 // that event, so the clock alone never makes a listing match, and a purchase by the person does not recheck alerts.
 // The person's own listings never match. Each alert fires once.
-const {fail, instant, stampOf, dollars} = require('./domain-utils.cjs');
+const {fail, instant, stampOf, dollars, outsideCalendar} = require('./domain-utils.cjs');
 const {log} = require('./diagnostics.cjs');
 const c = require('./catalog.cjs');
 const V = require('./views.cjs');
@@ -24,6 +24,10 @@ function checkTerms(S, showId, terms, changed, selfId) {
     fail('not_found', show.title + ' does not sell section ' + terms.section_ids.find(id => P.faceValue(show, id) === null) + '.');
   }
   if (changed.has('expires_at') && terms.expires_at !== null && instant(terms.expires_at) <= S.t) fail('invalid_deadline', 'expires_at is not after the current time.');
+  // After 9999-12-31 in the account's zone is outside Turnrow's calendar (domain-utils): refused, never stored.
+  if (changed.has('expires_at') && terms.expires_at !== null && outsideCalendar(terms.expires_at, S.data.time_zone)) {
+    fail('invalid_deadline', 'expires_at ' + terms.expires_at + ' is after 9999-12-31 in the account\'s time zone.');
+  }
   const same = S.data.alerts.find(a => a.alert_id !== selfId && a.show_id === showId && V.alertState(S, a).status === 'active' && key(showId, termsOf(a)) === key(showId, terms));
   if (same) fail('duplicate_alert', 'Alert ' + same.alert_id + ' already watches ' + show.title + ' with the same quantity and filters.');
   const match = V.alertMatch(S, showId, terms);

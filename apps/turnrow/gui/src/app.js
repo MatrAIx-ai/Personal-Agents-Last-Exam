@@ -399,6 +399,8 @@ const MESSAGES = {
   access_link: 'This page\'s access link is no longer valid. Open the link the Host printed.',
   not_available: 'That action is not available in this run.',
   http: 'Turnrow could not answer that request. Try again in a moment.',
+  unknown_read: 'Turnrow could not read that.',
+  unknown_write: 'Turnrow could not do that. Nothing was changed.',
   sync_failed: 'Turnrow could not check this page for changes. It tries again every few seconds.',
   changed: 'Something changed elsewhere since this page was loaded. The page shows it as soon as you finish here.',
 };
@@ -408,7 +410,9 @@ async function call(name, args = {}) {
   let r;
   if (!WRITES.has(name)) r = await patiently(send);
   else try {r = await send();} catch (error) {throw error.code === 'busy' ? Object.assign(Error(MESSAGES.busy_write), {code: 'busy'}) : error;}
-  if (!['ok', 'committed', 'ready'].includes(r.status)) throw Object.assign(Error(MESSAGES[r.status] || 'Turnrow could not do that. Refresh and try again.'), {code: r.status, detail: r.message || ''});
+  // An answer with a code the page does not know (Core's internal_error, for one) is said calmly; Core's own words stay
+  // in `detail`, which no page shows.
+  if (!['ok', 'committed', 'ready'].includes(r.status)) throw Object.assign(Error(MESSAGES[r.status] || (WRITES.has(name) ? MESSAGES.unknown_write : MESSAGES.unknown_read)), {code: r.status, detail: r.message || ''});
   return r;
 }
 const can = name => tools.has(name);
@@ -445,13 +449,18 @@ function noPage(r) {
   return false;
 }
 // Address filter values, checked as the tools' schemas check them, before any read.
-// A real calendar date in the tools' form (YYYY-MM-DD): 2026-02-31 and 2026-13-01 are not.
-const realDate = v => {
-  if (!/^\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/.test(v)) return false;
-  const [y, m, d] = v.split('-').map(Number), t = new Date(Date.UTC(y, m - 1, d));
-  return t.getUTCMonth() === m - 1 && t.getUTCDate() === d;
-};
+// A real calendar date in the tools' form (YYYY-MM-DD): 2026-02-31 and 2026-13-01 are not. Checked as Turnrow checks it
+// (src/domain-utils.cjs validDate), so the years 0000 to 0099 are read as written, not as 1900 to 1999.
+const realDate = v => /^\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/.test(v) && new Date(v + 'T00:00:00Z').toISOString().slice(0, 10) === v;
 const CAP_CENTS = 10000000; // the tools' largest amount: €100,000.00
+// The date pickers' bounds, values the tools accept: Turnrow's history starts on 2025-01-01 (nothing is dated before
+// it, and a listing's in-hand time before it is refused), and the tools' dates have four-digit years.
+const DAY_MIN = '2025-01-01', DAY_MAX = '9999-12-31', WALL_MIN = DAY_MIN + 'T00:00', WALL_MAX = DAY_MAX + 'T23:59';
+// A date and time from a picker (YYYY-MM-DDTHH:MM, in the account's zone) inside those bounds. Anything else (a year
+// typed past 9999, or before 2025) gets the form's own message and is never sent; instantOf() is only called on these.
+const wallOk = v => /^\d{4}-\d{2}-\d{2}T([01]\d|2[0-3]):[0-5]\d$/.test(v) && realDate(v.slice(0, 10)) && v >= WALL_MIN && v <= WALL_MAX;
+const wallProblem = label => 'Check “' + label + '”: choose a time from Jan 1, 2025 to Dec 31, 9999.';
+const wallInput = (name, value = '') => el('input', {type: 'datetime-local', name, min: WALL_MIN, max: WALL_MAX, value});
 // The page's own note on a filter it could not use, or a read it could not make, in place of that part of the page.
 const filterNote = notes => notes.length ? el('div', {class: 'tr-banner', role: 'status', 'data-filter-note': ''}, ...notes.map(t => el('p', {}, t))) : '';
 const notFound = () => Object.assign(Error(MESSAGES.not_found), {code: 'not_found'});
@@ -500,10 +509,11 @@ function renderNav(r) {
 // The status line. #status[data-state] says what it holds: "fresh" ("Up to date.", said only right after the page's data
 // was read, by a render or by the background check), "loading", "saving", "changed" (a change elsewhere waits until the
 // person finishes a form or dialog), "sync" (two background checks in a row failed), "expired", "message" (a
-// confirmation) or "error" (a refusal, with data-error and data-code).
+// confirmation) or "error" (a refusal, with data-error and data-code; data-kept when a standing page stayed as drawn
+// after a refused read, which the next good read replaces with "Up to date.").
 function sayState(state, text, code) {
   status.textContent = text; status.dataset.state = state;
-  delete status.dataset.error;
+  delete status.dataset.error; delete status.dataset.kept;
   if (code) status.dataset.code = code; else delete status.dataset.code;
 }
 const say = text => sayState('message', text);
@@ -709,7 +719,9 @@ function requiredProblem(form) {
   for (const n of form.querySelectorAll('[data-required]')) if (!n.disabled && !String(n.value).trim()) return {field: n, message: n.dataset.required};
   return null;
 }
-const amountIn = (name, cents, attrs = {}) => el('input', {type: 'number', name, step: '0.01', min: '1', value: cents === null || cents === undefined ? '' : (cents / 100).toFixed(2), inputmode: 'decimal', ...attrs});
+// An amount in euros, bounded as the tools bound it (€1.00 to €100,000.00; the checkout's maximum from €0); a value outside
+// gets the form's own message, never the browser's bubble (the forms are novalidate).
+const amountIn = (name, cents, attrs = {}) => el('input', {type: 'number', name, step: '0.01', min: '1', max: String(CAP_CENTS / 100), value: cents === null || cents === undefined ? '' : (cents / 100).toFixed(2), inputmode: 'decimal', ...attrs});
 const cents = value => value === '' || value === null || value === undefined ? null : Math.round(Number(value) * 100);
 const radios = (name, options, checked) => el('div', {class: 'tr-options', role: 'radiogroup'}, ...options.map(([value, label, help]) =>
   el('label', {}, el('input', {type: 'radio', name, value, checked: value === checked ? 'checked' : false}), el('span', {}, label, help ? el('small', {}, help) : ''))));
@@ -729,8 +741,13 @@ async function write(tool, args, {done, quiet = false} = {}) {
   try {
     const result = await call(tool, {...args, expected_version: pageVersion, request_id: pending.get(signature)});
     pending.delete(signature);
-    await refresh({keepStatus: true});
-    if (!quiet) say(done);
+    // The page is read again under "Saving…". If that read is refused, the page stays as drawn (refresh(), STANDARD 2d)
+    // and the status line says both: what was done, and that the page shows what was read before.
+    const drawn = await refresh({keepStatus: true});
+    if (!quiet) {
+      if (drawn === false) {fail(Object.assign(Error(done + ' ' + status.textContent), {code: status.dataset.code || 'error'})); status.dataset.kept = 'true';}
+      else say(done);
+    }
     return result;
   } catch (error) {
     if (!['connection_lost', 'busy'].includes(error.code)) pending.delete(signature);
@@ -783,8 +800,8 @@ async function showExplore(r) {
     el('label', {}, 'Category', el('select', {name: 'kind', onchange: e => set({kind: e.target.value})}, ...CATEGORIES.map(([k, label]) => el('option', {value: k, selected: k === kind ? 'selected' : false}, label)))),
     el('label', {}, 'City', el('select', {name: 'city', onchange: e => set({city: e.target.value})}, el('option', {value: ''}, 'All cities'),
       ...(cities.includes(city) || !city ? cities : [...cities, city]).map(c => el('option', {value: c, selected: c === city ? 'selected' : false}, c)))),
-    el('label', {}, 'From', el('input', {type: 'date', name: 'from', value: from, onchange: e => set({from: e.target.value})})),
-    el('label', {}, 'To', el('input', {type: 'date', name: 'to', value: to, onchange: e => set({to: e.target.value})})),
+    el('label', {}, 'From', el('input', {type: 'date', name: 'from', min: DAY_MIN, max: DAY_MAX, value: from, onchange: e => set({from: e.target.value})})),
+    el('label', {}, 'To', el('input', {type: 'date', name: 'to', min: DAY_MIN, max: DAY_MAX, value: to, onchange: e => set({to: e.target.value})})),
     filtered ? el('button', {type: 'button', 'data-action': 'clear-filters', onclick: () => set({kind: '', city: '', from: '', to: ''})}, 'Clear filters') : '');
   const card = s => link(['show', s.show_id], {class: 'tr-showcard', 'data-show': s.show_id}, showPhoto(s.title, 'tr-thumb card'),
     el('span', {}, el('strong', {}, s.title), el('small', {}, s.starts_at ? dayOf(s.starts_at) + ' · ' + hourOf(s.starts_at) : 'Date to be announced'),
@@ -1035,12 +1052,13 @@ function alertForm(show, venue) {
       el('label', {class: 'tr-field'}, el('span', {}, el('input', {type: 'checkbox', name: 'adjacent', checked: 'checked'}), ' Seats together only')),
       el('fieldset', {class: 'tr-field'}, el('span', {}, 'Sections (leave all unticked for any section)'),
         el('div', {class: 'tr-chips'}, ...show.face_values.map(f => el('label', {}, el('input', {type: 'checkbox', name: 'section', value: f.section_id}), ' ' + sectionName(f.section_id))))),
-      field('Stop watching on (optional)', el('input', {type: 'datetime-local', name: 'expires'}), 'In ' + zoneLabel() + '.')),
+      field('Stop watching on (optional)', wallInput('expires'), 'In ' + zoneLabel() + '.')),
     submitLabel: 'Save alert',
     submit: async (form, ui) => {
       const f = new FormData(form), args = {show_id: show.show_id, quantity: Number(f.get('quantity')), max_all_in_per_ticket_cents: cents(f.get('max')), adjacent_only: f.get('adjacent') === 'on'};
       if (!(args.max_all_in_per_ticket_cents >= 100)) {ui.error.textContent = MAX_LOW; form.elements.max.focus(); return false;}
       if (args.max_all_in_per_ticket_cents > CAP_CENTS) {ui.error.textContent = MAX_HIGH; form.elements.max.focus(); return false;}
+      if (f.get('expires') && !wallOk(f.get('expires'))) {ui.error.textContent = wallProblem('Stop watching on'); form.elements.expires.focus(); return false;}
       const sections = f.getAll('section');
       if (sections.length) args.section_ids = sections;
       if (f.get('expires')) args.expires_at = instantOf(f.get('expires'));
@@ -1117,14 +1135,14 @@ async function showSell(r) {
       radios('split', Object.entries(SPLITS).map(([v, l]) => [v, l, {any: 'Buyers choose how many.', all_together: 'One buyer takes every seat.', pairs_only: 'Only even numbers of seats.', no_single_left: 'No sale leaves one seat behind.'}[v]]), 'all_together')),
     el('section', {class: 'tr-step'}, el('h3', {}, 'Delivery'),
       radios('delivery', show.rules.delivery_methods.map(m => [m, DELIVERY[m], m === 'instant' ? 'Delivered at the moment of sale; needs the tickets\' barcodes.' : 'You transfer the tickets to the buyer after the sale.']), show.rules.delivery_methods[0]),
-      field('Tickets in hand from (optional)', el('input', {type: 'datetime-local', name: 'in_hand'}), 'Leave empty if you can transfer them now. In ' + zoneLabel() + '.')),
+      field('Tickets in hand from (optional)', wallInput('in_hand'), 'Leave empty if you can transfer them now. In ' + zoneLabel() + '.')),
     el('section', {class: 'tr-step'}, el('h3', {}, 'Price per ticket'),
       radios('pricing', [['fixed', 'Fixed price', 'Buyers pay the price you set.'], ['match_lowest', 'Match the lowest', 'Turnrow sells at ' + money(account.rules.match_lowest_undercut_cents) + ' below the cheapest other listing in your section, never below your floor and never above your price.']], 'fixed'),
       field('Price per ticket', amountIn('price', null), '', 'Enter a price per ticket.'),
       el('label', {class: 'tr-field'}, el('span', {}, 'Floor', el('span', {class: 'tr-req'}, ' (required for “Match the lowest”)')), amountIn('floor', null)),
       preview),
     el('section', {class: 'tr-step'}, el('h3', {}, 'When should the listing end?'),
-      field('Take it down on (optional)', el('input', {type: 'datetime-local', name: 'expires'}), 'Otherwise it stays up until it sells or listings close (' + when(show.listing_cutoff_at) + '). In ' + zoneLabel() + '.')),
+      field('Take it down on (optional)', wallInput('expires'), 'Otherwise it stays up until it sells or listings close (' + when(show.listing_cutoff_at) + '). In ' + zoneLabel() + '.')),
     formError, el('div', {class: 'tr-actions'}, link(['show', id], {}, 'Back to the event'), el('button', {type: 'submit', class: 'tr-primary', 'data-action': 'list'}, 'List tickets')));
   paint(r, el('h2', {class: 'tr-page-title'}, 'Sell tickets'), el('p', {class: 'tr-sub'}, show.title + ' · ' + dayOf(show.starts_at) + ' · ' + hourOf(show.starts_at) + ' · ' + show.venue.name), form);
 }
@@ -1138,6 +1156,7 @@ function sellProblem(a, show) {
   if (a.pricing === 'match_lowest' && (a.floor_cents === null || Number.isNaN(a.floor_cents))) return 'Enter a floor for “Match the lowest”: the lowest price per ticket you accept.';
   if (a.pricing === 'match_lowest' && a.floor_cents > a.price_per_ticket_cents) return 'The floor must not be above your price per ticket.';
   if (a.split_rule === 'pairs_only' && a.ticket_ids.length % 2) return '“Sell in pairs only” needs an even number of seats: tick one more seat or one fewer.';
+  if (a.badWall) return wallProblem(a.badWall === 'in_hand' ? 'Tickets in hand from' : 'Take it down on');
   if (a.in_hand_at && show.starts_at && Date.parse(a.in_hand_at) > Date.parse(show.starts_at) - 2 * 3600000) return 'Check “Tickets in hand from”: it must be at least 2 hours before the event starts.';
   return null;
 }
@@ -1148,8 +1167,12 @@ const invalidPart = detail => {const hit = FIELD_NAMES.find(([key]) => String(de
 function sellFields(form, ticketOf) {
   const f = new FormData(form), a = {ticket_ids: f.getAll('ticket').map(seat => ticketOf.get(seat)), price_per_ticket_cents: cents(f.get('price')), split_rule: f.get('split'), delivery_method: f.get('delivery')};
   if (f.get('pricing') === 'match_lowest') {a.pricing = 'match_lowest'; a.floor_cents = cents(f.get('floor'));}
-  if (f.get('in_hand')) a.in_hand_at = instantOf(f.get('in_hand'));
-  if (f.get('expires')) a.expires_at = instantOf(f.get('expires'));
+  // A time outside the pickers' bounds is not converted (or sent): badWall, which is not sent either, names its field.
+  for (const [key, name] of [['in_hand_at', 'in_hand'], ['expires_at', 'expires']]) {
+    const wall = f.get(name);
+    if (!wall) continue;
+    if (wallOk(wall)) a[key] = instantOf(wall); else if (!a.badWall) Object.defineProperty(a, 'badWall', {value: name});
+  }
   return a;
 }
 
@@ -1245,13 +1268,18 @@ function editListing(l) {
       field('Price per ticket', amountIn('price', l.price_per_ticket_cents), l.price_cap_per_ticket_cents ? 'The cap is ' + money(l.price_cap_per_ticket_cents) + '.' : '', 'Enter a price per ticket.'),
       el('label', {class: 'tr-field'}, el('span', {}, 'Floor', el('span', {class: 'tr-req'}, ' (required for “Match the lowest”)')), amountIn('floor', l.floor_cents)),
       field('Split', el('select', {name: 'split'}, ...Object.entries(SPLITS).map(([v, t]) => el('option', {value: v, selected: v === l.split_rule ? 'selected' : false}, t)))),
-      field('Take it down on (optional)', el('input', {type: 'datetime-local', name: 'expires', value: l.expires_at ? wallOf(l.expires_at) : ''}), 'In ' + zoneLabel() + '.')),
+      field('Take it down on (optional)', wallInput('expires', l.expires_at ? wallOf(l.expires_at) : ''), 'In ' + zoneLabel() + '.')),
     submitLabel: 'Save changes',
     submit: (form, ui) => {
       const f = new FormData(form), patch = {};
-      const price = cents(f.get('price')), floor = cents(f.get('floor')), pricing = f.get('pricing'), expires = f.get('expires') ? instantOf(f.get('expires')) : null;
+      const price = cents(f.get('price')), floor = cents(f.get('floor')), pricing = f.get('pricing');
       const problem = sellProblem({ticket_ids: [true], price_per_ticket_cents: price, pricing, floor_cents: floor}, {});
       if (problem) {ui.error.textContent = problem; return false;}
+      // The expiry is compared as the field shows it (to the minute): a field left as it was sends no change, also for
+      // an expiry set elsewhere with seconds (9999-12-31T23:59:59+01:00, the latest the tools accept, shows as 23:59).
+      const wall = f.get('expires'), shown = l.expires_at ? wallOf(l.expires_at) : '';
+      if (wall !== shown && wall && !wallOk(wall)) {ui.error.textContent = wallProblem('Take it down on'); form.elements.expires.focus(); return false;}
+      const expires = wall === shown ? l.expires_at : wall ? instantOf(wall) : null;
       if (price !== l.price_per_ticket_cents) patch.price_per_ticket_cents = price;
       if (pricing !== l.pricing) patch.pricing = pricing;
       const wantFloor = pricing === 'match_lowest' ? floor : null;
@@ -1517,8 +1545,30 @@ async function readAccount() {
   account = acct.account; zone = account.time_zone;
   return acct;
 }
+// A page whose own read succeeded stands under its record: the same address, or another choice on the same record (a
+// filter, "See all", a quantity, a listing). Not found, the busy, error and access pages and the loading panel are no
+// standing page. A refused read of a standing page leaves it as drawn (STANDARD 2d), even when it re-reads the page's own
+// record: only while a page is being opened does a not_found answer for the record its address names make it Not found.
+const standingNow = record => record === lastRecord && Object.hasOwn(VIEWS, root.dataset.view || '') && !main.querySelector('[data-loading]');
+const standingText = error => (error.code === 'busy' ? MESSAGES.busy : error.message) + ' The page shows what was read before.';
+// After a refused change of choice on a standing page, the address and the page's controls go back to what the page shows.
+function keepDrawn(hash) {
+  if (!hash || location.hash === hash) return;
+  history.replaceState(null, '', hash);
+  for (const n of main.querySelectorAll('select')) for (const o of n.options) o.selected = o.defaultSelected;
+  for (const n of main.querySelectorAll('input')) if (['checkbox', 'radio'].includes(n.type)) n.checked = n.defaultChecked; else if (n.type !== 'file') n.value = n.defaultValue;
+}
+// The page shows what was read before; the status line says why it was not read again (data-kept), until the next good read.
+function kept(error) {
+  fail(Object.assign(Error(standingText(error)), {code: error.code || 'error', detail: error.detail}));
+  status.dataset.kept = 'true';
+  root.dataset.standing = String(Number(root.dataset.standing || 0) + 1);
+}
+// Returns true when the page was drawn, false when a standing page was kept after a refused read, and undefined when a
+// later refresh took over or another page (Not found, busy, error, access) replaced it.
 async function refresh({keepStatus = false, scroll = false, quiet = false, full = false} = {}) {
   const mine = ++ticket, r = route(), record = recordOf(r), same = record === lastRecord && root.dataset.rendered === location.hash;
+  const standing = standingNow(record), drawnHash = root.dataset.rendered;
   r.ticket = mine; r.version = null; rendering = r;
   const keyBefore = pendingFocus || focusKey(document.activeElement), restore = same ? keepView() : null;
   pendingFocus = null;
@@ -1540,15 +1590,19 @@ async function refresh({keepStatus = false, scroll = false, quiet = false, full 
     // No tab is marked on a page that is not Turnrow's.
     renderNav(known ? r : {view: ''});
     if (r.view !== 'explore') searchBox.value = '';
-    try {
-      if (!known) throw notFound();
+    // An address that is no page (unknown view, extra parts, a malformed or missing ID) is Not found, always.
+    let gone = !known;
+    if (known) try {
       await VIEWS[r.view](r);
       if (mine !== ticket) return;
       root.dataset.view = r.view;
       // The tab title follows the page: an event's or record's own name where the view gives one, else its heading.
       setTitle(r.title || main.querySelector('.tr-page-title')?.textContent.trim() || '');
     } catch (error) {
-      if (error.code !== 'not_found') throw error;
+      if (error.code !== 'not_found' || standing || quiet) throw error;
+      gone = true;
+    }
+    if (gone) {
       if (!paint(r, el('h2', {class: 'tr-page-title'}, 'Not found'), empty('This page isn’t on Turnrow', 'Turnrow has no such page, event or record. Check the link; an event may not be announced yet.',
         link(['explore'], {class: 'tr-primary tr-button', 'data-action': 'go-explore'}, 'Explore events')))) return;
       root.dataset.view = 'not-found';
@@ -1561,21 +1615,34 @@ async function refresh({keepStatus = false, scroll = false, quiet = false, full 
     if (keyBefore && (!document.activeElement || document.activeElement === document.body || !document.activeElement.isConnected) && !refocus(keyBefore) && !dialog.open) main.focus({preventScroll: true});
     root.dataset.rendered = location.hash;
     if (quiet) {
-      // Checked and drawn anew: a status line that said a change was waiting, that a check failed, or that confirmed an
-      // earlier action is replaced by "Up to date."; a refusal stays until the person's next action.
-      if (['changed', 'sync', 'fresh', 'message'].includes(status.dataset.state)) current();
+      // Checked and drawn anew: a status line that said a change was waiting, that a check failed, that confirmed an
+      // earlier action, or that the page was kept after a refused read, is replaced by "Up to date."; any other refusal
+      // stays until the person's next action.
+      if (['changed', 'sync', 'fresh', 'message'].includes(status.dataset.state) || status.dataset.kept) current();
       root.dataset.syncs = String(++syncs);
-      return;
+      return true;
     }
     // Not found shows no data, so the status line claims nothing about it.
     if (!keepStatus) {if (flash) say(flash); else current();}
     flash = null;
     root.dataset.renders = String(++renders);
     if (scroll) window.scrollTo(0, 0);
+    return true;
   } catch (error) {
-    if (mine !== ticket || quiet) {if (quiet) throw error; return;}
+    if (quiet) throw error;
+    if (mine !== ticket) return;
+    if (error.code === 'access_link') {lastRecord = null; linkView(); return;}
+    // A standing page stays as drawn: Refresh, the read after a write, or another choice on the same record that Turnrow
+    // refused, or that a busy Host or a dropped connection kept from being read. An expired session still says Reload.
+    if (standing && error.code !== 'session_expired') {
+      keepDrawn(drawnHash);
+      kept(error);
+      if (keyBefore) refocus(keyBefore);
+      root.dataset.renders = String(++renders);
+      return false;
+    }
     lastRecord = null;
-    if (error.code === 'access_link') linkView(); else if (error.code === 'busy') busyView(r); else failedView(r, error);
+    if (error.code === 'busy') busyView(r); else failedView(r, error);
   }
   finally {refreshing--; if (mine === ticket && !quiet) loading(false);}
 }
@@ -1592,14 +1659,17 @@ function busyView(r) {
   root.dataset.rendered = location.hash;
   root.dataset.renders = String(++renders);
 }
-// Any other failure replaces the page too, so the old page never stays under the new address: the reason in plain words
-// and Try again, or Reload when the session has expired.
+// Any other failure of a page being opened replaces the page too, so the old page never stays under the new address: the
+// reason in plain words, with Try again, Explore or Reload (below). A standing page stays as drawn instead (refresh()).
 function failedView(r, error) {
   if (account) renderNav(r);
-  // A read refused for what it asked (invalid_arguments) would be refused again: no Try again, but a way to Explore.
+  // Try again only where it could help: a dropped connection or the Host's own answer. A read Turnrow refused for what
+  // it asked (invalid_arguments, or a code the page does not know, such as Core's internal_error) would be refused the
+  // same way: no Try again, but a way to Explore.
+  const transient = error.code === 'connection_lost' || /^http_/.test(error.code || '');
   const box = empty('This page could not load', error.message, error.code === 'session_expired'
     ? el('button', {type: 'button', class: 'tr-primary', 'data-action': 'reload', onclick: () => location.reload()}, 'Reload the page')
-    : error.code === 'invalid_arguments' ? link(['explore'], {class: 'tr-primary tr-button', 'data-action': 'go-explore'}, 'Explore events')
+    : !transient ? link(['explore'], {class: 'tr-primary tr-button', 'data-action': 'go-explore'}, 'Explore events')
     : el('button', {type: 'button', class: 'tr-primary', 'data-action': 'try-again', onclick: () => refresh({full: true})}, 'Try again'));
   box.dataset.loadError = error.code || 'error';
   main.replaceChildren(box);
@@ -1650,7 +1720,9 @@ async function openSession(token) {
 // (one is not shown); an expired session stops the checks until the page is reloaded, and an access link the Host no
 // longer knows (it was restarted) stops them until the new link is opened.
 const POLL_MS = 3000;
-let polling = false, syncFailures = 0;
+// unread: the version whose re-read Turnrow refused (the page's record is gone, say): the page stays as drawn and is not
+// read again until something changes again.
+let polling = false, syncFailures = 0, unread = null;
 function idle() {
   const a = document.activeElement;
   return !busy && !refreshing && !document.hidden && !dialog.open && !main.querySelector('form[data-dirty]')
@@ -1664,11 +1736,12 @@ async function poll() {
   // The busy and error pages wait for Try again: the check does not draw a page over them.
   if (!started || sessionExpired || polling || refreshing || busy || document.hidden || !pageVersion || ['busy', 'error'].includes(root.dataset.view)) return;
   polling = true;
+  let seen = null;
   try {
     const out = await request('/api/call', 'POST', {name: T.account, arguments: {}});
     if (out.status !== 'ok') throw Object.assign(Error(MESSAGES.sync_failed), {code: out.status});
-    syncFailures = 0;
-    if (sameVersion(out.version, pageVersion)) {
+    syncFailures = 0; seen = out.version;
+    if (sameVersion(out.version, pageVersion) || sameVersion(out.version, unread)) {
       if (['sync', 'changed'].includes(status.dataset.state)) current();
       return;
     }
@@ -1678,6 +1751,10 @@ async function poll() {
   } catch (error) {
     if (error.code === 'session_expired') {expired(); return;}
     if (error.code === 'access_link') {linkView(); return;}
+    // The check itself answered, but Turnrow refused the page's re-read (a record deleted by a reset, say): the page is
+    // standing, so it stays as drawn and says so, never Not found (STANDARD 2d). A busy Host, a dropped connection or the
+    // Host's own error count as a failed check instead.
+    if (seen && error.code && !['busy', 'connection_lost'].includes(error.code) && !/^http_/.test(error.code)) {unread = seen; kept(error); return;}
     if (++syncFailures >= 2 && ['fresh', 'changed', 'sync', 'none'].includes(status.dataset.state)) sayState('sync', MESSAGES.sync_failed, 'sync_failed');
   } finally {polling = false;}
 }

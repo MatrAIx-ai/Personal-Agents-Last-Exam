@@ -99,4 +99,4 @@ function request(number, options = {}) {
 // Owen's separate run: his own binding, seed and clock.
 const owen = (options = {}) => fixture({seed: require('../examples/task-data/seed.json'), binding: require('../examples/task-data/binding.json'),
   virtual_now: require('../examples/task-data/clock.json').initial_time, ...options});
-module.exports = {fixture, request, owen, seedValid, eventValid};
+module.exports = {fixture, request, owen, seedValid, eventValid, input};

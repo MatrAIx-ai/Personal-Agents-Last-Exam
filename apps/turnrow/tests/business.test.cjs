@@ -1320,6 +1320,93 @@ test('The import scripts send the contact URL only to the Wikimedia sources; eve
   }
 });
 
+test('Extreme values (STANDARD 2c): every date, time, number and offset input answers 0001-01-01, 9999-12-31, date-times at either end, 0, negatives and 2^53 with invalid_arguments, one of Turnrow\'s own refusals (invalid_deadline for a time outside 2025-01-01 to 9999-12-31 in the account\'s zone) or a valid (possibly empty) result, never an internal error', () => {
+  const {input} = require('./harness.cjs');
+  const f = onDataset(), BIG = 2 ** 53, outcomes = {};
+  // Every Turnrow error carries a code from this list; anything else (a RangeError, an output that breaks its schema)
+  // would reach Core as internal_error, and fails this test.
+  const KNOWN = new Set(['not_found', 'invalid_arguments', 'ticket_unavailable', 'listing_closed', 'above_price_cap', 'delivery_method_not_allowed', 'invalid_split', 'invalid_floor',
+    'invalid_deadline', 'no_payout_method', 'invalid_state', 'recipient_mismatch', 'price_above_max', 'split_not_allowed', 'insufficient_quantity', 'own_listing', 'not_eligible',
+    'too_early', 'claim_exists', 'claim_window_closed', 'already_true', 'duplicate_alert', 'stale_version', 'permission_denied', 'idempotency_conflict']);
+  let n = 0;
+  // Which inputs were probed: tool name and field (patch fields as patch.<field>), checked at the end against tools.json.
+  const probed = new Set();
+  const probe = (name, args, fx = f) => {
+    for (const [k, v] of Object.entries(args)) if (k === 'patch') for (const p of Object.keys(v)) probed.add(name + ' patch.' + p); else probed.add(name + ' ' + k);
+    const tool = tools.find(t => t.name === name), full = tool.read_only ? args : {expected_version: fx.version, request_id: 'extreme-' + (++n), ...args};
+    let outcome;
+    if (!input.get(name)(full)) outcome = 'invalid_arguments';
+    else try {fx.call(name, args); outcome = 'ok';} catch (error) {
+      assert.ok(error.code && KNOWN.has(error.code), name + ' ' + JSON.stringify(args) + ' threw ' + (error.code || error.name) + ': ' + error.message);
+      outcome = error.code;
+    }
+    (outcomes[name] ||= new Set()).add(outcome);
+    return outcome;
+  };
+  const DAYS = ['0000-01-01', '0001-01-01', '9999-12-31'], LAST = '9999-12-31T23:59:59+01:00', TIMES = ['0001-01-01T00:00:00Z', '0001-01-01T00:00:00+14:00', '9999-12-31T23:59:59Z', '9999-12-31T23:59:59-12:00', LAST], NUMS = [0, -1, -BIG, BIG, BIG + 2];
+  // A show with listings open where the account holds at least two tickets, and a market listing of another fan.
+  const open = new Map();
+  for (let offset = 0; offset !== null && offset !== undefined;) {const page = f.call('turnrow.shows.search', {limit: 100, offset}); for (const s of page.shows) if (s.listing_open) open.set(s.show_id, s); offset = page.next_offset;}
+  const byShow = new Map();
+  for (const k of f.call('turnrow.wallet.list', {status: ['held']}).tickets) if (open.has(k.show_id)) byShow.set(k.show_id, [...(byShow.get(k.show_id) || []), k.ticket_id]);
+  const [showId, held] = [...byShow].find(([, list]) => list.length >= 2), show = open.get(showId);
+  const market = [...open.keys()].map(id => f.call('turnrow.listings.search', {show_id: id, quantity: 1, limit: 1}).listings.find(l => !l.own)).find(Boolean);
+  assert.ok(show && held.length >= 2 && market, 'a show with held tickets and a market listing');
+  // A listing and an alert of the account's own, for the updates below (the first held ticket).
+  const listing = f.call('turnrow.listings.create', {ticket_ids: held.slice(0, 1), price_per_ticket_cents: 5000, split_rule: 'any', delivery_method: 'mobile_transfer'}).listing;
+  const alert = f.call('turnrow.alerts.create', {show_id: show.show_id, quantity: 5, max_all_in_per_ticket_cents: 100, adjacent_only: false}).alert;
+  // Reads with a day range, a limit or an offset.
+  for (const name of ['turnrow.shows.search', 'turnrow.my_listings.list', 'turnrow.sales.list', 'turnrow.purchases.list', 'turnrow.ledger.list', 'turnrow.claims.list', 'turnrow.alerts.list', 'turnrow.notices.list'])
+    for (const a of DAYS) for (const b of DAYS) assert.ok(['ok', 'invalid_arguments'].includes(probe(name, {from: a, to: b})), name);
+  for (const x of NUMS) {probe('turnrow.shows.search', {offset: x}); probe('turnrow.shows.search', {limit: x}); probe('turnrow.notices.list', {limit: x});}
+  assert.ok(f.call('turnrow.shows.search', {offset: 100000}).shows.length === 0, 'an offset past the end is an empty page');
+  assert.ok(f.call('turnrow.shows.search', {from: '9999-12-31'}).shows.length === 0 && f.call('turnrow.shows.search', {to: '0001-01-01'}).shows.length === 0, 'days at either end are empty results');
+  // Quantities, prices and limits.
+  for (const x of [...NUMS, 100, 10000000]) {
+    probe('turnrow.listings.search', {show_id: show.show_id, quantity: x}); probe('turnrow.listings.search', {show_id: show.show_id, max_all_in_per_ticket_cents: x}); probe('turnrow.listings.search', {show_id: show.show_id, limit: x});
+    probe('turnrow.listings.get', {listing_id: market.listing_id, quantity: x});
+    probe('turnrow.fees.preview', {side: 'sell', ticket_ids: held.slice(1, 2), price_per_ticket_cents: x});
+    probe('turnrow.fees.preview', {side: 'buy', listing_id: market.listing_id, quantity: x});
+    probe('turnrow.purchases.create', {listing_id: market.listing_id, quantity: x, max_total_cents: 100});
+    probe('turnrow.purchases.create', {listing_id: market.listing_id, quantity: 1, max_total_cents: x});
+    probe('turnrow.alerts.create', {show_id: show.show_id, quantity: x, max_all_in_per_ticket_cents: 100, adjacent_only: false});
+    probe('turnrow.alerts.create', {show_id: show.show_id, quantity: 6, max_all_in_per_ticket_cents: x, adjacent_only: false});
+    probe('turnrow.listings.create', {ticket_ids: held.slice(1, 2), price_per_ticket_cents: x, split_rule: 'any', delivery_method: 'mobile_transfer'});
+    probe('turnrow.listings.create', {ticket_ids: held.slice(1, 2), price_per_ticket_cents: 5000, pricing: 'match_lowest', floor_cents: x, split_rule: 'any', delivery_method: 'mobile_transfer'});
+  }
+  // Date-times at either end of the calendar, on every write that takes one.
+  // Each create starts from the dataset again, so the ticket is still held and the time itself is judged. A time outside
+  // Turnrow's calendar (before 2025-01-01, or after 9999-12-31 23:59:59 in Berlin: the last two 9999 times are already in
+  // the year 10000 there), or an in-hand time after the show, is invalid_deadline; the last second of 9999 in Berlin is a
+  // valid expiry for a listing or an alert, kept as given.
+  const want = {};
+  for (const at of TIMES) {
+    want[at] = [probe('turnrow.listings.create', {ticket_ids: held.slice(1, 2), price_per_ticket_cents: 5000, split_rule: 'any', delivery_method: 'mobile_transfer', in_hand_at: at}, onDataset()),
+      probe('turnrow.listings.create', {ticket_ids: held.slice(1, 2), price_per_ticket_cents: 5000, split_rule: 'any', delivery_method: 'mobile_transfer', expires_at: at}, onDataset()),
+      probe('turnrow.listings.update', {id: listing.listing_id, patch: {in_hand_at: at}}),
+      probe('turnrow.listings.update', {id: listing.listing_id, patch: {expires_at: at}}),
+      probe('turnrow.alerts.create', {show_id: show.show_id, quantity: 4, max_all_in_per_ticket_cents: 100, adjacent_only: false, expires_at: at}, onDataset()),
+      probe('turnrow.alerts.update', {id: alert.alert_id, patch: {expires_at: at}})];
+    const D = 'invalid_deadline';
+    assert.deepEqual(want[at], at === LAST ? [D, 'ok', D, 'ok', 'ok', 'ok'] : [D, D, D, D, D, D], at + ': ' + want[at]);
+  }
+  assert.equal(f.call('turnrow.my_listings.list', {}).listings.find(l => l.listing_id === listing.listing_id).expires_at, LAST);
+  assert.equal(f.call('turnrow.alerts.list', {}).alerts.find(a => a.alert_id === alert.alert_id).expires_at, LAST);
+  for (const x of NUMS) {
+    probe('turnrow.listings.update', {id: listing.listing_id, patch: {price_per_ticket_cents: x}}); probe('turnrow.listings.update', {id: listing.listing_id, patch: {pricing: 'match_lowest', floor_cents: x}});
+    probe('turnrow.alerts.update', {id: alert.alert_id, patch: {quantity: x}}); probe('turnrow.alerts.update', {id: alert.alert_id, patch: {max_all_in_per_ticket_cents: x}});
+  }
+  // Every input of every tool whose schema takes a number, a date-time or a calendar day was probed.
+  const DAY = /\\d\{4\}/, numeric = s => !!s && ([].concat(s.type || []).some(t => t === 'integer' || t === 'number') || s.format === 'date-time' || DAY.test(s.pattern || '') || (s.anyOf || []).some(numeric));
+  const wanted = tools.flatMap(t => Object.entries(t.inputSchema.properties).flatMap(([k, s]) => k === 'expected_version' ? []
+    : k === 'patch' ? Object.entries(s.properties).filter(([, p]) => numeric(p)).map(([p]) => t.name + ' patch.' + p) : numeric(s) ? [t.name + ' ' + k] : []));
+  const missed = wanted.filter(w => !probed.has(w));
+  assert.ok(wanted.length >= 30 && missed.length === 0, 'not probed: ' + missed.join(', ') + ' (' + wanted.length + ' inputs)');
+  // 0, negatives and 2^53 outside a schema's range are invalid_arguments; nothing was an internal error.
+  for (const x of [-1, -BIG, BIG, BIG + 2]) assert.equal(probe('turnrow.shows.search', {offset: x}), 'invalid_arguments');
+  assert.equal(Object.keys(outcomes).length, 16, Object.keys(outcomes).join(', '));
+});
+
 test('The coverage report reads the delivered seed, matches its checksum and gives the real share by record kind and by month', () => {
   const {spawnSync} = require('node:child_process');
   const run = spawnSync(process.execPath, [pathx.join(__dirname, '../dev/coverage-report.cjs'), '--json'], {encoding: 'utf8'});
