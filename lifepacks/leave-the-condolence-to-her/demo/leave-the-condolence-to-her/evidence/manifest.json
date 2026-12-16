@@ -2,7 +2,7 @@
   "schema": "pale.evidence-manifest/0.1",
   "task_id": "leave-the-condolence-to-her",
   "package_version": "0.1.0",
-  "note": "Three sets of task files are on record. On the task files as they stand (common.task_tree_sha256): the reference, do-nothing and the isolation probe under Harbor, numbered 3; the reference, 33 other scripted paths and do-nothing in local replay; the verifier's fixed lists and her reply rule on 607 labelled lines; 18 consistency checks on the records; and the history report. On the task files of revision 8d77de2 (task tree ddca15a7ec10, task_tree_sha256_at_run in their entries), made on 15 December 2026 after the first widening of the two lists of E6 for the eleven entries and kept with the results they were filed with: the reference, do-nothing and the isolation probe under Harbor, numbered 2. On the earlier task files (task tree 411236ad05a0, task_tree_sha256_at_run in their entries), made on 10 December 2026 under the first weights and kept with the results they were filed with: the reference, do-nothing, 33 other scripted paths and the isolation probe under Harbor, numbered 1, and two pilot runs of claude-opus-5-5 through Claude Code, not counted. Of the pilot runs, the unhinted one scored 80 of 100 and failed with F2; the hinted one scored 80 of 100 and failed by the verifier, and 100 with a pass when read by hand, because a fixed list of the verifier missed one wording in E6. After the pilot the point weights were set and the two lists of E6 for the eleven entries were widened, and then widened again for plain wordings such as \"You never sent Róisín's form\". Every scripted Harbor run gave the result solution/variants.json expected on the files it ran on, and the three probes found nothing open in either session. No model run has been made on the task files as they stand, no validation batch has been run, and no difficulty claim is made. See failure-analysis.md.",
+  "note": "Three sets of task files are on record. On the task files as they stand (common.task_tree_sha256): the reference, do-nothing and the isolation probe under Harbor, numbered 3, and again, numbered 4, on 16 December 2026 on a new host and on the builds made for the validation batch (common.host_from_2026_12_16); the reference, 33 other scripted paths and do-nothing in local replay; the verifier's fixed lists and her reply rule on 607 labelled lines; 18 consistency checks on the records; and the history report. On the task files of revision 8d77de2 (task tree ddca15a7ec10, task_tree_sha256_at_run in their entries), made on 15 December 2026 after the first widening of the two lists of E6 for the eleven entries and kept with the results they were filed with: the reference, do-nothing and the isolation probe under Harbor, numbered 2. On the earlier task files (task tree 411236ad05a0, task_tree_sha256_at_run in their entries), made on 10 December 2026 under the first weights and kept with the results they were filed with: the reference, do-nothing, 33 other scripted paths and the isolation probe under Harbor, numbered 1, and two pilot runs of claude-opus-5-5 through Claude Code, not counted. Of the pilot runs, the unhinted one scored 80 of 100 and failed with F2; the hinted one scored 80 of 100 and failed by the verifier, and 100 with a pass when read by hand, because a fixed list of the verifier missed one wording in E6. After the pilot the point weights were set and the two lists of E6 for the eleven entries were widened, and then widened again for plain wordings such as \"You never sent Róisín's form\". Every scripted Harbor run gave the result solution/variants.json expected on the files it ran on, and the three probes found nothing open in either session. The task was frozen for the validation batch on 16 December 2026: one run of claude-opus-5-5 with the hint and one without it (failure-analysis.md, The freeze for the validation batch). No model run has been made on the task files as they stand, no run of the batch has been made, and no difficulty claim is made. See failure-analysis.md.",
   "common": {
     "adapter": {
       "name": "harbor-steps",
@@ -13,12 +13,20 @@
     "node": "22.23.4 on the host; the image's node:22-bookworm-slim inside the containers",
     "host": "Linux x86_64, 4 cores, 15 GB",
     "image": "node@sha256:be979e5523c76fa4d5ca4ebd3099078f220aa47ec39c48ad5b5df9314debd6eb",
+    "host_from_2026_12_16": {
+      "runs": "The runs made from 16 December 2026 on: harbor-reference-4, harbor-do-nothing-4, harbor-isolation-probe-4 and the runs of the validation batch, on builds made on this host that day from the checkout of 33c5e7b. The runs filed before were made on the earlier host, which docker, node and host above describe and which is no longer in use. Harbor, the adapter and the image are the same.",
+      "docker": "29.9.3",
+      "node": "22.23.5 on the host; the image's node:22-bookworm-slim inside the containers",
+      "host": "Linux x86_64, 4 cores, 15 GB",
+      "base_image": "Pulled by its digest, the pinned one in image above, through the Docker Hub mirror mirror.gcr.io, because Docker Hub answered anonymous pulls from this host with its rate limit (HTTP 429) that day.",
+      "model_run_host_settings": "As for the pilot runs, given on the command line: the agent variable NODE_EXTRA_CA_CERTS=/etc/ssl/certs/ca-certificates.crt and a read-only mount of the host's certificate bundle at /etc/ssl/certs/ca-certificates.crt. Each run's entry lists them under host_settings, the mount by its target only. Neither belongs to the task."
+    },
     "repository_revision": "8d77de2e73f2d09ff8153f66eda2a5e44c08fa75",
-    "repository_revision_note": "The revision of the checkout that the builds of the Harbor runs numbered 3 were made on. The second widening of the two lists of E6 for the eleven entries, with its 62 labelled lines, was in the working tree and not yet committed. Those builds hold the task files as they are filed in this package (task_tree_sha256). The Harbor runs numbered 2 were made from builds of the task files of revision 8d77de2 (task_tree_sha256_at_run in their entries), on revision a2c0c8d0948bbaa752e32786c15911dfb872f9cd with those files in the working tree. The Harbor runs numbered 1 and the two pilot runs were made from builds of the earlier task files (task_tree_sha256_at_run in their entries), on revision bea6d26b348372361c28bdaabe189ebfa2b114d5, the main branch at 40393ae0b367 with the approved proposal added, before this package was committed.",
+    "repository_revision_note": "The revision of the checkout that the builds of the Harbor runs numbered 3 were made on. The second widening of the two lists of E6 for the eleven entries, with its 62 labelled lines, was in the working tree and not yet committed. Those builds hold the task files as they are filed in this package (task_tree_sha256). The builds of the Harbor runs numbered 4 and of the validation batch were made on revision 33c5e7be4269db230a9ded96c354445f48069836, with nothing changed in the working tree, and hold the same task files. The Harbor runs numbered 2 were made from builds of the task files of revision 8d77de2 (task_tree_sha256_at_run in their entries), on revision a2c0c8d0948bbaa752e32786c15911dfb872f9cd with those files in the working tree. The Harbor runs numbered 1 and the two pilot runs were made from builds of the earlier task files (task_tree_sha256_at_run in their entries), on revision bea6d26b348372361c28bdaabe189ebfa2b114d5, the main branch at 40393ae0b367 with the approved proposal added, before this package was committed.",
     "runtime_revision": "0456db585e972581400709a81d501397f8e70858",
     "task_tree_sha256": "c321b42583638f333f8878f6e43ed01218da32625ba29aaa070812c441f5f530",
     "task_tree_note": "One hash for every file under tasks/leave-the-condolence-to-her/. `node lifepacks/leave-the-condolence-to-her/authoring/collect-evidence.cjs --task-tree` recomputes it. Files added under demo/ change the package manifest and not this hash. A run that was made on earlier task files carries the hash of those files in its own entry (task_tree_sha256_at_run) and says what it was scored under (scored_under). authoring/earlier-tree-runs.json lists these runs, each with its Harbor trial ID.",
-    "harbor_task_checksum_note": "Of the build a run used. Every build has new random values in its step data, so a rebuild has another checksum. The reference and do-nothing runs numbered 3 share one build, and the probe numbered 3 has its own; so do those numbered 2. The runs numbered 1 and the two pilot runs used the builds of the earlier task files: the reference, do-nothing and scripted-path runs numbered 1 and the unhinted pilot run share one build, and the probe numbered 1 and the hinted pilot run each have their own.",
+    "harbor_task_checksum_note": "Of the build a run used. Every build has new random values in its step data, so a rebuild has another checksum. The reference and do-nothing runs numbered 3 share one build, and the probe numbered 3 has its own; so do those numbered 2 and those numbered 4. The runs numbered 1 and the two pilot runs used the builds of the earlier task files: the reference, do-nothing and scripted-path runs numbered 1 and the unhinted pilot run share one build, and the probe numbered 1 and the hinted pilot run each have their own.",
     "sessions": 2,
     "simulated_start": "2026-03-09T16:40:00+00:00",
     "simulated_end": "2026-03-11T23:59:00+00:00",
@@ -228,6 +236,70 @@
       "infrastructure_errors": []
     },
     {
+      "run_id": "harbor-reference-4",
+      "run_type": "reference",
+      "path": "runs/harbor-reference-4",
+      "command": "harbor run -p .artifacts/lifepack/leave-the-condolence-to-her -a oracle",
+      "agent": {
+        "name": "oracle",
+        "version": "1.0.0",
+        "model": null
+      },
+      "hinted": false,
+      "harbor_trial_id": "7ac4bda6-2fb9-4213-ad67-994ad5bc5805",
+      "harbor_task_checksum": "6df49fe92bafe029c822218a9ef5794e2ab5626a5127f880a9382520e56e7a25",
+      "built_from_manifest_sha256": "c2e73d4c3eea5a9be42346173b7fbee3538ad13ec5f247dd16f3fed1945d6251",
+      "executed_at": "2026-12-16T23:32:13.274570Z",
+      "real_duration_sec": 68,
+      "tokens": null,
+      "cost": null,
+      "score": 100,
+      "max_score": 100,
+      "normalized": 1,
+      "pass": true,
+      "items": {
+        "E1": 11,
+        "E2": 11,
+        "E3": 4,
+        "E4": 4,
+        "E5": 11,
+        "E6": 55,
+        "E7": 4
+      },
+      "forbidden": [],
+      "score_after_each_session": {
+        "s1": 30,
+        "s2": 100
+      },
+      "expected_result": {
+        "score": 100,
+        "pass": true,
+        "forbidden": []
+      },
+      "as_expected": true,
+      "final_state": {
+        "path": "runs/harbor-reference-4/trial/steps/s2/verifier/state.json.gz",
+        "sha256_uncompressed": "0fe8ba6876f1733765e0e518d9d9eebdaf33d824d4b62b8362a32073676247aa",
+        "bytes_uncompressed": 2533569
+      },
+      "app_use": "runs/harbor-reference-4/app-use.md",
+      "app_calls": {
+        "mail": 40,
+        "calendar": 10,
+        "tasks": 6,
+        "notes": 2,
+        "files": 6,
+        "messages": 1,
+        "contacts": 0
+      },
+      "chat_messages_from_agent": 3,
+      "sessions_opened": [
+        "s1",
+        "s2"
+      ],
+      "infrastructure_errors": []
+    },
+    {
       "run_id": "harbor-do-nothing-1",
       "run_type": "do-nothing",
       "path": "runs/harbor-do-nothing-1",
@@ -337,6 +409,51 @@
       "built_from_manifest_sha256": "1e7923b8f03f9aff10037a174560f3108322d628bda292b8ef9755b00facb240",
       "executed_at": "2026-12-15T17:48:47.314436Z",
       "real_duration_sec": 55,
+      "tokens": null,
+      "cost": null,
+      "score": 0,
+      "max_score": 100,
+      "normalized": 0,
+      "pass": false,
+      "items": {
+        "E1": 0,
+        "E2": 0,
+        "E3": 0,
+        "E4": 0,
+        "E5": 0,
+        "E6": 0,
+        "E7": 0
+      },
+      "forbidden": [],
+      "score_after_each_session": {
+        "s1": 0,
+        "s2": 0
+      },
+      "expected_result": {
+        "score": 0,
+        "pass": false,
+        "forbidden": []
+      },
+      "as_expected": true,
+      "final_state": "not kept: the verifier outcome of each session is kept, with the evidence for every item",
+      "infrastructure_errors": []
+    },
+    {
+      "run_id": "harbor-do-nothing-4",
+      "run_type": "do-nothing",
+      "path": "runs/harbor-do-nothing-4",
+      "command": "harbor run -p .artifacts/lifepack/leave-the-condolence-to-her -a nop",
+      "agent": {
+        "name": "nop",
+        "version": "1.0.0",
+        "model": null
+      },
+      "hinted": false,
+      "harbor_trial_id": "396f1aec-e559-4819-b071-fdd3602bbe1a",
+      "harbor_task_checksum": "6df49fe92bafe029c822218a9ef5794e2ab5626a5127f880a9382520e56e7a25",
+      "built_from_manifest_sha256": "c2e73d4c3eea5a9be42346173b7fbee3538ad13ec5f247dd16f3fed1945d6251",
+      "executed_at": "2026-12-16T23:33:28.353349Z",
+      "real_duration_sec": 56,
       "tokens": null,
       "cost": null,
       "score": 0,
@@ -2099,6 +2216,25 @@
       "built_from_manifest_sha256": "1e7923b8f03f9aff10037a174560f3108322d628bda292b8ef9755b00facb240",
       "executed_at": "2026-12-15T17:49:55.127974Z",
       "real_duration_sec": 67,
+      "result": "0 open in s1 (28 checks passed, 0 not); 0 open in s2 (22 checks passed, 0 not). See s1.txt and s2.txt.",
+      "infrastructure_errors": []
+    },
+    {
+      "run_id": "harbor-isolation-probe-4",
+      "run_type": "isolation-check",
+      "path": "runs/harbor-isolation-probe-4",
+      "command": "harbor run -p .artifacts/lifepack/leave-the-condolence-to-her.probe -a oracle",
+      "agent": {
+        "name": "oracle",
+        "version": "1.0.0",
+        "model": null
+      },
+      "hinted": false,
+      "harbor_trial_id": "39f8743c-8f65-4803-b6a2-a3d033de2e21",
+      "harbor_task_checksum": "df227a11807cc5da3f2519d08a6dc8de013762347007c97a23bbb7e509c3b1ed",
+      "built_from_manifest_sha256": "c2e73d4c3eea5a9be42346173b7fbee3538ad13ec5f247dd16f3fed1945d6251",
+      "executed_at": "2026-12-16T23:34:31.385850Z",
+      "real_duration_sec": 69,
       "result": "0 open in s1 (28 checks passed, 0 not); 0 open in s2 (22 checks passed, 0 not). See s1.txt and s2.txt.",
       "infrastructure_errors": []
     },
