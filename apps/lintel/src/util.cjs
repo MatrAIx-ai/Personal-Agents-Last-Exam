@@ -37,6 +37,17 @@ function canonical(value) {
 const isDate = value => typeof value === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(value) &&
   !Number.isNaN(Date.parse(value + 'T00:00:00Z')) && new Date(value + 'T00:00:00Z').toISOString().slice(0, 10) === value;
 const addDays = (date, days) => new Date(Date.parse(date + 'T00:00:00Z') + days * 86400000).toISOString().slice(0, 10);
+// Same day of the month, n months later; a day the target month lacks becomes its last day.
+function addMonths(date, months) {
+  const [year, month, day] = date.split('-').map(Number);
+  const index = year * 12 + (month - 1) + months, y = Math.floor(index / 12), m = index % 12;
+  const last = new Date(Date.UTC(y, m + 1, 0)).getUTCDate();
+  return y + '-' + String(m + 1).padStart(2, '0') + '-' + String(Math.min(day, last)).padStart(2, '0');
+}
+// The last day of a term of n months that starts on date.
+const termEnd = (start, months) => addDays(addMonths(start, months), -1);
+// Whole amounts with thousands separators, independent of locale data: 1190 -> "1,190".
+const money = amount => String(amount).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
 
 // ---- local time in the account's time zone -------------------------------------------------
 const WEEKDAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
@@ -72,4 +83,23 @@ function local(iso, timeZone) {
 }
 const today = (ctx, data) => local(ctx.virtual_now, data.timezone).date;
 
-module.exports = { fail, copy, ms, byId, find, nextId, canonical, isDate, addDays, validTimeZone, local, today };
+// The instant of hour:00 local time on a calendar date in timeZone, with its local offset.
+function localInstant(date, hour, timeZone) {
+  const wall = Date.parse(date + 'T' + two(hour) + ':00:00Z');
+  let guess = wall;
+  for (let i = 0; i < 3; i++) {
+    const offset = local(new Date(guess).toISOString(), timeZone).offset;
+    const minutes = (offset[0] === '-' ? -1 : 1) * (Number(offset.slice(1, 3)) * 60 + Number(offset.slice(4, 6)));
+    guess = wall - minutes * 60000;
+  }
+  const at = local(new Date(guess).toISOString(), timeZone);
+  return date + 'T' + at.time + ':00' + at.offset;
+}
+// The first hour:00 local time strictly after an instant.
+function nextLocalHour(iso, hour, timeZone) {
+  const day = local(iso, timeZone).date;
+  const same = localInstant(day, hour, timeZone);
+  return ms(same) > ms(iso) ? same : localInstant(addDays(day, 1), hour, timeZone);
+}
+
+module.exports = { fail, copy, ms, byId, find, nextId, canonical, isDate, addDays, addMonths, termEnd, money, validTimeZone, local, today, localInstant, nextLocalHour };

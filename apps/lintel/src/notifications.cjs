@@ -2,7 +2,7 @@
 // Notifications are Lintel records, created in the same commit as the change that causes
 // them. Lintel never delivers them itself and keeps no delivery status: a trusted runner
 // may publish them to Mail later, and they stay readable here either way.
-const { nextId, local } = require('./util.cjs');
+const { nextId, local, money, termEnd } = require('./util.cjs');
 const { landlordOf, agentFor } = require('./views.cjs');
 const { log } = require('./diagnostics.cjs');
 
@@ -74,4 +74,51 @@ function applicationStatusChanged(ctx, data, application, cause) {
     body + ' Application ID: ' + application.id + '.', cause);
 }
 
-module.exports = { notify, tourConfirmed, tourRescheduled, tourCancelled, applicationReceived, applicationStatusChanged };
+// "12 months at 1,190 a month with a break clause after 6 months"
+const optionWords = o => o.term_months + ' months at ' + money(o.rent) + ' a month' +
+  (o.break_clause_after_months ? ' with a break clause after ' + o.break_clause_after_months + ' months' : '');
+const either = items => (items.length < 2 ? items.join('') : items.slice(0, -1).join(', ') + ', or ' + items[items.length - 1]);
+const leaseOf = (data, record) => data.leases.find(l => l.id === record.lease_id);
+
+function renewalOfferIssued(ctx, data, renewal, cause) {
+  const lease = leaseOf(data, renewal);
+  return notify(ctx, data, 'renewal.offer_issued', 'renewal', renewal.id, 'Renewal offer: ' + lease.address,
+    landlordOf(data, lease).name + ' sent a renewal offer for ' + lease.address + '. Options: ' + either(renewal.options.map(optionWords)) +
+    '. Reply by ' + local(renewal.respond_by, data.timezone).longDate + '. Renewal ID: ' + renewal.id + '.', cause);
+}
+
+function termsAnswered(ctx, data, renewal, request, note, cause) {
+  const lease = leaseOf(data, renewal);
+  const landlord = landlordOf(data, lease).name;
+  const asked = [request.term_months ? 'a ' + request.term_months + '-month term' : null,
+    request.break_clause_after_months ? 'a break clause after ' + request.break_clause_after_months + ' months' : null].filter(Boolean).join(' with ');
+  const body = request.status === 'granted'
+    ? landlord + ' added the terms you asked for to renewal ' + renewal.id + ': ' + optionWords(renewal.options.find(o => o.option_id === request.option_id)) +
+      ' (option ' + request.option_id + '). Reply by ' + local(renewal.respond_by, data.timezone).longDate + '.'
+    : landlord + ' declined your request for ' + asked + ' on renewal ' + renewal.id + '. The offer\'s other options still stand until ' +
+      local(renewal.respond_by, data.timezone).longDate + '.';
+  return notify(ctx, data, 'renewal.terms_answered', 'renewal', renewal.id,
+    'Renewal terms ' + (request.status === 'granted' ? 'agreed' : 'declined') + ': ' + lease.address,
+    body + (note ? ' Note: ' + sentence(note) : '') + ' Request ID: ' + request.id + '.', cause);
+}
+
+function offerIssued(ctx, data, offer, cause) {
+  const lease = leaseOf(data, offer);
+  return notify(ctx, data, 'offer.issued', 'offer', offer.id, 'Offer from ' + landlordOf(data, lease).name + ': a ' + offer.term_months + '-month lease',
+    landlordOf(data, lease).name + ' offers to convert your lease at ' + lease.address + ' to a ' + offer.term_months + '-month term ending ' +
+    local(termEnd(lease.start_date, offer.term_months) + 'T12:00:00Z', data.timezone).longDate +
+    (offer.incentive > 0 ? ', with a credit of ' + money(offer.incentive) + ' if you accept' : '') + '. Reply by ' +
+    local(offer.respond_by, data.timezone).longDate + '. Offer ID: ' + offer.id + '.', cause);
+}
+
+function savedSearchDigest(ctx, data, search, matches, cause) {
+  const lines = matches.map(m => (m.change === 'new' ? 'New: ' : 'Changed: ') + m.address + ' (' + m.neighborhood + '), ' + money(m.rent) + ' a month, ' +
+    (m.bedrooms === 0 ? 'studio' : m.bedrooms + ' bedroom' + (m.bedrooms === 1 ? '' : 's')) + '. Listing ID: ' + m.listing_id + '.');
+  const count = matches.length + ' listing' + (matches.length === 1 ? '' : 's');
+  return notify(ctx, data, 'saved_search.digest', 'saved_search', search.id, 'Daily digest: ' + count + ' for saved search ' + search.id,
+    'New and changed listings for your saved search ' + search.id + ' since ' + local(search.last_digest_at || search.created_at, data.timezone).longDate + ':\n' +
+    lines.join('\n'), cause);
+}
+
+module.exports = { notify, tourConfirmed, tourRescheduled, tourCancelled, applicationReceived, applicationStatusChanged, renewalOfferIssued, termsAnswered,
+  offerIssued, savedSearchDigest, optionWords };

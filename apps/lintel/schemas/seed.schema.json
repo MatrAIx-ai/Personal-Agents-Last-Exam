@@ -798,6 +798,11 @@
             "minimum": 0,
             "maximum": 365
           },
+          "notice_withdrawal_days": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 365
+          },
           "break_clause": {
             "anyOf": [
               {
@@ -926,6 +931,29 @@
                         "type": "null"
                       }
                     ]
+                  },
+                  "break_clause_after_months": {
+                    "anyOf": [
+                      {
+                        "type": "integer",
+                        "minimum": 1,
+                        "maximum": 60
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "early_termination_fee": {
+                    "anyOf": [
+                      {
+                        "type": "integer",
+                        "minimum": 0
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
                   }
                 },
                 "required": [
@@ -934,7 +962,9 @@
                   "term_months",
                   "rent",
                   "start_date",
-                  "end_date"
+                  "end_date",
+                  "break_clause_after_months",
+                  "early_termination_fee"
                 ],
                 "additionalProperties": false
               },
@@ -959,6 +989,7 @@
           "rent",
           "deposit",
           "notice_period_days",
+          "notice_withdrawal_days",
           "break_clause",
           "early_termination_fee",
           "renewal_window",

@@ -2,16 +2,15 @@
 // Writes fixtures/minimal.json and fixtures/clock.json: one invented renter account in a
 // fictional metro, with history from January 2025 up to the fixture clock on 8 June 2027.
 //
-// The catalog, the leases and the renewal offer are hand-authored templates. Everything a
-// first-version tool or event can produce (listings and their tour slots, tours,
-// applications, fees and notifications) comes from replaying the scripted history below
-// through Lintel's own handlers, so those records are exactly what Lintel would have stored.
+// The catalog and the leases are hand-authored templates. Everything a tool or event can
+// produce (listings and their tour slots, tours, applications, fees, the renewal offer and
+// notifications) comes from replaying the scripted history below through Lintel's own
+// handlers, so those records are exactly what Lintel would have stored.
 // Deterministic: no randomness, no model output, no real listings, people or prices.
 // Run `npm run build` after editing. A Task supplies its own history with the same schema.
 const fs = require('node:fs');
 const path = require('node:path');
 const plugin = require('../plugin.cjs');
-const { notify } = require('../src/notifications.cjs');
 
 const root = path.resolve(__dirname, '..');
 const ZONE = 'America/New_York';
@@ -80,7 +79,7 @@ const lease_templates = [
 const leaseText = lines => lines.join('\n');
 const leases = [
   { id: 'lease-0001', landlord_id: 'll-07', template_id: 'tpl-fixed-18', address: '48 Linden Ave, Apt 2', start_date: '2025-02-01', end_date: '2026-07-31',
-    rent: 980, deposit: 980, notice_period_days: 60, break_clause: null, early_termination_fee: 1960,
+    rent: 980, deposit: 980, notice_period_days: 60, notice_withdrawal_days: 14, break_clause: null, early_termination_fee: 1960,
     renewal_window: { opens_days_before_end: 90, closes_days_before_end: 30 }, default_on_lapse: 'ends', month_to_month_rent: null,
     status: 'ended', next_term: null, text: leaseText([
       'RESIDENTIAL LEASE. Premises: 48 Linden Ave, Apt 2. Landlord: Alder Property Group.',
@@ -89,9 +88,10 @@ const leases = [
       '3. Renewal. The landlord may offer renewal terms no earlier than 90 days before the term ends. The tenant may accept an offer until 30 days before the term ends.',
       '4. End of term. If no renewal is agreed, the tenancy ends on the last day of the term.',
       '5. Early termination. There is no break clause. A tenant who leaves before the term ends owes an early-termination charge of 1,960.',
+      '6. Notice. The tenant gives at least 60 days written notice to leave, and may withdraw a notice within 14 days of giving it.',
     ]) },
   { id: 'lease-0002', landlord_id: 'll-02', template_id: 'tpl-fixed-12', address: '12 Tannery Row, Apt 4', start_date: '2026-08-01', end_date: '2027-07-31',
-    rent: 1100, deposit: 1100, notice_period_days: 60, break_clause: null, early_termination_fee: 2200,
+    rent: 1100, deposit: 1100, notice_period_days: 60, notice_withdrawal_days: 14, break_clause: null, early_termination_fee: 2200,
     renewal_window: { opens_days_before_end: 90, closes_days_before_end: 30 }, default_on_lapse: 'month_to_month', month_to_month_rent: 1250,
     status: 'active', next_term: null, text: leaseText([
       'RESIDENTIAL LEASE. Premises: 12 Tannery Row, Apt 4. Landlord: Harbor & Vine Rentals.',
@@ -101,12 +101,12 @@ const leases = [
       '4. Holding over. If no renewal is agreed, the tenancy continues month to month at 1,250 a month.',
       '5. Notice. Either party may end the tenancy at or after the end of the term with 60 days written notice.',
       '6. Early termination. There is no break clause. A tenant who leaves before the term ends owes an early-termination charge of 2,200.',
+      '7. Withdrawing notice. A notice to vacate may be withdrawn within 14 days of being given, and not on or after the end date it names.',
     ]) },
 ];
-// The renewal workflow arrives after the first version, so its offer is seeded, not replayed.
-const RENEWAL = { id: 'rnw-0001', lease_id: 'lease-0002', status: 'open', issued_at: at('2027-05-03', '09:00'), respond_by: '2027-06-30T23:59:59-04:00',
-  options: [{ option_id: 'opt-24', term_months: 24, rent: 1060, early_termination_fee: 4240 }, { option_id: 'opt-12', term_months: 12, rent: 1150, early_termination_fee: 2300 }],
-  accepted_option_id: null, responded_at: null, request_id: null };
+// The landlord's renewal offer on the current lease, still open on the fixture clock.
+const RENEWAL = { renewal_id: 'rnw-0001', lease_id: 'lease-0002', respond_by: '2027-06-30T23:59:59-04:00',
+  options: [{ option_id: 'opt-24', term_months: 24, rent: 1060, early_termination_fee: 4240 }, { option_id: 'opt-12', term_months: 12, rent: 1150, early_termination_fee: 2300 }] };
 
 const ID = { photo_id: 'Driver licence' };
 // The scripted history, in time order. Each step is a tool call by the renter (with its own
@@ -142,7 +142,7 @@ function script() {
   apply(at('2027-04-20', '19:00'), '0031', [{ kind: 'photo_id', name: ID.photo_id }, { kind: 'pay_stub', name: 'Pay stub, March 2027' }], '2027-07-01', 12, true);
   decide(at('2027-04-27', '10:00'), 'app-000003', 'rejected', 'Another applicant was selected.');
   withdraw(at('2027-04-28', '09:00'), '0031', 'leased');
-  steps.push({ when: RENEWAL.issued_at, renewal: true });
+  steps.push({ when: at('2027-05-03', '09:00'), event: 'lintel.renewal.issue_offer', payload: RENEWAL });
   // Late May and June 2027: the current catalog, a completed tour and a draft that still lacks a pay stub.
   CURRENT.forEach((row, i) => upsert(at('2027-05-2' + (4 + (i % 5)), '08:00'), row, currentSlots(row[0])));
   tour(at('2027-06-01', '18:00'), 'slot-0103-0605-1000');
@@ -168,7 +168,7 @@ function replay() {
   for (const step of script()) {
     if (step.event) {
       events++;
-      const target = step.payload.listing ? step.payload.listing.id : step.payload.listing_id || step.payload.application_id;
+      const target = step.payload.listing ? step.payload.listing.id : step.payload.listing_id || step.payload.application_id || step.payload.renewal_id;
       data = plugin.applyEvent(context('infra', step.when), structuredClone(data), { event_id: 'evt-' + step.when.slice(0, 10) + '-' + target, at: step.when, operation: step.event, payload: step.payload });
     } else if (step.tour) {
       const quote = read(step.when, 'lintel.tours.book.preview', { id: step.tour }).quote;
@@ -181,11 +181,6 @@ function replay() {
         const quote = read(minutes(step.when, 10), 'lintel.applications.submit.preview', { id }).quote;
         write(minutes(step.when, 12), 'lintel.applications.submit.confirm', { id, quote });
       }
-    } else if (step.renewal) {
-      data.renewals.push(structuredClone(RENEWAL));
-      notify(context('infra', step.when), data, 'renewal.offer_issued', 'renewal', RENEWAL.id, 'Renewal offer: 12 Tannery Row, Apt 4',
-        'Harbor & Vine Rentals sent a renewal offer for 12 Tannery Row, Apt 4. Options: 24 months at 1,060 a month, or 12 months at 1,150 a month. Reply by Wednesday 30 June 2027. Renewal ID: rnw-0001.',
-        { type: 'seed', id: 'fixture' });
     }
   }
   plugin.validateSeed(context('agent', CLOCK), data);

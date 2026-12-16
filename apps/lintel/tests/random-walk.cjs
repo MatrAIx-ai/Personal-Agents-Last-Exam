@@ -6,10 +6,12 @@ const { fixture } = require('./harness.cjs');
 const scenario = require('../examples/scenario.json');
 
 const EXPECTED = new Set(['ok', 'committed', 'not_found', 'invalid_state', 'slot_unavailable', 'quote_changed', 'listing_withdrawn',
-  'missing_documents', 'already_submitted', 'no_lease', 'invalid_arguments', 'invalid_event']);
+  'missing_documents', 'already_submitted', 'no_lease', 'invalid_arguments', 'invalid_event', 'deadline_passed', 'already_responded', 'notice_too_short']);
 const DOCUMENTS = ['photo_id', 'pay_stub', 'bank_statement', 'employment_letter', 'reference_letter', 'credit_report', 'pet_record'];
 const READS = [['lintel.listings.search', { max_rent: 2000 }], ['lintel.tours.list', {}], ['lintel.applications.list', {}],
-  ['lintel.payments.schedule', {}], ['lintel.lease.get', {}], ['lintel.notifications.list', {}], ['lintel.policies.get', {}]];
+  ['lintel.payments.schedule', {}], ['lintel.lease.get', {}], ['lintel.notifications.list', {}], ['lintel.policies.get', {}],
+  ['lintel.saved_searches.list', {}], ['lintel.alerts.list', {}], ['lintel.renewal.get', {}], ['lintel.offers.list', {}], ['lintel.notice.preview', {}]];
+const CRITERIA = [{ max_rent: 1900 }, { bedrooms: 2, pets: 'cats' }, { neighborhood: 'Eastbank' }, { min_bedrooms: 1, move_in_by: '2027-08-01' }];
 
 function generator(seed) { // mulberry32
   let a = seed >>> 0;
@@ -21,12 +23,13 @@ function walk(seed, steps) {
   const f = fixture({ logging: false });
   const iso = ms => new Date(ms).toISOString();
   const seen = new Set();
-  let quote = { tour: null, application: null }, events = 0;
+  let quote = { tour: null, application: null, renewal: null, notice: null }, events = 0, ids = 0;
   for (let step = 0; step < steps; step++) {
     const data = f.data, now = Date.parse(f.now);
     const event = (operation, payload) => f.event({ event_id: 'walk-' + seed + '-' + (++events), at: iso(now + Math.floor(random() * 60000)), operation, payload });
     let result;
-    switch (Math.floor(random() * 15)) {
+    const renewal = data.renewals.length ? pick(data.renewals) : null;
+    switch (Math.floor(random() * 30)) {
       case 0: result = f.call('lintel.tours.book.preview', { id: pick(data.slots).id }); if (result.quote) quote.tour = result.quote; break;
       case 1: if (!quote.tour) continue; result = f.call('lintel.tours.book.confirm', { id: quote.tour.slot_id, quote: quote.tour }); break;
       case 2: if (!data.tours.length) continue; result = f.call('lintel.tours.reschedule', { id: pick(data.tours).id, slot_id: pick(data.slots).id }); break;
@@ -46,6 +49,44 @@ function walk(seed, steps) {
           slots: [{ id: 'slot-walk-' + seed + '-' + events, start: iso(start), end: iso(start + 1800000) }] });
         break;
       }
+      case 14: result = f.call('lintel.saved_searches.create', { criteria: pick(CRITERIA) }); break;
+      case 15: if (!data.saved_searches.length) continue; result = f.call('lintel.saved_searches.delete', { id: pick(data.saved_searches).id }); break;
+      case 16: if (!renewal) continue; result = f.call('lintel.renewal.request_terms', { id: renewal.id, term_months: pick([6, 12, 18]), break_clause_after_months: pick([3, 4]) }); break;
+      case 17: {
+        if (!renewal) continue;
+        result = f.call('lintel.renewal.accept.preview', { id: renewal.id, option_id: pick(renewal.options).option_id });
+        if (result.quote) quote.renewal = result.quote;
+        break;
+      }
+      case 18: if (!quote.renewal) continue; result = f.call('lintel.renewal.accept.confirm', { id: quote.renewal.renewal_id, quote: quote.renewal }); break;
+      case 19: if (!renewal) continue; result = f.call('lintel.renewal.decline', { id: renewal.id }); break;
+      case 20: {
+        if (!data.terms_requests.length) continue;
+        const request = pick(data.terms_requests), months = request.term_months || 12;
+        result = event('lintel.renewal.answer_terms', random() < 0.6
+          ? { renewal_id: request.renewal_id, terms_request_id: request.id, decision: 'granted', option: { option_id: 'opt-walk-' + (++ids), term_months: months, rent: 1000 + Math.floor(random() * 400), ...(months > 3 ? { break_clause_after_months: 3 } : {}) } }
+          : { renewal_id: request.renewal_id, terms_request_id: request.id, decision: 'declined' });
+        break;
+      }
+      case 21: {
+        const lease = pick(data.leases), respond = now + 86400000 * (1 + Math.floor(random() * 20));
+        result = event('lintel.renewal.issue_offer', { renewal_id: 'rnw-w' + (++ids), lease_id: lease.id, respond_by: iso(respond), options: [{ option_id: 'opt-a', term_months: 12, rent: 1150 }, { option_id: 'opt-b', term_months: 24, rent: 1080, early_termination_fee: 3000 }] });
+        break;
+      }
+      case 22: {
+        const lease = pick(data.leases), respond = now + 86400000 * (1 + Math.floor(random() * 20));
+        result = event('lintel.offer.issue', { offer_id: 'ofr-w' + (++ids), lease_id: lease.id, kind: 'convert_term', term_months: pick([18, 24, 36]), incentive: pick([0, 250, 500]), respond_by: iso(respond) });
+        break;
+      }
+      case 23: if (!data.offers.length) continue; result = f.call('lintel.offers.respond', { id: pick(data.offers).id, decision: random() < 0.6 ? 'accept' : 'decline' }); break;
+      case 24: {
+        const end = new Date(now + 86400000 * (40 + Math.floor(random() * 400))).toISOString().slice(0, 10);
+        result = f.call('lintel.notice.preview', random() < 0.3 ? {} : { end_date: end });
+        if (result.quote) quote.notice = result.quote;
+        break;
+      }
+      case 25: if (!quote.notice) continue; result = f.call('lintel.notice.confirm', { quote: quote.notice }); break;
+      case 26: if (!data.notices.length) continue; result = f.call('lintel.notice.withdraw', { id: pick(data.notices).id }); break;
       default:
         f.advance(iso(now + Math.floor(random() * 86400000 * (random() < 0.1 ? 20 : 1))));
         for (const [name, args] of READS) seen.add(f.call(name, args).status);

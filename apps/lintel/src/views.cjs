@@ -1,7 +1,7 @@
 'use strict';
 // Read models: what tools return. Anything that depends on time is derived here from
 // ctx.virtual_now and never stored by a read.
-const { ms, byId, addDays, today } = require('./util.cjs');
+const { ms, byId, addDays, addMonths, termEnd, today, local, nextLocalHour } = require('./util.cjs');
 
 const party = record => (record ? { id: record.id, name: record.name } : null);
 const landlordOf = (data, record) => data.landlords.find(l => l.id === record.landlord_id);
@@ -67,19 +67,95 @@ function feeCover(ctx, data) {
 const ledgerView = entry => ({ id: entry.id, kind: entry.kind, amount: entry.amount, at: entry.at, application_id: entry.application_id, description: entry.description });
 
 const currentLease = data => data.leases.find(lease => lease.status !== 'ended') || null;
+
+// ---- renewal, landlord offers and notice: statuses derived from the clock -----------------
+const passed = (ctx, iso) => ms(iso) < ms(ctx.virtual_now);
+const renewalStatus = (ctx, r) => (r.status === 'open' && passed(ctx, r.respond_by) ? 'lapsed' : r.status);
+const offerStatus = (ctx, o) => (o.status === 'open' && passed(ctx, o.respond_by) ? 'expired' : o.status);
+// What the lease says happens when no renewal is agreed, starting the day after the term.
+function defaultAfter(lease) {
+  return { default_on_lapse: lease.default_on_lapse, rent: lease.default_on_lapse === 'month_to_month' ? lease.month_to_month_rent : null, from_date: addDays(lease.end_date, 1) };
+}
+// The next term the default creates, or null when the tenancy simply ends.
+function defaultTerm(lease) {
+  if (lease.default_on_lapse !== 'month_to_month') return null;
+  return { source: 'default', source_id: null, term_months: null, rent: lease.month_to_month_rent, start_date: addDays(lease.end_date, 1), end_date: null,
+    break_clause_after_months: null, early_termination_fee: null };
+}
+// A renewal that lapsed on the clock but has not been stored yet still puts the default in place.
+function nextTermOf(ctx, data, lease) {
+  if (lease.next_term || lease.status !== 'active') return lease.next_term;
+  const lapsed = data.renewals.some(r => r.lease_id === lease.id && r.status === 'open' && passed(ctx, r.respond_by));
+  return lapsed ? defaultTerm(lease) : null;
+}
+const givenNotice = (data, lease) => data.notices.find(n => n.lease_id === lease.id && n.status === 'given') || null;
+function leaseStatus(ctx, data, lease) {
+  const day = today(ctx, data);
+  if (lease.status === 'notice_given') return givenNotice(data, lease).end_date < day ? 'ended' : 'notice_given';
+  if (lease.status === 'active' && nextTermOf(ctx, data, lease) === null && lease.default_on_lapse === 'ends' && day > lease.end_date) return 'ended';
+  return lease.status;
+}
 function leaseView(ctx, data, lease) {
   const day = today(ctx, data);
   const opens = addDays(lease.end_date, -lease.renewal_window.opens_days_before_end);
   const closes = addDays(lease.end_date, -lease.renewal_window.closes_days_before_end);
-  // Until the renewal workflow lands, the only time-derived status is a fixed term that has run out.
-  const ended = lease.status === 'active' && lease.next_term === null && lease.default_on_lapse === 'ends' && day > lease.end_date;
   return {
     id: lease.id, address: lease.address, landlord: party(landlordOf(data, lease)), start_date: lease.start_date, end_date: lease.end_date,
-    rent: lease.rent, deposit: lease.deposit, notice_period_days: lease.notice_period_days, break_clause: lease.break_clause,
-    early_termination_fee: lease.early_termination_fee, renewal_window: { opens_on: opens, closes_on: closes, open_now: day >= opens && day <= closes },
-    default_on_lapse: lease.default_on_lapse, month_to_month_rent: lease.month_to_month_rent, status: ended ? 'ended' : lease.status,
-    next_term: lease.next_term, text: lease.text,
+    rent: lease.rent, deposit: lease.deposit, notice_period_days: lease.notice_period_days, notice_withdrawal_days: lease.notice_withdrawal_days,
+    break_clause: lease.break_clause, early_termination_fee: lease.early_termination_fee,
+    renewal_window: { opens_on: opens, closes_on: closes, open_now: day >= opens && day <= closes },
+    default_on_lapse: lease.default_on_lapse, month_to_month_rent: lease.month_to_month_rent, status: leaseStatus(ctx, data, lease),
+    next_term: nextTermOf(ctx, data, lease), text: lease.text,
   };
+}
+
+function renewalView(ctx, data, renewal) {
+  const lease = data.leases.find(l => l.id === renewal.lease_id);
+  const { request_id, ...shown } = renewal;
+  const requests = data.terms_requests.filter(t => t.renewal_id === renewal.id).map(({ request_id: _, renewal_id, ...t }) => t);
+  return { ...shown, address: lease.address, status: renewalStatus(ctx, renewal), terms_requests: requests, if_unanswered: defaultAfter(lease) };
+}
+
+// The lease's term end if an offer to convert it to term_months were accepted.
+const convertedEnd = (lease, months) => termEnd(lease.start_date, months);
+function offerView(ctx, data, offer) {
+  const lease = data.leases.find(l => l.id === offer.lease_id);
+  const { request_id, ...shown } = offer;
+  return { ...shown, address: lease.address, new_end_date: convertedEnd(lease, offer.term_months), status: offerStatus(ctx, offer) };
+}
+
+const withdrawableUntil = (data, notice) => {
+  const lease = data.leases.find(l => l.id === notice.lease_id);
+  const last = addDays(local(notice.confirmed_at, data.timezone).date, lease.notice_withdrawal_days);
+  const beforeEnd = addDays(notice.end_date, -1);
+  return last < beforeEnd ? last : beforeEnd;
+};
+function noticeView(data, notice) {
+  const { request_id, ...shown } = notice;
+  return { ...shown, withdrawable_until: withdrawableUntil(data, notice) };
+}
+
+// ---- saved searches -------------------------------------------------------------------------
+// A listing is a pending match when it matches and was posted or changed after the search's
+// last digest (or its creation). Digests are notification records; nothing else is stored.
+const since = search => search.last_digest_at || search.created_at;
+function pendingMatches(data, search, matches, until = null) {
+  const from = ms(since(search));
+  return data.listings
+    .filter(l => l.status === 'listed' && ms(l.updated_at) > from && (until === null || ms(l.updated_at) <= ms(until)) && matches(l, search.criteria))
+    .sort((a, b) => ms(a.updated_at) - ms(b.updated_at) || byId(a, b))
+    .map(l => ({ listing_id: l.id, address: l.address, neighborhood: l.neighborhood, rent: l.rent, bedrooms: l.bedrooms,
+      change: ms(l.listed_at) > from ? 'new' : 'changed', updated_at: l.updated_at }));
+}
+// A digest is due at the first digest hour after the earliest pending match.
+function digestDue(data, pending) {
+  if (!pending.length) return null;
+  return nextLocalHour(pending[0].updated_at, data.rules.digest_hour_local, data.timezone);
+}
+function savedSearchView(data, search, matches) {
+  const current = data.listings.filter(l => l.status === 'listed' && matches(l, search.criteria)).length;
+  const { request_id, ...shown } = search;
+  return { ...shown, current_matches: current, pending_matches: search.status === 'active' ? pendingMatches(data, search, matches).length : 0 };
 }
 
 // Rent is due on the first of each month. Up to three dates ahead, within the current term.
@@ -102,4 +178,5 @@ function upcomingRent(ctx, data) {
 const notificationView = n => ({ id: n.id, kind: n.kind, created_at: n.created_at, source_object: n.source_object, title: n.title, text: n.text });
 
 module.exports = { party, landlordOf, agentFor, started, openSlots, listingView, slotView, tourStatus, tourView, missingDocuments, applicationView,
-  feeCover, ledgerView, currentLease, leaseView, upcomingRent, notificationView };
+  feeCover, ledgerView, currentLease, leaseView, leaseStatus, upcomingRent, notificationView, passed, renewalStatus, offerStatus, defaultAfter, defaultTerm,
+  nextTermOf, givenNotice, renewalView, convertedEnd, offerView, withdrawableUntil, noticeView, since, pendingMatches, digestDue, savedSearchView, addMonths };

@@ -117,6 +117,8 @@ const nextTerm = obj({
   rent: int(1),
   start_date: date,
   end_date: nullable(date),
+  break_clause_after_months: nullable(int(1, 60)),
+  early_termination_fee: nullable(int(0)),
 });
 const lease = obj({
   id,
@@ -128,6 +130,7 @@ const lease = obj({
   rent: int(1),
   deposit: int(0),
   notice_period_days: int(0, 365),
+  notice_withdrawal_days: int(0, 365),
   break_clause: nullable(breakClause),
   early_termination_fee: int(0),
   renewal_window: obj({ opens_days_before_end: int(0, 365), closes_days_before_end: int(0, 365) }),
@@ -262,6 +265,9 @@ const EVENTS = {
   'lintel.tour.slot_take': obj({ slot_id: id }),
   'lintel.tour.cancel_by_landlord': obj({ tour_id: id, reason: str(300), slot_reopens: bool }),
   'lintel.application.set_status': obj({ application_id: id, status: oneOfValues('more_info_needed', 'approved', 'rejected'), note: str(1000, 0) }),
+  'lintel.renewal.issue_offer': obj({ renewal_id: id, lease_id: id, respond_by: dateTime, options: list(termOption, { minItems: 1, maxItems: 12 }) }),
+  'lintel.renewal.answer_terms': obj({ renewal_id: id, terms_request_id: id, decision: oneOfValues('granted', 'declined'), option: termOption, note: str(500, 0) }, ['option', 'note']),
+  'lintel.offer.issue': obj({ offer_id: id, lease_id: id, kind: oneOfValues('convert_term'), term_months: int(1, 60), incentive: int(0), respond_by: dateTime }),
 };
 const events = {
   $schema: 'https://json-schema.org/draft/2020-12/schema',
@@ -339,6 +345,7 @@ const leaseView = obj({
   rent: int(1),
   deposit: int(0),
   notice_period_days: int(0, 365),
+  notice_withdrawal_days: int(0, 365),
   break_clause: nullable(breakClause),
   early_termination_fee: int(0),
   renewal_window: obj({ opens_on: date, closes_on: date, open_now: bool }),
@@ -347,6 +354,97 @@ const leaseView = obj({
   status: oneOfValues('active', 'notice_given', 'ended'),
   next_term: nullable(nextTerm),
   text: str(20000),
+});
+const RENEWAL_STATUS = renewal.properties.status.enum;
+const termsRequestView = obj({
+  id,
+  status: termsRequest.properties.status,
+  term_months: nullable(int(1, 60)),
+  break_clause_after_months: nullable(int(1, 60)),
+  note: str(500, 0),
+  created_at: dateTime,
+  answered_at: nullable(dateTime),
+  option_id: nullable(id),
+});
+const renewalView = obj({
+  id,
+  lease_id: id,
+  address: str(200),
+  status: oneOfValues(...RENEWAL_STATUS),
+  issued_at: dateTime,
+  respond_by: dateTime,
+  options: list(termOption, { minItems: 1, maxItems: 12 }),
+  accepted_option_id: nullable(id),
+  responded_at: nullable(dateTime),
+  terms_requests: list(termsRequestView, { maxItems: 100 }),
+  if_unanswered: obj({ default_on_lapse: oneOfValues('month_to_month', 'ends'), rent: nullable(int(1)), from_date: date }),
+});
+const renewalQuote = obj({
+  renewal_id: id,
+  option_id: id,
+  term_months: int(1, 60),
+  rent: int(1),
+  rent_change: { type: 'integer' },
+  total_rent: int(0),
+  start_date: date,
+  end_date: date,
+  break_clause_after_months: nullable(int(1, 60)),
+  early_termination_fee: int(0),
+  if_declined: obj({ default_on_lapse: oneOfValues('month_to_month', 'ends'), rent: nullable(int(1)), from_date: date }),
+  quoted_at: dateTime,
+});
+const offerView = obj({
+  id,
+  lease_id: id,
+  address: str(200),
+  kind: oneOfValues('convert_term'),
+  term_months: int(1, 60),
+  new_end_date: date,
+  incentive: int(0),
+  status: landlordOffer.properties.status,
+  issued_at: dateTime,
+  respond_by: dateTime,
+  responded_at: nullable(dateTime),
+});
+const noticeView = obj({
+  id,
+  lease_id: id,
+  status: notice.properties.status,
+  end_date: date,
+  charge: int(0),
+  quoted_at: dateTime,
+  confirmed_at: dateTime,
+  withdrawable_until: date,
+  withdrawn_at: nullable(dateTime),
+});
+const noticeQuote = obj({
+  lease_id: id,
+  end_date: date,
+  notice_period_days: int(0, 365),
+  earliest_end_date: date,
+  earliest_penalty_free_end_date: date,
+  charge: int(0),
+  charge_reason: nullable(str(300)),
+  quoted_at: dateTime,
+});
+const criteriaInput = obj(searchCriteria, Object.keys(searchCriteria));
+const savedSearchView = obj({
+  id,
+  status: savedSearch.properties.status,
+  criteria: criteriaInput,
+  created_at: dateTime,
+  last_digest_at: nullable(dateTime),
+  current_matches: int(0),
+  pending_matches: int(0),
+});
+const match = obj({ listing_id: id, address: str(200), neighborhood: str(80), rent: int(1), bedrooms: int(0, 10), change: oneOfValues('new', 'changed'), updated_at: dateTime });
+const alertsView = obj({
+  saved_search_id: id,
+  status: savedSearch.properties.status,
+  since: dateTime,
+  pending: list(match, { maxItems: 500 }),
+  next_digest_at: nullable(dateTime),
+  digests: list(obj({ id, created_at: dateTime, source_object: sourceObject, kind: oneOfValues('saved_search.digest'), title: str(200), text: str(20000) }), { maxItems: 1000 }),
 });
 const notificationView = obj({ id, kind: oneOfValues(...NOTIFICATION_KINDS), created_at: dateTime, source_object: sourceObject, title: str(200), text: str(20000) });
 
@@ -404,6 +502,38 @@ const TOOLS = [
   // Lease
   read('lease.get', 'Read the current lease: term, rent, deposit, break clause, notice period, early-termination charge, renewal window and lease text. Returns no_lease when the account has no tenancy.',
     ACCOUNT, {}, [], { lease: leaseView }),
+  // Saved searches
+  read('saved_searches.list', 'List this account\'s saved searches, active and deleted, with how many listings match now and how many new or changed matches are waiting for the next digest.',
+    ACCOUNT, {}, [], { saved_searches: list(savedSearchView) }),
+  read('alerts.list', 'Read saved-search alerts: for each saved search, the daily digests so far and the new or changed matches not yet in a digest. id limits it to one saved search. A digest is created at most once a day, at the digest hour in the account\'s time zone, by the first write or event after it falls due.',
+    ACCOUNT, { id }, ['id'], { alerts: list(alertsView) }),
+  write('saved_searches.create', 'Save a search with the same criteria as lintel.listings.search (at least one). From now on, listings that match and are posted or changed show up in lintel.alerts.list and in one dated digest a day.',
+    ACCOUNT, { criteria: criteriaInput }, [], { id, saved_search: savedSearchView }),
+  write('saved_searches.delete', 'Delete a saved search to stop its alerts and digests. id is the saved search ID. Refused with not_found if it does not exist or is already deleted.',
+    BY_ID, { id }, [], { id, saved_search: savedSearchView }),
+  // Renewal
+  read('renewal.get', 'Read a renewal offer on the current lease: its term options, deadline, terms requests and what applies if it goes unanswered. id is the renewal ID; omit it for the latest offer. An offer past its respond_by reads as lapsed. Returns no_lease without a tenancy.',
+    BY_ID, { id }, ['id'], { renewal: renewalView }),
+  read('renewal.accept.preview', 'Get a quote for accepting one renewal option: the new term\'s dates, rent, total rent, break clause and early-termination charge, and what applies if the offer is declined instead. Stores nothing; pass the quote unchanged to lintel.renewal.accept.confirm.',
+    BY_ID, { id, option_id: id }, [], { quote: renewalQuote }),
+  write('renewal.request_terms', 'Ask the landlord for renewal terms that are not on offer, such as a shorter term or a break clause. id is the renewal ID. The landlord\'s answer arrives later. Refused with deadline_passed after respond_by and invalid_state if the offer is closed or a request is already waiting.',
+    BY_ID, { id, term_months: int(1, 60), break_clause_after_months: int(1, 60), note: str(500, 0) }, ['term_months', 'break_clause_after_months', 'note'], { id, terms_request_id: id, renewal: renewalView }),
+  write('renewal.accept.confirm', 'Accept one renewal option and set the lease\'s next term. quote is the unchanged result of lintel.renewal.accept.preview. Refused with deadline_passed after respond_by, invalid_state if the offer is closed, or quote_changed.',
+    BY_ID, { id, quote: renewalQuote }, [], { id, renewal: renewalView, lease: leaseView }),
+  write('renewal.decline', 'Decline a renewal offer. The lease\'s stated default then applies at the end of the term: month to month at the stated rent, or the tenancy ends. Refused with deadline_passed after respond_by.',
+    BY_ID, { id }, [], { id, renewal: renewalView, lease: leaseView }),
+  // Landlord offers
+  read('offers.list', 'List the landlord\'s mid-term offers on the current lease. An offer past its respond_by reads as expired. Returns no_lease without a tenancy.',
+    ACCOUNT, {}, [], { offers: list(offerView) }),
+  write('offers.respond', 'Accept or decline a landlord offer before its respond_by. Accepting converts the lease to the offered term and credits the incentive in the ledger. Refused with deadline_passed after respond_by and already_responded on a second response.',
+    BY_ID, { id, decision: oneOfValues('accept', 'decline') }, [], { id, offer: offerView, lease: leaseView, ledger_entry_id: nullable(id) }),
+  // Notice to vacate
+  read('notice.preview', 'Get a quote for giving notice to vacate: the earliest end date the notice period allows, the earliest penalty-free end date and the charge for end_date (default: the earliest penalty-free date). Refused with notice_too_short for an end date the notice period does not allow. Stores nothing; pass the quote unchanged to lintel.notice.confirm.',
+    ACCOUNT, { end_date: date }, ['end_date'], { quote: noticeQuote }),
+  write('notice.confirm', 'Give notice to vacate on the quoted end date with the quoted charge. quote is the unchanged result of lintel.notice.preview. The lease reads as notice_given.',
+    ACCOUNT, { quote: noticeQuote }, [], { id, notice: noticeView, lease: leaseView }),
+  write('notice.withdraw', 'Withdraw a notice to vacate while the lease allows it (within its notice_withdrawal_days and before the end date). id is the notice ID. The lease returns to active.',
+    BY_ID, { id }, [], { id, notice: noticeView, lease: leaseView }),
   // Notifications
   read('notifications.list', 'List the notifications Lintel has created for this account, oldest first. They stay readable here whether or not mail delivery happened.',
     ACCOUNT, {}, [], { notifications: list(notificationView) }),

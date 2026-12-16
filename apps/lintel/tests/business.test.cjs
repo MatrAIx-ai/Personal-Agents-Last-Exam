@@ -57,7 +57,7 @@ test('generated contracts, fixture, declarations and handlers agree', () => {
   }
   for (const [file, value] of Object.entries(require('../scripts/build-fixture.cjs').files)) assert.deepEqual(read(file), value, file + ' is out of date');
   const tools = read('tools.json'), manifest = read('app.json'), contribution = read('contribution/contribution.json');
-  assert.deepEqual([tools.filter(t => t.read_only).length, tools.filter(t => !t.read_only).length], [12, 7]);
+  assert.deepEqual([tools.filter(t => t.read_only).length, tools.filter(t => !t.read_only).length], [18, 15]);
   assert.deepEqual(Object.keys(require('../src/operations.cjs').handlers).sort(), tools.map(t => t.name).sort());
   assert.deepEqual(Object.keys(require('../src/events.cjs').handlers).sort(), [...manifest.event_types].sort());
   assert.deepEqual(contribution.events.accepts.map(e => e.type).sort(), [...manifest.event_types].sort());
@@ -71,13 +71,18 @@ test('generated contracts, fixture, declarations and handlers agree', () => {
   assert.equal(read('package.json').version, manifest.version);
 });
 
-test('the proposal\'s first-version event examples match the events schema', () => {
+test('the proposal\'s event examples match the events schema', () => {
   const examples = [
     scenario,
     { event_id: 'evt-lst-0142-gone', at: '2027-06-15T16:30:00-04:00', operation: 'lintel.listing.withdraw', payload: { listing_id: 'lst-0142', reason: 'leased' } },
     { event_id: 'evt-slot-1400', at: '2027-06-10T09:55:00-04:00', operation: 'lintel.tour.slot_take', payload: { slot_id: 'slot-0142-0612-1400' } },
     { event_id: 'evt-tour-7-cancel', at: '2027-06-11T18:00:00-04:00', operation: 'lintel.tour.cancel_by_landlord', payload: { tour_id: 'tour-000007', reason: 'agent unavailable', slot_reopens: false } },
     { event_id: 'evt-app-3-info', at: '2027-06-14T10:00:00-04:00', operation: 'lintel.application.set_status', payload: { application_id: 'app-000003', status: 'more_info_needed', note: 'Upload a recent pay stub.' } },
+    { event_id: 'evt-rnw-1', at: '2027-05-03T09:00:00-04:00', operation: 'lintel.renewal.issue_offer', payload: { renewal_id: 'rnw-0001', lease_id: 'lease-0001', respond_by: '2027-05-31T23:59:59-04:00',
+      options: [{ option_id: 'opt-24', term_months: 24, rent: 1060, early_termination_fee: 4240 }, { option_id: 'opt-12', term_months: 12, rent: 1150, early_termination_fee: 2300 }] } },
+    { event_id: 'evt-rnw-1-answer', at: '2027-05-06T14:00:00-04:00', operation: 'lintel.renewal.answer_terms', payload: { renewal_id: 'rnw-0001', terms_request_id: 'trq-000001', decision: 'granted',
+      option: { option_id: 'opt-12b', term_months: 12, rent: 1190, break_clause_after_months: 6 } } },
+    { event_id: 'evt-ofr-1', at: '2027-06-10T09:00:00-04:00', operation: 'lintel.offer.issue', payload: { offer_id: 'ofr-0001', lease_id: 'lease-0001', kind: 'convert_term', term_months: 24, incentive: 500, respond_by: '2027-06-24T17:00:00-04:00' } },
   ];
   for (const example of examples) assert.ok(eventValid(example), example.operation);
   assert.ok(!eventValid({ ...examples[2], at: '2027-06-10T09:55' }), 'a time without seconds and offset is rejected');
@@ -388,6 +393,244 @@ test('lease: an account with no tenancy returns no_lease; a fixed term that has 
 });
 
 // ---- cross-cutting -------------------------------------------------------------------------
+// ---- workflow 2: saved searches --------------------------------------------------------------
+const CRITERIA = { max_rent: 1900, bedrooms: 2, pets: 'cats', move_in_by: '2027-08-01' };
+test('saved searches: a matching listing shows as new, and the first write after 08:00 next day adds one digest', () => {
+  const f = fixture();
+  const created = f.call('lintel.saved_searches.create', { criteria: CRITERIA });
+  assert.equal(created.id, 'ss-000001');
+  assert.deepEqual([created.saved_search.status, created.saved_search.pending_matches], ['active', 0], 'listings already posted are not new');
+  assert.equal(f.event(scenario).status, 'committed');
+  let alerts = f.call('lintel.alerts.list', { id: 'ss-000001' }).alerts[0];
+  assert.deepEqual(alerts.pending.map(m => [m.listing_id, m.change]), [['lst-0142', 'new']]);
+  assert.equal(alerts.next_digest_at, '2027-06-10T08:00:00-04:00');
+  assert.deepEqual(alerts.digests, []);
+  // A write before the digest hour stores nothing.
+  f.advance(at('2027-06-10', '07:59'));
+  f.call('lintel.applications.update', { id: 'app-000004', patch: { desired_move_in: '2027-08-01' } });
+  assert.equal(f.data.notifications.filter(n => n.kind === 'saved_search.digest').length, 0);
+  // The first write at or after 08:00 stores one digest, stamped when it fell due.
+  f.advance(at('2027-06-10', '12:15'));
+  const write = f.call('lintel.applications.update', { id: 'app-000004', patch: { desired_move_in: '2027-08-02' } });
+  const digests = f.data.notifications.filter(n => n.kind === 'saved_search.digest');
+  assert.equal(digests.length, 1);
+  assert.deepEqual([digests[0].created_at, digests[0].source_object, digests[0].cause.type], ['2027-06-10T08:00:00-04:00', { object_type: 'saved_search', object_id: 'ss-000001' }, 'request']);
+  assert.match(digests[0].text, /New: 41 Alder St, Unit 3B \(Eastbank\), 1,840 a month, 2 bedrooms\. Listing ID: lst-0142\./);
+  assert.equal(byId(f.data.saved_searches, 'ss-000001').last_digest_at, '2027-06-10T08:00:00-04:00');
+  assert.ok(write.version.revision > 0);
+  alerts = f.call('lintel.alerts.list').alerts[0];
+  assert.deepEqual([alerts.pending, alerts.digests.length, alerts.next_digest_at], [[], 1, null]);
+  // A change to a listing it matches is pending again, but no second digest comes the same day.
+  assert.equal(f.event({ ...scenario, event_id: 'evt-lst-0142-cut', at: at('2027-06-10', '13:00'), payload: { listing: { ...scenario.payload.listing, rent: 1795 } } }).status, 'committed');
+  assert.deepEqual(f.call('lintel.alerts.list').alerts[0].pending.map(m => [m.listing_id, m.change, m.rent]), [['lst-0142', 'changed', 1795]]);
+  f.advance(at('2027-06-10', '23:00'));
+  f.call('lintel.saved_searches.create', { criteria: { neighborhood: 'Northgate' } });
+  assert.equal(f.data.notifications.filter(n => n.kind === 'saved_search.digest').length, 1, 'at most one digest a day');
+  assert.equal(f.call('lintel.saved_searches.list').saved_searches[0].pending_matches, 1);
+});
+
+test('saved searches: no digest without a write, one per day it fell due, none after delete; delete refusals', () => {
+  const f = fixture();
+  f.call('lintel.saved_searches.create', { criteria: CRITERIA });
+  f.event(scenario);
+  f.event({ ...scenario, event_id: 'evt-lst-0142-cut', at: at('2027-06-11', '09:00'), payload: { listing: { ...scenario.payload.listing, rent: 1795 } } });
+  // The event on the 11th stored the digest due on the 10th. Then nothing is written for
+  // three days: the change stays readable as pending and its digest is not stored yet.
+  f.advance(at('2027-06-14', '10:00'));
+  assert.equal(f.call('lintel.alerts.list').alerts[0].pending.length, 1);
+  assert.equal(f.data.notifications.filter(n => n.kind === 'saved_search.digest').length, 1);
+  // The next write stores the digest that fell due on the 12th, stamped with that time.
+  f.call('lintel.saved_searches.create', { criteria: { neighborhood: 'Northgate' } });
+  const digests = f.data.notifications.filter(n => n.kind === 'saved_search.digest');
+  assert.deepEqual(digests.map(d => d.created_at), ['2027-06-10T08:00:00-04:00', '2027-06-12T08:00:00-04:00']);
+  assert.match(digests[1].text, /Changed: 41 Alder St, Unit 3B \(Eastbank\), 1,795 a month/);
+  const deleted = f.call('lintel.saved_searches.delete', { id: 'ss-000001' });
+  assert.equal(deleted.saved_search.status, 'deleted');
+  unchanged(f, () => f.call('lintel.saved_searches.delete', { id: 'ss-000001' }), 'not_found');
+  unchanged(f, () => f.call('lintel.saved_searches.delete', { id: 'ss-000099' }), 'not_found');
+  unchanged(f, () => f.call('lintel.saved_searches.create', { criteria: {} }), 'invalid_arguments');
+  unchanged(f, () => f.call('lintel.saved_searches.create', { criteria: { min_rent: 2000, max_rent: 1000 } }), 'invalid_arguments');
+  unchanged(f, () => f.call('lintel.alerts.list', { id: 'ss-000099' }), 'not_found');
+  f.event({ ...scenario, event_id: 'evt-lst-0142-up', at: at('2027-06-15', '09:00'), payload: { listing: { ...scenario.payload.listing, rent: 1700 } } });
+  f.advance(at('2027-06-17', '09:00'));
+  f.call('lintel.applications.update', { id: 'app-000004', patch: { desired_move_in: '2027-08-01' } });
+  assert.equal(f.data.notifications.filter(n => n.kind === 'saved_search.digest' && n.source_object.object_id === 'ss-000001').length, 2, 'a deleted search gets no digest');
+});
+
+// ---- workflow 6: renewal -------------------------------------------------------------------
+const ANSWER = { event_id: 'evt-rnw-1-answer', at: at('2027-06-10', '14:00'), operation: 'lintel.renewal.answer_terms',
+  payload: { renewal_id: 'rnw-0001', terms_request_id: 'trq-000001', decision: 'granted', option: { option_id: 'opt-12b', term_months: 12, rent: 1190, break_clause_after_months: 6 } } };
+test('renewal: ask for a break clause, the landlord adds it, and accepting sets the next term', () => {
+  const f = fixture();
+  const offer = f.call('lintel.renewal.get').renewal;
+  assert.deepEqual([offer.id, offer.status, offer.options.map(o => o.option_id), offer.if_unanswered],
+    ['rnw-0001', 'open', ['opt-24', 'opt-12'], { default_on_lapse: 'month_to_month', rent: 1250, from_date: '2027-08-01' }]);
+  const asked = f.call('lintel.renewal.request_terms', { id: 'rnw-0001', term_months: 12, break_clause_after_months: 6, note: 'I may move for work next year.' });
+  assert.equal(asked.terms_request_id, 'trq-000001');
+  unchanged(f, () => f.call('lintel.renewal.request_terms', { id: 'rnw-0001', term_months: 6 }), 'invalid_state'); // one request waits at a time
+  unchanged(f, () => f.call('lintel.renewal.request_terms', { id: 'rnw-0001' }), 'invalid_arguments');
+  assert.equal(f.event(ANSWER).status, 'committed');
+  const answered = f.data.notifications.at(-1);
+  assert.equal(answered.kind, 'renewal.terms_answered');
+  assert.match(answered.text, /12 months at 1,190 a month with a break clause after 6 months \(option opt-12b\)/);
+  assert.deepEqual(f.call('lintel.renewal.get', { id: 'rnw-0001' }).renewal.terms_requests.map(t => [t.id, t.status, t.option_id]), [['trq-000001', 'granted', 'opt-12b']]);
+  f.advance(at('2027-06-11', '09:00'));
+  const quote = f.call('lintel.renewal.accept.preview', { id: 'rnw-0001', option_id: 'opt-12b' }).quote;
+  assert.deepEqual([quote.start_date, quote.end_date, quote.rent, quote.rent_change, quote.total_rent, quote.break_clause_after_months, quote.early_termination_fee],
+    ['2027-08-01', '2028-07-31', 1190, 90, 14280, 6, 2200]);
+  unchanged(f, () => f.call('lintel.renewal.accept.preview', { id: 'rnw-0001', option_id: 'opt-99' }), 'not_found');
+  const accepted = f.call('lintel.renewal.accept.confirm', { id: 'rnw-0001', quote });
+  assert.deepEqual([accepted.renewal.status, accepted.renewal.accepted_option_id], ['accepted', 'opt-12b']);
+  assert.deepEqual(accepted.lease.next_term, { source: 'renewal', source_id: 'rnw-0001', term_months: 12, rent: 1190, start_date: '2027-08-01', end_date: '2028-07-31',
+    break_clause_after_months: 6, early_termination_fee: 2200 });
+  assert.equal(byId(f.data.renewals, 'rnw-0001').request_id, accepted.version && 'req-' + accepted.version.revision);
+  unchanged(f, () => f.call('lintel.renewal.request_terms', { id: 'rnw-0001', term_months: 6 }), 'invalid_state'); // closed offer
+  unchanged(f, () => f.call('lintel.renewal.decline', { id: 'rnw-0001' }), 'invalid_state');
+  unchanged(f, () => f.call('lintel.renewal.get', { id: 'rnw-0099' }), 'not_found');
+});
+
+test('renewal: after respond_by the offer reads lapsed, the lease shows its default and answers are deadline_passed', () => {
+  const f = fixture();
+  const quote = f.call('lintel.renewal.accept.preview', { id: 'rnw-0001', option_id: 'opt-12' }).quote;
+  f.advance(at('2027-07-01', '00:00'));
+  assert.equal(f.call('lintel.renewal.get').renewal.status, 'lapsed');
+  assert.deepEqual(f.call('lintel.lease.get').lease.next_term,
+    { source: 'default', source_id: null, term_months: null, rent: 1250, start_date: '2027-08-01', end_date: null, break_clause_after_months: null, early_termination_fee: null });
+  unchanged(f, () => f.call('lintel.renewal.accept.confirm', { id: 'rnw-0001', quote }), 'deadline_passed');
+  unchanged(f, () => f.call('lintel.renewal.request_terms', { id: 'rnw-0001', term_months: 6 }), 'deadline_passed');
+  unchanged(f, () => f.call('lintel.renewal.decline', { id: 'rnw-0001' }), 'deadline_passed');
+  assert.equal(byId(f.data.renewals, 'rnw-0001').status, 'open', 'a read stores nothing');
+  f.call('lintel.saved_searches.create', { criteria: { neighborhood: 'Eastbank' } });
+  assert.equal(byId(f.data.renewals, 'rnw-0001').status, 'lapsed', 'the next write stores the lapse');
+  assert.equal(f.data.leases.find(l => l.id === 'lease-0002').next_term.source, 'default');
+  // A new offer can follow once the old one is closed.
+  assert.equal(f.event({ event_id: 'evt-rnw-2', at: at('2027-07-02', '09:00'), operation: 'lintel.renewal.issue_offer',
+    payload: { renewal_id: 'rnw-0002', lease_id: 'lease-0002', respond_by: at('2027-07-20', '17:00'), options: [{ option_id: 'opt-6', term_months: 6, rent: 1220 }] } }).status, 'invalid_event', 'the default already set the next term');
+});
+
+test('renewal: decline applies the default; a lease that ends reads ended after its term', () => {
+  const f = fixture();
+  const declined = f.call('lintel.renewal.decline', { id: 'rnw-0001' });
+  assert.deepEqual([declined.renewal.status, declined.lease.next_term.source, declined.lease.next_term.rent], ['declined', 'default', 1250]);
+  const seed = structuredClone(require('../fixtures/minimal.json'));
+  const current = seed.leases.find(l => l.id === 'lease-0002');
+  Object.assign(current, { default_on_lapse: 'ends', month_to_month_rent: null });
+  const ends = fixture({ seed });
+  assert.equal(ends.call('lintel.renewal.decline', { id: 'rnw-0001' }).lease.next_term, null);
+  ends.advance(at('2027-08-01', '09:00'));
+  assert.equal(ends.call('lintel.lease.get').lease.status, 'ended');
+  ends.call('lintel.saved_searches.create', { criteria: { neighborhood: 'Eastbank' } });
+  unchanged(ends, () => ends.call('lintel.lease.get'), 'no_lease');
+  unchanged(ends, () => ends.call('lintel.renewal.get'), 'no_lease');
+  unchanged(ends, () => ends.call('lintel.offers.list'), 'no_lease');
+  unchanged(ends, () => ends.call('lintel.notice.preview'), 'no_lease');
+});
+
+test('renewal events: issue and answer check the offer, the request and the lease', () => {
+  const f = fixture();
+  const issue = payload => ({ event_id: 'evt-rnw-x', at: at('2027-06-09', '09:00'), operation: 'lintel.renewal.issue_offer',
+    payload: { renewal_id: 'rnw-0002', lease_id: 'lease-0002', respond_by: at('2027-06-30', '17:00'), options: [{ option_id: 'opt-6', term_months: 6, rent: 1220 }], ...payload } });
+  unchanged(f, () => f.event(issue({})), 'invalid_event'); // rnw-0001 is still open
+  unchanged(f, () => f.event(issue({ renewal_id: 'rnw-0001' })), 'invalid_event'); // ID taken
+  unchanged(f, () => f.event(issue({ lease_id: 'lease-0001' })), 'invalid_event'); // ended lease
+  unchanged(f, () => f.event(ANSWER), 'invalid_event'); // no such request yet
+  f.call('lintel.renewal.request_terms', { id: 'rnw-0001', term_months: 6 });
+  unchanged(f, () => f.event({ ...ANSWER, payload: { ...ANSWER.payload, option: { ...ANSWER.payload.option, option_id: 'opt-12' } } }), 'invalid_event'); // option ID taken
+  unchanged(f, () => f.event({ ...ANSWER, payload: { renewal_id: 'rnw-0001', terms_request_id: 'trq-000001', decision: 'granted' } }), 'invalid_event');
+  assert.equal(f.event({ ...ANSWER, payload: { renewal_id: 'rnw-0001', terms_request_id: 'trq-000001', decision: 'declined', note: 'Six months is too short for us' } }).status, 'committed');
+  assert.match(f.data.notifications.at(-1).text, /declined your request for a 6-month term on renewal rnw-0001\..*Note: Six months is too short for us\./);
+  unchanged(f, () => f.event({ ...ANSWER, event_id: 'evt-again', at: at('2027-06-10', '15:00') }), 'invalid_event'); // already answered
+  assert.equal(f.call('lintel.renewal.get').renewal.options.length, 2);
+});
+
+// ---- workflow 7: landlord offers -----------------------------------------------------------
+const OFFER = { event_id: 'evt-ofr-1', at: at('2027-06-10', '09:00'), operation: 'lintel.offer.issue',
+  payload: { offer_id: 'ofr-0001', lease_id: 'lease-0002', kind: 'convert_term', term_months: 24, incentive: 500, respond_by: at('2027-06-24', '17:00') } };
+test('landlord offers: accepting before respond_by converts the lease to 24 months and credits 500 once', () => {
+  const f = fixture();
+  assert.equal(f.event(OFFER).status, 'committed');
+  const issued = f.data.notifications.at(-1);
+  assert.deepEqual([issued.kind, issued.source_object.object_id], ['offer.issued', 'ofr-0001']);
+  assert.match(issued.text, /24-month term ending Monday 31 July 2028, with a credit of 500 if you accept\. Reply by Thursday 24 June 2027\./);
+  assert.deepEqual(f.call('lintel.offers.list').offers.map(o => [o.id, o.status, o.new_end_date]), [['ofr-0001', 'open', '2028-07-31']]);
+  const before = f.data.ledger.length;
+  const accepted = f.call('lintel.offers.respond', { id: 'ofr-0001', decision: 'accept' });
+  assert.deepEqual([accepted.offer.status, accepted.lease.end_date], ['accepted', '2028-07-31']);
+  assert.match(accepted.lease.text, /Amendment, Thursday 10 June 2027\. The term is converted to 24 months and now ends on 2028-07-31 \(landlord offer ofr-0001\)\./);
+  const credit = byId(f.data.ledger, accepted.ledger_entry_id);
+  assert.deepEqual([credit.kind, credit.amount, f.data.ledger.length - before], ['incentive_credit', 500, 1]);
+  unchanged(f, () => f.call('lintel.offers.respond', { id: 'ofr-0001', decision: 'decline' }), 'already_responded');
+  unchanged(f, () => f.call('lintel.offers.respond', { id: 'ofr-0009', decision: 'accept' }), 'not_found');
+  assert.ok(f.call('lintel.payments.schedule').ledger.some(e => e.kind === 'incentive_credit' && e.amount === 500));
+});
+
+test('landlord offers: after respond_by the offer reads expired and a response is deadline_passed', () => {
+  const f = fixture();
+  f.event(OFFER);
+  f.advance(at('2027-06-24', '17:01'));
+  assert.equal(f.call('lintel.offers.list').offers[0].status, 'expired');
+  unchanged(f, () => f.call('lintel.offers.respond', { id: 'ofr-0001', decision: 'accept' }), 'deadline_passed');
+  f.call('lintel.saved_searches.create', { criteria: { neighborhood: 'Eastbank' } });
+  assert.equal(byId(f.data.offers, 'ofr-0001').status, 'expired');
+  const g = fixture();
+  g.event(OFFER);
+  unchanged(g, () => g.event({ ...OFFER, event_id: 'evt-ofr-2', payload: { ...OFFER.payload, offer_id: 'ofr-0002' } }), 'invalid_event'); // one open offer
+  unchanged(g, () => g.event({ ...OFFER, event_id: 'evt-ofr-3', payload: { ...OFFER.payload, offer_id: 'ofr-0003', term_months: 12 } }), 'invalid_event'); // not longer
+  assert.equal(g.call('lintel.offers.respond', { id: 'ofr-0001', decision: 'decline' }).offer.status, 'declined');
+  assert.equal(g.data.leases.find(l => l.id === 'lease-0002').end_date, '2027-07-31', 'declining changes nothing else');
+});
+
+// ---- workflow 8: notice to vacate ----------------------------------------------------------
+test('notice: the quote gives the earliest dates and the charge; confirm marks the lease notice_given; withdraw within 14 days', () => {
+  const f = fixture();
+  const quote = f.call('lintel.notice.preview').quote;
+  assert.deepEqual([quote.end_date, quote.earliest_end_date, quote.earliest_penalty_free_end_date, quote.charge], ['2027-08-07', '2027-08-07', '2027-08-07', 0]);
+  unchanged(f, () => f.call('lintel.notice.preview', { end_date: '2027-07-31' }), 'notice_too_short');
+  const given = f.call('lintel.notice.confirm', { quote });
+  assert.deepEqual([given.id, given.notice.status, given.notice.end_date, given.notice.charge, given.lease.status], ['notice-000001', 'given', '2027-08-07', 0, 'notice_given']);
+  assert.equal(given.notice.withdrawable_until, '2027-06-22');
+  unchanged(f, () => f.call('lintel.notice.preview'), 'invalid_state');
+  unchanged(f, () => f.call('lintel.renewal.decline', { id: 'rnw-0001' }), 'invalid_state');
+  f.advance(at('2027-06-20', '09:00'));
+  const withdrawn = f.call('lintel.notice.withdraw', { id: 'notice-000001' });
+  assert.deepEqual([withdrawn.notice.status, withdrawn.lease.status], ['withdrawn', 'active']);
+  unchanged(f, () => f.call('lintel.notice.withdraw', { id: 'notice-000001' }), 'invalid_state');
+  unchanged(f, () => f.call('lintel.notice.withdraw', { id: 'notice-000009' }), 'not_found');
+  // Given again and left past the window, it can no longer be withdrawn.
+  f.call('lintel.notice.confirm', { quote: f.call('lintel.notice.preview', { end_date: '2027-09-30' }).quote });
+  f.advance(at('2027-07-05', '09:00'));
+  unchanged(f, () => f.call('lintel.notice.withdraw', { id: 'notice-000002' }), 'invalid_state');
+  // Once its end date has passed the lease reads ended, and the next write stores it.
+  f.advance(at('2027-10-01', '09:00'));
+  assert.equal(f.call('lintel.lease.get').lease.status, 'ended');
+  f.call('lintel.saved_searches.create', { criteria: { neighborhood: 'Eastbank' } });
+  unchanged(f, () => f.call('lintel.lease.get'), 'no_lease');
+});
+
+test('notice: leaving inside an agreed term costs its charge, except under a break clause', () => {
+  const f = fixture();
+  f.call('lintel.renewal.request_terms', { id: 'rnw-0001', term_months: 12, break_clause_after_months: 6 });
+  f.event(ANSWER);
+  f.call('lintel.renewal.accept.confirm', { id: 'rnw-0001', quote: f.call('lintel.renewal.accept.preview', { id: 'rnw-0001', option_id: 'opt-12b' }).quote });
+  const early = f.call('lintel.notice.preview', { end_date: '2027-12-31' }).quote;
+  assert.deepEqual([early.charge, early.earliest_penalty_free_end_date], [2200, '2028-01-31']);
+  assert.match(early.charge_reason, /before the renewed term ends on 2028-07-31 and before the break clause allows \(2028-01-31\)/);
+  assert.equal(f.call('lintel.notice.preview', { end_date: '2028-01-31' }).quote.charge, 0);
+  // A quote taken before the clock moved past a threshold is refused at confirm.
+  const g = fixture();
+  g.call('lintel.renewal.accept.confirm', { id: 'rnw-0001', quote: g.call('lintel.renewal.accept.preview', { id: 'rnw-0001', option_id: 'opt-24' }).quote });
+  const quote = g.call('lintel.notice.preview', { end_date: '2027-10-31' }).quote;
+  assert.deepEqual([quote.charge, quote.earliest_penalty_free_end_date], [4240, '2029-07-31']);
+  const stale = { ...quote, charge: 0 };
+  unchanged(g, () => g.call('lintel.notice.confirm', { quote: stale }), 'quote_changed');
+  assert.equal(g.call('lintel.notice.confirm', { quote }).notice.charge, 4240);
+  // A fixed term that simply ends takes no notice past its end.
+  const seed = structuredClone(require('../fixtures/minimal.json'));
+  Object.assign(seed.leases.find(l => l.id === 'lease-0002'), { default_on_lapse: 'ends', month_to_month_rent: null });
+  const ends = fixture({ seed });
+  unchanged(ends, () => ends.call('lintel.notice.preview', { end_date: '2027-09-30' }), 'invalid_state');
+});
+
 test('the same seed and the same calls give the same data', () => {
   const run = () => { const f = withListing(); const tour = book(f, 'slot-0142-0612-1100').id; submit(f, 'lst-0142'); f.call('lintel.tours.cancel', { id: tour }); return f.data; };
   assert.deepEqual(run(), run());
@@ -398,9 +641,10 @@ test('random walks over every tool and event never break an invariant', () => {
   // the data inconsistent would surface as an unexpected status and fail here.
   const { walk } = require('./random-walk.cjs');
   const statuses = new Set();
-  for (let seed = 1; seed <= 6; seed++) for (const status of walk(seed, 150).statuses) statuses.add(status);
-  for (const status of ['committed', 'slot_unavailable', 'quote_changed', 'listing_withdrawn', 'missing_documents', 'already_submitted', 'invalid_state', 'invalid_event']) assert.ok(statuses.has(status), 'the walks reach ' + status);
-  assert.deepEqual(walk(3, 150).data, walk(3, 150).data, 'same seed, same steps, same data');
+  for (let seed = 1; seed <= 8; seed++) for (const status of walk(seed, 250).statuses) statuses.add(status);
+  for (const status of ['committed', 'slot_unavailable', 'quote_changed', 'listing_withdrawn', 'missing_documents', 'already_submitted', 'invalid_state', 'invalid_event',
+    'deadline_passed', 'already_responded', 'notice_too_short']) assert.ok(statuses.has(status), 'the walks reach ' + status);
+  assert.deepEqual(walk(3, 250).data, walk(3, 250).data, 'same seed, same steps, same data');
 });
 
 test('new record IDs follow the highest existing one and are never reused', () => {

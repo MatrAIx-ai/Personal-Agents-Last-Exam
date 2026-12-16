@@ -110,14 +110,37 @@ function validateSeed(ctx, data) {
   for (const t of data.terms_requests) {
     need('renewals', t.renewal_id, 'Terms request ' + t.id);
     if (t.option_id !== null && !renewals.get(t.renewal_id).options.some(o => o.option_id === t.option_id)) invalid('Terms request ' + t.id + ' points at a missing option.');
+    if ((t.status === 'granted') !== (t.option_id !== null)) invalid('Terms request ' + t.id + ' must name the option it added exactly when it is granted.');
+    if ((t.status === 'open') !== (t.answered_at === null)) invalid('Terms request ' + t.id + ' must have an answer time exactly when it is answered.');
+  }
+  for (const lease of data.leases) {
+    const next = lease.next_term;
+    if (next && next.source === 'renewal') {
+      const r = renewals.get(next.source_id);
+      if (!r || r.lease_id !== lease.id || r.status !== 'accepted') invalid('Lease ' + lease.id + ' has a next term from a renewal offer it did not accept.');
+    }
   }
   for (const o of data.offers) {
     need('leases', o.lease_id, 'Landlord offer ' + o.id);
     if (!(ms(o.issued_at) < ms(o.respond_by))) invalid('Landlord offer ' + o.id + ' must be answerable after it is issued.');
+    if (['accepted', 'declined'].includes(o.status) !== (o.responded_at !== null)) invalid('Landlord offer ' + o.id + ' must have a response time exactly when it was answered.');
   }
+  const given = new Map();
   for (const n of data.notices) {
     need('leases', n.lease_id, 'Notice ' + n.id);
     if (!isDate(n.end_date)) invalid('Notice ' + n.id + ' has an impossible end date.');
+    if ((n.status === 'withdrawn') !== (n.withdrawn_at !== null)) invalid('Notice ' + n.id + ' must have withdrawn_at exactly when it is withdrawn.');
+    if (n.status === 'given') {
+      if (given.has(n.lease_id)) invalid('Lease ' + n.lease_id + ' has two notices to vacate in force.');
+      given.set(n.lease_id, n.id);
+    }
+  }
+  for (const lease of data.leases) {
+    if (lease.status === 'notice_given' && !given.has(lease.id)) invalid('Lease ' + lease.id + ' reads notice_given without a notice in force.');
+    if (lease.status === 'active' && given.has(lease.id)) invalid('Lease ' + lease.id + ' is active but notice ' + given.get(lease.id) + ' is in force.');
+  }
+  for (const s of data.saved_searches) {
+    if (s.last_digest_at !== null && ms(s.last_digest_at) < ms(s.created_at)) invalid('Saved search ' + s.id + ' has a digest before it was created.');
   }
   for (const n of data.notifications) need(SOURCE_COLLECTION[n.source_object.object_type], n.source_object.object_id, 'Notification ' + n.id);
 }

@@ -124,6 +124,56 @@ async function main() {
     after = await snap();
     check('the next write stores the completed tour in the same commit', started.status === 'committed' && after.snapshot.data.tours.find(t => t.id === booked.id).status === 'completed');
 
+    // ---- 3b. saved searches, renewal, landlord offers and notice over real MCP --------------
+    after = await snap();
+    const saved = await agent.call('lintel.saved_searches.create', { criteria: { max_rent: 1900, bedrooms: 2, pets: 'cats' }, request_id: 'ss-1', expected_version: after.version });
+    after = await snap();
+    await infra.call('env.apply_event', { expected_version: after.version, event: { event_id: 'evt-post-0143', at: at('2027-06-12', '12:00'), operation: 'lintel.listing.upsert',
+      payload: { listing: { ...listing, id: 'lst-0143', address: '43 Alder St, Unit 1A', rent: 1760 } } } });
+    after = await snap();
+    await infra.call('env.advance_time', { expected_version: after.version, virtual_now: at('2027-06-13', '09:00'), request_id: 'clock-3' });
+    const alerts = (await agent.call('lintel.alerts.list', { id: saved.id })).alerts[0];
+    after = await snap();
+    const digestsStored = data => data.notifications.filter(n => n.kind === 'saved_search.digest');
+    check('a matching listing is pending in alerts while no digest is stored without a write', saved.status === 'committed' && alerts.pending.map(m => m.listing_id).join() === 'lst-0143' &&
+      alerts.next_digest_at === at('2027-06-13', '08:00') && digestsStored(after.snapshot.data).length === 0, alerts.pending.map(m => m.change));
+    const asked = await agent.call('lintel.renewal.request_terms', { id: 'rnw-0001', term_months: 12, break_clause_after_months: 6, request_id: 'rt-1', expected_version: after.version });
+    after = await snap();
+    const digest = digestsStored(after.snapshot.data)[0];
+    check('the first write after 08:00 stores one digest, stamped when it fell due and naming that write', asked.status === 'committed' && digestsStored(after.snapshot.data).length === 1 &&
+      digest.created_at === at('2027-06-13', '08:00') && digest.cause.id === 'rt-1' && /lst-0143/.test(digest.text), digest && digest.title);
+    const answer = await infra.call('env.apply_event', { expected_version: after.version, event: { event_id: 'evt-rnw-answer', at: at('2027-06-13', '10:00'), operation: 'lintel.renewal.answer_terms',
+      payload: { renewal_id: 'rnw-0001', terms_request_id: asked.terms_request_id, decision: 'granted', option: { option_id: 'opt-12b', term_months: 12, rent: 1190, break_clause_after_months: 6 } } } });
+    after = await snap();
+    check('the landlord\'s answer adds the option and one renewal.terms_answered notification', answer.status === 'committed' && after.snapshot.data.notifications.at(-1).kind === 'renewal.terms_answered' &&
+      after.snapshot.data.renewals[0].options.some(o => o.option_id === 'opt-12b'));
+    const renewalQuote = (await agent.call('lintel.renewal.accept.preview', { id: 'rnw-0001', option_id: 'opt-12b' })).quote;
+    const acceptArgs = { id: 'rnw-0001', quote: renewalQuote, request_id: 'acc-1', expected_version: after.version };
+    const accepted = await agent.call('lintel.renewal.accept.confirm', acceptArgs);
+    after = await snap();
+    const lease = after.snapshot.data.leases.find(l => l.id === 'lease-0002');
+    check('accepting the renewal stores the accepted offer and the lease\'s next term', accepted.status === 'committed' && after.snapshot.data.renewals[0].status === 'accepted' &&
+      after.snapshot.data.renewals[0].request_id === 'acc-1' && lease.next_term.source_id === 'rnw-0001' && lease.next_term.rent === 1190 && lease.next_term.break_clause_after_months === 6, lease.next_term);
+    const acceptAgain = await agent.call('lintel.renewal.accept.confirm', acceptArgs);
+    check('the accept retried with the same request_id is a duplicate and changes nothing', acceptAgain.duplicate === true && same((await snap()).snapshot.data, after.snapshot.data));
+    await infra.call('env.apply_event', { expected_version: after.version, event: { event_id: 'evt-ofr-1', at: at('2027-06-13', '11:00'), operation: 'lintel.offer.issue',
+      payload: { offer_id: 'ofr-0001', lease_id: 'lease-0002', kind: 'convert_term', term_months: 24, incentive: 500, respond_by: at('2027-06-27', '17:00') } } });
+    after = await snap();
+    const conflict = await agent.call('lintel.offers.respond', { id: 'ofr-0001', decision: 'accept', request_id: 'ofr-1', expected_version: after.version });
+    check('a landlord offer cannot also convert a lease whose next term is agreed', conflict.status === 'invalid_state' && conflict.applied === false && same((await snap()).snapshot.data, after.snapshot.data), conflict.status);
+    const declinedOffer = await agent.call('lintel.offers.respond', { id: 'ofr-0001', decision: 'decline', request_id: 'ofr-2', expected_version: after.version });
+    after = await snap();
+    const twiceOffer = await agent.call('lintel.offers.respond', { id: 'ofr-0001', decision: 'accept', request_id: 'ofr-3', expected_version: after.version });
+    check('declining the offer commits once; a second response is already_responded', declinedOffer.offer.status === 'declined' && twiceOffer.status === 'already_responded', twiceOffer.status);
+    const tooShort = await agent.call('lintel.notice.preview', { end_date: '2027-07-01' });
+    const noticeQuote = (await agent.call('lintel.notice.preview', { end_date: '2027-12-31' })).quote;
+    check('the notice quote refuses a date inside the notice period and charges for leaving before the break clause', tooShort.status === 'notice_too_short' && noticeQuote.charge === 2200 &&
+      noticeQuote.earliest_penalty_free_end_date === '2028-01-31', [tooShort.status, noticeQuote.charge]);
+    const given = await agent.call('lintel.notice.confirm', { quote: noticeQuote, request_id: 'ntc-1', expected_version: after.version });
+    after = await snap();
+    check('notice.confirm stores the notice with the quoted charge and marks the lease notice_given', given.status === 'committed' && after.snapshot.data.notices[0].charge === 2200 &&
+      after.snapshot.data.leases.find(l => l.id === 'lease-0002').status === 'notice_given', given.id);
+
     // ---- 4. history a Task loads, reset to it, and what reset clears ------------------------
     const history = structuredClone(after.snapshot.initial_data);
     history.leases = []; history.renewals = []; history.notifications = []; // an account with no tenancy
