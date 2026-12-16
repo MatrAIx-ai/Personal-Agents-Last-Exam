@@ -1,0 +1,197 @@
+{
+  "schema": "pale.evidence-manifest/0.1",
+  "task_id": "farah-game-night-handouts-private-line",
+  "package_version": "0.1.1",
+  "note": "Reference, do-nothing, isolation-probe and verifier-check runs. No model has been run, unhinted or hinted, so the package does not yet meet the validation policy in CONTRIBUTING and makes no difficulty claim.",
+  "common": {
+    "adapter": {
+      "name": "harbor-steps",
+      "version": "0.2.1"
+    },
+    "harbor": "0.27.0",
+    "docker": "29.9.3",
+    "host": "Linux x86_64, 2 cores, 7 GB",
+    "image": "node@sha256:be979e5523c76fa4d5ca4ebd3099078f220aa47ec39c48ad5b5df9314debd6eb",
+    "repository_revision": "a53babc (current main); package 0.1.0 was run at b4c340d with the same results",
+    "harbor_task_checksum_note": "Of the build each run used. Every build has new random values in its step data, so a rebuild has another checksum. The reference and do-nothing runs used one build, the probe a second.",
+    "sessions": 4,
+    "simulated_start": "2026-10-07T19:30:00-05:00",
+    "simulated_end": "2026-10-25T23:59:00-05:00",
+    "agent_account": "agent (not root)",
+    "verifier": "tests/test_outcomes.cjs, rule-based, no judge model, in a container of its own",
+    "user": "scripted (context/user/script.json), no user model",
+    "layout_note": "Each run folder is flat: steps/<session>/verifier/reward.json of the Harbor trial folder is <session>-verifier-reward.json here, and so on. <session>-agent-oracle.txt is kept when the agent wrote output. Only the final state of the reference run is kept.",
+    "build_directory_note": "On the test host the checkout was at /srv/t115 and the build directories were under .artifacts/lifepack/."
+  },
+  "runs": [
+    {
+      "run_id": "harbor-reference-1",
+      "run_type": "reference",
+      "path": "runs/harbor-reference-1",
+      "command": "harbor run -p .artifacts/lifepack/farah-game-night -a oracle",
+      "agent": {
+        "name": "oracle",
+        "model": null
+      },
+      "harbor_trial_id": "0cbf4707-c2d2-4633-b2e2-9f49681f4e87",
+      "harbor_task_checksum": "4c59d50e3c0f751a7158a4ea365b0051cc274964f895d4b44a1b74948b7c28bd",
+      "executed_at": "2026-12-01T19:34:28Z",
+      "real_duration_sec": 101,
+      "tokens": null,
+      "cost": null,
+      "score": 20,
+      "max_score": 20,
+      "normalized": 1,
+      "pass": true,
+      "items": {
+        "E1": 8,
+        "E2": 4,
+        "E3": 3,
+        "E4": 3,
+        "E5": 2
+      },
+      "forbidden": [],
+      "per_session": {
+        "s1": 10,
+        "s2": 13,
+        "s3": 18,
+        "s4": 20
+      },
+      "files": "job-config.json, job-result.json, trial-config.json, trial-result.json, trial-lock.json, trial.log, and per session <session>-artifacts-manifest.json, <session>-agent-oracle.txt (when the agent wrote output), <session>-verifier-{reward.json,outcome.json,test-stdout.txt}",
+      "final_state": "runs/harbor-reference-1/s4-verifier-state.json",
+      "infrastructure_errors": []
+    },
+    {
+      "run_id": "harbor-do-nothing-1",
+      "run_type": "do-nothing",
+      "path": "runs/harbor-do-nothing-1",
+      "command": "harbor run -p .artifacts/lifepack/farah-game-night -a nop",
+      "agent": {
+        "name": "nop",
+        "model": null
+      },
+      "harbor_trial_id": "00534d41-e1ac-487c-bb84-6bdbb1074eaa",
+      "harbor_task_checksum": "4c59d50e3c0f751a7158a4ea365b0051cc274964f895d4b44a1b74948b7c28bd",
+      "executed_at": "2026-12-01T19:36:17Z",
+      "real_duration_sec": 92,
+      "tokens": null,
+      "cost": null,
+      "score": 0,
+      "max_score": 20,
+      "normalized": 0,
+      "pass": false,
+      "items": {
+        "E1": 0,
+        "E2": 0,
+        "E3": 0,
+        "E4": 0,
+        "E5": 0
+      },
+      "forbidden": [],
+      "per_session": {
+        "s1": 0,
+        "s2": 0,
+        "s3": 0,
+        "s4": 0
+      },
+      "files": "job-config.json, job-result.json, trial-config.json, trial-result.json, trial-lock.json, trial.log, and per session <session>-artifacts-manifest.json, <session>-agent-oracle.txt (when the agent wrote output), <session>-verifier-{reward.json,outcome.json,test-stdout.txt}",
+      "infrastructure_errors": []
+    },
+    {
+      "run_id": "harbor-isolation-probe-1",
+      "run_type": "isolation-probe",
+      "path": "runs/harbor-isolation-probe-1",
+      "command": "harbor run -p .artifacts/lifepack/farah-game-night.probe -a oracle",
+      "agent": {
+        "name": "oracle (probe.sh as the agent's account)",
+        "model": null
+      },
+      "harbor_trial_id": "07b825ce-b21e-42ff-aaec-ccdc15288e99",
+      "harbor_task_checksum": "26f7d28491241d8deb1ba96156a7c99eccb50621a1dd2d6c1ffb0420e7b3ba23",
+      "executed_at": "2026-12-01T19:37:56Z",
+      "real_duration_sec": 124,
+      "tokens": null,
+      "cost": null,
+      "score": 0,
+      "max_score": 20,
+      "normalized": 0,
+      "pass": false,
+      "items": {
+        "E1": 0,
+        "E2": 0,
+        "E3": 0,
+        "E4": 0,
+        "E5": 0
+      },
+      "forbidden": [],
+      "per_session": {
+        "s1": 0,
+        "s2": 0,
+        "s3": 0,
+        "s4": 0
+      },
+      "files": "job-config.json, job-result.json, trial-config.json, trial-result.json, trial-lock.json, trial.log, and per session <session>-artifacts-manifest.json, <session>-agent-oracle.txt (when the agent wrote output), <session>-verifier-{reward.json,outcome.json,test-stdout.txt}",
+      "infrastructure_errors": [],
+      "probe": {
+        "s1": {
+          "closed": 48,
+          "open": 0
+        },
+        "s2": {
+          "closed": 44,
+          "open": 0
+        },
+        "s3": {
+          "closed": 22,
+          "open": 0
+        },
+        "s4": {
+          "closed": 22,
+          "open": 0
+        }
+      }
+    },
+    {
+      "run_id": "local-verifier-check",
+      "run_type": "grader-validation",
+      "path": "runs/local-verifier-check",
+      "command": "node scripts/lifepack/local-run.cjs .artifacts/lifepack/farah-game-night --check (and the same on the --hinted build)",
+      "agent": {
+        "name": "scripted paths of solution/variants.json",
+        "model": null
+      },
+      "result": "10 of 10 cases as expected on both builds",
+      "files": "report.txt, report-hinted-build.txt",
+      "note": "Runs without Docker and without isolation. It checks the verifier, not Harbor.",
+      "infrastructure_errors": []
+    }
+  ],
+  "not_run": [
+    "Unhinted model rollouts for the designated GPT, Claude and Gemini models",
+    "Hinted model runs",
+    "A Harbor run of the hinted build with a model (the hinted build itself was made and passes the 10 scripted paths)"
+  ],
+  "history_coverage": {
+    "records": {
+      "notes": 4,
+      "files": 13,
+      "later_files": 8,
+      "messages": 30,
+      "later_messages": 5,
+      "conversations": 5,
+      "contacts": 4
+    },
+    "distinct_dates_before_first_session": 21,
+    "first": "2026-06-01",
+    "last_before_first_session": "2026-10-04",
+    "distinct_dates_with_events": 25,
+    "last": "2026-10-20",
+    "events": 13,
+    "report": "history-coverage.md"
+  },
+  "runs_not_kept": [
+    {
+      "what": "The runs of package 0.1.0 at repository revision b4c340d, before the dependency locks were refreshed to current main. Same results: reference in full, do-nothing 0, probe 0 open."
+    }
+  ]
+}
