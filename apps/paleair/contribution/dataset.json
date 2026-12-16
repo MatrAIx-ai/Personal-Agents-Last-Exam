@@ -31,7 +31,7 @@
     {
       "source_id": "calibrated-network",
       "kind": "synthetic",
-      "description": "The invented PaleAir network fitted to the anchor; its flights and fares for November and December 2026 are labeled mixed (an invented airline and route with real frequencies and fare levels), earlier ones synthetic. Each PaleAir route is paired with the sampled United route closest in distance and kind: its daily frequency, departure times and block time follow that route, and its Basic, Standard and Flex base fares are the median fares observed 21 or more days out, net of the 7.5 % tax and the $12.80 segment fee, scaled by distance where the pair differs. Advance-purchase multipliers are the geometric mean over routes of the fare at each lead time against 21 days out; fares vary by weekday as observed on one route over seven days, and by flight and date within the spread observed among a page's flights. The fare brands take United's published bag fees, change fee and 24-hour rule. Before November 2026 fares are the calibrated fares times a stated monthly level, since no past fares are published. The aircraft stay PaleAir's own.",
+      "description": "The invented PaleAir network fitted to the united.com anchor; all generated PaleAir flights are labeled synthetic. Each PaleAir route is paired with the sampled United route closest in distance and kind: its daily frequency, departure times and block time follow that route, and its Basic, Standard and Flex base fares are the median fares observed 21 or more days out, net of the 7.5 % tax and the $12.80 segment fee, scaled by distance where the pair differs. Advance-purchase multipliers are the geometric mean over routes of the fare at each lead time against 21 days out; fares vary by weekday as observed on one route over seven days, and by flight and date within the spread observed among a page's flights. The fare brands take United's published bag fees, change fee and 24-hour rule. Before November 2026 fares are the calibrated fares times a stated monthly level, since no past fares are published. The aircraft stay PaleAir's own.",
       "uri": null,
       "license": "MIT",
       "usage": "permitted",
@@ -101,9 +101,8 @@
             ]
           },
           "labels": {
-            "real": "data/anchor observations",
-            "mixed": "flights and fares dated 2026-11-01 to 2026-12-31",
-            "synthetic": "everything earlier, and every person, booking and payment"
+            "real": "bts-ontime and united-anchor flights and status updates loaded into data/seed.json",
+            "synthetic": "generated PaleAir network flights and every person, booking and payment"
           }
         }
       }
@@ -111,12 +110,12 @@
     {
       "source_id": "united-anchor",
       "kind": "collected",
-      "description": "The real anchor, labeled real: public united.com pages read on 2026-12-08. 84 flight results pages on 18 routes for departures from 2026-12-09 to 2027-01-22 (one adult, one way, prices with taxes and fees), giving 589 nonstop flight observations, and 10 pages of published fees, time limits and rules. Values only (departure and arrival times, block minutes, flight numbers, aircraft, operating carrier, fares, fees and limits), each with its page URL, read time and the SHA-256 of the page HTML, in data/anchor/united-2026-12.json; the values as written while each page was open are in data/anchor/united-fsr-2026-12-08.txt and united-terms-2026-12-08.json. No page text, image, branding or account data is stored. No seat counts appeared on the pages read, and united.com publishes no past schedules or fares.",
+      "description": "Real observed flights loaded directly into data/seed.json (schedule.flights) and used to calibrate the PaleAir network: public united.com pages read on 2026-12-08. 84 flight results pages on 18 routes for departures from 2026-12-09 to 2027-01-22 (one adult, one way, prices with taxes and fees), giving 589 nonstop flight observations, and 10 pages of published fees, time limits and rules. Values only (departure and arrival times, block minutes, flight numbers, aircraft, operating carrier, fares, fees and limits), each with its page URL, read time and the SHA-256 of the page HTML, in data/anchor/united-2026-12.json; the values as written while each page was open are in data/anchor/united-fsr-2026-12-08.txt and united-terms-2026-12-08.json. No page text, image, branding or account data is stored. No seat counts appeared on the pages read, and united.com publishes no past schedules or fares.",
       "uri": "https://www.united.com",
       "license": "Factual values only (times, prices, fees and limits); no united.com text, images or branding is stored or redistributed.",
       "usage": "permitted",
       "collection": {
-        "method": "Public pages read in one interactive session in a signed-out desktop Chrome window, operated page by page through a browser extension (no headless browser), one page every 30 to 45 seconds; the flight results pages were read with data/anchor/extractor.js. No account, traveler or payment data was entered. Pages were read from 2026-12-08T17:58:23Z to 2026-12-08T19:14:39Z.",
+        "method": "Public pages read in one interactive session in a signed-out desktop Chrome window, operated page by page through a browser extension (no headless browser); consecutive page reads were spaced by a median of 40 seconds (range 5 seconds to 11.5 minutes; 30 of 89 gaps were under 30 seconds, 38 were 30 to 45 seconds, and 21 were over 45 seconds including pauses after errors); the flight results pages were read with data/anchor/extractor.js. No account, traveler or payment data was entered. Pages were read from 2026-12-08T17:58:23Z to 2026-12-08T19:14:39Z.",
         "collected_at": "2026-12-08T17:58:23Z"
       },
       "generation": null

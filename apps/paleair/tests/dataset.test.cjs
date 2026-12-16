@@ -1,7 +1,8 @@
 'use strict';
 // The 2025 to 2026 evaluation dataset in data/: the files match their
-// generators, the dataset covers every month of the window, and it loads and
-// reads back through PaleAir's tools at the dataset clock.
+// generators, the dataset loads real BTS and united.com flights directly into
+// data/seed.json, covers every month of the window, and loads and reads back
+// through PaleAir's tools at the dataset clock.
 const test = require('node:test');
 const fs = require('node:fs');
 const path = require('node:path');
@@ -11,22 +12,23 @@ const { createDriver } = require('../scripts/driver.cjs');
 const ROOT = path.resolve(__dirname, '..');
 const DATA = path.join(ROOT, 'data');
 const read = (f) => fs.readFileSync(path.join(DATA, f), 'utf8');
-const json = (v) => JSON.stringify(v, null, 2) + '\n';
+const compact = (v) => JSON.stringify(v) + '\n';
+const pretty = (v) => JSON.stringify(v, null, 2) + '\n';
 
 test('data/ matches the dataset generator and the coverage report', () => {
   const gen = require('../scripts/generate-dataset.cjs');
   const { data, log } = gen.generate();
   assert.deepEqual(log, [], 'every planned action ran');
-  assert.ok(json(data) === read('seed.json'), 'data/seed.json is stale: run node scripts/generate-dataset.cjs');
-  assert.ok(json({ initial_time: gen.CLOCK }) === read('clock.json'), 'data/clock.json is stale');
-  assert.ok(json(gen.descriptor(data)) === read('dataset.json'), 'data/dataset.json is stale');
+  assert.ok(compact(data) === read('seed.json'), 'data/seed.json is stale: run node scripts/generate-dataset.cjs');
+  assert.ok(pretty({ initial_time: gen.CLOCK }) === read('clock.json'), 'data/clock.json is stale');
+  assert.ok(pretty(gen.descriptor(data)) === read('dataset.json'), 'data/dataset.json is stale');
   const cov = require('../scripts/coverage-report.cjs');
   const r = cov.report();
-  assert.ok(json(r) === read('coverage.json'), 'data/coverage.json is stale: run node scripts/coverage-report.cjs');
+  assert.ok(pretty(r) === read('coverage.json'), 'data/coverage.json is stale: run node scripts/coverage-report.cjs');
   assert.ok(cov.markdown(r) === read('coverage.md'), 'data/coverage.md is stale');
 });
 
-test('the dataset covers every month of 2025 and 2026, labeled real, mixed or synthetic, with no generator pattern', () => {
+test('the loaded dataset is majority real, covers every month of 2025 and 2026, and has no generator pattern', () => {
   const r = JSON.parse(read('coverage.json'));
   const dataset = JSON.parse(read('dataset.json'));
   assert.equal(r.months.length, 24);
@@ -36,28 +38,30 @@ test('the dataset covers every month of 2025 and 2026, labeled real, mixed or sy
   assert.deepEqual(r.before_window, {});
   assert.ok(r.earliest_date >= '2025-01-01');
   assert.ok(r.seed_bytes < 1024 * 1024, 'the seed stays under 1 MiB');
-  for (const kind of ['refunds', 'credits_issued', 'offers_issued', 'flight_updates', 'checkins']) assert.ok(r.totals[kind] > 0, kind);
-  // Sources: the generated people and activity, the calibrated network, the
-  // united.com anchor, and one reused source per photograph.
+  for (const kind of ['loaded_flights', 'refunds', 'credits_issued', 'offers_issued', 'flight_updates', 'checkins']) assert.ok(r.totals[kind] > 0, kind);
+  // Real records are loaded directly into data/seed.json, making up the majority
+  // of all loaded records and > 90% of loaded flights.
+  assert.ok(r.real_share.loaded_all.percent > 60, 'majority of loaded records are real');
+  assert.ok(r.real_share.loaded_in_window.percent > 60, 'majority of in-window loaded records are real');
+  assert.ok(r.real_share.by_kind.loaded_flights.real_percent > 90, '> 90% of loaded flights are real');
+  assert.equal(r.real_share.months_with_real_records, 21, '20 BTS months (2025-01..2026-08) + 2026-12 united.com anchor');
+  // Sources: BTS on-time, united.com anchor, calibrated network, generated
+  // account activity, and 15 GUI photographs.
   const kinds = Object.fromEntries(dataset.sources.map((s) => [s.source_id, s.kind]));
-  assert.deepEqual(dataset.record_source_ids, ['generated', 'calibrated-network', 'united-anchor']);
+  assert.deepEqual(dataset.record_source_ids, ['bts-ontime', 'united-anchor', 'calibrated-network', 'generated']);
+  assert.equal(kinds['bts-ontime'], 'reused');
   assert.equal(kinds['united-anchor'], 'collected');
-  assert.equal(dataset.sources.filter((s) => s.kind === 'reused').length, 15);
-  // The repository's dataset contract. A standalone copy of the App (as
-  // app:verify runs it) has no runtime folder, and the check is left to the
-  // repository's own run.
+  assert.equal(dataset.sources.filter((s) => s.source_id.startsWith('photo-')).length, 15);
   const contract = path.join(ROOT, '../../runtime/contracts/validate.cjs');
   if (fs.existsSync(contract)) require(contract).validate('dataset', dataset);
-  // Labels: real only from the anchor, mixed only from November 2026 on.
+  // Labels: BTS real in 2025-01..2026-08, united.com anchor real in 2026-12 (+ 2027-01 after window).
   const label = (id, l) => r.labels.find((x) => x.source_id === id && x.label === l);
-  assert.ok(label('united-anchor', 'real').in_window > 0 && label('calibrated-network', 'mixed').in_window > 0);
+  assert.ok(label('bts-ontime', 'real').in_window >= 1700);
+  assert.ok(label('united-anchor', 'real').in_window >= 400);
   for (const m of r.months) {
-    if (m.month < '2026-11') assert.equal(m.by_label['calibrated-network/mixed'], 0, m.month);
-    else assert.equal(m.by_label['calibrated-network/synthetic'], 0, m.month);
-    if (m.month < '2026-12') assert.equal(m.by_label['united-anchor/real'], 0, m.month);
+    if (m.month <= '2026-08') assert.ok(m.by_label['bts-ontime/real'] >= 70, m.month);
+    if (m.month === '2026-12') assert.ok(m.by_label['united-anchor/real'] >= 400, m.month);
   }
-  // No repeated values, fixed intervals or repeated text; fares and seats left
-  // move with the departure time and the day.
   assert.deepEqual(r.generator_patterns.found, []);
   assert.ok(r.generator_patterns.fares.by_departure_time.pairs > 1000 && r.generator_patterns.fares.by_day.pairs > 1000);
 });
@@ -81,13 +85,12 @@ test('the anchor, the calibration and the photographs match their files', () => 
     const source = dataset.sources.find((s) => s.source_id === 'photo-' + p.photo_id);
     assert.ok(source && source.uri === p.source_url && source.description.includes(p.sha256), p.file);
   }
-  // One photo per airport and per aircraft model of the network.
   const { network } = require('../scripts/fixture-data.cjs');
   assert.deepEqual(photos.filter((p) => p.kind === 'destination').map((p) => p.airport).sort(), network.airports.map((a) => a.code).sort());
   assert.deepEqual(photos.filter((p) => p.kind === 'aircraft').map((p) => p.aircraft).sort(), [...new Set(network.aircraft.map((a) => a.model))].sort());
 });
 
-test('the dataset loads at its clock and reads back through the tools', () => {
+test('the dataset loads at its clock and reads back both PaleAir trips and real BTS/united.com flights', () => {
   const seed = JSON.parse(read('seed.json'));
   const at = JSON.parse(read('clock.json')).initial_time;
   const dataset = JSON.parse(read('dataset.json'));
@@ -98,6 +101,18 @@ test('the dataset loads at its clock and reads back through the tools', () => {
   assert.ok(by('completed').length > 30);
   assert.ok(by('canceled').length > 0);
   assert.equal(by('ticketed').length, 3, 'three upcoming trips');
+  // Real united.com anchor flights are searchable and queryable through the App's tools.
+  const uaSearch = d.call('paleair.flights.search', { origin: 'DEN', destination: 'PDX', depart_date: '2027-01-22', travelers: 1 });
+  assert.ok(uaSearch.outbound.options.some((it) => it.flights[0].flight_number === 'UA1247'), 'real UA1247 DEN-PDX flight is searchable');
+  const uaStatus = d.call('paleair.status.get', { listing_id: 'UA1247-2027-01-22' });
+  assert.equal(uaStatus.flight.origin.code, 'DEN');
+  assert.equal(uaStatus.flight.destination.code, 'PDX');
+  // Real BTS historical operated flights (and their delays/cancellations) read back through status.get.
+  const bts = JSON.parse(fs.readFileSync(path.join(DATA, 'anchor/bts-2025-2026.json'), 'utf8'));
+  const sampleCanceled = bts.flights.find((f) => f.status === 'canceled');
+  const btsStatus = d.call('paleair.status.get', { listing_id: sampleCanceled.flight + '-' + sampleCanceled.date });
+  assert.equal(btsStatus.flight.status, 'canceled');
+  assert.equal(btsStatus.flight.origin.code, sampleCanceled.origin);
   // Past trips show their operated flights; receipts and credits read back.
   const past = by('completed')[0];
   const trip = d.call('paleair.trips.get', { trip_id: past.trip_id }).trip;
@@ -106,7 +121,6 @@ test('the dataset loads at its clock and reads back through the tools', () => {
   assert.equal(receipt.trip_id, past.trip_id);
   assert.ok(receipt.receipt.total_cents > 0);
   assert.ok(d.call('paleair.credits.list', {}).credits.length > 0);
-  // The upcoming trips are in the generated schedule and can be checked in.
   const upcoming = by('ticketed').map((t) => d.call('paleair.trips.get', { trip_id: t.trip_id }).trip);
   assert.ok(upcoming.every((t) => t.slices[0].segments[0].departs_at.slice(0, 10) >= '2027-01-11'));
   d.advance('2027-01-14T18:00:00-07:00');

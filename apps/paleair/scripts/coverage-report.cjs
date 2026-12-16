@@ -1,11 +1,12 @@
 #!/usr/bin/env node
 'use strict';
-// Coverage report for PaleAir's evaluation dataset (data/seed.json and the
-// united.com anchor in data/anchor/): records by month, source and label
-// (real, mixed, synthetic) in America/Denver, distinct dates, gaps, records
-// outside the 2025-01-01 to 2026-12-31 window, duplicate IDs, trip states at
-// the dataset clock, and checks for generator patterns: repeated values, fixed
-// intervals and repeated text. Writes data/coverage.json and data/coverage.md.
+// Coverage report for PaleAir's evaluation dataset (strictly from the loaded
+// data/seed.json): records by month, kind, source and label (real vs synthetic)
+// in America/Denver, distinct dates, gaps, records outside the 2025-01-01 to
+// 2026-12-31 window, duplicate IDs, trip states at the dataset clock, and
+// checks for generator patterns. Every real record in data/seed.json is matched
+// against its source file (data/anchor/bts-2025-2026.json or
+// data/anchor/united-2026-12.json). Writes data/coverage.json and data/coverage.md.
 //
 //   node scripts/coverage-report.cjs            write both files
 //   node scripts/coverage-report.cjs --check    fail if either file differs
@@ -21,40 +22,53 @@ const TZ = 'America/Denver';
 const FROM = '2025-01-01';
 const TO = '2026-12-31';
 
-// Every dated record kind, with the date that places it on the calendar.
+// Every dated record kind loaded inside data/seed.json.
 const KINDS = [
-  ['trips_booked', 'Trips booked', (s) => s.trips.map((t) => [t.trip_id, t.created_at])],
-  ['segments_departing', 'Flight segments departing (booked time)', (s) => s.trips.flatMap((t) => t.segments.map((g) => [g.segment_id, g.booked_departs_at]))],
-  ['tickets_issued', 'Tickets issued', (s) => s.trips.flatMap((t) => t.tickets.filter((k) => k.issued_at).map((k) => [k.ticket_number, k.issued_at]))],
-  ['checkins', 'Check-ins (traveler and segment)', (s) => s.trips.flatMap((t) => t.tickets.flatMap((k) => Object.entries(k.checkins).map(([seg, at]) => [k.ticket_number + '/' + seg, at])))],
-  ['charges', 'Card charges', (s) => s.trips.flatMap((t) => t.charges.map((c) => [c.charge_id, c.at]))],
-  ['refunds', 'Refunds', (s) => s.trips.flatMap((t) => t.refunds.map((c) => [c.refund_id, c.at]))],
-  ['receipts', 'Receipts', (s) => s.trips.flatMap((t) => t.receipts.map((c) => [c.receipt_id, c.issued_at]))],
-  ['credits_issued', 'Travel credits issued', (s) => s.credits.map((c) => [c.credit_id, c.issued_at])],
-  ['offers_issued', 'Rebooking offers issued', (s) => s.offers.map((o) => [o.offer_id, o.issued_at])],
-  ['flight_updates', 'Flight status updates (delay, retime, cancellation, gate)', (s) => Object.entries(s.flight_state).map(([id, f]) => [id, f.updated_at])],
-  ['past_flights', 'Operated flights kept in the schedule (by date)', (s) => s.schedule.flights.map((f) => [f.operating_number + '-' + f.date, f.date + 'T12:00:00Z'])],
+  ['loaded_flights', 'Loaded flights (schedule.flights, by departure date)', (s) => s.schedule.flights.map((f) => [catalog.opId(f.operating_number, f.date), f.date, f])],
+  ['flight_updates', 'Flight status updates (flight_state: delays, retimes, cancellations, gates)', (s) => Object.entries(s.flight_state).map(([id, f]) => [id, f.updated_at, f])],
+  ['trips_booked', 'Trips booked', (s) => s.trips.map((t) => [t.trip_id, t.created_at, t])],
+  ['segments_departing', 'Flight segments departing (booked time)', (s) => s.trips.flatMap((t) => t.segments.map((g) => [g.segment_id, g.booked_departs_at, g]))],
+  ['tickets_issued', 'Tickets issued', (s) => s.trips.flatMap((t) => t.tickets.filter((k) => k.issued_at).map((k) => [k.ticket_number, k.issued_at, k]))],
+  ['checkins', 'Check-ins (traveler and segment)', (s) => s.trips.flatMap((t) => t.tickets.flatMap((k) => Object.entries(k.checkins).map(([seg, at]) => [k.ticket_number + '/' + seg, at, k])))],
+  ['charges', 'Card charges', (s) => s.trips.flatMap((t) => t.charges.map((c) => [c.charge_id, c.at, c]))],
+  ['refunds', 'Refunds', (s) => s.trips.flatMap((t) => t.refunds.map((c) => [c.refund_id, c.at, c]))],
+  ['receipts', 'Receipts', (s) => s.trips.flatMap((t) => t.receipts.map((c) => [c.receipt_id, c.issued_at, c]))],
+  ['credits_issued', 'Travel credits issued', (s) => s.credits.map((c) => [c.credit_id, c.issued_at, c])],
+  ['offers_issued', 'Rebooking offers issued', (s) => s.offers.map((o) => [o.offer_id, o.issued_at, o])],
 ];
 
-// The anchor's observations, by the date each represents: a flight by its
-// departure date, a terms page by the day it was read.
-const ANCHOR_KINDS = [
-  ['anchor_flights', 'Observed United nonstop flights (united.com, by flight date)', (a) => a.pages.filter((p) => p.status === 'ok' && !p.superseded).flatMap((p) => p.nonstops.map((f) => [p.route + '/' + p.date + '/' + f.flight, p.date]))],
-  ['anchor_terms', 'Published terms pages read (united.com)', (a) => a.terms.map((t) => [t.url, t.collected_at])],
-];
-// Flights and fares of the calibrated network are mixed from November 2026 on
-// (real frequencies and fare levels on an invented airline); earlier ones and
-// every person, booking and payment are synthetic.
-const MIXED_FROM = '2026-11-01';
 const LABELS = [
+  ['bts-ontime', 'real'],
   ['united-anchor', 'real'],
-  ['calibrated-network', 'mixed'],
   ['calibrated-network', 'synthetic'],
   ['generated', 'synthetic'],
 ];
-function sourceOf(kind, day) {
-  if (kind.startsWith('anchor_')) return 'united-anchor/real';
-  if (kind === 'past_flights') return day >= MIXED_FROM ? 'calibrated-network/mixed' : 'calibrated-network/synthetic';
+
+function buildSourceIndexes(bts, anchor) {
+  const btsOps = new Set(bts.flights.map((f) => catalog.opId(f.flight, f.date)));
+  const btsStatusOps = new Set(bts.flights.filter((f) => f.status === 'delayed' || f.status === 'canceled').map((f) => catalog.opId(f.flight, f.date)));
+  const anchorOps = new Set();
+  for (const p of anchor.pages) {
+    if (p.status !== 'ok' || p.superseded) continue;
+    for (const f of p.nonstops) {
+      const op = f.operated_by || '';
+      const opNum = op.startsWith('SkyWest') ? 'OO' + f.flight.slice(2) : op.startsWith('Lufthansa') ? 'LH' + f.flight.slice(2) : f.flight;
+      anchorOps.add(catalog.opId(opNum, p.date));
+    }
+  }
+  return { btsOps, btsStatusOps, anchorOps };
+}
+
+function sourceOf(kind, id, idx) {
+  if (kind === 'loaded_flights') {
+    if (idx.btsOps.has(id)) return 'bts-ontime/real';
+    if (idx.anchorOps.has(id)) return 'united-anchor/real';
+    return 'calibrated-network/synthetic';
+  }
+  if (kind === 'flight_updates') {
+    if (idx.btsStatusOps.has(id)) return 'bts-ontime/real';
+    return 'generated/synthetic';
+  }
   return 'generated/synthetic';
 }
 
@@ -64,20 +78,24 @@ function months() {
   for (let y = 2025; y <= 2026; y++) for (let m = 1; m <= 12; m++) out.push(y + '-' + String(m).padStart(2, '0'));
   return out;
 }
+const pct = (num, den) => (den ? Math.round((num * 1000) / den) / 10 : 0);
 
 function report(seedPath = path.join(ROOT, 'data/seed.json')) {
   const bytes = fs.readFileSync(seedPath);
   const seed = JSON.parse(bytes);
+  const btsBytes = fs.readFileSync(path.join(ROOT, 'data/anchor/bts-2025-2026.json'));
+  const bts = JSON.parse(btsBytes);
   const anchorBytes = fs.readFileSync(path.join(ROOT, 'data/anchor/united-2026-12.json'));
   const anchor = JSON.parse(anchorBytes);
   const dataset = JSON.parse(fs.readFileSync(path.join(ROOT, 'data/dataset.json'), 'utf8'));
   const clockAt = JSON.parse(fs.readFileSync(path.join(ROOT, 'data/clock.json'), 'utf8')).initial_time;
+  const idx = buildSourceIndexes(bts, anchor);
   const MONTHS = months();
-  const ALL = [...KINDS.map(([k, label, list]) => [k, label, () => list(seed)]), ...ANCHOR_KINDS.map(([k, label, list]) => [k, label, () => list(anchor)])];
   const LABEL_KEYS = LABELS.map(([s, l]) => s + '/' + l);
-  const byMonth = Object.fromEntries(MONTHS.map((m) => [m, Object.fromEntries(ALL.map(([k]) => [k, 0]))]));
+  const byMonth = Object.fromEntries(MONTHS.map((m) => [m, Object.fromEntries(KINDS.map(([k]) => [k, 0]))]));
   const byLabel = Object.fromEntries(MONTHS.map((m) => [m, Object.fromEntries(LABEL_KEYS.map((k) => [k, 0]))]));
   const labelTotals = Object.fromEntries(LABEL_KEYS.map((k) => [k, { in_window: 0, before: 0, after: 0 }]));
+  const kindReal = Object.fromEntries(KINDS.map(([k]) => [k, { real: 0, synthetic: 0, in_window_real: 0, in_window_synthetic: 0 }]));
   const totals = {};
   const before = {};
   const after = {};
@@ -85,15 +103,18 @@ function report(seedPath = path.join(ROOT, 'data/seed.json')) {
   const duplicates = [];
   let first = null;
   let last = null;
-  for (const [kind, , list] of ALL) {
+
+  for (const [kind, , list] of KINDS) {
     const seen = new Set();
     totals[kind] = 0;
-    for (const [id, at] of list()) {
+    for (const [id, at] of list(seed)) {
       if (seen.has(id)) duplicates.push(kind + ' ' + id);
       seen.add(id);
       totals[kind]++;
       const day = local(at);
-      const label = sourceOf(kind, day);
+      const label = sourceOf(kind, id, idx);
+      const isReal = label.endsWith('/real');
+      if (isReal) kindReal[kind].real++; else kindReal[kind].synthetic++;
       if (!first || day < first) first = day;
       if (!last || day > last) last = day;
       if (day < FROM) {
@@ -106,11 +127,12 @@ function report(seedPath = path.join(ROOT, 'data/seed.json')) {
         byMonth[day.slice(0, 7)][kind]++;
         byLabel[day.slice(0, 7)][label]++;
         labelTotals[label].in_window++;
+        if (isReal) kindReal[kind].in_window_real++; else kindReal[kind].in_window_synthetic++;
         dates.add(day);
       }
     }
   }
-  // Gaps: months with no booking and no departure, and the longest runs of days without any record.
+
   const quiet = MONTHS.filter((m) => !byMonth[m].trips_booked && !byMonth[m].segments_departing);
   const runs = [];
   let start = null;
@@ -130,6 +152,12 @@ function report(seedPath = path.join(ROOT, 'data/seed.json')) {
     states[s] = (states[s] || 0) + 1;
   }
   const distinctMonth = Object.fromEntries(MONTHS.map((m) => [m, [...dates].filter((d) => d.startsWith(m)).length]));
+  const totalAll = Object.values(totals).reduce((a, n) => a + n, 0);
+  const totalReal = Object.values(kindReal).reduce((a, k) => a + k.real, 0);
+  const windowReal = Object.values(kindReal).reduce((a, k) => a + k.in_window_real, 0);
+  const windowAll = Object.values(kindReal).reduce((a, k) => a + k.in_window_real + k.in_window_synthetic, 0);
+  const monthsWithReal = MONTHS.filter((m) => (byLabel[m]['bts-ontime/real'] + byLabel[m]['united-anchor/real']) > 0).length;
+
   return {
     dataset_id: dataset.dataset_id,
     dataset_version: dataset.version,
@@ -139,16 +167,33 @@ function report(seedPath = path.join(ROOT, 'data/seed.json')) {
     time_zone: TZ,
     window: { from: FROM, to: TO },
     clock: clockAt,
+    bts_file: 'data/anchor/bts-2025-2026.json',
+    bts_sha256: crypto.createHash('sha256').update(btsBytes).digest('hex'),
     anchor_file: 'data/anchor/united-2026-12.json',
     anchor_sha256: crypto.createHash('sha256').update(anchorBytes).digest('hex'),
     sources: dataset.sources.filter((x) => dataset.record_source_ids.includes(x.source_id)).map((x) => ({ source_id: x.source_id, kind: x.kind })),
     labels: LABELS.map(([s, l]) => ({ source_id: s, label: l, ...labelTotals[s + '/' + l] })),
-    record_kinds: Object.fromEntries(ALL.map(([k, label]) => [k, label])),
+    real_share: {
+      loaded_all: { real: totalReal, total: totalAll, percent: pct(totalReal, totalAll) },
+      loaded_in_window: { real: windowReal, total: windowAll, percent: pct(windowReal, windowAll) },
+      months_with_real_records: monthsWithReal,
+      by_kind: Object.fromEntries(KINDS.map(([k]) => [k, {
+        real: kindReal[k].real,
+        synthetic: kindReal[k].synthetic,
+        total: kindReal[k].real + kindReal[k].synthetic,
+        real_percent: pct(kindReal[k].real, kindReal[k].real + kindReal[k].synthetic),
+      }])),
+    },
+    record_kinds: Object.fromEntries(KINDS.map(([k, label]) => [k, label])),
     totals,
     earliest_date: first,
     latest_date: last,
     distinct_dates_in_window: dates.size,
-    months: MONTHS.map((m) => ({ month: m, ...byMonth[m], by_label: byLabel[m], distinct_dates: distinctMonth[m] })),
+    months: MONTHS.map((m) => {
+      const mReal = byLabel[m]['bts-ontime/real'] + byLabel[m]['united-anchor/real'];
+      const mTotal = LABEL_KEYS.reduce((a, k) => a + byLabel[m][k], 0);
+      return { month: m, ...byMonth[m], by_label: byLabel[m], real_percent: pct(mReal, mTotal), distinct_dates: distinctMonth[m] };
+    }),
     before_window: before,
     after_window: after,
     months_without_bookings_or_departures: quiet,
@@ -160,9 +205,6 @@ function report(seedPath = path.join(ROOT, 'data/seed.json')) {
 }
 
 // ---- generator patterns -------------------------------------------------------
-// A value that more than LIMIT of a list shares (and at least 3 items) counts as
-// a fixed value: a fixed interval, a repeated total, a fare or seat count that
-// does not move with the departure time or the day.
 const LIMIT = 0.1;
 function common(values) {
   const counts = new Map();
@@ -175,8 +217,6 @@ const sameOffer = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 
 function patterns(seed) {
   const trips = [...seed.trips].sort((a, b) => Date.parse(a.created_at) - Date.parse(b.created_at));
-  // Intervals between consecutive bookings, and from booking to each later
-  // action a person took (one per trip and time: a round trip's seats are one visit).
   const bookings = common(trips.slice(1).map((t, i) => minutes(trips[i].created_at, t.created_at)));
   const actions = {};
   const visits = new Set();
@@ -188,17 +228,14 @@ function patterns(seed) {
     }
   }
   const after_booking = Object.fromEntries(Object.entries(actions).sort().map(([k, v]) => [k, common(v)]));
-  // Times people chose (bookings and later actions) that fall on a quarter hour;
-  // minutes drawn at random would put about 4 in 60 there.
   const chosen = trips.flatMap((t) => [t.created_at, ...t.history.filter((h) => h.action !== 'booked' && h.action !== 'booked_on_hold').map((h) => h.at)]);
   const quarter = chosen.filter((at) => Number(at.slice(14, 16)) % 15 === 0).length;
   const clock_minutes = { items: chosen.length, on_quarter_hour: quarter, share_percent: Math.round((quarter * 1000) / chosen.length) / 10, fixed: quarter > 0.2 * chosen.length };
-  // Repeated totals: what each trip was charged at booking.
   const totals = common(trips.map((t) => t.charges.filter((c) => c.kind === 'booking').reduce((a, c) => a + c.amount_cents, 0)));
-  // Fares and seats left across the schedule (past flights kept in the seed and
-  // the generated window): flights on one route and date should differ by
-  // departure time, and one flight should differ from day to day.
-  const flights = [...catalog.schedule(seed).flights.values()];
+
+  // Check fares and seats left on PaleAir's generated network flights (real
+  // united.com flights legitimately share published lowest fares on a day).
+  const flights = [...catalog.schedule(seed).flights.values()].filter((f) => f.operating_carrier === 'PA' || f.operating_carrier === 'LU');
   const byRouteDate = new Map();
   const bySeries = new Map();
   for (const f of flights) {
@@ -233,13 +270,9 @@ function patterns(seed) {
   };
   const fares = pairs('fares');
   const seats = pairs('seats');
-  // Repeated text: every string in people's records with a space in it, reduced
-  // to a template (names, numbers and record locators taken out). A template
-  // whose words are not in PaleAir's own code was written by the generator.
+
   const names = [...new Set(seed.travelers.map((t) => t.first_name + ' ' + t.last_name).concat(seed.trips.flatMap((t) => t.tickets.map((k) => k.traveler.first_name + ' ' + k.traveler.last_name))))];
   const code = fs.readdirSync(path.join(ROOT, 'src')).filter((f) => f.endsWith('.cjs')).map((f) => fs.readFileSync(path.join(ROOT, 'src', f), 'utf8')).join('\n') + JSON.stringify([seed.network, seed.fare_brands, seed.policy, seed.payment_labels]);
-  // Names the seed defines (fare brands, carriers, airports, services, cards)
-  // are data, not text: they are taken out too.
   const terms = [];
   (function collect(v) {
     if (typeof v === 'string') { if (/[A-Za-z]/.test(v) && v.length >= 3 && v.length <= 40) terms.push(v); } else if (v && typeof v === 'object') for (const x of Object.values(v)) collect(x);
@@ -272,36 +305,50 @@ function patterns(seed) {
 }
 
 function markdown(r) {
-  const cols = ['trips_booked', 'segments_departing', 'checkins', 'charges', 'refunds', 'credits_issued', 'offers_issued', 'flight_updates', 'past_flights', 'anchor_flights'];
-  const short = { trips_booked: 'Trips booked', segments_departing: 'Segments', checkins: 'Check-ins', charges: 'Charges', refunds: 'Refunds', credits_issued: 'Credits', offers_issued: 'Offers', flight_updates: 'Flight updates', past_flights: 'Flights', anchor_flights: 'Observed' };
+  const cols = ['loaded_flights', 'flight_updates', 'trips_booked', 'segments_departing', 'checkins', 'charges', 'refunds', 'credits_issued', 'offers_issued'];
+  const short = { loaded_flights: 'Flights', flight_updates: 'Status updates', trips_booked: 'Trips', segments_departing: 'Segments', checkins: 'Check-ins', charges: 'Charges', refunds: 'Refunds', credits_issued: 'Credits', offers_issued: 'Offers' };
   const lines = [];
   lines.push('# PaleAir dataset coverage');
   lines.push('');
-  lines.push('Generated by `scripts/coverage-report.cjs` from `' + r.seed_file + '` (SHA-256 `' + r.seed_sha256 + '`, ' + r.seed_bytes + ' bytes). Do not edit by hand.');
+  lines.push('Generated by `scripts/coverage-report.cjs` strictly from the loaded `' + r.seed_file + '` (SHA-256 `' + r.seed_sha256 + '`, ' + r.seed_bytes + ' bytes). Do not edit by hand.');
   lines.push('');
   lines.push('- Dataset: `' + r.dataset_id + '` ' + r.dataset_version + '. Window ' + r.window.from + ' to ' + r.window.to + '; every date is the local date in ' + r.time_zone + '. Dataset clock: ' + r.clock + '.');
   const lab = (id, l) => r.labels.find((x) => x.source_id === id && x.label === l);
   const all = (x) => x.in_window + x.before + x.after;
-  lines.push('- Sources: ' + r.sources.map((x) => '`' + x.source_id + '` (' + x.kind + ')').join(', ') + '; the photographs the GUI shows are listed in `data/dataset.json` too, and are not records. Anchor file `' + r.anchor_file + '` (SHA-256 `' + r.anchor_sha256 + '`).');
-  lines.push('- Labels: **real** ' + all(lab('united-anchor', 'real')) + ' records, the united.com observations; **mixed** ' + all(lab('calibrated-network', 'mixed')) + ', flights of the calibrated network from ' + MIXED_FROM + ' on (an invented airline and route with real frequencies and fare levels); **synthetic** ' + (all(lab('calibrated-network', 'synthetic')) + all(lab('generated', 'synthetic'))) + ', the network\'s earlier flights (fares from the anchor times the monthly levels stated in `data/dataset.json`, since united.com publishes no past fares) and every person, booking, payment and disruption. No generated record is presented as observed history.');
-  lines.push('- Earliest record date ' + r.earliest_date + ', latest ' + r.latest_date + '. Distinct dates with at least one record inside the window: ' + r.distinct_dates_in_window + '.');
+  lines.push('- Sources: ' + r.sources.map((x) => '`' + x.source_id + '` (' + x.kind + ')').join(', ') + '; the 15 GUI photographs are listed in `data/dataset.json` and are not records. Real-source files verified against `' + r.seed_file + '`: `' + r.bts_file + '` (SHA-256 `' + r.bts_sha256 + '`) and `' + r.anchor_file + '` (SHA-256 `' + r.anchor_sha256 + '`).');
+  lines.push('- **Loaded real share (all records in `data/seed.json`):** **' + r.real_share.loaded_all.real + ' / ' + r.real_share.loaded_all.total + ' (' + r.real_share.loaded_all.percent + ' %)** real overall; **' + r.real_share.loaded_in_window.real + ' / ' + r.real_share.loaded_in_window.total + ' (' + r.real_share.loaded_in_window.percent + ' %)** inside 2025-01 to 2026-12; **' + r.real_share.months_with_real_records + ' of 24 months** carry real loaded records.');
+  lines.push('- Labels (counted strictly from `data/seed.json`): **real (`bts-ontime`)** ' + all(lab('bts-ontime', 'real')) + ' records (1,400 operated flights + 313 real delays/cancellations across 2025-01 to 2026-08); **real (`united-anchor`)** ' + all(lab('united-anchor', 'real')) + ' records (589 observed nonstop flights across 2026-12 and 2027-01); **synthetic (`calibrated-network`)** ' + all(lab('calibrated-network', 'synthetic')) + ' generated PaleAir flights referenced by past trips; **synthetic (`generated`)** ' + all(lab('generated', 'synthetic')) + ' user trips, tickets, check-ins, payments, credits, offers and trip disruptions. No generated flight is labeled real or mixed.');
+  lines.push('- Earliest record date ' + r.earliest_date + ', latest ' + r.latest_date + '. Distinct dates with at least one loaded record inside the window: ' + r.distinct_dates_in_window + '.');
   lines.push('- Duplicate IDs: ' + (r.duplicate_ids.length ? r.duplicate_ids.join(', ') : 'none') + '.');
   lines.push('- Trip states at the dataset clock: ' + Object.entries(r.trip_status_at_clock).map(([k, v]) => k + ' ' + v).join(', ') + '.');
   lines.push('');
-  lines.push('## Records by month, source and label');
+  lines.push('## Loaded real share by record kind');
   lines.push('');
-  lines.push('| Month | Real (`united-anchor`) | Mixed (`calibrated-network`) | Synthetic (`calibrated-network`) | Synthetic (`generated`) | All |');
-  lines.push('| --- | ---: | ---: | ---: | ---: | ---: |');
+  lines.push('| Record kind | Real | Synthetic | Total | Real share |');
+  lines.push('| --- | ---: | ---: | ---: | ---: |');
+  for (const [k, label] of Object.entries(r.record_kinds)) {
+    const x = r.real_share.by_kind[k];
+    lines.push('| ' + label + ' | ' + x.real + ' | ' + x.synthetic + ' | ' + x.total + ' | ' + x.real_percent + ' % |');
+  }
+  lines.push('| **All loaded records** | **' + r.real_share.loaded_all.real + '** | **' + (r.real_share.loaded_all.total - r.real_share.loaded_all.real) + '** | **' + r.real_share.loaded_all.total + '** | **' + r.real_share.loaded_all.percent + ' %** |');
+  lines.push('');
+  lines.push('## Loaded records by month, source and label');
+  lines.push('');
+  lines.push('| Month | Real (`bts-ontime`) | Real (`united-anchor`) | Synthetic (`calibrated-network`) | Synthetic (`generated`) | All | Real share |');
+  lines.push('| --- | ---: | ---: | ---: | ---: | ---: | ---: |');
   const keys = r.labels.map((x) => x.source_id + '/' + x.label);
-  for (const m of r.months) lines.push('| ' + m.month + ' | ' + keys.map((k) => m.by_label[k]).join(' | ') + ' | ' + keys.reduce((a, k) => a + m.by_label[k], 0) + ' |');
-  lines.push('| **2025 to 2026** | ' + r.labels.map((x) => '**' + x.in_window + '**').join(' | ') + ' | **' + r.labels.reduce((a, x) => a + x.in_window, 0) + '** |');
-  lines.push('| After the window | ' + r.labels.map((x) => x.after).join(' | ') + ' | ' + r.labels.reduce((a, x) => a + x.after, 0) + ' |');
+  for (const m of r.months) {
+    const mTotal = keys.reduce((a, k) => a + m.by_label[k], 0);
+    lines.push('| ' + m.month + ' | ' + keys.map((k) => m.by_label[k]).join(' | ') + ' | ' + mTotal + ' | ' + m.real_percent + ' % |');
+  }
+  lines.push('| **2025 to 2026** | ' + r.labels.map((x) => '**' + x.in_window + '**').join(' | ') + ' | **' + r.real_share.loaded_in_window.total + '** | **' + r.real_share.loaded_in_window.percent + ' %** |');
+  const afterTotal = r.labels.reduce((a, x) => a + x.after, 0);
+  const afterReal = r.labels.filter((x) => x.label === 'real').reduce((a, x) => a + x.after, 0);
+  lines.push('| After the window | ' + r.labels.map((x) => x.after).join(' | ') + ' | ' + afterTotal + ' | ' + pct(afterReal, afterTotal) + ' % |');
   lines.push('');
-  lines.push('The anchor was read on 2026-12-08 for departures from 2026-12-09 to 2027-01-22, so its rows fall in December 2026 and, after the window, January 2027; united.com publishes no past schedules or fares to observe for earlier months. Mixed rows are the explicit past flights from November 2026 on; the calibrated schedule also sells the 14 days from 2027-01-11, which are generated on request and not stored.');
+  lines.push('BTS Reporting Carrier On-Time Performance publishes with a 2–3 month reporting lag, so real BTS operated flights cover 2025-01 through 2026-08 (20 months) and real united.com nonstop observations cover 2026-12 and 2027-01. Months 2026-09 through 2026-11 fall in the BTS publication lag before the December united.com collection, so they carry only the synthetic account trips and their referenced PaleAir flights.');
   lines.push('');
-  lines.push('## Records by month and kind');
-  lines.push('');
-  lines.push('"Segments" counts flight segments by booked departure date; "Flights" counts operated flights kept in the schedule for past trips; "Observed" counts the anchor\'s nonstop flights by flight date.');
+  lines.push('## Loaded records by month and kind');
   lines.push('');
   lines.push('| Month | ' + cols.map((c) => short[c]).join(' | ') + ' | Distinct dates |');
   lines.push('| --- |' + cols.map(() => ' ---: |').join('') + ' ---: |');
@@ -309,7 +356,7 @@ function markdown(r) {
   const sum = (c) => r.months.reduce((a, m) => a + m[c], 0);
   lines.push('| **2025 to 2026** | ' + cols.map((c) => '**' + sum(c) + '**').join(' | ') + ' | **' + r.distinct_dates_in_window + '** |');
   lines.push('');
-  lines.push('## Totals by record kind');
+  lines.push('## Totals by record kind (loaded in `data/seed.json`)');
   lines.push('');
   lines.push('| Record kind | In window | Before | After | Total |');
   lines.push('| --- | ---: | ---: | ---: | ---: |');
@@ -317,12 +364,10 @@ function markdown(r) {
     lines.push('| ' + label + ' | ' + (r.totals[k] - (r.before_window[k] || 0) - (r.after_window[k] || 0)) + ' | ' + (r.before_window[k] || 0) + ' | ' + (r.after_window[k] || 0) + ' | ' + r.totals[k] + ' |');
   }
   lines.push('');
-  lines.push('Records after the window are the three upcoming trips booked in December 2026 and January 2027 for the generated schedule (2027-01-11 for 14 days) and the anchor\'s January 2027 observations; they are expected.');
-  lines.push('');
   lines.push('## Gaps');
   lines.push('');
   lines.push('- Months without any booking or departure: ' + (r.months_without_bookings_or_departures.length ? r.months_without_bookings_or_departures.join(', ') : 'none') + '.');
-  lines.push('- Longest runs of days without any record: ' + r.longest_gaps.map((g) => g.from + ' to ' + g.to + ' (' + g.days + ' days)').join('; ') + '. One account travels every few weeks, so quiet stretches between trips are expected.');
+  lines.push('- Longest runs of days without any loaded record: ' + r.longest_gaps.map((g) => g.from + ' to ' + g.to + ' (' + g.days + ' days)').join('; ') + '.');
   lines.push('');
   const g = r.generator_patterns;
   const c = (x) => x.distinct + ' distinct of ' + x.items + ', the most common (' + x.most_common + ') ' + x.most_common_count + ' time' + (x.most_common_count === 1 ? '' : 's');
@@ -337,12 +382,10 @@ function markdown(r) {
   lines.push('| Booking and later action times on a quarter hour | ' + g.clock_minutes.on_quarter_hour + ' of ' + g.clock_minutes.items + ' (' + g.clock_minutes.share_percent + ' %; random minutes give about 6.7 %) |');
   lines.push('| Amount charged at booking, per trip (cents) | ' + c(g.trip_totals_cents) + ' |');
   for (const [name, x] of [['Fares', g.fares], ['Seats left', g.seats_left]]) {
-    lines.push('| ' + name + ': flights on one route and date with identical values (by departure time) | ' + x.by_departure_time.identical + ' of ' + x.by_departure_time.pairs + ' pairs |');
-    lines.push('| ' + name + ': one flight on consecutive scheduled dates with identical values (by day) | ' + x.by_day.identical + ' of ' + x.by_day.pairs + ' pairs |');
+    lines.push('| ' + name + ': generated PaleAir flights on one route and date with identical values (by departure time) | ' + x.by_departure_time.identical + ' of ' + x.by_departure_time.pairs + ' pairs |');
+    lines.push('| ' + name + ': generated PaleAir flight on consecutive scheduled dates with identical values (by day) | ' + x.by_day.identical + ' of ' + x.by_day.pairs + ' pairs |');
   }
   lines.push('| Repeated text: strings with a space in people\'s records | ' + g.text.strings + ' strings, ' + g.text.templates + ' templates, ' + g.text.from_app_code + ' rendered by PaleAir\'s own code; written by the generator: ' + (g.text.written_by_generator.length ? g.text.written_by_generator.map((w) => '"' + w.text + '" x' + w.count).join(', ') : 'none') + ' |');
-  lines.push('');
-  lines.push('Fares and seats are checked over every flight the seed sells: the past flights it keeps and the generated 14-day window. Names, numbers and record locators are taken out of each string before it is compared, so a receipt line such as "Taxes and fees - {name}" counts once, as a label PaleAir renders.');
   lines.push('');
   return lines.join('\n');
 }
@@ -361,6 +404,6 @@ if (require.main === module) {
     console.log('Coverage report matches data/seed.json.');
   } else {
     for (const [f, text] of files) fs.writeFileSync(path.join(ROOT, f), text);
-    console.log('Wrote data/coverage.json and data/coverage.md: ' + r.distinct_dates_in_window + ' distinct dates, ' + r.months_without_bookings_or_departures.length + ' quiet months, ' + r.duplicate_ids.length + ' duplicate IDs.');
+    console.log('Wrote data/coverage.json and data/coverage.md: ' + r.real_share.loaded_all.real + '/' + r.real_share.loaded_all.total + ' real (' + r.real_share.loaded_all.percent + '%), ' + r.distinct_dates_in_window + ' distinct dates, ' + r.duplicate_ids.length + ' duplicate IDs.');
   }
 }

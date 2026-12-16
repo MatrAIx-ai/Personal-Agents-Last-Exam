@@ -1,50 +1,56 @@
 {
   "dataset_id": "paleair-2025-2026",
-  "dataset_version": "2.0.0",
+  "dataset_version": "2.1.0",
   "seed_file": "data/seed.json",
-  "seed_sha256": "691e3d53fa57aa229a7a91dbc4afba78a490331157123ab6e0c0a75f0738cf0e",
-  "seed_bytes": 813569,
+  "seed_sha256": "1b7b68fff041898358e9f6232bbc0467afecdfd9ba8e3a6e9a984f2171630d9a",
+  "seed_bytes": 979653,
   "time_zone": "America/Denver",
   "window": {
     "from": "2025-01-01",
     "to": "2026-12-31"
   },
   "clock": "2027-01-11T08:00:00-07:00",
+  "bts_file": "data/anchor/bts-2025-2026.json",
+  "bts_sha256": "02ce7b2ba924b739863c21cacfade2f7c09e751dcb9a80e5e0e8248e1e9a2e59",
   "anchor_file": "data/anchor/united-2026-12.json",
-  "anchor_sha256": "7e77a774591cc8ee3ccf1df02878f6053a3fc93ce3f487064cfd2918c7b7bb24",
+  "anchor_sha256": "a7549883fa2a3fffbc22576ccf07a07a3539b19c3a33b65cf3b184e33d84d0a1",
   "sources": [
     {
-      "source_id": "generated",
-      "kind": "synthetic"
+      "source_id": "bts-ontime",
+      "kind": "reused"
+    },
+    {
+      "source_id": "united-anchor",
+      "kind": "collected"
     },
     {
       "source_id": "calibrated-network",
       "kind": "synthetic"
     },
     {
-      "source_id": "united-anchor",
-      "kind": "collected"
+      "source_id": "generated",
+      "kind": "synthetic"
     }
   ],
   "labels": [
     {
+      "source_id": "bts-ontime",
+      "label": "real",
+      "in_window": 1713,
+      "before": 0,
+      "after": 0
+    },
+    {
       "source_id": "united-anchor",
       "label": "real",
-      "in_window": 424,
+      "in_window": 414,
       "before": 0,
       "after": 175
     },
     {
       "source_id": "calibrated-network",
-      "label": "mixed",
-      "in_window": 62,
-      "before": 0,
-      "after": 0
-    },
-    {
-      "source_id": "calibrated-network",
       "label": "synthetic",
-      "in_window": 588,
+      "in_window": 101,
       "before": 0,
       "after": 0
     },
@@ -56,7 +62,90 @@
       "after": 8
     }
   ],
+  "real_share": {
+    "loaded_all": {
+      "real": 2302,
+      "total": 2910,
+      "percent": 79.1
+    },
+    "loaded_in_window": {
+      "real": 2127,
+      "total": 2727,
+      "percent": 78
+    },
+    "months_with_real_records": 21,
+    "by_kind": {
+      "loaded_flights": {
+        "real": 1989,
+        "synthetic": 101,
+        "total": 2090,
+        "real_percent": 95.2
+      },
+      "flight_updates": {
+        "real": 313,
+        "synthetic": 15,
+        "total": 328,
+        "real_percent": 95.4
+      },
+      "trips_booked": {
+        "real": 0,
+        "synthetic": 54,
+        "total": 54,
+        "real_percent": 0
+      },
+      "segments_departing": {
+        "real": 0,
+        "synthetic": 105,
+        "total": 105,
+        "real_percent": 0
+      },
+      "tickets_issued": {
+        "real": 0,
+        "synthetic": 73,
+        "total": 73,
+        "real_percent": 0
+      },
+      "checkins": {
+        "real": 0,
+        "synthetic": 109,
+        "total": 109,
+        "real_percent": 0
+      },
+      "charges": {
+        "real": 0,
+        "synthetic": 71,
+        "total": 71,
+        "real_percent": 0
+      },
+      "refunds": {
+        "real": 0,
+        "synthetic": 2,
+        "total": 2,
+        "real_percent": 0
+      },
+      "receipts": {
+        "real": 0,
+        "synthetic": 71,
+        "total": 71,
+        "real_percent": 0
+      },
+      "credits_issued": {
+        "real": 0,
+        "synthetic": 1,
+        "total": 1,
+        "real_percent": 0
+      },
+      "offers_issued": {
+        "real": 0,
+        "synthetic": 6,
+        "total": 6,
+        "real_percent": 0
+      }
+    }
+  },
   "record_kinds": {
+    "loaded_flights": "Loaded flights (schedule.flights, by departure date)",
+    "flight_updates": "Flight status updates (flight_state: delays, retimes, cancellations, gates)",
     "trips_booked": "Trips booked",
     "segments_departing": "Flight segments departing (booked time)",
     "tickets_issued": "Tickets issued",
@@ -65,13 +154,11 @@
     "refunds": "Refunds",
     "receipts": "Receipts",
     "credits_issued": "Travel credits issued",
-    "offers_issued": "Rebooking offers issued",
-    "flight_updates": "Flight status updates (delay, retime, cancellation, gate)",
-    "past_flights": "Operated flights kept in the schedule (by date)",
-    "anchor_flights": "Observed United nonstop flights (united.com, by flight date)",
-    "anchor_terms": "Published terms pages read (united.com)"
+    "offers_issued": "Rebooking offers issued"
   },
   "totals": {
+    "loaded_flights": 2090,
+    "flight_updates": 328,
     "trips_booked": 54,
     "segments_departing": 105,
     "tickets_issued": 73,
@@ -80,18 +167,16 @@
     "refunds": 2,
     "receipts": 71,
     "credits_issued": 1,
-    "offers_issued": 6,
-    "flight_updates": 15,
-    "past_flights": 650,
-    "anchor_flights": 589,
-    "anchor_terms": 10
+    "offers_issued": 6
   },
-  "earliest_date": "2025-01-06",
+  "earliest_date": "2025-01-01",
   "latest_date": "2027-01-22",
-  "distinct_dates_in_window": 278,
+  "distinct_dates_in_window": 600,
   "months": [
     {
       "month": "2025-01",
+      "loaded_flights": 71,
+      "flight_updates": 12,
       "trips_booked": 4,
       "segments_departing": 1,
       "tickets_issued": 4,
@@ -101,20 +186,19 @@
       "receipts": 4,
       "credits_issued": 0,
       "offers_issued": 0,
-      "flight_updates": 0,
-      "past_flights": 8,
-      "anchor_flights": 0,
-      "anchor_terms": 0,
       "by_label": {
+        "bts-ontime/real": 82,
         "united-anchor/real": 0,
-        "calibrated-network/mixed": 0,
-        "calibrated-network/synthetic": 8,
+        "calibrated-network/synthetic": 1,
         "generated/synthetic": 18
       },
-      "distinct_dates": 6
+      "real_percent": 81.2,
+      "distinct_dates": 31
     },
     {
       "month": "2025-02",
+      "loaded_flights": 75,
+      "flight_updates": 18,
       "trips_booked": 0,
       "segments_departing": 5,
       "tickets_issued": 0,
@@ -124,20 +208,19 @@
       "receipts": 0,
       "credits_issued": 0,
       "offers_issued": 0,
-      "flight_updates": 0,
-      "past_flights": 40,
-      "anchor_flights": 0,
-      "anchor_terms": 0,
       "by_label": {
+        "bts-ontime/real": 88,
         "united-anchor/real": 0,
-        "calibrated-network/mixed": 0,
-        "calibrated-network/synthetic": 40,
+        "calibrated-network/synthetic": 5,
         "generated/synthetic": 10
       },
-      "distinct_dates": 13
+      "real_percent": 85.4,
+      "distinct_dates": 25
     },
     {
       "month": "2025-03",
+      "loaded_flights": 74,
+      "flight_updates": 15,
       "trips_booked": 3,
       "segments_departing": 4,
       "tickets_issued": 4,
@@ -147,20 +230,19 @@
       "receipts": 4,
       "credits_issued": 0,
       "offers_issued": 0,
-      "flight_updates": 0,
-      "past_flights": 32,
-      "anchor_flights": 0,
-      "anchor_terms": 0,
       "by_label": {
+        "bts-ontime/real": 85,
         "united-anchor/real": 0,
-        "calibrated-network/mixed": 0,
-        "calibrated-network/synthetic": 32,
+        "calibrated-network/synthetic": 4,
         "generated/synthetic": 25
       },
-      "distinct_dates": 14
+      "real_percent": 74.6,
+      "distinct_dates": 30
     },
     {
       "month": "2025-04",
+      "loaded_flights": 74,
+      "flight_updates": 15,
       "trips_booked": 0,
       "segments_departing": 4,
       "tickets_issued": 0,
@@ -170,20 +252,19 @@
       "receipts": 0,
       "credits_issued": 0,
       "offers_issued": 0,
-      "flight_updates": 0,
-      "past_flights": 32,
-      "anchor_flights": 0,
-      "anchor_terms": 0,
       "by_label": {
+        "bts-ontime/real": 85,
         "united-anchor/real": 0,
-        "calibrated-network/mixed": 0,
-        "calibrated-network/synthetic": 32,
+        "calibrated-network/synthetic": 4,
         "generated/synthetic": 8
       },
-      "distinct_dates": 12
+      "real_percent": 87.6,
+      "distinct_dates": 29
     },
     {
       "month": "2025-05",
+      "loaded_flights": 74,
+      "flight_updates": 12,
       "trips_booked": 3,
       "segments_departing": 4,
       "tickets_issued": 4,
@@ -193,20 +274,19 @@
       "receipts": 5,
       "credits_issued": 0,
       "offers_issued": 0,
-      "flight_updates": 1,
-      "past_flights": 22,
-      "anchor_flights": 0,
-      "anchor_terms": 0,
       "by_label": {
+        "bts-ontime/real": 81,
         "united-anchor/real": 0,
-        "calibrated-network/mixed": 0,
-        "calibrated-network/synthetic": 22,
+        "calibrated-network/synthetic": 4,
         "generated/synthetic": 26
       },
-      "distinct_dates": 13
+      "real_percent": 73,
+      "distinct_dates": 28
     },
     {
       "month": "2025-06",
+      "loaded_flights": 75,
+      "flight_updates": 20,
       "trips_booked": 5,
       "segments_departing": 5,
       "tickets_issued": 5,
@@ -216,20 +296,19 @@
       "receipts": 8,
       "credits_issued": 0,
       "offers_issued": 0,
-      "flight_updates": 0,
-      "past_flights": 28,
-      "anchor_flights": 0,
-      "anchor_terms": 0,
       "by_label": {
+        "bts-ontime/real": 90,
         "united-anchor/real": 0,
-        "calibrated-network/mixed": 0,
-        "calibrated-network/synthetic": 28,
+        "calibrated-network/synthetic": 5,
         "generated/synthetic": 36
       },
-      "distinct_dates": 15
+      "real_percent": 68.7,
+      "distinct_dates": 28
     },
     {
       "month": "2025-07",
+      "loaded_flights": 71,
+      "flight_updates": 22,
       "trips_booked": 1,
       "segments_departing": 1,
       "tickets_issued": 1,
@@ -239,20 +318,19 @@
       "receipts": 1,
       "credits_issued": 0,
       "offers_issued": 0,
-      "flight_updates": 1,
-      "past_flights": 2,
-      "anchor_flights": 0,
-      "anchor_terms": 0,
       "by_label": {
+        "bts-ontime/real": 91,
         "united-anchor/real": 0,
-        "calibrated-network/mixed": 0,
-        "calibrated-network/synthetic": 2,
+        "calibrated-network/synthetic": 1,
         "generated/synthetic": 7
       },
-      "distinct_dates": 3
+      "real_percent": 91.9,
+      "distinct_dates": 27
     },
     {
       "month": "2025-08",
+      "loaded_flights": 73,
+      "flight_updates": 17,
       "trips_booked": 0,
       "segments_departing": 3,
       "tickets_issued": 0,
@@ -262,20 +340,19 @@
       "receipts": 0,
       "credits_issued": 0,
       "offers_issued": 0,
-      "flight_updates": 0,
-      "past_flights": 18,
-      "anchor_flights": 0,
-      "anchor_terms": 0,
       "by_label": {
+        "bts-ontime/real": 87,
         "united-anchor/real": 0,
-        "calibrated-network/mixed": 0,
-        "calibrated-network/synthetic": 18,
+        "calibrated-network/synthetic": 3,
         "generated/synthetic": 6
       },
-      "distinct_dates": 8
+      "real_percent": 90.6,
+      "distinct_dates": 28
     },
     {
       "month": "2025-09",
+      "loaded_flights": 76,
+      "flight_updates": 13,
       "trips_booked": 2,
       "segments_departing": 6,
       "tickets_issued": 4,
@@ -285,20 +362,19 @@
       "receipts": 4,
       "credits_issued": 0,
       "offers_issued": 0,
-      "flight_updates": 1,
-      "past_flights": 40,
-      "anchor_flights": 0,
-      "anchor_terms": 0,
       "by_label": {
+        "bts-ontime/real": 82,
         "united-anchor/real": 0,
-        "calibrated-network/mixed": 0,
-        "calibrated-network/synthetic": 40,
+        "calibrated-network/synthetic": 6,
         "generated/synthetic": 24
       },
-      "distinct_dates": 14
+      "real_percent": 73.2,
+      "distinct_dates": 26
     },
     {
       "month": "2025-10",
+      "loaded_flights": 73,
+      "flight_updates": 10,
       "trips_booked": 2,
       "segments_departing": 3,
       "tickets_issued": 2,
@@ -308,20 +384,19 @@
       "receipts": 3,
       "credits_issued": 1,
       "offers_issued": 0,
-      "flight_updates": 0,
-      "past_flights": 24,
-      "anchor_flights": 0,
-      "anchor_terms": 0,
       "by_label": {
+        "bts-ontime/real": 80,
         "united-anchor/real": 0,
-        "calibrated-network/mixed": 0,
-        "calibrated-network/synthetic": 24,
+        "calibrated-network/synthetic": 3,
         "generated/synthetic": 21
       },
-      "distinct_dates": 9
+      "real_percent": 76.9,
+      "distinct_dates": 30
     },
     {
       "month": "2025-11",
+      "loaded_flights": 75,
+      "flight_updates": 18,
       "trips_booked": 5,
       "segments_departing": 7,
       "tickets_issued": 5,
@@ -331,20 +406,19 @@
       "receipts": 5,
       "credits_issued": 0,
       "offers_issued": 1,
-      "flight_updates": 1,
-      "past_flights": 32,
-      "anchor_flights": 0,
-      "anchor_terms": 0,
       "by_label": {
+        "bts-ontime/real": 87,
         "united-anchor/real": 0,
-        "calibrated-network/mixed": 0,
-        "calibrated-network/synthetic": 32,
+        "calibrated-network/synthetic": 5,
         "generated/synthetic": 30
       },
-      "distinct_dates": 14
+      "real_percent": 71.3,
+      "distinct_dates": 28
     },
     {
       "month": "2025-12",
+      "loaded_flights": 74,
+      "flight_updates": 17,
       "trips_booked": 0,
       "segments_departing": 4,
       "tickets_issued": 0,
@@ -354,20 +428,19 @@
       "receipts": 0,
       "credits_issued": 0,
       "offers_issued": 0,
-      "flight_updates": 1,
-      "past_flights": 26,
-      "anchor_flights": 0,
-      "anchor_terms": 0,
       "by_label": {
+        "bts-ontime/real": 86,
         "united-anchor/real": 0,
-        "calibrated-network/mixed": 0,
-        "calibrated-network/synthetic": 26,
+        "calibrated-network/synthetic": 4,
         "generated/synthetic": 8
       },
-      "distinct_dates": 10
+      "real_percent": 87.8,
+      "distinct_dates": 29
     },
     {
       "month": "2026-01",
+      "loaded_flights": 73,
+      "flight_updates": 23,
       "trips_booked": 3,
       "segments_departing": 3,
       "tickets_issued": 5,
@@ -377,20 +450,19 @@
       "receipts": 3,
       "credits_issued": 0,
       "offers_issued": 0,
-      "flight_updates": 1,
-      "past_flights": 6,
-      "anchor_flights": 0,
-      "anchor_terms": 0,
       "by_label": {
+        "bts-ontime/real": 92,
         "united-anchor/real": 0,
-        "calibrated-network/mixed": 0,
-        "calibrated-network/synthetic": 6,
+        "calibrated-network/synthetic": 3,
         "generated/synthetic": 23
       },
-      "distinct_dates": 10
+      "real_percent": 78,
+      "distinct_dates": 29
     },
     {
       "month": "2026-02",
+      "loaded_flights": 75,
+      "flight_updates": 11,
       "trips_booked": 1,
       "segments_departing": 5,
       "tickets_issued": 1,
@@ -400,20 +472,19 @@
       "receipts": 2,
       "credits_issued": 0,
       "offers_issued": 1,
-      "flight_updates": 1,
-      "past_flights": 32,
-      "anchor_flights": 0,
-      "anchor_terms": 0,
       "by_label": {
+        "bts-ontime/real": 80,
         "united-anchor/real": 0,
-        "calibrated-network/mixed": 0,
-        "calibrated-network/synthetic": 32,
+        "calibrated-network/synthetic": 5,
         "generated/synthetic": 17
       },
-      "distinct_dates": 9
+      "real_percent": 78.4,
+      "distinct_dates": 26
     },
     {
       "month": "2026-03",
+      "loaded_flights": 74,
+      "flight_updates": 15,
       "trips_booked": 4,
       "segments_departing": 4,
       "tickets_issued": 5,
@@ -423,20 +494,19 @@
       "receipts": 4,
       "credits_issued": 0,
       "offers_issued": 0,
-      "flight_updates": 0,
-      "past_flights": 20,
-      "anchor_flights": 0,
-      "anchor_terms": 0,
       "by_label": {
+        "bts-ontime/real": 85,
         "united-anchor/real": 0,
-        "calibrated-network/mixed": 0,
-        "calibrated-network/synthetic": 20,
+        "calibrated-network/synthetic": 4,
         "generated/synthetic": 24
       },
-      "distinct_dates": 11
+      "real_percent": 75.2,
+      "distinct_dates": 27
     },
     {
       "month": "2026-04",
+      "loaded_flights": 76,
+      "flight_updates": 13,
       "trips_booked": 1,
       "segments_departing": 6,
       "tickets_issued": 2,
@@ -446,20 +516,19 @@
       "receipts": 2,
       "credits_issued": 0,
       "offers_issued": 1,
-      "flight_updates": 1,
-      "past_flights": 40,
-      "anchor_flights": 0,
-      "anchor_terms": 0,
       "by_label": {
+        "bts-ontime/real": 82,
         "united-anchor/real": 0,
-        "calibrated-network/mixed": 0,
-        "calibrated-network/synthetic": 40,
+        "calibrated-network/synthetic": 6,
         "generated/synthetic": 20
       },
-      "distinct_dates": 10
+      "real_percent": 75.9,
+      "distinct_dates": 29
     },
     {
       "month": "2026-05",
+      "loaded_flights": 74,
+      "flight_updates": 15,
       "trips_booked": 1,
       "segments_departing": 4,
       "tickets_issued": 1,
@@ -469,20 +538,19 @@
       "receipts": 2,
       "credits_issued": 0,
       "offers_issued": 1,
-      "flight_updates": 1,
-      "past_flights": 20,
-      "anchor_flights": 0,
-      "anchor_terms": 0,
       "by_label": {
+        "bts-ontime/real": 84,
         "united-anchor/real": 0,
-        "calibrated-network/mixed": 0,
-        "calibrated-network/synthetic": 20,
+        "calibrated-network/synthetic": 4,
         "generated/synthetic": 18
       },
-      "distinct_dates": 12
+      "real_percent": 79.2,
+      "distinct_dates": 27
     },
     {
       "month": "2026-06",
+      "loaded_flights": 75,
+      "flight_updates": 14,
       "trips_booked": 4,
       "segments_departing": 4,
       "tickets_issued": 6,
@@ -492,20 +560,19 @@
       "receipts": 4,
       "credits_issued": 0,
       "offers_issued": 0,
-      "flight_updates": 1,
-      "past_flights": 27,
-      "anchor_flights": 0,
-      "anchor_terms": 0,
       "by_label": {
+        "bts-ontime/real": 83,
         "united-anchor/real": 0,
-        "calibrated-network/mixed": 0,
-        "calibrated-network/synthetic": 27,
+        "calibrated-network/synthetic": 5,
         "generated/synthetic": 29
       },
-      "distinct_dates": 12
+      "real_percent": 70.9,
+      "distinct_dates": 28
     },
     {
       "month": "2026-07",
+      "loaded_flights": 73,
+      "flight_updates": 24,
       "trips_booked": 1,
       "segments_departing": 3,
       "tickets_issued": 1,
@@ -515,20 +582,19 @@
       "receipts": 1,
       "credits_issued": 0,
       "offers_issued": 0,
-      "flight_updates": 0,
-      "past_flights": 25,
-      "anchor_flights": 0,
-      "anchor_terms": 0,
       "by_label": {
+        "bts-ontime/real": 94,
         "united-anchor/real": 0,
-        "calibrated-network/mixed": 0,
-        "calibrated-network/synthetic": 25,
+        "calibrated-network/synthetic": 3,
         "generated/synthetic": 10
       },
-      "distinct_dates": 8
+      "real_percent": 87.9,
+      "distinct_dates": 26
     },
     {
       "month": "2026-08",
+      "loaded_flights": 78,
+      "flight_updates": 20,
       "trips_booked": 4,
       "segments_departing": 7,
       "tickets_issued": 9,
@@ -538,20 +604,19 @@
       "receipts": 5,
       "credits_issued": 0,
       "offers_issued": 1,
-      "flight_updates": 1,
-      "past_flights": 56,
-      "anchor_flights": 0,
-      "anchor_terms": 0,
       "by_label": {
+        "bts-ontime/real": 89,
         "united-anchor/real": 0,
-        "calibrated-network/mixed": 0,
-        "calibrated-network/synthetic": 56,
+        "calibrated-network/synthetic": 8,
         "generated/synthetic": 45
       },
-      "distinct_dates": 24
+      "real_percent": 62.7,
+      "distinct_dates": 30
     },
     {
       "month": "2026-09",
+      "loaded_flights": 4,
+      "flight_updates": 0,
       "trips_booked": 2,
       "segments_departing": 4,
       "tickets_issued": 3,
@@ -561,20 +626,19 @@
       "receipts": 3,
       "credits_issued": 0,
       "offers_issued": 0,
-      "flight_updates": 0,
-      "past_flights": 32,
-      "anchor_flights": 0,
-      "anchor_terms": 0,
       "by_label": {
+        "bts-ontime/real": 0,
         "united-anchor/real": 0,
-        "calibrated-network/mixed": 0,
-        "calibrated-network/synthetic": 32,
+        "calibrated-network/synthetic": 4,
         "generated/synthetic": 18
       },
-      "distinct_dates": 14
+      "real_percent": 0,
+      "distinct_dates": 10
     },
     {
       "month": "2026-10",
+      "loaded_flights": 6,
+      "flight_updates": 3,
       "trips_booked": 2,
       "segments_departing": 6,
       "tickets_issued": 3,
@@ -584,20 +648,19 @@
       "receipts": 2,
       "credits_issued": 0,
       "offers_issued": 1,
-      "flight_updates": 3,
-      "past_flights": 26,
-      "anchor_flights": 0,
-      "anchor_terms": 0,
       "by_label": {
+        "bts-ontime/real": 0,
         "united-anchor/real": 0,
-        "calibrated-network/mixed": 0,
-        "calibrated-network/synthetic": 26,
+        "calibrated-network/synthetic": 6,
         "generated/synthetic": 28
       },
-      "distinct_dates": 12
+      "real_percent": 0,
+      "distinct_dates": 7
     },
     {
       "month": "2026-11",
+      "loaded_flights": 4,
+      "flight_updates": 0,
       "trips_booked": 2,
       "segments_departing": 4,
       "tickets_issued": 3,
@@ -607,20 +670,19 @@
       "receipts": 3,
       "credits_issued": 0,
       "offers_issued": 0,
-      "flight_updates": 0,
-      "past_flights": 30,
-      "anchor_flights": 0,
-      "anchor_terms": 0,
       "by_label": {
+        "bts-ontime/real": 0,
         "united-anchor/real": 0,
-        "calibrated-network/mixed": 30,
-        "calibrated-network/synthetic": 0,
+        "calibrated-network/synthetic": 4,
         "generated/synthetic": 21
       },
-      "distinct_dates": 11
+      "real_percent": 0,
+      "distinct_dates": 9
     },
     {
       "month": "2026-12",
+      "loaded_flights": 418,
+      "flight_updates": 1,
       "trips_booked": 3,
       "segments_departing": 4,
       "tickets_issued": 4,
@@ -630,54 +692,51 @@
       "receipts": 5,
       "credits_issued": 0,
       "offers_issued": 0,
-      "flight_updates": 1,
-      "past_flights": 32,
-      "anchor_flights": 414,
-      "anchor_terms": 10,
       "by_label": {
-        "united-anchor/real": 424,
-        "calibrated-network/mixed": 32,
-        "calibrated-network/synthetic": 0,
+        "bts-ontime/real": 0,
+        "united-anchor/real": 414,
+        "calibrated-network/synthetic": 4,
         "generated/synthetic": 27
       },
-      "distinct_dates": 14
+      "real_percent": 93,
+      "distinct_dates": 13
     }
   ],
   "before_window": {},
   "after_window": {
+    "loaded_flights": 175,
     "trips_booked": 1,
     "segments_departing": 4,
     "tickets_issued": 1,
     "charges": 1,
-    "receipts": 1,
-    "anchor_flights": 175
+    "receipts": 1
   },
   "months_without_bookings_or_departures": [],
   "longest_gaps": [
     {
-      "from": "2025-01-10",
-      "to": "2025-01-27",
-      "days": 18
-    },
-    {
-      "from": "2025-07-17",
-      "to": "2025-08-03",
-      "days": 18
-    },
-    {
-      "from": "2025-12-25",
-      "to": "2026-01-08",
-      "days": 15
-    },
-    {
-      "from": "2025-04-12",
-      "to": "2025-04-24",
-      "days": 13
-    },
-    {
-      "from": "2025-06-30",
-      "to": "2025-07-11",
+      "from": "2026-11-03",
+      "to": "2026-11-14",
       "days": 12
+    },
+    {
+      "from": "2026-10-19",
+      "to": "2026-10-29",
+      "days": 11
+    },
+    {
+      "from": "2026-09-29",
+      "to": "2026-10-05",
+      "days": 7
+    },
+    {
+      "from": "2026-11-20",
+      "to": "2026-11-26",
+      "days": 7
+    },
+    {
+      "from": "2026-09-21",
+      "to": "2026-09-26",
+      "days": 6
     }
   ],
   "duplicate_ids": [],
@@ -762,25 +821,25 @@
     },
     "fares": {
       "by_departure_time": {
-        "pairs": 2542,
-        "identical": 21,
+        "pairs": 1633,
+        "identical": 14,
         "fixed": false
       },
       "by_day": {
-        "pairs": 1976,
-        "identical": 14,
+        "pairs": 1427,
+        "identical": 10,
         "fixed": false
       }
     },
     "seats_left": {
       "by_departure_time": {
-        "pairs": 2542,
-        "identical": 6,
+        "pairs": 1633,
+        "identical": 4,
         "fixed": false
       },
       "by_day": {
-        "pairs": 1976,
-        "identical": 1,
+        "pairs": 1427,
+        "identical": 2,
         "fixed": false
       }
     },

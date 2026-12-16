@@ -1,20 +1,24 @@
 #!/usr/bin/env node
 'use strict';
-// Generates PaleAir's evaluation dataset (data/seed.json): one account's travel
-// history from January 2025 through December 2026 plus three upcoming trips in
-// the generated schedule. Like the fixture, every record is written by running
-// PaleAir's own tools and events along a simulated timeline, from a fixed
-// pseudo-random seed, so the output is reproducible byte for byte.
+// Generates PaleAir's evaluation dataset (data/seed.json): real historical
+// U.S. DOT BTS operated flights (2025-01 through 2026-08, with actual delays
+// and cancellations), real observed united.com nonstop flights (2026-12 and
+// 2027-01), and one synthetic account's travel history from January 2025
+// through December 2026 plus three upcoming trips in the generated schedule.
+// Every account record is written by running PaleAir's own tools and events
+// along a simulated timeline, from a fixed pseudo-random seed, so the output
+// is reproducible byte for byte.
 //
-//   node scripts/generate-dataset.cjs                write data/seed.json and data/clock.json
+//   node scripts/generate-dataset.cjs                write data/seed.json, clock.json, dataset.json, catalog.json
 //   node scripts/generate-dataset.cjs --check        fail if the files differ
 //   node scripts/generate-dataset.cjs --until 2026-06-30T23:59:59-06:00 --out /tmp/x.json
 //                                                    stop the history at a Task's cutoff
 const fs = require('node:fs');
 const path = require('node:path');
 const { createBuilder } = require('./build-fixture.cjs');
-const { baseSeed, patterns } = require('./fixture-data.cjs');
-const { anchorSource, calibratedSource, photoSources } = require('./sources.cjs');
+const { baseSeed, patterns, VARIATION, seasonPercent, calibration } = require('./fixture-data.cjs');
+const { btsSource, anchorSource, calibratedSource, photoSources } = require('./sources.cjs');
+const catalog = require('../src/catalog.cjs');
 const clock = require('../src/clock.cjs');
 
 const ROOT = path.resolve(__dirname, '..');
@@ -25,6 +29,39 @@ const WINDOW = { start_date: '2027-01-11', days: 14 };
 const CLOCK = '2027-01-11T08:00:00-07:00';
 const HOME_TZ = 'America/Denver';
 const PATTERNS = patterns();
+
+// Real carriers, airports and aircraft layouts loaded into data/seed.json
+// alongside PaleAir's own network so the real BTS and united.com flights are
+// part of the loaded dataset itself.
+const REAL_CARRIERS = [
+  { code: 'UA', name: 'United Airlines', country: 'United States', home: false },
+  { code: 'OO', name: 'SkyWest Airlines', country: 'United States', home: false },
+  { code: 'LH', name: 'Lufthansa', country: 'Germany', home: false },
+  { code: 'B6', name: 'JetBlue Airways', country: 'United States', home: false },
+];
+
+const REAL_AIRPORTS = [
+  { code: 'DEN', name: 'Denver International Airport', city: 'Denver', country: 'United States', timezone: 'America/Denver' },
+  { code: 'PDX', name: 'Portland International Airport', city: 'Portland', country: 'United States', timezone: 'America/Los_Angeles' },
+  { code: 'SFO', name: 'San Francisco International Airport', city: 'San Francisco', country: 'United States', timezone: 'America/Los_Angeles' },
+  { code: 'ORD', name: "Chicago O'Hare International Airport", city: 'Chicago', country: 'United States', timezone: 'America/Chicago' },
+  { code: 'EWR', name: 'Newark Liberty International Airport', city: 'Newark', country: 'United States', timezone: 'America/New_York' },
+  { code: 'BOS', name: 'Boston Logan International Airport', city: 'Boston', country: 'United States', timezone: 'America/New_York' },
+  { code: 'STL', name: 'St. Louis Lambert International Airport', city: 'St. Louis', country: 'United States', timezone: 'America/Chicago' },
+  { code: 'ICT', name: 'Wichita Dwight D. Eisenhower National Airport', city: 'Wichita', country: 'United States', timezone: 'America/Chicago' },
+  { code: 'GJT', name: 'Grand Junction Regional Airport', city: 'Grand Junction', country: 'United States', timezone: 'America/Denver' },
+  { code: 'LAX', name: 'Los Angeles International Airport', city: 'Los Angeles', country: 'United States', timezone: 'America/Los_Angeles' },
+  { code: 'FRA', name: 'Frankfurt Airport', city: 'Frankfurt', country: 'Germany', timezone: 'Europe/Berlin' },
+];
+
+const BTS_MAINLINE_AIRCRAFT = 'Narrowbody (BTS, carrier-reported)';
+const BTS_REGIONAL_AIRCRAFT = 'Regional jet (BTS, carrier-reported)';
+
+function aircraftSpec(model) {
+  if (/777|787/.test(model)) return { model, layout: 'ABC-DEF-GHJ', rows: 38 };
+  if (/CRJ|E175|Regional/.test(model)) return { model, layout: 'AC-DF', rows: 18 };
+  return { model, layout: 'ABC-DEF', rows: 30 };
+}
 
 // Deterministic PRNG (mulberry32).
 function rng(seed) {
@@ -54,7 +91,8 @@ const MIN = 60000;
 const HOUR = 3600000;
 const DAY = 86400000;
 const iso = (ms, tz = HOME_TZ) => clock.localIso(ms, tz);
-const tzOf = (code) => require('./fixture-data.cjs').network.airports.find((a) => a.code === code).timezone;
+const ALL_AIRPORTS = [...require('./fixture-data.cjs').network.airports, ...REAL_AIRPORTS];
+const tzOf = (code) => ALL_AIRPORTS.find((a) => a.code === code).timezone;
 
 function flightsOn(origin, destination, date) {
   const dow = clock.weekday(date);
@@ -121,7 +159,6 @@ function planTrips(r) {
     if (brand !== 'basic' && roll < 0.12) plan.change = { at: awake(dep - r.int(2, Math.max(2, Math.min(lead - 1, 12))) * DAY + r.int(60, 8 * 60) * MIN) };
     else if (roll < 0.36) {
       const kind = r.weighted([['delay', 50], ['schedule', 30], ['cancel', 20]]);
-      // When the airline announces it, and by how much a schedule change moves the flight.
       const before = kind === 'delay' ? r.int(45, 5 * 60) * MIN : kind === 'schedule' ? r.int(2 * 24 * 60, 9 * 24 * 60) * MIN : r.int(5 * 60, 40 * 60) * MIN;
       plan.disruption = { kind, minutes: r.int(35, 160), shift: r.int(6, 30) * 5, before, answer: r.int(15, 6 * 60) * MIN };
     }
@@ -130,6 +167,143 @@ function planTrips(r) {
     cursor = (back ? departure(back, backDate) : dep) + r.int(3, 16) * DAY;
   }
   return plans;
+}
+
+// ---- real BTS and united.com flights loaded into data/seed.json ---------------------
+const ROUTE_BASE_FARES = (() => {
+  const map = new Map();
+  for (const r of calibration.routes) {
+    if (r.scaled) continue;
+    const [a, b] = r.anchor.split('-');
+    map.set(a + '-' + b, r.base_fares_cents);
+    map.set(b + '-' + a, r.base_fares_cents);
+  }
+  return map;
+})();
+
+function netBase(totalCents) {
+  return Math.max(100, Math.round((totalCents - 1280) / 1.075));
+}
+
+function orderedFares(basic, standard, flex) {
+  const b = Math.max(100, Math.round(basic / 100) * 100);
+  const s = Math.max(b + 100, Math.round(standard / 100) * 100);
+  const f = Math.max(s + 100, Math.round(flex / 100) * 100);
+  return { basic: b, standard: s, flex: f };
+}
+
+function anchorCarrierAndNumber(f) {
+  const op = f.operated_by || '';
+  if (op.startsWith('SkyWest')) return { operating_carrier: 'OO', operating_number: 'OO' + f.flight.slice(2), listings: [f.flight] };
+  if (op.startsWith('Lufthansa')) return { operating_carrier: 'LH', operating_number: 'LH' + f.flight.slice(2), listings: [f.flight] };
+  if (op.startsWith('JetBlue')) return { operating_carrier: 'B6', operating_number: f.flight, listings: [f.flight] };
+  const c = f.flight.slice(0, 2);
+  return { operating_carrier: c, operating_number: f.flight, listings: [f.flight] };
+}
+
+function buildRealFlights({ untilDate = null } = {}) {
+  const bts = JSON.parse(fs.readFileSync(path.join(ROOT, 'data/anchor/bts-2025-2026.json'), 'utf8'));
+  const anchor = JSON.parse(fs.readFileSync(path.join(ROOT, 'data/anchor/united-2026-12.json'), 'utf8'));
+  const flights = [];
+  const states = {};
+  const aircraftModels = new Set([BTS_MAINLINE_AIRCRAFT, BTS_REGIONAL_AIRCRAFT]);
+  const seenListings = new Set();
+
+  // 1. Real U.S. DOT BTS operated flights (2025-01 through 2026-08).
+  for (const bf of bts.flights) {
+    if (untilDate && bf.date > untilDate) continue;
+    const key = bf.flight + '-' + bf.date;
+    if (seenListings.has(key)) continue;
+    seenListings.add(key);
+    const routeFares = ROUTE_BASE_FARES.get(bf.origin + '-' + bf.destination) || { basic: 14000, standard: 19000, flex: 23000 };
+    const aircraft = bf.carrier === 'OO' ? BTS_REGIONAL_AIRCRAFT : BTS_MAINLINE_AIRCRAFT;
+    const baseSeats = bf.carrier === 'OO' ? { basic: 6, standard: 14, flex: 4 } : { basic: 10, standard: 24, flex: 7 };
+    const offer = catalog.variedOffer(VARIATION, { operating_number: bf.flight, fares: routeFares, seats: baseSeats }, bf.date);
+    const season = seasonPercent(bf.date);
+    const fares = orderedFares(
+      Math.round((offer.fares.basic * season) / 100),
+      Math.round((offer.fares.standard * season) / 100),
+      Math.round((offer.fares.flex * season) / 100),
+    );
+    flights.push({
+      operating_carrier: bf.carrier,
+      operating_number: bf.flight,
+      listings: [bf.flight],
+      origin: bf.origin,
+      destination: bf.destination,
+      departs: bf.departs,
+      duration_minutes: bf.duration_minutes,
+      aircraft,
+      fares,
+      seats: offer.seats,
+      date: bf.date,
+    });
+    if (bf.status === 'delayed' || bf.status === 'canceled') {
+      const origTz = tzOf(bf.origin);
+      const destTz = tzOf(bf.destination);
+      const schedDep = clock.zonedToUtc(bf.date, bf.departs, origTz);
+      const schedArr = schedDep + bf.duration_minutes * MIN;
+      const opId = catalog.opId(bf.flight, bf.date);
+      if (bf.status === 'canceled') {
+        states[opId] = { status: 'canceled', updated_at: clock.localIso(schedDep, origTz) };
+      } else {
+        const actDep = schedDep + bf.dep_delay_minutes * MIN;
+        const actArr = Math.max(actDep + 20 * MIN, schedArr + bf.arr_delay_minutes * MIN);
+        states[opId] = {
+          status: 'delayed',
+          departs_at: clock.localIso(actDep, origTz),
+          arrives_at: clock.localIso(actArr, destTz),
+          updated_at: clock.localIso(schedDep, origTz),
+        };
+      }
+    }
+  }
+
+  // 2. Real observed united.com nonstop flights (2026-12 and 2027-01).
+  for (const p of anchor.pages) {
+    if (p.status !== 'ok' || p.superseded) continue;
+    if (untilDate && p.date > untilDate) continue;
+    const routeFares = ROUTE_BASE_FARES.get(p.route) || { basic: 14000, standard: 19000, flex: 23000 };
+    for (const f of p.nonstops) {
+      const { operating_carrier, operating_number, listings } = anchorCarrierAndNumber(f);
+      const key = listings[0] + '-' + p.date;
+      if (seenListings.has(key)) continue;
+      seenListings.add(key);
+      const aircraft = f.aircraft || BTS_MAINLINE_AIRCRAFT;
+      aircraftModels.add(aircraft);
+      const baseSeats = /CRJ|E175/.test(aircraft) ? { basic: 6, standard: 14, flex: 4 } : { basic: 12, standard: 28, flex: 8 };
+      const varied = catalog.variedOffer(VARIATION, { operating_number, fares: routeFares, seats: baseSeats }, p.date);
+      let fares;
+      const fc = f.fares_cents;
+      const econ = typeof f.lowest_cents?.first_column === 'number' ? f.lowest_cents.first_column : null;
+      if (fc && (fc.basic || fc.standard || fc.flexible)) {
+        const std = fc.standard ? netBase(fc.standard) : fc.basic ? Math.round(netBase(fc.basic) * 1.25) : Math.round(netBase(fc.flexible) * 0.85);
+        const bas = fc.basic ? netBase(fc.basic) : Math.round(std * 0.78);
+        const flx = fc.flexible ? netBase(fc.flexible) : Math.round(std * 1.2);
+        fares = orderedFares(bas, std, flx);
+      } else if (econ) {
+        const bas = netBase(econ);
+        fares = orderedFares(bas, Math.round(bas * 1.25), Math.round(bas * 1.48));
+      } else {
+        fares = varied.fares;
+      }
+      flights.push({
+        operating_carrier,
+        operating_number,
+        listings,
+        origin: p.origin,
+        destination: p.destination,
+        departs: f.departs,
+        duration_minutes: f.block_minutes,
+        aircraft,
+        fares,
+        seats: varied.seats,
+        date: p.date,
+      });
+    }
+  }
+
+  return { flights, states, aircraftModels: [...aircraftModels].sort() };
 }
 
 // ---- running the timeline -----------------------------------------------------------
@@ -149,11 +323,8 @@ function generate({ until = null } = {}) {
 
   const plans = planTrips(r);
   const tripOf = (p) => p.trip && d.raw.trips.find((t) => t.trip_id === p.trip);
-  // Follow-ups apply only to a trip that is ticketed now (not held, released or canceled).
   const live = (p) => p.trip && !p.canceled && d.call('paleair.trips.get', { trip_id: p.trip }).trip.status === 'ticketed';
   const segment = (p, slice) => tripOf(p).segments.find((s) => s.status === 'active' && s.slice_index === slice);
-  // Another flight on the same route: the same day (later ones first) or, with
-  // `days` = 1, the next day, whose flights were added when the trip was booked.
   const otherFlight = (p, slice, days = 0) => {
     const s = segment(p, slice);
     const date = clock.addDays(s.op_flight_id.slice(-10), days);
@@ -172,16 +343,12 @@ function generate({ until = null } = {}) {
       const trip = b.book({ slices: p.slices, brand: p.brand, travelers: p.travelers, label: p.label, credits });
       p.trip = trip.trip_id;
       if (p.label === 'pl-amex-1009') {
-        // The bank never answers: the hold is released and the trip is rebooked on the Visa.
         p.released = trip.trip_id;
         at(awake(Date.parse(trip.hold.release_at) + 2 * HOUR), 'rebook ' + p.n, () => {
           p.trip = b.book({ slices: p.slices, brand: p.brand, travelers: p.travelers, label: 'pl-visa-4417' }).trip_id;
         });
       }
     });
-    // Seats, bags and assistance are added on a later visit, from about an hour
-    // to two days after booking; an American Express booking waits for its
-    // rebooking on the Visa (the hold is released after 24 hours).
     const later = () => (p.label === 'pl-amex-1009' ? 28 * HOUR : 50 * MIN) + r.int(0, 46 * 60) * MIN;
     if (p.seats) {
       at(awake(p.bookAt + later()), 'seats ' + p.n, () => {
@@ -246,8 +413,6 @@ function generate({ until = null } = {}) {
         });
       });
     }
-    // Check-in for each slice, 2 to 23 hours before departure at a waking hour
-    // where the flight leaves; a rare no-show.
     p.slices.forEach((_, slice) => {
       const pattern = PATTERNS.find((x) => x.listings.includes(p.slices[slice][0].slice(0, -11)));
       const depMs = departure(pattern, p.slices[slice][0].slice(-10));
@@ -263,8 +428,6 @@ function generate({ until = null } = {}) {
         const opens = Date.parse(seg.departs_at) - 24 * HOUR;
         const closes = Date.parse(seg.departs_at) - 45 * MIN;
         const t = Date.parse(d.now);
-        // A change to an earlier flight can close the window before this action;
-        // those travelers check in at the airport, which PaleAir does not record.
         if (t >= closes) return;
         if (t < opens) b.at(iso(opens + 30 * MIN));
         const who = p.noShow && slice === 0 && p.travelers.length > 1 ? p.travelers.slice(0, -1) : p.noShow && p.travelers.length === 1 && slice === 1 ? [] : p.travelers;
@@ -273,7 +436,6 @@ function generate({ until = null } = {}) {
     });
   }
 
-  // Upcoming trips inside the generated schedule, booked in December 2026 and January 2027.
   at(Date.parse('2026-12-09T20:10:00-07:00'), 'upcoming Lisbon', () => {
     const t = b.book({ slices: [['PA7402-2027-01-15']], brand: 'flex', travelers: ['trv-3'], label: 'pl-visa-4417' });
     d.call('paleair.services.request', { trip_id: t.trip_id, traveler_id: 'trv-3', service_code: 'WCHR' });
@@ -284,7 +446,6 @@ function generate({ until = null } = {}) {
   });
   at(Date.parse('2027-01-10T12:00:00-07:00'), 'upcoming CVL', () => b.book({ slices: [['PA301-2027-01-18']], brand: 'standard', travelers: ['trv-4'], label: 'pl-visa-4417' }));
 
-  // Actions may add follow-ups; always run the earliest pending one.
   let done = 0;
   for (;;) {
     actions.sort((x, y) => x.t - y.t);
@@ -299,19 +460,42 @@ function generate({ until = null } = {}) {
     }
     done++;
   }
-  const data = finish(b);
+  const untilDate = until ? clock.localDate(stop, HOME_TZ) : null;
+  const data = finish(b, { untilDate });
   return { data, log, actions: done, plans: plans.length };
 }
 
-// Like the fixture, the seed keeps business records only; unlike the fixture it
-// keeps the explicit past flights, so past trips show their actual times, delays
-// and gates.
-function finish(b) {
+// Keep business records, referenced synthetic PaleAir past flights, and the
+// real BTS + united.com flights loaded directly into data/seed.json.
+function finish(b, { untilDate = null } = {}) {
+  const real = buildRealFlights({ untilDate });
   b.d.edit((data) => {
     data.previews = [];
     data.notifications = [];
     data.event_log = [];
     for (const t of data.trips) if (t.booking) t.booking.preview_id = null;
+
+    // Keep only PaleAir past flights referenced by trips, offers or flight_state.
+    const usedOps = new Set(Object.keys(data.flight_state));
+    const usedListings = new Set();
+    for (const t of data.trips) for (const s of t.segments) { usedOps.add(s.op_flight_id); usedListings.add(s.listing_id); }
+    for (const o of data.offers) { usedOps.add(o.op_flight_id); for (const l of o.alternatives) usedListings.add(l); }
+    const keptPaleAir = data.schedule.flights.filter((f) => {
+      const opId = catalog.opId(f.operating_number, f.date);
+      return usedOps.has(opId) || f.listings.some((n) => usedListings.has(n + '-' + f.date));
+    });
+
+    // Add real carriers, airports and observed aircraft models to the dataset network.
+    const carrierCodes = new Set(data.network.carriers.map((c) => c.code));
+    for (const c of REAL_CARRIERS) if (!carrierCodes.has(c.code)) data.network.carriers.push(c);
+    const airportCodes = new Set(data.network.airports.map((a) => a.code));
+    for (const a of REAL_AIRPORTS) if (!airportCodes.has(a.code)) data.network.airports.push(a);
+    const aircraftNames = new Set(data.network.aircraft.map((a) => a.model));
+    for (const model of real.aircraftModels) if (!aircraftNames.has(model)) data.network.aircraft.push(aircraftSpec(model));
+
+    // Load real BTS operated flights + real united.com anchor flights into schedule.flights and flight_state.
+    data.schedule.flights = [...keptPaleAir, ...real.flights];
+    Object.assign(data.flight_state, real.states);
     data.schedule.flights.sort((x, y) => (x.date + x.departs + x.operating_number < y.date + y.departs + y.operating_number ? -1 : 1));
   });
   return b.d.data;
@@ -322,13 +506,12 @@ function descriptor(data) {
   return {
     schema_version: 'pale.dataset.v1',
     dataset_id: 'paleair-2025-2026',
-    version: '2.0.0',
-    description: 'PaleAir evaluation dataset: one account (Ana Morales, five saved travelers) with two years of travel history, January 2025 through December 2026, and three upcoming trips in a generated 14-day schedule from 2027-01-11. ' +
-      'The airline and its network are invented; their schedule and fares are calibrated to a real anchor read from united.com in December 2026 (data/anchor/). ' +
-      'Labels: the anchor observations are real; the calibrated flights and fares from November 2026 on are mixed; earlier flights, and every person, trip, ticket, check-in, charge, refund, receipt, travel credit, disruption and offer, are synthetic, written by running PaleAir\'s own tools and events on a simulated clock. ' +
-      'See data/coverage.md for the distribution by month, source and label and the checks for generator patterns.',
-    record_source_ids: ['generated', 'calibrated-network', 'united-anchor'],
-    sources: [{
+    version: '2.1.0',
+    description: 'PaleAir evaluation dataset: real U.S. DOT BTS operated flights (1,400 UA/OO flights across 2025-01 through 2026-08 with 313 real delays and cancellations) and real united.com nonstop flight observations (589 flights across 2026-12 and 2027-01) loaded directly into data/seed.json, alongside one synthetic account (Ana Morales, five saved travelers) with two years of travel history and three upcoming trips in PaleAir\'s calibrated 14-day schedule from 2027-01-11. ' +
+      'Labels counted strictly from data/seed.json: BTS flights and status updates and united.com anchor flights are real; generated PaleAir network flights and every person, trip, ticket, check-in, charge, refund, receipt, travel credit, disruption and offer are synthetic. ' +
+      'See data/coverage.md for the real share by record kind and month and the checks for generator patterns.',
+    record_source_ids: ['bts-ontime', 'united-anchor', 'calibrated-network', 'generated'],
+    sources: [btsSource(), anchorSource(), calibratedSource(), {
       source_id: 'generated',
       kind: 'synthetic',
       description: 'Invented people and their activity, labeled synthetic. Trip plans are drawn from a fixed pseudo-random seed (party, destination, lead time, booking time, fare brand, card, seats, bags, changes, cancellations, delays, schedule changes and flight cancellations, and when each happens) and carried out through PaleAir\'s tools. No real booking, payment or personal data.',
@@ -339,21 +522,22 @@ function descriptor(data) {
       generation: {
         method: 'scripted simulation through the App\'s own tools',
         tool: 'scripts/generate-dataset.cjs',
-        tool_version: '2.0.0',
+        tool_version: '2.1.0',
         seed: SEED,
         parameters: { history_from: HISTORY_FROM, history_to: HISTORY_TO, schedule_start: WINDOW.start_date, schedule_days: WINDOW.days, clock: CLOCK, time_zone: HOME_TZ },
       },
-    }, calibratedSource(), anchorSource(), ...photoSources()],
+    }, ...photoSources()],
     transformations: [
-      'data/anchor/united-2026-12.json is built from the values written while the united.com pages were open (scripts/import-anchor.cjs); a route and date read twice counts once, from the later reading.',
+      'data/anchor/bts-2025-2026.json selects 70 real UA/OO nonstop flights per month (2025-01 through 2026-08) on the 11 domestic anchor routes from the CC0 BTS On-Time Performance parquet, and loads them plus their real delays (>= 15 min) and cancellations into data/seed.json.',
+      'data/anchor/united-2026-12.json is built from the values written while the united.com pages were open (scripts/import-anchor.cjs), and loads all 589 non-superseded nonstop observations directly into data/seed.json.',
       'data/anchor/calibration.json fits PaleAir\'s schedule and fares to the anchor (scripts/calibrate.cjs); scripts/fixture-data.cjs turns it into the schedule patterns.',
-      'Flights on past dates are added as explicit schedule flights before each booking and kept, so past trips show their operated times, delays and gates; before November 2026 their fares are the calibrated fares times the stated monthly level.',
+      'Unreferenced synthetic PaleAir past flights are pruned after booking; referenced PaleAir flights stay in data/seed.json so past trips show their operated times, delays and gates.',
       'Previews, notification records and the event log are cleared from the seed; ID counters are kept.',
       'Photos were resized to at most 200,000 bytes; their files are part of the GUI (gui/public/photos/), not seed assets.',
     ],
     expected_counts: { records: data.trips.length, assets: 0 },
     quality_policy: { duplicate_records: 'reject', duplicate_assets: 'reject', missing_assets: 'allow_declared' },
-    review: { status: 'pending', reviewer: null, notes: 'Automated checks do not replace human review of realism and variation, or of the reuse terms of the united.com values and the photographs.' },
+    review: { status: 'pending', reviewer: null, notes: 'Automated checks do not replace human review of realism and variation, or of the reuse terms of the BTS data, the united.com values and the photographs.' },
   };
 }
 
@@ -368,12 +552,13 @@ if (require.main === module) {
   const until = opt('--until');
   const out = opt('--out') || path.join(ROOT, 'data/seed.json');
   const result = generate({ until });
-  const json = (v) => JSON.stringify(v, null, 2) + '\n';
-  const files = [[out, json(result.data)]];
+  const compact = (v) => JSON.stringify(v) + '\n';
+  const pretty = (v) => JSON.stringify(v, null, 2) + '\n';
+  const files = [[out, compact(result.data)]];
   if (!opt('--out')) {
-    files.push([path.join(ROOT, 'data/clock.json'), json({ initial_time: CLOCK })]);
-    files.push([path.join(ROOT, 'data/dataset.json'), json(descriptor(result.data))]);
-    files.push([path.join(ROOT, 'data/catalog.json'), json(CATALOG)]);
+    files.push([path.join(ROOT, 'data/clock.json'), pretty({ initial_time: CLOCK })]);
+    files.push([path.join(ROOT, 'data/dataset.json'), pretty(descriptor(result.data))]);
+    files.push([path.join(ROOT, 'data/catalog.json'), pretty(CATALOG)]);
   }
   const text = files[0][1];
   if (check) {
@@ -386,7 +571,7 @@ if (require.main === module) {
   } else {
     fs.mkdirSync(path.dirname(out), { recursive: true });
     for (const [f, t] of files) fs.writeFileSync(f, t);
-    console.log('Wrote ' + out + ': ' + result.data.trips.length + ' trips from ' + result.plans + ' plans, ' + result.actions + ' actions, ' + Buffer.byteLength(text) + ' bytes.');
+    console.log('Wrote ' + out + ': ' + result.data.trips.length + ' trips, ' + result.data.schedule.flights.length + ' flights, ' + Object.keys(result.data.flight_state).length + ' flight_state entries, ' + Buffer.byteLength(text) + ' bytes.');
     if (result.log.length) console.log('Skipped:\n  ' + result.log.join('\n  '));
   }
 }

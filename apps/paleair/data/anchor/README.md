@@ -10,6 +10,7 @@ asks. This folder holds those values and the fit made from them.
 | `united-terms-2026-12-08.json` | Fees, time limits and rules from 10 published pages, with each page's URL, read time and SHA-256. | written down while each page was open |
 | `united-2026-12.json` | Both of the above as one table: every page with its URL, read time and page SHA-256, every nonstop flight observed, and the terms. | `node scripts/import-anchor.cjs` |
 | `calibration.json` | PaleAir's schedule, fares, advance-purchase tiers and day-to-day variation, fitted to the table. | `node scripts/calibrate.cjs` |
+| `bts-2025-2026.json` | 1,400 real U.S. DOT BTS operated flights (70 per month, 2025-01 through 2026-08, including 293 delays >= 15 min and 20 cancellations) on the 11 domestic anchor routes, loaded directly into `data/seed.json`. | U.S. DOT BTS On-Time Performance (CC0-1.0) |
 | `extractor.js` | The script that read each flight results page. | |
 
 `scripts/fixture-data.cjs` turns `calibration.json` into the schedule patterns,
@@ -26,10 +27,14 @@ Each script also takes `--check`, which fails if its output is out of date.
 
 - **How and how fast.** One interactive session in a signed-out desktop Chrome
   window, operated page by page through a browser extension (no headless
-  browser), one page every 30 to 45 seconds, from 17:58 to 19:14 UTC. No account,
-  traveler, payment or contact data was entered anywhere. When united.com
-  answered "unable to complete your request", reading paused for 10 to 15
-  minutes and that page was read again; the error page is kept as a record.
+  browser), from 17:58 to 19:14 UTC. Consecutive flight results page reads were
+  spaced by a median of 40 seconds and ranged from 5 seconds to 11.5 minutes
+  (691 s): 30 of the 89 gaps were under 30 seconds (for example DEN-PDX at
+  18:02:03 and 18:02:10), 38 were 30 to 45 seconds, and 21 were over 45 seconds
+  (including pauses after errors). No account, traveler, payment or contact data
+  was entered anywhere. When united.com answered "unable to complete your
+  request", reading paused and that page was read again; the error page is kept
+  as a record.
 - **Flight results.** One adult, one way, economy, prices with taxes and fees,
   on 18 routes chosen to match PaleAir's kinds of route: Denver to Portland, San
   Francisco, Chicago O'Hare, Newark, Boston, St. Louis, Wichita, Grand Junction,

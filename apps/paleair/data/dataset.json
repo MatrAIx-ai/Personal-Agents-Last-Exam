@@ -1,41 +1,45 @@
 {
   "schema_version": "pale.dataset.v1",
   "dataset_id": "paleair-2025-2026",
-  "version": "2.0.0",
-  "description": "PaleAir evaluation dataset: one account (Ana Morales, five saved travelers) with two years of travel history, January 2025 through December 2026, and three upcoming trips in a generated 14-day schedule from 2027-01-11. The airline and its network are invented; their schedule and fares are calibrated to a real anchor read from united.com in December 2026 (data/anchor/). Labels: the anchor observations are real; the calibrated flights and fares from November 2026 on are mixed; earlier flights, and every person, trip, ticket, check-in, charge, refund, receipt, travel credit, disruption and offer, are synthetic, written by running PaleAir's own tools and events on a simulated clock. See data/coverage.md for the distribution by month, source and label and the checks for generator patterns.",
+  "version": "2.1.0",
+  "description": "PaleAir evaluation dataset: real U.S. DOT BTS operated flights (1,400 UA/OO flights across 2025-01 through 2026-08 with 313 real delays and cancellations) and real united.com nonstop flight observations (589 flights across 2026-12 and 2027-01) loaded directly into data/seed.json, alongside one synthetic account (Ana Morales, five saved travelers) with two years of travel history and three upcoming trips in PaleAir's calibrated 14-day schedule from 2027-01-11. Labels counted strictly from data/seed.json: BTS flights and status updates and united.com anchor flights are real; generated PaleAir network flights and every person, trip, ticket, check-in, charge, refund, receipt, travel credit, disruption and offer are synthetic. See data/coverage.md for the real share by record kind and month and the checks for generator patterns.",
   "record_source_ids": [
-    "generated",
+    "bts-ontime",
+    "united-anchor",
     "calibrated-network",
-    "united-anchor"
+    "generated"
   ],
   "sources": [
     {
-      "source_id": "generated",
-      "kind": "synthetic",
-      "description": "Invented people and their activity, labeled synthetic. Trip plans are drawn from a fixed pseudo-random seed (party, destination, lead time, booking time, fare brand, card, seats, bags, changes, cancellations, delays, schedule changes and flight cancellations, and when each happens) and carried out through PaleAir's tools. No real booking, payment or personal data.",
-      "uri": null,
-      "license": "MIT",
+      "source_id": "bts-ontime",
+      "kind": "reused",
+      "description": "Real historical operated flights loaded directly into data/seed.json (schedule.flights and flight_state): 1400 real United Airlines (UA) and SkyWest Airlines (OO) nonstop flights across 2025-01 through 2026-08 (2025-01-01 to 2026-08-31, 70 per month) on the 11 U.S. domestic routes matched by the anchor, including 293 real delays (>= 15 min) and 20 real cancellations from U.S. Department of Transportation, Bureau of Transportation Statistics (BTS) Reporting Carrier On-Time Performance (2025-01 through 2026-08). Retrieved from https://huggingface.co/datasets/ninayeats25/us-flights-2025-2026 (flights_zstd.parquet, SHA-256 f3b4f8b7b25d99133d3c8dd391c656af19c970f73642ea43763a15b8ab7d8fbe, originally https://www.kaggle.com/datasets/samuelpombourcq/us-flight-delays-and-cancellations-2025-2026). Stored in data/anchor/bts-2025-2026.json. Flight dates, carriers, flight numbers, routes, scheduled times, durations and actual delay/cancellation outcomes are real BTS records; fares and seat counts (not published by BTS) are populated from the calibrated route fares for schema compatibility. BTS publishes with a 2-3 month lag, so 2026-09 through 2026-11 were not yet in the release.",
+      "uri": "https://huggingface.co/datasets/ninayeats25/us-flights-2025-2026",
+      "license": "CC0-1.0 (Public Domain)",
       "usage": "permitted",
-      "collection": null,
-      "generation": {
-        "method": "scripted simulation through the App's own tools",
-        "tool": "scripts/generate-dataset.cjs",
-        "tool_version": "2.0.0",
-        "seed": 20250101,
-        "parameters": {
-          "history_from": "2025-01-06",
-          "history_to": "2026-12-31",
-          "schedule_start": "2027-01-11",
-          "schedule_days": 14,
-          "clock": "2027-01-11T08:00:00-07:00",
-          "time_zone": "America/Denver"
-        }
-      }
+      "collection": {
+        "method": "Stratified deterministic sample (70 unique flights per month across all 20 published months, 2025-01 through 2026-08) of real United Airlines (UA) and SkyWest Airlines (OO) nonstop flights on the 11 U.S. domestic routes matched by the united.com anchor. BTS publishes with a 2-3 month reporting lag, so 2026-09 through 2026-11 were not yet in the release.",
+        "collected_at": "2026-12-16T20:37:00Z"
+      },
+      "generation": null
+    },
+    {
+      "source_id": "united-anchor",
+      "kind": "collected",
+      "description": "Real observed flights loaded directly into data/seed.json (schedule.flights) and used to calibrate the PaleAir network: public united.com pages read on 2026-12-08. 84 flight results pages on 18 routes for departures from 2026-12-09 to 2027-01-22 (one adult, one way, prices with taxes and fees), giving 589 nonstop flight observations, and 10 pages of published fees, time limits and rules. Values only (departure and arrival times, block minutes, flight numbers, aircraft, operating carrier, fares, fees and limits), each with its page URL, read time and the SHA-256 of the page HTML, in data/anchor/united-2026-12.json; the values as written while each page was open are in data/anchor/united-fsr-2026-12-08.txt and united-terms-2026-12-08.json. No page text, image, branding or account data is stored. No seat counts appeared on the pages read, and united.com publishes no past schedules or fares.",
+      "uri": "https://www.united.com",
+      "license": "Factual values only (times, prices, fees and limits); no united.com text, images or branding is stored or redistributed.",
+      "usage": "permitted",
+      "collection": {
+        "method": "Public pages read in one interactive session in a signed-out desktop Chrome window, operated page by page through a browser extension (no headless browser); consecutive page reads were spaced by a median of 40 seconds (range 5 seconds to 11.5 minutes; 30 of 89 gaps were under 30 seconds, 38 were 30 to 45 seconds, and 21 were over 45 seconds including pauses after errors); the flight results pages were read with data/anchor/extractor.js. No account, traveler or payment data was entered. Pages were read from 2026-12-08T17:58:23Z to 2026-12-08T19:14:39Z.",
+        "collected_at": "2026-12-08T17:58:23Z"
+      },
+      "generation": null
     },
     {
       "source_id": "calibrated-network",
       "kind": "synthetic",
-      "description": "The invented PaleAir network fitted to the anchor; its flights and fares for November and December 2026 are labeled mixed (an invented airline and route with real frequencies and fare levels), earlier ones synthetic. Each PaleAir route is paired with the sampled United route closest in distance and kind: its daily frequency, departure times and block time follow that route, and its Basic, Standard and Flex base fares are the median fares observed 21 or more days out, net of the 7.5 % tax and the $12.80 segment fee, scaled by distance where the pair differs. Advance-purchase multipliers are the geometric mean over routes of the fare at each lead time against 21 days out; fares vary by weekday as observed on one route over seven days, and by flight and date within the spread observed among a page's flights. The fare brands take United's published bag fees, change fee and 24-hour rule. Before November 2026 fares are the calibrated fares times a stated monthly level, since no past fares are published. The aircraft stay PaleAir's own.",
+      "description": "The invented PaleAir network fitted to the united.com anchor; all generated PaleAir flights are labeled synthetic. Each PaleAir route is paired with the sampled United route closest in distance and kind: its daily frequency, departure times and block time follow that route, and its Basic, Standard and Flex base fares are the median fares observed 21 or more days out, net of the 7.5 % tax and the $12.80 segment fee, scaled by distance where the pair differs. Advance-purchase multipliers are the geometric mean over routes of the fare at each lead time against 21 days out; fares vary by weekday as observed on one route over seven days, and by flight and date within the spread observed among a page's flights. The fare brands take United's published bag fees, change fee and 24-hour rule. Before November 2026 fares are the calibrated fares times a stated monthly level, since no past fares are published. The aircraft stay PaleAir's own.",
       "uri": null,
       "license": "MIT",
       "usage": "permitted",
@@ -105,25 +109,34 @@
             ]
           },
           "labels": {
-            "real": "data/anchor observations",
-            "mixed": "flights and fares dated 2026-11-01 to 2026-12-31",
-            "synthetic": "everything earlier, and every person, booking and payment"
+            "real": "bts-ontime and united-anchor flights and status updates loaded into data/seed.json",
+            "synthetic": "generated PaleAir network flights and every person, booking and payment"
           }
         }
       }
     },
     {
-      "source_id": "united-anchor",
-      "kind": "collected",
-      "description": "The real anchor, labeled real: public united.com pages read on 2026-12-08. 84 flight results pages on 18 routes for departures from 2026-12-09 to 2027-01-22 (one adult, one way, prices with taxes and fees), giving 589 nonstop flight observations, and 10 pages of published fees, time limits and rules. Values only (departure and arrival times, block minutes, flight numbers, aircraft, operating carrier, fares, fees and limits), each with its page URL, read time and the SHA-256 of the page HTML, in data/anchor/united-2026-12.json; the values as written while each page was open are in data/anchor/united-fsr-2026-12-08.txt and united-terms-2026-12-08.json. No page text, image, branding or account data is stored. No seat counts appeared on the pages read, and united.com publishes no past schedules or fares.",
-      "uri": "https://www.united.com",
-      "license": "Factual values only (times, prices, fees and limits); no united.com text, images or branding is stored or redistributed.",
+      "source_id": "generated",
+      "kind": "synthetic",
+      "description": "Invented people and their activity, labeled synthetic. Trip plans are drawn from a fixed pseudo-random seed (party, destination, lead time, booking time, fare brand, card, seats, bags, changes, cancellations, delays, schedule changes and flight cancellations, and when each happens) and carried out through PaleAir's tools. No real booking, payment or personal data.",
+      "uri": null,
+      "license": "MIT",
       "usage": "permitted",
-      "collection": {
-        "method": "Public pages read in one interactive session in a signed-out desktop Chrome window, operated page by page through a browser extension (no headless browser), one page every 30 to 45 seconds; the flight results pages were read with data/anchor/extractor.js. No account, traveler or payment data was entered. Pages were read from 2026-12-08T17:58:23Z to 2026-12-08T19:14:39Z.",
-        "collected_at": "2026-12-08T17:58:23Z"
-      },
-      "generation": null
+      "collection": null,
+      "generation": {
+        "method": "scripted simulation through the App's own tools",
+        "tool": "scripts/generate-dataset.cjs",
+        "tool_version": "2.1.0",
+        "seed": 20250101,
+        "parameters": {
+          "history_from": "2025-01-06",
+          "history_to": "2026-12-31",
+          "schedule_start": "2027-01-11",
+          "schedule_days": 14,
+          "clock": "2027-01-11T08:00:00-07:00",
+          "time_zone": "America/Denver"
+        }
+      }
     },
     {
       "source_id": "photo-hbc",
@@ -322,9 +335,10 @@
     }
   ],
   "transformations": [
-    "data/anchor/united-2026-12.json is built from the values written while the united.com pages were open (scripts/import-anchor.cjs); a route and date read twice counts once, from the later reading.",
+    "data/anchor/bts-2025-2026.json selects 70 real UA/OO nonstop flights per month (2025-01 through 2026-08) on the 11 domestic anchor routes from the CC0 BTS On-Time Performance parquet, and loads them plus their real delays (>= 15 min) and cancellations into data/seed.json.",
+    "data/anchor/united-2026-12.json is built from the values written while the united.com pages were open (scripts/import-anchor.cjs), and loads all 589 non-superseded nonstop observations directly into data/seed.json.",
     "data/anchor/calibration.json fits PaleAir's schedule and fares to the anchor (scripts/calibrate.cjs); scripts/fixture-data.cjs turns it into the schedule patterns.",
-    "Flights on past dates are added as explicit schedule flights before each booking and kept, so past trips show their operated times, delays and gates; before November 2026 their fares are the calibrated fares times the stated monthly level.",
+    "Unreferenced synthetic PaleAir past flights are pruned after booking; referenced PaleAir flights stay in data/seed.json so past trips show their operated times, delays and gates.",
     "Previews, notification records and the event log are cleared from the seed; ID counters are kept.",
     "Photos were resized to at most 200,000 bytes; their files are part of the GUI (gui/public/photos/), not seed assets."
   ],
@@ -340,6 +354,6 @@
   "review": {
     "status": "pending",
     "reviewer": null,
-    "notes": "Automated checks do not replace human review of realism and variation, or of the reuse terms of the united.com values and the photographs."
+    "notes": "Automated checks do not replace human review of realism and variation, or of the reuse terms of the BTS data, the united.com values and the photographs."
   }
 }
