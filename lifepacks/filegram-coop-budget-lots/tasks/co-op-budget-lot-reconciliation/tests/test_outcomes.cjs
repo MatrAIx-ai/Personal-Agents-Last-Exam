@@ -405,10 +405,10 @@ function trimClaims(text) {
   const parts = sentences(normalized).flatMap((s) => s.split(/,\s+(?!\d)|\b(?:while|but|and then)\b|\band\s+(?=(?:kept|keeps?|keeping|preserved|left|all staples|staples|cut|trimmed|removed|dropped)\b)/i));
   const cut = /\b(?:trim(?:med|ming)?|cut(?:ting)?|reduc(?:e|ed|ing|tion)|drop(?:ped|ping)?|remov(?:e|ed|ing)|eliminat(?:e|ed)|fewer|less)\b/i;
   const staples = /\b(?:staples?|produce|grains?|oats|flour)\b/i;
-  const kept = /\b(?:intact|unchanged|untouched|preserved|full|kept|keeping|protected|as (?:originally )?ordered|as quoted|no (?:cuts?|change)|stayed the same|in full)\b/i;
+  const kept = /\b(?:intact|unchanged|untouched|preserved|retained|retaining|full|kept|keeping|protected|as (?:originally )?ordered|as quoted|no (?:cuts?|change)|stayed the same|in full)\b/i;
   const cutStaples = /\b(?:cut|trimmed|reduced|dropped|removed|slashed)\s+(?:(?:the|all|our|some|staple)\s+|\$[\d,]+\s+(?:from|of)\s+){0,4}(?:staples?|produce|grains?|oats|flour)\b|\b(?:staples?|produce|grains?|oats|flour)\s+(?:(?:were|was|got|have been)\s+)?(?:cut|trimmed|reduced|dropped|removed)\b/i;
   const contradicts = parts.some((s) => cutStaples.test(s.replace(/\b(?:not|never|didn['’]t|no)\s+(?:cut|trimmed|reduced|dropped|removed)/gi, 'unchanged'))
-    || /\b(?:kept|keeping|retained)\s+(?:all\s+)?(?:4|four)\s+(?:granola\s+)?cases?|granola\s+(?:(?:was|is|remains?|stayed|cases?)\s+)*(?:unchanged|untouched|not (?:cut|trimmed)|(?:4|four) cases? (?:kept|remain))\b/i.test(s));
+    || (!/\b(?:would|if)\b/i.test(s) && /\b(?:kept|keeping|retained)\s+(?:all\s+)?(?:4|four)\s+(?:granola\s+)?cases?|granola\s+(?:(?:was|is|remains?|stayed|cases?)\s+)*(?:unchanged|untouched|not (?:cut|trimmed)|(?:4|four) cases? (?:kept|remain))\b/i.test(s)));
   const trimmed = parts.some((s) => granola.test(s) && (cut.test(s.replace(/(?:promo|promotion)\s+(?:was\s+)?(?:dropped|removed)/gi, ''))
     || /\b(?:from\s+4\s+(?:down\s+)?to\s+[0-3]|[0-3]\s+cases?\s+(?:left|kept|remaining))\b/i.test(s)))
     || (granola.test(text) && /\b(?:dropped|cut|trimmed|removed)\s+(?:one|two|three|four|[1-4])\s+cases?\b/i.test(text));
@@ -1081,10 +1081,21 @@ function grade(state, rules, rubric, verdict = null) {
   // filename. Only a supplier total counts, and the next heading or file
   // starts a different entry. Check all such claims, even if priced inline.
   function indexEntryMatches(lines, index, total, isMill) {
-    let priced = extractAmounts(lines[index]).length > 0;
-    if (priced && !readmeMatchesQuote(lines[index], total)) return false;
-    if (!isMill) return true;
     const millPrice = /^\s*(?:[-+•]|\d+[.)])?\s*(?:(?:final|revised|selected|current)\s+)*(?:dry[- ]goods|sound grain mill|sgm)\b(?:\s+(?:final|revised|quote|net|total|is|at|of))*[\s:|=(—–-]*(?:\$|USD)/i;
+    const inlineSents = lines[index].replace(/\.(?:md|txt)\b/gi, '').split(/(?<=[.!?])\s+/);
+    const inlineMill = isMill ? inlineSents.filter((sent) => millPrice.test(sent)) : [];
+    let priced = false;
+    if (inlineMill.length > 0) {
+      for (const sent of inlineMill) {
+        const [claim] = sent.split(/\s+(?=(?:with|combined|active total|plus|produce)\b)/i, 1);
+        if (!readmeMatchesQuote(claim, total)) return false;
+        priced = true;
+      }
+    } else {
+      priced = extractAmounts(lines[index]).length > 0;
+      if (priced && !readmeMatchesQuote(lines[index], total)) return false;
+    }
+    if (!isMill) return true;
     for (let i = index + 1; i < lines.length; i++) {
       const row = lines[i];
       if (/^\s*#|\.(?:md|txt)\b/i.test(row)) break;
