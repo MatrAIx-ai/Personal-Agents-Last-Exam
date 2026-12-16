@@ -273,6 +273,7 @@ test('request_correction records the request, its business-day turnaround and no
   unchanged(f, () => f.call('confdesk.letter.request_correction', {fields:{}}), code('invalid_arguments'));
   unchanged(f, () => f.call('confdesk.letter.request_correction', {fields:{surname:'zhou'}}), code('invalid_arguments'));
   unchanged(f, () => f.call('confdesk.letter.request_correction', {fields:{date_of_birth:'1998-02-30'}}), code('invalid_arguments'));
+  for (const later of ['2027-03-11', '2030-01-01']) unchanged(f, () => f.call('confdesk.letter.request_correction', {fields:{date_of_birth:later}}), code('invalid_arguments')); // after the desk's today
   const out = f.call('confdesk.letter.request_correction', {fields:{surname:' Zhao '}}).correction;
   assert.deepEqual(out, {id:'correction-0388-1', at:'2027-03-10T18:10:00-06:00', via:'letter.request_correction', letter_id:'letter-0388',
     fields:{surname:'ZHAO'}, business_days:12, counted_from:'2027-03-10', expected_on:'2027-03-26', status:'pending', issued_letter_id:null,

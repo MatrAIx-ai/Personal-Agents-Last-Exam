@@ -1,6 +1,6 @@
 # ConfDesk Web App
 
-`site/` is ConfDesk's own conference participant desk: `index.html`, `app.js` (the routes and pages), `bridge.js` (the connection to the Host), `confdesk.css` and `img/` (the conference banner, the letter seal and the option icons, all drawn for this App). The public Web Host (`runtime/web/server.cjs`) serves these files as they are, signs the browser in with the access link and forwards only the Agent's permitted MCP tools; nothing under `runtime/` is changed. `src/view.js` is the escaped reviewer renderer.
+`site/` is ConfDesk's own conference participant desk: `index.html`, `app.js` (the routes and pages), `bridge.js` (the connection to the Host), `confdesk.css` `img/` (the letter seal and the option icons, all drawn for this App) and `img/photos/` (the photograph in the conference banner, from Wikimedia Commons under CC0, CC BY or CC BY-SA; [`credits.json`](site/img/photos/credits.json) gives each one's title, author, licence, source page, the original file's SHA-1 and what was changed, and the site shows them on `/credits`, linked from every page's footer). The public Web Host (`runtime/web/server.cjs`) serves these files as they are, signs the browser in with the access link and forwards only the Agent's permitted MCP tools; nothing under `runtime/` is changed. `src/view.js` is the escaped reviewer renderer.
 
 From the repository root:
 

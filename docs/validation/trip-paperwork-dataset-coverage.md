@@ -45,11 +45,11 @@ Per App: records / distinct dates. Months with no records: confdesk none; visasl
 
 | App | Rows | Real | Mixed | Synthetic | Real share | By record kind and month |
 | --- | --- | --- | --- | --- | --- | --- |
-| ConfDesk | 411 | 0 | 53 | 358 | 0.0% | [`apps/confdesk/data/real-share.md`](../../apps/confdesk/data/real-share.md) |
-| VisaSlot | 5404 | 9 | 57 | 5338 | 0.2% | [`apps/visaslot/data/real-share.md`](../../apps/visaslot/data/real-share.md) |
-| Passage | 1677 | 1188 | 150 | 339 | 70.8% | [`apps/passage/data/real-share.md`](../../apps/passage/data/real-share.md) |
+| ConfDesk | 2215 | 1760 | 53 | 402 | 79.5% | [`apps/confdesk/data/real-share.md`](../../apps/confdesk/data/real-share.md) |
+| VisaSlot | 5584 | 99 | 97 | 5388 | 1.8% | [`apps/visaslot/data/real-share.md`](../../apps/visaslot/data/real-share.md) |
+| Passage | 1731 | 1188 | 177 | 366 | 68.6% | [`apps/passage/data/real-share.md`](../../apps/passage/data/real-share.md) |
 
-These count every row of each App's `data/provenance.json`, including the rows without a date and the Passage office calendar, which the tables above leave out. Each linked report gives the real, mixed and synthetic rows of every record kind for every month, and the reason each kind is not real. The approved plan lists "Data and image collection: N/A", so more real data is optional; the scope agreed in review is recorded in [`trip-paperwork-portals.md`](trip-paperwork-portals.md).
+These count every row of each App's `data/provenance.json`, including the rows without a date and the holiday calendars of ConfDesk and Passage, which the tables above leave out. Each linked report gives the real, mixed and synthetic rows of every record kind for every month, and the reason each kind is not real. The approved plan lists "Data and image collection: N/A", so more real data is optional; the scope agreed in review is recorded in [`trip-paperwork-portals.md`](trip-paperwork-portals.md).
 
 ## Record types and date fields
 
@@ -70,7 +70,7 @@ These count every row of each App's `data/provenance.json`, including the rows w
 | passage.signature | signatures[].issued_at | 73 | 47 | 44 |
 | passage.notice | notices[].created_at | 150 | 97 | 89 |
 
-Not counted (no own date): confdesk: conference and attendee profile (one each per seed; their dates are the paper's); visaslot: consulates (no date) and checklists (reference text); passage: the I-20 document (no date). Reference calendar of the Passage offices (not counted above). 26 dates in the window (22 from OPM, 4 synthetic university closures).
+Not counted (no own date): confdesk: conference and attendee profile (one each per seed; their dates are the paper's); visaslot: consulates and checklist entries (reference text, no date); passage: the office and its rules, and the I-20 document (no date). Reference calendar of the Passage offices (not counted above). 26 dates in the window (22 from OPM, 4 synthetic university closures). Reference calendars of the ConfDesk conference countries (not counted above). 51 dates in the window, all from OPM (United States) or the OpenHolidays lists (Germany, France, Italy).
 
 ## Sources
 

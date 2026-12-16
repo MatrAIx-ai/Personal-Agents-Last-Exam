@@ -107,6 +107,7 @@ function requestCorrection(ctx, data, args) {
     if (!value) c.fail('invalid_arguments', key + ' must not be blank.');
     if (key === 'surname') value = value.toUpperCase();
     if (key === 'date_of_birth' && !d.validDate(value)) c.fail('invalid_arguments', 'date_of_birth must be a real calendar date.');
+    if (key === 'date_of_birth' && value > k.businessDate(data, ctx.virtual_now)) c.fail('invalid_arguments', 'date_of_birth must not be after today, ' + w.day(data, k.businessDate(data, ctx.virtual_now)) + '.');
     const printed = key === 'surname' ? letter.details.surname.toUpperCase() : letter.details[key];
     if (value === printed) c.fail('invalid_arguments', 'The letter already reads ' + key + ' = ' + value + '.');
     fields[key] = value;

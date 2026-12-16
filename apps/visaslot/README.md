@@ -110,12 +110,13 @@ Dates in documents and checklists are calendar dates; "today" for the submission
 | Page | Address | What it does |
 | --- | --- | --- |
 | Home | `/` | Your next appointment and the application centers that serve you |
-| Book an Appointment | `/book` | Three drop-downs (Application Center, Service Type, Type of Applicant), then the Appointment Date field, whose pop-up date picker shows a month of open days with its legend, then a time slot. The site books Schengen short-stay appointments for one applicant: a national visa, or a family or group, is told where to go instead and is offered no date. The picker opens from the field with the mouse or the keyboard, closes on a day, Escape or a click outside, and its open state is in the address (`pick=date`); the appointment is summarised before Book Appointment (`visaslot.book`). If the slot was taken meanwhile the page says so and shows what is open now |
+| Book an Appointment | `/book` | Three drop-downs (Application Center, Service Type, Type of Applicant), then the Appointment Date field, whose pop-up date picker shows a month of open days with its legend, then a time slot. The site books Schengen short-stay appointments for one applicant: a national visa, or a family or group, is told where to go instead and is offered no date. The picker opens from the field with the mouse or the keyboard, closes on a day (the keyboard then returns to the field), Escape or a click outside, and its open state is in the address (`pick=date`); an address with a date that does not exist asks for a date; the appointment is summarised before Book Appointment (`visaslot.book`). If the slot was taken meanwhile the page says so and shows what is open now |
 | Manage Appointments | `/appointments` | Upcoming, Held and Cancelled, with each check result |
 | An appointment | `/appointments/<id>` | Its confirmation, history, and visa file (the documents and what would be missing if the appointment were today); Reschedule and Cancel Appointment while it is booked |
 | Reschedule | `/appointments/<id>/reschedule` | The same form and date picker with the consulate, service and applicant fixed (`visaslot.reschedule`); the current time is kept until the new one is booked |
 | Documents to Bring | `/documents` | The checklist, with what is checked at the appointment |
 | Where to Apply | `/where-to-apply` | The main-destination rule applied to the stays you enter (`visaslot.competence`), with the consulate to book |
+| Photo credits | `/credits` | The site's photograph with its title, author, licence and source page (`gui/site/img/photos/credits.json`) |
 
 Times are the consulate's local time; slot and appointment versions are passed by the pages and never shown. Slot changes by other applicants, consulate cancellations and the check at the appointment are Infra events: the pages show their results, without a reload, and have no control for them.
 

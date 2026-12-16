@@ -107,6 +107,17 @@ const {prepare, plan, registry} = require('../examples/gui-demo.cjs');
     check('Escape closes the picker and returns to the date field', await page.evaluate(() => document.activeElement.getAttribute('aria-label')) === 'Appointment Date' && !page.url().includes('pick='));
     await page.keyboard.press('Enter'); await picker.waitFor();
     check('The keyboard opens the picker and lands on an open day', await page.evaluate(() => document.activeElement.classList.contains('cal-day')));
+    // The same choice by keyboard alone: a month forward, a month back, then Enter on an open day.
+    const focused = () => page.evaluate(() => document.activeElement.getAttribute('aria-label'));
+    await page.getByRole('link', {name:'Next month'}).focus(); await page.keyboard.press('Enter'); await page.getByText('January 2027', {exact:true}).waitFor();
+    const forward = await focused(); await page.getByRole('link', {name:'Previous month'}).focus(); await page.keyboard.press('Enter'); await page.getByText('December 2026', {exact:true}).waitFor();
+    const back = await page.evaluate(() => Boolean(document.activeElement.closest('.cal-pop')));
+    check('A month step keeps the keyboard in the picker, on the arrow that was used', /month$/.test(forward) && back);
+    await page.locator('.cal-day.open').first().focus(); await page.keyboard.press('Enter'); await picker.waitFor({state:'detached'});
+    const chosenDay = await dateField.inputValue(), onField = await focused();
+    await page.getByLabel('Time Slot').focus(); await page.getByLabel('Time Slot').selectOption({index:1}); await page.locator('.confirm').waitFor();
+    check('Choosing a day with Enter returns the keyboard to the date field, and a drop-down keeps it after a choice', onField === 'Appointment Date' && /December/.test(chosenDay) && await focused() === 'Time Slot');
+    await page.goto(host.url + '/book?center=' + DE + '&pick=date'); await picker.waitFor();
     await page.locator('.form-head').click(); await picker.waitFor({state:'detached'});
     check('A click outside closes the picker', await dateField.inputValue() === '');
     await dateField.click(); await picker.waitFor();
@@ -152,6 +163,7 @@ const {prepare, plan, registry} = require('../examples/gui-demo.cjs');
     await page.getByRole('link', {name:'Keep the current time'}).click(); await title('Your Appointment').waitFor();
     check('Keep the current time returns without a change', (await appointments()).find(a => a.id === booked.id).version === booked.version);
     await page.getByRole('link', {name:'Reschedule'}).click(); await title('Reschedule an Appointment').waitFor();
+    const bannerToMove = await page.locator('.banner img').count();
     check('Reschedule keeps the service and the applicant fixed too', await page.getByLabel('Service Type').isDisabled() && await page.getByLabel('Type of Applicant').isDisabled());
     await page.getByLabel('Appointment Date').click(); await page.locator('.cal-pop').waitFor();
     await page.getByRole('link', {name:'Next month'}).click();
@@ -229,14 +241,33 @@ const {prepare, plan, registry} = require('../examples/gui-demo.cjs');
 
     // 9. Direct addresses, an unknown address, phone width.
     for (const [route, text] of [['/', 'Schengen Visa Appointments'], ['/book', 'Book an Appointment'], ['/book?center=' + DE + '&date=2027-01-19&time=13:00', 'Book an Appointment'], ['/appointments', 'Manage Appointments'],
-      ['/appointments?show=held', 'Manage Appointments'], ['/appointments/appt-0519', 'Your Appointment'], ['/documents', 'Documents to Bring'], ['/where-to-apply', 'Where to Apply'], ['/nowhere', 'Page Not Available']]) {
+      ['/appointments?show=held', 'Manage Appointments'], ['/appointments/appt-0519', 'Your Appointment'], ['/documents', 'Documents to Bring'], ['/where-to-apply', 'Where to Apply'], ['/credits', 'Photo Credits'], ['/nowhere', 'Page Not Available']]) {
       await page.goto(host.url + route); await title(text).waitFor();
     }
     check('Every route opens from its own address, and an unknown address says so');
-    await page.goto(host.url + '/book?center=' + DE + '&date=2027-01-14&time=08:00'); await page.getByText('That time on Thursday, January 14, 2027 is no longer available.').waitFor();
+    // The photographs: they load, and every one is credited on the page the footer links to.
+    const credits = JSON.parse(fs.readFileSync(path.join(__dirname, '../gui/site/img/photos/credits.json'), 'utf8'));
+    const loaded = () => page.waitForFunction(() => [...document.images].every(i => i.complete && i.naturalWidth > 0));
+    for (const [route, shown] of [['/book', 1], ['/documents', 0]]) { await page.goto(host.url + route); await page.locator('h1').waitFor(); await loaded(); assert.equal(await page.locator('.banner img').count(), shown, route); }
+    check('The booking pages, Reschedule too, open with the city photograph under the header, and the other pages do not', bannerToMove === 1);
+    await page.getByRole('contentinfo').getByRole('link', {name:'Photo credits'}).click(); await title('Photo Credits').waitFor(); await loaded();
+    const named = await page.locator('.credits tbody tr').evaluateAll(rows => rows.map(r => ({text:r.textContent, file:r.querySelector('img').getAttribute('src').slice(1), links:[...r.querySelectorAll('a')].map(a => a.href)})));
+    check('Photo Credits names every photograph with its author, licence and source page', fs.readdirSync(path.join(__dirname, '../gui/site/img/photos')).filter(f => f.endsWith('.jpg')).length === credits.length && named.length === credits.length &&
+      credits.every((c, i) => named[i].file === c.file && named[i].text === c.title + c.author + c.license && named[i].links[1] === c.license_url && decodeURI(named[i].links[0]) === decodeURI(c.source)));
+    await page.goto(host.url + '/book?center=' + DE + '&date=2027-01-14&time=08:00'); await page.getByText('That time on Thursday, January 14, 2027 is not available.').waitFor();
     check('An address with a time that is gone says so instead of offering it');
+    const told = async query => { await page.goto(host.url + '/book?' + query); await page.locator('.form-box .notice.bad').waitFor(); return page.locator('.form-box .notice.bad').textContent(); };
+    const bad = []; for (const date of ['2099-13-45', '2027-02-30', 'tomorrow']) bad.push(await told('center=' + DE + '&date=' + date));
+    bad.push((await told('center=' + DE + '&date=2027-01-14&time=99:99')).replace('time', 'date'));
+    check('A date or a time that does not exist is not repeated: the page asks for one', bad.every(t => t === 'Choose a date.') && await page.getByLabel('Time Slot').inputValue() === '');
+    await page.goto(host.url + '/book?center=' + DE + '&date=2027-01-14&time=12:00'); await page.locator('.confirm').waitFor();
+    await page.getByLabel('Time Slot').focus();
+    await event({event_id:'browser-taken-focused', at:(await infra.call('env.snapshot')).snapshot.virtual_now, operation:'visaslot.slot.taken', payload:{consulate_id:DE, slot_at:'2027-01-14T12:00:00-08:00'}});
+    await page.getByText(/^(That time on|No time is open on) Thursday, January 14, 2027/).waitFor();
+    check('A slot taken while the keyboard is on the form leaves the page by itself', await page.locator('.confirm').count() === 0 && await page.getByRole('button', {name:'Book Appointment'}).isDisabled());
+    check('A day that was never open is not said to have been open', await told('center=' + DE + '&date=2026-12-19') === 'No time is open on Saturday, December 19, 2026. Choose another date.');
     await page.setViewportSize({width:375, height:812});
-    for (const route of ['/', '/book?center=' + DE + '&date=2027-01-19', '/appointments?show=held', '/appointments/appt-0114', '/documents', '/where-to-apply?stay=DE,2027-02-21,2027-02-25']) {
+    for (const route of ['/', '/book?center=' + DE + '&date=2027-01-19', '/appointments?show=held', '/appointments/appt-0114', '/documents', '/where-to-apply?stay=DE,2027-02-21,2027-02-25', '/credits']) {
       await page.goto(host.url + route); await page.locator('.page-head h1').waitFor();
       assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), 'sideways scroll at ' + route);
     }

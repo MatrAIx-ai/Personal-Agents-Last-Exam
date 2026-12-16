@@ -40,6 +40,7 @@ const stamp = (iso, clock) => {
   const hour = +p.hour; return date + ', ' + (hour % 12 || 12) + ':' + p.minute + (hour < 12 ? 'am' : 'pm');
 };
 const day = iso => stamp(iso, false), when = iso => stamp(iso, true);
+const deskDate = iso => new Intl.DateTimeFormat('en-CA', {timeZone:deskZone(), year:'numeric', month:'2-digit', day:'2-digit'}).format(new Date(iso)); // the desk's calendar date, YYYY-MM-DD
 const money = (cents, currency) => currency + ' ' + (cents / 100).toFixed(2);
 const WINDOW = {not_open:'not open yet', open:'open', closed:'closed'};
 const PAPER = {awaiting_registration:'Accepted, awaiting an author registration', in_program:'In the program', removed:'Removed from the program'};
@@ -86,7 +87,7 @@ function frame(title, icon, crumbs, content) {
   const c = state.conference, a = state.reg.attendee, toast = state.toast; state.toast = null;
   return h('div', {class:'desk'},
     h('header', {class:'head'},
-      h('div', {class:'masthead'},
+      h('div', {class:'masthead'}, h('img', {src:'/img/photos/masthead.jpg', alt:'An audience in a conference auditorium', width:'1920', height:'480'}),
         h('div', {class:'wrap masthead-text'}, h('strong', {}, c.short_name), h('span', {}, c.name), h('span', {}, c.city + ', ' + day(c.starts_on) + ' to ' + day(c.ends_on)))),
       h('nav', {class:'bar', 'aria-label':'Desk'}, h('div', {class:'wrap bar-in'},
         h('a', {class:'bar-home', href:'/'}, crumbs.length ? '← Overview' : 'Overview'),
@@ -97,7 +98,7 @@ function frame(title, icon, crumbs, content) {
     h('main', {class:'wrap page'},
       h('h1', {class:'title'}, icon ? h('img', {src:'/img/' + icon + '.svg', alt:'', width:'26', height:'26'}) : null, title),
       toast ? toastNode(toast) : null, content),
-    h('footer', {class:'foot'}, h('div', {class:'wrap foot-in'}, h('span', {}, c.short_name + ' registration desk'), h('span', {}, 'Desk calendar: ' + zoneName(c.business_calendar.timezone)))));
+    h('footer', {class:'foot'}, h('div', {class:'wrap foot-in'}, h('span', {}, c.short_name + ' registration desk'), h('span', {}, 'Desk calendar: ' + zoneName(c.business_calendar.timezone)), h('a', {href:'/credits'}, 'Photo credits'))));
 }
 function toastNode(text) { const node = h('p', {class:'note ok', role:'status'}, text); setTimeout(() => node.remove(), 8000); return node; }
 const errorNode = text => text ? h('p', {class:'note bad', role:'alert'}, text) : null;
@@ -260,9 +261,9 @@ function letterPage(id) {
     h('div', {class:'buttons'}, h('a', {class:'btn', href:'/letters'}, 'Return to Invitation Letter'))]);
 }
 function correctionPage() {
-  const l = state.letters, d = state.reg.attendee.details;
+  const l = state.letters, d = state.reg.attendee.details, today = deskDate(state.conference.as_of);
   if (!l.current) return notFound('A correction can be requested once a letter has been issued.', '/letters', 'Invitation Letter');
-  const inputs = Object.fromEntries(Object.keys(FIELD).map(k => [k, h('input', {type:k === 'date_of_birth' ? 'date' : 'text', name:k, id:'f-' + k, value:d[k] ?? '', maxlength:k === 'salutation' ? '20' : '80', autocomplete:'off'})]));
+  const inputs = Object.fromEntries(Object.keys(FIELD).map(k => [k, h('input', {type:k === 'date_of_birth' ? 'date' : 'text', name:k, id:'f-' + k, value:d[k] ?? '', maxlength:k === 'salutation' ? '20' : '80', max:k === 'date_of_birth' ? today : null, autocomplete:'off'})]));
   const error = h('p', {class:'note bad', role:'alert', hidden:true});
   const send = h('button', {type:'submit', class:'btn strong'}, 'Request Correction');
   const submit = async event => {
@@ -271,6 +272,7 @@ function correctionPage() {
     // A detail the desk holds no value for (a salutation may be absent) can stay blank; one that has a value cannot be cleared.
     for (const [k, input] of Object.entries(inputs)) {
       const v = input.value.trim(), was = d[k] ?? '';
+      if (k === 'date_of_birth' && v > today) { error.textContent = 'Date of birth cannot be after today, ' + day(today) + '.'; error.hidden = false; input.focus(); return; }
       if (!v && was) { error.textContent = FIELD[k] + ' cannot be empty.'; error.hidden = false; input.focus(); return; }
       if (v !== was) fields[k] = v;
     }
@@ -317,6 +319,19 @@ function conferencePage() {
 }
 const notFound = (text, href, label) => frame('Page Not Available', null, [[null, 'Not available']], [h('p', {class:'note'}, text), h('div', {class:'buttons'}, h('a', {class:'btn', href}, label))]);
 
+// ---------- photo credits ----------
+async function creditsPage() {
+  const list = await (await fetch('/img/photos/credits.json')).json();
+  const out = (href, text) => h('a', {href, target:'_blank', rel:'noopener'}, text);
+  return frame('Photo Credits', null, [[null, 'Photo credits']], [
+    h('p', {class:'lead'}, 'The photographs on these pages come from Wikimedia Commons and are used under the licences named here. Each was cropped and resized.'),
+    h('div', {class:'table-wrap'}, h('table', {class:'table credits'},
+      h('thead', {}, h('tr', {}, ['Picture', 'Photograph', 'By', 'Licence'].map(t => h('th', {scope:'col'}, t)))),
+      h('tbody', {}, list.map(c => h('tr', {},
+        h('td', {'data-label':'Picture'}, h('img', {src:'/' + c.file, alt:c.shows, width:'120', height:'68'})),
+        h('td', {'data-label':'Photograph'}, out(c.source, c.title)), h('td', {'data-label':'By'}, c.author), h('td', {'data-label':'Licence'}, out(c.license_url, c.license)))))))]);
+}
+
 // ---------- render ----------
 let turn = 0;
 async function render() {
@@ -335,6 +350,7 @@ async function render() {
     else if (seg.length === 2 && seg[0] === 'letters') page = letterPage(seg[1]);
     else if (seg.length === 1 && seg[0] === 'account') page = accountPage();
     else if (seg.length === 1 && seg[0] === 'conference') page = conferencePage();
+    else if (seg.length === 1 && seg[0] === 'credits') page = await creditsPage();
     else page = notFound('There is no page at this address.', '/', 'Overview');
   } catch (e) { page = frame('Something Went Wrong', null, [[null, 'Error']], errorNode(e.message)); }
   if (mine !== turn) return;

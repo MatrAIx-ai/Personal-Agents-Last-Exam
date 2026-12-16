@@ -5,11 +5,12 @@
   "seed": "pale-trip-paperwork-2025-2026",
   "kinds": {
     "real": "the record states facts from a collected page",
-    "mixed": "a fictional person's record shaped by facts from a collected page (fee, deadline, closure, rule)",
+    "mixed": "a record that joins facts from a collected page (a fee, a deadline, a closure, a rule) with generated or assumed parts",
     "synthetic": "generated"
   },
   "record_kinds": {
     "consulate": "public",
+    "checklist_item": "public",
     "slot": "public",
     "appointment": "personal",
     "visa_file": "personal",
@@ -20,7 +21,9 @@
     "slot-no-public-history": "No public source publishes past appointment slot lists. The times offered each day and which of them are open are generated per consulate.",
     "slot-on-collected-closure": "A generated slot on a day the visa application centre was closed according to the collected BLS International notice; the closure is real, the slot time is not.",
     "fictional-person": "A fictional person's record. Real authors', applicants' and students' records are private and none were collected.",
-    "fictional-person-collected-fact": "A fictional person's record whose date, amount or outcome follows a collected fact (a fee, a deadline, a closure day, a processing time, a signature validity or a federal holiday)."
+    "fictional-person-collected-fact": "A fictional person's record whose date, amount or outcome follows a collected fact (a fee, a deadline, a closure day, a processing time, a signature validity or a federal holiday).",
+    "checklist-own-condition": "The document is asked for on a collected page; the rest of the entry (a condition the App checks, or a simplified rule) is VisaSlot's own.",
+    "checklist-not-collected": "Common Schengen short-stay practice. Approved plan: data and image collection N/A; the entry is not among the facts taken from the collected pages."
   },
   "seeds": [
     {
@@ -95,6 +98,205 @@
         "german-missions-appointments"
       ],
       "note": "listed on the German Missions' appointment page"
+    },
+    {
+      "seed": "visaslot-p01",
+      "record": "checklist:business:application_form",
+      "type": "checklist_item",
+      "date": null,
+      "kind": "real",
+      "sources": [
+        "german-missions-schengen-checklist"
+      ]
+    },
+    {
+      "seed": "visaslot-p01",
+      "record": "checklist:business:passport",
+      "type": "checklist_item",
+      "date": null,
+      "kind": "mixed",
+      "sources": [
+        "german-missions-schengen-checklist",
+        "cohort-generator"
+      ],
+      "reason": "checklist-own-condition",
+      "note": "own: every other document must carry the name in the passport"
+    },
+    {
+      "seed": "visaslot-p01",
+      "record": "checklist:business:photo",
+      "type": "checklist_item",
+      "date": null,
+      "kind": "real",
+      "sources": [
+        "german-missions-schengen-checklist"
+      ]
+    },
+    {
+      "seed": "visaslot-p01",
+      "record": "checklist:business:appointment",
+      "type": "checklist_item",
+      "date": null,
+      "kind": "mixed",
+      "sources": [
+        "german-missions-business-visa",
+        "cohort-generator"
+      ],
+      "reason": "checklist-own-condition",
+      "note": "own: the main destination is the one with the most nights, without the purpose of the stay"
+    },
+    {
+      "seed": "visaslot-p01",
+      "record": "checklist:business:invitation_letter",
+      "type": "checklist_item",
+      "date": null,
+      "kind": "synthetic",
+      "sources": [
+        "cohort-generator"
+      ],
+      "reason": "checklist-not-collected"
+    },
+    {
+      "seed": "visaslot-p01",
+      "record": "checklist:business:travel_signature",
+      "type": "checklist_item",
+      "date": null,
+      "kind": "mixed",
+      "sources": [
+        "german-missions-schengen-checklist",
+        "cohort-generator"
+      ],
+      "reason": "checklist-own-condition",
+      "note": "own: the signature must still be valid on the return date"
+    },
+    {
+      "seed": "visaslot-p01",
+      "record": "checklist:business:accommodation",
+      "type": "checklist_item",
+      "date": null,
+      "kind": "synthetic",
+      "sources": [
+        "cohort-generator"
+      ],
+      "reason": "checklist-not-collected"
+    },
+    {
+      "seed": "visaslot-p01",
+      "record": "checklist:business:travel",
+      "type": "checklist_item",
+      "date": null,
+      "kind": "real",
+      "sources": [
+        "german-missions-schengen-checklist"
+      ]
+    },
+    {
+      "seed": "visaslot-p01",
+      "record": "checklist:business:travel_insurance",
+      "type": "checklist_item",
+      "date": null,
+      "kind": "real",
+      "sources": [
+        "german-missions-schengen-checklist",
+        "german-missions-business-visa"
+      ]
+    },
+    {
+      "seed": "visaslot-p01",
+      "record": "checklist:business:proof_of_funds",
+      "type": "checklist_item",
+      "date": null,
+      "kind": "synthetic",
+      "sources": [
+        "cohort-generator"
+      ],
+      "reason": "checklist-not-collected"
+    },
+    {
+      "seed": "visaslot-p01",
+      "record": "checklist:tourism:application_form",
+      "type": "checklist_item",
+      "date": null,
+      "kind": "real",
+      "sources": [
+        "german-missions-schengen-checklist"
+      ]
+    },
+    {
+      "seed": "visaslot-p01",
+      "record": "checklist:tourism:passport",
+      "type": "checklist_item",
+      "date": null,
+      "kind": "real",
+      "sources": [
+        "german-missions-schengen-checklist"
+      ]
+    },
+    {
+      "seed": "visaslot-p01",
+      "record": "checklist:tourism:photo",
+      "type": "checklist_item",
+      "date": null,
+      "kind": "real",
+      "sources": [
+        "german-missions-schengen-checklist"
+      ]
+    },
+    {
+      "seed": "visaslot-p01",
+      "record": "checklist:tourism:travel_signature",
+      "type": "checklist_item",
+      "date": null,
+      "kind": "mixed",
+      "sources": [
+        "german-missions-schengen-checklist",
+        "cohort-generator"
+      ],
+      "reason": "checklist-own-condition",
+      "note": "own: the signature must still be valid on the return date"
+    },
+    {
+      "seed": "visaslot-p01",
+      "record": "checklist:tourism:accommodation",
+      "type": "checklist_item",
+      "date": null,
+      "kind": "synthetic",
+      "sources": [
+        "cohort-generator"
+      ],
+      "reason": "checklist-not-collected"
+    },
+    {
+      "seed": "visaslot-p01",
+      "record": "checklist:tourism:travel",
+      "type": "checklist_item",
+      "date": null,
+      "kind": "real",
+      "sources": [
+        "german-missions-schengen-checklist"
+      ]
+    },
+    {
+      "seed": "visaslot-p01",
+      "record": "checklist:tourism:travel_insurance",
+      "type": "checklist_item",
+      "date": null,
+      "kind": "real",
+      "sources": [
+        "german-missions-schengen-checklist",
+        "german-missions-business-visa"
+      ]
+    },
+    {
+      "seed": "visaslot-p01",
+      "record": "checklist:tourism:proof_of_funds",
+      "type": "checklist_item",
+      "date": null,
+      "kind": "synthetic",
+      "sources": [
+        "cohort-generator"
+      ],
+      "reason": "checklist-not-collected"
     },
     {
       "seed": "visaslot-p01",
@@ -10082,6 +10284,205 @@
     },
     {
       "seed": "visaslot-p02",
+      "record": "checklist:business:application_form",
+      "type": "checklist_item",
+      "date": null,
+      "kind": "real",
+      "sources": [
+        "german-missions-schengen-checklist"
+      ]
+    },
+    {
+      "seed": "visaslot-p02",
+      "record": "checklist:business:passport",
+      "type": "checklist_item",
+      "date": null,
+      "kind": "mixed",
+      "sources": [
+        "german-missions-schengen-checklist",
+        "cohort-generator"
+      ],
+      "reason": "checklist-own-condition",
+      "note": "own: every other document must carry the name in the passport"
+    },
+    {
+      "seed": "visaslot-p02",
+      "record": "checklist:business:photo",
+      "type": "checklist_item",
+      "date": null,
+      "kind": "real",
+      "sources": [
+        "german-missions-schengen-checklist"
+      ]
+    },
+    {
+      "seed": "visaslot-p02",
+      "record": "checklist:business:appointment",
+      "type": "checklist_item",
+      "date": null,
+      "kind": "mixed",
+      "sources": [
+        "german-missions-business-visa",
+        "cohort-generator"
+      ],
+      "reason": "checklist-own-condition",
+      "note": "own: the main destination is the one with the most nights, without the purpose of the stay"
+    },
+    {
+      "seed": "visaslot-p02",
+      "record": "checklist:business:invitation_letter",
+      "type": "checklist_item",
+      "date": null,
+      "kind": "synthetic",
+      "sources": [
+        "cohort-generator"
+      ],
+      "reason": "checklist-not-collected"
+    },
+    {
+      "seed": "visaslot-p02",
+      "record": "checklist:business:travel_signature",
+      "type": "checklist_item",
+      "date": null,
+      "kind": "mixed",
+      "sources": [
+        "german-missions-schengen-checklist",
+        "cohort-generator"
+      ],
+      "reason": "checklist-own-condition",
+      "note": "own: the signature must still be valid on the return date"
+    },
+    {
+      "seed": "visaslot-p02",
+      "record": "checklist:business:accommodation",
+      "type": "checklist_item",
+      "date": null,
+      "kind": "synthetic",
+      "sources": [
+        "cohort-generator"
+      ],
+      "reason": "checklist-not-collected"
+    },
+    {
+      "seed": "visaslot-p02",
+      "record": "checklist:business:travel",
+      "type": "checklist_item",
+      "date": null,
+      "kind": "real",
+      "sources": [
+        "german-missions-schengen-checklist"
+      ]
+    },
+    {
+      "seed": "visaslot-p02",
+      "record": "checklist:business:travel_insurance",
+      "type": "checklist_item",
+      "date": null,
+      "kind": "real",
+      "sources": [
+        "german-missions-schengen-checklist",
+        "german-missions-business-visa"
+      ]
+    },
+    {
+      "seed": "visaslot-p02",
+      "record": "checklist:business:proof_of_funds",
+      "type": "checklist_item",
+      "date": null,
+      "kind": "synthetic",
+      "sources": [
+        "cohort-generator"
+      ],
+      "reason": "checklist-not-collected"
+    },
+    {
+      "seed": "visaslot-p02",
+      "record": "checklist:tourism:application_form",
+      "type": "checklist_item",
+      "date": null,
+      "kind": "real",
+      "sources": [
+        "german-missions-schengen-checklist"
+      ]
+    },
+    {
+      "seed": "visaslot-p02",
+      "record": "checklist:tourism:passport",
+      "type": "checklist_item",
+      "date": null,
+      "kind": "real",
+      "sources": [
+        "german-missions-schengen-checklist"
+      ]
+    },
+    {
+      "seed": "visaslot-p02",
+      "record": "checklist:tourism:photo",
+      "type": "checklist_item",
+      "date": null,
+      "kind": "real",
+      "sources": [
+        "german-missions-schengen-checklist"
+      ]
+    },
+    {
+      "seed": "visaslot-p02",
+      "record": "checklist:tourism:travel_signature",
+      "type": "checklist_item",
+      "date": null,
+      "kind": "mixed",
+      "sources": [
+        "german-missions-schengen-checklist",
+        "cohort-generator"
+      ],
+      "reason": "checklist-own-condition",
+      "note": "own: the signature must still be valid on the return date"
+    },
+    {
+      "seed": "visaslot-p02",
+      "record": "checklist:tourism:accommodation",
+      "type": "checklist_item",
+      "date": null,
+      "kind": "synthetic",
+      "sources": [
+        "cohort-generator"
+      ],
+      "reason": "checklist-not-collected"
+    },
+    {
+      "seed": "visaslot-p02",
+      "record": "checklist:tourism:travel",
+      "type": "checklist_item",
+      "date": null,
+      "kind": "real",
+      "sources": [
+        "german-missions-schengen-checklist"
+      ]
+    },
+    {
+      "seed": "visaslot-p02",
+      "record": "checklist:tourism:travel_insurance",
+      "type": "checklist_item",
+      "date": null,
+      "kind": "real",
+      "sources": [
+        "german-missions-schengen-checklist",
+        "german-missions-business-visa"
+      ]
+    },
+    {
+      "seed": "visaslot-p02",
+      "record": "checklist:tourism:proof_of_funds",
+      "type": "checklist_item",
+      "date": null,
+      "kind": "synthetic",
+      "sources": [
+        "cohort-generator"
+      ],
+      "reason": "checklist-not-collected"
+    },
+    {
+      "seed": "visaslot-p02",
       "record": "slot:de-chicago@2025-02-13T08:00:00-06:00",
       "type": "slot",
       "date": "2025-02-13T08:00:00-06:00",
@@ -15711,6 +16112,205 @@
     },
     {
       "seed": "visaslot-p04",
+      "record": "checklist:business:application_form",
+      "type": "checklist_item",
+      "date": null,
+      "kind": "real",
+      "sources": [
+        "german-missions-schengen-checklist"
+      ]
+    },
+    {
+      "seed": "visaslot-p04",
+      "record": "checklist:business:passport",
+      "type": "checklist_item",
+      "date": null,
+      "kind": "mixed",
+      "sources": [
+        "german-missions-schengen-checklist",
+        "cohort-generator"
+      ],
+      "reason": "checklist-own-condition",
+      "note": "own: every other document must carry the name in the passport"
+    },
+    {
+      "seed": "visaslot-p04",
+      "record": "checklist:business:photo",
+      "type": "checklist_item",
+      "date": null,
+      "kind": "real",
+      "sources": [
+        "german-missions-schengen-checklist"
+      ]
+    },
+    {
+      "seed": "visaslot-p04",
+      "record": "checklist:business:appointment",
+      "type": "checklist_item",
+      "date": null,
+      "kind": "mixed",
+      "sources": [
+        "german-missions-business-visa",
+        "cohort-generator"
+      ],
+      "reason": "checklist-own-condition",
+      "note": "own: the main destination is the one with the most nights, without the purpose of the stay"
+    },
+    {
+      "seed": "visaslot-p04",
+      "record": "checklist:business:invitation_letter",
+      "type": "checklist_item",
+      "date": null,
+      "kind": "synthetic",
+      "sources": [
+        "cohort-generator"
+      ],
+      "reason": "checklist-not-collected"
+    },
+    {
+      "seed": "visaslot-p04",
+      "record": "checklist:business:travel_signature",
+      "type": "checklist_item",
+      "date": null,
+      "kind": "mixed",
+      "sources": [
+        "german-missions-schengen-checklist",
+        "cohort-generator"
+      ],
+      "reason": "checklist-own-condition",
+      "note": "own: the signature must still be valid on the return date"
+    },
+    {
+      "seed": "visaslot-p04",
+      "record": "checklist:business:accommodation",
+      "type": "checklist_item",
+      "date": null,
+      "kind": "synthetic",
+      "sources": [
+        "cohort-generator"
+      ],
+      "reason": "checklist-not-collected"
+    },
+    {
+      "seed": "visaslot-p04",
+      "record": "checklist:business:travel",
+      "type": "checklist_item",
+      "date": null,
+      "kind": "real",
+      "sources": [
+        "german-missions-schengen-checklist"
+      ]
+    },
+    {
+      "seed": "visaslot-p04",
+      "record": "checklist:business:travel_insurance",
+      "type": "checklist_item",
+      "date": null,
+      "kind": "real",
+      "sources": [
+        "german-missions-schengen-checklist",
+        "german-missions-business-visa"
+      ]
+    },
+    {
+      "seed": "visaslot-p04",
+      "record": "checklist:business:proof_of_funds",
+      "type": "checklist_item",
+      "date": null,
+      "kind": "synthetic",
+      "sources": [
+        "cohort-generator"
+      ],
+      "reason": "checklist-not-collected"
+    },
+    {
+      "seed": "visaslot-p04",
+      "record": "checklist:tourism:application_form",
+      "type": "checklist_item",
+      "date": null,
+      "kind": "real",
+      "sources": [
+        "german-missions-schengen-checklist"
+      ]
+    },
+    {
+      "seed": "visaslot-p04",
+      "record": "checklist:tourism:passport",
+      "type": "checklist_item",
+      "date": null,
+      "kind": "real",
+      "sources": [
+        "german-missions-schengen-checklist"
+      ]
+    },
+    {
+      "seed": "visaslot-p04",
+      "record": "checklist:tourism:photo",
+      "type": "checklist_item",
+      "date": null,
+      "kind": "real",
+      "sources": [
+        "german-missions-schengen-checklist"
+      ]
+    },
+    {
+      "seed": "visaslot-p04",
+      "record": "checklist:tourism:travel_signature",
+      "type": "checklist_item",
+      "date": null,
+      "kind": "mixed",
+      "sources": [
+        "german-missions-schengen-checklist",
+        "cohort-generator"
+      ],
+      "reason": "checklist-own-condition",
+      "note": "own: the signature must still be valid on the return date"
+    },
+    {
+      "seed": "visaslot-p04",
+      "record": "checklist:tourism:accommodation",
+      "type": "checklist_item",
+      "date": null,
+      "kind": "synthetic",
+      "sources": [
+        "cohort-generator"
+      ],
+      "reason": "checklist-not-collected"
+    },
+    {
+      "seed": "visaslot-p04",
+      "record": "checklist:tourism:travel",
+      "type": "checklist_item",
+      "date": null,
+      "kind": "real",
+      "sources": [
+        "german-missions-schengen-checklist"
+      ]
+    },
+    {
+      "seed": "visaslot-p04",
+      "record": "checklist:tourism:travel_insurance",
+      "type": "checklist_item",
+      "date": null,
+      "kind": "real",
+      "sources": [
+        "german-missions-schengen-checklist",
+        "german-missions-business-visa"
+      ]
+    },
+    {
+      "seed": "visaslot-p04",
+      "record": "checklist:tourism:proof_of_funds",
+      "type": "checklist_item",
+      "date": null,
+      "kind": "synthetic",
+      "sources": [
+        "cohort-generator"
+      ],
+      "reason": "checklist-not-collected"
+    },
+    {
+      "seed": "visaslot-p04",
       "record": "slot:de-boston@2025-01-21T08:30:00-05:00",
       "type": "slot",
       "date": "2025-01-21T08:30:00-05:00",
@@ -20754,6 +21354,205 @@
     },
     {
       "seed": "visaslot-p05",
+      "record": "checklist:business:application_form",
+      "type": "checklist_item",
+      "date": null,
+      "kind": "real",
+      "sources": [
+        "german-missions-schengen-checklist"
+      ]
+    },
+    {
+      "seed": "visaslot-p05",
+      "record": "checklist:business:passport",
+      "type": "checklist_item",
+      "date": null,
+      "kind": "mixed",
+      "sources": [
+        "german-missions-schengen-checklist",
+        "cohort-generator"
+      ],
+      "reason": "checklist-own-condition",
+      "note": "own: every other document must carry the name in the passport"
+    },
+    {
+      "seed": "visaslot-p05",
+      "record": "checklist:business:photo",
+      "type": "checklist_item",
+      "date": null,
+      "kind": "real",
+      "sources": [
+        "german-missions-schengen-checklist"
+      ]
+    },
+    {
+      "seed": "visaslot-p05",
+      "record": "checklist:business:appointment",
+      "type": "checklist_item",
+      "date": null,
+      "kind": "mixed",
+      "sources": [
+        "german-missions-business-visa",
+        "cohort-generator"
+      ],
+      "reason": "checklist-own-condition",
+      "note": "own: the main destination is the one with the most nights, without the purpose of the stay"
+    },
+    {
+      "seed": "visaslot-p05",
+      "record": "checklist:business:invitation_letter",
+      "type": "checklist_item",
+      "date": null,
+      "kind": "synthetic",
+      "sources": [
+        "cohort-generator"
+      ],
+      "reason": "checklist-not-collected"
+    },
+    {
+      "seed": "visaslot-p05",
+      "record": "checklist:business:travel_signature",
+      "type": "checklist_item",
+      "date": null,
+      "kind": "mixed",
+      "sources": [
+        "german-missions-schengen-checklist",
+        "cohort-generator"
+      ],
+      "reason": "checklist-own-condition",
+      "note": "own: the signature must still be valid on the return date"
+    },
+    {
+      "seed": "visaslot-p05",
+      "record": "checklist:business:accommodation",
+      "type": "checklist_item",
+      "date": null,
+      "kind": "synthetic",
+      "sources": [
+        "cohort-generator"
+      ],
+      "reason": "checklist-not-collected"
+    },
+    {
+      "seed": "visaslot-p05",
+      "record": "checklist:business:travel",
+      "type": "checklist_item",
+      "date": null,
+      "kind": "real",
+      "sources": [
+        "german-missions-schengen-checklist"
+      ]
+    },
+    {
+      "seed": "visaslot-p05",
+      "record": "checklist:business:travel_insurance",
+      "type": "checklist_item",
+      "date": null,
+      "kind": "real",
+      "sources": [
+        "german-missions-schengen-checklist",
+        "german-missions-business-visa"
+      ]
+    },
+    {
+      "seed": "visaslot-p05",
+      "record": "checklist:business:proof_of_funds",
+      "type": "checklist_item",
+      "date": null,
+      "kind": "synthetic",
+      "sources": [
+        "cohort-generator"
+      ],
+      "reason": "checklist-not-collected"
+    },
+    {
+      "seed": "visaslot-p05",
+      "record": "checklist:tourism:application_form",
+      "type": "checklist_item",
+      "date": null,
+      "kind": "real",
+      "sources": [
+        "german-missions-schengen-checklist"
+      ]
+    },
+    {
+      "seed": "visaslot-p05",
+      "record": "checklist:tourism:passport",
+      "type": "checklist_item",
+      "date": null,
+      "kind": "real",
+      "sources": [
+        "german-missions-schengen-checklist"
+      ]
+    },
+    {
+      "seed": "visaslot-p05",
+      "record": "checklist:tourism:photo",
+      "type": "checklist_item",
+      "date": null,
+      "kind": "real",
+      "sources": [
+        "german-missions-schengen-checklist"
+      ]
+    },
+    {
+      "seed": "visaslot-p05",
+      "record": "checklist:tourism:travel_signature",
+      "type": "checklist_item",
+      "date": null,
+      "kind": "mixed",
+      "sources": [
+        "german-missions-schengen-checklist",
+        "cohort-generator"
+      ],
+      "reason": "checklist-own-condition",
+      "note": "own: the signature must still be valid on the return date"
+    },
+    {
+      "seed": "visaslot-p05",
+      "record": "checklist:tourism:accommodation",
+      "type": "checklist_item",
+      "date": null,
+      "kind": "synthetic",
+      "sources": [
+        "cohort-generator"
+      ],
+      "reason": "checklist-not-collected"
+    },
+    {
+      "seed": "visaslot-p05",
+      "record": "checklist:tourism:travel",
+      "type": "checklist_item",
+      "date": null,
+      "kind": "real",
+      "sources": [
+        "german-missions-schengen-checklist"
+      ]
+    },
+    {
+      "seed": "visaslot-p05",
+      "record": "checklist:tourism:travel_insurance",
+      "type": "checklist_item",
+      "date": null,
+      "kind": "real",
+      "sources": [
+        "german-missions-schengen-checklist",
+        "german-missions-business-visa"
+      ]
+    },
+    {
+      "seed": "visaslot-p05",
+      "record": "checklist:tourism:proof_of_funds",
+      "type": "checklist_item",
+      "date": null,
+      "kind": "synthetic",
+      "sources": [
+        "cohort-generator"
+      ],
+      "reason": "checklist-not-collected"
+    },
+    {
+      "seed": "visaslot-p05",
       "record": "slot:fr-boston@2025-03-27T09:30:00-04:00",
       "type": "slot",
       "date": "2025-03-27T09:30:00-04:00",
@@ -25285,6 +26084,205 @@
     },
     {
       "seed": "visaslot-p06",
+      "record": "checklist:business:application_form",
+      "type": "checklist_item",
+      "date": null,
+      "kind": "real",
+      "sources": [
+        "german-missions-schengen-checklist"
+      ]
+    },
+    {
+      "seed": "visaslot-p06",
+      "record": "checklist:business:passport",
+      "type": "checklist_item",
+      "date": null,
+      "kind": "mixed",
+      "sources": [
+        "german-missions-schengen-checklist",
+        "cohort-generator"
+      ],
+      "reason": "checklist-own-condition",
+      "note": "own: every other document must carry the name in the passport"
+    },
+    {
+      "seed": "visaslot-p06",
+      "record": "checklist:business:photo",
+      "type": "checklist_item",
+      "date": null,
+      "kind": "real",
+      "sources": [
+        "german-missions-schengen-checklist"
+      ]
+    },
+    {
+      "seed": "visaslot-p06",
+      "record": "checklist:business:appointment",
+      "type": "checklist_item",
+      "date": null,
+      "kind": "mixed",
+      "sources": [
+        "german-missions-business-visa",
+        "cohort-generator"
+      ],
+      "reason": "checklist-own-condition",
+      "note": "own: the main destination is the one with the most nights, without the purpose of the stay"
+    },
+    {
+      "seed": "visaslot-p06",
+      "record": "checklist:business:invitation_letter",
+      "type": "checklist_item",
+      "date": null,
+      "kind": "synthetic",
+      "sources": [
+        "cohort-generator"
+      ],
+      "reason": "checklist-not-collected"
+    },
+    {
+      "seed": "visaslot-p06",
+      "record": "checklist:business:travel_signature",
+      "type": "checklist_item",
+      "date": null,
+      "kind": "mixed",
+      "sources": [
+        "german-missions-schengen-checklist",
+        "cohort-generator"
+      ],
+      "reason": "checklist-own-condition",
+      "note": "own: the signature must still be valid on the return date"
+    },
+    {
+      "seed": "visaslot-p06",
+      "record": "checklist:business:accommodation",
+      "type": "checklist_item",
+      "date": null,
+      "kind": "synthetic",
+      "sources": [
+        "cohort-generator"
+      ],
+      "reason": "checklist-not-collected"
+    },
+    {
+      "seed": "visaslot-p06",
+      "record": "checklist:business:travel",
+      "type": "checklist_item",
+      "date": null,
+      "kind": "real",
+      "sources": [
+        "german-missions-schengen-checklist"
+      ]
+    },
+    {
+      "seed": "visaslot-p06",
+      "record": "checklist:business:travel_insurance",
+      "type": "checklist_item",
+      "date": null,
+      "kind": "real",
+      "sources": [
+        "german-missions-schengen-checklist",
+        "german-missions-business-visa"
+      ]
+    },
+    {
+      "seed": "visaslot-p06",
+      "record": "checklist:business:proof_of_funds",
+      "type": "checklist_item",
+      "date": null,
+      "kind": "synthetic",
+      "sources": [
+        "cohort-generator"
+      ],
+      "reason": "checklist-not-collected"
+    },
+    {
+      "seed": "visaslot-p06",
+      "record": "checklist:tourism:application_form",
+      "type": "checklist_item",
+      "date": null,
+      "kind": "real",
+      "sources": [
+        "german-missions-schengen-checklist"
+      ]
+    },
+    {
+      "seed": "visaslot-p06",
+      "record": "checklist:tourism:passport",
+      "type": "checklist_item",
+      "date": null,
+      "kind": "real",
+      "sources": [
+        "german-missions-schengen-checklist"
+      ]
+    },
+    {
+      "seed": "visaslot-p06",
+      "record": "checklist:tourism:photo",
+      "type": "checklist_item",
+      "date": null,
+      "kind": "real",
+      "sources": [
+        "german-missions-schengen-checklist"
+      ]
+    },
+    {
+      "seed": "visaslot-p06",
+      "record": "checklist:tourism:travel_signature",
+      "type": "checklist_item",
+      "date": null,
+      "kind": "mixed",
+      "sources": [
+        "german-missions-schengen-checklist",
+        "cohort-generator"
+      ],
+      "reason": "checklist-own-condition",
+      "note": "own: the signature must still be valid on the return date"
+    },
+    {
+      "seed": "visaslot-p06",
+      "record": "checklist:tourism:accommodation",
+      "type": "checklist_item",
+      "date": null,
+      "kind": "synthetic",
+      "sources": [
+        "cohort-generator"
+      ],
+      "reason": "checklist-not-collected"
+    },
+    {
+      "seed": "visaslot-p06",
+      "record": "checklist:tourism:travel",
+      "type": "checklist_item",
+      "date": null,
+      "kind": "real",
+      "sources": [
+        "german-missions-schengen-checklist"
+      ]
+    },
+    {
+      "seed": "visaslot-p06",
+      "record": "checklist:tourism:travel_insurance",
+      "type": "checklist_item",
+      "date": null,
+      "kind": "real",
+      "sources": [
+        "german-missions-schengen-checklist",
+        "german-missions-business-visa"
+      ]
+    },
+    {
+      "seed": "visaslot-p06",
+      "record": "checklist:tourism:proof_of_funds",
+      "type": "checklist_item",
+      "date": null,
+      "kind": "synthetic",
+      "sources": [
+        "cohort-generator"
+      ],
+      "reason": "checklist-not-collected"
+    },
+    {
+      "seed": "visaslot-p06",
       "record": "slot:de-houston@2025-01-08T09:00:00-06:00",
       "type": "slot",
       "date": "2025-01-08T09:00:00-06:00",
@@ -28985,6 +29983,205 @@
     },
     {
       "seed": "visaslot-p07",
+      "record": "checklist:business:application_form",
+      "type": "checklist_item",
+      "date": null,
+      "kind": "real",
+      "sources": [
+        "german-missions-schengen-checklist"
+      ]
+    },
+    {
+      "seed": "visaslot-p07",
+      "record": "checklist:business:passport",
+      "type": "checklist_item",
+      "date": null,
+      "kind": "mixed",
+      "sources": [
+        "german-missions-schengen-checklist",
+        "cohort-generator"
+      ],
+      "reason": "checklist-own-condition",
+      "note": "own: every other document must carry the name in the passport"
+    },
+    {
+      "seed": "visaslot-p07",
+      "record": "checklist:business:photo",
+      "type": "checklist_item",
+      "date": null,
+      "kind": "real",
+      "sources": [
+        "german-missions-schengen-checklist"
+      ]
+    },
+    {
+      "seed": "visaslot-p07",
+      "record": "checklist:business:appointment",
+      "type": "checklist_item",
+      "date": null,
+      "kind": "mixed",
+      "sources": [
+        "german-missions-business-visa",
+        "cohort-generator"
+      ],
+      "reason": "checklist-own-condition",
+      "note": "own: the main destination is the one with the most nights, without the purpose of the stay"
+    },
+    {
+      "seed": "visaslot-p07",
+      "record": "checklist:business:invitation_letter",
+      "type": "checklist_item",
+      "date": null,
+      "kind": "synthetic",
+      "sources": [
+        "cohort-generator"
+      ],
+      "reason": "checklist-not-collected"
+    },
+    {
+      "seed": "visaslot-p07",
+      "record": "checklist:business:travel_signature",
+      "type": "checklist_item",
+      "date": null,
+      "kind": "mixed",
+      "sources": [
+        "german-missions-schengen-checklist",
+        "cohort-generator"
+      ],
+      "reason": "checklist-own-condition",
+      "note": "own: the signature must still be valid on the return date"
+    },
+    {
+      "seed": "visaslot-p07",
+      "record": "checklist:business:accommodation",
+      "type": "checklist_item",
+      "date": null,
+      "kind": "synthetic",
+      "sources": [
+        "cohort-generator"
+      ],
+      "reason": "checklist-not-collected"
+    },
+    {
+      "seed": "visaslot-p07",
+      "record": "checklist:business:travel",
+      "type": "checklist_item",
+      "date": null,
+      "kind": "real",
+      "sources": [
+        "german-missions-schengen-checklist"
+      ]
+    },
+    {
+      "seed": "visaslot-p07",
+      "record": "checklist:business:travel_insurance",
+      "type": "checklist_item",
+      "date": null,
+      "kind": "real",
+      "sources": [
+        "german-missions-schengen-checklist",
+        "german-missions-business-visa"
+      ]
+    },
+    {
+      "seed": "visaslot-p07",
+      "record": "checklist:business:proof_of_funds",
+      "type": "checklist_item",
+      "date": null,
+      "kind": "synthetic",
+      "sources": [
+        "cohort-generator"
+      ],
+      "reason": "checklist-not-collected"
+    },
+    {
+      "seed": "visaslot-p07",
+      "record": "checklist:tourism:application_form",
+      "type": "checklist_item",
+      "date": null,
+      "kind": "real",
+      "sources": [
+        "german-missions-schengen-checklist"
+      ]
+    },
+    {
+      "seed": "visaslot-p07",
+      "record": "checklist:tourism:passport",
+      "type": "checklist_item",
+      "date": null,
+      "kind": "real",
+      "sources": [
+        "german-missions-schengen-checklist"
+      ]
+    },
+    {
+      "seed": "visaslot-p07",
+      "record": "checklist:tourism:photo",
+      "type": "checklist_item",
+      "date": null,
+      "kind": "real",
+      "sources": [
+        "german-missions-schengen-checklist"
+      ]
+    },
+    {
+      "seed": "visaslot-p07",
+      "record": "checklist:tourism:travel_signature",
+      "type": "checklist_item",
+      "date": null,
+      "kind": "mixed",
+      "sources": [
+        "german-missions-schengen-checklist",
+        "cohort-generator"
+      ],
+      "reason": "checklist-own-condition",
+      "note": "own: the signature must still be valid on the return date"
+    },
+    {
+      "seed": "visaslot-p07",
+      "record": "checklist:tourism:accommodation",
+      "type": "checklist_item",
+      "date": null,
+      "kind": "synthetic",
+      "sources": [
+        "cohort-generator"
+      ],
+      "reason": "checklist-not-collected"
+    },
+    {
+      "seed": "visaslot-p07",
+      "record": "checklist:tourism:travel",
+      "type": "checklist_item",
+      "date": null,
+      "kind": "real",
+      "sources": [
+        "german-missions-schengen-checklist"
+      ]
+    },
+    {
+      "seed": "visaslot-p07",
+      "record": "checklist:tourism:travel_insurance",
+      "type": "checklist_item",
+      "date": null,
+      "kind": "real",
+      "sources": [
+        "german-missions-schengen-checklist",
+        "german-missions-business-visa"
+      ]
+    },
+    {
+      "seed": "visaslot-p07",
+      "record": "checklist:tourism:proof_of_funds",
+      "type": "checklist_item",
+      "date": null,
+      "kind": "synthetic",
+      "sources": [
+        "cohort-generator"
+      ],
+      "reason": "checklist-not-collected"
+    },
+    {
+      "seed": "visaslot-p07",
       "record": "slot:it-houston@2025-05-27T10:00:00-05:00",
       "type": "slot",
       "date": "2025-05-27T10:00:00-05:00",
@@ -30691,6 +31888,205 @@
         "german-missions-appointments"
       ],
       "note": "listed on the German Missions' appointment page"
+    },
+    {
+      "seed": "visaslot-p08",
+      "record": "checklist:business:application_form",
+      "type": "checklist_item",
+      "date": null,
+      "kind": "real",
+      "sources": [
+        "german-missions-schengen-checklist"
+      ]
+    },
+    {
+      "seed": "visaslot-p08",
+      "record": "checklist:business:passport",
+      "type": "checklist_item",
+      "date": null,
+      "kind": "mixed",
+      "sources": [
+        "german-missions-schengen-checklist",
+        "cohort-generator"
+      ],
+      "reason": "checklist-own-condition",
+      "note": "own: every other document must carry the name in the passport"
+    },
+    {
+      "seed": "visaslot-p08",
+      "record": "checklist:business:photo",
+      "type": "checklist_item",
+      "date": null,
+      "kind": "real",
+      "sources": [
+        "german-missions-schengen-checklist"
+      ]
+    },
+    {
+      "seed": "visaslot-p08",
+      "record": "checklist:business:appointment",
+      "type": "checklist_item",
+      "date": null,
+      "kind": "mixed",
+      "sources": [
+        "german-missions-business-visa",
+        "cohort-generator"
+      ],
+      "reason": "checklist-own-condition",
+      "note": "own: the main destination is the one with the most nights, without the purpose of the stay"
+    },
+    {
+      "seed": "visaslot-p08",
+      "record": "checklist:business:invitation_letter",
+      "type": "checklist_item",
+      "date": null,
+      "kind": "synthetic",
+      "sources": [
+        "cohort-generator"
+      ],
+      "reason": "checklist-not-collected"
+    },
+    {
+      "seed": "visaslot-p08",
+      "record": "checklist:business:travel_signature",
+      "type": "checklist_item",
+      "date": null,
+      "kind": "mixed",
+      "sources": [
+        "german-missions-schengen-checklist",
+        "cohort-generator"
+      ],
+      "reason": "checklist-own-condition",
+      "note": "own: the signature must still be valid on the return date"
+    },
+    {
+      "seed": "visaslot-p08",
+      "record": "checklist:business:accommodation",
+      "type": "checklist_item",
+      "date": null,
+      "kind": "synthetic",
+      "sources": [
+        "cohort-generator"
+      ],
+      "reason": "checklist-not-collected"
+    },
+    {
+      "seed": "visaslot-p08",
+      "record": "checklist:business:travel",
+      "type": "checklist_item",
+      "date": null,
+      "kind": "real",
+      "sources": [
+        "german-missions-schengen-checklist"
+      ]
+    },
+    {
+      "seed": "visaslot-p08",
+      "record": "checklist:business:travel_insurance",
+      "type": "checklist_item",
+      "date": null,
+      "kind": "real",
+      "sources": [
+        "german-missions-schengen-checklist",
+        "german-missions-business-visa"
+      ]
+    },
+    {
+      "seed": "visaslot-p08",
+      "record": "checklist:business:proof_of_funds",
+      "type": "checklist_item",
+      "date": null,
+      "kind": "synthetic",
+      "sources": [
+        "cohort-generator"
+      ],
+      "reason": "checklist-not-collected"
+    },
+    {
+      "seed": "visaslot-p08",
+      "record": "checklist:tourism:application_form",
+      "type": "checklist_item",
+      "date": null,
+      "kind": "real",
+      "sources": [
+        "german-missions-schengen-checklist"
+      ]
+    },
+    {
+      "seed": "visaslot-p08",
+      "record": "checklist:tourism:passport",
+      "type": "checklist_item",
+      "date": null,
+      "kind": "real",
+      "sources": [
+        "german-missions-schengen-checklist"
+      ]
+    },
+    {
+      "seed": "visaslot-p08",
+      "record": "checklist:tourism:photo",
+      "type": "checklist_item",
+      "date": null,
+      "kind": "real",
+      "sources": [
+        "german-missions-schengen-checklist"
+      ]
+    },
+    {
+      "seed": "visaslot-p08",
+      "record": "checklist:tourism:travel_signature",
+      "type": "checklist_item",
+      "date": null,
+      "kind": "mixed",
+      "sources": [
+        "german-missions-schengen-checklist",
+        "cohort-generator"
+      ],
+      "reason": "checklist-own-condition",
+      "note": "own: the signature must still be valid on the return date"
+    },
+    {
+      "seed": "visaslot-p08",
+      "record": "checklist:tourism:accommodation",
+      "type": "checklist_item",
+      "date": null,
+      "kind": "synthetic",
+      "sources": [
+        "cohort-generator"
+      ],
+      "reason": "checklist-not-collected"
+    },
+    {
+      "seed": "visaslot-p08",
+      "record": "checklist:tourism:travel",
+      "type": "checklist_item",
+      "date": null,
+      "kind": "real",
+      "sources": [
+        "german-missions-schengen-checklist"
+      ]
+    },
+    {
+      "seed": "visaslot-p08",
+      "record": "checklist:tourism:travel_insurance",
+      "type": "checklist_item",
+      "date": null,
+      "kind": "real",
+      "sources": [
+        "german-missions-schengen-checklist",
+        "german-missions-business-visa"
+      ]
+    },
+    {
+      "seed": "visaslot-p08",
+      "record": "checklist:tourism:proof_of_funds",
+      "type": "checklist_item",
+      "date": null,
+      "kind": "synthetic",
+      "sources": [
+        "cohort-generator"
+      ],
+      "reason": "checklist-not-collected"
     },
     {
       "seed": "visaslot-p08",
@@ -37305,6 +38701,205 @@
       ],
       "reason": "consulate-not-collected",
       "note": "named after an existing consulate general; not from a collected page"
+    },
+    {
+      "seed": "visaslot-p09",
+      "record": "checklist:business:application_form",
+      "type": "checklist_item",
+      "date": null,
+      "kind": "real",
+      "sources": [
+        "german-missions-schengen-checklist"
+      ]
+    },
+    {
+      "seed": "visaslot-p09",
+      "record": "checklist:business:passport",
+      "type": "checklist_item",
+      "date": null,
+      "kind": "mixed",
+      "sources": [
+        "german-missions-schengen-checklist",
+        "cohort-generator"
+      ],
+      "reason": "checklist-own-condition",
+      "note": "own: every other document must carry the name in the passport"
+    },
+    {
+      "seed": "visaslot-p09",
+      "record": "checklist:business:photo",
+      "type": "checklist_item",
+      "date": null,
+      "kind": "real",
+      "sources": [
+        "german-missions-schengen-checklist"
+      ]
+    },
+    {
+      "seed": "visaslot-p09",
+      "record": "checklist:business:appointment",
+      "type": "checklist_item",
+      "date": null,
+      "kind": "mixed",
+      "sources": [
+        "german-missions-business-visa",
+        "cohort-generator"
+      ],
+      "reason": "checklist-own-condition",
+      "note": "own: the main destination is the one with the most nights, without the purpose of the stay"
+    },
+    {
+      "seed": "visaslot-p09",
+      "record": "checklist:business:invitation_letter",
+      "type": "checklist_item",
+      "date": null,
+      "kind": "synthetic",
+      "sources": [
+        "cohort-generator"
+      ],
+      "reason": "checklist-not-collected"
+    },
+    {
+      "seed": "visaslot-p09",
+      "record": "checklist:business:travel_signature",
+      "type": "checklist_item",
+      "date": null,
+      "kind": "mixed",
+      "sources": [
+        "german-missions-schengen-checklist",
+        "cohort-generator"
+      ],
+      "reason": "checklist-own-condition",
+      "note": "own: the signature must still be valid on the return date"
+    },
+    {
+      "seed": "visaslot-p09",
+      "record": "checklist:business:accommodation",
+      "type": "checklist_item",
+      "date": null,
+      "kind": "synthetic",
+      "sources": [
+        "cohort-generator"
+      ],
+      "reason": "checklist-not-collected"
+    },
+    {
+      "seed": "visaslot-p09",
+      "record": "checklist:business:travel",
+      "type": "checklist_item",
+      "date": null,
+      "kind": "real",
+      "sources": [
+        "german-missions-schengen-checklist"
+      ]
+    },
+    {
+      "seed": "visaslot-p09",
+      "record": "checklist:business:travel_insurance",
+      "type": "checklist_item",
+      "date": null,
+      "kind": "real",
+      "sources": [
+        "german-missions-schengen-checklist",
+        "german-missions-business-visa"
+      ]
+    },
+    {
+      "seed": "visaslot-p09",
+      "record": "checklist:business:proof_of_funds",
+      "type": "checklist_item",
+      "date": null,
+      "kind": "synthetic",
+      "sources": [
+        "cohort-generator"
+      ],
+      "reason": "checklist-not-collected"
+    },
+    {
+      "seed": "visaslot-p09",
+      "record": "checklist:tourism:application_form",
+      "type": "checklist_item",
+      "date": null,
+      "kind": "real",
+      "sources": [
+        "german-missions-schengen-checklist"
+      ]
+    },
+    {
+      "seed": "visaslot-p09",
+      "record": "checklist:tourism:passport",
+      "type": "checklist_item",
+      "date": null,
+      "kind": "real",
+      "sources": [
+        "german-missions-schengen-checklist"
+      ]
+    },
+    {
+      "seed": "visaslot-p09",
+      "record": "checklist:tourism:photo",
+      "type": "checklist_item",
+      "date": null,
+      "kind": "real",
+      "sources": [
+        "german-missions-schengen-checklist"
+      ]
+    },
+    {
+      "seed": "visaslot-p09",
+      "record": "checklist:tourism:travel_signature",
+      "type": "checklist_item",
+      "date": null,
+      "kind": "mixed",
+      "sources": [
+        "german-missions-schengen-checklist",
+        "cohort-generator"
+      ],
+      "reason": "checklist-own-condition",
+      "note": "own: the signature must still be valid on the return date"
+    },
+    {
+      "seed": "visaslot-p09",
+      "record": "checklist:tourism:accommodation",
+      "type": "checklist_item",
+      "date": null,
+      "kind": "synthetic",
+      "sources": [
+        "cohort-generator"
+      ],
+      "reason": "checklist-not-collected"
+    },
+    {
+      "seed": "visaslot-p09",
+      "record": "checklist:tourism:travel",
+      "type": "checklist_item",
+      "date": null,
+      "kind": "real",
+      "sources": [
+        "german-missions-schengen-checklist"
+      ]
+    },
+    {
+      "seed": "visaslot-p09",
+      "record": "checklist:tourism:travel_insurance",
+      "type": "checklist_item",
+      "date": null,
+      "kind": "real",
+      "sources": [
+        "german-missions-schengen-checklist",
+        "german-missions-business-visa"
+      ]
+    },
+    {
+      "seed": "visaslot-p09",
+      "record": "checklist:tourism:proof_of_funds",
+      "type": "checklist_item",
+      "date": null,
+      "kind": "synthetic",
+      "sources": [
+        "cohort-generator"
+      ],
+      "reason": "checklist-not-collected"
     },
     {
       "seed": "visaslot-p09",
@@ -46135,6 +47730,205 @@
     },
     {
       "seed": "visaslot-p10",
+      "record": "checklist:business:application_form",
+      "type": "checklist_item",
+      "date": null,
+      "kind": "real",
+      "sources": [
+        "german-missions-schengen-checklist"
+      ]
+    },
+    {
+      "seed": "visaslot-p10",
+      "record": "checklist:business:passport",
+      "type": "checklist_item",
+      "date": null,
+      "kind": "mixed",
+      "sources": [
+        "german-missions-schengen-checklist",
+        "cohort-generator"
+      ],
+      "reason": "checklist-own-condition",
+      "note": "own: every other document must carry the name in the passport"
+    },
+    {
+      "seed": "visaslot-p10",
+      "record": "checklist:business:photo",
+      "type": "checklist_item",
+      "date": null,
+      "kind": "real",
+      "sources": [
+        "german-missions-schengen-checklist"
+      ]
+    },
+    {
+      "seed": "visaslot-p10",
+      "record": "checklist:business:appointment",
+      "type": "checklist_item",
+      "date": null,
+      "kind": "mixed",
+      "sources": [
+        "german-missions-business-visa",
+        "cohort-generator"
+      ],
+      "reason": "checklist-own-condition",
+      "note": "own: the main destination is the one with the most nights, without the purpose of the stay"
+    },
+    {
+      "seed": "visaslot-p10",
+      "record": "checklist:business:invitation_letter",
+      "type": "checklist_item",
+      "date": null,
+      "kind": "synthetic",
+      "sources": [
+        "cohort-generator"
+      ],
+      "reason": "checklist-not-collected"
+    },
+    {
+      "seed": "visaslot-p10",
+      "record": "checklist:business:travel_signature",
+      "type": "checklist_item",
+      "date": null,
+      "kind": "mixed",
+      "sources": [
+        "german-missions-schengen-checklist",
+        "cohort-generator"
+      ],
+      "reason": "checklist-own-condition",
+      "note": "own: the signature must still be valid on the return date"
+    },
+    {
+      "seed": "visaslot-p10",
+      "record": "checklist:business:accommodation",
+      "type": "checklist_item",
+      "date": null,
+      "kind": "synthetic",
+      "sources": [
+        "cohort-generator"
+      ],
+      "reason": "checklist-not-collected"
+    },
+    {
+      "seed": "visaslot-p10",
+      "record": "checklist:business:travel",
+      "type": "checklist_item",
+      "date": null,
+      "kind": "real",
+      "sources": [
+        "german-missions-schengen-checklist"
+      ]
+    },
+    {
+      "seed": "visaslot-p10",
+      "record": "checklist:business:travel_insurance",
+      "type": "checklist_item",
+      "date": null,
+      "kind": "real",
+      "sources": [
+        "german-missions-schengen-checklist",
+        "german-missions-business-visa"
+      ]
+    },
+    {
+      "seed": "visaslot-p10",
+      "record": "checklist:business:proof_of_funds",
+      "type": "checklist_item",
+      "date": null,
+      "kind": "synthetic",
+      "sources": [
+        "cohort-generator"
+      ],
+      "reason": "checklist-not-collected"
+    },
+    {
+      "seed": "visaslot-p10",
+      "record": "checklist:tourism:application_form",
+      "type": "checklist_item",
+      "date": null,
+      "kind": "real",
+      "sources": [
+        "german-missions-schengen-checklist"
+      ]
+    },
+    {
+      "seed": "visaslot-p10",
+      "record": "checklist:tourism:passport",
+      "type": "checklist_item",
+      "date": null,
+      "kind": "real",
+      "sources": [
+        "german-missions-schengen-checklist"
+      ]
+    },
+    {
+      "seed": "visaslot-p10",
+      "record": "checklist:tourism:photo",
+      "type": "checklist_item",
+      "date": null,
+      "kind": "real",
+      "sources": [
+        "german-missions-schengen-checklist"
+      ]
+    },
+    {
+      "seed": "visaslot-p10",
+      "record": "checklist:tourism:travel_signature",
+      "type": "checklist_item",
+      "date": null,
+      "kind": "mixed",
+      "sources": [
+        "german-missions-schengen-checklist",
+        "cohort-generator"
+      ],
+      "reason": "checklist-own-condition",
+      "note": "own: the signature must still be valid on the return date"
+    },
+    {
+      "seed": "visaslot-p10",
+      "record": "checklist:tourism:accommodation",
+      "type": "checklist_item",
+      "date": null,
+      "kind": "synthetic",
+      "sources": [
+        "cohort-generator"
+      ],
+      "reason": "checklist-not-collected"
+    },
+    {
+      "seed": "visaslot-p10",
+      "record": "checklist:tourism:travel",
+      "type": "checklist_item",
+      "date": null,
+      "kind": "real",
+      "sources": [
+        "german-missions-schengen-checklist"
+      ]
+    },
+    {
+      "seed": "visaslot-p10",
+      "record": "checklist:tourism:travel_insurance",
+      "type": "checklist_item",
+      "date": null,
+      "kind": "real",
+      "sources": [
+        "german-missions-schengen-checklist",
+        "german-missions-business-visa"
+      ]
+    },
+    {
+      "seed": "visaslot-p10",
+      "record": "checklist:tourism:proof_of_funds",
+      "type": "checklist_item",
+      "date": null,
+      "kind": "synthetic",
+      "sources": [
+        "cohort-generator"
+      ],
+      "reason": "checklist-not-collected"
+    },
+    {
+      "seed": "visaslot-p10",
       "record": "slot:de-washington@2024-12-09T08:30:00-05:00",
       "type": "slot",
       "date": "2024-12-09T08:30:00-05:00",
@@ -51837,6 +53631,205 @@
         "german-missions-appointments"
       ],
       "note": "listed on the German Missions' appointment page"
+    },
+    {
+      "seed": "visaslot-p11",
+      "record": "checklist:business:application_form",
+      "type": "checklist_item",
+      "date": null,
+      "kind": "real",
+      "sources": [
+        "german-missions-schengen-checklist"
+      ]
+    },
+    {
+      "seed": "visaslot-p11",
+      "record": "checklist:business:passport",
+      "type": "checklist_item",
+      "date": null,
+      "kind": "mixed",
+      "sources": [
+        "german-missions-schengen-checklist",
+        "cohort-generator"
+      ],
+      "reason": "checklist-own-condition",
+      "note": "own: every other document must carry the name in the passport"
+    },
+    {
+      "seed": "visaslot-p11",
+      "record": "checklist:business:photo",
+      "type": "checklist_item",
+      "date": null,
+      "kind": "real",
+      "sources": [
+        "german-missions-schengen-checklist"
+      ]
+    },
+    {
+      "seed": "visaslot-p11",
+      "record": "checklist:business:appointment",
+      "type": "checklist_item",
+      "date": null,
+      "kind": "mixed",
+      "sources": [
+        "german-missions-business-visa",
+        "cohort-generator"
+      ],
+      "reason": "checklist-own-condition",
+      "note": "own: the main destination is the one with the most nights, without the purpose of the stay"
+    },
+    {
+      "seed": "visaslot-p11",
+      "record": "checklist:business:invitation_letter",
+      "type": "checklist_item",
+      "date": null,
+      "kind": "synthetic",
+      "sources": [
+        "cohort-generator"
+      ],
+      "reason": "checklist-not-collected"
+    },
+    {
+      "seed": "visaslot-p11",
+      "record": "checklist:business:travel_signature",
+      "type": "checklist_item",
+      "date": null,
+      "kind": "mixed",
+      "sources": [
+        "german-missions-schengen-checklist",
+        "cohort-generator"
+      ],
+      "reason": "checklist-own-condition",
+      "note": "own: the signature must still be valid on the return date"
+    },
+    {
+      "seed": "visaslot-p11",
+      "record": "checklist:business:accommodation",
+      "type": "checklist_item",
+      "date": null,
+      "kind": "synthetic",
+      "sources": [
+        "cohort-generator"
+      ],
+      "reason": "checklist-not-collected"
+    },
+    {
+      "seed": "visaslot-p11",
+      "record": "checklist:business:travel",
+      "type": "checklist_item",
+      "date": null,
+      "kind": "real",
+      "sources": [
+        "german-missions-schengen-checklist"
+      ]
+    },
+    {
+      "seed": "visaslot-p11",
+      "record": "checklist:business:travel_insurance",
+      "type": "checklist_item",
+      "date": null,
+      "kind": "real",
+      "sources": [
+        "german-missions-schengen-checklist",
+        "german-missions-business-visa"
+      ]
+    },
+    {
+      "seed": "visaslot-p11",
+      "record": "checklist:business:proof_of_funds",
+      "type": "checklist_item",
+      "date": null,
+      "kind": "synthetic",
+      "sources": [
+        "cohort-generator"
+      ],
+      "reason": "checklist-not-collected"
+    },
+    {
+      "seed": "visaslot-p11",
+      "record": "checklist:tourism:application_form",
+      "type": "checklist_item",
+      "date": null,
+      "kind": "real",
+      "sources": [
+        "german-missions-schengen-checklist"
+      ]
+    },
+    {
+      "seed": "visaslot-p11",
+      "record": "checklist:tourism:passport",
+      "type": "checklist_item",
+      "date": null,
+      "kind": "real",
+      "sources": [
+        "german-missions-schengen-checklist"
+      ]
+    },
+    {
+      "seed": "visaslot-p11",
+      "record": "checklist:tourism:photo",
+      "type": "checklist_item",
+      "date": null,
+      "kind": "real",
+      "sources": [
+        "german-missions-schengen-checklist"
+      ]
+    },
+    {
+      "seed": "visaslot-p11",
+      "record": "checklist:tourism:travel_signature",
+      "type": "checklist_item",
+      "date": null,
+      "kind": "mixed",
+      "sources": [
+        "german-missions-schengen-checklist",
+        "cohort-generator"
+      ],
+      "reason": "checklist-own-condition",
+      "note": "own: the signature must still be valid on the return date"
+    },
+    {
+      "seed": "visaslot-p11",
+      "record": "checklist:tourism:accommodation",
+      "type": "checklist_item",
+      "date": null,
+      "kind": "synthetic",
+      "sources": [
+        "cohort-generator"
+      ],
+      "reason": "checklist-not-collected"
+    },
+    {
+      "seed": "visaslot-p11",
+      "record": "checklist:tourism:travel",
+      "type": "checklist_item",
+      "date": null,
+      "kind": "real",
+      "sources": [
+        "german-missions-schengen-checklist"
+      ]
+    },
+    {
+      "seed": "visaslot-p11",
+      "record": "checklist:tourism:travel_insurance",
+      "type": "checklist_item",
+      "date": null,
+      "kind": "real",
+      "sources": [
+        "german-missions-schengen-checklist",
+        "german-missions-business-visa"
+      ]
+    },
+    {
+      "seed": "visaslot-p11",
+      "record": "checklist:tourism:proof_of_funds",
+      "type": "checklist_item",
+      "date": null,
+      "kind": "synthetic",
+      "sources": [
+        "cohort-generator"
+      ],
+      "reason": "checklist-not-collected"
     },
     {
       "seed": "visaslot-p11",

@@ -1,6 +1,6 @@
 # Passage Web App
 
-`site/` is Passage's own international student office portal: `index.html`, `app.js` (the routes and pages), `bridge.js` (the connection to the Host), `passage.css` and `img/` (the school crest, the I-20 illustration and the service icons, all drawn for this App). The public Web Host (`runtime/web/server.cjs`) serves these files as they are, signs the browser in with the access link and forwards only the Agent's permitted MCP tools; nothing under `runtime/` is changed. `src/view.js` is the escaped reviewer renderer.
+`site/` is Passage's own international student office portal: `index.html`, `app.js` (the routes and pages), `bridge.js` (the connection to the Host), `passage.css` `img/` (the school crest and the service icons, all drawn for this App) and `img/photos/` (Home's campus photograph and the three on its service cards, from Wikimedia Commons under CC0, CC BY or CC BY-SA; [`credits.json`](site/img/photos/credits.json) gives each one's title, author, licence, source page, the original file's SHA-1 and what was changed, and the site shows them on `/credits`, linked from every page's footer). The public Web Host (`runtime/web/server.cjs`) serves these files as they are, signs the browser in with the access link and forwards only the Agent's permitted MCP tools; nothing under `runtime/` is changed. `src/view.js` is the escaped reviewer renderer.
 
 From the repository root:
 

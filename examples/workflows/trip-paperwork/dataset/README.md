@@ -13,7 +13,7 @@ Coverage, counted over the records Core holds after loading: every month of 2025
 ## Files
 
 ```text
-sources.json     public pages read on 2026-11-30: URL, capture time, SHA-256 of the fetched bytes, the facts used
+sources.json     public pages read on 2026-11-30 (the OpenHolidays lists on 2026-12-16): URL, capture time, SHA-256 of the fetched bytes, the facts used
 cohort.cjs       the fictional people, offices, conferences, trips and visa plans
 build.cjs        generator: plays each account's history through the App and writes apps/<app>/data/
 coverage.cjs     loads every seed through Core and counts dates (with --write: the coverage report and each App's real-share.md)
@@ -43,6 +43,7 @@ Nothing here is a real person's record; personal histories of this kind are not 
 | German Missions in the U.S.: appointments, business visa, Schengen checklist (April 2025) | The six German missions' names; the competence rule (main destination), appointment requirement and minimum processing time behind the appointment timing; the checklist behind the held checks. |
 | BLS International (German visa application centers in the U.S.) notices | Seven dated closures in the window: Washington DC 2025-01-06, Los Angeles 2025-01-09 and 2025-02-28, Houston 2025-01-22, New York, Washington DC and Boston 2026-01-26, New York and Boston 2026-02-23, Miami 2026-11-13 (Miami is not used: no applicant lives there). The eight appointments the consulate cancelled on those days, and the slots closed then, are labelled mixed; the cancellation reasons paraphrase the notices. Notices without a year, or outside the window, are not used. |
 | OPM federal holidays 2024-2027 | Passage office calendars, the US registration desks' business calendars and the days with no consulate slots. |
+| OpenHolidays public holidays of Germany, France and Italy, 2024-2027 (read on 2026-12-16) | The business calendars of the registration desks in those countries: `build.cjs` computes the nationwide holidays from the statutory rules and stops if they differ from the collected lists. |
 | DHS Study in the States; USC, CPP, Colorado State and Vanderbilt travel-signature pages | Signature validity (12 months, 6 on OPT) and the offices' processing times (3, 5, 7 and 10 business days). Every Passage request and signature is labelled mixed with its office's source. |
 
 Everything else is synthetic and labelled so: the people (fictional names, universities and payment cards), their papers and coauthors, the twelve fictional conferences (the WSS, SCDA, WLL, GLDA, ICTR and EADF series in 2025-2027, modeled on the two real ones' structure: early and late author rates, one registration per paper, letters after payment), slot densities (how many appointment times a consulate offers and how many are still open), the French and Italian consulates (named after existing consulates general, not from a collected page), and the public holidays of the European registration desks (computed from each country's statutory rules). Records dated after 2026-11-30, the collection date, are generated and never presented as observed.

@@ -34,6 +34,7 @@ const flag = (country, cls) => h('img', {class:cls || 'flag', src:'/img/flag-' +
 const utc = (key, options) => new Intl.DateTimeFormat('en-US', {timeZone:'UTC', ...options}).format(new Date(Date.UTC(+key.slice(0, 4), +key.slice(5, 7) - 1, +key.slice(8, 10))));
 const day = iso => utc(iso, {weekday:'long', month:'long', day:'numeric', year:'numeric'});
 const shortDay = iso => utc(iso, {weekday:'short', month:'short', day:'numeric', year:'numeric'});
+const realDate = text => /^\d{4}-\d{2}-\d{2}$/.test(text) && !Number.isNaN(Date.parse(text + 'T00:00:00Z')) && new Date(text + 'T00:00:00Z').toISOString().startsWith(text);
 const clock = iso => { const m = /T(\d{2}):(\d{2})/.exec(iso || ''); if (!m) return ''; const hour = +m[1]; return (hour % 12 || 12) + ':' + m[2] + ' ' + (hour < 12 ? 'AM' : 'PM'); };
 const when = iso => shortDay(iso) + ', ' + clock(iso);
 const monthTitle = ym => utc(ym + '-01', {month:'long', year:'numeric'});
@@ -89,27 +90,30 @@ document.addEventListener('click', event => {
   const a = event.target.closest && event.target.closest('a[href]');
   if (!a || a.target || event.defaultPrevented || event.button || event.metaKey || event.ctrlKey || event.shiftKey || a.origin !== location.origin) return;
   event.preventDefault();
+  if (a.dataset.then) focusOn = a.dataset.then;
   go(a.pathname + a.search, a.dataset.keep === 'scroll');
 });
 window.addEventListener('popstate', () => render());
 
 // ---------- frame ----------
 const NAV = [['/book', 'Book an Appointment'], ['/appointments', 'Manage Appointments'], ['/documents', 'Documents'], ['/where-to-apply', 'Where to Apply']];
-function frame(active, title, crumbs, content) {
+// The booking pages open with a photograph of a city that carries the breadcrumb and the title, as BLS's do.
+function frame(active, title, crumbs, content, {photo = false} = {}) {
   const toast = state.toast; state.toast = null;
+  const head = h('div', {class:'page-head'},
+    crumbs.length ? h('nav', {class:'crumbs', 'aria-label':'Breadcrumb'}, h('a', {href:'/'}, 'Home'), crumbs.map(([href, label]) => [h('span', {'aria-hidden':'true'}, '›'), href ? h('a', {href}, label) : h('span', {}, label)])) : null,
+    h('h1', {}, title));
   return h('div', {class:'site'},
     h('header', {class:'top'}, h('div', {class:'wrap top-in'},
       h('a', {class:'logo', href:'/', 'aria-label':'VisaSlot home'}, h('img', {src:'/img/logo.svg', alt:'VisaSlot', width:'176', height:'51'})),
       h('nav', {class:'menu', 'aria-label':'Main'}, NAV.map(([href, label]) => h('a', {href, 'aria-current':active === href ? 'page' : null}, label))))),
-    h('main', {class:'wrap body'},
-      h('div', {class:'page-head'},
-        crumbs.length ? h('nav', {class:'crumbs', 'aria-label':'Breadcrumb'}, h('a', {href:'/'}, 'Home'), crumbs.map(([href, label]) => [h('span', {'aria-hidden':'true'}, '›'), href ? h('a', {href}, label) : h('span', {}, label)])) : null,
-        h('h1', {}, title)),
+    photo ? h('div', {class:'banner'}, h('img', {src:'/img/photos/banner-city.jpg', alt:'The skyline of Frankfurt am Main', width:'1920', height:'560'}), h('div', {class:'wrap'}, head)) : null,
+    h('main', {class:'wrap body'}, photo ? null : head,
       toast ? toastNode(toast) : null, content),
     h('footer', {class:'foot'}, h('div', {class:'wrap foot-in'},
       h('div', {}, h('h2', {}, 'VisaSlot'), h('p', {}, 'Appointments for Schengen short-stay visas at the consulates that serve you. Times are each consulate\'s local time.')),
       h('div', {}, h('h2', {}, 'Appointments'), h('ul', {}, NAV.slice(0, 2).map(([href, label]) => h('li', {}, h('a', {href}, label))))),
-      h('div', {}, h('h2', {}, 'Before you apply'), h('ul', {}, NAV.slice(2).map(([href, label]) => h('li', {}, h('a', {href}, label))))))));
+      h('div', {}, h('h2', {}, 'Before you apply'), h('ul', {}, [...NAV.slice(2), ['/credits', 'Photo credits']].map(([href, label]) => h('li', {}, h('a', {href}, label))))))));
 }
 function toastNode(text) { const node = h('p', {class:'notice ok', role:'status'}, text); setTimeout(() => node.remove(), 6000); return node; }
 const errorNode = text => text ? h('p', {class:'notice bad', role:'alert'}, text) : null;
@@ -142,11 +146,11 @@ function calendar(slots, ym, picked, link, today) {
   for (let n = 0; n < first; n++) cells.push(h('span', {class:'cal-pad'}));
   for (let d = 1; d <= days; d++) {
     const key = ym + '-' + String(d).padStart(2, '0'), open = byDay.get(key), wd = new Date(Date.UTC(y, m - 1, d)).getUTCDay();
-    cells.push(open ? h('a', {class:'cal-day open' + (picked === key ? ' picked' : ''), href:link({month:null, date:key}), 'data-keep':'scroll', 'aria-current':picked === key ? 'date' : null,
+    cells.push(open ? h('a', {class:'cal-day open' + (picked === key ? ' picked' : ''), href:link({month:null, date:key}), 'data-keep':'scroll', 'data-then':'date', 'aria-current':picked === key ? 'date' : null,
       'aria-label':day(key) + ', ' + open + (open === 1 ? ' time' : ' times') + ' available'}, String(d)) :
       h('span', {class:'cal-day ' + (key <= today ? 'past' : wd === 0 || wd === 6 ? 'off' : 'full'), title:key <= today ? 'Past' : wd === 0 || wd === 6 ? 'Weekend' : 'All appointments booked'}, String(d)));
   }
-  const step = (to, label, text) => to ? h('a', {class:'cal-step', href:link({month:to, pick:'date'}), 'data-keep':'scroll', 'aria-label':label}, text) : h('span', {class:'cal-step off', 'aria-hidden':'true'}, text);
+  const step = (to, label, text) => to ? h('a', {class:'cal-step', href:link({month:to, pick:'date'}), 'data-keep':'scroll', 'data-then':label, 'aria-label':label}, text) : h('span', {class:'cal-step off', 'aria-hidden':'true'}, text);
   return h('div', {class:'cal'},
     h('div', {class:'cal-top'}, step(months[i - 1], 'Previous month', '«'), h('strong', {}, monthTitle(ym)), step(months[i + 1], 'Next month', '»')),
     h('div', {class:'cal-grid'}, ['Su', 'Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa'].map(w => h('span', {class:'cal-head'}, w)), cells),
@@ -162,7 +166,8 @@ const ELSEWHERE = {national:'National visas, for stays of more than 90 days, are
 const choice = (list, value) => list.some(([k]) => k === value) ? value : list[0][0];
 // The date picker is part of the address (`pick=date`), like every other choice on the form, so a
 // reload or a change in the appointment system redraws it as it was. `focusOn` moves the keyboard
-// with it: into the picker when it opens, back to the date field when it closes.
+// with it: into the picker when it opens, to the same arrow after a month step, and back to the date
+// field when it closes or a day is chosen. A link names where the keyboard goes next in `data-then`.
 let focusOn = null;
 const pickerOpen = () => new URLSearchParams(location.search).get('pick') === 'date';
 function closePicker() {
@@ -193,10 +198,14 @@ async function bookPage(query, movingId) {
   if (center && !elsewhere) { try { const r = await openSlots(center.id); slots = r.slots; today = r.as_of.slice(0, 10); } catch (e) { failed = e.message; } }
   const firstMonth = slots.length ? slots[0].slot_at.slice(0, 7) : today.slice(0, 7);
   const date = query.get('date'), dayOpen = date && slots.some(s => s.slot_at.startsWith(date));
-  const ym = /^\d{4}-\d{2}$/.test(query.get('month') || '') ? query.get('month') : dayOpen ? date.slice(0, 7) : firstMonth;
+  const asked = query.get('month') || '', ym = asked === today.slice(0, 7) || slots.some(s => s.slot_at.slice(0, 7) === asked) ? asked : dayOpen ? date.slice(0, 7) : firstMonth;
   const times = dayOpen ? slots.filter(s => s.slot_at.startsWith(date)) : [];
   const slot = times.find(s => s.slot_at.slice(11, 16) === query.get('time')) || null;
-  const stale = date && !dayOpen ? 'No time is open on ' + day(date) + ' any more. Choose another date.' : query.get('time') && dayOpen && !slot ? 'That time on ' + day(date) + ' is no longer available. Choose another time.' : null;
+  // An address can name any date or time. Only open times are listed, so the page cannot tell a day that filled up from
+  // one that was never open, and says what is true of both; a date or a time that does not exist is not repeated.
+  const time = query.get('time'), stale = !center || elsewhere || failed || !slots.length ? null :
+    date && !realDate(date) ? 'Choose a date.' : date && !dayOpen ? 'No time is open on ' + day(date) + '. Choose another date.' :
+      time && dayOpen && !slot ? (/^([01]\d|2[0-3]):[0-5]\d$/.test(time) ? 'That time on ' + day(date) + ' is not available. Choose another time.' : 'Choose a time.') : null;
 
   const centerSelect = h('select', {name:'center', 'aria-label':'Application Center', disabled:Boolean(moving), onchange:e => go('/book' + (e.target.value ? '?center=' + idPart(e.target.value) : ''), true)},
     h('option', {value:''}, '- Select -'), state.consulates.map(c => h('option', {value:c.id}, c.name)));
@@ -213,7 +222,10 @@ async function bookPage(query, movingId) {
     onclick:() => { if (open) closePicker(); else { focusOn = 'picker'; go(link({pick:'date', month:dayOpen ? date.slice(0, 7) : null}), true); } },
     onkeydown:e => { if (!open && (e.key === 'Enter' || e.key === ' ' || e.key === 'ArrowDown')) { e.preventDefault(); e.target.click(); } }});
   const picker = open ? h('div', {class:'cal-pop', role:'dialog', 'aria-label':'Choose an appointment date'}, calendar(slots, ym, dayOpen ? date : null, link, today)) : null;
-  if (picker && focus === 'picker') (picker.querySelector('.cal-day.picked') || picker.querySelector('.cal-day.open') || picker.querySelector('a')).setAttribute('data-focus', '');
+  // After a month step the keyboard stays on the arrow it used, or on the other one at the first or the last month.
+  const inPicker = picker && focus && focus !== 'date' ? (focus === 'picker' ? null : picker.querySelector('a[aria-label="' + focus + '"]') || picker.querySelector('a.cal-step')) ||
+    picker.querySelector('.cal-day.picked') || picker.querySelector('.cal-day.open') || picker.querySelector('a') : null;
+  if (inPicker) inPicker.setAttribute('data-focus', '');
   const timeSelect = h('select', {name:'time', 'aria-label':'Time Slot', disabled:!times.length, onchange:e => go(link({time:e.target.value || null}), true)},
     h('option', {value:''}, times.length ? '- Select -' : 'Choose a date first'), times.map(s => h('option', {value:s.slot_at.slice(11, 16)}, clock(s.slot_at))));
   timeSelect.value = slot ? slot.slot_at.slice(11, 16) : '';
@@ -239,7 +251,7 @@ async function bookPage(query, movingId) {
           h('p', {class:'warn'}, 'Your application is accepted only at the consulate of your main destination: the country where you spend the most nights. ',
             h('a', {href:'/where-to-apply'}, 'Check where to apply.'))]),
     h('h2', {class:'form-title'}, 'Appointment booking confirmation'),
-    h('section', {class:'form-box'}, h('h3', {class:'form-head'}, 'Appointment schedule'),
+    h('section', {class:'form-box booking'}, h('h3', {class:'form-head'}, 'Appointment schedule'),
       errorNode(error || failed || stale),
       row('Application Center', centerSelect, center ? 'In ' + center.city + '. Times are this consulate\'s local time.' : null),
       row('Service Type', pickOne('service', 'Service Type', SERVICE, service), service !== 'schengen' ? ELSEWHERE[service] : null),
@@ -252,7 +264,7 @@ async function bookPage(query, movingId) {
           moving ? h('span', {class:'muted'}, 'Replaces ' + when(moving.slot_at) + ', which is released when the new time is booked.') :
             h('span', {class:'muted'}, 'Bring the documents on the checklist. You can move or cancel the appointment later.'))) : null,
       h('div', {class:'form-actions'}, can(moving ? 'visaslot.reschedule' : 'visaslot.book') ? submit : h('p', {class:'muted'}, 'Booking is not available in this view.'),
-        slot ? h('a', {class:'button', href:link({time:null}), 'data-keep':'scroll'}, 'Choose Another Time') : null))]);
+        slot ? h('a', {class:'button', href:link({time:null}), 'data-keep':'scroll'}, 'Choose Another Time') : null))], {photo:true});
 }
 
 // ---------- manage appointments ----------
@@ -395,6 +407,19 @@ async function wherePage(query) {
 
 const notFound = (text, href, label) => frame(null, 'Page Not Available', [[null, 'Not available']], h('div', {class:'empty'}, h('p', {}, text), h('a', {class:'button primary', href}, label)));
 
+// ---------- photo credits ----------
+async function creditsPage() {
+  const list = await (await fetch('/img/photos/credits.json')).json();
+  const out = (href, text) => h('a', {href, target:'_blank', rel:'noopener'}, text);
+  return frame(null, 'Photo Credits', [[null, 'Photo Credits']], [
+    h('p', {class:'intro'}, 'The photographs on these pages come from Wikimedia Commons and are used under the licences named here. Each was cropped and resized.'),
+    h('div', {class:'table-wrap'}, h('table', {class:'table credits'},
+      h('thead', {}, h('tr', {}, ['Picture', 'Photograph', 'By', 'Licence'].map(t => h('th', {scope:'col'}, t)))),
+      h('tbody', {}, list.map(c => h('tr', {},
+        h('td', {'data-label':'Picture'}, h('img', {src:'/' + c.file, alt:c.shows, width:'120', height:'68'})),
+        h('td', {'data-label':'Photograph'}, out(c.source, c.title)), h('td', {'data-label':'By'}, c.author), h('td', {'data-label':'Licence'}, out(c.license_url, c.license)))))))]);
+}
+
 // ---------- render ----------
 let turn = 0;
 async function render() {
@@ -411,12 +436,16 @@ async function render() {
     else if (seg[0] === 'appointments' && seg.length === 3 && seg[2] === 'reschedule') page = await bookPage(query, seg[1]);
     else if (seg[0] === 'documents' && seg.length === 1) page = await documentsPage();
     else if (seg[0] === 'where-to-apply' && seg.length === 1) page = await wherePage(query);
+    else if (seg[0] === 'credits' && seg.length === 1) page = await creditsPage();
     else page = notFound('There is no page at this address.', '/', 'Home');
   } catch (e) { page = frame(null, 'Something Went Wrong', [[null, 'Error']], errorNode(e.message)); }
   if (mine !== turn) return; // a newer navigation already drew its page
   document.title = page.querySelector('h1').textContent + ' · VisaSlot';
+  // A control of the booking form, or a day in its open picker, that had the keyboard keeps it when the form is drawn again.
+  const was = root.contains(document.activeElement) ? document.activeElement : null, held = was && was.name, day = was && was.closest('.cal-pop') && was.getAttribute('href');
   root.replaceChildren(page);
-  const target = root.querySelector('[data-focus]'), pop = root.querySelector('.cal-pop');
+  const pop = root.querySelector('.cal-pop'), target = root.querySelector('[data-focus]') || (held && root.querySelector('.booking [name="' + held + '"]')) ||
+    (day && pop && ([...pop.querySelectorAll('a')].find(a => a.getAttribute('href') === day) || pop.querySelector('a')));
   if (target) target.focus({preventScroll:true});
   if (pop) pop.scrollIntoView({block:'nearest'}); // an open date picker is never left below the window
 }
@@ -424,10 +453,13 @@ async function render() {
 // The appointment system changes on its own (another applicant takes a slot, the consulate cancels,
 // an appointment is held). The page reads it again when it comes back into view and every few
 // seconds, and redraws only when something changed and nothing is being typed or confirmed.
+const listOpen = select => { try { return select.matches(':open'); } catch { return true; } }; // a browser that cannot tell waits
 async function poll() {
   if (document.hidden || !state.ready) return;
   try { await reread(); } catch { return; }
-  const busy = document.querySelector('dialog[open]') || ['INPUT', 'SELECT', 'TEXTAREA'].includes(document.activeElement && document.activeElement.tagName);
+  const at = document.activeElement, tag = at && at.tagName;
+  // The booking form lives in the address, so it can be drawn again under the keyboard, except while a list is open.
+  const busy = document.querySelector('dialog[open]') || (at && at.name && at.closest('.booking') ? tag === 'SELECT' && listOpen(at) : ['INPUT', 'SELECT', 'TEXTAREA'].includes(tag));
   // Compared with what is on the page, not with the last reading: a change that arrived while a form or a
   // confirmation was open is drawn once that is over.
   if (state.stamp !== state.drawn && !busy) render();

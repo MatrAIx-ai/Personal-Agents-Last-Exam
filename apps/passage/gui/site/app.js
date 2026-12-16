@@ -69,7 +69,8 @@ window.addEventListener('popstate', () => render());
 // ---------- frame ----------
 const MENU = [['/', 'Home'], ['/eforms/travel-signature', 'Travel Signature Request'], ['/requests', 'My Requests'], ['/documents', 'My I-20']];
 // Home has no Forms rail, as the office's own home page has none; the other pages keep it beside the page.
-function frame(active, title, content, {rail = true} = {}) {
+// Home opens with a photograph of a campus, as the office's home opens with its photo carousel.
+function frame(active, title, content, {rail = true, photo = false} = {}) {
   const d = doc(), p = pending();
   return h('div', {class:'portal'},
     h('header', {class:'head'},
@@ -77,6 +78,7 @@ function frame(active, title, content, {rail = true} = {}) {
         d ? h('span', {class:'school-user'}, d.holder_name) : null)),
       h('div', {class:'office-strip'}, h('div', {class:'wrap office'}, h('a', {class:'office-name', href:'/'}, 'International Student Services'), h('span', {class:'office-sub'}, 'Passage student portal'))),
       h('nav', {class:'nav', 'aria-label':'Portal'}, h('div', {class:'wrap nav-in'}, MENU.map(([href, label]) => h('a', {href, 'aria-current':active === href ? 'page' : null}, label))))),
+    photo ? h('div', {class:'campus'}, h('img', {src:'/img/photos/banner-campus.jpg', alt:'A student walking across a university campus in autumn', width:'1920', height:'760'})) : null,
     h('div', {class:'cols' + (rail ? '' : ' wide')},
       h('main', {class:'main'}, h('h1', {}, title), content,
         h('div', {class:'contact'},
@@ -89,7 +91,7 @@ function frame(active, title, content, {rail = true} = {}) {
       rail ? h('aside', {class:'side'}, h('div', {class:'side-box'}, h('h2', {}, 'Forms'),
         h('ul', {}, h('li', {}, h('a', {href:'/eforms/travel-signature'}, 'F-1 Travel Signature Request')), h('li', {}, h('a', {href:'/requests'}, 'My Requests' + (p ? ' (1 in processing)' : ''))), h('li', {}, h('a', {href:'/documents'}, 'My I-20'))),
         h('p', {class:'side-note'}, officeDay()))) : null),
-    h('footer', {class:'foot'}, h('div', {class:'wrap'}, (d ? d.school + ' · ' : '') + 'International Student Services. Dates and times are the office\'s.')));
+    h('footer', {class:'foot'}, h('div', {class:'wrap'}, (d ? d.school + ' · ' : '') + 'International Student Services. Dates and times are the office\'s. ', h('a', {href:'/credits'}, 'Photo credits'))));
 }
 const officeDay = inline => ['Today at the office: ' + shortDay(state.status.today), inline ? ' · ' : h('br'), zoneName(state.status.timezone)];
 const facts = (...rows) => h('dl', {class:'facts'}, rows.filter(Boolean).map(([k, v]) => [h('dt', {}, k), h('dd', {}, v)]));
@@ -105,17 +107,17 @@ function signatureLine(d) {
 // ---------- home ----------
 function homePage() {
   const d = doc(), p = pending();
-  const tile = (href, title, text) => h('a', {class:'tile', href}, h('div', {}, h('h3', {}, title), h('p', {}, text)));
+  const tile = (href, photo, title, text) => h('a', {class:'tile', href}, h('img', {src:'/img/photos/' + photo + '.jpg', alt:'', width:'720', height:'480'}), h('div', {}, h('h3', {}, title), h('p', {}, text)));
   return frame('/', 'Welcome, ' + d.holder_name, [
     h('p', {class:'lead'}, 'Use this portal to ask the international office for a travel signature on your Form I-20 and to follow your requests.'),
     signatureLine(d),
     p ? h('p', {class:'alert info'}, 'A Travel Signature Request is in processing. The office expects to sign your I-20 by ' + day(p.due_on) + '. ', h('a', {href:'/requests/' + idPart(p.id)}, 'Show the request')) : null,
     h('h2', {}, 'F-1 Student Services'),
     h('div', {class:'tiles'},
-      tile('/eforms/travel-signature', 'Travel Signature Request', 'Ask the office to sign your I-20 for travel.'),
-      tile('/requests', 'My Requests', state.requests.length + (state.requests.length === 1 ? ' request' : ' requests') + (p ? ', 1 in processing.' : ', none in processing.')),
-      tile('/documents', 'My I-20', 'The travel signatures on your Form I-20.')),
-    h('p', {class:'office-day muted'}, officeDay(true))], {rail:false});
+      tile('/eforms/travel-signature', 'card-travel', 'Travel Signature Request', 'Ask the office to sign your I-20 for travel.'),
+      tile('/requests', 'card-requests', 'My Requests', state.requests.length + (state.requests.length === 1 ? ' request' : ' requests') + (p ? ', 1 in processing.' : ', none in processing.')),
+      tile('/documents', 'card-i20', 'My I-20', 'The travel signatures on your Form I-20.')),
+    h('p', {class:'office-day muted'}, officeDay(true))], {rail:false, photo:true});
 }
 
 // ---------- the e-form ----------
@@ -205,11 +207,25 @@ function documentsPage() {
 }
 const notFound = (text, href, label) => frame(null, 'Page Not Available', [h('p', {class:'alert info'}, text), h('div', {class:'buttons'}, h('a', {class:'button', href}, label))]);
 
+// ---------- photo credits ----------
+async function creditsPage() {
+  const list = await (await fetch('/img/photos/credits.json')).json();
+  const out = (href, text) => h('a', {href, target:'_blank', rel:'noopener'}, text);
+  return frame(null, 'Photo Credits', [
+    h('p', {class:'lead'}, 'The photographs on these pages come from Wikimedia Commons and are used under the licences named here. Each was cropped and resized.'),
+    h('div', {class:'table-wrap'}, h('table', {class:'table credits'},
+      h('thead', {}, h('tr', {}, ['Picture', 'Photograph', 'By', 'Licence'].map(t => h('th', {scope:'col'}, t)))),
+      h('tbody', {}, list.map(c => h('tr', {},
+        h('td', {'data-label':'Picture'}, h('img', {src:'/' + c.file, alt:c.shows, width:'120', height:'68'})),
+        h('td', {'data-label':'Photograph'}, out(c.source, c.title)), h('td', {'data-label':'By'}, c.author), h('td', {'data-label':'Licence'}, out(c.license_url, c.license)))))))]);
+}
+
 // ---------- render ----------
-function render() {
+let turn = 0;
+async function render() {
   if (!state.ready) return;
   state.drawn = state.stamp; // what this drawing shows; poll() compares against it
-  const path = location.pathname.replace(/\/+$/, '') || '/', seg = path.split('/').filter(Boolean).map(decodeURIComponent);
+  const mine = ++turn, path = location.pathname.replace(/\/+$/, '') || '/', seg = path.split('/').filter(Boolean).map(decodeURIComponent);
   let page;
   if (!doc()) page = h('p', {class:'boot'}, 'No Form I-20 is on file for this account.');
   else if (!seg.length) page = homePage();
@@ -217,7 +233,9 @@ function render() {
   else if (seg.length === 1 && seg[0] === 'requests') page = requestsPage();
   else if (seg.length === 2 && seg[0] === 'requests') page = requestPage(seg[1]);
   else if (seg.length === 1 && seg[0] === 'documents') page = documentsPage();
+  else if (seg.length === 1 && seg[0] === 'credits') page = await creditsPage().catch(() => notFound('The photo credits could not be read.', '/', 'Home'));
   else page = notFound('There is no page at this address.', '/', 'Home');
+  if (mine !== turn) return; // a newer navigation already drew its page
   const title = page.querySelector('h1');
   document.title = (title ? title.textContent + ' · ' : '') + 'Passage';
   root.replaceChildren(page);

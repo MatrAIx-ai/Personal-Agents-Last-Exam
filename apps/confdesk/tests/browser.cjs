@@ -136,7 +136,11 @@ const {prepare, registry} = require('../examples/gui-demo.cjs');
     await page.getByRole('button', {name:'Request Correction'}).click(); await page.getByText('Nothing was changed.').waitFor();
     await page.getByLabel('Given names').fill(''); await page.getByRole('button', {name:'Request Correction'}).click(); await page.getByText('Given names cannot be empty.').waitFor();
     check('An unchanged or empty correction is refused on the page and nothing is sent', (await mcp('confdesk.letter.get')).correction_requests.length === 0);
-    await page.getByLabel('Given names').fill('Hao Ran'); await page.getByRole('button', {name:'Request Correction'}).click();
+    const born = page.getByLabel('Date of birth'), onFile = await born.inputValue(), today = await born.getAttribute('max');
+    await born.fill('2030-01-01'); await page.getByRole('button', {name:'Request Correction'}).click(); await page.getByText('Given names cannot be empty.').waitFor();
+    await page.getByLabel('Given names').fill('Hao Ran'); await page.getByRole('button', {name:'Request Correction'}).click(); await page.getByText(/^Date of birth cannot be after today, /).waitFor();
+    check('A date of birth after the desk\'s today is refused on the page and nothing is sent', today === (await mcp('confdesk.conference.get')).conference.as_of.slice(0, 10) && (await mcp('confdesk.letter.get')).correction_requests.length === 0);
+    await born.fill(onFile); await page.getByRole('button', {name:'Request Correction'}).click();
     await title('Invitation Letter').waitFor(); await page.getByText(/Correction requested. The corrected letter is expected on/).waitFor();
     const requested = (await mcp('confdesk.letter.get')).correction_requests[0];
     check('Request Correction commits confdesk.letter.request_correction with only the changed field', JSON.stringify(requested.fields) === '{"given_names":"Hao Ran"}' && requested.status === 'pending' &&
@@ -164,15 +168,24 @@ const {prepare, registry} = require('../examples/gui-demo.cjs');
 
     // 5. Direct addresses, an unknown address, Back and Forward, phone width.
     for (const [route, text] of [['/', /^Welcome/], ['/submission', 'Your Submission'], ['/register', 'Registration for Participation'], ['/registration', 'Your Registration'], ['/letters', 'Invitation Letter'],
-      ['/letters/' + letters.current.id, 'Corrected invitation letter'], ['/letters/correction', 'Request Letter Correction'], ['/account', 'User Account Details'], ['/conference', /^WSS 2027/], ['/nowhere', 'Page Not Available'], ['/letters/none', 'Page Not Available']]) {
+      ['/letters/' + letters.current.id, 'Corrected invitation letter'], ['/letters/correction', 'Request Letter Correction'], ['/account', 'User Account Details'], ['/conference', /^WSS 2027/], ['/credits', 'Photo Credits'], ['/nowhere', 'Page Not Available'], ['/letters/none', 'Page Not Available']]) {
       await page.goto(host.url + route); await title(text).waitFor();
     }
     check('Every route opens from its own address, and an unknown address or letter says so');
+    // The photographs: they load, and every one is credited on the page the footer links to.
+    const credits = JSON.parse(fs.readFileSync(path.join(__dirname, '../gui/site/img/photos/credits.json'), 'utf8'));
+    const loaded = () => page.waitForFunction(() => [...document.images].every(i => i.complete && i.naturalWidth > 0));
+    await page.goto(host.url + '/'); await page.locator('h1').waitFor(); await loaded();
+    check('The conference banner shows its photograph behind the conference name', await page.locator('.masthead img').count() === 1 && await page.locator('.masthead-text strong').isVisible());
+    await page.getByRole('contentinfo').getByRole('link', {name:'Photo credits'}).click(); await title('Photo Credits').waitFor(); await loaded();
+    const named = await page.locator('.credits tbody tr').evaluateAll(rows => rows.map(r => ({text:r.textContent, file:r.querySelector('img').getAttribute('src').slice(1), links:[...r.querySelectorAll('a')].map(a => a.href)})));
+    check('Photo Credits names every photograph with its author, licence and source page', fs.readdirSync(path.join(__dirname, '../gui/site/img/photos')).filter(f => f.endsWith('.jpg')).length === credits.length && named.length === credits.length &&
+      credits.every((c, i) => named[i].file === c.file && named[i].text === c.title + c.author + c.license && named[i].links[1] === c.license_url && decodeURI(named[i].links[0]) === decodeURI(c.source)));
     await page.goto(host.url + '/letters'); await page.getByRole('link', {name:'Show Letter'}).first().click(); await title('Corrected invitation letter').waitFor();
     await page.goBack(); await title('Invitation Letter').waitFor(); await page.goForward(); await title('Corrected invitation letter').waitFor();
     check('Back and Forward return to the same pages');
     await page.setViewportSize({width:375, height:812});
-    for (const route of ['/', '/submission', '/registration', '/letters', '/letters/' + letters.current.id, '/letters/correction', '/account', '/conference']) {
+    for (const route of ['/', '/submission', '/registration', '/letters', '/letters/' + letters.current.id, '/letters/correction', '/account', '/conference', '/credits']) {
       await page.goto(host.url + route); await page.locator('h1').waitFor();
       assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), 'sideways scroll at ' + route);
     }

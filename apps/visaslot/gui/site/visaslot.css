@@ -21,6 +21,13 @@ button,select,input{font:inherit;color:inherit}
 
 .page-head{display:grid;gap:12px;padding:34px 0 0;margin-bottom:30px}
 .page-head h1{font-size:40px;font-weight:400;color:var(--ink)}
+.banner{position:relative;height:230px;overflow:hidden;background:var(--navy)}
+.banner img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 30%}
+.banner::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,rgba(14,28,54,.82),rgba(14,28,54,.5) 55%,rgba(14,28,54,.1))}
+.banner .wrap{position:relative;z-index:1;height:100%;display:flex;align-items:center}
+.banner .page-head{padding:0;margin:0}.banner h1,.banner .crumbs,.banner .crumbs a{color:#fff}
+.banner + .body{padding-top:30px}
+.credits img{display:block;width:120px;height:68px;object-fit:cover}
 .crumbs{display:flex;flex-wrap:wrap;gap:10px;font-size:15px;color:var(--soft)}
 .crumbs a{color:var(--navy);text-decoration:none}.crumbs a:hover{text-decoration:underline}
 
@@ -135,6 +142,7 @@ select:disabled{background:#f3f5f8;color:var(--soft)}
 @media (max-width:860px){
  .top-in{min-height:0;padding-top:14px;padding-bottom:10px}
  .menu{gap:0 18px;width:100%}.menu a{font-size:13.5px;padding:8px 0}
+ .banner{height:150px}.banner + .body{padding-top:20px}
  .page-head{padding:18px 0 0;margin-bottom:20px;gap:8px}.page-head h1{font-size:28px}.crumbs{font-size:14px}
  .cards{grid-template-columns:1fr 1fr;gap:12px}.card{padding:18px 10px}
  .centers,.two,.docs,.foot-in{grid-template-columns:1fr}

@@ -148,10 +148,19 @@ const office = require('../src/office.cjs');
 
     // 6. Direct addresses, an unknown address, phone width.
     for (const [route, text] of [['/', /^Welcome/], ['/eforms/travel-signature', 'F-1 Travel Signature Request'], ['/requests', 'My Requests'], ['/requests/req-0001', 'F-1 Travel Signature Request'], ['/documents', 'My I-20'],
-      ['/nowhere', 'Page Not Available'], ['/requests/none', 'Page Not Available']]) { await page.goto(host.url + route); await title(text).waitFor(); }
+      ['/credits', 'Photo Credits'], ['/nowhere', 'Page Not Available'], ['/requests/none', 'Page Not Available']]) { await page.goto(host.url + route); await title(text).waitFor(); }
     check('Every route opens from its own address, and an unknown address or request says so');
+    // The photographs: they load, and every one is credited on the page the footer links to.
+    const credits = JSON.parse(fs.readFileSync(path.join(__dirname, '../gui/site/img/photos/credits.json'), 'utf8'));
+    const loaded = () => page.waitForFunction(() => [...document.images].every(i => i.complete && i.naturalWidth > 0));
+    await page.goto(host.url + '/'); await title(/^Welcome/).waitFor(); await loaded();
+    check('Home opens with the campus photograph, and each of the three service cards has its own', await page.locator('.campus img').count() === 1 && new Set(await page.locator('.tile img').evaluateAll(l => l.map(i => i.src))).size === 3);
+    await page.getByRole('contentinfo').getByRole('link', {name:'Photo credits'}).click(); await title('Photo Credits').waitFor(); await loaded();
+    const named = await page.locator('.credits tbody tr').evaluateAll(rows => rows.map(r => ({text:r.textContent, file:r.querySelector('img').getAttribute('src').slice(1), links:[...r.querySelectorAll('a')].map(a => a.href)})));
+    check('Photo Credits names every photograph with its author, licence and source page', fs.readdirSync(path.join(__dirname, '../gui/site/img/photos')).filter(f => f.endsWith('.jpg')).length === credits.length && named.length === credits.length &&
+      credits.every((c, i) => named[i].file === c.file && named[i].text === c.title + c.author + c.license && named[i].links[1] === c.license_url && decodeURI(named[i].links[0]) === decodeURI(c.source)));
     await page.setViewportSize({width:375, height:812});
-    for (const route of ['/', '/eforms/travel-signature', '/requests', '/requests/' + made.id, '/documents']) {
+    for (const route of ['/', '/eforms/travel-signature', '/requests', '/requests/' + made.id, '/documents', '/credits']) {
       await page.goto(host.url + route); await page.locator('.main h1').waitFor();
       assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), 'sideways scroll at ' + route);
     }

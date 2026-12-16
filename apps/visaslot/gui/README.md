@@ -1,6 +1,6 @@
 # VisaSlot Web App
 
-`site/` is VisaSlot's own visa center appointment site: `index.html`, `app.js` (the routes and pages), `bridge.js` (the connection to the Host), `visaslot.css` and `img/` (the logo, country flags and page icons, all drawn for this App). The public Web Host (`runtime/web/server.cjs`) serves these files as they are, signs the browser in with the access link and forwards only the Agent's permitted MCP tools; nothing under `runtime/` is changed. `src/view.js` is the escaped reviewer renderer.
+`site/` is VisaSlot's own visa center appointment site: `index.html`, `app.js` (the routes and pages), `bridge.js` (the connection to the Host), `visaslot.css` `img/` (the logo, country flags and page icons, all drawn for this App) and `img/photos/` (the city photograph on the booking pages, from Wikimedia Commons under CC0, CC BY or CC BY-SA; [`credits.json`](site/img/photos/credits.json) gives each one's title, author, licence, source page, the original file's SHA-1 and what was changed, and the site shows them on `/credits`, linked from every page's footer). The public Web Host (`runtime/web/server.cjs`) serves these files as they are, signs the browser in with the access link and forwards only the Agent's permitted MCP tools; nothing under `runtime/` is changed. `src/view.js` is the escaped reviewer renderer.
 
 From the repository root:
 

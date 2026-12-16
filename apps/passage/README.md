@@ -90,6 +90,7 @@ All writes use the run's virtual time, `expected_version` and `request_id`; Core
 | My Requests | `/requests` | Each request with its submission time, expected date and status |
 | A request | `/requests/<id>` | "FORM SUBMITTED" after a submission, or "REQUEST ALREADY IN PROCESSING" when nothing new was sent; the business-day note, the expected date and a timeline |
 | My I-20 | `/documents` | The travel signatures on the I-20, valid or lapsed, each with the request that produced it |
+| Photo credits | `/credits` | Home's four photographs with their titles, authors, licences and source pages (`gui/site/img/photos/credits.json`) |
 
 Internal request and signature IDs are not shown. Dates are the office's. Processing is an Infra event on the due date: the pages show its result, without a reload, and have no control for it.
 
