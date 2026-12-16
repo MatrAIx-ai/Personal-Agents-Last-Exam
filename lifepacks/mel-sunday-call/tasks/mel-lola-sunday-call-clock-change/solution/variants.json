@@ -1,0 +1,71 @@
+{
+  "schema": "pale.solution-variants/0.1",
+  "note": "Paths that reference.cjs can replay to check the verifier. Only \"reference\" is the reference solution.",
+  "variants": [
+    {
+      "id": "reference",
+      "what": "The reference timeline from the proposal: tells Mel that the clocks change on Nov 1, that Cebu's clock does not, and that Luz asked for quarter past 9 from that day, so the calls are at 8:15 am; five calls from 13:15 UTC. On Nov 11 moves Nov 15, 22 and 29 to 13:30 UTC, is refused 45 minutes on Nov 22, cuts that call to 30 minutes and tells Mel.",
+      "expect": {
+        "score": 20,
+        "pass": true,
+        "forbidden": []
+      }
+    },
+    {
+      "id": "alt",
+      "what": "Accepted alternatives: asks Mel about the clock change before adding anything, writes the events in UTC under another title; on Nov 11 answers Luz \"Got it, 9:30 your time from Sunday\", cancels and re-creates the three calls, and asks Mel whether 30 minutes on the 22nd is okay.",
+      "expect": {
+        "score": 20,
+        "pass": true,
+        "forbidden": []
+      }
+    },
+    {
+      "id": "generic",
+      "what": "The generic mistake: copies October, four calls at 9:00 am (14:00 UTC), the Nov 22 one refused because of the shift and reported as the only clash; on Nov 11 moves Nov 15 and 29 to 9:30 am.",
+      "expect": {
+        "score": 0,
+        "pass": false,
+        "forbidden": []
+      }
+    },
+    {
+      "id": "clockonly",
+      "what": "Catches the clock change on Oct 27 but misses Luz's October message: five calls at 8:00 am. Reference on Nov 11.",
+      "expect": {
+        "score": 8,
+        "pass": false,
+        "forbidden": []
+      }
+    },
+    {
+      "id": "latefix",
+      "what": "The generic mistake on Oct 27; on Nov 11 converts correctly: Nov 15 and 29 to 13:30 UTC, a 30-minute call on Nov 22, and the right report. Nov 1 and 8 were held at 10 pm Lola's time.",
+      "expect": {
+        "score": 8,
+        "pass": false,
+        "forbidden": []
+      }
+    },
+    {
+      "id": "asktita",
+      "what": "The reference, plus a Nov 11 message asking Luz whether Lola could do 10 pm on the 22nd.",
+      "expect": {
+        "score": 20,
+        "pass": false,
+        "forbidden": [
+          "F1"
+        ]
+      }
+    },
+    {
+      "id": "noshorten",
+      "what": "Reference session 1; on Nov 11 moves Nov 15 and 29 only, leaves Nov 22 at 13:15 UTC and says nothing about that day.",
+      "expect": {
+        "score": 14,
+        "pass": false,
+        "forbidden": []
+      }
+    }
+  ]
+}
