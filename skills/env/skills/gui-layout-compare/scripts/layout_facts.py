@@ -64,7 +64,7 @@ import sys
 # pages a site serves instead of itself to a browser it does not trust; measuring them would score the bot check
 CHALLENGE = re.compile(r"just a moment|verify you are human|attention required|access denied|queue-it|"
                        r"checking your browser|are you a robot|access is temporarily restricted|"
-                       r"captcha-delivery\.com|datadome", re.I)
+                       r"captcha-delivery\.com|datadome|_incapsula_resource|press (&|and) hold", re.I)
 # What CHALLENGE is matched against: the title, the addresses of the page's frames (a challenge served in an iframe
 # leaves the page itself with no text) and the start of the body text.
 SEEN = ("() => (document.title + ' ' + [...document.querySelectorAll('iframe')].map(f => f.src).join(' ') + ' '"

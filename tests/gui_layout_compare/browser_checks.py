@@ -32,7 +32,10 @@ class BlockPages(BaseHTTPRequestHandler):
         pages = {'/forbidden': (403, page_html()),
                  '/framed': (200, '<!doctype html><title>example.com</title>'
                                   '<iframe src="/geo.captcha-delivery.com/captcha" width="400" height="300"></iframe>'),
-                 '/geo.captcha-delivery.com/captcha': (200, '<!doctype html><p></p>')}
+                 '/geo.captcha-delivery.com/captcha': (200, '<!doctype html><p></p>'),
+                 '/incapsula': (200, '<!doctype html><title></title>'
+                                     '<iframe src="/_Incapsula_Resource?SWUDNSAI=31" width="400" height="300"></iframe>'),
+                 '/_Incapsula_Resource?SWUDNSAI=31': (200, '<!doctype html><p></p>')}
         status, body = pages.get(self.path, (404, ''))
         self.send_response(status)
         self.send_header('Content-Type', 'text/html; charset=utf-8')
@@ -105,7 +108,7 @@ class BrowserChecks(unittest.IsolatedAsyncioTestCase):
         threading.Thread(target=server.serve_forever, daemon=True).start()
         try:
             base = f'http://127.0.0.1:{server.server_address[1]}'
-            jobs = [('forbidden', base + '/forbidden'), ('framed', base + '/framed'),
+            jobs = [('forbidden', base + '/forbidden'), ('framed', base + '/framed'), ('incapsula', base + '/incapsula'),
                     ('forbidden-click', base + '/forbidden')]
             channel = 'chrome' if self.launch.get('channel') == 'chrome' else 'chromium'
             with contextlib.redirect_stdout(io.StringIO()):
@@ -115,6 +118,7 @@ class BrowserChecks(unittest.IsolatedAsyncioTestCase):
             server.server_close()
         self.assertEqual(result['forbidden']['measurement_error'], 'the page answered HTTP 403, not the page itself')
         self.assertEqual(result['framed']['measurement_error'], 'the page is a bot check or queue, not the page itself')
+        self.assertEqual(result['incapsula']['measurement_error'], 'the page is a bot check or queue, not the page itself')
         # the status is reported before --click looks for controls the block page does not have
         self.assertEqual(result['forbidden-click']['measurement_error'],
                          'the page answered HTTP 403, not the page itself')
