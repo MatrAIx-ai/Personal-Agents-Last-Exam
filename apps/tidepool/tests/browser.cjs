@@ -704,16 +704,23 @@ const git = args => { try { return execFileSync('git', ['-C', pkg, ...args], {en
       'Within a few seconds the page shows by itself that its access link is no longer valid (its 3 s check met the new Host\'s 401), calmly and under its own tab title, never the Host\'s text; then it stops checking: no request for 7 s.', async () => {
       pageX.expected = [/status of 401/, /ERR_CONNECTION_REFUSED|Failed to load resource/];
       await pageX.evaluate(() => { window.tidepoolSameTab = true; });
+      let refused401 = 0; const on401 = res => { if (res.status() === 401) refused401++; };
+      pageX.on('response', on401);
       await firstHost.close();
       secondHost = await startTidepool({run: restartRun, port: restartPort, stateDir: firstHost.stateDir});
       hosts[hosts.indexOf(firstHost)] = secondHost;
       await pageX.waitForSelector('[data-access-link]', {timeout: 15000});
       const shown = await screenX(), title = await pageX.title();
+      // The check also runs when the tab comes back into view or takes the focus: both are fired in the quiet window.
       let later = 0; const count = r => { if (new URL(r.url()).pathname.startsWith('/api/')) later++; };
-      pageX.on('request', count); await pageX.waitForTimeout(7000); pageX.off('request', count);
-      check('A5 after a real Host restart the open page shows the access-link page by itself, with no raw text and its own tab title, and its 3 s check stops (no request in 7 s)',
-        secondHost.accessUrl !== firstHost.accessUrl && /access link is no longer valid\. Open the link the Host printed\./.test(shown) && !RAW.test(shown) && title === 'Access link needed – Tidepool Audio' && later === 0);
-      return 'restarted on the same port; ' + later + ' requests in the 7 s after; ' + shown.slice(0, 100);
+      pageX.on('request', count);
+      await pageX.waitForTimeout(3500);
+      await pageX.evaluate(() => { window.dispatchEvent(new Event('focus')); document.dispatchEvent(new Event('visibilitychange')); });
+      await pageX.waitForTimeout(6500);
+      pageX.off('request', count); pageX.off('response', on401);
+      check('A5b after a real Host restart the open page shows the access-link page by itself, with no raw text and its own tab title, after one 401, and its 3 s check stops: no request in 10 s, focus and visibility events included',
+        secondHost.accessUrl !== firstHost.accessUrl && /access link is no longer valid\. Open the link the Host printed\./.test(shown) && !RAW.test(shown) && title === 'Access link needed – Tidepool Audio' && later === 0 && refused401 === 1);
+      return 'restarted on the same port; ' + refused401 + ' answer 401, then ' + later + ' requests in the 10 s after (focus and visibility fired); ' + shown.slice(0, 100);
     });
     await step(pageX, 'Open History in that tab.', 'The page still says calmly that its access link is no longer valid, never the Host\'s text.', async () => {
       await route(pageX, '#/history');
@@ -781,10 +788,10 @@ const git = args => { try { return execFileSync('git', ['-C', pkg, ...args], {en
       return 'new tab: "' + cold.title + '", then "' + next.title + '"; first tab after the link: "' + home.title + '"';
     });
     const EMPTY = ['artist', 'album', 'show', 'episode', 'playlist', 'track', 'member'].map(v => '#/' + v + '/');
-    await step(pageN, 'Open addresses with an empty ID (' + EMPTY.join(', ') + '), an unknown view (#/nonsense), an unknown library filter (#/library/zzz), then searches of nothing (#/search/ and #/search/%20%20).',
+    await step(pageN, 'Open addresses with an empty ID (' + EMPTY.join(', ') + '), an unknown view (#/nonsense), then searches of nothing (#/search/ and #/search/%20%20).',
       'Every empty ID and unknown address shows Not found under its own tab title, never Home or a message about missing fields; an empty search shows the Search page with nothing found, never "results for “ ”".', async () => {
       const seen = [];
-      for (const h of [...EMPTY, '#/nonsense', '#/library/zzz']) {
+      for (const h of [...EMPTY, '#/nonsense']) {
         await route(pageN, h);
         const v = await pageView(pageN);
         seen.push(h + ' ' + (v.notFound ? 'Not found' : v.h2));
@@ -1020,6 +1027,97 @@ const git = args => { try { return execFileSync('git', ['-C', pkg, ...args], {en
         name === 100 && nameSaid === 'A playlist name can be at most 100 characters.' && desc === 300 && descSaid === 'A description can be at most 300 characters.'
         && (await a.agent.call('tidepool.playlists.list', {id: PRIYA})).playlists.length === before);
       return 'name ' + name + ' ("' + nameSaid + '"); description ' + desc + ' ("' + descSaid + '")';
+    });
+
+    const apiNames = p => { const names = []; const on = r => { const u = new URL(r.url()); if (u.pathname === '/api/call') { try { names.push(JSON.parse(r.postData() || '{}').name); } catch {} } }; p.on('request', on); return {names, stop: () => p.off('request', on)}; };
+    await step(pageN, 'Open addresses whose values are not ones the page has: a result type (#/search/HAIM/zzz), a library section (#/library/zzz), a notifications filter (#/notifications/zzz), a part of a playlist (#/playlist/pl-priya-saturdays/zzz) and an extra part (#/upnext/zzz); then an ID that cannot be one (#/artist/a%20b) and a search of 150 characters outside the Basic Multilingual Plane (300 UTF-16 units).',
+      'Each value is checked against the tools\' schemas before any read. A tab, section, filter or part the page does not have shows the page as usual with a note saying so; an ID that cannot be one is Not found with no read of it; the long search says it is too long, with no search sent.', async () => {
+      const seen = [];
+      for (const [h, title, h2] of [['#/search/HAIM/zzz', 'Search – Tidepool Audio', null], ['#/library/zzz', 'Your Library – Tidepool Audio', 'Your Library'], ['#/notifications/zzz', 'Notifications – Tidepool Audio', 'Notifications'],
+        ['#/playlist/pl-priya-saturdays/zzz', 'Saturday mornings – Tidepool Audio', 'Saturday mornings'], ['#/upnext/zzz', 'Up Next – Tidepool Audio', 'Up Next']]) {
+        await route(pageN, h);
+        const v = await pageView(pageN), note = await text(pageN, '[data-address-note]').catch(() => '');
+        seen.push(h + ': ' + note);
+        check('A2b ' + h + ' shows the page as usual with a note, not Not found', v.notFound === 0 && v.title === title && (h2 === null || v.h2 === h2) && note.length > 10
+          && (h !== '#/search/HAIM/zzz' || Number(await pageN.getAttribute('[data-count]', 'data-count')) > 0));
+      }
+      const reads = apiNames(pageN);
+      await route(pageN, '#/artist/a%20b');
+      const bad = await pageView(pageN);
+      await route(pageN, '#/search/' + encodeURIComponent('\u{1F3B5}'.repeat(150)));
+      const long = await pageView(pageN);
+      reads.stop();
+      check('A2b an ID that cannot be one is Not found with no read of it', bad.notFound === 1 && !reads.names.includes('tidepool.catalog.get_item'));
+      check('A2b a search of 300 UTF-16 units (150 characters) is said to be too long, with no search sent', /too long/.test(long.text) && long.notFound === 0 && !reads.names.includes('tidepool.catalog.search'));
+      return seen.join('; ') + '; #/artist/a%20b: Not found; long search: ' + long.text.slice(0, 60);
+    });
+    await step(pageN, 'On History, click "Show more" while Tidepool refuses the next page once (planted invalid_arguments); then click "Show more" again.',
+      'The page read that failed does not replace History: the page stays as it was, the status line says why, and "Show more" is not counted; the next click shows the next 50.', async () => {
+      await route(pageN, '#/history');
+      // The filter an earlier step applied is cleared first: the whole history, 50 at a time.
+      await pageN.selectOption('[aria-label="History filters"] select[name=item_type]', ''); await pageN.selectOption('[aria-label="History filters"] select[name=limit]', '50');
+      await click(pageN, '[data-action=filter-history]');
+      const before = await pageN.locator('[data-session-id]').count();
+      const used = await refuseOnce('tidepool.history.list', a => (a.offset || 0) > 0);
+      const standing = Number(await pageN.getAttribute('#app', 'data-standing') || 0);
+      await pageN.click('[data-action=show-more]');
+      await pageN.waitForFunction(n => Number(document.querySelector('#app').dataset.standing || 0) > n && document.querySelector('#app').getAttribute('aria-busy') === 'false', standing);
+      const kept = await pageView(pageN), rows = await pageN.locator('[data-session-id]').count(), code = await pageN.getAttribute('#status', 'data-code');
+      await pageN.unroute('**/api/call');
+      await click(pageN, '[data-action=show-more]');
+      const after = await pageN.locator('[data-session-id]').count();
+      check('A2b a refused same-page read leaves the page standing, says why, and is not kept', used() === 1 && kept.h2 === 'History' && rows === before && code === 'invalid_arguments'
+        && /shows what was read before/.test(kept.status) && (await pageN.locator('[data-load-error]').count()) === 0 && before === 50 && after > before && after <= before + 50);
+      return before + ' rows; refused: "' + kept.status.slice(0, 90) + '"; then ' + after + ' rows';
+    });
+    await step(pageN, 'Open Up Next while Tidepool refuses its read once (planted invalid_arguments); click "Go to Home". Then, on an album, click Save while the read after the save loses its connection; then click Refresh.',
+      'A refusal that would recur offers "Go to Home", not Try again (a dropped connection offers Try again, step 4). After the save the album page stays, and the status line says both that the album was saved and that the page could not be read again; Refresh shows it saved.', async () => {
+      await route(pageN, '#/home');
+      const used = await refuseOnce('tidepool.upnext.get', () => true);
+      await route(pageN, '#/upnext');
+      const failed = await pageView(pageN), retry = await pageN.locator('[data-action=try-again]').count(), home = await pageN.locator('[data-action=go-home]').count();
+      await pageN.unroute('**/api/call');
+      await click(pageN, '[data-action=go-home]');
+      const back = await pageView(pageN);
+      check('A2b a refusal that would recur offers Go to Home and no Try again', used() === 1 && failed.title === 'This page couldn’t load – Tidepool Audio' && retry === 0 && home === 1 && back.h2 === 'Home');
+      const savedAlbums = new Set((await a.agent.call('tidepool.library.list', {id: PRIYA, item_type: 'album'})).items.map(x => x.item_id));
+      const albumId = (await a.agent.call('tidepool.catalog.search', {query: 'HAIM', item_type: 'album', limit: 50})).results.map(x => x.album_id).find(x => !savedAlbums.has(x));
+      await route(pageN, '#/album/' + albumId);
+      const savedBefore = savedAlbums.has(albumId);
+      let saveSent = false, cut = 0;
+      await pageN.route('**/api/call', async (r, req) => {
+        let name = null; try { name = JSON.parse(req.postData() || '{}').name; } catch {}
+        if (name === 'tidepool.library.save') saveSent = true;
+        else if (saveSent && name === 'tidepool.family.get' && cut === 0) { cut++; return r.abort('connectionreset'); }
+        return r.fallback();
+      });
+      pageN.expected = [/ERR_CONNECTION_RESET|Failed to load resource/];
+      await pageN.click('[data-action=save-album]');
+      await pageN.waitForFunction(() => document.querySelector('#status')?.dataset.code === 'connection_lost' && document.querySelector('#app').getAttribute('aria-busy') === 'false');
+      const after = await pageView(pageN);
+      await pageN.unroute('**/api/call'); pageN.expected = [];
+      await refreshPage(pageN);
+      const savedNow = (await a.agent.call('tidepool.library.list', {id: PRIYA, item_type: 'album'})).items.some(x => x.item_id === albumId);
+      check('A2b a write whose re-read fails keeps the page and says both: saved, and not read again; Refresh shows it saved', !savedBefore && savedNow && cut === 1 && after.h2 === (await text(pageN, '.hero h2'))
+        && /^Saved/.test(after.status) && /read before/.test(after.status) && (await pageN.locator('[data-action=unsave-album]').count()) === 1);
+      return 'Up Next: "' + failed.title + '" with Go to Home; save: "' + after.status.slice(0, 110) + '"';
+    });
+    await step(pageN, 'On "Saturday mornings" open a song\'s ⋯ menu, choose "Remove from this playlist", and with the confirmation open press the browser\'s Back.',
+      'The page before it shows, the confirmation is gone and nothing is removed; Forward shows the playlist with no dialog.', async () => {
+      await route(pageN, '#/home');
+      await route(pageN, '#/playlist/pl-priya-saturdays');
+      const before = (await playlist(a, 'pl-priya-saturdays')).tracks.map(t => t.track_id);
+      await pageN.click('table.tracks tbody tr:first-child [data-track-menu]'); await pageN.waitForSelector('dialog[open] [data-action=remove-track]');
+      await pageN.click('dialog[open] [data-action=remove-track]'); await pageN.waitForSelector('dialog[open] [data-action=dialog-ok]');
+      const n = await renders(pageN);
+      await pageN.goBack(); await after(pageN, n);
+      const back = await pageView(pageN), open1 = await pageN.locator('dialog[open]').count();
+      const n2 = await renders(pageN);
+      await pageN.goForward(); await after(pageN, n2);
+      const fwd = await pageView(pageN), open2 = await pageN.locator('dialog[open]').count();
+      check('A6 Back closes an open confirmation without its action; the page before shows, and nothing is removed', open1 === 0 && back.h2 === 'Home' && !/Nothing was removed/.test(back.status)
+        && same((await playlist(a, 'pl-priya-saturdays')).tracks.map(t => t.track_id), before) && open2 === 0 && fwd.h2 === 'Saturday mornings');
+      return 'Back: "' + back.title + '", dialog open ' + open1 + '; Forward: "' + fwd.title + '"';
     });
 
     // ================= Run B: example 2, the road-trip playlist; then an invitation =================

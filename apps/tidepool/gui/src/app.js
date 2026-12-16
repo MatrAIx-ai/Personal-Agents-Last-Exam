@@ -665,9 +665,15 @@ function route() {
 // Views that show one record: an address without its ID (#/album/) is no page.
 const ID_VIEWS = ['playlist', 'album', 'artist', 'track', 'show', 'episode', 'member'];
 const LIBRARY_FILTERS = ['all', 'playlists', 'albums', 'podcasts'];
+// Values taken from the address are checked against the tools' schemas before any read. Every ID follows the
+// schemas' pattern, so an ID that cannot be one is Not found with no read. How many parts each view takes after its
+// name: a tab, filter or part the page does not have shows the page as usual, with a note saying so (addressNote()).
+const ID_PATTERN = /^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$/;
+const ARITY = {home: 0, search: 2, library: 1, saved: 0, playlist: 2, 'playlist-new': 0, album: 1, artist: 1, track: 1, show: 1, episode: 1,
+  upnext: 0, downloads: 0, history: 0, notifications: 1, family: 0, member: 1, plan: 1, credits: 0};
 // catalog.search takes at most 200 characters (tools.json); both search boxes stop there, and a longer search in an
-// address is said in the page's own words instead of being sent.
-// Counted in characters, as the schema counts them.
+// address is said in the page's own words instead of being sent. Counted in UTF-16 units, as the runtime's schema
+// validator and the browser's maxlength count them (a character outside the Basic Multilingual Plane counts two).
 const QUERY_MAX = 200, TOO_LONG = 'A search can be at most ' + QUERY_MAX + ' characters.';
 // The caps of the other text fields, from the same schemas (playlists.create and update_settings).
 const NAME_MAX = 100, DESC_MAX = 300;
@@ -693,15 +699,31 @@ const pageLevel = e => ['busy', 'session_expired', 'access_link'].includes(e.cod
 function noPage(r) {
   if (r.malformed || !Object.hasOwn(VIEWS, r.view)) return 'Tidepool has no such page.';
   if (ID_VIEWS.includes(r.view) && !r.args[0]) return 'This link is missing the item it points to.';
-  if (r.view === 'library' && r.args[0] && !LIBRARY_FILTERS.includes(r.args[0])) return 'Tidepool has no such page.';
-  if (r.view === 'search' && r.args[1] && !SEARCH_TYPES.some(x => x[0] === r.args[1])) return 'Tidepool has no such page.';
+  if (ID_VIEWS.includes(r.view) && !ID_PATTERN.test(r.args[0])) return 'Tidepool has no such item.';
   return null;
+}
+// A part of the address this page does not have: the page shows its usual view (r.args is set to it) and says so.
+function addressNote(r) {
+  let note = '';
+  const extra = r.args.slice(ARITY[r.view]);
+  if (extra.some(Boolean)) { r.args = r.args.slice(0, ARITY[r.view]); note = 'Part of this address is not part of this page, so the page shows as usual.'; }
+  if (r.view === 'search' && r.args[1] && !SEARCH_TYPES.some(x => x[0] === r.args[1])) { r.args[1] = 'all'; note = 'Search has no such kind of result, so it shows All.'; }
+  if (r.view === 'library' && r.args[0] && !LIBRARY_FILTERS.includes(r.args[0])) { r.args[0] = 'all'; note = 'Your Library has no such section, so it shows everything.'; }
+  if (r.view === 'notifications' && r.args[0] && !NOTICE_FILTERS.some(x => x[0] === r.args[0])) { r.args[0] = 'all'; note = 'Notifications has no such filter, so it shows All.'; }
+  if (r.view === 'playlist' && r.args[1] && r.args[1] !== 'settings') { r.args[1] = ''; note = 'This playlist has no such part, so the playlist shows as usual.'; }
+  return note;
 }
 const hashOf = (...xs) => '#/' + xs.filter(x => x != null && x !== '').map(encodeURIComponent).join('/');
 let scrollNext = true;
 // An access link (#access=…) pasted into a tab that is already open changes only the fragment, so the page does not load
 // again: the session is opened here, as it is when the page starts.
-window.addEventListener('hashchange', () => { scrollNext = true; if (accessToken()) start(); else refresh(); });
+// A page change (a link, Back or Forward) closes an open menu or dialog first, without its action: a confirmation never
+// acts on a page it was not opened on.
+window.addEventListener('hashchange', () => {
+  scrollNext = true;
+  if (dialog.open) { dialog.onclose = null; dialog.close(); }
+  if (accessToken()) start(); else refresh();
+});
 // A real link (it can be opened in a new tab); a plain click on the current route refreshes it.
 function link(path, attrs, ...children) {
   const href = hashOf(...path);
@@ -716,7 +738,7 @@ function link(path, attrs, ...children) {
 async function navigate(path) {
   const href = hashOf(...path);
   if (location.hash !== href) { history.pushState(null, '', href); scrollNext = true; }
-  await refresh({keepStatus: true});
+  return refresh({keepStatus: true});
 }
 
 // ---------- layout: sidebar (Home, Search, Your Library), top bar, status, then the page ----------
@@ -841,6 +863,12 @@ function refocus(key) {
   const h = page.querySelector('h2');
   if (h) { h.tabIndex = -1; h.focus({preventScroll: true}); }
 }
+// A write that committed says so. When the page could not be read again after it (refresh() returned false and put
+// its reason on the status line), the status line keeps that reason after the write's own words.
+function saved(text, shown) {
+  if (shown === false) { status.textContent = text + ' ' + status.textContent; return; }
+  say(text);
+}
 // A refusal that means the page is behind (a change elsewhere, a record gone or withdrawn) reads the page again,
 // keeping the refusal's message, so a record deleted elsewhere disappears. A lost response is not read again: its
 // retry must resend the same request with the same version.
@@ -855,8 +883,8 @@ async function write(tool, args, {done, then, box, context} = {}) {
   try {
     const result = await call(tool, {...full, request_id: pending.get(signature)});
     pending.delete(signature);
-    if (then) await then(result); else await refresh({keepStatus: true});
-    say(typeof done === 'function' ? done(result) : done || 'Saved.');
+    const shown = await (then ? then(result) : refresh({keepStatus: true}));
+    saved(typeof done === 'function' ? done(result) : done || 'Saved.', shown);
     return result;
   } catch (error) {
     // A lost response keeps its request ID: the retry is the same request, so Tidepool cannot apply it twice.
@@ -889,8 +917,7 @@ async function writeAll(steps, {done, box} = {}) {
       s.result = result;
     }
     for (const x of signatures) pending.delete(x);
-    await refresh({keepStatus: true});
-    say(done(steps));
+    saved(done(steps), await refresh({keepStatus: true}));
     return steps;
   } catch (error) {
     if (error.code === 'connection_lost') fail(Object.assign(Error(MESSAGES.connection_lost), {code: error.code}), box);
@@ -1116,11 +1143,18 @@ async function showSearch(r) {
   const q = (r.args[0] || '').trim(), type = r.args[1] || 'all', kind = SEARCH_TYPES.find(x => x[0] === type) || SEARCH_TYPES[0];
   searchBox.value = q;
   if (!q) return paint(el('h2', {class: 'page-title'}, 'Search'), empty('Search Tidepool', 'Find songs, albums, artists, podcasts and episodes: type in the search box above.', 'search'));
-  if ([...q].length > QUERY_MAX) return paint(el('h2', {class: 'page-title'}, 'Search'), empty('That search is too long', TOO_LONG + ' Type a shorter one in the search box above.', 'search-too-long'));
+  if (q.length > QUERY_MAX) return paint(el('h2', {class: 'page-title'}, 'Search'), empty('That search is too long', TOO_LONG + ' Type a shorter one in the search box above.', 'search-too-long'));
   const list = 'search/' + q + '/' + kind[0];
-  const res = kind[0] === 'podcasts'
-    ? await Promise.all(['show', 'episode'].map(t => paged(T.search, {query: q, item_type: t}, 'results', 50, list))).then(([a, b]) => ({total: a.total + b.total, results: [...a.results, ...b.results]}))
-    : await paged(T.search, {query: q, ...(kind[2] ? {item_type: kind[2]} : {})}, 'results', 50, list);
+  // The search is this page's own read, driven by the address: Tidepool refusing it is said on the Search page.
+  let res;
+  try {
+    res = kind[0] === 'podcasts'
+      ? await Promise.all(['show', 'episode'].map(t => paged(T.search, {query: q, item_type: t}, 'results', 50, list))).then(([a, b]) => ({total: a.total + b.total, results: [...a.results, ...b.results]}))
+      : await paged(T.search, {query: q, ...(kind[2] ? {item_type: kind[2]} : {})}, 'results', 50, list);
+  } catch (e) {
+    if (pageLevel(e)) throw e;
+    return paint(el('h2', {class: 'page-title'}, 'Search'), empty('Tidepool couldn’t search for that', e.message + ' Try other words in the search box above.', 'search-refused'));
+  }
   const of = t => res.results.filter(x => x.item_type === t);
   const [songs, albums, artists, shows, eps] = ['track', 'album', 'artist', 'show', 'episode'].map(of);
   const filtered = songs.filter(x => x.filtered).length;
@@ -1196,7 +1230,7 @@ async function showPlaylist(r) {
   const query = ui.plSearch[id] || '', findList = 'pl-find/' + id + '/' + query;
   // The search under the table is a read of its own: a refusal of it (or a search too long to send) is said in this
   // section and leaves the playlist standing, and the search is not kept, so the page reads normally next time.
-  const tooLong = [...query].length > QUERY_MAX;
+  const tooLong = query.length > QUERY_MAX;
   let findRes = {results: [], total: 0}, findRefused = tooLong ? TOO_LONG : '';
   if (editor && query && !tooLong) {
     try { findRes = await paged(T.search, {query, item_type: 'track'}, 'results', 50, findList); }
@@ -1596,7 +1630,7 @@ async function showHistory() {
   // A filter Tidepool refuses is said above the list, which then shows the whole history; the filter is not kept.
   let filterRefused = '', shownList = list;
   const filtered = () => paged(T.history, args, 'sessions', size, list).catch(e => {
-    if (pageLevel(e) || !(f.device_id || f.item_type || f.limit)) throw e;
+    if (pageLevel(e) || !(f.device_id || f.item_type || (f.limit && Number(f.limit) !== 50))) throw e;
     filterRefused = e.message; ui.history = {}; shownList = 'history///50';
     return paged(T.history, {id: me.member_id}, 'sessions', 50, shownList);
   });
@@ -1887,7 +1921,8 @@ function stateView(error) {
     // Any other failure (a dropped connection, say): the page says it could not load, with Try again, instead of
     // leaving the page before it under the new address.
     paint(el('h2', {class: 'page-title'}, 'This page couldn’t load'), el('div', {'data-load-error': error.code || 'error'}, empty('Nothing was changed', error.message, 'load-error')),
-      el('p', {class: 'section'}, el('button', {type: 'button', 'data-action': 'try-again', onclick: () => (csrf ? refresh() : start())}, 'Try again')));
+      el('p', {class: 'section'}, transient(error) ? el('button', {type: 'button', 'data-action': 'try-again', onclick: () => (csrf ? refresh() : start())}, 'Try again')
+        : link(['home'], {class: 'pill', 'data-action': 'go-home'}, 'Go to Home')));
     fail(error);
   }
 }
@@ -1897,8 +1932,17 @@ const openDetails = () => [...page.querySelectorAll('details[open][data-details]
 // version changed (or on Refresh); every page change reads family.get, which is also the version check.
 let sideVersion = null;
 const sameVersion = (a, b) => !!a && !!b && a.epoch === b.epoch && a.revision === b.revision;
+// The choices behind the page last drawn (Show more pages, a show's "See all", searches and filters), restored when a
+// read of the same page fails, so a refused "Show more" is not kept either.
+let lastUi = structuredClone(ui);
+// A failure Try again could get past (a dropped connection, the Host's own error); any other refusal would be refused
+// the same way, so its page offers Home instead.
+const transient = e => e.code === 'connection_lost' || /^http_5\d\d$/.test(e.code || '');
+// Returns true when the page was drawn, false when it was not (a later refresh took over, or the read failed).
 async function refresh({keepStatus = false, quiet = false, force = false} = {}) {
   const mine = ++ticket, r = route(), moving = location.hash !== shownRoute;
+  // A page whose own read succeeded and that stands under this address: a read of it that fails leaves it standing.
+  const standing = !moving && !page.querySelector(STATE_PAGES + ', [data-loading]') && !!page.childElementCount;
   const key = quiet ? null : focusKey(document.activeElement), sync = quiet ? {focus: focusKey(document.activeElement), open: openDetails()} : null;
   refreshing++;
   if (!quiet) {
@@ -1920,13 +1964,13 @@ async function refresh({keepStatus = false, quiet = false, force = false} = {}) 
     }
     await loadPlaylistArt(side.playlists);
     if (mine !== ticket) return;
-    const missing = noPage(r);
+    const missing = noPage(r), note = missing ? '' : addressNote(r);
     renderChrome(r);
     root.dataset.view = missing ? 'not-found' : r.view;
     if (r.view !== 'search' && !quiet) { searchBox.value = ''; searchNote.hidden = true; delete searchNote.dataset.code; }
     let found = !missing;
     if (missing) notFoundView(missing);
-    else try { await VIEWS[r.view](r); }
+    else try { await VIEWS[r.view](r); if (note && mine === ticket) page.prepend(el('div', {class: 'banner info', 'data-address-note': ''}, el('p', {}, note))); }
     catch (error) {
       // Only the read of the record the address names makes the page Not found: Tidepool has no such record, or cannot
       // read the ID at all (#/artist/%20). Any other refusal is shown in place by the view, or as the page's error page.
@@ -1942,13 +1986,24 @@ async function refresh({keepStatus = false, quiet = false, force = false} = {}) 
     if (!keepStatus) say(found ? 'Up to date.' : '');
     else if (status.dataset.loading || status.dataset.code === 'sync_failed' || status.dataset.code === 'changed_elsewhere') say('Up to date.');
     rendered(quiet);
+    if (!quiet) lastUi = structuredClone(ui);
     if (quiet) { refocus(sync.focus); syncState(true); } else refocus(key);
+    return true;
   } catch (error) {
-    if (mine !== ticket) return;
-    if (quiet) { if (['session_expired', 'access_link'].includes(error.code)) endSession(error); else syncState(false); return; }
-    if (error.code === 'access_link' || error.code === 'session_expired') pollStopped = true;
+    if (mine !== ticket) return false;
+    if (quiet) { if (['session_expired', 'access_link'].includes(error.code)) endSession(error); else syncState(false); return false; }
+    if (error.code === 'access_link' || error.code === 'session_expired') { pollStopped = true; stateView(error); rendered(); return false; }
+    if (standing) {
+      // The page stays as it was drawn, with its choices as they were; the status line says why it was not read again.
+      for (const k of Object.keys(ui)) ui[k] = structuredClone(lastUi[k]);
+      fail(Object.assign(Error((error.code === 'busy' ? BUSY : error.message) + ' The page shows what was read before.'), {code: error.code || 'error', detail: error.detail}));
+      root.dataset.standing = String(Number(root.dataset.standing || 0) + 1);
+      refocus(key);
+      return false;
+    }
     stateView(error);
     rendered();
+    return false;
   }
   finally { refreshing--; if (mine === ticket && !quiet) loading(false); }
 }
