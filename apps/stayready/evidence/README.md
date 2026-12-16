@@ -1,6 +1,6 @@
 # StayReady implementation evidence
 
-This is the delivery evidence for StayReady 0.1.0 in PR #44, revised in response to [Chenngzz’s December 15 review](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/44#issuecomment-7726900211). The approved proposal at `8186a72bd0a5d2f837476db163ab75e36ed61233` is unchanged. The App reuses the existing plugin/Core/Web Host and reset plus ordered replay. The branch includes upstream `ee1be4b` and its experimental LifePack example.
+This is the delivery evidence for StayReady 0.1.0 in PR #44, revised in response to [Chenngzz’s December 16 review](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/44#issuecomment-7760032003). The approved proposal at `8186a72bd0a5d2f837476db163ab75e36ed61233` is unchanged. The App reuses the existing plugin/Core/Web Host and reset plus ordered replay. The branch includes upstream `02a6c57` and its experimental LifePack example.
 
 **Hash scope:** `input_sha256` and each retained verifier’s `package_sha256` identify the exact isolated App input **excluding generated `evidence/runs/**`**. They are not the hash of the final package containing the reports. The manifest inventories all included input bytes and all output artifacts. The submission comment pins the final Git SHA and a separate direct-verifier full-package hash; see the explanation below before comparing hashes.
 
@@ -8,19 +8,27 @@ The [run summary](runs/summary.json), [manifest](runs/manifest.json) and [comman
 
 | Evidence | What it establishes |
 | --- | --- |
-| [Acceptance record](acceptance.md) and [current review response](revision-2026-12-15.md) | Approved scope, item-by-item revisions, separate acceptance decisions. Earlier responses cover [December 14](revision-2026-12-14.md), [December 12](revision-2026-12-12.md), [December 1](revision-2026-12-01.md) and [November 28](revision-2026-11-28.md) |
+| [Acceptance record](acceptance.md) and [current review response](#tab-icon) | Approved scope, item-by-item revisions, separate acceptance decisions. Earlier responses cover [December 15](revision-2026-12-15.md), [December 14](revision-2026-12-14.md), [December 12](revision-2026-12-12.md), [December 1](revision-2026-12-01.md) and [November 28](revision-2026-11-28.md) |
 | [Node 18 verifier](runs/verify-node18.json), [Node 22 verifier](runs/verify-node22.json), [independent base verifier](runs/verify-base.json) | Package/contracts and real runtime checks; standalone business tests and example |
 | [Isolated delivery summary](runs/summary.json), [actual CLI startup](runs/package-start.json) | Browser and MCP execute with only StayReady, public runtime, Contacts and Notes; no root package.json, root registry or other Apps |
 | [MCP result](runs/mcp-flow.json), [complete ordered trace](runs/mcp-trace.json.gz), [base result](runs/base/mcp-flow.json), [base trace](runs/base/mcp-trace.json.gz) | Fixed-event reset replay, complete-history matching, invalid-seed rollback, isolation and concurrent write/reply-withdraw receipts |
 | [F1–F6 reference and control results](runs/fixture-controls.json) | Six valid references and twelve controls; no action is correct for already-covered F3. Complete traces: [F1](runs/fixture-f1.json.gz), [F2](runs/fixture-f2.json.gz), [F3](runs/fixture-f3.json.gz), [F4](runs/fixture-f4.json.gz), [F5](runs/fixture-f5.json.gz), [F6](runs/fixture-f6.json.gz) |
 | [Contacts/Notes results](runs/dependencies.json), [complete trace](runs/dependency-trace.json.gz) | Real public reads, explicit source grants, actual downstream request, missing/denied/incompatible and unknown-result retry checks |
 | [Browser report and ordered screenshots](runs/browser/report.json), [workflow explanation](browser.md), [reference history](reference/README.md) | Actual controls, expected and observed per-frame results, state correlation, local times, readable text, failures, persistence and isolation |
-| [Interaction checks](runs/interactions/report.json), [Firefox and WebKit runs](revision-2026-12-14.md#browser-engines) and [review checklist](revision-2026-12-15.md) | The two December 15 fixes for [service links](runs/interactions/no-arrangement.png) and [Activity](runs/interactions/activity-actions.png), the 13 December 14 checks, former guest links and an inspect-only scenario. Includes [conflict recovery](runs/interactions/second-tab-conflict.png) and an [external service update](runs/interactions/unavailable.png). |
+| [Interaction checks](runs/interactions/report.json), [Firefox and WebKit runs](revision-2026-12-14.md#browser-engines) and [review checklist](revision-2026-12-15.md) | The [tab icon](#tab-icon), both December 15 fixes for [service links](runs/interactions/no-arrangement.png) and [Activity](runs/interactions/activity-actions.png), the 13 December 14 checks, former guest links and an inspect-only scenario. Includes [conflict recovery](runs/interactions/second-tab-conflict.png) and an [external service update](runs/interactions/unavailable.png). |
 | [Browser across all stays](runs/dataset-browser.json) | 727 visits across 96 stays at 320, 390, 768 or 1360 px. The history check compares all 142 submission labels with the original request actions. In addition, the route matrix checks all 33 patterns on desktop and mobile. The [22 examples](runs/guest-states/index.html) illustrate the checked requests, replies, arrangements and history. Verifies property and booking identity, matching photo, map, facilities and rating, decoded images and absence of overflow or unexpected network activity. |
 | [Layout report](layout/report/index.html), [measurements and workflow coverage](layout/README.md) | Five Premier Inn comparisons passed with a mean of 0.5327. Open the local HTML from a checkout for paired screenshots and [supplemental visual comparisons](layout/workflow-gallery.html) |
 | [Coverage](data-coverage.md), [field frequencies](../datasets/diversity.json), [dataset declaration](../datasets/declaration.json), [all-seed MCP report](runs/dataset-mcp.json) | Real November guidance, sourced hotel facts and simulated stays over 24 months, prior requests/replies, exact distribution and actual loading/query |
 | [Platform regression report](runs/platform/summary.json) and upstream commands in [commands](runs/commands.json) | Candidate public platform suite, all seven public Web Host browser Apps and Mail reset regression; separately pinned Lyra build/artifact/bridge/browser regression and upstream LifePack manifest/tests/build/seven local paths. Final candidate LifePack checks follow its lock refresh and are reported on the PR; local checks do not establish Harbor container isolation |
 | [Notices](../NOTICES.md) | Original code/data license and separate reference-publisher material |
+
+## Tab icon
+
+[Chenngzz’s December 16 review](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/44#issuecomment-7760032003) confirmed both [previous fixes](revision-2026-12-15.md). The one new finding was a 404 on first load. [Commit 38895e5](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/44/commits/38895e5f022e2b07431a84a9e86794c2d78112be) links the [local S mark](../gui/public/favicon.ico) from the [document head](../gui/index.html). The file contains 16, 32 and 48 px versions at the default browser path. The Host, hotel photos, maps, stay data and service flows are unchanged.
+
+Open the Web Host access link in a fresh Chrome profile and check the Network and Console panels. At 1024 × 768 and 390 × 844, Chrome 159.0.8154.107 requested `/favicon.ico` automatically. Before the fix it returned 404 at both sizes. After the fix every icon request returned 200 with `image/x-icon`, with no console errors.
+
+Some headless browsers skip automatic icon requests. The [interaction test](../tests/interactions.cjs) checks the resolved link, fetches it without following redirects and asks the browser to decode it. Look for `favicon` in the [Chromium](runs/interactions/report.json), [Firefox](browsers/firefox.json) and [WebKit](browsers/webkit.json) reports. To run the Chromium check from a fresh checkout, use `npm ci`, `npx playwright install chromium` and `node apps/stayready/tests/interactions.cjs` from the repository root.
 
 ## Hash scope and isolation
 
@@ -30,13 +38,13 @@ Thus `input_sha256` and the reports’ `package_sha256` bind the isolated verifi
 
 ## Reproduce the delivery
 
-Use Node 22, a Node 18 executable, Playwright 1.56.1/Chromium, and a separate checkout of upstream `ee1be4bf7f991443a531f49180a6b27f900ba746` for the independent validator. Place that checkout outside the candidate’s `.git/` directory: Lyra’s Tailwind source discovery otherwise sees a different ignore boundary and rebuilds different CSS. From a public checkout:
+Use Node 22, a Node 18 executable, Playwright 1.56.1/Chromium, and a separate checkout of upstream `02a6c570be386b9b0fb52437439313efafc66eb5` for the independent validator. Place that checkout outside the candidate’s `.git/` directory: Lyra’s Tailwind source discovery otherwise sees a different ignore boundary and rebuilds different CSS. From a public checkout:
 
 ```sh
 npm ci
 npx playwright install chromium
 npm ci --ignore-scripts --prefix /absolute/path/to/independent-base/examples/apps/lyra
-STAYREADY_BASE_REVISION=ee1be4bf7f991443a531f49180a6b27f900ba746 node apps/stayready/scripts/validate-delivery.cjs \
+STAYREADY_BASE_REVISION=02a6c570be386b9b0fb52437439313efafc66eb5 node apps/stayready/scripts/validate-delivery.cjs \
   --node18 /absolute/path/to/node18 \
   --base-runtime /absolute/path/to/independent-base/runtime \
   --output /tmp/stayready-new-evidence
@@ -51,7 +59,7 @@ To retain a new run after successful verification, replace only `apps/stayready/
 
 The upstream example at `examples/lifepacks/offer-start-date/manifest.json` locks all of `apps/`, `examples/apps/` and their registries. Adding StayReady changes that snapshot even though the example does not use StayReady. Its unrefreshed candidate build therefore fails explicitly with `pale-apps: source integrity mismatch`. Follow the upstream [input-lock instructions](../../../scripts/lifepack/README.md#reproducible-inputs): after committing the final App and its retained reports, refresh only the example manifest's `pale-apps` source revision, source URL and content hash against that retrievable commit. The shared validator, runtime, example behavior and old example evidence remain unchanged.
 
-The retained runner checks the original LifePack example in the independent `ee1be4b` checkout, identified by `$BASE` in the commands. Its Docker build copies the complete Apps tree into the agent image. Task command output can reveal later events or expected results in the first session. The [runner](../scripts/validate-delivery.cjs) therefore records LifePack command metadata, elapsed time and exit codes while keeping both output streams out of the package. A nonzero exit still fails validation. [Regression tests](../tests/command-evidence.test.cjs) cover success, failure, timeout and renamed commands. The [evidence checker](../scripts/check-evidence.cjs) rejects unexpected fields in those records.
+The retained runner checks the original LifePack example in the independent `02a6c57` checkout, identified by `$BASE` in the commands. Its Docker build copies the complete Apps tree into the agent image. Task command output can reveal later events or expected results in the first session. The [runner](../scripts/validate-delivery.cjs) therefore records LifePack command metadata, elapsed time and exit codes while keeping both output streams out of the package. A nonzero exit still fails validation. [Regression tests](../tests/command-evidence.test.cjs) cover success, failure, timeout and renamed commands. The [evidence checker](../scripts/check-evidence.cjs) rejects unexpected fields in those records.
 
 After the lock refresh, run the Node 18/22 tests and seven scripted paths against the final candidate. For the container check, follow the [upstream Harbor job](../../../.github/workflows/lifepack-example.yml) and run [the upstream checker](../../../tests/lifepack/check-harbor.cjs) on its per-session artifacts. Record candidate results against the final SHA on the PR. Adding the logs here would change the dependency snapshot and expose task data to the agent.
 
