@@ -1621,7 +1621,29 @@ test('the picture screen refuses publicity and press words in every language it 
       fs.writeFileSync(path.join(dir, 'dev/pictures/screened.json'), JSON.stringify(copy));
       assert.equal(run(), 1, 'check-pictures refuses "' + w + '"');
     }
+    // A crop made in place: an earlier, larger version of the same file in the upload history that is not recorded, or one
+    // recorded but never viewed, or viewed and refused, fails the check.
+    const plain = Object.keys(records.pictures).find(f => !records.pictures[f].in_place && records.pictures[f].history.length === 1);
+    const h0 = records.pictures[plain].history[0];
+    const larger = {at: '2001-01-01T00:00:00Z', user: 'Somebody', width: h0.width * 2, height: h0.height, comment: 'Uploaded a work from Flickr'};
+    const writeCopy = (copy, versions) => { fs.writeFileSync(path.join(dir, 'dev/pictures/screened.json'), JSON.stringify(copy)); if (versions) fs.writeFileSync(path.join(dir, 'dev/pictures/versions.json'), JSON.stringify(versions)); };
+    const versions = require('../dev/pictures/versions.json');
+    let copy = structuredClone(records); copy.pictures[plain].history.push(larger);
+    writeCopy(copy); assert.equal(run(), 1, 'an unrecorded earlier, larger version fails the check');
+    copy = structuredClone(records); copy.pictures[plain].history = [{...h0, comment: 'Cropped 3 % horizontally using CropTool'}, {...larger, width: h0.width + 1}];
+    writeCopy(copy); assert.equal(run(), 1, 'an unrecorded earlier version before a CropTool crop fails the check');
+    const inPlace = Object.keys(records.pictures).find(f => records.pictures[f].in_place), key2 = records.pictures[inPlace].title + ' @ ' + records.pictures[inPlace].in_place.at;
+    writeCopy(records, {...versions, viewed: Object.fromEntries(Object.entries(versions.viewed).filter(([k]) => k !== key2))});
+    assert.equal(run(), 1, 'a crop made in place with no verdict fails the check');
+    writeCopy(records, {...versions, viewed: {...versions.viewed, [key2]: {...versions.viewed[key2], outcome: 'refused'}}});
+    assert.equal(run(), 1, 'a shipped crop made in place whose earlier version was refused fails the check');
+    writeCopy(records, versions); assert.equal(run(), 0, 'restored, the copy passes again');
   } finally { fs.rmSync(dir, {recursive: true, force: true}); }
+  assert.equal(screen.inPlaceCrop([{width: 100, height: 100, comment: ''}, {width: 104, height: 104, comment: ''}]), null, 'an 8 % larger earlier version of the same shape, with no crop comment, is a resize');
+  assert.equal(screen.inPlaceCrop([{width: 100, height: 100, comment: ''}, {width: 104, height: 100, at: 's', comment: ''}]).at, 's', 'one of another shape is a cut');
+  assert.equal(screen.inPlaceCrop([{width: 100, height: 100, comment: 'A bit off the top'}, {width: 101, height: 101, at: 'v', comment: ''}]).at, 'v', 'one before a trim comment is');
+  assert.equal(screen.inPlaceCrop([{width: 100, height: 100, comment: 'Cropped 5 % using CropTool'}, {width: 105, height: 100, at: 't', comment: ''}]).at, 't', 'one before a CropTool crop is');
+  assert.equal(screen.inPlaceCrop([{width: 100, height: 100, comment: ''}, {width: 110, height: 100, at: 'u', comment: ''}]).at, 'u', 'one 10 % larger is');
   // Who made the picture and what it was cut from: each rule refuses a planted copy of a shipped record.
   const accounts = require('../dev/pictures/accounts.json').accounts;
   const crop = Object.values(records.pictures).find(x => x.original && x.original.exists);
@@ -1638,25 +1660,41 @@ test('the picture screen refuses publicity and press words in every language it 
   assert.match(screen.organisation({artist: 'Ass. Cult. Alan Lomax', author: 'Ass. Cult. Alan Lomax'}, 'CC BY 2.0'), /organisation/);
   assert.equal(screen.organisation({artist: 'The White House', author: 'The White House'}, 'Public domain'), null, 'a US government photograph is kept');
   assert.match(screen.authorInFrame({artist: 'Eva Rinaldi', author: 'Eva Rinaldi', description: 'Imbruglia with Eva Rinaldi, 2011'}), /someone shown/);
+  // One rule for pictures made for a client or an outlet: "shot for" (Gracie Abrams) and "photography by … for …" (Smokepurpp).
+  assert.match(screen.madeFor({description: 'Gracie Abrams @ El Rey Theatre 03/05/2022 Shot for Pass The Aux'}), /Shot for/);
+  assert.match(screen.madeFor({description: 'Shot in The Phoenix Concert Theatre May 1st, 2018 in Toronto. Photography by Curtis Huynh for The Come Up Show.'}), /Photography by Curtis Huynh for/);
+  for (const d of ['Official White House Photo by Andrea Hanks', 'Photo by Glenn Francis of www.PacificProDigital.com', 'Photo taken by me for the first time']) assert.equal(screen.madeFor({description: d}), null, d);
+  assert.match(screen.unclearAuthor({description: 'Self-made photo; There\'s no copyright on this photo.', credit: 'Transferred from en.wikipedia', allCategories: []}), /no copyright/);
+  // A crop of a photo outside Commons is kept only with a passed licence review (Above & Beyond: a trusted user's, 2007).
+  const external = Object.values(records.pictures).find(x => x.original_external);
+  assert.equal(external.artist_id, 'art-370bd5a3'); assert.match(external.original_external_review, /^Flickr licence review passed/);
+  assert.equal(screen.externalRefusal(external), null); assert.match(screen.externalRefusal({...external, original_external_review: null}), /no passed licence review/);
   const flagged = {...crop, uploader_deletions: [{account: 'Rustyleigh', role: 'author', outcome: 'deleted', page: 'Commons:Deletion requests/Files uploaded by Rustyleigh'}]};
   assert.match(screen.accountRefusal(flagged, accounts), /not its own work/);
   assert.equal(screen.accountRefusal({...flagged, uploader_deletions: [{...flagged.uploader_deletions[0], role: 'uploader'}]}, accounts), null, 'an uploader of someone else\'s picture is not weighed');
   assert.deepEqual(screen.accountRefusal({...flagged, uploader_deletions: [{...flagged.uploader_deletions[0], account: 'Nobody Reviewed'}]}, accounts), {unreviewed: 'Nobody Reviewed'});
-  // Every refused file keeps its Commons record and is still refused when screened again: 12 by a rule, 8 on review.
+  // Every refused file keeps its Commons record and is still refused when screened again: 14 by a rule, 11 on review.
   const credits = require('../gui/public/img/credits.json').pictures, rejected = require('../dev/pictures/rejected.json').titles;
   const input = x => ({title: x.title, description: x.description || '', credit: x.credit || '', artist: x.author_field || '', author: x.author || '', uploader: x.uploader, permission: x.permission || '',
     allCategories: x.categories || [], authorAccounts: x.author_accounts || []});
-  const byRule = x => !!(screen.words(input(x)) || screen.maintenance(input(x)) || screen.organisation(input(x), '') || screen.authorInFrame(input(x)) || screen.originalRefusal(x)
-    || (typeof screen.accountRefusal(x, accounts) === 'string'));
+  const byRule = x => !!(screen.frame(input(x)) || screen.words(input(x)) || screen.maintenance(input(x)) || screen.unclearAuthor(input(x)) || screen.own(input(x), x.names || [])
+    || screen.organisation(input(x), '') || screen.authorInFrame(input(x)) || screen.originalRefusal(x) || (typeof screen.accountRefusal(x, accounts) === 'string')
+    || screen.madeFor(input(x)) || screen.externalRefusal(x));
   const refused = Object.values(records.refused);
-  assert.equal(refused.length, 20);
+  assert.equal(refused.length, 25);
   for (const x of refused) {
     assert.ok(!credits['r/' + x.artist_id + '.jpg'] && !fs.existsSync(path.join(root, 'gui/public/img/r', x.artist_id + '.jpg')), x.artist_id + ' has no portrait');
     assert.ok(byRule(x) || rejected[x.title], x.artist_id + ' is refused by a rule or on review');
   }
-  assert.deepEqual([refused.filter(byRule).length, refused.filter(x => !byRule(x)).length], [12, 8]);
-  for (const id of ['art-7ca99f66', 'art-de1d37ff', 'art-f7441bc7', 'art-2a0c2547', 'art-a78c3acd', 'art-c25a7200', 'art-f0d4005f', 'art-45655af1', 'art-04bb4a12', 'art-d648c6f7', 'art-e68f711c', 'art-60530915'])
+  assert.deepEqual([refused.filter(byRule).length, refused.filter(x => !byRule(x)).length], [14, 11]);
+  for (const id of ['art-7ca99f66', 'art-de1d37ff', 'art-f7441bc7', 'art-2a0c2547', 'art-a78c3acd', 'art-c25a7200', 'art-f0d4005f', 'art-45655af1', 'art-04bb4a12', 'art-d648c6f7', 'art-e68f711c', 'art-60530915',
+    'art-5a42040d', 'art-45994334'])
     assert.ok(byRule(refused.find(x => x.artist_id === id)), id + ' is refused by a rule');
   // US government documentary photographs of public events stay (public domain; not the artist's publicity).
   for (const id of ['art-650e7db6', 'art-b779262a', 'art-d8c85c0e']) assert.ok(credits['r/' + id + '.jpg'], id + ' keeps its portrait');
+  // Crops made in place, viewed: Springsteen (an interviewer), Randy Travis (the band) and Dustin Lynch (a newspaper's mark)
+  // are refused on review; every shipped one was kept on viewing.
+  for (const id of ['art-70248960', 'art-09b697e3', 'art-64f8c7a9']) assert.ok(!byRule(refused.find(x => x.artist_id === id)) && rejected[refused.find(x => x.artist_id === id).title], id + ' is refused on review');
+  const verdicts = require('../dev/pictures/versions.json').viewed;
+  for (const x of Object.values(records.pictures).filter(x => x.in_place)) assert.equal(verdicts[x.title + ' @ ' + x.in_place.at]?.outcome, 'kept', x.artist_id + ' earlier version kept on viewing');
 });

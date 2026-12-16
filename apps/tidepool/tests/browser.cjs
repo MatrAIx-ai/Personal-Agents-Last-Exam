@@ -651,6 +651,46 @@ const git = args => { try { return execFileSync('git', ['-C', pkg, ...args], {en
       return back.slice(0, 100);
     });
 
+    // A real Host restart: a Host of its own, closed and started again on the same port and state folder. The Host keeps
+    // sessions in memory, so the open page has none any more; the new Host prints a new access link, which is pasted into the
+    // same tab (a change of the fragment only, so the page does not load again).
+    const restartPort = 8880 + hosts.length, restartRun = 'browser-tidepool-restart';
+    const firstHost = await startTidepool({run: restartRun, port: restartPort});
+    hosts.push(firstHost);
+    report.runs[restartRun] = {account: 'priya', profile: 'sandbox', clock: report.dataset_clock, state_dir: path.basename(firstHost.stateDir), restarted: true};
+    const pageX = await open(firstHost);
+    const screenX = async () => (await text(pageX, '#page')) + ' ' + (await text(pageX, '#status'));
+    let secondHost = null;
+    await step(pageX, 'Restart the Host (the same port and state folder), then open History in the tab that was already open.',
+      'The page says calmly that its access link is no longer valid and to open the link the Host printed, never the Host\'s text.', async () => {
+      pageX.expected = [/status of 401/];
+      await firstHost.close();
+      secondHost = await startTidepool({run: restartRun, port: restartPort, stateDir: firstHost.stateDir});
+      hosts[hosts.indexOf(firstHost)] = secondHost;
+      await pageX.evaluate(() => { window.tidepoolSameTab = true; });
+      await route(pageX, '#/history');
+      const shown = await screenX(), view = await pageX.locator('[data-access-link]').count();
+      check('After a real Host restart the open page shows the access-link message with no raw text', view === 1 && secondHost.accessUrl !== firstHost.accessUrl
+        && /access link is no longer valid\. Open the link the Host printed\./.test(shown) && !RAW.test(shown));
+      return 'restarted on the same port; ' + shown.slice(0, 100);
+    });
+    await step(pageX, 'Paste the access link from before the restart into the same tab.', 'The page keeps the calm message; the earlier link opens nothing.', async () => {
+      pageX.expected = [/status of 40[13]/];
+      await act(pageX, () => pageX.goto(firstHost.accessUrl));
+      const shown = await screenX(), view = await pageX.locator('[data-access-link]').count();
+      check('An access link from before the restart, pasted into the same tab, shows the access-link message with no raw text', view === 1 && !RAW.test(shown) && await pageX.evaluate(() => window.tidepoolSameTab === true));
+      return shown.slice(0, 100);
+    });
+    await step(pageX, 'Paste the new access link the Host printed into the same tab.', 'The page opens a new session in the same tab and shows Home, without the link in the address.', async () => {
+      await act(pageX, () => pageX.goto(secondHost.accessUrl));
+      pageX.expected = [];
+      const shown = await screenX(), url = new URL(pageX.url());
+      check('The new access link pasted into the same tab opens a session and shows Home, in the same document, with the token gone from the address',
+        /Continue listening/.test(shown) && !RAW.test(shown) && (await pageX.locator('[data-access-link]').count()) === 0
+        && await pageX.evaluate(() => window.tidepoolSameTab === true) && url.hash === '#/home' && !/access=/.test(pageX.url()));
+      return url.hash + '; ' + shown.slice(0, 100);
+    });
+
     // ================= Run B: example 2, the road-trip playlist; then an invitation =================
     const b = await host('browser-tidepool-roadtrip');
     const pageB = await open(b);

@@ -570,9 +570,10 @@ async function request(url, method = 'GET', value) {
   // Two session refusals, never retried and never shown in the Host's own words. 403 "Invalid request token": the browser's
   // session changed under the page (the access link was opened again, in another tab), so a reload picks up the new one.
   // 401 ("Access link required", "Open the access link printed by the Host"): the Host has no session for this browser any
-  // more (it was restarted, or the session ended), so only the access link the Host printed opens the page again.
+  // more (it was restarted, or the session ended), so only the access link the Host printed opens the page again. The same
+  // holds when /session refuses an access link (403): it is an earlier one, from before the Host was restarted.
   if (r.status === 403 && out.error === 'Invalid request token') throw Object.assign(Error(MESSAGES.session_expired), {code: 'session_expired', detail: ''});
-  if (r.status === 401) throw Object.assign(Error(MESSAGES.access_link), {code: 'access_link', detail: ''});
+  if (r.status === 401 || url === '/session' && r.status === 403) throw Object.assign(Error(MESSAGES.access_link), {code: 'access_link', detail: ''});
   if (!r.ok) throw Object.assign(Error(out.error || 'Request failed'), {code: 'http_' + r.status});
   return out;
 }
@@ -645,7 +646,9 @@ function route() {
 }
 const hashOf = (...xs) => '#/' + xs.filter(x => x != null && x !== '').map(encodeURIComponent).join('/');
 let scrollNext = true;
-window.addEventListener('hashchange', () => { scrollNext = true; refresh(); });
+// An access link (#access=…) pasted into a tab that is already open changes only the fragment, so the page does not load
+// again: the session is opened here, as it is when the page starts.
+window.addEventListener('hashchange', () => { scrollNext = true; if (accessToken()) start(); else refresh(); });
 // A real link (it can be opened in a new tab); a plain click on the current route refreshes it.
 function link(path, attrs, ...children) {
   const href = hashOf(...path);
@@ -1776,14 +1779,20 @@ function accessLinkView() {
 }
 
 // ---------- start ----------
-(async () => {
+// The page opens its session from the access link the Host printed (#access=<token>, exchanged once, then dropped from the
+// address), or from the session cookie it already has. It runs when the page loads and again when an access link is pasted
+// into the open tab (after a Host restart, say).
+function accessToken() { return new URLSearchParams(location.hash.slice(1)).get('access'); }
+let picturesLoaded = false;
+async function start() {
   try {
-    const token = new URLSearchParams(location.hash.slice(1)).get('access');
+    const token = accessToken();
     if (token) {
       ({csrf} = await request('/session', 'POST', {token}));
       history.replaceState(null, '', location.pathname + '#/home');
     } else ({csrf} = await request('/session'));
-    try { pics = await request('/img/index.json'); } catch { /* covers fall back to plain tiles */ }
+    if (!picturesLoaded) try { pics = await request('/img/index.json'); picturesLoaded = true; } catch { /* covers fall back to plain tiles */ }
     await refresh();
-  } catch (error) { if (error.code === 'access_link') accessLinkView(); else fail(error); }
-})();
+  } catch (error) { if (error.code === 'access_link') { accessLinkView(); rendered(); } else fail(error); }
+}
+start();

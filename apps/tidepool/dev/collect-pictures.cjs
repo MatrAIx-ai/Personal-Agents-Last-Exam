@@ -219,7 +219,7 @@ async function wikidataNames(items) {
 }
 // The screening rules, shared with dev/check-pictures.cjs.
 const {frame, words, maintenance, unclearAuthor, kindRefusal, confirmation, own, selfPublished, MASCOT, ALLOWED, FORBIDDEN, unnamed, NOT_PHOTO, PROMO, PRESS_TITLE, AGENCY_CREDIT, LABEL, opening,
-  organisation, authorInFrame} = require('./pictures/screen.cjs');
+  organisation, authorInFrame, madeFor} = require('./pictures/screen.cjs');
 // The files refused before (by a rule or on review), with their Commons records; kept when screened.json is written again.
 const PREVIOUS = fs.existsSync(path.join(__dirname, 'pictures/screened.json')) ? JSON.parse(fs.readFileSync(path.join(__dirname, 'pictures/screened.json'), 'utf8')) : {};
 const REFUSED_BEFORE = PREVIOUS.refused || {};
@@ -255,6 +255,7 @@ function refusal(file, i, used, names = []) {
   if (names.length && [i.title, i.description, ...(i.allCategories || [])].some(x => MASCOT.test(x))) return 'a mascot or logo character';
   if (names.length && (why = organisation(i, i.license))) return 'an organisation\'s own photograph (' + why + ')';
   if (names.length && (why = authorInFrame(i))) return 'its credited author is in the picture (' + why + ')';
+  if (names.length && (why = madeFor(i))) return 'made for a client or an outlet (' + why + ')';
   if (names.length && REFUSED_BEFORE[i.title]) return 'refused before (screened.json refused)';
   if (NOT_PHOTO.test(i.title.replace(/^File:/, '')) || NOT_PHOTO.test(opening(i))) return 'not a photograph';
   if (!/^image\/(jpeg|png|tiff)$/.test(i.mime) || !i.url || Math.min(i.w, i.h) < 200) return 'not a usable image';

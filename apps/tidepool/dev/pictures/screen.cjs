@@ -117,7 +117,12 @@ const byUploader = i => {
   if ((i.authorAccounts || []).some(x => account(x) === u)) return true;
   return a === u || u.length >= 4 && a.startsWith(u) || u.length >= 5 && a.includes(u) || a.length >= 5 && u.includes(a);
 };
+// A file that says it has no copyright while it carries a licence: whoever wrote it did not hold, or did not know, the rights
+// it licenses ("Self-made photo … There's no copyright on this photo" under CC BY-SA and GFDL).
+const DISCLAIMS = /\bno copyright\b|\bcopyright[- ]free\b|\bnot copyrighted\b|\bwithout (any )?copyright\b|\bfree of copyright\b/i;
 function unclearAuthor(i) {
+  const d = DISCLAIMS.exec([i.description, i.permission, i.credit].filter(Boolean).join(' | '));
+  if (d) return 'it says "' + d[0] + '" while it carries a licence, so who holds its rights is unclear';
   const cats = i.allCategories || [];
   if (cats.some(c => REVIEWED.test(c) || /extracted images/i.test(c)) || vrt(i) || TRACEABLE.test(i.credit) || byUploader(i)) return null;
   return OWN_WORK.test(i.credit) ? 'claimed as own work by ' + i.uploader + ', while its author is ' + i.author : 'its source is not traceable (' + (i.credit || 'none') + ')';
@@ -165,20 +170,46 @@ const sameAuthor = (a, b) => { const x = plain(nameOf(a)), y = plain(nameOf(b));
 // A crop or derivative is judged by its original as well (dev/pictures/originals.cjs records it in `original`): refused
 // when the original was deleted, is in a maintenance category, has another author than the crop credits, says it was
 // "shot for" a client or is a publicity file, or shows its credited author in the frame.
-const SHOT_FOR = /\bshot for\b/i;
+// Made for a client or an outlet: "shot for Pass The Aux" (Gracie Abrams) and "Photography by Curtis Huynh for The Come Up
+// Show" (Smokepurpp) are one rule: a photograph made for someone else's publication is that publication's work.
+const SHOT_FOR = /\b[Ss]hot for\b|\b(?:[Pp]hoto(?:graph(?:y|ed|s)?)?|[Pp]ictures?|[Ii]mages?|[Ss]hot|[Tt]aken)\s+by\s+[^.;|()\n]{2,60}?\s+for\s+(?!(?:the\s+)?(?:first|last|second|personal|private)\b)[A-Z]/;
+function madeFor(i) {
+  for (const [what, value] of [['description', i.description || ''], ['credit', i.credit || '']]) { const m = /\bshot for\b/i.exec(value) || SHOT_FOR.exec(value); if (m) return 'its ' + what + ' says "' + m[0] + '"'; }
+  return null;
+}
+// A crop made in place: Commons keeps the earlier versions of a file, and a crop that overwrote the file (CropTool, or a
+// re-upload) leaves the uncropped picture as an earlier version of the same page. `history` lists every version (newest
+// first: time, user, width, height, upload comment). An earlier, larger version is the original when it is at least 10 %
+// larger in area, when a later version's comment says it was cropped or trimmed ("A bit off the top", a watermark removed),
+// or when its shape differs from the current one (a cut, not a resize).
+const CROPPED = /\bcrop\w*|\btrim\w*|watermark|\boff the (?:top|bottom|left|right|sides?)\b|aspect ratio|\breframe\w*/i;
+function inPlaceCrop(history) {
+  if (!Array.isArray(history) || history.length < 2) return null;
+  const area = v => (v.width || 0) * (v.height || 0), cur = history[0];
+  const shape = v => v.width / v.height, cut = v => Math.abs(shape(v) / shape(cur) - 1) > 0.01;
+  let best = null;
+  for (let k = 1; k < history.length; k++) {
+    const v = history[k], croppedAfter = history.slice(0, k).some(n => CROPPED.test(n.comment || ''));
+    if (area(v) >= 1.1 * area(cur) || (croppedAfter || cut(v)) && area(v) > area(cur)) if (!best || area(v) > area(best)) best = v;
+  }
+  return best;
+}
 function originalRefusal(s) {
   const o = s.original; if (!o) return null;
   if (!o.exists) return 'its original, ' + o.title + ', was deleted' + (o.deleted ? ' on ' + o.deleted.at.slice(0, 10) + ' (' + o.deleted.reason + ')' : '');
   const oi = {title: o.title, description: o.description || '', credit: o.credit || '', artist: o.author || '', author: o.author || '', allCategories: o.categories || []};
   let why = maintenance(oi); if (why) return 'its original, ' + o.title + ', is in a maintenance category (' + why.replace(/^Category:/, '') + ')';
   for (const [what, value] of [['description', oi.description], ['credit', oi.credit]]) {
-    const m = SHOT_FOR.exec(value) || BY_COMPANY.exec(value) || PROMO.exec(value);
+    const m = /\bshot for\b/i.exec(value) || SHOT_FOR.exec(value) || BY_COMPANY.exec(value) || PROMO.exec(value);
     if (m) return 'its original\'s ' + what + ' says "' + m[0] + '"';
   }
   if (!sameAuthor(o.author, s.author)) return 'its original\'s author (' + o.author + ') is not its credited author (' + s.author + ')';
   if ((why = authorInFrame(oi))) return 'in its original, ' + why.replace(/^its /, 'the ');
   return null;
 }
+// A crop of a picture outside Commons (a Flickr photo) cannot be judged by its original here; it is kept only when Commons
+// shows a passed licence review of it (a Flickr review by a bot or a trusted user).
+const externalRefusal = s => s.original_external && !s.original_external_review ? 'its original is outside Commons (' + s.original_external + ') and no passed licence review is shown' : null;
 // An account whose own-work uploads Commons deleted as not its own (stolen, passed off): its other own-work claims are not
 // relied on. Every account that claims a portrait or its original as its own work (role `author`) and has a mass deletion
 // request closed as deleted, or still open, is reviewed once in dev/pictures/accounts.json; `own_work_doubted` refuses the
@@ -193,4 +224,4 @@ function accountRefusal(s, accounts) {
   }
   return null;
 }
-module.exports = {ORG_AUTHOR, US_GOVERNMENT, organisation, AUTHOR_SHOWN, authorInFrame, sameAuthor, SHOT_FOR, originalRefusal, accountRefusal, CJK_WORDS, FRAME_CATEGORY, FRAME_TEXT, FRAME_TITLE, CHANNEL, frame, WORDS, PR, words, spaced, cjk, named, confirmation, SELF, own, MASCOT, ALLOWED, FORBIDDEN, UNCLEAR, unnamed, NOT_PHOTO, PROMO, PRESS_TITLE, AGENCY_CREDIT, LABEL, opening, plain, selfUpload, OWN_WORK, PHOTOGRAPHER, selfPublished, BY_COMPANY, AI, MAINTENANCE, maintenance, vrt, unclearAuthor, KINDS, kindRefusal};
+module.exports = {DISCLAIMS, SHOT_FOR, madeFor, CROPPED, inPlaceCrop, externalRefusal, ORG_AUTHOR, US_GOVERNMENT, organisation, AUTHOR_SHOWN, authorInFrame, sameAuthor, originalRefusal, accountRefusal, CJK_WORDS, FRAME_CATEGORY, FRAME_TEXT, FRAME_TITLE, CHANNEL, frame, WORDS, PR, words, spaced, cjk, named, confirmation, SELF, own, MASCOT, ALLOWED, FORBIDDEN, UNCLEAR, unnamed, NOT_PHOTO, PROMO, PRESS_TITLE, AGENCY_CREDIT, LABEL, opening, plain, selfUpload, OWN_WORK, PHOTOGRAPHER, selfPublished, BY_COMPANY, AI, MAINTENANCE, maintenance, vrt, unclearAuthor, KINDS, kindRefusal};
