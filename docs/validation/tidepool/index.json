@@ -1,6 +1,6 @@
 {
   "schema": "tidepool.v1-evidence-index",
-  "recorded_at": "2026-12-16T00:09:28Z",
+  "recorded_at": "2026-12-16T02:19:43Z",
   "app_id": "tidepool",
   "app_version": "1.0.0",
   "runtime_version": "1.6.0",
@@ -10,9 +10,9 @@
   "proposal_blob_sha": "307acdf79525bccc546e772a7481c11c9301cfaa",
   "proposal_status": "plan approved for implementation by the assigned Track reviewer (/approve-plan for this commit at 2026-11-24T07:05:26Z; the bot recorded it after a repeated command at 2026-11-24T21:56:00Z); the proposal file is unchanged since",
   "public_runtime_base_commit": "a4bce023953061483c41de5a287ba5e43f4a5648",
-  "app_package_commit": "3d0175434bf2818022b2612aecea2ac32ad12de7",
-  "app_package_sha256": "0366653b152e3532a41d79929d3c4a66fb2d0e64a1e880418361e544ef7a93c4",
-  "app_package_git_tree": "67e59506d70db30530a82e8520bde4bed00b8d83",
+  "app_package_commit": "0dbb9c335e199093c304ef55aa0006a0ef7369ab",
+  "app_package_sha256": "2a7a880ade0bb8495a19d6b43db68df6d7913ab879ea4b93746e9ff17479cc80",
+  "app_package_git_tree": "19b454183a51455207eefd4f52d58348ba573de3",
   "package_hash_agrees_in": [
     "public-runtime.node22.json",
     "mcp-walkthrough.node22.json",
@@ -21,7 +21,7 @@
   ],
   "tested_node": {
     "18": "v18.20.8 (reports at f01de08 only; not installed for the 2026-12-06 revision)",
-    "22": "v22.23.5 (reports at 3d01754, the revision of 2026-12-15); earlier reports are historical"
+    "22": "v22.23.5 (reports at 0dbb9c3, the revision of 2026-12-15); earlier reports are historical"
   },
   "tested_os": "Darwin 27.2.0 arm64 (macOS 27.2.1)",
   "interface": {
@@ -44,7 +44,7 @@
         "pass": 52,
         "fail": 0,
         "skipped": 0,
-        "at": "3d01754"
+        "at": "0dbb9c3"
       },
       "node18": {
         "tests": 43,
@@ -77,7 +77,7 @@
         "checks": 158,
         "calls": 310,
         "passed": true,
-        "at": "3d01754"
+        "at": "0dbb9c3"
       },
       "node18": {
         "checks": 158,
@@ -188,7 +188,7 @@
         "node22": {
           "checks": 302,
           "load_request_bytes": 1909708,
-          "at": "3d01754",
+          "at": "0dbb9c3",
           "albums": "sampled at each clock; full counts asserted"
         },
         "node18": {
@@ -587,8 +587,8 @@
     },
     "browser_acceptance": {
       "command": "node apps/tidepool/tests/browser.cjs --out docs/validation/tidepool/evidence --channel chrome",
-      "browser": "Google Chrome 159.0.8154.107 (installed, headless; Node 22 run at 3d01754); historical: Google Chrome 158.0.8127.108 at 1c18ba7, Chromium 159.0.8154.6 at 42c178f, Chromium 141.0.7390.37 for the Node 18 run at f01de08",
-      "playwright": "1.65.1 (Node 22 run at 3d01754); historical: 1.56.1 at 1c18ba7, 1.65.2 at 42c178f, 1.56.1 at f01de08",
+      "browser": "Google Chrome 159.0.8154.107 (installed, headless; Node 22 run at 0dbb9c3); historical: Google Chrome 158.0.8127.108 at 1c18ba7, Chromium 159.0.8154.6 at 42c178f, Chromium 141.0.7390.37 for the Node 18 run at f01de08",
+      "playwright": "1.65.1 (Node 22 run at 0dbb9c3); historical: 1.56.1 at 1c18ba7, 1.65.2 at 42c178f, 1.56.1 at f01de08",
       "viewports": {
         "desktop": {
           "width": 1360,
@@ -601,11 +601,11 @@
       },
       "browser_timezone": "Asia/Kolkata",
       "node22": {
-        "checks": 259,
-        "steps": 102,
+        "checks": 262,
+        "steps": 105,
         "sequences": 18,
         "passed": true,
-        "at": "3d01754"
+        "at": "0dbb9c3"
       },
       "node18": {
         "checks": 139,
@@ -616,7 +616,7 @@
       },
       "report": "evidence/report.json",
       "index": "evidence/README.md",
-      "expected_requests": "one: GET /favicon.ico answers 404 (the App ships no favicon); the report lists it under expected_requests. Chrome also logs it to the console, 16 times, marked expected by its path; 9 injected lock refusals the page retried; and 10 other expected console errors (lost responses, a refused write, the exhausted retry budget, the expired session and the access link no longer valid, each named by its step)",
+      "expected_requests": "one: GET /favicon.ico answers 404 (the App ships no favicon); the report lists it under expected_requests. Chrome also logs it to the console, 14 times, marked expected by its path; 9 injected lock refusals the page retried; and 12 other expected console errors (lost responses, a refused write, the exhausted retry budget, the expired session, the access link no longer valid and the real Host restart, each named by its step)",
       "lock_retries": 13
     }
   },
@@ -727,7 +727,7 @@
       "2026-12-08: 0.51 over 13 pairs, pass",
       "2026-12-14: 0.5002 over 14 pairs, pass (its playlist entry did not reproduce)"
     ],
-    "note": "measured on 2026-12-15; the later package commits f7ee4f2 and 3d01754 change no measured page, so the facts were re-scored on 3d01754: 0.5010. 13 pairs measure the 2026-12-14 facts, playlist 0.5282 -> 0.5387"
+    "note": "measured on 2026-12-15; the later package commits f7ee4f2, 3d01754 and 0dbb9c3 change no measured page, so the facts were re-scored on 0dbb9c3: 0.5010. 13 pairs measure the 2026-12-14 facts, playlist 0.5282 -> 0.5387"
   },
   "previous_app_package": {
     "commit": "1c18ba7c71cd0e5f000caf19c8b70b7dbe49e084",
@@ -824,7 +824,7 @@
   },
   "runtime_note": "runtime/ equals main: this branch merged main at 4d815e7, and git diff against main at ee1be4b shows no change under runtime/; public_runtime_base_commit names the PR base",
   "revision_2026_12_15": {
-    "what": "the audits of the 2026-12-14 revision (three package commits in this branch: ee4cf52, f7ee4f2, 3d01754): every credited artist checked for MusicBrainz special-purpose artists; unchecked Wikidata descriptions (no English article, an empty lead or a disambiguation page) fall back to the plain bio; the picture screen made systematic: Japanese, Chinese and Korean publicity words, organisations' own photographs, the credited author in the frame, every crop judged by its Commons original (deleted, maintenance, another author, shot for, author in frame) and accounts whose own work is doubted; 20 portraits refused, 12 by rule and 8 on review; the session-expired and access-link messages; the Add songs search pages to the end; playlist covers load reliably; the layout comparison measured again",
+    "what": "the audits of the 2026-12-14 revision (four package commits in this branch: ee4cf52, f7ee4f2, 3d01754, 0dbb9c3): every credited artist checked for MusicBrainz special-purpose artists; unchecked Wikidata descriptions (no English article, an empty lead or a disambiguation page) fall back to the plain bio; the picture screen made systematic: Japanese, Chinese and Korean publicity words, organisations' own photographs, the credited author in the frame, made for a client or an outlet, a file that disclaims copyright while licensed, every crop judged by its named original or by the earlier version of the same file (crops made in place, found by the upload history), accounts whose own work is doubted, and outside originals without a licence review; 25 portraits refused, 14 by rule and 11 on review; the session-expired and access-link messages, and the access link pasted into an open tab; the Add songs search pages to the end; playlist covers load reliably; the layout comparison measured again",
     "business_tests": 52,
     "verifier_checks": 50,
     "walkthrough_checks": 158,
@@ -834,28 +834,27 @@
     "dataset_records": 7183,
     "compact_seed_bytes": 1894034,
     "browser": {
-      "checks": 259,
-      "steps": 102,
+      "checks": 262,
+      "steps": 105,
       "sequences": 18,
       "browser": "Google Chrome 159.0.8154.107 (headless, --channel chrome)",
       "playwright": "1.65.1 (installed outside the repository; the repository pins 1.56.1)",
       "new_steps": [
         "n-routes 10-11: 403 Invalid request token, one request, the session-expired view, then Reload",
-        "n-routes 12-13: 401 Access link required, one request, the access-link view, then Refresh",
+        "n-routes 12-13: a planted 401 Access link required, one request, the access-link view, then Refresh",
+        "n-routes 14-16: a real Host restart on the same port and state folder, the access-link view, the earlier link pasted (still the view), then the new link pasted into the same tab (Home, same document, token gone from the address)",
         "w-more 5: the Add songs search paged to its last song (476 of 476 for e)"
       ]
     },
-    "picture_check": "passed: 273 of 937 artists have a portrait, 339 of 1,057 albums show their artist's, all 8 shows have a photograph; every portrait screened again from its stored Commons record, crops by their recorded originals (originals and accounts checked 2026-12-15; categories last checked live on 2026-12-14); 20 refused files screened again, 12 refused by a rule and 8 on review",
+    "picture_check": "passed: 268 of 937 artists have a portrait, 334 of 1,057 albums show their artist's, all 8 shows have a photograph; every portrait screened again from its stored Commons record, crops by their recorded originals and earlier versions (originals, upload histories and accounts checked 2026-12-15; categories last checked live on 2026-12-14); 25 refused files screened again, 14 refused by a rule and 11 on review; 29 crops made in place viewed (23 kept, 6 refused)",
     "pictures": {
-      "shipped": 281,
-      "portraits": 273,
+      "shipped": 276,
+      "portraits": 268,
       "show_pictures": 8,
-      "bytes_with_json": 4812837,
-      "crops_of_a_commons_file": 61,
-      "originals_viewed": 56,
-      "refused": 20,
-      "refused_by_rule": 12,
-      "refused_on_review": 8,
+      "bytes_with_json": 4732870,
+      "refused": 25,
+      "refused_by_rule": 14,
+      "refused_on_review": 11,
       "by_rule": {
         "art-f0d4005f": "publicity word and organisation (Cabinet Public Relations Office)",
         "art-45655af1": "organisation (presidency)",
@@ -868,7 +867,9 @@
         "art-f7441bc7": "original shot for a client",
         "art-2a0c2547": "account own work doubted (ZethRod)",
         "art-a78c3acd": "account own work doubted (Jeangagnon)",
-        "art-c25a7200": "account own work doubted (Jeangagnon)"
+        "art-c25a7200": "account own work doubted (Jeangagnon)",
+        "art-5a42040d": "made for an outlet (\"Photography by Curtis Huynh for The Come Up Show\")",
+        "art-45994334": "says it has no copyright while it carries a licence (unclear authorship)"
       },
       "on_review": {
         "art-0dc9c4bc": "another main figure in the original (Shah Rukh Khan)",
@@ -878,13 +879,41 @@
         "art-c839d4da": "another main figure in the original (Nelli Matula)",
         "art-8c95b354": "InfoGibraltar, a government information service",
         "art-1541678f": "the ACRM conference stream",
-        "art-cb0b7933": "Ignite New Zealand conference stream"
+        "art-cb0b7933": "Ignite New Zealand conference stream",
+        "art-70248960": "crop made in place: the interviewer in the uncropped frame is a main figure",
+        "art-09b697e3": "crop made in place: the uncropped frame is the whole band at the same scale",
+        "art-64f8c7a9": "crop made in place: the uncropped version carries the Iowa State Daily's mark"
       },
       "kept_us_government_event_photographs": [
         "art-650e7db6",
         "art-b779262a",
         "art-d8c85c0e"
-      ]
+      ],
+      "crops": {
+        "portraits_screened": 293,
+        "found_by_named_source": 61,
+        "named_source_shipped": 49,
+        "named_originals_deleted": 1,
+        "found_by_upload_history": 29,
+        "upload_history_shipped": 21,
+        "upload_history_at_least_10_percent_larger": 20,
+        "upload_history_by_crop_or_trim_comment": 8,
+        "upload_history_by_shape": 1,
+        "upload_history_also_named": 7,
+        "named_originals_histories_read": 60,
+        "named_originals_cropped_in_place": 0,
+        "outside_source": 1,
+        "no_original": 1,
+        "viewed": {
+          "named_originals_of_shipped_crops": 49,
+          "earlier_versions": 29,
+          "earlier_versions_kept": 23,
+          "earlier_versions_refused": 6
+        }
+      },
+      "kept_with_reviewed_outside_original": {
+        "art-370bd5a3": "Above & Beyond: Flickr licence review passed by a trusted user (riana_dzasta, 27 July 2007)"
+      }
     },
     "special_purpose_credits": "every artist of every release and track credit checked; the importer, rerun from its cache with the network blocked, changed one track (The Secret Letter keeps 16 of 17)",
     "bios": {
@@ -909,12 +938,12 @@
       "playlist_before": 0.5282,
       "playlist_after": 0.5387,
       "pairs_with_same_facts_as_2026_12_14": 13,
-      "note": "measured on 2026-12-15; the later package commits change no measured page (none of the 20 refused artists is on the 14 routes), so the facts were re-scored on 3d01754: 0.5010"
+      "note": "measured on 2026-12-15; the later package commits change no measured page (none of the 25 refused artists is on the 14 routes), so the facts were re-scored on 0dbb9c3: 0.5010"
     },
     "merge_with_main": {
       "main": "ee1be4bf7f991443a531f49180a6b27f900ba746",
       "clean": true,
-      "merged_tree": "d6a2db06e42aa20280c2b4e7680b7b947c8f606c",
+      "merged_tree": "1545a1e57c8567fab86d53079216514414ced822",
       "tests_on_scratch_copy": "business 52/52, app:verify 50 checks (same package SHA-256)",
       "merged_into_branch": false
     },
@@ -922,13 +951,13 @@
       "setup": "the Host with one idle page (reloaded at 60 s) and two Agent MCP clients making back-to-back reads (history.list, catalog.search, family.get, notifications.list), 120 s per run, the screen checked every 0.5 s",
       "idle_page": {
         "runs": 2,
-        "page_requests": 184,
-        "refusals_to_page": 0,
-        "retried": 0,
+        "page_requests": 185,
+        "refusals_to_page": 1,
+        "retried": 1,
         "reached_screen": 0
       },
       "mcp_clients": {
-        "reads": 1306,
+        "reads": 1301,
         "lock_refusals": 3
       },
       "planted": {
@@ -954,6 +983,11 @@
         "package": "f7ee4f21a54451180623069a3921319b23d0d696",
         "package_sha256": "db1f2fd185137014564522cb829f2852940d7a392f1bca684b065924a82f69d7",
         "docs": "77b1f2df"
+      },
+      {
+        "package": "3d0175434bf2818022b2612aecea2ac32ad12de7",
+        "package_sha256": "0366653b152e3532a41d79929d3c4a66fb2d0e64a1e880418361e544ef7a93c4",
+        "docs": "5c62c63e"
       }
     ]
   },
@@ -970,6 +1004,13 @@
       "git_tree": "1783effe636178a2ba35dd66a282b27cc811546f",
       "docs": "77b1f2df",
       "note": "follow-up package commit (Gin Wigmore refused, two stale figures); superseded by 3d01754 after the second audit"
+    },
+    {
+      "commit": "3d0175434bf2818022b2612aecea2ac32ad12de7",
+      "sha256": "0366653b152e3532a41d79929d3c4a66fb2d0e64a1e880418361e544ef7a93c4",
+      "git_tree": "67e59506d70db30530a82e8520bde4bed00b8d83",
+      "docs": "5c62c63e",
+      "note": "the picture screen made systematic after the second audit; superseded by 0dbb9c3 after the third audit (crops made in place)"
     }
   ]
 }
