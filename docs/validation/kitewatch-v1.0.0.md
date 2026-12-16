@@ -33,7 +33,7 @@ Checked on 2026-12-02 (UTC) on macOS 27.2.1 (Darwin arm64) with Node 22.23.2 and
 
 **Automated outcome: passed.** Independent reproduction, official CI on the implementation commit and human review are still to come.
 
-**Updated 2026-12-16: the re-review fixes.** See [Revision of 2026-12-16](#revision-of-2026-12-16-the-re-review-fixes): code `136ea36`, evidence `ff8996a`, package hash `07b349d9…`. The section of 2026-12-14 below describes package `031108c`, superseded in this branch; its figures are historical.
+**Updated 2026-12-16: the re-review fixes.** See [Revision of 2026-12-16](#revision-of-2026-12-16-the-re-review-fixes): code `1c9f8a2`, evidence `8072b8b`, package hash `c636f2e1…`. The section of 2026-12-14 below describes package `031108c`, superseded in this branch; its figures are historical.
 
 **Updated 2026-12-15: the catalogue is real.**
 - **What changed:** channels and videos now come from Wikidata, Wikimedia Commons and PeerTube. The run's events act on a pseudonymous channel, and the review's GUI points are fixed. An independent audit of the first package of this revision (`41e35c2`), and a delta audit of the next (`0a2a8ad`), led to the fixes of 2026-12-15.
@@ -45,11 +45,13 @@ Checked on 2026-12-02 (UTC) on macOS 27.2.1 (Darwin arm64) with Node 22.23.2 and
 This revision answers Chenngzz's re-review of package `031108c` ([comment](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/253#issuecomment-7760141292), 2026-12-16, at `9f309a11`: "Small fixes"). It also applies the GUI standard that this round set for every App (part A below) and moves the GUI evidence into the package (part B). Package `031108c` and its documents in `9f309a11` are superseded in this branch.
 
 **Commits and hashes.**
-- `136ea36` is the package's code commit: everything under `apps/kitewatch/` except `evidence/`. Its code hash is `0fbaa8955ab8264ba5fdbde1290975d216c00ee45272e21113b274abed82e340`: SHA-256 by the verifier's own `digestTree` algorithm over `apps/kitewatch/` without the top-level `evidence/` folder (`node apps/kitewatch/tests/code-hash.cjs`).
-- `ff8996a` is the evidence commit: only `apps/kitewatch/evidence/`, written by the browser test, the load check and the layout runs on `136ea36`. Each machine report in it (`report.json`, `load-check.json`) names the code hash and the code commit, never the package hash: a file inside the package cannot state the hash of the package that holds it.
-- `4b23a6e` (code) and `f06a8a7` (evidence) came first and are superseded in this branch. Before this document was written, a scan of every bracket of every title found file codes still inside some titles, so `136ea36` tightens the title rule (and fixes two smaller points), and every run below was made again on it.
-- The package hash is the verifier's, evidence included: `07b349d9473d14d09f5e350c54bd69a1571c5aaa45f15d7e8a217f0cfe0a6c8c` (git tree `56bd7b8`; 74,354,639 bytes in 2,000 files, of which `evidence/` is 35,037,280 bytes in 278 files). It is recorded only here, in [`kitewatch/index.json`](kitewatch/index.json) and in the verifier, walkthrough and dataset-demo reports beside it. `node apps/kitewatch/tests/code-hash.cjs --with-evidence` gives the same value.
-- This document and the reports beside it are in the next commit, which changes only `docs/validation/`.
+- `1c9f8a2` is the package's code commit: everything under `apps/kitewatch/` except `evidence/`. Its code hash is `af9b979bdae27e9cbe16b76a7c78c207456095096d66b2d9700cbe06e08d3048`: SHA-256 by the verifier's own `digestTree` algorithm over `apps/kitewatch/` without the top-level `evidence/` folder (`node apps/kitewatch/tests/code-hash.cjs`).
+- `8072b8b` is the evidence commit: only `apps/kitewatch/evidence/`, written by the browser test, the load check and the layout runs on `1c9f8a2`. Each machine report in it (`report.json`, `load-check.json`) names the code hash and the code commit, never the package hash: a file inside the package cannot state the hash of the package that holds it.
+- Two earlier pairs are superseded in this branch:
+  - `4b23a6e` (code) and `f06a8a7` (evidence) came first. A scan of every bracket of every title found file codes still inside some titles, so `136ea36` tightened the title rule (and fixed two smaller points).
+  - `136ea36` (code, code hash `0fbaa895…`), `ff8996a` (evidence, package hash `07b349d9…`) and the first docs commit `fec6902` were the first freeze of this revision. After it, this round's GUI standard added A2b and A5b (below). `1c9f8a2` adds them on top, and every GUI run below was made again on it.
+- The package hash is the verifier's, evidence included: `c636f2e16c4ae91f16bf5bdf69bd27514dc257484921468e828d11fdd6e8ea63` (git tree `f650b53`; 75,827,589 bytes in 2,007 files, of which `evidence/` is 36,487,583 bytes in 285 files). It is recorded only here, in [`kitewatch/index.json`](kitewatch/index.json) and in the verifier, walkthrough and dataset-demo reports beside it. `node apps/kitewatch/tests/code-hash.cjs --with-evidence` gives the same value.
+- This document and the reports beside it are in the next commit, which changes only `docs/validation/`. It is the second docs commit of this revision: A2b and A5b arrived after the first (`fec6902`) was made.
 
 **The review's must-fixes, point by point.**
 
@@ -110,12 +112,24 @@ Some of these follow the new titles: a topic word that was only in the removed i
 **The GUI standard of this round (part A).**
 - **A1 Malformed addresses, A2 empty and unknown addresses, A3 tab titles:** as must-fixes 2 and 3; `#/nonsense` stays Not found with no guide item marked (S3).
 - **A4 Reads:** Kitewatch has no status line and never says it is up to date; a page change shows grey placeholders. `GET /api/tools` is read when the page loads, on Refresh and Retry, and after a failed discovery or a refused tool; never on a page change (S6 step 4: 0 discoveries in six page changes) and never by the background check (load check: 0 in 2 × 120 s). The account is still read with every page: it carries the state version the page's writes send. A version kept from an earlier page made a write after a change made elsewhere fail as stale although the page showed the change (W7 failed that way in a rehearsal), so it was not kept.
+- **A2b Refusals in place (`1c9f8a2`):**
+  - Only the read of the item the address names (a video, channel, playlist or supervised child) makes a page Not found, for `not_found`, `video_unavailable` or `invalid_arguments`.
+  - Any other read that fails is said where its content would be, and the page stays: the search, a transcript search, the comments, More from, a channel's further pages, a playlist cover, the child's history and the channel list. Trying again works without a reload.
+  - Retry is offered only for a lost answer, a busy Host or a tool the run did not list; a refusal that would come back the same offers Go to Home.
+  - Every text field carries its tool's cap: search words 200 (the search box, the transcript search and both Supervision searches), a comment 10,000, a playlist name 150.
+  - Values from the address are checked before the read. Offsets are clamped, tab, filter and sort names are whitelisted, and search words or a transcript search over 200 are not sent: the page shows "Search words can be at most 200 characters." in place.
+  - Proof: S7 steps 1–4 (the page stays, no read sent, the next search works).
 - **A5 Stale records:** as before: a stale refusal reads the page again (S1); the 3-second re-read reads the account's version only, pauses while the tab is hidden, stops after an expired session until a reload, and reads no tool list.
+- **A5b A Host restart (`1c9f8a2`):**
+  - A 401 "Access link required" (and an old link's 403 at `/session`) stops the background check. The page says "This page’s access link is no longer valid. Open the link the Host printed.", never the Host's words and never that it tries again.
+  - An access link pasted into the same tab opens a new session; the old link keeps the calm view with no Retry.
+  - A route change, Back included, closes every dialog, menu and panel.
+  - Proof: S7 steps 5–7, on a real Host stopped and started again on the same port and state folder: 0 requests in the 10 s after the 401, the old link calm, the new link opening Home. S7 step 4 shows Back closing the Save dialog with nothing created.
 - **A6 Menus and panels:** as must-fixes 4 and 5; a panel that opens in place ("+ New playlist", "Edit details", "+ Create new playlist") sets `aria-expanded` on its summary and closes with Escape, focus on the summary (S6 step 6).
 - **A7 Forms:** required fields say so in their labels ("Name (required)", "First day (required)", "Last day (required)"; S6 steps 6 and 8), and an empty one gets Kitewatch's own message (W5, W3).
 - **A8 Wording:** counts use singular and plural; the dialogs name a thing as its list does. No change was needed.
-- **A9 Busy lock:** unchanged; S2 covers it, and the load check: 2 MCP clients, 2 runs of 120 s, 1,543 reads (1 answered by Core's lock), 1 lock 403 that the page asked again, 0 messages on screen.
-- **A10:** real photographs only, with the Picture credits link at 390, 800 and 1360 px (M1); lists page to the end; no environment wording, IDs, raw enums or UTC times on the pages (188 states scanned, 0 hits); layout desktop 0.75 and phone 0.86.
+- **A9 Busy lock:** unchanged; S2 covers it (a lock 403 and a timeout asked again, then the page with no message). The load check: 2 MCP clients, 2 runs of 120 s, 1,708 reads, none answered by Core's lock in these two runs, 88 page answers, 0 messages on screen.
+- **A10:** real photographs only, with the Picture credits link at 390, 800 and 1360 px (M1); lists page to the end; no environment wording, IDs, raw enums or UTC times on the pages (195 states scanned, 0 hits); layout desktop 0.75 and phone 0.86.
 
 **The evidence (part B).** `docs/validation/kitewatch/evidence/` moved into `apps/kitewatch/evidence/`, merged with `layout/` and `data/`. The App README, the evidence README, the layout README, `index.json` and the scripts' paths follow; the browser test writes there by default, and the load check too. The evidence README says what `code_sha256` covers and that the browser report's clean tree is the package outside `evidence/` at the code commit. No size check counts the evidence: `check-pictures.cjs` counts `gui/public/img/` only (29,556,055 bytes of 33 MB), and the Agent asset bundle is empty.
 
@@ -126,15 +140,15 @@ Some of these follow the new titles: a topic word that was only in the removed i
 | Business tests | `cd apps/kitewatch && npm test` (and in a `git archive` copy of the package alone) | 60/60 both; `npm run example` exit 0 |
 | Consistency, realism | `node tests/consistency.cjs`, `node tests/realism.cjs` | pass |
 | Pictures | `node dev/check-pictures.cjs` | ok: 1,628 pictures, 1,547 of 1,547 videos |
-| Generators | `build-contracts`, `build-fixtures`, `import-real-catalog --offline`, `build-dataset`, `screen-frames.py`, `collect-pictures --offline`, in a `git archive` copy of `ff8996a` | `diff -rq` against the archive: no difference |
-| Public App verifier | `npm run app:verify -- --app apps/kitewatch` | passed, 52 checks, package hash `07b349d9…` ([report](kitewatch/public-runtime.node22.json)) |
+| Generators | `build-contracts`, `build-fixtures`, `import-real-catalog --offline`, `build-dataset`, `screen-frames.py`, `collect-pictures --offline`, in a `git archive` copy of `ff8996a` | `diff -rq` against the archive: no difference. `1c9f8a2` changes only `gui/src/app.js`, `tests/browser.cjs` and two READMEs, none of them a generator's input or output |
+| Public App verifier | `npm run app:verify -- --app apps/kitewatch` | passed, 52 checks, package hash `c636f2e1…` ([report](kitewatch/public-runtime.node22.json)) |
 | Walkthrough | `node apps/kitewatch/examples/mcp-walkthrough.cjs` | passed, 117 checks, 139 calls ([report](kitewatch/mcp-walkthrough.node22.json)) |
 | Dataset demo | `node apps/kitewatch/examples/dataset-demo.cjs` | passed, 72 checks; requests of 1,861,727 (Ines), 1,763,648 (Joss) and 1,396,178 bytes (slice) ([report](kitewatch/dataset-demo.node22.json)) |
 | Coverage | `node apps/kitewatch/dev/coverage-report.cjs --json` (and `--account joss`) | [coverage.json](kitewatch/coverage.json), [coverage-joss.json](kitewatch/coverage-joss.json), as above |
-| Browser, installed Chrome, once | `node apps/kitewatch/tests/browser.cjs --chrome --port 8941` | PASS, 218 checks over 188 steps in 30 sequences, Google Chrome 159.0.8154.107, 08:52–09:08Z; code `136ea36`, code hash `0fbaa895…`, clean tree ([evidence index](../../apps/kitewatch/evidence/README.md), [report](../../apps/kitewatch/evidence/report.json)) |
-| Load check | `node apps/kitewatch/evidence/load-check.cjs 8948 --runs 2 --seconds 120 --clients 2 --chrome` | PASS, 0 on screen ([load-check.json](../../apps/kitewatch/evidence/load-check.json)) |
-| Layout | the [layout README](../../apps/kitewatch/evidence/layout/README.md)'s commands, ports 8946 and 8947 | desktop 0.75 (0.7462) over 12 pairs, phone 0.86 (0.8603) over 9; every page measured again on `4b23a6e` and on `136ea36`, with the same facts; complete, pass |
-| Current `main` | `main` at `02a6c570` fetched read-only; `git merge-tree` of the evidence commit `ff8996a` and `main` (tree `eb483d9`) | no conflict; on a scratch copy of the merged tree: verifier 52 checks with the same package hash, business tests 60/60, walkthrough 117 checks |
+| Browser, installed Chrome, once | `node apps/kitewatch/tests/browser.cjs --chrome --port 8941` | PASS, 227 checks over 195 steps in 31 sequences, Google Chrome 159.0.8154.107, 10:16–10:32Z; code `1c9f8a2`, code hash `af9b979b…`, clean tree ([evidence index](../../apps/kitewatch/evidence/README.md), [report](../../apps/kitewatch/evidence/report.json)) |
+| Load check | `node apps/kitewatch/evidence/load-check.cjs 8948 --runs 2 --seconds 120 --clients 2 --chrome` | PASS: 1,708 reads, 88 page answers, 0 refused, 0 on screen, 0 tool discoveries ([load-check.json](../../apps/kitewatch/evidence/load-check.json)) |
+| Layout | the [layout README](../../apps/kitewatch/evidence/layout/README.md)'s commands, ports 8946 and 8947 | desktop 0.75 (0.7462) over 12 pairs, phone 0.86 (0.8603) over 9; every page measured again on `4b23a6e`, `136ea36` and `1c9f8a2`, with the same facts; complete, pass |
+| Current `main` | `main` at `02a6c570` fetched read-only; `git merge-tree` of the evidence commit `8072b8b` and `main` (tree `3093857`) | no conflict; on a scratch copy of the merged tree: verifier 52 checks with the same package hash, business tests 60/60, walkthrough 117 checks |
 
 **Not regenerated:** the extra states, the route sweep, the Kitewatch side of the dialog and error references and the extra 4-client load run (on `41e35c2`), and `base-runtime.json`, `reference-suite.*.json` and the `node18` reports. The browser test covers the states the first four show on this code.
 
