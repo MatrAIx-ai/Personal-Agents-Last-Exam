@@ -1258,3 +1258,106 @@ test('A late waiver run awards only players whose own run it is: a player droppe
   assert.deepEqual(f.call('tallyhorn.players.get', {player_id: 'pl-anton-reyes'}).player.fantasy, {status: 'waivers', fantasy_team_id: null, fantasy_team_name: null,
     waiver_run_at: '2026-12-09T09:00:00Z', local_waiver_run_at: '2026-12-09T01:00:00-08:00'});
 });
+
+// ---- Extreme values (GUI standard 2c of 2026-12-16) ----
+// Every tool that takes a date, a date-time, a week, a count or a version number answers the ends of the calendar and of
+// the integers with invalid_arguments (Core refuses what the input schema does not allow), a valid empty result or a
+// clamped one, never an internal error. The account's zone matters: a local day near the year 1 or 9999 is another
+// year away from Greenwich, so every value is tried in three zones (UTC-8, UTC+14 and UTC-11).
+const EXTREME = {
+  date: ['0000-01-01', '0001-01-01', '2026-02-31', '9999-12-28', '9999-12-30', '9999-12-31'],
+  'date-time': ['0000-01-01T00:00:00+14:00', '0001-01-01T00:00:00Z', '0001-01-01T00:00:00-12:00', '9999-12-29T23:59:59Z', '9999-12-31T23:59:59Z', '9999-12-31T23:59:59-23:59', '9999-12-31T23:59:59.999+14:00'],
+  integer: [0, -1, -(2 ** 53), 1, 30, 31, 50, 500, 501, 2 ** 53 - 1, 2 ** 53, 1.5],
+};
+const EXTREME_ZONES = ['America/Los_Angeles', 'Pacific/Kiritimati', 'Pacific/Pago_Pago'];
+const {compile: compileSchema} = require('./schema-validator.cjs');
+const inputOf = new Map(tools.map(t => [t.name, compileSchema(t.inputSchema, require('node:path').resolve(__dirname, '..'))]));
+// What Core would answer: invalid_arguments when the input schema refuses the value, otherwise the App's own answer. A
+// handler error without the App's code (Core's "App handler failed") or a result that fails the output schema (the
+// harness's assertion) fails the test.
+function answer(f, name, args) {
+  const tool = tools.find(t => t.name === name), full = tool.read_only ? args : {expected_version: f.version, request_id: 'extreme-' + Math.random(), ...args};
+  if (!inputOf.get(name)(full)) return 'invalid_arguments';
+  try { f.call(name, full); return 'ok'; }
+  catch (error) {
+    assert.ok(error.code && error.code !== 'ERR_ASSERTION', name + ' ' + JSON.stringify(args) + ': ' + error.message);
+    return error.code;
+  }
+}
+// Each tool's date, date-time and integer arguments (top level, in a patch and in expected_version), from tools.json, with
+// the other arguments a call needs at the fixture clock (Monday 30 November 2026, 12:00 Pacific).
+const BASE = {
+  'tallyhorn.alerts.create': {kind: 'close_game', team_id: 'tm-gsw', margin: 5}, 'tallyhorn.alerts.update': {id: 'ar-blazers-final', patch: {kind: 'close_game', margin: 5}},
+  'tallyhorn.fantasy.claims.create': {player_id: 'pl-0418'}, 'tallyhorn.fantasy.claims.update': {id: 'cl-alder-0418', patch: {rank: 1}},
+  'tallyhorn.fantasy.trades.propose': {recipient_team_id: 'ft-glass-cleaners', give_player_ids: ['pl-ezra-kallio'], get_player_ids: ['pl-amari-lindqvist']},
+  'tallyhorn.account.update': {id: 'tallyhorn-ines', patch: {}}, 'tallyhorn.spoilers.set': {id: 'tm-por', patch: {enabled: true}},
+  'tallyhorn.games.mark_seen': {id: HIDDEN_GAME}, 'tallyhorn.alerts.delete': {id: 'ar-blazers-final'}, 'tallyhorn.fantasy.lineup.set': {id: W07, patch: {}},
+  'tallyhorn.fantasy.roster.add': {player_id: 'pl-0105', drop_player_id: 'pl-anton-reyes'}, 'tallyhorn.fantasy.roster.drop': {id: 'pl-anton-reyes'},
+  'tallyhorn.fantasy.claims.cancel': {id: 'cl-alder-0418'}, 'tallyhorn.fantasy.trades.respond': {id: OFFER, patch: {response: 'reject'}}, 'tallyhorn.fantasy.trades.cancel': {id: OFFER},
+};
+function extremeArgs(tool) {
+  const kindOf = s => (s.type === 'integer' ? 'integer' : s.format === 'date-time' ? 'date-time' : s.type === 'string' && /\\d\{4\}-/.test(s.pattern || '') ? 'date' : null);
+  const out = [], props = tool.inputSchema.properties || {};
+  for (const [key, s] of Object.entries(props)) {
+    if (key === 'patch') { for (const [k, p] of Object.entries(s.properties || {})) if (kindOf(p)) out.push({kind: kindOf(p), set: (a, v) => ({...a, patch: {...a.patch, [k]: v}}), label: 'patch.' + k}); }
+    else if (key === 'expected_version') { for (const k of ['epoch', 'revision']) out.push({kind: 'integer', set: (a, v, f) => ({...a, expected_version: {...f.version, [k]: v}}), label: 'expected_version.' + k}); }
+    else if (kindOf(s)) out.push({kind: kindOf(s), set: (a, v) => ({...a, [key]: v}), label: key});
+  }
+  return out;
+}
+
+test('Extreme values: every date, date-time, week, count and version argument of every tool answers the calendar\'s and the integers\' ends without an internal error, in three zones', () => {
+  const swept = new Set();
+  let calls = 0;
+  for (const zone of EXTREME_ZONES) {
+    const inZone = () => { const f = fixture(); if (zone !== 'America/Los_Angeles') f.call('tallyhorn.account.update', {id: 'tallyhorn-ines', patch: {time_zone: zone}}); return f; };
+    const reads = inZone();
+    for (const tool of tools) {
+      for (const arg of extremeArgs(tool)) {
+        for (const value of EXTREME[arg.kind]) {
+          // A fresh fixture for each write, so one committed write does not change the next one's answer.
+          const f = tool.read_only ? reads : inZone();
+          const code = answer(f, tool.name, arg.set(BASE[tool.name] || {}, value, f));
+          calls++; swept.add(tool.name + ' ' + arg.label);
+          assert.notEqual(code, 'internal_error', tool.name + ' ' + arg.label + ' = ' + value);
+        }
+      }
+    }
+  }
+  // The sweep reached every such argument tools.json declares: dates (league.get, league.calendar, games.list,
+  // watch.options), date-times (notices.list, claims.list, trades.list, trades.propose), weeks, limits, a margin, a rank
+  // and every write's expected_version.
+  for (const key of ['tallyhorn.league.get as_of', 'tallyhorn.league.calendar from_date', 'tallyhorn.games.list date', 'tallyhorn.games.list to_date', 'tallyhorn.watch.options to_date',
+    'tallyhorn.notices.list until', 'tallyhorn.fantasy.claims.list to', 'tallyhorn.fantasy.trades.list from', 'tallyhorn.fantasy.trades.propose expires_at', 'tallyhorn.fantasy.lineup.get week',
+    'tallyhorn.fantasy.matchup.get week', 'tallyhorn.players.search limit', 'tallyhorn.alerts.create margin', 'tallyhorn.fantasy.claims.update patch.rank', 'tallyhorn.alerts.delete expected_version.revision']) assert.ok(swept.has(key), key);
+  assert.ok(calls > 1000, calls + ' calls');
+});
+
+test('Extreme values: the last day of the calendar reads as an empty day, a whole-calendar range is every game, and an offer expires no later than 9999-12-30 in any zone', () => {
+  for (const zone of EXTREME_ZONES) {
+    const f = fixture();
+    if (zone !== 'America/Los_Angeles') f.call('tallyhorn.account.update', {id: 'tallyhorn-ines', patch: {time_zone: zone}});
+    const all = f.call('tallyhorn.games.list', {limit: 400}).total;
+    // The bug of 2026-12-16: the day after 9999-12-31 has no date, so these answered internal_error.
+    assert.equal(f.call('tallyhorn.games.list', {date: '9999-12-31'}).total, 0, zone);
+    assert.equal(f.call('tallyhorn.games.list', {from_date: '9999-12-30', to_date: '9999-12-31'}).total, 0, zone);
+    assert.equal(f.call('tallyhorn.games.list', {date: '0001-01-01'}).total, 0, zone);
+    assert.equal(f.call('tallyhorn.games.list', {date: '0000-01-01'}).total, 0, zone);
+    assert.equal(f.call('tallyhorn.games.list', {from_date: '0000-01-01', to_date: '9999-12-31', limit: 400}).total, all, zone);
+    assert.equal(f.call('tallyhorn.games.list', {from_date: '0000-01-01', to_date: '0000-12-31'}).total, 0, zone + ': a range in the year 0 ends in the year 0');
+    assert.deepEqual(f.call('tallyhorn.watch.options', {from_date: '9999-12-31', to_date: '9999-12-31'}).games, [], zone);
+    assert.deepEqual(f.call('tallyhorn.watch.options', {from_date: '9999-12-28'}).games, [], zone + ': the default week is cut at 9999-12-31');
+    assert.deepEqual(f.call('tallyhorn.watch.options', {from_date: '9999-12-01', to_date: '9999-12-31'}).games, [], zone);
+    unchanged(f, () => f.call('tallyhorn.watch.options', {from_date: '0001-01-01', to_date: '9999-12-31'}), {code: 'invalid_arguments'});
+    unchanged(f, () => f.call('tallyhorn.games.list', {date: '2026-02-31'}), {code: 'invalid_arguments'});
+  }
+  const f = fixture(), offer = {recipient_team_id: 'ft-glass-cleaners', give_player_ids: ['pl-ezra-kallio'], get_player_ids: ['pl-amari-lindqvist']};
+  unchanged(f, () => f.call('tallyhorn.fantasy.trades.propose', {...offer, expires_at: '9999-12-30T00:00:01Z'}), {code: 'invalid_arguments'});
+  unchanged(f, () => f.call('tallyhorn.fantasy.trades.propose', {...offer, expires_at: '9999-12-31T23:59:59-23:59'}), {code: 'invalid_arguments'});
+  const made = f.call('tallyhorn.fantasy.trades.propose', {...offer, expires_at: '9999-12-30T00:00:00Z'});
+  assert.equal(made.expires_at, '9999-12-30T00:00:00Z');
+  // Read in the zone furthest ahead of UTC, the offer's local expiry is still in the year 9999.
+  f.call('tallyhorn.account.update', {id: 'tallyhorn-ines', patch: {time_zone: 'Pacific/Kiritimati'}});
+  const shown = f.call('tallyhorn.fantasy.trades.list', {direction: 'outgoing'}).offers.find(o => o.offer_id === made.receipt.object_id);
+  assert.deepEqual([shown.expires_at, shown.local_expires_at, shown.status], ['9999-12-30T00:00:00Z', '9999-12-30T14:00:00+14:00', 'pending']);
+});

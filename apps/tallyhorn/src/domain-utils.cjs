@@ -8,29 +8,40 @@ const instant = value => Date.parse(value);
 const OFFSET_TIME = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(:\d{2}(\.\d+)?)?(Z|[+-]\d{2}:\d{2})$/;
 const hasOffset = value => typeof value === 'string' && OFFSET_TIME.test(value) && Number.isFinite(Date.parse(value));
 
-// Wall-clock parts of an instant in a time zone, and the zone's offset from UTC (minutes) at that instant.
+// The milliseconds of a UTC calendar time. Unlike Date.UTC, which reads the years 0 to 99 as 1900 to 1999, every year
+// stays itself, so the first days of the calendar (0001-01-01) are not taken for 1901.
+function utcMs(y, m, d, h = 0, mi = 0, s = 0) {
+  const t = new Date(Date.UTC(2000, 0, 1, h, mi, s));
+  t.setUTCFullYear(y, m, d);
+  return t.getTime();
+}
+// Wall-clock parts of an instant in a time zone, and the zone's offset from UTC (minutes) at that instant. The era is
+// read too, so a local time before the year 1 (the first hours of 0001-01-01 UTC seen west of Greenwich) is year 0,
+// and 1 BC is year 0, 2 BC year -1, as in ISO 8601.
 const clocks = new Map();
 function wallParts(ms, timeZone) {
   if (!clocks.has(timeZone)) {
-    clocks.set(timeZone, new Intl.DateTimeFormat('en-US', {timeZone, hourCycle: 'h23', year: 'numeric', month: '2-digit', day: '2-digit',
+    clocks.set(timeZone, new Intl.DateTimeFormat('en-US', {timeZone, hourCycle: 'h23', era: 'short', year: 'numeric', month: '2-digit', day: '2-digit',
       hour: '2-digit', minute: '2-digit', second: '2-digit', weekday: 'short'}));
   }
   const p = Object.fromEntries(clocks.get(timeZone).formatToParts(new Date(ms)).map(x => [x.type, x.value]));
-  return {year: +p.year, month: +p.month, day: +p.day, hour: +p.hour % 24, minute: +p.minute, second: +p.second, weekday: p.weekday};
+  const year = /^B/.test(p.era || '') ? 1 - +p.year : +p.year;
+  return {year, month: +p.month, day: +p.day, hour: +p.hour % 24, minute: +p.minute, second: +p.second, weekday: p.weekday};
 }
 function offsetMinutes(ms, timeZone) {
   const p = wallParts(ms, timeZone);
-  return Math.round((Date.UTC(p.year, p.month - 1, p.day, p.hour, p.minute, p.second) - Math.floor(ms / 1000) * 1000) / 60000);
+  return Math.round((utcMs(p.year, p.month - 1, p.day, p.hour, p.minute, p.second) - Math.floor(ms / 1000) * 1000) / 60000);
 }
 const two = n => String(n).padStart(2, '0');
+const four = n => String(n).padStart(4, '0');
 // The calendar day of an instant in a time zone.
 function localDate(value, timeZone) {
   const p = wallParts(typeof value === 'number' ? value : instant(value), timeZone);
-  return p.year + '-' + two(p.month) + '-' + two(p.day);
+  return four(p.year) + '-' + two(p.month) + '-' + two(p.day);
 }
 // The instant of a local date and HH:MM in a time zone (the host's own zone never matters).
 function zonedInstant(date, hhmm, timeZone) {
-  const [y, m, d] = date.split('-').map(Number), [h, mi] = hhmm.split(':').map(Number), wall = Date.UTC(y, m - 1, d, h, mi);
+  const [y, m, d] = date.split('-').map(Number), [h, mi] = hhmm.split(':').map(Number), wall = utcMs(y, m - 1, d, h, mi);
   let ms = wall - offsetMinutes(wall, timeZone) * 60000;
   const second = wall - offsetMinutes(ms, timeZone) * 60000;
   if (second !== ms) ms = second;
@@ -40,7 +51,7 @@ function zonedInstant(date, hhmm, timeZone) {
 function zonedTime(value, timeZone) {
   const ms = typeof value === 'number' ? value : instant(value), p = wallParts(ms, timeZone), off = offsetMinutes(ms, timeZone);
   const sign = off < 0 ? '-' : '+', abs = Math.abs(off);
-  return p.year + '-' + two(p.month) + '-' + two(p.day) + 'T' + two(p.hour) + ':' + two(p.minute) + ':' + two(p.second)
+  return four(p.year) + '-' + two(p.month) + '-' + two(p.day) + 'T' + two(p.hour) + ':' + two(p.minute) + ':' + two(p.second)
     + sign + two(Math.floor(abs / 60)) + ':' + two(abs % 60);
 }
 // An instant in UTC without milliseconds, e.g. 2026-12-01T00:00:00Z.
@@ -53,7 +64,13 @@ function validTimeZone(timeZone) {
 }
 const validDate = value => typeof value === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(value)
   && new Date(value + 'T00:00:00Z').toISOString().slice(0, 10) === value;
-const addDays = (date, days) => new Date(Date.parse(date + 'T00:00:00Z') + days * 86400000).toISOString().slice(0, 10);
+// A calendar date some days away; null when it would fall outside the years 0000 to 9999 that the tools' four-digit
+// dates can name (the day after 9999-12-31 has no such date).
+const FIRST_DAY = Date.parse('0000-01-01T00:00:00Z'), LAST_DAY = Date.parse('9999-12-31T00:00:00Z');
+const addDays = (date, days) => {
+  const t = Date.parse(date + 'T00:00:00Z') + days * 86400000;
+  return t < FIRST_DAY || t > LAST_DAY ? null : new Date(t).toISOString().slice(0, 10);
+};
 const daysBetween = (from, to) => Math.round((Date.parse(to + 'T00:00:00Z') - Date.parse(from + 'T00:00:00Z')) / 86400000);
 const weekday = date => ['sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat'][new Date(date + 'T00:00:00Z').getUTCDay()];
 

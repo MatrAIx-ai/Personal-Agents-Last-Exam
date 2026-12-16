@@ -407,3 +407,21 @@ function lockedAt(seed, playerId, week, t) {
 const RULES = ['real data', 'stat lines', 'minutes and roles', 'game timing', 'injury notes', 'manager habits', 'dates', 'fixed times', 'names', 'batches',
   'central tendency', 'notice text'];
 module.exports = {realism, RULES, LIMITS, noteStats, measures};
+
+// Run directly (node apps/tallyhorn/tests/realism.cjs), it checks both delivered accounts as the dataset tests do: realism
+// and consistency on Ines's and Noa's seeds at their clocks, with the week's events (Noa's account has no fantasy team, so
+// only the league's). It prints each account's result and exits 1 if either has a problem.
+if (require.main === module) {
+  const path = require('node:path'), {expand} = require('../src/compact.cjs'), {consistency} = require('./consistency.cjs');
+  const events = require('../examples/events.json'), data = (dir, file) => require(path.join('../data/evaluation', dir, file));
+  let problems = 0;
+  for (const [name, dir, list] of [['Ines', '', events], ['Noa', 'noa', events.filter(e => !e.operation.startsWith('tallyhorn.fantasy.'))]]) {
+    const seed = expand(data(dir, 'seed.json')), clock = data(dir, 'clock.json').initial_time, binding = data(dir, 'binding.json');
+    const found = [...realism(seed, {clock}).map(p => 'realism, ' + p.rule + ': ' + p.detail), ...consistency(seed, {clock, binding, events: list}).map(p => 'consistency: ' + p)];
+    problems += found.length;
+    console.log(name + ': ' + seed.games.length + ' games, ' + seed.players.length + ' players; ' + RULES.length + ' realism rules and the consistency checks: '
+      + (found.length ? found.length + ' problem(s)' : 'no problems'));
+    for (const f of found) console.log('  ' + f);
+  }
+  process.exit(problems ? 1 : 0);
+}

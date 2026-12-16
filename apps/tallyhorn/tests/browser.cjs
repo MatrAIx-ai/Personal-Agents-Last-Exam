@@ -58,6 +58,9 @@ const ID_PATTERN = /(?<![A-Za-z0-9-])((?:tm|pl|g|v|ch|sv|rg|cl|of|to|lu|ft|fl|ar
 const ZONE_TIME = /^(?:[A-Z][a-z]{2} \d{1,2}, \d{4}, )?\d{1,2}:\d{2} (?:AM|PM) [A-Z]{2,5}$/;
 // A value the page failed to fill: a missing field printed as text, a failed calculation, an object or a bad date.
 const EMPTY_VALUE = /(?<![\w-])(?:null|undefined|NaN)(?![\w-])|\[object Object\]|Invalid Date/g;
+// Core's and the Host's own wording: an App handler's uncaught error, a result Core could not check, Core's schema refusal,
+// the lock, the Host's refusals and timeouts.
+const CORE_WORDS = /App handler failed|internal_error|invalid_plugin_result|Arguments do not match|Result does not match|App is locked|-32001|Business operation not permitted|Tool discovery failed|MCP request|Invalid request token|Access link required/g;
 
 (async () => {
   fs.mkdirSync(out, {recursive: true});
@@ -153,6 +156,8 @@ const EMPTY_VALUE = /(?<![\w-])(?:null|undefined|NaN)(?![\w-])|\[object Object\]
       for (const m of t.matchAll(EMPTY_VALUE)) hit('empty-value', m[0] + ' in "' + t.slice(Math.max(0, m.index - 30), m.index + m[0].length + 30).replace(/\s+/g, ' ') + '"');
       // No page calls its records or pictures invented or stand-ins (the reviewers' wording rule).
       for (const m of t.matchAll(/\binvent(?:ed|ion)\b|\bstand-?ins?\b|\bstands? in for\b/gi)) hit('wording', m[0] + ' in "' + t.slice(Math.max(0, m.index - 30), m.index + m[0].length + 30).replace(/\s+/g, ' ') + '"');
+      // Core's and the Host's own words never reach the page (GUI standard 2c).
+      for (const m of t.matchAll(CORE_WORDS)) hit('core-words', m[0] + ' in "' + t.slice(Math.max(0, m.index - 30), m.index + m[0].length + 30).replace(/\s+/g, ' ') + '"');
     }
     for (const t of seen.page.join(' ').matchAll(/\b\d{1,2}:\d{2}\s?(?:AM|PM)\b(?! [A-Z]{2,5}\b)/g)) hit('time-without-zone', t[0]);
     for (const t of seen.times) if (!ZONE_TIME.test(t)) hit('time-format', t);
@@ -163,7 +168,9 @@ const EMPTY_VALUE = /(?<![\w-])(?:null|undefined|NaN)(?![\w-])|\[object Object\]
     const n = seq.steps.length + 1, file = seq.id + '-' + String(n).padStart(2, '0') + '.jpg';
     await scan(page, seq.id + '-' + n);
     if (shot) await page.screenshot({path: path.join(out, file), type: 'jpeg', quality: 70});
-    seq.steps.push({n, action, expected, observed, screenshot: shot ? file : null, url_route: new URL(page.url()).hash || '#/'});
+    // An access link's token is a secret of a Host that has stopped by the time the report is read; the report names only
+    // that the address was an access link (#access=…).
+    seq.steps.push({n, action, expected, observed, screenshot: shot ? file : null, url_route: (new URL(page.url()).hash || '#/').replace(/#access=[^&]*/, '#access=…')});
   }
   // Core answers a call that finds the App's state lock busy (the page may be reading at that moment) with "App is
   // locked; retry later. No write was committed." The test's own Agent and Infra calls retry that answer, up to five
@@ -1089,8 +1096,11 @@ const EMPTY_VALUE = /(?<![\w-])(?:null|undefined|NaN)(?![\w-])|\[object Object\]
       const line = await text(page, '#status'), atStop = refused;
       await page.waitForTimeout(7000);
       const stopped = refused === atStop;
+      // The background check has already drawn the ended-session panel on Scores; it is marked, so that the test waits for
+      // the panel of Standings itself, once its load has finished.
+      await page.evaluate(() => { document.querySelector('[data-load-failed]')?.setAttribute('data-earlier', ''); });
       await page.click('.th-nav a[href="#/standings"]');
-      await page.waitForSelector('[data-load-failed][data-session-ended]', {timeout: 30000});
+      await page.waitForFunction(() => document.querySelector('[data-load-failed][data-session-ended]:not([data-earlier])') && document.querySelector('#app').getAttribute('aria-busy') === 'false', null, {timeout: 30000});
       const panel = await text(page, '[data-load-failed]'), title = await page.title();
       check('G1 once the session has ended the page says so calmly (never the Host\'s "Invalid request token") and its background check stops until the page is reloaded',
         /^Your Tallyhorn session has ended/.test(line) && !/Invalid request token/.test(line + panel) && stopped && atStop === 1);
@@ -1224,6 +1234,289 @@ const EMPTY_VALUE = /(?<![\w-])(?:null|undefined|NaN)(?![\w-])|\[object Object\]
       return await text(rpage, '#status') + ' (' + (apiRequests - n0) + ' request(s) since)';
     });
     await rpage.close();
+
+    // G3. The audit of 2026-12-16 (GUI standard 2c, 2b, 2d, 4, 5b and 6): values at the ends of the calendar and of the
+    // integers over MCP and through the page, an answer the page has no sentence for, parts of a page refused while it
+    // stands, a Save after its alert was deleted elsewhere, the loading state of a redirect after Save, a panel closed by
+    // Back, Matchup's last week, search words of punctuation alone, focus after a change of page, and menus at 390 px.
+    sequence('g3', 'Extreme values, an answer the page has no sentence for, parts refused in place, panels and focus (GUI standard 2c, 2b, 2d, 4, 5b and 6; audit of 2026-12-16)', null);
+    const coreWords = async p => { const t = (await p.innerText('body')) + ' ' + (await p.title()); const m = t.match(CORE_WORDS); return m ? m[0] : null; };
+    await step(page, 'Over MCP, the independent Agent client sends every date, date-time, week and count argument of the read tools at the calendar\'s and the integers\' ends '
+      + '(0001-01-01, 9999-12-31, date-times at ±14:00 and −23:59, 0, −1, 2^53), and writes with a margin, a rank, an expiry or an expected_version out of range.',
+      'Each read answers ok, or invalid_arguments for a value outside its schema, or not_found for week 30 (the league has 25); each write is refused with invalid_arguments or stale_version; never internal_error, and the state version does not move.', async () => {
+      const big = 2 ** 53, codes = {}, before = await a.version();
+      const own = (await a.read('tallyhorn.fantasy.roster.get')).roster.players[0].player_id;
+      const theirs = (await a.read('tallyhorn.fantasy.roster.get', {fantasy_team_id: 'ft-glass-cleaners'})).roster.players[0].player_id;
+      const READS = [['tallyhorn.league.get', {as_of: '0001-01-01'}], ['tallyhorn.league.get', {as_of: '9999-12-31'}],
+        ['tallyhorn.league.calendar', {from_date: '0001-01-01', to_date: '9999-12-31', limit: 500}], ['tallyhorn.league.calendar', {limit: 0}], ['tallyhorn.league.calendar', {limit: big}],
+        ['tallyhorn.players.search', {limit: 0}], ['tallyhorn.players.search', {limit: -1}], ['tallyhorn.players.search', {limit: big}],
+        ['tallyhorn.games.list', {date: '9999-12-31'}], ['tallyhorn.games.list', {date: '0001-01-01'}], ['tallyhorn.games.list', {from_date: '9999-12-30', to_date: '9999-12-31'}],
+        ['tallyhorn.games.list', {from_date: '0001-01-01', to_date: '9999-12-31', limit: 400}], ['tallyhorn.games.list', {limit: 0}], ['tallyhorn.games.list', {limit: big}],
+        ['tallyhorn.watch.options', {from_date: '9999-12-31', to_date: '9999-12-31'}], ['tallyhorn.watch.options', {from_date: '9999-12-28'}], ['tallyhorn.watch.options', {from_date: '0001-01-01'}],
+        ['tallyhorn.notices.list', {since: '0001-01-01T00:00:00Z', until: '9999-12-31T23:59:59Z'}], ['tallyhorn.notices.list', {since: '9999-12-31T23:59:59.999+14:00'}], ['tallyhorn.notices.list', {limit: big}],
+        ['tallyhorn.fantasy.lineup.get', {week: 0}], ['tallyhorn.fantasy.lineup.get', {week: -1}], ['tallyhorn.fantasy.lineup.get', {week: 30}], ['tallyhorn.fantasy.lineup.get', {week: big}],
+        ['tallyhorn.fantasy.matchup.get', {week: 0}], ['tallyhorn.fantasy.matchup.get', {week: 30}], ['tallyhorn.fantasy.matchup.get', {week: big}],
+        ['tallyhorn.fantasy.claims.list', {from: '0001-01-01T00:00:00Z', to: '9999-12-31T23:59:59Z'}], ['tallyhorn.fantasy.trades.list', {from: '0000-01-01T00:00:00+14:00', to: '9999-12-31T23:59:59-23:59'}]];
+      const WRITES = [['tallyhorn.alerts.create', {kind: 'close_game', team_id: 'tm-gsw', margin: 0}], ['tallyhorn.alerts.create', {kind: 'close_game', team_id: 'tm-gsw', margin: big}],
+        ['tallyhorn.alerts.create', {kind: 'close_game', team_id: 'tm-gsw', margin: 5}, {epoch: big, revision: 0}], ['tallyhorn.alerts.create', {kind: 'close_game', team_id: 'tm-gsw', margin: 5}, {epoch: 1, revision: -1}],
+        ['tallyhorn.fantasy.claims.update', {id: 'cl-none', patch: {rank: 0}}], ['tallyhorn.fantasy.claims.update', {id: 'cl-none', patch: {rank: big}}],
+        ['tallyhorn.fantasy.trades.propose', {recipient_team_id: 'ft-glass-cleaners', give_player_ids: [own], get_player_ids: [theirs], expires_at: '9999-12-31T23:59:59Z'}],
+        ['tallyhorn.fantasy.trades.propose', {recipient_team_id: 'ft-glass-cleaners', give_player_ids: [own], get_player_ids: [theirs], expires_at: '9999-12-31T23:59:59-23:59'}]];
+      // What each call must answer: a value outside the input schema (a limit, week, margin or rank out of its range, a
+      // negative revision) is Core's invalid_arguments; week 30 is in the schema but not in the league (not_found); an
+      // expiry after 9999-12-30 is the App's invalid_arguments; an epoch of 2^53 is stale; everything else reads ok.
+      const outside = (name, args) => [args.limit, args.week].some(v => v !== undefined && (v < 1 || v > (name.endsWith('games.list') ? 400 : name.includes('week') || 'week' in args ? 30 : 500)));
+      const expected = (name, args) => outside(name, args) ? 'invalid_arguments' : args.week === 30 ? 'not_found' : 'ok';
+      const mismatched = [];
+      for (const [name, args] of READS) {
+        const r = await a.agent.call(name, args), want = expected(name, args);
+        (codes[r.status] = codes[r.status] || []).push(name.replace('tallyhorn.', '') + ' ' + JSON.stringify(args));
+        if (r.status !== want) mismatched.push(name + ' ' + JSON.stringify(args) + ': ' + r.status + ', expected ' + want);
+      }
+      let n = 0;
+      for (const [name, args, version] of WRITES) {
+        const r = await a.agent.call(name, {...args, expected_version: version || before, request_id: 'g3-extreme-' + (++n)}), want = version && version.epoch === big ? 'stale_version' : 'invalid_arguments';
+        (codes[r.status] = codes[r.status] || []).push(name.replace('tallyhorn.', '') + ' ' + JSON.stringify(args));
+        if (r.status !== want) mismatched.push(name + ' ' + JSON.stringify(args) + ': ' + r.status + ', expected ' + want);
+      }
+      const after = await a.version(), statuses = Object.keys(codes).sort();
+      if (mismatched.length) console.error('G3 MCP answers not as expected:\n' + mismatched.join('\n'));
+      check('G3 over MCP, ' + READS.length + ' reads and ' + WRITES.length + ' writes at the ends of the calendar and of the integers each give their expected answer (ok, invalid_arguments, not_found for week 30, stale_version), never internal_error, and change nothing',
+        mismatched.length === 0 && !codes.internal_error && after.epoch === before.epoch && after.revision === before.revision);
+      return statuses.map(s => s + ': ' + codes[s].length).join(', ') + '; version ' + before.epoch + '.' + before.revision + ' before and after';
+    }, {shot: false});
+    await step(page, 'Open #/scores/9999-12-31 and #/watch/9999-12-31 (the last day of the calendar), then #/scores/0001-01-01 and #/scores/0000-06-01.',
+      'Each of the first three is that day with no games ("No games are scheduled on Fri, Dec 31, 9999."), with no › after the last day and no ‹ before the first; the day strip has only days that exist; '
+      + 'a day before the year 1 shows the current day with a sentence. Never "App handler failed" or another of Core\'s words.', async () => {
+      const seen = [];
+      for (const h of ['#/scores/9999-12-31', '#/watch/9999-12-31', '#/scores/0001-01-01', '#/scores/0000-06-01']) {
+        await go(page, '#/scores'); await go(page, h);
+        seen.push({h, view: await page.getAttribute('#app', 'data-view'), failed: await count(page, '[data-load-failed]'), nf: await count(page, '[data-not-found]'), empty: await count(page, '[data-empty]'),
+          day: (await page.locator('[data-day]').allInnerTexts())[0] || null, strip: await page.locator('[data-strip-day]').evaluateAll(xs => xs.map(x => x.dataset.stripDay)),
+          next: await page.locator('[data-action=next-day]').evaluateAll(xs => xs.map(x => x.tagName + (x.disabled ? ':disabled' : ''))),
+          prev: await page.locator('[data-action=prev-day]').evaluateAll(xs => xs.map(x => x.tagName + (x.disabled ? ':disabled' : ''))),
+          note: (await page.locator('[data-address-note]').allInnerTexts()).join(' '), raw: await coreWords(page), title: await page.title(), status: await text(page, '#status')});
+      }
+      const [last, watchLast, first, before] = seen;
+      check('G3 the last day of the calendar (#/scores/9999-12-31, #/watch/9999-12-31) is an empty day with no › after it, never Core\'s "App handler failed" (the must-fix of 2026-12-16)',
+        last.view === 'scores' && !last.failed && !last.nf && last.empty === 1 && last.day === 'Fri, Dec 31, 9999' && last.next.join() === 'BUTTON:disabled' && last.strip.at(-1) === '9999-12-31' && last.strip.length === 4
+        && watchLast.view === 'watch' && !watchLast.failed && watchLast.empty === 1 && watchLast.strip.at(-1) === '9999-12-31' && last.title === 'Scores · Tallyhorn' && watchLast.title === 'Where to watch · Tallyhorn'
+        && seen.every(x => !x.raw && x.status === 'Up to date.'));
+      check('G3 the first day (#/scores/0001-01-01) is an empty Monday with no ‹ before it, and a day before the year 1 shows the current day with a sentence',
+        first.day === 'Mon, Jan 1, 0001' && first.prev.join() === 'BUTTON:disabled' && first.strip[0] === '0001-01-01' && first.empty === 1
+        && before.view === 'scores' && /“0000-06-01” is before Jan 1, 0001, the first day Tallyhorn can show, so this shows .+, the current day\./.test(before.note) && !before.failed);
+      return seen.map(x => x.h + ': ' + (x.day ? x.day + (x.note ? ' (' + x.note + ')' : '') + ', ‹ ' + x.prev.join() + ', › ' + x.next.join() : 'the day with ' + (x.empty ? 'no games' : 'its games'))
+        + ', strip ' + x.strip[0] + '…' + x.strip.at(-1)).join(' — ');
+    });
+    await step(page, 'From #/scores/9999-12-30 click ›; from #/scores/0001-01-02 click ‹.', 'Each button moves one day, to the last or first day of the calendar, where the same button is disabled.', async () => {
+      await go(page, '#/scores/9999-12-30');
+      await act(page, () => page.click('a[data-action=next-day]'));
+      const up = {hash: await page.evaluate(() => location.hash), next: await count(page, 'button[data-action=next-day][disabled]'), failed: await count(page, '[data-load-failed]'), raw: await coreWords(page)};
+      await go(page, '#/scores/0001-01-02');
+      await act(page, () => page.click('a[data-action=prev-day]'));
+      const down = {hash: await page.evaluate(() => location.hash), prev: await count(page, 'button[data-action=prev-day][disabled]'), failed: await count(page, '[data-load-failed]'), raw: await coreWords(page)};
+      check('G3 › from Dec 30, 9999 and ‹ from Jan 2, 0001 reach the calendar\'s ends, where they stop', up.hash === '#/scores/9999-12-31' && up.next === 1 && !up.failed && !up.raw
+        && down.hash === '#/scores/0001-01-01' && down.prev === 1 && !down.failed && !down.raw);
+      return up.hash + ' (› disabled) and ' + down.hash + ' (‹ disabled)';
+    }, {shot: false});
+    await step(page, 'On Scores, read the date picker\'s limits; choose Dec 31, 9999 in it; then type a day after it (10000-01-01).',
+      'The picker takes Jan 1, 0001 to Dec 31, 9999; Dec 31, 9999 opens that empty day; a day past it is refused with the page\'s own sentence and the page stays.', async () => {
+      await go(page, '#/scores');
+      const limits = [await page.getAttribute('input[name=date]', 'min'), await page.getAttribute('input[name=date]', 'max')];
+      await act(page, () => page.fill('input[name=date]', '9999-12-31'));
+      const opened = await page.evaluate(() => location.hash);
+      await page.fill('input[name=date]', '10000-01-01');
+      await page.waitForFunction(() => document.querySelector('[data-picker-error]')?.textContent);
+      const said = await text(page, '[data-picker-error]'), stayed = await page.evaluate(() => location.hash);
+      check('G3 the date picker has the tools\' limits (min 0001-01-01, max 9999-12-31); a day in them opens, a day past them gets the page\'s own sentence',
+        limits.join() === '0001-01-01,9999-12-31' && opened === '#/scores/9999-12-31' && said === 'Choose a day from Jan 1, 0001 to Dec 31, 9999.' && stayed === '#/scores/9999-12-31' && !(await coreWords(page)));
+      return 'min ' + limits[0] + ', max ' + limits[1] + '; opened ' + opened + '; then: ' + said;
+    }, {shot: false});
+    await step(page, 'Tallyhorn answers a day\'s games.list with Core\'s internal_error ("App handler failed"), planted by the test; open that day. Then Add an alert while alerts.create is answered with Core\'s invalid_plugin_result.',
+      'The day shows "This page could not be loaded" with "Tallyhorn could not answer this request." and Go to Scores (trying again would get the same answer), tab title "Not loaded · Tallyhorn"; '
+      + 'the refused write says the same on the status line; Core\'s words appear nowhere.', async () => {
+      const coreAnswer = async (route, status, message) => route.fulfill({status: 200, contentType: 'application/json', body: JSON.stringify({status, message, applied: false, version: await a.version()})});
+      const plant = async route => { const b = route.request().postDataJSON();
+        if (b.name === 'tallyhorn.games.list' && b.arguments.date === '2026-11-20') return coreAnswer(route, 'internal_error', 'App handler failed');
+        if (b.name === 'tallyhorn.alerts.create') return coreAnswer(route, 'invalid_plugin_result', 'Result does not match outputSchema');
+        return route.continue(); };
+      await page.route('**/api/call', plant);
+      await go(page, '#/scores');
+      // A page that fails does not count as rendered: the test waits for its panel instead.
+      await page.evaluate(() => { location.hash = '#/scores/2026-11-20'; });
+      await page.waitForSelector('[data-load-failed]'); await settled(page);
+      const read = {panel: await text(page, '[data-load-failed]'), title: await page.title(), retry: await count(page, '[data-load-failed] [data-action=retry]'), back: await count(page, '[data-load-failed] [data-action=go-scores]'),
+        status: await page.getAttribute('#status', 'data-code'), raw: await coreWords(page)};
+      await go(page, '#/alerts');
+      await page.click('[data-alert-form=new] [data-action=add-alert]');
+      await page.waitForSelector('#status[data-code=invalid_plugin_result]'); await settled(page);
+      const wrote = {status: await text(page, '#status'), box: await text(page, '[data-alert-form=new] .inline-error'), raw: await coreWords(page)};
+      await page.unroute('**/api/call', plant);
+      await go(page, '#/scores');
+      check('G3 an answer the page has no sentence for (Core\'s internal_error) shows the page\'s own calm sentence with Go to Scores, never Core\'s words',
+        /This page could not be loaded — Tallyhorn could not answer this request\./.test(read.panel) && read.title === 'Not loaded · Tallyhorn' && read.retry === 0 && read.back === 1 && read.status === 'internal_error' && !read.raw);
+      check('G3 a write refused with a status the page has no sentence for (invalid_plugin_result) says "Tallyhorn could not answer this request." and nothing of Core\'s',
+        wrote.status === 'Tallyhorn could not answer this request.' && wrote.box === wrote.status && !wrote.raw);
+      return read.panel + ' (' + read.title + ') | ' + wrote.status;
+    });
+    // Parts of a page refused while its own read succeeds: each page opened in a fresh load, with one read answered
+    // invalid_arguments by the test; then the test stops refusing and Refresh reads the page whole.
+    const PARTS = [['#/players/all', 'tallyhorn.fantasy.roster.get', 'players', '[data-part-missing=roster]', '[data-available] tr[data-player]'],
+      ['#/alerts', 'tallyhorn.league.get', 'alerts', '[data-part-missing=alert-teams]', '[data-alerts] [data-alert]'],
+      ['#/team', 'tallyhorn.fantasy.matchup.get', 'team', '[data-part-missing=week-points]', '[data-lineup] tr[data-slot]']];
+    await step(page, 'Open Players while fantasy.roster.get is refused, Alerts while league.get is refused, and My Team while fantasy.matchup.get is refused (each a fresh load); then let the read through and click Refresh. '
+      + 'Last, open #/standings while league.get is refused.',
+      'Each page stands with its own list and says in place which part could not be read (the roster for Add and Claim, the teams for the alert forms, this week\'s fantasy points); Refresh then reads the page whole. '
+      + '#/standings names no season, so its refused read is the page\'s own failure, not Not found.', async () => {
+      const seen = [], refuse = tool => async route => { const b = route.request().postDataJSON();
+        return b.name === tool ? route.fulfill({status: 200, contentType: 'application/json', body: JSON.stringify({status: 'invalid_arguments', message: 'Arguments do not match inputSchema', applied: false, version: await a.version()})}) : route.continue(); };
+      const fresh = async (h, tool) => { const r = refuse(tool); await page.route('**/api/call', r); await page.goto('about:blank'); await page.goto(a.url + '/' + h);
+        await page.waitForFunction(h => document.querySelector('#app')?.dataset.rendered === h || document.querySelector('[data-load-failed]'), h, {timeout: 60000}); await settled(page); return r; };
+      for (const [h, tool, view, part, rows] of PARTS) {
+        const r = await fresh(h, tool);
+        const x = {h, view: await page.getAttribute('#app', 'data-view'), part: await count(page, part), rows: await count(page, rows), failed: await count(page, '[data-load-failed]'), nf: await count(page, '[data-not-found]'),
+          status: await page.getAttribute('#status', 'data-code'), adds: await count(page, '[data-action=add],[data-action=claim]'), raw: await coreWords(page)};
+        await page.unroute('**/api/call', r);
+        await reload(page);
+        x.after = {part: await count(page, '[data-part-missing]'), rows: await count(page, rows), status: await text(page, '#status')};
+        seen.push(x);
+      }
+      const r = await fresh('#/standings', 'tallyhorn.league.get');
+      const standingsFailed = {nf: await count(page, '[data-not-found]'), failed: await count(page, '[data-load-failed]'), title: await page.title()};
+      await page.unroute('**/api/call', r);
+      await go(page, '#/scores');
+      check('G3 a refused part of Players (the roster), Alerts (the teams) or My Team (the week\'s points) shows in place while the page\'s own list stands; Refresh then reads it whole',
+        seen.every(x => x.view === x.h.split('/')[1] && x.part === 1 && x.rows > 0 && !x.failed && !x.nf && x.status === 'part_missing' && !x.raw && x.after.part === 0 && x.after.rows > 0 && x.after.status === 'Up to date.')
+        && seen[0].adds === 0);
+      check('G3 a refused league.get on #/standings (no season in the address) is the page\'s own failure, never Not found', standingsFailed.nf === 0 && standingsFailed.failed === 1 && standingsFailed.title === 'Not loaded · Tallyhorn');
+      return seen.map(x => x.h + ': ' + x.rows + ' rows with the part missing, then ' + x.after.rows + ' (' + x.after.status + ')').join('; ') + '; #/standings: ' + standingsFailed.title;
+    });
+    // The assistant's alerts for the next steps: a game-start alert for the Denver Nuggets and a close-game alert within 3
+    // points for the Chicago Bulls.
+    const g3made = {};
+    for (const [kind, team, margin] of [['game_start', 'tm-den', null], ['close_game', 'tm-chi', 3]]) {
+      const r = await a.agent.call('tallyhorn.alerts.create', {kind, team_id: team, ...(margin ? {margin} : {}), expected_version: await a.version(), request_id: 'g3-' + kind + '-' + team});
+      assert.equal(r.status, 'committed', JSON.stringify(r)); g3made[team] = r.receipt.object_id;
+    }
+    const DEN = '[data-alert="Denver Nuggets game_start"]', CHI = '[data-alert="Chicago Bulls close_game"]';
+    await step(page, 'Click Edit on the Chicago Bulls alert, change the margin to 4 and click Save while the alerts\' read after the save is slowed; watch the status line.',
+      'While the list loads after the save, the status line says "Loading your alerts…" over the loading panel, never "Up to date." or "Saving…"; then "Alert updated."', async () => {
+      await go(page, '#/alerts');
+      await page.evaluate(() => { document.querySelector('#app').dataset.autoRefresh = 'off'; });
+      await act(page, () => page.click(CHI + ' [data-action=edit-alert]'));
+      await page.fill('#alert-edit-form input[name=margin]', '4');
+      let saved = false;
+      const slow = async route => { const b = route.request().postDataJSON(); if (b.name === 'tallyhorn.alerts.update') saved = true;
+        if (saved && b.name === 'tallyhorn.alerts.list') await new Promise(z => setTimeout(z, 1500)); return route.continue(); };
+      await page.route('**/api/call', slow);
+      await page.evaluate(() => {
+        const s = document.querySelector('#status'), app = document.querySelector('#app'), seen = window.__statusSeen = [];
+        const note = () => seen.push(app.getAttribute('aria-busy') + '|' + (document.querySelector('[data-loading]') ? 'loading|' : '') + s.textContent);
+        window.__statusWatch = new MutationObserver(note);
+        window.__statusWatch.observe(s, {childList: true, characterData: true, subtree: true}); window.__statusWatch.observe(app, {attributes: true, attributeFilter: ['aria-busy']});
+      });
+      await page.click('#alert-edit-form [data-action=save-alert]');
+      await statusIs(page, 'Alert updated.');
+      const seen = await page.evaluate(() => { window.__statusWatch.disconnect(); return window.__statusSeen; });
+      await page.unroute('**/api/call', slow);
+      await page.evaluate(() => { delete document.querySelector('#app').dataset.autoRefresh; });
+      check('G3 a redirect after a write (Save closes the panel onto the list) says "Loading your alerts…" while the list loads, then "Alert updated."',
+        seen.includes('true|loading|Loading your alerts…') && !seen.some(x => /^true\|loading\|(Up to date\.|Saving…)/.test(x)) && (await text(page, '#status')) === 'Alert updated.'
+        && /within 4 points/.test(await text(page, CHI)));
+      return seen.join(' → ');
+    }, {shot: false});
+    await step(page, 'With the background check paused, click Edit on the Denver Nuggets alert; the assistant deletes that alert; click Save.',
+      'Tallyhorn refuses the stale save; the page reads the current state again and stays: the address is the Alerts list, which says the alert was deleted elsewhere; never Not found.', async () => {
+      await go(page, '#/alerts');
+      await page.evaluate(() => { document.querySelector('#app').dataset.autoRefresh = 'off'; });
+      await act(page, () => page.click(DEN + ' [data-action=edit-alert]'));
+      const r = await a.agent.call('tallyhorn.alerts.delete', {id: g3made['tm-den'], expected_version: await a.version(), request_id: 'g3-delete-den'});
+      const n = await renders(page);
+      await page.click('#alert-edit-form [data-action=save-alert]');
+      await after(page, n); await settled(page);
+      const x = {hash: await page.evaluate(() => location.hash), nf: await count(page, '[data-not-found]'), note: (await page.locator('[data-address-note]').allInnerTexts()).join(' '),
+        gone: await count(page, DEN), title: await page.title(), code: await page.getAttribute('#status', 'data-code')};
+      await page.evaluate(() => { delete document.querySelector('#app').dataset.autoRefresh; });
+      check('G3 a Save refused because the alert was deleted elsewhere keeps the Alerts page (address #/alerts) with a sentence saying so, never Not found',
+        r.status === 'committed' && x.hash === '#/alerts' && x.nf === 0 && x.note === 'The alert you were editing has been deleted elsewhere, so it is no longer listed.' && x.gone === 0 && x.title === 'Alerts · Tallyhorn' && x.code === 'stale_version');
+      return x.note + ' (' + x.hash + ', ' + x.title + '); status: ' + await text(page, '#status');
+    });
+    await step(page, 'Click Edit on the Chicago Bulls alert, then press the browser\'s Back button.', 'The panel closes with the address (#/alerts), and the focus goes back to that alert\'s Edit button, which says it is collapsed.', async () => {
+      await go(page, '#/alerts');
+      await act(page, () => page.click(CHI + ' [data-action=edit-alert]'));
+      const opened = {panel: await count(page, '#alert-edit-form'), focus: await page.evaluate(() => document.activeElement?.name || null), expanded: await page.getAttribute(CHI + ' [data-action=edit-alert]', 'aria-expanded')};
+      await act(page, () => page.goBack());
+      const closed = {hash: await page.evaluate(() => location.hash), panel: await count(page, '#alert-edit-form'),
+        focus: await page.evaluate(sel => document.activeElement === document.querySelector(sel + ' [data-action=edit-alert]'), CHI), expanded: await page.getAttribute(CHI + ' [data-action=edit-alert]', 'aria-expanded')};
+      check('G3 browser Back closes an open edit panel and returns the focus to its Edit button (aria-expanded true, then false)',
+        opened.panel === 1 && opened.focus === 'kind' && opened.expanded === 'true' && closed.hash === '#/alerts' && closed.panel === 0 && closed.focus && closed.expanded === 'false');
+      return 'Opened (focus on ' + opened.focus + ', aria-expanded ' + opened.expanded + '); after Back: ' + closed.hash + ', focus on Edit, aria-expanded ' + closed.expanded;
+    }, {shot: false});
+    await step(page, 'From Scores click Standings in the section tabs; then press the browser\'s Back button.', 'After each change of page the focus is on the new page\'s heading, never on the page body.', async () => {
+      await go(page, '#/scores');
+      await act(page, () => page.click('.th-nav a[href="#/standings"]'));
+      const one = await page.evaluate(() => document.activeElement?.matches('h2.title') ? document.activeElement.textContent : document.activeElement?.tagName);
+      await act(page, () => page.goBack());
+      const two = await page.evaluate(() => document.activeElement?.matches('h2.title') ? document.activeElement.textContent : document.activeElement?.tagName);
+      check('G3 after a section link and after browser Back the focus is on the new page\'s heading, not the page body', /standings$/.test(one) && two === 'Scores');
+      return 'Focus after the link: "' + one + '"; after Back: "' + two + '"';
+    }, {shot: false});
+    await step(page, 'Open Matchup for the league\'s last week; then Players, type "[" in the search box and click Search; then open #/players/all/1/%5B; then search for "dar".',
+      'The last week offers "‹ Week" before it and no week after it. Search words of punctuation alone get the page\'s own sentence in place, by the box and from the address, and the list is not searched; "dar" then finds Dario Venn.', async () => {
+      const {fantasy_league: fl} = await a.read('tallyhorn.fantasy.league.get'), lastWeek = fl.weeks.length;
+      await go(page, '#/matchup/' + lastWeek);
+      const tabs = await page.locator('#page .tabs a').allInnerTexts();
+      await go(page, '#/players/all');
+      await page.fill('input[name=query]', '[');
+      await page.click('form[role=search] button[type=submit]');
+      await page.waitForSelector('.inline-error[data-code=query_bare]');
+      const box = {said: await text(page, '.inline-error[data-code=query_bare]'), hash: await page.evaluate(() => location.hash)};
+      await go(page, '#/players/all/1/%5B');
+      const fromAddress = {note: (await page.locator('[data-address-note]').allInnerTexts()).join(' '), query: await page.inputValue('input[name=query]'), failed: await count(page, '[data-load-failed]')};
+      await page.fill('input[name=query]', 'dar');
+      await act(page, () => page.click('form[role=search] button[type=submit]'));
+      check('G3 Matchup\'s last week offers no "Week ' + (lastWeek + 1) + ' ›"', tabs.join() === '‹ Week ' + (lastWeek - 1));
+      check('G3 search words of punctuation alone get the page\'s own sentence, in the box and from the address, and a normal search right after works',
+        box.said === 'Search words need a letter or a digit.' && box.hash === '#/players/all' && fromAddress.note === 'Search words need a letter or a digit. This shows the list without them.' && fromAddress.query === '' && !fromAddress.failed
+        && (await count(page, '[data-available] tr[data-player="Dario Venn"]')) === 1);
+      return 'Week ' + lastWeek + ' tabs: ' + tabs.join(' | ') + '; box: ' + box.said + '; address: ' + fromAddress.note;
+    }, {shot: false});
+    // Menus, panels and focus at 390 px, as at 1360 px in G1.
+    const small = await open(a, PHONE);
+    await step(small, 'At 390×844: on Alerts click Edit on the Chicago Bulls alert and press Escape; click Delete on it and press Escape; on Trades open Past offers and press Escape; on My Team click Drop on a bench player and press Escape; '
+      + 'then on Alerts click Edit and press the browser\'s Back button.',
+      'Each panel, dialog and section closes with Escape, and the focus returns to the control that opened it; Edit says whether its panel is open; Back closes the panel with the focus on Edit. No sideways scrolling.', async () => {
+      const at = sel => small.evaluate(sel => document.activeElement === document.querySelector(sel), sel), fits = () => small.evaluate(() => document.documentElement.scrollWidth <= 390);
+      const seen = {};
+      await go(small, '#/alerts');
+      await act(small, () => small.click(CHI + ' [data-action=edit-alert]'));
+      seen.edit = {expanded: await small.getAttribute(CHI + ' [data-action=edit-alert]', 'aria-expanded'), focus: await small.evaluate(() => document.activeElement?.name), fits: await fits()};
+      await act(small, () => small.keyboard.press('Escape'));
+      seen.editEscape = {panel: await count(small, '#alert-edit-form'), focus: await at(CHI + ' [data-action=edit-alert]'), expanded: await small.getAttribute(CHI + ' [data-action=edit-alert]', 'aria-expanded')};
+      await small.click(CHI + ' [data-action=delete-alert]');
+      seen.dialog = {open: await small.evaluate(() => document.querySelector('dialog').open), focus: await small.evaluate(() => document.activeElement?.dataset.action)};
+      await small.keyboard.press('Escape');
+      seen.dialogEscape = {open: await small.evaluate(() => document.querySelector('dialog').open), focus: await at(CHI + ' [data-action=delete-alert]')};
+      await go(small, '#/trades');
+      await small.click('details > summary');
+      await small.keyboard.press('Escape');
+      seen.details = await small.evaluate(() => !document.querySelector('details').open && document.activeElement?.tagName === 'SUMMARY');
+      await go(small, '#/team');
+      const drop = 'tr[data-slot=bench] [data-action=drop]', drops = await count(small, drop);
+      await small.locator(drop).first().click();
+      await small.keyboard.press('Escape');
+      seen.drop = {drops, open: await small.evaluate(() => document.querySelector('dialog').open), focus: await small.evaluate(sel => document.activeElement === document.querySelector(sel), drop)};
+      await go(small, '#/alerts');
+      await act(small, () => small.click(CHI + ' [data-action=edit-alert]'));
+      await act(small, () => small.goBack());
+      seen.back = {hash: await small.evaluate(() => location.hash), panel: await count(small, '#alert-edit-form'), focus: await at(CHI + ' [data-action=edit-alert]'), fits: await fits()};
+      check('G3 at 390 px Escape closes the edit panel, the delete dialog, Past offers and the Drop dialog, each returning the focus to its control; Edit carries aria-expanded; Back closes the panel with the focus on Edit',
+        seen.edit.expanded === 'true' && seen.edit.focus === 'kind' && seen.edit.fits && seen.editEscape.panel === 0 && seen.editEscape.focus && seen.editEscape.expanded === 'false'
+        && seen.dialog.open && seen.dialog.focus === 'dialog-cancel' && !seen.dialogEscape.open && seen.dialogEscape.focus && seen.details && seen.drop.drops > 0 && !seen.drop.open && seen.drop.focus
+        && seen.back.hash === '#/alerts' && seen.back.panel === 0 && seen.back.focus && seen.back.fits);
+      return JSON.stringify(seen);
+    });
+    await small.close();
 
     // M. Small screen.
     sequence('m1', 'Small-screen pass', null);
@@ -1616,7 +1909,7 @@ const EMPTY_VALUE = /(?<![\w-])(?:null|undefined|NaN)(?![\w-])|\[object Object\]
     // answer (HTTP 400 with Core's error as JSON text).
     const HOST_403 = {status: 403, error: 'Business operation not permitted'};
     const LOCK_400 = {status: 400, error: JSON.stringify({code: -32001, message: 'App is locked; retry later. No write was committed.'}), as: 'Core\'s lock answer'};
-    const RAW = /-32001|App is locked|Business operation not permitted|Tool discovery failed|[{}"]/;
+    const RAW = /-32001|App is locked|Business operation not permitted|Tool discovery failed|App handler failed|internal_error|invalid_plugin_result|MCP request|[{}"]/;
     const until = async (done, ms = 60000) => { for (const t0 = Date.now(); !done();) { if (Date.now() - t0 > ms) throw Error('timed out waiting'); await new Promise(z => setTimeout(z, 100)); } };
     // Every error state the page shows while a step runs (a failing status line or a failed-page panel), as it changes.
     const watchScreen = page => page.evaluate(() => {

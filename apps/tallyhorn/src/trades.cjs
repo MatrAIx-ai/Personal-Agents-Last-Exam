@@ -12,6 +12,9 @@ const fx = require('./fantasy.cjs');
 const {requireFantasy} = require('./rosters.cjs');
 
 const DEFAULT_EXPIRY_HOURS = 48;
+// The latest expiry an offer can have: its local time is written in the account's zone (up to 14 hours ahead of UTC,
+// and the zone can change later), so it must stay inside the year 9999 in every zone.
+const LAST_EXPIRY = Date.parse('9999-12-30T00:00:00Z');
 const shownStatus = (v, o) => o.status === 'pending' && v.t >= instant(o.expires_at) ? 'expired' : o.status;
 function offerPlayer(v, id, includeHidden) {
   const p = v.players.get(id);
@@ -48,6 +51,7 @@ function tradesPropose(ctx, data, args) {
   }
   const expires = args.expires_at ?? zonedTime(T + DEFAULT_EXPIRY_HOURS * 3600000, v.tz);
   if (instant(expires) <= T) fail('invalid_arguments', 'expires_at must be after now.');
+  if (instant(expires) > LAST_EXPIRY) fail('invalid_arguments', 'expires_at must be before 9999-12-30.');
   const id = newId('of', data.account_id, args.request_id, new Set(f.offers.map(o => o.offer_id)));
   f.offers.push({offer_id: id, season_id: f.season_id, proposer_team_id: own, recipient_team_id: args.recipient_team_id, proposer_player_ids: [...args.give_player_ids],
     recipient_player_ids: [...args.get_player_ids], proposer_drop_ids: [...drops], recipient_drop_ids: [], note: args.note ?? null, created_at: ctx.virtual_now,

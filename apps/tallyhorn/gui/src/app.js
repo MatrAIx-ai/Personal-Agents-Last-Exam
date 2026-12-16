@@ -73,6 +73,7 @@ body{background:var(--th-bg);color:var(--th-ink);font:15px/1.45 system-ui,-apple
 .th-foot{padding:12px 16px 28px;font-size:13px;color:var(--th-muted);border-top:1px solid var(--th-line)}
 .th-foot a{color:var(--th-brand);font-weight:600}
 h2.title{font-size:22px;margin:4px 0 10px}
+#page h2[tabindex="-1"]:focus,#page h3[tabindex="-1"]:focus{outline:none}
 h3{margin:12px 0 6px}
 .muted{color:var(--th-muted)}
 .card{background:var(--th-card);border:1px solid var(--th-line);border-radius:10px}
@@ -293,14 +294,21 @@ function zoneName(zone, style = 'longGeneric') {
   } catch { return city; }
 }
 const ymd = d => /^(\d{4})-(\d{2})-(\d{2})$/.exec(d || '');
-const realDay = d => { const t = new Date(d + 'T00:00:00Z'); return !!ymd(d) && !Number.isNaN(t.getTime()) && t.toISOString().slice(0, 10) === d; };
+// A calendar day in UTC. Unlike Date.UTC, which reads the years 0 to 99 as 1900 to 1999, every year stays itself.
+const utcDay = (y, m, d) => { const t = new Date(Date.UTC(2000, 0, 1)); t.setUTCFullYear(y, m, d); return t; };
+const realDay = d => { const m = ymd(d); return !!m && utcDay(+m[1], +m[2] - 1, +m[3]).toISOString().slice(0, 10) === d; };
+// The days a page can show (an address, the date picker, ‹ and ›, the day strip): Tallyhorn's tools take four-digit dates,
+// and a date picker starts at the year 1. Before the first day and after the last there is no day to move to.
+const FIRST_DAY = '0001-01-01', LAST_DAY = '9999-12-31';
+const inRange = d => realDay(d) && d >= FIRST_DAY && d <= LAST_DAY;
 function day(d, {year = true, dow = true} = {}) {
   const m = ymd(d);
   if (!m) return d;
-  const w = new Date(Date.UTC(+m[1], +m[2] - 1, +m[3])).getUTCDay();
+  const w = utcDay(+m[1], +m[2] - 1, +m[3]).getUTCDay();
   return (dow ? DOW[w] + ', ' : '') + MON[+m[2] - 1] + ' ' + +m[3] + (year ? ', ' + m[1] : '');
 }
-const addDays = (d, n) => { const m = ymd(d); return new Date(Date.UTC(+m[1], +m[2] - 1, +m[3] + n)).toISOString().slice(0, 10); };
+// The day n days away, or null outside the days a page can show (the day after Dec 31, 9999 has no date).
+const addDays = (d, n) => { const m = ymd(d), next = m ? utcDay(+m[1], +m[2] - 1, +m[3] + n).toISOString().slice(0, 10) : null; return next && inRange(next) ? next : null; };
 const shortDay = iso => { const d = localDate(iso); return day(d, {year: false}); };
 const label = text => String(text || '').replace(/[-_]/g, ' ').replace(/^./, c => c.toUpperCase());
 const plural = (n, one, many = one + 's') => n + ' ' + (n === 1 ? one : many);
@@ -378,6 +386,9 @@ const MESSAGES = {
   link_invalid: 'This page\'s access link is no longer valid. Open the link the Host printed.',
   not_available: 'That is not available to this account.',
   request_failed: 'Tallyhorn could not answer that request just now. Try again.',
+  // Any answer the page has no sentence for (Core's internal_error, an App result it could not check, a fault in the page
+  // itself): the page's own calm sentence, never Core's or the browser's words, which stay in `detail`.
+  unexpected: 'Tallyhorn could not answer this request.',
   changed_elsewhere: 'Something changed elsewhere since this page was shown. What you have chosen here is kept; save it to check it against the current state, or choose Refresh to see the changes.'
 };
 // Core works on one call of an App at a time and holds a lock on its state meanwhile, so the page sends its calls one
@@ -425,7 +436,7 @@ async function retrying(go, read, name) {
 }
 async function sendNow(name, args) {
   const r = await retrying(() => request('/api/call', 'POST', {name, arguments: args}), READS.has(name) || name === T.account, name);
-  if (!['ok', 'committed', 'ready'].includes(r.status)) throw Object.assign(Error(MESSAGES[r.status] || r.message || label(r.status)), {code: r.status, detail: r.message});
+  if (!['ok', 'committed', 'ready'].includes(r.status)) throw Object.assign(Error(Object.hasOwn(MESSAGES, r.status) ? MESSAGES[r.status] : MESSAGES.unexpected), {code: r.status, detail: r.message});
   return r;
 }
 function send(name, args) {
@@ -499,6 +510,8 @@ const notFound = say => Object.assign(Error(MESSAGES.not_found), {code: 'not_fou
 const byAddress = (promise, say) => promise.catch(e => { throw ['invalid_arguments', 'not_found'].includes(e.code) ? notFound(say) : e; });
 // The tools' pattern for a record's ID, and the longest search words players.search takes (tools.json).
 const ID_RE = /^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$/, QUERY_MAX = 200;
+// players.search matches the letters and digits of a name; search words need at least one.
+const SEARCHABLE = /[\p{L}\p{N}]/u, BARE_WORDS = 'Search words need a letter or a digit.';
 // Only the record an address names is Not found when it does not exist (the game, team, player, season, alert, claim or
 // offer). Any other value the page takes from the address (a date, a week, a page number, a player list, a sort column,
 // a region, a trade partner, search words) is checked against the tool's schema and the league before it is read; a
@@ -522,6 +535,10 @@ let scrollNext = true;
 // session in place.
 window.addEventListener('hashchange', async () => {
   if (dialog.open) dialog.close();
+  // Back from an alert's edit panel (#/alerts/<alert>) to the list closes the panel, and the focus goes back to that
+  // alert's Edit button, as after Escape or Cancel.
+  const from = /^#\/alerts\/([^/]+)$/.exec(root.dataset.rendered || ''), to = route();
+  if (from && to.view === 'alerts' && !to.args.length && ID_RE.test(from[1])) focusNext = '[data-key="' + from[1] + '"] [data-action=edit-alert]';
   const token = new URLSearchParams(location.hash.slice(1)).get('access');
   if (token) { if (await openSession(token)) refresh(); return; }
   scrollNext = true; refresh({nav: true});
@@ -632,7 +649,8 @@ async function write(tool, args, {done, then, box} = {}) {
     status.dataset.resent = String(resent);
     refocus(was);
     return result;
-  } catch (error) {
+  } catch (thrown) {
+    const error = thrown && thrown.code ? thrown : Object.assign(Error(MESSAGES.unexpected), {code: 'unexpected', detail: String(thrown && thrown.message || thrown)});
     if (['connection_lost', 'timed_out'].includes(error.code)) fail(Object.assign(Error(MESSAGES[error.code === 'timed_out' ? 'write_timed_out' : error.code]), {code: error.code}), box);
     else {
       pending.delete(signature); fail(error, box);
@@ -694,9 +712,10 @@ const railStandings = (rows, marked, title = 'Standings') => el('section', {clas
 // once it is final, before it otherwise; a play-in or playoff game shows the regular season before it.
 const recordOf = (g, side) => g.team_records ? el('small', {class: 'muted', 'data-record': side}, g.team_records[side].wins + '-' + g.team_records[side].losses) : null;
 // A strip of seven days around the chosen date, as on ESPN's scoreboard.
+// Near the first or last day a page can show, the strip has only the days that exist.
 const dayStrip = (view, date) => el('nav', {class: 'tabs daystrip', 'aria-label': 'Days'}, ...[-3, -2, -1, 0, 1, 2, 3].map(k => {
   const d = addDays(date, k);
-  return link([view, d], {'aria-current': k === 0 ? 'page' : false, 'data-strip-day': d}, day(d, {year: false}));
+  return d ? link([view, d], {'aria-current': k === 0 ? 'page' : false, 'data-strip-day': d}, day(d, {year: false})) : null;
 }));
 function gameStatus(g) {
   if (g.result_withheld) return el('span', {class: 'hidden-score', 'data-score-hidden': ''}, 'Score hidden');
@@ -748,7 +767,7 @@ function stripGame(g) {
 }
 function paintStrip(games) {
   if (!games || !today) return;
-  const days = [addDays(today, -1), today].map(d => [d, games.filter(g => localDate(g.starts_at) === d)]).filter(([, list]) => list.length);
+  const days = [addDays(today, -1), today].filter(Boolean).map(d => [d, games.filter(g => localDate(g.starts_at) === d)]).filter(([, list]) => list.length);
   strip.replaceChildren(...(days.length ? days.flatMap(([d, list]) => [el('span', {class: 'sday', 'data-scores-day': d}, day(d, {year: false})), ...list.map(stripGame)])
     : [el('span', {class: 'sday'}, 'No games on ' + day(today, {year: false}))]), link(['scores', today], {class: 'sall', 'data-action': 'full-scoreboard'}, 'Full scoreboard ›'));
 }
@@ -787,17 +806,31 @@ async function rail(rows) {
     link(['notices'], {}, 'All notices ›'));
 }
 // A date from the address that is no calendar day (2026-02-31): the current day, with a sentence saying so.
-const dayNote = asked => asked && !realDay(asked) ? addressNote(quoted(asked) + ' is not a calendar day, so this shows ' + day(today) + ', the current day.') : null;
+// A day before the year 1 (0000-06-01): the current day too, with a sentence giving the days a page can show.
+const dayNote = asked => !asked || inRange(asked) ? null : addressNote(quoted(asked) + (realDay(asked) ? ' is before ' + day(FIRST_DAY, {dow: false}) + ', the first day Tallyhorn can show'
+  : ' is not a calendar day') + ', so this shows ' + day(today) + ', the current day.');
+// ‹ and › for the day before and after; at the first or last day a page can show, a disabled button says there is none.
+const dayStep = (view, date, n) => {
+  const d = addDays(date, n), text = n < 0 ? '‹' : '›', name = n < 0 ? 'Previous day' : 'Next day';
+  return d ? link([view, d], {class: 'btn', 'data-action': n < 0 ? 'prev-day' : 'next-day', 'aria-label': name}, text)
+    : el('button', {type: 'button', disabled: true, 'data-action': n < 0 ? 'prev-day' : 'next-day', 'aria-label': name, title: n < 0 ? 'Tallyhorn shows no day before ' + day(FIRST_DAY, {dow: false}) : 'Tallyhorn shows no day after ' + day(LAST_DAY, {dow: false})}, text);
+};
 async function showScores(r) {
   const note = dayNote(r.args[0]), date = r.args[0] && !note ? r.args[0] : today, leagueRead = call(T.league);
   // Each game card shows both teams' records as of that game, from the game read itself.
   const [{items: games, total}, side] = await Promise.all([list(T.games, {date}, 'games'), softPart(leagueRead.then(x => rail(x.standings.teams)), railMissing)]);
-  const picker = el('input', {type: 'date', name: 'date', value: date, 'aria-label': 'Choose a date', onchange: e => { if (ymd(e.target.value)) location.hash = hashOf('scores', e.target.value); }});
+  // The picker takes the days a page can show; a day typed outside them is refused with the page's own sentence.
+  const pickBox = el('span', {class: 'inline-error', role: 'alert', 'data-picker-error': ''});
+  const picker = el('input', {type: 'date', name: 'date', value: date, min: FIRST_DAY, max: LAST_DAY, 'aria-label': 'Choose a date', onchange: e => {
+    const v = e.target.value;
+    if (inRange(v)) { pickBox.textContent = ''; location.hash = hashOf('scores', v); }
+    else if (v) pickBox.textContent = 'Choose a day from ' + day(FIRST_DAY, {dow: false}) + ' to ' + day(LAST_DAY, {dow: false}) + '.';
+  }});
   return paint(el('div', {class: 'with-rail'}, el('div', {},
     el('h2', {class: 'title'}, 'Scores'), note,
-    el('div', {class: 'datebar'}, link(['scores', addDays(date, -1)], {class: 'btn', 'data-action': 'prev-day', 'aria-label': 'Previous day'}, '‹'),
-      el('span', {class: 'day', 'data-day': date}, day(date)), link(['scores', addDays(date, 1)], {class: 'btn', 'data-action': 'next-day', 'aria-label': 'Next day'}, '›'), picker,
-      el('span', {class: 'muted'}, 'Times in ' + zoneName(account.time_zone))), dayStrip('scores', date),
+    el('div', {class: 'datebar'}, dayStep('scores', date, -1),
+      el('span', {class: 'day', 'data-day': date}, day(date)), dayStep('scores', date, 1), picker,
+      el('span', {class: 'muted'}, 'Times in ' + zoneName(account.time_zone)), pickBox), dayStrip('scores', date),
     games.length < total ? showing(1, games.length, total, 'game') : null,
     games.length ? el('div', {class: 'scoreboard'}, ...games.map(g => gameCard(g))) : empty('No games', 'No games are scheduled on ' + day(date) + '.')), side));
 }
@@ -807,8 +840,8 @@ async function showWatch(r) {
   const note = dayNote(r.args[0]), date = r.args[0] && !note ? r.args[0] : today;
   // One where-to-watch read for the whole day (the same calendar day in the account's zone), then a single-game read
   // only for a game it did not return.
-  const [{items: games, total}, day] = await Promise.all([list(T.games, {date}, 'games'), call(T.watch, {from_date: date, to_date: date})]);
-  const found = new Map(day.games.map(w => [w.game_id, w]));
+  const [{items: games, total}, dayWatch] = await Promise.all([list(T.games, {date}, 'games'), call(T.watch, {from_date: date, to_date: date})]);
+  const found = new Map(dayWatch.games.map(w => [w.game_id, w]));
   const options = await Promise.all(games.map(g => found.get(g.game_id) || call(T.watch, {game_id: g.game_id}).then(x => x.games[0])));
   const row = (g, w) => el('article', {class: 'card pad', 'data-watch-game': g.away_team.name + ' at ' + g.home_team.name},
     el('div', {class: 'spread'}, el('span', {class: 'row'}, g.status === 'postponed' ? statusBadge('postponed') : tipEl(g.starts_at), teamLine(g.away_team), '@', teamLine(g.home_team)),
@@ -931,7 +964,9 @@ const STANDING_SORTS = {team: ['Team', t => t.team.name, 1], w: ['W', t => t.win
   diff: ['Diff', (t, p) => (p && p.n ? (p.pf - p.pa) / p.n : -1e9), -1], l10: ['L10', (t, p) => (p ? p.results.slice(-10).filter(x => x === 'W').length : -1), -1]};
 async function showStandings(r) {
   const sortOk = !r.args[1] || Object.prototype.hasOwnProperty.call(STANDING_SORTS, r.args[1]);
-  const {league, standings} = await byAddress(call(T.league, r.args[0] ? {season_id: r.args[0]} : {}));
+  // Only a season named in the address is Not found when Tallyhorn refuses it; #/standings names none, so a refused read
+  // there is the page's own failure, with the page's sentence.
+  const {league, standings} = await (r.args[0] ? byAddress(call(T.league, {season_id: r.args[0]})) : call(T.league, {}));
   const [{games, cut, lost}, side] = await Promise.all([softPart(list(T.games, {season_id: standings.season_id, status: ['final']}, 'games').then(x => ({games: x.items, cut: x.items.length < x.total})), () => ({games: [], cut: false, lost: true})),
     softPart(rail(r.args[0] ? null : standings.teams), railMissing)]);
   const points = pointsTable(games), sortKey = sortOk ? r.args[1] || null : null;
@@ -1126,9 +1161,19 @@ async function showSettings() {
 // ---------- Alerts: score alert rules ----------
 const ALERT_KINDS = [['game_start', 'Game start'], ['close_game', 'Close game'], ['game_final', 'Final score']];
 async function showAlerts(r) {
-  const [{alerts}, {standings}] = await Promise.all([call(T.alerts), call(T.league)]);
-  const teams = standings.teams.map(t => t.team).sort((a, b) => a.name.localeCompare(b.name)), editing = r.args[0];
-  if (editing && !alerts.some(a => a.alert_id === editing)) throw notFound('There is no such alert.');
+  // The alerts are the page's own read; the teams for the forms come from league.get, a part of the page: when it cannot
+  // be read, the list stands and the forms say so in their place.
+  const [{alerts}, teamsRead] = await Promise.all([call(T.alerts), softPart(call(T.league).then(x => x.standings.teams.map(t => t.team).sort((a, b) => a.name.localeCompare(b.name))), () => null)]);
+  const teams = teamsRead || [], formsMissing = () => unread('The teams for this form', {'data-part-missing': 'alert-teams'});
+  let editing = r.args[0], gone = false;
+  if (editing && !alerts.some(a => a.alert_id === editing)) {
+    // Opening #/alerts/<alert> for an alert that does not exist is Not found. On the page already standing (a Save
+    // refused because the alert was deleted elsewhere, or a redraw after the change), the page stays: the address goes
+    // back to the list, which says the alert has gone.
+    if (root.dataset.rendered !== location.hash) throw notFound('There is no such alert.');
+    history.replaceState(null, '', hashOf('alerts'));
+    editing = null; gone = true;
+  }
   // #/alerts/<alert> opens that alert's edit panel under its Edit button (aria-expanded). Edit again, Cancel, Escape and
   // Save close it, and the focus goes back to Edit; opening it puts the focus on its first field.
   const editOf = id => '[data-key="' + id + '"] [data-action=edit-alert]';
@@ -1154,7 +1199,7 @@ async function showAlerts(r) {
     const kindName = KIND_LABEL[a.kind] || label(a.kind), within = a.margin ? 'within ' + plural(a.margin, 'point') : null;
     const text = el('span', {class: 'alert-line'}, el('strong', {}, kindName), part(teamLine(a.team)), within ? part(el('span', {}, within)) : null);
     if (editing === a.alert_id && can(T.updateAlert)) {
-      const panel = form(a, (v, box) => write(T.updateAlert, {id: a.alert_id, patch: {kind: v.kind, team_id: v.team_id, margin: v.margin}}, {box, done: 'Alert updated.', then: () => close(a, true)}), 'Save');
+      const panel = !teamsRead ? formsMissing() : form(a, (v, box) => write(T.updateAlert, {id: a.alert_id, patch: {kind: v.kind, team_id: v.team_id, margin: v.margin}}, {box, done: 'Alert updated.', then: () => close(a, true)}), 'Save');
       panel.id = 'alert-edit-form';
       // Escape closes the panel from anywhere in the alert's row: its fields, Edit, Save or Cancel.
       return handle(el('div', {class: 'notice', 'data-alert': a.team.name + ' ' + a.kind, 'data-key': a.alert_id},
@@ -1169,9 +1214,10 @@ async function showAlerts(r) {
         }) : null));
   };
   return paint(el('h2', {class: 'title'}, 'Alerts'), readOnlyNote(),
+    gone ? addressNote('The alert you were editing has been deleted elsewhere, so it is no longer listed.') : null,
     el('section', {class: 'card pad', 'data-alerts': ''}, alerts.length ? alerts.map(row) : empty('No alerts', 'Add an alert to hear when a team’s game starts, is close late or ends.')),
     can(T.createAlert) ? el('section', {class: 'card pad'}, el('h3', {}, 'Add an alert'),
-      form(null, (v, box) => write(T.createAlert, {kind: v.kind, team_id: v.team_id, ...(v.margin ? {margin: v.margin} : {})}, {box, done: 'Alert added.'}), 'Add alert')) : null);
+      teamsRead ? form(null, (v, box) => write(T.createAlert, {kind: v.kind, team_id: v.team_id, ...(v.margin ? {margin: v.margin} : {})}, {box, done: 'Alert added.'}), 'Add alert') : formsMissing()) : null);
 }
 
 // ---------- Notices ----------
@@ -1243,8 +1289,12 @@ async function weekOf(asked, fl, tool) {
 async function showTeam(r) {
   if (!account.fantasy_team) return noTeam();
   const {fantasy_league: fl} = await call(T.fantasy), {week, note} = await weekOf(r.args[0], fl, T.lineup);
-  const [{lineup}, {matchup}, mine] = await Promise.all([call(T.lineup, week ? {week} : {}),
-    softPart(call(T.matchup, week ? {week} : {}), () => ({matchup: {sides: []}})), softPart(list(T.search, {fantasy_team_id: account.fantasy_team.fantasy_team_id}, 'players'), () => ({items: []}))]);
+  // The lineup is the page's own read; the week's points (the matchup) and the season averages (players.search) are parts
+  // of it, and each says so above the table when it cannot be read.
+  const [{lineup}, {matchup, lost: pointsLost}, {items: mineItems, lost: averagesLost}] = await Promise.all([call(T.lineup, week ? {week} : {}),
+    softPart(call(T.matchup, week ? {week} : {}), () => ({matchup: {sides: []}, lost: true})),
+    softPart(list(T.search, {fantasy_team_id: account.fantasy_team.fantasy_team_id}, 'players'), () => ({items: [], lost: true}))]);
+  const mine = {items: mineItems};
   // Per player: the season's averages (players.search) and, for a starter, his fantasy points this week (the matchup).
   const season = new Map(mine.items.map(p => [p.player_id, p.season])), own = matchup.sides.find(s => s.own);
   const weekPoints = new Map((own ? own.starters : []).filter(s => s.player_id).map(s => [s.player_id, s]));
@@ -1278,6 +1328,8 @@ async function showTeam(r) {
       lineup.carried_from_week ? el('span', {class: 'muted'}, 'Carried from week ' + lineup.carried_from_week) : null),
       el('span', {class: 'muted'}, lineup.saved_at ? ['Saved ', timeEl(lineup.saved_at)] : 'Not saved yet')),
     !lineup.editable ? el('p', {class: 'banner', 'data-week-closed': ''}, 'Week ' + lineup.week + ' is complete. Its lineup is shown as it stood and cannot change.') : null,
+    pointsLost ? unread('This week\'s fantasy points (FPTS)', {'data-part-missing': 'week-points'}) : null,
+    averagesLost ? unread('The season averages (AVG)', {'data-part-missing': 'averages'}) : null,
     box,
     el('div', {class: 'card scroll', 'data-lineup': lineup.week}, el('table', {},
       el('thead', {}, el('tr', {}, el('th', {}, 'Slot'), el('th', {}, 'Player'), el('th', {class: 'hide-sm'}, 'Next game'), el('th', {class: 'num', title: 'Games this week'}, 'GP'),
@@ -1296,7 +1348,9 @@ async function showMatchup(r) {
     el('table', {}, el('tbody', {}, ...s.starters.map(p => el('tr', {}, el('td', {class: 'slot'}, p.slot), el('td', {}, p.player_id ? el('span', {class: 'teamline'}, avatar(p, 28), link(['player', p.player_id], {class: 'plink'}, p.name)) : el('span', {class: 'muted'}, 'Empty')),
       el('td', {class: 'num'}, p.player_id ? plural(p.games_counted, 'game') : ''), el('td', {class: 'num'}, p.player_id ? avg(p.points) : ''))))));
   return titled('Matchup, week ' + m.week, paint(el('h2', {class: 'title'}, 'Matchup · week ' + m.week), note ? note(m.week) : null, preseasonNote(fl),
-    el('div', {class: 'tabs'}, m.week > 1 ? link(['matchup', m.week - 1], {}, '‹ Week ' + (m.week - 1)) : null, link(['matchup', m.week + 1], {}, 'Week ' + (m.week + 1) + ' ›')),
+    // The weeks before and after, only where the league has them (no "Week 26 ›" after its last week).
+    el('div', {class: 'tabs'}, fl.weeks.some(w => w.week === m.week - 1) ? link(['matchup', m.week - 1], {}, '‹ Week ' + (m.week - 1)) : null,
+      fl.weeks.some(w => w.week === m.week + 1) ? link(['matchup', m.week + 1], {}, 'Week ' + (m.week + 1) + ' ›') : null),
     el('p', {class: 'muted'}, label(m.week_status) + '. Points are the starters’ fantasy points from final games this week.'),
     el('div', {class: 'cols'}, ...m.sides.map(side))));
 }
@@ -1310,21 +1364,28 @@ async function showPlayers(r) {
   // number past the end shows the last page; each with a sentence.
   const filterOk = !r.args[0] || ['free_agent', 'waivers', 'all'].includes(r.args[0]), filter = filterOk ? r.args[0] || 'free_agent' : 'free_agent', numbered = /^\d+$/.test(r.args[1] || '');
   if (!numbered && r.args.length > 2) throw notFound();
-  const asked = ((numbered ? r.args[2] : r.args[1]) || '').trim(), tooLong = asked.length > QUERY_MAX, query = tooLong ? '' : asked;
+  // Search words match names by their letters and digits; words with neither (punctuation alone, "[" or "'") would match
+  // every player, so they are no search either, with a sentence.
+  const asked = ((numbered ? r.args[2] : r.args[1]) || '').trim(), tooLong = asked.length > QUERY_MAX, bare = !!asked && !tooLong && !SEARCHABLE.test(asked);
+  const query = tooLong || bare ? '' : asked;
   const listArgs = q => ({...(filter === 'all' ? {} : {fantasy_status: filter}), ...(q ? {query: q} : {})});
   let refused = false;
-  const [found, {roster}] = await Promise.all([list(T.search, listArgs(query), 'players').catch(e => { if (e.code !== 'invalid_arguments' || !query) throw e; refused = true; return list(T.search, listArgs(''), 'players'); }), call(T.roster)]);
+  // The players are the page's own read; the account's roster (its count, and the players to drop) is a part of it: when
+  // it cannot be read, the list stands without Add and Claim, and says so in place of the roster line.
+  const [found, roster] = await Promise.all([list(T.search, listArgs(query), 'players').catch(e => { if (e.code !== 'invalid_arguments' || !query) throw e; refused = true; return list(T.search, listArgs(''), 'players'); }),
+    softPart(call(T.roster).then(x => x.roster), () => null)]);
   const at = numbered ? pageOf(r.args[1], found.items.length) : 1, from = (at - 1) * PAGE_SIZE, shown = found.items.slice(from, from + PAGE_SIZE);
-  const box = errorBox(), full = roster.roster_count >= roster.roster_max;
+  const box = errorBox(), full = !!roster && roster.roster_count >= roster.roster_max;
   const notes = [filterOk ? null : addressNote('There is no such player list, so this shows the free agents.'),
-    tooLong ? addressNote('Search words can be at most ' + QUERY_MAX + ' characters, so this shows the list without them.') : refused ? addressNote('Tallyhorn could not search for those words, so this shows the list without them.') : null,
+    tooLong ? addressNote('Search words can be at most ' + QUERY_MAX + ' characters, so this shows the list without them.') : bare ? addressNote(BARE_WORDS + ' This shows the list without them.')
+      : refused ? addressNote('Tallyhorn could not search for those words, so this shows the list without them.') : null,
     numbered ? pageNote(r.args[1], at, found.items.length, 'players') : null];
   const q = el('input', {type: 'search', name: 'query', value: query, maxlength: String(QUERY_MAX), placeholder: 'Search players by name', 'aria-label': 'Search players (at most ' + QUERY_MAX + ' characters)'});
   const dropPick = () => select('drop', [['', full ? 'Choose a player to drop…' : 'Drop nobody'], ...roster.players.map(p => [p.player_id, 'Drop ' + p.name])], '', {'aria-label': 'Player to drop'});
   const action = p => {
     if (p.fantasy.status === 'rostered') return el('span', {class: 'muted'}, p.fantasy.fantasy_team_name);
     const tool = p.fantasy.status === 'waivers' ? T.claim : T.add;
-    if (!can(tool)) return null;
+    if (!can(tool) || !roster) return null;
     const drop = dropPick();
     return el('span', {class: 'row'}, drop, button(p.fantasy.status === 'waivers' ? 'Claim' : 'Add', {class: 'primary', 'data-action': p.fantasy.status === 'waivers' ? 'claim' : 'add'}, () =>
       write(tool, {player_id: p.player_id, ...(drop.value ? {drop_player_id: drop.value} : {})}, {box,
@@ -1335,9 +1396,11 @@ async function showPlayers(r) {
       el('form', {class: 'row', role: 'search', onsubmit: e => {
         e.preventDefault();
         if (q.value.trim().length > QUERY_MAX) { box.textContent = 'Search words can be at most ' + QUERY_MAX + ' characters.'; box.dataset.code = 'query_too_long'; q.focus(); return; }
+        if (q.value.trim() && !SEARCHABLE.test(q.value)) { box.textContent = BARE_WORDS; box.dataset.code = 'query_bare'; q.focus(); return; }
         location.hash = hashOf('players', filter, 1, q.value.trim());
       }}, q, el('button', {type: 'submit'}, 'Search'))),
-    el('p', {class: 'muted'}, 'Your roster: ' + roster.roster_count + ' of ' + roster.roster_max + ' players.' + (full ? ' Adding or claiming a player needs a drop.' : '')), box,
+    roster ? el('p', {class: 'muted'}, 'Your roster: ' + roster.roster_count + ' of ' + roster.roster_max + ' players.' + (full ? ' Adding or claiming a player needs a drop.' : ''))
+      : unread('Your roster, which Add and Claim need,', {'data-part-missing': 'roster'}), box,
     // As on ESPN Fantasy, two tables side by side, with equal rows: the players with their status and action, then their season averages.
     shown.length ? [showing(from + 1, from + shown.length, found.total, 'player'), el('div', {class: 'split', 'data-available': filter},
       el('div', {class: 'card scroll'}, el('table', {},
@@ -1518,7 +1581,10 @@ async function refresh({keepStatus = false, background = false, nav = false, acc
   loading(true);
   showLoading(r);
   // The status line never says "Up to date." while the page is being read: it says what is loading.
-  if (!keepStatus && !background) say(root.dataset.rendered === location.hash ? 'Checking for changes…' : 'Loading ' + (LOADING[r.view] || 'the page') + '…');
+  // A redirect after a write (Save closes a panel onto the list) keeps the write's status only until the new page starts
+  // loading: then it says what is loading, and the write's own sentence follows once the page is drawn.
+  const opening = !!account && root.dataset.rendered !== location.hash;
+  if (!background && (!keepStatus || opening)) say(!opening && root.dataset.rendered === location.hash ? 'Checking for changes…' : 'Loading ' + (LOADING[r.view] || 'the page') + '…');
   try {
     // The run's policy decides which tools the page may use; it does not change while the page is open.
     if (!tools.size) tools = new Set((await retrying(() => request('/api/tools'), true)).tools.map(t => t.name));
@@ -1530,17 +1596,21 @@ async function refresh({keepStatus = false, background = false, nav = false, acc
     if (ZONE !== account.time_zone) { ZONE = account.time_zone; formats.clear(); }
     renderHeader(r);
     root.dataset.view = VIEWS[r.view] ? r.view : 'not-found';
-    const current = await currentDay();
+    // The current day comes from one games.list read that the address takes nothing from: when it cannot be read, the
+    // page uses the account zone's date today and says the page is not complete.
+    const current = await softPart(currentDay(), () => localDate(new Date().toISOString()));
     if (mine !== ticket) return;
     today = current;
     // The strip's games are read alongside the page; a strip that cannot be read keeps its last content.
-    const stripGames = list(T.games, {from_date: addDays(current, -1), to_date: current}, 'games').then(x => x.items, () => null);
+    const stripGames = list(T.games, {from_date: addDays(current, -1) || current, to_date: current}, 'games').then(x => x.items, () => null);
     // An address Tallyhorn has no page for shows the not-found state, never another page under no section.
     let content, missing = !VIEWS[r.view];
     if (!missing) {
       try { content = await VIEWS[r.view](r); }
       catch (error) {
-        if (error.code !== 'not_found') throw error;
+        // Not found applies only while a page is being opened: on a page already standing (Refresh, a redraw after a
+        // change), a refused read of its own record keeps the page, and the status line says so.
+        if (error.code !== 'not_found' || root.dataset.rendered === location.hash) throw error;
         missing = error.say || true;  // only the page's own sentences, never the App's message
       }
     }
@@ -1569,12 +1639,20 @@ async function refresh({keepStatus = false, background = false, nav = false, acc
     const focusTarget = page.querySelector('[data-focus]');
     if (focusTarget && scrollNext) { scrollNext = false; focusTarget.scrollIntoView({block: 'center'}); focusTarget.focus({preventScroll: true}); }
     if (focusNext) { const target = page.querySelector(focusNext); focusNext = null; target?.focus(); }
+    // After a change of page (a link, Back or Forward), the focus never stays on the page body: it goes to the new page's
+    // heading, from which the keyboard and a screen reader continue.
+    const active = document.activeElement;
+    if (nav && !background && (!active || active === document.body || !active.isConnected)) {
+      const heading = page.querySelector('h2.title') || page.querySelector('h2, h3');
+      if (heading) { heading.tabIndex = -1; heading.focus({preventScroll: true}); }
+    }
     if (partsMissing) { say('Part of this page could not be read just now. Refresh to read it again.'); status.dataset.code = 'part_missing'; }
     else if (!keepStatus) say('Up to date.');
     failedChecks = 0;
     rendered();
-  } catch (error) {
+  } catch (thrown) {
     if (mine !== ticket) return;
+    const error = thrown && thrown.code ? thrown : Object.assign(Error(MESSAGES.unexpected), {code: 'unexpected', detail: String(thrown && thrown.message || thrown)});
     // A redraw that the idle check started and that found Tallyhorn busy changes nothing on the page and says nothing:
     // the page keeps the version its content was read at (so the next check redraws it, and a write is checked against
     // what is shown), and the check counts as failed (see checkForChanges).

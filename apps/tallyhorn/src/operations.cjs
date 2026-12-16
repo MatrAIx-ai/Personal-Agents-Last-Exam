@@ -2,7 +2,7 @@
 // Agent business tools. Every tool sees only what exists at the run clock (catalog.view): a record dated after the
 // clock is absent from lists and counts and not_found by ID, and a game reads as it stood at the clock. The acting
 // person is the bound account holder (data.owner_person_id); no tool takes a person as the actor.
-const {fail, copy, instant, localDate, zonedInstant, addDays, validDate, validTimeZone, person} = require('./domain-utils.cjs');
+const {fail, copy, instant, localDate, zonedInstant, addDays, daysBetween, validDate, validTimeZone, person} = require('./domain-utils.cjs');
 const {log} = require('./diagnostics.cjs');
 const {agentActivity} = require('./activity.cjs');
 const c = require('./catalog.cjs');
@@ -96,10 +96,12 @@ function playersGet(ctx, data, args, v) {
   }};
 }
 
-// A local calendar day in the account's time zone as an instant range [from, to).
+// A local calendar day in the account's time zone as an instant range [from, to). A range that ends on the calendar's
+// last day (9999-12-31) has no later day to end before, so it runs to the end of time.
 function dayRange(v, from, to) {
   for (const [key, value] of [['from_date', from], ['to_date', to]]) if (value !== undefined && !validDate(value)) fail('invalid_arguments', key + ' is not a calendar date.');
-  return {from: from === undefined ? -Infinity : zonedInstant(from, '00:00', v.tz), to: to === undefined ? Infinity : zonedInstant(addDays(to, 1), '00:00', v.tz)};
+  const next = to === undefined ? null : addDays(to, 1);
+  return {from: from === undefined ? -Infinity : zonedInstant(from, '00:00', v.tz), to: next === null ? Infinity : zonedInstant(next, '00:00', v.tz)};
 }
 
 function gamesList(ctx, data, args, v) {
@@ -129,9 +131,10 @@ function watchOptions(ctx, data, args, v) {
     if (args.team_id !== undefined && game.home_team_id !== args.team_id && game.away_team_id !== args.team_id) games = [];
     else games = [game.game_id];
   } else {
-    const from = args.from_date ?? localDate(v.now, v.tz), to = args.to_date ?? addDays(from, 6);
+    // The default range is a week from from_date, cut at the calendar's last day.
+    const from = args.from_date ?? localDate(v.now, v.tz), to = args.to_date ?? (validDate(from) ? addDays(from, 6) ?? '9999-12-31' : undefined);
     const range = dayRange(v, from, to);
-    if (range.to - range.from > (MAX_WATCH_DAYS + 1) * 86400000) fail('invalid_arguments', 'A where-to-watch range covers at most ' + MAX_WATCH_DAYS + ' days.');
+    if (to !== undefined && daysBetween(from, to) > MAX_WATCH_DAYS) fail('invalid_arguments', 'A where-to-watch range covers at most ' + MAX_WATCH_DAYS + ' days.');
     games = c.sortedGames(v).filter(({game, state}) => (args.team_id === undefined || game.home_team_id === args.team_id || game.away_team_id === args.team_id)
       && instant(state.starts_at) >= range.from && instant(state.starts_at) < range.to).map(({game}) => game.game_id);
   }

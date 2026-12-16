@@ -7,7 +7,7 @@
 // lock. It counts every HTTP 400 and 403 the page received, the busy answers among them (Core's lock or the Host's
 // timeout as a 400, the tool-list 400, the 403 for a tool the page discovered), how many of those the page asked again
 // with success, and everything that reached the screen: an error on the status line (the "may be out of date" warning
-// included), the busy page, or the Host's or Core's own words. The report names the code hash (dev/code-hash.cjs) and the
+// included), the busy page, a part of a page that says it could not be read, or the Host's or Core's own words. The report names the code hash (dev/code-hash.cjs) and the
 // commit of the code it ran, never the full package hash. Not part of `npm test`; needs Playwright on NODE_PATH.
 // Usage, from the repository root:
 //   node apps/tallyhorn/tests/load-check.cjs <port> <out.json> [--idle-runs 2] [--navigate-runs 1] [--seconds 120] [--clients 2] [--chrome]
@@ -28,7 +28,7 @@ const CYCLE = [['tallyhorn.games.list', {limit: 400}], ['tallyhorn.players.searc
 // The pages the navigating run cycles through.
 const ROUTES = ['#/standings', '#/injuries', '#/team', '#/players', '#/claims', '#/trades', '#/alerts', '#/notices', '#/game/g-20261201-min-por', '#/club/tm-por',
   '#/player/pl-dario-venn', '#/watch', '#/calendar', '#/league', '#/matchup', '#/scores'];
-const RAW = /Business operation not permitted|App is locked|Tool discovery failed|MCP request timed out|-32001|Invalid request token|"code"/;
+const RAW = /Business operation not permitted|App is locked|Tool discovery failed|MCP request|-32001|Invalid request token|App handler failed|internal_error|invalid_plugin_result|"code"/;
 if (!port || !outFile) { console.error('Usage: node load-check.cjs <port> <out.json> [--idle-runs N] [--navigate-runs N] [--seconds S] [--clients N] [--chrome]'); process.exit(2); }
 const git = args => { try { return execFileSync('git', ['-C', pkg, ...args], {encoding: 'utf8'}).trim(); } catch { return null; } };
 const busyKind = a => a.path === '/api/tools' ? (a.status === 400 && /Tool discovery failed|App is locked|MCP request timed out/.test(a.error) ? 'tool-list 400' : null)
@@ -63,7 +63,7 @@ async function oneRun(n, mode, browser) {
       window.__screen = [];
       const re = new RegExp(raw), status = document.querySelector('#status'), main = document.querySelector('#page');
       const note = (kind, text, code) => window.__screen.push({t: Date.now(), kind, text: (text || '').trim().slice(0, 200), code: code || null});
-      let lastError = '', lastBusy = '', lastRaw = '';
+      let lastError = '', lastBusy = '', lastRaw = '', lastPart = '';
       new MutationObserver(() => {
         const error = status.dataset.error === 'true' ? status.dataset.code + '|' + status.textContent : '';
         if (error && error !== lastError) note('status error', status.textContent, status.dataset.code);
@@ -71,6 +71,10 @@ async function oneRun(n, mode, browser) {
         const busy = document.querySelector('[data-busy]'), busyText = busy ? busy.textContent : '';
         if (busy && busyText !== lastBusy) note('busy page', busyText, 'busy');
         lastBusy = busyText;
+        // A part of a page that could not be read (a rail, the current day, a form's list) says so in place.
+        const part = [...main.querySelectorAll('[data-part-missing]')].map(x => x.dataset.partMissing || x.textContent).join('|');
+        if (part && part !== lastPart) note('part missing', part, 'part_missing');
+        lastPart = part;
         const shown = main.innerText + ' ' + status.textContent, m = re.exec(shown), rawText = m ? shown.slice(Math.max(0, m.index - 40), m.index + 80) : '';
         if (rawText && rawText !== lastRaw) note('raw text', rawText, null);
         lastRaw = rawText;
@@ -145,9 +149,10 @@ async function oneRun(n, mode, browser) {
     totals: {page_answers: sum(r => r.page_answers['/api/call'] + r.page_answers['/api/tools']), page_400_403: sum(r => r.page_400_403), busy_answers: sum(r => r.busy_answers),
       busy_asked_again_ok: sum(r => r.busy_asked_again_ok), other_refusals: sum(r => r.other_refusals.length), reached_screen: sum(r => r.reached_screen),
       busy_pages: sum(r => r.screen_events.filter(s => s.kind === 'busy page').length), status_errors: sum(r => r.screen_events.filter(s => s.kind === 'status error').length),
+      parts_missing: sum(r => r.screen_events.filter(s => s.kind === 'part missing').length),
       raw_text_on_screen: sum(r => r.raw_text_on_screen), mcp_reads_ok: sum(r => r.mcp_reads.ok), mcp_reads_locked: sum(r => r.mcp_reads.locked)},
-    // Passed: nothing reached the screen (no error on the status line, no busy page, no raw words), every refusal was a
-    // busy answer, no page error, and the page ended on a finished page with no error.
+    // Passed: nothing reached the screen (no error on the status line, no busy page, no part that could not be read, no
+    // raw words), every refusal was a busy answer, no page error, and the page ended on a finished page with no error.
     passed: !failure && runs.length === plan.length && runs.every(r => r.reached_screen === 0 && r.other_refusals.length === 0 && r.page_errors.length === 0 && !r.end_state.status_error && !r.end_state.busy_page),
     ...(failure ? {error: String(failure.stack || failure)} : {})};
   // The report is written before the browser is closed, and a browser that has not closed after 15 s is not waited for.
