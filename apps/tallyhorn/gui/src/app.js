@@ -1125,10 +1125,11 @@ async function showAlerts(r) {
     if (editing === a.alert_id && can(T.updateAlert)) {
       const panel = form(a, (v, box) => write(T.updateAlert, {id: a.alert_id, patch: {kind: v.kind, team_id: v.team_id, margin: v.margin}}, {box, done: 'Alert updated.', then: () => close(a, true)}), 'Save');
       panel.id = 'alert-edit-form';
-      handle(panel, 'keydown', e => { if (e.key === 'Escape') { e.preventDefault(); close(a); } });
-      return el('div', {class: 'notice', 'data-alert': a.team.name + ' ' + a.kind, 'data-key': a.alert_id},
+      // Escape closes the panel from anywhere in the alert's row: its fields, Edit, Save or Cancel.
+      return handle(el('div', {class: 'notice', 'data-alert': a.team.name + ' ' + a.kind, 'data-key': a.alert_id},
         el('div', {class: 'spread'}, text, el('button', {type: 'button', class: 'btn', 'data-action': 'edit-alert', 'aria-expanded': 'true', 'aria-controls': 'alert-edit-form', onclick: () => close(a)}, 'Edit')),
-        panel, el('p', {}, el('button', {type: 'button', 'data-action': 'cancel-edit', onclick: () => close(a)}, 'Cancel')));
+        panel, el('p', {}, el('button', {type: 'button', 'data-action': 'cancel-edit', onclick: () => close(a)}, 'Cancel'))),
+        'keydown', e => { if (e.key === 'Escape') { e.preventDefault(); close(a); } });
     }
     return el('div', {class: 'notice spread', 'data-alert': a.team.name + ' ' + a.kind, 'data-key': a.alert_id}, el('div', {}, text, el('div', {class: 'muted'}, 'Since ', timeEl(a.created_at))),
       el('div', {class: 'row'}, can(T.updateAlert) ? link(['alerts', a.alert_id], {class: 'btn', 'data-action': 'edit-alert', 'aria-expanded': 'false'}, 'Edit') : null,
@@ -1344,7 +1345,7 @@ async function showTrades(r) {
     el('div', {class: 'sides'}, gives(o.direction === 'incoming' ? o.proposer_gives : o.recipient_gives, 'You get'), gives(o.direction === 'incoming' ? o.recipient_gives : o.proposer_gives, 'You give')),
     o.status === 'pending' ? el('div', {class: 'row'},
       o.direction === 'incoming' && can(T.respond) ? [button('Accept', {class: 'primary', 'data-action': 'accept'}, async () => {
-        if (await confirmDialog({title: 'Accept ' + o.proposer.name + '’s offer?', text: 'The players change teams at once and go to the other team’s bench.', ok: 'Accept offer', okClass: 'primary'})) write(T.respond, {id: o.offer_id, patch: {response: 'accept'}}, {box, done: 'Offer accepted. The players have changed teams.'});
+        if (await confirmDialog({title: 'Accept the offer from ' + o.proposer.name + '?', text: 'The players change teams at once and go to the other team’s bench.', ok: 'Accept offer', okClass: 'primary'})) write(T.respond, {id: o.offer_id, patch: {response: 'accept'}}, {box, done: 'Offer accepted. The players have changed teams.'});
       }), button('Reject', {class: 'danger', 'data-action': 'reject'}, () => write(T.respond, {id: o.offer_id, patch: {response: 'reject'}}, {box, done: 'Offer rejected.'}))] : null,
       o.direction === 'outgoing' && can(T.cancelTrade) ? button('Cancel offer', {class: 'danger', 'data-action': 'cancel-offer'}, async () => {
         if (await confirmDialog({title: 'Cancel your offer?', text: 'Your offer to ' + o.recipient.name + ' will be withdrawn.', ok: 'Cancel offer'})) write(T.cancelTrade, {id: o.offer_id}, {box, done: 'Offer cancelled.'});

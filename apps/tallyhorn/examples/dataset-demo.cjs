@@ -40,8 +40,8 @@ const MCP_LINE_LIMIT = 2 * 1024 * 1024; // runtime/core/mcp.cjs line 90 rejects 
 //   that grows slower in Tallyhorn's code (a handler, or the seed's expansion that every call makes) fails it at any load.
 // - CALL_LIMIT_MS bounds what an assistant waits for one read over MCP. About nine tenths of that time is Core's own work
 //   on every call (reading, validating and copying the whole stored state), the same for every read (about 315 to 360 ms
-//   per call on an unloaded machine), and it grows with the machine's load: beside a browser test a slowest median of
-//   457.7 ms was seen alone and the earlier limit of 500 ms failed under load. The limit is 1,000 ms, taken on each read's
+//   per call on an unloaded machine), and it grows with the machine's load: the reviewer's run alone had a slowest
+//   median of 457.7 ms, and their run beside a browser test failed the earlier limit of 500 ms. The limit is 1,000 ms, taken on each read's
 //   lowest median over up to three passes of five calls (a further pass runs only while a read is over the limit), so a
 //   moment of load does not fail it and a read that is slow in every pass does.
 const HANDLER_LIMIT_MS = 120, CALL_LIMIT_MS = 1000, CALL_PASSES = 3, VALIDATE_LIMIT_MS = 250;

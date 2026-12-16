@@ -863,13 +863,18 @@ const EMPTY_VALUE = /(?<![\w-])(?:null|undefined|NaN)(?![\w-])|\[object Object\]
         proposer_team_id: 'ft-mudlarks', recipient_team_id: 'ft-alder-street', proposer_player_ids: [mud.player_id], recipient_player_ids: ['pl-casimir-lund'], expires_at: '2026-12-05T10:30:00-08:00', note: 'Bench swap?'}});
       await a.advance('2026-12-03T10:30:00-08:00');
       await go(page, '#/trades');
-      await page.click('[data-offer=incoming][data-status=pending] [data-action=accept]'); await page.click('dialog [data-action=dialog-cancel]');
+      await page.click('[data-offer=incoming][data-status=pending] [data-action=accept]');
+      // The dialog names the offer as the Trades list does ("<team> offers"), with no possessive of a team's name.
+      const proposer = (await a.read('tallyhorn.fantasy.trades.list', {direction: 'incoming'})).offers.find(o => o.offer_id === 'to-mud-1203').proposer.name;
+      const asked = {title: await text(page, 'dialog h2'), ok: await text(page, 'dialog [data-action=dialog-ok]')};
+      await page.click('dialog [data-action=dialog-cancel]');
+      check('W5 the accept dialog names the offer by its team: "Accept the offer from ' + proposer + '?", with "Accept offer"', asked.title === 'Accept the offer from ' + proposer + '?' && asked.ok === 'Accept offer');
       const kept = (await a.read('tallyhorn.fantasy.trades.list', {direction: 'incoming', status: ['pending']})).offers.length;
       await page.click('[data-offer=incoming][data-status=pending] [data-action=accept]'); await act(page, () => page.click('dialog [data-action=dialog-ok]'));
       const {roster} = await a.read('tallyhorn.fantasy.roster.get');
       check('W5 Accept after a cancelled dialog completes the trade', kept === 1 && (await a.read('tallyhorn.fantasy.trades.list', {direction: 'incoming'})).offers.find(o => o.offer_id === 'to-mud-1203').status === 'completed'
         && !roster.players.some(p => p.name === 'Casimir Lund') && roster.players.some(p => p.name === mud.name));
-      return await text(page, '#status') + ' (' + mud.name + ' in, Casimir Lund out)';
+      return asked.title + ' — ' + await text(page, '#status') + ' (' + mud.name + ' in, Casimir Lund out)';
     });
 
     // S3. Not found and an empty day.
@@ -993,7 +998,7 @@ const EMPTY_VALUE = /(?<![\w-])(?:null|undefined|NaN)(?![\w-])|\[object Object\]
         && (await page.evaluate(() => document.activeElement.textContent)) === 'Alerts');
       return utahLine + '; dialog: ' + dialogText + '; ' + await text(page, '#status');
     });
-    await step(page, 'Click Edit on the Utah Jazz alert, press Escape; click Edit again, set the margin to 2 and click Save.',
+    await step(page, 'Click Edit on the Utah Jazz alert, press Escape; click Edit again, set the margin to 2 and click Save; click Edit, move the focus to Cancel and press Escape.',
       'Edit says whether its panel is open (aria-expanded); the panel opens with the focus on its first field; Escape and Save close it with the focus back on Edit; the list then says "within 2 points".', async () => {
       const before = await page.getAttribute(UTA + ' [data-action=edit-alert]', 'aria-expanded');
       await click(page, UTA + ' [data-action=edit-alert]');
@@ -1006,9 +1011,13 @@ const EMPTY_VALUE = /(?<![\w-])(?:null|undefined|NaN)(?![\w-])|\[object Object\]
       await act(page, () => page.click('#alert-edit-form [data-action=save-alert]'));
       await page.waitForFunction(sel => document.activeElement === document.querySelector(sel + ' [data-action=edit-alert]'), UTA);
       const saved = (await a.read('tallyhorn.alerts.list')).alerts.find(x => x.alert_id === made['tm-uta']);
+      await click(page, UTA + ' [data-action=edit-alert]');
+      await page.focus('#alert-edit-form ~ p [data-action=cancel-edit]');
+      await act(page, () => page.keyboard.press('Escape'));
+      const fromCancel = await page.evaluate(sel => location.hash === '#/alerts' && !document.querySelector('#alert-edit-form') && document.activeElement === document.querySelector(sel + ' [data-action=edit-alert]'), UTA);
       check('G1 the alert\'s Edit button carries aria-expanded (false, then true with aria-controls on its panel), and the open panel has the focus on its first field',
         before === 'false' && open.expanded === 'true' && open.controls === 'alert-edit-form' && open.focus === 'kind');
-      check('G1 Escape closes the edit panel and Save closes it after saving, each with the focus back on that alert\'s Edit button', afterEscape && saved?.margin === 2
+      check('G1 Escape closes the edit panel (from a field and from Cancel) and Save closes it after saving, each with the focus back on that alert\'s Edit button', afterEscape && fromCancel && saved?.margin === 2
         && (await page.getAttribute(UTA + ' [data-action=edit-alert]', 'aria-expanded')) === 'false' && /within 2 points/.test(await text(page, UTA)));
       return 'Edit aria-expanded ' + before + ' → ' + open.expanded + '; ' + await text(page, UTA) + '; ' + await text(page, '#status');
     });
