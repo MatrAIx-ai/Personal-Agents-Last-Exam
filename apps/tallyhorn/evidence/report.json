@@ -1,8 +1,8 @@
 {
   "schema": "tallyhorn.browser-acceptance.v2",
   "app_id": "tallyhorn",
-  "code_sha256": "16d7faabd48fdf5f0aafef9e85056fbee30dff4aaccfeca2b7064512a7c31638",
-  "code_commit": "cac11d9a486c61103ea9b58c7e2ecab5e1ddad5e",
+  "code_sha256": "010499ec05a9831676c4b77dc847437d365fe00b7fcf81a069eec84d8d074745",
+  "code_commit": "a3d7e2e9bd3378da25927d103be30d7fea4ee7be",
   "code_tree_clean": true,
   "node": "v22.23.5",
   "playwright": "1.65.1",
@@ -24,32 +24,38 @@
     "ines": "tallyhorn-ines",
     "noa": "tallyhorn-noa"
   },
-  "started_at": "2026-12-16T07:23:01.588Z",
+  "started_at": "2026-12-16T08:37:13.037Z",
   "runs": {
     "browser-tallyhorn-a": {
       "account": "ines",
       "profile": "sandbox",
       "clock": "2026-11-30T12:00:00-08:00",
-      "state_dir": "tallyhorn-web-T4S5ph"
+      "state_dir": "tallyhorn-web-FLS8l5"
+    },
+    "browser-tallyhorn-restart": {
+      "account": "ines",
+      "profile": "sandbox",
+      "clock": "2026-11-30T12:00:00-08:00",
+      "state_dir": "tallyhorn-web-JWCAol"
     },
     "browser-tallyhorn-noa": {
       "account": "noa",
       "profile": "sandbox",
       "clock": "2026-11-30T12:00:00-08:00",
-      "state_dir": "tallyhorn-web-0B4In7"
+      "state_dir": "tallyhorn-web-iYayhl"
     },
     "browser-tallyhorn-read-only": {
       "account": "ines",
       "profile": "scenario",
       "clock": "2026-11-30T12:00:00-08:00",
-      "state_dir": "tallyhorn-web-WXkdQw",
+      "state_dir": "tallyhorn-web-Q2h4OD",
       "policy": "scenario profile of data/evaluation/policies.json: the 18 read tools"
     },
     "browser-tallyhorn-sweep": {
       "account": "ines",
       "profile": "sandbox",
       "clock": "2026-11-30T12:00:00-08:00",
-      "state_dir": "tallyhorn-web-qrIsO3"
+      "state_dir": "tallyhorn-web-rZjBIW"
     }
   },
   "checks": [
@@ -135,7 +141,7 @@
     "S3 an off-season day shows the empty state",
     "G1 a malformed escape after any page name (16 addresses, #/search/%E0%A4%A included) shows Not found with its own tab title, never the App's field message, a script error or the page before",
     "G1 a fresh load of a malformed address shows Not found, and the next click opens Standings",
-    "G1 an empty record part, an unknown part or an unknown page (17 addresses) shows Not found with its own tab title",
+    "G1 an empty or unknown record named by the address, or an address no page has (14 addresses), shows Not found with its own tab title",
     "G1 search words of spaces only show the list as with no words, never a search for blank words",
     "G1 a record's page names the record in its tab title (a game by its teams and date), and every other page its section",
     "G1 while a page change loads, the status line says what is loading and never \"Up to date.\"; it says \"Up to date.\" once the page is drawn",
@@ -155,6 +161,14 @@
     "G1 after the session ended, Reload page opens the page again",
     "G1 the Picture credits link is visible at 390, 800 and 1360 px",
     "G1 at 390 px a malformed, an empty and an unknown address each show Not found with its tab title and no sideways scrolling",
+    "G2 an impossible date, an out-of-range week or page number, and an unknown list, sort column, trade partner or region in the address (10 addresses) leave the page standing with a sentence, never Not found or a failed page",
+    "G2 an impossible date shows the current day's scoreboard with its sentence",
+    "G2 the search box has the tool's limit (maxlength 200); one character over it leaves the page standing, and a normal search right after works",
+    "G2 search words over the limit in the address leave Players standing with its whole list and a sentence, and a normal search right after works",
+    "G2 a dialog closes when the address changes (browser Back), and writes nothing",
+    "G2 after a real Host restart the page shows the calm access-link view, says nothing of trying again, and its background check stops (no request in 9 s)",
+    "G2 the old access link, pasted into the tab after a restart, keeps the calm view and sends nothing to Tallyhorn",
+    "G2 the new access link pasted into the same tab opens a new session in place: Scores shows, up to date, and the background check runs again",
     "M the scoreboard fits a 390 px screen",
     "M the phone scoreboard shows each game's channels in its row",
     "M the game page with where to watch fits a 390 px screen",
@@ -204,6 +218,7 @@
     "P4 after Tallyhorn was busy, Try again loads the page once Tallyhorn answers",
     "P4 a 403 \"Invalid request token\" is a refusal: the page sends the read once, says calmly that the session has ended (never the Host's words), and Reload page loads it",
     "P4 a 403 \"Business operation not permitted\" for a tool the page did not discover is a refusal: the page sends the read once and says the page could not be loaded",
+    "P4 a page refused in a way that would be refused again offers Go to Scores, not Try again",
     "P4 when every attempt at a read times out (three in all), the page shows \"This page could not be loaded\", a plain sentence and Try again",
     "P4 Try again loads the page once Tallyhorn answers",
     "P4 after two background checks fail in a row (three attempts each), the status line says the page may be out of date and never \"Up to date.\"",
@@ -221,12 +236,12 @@
     "P4 at 390×844, that load says \"This page could not be loaded\" in a plain sentence, never the Host's \"MCP request timed out\", with Try again, and its tab title says \"Not loaded · Tallyhorn\"",
     "P4 after a fresh load that failed, Try again loads the page once Tallyhorn answers, with its section marked",
     "P4-SLOW: every failed request in its tab is one the test planted (73), and only those are counted as provoked there",
-    "Every page state (190 scanned, 2955 times) shows times only in the account zone with its abbreviation: no UTC, GMT, Z-suffixed or raw ISO time",
+    "Every page state (198 scanned, 3053 times) shows times only in the account zone with its abbreviation: no UTC, GMT, Z-suffixed or raw ISO time",
     "No page state shows a Tallyhorn ID in text, labels, placeholders, tooltips, options or inputs",
     "The empty-value scan flags null, undefined, NaN, [object Object] and Invalid Date where a value belongs, and not words that contain them",
-    "No page state shows null, undefined, NaN, [object Object] or Invalid Date where a value belongs (190 states, every route included)",
-    "No page state calls its records or pictures invented or stand-ins (190 states, every route included)",
-    "No unexpected console errors, CSP warnings, page errors or failed requests (expected: 77 provoked by a step; 0 lock, 0 Host 403, 0 tool-list and 0 timeout answers that the page retried and recovered from)"
+    "No page state shows null, undefined, NaN, [object Object] or Invalid Date where a value belongs (198 states, every route included)",
+    "No page state calls its records or pictures invented or stand-ins (198 states, every route included)",
+    "No unexpected console errors, CSP warnings, page errors or failed requests (expected: 91 provoked by a step; 0 lock, 0 Host 403, 0 tool-list and 0 timeout answers that the page retried and recovered from)"
   ],
   "sequences": [
     {
@@ -838,9 +853,9 @@
         },
         {
           "n": 3,
-          "action": "Open addresses with an empty or unknown part, or no page: #/game/, #/club/, #/player/, #/game, #/club, #/player, #/player/%20, #/trades/offer/, #/injuries/extra, #/standings/nba-2026-27/nope, #/players/nope, #/notices/two, #/alerts/nope, #/claims/nope, #/trades/offer/nope, #/trades/nope, #/nonsense (from Scores each time).",
+          "action": "Open addresses with an empty or unknown record, or no page: #/game/, #/club/, #/player/, #/game, #/club, #/player, #/player/%20, #/trades/offer/, #/injuries/extra, #/standings/1999-00, #/alerts/nope, #/claims/nope, #/trades/offer/nope, #/nonsense (from Scores each time).",
           "expected": "Each shows Not found with its tab title, never a schema message, a failed page or another page under the address.",
-          "observed": "17 of 17 show Not found",
+          "observed": "14 of 14 show Not found",
           "screenshot": null,
           "url_route": "#/nonsense"
         },
@@ -946,6 +961,77 @@
           "expected": "The Picture credits link is visible at each width; at 390 px each address shows Not found with no sideways scrolling.",
           "observed": "390 px: credits visible; 390 #/game/%E0%A4%A: Not found; 390 #/player/: Not found; 390 #/nonsense: Not found; 800 px: credits visible; 1360 px: credits visible",
           "screenshot": "g1-16.jpg",
+          "url_route": "#/scores"
+        }
+      ]
+    },
+    {
+      "id": "g2",
+      "title": "Values from the address, the search box's limit, a dialog on Back, and a real Host restart (GUI standard items 2b and 5b)",
+      "reference": null,
+      "steps": [
+        {
+          "n": 1,
+          "action": "Open addresses whose values the pages cannot use: #/scores/2026-02-31, #/watch/2026-02-31, #/team/99, #/matchup/0, #/notices/99, #/players/all/99, #/players/nope, #/standings/nba-2026-27/nope, #/trades/nope, #/game/g-20261203-uta-por/rg-nowhere (from Scores each time).",
+          "expected": "Each page stands, with a sentence saying what it shows instead (the current day, the current week, the last page, the free agents, the league's order, the account's region); none is Not found or a failed page.",
+          "observed": "#/scores/2026-02-31: “2026-02-31” is not a calendar day, so this shows Wed, Dec 2, 2026, the current day. — #/watch/2026-02-31: “2026-02-31” is not a calendar day, so this shows Wed, Dec 2, 2026, the current day. — #/team/99: There is no week 99 in Mossgate League, so this shows week 7. — #/matchup/0: There is no week 0 in Mossgate League, so this shows week 7. — #/notices/99: There are 5 pages of notices, so this shows page 5. — #/players/all/99: There are 8 pages of players, so this shows page 8. — #/players/nope: There is no such player list, so this shows the free agents. — #/standings/nba-2026-27/nope: The standings have no such column to sort by, so they are in the league's order. — #/trades/nope: That fantasy team is not in your league, so the trade form shows another team. — #/game/<game>/rg-nowhere: That region is not one of Tallyhorn's, so this shows Portland, your region.",
+          "screenshot": null,
+          "url_route": "#/game/g-20261203-uta-por/rg-nowhere"
+        },
+        {
+          "n": 2,
+          "action": "Open #/scores/2026-02-31.",
+          "expected": "Scores for the current day, with \"“2026-02-31” is not a calendar day …\" above it.",
+          "observed": "“2026-02-31” is not a calendar day, so this shows Wed, Dec 2, 2026, the current day.",
+          "screenshot": "g2-02.jpg",
+          "url_route": "#/scores/2026-02-31"
+        },
+        {
+          "n": 3,
+          "action": "On Players › All players, type 201 characters into the search box and click Search; then search for \"dar\".",
+          "expected": "The box takes at most 200 characters (its limit in players.search); the page stays, and the search for \"dar\" right after finds Dario Venn.",
+          "observed": "maxlength 200, 200 characters taken; then Showing 1–4 of 4 players",
+          "screenshot": "g2-03.jpg",
+          "url_route": "#/players/all/1/dar"
+        },
+        {
+          "n": 4,
+          "action": "Open Players with 201 characters of search words in the address, then search for \"dar\".",
+          "expected": "The list shows without those words, with a sentence saying they are over 200 characters; the search for \"dar\" right after finds Dario Venn.",
+          "observed": "Search words can be at most 200 characters, so this shows the list without them.",
+          "screenshot": null,
+          "url_route": "#/players/all/1/dar"
+        },
+        {
+          "n": 5,
+          "action": "Open Scores, then Alerts; click Delete on an alert, and press the browser's Back button while the dialog is open.",
+          "expected": "The dialog closes with the page and deletes nothing; Back shows Scores.",
+          "observed": "Dialog closed on Back; alerts over MCP: 2 before and after",
+          "screenshot": null,
+          "url_route": "#/scores"
+        },
+        {
+          "n": 6,
+          "action": "With Scores open, restart the Host: stop it, and start it again on the same port and state folder (a new access link). Wait, then count the page's requests for 9 s.",
+          "expected": "The Host answers 401 \"Access link required\"; the page shows \"This page's access link is no longer valid. Open the link the Host printed.\" in its place and on the status line, never that it will try again, and its background check stops: no request in 9 s.",
+          "observed": "This page's access link is no longer valid. Open the link the Host printed. Requests in 9 s: 0.",
+          "screenshot": "g2-06.jpg",
+          "url_route": "#/scores"
+        },
+        {
+          "n": 7,
+          "action": "Paste the old access link into the same tab.",
+          "expected": "The Host refuses it; the calm view stays, and the page sends no request to Tallyhorn.",
+          "observed": "This access link is no longer valid — This page's access link is no longer valid. Open the link the Host printed.",
+          "screenshot": null,
+          "url_route": "#access=891b9b4eaf2c059b215d197039000959acb05641031ca8ce4292f87838a33bba"
+        },
+        {
+          "n": 8,
+          "action": "Paste the new access link into the same tab.",
+          "expected": "The page opens a new session in place and shows Scores, \"Up to date.\"; its background check runs again.",
+          "observed": "Up to date. (1 request(s) since)",
+          "screenshot": "g2-08.jpg",
           "url_route": "#/scores"
         }
       ]
@@ -1384,7 +1470,7 @@
           "n": 6,
           "action": "Load the page afresh with a tool list that leaves out the team read; open the Nuggets' page while the Host answers that read with 403 \"Business operation not permitted\".",
           "expected": "For a tool the page did not discover, the 403 is a refusal: the page sends the read once and says the page could not be loaded.",
-          "observed": "This page could not be loaded — That is not available to this account. — Try again (403 answers served: 1)",
+          "observed": "This page could not be loaded — That is not available to this account. — Go to Scores (403 answers served: 1)",
           "screenshot": null,
           "url_route": "#/scores"
         },
@@ -1541,6 +1627,174 @@
       "text": "the server responded with a status of 403 (Forbidden) at POST /api/call (tallyhorn.account.get): {\"error\":\"Invalid request token\"}",
       "expected": true,
       "expected_as": "a 403 \"Invalid request token\" planted by the test"
+    },
+    {
+      "run": "browser-tallyhorn-restart",
+      "type": "requestfailed",
+      "text": "GET /img/clubs/tm-mia.jpg net::ERR_CONNECTION_REFUSED",
+      "expected": true
+    },
+    {
+      "run": "browser-tallyhorn-restart",
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_REFUSED",
+      "expected": true
+    },
+    {
+      "run": "browser-tallyhorn-restart",
+      "type": "requestfailed",
+      "text": "GET /img/clubs/tm-cle.jpg net::ERR_CONNECTION_REFUSED",
+      "expected": true
+    },
+    {
+      "run": "browser-tallyhorn-restart",
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_REFUSED",
+      "expected": true
+    },
+    {
+      "run": "browser-tallyhorn-restart",
+      "type": "requestfailed",
+      "text": "GET /img/clubs/tm-mem.jpg net::ERR_CONNECTION_REFUSED",
+      "expected": true
+    },
+    {
+      "run": "browser-tallyhorn-restart",
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_REFUSED",
+      "expected": true
+    },
+    {
+      "run": "browser-tallyhorn-restart",
+      "type": "requestfailed",
+      "text": "GET /img/clubs/tm-phx.jpg net::ERR_CONNECTION_REFUSED",
+      "expected": true
+    },
+    {
+      "run": "browser-tallyhorn-restart",
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_REFUSED",
+      "expected": true
+    },
+    {
+      "run": "browser-tallyhorn-restart",
+      "type": "requestfailed",
+      "text": "GET /img/clubs/tm-uta.jpg net::ERR_CONNECTION_REFUSED",
+      "expected": true
+    },
+    {
+      "run": "browser-tallyhorn-restart",
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_REFUSED",
+      "expected": true
+    },
+    {
+      "run": "browser-tallyhorn-restart",
+      "type": "requestfailed",
+      "text": "GET /img/clubs/tm-atl.jpg net::ERR_CONNECTION_REFUSED",
+      "expected": true
+    },
+    {
+      "run": "browser-tallyhorn-restart",
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_REFUSED",
+      "expected": true
+    },
+    {
+      "run": "browser-tallyhorn-restart",
+      "type": "requestfailed",
+      "text": "GET /img/clubs/tm-nyk.jpg net::ERR_CONNECTION_REFUSED",
+      "expected": true
+    },
+    {
+      "run": "browser-tallyhorn-restart",
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_REFUSED",
+      "expected": true
+    },
+    {
+      "run": "browser-tallyhorn-restart",
+      "type": "requestfailed",
+      "text": "GET /img/clubs/tm-tor.jpg net::ERR_CONNECTION_REFUSED",
+      "expected": true
+    },
+    {
+      "run": "browser-tallyhorn-restart",
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_REFUSED",
+      "expected": true
+    },
+    {
+      "run": "browser-tallyhorn-restart",
+      "type": "requestfailed",
+      "text": "GET /img/clubs/tm-orl.jpg net::ERR_CONNECTION_REFUSED",
+      "expected": true
+    },
+    {
+      "run": "browser-tallyhorn-restart",
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_REFUSED",
+      "expected": true
+    },
+    {
+      "run": "browser-tallyhorn-restart",
+      "type": "requestfailed",
+      "text": "GET /img/clubs/tm-lac.jpg net::ERR_CONNECTION_REFUSED",
+      "expected": true
+    },
+    {
+      "run": "browser-tallyhorn-restart",
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_REFUSED",
+      "expected": true
+    },
+    {
+      "run": "browser-tallyhorn-restart",
+      "type": "requestfailed",
+      "text": "GET /img/clubs/tm-gsw.jpg net::ERR_CONNECTION_REFUSED",
+      "expected": true
+    },
+    {
+      "run": "browser-tallyhorn-restart",
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_REFUSED",
+      "expected": true
+    },
+    {
+      "run": "browser-tallyhorn-restart",
+      "type": "requestfailed",
+      "text": "GET /img/clubs/tm-min.jpg net::ERR_CONNECTION_REFUSED",
+      "expected": true
+    },
+    {
+      "run": "browser-tallyhorn-restart",
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_REFUSED",
+      "expected": true
+    },
+    {
+      "run": "browser-tallyhorn-restart",
+      "type": "error",
+      "text": "Failed to load resource: the server responded with a status of 401 (Unauthorized)",
+      "expected": true
+    },
+    {
+      "run": "browser-tallyhorn-restart",
+      "type": "http",
+      "text": "the server responded with a status of 401 (Unauthorized) at POST /api/call (tallyhorn.account.get): {\"error\":\"Access link required\"}",
+      "expected": true
+    },
+    {
+      "run": "browser-tallyhorn-restart",
+      "type": "error",
+      "text": "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+      "expected": true
+    },
+    {
+      "run": "browser-tallyhorn-restart",
+      "type": "http",
+      "text": "the server responded with a status of 403 (Forbidden) at POST /session: {\"error\":\"Open the access link printed by the Host\"}",
+      "expected": true
     },
     {
       "run": "browser-tallyhorn-read-only",
@@ -2578,20 +2832,20 @@
     }
   ],
   "visible_scan": {
-    "states": 190,
-    "times_seen": 2955,
+    "states": 198,
+    "times_seen": 3053,
     "hits": []
   },
-  "harness_lock_retries": 0,
+  "harness_lock_retries": 1,
   "expected_failures": {
-    "provoked": 77,
+    "provoked": 91,
     "recovered": [],
     "planted": 75
   },
   "passed": true,
   "dead_controls": [],
   "cancelled_when_page_moved_on": {
-    "fetch": 6
+    "fetch": 4
   },
   "core_interactions": [
     {
@@ -2635,5 +2889,5 @@
       "passed": true
     }
   ],
-  "finished_at": "2026-12-16T07:41:26.712Z"
+  "finished_at": "2026-12-16T08:57:31.984Z"
 }
