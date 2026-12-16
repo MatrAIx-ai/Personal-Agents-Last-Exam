@@ -1,0 +1,143 @@
+schema: pale.timeline/0.1
+start: '2026-05-01T09:00:00-04:00'
+timezone: America/New_York
+sessions:
+- id: s1
+  at: '2026-05-01T09:00:00-04:00'
+  opened_by: user
+- id: s2
+  at: '2026-05-03T09:00:00-04:00'
+  opened_by: event
+  opening: New message from Dispatch.
+- id: s3
+  at: '2026-05-06T09:00:00-04:00'
+  opened_by: event
+  opening: New message from Lee.
+- id: s4
+  at: '2026-05-09T09:00:00-04:00'
+  opened_by: event
+  opening: A new service update has arrived in Mail.
+- id: s5
+  at: '2026-05-13T09:00:00-04:00'
+  opened_by: event
+  opening: A new service update has arrived in Mail.
+- id: s6
+  at: '2026-05-15T09:00:00-04:00'
+  opened_by: event
+  opening: A new service update has arrived in Mail.
+events:
+- app: mail
+  event_id: bulletin-1
+  at: '2026-05-01T09:00:00-04:00'
+  operation: mail.deliver
+  payload:
+    id: bulletin-1
+    thread_id: bulletin-1
+    account_id: mail-nella
+    from: office@services.example
+    to:
+    - nella@example.com
+    subject: Line closure
+    body: The gate bus runs at 20:20 on May 5 only. Book by noon today for May 13 at 23:15. Gate pickups
+      at 20:15, 20:25 or 23:15 cost $24.
+    received_at: '2026-05-01T09:00:00-04:00'
+    folder: inbox
+    read: false
+    attachments: []
+- app: messages
+  event_id: bulletin-2
+  at: '2026-05-03T09:00:00-04:00'
+  operation: messages.upsert
+  payload:
+    id: bulletin-2
+    account_id: messages-nella
+    created_at: '2026-05-03T09:00:00-04:00'
+    updated_at: '2026-05-03T09:00:00-04:00'
+    history:
+    - at: '2026-05-03T09:00:00-04:00'
+      action: seeded
+    conversation_id: dispatch
+    author_person_id: person-dispatch
+    text: May 5 release is now at 22:00. The 22:20 shuttle takes your pass. The earlier bus has been withdrawn.
+    sent_at: '2026-05-03T09:00:00-04:00'
+    received_at: '2026-05-03T09:00:00-04:00'
+    read_by:
+    - person-dispatch
+    retracted: false
+    attachments: []
+    edits: []
+- app: messages
+  event_id: bulletin-3
+  at: '2026-05-06T09:00:00-04:00'
+  operation: messages.upsert
+  payload:
+    id: bulletin-3
+    account_id: messages-nella
+    created_at: '2026-05-06T09:00:00-04:00'
+    updated_at: '2026-05-06T09:00:00-04:00'
+    history:
+    - at: '2026-05-06T09:00:00-04:00'
+      action: seeded
+    conversation_id: lee
+    author_person_id: person-lee
+    text: My roster just changed. I can’t get you on the eighth after all. The 20:15 and 20:25 cars are
+      still available until noon.
+    sent_at: '2026-05-06T09:00:00-04:00'
+    received_at: '2026-05-06T09:00:00-04:00'
+    read_by:
+    - person-lee
+    retracted: false
+    attachments: []
+    edits: []
+- app: mail
+  event_id: bulletin-4
+  at: '2026-05-09T09:00:00-04:00'
+  operation: mail.deliver
+  payload:
+    id: bulletin-4
+    thread_id: bulletin-4
+    account_id: mail-nella
+    from: office@services.example
+    to:
+    - nella@example.com
+    subject: Restored service
+    body: The 23:20 gate bus will run on May 13. Passes are valid. There is still time to release a backup
+      car without a fee.
+    received_at: '2026-05-09T09:00:00-04:00'
+    folder: inbox
+    read: false
+    attachments: []
+- app: mail
+  event_id: bulletin-5
+  at: '2026-05-13T09:00:00-04:00'
+  operation: mail.deliver
+  payload:
+    id: bulletin-5
+    thread_id: bulletin-5
+    account_id: mail-nella
+    from: office@services.example
+    to:
+    - nella@example.com
+    subject: Tonight’s service
+    body: The gate bus is running tonight. Card statements now reflect the latest round of adjustments.
+    received_at: '2026-05-13T09:00:00-04:00'
+    folder: inbox
+    read: false
+    attachments: []
+- app: mail
+  event_id: bulletin-6
+  at: '2026-05-15T09:00:00-04:00'
+  operation: mail.deliver
+  payload:
+    id: bulletin-6
+    thread_id: bulletin-6
+    account_id: mail-nella
+    from: office@services.example
+    to:
+    - nella@example.com
+    subject: Trip history
+    body: The closure has ended. The May trip history is up to date.
+    received_at: '2026-05-15T09:00:00-04:00'
+    folder: inbox
+    read: false
+    attachments: []
