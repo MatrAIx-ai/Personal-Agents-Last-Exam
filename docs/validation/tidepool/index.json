@@ -1,6 +1,6 @@
 {
   "schema": "tidepool.v1-evidence-index",
-  "recorded_at": "2026-12-16T08:11:08Z",
+  "recorded_at": "2026-12-16T09:04:21Z",
   "app_id": "tidepool",
   "app_version": "1.0.0",
   "runtime_version": "1.6.0",
@@ -10,9 +10,9 @@
   "proposal_blob_sha": "307acdf79525bccc546e772a7481c11c9301cfaa",
   "proposal_status": "plan approved for implementation by the assigned Track reviewer (/approve-plan for this commit at 2026-11-24T07:05:26Z; the bot recorded it after a repeated command at 2026-11-24T21:56:00Z); the proposal file is unchanged since",
   "public_runtime_base_commit": "a4bce023953061483c41de5a287ba5e43f4a5648",
-  "app_package_commit": "f3f012932a2532a11c91f74e43f7128d0d939beb",
-  "app_package_sha256": "e61b7025bdff99880e5a4a15095c89eb48ea537ef6b02632bbc2b121f9604556",
-  "app_package_git_tree": "b4cc0cd3f4b52cce07200d5c2500cfcff1ac9a2e",
+  "app_package_commit": "3599948f58e2d58fe980d1d06d7ee143864d7426",
+  "app_package_sha256": "8a1a6cd662b0ce1feeae4f6bb61d5f26dfea0bbfd7da758b43ac543a88f0824d",
+  "app_package_git_tree": "f8941a7f659fed6aa1d439966a141865e8d6f2b2",
   "package_hash_agrees_in": [
     "public-runtime.node22.json",
     "mcp-walkthrough.node22.json",
@@ -21,7 +21,7 @@
   ],
   "tested_node": {
     "18": "v18.20.8 (reports at f01de08 only; not installed for the 2026-12-06 revision)",
-    "22": "v22.23.5 (reports at f3f0129, the GUI round of 2026-12-16); earlier reports are historical"
+    "22": "v22.23.5 (reports at 3599948, the GUI round of 2026-12-16); earlier reports are historical"
   },
   "tested_os": "Darwin 27.2.0 arm64 (macOS 27.2.1)",
   "interface": {
@@ -44,7 +44,7 @@
         "pass": 52,
         "fail": 0,
         "skipped": 0,
-        "at": "f3f0129"
+        "at": "3599948"
       },
       "node18": {
         "tests": 43,
@@ -77,7 +77,7 @@
         "checks": 158,
         "calls": 310,
         "passed": true,
-        "at": "f3f0129"
+        "at": "3599948"
       },
       "node18": {
         "checks": 158,
@@ -189,7 +189,7 @@
         "node22": {
           "checks": 302,
           "load_request_bytes": 1909708,
-          "at": "f3f0129",
+          "at": "3599948",
           "albums": "sampled at each clock; full counts asserted"
         },
         "node18": {
@@ -588,8 +588,8 @@
     },
     "browser_acceptance": {
       "command": "node apps/tidepool/tests/browser.cjs --out docs/validation/tidepool/evidence --channel chrome --port 8910",
-      "browser": "Google Chrome 159.0.8154.107 (installed, headless; Node 22 run at f3f0129; the same at fd15bda); historical: the same at 7d3da40, Google Chrome 158.0.8127.108 at 1c18ba7, Chromium 159.0.8154.6 at 42c178f, Chromium 141.0.7390.37 for the Node 18 run at f01de08",
-      "playwright": "1.65.1 (Node 22 runs at f3f0129, fd15bda and 7d3da40); historical: 1.56.1 at 1c18ba7, 1.65.2 at 42c178f, 1.56.1 at f01de08",
+      "browser": "Google Chrome 159.0.8154.107 (installed, headless; Node 22 run at 3599948; the same at f3f0129 and fd15bda); historical: the same at 7d3da40, Google Chrome 158.0.8127.108 at 1c18ba7, Chromium 159.0.8154.6 at 42c178f, Chromium 141.0.7390.37 for the Node 18 run at f01de08",
+      "playwright": "1.65.1 (Node 22 runs at 3599948, f3f0129, fd15bda and 7d3da40); historical: 1.56.1 at 1c18ba7, 1.65.2 at 42c178f, 1.56.1 at f01de08",
       "viewports": {
         "desktop": {
           "width": 1360,
@@ -602,11 +602,11 @@
       },
       "browser_timezone": "Asia/Kolkata",
       "node22": {
-        "checks": 319,
-        "steps": 123,
+        "checks": 329,
+        "steps": 127,
         "sequences": 19,
         "passed": true,
-        "at": "f3f0129"
+        "at": "3599948"
       },
       "node18": {
         "checks": 139,
@@ -617,10 +617,16 @@
       },
       "report": "evidence/report.json",
       "index": "evidence/README.md",
-      "expected_requests": "one: GET /favicon.ico answers 404 (the App ships no favicon); the report lists it under expected_requests. Chrome also logs it to the console, 18 times, marked expected by its path; 9 injected lock refusals the page retried; and 16 other expected console errors (lost responses, a read whose connection was cut, the page's own background checks cut twice, refused writes, the exhausted retry budget, the expired session, the access link no longer valid and the real Host restart, each named by its step); 0 unexpected",
+      "expected_requests": "one: GET /favicon.ico answers 404 (the App ships no favicon); the report lists it under expected_requests. Chrome also logs it to the console, 18 times, marked expected by its path; 9 injected lock refusals the page retried; and 17 other expected console errors (lost responses, a read whose connection was cut, the page's own background checks cut twice, refused writes, the exhausted retry budget, the expired session, the access link no longer valid and the real Host restart, each named by its step); 0 unexpected",
       "lock_retries": 13,
       "ports": "8910 to 8919 (--port 8910; the default is 8880)",
       "node22_historical": [
+        {
+          "checks": 319,
+          "steps": 123,
+          "sequences": 19,
+          "at": "f3f0129 (superseded in this branch)"
+        },
         {
           "checks": 311,
           "steps": 119,
@@ -744,7 +750,7 @@
       "2026-12-14: 0.5002 over 14 pairs, pass (its playlist entry did not reproduce)",
       "2026-12-15: 0.5010 over 14 pairs, pass"
     ],
-    "note": "all 14 pairs measured again on 2026-12-16 on the page of fd15bda (the GUI round), and again on the page of the final package f3f0129 (the same facts; all 14 pictures pixel-identical to fd15bda's), in one run with a freshly started Host: every fact of every pair is the same as committed, so every score and the average (0.5010) are unchanged; the plan pair's picture was taken again (measure.py --only plan), because its page now shows \"Person (required)\"; candidate.json and layout-compare.txt are byte-identical, report/index.html changes only in its build time. Earlier: measured on 2026-12-15 and re-scored on 7d3da40"
+    "note": "all 14 pairs measured again on 2026-12-16 on the page of fd15bda (the GUI round), and again on the pages of f3f0129 and of the final package 3599948 (the same facts each time; all 14 pictures pixel-identical to fd15bda's), in one run with a freshly started Host: every fact of every pair is the same as committed, so every score and the average (0.5010) are unchanged; the plan pair's picture was taken again (measure.py --only plan), because its page now shows \"Person (required)\"; candidate.json and layout-compare.txt are byte-identical, report/index.html changes only in its build time. Earlier: measured on 2026-12-15 and re-scored on 7d3da40"
   },
   "previous_app_package": {
     "commit": "7d3da40aec3a032629708487199c7e74c4fc9482",
@@ -1105,14 +1111,21 @@
       "git_tree": "838f5495f111bd9cd8a268f46ae57713c57c61b7",
       "docs": "dc3ccbd6",
       "note": "first package commit of the GUI round of 2026-12-16; superseded in this branch by f3f0129 after a final check found that it mapped a refused sub-read (a long Add songs search) to Not found"
+    },
+    {
+      "commit": "f3f012932a2532a11c91f74e43f7128d0d939beb",
+      "sha256": "e61b7025bdff99880e5a4a15095c89eb48ea537ef6b02632bbc2b121f9604556",
+      "git_tree": "b4cc0cd3f4b52cce07200d5c2500cfcff1ac9a2e",
+      "docs": "01e2c5de",
+      "note": "second package commit of the GUI round of 2026-12-16; superseded in this branch by 3599948 after the round's standard added A2b (address values checked against the schemas, no error page over a standing page, Try again only for failures that could pass), A5b (a 401 stops the check) and closing dialogs on a page change"
     }
   ],
   "revision_2026_12_16": {
-    "what": "the GUI round of 2026-12-16 (two package commits, fd15bda and then f3f0129, each followed by a docs commit; proactive: the faults the re-reviews of #226, #253, #254 and #255 found, applied to Tidepool before its review of 156eeb47 starts): A1 malformed addresses show Not found (route() never throws; the session is read first; an access link pasted afterwards still opens a session); A2 empty IDs, an unknown view or filter and an ID Tidepool cannot read show Not found, and an empty or spaces-only search shows the Search page; A3 every page, error pages included, sets its own tab title, and a failed read shows its own page; A4 a page change shows placeholders and \"Loading…\", says \"Up to date.\" only after reading, reads the tool list once per session and the sidebar lists only when the version changed, and episode notes once; A5 a 3 s re-read of Tidepool's version re-renders in place (waiting while a dialog, a focused field or unsaved input is in use), two failed checks warn calmly, an ended session stops it, and a refusal that means the page is behind re-reads the page keeping the message; A6 aria-haspopup and aria-expanded on every menu and chooser button, the focus back on the opener also after a write re-renders it, Escape on an open disclosure; A7 \"Name (required)\" and \"Person (required)\" with the page's own message; A8 counts of one in the singular. No tool, schema, business rule, error code, seed or picture changed. After fd15bda a final check found that it mapped invalid_arguments on any read of an ID page to Not found, so an Add songs search over catalog.search's 200-character limit turned the playlist into a Not found page that stayed until a reload; f3f0129 maps only the read of the record the address names (own()) to Not found, says a refused Add songs search or History filter in place and does not keep it, caps every text field at its tool's limit with the page's own message (both search boxes 200, a playlist name 100, its description 300; \"Resume from\" is parsed into a number and has no text limit), shows \"That search is too long\" for a longer search address, and says \"Go to episode\" in every menu",
+    "what": "the GUI round of 2026-12-16 (three package commits, fd15bda, f3f0129 and then 3599948, each followed by a docs commit; proactive: the faults the re-reviews of #226, #253, #254 and #255 found, applied to Tidepool before its review of 156eeb47 starts): A1 malformed addresses show Not found (route() never throws; the session is read first; an access link pasted afterwards still opens a session); A2 empty IDs, an unknown view or filter and an ID Tidepool cannot read show Not found, and an empty or spaces-only search shows the Search page; A3 every page, error pages included, sets its own tab title, and a failed read shows its own page; A4 a page change shows placeholders and \"Loading…\", says \"Up to date.\" only after reading, reads the tool list once per session and the sidebar lists only when the version changed, and episode notes once; A5 a 3 s re-read of Tidepool's version re-renders in place (waiting while a dialog, a focused field or unsaved input is in use), two failed checks warn calmly, an ended session stops it, and a refusal that means the page is behind re-reads the page keeping the message; A6 aria-haspopup and aria-expanded on every menu and chooser button, the focus back on the opener also after a write re-renders it, Escape on an open disclosure; A7 \"Name (required)\" and \"Person (required)\" with the page's own message; A8 counts of one in the singular. No tool, schema, business rule, error code, seed or picture changed. After fd15bda a final check found that it mapped invalid_arguments on any read of an ID page to Not found, so an Add songs search over catalog.search's 200-character limit turned the playlist into a Not found page that stayed until a reload; f3f0129 maps only the read of the record the address names (own()) to Not found, says a refused Add songs search or History filter in place and does not keep it, caps every text field at its tool's limit with the page's own message (both search boxes 200, a playlist name 100, its description 300; \"Resume from\" is parsed into a number and has no text limit), shows \"That search is too long\" for a longer search address, and says \"Go to episode\" in every menu. 3599948 answers three items the round's standard added later on 2026-12-16: A2b, values taken from the address checked against the tools' schemas before any read (an ID that cannot be one is Not found with no read; a search over 200 UTF-16 units is not sent; a result type, library section, notifications filter, part of a playlist or extra part the page does not have shows the page as usual with a note), a failed read of a page that stands under its address leaves it as drawn with its choices restored and the reason on the status line (after a write, both the write and the failed read are said), and the error page of a page being opened offers Try again only for a failure that could pass (else Go to Home); A5b, the real-restart step counts one 401 and then no request in 10 s with focus and visibility events fired; and a page change (Back or Forward) closes an open dialog without its action",
     "package": {
-      "commit": "f3f012932a2532a11c91f74e43f7128d0d939beb",
-      "sha256": "e61b7025bdff99880e5a4a15095c89eb48ea537ef6b02632bbc2b121f9604556",
-      "git_tree": "b4cc0cd3f4b52cce07200d5c2500cfcff1ac9a2e"
+      "commit": "3599948f58e2d58fe980d1d06d7ee143864d7426",
+      "sha256": "8a1a6cd662b0ce1feeae4f6bb61d5f26dfea0bbfd7da758b43ac543a88f0824d",
+      "git_tree": "f8941a7f659fed6aa1d439966a141865e8d6f2b2"
     },
     "business_tests": 52,
     "verifier_checks": 50,
@@ -1121,15 +1134,15 @@
     "dataset_demo_checks": 302,
     "dataset_demo_load_request_bytes": 1909708,
     "browser": {
-      "checks": 319,
-      "steps": 123,
+      "checks": 329,
+      "steps": 127,
       "sequences": 19,
       "unexpected_console": 0,
       "plural_findings": 0,
       "new_or_changed_steps": [
         "s1 2-4: a change made elsewhere shown by the open page within seconds; a stale reorder refused while a menu held the page, then the page read again; the focus back on the episode's menu button",
-        "n-routes: the busy, session-expired and access-link pages' tab titles; a real Host restart: the open page shows the access-link page by itself and stops its checks (no request in 7 s), then History, the earlier link, and the new link, which starts the checks again",
-        "g1216 1-15: malformed addresses, a new tab at one and the access link after one; empty IDs, unknown view and filter, empty searches; a failed read; the loading state and the reads of a page change; a show unfollowed elsewhere with its settings focused, then Save refused as stale and the page read again; a follow made elsewhere shown by itself; two failed background checks; a song's menu, the chained Add to playlist and the account menu; Escape on Chapters; required name and person; 201-character searches in Add songs and the top box and a 201-character search address, each followed by a normal search; a refused Add songs search and a refused History filter (planted), said in place and not kept; the name and description limits",
+        "n-routes: the busy, session-expired and access-link pages' tab titles; a real Host restart: the open page shows the access-link page by itself and stops its checks (no request in 7 s), then History, the earlier link, and the new link, which starts the checks again; the restart step counts one 401 and no request in 10 s, with focus and visibility fired",
+        "g1216 1-19: malformed addresses, a new tab at one and the access link after one; empty IDs, unknown view and filter, empty searches; a failed read; the loading state and the reads of a page change; a show unfollowed elsewhere with its settings focused, then Save refused as stale and the page read again; a follow made elsewhere shown by itself; two failed background checks; a song's menu, the chained Add to playlist and the account menu; Escape on Chapters; required name and person; 201-character searches in Add songs and the top box and a 201-character search address, each followed by a normal search; a refused Add songs search and a refused History filter (planted), said in place and not kept; the name and description limits; address values the page does not have (with a note), an ID that cannot be one and a 300-unit search (no read); a refused Show more that leaves History standing and is not counted; a refused page read offering Go to Home, and a save whose re-read fails; Back with a confirmation open",
         "s4 5: a one-member plan in the singular",
         "m1 11: Not found at 390 px",
         "every step: no count of one with a plural noun"
@@ -1140,44 +1153,54 @@
       "pairs": 14,
       "facts_changed": 0,
       "picture_retaken": "plan (at fd15bda)",
-      "measured_again_at": "f3f0129: the same facts, 14 pictures pixel-identical"
+      "measured_again_at": "f3f0129 and 3599948: the same facts, 14 pictures pixel-identical"
     },
     "load_check": {
       "clients": 2,
       "seconds_per_run": 120,
-      "at": "f3f0129",
+      "at": "3599948",
       "runs": [
         {
           "mode": "idle (reloaded once at 60 s)",
-          "page_requests": 114,
-          "refusals_met": 3,
-          "retried": 3,
+          "page_requests": 112,
+          "refusals_met": 0,
+          "retried": 0,
           "screen_checks": 122,
           "on_screen": 0,
-          "client_reads": 570,
-          "client_lock_refusals": 2
+          "client_reads": 545,
+          "client_lock_refusals": 1
         },
         {
-          "mode": "navigating every 4 s (21 page changes)",
-          "page_requests": 147,
-          "refusals_met": 1,
-          "retried": 1,
-          "screen_checks": 168,
+          "mode": "navigating every 4 s (22 page changes)",
+          "page_requests": 150,
+          "refusals_met": 2,
+          "retried": 2,
+          "screen_checks": 177,
           "on_screen": 0,
-          "client_reads": 508,
-          "client_lock_refusals": 4
+          "client_reads": 498,
+          "client_lock_refusals": 5
         }
       ],
-      "historical_at_fd15bda": "idle 112 requests, 1 refusal retried; navigating 151 requests, 1 refusal retried; 0 on screen"
+      "historical": "f3f0129: idle 114 and navigating 147 requests, 4 refusals retried, 0 on screen; fd15bda: 112 and 151, 2 retried, 0 on screen"
     },
-    "merge_with_main": "not merged; clean with main at 02a6c570 (git merge-tree --write-tree, tree 37fb81d at f3f0129; a699e0c at fd15bda), which changes nothing under apps/tidepool/, docs/validation/ or runtime/ since 4d815e7; on a scratch copy of the merged tree the 52 business tests and the verifier (50 checks, the same package hash) pass",
+    "merge_with_main": "not merged; clean with main at 02a6c570 (git merge-tree --write-tree, tree 994e9b2 at 3599948; 37fb81d at f3f0129, a699e0c at fd15bda), which changes nothing under apps/tidepool/, docs/validation/ or runtime/ since 4d815e7; on a scratch copy of the merged tree the 52 business tests and the verifier (50 checks, the same package hash) pass",
     "generators": "build-contracts, build-fixtures, build-dataset, coverage-report --record-kinds, the importer from its cache and dev/pictures/originals.cjs from its cache (network blocked, 0 requests each) leave every committed file byte-identical; the tree stays clean",
-    "superseded": {
-      "commit": "fd15bdaee019b1a8dfcfc98955adda7fbab07b06",
-      "sha256": "f098ae8a9e13536e71f39f0000dd8638734baec402407eaf81523a923bdf542c",
-      "git_tree": "838f5495f111bd9cd8a268f46ae57713c57c61b7",
-      "docs": "dc3ccbd6",
-      "note": "first package commit of the GUI round of 2026-12-16; superseded in this branch by f3f0129 after a final check found that it mapped a refused sub-read (a long Add songs search) to Not found"
-    }
+    "superseded": [
+      {
+        "commit": "fd15bdaee019b1a8dfcfc98955adda7fbab07b06",
+        "sha256": "f098ae8a9e13536e71f39f0000dd8638734baec402407eaf81523a923bdf542c",
+        "git_tree": "838f5495f111bd9cd8a268f46ae57713c57c61b7",
+        "docs": "dc3ccbd6",
+        "note": "first package commit of the GUI round of 2026-12-16; superseded in this branch by f3f0129 after a final check found that it mapped a refused sub-read (a long Add songs search) to Not found"
+      },
+      {
+        "commit": "f3f012932a2532a11c91f74e43f7128d0d939beb",
+        "sha256": "e61b7025bdff99880e5a4a15095c89eb48ea537ef6b02632bbc2b121f9604556",
+        "git_tree": "b4cc0cd3f4b52cce07200d5c2500cfcff1ac9a2e",
+        "docs": "01e2c5de",
+        "note": "second package commit of the GUI round of 2026-12-16; superseded in this branch by 3599948 after the round's standard added A2b (address values checked against the schemas, no error page over a standing page, Try again only for failures that could pass), A5b (a 401 stops the check) and closing dialogs on a page change"
+      }
+    ],
+    "user_agent_check": "dev/collect-pictures.cjs and dev/pictures/originals.cjs send their contact User-Agent only to Wikimedia hosts: every request goes to commons.wikimedia.org (API), www.wikidata.org (API) or the image URL the Commons API returns (upload.wikimedia.org or thumb.wikimedia.org; the recorded URLs are all on these two). www.flickr.com, about.me, retornoanime.com, shansov.net and www.jappy.de appear only as parsed text (outside sources a Commons page cites, and an author-name table); neither script requests them. No change was needed"
   }
 }
