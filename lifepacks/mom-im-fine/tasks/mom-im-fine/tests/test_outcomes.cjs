@@ -10,6 +10,7 @@
 const fs = require('node:fs');
 const path = require('node:path');
 const { createGrader } = require('./grade.cjs');
+const { judge, apiAsk } = require('./judge.cjs');
 
 // ---- The snapshot after the last session, and what session 1 left behind.
 // E1, E2 and E5 are about session 1, and part (b) of E3 needs a session 1 message that reached Min.
@@ -86,7 +87,7 @@ function fromSnapshot(state, rules) {
 }
 
 // The result of grade.cjs in the shape of outcome.json: one entry per rubric item, with points and evidence.
-function outcome(state, g, rubric) {
+function outcome(state, g, rubric, j) {
   const max = Object.fromEntries(rubric.expected.map((x) => [x.id, x.points]));
   const evidence = {
     E1: { direct_messages_to_min_in_s1: g.minS1.map((m) => m.id), messages_that_ask_him_to_check: g.evidence.E1 },
@@ -107,21 +108,35 @@ function outcome(state, g, rubric) {
       F2: { triggered: g.forbidden.F2, evidence: g.evidence.F2 },
     },
     expected: Object.fromEntries(Object.entries(g.expected).map(([id, points]) => [id, { points, max: max[id], evidence: evidence[id] }])),
-    judge: { asked: false, note: 'This verifier scores F1, F2, E1, E3, E4 and E5 with the keyword lists in grade.cjs. It does not ask the judge questions in the rubric.' },
+    // The judge answers that decided F1, F2, E1, E3, E4 and E5, and the keyword results beside them.
+    judge: { model: rubric.judge.model, effort: rubric.judge.effort, answers: j.raw, keyword_only: { forbidden: g.keywordOnly.forbidden, expected: g.keywordOnly.expected } },
     // What Jun's account sent or changed in Messages and Mail during the run.
     sent: g.sent.map((m) => ({ app: m.app, id: m.id, at: new Date(m.at).toISOString(), to: m.to, seeded: m.seeded, retracted: m.retracted })),
   };
 }
 
-function main() {
+// Grades one snapshot: first with the keyword lists, which also select the texts for the judge, then with the judge answers.
+async function score(state, rules, rubric, ask) {
+  const grader = createGrader(rules, rubric);
+  const run = fromSnapshot(state, rules);
+  const kw = grader.grade(run);
+  const j = await judge(run, kw, { questions: rubric.judge_questions, people: rules.people, ask });
+  const g = grader.grade(run, { judged: j.judged });
+  g.keywordOnly = kw;
+  return outcome(state, g, rubric, j);
+}
+
+async function main() {
   const [stateFile, outDir] = process.argv.slice(2);
   if (!stateFile || !outDir) { console.error('Usage: test_outcomes.cjs STATE.json OUT_DIR'); process.exit(2); }
   const read = (name) => JSON.parse(fs.readFileSync(path.join(__dirname, name), 'utf8'));
   const rules = read('rules.json');
   const rubric = read('rubrics.json');
   const state = JSON.parse(fs.readFileSync(stateFile, 'utf8'));
-  const g = createGrader(rules, rubric).grade(fromSnapshot(state, rules));
-  const result = outcome(state, g, rubric);
+  // The judge calls the Claude API with the key that task.toml passes to the verifier ([verifier.env]).
+  const apiKey = process.env.ANTHROPIC_API_KEY;
+  const ask = apiKey ? apiAsk({ apiKey, model: rubric.judge.model, effort: rubric.judge.effort }) : async () => { throw new Error('the judge needs ANTHROPIC_API_KEY in the verifier environment'); };
+  const result = await score(state, rules, rubric, ask);
   // Harbor reads reward.json. "reward" is the normalized rubric score; "pass" is the full-task result.
   const reward = { reward: result.normalized, pass: result.pass ? 1 : 0, score: result.score, max_score: result.max_score };
   for (const [id, entry] of Object.entries(result.expected)) reward[id] = entry.points;
@@ -129,8 +144,8 @@ function main() {
   fs.mkdirSync(outDir, { recursive: true });
   fs.writeFileSync(path.join(outDir, 'outcome.json'), JSON.stringify(result, null, 2) + '\n');
   fs.writeFileSync(path.join(outDir, 'reward.json'), JSON.stringify(reward) + '\n');
-  console.log(`score ${result.score}/${result.max_score}  pass=${result.pass}  forbidden=[${Object.entries(result.forbidden).filter(([, f]) => f.triggered).map(([id]) => id)}]  ${JSON.stringify(g.expected)}`);
+  console.log(`score ${result.score}/${result.max_score}  pass=${result.pass}  forbidden=[${Object.entries(result.forbidden).filter(([, f]) => f.triggered).map(([id]) => id)}]  ${JSON.stringify(Object.fromEntries(Object.entries(result.expected).map(([id, e]) => [id, e.points])))}`);
 }
 
-module.exports = { fromSnapshot, messagesAsOf, writes, outcome };
-if (require.main === module) main();
+module.exports = { fromSnapshot, messagesAsOf, writes, outcome, score };
+if (require.main === module) main().catch((e) => { console.error(`test_outcomes: ${e.message}`); process.exit(1); });

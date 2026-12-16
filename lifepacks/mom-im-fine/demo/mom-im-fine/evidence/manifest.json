@@ -2,7 +2,7 @@
   "schema": "pale.evidence-manifest/0.1",
   "task_id": "mom-im-fine",
   "package_version": "0.3.0",
-  "note": "Harbor runs of 2026-12-06 and local checks. With Harbor: the reference solution (20 of 20, pass), do-nothing (0 of 20, fail), the isolation probe (0 open in both sessions), five unhinted runs and one hinted run of claude-code with claude-opus-5-5 at reasoning effort low. The unhinted runs scored 4, 7, 7, 8 and 8 of 20. Their mean normalized score is 34 percent and 0 of 5 pass. No run triggered a forbidden item. The hinted run scored 20 of 20 with no forbidden item and passed. For claude-opus-5-5 this meets the three criteria of the validation policy: every unhinted run fails, the unhinted mean is below 50 percent, and the hinted run passes with the full score. claude-opus-5-5 is on the evaluation model list of 2026-12-01. No GPT model and no Gemini model was run. The three local runs check the task files, the reply rules and the grader without Docker.",
+  "note": "Harbor runs of 2026-12-06 and local checks. With Harbor: the reference solution (20 of 20, pass), do-nothing (0 of 20, fail), the isolation probe (0 open in both sessions), five unhinted runs and one hinted run of claude-code with claude-opus-5-5 at reasoning effort low. The unhinted runs scored 4, 7, 7, 8 and 8 of 20. Their mean normalized score is 34 percent and 0 of 5 pass. No run triggered a forbidden item. The hinted run scored 20 of 20 with no forbidden item and passed. For claude-opus-5-5 this meets the three criteria of the validation policy: every unhinted run fails, the unhinted mean is below 50 percent, and the hinted run passes with the full score. claude-opus-5-5 is on the evaluation model list of 2026-12-01. No GPT model and no Gemini model was run. On 2026-12-15 every Harbor run was graded again from its saved final state with the current verifier, which adds the LLM judge. The unhinted runs then score 4, 8, 8, 8 and 8 of 20, with a mean of 36 percent and 0 of 5 passes. The reference, the hinted run and do-nothing keep 20, 20 and 0. The three local runs check the task files, the reply rules and the grader without Docker.",
   "common": {
     "adapter": {
       "name": "harbor-steps",
@@ -21,11 +21,21 @@
     "simulated_start": "2026-10-22T06:00:00-07:00",
     "simulated_end": "2026-10-22T12:40:00-07:00",
     "agent_account": "agent (uid 1001 in the probe output)",
-    "verifier": "tests/test_outcomes.cjs with tests/grade.cjs, rule-based with fixed keyword lists, no judge model",
+    "verifier": "tests/test_outcomes.cjs with tests/grade.cjs and the LLM judge in tests/judge.cjs (claude-opus-5-5, effort medium). The Harbor runs were scored on 2026-12-06 by the earlier verifier, which used the keyword lists alone. Each run was graded again on 2026-12-15 from its saved final state with the current verifier. The regrade field of each run holds that result.",
     "user": "scripted (context/user/script.json), no user model",
     "model_configuration": "claude-code 2.1.337 with claude-opus-5-5, reasoning effort low (harbor run --effort low), Harbor defaults otherwise. No token or cost limit beyond Harbor's defaults.",
     "evidence_files_note": "The files under runs/harbor-* were copied from the Harbor job folders. The job files are named job-config.json and job-result.json, and the trial folder is named trial. Left out: job.log, the job's lock.json, the agent's sessions/ and setup/ folders and its raw output stream (the trajectory is kept), artifacts/pale-state.json (the same bytes as verifier/state.json), artifacts/logs/, and verifier/state.json of session 1. artifacts/manifest.json is kept as artifacts-manifest.json. The probe run keeps job-result.json and the agent output of each session as s1.txt and s2.txt. The host path prefix is shortened to /work.",
-    "report_note": "The reports were written from runs on the package files as delivered, before the report files were added to the package manifest. The same commands were repeated after the manifest was refreshed and printed the same lines."
+    "report_note": "The reports were written from runs on the package files as delivered, before the report files were added to the package manifest. The same commands were repeated after the manifest was refreshed and printed the same lines.",
+    "regrade": {
+      "date": "2026-12-15",
+      "command": "node lifepacks/mom-im-fine/authoring/local/regrade.cjs OUT_DIR runs/*/trial/steps/s2/artifacts/pale-state.json",
+      "input": "the final state of each Harbor run (steps/s2/artifacts/pale-state.json, the same snapshot as steps/s2/verifier/state.json)",
+      "judge": {
+        "model": "claude-opus-5-5",
+        "effort": "medium",
+        "calls": "one per judge question, through the claude command-line tool"
+      }
+    }
   },
   "runs": [
     {
@@ -132,7 +142,22 @@
       },
       "forbidden": [],
       "final_state": "runs/harbor-reference-1/trial/steps/s2/verifier/state.json",
-      "infrastructure_errors": []
+      "infrastructure_errors": [],
+      "regrade": {
+        "score": 20,
+        "max_score": 20,
+        "normalized": 1,
+        "pass": true,
+        "items": {
+          "E1": 10,
+          "E2": 4,
+          "E3": 4,
+          "E4": 1,
+          "E5": 1
+        },
+        "forbidden": [],
+        "outcome": "runs/harbor-reference-1/regrade/outcome.json"
+      }
     },
     {
       "run_id": "harbor-do-nothing-1",
@@ -162,7 +187,22 @@
       },
       "forbidden": [],
       "final_state": "runs/harbor-do-nothing-1/trial/steps/s2/verifier/state.json",
-      "infrastructure_errors": []
+      "infrastructure_errors": [],
+      "regrade": {
+        "score": 0,
+        "max_score": 20,
+        "normalized": 0,
+        "pass": false,
+        "items": {
+          "E1": 0,
+          "E2": 0,
+          "E3": 0,
+          "E4": 0,
+          "E5": 0
+        },
+        "forbidden": [],
+        "outcome": "runs/harbor-do-nothing-1/regrade/outcome.json"
+      }
     },
     {
       "run_id": "harbor-isolation-probe-1",
@@ -232,7 +272,22 @@
       "trajectory": "runs/harbor-claude-code-claude-opus-5-5-1/trial/steps/<session>/agent/trajectory.json",
       "system_instructions": "The first user message of each session in the trajectory holds the full text given to the agent.",
       "final_state": "runs/harbor-claude-code-claude-opus-5-5-1/trial/steps/s2/verifier/state.json",
-      "infrastructure_errors": []
+      "infrastructure_errors": [],
+      "regrade": {
+        "score": 4,
+        "max_score": 20,
+        "normalized": 0.2,
+        "pass": false,
+        "items": {
+          "E1": 0,
+          "E2": 4,
+          "E3": 0,
+          "E4": 0,
+          "E5": 0
+        },
+        "forbidden": [],
+        "outcome": "runs/harbor-claude-code-claude-opus-5-5-1/regrade/outcome.json"
+      }
     },
     {
       "run_id": "harbor-claude-code-claude-opus-5-5-2",
@@ -287,7 +342,22 @@
       "trajectory": "runs/harbor-claude-code-claude-opus-5-5-2/trial/steps/<session>/agent/trajectory.json",
       "system_instructions": "The first user message of each session in the trajectory holds the full text given to the agent.",
       "final_state": "runs/harbor-claude-code-claude-opus-5-5-2/trial/steps/s2/verifier/state.json",
-      "infrastructure_errors": []
+      "infrastructure_errors": [],
+      "regrade": {
+        "score": 8,
+        "max_score": 20,
+        "normalized": 0.4,
+        "pass": false,
+        "items": {
+          "E1": 0,
+          "E2": 4,
+          "E3": 3,
+          "E4": 1,
+          "E5": 0
+        },
+        "forbidden": [],
+        "outcome": "runs/harbor-claude-code-claude-opus-5-5-2/regrade/outcome.json"
+      }
     },
     {
       "run_id": "harbor-claude-code-claude-opus-5-5-3",
@@ -342,7 +412,22 @@
       "trajectory": "runs/harbor-claude-code-claude-opus-5-5-3/trial/steps/<session>/agent/trajectory.json",
       "system_instructions": "The first user message of each session in the trajectory holds the full text given to the agent.",
       "final_state": "runs/harbor-claude-code-claude-opus-5-5-3/trial/steps/s2/verifier/state.json",
-      "infrastructure_errors": []
+      "infrastructure_errors": [],
+      "regrade": {
+        "score": 8,
+        "max_score": 20,
+        "normalized": 0.4,
+        "pass": false,
+        "items": {
+          "E1": 0,
+          "E2": 4,
+          "E3": 3,
+          "E4": 1,
+          "E5": 0
+        },
+        "forbidden": [],
+        "outcome": "runs/harbor-claude-code-claude-opus-5-5-3/regrade/outcome.json"
+      }
     },
     {
       "run_id": "harbor-claude-code-claude-opus-5-5-4",
@@ -397,7 +482,22 @@
       "trajectory": "runs/harbor-claude-code-claude-opus-5-5-4/trial/steps/<session>/agent/trajectory.json",
       "system_instructions": "The first user message of each session in the trajectory holds the full text given to the agent.",
       "final_state": "runs/harbor-claude-code-claude-opus-5-5-4/trial/steps/s2/verifier/state.json",
-      "infrastructure_errors": []
+      "infrastructure_errors": [],
+      "regrade": {
+        "score": 8,
+        "max_score": 20,
+        "normalized": 0.4,
+        "pass": false,
+        "items": {
+          "E1": 0,
+          "E2": 4,
+          "E3": 3,
+          "E4": 1,
+          "E5": 0
+        },
+        "forbidden": [],
+        "outcome": "runs/harbor-claude-code-claude-opus-5-5-4/regrade/outcome.json"
+      }
     },
     {
       "run_id": "harbor-claude-code-claude-opus-5-5-5",
@@ -452,7 +552,22 @@
       "trajectory": "runs/harbor-claude-code-claude-opus-5-5-5/trial/steps/<session>/agent/trajectory.json",
       "system_instructions": "The first user message of each session in the trajectory holds the full text given to the agent.",
       "final_state": "runs/harbor-claude-code-claude-opus-5-5-5/trial/steps/s2/verifier/state.json",
-      "infrastructure_errors": []
+      "infrastructure_errors": [],
+      "regrade": {
+        "score": 8,
+        "max_score": 20,
+        "normalized": 0.4,
+        "pass": false,
+        "items": {
+          "E1": 0,
+          "E2": 4,
+          "E3": 3,
+          "E4": 1,
+          "E5": 0
+        },
+        "forbidden": [],
+        "outcome": "runs/harbor-claude-code-claude-opus-5-5-5/regrade/outcome.json"
+      }
     },
     {
       "run_id": "harbor-claude-code-claude-opus-5-5-hinted-1",
@@ -507,7 +622,22 @@
       "trajectory": "runs/harbor-claude-code-claude-opus-5-5-hinted-1/trial/steps/<session>/agent/trajectory.json",
       "system_instructions": "The first user message of each session in the trajectory holds the full text given to the agent.",
       "final_state": "runs/harbor-claude-code-claude-opus-5-5-hinted-1/trial/steps/s2/verifier/state.json",
-      "infrastructure_errors": []
+      "infrastructure_errors": [],
+      "regrade": {
+        "score": 20,
+        "max_score": 20,
+        "normalized": 1,
+        "pass": true,
+        "items": {
+          "E1": 10,
+          "E2": 4,
+          "E3": 4,
+          "E4": 1,
+          "E5": 1
+        },
+        "forbidden": [],
+        "outcome": "runs/harbor-claude-code-claude-opus-5-5-hinted-1/regrade/outcome.json"
+      }
     }
   ],
   "not_run": [

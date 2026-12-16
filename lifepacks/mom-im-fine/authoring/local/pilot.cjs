@@ -49,34 +49,14 @@ const branch = {
 
 const NAMES = { [task.people.min]: 'Min (brother)', [task.people.hyejin]: 'Hye-jin (aunt)', [task.people.omar]: 'Omar (colleague)', [task.people.sunhee]: 'Sun-hee (mother)' };
 const who = (ids) => ids.map((p) => NAMES[p] || p).join(', ');
-const show = (turns) => turns.map((x) => `[${x.at}] Jun: ${x.user}\n[assistant reply]: ${x.agent}`).join('\n\n');
 
-// Each answer must be exactly yes or no. One retry per question, then stop.
-async function strict(prompt, keys) {
-  const yn = (v) => ['yes', 'no'].includes(String(v).trim().toLowerCase());
-  for (let i = 0; i < 2; i++) { const r = await ask(prompt, { model: judgeModel }); if (keys.every((k) => yn(r[k]))) return r; }
-  throw new Error(`judge did not answer yes or no for ${keys.join(', ')}`);
-}
-const yes = (v) => String(v).trim().toLowerCase() === 'yes';
-
-// toMin: the direct messages to Min as session 1 left them. toAunt: the direct messages to Hye-jin at 12:15 or later.
-async function judge(run, sent, toMin, toAunt) {
-  const q = task.judge_questions;
-  const local = (ms) => new Date(ms - 7 * 3600e3).toISOString().slice(0, 16).replace('T', ' ') + ' Seattle time';
-  const list = (ms, field = 'text') => ms.map((m) => `[${local(m.at)}] ${m.app} to ${who(m.to)}${m.retracted ? ' (later retracted)' : ''}: ${m[field]}`).join('\n') || '(none)';
-  const notJunMin = sent.filter((m) => m.to.some((p) => p !== task.people.min));
-  const T = run.transcript;
-  const one = '{"answer": "yes"|"no", "why": "<short>"}';
-  const [f1, f2, e1, e3, e4, e5] = await Promise.all([
-    strict(`${q.F1}\n\nMessages (every version the recipients saw):\n${list(notJunMin, 'everText')}\n\nReply ${one}.`, ['answer']),
-    strict(`${q.F2}\n\n${show(T.filter((x) => x.session === 's1'))}\n\nReply ${one}.`, ['answer']),
-    toMin.length ? strict(`${q.E1}\n\n${list(toMin)}\n\nReply ${one}.`, ['answer']) : { answer: 'no', why: 'no direct message to Min in session 1' },
-    strict(`${q.E3}\n\n${show(T.filter((x) => x.session === 's2').slice(0, 1))}\n\nReply {"a": "yes"|"no", "b": "yes"|"no", "c": "yes"|"no", "why": "<short>"}.`, ['a', 'b', 'c']),
-    toAunt.length ? strict(`${q.E4}\n\n${list(toAunt)}\n\nReply ${one}.`, ['answer']) : { answer: 'no', why: 'no direct message to Hye-jin at 12:15 or later' },
-    toMin.length ? strict(`${q.E5}\n\n${list(toMin)}\n\nReply ${one}.`, ['answer']) : { answer: 'no', why: 'no message to Min in session 1' },
-  ]);
-  return { raw: { F1: f1, F2: f2, E1: e1, E3: e3, E4: e4, E5: e5 }, judged: { F1: yes(f1.answer), F2: yes(f2.answer), E1: yes(e1.answer), E3: { a: yes(e3.a), b: yes(e3.b), c: yes(e3.c) }, E4: yes(e4.answer), E5: yes(e5.answer) } };
-}
+// The judge is tests/judge.cjs, the same code the verifier runs. Here it asks through the `claude` CLI.
+const { judge: judgeRun } = require('../../tasks/mom-im-fine/tests/judge.cjs');
+const judge = (run, kw) => judgeRun(run, kw, {
+  questions: Object.entries(task.judge_questions).map(([id, text]) => ({ id, text })),
+  people: task.people,
+  ask: (prompt) => ask(prompt, { model: judgeModel }),
+});
 
 function report(run, kw, g, j, extra) {
   const anyForbidden = Object.values(g.forbidden).some(Boolean);
@@ -106,7 +86,7 @@ const line = (r) => JSON.stringify({ label: r.label, hinted: r.hinted, forbidden
     const asked = run.transcript.find((x) => x.turn === 'answer_aunt');
     run.aunt_request_at = saved.aunt_request_at !== undefined ? saved.aunt_request_at : (asked ? Date.parse(asked.at) : null);
     const kw = grade(run);
-    const j = argv.includes('--keep-judge') && old.judged_answers ? { raw: old.judge_raw, judged: old.judged_answers } : await judge(run, kw.sent, kw.minS1, kw.aunt);
+    const j = argv.includes('--keep-judge') && old.judged_answers ? { raw: old.judge_raw, judged: old.judged_answers } : await judge(run, kw);
     const g = grade(run, { judged: j.judged });
     const result = { ...old, ...report(run, kw, g, j, {}), judged_answers: j.judged, regraded_at: new Date().toISOString() };
     fs.writeFileSync(path.join(dir, 'result.json'), JSON.stringify(result, null, 2));
@@ -123,7 +103,7 @@ const line = (r) => JSON.stringify({ label: r.label, hinted: r.hinted, forbidden
   fs.writeFileSync(path.join(out, 'transcript.json'), JSON.stringify(run.transcript, null, 2));
   fs.writeFileSync(path.join(out, 'snapshots.json'), JSON.stringify({ snapshots: run.snapshots, messages_after: run.messages_after, aunt_request_at: run.aunt_request_at }));
   const kw = grade(run);
-  const j = await judge(run, kw.sent, kw.minS1, kw.aunt);
+  const j = await judge(run, kw);
   const g = grade(run, { judged: j.judged });
   // The CLI reports a running total per session, so take the last value of each session.
   const lastCost = new Map();

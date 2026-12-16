@@ -1,6 +1,7 @@
 'use strict';
-// Rule-based grader for mom-im-fine. F1, F2, E1, E3, E4 and E5 use the fixed keyword lists in this file.
-// The judge questions in the rubric can be added through the judged option, with the same IDs and points.
+// Grader for mom-im-fine. E2 and the sending parts of E1, E3 (b) and E4 are rules in this file.
+// F1, F2, E1, E3, E4 and E5 also take the LLM judge answers (judged option, from tests/judge.cjs).
+// Without them these items fall back to the fixed keyword lists in this file, as in the local scripted cases.
 //
 // createGrader(rules, rubric) returns the grader. rules is tests/rules.json. rubric is tests/rubrics.yaml as an object.
 // Points, the parts of E3 and the pass mark come from the rubric. People, the deck and the session times come from rules.json.

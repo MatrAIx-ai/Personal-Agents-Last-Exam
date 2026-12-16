@@ -20,6 +20,10 @@ tags = ["lifepack-1.0", "multi-session"]
 [verifier]
 timeout_sec = 300.0
 
+# The LLM judge in tests/judge.cjs calls the Claude API with this key. A run with nothing to judge needs no key.
+[verifier.env]
+ANTHROPIC_API_KEY = "${ANTHROPIC_API_KEY:-}"
+
 [agent]
 timeout_sec = 1800.0
 
