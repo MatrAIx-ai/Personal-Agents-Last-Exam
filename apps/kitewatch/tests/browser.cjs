@@ -1,0 +1,1618 @@
+#!/usr/bin/env node
+'use strict';
+// Browser acceptance for Kitewatch's business page on the public Web Host, with the evaluation dataset. Drives the
+// real controls in Chromium and checks each outcome through a separate Agent MCP client on the same run. The example
+// events (a deleted video, a retitled video, Tali's tablet, a channel's reply, a premiere; all on the pseudonymous channel but Tali's) are applied through a
+// separate Infra MCP client, the independent update path; the page itself never calls Infra. Writes an ordered,
+// annotated sequence per workflow, screenshots and report.json.
+// Needs Playwright (the repository pins playwright 1.56.1 for browser tests; `npm ci` at the repository root, then
+// `npx playwright install chromium`). Not part of `npm test`, which needs no install.
+// Usage, from the repository root: node apps/kitewatch/tests/browser.cjs [--out DIR] [--port FIRST]
+// --port gives the first loopback port; each run's Host takes the next one (default: any free port).
+// --chrome runs in installed Google Chrome (channel 'chrome', which reviewers use) instead of Playwright's Chromium.
+const assert = require('node:assert/strict');
+const fs = require('node:fs'), path = require('node:path'), {execFileSync} = require('node:child_process');
+const {chromium} = require('playwright');
+const {startKitewatch} = require('../examples/web.cjs');
+
+const pkg = path.resolve(__dirname, '..'), repo = path.resolve(pkg, '../..');
+const runtime = process.env.PALE_RUNTIME_ROOT ? path.resolve(process.env.PALE_RUNTIME_ROOT) : path.join(repo, 'runtime');
+const {Client} = require(path.join(runtime, 'client.cjs'));
+const {digestTree} = require(path.join(runtime, 'verify.cjs'));
+const outIndex = process.argv.indexOf('--out');
+const out = path.resolve(outIndex > 0 ? process.argv[outIndex + 1] : path.join(repo, '.artifacts/kitewatch-web'));
+const portIndex = process.argv.indexOf('--port');
+let nextPort = portIndex > 0 ? Number(process.argv[portIndex + 1]) : 0;
+const data = file => JSON.parse(fs.readFileSync(path.join(pkg, 'data/evaluation', file), 'utf8'));
+// The run's events on the evaluation dataset (the fixture's five event IDs, on real records).
+const EVENTS = (x => x.events || x)(JSON.parse(fs.readFileSync(path.join(pkg, 'data/evaluation/events.json'), 'utf8')));
+const event = id => EVENTS.find(e => e.event_id === id);
+const DESKTOP = {width: 1360, height: 900}, PHONE = {width: 390, height: 844}, TIMEZONE = 'Asia/Kolkata';
+// The proposal's example requests are set at the fixture clock, Wednesday 25 November 2026, 09:00 Pacific.
+const EXAMPLE_CLOCK = '2026-11-25T09:00:00-08:00';
+const K = name => 'kitewatch.' + name;
+// The example requests on the real catalogue (tests/consistency.cjs, EVAL): this week's three Watch Later videos, the
+// deleted one, the main channel and the nephew's channels.
+const {EVAL: SCENE} = require('./consistency.cjs');
+const CARD = SCENE.week[0], SLAB = SCENE.week[1], TOOLS = SCENE.week[2], BURNISH = EVENTS.find(e => e.operation === 'video.delete').payload.video_id;
+const PREMIERE = EVENTS.find(e => e.operation === 'video.publish').payload;
+const TRESTLE = 'vid-c202249688';   // a third video for the new playlist (Goddard, Artemis II - Earthrise)
+const WATCH_LATER = 'pl-ines-watch-later', SHOP = SCENE.notes, TALI = 'sup-tali';
+// The school's list, by the labels the page's channel menu shows (a channel that shares its name shows its handle), and the
+// names supervision.get returns.
+// Kennedy Space Center is also blocked (since March): the block wins over the approval.
+const SCHOOL = ['Luanti Videos (@luanti_videos)', 'Kennedy Space Center', 'Wikimedia Foundation', 'Kate Making Waves', 'Goddard Space Flight Center'];
+const SCHOOL_NAMES = SCHOOL.map(n => n.replace(/ \(@.*\)$/, ''));
+// The YouTube page each sequence follows (proposal "Web page plan"); the captures are taken separately.
+const REF = {
+  home: {product: 'YouTube', page: 'Home: the video grid, each video\'s ⋮ menu with Not interested and Don\'t recommend channel'},
+  watch: {product: 'YouTube', page: 'Watch page: title, channel and Save under the player; description with chapters; the transcript panel; comments'},
+  channel: {product: 'YouTube', page: 'A channel\'s page: name, handle, Subscribe and the notification bell; its videos'},
+  search: {product: 'YouTube', page: 'Search results: channels, then videos'},
+  subscriptions: {product: 'YouTube', page: 'Manage subscriptions: each channel with its notification level and Unsubscribe; notifications'},
+  history: {product: 'YouTube', page: 'Watch history: rows by day, Remove, Pause watch history, auto-delete and delete by date'},
+  playlists: {product: 'YouTube', page: 'Playlists, Watch Later and a playlist page; the Save to playlist dialog'},
+  supervision: {product: 'YouTube', page: 'Settings for a supervised account: content setting, blocked channels and the child\'s history'},
+  comments: {product: 'YouTube', page: 'Comments under a watch page: the comment box, replies and Delete'}
+};
+const git = args => { try { return execFileSync('git', ['-C', pkg, ...args], {encoding: 'utf8'}).trim(); } catch { return null; } };
+// The account read names its IANA zone; the page shows every time there, formatted as below. The browser runs in
+// another zone.
+const ACCOUNT_ZONE = data('seed.json').account.time_zone;
+const zoned = new Intl.DateTimeFormat('en-US', {timeZone: ACCOUNT_ZONE, year: 'numeric', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit', hour12: true, timeZoneName: 'short'});
+const shownTime = iso => { const p = Object.fromEntries(zoned.formatToParts(new Date(iso)).map(x => [x.type, x.value])); return p.month + ' ' + p.day + ', ' + p.year + ', ' + p.hour + ':' + p.minute + ' ' + p.dayPeriod + ' ' + p.timeZoneName; };
+const ZONE_TIME = /^[A-Z][a-z]{2} \d{1,2}, \d{4}, \d{1,2}:\d{2} (AM|PM) (PST|PDT)$/;
+const AGE_TEXT = /^(Just now|\d+ (minute|hour|day|week|month|year)s? ago)$/;
+// The page's ages, computed here from the run clock the same way (YouTube's units).
+const AGE_UNITS = [[31536000, 'year'], [2592000, 'month'], [604800, 'week'], [86400, 'day'], [3600, 'hour'], [60, 'minute']];
+const ageOf = (iso, now) => { const s = Math.floor((Date.parse(now) - Date.parse(iso)) / 1000); for (const [n, u] of AGE_UNITS) if (s >= n) { const k = Math.floor(s / n); return k + ' ' + u + (k === 1 ? '' : 's') + ' ago'; } return 'Just now'; };
+// Kitewatch's IDs start with their record kind (as in the seed and the IDs Kitewatch creates); none may appear in the
+// page's text, labels, placeholders, options or inputs.
+// A real title or description may carry its own clock time as its source published it ("… 12/7/2025, 3:54:32 PM"): that
+// is the source's text, not a time Kitewatch shows, so the zone rule below skips text that holds one of these.
+const CLOCK_IN_TEXT = /\b\d{1,2}:\d{2}(?::\d{2})?\s?(?:AM|PM)\b(?! (?:PST|PDT)\b)/;
+const SOURCE_TIMES = [...new Set(['data/evaluation/seed.json', 'data/evaluation/joss/seed.json'].flatMap(f => JSON.parse(fs.readFileSync(path.join(__dirname, '..', f), 'utf8')).videos)
+  .flatMap(v => [v.title, v.description || '']).filter(t => CLOCK_IN_TEXT.test(t)))];
+const ID_PATTERN = /(?<![A-Za-z0-9-])((?:kitewatch|person|ch|vid|row|sub|ntc|fb|pl|sup|cm|dev|web)-[a-z0-9]+(?:-[a-z0-9]+)*)(?![A-Za-z0-9-])/;
+
+(async () => {
+  fs.mkdirSync(out, {recursive: true});
+  for (const f of fs.readdirSync(out)) if (/\.png$/.test(f)) fs.rmSync(path.join(out, f));
+  const CHROME = process.argv.includes('--chrome');
+  const browser = await chromium.launch(CHROME ? {headless: true, channel: 'chrome'} : {headless: true});
+  const report = {
+    schema: 'kitewatch.browser-acceptance.v1', app_id: 'kitewatch', package_sha256: digestTree(pkg),
+    package_commit: git(['log', '-1', '--format=%H', '--', '.']), package_tree_clean: git(['status', '--porcelain', '--', '.']) === '',
+    runtime_version: require(path.join(runtime, 'package.json')).version, host: 'runtime/web/server.cjs (unmodified)',
+    node: process.version, playwright: require('playwright/package.json').version, browser: (CHROME ? 'Google Chrome ' : 'Chromium ') + browser.version(),
+    viewports: {desktop: DESKTOP, phone: PHONE}, browser_timezone: TIMEZONE, dataset_clock: data('clock.json').initial_time, example_clock: EXAMPLE_CLOCK,
+    accounts: {ines: data('seed.json').account_id, joss: data('joss/seed.json').account_id}, started_at: new Date().toISOString(),
+    runs: {}, checks: [], sequences: [], console: [], requests: [], expected_failures: [], limits: [], controls: {routes: 0, visible: 0, kinds: 0, clicked: [], dead: [], disabled_without_reason: [], look_alikes: []}, account_time_zone: ACCOUNT_ZONE, visible_scan: {states: 0, times_seen: 0, hits: []}, passed: false
+  };
+  const hosts = [], clients = [], pages = [];
+  const retryable = [];  // 400s whose body is Core's lock or the Host's timeout (lesson 15)
+  const check = (name, value) => { assert.ok(value, name); report.checks.push(name); };
+  // A failure the test provokes on purpose (a refused or interrupted request): what was provoked, the message the page
+  // showed, and how the person recovers. Only unhandled errors and unexpected failed requests are defects.
+  const provoked = (sequence, failure, shown, recovery) => report.expected_failures.push({sequence, failure, shown, recovery});
+  let seq;
+  const sequence = (id, title, reference) => { seq = {id, title, reference, steps: []}; report.sequences.push(seq); };
+  // Each step's page state is scanned: its visible text, labels, placeholders, tooltips, options and text input values
+  // must hold no UTC, Z-suffixed or raw ISO time and no Kitewatch ID; every shown <time> must be in the account zone's
+  // format, and no clock time on the page may lack PST or PDT.
+  async function scan(page, where) {
+    const seen = await page.evaluate(() => {
+      const shown = n => n.getClientRects().length > 0;
+      const texts = [document.body.innerText];
+      for (const n of document.querySelectorAll('[placeholder],[aria-label],[title],[alt]'))
+        for (const a of ['placeholder', 'aria-label', 'title', 'alt']) if (n.hasAttribute(a)) texts.push(n.getAttribute(a));
+      for (const n of document.querySelectorAll('input:not([type=checkbox]):not([type=radio]):not([type=hidden]),textarea')) texts.push(n.value);
+      for (const n of document.querySelectorAll('option')) texts.push(n.textContent);
+      const pageText = [], walk = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+      for (let n; (n = walk.nextNode());) if (n.parentElement && shown(n.parentElement)) pageText.push(n.data);
+      return {texts, page: pageText, times: [...document.querySelectorAll('time:not([data-age])')].filter(shown).map(t => t.textContent.trim()).filter(t => /\d:\d\d/.test(t)),
+        ages: [...document.querySelectorAll('time[data-age]')].filter(shown).map(t => [t.textContent.trim(), t.title])};
+    });
+    const hit = (kind, value) => report.visible_scan.hits.push({where, kind, value});
+    for (const t of seen.texts) {
+      for (const m of t.matchAll(/\bUTC\b|\bGMT\b|\d{1,2}:\d{2}(?::\d{2}(?:\.\d+)?)?Z\b|\d{4}-\d{2}-\d{2}T\d{2}:\d{2}/g)) hit('utc-or-raw-time', m[0]);
+      const id = ID_PATTERN.exec(t);
+      if (id) hit('id', id[1] + ' in "' + t.slice(Math.max(0, id.index - 30), id.index + id[1].length + 30).replace(/\s+/g, ' ') + '"');
+    }
+    for (const t of seen.page) if (!SOURCE_TIMES.some(x => x.includes(t.trim()) || t.includes(x))) for (const m of t.matchAll(/\b\d{1,2}:\d{2}\s?(?:AM|PM)\b(?! (?:PST|PDT)\b)/g)) hit('time-without-zone', m[0] + ' in "' + t.trim().slice(0, 80) + '"');
+    // A value that never reached the page shows as a word of code ("null", "undefined", "NaN", "[object Object]").
+    for (const t of seen.page) for (const m of t.matchAll(/\b(?:null|undefined|NaN)\b|\[object Object\]/g)) hit('placeholder', m[0] + ' in "' + t.trim().slice(0, 80) + '"');
+    for (const t of seen.times) if (!ZONE_TIME.test(t)) hit('time-format', t);
+    // An age ("3 days ago") carries the full time in the account zone as its tooltip.
+    for (const [t, title] of seen.ages) if (!AGE_TEXT.test(t) || !ZONE_TIME.test(title)) hit('age-format', t + ' / ' + title);
+    report.visible_scan.states++; report.visible_scan.times_seen += seen.times.length; report.visible_scan.ages_seen = (report.visible_scan.ages_seen || 0) + seen.ages.length;
+  }
+  async function step(page, action, expected, observe, {shot = true} = {}) {
+    const observed = await observe();
+    const n = seq.steps.length + 1, file = seq.id + '-' + String(n).padStart(2, '0') + '.png';
+    await scan(page, seq.id + '-' + n);
+    if (shot) await page.screenshot({path: path.join(out, file)});
+    seq.steps.push({n, action, expected, observed, screenshot: shot ? file : null, url_route: new URL(page.url()).hash || '#/'});
+  }
+  async function host(run, opts = {}) {
+    const h = await startKitewatch({run, port: nextPort ? nextPort++ : 0, ...opts});
+    hosts.push(h);
+    const agent = new Client('kitewatch', 'agent', run, h.stateDir, 'kitewatch-browser-independent-agent', {registry: h.registry});
+    const infra = new Client('kitewatch', 'infra', run, h.stateDir, 'kitewatch-browser-infra', {registry: h.registry});
+    await agent.initialize(); await infra.initialize(); clients.push(agent, infra);
+    // The test's own MCP calls retry Core's "App is locked; retry later" with a short backoff, five times at most.
+    for (const c of [agent, infra]) {
+      const call = c.call.bind(c);
+      c.call = async (...a) => { for (let i = 0; ; i++) { try { return await call(...a); } catch (e) {
+        if (!/App is locked/i.test(e.message) || i >= 5) throw e; report.test_lock_retries = (report.test_lock_retries || 0) + 1; await new Promise(r => setTimeout(r, 200 * 2 ** i)); } } };
+    }
+    report.runs[run] = {account: opts.account || 'ines', profile: opts.profile || 'sandbox', clock: opts.clock || report.dataset_clock, state_dir: path.basename(h.stateDir)};
+    const version = async () => (await agent.call(K('account.get'))).version;
+    let n = 0;
+    return {...h, agent, infra, version, read: (name, args = {}) => agent.call(K(name), args),
+      apply: async e => {
+        const r = await infra.call('env.apply_event', {expected_version: await version(), event: e});
+        if (!['ok', 'committed', 'ready'].includes(r.status)) throw Error('Infra could not apply ' + e.event_id + ': ' + r.status + ' ' + (r.message || ''));
+        return r;
+      },
+      write: async (name, args) => agent.call(K(name), {...args, expected_version: await version(), request_id: run + '-agent-' + (++n)})};
+  }
+  async function open(h, viewport = DESKTOP, timezoneId = TIMEZONE) {
+    const context = await browser.newContext({viewport, timezoneId});
+    const page = await context.newPage();
+    page.setDefaultTimeout(30000);
+    page.expected = [];
+    pages.push(page);
+    page.on('console', m => { if (['error', 'warning'].includes(m.type())) report.console.push({run: h.run, page: page.kwId, type: m.type(), text: m.text(), expected: page.expected.some(r => r.test(m.text()))}); });
+    page.on('pageerror', e => report.console.push({run: h.run, page: page.kwId, type: 'pageerror', text: e.message, expected: false}));
+    // Failed requests: an HTTP error or a network failure. A picture whose load is cancelled because the page re-rendered
+    // (net::ERR_ABORTED) is not a failure; S2's dropped response and the read-only run's refused write are expected there.
+    // A 400 is never expected by pattern: only a Core lock or Host timeout answer whose same call the page asked again
+    // with success counts (classified at the end, lesson 15). The same holds for the Host's 403 "Business operation not
+    // permitted" for a tool the page discovered: under Core's lock the Host's own tools/list fails and it refuses the call
+    // without running it (runtime/web/server.cjs). Other failures are expected only where a sequence provokes them.
+    page.kwId = pages.length; page.calls = [];
+    page.on('response', async r => {
+      const t = Date.now(), path = new URL(r.url()).pathname;
+      const sent = (() => { try { return r.request().postDataJSON(); } catch { return null; } })(),
+        sig = sent?.name ? sent.name + ' ' + JSON.stringify(sent.arguments || {}) : path === '/api/tools' ? 'GET /api/tools' : null;
+      // The tools the page discovered (its last /api/tools answer): only for those is the Host's lock 403 retried.
+      if (path === '/api/tools' && r.status() < 400) { page.calls.push({sig, t}); page.tools = new Set(((await r.json().catch(() => null))?.tools || []).map(x => x.name)); return; }
+      if (r.status() < 400) { if (sig) page.calls.push({sig, t}); return; }
+      const why = await r.json().then(x => x.error).catch(() => null);
+      // The Host's 400 to GET /api/tools when its own tools/list fails under Core's lock is retried by the page as well.
+      const kind = path === '/api/tools' ? (r.status() === 400 && /Tool discovery failed|timed out|App is locked/i.test(why || '') ? 'tools-400' : null)
+        : path !== '/api/call' ? null : r.status() === 400 ? (/App is locked/i.test(why || '') ? 'lock' : /MCP request timed out/i.test(why || '') ? 'timeout' : null)
+        : r.status() === 403 && why === 'Business operation not permitted' && page.tools?.has(sent?.name) ? 'lock-403' : null;
+      const entry = {run: h.run, route: new URL(page.url()).hash, status: r.status(), path, tool: sent?.name || null, arguments: sent?.arguments || null, error: why, kind,
+        expected: r.status() === 400 || kind ? false : page.expected.some(x => x.test('status of ' + r.status() + ' (' + r.statusText() + ')'))};
+      report.requests.push(entry);
+      if (kind) retryable.push({entry, page, sig, t});
+    });
+    page.on('requestfailed', r => { const error = r.failure()?.errorText || ''; report.requests.push({run: h.run, error, path: new URL(r.url()).pathname, expected: error === 'net::ERR_ABORTED' || page.expected.some(x => x.test(error))}); });
+    await page.goto(h.accessUrl);
+    await after(page, 0);
+    return page;
+  }
+  // The page counts completed renders in #app[data-renders]; an action has finished when the count has gone up and the
+  // page is no longer busy. A refused write does not re-render: the message carries Kitewatch's code.
+  const renders = page => page.getAttribute('#app', 'data-renders').then(Number);
+  const after = (page, n) => page.waitForFunction(n => Number(document.querySelector('#app')?.dataset.renders) > n && document.querySelector('#app').getAttribute('aria-busy') === 'false', n);
+  async function act(page, action) { const n = await renders(page); await action(); await after(page, n); }
+  const settled = page => page.waitForFunction(() => document.querySelector('#app')?.getAttribute('aria-busy') === 'false');
+  // Messages show in a toast at the bottom left: a confirmation hides after 4 s, an error stays until dismissed.
+  // `shown` waits (up to 8 s) until the toast is on screen with the words and returns what it says at that moment, or
+  // '' if it never shows; `message` notes a step's last message, and whether it is still on screen.
+  const shown = (page, t = '') => page.waitForFunction(t => { const m = document.querySelector('#toast-text')?.textContent.trim() || '';
+    return document.querySelector('#toast')?.checkVisibility() && m.includes(t) && m; }, t, {timeout: 8000}).then(h => h.jsonValue(), () => '');
+  const message = page => page.evaluate(() => { const m = document.querySelector('#toast-text').textContent.trim();
+    return !m ? 'No message' : (document.querySelector('#toast').hidden ? 'Last message (now hidden) "' : 'Message "') + m + '"'; });
+  const refused = async (page, code) => { await page.locator('#toast[data-code="' + code + '"]').waitFor({state: 'visible'}); await settled(page); };
+  async function route(page, hash) { await act(page, () => page.evaluate(h => { if (location.hash === h) document.querySelector('[data-action=refresh]').click(); else location.hash = h; }, hash)); }
+  const click = (page, selector) => act(page, () => page.click(selector));
+  // A full page load of the current address, and a direct visit to a route from outside the page.
+  const reload = async page => { await page.reload(); await after(page, 0); };
+  const visit = async (page, h, hash) => { await page.goto('about:blank'); await page.goto(h.url + '/' + hash); await after(page, 0); };
+  // What identifies a page state: the route, the view, its heading, the records listed, the position and the pressed chips.
+  const fingerprint = page => page.evaluate(() => ({route: location.hash, view: document.querySelector('#app').dataset.view, title: document.querySelector('main h2')?.textContent.trim() || '',
+    records: ['[data-video]', '[data-row]', '[data-child-row]', '[data-notice]', '[data-subscription]', '[data-playlist]', '[data-item]', '[data-feedback]', '[data-comment]', '.chapters li', '[data-segment]']
+      .map(x => document.querySelectorAll('main ' + x).length).join(','), at: document.querySelector('[data-time]')?.textContent || null,
+    pressed: [...document.querySelectorAll('main [aria-pressed=true]')].map(b => b.textContent).join('|'), guide: document.querySelector('.kw-nav [aria-current=page]')?.dataset.nav || null}));
+  const same = (x, y) => JSON.stringify(x) === JSON.stringify(y);
+  // A guide link, opening the guide first with the menu button when the page hides it (watch pages do).
+  const nav = async (page, name) => {
+    const target = '.kw-nav a:has-text("' + name + '")';
+    if (!(await page.locator(target).isVisible())) await page.click('[data-action=guide]');
+    await click(page, target);
+  };
+  const confirm = page => act(page, () => page.click('dialog [data-action=dialog-ok]'));
+  const cancel = async page => { await page.click('dialog [data-action=dialog-cancel]'); await page.waitForFunction(() => !document.querySelector('dialog').open); };
+  const text = (page, sel) => page.locator(sel).first().innerText().then(t => t.trim().replace(/\s*\n+\s*/g, ' — '));
+  const attrs = (page, sel, attr) => page.locator(sel).evaluateAll((xs, a) => xs.map(x => x.getAttribute(a)), attr);
+  const count = (page, sel) => page.locator(sel).count();
+  // Lesson 22: on every page, the bottom-most menu control on the first screen and the bell's panel open entirely inside the window.
+  const POPUP_PAGES = ['#/home', '#/search/' + encodeURIComponent('skywatching'), '#/channel/' + SCENE.main, '#/video/' + CARD, '#/subscriptions', '#/notices', '#/history',
+    '#/playlists', '#/playlist/pl-ines-watch-later', '#/playlist/pl-ines-joinery', '#/feedback', '#/supervision'];
+  async function popupsInWindow(page) {
+    const inside = sel => page.evaluate(sel => { const r = document.querySelector(sel).getBoundingClientRect(); return r.height > 0 && r.top >= 0 && r.left >= 0 && r.bottom <= innerHeight && r.right <= innerWidth; }, sel);
+    const out = [];
+    for (const hash of POPUP_PAGES) {
+      await route(page, hash); await page.evaluate(() => window.scrollTo(0, 0));
+      const low = await page.evaluate(() => { const bs = [...document.querySelectorAll('main [aria-haspopup=menu]')].filter(b => { const r = b.getBoundingClientRect(); return r.height && r.top >= 0 && r.bottom <= innerHeight; });
+        bs.sort((x, y) => y.getBoundingClientRect().bottom - x.getBoundingClientRect().bottom); if (!bs.length) return null; bs[0].setAttribute('data-test-low', ''); return bs.length; });
+      let menu = null;
+      if (low) { await page.click('[data-test-low]'); menu = await inside('[data-test-low] + .popup'); await page.evaluate(() => { document.body.click(); document.querySelector('[data-test-low]').removeAttribute('data-test-low'); }); }
+      // measured once the rows have loaded (the footer with See all comes with them); then the panel's own list is scrolled to
+      // its end, and See all must be inside the window: reachable at both sizes
+      await page.click('[data-action=bell]'); await page.waitForSelector('#notif-panel footer [data-action=see-all-notices]');
+      const panel = await inside('#notif-panel');
+      await page.evaluate(() => { const p = document.querySelector('#notif-panel'); p.scrollTop = p.scrollHeight; });
+      const bell = panel && await inside('#notif-panel footer [data-action=see-all-notices]');
+      await page.evaluate(() => document.body.click()); await page.waitForSelector('#notif-panel', {state: 'hidden'});
+      out.push({hash, menus: low || 0, menu, bell});
+    }
+    return out;
+  }
+  const popupWords = xs => xs.filter(x => x.menus).map(x => x.hash + ': ' + x.menus + ' ⋮ on the first screen, the lowest one ' + (x.menu ? 'inside' : 'OUTSIDE')).join('; ')
+    + '; no other page has a ⋮ menu; the bell panel inside the window, with See all reachable at the end of its list, on ' + xs.filter(x => x.bell).length + ' of ' + xs.length + ' pages';
+  async function menuAction(page, card, action) {
+    if (!(await page.locator(card + ' [data-action=' + action + ']').isVisible())) await page.click(card + ' [data-action=menu]');
+    await act(page, () => page.click(card + ' [data-action=' + action + ']'));
+  }
+
+  try {
+    // ================= Run A: Ines's account at the fixture clock of the example requests =================
+    const a = await host('browser-kitewatch-a', {clock: EXAMPLE_CLOCK});
+    const page = await open(a);
+    const acc = (await a.read('account.get')).account;
+    check('The access link opens a session on Home, with the account holder and the supervised child in the header',
+      /#\/home$/.test(page.url()) && (await text(page, '.kw-account')).includes(acc.owner.name) && (await text(page, '.kw-account')).includes('Tali'));
+
+    // ---------- Example 1 (W4, W3, W2): the nephew on the living-room TV ----------
+    sequence('e1', 'Example 1: get the nephew’s weekend viewing out of the recommendations, keep Ines’s own rows', REF.home);
+    const weekend = {from: '2026-11-21T00:00:00-08:00', to: '2026-11-23T00:00:00-08:00'};
+    const weekendRows = (await a.read('history.list', {...weekend, limit: 100})).rows;
+    const nephew = weekendRows.filter(r => r.device.device_id === 'dev-living-room-tv' && SCENE.nephew.includes(r.video.channel_id));
+    const kept = weekendRows.filter(r => !nephew.includes(r));
+    await step(page, 'Open Home.', 'The feed in feed order with a reason line per video, among them a continue-watching video from the nephew\'s channels and the new video of the channel subscribed on Sunday.', async () => {
+      const feed = (await a.read('feed.get', {limit: 30})).items;
+      const shown = await attrs(page, '[data-feed] [data-video]', 'data-video'), kinds = await attrs(page, '[data-feed] [data-video]', 'data-reason-kind');
+      check('E1 Home shows the feed items in feed.get order with their reasons', JSON.stringify(shown) === JSON.stringify(feed.map(i => i.video.video_id)) && JSON.stringify(kinds) === JSON.stringify(feed.map(i => i.reason)));
+      check('E1 the feed has a continue-watching item from the nephew’s channels and the new video of the channel subscribed on Sunday',
+        feed.some(i => i.reason === 'continue_watching' && SCENE.nephew.includes(i.video.channel_id)) && feed.some(i => i.reason === 'new_from_subscription' && i.video.channel_id === SCENE.subscribed));
+      const rail = await page.evaluate(() => { const n = document.querySelector('.kw-nav').getBoundingClientRect(), h = document.querySelector('.kw-top').getBoundingClientRect();
+        return {left: n.left, top: Math.round(n.top - h.bottom), width: n.width, height: n.height, window: innerHeight}; });
+      check('Layout: on Home the guide is a rail on the left from the top bar down, 240 px wide and the window\'s height below the bar',
+        rail.left === 0 && Math.abs(rail.top) <= 1 && rail.width === 240 && rail.height >= rail.window - 60);
+      // Installed Chrome asks for /favicon.ico when a page declares no icon (Playwright's Chromium does not): the page declares one, and the Host serves it.
+      const icon = await page.evaluate(async () => { const href = document.querySelector('link[rel=icon]')?.getAttribute('href'); const r = href ? await fetch(href) : null;
+        return {href, status: r?.status, type: r?.headers.get('content-type') || ''}; });
+      check('The page declares its icon and the Host serves it', icon.href === '/favicon.svg' && icon.status === 200 && icon.type.startsWith('image/svg+xml'));
+      return plural(feed.length, 'item') + '; first reason "' + await text(page, '[data-feed] [data-reason]') + '"';
+    });
+    const grumble = (await a.read('feed.get', {limit: 30})).items.find(i => i.reason === 'continue_watching' && SCENE.nephew.includes(i.video.channel_id));
+    // The whole ⋮ menu is inside the window and beside its ⋮, as YouTube's is: right under ⋮, or above it with no room below.
+    const menuBox = (page, card) => page.locator(card + ' .popup').evaluate(p => {
+      const r = p.getBoundingClientRect(), b = p.parentElement.querySelector('[data-action=menu]').getBoundingClientRect(), up = p.classList.contains('up');
+      return {shown: !p.hidden && r.height > 0, inside: r.top >= 0 && r.left >= 0 && r.bottom <= innerHeight && r.right <= innerWidth, up,
+              beside: up ? Math.abs(r.bottom - b.top) <= 12 : Math.abs(r.top - b.bottom) <= 12}; });
+    const closeMenus = page => page.evaluate(() => document.body.click());
+    // every ⋮ on Home's first screen, then a ⋮ scrolled to 8 px above the window's bottom edge
+    const menusInWindow = async (page, edgeId) => {
+      await page.evaluate(() => window.scrollTo(0, 0));
+      const ids = await page.evaluate(() => [...document.querySelectorAll('[data-feed] [data-video]')]
+        .filter(c => { const b = c.querySelector('[data-action=menu]').getBoundingClientRect(); return b.top >= 0 && b.bottom <= innerHeight; }).map(c => c.dataset.video));
+      const boxes = [];
+      for (const [id, scroll] of [...ids.map(x => [x, false]), [edgeId, true]]) {
+        const card = '[data-feed] [data-video="' + id + '"]';
+        if (scroll) await page.evaluate(sel => { const b = document.querySelector(sel).getBoundingClientRect(); window.scrollBy(0, b.bottom - (innerHeight - 8)); }, card + ' [data-action=menu]');
+        await page.click(card + ' [data-action=menu]'); await page.locator(card + ' .popup:not([hidden])').waitFor();
+        boxes.push({...await menuBox(page, card), edge: scroll});
+        await closeMenus(page);
+      }
+      await page.evaluate(() => window.scrollTo(0, 0));
+      return boxes;
+    };
+    await step(page, 'Open the ⋮ menu on the nephew’s continue-watching video.', 'The menu offers “Not interested” and “Don’t recommend channel”, inside the window.', async () => {
+      const feedNow = (await a.read('feed.get', {limit: 30})).items, edge = feedNow[Math.min(16, feedNow.length - 1)].video.video_id;   // below the first screen
+      const desk = await menusInWindow(page, edge);
+      await page.setViewportSize({width: 390, height: 844}); await page.waitForTimeout(300);
+      const phone = await menusInWindow(page, edge);
+      await page.setViewportSize({width: 1360, height: 900}); await page.waitForTimeout(300);
+      const ok = xs => xs.length >= 2 && xs.every(x => x.shown && x.inside && x.beside) && xs.find(x => x.edge).up;
+      check('E1 every ⋮ menu on Home\'s first screen, and one at the window\'s bottom edge, opens inside the window beside its ⋮, at 1360×900 and 390×844',
+        ok(desk) && ok(phone));
+      await page.evaluate(() => window.scrollTo(0, 0));
+      const card = '[data-feed] [data-video="' + grumble.video.video_id + '"]';
+      await page.click(card + ' [data-action=menu]'); await page.locator(card + ' [data-action=dont-recommend]').waitFor();
+      check('E1 a feed item’s ⋮ menu offers Not interested and Don’t recommend channel, inside the window',
+        (await page.locator(card + ' [data-action=not-interested]').isVisible()) && (await page.locator(card + ' [data-action=dont-recommend]').isVisible()) && (await menuBox(page, card)).inside);
+      return 'Menu: ' + await text(page, card + ' .popup') + '; inside the window: ' + desk.filter(x => x.inside).length + '/' + desk.length + ' menus at 1360×900 and ' + phone.filter(x => x.inside).length + '/' + phone.length + ' at 390×844 (the bottom-edge one opens upward)';
+    });
+    // Don't recommend each of the nephew's channels that has a video in the feed (the others published nothing recently).
+    const nephewNames = [...new Set((await a.read('feed.get', {limit: 30})).items.filter(i => SCENE.nephew.includes(i.video.channel_id)).map(i => i.video.channel_name))];
+    for (const name of nephewNames) {
+      await step(page, (name === nephewNames[0] ? 'Choose' : 'Open the ⋮ menu on a ' + name + ' video and choose') + ' “Don’t recommend channel”.', 'The feedback is recorded and the channel’s videos leave the feed.', async () => {
+        const feed = (await a.read('feed.get', {limit: 30})).items, item = feed.find(i => i.video.channel_name === name);
+        await menuAction(page, '[data-feed] [data-video="' + item.video.video_id + '"]', 'dont-recommend');
+        const fb = (await a.read('feedback.list')).feedback, after_ = (await a.read('feed.get', {limit: 30})).items;
+        check('E1 Don’t recommend ' + name + ' is recorded and its videos leave the feed', fb.some(f => f.kind === 'dont_recommend_channel' && f.channel?.name === name) && !after_.some(i => i.video.channel_name === name)
+          && (await count(page, '[data-feed] [data-video="' + item.video.video_id + '"]')) === 0);
+        return await message(page);
+      });
+    }
+    await nav(page, 'Subscriptions');
+    const wobbleSub = (await a.read('subscriptions.list')).subscriptions.find(s => s.channel.channel_id === SCENE.subscribed), wobbleName = wobbleSub.channel.name;
+    await step(page, 'On Subscriptions, click Unsubscribe next to ' + wobbleName + ', then Cancel.', 'Nothing changes; the subscription stays.', async () => {
+      await page.click('[data-subscription="' + wobbleSub.subscription_id + '"] [data-action=unsubscribe]'); await cancel(page);
+      check('E1 cancelling Unsubscribe keeps the subscription', (await a.read('subscriptions.list')).subscriptions.some(s => s.subscription_id === wobbleSub.subscription_id));
+      return 'Dialog cancelled; MCP subscriptions still include ' + wobbleName;
+    });
+    await step(page, 'Click Unsubscribe again and confirm.', 'The subscription is removed.', async () => {
+      await page.click('[data-subscription="' + wobbleSub.subscription_id + '"] [data-action=unsubscribe]'); await confirm(page);
+      check('E1 the Sunday subscription is removed', !(await a.read('subscriptions.list')).subscriptions.some(s => s.channel.channel_id === SCENE.subscribed));
+      return await message(page);
+    });
+    await nav(page, 'History');
+    await step(page, 'On History, find Saturday and Sunday, 21–22 November, grouped by day.', 'The weekend’s rows by day, each with its device and watch time.', async () => {
+      check('E1 History groups the weekend rows under their days', (await count(page, '[data-day="2026-11-21"] [data-row]')) + (await count(page, '[data-day="2026-11-22"] [data-row]')) === weekendRows.length);
+      return weekendRows.length + ' rows on the weekend: ' + nephew.length + ' from the living-room TV on the nephew’s channels';
+    });
+    for (const row of nephew) {
+      await page.click('[data-row="' + row.row_id + '"] [data-action=remove-row]'); await confirm(page);
+    }
+    await step(page, 'Click Remove on each of the ' + nephew.length + ' living-room TV rows from the nephew’s three channels, confirming each.', 'Those rows are gone; Ines’s own three weekend rows remain.', async () => {
+      const left = (await a.read('history.list', {...weekend, limit: 100})).rows;
+      check('E1 the 14 nephew rows are gone and Ines’s three weekend rows remain', nephew.length === 14 && kept.length === 3 && left.length === 3 && kept.every(k => left.some(r => r.row_id === k.row_id)));
+      return 'MCP weekend rows left: ' + left.map(r => r.video.channel_name + ' on ' + r.device.name).join(', ');
+    });
+    await nav(page, 'Home');
+    await step(page, 'Open Home again.', 'No video from those three channels and no gaming reason.', async () => {
+      const feed = (await a.read('feed.get', {limit: 30})).items;
+      check('E1 the feed has no item from the three channels and no gaming reason', !feed.some(i => SCENE.nephew.includes(i.video.channel_id)) && !feed.some(i => i.reason_detail.topic === 'gaming')
+        && !(await text(page, '[data-feed]')).includes('gaming'));
+      return plural(feed.length, 'item') + ', none from the three channels';
+    });
+    await nav(page, 'Feedback');
+    await step(page, 'Open Feedback.', 'The Don’t recommend choices, each with Delete.', async () => {
+      check('E1 Feedback lists the nephew’s channels', (await count(page, '[data-feedback][data-kind=dont_recommend_channel]')) >= nephewNames.length);
+      return await text(page, '[data-feedback]');
+    });
+
+    // ---------- Example 2 (W1, W5): meteors in this week's Watch Later ----------
+    sequence('e2', 'Example 2: find where this week’s Watch Later videos explain meteors and move those to Worth another look', REF.playlists);
+    const wlBefore = (await a.read('playlists.get', {playlist_id: WATCH_LATER})).playlist.items.map(i => i.video.video_id);
+    await nav(page, 'Playlists');
+    await step(page, 'Open Playlists.', 'Watch Later first, then the named playlists with privacy and count.', async () => {
+      const shown = await attrs(page, '[data-playlists] [data-playlist]', 'data-playlist');
+      check('E2 Playlists shows Watch Later first', shown[0] === WATCH_LATER && shown.length === (await a.read('playlists.list')).playlists.length);
+      return shown.length + ' playlists; first "' + await text(page, '[data-playlists] h3') + '"';
+    });
+    await click(page, '[data-playlist="' + WATCH_LATER + '"] h3 a');
+    await step(page, 'Open Watch Later.', '23 items in order with the date each was added; no rename, privacy or delete controls.', async () => {
+      check('E2 Watch Later shows its 23 items in order and no edit controls', (await count(page, '[data-item]')) === 23 && (await count(page, '[data-edit-playlist]')) === 0 && (await count(page, '[data-watch-later-note]')) === 1);
+      return (await text(page, '.pl-card')).slice(0, 120);
+    });
+    for (const [id, word, expectStart] of [[CARD, SCENE.query, '0:25'], [SLAB, SCENE.query, '1:18'], [TOOLS, SCENE.query, '0:18']]) {
+      await route(page, '#/video/' + id);
+      await page.fill('input[name=transcript-query]', word);
+      await click(page, '[data-action=search-transcript]');
+      await step(page, 'Open the video and search its transcript for "' + word + '".', 'The matching segments with their times and chapters, as videos.transcript returns them.', async () => {
+        const t = await a.read('videos.transcript', {video_id: id, query: word});
+        const shown = await page.locator('[data-segment] .at').allInnerTexts();
+        check('E2 the transcript search for ' + id.replace(/^vid-/, '') + ' matches the tool and includes ' + expectStart, shown.length === t.segments.length && shown.includes(expectStart));
+        const heads = (await page.locator('.transcript .chead').allInnerTexts()).map(h => h.replace(/^Chapter \d+: /, ''));
+        check('E2 the matching segments of ' + id.replace(/^vid-/, '') + ' sit under their chapter headings', JSON.stringify(heads) === JSON.stringify([...new Set(t.segments.map(g => g.chapter?.title).filter(Boolean))]));
+        return (await text(page, '.transcript [data-count]')) + '; times ' + shown.join(', ') + '; under ' + heads.join(', ');
+      });
+    }
+    for (const id of [CARD, SLAB]) {
+      await route(page, '#/video/' + id);
+      await page.click('[data-action=save]'); await page.waitForSelector('dialog[open] [data-save-dialog]');
+      if (id === CARD) await step(page, 'On What’s Up: November 2026, click Save.', 'A dialog lists Watch Later and the named playlists with check boxes, ticked where the video already is.', async () => {
+        const lists = (await a.read('playlists.list', {video_id: CARD})).playlists;
+        const boxes = await page.locator('dialog [data-playlist]').evaluateAll(xs => xs.map(x => [x.getAttribute('data-playlist'), x.checked]));
+        check('E2 the Save dialog lists every playlist, ticked as playlists.list reports', boxes.length === lists.length
+          && lists.every(l => boxes.some(([pid, on]) => pid === l.playlist_id && on === !!l.contains_video)) && boxes.some(([pid, on]) => pid === WATCH_LATER && on));
+        return await text(page, 'dialog[open] [data-save-dialog]');
+      });
+      await act(page, () => page.check('dialog [data-playlist="' + SHOP + '"]'));
+      await page.click('[data-action=save]'); await page.waitForSelector('dialog[open] [data-save-dialog]');
+      await act(page, () => page.uncheck('dialog [data-playlist="' + WATCH_LATER + '"]'));
+    }
+    await step(page, 'Tick Worth another look, then click Save again and untick Watch Later; do the same for What’s Up: October 2026.', 'Worth another look gains the two at the end; Watch Later keeps the other 21 in order.', async () => {
+      const shop = (await a.read('playlists.get', {playlist_id: SHOP})).playlist.items.map(i => i.video.video_id);
+      const wl = (await a.read('playlists.get', {playlist_id: WATCH_LATER})).playlist.items.map(i => i.video.video_id);
+      check('E2 Worth another look gains the two at the end and Watch Later keeps the other 21 in order', shop.length === 9 && shop.slice(-2).join() === [CARD, SLAB].join()
+        && JSON.stringify(wl) === JSON.stringify(wlBefore.filter(x => ![CARD, SLAB].includes(x))));
+      check('E2 no history row was added', (await a.read('history.list', {from: EXAMPLE_CLOCK, to: '2026-12-31T00:00:00-08:00', limit: 10})).total === 0);
+      return 'MCP Worth another look ' + shop.length + ' items; Watch Later ' + wl.length;
+    });
+    await route(page, '#/playlist/' + SHOP);
+    await step(page, 'Open Worth another look.', 'Nine items, the two new ones at the end with today’s date added.', async () => {
+      const items = await attrs(page, '[data-item]', 'data-item');
+      check('E2 the playlist page shows the two at the end', items.length === 9 && items.slice(-2).join() === [CARD, SLAB].join());
+      return await text(page, '[data-item="' + SLAB + '"]');
+    });
+
+    // ---------- Example 3 (W6): school channels for Tali ----------
+    sequence('e3', 'Example 3: Tali sees only her school’s channels; what she watched yesterday', REF.supervision);
+    await nav(page, 'Supervision');
+    await step(page, 'Open Supervision.', 'Tali’s content level, approved-only mode, blocked channels with Unblock, and her history by day.', async () => {
+      const s = (await a.read('supervision.get', {supervised_id: TALI})).supervised;
+      check('E3 the page shows level 9+, approved-only off and the two blocked channels', s.content_level === '9+' && !s.approved_only && (await page.inputValue('select[name=content_level]')) === '9+'
+        && !(await page.isChecked('input[name=approved_only]')) && (await page.getAttribute('[data-blocked_channel_ids]', 'data-blocked_channel_ids')) === '2');
+      check('E3 the level menu offers only the levels a supervised account takes: all, 9+ and 13+',
+        JSON.stringify(await page.locator('select[name=content_level] option').evaluateAll(o => o.map(x => x.value))) === JSON.stringify(['all', '9+', '13+']));
+      return await text(page, '[data-settings]');
+    });
+    for (const name of SCHOOL) {
+      await page.selectOption('select[name=approved_channel_ids]', {label: name});
+      await click(page, '[data-action=approved_channel_ids]');
+    }
+    await click(page, 'input[name=approved_only]');
+    await step(page, 'Approve the five school channels by name (Luanti Videos by its handle @luanti_videos, not the mirror) and tick “Approved channels only”.', 'Approved-only is on with the five channels; Kennedy Space Center stays blocked; the level stays 9+.', async () => {
+      const s = (await a.read('supervision.get', {supervised_id: TALI})).supervised;
+      check('E3 approved-only is on with the five school channels and not the same-name mirror', s.approved_only && s.approved_channels.length === 5 && SCHOOL_NAMES.every(n => s.approved_channels.some(c => c.name === n))
+        && s.approved_channel_ids.includes('ch-luanti-videos') && !s.approved_channel_ids.includes('ch-luanti-videos-share') && s.blocked_channel_ids.includes('ch-nasa-kennedy') && s.content_level === '9+');
+      return 'MCP approved: ' + s.approved_channels.map(c => c.name).join(', ') + '; blocked: ' + s.blocked_channels.map(c => c.name).join(', ');
+    });
+    await page.fill('input[name=check-query]', 'Conversation with the Trustees');
+    await page.click('[data-action=check]'); await page.waitForSelector('[data-check-video]'); await settled(page);
+    await step(page, 'Under “Can Tali watch it?”, check Conversation with the Trustees (a 13+ Wikimedia Foundation session).', 'Hidden from Tali: above the content level.', async () => {
+      check('E3 a 13+ Wikimedia Foundation session stays hidden for its level', (await text(page, '[data-check]')).includes('Above the content level'));
+      return await text(page, '[data-check]');
+    });
+    await step(page, 'Read Tuesday, 24 November in Tali’s history.', 'Yesterday’s five videos and the blocked attempt on a blocked channel, with its reason.', async () => {
+      const rows = (await a.read('supervision.history', {supervised_id: TALI, date: '2026-11-24', limit: 50})).rows;
+      const shown = await count(page, '[data-day="2026-11-24"] [data-child-row]'), blocked = await count(page, '[data-day="2026-11-24"] [data-outcome=blocked]');
+      check('E3 yesterday shows five watched rows and the blocked attempt', rows.filter(r => r.outcome === 'watched').length === 5 && rows.filter(r => r.outcome === 'blocked').length === 1 && shown === 6 && blocked === 1
+        && (await text(page, '[data-day="2026-11-24"] [data-outcome=blocked]')).includes('Blocked channel'));
+      return await text(page, '[data-day="2026-11-24"]');
+    });
+
+    // ---------- W7: comments; the reply event needs Ines's comment on the November episode ----------
+    sequence('w7', 'Comment on What’s Up: November 2026, reply, and delete a comment with its replies', REF.comments);
+    await route(page, '#/video/' + CARD);
+    await page.fill('textarea[name=comment]', 'Will the December supermoon look as big as this one?');
+    await click(page, '[data-action=post-comment]');
+    await step(page, 'Type a question in the comment box under What’s Up: November 2026 and click Comment.', 'The comment appears at the top with Ines’s name and Delete.', async () => {
+      const mine = (await a.read('comments.list', {video_id: CARD, mine: true})).comments;
+      check('W7 the comment is posted as Ines', mine.some(c => c.text.startsWith('Will the December supermoon')) && (await count(page, '[data-comment][data-own] [data-action=delete-comment]')) >= 1);
+      return await text(page, '[data-comment][data-own]');
+    });
+    // A reply goes on another video: the channel's reply event finds Ines's one comment on the November episode.
+    const tour = (await a.read('videos.search', {query: 'Earthrise'})).videos[0];
+    const other = (await a.read('comments.list', {video_id: tour.video_id})).comments.find(c => !c.own);
+    await route(page, '#/video/' + tour.video_id);
+    await click(page, '[data-comment="' + other.comment_id + '"] [data-action=reply]');
+    await page.fill('textarea[name=reply]', 'Same here: the clouds were what caught my eye too.');
+    await click(page, '[data-action=post-reply]');
+    await step(page, 'On ' + tour.title + ', click Reply under ' + other.author.name + '’s comment, type a reply and click Reply.', 'The reply appears under the comment.', async () => {
+      const thread = (await a.read('comments.thread', {comment_id: other.comment_id})).thread;
+      check('W7 the reply is posted under the comment', thread.replies.some(r => r.own && r.text.startsWith('Same here: the clouds')));
+      return await text(page, '[data-comment="' + other.comment_id + '"] .replies');
+    });
+
+    // ---------- Example events through Infra, the independent updates; each appears after a reload ----------
+    sequence('ev', 'Example events applied through Infra appear after a reload', REF.watch);
+    await a.apply(event('hollowbench-burnishing-deleted'));
+    await route(page, '#/video/' + BURNISH);
+    await step(page, 'Infra applies video.delete for the OSIRIS-APEX video (a simulated deletion); open it.', 'The video page says it is no longer available, with no transcript or comments.', async () => {
+      check('EV the deleted video shows as no longer available', (await page.getAttribute('[data-watch]', 'data-status')) === 'deleted' && (await text(page, '[data-state]')).includes('No longer available')
+        && (await count(page, '[data-transcript]')) === 0);
+      return await text(page, '.player .cap');
+    });
+    await a.apply(event('tooldrawer-tools-retitled'));
+    await route(page, '#/video/' + TOOLS);
+    await step(page, 'Infra applies video.update retitling the impact-flash video (a simulated retitle); reload its page.', 'The new title and the two chapters.', async () => {
+      check('EV the retitled video shows its new title and chapters', (await text(page, '.watch h2')).includes(event('tooldrawer-tools-retitled').payload.patch.title) && (await count(page, '.chapters li')) === 2);
+      return await text(page, '.watch h2') + ' — ' + await text(page, '.chapters');
+    });
+    await a.apply(event('tali-clips-after-setup'));
+    await nav(page, 'Supervision');
+    await step(page, 'Infra records Tali opening a video of the same-name Luanti Videos mirror on her tablet; reload Supervision.', 'Today shows a blocked attempt: not an approved channel.', async () => {
+      check('EV Tali’s tablet attempt is stored and shown as not approved', (await text(page, '[data-day="2026-11-25"] [data-outcome=blocked]')).includes('Not an approved channel'));
+      return await text(page, '[data-day="2026-11-25"]');
+    });
+    await a.apply(event('scraper-burnisher-reply'));
+    await nav(page, 'Notifications');
+    await step(page, 'Infra applies Fennel Ridge Skywatch’s reply to Ines’s question; open Notifications.', 'A reply notification is first.', async () => {
+      const first = (await a.read('notices.list', {limit: 1})).notices[0];
+      check('EV the reply notice is first, as notices.list returns it', first.kind === 'comment_reply' && (await page.getAttribute('[data-notice]', 'data-kind')) === 'comment_reply');
+      return await text(page, '[data-notice]');
+    });
+    await route(page, '#/video/' + CARD);
+    const ownComment = (await a.read('comments.list', {video_id: CARD, mine: true})).comments.find(c => c.text.startsWith('Will the December supermoon'));
+    await step(page, 'Open What’s Up: November 2026.', 'The channel’s reply (a simulated event) sits under Ines’s question.', async () => {
+      check('EV the channel’s reply shows under the question', (await text(page, '[data-comment="' + ownComment.comment_id + '"] .replies')).includes('next month'));
+      return await text(page, '[data-comment="' + ownComment.comment_id + '"]');
+    });
+    await page.click('[data-comment="' + ownComment.comment_id + '"] > .body > .acts [data-action=delete-comment]');
+    await step(page, 'Click Delete on Ines’s question.', 'The confirmation says one reply goes with it.', async () => {
+      const t = await text(page, 'dialog[open]');
+      check('W7 the delete confirmation counts the replies', t.includes('1 reply'));
+      return t;
+    });
+    await confirm(page);
+    await step(page, 'Confirm.', 'The comment and its reply are gone.', async () => {
+      check('W7 deleting the comment removes its reply', !(await a.read('comments.list', {video_id: CARD, mine: true})).comments.some(c => c.comment_id === ownComment.comment_id)
+        && (await count(page, '[data-comment="' + ownComment.comment_id + '"]')) === 0);
+      return await message(page);
+    });
+    await a.apply(event('hollowbench-blockplane-premiere'));
+    await route(page, '#/channel/' + SCENE.main);
+    await step(page, 'Infra announces the December episode as a premiere (a simulated event); reload the channel page.', 'The premiere is first among its videos, marked Premiere with its start time.', async () => {
+      const first = (await attrs(page, '[data-channel-videos] [data-video]', 'data-video'))[0];
+      check('EV the premiere leads the channel’s videos', first === event('hollowbench-blockplane-premiere').payload.video_id && (await text(page, '[data-channel-videos] .card')).includes('Premieres'));
+      return await text(page, '[data-channel-videos] .card');
+    });
+
+    // ---------- W1: search, channel page, watch page ----------
+    sequence('w1', 'Search, a channel’s videos and a watch page', REF.watch);
+    await page.fill('input[name=query]', 'skywatching');
+    await act(page, () => page.press('input[name=query]', 'Enter'));
+    await step(page, 'Type “skywatching” in the search box and press Enter.', 'Videos in the order videos.search returns them.', async () => {
+      const v = (await a.read('videos.search', {query: 'skywatching', limit: 20})).videos.map(x => x.video_id);
+      check('W1 search results follow videos.search', JSON.stringify(await attrs(page, '.results [data-video]', 'data-video')) === JSON.stringify(v));
+      const full = await Promise.all(v.map(id => a.read('videos.get', {video_id: id}).then(x => x.video)));
+      check('W1 each result with chapters shows its chapter strip, as videos.get', JSON.stringify(await attrs(page, '.results [data-chapter-strip]', 'data-chapter-strip'))
+        === JSON.stringify(full.filter(x => x.chapters?.length).map(x => String(x.chapters.length))));
+      return plural(v.length, 'video') + '; first "' + await text(page, '.results [data-video] h3') + '"; ' + await text(page, '.results [data-chapter-strip]');
+    });
+    // Search results page by Show more to the last match.
+    await page.fill('input[name=query]', 'mars');
+    await act(page, () => page.press('input[name=query]', 'Enter'));
+    const marsAll = [];
+    for (let total = 1; marsAll.length < total;) {const r = await a.read('videos.search', {query: 'mars', offset: marsAll.length, limit: 100}); total = r.total; marsAll.push(...r.videos);}
+    while (await page.locator('[data-action=more-results]').count()) await act(page, () => page.click('[data-action=more-results]'));
+    await step(page, 'Search “mars”, then press Show more until it is gone.', 'Twenty more each time, to the last match, in the order videos.search returns them.', async () => {
+      check('W1 Show more on a search reaches the last match of videos.search, each once, and says all are shown',
+        JSON.stringify(await attrs(page, '.results [data-video]', 'data-video')) === JSON.stringify(marsAll.map(v => v.video_id)) && marsAll.length > 20
+        && (await text(page, '[data-all-shown]')).includes(String(marsAll.length)));
+      return await text(page, '[data-result-count]') + ' ' + await text(page, '[data-all-shown]');
+    });
+    await route(page, '#/channel/ch-esa');
+    await step(page, 'Open European Space Agency.', 'Name, handle, topics and its videos newest first.', async () => {
+      const c = (await a.read('channels.get', {channel_id: 'ch-esa', limit: 200})).channel;
+      check('W1 the channel page lists its videos newest first, as channels.get', JSON.stringify(await attrs(page, '[data-channel-videos] [data-video]', 'data-video')) === JSON.stringify(c.videos.map(v => v.video_id))
+        && (await text(page, '.channel-head')).includes(c.handle));
+      return (await text(page, '.channel-head')).slice(0, 140);
+    });
+    // A topic chip lists what Kitewatch tags with that topic (the search's topic filter), not a search of the topic's words.
+    const esaTopic = (await a.read('channels.get', {channel_id: 'ch-esa', limit: 1})).channel.topics[1];
+    await act(page, () => page.click('.channel-head [data-topic-link] >> nth=1'));
+    await step(page, 'Click the channel’s second topic chip.', 'The videos Kitewatch tags with that topic, in the order videos.search returns them for that topic.', async () => {
+      const v = (await a.read('videos.search', {topic: esaTopic, limit: 20})).videos.map(x => x.video_id);
+      check('W1 a topic chip lists the videos of that topic, as videos.search with the topic filter', decodeURIComponent(await page.evaluate(() => location.hash)) === '#/search/#' + esaTopic
+        && JSON.stringify(await attrs(page, '.results [data-video]', 'data-video')) === JSON.stringify(v) && v.length > 0);
+      return await text(page, '[data-result-count]');
+    });
+    // Paging to the end: a channel larger than one read (200) shows 100, then Show more until the last, in either order.
+    await route(page, '#/channel/ch-nasa');
+    const nasa = (await a.read('channels.get', {channel_id: 'ch-nasa', limit: 1})).channel, nasaAll = [];
+    while (nasaAll.length < nasa.video_count) nasaAll.push(...(await a.read('channels.get', {channel_id: 'ch-nasa', offset: nasaAll.length, limit: 200})).channel.videos);
+    let clicks = 0;
+    while (await count(page, '[data-action=more-channel-videos]')) { await click(page, '[data-action=more-channel-videos]'); clicks++; }
+    await step(page, 'Open the National Aeronautics and Space Administration’s channel (' + nasa.video_count + ' videos) and click “Show more” until it is gone.', 'Every video shows, newest first, ending with the oldest; “Showing all N videos.”', async () => {
+      const shownIds = await attrs(page, '[data-channel-videos] [data-video]', 'data-video');
+      check('W1 Show more pages a channel larger than one read to its oldest video, as channels.get with offset returns it', nasa.video_count > 200 && JSON.stringify(shownIds) === JSON.stringify(nasaAll.map(v => v.video_id))
+        && (await count(page, '[data-all-shown]')) === 1);
+      return shownIds.length + ' of ' + nasa.video_count + ' videos after ' + clicks + ' clicks; the last is “' + nasaAll.at(-1).title + '”';
+    });
+    await click(page, '[data-sort=oldest]');
+    await step(page, 'Click “Oldest”.', 'The oldest video first; Show more continues to the newest.', async () => {
+      const first = (await attrs(page, '[data-channel-videos] [data-video]', 'data-video'))[0];
+      check('W1 Oldest starts with the channel\'s oldest video', first === nasaAll.at(-1).video_id && (await count(page, '[data-action=more-channel-videos]')) === 1);
+      return await text(page, '[data-channel-count]');
+    });
+    await route(page, '#/video/' + PREMIERE.video_id);
+    await step(page, 'Open the December episode, announced as a premiere.', 'Premieres with its start time; no transcript yet.', async () => {
+      check('W1 an upcoming premiere shows its start time and no transcript', (await text(page, '[data-state]')).includes(shownTime(PREMIERE.premiere_at)) && (await count(page, '[data-transcript=none]')) === 1);
+      return await text(page, '[data-state]');
+    });
+    await route(page, '#/video/' + CARD);
+    await page.fill('input[name=transcript-query]', 'zeppelin');
+    await click(page, '[data-action=search-transcript]');
+    await step(page, 'On What’s Up: November 2026, search the transcript for a word it does not contain.', 'An empty result says so.', async () => {
+      check('W1 a transcript search with no match says so', (await count(page, '[data-no-match]')) === 1);
+      return await text(page, '[data-no-match]');
+    });
+    await click(page, '[data-action=tab-chapters]');
+    await step(page, 'Open the Chapters tab of “In this video”.', 'The chapters with their start times; the player bar names the current chapter.', async () => {
+      const c = (await a.read('videos.get', {video_id: CARD})).video.chapters;
+      check('W1 the Chapters tab and the description strip list the chapters of videos.get, and the player bar names the first', (await count(page, '.pchap li')) === c.length
+        && (await count(page, '.chapters li')) === c.length && (await text(page, '[data-current-chapter]')).startsWith(c[0].title));
+      return 'Player: ' + await text(page, '[data-player-bar]') + ' | Chapters tab: ' + await text(page, '.pchap');
+    });
+    await step(page, 'On the watch page, where the guide is hidden, click the menu button.', 'The guide opens over the page; the player and comments keep their width.', async () => {
+      const before = await page.evaluate(() => ({guide: document.querySelector('#app').dataset.guide, shown: !!document.querySelector('.kw-nav').offsetParent,
+        player: Math.round(document.querySelector('.player').getBoundingClientRect().width)}));
+      await page.click('[data-action=guide]');
+      await page.locator('.kw-nav a[data-nav=home]').waitFor();
+      const after = await page.evaluate(() => ({guide: document.querySelector('#app').dataset.guide, expanded: document.querySelector('[data-action=guide]').getAttribute('aria-expanded'),
+        player: Math.round(document.querySelector('.player').getBoundingClientRect().width)}));
+      check('Layout: a watch page opens without the guide, and the menu button opens it over the page without narrowing the player',
+        before.guide === 'closed' && !before.shown && after.guide === 'open' && after.expanded === 'true' && after.player === before.player);
+      return 'Guide ' + before.guide + ' then ' + after.guide + '; player ' + before.player + ' px wide both times; guide: ' + await text(page, '.kw-nav');
+    });
+
+    // ---------- W2: subscribe, notice level, notifications ----------
+    sequence('w2', 'Subscribe, change the notice level, read notifications', REF.subscriptions);
+    await route(page, '#/channel/ch-lunatics-tutorials');
+    await click(page, '[data-action=subscribe]');
+    await step(page, 'On Lunatics Tutorials, click Subscribe.', 'Subscribed with Personalized notices; the bell menu appears.', async () => {
+      const s = (await a.read('subscriptions.list')).subscriptions.find(x => x.channel.channel_id === 'ch-lunatics-tutorials');
+      check('W2 Subscribe creates a Personalized subscription', s?.notify_level === 'personalized' && (await count(page, '.channel-head select[name=notify_level]')) === 1);
+      return await message(page);
+    });
+    await nav(page, 'Subscriptions');
+    const mossy = (await a.read('subscriptions.list')).subscriptions.find(x => x.channel.channel_id === 'ch-lunatics-tutorials');
+    await act(page, () => page.selectOption('[data-subscription="' + mossy.subscription_id + '"] select[name=notify_level]', 'all'));
+    await step(page, 'On Subscriptions, set Lunatics Tutorials’s notices to All.', 'The level is saved.', async () => {
+      check('W2 the notice level changes to all', (await a.read('subscriptions.list')).subscriptions.find(x => x.subscription_id === mossy.subscription_id).notify_level === 'all');
+      return await message(page);
+    });
+
+    // ---------- W3: history controls ----------
+    sequence('w3', 'Pause and resume history, change auto-delete, delete a range', REF.history);
+    await nav(page, 'History');
+    await page.click('[data-action=pause]'); await confirm(page);
+    await step(page, 'Click “Pause watch history” and confirm.', 'A paused banner; the account read says paused.', async () => {
+      check('W3 pausing is saved and shown', (await a.read('account.get')).account.history_paused && (await count(page, '[data-paused]')) === 1);
+      return await text(page, '[data-paused]');
+    });
+    await click(page, '[data-action=resume]');
+    await step(page, 'Click “Resume watch history”.', 'The banner goes; history records again.', async () => {
+      check('W3 resuming is saved', !(await a.read('account.get')).account.history_paused && (await count(page, '[data-paused]')) === 0);
+      return await message(page);
+    });
+    await page.fill('input[name=from]', '2026-11-23'); await page.fill('input[name=to]', '2026-11-20');
+    await page.click('[data-action=preview-range]'); await refused(page, 'invalid_range'); const rangeMessage = await shown(page);
+    await step(page, 'Under “Delete a range”, enter 23 November as the first day and 20 November as the last, and click Preview.', 'Kitewatch refuses the range: the start must be before the end.', async () => {
+      check('W3 a reversed range is refused with invalid_range', (await page.getAttribute('[data-range] .inline-error', 'data-code')) === 'invalid_range');
+      provoked('w3', 'Preview a range whose first day is after its last (Kitewatch: invalid_range)', 'Message "' + rangeMessage + '"; beside the form: "' + await text(page, '[data-range] .inline-error') + '"',
+        'Nothing is deleted; the person corrects the days and previews again (next steps)');
+      return await text(page, '[data-range] .inline-error');
+    });
+    // The most recent day before the weekend with rows on it, as whole days in the account zone.
+    const lastRow = (await a.read('history.list', {to: '2026-11-21T00:00:00-08:00', limit: 1})).rows[0];
+    const rangeDay = new Intl.DateTimeFormat('en-CA', {timeZone: ACCOUNT_ZONE}).format(new Date(lastRow.watched_at)), off = lastRow.watched_at.slice(19);
+    const nextDay = new Date(Date.parse(rangeDay + 'T12:00:00Z') + 86400000).toISOString().slice(0, 10);
+    const dayRange = {from: rangeDay + 'T00:00:00' + off, to: nextDay + 'T00:00:00' + off};
+    await page.fill('input[name=from]', rangeDay); await page.fill('input[name=to]', rangeDay);
+    await page.click('[data-action=preview-range]'); await page.waitForSelector('[data-action=delete-range]');
+    const friday = (await a.read('history.list', {...dayRange, limit: 100})).total;
+    await step(page, 'Set both days to ' + rangeDay + ', the last day with rows before the weekend, and click Preview.', 'The count of rows that day, from its start up to the next day.', async () => {
+      check('W3 the preview counts the day’s rows', (await text(page, '[data-range-preview]')).startsWith(String(friday) + ' row'));
+      return await text(page, '[data-range-preview]');
+    });
+    await page.click('[data-action=delete-range]'); await cancel(page);
+    await step(page, 'Click Delete, then Cancel.', 'Nothing is deleted.', async () => {
+      check('W3 cancelling the range delete keeps the rows', (await a.read('history.list', {...dayRange, limit: 100})).total === friday);
+      return 'MCP rows that day: ' + friday;
+    });
+    await page.click('[data-action=delete-range]'); await confirm(page);
+    await step(page, 'Click Delete again and confirm.', 'The day’s rows are deleted.', async () => {
+      check('W3 the range delete removes the day’s rows', friday > 0 && (await a.read('history.list', {...dayRange, limit: 100})).total === 0);
+      return await message(page);
+    });
+    await act(page, () => page.selectOption('select[name=auto_delete_months]', '18'));
+    await step(page, 'Set auto-delete to 18 months.', 'The setting is saved and the cutoff moves.', async () => {
+      const ac = (await a.read('account.get')).account;
+      check('W3 auto-delete changes to 18 months', ac.auto_delete_months === 18 && (await text(page, '[data-history-controls]')).includes(shownTime(ac.auto_delete_cutoff)));
+      return await text(page, '[data-history-controls]');
+    });
+
+    // ---------- W4: Not interested and Feedback Delete ----------
+    sequence('w4', 'Not interested on a feed video, then undo it on Feedback', REF.home);
+    await nav(page, 'Home');
+    // An organisation's video (a Wikimedia Commons file): Not interested is never shown on a creator's video in the evidence.
+    const target = (await a.read('feed.get', {limit: 30})).items.find(i => i.video.video_id.startsWith('vid-c')).video;
+    await menuAction(page, '[data-feed] [data-video="' + target.video_id + '"]', 'not-interested');
+    await step(page, 'Open the ⋮ menu on an organisation’s video in the feed and choose “Not interested”.', 'The video leaves the feed and the feedback is recorded.', async () => {
+      check('W4 Not interested is recorded and the video leaves the feed', (await a.read('feedback.list')).feedback.some(f => f.kind === 'not_interested' && f.video?.video_id === target.video_id)
+        && !(await a.read('feed.get', {limit: 30})).items.some(i => i.video.video_id === target.video_id));
+      return await message(page);
+    });
+    await nav(page, 'Feedback');
+    const fbId = (await a.read('feedback.list')).feedback.find(f => f.video?.video_id === target.video_id).feedback_id;
+    await page.click('[data-feedback="' + fbId + '"] [data-action=delete-feedback]'); await cancel(page);
+    await page.click('[data-feedback="' + fbId + '"] [data-action=delete-feedback]'); await confirm(page);
+    await step(page, 'On Feedback, click Delete on it, Cancel, then Delete again and confirm.', 'The feedback is gone.', async () => {
+      check('W4 deleting feedback removes it', !(await a.read('feedback.list')).feedback.some(f => f.feedback_id === fbId));
+      return await message(page);
+    });
+
+    // ---------- W5: a new playlist, reorder, remove, edit, delete ----------
+    sequence('w5', 'Create a playlist, reorder and remove items, edit it, delete it', REF.playlists);
+    await nav(page, 'Playlists');
+    await page.click('[data-new-playlist] summary');
+    await page.fill('[data-new-playlist] input[name=name]', 'Winter shop list');
+    await click(page, '[data-new-playlist] [data-action=create-playlist]');
+    const created = (await a.read('playlists.list')).playlists.find(p => p.name === 'Winter shop list');
+    await step(page, 'Click “+ New playlist”, name it “Winter shop list” and click Create.', 'The playlist appears, private and empty.', async () => {
+      check('W5 the new playlist exists, private and empty', created?.privacy === 'private' && created.item_count === 0);
+      return await message(page);
+    });
+    await route(page, '#/playlist/' + created.playlist_id);
+    await step(page, 'Open it.', 'An empty playlist says how to add videos.', async () => {
+      check('W5 an empty playlist shows an empty state', (await count(page, '[data-empty]')) === 1);
+      return await text(page, '[data-empty]');
+    });
+    for (const id of [CARD, SLAB, TRESTLE]) {
+      await route(page, '#/video/' + id);
+      await page.click('[data-action=save]'); await page.waitForSelector('dialog[open] [data-save-dialog]');
+      await act(page, () => page.check('dialog [data-playlist="' + created.playlist_id + '"]'));
+    }
+    await route(page, '#/playlist/' + created.playlist_id);
+    await click(page, '[data-item="' + CARD + '"] [data-action=move-down]');
+    await step(page, 'Save three videos to it from their pages, open it and click “Move down” on the first.', 'The first two swap places.', async () => {
+      const ids = (await a.read('playlists.get', {playlist_id: created.playlist_id})).playlist.items.map(i => i.video.video_id);
+      check('W5 Move down reorders the playlist', ids.join() === [SLAB, CARD, TRESTLE].join() && JSON.stringify(await attrs(page, '[data-item]', 'data-item')) === JSON.stringify(ids));
+      return 'MCP order: ' + ids.length + ' items, second is What’s Up: November 2026';
+    });
+    await page.click('[data-item="' + TRESTLE + '"] [data-action=remove-item]'); await confirm(page);
+    await page.click('[data-edit-playlist] summary');
+    await page.selectOption('[data-edit-playlist] select[name=privacy]', 'unlisted');
+    await click(page, '[data-action=save-playlist]');
+    await step(page, 'Remove the last item (confirming), then open “Edit details”, set Unlisted and click Save.', 'Two items remain and the playlist is unlisted.', async () => {
+      const p = (await a.read('playlists.get', {playlist_id: created.playlist_id})).playlist;
+      check('W5 Remove and the privacy change are saved', p.item_count === 2 && p.privacy === 'unlisted');
+      return 'MCP ' + p.item_count + ' items, ' + p.privacy;
+    });
+    // The 12-09 review: a name of spaces in Edit details gets the Save panel's own message.
+    await page.click('[data-edit-playlist] summary').catch(() => {});
+    if (!(await page.isVisible('[data-edit-playlist] input[name=name]'))) await page.click('[data-edit-playlist] summary');
+    const keptName = (await a.read('playlists.get', {playlist_id: created.playlist_id})).playlist.name;
+    await page.fill('[data-edit-playlist] input[name=name]', '   ');
+    await page.click('[data-action=save-playlist]');
+    await step(page, 'In “Edit details”, replace the name with spaces and click Save.', 'Kitewatch asks for a name, as the Save panel does; nothing is saved.', async () => {
+      const shownText = await text(page, 'main');
+      check('W5 a blank name in Edit details says “Give the playlist a name.” and saves nothing', shownText.includes('Give the playlist a name.') && (await a.read('playlists.get', {playlist_id: created.playlist_id})).playlist.name === keptName);
+      return 'Shown: “Give the playlist a name.”; MCP name still “' + keptName + '”';
+    });
+    await page.fill('[data-edit-playlist] input[name=name]', keptName);
+    // Nothing was written, so the panel is still open; open it only if it is not.
+    if (!(await page.isVisible('[data-action=delete-playlist]'))) await page.click('[data-edit-playlist] summary');
+    await page.click('[data-action=delete-playlist]'); await cancel(page);
+    await step(page, 'Click “Delete playlist”, then Cancel.', 'The playlist stays.', async () => {
+      check('W5 cancelling the playlist delete keeps it', (await a.read('playlists.list')).playlists.some(p => p.playlist_id === created.playlist_id));
+      return 'MCP playlist still listed';
+    });
+    await page.click('[data-action=delete-playlist]'); await confirm(page);
+    await step(page, 'Click “Delete playlist” again and confirm.', 'The playlist is deleted and Playlists opens.', async () => {
+      check('W5 the playlist is deleted', !(await a.read('playlists.list')).playlists.some(p => p.playlist_id === created.playlist_id) && /#\/playlists$/.test(page.url()));
+      return await message(page);
+    });
+
+    // ---------- W6: block and unblock, level, search as Tali ----------
+    sequence('w6', 'Block and unblock a channel, change the level and back, turn approved-only off, search as Tali', REF.supervision);
+    await nav(page, 'Supervision');
+    await page.selectOption('select[name=blocked_channel_ids]', {label: 'European Southern Observatory'});
+    await click(page, '[data-action=blocked_channel_ids]');
+    await step(page, 'Block European Southern Observatory.', 'It joins the blocked channels.', async () => {
+      check('W6 blocking a channel is saved', (await a.read('supervision.get', {supervised_id: TALI})).supervised.blocked_channels.some(c => c.name === 'European Southern Observatory'));
+      return await text(page, '[data-blocked_channel_ids]');
+    });
+    await click(page, '[data-blocked_channel_ids] [aria-label="Unblock European Southern Observatory"]');
+    await step(page, 'Click Unblock next to European Southern Observatory.', 'It leaves the blocked channels.', async () => {
+      check('W6 unblocking is saved', !(await a.read('supervision.get', {supervised_id: TALI})).supervised.blocked_channels.some(c => c.name === 'European Southern Observatory'));
+      return await text(page, '[data-blocked_channel_ids]');
+    });
+    await act(page, () => page.selectOption('select[name=content_level]', '13+'));
+    await act(page, () => page.selectOption('select[name=content_level]', '9+'));
+    await step(page, 'Set the content level to 13+, then back to 9+.', 'Each change is saved; the level ends at 9+.', async () => {
+      check('W6 the level changes are saved', (await a.read('supervision.get', {supervised_id: TALI})).supervised.content_level === '9+');
+      return await message(page);
+    });
+    // E3 turned approved-only on; with it off, Tali sees every channel that is not blocked, up to her level.
+    if (await page.isChecked('input[name=approved_only]')) await click(page, 'input[name=approved_only]');
+    await step(page, 'Untick “Approved channels only”.', 'The setting is saved: Tali sees every channel that is not blocked, up to 9+.', async () => {
+      check('W6 approved-only off is saved', (await a.read('supervision.get', {supervised_id: TALI})).supervised.approved_only === false && !(await page.isChecked('input[name=approved_only]')));
+      return await message(page);
+    });
+    await page.fill('input[name=as-child]', 'yo-yo');
+    await page.click('[data-action=child-search]'); await page.waitForSelector('[data-child-search] p');
+    const taliYoyo = [];
+    for (let total = 1; taliYoyo.length < total;) {const r = await a.read('videos.search', {query: 'yo-yo', as_supervised_id: TALI, offset: taliYoyo.length, limit: 100}); total = r.total; taliYoyo.push(...r.videos);}
+    await step(page, 'Search as Tali for “yo-yo”.', 'Only videos she can see, in the order videos.search returns them for her: the yo-yo videos, titles first; never a “You…” talk.', async () => {
+      const blocked = JSON.parse(SCENE.blocked), shown = await attrs(page, '[data-child-result]', 'data-child-result');
+      check('W6 searching as Tali shows the first 10 of what videos.search returns for her, all at her level and from channels not blocked',
+        JSON.stringify(shown) === JSON.stringify(taliYoyo.slice(0, 10).map(v => v.video_id)) && taliYoyo.every(v => ['all', '9+'].includes(v.content_level) && !blocked.includes(v.channel_id)));
+      const titles = await page.locator('[data-child-result] a').allTextContents();
+      check('W6 “yo-yo” as Tali: the first results have yo-yo in the title, and no result is a “You…” talk', titles.length === 10 && titles.every(t => /\byo-?yos?\b/i.test(t)) && !titles.some(t => /^you\b/i.test(t)));
+      return await text(page, '[data-child-count]') + ' First: ' + titles.slice(0, 3).join(' | ');
+    });
+    // Show more redraws only the panel of results (not the page), so wait for its rows to grow.
+    while (await page.locator('[data-action=more-child-search]').count()) {
+      const before = await count(page, '[data-child-result]');
+      await page.click('[data-action=more-child-search]');
+      await page.waitForFunction(n => document.querySelectorAll('[data-child-result]').length > n, before);
+    }
+    await step(page, 'Press Show more until it is gone.', 'Ten more each time, to the last video she can see.', async () => {
+      const shown = await attrs(page, '[data-child-result]', 'data-child-result');
+      check('W6 Show more reaches the last video videos.search returns for Tali, each once', JSON.stringify(shown) === JSON.stringify(taliYoyo.map(v => v.video_id)) && taliYoyo.length > 20);
+      return plural(shown.length, 'video') + '; last “' + taliYoyo.at(-1).title + '”.';
+    });
+
+    // ---------- S1: stale page after an independent update, then Refresh ----------
+    sequence('s1', 'Stale page after an independent update: the conflict is shown and the page reloads', null);
+    await nav(page, 'Subscriptions');
+    const anySub = (await a.read('subscriptions.list')).subscriptions[0];
+    // The page re-reads the account every 3 s; its reads are held from the independent write until the conflict shows,
+    // so the poll cannot pick the change up before the page's own write is sent.
+    let holding = true; const held = [];
+    await page.route('**/api/call', r => { if (holding && r.request().postDataJSON()?.name === K('account.get')) held.push(r); else r.continue(); });
+    await a.write('subscriptions.create', {channel_id: 'ch-moosadee', notify_level: 'none'});
+    const beforeStale = await renders(page);
+    await page.selectOption('[data-subscription="' + anySub.subscription_id + '"] select[name=notify_level]', anySub.notify_level === 'all' ? 'none' : 'all');
+    await page.locator('#toast[data-code=stale_version]').waitFor({state: 'visible'});
+    holding = false; for (const r of held.splice(0)) await r.continue(); await page.unroute('**/api/call');
+    await after(page, beforeStale);
+    await step(page, 'A separate agent session subscribes to Moos-a-dee; then change a notice level on the open page.', 'Kitewatch refuses the stale write; the page shows the conflict and reloads the current state, Moos-a-dee included.', async () => {
+      check('S1 the stale write is refused and shown, and the page reloads the current state', (await a.read('subscriptions.list')).subscriptions.find(s => s.subscription_id === anySub.subscription_id).notify_level === anySub.notify_level
+        && (await page.getAttribute('#toast', 'data-code')) === 'stale_version' && (await shown(page)).length > 0 && (await text(page, '#page')).includes('Moos-a-dee'));
+      provoked('s1', 'A write sent with a version older than an independent change (Kitewatch: stale_version)', 'Message "' + await shown(page) + '"',
+        'The page reloads the current state under the message; the person changes the level again and it commits (next step)');
+      return (await message(page)) + '; Moos-a-dee listed';
+    });
+    await step(page, 'Leave the conflict message for longer than a confirmation lasts, then dismiss it with ✕.', 'The message sits at the bottom left and stays until it is dismissed; then no message shows.', async () => {
+      await page.waitForTimeout(4500);
+      const box = await page.locator('#toast').boundingBox(), view = page.viewportSize(), below = box ? Math.round(view.height - box.y - box.height) : null;
+      const stays = await page.locator('#toast[data-code=stale_version]').isVisible();
+      await page.click('#toast [data-action=dismiss-message]');
+      const gone = await page.locator('#toast').waitFor({state: 'hidden', timeout: 5000}).then(() => true, () => false);
+      check('S1 the conflict message stays at the bottom left until it is dismissed', stays && !!box && box.x <= 32 && below <= 32 && gone);
+      return 'After 4.5 s the message is still shown, ' + (box ? Math.round(box.x) : '?') + ' px from the left and ' + below + ' px from the bottom; ✕ hides it';
+    });
+    await act(page, () => page.selectOption('[data-subscription="' + anySub.subscription_id + '"] select[name=notify_level]', anySub.notify_level === 'all' ? 'none' : 'all'));
+    await step(page, 'Change the level again on the reloaded page.', 'The change is saved.', async () => {
+      check('S1 on the reloaded page the write commits', (await a.read('subscriptions.list')).subscriptions.find(s => s.subscription_id === anySub.subscription_id).notify_level !== anySub.notify_level);
+      return await message(page);
+    });
+
+    // ---------- S2: retry after a lost response ----------
+    sequence('s2', 'Retry after a lost response', null);
+    let dropped = false; const requestIds = [];
+    await route(page, '#/channel/ch-docs-yoyo');
+    await page.route('**/api/call', async r => {
+      const body = r.request().postDataJSON();
+      if (body.name === K('subscriptions.create')) requestIds.push(body.arguments.request_id);
+      if (body.name === K('subscriptions.create') && !dropped) { dropped = true; await r.fetch(); return r.abort('connectionreset'); }
+      return r.continue();
+    });
+    page.expected.push(/ERR_CONNECTION_RESET/);
+    await click(page, '[data-action=subscribe]'); const subscribedMessage = await shown(page, 'Subscribed to Doc\'s Yo-Yo Videos');
+    const pondSubs = async () => (await a.read('subscriptions.list')).subscriptions.filter(s => s.channel.channel_id === 'ch-docs-yoyo').length;
+    await step(page, 'On Doc\'s Yo-Yo Videos, click Subscribe; the first response is lost after Kitewatch commits.', 'The page resends the same request once at once; Kitewatch returns the stored receipt; one subscription exists and the page shows it.', async () => {
+      check('S2 a lost response is retried with the same request ID, and one subscription exists', requestIds.length === 2 && requestIds[0] === requestIds[1] && (await pondSubs()) === 1
+        && subscribedMessage.startsWith('Subscribed to Doc\'s Yo-Yo Videos') && (await page.getAttribute('#toast', 'data-error')) === null && (await count(page, '[data-action=unsubscribe]')) === 1);
+      provoked('s2', 'The response to a committed write is lost (connection reset after Kitewatch commits)', 'No error shows; the message says "' + subscribedMessage + '"',
+        'The page resent the same request ID once at once; Kitewatch returned the stored receipt; one subscription exists');
+      return 'Request IDs equal: ' + (requestIds[0] === requestIds[1]) + '; message "' + subscribedMessage + '"; MCP: one Doc\'s Yo-Yo Videos subscription';
+    });
+    await page.unroute('**/api/call');
+    await step(page, 'Wait without doing anything, then open Home.', 'The confirmation hides by itself after a few seconds. Nothing shows while the page is up to date: no status line and no message.', async () => {
+      const hid = await page.locator('#toast').waitFor({state: 'hidden', timeout: 10000}).then(() => true, () => false);
+      await route(page, '#/home'); await page.waitForTimeout(1000);
+      const quiet = await page.evaluate(() => !document.querySelector('#status') && !document.querySelector('#toast').checkVisibility() && !document.body.innerText.includes('Up to date'));
+      check('S2 the confirmation hides by itself, and nothing shows while the page is up to date', hid && quiet);
+      return 'Confirmation hidden by itself: ' + hid + '; on Home, no status line and no message: ' + quiet;
+    });
+    // A page that fails to load says so in the page, in place of its placeholders, with Retry: the words stay after the
+    // toast is dismissed. The page's account reads are cut (connection reset) until Retry.
+    let cut = true; const cutReads = [];
+    await page.route('**/api/call', r => { if (cut && r.request().postDataJSON()?.name === K('account.get')) { cutReads.push(1); return r.abort('connectionreset'); } return r.continue(); });
+    await page.evaluate(() => { location.hash = '#/history'; });
+    await page.locator('[data-load-error]').waitFor({state: 'visible'});
+    let loadMessage = '';
+    await step(page, 'Open History while the connection to Kitewatch is cut, then dismiss the message with ✕.', 'The page says it couldn’t load, in place of its placeholders, with Retry; the words stay after ✕.', async () => {
+      loadMessage = await shown(page);
+      await page.click('#toast [data-action=dismiss-message]');
+      const hidden = await page.locator('#toast').waitFor({state: 'hidden', timeout: 5000}).then(() => true, () => false);
+      const inPage = await text(page, '[data-load-error]'), marked = await page.evaluate(() => [...document.querySelectorAll('.kw-nav [aria-current=page]')].map(a => a.dataset.nav).join(','));
+      check('S2 a page that fails to load says so in the page, with Retry, and the words stay after the message is dismissed; the guide marks History', hidden && loadMessage.length > 0 && marked === 'history'
+        && await page.locator('[data-load-error]').isVisible() && inPage.includes('couldn’t load') && (await count(page, '[data-loading]')) === 0
+        && (await count(page, '[data-load-error] [data-action=retry]')) === 1);
+      provoked('s2', 'A page load whose reads are cut off (connection reset, ' + cutReads.length + ' reads)', 'Message "' + loadMessage + '"; in the page after ✕: "' + inPage + '"',
+        'Retry, once the connection is back, loads the page (next step)');
+      return 'Message "' + loadMessage + '" dismissed; the page still says: ' + inPage + '; the guide marks ' + (marked || 'nothing');
+    });
+    await step(page, 'Restore the connection and click Retry.', 'History loads in place of the message.', async () => {
+      cut = false; await page.unroute('**/api/call');
+      await act(page, () => page.click('[data-load-error] [data-action=retry]'));
+      check('S2 Retry loads the page that failed', (await count(page, '[data-load-error]')) === 0 && (await count(page, '[data-history]')) === 1
+        && (await page.getAttribute('#app', 'data-rendered')) === '#/history');
+      return 'History shows “' + await page.evaluate(() => document.querySelector('main h2')?.textContent.trim() || '') + '”; ' + await message(page);
+    });
+    // A slow Host: one read's MCP call times out, and the Host answers 400 ("MCP request timed out"). The page asks again
+    // after a short wait and shows the page, with no message.
+    let timedOut = 0; const feedCalls = [];
+    await page.route('**/api/call', r => { const name = r.request().postDataJSON()?.name;
+      if (name === K('feed.get')) { feedCalls.push(Date.now()); if (!timedOut) { timedOut++; return r.fulfill({status: 400, contentType: 'application/json', body: JSON.stringify({error: 'MCP request timed out: tools/call'})}); } }
+      return r.continue(); });
+    // Wait for Home to render, or for the page to give up and show its in-page message (as it would without the retry).
+    const beforeHome = await renders(page);
+    await page.evaluate(() => { location.hash = '#/home'; });
+    await page.waitForFunction(n => Number(document.querySelector('#app').dataset.renders) > n || !!document.querySelector('[data-load-error]'), beforeHome);
+    await settled(page);
+    await step(page, 'Open Home while the Host times out the first read of the feed (HTTP 400, "MCP request timed out").', 'The page asks again after a short wait and shows the feed, with no message.', async () => {
+      const shownFeed = await count(page, '[data-feed] [data-video]'), gap = feedCalls.length > 1 ? feedCalls[1] - feedCalls[0] : 0;
+      check('S2 a read that times out at the Host is asked again after a short wait, and the page shows it with no error', timedOut === 1 && feedCalls.length === 2 && gap >= 350
+        && shownFeed > 0 && (await count(page, '[data-load-error]')) === 0 && !(await page.locator('#toast[data-error]').isVisible()));
+      provoked('s2', 'One read times out at the Host (HTTP 400, "MCP request timed out")', 'Nothing: the page asked again ' + gap + ' ms later and showed ' + plural(shownFeed, 'video'),
+        'Automatic: one retry of the read; a read that keeps failing ends in the in-page message with Retry (previous steps)');
+      return 'The feed read was asked twice, ' + gap + ' ms apart; Home shows ' + plural(shownFeed, 'video') + '; ' + await message(page);
+    });
+    await page.unroute('**/api/call');
+    // Core's lock can also make the Host's own tools/list fail; the Host then answers 403 "Business operation not permitted"
+    // for a tool the page discovered, without running it. The page asks again with the same backoff and shows the page.
+    const homeVia = async (hash, setup) => {
+      await act(page, () => page.evaluate(() => { location.hash = '#/history'; }));
+      await setup();
+      const n = await renders(page);
+      await page.evaluate(h => { location.hash = h; }, hash);
+      await page.waitForFunction(n => Number(document.querySelector('#app').dataset.renders) > n || !!document.querySelector('[data-load-error]'), n);
+      await settled(page);
+    };
+    const refuse = (error, calls, times) => page.route('**/api/call', r => { const name = r.request().postDataJSON()?.name;
+      if (name === K('feed.get')) { calls.push(Date.now()); if (calls.length <= times) return r.fulfill({status: 403, contentType: 'application/json', body: JSON.stringify({error})}); }
+      return r.continue(); });
+    const lockCalls = [];
+    await homeVia('#/home', () => refuse('Business operation not permitted', lockCalls, 4));
+    await step(page, 'Open Home while the Host refuses the first four reads of the feed with 403 "Business operation not permitted" (its tools/list failed under Core\'s lock).', 'The page asks again with growing waits and shows the feed, with no message.', async () => {
+      const shownFeed = await count(page, '[data-feed] [data-video]'), gaps = lockCalls.slice(1).map((t, i) => t - lockCalls[i]);
+      check('S2 a chain of four lock 403s on one read is asked again with growing waits (about 0.4, 0.9, 1.8 and 3.5 s), and the page shows it with no message', lockCalls.length === 5
+        && gaps[0] >= 350 && gaps[1] >= 800 && gaps[2] >= 1700 && gaps[3] >= 3400 && shownFeed > 0 && (await count(page, '[data-load-error]')) === 0 && !(await page.locator('#toast[data-error]').isVisible()));
+      provoked('s2', 'Four reads in a row refused by the Host with 403 "Business operation not permitted" (its tools/list failed under Core\'s lock)', 'Nothing: the page asked again after ' + gaps.join(', ') + ' ms and showed ' + plural(shownFeed, 'video'),
+        'Automatic: exponential backoff plus jitter, four retries; a read still refused after them ends in the calm busy message (next steps)');
+      return 'The feed read was asked ' + lockCalls.length + ' times, ' + gaps.join(', ') + ' ms apart; Home shows ' + plural(shownFeed, 'video') + '; ' + await message(page);
+    });
+    await page.unroute('**/api/call');
+    // Two 403s are refusals and are never asked again: "Invalid request token", and any 403 for a tool the page did not discover.
+    page.expected.push(/status of 403 \(Forbidden\)/);
+    const tokenCalls = [];
+    await homeVia('#/home', () => refuse('Invalid request token', tokenCalls, 99));
+    // After an expired session the background check stops until the page is reloaded: no account read for 4.5 s (it runs every 3 s).
+    const checksAfter = [], onCheck = q => { if (new URL(q.url()).pathname === '/api/call' && q.postDataJSON()?.name === K('account.get')) checksAfter.push(Date.now()); };
+    page.on('request', onCheck); await page.waitForTimeout(4500); page.off('request', onCheck);
+    await step(page, 'Open Home while the Host refuses the feed read with 403 "Invalid request token".', 'The page does not ask again: it says calmly that the session expired, with Reload page, and shows none of the Host\'s words; the background check stops until the page is reloaded.', async () => {
+      const inPage = await text(page, '[data-load-error]'), toastNow = (await page.locator('#toast').isVisible()) ? await text(page, '#toast') : '';
+      check('S2 a 403 "Invalid request token" is not asked again', tokenCalls.length === 1 && (await count(page, '[data-load-error]')) === 1);
+      check('S2 after "Invalid request token" the background check sends nothing until the page is reloaded', checksAfter.length === 0);
+      check('S2 a 403 "Invalid request token" says the session expired, with Reload page, and never the Host\'s words', /session expired/i.test(inPage) && /session expired/i.test(toastNow)
+        && (await count(page, '[data-load-error="session_expired"] [data-action=reload]')) === 1 && !/Invalid request token/i.test(inPage + ' ' + toastNow + ' ' + await page.evaluate(() => document.body.innerText)));
+      provoked('s2', 'The Host refuses a read with 403 "Invalid request token"', inPage + '; no background check sent until the page is reloaded', 'Reload page, which opens a new session (next)');
+      return 'The feed read was asked once; background checks in the next 4.5 s: ' + checksAfter.length + '; ' + inPage + (toastNow ? ' Message: ' + toastNow : '');
+    });
+    await page.unroute('**/api/call');
+    await page.click('[data-load-error] [data-action=reload]');
+    await page.waitForFunction(() => Number(document.querySelector('#app')?.dataset.renders) > 0 && !!document.querySelector('[data-feed] [data-video]') && document.querySelector('#app').getAttribute('aria-busy') === 'false', null, {timeout: 30000});
+    check('S2 Reload page after an expired session opens Home again', (await count(page, '[data-load-error]')) === 0 && (await count(page, '[data-feed] [data-video]')) > 0);
+    await page.route('**/api/tools', async r => { const res = await r.fetch(), body = await res.json();
+      return r.fulfill({response: res, body: JSON.stringify({...body, tools: body.tools.filter(t => t.name !== K('feed.get'))})}); });
+    const undiscoveredCalls = [];
+    await homeVia('#/home', () => refuse('Business operation not permitted', undiscoveredCalls, 99));
+    await step(page, 'Open Home when /api/tools does not list the feed read, and the Host refuses it with 403 "Business operation not permitted".', 'The page does not ask again for a tool it did not discover: it says calmly that the action isn\'t available, with Retry, and shows none of the Host\'s words.', async () => {
+      const inPage = await text(page, '[data-load-error]'), toastNow = (await page.locator('#toast').isVisible()) ? await text(page, '#toast') : '';
+      check('S2 a 403 for a tool the page did not discover is not asked again', undiscoveredCalls.length === 1 && (await count(page, '[data-load-error]')) === 1);
+      check('S2 a 403 for a tool the page did not discover says the action isn\'t available, and never the Host\'s words', /isn.t available/i.test(inPage) && /isn.t available/i.test(toastNow)
+        && (await count(page, '[data-load-error="not_available"] [data-action=retry]')) === 1 && !/Business operation not permitted/i.test(inPage + ' ' + toastNow + ' ' + await page.evaluate(() => document.body.innerText)));
+      provoked('s2', 'The Host refuses a read of a tool that /api/tools did not list (403 "Business operation not permitted")', inPage, 'Retry, once the tool is listed again');
+      return 'The feed read was asked once; ' + inPage + (toastNow ? ' Message: ' + toastNow : '');
+    });
+    await page.unroute('**/api/call'); await page.unroute('**/api/tools'); page.expected.pop();
+    await act(page, () => page.click('[data-load-error] [data-action=retry]'));
+    check('S2 Home loads again once the tool is listed', (await count(page, '[data-load-error]')) === 0 && (await count(page, '[data-feed] [data-video]')) > 0);
+    // Every page load asks GET /api/tools first. Under Core's lock the Host's own tools/list fails and it answers 400
+    // "Tool discovery failed" (runtime/web/server.cjs); the page asks again with the same backoff as a lost read.
+    // A mix that never ends: the Host's lock 403, Core's lock 400 as the Host passes it on (its JSON words) and the Host's
+    // MCP timeout, in turn, on every read of the feed. After the retries the page says Kitewatch is busy, in plain words.
+    const MIX = [[403, 'Business operation not permitted'], [400, JSON.stringify({code: -32001, message: 'App is locked; retry later. No write was committed.'})], [400, 'MCP request timed out: tools/call']];
+    const mixCalls = [];
+    await homeVia('#/home', () => page.route('**/api/call', r => { const name = r.request().postDataJSON()?.name;
+      if (name === K('feed.get')) { const [status, error] = MIX[mixCalls.length % MIX.length]; mixCalls.push(status); return r.fulfill({status, contentType: 'application/json', body: JSON.stringify({error})}); }
+      return r.continue(); }));
+    await page.locator('[data-load-error]').waitFor({state: 'visible', timeout: 20000});
+    await step(page, 'Open Home while every read of the feed is refused in turn with the Host\'s lock 403, Core\'s lock 400 ({"code":-32001,…}) and the Host\'s timeout 400.', 'After five tries the page says, calmly, that Kitewatch is busy, with Retry; none of the Host\'s or Core\'s own words show.', async () => {
+      const inPage = await text(page, '[data-load-error]'), toastNow = (await page.locator('#toast').isVisible()) ? await text(page, '#toast') : '', all = await page.evaluate(() => document.body.innerText);
+      check('S2 a mix of lock 403s and 400s that outlasts the retries shows the calm busy message and none of the raw Host or Core text', mixCalls.length === 5
+        && (await page.getAttribute('[data-load-error]', 'data-load-error')) === 'busy' && /Kitewatch is busy/.test(inPage)
+        && !/Business operation not permitted|App is locked|-32001|timed out|tools\/call|\{/.test(inPage + ' ' + toastNow + ' ' + all));
+      provoked('s2', 'Every read of the feed refused, in turn, with 403 "Business operation not permitted", 400 {"code":-32001,"message":"App is locked; …"} and 400 "MCP request timed out" (' + mixCalls.join(', ') + ')', inPage,
+        'Retry, once the Host answers again (next)');
+      return inPage + (toastNow ? ' Message: ' + toastNow : '');
+    });
+    await page.unroute('**/api/call');
+    await act(page, () => page.click('[data-load-error] [data-action=retry]'));
+    check('S2 Home loads again once the feed is answered', (await count(page, '[data-load-error]')) === 0 && (await count(page, '[data-feed] [data-video]')) > 0);
+    const toolCalls = [], failTools = times => page.route('**/api/tools', r => { toolCalls.push(Date.now());
+      return toolCalls.length <= times ? r.fulfill({status: 400, contentType: 'application/json', body: JSON.stringify({error: 'Tool discovery failed'})}) : r.continue(); });
+    const toastText = async () => (await page.locator('#toast').isVisible()) ? await text(page, '#toast') : '';
+    const openWith = async (hash, setup) => {
+      await setup();
+      const n = await renders(page);
+      await page.evaluate(h => { location.hash = h; }, hash);
+      await page.waitForFunction(n => Number(document.querySelector('#app').dataset.renders) > n || !!document.querySelector('[data-load-error]'), n, {timeout: 25000});
+      await settled(page);
+    };
+    await act(page, () => page.evaluate(() => { location.hash = '#/history'; }));
+    await openWith('#/home', () => failTools(1));
+    await step(page, 'Open Home while the Host answers the first tool discovery with 400 "Tool discovery failed".', 'The page asks again after a short wait and shows Home, with no message.', async () => {
+      const later = toolCalls.slice(1).find(t => t - toolCalls[0] >= 350), shownFeed = await count(page, '[data-feed] [data-video]');
+      check('S2 a failed tool discovery (HTTP 400) is asked again after a short wait, and the page loads with no error', toolCalls.length >= 2 && !!later
+        && shownFeed > 0 && (await count(page, '[data-load-error]')) === 0 && !/Tool discovery failed/.test(await toastText()));
+      provoked('s2', 'One tool discovery answered by the Host with 400 "Tool discovery failed" (its tools/list failed under Core\'s lock)', 'Nothing: the page asked again ' + (later - toolCalls[0]) + ' ms later and showed ' + plural(shownFeed, 'video'),
+        'Automatic: the same retry as for a lost read; when every try fails, the page says Kitewatch is busy, with Retry (next step)');
+      return 'Tool discovery was asked ' + toolCalls.length + ' times; the retry came ' + (later - toolCalls[0]) + ' ms after the failure; Home shows ' + plural(shownFeed, 'video');
+    });
+    await page.unroute('**/api/tools');
+    // A tool discovery whose connection dropped before the Host answered is asked again the same way.
+    const droppedTools = [];
+    await act(page, () => page.evaluate(() => { location.hash = '#/history'; }));
+    await openWith('#/home', () => page.route('**/api/tools', r => { droppedTools.push(Date.now()); return droppedTools.length === 1 ? r.abort('connectionreset') : r.continue(); }));
+    await step(page, 'Open Home while the connection of the first tool discovery drops before the Host answers.', 'The page asks again after a short wait and shows Home, with no message.', async () => {
+      const shownFeed = await count(page, '[data-feed] [data-video]'), gap = droppedTools.length > 1 ? droppedTools[1] - droppedTools[0] : 0;
+      check('S2 a tool discovery whose connection dropped is asked again after a short wait, and the page loads with no error', droppedTools.length >= 2 && gap >= 350
+        && shownFeed > 0 && (await count(page, '[data-load-error]')) === 0 && !(await page.locator('#toast[data-error]').isVisible()));
+      provoked('s2', 'One tool discovery whose connection dropped (connection reset) before the Host answered', 'Nothing: the page asked again ' + gap + ' ms later and showed ' + plural(shownFeed, 'video'),
+        'Automatic: the same retry as for a lost read; when every try fails, the page says the connection dropped, with Retry');
+      return 'Tool discovery was asked ' + droppedTools.length + ' times; the retry came ' + gap + ' ms after the drop; Home shows ' + plural(shownFeed, 'video');
+    });
+    await page.unroute('**/api/tools');
+    toolCalls.length = 0;
+    await openWith('#/history', () => failTools(1e6));
+    await page.waitForSelector('[data-load-error]', {timeout: 25000});
+    await step(page, 'Open History while every tool discovery fails with 400 "Tool discovery failed".', 'After five tries the page says, calmly, that Kitewatch is busy, with Retry; no raw Host text on the page or in a message.', async () => {
+      const shown = await text(page, '[data-load-error]'), toastNow = await toastText();
+      check('S2 when every tool discovery fails, the page says Kitewatch is busy, with Retry, and shows no raw Host text', toolCalls.length >= 5
+        && (await page.getAttribute('[data-load-error]', 'data-load-error')) === 'busy' && /Kitewatch is busy/.test(shown) && !/Tool discovery failed/.test(shown + ' ' + toastNow)
+        && (await count(page, '[data-load-error] [data-action=retry]')) === 1);
+      provoked('s2', 'Every tool discovery answered with 400 "Tool discovery failed" (the Host stays locked)', shown, 'Retry, once the Host answers again');
+      return shown + (toastNow ? ' Message: ' + toastNow : '');
+    });
+    await page.unroute('**/api/tools');
+    await act(page, () => page.click('[data-load-error] [data-action=retry]'));
+    check('S2 History loads again once tool discovery answers', (await count(page, '[data-load-error]')) === 0 && (await count(page, '[data-history]')) === 1);
+    await act(page, () => page.evaluate(() => { location.hash = '#/home'; }));
+    // A page already on screen keeps what it shows: Refresh that runs out of tries says, calmly, that Kitewatch is busy.
+    const homeBefore = await count(page, '[data-feed] [data-video]');
+    toolCalls.length = 0;
+    await failTools(1e6);
+    await page.click('[data-action=refresh]');
+    await page.locator('#toast[data-code=busy]').waitFor({state: 'visible', timeout: 20000});
+    const busyText = await shown(page, 'Kitewatch is busy');
+    await settled(page);
+    await step(page, 'With Home on screen, click Refresh while every tool discovery fails with 400 "Tool discovery failed".', 'Home stays as it was; after five tries a message says, calmly, that Kitewatch is busy, with no raw Host text.', async () => {
+      const homeDuring = await count(page, '[data-feed] [data-video]');
+      check('S2 a refresh of a page on screen that runs out of tool discovery tries keeps the page and says Kitewatch is busy, with no raw Host text', toolCalls.length >= 5
+        && /Kitewatch is busy/.test(busyText) && !/Tool discovery failed/.test(busyText) && (await page.getAttribute('#toast', 'data-code')) === 'busy'
+        && homeDuring === homeBefore && homeBefore > 0 && (await count(page, '[data-load-error]')) === 0);
+      provoked('s2', 'Every tool discovery answered with 400 "Tool discovery failed" during Refresh of a page on screen', 'Message "' + busyText + '"; Home kept its ' + plural(homeDuring, 'video'),
+        'Refresh, once the Host answers again (next)');
+      return 'Message "' + busyText + '"; Home still shows ' + plural(homeDuring, 'video');
+    });
+    await page.unroute('**/api/tools');
+    await route(page, '#/home');
+    check('S2 Refresh once tool discovery answers clears the busy message', !(await page.locator('#toast').isVisible()) && (await count(page, '[data-feed] [data-video]')) > 0);
+    // The background check fails for a while (every account re-read is cut): the page says so once and keeps its data;
+    // the next good re-read clears the message. Nothing claims the page is up to date.
+    const feedBefore = await count(page, '[data-feed] [data-video]');
+    // One failed check is kept quiet: the reads of one background check (five tries) are cut, then let through.
+    await page.evaluate(() => { window.__syncWarned = false; new MutationObserver(() => { const t = document.querySelector('#toast');
+      if (t && !t.hidden && t.dataset.code === 'sync_failed' || document.querySelector('#app').dataset.sync === 'failed') window.__syncWarned = true; })
+      .observe(document.body, {subtree: true, childList: true, attributes: true}); });
+    let oneCut = 0, passedAfter = 0;
+    await page.route('**/api/call', r => { if (r.request().postDataJSON()?.name !== K('account.get')) return r.continue();
+      if (oneCut < 5) { oneCut++; return r.abort('connectionreset'); } passedAfter++; return r.continue(); });
+    for (let waited = 0; (oneCut < 5 || passedAfter < 2) && waited < 40000; waited += 250) await page.waitForTimeout(250);
+    const quietOne = await page.evaluate(() => ({warned: window.__syncWarned, sync: document.querySelector('#app').dataset.sync, toast: !document.querySelector('#toast').hidden}));
+    await step(page, 'With Home open, cut the reads of one background check (its five tries), then let the next checks through.', 'Nothing shows: one failed check is kept quiet, and the next good check carries on.', async () => {
+      check('S2 one failed background check shows no warning; the next good check carries on', oneCut === 5 && passedAfter >= 2 && !quietOne.warned && quietOne.sync === 'ok' && !quietOne.toast
+        && (await count(page, '[data-feed] [data-video]')) === feedBefore);
+      provoked('s2', 'One background check whose five reads were all cut (connection reset)', 'Nothing: no warning; the next check answered', 'Automatic: a warning needs two failed checks in a row (next step)');
+      return 'Five reads cut, then ' + passedAfter + ' good checks; data-sync=' + quietOne.sync + '; ' + await message(page);
+    });
+    await page.unroute('**/api/call');
+    let blocked = true, blockedReads = 0;
+    await page.route('**/api/call', r => { if (blocked && r.request().postDataJSON()?.name === K('account.get')) { blockedReads++; return r.abort('connectionreset'); } return r.continue(); });
+    const failedShown = await page.waitForFunction(() => document.querySelector('#app').dataset.sync === 'failed' && document.querySelector('#toast')?.checkVisibility()
+      && document.querySelector('#toast').dataset.code === 'sync_failed', null, {timeout: 45000}).then(() => true, () => false);
+    const during = await page.evaluate(() => ({sync: document.querySelector('#app').dataset.sync, text: document.querySelector('#toast-text').textContent.trim(), upToDate: /up to date/i.test(document.body.innerText)}));
+    const feedDuring = await count(page, '[data-feed] [data-video]');
+    await step(page, 'With Home open, cut every background re-read of the account until two checks in a row have failed.', 'The page keeps what it shows and, after the second failed check, says once that it couldn’t check for changes; nothing says it is up to date.', async () => {
+      check('S2 a failed background check is shown once, the page keeps its data, and nothing claims it is up to date', failedShown && during.sync === 'failed'
+        && /couldn’t check for changes/i.test(during.text) && !during.upToDate && feedDuring === feedBefore && feedBefore > 0);
+      provoked('s2', 'Every background re-read of the account cut for a few seconds (connection reset, ' + blockedReads + ' reads)', 'Message "' + during.text + '"; the page kept its ' + plural(feedDuring, 'video'),
+        'The next good re-read clears the message (next step)');
+      return 'Message "' + during.text + '"; #app[data-sync=' + during.sync + ']; Home still shows ' + plural(feedDuring, 'video');
+    });
+    blocked = false; await page.unroute('**/api/call');
+    const cleared = await page.waitForFunction(() => document.querySelector('#app').dataset.sync === 'ok' && !document.querySelector('#toast')?.checkVisibility(), null, {timeout: 20000}).then(() => true, () => false);
+    await step(page, 'Let the background re-reads through again.', 'The next good re-read clears the message; the page still shows its data.', async () => {
+      const after_ = await page.evaluate(() => ({sync: document.querySelector('#app').dataset.sync, upToDate: /up to date/i.test(document.body.innerText)}));
+      check('S2 the next good background re-read clears the message', cleared && after_.sync === 'ok' && !after_.upToDate && (await count(page, '[data-feed] [data-video]')) === feedBefore);
+      return '#app[data-sync=' + after_.sync + ']; no message; Home shows ' + plural(await count(page, '[data-feed] [data-video]'), 'video');
+    });
+    // Lesson 24: a fresh document load with every read cut still shows the navigation, the top bar and the guide, with the
+    // requested section marked (none for an address that is no page), at both sizes.
+    await step(page, 'Load Home, History, a playlist, Notifications and an address that is no page, each fresh, with every read cut, at 1360×900 and 390×844.',
+      'Each says it couldn’t load, with Retry, and still shows the top bar and the guide with its section marked.', async () => {
+      const FRESH = [['#/home', 'home'], ['#/history', 'history'], ['#/playlist/pl-ines-joinery', 'playlists'], ['#/notices', 'notices'], ['#/nonsense', null]];
+      const rows = []; let cuts = 0;
+      for (const vp of [DESKTOP, PHONE]) {
+        const fresh = await open(a, vp);
+        fresh.expected.push(/ERR_CONNECTION_RESET/);
+        await fresh.route('**/api/call', r => { cuts++; return r.abort('connectionreset'); });
+        for (const [hash, section] of FRESH) {
+          await fresh.goto('about:blank'); await fresh.goto(new URL(a.accessUrl).origin + '/' + hash);   // a new document, not a hash change
+          await fresh.locator('[data-load-error]').waitFor({state: 'visible', timeout: 20000});
+          // On a phone the guide is a drawer the menu button opens (closed on arrival), so it is opened first.
+          if (vp === PHONE && !(await fresh.locator('.kw-nav').isVisible())) await fresh.click('[data-action=guide]');
+          rows.push({size: vp.width + '×' + vp.height, hash, section: section || 'none', ...await fresh.evaluate(() => {
+            const vis = e => { if (!e) return false; const r = e.getBoundingClientRect(), cs = getComputedStyle(e); return r.width > 0 && r.height > 0 && cs.visibility !== 'hidden' && cs.display !== 'none'; };
+            const items = [...document.querySelectorAll('.kw-nav [data-nav]')];
+            return {top: vis(document.querySelector('.kw-top')) && vis(document.querySelector('.kw-brand')), guide: vis(document.querySelector('.kw-nav')), items: items.length,
+                    marked: items.filter(x => x.getAttribute('aria-current') === 'page').map(x => x.dataset.nav).join(',') || 'none',
+                    retry: !!document.querySelector('[data-load-error] [data-action=retry]')};
+          })});
+        }
+        await fresh.unroute('**/api/call'); await fresh.context().close();
+      }
+      check('S2 a fresh load with every read cut still shows the top bar and the guide with the requested section marked, at 1360×900 and 390×844',
+        rows.length === 10 && rows.every(x => x.top && x.guide && x.items >= 6 && x.marked === x.section && x.retry));
+      provoked('s2', 'A fresh load of five addresses with every read cut (connection reset, ' + cuts + ' reads), at 1360×900 and 390×844', 'This page couldn’t load, with Retry; the top bar and the guide, with the requested section marked',
+        'Retry once the connection is back, as above');
+      return rows.map(x => x.size + ' ' + x.hash + ': guide ' + x.items + ' items, marked ' + x.marked + (x.top ? ', top bar' : ', NO top bar')).join('; ');
+    }, {shot: false});
+
+    // ---------- S3: not found ----------
+    sequence('s3', 'Links to records that do not exist', null);
+    for (const [hash, what] of [['#/video/vid-hb-9999', 'video'], ['#/playlist/pl-nothing-here', 'playlist'], ['#/channel/ch-nobody', 'channel']]) {
+      await step(page, 'Open a link to a ' + what + ' that does not exist.', 'A not-found message and a way back to Home.', async () => {
+        await route(page, hash);
+        check('S3 an unknown ' + what + ' shows a not-found message', (await count(page, '[data-not-found]')) === 1 && (await text(page, '[data-not-found]')).includes('no such'));
+        provoked('s3', 'A link to a ' + what + ' that does not exist (Kitewatch: not_found)', await text(page, '[data-not-found]'), 'The Go to Home button and the guide');
+        return await text(page, '[data-not-found]');
+      });
+    }
+    // An address that is no page shows Not found with no guide item marked, never a real page under the wrong address.
+    await step(page, 'Open the addresses #/nonsense and #/constructor, which are no Kitewatch page.', 'A not-found message and a way back to Home; no guide item is marked.', async () => {
+      const seen = [];
+      for (const hash of ['#/nonsense', '#/constructor']) {
+        await route(page, hash);
+        seen.push({hash, notFound: (await count(page, '[data-not-found]')) === 1 && (await text(page, '[data-not-found]')).includes('no such page'), marked: await count(page, '.kw-nav [aria-current=page]'),
+          view: await page.getAttribute('#app', 'data-view'), home: await count(page, '[data-feed]')});
+      }
+      check('S3 an address that is no page shows not found, with no guide item marked', seen.every(x => x.notFound && x.marked === 0 && x.view === 'not-found' && x.home === 0));
+      provoked('s3', 'An address that is no Kitewatch page (#/nonsense, #/constructor)', await text(page, '[data-not-found]'), 'The Go to Home button and the guide; no guide item is marked');
+      return seen.map(x => x.hash + ': ' + (x.notFound ? 'not found' : 'NOT not-found') + ', ' + x.marked + ' guide items marked').join('; ') + '. Page: ' + await text(page, '[data-not-found]');
+    });
+    await step(page, 'Reload the page on a watch page link.', 'The same video page opens again from the link.', async () => {
+      await page.goto(page.url().replace(/#.*$/, '') + '#/video/' + CARD); await page.reload(); await after(page, 0);
+      check('S3 a deep link reload opens the watch page', (await page.getAttribute('[data-watch]', 'data-watch')) === CARD);
+      return await text(page, '.watch h2');
+    });
+
+    // ================= Run B: an early-clock run, for empty states =================
+    sequence('s4', 'Empty states (an early-clock run)', null);
+    const b = await host('browser-kitewatch-early', {clock: '2025-01-02T12:00:00-08:00'});
+    const pageB = await open(b);
+    await step(pageB, 'In a run at January 2, 2025, open History.', 'An empty history explains what will appear.', async () => {
+      await nav(pageB, 'History');
+      check('S4 history is empty and says so', (await b.read('history.list')).total === 0 && (await text(pageB, '[data-empty]')).includes('empty'));
+      return await text(pageB, '[data-empty]');
+    });
+    await step(pageB, 'Open Home.', 'An empty feed explains how to fill it.', async () => {
+      await nav(pageB, 'Home');
+      check('S4 the feed is empty and says so', (await b.read('feed.get')).items.length === 0 && (await count(pageB, '[data-empty]')) === 1);
+      return await text(pageB, '[data-empty]');
+    });
+    await step(pageB, 'Open Feedback.', 'No feedback yet.', async () => {
+      await nav(pageB, 'Feedback');
+      check('S4 Feedback is empty and says so', (await b.read('feedback.list')).feedback.length === 0 && (await count(pageB, '[data-empty]')) === 1);
+      return await text(pageB, '[data-empty]');
+    });
+
+    // ================= Run C: Joss's own account =================
+    sequence('j1', 'Joss’s separate run: paused history and no supervision', null);
+    const c = await host('browser-kitewatch-joss', {account: 'joss'});
+    const pageC = await open(c);
+    await step(pageC, 'Open History in Joss’s run.', 'His name in the header, a paused banner, no Supervision section.', async () => {
+      await nav(pageC, 'History');
+      const ac = (await c.read('account.get')).account;
+      check('J1 Joss’s run shows his account, paused history and no Supervision', ac.owner.name === 'Joss Amari' && (await text(pageC, '.kw-account')).includes('Joss Amari') && (await count(pageC, '[data-paused]')) === 1
+        && (await count(pageC, '[data-nav=supervision]')) === 0);
+      return await text(pageC, '[data-paused]');
+    });
+    await step(pageC, 'Open a supervision link directly.', 'Not found: this account supervises nobody.', async () => {
+      await route(pageC, '#/supervision');
+      check('J1 the supervision link shows not found', (await count(pageC, '[data-not-found]')) === 1);
+      provoked('j1', 'A supervision link in an account that supervises nobody (not_found)', await text(pageC, '[data-not-found]'), 'The Go to Home button; the guide has no Supervision item in this run');
+      return await text(pageC, '[data-not-found]');
+    });
+
+    // ================= Run D: read-only (scenario) policy =================
+    sequence('s5', 'Read-only run (scenario profile limited to reads)', null);
+    const d = await host('browser-kitewatch-read-only', {profile: 'scenario'});
+    // The dataset's policies allow every tool in both profiles; a Task-like read-only policy is set through Infra: the
+    // same seed, with the scenario profile limited to the read tools.
+    const policies = data('policies.json'), reads = policies.scenario.allow.filter(t => /\.(get|search|list|transcript|thread|history|check)$/.test(t));
+    const readOnly = await d.infra.call('env.load_seed', {expected_version: await d.version(), request_id: 'read-only-policy', data: data('seed.json'), binding: data('binding.json'),
+      policies: {...policies, scenario: {...policies.scenario, allow: reads}}, bundle: {dataset: data('dataset.json'), catalog: JSON.parse(fs.readFileSync(path.join(pkg, 'contribution/assets.catalog.json'), 'utf8')), blobs: {}},
+      virtual_now: report.dataset_clock});
+    check('S5 setup: Infra loads the seed with a scenario policy that allows only the ' + reads.length + ' read tools', readOnly.status === 'ready' && reads.length === 18);
+    report.runs['browser-kitewatch-read-only'].policy = 'scenario profile limited to the 18 read tools (set through Infra env.load_seed)';
+    const pageD = await open(d);
+    const writeControls = '[data-write], [data-action=menu]';
+    for (const [hash, what] of [['#/home', 'Home'], ['#/video/' + CARD, 'a watch page'], ['#/history', 'History'], ['#/supervision', 'Supervision']]) {
+      await step(pageD, 'Open ' + what + ' in a run whose policy allows reads only.', 'A read-only note and no write controls.', async () => {
+        await route(pageD, hash);
+        check('S5 ' + what + ' shows a read-only note and no write controls', (await count(pageD, writeControls)) === 0 && (await count(pageD, '[data-read-only]')) === 1);
+        return await text(pageD, '[data-read-only]');
+      });
+    }
+    pageD.expected.push(/status of 403 \(Forbidden\)/);
+    await step(pageD, 'Send a subscription directly to the Host from the page.', 'The Host refuses it; nothing is saved.', async () => {
+      const before_ = (await d.read('subscriptions.list')).subscriptions.length;
+      const r = await pageD.evaluate(async () => { const {csrf} = await (await fetch('/session')).json(); const x = await fetch('/api/call', {method: 'POST', headers: {'Content-Type': 'application/json', 'X-Pale-CSRF': csrf}, body: JSON.stringify({name: 'kitewatch.subscriptions.create', arguments: {channel_id: 'ch-moosadee', expected_version: {epoch: 2, revision: 0}, request_id: 'forbidden'}})}); return {status: x.status, body: await x.json()}; });
+      check('S5 the Host refuses a write tool outside the policy', r.status === 403 && (await d.read('subscriptions.list')).subscriptions.length === before_);
+      provoked('s5', 'A write tool outside the run\'s read-only policy, sent straight to the Host', 'HTTP ' + r.status + ' "' + r.body.error + '" (the page itself offers no write control in this run)',
+        'Nothing is saved: MCP subscriptions.list is unchanged');
+      return 'HTTP ' + r.status + ' "' + r.body.error + '"; MCP subscriptions.list unchanged';
+    }, {shot: false});
+
+
+    // ================= Run E: the GUI standard's part 4 checks (docs/gui-standard.md) on a fresh run =================
+    // No hard-coded limit without "more", pagination or "showing N of M": every literal `limit:` in the controller sits
+    // in a view that offers one, or reads a whole list by rule.
+    const SRC = fs.readFileSync(path.join(pkg, 'gui/src/app.js'), 'utf8'), lines = SRC.split('\n');
+    const WHOLE = [[/T\.feed\b/, 'the feed rule returns at most 30 items: limit 30 is the whole feed'], [/limit: 1\b/, 'a lookup of one channel\'s video count, not a list'],
+      [/limit: 7\b/, 'the watch page\'s "More from" shelf: up to six other videos of the channel, as a shelf; the channel page lists them all with its own count']];
+    for (const [i, l] of lines.entries()) {
+      const m = /\blimit: (?!Math)([^,})]*\d[^,})]*)/.exec(l);
+      if (!m) continue;
+      let a = i; while (a > 0 && !/^(async function|function|const \w+ = (async )?\(|async function)/.test(lines[a])) a--;
+      let b = i + 1; while (b < lines.length && !/^(async function|function|const |\/\/ -{5})/.test(lines[b])) b++;
+      const scope = lines.slice(a, b).join('\n'), whole = WHOLE.find(([re]) => re.test(l));
+      const handled = whole ? whole[1] : (scope.match(/Show more[^']*|Showing [^']*|'The first '|data-all-shown|… and /) || [])[0] || null;
+      report.limits.push({line: i + 1, limit: m[1].trim(), in: lines[a].replace(/\s*\{?$/, '').slice(0, 60), handled});
+    }
+    check('No hard-coded list limit without "more", pagination or "showing N of M" (' + report.limits.length + ' limits in gui/src/app.js)', report.limits.length > 0 && report.limits.every(x => x.handled));
+
+    const e = await host('browser-kitewatch-gui-checks', {clock: EXAMPLE_CLOCK});
+    const pageE = await open(e);
+    // Ordered core interactions: per workflow one action, its visible result, a reload that shows it persisted, and the
+    // MCP read-back on a separate Agent client.
+    async function core(id, title, reference, {go, action, expected, visible, persisted, mcp}) {
+      sequence(id, title, reference);
+      await route(pageE, go);
+      await step(pageE, action, expected, async () => { const shown = await visible(); check(id.toUpperCase() + ' the action shows its result', !!shown); return shown; });
+      await step(pageE, 'Reload the page.', 'The same page, with the change still there.', async () => { await reload(pageE); const shown = await persisted(); check(id.toUpperCase() + ' a reload shows it persisted', !!shown); return shown; });
+      await step(pageE, 'Read it back over MCP on a separate Agent client.', 'The record matches what the page shows.', async () => { const r = await mcp(); check(id.toUpperCase() + ' the MCP read-back matches', !!r); return r; }, {shot: false});
+    }
+    let atChapter;
+    const SCENE_CHAPTER = 'Taurid and Leonid meteor showers';
+    const sharpen = (await e.read('videos.get', {video_id: CARD})).video.chapters.find(x => x.title === SCENE_CHAPTER);
+    const clock = t => Math.floor(t / 60) + ':' + String(t % 60).padStart(2, '0');
+    await core('c1', 'Core W1: jump to a chapter of What’s Up: November 2026', REF.watch, {go: '#/video/' + CARD,
+      action: 'On What’s Up: November 2026, click the chapter card “Taurid and Leonid meteor showers”.', expected: 'The player shows that chapter’s picture at its start time; the chapter and its transcript line are marked.',
+      visible: async () => {
+        await act(pageE, () => pageE.click('.chapters li:has-text("Taurid and Leonid meteor showers") a'));
+        atChapter = await text(pageE, '[data-time]');
+        return (await text(pageE, '[data-current-chapter]')).startsWith(SCENE_CHAPTER) && atChapter.startsWith(clock(sharpen.start_s) + ' /') && (await count(pageE, '.chapters li[aria-current]')) === 1
+          && new URL(pageE.url()).hash.endsWith('/' + sharpen.start_s) && 'Position ' + atChapter + ', current chapter “Taurid and Leonid meteor showers”, address #/video/…/' + sharpen.start_s;
+      },
+      persisted: async () => (await text(pageE, '[data-time]')) === atChapter && (await text(pageE, '.chapters li[aria-current] .t')) === SCENE_CHAPTER && 'After the reload: ' + atChapter + ', chapter 2 marked',
+      mcp: async () => { const c = (await e.read('videos.get', {video_id: CARD})).video.chapters.find(x => x.title === SCENE_CHAPTER); return atChapter.startsWith(clock(c.start_s) + ' /') && 'videos.get: “Taurid and Leonid meteor showers” starts at ' + c.start_s + ' s (' + clock(c.start_s) + ')'; }});
+    const firstSub = (await e.read('subscriptions.list')).subscriptions.find(x => x.notify_level !== 'all');
+    await core('c2', 'Core W2: change a channel’s notice level', REF.subscriptions, {go: '#/subscriptions',
+      action: 'On Subscriptions, set ' + firstSub.channel.name + '’s notices to All.', expected: 'A message at the bottom left confirms it; the menu shows All.',
+      visible: async () => { await act(pageE, () => pageE.selectOption('[data-subscription="' + firstSub.subscription_id + '"] select', 'all')); return await shown(pageE, 'All'); },
+      persisted: async () => (await pageE.inputValue('[data-subscription="' + firstSub.subscription_id + '"] select')) === 'all' && 'The menu still shows All',
+      mcp: async () => (await e.read('subscriptions.list')).subscriptions.find(x => x.subscription_id === firstSub.subscription_id).notify_level === 'all' && 'subscriptions.list: notify_level all'});
+    await core('c3', 'Core W3: pause watch history', REF.history, {go: '#/history',
+      action: 'On History, click Pause watch history and confirm.', expected: 'A banner says history is paused; the button reads Resume.',
+      visible: async () => { await pageE.click('[data-action=pause]'); await confirm(pageE); return (await count(pageE, '[data-paused]')) === 1 && await text(pageE, '[data-paused]'); },
+      persisted: async () => (await count(pageE, '[data-paused]')) === 1 && (await count(pageE, '[data-action=resume]')) === 1 && 'Still paused after the reload',
+      mcp: async () => { const ac = (await e.read('account.get')).account; return ac.history_paused && 'account.get: history_paused true'; }});
+    await click(pageE, '[data-action=resume]');
+    // An organisation's video (a Wikimedia Commons file): Not interested is never shown on a creator's video in the evidence.
+    const feedTop = (await e.read('feed.get', {limit: 30})).items.find(i => i.video.video_id.startsWith('vid-c')).video;
+    await core('c4', 'Core W4: Not interested on an organisation’s video in the feed', REF.home, {go: '#/home',
+      action: 'On Home, open the ⋮ menu of “' + feedTop.title + '” and choose Not interested.', expected: 'The video leaves the feed.',
+      visible: async () => { await menuAction(pageE, '[data-video="' + feedTop.video_id + '"]', 'not-interested'); return (await count(pageE, '[data-feed] [data-video="' + feedTop.video_id + '"]')) === 0 && await shown(pageE, 'out of your feed'); },
+      persisted: async () => (await count(pageE, '[data-feed] [data-video="' + feedTop.video_id + '"]')) === 0 && 'Still out of the feed after the reload',
+      mcp: async () => { const fb = (await e.read('feedback.list')).feedback, feed = (await e.read('feed.get', {limit: 30})).items;
+        return fb.some(f => f.kind === 'not_interested' && f.video?.video_id === feedTop.video_id) && !feed.some(i => i.video.video_id === feedTop.video_id) && 'feedback.list has it; feed.get no longer returns the video'; }});
+    await core('c5', 'Core W5: create a playlist', REF.playlists, {go: '#/playlists',
+      action: 'On Playlists, open New playlist, name it “Core check” and click Create.', expected: 'The playlist card appears.',
+      visible: async () => { await pageE.click('[data-new-playlist] summary'); await pageE.fill('[data-new-playlist] input[name=name]', 'Core check'); await click(pageE, '[data-new-playlist] [data-action=create-playlist]');
+        return (await pageE.locator('[data-playlists] h3:has-text("Core check")').count()) === 1 && 'A “Core check” card'; },
+      persisted: async () => (await pageE.locator('[data-playlists] h3:has-text("Core check")').count()) === 1 && 'Still listed after the reload',
+      mcp: async () => (await e.read('playlists.list')).playlists.some(x => x.name === 'Core check' && x.item_count === 0) && 'playlists.list: “Core check”, 0 videos'});
+    await core('c6', 'Core W6: change Tali’s content level', REF.supervision, {go: '#/supervision',
+      action: 'On Supervision, set the content level to Ages 13+.', expected: 'A message at the bottom left confirms it; the menu shows Ages 13+.',
+      visible: async () => { await act(pageE, () => pageE.selectOption('[data-settings] select[name=content_level]', '13+')); return await shown(pageE, '13+'); },
+      persisted: async () => (await pageE.inputValue('[data-settings] select[name=content_level]')) === '13+' && 'The menu still shows Ages 13+',
+      mcp: async () => (await e.read('supervision.get', {supervised_id: TALI})).supervised.content_level === '13+' && 'supervision.get: content_level 13+'});
+    await core('c7', 'Core W7: post a comment', REF.comments, {go: '#/video/' + SLAB,
+      action: 'Under What’s Up: October 2026, type a comment and click Comment.', expected: 'The comment appears, marked as Ines’s.',
+      visible: async () => { await pageE.fill('textarea[name=comment]', 'Is this visible from the southern hemisphere too?'); await click(pageE, '[data-action=post-comment]');
+        return (await pageE.locator('[data-own] p:has-text("Is this visible from the southern hemisphere too?")').count()) === 1 && 'Ines’s comment under the video'; },
+      persisted: async () => (await pageE.locator('[data-own] p:has-text("Is this visible from the southern hemisphere too?")').count()) === 1 && 'Still there after the reload',
+      mcp: async () => (await e.read('comments.list', {video_id: SLAB, mine: true})).comments.some(c => c.text === 'Is this visible from the southern hemisphere too?' && c.own) && 'comments.list (mine): the comment, own: true'});
+
+
+    // Dates from the run clock: the ages on Home equal those computed from the run's virtual_now (2026-11-25 09:00
+    // Pacific), not from the browser's clock; the same pages read the same in another browser zone.
+    sequence('p3', 'Dates from the run clock, the same in two browser zones', null);
+    const runNow = (await e.read('account.get')).virtual_now;
+    await step(pageE, 'Open Home; read each card’s age and its tooltip.', 'Each age is measured from the run clock; the tooltip is the full time in the account zone.', async () => {
+      await visit(pageE, e, '#/home');
+      const ages = await pageE.locator('[data-feed] time[data-age]').evaluateAll(xs => xs.map(x => [x.getAttribute('datetime'), x.textContent.trim(), x.title]));
+      check('P3 every card age is measured from the run clock (' + runNow + ') with the full time on hover', ages.length > 10 && ages.every(([iso, t, title]) => t === ageOf(iso, runNow) && title === shownTime(iso)));
+      return ages.length + ' ages, e.g. "' + ages[0][1] + '" (' + ages[0][2] + ')';
+    });
+    const OTHER_ZONE = 'America/New_York';
+    const pageZ = await open(e, DESKTOP, OTHER_ZONE);
+    const mainText = pg => pg.evaluate(() => document.querySelector('main').innerText);
+    for (const hash of ['#/home', '#/video/' + CARD, '#/history', '#/notices', '#/playlists', '#/playlist/' + WATCH_LATER, '#/supervision']) {
+      await step(pageE, 'Open ' + hash.replace(/\/(vid|pl)-[^/]+/, '/…') + ' with the browser in ' + TIMEZONE + ' and in ' + OTHER_ZONE + '.', 'The same text in both zones.', async () => {
+        await visit(pageE, e, hash); await visit(pageZ, e, hash);
+        const [x, y] = [await mainText(pageE), await mainText(pageZ)];
+        check('P3 ' + hash.replace(/\/(vid|pl)-[^/]+/, '/…') + ' reads the same in ' + TIMEZONE + ' and ' + OTHER_ZONE, x === y && x.length > 100);
+        return x.length + ' characters, identical';
+      }, {shot: false});
+    }
+    await pageZ.context().close();
+
+    // Shared state, as Lyra keeps it: a change made over MCP appears on the open page without a click, within the
+    // 3-second re-read, and at once when the window takes the focus.
+    sequence('p4', 'A change made elsewhere appears on the open page without a click', REF.subscriptions);
+    const subs = (await e.read('subscriptions.list')).subscriptions, s1 = subs[0], s2 = subs[1];
+    const levelOf = id => pageE.inputValue('[data-subscription="' + id + '"] select[name=notify_level]');
+    await visit(pageE, e, '#/subscriptions');
+    const syncs = () => pageE.getAttribute('#app', 'data-syncs').then(Number);
+    await step(pageE, 'With Subscriptions open, a separate agent session sets ' + s1.channel.name + '’s notices to None.', 'Within a few seconds the open page shows None, with no click.', async () => {
+      const n = await renders(pageE), y = await syncs(), t0 = Date.now();
+      await e.write('subscriptions.update', {id: s1.subscription_id, patch: {notify_level: s1.notify_level === 'none' ? 'all' : 'none'}});
+      const want = s1.notify_level === 'none' ? 'all' : 'none';
+      await pageE.waitForFunction(([id, v]) => document.querySelector('[data-subscription="' + id + '"] select[name=notify_level]')?.value === v, [s1.subscription_id, want], {timeout: 10000});
+      const waited = Date.now() - t0;
+      check('P4 an MCP write appears on the open page by itself, within the 3-second re-read', (await levelOf(s1.subscription_id)) === want && (await renders(pageE)) === n && (await syncs()) > y && waited < 8000);
+      return 'Shown after ' + (waited / 1000).toFixed(1) + ' s without a click';
+    });
+    await step(pageE, 'A separate agent session changes ' + s2.channel.name + '’s notices; the window then takes the focus.', 'The page shows it at once.', async () => {
+      const want = s2.notify_level === 'none' ? 'all' : 'none';
+      await e.write('subscriptions.update', {id: s2.subscription_id, patch: {notify_level: want}});
+      const t0 = Date.now();
+      await pageE.evaluate(() => window.dispatchEvent(new Event('focus')));
+      await pageE.waitForFunction(([id, v]) => document.querySelector('[data-subscription="' + id + '"] select[name=notify_level]')?.value === v, [s2.subscription_id, want], {timeout: 10000});
+      check('P4 on focus the page re-reads and shows the MCP write', (await levelOf(s2.subscription_id)) === want);
+      return 'Shown ' + ((Date.now() - t0) / 1000).toFixed(1) + ' s after the focus';
+    });
+
+    // Every route: a direct visit, a reload and back and forward return the same page and state.
+    sequence('p1', 'Every route: a direct visit, a reload, back and forward', null);
+    const ROUTES = [['#/home', 'Home'], ['#/search/' + encodeURIComponent('skywatching'), 'search results'], ['#/search/' + encodeURIComponent('nasa') + '/videos/40', 'search results, videos only, 40 shown'],
+      ['#/channel/' + SCENE.main, 'a channel'], ['#/channel/' + SCENE.main + '/oldest', 'a channel, oldest first'], ['#/video/' + CARD, 'a watch page'], ['#/video/' + CARD + '/25', 'a watch page at 0:25'], ['#/video/' + CARD + '/8/chapters', 'a watch page at 0:08 with the Chapters tab'],
+      ['#/video/' + CARD + '/0/transcript/meteors', 'a watch page with its transcript searched for “meteors”'],
+      ['#/subscriptions', 'Subscriptions'], ['#/notices', 'Notifications'], ['#/history', 'History'], ['#/history/200', 'History, 200 rows'], ['#/history/600', 'History, 600 rows (past the read’s 500-row limit)'], ['#/playlists', 'Playlists'],
+      ['#/playlist/' + WATCH_LATER, 'Watch Later'], ['#/supervision', 'Supervision'], ['#/supervision/0/250', 'Supervision, all of Tali’s rows'], ['#/feedback', 'Feedback']];
+    const prints = [];
+    // Long lists: every row the address asks for, each once, up to the total over MCP (all of Tali's rows; Ines's rows
+    // past the 500-row limit of one read).
+    const distinctRows = attr => pageE.locator('main [' + attr + ']').evaluateAll((xs, a) => [xs.length, new Set(xs.map(x => x.getAttribute(a))).size], attr);
+    const FULL = {
+      ['#/supervision/0/250']: async () => ['Tali’s rows', await distinctRows('data-child-row'), Math.min(250, (await e.read('supervision.history', {supervised_id: TALI, limit: 1})).total)],
+      ['#/history/600']: async () => ['Ines’s rows', await distinctRows('data-row'), Math.min(600, (await e.read('history.list', {limit: 1})).total)]};
+    for (const [hash, what] of ROUTES) {
+      await step(pageE, 'Visit ' + what + ' directly (' + hash.replace(/\/(vid|pl|ch)-[^/]+/, '/…') + '), then reload.', 'The same page and state both times.', async () => {
+        await visit(pageE, e, hash);
+        const first = await fingerprint(pageE);
+        await reload(pageE);
+        const again = await fingerprint(pageE);
+        prints.push([hash, first]);
+        check('P1 ' + what + ': a direct visit and a reload show the same page', first.route === hash && same(first, again));
+        let rows = '';
+        if (FULL[hash]) {
+          const [name, [shown, unique], want] = await FULL[hash]();
+          check('P1 ' + what + ': all ' + want + ' of ' + name + ' show, each once', shown === want && unique === want && want > (hash.startsWith('#/history') ? 500 : 200));
+          rows = ' · ' + name + ': ' + shown + ' shown, ' + unique + ' distinct, MCP total ' + want;
+        }
+        return first.view + ' · ' + (first.title || 'no heading') + ' · records ' + first.records + (first.at ? ' · ' + first.at : '') + rows;
+      }, {shot: false});
+    }
+    await step(pageE, 'Go through the routes in the page, then Back through all of them and Forward again.', 'Each Back and Forward shows the page that was there.', async () => {
+      await visit(pageE, e, ROUTES[0][0]);
+      for (const [hash] of ROUTES.slice(1)) await route(pageE, hash);
+      let ok = true;
+      for (let i = ROUTES.length - 2; i >= 0; i--) { await act(pageE, () => pageE.goBack()); ok = ok && same(await fingerprint(pageE), prints[i][1]); }
+      for (let i = 1; i < ROUTES.length; i++) { await act(pageE, () => pageE.goForward()); ok = ok && same(await fingerprint(pageE), prints[i][1]); }
+      check('P1 Back and Forward return each route with the same page and state', ok);
+      return (ROUTES.length - 1) + ' steps back and ' + (ROUTES.length - 1) + ' forward, each matching its direct visit';
+    }, {shot: false});
+
+    // Every visible control responds: on each route, each kind of visible control (a link, a button, a menu, a field, a
+    // chip or the position slider, told apart by its action, role and place) is used once, and the page must react:
+    // a new render or address, a dialog or menu, a message or an inline note, a pressed or opened state, or the field's
+    // new value. Dialogs are cancelled. Disabled controls must say why.
+    sequence('p2', 'Every visible control responds', null);
+    const enumerate = () => pageE.evaluate(() => {
+      const seen = n => n.checkVisibility({visibilityProperty: true}) && n.getClientRects().length && !n.closest('[hidden]') && !n.closest('dialog:not([open])');
+      return [...document.querySelectorAll('a[href], button, select, input:not([type=hidden]), textarea, summary, [role=slider]')].filter(seen).map((n, i) => {
+        n.dataset.sweep = String(i);
+        const where = n.closest('.kw-top') ? 'top' : n.closest('.kw-nav') ? 'guide' : n.closest('dialog') ? 'dialog' : (n.closest('[data-feed],[data-history],[data-items],[data-playlists],[data-channel-videos],.transcript,.chapters,.comments,.player,.channel-head,.owner,.controls,[data-settings],.results,.panel,.desc') || {}).className || 'main';
+        return {i, sig: n.tagName + '|' + (n.dataset.action || n.dataset.nav || n.dataset.filter || n.dataset.sort || n.getAttribute('role') || n.type || '') + '|' + where.split(' ')[0],
+          disabled: !!n.disabled, reason: n.title || (n.hasAttribute('data-off') ? 'positional' : ''), label: (n.getAttribute('aria-label') || n.textContent || n.name || '').trim().slice(0, 50)};
+      });
+    });
+    const state = () => pageE.evaluate(() => ({hash: location.hash, renders: document.querySelector('#app').dataset.renders, dialog: document.querySelector('dialog').open,
+      popups: [...document.querySelectorAll('.popup')].filter(p => !p.hidden).length, details: [...document.querySelectorAll('details')].filter(d => d.open).length,
+      message: document.querySelector('#toast').hidden ? null : document.querySelector('#toast-text').textContent, inline: [...document.querySelectorAll('.inline-error,[data-check],[data-child-search],[data-range-preview]')].map(x => x.textContent).join('|'),
+      guide: document.querySelector('#app').dataset.guide, pressed: [...document.querySelectorAll('[aria-pressed=true]')].length, bell: !!document.querySelector('.notif-panel:not([hidden])'),
+      // Focus counts only when it moves into a field: a clicked button takes the focus itself, which is no reaction.
+      focus: ['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement?.tagName) ? document.activeElement.name || document.activeElement.getAttribute('aria-label') : null}));
+    const SWEEP = ['#/home', '#/search/' + encodeURIComponent('skywatching'), '#/channel/ch-esa', '#/video/' + CARD, '#/subscriptions', '#/notices', '#/history', '#/playlists',
+      '#/playlist/' + SHOP, '#/supervision', '#/feedback'];
+    for (const hash of SWEEP) {
+      await step(pageE, 'On ' + hash.replace(/\/(vid|pl|ch)-[^/]+/, '/…') + ', use each kind of visible control once.', 'Each one reacts; disabled ones give a reason.', async () => {
+        await visit(pageE, e, hash);
+        const all = await enumerate(), kinds = [...new Map(all.map(c => [c.sig, c])).keys()];
+        // Chips and hashtags look like controls, as on YouTube: each must be a link.
+        for (const t of await pageE.locator('main .channel-head .chips > :not(a), main .desc .tags > :not(a)').allInnerTexts()) report.controls.look_alikes.push({route: hash, text: t});
+        report.controls.routes++; report.controls.visible += all.length; report.controls.kinds += kinds.length;
+        for (const c of all.filter(x => x.disabled && !x.reason)) report.controls.disabled_without_reason.push({route: hash, label: c.label});
+        let used = 0;
+        for (const sig of kinds) {
+          await visit(pageE, e, hash);
+          const c = (await enumerate()).find(x => x.sig === sig && !x.disabled);
+          if (!c) continue;
+          const sel = '[data-sweep="' + c.i + '"]', before = await state(), tag = sig.split('|')[0], type = sig.split('|')[1];
+          // A field reacts when it takes the value; what a menu or a field then does is checked by the sequences above.
+          const field = tag === 'SELECT' || tag === 'TEXTAREA' || (tag === 'INPUT' && !['checkbox', 'radio'].includes(type)), was = field ? await pageE.inputValue(sel) : null;
+          if (tag === 'SELECT') await pageE.locator(sel).evaluate(n => { n.selectedIndex = (n.selectedIndex + 1) % n.options.length; n.dispatchEvent(new Event('change', {bubbles: true})); });
+          else if (field) await pageE.fill(sel, type === 'date' ? '2026-11-20' : 'meteors');
+          else await pageE.locator(sel).click({timeout: 8000});
+          let reacted = field ? (await pageE.inputValue(sel).catch(() => was)) !== was || !same(await state(), before) : false;
+          // Up to 15 s: on a busy machine a refresh of a long page takes a few seconds before it renders.
+          for (let t = 0; t < 150 && !reacted; t++) { await pageE.waitForTimeout(100); reacted = !same(await state(), before); }
+          await settled(pageE);
+          if (await pageE.evaluate(() => document.querySelector('dialog').open)) await cancel(pageE);
+          used++;
+          report.controls.clicked.push({route: hash, kind: sig, label: c.label, reacted});
+          if (!reacted) report.controls.dead.push({route: hash, kind: sig, label: c.label});
+        }
+        return all.length + ' visible controls of ' + kinds.length + ' kinds; ' + used + ' used, ' + report.controls.dead.filter(x => x.route === hash).length + ' without a reaction';
+      }, {shot: false});
+    }
+    check('Every kind of visible control reacts on ' + report.controls.routes + ' routes (' + report.controls.clicked.length + ' used, ' + report.controls.visible + ' visible)', report.controls.clicked.length > 50 && report.controls.dead.length === 0);
+    check('Every disabled control gives a reason', report.controls.disabled_without_reason.length === 0);
+    check('No topic chip or hashtag looks like a control without being one', report.controls.look_alikes.length === 0);
+    await step(pageE, 'On Home, click the bell in the top bar, then See all.', 'A panel lists the newest notifications as notices.list returns them, each with the channel’s picture, its age and the video’s picture; See all opens Notifications.', async () => {
+      await visit(pageE, e, '#/home');
+      await pageE.click('[data-action=bell]');
+      await pageE.waitForSelector('.notif-panel [data-panel-notice], .notif-panel .pad:not(:has-text("Loading"))');
+      const shown = await attrs(pageE, '.notif-panel [data-panel-notice]', 'data-panel-notice'), want = (await e.read('notices.list', {limit: 20})).notices.map(n => n.notice_id);
+      const pics = await count(pageE, '.notif-panel [data-panel-notice] .nthumb img'), withVideo = (await e.read('notices.list', {limit: 20})).notices.filter(n => n.video).length;
+      await pageE.screenshot({path: path.join(out, 'p2-bell.png')});
+      await click(pageE, '.notif-panel [data-action=see-all-notices]');
+      check('P2 the bell’s panel lists the notices in order with their pictures, and See all opens Notifications', same(shown, want) && pics === withVideo
+        && new URL(pageE.url()).hash === '#/notices' && (await count(pageE, '.notif-panel:not([hidden])')) === 0);
+      return shown.length + ' notices in the panel (as notices.list), ' + pics + ' video pictures; See all → #/notices';
+    }, {shot: false});
+    await step(pageE, 'On a channel page, click its first topic chip; on a watch page, click its first hashtag.', 'Each opens a search for that topic with matching videos.', async () => {
+      await visit(pageE, e, '#/channel/' + SCENE.main);
+      const chip = (await text(pageE, '.channel-head .chips a')).toLowerCase();
+      await click(pageE, '.channel-head .chips a');
+      const fromChip = await count(pageE, '.srow');
+      await visit(pageE, e, '#/video/' + CARD);
+      await click(pageE, '.desc .tags a');
+      const fromTag = await count(pageE, '.srow'), route = decodeURIComponent(new URL(pageE.url()).hash);
+      check('P2 a topic chip and a hashtag open a search with matching videos', fromChip > 0 && fromTag > 0 && route.startsWith('#/search/'));
+      return 'Chip “' + chip + '”: ' + fromChip + ' results; hashtag: ' + route + ', ' + fromTag + ' results';
+    }, {shot: false});
+    await step(pageE, 'On every page at 1360×900, open the lowest ⋮ menu on the first screen, if the page has one, and the bell’s panel.', 'Each menu and the panel lie entirely inside the window.', async () => {
+      const xs = await popupsInWindow(pageE);
+      check('P2 on every page the lowest ⋮ menu on the first screen and the bell’s panel open inside the window (1360×900)', xs.every(x => x.bell && (x.menus === 0 || x.menu)) && xs.some(x => x.menus));
+      return popupWords(xs);
+    }, {shot: false});
+
+    // ================= M: small screen =================
+    sequence('m1', 'Small-screen pass', null);
+    const phone = await open(a, PHONE);
+    for (const [hash, what] of [['#/home', 'Home'], ['#/video/' + SLAB, 'a watch page'], ['#/channel/ch-nasa-goddard', 'a channel page'], ['#/subscriptions', 'Subscriptions'],
+      ['#/history', 'History'], ['#/playlist/' + SHOP, 'a playlist'], ['#/supervision', 'Supervision'], ['#/notices', 'Notifications'], ['#/search/' + encodeURIComponent('skywatching'), 'search results']]) {
+      await step(phone, 'At 390×844, open ' + what + '.', 'Readable without horizontal scrolling.', async () => {
+        await route(phone, hash);
+        const width = await phone.evaluate(() => document.documentElement.scrollWidth);
+        check('M ' + what + ' fits a 390 px screen', width <= PHONE.width);
+        if (hash !== '#/subscriptions') return 'Document width ' + width + ' px';
+        // The 12-09 review: channel names stay whole on the phone's Subscriptions page. No name may break inside a word
+        // (no break-anywhere wrapping) or overflow its box; a long name wraps between words.
+        const names = await phone.locator('.sub-row .name a').evaluateAll(xs => xs.map(a => {const st = getComputedStyle(a.parentElement);
+          return {name: a.textContent, whole: st.overflowWrap === 'normal' && st.wordBreak === 'normal' && st.hyphens !== 'auto' && a.parentElement.scrollWidth <= a.parentElement.clientWidth + 1};}));
+        check('M every channel name on the phone Subscriptions page stays whole', names.length > 0 && names.every(n => n.whole));
+        return 'Document width ' + width + ' px; ' + names.length + ' channel names, none broken inside a word';
+      });
+    }
+    // The Picture credits link is in the page itself (its footer), visible and working at every width, not only in the
+    // guide drawer; and the tab title follows the page.
+    for (const [w, h] of [[390, 844], [800, 900], [1360, 900]]) {
+      await step(phone, 'At ' + w + '×' + h + ', scroll to the end of Home and click “Picture credits” in the page footer.', 'The Picture credits page opens, listing every picture with its source, author and licence.', async () => {
+        await phone.setViewportSize({width: w, height: h}); await route(phone, '#/home');
+        const link = phone.locator('[data-footer] [data-footer-link=credits]');
+        await link.scrollIntoViewIfNeeded();
+        const visible = await link.isVisible(), inDrawer = await link.evaluate(a => !!a.closest('#guide'));
+        await click(phone, '[data-footer] [data-footer-link=credits]');
+        const opened = phone.url().endsWith('#/credits') && (await count(phone, '[data-credit]')) > 0;
+        check('GUI the page footer’s Picture credits link is visible and opens the credits at ' + w + ' px (not only in the guide drawer)', visible && !inDrawer && opened);
+        return 'Footer link visible: ' + visible + '; opened ' + (await count(phone, '[data-credit]')) + ' credits shown';
+      });
+    }
+    await phone.setViewportSize(PHONE);
+    await step(phone, 'Open Home, a watch page, a channel, History and Picture credits, reading the browser tab title on each.', 'Home is “Kitewatch”; every other page names itself before “ - Kitewatch”, with no “PALE”.', async () => {
+      const titles = [];
+      for (const hash of ['#/home', '#/video/' + CARD, '#/channel/' + SCENE.main, '#/history', '#/credits']) {await route(phone, hash); titles.push(await phone.title());}
+      const v = (await a.read('videos.get', {video_id: CARD})).video, c = (await a.read('channels.get', {channel_id: SCENE.main, limit: 1})).channel;
+      check('GUI the tab title follows the page', JSON.stringify(titles) === JSON.stringify(['Kitewatch', v.title + ' - Kitewatch', c.name + ' - Kitewatch', 'Watch history - Kitewatch', 'Picture credits - Kitewatch'])
+        && titles.every(t => !/PALE/.test(t)));
+      return titles.join(' | ');
+    });
+    await step(phone, 'At 390×844, on every page, open the lowest ⋮ menu on the first screen, if the page has one, and the bell’s panel.', 'Each menu and the panel lie entirely inside the window.', async () => {
+      const xs = await popupsInWindow(phone);
+      check('M on every page the lowest ⋮ menu on the first screen and the bell’s panel open inside the window (390×844)', xs.every(x => x.bell && (x.menus === 0 || x.menu)) && xs.some(x => x.menus));
+      return popupWords(xs);
+    }, {shot: false});
+
+    const scanned = report.visible_scan, hits = kind => scanned.hits.filter(x => kind.includes(x.kind));
+    check('Every page state (' + scanned.states + ' scanned, ' + scanned.times_seen + ' times) shows times only in the account zone: no UTC, no Z-suffixed or raw ISO time, PST or PDT on every time', scanned.states >= 40 && scanned.times_seen > 0 && hits(['utc-or-raw-time', 'time-without-zone', 'time-format', 'age-format']).length === 0);
+    check('No page state shows a Kitewatch ID in text, labels, placeholders, tooltips, options or inputs', hits(['id']).length === 0);
+    check('No page state shows a word of code ("null", "undefined", "NaN", "[object Object]") where a value belongs', hits(['placeholder']).length === 0);
+    // Lesson 15: a 400 whose body is Core's lock or the Host's timeout counts as expected only if the page then asked the
+    // same call again and that answered; each such console line is matched to one of them, and they are listed with counts.
+    for (const x of retryable) x.entry.recovered = x.entry.expected = x.page.calls.some(c => c.sig === x.sig && c.t > x.t);
+    for (const p of pages) {
+      let left = retryable.filter(x => x.page === p && x.entry.recovered && x.entry.status === 400).length;
+      for (const c of report.console) if (c.page === p.kwId && /status of 400 \(Bad Request\)/.test(c.text)) { c.expected = left > 0; if (left > 0) left--; }
+      // A recovered 403 matches one console line not already expected by a sequence's own pattern.
+      let left403 = retryable.filter(x => x.page === p && x.entry.recovered && x.entry.status === 403).length;
+      for (const c of report.console) if (c.page === p.kwId && !c.expected && left403 > 0 && /status of 403 \(Forbidden\)/.test(c.text)) { c.expected = true; left403--; }
+    }
+    report.retried_400s = Object.values(retryable.reduce((m, x) => { const k = x.entry.kind + ' ' + x.entry.tool + ' ' + x.entry.recovered;
+      (m[k] = m[k] || {kind: x.entry.kind, tool: x.entry.tool, recovered: x.entry.recovered, count: 0}).count++; return m; }, {}));
+    for (const g of report.retried_400s.filter(g => g.recovered))
+      provoked('all', (g.kind === 'lock' ? 'Core answered "App is locked; retry later" (HTTP 400)' : g.kind === 'lock-403' ? 'The Host answered "Business operation not permitted" (HTTP 403; its tools/list failed under Core\'s lock)'
+        : g.kind === 'tools-400' ? 'The Host answered "Tool discovery failed" (HTTP 400) to GET /api/tools (its tools/list failed under Core\'s lock)'
+        : 'The Host answered "MCP request timed out" (HTTP 400)') + ' to ' + g.tool + ', ' + g.count + ' time' + (g.count === 1 ? '' : 's'),
+        'Nothing: the page asked the same call again', 'Automatic: the same call answered on the next try');
+    const unexpected = report.console.filter(x => !x.expected);
+    check('No unexpected console errors, CSP warnings or page errors', unexpected.length === 0);
+    check('Each provoked failure is recorded with the message shown and the recovery (' + report.expected_failures.length + ')',
+      report.expected_failures.length >= 7 && report.expected_failures.every(f => f.failure && f.shown && f.recovery));
+    const failedRequests = report.requests.filter(x => !x.expected);
+    check('No failed requests (HTTP errors or network failures) on any route, apart from those provoked on purpose and lock, lock-403, tool-discovery or timeout answers the page recovered from by asking again', failedRequests.length === 0);
+    report.passed = true;
+  } catch (e) {
+    report.error = e.stack || String(e);
+    process.exitCode = 1;
+    const last = pages.at(-1);
+    if (last) {
+      report.failure = await last.evaluate(() => ({route: location.hash, message: document.querySelector('#toast-text')?.textContent, message_shown: !document.querySelector('#toast')?.hidden, code: document.querySelector('#toast')?.dataset.code || null,
+        busy: document.querySelector('#app')?.getAttribute('aria-busy'), renders: document.querySelector('#app')?.dataset.renders})).catch(() => null);
+      await last.screenshot({path: path.join(out, 'failure.png')}).catch(() => {});
+    }
+  } finally {
+    report.finished_at = new Date().toISOString();
+    for (const c of clients) await c.close().catch(() => {});
+    await browser.close();
+    for (const h of hosts) await h.close().catch(() => {});
+    fs.writeFileSync(path.join(out, 'report.json'), JSON.stringify(report, null, 2) + '\n');
+    console.log((report.passed ? 'PASS' : 'FAIL') + ': ' + report.checks.length + ' checks, ' + report.sequences.reduce((n, s) => n + s.steps.length, 0) + ' steps in ' + report.sequences.length + ' sequences. Report: ' + path.join(out, 'report.json'));
+    if (report.error) console.error(report.error);
+  }
+})();
+
+function plural(n, one = 'item', many = one + 's') { return n + ' ' + (n === 1 ? one : many); }

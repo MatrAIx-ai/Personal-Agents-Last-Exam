@@ -1,0 +1,84 @@
+{
+  "schema_version": "pale.dataset.v1",
+  "dataset_id": "kitewatch-smoke",
+  "version": "1.0.0",
+  "description": "Fully synthetic, hand-authored smoke fixtures for Kitewatch: 15 invented channels and their 75 videos (some with chapters and transcripts), behind the proposal's three example requests, and the account of Ines Calder (with her daughter Tali's supervised account) or the separate account of Joss Amari, around Wednesday, November 25, 2026. Not a benchmark task.",
+  "record_source_ids": [
+    "authored"
+  ],
+  "sources": [
+    {
+      "source_id": "authored",
+      "kind": "synthetic",
+      "description": "Original fictional records authored for this package by @byshail. Every record is a literal in dev/build-fixtures.cjs, which writes the fixture files; nothing is drawn at random. All people, channels, videos, chapters, transcripts and comments are invented; no real video, caption, comment or viewing data was collected or adapted.",
+      "uri": null,
+      "license": "MIT",
+      "usage": "permitted",
+      "collection": null,
+      "generation": {
+        "method": "manual",
+        "tool": "dev/build-fixtures.cjs",
+        "tool_version": "1.0.0",
+        "seed": null,
+        "parameters": {}
+      }
+    },
+    {
+      "source_id": "wikidata",
+      "kind": "collected",
+      "description": "The organisation channels: name, description, official website and YouTube channel ID (P2397, kept as a fact; nothing is read from YouTube) of NASA, its Jet Propulsion Laboratory, Kennedy, Goddard and Johnson centres, the European Space Agency, the European Southern Observatory, the Wikimedia Foundation and the Library of Congress, from Wikidata (wbgetentities), each with its item revision in data/real/channels.json. Wikidata's structured data is CC0 (https://www.wikidata.org/wiki/Wikidata:Licensing, read 2026-12-14).",
+      "uri": "https://www.wikidata.org/wiki/Wikidata:Licensing",
+      "license": "CC0 1.0",
+      "usage": "permitted",
+      "collection": {
+        "method": "Wikidata API (wbgetentities), then dev/import-real-catalog.cjs",
+        "collected_at": "2026-12-14T05:30:00Z"
+      },
+      "generation": null
+    },
+    {
+      "source_id": "wikimedia-commons",
+      "kind": "collected",
+      "description": "The organisations' own videos on Wikimedia Commons published 2025-01-01..2026-12-13 (the file's own date): title (the file name without its extension and identifier), description (the file page's, shortened), length, publication day, licence, author and English timed text where it holds real captions; data/real/videos.json, each file with its page ID and revision. Each file keeps its own licence (public domain, CC BY or CC BY-SA, stated per file); file description text is CC BY-SA 4.0 (https://commons.wikimedia.org/wiki/Commons:Reusing_content_outside_Wikimedia, read 2026-12-14). Read through the MediaWiki API at one request a second under the API etiquette and User-Agent policy.",
+      "uri": "https://commons.wikimedia.org/wiki/Commons:Reusing_content_outside_Wikimedia",
+      "license": "Per file: public domain, CC0, CC BY, CC BY-SA (CC BY-SA 4.0 for description text)",
+      "usage": "permitted",
+      "collection": {
+        "method": "MediaWiki API (search, videoinfo, TimedText revisions), then dev/import-real-catalog.cjs",
+        "collected_at": "2026-12-14T05:30:00Z"
+      },
+      "generation": null
+    },
+    {
+      "source_id": "peertube",
+      "kind": "collected",
+      "description": "Seventeen creator channels on nine PeerTube instances (video.gamerstavern.online, share.tube, fediverse.tv, tv.filmfreedom.net, spectra.video, videos.qwast-gis.com, video.katehildenbrand.com, peertube.openstreetmap.fr, video.igem.org; the iGEM Foundation's two 2026 channels capped at 45 and 25 videos a month), each checked by hand: the uploader is the author (own work, own or open-source games, own animation), the content suits a family, the instance's robots.txt allows the request and its terms (/about/instance) raise no objection. For each video published 2025-01-01..2026-12-13 under CC BY, CC BY-SA or CC0: title, description (shortened), length, publication time, licence, the instance's chapter list where the video has one, and the channel; data/real/videos.json, each video with its page. makertube.net is excluded (it blocks AI crawlers in its robots.txt). Read 2026-12-14 at one request a second per instance. Each instance's terms, read 2026-12-14: https://video.gamerstavern.online/about/instance, https://share.tube/about/instance, https://fediverse.tv/about/instance, https://tv.filmfreedom.net/about/instance, https://spectra.video/about/instance, https://videos.qwast-gis.com/about/instance, https://video.katehildenbrand.com/about/instance, https://peertube.openstreetmap.fr/about/instance and https://video.igem.org/about/instance (each channel's in data/real/channels.json); the uri below is the PeerTube project's page.",
+      "uri": "https://joinpeertube.org/",
+      "license": "Per video: CC BY 4.0, CC BY-SA 4.0 or CC0 1.0",
+      "usage": "permitted",
+      "collection": {
+        "method": "PeerTube REST API (/api/v1/video-channels, /api/v1/videos, /chapters), then dev/import-real-catalog.cjs",
+        "collected_at": "2026-12-14T05:30:00Z"
+      },
+      "generation": null
+    }
+  ],
+  "transformations": [
+    "Joss Amari's task data uses the same channels and videos as Ines Calder's fixture, with his own account, devices, subscriptions, history and Watch Later.",
+    "The evaluation dataset (data/evaluation/) is not this fixture: it is built on the real catalogue of data/real/ (Wikidata, Wikimedia Commons and PeerTube, declared above) by dev/import-real-catalog.cjs and dev/build-dataset.cjs, and declares its own sources in data/evaluation/dataset.json."
+  ],
+  "expected_counts": {
+    "records": 174,
+    "assets": 0
+  },
+  "quality_policy": {
+    "duplicate_records": "reject",
+    "duplicate_assets": "reject",
+    "missing_assets": "allow_declared"
+  },
+  "review": {
+    "status": "pending",
+    "reviewer": null,
+    "notes": "Automated checks do not replace human review of realism, variation and reuse permissions."
+  }
+}
