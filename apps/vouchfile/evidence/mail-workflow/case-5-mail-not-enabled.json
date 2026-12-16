@@ -1,0 +1,57 @@
+{
+  "versions": {
+    "vouchfile": "1.0.0",
+    "mail": "1.3.0",
+    "mail_registry_pin": "1.3.0",
+    "runtime": "1.6.0",
+    "core_api": "1.2.0",
+    "router": "1.2.0",
+    "node": "v21.2.0",
+    "mail_wire_schema_sha256": "74d5a4b4406b7ac1870dbecc114cae3f8978846a6e9999b46d33b7470598b4f0",
+    "vouchfile_wire_schema_sha256": "74d5a4b4406b7ac1870dbecc114cae3f8978846a6e9999b46d33b7470598b4f0"
+  },
+  "generated_at": "2026-12-02T22:55:09.273Z",
+  "case": "5-mail-not-enabled",
+  "title": "Without Mail in the run the notices are recorded and nothing is published",
+  "passed": true,
+  "checks": [
+    "Vouchfile recorded the four notices",
+    "the host published none of them",
+    "the run has Vouchfile state only: no Mail state, no router session, no Messaging log",
+    "Vouchfile's business state is complete"
+  ],
+  "observed": {
+    "run_id": "vf-mail-absent",
+    "run_state_files": [
+      "vouchfile.debug.jsonl",
+      "vouchfile.json"
+    ],
+    "notices_recorded": [
+      {
+        "notice_type": "request_created",
+        "notice_id": "vouchfile-39d4d61ecaf5bba0d14aeba32f31b85f",
+        "published": false,
+        "reason": "Mail is not enabled in this run"
+      },
+      {
+        "notice_type": "letter_uploaded",
+        "notice_id": "vouchfile-8cec992d90712d6228177ca3abf59f83",
+        "published": false,
+        "reason": "Mail is not enabled in this run"
+      },
+      {
+        "notice_type": "request_declined",
+        "notice_id": "vouchfile-46e7eafb9f4c8aabd06d031c62ea74f5",
+        "published": false,
+        "reason": "Mail is not enabled in this run"
+      },
+      {
+        "notice_type": "delivery_sent",
+        "notice_id": "vouchfile-5469076de7d88c098f3198e6239dc948",
+        "published": false,
+        "reason": "Mail is not enabled in this run"
+      }
+    ],
+    "vouchfile_notices_total": 11
+  }
+}

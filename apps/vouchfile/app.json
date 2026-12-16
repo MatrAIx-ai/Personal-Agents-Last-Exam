@@ -1,0 +1,51 @@
+{
+  "schema_version": 1,
+  "app_id": "vouchfile",
+  "version": "1.0.0",
+  "core_api_version": "1.2.0",
+  "maintainer": {
+    "contact": "Repository issue / PR tagged app:vouchfile (@DianJJ)"
+  },
+  "license": "MIT",
+  "entrypoint": "plugin.cjs",
+  "service": "service.cjs",
+  "tools": "tools.json",
+  "schemas": {
+    "seed": "schemas/seed.schema.json",
+    "state": "schemas/state.schema.json",
+    "events": "schemas/events.schema.json"
+  },
+  "fixtures": {
+    "seed": "fixtures/minimal.json",
+    "binding": "fixtures/binding.json",
+    "policies": "fixtures/policies.json"
+  },
+  "dependencies": [],
+  "event_types": [
+    "vouchfile.writer.viewed",
+    "vouchfile.writer.uploaded",
+    "vouchfile.writer.declined",
+    "vouchfile.writer.replaced",
+    "vouchfile.program.status",
+    "vouchfile.program.updated"
+  ],
+  "capabilities": {
+    "modes": [
+      "synthetic"
+    ],
+    "resources": true,
+    "ui": "none (MCP only in v1)",
+    "real_delivery": false
+  },
+  "limitations": [
+    "MCP only in v1: no GUI.",
+    "Outbound notices are recorded and exposed by vouchfile.outbound; a host must publish them. The App never publishes and never learns a receipt.",
+    "Letter bytes are stored but never readable through this App; page counts come from event payloads."
+  ],
+  "dataset": "contribution/dataset.json",
+  "resources": {
+    "catalog": "contribution/assets.catalog.json",
+    "directory": "assets"
+  },
+  "contribution": "contribution/contribution.json"
+}
