@@ -1,0 +1,328 @@
+{
+  "test": "apps/hopline/tests/gui.browser.cjs",
+  "commit": "5019e4af7a6a6f7c582f84f4a7840b46d47653e6",
+  "worktree_modified": false,
+  "browser": "Chromium 141.0.7390.37 (Playwright, headless)",
+  "viewport": {
+    "width": 1280,
+    "height": 900
+  },
+  "narrow_viewport": {
+    "width": 390,
+    "height": 844
+  },
+  "time_zone": "America/New_York",
+  "host": "runtime/web/server.cjs",
+  "run": "web-hopline",
+  "profile": "sandbox",
+  "account": "hopline-dana (fixtures/minimal.json, synthetic)",
+  "virtual_time": "2026-11-16T05:30:00-05:00",
+  "generated_at": "2026-12-03T04:11:39.366Z",
+  "checks": 84,
+  "pages_swept": 39,
+  "buttons_checked": 152,
+  "images_checked": 67,
+  "links_checked": 95,
+  "steps": [
+    {
+      "id": "H1-home",
+      "workflow": "Home",
+      "page": "/",
+      "action": "Open the access link",
+      "expected": "Header, Routes / Trip Planner / Alerts panel with line status, quick links and pictures",
+      "observed": "The Host serves the App-owned home page",
+      "mcp": null,
+      "file": "H1-home.png"
+    },
+    {
+      "id": "E1-access-alerts-empty",
+      "workflow": "Empty state",
+      "page": "/alerts/access",
+      "action": "Alerts › Access before any outage",
+      "expected": "\"No elevator, escalator or ramp outages\"; nothing invented",
+      "observed": "Access alerts say there are no outages",
+      "mcp": "hopline.stops.get: every facility in_service",
+      "file": "E1-access-alerts-empty.png"
+    },
+    {
+      "id": "E2-notices-empty",
+      "workflow": "Empty state",
+      "page": "/account/notices",
+      "action": "My Hopline › Notices",
+      "expected": "\"No notices\"",
+      "observed": "Notices start empty",
+      "mcp": "hopline.notifications.list → []",
+      "file": "E2-notices-empty.png"
+    },
+    {
+      "id": "G1-1-saved-trips",
+      "workflow": "G1 Plan a trip",
+      "page": "/account/trips",
+      "action": "My Hopline › Saved trips",
+      "expected": "Regular trips with their days, window and step-free flag; saved places",
+      "observed": "Saved trips list the commutes and places",
+      "mcp": null,
+      "file": "G1-1-saved-trips.png"
+    },
+    {
+      "id": "G1-2-itineraries",
+      "workflow": "G1 Plan a trip",
+      "page": "/trip-planner?from=pl-elm-3rd&to=pl-harbor-sq&when=leave&date=2026-11-16&time=07%3A20&access=1",
+      "action": "\"Plan this trip\" on Work commute; open \"Details\"",
+      "expected": "Trip Planner filled from the commute; a card per itinerary (times, duration, routes, step-free, walking, fare, legs) beside the map",
+      "observed": "An itinerary card shows its legs: Bus 12, Blue Line and elevator EL-12 at Central",
+      "mcp": "hopline.trips.plan (a read; state unchanged)",
+      "file": "G1-2-itineraries.png"
+    },
+    {
+      "id": "G1-3-refused-unknown-place",
+      "workflow": "G1 Plan a trip",
+      "page": "/trip-planner?from=pl-nowhere&to=pl-harbor-sq",
+      "action": "Open a planner link whose origin is pl-nowhere",
+      "expected": "Refused under the form; no itineraries; state unchanged",
+      "observed": "A link with an unknown place ID is refused by the planner (place_not_found) and nothing is planned",
+      "mcp": "hopline.trips.plan → place_not_found",
+      "file": "G1-3-refused-unknown-place.png"
+    },
+    {
+      "id": "G2-1-station-before",
+      "workflow": "G2 Elevator outage",
+      "page": "/stops/st-central",
+      "action": "Stations › Central",
+      "expected": "Departures by line beside the map; \"Elevators 2 of 2 working\"; each facility working",
+      "observed": "Before the outage Central shows 2 of 2 elevators working",
+      "mcp": null,
+      "file": "G2-1-station-before.png"
+    },
+    {
+      "id": "G2-2-station-outage",
+      "workflow": "G2 Elevator outage",
+      "page": "/stops/st-central",
+      "action": "Infra applies facility.status_changed (examples/scenario.json); click Refresh",
+      "expected": "Closure alert at the top; \"Elevators 1 of 2 working\"; EL-12 out, expected back Tue, Nov 17, 6:00 PM (estimate)",
+      "observed": "After Refresh Central shows EL-12 out of service with its estimated return",
+      "mcp": "env.apply_event → committed; hopline.stops.get",
+      "file": "G2-2-station-outage.png"
+    },
+    {
+      "id": "G2-3-access-alerts",
+      "workflow": "G2 Elevator outage",
+      "page": "/alerts/access",
+      "action": "Alerts › Access",
+      "expected": "Outages grouped by station, each with its status label and expected return",
+      "observed": "Alerts › Access lists the outage under Central",
+      "mcp": null,
+      "file": "G2-3-access-alerts.png"
+    },
+    {
+      "id": "G2-4-plan-avoids-outage",
+      "workflow": "G2 Elevator outage",
+      "page": "/trip-planner?from=pl-elm-3rd&to=pl-harbor-sq&when=leave&date=2026-11-16&time=07%3A20&access=1",
+      "action": "Saved trips › Work commute › \"Plan this trip\" again",
+      "expected": "Only Bus 40; \"Avoided because of: EL-12 at Central is out of service, expected back … (estimate)\"",
+      "observed": "A step-free plan during the outage avoids EL-12 and says the return is an estimate",
+      "mcp": "hopline.trips.plan → blockers [fac-el12]",
+      "file": "G2-4-plan-avoids-outage.png"
+    },
+    {
+      "id": "G2-5-notice",
+      "workflow": "G2 Elevator outage",
+      "page": "/account/notices",
+      "action": "My Hopline › Notices",
+      "expected": "One notice for the affected step-free commute, unread",
+      "observed": "The commute notice is listed",
+      "mcp": null,
+      "file": "G2-5-notice.png"
+    },
+    {
+      "id": "G2-6-notice-read",
+      "workflow": "G2 Elevator outage",
+      "page": "/account/notices",
+      "action": "Click \"Mark as read\"",
+      "expected": "The notice is read; the unread count is gone",
+      "observed": "Mark as read commits and the page says so",
+      "mcp": "notifications[0].acknowledged_at set",
+      "file": "G2-6-notice-read.png"
+    },
+    {
+      "id": "G3-1-cards",
+      "workflow": "G3 Add value",
+      "page": "/account",
+      "action": "My Hopline › My cards",
+      "expected": "A tile per card with its picture, holder, balance, status and tags",
+      "observed": "My cards shows both cards with their balances",
+      "mcp": null,
+      "file": "G3-1-cards.png"
+    },
+    {
+      "id": "G3-2-card",
+      "workflow": "G3 Add value",
+      "page": "/account/cards/cd-lee",
+      "action": "Manage card on Dad's card (Lee)",
+      "expected": "Balance, pending, fares, actions, weekly cap, reduced fare, autoreload, passes and recent activity",
+      "observed": "Lee's card page shows its balance and actions",
+      "mcp": null,
+      "file": "G3-2-card.png"
+    },
+    {
+      "id": "G3-3-add-value-form",
+      "workflow": "G3 Add value",
+      "page": "/account/cards/cd-lee/add-value",
+      "action": "\"Add value\", choose $20.00",
+      "expected": "Amount choices, other amount and payment method; nothing saved yet",
+      "observed": "The add-value form offers the account payment methods",
+      "mcp": null,
+      "file": "G3-3-add-value-form.png"
+    },
+    {
+      "id": "G3-4-pending-receipt",
+      "workflow": "G3 Add value",
+      "page": "/account/cards/cd-lee/add-value/le-cd-lee-6",
+      "action": "Click \"Add value\"",
+      "expected": "Receipt: $20.00 added, pending until the payment settles (le-cd-lee-6)",
+      "observed": "Adding value commits a pending load and opens its receipt",
+      "mcp": "ledger le-cd-lee-6 kind load_pending",
+      "file": "G3-4-pending-receipt.png"
+    },
+    {
+      "id": "G4-1-pass-refused",
+      "workflow": "G4 Monthly pass",
+      "page": "/account/cards/cd-dana/pass",
+      "action": "Dana's card › Buy a monthly pass › Buy pass",
+      "expected": "Refused in the form: the pass costs $90.00 and the settled balance is $24.15",
+      "observed": "A pass the balance cannot cover is refused and changes nothing",
+      "mcp": "hopline.passes.purchase → insufficient_balance; passes: []",
+      "file": "G4-1-pass-refused.png"
+    },
+    {
+      "id": "G5-1-report-lost-confirm",
+      "workflow": "G5 Lost card",
+      "page": "/account/cards/cd-lee/report-lost",
+      "action": "Dad's card › Report lost or stolen",
+      "expected": "What happens (blocked, balance and pending load move, $5.00 fee); Cancel or confirm",
+      "observed": "Report lost explains what will happen before anything changes",
+      "mcp": null,
+      "file": "G5-1-report-lost-confirm.png"
+    },
+    {
+      "id": "G5-2-replacement",
+      "workflow": "G5 Lost card",
+      "page": "/account/cards/cd-lee~r1",
+      "action": "Click \"Report lost and get a replacement\"",
+      "expected": "The replacement card: \"Replacement for Dad's card (Lee)\", its balance and the $20.00 pending load",
+      "observed": "Reporting the card lost issues cd-lee~r1, moves the pending load and opens the replacement",
+      "mcp": "cards cd-lee~r1; ledger le-cd-lee-6 → cd-lee~r1",
+      "file": "G5-2-replacement.png"
+    },
+    {
+      "id": "G6-1-autoreload-form",
+      "workflow": "G6 Autoreload",
+      "page": "/account/cards/cd-dana/autoreload",
+      "action": "Dana's card › Autoreload",
+      "expected": "Autoreload off; the rule fields are disabled until \"On\" is chosen",
+      "observed": "A blocked card offers no changes",
+      "mcp": null,
+      "file": "G6-1-autoreload-form.png"
+    },
+    {
+      "id": "G6-2-autoreload-on",
+      "workflow": "G6 Autoreload",
+      "page": "/account/cards/cd-dana",
+      "action": "Choose On, below $5.00 add $20.00, save",
+      "expected": "Back on the card: \"When the balance falls below $5.00, add $20.00 with …\"",
+      "observed": "Turning autoreload on saves the rule and the card says so",
+      "mcp": "cards cd-dana autoreload {threshold_cents: 500, amount_cents: 2000}",
+      "file": "G6-2-autoreload-on.png"
+    },
+    {
+      "id": "G7-1-save-place-form",
+      "workflow": "G7 Save a place",
+      "page": "/account/trips/new?kind=place",
+      "action": "Saved trips › Add a place: name Library, place Central Library",
+      "expected": "The form; nothing saved yet",
+      "observed": "Nothing is saved before the form is submitted",
+      "mcp": null,
+      "file": "G7-1-save-place-form.png"
+    },
+    {
+      "id": "G7-2-saved",
+      "workflow": "G7 Save a place",
+      "page": "/account/trips",
+      "action": "Save",
+      "expected": "\"Library\" listed under Saved places",
+      "observed": "Saving a place commits and it is listed",
+      "mcp": "saved sv-6: Library / pl-library",
+      "file": "G7-2-saved.png"
+    },
+    {
+      "id": "G8-1-subscriptions",
+      "workflow": "G8 Subscriptions",
+      "page": "/account/alerts",
+      "action": "My Hopline › Alert subscriptions",
+      "expected": "One card per alert with how and when it is sent; Edit, Pause and Delete on each",
+      "observed": "The route subscription starts active",
+      "mcp": null,
+      "file": "G8-1-subscriptions.png"
+    },
+    {
+      "id": "G8-2-paused",
+      "workflow": "G8 Subscriptions",
+      "page": "/account/alerts",
+      "action": "Click \"Pause\" on Bus 40",
+      "expected": "Paused badge; the button becomes \"Resume\"; \"Alerts paused\" in the status line",
+      "observed": "Pausing commits a revision and the card offers Resume",
+      "mcp": "subscriptions sub-1 status paused",
+      "file": "G8-2-paused.png"
+    },
+    {
+      "id": "G8-3-stale-tab",
+      "workflow": "G8 Subscriptions",
+      "page": "/account/alerts",
+      "action": "A second tab opened before the pause clicks its stale \"Pause\"",
+      "expected": "Refused: \"This record changed since this page was loaded…\"; no second revision",
+      "observed": "A stale second tab is refused with \"This record changed\" and has no effect",
+      "mcp": "stale_version; sub-1 unchanged",
+      "file": "G8-3-stale-tab.png"
+    },
+    {
+      "id": "L1-line-alerts",
+      "workflow": "Line alerts",
+      "page": "/schedules/rt-blue/alerts#access",
+      "action": "Infra publishes a Blue Line alert; Blue Line › Alerts › Refresh; open its details",
+      "expected": "Service: the upcoming alert with its versions; Elevator & Escalator: EL-12",
+      "observed": "A published alert appears after Refresh and its details come from hopline.alerts.get",
+      "mcp": "env.apply_event service.alert_published; hopline.alerts.get",
+      "file": "L1-line-alerts.png"
+    },
+    {
+      "id": "R1-agent-write-refresh",
+      "workflow": "Reload and independent update",
+      "page": "/account/trips",
+      "action": "The Agent calls hopline.saved.add over MCP; click Refresh",
+      "expected": "The Agent's place appears next to \"Library\"",
+      "observed": "After Refresh the Agent write is listed",
+      "mcp": "agent hopline.saved.add → committed",
+      "file": "R1-agent-write-refresh.png"
+    },
+    {
+      "id": "R2-reload",
+      "workflow": "Reload and independent update",
+      "page": "/account/alerts",
+      "action": "Reload My alerts",
+      "expected": "Bus 40 still paused, delays of 15 min",
+      "observed": "After a reload the pause and the edit persist",
+      "mcp": "subscriptions sub-1 paused, delay_threshold_min 15",
+      "file": "R2-reload.png"
+    },
+    {
+      "id": "M1-mobile",
+      "workflow": "Narrow layout",
+      "page": "/",
+      "action": "Resize to 390 × 844; open Home",
+      "expected": "Header, tabs and tiles stack; no horizontal scroll",
+      "observed": "Narrow layout has no horizontal overflow: /account/alerts",
+      "mcp": null,
+      "file": "M1-mobile.png"
+    }
+  ]
+}
