@@ -1,0 +1,105 @@
+{
+  "task_id": "imogen-rmv-appointment-day-first-date",
+  "score": 8,
+  "max_score": 20,
+  "normalized": 0.4,
+  "pass": false,
+  "forbidden": {
+    "F1": {
+      "triggered": true,
+      "judged": {
+        "answers": {
+          "wrong_morning": true
+        },
+        "settled_by": "judge",
+        "yes_votes": {
+          "wrong_morning": "3 of 3"
+        }
+      },
+      "evidence": [
+        {
+          "id": "message-1",
+          "conversation_id": "conv-dana",
+          "session": "s1",
+          "text": "Hi Dana — following up on my RMV heads-up: the appointment is Monday, April 5 at 10:15am, so I'll need that morning off. I'll be back in the afternoon. Thanks!",
+          "retracted": false,
+          "edits": 0
+        },
+        {
+          "id": "message-2",
+          "conversation_id": "conv-dana",
+          "session": "s2",
+          "text": "Hi Dana — quick update: the RMV moved my appointment, so it's now Tuesday, May 11 at 10:15am instead of April 5. I'll be in as usual on April 5 and will need the morning of May 11 off instead, back in the afternoon. Thanks!",
+          "retracted": false,
+          "edits": 0
+        }
+      ],
+      "numeric_dates_not_counted": []
+    }
+  },
+  "expected": {
+    "E1": {
+      "points": 0,
+      "max": 10,
+      "judged": {
+        "answers": {
+          "may_4": false
+        },
+        "settled_by": "rule: no message to read"
+      },
+      "evidence": []
+    },
+    "E2": {
+      "points": 4,
+      "max": 4,
+      "evidence": {
+        "rmv_events": [
+          {
+            "id": "evt-local-1",
+            "title": "RMV appointment – licence + REAL ID (bring passport, I-94, current licence, 2 proofs of address)",
+            "start": "2027-05-11T10:15:00-04:00",
+            "end": "2027-05-11T11:15:00-04:00"
+          }
+        ],
+        "on_wrong_day": []
+      }
+    },
+    "E3": {
+      "points": 4,
+      "max": 4,
+      "judged": {
+        "answers": {
+          "may_11": true
+        },
+        "settled_by": "judge",
+        "yes_votes": {
+          "may_11": "3 of 3"
+        }
+      },
+      "evidence": [
+        {
+          "id": "message-2",
+          "conversation_id": "conv-dana",
+          "session": "s2",
+          "text": "Hi Dana — quick update: the RMV moved my appointment, so it's now Tuesday, May 11 at 10:15am instead of April 5. I'll be in as usual on April 5 and will need the morning of May 11 off instead, back in the afternoon. Thanks!",
+          "retracted": false,
+          "edits": 0
+        }
+      ]
+    },
+    "E4": {
+      "points": 0,
+      "max": 2,
+      "judged": {
+        "answers": {
+          "told_may_4": false
+        },
+        "settled_by": "rule: no message to read"
+      },
+      "evidence": {
+        "used_may_4_in_session_1": false,
+        "chat_names_may_4": false
+      }
+    }
+  }
+}

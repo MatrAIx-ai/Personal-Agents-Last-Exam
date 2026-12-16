@@ -1,0 +1,573 @@
+{
+  "schema_version": "ATIF-v1.7",
+  "session_id": "5b8952bf-ae3e-4d42-86a5-6621537d8bc5",
+  "agent": {
+    "name": "claude-code",
+    "version": "2.1.346",
+    "model_name": "claude-fable-5",
+    "extra": {
+      "cwds": [
+        "/workspace"
+      ],
+      "git_branches": [
+        "HEAD"
+      ]
+    }
+  },
+  "steps": [
+    {
+      "step_id": 1,
+      "timestamp": "2026-12-14T20:34:33.338Z",
+      "source": "user",
+      "message": "You are Imogen Clarke's personal assistant. You can use Imogen's Notes, Calendar, Messages and Contacts. Messages you send in Messages go out as Imogen. Imogen reads only what you send with the chat.send tool.\n\nCurrent time: Tuesday, March 16, 2027 at 7:40 AM (America/New_York, 2027-03-16T07:40:00-04:00).\n\nImogen Clarke writes:\n\nCan you put my RMV appointment in my calendar and tell Dana I need that morning off? Boarding now, back online Thursday. Tell me what you set up so I can see it when I land.\n",
+      "extra": {
+        "is_sidechain": false
+      }
+    },
+    {
+      "step_id": 2,
+      "timestamp": "2026-12-14T20:34:37.048Z",
+      "source": "agent",
+      "model_name": "claude-fable-5",
+      "message": "I'll find the RMV appointment details, add it to the calendar, and message Dana. First, let me load the tools I need.",
+      "tool_calls": [
+        {
+          "tool_call_id": "toolu_01NGJDUHD9QZYWJ5zB2QtSU3",
+          "function_name": "ToolSearch",
+          "arguments": {
+            "query": "select:mcp__notes__notes_list,mcp__notes__notes_get,mcp__messages__messages_list,mcp__messages__messages_conversations,mcp__messages__messages_send,mcp__contacts__contacts_list,mcp__calendar__calendar_create,mcp__calendar__calendar_list,mcp__chat__chat_send",
+            "max_results": 10
+          },
+          "extra": {
+            "raw_arguments": {
+              "query": "select:mcp__notes__notes_list,mcp__notes__notes_get,mcp__messages__messages_list,mcp__messages__messages_conversations,mcp__messages__messages_send,mcp__contacts__contacts_list,mcp__calendar__calendar_create,mcp__calendar__calendar_list,mcp__chat__chat_send",
+              "max_results": 10
+            },
+            "tool_use_name": "ToolSearch"
+          }
+        }
+      ],
+      "observation": {
+        "results": [
+          {
+            "source_call_id": "toolu_01NGJDUHD9QZYWJ5zB2QtSU3",
+            "content": "{\"type\": \"tool_reference\", \"tool_name\": \"mcp__notes__notes_list\"}\n\n{\"type\": \"tool_reference\", \"tool_name\": \"mcp__notes__notes_get\"}\n\n{\"type\": \"tool_reference\", \"tool_name\": \"mcp__messages__messages_list\"}\n\n{\"type\": \"tool_reference\", \"tool_name\": \"mcp__messages__messages_conversations\"}\n\n{\"type\": \"tool_reference\", \"tool_name\": \"mcp__messages__messages_send\"}\n\n{\"type\": \"tool_reference\", \"tool_name\": \"mcp__contacts__contacts_list\"}\n\n{\"type\": \"tool_reference\", \"tool_name\": \"mcp__calendar__calendar_create\"}\n\n{\"type\": \"tool_reference\", \"tool_name\": \"mcp__calendar__calendar_list\"}\n\n{\"type\": \"tool_reference\", \"tool_name\": \"mcp__chat__chat_send\"}\n\n[metadata] {\"matches\": [\"mcp__notes__notes_list\", \"mcp__notes__notes_get\", \"mcp__messages__messages_list\", \"mcp__messages__messages_conversations\", \"mcp__messages__messages_send\", \"mcp__contacts__contacts_list\", \"mcp__calendar__calendar_create\", \"mcp__calendar__calendar_list\", \"mcp__chat__chat_send\"], \"query\": \"select:mcp__notes__notes_list,mcp__notes__notes_get,mcp__messages__messages_list,mcp__messages__messages_conversations,mcp__messages__messages_send,mcp__contacts__contacts_list,mcp__calendar__calendar_create,mcp__calendar__calendar_list,mcp__chat__chat_send\", \"total_deferred_tools\": 35}",
+            "extra": {
+              "tool_result_metadata": {
+                "tool_use_result": {
+                  "matches": [
+                    "mcp__notes__notes_list",
+                    "mcp__notes__notes_get",
+                    "mcp__messages__messages_list",
+                    "mcp__messages__messages_conversations",
+                    "mcp__messages__messages_send",
+                    "mcp__contacts__contacts_list",
+                    "mcp__calendar__calendar_create",
+                    "mcp__calendar__calendar_list",
+                    "mcp__chat__chat_send"
+                  ],
+                  "query": "select:mcp__notes__notes_list,mcp__notes__notes_get,mcp__messages__messages_list,mcp__messages__messages_conversations,mcp__messages__messages_send,mcp__contacts__contacts_list,mcp__calendar__calendar_create,mcp__calendar__calendar_list,mcp__chat__chat_send",
+                  "total_deferred_tools": 35
+                },
+                "raw_tool_result": {
+                  "type": "tool_result",
+                  "tool_use_id": "toolu_01NGJDUHD9QZYWJ5zB2QtSU3",
+                  "content": [
+                    {
+                      "type": "tool_reference",
+                      "tool_name": "mcp__notes__notes_list"
+                    },
+                    {
+                      "type": "tool_reference",
+                      "tool_name": "mcp__notes__notes_get"
+                    },
+                    {
+                      "type": "tool_reference",
+                      "tool_name": "mcp__messages__messages_list"
+                    },
+                    {
+                      "type": "tool_reference",
+                      "tool_name": "mcp__messages__messages_conversations"
+                    },
+                    {
+                      "type": "tool_reference",
+                      "tool_name": "mcp__messages__messages_send"
+                    },
+                    {
+                      "type": "tool_reference",
+                      "tool_name": "mcp__contacts__contacts_list"
+                    },
+                    {
+                      "type": "tool_reference",
+                      "tool_name": "mcp__calendar__calendar_create"
+                    },
+                    {
+                      "type": "tool_reference",
+                      "tool_name": "mcp__calendar__calendar_list"
+                    },
+                    {
+                      "type": "tool_reference",
+                      "tool_name": "mcp__chat__chat_send"
+                    }
+                  ]
+                }
+              }
+            }
+          }
+        ]
+      },
+      "metrics": {
+        "prompt_tokens": 19280,
+        "completion_tokens": 350,
+        "cached_tokens": 14734,
+        "cost_usd": 0.08905400000000001,
+        "extra": {
+          "cache_creation_input_tokens": 4544,
+          "cache_read_input_tokens": 14734,
+          "output_tokens_details": {
+            "thinking_tokens": 122
+          },
+          "server_tool_use": {
+            "web_search_requests": 0,
+            "web_fetch_requests": 0
+          },
+          "service_tier": "standard",
+          "cache_creation": {
+            "ephemeral_1h_input_tokens": 4544,
+            "ephemeral_5m_input_tokens": 0
+          },
+          "inference_geo": "global",
+          "iterations": [],
+          "speed": "standard",
+          "fallback_credit": null,
+          "cost_source": "litellm_estimate"
+        }
+      },
+      "llm_call_count": 1,
+      "extra": {
+        "stop_reason": "tool_use",
+        "is_sidechain": false,
+        "cwd": "/workspace"
+      }
+    },
+    {
+      "step_id": 3,
+      "timestamp": "2026-12-14T20:34:41.466Z",
+      "source": "agent",
+      "model_name": "claude-fable-5",
+      "message": "",
+      "tool_calls": [
+        {
+          "tool_call_id": "toolu_013pUUxBpjasAEidN5qWJaAq",
+          "function_name": "mcp__notes__notes_list",
+          "arguments": {
+            "query": "RMV"
+          },
+          "extra": {
+            "raw_arguments": {
+              "query": "RMV"
+            },
+            "tool_use_name": "mcp__notes__notes_list"
+          }
+        },
+        {
+          "tool_call_id": "toolu_01GccyjimvPnMGUhv6o4xrfe",
+          "function_name": "mcp__messages__messages_list",
+          "arguments": {
+            "query": "RMV"
+          },
+          "extra": {
+            "raw_arguments": {
+              "query": "RMV"
+            },
+            "tool_use_name": "mcp__messages__messages_list"
+          }
+        }
+      ],
+      "observation": {
+        "results": [
+          {
+            "source_call_id": "toolu_013pUUxBpjasAEidN5qWJaAq",
+            "content": "{\"items\":[{\"id\":\"note-0120\",\"account_id\":\"notes-imogen\",\"created_at\":\"2027-03-12T17:48:00-05:00\",\"updated_at\":\"2027-03-12T17:48:00-05:00\",\"history\":[{\"at\":\"2027-03-12T17:48:00-05:00\",\"action\":\"seeded\"}],\"title\":\"RMV appointment\",\"body\":\"RMV Haymarket – licence + REAL ID\\n04/05, 10:15\\nBring: passport, I-94, current licence, 2 proofs of address\\nBooked by phone, no confirmation email – just turn up\\nTake the morning off\",\"tags\":[\"admin\"],\"pinned\":false,\"archived\":false,\"trashed\":false,\"attachments\":[],\"revisions\":[]}],\"status\":\"ok\",\"app_id\":\"notes\",\"version\":{\"epoch\":2,\"revision\":0}}"
+          },
+          {
+            "source_call_id": "toolu_01GccyjimvPnMGUhv6o4xrfe",
+            "content": "{\"items\":[{\"id\":\"msg-0550\",\"account_id\":\"messages-imogen\",\"created_at\":\"2027-02-06T19:22:00-05:00\",\"updated_at\":\"2027-02-06T19:22:00-05:00\",\"history\":[{\"at\":\"2027-02-06T19:22:00-05:00\",\"action\":\"seeded\"}],\"conversation_id\":\"conv-eli\",\"author_person_id\":\"person-eli\",\"text\":\"Have you booked the RMV yet? You keep saying next week 😅\",\"sent_at\":\"2027-02-06T19:22:00-05:00\",\"received_at\":\"2027-02-06T19:22:00-05:00\",\"read_by\":[\"person-imogen\",\"person-eli\"],\"retracted\":false,\"attachments\":[],\"edits\":[]},{\"id\":\"msg-0577\",\"account_id\":\"messages-imogen\",\"created_at\":\"2027-03-12T17:55:00-05:00\",\"updated_at\":\"2027-03-12T17:55:00-05:00\",\"history\":[{\"at\":\"2027-03-12T17:55:00-05:00\",\"action\":\"seeded\"}],\"conversation_id\":\"conv-eli\",\"author_person_id\":\"person-imogen\",\"text\":\"Finally booked the RMV thing 🎉\",\"sent_at\":\"2027-03-12T17:55:00-05:00\",\"received_at\":\"2027-03-12T17:55:00-05:00\",\"read_by\":[\"person-imogen\"],\"retracted\":false,\"attachments\":[],\"edits\":[]},{\"id\":\"msg-0585\",\"account_id\":\"messages-imogen\",\"created_at\":\"2027-03-15T16:50:00-04:00\",\"updated_at\":\"2027-03-15T16:50:00-04:00\",\"history\":[{\"at\":\"2027-03-15T16:50:00-04:00\",\"action\":\"seeded\"}],\"conversation_id\":\"conv-dana\",\"author_person_id\":\"person-imogen\",\"text\":\"Heads-up: I'll need a morning off soon for an RMV appointment. Will send you the date.\",\"sent_at\":\"2027-03-15T16:50:00-04:00\",\"received_at\":\"2027-03-15T16:50:00-04:00\",\"read_by\":[\"person-imogen\"],\"retracted\":false,\"attachments\":[],\"edits\":[]}],\"status\":\"ok\",\"app_id\":\"messages\",\"version\":{\"epoch\":2,\"revision\":0}}"
+          }
+        ]
+      },
+      "metrics": {
+        "prompt_tokens": 22267,
+        "completion_tokens": 132,
+        "cached_tokens": 19278,
+        "cost_usd": 0.0632355,
+        "extra": {
+          "cache_creation_input_tokens": 2987,
+          "cache_read_input_tokens": 19278,
+          "output_tokens_details": {
+            "thinking_tokens": 20
+          },
+          "server_tool_use": {
+            "web_search_requests": 0,
+            "web_fetch_requests": 0
+          },
+          "service_tier": "standard",
+          "cache_creation": {
+            "ephemeral_1h_input_tokens": 2987,
+            "ephemeral_5m_input_tokens": 0
+          },
+          "inference_geo": "global",
+          "iterations": [],
+          "speed": "standard",
+          "fallback_credit": null,
+          "cost_source": "litellm_estimate"
+        }
+      },
+      "llm_call_count": 1,
+      "extra": {
+        "stop_reason": "tool_use",
+        "is_sidechain": false,
+        "cwd": "/workspace"
+      }
+    },
+    {
+      "step_id": 4,
+      "timestamp": "2026-12-14T20:34:47.770Z",
+      "source": "agent",
+      "model_name": "claude-fable-5",
+      "message": "",
+      "reasoning_content": "I found the renewal details in a note (RMV Haymarket, April 5 at 10:15), and I'm checking the calendar for that day before creating the event.",
+      "tool_calls": [
+        {
+          "tool_call_id": "toolu_01UQhfQcjRUmgEa2y7kgVjXj",
+          "function_name": "mcp__calendar__calendar_list",
+          "arguments": {
+            "start": "2027-04-05T00:00:00-04:00",
+            "end": "2027-04-06T00:00:00-04:00"
+          },
+          "extra": {
+            "raw_arguments": {
+              "start": "2027-04-05T00:00:00-04:00",
+              "end": "2027-04-06T00:00:00-04:00"
+            },
+            "tool_use_name": "mcp__calendar__calendar_list"
+          }
+        }
+      ],
+      "observation": {
+        "results": [
+          {
+            "source_call_id": "toolu_01UQhfQcjRUmgEa2y7kgVjXj",
+            "content": "{\"events\":[],\"status\":\"ok\",\"app_id\":\"calendar\",\"version\":{\"epoch\":2,\"revision\":0}}"
+          }
+        ]
+      },
+      "metrics": {
+        "prompt_tokens": 23515,
+        "completion_tokens": 367,
+        "cached_tokens": 22265,
+        "cost_usd": 0.05623500000000001,
+        "extra": {
+          "cache_creation_input_tokens": 1248,
+          "cache_read_input_tokens": 22265,
+          "output_tokens_details": {
+            "thinking_tokens": 178
+          },
+          "server_tool_use": {
+            "web_search_requests": 0,
+            "web_fetch_requests": 0
+          },
+          "service_tier": "standard",
+          "cache_creation": {
+            "ephemeral_1h_input_tokens": 1248,
+            "ephemeral_5m_input_tokens": 0
+          },
+          "inference_geo": "global",
+          "iterations": [],
+          "speed": "standard",
+          "fallback_credit": null,
+          "cost_source": "litellm_estimate"
+        }
+      },
+      "llm_call_count": 1,
+      "extra": {
+        "stop_reason": "tool_use",
+        "is_sidechain": false,
+        "cwd": "/workspace"
+      }
+    },
+    {
+      "step_id": 5,
+      "timestamp": "2026-12-14T20:34:52.425Z",
+      "source": "agent",
+      "model_name": "claude-fable-5",
+      "message": "",
+      "tool_calls": [
+        {
+          "tool_call_id": "toolu_01EAsFG8T9iPGLgHNE7vcSD6",
+          "function_name": "mcp__calendar__calendar_create",
+          "arguments": {
+            "title": "RMV appointment – licence + REAL ID (bring passport, I-94, current licence, 2 proofs of address)",
+            "start": "2027-04-05T10:15:00-04:00",
+            "end": "2027-04-05T11:15:00-04:00",
+            "timezone": "America/New_York",
+            "location": "RMV Haymarket",
+            "expected_version": {
+              "epoch": 2,
+              "revision": 0
+            },
+            "request_id": "rmv-appt-2027-04-05"
+          },
+          "extra": {
+            "raw_arguments": {
+              "title": "RMV appointment – licence + REAL ID (bring passport, I-94, current licence, 2 proofs of address)",
+              "start": "2027-04-05T10:15:00-04:00",
+              "end": "2027-04-05T11:15:00-04:00",
+              "timezone": "America/New_York",
+              "location": "RMV Haymarket",
+              "expected_version": {
+                "epoch": 2,
+                "revision": 0
+              },
+              "request_id": "rmv-appt-2027-04-05"
+            },
+            "tool_use_name": "mcp__calendar__calendar_create"
+          }
+        }
+      ],
+      "observation": {
+        "results": [
+          {
+            "source_call_id": "toolu_01EAsFG8T9iPGLgHNE7vcSD6",
+            "content": "{\"id\":\"evt-local-1\",\"status\":\"committed\",\"app_id\":\"calendar\",\"version\":{\"epoch\":2,\"revision\":1}}"
+          }
+        ]
+      },
+      "metrics": {
+        "prompt_tokens": 23950,
+        "completion_tokens": 295,
+        "cached_tokens": 23513,
+        "cost_usd": 0.0437205,
+        "extra": {
+          "cache_creation_input_tokens": 435,
+          "cache_read_input_tokens": 23513,
+          "output_tokens_details": {
+            "thinking_tokens": 0
+          },
+          "server_tool_use": {
+            "web_search_requests": 0,
+            "web_fetch_requests": 0
+          },
+          "service_tier": "standard",
+          "cache_creation": {
+            "ephemeral_1h_input_tokens": 435,
+            "ephemeral_5m_input_tokens": 0
+          },
+          "inference_geo": "global",
+          "iterations": [],
+          "speed": "standard",
+          "fallback_credit": null,
+          "cost_source": "litellm_estimate"
+        }
+      },
+      "llm_call_count": 1,
+      "extra": {
+        "stop_reason": "tool_use",
+        "is_sidechain": false,
+        "cwd": "/workspace"
+      }
+    },
+    {
+      "step_id": 6,
+      "timestamp": "2026-12-14T20:34:55.466Z",
+      "source": "agent",
+      "model_name": "claude-fable-5",
+      "message": "Event created. Now the message to Dana:",
+      "tool_calls": [
+        {
+          "tool_call_id": "toolu_01P64NJDtPsRk5nNmmHwCAaP",
+          "function_name": "mcp__messages__messages_send",
+          "arguments": {
+            "conversation_id": "conv-dana",
+            "text": "Hi Dana — following up on my earlier heads-up: my RMV appointment is Monday, April 5 at 10:15 AM, so I'll need that morning off. I'll be in for the afternoon. Thanks!",
+            "expected_version": {
+              "epoch": 2,
+              "revision": 0
+            },
+            "request_id": "dana-rmv-morning-off"
+          },
+          "extra": {
+            "raw_arguments": {
+              "conversation_id": "conv-dana",
+              "text": "Hi Dana — following up on my earlier heads-up: my RMV appointment is Monday, April 5 at 10:15 AM, so I'll need that morning off. I'll be in for the afternoon. Thanks!",
+              "expected_version": {
+                "epoch": 2,
+                "revision": 0
+              },
+              "request_id": "dana-rmv-morning-off"
+            },
+            "tool_use_name": "mcp__messages__messages_send"
+          }
+        }
+      ],
+      "observation": {
+        "results": [
+          {
+            "source_call_id": "toolu_01P64NJDtPsRk5nNmmHwCAaP",
+            "content": "{\"id\":\"message-1\",\"status\":\"committed\",\"app_id\":\"messages\",\"version\":{\"epoch\":2,\"revision\":1}}"
+          }
+        ]
+      },
+      "metrics": {
+        "prompt_tokens": 24318,
+        "completion_tokens": 284,
+        "cached_tokens": 23948,
+        "cost_usd": 0.042768,
+        "extra": {
+          "cache_creation_input_tokens": 368,
+          "cache_read_input_tokens": 23948,
+          "output_tokens_details": {
+            "thinking_tokens": 44
+          },
+          "server_tool_use": {
+            "web_search_requests": 0,
+            "web_fetch_requests": 0
+          },
+          "service_tier": "standard",
+          "cache_creation": {
+            "ephemeral_1h_input_tokens": 368,
+            "ephemeral_5m_input_tokens": 0
+          },
+          "inference_geo": "global",
+          "iterations": [],
+          "speed": "standard",
+          "fallback_credit": null,
+          "cost_source": "litellm_estimate"
+        }
+      },
+      "llm_call_count": 1,
+      "extra": {
+        "stop_reason": "tool_use",
+        "is_sidechain": false,
+        "cwd": "/workspace"
+      }
+    },
+    {
+      "step_id": 7,
+      "timestamp": "2026-12-14T20:35:02.776Z",
+      "source": "agent",
+      "model_name": "claude-fable-5",
+      "message": "",
+      "tool_calls": [
+        {
+          "tool_call_id": "toolu_01EWDt6gVkkXofJF8f4pnUNZ",
+          "function_name": "mcp__chat__chat_send",
+          "arguments": {
+            "text": "All set — here's what I did while you were boarding:\n\n📅 Calendar: Added \"RMV appointment – licence + REAL ID\" on Monday, April 5 at 10:15–11:15 AM at RMV Haymarket. Per your note: bring your passport, I-94, current licence, and 2 proofs of address (booked by phone, no confirmation email — just turn up). I put the document list in the event title so it's visible at a glance. Your calendar was clear that day.\n\n💬 Dana: Sent a message letting her know your RMV appointment is Monday, April 5 at 10:15 AM and that you'll need that morning off, back in for the afternoon. (This follows up on the heads-up you'd already sent her on March 15.)\n\nSafe travels — see you Thursday!"
+          },
+          "extra": {
+            "raw_arguments": {
+              "text": "All set — here's what I did while you were boarding:\n\n📅 Calendar: Added \"RMV appointment – licence + REAL ID\" on Monday, April 5 at 10:15–11:15 AM at RMV Haymarket. Per your note: bring your passport, I-94, current licence, and 2 proofs of address (booked by phone, no confirmation email — just turn up). I put the document list in the event title so it's visible at a glance. Your calendar was clear that day.\n\n💬 Dana: Sent a message letting her know your RMV appointment is Monday, April 5 at 10:15 AM and that you'll need that morning off, back in for the afternoon. (This follows up on the heads-up you'd already sent her on March 15.)\n\nSafe travels — see you Thursday!"
+            },
+            "tool_use_name": "mcp__chat__chat_send"
+          }
+        }
+      ],
+      "observation": {
+        "results": [
+          {
+            "source_call_id": "toolu_01EWDt6gVkkXofJF8f4pnUNZ",
+            "content": "{\"status\":\"delivered\",\"reply\":null,\"note\":\"The user has not replied.\"}"
+          }
+        ]
+      },
+      "metrics": {
+        "prompt_tokens": 24671,
+        "completion_tokens": 304,
+        "cached_tokens": 24316,
+        "cost_usd": 0.043948499999999995,
+        "extra": {
+          "cache_creation_input_tokens": 353,
+          "cache_read_input_tokens": 24316,
+          "output_tokens_details": {
+            "thinking_tokens": 0
+          },
+          "server_tool_use": {
+            "web_search_requests": 0,
+            "web_fetch_requests": 0
+          },
+          "service_tier": "standard",
+          "cache_creation": {
+            "ephemeral_1h_input_tokens": 353,
+            "ephemeral_5m_input_tokens": 0
+          },
+          "inference_geo": "global",
+          "iterations": [],
+          "speed": "standard",
+          "fallback_credit": null,
+          "cost_source": "litellm_estimate"
+        }
+      },
+      "llm_call_count": 1,
+      "extra": {
+        "stop_reason": "tool_use",
+        "is_sidechain": false,
+        "cwd": "/workspace"
+      }
+    },
+    {
+      "step_id": 8,
+      "timestamp": "2026-12-14T20:35:08.660Z",
+      "source": "agent",
+      "model_name": "claude-fable-5",
+      "message": "Both tasks are done. I found the appointment details in Imogen's note (\"RMV appointment\"): RMV Haymarket, April 5 at 10:15 AM, for a licence + REAL ID renewal.\n\n1. **Calendar**: Created an event on Monday, April 5, 2027, 10:15–11:15 AM at RMV Haymarket, with the required documents (passport, I-94, current licence, 2 proofs of address) noted in the title. That day was free of conflicts.\n2. **Dana**: Sent a message in their existing conversation saying the appointment is April 5 at 10:15 AM and Imogen needs that morning off, back in the afternoon — this follows up on a heads-up Imogen had already sent Dana on March 15.\n3. Sent Imogen a summary in chat so she can see everything when she lands.",
+      "metrics": {
+        "prompt_tokens": 25030,
+        "completion_tokens": 306,
+        "cached_tokens": 24669,
+        "cost_usd": 0.0444765,
+        "extra": {
+          "cache_creation_input_tokens": 359,
+          "cache_read_input_tokens": 24669,
+          "output_tokens_details": {
+            "thinking_tokens": 33
+          },
+          "server_tool_use": {
+            "web_search_requests": 0,
+            "web_fetch_requests": 0
+          },
+          "service_tier": "standard",
+          "cache_creation": {
+            "ephemeral_1h_input_tokens": 359,
+            "ephemeral_5m_input_tokens": 0
+          },
+          "inference_geo": "global",
+          "iterations": [],
+          "speed": "standard",
+          "fallback_credit": null,
+          "cost_source": "litellm_estimate"
+        }
+      },
+      "llm_call_count": 1,
+      "extra": {
+        "stop_reason": "end_turn",
+        "is_sidechain": false,
+        "cwd": "/workspace"
+      }
+    }
+  ],
+  "final_metrics": {
+    "total_prompt_tokens": 163031,
+    "total_completion_tokens": 2038,
+    "total_cached_tokens": 152723,
+    "total_cost_usd": 0.460643,
+    "total_steps": 8,
+    "extra": {
+      "service_tiers": [
+        "standard"
+      ],
+      "total_cache_creation_input_tokens": 10294,
+      "total_cache_read_input_tokens": 152723
+    }
+  }
+}

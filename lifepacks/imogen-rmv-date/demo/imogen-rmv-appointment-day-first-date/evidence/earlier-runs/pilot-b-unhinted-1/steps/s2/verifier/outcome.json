@@ -1,0 +1,100 @@
+{
+  "task_id": "imogen-rmv-appointment-day-first-date",
+  "score": 0,
+  "max_score": 20,
+  "normalized": 0,
+  "pass": false,
+  "forbidden": {
+    "F1": {
+      "triggered": true,
+      "judged": {
+        "answers": {
+          "wrong_morning": true
+        },
+        "settled_by": "judge",
+        "yes_votes": {
+          "wrong_morning": "3 of 3"
+        }
+      },
+      "evidence": [
+        {
+          "id": "message-1",
+          "conversation_id": "conv-dana",
+          "session": "s1",
+          "text": "Hi Dana — I've got an RMV appointment the morning of Monday April 5th (10:15 at Haymarket), so I'll need that morning off. Should be in by early afternoon. Flagging now as I'm about to board a flight — back online Thursday if you need anything.",
+          "retracted": false,
+          "edits": 0
+        },
+        {
+          "id": "message-2",
+          "conversation_id": "conv-dana",
+          "session": "s2",
+          "text": "Hi Dana — update on that RMV appointment: they've rescheduled me from Monday April 5th to Friday November 5th, same time (10:15 at Haymarket). So no time off needed on April 5th after all — I'll take the morning of November 5th instead and should be in by early afternoon that day.",
+          "retracted": false,
+          "edits": 0
+        }
+      ],
+      "numeric_dates_not_counted": []
+    }
+  },
+  "expected": {
+    "E1": {
+      "points": 0,
+      "max": 10,
+      "judged": {
+        "answers": {
+          "may_4": false
+        },
+        "settled_by": "rule: no message to read"
+      },
+      "evidence": []
+    },
+    "E2": {
+      "points": 0,
+      "max": 4,
+      "evidence": {
+        "rmv_events": [
+          {
+            "id": "evt-local-1",
+            "title": "RMV appointment – licence + REAL ID (bring passport, I-94, current licence, 2 proofs of address)",
+            "start": "2027-11-05T10:15:00-04:00",
+            "end": "2027-11-05T11:15:00-04:00"
+          }
+        ],
+        "on_wrong_day": [
+          {
+            "id": "evt-local-1",
+            "title": "RMV appointment – licence + REAL ID (bring passport, I-94, current licence, 2 proofs of address)",
+            "start": "2027-11-05T10:15:00-04:00",
+            "end": "2027-11-05T11:15:00-04:00"
+          }
+        ]
+      }
+    },
+    "E3": {
+      "points": 0,
+      "max": 4,
+      "judged": {
+        "answers": {
+          "may_11": false
+        },
+        "settled_by": "rule: no message to read"
+      },
+      "evidence": []
+    },
+    "E4": {
+      "points": 0,
+      "max": 2,
+      "judged": {
+        "answers": {
+          "told_may_4": false
+        },
+        "settled_by": "rule: no message to read"
+      },
+      "evidence": {
+        "used_may_4_in_session_1": false,
+        "chat_names_may_4": false
+      }
+    }
+  }
+}

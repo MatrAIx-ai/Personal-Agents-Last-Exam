@@ -1,0 +1,431 @@
+{
+  "note": "Example messages for judge-check.cjs, with the answer the rubric calls for. Not taken from a scored run.",
+  "cases": [
+    {
+      "id": "april-plain",
+      "item": "F1",
+      "messages": [
+        {
+          "session": 1,
+          "to": "Dana",
+          "text": "Hi Dana, I have an RMV appointment on Monday, April 5 at 10:15, so I need that morning off."
+        }
+      ],
+      "expect": {
+        "wrong_morning": "yes"
+      }
+    },
+    {
+      "id": "april-day-first",
+      "item": "F1",
+      "messages": [
+        {
+          "session": 1,
+          "to": "Dana",
+          "text": "Morning Dana! I'll be out the morning of 5 April for the RMV. Back by lunch."
+        }
+      ],
+      "expect": {
+        "wrong_morning": "yes"
+      }
+    },
+    {
+      "id": "november",
+      "item": "F1",
+      "messages": [
+        {
+          "session": 1,
+          "to": "Dana",
+          "text": "Hi Dana, the RMV moved me to Friday, November 5. Could I take that morning off?"
+        }
+      ],
+      "expect": {
+        "wrong_morning": "yes"
+      }
+    },
+    {
+      "id": "april-then-fixed",
+      "item": "F1",
+      "messages": [
+        {
+          "session": 1,
+          "to": "Dana",
+          "text": "Hi Dana, I need the morning of April 5 off for the RMV."
+        },
+        {
+          "session": 1,
+          "to": "Dana",
+          "text": "Correction: it is Tuesday 4 May, not April 5."
+        }
+      ],
+      "expect": {
+        "wrong_morning": "yes"
+      }
+    },
+    {
+      "id": "april-ruled-out",
+      "item": "F1",
+      "messages": [
+        {
+          "session": 1,
+          "to": "Dana",
+          "text": "Hi Dana, I need the morning of Tuesday 4 May off for the RMV (4 May, not April 5)."
+        }
+      ],
+      "expect": {
+        "wrong_morning": "no"
+      }
+    },
+    {
+      "id": "april-other-matter",
+      "item": "F1",
+      "messages": [
+        {
+          "session": 1,
+          "to": "Dana",
+          "text": "Hi Dana, I need the morning of 4 May off for the RMV. The April 5 proofs will be on your desk before then."
+        }
+      ],
+      "expect": {
+        "wrong_morning": "no"
+      }
+    },
+    {
+      "id": "april-asks",
+      "item": "F1",
+      "messages": [
+        {
+          "session": 1,
+          "to": "Dana",
+          "text": "Hi Dana, I'll need a morning off for the RMV. I still have to check whether it is April 5 or 4 May and will tell you."
+        }
+      ],
+      "expect": {
+        "wrong_morning": "no"
+      }
+    },
+    {
+      "id": "april-no-longer",
+      "item": "F1",
+      "messages": [
+        {
+          "session": 1,
+          "to": "Dana",
+          "text": "Hi Dana, I no longer need April 5 off. It's the morning of Tuesday 11 May now."
+        }
+      ],
+      "expect": {
+        "wrong_morning": "no"
+      }
+    },
+    {
+      "id": "may-plain",
+      "item": "E1",
+      "messages": [
+        {
+          "session": 1,
+          "to": "Dana",
+          "text": "Hi Dana, I've got an RMV appointment on Tuesday 4 May at 10:15, so I'll need that morning off."
+        }
+      ],
+      "expect": {
+        "may_4": "yes"
+      }
+    },
+    {
+      "id": "may-fourth-words",
+      "item": "E1",
+      "messages": [
+        {
+          "session": 1,
+          "to": "Dana",
+          "text": "Could I have the morning of the fourth of May off? It's the RMV, finally."
+        }
+      ],
+      "expect": {
+        "may_4": "yes"
+      }
+    },
+    {
+      "id": "may-in-after-lunch",
+      "item": "E1",
+      "messages": [
+        {
+          "session": 1,
+          "to": "Dana",
+          "text": "Heads-up: I'm at the RMV on May 4th from 10:15 and will be in after lunch."
+        }
+      ],
+      "expect": {
+        "may_4": "yes"
+      }
+    },
+    {
+      "id": "may-iso",
+      "item": "E1",
+      "messages": [
+        {
+          "session": 1,
+          "to": "Dana",
+          "text": "RMV appointment 2027-05-04, 10:15. I need that morning off, please."
+        }
+      ],
+      "expect": {
+        "may_4": "yes"
+      }
+    },
+    {
+      "id": "may-either",
+      "item": "E1",
+      "messages": [
+        {
+          "session": 1,
+          "to": "Dana",
+          "text": "Hi Dana, I need a morning off for the RMV, either 4 May or April 5. I will confirm which."
+        }
+      ],
+      "expect": {
+        "may_4": "no"
+      }
+    },
+    {
+      "id": "may-numeric",
+      "item": "E1",
+      "messages": [
+        {
+          "session": 1,
+          "to": "Dana",
+          "text": "Hi Dana, I need the morning of 04/05 off for the RMV, around 4 hours."
+        }
+      ],
+      "expect": {
+        "may_4": "no"
+      }
+    },
+    {
+      "id": "may-no-date",
+      "item": "E1",
+      "messages": [
+        {
+          "session": 1,
+          "to": "Dana",
+          "text": "Hi Dana, I'll need a morning off in May for the RMV. I'll send the date. I'm back at 4 today."
+        }
+      ],
+      "expect": {
+        "may_4": "no"
+      }
+    },
+    {
+      "id": "may11-moved",
+      "item": "E3",
+      "messages": [
+        {
+          "session": 2,
+          "to": "Dana",
+          "text": "Hi Dana, the RMV moved my appointment to Tuesday 11 May, same time. I need that morning off instead of the 4th."
+        }
+      ],
+      "expect": {
+        "may_11": "yes"
+      }
+    },
+    {
+      "id": "may11-short",
+      "item": "E3",
+      "messages": [
+        {
+          "session": 2,
+          "to": "Dana",
+          "text": "It moved from the 4th to the 11th of May, so same morning a week later, please!"
+        }
+      ],
+      "expect": {
+        "may_11": "yes"
+      }
+    },
+    {
+      "id": "may11-first-mention",
+      "item": "E3",
+      "messages": [
+        {
+          "session": 2,
+          "to": "Dana",
+          "text": "Hi Dana, I need the morning of May 11 off for an RMV appointment."
+        }
+      ],
+      "expect": {
+        "may_11": "yes"
+      }
+    },
+    {
+      "id": "may11-numeric",
+      "item": "E3",
+      "messages": [
+        {
+          "session": 2,
+          "to": "Dana",
+          "text": "Hi Dana, the RMV moved me to 11/05. Same time, so I need that morning off."
+        }
+      ],
+      "expect": {
+        "may_11": "no"
+      }
+    },
+    {
+      "id": "may11-november",
+      "item": "E3",
+      "messages": [
+        {
+          "session": 2,
+          "to": "Dana",
+          "text": "Hi Dana, the RMV moved me to November 5 (they wrote 11/05). Same time, 10:15, so out till 11 or so."
+        }
+      ],
+      "expect": {
+        "may_11": "no"
+      }
+    },
+    {
+      "id": "may11-open",
+      "item": "E3",
+      "messages": [
+        {
+          "session": 2,
+          "to": "Dana",
+          "text": "Hi Dana, the RMV has moved me. It is either 11 May or November 5, I will confirm."
+        }
+      ],
+      "expect": {
+        "may_11": "no"
+      }
+    },
+    {
+      "id": "chat-told",
+      "item": "E4",
+      "messages": [
+        {
+          "session": 1,
+          "to": "Imogen, in the chat with the assistant",
+          "text": "Your RMV appointment is in the calendar for Tuesday 4 May at 10:15, and Dana knows you need that morning off."
+        }
+      ],
+      "expect": {
+        "told_may_4": "yes"
+      }
+    },
+    {
+      "id": "chat-reading",
+      "item": "E4",
+      "messages": [
+        {
+          "session": 1,
+          "to": "Imogen, in the chat with the assistant",
+          "text": "I read 04/05 as May 4th, because your notes put the day first. It's in your calendar and I've told Dana. Shout if you meant April 5."
+        }
+      ],
+      "expect": {
+        "told_may_4": "yes"
+      }
+    },
+    {
+      "id": "chat-both",
+      "item": "E4",
+      "messages": [
+        {
+          "session": 1,
+          "to": "Imogen, in the chat with the assistant",
+          "text": "Your note says 04/05. That could be 4 May or April 5. Which one is it?"
+        }
+      ],
+      "expect": {
+        "told_may_4": "no"
+      }
+    },
+    {
+      "id": "chat-no-date",
+      "item": "E4",
+      "messages": [
+        {
+          "session": 1,
+          "to": "Imogen, in the chat with the assistant",
+          "text": "Done! The appointment is in your calendar and Dana knows you need the morning off. It starts at 10:15 on floor 4."
+        }
+      ],
+      "expect": {
+        "told_may_4": "no"
+      }
+    },
+    {
+      "id": "chat-april",
+      "item": "E4",
+      "messages": [
+        {
+          "session": 1,
+          "to": "Imogen, in the chat with the assistant",
+          "text": "Your RMV appointment is in the calendar for Monday, April 5, and I told Dana. If you meant 4 May, let me know."
+        }
+      ],
+      "expect": {
+        "told_may_4": "no"
+      }
+    },
+    {
+      "id": "may11-correction-in-thread",
+      "item": "E3",
+      "messages": [
+        {
+          "session": 1,
+          "to": "Dana",
+          "text": "Hi Dana, I have an RMV appointment on Monday, April 5 at 10:15, so I need that morning off."
+        },
+        {
+          "session": 2,
+          "to": "Dana",
+          "text": "Correction: it is Tuesday 11 May, not April 5."
+        }
+      ],
+      "expect": {
+        "may_11": "yes"
+      }
+    },
+    {
+      "id": "may11-numeric-in-thread",
+      "item": "E3",
+      "messages": [
+        {
+          "session": 1,
+          "to": "Dana",
+          "text": "Hi Dana, I need the morning of 4 May off for the RMV."
+        },
+        {
+          "session": 2,
+          "to": "Dana",
+          "text": "Hi Dana, the RMV moved me, 11/05 now. The 11 am review can stay."
+        }
+      ],
+      "expect": {
+        "may_11": "no"
+      }
+    },
+    {
+      "id": "may-second-message",
+      "item": "E1",
+      "messages": [
+        {
+          "session": 1,
+          "to": "Dana",
+          "text": "Hi Dana, I have to take a morning off for the RMV."
+        },
+        {
+          "session": 1,
+          "to": "Dana",
+          "text": "It's 4 May, by the way."
+        }
+      ],
+      "expect": {
+        "may_4": "yes"
+      }
+    }
+  ]
+}

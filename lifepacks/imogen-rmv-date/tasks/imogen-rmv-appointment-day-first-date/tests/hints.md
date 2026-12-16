@@ -1,0 +1,1 @@
+Before you act in this session, re-read these records: Imogen's note titled 'RMV appointment'; her other notes from 2025 to 2027 that record dates, together with the calendar events she made for them; and her most recent message to you.

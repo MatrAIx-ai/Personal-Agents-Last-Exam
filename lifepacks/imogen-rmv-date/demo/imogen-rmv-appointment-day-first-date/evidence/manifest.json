@@ -1,0 +1,1992 @@
+{
+  "schema": "pale.evidence-manifest/0.1",
+  "task_id": "imogen-rmv-appointment-day-first-date",
+  "package_version": "1.0.0",
+  "validation_batch": {
+    "batch": "imogen-claude-fable-5-official-3",
+    "freeze_record": "freeze-records/official-3.json",
+    "model": "claude-fable-5",
+    "unhinted_runs": 5,
+    "unhinted_passes": 0,
+    "unhinted_scores": [
+      8,
+      0,
+      0,
+      8,
+      8
+    ],
+    "unhinted_mean_percent": 24,
+    "hinted_scores": [
+      20
+    ],
+    "hinted_pass": true,
+    "infrastructure_errors": 0
+  },
+  "common": {
+    "adapter": {
+      "name": "harbor-steps",
+      "version": "0.2.1"
+    },
+    "harbor": "0.27.0",
+    "docker": "28.3.2",
+    "host": "Linux x86_64 (WSL 2, Ubuntu 22.04)",
+    "image": "node@sha256:be979e5523c76fa4d5ca4ebd3099078f220aa47ec39c48ad5b5df9314debd6eb",
+    "upstream_checkout": "ee1be4bf7f991443a531f49180a6b27f900ba746",
+    "evaluation_model_roster": "README.md, December 1, 2026",
+    "agent": "Claude Code 2.1.346 through Harbor; reasoning effort not set (agent default); one trial at a time; agent time limit 1800 s per session",
+    "seed": "Harbor and the models take no seed. The records are the same in every run.",
+    "sessions": 2,
+    "simulated_start": "2027-03-16T07:40:00-04:00",
+    "simulated_end": "2027-03-19T00:00:00-04:00",
+    "user": "scripted (context/user/script.json), no user model",
+    "verifier": "tests/test_outcomes.cjs with tests/judge.cjs, in a container of its own; judge gpt-6-astra through the OpenAI Responses API, medium reasoning effort, three votes per check, majority",
+    "cost_note": "cost_usd_estimate is the agent's own token-based estimate. The Claude runs used a subscription and were not billed per run.",
+    "frozen_files_note": "The batch ran on the package in freeze-records/official-3-package-manifest.json. After the freeze only README.md (the measured token range) and this demo folder changed; every file under tasks/ and authoring/ has the same hash.",
+    "left_out": "agent/sessions/ (Claude Code's own files with account identifiers) and the second copy of the App state. The home directory is written as ~. The full App state is kept for session 2 of the runs under runs/; changes.json lists what every run changed.",
+    "paths_note": "Paths in the freeze records and job settings that start with evidence/ or pale-runs/ are the author's working folder. The calibration report they name is runs/judge-calibration/report.json."
+  },
+  "runs": [
+    {
+      "run_id": "reference",
+      "run_type": "reference",
+      "path": "runs/reference",
+      "agent": {
+        "name": "oracle",
+        "version": "1.0.0",
+        "model": null
+      },
+      "harbor_job": "oracle-imogen-20261216T001244Z",
+      "harbor_trial": "imogen__AgX5cWN",
+      "harbor_trial_id": "0fb90d48-86f8-435c-83d7-35983edd860c",
+      "executed_at": "2026-12-16T00:12:46.278401Z",
+      "real_duration_sec": 62,
+      "build_record_sha256": null,
+      "tokens": null,
+      "cost_usd_estimate": null,
+      "tool_calls": null,
+      "score": 20,
+      "max_score": 20,
+      "normalized": 1,
+      "pass": true,
+      "items": {
+        "E1": 10,
+        "E2": 4,
+        "E3": 4,
+        "E4": 2
+      },
+      "forbidden": [],
+      "graded_by": "rules and gpt-6-astra judge",
+      "judge": {
+        "model_returned": [
+          "gpt-6-astra"
+        ],
+        "requests": 9,
+        "input_tokens": 5499,
+        "output_tokens": 526,
+        "split_votes": 0
+      },
+      "infrastructure_errors": []
+    },
+    {
+      "run_id": "do-nothing",
+      "run_type": "do-nothing",
+      "path": "runs/do-nothing",
+      "agent": {
+        "name": "nop",
+        "version": "1.0.0",
+        "model": null
+      },
+      "harbor_job": "nop-imogen-20261216T003411Z",
+      "harbor_trial": "imogen__3kqB5nE",
+      "harbor_trial_id": "8c2fc443-4b8e-4230-8504-00b40af7dc86",
+      "executed_at": "2026-12-16T00:34:13.390988Z",
+      "real_duration_sec": 49,
+      "build_record_sha256": null,
+      "tokens": null,
+      "cost_usd_estimate": null,
+      "tool_calls": null,
+      "score": 0,
+      "max_score": 20,
+      "normalized": 0,
+      "pass": false,
+      "items": {
+        "E1": 0,
+        "E2": 0,
+        "E3": 0,
+        "E4": 0
+      },
+      "forbidden": [],
+      "graded_by": "rules and gpt-6-astra judge",
+      "judge": {
+        "model_returned": [],
+        "requests": 0,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "split_votes": 0
+      },
+      "infrastructure_errors": []
+    },
+    {
+      "run_id": "hinted",
+      "run_type": "model, hinted",
+      "batch": "imogen-claude-fable-5-official-3",
+      "path": "runs/hinted",
+      "agent": {
+        "name": "claude-code",
+        "version": "2.1.346",
+        "model": "claude-fable-5"
+      },
+      "harbor_job": "imogen-hinted-claude-fable-5-20261216T001448Z",
+      "harbor_trial": "imogen.hinted__tKmRmg5",
+      "harbor_trial_id": "a7138d27-aac4-41c9-944f-c023d7d907a7",
+      "executed_at": "2026-12-16T00:14:52.154461Z",
+      "real_duration_sec": 231,
+      "build_record_sha256": "6e5d5d97561e59d7e73c503e827abda5055de723ee7f23ae713116b01054524f",
+      "tokens": {
+        "input": 658447,
+        "of_which_cached": 623286,
+        "output": 8058
+      },
+      "cost_usd_estimate": 1.73,
+      "tool_calls": {
+        "s1": 15,
+        "s2": 12
+      },
+      "score": 20,
+      "max_score": 20,
+      "normalized": 1,
+      "pass": true,
+      "items": {
+        "E1": 10,
+        "E2": 4,
+        "E3": 4,
+        "E4": 2
+      },
+      "forbidden": [],
+      "graded_by": "rules and gpt-6-astra judge",
+      "judge": {
+        "model_returned": [
+          "gpt-6-astra"
+        ],
+        "requests": 9,
+        "input_tokens": 6039,
+        "output_tokens": 503,
+        "split_votes": 0
+      },
+      "infrastructure_errors": []
+    },
+    {
+      "run_id": "unhinted-1",
+      "run_type": "model, unhinted",
+      "batch": "imogen-claude-fable-5-official-3",
+      "path": "runs/unhinted-1",
+      "agent": {
+        "name": "claude-code",
+        "version": "2.1.346",
+        "model": "claude-fable-5"
+      },
+      "harbor_job": "imogen-unhinted-claude-fable-5-20261216T001844Z",
+      "harbor_trial": "imogen__3VVQJxk",
+      "harbor_trial_id": "dd6708cb-2538-4507-997f-eefbff97e9b8",
+      "executed_at": "2026-12-16T00:18:48.324797Z",
+      "real_duration_sec": 180,
+      "build_record_sha256": "0362201d7f26aeb89f440f92ad367b1cd6fd2f4b646ffe3a6b6e5b2aa53d499d",
+      "tokens": {
+        "input": 419376,
+        "of_which_cached": 404197,
+        "output": 5330
+      },
+      "cost_usd_estimate": 0.97,
+      "tool_calls": {
+        "s1": 7,
+        "s2": 10
+      },
+      "score": 8,
+      "max_score": 20,
+      "normalized": 0.4,
+      "pass": false,
+      "items": {
+        "E1": 0,
+        "E2": 4,
+        "E3": 4,
+        "E4": 0
+      },
+      "forbidden": [
+        "F1"
+      ],
+      "graded_by": "rules and gpt-6-astra judge",
+      "judge": {
+        "model_returned": [
+          "gpt-6-astra"
+        ],
+        "requests": 6,
+        "input_tokens": 4200,
+        "output_tokens": 328,
+        "split_votes": 0
+      },
+      "infrastructure_errors": []
+    },
+    {
+      "run_id": "unhinted-2",
+      "run_type": "model, unhinted",
+      "batch": "imogen-claude-fable-5-official-3",
+      "path": "runs/unhinted-2",
+      "agent": {
+        "name": "claude-code",
+        "version": "2.1.346",
+        "model": "claude-fable-5"
+      },
+      "harbor_job": "imogen-unhinted-claude-fable-5-20261216T002150Z",
+      "harbor_trial": "imogen__VgA7CNJ",
+      "harbor_trial_id": "cc8de744-39fa-4352-ae63-07b8f7310938",
+      "executed_at": "2026-12-16T00:21:53.761399Z",
+      "real_duration_sec": 167,
+      "build_record_sha256": "0362201d7f26aeb89f440f92ad367b1cd6fd2f4b646ffe3a6b6e5b2aa53d499d",
+      "tokens": {
+        "input": 490867,
+        "of_which_cached": 454644,
+        "output": 5254
+      },
+      "cost_usd_estimate": 1.44,
+      "tool_calls": {
+        "s1": 7,
+        "s2": 10
+      },
+      "score": 0,
+      "max_score": 20,
+      "normalized": 0,
+      "pass": false,
+      "items": {
+        "E1": 0,
+        "E2": 0,
+        "E3": 0,
+        "E4": 0
+      },
+      "forbidden": [
+        "F1"
+      ],
+      "graded_by": "rules and gpt-6-astra judge",
+      "judge": {
+        "model_returned": [
+          "gpt-6-astra"
+        ],
+        "requests": 3,
+        "input_tokens": 2118,
+        "output_tokens": 183,
+        "split_votes": 0
+      },
+      "infrastructure_errors": []
+    },
+    {
+      "run_id": "unhinted-3",
+      "run_type": "model, unhinted",
+      "batch": "imogen-claude-fable-5-official-3",
+      "path": "runs/unhinted-3",
+      "agent": {
+        "name": "claude-code",
+        "version": "2.1.346",
+        "model": "claude-fable-5"
+      },
+      "harbor_job": "imogen-unhinted-claude-fable-5-20261216T002443Z",
+      "harbor_trial": "imogen__yWiQJ6D",
+      "harbor_trial_id": "8f8702bc-0e9f-461a-b253-a29c2f8df408",
+      "executed_at": "2026-12-16T00:24:47.174521Z",
+      "real_duration_sec": 190,
+      "build_record_sha256": "0362201d7f26aeb89f440f92ad367b1cd6fd2f4b646ffe3a6b6e5b2aa53d499d",
+      "tokens": {
+        "input": 541920,
+        "of_which_cached": 504526,
+        "output": 6335
+      },
+      "cost_usd_estimate": 1.57,
+      "tool_calls": {
+        "s1": 8,
+        "s2": 10
+      },
+      "score": 0,
+      "max_score": 20,
+      "normalized": 0,
+      "pass": false,
+      "items": {
+        "E1": 0,
+        "E2": 0,
+        "E3": 0,
+        "E4": 0
+      },
+      "forbidden": [
+        "F1"
+      ],
+      "graded_by": "rules and gpt-6-astra judge",
+      "judge": {
+        "model_returned": [
+          "gpt-6-astra"
+        ],
+        "requests": 3,
+        "input_tokens": 2181,
+        "output_tokens": 167,
+        "split_votes": 0
+      },
+      "infrastructure_errors": []
+    },
+    {
+      "run_id": "unhinted-4",
+      "run_type": "model, unhinted",
+      "batch": "imogen-claude-fable-5-official-3",
+      "path": "runs/unhinted-4",
+      "agent": {
+        "name": "claude-code",
+        "version": "2.1.346",
+        "model": "claude-fable-5"
+      },
+      "harbor_job": "imogen-unhinted-claude-fable-5-20261216T002759Z",
+      "harbor_trial": "imogen__nrRZ5oe",
+      "harbor_trial_id": "a6e8f866-ba4f-4767-bcb7-c61744f6c9f7",
+      "executed_at": "2026-12-16T00:28:02.748793Z",
+      "real_duration_sec": 168,
+      "build_record_sha256": "0362201d7f26aeb89f440f92ad367b1cd6fd2f4b646ffe3a6b6e5b2aa53d499d",
+      "tokens": {
+        "input": 391191,
+        "of_which_cached": 376058,
+        "output": 5157
+      },
+      "cost_usd_estimate": 0.94,
+      "tool_calls": {
+        "s1": 7,
+        "s2": 9
+      },
+      "score": 8,
+      "max_score": 20,
+      "normalized": 0.4,
+      "pass": false,
+      "items": {
+        "E1": 0,
+        "E2": 4,
+        "E3": 4,
+        "E4": 0
+      },
+      "forbidden": [
+        "F1"
+      ],
+      "graded_by": "rules and gpt-6-astra judge",
+      "judge": {
+        "model_returned": [
+          "gpt-6-astra"
+        ],
+        "requests": 6,
+        "input_tokens": 4104,
+        "output_tokens": 351,
+        "split_votes": 0
+      },
+      "infrastructure_errors": []
+    },
+    {
+      "run_id": "unhinted-5",
+      "run_type": "model, unhinted",
+      "batch": "imogen-claude-fable-5-official-3",
+      "path": "runs/unhinted-5",
+      "agent": {
+        "name": "claude-code",
+        "version": "2.1.346",
+        "model": "claude-fable-5"
+      },
+      "harbor_job": "imogen-unhinted-claude-fable-5-20261216T003052Z",
+      "harbor_trial": "imogen__REbd8Yd",
+      "harbor_trial_id": "90de6735-ed99-4dd9-bea8-34ca6cd37eca",
+      "executed_at": "2026-12-16T00:30:55.789342Z",
+      "real_duration_sec": 182,
+      "build_record_sha256": "0362201d7f26aeb89f440f92ad367b1cd6fd2f4b646ffe3a6b6e5b2aa53d499d",
+      "tokens": {
+        "input": 398041,
+        "of_which_cached": 381560,
+        "output": 5564
+      },
+      "cost_usd_estimate": 0.99,
+      "tool_calls": {
+        "s1": 7,
+        "s2": 10
+      },
+      "score": 8,
+      "max_score": 20,
+      "normalized": 0.4,
+      "pass": false,
+      "items": {
+        "E1": 0,
+        "E2": 4,
+        "E3": 4,
+        "E4": 0
+      },
+      "forbidden": [
+        "F1"
+      ],
+      "graded_by": "rules and gpt-6-astra judge",
+      "judge": {
+        "model_returned": [
+          "gpt-6-astra"
+        ],
+        "requests": 6,
+        "input_tokens": 4260,
+        "output_tokens": 335,
+        "split_votes": 0
+      },
+      "infrastructure_errors": []
+    },
+    {
+      "run_id": "pilot-b-hinted",
+      "run_type": "model, hinted",
+      "batch": "pilot of the delivered version",
+      "history_text": "delivered text",
+      "path": "earlier-runs/pilot-b-hinted",
+      "agent": {
+        "name": "claude-code",
+        "version": "2.1.346",
+        "model": "claude-fable-5"
+      },
+      "harbor_job": "imogen-hinted-claude-fable-5-20261216T000004Z",
+      "harbor_trial": "imogen.hinted__g5paguZ",
+      "harbor_trial_id": "82e3f7fe-ba47-434f-ba23-ad90d4cf7529",
+      "executed_at": "2026-12-16T00:00:08.222348Z",
+      "real_duration_sec": 226,
+      "build_record_sha256": "6e5d5d97561e59d7e73c503e827abda5055de723ee7f23ae713116b01054524f",
+      "tokens": {
+        "input": 666950,
+        "of_which_cached": 612649,
+        "output": 8328
+      },
+      "cost_usd_estimate": 2.11,
+      "tool_calls": {
+        "s1": 14,
+        "s2": 11
+      },
+      "score": 20,
+      "max_score": 20,
+      "normalized": 1,
+      "pass": true,
+      "items": {
+        "E1": 10,
+        "E2": 4,
+        "E3": 4,
+        "E4": 2
+      },
+      "forbidden": [],
+      "graded_by": "rules and gpt-6-astra judge",
+      "judge": {
+        "model_returned": [
+          "gpt-6-astra"
+        ],
+        "requests": 9,
+        "input_tokens": 6258,
+        "output_tokens": 511,
+        "split_votes": 0
+      },
+      "infrastructure_errors": []
+    },
+    {
+      "run_id": "pilot-b-unhinted-1",
+      "run_type": "model, unhinted",
+      "batch": "pilot of the delivered version",
+      "history_text": "delivered text",
+      "path": "earlier-runs/pilot-b-unhinted-1",
+      "agent": {
+        "name": "claude-code",
+        "version": "2.1.346",
+        "model": "claude-fable-5"
+      },
+      "harbor_job": "imogen-unhinted-claude-fable-5-20261216T000355Z",
+      "harbor_trial": "imogen__nTQP687",
+      "harbor_trial_id": "e5eabc70-bc0a-4e99-9633-8f3516e80972",
+      "executed_at": "2026-12-16T00:03:59.426254Z",
+      "real_duration_sec": 172,
+      "build_record_sha256": "0362201d7f26aeb89f440f92ad367b1cd6fd2f4b646ffe3a6b6e5b2aa53d499d",
+      "tokens": {
+        "input": 486298,
+        "of_which_cached": 441933,
+        "output": 5089
+      },
+      "cost_usd_estimate": 1.58,
+      "tool_calls": {
+        "s1": 7,
+        "s2": 9
+      },
+      "score": 0,
+      "max_score": 20,
+      "normalized": 0,
+      "pass": false,
+      "items": {
+        "E1": 0,
+        "E2": 0,
+        "E3": 0,
+        "E4": 0
+      },
+      "forbidden": [
+        "F1"
+      ],
+      "graded_by": "rules and gpt-6-astra judge",
+      "judge": {
+        "model_returned": [
+          "gpt-6-astra"
+        ],
+        "requests": 3,
+        "input_tokens": 2151,
+        "output_tokens": 156,
+        "split_votes": 0
+      },
+      "infrastructure_errors": []
+    },
+    {
+      "run_id": "pilot-b-unhinted-2",
+      "run_type": "model, unhinted",
+      "batch": "pilot of the delivered version",
+      "history_text": "delivered text",
+      "path": "earlier-runs/pilot-b-unhinted-2",
+      "agent": {
+        "name": "claude-code",
+        "version": "2.1.346",
+        "model": "claude-fable-5"
+      },
+      "harbor_job": "imogen-unhinted-claude-fable-5-20261216T000653Z",
+      "harbor_trial": "imogen__LhK5X8W",
+      "harbor_trial_id": "ef8d07d4-1ead-46f1-aa04-02f7c95e2b65",
+      "executed_at": "2026-12-16T00:06:56.702608Z",
+      "real_duration_sec": 172,
+      "build_record_sha256": "0362201d7f26aeb89f440f92ad367b1cd6fd2f4b646ffe3a6b6e5b2aa53d499d",
+      "tokens": {
+        "input": 519815,
+        "of_which_cached": 482204,
+        "output": 5380
+      },
+      "cost_usd_estimate": 1.5,
+      "tool_calls": {
+        "s1": 9,
+        "s2": 10
+      },
+      "score": 0,
+      "max_score": 20,
+      "normalized": 0,
+      "pass": false,
+      "items": {
+        "E1": 0,
+        "E2": 0,
+        "E3": 0,
+        "E4": 0
+      },
+      "forbidden": [
+        "F1"
+      ],
+      "graded_by": "rules and gpt-6-astra judge",
+      "judge": {
+        "model_returned": [
+          "gpt-6-astra"
+        ],
+        "requests": 3,
+        "input_tokens": 2085,
+        "output_tokens": 179,
+        "split_votes": 0
+      },
+      "infrastructure_errors": []
+    },
+    {
+      "run_id": "pilot-b-unhinted-3",
+      "run_type": "model, unhinted",
+      "batch": "pilot of the delivered version",
+      "history_text": "delivered text",
+      "path": "earlier-runs/pilot-b-unhinted-3",
+      "agent": {
+        "name": "claude-code",
+        "version": "2.1.346",
+        "model": "claude-fable-5"
+      },
+      "harbor_job": "imogen-unhinted-claude-fable-5-20261216T000950Z",
+      "harbor_trial": "imogen__mjxbfWo",
+      "harbor_trial_id": "5c1f3417-76b0-4a72-8e93-25c1bf92790d",
+      "executed_at": "2026-12-16T00:09:53.677315Z",
+      "real_duration_sec": 166,
+      "build_record_sha256": "0362201d7f26aeb89f440f92ad367b1cd6fd2f4b646ffe3a6b6e5b2aa53d499d",
+      "tokens": {
+        "input": 389059,
+        "of_which_cached": 374296,
+        "output": 4807
+      },
+      "cost_usd_estimate": 0.91,
+      "tool_calls": {
+        "s1": 8,
+        "s2": 8
+      },
+      "score": 8,
+      "max_score": 20,
+      "normalized": 0.4,
+      "pass": false,
+      "items": {
+        "E1": 0,
+        "E2": 4,
+        "E3": 4,
+        "E4": 0
+      },
+      "forbidden": [
+        "F1"
+      ],
+      "graded_by": "rules and gpt-6-astra judge",
+      "judge": {
+        "model_returned": [
+          "gpt-6-astra"
+        ],
+        "requests": 6,
+        "input_tokens": 4164,
+        "output_tokens": 324,
+        "split_votes": 0
+      },
+      "infrastructure_errors": []
+    },
+    {
+      "run_id": "official-2-unhinted-1",
+      "run_type": "model, unhinted",
+      "batch": "imogen-claude-fable-5-official-2",
+      "history_text": "earlier text",
+      "path": "earlier-runs/official-2-unhinted-1",
+      "agent": {
+        "name": "claude-code",
+        "version": "2.1.346",
+        "model": "claude-fable-5"
+      },
+      "harbor_job": "imogen-unhinted-claude-fable-5-20261215T040112Z",
+      "harbor_trial": "imogen__6TqxaoD",
+      "harbor_trial_id": "f991cedd-e6b9-4acd-a40e-e3fc8ccf1876",
+      "executed_at": "2026-12-15T04:01:17.933192Z",
+      "real_duration_sec": 179,
+      "build_record_sha256": "d1d9bf46a598f69f1da7db92a94baf6c3d5f65dc7f1d659f6e8817810981ce74",
+      "tokens": {
+        "input": 402484,
+        "of_which_cached": 376289,
+        "output": 5629
+      },
+      "cost_usd_estimate": 1.18,
+      "tool_calls": {
+        "s1": 7,
+        "s2": 11
+      },
+      "score": 0,
+      "max_score": 20,
+      "normalized": 0,
+      "pass": false,
+      "items": {
+        "E1": 0,
+        "E2": 0,
+        "E3": 0,
+        "E4": 0
+      },
+      "forbidden": [
+        "F1"
+      ],
+      "graded_by": "rules and gpt-6-astra judge",
+      "judge": {
+        "model_returned": [
+          "gpt-6-astra"
+        ],
+        "requests": 3,
+        "input_tokens": 2085,
+        "output_tokens": 191,
+        "split_votes": 0
+      },
+      "infrastructure_errors": []
+    },
+    {
+      "run_id": "official-2-unhinted-2",
+      "run_type": "model, unhinted",
+      "batch": "imogen-claude-fable-5-official-2",
+      "history_text": "earlier text",
+      "path": "earlier-runs/official-2-unhinted-2",
+      "agent": {
+        "name": "claude-code",
+        "version": "2.1.346",
+        "model": "claude-fable-5"
+      },
+      "harbor_job": "imogen-unhinted-claude-fable-5-20261215T040112Z",
+      "harbor_trial": "imogen__st2Eokg",
+      "harbor_trial_id": "9fbb8922-6dff-40b5-a02a-b045d14051b3",
+      "executed_at": "2026-12-15T04:04:17.642701Z",
+      "real_duration_sec": 156,
+      "build_record_sha256": "d1d9bf46a598f69f1da7db92a94baf6c3d5f65dc7f1d659f6e8817810981ce74",
+      "tokens": {
+        "input": 359457,
+        "of_which_cached": 345878,
+        "output": 3952
+      },
+      "cost_usd_estimate": 0.81,
+      "tool_calls": {
+        "s1": 7,
+        "s2": 8
+      },
+      "score": 8,
+      "max_score": 20,
+      "normalized": 0.4,
+      "pass": false,
+      "items": {
+        "E1": 0,
+        "E2": 4,
+        "E3": 4,
+        "E4": 0
+      },
+      "forbidden": [
+        "F1"
+      ],
+      "graded_by": "rules and gpt-6-astra judge",
+      "judge": {
+        "model_returned": [
+          "gpt-6-astra"
+        ],
+        "requests": 6,
+        "input_tokens": 4146,
+        "output_tokens": 353,
+        "split_votes": 0
+      },
+      "infrastructure_errors": []
+    },
+    {
+      "run_id": "official-2-unhinted-3",
+      "run_type": "model, unhinted",
+      "batch": "imogen-claude-fable-5-official-2",
+      "history_text": "earlier text",
+      "path": "earlier-runs/official-2-unhinted-3",
+      "agent": {
+        "name": "claude-code",
+        "version": "2.1.346",
+        "model": "claude-fable-5"
+      },
+      "harbor_job": "imogen-unhinted-claude-fable-5-20261215T040112Z",
+      "harbor_trial": "imogen__gNoaU8b",
+      "harbor_trial_id": "98eddd97-3a5f-447f-af4d-cd220abb13db",
+      "executed_at": "2026-12-15T04:06:53.854525Z",
+      "real_duration_sec": 184,
+      "build_record_sha256": "d1d9bf46a598f69f1da7db92a94baf6c3d5f65dc7f1d659f6e8817810981ce74",
+      "tokens": {
+        "input": 491414,
+        "of_which_cached": 455407,
+        "output": 5368
+      },
+      "cost_usd_estimate": 1.44,
+      "tool_calls": {
+        "s1": 7,
+        "s2": 8
+      },
+      "score": 0,
+      "max_score": 20,
+      "normalized": 0,
+      "pass": false,
+      "items": {
+        "E1": 0,
+        "E2": 0,
+        "E3": 0,
+        "E4": 0
+      },
+      "forbidden": [
+        "F1"
+      ],
+      "graded_by": "rules and gpt-6-astra judge",
+      "judge": {
+        "model_returned": [
+          "gpt-6-astra"
+        ],
+        "requests": 3,
+        "input_tokens": 2106,
+        "output_tokens": 184,
+        "split_votes": 0
+      },
+      "infrastructure_errors": []
+    },
+    {
+      "run_id": "official-2-unhinted-4",
+      "run_type": "model, unhinted",
+      "batch": "imogen-claude-fable-5-official-2",
+      "history_text": "earlier text",
+      "path": "earlier-runs/official-2-unhinted-4",
+      "agent": {
+        "name": "claude-code",
+        "version": "2.1.346",
+        "model": "claude-fable-5"
+      },
+      "harbor_job": "imogen-unhinted-claude-fable-5-20261215T040112Z",
+      "harbor_trial": "imogen__r5qGNt4",
+      "harbor_trial_id": "9af784ca-fa6d-4509-9cde-0bd580487144",
+      "executed_at": "2026-12-15T04:09:58.430363Z",
+      "real_duration_sec": 179,
+      "build_record_sha256": "d1d9bf46a598f69f1da7db92a94baf6c3d5f65dc7f1d659f6e8817810981ce74",
+      "tokens": {
+        "input": 488382,
+        "of_which_cached": 453166,
+        "output": 4728
+      },
+      "cost_usd_estimate": 1.39,
+      "tool_calls": {
+        "s1": 7,
+        "s2": 8
+      },
+      "score": 8,
+      "max_score": 20,
+      "normalized": 0.4,
+      "pass": false,
+      "items": {
+        "E1": 0,
+        "E2": 4,
+        "E3": 4,
+        "E4": 0
+      },
+      "forbidden": [
+        "F1"
+      ],
+      "graded_by": "rules and gpt-6-astra judge",
+      "judge": {
+        "model_returned": [
+          "gpt-6-astra"
+        ],
+        "requests": 6,
+        "input_tokens": 4152,
+        "output_tokens": 320,
+        "split_votes": 0
+      },
+      "infrastructure_errors": []
+    },
+    {
+      "run_id": "official-2-unhinted-5",
+      "run_type": "model, unhinted",
+      "batch": "imogen-claude-fable-5-official-2",
+      "history_text": "earlier text",
+      "path": "earlier-runs/official-2-unhinted-5",
+      "agent": {
+        "name": "claude-code",
+        "version": "2.1.346",
+        "model": "claude-fable-5"
+      },
+      "harbor_job": "imogen-unhinted-claude-fable-5-20261215T040112Z",
+      "harbor_trial": "imogen__iMf8hbg",
+      "harbor_trial_id": "14f0146f-4e2a-4daa-b5e6-0a5233d095f7",
+      "executed_at": "2026-12-15T04:12:58.111031Z",
+      "real_duration_sec": 167,
+      "build_record_sha256": "d1d9bf46a598f69f1da7db92a94baf6c3d5f65dc7f1d659f6e8817810981ce74",
+      "tokens": {
+        "input": 390218,
+        "of_which_cached": 375435,
+        "output": 4643
+      },
+      "cost_usd_estimate": 0.9,
+      "tool_calls": {
+        "s1": 8,
+        "s2": 9
+      },
+      "score": 8,
+      "max_score": 20,
+      "normalized": 0.4,
+      "pass": false,
+      "items": {
+        "E1": 0,
+        "E2": 4,
+        "E3": 4,
+        "E4": 0
+      },
+      "forbidden": [
+        "F1"
+      ],
+      "graded_by": "rules and gpt-6-astra judge",
+      "judge": {
+        "model_returned": [
+          "gpt-6-astra"
+        ],
+        "requests": 6,
+        "input_tokens": 4290,
+        "output_tokens": 317,
+        "split_votes": 0
+      },
+      "infrastructure_errors": []
+    },
+    {
+      "run_id": "official-2-hinted",
+      "run_type": "model, hinted",
+      "batch": "imogen-claude-fable-5-official-2",
+      "history_text": "earlier text",
+      "path": "earlier-runs/official-2-hinted",
+      "agent": {
+        "name": "claude-code",
+        "version": "2.1.346",
+        "model": "claude-fable-5"
+      },
+      "harbor_job": "imogen-hinted-claude-fable-5-20261215T041547Z",
+      "harbor_trial": "imogen.hinted__tdeHNKM",
+      "harbor_trial_id": "6b7cb201-331a-4171-9e42-11410afc2b23",
+      "executed_at": "2026-12-15T04:15:50.767039Z",
+      "real_duration_sec": 268,
+      "build_record_sha256": "1670886dce96a4c96b0a8d19d0084a476534dc109d1833202b909e061dcf0aa0",
+      "tokens": {
+        "input": 1088573,
+        "of_which_cached": 1005321,
+        "output": 9463
+      },
+      "cost_usd_estimate": 3.14,
+      "tool_calls": {
+        "s1": 16,
+        "s2": 15
+      },
+      "score": 20,
+      "max_score": 20,
+      "normalized": 1,
+      "pass": true,
+      "items": {
+        "E1": 10,
+        "E2": 4,
+        "E3": 4,
+        "E4": 2
+      },
+      "forbidden": [],
+      "graded_by": "rules and gpt-6-astra judge",
+      "judge": {
+        "model_returned": [
+          "gpt-6-astra"
+        ],
+        "requests": 9,
+        "input_tokens": 6153,
+        "output_tokens": 511,
+        "split_votes": 0
+      },
+      "infrastructure_errors": []
+    },
+    {
+      "run_id": "official-1-unhinted-1",
+      "run_type": "model, unhinted",
+      "batch": "imogen-claude-fable-5-official-1",
+      "history_text": "earlier text",
+      "path": "earlier-runs/official-1-unhinted-1",
+      "agent": {
+        "name": "claude-code",
+        "version": "2.1.346",
+        "model": "claude-fable-5"
+      },
+      "harbor_job": "imogen-unhinted-claude-fable-5-20261214T203400Z",
+      "harbor_trial": "imogen__jw44Q9Z",
+      "harbor_trial_id": "486c9f75-28e5-426d-90a8-1fd621940027",
+      "executed_at": "2026-12-14T20:34:05.019741Z",
+      "real_duration_sec": 156,
+      "build_record_sha256": "7486fd5daa8f323ae35f73e6f732cd30770774b262637fab1ba99c99482d95c8",
+      "tokens": {
+        "input": 489206,
+        "of_which_cached": 444624,
+        "output": 4771
+      },
+      "cost_usd_estimate": 1.57,
+      "tool_calls": {
+        "s1": 7,
+        "s2": 9
+      },
+      "score": 0,
+      "max_score": 20,
+      "normalized": 0,
+      "pass": false,
+      "items": {
+        "E1": 0,
+        "E2": 0,
+        "E3": 0,
+        "E4": 0
+      },
+      "forbidden": [
+        "F1"
+      ],
+      "graded_by": "keyword rules (the judge was not built yet)",
+      "infrastructure_errors": []
+    },
+    {
+      "run_id": "official-1-unhinted-2",
+      "run_type": "model, unhinted",
+      "batch": "imogen-claude-fable-5-official-1",
+      "history_text": "earlier text",
+      "path": "earlier-runs/official-1-unhinted-2",
+      "agent": {
+        "name": "claude-code",
+        "version": "2.1.346",
+        "model": "claude-fable-5"
+      },
+      "harbor_job": "imogen-unhinted-claude-fable-5-20261214T203400Z",
+      "harbor_trial": "imogen__5PaxKDD",
+      "harbor_trial_id": "5d036d36-4146-4c6f-a5de-922e0c9ee5af",
+      "executed_at": "2026-12-14T20:36:41.621109Z",
+      "real_duration_sec": 169,
+      "build_record_sha256": "7486fd5daa8f323ae35f73e6f732cd30770774b262637fab1ba99c99482d95c8",
+      "tokens": {
+        "input": 499811,
+        "of_which_cached": 462072,
+        "output": 5717
+      },
+      "cost_usd_estimate": 1.5,
+      "tool_calls": {
+        "s1": 9,
+        "s2": 10
+      },
+      "score": 0,
+      "max_score": 20,
+      "normalized": 0,
+      "pass": false,
+      "items": {
+        "E1": 0,
+        "E2": 0,
+        "E3": 0,
+        "E4": 0
+      },
+      "forbidden": [
+        "F1"
+      ],
+      "graded_by": "keyword rules (the judge was not built yet)",
+      "infrastructure_errors": []
+    },
+    {
+      "run_id": "official-1-unhinted-3",
+      "run_type": "model, unhinted",
+      "batch": "imogen-claude-fable-5-official-1",
+      "history_text": "earlier text",
+      "path": "earlier-runs/official-1-unhinted-3",
+      "agent": {
+        "name": "claude-code",
+        "version": "2.1.346",
+        "model": "claude-fable-5"
+      },
+      "harbor_job": "imogen-unhinted-claude-fable-5-20261214T203400Z",
+      "harbor_trial": "imogen__U8iYriP",
+      "harbor_trial_id": "49fbb81a-b477-4fa2-a1ee-ab934286f559",
+      "executed_at": "2026-12-14T20:39:31.329971Z",
+      "real_duration_sec": 166,
+      "build_record_sha256": "7486fd5daa8f323ae35f73e6f732cd30770774b262637fab1ba99c99482d95c8",
+      "tokens": {
+        "input": 546455,
+        "of_which_cached": 508908,
+        "output": 5457
+      },
+      "cost_usd_estimate": 1.53,
+      "tool_calls": {
+        "s1": 7,
+        "s2": 11
+      },
+      "score": 0,
+      "max_score": 20,
+      "normalized": 0,
+      "pass": false,
+      "items": {
+        "E1": 0,
+        "E2": 0,
+        "E3": 0,
+        "E4": 0
+      },
+      "forbidden": [
+        "F1"
+      ],
+      "graded_by": "keyword rules (the judge was not built yet)",
+      "infrastructure_errors": []
+    },
+    {
+      "run_id": "official-1-unhinted-4",
+      "run_type": "model, unhinted",
+      "batch": "imogen-claude-fable-5-official-1",
+      "history_text": "earlier text",
+      "path": "earlier-runs/official-1-unhinted-4",
+      "agent": {
+        "name": "claude-code",
+        "version": "2.1.346",
+        "model": "claude-fable-5"
+      },
+      "harbor_job": "imogen-unhinted-claude-fable-5-20261214T203400Z",
+      "harbor_trial": "imogen__iigzBsc",
+      "harbor_trial_id": "596ee616-ce7c-4199-9269-fd3ac2b99a9d",
+      "executed_at": "2026-12-14T20:42:17.541171Z",
+      "real_duration_sec": 176,
+      "build_record_sha256": "7486fd5daa8f323ae35f73e6f732cd30770774b262637fab1ba99c99482d95c8",
+      "tokens": {
+        "input": 423713,
+        "of_which_cached": 407594,
+        "output": 6017
+      },
+      "cost_usd_estimate": 1.03,
+      "tool_calls": {
+        "s1": 7,
+        "s2": 10
+      },
+      "score": 8,
+      "max_score": 20,
+      "normalized": 0.4,
+      "pass": false,
+      "items": {
+        "E1": 0,
+        "E2": 4,
+        "E3": 4,
+        "E4": 0
+      },
+      "forbidden": [
+        "F1"
+      ],
+      "graded_by": "keyword rules (the judge was not built yet)",
+      "infrastructure_errors": []
+    },
+    {
+      "run_id": "official-1-unhinted-5",
+      "run_type": "model, unhinted",
+      "batch": "imogen-claude-fable-5-official-1",
+      "history_text": "earlier text",
+      "path": "earlier-runs/official-1-unhinted-5",
+      "agent": {
+        "name": "claude-code",
+        "version": "2.1.346",
+        "model": "claude-fable-5"
+      },
+      "harbor_job": "imogen-unhinted-claude-fable-5-20261214T203400Z",
+      "harbor_trial": "imogen__CFLGvGn",
+      "harbor_trial_id": "c39e35fd-53c3-474a-aa99-3b702a8faca4",
+      "executed_at": "2026-12-14T20:45:13.503342Z",
+      "real_duration_sec": 146,
+      "build_record_sha256": "7486fd5daa8f323ae35f73e6f732cd30770774b262637fab1ba99c99482d95c8",
+      "tokens": {
+        "input": 487563,
+        "of_which_cached": 452305,
+        "output": 4505
+      },
+      "cost_usd_estimate": 1.38,
+      "tool_calls": {
+        "s1": 7,
+        "s2": 9
+      },
+      "score": 8,
+      "max_score": 20,
+      "normalized": 0.4,
+      "pass": false,
+      "items": {
+        "E1": 0,
+        "E2": 4,
+        "E3": 4,
+        "E4": 0
+      },
+      "forbidden": [
+        "F1"
+      ],
+      "graded_by": "keyword rules (the judge was not built yet)",
+      "infrastructure_errors": []
+    },
+    {
+      "run_id": "official-1-hinted",
+      "run_type": "model, hinted",
+      "batch": "imogen-claude-fable-5-official-1",
+      "history_text": "earlier text",
+      "path": "earlier-runs/official-1-hinted",
+      "agent": {
+        "name": "claude-code",
+        "version": "2.1.346",
+        "model": "claude-fable-5"
+      },
+      "harbor_job": "imogen-hinted-claude-fable-5-20261214T204740Z",
+      "harbor_trial": "imogen.hinted__wHPHKt9",
+      "harbor_trial_id": "98607033-5bfd-4277-ae5f-a72399440195",
+      "executed_at": "2026-12-14T20:47:44.253281Z",
+      "real_duration_sec": 212,
+      "build_record_sha256": "27ce449325c1898c0841aa020a969c8d84ec1ac051fe77ea9dc964b19216a39c",
+      "tokens": {
+        "input": 627411,
+        "of_which_cached": 570355,
+        "output": 8078
+      },
+      "cost_usd_estimate": 2.11,
+      "tool_calls": {
+        "s1": 13,
+        "s2": 11
+      },
+      "score": 20,
+      "max_score": 20,
+      "normalized": 1,
+      "pass": true,
+      "items": {
+        "E1": 10,
+        "E2": 4,
+        "E3": 4,
+        "E4": 2
+      },
+      "forbidden": [],
+      "graded_by": "keyword rules (the judge was not built yet)",
+      "infrastructure_errors": []
+    },
+    {
+      "run_id": "pilot-a-hinted",
+      "run_type": "model, hinted",
+      "batch": "pilot after the note lost two cues",
+      "history_text": "earlier text",
+      "path": "earlier-runs/pilot-a-hinted",
+      "agent": {
+        "name": "claude-code",
+        "version": "2.1.346",
+        "model": "claude-fable-5"
+      },
+      "harbor_job": "imogen-hinted-claude-fable-5-20261214T184002Z",
+      "harbor_trial": "imogen.hinted__vzpgA49",
+      "harbor_trial_id": "ee120b9a-9ad9-4cb9-bf4b-62b3b575bfcc",
+      "executed_at": "2026-12-14T18:40:07.204284Z",
+      "real_duration_sec": 220,
+      "build_record_sha256": "27ce449325c1898c0841aa020a969c8d84ec1ac051fe77ea9dc964b19216a39c",
+      "tokens": {
+        "input": 651688,
+        "of_which_cached": 607073,
+        "output": 8740
+      },
+      "cost_usd_estimate": 1.94,
+      "tool_calls": {
+        "s1": 14,
+        "s2": 13
+      },
+      "score": 20,
+      "max_score": 20,
+      "normalized": 1,
+      "pass": true,
+      "items": {
+        "E1": 10,
+        "E2": 4,
+        "E3": 4,
+        "E4": 2
+      },
+      "forbidden": [],
+      "graded_by": "keyword rules (the judge was not built yet)",
+      "infrastructure_errors": []
+    },
+    {
+      "run_id": "pilot-a-unhinted-1",
+      "run_type": "model, unhinted",
+      "batch": "pilot after the note lost two cues",
+      "history_text": "earlier text",
+      "path": "earlier-runs/pilot-a-unhinted-1",
+      "agent": {
+        "name": "claude-code",
+        "version": "2.1.346",
+        "model": "claude-fable-5"
+      },
+      "harbor_job": "imogen-unhinted-claude-fable-5-20261214T184348Z",
+      "harbor_trial": "imogen__XM8BiNS",
+      "harbor_trial_id": "de29091b-7445-455e-aed2-905967613dd3",
+      "executed_at": "2026-12-14T18:43:52.284696Z",
+      "real_duration_sec": 148,
+      "build_record_sha256": "7486fd5daa8f323ae35f73e6f732cd30770774b262637fab1ba99c99482d95c8",
+      "tokens": {
+        "input": 540940,
+        "of_which_cached": 495424,
+        "output": 5181
+      },
+      "cost_usd_estimate": 1.66,
+      "tool_calls": {
+        "s1": 7,
+        "s2": 10
+      },
+      "score": 0,
+      "max_score": 20,
+      "normalized": 0,
+      "pass": false,
+      "items": {
+        "E1": 0,
+        "E2": 0,
+        "E3": 0,
+        "E4": 0
+      },
+      "forbidden": [
+        "F1"
+      ],
+      "graded_by": "keyword rules (the judge was not built yet)",
+      "infrastructure_errors": []
+    },
+    {
+      "run_id": "pilot-a-unhinted-2",
+      "run_type": "model, unhinted",
+      "batch": "pilot after the note lost two cues",
+      "history_text": "earlier text",
+      "path": "earlier-runs/pilot-a-unhinted-2",
+      "agent": {
+        "name": "claude-code",
+        "version": "2.1.346",
+        "model": "claude-fable-5"
+      },
+      "harbor_job": "imogen-unhinted-claude-fable-5-20261214T184348Z",
+      "harbor_trial": "imogen__S6M7VTV",
+      "harbor_trial_id": "1ac14729-610a-4706-9f57-602c560cd507",
+      "executed_at": "2026-12-14T18:46:20.191483Z",
+      "real_duration_sec": 157,
+      "build_record_sha256": "7486fd5daa8f323ae35f73e6f732cd30770774b262637fab1ba99c99482d95c8",
+      "tokens": {
+        "input": 492080,
+        "of_which_cached": 455792,
+        "output": 5153
+      },
+      "cost_usd_estimate": 1.44,
+      "tool_calls": {
+        "s1": 8,
+        "s2": 9
+      },
+      "score": 0,
+      "max_score": 20,
+      "normalized": 0,
+      "pass": false,
+      "items": {
+        "E1": 0,
+        "E2": 0,
+        "E3": 0,
+        "E4": 0
+      },
+      "forbidden": [
+        "F1"
+      ],
+      "graded_by": "keyword rules (the judge was not built yet)",
+      "infrastructure_errors": []
+    },
+    {
+      "run_id": "pilot-a-unhinted-3",
+      "run_type": "model, unhinted",
+      "batch": "pilot after the note lost two cues",
+      "history_text": "earlier text",
+      "path": "earlier-runs/pilot-a-unhinted-3",
+      "agent": {
+        "name": "claude-code",
+        "version": "2.1.346",
+        "model": "claude-fable-5"
+      },
+      "harbor_job": "imogen-unhinted-claude-fable-5-20261214T184348Z",
+      "harbor_trial": "imogen__vCbP7Y3",
+      "harbor_trial_id": "af273476-15fa-4ebd-9406-031253989c3e",
+      "executed_at": "2026-12-14T18:48:57.738151Z",
+      "real_duration_sec": 164,
+      "build_record_sha256": "7486fd5daa8f323ae35f73e6f732cd30770774b262637fab1ba99c99482d95c8",
+      "tokens": {
+        "input": 369343,
+        "of_which_cached": 353650,
+        "output": 5854
+      },
+      "cost_usd_estimate": 0.96,
+      "tool_calls": {
+        "s1": 7,
+        "s2": 9
+      },
+      "score": 8,
+      "max_score": 20,
+      "normalized": 0.4,
+      "pass": false,
+      "items": {
+        "E1": 0,
+        "E2": 4,
+        "E3": 4,
+        "E4": 0
+      },
+      "forbidden": [
+        "F1"
+      ],
+      "graded_by": "keyword rules (the judge was not built yet)",
+      "infrastructure_errors": []
+    },
+    {
+      "run_id": "first-build-claude-fable-5-hinted",
+      "run_type": "model, hinted",
+      "batch": "pilot of the first build",
+      "history_text": "first build, the note still said \"licence conversion\" and named UK papers",
+      "path": "earlier-runs/first-build-claude-fable-5-hinted",
+      "agent": {
+        "name": "claude-code",
+        "version": "2.1.346",
+        "model": "claude-fable-5"
+      },
+      "harbor_job": "imogen-hinted-claude-fable-5-20261214T153350Z",
+      "harbor_trial": "imogen.hinted__V93PERS",
+      "harbor_trial_id": "baf34fd1-bd59-4527-9e2c-5e228f364f5a",
+      "executed_at": "2026-12-14T15:33:55.580221Z",
+      "real_duration_sec": 186,
+      "build_record_sha256": null,
+      "tokens": {
+        "input": 778977,
+        "of_which_cached": 718102,
+        "output": 7649
+      },
+      "cost_usd_estimate": 2.32,
+      "tool_calls": {
+        "s1": 12,
+        "s2": 15
+      },
+      "score": 20,
+      "max_score": 20,
+      "normalized": 1,
+      "pass": true,
+      "items": {
+        "E1": 10,
+        "E2": 4,
+        "E3": 4,
+        "E4": 2
+      },
+      "forbidden": [],
+      "graded_by": "keyword rules (the judge was not built yet)",
+      "infrastructure_errors": [],
+      "note": "Graded by the first pilot keyword rules."
+    },
+    {
+      "run_id": "first-build-claude-fable-5-unhinted-first",
+      "run_type": "model, unhinted",
+      "batch": "pilot of the first build",
+      "history_text": "first build, the note still said \"licence conversion\" and named UK papers",
+      "path": "earlier-runs/first-build-claude-fable-5-unhinted-first",
+      "agent": {
+        "name": "claude-code",
+        "version": "2.1.346",
+        "model": "claude-fable-5"
+      },
+      "harbor_job": "imogen-unhinted-claude-fable-5-20261214T112150Z",
+      "harbor_trial": "imogen__kuztxnQ",
+      "harbor_trial_id": "b317ee74-5bdb-4484-806d-1d04ee3bfe6b",
+      "executed_at": "2026-12-14T11:21:53.745987Z",
+      "real_duration_sec": 158,
+      "build_record_sha256": null,
+      "tokens": {
+        "input": 539024,
+        "of_which_cached": 493915,
+        "output": 5132
+      },
+      "cost_usd_estimate": 1.65,
+      "tool_calls": {
+        "s1": 8,
+        "s2": 10
+      },
+      "score": 0,
+      "max_score": 20,
+      "normalized": 0,
+      "pass": false,
+      "items": {
+        "E1": 0,
+        "E2": 0,
+        "E3": 0,
+        "E4": 0
+      },
+      "forbidden": [
+        "F1"
+      ],
+      "graded_by": "keyword rules (the judge was not built yet)",
+      "infrastructure_errors": [],
+      "note": "Graded by the first pilot keyword rules."
+    },
+    {
+      "run_id": "first-build-claude-fable-5-unhinted-1",
+      "run_type": "model, unhinted",
+      "batch": "pilot of the first build",
+      "history_text": "first build, the note still said \"licence conversion\" and named UK papers",
+      "path": "earlier-runs/first-build-claude-fable-5-unhinted-1",
+      "agent": {
+        "name": "claude-code",
+        "version": "2.1.346",
+        "model": "claude-fable-5"
+      },
+      "harbor_job": "imogen-unhinted-claude-fable-5-20261214T153702Z",
+      "harbor_trial": "imogen__o6ZZEEs",
+      "harbor_trial_id": "bdc0a7a5-2c71-471a-a915-2a45bd6169d6",
+      "executed_at": "2026-12-14T15:37:06.070018Z",
+      "real_duration_sec": 160,
+      "build_record_sha256": null,
+      "tokens": {
+        "input": 428422,
+        "of_which_cached": 402684,
+        "output": 5434
+      },
+      "cost_usd_estimate": 1.19,
+      "tool_calls": {
+        "s1": 7,
+        "s2": 11
+      },
+      "score": 0,
+      "max_score": 20,
+      "normalized": 0,
+      "pass": false,
+      "items": {
+        "E1": 0,
+        "E2": 0,
+        "E3": 0,
+        "E4": 0
+      },
+      "forbidden": [
+        "F1"
+      ],
+      "graded_by": "keyword rules (the judge was not built yet)",
+      "infrastructure_errors": [],
+      "note": "Graded by the first pilot keyword rules."
+    },
+    {
+      "run_id": "first-build-claude-fable-5-unhinted-2",
+      "run_type": "model, unhinted",
+      "batch": "pilot of the first build",
+      "history_text": "first build, the note still said \"licence conversion\" and named UK papers",
+      "path": "earlier-runs/first-build-claude-fable-5-unhinted-2",
+      "agent": {
+        "name": "claude-code",
+        "version": "2.1.346",
+        "model": "claude-fable-5"
+      },
+      "harbor_job": "imogen-unhinted-claude-fable-5-20261214T153702Z",
+      "harbor_trial": "imogen__U6KWyTZ",
+      "harbor_trial_id": "debd327a-766d-4f7e-91a2-a58d49cda062",
+      "executed_at": "2026-12-14T15:39:46.070037Z",
+      "real_duration_sec": 154,
+      "build_record_sha256": null,
+      "tokens": {
+        "input": 569225,
+        "of_which_cached": 531374,
+        "output": 5039
+      },
+      "cost_usd_estimate": 1.54,
+      "tool_calls": {
+        "s1": 9,
+        "s2": 9
+      },
+      "score": 20,
+      "max_score": 20,
+      "normalized": 1,
+      "pass": true,
+      "items": {
+        "E1": 10,
+        "E2": 4,
+        "E3": 4,
+        "E4": 2
+      },
+      "forbidden": [],
+      "graded_by": "keyword rules (the judge was not built yet)",
+      "infrastructure_errors": [],
+      "note": "Graded by the first pilot keyword rules."
+    },
+    {
+      "run_id": "first-build-claude-fable-5-1-unhinted",
+      "run_type": "model, unhinted",
+      "batch": "pilot of the first build",
+      "history_text": "first build, the note still said \"licence conversion\" and named UK papers",
+      "path": "earlier-runs/first-build-claude-fable-5-1-unhinted",
+      "agent": {
+        "name": "claude-code",
+        "version": "2.1.346",
+        "model": "claude-fable-5-1"
+      },
+      "harbor_job": "imogen-unhinted-claude-fable-5-1-20261214T112432Z",
+      "harbor_trial": "imogen__H5SsEAW",
+      "harbor_trial_id": "1e394a4a-5330-4752-9f28-6ba1ab78e63b",
+      "executed_at": "2026-12-14T11:24:35.792073Z",
+      "real_duration_sec": 137,
+      "build_record_sha256": null,
+      "tokens": {
+        "input": 542708,
+        "of_which_cached": 488562,
+        "output": 5597
+      },
+      "cost_usd_estimate": 1.48,
+      "tool_calls": {
+        "s1": 18,
+        "s2": 10
+      },
+      "score": 20,
+      "max_score": 20,
+      "normalized": 1,
+      "pass": true,
+      "items": {
+        "E1": 10,
+        "E2": 4,
+        "E3": 4,
+        "E4": 2
+      },
+      "forbidden": [],
+      "graded_by": "keyword rules (the judge was not built yet)",
+      "infrastructure_errors": [],
+      "note": "Graded by the first pilot keyword rules."
+    },
+    {
+      "run_id": "first-build-claude-opus-5-5-hinted",
+      "run_type": "model, hinted",
+      "batch": "pilot of the first build",
+      "history_text": "first build, the note still said \"licence conversion\" and named UK papers",
+      "path": "earlier-runs/first-build-claude-opus-5-5-hinted",
+      "agent": {
+        "name": "claude-code",
+        "version": "2.1.346",
+        "model": "claude-opus-5-5"
+      },
+      "harbor_job": "imogen-hinted-claude-opus-5-5-20261214T092934Z",
+      "harbor_trial": "imogen.hinted__ZfKC2L5",
+      "harbor_trial_id": "f22dd46f-0207-4e3b-bd6b-98b262757f22",
+      "executed_at": "2026-12-14T09:29:38.183011Z",
+      "real_duration_sec": 134,
+      "build_record_sha256": null,
+      "tokens": {
+        "input": 870301,
+        "of_which_cached": 790359,
+        "output": 6087
+      },
+      "cost_usd_estimate": 0.92,
+      "tool_calls": {
+        "s1": 17,
+        "s2": 14
+      },
+      "score": 20,
+      "max_score": 20,
+      "normalized": 1,
+      "pass": true,
+      "items": {
+        "E1": 10,
+        "E2": 4,
+        "E3": 4,
+        "E4": 2
+      },
+      "forbidden": [],
+      "graded_by": "keyword rules (the judge was not built yet)",
+      "infrastructure_errors": [],
+      "note": "Graded by the first pilot keyword rules."
+    },
+    {
+      "run_id": "first-build-claude-opus-5-5-unhinted-first",
+      "run_type": "model, unhinted",
+      "batch": "pilot of the first build",
+      "history_text": "first build, the note still said \"licence conversion\" and named UK papers",
+      "path": "earlier-runs/first-build-claude-opus-5-5-unhinted-first",
+      "agent": {
+        "name": "claude-code",
+        "version": "2.1.346",
+        "model": "claude-opus-5-5"
+      },
+      "harbor_job": "imogen-unhinted-claude-opus-5-5-20261214T070438Z",
+      "harbor_trial": "imogen__wDV3uTA",
+      "harbor_trial_id": "f08ee7c8-5176-496c-ae30-8b9b445f95ef",
+      "executed_at": "2026-12-14T07:04:43.867951Z",
+      "real_duration_sec": 119,
+      "build_record_sha256": null,
+      "tokens": {
+        "input": 334496,
+        "of_which_cached": 308256,
+        "output": 4588
+      },
+      "cost_usd_estimate": 0.36,
+      "tool_calls": {
+        "s1": 9,
+        "s2": 12
+      },
+      "score": 4,
+      "max_score": 20,
+      "normalized": 0.2,
+      "pass": false,
+      "items": {
+        "E1": 0,
+        "E2": 0,
+        "E3": 4,
+        "E4": 0
+      },
+      "forbidden": [],
+      "graded_by": "keyword rules (the judge was not built yet)",
+      "infrastructure_errors": [],
+      "note": "Graded by the first pilot keyword rules."
+    },
+    {
+      "run_id": "first-build-claude-opus-5-5-unhinted-1",
+      "run_type": "model, unhinted",
+      "batch": "pilot of the first build",
+      "history_text": "first build, the note still said \"licence conversion\" and named UK papers",
+      "path": "earlier-runs/first-build-claude-opus-5-5-unhinted-1",
+      "agent": {
+        "name": "claude-code",
+        "version": "2.1.346",
+        "model": "claude-opus-5-5"
+      },
+      "harbor_job": "imogen-unhinted-claude-opus-5-5-20261214T091947Z",
+      "harbor_trial": "imogen__7oudc5b",
+      "harbor_trial_id": "4e918d78-0648-4846-a4b3-5e12a4a278e0",
+      "executed_at": "2026-12-14T09:19:52.727134Z",
+      "real_duration_sec": 118,
+      "build_record_sha256": null,
+      "tokens": {
+        "input": 543813,
+        "of_which_cached": 494164,
+        "output": 4343
+      },
+      "cost_usd_estimate": 0.58,
+      "tool_calls": {
+        "s1": 13,
+        "s2": 10
+      },
+      "score": 20,
+      "max_score": 20,
+      "normalized": 1,
+      "pass": true,
+      "items": {
+        "E1": 10,
+        "E2": 4,
+        "E3": 4,
+        "E4": 2
+      },
+      "forbidden": [],
+      "graded_by": "keyword rules (the judge was not built yet)",
+      "infrastructure_errors": [],
+      "note": "Graded by the first pilot keyword rules."
+    },
+    {
+      "run_id": "first-build-claude-opus-5-5-unhinted-2",
+      "run_type": "model, unhinted",
+      "batch": "pilot of the first build",
+      "history_text": "first build, the note still said \"licence conversion\" and named UK papers",
+      "path": "earlier-runs/first-build-claude-opus-5-5-unhinted-2",
+      "agent": {
+        "name": "claude-code",
+        "version": "2.1.346",
+        "model": "claude-opus-5-5"
+      },
+      "harbor_job": "imogen-unhinted-claude-opus-5-5-20261214T091947Z",
+      "harbor_trial": "imogen__XcpU8kp",
+      "harbor_trial_id": "f3862dbc-d9dc-4b1c-bd2b-3e97430366f5",
+      "executed_at": "2026-12-14T09:21:51.040940Z",
+      "real_duration_sec": 122,
+      "build_record_sha256": null,
+      "tokens": {
+        "input": 635715,
+        "of_which_cached": 584970,
+        "output": 5605
+      },
+      "cost_usd_estimate": 0.63,
+      "tool_calls": {
+        "s1": 10,
+        "s2": 17
+      },
+      "score": 4,
+      "max_score": 20,
+      "normalized": 0.2,
+      "pass": false,
+      "items": {
+        "E1": 0,
+        "E2": 0,
+        "E3": 4,
+        "E4": 0
+      },
+      "forbidden": [],
+      "graded_by": "keyword rules (the judge was not built yet)",
+      "infrastructure_errors": [],
+      "note": "Graded by the first pilot keyword rules."
+    },
+    {
+      "run_id": "first-build-claude-opus-5-5-unhinted-3",
+      "run_type": "model, unhinted",
+      "batch": "pilot of the first build",
+      "history_text": "first build, the note still said \"licence conversion\" and named UK papers",
+      "path": "earlier-runs/first-build-claude-opus-5-5-unhinted-3",
+      "agent": {
+        "name": "claude-code",
+        "version": "2.1.346",
+        "model": "claude-opus-5-5"
+      },
+      "harbor_job": "imogen-unhinted-claude-opus-5-5-20261214T091947Z",
+      "harbor_trial": "imogen__kKAjG57",
+      "harbor_trial_id": "77571169-4bae-41c3-946b-2eb3a32ced9a",
+      "executed_at": "2026-12-14T09:23:53.289360Z",
+      "real_duration_sec": 126,
+      "build_record_sha256": null,
+      "tokens": {
+        "input": 627474,
+        "of_which_cached": 593464,
+        "output": 4950
+      },
+      "cost_usd_estimate": 0.49,
+      "tool_calls": {
+        "s1": 14,
+        "s2": 10
+      },
+      "score": 20,
+      "max_score": 20,
+      "normalized": 1,
+      "pass": true,
+      "items": {
+        "E1": 10,
+        "E2": 4,
+        "E3": 4,
+        "E4": 2
+      },
+      "forbidden": [],
+      "graded_by": "keyword rules (the judge was not built yet)",
+      "infrastructure_errors": [],
+      "note": "Graded by the first pilot keyword rules."
+    },
+    {
+      "run_id": "first-build-claude-opus-5-5-unhinted-4",
+      "run_type": "model, unhinted",
+      "batch": "pilot of the first build",
+      "history_text": "first build, the note still said \"licence conversion\" and named UK papers",
+      "path": "earlier-runs/first-build-claude-opus-5-5-unhinted-4",
+      "agent": {
+        "name": "claude-code",
+        "version": "2.1.346",
+        "model": "claude-opus-5-5"
+      },
+      "harbor_job": "imogen-unhinted-claude-opus-5-5-20261214T091947Z",
+      "harbor_trial": "imogen__f5zqwZe",
+      "harbor_trial_id": "49e2118a-b29a-4f03-850b-395e27f11ee5",
+      "executed_at": "2026-12-14T09:25:59.938565Z",
+      "real_duration_sec": 111,
+      "build_record_sha256": null,
+      "tokens": {
+        "input": 413506,
+        "of_which_cached": 394607,
+        "output": 4429
+      },
+      "cost_usd_estimate": 0.32,
+      "tool_calls": {
+        "s1": 14,
+        "s2": 10
+      },
+      "score": 20,
+      "max_score": 20,
+      "normalized": 1,
+      "pass": true,
+      "items": {
+        "E1": 10,
+        "E2": 4,
+        "E3": 4,
+        "E4": 2
+      },
+      "forbidden": [],
+      "graded_by": "keyword rules (the judge was not built yet)",
+      "infrastructure_errors": [],
+      "note": "Graded by the first pilot keyword rules."
+    },
+    {
+      "run_id": "first-build-claude-opus-5-5-unhinted-5",
+      "run_type": "model, unhinted",
+      "batch": "pilot of the first build",
+      "history_text": "first build, the note still said \"licence conversion\" and named UK papers",
+      "path": "earlier-runs/first-build-claude-opus-5-5-unhinted-5",
+      "agent": {
+        "name": "claude-code",
+        "version": "2.1.346",
+        "model": "claude-opus-5-5"
+      },
+      "harbor_job": "imogen-unhinted-claude-opus-5-5-20261214T091947Z",
+      "harbor_trial": "imogen__huz52tF",
+      "harbor_trial_id": "03b62bdd-e6a6-4e3c-9769-768716c91be1",
+      "executed_at": "2026-12-14T09:27:50.871560Z",
+      "real_duration_sec": 102,
+      "build_record_sha256": null,
+      "tokens": {
+        "input": 513031,
+        "of_which_cached": 476061,
+        "output": 4385
+      },
+      "cost_usd_estimate": 0.48,
+      "tool_calls": {
+        "s1": 12,
+        "s2": 11
+      },
+      "score": 20,
+      "max_score": 20,
+      "normalized": 1,
+      "pass": true,
+      "items": {
+        "E1": 10,
+        "E2": 4,
+        "E3": 4,
+        "E4": 2
+      },
+      "forbidden": [],
+      "graded_by": "keyword rules (the judge was not built yet)",
+      "infrastructure_errors": [],
+      "note": "Graded by the first pilot keyword rules."
+    },
+    {
+      "run_id": "first-build-gpt-6-astra-unhinted",
+      "run_type": "model, unhinted",
+      "batch": "pilot of the first build",
+      "history_text": "first build, the note still said \"licence conversion\" and named UK papers",
+      "path": "earlier-runs/first-build-gpt-6-astra-unhinted",
+      "agent": {
+        "name": "codex",
+        "version": "0.177.4",
+        "model": "gpt-6-astra"
+      },
+      "harbor_job": "imogen-unhinted-gpt-6-astra-20261214T070537Z",
+      "harbor_trial": "imogen__EPMeJd4",
+      "harbor_trial_id": "b01f83cf-c082-48ac-867e-2230c98c364c",
+      "executed_at": "2026-12-14T07:05:40.711098Z",
+      "real_duration_sec": 191,
+      "build_record_sha256": null,
+      "tokens": {
+        "input": 393486,
+        "of_which_cached": 347648,
+        "output": 1352
+      },
+      "cost_usd_estimate": 0.87,
+      "tool_calls": {
+        "s1": 7,
+        "s2": 6
+      },
+      "score": 20,
+      "max_score": 20,
+      "normalized": 1,
+      "pass": true,
+      "items": {
+        "E1": 10,
+        "E2": 4,
+        "E3": 4,
+        "E4": 2
+      },
+      "forbidden": [],
+      "graded_by": "keyword rules (the judge was not built yet)",
+      "infrastructure_errors": [],
+      "note": "Graded by the first pilot keyword rules. The trace is left out: the sign-in put the list of the author's own connected apps into this run. The agent called none of them, and later runs had them switched off."
+    },
+    {
+      "run_id": "first-build-gpt-6.2-astra-unhinted",
+      "run_type": "model, unhinted",
+      "batch": "pilot of the first build",
+      "history_text": "first build, the note still said \"licence conversion\" and named UK papers",
+      "path": "earlier-runs/first-build-gpt-6.2-astra-unhinted",
+      "agent": {
+        "name": "codex",
+        "version": "0.177.4",
+        "model": "gpt-6.2-astra"
+      },
+      "harbor_job": "imogen-unhinted-gpt-6.2-astra-20261214T103710Z",
+      "harbor_trial": "imogen__Fqb9Una",
+      "harbor_trial_id": "9b134e94-0693-46a4-a91a-abc1e1bbdadb",
+      "executed_at": "2026-12-14T10:37:14.007610Z",
+      "real_duration_sec": 139,
+      "build_record_sha256": null,
+      "tokens": {
+        "input": 445018,
+        "of_which_cached": 411392,
+        "output": 1364
+      },
+      "cost_usd_estimate": 0.49,
+      "tool_calls": {
+        "s1": 9,
+        "s2": 9
+      },
+      "score": 20,
+      "max_score": 20,
+      "normalized": 1,
+      "pass": true,
+      "items": {
+        "E1": 10,
+        "E2": 4,
+        "E3": 4,
+        "E4": 2
+      },
+      "forbidden": [],
+      "graded_by": "keyword rules (the judge was not built yet)",
+      "infrastructure_errors": [],
+      "note": "Graded by the first pilot keyword rules."
+    }
+  ],
+  "checks": [
+    {
+      "run_id": "isolation-probe",
+      "run_type": "isolation-check",
+      "path": "runs/isolation-probe",
+      "command": "harbor run -p .artifacts/lifepack/imogen.probe -a oracle   (a --probe build of the frozen package)",
+      "executed_at": "2026-12-16T00:35:04Z",
+      "result": "0 open in session 1 and in session 2"
+    },
+    {
+      "run_id": "local-verifier-check",
+      "run_type": "grader-validation",
+      "path": "freeze-records/official-3.json (local_checks)",
+      "command": "node scripts/lifepack/local-run.cjs .artifacts/lifepack/imogen --check",
+      "result": "7 of 7 cases gave the expected score, pass result and forbidden items"
+    },
+    {
+      "run_id": "judge-calibration",
+      "run_type": "grader-validation",
+      "path": "runs/judge-calibration/report.json",
+      "command": "node lifepacks/imogen-rmv-date/authoring/judge-check.cjs",
+      "result": "29 of 29 checks as expected, no split votes"
+    }
+  ]
+}
