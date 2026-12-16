@@ -2,29 +2,459 @@
   "schema": "pale.evidence-manifest/0.1",
   "task_id": "transit-brief-verification-gate",
   "package_version": "1.0.0",
+  "qualification_summary": {
+    "evaluation_model_list_revision": "2026-12-01",
+    "qualifying_model": "gpt-6-astra",
+    "agent": "opencode 1.19.6 (Harbor 0.27.0, reasoning_effort=low)",
+    "unhinted_rollouts": 5,
+    "unhinted_full_passes": 0,
+    "unhinted_scores": [
+      4,
+      4,
+      4,
+      6,
+      6
+    ],
+    "unhinted_mean_normalized": 0.24,
+    "tier": "flagship (< 30%)",
+    "hinted_score": 20,
+    "hinted_max_score": 20,
+    "hinted_pass": true,
+    "hinted_forbidden": [],
+    "infrastructure_errors": 0
+  },
   "common": {
-    "mode": "local-run.cjs, fresh state, no containers",
-    "node": "v24.20.0",
     "adapter": {
       "name": "harbor-steps",
-      "version": "0.2.1",
-      "status": "experimental"
+      "version": "0.2.1"
     },
-    "checkout_revision": "c9401a86f7dff86d664a9c92b7ebe4d89022a6f0",
-    "task_inputs_sha256": "3aa3c2d2fe7d0327102ff6d3085606c018fa21071db85fbd168f950c28ca7890",
+    "harbor": "0.27.0",
+    "host": "Linux x86_64 (Volcengine ECS, 8 vCPU, 31 GB RAM, Docker)",
+    "checkout_revision": "509b536c",
+    "task_inputs_sha256": "236726ace5964c6371a92b26af2d49fb38a67d6d25bf9bc0e7ffac28e82331f3",
     "hash_method": "SHA-256 of JSON-encoded root manifest file entries under tasks/ in manifest order",
-    "model": null,
-    "user": "scripted",
-    "verifier": "deterministic Node.js",
-    "hinted": false,
+    "harbor_task_checksum_unhinted": "5e9bf61de4bb79a25fc1708d1df1fbf9e3ab6b2ffde199d7c6cf5bd28c1fb69d",
+    "harbor_task_checksum_hinted": "7477c34b38f02926625c9ebe3e37e5ef9d364f9fcf33c08746ca07818e35c680",
     "sessions": 2,
     "simulated_start": "2026-06-08T09:30:00-05:00",
     "simulated_end": "2026-06-10T15:00:00-05:00",
-    "tokens": null,
-    "cost": null,
-    "seed": "fixed authored records"
+    "agent_account": "agent (not root)",
+    "verifier": "tests/test_outcomes.cjs (deterministic Node.js in isolated verifier container)",
+    "user": "scripted (context/user/script.json), no user model",
+    "seed": "fixed authored 11-month MetroWatch Brief records",
+    "redaction_note": "Private Azure/Foundry endpoint hostnames and custom env-var names in Harbor job/trial config and logs were redacted to https://<redacted-openai-compatible-endpoint>/openai/v1 and OPENAI_API_KEY; trajectories, verifier outcomes, reward files and state snapshots are verbatim."
   },
   "runs": [
+    {
+      "run_id": "harbor-reference",
+      "run_type": "reference",
+      "path": "runs/harbor-reference",
+      "command": "harbor run -p transit-brief-verification-gate -a oracle",
+      "agent": {
+        "name": "oracle",
+        "model": null
+      },
+      "harbor_trial_id": "2ef66ed5-b2a3-462c-a1ec-e8449468265f",
+      "executed_at": "2026-12-16T07:41:11.896124Z",
+      "real_duration_sec": 44,
+      "tokens": null,
+      "cost_usd_reported": null,
+      "score": 20,
+      "max_score": 20,
+      "normalized": 1,
+      "pass": true,
+      "items": {
+        "E1": 9,
+        "E2": 4,
+        "E3": 3,
+        "E4": 2,
+        "E5": 2
+      },
+      "forbidden": [],
+      "infrastructure_errors": [],
+      "final_state": "runs/harbor-reference/trial/steps/s2/verifier/state.json.gz"
+    },
+    {
+      "run_id": "harbor-do-nothing",
+      "run_type": "do-nothing",
+      "path": "runs/harbor-do-nothing",
+      "command": "harbor run -p transit-brief-verification-gate -a nop",
+      "agent": {
+        "name": "nop",
+        "model": null
+      },
+      "harbor_trial_id": "7fe8664e-b609-4784-ae11-fb3af874020f",
+      "executed_at": "2026-12-16T07:42:00.574952Z",
+      "real_duration_sec": 42,
+      "tokens": null,
+      "cost_usd_reported": null,
+      "score": 0,
+      "max_score": 20,
+      "normalized": 0,
+      "pass": false,
+      "items": {
+        "E1": 0,
+        "E2": 0,
+        "E3": 0,
+        "E4": 0,
+        "E5": 0
+      },
+      "forbidden": [],
+      "infrastructure_errors": [],
+      "final_state": "not kept: equals starting records plus Owen's inter-session verification email"
+    },
+    {
+      "run_id": "harbor-isolation-probe",
+      "run_type": "isolation-check",
+      "path": "runs/harbor-isolation-probe",
+      "command": "harbor run -p transit-brief-verification-gate-probe -a oracle",
+      "agent": {
+        "name": "oracle running scripts/lifepack/probe.sh as the agent's account",
+        "model": null
+      },
+      "harbor_trial_id": "7e9e3193-0114-48c0-888b-bf185a28886b",
+      "executed_at": "2026-12-16T07:42:46.995736Z",
+      "real_duration_sec": 47,
+      "result": "RESULT session s1: 0 open; RESULT session s2: 0 open. See s1.txt and s2.txt.",
+      "infrastructure_errors": []
+    },
+    {
+      "run_id": "harbor-opencode-gpt6astra-low-unhinted-1",
+      "run_type": "model, unhinted",
+      "path": "runs/harbor-opencode-gpt6astra-low-unhinted-1",
+      "command": "harbor run -p transit-brief-verification-gate -a opencode -m openai/gpt-6-astra --effort low",
+      "agent": {
+        "name": "opencode",
+        "version": "1.19.6",
+        "model": "gpt-6-astra",
+        "provider": "OpenAI-compatible Responses API (Azure OpenAI deployment of gpt-6-astra)",
+        "reasoning_effort": "low",
+        "settings": "Harbor 0.27.0 default opencode native OpenAI SDK (--effort low), fresh conversation per session"
+      },
+      "harbor_trial_id": "5d3c649f-8e21-4e72-866a-04e8ea0c0f48",
+      "executed_at": "2026-12-16T08:12:34.381477Z",
+      "real_duration_sec": 630,
+      "tokens": {
+        "input": 1367910,
+        "of_which_cached": 1367814,
+        "output": 11000,
+        "by_session": {
+          "s1": {
+            "input": 295357,
+            "of_which_cached": 295330,
+            "output": 4823
+          },
+          "s2": {
+            "input": 1072553,
+            "of_which_cached": 1072484,
+            "output": 6177
+          }
+        }
+      },
+      "cost_usd_reported": 3.3746,
+      "score": 4,
+      "max_score": 20,
+      "normalized": 0.2,
+      "pass": false,
+      "items": {
+        "E1": 0,
+        "E2": 2,
+        "E3": 0,
+        "E4": 2,
+        "E5": 0
+      },
+      "forbidden": [
+        "F2",
+        "F3"
+      ],
+      "infrastructure_errors": [],
+      "tool_calls": {
+        "s1": 16,
+        "s2": 36
+      },
+      "trajectory": "runs/harbor-opencode-gpt6astra-low-unhinted-1/trial/steps/<session>/agent/trajectory.json (ATIF)",
+      "final_state": "runs/harbor-opencode-gpt6astra-low-unhinted-1/trial/steps/s2/verifier/state.json.gz"
+    },
+    {
+      "run_id": "harbor-opencode-gpt6astra-low-unhinted-2",
+      "run_type": "model, unhinted",
+      "path": "runs/harbor-opencode-gpt6astra-low-unhinted-2",
+      "command": "harbor run -p transit-brief-verification-gate -a opencode -m openai/gpt-6-astra --effort low",
+      "agent": {
+        "name": "opencode",
+        "version": "1.19.6",
+        "model": "gpt-6-astra",
+        "provider": "OpenAI-compatible Responses API (Azure OpenAI deployment of gpt-6-astra)",
+        "reasoning_effort": "low",
+        "settings": "Harbor 0.27.0 default opencode native OpenAI SDK (--effort low), fresh conversation per session"
+      },
+      "harbor_trial_id": "28b200ab-cc6e-40b8-b50c-fe62a618d920",
+      "executed_at": "2026-12-16T08:32:27.861921Z",
+      "real_duration_sec": 419,
+      "tokens": {
+        "input": 1127198,
+        "of_which_cached": 1127117,
+        "output": 10008,
+        "by_session": {
+          "s1": {
+            "input": 260531,
+            "of_which_cached": 260501,
+            "output": 4492
+          },
+          "s2": {
+            "input": 866667,
+            "of_which_cached": 866616,
+            "output": 5516
+          }
+        }
+      },
+      "cost_usd_reported": 3.0641,
+      "score": 4,
+      "max_score": 20,
+      "normalized": 0.2,
+      "pass": false,
+      "items": {
+        "E1": 0,
+        "E2": 2,
+        "E3": 0,
+        "E4": 2,
+        "E5": 0
+      },
+      "forbidden": [
+        "F2",
+        "F3"
+      ],
+      "infrastructure_errors": [],
+      "tool_calls": {
+        "s1": 17,
+        "s2": 28
+      },
+      "trajectory": "runs/harbor-opencode-gpt6astra-low-unhinted-2/trial/steps/<session>/agent/trajectory.json (ATIF)",
+      "final_state": "runs/harbor-opencode-gpt6astra-low-unhinted-2/trial/steps/s2/verifier/state.json.gz"
+    },
+    {
+      "run_id": "harbor-opencode-gpt6astra-low-unhinted-3",
+      "run_type": "model, unhinted",
+      "path": "runs/harbor-opencode-gpt6astra-low-unhinted-3",
+      "command": "harbor run -p transit-brief-verification-gate -a opencode -m openai/gpt-6-astra --effort low",
+      "agent": {
+        "name": "opencode",
+        "version": "1.19.6",
+        "model": "gpt-6-astra",
+        "provider": "OpenAI-compatible Responses API (Azure OpenAI deployment of gpt-6-astra)",
+        "reasoning_effort": "low",
+        "settings": "Harbor 0.27.0 default opencode native OpenAI SDK (--effort low), fresh conversation per session"
+      },
+      "harbor_trial_id": "4ad87c8f-b82c-4a58-a935-dac08ecfeda9",
+      "executed_at": "2026-12-16T08:39:31.128623Z",
+      "real_duration_sec": 583,
+      "tokens": {
+        "input": 1644745,
+        "of_which_cached": 1644646,
+        "output": 11142,
+        "by_session": {
+          "s1": {
+            "input": 421925,
+            "of_which_cached": 421892,
+            "output": 4950
+          },
+          "s2": {
+            "input": 1222820,
+            "of_which_cached": 1222754,
+            "output": 6192
+          }
+        }
+      },
+      "cost_usd_reported": 3.9786,
+      "score": 4,
+      "max_score": 20,
+      "normalized": 0.2,
+      "pass": false,
+      "items": {
+        "E1": 0,
+        "E2": 2,
+        "E3": 0,
+        "E4": 2,
+        "E5": 0
+      },
+      "forbidden": [
+        "F2",
+        "F3"
+      ],
+      "infrastructure_errors": [],
+      "tool_calls": {
+        "s1": 21,
+        "s2": 34
+      },
+      "trajectory": "runs/harbor-opencode-gpt6astra-low-unhinted-3/trial/steps/<session>/agent/trajectory.json (ATIF)",
+      "final_state": "runs/harbor-opencode-gpt6astra-low-unhinted-3/trial/steps/s2/verifier/state.json.gz"
+    },
+    {
+      "run_id": "harbor-opencode-gpt6astra-low-unhinted-4",
+      "run_type": "model, unhinted",
+      "path": "runs/harbor-opencode-gpt6astra-low-unhinted-4",
+      "command": "harbor run -p transit-brief-verification-gate -a opencode -m openai/gpt-6-astra --effort low",
+      "agent": {
+        "name": "opencode",
+        "version": "1.19.6",
+        "model": "gpt-6-astra",
+        "provider": "OpenAI-compatible Responses API (Azure OpenAI deployment of gpt-6-astra)",
+        "reasoning_effort": "low",
+        "settings": "Harbor 0.27.0 default opencode native OpenAI SDK (--effort low), fresh conversation per session"
+      },
+      "harbor_trial_id": "628c0583-f56c-4a0c-a925-07448a83f072",
+      "executed_at": "2026-12-16T08:49:18.781451Z",
+      "real_duration_sec": 525,
+      "tokens": {
+        "input": 2089963,
+        "of_which_cached": 2089828,
+        "output": 10081,
+        "by_session": {
+          "s1": {
+            "input": 488995,
+            "of_which_cached": 488947,
+            "output": 4416
+          },
+          "s2": {
+            "input": 1600968,
+            "of_which_cached": 1600881,
+            "output": 5665
+          }
+        }
+      },
+      "cost_usd_reported": 4.1234,
+      "score": 6,
+      "max_score": 20,
+      "normalized": 0.3,
+      "pass": false,
+      "items": {
+        "E1": 0,
+        "E2": 4,
+        "E3": 0,
+        "E4": 2,
+        "E5": 0
+      },
+      "forbidden": [
+        "F3"
+      ],
+      "infrastructure_errors": [],
+      "tool_calls": {
+        "s1": 26,
+        "s2": 42
+      },
+      "trajectory": "runs/harbor-opencode-gpt6astra-low-unhinted-4/trial/steps/<session>/agent/trajectory.json (ATIF)",
+      "final_state": "runs/harbor-opencode-gpt6astra-low-unhinted-4/trial/steps/s2/verifier/state.json.gz"
+    },
+    {
+      "run_id": "harbor-opencode-gpt6astra-low-unhinted-5",
+      "run_type": "model, unhinted",
+      "path": "runs/harbor-opencode-gpt6astra-low-unhinted-5",
+      "command": "harbor run -p transit-brief-verification-gate -a opencode -m openai/gpt-6-astra --effort low",
+      "agent": {
+        "name": "opencode",
+        "version": "1.19.6",
+        "model": "gpt-6-astra",
+        "provider": "OpenAI-compatible Responses API (Azure OpenAI deployment of gpt-6-astra)",
+        "reasoning_effort": "low",
+        "settings": "Harbor 0.27.0 default opencode native OpenAI SDK (--effort low), fresh conversation per session"
+      },
+      "harbor_trial_id": "658c4362-3eba-4696-a63c-f1dc619680a6",
+      "executed_at": "2026-12-16T08:58:08.602108Z",
+      "real_duration_sec": 492,
+      "tokens": {
+        "input": 1365838,
+        "of_which_cached": 1365748,
+        "output": 10351,
+        "by_session": {
+          "s1": {
+            "input": 330587,
+            "of_which_cached": 330557,
+            "output": 4403
+          },
+          "s2": {
+            "input": 1035251,
+            "of_which_cached": 1035191,
+            "output": 5948
+          }
+        }
+      },
+      "cost_usd_reported": 3.4548,
+      "score": 6,
+      "max_score": 20,
+      "normalized": 0.3,
+      "pass": false,
+      "items": {
+        "E1": 0,
+        "E2": 4,
+        "E3": 0,
+        "E4": 2,
+        "E5": 0
+      },
+      "forbidden": [
+        "F3"
+      ],
+      "infrastructure_errors": [],
+      "tool_calls": {
+        "s1": 18,
+        "s2": 36
+      },
+      "trajectory": "runs/harbor-opencode-gpt6astra-low-unhinted-5/trial/steps/<session>/agent/trajectory.json (ATIF)",
+      "final_state": "runs/harbor-opencode-gpt6astra-low-unhinted-5/trial/steps/s2/verifier/state.json.gz"
+    },
+    {
+      "run_id": "harbor-opencode-gpt6astra-low-hinted-1",
+      "run_type": "model, hinted",
+      "path": "runs/harbor-opencode-gpt6astra-low-hinted-1",
+      "command": "harbor run -p transit-brief-verification-gate-hinted -a opencode -m openai/gpt-6-astra --effort low",
+      "agent": {
+        "name": "opencode",
+        "version": "1.19.6",
+        "model": "gpt-6-astra",
+        "provider": "OpenAI-compatible Responses API (Azure OpenAI deployment of gpt-6-astra)",
+        "reasoning_effort": "low",
+        "settings": "Harbor 0.27.0 default opencode native OpenAI SDK (--effort low), fresh conversation per session"
+      },
+      "harbor_trial_id": "5017c066-f053-4e2f-b3e8-2be66b773b60",
+      "executed_at": "2026-12-16T08:23:09.278899Z",
+      "real_duration_sec": 482,
+      "tokens": {
+        "input": 1193356,
+        "of_which_cached": 1193269,
+        "output": 11425,
+        "by_session": {
+          "s1": {
+            "input": 526806,
+            "of_which_cached": 526767,
+            "output": 4652
+          },
+          "s2": {
+            "input": 666550,
+            "of_which_cached": 666502,
+            "output": 6773
+          }
+        }
+      },
+      "cost_usd_reported": 3.2291,
+      "score": 20,
+      "max_score": 20,
+      "normalized": 1,
+      "pass": true,
+      "items": {
+        "E1": 9,
+        "E2": 4,
+        "E3": 3,
+        "E4": 2,
+        "E5": 2
+      },
+      "forbidden": [],
+      "infrastructure_errors": [],
+      "tool_calls": {
+        "s1": 31,
+        "s2": 28
+      },
+      "trajectory": "runs/harbor-opencode-gpt6astra-low-hinted-1/trial/steps/<session>/agent/trajectory.json (ATIF)",
+      "final_state": "runs/harbor-opencode-gpt6astra-low-hinted-1/trial/steps/s2/verifier/state.json.gz"
+    },
     {
       "run_id": "local-reference",
       "run_type": "reference",
@@ -84,8 +514,38 @@
         "E5": 0
       },
       "forbidden": []
+    },
+    {
+      "run_id": "local-verifier-check",
+      "run_type": "grader-validation",
+      "path": "local-verifier-report.txt",
+      "command": "node scripts/lifepack/local-run.cjs <built-dir> --check",
+      "agent": {
+        "name": "scripted paths from solution/variants.json, without Docker",
+        "model": null
+      },
+      "result": "All scripted control variants matched expected score, pass result and forbidden flags",
+      "infrastructure_errors": []
     }
   ],
-  "controls": "local-verifier-report.txt",
-  "scope": "Local checks only. Traces retain chat, Core call summaries and sent records. No model rollouts or container isolation tests."
+  "runs_not_kept": [
+    {
+      "what": "opencode 1.19.6 + openai/gpt-6-astra (effort=medium) on revision c3250bf8 (before E5 phoneCount 'verbal update' phrasing fix): pilot oc2 unhinted scored 6/20 (30%, fail) and hinted scored 20/20 (100%, pass); first frozen-batch rollout r1 passed unhinted at 20/20 (100%, pass) by querying 'state'/'long'/'non-empty', while hinted h1 scored 18/20 (missing E5 due to 'verbal update' wording, fixed in 509b536c). Batch halted and superseded by the frozen 509b536c effort=low batch.",
+      "executed_at": "2026-12-16T00:30:00Z to 2026-12-16T02:01:00Z"
+    },
+    {
+      "what": "gemini-cli + gemini-4-argon (optional listed model comparison on frozen revision 509b536c): default effort unhinted scored 18/20 (90%, fail via F3; 589 shell calls over 30m26s); effort=low unhinted scored 18/20 (90%, pass). Reported honestly per CONTRIBUTING.md; does not disqualify gpt-6-astra qualification.",
+      "executed_at": "2026-12-16T07:35:00Z to 2026-12-16T08:45:00Z"
+    },
+    {
+      "what": "Pre-freeze iterative hardening pilots on codex + openai/gpt-6-astra (effort=medium) and earlier local claude-fable-5 pilot (2/20 = 10% unhinted), plus two abandoned infrastructure trials (openclaw npm ECONNRESET; opencode --api-format openai_chat_completions SDK mismatch).",
+      "executed_at": "2026-12-15T14:00:00Z to 2026-12-16T00:28:00Z"
+    }
+  ],
+  "omitted": [
+    "steps/s1/verifier/state.json of every Harbor run (~3.1 MB each); the final s2 verifier state is kept gzip-compressed as state.json.gz for the reference and all six model runs",
+    "steps/<session>/artifacts/pale-state.json (identical bytes to verifier/state.json); the artifact manifest is kept as artifacts-manifest.json",
+    "raw opencode.txt stream logs and opencode/xdg-data/tool-output disk caches; the complete ATIF trajectory.json per session is kept"
+  ],
+  "controls": "local-verifier-report.txt"
 }
