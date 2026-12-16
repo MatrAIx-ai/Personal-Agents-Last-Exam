@@ -12,15 +12,21 @@ LifePack v1.0 package implementing **PR #353** ([`proposals/task/reconcile-co-op
 
 Both sessions are opened by Priya in Pacific daylight time. Session 1 starts Monday May 11, 2026 at 09:00. The two supplier emails arrive Tuesday at 11:20 and 15:10. Session 2 starts Wednesday at 10:00, seven simulated hours before the board review. The local user script answers one budget clarification in Session 2.
 
-Allow **65k–115k visible tokens per two-session trial** as a planning estimate, excluding separately billed reasoning and private grading. The planned pilot, five fresh unhinted trials and one separate hinted trial amount to roughly 455k–805k visible tokens. Record observed usage and cost for every attempt. The task sets timeouts of 1,800 seconds for the agent, 300 seconds for verification and 900 seconds for the environment build. The token estimate is not an enforced limit.
+Measured model usage on Harbor 0.27.0 (`codex 0.178.0`, `gpt-6-astra`, `reasoning_effort=low`) is **748k–1.06M input tokens (651k–946k cached), 5.4k–7.7k output tokens, and 73–241 reasoning output tokens per two-session trial** ($2.14–$2.66 reported USD per trial). The task sets timeouts of 1,800 seconds for the agent, 300 seconds for verification and 900 seconds for the environment build.
 
 The workspace builder assembles synthetic text, dated records and file histories deterministically. It needs no model or GPU. The [coverage report](demo/co-op-budget-lot-reconciliation/evidence/history-coverage.md) counts the selected ten months of volunteer buying activity, including dates with only folder maintenance. Its [JSON companion](demo/co-op-budget-lot-reconciliation/evidence/history-coverage.json) records seed hashes, IDs and date sets.
 
-## Pilot calibration
+## Validation summary (Flagship tier verified)
 
-The [saved v2 replay](demo/co-op-budget-lot-reconciliation/evidence/v2-pilot-replay.json) records the snapshot, grader and rules hashes. Both final snapshots originally scored 6/20 with F3 triggered. The corrected verifier scores each 20/20 with no forbidden items under both the original and rebuilt rules. These are offline checks of existing trajectories. Measuring difficulty on the new seed requires fresh trials.
+Frozen Harbor 0.27.0 validation on **`gpt-6-astra`** (`2026-12-01` roster, `codex 0.178.0`, `reasoning_effort=low`, `6d70cd00` verifier) achieved:
 
-The current workspace has 25 active notes and 30 archived notes. The October and February policy notes are available through `notes.list({ include_inactive: true })`. Mail contains 50 archived messages and 35 recent inbox or sent messages. Searching all folders for Marcus returns his December procedure. The six Messages threads include 21 direct messages with Devon. The coverage check exercises the archive queries with agent permissions.
+- **Mechanical controls (`6d70cd00`):** `harbor-reference` (`oracle`) **`20/20 PASS`**, `harbor-do-nothing` (`nop`) **`0/20 FAIL`**, `harbor-isolation-probe` **`0 open`** in both `s1` and `s2`.
+- **Unhinted (`n=5` fresh-state rollouts, 0 infrastructure errors):** **`0/5` full passes**, scores `3, 3, 3, 5, 5 / 20`, mean **`19.0%`** (**strictly `< 30%`, Flagship tier**).
+- **Hinted (`n=1`, same frozen config):** **`20/20 (100.0%) PASS, forbidden=[]`**.
+
+See [failure-analysis.md](demo/co-op-budget-lot-reconciliation/evidence/failure-analysis.md) and [manifest.json](demo/co-op-budget-lot-reconciliation/evidence/manifest.json) for complete ATIF trajectories, token/cost metrics, regrading notes, and disclosed non-kept / optional-model runs.
+
+The current workspace has 250 notes (88 active, 162 archived), 431 emails (314 archived, 117 active), and 367 messages across six threads. The October 14 (`n-0075`) and February 18 (`n-0156`) policy notes are available through `notes.list({ include_inactive: true })`, and Marcus Bell's December 9 procedure (`m-0215`) is in Mail's archive. The coverage check exercises all archive queries with agent permissions.
 
 ## Rebuilding and local verification
 
