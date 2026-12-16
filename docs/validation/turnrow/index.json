@@ -363,6 +363,10 @@
     {
       "package": "a94a174",
       "note": "2026-12-15: the fixes of a pre-push audit: the Olympiastadion's sections transcribed from its chart (no Block 27, with a business test); the Volksoper's published end times and stated rules for the rest; announcement times no later than the first capture that lists a show; the Sell form's message follows every change; a concert photograph of Die Toten Hosen; README wording; the two event layout pairs measured again (see revision_2026_12_15_audit)"
+    },
+    {
+      "package": "bb26067",
+      "note": "2026-12-16: the GUI standard of 2026-12-16 and the review of 2026-12-16 (code commit 6b5b8d0), and the GUI evidence moved from docs/validation/turnrow/evidence/ into apps/turnrow/evidence/ (evidence commit bb26067); see revision_2026_12_16"
     }
   ],
   "superseded_note": "app_package_commit, app_package_sha256, app_package_git_tree, app_package_bytes, package_hash_agrees_in, tested_node and checks describe the first submission (package 851a60d) and are historical, as are revision_2026_12_06, revision_2026_12_14 (package 48dd9cd), revision_2026_12_15 (package 65955d3) and the reports listed in historical_reports. The current package is revision_2026_12_15_audit (package a94a174). The files mcp-walkthrough.node22.json, dataset-demo.node22.json, coverage.json, evidence/report.json, evidence/README.md, evidence/load-check.json, the evidence screenshots, browser-acceptance.revision.node22.json and public-runtime.revision.node22.json now hold the runs on a94a174; their versions for 65955d3 are in git history (commit bead2c5), for 48dd9cd at 3860171, and earlier ones at f5a16a8.",
@@ -485,9 +489,11 @@
     }
   },
   "current_package": {
-    "commit": "a94a174078730e89f2dd5dece993900abfe72a42",
-    "sha256": "fee31f7ebf2dc98ef7c009d3391896b9e80a64a69b1ce6a047853a957c1ca5bd",
-    "see": "revision_2026_12_15_audit"
+    "commit": "bb26067b20e1f17648e4fe0ebda0d9547a1dc394",
+    "sha256": "6ad85d802aafa707a2ca03ca080cf6ecaf9bc60a79f7f99263f48ee1835eb54b",
+    "code_commit": "6b5b8d0ae39178b0744d0f6c645da4feaadb8e89",
+    "code_sha256": "952e6275d216a36f45c7837c218c78fd652207e0756e88ce6831b6f5df87ca19",
+    "see": "revision_2026_12_16"
   },
   "historical_reports": {
     "first_submission (851a60d)": [
@@ -1135,6 +1141,205 @@
       "repository suite (npm test at the root)",
       "CI job command and the independent base validator",
       "local merge with current main",
+      "browser run in Playwright's own Chromium",
+      "env-real-data check_real_data.py (needs evidence/data/real-data.json and labels, not shipped)"
+    ],
+    "superseded_by": "revision_2026_12_16"
+  },
+  "evidence_location": "Since 2026-12-16 the GUI evidence is in apps/turnrow/evidence/ (README.md, report.json, load-check.json, the screenshots, the reference captures and layout/); docs/validation/turnrow/evidence/ was removed. Paths 'evidence/...' in the entries before revision_2026_12_16 name that removed folder as it was at the time (kept in git history, for example at a0817c4); the same file names in apps/turnrow/evidence/ now hold the runs of 2026-12-16. browser-acceptance.revision.node22.json beside this file is the browser report of a94a174 (2026-12-15), kept as a historical record; the current browser report is apps/turnrow/evidence/report.json.",
+  "revision_2026_12_16": {
+    "recorded_at": "2026-12-16",
+    "review": {
+      "reviewer": "Chenngzz",
+      "reviewed_commit": "a0817c480cd70e537bbf2a7e871c244a1562fd4b",
+      "reviewed_package": "a94a174",
+      "recommendation": "Small fixes",
+      "should_fix": "none"
+    },
+    "answers": {
+      "must_fix_1_malformed_address": "route() decodes inside try; an address whose escapes do not decode shows Not found; the session is read before the first route (browser g1 steps 1-2)",
+      "must_fix_2_sell_without_event_and_unknown_view": "noPage(): unknown view (Object.hasOwn), extra parts, empty or malformed record ID, unknown quantity or section on the event page show Not found; an empty search is Explore (g1 steps 3-4)",
+      "must_fix_3_up_to_date_and_stale_records": "'Up to date.' only after a read; a loading panel and 'Loading…' on a page change; a 3 s background check of the account's version redraws the page in place when it changed (a record deleted elsewhere disappears without a click), waits while a dialog, a focused field, a write or Sell form entries are in use and says a change is waiting; a stale write reads the page again; two failed checks in a row show a warning; an expired session stops the checks (g1 steps 6-11 and 16; W2 steps 6-8)",
+      "must_fix_4_report_a_problem_note": "the note stays required (turnrow.claims.file requires note, minLength 1, pattern \\S): label 'What happened? (required)', aria-required, and the dialog's own message for an empty or blank note; the dialog has novalidate (W5 step 3)",
+      "must_fix_5_evidence_location": "docs/validation/turnrow/evidence/ moved into apps/turnrow/evidence/ (merged with layout/) in bb26067 and removed from docs/validation/ in the docs commit"
+    },
+    "gui_standard_2026_12_16": {
+      "A1_malformed_addresses": "g1 steps 1-2",
+      "A2_empty_and_unknown_addresses": "g1 steps 3-4",
+      "A3_tab_titles": "'<page or event> · Turnrow' on every page, Not found, busy and error pages, and while loading (g1 step 5, 6; b1 step 3)",
+      "A4_status_line_loading_static_reads": "g1 steps 6-8: /api/tools 0 and turnrow.account.get 0 reads over 6 page changes; the shows list reused while the version is unchanged",
+      "A5_stale_records": "g1 steps 9-10 (the review's steps), W2 steps 6-8",
+      "A6_menus_and_panels": "aria-haspopup and aria-expanded on every dialog button; Escape closes dialogs, details panels and the order summary; focus returns to the opener, also after Save (g1 steps 10, 12-14)",
+      "A7_forms": "required fields say so in their label and get the form's own message (W5 step 3, g1 steps 13 and 15, W2 step 11)",
+      "A8_wording": "'1 ticket', never '1 ticket together'; 'Delete this price alert?' as the list names it (g1 steps 10, 15)",
+      "A9_busy_lock": "unchanged retries; 'Invalid request token' and an undiscovered tool's 403 in the page's own words, never asked again; the background check is one read and warns only after two failed checks; b1 plants moved to each page's first read and Refresh",
+      "A10_still_in_force": "pictures and the credits link at 390, 800 and 1360 px (m2); 122 page states scanned, 0 hits; layout average 0.72"
+    },
+    "commits": {
+      "code": {
+        "commit": "6b5b8d0ae39178b0744d0f6c645da4feaadb8e89",
+        "scope": "apps/turnrow/ without evidence/",
+        "code_sha256": "952e6275d216a36f45c7837c218c78fd652207e0756e88ce6831b6f5df87ca19",
+        "git_tree": "f0e28cd0701cdf7f9d0217c1165f9bb33e9896df",
+        "files": 173,
+        "bytes": 9150869
+      },
+      "evidence": {
+        "commit": "bb26067b20e1f17648e4fe0ebda0d9547a1dc394",
+        "scope": "apps/turnrow/evidence/ only"
+      },
+      "docs": {
+        "scope": "docs/validation/ only (the commit that records this entry)"
+      }
+    },
+    "hashes": {
+      "code_sha256": "952e6275d216a36f45c7837c218c78fd652207e0756e88ce6831b6f5df87ca19",
+      "code_sha256_covers": "apps/turnrow/ without its top-level evidence/ folder, by the verifier's digestTree algorithm (node apps/turnrow/dev/code-hash.cjs); named in apps/turnrow/evidence/report.json and load-check.json",
+      "package_sha256": "6ad85d802aafa707a2ca03ca080cf6ecaf9bc60a79f7f99263f48ee1835eb54b",
+      "package_sha256_covers": "all of apps/turnrow/, evidence/ included (runtime/verify.cjs digestTree); recorded only outside the package"
+    },
+    "app_package_commit": "bb26067b20e1f17648e4fe0ebda0d9547a1dc394",
+    "app_package_sha256": "6ad85d802aafa707a2ca03ca080cf6ecaf9bc60a79f7f99263f48ee1835eb54b",
+    "app_package_git_tree": "251ae5652b33ad572f49fbea3a7537f666d1db53",
+    "app_package_files": 316,
+    "app_package_bytes": 37105934,
+    "evidence_files": 143,
+    "evidence_bytes": 27955065,
+    "package_hash_agrees_in": [
+      "public-runtime.revision.node22.json",
+      "mcp-walkthrough.node22.json",
+      "dataset-demo.node22.json"
+    ],
+    "code_hash_agrees_in": [
+      "apps/turnrow/evidence/report.json",
+      "apps/turnrow/evidence/load-check.json"
+    ],
+    "tested_node": {
+      "22": "v22.23.5"
+    },
+    "tested_os": "Darwin 27.2.0 arm64 (macOS 27.2.1)",
+    "size": "Evidence is review evidence, not part of the media-bundle budget (docs/submission-evidence.md §1; Turnrow declares no resource bundle). dev/check-pictures.cjs counts only gui/public/img/ (77 pictures, 4,883,084 bytes) and the business tests' seed-size test passes; the verifier passes with evidence/ in the package",
+    "layout": {
+      "pairs": 4,
+      "average": 0.72,
+      "scores": {
+        "event-listing-selected": 0.85,
+        "explore-search": 0.75,
+        "explore-home": 0.71,
+        "event-page": 0.59
+      },
+      "measured_again": "all four Turnrow pages on 2026-12-16 on 6b5b8d0 (Google Chrome 159.0.8154.107, Playwright 1.56.0, Python): the same facts, candidate.json and layout-compare.txt unchanged byte for byte; the four Turnrow pictures and the report page renewed",
+      "folder": "apps/turnrow/evidence/layout/"
+    },
+    "load_check": {
+      "script": "apps/turnrow/tests/load-check.cjs",
+      "report": "apps/turnrow/evidence/load-check.json",
+      "command": "node apps/turnrow/tests/load-check.cjs 8960 --idle-runs 2 --navigate-runs 1 --seconds 120 --clients 2 --chrome",
+      "browser": "Google Chrome 159.0.8154.107",
+      "playwright": "1.56.1",
+      "runs": [
+        {
+          "mode": "idle",
+          "seconds": 120,
+          "mcp_clients": 2,
+          "mcp_reads_ok": 877,
+          "mcp_reads_locked": 0,
+          "page_answers": 44,
+          "background_checks": 44,
+          "page_400_403": 0,
+          "busy_answers": 0,
+          "reached_screen": 0
+        },
+        {
+          "mode": "idle",
+          "seconds": 120,
+          "mcp_clients": 2,
+          "mcp_reads_ok": 893,
+          "mcp_reads_locked": 0,
+          "page_answers": 44,
+          "background_checks": 44,
+          "page_400_403": 0,
+          "busy_answers": 0,
+          "reached_screen": 0
+        },
+        {
+          "mode": "navigate",
+          "seconds": 120,
+          "mcp_clients": 2,
+          "mcp_reads_ok": 851,
+          "mcp_reads_locked": 0,
+          "page_answers": 88,
+          "background_checks": 26,
+          "page_400_403": 0,
+          "busy_answers": 0,
+          "reached_screen": 0,
+          "navigations": 28,
+          "slowest_render_ms": 9496
+        }
+      ],
+      "totals": {
+        "page_answers": 176,
+        "page_400_403": 0,
+        "busy_answers": 0,
+        "busy_asked_again_ok": 0,
+        "other_refusals": 0,
+        "reached_screen": 0,
+        "busy_pages": 0,
+        "status_errors": 0,
+        "background_checks": 114,
+        "background_warnings": 0,
+        "raw_text_on_screen": 0,
+        "mcp_reads_ok": 2621,
+        "mcp_reads_locked": 0
+      },
+      "passed": true
+    },
+    "checks": {
+      "business_tests_node22": {
+        "tests": 50,
+        "pass": 50,
+        "fail": 0
+      },
+      "business_tests_package_alone": "50/50 in a git archive of apps/turnrow at bb26067 with only PATH and LANG; examples/run.cjs exit 0",
+      "consistency": "exit 0",
+      "realism": "exit 0",
+      "public_app_verifier_node22": 49,
+      "mcp_walkthrough_node22": 83,
+      "dataset_demo_node22": 16,
+      "check_pictures": "ok, 77 pictures, 4,883,084 bytes",
+      "coverage_report": "byte-identical to coverage.json",
+      "offline_rebuild": "git archive of bb26067: build-contracts, build-fixtures, build-dataset, import-real-events --offline and collect-pictures --offline (TURNROW_RAW and PICTURE_CACHE set to the contributor's folders) leave apps/turnrow/ byte-identical",
+      "merge_with_main": "git merge-tree of bb26067 with 40393ae (the newest main in this clone) is clean; on an archive of the merged tree the verifier passes (49 checks, the same package hash) and the business tests pass 50/50",
+      "browser": {
+        "passed": true,
+        "checks": 183,
+        "steps": 122,
+        "sequences": 17,
+        "mcp_confirmations": 183,
+        "image_requests": 716,
+        "page_states_scanned": 122,
+        "scan_hits": 0,
+        "refusals": {
+          "planted": 14,
+          "provoked": 1,
+          "recovered": 0,
+          "other": 0
+        },
+        "browser": "Google Chrome 159.0.8154.107",
+        "playwright": "1.56.1",
+        "node": "v22.23.5",
+        "code_commit": "6b5b8d0ae39178b0744d0f6c645da4feaadb8e89",
+        "code_tree_clean": true,
+        "command": "TURNROW_BROWSER_CHANNEL=chrome TURNROW_TEST_PORT_BASE=8920 node apps/turnrow/tests/browser.cjs --out apps/turnrow/evidence",
+        "report": "apps/turnrow/evidence/report.json",
+        "index": "apps/turnrow/evidence/README.md"
+      },
+      "load_check": "passed; see load_check"
+    },
+    "not_rerun": [
+      "Node 18",
+      "repository suite (npm test at the root)",
+      "CI job command and the independent base validator",
       "browser run in Playwright's own Chromium",
       "env-real-data check_real_data.py (needs evidence/data/real-data.json and labels, not shipped)"
     ]
