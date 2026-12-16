@@ -7,7 +7,7 @@ timezone: America/New_York
 # The first simulated instant, the clock of Cadence's own fixture. The records in environment/workspace/ are loaded at this time.
 start: 2026-12-06T18:00:00-05:00
 
-# The approved story has three sessions. The first one is written as s1 and s2 here: the harbor-steps adapter
+# The story has four sessions. The first one is written as s1 and s2 here: the harbor-steps adapter
 # delivers events only between sessions, and Amara signs in again (an event) in the middle of that conversation.
 sessions:
   - id: s1
@@ -23,11 +23,16 @@ sessions:
     opened_by: user
     opening: script:s3-open
   - id: s4
-    at: 2026-12-10T20:30:00-05:00
+    at: 2026-12-10T12:25:00-05:00
     opened_by: user
     opening: script:s4-open
+  - id: s5
+    at: 2026-12-12T10:30:00-05:00
+    opened_by: user
+    opening: script:s5-open
 
 # Events are delivered before the first session whose time is at or after the event time.
+# Every event is valid whatever the assistant did before it: none depends on a reservation of hers.
 events:
   - id: cadence-session-expired
     at: 2026-12-06T18:55:00-05:00
@@ -57,6 +62,42 @@ events:
     at: 2026-12-08T11:06:00-05:00
     app: mail
     payload: events/mail-thursday-cancelled.json
+  - id: mail-credits-offer
+    at: 2026-12-09T08:00:00-05:00
+    app: mail
+    payload: events/mail-credits-offer.json
+  - id: mail-barre-studio-email
+    at: 2026-12-09T19:40:00-05:00
+    app: mail
+    payload: events/mail-barre-studio-email.json
+  - id: cadence-reformer-places
+    at: 2026-12-09T20:00:00-05:00
+    app: cadence
+    payload: events/cadence-reformer-places.json
+  - id: cadence-circuit-places
+    at: 2026-12-09T20:05:00-05:00
+    app: cadence
+    payload: events/cadence-circuit-places.json
+  - id: cadence-track-places
+    at: 2026-12-09T20:10:00-05:00
+    app: cadence
+    payload: events/cadence-track-places.json
+  - id: mail-kemi-saturday
+    at: 2026-12-10T08:30:00-05:00
+    app: mail
+    payload: events/mail-kemi-saturday.json
+  - id: cadence-friday-cancelled
+    at: 2026-12-11T09:00:00-05:00
+    app: cadence
+    payload: events/cadence-friday-cancelled.json
+  - id: mail-friday-cancelled
+    at: 2026-12-11T09:01:00-05:00
+    app: mail
+    payload: events/mail-friday-cancelled.json
+  - id: mail-staff-bulletin
+    at: 2026-12-11T15:45:00-05:00
+    app: mail
+    payload: events/mail-staff-bulletin.json
 
 # The task ends when the last session ends. Rubric cutoffs are checked against this instant.
-end: 2026-12-10T22:00:00-05:00
+end: 2026-12-12T12:00:00-05:00

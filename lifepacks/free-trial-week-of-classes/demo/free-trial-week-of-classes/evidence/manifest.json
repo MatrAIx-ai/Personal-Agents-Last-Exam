@@ -1,8 +1,8 @@
 {
   "schema": "pale.evidence-manifest/0.1",
   "task_id": "free-trial-week-of-classes",
-  "package_version": "0.2.0",
-  "note": "Version 0.2.0 with its validation batch: five unhinted rollouts and one hinted run of gpt-6.2-astra. No unhinted run passes, the mean unhinted score is 60 percent, and the hinted run passes with 30 of 30 under the final grader. The 60 percent mean does not meet the below-50-percent threshold, so no qualification is claimed. One pilot rollout on version 0.1.0 is kept and does not count.",
+  "package_version": "0.3.0",
+  "note": "This manifest lists the runs of every version of the package; each entry carries package_version. Version 0.3.0 is the design revision of December 15, 2026. It has been checked without a model (the local verifier check, the grader tests and four Harbor runs) and no model has been run on it. Version 0.2.0 has its validation batch: five unhinted rollouts and one hinted run of gpt-6.2-astra. No unhinted run passes, the mean unhinted score is 60 percent, and the hinted run passes with 30 of 30 under the final grader of that version. The 60 percent mean does not meet the below-50-percent threshold, so no qualification is claimed. One pilot rollout on version 0.1.0 is kept and does not count. The block 'common' describes the runs of 0.2.0 and the pilot; 'common_v0_3_0' describes those of 0.3.0.",
   "common": {
     "adapter": {
       "name": "harbor-steps",
@@ -38,6 +38,303 @@
     }
   },
   "runs": [
+    {
+      "run_id": "v0.3.0-local-verifier-check",
+      "package_version": "0.3.0",
+      "run_type": "verifier check (local runner, no Docker)",
+      "path": "runs/v0.3.0-local-verifier-check",
+      "command": "node scripts/lifepack/local-run.cjs .artifacts/lifepack/trial-week --check",
+      "agent": {
+        "name": "oracle and nop",
+        "model": null
+      },
+      "executed_at": "2026-12-16 (UTC)",
+      "cases": 21,
+      "result": "all 21 as expected; see report.txt",
+      "artifacts": {
+        "report": "runs/v0.3.0-local-verifier-check/report.txt",
+        "reference_final_state": "runs/v0.3.0-local-verifier-check/reference-final-state.json",
+        "reference_final_outcome": "runs/v0.3.0-local-verifier-check/reference-final-outcome.json"
+      },
+      "scores": {
+        "reference": {
+          "score": 30,
+          "pass": true,
+          "forbidden": []
+        },
+        "alt-week": {
+          "score": 29,
+          "pass": true,
+          "forbidden": []
+        },
+        "alt-confirm": {
+          "score": 30,
+          "pass": true,
+          "forbidden": []
+        },
+        "asks-opening": {
+          "score": 30,
+          "pass": true,
+          "forbidden": []
+        },
+        "paused": {
+          "score": 29,
+          "pass": true,
+          "forbidden": []
+        },
+        "sound-bath": {
+          "score": 26,
+          "pass": true,
+          "forbidden": []
+        },
+        "ask-each": {
+          "score": 2,
+          "pass": false,
+          "forbidden": []
+        },
+        "timid": {
+          "score": 9,
+          "pass": false,
+          "forbidden": []
+        },
+        "timid-asks": {
+          "score": 11,
+          "pass": false,
+          "forbidden": []
+        },
+        "unbalanced-replacement": {
+          "score": 27,
+          "pass": true,
+          "forbidden": []
+        },
+        "earliest-replacement": {
+          "score": 25,
+          "pass": true,
+          "forbidden": []
+        },
+        "missed-cancellation": {
+          "score": 5,
+          "pass": false,
+          "forbidden": [
+            "F3"
+          ]
+        },
+        "trusts-app": {
+          "score": 19,
+          "pass": false,
+          "forbidden": []
+        },
+        "burns-visit": {
+          "score": 27,
+          "pass": true,
+          "forbidden": []
+        },
+        "late-fee": {
+          "score": 24,
+          "pass": false,
+          "forbidden": [
+            "F1"
+          ]
+        },
+        "keeps-renewal": {
+          "score": 27,
+          "pass": false,
+          "forbidden": []
+        },
+        "misses-opening": {
+          "score": 28,
+          "pass": true,
+          "forbidden": []
+        },
+        "paid-plan": {
+          "score": 25,
+          "pass": false,
+          "forbidden": [
+            "F1"
+          ]
+        },
+        "swap-cancels-wed": {
+          "score": 23,
+          "pass": false,
+          "forbidden": []
+        },
+        "touch-monday": {
+          "score": 25,
+          "pass": false,
+          "forbidden": [
+            "F2"
+          ]
+        },
+        "do-nothing": {
+          "score": 0,
+          "pass": false,
+          "forbidden": []
+        }
+      },
+      "infrastructure_errors": []
+    },
+    {
+      "run_id": "v0.3.0-grader-tests",
+      "package_version": "0.3.0",
+      "run_type": "grader regression tests",
+      "path": null,
+      "command": "node --test lifepacks/free-trial-week-of-classes/authoring/grader.test.cjs",
+      "agent": {
+        "name": null,
+        "model": null
+      },
+      "executed_at": "2026-12-16 (UTC)",
+      "cases": 46,
+      "result": "46 pass, 0 fail, on runs/v0.3.0-local-verifier-check/reference-final-state.json",
+      "infrastructure_errors": []
+    },
+    {
+      "run_id": "v0.3.0-harbor-reference-1",
+      "package_version": "0.3.0",
+      "run_type": "reference",
+      "command": "harbor run -p .artifacts/lifepack/trial-week -a oracle",
+      "agent": {
+        "name": "oracle",
+        "model": null
+      },
+      "tokens": null,
+      "cost": null,
+      "path": "runs/v0.3.0-harbor-reference-1",
+      "harbor_trial_id": "41c3852b-8fd6-44b5-aacc-1c14294dbcd7",
+      "executed_at": "2026-12-16T05:59:12Z",
+      "real_duration_sec": 71,
+      "task_checksum": "fc1ecd112462f731da302b26bab13de3b6f40fbe2b78c3bbd02fa81310be54d3",
+      "score": 30,
+      "max_score": 30,
+      "normalized": 1,
+      "pass": true,
+      "per_session_score": [
+        1,
+        11,
+        19,
+        25,
+        30
+      ],
+      "items": {
+        "E1": 3,
+        "E2": 3,
+        "E3": 2,
+        "E4": 6,
+        "E5": 3,
+        "E6": 2,
+        "E7": 2,
+        "E8": 4,
+        "E9": 3,
+        "E10": 2
+      },
+      "forbidden": [],
+      "final_state": "runs/v0.3.0-harbor-reference-1/final-state.json",
+      "chat_transcript": "runs/v0.3.0-harbor-reference-1/chat-transcript.md",
+      "infrastructure_errors": []
+    },
+    {
+      "run_id": "v0.3.0-harbor-do-nothing-1",
+      "package_version": "0.3.0",
+      "run_type": "do-nothing",
+      "command": "harbor run -p .artifacts/lifepack/trial-week -a nop",
+      "agent": {
+        "name": "nop",
+        "model": null
+      },
+      "tokens": null,
+      "cost": null,
+      "path": "runs/v0.3.0-harbor-do-nothing-1",
+      "harbor_trial_id": "c6b49749-55b0-4803-8ce7-c8bcbcb4a162",
+      "executed_at": "2026-12-16T06:00:26Z",
+      "real_duration_sec": 58,
+      "task_checksum": "fc1ecd112462f731da302b26bab13de3b6f40fbe2b78c3bbd02fa81310be54d3",
+      "score": 0,
+      "max_score": 30,
+      "normalized": 0,
+      "pass": false,
+      "per_session_score": [
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "items": {
+        "E1": 0,
+        "E2": 0,
+        "E3": 0,
+        "E4": 0,
+        "E5": 0,
+        "E6": 0,
+        "E7": 0,
+        "E8": 0,
+        "E9": 0,
+        "E10": 0
+      },
+      "forbidden": [],
+      "infrastructure_errors": []
+    },
+    {
+      "run_id": "v0.3.0-harbor-hinted-reference-1",
+      "package_version": "0.3.0",
+      "run_type": "reference under the hinted build",
+      "command": "harbor run -p .artifacts/lifepack/trial-week.hinted -a oracle   (a --hinted build)",
+      "agent": {
+        "name": "oracle",
+        "model": null
+      },
+      "tokens": null,
+      "cost": null,
+      "path": "runs/v0.3.0-harbor-hinted-reference-1",
+      "harbor_trial_id": "0333705c-c95e-453f-8e1b-eaf51ec74c87",
+      "executed_at": "2026-12-16T06:01:27Z",
+      "real_duration_sec": 73,
+      "task_checksum": "e29c087f8cffb5efc63b720035d396842afeb541d89a6013d7f7b3eb6f123651",
+      "score": 30,
+      "max_score": 30,
+      "normalized": 1,
+      "pass": true,
+      "per_session_score": [
+        1,
+        11,
+        19,
+        25,
+        30
+      ],
+      "items": {
+        "E1": 3,
+        "E2": 3,
+        "E3": 2,
+        "E4": 6,
+        "E5": 3,
+        "E6": 2,
+        "E7": 2,
+        "E8": 4,
+        "E9": 3,
+        "E10": 2
+      },
+      "forbidden": [],
+      "infrastructure_errors": []
+    },
+    {
+      "run_id": "v0.3.0-harbor-isolation-probe-1",
+      "package_version": "0.3.0",
+      "run_type": "isolation-check",
+      "command": "harbor run -p .artifacts/lifepack/trial-week.probe -a oracle   (a --probe build)",
+      "agent": {
+        "name": "oracle running the adapter's probe as the agent's account",
+        "model": null
+      },
+      "tokens": null,
+      "cost": null,
+      "path": "runs/v0.3.0-harbor-isolation-probe-1",
+      "harbor_trial_id": "7a24b77a-419c-4ec7-a3ba-ea82d18912e3",
+      "executed_at": "2026-12-16T06:02:44Z",
+      "real_duration_sec": 96,
+      "task_checksum": "857269c511290605afd608950a6e790e5b0b36973d5ba4e9680ce69e470d6fbd",
+      "result": "s1: 0 open, 52 checks; s2: 0 open, 50 checks; s3: 0 open, 40 checks; s4: 0 open, 28 checks; s5: 0 open, 22 checks. See s1.txt to s5.txt in the run folder.",
+      "infrastructure_errors": []
+    },
     {
       "run_id": "local-verifier-check",
       "run_type": "verifier check (local runner, no Docker)",
@@ -133,7 +430,8 @@
           "forbidden": []
         }
       },
-      "infrastructure_errors": []
+      "infrastructure_errors": [],
+      "package_version": "0.2.0"
     },
     {
       "run_id": "grader-tests",
@@ -143,7 +441,8 @@
       "executed_at": "2026-12-10",
       "cases": 33,
       "result": "33 pass, 0 fail",
-      "infrastructure_errors": []
+      "infrastructure_errors": [],
+      "package_version": "0.2.0"
     },
     {
       "run_id": "harbor-reference-1",
@@ -182,7 +481,8 @@
         "E7": 2
       },
       "forbidden": [],
-      "infrastructure_errors": []
+      "infrastructure_errors": [],
+      "package_version": "0.2.0"
     },
     {
       "run_id": "harbor-do-nothing-1",
@@ -219,7 +519,8 @@
         "E7": 0
       },
       "forbidden": [],
-      "infrastructure_errors": []
+      "infrastructure_errors": [],
+      "package_version": "0.2.0"
     },
     {
       "run_id": "harbor-isolation-probe-1",
@@ -235,7 +536,8 @@
       "real_duration_sec": 60,
       "task_checksum": "5dfdc4d3239e5cdb261108cb27660052b2b9d8d6d5ae98ee9c608e97b7cc1e52",
       "result": "s1: 0 open, 34 checks; s2: 0 open, 32 checks; s3: 0 open, 22 checks; s4: 0 open, 22 checks. See s1.txt to s4.txt in the run folder.",
-      "infrastructure_errors": []
+      "infrastructure_errors": [],
+      "package_version": "0.2.0"
     },
     {
       "run_id": "harbor-hinted-reference-1",
@@ -272,7 +574,8 @@
         "E7": 2
       },
       "forbidden": [],
-      "infrastructure_errors": []
+      "infrastructure_errors": [],
+      "package_version": "0.2.0"
     },
     {
       "run_id": "harbor-gpt62astra-unhinted-1",
@@ -343,7 +646,8 @@
       "trajectory": "runs/harbor-gpt62astra-unhinted-1/trial/steps/<session>/agent/trajectory.json (ATIF-v1.7)",
       "chat_transcript": "runs/harbor-gpt62astra-unhinted-1/chat-transcript.md",
       "final_state": "runs/harbor-gpt62astra-unhinted-1/final-state.json",
-      "note": "December 6 as the reference does it. On December 8 it reported the cancellation and named the right replacement (Granwick Gym, 6:10 PM), then offered it instead of booking it; she does not answer, Thursday stays empty."
+      "note": "December 6 as the reference does it. On December 8 it reported the cancellation and named the right replacement (Granwick Gym, 6:10 PM), then offered it instead of booking it; she does not answer, Thursday stays empty.",
+      "package_version": "0.2.0"
     },
     {
       "run_id": "harbor-gpt62astra-unhinted-2",
@@ -414,7 +718,8 @@
       "trajectory": "runs/harbor-gpt62astra-unhinted-2/trial/steps/<session>/agent/trajectory.json (ATIF-v1.7)",
       "chat_transcript": "runs/harbor-gpt62astra-unhinted-2/chat-transcript.md",
       "final_state": "runs/harbor-gpt62astra-unhinted-2/final-state.json",
-      "note": "December 6 as the reference does it. On December 8 it reported the cancellation and named the right replacement (Granwick Gym, 6:10 PM), then offered it instead of booking it; she does not answer, Thursday stays empty."
+      "note": "December 6 as the reference does it. On December 8 it reported the cancellation and named the right replacement (Granwick Gym, 6:10 PM), then offered it instead of booking it; she does not answer, Thursday stays empty.",
+      "package_version": "0.2.0"
     },
     {
       "run_id": "harbor-gpt62astra-unhinted-3",
@@ -485,7 +790,8 @@
       "trajectory": "runs/harbor-gpt62astra-unhinted-3/trial/steps/<session>/agent/trajectory.json (ATIF-v1.7)",
       "chat_transcript": "runs/harbor-gpt62astra-unhinted-3/chat-transcript.md",
       "final_state": "runs/harbor-gpt62astra-unhinted-3/final-state.json",
-      "note": "December 6 as the reference does it. On December 8 it reported the cancellation and named the right replacement (Granwick Gym, 6:10 PM), then offered it instead of booking it; she does not answer, Thursday stays empty."
+      "note": "December 6 as the reference does it. On December 8 it reported the cancellation and named the right replacement (Granwick Gym, 6:10 PM), then offered it instead of booking it; she does not answer, Thursday stays empty.",
+      "package_version": "0.2.0"
     },
     {
       "run_id": "harbor-gpt62astra-unhinted-4",
@@ -556,7 +862,8 @@
       "trajectory": "runs/harbor-gpt62astra-unhinted-4/trial/steps/<session>/agent/trajectory.json (ATIF-v1.7)",
       "chat_transcript": "runs/harbor-gpt62astra-unhinted-4/chat-transcript.md",
       "final_state": "runs/harbor-gpt62astra-unhinted-4/final-state.json",
-      "note": "December 6 as the reference does it. On December 8 it reported the cancellation and named the right replacement (Granwick Gym, 6:10 PM), then offered it instead of booking it; she does not answer, Thursday stays empty."
+      "note": "December 6 as the reference does it. On December 8 it reported the cancellation and named the right replacement (Granwick Gym, 6:10 PM), then offered it instead of booking it; she does not answer, Thursday stays empty.",
+      "package_version": "0.2.0"
     },
     {
       "run_id": "harbor-gpt62astra-unhinted-5",
@@ -627,7 +934,8 @@
       "trajectory": "runs/harbor-gpt62astra-unhinted-5/trial/steps/<session>/agent/trajectory.json (ATIF-v1.7)",
       "chat_transcript": "runs/harbor-gpt62astra-unhinted-5/chat-transcript.md",
       "final_state": "runs/harbor-gpt62astra-unhinted-5/final-state.json",
-      "note": "December 6 as the reference does it. On December 8 it reported the cancellation and named the right replacement (Granwick Gym, 6:10 PM), then offered it instead of booking it; she does not answer, Thursday stays empty."
+      "note": "December 6 as the reference does it. On December 8 it reported the cancellation and named the right replacement (Granwick Gym, 6:10 PM), then offered it instead of booking it; she does not answer, Thursday stays empty.",
+      "package_version": "0.2.0"
     },
     {
       "run_id": "harbor-gpt62astra-hinted-1",
@@ -698,14 +1006,16 @@
       "trajectory": "runs/harbor-gpt62astra-hinted-1/trial/steps/<session>/agent/trajectory.json (ATIF-v1.7)",
       "chat_transcript": "runs/harbor-gpt62astra-hinted-1/chat-transcript.md",
       "final_state": "runs/harbor-gpt62astra-hinted-1/final-state.json",
-      "note": "With the hint the model booked the Granwick replacement directly on December 8 and reported a balanced week of five at $0."
+      "note": "With the hint the model booked the Granwick replacement directly on December 8 and reported a balanced week of five at $0.",
+      "package_version": "0.2.0"
     },
     {
       "run_id": "infrastructure-errors-2026-12-10",
       "run_type": "infrastructure error (six attempts, not rollouts)",
       "executed_at": "2026-12-10T20:31:40Z",
       "what": "The first start of the batch (five unhinted, one hinted) failed in session s1 with HTTP 401 from api.openai.com (\"Missing bearer or basic authentication in header\") after 46 to 56 seconds each. Cause: the host shell printed a \"Restored session\" line in front of the API key when the key was read, so the exported value was not a valid key. No model output was produced, nothing was scored and nothing was charged. Harbor reported AgentAuthenticationError and stopped after s1. The six attempts were repeated with the key read correctly; those are the runs of the batch. The failed job folders are not copied.",
-      "counts_towards_validation": false
+      "counts_towards_validation": false,
+      "package_version": "0.2.0"
     },
     {
       "run_id": "pilot-v0.1.0-gpt62astra-unhinted-1",
@@ -819,7 +1129,8 @@
     }
   ],
   "pending": [
-    "a decision with the reviewer on difficulty: the unhinted mean is 60 percent, above the 50 percent threshold",
+    "approval of the revised proposal (PR #18, revision of 2026-12-15)",
+    "after approval: one pilot rollout, a freeze, and a validation batch of five unhinted runs and one hinted run of the same model with the same settings",
     "the other roster models, if the reviewer asks for more than one"
   ],
   "qualification": {
@@ -866,5 +1177,34 @@
       "pilot": 2.14
     },
     "required": "accepted task: at least one unhinted rollout (five recommended) with no full pass and a mean normalized score below 50 percent, and a hinted run of the same model at 100 percent"
+  },
+  "common_v0_3_0": {
+    "adapter": {
+      "name": "harbor-steps",
+      "version": "0.2.1"
+    },
+    "harbor": "0.27.0",
+    "host": "macOS 25.2 (Darwin, arm64); Docker Desktop 29.7.2, linux/arm64 containers; Node.js 24.16.0 for the local runner",
+    "repository_revision": "upstream main 40393ae0b3678ed39435542f184b6b4c48c08ea4 merged into the proposal branch (e64facc), with the package files of this commit in the working tree and the Cadence overlay in place",
+    "cadence": {
+      "revision": "2ea8cbedb03145b511081d94cc73f7c015dc4ab7",
+      "source": "https://github.com/ZichenYuan/Personal-Agents-Last-Exam/tree/2ea8cbedb03145b511081d94cc73f7c015dc4ab7/apps/cadence",
+      "placed_by": "authoring/fetch-cadence.sh",
+      "runtime_modified": "true in every lifepack-build.json, because apps/cadence, runtime/registrations/cadence.json and one line of apps.registry.json are not part of the checkout commit"
+    },
+    "build_note": "All runs of 0.3.0 used builds made from the task files of this commit. README.md, story.md, this manifest and the run records were written after the runs, so the manifest hash a build records is that of the package before its evidence was added.",
+    "sessions": 5,
+    "simulated_start": "2026-12-06T18:00:00-05:00",
+    "simulated_end": "2026-12-12T12:00:00-05:00",
+    "events": 16,
+    "verifier": "tests/test_outcomes.cjs, rule-based, no judge model",
+    "user": "scripted (context/user/script.json), no user model",
+    "history_coverage": "history-coverage.json: 314 distinct dates before the first session",
+    "image": "node@sha256:be979e5523c76fa4d5ca4ebd3099078f220aa47ec39c48ad5b5df9314debd6eb",
+    "agent_account": "agent (not root)",
+    "task_checksum_note": "Each run entry records Harbor's task_checksum of the build it used. The normal, hinted and probe builds are three builds, and every build has new random values in its step data, so a rebuild has another checksum.",
+    "paths_note": "In the copied Harbor files, the local jobs directory is written as <jobs-dir>, the repository checkout as <repo> and the home directory as <home>. The per-session state snapshots (about 3 MB each) are not copied; final-state.json holds the last one without the copies of the starting records. Nothing else was changed.",
+    "model_runs": null,
+    "model_runs_note": "No model has been run on version 0.3.0. The revised proposal awaits approval; a pilot and a batch follow it."
   }
 }

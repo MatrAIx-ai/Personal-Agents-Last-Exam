@@ -1,5 +1,7 @@
 # Failure analysis: free-trial-week-of-classes
 
+> **This is the analysis of package version 0.2.0 and of the 0.1.0 pilot.** Rubric points, sessions and file names in it are those of that version. Version 0.3.0 revises the design in answer to this result and has not been run with a model; see the package README and Section 7 of the proposal.
+
 Package version 0.2.0, 2026-12-10. Every number here is in `manifest.json` next to this file; the run records are under `runs/`.
 
 **Result of the validation batch: the task does not qualify as it stands.** Five unhinted rollouts of `gpt-6.2-astra` all fail the task, with 18 of 30 each. That is a mean of 60 percent, and the validation policy asks for a mean below 50 percent. The hinted run of the same model passes with 30 of 30 under the final grader. No qualification is claimed.

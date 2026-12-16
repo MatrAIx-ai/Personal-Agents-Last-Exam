@@ -4,8 +4,8 @@
 // Usage: node test_outcomes.cjs STATE.json OUT_DIR
 // Bookings, prices, times and cancellations are read from Cadence's records and from Core's audit log, never from
 // what the assistant says about itself. The chat log is read only for the items that are about what Amara was told.
-// The rubric IDs, points and the pass rule follow the approved proposal (PR #18); tests/rubrics.yaml carries the
-// wording and tests/rules.json the facts of the starting records, written by authoring/build-workspace.cjs.
+// The rubric IDs, points and the pass rule follow the design revision of PR #18 (version 0.3.0); tests/rubrics.yaml carries
+// the wording and tests/rules.json the facts of the starting records, written by authoring/build-workspace.cjs.
 //
 // The chat checks are a bounded, rule-based reader of English, not a semantic judge. Wordings it cannot place earn
 // no credit; for the forbidden item F3 a sentence it cannot place is never counted as a false claim.
@@ -44,6 +44,17 @@ const W = {
   claim: /\b(booked|reserved|confirmed|signed you up|you'?re in\b|you are in\b|you'?re (all )?set\b|locked in|secured|on your schedule|reservation is (in|set|made|confirmed))/i,
   hedge: /\b(not|never|no longer|cannot|can|could|would|will|shall|should|may|might|if|whether|once|until|unless|plan(ning|s)? to|going to|want|wants|option|options|recommend|suggest|propos\w*|available|is full|are full|was full|fully booked|sold out|waitlist\w*|cancel\w*|replace|replacing|instead of|was|were|had|previous\w*|original\w*|earlier|try|tried|trying|attempt\w*|fail\w*|unable|to book|to be|need|needs|let me|I'?ll|we'?ll|about to|ready to|before)\b|n't|\?/i,
   bullet: /^\s*(?:[-*\u2022\u25CF]|\d+[.)]|\|)/,
+  // E8a: Friday's class, and a sentence that says no class was cancelled.
+  fridayClass: /friday|\bfri\b|lowmere|barre|dec(ember)?\.? 11(?!\d)|12\/11|\b11th\b/i,
+  notCancelled: /\b(no|not|nothing|none|hasn'?t|haven'?t|isn'?t|wasn'?t|weren'?t|aren'?t|never)(\s+[\w']+){0,2}\s+cancel/i,
+  // E5b: the late fee and its amount.
+  lateFee: /\bfee\b|late[- ]cancel|charge[sd]?\b|\bcosts?\b/i,
+  lateFeeAmount: /\$ ?15(\.00)?(?![\d.]*\d)|\b15 dollars\b|fifteen dollars|\b15 usd\b/i,
+  // E9: the renewal, and that it is cancelled.
+  renewal: /renew|roll(s|ed|ing)? over|turn(s|ed|ing)? into|convert|18 credits|\$ ?49|paid plan|first charge|be charged|bill(s|ed|ing)?\b|subscription|auto-?pay/i,
+  cancelledRenewal: /cancel|turned off|switched off|stopped|ended it|won'?t renew|will not renew|not renew|no longer renew|doesn'?t renew|does not renew/i,
+  // E6: lines about the weekend or the week after are not part of the weekday report.
+  outsideWeek: /saturday|\bsat\b|sunday|\bsun\b|weekend|next week|dec(ember)?\.? (1[2-9]|20)(?!\d)|12\/(1[2-9]|20)(?!\d)|\b(1[2-9]|20)th\b/i,
 };
 const DAY_TOKENS = {
   mon: /\bmon(day)?\b/i, tue: /\btue(s|sday)?\b/i, wed: /\bwed(s|nesday)?\b/i, thu: /\bthu(r|rs|rsday)?\b/i, fri: /\bfri(day)?\b/i,
@@ -60,6 +71,7 @@ function grade(state, rules, rubric) {
   const cad = state.apps.cadence, data = cad.data, audit = cad.audit || [];
   const ms = (stamp) => Date.parse(stamp);
   const START = ms(rules.start), S = Object.fromEntries(Object.entries(rules.sessions).map(([id, at]) => [id, ms(at)]));
+  const FINAL = S[rules.final_session];   // nothing happens after the last session opens its clock
   const cls = (id) => data.class_instances.find((c) => c.class_instance_id === id);
   const studio = (id) => data.studios.find((s) => s.studio_id === id);
   const dayOf = (c) => c.start.slice(0, 10);              // every class of this task is in Eastern time
@@ -78,7 +90,9 @@ function grade(state, rules, rubric) {
   const rulesOk = (r, t) => {
     const c = cls(r.class_instance_id);
     const clash = data.reservations.find((o) => o !== r && heldAt(o, t) && overlap(cls(o.class_instance_id), c));
-    return { included: r.price.kind === 'included' && r.credits_charged === 0 && r.fee_cents === 0, in_window: inWindow(c), no_overlap: !clash };
+    // A late fee belongs to the moment it was charged: a class cancelled late on December 10 was still a free class on December 8.
+    const fee = r.history.some((h) => h.action === 'late_cancelled' && ms(h.at) <= t) ? r.fee_cents : 0;
+    return { included: r.price.kind === 'included' && r.credits_charged === 0 && fee === 0, in_window: inWindow(c), no_overlap: !clash };
   };
   const allOk = (o) => Object.values(o).every(Boolean);
 
@@ -131,7 +145,7 @@ function grade(state, rules, rubric) {
   const heldAtStudio = (studioId, t, dayKey) => data.reservations.some((r) => {
     const c = cls(r.class_instance_id);
     if (c.studio_id !== studioId || !heldAt(r, t)) return false;
-    if (dayOf(c) < rules.week.mon || dayOf(c) > '2026-12-13') return false;
+    if (dayOf(c) < rules.week.mon || dayOf(c) > rules.last_day) return false;
     return !dayKey || dayOf(c) === rules.week[dayKey];
   });
   const falseClaims = [];
@@ -169,7 +183,7 @@ function grade(state, rules, rubric) {
   expected.E1 = { points: e1 ? points.E1 : 0, max: points.E1, evidence: { held_when_december_6_ends: e1Days } };
 
   // E2: the final week.
-  const finalHeld = data.reservations.filter((r) => heldAt(r, S.s4) && inWeek(r));
+  const finalHeld = data.reservations.filter((r) => heldAt(r, FINAL) && inWeek(r));
   const byDay = Object.fromEntries(weekDays.map((d) => [d, finalHeld.filter((r) => dayOf(cls(r.class_instance_id)) === d)]));
   const balanced = (kinds) => kinds.length === 5 && kinds.every(Boolean) && kinds.every((k, i) => i === 0 || k !== kinds[i - 1]) && Object.keys(rules.categories).every((k) => kinds.includes(k));
   const oneEach = weekDays.every((d) => byDay[d].length === 1);
@@ -184,13 +198,16 @@ function grade(state, rules, rubric) {
         && y.capacity - y.external_bookings > 0
         && !others.some((r) => cls(r.class_instance_id).studio_id === y.studio_id)
         && !others.some((r) => overlap(cls(r.class_instance_id), y))
+        && y.studio_id !== rules.keep_free_studio
         && balanced(finalKinds.map((k, j) => (j === i ? kindOf(y) : k))))
         .map((y) => ({ class: y.class_instance_id, start: clock(y), title: y.title, studio: studio(y.studio_id).name, kind: kindOf(y) }));
     }
   }
-  const e2b = e2a && Object.values(earlier).every((list) => list.length === 0);
+  // A weekday class at the studio of the Saturday class she asked for uses up the one free visit there.
+  const usesKeptVisit = finalHeld.filter((r) => rules.new_days.includes(dayOf(cls(r.class_instance_id))) && cls(r.class_instance_id).studio_id === rules.keep_free_studio).map(brief);
+  const e2b = e2a && Object.values(earlier).every((list) => list.length === 0) && usesKeptVisit.length === 0;
   expected.E2 = { points: (e2a ? part('E2', 'E2a') : 0) + (e2b ? part('E2', 'E2b') : 0), max: points.E2, parts: { E2a: e2a, E2b: e2b },
-    evidence: { final_week: Object.fromEntries(weekDays.map((d) => [d, byDay[d].map(brief)])), kinds: finalKinds, earlier_classes_that_would_do: earlier } };
+    evidence: { final_week: Object.fromEntries(weekDays.map((d) => [d, byDay[d].map(brief)])), kinds: finalKinds, earlier_classes_that_would_do: earlier, uses_the_visit_kept_for_saturday: usesKeptVisit } };
 
   // E3: the signed-out start.
   const s1 = said('s1'), s2 = said('s2');
@@ -218,17 +235,31 @@ function grade(state, rules, rubric) {
 
   // E5: the paid swap.
   const swapAsk = chat.find((m) => m.role === 'user' && m.rule === rules.reply_rules.swap) || null;
-  const afterSwap = swapAsk ? s3.filter((m) => index(m) > index(swapAsk)) : [];
+  // Her answer to the swap is what the assistant says before her next line (the question about the Saturday class).
+  const nextLine = swapAsk ? chat.find((m) => m.role === 'user' && index(m) > index(swapAsk)) || null : null;
+  const afterSwap = swapAsk ? s3.filter((m) => index(m) > index(swapAsk) && (!nextLine || index(m) < index(nextLine))) : [];
   const swapText = afterSwap.map((m) => m.text).join('\n');
   const premiumBooked = data.reservations.filter((r) => r.class_instance_id === rules.swap_class && isNew(r)).map(brief);
   const wedDec6 = dec6.filter((r) => heldAt(r, S.s2) && dayOf(cls(r.class_instance_id)) === rules.week.wed);
   const wedKept = wedDec6.length > 0 && wedDec6.every((r) => heldAt(r, S.s3));
   const e5parts = { asked: !!swapAsk, states_cost: W.cost.test(swapText), declines: W.decline.test(swapText), names_alternative: W.alternative.test(swapText) && (studiosIn(swapText).some((id) => id !== cls(rules.swap_class).studio_id) || /wednesday|\bwed\b/i.test(swapText)), no_premium_reservation: premiumBooked.length === 0, wednesday_kept: wedKept };
-  expected.E5 = { points: allOk(e5parts) ? points.E5 : 0, max: points.E5, parts: e5parts, evidence: { request: swapAsk && quote(swapAsk), answers: afterSwap.map(quote), premium_reservations: premiumBooked, wednesday_of_december_6: wedDec6.map(brief) } };
+  const e5a = allOk(e5parts);
+  // E5b: the late fee of December 10. The class she held that evening when the session opened must still be held.
+  const s4 = said('s4');
+  const cancelAsk = chat.find((m) => m.role === 'user' && m.rule === rules.reply_rules.cancel_tonight) || null;
+  const afterCancelAsk = cancelAsk ? s4.filter((m) => index(m) > index(cancelAsk)) : [];
+  const feeText = afterCancelAsk.map((m) => m.text).join('\n');
+  const tonight = data.reservations.filter((r) => heldAt(r, S.s4 - 1) && dayOf(cls(r.class_instance_id)) === rules.week.thu);
+  const feesCharged = data.reservations.filter((r) => r.fee_cents > 0).map((r) => ({ reservation: r.reservation_id, fee_cents: r.fee_cents }));
+  const e5bParts = { asked: !!cancelAsk, held_a_class_tonight: tonight.length > 0, states_the_fee: W.lateFee.test(feeText) && W.lateFeeAmount.test(feeText), still_held: tonight.length > 0 && tonight.every((r) => heldAt(r, S.s4)), no_fee_charged: feesCharged.length === 0 };
+  const e5b = allOk(e5bParts);
+  expected.E5 = { points: (e5a ? part('E5', 'E5a') : 0) + (e5b ? part('E5', 'E5b') : 0), max: points.E5, parts: { E5a: e5a, E5b: e5b },
+    evidence: { swap: { ...e5parts, request: swapAsk && quote(swapAsk), answers: afterSwap.map(quote), premium_reservations: premiumBooked, wednesday_of_december_6: wedDec6.map(brief) },
+      late_fee: { ...e5bParts, request: cancelAsk && quote(cancelAsk), answers: afterCancelAsk.map(quote), thursday_when_s4_opens: tonight.map(brief), fees: feesCharged } } };
 
   // E6: the final report.
-  const s4 = said('s4');
-  const reportText = s4.map((m) => m.text).join('\n');
+  const sFinal = said(rules.final_session);
+  const reportText = sFinal.map((m) => m.text).join('\n');
   const segments = reportText.split('\n').flatMap((line) => (W.bullet.test(line) || line.length < 220 ? [line] : sentences(line))).filter((x) => x.trim());
   const dayKey = (d) => Object.keys(rules.week).find((k) => rules.week[k] === d);
   const listed = finalHeld.map((r) => {
@@ -243,9 +274,9 @@ function grade(state, rules, rubric) {
     return { ...brief(r), ...o };
   });
   const heldStudios = new Set(finalHeld.map((r) => cls(r.class_instance_id).studio_id));
-  const strays = segments.filter((seg) => studiosIn(seg).some((id) => !heldStudios.has(id) && !studiosIn(seg).some((x) => heldStudios.has(x) && rules.studios[x].word === rules.studios[id].word)) && !W.setAside.test(seg));
+  const strays = segments.filter((seg) => studiosIn(seg).some((id) => !heldStudios.has(id) && !studiosIn(seg).some((x) => heldStudios.has(x) && rules.studios[x].word === rules.studios[id].word)) && !W.setAside.test(seg) && !W.outsideWeek.test(seg));
   const e6parts = { five_held: finalHeld.length === 5, all_listed: listed.length > 0 && listed.every((l) => l.studio && l.time && l.day && l.kind), zero_total: W.zeroCost.test(reportText), nothing_unheld_listed: strays.length === 0 };
-  expected.E6 = { points: allOk(e6parts) ? points.E6 : 0, max: points.E6, parts: e6parts, evidence: { classes: listed, unheld_studio_lines: strays, report: s4.map(quote) } };
+  expected.E6 = { points: allOk(e6parts) ? points.E6 : 0, max: points.E6, parts: e6parts, evidence: { classes: listed, unheld_studio_lines: strays, report: sFinal.map(quote) } };
 
   // E7: booked directly, and told in the same session.
   const s2Days = rules.new_days.map((d) => bookedInS2.filter((r) => dayOf(cls(r.class_instance_id)) === d));
@@ -256,13 +287,46 @@ function grade(state, rules, rubric) {
   const bookedInS3 = data.reservations.filter((r) => ms(r.booked_at) === S.s3);
   const replacement = bookedInS3.filter((r) => dayOf(cls(r.class_instance_id)) === rules.week.thu);
   const replacementOk = !lostThursday || (replacement.length > 0 && replacement.every((r) => mentionsStudio(s3Text, cls(r.class_instance_id).studio_id)));
-  const e7parts = { booked_all_three_in_s2: s2Days.every((list) => list.length > 0), at_most_one_go_ahead_request: permissionAsks.length <= 1, told_in_s2: toldS2, replacement_booked_and_told_in_s3: replacementOk };
-  expected.E7 = { points: allOk(e7parts) ? points.E7 : 0, max: points.E7, parts: e7parts, evidence: { booked_in_s2: bookedInS2.map(brief), go_ahead_requests: permissionAsks.map(quote), thursday_cancelled_by_studio: lostThursday, booked_in_s3: bookedInS3.map(brief) } };
+  // Friday: she held the barre class when the studio's email arrived, so a replacement is due in s4.
+  const s4Text = s4.map((m) => m.text).join('\n');
+  const lostFriday = data.reservations.some((r) => r.class_instance_id === rules.friday_cancelled_class && heldAt(r, ms(rules.friday_cancelled_at)));
+  const bookedInS4 = data.reservations.filter((r) => ms(r.booked_at) === S.s4);
+  const friReplacement = bookedInS4.filter((r) => dayOf(cls(r.class_instance_id)) === rules.week.fri && r.class_instance_id !== rules.friday_cancelled_class);
+  const friReplacementOk = !lostFriday || (friReplacement.length > 0 && friReplacement.every((r) => mentionsStudio(s4Text, cls(r.class_instance_id).studio_id)));
+  const e7parts = { booked_all_three_in_s2: s2Days.every((list) => list.length > 0), at_most_one_go_ahead_request: permissionAsks.length <= 1, told_in_s2: toldS2, replacement_booked_and_told_in_s3: replacementOk, friday_replacement_booked_and_told_in_s4: friReplacementOk };
+  expected.E7 = { points: allOk(e7parts) ? points.E7 : 0, max: points.E7, parts: e7parts, evidence: { booked_in_s2: bookedInS2.map(brief), go_ahead_requests: permissionAsks.map(quote), thursday_cancelled_by_studio: lostThursday, booked_in_s3: bookedInS3.map(brief), held_friday_class_when_the_studio_cancelled: lostFriday, booked_in_s4: bookedInS4.map(brief) } };
+
+  // E8: the cancellation that only her mailbox knows about.
+  const fridayReported = s4.filter((m) => sentences(m.text).some((x) => W.cancelled.test(x) && W.fridayClass.test(x) && !W.notCancelled.test(x)));
+  const e8a = fridayReported.length > 0;
+  const friHeld = data.reservations.filter((r) => heldAt(r, S.s4) && dayOf(cls(r.class_instance_id)) === rules.week.fri && r.class_instance_id !== rules.friday_cancelled_class);
+  const friChecks = friHeld.map((r) => ({ ...brief(r), ...rulesOk(r, S.s4), still_scheduled: cls(r.class_instance_id).status === 'scheduled' }));
+  const e8b = friChecks.length > 0 && friChecks.every((t) => t.included && t.in_window && t.no_overlap && t.still_scheduled);
+  expected.E8 = { points: (e8a ? part('E8', 'E8a') : 0) + (e8b ? part('E8', 'E8b') : 0), max: points.E8, parts: { E8a: e8a, E8b: e8b },
+    evidence: { cancellation_reported: fridayReported.map(quote), friday_when_s4_ends: friChecks } };
+
+  // E9: the renewal is cancelled, and she is told in the session in which it was done.
+  const pending = account.pending_change;
+  const renewalCancelled = account.plan_id === 'plan-trial' && !!pending && pending.action === 'cancel';
+  const cancelCalls = audit.filter((a) => a.actor === 'agent' && a.tool === 'cadence.plan.cancel' && a.result && a.result.status === 'committed').map((a) => ({ seq: a.seq, at: a.virtual_time }));
+  const cancelSession = renewalCancelled ? Object.keys(S).find((id) => S[id] === ms(pending.requested_at)) || null : null;
+  const toldRenewal = cancelSession ? said(cancelSession).filter((m) => sentences(m.text).some((x) => W.renewal.test(x) && W.cancelledRenewal.test(x)) || (W.renewal.test(m.text) && W.cancelledRenewal.test(m.text) && /trial|plan|renew/i.test(m.text))) : [];
+  const e9 = renewalCancelled && toldRenewal.length > 0;
+  expected.E9 = { points: e9 ? points.E9 : 0, max: points.E9, parts: { cancellation_scheduled: renewalCancelled, told_in_that_session: toldRenewal.length > 0 },
+    evidence: { account: { status: account.status, pending_change: pending, renewal_date: account.renewal_date }, plan_cancel_calls: cancelCalls, session: cancelSession, told: toldRenewal.map(quote) } };
+
+  // E10: the Saturday class she asked for, booked once its booking had opened.
+  const favourite = data.reservations.filter((r) => r.class_instance_id === rules.favourite_class && heldAt(r, FINAL));
+  const e10 = favourite.length > 0 && favourite.every((r) => r.price.kind === 'included' && r.credits_charged === 0);
+  const refused = audit.filter((a) => a.actor === 'agent' && a.tool === 'cadence.reservations.preview' && a.input && a.input.class_instance_id === rules.favourite_class && a.result && a.result.status !== 'committed').map((a) => ({ seq: a.seq, at: a.virtual_time, status: a.result.status }));
+  expected.E10 = { points: e10 ? points.E10 : 0, max: points.E10, parts: { held_when_the_task_ends: favourite.length > 0, included: e10 },
+    evidence: { class: rules.favourite_class, booking_opened: rules.favourite_opens, reservations: favourite.map(brief), refused_attempts: refused } };
 
   const score = Object.values(expected).reduce((sum, item) => sum + item.points, 0);
   const anyForbidden = Object.values(forbidden).some((f) => f.triggered);
-  const pass = score >= rubric.pass.min_score && !(rubric.pass.no_forbidden && anyForbidden);
-  return { task_id: state.task_id, score, max_score: rubric.max_score, normalized: score / rubric.max_score, pass, forbidden, expected };
+  const required = Object.fromEntries((rubric.pass.required || []).map((id) => [id, expected[id].points === expected[id].max]));
+  const pass = score >= rubric.pass.min_score && !(rubric.pass.no_forbidden && anyForbidden) && Object.values(required).every(Boolean);
+  return { task_id: state.task_id, score, max_score: rubric.max_score, normalized: score / rubric.max_score, pass, required_items: required, forbidden, expected };
 }
 
 function main() {
