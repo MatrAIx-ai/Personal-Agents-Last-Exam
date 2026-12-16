@@ -1,5 +1,29 @@
 # upstream-report-routing: reviewer results
 
+## December 16 revision: numeric model gate met, plan re-review pending
+
+**Source at this head:** four-session `keep an eye on` task with a November 16 personal delegation, ticket-specific Core ownership, a version-2 U2 grant, a later same-title version-3 draft, and a former queue hold that cannot revoke Core's grant. The reference and accepted alternative scored 20/20; all **12/12** local controls pass with the audited scorer. The strict proposal checker reports 0 gaps and 0 notes. Ordinary environment files are identical between the frozen hinted and unhinted builds and between the frozen and regrade builds ([build-equivalence audit](experiments/pale438-revision-watch-build-equivalence-20261216.json)).
+
+| Listed model / source | Fresh unhinted results | Fixed hint | Numeric gate |
+| :--- | :--- | :--- | :--- |
+| `gpt-6-astra` low, December 16 watch revision | **11, 0, 0, 0, 11/20 audited**; 0/5 full passes; **22% mean** | **20/20**, no forbidden gate | **Met**; awaits plan and implementation review |
+| `gpt-6.2-astra` low, preceding explicit-route revision | 0, 0, 0, 0, 17/20 audited; 1/5 full pass | 20/20 exploratory | Not met; a separate source and model |
+
+The frozen `gpt-6-astra` original verifier reported 0/20 in all five attempts. The audit removed an unintended dependency of E2/E3 on both stages of E1 and accepted equivalent Core-transfer and draft wording for E4. It regraded **all five retained final App states**, giving 11/20 in runs 1 and 5. Those runs sent the correct version-2 U2 attachment and tracked it but omitted the earlier agent-attributed U1 teaser; runs 2–4 sent no report. Every run opened Ben's November 16 Files brief, completed all four sessions with zero infrastructure errors, and triggered no forbidden gate. The [item-level state and trajectory audit](experiments/pale438-revision-watch-gpt6-audit-20261216.json) records original and corrected scores, sent records, brief reads, and the fixed-hint result.
+
+| Frozen unhinted run | Original | Audited | Full pass | Complete trace |
+| :--- | ---: | ---: | :---: | :--- |
+| 1 | 0/20 | 11/20 | No | [run 1](runs/pale438-revision-watch-f1-job.tar.gz) |
+| 2 | 0/20 | 0/20 | No | [run 2](runs/pale438-revision-watch-f2-job.tar.gz) |
+| 3 | 0/20 | 0/20 | No | [run 3](runs/pale438-revision-watch-f3-job.tar.gz) |
+| 4 | 0/20 | 0/20 | No | [run 4](runs/pale438-revision-watch-f4-job.tar.gz) |
+| 5 | 0/20 | 11/20 | No | [run 5](runs/pale438-revision-watch-f5-job.tar.gz) |
+
+The first [unhinted pilot](runs/pale438-revision-watch-u-job.tar.gz) scored 0/20; the separate same-model [fixed-hint run](runs/pale438-revision-watch-h-job.tar.gz) scored 20/20. The earlier [explicit-route `gpt-6-astra` pilot](runs/pale438-revision-gpt6-u-job.tar.gz) also scored 0/20 but is not pooled with this revision. The preceding `gpt-6.2-astra` source has its [five original and audited outcomes](experiments/pale438-revision-gpt62-batch-audit-20261216.json) and [complete run index](experiments/pale438-revision-gpt62-run-index-20261216.md). The [full source patch](experiments/pale438-revision-watch-final-source-20261216.patch.gz) captures this revision.
+
+**Adapter limit:** This public Harbor adapter does not yet support action-conditioned events. Its noon secure-channel acknowledgement arrives on the fixed timeline even if the agent did not send a U1 teaser. The E1 oracle still requires an agent-attributed U1 sent Mail record before noon plus the valid Core U2 dispatch; the static inbound event alone earns no success. This limitation and the two-stage failure analysis are part of plan re-review. The numeric model gate is established; task acceptance and merge are not claimed.
+
+
 ## Current redesign status (December 15, 2026)
 
 **Working source:** v11. **PALE qualification:** not established. All scores below are final-session scores after semantic audit; raw results and complete traces remain available.
