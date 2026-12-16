@@ -6,7 +6,7 @@ Approved scope: [environment proposal](../../proposals/environment/keyhollow-pas
 
 ## Status
 
-The MCP core and its evaluation material are complete: the 27 Agent tools, the six Infra events, the rule functions and schemas, notice delivery to Mail, three evaluation datasets with their coverage report, the leak-index helper and the evidence index. The web GUI is also built: the nine pages of the plan, on ten routes served by the public Web Host. They call the same Agent tools and read the same state as an MCP client (see [Web GUI](#web-gui)). The reference screenshots and the layout comparison against the Bitwarden web vault are still to be done.
+The MCP core and its evaluation material are complete: the 27 Agent tools, the six Infra events, the rule functions and schemas, notice delivery to Mail, three evaluation datasets with their coverage report, the leak-index helper and the evidence index. The web GUI is also built: the nine pages of the plan, on ten routes served by the public Web Host. They call the same Agent tools and read the same state as an MCP client (see [Web GUI](#web-gui)). The layout comparison against the Bitwarden web vault is done: all ten pairs are scored, with an average of 0.69 against a pass mark of 0.50 (see [evidence/layout/](evidence/layout/README.md)).
 
 [evidence/README.md](evidence/README.md) is the index of review evidence.
 
@@ -234,7 +234,7 @@ The first writes the labels, the second the local collection's statistics, the t
 
 ## Remaining work and limits
 
-- The GUI's reference screenshots and its layout comparison with the `gui-layout-compare` skill are not done yet; they need captures of the author's own Bitwarden account. The browser test `tests/web.browser.cjs` is written but has not been run, because Playwright and Chromium were not installed.
+- The layout comparison passes on average, but two pairs score below 0.50 on their own: `members` (0.44), because the reference account invites no one, and `trash` (0.47), because the two pages lay out a single trashed item differently. [evidence/layout/README.md](evidence/layout/README.md) gives each pair's remaining differences. The Bitwarden pages come from a free account, so its premium pages show their limited state.
 - Publishing notices depends on a runner that polls `keyhollow.outbound`; this package ships the step in `infra/sender.cjs` but not a scheduler.
 - Human review is still needed for the realism of the three datasets, the wording of the five notices and whether the lookalike rule flags plausible sites.
 - Keyhollow cannot change a password on a site, holds no passkey key material, and has no sign-in, master password, import, export or file attachments.
