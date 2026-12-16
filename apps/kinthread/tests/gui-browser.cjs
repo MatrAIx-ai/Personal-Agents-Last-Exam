@@ -238,12 +238,18 @@ async function run() {
       'vault_access_denied',
       'You need an active reveal or manage grant for this item.'
     );
-    await go(base + '/vault?item=nope');
-    await see('Item not found', drawer);
-    await visible('.sidebar');
-    await visible('.timeline');
-    assert.equal(await page.title(), 'Shared vault · Kinthread');
-    await drawer.getByRole('link', { name: 'All vault items' }).click();
+    const allItems = drawer.getByRole('link', { name: 'All vault items', exact: true });
+    for (const id of ['nope', 'bad%20id', '%E0%A4']) {
+      await go(base + '/vault?item=' + id);
+      await see('Item not found', drawer);
+      await allItems.waitFor();
+      await visible('.sidebar');
+      await visible('.timeline');
+      assert.equal(await page.title(), 'Shared vault · Kinthread');
+    }
+    await allItems.click();
+    await visible('.vault-row');
+    await go(base + '/vault?item=');
     await visible('.vault-row');
     await go(base + '/info');
     await page.getByRole('link', { name: 'Shared vault', exact: true }).click();
@@ -420,13 +426,16 @@ async function run() {
     await see('Today · 9:00 AM', drawer.locator('.history-row').filter({ hasText: 'Family desk' }));
     await shots('09-settings');
 
-    for (const route of [base + '/bogus', base + '/info/deep', base + '/group', '/settings/x', '/unknown']) {
+    for (const route of [base + '/bogus', base + '/info/deep', base + '/group', '/settings/x', '/foo/bar/baz', '/unknown']) {
       await go(route);
-      await see('Page not found', drawer);
+      await drawer.getByRole('heading', { name: 'Page not found', exact: true }).waitFor();
+      assert.equal(await drawer.getAttribute('aria-label'), 'Page not found');
+      assert.doesNotMatch(await drawer.innerText(), /Group workspace/);
       assert.equal(await page.title(), 'Page not found · Kinthread');
     }
     await go('/groups/missing');
     await see('This group is unavailable.', drawer);
+    await drawer.getByRole('heading', { name: 'Group workspace', exact: true }).waitFor();
     for (const [route, selector] of [
       ['/', '.intro'],
       [base, '.timeline'],

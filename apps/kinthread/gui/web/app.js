@@ -321,7 +321,7 @@ async function main(listed, canRender = () => true) {
     }
   } else
     panes.push(
-      drawer('Group workspace', '/', [
+      drawer(page === 'unavailable' ? 'Group workspace' : 'Page not found', '/', [
         p(page === 'unavailable' ? 'This group is unavailable.' : 'Page not found'),
         link('/', 'text-link', 'Back to chats')
       ])

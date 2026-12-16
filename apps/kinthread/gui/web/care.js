@@ -56,13 +56,14 @@ export async function vaultPage(g, restriction) {
           )
         : empty('vault', 'Your vault is empty', 'Shared care items will appear here.')
     ];
+  const itemNotFound = () => [title(3, 'Item not found'), link(path, 'text-link', 'All vault items')];
+  if (!items.some((item) => item.vault_item_id === id)) return itemNotFound();
   const itemArgs = { ...args, vault_item_id: id };
   let detail;
   try {
     detail = await call('vault.item.get', itemArgs);
   } catch (error) {
-    if (error.code === 'item_not_found')
-      return [title(3, 'Item not found'), link(path, 'text-link', 'All vault items')];
+    if (error.code === 'item_not_found' || error.code === 'invalid_arguments') return itemNotFound();
     throw error;
   }
   const { item, version } = detail;
