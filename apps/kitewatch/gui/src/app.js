@@ -260,6 +260,12 @@ input[type=checkbox]{width:18px;height:18px;flex:none;margin:0;padding:0;accent-
 .nthumb img,.nthumb .ph{display:block;width:100%;height:100%;object-fit:cover}
 .notif-panel .nthumb{width:96px}
 .skeleton{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:22px 16px;margin-top:8px}
+/* A change of view inside one page (a sort, a tab, Show more, a position) that waits on a read: the page dims and a bar runs
+   under the top bar, as YouTube's does, until the read has redrawn it. */
+.kw-progress{display:none;position:fixed;left:0;top:0;height:3px;width:100%;z-index:20;background:linear-gradient(90deg,#f00 0 40%,transparent 40%);background-size:250% 100%;animation:kwbar 1.1s linear infinite}
+#app[data-loading] .kw-progress{display:block}
+#app[data-loading=view] .kw-main{opacity:.45;transition:opacity .15s}
+@keyframes kwbar{from{background-position:100% 0}to{background-position:-150% 0}}
 .sk-card i{display:block;background:#e3e7eb;border-radius:8px}
 .sk-thumb{aspect-ratio:16/9;border-radius:12px!important;margin-bottom:10px}
 .sk-line{height:12px;margin:8px 0;width:85%}
@@ -500,6 +506,8 @@ async function request(url, method = 'GET', value) {
 // Every Kitewatch error code in plain words.
 const MESSAGES = {
   stale_version: 'Something changed elsewhere since this page was loaded (in another window, by the assistant, a new upload or time passing). The page now shows the current state: check it, then try again.',
+  // The same conflict when the current state has no such record any more (deleted in another window or by the assistant).
+  stale_gone: 'Something changed elsewhere since this page was loaded: what it showed has been deleted, so the page now says it isn’t available.',
   connection_lost: 'The connection dropped before Kitewatch answered. Try again: the same request is resent, so it cannot be applied twice.',
   not_found: 'Kitewatch has no such video, channel, playlist or comment.',
   video_unavailable: 'This video is no longer available: the channel removed it.',
@@ -507,7 +515,7 @@ const MESSAGES = {
   invalid_range: 'The start of the range must be before its end.',
   invalid_text: 'A comment needs some text, and at most 10,000 characters.',
   invalid_level: 'That content level is not one of the choices.',
-  invalid_arguments: 'Some fields are missing or not valid.',
+  invalid_arguments: 'Kitewatch couldn’t take that request.',
   already_subscribed: 'You are already subscribed to this channel.',
   duplicate_video: 'That video is already in this playlist.',
   duplicate_item: 'That item is already there.',
@@ -597,7 +605,11 @@ const ID_VIEWS = ['video', 'channel', 'playlist'], RECORD_ID = /^[A-Za-z0-9][A-Z
 const own = promise => Promise.resolve(promise).catch(error => { throw Object.assign(error, {own: true}); });
 const notFound = text => Object.assign(Error(text), {code: 'not_found', own: true});
 // A part of a page: its read, or, when that read fails, an inline message in its place (the page keeps everything else).
-const partError = error => el('p', {class: 'inline-error', role: 'alert', 'data-part-error': error.code || 'error'}, error.message);
+// Its words say which part Kitewatch could not read ("Kitewatch couldn’t read the comments."), unless the error has words of
+// its own that say more (busy, a dropped connection, words over the cap, no transcript, an expired session or link).
+const OWN_WORDS = ['busy', 'connection_lost', 'query_too_long', 'no_transcript', 'session_expired', 'link_invalid', 'not_available'];
+const partError = (error, what) => el('p', {class: 'inline-error', role: 'alert', 'data-part-error': error.code || 'error'},
+  what && !OWN_WORDS.includes(error.code) ? 'Kitewatch couldn’t ' + what + '.' : error.message);
 const part = (promise, fallback) => Promise.resolve(promise).catch(error => fallback(error));
 // The tools' length cap on search words (videos.search, channels.search, videos.transcript: maxLength 200).
 const QUERY_MAX = 200;
@@ -744,10 +756,15 @@ function setGuide(open, view, chosen = false) {
   guideButton.setAttribute('aria-expanded', String(open));
   if (chosen && view !== 'video') ui.railHidden = !open;
 }
+// Where the guide opens over the page (a phone, a watch page), it is a drawer: Escape closes it and gives the focus back
+// to ☰, and a click outside it closes it, as YouTube's does.
+const guideDrawer = () => root.dataset.guide === 'open' && (PHONE.matches || root.dataset.view === 'video');
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && guideDrawer()) { setGuide(false, root.dataset.view); guideButton.focus(); } });
+document.addEventListener('click', e => { if (guideDrawer() && !nav.contains(e.target) && !guideButton.contains(e.target)) setGuide(false, root.dataset.view); });
 const paint = (...xs) => page.replaceChildren(...xs.flat().filter(x => x != null && x !== false));
 const dialog = el('dialog', {'aria-labelledby': 'dialog-title'});
 root.replaceChildren(
-  el('header', {class: 'kw-top'}, guideButton,
+  el('header', {class: 'kw-top'}, el('div', {class: 'kw-progress', 'aria-hidden': 'true'}), guideButton,
     link(['home'], {class: 'kw-brand', 'aria-label': 'Kitewatch home'}, el('span', {class: 'kw-mark', 'aria-hidden': 'true'}), el('h1', {}, 'Kitewatch')),
     searchForm, searchToggle, el('div', {class: 'bell-wrap'}, bellButton, bellPanel), who,
     el('button', {type: 'button', class: 'kw-refresh', 'data-action': 'refresh', 'aria-label': 'Refresh', onclick: () => refresh({fresh: true})}, '↻', el('span', {class: 'lbl'}, ' Refresh'))),
@@ -832,9 +849,14 @@ async function write(tool, args, {done, then, box, focus} = {}) {
     // A lost response keeps its request ID: the retry is the same request, so Kitewatch cannot apply it twice.
     // A busy Host (Core's lock) is said as busy, never in its own words; the request ID is kept all the same.
     if (error.code === 'connection_lost') fail(Object.assign(Error(error.busy ? MESSAGES.busy : MESSAGES.connection_lost), {code: error.busy ? 'busy' : error.code}), box);
-    else { pending.delete(signature); fail(error, box); }
-    // A conflict is shown, then the page reloads the current state under the message.
-    if (error.code === 'stale_version') await refresh({keepStatus: true});
+    else if (error.code !== 'stale_version') { pending.delete(signature); fail(error, box); }
+    else {
+      // A conflict: the page first reads the current state again. Only once that read has redrawn the page does the message
+      // say that the page shows it (or, when the record is gone, that it was deleted); if the read fails, the page says only
+      // that, in refresh's own words.
+      pending.delete(signature);
+      if (await refresh({keepStatus: true})) fail(page.querySelector('[data-not-found]') ? Object.assign(Error(MESSAGES.stale_gone), {code: 'stale_version'}) : error);
+    }
     return null;
   } finally { busy = false; loading(false); }
 }
@@ -1049,7 +1071,7 @@ async function showSearch(r) {
   const full = await Promise.all(videos.map(v => part(fullVideo(v.video_id), () => v)));
   const problem = found.error || ch.error;
   if (problem) {
-    paint(el('h2', {class: 'title'}, 'Results for “' + (q.length > 60 ? q.slice(0, 60) + '…' : q) + '”'), el('div', {'data-search-error': problem.code || 'error'}, partError(problem)));
+    paint(el('h2', {class: 'title'}, 'Results for “' + (q.length > 60 ? q.slice(0, 60) + '…' : q) + '”'), el('div', {'data-search-error': problem.code || 'error'}, partError(problem, 'run this search')));
     return;
   }
   const chip = (key, text) => el('button', {type: 'button', class: 'fchip', 'aria-pressed': String(f === key), 'data-filter': key,
@@ -1131,7 +1153,7 @@ async function showChannel(r) {
       el('div', {class: 'sub'}, ...subscribeControls(c, box))),
     box,
     el('h3', {class: 'section-head'}, 'Videos'),
-    rangeError ? partError(rangeError) : null,
+    rangeError ? partError(rangeError, 'read more of this channel’s videos') : null,
     list.length ? el('div', {class: 'fchips', role: 'group', 'aria-label': 'Sort videos'}, sort('latest', 'Latest'), sort('oldest', 'Oldest')) : null,
     total > list.length ? el('p', {class: 'muted', 'data-channel-count': ''}, 'Showing the ' + (oldest ? 'oldest ' : 'newest ') + list.length + ' of ' + plural(total, 'video') + '.') : null,
     list.length ? el('div', {class: 'grid', 'data-channel-videos': ''}, ...list.map(v => videoCard(v))) : empty('No videos yet', 'This channel has not published anything yet.'),
@@ -1224,7 +1246,7 @@ async function transcriptPanel(v, at) {
     : await part(call(T.transcript, q ? {video_id: v.video_id, query: q} : {video_id: v.video_id}), error => ({error}));
   const input = el('input', {type: 'search', name: 'transcript-query', maxlength: String(QUERY_MAX), placeholder: 'Search transcript', 'aria-label': 'Search transcript', value: q.slice(0, QUERY_MAX)});
   if (t.error) return section(el('div', {class: 'tbody'}, el('form', {class: 'tsearch', onsubmit: e => { e.preventDefault(); input.blur(); restate(watchPath(v, {tab: 'transcript', q: input.value.trim()})); }}, input,
-    el('button', {type: 'submit', class: 'icon', 'data-action': 'search-transcript', 'aria-label': 'Find in the transcript'}, '⌕')), el('div', {'data-transcript-error': t.error.code || 'error'}, partError(t.error))));
+    el('button', {type: 'submit', class: 'icon', 'data-action': 'search-transcript', 'aria-label': 'Find in the transcript'}, '⌕')), el('div', {'data-transcript-error': t.error.code || 'error'}, partError(t.error, 'read the transcript'))));
   const items = [];
   let last;
   for (const g of t.segments) {
@@ -1318,7 +1340,7 @@ async function showVideo(r) {
   watch = {t: at, tab: tabArg, q: tabArg === 'transcript' ? (r.args[3] || '').trim() : ''};
   const state = gone ? 'No longer available' : v.status === 'upcoming' ? 'Premieres ' + when(v.premiere_at) : null;
   const [side, comments, chan] = await Promise.all([gone ? null : transcriptPanel(v, at),
-    gone ? null : part(commentsSection(v), error => el('section', {class: 'comments', 'data-comments-error': error.code || 'error'}, el('h3', {}, 'Comments'), partError(error))),
+    gone ? null : part(commentsSection(v), error => el('section', {class: 'comments', 'data-comments-error': error.code || 'error'}, el('h3', {}, 'Comments'), partError(error, 'read the comments'))),
     part(call(T.channel, {channel_id: v.channel_id, limit: 7}).then(x => x.channel), error => ({error}))]);
   // The channel's read gives the video count, the subscribe controls and "More from": when it fails, the channel line keeps
   // the video's own channel name and says so in place of the controls, and the rest of the watch page stands.
@@ -1337,7 +1359,7 @@ async function showVideo(r) {
         el('h2', {}, v.title),
         el('div', {class: 'owner'}, link(['channel', v.channel_id], {'aria-label': v.channel_name, tabindex: '-1'}, channelPic({channel_id: v.channel_id, name: v.channel_name})),
           el('div', {class: 'name'}, link(['channel', v.channel_id], {}, v.channel_name), el('div', {class: 'muted'}, v.channel_handle + (chan.error ? '' : ' · ' + plural(chan.video_count, 'video')))),
-          el('div', {class: 'subctl', 'data-channel-error': chan.error ? chan.error.code || 'error' : null}, ...(chan.error ? [partError(chan.error)] : subscribeControls(chan, box))),
+          el('div', {class: 'subctl', 'data-channel-error': chan.error ? chan.error.code || 'error' : null}, ...(chan.error ? [partError(chan.error, 'read this channel’s details')] : subscribeControls(chan, box))),
           el('div', {class: 'acts'}, writable() && !gone ? button('☰ Save', {'data-action': 'save'}, () => saveDialog(v)) : null)),
         box,
         el('div', {class: 'desc'},
@@ -1603,7 +1625,7 @@ async function showSupervision(r) {
         ? plural(total, 'video') + ' that ' + name + ' can see' + (total > shown.length ? '; showing ' + shown.length + '.' : '.')
         : 'No video that ' + name + ' can see matches “' + ui.childQuery + '”.'),
       ...shown.map(row),
-      ...(total > shown.length ? [el('button', {type: 'button', class: 'btn', 'data-action': 'more-child-search', onclick: () => { ui.childLimit = want + 10; runChildSearch().catch(error => childOut.replaceChildren(partError(error))); }}, 'Show more')] : []));
+      ...(total > shown.length ? [el('button', {type: 'button', class: 'btn', 'data-action': 'more-child-search', onclick: () => { ui.childLimit = want + 10; runChildSearch().catch(error => childOut.replaceChildren(partError(error, 'search as ' + name))); }}, 'Show more')] : []));
   };
   const days = new Map();
   for (const row of hist.rows) { const d = zdate(row.watched_at); if (!days.has(d)) days.set(d, []); days.get(d).push(row); }
@@ -1617,9 +1639,9 @@ async function showSupervision(r) {
           el('h3', {class: 'section'}, 'Approved channels'), tagList(s.approved_channels, 'approved_channel_ids', s.approved_channel_ids, 'Remove', n => n + ' is no longer approved.'),
           w ? adder('Approve channel', s.approved_channel_ids, 'approved_channel_ids', n => n + ' approved for ' + name + '.') : null,
           el('h3', {class: 'section'}, 'Blocked channels'), tagList(s.blocked_channels, 'blocked_channel_ids', s.blocked_channel_ids, 'Unblock', n => n + ' unblocked for ' + name + '.'),
-          w ? adder('Block channel', s.blocked_channel_ids, 'blocked_channel_ids', n => n + ' blocked for ' + name + '.') : null, channelError ? partError(channelError) : null, box),
+          w ? adder('Block channel', s.blocked_channel_ids, 'blocked_channel_ids', n => n + ' blocked for ' + name + '.') : null, channelError ? partError(channelError, 'read the list of channels') : null, box),
         el('h3', {class: 'day-head'}, name + '’s history'),
-        hist.error ? partError(hist.error) : hist.rows.length ? [...days].map(([d, list]) => el('section', {'data-day': d}, el('h3', {class: 'day-head'}, dayHeading(d)),
+        hist.error ? partError(hist.error, 'read ' + name + '’s history') : hist.rows.length ? [...days].map(([d, list]) => el('section', {'data-day': d}, el('h3', {class: 'day-head'}, dayHeading(d)),
           el('div', {class: 'list'}, ...list.map(row => el('div', {'data-child-row': row.row_id, 'data-outcome': row.outcome}, videoRow(row.video, [
             [row.device.name, ' · ', timeEl(row.watched_at)],
             row.outcome === 'blocked' ? [el('span', {class: 'badge', 'data-kind': 'blocked'}, 'Blocked'), ' ' + (REASON[row.reason] || label(row.reason))] : ['Watched ' + dur(row.watched_s) + ' of ' + dur(row.video.duration_s)]]))))))
@@ -1627,14 +1649,14 @@ async function showSupervision(r) {
         showMore(hist.rows.length, hist.total, 'more-child-history', n => ['supervision', index, n])),
       el('aside', {class: 'controls'},
         el('div', {class: 'panel'}, el('h3', {}, 'Can ' + name + ' watch it?'),
-          el('form', {onsubmit: e => { e.preventDefault(); runCheck().catch(error => checkOut.replaceChildren(partError(error))); }}, checkInput, el('div', {class: 'form-actions'}, el('button', {type: 'submit', class: 'btn', 'data-action': 'check'}, 'Check'))),
+          el('form', {onsubmit: e => { e.preventDefault(); runCheck().catch(error => checkOut.replaceChildren(partError(error, 'check that video'))); }}, checkInput, el('div', {class: 'form-actions'}, el('button', {type: 'submit', class: 'btn', 'data-action': 'check'}, 'Check'))),
           checkOut),
         el('div', {class: 'panel'}, el('h3', {}, 'Search as ' + name),
-          el('form', {onsubmit: e => { e.preventDefault(); runChildSearch().catch(error => childOut.replaceChildren(partError(error))); }}, asChild, el('div', {class: 'form-actions'}, el('button', {type: 'submit', class: 'btn', 'data-action': 'child-search'}, 'Search'))),
+          el('form', {onsubmit: e => { e.preventDefault(); runChildSearch().catch(error => childOut.replaceChildren(partError(error, 'search as ' + name))); }}, asChild, el('div', {class: 'form-actions'}, el('button', {type: 'submit', class: 'btn', 'data-action': 'child-search'}, 'Search'))),
           childOut))));
   // The check and the search as the child are parts of the page: a read that fails says so in its own box, the page stays.
-  if (ui.checkQuery) await runCheck().catch(error => checkOut.replaceChildren(partError(error)));
-  if (ui.childQuery) await runChildSearch().catch(error => childOut.replaceChildren(partError(error)));
+  if (ui.checkQuery) await runCheck().catch(error => checkOut.replaceChildren(partError(error, 'check that video')));
+  if (ui.childQuery) await runChildSearch().catch(error => childOut.replaceChildren(partError(error, 'search as ' + name)));
 }
 
 const VIEWS = {home: showHome, feedback: showFeedback, search: showSearch, channel: showChannel, video: showVideo, subscriptions: showSubscriptions,
@@ -1683,14 +1705,17 @@ async function refresh({keepStatus = false, quiet = false, fresh = false} = {}) 
   // under the address and version it was drawn with.
   const standing = record === lastRecord && !!page.childElementCount && !page.querySelector('[data-loading], [data-not-found], [data-load-error]');
   const drawn = {hash: root.dataset.rendered, version: pageVersion};
-  if (!quiet && record !== lastRecord) { lastRecord = record; paint(skeleton()); }
+  // Another page: placeholders, and a tab title that is no longer the page before (the new page's own title once it is
+  // drawn). The same page in another view state: it dims under the loading bar until the read has redrawn it.
+  if (!quiet && record !== lastRecord) { lastRecord = record; paint(skeleton()); document.title = 'Loading… - Kitewatch'; delete root.dataset.loading; }
+  else if (!quiet) root.dataset.loading = 'view';
   refreshing++;
   if (!quiet) loading(true);
   try {
     if (fresh) toolsKnown = false;
     if (!toolsKnown) { tools = await discoverTools(); toolsKnown = true; }
     const acc = await call(T.account);
-    if (mine !== ticket) return;
+    if (mine !== ticket) return false;
     account = acc.account; pageVersion = acc.version; clockNow = Date.parse(acc.virtual_now);
     setZone(account.time_zone);
     if (r.view !== lastView) { ui.replyTo = null; ui.comments = null; if (r.view !== 'history') ui.range = null; lastView = r.view; }
@@ -1716,7 +1741,7 @@ async function refresh({keepStatus = false, quiet = false, fresh = false} = {}) 
       paint(el('h2', {class: 'title'}, 'Not found'), el('div', {'data-not-found': ''}, empty('This page isn’t available', error.message + ' Check the link, or go back to Home.',
         link(['home'], {class: 'btn primary'}, 'Go to Home'))));
     }
-    if (mine !== ticket) return;
+    if (mine !== ticket) return false;
     // The tab title follows the page: Home is "Kitewatch"; every other page is its heading (a video's or channel's name,
     // a playlist's name, Watch history...) followed by " - Kitewatch".
     const heading = r.view === 'home' ? '' : (page.querySelector('[data-page-title]') ?? page.querySelector('h1, h2'))?.textContent.trim();
@@ -1725,20 +1750,21 @@ async function refresh({keepStatus = false, quiet = false, fresh = false} = {}) 
     if (!keepStatus && toast.dataset.error && toastSeq === shown) hideToast();
     rendered(quiet);
     syncState(true);
+    return true;
   } catch (error) {
-    if (mine !== ticket) return;
+    if (mine !== ticket) return false;
     if (error.code === 'not_available') toolsKnown = false;   // read the tools again before the next try
     if (standing) {
       // The page stays as drawn: its address and the version its writes send go back to those it was drawn with, so a
       // reload opens what is shown and the background check reads it again. The message says why it was not read again.
       pageVersion = drawn.version;
       if (drawn.hash && location.hash !== drawn.hash) history.replaceState(null, '', drawn.hash);
-      if (quiet) { syncState(false); return; }
+      if (quiet) { syncState(false); return false; }
       fail(error);
       root.dataset.kept = String(Number(root.dataset.kept || 0) + 1);
-      return;
+      return false;
     }
-    if (quiet) { syncState(false); return; }
+    if (quiet) { syncState(false); return false; }
     // In place of the placeholders (or of nothing, at the start); Retry shows them again and reads the page anew. The
     // guide marks the section of the address that failed, not the page before it. A busy Host is said once, calmly: in
     // the page when it replaces the placeholders, else as the message over the page it keeps; never the Host's own text.
@@ -1751,8 +1777,9 @@ async function refresh({keepStatus = false, quiet = false, fresh = false} = {}) 
       if (!account) renderNav(r, r.view === 'supervision');   // nothing read yet: the static guide, with this section marked
       else markNav(Object.hasOwn(SECTION_OF, r.view) ? SECTION_OF[r.view] : r.view);
     }
+    return false;
   }
-  finally { refreshing--; if (mine === ticket) loading(false); }
+  finally { refreshing--; if (mine === ticket) { loading(false); delete root.dataset.loading; } }
 }
 
 // ---------- shared state, kept as Lyra keeps it ----------

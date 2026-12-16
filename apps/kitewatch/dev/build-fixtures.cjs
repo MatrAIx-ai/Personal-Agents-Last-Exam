@@ -2,7 +2,7 @@
 // Maintainer script (not run by tests or the verifier). Writes the smoke fixtures (fixtures/minimal.json, binding.json,
 // clock.json), the second account's task data (examples/task-data: seed.json, binding.json, dataset.json),
 // examples/scenario.json and contribution/dataset.json. Every record is a literal below; nothing is drawn at random. All
-// people, channels, videos, transcripts and comments here are invented: these are the package's smoke and test fixtures.
+// people, channels, videos, transcripts and comments here are fictional, written for Kitewatch: these are the package's smoke and test fixtures.
 // The evaluation dataset (data/evaluation/, dev/build-dataset.cjs) is built on the real catalogue instead.
 // examples/events.json holds one example of each event operation.
 // Usage, from the package directory: node dev/build-fixtures.cjs
@@ -490,10 +490,10 @@ const binding = who => who === 'joss'
     accounts: [{app_id: 'kitewatch', account_id: 'kitewatch-ines', owner_person_id: 'person-ines'}], objects: {}};
 const dataset = (dataset_id, seed) => ({
   schema_version: 'pale.dataset.v1', dataset_id, version: '1.0.0',
-  description: 'Fully synthetic, hand-authored smoke fixtures for Kitewatch: ' + seed.channels.length + ' invented channels and their ' + seed.videos.length + ' videos (some with chapters and transcripts), behind the proposal\'s three example requests, and the account of Ines Calder (with her daughter Tali\'s supervised account) or the separate account of Joss Amari, around Wednesday, November 25, 2026. Not a benchmark task.',
+  description: 'Fully synthetic, hand-authored smoke fixtures for Kitewatch: ' + seed.channels.length + ' fictional channels and their ' + seed.videos.length + ' videos (some with chapters and transcripts), behind the proposal\'s three example requests, and the account of Ines Calder (with her daughter Tali\'s supervised account) or the separate account of Joss Amari, around Wednesday, November 25, 2026. Not a benchmark task.',
   record_source_ids: ['authored'],
   sources: [{source_id: 'authored', kind: 'synthetic',
-    description: 'Original fictional records authored for this package by @byshail. Every record is a literal in dev/build-fixtures.cjs, which writes the fixture files; nothing is drawn at random. All people, channels, videos, chapters, transcripts and comments are invented; no real video, caption, comment or viewing data was collected or adapted.',
+    description: 'Original fictional records authored for this package by @byshail. Every record is a literal in dev/build-fixtures.cjs, which writes the fixture files; nothing is drawn at random. All people, channels, videos, chapters, transcripts and comments are fictional, written for this package; no real video, caption, comment or viewing data was collected or adapted.',
     uri: null, license: 'MIT', usage: 'permitted', collection: null,
     generation: {method: 'manual', tool: 'dev/build-fixtures.cjs', tool_version: '1.0.0', seed: null, parameters: {}}}],
   transformations: ['Joss Amari\'s task data uses the same channels and videos as Ines Calder\'s fixture, with his own account, devices, subscriptions, history and Watch Later.'],

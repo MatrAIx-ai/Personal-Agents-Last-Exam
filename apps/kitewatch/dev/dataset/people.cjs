@@ -1,6 +1,6 @@
 'use strict';
 // The people who comment on generated videos, by the key their comments use in dev/dataset/comments-real.cjs. Every name is
-// invented. Each writes in a voice of their own, noted beside the name; the comments themselves are written per video.
+// fictional, written for Kitewatch. Each writes in a voice of their own, noted beside the name; the comments themselves are written per video.
 const PEOPLE = {
   nadia: 'Nadia Ferreira', // long, careful, describes her own attempt
   owen: 'Owen Pritchard', // short and dry

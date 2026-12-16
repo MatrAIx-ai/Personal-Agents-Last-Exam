@@ -65,7 +65,7 @@ const REASONS = {
   subscriptions: 'The owner\'s own subscriptions; private.',
   feedback: 'The owner\'s own feedback to the feed; private.',
   playlists: 'The owner\'s own playlists (names, descriptions and saves); private.',
-  comments: 'Other viewers\' comments: no source licenses comment text (Wikimedia Commons has none; the sampled PeerTube videos had none), so the texts are written for the dataset by invented people and copy nothing; the owner\'s own comments are private. The two replies in a channel\'s name (from the smoke fixture) are the pseudonymous channel\'s, so none speaks in a real channel\'s name.',
+  comments: 'Other viewers\' comments: no source licenses comment text (Wikimedia Commons has none; the sampled PeerTube videos had none), so the texts are written for the dataset in the voices of people written for Kitewatch (dev/dataset/people.cjs) and copy nothing; the owner\'s own comments are private. The two replies in a channel\'s name (from the smoke fixture) are the pseudonymous channel\'s, so none speaks in a real channel\'s name.',
   channels: 'The pseudonymous channel Fennel Ridge Skywatch, which no real organisation or person runs: it carries the run\'s simulated events (a deletion, a retitle, a reply and a premiere), so none is shown as a real organisation\'s act. The real NASA videos shown on it keep their own fields, and credits.json names their real author and page.',
   'run events': 'The run\'s events (data/evaluation/events.json): a deletion, a retitle, a reply and a premiere on the pseudonymous channel, and the child\'s watch, all simulated for the run; none happened on a real channel.',
   devices: 'The owner\'s own devices; private.',

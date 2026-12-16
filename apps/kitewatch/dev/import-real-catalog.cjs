@@ -166,7 +166,16 @@ const strip = s => entities((s || '').replace(/<[^>]+>/g, ' ')).replace(/\s+/g, 
 // full stop, "!" or "?" directly followed by a capitalised word, and one of the studio's own line openings (GLUED_LINES)
 // directly after a letter or a closing mark. A capital inside a word (YouTube, SpaceX, BepiColombo) is never split.
 const GLUED_LINES = /(?<=[A-Za-z0-9)\]”"’])(?=(?:Music(?: [Cc]redits?)?|Sound [Ee]ffects|Additional (?:[Ii]magery|[Gg]raphics|[Vv]ideo|[Ff]ootage|[Aa]nimation)|Video [Cc]redit|Credits?|Alt text):|(?:Watch this video|Complete transcript|Horizontal version|Vertical version|Get the (?:vertical|horizontal) version|Produced by|Download (?:the|this))\b)/g;
-const unglue = line => line.replace(/(?<=[a-z0-9)\]”"’][.!?])(?=[A-Z][a-z])/g, '\n').replace(GLUED_LINES, '\n');
+// The same loss joins other lines too, found by reading every description of the catalogue: a closing bracket or the
+// end of a credit run into the next line ("(3840x2160, 60fps)Universal Production Music", "Universal Production
+// MusicThis video can be freely shared", "B-RollNew Space Weather Missions", "Credit: NASA/Sophia RobertsThe prominent
+// mirror", "in HalfIn October 2025"), and a music list runs its tracks together ("by the Music YardSunny Morning
+// Instrumental"). Each of these openers is a new line. A colon with no space after it ("Music:Wander",
+// "questions:The next mission") gets its space, a credit glued to a full stop ("download.credit:") its own line, and a Wikimedia user named by the link to their page ("User:Diego_Moya")
+// is named as the page names them ("Diego Moya").
+const GLUED_MORE = /(?<=[a-z0-9]\))(?=[A-Z][a-z]{2,})|(?<=\bUniversal Production(?: Music)?)(?=[A-Z])|(?<=\bVideo)(?=(?:The|This|These)\b)|(?<=\bB-Roll(?: – Overview)?)(?=[A-Z])|(?<=[a-z])(?=(?:The |This video|Footage taken|No Audio|Voice over|Music[;:]|Watch the full|Any embedded|In the |In (?:January|February|March|April|May|June|July|August|September|October|November|December) \d{4}))|(?<=[a-z])(?=[A-Z][a-z]+(?: [A-Z][a-z]+)* Instrumental\b)|(?<=[a-z]{2}\.)(?=[Cc]redits?:)/g;
+const unglue = line => line.replace(/\bUser:([A-Za-z0-9.-]+(?:_[A-Za-z0-9.-]+)*)/g, (_, name) => name.replace(/_/g, ' ')).replace(/(?<=[a-z]):(?=[A-Z][a-z])/g, ': ')
+  .replace(/(?<=[a-z0-9)\]”"’][.!?])(?=[A-Z][a-z])/g, '\n').replace(GLUED_LINES, '\n').replace(GLUED_MORE, '\n');
 function lines(html) {
   const text = entities(String(html || '').replace(/\r/g, '').replace(/<br\s*\/?>|<\/?p\b[^>]*>|<\/?li\b[^>]*>|<\/?div\b[^>]*>|<\/h\d>/gi, '\n').replace(/<[^>]+>/g, ' '));
   return text.split('\n').flatMap(l => unglue(l.replace(/[^\S\n]+/g, ' ').trim()).split('\n')).map(l => l.trim())
@@ -345,6 +354,28 @@ const titleLength = t => {
   const at = cuts.length ? cuts.at(-1) : t.lastIndexOf(' ', 98);
   return t.slice(0, at).replace(/[\s,;:–-]+$/, '') + '…';
 };
+// What a file name cannot hold, written back as the source writes it. A full stop is lost in a file name: "U S" is "U.S."
+// (and "U S A" "U.S.A."), and "2 5 Billion" is "2.5 Billion". A colon and a question mark are written "- " and a final
+// "-"; they are restored only where the file page's own description gives the title with them, never by guess. NASA's
+// file names also join a mission's crew number ("Crew13", "Crew-13" in its descriptions), lower-case a Photojournal ID
+// ("pia26551", JPL's PIA26551), write a date's slashes as "-" ("9-16-2025", September 16, 2025, as NASA's titles write
+// dates), write a "#" as "-" ("Episode
+// -63") and join words with hyphens ("FRR-News-Conference").
+const norm = text => text.toLowerCase().replace(/[’']/g, "'").replace(/\s+/g, ' ');
+function fileText(t, description) {
+  t = t.replace(/\bU S A\b/g, 'U.S.A.').replace(/\bU S\b/g, 'U.S.').replace(/\b(\d) (\d) (Billion|Million)\b/g, '$1.$2 $3')
+    .replace(/\bCrew(\d{1,2})\b/g, 'Crew-$1').replace(/\bpia(\d{5})\b/g, 'PIA$1')
+    .replace(/\b(1[0-2]|[1-9])-([12]\d|3[01]|[1-9])-(20\d\d)\b/g, (_, m, d, y) => ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'][m - 1] + ' ' + d + ', ' + y).replace(/\(Episode -(\d+)\)/g, '(Episode $1)').replace(/-News-Conference\b/g, ' News Conference');
+  const said = norm(description || '');
+  const colon = t.replace(/(?<=\w)- /g, ': ');
+  if (colon !== t && said.includes(norm(colon))) t = colon;
+  const asked = t.replace(/-\s*$/, '?');
+  if (asked !== t && said.includes(norm(asked))) t = asked;
+  // A line of the description that is the title itself with its colon ("Artemis III: Our Next Step Back to the Moon").
+  const bare = x => norm(x).replace(/(?<=\w)[:-](?=\s)/g, '').replace(/\s+/g, ' ').trim();
+  const named = String(description || '').split('\n').find(l => /\w:\s/.test(l) && !/[_|]/.test(l) && l.length <= 200 && bare(l) === bare(t));
+  return named ? named.trim() : t;
+}
 function displayTitle(fileTitle, pid, description) {
   let t = fileTitle.replace(/^File:/, '').replace(/\.(webm|ogv|mpg|mpeg)$/i, '').replace(/_/g, ' ');
   const removed = [];
@@ -361,13 +392,25 @@ function displayTitle(fileTitle, pid, description) {
   if (/^(?:[A-Z]{2,5}-\d{8}-[A-Z]{2}-[A-Z]{2,4}\d{0,2}(?:-\d{3,4})?|JPL-\d{8}-[A-Za-z0-9]+-\d{4})-/.test(t)) t = idWords(t);
   t = t.replace(/^\d{4}-\d{2}-\d{2}\s+/, '').replace(/^[A-Z]{2,5}-\d{4}-\d{4,5}(?:-\d{2})?\s+/, '').replace(/^(?:jsc\d{4}m|iss0\d\dm|art0\d\dm)\d+\s+/i, '')
     .replace(/^(?:MSFC|MAF|KSC|SSC|GSFC|AFRC|NHQ|JSC|LRC|GRC)[\s-]+\d{6,8}\s+/, '')
-    .replace(/\s+-\s+(?:720p|1080p|4K|2160p|HD)\s*$/i, '')
+    // an encoding of the file at the end, before a closing bracket or alone ("… - 1080p (Part 2 of 2)", "… Helicopter 4K 120fps")
+    .replace(/\s+-\s+(?:720p|1080p|4K|2160p|HD)(?=\s*(?:\([^()]*\))?\s*$)/i, '')
+    .replace(/(?:\s+(?:\d{3,4}p|4K|8K|UHD|\d+ ?fps))+(?=\s*(?:\([^()]*\))?\s*$)/i, '')
+    // a file label at the end: the social-media cut ("… SOCIAL", "…-SOCIAL"), "~orig", "NoTxt", the lens format "Anamorphic",
+    // and a Wiki Minute's frame ("16-9", "4-5"); its cut without a voice-over ("– NO VO") is said in words, since that is the
+    // only cut the catalogue keeps of it
+    .replace(/(?:\s+|-)(?:SOCIAL|Social)$/, '').replace(/~orig$/i, '').replace(/\s+(?:NoTxt|Anamorphic)$/i, '')
+    .replace(/\s+(?:16-9|9-16|4-5|1-1)(?=\s+[–-]\s+NO VO$|$)/, '').replace(/\s+[–-]\s+NO VO$/i, ' (no voice-over)')
+    // a live stream's capture stamp ("… 2025-12-13 04-27", its time's colon written "-" and no zone given): its day, in words
+    .replace(/\s+(\d{4})-(\d{2})-(\d{2}) \d{2}-\d{2}$/, (_, y, m, d) => ', ' + ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'][m - 1] + ' ' + +d + ', ' + y)
+    // B-roll as NASA writes it, for a file's "broll", "BRoll" or "Broll"
+    .replace(/\b(?:broll|BRoll|Broll)\b/g, 'B-roll')
     // a trailing date code of NASA's file names, YYMMDD ("How To Eat In Space 251124")
     .replace(/\s+(?:2[4-6])(?:0[1-9]|1[0-2])(?:0[1-9]|[12]\d|3[01])$/, '')
     // a trailing ESA video ID, written without a bracket ("Meet Smile ESA509439")
     .replace(/\s+ESA\d{6}$/, '')
     .replace(/-(\d\d)\.(\d\d)\.(\d\d)\.\d{3}-(\d\d)\.(\d\d)\.(\d\d)\.\d{3}$/, (_, a, b, c, d, e, f) => ` (${hms(a)}:${b}:${c} to ${hms(d)}:${e}:${f})`)
     .replace(/\s+/g, ' ').trim();
+  t = fileText(t, description);
   // A title longer than YouTube allows (100 characters) is often the description's first sentence, cut by Commons' limit on
   // file names, with NASA's short title in the photo-ID bracket ("… (Orion's Preparations for Artemis II)"): that short
   // title is used, when it is words and no file label.
@@ -400,7 +443,10 @@ function clipLabel(inner, base) {
     .replace(/[-\s](?:WON[\s-]?)?M\d{4,}\b.*$/, '').replace(/WON$/, '')
     .replace(/\bSVS\s?\d+\s*-?\s*(?:\d{5}\s*-\s*)?/gi, '').replace(/^(?:(?:MAF|MSFC|SSC|AFRC|GSFC|NHQ|SLS|KSC)\b[\s-]*(?:\d{4,}[\s-]*)*)+/i, '')
     .replace(/\b\d{6,8}\b/g, ' ').replace(/\b(?:4k|8k|YT|UHD|v\d)\b/gi, ' ')
-    .replace(new RegExp(FILE_LABEL.source, 'gi'), ' ').replace(/\b(?:horizontal|vertical)(?: (?:video|mode|version))?\b/gi, ' ').replace(/\s+/g, ' ').replace(/^[\s-]+|[\s-]+$/g, '');
+    .replace(new RegExp(FILE_LABEL.source, 'gi'), ' ').replace(/\b(?:horizontal|vertical)(?: (?:video|mode|version))?\b/gi, ' ')
+    // a file's footage tag and camera ("FOOTAGE …", "FootageRoman …", "… GoPro Timelapse", "GoProTL", "Nikon …") and a part number ("2 - …")
+    .replace(/\bfootage(?=[A-Z\s]|$)/gi, ' ').replace(/\bGoPro(?:TL)?\b|\bNikon\b/g, ' ').replace(/^\s*\d{1,2}\s*-\s+/, '')
+    .replace(/\s+/g, ' ').replace(/^[\s-]+|[\s-]+$/g, '');
   const words = t.split(' '), lead = base.toLowerCase().split(/[^a-z0-9]+/).filter(Boolean);
   for (let i = 0; i < lead.length && words.length && words[0].toLowerCase().replace(/[^a-z0-9]/g, '') === lead[i]; i++) words.shift();
   t = words.join(' ').replace(/^[\s-]+|[\s-]+$/g, '');
@@ -607,20 +653,10 @@ async function main() {
           timed_text: t ? {page: t.page, revision: t.revision} : null}});
     }
   }
-  // CLIP_LABEL: videos of one channel left with the same title get their clip's own words from a removed bracket (the
-  // layout tag itself for a vertical cut), where those words are no code.
-  const sameTitle = new Map();
-  for (const v of videos) {const k = v.channel_id + '\n' + v.title; if (!sameTitle.has(k)) sameTitle.set(k, []); sameTitle.get(k).push(v);}
-  for (const group of sameTitle.values()) if (group.length > 1) for (const v of group) {
-    const {removed, replaced} = titled.get(v.video_id), layout = removed.find(r => r.kind === 'layout');
-    // A title that replaced a code takes the code's own name part, if it has one ("WP25Netha": "Netha").
-    const named = replaced && /^[A-Za-z]{0,4}\d+([A-Z][a-z]{2,})$/.exec(replaced.code)?.[1];
-    const label = layout ? layout.text : named || (removed.length ? clipLabel(removed[0].text, v.title) : null);
-    if (label) v.title = v.title + ' (' + label + ')';
-  }
   // DISTINCT: groups that removing the identifiers made collide, whose files differ in real words: each takes those words
-  // from its own file name or file page, never an invented suffix (the reviewer's rule of 2026-12-16). Groups whose files
+  // from its own file name or file page, never a suffix written for Kitewatch (the reviewer's rule of 2026-12-16). Groups whose files
   // differ only in NASA's asset ID or a file label ("TL", "BROLL", "v3") keep NASA's one title, as NASA published them.
+  // A clip whose own bracket holds a file fragment takes the words its file page gives ("360 camera").
   const DISTINCT = {
     'vid-c187692997': ['HAATS 1', 'file name "… (HAATS 1)"'],
     'vid-c187689396': ['HAATS Overview', 'file name "… (MAF 20250910 HAATS Overview-notextmusic)"'],
@@ -631,7 +667,20 @@ async function main() {
     'vid-c195708335': ['Area6 to VAB', 'file name "… (MAF 20260707 CS4 LOX Area6 to VAB)"'],
     'vid-c195708752': ['lift to CellF', 'file name "… (MAF 20260710 CS4 LOX lift to CellF)"'],
     'vid-c199821565': ['Drone', 'file name "… (MAF 20260715 CS4 LH2 451 to A6 Drone)"'],
+    'vid-c158380175': ['360 camera', 'file page: "This clip was created with 360 camera mounted on the transfer tool"'],
   };
+  // CLIP_LABEL: videos of one channel left with the same title get their clip's own words from a removed bracket (the
+  // layout tag itself for a vertical cut), where those words are no code; a video DISTINCT names takes its label from there.
+  const sameTitle = new Map();
+  // (Only videos the catalogue keeps: a video left out below gives no other its label.)
+  for (const v of videos) {if (EXCLUDED_VIDEOS[v.video_id]) continue; const k = v.channel_id + '\n' + v.title; if (!sameTitle.has(k)) sameTitle.set(k, []); sameTitle.get(k).push(v);}
+  for (const group of sameTitle.values()) if (group.length > 1) for (const v of group) {
+    const {removed, replaced} = titled.get(v.video_id), layout = removed.find(r => r.kind === 'layout');
+    // A title that replaced a code takes the code's own name part, if it has one ("WP25Netha": "Netha").
+    const named = replaced && /^[A-Za-z]{0,4}\d+([A-Z][a-z]{2,})$/.exec(replaced.code)?.[1];
+    const label = layout ? layout.text : named || (removed.length ? clipLabel(removed[0].text, v.title) : null);
+    if (label && !DISTINCT[v.video_id]) v.title = v.title + ' (' + label + ')';
+  }
   for (const v of videos) if (DISTINCT[v.video_id]) {
     v.title = v.title + ' (' + DISTINCT[v.video_id][0] + ')';
     v.source.title_label_from = DISTINCT[v.video_id][1];

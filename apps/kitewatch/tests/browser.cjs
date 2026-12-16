@@ -856,22 +856,26 @@ const ID_PATTERN = /(?<![A-Za-z0-9-])((?:kitewatch|person|ch|vid|row|sub|ntc|fb|
     sequence('s1', 'Stale page after an independent update: the conflict is shown and the page reloads', null);
     await nav(page, 'Subscriptions');
     const anySub = (await a.read('subscriptions.list')).subscriptions[0];
-    // The page re-reads the account every 3 s; its reads are held from the independent write until the conflict shows,
-    // so the poll cannot pick the change up before the page's own write is sent.
+    // The page re-reads the account every 3 s; its reads are held from the independent write until Kitewatch has answered
+    // the page's own write, so the poll cannot pick the change up before that write is sent. The conflict's message comes
+    // only once the page has read the current state again: while that read is held, no message shows.
     let holding = true; const held = [];
     await page.route('**/api/call', r => { if (holding && r.request().postDataJSON()?.name === K('account.get')) held.push(r); else r.continue(); });
     await a.write('subscriptions.create', {channel_id: 'ch-moosadee', notify_level: 'none'});
     const beforeStale = await renders(page);
+    const staleAnswered = page.waitForResponse(r => r.url().endsWith('/api/call') && r.request().postDataJSON()?.name === K('subscriptions.update'));
     await page.selectOption('[data-subscription="' + anySub.subscription_id + '"] select[name=notify_level]', anySub.notify_level === 'all' ? 'none' : 'all');
-    await page.locator('#toast[data-code=stale_version]').waitFor({state: 'visible'});
+    await staleAnswered; await page.waitForTimeout(400);
+    const earlyMessage = await page.locator('#toast[data-code=stale_version]').isVisible();
     holding = false; for (const r of held.splice(0)) await r.continue(); await page.unroute('**/api/call');
+    await page.locator('#toast[data-code=stale_version]').waitFor({state: 'visible'});
     await after(page, beforeStale);
-    await step(page, 'A separate agent session subscribes to Moos-a-dee; then change a notice level on the open page.', 'Kitewatch refuses the stale write; the page shows the conflict and reloads the current state, Moos-a-dee included.', async () => {
-      check('S1 the stale write is refused and shown, and the page reloads the current state', (await a.read('subscriptions.list')).subscriptions.find(s => s.subscription_id === anySub.subscription_id).notify_level === anySub.notify_level
+    await step(page, 'A separate agent session subscribes to Moos-a-dee; then change a notice level on the open page.', 'Kitewatch refuses the stale write; the page reads the current state again, Moos-a-dee included, and only then says so.', async () => {
+      check('S1 the stale write is refused and shown, and the page reloads the current state; the message comes only after that read', !earlyMessage && (await a.read('subscriptions.list')).subscriptions.find(s => s.subscription_id === anySub.subscription_id).notify_level === anySub.notify_level
         && (await page.getAttribute('#toast', 'data-code')) === 'stale_version' && (await shown(page)).length > 0 && (await text(page, '#page')).includes('Moos-a-dee'));
       provoked('s1', 'A write sent with a version older than an independent change (Kitewatch: stale_version)', 'Message "' + await shown(page) + '"',
         'The page reloads the current state under the message; the person changes the level again and it commits (next step)');
-      return (await message(page)) + '; Moos-a-dee listed';
+      return (await message(page)) + '; Moos-a-dee listed; while the re-read was held: ' + (earlyMessage ? 'a message ALREADY shown' : 'no message');
     });
     await step(page, 'Leave the conflict message for longer than a confirmation lasts, then dismiss it with ✕.', 'The message sits at the bottom left and stays until it is dismissed; then no message shows.', async () => {
       await page.waitForTimeout(4500);
@@ -1382,10 +1386,11 @@ const ID_PATTERN = /(?<![A-Za-z0-9-])((?:kitewatch|person|ch|vid|row|sub|ntc|fb|
     refuseNames = [K('comments.list'), K('videos.transcript'), K('channels.get')];
     await route(page, '#/video/' + CARD + '/0/transcript');
     const watchRefused = {watch: await count(page, '[data-watch]'), comments: await count(page, '[data-comments-error]'), transcript: await count(page, '[data-transcript-error]'),
-      channel: await count(page, '[data-channel-error]'), loadErr: await count(page, '[data-load-error]'), notFound: await count(page, '[data-not-found]'), message: await text(page, '[data-comments-error] [data-part-error]')};
+      channel: await count(page, '[data-channel-error]'), loadErr: await count(page, '[data-load-error]'), notFound: await count(page, '[data-not-found]'), message: await text(page, '[data-comments-error] [data-part-error]'),
+      words: [await text(page, '[data-comments-error] [data-part-error]'), await text(page, '[data-transcript-error] [data-part-error]'), await text(page, '[data-channel-error] [data-part-error]')]};
     refuseNames = [K('supervision.history'), K('channels.search')];
     await route(page, '#/supervision');
-    const supRefused = {parts: await count(page, '[data-part-error]'), check: await count(page, '[data-check]'), loadErr: await count(page, '[data-load-error]')};
+    const supRefused = {parts: await count(page, '[data-part-error]'), check: await count(page, '[data-check]'), loadErr: await count(page, '[data-load-error]'), words: await page.locator('[data-part-error]').allInnerTexts()};
     refuseNames = [K('videos.get')];
     await route(page, '#/video/' + CARD);
     const ownRefused = {notFound: await count(page, '[data-not-found]'), loadErr: await count(page, '[data-load-error]')};
@@ -1404,10 +1409,12 @@ const ID_PATTERN = /(?<![A-Za-z0-9-])((?:kitewatch|person|ch|vid|row|sub|ntc|fb|
       check('S7 a refused sub-read is said in place and the page stands; only the route\'s own read is Not found; Refresh brings the parts back',
         watchRefused.watch === 1 && watchRefused.comments === 1 && watchRefused.transcript === 1 && watchRefused.channel === 1 && watchRefused.loadErr === 0 && watchRefused.notFound === 0
         && supRefused.parts === 2 && supRefused.check === 1 && supRefused.loadErr === 0 && ownRefused.notFound === 1 && ownRefused.loadErr === 0
+        && JSON.stringify(watchRefused.words) === JSON.stringify(['Kitewatch couldn’t read the comments.', 'Kitewatch couldn’t read the transcript.', 'Kitewatch couldn’t read this channel’s details.'])
+        && JSON.stringify(supRefused.words.map(x => x.trim()).sort()) === JSON.stringify(['Kitewatch couldn’t read Tali’s history.', 'Kitewatch couldn’t read the list of channels.'])
         && doomed.view === 1 && doomed.retry === 0 && doomed.home === 1
         && back.comments === 1 && back.segs > 0 && back.sub > 0 && back.parts === 0);
       provoked('s7', 'Sub-reads refused by Kitewatch (invalid_arguments, injected): comments, transcript and channel on the watch page; history and channel list on Supervision', 'In place: "' + watchRefused.message + '"; the page stands', 'Refresh once the refusal stops');
-      return 'Watch page: 3 parts refused in place ("' + watchRefused.message + '"), no error page; Supervision: 2 parts in place; own video read refused: Not found; History’s only read refused: Go to Home, no Try again; after Refresh: comments, ' + plural(back.segs, 'transcript segment') + ' and the subscribe controls back';
+      return 'Watch page: 3 parts refused in place, each in its own words ("' + watchRefused.words.join('", "') + '"), no error page; Supervision: "' + supRefused.words.join('", "') + '"; Supervision: 2 parts in place; own video read refused: Not found; History’s only read refused: Go to Home, no Try again; after Refresh: comments, ' + plural(back.segs, 'transcript segment') + ' and the subscribe controls back';
     });
     await page.unroute('**/api/call');
     await page.fill('textarea[name=comment]', 'x'.repeat(10001));
@@ -1571,9 +1578,9 @@ const ID_PATTERN = /(?<![A-Za-z0-9-])((?:kitewatch|person|ch|vid|row|sub|ntc|fb|
     const coreOwn = {view: await text(page, '[data-load-error]'), retry: await count(page, '[data-load-error] [data-action=retry]'), home: await count(page, '[data-load-error] [data-action=go-home]'), title: await page.title()};
     const coreBodyOwn = await page.evaluate(() => document.body.innerText);
     await step(page, 'With Kitewatch answering internal_error ("App handler failed: RangeError …", injected) to a watch page’s comments, then to the video’s own read on opening another video.',
-      'Kitewatch’s own calm words, never Core’s: the comments say so in place and that watch page stands; the other video’s page says it couldn’t load and offers Go to Home.', async () => {
+      'Kitewatch’s own calm words, never Core’s: the comments say in place that Kitewatch couldn’t read them, and that watch page stands; the other video’s page says it couldn’t load and offers Go to Home.', async () => {
       check('S8 Core\'s internal_error shows Kitewatch\'s own words, never Core\'s: in place on a part, and as the page\'s calm message on the own read, with Go to Home',
-        corePart.watch === 1 && corePart.part === 'Kitewatch couldn’t answer just now.' && /Kitewatch couldn’t answer just now\./.test(coreOwn.view) && coreOwn.retry === 0 && coreOwn.home === 1
+        corePart.watch === 1 && corePart.part === 'Kitewatch couldn’t read the comments.' && /Kitewatch couldn’t answer just now\./.test(coreOwn.view) && coreOwn.retry === 0 && coreOwn.home === 1
         && coreOwn.title === 'This page couldn’t load - Kitewatch' && !/App handler failed|internal_error|RangeError/.test(coreBodyOwn));
       provoked('s8', 'Kitewatch answering internal_error ("App handler failed: RangeError …", injected) to the comments and to the video\'s own read', 'In place: "' + corePart.part + '"; the video: "' + coreOwn.view + '"', 'Go to Home, or another page');
       return 'Comments: "' + corePart.part + '" (that watch page stands); the other video: "' + coreOwn.view + '", tab “' + coreOwn.title + '”';
@@ -1653,10 +1660,10 @@ const ID_PATTERN = /(?<![A-Za-z0-9-])((?:kitewatch|person|ch|vid|row|sub|ntc|fb|
     slowPlaylists = true;
     await page.click('dialog [data-action=dialog-ok]');
     await page.waitForFunction(() => location.hash === '#/playlists' && !!document.querySelector('main [data-loading]'));
-    await step(page, 'Open a playlist, then Edit details → Delete playlist, and confirm (the Playlists read is held back 3 s).', 'At once the address is Playlists and loading placeholders stand where the list will be; the deleted playlist’s page is gone.', async () => {
-      const loadingNow = {placeholders: await page.locator('main [data-loading]').isVisible(), old: await count(page, '[data-playlist-page]'), busy: await page.getAttribute('#app', 'aria-busy')};
-      check('S8 the redirect after Delete playlist shows the loading placeholders at once, never the deleted playlist under the new address', loadingNow.placeholders && loadingNow.old === 0 && loadingNow.busy === 'true');
-      return 'Address #/playlists; placeholders ' + (loadingNow.placeholders ? 'visible' : 'NOT visible') + '; deleted playlist’s page: ' + (loadingNow.old ? 'STILL SHOWN' : 'gone') + '; busy ' + loadingNow.busy;
+    await step(page, 'Open a playlist, then Edit details → Delete playlist, and confirm (the Playlists read is held back 3 s).', 'At once the address is Playlists, loading placeholders stand where the list will be and the tab says “Loading… - Kitewatch”; the deleted playlist’s page and name are gone.', async () => {
+      const loadingNow = {placeholders: await page.locator('main [data-loading]').isVisible(), old: await count(page, '[data-playlist-page]'), busy: await page.getAttribute('#app', 'aria-busy'), title: await page.title()};
+      check('S8 the redirect after Delete playlist shows the loading placeholders and a loading tab title at once, never the deleted playlist under the new address', loadingNow.placeholders && loadingNow.old === 0 && loadingNow.busy === 'true' && loadingNow.title === 'Loading… - Kitewatch');
+      return 'Address #/playlists; placeholders ' + (loadingNow.placeholders ? 'visible' : 'NOT visible') + '; deleted playlist’s page: ' + (loadingNow.old ? 'STILL SHOWN' : 'gone') + '; busy ' + loadingNow.busy + '; tab “' + loadingNow.title + '”';
     });
     await after(page, beforeRedirect);
     slowPlaylists = false; await page.unroute('**/api/call');
@@ -1689,6 +1696,223 @@ const ID_PATTERN = /(?<![A-Za-z0-9-])((?:kitewatch|person|ch|vid|row|sub|ntc|fb|
       return 'Back: ' + closedBy.menuBack.menus + ' menus open on ' + closedBy.menuBack.hash + '; Forward: bell ' + (closedBy.bellForward.hidden ? 'closed' : 'OPEN') + ', aria-expanded ' + closedBy.bellForward.expanded
         + '; a guide link: ' + closedBy.link.menus + ' menus, bell ' + (closedBy.link.hidden ? 'closed' : 'OPEN') + ', on ' + closedBy.link.hash;
     });
+
+    // ---------- S9: records deleted elsewhere, the guide drawer, the loading cue, tab titles and a re-create at one instant ----------
+    // The playlist is the only record of the account's own that a tool hard-deletes and that has a page; a video is removed
+    // by Infra's video.delete event, softly (its page says it is no longer available). Each is deleted by the second MCP
+    // client (the agent, or Infra) while its page is open, at 1360 and 390 px.
+    sequence('s9', 'Records deleted elsewhere while their page is open (the 3-second re-read, Refresh, a refused stale write), the guide drawer, the loading cue, tab titles, and a re-create at one instant', REF.playlists);
+    const phoneA = await open(a, PHONE);
+    const syncsOf = p => p.getAttribute('#app', 'data-syncs').then(Number);
+    const newList = async name => (await a.write('playlists.create', {name, video_ids: [CARD]})).receipt.object_id;
+    const widths = [['1360', page], ['390', phoneA]];
+    // Every message the page shows, with whether the page then stands as Not found and what its heading is: a message that
+    // says the page shows the current state must come only after the page was drawn from the new read.
+    const logToasts = p => p.evaluate(() => { window.kwToasts = []; const t = document.querySelector('#toast');
+      new MutationObserver(() => { if (!t.hidden) window.kwToasts.push({text: document.querySelector('#toast-text').textContent, notFound: !!document.querySelector('main [data-not-found]'),
+        heading: document.querySelector('main h2')?.textContent || '', loading: document.querySelector('#app').getAttribute('aria-busy')}); }).observe(t, {subtree: true, childList: true, characterData: true, attributes: true}); });
+    const toastsOf = p => p.evaluate(() => window.kwToasts);
+    const reread = {};
+    for (const [w, p] of widths) {
+      const id = await newList('Deleted elsewhere ' + w);
+      await route(p, '#/playlist/' + id);
+      const before = {heading: await text(p, 'main h2'), title: await p.title()}, y = await syncsOf(p), n = await renders(p), t0 = Date.now();
+      await a.write('playlists.delete', {id});
+      await p.locator('main [data-not-found]').waitFor({state: 'visible', timeout: 10000});
+      // One re-read: the page re-rendered quietly exactly once (#app[data-syncs]) and was not rendered by a click.
+      reread[w] = {...before, ms: Date.now() - t0, quiet: (await syncsOf(p)) === y + 1 && (await renders(p)) === n, after: await p.title(), hash: await p.evaluate(() => location.hash), id};
+      await act(p, () => p.evaluate(() => history.back()));
+      reread[w].back = {hash: await p.evaluate(() => location.hash), notFound: await count(p, 'main [data-not-found]'), loadErr: await count(p, '[data-load-error]')};
+      await act(p, () => p.evaluate(() => history.forward()));
+      reread[w].forward = await count(p, 'main [data-not-found]');
+      await visit(p, a, '#/playlist/' + id);
+      reread[w].reopened = {notFound: await count(p, 'main [data-not-found]'), title: await p.title()};
+      await step(p, 'At ' + w + ' px, open a playlist; a second MCP client (the agent) deletes it; wait without a click. Then Back, Forward, and open its address again.',
+        'Within one 3-second re-read the page is Not found, titled "Not found - Kitewatch"; Back opens the page before, Forward and the address itself show Not found again.', async () => {
+        const x = reread[w];
+        check('S9 at ' + w + ' px a playlist deleted by another MCP client while its page is open turns to Not found within one re-read, by itself; Back, Forward and reopening work',
+          x.heading === 'Deleted elsewhere ' + w && x.ms < 10000 && x.quiet && x.after === 'Not found - Kitewatch' && x.hash === '#/playlist/' + id
+          && x.back.notFound === 0 && x.back.loadErr === 0 && x.back.hash !== '#/playlist/' + id && x.forward === 1 && x.reopened.notFound === 1 && x.reopened.title === 'Not found - Kitewatch');
+        return 'Not found after ' + (x.ms / 1000).toFixed(1) + ' s with no click, by one background re-read (one quiet re-render), tab “' + x.after + '”; Back to ' + x.back.hash + '; Forward and the address again: Not found';
+      });
+    }
+    // Refresh: the open Edit details panel holds the background re-read (the page never re-renders under an open form), so
+    // Refresh is what reads the playlist again.
+    const refreshed = {};
+    for (const [w, p] of widths) {
+      const id = await newList('Refresh check ' + w);
+      await route(p, '#/playlist/' + id);
+      await p.click('[data-edit-playlist] summary');
+      const y = await syncsOf(p);
+      await a.write('playlists.delete', {id});
+      await p.waitForTimeout(3500);
+      const stood = await count(p, '[data-playlist-page]');
+      await act(p, () => p.click('[data-action=refresh]'));
+      refreshed[w] = {stood, notFound: await count(p, 'main [data-not-found]'), syncs: (await syncsOf(p)) === y, title: await p.title()};
+      await step(p, 'At ' + w + ' px, open a playlist and its Edit details; the agent deletes it; after 3.5 s click Refresh.', 'While the form is open the page waits; Refresh shows Not found.', async () => {
+        const x = refreshed[w];
+        check('S9 at ' + w + ' px Refresh on a playlist deleted elsewhere shows Not found', x.stood === 1 && x.notFound === 1 && x.syncs && x.title === 'Not found - Kitewatch');
+        return 'Before Refresh the page still stood (form open); after Refresh: Not found, tab “' + x.title + '”';
+      });
+    }
+    // A stale write: the agent deletes the playlist, then Save on the open form is refused as stale. The re-read is held back
+    // 1.5 s, so a message sent before the page was drawn again would be caught standing over the old page.
+    const staleGone = {};
+    let holdGet = false;
+    for (const [w, p] of widths) {
+      const id = await newList('Stale check ' + w);
+      await route(p, '#/playlist/' + id);
+      await p.click('[data-edit-playlist] summary');
+      await a.write('playlists.delete', {id});
+      await p.fill('[data-edit-playlist] input[name=name]', 'Renamed after the delete');
+      await logToasts(p);
+      await p.route('**/api/call', async r => { if (holdGet && r.request().postDataJSON()?.name === K('playlists.get')) await new Promise(res => setTimeout(res, 1500)); return r.continue(); });
+      holdGet = true;
+      await p.click('[data-action=save-playlist]');
+      await p.locator('main [data-not-found]').waitFor({state: 'visible', timeout: 10000});
+      await p.locator('#toast[data-code=stale_version]').waitFor({state: 'visible'});
+      holdGet = false; await p.unroute('**/api/call');
+      staleGone[w] = {toasts: await toastsOf(p), shown: await text(p, '#toast-text'), title: await p.title(), lists: (await a.read('playlists.list')).playlists.some(x => x.playlist_id === id)};
+      await step(p, 'At ' + w + ' px, open a playlist and Edit details; the agent deletes it; type a new name and Save (the page’s re-read is held 1.5 s).',
+        'The write is refused as stale; the page reads again and shows Not found; only then the message says the playlist was deleted; nothing is written.', async () => {
+        const x = staleGone[w], claims = x.toasts.filter(t => /Something changed/.test(t.text));
+        check('S9 at ' + w + ' px a stale write on a deleted playlist ends on Not found, and its message comes only after the page was drawn again',
+          claims.length > 0 && claims.every(t => t.notFound) && /has been deleted/.test(x.shown) && x.title === 'Not found - Kitewatch' && !x.lists);
+        provoked('s9', 'A save on a playlist another MCP client deleted (stale_version)', 'Message "' + x.shown + '", shown after the page was drawn as Not found', 'Go to Home, or Back');
+        return 'Message "' + x.shown + '" (' + claims.length + ' shown, each over the Not found page); tab “' + x.title + '”';
+      });
+    }
+    // The same conflict on a playlist renamed elsewhere (it still exists): the message comes after the page shows the new name.
+    // Then the same conflict with the re-read failing (the Host answers HTTP 500): only the failure is said, never that the
+    // page shows the current state.
+    const renamedId = await newList('Rename check');
+    await route(page, '#/playlist/' + renamedId);
+    await page.click('[data-edit-playlist] summary');
+    await a.write('playlists.update', {id: renamedId, patch: {name: 'Renamed by the agent'}});
+    await page.fill('[data-edit-playlist] input[name=name]', 'Renamed on the page');
+    await logToasts(page);
+    await page.route('**/api/call', async r => { if (holdGet && r.request().postDataJSON()?.name === K('playlists.get')) await new Promise(res => setTimeout(res, 1500)); return r.continue(); });
+    holdGet = true;
+    await page.click('[data-action=save-playlist]');
+    await page.locator('#toast[data-code=stale_version]').waitFor({state: 'visible'});
+    holdGet = false; await page.unroute('**/api/call'); await settled(page);
+    const staleKept = {toasts: await toastsOf(page), heading: await text(page, 'main h2')};
+    await page.click('[data-edit-playlist] summary');
+    await a.write('playlists.update', {id: renamedId, patch: {name: 'Renamed again by the agent'}});
+    await page.fill('[data-edit-playlist] input[name=name]', 'Renamed on the page');
+    await logToasts(page);
+    let failGet = false; page.expected.push(/status of 500/);
+    await page.route('**/api/call', r => failGet && r.request().postDataJSON()?.name === K('playlists.get') ? r.fulfill({status: 500, contentType: 'application/json', body: JSON.stringify({error: 'MCP request failed: tools/call'})}) : r.continue());
+    failGet = true;
+    await page.click('[data-action=save-playlist]');
+    await page.waitForFunction(() => (window.kwToasts || []).length > 0 && document.querySelector('#app').getAttribute('aria-busy') === 'false');
+    await page.waitForTimeout(500);
+    failGet = false; await page.unroute('**/api/call'); page.expected.pop();
+    const staleFailed = {toasts: await toastsOf(page), heading: await text(page, 'main h2'), shown: await text(page, '#toast-text')};
+    await step(page, 'A playlist renamed by the agent, then Save on the page (re-read held 1.5 s); again, with the Host failing the re-read (HTTP 500, injected).',
+      'After the redraw the page shows the agent’s name and only then says it shows the current state; when the re-read fails, the page says only that it couldn’t answer.', async () => {
+      const claimed = staleKept.toasts.filter(t => /now shows the current state/.test(t.text));
+      check('S9 a stale message says the page shows the current state only after the page shows it; when the re-read fails, only the failure is said',
+        claimed.length > 0 && claimed.every(t => t.heading === 'Renamed by the agent' && t.loading === 'false') && staleKept.heading === 'Renamed by the agent'
+        && !staleFailed.toasts.some(t => /Something changed|current state/.test(t.text)) && staleFailed.shown === 'Kitewatch couldn’t answer just now.' && staleFailed.heading === 'Renamed by the agent');
+      provoked('s9', 'A stale save whose re-read the Host fails (HTTP 500, injected)', 'Message "' + staleFailed.shown + '"; the page stands as drawn', 'Refresh');
+      return 'Renamed elsewhere: "' + claimed[0]?.text.slice(0, 60) + '…" shown over the heading “' + claimed[0]?.heading + '”; re-read failing: "' + staleFailed.shown + '" only';
+    });
+    // A video removed by Infra's video.delete (a soft delete: the record stays, marked removed) while its watch page is open.
+    const removed = {};
+    for (const [w, p] of widths) {
+      const v = (await a.read('videos.search', {query: w === '1360' ? 'Bald Eagles' : 'Swearing In', limit: 1})).videos[0];
+      await route(p, '#/video/' + v.video_id);
+      const y = await syncsOf(p), n = await renders(p), t0 = Date.now(), now = (await a.read('account.get')).virtual_now;
+      await a.apply({event_id: 'browser-s9-removed-' + w, at: now, operation: 'video.delete', payload: {video_id: v.video_id}});
+      await p.locator('[data-watch][data-status=deleted]').waitFor({state: 'visible', timeout: 10000});
+      removed[w] = {ms: Date.now() - t0, text: await text(p, '[data-watch]'), title: v.title, quiet: (await syncsOf(p)) === y + 1 && (await renders(p)) === n};
+      await step(p, 'At ' + w + ' px, open “' + v.title + '”; Infra removes the video (video.delete) through its own MCP client.', 'Within one re-read the page says the video is no longer available, as YouTube does for a removed video.', async () => {
+        check('S9 at ' + w + ' px a video removed elsewhere while its page is open says so within one re-read', removed[w].quiet && removed[w].ms < 10000 && /No longer available/.test(removed[w].text));
+        return 'After ' + (removed[w].ms / 1000).toFixed(1) + ' s, by one background re-read (one quiet re-render): “No longer available”';
+      });
+    }
+    // The guide drawer: at 390 px on Home and at 1360 on a watch page it opens over the page; Escape and a click outside close it.
+    const drawer = {};
+    for (const [w, p, where] of [['390', phoneA, '#/home'], ['1360', page, '#/video/' + CARD]]) {
+      await route(p, where);
+      const openGuide = async () => { await p.click('[data-action=guide]'); return {expanded: await p.getAttribute('[data-action=guide]', 'aria-expanded'), shown: await p.locator('.kw-nav').isVisible()}; };
+      const o1 = await openGuide();
+      await p.keyboard.press('Escape');
+      const esc = {expanded: await p.getAttribute('[data-action=guide]', 'aria-expanded'), shown: await p.locator('.kw-nav').isVisible(), focus: await p.evaluate(() => document.activeElement?.dataset.action || '')};
+      const o2 = await openGuide();
+      await p.locator('.kw-foot .muted').click();
+      const out = {expanded: await p.getAttribute('[data-action=guide]', 'aria-expanded'), shown: await p.locator('.kw-nav').isVisible(), hash: await p.evaluate(() => location.hash)};
+      drawer[w] = {o1, esc, o2, out, where};
+      await step(p, 'At ' + w + ' px on ' + (w === '390' ? 'Home' : 'a watch page') + ', open the guide with ☰ and press Escape; open it again and click outside it.',
+        'The guide opens over the page with ☰ saying so; Escape closes it and gives the focus back to ☰; a click outside closes it.', async () => {
+        const x = drawer[w];
+        check('S9 at ' + w + ' px the guide drawer closes on Escape (focus back on ☰) and on a click outside, with aria-expanded set',
+          x.o1.expanded === 'true' && x.o1.shown && x.esc.expanded === 'false' && !x.esc.shown && x.esc.focus === 'guide' && x.o2.expanded === 'true' && x.o2.shown && x.out.expanded === 'false' && !x.out.shown && x.out.hash === x.where);
+        return 'Open: aria-expanded true; Escape: closed, focus on ☰; open again, click outside: closed, still on ' + x.out.hash;
+      });
+    }
+    // The loading cue of a change of view inside one page (a sort, Show more, a tab): its read is held 1.5 s.
+    let holdName = null;
+    await page.route('**/api/call', async r => { if (holdName && r.request().postDataJSON()?.name === holdName) await new Promise(res => setTimeout(res, 1500)); return r.continue(); });
+    const cueNow = () => page.evaluate(() => ({loading: document.querySelector('#app').dataset.loading || null, busy: document.querySelector('#app').getAttribute('aria-busy'),
+      bar: getComputedStyle(document.querySelector('.kw-progress')).display !== 'none', dim: Number(getComputedStyle(document.querySelector('main')).opacity)}));
+    const cue = {};
+    const viewChange = async (name, label, action, sel) => {
+      const n = await renders(page); holdName = K(name);
+      await action();
+      await page.waitForFunction(() => document.querySelector('#app').dataset.loading === 'view');
+      await page.waitForTimeout(400);   // the dim fades in over 0.15 s
+      cue[label] = {during: await cueNow(), placeholders: await count(page, 'main [data-loading]')};
+      await after(page, n); holdName = null;
+      cue[label].after = await cueNow(); cue[label].done = await count(page, sel);
+    };
+    await route(page, '#/channel/ch-nasa');
+    await viewChange('channels.get', 'sort', () => page.click('[data-sort=oldest]'), '[data-sort=oldest][aria-pressed=true]');
+    await viewChange('channels.get', 'more', () => page.click('[data-action=more-channel-videos]'), '[data-channel-videos] [data-video]');
+    await route(page, '#/video/' + CARD);
+    await viewChange('videos.transcript', 'tab', () => page.click('[data-action=tab-transcript]'), '[data-segment]');
+    await route(page, '#/search/' + encodeURIComponent('Mars'));
+    await viewChange('videos.search', 'search tab', () => page.click('main [data-filter=videos]'), 'main [data-video]');
+    await page.unroute('**/api/call');
+    await step(page, 'With each read held 1.5 s: sort a channel by Oldest, then Show more; open the Transcript tab of a watch page; the Videos tab of a search.',
+      'While each read is out the page dims under a loading bar (and is busy), with no placeholders replacing it; the cue goes once the page is drawn.', async () => {
+      const ok = x => x.during.loading === 'view' && x.during.busy === 'true' && x.during.bar && x.during.dim < 1 && x.placeholders === 0 && !x.after.loading && !x.after.bar && x.after.dim === 1 && x.done > 0;
+      check('S9 a change of view inside one page shows a visible loading cue (dimmed page and loading bar) until its read is drawn', Object.values(cue).every(ok) && Object.keys(cue).length === 4);
+      return Object.entries(cue).map(([k, x]) => k + ': dimmed to ' + x.during.dim + ', bar ' + (x.during.bar ? 'shown' : 'NOT shown') + ', then ' + (x.after.dim === 1 && !x.after.bar ? 'cleared' : 'NOT cleared')).join('; ');
+    });
+    // Tab titles change at once: another page shows "Loading… - Kitewatch" while its read is out, never the page before.
+    await route(page, '#/playlist/' + WATCH_LATER);
+    holdName = K('history.list');
+    await page.route('**/api/call', async r => { if (holdName && r.request().postDataJSON()?.name === holdName) await new Promise(res => setTimeout(res, 1500)); return r.continue(); });
+    const nTitle = await renders(page);
+    await page.evaluate(() => { location.hash = '#/history'; });
+    await page.waitForFunction(() => location.hash === '#/history' && !!document.querySelector('main [data-loading]'));
+    const titleDuring = await page.title();
+    await after(page, nTitle); holdName = null; await page.unroute('**/api/call');
+    const titleAfter = await page.title();
+    await step(page, 'From Watch Later, open History with its read held 1.5 s.', 'At once the tab says “Loading… - Kitewatch”, never Watch Later; then History’s own title.', async () => {
+      check('S9 the tab title changes at once on a page change: a neutral loading title, then the page\'s own', titleDuring === 'Loading… - Kitewatch' && titleAfter === 'Watch history - Kitewatch');
+      return 'During: “' + titleDuring + '”; after: “' + titleAfter + '”';
+    });
+    // A re-create at one instant (the GUI's sandbox clock does not move): create a playlist, delete it, create the same name again.
+    const clockBefore = (await a.read('account.get')).virtual_now;
+    await nav(page, 'Playlists');
+    const makeList = async () => { await page.click('[data-new-playlist] summary'); await page.fill('[data-new-playlist] input[name=name]', 'Same instant'); await click(page, '[data-new-playlist] [data-action=create-playlist]'); };
+    await makeList();
+    const first = (await a.read('playlists.list')).playlists.find(x => x.name === 'Same instant').playlist_id;
+    await route(page, '#/playlist/' + first);
+    await page.click('[data-edit-playlist] summary'); await page.click('[data-action=delete-playlist]');
+    await confirm(page);
+    await makeList();
+    const again = (await a.read('playlists.list')).playlists.filter(x => x.name === 'Same instant');
+    await step(page, 'On Playlists: create “Same instant”, delete it, and create “Same instant” again, with the run clock unchanged.', 'Each write commits; one playlist of that name is listed, with a new ID; the clock has not moved.', async () => {
+      const clockAfter = (await a.read('account.get')).virtual_now;
+      check('S9 create, delete and create again of the same playlist at one instant work, with a new ID', again.length === 1 && again[0].playlist_id !== first && clockAfter === clockBefore
+        && (await count(page, '[data-playlists] [data-playlist="' + again[0].playlist_id + '"]')) === 1 && (await count(page, '[data-toast-error], #toast[data-error]')) === 0);
+      return 'Created, deleted and created again at ' + clockBefore + '; listed once (' + plural(await count(page, '[data-playlists] [data-playlist]'), 'playlist') + ' in all)';
+    });
+    await phoneA.context().close();
 
     // ================= Run B: an early-clock run, for empty states =================
     sequence('s4', 'Empty states (an early-clock run)', null);

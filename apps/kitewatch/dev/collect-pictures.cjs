@@ -19,7 +19,7 @@
 //   a channel with none of these would show a frame of its own earliest video, under that video's licence.
 // - p/<name>.jpg: commenters keep the photographs collected for them earlier (pets, landscapes and objects, never a face,
 //   each from Commons with its own credit); people added with the real catalogue get one found by a phrase below.
-// The smoke fixtures' invented videos and channels have no pictures (the page shows placeholders for them).
+// The smoke fixtures' fictional videos and channels have no pictures (the page shows placeholders for them).
 // Downloads are cached outside the repository (PICTURE_CACHE, default <tmp>/kitewatch-pictures); only the resized JPEGs
 // are committed. Wikimedia gets at most one request a second, each PeerTube instance at most one a
 // second, with the User-Agent contact from KITEWATCH_CONTACT. A rerun on a filled cache needs no network.

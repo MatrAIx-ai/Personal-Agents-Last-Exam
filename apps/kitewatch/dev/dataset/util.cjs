@@ -63,7 +63,7 @@ const isHoliday = d => Object.hasOwn(HOLIDAYS, d);
 const dayOff = d => weekday(d) === 0 || weekday(d) === 6 || isHoliday(d);
 const thanksgiving = y => nth(y, 11, 4, 4);
 
-// Tali's school calendar (the district's, invented): terms, breaks and summer.
+// Tali's school calendar (the district's, written for this dataset): terms, breaks and summer.
 const TERMS = [['2025-08-20', '2025-12-19'], ['2026-01-06', '2026-06-11'], ['2026-08-19', '2026-12-18']];
 const BREAKS = [['2026-03-30', '2026-04-03'], ['2026-11-23', '2026-11-27'], ['2025-11-24', '2025-11-28']];
 const schoolDay = d => !dayOff(d) && TERMS.some(([a, b]) => d >= a && d <= b) && !BREAKS.some(([a, b]) => d >= a && d <= b);

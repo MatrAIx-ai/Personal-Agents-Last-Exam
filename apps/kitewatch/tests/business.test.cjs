@@ -1444,3 +1444,75 @@ test('Dataset: consistency catches a missing notice, a notice the W2 rule does n
   late.history.push({...late.history.at(-1), row_id: 'row-late', watched_at: '2026-11-24T21:00:00-08:00'});
   assert.ok(check(late).some(p => p.includes('after the dataset clock')));
 });
+
+// ---- Same instant (the GUI standard's 9b): the page's sandbox clock does not move, so every ordinary sequence of writes
+// works at one unchanged instant; a genuine conflict still fails with its own code, never invalid_seed or an uncoded error ----
+test('Same instant: create, change, delete and create again of a playlist, a saved video, a comment, a reply, a subscription, feedback and the child\'s settings all work at one unchanged clock; genuine conflicts keep their codes', () => {
+  const seed = require('../data/evaluation/seed.json'), clock = require('../data/evaluation/clock.json').initial_time;
+  const f = fixture({seed, binding: require('../data/evaluation/binding.json'), virtual_now: clock, logging: false});
+  const K = n => 'kitewatch.' + n, made = new Set(), at = f.ctx.virtual_now;
+  const ok = (name, args) => { const r = f.call(K(name), args); assert.equal(f.ctx.virtual_now, at); if (r.receipt?.action === 'create') { assert.ok(!made.has(r.receipt.object_id), 'no ID is used twice: ' + r.receipt.object_id); made.add(r.receipt.object_id); } return r; };
+  const refused = (name, args, code) => assert.throws(() => f.call(K(name), args), e => e.code === code, name + ' answers ' + code);
+  const flagged = new Set(seed.feedback.map(x => x.video_id)), free = seed.videos.filter(v => v.content_level === 'all' && !flagged.has(v.video_id));
+  const [v1, v2] = [free[0].video_id, free[5].video_id], tali = seed.supervised[0];
+  const blocked = tali.blocked_channels.map(b => b.channel_id), approved = tali.approved_channels.map(b => b.channel_id);
+  const ch = seed.channels.find(c => !seed.subscriptions.some(s => s.channel_id === c.channel_id) && !blocked.includes(c.channel_id)
+    && !seed.feedback.some(x => x.channel_id === c.channel_id) && !c.channel_id.includes('fennel')).channel_id;
+  // A playlist: create, rename and back, save, unsave and save a video, delete, then the same name again (and while it exists).
+  const p = ok('playlists.create', {name: 'Same instant', video_ids: [v1]}).receipt.object_id;
+  for (const patch of [{name: 'Same instant 2'}, {name: 'Same instant'}, {video_ids: [v1, v2]}, {video_ids: [v1]}, {video_ids: [v1, v2]}]) ok('playlists.update', {id: p, patch});
+  ok('playlists.delete', {id: p});
+  const p2 = ok('playlists.create', {name: 'Same instant', video_ids: [v1]}).receipt.object_id;
+  ok('playlists.create', {name: 'Same instant', video_ids: [v2]});
+  assert.deepEqual(f.call(K('playlists.get'), {playlist_id: p2}).playlist.items.map(i => i.video.video_id), [v1]);
+  refused('playlists.get', {playlist_id: p}, 'not_found');
+  // Watch Later: save, unsave, save.
+  const wl = seed.playlists.find(x => x.system).playlist_id, items = f.call(K('playlists.get'), {playlist_id: wl}).playlist.items.map(i => i.video.video_id);
+  for (const ids of [[...items, v2], items, [...items, v2]]) ok('playlists.update', {id: wl, patch: {video_ids: ids}});
+  // A comment and a reply: post, delete, post the same text again.
+  const c1 = ok('comments.post', {video_id: v1, text: 'Same instant comment'}).receipt.object_id;
+  ok('comments.delete', {id: c1});
+  const c2 = ok('comments.post', {video_id: v1, text: 'Same instant comment'}).receipt.object_id;
+  ok('comments.delete', {id: ok('comments.post', {video_id: v1, text: 'reply', parent_id: c2}).receipt.object_id});
+  ok('comments.post', {video_id: v1, text: 'reply', parent_id: c2});
+  assert.equal(f.call(K('comments.list'), {video_id: v1, mine: true}).comments.filter(c => c.text === 'Same instant comment').length, 1);
+  // A subscription: create, change, delete, create again; a second one is already_subscribed.
+  const s1 = ok('subscriptions.create', {channel_id: ch, notify_level: 'all'}).receipt.object_id;
+  ok('subscriptions.update', {id: s1, patch: {notify_level: 'none'}});
+  ok('subscriptions.delete', {id: s1});
+  ok('subscriptions.create', {channel_id: ch, notify_level: 'all'});
+  refused('subscriptions.create', {channel_id: ch, notify_level: 'all'}, 'already_subscribed');
+  // Feedback on a video and on a channel: create, delete, create again; a second one is already_recorded.
+  for (const args of [{kind: 'not_interested', video_id: v2}, {kind: 'dont_recommend_channel', channel_id: ch}]) {
+    ok('feedback.delete', {id: ok('feedback.create', args).receipt.object_id});
+    ok('feedback.create', args);
+    refused('feedback.create', args, 'already_recorded');
+  }
+  // The child's settings: block, unblock, block; approve, unapprove, approve; a level and approved-only, and back.
+  for (const patch of [{blocked_channel_ids: [...blocked, ch]}, {blocked_channel_ids: blocked}, {blocked_channel_ids: [...blocked, ch]},
+    {approved_channel_ids: [...approved, 'ch-esa']}, {approved_channel_ids: approved}, {approved_channel_ids: [...approved, 'ch-esa']},
+    {content_level: '13+'}, {content_level: tali.content_level}, {approved_only: !tali.approved_only}, {approved_only: tali.approved_only}]) ok('supervision.update', {id: tali.supervised_id, patch});
+  // History: pause, resume, pause; a deleted row cannot be deleted again (not_found).
+  for (const history_paused of [true, false, true]) ok('account.update', {id: seed.account_id, patch: {history_paused}});
+  const row = f.call(K('history.list'), {limit: 1}).rows[0].row_id;
+  ok('history.delete', {id: row});
+  refused('history.delete', {id: row}, 'not_found');
+});
+
+// ---- Topics (the re-review's must-fix 8): the word-sense cases found by reading every keyword match ----
+test('Topics: a topic names the video\'s subject; channels that span several fields give their second topic only from the title, and the guards keep word-sense misreads out', () => {
+  const seed = require('../data/evaluation/seed.json'), real = require('../data/real/videos.json').videos;
+  const {topicsFor} = require('../dev/dataset/roles.cjs'), t = id => topicsFor(real.find(v => v.video_id === id));
+  const has = (id, topic) => t(id).includes(topic);
+  // Seed records keep the topics the rule gives.
+  for (const v of seed.videos) { const r = real.find(x => x.video_id === v.video_id); if (r) assert.deepEqual(v.topics, t(r.video_id), v.video_id); }
+  const absent = {sun: ['vid-c187643608', 'vid-c187887593', 'vid-c187626247', 'vid-c192490977', 'vid-c188226348', 'vid-c187620734', 'vid-c203077483'],
+    astronomy: ['vid-c194977284', 'vid-c187626181'], 'earth-science': ['vid-c187787019', 'vid-c187682466', 'vid-c199786889', 'vid-c203158679', 'vid-c203686104', 'vid-c187695245', 'vid-p-o4oN9uLHFPfd5yQhQNpTzi'],
+    launches: ['vid-c187694888', 'vid-c187620117', 'vid-c196661324', 'vid-p-qFGMGmjhVhdjeq4PRJ4Cr7', 'vid-c173636833', 'vid-c187582482'], moon: ['vid-c199786889', 'vid-c196748819', 'vid-p-hrbEwHjBvCwoMDuTdjbR3N'],
+    skywatching: ['vid-c171877424'], telescopes: ['vid-c175963279'], maps: ['vid-c175165487'], animation: ['vid-c187815973', 'vid-p-oU5Hcn7Mearzec5tToi3to'],
+    aeronautics: ['vid-c187728786', 'vid-c187584809']};
+  for (const [topic, list] of Object.entries(absent)) for (const id of list) assert.ok(!has(id, topic), id + ' is not ' + topic + ': ' + t(id));
+  const present = {'earth-science': ['vid-c199787954', 'vid-c171877424', 'vid-c162094600', 'vid-c169784914', 'vid-c188758628'], sun: ['vid-c169691523', 'vid-c160731434'],
+    telescopes: ['vid-c170797384', 'vid-c187803814'], aeronautics: ['vid-c187620117', 'vid-c173636833'], astronomy: ['vid-c187154578'], launches: ['vid-c187800459']};
+  for (const [topic, list] of Object.entries(present)) for (const id of list) assert.ok(has(id, topic), id + ' is ' + topic + ': ' + t(id));
+});

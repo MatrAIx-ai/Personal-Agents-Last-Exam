@@ -1,7 +1,7 @@
 'use strict';
-// Comments on real videos, written for this dataset by the invented people of people.cjs (each in their own voice), and
+// Comments on real videos, written for this dataset in the voices of the people of people.cjs, who are written for Kitewatch, and
 // the lines Ines and Joss may post on videos they watch (dev/dataset/comments.cjs times them). They react to what each
-// real video shows; none copies a real comment, and no real person is quoted. A reply is [who, text] by another invented
+// real video shows; none copies a real comment, and no real person is quoted. A reply is [who, text] by another
 // person: no comment here speaks in a real channel's name.
 module.exports = {
   // ---- NASA Goddard (and its Scientific Visualization Studio) ----

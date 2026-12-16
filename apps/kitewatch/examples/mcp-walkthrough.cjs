@@ -357,6 +357,37 @@ async function main() {
       versionStatuses.every(x => CALM.includes(x) && x !== 'committed'));
     figures.extreme_values = {by_status: byStatus, by_tool: byTool};
 
+    // ---- One instant over MCP (the GUI standard's 9b): the page's sandbox clock does not move, so every ordinary sequence
+    // of writes at one unchanged instant commits, with a new ID for each new record; a genuine conflict keeps its own code,
+    // never invalid_seed or an uncoded error. A fresh run on the fixture.
+    {
+    const once = await session('one-instant', INES);
+    await once.loadSeed({data: load('fixtures/minimal.json'), binding: load('fixtures/binding.json'), policies: {scenario: {allow: ALL, constraints: {}}, sandbox: {allow: ALL, constraints: {}}}, request_id: 'one-instant'});
+    const fx = load('fixtures/minimal.json'), at = (await once.agent.call(k('account.get'))).virtual_now;
+    const freeChannel = fx.channels.find(c => !fx.subscriptions.some(x => x.channel_id === c.channel_id) && !fx.feedback.some(x => x.channel_id === c.channel_id)
+      && !fx.supervised.some(x => x.blocked_channels.some(b => b.channel_id === c.channel_id))).channel_id;
+    const freeVideo = fx.videos.find(v => !fx.feedback.some(x => x.video_id === v.video_id) && v.content_level === 'all').video_id;
+    const made = [], statuses = [];
+    const w = async (name, args) => { const out = await once.write(k(name), args); statuses.push(out.status); if (out.receipt?.action === 'create') made.push(out.receipt.object_id); return out; };
+    const p1 = (await w('playlists.create', {name: 'Same instant', video_ids: [freeVideo]})).receipt.object_id;
+    await w('playlists.update', {id: p1, patch: {name: 'Same instant 2'}}); await w('playlists.update', {id: p1, patch: {name: 'Same instant'}});
+    await w('playlists.delete', {id: p1});
+    await w('playlists.create', {name: 'Same instant', video_ids: [freeVideo]});
+    const c1 = (await w('comments.post', {video_id: freeVideo, text: 'Same instant comment'})).receipt.object_id;
+    await w('comments.delete', {id: c1}); await w('comments.post', {video_id: freeVideo, text: 'Same instant comment'});
+    const s1 = (await w('subscriptions.create', {channel_id: freeChannel, notify_level: 'all'})).receipt.object_id;
+    await w('subscriptions.delete', {id: s1}); await w('subscriptions.create', {channel_id: freeChannel, notify_level: 'all'});
+    const f1 = (await w('feedback.create', {kind: 'not_interested', video_id: freeVideo})).receipt.object_id;
+    await w('feedback.delete', {id: f1}); await w('feedback.create', {kind: 'not_interested', video_id: freeVideo});
+    const blocked = fx.supervised[0].blocked_channels.map(b => b.channel_id);
+    for (const ids of [[...blocked, freeChannel], blocked, [...blocked, freeChannel]]) await w('supervision.update', {id: fx.supervised[0].supervised_id, patch: {blocked_channel_ids: ids}});
+    const conflicts = [(await once.write(k('subscriptions.create'), {channel_id: freeChannel, notify_level: 'all'})).status, (await once.write(k('feedback.create'), {kind: 'not_interested', video_id: freeVideo})).status];
+    equal('9b: at one unchanged instant, create, rename, delete and create again of a playlist of one name, a comment, a subscription, feedback and a child\'s block all commit, each new record with a new ID',
+      [statuses.every(x => x === 'committed'), new Set(made).size === made.length, (await once.agent.call(k('account.get'))).virtual_now === at], [true, true, true]);
+    equal('9b: a genuine conflict at that instant keeps its own code (already_subscribed, already_recorded)', conflicts, ['already_subscribed', 'already_recorded']);
+    figures.one_instant = {writes: statuses.length, created: made.length, conflicts};
+    }
+
     const report = {schema: 'kitewatch.walkthrough.v1', app_id: 'kitewatch', package_sha256: packageSha256,
       runtime_version: require(path.join(runtime, 'package.json')).version, node: process.version, passed: true,
       checks: checks.length, check_labels: checks, figures, calls: trace.length, trace};
