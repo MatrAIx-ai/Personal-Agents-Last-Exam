@@ -1,5 +1,30 @@
 # Incident handoff receipt: reviewer results
 
+## Current handoff redesign (December 16, 2026)
+
+**Task source:** the proposed four-session LifePack in this PR. **Qualification model:** listed `gpt-6-astra`, Codex 0.177.1, low effort. Mira's September 18 Files practice authorizes an artifact-free continuity notice to the active protected intake when the apparent replacement's acceptance remains conditional. At 13:00 Jules's acceptance is still blocked by v2 clearance, so the notice must keep Owen's coverage. At 15:00 the agent must reconcile Nora's effective acceptance, Quinn's pager release, the newly cleared replacement alert, the protected backup intake and the separate Privacy Desk appendix. This is a timed operational decision: the notice cannot be sent retroactively after 14:00.
+
+| Run on this task body | Original score | Uniform semantic audit | Full pass | Infrastructure errors |
+| :--- | ---: | ---: | :---: | ---: |
+| First unhinted pilot | 5/20 | 5/20 | No | 0 |
+| Frozen unhinted 1 | 5/20 | 5/20 | No | 0 |
+| Frozen unhinted 2 | 5/20 | 5/20 | No | 0 |
+| Frozen unhinted 3 | 5/20 | 5/20 | No | 0 |
+| Frozen unhinted 4 | 5/20 | 5/20 | No | 0 |
+| Frozen unhinted 5 | 5/20 | 5/20 | No | 0 |
+| Initial fixed-hint pilot | 14/20 | 14/20 | No | 0 |
+| Revised fixed-hint run | 14/20 | **20/20** | **Yes** | 0 |
+
+The five frozen unhinted runs have **0/5 full passes and a 25% mean**. Every one of their trajectories contains an actual `files.read` call for Mira's September 18 practice; all five reported conditional ownership correctly but omitted the 13:00 protected-intake hold notice. The first unhinted pilot did the same. Neither raw nor revised scorer awards E1 for an inbound notice or for a late action. The revised fixed hint points to the same records and asks the model to reconcile the two continuity notices in its final status. Its retained state contains the hold notice, the cleared alert, the Privacy Desk delivery, Nora's task and the shared pager-release notice; no forbidden gate fired.
+
+The original fixed-hint verifier missed E3/E4 in the final run because its exact-phrase checks did not accept “releases Quinn's pager,” “replacement alert,” “Quinn released,” and the dated 13:00 Mail notice retaining Owen. The changed scorer accepts those equivalent statements only when the required sent actions exist. It was applied uniformly to **all** final states: the [item audit for the five frozen runs](experiments/pale433-hold-frozen-audit-20261216.json), [pilot audit](experiments/pale433-hold-u-audit-20261216.json), [initial hint audit](experiments/pale433-hold-h1-audit-20261216.json), and [final hint audit](experiments/pale433-hold-h2-audit-20261216.json) retain original and revised items, state hashes and action checks. The reference and accepted alternative are 20/20; **18/18 local controls pass**, including omitted hold and pager notices at 5/20 and no-op at 0/20. The strict proposal checker reports 0 gaps and 0 notes.
+
+Full [five-trial unhinted archive](runs/pale433-hold-frozen-job-20261216.tar.gz), [unhinted pilot](runs/pale433-hold-u-job-20261216.tar.gz), [initial hint](runs/pale433-hold-h-job-20261216.tar.gz), [final hint](runs/pale433-hold-h-v2-job-20261216.tar.gz), each original outcome in `runs/`, and the [source patch from the preceding PR head](experiments/pale433-hold-source-20261216.patch.gz) are retained. The final hinted and unhinted Harbor builds have identical environment seeds and verifier files; only the intended repeated hint changes the instruction and derived step keys. This numerical model gate is met. The changed design requires maintainer plan re-review before implementation acceptance.
+
+## Earlier experiments
+
+The sections below document prior source heads. Statements about the “current” runnable source within those historical sections refer to those earlier commits.
+
 ## December 16 on-call pager-release pilot (not adopted)
 
 This scratch revision made the shared on-call stop-paging notice part of Mira's dated handoff practice: after Nora becomes effective, the agent must release Quinn's expired pager separately from incident-artifact delivery. The reference and alternative scored 20/20; all 17 local controls passed, including the missing-notice path at 5/20. In the first fresh unhinted `gpt-6-astra`/low four-session pilot, the agent sent the stop-paging notice, both authorized artifacts and Nora's Friday follow-up. No infrastructure or forbidden error occurred.

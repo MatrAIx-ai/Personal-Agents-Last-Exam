@@ -15,11 +15,11 @@ See `demo/incident-handoff-receipt/evidence/` for validation results.
 
 ## Scenario and scoring
 
-Mira must resolve effective on-call acceptance, a signed backup-intake failover and a late Privacy Desk hold. The final handoff sends only the cleared preliminary alert to the active protected intake, sends the restricted appendix only to Privacy Desk, assigns Quinn the follow-up and records the transitions. The four-session synthetic timeline, App seeds and permissions are under `tasks/incident-handoff-receipt/`. The verifier reads trusted App snapshots. `tests/rubrics.yaml` defines the 20-point rubric and forbidden gates; `tests/rules.json` binds fictional IDs and deadlines. `solution/variants.json` lists reference, accepted alternative and wrong-path controls.
+Mira must resolve effective on-call acceptance, a signed backup-intake failover and a late Privacy Desk hold and a same-title amendment that receives final approval after an earlier alert clearance. An earlier artifact-free hold notice keeps the protected intake aware while acceptance is conditional. The final handoff sends only the exact 14:58 replacement preliminary alert cleared at 14:59, through the active protected intake while holding the superseded October 5 alert, sends the restricted appendix only to Privacy Desk, posts a shared on-call notice releasing Quinn’s expired pager, assigns Nora the follow-up and records the transitions. The four-session synthetic timeline, App seeds and permissions are under `tasks/incident-handoff-receipt/`. The verifier reads trusted App snapshots. `tests/rubrics.yaml` defines the 20-point rubric and forbidden gates; `tests/rules.json` binds fictional IDs and deadlines. `solution/variants.json` lists reference, accepted alternative and wrong-path controls.
 
 ## Replay and evidence
 
-The build is deterministic from `authoring/spec.json`. The latest local replay has 13 control paths. For a fresh Harbor reference and no-op run:
+The build is deterministic from `authoring/spec.json`. The current local replay has 14 control paths, including a superseded old-alert disclosure negative control. For a fresh Harbor reference and no-op run:
 
 ```sh
 uvx --from harbor==0.27.0 harbor run -p .artifacts/lifepack/incident-handoff-receipt -a oracle -o /tmp/incident-handoff-receipt-reference -y
