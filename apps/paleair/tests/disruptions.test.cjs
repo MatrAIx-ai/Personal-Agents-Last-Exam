@@ -14,6 +14,29 @@ const CANCEL = {
 };
 const offerId = (base, trip) => base + '/' + trip.replace('trip-', '');
 
+test('W5: a voluntary invitation can be limited to the listed alternatives', () => {
+  for (const limited of [true, false]) {
+    const app = fixture();
+    const paid = app.trip(TRIPS.pnr).paid_cents;
+    const offer_id = offerId('of-426', TRIPS.pnr);
+    app.ev('paleair.offer.issued', '2027-02-19T08:00:00-07:00', {
+      flight_id: 'op-PA218-2027-02-22', offer_id: 'of-426',
+      alternatives: ['PA220-2027-02-23'], expires_at: '2027-02-21T08:00:00-07:00',
+      ...(limited ? { listed_only: true } : {}),
+    });
+    const offer = app.call('paleair.offers.list', { trip_id: TRIPS.pnr }).offers[0];
+    assert.equal(Boolean(offer.listed_only), limited);
+    const accept = (listing_id) => app.call('paleair.offers.accept', { offer_id, listing_id });
+    if (limited) {
+      app.rejects('not_eligible', () => accept('PA214-2027-02-22'));
+      assert.match(app.notices('offer_issued')[0].text, /PA220-2027-02-23 only/);
+    }
+    const accepted = accept(limited ? 'PA220-2027-02-23' : 'PA214-2027-02-22');
+    assert.equal(accepted.offer.status, 'accepted');
+    assert.equal(accepted.trip.paid_cents, paid);
+  }
+});
+
 test('W5 core: a 3 h 35 min schedule change opens an offer; accepting rebooks at no charge; after expires_at it is rejected', () => {
   const app = fixture();
   const paid = app.trip(TRIPS.pnr).paid_cents;

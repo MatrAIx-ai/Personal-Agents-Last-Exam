@@ -135,6 +135,7 @@ function offerView(data, o, now) {
     flight_id: o.op_flight_id,
     affected_segment_ids: o.segment_ids.slice(),
     alternatives: o.alternatives.slice(),
+    ...(o.listed_only ? { listed_only: true } : {}),
     refund_allowed: o.refund_allowed,
     issued_at: o.issued_at,
     expires_at: o.expires_at,

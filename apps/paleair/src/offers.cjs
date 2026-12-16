@@ -45,6 +45,7 @@ function notDeparted(offer, affected, now, what) {
 // flight's scheduled date or the day after, is on sale and has seats.
 function eligible(data, offer, segment, flight, now, live) {
   if (flight.origin !== segment.origin || flight.destination !== segment.destination) return 'it does not fly ' + segment.origin + ' to ' + segment.destination;
+  if (offer.listed_only && !offer.alternatives.includes(flight.listing_id)) return 'this offer is limited to the listed flights';
   const date = offer.flight_date;
   const day = clock.localDate(flight.departure_ms, catalog.airport(data, flight.origin).timezone);
   if (!offer.alternatives.includes(flight.listing_id) && day !== date && day !== clock.addDays(date, 1)) return 'it is not on ' + date + ' or the next day';

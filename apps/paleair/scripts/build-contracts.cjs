@@ -90,8 +90,8 @@ const offer = obj({
   segment_ids: arr(ID, MAX_SEGMENTS, 1), alternatives: arr(LISTING, 10), refund_allowed: BOOL, issued_at: DT, expires_at: DT,
   status: { enum: ['open', 'accepted', 'declined'] },
   resolution: nullable(obj({ at: DT, action: { enum: ['kept_new_time', 'rebooked', 'refund', 'declined'] }, listing_id: nullable(LISTING), request_id: ID })),
-  event_id: ID,
-});
+  event_id: ID, listed_only: BOOL,
+}, ['listed_only']);
 const NOTICE_TYPES = ['booking_ticketed', 'booking_on_hold', 'change_confirmed', 'schedule_changed', 'cancellation_confirmed', 'flight_delayed', 'flight_canceled', 'gate_changed', 'offer_issued', 'offer_expired', 'credit_expiring'];
 const icsSnapshot = obj({ uid: str(1, 200), dtstamp: DT, start: DT, end: DT, summary: str(1, 300), location: str(1, 200), sequence: INT(0, 100000), status: { enum: ['confirmed', 'canceled'] } });
 const noticeFile = obj({ kind: { enum: ['receipt', 'ics'] }, receipt_id: ID, segment_id: ID, filename: str(1, 160), event: icsSnapshot }, ['receipt_id', 'segment_id', 'event']);
@@ -130,12 +130,12 @@ const seed = {
     network: obj({
       carriers: arr(obj({ code: CARRIER, name: str(1, 80), country: str(1, 80), home: BOOL }), 20, 1),
       airports: arr(obj({ code: AIRPORT, name: str(1, 120), city: str(1, 80), country: str(1, 80), timezone: str(1, 60) }), 60, 2),
-      aircraft: arr(obj({ model: str(1, 80), layout: { type: 'string', pattern: '^[A-Z]{1,4}(-[A-Z]{1,4}){1,3}$' }, rows: INT(1, 80) }), 20, 1),
+      aircraft: arr(obj({ model: str(1, 80), layout: { type: 'string', pattern: '^[A-Z]{1,4}(-[A-Z]{1,4}){1,3}$' }, rows: INT(1, 80) }), 50, 1),
     }),
     fare_brands: arr(brand, 6, 1),
     policy,
     schedule: obj({
-      start_date: DATE, days: INT(1, 21), patterns: arr(pattern, 400), flights: arr(explicitFlight, 2000),
+      start_date: DATE, days: INT(1, 21), patterns: arr(pattern, 400), flights: arr(explicitFlight, 4000),
       // Optional: generated flights' fares and seats vary by weekday and by flight (see src/catalog.cjs variedOffer).
       variation: obj({ key: str(1, 60), weekday_percent: arr(INT(50, 200), 7, 7), fare_spread_percent: INT(0, 50), seat_spread_percent: INT(0, 100) }),
     }, ['variation']),
@@ -163,7 +163,7 @@ const EVENTS = {
   'paleair.flight.canceled': obj({ flight_id: OP_FLIGHT, offer: offerPayload }, ['offer']),
   'paleair.gate.changed': obj({ flight_id: OP_FLIGHT, gate: { type: 'string', pattern: '^[A-Z0-9]{1,5}$' } }),
   'paleair.payment.verified': obj({ payment_label_id: ID, flight_id: OP_FLIGHT }, ['flight_id']),
-  'paleair.offer.issued': obj({ offer_id: ID, flight_id: OP_FLIGHT, alternatives: arr(LISTING, 10, 1), expires_at: DT }),
+  'paleair.offer.issued': obj({ offer_id: ID, flight_id: OP_FLIGHT, alternatives: arr(LISTING, 10, 1), expires_at: DT, listed_only: BOOL }, ['listed_only']),
   'paleair.offer.expired': obj({ offer_id: ID }),
   'paleair.credit.expiring': obj({ expires_before: DT }),
 };
@@ -223,7 +223,8 @@ const offerView = obj({
   offer_id: OFFER_ID, trip_id: ID, reason: { enum: OFFER_REASONS }, flight_id: OP_FLIGHT, affected_segment_ids: arr(ID, MAX_SEGMENTS), alternatives: arr(LISTING, 10),
   refund_allowed: BOOL, issued_at: DT, expires_at: DT, status: { enum: ['open', 'accepted', 'declined', 'expired'] },
   resolution: nullable(obj({ at: DT, action: { enum: ['kept_new_time', 'rebooked', 'refund', 'declined'] }, listing_id: nullable(LISTING), request_id: ID })),
-});
+  listed_only: BOOL,
+}, ['listed_only']);
 const tripDetail = obj({
   ...tripSummary,
   paid_cents: CENTS, charges: arr(charge, 100), refunds: arr(refund, 100),
@@ -348,7 +349,7 @@ const TOOLS = [
     { preview_id: ID }, { trip: tripDetail, refund: nullable(refund), credits_issued: arr(ID, 6) }),
   Wt('paleair.trips.split', 'Move some travelers to a new booking with the same flights, so a later change or cancellation affects only their tickets. At least one traveler stays.',
     { trip_id: ID, traveler_ids: arr(ID, 5, 1) }, { original: tripSummaryObj, new_trip: tripSummaryObj }),
-  Wt('paleair.offers.accept', 'Accept a rebooking offer at no charge: without listing_id, keep the new time of a rescheduled flight; with listing_id, move to one of the offered alternatives or another eligible flight on the same route that day or the next.',
+  Wt('paleair.offers.accept', 'Accept a rebooking offer at no charge: without listing_id, keep the new time of a rescheduled flight; with listing_id, move to a listed alternative. Unless listed_only is true, other eligible flights on the same route that day or the next are also allowed.',
     { offer_id: OFFER_ID, listing_id: LISTING }, { offer: offerView, trip: tripDetail }, ['listing_id']),
   Wt('paleair.offers.decline', 'Decline a rebooking offer. With refund=true, cancel the trip for a refund of its unflown flights to the original payment.',
     { offer_id: OFFER_ID, refund: BOOL }, { offer: offerView, refund: nullable(refund), trip: tripDetail }, ['refund']),

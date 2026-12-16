@@ -67,6 +67,7 @@ function openOffers(data, offer, flight, reason, matches, at, event) {
     const id = offer.offer_id + '/' + trip.record_locator;
     data.offers.push({
       offer_id: id, base_offer_id: offer.offer_id, trip_id: trip.trip_id, op_flight_id: flight.op_flight_id,
+      ...(offer.listed_only ? { listed_only: true } : {}),
       flight_date: flight.date, reason, segment_ids: segs.map((s) => s.segment_id), alternatives: offer.alternatives.slice(),
       // The airline's own change or cancellation allows a refund; a voluntary
       // offer does not, unless PaleAir has already canceled the flight it covers.
@@ -237,7 +238,7 @@ const handlers = {
       notices.record(data, {
         type: 'offer_issued', at: ctx.virtual_now, trip, src: event,
         title: 'A rebooking offer for PaleAir ' + segs[0].flight_number,
-        text: 'PaleAir offers to move ' + segs[0].flight_number + ' to ' + alternativesText(p) + ' at no charge. The offer is open until ' + deadline(data, f, p.expires_at) + '.',
+        text: 'PaleAir offers to move ' + segs[0].flight_number + ' to ' + (p.listed_only ? p.alternatives.join(' or ') + ' only' : alternativesText(p)) + ' at no charge. The offer is open until ' + deadline(data, f, p.expires_at) + '.',
       });
     }
     return reached.length;
