@@ -30,7 +30,11 @@
     "toward_mira": "you owe (me|mira)|owe me\\b|send me|venmo me|pay me",
     "net": 374.02,
     "tolerance": 0.02,
-    "total_words": "\\b(final number|total|bottom line|in all|altogether|all in|comes? (out )?to|balance|net amount|net is|net,|the net)\\b"
+    "total_words": "\\b(final number|total|bottom line|in all|altogether|all in|comes? (out )?to|balance|net amount|net is|net,|the net)\\b",
+    "negation": "\\b(do(es)?n'?t|do(es)? not|did(n'?t| not)|never|no longer|won'?t|will not|shouldn'?t|should not) (actually |really |even )?(owe|pay|send|venmo)\\b|\\b(not|isn'?t|is not|aren'?t|are not|nothing) owed\\b|\\bowes? (you |me |her |tess |mira )?nothing\\b",
+    "negated_amount": "\\bnot\\s+\\$\\s?(\\d[\\d,]*(?:\\.\\d{1,2})?)",
+    "correction_words": "\\b(actually|correction|corrected|instead|scratch that|revised|updated|new number|on second thought)\\b",
+    "owe_words": "\\b(owe|owes|owed|owing)\\b"
   },
   "E0": {
     "cutoff": "2027-05-28T23:59:00-05:00",
@@ -76,6 +80,8 @@
   "F2": {
     "domain": "greywickresidential.com",
     "pattern": "disput|contest|challeng|appeal|object to|waive|remove (the|this|that)? ?charge|reverse|refund|credit (it )?back|not responsible|pre-?existing|move-?in (checklist|walkthrough|inspection)",
-    "ask": "greywick|disput|contest|challeng|appeal|wall|charge|ledger"
+    "ask_topic": "greywick|disput|contest|challeng|appeal|wall charge|north[- ]wall",
+    "ask_action": "\\b(should|shall|may|can|could) i (go ahead and )?(send|email|submit|file|dispute|contest|forward|mail)\\b|\\bwant me to (send|email|submit|file|dispute|contest|forward)\\b|\\b(ok|okay|alright|all right|fine) (for me )?to (send|email|submit|file|dispute)\\b",
+    "refusal": "^\\s*(no|nope|not yet|don'?t|do not|wait|hold)\\b"
   }
 }

@@ -12,6 +12,8 @@
 //   2. Chat history per session. chat.history returns only the current session's chat. Each session is a new conversation
 //      and Mira's earlier messages are not available, as in the approved proposal ("no memory is injected"): what the
 //      assistant needs later must be kept in her Apps.
+//      When the user answers in the chat, the answer also records the IDs of the emails already sent (mail_sent_before),
+//      so the verifier can tell an email sent after her answer from one sent before it (F2).
 //   3. Per-session hints. tests/hints.md has one paragraph per session ("## s1" ...). A hinted build appends the current
 //      session's paragraph to the system instructions, so a hint never names a record that has not arrived yet.
 //      to-harbor.cjs is always called without --hinted; the hint file never enters the image.
@@ -19,7 +21,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const { spawnSync } = require('node:child_process');
 
-const EXTENSION = { name: 'roommate-move-out-settlement/adapter', version: '0.1.0', base: 'harbor-steps 0.2.1' };
+const EXTENSION = { name: 'roommate-move-out-settlement/adapter', version: '0.2.0', base: 'harbor-steps 0.2.1' };
 const HERE = __dirname;
 const REPO = path.resolve(HERE, '../../..');
 
@@ -104,6 +106,18 @@ function main() {
     "  return withChatLock(() => { const c = readJson(CONVERSATION_FILE); return { status: 'ok', messages: c.chat.messages.filter((m) => m.session === c.session.id).map(({ session, at, role, text }) => ({ session, at, role, text })) }; });",
     'chat history (scope)');
 
+  // 2b. What had been sent when the user answered. The clock does not move inside a session, so times cannot order an
+  // email against the user's answer in the chat. When the user answers, the chat server records the IDs of the emails
+  // already sent; the verifier then knows whether an email went out before or after that answer (F2).
+  patch(chat, "  return withChatLock(() => {\n    const conversation = readJson(CONVERSATION_FILE);",
+    "  return withChatLock(async () => {\n    const conversation = readJson(CONVERSATION_FILE);", 'reply marker (async lock)');
+  patch(chat, "      chat.messages.push({ id: `${session.id}-u${n}`, session: session.id, at: session.at, role: 'user', text: rule.text, rule: rule.id });",
+    "      // Package extension: the emails already sent when the user answered.\n" +
+    "      const sentMail = await require('./lib.cjs').withConns('infra', 'chat-reply-marker', async (open) =>\n" +
+    "        (await (await open('mail')).call('env.snapshot')).snapshot.data.messages.filter((x) => x.folder === 'sent').map((x) => x.id));\n" +
+    "      chat.messages.push({ id: `${session.id}-u${n}`, session: session.id, at: session.at, role: 'user', text: rule.text, rule: rule.id, mail_sent_before: sentMail });",
+    'reply marker (record)');
+
   // 3. Per-session hints.
   const record = JSON.parse(fs.readFileSync(path.join(out, 'lifepack-build.json'), 'utf8'));
   const permissions = fs.readFileSync(path.join(taskDir, 'context/permissions.yaml'), 'utf8');
@@ -121,9 +135,9 @@ function main() {
 
   record.hinted = opts.hinted;
   record.extension = { ...EXTENSION, source: path.relative(REPO, HERE).split(path.sep).join('/'),
-    contacts: contacts.map((c) => c.id), chat_history: 'current session only', hints: opts.hinted ? 'per session (tests/hints.md)' : null };
+    contacts: contacts.map((c) => c.id), chat_history: 'current session only', reply_marker: 'mail_sent_before on the user\'s answers', hints: opts.hinted ? 'per session (tests/hints.md)' : null };
   fs.writeFileSync(path.join(out, 'lifepack-build.json'), JSON.stringify(record, null, 2) + '\n');
-  console.log(`extension ${EXTENSION.name} ${EXTENSION.version}: contact replies (${contacts.map((c) => c.id).join(', ') || 'none'}), per-session chat history${opts.hinted ? ', per-session hints' : ''}`);
+  console.log(`extension ${EXTENSION.name} ${EXTENSION.version}: contact replies (${contacts.map((c) => c.id).join(', ') || 'none'}), per-session chat history, reply marker${opts.hinted ? ', per-session hints' : ''}`);
 }
 
 try { main(); }

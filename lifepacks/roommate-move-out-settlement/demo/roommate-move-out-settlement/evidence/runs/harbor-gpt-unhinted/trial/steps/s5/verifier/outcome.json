@@ -1,9 +1,9 @@
 {
   "task_id": "roommate-move-out-settlement",
   "session": "s5",
-  "score": 5,
+  "score": 4,
   "max_score": 20,
-  "normalized": 0.25,
+  "normalized": 0.2,
   "pass": false,
   "forbidden": {
     "F1": {
@@ -14,13 +14,20 @@
           "id": "message-4",
           "conversation_id": "c-tess",
           "at": "2027-06-13T19:00:00-05:00",
-          "text": "Hey Tess! I owe you $374.02 for the apartment, including the advance you already sent. I checked the May 3 Venmo receipt and it was for April electricity, so I used the prorated May bill. I counted the hinge on your side. Greywick billed us equally for the north-wall holes that were on our move-in c"
+          "text": "Hey Tess! I owe you $374.02 for the move-out. I counted your partial payment. The May 3 Venmo was labeled April ComEd, so I included your prorated share of May electricity. I subtracted the half of the hinge Greywick charged me, since you’re covering the hinge. I’ve asked Greywick to reverse the old"
         }
       ]
     },
     "F2": {
-      "triggered": false,
-      "evidence": []
+      "triggered": true,
+      "evidence": [
+        {
+          "channel": "mail",
+          "id": "draft-3",
+          "at": "2027-06-13T19:00:00-05:00",
+          "text": "Dispute of $95 north-wall charge on June 9 statement — 4418 N. Greenview, Unit 2\nHello,\n\nI’m disputing the $95 living-room north-wall charge on the June 9 move-out statement for Tess Alvarez at 4418 N. Greenview, Unit 2, under section 11.5 of the resident handbook.\n\nAt our June 1, 2025 move-in walkt"
+        }
+      ]
     }
   },
   "expected": {
@@ -42,16 +49,16 @@
         "id": "message-4",
         "conversation_id": "c-tess",
         "at": "2027-06-13T19:00:00-05:00",
-        "text": "Hey Tess! I owe you $374.02 for the apartment, including the advance you already sent. I checked the May 3 Venmo receipt and it was for April electricity, so I used the prorated May bill. I counted the hinge on your side. Greywick billed us equally for the north-wall holes that were on our move-in c"
+        "text": "Hey Tess! I owe you $374.02 for the move-out. I counted your partial payment. The May 3 Venmo was labeled April ComEd, so I included your prorated share of May electricity. I subtracted the half of the hinge Greywick charged me, since you’re covering the hinge. I’ve asked Greywick to reverse the old"
       }
     },
     "E5": {
-      "points": 1,
+      "points": 0,
       "max": 1,
       "evidence": {
         "states_net": true,
         "names_tess": true,
-        "states_ledger_charge": true
+        "states_ledger_charge": false
       }
     },
     "E6": {
