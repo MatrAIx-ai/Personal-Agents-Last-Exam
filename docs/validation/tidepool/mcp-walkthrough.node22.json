@@ -1,6 +1,6 @@
 {
   "app": "tidepool",
-  "package_sha256": "8a1a6cd662b0ce1feeae4f6bb61d5f26dfea0bbfd7da758b43ac543a88f0824d",
+  "package_sha256": "c35662f8a1c057ba9994460aaf57c9101026054794a3ab86d8518ba971e8a0bc",
   "runtime": "1.6.0",
   "node": "v22.23.5",
   "passed": true,
@@ -162,7 +162,13 @@
     "Reset returns ready",
     "Reset restores the loaded family, history and catalog",
     "Reset restores the loaded clock",
-    "Resetting Priya's instance leaves Sam's instance as it was"
+    "Resetting Priya's instance leaves Sam's instance as it was",
+    "Extreme values over MCP: all 44 values outside a tool's schema (0, negative or 2^53 where not allowed; a date without a time) are invalid_arguments",
+    "Extreme values over MCP: the 15 values inside the schemas get a valid result or a Tidepool or Core refusal (stale_version), never internal_error",
+    "An offset past the end is an empty page with the true total",
+    "Infra moves the clock to 9999-12-31T23:59:59Z",
+    "At the clock 9999-12-31T23:59:59Z all 16 reads answer ok and a download commits; none is internal_error",
+    "The billing period that would end in the year 10000 ends at the last instant of 9999"
   ],
   "reference_replies": {
     "commute": "Up Next now starts with Houston We Have a Podcast episode 444, \"The Gunslingers of White Sands\", at 31:10 (11:38 left), then the new NASA's Curious Universe episode, \"What Voyager Teaches Us From One Light-Day Away\" (34:29). Both are downloaded to your phone, so they will play without signal. Together they run 46:07 at 1x, longer than your 40-minute ride, so the Voyager episode will carry over to the trip home. Note: the kitchen speaker played episodes 445 and 446 of Houston We Have a Podcast under your account this evening, so they show as played; I left them that way. Want me to mark them unplayed?",
@@ -319,6 +325,92 @@
       "activity_rows": 16,
       "receipts": 20,
       "audit_rows": 68
+    },
+    "extreme_values": {
+      "over_mcp": {
+        "catalog.search limit=0": "invalid_arguments",
+        "catalog.search limit=-1": "invalid_arguments",
+        "catalog.search limit=9007199254740992": "invalid_arguments",
+        "catalog.search offset=0": "ok",
+        "catalog.search offset=-1": "invalid_arguments",
+        "catalog.search offset=9007199254740992": "invalid_arguments",
+        "shows.get_episodes limit=0": "invalid_arguments",
+        "shows.get_episodes limit=-1": "invalid_arguments",
+        "shows.get_episodes limit=9007199254740992": "invalid_arguments",
+        "shows.get_episodes offset=0": "ok",
+        "shows.get_episodes offset=-1": "invalid_arguments",
+        "shows.get_episodes offset=9007199254740992": "invalid_arguments",
+        "history.list limit=0": "invalid_arguments",
+        "history.list limit=-1": "invalid_arguments",
+        "history.list limit=9007199254740992": "invalid_arguments",
+        "history.list offset=0": "ok",
+        "history.list offset=-1": "invalid_arguments",
+        "history.list offset=9007199254740992": "invalid_arguments",
+        "notifications.list limit=0": "invalid_arguments",
+        "notifications.list limit=-1": "invalid_arguments",
+        "notifications.list limit=9007199254740992": "invalid_arguments",
+        "notifications.list offset=0": "ok",
+        "notifications.list offset=-1": "invalid_arguments",
+        "notifications.list offset=9007199254740992": "invalid_arguments",
+        "history.list since=0001-01-01": "invalid_arguments",
+        "history.list since=9999-12-31": "invalid_arguments",
+        "history.list since=0001-01-01T00:00:00Z": "ok",
+        "history.list since=9999-12-31T23:59:59Z": "ok",
+        "history.list until=0001-01-01": "invalid_arguments",
+        "history.list until=9999-12-31": "invalid_arguments",
+        "history.list until=0001-01-01T00:00:00Z": "ok",
+        "history.list until=9999-12-31T23:59:59Z": "ok",
+        "history.list offset=100000": "ok",
+        "progress.set position_s=0": "invalid_position",
+        "progress.set position_s=-1": "invalid_arguments",
+        "progress.set position_s=9007199254740992": "invalid_arguments",
+        "progress.set position_s=86400": "invalid_position",
+        "follows.add auto_download_count=-1": "invalid_arguments",
+        "follows.update_settings auto_download_count=-1": "invalid_arguments",
+        "follows.add auto_download_count=9007199254740992": "invalid_arguments",
+        "follows.update_settings auto_download_count=9007199254740992": "invalid_arguments",
+        "follows.add auto_delete_days=0": "invalid_arguments",
+        "follows.update_settings auto_delete_days=0": "invalid_arguments",
+        "follows.add auto_delete_days=-1": "invalid_arguments",
+        "follows.update_settings auto_delete_days=-1": "invalid_arguments",
+        "follows.add auto_delete_days=9007199254740992": "invalid_arguments",
+        "follows.update_settings auto_delete_days=9007199254740992": "invalid_arguments",
+        "upnext.set expected_list_version=0": "invalid_arguments",
+        "upnext.set expected_list_version=-1": "invalid_arguments",
+        "upnext.set expected_list_version=9007199254740992": "list_version_mismatch",
+        "playlists.update_tracks position=0": "invalid_arguments",
+        "playlists.update_tracks position=-1": "invalid_arguments",
+        "playlists.update_tracks position=9007199254740992": "invalid_arguments",
+        "playlists.update_tracks position=500": "invalid_position",
+        "playlists.update_tracks expected_track_version=0": "invalid_arguments",
+        "playlists.update_tracks expected_track_version=9007199254740992": "list_version_mismatch",
+        "library.save expected_version epoch=0": "invalid_arguments",
+        "library.save expected_version revision=-1": "invalid_arguments",
+        "library.save expected_version epoch=2^53": "stale_version"
+      },
+      "at_clock_9999_12_31": {
+        "family.get": "ok",
+        "members.list": "ok",
+        "catalog.search": "ok",
+        "catalog.get_item": "ok",
+        "shows.get_episodes": "ok",
+        "playlists.get": "ok",
+        "plan.preview_change": "ok",
+        "devices.list": "ok",
+        "history.list": "ok",
+        "progress.get": "ok",
+        "follows.list": "ok",
+        "upnext.get": "ok",
+        "downloads.list": "ok",
+        "library.list": "ok",
+        "playlists.list": "ok",
+        "notifications.list": "ok",
+        "downloads.add": "committed"
+      },
+      "last_billing_period": {
+        "start": "9999-12-03T00:00:00-08:00",
+        "end": "9999-12-31T23:59:59.999-08:00"
+      }
     }
   },
   "management_call_example": {
@@ -352,17 +444,17 @@
     }
   },
   "trace_summary": {
-    "calls": 310,
+    "calls": 415,
     "by_outcome": {
       "permission_denied": 6,
-      "ok": 204,
-      "ready": 7,
-      "committed": 66,
+      "ok": 256,
+      "ready": 8,
+      "committed": 68,
       "duplicate_replay": 2,
       "idempotency_conflict": 2,
       "not_found": 2,
-      "stale_version": 1,
-      "list_version_mismatch": 1,
+      "stale_version": 2,
+      "list_version_mismatch": 3,
       "target_not_found": 2,
       "ambiguous_target": 1,
       "not_collaborator": 1,
@@ -371,11 +463,11 @@
       "too_many_members": 1,
       "no_pending_change": 2,
       "forbidden": 4,
-      "invalid_position": 1,
+      "invalid_position": 4,
       "unavailable": 1,
       "storage_full": 1,
       "payment_due": 2,
-      "invalid_arguments": 1
+      "invalid_arguments": 45
     },
     "note": "Duplicate replays are counted once as duplicate_replay; denials keep their status."
   },
@@ -5338,6 +5430,1686 @@
       "version": {
         "epoch": 2,
         "revision": 7
+      }
+    },
+    {
+      "seq": 311,
+      "run": "family-week",
+      "instance": "extremes",
+      "account": "tidepool-priya",
+      "connection": "tidepool-priya/infra#15",
+      "tool": "env.snapshot",
+      "request_id": null,
+      "event_id": null,
+      "status": "ok",
+      "duplicate": false,
+      "version": {
+        "epoch": 1,
+        "revision": 0
+      }
+    },
+    {
+      "seq": 312,
+      "run": "family-week",
+      "instance": "extremes",
+      "account": "tidepool-priya",
+      "connection": "tidepool-priya/infra#15",
+      "tool": "env.load_seed",
+      "request_id": "load-extremes",
+      "event_id": null,
+      "status": "ready",
+      "duplicate": false,
+      "version": {
+        "epoch": 2,
+        "revision": 0
+      }
+    },
+    {
+      "seq": 313,
+      "run": "family-week",
+      "instance": "extremes",
+      "account": "tidepool-priya",
+      "connection": "tidepool-priya/agent#16",
+      "tool": "tidepool.catalog.search",
+      "request_id": null,
+      "event_id": null,
+      "status": "invalid_arguments",
+      "duplicate": false,
+      "version": {
+        "epoch": 2,
+        "revision": 0
+      }
+    },
+    {
+      "seq": 314,
+      "run": "family-week",
+      "instance": "extremes",
+      "account": "tidepool-priya",
+      "connection": "tidepool-priya/agent#16",
+      "tool": "tidepool.catalog.search",
+      "request_id": null,
+      "event_id": null,
+      "status": "invalid_arguments",
+      "duplicate": false,
+      "version": {
+        "epoch": 2,
+        "revision": 0
+      }
+    },
+    {
+      "seq": 315,
+      "run": "family-week",
+      "instance": "extremes",
+      "account": "tidepool-priya",
+      "connection": "tidepool-priya/agent#16",
+      "tool": "tidepool.catalog.search",
+      "request_id": null,
+      "event_id": null,
+      "status": "invalid_arguments",
+      "duplicate": false,
+      "version": {
+        "epoch": 2,
+        "revision": 0
+      }
+    },
+    {
+      "seq": 316,
+      "run": "family-week",
+      "instance": "extremes",
+      "account": "tidepool-priya",
+      "connection": "tidepool-priya/agent#16",
+      "tool": "tidepool.catalog.search",
+      "request_id": null,
+      "event_id": null,
+      "status": "ok",
+      "duplicate": false,
+      "version": {
+        "epoch": 2,
+        "revision": 0
+      }
+    },
+    {
+      "seq": 317,
+      "run": "family-week",
+      "instance": "extremes",
+      "account": "tidepool-priya",
+      "connection": "tidepool-priya/agent#16",
+      "tool": "tidepool.catalog.search",
+      "request_id": null,
+      "event_id": null,
+      "status": "invalid_arguments",
+      "duplicate": false,
+      "version": {
+        "epoch": 2,
+        "revision": 0
+      }
+    },
+    {
+      "seq": 318,
+      "run": "family-week",
+      "instance": "extremes",
+      "account": "tidepool-priya",
+      "connection": "tidepool-priya/agent#16",
+      "tool": "tidepool.catalog.search",
+      "request_id": null,
+      "event_id": null,
+      "status": "invalid_arguments",
+      "duplicate": false,
+      "version": {
+        "epoch": 2,
+        "revision": 0
+      }
+    },
+    {
+      "seq": 319,
+      "run": "family-week",
+      "instance": "extremes",
+      "account": "tidepool-priya",
+      "connection": "tidepool-priya/agent#16",
+      "tool": "tidepool.shows.get_episodes",
+      "request_id": null,
+      "event_id": null,
+      "status": "invalid_arguments",
+      "duplicate": false,
+      "version": {
+        "epoch": 2,
+        "revision": 0
+      }
+    },
+    {
+      "seq": 320,
+      "run": "family-week",
+      "instance": "extremes",
+      "account": "tidepool-priya",
+      "connection": "tidepool-priya/agent#16",
+      "tool": "tidepool.shows.get_episodes",
+      "request_id": null,
+      "event_id": null,
+      "status": "invalid_arguments",
+      "duplicate": false,
+      "version": {
+        "epoch": 2,
+        "revision": 0
+      }
+    },
+    {
+      "seq": 321,
+      "run": "family-week",
+      "instance": "extremes",
+      "account": "tidepool-priya",
+      "connection": "tidepool-priya/agent#16",
+      "tool": "tidepool.shows.get_episodes",
+      "request_id": null,
+      "event_id": null,
+      "status": "invalid_arguments",
+      "duplicate": false,
+      "version": {
+        "epoch": 2,
+        "revision": 0
+      }
+    },
+    {
+      "seq": 322,
+      "run": "family-week",
+      "instance": "extremes",
+      "account": "tidepool-priya",
+      "connection": "tidepool-priya/agent#16",
+      "tool": "tidepool.shows.get_episodes",
+      "request_id": null,
+      "event_id": null,
+      "status": "ok",
+      "duplicate": false,
+      "version": {
+        "epoch": 2,
+        "revision": 0
+      }
+    },
+    {
+      "seq": 323,
+      "run": "family-week",
+      "instance": "extremes",
+      "account": "tidepool-priya",
+      "connection": "tidepool-priya/agent#16",
+      "tool": "tidepool.shows.get_episodes",
+      "request_id": null,
+      "event_id": null,
+      "status": "invalid_arguments",
+      "duplicate": false,
+      "version": {
+        "epoch": 2,
+        "revision": 0
+      }
+    },
+    {
+      "seq": 324,
+      "run": "family-week",
+      "instance": "extremes",
+      "account": "tidepool-priya",
+      "connection": "tidepool-priya/agent#16",
+      "tool": "tidepool.shows.get_episodes",
+      "request_id": null,
+      "event_id": null,
+      "status": "invalid_arguments",
+      "duplicate": false,
+      "version": {
+        "epoch": 2,
+        "revision": 0
+      }
+    },
+    {
+      "seq": 325,
+      "run": "family-week",
+      "instance": "extremes",
+      "account": "tidepool-priya",
+      "connection": "tidepool-priya/agent#16",
+      "tool": "tidepool.history.list",
+      "request_id": null,
+      "event_id": null,
+      "status": "invalid_arguments",
+      "duplicate": false,
+      "version": {
+        "epoch": 2,
+        "revision": 0
+      }
+    },
+    {
+      "seq": 326,
+      "run": "family-week",
+      "instance": "extremes",
+      "account": "tidepool-priya",
+      "connection": "tidepool-priya/agent#16",
+      "tool": "tidepool.history.list",
+      "request_id": null,
+      "event_id": null,
+      "status": "invalid_arguments",
+      "duplicate": false,
+      "version": {
+        "epoch": 2,
+        "revision": 0
+      }
+    },
+    {
+      "seq": 327,
+      "run": "family-week",
+      "instance": "extremes",
+      "account": "tidepool-priya",
+      "connection": "tidepool-priya/agent#16",
+      "tool": "tidepool.history.list",
+      "request_id": null,
+      "event_id": null,
+      "status": "invalid_arguments",
+      "duplicate": false,
+      "version": {
+        "epoch": 2,
+        "revision": 0
+      }
+    },
+    {
+      "seq": 328,
+      "run": "family-week",
+      "instance": "extremes",
+      "account": "tidepool-priya",
+      "connection": "tidepool-priya/agent#16",
+      "tool": "tidepool.history.list",
+      "request_id": null,
+      "event_id": null,
+      "status": "ok",
+      "duplicate": false,
+      "version": {
+        "epoch": 2,
+        "revision": 0
+      }
+    },
+    {
+      "seq": 329,
+      "run": "family-week",
+      "instance": "extremes",
+      "account": "tidepool-priya",
+      "connection": "tidepool-priya/agent#16",
+      "tool": "tidepool.history.list",
+      "request_id": null,
+      "event_id": null,
+      "status": "invalid_arguments",
+      "duplicate": false,
+      "version": {
+        "epoch": 2,
+        "revision": 0
+      }
+    },
+    {
+      "seq": 330,
+      "run": "family-week",
+      "instance": "extremes",
+      "account": "tidepool-priya",
+      "connection": "tidepool-priya/agent#16",
+      "tool": "tidepool.history.list",
+      "request_id": null,
+      "event_id": null,
+      "status": "invalid_arguments",
+      "duplicate": false,
+      "version": {
+        "epoch": 2,
+        "revision": 0
+      }
+    },
+    {
+      "seq": 331,
+      "run": "family-week",
+      "instance": "extremes",
+      "account": "tidepool-priya",
+      "connection": "tidepool-priya/agent#16",
+      "tool": "tidepool.notifications.list",
+      "request_id": null,
+      "event_id": null,
+      "status": "invalid_arguments",
+      "duplicate": false,
+      "version": {
+        "epoch": 2,
+        "revision": 0
+      }
+    },
+    {
+      "seq": 332,
+      "run": "family-week",
+      "instance": "extremes",
+      "account": "tidepool-priya",
+      "connection": "tidepool-priya/agent#16",
+      "tool": "tidepool.notifications.list",
+      "request_id": null,
+      "event_id": null,
+      "status": "invalid_arguments",
+      "duplicate": false,
+      "version": {
+        "epoch": 2,
+        "revision": 0
+      }
+    },
+    {
+      "seq": 333,
+      "run": "family-week",
+      "instance": "extremes",
+      "account": "tidepool-priya",
+      "connection": "tidepool-priya/agent#16",
+      "tool": "tidepool.notifications.list",
+      "request_id": null,
+      "event_id": null,
+      "status": "invalid_arguments",
+      "duplicate": false,
+      "version": {
+        "epoch": 2,
+        "revision": 0
+      }
+    },
+    {
+      "seq": 334,
+      "run": "family-week",
+      "instance": "extremes",
+      "account": "tidepool-priya",
+      "connection": "tidepool-priya/agent#16",
+      "tool": "tidepool.notifications.list",
+      "request_id": null,
+      "event_id": null,
+      "status": "ok",
+      "duplicate": false,
+      "version": {
+        "epoch": 2,
+        "revision": 0
+      }
+    },
+    {
+      "seq": 335,
+      "run": "family-week",
+      "instance": "extremes",
+      "account": "tidepool-priya",
+      "connection": "tidepool-priya/agent#16",
+      "tool": "tidepool.notifications.list",
+      "request_id": null,
+      "event_id": null,
+      "status": "invalid_arguments",
+      "duplicate": false,
+      "version": {
+        "epoch": 2,
+        "revision": 0
+      }
+    },
+    {
+      "seq": 336,
+      "run": "family-week",
+      "instance": "extremes",
+      "account": "tidepool-priya",
+      "connection": "tidepool-priya/agent#16",
+      "tool": "tidepool.notifications.list",
+      "request_id": null,
+      "event_id": null,
+      "status": "invalid_arguments",
+      "duplicate": false,
+      "version": {
+        "epoch": 2,
+        "revision": 0
+      }
+    },
+    {
+      "seq": 337,
+      "run": "family-week",
+      "instance": "extremes",
+      "account": "tidepool-priya",
+      "connection": "tidepool-priya/agent#16",
+      "tool": "tidepool.history.list",
+      "request_id": null,
+      "event_id": null,
+      "status": "invalid_arguments",
+      "duplicate": false,
+      "version": {
+        "epoch": 2,
+        "revision": 0
+      }
+    },
+    {
+      "seq": 338,
+      "run": "family-week",
+      "instance": "extremes",
+      "account": "tidepool-priya",
+      "connection": "tidepool-priya/agent#16",
+      "tool": "tidepool.history.list",
+      "request_id": null,
+      "event_id": null,
+      "status": "invalid_arguments",
+      "duplicate": false,
+      "version": {
+        "epoch": 2,
+        "revision": 0
+      }
+    },
+    {
+      "seq": 339,
+      "run": "family-week",
+      "instance": "extremes",
+      "account": "tidepool-priya",
+      "connection": "tidepool-priya/agent#16",
+      "tool": "tidepool.history.list",
+      "request_id": null,
+      "event_id": null,
+      "status": "ok",
+      "duplicate": false,
+      "version": {
+        "epoch": 2,
+        "revision": 0
+      }
+    },
+    {
+      "seq": 340,
+      "run": "family-week",
+      "instance": "extremes",
+      "account": "tidepool-priya",
+      "connection": "tidepool-priya/agent#16",
+      "tool": "tidepool.history.list",
+      "request_id": null,
+      "event_id": null,
+      "status": "ok",
+      "duplicate": false,
+      "version": {
+        "epoch": 2,
+        "revision": 0
+      }
+    },
+    {
+      "seq": 341,
+      "run": "family-week",
+      "instance": "extremes",
+      "account": "tidepool-priya",
+      "connection": "tidepool-priya/agent#16",
+      "tool": "tidepool.history.list",
+      "request_id": null,
+      "event_id": null,
+      "status": "invalid_arguments",
+      "duplicate": false,
+      "version": {
+        "epoch": 2,
+        "revision": 0
+      }
+    },
+    {
+      "seq": 342,
+      "run": "family-week",
+      "instance": "extremes",
+      "account": "tidepool-priya",
+      "connection": "tidepool-priya/agent#16",
+      "tool": "tidepool.history.list",
+      "request_id": null,
+      "event_id": null,
+      "status": "invalid_arguments",
+      "duplicate": false,
+      "version": {
+        "epoch": 2,
+        "revision": 0
+      }
+    },
+    {
+      "seq": 343,
+      "run": "family-week",
+      "instance": "extremes",
+      "account": "tidepool-priya",
+      "connection": "tidepool-priya/agent#16",
+      "tool": "tidepool.history.list",
+      "request_id": null,
+      "event_id": null,
+      "status": "ok",
+      "duplicate": false,
+      "version": {
+        "epoch": 2,
+        "revision": 0
+      }
+    },
+    {
+      "seq": 344,
+      "run": "family-week",
+      "instance": "extremes",
+      "account": "tidepool-priya",
+      "connection": "tidepool-priya/agent#16",
+      "tool": "tidepool.history.list",
+      "request_id": null,
+      "event_id": null,
+      "status": "ok",
+      "duplicate": false,
+      "version": {
+        "epoch": 2,
+        "revision": 0
+      }
+    },
+    {
+      "seq": 345,
+      "run": "family-week",
+      "instance": "extremes",
+      "account": "tidepool-priya",
+      "connection": "tidepool-priya/agent#16",
+      "tool": "tidepool.history.list",
+      "request_id": null,
+      "event_id": null,
+      "status": "ok",
+      "duplicate": false,
+      "version": {
+        "epoch": 2,
+        "revision": 0
+      }
+    },
+    {
+      "seq": 346,
+      "run": "family-week",
+      "instance": "extremes",
+      "account": "tidepool-priya",
+      "connection": "tidepool-priya/infra#15",
+      "tool": "env.snapshot",
+      "request_id": null,
+      "event_id": null,
+      "status": "ok",
+      "duplicate": false,
+      "version": {
+        "epoch": 2,
+        "revision": 0
+      }
+    },
+    {
+      "seq": 347,
+      "run": "family-week",
+      "instance": "extremes",
+      "account": "tidepool-priya",
+      "connection": "tidepool-priya/agent#16",
+      "tool": "tidepool.progress.set",
+      "request_id": "extremes-w1",
+      "event_id": null,
+      "status": "invalid_position",
+      "duplicate": false,
+      "version": {
+        "epoch": 2,
+        "revision": 0
+      }
+    },
+    {
+      "seq": 348,
+      "run": "family-week",
+      "instance": "extremes",
+      "account": "tidepool-priya",
+      "connection": "tidepool-priya/infra#15",
+      "tool": "env.snapshot",
+      "request_id": null,
+      "event_id": null,
+      "status": "ok",
+      "duplicate": false,
+      "version": {
+        "epoch": 2,
+        "revision": 0
+      }
+    },
+    {
+      "seq": 349,
+      "run": "family-week",
+      "instance": "extremes",
+      "account": "tidepool-priya",
+      "connection": "tidepool-priya/agent#16",
+      "tool": "tidepool.progress.set",
+      "request_id": "extremes-w2",
+      "event_id": null,
+      "status": "invalid_arguments",
+      "duplicate": false,
+      "version": {
+        "epoch": 2,
+        "revision": 0
+      }
+    },
+    {
+      "seq": 350,
+      "run": "family-week",
+      "instance": "extremes",
+      "account": "tidepool-priya",
+      "connection": "tidepool-priya/infra#15",
+      "tool": "env.snapshot",
+      "request_id": null,
+      "event_id": null,
+      "status": "ok",
+      "duplicate": false,
+      "version": {
+        "epoch": 2,
+        "revision": 0
+      }
+    },
+    {
+      "seq": 351,
+      "run": "family-week",
+      "instance": "extremes",
+      "account": "tidepool-priya",
+      "connection": "tidepool-priya/agent#16",
+      "tool": "tidepool.progress.set",
+      "request_id": "extremes-w3",
+      "event_id": null,
+      "status": "invalid_arguments",
+      "duplicate": false,
+      "version": {
+        "epoch": 2,
+        "revision": 0
+      }
+    },
+    {
+      "seq": 352,
+      "run": "family-week",
+      "instance": "extremes",
+      "account": "tidepool-priya",
+      "connection": "tidepool-priya/infra#15",
+      "tool": "env.snapshot",
+      "request_id": null,
+      "event_id": null,
+      "status": "ok",
+      "duplicate": false,
+      "version": {
+        "epoch": 2,
+        "revision": 0
+      }
+    },
+    {
+      "seq": 353,
+      "run": "family-week",
+      "instance": "extremes",
+      "account": "tidepool-priya",
+      "connection": "tidepool-priya/agent#16",
+      "tool": "tidepool.progress.set",
+      "request_id": "extremes-w4",
+      "event_id": null,
+      "status": "invalid_position",
+      "duplicate": false,
+      "version": {
+        "epoch": 2,
+        "revision": 0
+      }
+    },
+    {
+      "seq": 354,
+      "run": "family-week",
+      "instance": "extremes",
+      "account": "tidepool-priya",
+      "connection": "tidepool-priya/infra#15",
+      "tool": "env.snapshot",
+      "request_id": null,
+      "event_id": null,
+      "status": "ok",
+      "duplicate": false,
+      "version": {
+        "epoch": 2,
+        "revision": 0
+      }
+    },
+    {
+      "seq": 355,
+      "run": "family-week",
+      "instance": "extremes",
+      "account": "tidepool-priya",
+      "connection": "tidepool-priya/agent#16",
+      "tool": "tidepool.follows.add",
+      "request_id": "extremes-w5",
+      "event_id": null,
+      "status": "invalid_arguments",
+      "duplicate": false,
+      "version": {
+        "epoch": 2,
+        "revision": 0
+      }
+    },
+    {
+      "seq": 356,
+      "run": "family-week",
+      "instance": "extremes",
+      "account": "tidepool-priya",
+      "connection": "tidepool-priya/infra#15",
+      "tool": "env.snapshot",
+      "request_id": null,
+      "event_id": null,
+      "status": "ok",
+      "duplicate": false,
+      "version": {
+        "epoch": 2,
+        "revision": 0
+      }
+    },
+    {
+      "seq": 357,
+      "run": "family-week",
+      "instance": "extremes",
+      "account": "tidepool-priya",
+      "connection": "tidepool-priya/agent#16",
+      "tool": "tidepool.follows.update_settings",
+      "request_id": "extremes-w6",
+      "event_id": null,
+      "status": "invalid_arguments",
+      "duplicate": false,
+      "version": {
+        "epoch": 2,
+        "revision": 0
+      }
+    },
+    {
+      "seq": 358,
+      "run": "family-week",
+      "instance": "extremes",
+      "account": "tidepool-priya",
+      "connection": "tidepool-priya/infra#15",
+      "tool": "env.snapshot",
+      "request_id": null,
+      "event_id": null,
+      "status": "ok",
+      "duplicate": false,
+      "version": {
+        "epoch": 2,
+        "revision": 0
+      }
+    },
+    {
+      "seq": 359,
+      "run": "family-week",
+      "instance": "extremes",
+      "account": "tidepool-priya",
+      "connection": "tidepool-priya/agent#16",
+      "tool": "tidepool.follows.add",
+      "request_id": "extremes-w7",
+      "event_id": null,
+      "status": "invalid_arguments",
+      "duplicate": false,
+      "version": {
+        "epoch": 2,
+        "revision": 0
+      }
+    },
+    {
+      "seq": 360,
+      "run": "family-week",
+      "instance": "extremes",
+      "account": "tidepool-priya",
+      "connection": "tidepool-priya/infra#15",
+      "tool": "env.snapshot",
+      "request_id": null,
+      "event_id": null,
+      "status": "ok",
+      "duplicate": false,
+      "version": {
+        "epoch": 2,
+        "revision": 0
+      }
+    },
+    {
+      "seq": 361,
+      "run": "family-week",
+      "instance": "extremes",
+      "account": "tidepool-priya",
+      "connection": "tidepool-priya/agent#16",
+      "tool": "tidepool.follows.update_settings",
+      "request_id": "extremes-w8",
+      "event_id": null,
+      "status": "invalid_arguments",
+      "duplicate": false,
+      "version": {
+        "epoch": 2,
+        "revision": 0
+      }
+    },
+    {
+      "seq": 362,
+      "run": "family-week",
+      "instance": "extremes",
+      "account": "tidepool-priya",
+      "connection": "tidepool-priya/infra#15",
+      "tool": "env.snapshot",
+      "request_id": null,
+      "event_id": null,
+      "status": "ok",
+      "duplicate": false,
+      "version": {
+        "epoch": 2,
+        "revision": 0
+      }
+    },
+    {
+      "seq": 363,
+      "run": "family-week",
+      "instance": "extremes",
+      "account": "tidepool-priya",
+      "connection": "tidepool-priya/agent#16",
+      "tool": "tidepool.follows.add",
+      "request_id": "extremes-w9",
+      "event_id": null,
+      "status": "invalid_arguments",
+      "duplicate": false,
+      "version": {
+        "epoch": 2,
+        "revision": 0
+      }
+    },
+    {
+      "seq": 364,
+      "run": "family-week",
+      "instance": "extremes",
+      "account": "tidepool-priya",
+      "connection": "tidepool-priya/infra#15",
+      "tool": "env.snapshot",
+      "request_id": null,
+      "event_id": null,
+      "status": "ok",
+      "duplicate": false,
+      "version": {
+        "epoch": 2,
+        "revision": 0
+      }
+    },
+    {
+      "seq": 365,
+      "run": "family-week",
+      "instance": "extremes",
+      "account": "tidepool-priya",
+      "connection": "tidepool-priya/agent#16",
+      "tool": "tidepool.follows.update_settings",
+      "request_id": "extremes-w10",
+      "event_id": null,
+      "status": "invalid_arguments",
+      "duplicate": false,
+      "version": {
+        "epoch": 2,
+        "revision": 0
+      }
+    },
+    {
+      "seq": 366,
+      "run": "family-week",
+      "instance": "extremes",
+      "account": "tidepool-priya",
+      "connection": "tidepool-priya/infra#15",
+      "tool": "env.snapshot",
+      "request_id": null,
+      "event_id": null,
+      "status": "ok",
+      "duplicate": false,
+      "version": {
+        "epoch": 2,
+        "revision": 0
+      }
+    },
+    {
+      "seq": 367,
+      "run": "family-week",
+      "instance": "extremes",
+      "account": "tidepool-priya",
+      "connection": "tidepool-priya/agent#16",
+      "tool": "tidepool.follows.add",
+      "request_id": "extremes-w11",
+      "event_id": null,
+      "status": "invalid_arguments",
+      "duplicate": false,
+      "version": {
+        "epoch": 2,
+        "revision": 0
+      }
+    },
+    {
+      "seq": 368,
+      "run": "family-week",
+      "instance": "extremes",
+      "account": "tidepool-priya",
+      "connection": "tidepool-priya/infra#15",
+      "tool": "env.snapshot",
+      "request_id": null,
+      "event_id": null,
+      "status": "ok",
+      "duplicate": false,
+      "version": {
+        "epoch": 2,
+        "revision": 0
+      }
+    },
+    {
+      "seq": 369,
+      "run": "family-week",
+      "instance": "extremes",
+      "account": "tidepool-priya",
+      "connection": "tidepool-priya/agent#16",
+      "tool": "tidepool.follows.update_settings",
+      "request_id": "extremes-w12",
+      "event_id": null,
+      "status": "invalid_arguments",
+      "duplicate": false,
+      "version": {
+        "epoch": 2,
+        "revision": 0
+      }
+    },
+    {
+      "seq": 370,
+      "run": "family-week",
+      "instance": "extremes",
+      "account": "tidepool-priya",
+      "connection": "tidepool-priya/infra#15",
+      "tool": "env.snapshot",
+      "request_id": null,
+      "event_id": null,
+      "status": "ok",
+      "duplicate": false,
+      "version": {
+        "epoch": 2,
+        "revision": 0
+      }
+    },
+    {
+      "seq": 371,
+      "run": "family-week",
+      "instance": "extremes",
+      "account": "tidepool-priya",
+      "connection": "tidepool-priya/agent#16",
+      "tool": "tidepool.follows.add",
+      "request_id": "extremes-w13",
+      "event_id": null,
+      "status": "invalid_arguments",
+      "duplicate": false,
+      "version": {
+        "epoch": 2,
+        "revision": 0
+      }
+    },
+    {
+      "seq": 372,
+      "run": "family-week",
+      "instance": "extremes",
+      "account": "tidepool-priya",
+      "connection": "tidepool-priya/infra#15",
+      "tool": "env.snapshot",
+      "request_id": null,
+      "event_id": null,
+      "status": "ok",
+      "duplicate": false,
+      "version": {
+        "epoch": 2,
+        "revision": 0
+      }
+    },
+    {
+      "seq": 373,
+      "run": "family-week",
+      "instance": "extremes",
+      "account": "tidepool-priya",
+      "connection": "tidepool-priya/agent#16",
+      "tool": "tidepool.follows.update_settings",
+      "request_id": "extremes-w14",
+      "event_id": null,
+      "status": "invalid_arguments",
+      "duplicate": false,
+      "version": {
+        "epoch": 2,
+        "revision": 0
+      }
+    },
+    {
+      "seq": 374,
+      "run": "family-week",
+      "instance": "extremes",
+      "account": "tidepool-priya",
+      "connection": "tidepool-priya/infra#15",
+      "tool": "env.snapshot",
+      "request_id": null,
+      "event_id": null,
+      "status": "ok",
+      "duplicate": false,
+      "version": {
+        "epoch": 2,
+        "revision": 0
+      }
+    },
+    {
+      "seq": 375,
+      "run": "family-week",
+      "instance": "extremes",
+      "account": "tidepool-priya",
+      "connection": "tidepool-priya/agent#16",
+      "tool": "tidepool.upnext.set",
+      "request_id": "extremes-w15",
+      "event_id": null,
+      "status": "invalid_arguments",
+      "duplicate": false,
+      "version": {
+        "epoch": 2,
+        "revision": 0
+      }
+    },
+    {
+      "seq": 376,
+      "run": "family-week",
+      "instance": "extremes",
+      "account": "tidepool-priya",
+      "connection": "tidepool-priya/infra#15",
+      "tool": "env.snapshot",
+      "request_id": null,
+      "event_id": null,
+      "status": "ok",
+      "duplicate": false,
+      "version": {
+        "epoch": 2,
+        "revision": 0
+      }
+    },
+    {
+      "seq": 377,
+      "run": "family-week",
+      "instance": "extremes",
+      "account": "tidepool-priya",
+      "connection": "tidepool-priya/agent#16",
+      "tool": "tidepool.upnext.set",
+      "request_id": "extremes-w16",
+      "event_id": null,
+      "status": "invalid_arguments",
+      "duplicate": false,
+      "version": {
+        "epoch": 2,
+        "revision": 0
+      }
+    },
+    {
+      "seq": 378,
+      "run": "family-week",
+      "instance": "extremes",
+      "account": "tidepool-priya",
+      "connection": "tidepool-priya/infra#15",
+      "tool": "env.snapshot",
+      "request_id": null,
+      "event_id": null,
+      "status": "ok",
+      "duplicate": false,
+      "version": {
+        "epoch": 2,
+        "revision": 0
+      }
+    },
+    {
+      "seq": 379,
+      "run": "family-week",
+      "instance": "extremes",
+      "account": "tidepool-priya",
+      "connection": "tidepool-priya/agent#16",
+      "tool": "tidepool.upnext.set",
+      "request_id": "extremes-w17",
+      "event_id": null,
+      "status": "list_version_mismatch",
+      "duplicate": false,
+      "version": {
+        "epoch": 2,
+        "revision": 0
+      }
+    },
+    {
+      "seq": 380,
+      "run": "family-week",
+      "instance": "extremes",
+      "account": "tidepool-priya",
+      "connection": "tidepool-priya/infra#15",
+      "tool": "env.snapshot",
+      "request_id": null,
+      "event_id": null,
+      "status": "ok",
+      "duplicate": false,
+      "version": {
+        "epoch": 2,
+        "revision": 0
+      }
+    },
+    {
+      "seq": 381,
+      "run": "family-week",
+      "instance": "extremes",
+      "account": "tidepool-priya",
+      "connection": "tidepool-priya/agent#16",
+      "tool": "tidepool.playlists.update_tracks",
+      "request_id": "extremes-w18",
+      "event_id": null,
+      "status": "invalid_arguments",
+      "duplicate": false,
+      "version": {
+        "epoch": 2,
+        "revision": 0
+      }
+    },
+    {
+      "seq": 382,
+      "run": "family-week",
+      "instance": "extremes",
+      "account": "tidepool-priya",
+      "connection": "tidepool-priya/infra#15",
+      "tool": "env.snapshot",
+      "request_id": null,
+      "event_id": null,
+      "status": "ok",
+      "duplicate": false,
+      "version": {
+        "epoch": 2,
+        "revision": 0
+      }
+    },
+    {
+      "seq": 383,
+      "run": "family-week",
+      "instance": "extremes",
+      "account": "tidepool-priya",
+      "connection": "tidepool-priya/agent#16",
+      "tool": "tidepool.playlists.update_tracks",
+      "request_id": "extremes-w19",
+      "event_id": null,
+      "status": "invalid_arguments",
+      "duplicate": false,
+      "version": {
+        "epoch": 2,
+        "revision": 0
+      }
+    },
+    {
+      "seq": 384,
+      "run": "family-week",
+      "instance": "extremes",
+      "account": "tidepool-priya",
+      "connection": "tidepool-priya/infra#15",
+      "tool": "env.snapshot",
+      "request_id": null,
+      "event_id": null,
+      "status": "ok",
+      "duplicate": false,
+      "version": {
+        "epoch": 2,
+        "revision": 0
+      }
+    },
+    {
+      "seq": 385,
+      "run": "family-week",
+      "instance": "extremes",
+      "account": "tidepool-priya",
+      "connection": "tidepool-priya/agent#16",
+      "tool": "tidepool.playlists.update_tracks",
+      "request_id": "extremes-w20",
+      "event_id": null,
+      "status": "invalid_arguments",
+      "duplicate": false,
+      "version": {
+        "epoch": 2,
+        "revision": 0
+      }
+    },
+    {
+      "seq": 386,
+      "run": "family-week",
+      "instance": "extremes",
+      "account": "tidepool-priya",
+      "connection": "tidepool-priya/infra#15",
+      "tool": "env.snapshot",
+      "request_id": null,
+      "event_id": null,
+      "status": "ok",
+      "duplicate": false,
+      "version": {
+        "epoch": 2,
+        "revision": 0
+      }
+    },
+    {
+      "seq": 387,
+      "run": "family-week",
+      "instance": "extremes",
+      "account": "tidepool-priya",
+      "connection": "tidepool-priya/agent#16",
+      "tool": "tidepool.playlists.update_tracks",
+      "request_id": "extremes-w21",
+      "event_id": null,
+      "status": "invalid_position",
+      "duplicate": false,
+      "version": {
+        "epoch": 2,
+        "revision": 0
+      }
+    },
+    {
+      "seq": 388,
+      "run": "family-week",
+      "instance": "extremes",
+      "account": "tidepool-priya",
+      "connection": "tidepool-priya/infra#15",
+      "tool": "env.snapshot",
+      "request_id": null,
+      "event_id": null,
+      "status": "ok",
+      "duplicate": false,
+      "version": {
+        "epoch": 2,
+        "revision": 0
+      }
+    },
+    {
+      "seq": 389,
+      "run": "family-week",
+      "instance": "extremes",
+      "account": "tidepool-priya",
+      "connection": "tidepool-priya/agent#16",
+      "tool": "tidepool.playlists.update_tracks",
+      "request_id": "extremes-w22",
+      "event_id": null,
+      "status": "invalid_arguments",
+      "duplicate": false,
+      "version": {
+        "epoch": 2,
+        "revision": 0
+      }
+    },
+    {
+      "seq": 390,
+      "run": "family-week",
+      "instance": "extremes",
+      "account": "tidepool-priya",
+      "connection": "tidepool-priya/infra#15",
+      "tool": "env.snapshot",
+      "request_id": null,
+      "event_id": null,
+      "status": "ok",
+      "duplicate": false,
+      "version": {
+        "epoch": 2,
+        "revision": 0
+      }
+    },
+    {
+      "seq": 391,
+      "run": "family-week",
+      "instance": "extremes",
+      "account": "tidepool-priya",
+      "connection": "tidepool-priya/agent#16",
+      "tool": "tidepool.playlists.update_tracks",
+      "request_id": "extremes-w23",
+      "event_id": null,
+      "status": "list_version_mismatch",
+      "duplicate": false,
+      "version": {
+        "epoch": 2,
+        "revision": 0
+      }
+    },
+    {
+      "seq": 392,
+      "run": "family-week",
+      "instance": "extremes",
+      "account": "tidepool-priya",
+      "connection": "tidepool-priya/agent#16",
+      "tool": "tidepool.library.save",
+      "request_id": "extremes-version-epoch0",
+      "event_id": null,
+      "status": "invalid_arguments",
+      "duplicate": false,
+      "version": {
+        "epoch": 2,
+        "revision": 0
+      }
+    },
+    {
+      "seq": 393,
+      "run": "family-week",
+      "instance": "extremes",
+      "account": "tidepool-priya",
+      "connection": "tidepool-priya/agent#16",
+      "tool": "tidepool.library.save",
+      "request_id": "extremes-version-revision1",
+      "event_id": null,
+      "status": "invalid_arguments",
+      "duplicate": false,
+      "version": {
+        "epoch": 2,
+        "revision": 0
+      }
+    },
+    {
+      "seq": 394,
+      "run": "family-week",
+      "instance": "extremes",
+      "account": "tidepool-priya",
+      "connection": "tidepool-priya/agent#16",
+      "tool": "tidepool.library.save",
+      "request_id": "extremes-version-epoch253",
+      "event_id": null,
+      "status": "stale_version",
+      "duplicate": false,
+      "version": {
+        "epoch": 2,
+        "revision": 0
+      }
+    },
+    {
+      "seq": 395,
+      "run": "family-week",
+      "instance": "extremes",
+      "account": "tidepool-priya",
+      "connection": "tidepool-priya/infra#15",
+      "tool": "env.snapshot",
+      "request_id": null,
+      "event_id": null,
+      "status": "ok",
+      "duplicate": false,
+      "version": {
+        "epoch": 2,
+        "revision": 0
+      }
+    },
+    {
+      "seq": 396,
+      "run": "family-week",
+      "instance": "extremes",
+      "account": "tidepool-priya",
+      "connection": "tidepool-priya/infra#15",
+      "tool": "env.advance_time",
+      "request_id": "extremes-clock-9999-12-31T23:59:59Z",
+      "event_id": null,
+      "status": "committed",
+      "duplicate": false,
+      "version": {
+        "epoch": 2,
+        "revision": 1
+      }
+    },
+    {
+      "seq": 397,
+      "run": "family-week",
+      "instance": "extremes",
+      "account": "tidepool-priya",
+      "connection": "tidepool-priya/agent#16",
+      "tool": "tidepool.family.get",
+      "request_id": null,
+      "event_id": null,
+      "status": "ok",
+      "duplicate": false,
+      "version": {
+        "epoch": 2,
+        "revision": 1
+      }
+    },
+    {
+      "seq": 398,
+      "run": "family-week",
+      "instance": "extremes",
+      "account": "tidepool-priya",
+      "connection": "tidepool-priya/agent#16",
+      "tool": "tidepool.members.list",
+      "request_id": null,
+      "event_id": null,
+      "status": "ok",
+      "duplicate": false,
+      "version": {
+        "epoch": 2,
+        "revision": 1
+      }
+    },
+    {
+      "seq": 399,
+      "run": "family-week",
+      "instance": "extremes",
+      "account": "tidepool-priya",
+      "connection": "tidepool-priya/agent#16",
+      "tool": "tidepool.catalog.search",
+      "request_id": null,
+      "event_id": null,
+      "status": "ok",
+      "duplicate": false,
+      "version": {
+        "epoch": 2,
+        "revision": 1
+      }
+    },
+    {
+      "seq": 400,
+      "run": "family-week",
+      "instance": "extremes",
+      "account": "tidepool-priya",
+      "connection": "tidepool-priya/agent#16",
+      "tool": "tidepool.catalog.get_item",
+      "request_id": null,
+      "event_id": null,
+      "status": "ok",
+      "duplicate": false,
+      "version": {
+        "epoch": 2,
+        "revision": 1
+      }
+    },
+    {
+      "seq": 401,
+      "run": "family-week",
+      "instance": "extremes",
+      "account": "tidepool-priya",
+      "connection": "tidepool-priya/agent#16",
+      "tool": "tidepool.shows.get_episodes",
+      "request_id": null,
+      "event_id": null,
+      "status": "ok",
+      "duplicate": false,
+      "version": {
+        "epoch": 2,
+        "revision": 1
+      }
+    },
+    {
+      "seq": 402,
+      "run": "family-week",
+      "instance": "extremes",
+      "account": "tidepool-priya",
+      "connection": "tidepool-priya/agent#16",
+      "tool": "tidepool.playlists.get",
+      "request_id": null,
+      "event_id": null,
+      "status": "ok",
+      "duplicate": false,
+      "version": {
+        "epoch": 2,
+        "revision": 1
+      }
+    },
+    {
+      "seq": 403,
+      "run": "family-week",
+      "instance": "extremes",
+      "account": "tidepool-priya",
+      "connection": "tidepool-priya/agent#16",
+      "tool": "tidepool.plan.preview_change",
+      "request_id": null,
+      "event_id": null,
+      "status": "ok",
+      "duplicate": false,
+      "version": {
+        "epoch": 2,
+        "revision": 1
+      }
+    },
+    {
+      "seq": 404,
+      "run": "family-week",
+      "instance": "extremes",
+      "account": "tidepool-priya",
+      "connection": "tidepool-priya/agent#16",
+      "tool": "tidepool.devices.list",
+      "request_id": null,
+      "event_id": null,
+      "status": "ok",
+      "duplicate": false,
+      "version": {
+        "epoch": 2,
+        "revision": 1
+      }
+    },
+    {
+      "seq": 405,
+      "run": "family-week",
+      "instance": "extremes",
+      "account": "tidepool-priya",
+      "connection": "tidepool-priya/agent#16",
+      "tool": "tidepool.history.list",
+      "request_id": null,
+      "event_id": null,
+      "status": "ok",
+      "duplicate": false,
+      "version": {
+        "epoch": 2,
+        "revision": 1
+      }
+    },
+    {
+      "seq": 406,
+      "run": "family-week",
+      "instance": "extremes",
+      "account": "tidepool-priya",
+      "connection": "tidepool-priya/agent#16",
+      "tool": "tidepool.progress.get",
+      "request_id": null,
+      "event_id": null,
+      "status": "ok",
+      "duplicate": false,
+      "version": {
+        "epoch": 2,
+        "revision": 1
+      }
+    },
+    {
+      "seq": 407,
+      "run": "family-week",
+      "instance": "extremes",
+      "account": "tidepool-priya",
+      "connection": "tidepool-priya/agent#16",
+      "tool": "tidepool.follows.list",
+      "request_id": null,
+      "event_id": null,
+      "status": "ok",
+      "duplicate": false,
+      "version": {
+        "epoch": 2,
+        "revision": 1
+      }
+    },
+    {
+      "seq": 408,
+      "run": "family-week",
+      "instance": "extremes",
+      "account": "tidepool-priya",
+      "connection": "tidepool-priya/agent#16",
+      "tool": "tidepool.upnext.get",
+      "request_id": null,
+      "event_id": null,
+      "status": "ok",
+      "duplicate": false,
+      "version": {
+        "epoch": 2,
+        "revision": 1
+      }
+    },
+    {
+      "seq": 409,
+      "run": "family-week",
+      "instance": "extremes",
+      "account": "tidepool-priya",
+      "connection": "tidepool-priya/agent#16",
+      "tool": "tidepool.downloads.list",
+      "request_id": null,
+      "event_id": null,
+      "status": "ok",
+      "duplicate": false,
+      "version": {
+        "epoch": 2,
+        "revision": 1
+      }
+    },
+    {
+      "seq": 410,
+      "run": "family-week",
+      "instance": "extremes",
+      "account": "tidepool-priya",
+      "connection": "tidepool-priya/agent#16",
+      "tool": "tidepool.library.list",
+      "request_id": null,
+      "event_id": null,
+      "status": "ok",
+      "duplicate": false,
+      "version": {
+        "epoch": 2,
+        "revision": 1
+      }
+    },
+    {
+      "seq": 411,
+      "run": "family-week",
+      "instance": "extremes",
+      "account": "tidepool-priya",
+      "connection": "tidepool-priya/agent#16",
+      "tool": "tidepool.playlists.list",
+      "request_id": null,
+      "event_id": null,
+      "status": "ok",
+      "duplicate": false,
+      "version": {
+        "epoch": 2,
+        "revision": 1
+      }
+    },
+    {
+      "seq": 412,
+      "run": "family-week",
+      "instance": "extremes",
+      "account": "tidepool-priya",
+      "connection": "tidepool-priya/agent#16",
+      "tool": "tidepool.notifications.list",
+      "request_id": null,
+      "event_id": null,
+      "status": "ok",
+      "duplicate": false,
+      "version": {
+        "epoch": 2,
+        "revision": 1
+      }
+    },
+    {
+      "seq": 413,
+      "run": "family-week",
+      "instance": "extremes",
+      "account": "tidepool-priya",
+      "connection": "tidepool-priya/infra#15",
+      "tool": "env.snapshot",
+      "request_id": null,
+      "event_id": null,
+      "status": "ok",
+      "duplicate": false,
+      "version": {
+        "epoch": 2,
+        "revision": 1
+      }
+    },
+    {
+      "seq": 414,
+      "run": "family-week",
+      "instance": "extremes",
+      "account": "tidepool-priya",
+      "connection": "tidepool-priya/agent#16",
+      "tool": "tidepool.downloads.add",
+      "request_id": "extremes-w24",
+      "event_id": null,
+      "status": "committed",
+      "duplicate": false,
+      "version": {
+        "epoch": 2,
+        "revision": 2
+      }
+    },
+    {
+      "seq": 415,
+      "run": "family-week",
+      "instance": "extremes",
+      "account": "tidepool-priya",
+      "connection": "tidepool-priya/agent#16",
+      "tool": "tidepool.family.get",
+      "request_id": null,
+      "event_id": null,
+      "status": "ok",
+      "duplicate": false,
+      "version": {
+        "epoch": 2,
+        "revision": 2
       }
     }
   ]

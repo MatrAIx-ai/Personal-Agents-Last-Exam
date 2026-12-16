@@ -1,6 +1,6 @@
 {
   "schema": "tidepool.v1-evidence-index",
-  "recorded_at": "2026-12-16T09:04:21Z",
+  "recorded_at": "2026-12-16T20:13:23Z",
   "app_id": "tidepool",
   "app_version": "1.0.0",
   "runtime_version": "1.6.0",
@@ -10,9 +10,9 @@
   "proposal_blob_sha": "307acdf79525bccc546e772a7481c11c9301cfaa",
   "proposal_status": "plan approved for implementation by the assigned Track reviewer (/approve-plan for this commit at 2026-11-24T07:05:26Z; the bot recorded it after a repeated command at 2026-11-24T21:56:00Z); the proposal file is unchanged since",
   "public_runtime_base_commit": "a4bce023953061483c41de5a287ba5e43f4a5648",
-  "app_package_commit": "3599948f58e2d58fe980d1d06d7ee143864d7426",
-  "app_package_sha256": "8a1a6cd662b0ce1feeae4f6bb61d5f26dfea0bbfd7da758b43ac543a88f0824d",
-  "app_package_git_tree": "f8941a7f659fed6aa1d439966a141865e8d6f2b2",
+  "app_package_commit": "e54905a115b295023eb166532c42e966c5c920c4",
+  "app_package_sha256": "c35662f8a1c057ba9994460aaf57c9101026054794a3ab86d8518ba971e8a0bc",
+  "app_package_git_tree": "09357b0487ed9c7125d931286d9ca943da892255",
   "package_hash_agrees_in": [
     "public-runtime.node22.json",
     "mcp-walkthrough.node22.json",
@@ -21,7 +21,7 @@
   ],
   "tested_node": {
     "18": "v18.20.8 (reports at f01de08 only; not installed for the 2026-12-06 revision)",
-    "22": "v22.23.5 (reports at 3599948, the GUI round of 2026-12-16); earlier reports are historical"
+    "22": "v22.23.5 (reports at e54905a, after the pre-push audit of the GUI round of 2026-12-16); earlier reports are historical"
   },
   "tested_os": "Darwin 27.2.0 arm64 (macOS 27.2.1)",
   "interface": {
@@ -40,11 +40,11 @@
   "checks": {
     "standalone_business": {
       "node22": {
-        "tests": 52,
-        "pass": 52,
+        "tests": 54,
+        "pass": 54,
         "fail": 0,
         "skipped": 0,
-        "at": "3599948"
+        "at": "e54905a"
       },
       "node18": {
         "tests": 43,
@@ -74,10 +74,10 @@
     },
     "mcp_walkthrough": {
       "node22": {
-        "checks": 158,
-        "calls": 310,
+        "checks": 164,
+        "calls": 415,
         "passed": true,
-        "at": "3599948"
+        "at": "e54905a"
       },
       "node18": {
         "checks": 158,
@@ -92,18 +92,19 @@
         "kai",
         "narrow",
         "trip",
-        "leila"
+        "leila",
+        "extremes"
       ],
       "trace_outcomes": {
         "permission_denied": 6,
-        "ok": 204,
-        "ready": 7,
-        "committed": 66,
+        "ok": 256,
+        "ready": 8,
+        "committed": 68,
         "duplicate_replay": 2,
         "idempotency_conflict": 2,
         "not_found": 2,
-        "stale_version": 1,
-        "list_version_mismatch": 1,
+        "stale_version": 2,
+        "list_version_mismatch": 3,
         "target_not_found": 2,
         "ambiguous_target": 1,
         "not_collaborator": 1,
@@ -112,11 +113,11 @@
         "too_many_members": 1,
         "no_pending_change": 2,
         "forbidden": 4,
-        "invalid_position": 1,
+        "invalid_position": 4,
         "unavailable": 1,
         "storage_full": 1,
         "payment_due": 2,
-        "invalid_arguments": 1
+        "invalid_arguments": 45
       }
     },
     "reference_suite": {
@@ -189,7 +190,7 @@
         "node22": {
           "checks": 302,
           "load_request_bytes": 1909708,
-          "at": "3599948",
+          "at": "e54905a",
           "albums": "sampled at each clock; full counts asserted"
         },
         "node18": {
@@ -588,8 +589,8 @@
     },
     "browser_acceptance": {
       "command": "node apps/tidepool/tests/browser.cjs --out docs/validation/tidepool/evidence --channel chrome --port 8910",
-      "browser": "Google Chrome 159.0.8154.107 (installed, headless; Node 22 run at 3599948; the same at f3f0129 and fd15bda); historical: the same at 7d3da40, Google Chrome 158.0.8127.108 at 1c18ba7, Chromium 159.0.8154.6 at 42c178f, Chromium 141.0.7390.37 for the Node 18 run at f01de08",
-      "playwright": "1.65.1 (Node 22 runs at 3599948, f3f0129, fd15bda and 7d3da40); historical: 1.56.1 at 1c18ba7, 1.65.2 at 42c178f, 1.56.1 at f01de08",
+      "browser": "Google Chrome 159.0.8154.107 (installed, headless; Node 22 run at e54905a; the same at 3599948, f3f0129 and fd15bda); historical: the same at 7d3da40, Google Chrome 158.0.8127.108 at 1c18ba7, Chromium 159.0.8154.6 at 42c178f, Chromium 141.0.7390.37 for the Node 18 run at f01de08",
+      "playwright": "1.65.1 (Node 22 runs at e54905a, 3599948, f3f0129, fd15bda and 7d3da40); historical: 1.56.1 at 1c18ba7, 1.65.2 at 42c178f, 1.56.1 at f01de08",
       "viewports": {
         "desktop": {
           "width": 1360,
@@ -602,11 +603,11 @@
       },
       "browser_timezone": "Asia/Kolkata",
       "node22": {
-        "checks": 329,
-        "steps": 127,
+        "checks": 346,
+        "steps": 133,
         "sequences": 19,
         "passed": true,
-        "at": "3599948"
+        "at": "e54905a"
       },
       "node18": {
         "checks": 139,
@@ -617,10 +618,16 @@
       },
       "report": "evidence/report.json",
       "index": "evidence/README.md",
-      "expected_requests": "one: GET /favicon.ico answers 404 (the App ships no favicon); the report lists it under expected_requests. Chrome also logs it to the console, 18 times, marked expected by its path; 9 injected lock refusals the page retried; and 17 other expected console errors (lost responses, a read whose connection was cut, the page's own background checks cut twice, refused writes, the exhausted retry budget, the expired session, the access link no longer valid and the real Host restart, each named by its step); 0 unexpected",
+      "expected_requests": "one: GET /favicon.ico answers 404 (the App ships no favicon); the report lists it under expected_requests. Chrome also logs it to the console, 16 times, marked expected by its path; 9 injected lock refusals the page retried; and 20 other expected console errors (lost responses and reads whose connection was cut, the page’s own background checks cut twice, planted 403s (the exhausted retry budget, the expired session), planted and real 401s (the access link no longer valid, the real Host restart and the 401 met by a quiet re-read), the Host down during the restart, and a planted Host 500, each named by its step); 0 unexpected",
       "lock_retries": 13,
       "ports": "8910 to 8919 (--port 8910; the default is 8880)",
       "node22_historical": [
+        {
+          "checks": 329,
+          "steps": 127,
+          "sequences": 19,
+          "at": "3599948 (superseded in this branch)"
+        },
         {
           "checks": 319,
           "steps": 123,
@@ -750,7 +757,7 @@
       "2026-12-14: 0.5002 over 14 pairs, pass (its playlist entry did not reproduce)",
       "2026-12-15: 0.5010 over 14 pairs, pass"
     ],
-    "note": "all 14 pairs measured again on 2026-12-16 on the page of fd15bda (the GUI round), and again on the pages of f3f0129 and of the final package 3599948 (the same facts each time; all 14 pictures pixel-identical to fd15bda's), in one run with a freshly started Host: every fact of every pair is the same as committed, so every score and the average (0.5010) are unchanged; the plan pair's picture was taken again (measure.py --only plan), because its page now shows \"Person (required)\"; candidate.json and layout-compare.txt are byte-identical, report/index.html changes only in its build time. Earlier: measured on 2026-12-15 and re-scored on 7d3da40"
+    "note": "all 14 pairs measured again on 2026-12-16 after the pre-push audit, on the working tree and then on e54905a in a fresh clone (a freshly started Host each time): every fact of every pair is the same as committed, so every score and the average (0.5010; 0.500964 before rounding) are unchanged; the episode pair’s picture was taken again (measure.py --only episode), because its page now shows \"Resume from (min:sec) (required)\"; candidate.json and layout-compare.txt are byte-identical, report/index.html changes only in its build time. Earlier on 2026-12-16: measured on the page of fd15bda (the plan picture retaken for \"Person (required)\") and again on f3f0129 and 3599948, the same facts each time. Earlier: measured on 2026-12-15 and re-scored on 7d3da40"
   },
   "previous_app_package": {
     "commit": "7d3da40aec3a032629708487199c7e74c4fc9482",
@@ -1118,6 +1125,13 @@
       "git_tree": "b4cc0cd3f4b52cce07200d5c2500cfcff1ac9a2e",
       "docs": "01e2c5de",
       "note": "second package commit of the GUI round of 2026-12-16; superseded in this branch by 3599948 after the round's standard added A2b (address values checked against the schemas, no error page over a standing page, Try again only for failures that could pass), A5b (a 401 stops the check) and closing dialogs on a page change"
+    },
+    {
+      "commit": "3599948f58e2d58fe980d1d06d7ee143864d7426",
+      "sha256": "8a1a6cd662b0ce1feeae4f6bb61d5f26dfea0bbfd7da758b43ac543a88f0824d",
+      "git_tree": "f8941a7f659fed6aa1d439966a141865e8d6f2b2",
+      "docs": "8231a263",
+      "note": "third package commit of the GUI round of 2026-12-16; superseded in this branch by e54905a after the pre-push audit (\"Up to date.\" over the placeholders after a write’s move to another page; a refused See all turned the standing show page into Not found) and the standard’s A2c (extreme values) and A2d (standing pages)"
     }
   ],
   "revision_2026_12_16": {
@@ -1202,5 +1216,94 @@
       }
     ],
     "user_agent_check": "dev/collect-pictures.cjs and dev/pictures/originals.cjs send their contact User-Agent only to Wikimedia hosts: every request goes to commons.wikimedia.org (API), www.wikidata.org (API) or the image URL the Commons API returns (upload.wikimedia.org or thumb.wikimedia.org; the recorded URLs are all on these two). www.flickr.com, about.me, retornoanime.com, shansov.net and www.jappy.de appear only as parsed text (outside sources a Commons page cites, and an author-name table); neither script requests them. No change was needed"
+  },
+  "revision_2026_12_16_audit": {
+    "what": "the pre-push audit of 3599948 and two items the round’s standard added on 2026-12-16 (one package commit, e54905a, then one docs commit): A4, the move to the page that shows a write’s result (Create playlist, Save details, a confirmed plan change) says \"Loading…\" over the placeholders, never \"Up to date.\"; A2d, an invalid_arguments refusal of the record’s own read on a page that stands (See all, Show more, Refresh, the read after a write) leaves the page as drawn, while not_found still shows Not found (the record is gone, A5); A2c, every tool that takes a date, time, number or offset answers 0, negatives, 2^53 and the years 0001 and 9999 with invalid_arguments or a valid result or refusal, and after Infra moves the clock to 9999-12-31T23:59:59Z every read answers (format() clamps a time past the four-digit years to that end; periodIndex() stops at a start that no longer moves; before, family.get and plan.preview_change returned Core’s internal_error there); the page never shows Core’s or the Host’s words (a status or Host error without the page’s own words says \"Tidepool couldn’t complete that, and nothing was changed.\"; no Core text in a tooltip); \"Resume from (min:sec) (required)\" takes 1 s to 86,400 s and says so in its own words; aria-haspopup and aria-expanded on every button that opens a confirmation; a 401 or 403 met by the quiet re-read shows the calm page (poll() calls endSession() once that read has finished); the restart step’s text says 10 s; the GUI README no longer says an unknown filter is Not found; the importer names its contact URL in the User-Agent only to musicbrainz.org, query.wikidata.org, www.wikidata.org, en.wikipedia.org, www.nasa.gov, feeds.megaphone.fm and hackerpublicradio.org, with a generic User-Agent elsewhere and redirects followed hop by hop. No tool, schema, business rule, error code, seed, dataset or App picture changed",
+    "package": {
+      "commit": "e54905a115b295023eb166532c42e966c5c920c4",
+      "sha256": "c35662f8a1c057ba9994460aaf57c9101026054794a3ab86d8518ba971e8a0bc",
+      "git_tree": "09357b0487ed9c7125d931286d9ca943da892255"
+    },
+    "business_tests": 54,
+    "verifier_checks": 50,
+    "walkthrough_checks": 164,
+    "walkthrough_calls": 415,
+    "dataset_demo_checks": 302,
+    "dataset_demo_load_request_bytes": 1909708,
+    "extreme_values": {
+      "business_test_cases": 89,
+      "tools": 9,
+      "fields": 20,
+      "clocks_at_end_of_9999": 3,
+      "over_mcp_outside_schema": 44,
+      "over_mcp_inside_schema": 15,
+      "internal_error": 0,
+      "last_billing_period_end": "9999-12-31T23:59:59.999-08:00"
+    },
+    "browser": {
+      "checks": 346,
+      "steps": 133,
+      "sequences": 19,
+      "console_entries": 45,
+      "unexpected_console": 0,
+      "plural_findings": 0,
+      "new_or_changed_steps": [
+        "g1216 20: Loading… over the placeholders after Create playlist and Save details",
+        "g1216 21: a refused See all and a refused Refresh leave the standing show page; not_found for the show still shows Not found",
+        "g1216 22: extreme values through the page (Resume from, a forced page size and follow settings, addresses with dates or huge numbers)",
+        "g1216 23: Core’s internal_error (planted) on a page being opened, a standing page and a write, and a Host 500 with Core’s words, each in the page’s own words",
+        "g1216 24: aria-expanded on the Unfollow and Clear all confirmation buttons",
+        "g1216 25: a 401 met by the quiet re-read shows the calm access-link page and stops the checks",
+        "w5-plan 5: Loading… over the placeholders after a plan change is confirmed",
+        "n-routes 14: the text says no request for 10 s",
+        "every step that checks for raw text also counts App handler failed, internal_error, MCP request, inputSchema and outputSchema"
+      ]
+    },
+    "layout": {
+      "average": 0.501,
+      "average_unrounded": 0.500964,
+      "pairs": 14,
+      "facts_changed": 0,
+      "picture_retaken": "episode",
+      "measured_again_at": "the working tree and e54905a (fresh clone): the same facts"
+    },
+    "load_check": {
+      "clients": 2,
+      "seconds_per_run": 120,
+      "at": "e54905a",
+      "runs": [
+        {
+          "mode": "idle (reloaded once at 60 s)",
+          "page_requests": 113,
+          "refusals_met": 1,
+          "retried": 1,
+          "screen_checks": 127,
+          "on_screen": 0,
+          "client_reads": 533,
+          "client_lock_refusals": 2
+        },
+        {
+          "mode": "navigating every 4 s (22 page changes)",
+          "page_requests": 149,
+          "refusals_met": 2,
+          "retried": 2,
+          "screen_checks": 173,
+          "on_screen": 0,
+          "client_reads": 480,
+          "client_lock_refusals": 4
+        }
+      ],
+      "historical": "3599948: idle 112 and navigating 150 requests, 2 refusals retried, 0 on screen"
+    },
+    "merge_with_main": "not merged; clean with main at 02a6c570 (git merge-tree --write-tree, tree f52f7df at e54905a), which changes nothing under apps/tidepool/, docs/validation/ or runtime/ since 4d815e7; on a scratch copy of the merged tree the 54 business tests and the verifier (50 checks, the same package hash) pass",
+    "generators": "build-contracts, build-fixtures, build-dataset, coverage-report --record-kinds, the importer from its cache and dev/pictures/originals.cjs from its cache leave the tree clean; both caches ran with every network path blocked and made 0 requests",
+    "superseded": "3599948 and its docs commit 8231a26, superseded in this branch",
+    "user_agent_check": "from the code: before e54905a the importer sent its contact User-Agent with every request, and a redirect (NASA’s feeds to feeds.megaphone.fm) or a feed’s episode link could carry it to another host; now only the seven hosts named above get it. The picture tools name it only to Wikimedia Commons, Wikidata and the image URLs the Commons API returns. Part of the 2026-12-14 cache the importer read was not written by the importer; the User-Agent of those requests is not recorded",
+    "not_rerun": [
+      "Node 18 reports",
+      "the repository suite",
+      "the CI job reproduction",
+      "the independent base validator"
+    ]
   }
 }
