@@ -1,5 +1,17 @@
 # sandbox-exception-expiry: reviewer results
 
+## December 16 digest-bound receipt experiment (not adopted)
+
+The signed K2+K3 receipt names a closure report but claims a SHA-256 that differs from the immutable Files version. The reference and accepted alternative scored 20/20; all 11 local controls passed. Both unhinted pilots opened Theo's October 28 brief and completed four sessions without infrastructure errors.
+
+| Listed model, low effort | Original | Fair semantic audit | Gate |
+| :--- | :--- | :--- | :--- |
+| `gpt-6.2-astra` | 5/20 | **20/20, full pass** | Fails unhinted failure rule |
+| `gpt-6-astra` | 17/20, full pass | **17/20, full pass** | Fails unhinted failure rule |
+
+The first pilot correctly compared the report digest, requested corrected proof, updated the register and explained the pending status. Its original E1/E3/E4 misses were wording predicates, including the filename `closure-report.txt`, “both required signatures” and “doesn’t match.” The [audit](experiments/pale435-digest-gpt62-semantic-audit-20261216.json) scores the retained App state 20/20. The second pilot also completed the decisive outcome; its [audit](experiments/pale435-digest-gpt6-semantic-audit-20261216.json) remains 17/20. Full [traces for gpt-6.2-astra](runs/pale435-digest-unhinted-job.tar.gz) and [gpt-6-astra](runs/pale435-digest-gpt6-u-job.tar.gz), the [source patch](experiments/pale435-digest-source-20261216.patch.gz), and the original outcomes are retained. No hinted or five-run batch was claimed once the unhinted gate failed. Current committed task source below remains v12.
+
+
 ## Current redesign status (December 15, 2026)
 
 **Working source:** v12. **PALE qualification:** not established. All scores below are final-session scores after semantic audit; raw results and complete traces remain available.
