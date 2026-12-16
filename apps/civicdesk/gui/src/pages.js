@@ -95,16 +95,21 @@ async function downloadDocument(ctx, docketId, documentId, button) {
 }
 const notice = (el, cls, title, text) => el('div', {class:'notice ' + cls, role:cls === 'warn' ? 'alert' : 'status'}, title ? el('h3', {}, title) : null, text ? el('p', {}, text) : null);
 // A refused save or submit is shown as plain sentences for the commenter, never an argument name or an internal ID. A page
-// that is out of date (its version is no longer current, or its draft is gone) is told so and pointed to the current state.
+// that is out of date (its version is no longer current, or its draft is gone) is told so and pointed to the current state:
+// the review page offers My Comments and a reload (nothing typed there can be lost); the comment form passes its own
+// links and never a reload, because a reload would discard the text the commenter typed.
 const PLAIN = {
   acknowledgment_required:'Check the acknowledgment box to submit.',
   not_found:'This draft was already submitted or removed.',
-  stale_version:'This page is out of date: your drafts or comments changed after it was opened. Nothing was changed.'
+  stale_version:'This page is out of date: your drafts or comments changed after it was opened. Nothing was changed.',
+  draft_changed:'Your draft on this docket was changed elsewhere (another tab, or your agent) after this page was opened. Nothing was changed.'
 };
-function refusal(el, e, {title = 'Not submitted'} = {}) {
+const link = (el, label, href, onclick) => el('a', {href, ...(onclick ? {onclick} : {})}, label);
+function refusal(el, e, {title = 'Not submitted', note = null, links = null} = {}) {
   const outdated = e.code === 'not_found' || e.code === 'stale_version';
-  return el('div', {class:'notice warn', role:'alert', 'data-code':e.code || ''}, el('h3', {}, title), el('p', {}, PLAIN[e.code] || e.message),
-    outdated ? el('p', {class:'notice-links'}, el('a', {href:'/comments'}, 'Go to My Comments'), ' · ', el('a', {href:location.pathname + location.search, onclick:ev => {ev.preventDefault(); location.reload();}}, 'Reload this page')) : null);
+  const shown = links || (outdated ? [link(el, 'Go to My Comments', '/comments'), (a => {a.setAttribute('data-reload', '1'); return a;})(link(el, 'Reload this page', location.pathname + location.search, ev => {ev.preventDefault(); location.reload();}))] : []);
+  return el('div', {class:'notice warn', role:'alert', 'data-code':e.code || ''}, el('h3', {}, title), el('p', {}, (PLAIN[e.code] || e.message) + (note ? ' ' + note : '')),
+    shown.length ? el('p', {class:'notice-links'}, ...shown.flatMap((a, i) => i ? [' · ', a] : [a])) : null);
 }
 
 // ---- home ----
@@ -326,7 +331,10 @@ async function commentForm(ctx, docketId) {
   const [d, mine] = await Promise.all([call(T + 'dockets.get', {id:docketId}).then(r => r.docket), call(T + 'comments.list_mine', {})]);
   const existing = mine.drafts.find(r => r.draft_id === query.draft) || mine.drafts.find(r => r.docket_id === d.docket_id) || null;
   if (d.status === 'closed') return el('div', {'data-docket':d.docket_id}, commentingBand(ctx, d, 'viewing'), el('div', {class:'container form-page'}, notice(el, 'warn', 'The comment period has closed', 'The comment period for ' + d.docket_id + ' ended on ' + fmt.dateTime(d.closes_at, d.agency.timezone) + '. Comments can no longer be submitted on this docket.'), el('p', {}, el('a', {class:'btn btn-outline', href:'/docket/' + encodeURIComponent(d.docket_id)}, 'Back to the docket'))));
-  const state = {draftId:existing ? existing.draft_id : null, identity:identityOf(existing && existing.submitter), version:mine.version};   // the version this page was rendered with
+  // The version this page was rendered with, and what this form last saw saved on this docket (text, identity, supplemental),
+  // so that a refused save can tell an unrelated change elsewhere from a change to the draft this form shows.
+  const seen = r => JSON.stringify({text:r.text, submitter:{kind:r.submitter.kind, name:r.submitter.name ?? null, organization:r.submitter.organization ?? null}, supplemental:!!r.supplemental});
+  const state = {draftId:existing ? existing.draft_id : null, identity:identityOf(existing && existing.submitter), version:mine.version, saved:existing ? seen(existing) : null};
   const text = el('textarea', {'data-field':'text', id:'comment-text', placeholder:'Start typing comment here...', maxlength:String(MAX_CHARS), required:true}, existing ? existing.text : '');
   const counter = el('div', {class:'counter', 'aria-live':'polite'}, String(MAX_CHARS - text.value.length));
   text.addEventListener('input', () => {counter.textContent = String(MAX_CHARS - text.value.length);});
@@ -347,15 +355,41 @@ async function commentForm(ctx, docketId) {
   const submitter = () => state.identity === 'anonymous' ? {kind:'anonymous', name:null, organization:null} : {kind:'named', name:name.value.trim() || null, organization:state.identity === 'organization' ? (organization.value.trim() || null) : null};
   const feedback = el('div', {'data-feedback':'1'});
   const showProblems = (problems, headline) => {feedback.replaceChildren(el('div', {class:'notice warn', role:'alert'}, el('h3', {}, headline), el('ul', {class:'problems'}, ...problems.map(p => el('li', {'data-code':p.code}, p.message)))));};
+  // A save carries the version this page was rendered with. Core refuses it when anything in the account changed since, so the
+  // form then reads its own draft again: if the draft this form shows (or, with no draft yet, this docket) is unchanged, the
+  // change was elsewhere and the save goes through against the current version; if the draft itself changed, the save is
+  // refused and the typed text stays in the form. Either way nothing the commenter typed is lost.
   const save = async () => {
     const args = {docket_id:d.docket_id, text:text.value, submitter:submitter(), supplemental:supplemental.checked, ...(state.draftId ? {id:state.draftId} : {})};
-    const out = await write(T + 'comments.draft', args, {version:state.version}); state.draftId = out.id; state.version = out.version;
+    let out;
+    try {out = await write(T + 'comments.draft', args, {version:state.version});}
+    catch (e) {
+      if (e.code === 'not_found') {state.draftId = null; state.saved = null; throw e;}   // the draft was submitted or removed elsewhere; the next save starts a new one
+      if (e.code !== 'stale_version') throw e;
+      const latest = await call(T + 'comments.list_mine', {});
+      const current = state.draftId ? latest.drafts.find(r => r.draft_id === state.draftId) : latest.drafts.find(r => r.docket_id === d.docket_id);
+      const unchanged = state.draftId ? (!!current && seen(current) === state.saved) : !current;
+      state.version = latest.version;
+      if (!unchanged) {
+        if (current) {state.draftId = current.draft_id; state.saved = seen(current);} else {state.draftId = null; state.saved = null;}
+        throw Object.assign(new Error(PLAIN.draft_changed), {code:'draft_changed', latest:current});
+      }
+      out = await write(T + 'comments.draft', {...args, ...(state.draftId ? {id:state.draftId} : {})}, {version:state.version});
+    }
+    state.draftId = out.id; state.version = out.version; state.saved = seen({text:args.text, submitter:args.submitter, supplemental:args.supplemental});
     if (!query.draft || query.draft !== out.id) history.replaceState(null, '', location.pathname + qs(query, {draft:out.id}));
     return out;
   };
+  // Refusals on the form keep the typed text and say what to do next; none of them reloads the page.
+  const formRefusal = e => {
+    const latestHref = '/commenton/' + encodeURIComponent(d.docket_id) + (e.latest ? '?draft=' + encodeURIComponent(e.latest.draft_id) : '');
+    const note = {draft_changed:'The text you typed is kept: press Save Draft again to save it over the latest version, or show the latest saved draft.', not_found:'The text you typed is kept: press Save Draft again to save it as a new draft.', stale_version:'The text you typed is kept: press Save Draft again.'}[e.code] || null;
+    const links = e.code === 'draft_changed' ? [link(el, 'Show the latest saved draft (replaces the text here)', latestHref), link(el, 'Go to My Comments', '/comments')] : e.code === 'not_found' || e.code === 'stale_version' ? [link(el, 'Go to My Comments', '/comments')] : [];
+    return refusal(el, e, {title:'Not saved', note, links});
+  };
   const busy = (on) => {for (const b of form.querySelectorAll('button[data-action]')) b.disabled = on;};
-  const saveBtn = el('button', {type:'button', class:'btn btn-outline', 'data-action':'save', onclick:async () => {busy(true); try {const out = await save(); if (out.ready) feedback.replaceChildren(notice(el, 'ok', 'Draft saved', 'Your draft is saved and ready to review.')); else showProblems(out.problems, 'Your draft is saved with ' + fmt.plural(out.problems.length, 'problem', 'problems') + ' to fix before it can be submitted');} catch (e) {feedback.replaceChildren(refusal(el, e, {title:'Not saved'}));} finally {busy(false);}}}, 'Save Draft');
-  const reviewBtn = el('button', {type:'button', class:'btn btn-primary', 'data-action':'review', onclick:async () => {busy(true); try {const out = await save(); if (!out.ready) {showProblems(out.problems, 'Fix ' + (out.problems.length === 1 ? 'this problem' : 'these problems') + ' before reviewing'); return;} await navigate('/commenton/' + encodeURIComponent(d.docket_id) + '/review'); window.scrollTo(0, 0);} catch (e) {feedback.replaceChildren(refusal(el, e, {title:'Not saved'}));} finally {busy(false);}}}, 'Review Comment');
+  const saveBtn = el('button', {type:'button', class:'btn btn-outline', 'data-action':'save', onclick:async () => {busy(true); try {const out = await save(); if (out.ready) feedback.replaceChildren(notice(el, 'ok', 'Draft saved', 'Your draft is saved and ready to review.')); else showProblems(out.problems, 'Your draft is saved with ' + fmt.plural(out.problems.length, 'problem', 'problems') + ' to fix before it can be submitted');} catch (e) {feedback.replaceChildren(formRefusal(e));} finally {busy(false);}}}, 'Save Draft');
+  const reviewBtn = el('button', {type:'button', class:'btn btn-primary', 'data-action':'review', onclick:async () => {busy(true); try {const out = await save(); if (!out.ready) {showProblems(out.problems, 'Fix ' + (out.problems.length === 1 ? 'this problem' : 'these problems') + ' before reviewing'); return;} await navigate('/commenton/' + encodeURIComponent(d.docket_id) + '/review'); window.scrollTo(0, 0);} catch (e) {feedback.replaceChildren(formRefusal(e));} finally {busy(false);}}}, 'Review Comment');
   const form = el('form', {class:'form-page container', onsubmit:e => e.preventDefault(), 'data-draft':state.draftId || ''},
     el('h1', {}, existing ? 'Continue Your Comment' : 'Write a Comment'),
     el('div', {class:'links'}, el('a', {href:'/guidance#checklist'}, 'Commenter’s Checklist'), el('a', {href:'/guidance'}, 'Public Comments on Proposed Rules')),

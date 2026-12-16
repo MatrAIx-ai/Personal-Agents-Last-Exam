@@ -6,13 +6,15 @@
 // checks the persisted state over the Infra MCP connection after every write, and writes ordered screenshots plus
 // gui-sequences.json. It also records the interaction checks of the GUI standard: every route by direct visit,
 // reload and back/forward; every link reachable; no console errors or failed requests; an out-of-date review page in a
-// second tab is refused and publishes nothing; every route fits a 390 px phone width with no sideways scroll. Reproduce with:
+// second tab is refused and publishes nothing; every route fits a 390 px phone width with no sideways scroll; a comment form
+// keeps the typed text when its save is refused and saves through an unrelated change elsewhere. Reproduce with:
 //   node apps/civicdesk/evidence/capture.cjs            (CHROME_PATH=/path/to/chrome to override detection)
 const fs = require('node:fs'), path = require('node:path'), os = require('node:os'), crypto = require('node:crypto'), {spawn} = require('node:child_process');
 const root = path.resolve(__dirname, '../../..'), appDir = path.resolve(__dirname, '..');
 const {start} = require(path.join(root, 'runtime/web/server.cjs'));
 const {Client} = require(path.join(root, 'runtime/client.cjs'));
-const APP = 'civicdesk', T = APP + '.', DOCKET = 'EPA-HQ-OAR-2025-0163', SOON = 'FTC-2026-1783', CLOSED = 'OSHA-2025-0072', MINE = 'OSHA-2025-0072-0046', DOC = DOCKET + '-0001', STALE = 'APHIS-2026-0067', OTHER = 'VA-2026-VBA-0430';   // both still open on Dec 9, after the status event moved the clock
+const APP = 'civicdesk', T = APP + '.', DOCKET = 'EPA-HQ-OAR-2025-0163', SOON = 'FTC-2026-1783', CLOSED = 'OSHA-2025-0072', MINE = 'OSHA-2025-0072-0046', DOC = DOCKET + '-0001', STALE = 'APHIS-2026-0067', OTHER = 'VA-2026-VBA-0430', FORM = 'ETA-2026-0133', ELSEWHERE = 'SAMHSA-2026-0002';   // all still open on Dec 9, after the status event moved the clock
+const KEPT = 'The labor market test should keep the recruitment report requirement; without it, the wage comparison cannot be checked by the workers it is meant to protect.';
 const CHROME = process.env.CHROME_PATH || ['/Applications/Google Chrome.app/Contents/MacOS/Google Chrome', '/usr/bin/google-chrome', '/usr/bin/chromium', '/usr/bin/chromium-browser'].find(fs.existsSync);
 const outDir = path.join(__dirname, 'screenshots'), downloads = fs.mkdtempSync(path.join(os.tmpdir(), 'pale-capture-dl-'));
 const sha = buf => crypto.createHash('sha256').update(buf).digest('hex');
@@ -210,6 +212,25 @@ async function run() {
     await phoneStep('19-phone-docket', '/docket/' + DOCKET, 'Docket page at 390 px: wrapped docket tabs, information boxes above the summary');
     await phoneStep('20-phone-document', '/document/' + DOCKET + '/' + DOC, 'Document page at 390 px: document ID and submissions boxes, the Federal Register text breaking where it must');
     await page.viewport(1280, 900);
+
+    // The comment form keeps the typed text (must-fix of 2026-12-16). (a) An unrelated change elsewhere, an agent draft on another
+    // docket over MCP, does not refuse the save: the form re-checks that its own draft is unchanged and saves against the current
+    // version. (b) When the draft this form shows was changed elsewhere, the save is refused in plain words with no reload link,
+    // the typed text stays in the form, and (c) a second Save Draft saves it over the latest version.
+    await page.goto(host.url + '/commenton/' + FORM); await page.type('[data-field="text"]', KEPT); await page.click('[data-kind="anonymous"]');
+    let agentV = (await host.client.call(T + 'comments.list_mine', {})).version;
+    const unrelated = await host.client.call(T + 'comments.draft', {docket_id:ELSEWHERE, text:TEXT, submitter:{kind:'anonymous', name:null, organization:null}, expected_version:agentV, request_id:'capture-agent-draft-2'});
+    await page.click('[data-action="save"]'); await page.waitFor("document.querySelector('[data-feedback] .notice')");
+    data = await snapshot(); const kept = data.drafts.find(r => r.docket_id === FORM);
+    const typed = () => page.eval("document.querySelector('[data-field=\"text\"]').value");
+    await step(page, {id:'21-form-saved-after-unrelated-change', workflow:'comments', state:'result', description:'Comment form with typed, unsaved text while an agent saved a draft on another docket over MCP: Save Draft is accepted (the form found its own draft unchanged and saved against the current version); the typed text stays in the form and is what the draft holds', control:'Save Draft after an unrelated change elsewhere', checks:[['Unrelated draft committed elsewhere first', unrelated.status === 'committed' && unrelated.docket_id === ELSEWHERE], ['Save accepted with "Draft saved", no refusal', (await page.text('[data-feedback]')).includes('Draft saved') && !(await page.has('[data-feedback] [role=alert]'))], ['Typed text still in the form', (await typed()) === KEPT], ['MCP state: the draft on this docket holds the typed text', !!kept && kept.text === KEPT]]});
+    agentV = (await host.client.call(T + 'comments.list_mine', {})).version;
+    const edited = await host.client.call(T + 'comments.draft', {id:kept.draft_id, docket_id:FORM, text:KEPT + ' (edited elsewhere)', submitter:{kind:'anonymous', name:null, organization:null}, expected_version:agentV, request_id:'capture-agent-draft-3'});
+    await page.type('[data-field="text"]', KEPT + ' A second paragraph typed in the form.'); await page.click('[data-action="save"]'); await page.waitFor("document.querySelector('[data-feedback] [role=alert]')");
+    const refusedText = await page.text('[data-feedback] [role=alert]'); data = await snapshot();
+    await step(page, {id:'22-form-draft-changed-elsewhere', workflow:'comments', state:'error', description:'The draft this form shows was edited elsewhere (over MCP) before Save Draft: refused in plain words, no reload link, the typed text kept in the form, with the choice to save it over the latest version or to show the latest saved draft', control:'Save Draft after the same draft changed elsewhere', checks:[['Edit elsewhere committed', edited.status === 'committed'], ['Refused as draft_changed in plain words, no reload link, typed text kept', (await page.eval("document.querySelector('[data-feedback] [role=alert]')?.dataset.code")) === 'draft_changed' && !/draft-\d|acknowledged:/.test(refusedText) && !(await page.has('[data-feedback] a[data-reload]')) && (await typed()) === KEPT + ' A second paragraph typed in the form.'], ['MCP state: the refused save changed nothing', data.drafts.find(r => r.draft_id === kept.draft_id).text === KEPT + ' (edited elsewhere)']]});
+    await page.click('[data-action="save"]'); await page.waitFor("document.querySelector('[data-feedback] .notice.ok')"); data = await snapshot();
+    await step(page, {id:'23-form-saved-over-latest', workflow:'comments', state:'result', description:'A second Save Draft after the refusal saves the typed text over the latest version of the same draft', control:'Save Draft again', checks:[['Draft saved', (await page.text('[data-feedback]')).includes('Draft saved')], ['MCP state: the same draft now holds the typed text', data.drafts.find(r => r.draft_id === kept.draft_id).text === KEPT + ' A second paragraph typed in the form.' && data.drafts.filter(r => r.docket_id === FORM).length === 1]]});
 
     const report = {schema:'pale.gui-sequences.v1', app_id:APP, captured_at:new Date().toISOString(), node:process.version, browser:await browser.version(), viewport:{width:1280, height:900},
       hosts:hosts.map(h => ({run:h.run, profile:'sandbox', url:h.url})), passed:steps.every(s => s.checks.every(c => c.passed)), steps,

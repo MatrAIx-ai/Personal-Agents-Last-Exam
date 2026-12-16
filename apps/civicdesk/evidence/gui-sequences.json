@@ -1,7 +1,7 @@
 {
   "schema": "pale.gui-sequences.v1",
   "app_id": "civicdesk",
-  "captured_at": "2026-12-15T07:51:08.257Z",
+  "captured_at": "2026-12-16T05:17:29.181Z",
   "node": "v24.16.0",
   "browser": "Chrome/159.0.8154.59",
   "viewport": {
@@ -12,7 +12,7 @@
     {
       "run": "capture-sandbox",
       "profile": "sandbox",
-      "url": "http://127.0.0.1:62608"
+      "url": "http://127.0.0.1:63144"
     }
   ],
   "passed": true,
@@ -413,6 +413,75 @@
       "checks": [
         {
           "label": "Fits 390 px with no sideways scroll (scrollWidth 390)",
+          "passed": true
+        }
+      ]
+    },
+    {
+      "id": "21-form-saved-after-unrelated-change",
+      "file": "screenshots/21-form-saved-after-unrelated-change.png",
+      "url": "/commenton/ETA-2026-0133?draft=draft-6",
+      "workflow": "comments",
+      "state": "result",
+      "description": "Comment form with typed, unsaved text while an agent saved a draft on another docket over MCP: Save Draft is accepted (the form found its own draft unchanged and saved against the current version); the typed text stays in the form and is what the draft holds",
+      "control": "Save Draft after an unrelated change elsewhere",
+      "checks": [
+        {
+          "label": "Unrelated draft committed elsewhere first",
+          "passed": true
+        },
+        {
+          "label": "Save accepted with \"Draft saved\", no refusal",
+          "passed": true
+        },
+        {
+          "label": "Typed text still in the form",
+          "passed": true
+        },
+        {
+          "label": "MCP state: the draft on this docket holds the typed text",
+          "passed": true
+        }
+      ]
+    },
+    {
+      "id": "22-form-draft-changed-elsewhere",
+      "file": "screenshots/22-form-draft-changed-elsewhere.png",
+      "url": "/commenton/ETA-2026-0133?draft=draft-6",
+      "workflow": "comments",
+      "state": "error",
+      "description": "The draft this form shows was edited elsewhere (over MCP) before Save Draft: refused in plain words, no reload link, the typed text kept in the form, with the choice to save it over the latest version or to show the latest saved draft",
+      "control": "Save Draft after the same draft changed elsewhere",
+      "checks": [
+        {
+          "label": "Edit elsewhere committed",
+          "passed": true
+        },
+        {
+          "label": "Refused as draft_changed in plain words, no reload link, typed text kept",
+          "passed": true
+        },
+        {
+          "label": "MCP state: the refused save changed nothing",
+          "passed": true
+        }
+      ]
+    },
+    {
+      "id": "23-form-saved-over-latest",
+      "file": "screenshots/23-form-saved-over-latest.png",
+      "url": "/commenton/ETA-2026-0133?draft=draft-6",
+      "workflow": "comments",
+      "state": "result",
+      "description": "A second Save Draft after the refusal saves the typed text over the latest version of the same draft",
+      "control": "Save Draft again",
+      "checks": [
+        {
+          "label": "Draft saved",
+          "passed": true
+        },
+        {
+          "label": "MCP state: the same draft now holds the typed text",
           "passed": true
         }
       ]
