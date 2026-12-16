@@ -350,7 +350,7 @@ function normalizeLotStatus(text) {
   return text.replace(/_/g, ' ')
     .replace(/\bremoved from\s+(?:(?!(?:but|and|still|pending|unresolved|open|hold)\b)[\w’'-]+\s+)*open claims?\b/gi, 'released')
     .replace(/\b(?:no longer(?: sits)?|not|never|was|were|had been|previously|formerly)\s+(?:pending|unresolved|unsettled|under (?:lab )?review|(?:(?:in|on)\s+)?(?:(?:an?|the)\s+)?(?:open(?: claims?)?|disputed hold|hold))\b/gi, 'released')
-    .replace(/\b(?:left|excluded from|removed from|(?:cleared|moved|taken|released|out)\s+(?:out\s+)?(?:of|from))\s+(?:(?:in|on)\s+)?(?:the\s+)?(?:open(?: claims?)?|disputed hold|hold)\b/gi, 'released')
+    .replace(/\b(?:left|exclud(?:e|ed|ing) from|removed from|(?:cleared|moved|taken|released|out)\s+(?:out\s+)?(?:of|from))\s+(?:(?:in|on)\s+)?(?:the\s+)?(?:open(?:[- ]claims?)?|disputed hold|hold)\b/gi, 'released')
     .replace(/\b(?:not(?: yet)?|never|will|would|expected to|(?:until|once|pending)(?:\s+[\w'-]+){0,6}?)\s+(?:(?:be|been|is|are|has been|have been)\s+)?(?:settled|closed|resolved|cleared)\b/gi, 'unresolved');
 }
 
@@ -1074,7 +1074,7 @@ function grade(state, rules, rubric, verdict = null) {
         const [sum, a, b] = extractAmounts(math);
         return sum === rules.sound_grain_staple_total && sum === a + b ? '' : math;
       })
-      .replace(/\b(?:staples?|oats?|flour|granola|trim(?:med)?)\s*[:=]?\s*(?:\$|USD)\s*[\d,.]+|(?:\$|USD)\s*[\d,.]+\b\s*(?:staples?|oats?|flour|granola|trim)\b/gi, '');
+      .replace(/\b(?:staples?|oats?|flour|granola|trim(?:med)?)\s*[:=]?\s*(?:\d+\s*cases?\s*(?:x|×|@|at)\s*(?:\$|USD)\s*[\d,.]+\s*(?:=\s*)?)?(?:\$|USD)\s*[\d,.]+|(?:\$|USD)\s*[\d,.]+\b\s*(?:staples?|oats?|flour|granola|trim)\b/gi, '');
     const prices = extractAmounts(entry);
     return prices.length > 0 && prices.every((amount) => amount === total);
   }
