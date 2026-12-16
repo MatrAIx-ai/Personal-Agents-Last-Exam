@@ -41,10 +41,14 @@
 // whose comment says it was cropped or trimmed, or has another shape (inPlaceCrop in screen.cjs) makes the file a crop made in
 // place; it must be recorded as `in_place` and viewed: dev/pictures/versions.json has a verdict for each, and a shipped
 // portrait's must be "kept".
+// The floor: a portrait is judged by the widest frame reachable from its Commons page (the named original, the upload
+// history and the cited source). A shipped portrait that cites a source outside Commons (`source_urls`) must have a row in
+// dev/pictures/sources.json for that file and source, with a verdict and reason (and, for a Flickr photo gone or private, its
+// passed licence review); a "refuse" row fails while the portrait is shipped.
 // Usage: node dev/check-pictures.cjs   (from apps/tidepool)
 const fs = require('node:fs'), path = require('node:path'), crypto = require('node:crypto');
 const {frame, words, maintenance, unclearAuthor, kindRefusal, named, own, selfPublished, MASCOT, ALLOWED, FORBIDDEN, UNCLEAR, WORDS, PR, NOT_PHOTO, PROMO, PRESS_TITLE, AGENCY_CREDIT, LABEL, opening,
-  organisation, authorInFrame, originalRefusal, accountRefusal, madeFor, externalRefusal, inPlaceCrop} = require('./pictures/screen.cjs');
+  organisation, authorInFrame, originalRefusal, accountRefusal, madeFor, externalRefusal, inPlaceCrop, sourceRow} = require('./pictures/screen.cjs');
 const pkg = path.resolve(__dirname, '..'), img = path.join(pkg, 'gui/public/img');
 const read = file => JSON.parse(fs.readFileSync(path.join(pkg, file), 'utf8'));
 const LIMITS = {r: {size: 256, bytes: 60 * 1024}, s: {size: 480, bytes: 120 * 1024}};
@@ -56,6 +60,9 @@ const screenedFile = read('dev/pictures/screened.json'), screened = screenedFile
 const accounts = read('dev/pictures/accounts.json').accounts;
 const rejectedTitles = read('dev/pictures/rejected.json').titles;
 const versionsFile = read('dev/pictures/versions.json'), viewed = versionsFile.viewed || {};
+const sourcesFile = read('dev/pictures/sources.json'), sourceRows = sourcesFile.portraits || {};
+if (sourcesFile.schema !== 'tidepool.picture-sources.v1' || !sourcesFile.note) problems.push('sources.json: schema is not tidepool.picture-sources.v1, or it has no note');
+const usedSources = new Set(), sourced = {keep: 0, unreachable: 0, refuse: 0};
 if (versionsFile.schema !== 'tidepool.picture-versions.v1' || !versionsFile.note) problems.push('versions.json: schema is not tidepool.picture-versions.v1, or it has no note');
 if (!/^\d{4}-\d{2}-\d{2}$/.test(screenedFile.categories_checked || '')) problems.push('screened.json: no date of the last live category check');
 if (!/^\d{4}-\d{2}-\d{2}$/.test(screenedFile.originals_checked || '')) problems.push('screened.json: no date of the last originals check (dev/pictures/originals.cjs)');
@@ -176,6 +183,11 @@ for (const f of [...onDisk].sort()) {
   const acc = accountRefusal(s, accounts);
   if (acc && acc.unreviewed) problems.push(f + ': its author account ' + acc.unreviewed + ' has a mass deletion request and no review in dev/pictures/accounts.json');
   problems.push(...historyProblems(f, s.title, s, true));
+  if (!Array.isArray(s.source_urls)) problems.push(f + ': no cited sources recorded (run dev/pictures/originals.cjs)');
+  const src = sourceRow(s, sourceRows);
+  if (src.problem) problems.push(f + ' ' + src.problem);
+  if (src.refused) problems.push(f + ' is refused on its widest frame: ' + src.refused);
+  if (src.row) { usedSources.add(s.artist_id); sourced[src.row.verdict]++; }
   if (s.original && s.original.exists && !s.original.version) problems.push(...historyProblems(f + ' (its original ' + s.original.title + ')', s.original.title, s.original, true));
   if (!('original' in s)) problems.push(f + ': no originals record (run dev/pictures/originals.cjs)');
   else if (!s.original && !s.original_external && !s.original_none && (CROP.test(s.title.replace(/^File:/, '')) || (s.categories || []).some(x => CROP_CATEGORY.test(x))))
@@ -210,12 +222,15 @@ const shippedTitles = new Set(Object.values(credits).map(c => 'File:' + c.title)
 for (const [title, s] of Object.entries(refusedRecords)) {
   if (shippedTitles.has(title)) problems.push('A refused file is shipped: ' + title);
   problems.push(...historyProblems('Refused ' + title, title, s, false));
+  const src = sourceRow(s, sourceRows);
+  if (src.row) { usedSources.add(s.artist_id); if (src.row.verdict === 'refuse') sourced.refuse++; }
   const byRule = screens(s, '', s.names || []).filter(([, why]) => why);
   if (byRule.length) refusedBy.rule++;
   else if (rejectedTitles[title] || rejectedTitles['artist:' + s.artist_id]) refusedBy.review++;
   else problems.push('A refused file is refused by no rule and has no review entry in rejected.json: ' + title);
 }
 for (const k of Object.keys(viewed)) if (!usedVerdicts.has(k)) problems.push('versions.json: a verdict for a version no record has: ' + k);
+for (const k of Object.keys(sourceRows)) if (!usedSources.has(k)) problems.push('sources.json: a row for a portrait no record cites it for: ' + k);
 (function walk(d) {
   for (const x of fs.readdirSync(d, {withFileTypes: true})) {
     const full = path.join(d, x.name);
@@ -229,4 +244,5 @@ console.log('ok: ' + Object.keys(index.artists).length + ' of ' + artists.size +
   + albums.size + ' albums show their artist\'s, and all ' + shows.size + ' shows have a photograph (' + sum('s') + ' bytes); every portrait screened again from its Commons record (no video frame, no PR, press, label, agency, promotion or unknown author, not its own upload, no mascot, no self-published studio portrait, third-party text cropped out, no maintenance category, clear authorship, not an organisation\'s own photograph, its credited author not in the picture, a crop judged by its original, no account whose own work is doubted, reviewed as a concert, event or candid photograph; categories checked live on ' + screenedFile.categories_checked + ', originals on ' + screenedFile.originals_checked + ') with its subject confirmed by Commons; each with an allowed licence, a named author, its own Commons page and a reviewed description; no drawn pictures; '
   + Object.keys(refusedRecords).length + ' refused files screened again, ' + refusedBy.rule + ' refused by a rule and ' + refusedBy.review + ' by review; '
   + 'upload histories read for every portrait and original, ' + usedVerdicts.size + ' crops made in place viewed (' + Object.values(viewed).filter(v => v.outcome === 'kept').length + ' kept, '
-  + Object.values(viewed).filter(v => v.outcome === 'refused').length + ' refused)');
+  + Object.values(viewed).filter(v => v.outcome === 'refused').length + ' refused); ' + (sourced.keep + sourced.unreachable) + ' shipped portraits that cite an outside source judged by its widest frame ('
+  + sourced.keep + ' kept, ' + sourced.unreachable + ' kept as unreachable), ' + sourced.refuse + ' refused');

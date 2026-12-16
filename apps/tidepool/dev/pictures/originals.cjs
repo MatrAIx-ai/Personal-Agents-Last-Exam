@@ -90,6 +90,20 @@ function named(title, page) {
   return pick('template {{Extracted from}}', template) || pick('template {{RetouchedPicture}}', retouched) || pick('source link', links(source)) || pick('crop comment', cropComment)
     || pick('description', derivedText) || null;
 }
+// The outside sources a file cites: the web addresses in its Source field, the {{Flickr}} template's flickr_url, any Flickr
+// photo address on its page, and its named original's source, other than Wikimedia's own sites. A portrait that cites one is judged by the widest frame
+// reachable from it too (dev/pictures/sources.json).
+const WIKI_HOST = /(^|\.)(wikimedia|wikipedia|wikidata|wikimediafoundation|wiktionary|wikisource|mediawiki)\.org$/i;
+const urlsIn = t => [...(t || '').matchAll(/https?:\/\/[^\s\]|<>"{}]+/g)].map(m => m[0].replace(/[.,;:)]+$/, ''));
+const outsideUrls = t => urlsIn(t).filter(u => { try { return !WIKI_HOST.test(new URL(u).hostname); } catch { return false; } });
+function citedSources(page) {
+  const w = page?.revisions?.[0]?.slots?.main?.content || '';
+  const field = (/\|\s*(?:source|Quelle|source_url)\s*=([\s\S]*?)(?=\n\s*\|\s*[A-Za-z_ ]+\s*=|\n\}\})/i.exec(w) || [])[1] || '';
+  const flickr = (/\|\s*flickr_url\s*=\s*(\S+)/i.exec(w) || [])[1] || '';
+  // A Flickr photo cited in another field (an author field reading "pic from … at [https://www.flickr.com/photos/… Flickr]").
+  const photos = (w.match(/https?:\/\/(?:www\.)?flickr\.com\/photos\/[^/\s\]|]+\/\d+[^\s\]|]*/gi) || []).join(' ');
+  return outsideUrls(field + ' ' + flickr + ' ' + photos);
+}
 // The passed licence review Commons shows for a file from Flickr: a {{flickrreview|reviewer|date}} or a FlickreviewR pass.
 function flickrReview(page, categories = []) {
   const w = page?.revisions?.[0]?.slots?.main?.content || '';
@@ -207,6 +221,8 @@ async function main() {
     if (dels.length) s.uploader_deletions = dels; else delete s.uploader_deletions;
     const n = found[s.title], ext = external(own[s.title]);
     s.history = compact(hist[s.title] || []);
+    const cited = [...citedSources(own[s.title]), ...(n && info[n.title]?.page?.imageinfo?.[0] ? outsideUrls((info[n.title].page.imageinfo[0].extmetadata?.Credit?.value || '').replace(/&amp;/g, '&')) : [])];
+    s.source_urls = [...new Set(cited)];
     const earlier = inPlaceCrop(hist[s.title]);
     if (earlier) s.in_place = versionRecord(earlier); else delete s.in_place;
     if (earlier) sheet.push({file: f, person: s.person, original: s.title + ' (version of ' + earlier.at + ')', image: versionImages[s.title] || null, in_place: true});

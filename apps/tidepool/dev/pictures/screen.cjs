@@ -210,6 +210,21 @@ function originalRefusal(s) {
 // A crop of a picture outside Commons (a Flickr photo) cannot be judged by its original here; it is kept only when Commons
 // shows a passed licence review of it (a Flickr review by a bot or a trusted user).
 const externalRefusal = s => s.original_external && !s.original_external_review ? 'its original is outside Commons (' + s.original_external + ') and no passed licence review is shown' : null;
+// The widest frame reachable from a portrait's Commons page includes the outside source it cites (`source_urls`, recorded
+// by dev/pictures/originals.cjs). A row of dev/pictures/sources.json names that source: the same Flickr photo (by its ID),
+// or the same address (without its scheme, "www." or "m.", or a final slash).
+const FLICKR_PHOTO = /flickr\.com\/photos?\/[^/\s]+\/(\d+)|Flickr photo (\d+)/i;
+const sourceKey = u => { const f = FLICKR_PHOTO.exec(u || ''); return f ? 'flickr:' + (f[1] || f[2]) : String(u || '').replace(/^https?:\/\//i, '').replace(/^(www|m)\./i, '').replace(/\/+$/, '').toLowerCase(); };
+function sourceRow(s, rows) {
+  if (!Array.isArray(s.source_urls) || !s.source_urls.length) return {needed: false};
+  const row = rows[s.artist_id];
+  if (!row || row.file !== s.title) return {needed: true, problem: 'cites an outside source (' + s.source_urls[0] + ') and has no row in dev/pictures/sources.json'};
+  if (!s.source_urls.map(sourceKey).includes(sourceKey(row.source))) return {needed: true, problem: 'its row in dev/pictures/sources.json names another source (' + row.source + ')'};
+  if (row.verdict === 'refuse') return {needed: true, row, refused: 'its widest frame, at its outside source, was refused: ' + row.reason};
+  if (!['keep', 'unreachable'].includes(row.verdict) || !row.reason || (row.layer === 'L3' && !row.licence_review?.evidence))
+    return {needed: true, problem: 'its row in dev/pictures/sources.json has no verdict, reason or licence review'};
+  return {needed: true, row};
+}
 // An account whose own-work uploads Commons deleted as not its own (stolen, passed off): its other own-work claims are not
 // relied on. Every account that claims a portrait or its original as its own work (role `author`) and has a mass deletion
 // request closed as deleted, or still open, is reviewed once in dev/pictures/accounts.json; `own_work_doubted` refuses the
@@ -224,4 +239,4 @@ function accountRefusal(s, accounts) {
   }
   return null;
 }
-module.exports = {DISCLAIMS, SHOT_FOR, madeFor, CROPPED, inPlaceCrop, externalRefusal, ORG_AUTHOR, US_GOVERNMENT, organisation, AUTHOR_SHOWN, authorInFrame, sameAuthor, originalRefusal, accountRefusal, CJK_WORDS, FRAME_CATEGORY, FRAME_TEXT, FRAME_TITLE, CHANNEL, frame, WORDS, PR, words, spaced, cjk, named, confirmation, SELF, own, MASCOT, ALLOWED, FORBIDDEN, UNCLEAR, unnamed, NOT_PHOTO, PROMO, PRESS_TITLE, AGENCY_CREDIT, LABEL, opening, plain, selfUpload, OWN_WORK, PHOTOGRAPHER, selfPublished, BY_COMPANY, AI, MAINTENANCE, maintenance, vrt, unclearAuthor, KINDS, kindRefusal};
+module.exports = {FLICKR_PHOTO, sourceKey, sourceRow, DISCLAIMS, SHOT_FOR, madeFor, CROPPED, inPlaceCrop, externalRefusal, ORG_AUTHOR, US_GOVERNMENT, organisation, AUTHOR_SHOWN, authorInFrame, sameAuthor, originalRefusal, accountRefusal, CJK_WORDS, FRAME_CATEGORY, FRAME_TEXT, FRAME_TITLE, CHANNEL, frame, WORDS, PR, words, spaced, cjk, named, confirmation, SELF, own, MASCOT, ALLOWED, FORBIDDEN, UNCLEAR, unnamed, NOT_PHOTO, PROMO, PRESS_TITLE, AGENCY_CREDIT, LABEL, opening, plain, selfUpload, OWN_WORK, PHOTOGRAPHER, selfPublished, BY_COMPANY, AI, MAINTENANCE, maintenance, vrt, unclearAuthor, KINDS, kindRefusal};

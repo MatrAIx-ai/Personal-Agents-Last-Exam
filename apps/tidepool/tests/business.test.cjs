@@ -1638,6 +1638,16 @@ test('the picture screen refuses publicity and press words in every language it 
     writeCopy(records, {...versions, viewed: {...versions.viewed, [key2]: {...versions.viewed[key2], outcome: 'refused'}}});
     assert.equal(run(), 1, 'a shipped crop made in place whose earlier version was refused fails the check');
     writeCopy(records, versions); assert.equal(run(), 0, 'restored, the copy passes again');
+    // A portrait that cites an outside source: no row in sources.json, or a row that refuses it, fails the check.
+    const sources = require('../dev/pictures/sources.json'), cited = Object.values(records.pictures).find(x => x.source_urls.length && sources.portraits[x.artist_id]?.verdict === 'keep');
+    const writeSources = x => fs.writeFileSync(path.join(dir, 'dev/pictures/sources.json'), JSON.stringify(x));
+    writeSources({...sources, portraits: Object.fromEntries(Object.entries(sources.portraits).filter(([k]) => k !== cited.artist_id))});
+    assert.equal(run(), 1, 'a shipped portrait that cites an outside source and has no row fails the check');
+    writeSources({...sources, portraits: {...sources.portraits, [cited.artist_id]: {...sources.portraits[cited.artist_id], verdict: 'refuse'}}});
+    assert.equal(run(), 1, 'a shipped portrait whose widest frame was refused fails the check');
+    copy = structuredClone(records); copy.pictures[plain].source_urls = ['https://www.flickr.com/photos/somebody/1234567890/'];
+    writeSources(sources); writeCopy(copy); assert.equal(run(), 1, 'a newly cited outside source with no row fails the check');
+    writeCopy(records); assert.equal(run(), 0, 'restored, the copy passes again');
   } finally { fs.rmSync(dir, {recursive: true, force: true}); }
   assert.equal(screen.inPlaceCrop([{width: 100, height: 100, comment: ''}, {width: 104, height: 104, comment: ''}]), null, 'an 8 % larger earlier version of the same shape, with no crop comment, is a resize');
   assert.equal(screen.inPlaceCrop([{width: 100, height: 100, comment: ''}, {width: 104, height: 100, at: 's', comment: ''}]).at, 's', 'one of another shape is a cut');
@@ -1673,7 +1683,7 @@ test('the picture screen refuses publicity and press words in every language it 
   assert.match(screen.accountRefusal(flagged, accounts), /not its own work/);
   assert.equal(screen.accountRefusal({...flagged, uploader_deletions: [{...flagged.uploader_deletions[0], role: 'uploader'}]}, accounts), null, 'an uploader of someone else\'s picture is not weighed');
   assert.deepEqual(screen.accountRefusal({...flagged, uploader_deletions: [{...flagged.uploader_deletions[0], account: 'Nobody Reviewed'}]}, accounts), {unreviewed: 'Nobody Reviewed'});
-  // Every refused file keeps its Commons record and is still refused when screened again: 14 by a rule, 11 on review.
+  // Every refused file keeps its Commons record and is still refused when screened again: 14 by a rule, 12 on review.
   const credits = require('../gui/public/img/credits.json').pictures, rejected = require('../dev/pictures/rejected.json').titles;
   const input = x => ({title: x.title, description: x.description || '', credit: x.credit || '', artist: x.author_field || '', author: x.author || '', uploader: x.uploader, permission: x.permission || '',
     allCategories: x.categories || [], authorAccounts: x.author_accounts || []});
@@ -1681,12 +1691,12 @@ test('the picture screen refuses publicity and press words in every language it 
     || screen.organisation(input(x), '') || screen.authorInFrame(input(x)) || screen.originalRefusal(x) || (typeof screen.accountRefusal(x, accounts) === 'string')
     || screen.madeFor(input(x)) || screen.externalRefusal(x));
   const refused = Object.values(records.refused);
-  assert.equal(refused.length, 25);
+  assert.equal(refused.length, 26);
   for (const x of refused) {
     assert.ok(!credits['r/' + x.artist_id + '.jpg'] && !fs.existsSync(path.join(root, 'gui/public/img/r', x.artist_id + '.jpg')), x.artist_id + ' has no portrait');
     assert.ok(byRule(x) || rejected[x.title], x.artist_id + ' is refused by a rule or on review');
   }
-  assert.deepEqual([refused.filter(byRule).length, refused.filter(x => !byRule(x)).length], [14, 11]);
+  assert.deepEqual([refused.filter(byRule).length, refused.filter(x => !byRule(x)).length], [14, 12]);
   for (const id of ['art-7ca99f66', 'art-de1d37ff', 'art-f7441bc7', 'art-2a0c2547', 'art-a78c3acd', 'art-c25a7200', 'art-f0d4005f', 'art-45655af1', 'art-04bb4a12', 'art-d648c6f7', 'art-e68f711c', 'art-60530915',
     'art-5a42040d', 'art-45994334'])
     assert.ok(byRule(refused.find(x => x.artist_id === id)), id + ' is refused by a rule');
@@ -1697,4 +1707,16 @@ test('the picture screen refuses publicity and press words in every language it 
   for (const id of ['art-70248960', 'art-09b697e3', 'art-64f8c7a9']) assert.ok(!byRule(refused.find(x => x.artist_id === id)) && rejected[refused.find(x => x.artist_id === id).title], id + ' is refused on review');
   const verdicts = require('../dev/pictures/versions.json').viewed;
   for (const x of Object.values(records.pictures).filter(x => x.in_place)) assert.equal(verdicts[x.title + ' @ ' + x.in_place.at]?.outcome, 'kept', x.artist_id + ' earlier version kept on viewing');
+  // The widest frame at the cited source: every shipped portrait that cites one has a row that keeps it (Flickr photos gone or
+  // private with their passed licence review); Keny Arkana, whose Flickr frame shows a second main figure, is refused on
+  // review; The Tallest Man On Earth (backing players at the edge) is kept.
+  const sourceRows = require('../dev/pictures/sources.json').portraits;
+  for (const x of Object.values(records.pictures).filter(x => x.source_urls.length)) {
+    const r = screen.sourceRow(x, sourceRows);
+    assert.ok(r.row && !r.problem && !r.refused && ['keep', 'unreachable'].includes(r.row.verdict), x.artist_id + ' has a row that keeps it');
+    if (r.row.layer === 'L3') assert.match(r.row.licence_review.evidence, /\S/, x.artist_id + ' records its licence review');
+  }
+  const keny = refused.find(x => x.artist_id === 'art-f97c4058');
+  assert.ok(keny && rejected[keny.title] && !byRule(keny) && screen.sourceRow(keny, sourceRows).refused, 'Keny Arkana is refused on review, held by its source row');
+  assert.ok(credits['r/art-7e35659f.jpg'] && sourceRows['art-7e35659f'].verdict === 'keep', 'The Tallest Man On Earth keeps its portrait');
 });
