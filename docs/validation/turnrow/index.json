@@ -379,9 +379,13 @@
     {
       "package": "4e7f5be",
       "note": "2026-12-16: the audit's M2 (STANDARD A2b: address values checked before the reads, refused sub-reads keep the page, maxlength from the schemas) and the importers' User-Agent (contact URL only to the Wikimedia sources) (code commit f92826d, code hash f7dd6ef7; evidence commit 4e7f5be); see revision_2026_12_16_m2"
+    },
+    {
+      "package": "6dd865f",
+      "note": "2026-12-16: the re-check's N1 (no Sell payout preview for a price outside the tools' range) and N2 (the doc's commit count) (code commit da2c3e1, code hash 327a6fdb; evidence commit 6dd865f); see revision_2026_12_16_recheck"
     }
   ],
-  "superseded_note": "app_package_commit, app_package_sha256, app_package_git_tree, app_package_bytes, package_hash_agrees_in, tested_node and checks at the top level describe the first submission (package 851a60d) and are historical, as are revision_2026_12_06, revision_2026_12_14 (package 48dd9cd), revision_2026_12_15 (package 65955d3), revision_2026_12_15_audit (package a94a174), revision_2026_12_16 (packages bb26067 and 6ffb0dc, code 6b5b8d0), revision_2026_12_16_audit (package 2b4b5d5, code 6e3c40d) and the reports listed in historical_reports. The current package is 4e7f5be (package hash a500437f4b5662975570799e0c9eaccdefb5539a430d0152c7926b111ba2582d; code f92826d, code hash f7dd6ef7492ba2b859d99a392a2f47c572b6f457f7dff1b90567aa7df8f1c34f): see current_package and revision_2026_12_16_m2.",
+  "superseded_note": "app_package_commit, app_package_sha256, app_package_git_tree, app_package_bytes, package_hash_agrees_in, tested_node and checks at the top level describe the first submission (package 851a60d) and are historical, as are revision_2026_12_06, revision_2026_12_14 (package 48dd9cd), revision_2026_12_15 (package 65955d3), revision_2026_12_15_audit (package a94a174), revision_2026_12_16 (packages bb26067 and 6ffb0dc, code 6b5b8d0), revision_2026_12_16_audit (package 2b4b5d5, code 6e3c40d), revision_2026_12_16_m2 (package 4e7f5be, code f92826d) and the reports listed in historical_reports. The current package is 6dd865f (package hash 817c18df870fae9a0bdec438fd792c6af53da421dcfa7c07d512ca7029b492c7; code da2c3e1, code hash 327a6fdb86ee574ac08609b4091bf8ea79c667f88ffd9c1e2a5f08bc6a45cdb4): see current_package and revision_2026_12_16_recheck.",
   "revision_2026_12_06": {
     "recorded_at": "2026-12-06",
     "review": "PR #254 review of commit c13d793246666a62b61f8744199df13e549bf253",
@@ -501,11 +505,11 @@
     }
   },
   "current_package": {
-    "commit": "4e7f5be493eb9aca3ba06d0a1fa67861cd7fd43d",
-    "sha256": "a500437f4b5662975570799e0c9eaccdefb5539a430d0152c7926b111ba2582d",
-    "code_commit": "f92826dd600c3cc54272c28f984056e78f74711f",
-    "code_sha256": "f7dd6ef7492ba2b859d99a392a2f47c572b6f457f7dff1b90567aa7df8f1c34f",
-    "see": "revision_2026_12_16_m2"
+    "commit": "6dd865f6536c9cf95b181103347642c1015b19cf",
+    "sha256": "817c18df870fae9a0bdec438fd792c6af53da421dcfa7c07d512ca7029b492c7",
+    "code_commit": "da2c3e1a4cb6e4a34316489dad1bcc39c89cd6b0",
+    "code_sha256": "327a6fdb86ee574ac08609b4091bf8ea79c667f88ffd9c1e2a5f08bc6a45cdb4",
+    "see": "revision_2026_12_16_recheck"
   },
   "historical_reports": {
     "first_submission (851a60d)": [
@@ -1545,7 +1549,9 @@
         "scope": "apps/turnrow/evidence/ only"
       },
       "docs": {
-        "scope": "docs/validation/ only (the commit that records this entry)"
+        "commit": "dbcfec5e",
+        "scope": "docs/validation/ only",
+        "status": "superseded in this branch by the docs commit of revision_2026_12_16_recheck"
       }
     },
     "hashes": {
@@ -1657,6 +1663,149 @@
       "CI job command and the independent base validator",
       "browser run in Playwright's own Chromium",
       "an online rebuild (the User-Agent was checked by a unit test; nothing was fetched)",
+      "env-real-data check_real_data.py (needs evidence/data/real-data.json and labels, not shipped)"
+    ],
+    "superseded_by": "revision_2026_12_16_recheck"
+  },
+  "revision_2026_12_16_recheck": {
+    "recorded_at": "2026-12-16",
+    "recheck": "the re-check of dbcfec5 (package 4e7f5be) was READY with two cosmetic nits",
+    "answers": {
+      "N1_sell_preview": "the Sell form sends no turnrow.fees.preview for a price outside 100-10,000,000 cents; the payout box states the range, and the form's own message is the only one naming the price (browser W2 11: 100,001 euros, no preview read, no generic line)",
+      "N2_commit_count": "the validation doc names the final chain: fourteen commits"
+    },
+    "commits": {
+      "code": {
+        "commit": "da2c3e1a4cb6e4a34316489dad1bcc39c89cd6b0",
+        "scope": "apps/turnrow/ without evidence/",
+        "code_sha256": "327a6fdb86ee574ac08609b4091bf8ea79c667f88ffd9c1e2a5f08bc6a45cdb4"
+      },
+      "evidence": {
+        "commit": "6dd865f6536c9cf95b181103347642c1015b19cf",
+        "scope": "apps/turnrow/evidence/ only"
+      },
+      "docs": {
+        "scope": "docs/validation/ only (the commit that records this entry)"
+      }
+    },
+    "chain": [
+      "6b5b8d0a code",
+      "bb26067b evidence",
+      "b2476067 docs (superseded)",
+      "6ffb0dc2 evidence",
+      "3c6ec299 docs (superseded)",
+      "6e3c40d6 code",
+      "2b4b5d55 evidence",
+      "b7ed675d docs (superseded)",
+      "f92826dd code",
+      "4e7f5be4 evidence",
+      "dbcfec5e docs (superseded)",
+      "da2c3e1a code",
+      "6dd865f6 evidence",
+      "the docs commit that records this entry"
+    ],
+    "hashes": {
+      "code_sha256": "327a6fdb86ee574ac08609b4091bf8ea79c667f88ffd9c1e2a5f08bc6a45cdb4",
+      "code_sha256_covers": "apps/turnrow/ without its top-level evidence/ folder (node apps/turnrow/dev/code-hash.cjs); named in apps/turnrow/evidence/report.json and load-check.json",
+      "package_sha256": "817c18df870fae9a0bdec438fd792c6af53da421dcfa7c07d512ca7029b492c7",
+      "package_sha256_covers": "all of apps/turnrow/, evidence/ included; recorded only outside the package"
+    },
+    "app_package_commit": "6dd865f6536c9cf95b181103347642c1015b19cf",
+    "app_package_sha256": "817c18df870fae9a0bdec438fd792c6af53da421dcfa7c07d512ca7029b492c7",
+    "app_package_git_tree": "ae27aaf7d6a29671197317fc0e1c486bef1c6031",
+    "app_package_files": 326,
+    "app_package_bytes": 39173639,
+    "evidence_files": 152,
+    "evidence_bytes": 29988078,
+    "package_hash_agrees_in": [
+      "public-runtime.revision.node22.json",
+      "mcp-walkthrough.node22.json",
+      "dataset-demo.node22.json"
+    ],
+    "code_hash_agrees_in": [
+      "apps/turnrow/evidence/report.json",
+      "apps/turnrow/evidence/load-check.json"
+    ],
+    "tested_node": {
+      "22": "v22.23.5"
+    },
+    "tested_os": "Darwin 27.2.0 arm64 (macOS 27.2.1)",
+    "layout": {
+      "pairs": 4,
+      "average": 0.72,
+      "measurement": "of 6b5b8d0 (revision_2026_12_16), kept",
+      "checked_on_code": "da2c3e1: the four pages measured again gave the same facts"
+    },
+    "load_check": {
+      "script": "apps/turnrow/tests/load-check.cjs",
+      "report": "apps/turnrow/evidence/load-check.json",
+      "command": "node apps/turnrow/tests/load-check.cjs 8960 --idle-runs 2 --navigate-runs 1 --seconds 120 --clients 2 --chrome",
+      "browser": "Google Chrome 159.0.8154.107",
+      "playwright": "1.56.1",
+      "totals": {
+        "page_answers": 183,
+        "page_400_403": 1,
+        "busy_answers": 1,
+        "busy_asked_again_ok": 1,
+        "other_refusals": 0,
+        "reached_screen": 0,
+        "busy_pages": 0,
+        "status_errors": 0,
+        "background_checks": 118,
+        "background_warnings": 0,
+        "raw_text_on_screen": 0,
+        "mcp_reads_ok": 2649,
+        "mcp_reads_locked": 0
+      },
+      "passed": true
+    },
+    "checks": {
+      "business_tests_node22": {
+        "tests": 51,
+        "pass": 51,
+        "fail": 0
+      },
+      "business_tests_package_alone": "51/51 in a git archive of apps/turnrow at 6dd865f with only PATH and LANG; examples/run.cjs exit 0",
+      "consistency": "exit 0",
+      "realism": "exit 0",
+      "public_app_verifier_node22": 49,
+      "mcp_walkthrough_node22": 83,
+      "dataset_demo_node22": 16,
+      "check_pictures": "ok, 77 pictures, 4,883,084 bytes",
+      "coverage_report": "byte-identical to coverage.json",
+      "offline_rebuild": "git archive of 6dd865f: import-real-events --offline, collect-pictures --offline, build-contracts, build-fixtures and build-dataset leave apps/turnrow/ byte-identical",
+      "merge_with_main": "git merge-tree --write-tree of 6dd865f with upstream main 02a6c570be386b9b0fb52437439313efafc66eb5 (fetched read-only, not merged) is clean (merged tree 30f4a9e013a93dbda5c67a7658fa0b5390c92cbe); on a scratch copy of the merged tree the verifier passes (49 checks, the same package hash) and the business tests pass 51/51",
+      "browser": {
+        "passed": true,
+        "checks": 203,
+        "steps": 131,
+        "sequences": 19,
+        "mcp_confirmations": 215,
+        "image_requests": 907,
+        "page_states_scanned": 131,
+        "scan_hits": 0,
+        "refusals": {
+          "planted": 14,
+          "provoked": 2,
+          "recovered": 0,
+          "other": 0
+        },
+        "browser": "Google Chrome 159.0.8154.107",
+        "playwright": "1.56.1",
+        "node": "v22.23.5",
+        "code_commit": "da2c3e1a4cb6e4a34316489dad1bcc39c89cd6b0",
+        "code_tree_clean": true,
+        "command": "TURNROW_BROWSER_CHANNEL=chrome TURNROW_TEST_PORT_BASE=8920 node apps/turnrow/tests/browser.cjs --out apps/turnrow/evidence",
+        "report": "apps/turnrow/evidence/report.json",
+        "index": "apps/turnrow/evidence/README.md"
+      },
+      "load_check": "passed; see load_check"
+    },
+    "not_rerun": [
+      "Node 18",
+      "repository suite (npm test at the root)",
+      "CI job command and the independent base validator",
+      "browser run in Playwright's own Chromium",
       "env-real-data check_real_data.py (needs evidence/data/real-data.json and labels, not shipped)"
     ]
   }
