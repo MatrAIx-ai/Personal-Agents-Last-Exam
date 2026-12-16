@@ -325,32 +325,66 @@ const lastBracket = t => {const m = /\s*\(((?:[^()]|\([^()]*\))*)\)\s*$/.exec(t)
 const plainWords = t => t.split(/[\s-]+/).map(w => w.replace(/^["“‘'(]+|["”’')!?.,:;]+$/g, '')).filter(w => /^[A-Za-z][a-z]{2,}(?:['’]s)?$/.test(w) || /^[A-Z]{4,}$/.test(w)).length;
 const hms = s => s.replace(/^0(?=\d)/, '');
 const FILE_LABEL = /\b(?:b-?roll|broll|largeform|cutdown|stringout|final|slate|copy|horiz|vert|sots?)\b/i;
+// The words of a NASA photo ID without its codes: "iss074m262070629_NASA_Astronaut_…_260726" gives "NASA Astronaut …",
+// "KSC-20251205-MH-FJM01-0001-Artemis II Stacking Timelapse-M18000" gives "Artemis II Stacking Timelapse".
+const idWords = id => id.replace(/_/g, ' ').replace(/^(?:iss0\d\dm|jsc\d{4}m|art0\d\dm)\d+[a-z]?\s+/i, '')
+  .replace(/^[A-Z]{2,5}-\d{8}-[A-Z]{2}-[A-Z]{2,4}\d{0,2}(?:-\d{3,4})?-/, '').replace(/^JPL-\d{8}-[A-Za-z0-9]+-\d{4}-/, '')
+  .replace(/[-\s](?:WON[\s-]?)?M\d{4,}\b.*$/, '').replace(/[-\s]4k$/i, '').replace(/\s+(?:2[4-6])(?:0[1-9]|1[0-2])(?:0[1-9]|[12]\d|3[01])$/, '').trim();
+// A description's first sentence; a full stop after an abbreviation ("No. 10001", "Sept. 29", "U.S.") ends none.
+const firstSentence = text => (text.split('\n')[0].replace(/^\S*\d\S*\s+\([^)]*\)\s+-\s+/, '')
+  .split(/(?<!\b(?:No|Nos|St|Dr|Mr|Mrs|Ms|Mt|vs|Jan|Feb|Mar|Apr|Jun|Jul|Aug|Sep|Sept|Oct|Nov|Dec|U\.S|e\.g|i\.e)\.)(?<=[.!?])\s+(?=\S)/)[0] || '').replace(/[.]$/, '').trim();
+// Cut to 100 characters at most: at the last comma or the last " on ", " at " or " for " between 60 and 98 characters, else
+// at a word, with "…".
+const titleLength = t => {
+  if (t.length <= 100) return t;
+  const cuts = [...t.slice(0, 99).matchAll(/,\s| (?=(?:on|at|for) )/g)].map(m => m.index).filter(i => i >= 60);
+  const at = cuts.length ? cuts.at(-1) : t.lastIndexOf(' ', 98);
+  return t.slice(0, at).replace(/[\s,;:–-]+$/, '') + '…';
+};
 function displayTitle(fileTitle, pid, description) {
   let t = fileTitle.replace(/^File:/, '').replace(/\.(webm|ogv|mpg|mpeg)$/i, '').replace(/_/g, ' ');
   const removed = [];
+  // A part number Commons put after the identifier ("… (tqejrlbfB84) (1)-002") is kept as the part.
+  const part = /\s*\(1\)-0*(\d{1,2})$/.exec(t);
+  let cutAt = null;
+  if (part) t = t.slice(0, part.index);
   for (let i = 0; i < 3; i++) {
     const last = lastBracket(t); if (!last) break;
     const kind = identifierKind(last[1], pid); if (!kind) break;
     removed.push({kind, text: last[1]}); t = last[0];
   }
+  // A title that is a whole KSC or JPL photo ID ("KSC-20251205-MH-FJM01-0001-Artemis II Stacking Timelapse-M18000") keeps its words.
+  if (/^(?:[A-Z]{2,5}-\d{8}-[A-Z]{2}-[A-Z]{2,4}\d{0,2}(?:-\d{3,4})?|JPL-\d{8}-[A-Za-z0-9]+-\d{4})-/.test(t)) t = idWords(t);
   t = t.replace(/^\d{4}-\d{2}-\d{2}\s+/, '').replace(/^[A-Z]{2,5}-\d{4}-\d{4,5}(?:-\d{2})?\s+/, '').replace(/^(?:jsc\d{4}m|iss0\d\dm|art0\d\dm)\d+\s+/i, '')
+    .replace(/^(?:MSFC|MAF|KSC|SSC|GSFC|AFRC|NHQ|JSC|LRC|GRC)[\s-]+\d{6,8}\s+/, '')
     .replace(/\s+-\s+(?:720p|1080p|4K|2160p|HD)\s*$/i, '')
+    // a trailing date code of NASA's file names, YYMMDD ("How To Eat In Space 251124")
+    .replace(/\s+(?:2[4-6])(?:0[1-9]|1[0-2])(?:0[1-9]|[12]\d|3[01])$/, '')
     .replace(/-(\d\d)\.(\d\d)\.(\d\d)\.\d{3}-(\d\d)\.(\d\d)\.(\d\d)\.\d{3}$/, (_, a, b, c, d, e, f) => ` (${hms(a)}:${b}:${c} to ${hms(d)}:${e}:${f})`)
     .replace(/\s+/g, ' ').trim();
   // A title longer than YouTube allows (100 characters) is often the description's first sentence, cut by Commons' limit on
   // file names, with NASA's short title in the photo-ID bracket ("… (Orion's Preparations for Artemis II)"): that short
   // title is used, when it is words and no file label.
-  const short = removed.find(r => r.kind === 'photo ID')?.text.trim();
+  // The photo ID the file page names can hold that title too, after its job code ("iss074m262070629_NASA_Astronaut_…"),
+  // for a file name far past the limit (over 120 characters), which is often its title written twice.
+  const short = removed.find(r => r.kind === 'photo ID')?.text.trim(), named = pid && idWords(pid);
   if (t.length > 100 && short && plainWords(short) >= 2 && !FILE_LABEL.test(short) && !/[A-Za-z]\d{3,}|\d{5,}/.test(short)) {removed.splice(removed.findIndex(r => r.kind === 'photo ID'), 1); t = short;}
+  else if (t.length > 120 && named && named.length <= 100 && plainWords(named) >= 3 && !FILE_LABEL.test(named) && !/[A-Za-z]\d{3,}|\d{5,}/.test(named)) t = named;
+  // A file name cut at an abbreviation's full stop ("… developmental engine No") takes its sentence from the description.
+  if (/\b(?:No|Nos|St|Dr|Mr|Mrs|Ms|Mt|vs)$/.test(t)) {
+    const sentence = firstSentence(description), lead = t.toLowerCase().replace(/[^a-z0-9]+/g, '');
+    if (sentence.toLowerCase().replace(/[^a-z0-9]+/g, '').startsWith(lead)) {cutAt = t; t = titleLength(sentence);}
+  }
+  if (part) t += ` (part ${+part[1]})`;
   let replaced = null;
   if (plainWords(t) === 0) {
     // Only a file code: the photo ID's words (without its centre, date and job codes), else the description's first sentence.
     const fromId = pid && pid.replace(/_/g, ' ').replace(/^[A-Z]{2,5}-\d{8}-[A-Z]{2}-[A-Z]{2,4}\d{0,2}(?:-\d{4})?-/, '').replace(/-(?:WON[\s-]?)?M\d{4,}\b.*$/, '').trim();
-    const first = (description.split('\n')[0].replace(/^\S*\d\S*\s+\([^)]*\)\s+-\s+/, '').split(/(?<=[.!?])\s+/)[0] || '').replace(/[.]$/, '').trim();
+    const first = firstSentence(description);
     replaced = {code: t, from: fromId && plainWords(fromId) >= 2 && !/\d{5,}/.test(fromId) ? 'photo ID' : 'description'};
-    t = replaced.from === 'photo ID' ? fromId : first.length <= 100 ? first : first.slice(0, first.lastIndexOf(' ', 98)).replace(/[\s,;:–-]+$/, '') + '…';
+    t = replaced.from === 'photo ID' ? fromId : titleLength(first);
   }
-  return {title: t.length > 200 ? t.slice(0, t.lastIndexOf(' ', 197)) + '…' : t, removed, replaced};
+  return {title: t.length > 200 ? t.slice(0, t.lastIndexOf(' ', 197)) + '…' : t, removed, replaced, cutAt};
 }
 // The words of a removed bracket that tell a clip from the others of the same title: without the codes and without the
 // words it repeats from the start of the title; null when that leaves no two plain words, or a code.
@@ -359,7 +393,8 @@ function clipLabel(inner, base) {
     .replace(/^[A-Z]{2,5}-\d{8}-[A-Z]{2}-[A-Z]{2,4}\d{0,2}(?:-\d{4})?-/, '').replace(/^JPL-\d{8}-[A-Za-z0-9]+-\d{4}-/, '')
     .replace(/[-\s](?:WON[\s-]?)?M\d{4,}\b.*$/, '').replace(/WON$/, '')
     .replace(/\bSVS\s?\d+\s*-?\s*(?:\d{5}\s*-\s*)?/gi, '').replace(/^(?:(?:MAF|MSFC|SSC|AFRC|GSFC|NHQ|SLS|KSC)\b[\s-]*(?:\d{4,}[\s-]*)*)+/i, '')
-    .replace(/\b\d{6,8}\b/g, ' ').replace(/\b(?:4k|8k|YT|UHD|v\d)\b/gi, ' ').replace(/\s+/g, ' ').replace(/^[\s-]+|[\s-]+$/g, '');
+    .replace(/\b\d{6,8}\b/g, ' ').replace(/\b(?:4k|8k|YT|UHD|v\d)\b/gi, ' ')
+    .replace(new RegExp(FILE_LABEL.source, 'gi'), ' ').replace(/\b(?:horizontal|vertical)(?: (?:video|mode|version))?\b/gi, ' ').replace(/\s+/g, ' ').replace(/^[\s-]+|[\s-]+$/g, '');
   const words = t.split(' '), lead = base.toLowerCase().split(/[^a-z0-9]+/).filter(Boolean);
   for (let i = 0; i < lead.length && words.length && words[0].toLowerCase().replace(/[^a-z0-9]/g, '') === lead[i]; i++) words.shift();
   t = words.join(' ').replace(/^[\s-]+|[\s-]+$/g, '');
@@ -578,7 +613,11 @@ async function main() {
     if (label) v.title = v.title + ' (' + label + ')';
   }
   // A title that replaces a file code says where its words come from.
-  for (const v of videos) {const r = titled.get(v.video_id)?.replaced; if (r) v.source.title_from = `the file name is a code ("${r.code}"); the title is the ${r.from === 'photo ID' ? 'NASA photo ID\'s words' : 'first sentence of the file page\'s description'}`;}
+  for (const v of videos) {
+    const {replaced: r, cutAt} = titled.get(v.video_id) || {};
+    if (r) v.source.title_from = `the file name is a code ("${r.code}"); the title is the ${r.from === 'photo ID' ? 'NASA photo ID\'s words' : 'first sentence of the file page\'s description'}`;
+    if (cutAt) v.source.title_from = `the file name stops at an abbreviation ("${cutAt}"); the title is the first sentence of the file page's description`;
+  }
   const ptSkipped = [];
   for (const c of pt) {
     if (c.error) {ptSkipped.push({channel: c.spec, reason: c.error}); continue;}

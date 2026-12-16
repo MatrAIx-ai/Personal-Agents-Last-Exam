@@ -1607,9 +1607,9 @@ async function refresh({keepStatus = false, quiet = false, fresh = false} = {}) 
     // the page when it replaces the placeholders, else as the message over the page it keeps; never the Host's own text.
     const inPage = !page.childElementCount || page.querySelector('[data-loading]');
     if (error.code !== 'busy' || !inPage) fail(error);
-    // The tab says what the page says, never the title of the page before it.
-    document.title = (error.code === 'busy' ? 'Kitewatch is busy' : 'This page couldn’t load') + ' - Kitewatch';
     if (inPage) {
+      // The tab says what the page says, never the title of the page before it (a page kept on screen keeps its own).
+      document.title = (error.code === 'busy' ? 'Kitewatch is busy' : 'This page couldn’t load') + ' - Kitewatch';
       lastRecord = null; paint(loadFailed(error, () => refresh({fresh: true})));
       if (!account) renderNav(r, r.view === 'supervision');   // nothing read yet: the static guide, with this section marked
       else markNav(Object.hasOwn(SECTION_OF, r.view) ? SECTION_OF[r.view] : r.view);

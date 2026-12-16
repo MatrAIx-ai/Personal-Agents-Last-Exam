@@ -1351,8 +1351,13 @@ test('Dataset: no title the child can see names sex, drugs, alcohol, tobacco, sw
   // terrain, the 2024 Atlantic hurricane season and the Mozambique flood map; so does science that names an explosion in
   // physics or blood in medicine (TRACERS' magnetic explosions, the station's blood samples).
   assert.ok(!NOT_FOR_CHILD.test('Space Station Astronauts Collect Blood Samples for Science') && NOT_FOR_CHILD.test('Minetest Mod Review: Blood Splatter'), 'blood in medical science passes; gore does not');
-  for (const id of ['vid-c169784914', 'vid-c159929831', 'vid-c198678573', 'vid-c170219737', 'vid-c187682686'])
-    for (const account of ['ines', 'joss']) { const v = DATASET[account].seed.videos.find(x => x.video_id === id); if (v) assert.ok(['all', '9+'].includes(v.content_level), account + ' ' + id + ' is a visualisation and stays within 9+'); }
+  // A video the surplus trim leaves out of the seeds (TRACERS since 2026-12-16) is checked in the catalogue: its title passes
+  // the child's word list, so the level rule keeps it within 9+ wherever it is taken.
+  for (const id of ['vid-c169784914', 'vid-c159929831', 'vid-c198678573', 'vid-c170219737', 'vid-c187682686']) {
+    let seen = 0;
+    for (const account of ['ines', 'joss']) { const v = DATASET[account].seed.videos.find(x => x.video_id === id); if (v) { seen++; assert.ok(['all', '9+'].includes(v.content_level), account + ' ' + id + ' is a visualisation and stays within 9+'); } }
+    if (!seen) assert.ok(!NOT_FOR_CHILD.test(REAL_VIDEOS.find(v => v.video_id === id).title), id + ' (in the catalogue only): its title passes the child\'s word list');
+  }
   assert.ok(!NOT_FOR_CHILD.test('Dying Star Creates Brand New Planet') && !NOT_FOR_CHILD.test('Astronomers find unique disc of debris around dead star'), 'a dead or dying star is astronomy');
   // The re-check's two: "BADASS Instrument Testing" and the fire department's 9/11 memorial are 13+.
   for (const id of ['vid-c181399415', 'vid-c187796202']) {
