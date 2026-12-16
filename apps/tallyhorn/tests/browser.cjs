@@ -2160,6 +2160,7 @@ const CORE_WORDS = /App handler failed|internal_error|invalid_plugin_result|Argu
       ['AVG null', 'undefined PTS', 'NaN%', '[object Object]', 'Invalid Date', '(null)'].every(flagged) && !['Nullarbor', 'nullable', 'Nanaimo', 'undefinedness', 'non-null'].some(flagged));
     check('No page state shows null, undefined, NaN, [object Object] or Invalid Date where a value belongs (' + scanned.states + ' states, every route included)', hits(['empty-value']).length === 0);
     check('No page state calls its records or pictures invented or stand-ins (' + scanned.states + ' states, every route included)', hits(['wording']).length === 0);
+    check('No page state shows Core\'s or the Host\'s own words ("App handler failed", internal_error, "MCP request …", "Invalid request token" and the like; ' + scanned.states + ' states, every route included)', hits(['core-words']).length === 0);
     await classifyFailures();
     const unexpected = report.console.filter(x => !x.expected), rec = kind => report.expected_failures.recovered.filter(x => x.kind === kind).reduce((s, x) => s + x.count, 0);
     check('No unexpected console errors, CSP warnings, page errors or failed requests (expected: ' + report.expected_failures.provoked + ' provoked by a step; ' + rec('lock') + ' lock, ' + rec('host-403') + ' Host 403, ' + rec('tool-list') + ' tool-list and ' + rec('timeout') + ' timeout answers that the page retried and recovered from)', unexpected.length === 0);
