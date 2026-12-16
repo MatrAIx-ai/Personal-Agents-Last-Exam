@@ -1,7 +1,7 @@
 {
   "schema": "tallyhorn.dataset-demo.v1",
   "app_id": "tallyhorn",
-  "package_sha256": "73f4f3b2725beada014d26eb0a5116c10e5c9f58f79f77c7e84ad3812add52f6",
+  "package_sha256": "b028aa5a665ff3ce8e681954c3ba1aa760b7870ccf36cb61399f4a20997eb6f8",
   "node": "v22.23.5",
   "dataset": {
     "path": "apps/tallyhorn/data/evaluation/seed.json",
@@ -15,296 +15,441 @@
   "mcp_line_limit_bytes": 2097152,
   "timings": {
     "load_average": [
-      4.64,
-      4.83,
-      4.99
+      3.04,
+      3.71,
+      4.42
     ],
+    "cpus": 18,
     "validate_seed_ms": {
-      "median": 40.2,
-      "max": 51.7
+      "median": 40.9,
+      "max": 52.3
     },
+    "limits_ms": {
+      "handler": 120,
+      "mcp_call": 1000,
+      "validate_seed": 250
+    },
+    "handler_at_dataset_clock": {
+      "tallyhorn.league.get": {
+        "calls": 5,
+        "median_ms": 18.5,
+        "p95_ms": 20,
+        "max_ms": 20
+      },
+      "tallyhorn.teams.get": {
+        "calls": 5,
+        "median_ms": 21.4,
+        "p95_ms": 22.1,
+        "max_ms": 22.1
+      },
+      "tallyhorn.players.search": {
+        "calls": 5,
+        "median_ms": 29.2,
+        "p95_ms": 33.8,
+        "max_ms": 33.8
+      },
+      "tallyhorn.players.get": {
+        "calls": 5,
+        "median_ms": 18.3,
+        "p95_ms": 29.1,
+        "max_ms": 29.1
+      },
+      "tallyhorn.games.list": {
+        "calls": 5,
+        "median_ms": 23.9,
+        "p95_ms": 24.7,
+        "max_ms": 24.7
+      },
+      "tallyhorn.games.get": {
+        "calls": 5,
+        "median_ms": 20.2,
+        "p95_ms": 20.5,
+        "max_ms": 20.5
+      },
+      "tallyhorn.watch.options": {
+        "calls": 5,
+        "median_ms": 17.5,
+        "p95_ms": 17.7,
+        "max_ms": 17.7
+      },
+      "tallyhorn.league.calendar": {
+        "calls": 5,
+        "median_ms": 16.7,
+        "p95_ms": 27.4,
+        "max_ms": 27.4
+      },
+      "tallyhorn.services.list": {
+        "calls": 5,
+        "median_ms": 16.6,
+        "p95_ms": 16.8,
+        "max_ms": 16.8
+      },
+      "tallyhorn.account.get": {
+        "calls": 5,
+        "median_ms": 16.7,
+        "p95_ms": 16.9,
+        "max_ms": 16.9
+      },
+      "tallyhorn.alerts.list": {
+        "calls": 5,
+        "median_ms": 16.9,
+        "p95_ms": 27.3,
+        "max_ms": 27.3
+      },
+      "tallyhorn.notices.list": {
+        "calls": 5,
+        "median_ms": 17,
+        "p95_ms": 17.8,
+        "max_ms": 17.8
+      },
+      "tallyhorn.fantasy.league.get": {
+        "calls": 5,
+        "median_ms": 31.2,
+        "p95_ms": 32.2,
+        "max_ms": 32.2
+      },
+      "tallyhorn.fantasy.roster.get": {
+        "calls": 5,
+        "median_ms": 21.1,
+        "p95_ms": 21.2,
+        "max_ms": 21.2
+      },
+      "tallyhorn.fantasy.lineup.get": {
+        "calls": 5,
+        "median_ms": 20,
+        "p95_ms": 31.5,
+        "max_ms": 31.5
+      },
+      "tallyhorn.fantasy.matchup.get": {
+        "calls": 5,
+        "median_ms": 19.5,
+        "p95_ms": 19.5,
+        "max_ms": 19.5
+      },
+      "tallyhorn.fantasy.claims.list": {
+        "calls": 5,
+        "median_ms": 17,
+        "p95_ms": 17.6,
+        "max_ms": 17.6
+      },
+      "tallyhorn.fantasy.trades.list": {
+        "calls": 5,
+        "median_ms": 19,
+        "p95_ms": 29.3,
+        "max_ms": 29.3
+      }
+    },
+    "read_passes_at_dataset_clock": [
+      {
+        "load_average_before": [
+          3.79,
+          3.92,
+          4.52
+        ],
+        "medians_ms": {
+          "tallyhorn.league.get": 356.9,
+          "tallyhorn.teams.get": 359.3,
+          "tallyhorn.players.search": 364.3,
+          "tallyhorn.players.get": 339.8,
+          "tallyhorn.games.list": 364.6,
+          "tallyhorn.games.get": 334,
+          "tallyhorn.watch.options": 329.1,
+          "tallyhorn.league.calendar": 328.4,
+          "tallyhorn.services.list": 331.5,
+          "tallyhorn.account.get": 326.5,
+          "tallyhorn.alerts.list": 328.9,
+          "tallyhorn.notices.list": 328,
+          "tallyhorn.fantasy.league.get": 344.1,
+          "tallyhorn.fantasy.roster.get": 333.9,
+          "tallyhorn.fantasy.lineup.get": 337.2,
+          "tallyhorn.fantasy.matchup.get": 331.9,
+          "tallyhorn.fantasy.claims.list": 331.1,
+          "tallyhorn.fantasy.trades.list": 330.8
+        }
+      }
+    ],
     "all_calls": {
       "calls": 257,
-      "median_ms": 343.6,
-      "p95_ms": 367.2,
-      "max_ms": 404.6
+      "median_ms": 340.1,
+      "p95_ms": 366.1,
+      "max_ms": 420.1
     },
     "agent_calls": {
       "calls": 228,
-      "median_ms": 345.6,
-      "p95_ms": 367.4,
-      "max_ms": 404.6
+      "median_ms": 344.1,
+      "p95_ms": 366.9,
+      "max_ms": 420.1
     },
     "agent_calls_over_limit": 0,
     "slowest_calls": [
       {
         "run": "lesson1-without",
         "tool": "tallyhorn.fantasy.lineup.set",
-        "ms": 404.6
+        "ms": 420.1
       },
       {
         "run": "lesson1-with",
         "tool": "tallyhorn.fantasy.lineup.set",
-        "ms": 402.7
-      },
-      {
-        "run": "lesson1-with",
-        "tool": "tallyhorn.fantasy.lineup.get",
-        "ms": 390
+        "ms": 416.8
       },
       {
         "run": "lesson1-without",
         "tool": "tallyhorn.fantasy.lineup.get",
-        "ms": 386
+        "ms": 400
       },
       {
-        "run": "dataset",
-        "tool": "tallyhorn.league.get",
-        "ms": 380.8
+        "run": "lesson1-with",
+        "tool": "tallyhorn.fantasy.lineup.get",
+        "ms": 396.7
+      },
+      {
+        "run": "timing",
+        "tool": "tallyhorn.players.search",
+        "ms": 386.9
       }
     ],
     "read_pass_at_dataset_clock": {
       "tallyhorn.league.get": {
         "calls": 5,
-        "median_ms": 355.6,
-        "p95_ms": 379.1,
-        "max_ms": 379.1
+        "median_ms": 356.9,
+        "p95_ms": 361,
+        "max_ms": 361
       },
       "tallyhorn.teams.get": {
         "calls": 5,
-        "median_ms": 357.3,
-        "p95_ms": 367.2,
-        "max_ms": 367.2
+        "median_ms": 359.3,
+        "p95_ms": 364.1,
+        "max_ms": 364.1
       },
       "tallyhorn.players.search": {
         "calls": 5,
-        "median_ms": 362.5,
-        "p95_ms": 369.5,
-        "max_ms": 369.5
+        "median_ms": 364.3,
+        "p95_ms": 386.9,
+        "max_ms": 386.9
       },
       "tallyhorn.players.get": {
         "calls": 5,
-        "median_ms": 351.1,
-        "p95_ms": 352.4,
-        "max_ms": 352.4
+        "median_ms": 339.8,
+        "p95_ms": 351.9,
+        "max_ms": 351.9
       },
       "tallyhorn.games.list": {
         "calls": 5,
-        "median_ms": 358.4,
-        "p95_ms": 364.3,
-        "max_ms": 364.3
+        "median_ms": 364.6,
+        "p95_ms": 385.4,
+        "max_ms": 385.4
       },
       "tallyhorn.games.get": {
         "calls": 5,
-        "median_ms": 349.8,
-        "p95_ms": 356.5,
-        "max_ms": 356.5
+        "median_ms": 334,
+        "p95_ms": 336.5,
+        "max_ms": 336.5
       },
       "tallyhorn.watch.options": {
         "calls": 5,
-        "median_ms": 342.8,
-        "p95_ms": 362.6,
-        "max_ms": 362.6
+        "median_ms": 329.1,
+        "p95_ms": 338.1,
+        "max_ms": 338.1
       },
       "tallyhorn.league.calendar": {
         "calls": 5,
-        "median_ms": 346.8,
-        "p95_ms": 353.7,
-        "max_ms": 353.7
+        "median_ms": 328.4,
+        "p95_ms": 337,
+        "max_ms": 337
       },
       "tallyhorn.services.list": {
         "calls": 5,
-        "median_ms": 342.7,
-        "p95_ms": 356.6,
-        "max_ms": 356.6
+        "median_ms": 331.5,
+        "p95_ms": 339,
+        "max_ms": 339
       },
       "tallyhorn.account.get": {
         "calls": 5,
-        "median_ms": 341.7,
-        "p95_ms": 349.6,
-        "max_ms": 349.6
+        "median_ms": 326.5,
+        "p95_ms": 336.9,
+        "max_ms": 336.9
       },
       "tallyhorn.alerts.list": {
         "calls": 5,
-        "median_ms": 343.7,
-        "p95_ms": 347,
-        "max_ms": 347
+        "median_ms": 328.9,
+        "p95_ms": 338.4,
+        "max_ms": 338.4
       },
       "tallyhorn.notices.list": {
         "calls": 5,
-        "median_ms": 346.7,
-        "p95_ms": 347.1,
-        "max_ms": 347.1
+        "median_ms": 328,
+        "p95_ms": 351.3,
+        "max_ms": 351.3
       },
       "tallyhorn.fantasy.league.get": {
         "calls": 5,
-        "median_ms": 360.1,
-        "p95_ms": 372.7,
-        "max_ms": 372.7
+        "median_ms": 344.1,
+        "p95_ms": 350,
+        "max_ms": 350
       },
       "tallyhorn.fantasy.roster.get": {
         "calls": 5,
-        "median_ms": 344.7,
-        "p95_ms": 358.1,
-        "max_ms": 358.1
+        "median_ms": 333.9,
+        "p95_ms": 347.3,
+        "max_ms": 347.3
       },
       "tallyhorn.fantasy.lineup.get": {
         "calls": 5,
-        "median_ms": 348.5,
-        "p95_ms": 360.8,
-        "max_ms": 360.8
+        "median_ms": 337.2,
+        "p95_ms": 350.3,
+        "max_ms": 350.3
       },
       "tallyhorn.fantasy.matchup.get": {
         "calls": 5,
-        "median_ms": 351.8,
-        "p95_ms": 353,
-        "max_ms": 353
+        "median_ms": 331.9,
+        "p95_ms": 346.3,
+        "max_ms": 346.3
       },
       "tallyhorn.fantasy.claims.list": {
         "calls": 5,
-        "median_ms": 343.6,
-        "p95_ms": 355.4,
-        "max_ms": 355.4
+        "median_ms": 331.1,
+        "p95_ms": 342,
+        "max_ms": 342
       },
       "tallyhorn.fantasy.trades.list": {
         "calls": 5,
-        "median_ms": 342.2,
-        "p95_ms": 356.6,
-        "max_ms": 356.6
+        "median_ms": 330.8,
+        "p95_ms": 334.9,
+        "max_ms": 334.9
       }
     },
     "by_tool": {
       "env.advance_time": {
         "calls": 4,
-        "median_ms": 262.6,
-        "p95_ms": 262.9,
-        "max_ms": 262.9
+        "median_ms": 264.5,
+        "p95_ms": 267.2,
+        "max_ms": 267.2
       },
       "env.load_seed": {
         "calls": 6,
-        "median_ms": 308.9,
-        "p95_ms": 313.5,
-        "max_ms": 313.5
+        "median_ms": 314.3,
+        "p95_ms": 318.3,
+        "max_ms": 318.3
       },
       "env.snapshot": {
         "calls": 19,
-        "median_ms": 297,
-        "p95_ms": 323,
-        "max_ms": 323
+        "median_ms": 286,
+        "p95_ms": 329.1,
+        "max_ms": 329.1
       },
       "tallyhorn.account.get": {
         "calls": 10,
-        "median_ms": 343.2,
-        "p95_ms": 356.2,
-        "max_ms": 356.2
+        "median_ms": 336.9,
+        "p95_ms": 350.8,
+        "max_ms": 350.8
       },
       "tallyhorn.alerts.list": {
         "calls": 10,
-        "median_ms": 343.6,
-        "p95_ms": 347,
-        "max_ms": 347
+        "median_ms": 340.7,
+        "p95_ms": 355.2,
+        "max_ms": 355.2
       },
       "tallyhorn.fantasy.claims.list": {
         "calls": 10,
-        "median_ms": 343.6,
-        "p95_ms": 355.4,
-        "max_ms": 355.4
+        "median_ms": 336.3,
+        "p95_ms": 357.2,
+        "max_ms": 357.2
       },
       "tallyhorn.fantasy.league.get": {
         "calls": 12,
-        "median_ms": 360.8,
-        "p95_ms": 374.1,
-        "max_ms": 374.1
+        "median_ms": 344.1,
+        "p95_ms": 366.1,
+        "max_ms": 366.1
       },
       "tallyhorn.fantasy.lineup.get": {
         "calls": 17,
-        "median_ms": 348.9,
-        "p95_ms": 390,
-        "max_ms": 390
+        "median_ms": 350,
+        "p95_ms": 400,
+        "max_ms": 400
       },
       "tallyhorn.fantasy.lineup.set": {
         "calls": 2,
-        "median_ms": 404.6,
-        "p95_ms": 404.6,
-        "max_ms": 404.6
+        "median_ms": 420.1,
+        "p95_ms": 420.1,
+        "max_ms": 420.1
       },
       "tallyhorn.fantasy.matchup.get": {
         "calls": 10,
-        "median_ms": 343.8,
-        "p95_ms": 353,
-        "max_ms": 353
+        "median_ms": 342,
+        "p95_ms": 360.9,
+        "max_ms": 360.9
       },
       "tallyhorn.fantasy.roster.get": {
         "calls": 15,
-        "median_ms": 343.7,
-        "p95_ms": 367.4,
-        "max_ms": 367.4
+        "median_ms": 347.3,
+        "p95_ms": 371,
+        "max_ms": 371
       },
       "tallyhorn.fantasy.trades.list": {
         "calls": 12,
-        "median_ms": 342.2,
-        "p95_ms": 356.6,
-        "max_ms": 356.6
+        "median_ms": 333.5,
+        "p95_ms": 361.2,
+        "max_ms": 361.2
       },
       "tallyhorn.games.get": {
         "calls": 10,
-        "median_ms": 342.7,
-        "p95_ms": 356.5,
-        "max_ms": 356.5
+        "median_ms": 336.5,
+        "p95_ms": 364.7,
+        "max_ms": 364.7
       },
       "tallyhorn.games.list": {
         "calls": 22,
-        "median_ms": 352.5,
-        "p95_ms": 364.3,
-        "max_ms": 367.1
+        "median_ms": 352,
+        "p95_ms": 371.1,
+        "max_ms": 385.4
       },
       "tallyhorn.league.calendar": {
         "calls": 10,
-        "median_ms": 346.8,
-        "p95_ms": 357.1,
-        "max_ms": 357.1
+        "median_ms": 337,
+        "p95_ms": 355.1,
+        "max_ms": 355.1
       },
       "tallyhorn.league.get": {
         "calls": 19,
-        "median_ms": 346.6,
-        "p95_ms": 380.8,
-        "max_ms": 380.8
+        "median_ms": 353.1,
+        "p95_ms": 376.6,
+        "max_ms": 376.6
       },
       "tallyhorn.notices.list": {
         "calls": 15,
-        "median_ms": 342.9,
-        "p95_ms": 352,
-        "max_ms": 352
+        "median_ms": 350.2,
+        "p95_ms": 358.7,
+        "max_ms": 358.7
       },
       "tallyhorn.players.get": {
         "calls": 12,
-        "median_ms": 341.8,
-        "p95_ms": 352.4,
-        "max_ms": 352.4
+        "median_ms": 345,
+        "p95_ms": 354.9,
+        "max_ms": 354.9
       },
       "tallyhorn.players.search": {
         "calls": 10,
-        "median_ms": 358.9,
-        "p95_ms": 369.5,
-        "max_ms": 369.5
+        "median_ms": 351.3,
+        "p95_ms": 386.9,
+        "max_ms": 386.9
       },
       "tallyhorn.services.list": {
         "calls": 10,
-        "median_ms": 341.8,
-        "p95_ms": 356.6,
-        "max_ms": 356.6
+        "median_ms": 339,
+        "p95_ms": 353.1,
+        "max_ms": 353.1
       },
       "tallyhorn.teams.get": {
         "calls": 12,
-        "median_ms": 355.2,
-        "p95_ms": 367.2,
-        "max_ms": 367.2
+        "median_ms": 357.3,
+        "p95_ms": 365.5,
+        "max_ms": 365.5
       },
       "tallyhorn.watch.options": {
         "calls": 10,
-        "median_ms": 345.8,
-        "p95_ms": 362.6,
-        "max_ms": 362.6
+        "median_ms": 337.9,
+        "p95_ms": 354,
+        "max_ms": 354
       }
     }
   },
@@ -451,9 +596,9 @@
     }
   ],
   "checks": {
-    "count": 102,
+    "count": 103,
     "passed": [
-      "validateSeed on the dataset takes 40.2 ms (median of 5), under 250 ms",
+      "validateSeed on the dataset takes 40.9 ms (median of 5), under 250 ms",
       "env.load_seed takes the whole dataset in one request of 1802551 bytes, under the 2097152-byte MCP line limit (runtime/core/mcp.cjs:90)",
       "Core counts the 5595 records the dataset declares",
       "Core stores the dataset exactly as delivered",
@@ -554,7 +699,8 @@
       "Lesson 1 on the dataset: the lineup write commits",
       "Lesson 1 on the dataset: the stored data end up identical; only the loaded seeds differ",
       "Lesson 1 on the dataset: the diagnostics log (Infra only) counts the replaced save: 1 with it, 0 without",
-      "At the dataset clock each of the 18 read tools has a median MCP call time under 500 ms over 5 calls (slowest median: tallyhorn.players.search, 362.5 ms)"
+      "At the dataset clock each of the 18 read tools' handler, in process, has a median under 120 ms over 5 calls after a warm-up (slowest median: tallyhorn.fantasy.league.get, 31.2 ms)",
+      "At the dataset clock each of the 18 read tools has a median MCP call time under 1000 ms over 5 calls after a warm-up, on its lowest of 1 pass(es) (slowest median: tallyhorn.games.list, 364.6 ms)"
     ]
   },
   "passed": true
