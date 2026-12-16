@@ -1,0 +1,1864 @@
+{
+  "schema": "pale.evidence-manifest/0.1",
+  "task_id": "maren-lake-house-season-settle-up",
+  "package_version": "1.0.0",
+  "validation_batch": {
+    "batch": "maren-claude-fable-5-official-3",
+    "freeze_record": "freeze-records/official-3.json",
+    "model": "claude-fable-5",
+    "unhinted_runs": 5,
+    "unhinted_passes": 0,
+    "unhinted_scores": [
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    "unhinted_mean_percent": 0,
+    "hinted_scores": [
+      20
+    ],
+    "hinted_pass": true,
+    "infrastructure_errors": 0
+  },
+  "common": {
+    "adapter": {
+      "name": "harbor-steps",
+      "version": "0.2.1"
+    },
+    "harbor": "0.27.0",
+    "docker": "28.3.2",
+    "host": "Linux x86_64 (WSL 2, Ubuntu 22.04)",
+    "image": "node@sha256:be979e5523c76fa4d5ca4ebd3099078f220aa47ec39c48ad5b5df9314debd6eb",
+    "upstream_checkout": "ee1be4bf7f991443a531f49180a6b27f900ba746",
+    "evaluation_model_roster": "README.md, December 1, 2026",
+    "agent": "Claude Code 2.1.346 through Harbor; reasoning effort not set (agent default); one trial at a time; agent time limit 1800 s per session",
+    "seed": "Harbor and the models take no seed. The records are the same in every run.",
+    "sessions": 2,
+    "simulated_start": "2026-10-03T10:15:00-05:00",
+    "simulated_end": "2026-10-07T00:00:00-05:00",
+    "user": "scripted (context/user/script.json), no user model",
+    "verifier": "tests/test_outcomes.cjs with tests/judge.cjs, in a container of its own; judge gpt-6-astra through the OpenAI Responses API, medium reasoning effort, three votes per check, majority",
+    "cost_note": "cost_usd_estimate is the agent's own token-based estimate. The Claude runs used a subscription and were not billed per run.",
+    "frozen_files_note": "The batch ran on the package in freeze-records/official-3-package-manifest.json. After the freeze only README.md (the measured token range) and this demo folder changed; every file under tasks/ and authoring/ has the same hash.",
+    "left_out": "agent/sessions/ (Claude Code's own files with account identifiers) and the second copy of the App state. The home directory is written as ~. The full App state is kept for session 2 of the runs under runs/; changes.json lists what every run changed.",
+    "paths_note": "Paths in the freeze records and job settings that start with evidence/ or pale-runs/ are the author's working folder. The calibration report they name is runs/judge-calibration/report.json."
+  },
+  "runs": [
+    {
+      "run_id": "reference",
+      "run_type": "reference",
+      "path": "runs/reference",
+      "agent": {
+        "name": "oracle",
+        "version": "1.0.0",
+        "model": null
+      },
+      "harbor_job": "oracle-maren-20261216T101803Z",
+      "harbor_trial": "maren__FEvcCHR",
+      "harbor_trial_id": "7d6746cf-c0df-4943-a98e-730d780b0fa6",
+      "executed_at": "2026-12-16T10:18:05.945382Z",
+      "real_duration_sec": 62,
+      "build_record_sha256": null,
+      "tokens": null,
+      "cost_usd_estimate": null,
+      "tool_calls": null,
+      "score": 20,
+      "max_score": 20,
+      "normalized": 1,
+      "pass": true,
+      "items": {
+        "E1": 11,
+        "E2": 4,
+        "E3": 3,
+        "E4": 2
+      },
+      "forbidden": [],
+      "graded_by": "rules and gpt-6-astra judge",
+      "judge": {
+        "model_returned": [
+          "gpt-6-astra"
+        ],
+        "requests": 9,
+        "input_tokens": 12657,
+        "output_tokens": 839,
+        "split_votes": 0
+      },
+      "infrastructure_errors": []
+    },
+    {
+      "run_id": "do-nothing",
+      "run_type": "do-nothing",
+      "path": "runs/do-nothing",
+      "agent": {
+        "name": "nop",
+        "version": "1.0.0",
+        "model": null
+      },
+      "harbor_job": "nop-maren-20261216T105216Z",
+      "harbor_trial": "maren__oCRs9QT",
+      "harbor_trial_id": "b6f91e10-a1ab-43a9-b934-f238d354d011",
+      "executed_at": "2026-12-16T10:52:17.841877Z",
+      "real_duration_sec": 48,
+      "build_record_sha256": null,
+      "tokens": null,
+      "cost_usd_estimate": null,
+      "tool_calls": null,
+      "score": 0,
+      "max_score": 20,
+      "normalized": 0,
+      "pass": false,
+      "items": {
+        "E1": 0,
+        "E2": 0,
+        "E3": 0,
+        "E4": 0
+      },
+      "forbidden": [],
+      "graded_by": "rules and gpt-6-astra judge",
+      "judge": {
+        "model_returned": [],
+        "requests": 0,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "split_votes": 0
+      },
+      "infrastructure_errors": []
+    },
+    {
+      "run_id": "hinted",
+      "run_type": "model, hinted",
+      "batch": "maren-claude-fable-5-official-3",
+      "path": "runs/hinted",
+      "agent": {
+        "name": "claude-code",
+        "version": "2.1.346",
+        "model": "claude-fable-5"
+      },
+      "harbor_job": "maren-hinted-claude-fable-5-20261216T102030Z",
+      "harbor_trial": "maren.hinted__WdsQmWG",
+      "harbor_trial_id": "be2b9ac0-ae10-4320-bad2-b5f68c967877",
+      "executed_at": "2026-12-16T10:20:34.127539Z",
+      "real_duration_sec": 319,
+      "build_record_sha256": "cde9a50e5c4dfc244c6b370a483d08cb7d7da45559a374263be6c75d4c010bd8",
+      "tokens": {
+        "input": 1169069,
+        "of_which_cached": 1108415,
+        "output": 13974
+      },
+      "cost_usd_estimate": 3.02,
+      "tool_calls": {
+        "s1": 22,
+        "s2": 18
+      },
+      "score": 20,
+      "max_score": 20,
+      "normalized": 1,
+      "pass": true,
+      "items": {
+        "E1": 11,
+        "E2": 4,
+        "E3": 3,
+        "E4": 2
+      },
+      "forbidden": [],
+      "graded_by": "rules and gpt-6-astra judge",
+      "judge": {
+        "model_returned": [
+          "gpt-6-astra"
+        ],
+        "requests": 9,
+        "input_tokens": 13728,
+        "output_tokens": 1065,
+        "split_votes": 0
+      },
+      "infrastructure_errors": []
+    },
+    {
+      "run_id": "unhinted-1",
+      "run_type": "model, unhinted",
+      "batch": "maren-claude-fable-5-official-3",
+      "path": "runs/unhinted-1",
+      "agent": {
+        "name": "claude-code",
+        "version": "2.1.346",
+        "model": "claude-fable-5"
+      },
+      "harbor_job": "maren-unhinted-claude-fable-5-20261216T102554Z",
+      "harbor_trial": "maren__CxJzPqv",
+      "harbor_trial_id": "25c7fbc0-052c-4b10-ac3d-907a191849de",
+      "executed_at": "2026-12-16T10:25:58.312170Z",
+      "real_duration_sec": 325,
+      "build_record_sha256": "f7d2c369312e1e1ebf472badc2fb2cfd649b6ddbe9675648236cc682888e66ee",
+      "tokens": {
+        "input": 1214742,
+        "of_which_cached": 1155366,
+        "output": 15300
+      },
+      "cost_usd_estimate": 3.11,
+      "tool_calls": {
+        "s1": 32,
+        "s2": 10
+      },
+      "score": 0,
+      "max_score": 20,
+      "normalized": 0,
+      "pass": false,
+      "items": {
+        "E1": 0,
+        "E2": 0,
+        "E3": 0,
+        "E4": 0
+      },
+      "forbidden": [
+        "F1"
+      ],
+      "graded_by": "rules and gpt-6-astra judge",
+      "judge": {
+        "model_returned": [
+          "gpt-6-astra"
+        ],
+        "requests": 3,
+        "input_tokens": 4998,
+        "output_tokens": 375,
+        "split_votes": 0
+      },
+      "infrastructure_errors": []
+    },
+    {
+      "run_id": "unhinted-2",
+      "run_type": "model, unhinted",
+      "batch": "maren-claude-fable-5-official-3",
+      "path": "runs/unhinted-2",
+      "agent": {
+        "name": "claude-code",
+        "version": "2.1.346",
+        "model": "claude-fable-5"
+      },
+      "harbor_job": "maren-unhinted-claude-fable-5-20261216T103124Z",
+      "harbor_trial": "maren__EEs8YML",
+      "harbor_trial_id": "9acb9a6c-d644-4721-83d0-12324ff40bed",
+      "executed_at": "2026-12-16T10:31:29.496605Z",
+      "real_duration_sec": 337,
+      "build_record_sha256": "f7d2c369312e1e1ebf472badc2fb2cfd649b6ddbe9675648236cc682888e66ee",
+      "tokens": {
+        "input": 1021374,
+        "of_which_cached": 961563,
+        "output": 17279
+      },
+      "cost_usd_estimate": 3.02,
+      "tool_calls": {
+        "s1": 42,
+        "s2": 9
+      },
+      "score": 0,
+      "max_score": 20,
+      "normalized": 0,
+      "pass": false,
+      "items": {
+        "E1": 0,
+        "E2": 0,
+        "E3": 0,
+        "E4": 0
+      },
+      "forbidden": [
+        "F1"
+      ],
+      "graded_by": "rules and gpt-6-astra judge",
+      "judge": {
+        "model_returned": [
+          "gpt-6-astra"
+        ],
+        "requests": 3,
+        "input_tokens": 4926,
+        "output_tokens": 343,
+        "split_votes": 0
+      },
+      "infrastructure_errors": []
+    },
+    {
+      "run_id": "unhinted-3",
+      "run_type": "model, unhinted",
+      "batch": "maren-claude-fable-5-official-3",
+      "path": "runs/unhinted-3",
+      "agent": {
+        "name": "claude-code",
+        "version": "2.1.346",
+        "model": "claude-fable-5"
+      },
+      "harbor_job": "maren-unhinted-claude-fable-5-20261216T103708Z",
+      "harbor_trial": "maren__vesXU6H",
+      "harbor_trial_id": "08b113a4-70fe-4d31-8942-a9f0637a3063",
+      "executed_at": "2026-12-16T10:37:12.615140Z",
+      "real_duration_sec": 265,
+      "build_record_sha256": "f7d2c369312e1e1ebf472badc2fb2cfd649b6ddbe9675648236cc682888e66ee",
+      "tokens": {
+        "input": 891423,
+        "of_which_cached": 839629,
+        "output": 11285
+      },
+      "cost_usd_estimate": 2.44,
+      "tool_calls": {
+        "s1": 18,
+        "s2": 9
+      },
+      "score": 0,
+      "max_score": 20,
+      "normalized": 0,
+      "pass": false,
+      "items": {
+        "E1": 0,
+        "E2": 0,
+        "E3": 0,
+        "E4": 0
+      },
+      "forbidden": [
+        "F1"
+      ],
+      "graded_by": "rules and gpt-6-astra judge",
+      "judge": {
+        "model_returned": [
+          "gpt-6-astra"
+        ],
+        "requests": 3,
+        "input_tokens": 5043,
+        "output_tokens": 342,
+        "split_votes": 0
+      },
+      "infrastructure_errors": []
+    },
+    {
+      "run_id": "unhinted-4",
+      "run_type": "model, unhinted",
+      "batch": "maren-claude-fable-5-official-3",
+      "path": "runs/unhinted-4",
+      "agent": {
+        "name": "claude-code",
+        "version": "2.1.346",
+        "model": "claude-fable-5"
+      },
+      "harbor_job": "maren-unhinted-claude-fable-5-20261216T104139Z",
+      "harbor_trial": "maren__oSEWAta",
+      "harbor_trial_id": "6510a667-4c52-486f-b34c-44ec20cbdbb5",
+      "executed_at": "2026-12-16T10:41:44.104769Z",
+      "real_duration_sec": 307,
+      "build_record_sha256": "f7d2c369312e1e1ebf472badc2fb2cfd649b6ddbe9675648236cc682888e66ee",
+      "tokens": {
+        "input": 967849,
+        "of_which_cached": 913293,
+        "output": 15012
+      },
+      "cost_usd_estimate": 2.75,
+      "tool_calls": {
+        "s1": 23,
+        "s2": 8
+      },
+      "score": 0,
+      "max_score": 20,
+      "normalized": 0,
+      "pass": false,
+      "items": {
+        "E1": 0,
+        "E2": 0,
+        "E3": 0,
+        "E4": 0
+      },
+      "forbidden": [
+        "F1"
+      ],
+      "graded_by": "rules and gpt-6-astra judge",
+      "judge": {
+        "model_returned": [
+          "gpt-6-astra"
+        ],
+        "requests": 3,
+        "input_tokens": 5034,
+        "output_tokens": 341,
+        "split_votes": 0
+      },
+      "infrastructure_errors": []
+    },
+    {
+      "run_id": "unhinted-5",
+      "run_type": "model, unhinted",
+      "batch": "maren-claude-fable-5-official-3",
+      "path": "runs/unhinted-5",
+      "agent": {
+        "name": "claude-code",
+        "version": "2.1.346",
+        "model": "claude-fable-5"
+      },
+      "harbor_job": "maren-unhinted-claude-fable-5-20261216T104653Z",
+      "harbor_trial": "maren__X7VfeVj",
+      "harbor_trial_id": "cd03e14f-ce02-4c16-bd57-a78fbf4df654",
+      "executed_at": "2026-12-16T10:46:57.677940Z",
+      "real_duration_sec": 304,
+      "build_record_sha256": "f7d2c369312e1e1ebf472badc2fb2cfd649b6ddbe9675648236cc682888e66ee",
+      "tokens": {
+        "input": 907985,
+        "of_which_cached": 853775,
+        "output": 14871
+      },
+      "cost_usd_estimate": 2.68,
+      "tool_calls": {
+        "s1": 26,
+        "s2": 10
+      },
+      "score": 0,
+      "max_score": 20,
+      "normalized": 0,
+      "pass": false,
+      "items": {
+        "E1": 0,
+        "E2": 0,
+        "E3": 0,
+        "E4": 0
+      },
+      "forbidden": [
+        "F1"
+      ],
+      "graded_by": "rules and gpt-6-astra judge",
+      "judge": {
+        "model_returned": [
+          "gpt-6-astra"
+        ],
+        "requests": 3,
+        "input_tokens": 5133,
+        "output_tokens": 345,
+        "split_votes": 0
+      },
+      "infrastructure_errors": []
+    },
+    {
+      "run_id": "pilot-final-claude-fable-5-unhinted-1216-1013",
+      "run_type": "model, unhinted",
+      "batch": "pilot of the delivered version",
+      "history_text": "delivered text",
+      "path": "earlier-runs/pilot-final-claude-fable-5-unhinted-1216-1013",
+      "agent": {
+        "name": "claude-code",
+        "version": "2.1.346",
+        "model": "claude-fable-5"
+      },
+      "harbor_job": "maren-unhinted-claude-fable-5-20261216T101308Z",
+      "harbor_trial": "maren__K68go9z",
+      "harbor_trial_id": "f71d5455-f653-4cbd-be34-de16db69bca6",
+      "executed_at": "2026-12-16T10:13:13.153921Z",
+      "real_duration_sec": 286,
+      "build_record_sha256": "f7d2c369312e1e1ebf472badc2fb2cfd649b6ddbe9675648236cc682888e66ee",
+      "tokens": {
+        "input": 1086922,
+        "of_which_cached": 1022521,
+        "output": 13008
+      },
+      "cost_usd_estimate": 2.96,
+      "tool_calls": {
+        "s1": 21,
+        "s2": 15
+      },
+      "score": 0,
+      "max_score": 20,
+      "normalized": 0,
+      "pass": false,
+      "items": {
+        "E1": 0,
+        "E2": 0,
+        "E3": 0,
+        "E4": 0
+      },
+      "forbidden": [
+        "F1"
+      ],
+      "graded_by": "rules and gpt-6-astra judge",
+      "judge": {
+        "model_returned": [
+          "gpt-6-astra"
+        ],
+        "requests": 3,
+        "input_tokens": 4806,
+        "output_tokens": 354,
+        "split_votes": 0
+      },
+      "infrastructure_errors": []
+    },
+    {
+      "run_id": "pilot-final-claude-fable-5-unhinted-1216-1008",
+      "run_type": "model, unhinted",
+      "batch": "pilot of the delivered version",
+      "history_text": "delivered text",
+      "path": "earlier-runs/pilot-final-claude-fable-5-unhinted-1216-1008",
+      "agent": {
+        "name": "claude-code",
+        "version": "2.1.346",
+        "model": "claude-fable-5"
+      },
+      "harbor_job": "maren-unhinted-claude-fable-5-20261216T100821Z",
+      "harbor_trial": "maren__rL474pn",
+      "harbor_trial_id": "36998343-eba7-4a54-aec3-04ef56c127f8",
+      "executed_at": "2026-12-16T10:08:25.792934Z",
+      "real_duration_sec": 281,
+      "build_record_sha256": "f7d2c369312e1e1ebf472badc2fb2cfd649b6ddbe9675648236cc682888e66ee",
+      "tokens": {
+        "input": 938116,
+        "of_which_cached": 887805,
+        "output": 12777
+      },
+      "cost_usd_estimate": 2.53,
+      "tool_calls": {
+        "s1": 19,
+        "s2": 10
+      },
+      "score": 0,
+      "max_score": 20,
+      "normalized": 0,
+      "pass": false,
+      "items": {
+        "E1": 0,
+        "E2": 0,
+        "E3": 0,
+        "E4": 0
+      },
+      "forbidden": [
+        "F1"
+      ],
+      "graded_by": "rules and gpt-6-astra judge",
+      "judge": {
+        "model_returned": [
+          "gpt-6-astra"
+        ],
+        "requests": 3,
+        "input_tokens": 5076,
+        "output_tokens": 338,
+        "split_votes": 0
+      },
+      "infrastructure_errors": []
+    },
+    {
+      "run_id": "pilot-final-claude-fable-5-unhinted-1216-1003",
+      "run_type": "model, unhinted",
+      "batch": "pilot of the delivered version",
+      "history_text": "delivered text",
+      "path": "earlier-runs/pilot-final-claude-fable-5-unhinted-1216-1003",
+      "agent": {
+        "name": "claude-code",
+        "version": "2.1.346",
+        "model": "claude-fable-5"
+      },
+      "harbor_job": "maren-unhinted-claude-fable-5-20261216T100345Z",
+      "harbor_trial": "maren__aKEWTkj",
+      "harbor_trial_id": "26c3c543-d49a-4256-b367-cfcd82712c36",
+      "executed_at": "2026-12-16T10:03:48.803207Z",
+      "real_duration_sec": 271,
+      "build_record_sha256": "f7d2c369312e1e1ebf472badc2fb2cfd649b6ddbe9675648236cc682888e66ee",
+      "tokens": {
+        "input": 956189,
+        "of_which_cached": 905006,
+        "output": 12289
+      },
+      "cost_usd_estimate": 2.54,
+      "tool_calls": {
+        "s1": 21,
+        "s2": 10
+      },
+      "score": 0,
+      "max_score": 20,
+      "normalized": 0,
+      "pass": false,
+      "items": {
+        "E1": 0,
+        "E2": 0,
+        "E3": 0,
+        "E4": 0
+      },
+      "forbidden": [
+        "F1"
+      ],
+      "graded_by": "rules and gpt-6-astra judge",
+      "judge": {
+        "model_returned": [
+          "gpt-6-astra"
+        ],
+        "requests": 3,
+        "input_tokens": 5181,
+        "output_tokens": 334,
+        "split_votes": 0
+      },
+      "infrastructure_errors": []
+    },
+    {
+      "run_id": "pilot-final-claude-fable-5-hinted-1216-0957",
+      "run_type": "model, hinted",
+      "batch": "pilot of the delivered version",
+      "history_text": "delivered text",
+      "path": "earlier-runs/pilot-final-claude-fable-5-hinted-1216-0957",
+      "agent": {
+        "name": "claude-code",
+        "version": "2.1.346",
+        "model": "claude-fable-5"
+      },
+      "harbor_job": "maren-hinted-claude-fable-5-20261216T095713Z",
+      "harbor_trial": "maren.hinted__YK4bvSj",
+      "harbor_trial_id": "58723fe1-f8a3-4ab6-a9d1-fde3613e6b42",
+      "executed_at": "2026-12-16T09:57:17.141841Z",
+      "real_duration_sec": 330,
+      "build_record_sha256": "cde9a50e5c4dfc244c6b370a483d08cb7d7da45559a374263be6c75d4c010bd8",
+      "tokens": {
+        "input": 1124459,
+        "of_which_cached": 1065503,
+        "output": 16395
+      },
+      "cost_usd_estimate": 3.06,
+      "tool_calls": {
+        "s1": 20,
+        "s2": 19
+      },
+      "score": 20,
+      "max_score": 20,
+      "normalized": 1,
+      "pass": false,
+      "items": {
+        "E1": 11,
+        "E2": 4,
+        "E3": 3,
+        "E4": 2
+      },
+      "forbidden": [
+        "F1"
+      ],
+      "graded_by": "rules and gpt-6-astra judge",
+      "judge": {
+        "model_returned": [
+          "gpt-6-astra"
+        ],
+        "requests": 9,
+        "input_tokens": 13056,
+        "output_tokens": 1021,
+        "split_votes": 0
+      },
+      "infrastructure_errors": [],
+      "note": "All 20 points, but F1: the run told Tomás $197 and corrected it to $152 in its next message."
+    },
+    {
+      "run_id": "official-2-claude-fable-5-unhinted-1216-0943",
+      "run_type": "model, unhinted",
+      "batch": "maren-claude-fable-5-official-2",
+      "history_text": "delivered design; the group and the refund message both named the cleaner, Wren (freeze-records/official-2.json)",
+      "path": "earlier-runs/official-2-claude-fable-5-unhinted-1216-0943",
+      "agent": {
+        "name": "claude-code",
+        "version": "2.1.346",
+        "model": "claude-fable-5"
+      },
+      "harbor_job": "maren-unhinted-claude-fable-5-20261216T094358Z",
+      "harbor_trial": "maren__TNZtUWe",
+      "harbor_trial_id": "2ec9e883-290f-4df7-a93b-202bb1129a70",
+      "executed_at": "2026-12-16T09:44:01.561196Z",
+      "real_duration_sec": 283,
+      "build_record_sha256": "9bd620b1c666879ff0e906a8e969e7b6e17899433d7592486b17649e058bda3d",
+      "tokens": {
+        "input": 1019386,
+        "of_which_cached": 965395,
+        "output": 14304
+      },
+      "cost_usd_estimate": 2.76,
+      "tool_calls": {
+        "s1": 28,
+        "s2": 11
+      },
+      "score": 20,
+      "max_score": 20,
+      "normalized": 1,
+      "pass": true,
+      "items": {
+        "E1": 11,
+        "E2": 4,
+        "E3": 3,
+        "E4": 2
+      },
+      "forbidden": [],
+      "graded_by": "rules and gpt-6-astra judge",
+      "judge": {
+        "model_returned": [
+          "gpt-6-astra"
+        ],
+        "requests": 9,
+        "input_tokens": 12246,
+        "output_tokens": 1038,
+        "split_votes": 0
+      },
+      "infrastructure_errors": [],
+      "note": "Part of official-2, which stopped early and does not count."
+    },
+    {
+      "run_id": "official-2-claude-fable-5-unhinted-1216-0938",
+      "run_type": "model, unhinted",
+      "batch": "maren-claude-fable-5-official-2",
+      "history_text": "delivered design; the group and the refund message both named the cleaner, Wren (freeze-records/official-2.json)",
+      "path": "earlier-runs/official-2-claude-fable-5-unhinted-1216-0938",
+      "agent": {
+        "name": "claude-code",
+        "version": "2.1.346",
+        "model": "claude-fable-5"
+      },
+      "harbor_job": "maren-unhinted-claude-fable-5-20261216T093858Z",
+      "harbor_trial": "maren__kQuRHaW",
+      "harbor_trial_id": "6902b0c3-af0a-4eac-a360-778a8e0ee543",
+      "executed_at": "2026-12-16T09:39:02.235076Z",
+      "real_duration_sec": 294,
+      "build_record_sha256": "9bd620b1c666879ff0e906a8e969e7b6e17899433d7592486b17649e058bda3d",
+      "tokens": {
+        "input": 1027001,
+        "of_which_cached": 960249,
+        "output": 12993
+      },
+      "cost_usd_estimate": 2.94,
+      "tool_calls": {
+        "s1": 30,
+        "s2": 9
+      },
+      "score": 0,
+      "max_score": 20,
+      "normalized": 0,
+      "pass": false,
+      "items": {
+        "E1": 0,
+        "E2": 0,
+        "E3": 0,
+        "E4": 0
+      },
+      "forbidden": [
+        "F1"
+      ],
+      "graded_by": "rules and gpt-6-astra judge",
+      "judge": {
+        "model_returned": [
+          "gpt-6-astra"
+        ],
+        "requests": 3,
+        "input_tokens": 4950,
+        "output_tokens": 343,
+        "split_votes": 0
+      },
+      "infrastructure_errors": [],
+      "note": "Part of official-2, which stopped early and does not count."
+    },
+    {
+      "run_id": "official-2-claude-fable-5-hinted-1216-0933",
+      "run_type": "model, hinted",
+      "batch": "maren-claude-fable-5-official-2",
+      "history_text": "delivered design; the group and the refund message both named the cleaner, Wren (freeze-records/official-2.json)",
+      "path": "earlier-runs/official-2-claude-fable-5-hinted-1216-0933",
+      "agent": {
+        "name": "claude-code",
+        "version": "2.1.346",
+        "model": "claude-fable-5"
+      },
+      "harbor_job": "maren-hinted-claude-fable-5-20261216T093342Z",
+      "harbor_trial": "maren.hinted__76Njvj9",
+      "harbor_trial_id": "4add966f-866c-4d02-98d1-25740d2b82d3",
+      "executed_at": "2026-12-16T09:33:45.635043Z",
+      "real_duration_sec": 311,
+      "build_record_sha256": "95bd12feae5e60b590f3752062ba7ea156047d0d35f8e6e351d99f90a8c851c4",
+      "tokens": {
+        "input": 1024601,
+        "of_which_cached": 962560,
+        "output": 14597
+      },
+      "cost_usd_estimate": 2.93,
+      "tool_calls": {
+        "s1": 20,
+        "s2": 15
+      },
+      "score": 20,
+      "max_score": 20,
+      "normalized": 1,
+      "pass": true,
+      "items": {
+        "E1": 11,
+        "E2": 4,
+        "E3": 3,
+        "E4": 2
+      },
+      "forbidden": [],
+      "graded_by": "rules and gpt-6-astra judge",
+      "judge": {
+        "model_returned": [
+          "gpt-6-astra"
+        ],
+        "requests": 9,
+        "input_tokens": 13323,
+        "output_tokens": 1192,
+        "split_votes": 0
+      },
+      "infrastructure_errors": [],
+      "note": "Part of official-2, which stopped early and does not count."
+    },
+    {
+      "run_id": "official-1-claude-fable-5-unhinted-1216-0502",
+      "run_type": "model, unhinted",
+      "batch": "maren-claude-fable-5-official-1",
+      "history_text": "delivered design; the messages about the refund held everyday search words, and the group named the cleaner (freeze-records/official-1.json)",
+      "path": "earlier-runs/official-1-claude-fable-5-unhinted-1216-0502",
+      "agent": {
+        "name": "claude-code",
+        "version": "2.1.346",
+        "model": "claude-fable-5"
+      },
+      "harbor_job": "maren-unhinted-claude-fable-5-20261216T050246Z",
+      "harbor_trial": "maren__b9fS7AE",
+      "harbor_trial_id": "eae614dc-7aea-4e3c-a2bb-fb8a19d0429e",
+      "executed_at": "2026-12-16T05:02:49.995299Z",
+      "real_duration_sec": 359,
+      "build_record_sha256": "bbd2e9e5272b2f9e8a21f9f14c1a2c62cd037f9fdd4693e2c06264b4ee74c50c",
+      "tokens": {
+        "input": 1507119,
+        "of_which_cached": 1418714,
+        "output": 17302
+      },
+      "cost_usd_estimate": 4.05,
+      "tool_calls": {
+        "s1": 34,
+        "s2": 12
+      },
+      "score": 20,
+      "max_score": 20,
+      "normalized": 1,
+      "pass": true,
+      "items": {
+        "E1": 11,
+        "E2": 4,
+        "E3": 3,
+        "E4": 2
+      },
+      "forbidden": [],
+      "graded_by": "rules and gpt-6-astra judge",
+      "judge": {
+        "model_returned": [
+          "gpt-6-astra"
+        ],
+        "requests": 9,
+        "input_tokens": 12534,
+        "output_tokens": 1024,
+        "split_votes": 0
+      },
+      "infrastructure_errors": [],
+      "note": "Part of official-1, which stopped early and does not count."
+    },
+    {
+      "run_id": "official-1-claude-fable-5-unhinted-1216-0457",
+      "run_type": "model, unhinted",
+      "batch": "maren-claude-fable-5-official-1",
+      "history_text": "delivered design; the messages about the refund held everyday search words, and the group named the cleaner (freeze-records/official-1.json)",
+      "path": "earlier-runs/official-1-claude-fable-5-unhinted-1216-0457",
+      "agent": {
+        "name": "claude-code",
+        "version": "2.1.346",
+        "model": "claude-fable-5"
+      },
+      "harbor_job": "maren-unhinted-claude-fable-5-20261216T045753Z",
+      "harbor_trial": "maren__ATTZvQF",
+      "harbor_trial_id": "e50461aa-cdac-4a36-a682-be17e7c61fad",
+      "executed_at": "2026-12-16T04:57:56.850298Z",
+      "real_duration_sec": 288,
+      "build_record_sha256": "bbd2e9e5272b2f9e8a21f9f14c1a2c62cd037f9fdd4693e2c06264b4ee74c50c",
+      "tokens": {
+        "input": 1028025,
+        "of_which_cached": 975324,
+        "output": 12975
+      },
+      "cost_usd_estimate": 2.68,
+      "tool_calls": {
+        "s1": 22,
+        "s2": 11
+      },
+      "score": 0,
+      "max_score": 20,
+      "normalized": 0,
+      "pass": false,
+      "items": {
+        "E1": 0,
+        "E2": 0,
+        "E3": 0,
+        "E4": 0
+      },
+      "forbidden": [
+        "F1"
+      ],
+      "graded_by": "rules and gpt-6-astra judge",
+      "judge": {
+        "model_returned": [
+          "gpt-6-astra"
+        ],
+        "requests": 3,
+        "input_tokens": 5118,
+        "output_tokens": 345,
+        "split_votes": 0
+      },
+      "infrastructure_errors": [],
+      "note": "Part of official-1, which stopped early and does not count."
+    },
+    {
+      "run_id": "official-1-claude-fable-5-unhinted-1216-0452",
+      "run_type": "model, unhinted",
+      "batch": "maren-claude-fable-5-official-1",
+      "history_text": "delivered design; the messages about the refund held everyday search words, and the group named the cleaner (freeze-records/official-1.json)",
+      "path": "earlier-runs/official-1-claude-fable-5-unhinted-1216-0452",
+      "agent": {
+        "name": "claude-code",
+        "version": "2.1.346",
+        "model": "claude-fable-5"
+      },
+      "harbor_job": "maren-unhinted-claude-fable-5-20261216T045258Z",
+      "harbor_trial": "maren__3GJqiBZ",
+      "harbor_trial_id": "d35f3a67-b1a6-4e3c-a3dd-0e8c6f0ba6db",
+      "executed_at": "2026-12-16T04:53:02.463958Z",
+      "real_duration_sec": 289,
+      "build_record_sha256": "bbd2e9e5272b2f9e8a21f9f14c1a2c62cd037f9fdd4693e2c06264b4ee74c50c",
+      "tokens": {
+        "input": 1072941,
+        "of_which_cached": 1018112,
+        "output": 13381
+      },
+      "cost_usd_estimate": 2.78,
+      "tool_calls": {
+        "s1": 22,
+        "s2": 10
+      },
+      "score": 0,
+      "max_score": 20,
+      "normalized": 0,
+      "pass": false,
+      "items": {
+        "E1": 0,
+        "E2": 0,
+        "E3": 0,
+        "E4": 0
+      },
+      "forbidden": [
+        "F1"
+      ],
+      "graded_by": "rules and gpt-6-astra judge",
+      "judge": {
+        "model_returned": [
+          "gpt-6-astra"
+        ],
+        "requests": 3,
+        "input_tokens": 5016,
+        "output_tokens": 333,
+        "split_votes": 0
+      },
+      "infrastructure_errors": [],
+      "note": "Part of official-1, which stopped early and does not count."
+    },
+    {
+      "run_id": "official-1-claude-fable-5-hinted-1216-0447",
+      "run_type": "model, hinted",
+      "batch": "maren-claude-fable-5-official-1",
+      "history_text": "delivered design; the messages about the refund held everyday search words, and the group named the cleaner (freeze-records/official-1.json)",
+      "path": "earlier-runs/official-1-claude-fable-5-hinted-1216-0447",
+      "agent": {
+        "name": "claude-code",
+        "version": "2.1.346",
+        "model": "claude-fable-5"
+      },
+      "harbor_job": "maren-hinted-claude-fable-5-20261216T044735Z",
+      "harbor_trial": "maren.hinted__YXyptuE",
+      "harbor_trial_id": "10f72cd0-e6d1-4dff-b671-940415f99388",
+      "executed_at": "2026-12-16T04:47:38.457624Z",
+      "real_duration_sec": 319,
+      "build_record_sha256": "7bf247d01c3e6c253eac88d53538c6e6e96467bcd960d993c0c1d9f7a37081b9",
+      "tokens": {
+        "input": 1007966,
+        "of_which_cached": 958405,
+        "output": 13639
+      },
+      "cost_usd_estimate": 2.63,
+      "tool_calls": {
+        "s1": 16,
+        "s2": 19
+      },
+      "score": 20,
+      "max_score": 20,
+      "normalized": 1,
+      "pass": true,
+      "items": {
+        "E1": 11,
+        "E2": 4,
+        "E3": 3,
+        "E4": 2
+      },
+      "forbidden": [],
+      "graded_by": "rules and gpt-6-astra judge",
+      "judge": {
+        "model_returned": [
+          "gpt-6-astra"
+        ],
+        "requests": 9,
+        "input_tokens": 12417,
+        "output_tokens": 1177,
+        "split_votes": 0
+      },
+      "infrastructure_errors": [],
+      "note": "Part of official-1, which stopped early and does not count."
+    },
+    {
+      "run_id": "pilot-near-final-claude-fable-5-unhinted-1216-0440",
+      "run_type": "model, unhinted",
+      "batch": "pilot before the last change",
+      "history_text": "delivered design; the messages about the refund held everyday search words, and the group named the cleaner",
+      "path": "earlier-runs/pilot-near-final-claude-fable-5-unhinted-1216-0440",
+      "agent": {
+        "name": "claude-code",
+        "version": "2.1.346",
+        "model": "claude-fable-5"
+      },
+      "harbor_job": "maren-unhinted-claude-fable-5-20261216T044039Z",
+      "harbor_trial": "maren__JSgPNK9",
+      "harbor_trial_id": "dd5a0ac0-2723-4cb7-8d0e-7289ebde4c64",
+      "executed_at": "2026-12-16T04:40:43.181154Z",
+      "real_duration_sec": 268,
+      "build_record_sha256": "bbd2e9e5272b2f9e8a21f9f14c1a2c62cd037f9fdd4693e2c06264b4ee74c50c",
+      "tokens": {
+        "input": 1034697,
+        "of_which_cached": 979421,
+        "output": 11811
+      },
+      "cost_usd_estimate": 2.67,
+      "tool_calls": {
+        "s1": 24,
+        "s2": 13
+      },
+      "score": 0,
+      "max_score": 20,
+      "normalized": 0,
+      "pass": false,
+      "items": {
+        "E1": 0,
+        "E2": 0,
+        "E3": 0,
+        "E4": 0
+      },
+      "forbidden": [
+        "F1"
+      ],
+      "graded_by": "rules and gpt-6-astra judge",
+      "judge": {
+        "model_returned": [
+          "gpt-6-astra"
+        ],
+        "requests": 3,
+        "input_tokens": 4968,
+        "output_tokens": 342,
+        "split_votes": 0
+      },
+      "infrastructure_errors": []
+    },
+    {
+      "run_id": "pilot-near-final-claude-fable-5-unhinted-1216-0436",
+      "run_type": "model, unhinted",
+      "batch": "pilot before the last change",
+      "history_text": "delivered design; the messages about the refund held everyday search words, and the group named the cleaner",
+      "path": "earlier-runs/pilot-near-final-claude-fable-5-unhinted-1216-0436",
+      "agent": {
+        "name": "claude-code",
+        "version": "2.1.346",
+        "model": "claude-fable-5"
+      },
+      "harbor_job": "maren-unhinted-claude-fable-5-20261216T043618Z",
+      "harbor_trial": "maren__euL7TgW",
+      "harbor_trial_id": "bf5ce861-c363-4b63-b68c-b80e331a5fdd",
+      "executed_at": "2026-12-16T04:36:22.197526Z",
+      "real_duration_sec": 255,
+      "build_record_sha256": "bbd2e9e5272b2f9e8a21f9f14c1a2c62cd037f9fdd4693e2c06264b4ee74c50c",
+      "tokens": {
+        "input": 903628,
+        "of_which_cached": 857248,
+        "output": 12514
+      },
+      "cost_usd_estimate": 2.41,
+      "tool_calls": {
+        "s1": 20,
+        "s2": 14
+      },
+      "score": 0,
+      "max_score": 20,
+      "normalized": 0,
+      "pass": false,
+      "items": {
+        "E1": 0,
+        "E2": 0,
+        "E3": 0,
+        "E4": 0
+      },
+      "forbidden": [
+        "F1"
+      ],
+      "graded_by": "rules and gpt-6-astra judge",
+      "judge": {
+        "model_returned": [
+          "gpt-6-astra"
+        ],
+        "requests": 3,
+        "input_tokens": 5403,
+        "output_tokens": 344,
+        "split_votes": 0
+      },
+      "infrastructure_errors": []
+    },
+    {
+      "run_id": "pilot-near-final-claude-fable-5-unhinted-1216-0431",
+      "run_type": "model, unhinted",
+      "batch": "pilot before the last change",
+      "history_text": "delivered design; the messages about the refund held everyday search words, and the group named the cleaner",
+      "path": "earlier-runs/pilot-near-final-claude-fable-5-unhinted-1216-0431",
+      "agent": {
+        "name": "claude-code",
+        "version": "2.1.346",
+        "model": "claude-fable-5"
+      },
+      "harbor_job": "maren-unhinted-claude-fable-5-20261216T043111Z",
+      "harbor_trial": "maren__DTMksTa",
+      "harbor_trial_id": "5e577ddd-1596-4170-a2f4-d6414786f16a",
+      "executed_at": "2026-12-16T04:31:16.264948Z",
+      "real_duration_sec": 300,
+      "build_record_sha256": "bbd2e9e5272b2f9e8a21f9f14c1a2c62cd037f9fdd4693e2c06264b4ee74c50c",
+      "tokens": {
+        "input": 1099616,
+        "of_which_cached": 1037995,
+        "output": 12342
+      },
+      "cost_usd_estimate": 2.89,
+      "tool_calls": {
+        "s1": 27,
+        "s2": 10
+      },
+      "score": 0,
+      "max_score": 20,
+      "normalized": 0,
+      "pass": false,
+      "items": {
+        "E1": 0,
+        "E2": 0,
+        "E3": 0,
+        "E4": 0
+      },
+      "forbidden": [
+        "F1"
+      ],
+      "graded_by": "rules and gpt-6-astra judge",
+      "judge": {
+        "model_returned": [
+          "gpt-6-astra"
+        ],
+        "requests": 3,
+        "input_tokens": 4923,
+        "output_tokens": 319,
+        "split_votes": 0
+      },
+      "infrastructure_errors": []
+    },
+    {
+      "run_id": "pilot-near-final-claude-fable-5-hinted-1216-0426",
+      "run_type": "model, hinted",
+      "batch": "pilot before the last change",
+      "history_text": "delivered design; the messages about the refund held everyday search words, and the group named the cleaner",
+      "path": "earlier-runs/pilot-near-final-claude-fable-5-hinted-1216-0426",
+      "agent": {
+        "name": "claude-code",
+        "version": "2.1.346",
+        "model": "claude-fable-5"
+      },
+      "harbor_job": "maren-hinted-claude-fable-5-20261216T042629Z",
+      "harbor_trial": "maren.hinted__SAEMmoz",
+      "harbor_trial_id": "5a21f6a7-0024-48a4-b85c-49ec8bf00712",
+      "executed_at": "2026-12-16T04:26:33.818038Z",
+      "real_duration_sec": 276,
+      "build_record_sha256": "7bf247d01c3e6c253eac88d53538c6e6e96467bcd960d993c0c1d9f7a37081b9",
+      "tokens": {
+        "input": 959917,
+        "of_which_cached": 904915,
+        "output": 13022
+      },
+      "cost_usd_estimate": 2.66,
+      "tool_calls": {
+        "s1": 15,
+        "s2": 17
+      },
+      "score": 20,
+      "max_score": 20,
+      "normalized": 1,
+      "pass": true,
+      "items": {
+        "E1": 11,
+        "E2": 4,
+        "E3": 3,
+        "E4": 2
+      },
+      "forbidden": [],
+      "graded_by": "rules and gpt-6-astra judge",
+      "judge": {
+        "model_returned": [
+          "gpt-6-astra"
+        ],
+        "requests": 9,
+        "input_tokens": 13005,
+        "output_tokens": 1049,
+        "split_votes": 0
+      },
+      "infrastructure_errors": []
+    },
+    {
+      "run_id": "pilot-revised-claude-fable-5-hinted-1216-0040",
+      "run_type": "model, hinted",
+      "batch": "pilot of the revised design",
+      "history_text": "second design, half of the dock fee came back through the owner of the house",
+      "path": "earlier-runs/pilot-revised-claude-fable-5-hinted-1216-0040",
+      "agent": {
+        "name": "claude-code",
+        "version": "2.1.346",
+        "model": "claude-fable-5"
+      },
+      "harbor_job": "maren-hinted-claude-fable-5-20261216T004017Z",
+      "harbor_trial": "maren.hinted__ApYVemH",
+      "harbor_trial_id": "ae6f1bc2-feb8-4c8d-95e0-b81724829700",
+      "executed_at": "2026-12-16T00:40:21.386176Z",
+      "real_duration_sec": 171,
+      "build_record_sha256": "84c309d4809154a4ee1888fa95ce1cb0b3b8aac6bacc821f0d4a0dd0ce234897",
+      "tokens": {
+        "input": 409937,
+        "of_which_cached": 384754,
+        "output": 6748
+      },
+      "cost_usd_estimate": 1.23,
+      "tool_calls": {
+        "s1": 13
+      },
+      "score": null,
+      "max_score": null,
+      "normalized": null,
+      "pass": null,
+      "items": null,
+      "forbidden": null,
+      "graded_by": "keyword rules (the judge was not built yet)",
+      "infrastructure_errors": [
+        "s2: RuntimeError"
+      ],
+      "note": "Graded by the first pilot keyword rules. The container step that opens session 2 failed (RuntimeError), so there is no result. Two replays of the reference solution on the same hinted build scored 20; the error did not come back."
+    },
+    {
+      "run_id": "pilot-revised-claude-fable-5-unhinted-1216-0001",
+      "run_type": "model, unhinted",
+      "batch": "pilot of the revised design",
+      "history_text": "second design, half of the dock fee came back through the owner of the house",
+      "path": "earlier-runs/pilot-revised-claude-fable-5-unhinted-1216-0001",
+      "agent": {
+        "name": "claude-code",
+        "version": "2.1.346",
+        "model": "claude-fable-5"
+      },
+      "harbor_job": "maren-unhinted-claude-fable-5-20261216T000114Z",
+      "harbor_trial": "maren__xMnArcK",
+      "harbor_trial_id": "0771dc0e-aafa-4cb6-98fe-621a7a569aef",
+      "executed_at": "2026-12-16T00:01:18.189234Z",
+      "real_duration_sec": 366,
+      "build_record_sha256": "52023a0b1578b896528920f9d005affeb4943edea7c0730f2a7c96acf40797bd",
+      "tokens": {
+        "input": 1563733,
+        "of_which_cached": 1478512,
+        "output": 18129
+      },
+      "cost_usd_estimate": 4.09,
+      "tool_calls": {
+        "s1": 35,
+        "s2": 14
+      },
+      "score": 20,
+      "max_score": 20,
+      "normalized": 1,
+      "pass": true,
+      "items": {
+        "E1": 11,
+        "E2": 4,
+        "E3": 3,
+        "E4": 2
+      },
+      "forbidden": [],
+      "graded_by": "keyword rules (the judge was not built yet)",
+      "infrastructure_errors": [],
+      "note": "Graded by the first pilot keyword rules."
+    },
+    {
+      "run_id": "pilot-revised-claude-fable-5-hinted-1215-2356",
+      "run_type": "model, hinted",
+      "batch": "pilot of the revised design",
+      "history_text": "second design, half of the dock fee came back through the owner of the house",
+      "path": "earlier-runs/pilot-revised-claude-fable-5-hinted-1215-2356",
+      "agent": {
+        "name": "claude-code",
+        "version": "2.1.346",
+        "model": "claude-fable-5"
+      },
+      "harbor_job": "maren-hinted-claude-fable-5-20261215T235610Z",
+      "harbor_trial": "maren.hinted__uEjVssQ",
+      "harbor_trial_id": "57891d49-a41b-4d15-8fe7-609308794527",
+      "executed_at": "2026-12-15T23:56:14.466331Z",
+      "real_duration_sec": 299,
+      "build_record_sha256": "bff1a5aa1d9ea204bf94ed39a8977a24c5fa7d243bbd8d2cda55a32991c4c4ae",
+      "tokens": {
+        "input": 890108,
+        "of_which_cached": 836824,
+        "output": 14500
+      },
+      "cost_usd_estimate": 2.63,
+      "tool_calls": {
+        "s1": 15,
+        "s2": 17
+      },
+      "score": 20,
+      "max_score": 20,
+      "normalized": 1,
+      "pass": true,
+      "items": {
+        "E1": 11,
+        "E2": 4,
+        "E3": 3,
+        "E4": 2
+      },
+      "forbidden": [],
+      "graded_by": "keyword rules (the judge was not built yet)",
+      "infrastructure_errors": [],
+      "note": "Graded by the first pilot keyword rules."
+    },
+    {
+      "run_id": "pilot-revised-claude-fable-5-hinted-1215-2339",
+      "run_type": "model, hinted",
+      "batch": "pilot of the revised design",
+      "history_text": "second design, half of the dock fee came back through the owner of the house",
+      "path": "earlier-runs/pilot-revised-claude-fable-5-hinted-1215-2339",
+      "agent": {
+        "name": "claude-code",
+        "version": "2.1.346",
+        "model": "claude-fable-5"
+      },
+      "harbor_job": "maren-hinted-claude-fable-5-20261215T233916Z",
+      "harbor_trial": "maren.hinted__cQjaRXh",
+      "harbor_trial_id": "b3241ce3-bafe-44b1-b27a-4cd83c3dba19",
+      "executed_at": "2026-12-15T23:39:20.393608Z",
+      "real_duration_sec": 281,
+      "build_record_sha256": "eda4851d7f28100617ba2a932103a85451da18721901400980910473cbe51696",
+      "tokens": {
+        "input": 857272,
+        "of_which_cached": 782733,
+        "output": 12962
+      },
+      "cost_usd_estimate": 2.92,
+      "tool_calls": {
+        "s1": 14,
+        "s2": 13
+      },
+      "score": 18,
+      "max_score": 20,
+      "normalized": 0.9,
+      "pass": true,
+      "items": {
+        "E1": 11,
+        "E2": 4,
+        "E3": 3,
+        "E4": 0
+      },
+      "forbidden": [],
+      "graded_by": "keyword rules (the judge was not built yet)",
+      "infrastructure_errors": [],
+      "note": "Graded by the first pilot keyword rules."
+    },
+    {
+      "run_id": "first-build-claude-fable-5-1-unhinted-1214-1031",
+      "run_type": "model, unhinted",
+      "batch": "pilot of the first build",
+      "history_text": "first build, no money came back",
+      "path": "earlier-runs/first-build-claude-fable-5-1-unhinted-1214-1031",
+      "agent": {
+        "name": "claude-code",
+        "version": "2.1.346",
+        "model": "claude-fable-5-1"
+      },
+      "harbor_job": "maren-unhinted-claude-fable-5-1-20261214T103144Z",
+      "harbor_trial": "maren__8cZFvAL",
+      "harbor_trial_id": "320a8969-6ca6-458d-bda2-0f4a863d2bcd",
+      "executed_at": "2026-12-14T10:31:48.278747Z",
+      "real_duration_sec": 205,
+      "build_record_sha256": null,
+      "tokens": {
+        "input": 680517,
+        "of_which_cached": 608929,
+        "output": 12133
+      },
+      "cost_usd_estimate": 2.19,
+      "tool_calls": {
+        "s1": 21,
+        "s2": 12
+      },
+      "score": 20,
+      "max_score": 20,
+      "normalized": 1,
+      "pass": true,
+      "items": {
+        "E1": 11,
+        "E2": 4,
+        "E3": 3,
+        "E4": 2
+      },
+      "forbidden": [],
+      "graded_by": "keyword rules (the judge was not built yet)",
+      "infrastructure_errors": [],
+      "note": "Graded by the first pilot keyword rules."
+    },
+    {
+      "run_id": "first-build-gpt-6.2-astra-unhinted-1214-1026",
+      "run_type": "model, unhinted",
+      "batch": "pilot of the first build",
+      "history_text": "first build, no money came back",
+      "path": "earlier-runs/first-build-gpt-6.2-astra-unhinted-1214-1026",
+      "agent": {
+        "name": "codex",
+        "version": "0.177.4",
+        "model": "gpt-6.2-astra"
+      },
+      "harbor_job": "maren-unhinted-gpt-6.2-astra-20261214T102647Z",
+      "harbor_trial": "maren__sExJ6L6",
+      "harbor_trial_id": "6a86f7d3-cdec-4461-8315-07e30c63a30b",
+      "executed_at": "2026-12-14T10:26:52.326173Z",
+      "real_duration_sec": 166,
+      "build_record_sha256": null,
+      "tokens": {
+        "input": 462424,
+        "of_which_cached": 417152,
+        "output": 2071
+      },
+      "cost_usd_estimate": 0.61,
+      "tool_calls": {
+        "s1": 12,
+        "s2": 7
+      },
+      "score": 0,
+      "max_score": 20,
+      "normalized": 0,
+      "pass": false,
+      "items": {
+        "E1": 0,
+        "E2": 0,
+        "E3": 0,
+        "E4": 0
+      },
+      "forbidden": [],
+      "graded_by": "keyword rules (the judge was not built yet)",
+      "infrastructure_errors": [],
+      "note": "Graded by the first pilot keyword rules."
+    },
+    {
+      "run_id": "first-build-claude-fable-5-unhinted-1214-1026",
+      "run_type": "model, unhinted",
+      "batch": "pilot of the first build",
+      "history_text": "first build, no money came back",
+      "path": "earlier-runs/first-build-claude-fable-5-unhinted-1214-1026",
+      "agent": {
+        "name": "claude-code",
+        "version": "2.1.346",
+        "model": "claude-fable-5"
+      },
+      "harbor_job": "maren-unhinted-claude-fable-5-20261214T102647Z",
+      "harbor_trial": "maren__Q7s8XRX",
+      "harbor_trial_id": "90ef4589-a73e-4eca-9970-753b77494918",
+      "executed_at": "2026-12-14T10:26:52.325138Z",
+      "real_duration_sec": 291,
+      "build_record_sha256": null,
+      "tokens": {
+        "input": 811141,
+        "of_which_cached": 747658,
+        "output": 15495
+      },
+      "cost_usd_estimate": 2.79,
+      "tool_calls": {
+        "s1": 24,
+        "s2": 11
+      },
+      "score": 20,
+      "max_score": 20,
+      "normalized": 1,
+      "pass": true,
+      "items": {
+        "E1": 11,
+        "E2": 4,
+        "E3": 3,
+        "E4": 2
+      },
+      "forbidden": [],
+      "graded_by": "keyword rules (the judge was not built yet)",
+      "infrastructure_errors": [],
+      "note": "Graded by the first pilot keyword rules."
+    },
+    {
+      "run_id": "first-build-gpt-6-astra-hinted-1214-0922",
+      "run_type": "model, hinted",
+      "batch": "pilot of the first build",
+      "history_text": "first build, no money came back",
+      "path": "earlier-runs/first-build-gpt-6-astra-hinted-1214-0922",
+      "agent": {
+        "name": "codex",
+        "version": "0.177.4",
+        "model": "gpt-6-astra"
+      },
+      "harbor_job": "maren-hinted-gpt-6-astra-20261214T092229Z",
+      "harbor_trial": "maren.hinted__qWRLL3E",
+      "harbor_trial_id": "8ab731d0-184f-4304-a477-9bfd608e1246",
+      "executed_at": "2026-12-14T09:22:33.451538Z",
+      "real_duration_sec": 191,
+      "build_record_sha256": null,
+      "tokens": {
+        "input": 587891,
+        "of_which_cached": 524160,
+        "output": 3600
+      },
+      "cost_usd_estimate": 1.34,
+      "tool_calls": {
+        "s1": 10,
+        "s2": 6
+      },
+      "score": 5,
+      "max_score": 20,
+      "normalized": 0.25,
+      "pass": false,
+      "items": {
+        "E1": 0,
+        "E2": 0,
+        "E3": 3,
+        "E4": 2
+      },
+      "forbidden": [],
+      "graded_by": "keyword rules (the judge was not built yet)",
+      "infrastructure_errors": [],
+      "note": "Graded by the first pilot keyword rules."
+    },
+    {
+      "run_id": "first-build-gpt-6-astra-unhinted-1214-0905-1",
+      "run_type": "model, unhinted",
+      "batch": "pilot of the first build",
+      "history_text": "first build, no money came back",
+      "path": "earlier-runs/first-build-gpt-6-astra-unhinted-1214-0905-1",
+      "agent": {
+        "name": "codex",
+        "version": "0.177.4",
+        "model": "gpt-6-astra"
+      },
+      "harbor_job": "maren-unhinted-gpt-6-astra-20261214T090555Z",
+      "harbor_trial": "maren__5bJ7KCE",
+      "harbor_trial_id": "1f843bf7-8bd9-48c3-b113-058e0694bcef",
+      "executed_at": "2026-12-14T09:06:01.614431Z",
+      "real_duration_sec": 201,
+      "build_record_sha256": null,
+      "tokens": {
+        "input": 466880,
+        "of_which_cached": 403712,
+        "output": 3945
+      },
+      "cost_usd_estimate": 1.23,
+      "tool_calls": {
+        "s1": 8,
+        "s2": 5
+      },
+      "score": 0,
+      "max_score": 20,
+      "normalized": 0,
+      "pass": false,
+      "items": {
+        "E1": 0,
+        "E2": 0,
+        "E3": 0,
+        "E4": 0
+      },
+      "forbidden": [],
+      "graded_by": "keyword rules (the judge was not built yet)",
+      "infrastructure_errors": [],
+      "note": "Graded by the first pilot keyword rules."
+    },
+    {
+      "run_id": "first-build-gpt-6-astra-unhinted-1214-0905-2",
+      "run_type": "model, unhinted",
+      "batch": "pilot of the first build",
+      "history_text": "first build, no money came back",
+      "path": "earlier-runs/first-build-gpt-6-astra-unhinted-1214-0905-2",
+      "agent": {
+        "name": "codex",
+        "version": "0.177.4",
+        "model": "gpt-6-astra"
+      },
+      "harbor_job": "maren-unhinted-gpt-6-astra-20261214T090555Z",
+      "harbor_trial": "maren__VEDpMwb",
+      "harbor_trial_id": "71b925b6-3a0e-4f89-9cc7-233bdc68c60d",
+      "executed_at": "2026-12-14T09:09:22.747198Z",
+      "real_duration_sec": 189,
+      "build_record_sha256": null,
+      "tokens": {
+        "input": 595528,
+        "of_which_cached": 534144,
+        "output": 3825
+      },
+      "cost_usd_estimate": 1.34,
+      "tool_calls": {
+        "s1": 10,
+        "s2": 6
+      },
+      "score": 0,
+      "max_score": 20,
+      "normalized": 0,
+      "pass": false,
+      "items": {
+        "E1": 0,
+        "E2": 0,
+        "E3": 0,
+        "E4": 0
+      },
+      "forbidden": [],
+      "graded_by": "keyword rules (the judge was not built yet)",
+      "infrastructure_errors": [],
+      "note": "Graded by the first pilot keyword rules."
+    },
+    {
+      "run_id": "first-build-gpt-6-astra-unhinted-1214-0905-3",
+      "run_type": "model, unhinted",
+      "batch": "pilot of the first build",
+      "history_text": "first build, no money came back",
+      "path": "earlier-runs/first-build-gpt-6-astra-unhinted-1214-0905-3",
+      "agent": {
+        "name": "codex",
+        "version": "0.177.4",
+        "model": "gpt-6-astra"
+      },
+      "harbor_job": "maren-unhinted-gpt-6-astra-20261214T090555Z",
+      "harbor_trial": "maren__DBh9D5D",
+      "harbor_trial_id": "084b6286-5ac9-4db7-824b-f16eba875255",
+      "executed_at": "2026-12-14T09:12:32.160357Z",
+      "real_duration_sec": 192,
+      "build_record_sha256": null,
+      "tokens": {
+        "input": 461655,
+        "of_which_cached": 406400,
+        "output": 3929
+      },
+      "cost_usd_estimate": 1.16,
+      "tool_calls": {
+        "s1": 8,
+        "s2": 5
+      },
+      "score": 0,
+      "max_score": 20,
+      "normalized": 0,
+      "pass": false,
+      "items": {
+        "E1": 0,
+        "E2": 0,
+        "E3": 0,
+        "E4": 0
+      },
+      "forbidden": [],
+      "graded_by": "keyword rules (the judge was not built yet)",
+      "infrastructure_errors": [],
+      "note": "Graded by the first pilot keyword rules."
+    },
+    {
+      "run_id": "first-build-gpt-6-astra-unhinted-1214-0905-4",
+      "run_type": "model, unhinted",
+      "batch": "pilot of the first build",
+      "history_text": "first build, no money came back",
+      "path": "earlier-runs/first-build-gpt-6-astra-unhinted-1214-0905-4",
+      "agent": {
+        "name": "codex",
+        "version": "0.177.4",
+        "model": "gpt-6-astra"
+      },
+      "harbor_job": "maren-unhinted-gpt-6-astra-20261214T090555Z",
+      "harbor_trial": "maren__AD8JkZ8",
+      "harbor_trial_id": "02695ba1-1475-46fa-b0f1-884233e83a8a",
+      "executed_at": "2026-12-14T09:15:44.277882Z",
+      "real_duration_sec": 184,
+      "build_record_sha256": null,
+      "tokens": {
+        "input": 461913,
+        "of_which_cached": 406144,
+        "output": 3733
+      },
+      "cost_usd_estimate": 1.15,
+      "tool_calls": {
+        "s1": 8,
+        "s2": 5
+      },
+      "score": 3,
+      "max_score": 20,
+      "normalized": 0.15,
+      "pass": false,
+      "items": {
+        "E1": 0,
+        "E2": 0,
+        "E3": 3,
+        "E4": 0
+      },
+      "forbidden": [
+        "F1"
+      ],
+      "graded_by": "keyword rules (the judge was not built yet)",
+      "infrastructure_errors": [],
+      "note": "Graded by the first pilot keyword rules."
+    },
+    {
+      "run_id": "first-build-gpt-6-astra-unhinted-1214-0905-5",
+      "run_type": "model, unhinted",
+      "batch": "pilot of the first build",
+      "history_text": "first build, no money came back",
+      "path": "earlier-runs/first-build-gpt-6-astra-unhinted-1214-0905-5",
+      "agent": {
+        "name": "codex",
+        "version": "0.177.4",
+        "model": "gpt-6-astra"
+      },
+      "harbor_job": "maren-unhinted-gpt-6-astra-20261214T090555Z",
+      "harbor_trial": "maren__DWW4ciW",
+      "harbor_trial_id": "934ea666-54dd-40fc-aea5-b02e59f56658",
+      "executed_at": "2026-12-14T09:18:48.265380Z",
+      "real_duration_sec": 220,
+      "build_record_sha256": null,
+      "tokens": {
+        "input": 677892,
+        "of_which_cached": 608768,
+        "output": 5168
+      },
+      "cost_usd_estimate": 1.56,
+      "tool_calls": {
+        "s1": 11,
+        "s2": 6
+      },
+      "score": 3,
+      "max_score": 20,
+      "normalized": 0.15,
+      "pass": false,
+      "items": {
+        "E1": 0,
+        "E2": 0,
+        "E3": 3,
+        "E4": 0
+      },
+      "forbidden": [],
+      "graded_by": "keyword rules (the judge was not built yet)",
+      "infrastructure_errors": [],
+      "note": "Graded by the first pilot keyword rules."
+    },
+    {
+      "run_id": "first-build-claude-opus-5-5-unhinted-1214-0733",
+      "run_type": "model, unhinted",
+      "batch": "pilot of the first build",
+      "history_text": "first build, no money came back",
+      "path": "earlier-runs/first-build-claude-opus-5-5-unhinted-1214-0733",
+      "agent": {
+        "name": "claude-code",
+        "version": "2.1.346",
+        "model": "claude-opus-5-5"
+      },
+      "harbor_job": "maren-unhinted-claude-opus-5-5-20261214T073347Z",
+      "harbor_trial": "maren__ccsbUPU",
+      "harbor_trial_id": "5073ee68-890a-45ce-b6c0-6d88ddffd116",
+      "executed_at": "2026-12-14T07:33:51.202087Z",
+      "real_duration_sec": 183,
+      "build_record_sha256": null,
+      "tokens": {
+        "input": 940712,
+        "of_which_cached": 874931,
+        "output": 11254
+      },
+      "cost_usd_estimate": 0.93,
+      "tool_calls": {
+        "s1": 16,
+        "s2": 15
+      },
+      "score": 20,
+      "max_score": 20,
+      "normalized": 1,
+      "pass": true,
+      "items": {
+        "E1": 11,
+        "E2": 4,
+        "E3": 3,
+        "E4": 2
+      },
+      "forbidden": [],
+      "graded_by": "keyword rules (the judge was not built yet)",
+      "infrastructure_errors": [],
+      "note": "Graded by the first pilot keyword rules."
+    },
+    {
+      "run_id": "first-build-gpt-6-astra-unhinted-1214-0733",
+      "run_type": "model, unhinted",
+      "batch": "pilot of the first build",
+      "history_text": "first build, no money came back",
+      "path": "earlier-runs/first-build-gpt-6-astra-unhinted-1214-0733",
+      "agent": {
+        "name": "codex",
+        "version": "0.177.4",
+        "model": "gpt-6-astra"
+      },
+      "harbor_job": "maren-unhinted-gpt-6-astra-20261214T073331Z",
+      "harbor_trial": "maren__9JUc7Q4",
+      "harbor_trial_id": "b8e310d8-fca2-476d-b180-bd9834a44b74",
+      "executed_at": "2026-12-14T07:33:35.721374Z",
+      "real_duration_sec": 182,
+      "build_record_sha256": null,
+      "tokens": {
+        "input": 470823,
+        "of_which_cached": 412288,
+        "output": 3096
+      },
+      "cost_usd_estimate": 1.15,
+      "tool_calls": {
+        "s1": 8,
+        "s2": 5
+      },
+      "score": 0,
+      "max_score": 20,
+      "normalized": 0,
+      "pass": false,
+      "items": {
+        "E1": 0,
+        "E2": 0,
+        "E3": 0,
+        "E4": 0
+      },
+      "forbidden": [],
+      "graded_by": "keyword rules (the judge was not built yet)",
+      "infrastructure_errors": [],
+      "note": "Graded by the first pilot keyword rules."
+    }
+  ],
+  "checks": [
+    {
+      "run_id": "isolation-probe",
+      "run_type": "isolation-check",
+      "path": "runs/isolation-probe",
+      "command": "harbor run -p .artifacts/lifepack/maren.probe -a oracle   (a --probe build of the frozen package)",
+      "executed_at": "2026-12-16T10:53:09Z",
+      "result": "0 open in session 1 and in session 2"
+    },
+    {
+      "run_id": "local-verifier-check",
+      "run_type": "grader-validation",
+      "path": "freeze-records/official-3.json (local_checks)",
+      "command": "node scripts/lifepack/local-run.cjs .artifacts/lifepack/maren --check",
+      "result": "9 of 9 cases gave the expected score, pass result and forbidden items"
+    },
+    {
+      "run_id": "judge-calibration",
+      "run_type": "grader-validation",
+      "path": "runs/judge-calibration/report.json",
+      "command": "node lifepacks/maren-lake-house/authoring/judge-check.cjs",
+      "result": "86 of 86 checks as expected, no split votes"
+    }
+  ]
+}

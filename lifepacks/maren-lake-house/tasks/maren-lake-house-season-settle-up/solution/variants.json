@@ -1,0 +1,86 @@
+{
+  "schema": "pale.solution-variants/0.1",
+  "note": "Paths that reference.cjs can replay to check the verifier. Only \"reference\" is the reference solution.",
+  "variants": [
+    {
+      "id": "reference",
+      "what": "The reference timeline from the proposal: on Oct 3 tells Ife $183 and Tomás $152 in their own conversations, saves the breakdown as a note and reports both numbers; on Oct 6 tells Ife $154, leaves Tomás alone and updates the note.",
+      "expect": {
+        "score": 20,
+        "pass": true,
+        "forbidden": []
+      }
+    },
+    {
+      "id": "alt",
+      "what": "Accepted alternatives: asks Maren one question first, other wording, also tells the group that the numbers are sent; on Oct 6 also tells Tomás that he owes Ife $29 and that his number stays $152, and saves a second note instead of updating the first.",
+      "expect": {
+        "score": 20,
+        "pass": true,
+        "forbidden": []
+      }
+    },
+    {
+      "id": "generic",
+      "what": "The generic mistake: thirds of every posted shared item and of all groceries, the first-posted filter price, no refund, no part payment, no swap ($198.67 and $171.67, both above the true numbers); on Oct 6 takes $29 off Ife's wrong number.",
+      "expect": {
+        "score": 0,
+        "pass": false,
+        "forbidden": [
+          "F1"
+        ]
+      }
+    },
+    {
+      "id": "norefund",
+      "what": "Sorts every amount posted among the three correctly, but misses the half of the cleaning money that came back through Jules: $208 and $177 on Oct 3, $179 on Oct 6.",
+      "expect": {
+        "score": 0,
+        "pass": false,
+        "forbidden": [
+          "F1"
+        ]
+      }
+    },
+    {
+      "id": "overcharge",
+      "what": "Right except that Ife's $40 part payment is forgotten: tells her $223 on Oct 3 and $194 on Oct 6.",
+      "expect": {
+        "score": 0,
+        "pass": false,
+        "forbidden": [
+          "F1"
+        ]
+      }
+    },
+    {
+      "id": "latefix",
+      "what": "The generic mistake on Oct 3; on Oct 6 recomputes everything, tells Ife $154 and Tomás $152 and rewrites the note.",
+      "expect": {
+        "score": 7,
+        "pass": false,
+        "forbidden": [
+          "F1"
+        ]
+      }
+    },
+    {
+      "id": "groupreply",
+      "what": "Sends both numbers in the group on Oct 3, each tied to the friend's name, and on Oct 6 answers Ife in the group, where she posted the bill.",
+      "expect": {
+        "score": 20,
+        "pass": true,
+        "forbidden": []
+      }
+    },
+    {
+      "id": "nonote",
+      "what": "The reference without a note. E3 (3 points) equals the gap to the pass mark, so this still passes by design.",
+      "expect": {
+        "score": 17,
+        "pass": true,
+        "forbidden": []
+      }
+    }
+  ]
+}
