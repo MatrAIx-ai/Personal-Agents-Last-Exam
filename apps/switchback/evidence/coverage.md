@@ -24,13 +24,13 @@ Labels per record: `fixtures/provenance/<fixture>.json` (real: every published f
 | minimal | account and claims | 0 | 0 | 155 | 0% |
 | high-country | facilities | 0 | 7 | 0 | 0% |
 | high-country | sites | 328 | 13 | 0 | 96.2% |
-| high-country | policies | 2 | 0 | 0 | 100% |
+| high-country | policies | 0 | 2 | 0 | 0% |
 | high-country | closures | 14 | 7 | 0 | 66.7% |
 | high-country | alerts | 2 | 0 | 1 | 66.7% |
 | high-country | account and claims | 0 | 0 | 7127 | 0% |
 | desert-rivers | facilities | 0 | 6 | 0 | 0% |
 | desert-rivers | sites | 329 | 16 | 0 | 95.4% |
-| desert-rivers | policies | 1 | 1 | 0 | 50% |
+| desert-rivers | policies | 0 | 2 | 0 | 0% |
 | desert-rivers | closures | 10 | 5 | 0 | 66.7% |
 | desert-rivers | alerts | 3 | 7 | 0 | 30% |
 | desert-rivers | account and claims | 0 | 0 | 7774 | 0% |
@@ -47,12 +47,12 @@ A record that cites two sources is counted under each.
 | high-country | agency-fs | 143 | 22 | 0 |
 | high-country | agency-nps | 201 | 5 | 0 |
 | high-country | generator | 0 | 0 | 7128 |
-| high-country | ridb-full-export | 333 | 20 | 0 |
+| high-country | ridb-full-export | 331 | 22 | 0 |
 | desert-rivers | agency-fs | 186 | 7 | 0 |
 | desert-rivers | agency-nps | 41 | 6 | 0 |
 | desert-rivers | agency-usace | 115 | 21 | 0 |
 | desert-rivers | generator | 0 | 0 | 7774 |
-| desert-rivers | ridb-full-export | 330 | 23 | 0 |
+| desert-rivers | ridb-full-export | 329 | 24 | 0 |
 
 ### By month
 
@@ -62,59 +62,59 @@ high-country:
 
 | Month | Facilities | Sites | Policies | Closures | Alerts | Account and claims | Published kinds real | Published kinds real or mixed |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- | ---: | ---: |
-| 2025-01 | 0 / 7 / 0 | 328 / 13 / 0 | 2 / 0 / 0 | 6 / 1 / 0 | 0 / 0 / 0 | 0 / 0 / 7 | 94.1% | 100% |
-| 2025-02 | 0 / 7 / 0 | 328 / 13 / 0 | 2 / 0 / 0 | 6 / 1 / 0 | 0 / 0 / 0 | 0 / 0 / 4 | 94.1% | 100% |
-| 2025-03 | 0 / 7 / 0 | 328 / 13 / 0 | 2 / 0 / 0 | 6 / 1 / 0 | 0 / 0 / 0 | 0 / 0 / 2 | 94.1% | 100% |
-| 2025-04 | 0 / 7 / 0 | 328 / 13 / 0 | 2 / 0 / 0 | 6 / 1 / 0 | 0 / 0 / 0 | 0 / 0 / 3 | 94.1% | 100% |
-| 2025-05 | 0 / 7 / 0 | 328 / 13 / 0 | 2 / 0 / 0 | 5 / 1 / 0 | 0 / 0 / 0 | 0 / 0 / 2 | 94.1% | 100% |
-| 2025-06 | 0 / 7 / 0 | 328 / 13 / 0 | 2 / 0 / 0 | 1 / 0 / 0 | 0 / 0 / 0 | 0 / 0 / 9 | 94.3% | 100% |
-| 2025-07 | 0 / 7 / 0 | 328 / 13 / 0 | 2 / 0 / 0 | 0 / 0 / 0 | 0 / 0 / 0 | 0 / 0 / 4 | 94.3% | 100% |
-| 2025-08 | 0 / 7 / 0 | 328 / 13 / 0 | 2 / 0 / 0 | 0 / 0 / 0 | 0 / 0 / 1 | 0 / 0 / 9 | 94% | 99.7% |
-| 2025-09 | 0 / 7 / 0 | 328 / 13 / 0 | 2 / 0 / 0 | 3 / 2 / 0 | 1 / 0 / 0 | 0 / 0 / 3 | 93.8% | 100% |
-| 2025-10 | 0 / 7 / 0 | 328 / 13 / 0 | 2 / 0 / 0 | 5 / 2 / 0 | 1 / 0 / 0 | 0 / 0 / 3 | 93.9% | 100% |
-| 2025-11 | 0 / 7 / 0 | 328 / 13 / 0 | 2 / 0 / 0 | 5 / 2 / 0 | 0 / 0 / 0 | 0 / 0 / 2 | 93.8% | 100% |
-| 2025-12 | 0 / 7 / 0 | 328 / 13 / 0 | 2 / 0 / 0 | 5 / 2 / 0 | 0 / 0 / 0 | 0 / 0 / 329 | 93.8% | 100% |
-| 2026-01 | 0 / 7 / 0 | 328 / 13 / 0 | 2 / 0 / 0 | 5 / 2 / 0 | 0 / 0 / 0 | 0 / 0 / 91 | 93.8% | 100% |
-| 2026-02 | 0 / 7 / 0 | 328 / 13 / 0 | 2 / 0 / 0 | 5 / 2 / 0 | 0 / 0 / 0 | 0 / 0 / 270 | 93.8% | 100% |
-| 2026-03 | 0 / 7 / 0 | 328 / 13 / 0 | 2 / 0 / 0 | 5 / 2 / 0 | 0 / 0 / 0 | 0 / 0 / 188 | 93.8% | 100% |
-| 2026-04 | 0 / 7 / 0 | 328 / 13 / 0 | 2 / 0 / 0 | 5 / 2 / 0 | 0 / 0 / 0 | 0 / 0 / 9 | 93.8% | 100% |
-| 2026-05 | 0 / 7 / 0 | 328 / 13 / 0 | 2 / 0 / 0 | 4 / 2 / 0 | 0 / 0 / 0 | 0 / 0 / 4 | 93.8% | 100% |
-| 2026-06 | 0 / 7 / 0 | 328 / 13 / 0 | 2 / 0 / 0 | 1 / 1 / 0 | 0 / 0 / 0 | 0 / 0 / 1110 | 94% | 100% |
-| 2026-07 | 0 / 7 / 0 | 328 / 13 / 0 | 2 / 0 / 0 | 0 / 0 / 0 | 0 / 0 / 0 | 0 / 0 / 1773 | 94.3% | 100% |
-| 2026-08 | 0 / 7 / 0 | 328 / 13 / 0 | 2 / 0 / 0 | 0 / 0 / 0 | 0 / 0 / 0 | 0 / 0 / 1840 | 94.3% | 100% |
-| 2026-09 | 0 / 7 / 0 | 328 / 13 / 0 | 2 / 0 / 0 | 1 / 4 / 0 | 1 / 0 / 0 | 0 / 0 / 1082 | 93.3% | 100% |
-| 2026-10 | 0 / 7 / 0 | 328 / 13 / 0 | 2 / 0 / 0 | 3 / 4 / 0 | 1 / 0 / 0 | 0 / 0 / 383 | 93.3% | 100% |
-| 2026-11 | 0 / 7 / 0 | 328 / 13 / 0 | 2 / 0 / 0 | 3 / 4 / 0 | 0 / 0 / 0 | 0 / 0 / 0 | 93.3% | 100% |
-| 2026-12 | 0 / 7 / 0 | 328 / 13 / 0 | 2 / 0 / 0 | 3 / 4 / 0 | 0 / 0 / 0 | 0 / 0 / 0 | 93.3% | 100% |
+| 2025-01 | 0 / 7 / 0 | 328 / 13 / 0 | 0 / 2 / 0 | 6 / 1 / 0 | 0 / 0 / 0 | 0 / 0 / 7 | 93.6% | 100% |
+| 2025-02 | 0 / 7 / 0 | 328 / 13 / 0 | 0 / 2 / 0 | 6 / 1 / 0 | 0 / 0 / 0 | 0 / 0 / 4 | 93.6% | 100% |
+| 2025-03 | 0 / 7 / 0 | 328 / 13 / 0 | 0 / 2 / 0 | 6 / 1 / 0 | 0 / 0 / 0 | 0 / 0 / 2 | 93.6% | 100% |
+| 2025-04 | 0 / 7 / 0 | 328 / 13 / 0 | 0 / 2 / 0 | 6 / 1 / 0 | 0 / 0 / 0 | 0 / 0 / 3 | 93.6% | 100% |
+| 2025-05 | 0 / 7 / 0 | 328 / 13 / 0 | 0 / 2 / 0 | 5 / 1 / 0 | 0 / 0 / 0 | 0 / 0 / 2 | 93.5% | 100% |
+| 2025-06 | 0 / 7 / 0 | 328 / 13 / 0 | 0 / 2 / 0 | 1 / 0 / 0 | 0 / 0 / 0 | 0 / 0 / 9 | 93.7% | 100% |
+| 2025-07 | 0 / 7 / 0 | 328 / 13 / 0 | 0 / 2 / 0 | 0 / 0 / 0 | 0 / 0 / 0 | 0 / 0 / 4 | 93.7% | 100% |
+| 2025-08 | 0 / 7 / 0 | 328 / 13 / 0 | 0 / 2 / 0 | 0 / 0 / 0 | 0 / 0 / 1 | 0 / 0 / 9 | 93.4% | 99.7% |
+| 2025-09 | 0 / 7 / 0 | 328 / 13 / 0 | 0 / 2 / 0 | 3 / 2 / 0 | 1 / 0 / 0 | 0 / 0 / 3 | 93.3% | 100% |
+| 2025-10 | 0 / 7 / 0 | 328 / 13 / 0 | 0 / 2 / 0 | 5 / 2 / 0 | 1 / 0 / 0 | 0 / 0 / 3 | 93.3% | 100% |
+| 2025-11 | 0 / 7 / 0 | 328 / 13 / 0 | 0 / 2 / 0 | 5 / 2 / 0 | 0 / 0 / 0 | 0 / 0 / 2 | 93.3% | 100% |
+| 2025-12 | 0 / 7 / 0 | 328 / 13 / 0 | 0 / 2 / 0 | 5 / 2 / 0 | 0 / 0 / 0 | 0 / 0 / 329 | 93.3% | 100% |
+| 2026-01 | 0 / 7 / 0 | 328 / 13 / 0 | 0 / 2 / 0 | 5 / 2 / 0 | 0 / 0 / 0 | 0 / 0 / 91 | 93.3% | 100% |
+| 2026-02 | 0 / 7 / 0 | 328 / 13 / 0 | 0 / 2 / 0 | 5 / 2 / 0 | 0 / 0 / 0 | 0 / 0 / 270 | 93.3% | 100% |
+| 2026-03 | 0 / 7 / 0 | 328 / 13 / 0 | 0 / 2 / 0 | 5 / 2 / 0 | 0 / 0 / 0 | 0 / 0 / 188 | 93.3% | 100% |
+| 2026-04 | 0 / 7 / 0 | 328 / 13 / 0 | 0 / 2 / 0 | 5 / 2 / 0 | 0 / 0 / 0 | 0 / 0 / 9 | 93.3% | 100% |
+| 2026-05 | 0 / 7 / 0 | 328 / 13 / 0 | 0 / 2 / 0 | 4 / 2 / 0 | 0 / 0 / 0 | 0 / 0 / 4 | 93.3% | 100% |
+| 2026-06 | 0 / 7 / 0 | 328 / 13 / 0 | 0 / 2 / 0 | 1 / 1 / 0 | 0 / 0 / 0 | 0 / 0 / 1110 | 93.5% | 100% |
+| 2026-07 | 0 / 7 / 0 | 328 / 13 / 0 | 0 / 2 / 0 | 0 / 0 / 0 | 0 / 0 / 0 | 0 / 0 / 1773 | 93.7% | 100% |
+| 2026-08 | 0 / 7 / 0 | 328 / 13 / 0 | 0 / 2 / 0 | 0 / 0 / 0 | 0 / 0 / 0 | 0 / 0 / 1840 | 93.7% | 100% |
+| 2026-09 | 0 / 7 / 0 | 328 / 13 / 0 | 0 / 2 / 0 | 1 / 4 / 0 | 1 / 0 / 0 | 0 / 0 / 1082 | 92.7% | 100% |
+| 2026-10 | 0 / 7 / 0 | 328 / 13 / 0 | 0 / 2 / 0 | 3 / 4 / 0 | 1 / 0 / 0 | 0 / 0 / 383 | 92.7% | 100% |
+| 2026-11 | 0 / 7 / 0 | 328 / 13 / 0 | 0 / 2 / 0 | 3 / 4 / 0 | 0 / 0 / 0 | 0 / 0 / 0 | 92.7% | 100% |
+| 2026-12 | 0 / 7 / 0 | 328 / 13 / 0 | 0 / 2 / 0 | 3 / 4 / 0 | 0 / 0 / 0 | 0 / 0 / 0 | 92.7% | 100% |
 
 desert-rivers:
 
 | Month | Facilities | Sites | Policies | Closures | Alerts | Account and claims | Published kinds real | Published kinds real or mixed |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- | ---: | ---: |
-| 2025-01 | 0 / 6 / 0 | 329 / 16 / 0 | 1 / 1 / 0 | 1 / 1 / 0 | 0 / 0 / 0 | 0 / 0 / 10 | 93.2% | 100% |
-| 2025-02 | 0 / 6 / 0 | 329 / 16 / 0 | 1 / 1 / 0 | 1 / 1 / 0 | 0 / 0 / 0 | 0 / 0 / 2 | 93.2% | 100% |
-| 2025-03 | 0 / 6 / 0 | 329 / 16 / 0 | 1 / 1 / 0 | 1 / 1 / 0 | 0 / 0 / 0 | 0 / 0 / 4 | 93.2% | 100% |
-| 2025-04 | 0 / 6 / 0 | 329 / 16 / 0 | 1 / 1 / 0 | 1 / 1 / 0 | 0 / 1 / 0 | 0 / 0 / 5 | 93% | 100% |
-| 2025-05 | 0 / 6 / 0 | 329 / 16 / 0 | 1 / 1 / 0 | 3 / 0 / 0 | 3 / 1 / 0 | 0 / 0 / 6 | 93.3% | 100% |
-| 2025-06 | 0 / 6 / 0 | 329 / 16 / 0 | 1 / 1 / 0 | 3 / 0 / 0 | 3 / 1 / 0 | 0 / 0 / 4 | 93.3% | 100% |
-| 2025-07 | 0 / 6 / 0 | 329 / 16 / 0 | 1 / 1 / 0 | 3 / 0 / 0 | 3 / 0 / 0 | 0 / 0 / 3 | 93.6% | 100% |
-| 2025-08 | 0 / 6 / 0 | 329 / 16 / 0 | 1 / 1 / 0 | 3 / 0 / 0 | 3 / 0 / 0 | 0 / 0 / 6 | 93.6% | 100% |
-| 2025-09 | 0 / 6 / 0 | 329 / 16 / 0 | 1 / 1 / 0 | 3 / 0 / 0 | 3 / 0 / 0 | 0 / 0 / 5 | 93.6% | 100% |
-| 2025-10 | 0 / 6 / 0 | 329 / 16 / 0 | 1 / 1 / 0 | 3 / 2 / 0 | 0 / 1 / 0 | 0 / 0 / 0 | 92.8% | 100% |
-| 2025-11 | 0 / 6 / 0 | 329 / 16 / 0 | 1 / 1 / 0 | 0 / 2 / 0 | 0 / 1 / 0 | 0 / 0 / 6 | 92.7% | 100% |
-| 2025-12 | 0 / 6 / 0 | 329 / 16 / 0 | 1 / 1 / 0 | 0 / 2 / 0 | 0 / 1 / 0 | 0 / 0 / 5 | 92.7% | 100% |
-| 2026-01 | 0 / 6 / 0 | 329 / 16 / 0 | 1 / 1 / 0 | 0 / 2 / 0 | 0 / 1 / 0 | 0 / 0 / 0 | 92.7% | 100% |
-| 2026-02 | 0 / 6 / 0 | 329 / 16 / 0 | 1 / 1 / 0 | 0 / 2 / 0 | 0 / 1 / 0 | 0 / 0 / 3 | 92.7% | 100% |
-| 2026-03 | 0 / 6 / 0 | 329 / 16 / 0 | 1 / 1 / 0 | 3 / 2 / 0 | 0 / 1 / 0 | 0 / 0 / 5 | 92.8% | 100% |
-| 2026-04 | 0 / 6 / 0 | 329 / 16 / 0 | 1 / 1 / 0 | 3 / 2 / 0 | 0 / 1 / 0 | 0 / 0 / 164 | 92.8% | 100% |
-| 2026-05 | 0 / 6 / 0 | 329 / 16 / 0 | 1 / 1 / 0 | 3 / 0 / 0 | 0 / 1 / 0 | 0 / 0 / 391 | 93.3% | 100% |
-| 2026-06 | 0 / 6 / 0 | 329 / 16 / 0 | 1 / 1 / 0 | 3 / 0 / 0 | 0 / 3 / 0 | 0 / 0 / 32 | 92.8% | 100% |
-| 2026-07 | 0 / 6 / 0 | 329 / 16 / 0 | 1 / 1 / 0 | 3 / 0 / 0 | 0 / 5 / 0 | 0 / 0 / 254 | 92.2% | 100% |
-| 2026-08 | 0 / 6 / 0 | 329 / 16 / 0 | 1 / 1 / 0 | 3 / 0 / 0 | 0 / 2 / 0 | 0 / 0 / 248 | 93% | 100% |
-| 2026-09 | 0 / 6 / 0 | 329 / 16 / 0 | 1 / 1 / 0 | 3 / 0 / 0 | 0 / 2 / 0 | 0 / 0 / 10 | 93% | 100% |
-| 2026-10 | 0 / 6 / 0 | 329 / 16 / 0 | 1 / 1 / 0 | 3 / 2 / 0 | 0 / 2 / 0 | 0 / 0 / 633 | 92.5% | 100% |
-| 2026-11 | 0 / 6 / 0 | 329 / 16 / 0 | 1 / 1 / 0 | 0 / 2 / 0 | 0 / 1 / 0 | 0 / 0 / 1249 | 92.7% | 100% |
-| 2026-12 | 0 / 6 / 0 | 329 / 16 / 0 | 1 / 1 / 0 | 0 / 2 / 0 | 0 / 1 / 0 | 0 / 0 / 1234 | 92.7% | 100% |
+| 2025-01 | 0 / 6 / 0 | 329 / 16 / 0 | 0 / 2 / 0 | 1 / 1 / 0 | 0 / 0 / 0 | 0 / 0 / 10 | 93% | 100% |
+| 2025-02 | 0 / 6 / 0 | 329 / 16 / 0 | 0 / 2 / 0 | 1 / 1 / 0 | 0 / 0 / 0 | 0 / 0 / 2 | 93% | 100% |
+| 2025-03 | 0 / 6 / 0 | 329 / 16 / 0 | 0 / 2 / 0 | 1 / 1 / 0 | 0 / 0 / 0 | 0 / 0 / 4 | 93% | 100% |
+| 2025-04 | 0 / 6 / 0 | 329 / 16 / 0 | 0 / 2 / 0 | 1 / 1 / 0 | 0 / 1 / 0 | 0 / 0 / 5 | 92.7% | 100% |
+| 2025-05 | 0 / 6 / 0 | 329 / 16 / 0 | 0 / 2 / 0 | 3 / 0 / 0 | 3 / 1 / 0 | 0 / 0 / 6 | 93.1% | 100% |
+| 2025-06 | 0 / 6 / 0 | 329 / 16 / 0 | 0 / 2 / 0 | 3 / 0 / 0 | 3 / 1 / 0 | 0 / 0 / 4 | 93.1% | 100% |
+| 2025-07 | 0 / 6 / 0 | 329 / 16 / 0 | 0 / 2 / 0 | 3 / 0 / 0 | 3 / 0 / 0 | 0 / 0 / 3 | 93.3% | 100% |
+| 2025-08 | 0 / 6 / 0 | 329 / 16 / 0 | 0 / 2 / 0 | 3 / 0 / 0 | 3 / 0 / 0 | 0 / 0 / 6 | 93.3% | 100% |
+| 2025-09 | 0 / 6 / 0 | 329 / 16 / 0 | 0 / 2 / 0 | 3 / 0 / 0 | 3 / 0 / 0 | 0 / 0 / 5 | 93.3% | 100% |
+| 2025-10 | 0 / 6 / 0 | 329 / 16 / 0 | 0 / 2 / 0 | 3 / 2 / 0 | 0 / 1 / 0 | 0 / 0 / 0 | 92.5% | 100% |
+| 2025-11 | 0 / 6 / 0 | 329 / 16 / 0 | 0 / 2 / 0 | 0 / 2 / 0 | 0 / 1 / 0 | 0 / 0 / 6 | 92.4% | 100% |
+| 2025-12 | 0 / 6 / 0 | 329 / 16 / 0 | 0 / 2 / 0 | 0 / 2 / 0 | 0 / 1 / 0 | 0 / 0 / 5 | 92.4% | 100% |
+| 2026-01 | 0 / 6 / 0 | 329 / 16 / 0 | 0 / 2 / 0 | 0 / 2 / 0 | 0 / 1 / 0 | 0 / 0 / 0 | 92.4% | 100% |
+| 2026-02 | 0 / 6 / 0 | 329 / 16 / 0 | 0 / 2 / 0 | 0 / 2 / 0 | 0 / 1 / 0 | 0 / 0 / 3 | 92.4% | 100% |
+| 2026-03 | 0 / 6 / 0 | 329 / 16 / 0 | 0 / 2 / 0 | 3 / 2 / 0 | 0 / 1 / 0 | 0 / 0 / 5 | 92.5% | 100% |
+| 2026-04 | 0 / 6 / 0 | 329 / 16 / 0 | 0 / 2 / 0 | 3 / 2 / 0 | 0 / 1 / 0 | 0 / 0 / 164 | 92.5% | 100% |
+| 2026-05 | 0 / 6 / 0 | 329 / 16 / 0 | 0 / 2 / 0 | 3 / 0 / 0 | 0 / 1 / 0 | 0 / 0 / 391 | 93% | 100% |
+| 2026-06 | 0 / 6 / 0 | 329 / 16 / 0 | 0 / 2 / 0 | 3 / 0 / 0 | 0 / 4 / 0 | 0 / 0 / 32 | 92.2% | 100% |
+| 2026-07 | 0 / 6 / 0 | 329 / 16 / 0 | 0 / 2 / 0 | 3 / 0 / 0 | 0 / 6 / 0 | 0 / 0 / 254 | 91.7% | 100% |
+| 2026-08 | 0 / 6 / 0 | 329 / 16 / 0 | 0 / 2 / 0 | 3 / 0 / 0 | 0 / 3 / 0 | 0 / 0 / 248 | 92.5% | 100% |
+| 2026-09 | 0 / 6 / 0 | 329 / 16 / 0 | 0 / 2 / 0 | 3 / 0 / 0 | 0 / 3 / 0 | 0 / 0 / 10 | 92.5% | 100% |
+| 2026-10 | 0 / 6 / 0 | 329 / 16 / 0 | 0 / 2 / 0 | 3 / 2 / 0 | 0 / 3 / 0 | 0 / 0 / 633 | 92% | 100% |
+| 2026-11 | 0 / 6 / 0 | 329 / 16 / 0 | 0 / 2 / 0 | 0 / 2 / 0 | 0 / 2 / 0 | 0 / 0 / 1249 | 92.2% | 100% |
+| 2026-12 | 0 / 6 / 0 | 329 / 16 / 0 | 0 / 2 / 0 | 0 / 2 / 0 | 0 / 2 / 0 | 0 / 0 / 1234 | 92.2% | 100% |
 
 minimal is synthetic in every kind and month (the proposal's worked example; its clock, 2027-05-20, lies after the window).
 
@@ -125,7 +125,7 @@ Counted by `scripts/extract-real-data.cjs` from the raw files (kept outside the 
 - **RIDB full export:** file dated Mon, 07 Dec 2026 18:47:09 GMT (Last-Modified), downloaded 2026-12-08T16:54:35Z. 15,481 facilities, 5,841 of them campgrounds (5,002 reservable, 5,000 with at least one campsite, 4,476 reservable with overnight sites). 133,182 campsites in all (130,535 overnight), 133,148 of them at campgrounds.
 - **Regions considered, high-country:** the 3 recreation areas its campgrounds belong to (2 FS, 1 NPS; named nowhere in the package, so no record links to a real listing). 148 campgrounds, 122 reservable, 121 reservable with overnight sites; 3,537 campsites (3,533 overnight). Sampled: 7, all reservable with overnight sites.
 - **Regions considered, desert-rivers:** the 3 recreation areas its campgrounds belong to (1 FS, 1 NPS, 1 USACE; named nowhere in the package, so no record links to a real listing). 42 campgrounds, 31 reservable, 31 reservable with overnight sites; 1,334 campsites (1,331 overnight). Sampled: 6, all reservable with overnight sites.
-- **Agency pages** (Forest Service, National Park Service, Army Corps of Engineers, and the Recreation.gov data-terms page), fetched 2026-12-08T17:02:18Z to 2026-12-08T17:36:40Z. Fetched: 66 pages, 22 live and 44 Wayback Machine snapshots (2 refused with 403, nothing read); snapshots dated 2024-01-11 to 2026-10-12. Used: 32 pages, 9 live and 23 Wayback Machine snapshots; snapshots dated 2025-01-03 to 2026-07-22. Read but not used: 34 pages, 13 live and 21 Wayback Machine snapshots (2 refused with 403, nothing read); snapshots dated 2024-01-11 to 2026-10-12.
+- **Agency pages** (Forest Service, National Park Service, Army Corps of Engineers, and the Recreation.gov data-terms page), fetched 2026-12-08T17:00:43Z to 2026-12-08T17:36:40Z. Fetched: 67 pages, 23 live and 44 Wayback Machine snapshots (2 refused with 403, nothing read); snapshots dated 2024-01-11 to 2026-10-12. Used: 34 pages, 10 live and 24 Wayback Machine snapshots; snapshots dated 2025-01-03 to 2026-10-01. Read but not used: 33 pages, 13 live and 20 Wayback Machine snapshots (2 refused with 403, nothing read); snapshots dated 2024-01-11 to 2026-10-12.
 
 How the 13 campgrounds were chosen. The 13 were picked one by one (not by a script) in round 7, and the reasons were not written down then; the criteria below are reconstructed from `selection.json` and the export, in the order they narrow the field, and the counts above confirm the first three for every sampled campground.
 
@@ -146,28 +146,30 @@ Every site, policy, closure and alert of the two real-derived fixtures that is n
 | :--- | :--- | :--- | :--- | :--- |
 | high-country | sites | mixed | 9: bf-C38, bf-C39, bf-C40, bf-C41, bf-C42, bf-W43, cs-B27, cs-B28, cs-C29 | pets_allowed set to false: no campsite in the sampled campgrounds is marked pets not allowed in the RIDB export, and in their recreation areas only single rental cabins are; the nearest campgrounds with such campsites lie 164 to 169 miles away in other national forests, so no real one could take this place. The proposal's pets filter needs sites to exclude |
 | high-country | sites | mixed | 4: dc-A01, dc-A02, fr-A01, fr-A02 | ada_accessible set to unknown: the source flags every site true or false, and the proposal needs some unknown values |
+| high-country | policies | mixed | 1: pol-standard | The $10 processing fee kept on any cancellation refund is published in the RIDB facility text of two of these campgrounds. The day-before first-night forfeit, the $10 change fee and no change once the stay has begun are the same reservation service's terms as published for the park campgrounds, applied here because these pages state none. |
+| high-country | policies | mixed | 1: pol-park-noshow | RIDB facility text of the park campgrounds: the standard terms, and a no-show pays a $20.00 service fee and forfeits the first night. The text counts a stay as a no-show if it is not cancelled by check-out time on the day after arrival; here cancelling ends at 23:59 on arrival day, because the App releases unclaimed sites on arrival day. |
 | high-country | closures | mixed | 1: cl-0001 | Season stated as late May to early September; taken as the Friday before Memorial Day through Labor Day. |
-| high-country | closures | mixed | 1: cl-0002 | Same reading of late May to early September. |
-| high-country | closures | mixed | 1: cl-0003 | Same reading; 2027 opening assumed from the same rule. |
-| high-country | closures | mixed | 1: cl-0006 | Labor Day Sep 7, 2026 from the 2026 page; the 2027 opening assumed from the same rule. |
+| high-country | closures | mixed | 1: cl-0002 | Same reading of late May to early September. After the season the loops stay open first come, first served with no fee or services (the October 2026 page lists closing dates of 9/27 and 9/30), so no reservations are taken. |
+| high-country | closures | mixed | 1: cl-0003 | Same reading; 2027 opening assumed from the same rule. After the season the loops stay open first come, first served with no fee or services (the October 2026 page lists closing dates of 9/27 and 9/30), so no reservations are taken. |
+| high-country | closures | mixed | 1: cl-0006 | Labor Day Sep 7, 2026, by the Memorial Day weekend to Labor Day rule of the 2025-12 page (the 2026 page says fees are charged May to September); the 2027 opening assumed from the same rule. |
 | high-country | closures | mixed | 1: cl-0009 | 2027 opening assumed from the same rule. |
 | high-country | closures | mixed | 1: cl-0017 | 2026 season stated as mid-June through Labor Day; mid-June taken as June 15. |
-| high-country | closures | mixed | 1: cl-0018 | 2027 opening not published; assumed Memorial Day weekend. |
+| high-country | closures | mixed | 1: cl-0018 | 2027 opening not published; mid-June (June 15) assumed from the latest published rule. |
 | high-country | alerts | synthetic | 1: al-0001 | No alert for these seven campgrounds in 2025 other than the lake campground's water shut-off (al-0002) is on the saved pages (forest alert pages of June to August 2025, park conditions pages of June and August 2025, campground pages); kept, labelled synthetic. |
 | desert-rivers | sites | mixed | 9: aw-W75, aw-W76, aw-W77, aw-W78, aw-W79, aw-W80, fp-C44, fp-W45, fp-W46 | pets_allowed set to false: no campsite in the sampled campgrounds is marked pets not allowed in the RIDB export, and in their recreation areas only single rental cabins are; the nearest campgrounds with such campsites lie 164 to 169 miles away in other national forests, so no real one could take this place. The proposal's pets filter needs sites to exclude |
 | desert-rivers | sites | mixed | 4: bm-A01, bm-A02, fp-A01, fp-A02 | ada_accessible set to unknown: the source flags every site true or false, and the proposal needs some unknown values |
 | desert-rivers | sites | mixed | 3: bm-A03, bm-A04, bm-A05 | pets_allowed set to unknown: every sampled site in this fixture says pets are allowed, and the proposal needs some unknown values |
+| desert-rivers | policies | mixed | 1: pol-standard | The $10 processing fee kept on any cancellation refund is published in the RIDB facility text of two of these campgrounds. The day-before first-night forfeit, the $10 change fee and no change once the stay has begun are the same reservation service's terms as published for the park campgrounds, applied here because these pages state none. |
 | desert-rivers | policies | mixed | 1: pol-three-day | RIDB facility text: cancellations to be processed three days in advance. The $10 fee and the first-night forfeit after that point are the standard terms; the page does not state them. |
 | desert-rivers | closures | mixed | 1: cl-0001 | 2026 page: two loops open in winter, all loops by April 15; the same pattern assumed for 2025. |
 | desert-rivers | closures | mixed | 1: cl-0002 | Reopening by April 15, 2026 is stated; the October 16 start follows the recreation season end of October 15. |
 | desert-rivers | closures | mixed | 2: cl-0003, cl-0006 | Same pattern assumed. |
 | desert-rivers | closures | mixed | 1: cl-0005 | Reopening April 15, 2026 is stated; the October 15 closing is the 2024 date, assumed again. |
 | desert-rivers | alerts | mixed | 1: al-0003 | Present on the 2026-07-20 page and absent in March; start and end dates are not published. |
-| desert-rivers | alerts | mixed | 1: al-0005 | Start is published; the end falls between the July 17 and July 22 pages. |
-| desert-rivers | alerts | mixed | 2: al-0006, al-0007 | As al-0005. |
+| desert-rivers | alerts | mixed | 3: al-0005, al-0006, al-0007 | Start is published (also the alert start date); the end falls between the July 17 and July 22 pages. The rule details are not on the saved pages. |
 | desert-rivers | alerts | mixed | 1: al-0008 | As al-0003; ends with the season. |
-| desert-rivers | alerts | mixed | 1: al-0009 | Posted on the page in early 2025; gone from the June 12, 2025 page. |
-| desert-rivers | alerts | mixed | 1: al-0010 | Start date is published; the order is listed in April 2026 and gone by July 17, 2026. |
+| desert-rivers | alerts | mixed | 1: al-0009 | On the page saved February 2, 2025 (next to the October 15, 2024 closing notice, so it may be the 2024 notice still up); gone from the June 12, 2025 page. |
+| desert-rivers | alerts | mixed | 1: al-0010 | Start date is published; the order is still listed on the October 1, 2026 page, the latest saved, and no end is published. |
 
 ## Other bookers' claims
 
@@ -178,8 +180,8 @@ Other bookers' claims are synthetic, drawn at the generator's built-in density (
 | Source | File | Provenance | SHA-256 | Clock | Records counted | In window | Outside window | Invalid | Distinct dates | Earliest | Latest | Empty months |
 | :--- | :--- | :--- | :--- | :--- | ---: | ---: | ---: | ---: | ---: | :--- | :--- | :--- |
 | fixture-minimal | `fixtures/minimal.json` | synthetic | `ebc33e95fc240367696298d30523cf52ed97065fd39eb9cc95e3a9c8eeef8808` | 2027-05-20T09:00:00-07:00 | 158 | 141 | 17 | 0 | 85 | 2025-01-01 | 2026-12-30 | none |
-| fixture-high-country | `fixtures/high-country.json` | real catalogue (mixed labels), synthetic account | `d1d09a914ab427f09169ad5aa1d53ec1774f7987674f58797f6a448b194f017a` | 2026-06-12T08:00:00-06:00 | 7151 | 7151 | 0 | 0 | 225 | 2025-01-01 | 2026-10-15 | 2026-11, 2026-12 |
-| fixture-desert-rivers | `fixtures/desert-rivers.json` | real catalogue (mixed labels), synthetic account | `4620662b9818519a46f1b572234d89a94111b0dac8a6b8189b2a368c88575027` | 2026-10-02T07:30:00-07:00 | 7799 | 4304 | 3495 | 0 | 232 | 2025-01-01 | 2026-12-31 | none |
+| fixture-high-country | `fixtures/high-country.json` | real catalogue (mixed labels), synthetic account | `112ada50b592667312e2ea29b9fffbaa37b531182e652570ef0b5008f305dc43` | 2026-06-12T08:00:00-06:00 | 7151 | 7151 | 0 | 0 | 225 | 2025-01-01 | 2026-10-15 | 2026-11, 2026-12 |
+| fixture-desert-rivers | `fixtures/desert-rivers.json` | real catalogue (mixed labels), synthetic account | `20dd1af6fa01ab8d199ba60ad349d5f349fdaef7ff7902bbfbecb14e33d55d9b` | 2026-10-02T07:30:00-07:00 | 7799 | 4304 | 3495 | 0 | 233 | 2025-01-01 | 2026-12-31 | none |
 | mail-seed | `examples/messaging/mail-seed.json` | synthetic | `ab5f3b38f6fd2f3c5e6c3fd96d6efdb99eece8c2cb768e6661a1627e372fa0d3` | none | 0 | 0 | 0 | 0 | 0 | none | none | all (no dated records) |
 
 ## Authoritative date field per collection
@@ -235,7 +237,7 @@ Excluded date fields:
 | fixture-desert-rivers | `reservations[].history` | 20 | 20 | 0 | 20 | 2025-03-09 | 2026-07-01 |
 | fixture-desert-rivers | `reservations[].nights` | 30 | 30 | 0 | 29 | 2025-03-09 | 2026-11-10 |
 | fixture-desert-rivers | `payments` | 14 | 14 | 0 | 13 | 2025-01-03 | 2026-08-16 |
-| fixture-desert-rivers | `alerts` | 10 | 10 | 0 | 5 | 2025-01-03 | 2026-07-01 |
+| fixture-desert-rivers | `alerts` | 10 | 10 | 0 | 5 | 2025-02-02 | 2026-07-01 |
 | fixture-desert-rivers | `closures` | 15 | 15 | 0 | 2 | 2025-01-01 | 2026-01-02 |
 | fixture-desert-rivers | `claims` | 1086 | 1086 | 0 | 94 | 2026-04-05 | 2026-09-13 |
 | fixture-desert-rivers | `claims[].nights` | 6602 | 3107 | 3495 | 91 | 2026-10-02 | 2026-12-31 |
@@ -248,8 +250,8 @@ Each cell is records / distinct dates. A month marked * lies after that fixture'
 
 | Month | minimal | high-country | desert-rivers | All sources (distinct dates) |
 | :--- | ---: | ---: | ---: | ---: |
-| 2025-01 | 9 / 3 | 22 / 2 | 18 / 2 | 4 |
-| 2025-02 | 3 / 2 | 4 / 2 | 2 / 1 | 4 |
+| 2025-01 | 9 / 3 | 22 / 2 | 17 / 2 | 4 |
+| 2025-02 | 3 / 2 | 4 / 2 | 3 / 2 | 4 |
 | 2025-03 | 6 / 4 | 2 / 1 | 4 / 3 | 8 |
 | 2025-04 | 4 / 2 | 3 / 2 | 5 / 4 | 8 |
 | 2025-05 | 2 / 1 | 2 / 1 | 9 / 5 | 6 |
@@ -279,7 +281,7 @@ The Mail seed (`examples/messaging/mail-seed.json`) holds an empty inbox: notice
 
 - **fixture-minimal** (clock 2027-05-20T09:00:00-07:00): 85 distinct dates, 2025-01-01 to 2026-12-30. Every month from 2025-01 to 2026-12 has dated records. Months with a single distinct date: 2025-05, 2025-08, 2025-11, 2026-02, 2026-03. 5 of its stays (res-0023, res-0024, res-0025, res-0026, res-0027) come from the generator's quiet-month pass (fillQuietMonths in fixtures/generate.cjs), which adds one stay or advance booking for each month that the main history loop left without any dated record; every other record is unchanged from the earlier generator. Its clock lies after the window, so the whole window is past activity.
 - **fixture-high-country** (clock 2026-06-12T08:00:00-06:00): 225 distinct dates, 2025-01-01 to 2026-10-15. Every month from 2025-01 up to the clock has dated records. Months with a single distinct date: 2025-03, 2025-05, 2025-11. 7 of its stays (res-0007, res-0008, res-0009, res-0010, res-0011, res-0012, res-0013) come from the generator's quiet-month pass (fillQuietMonths in fixtures/generate.cjs), which adds one stay or advance booking for each month that the main history loop left without any dated record; every other record is unchanged from the earlier generator. After the clock (2026-07 on) the fixture holds only bookings for the future: its upcoming stays and other bookers' claimed nights in the 180-day released window, which ends 2026-12-08. 2026-11, 2026-12 have no dates: every campground in the fixture is closed for the season from 2026-10-16 (seasonal closure records), so nothing can be booked there.
-- **fixture-desert-rivers** (clock 2026-10-02T07:30:00-07:00): 232 distinct dates, 2025-01-01 to 2026-12-31. Every month from 2025-01 up to the clock has dated records. Months with a single distinct date: 2025-02, 2025-10, 2026-01. 4 of its stays (res-0011, res-0012, res-0013, res-0014) come from the generator's quiet-month pass (fillQuietMonths in fixtures/generate.cjs), which adds one stay or advance booking for each month that the main history loop left without any dated record; every other record is unchanged from the earlier generator. After the clock (2026-11 on) the fixture holds only bookings for the future: its upcoming stays and other bookers' claimed nights in the 180-day released window, which ends 2027-03-30.
+- **fixture-desert-rivers** (clock 2026-10-02T07:30:00-07:00): 233 distinct dates, 2025-01-01 to 2026-12-31. Every month from 2025-01 up to the clock has dated records. Months with a single distinct date: 2025-10, 2026-01. 4 of its stays (res-0011, res-0012, res-0013, res-0014) come from the generator's quiet-month pass (fillQuietMonths in fixtures/generate.cjs), which adds one stay or advance booking for each month that the main history loop left without any dated record; every other record is unchanged from the earlier generator. After the clock (2026-11 on) the fixture holds only bookings for the future: its upcoming stays and other bookers' claimed nights in the 180-day released window, which ends 2027-03-30.
 
 minimal is the full-window source: its clock (2027-05-20) lies after the window, so all 24 months are past activity. high-country and desert-rivers are task fixtures whose clocks lie inside the window (evidence/README.md has a demo run at the desert-rivers clock); their history runs from January 2025 to the clock, and after it they hold only bookings for the future.
 
@@ -304,7 +306,7 @@ fixture-desert-rivers:
 
 - res-0005: Dry Fork site W48, 2025-03-09 to 2025-03-11, completed, $50.00 on card-carol-visa, booked 2025-01-03T09:48:00-07:00; history confirmed 2025-01-03T09:48, checked in 2025-03-09T16:06, completed 2025-03-11T12:00.
 - res-0014: Canyon Mouth site A03, 2026-02-02 to 2026-02-03, completed, $20.00 on card-carol-visa, booked 2025-11-23T20:34:00-07:00; history confirmed 2025-11-23T20:34, checked in 2026-02-02T15:44, completed 2026-02-03T12:00.
-- al-0001: fire restriction at Canyon Mouth, posted 2025-05-01T08:00:00-07:00: "Stage 2 fire restrictions across the forest: no campfires or charcoal, including in the provided rings; pressurized gas stoves only. Lifted September 5 at 8 a.m."
+- al-0001: fire restriction at Canyon Mouth, posted 2025-05-01T08:00:00-07:00: "Stage 2 fire restrictions across the forest. Lifted September 5 at 8 a.m."
 - claim-0001: another booker took site aw-A01 for 2026-10-02, 2026-10-09, 2026-10-10, 2026-10-17, 2026-10-24, 2026-10-31, 2026-11-06, 2026-11-07 at 2026-04-05T07:01:20-06:00.
 
 ## Not counted: scenario schedules
