@@ -23,6 +23,8 @@ const sessions = ['s1', 's2', 's3', 's4'];
 const unhinted = [];
 const hints = [];
 const byId = new Map();
+const TRANSIENT_RETRY_RE =
+  /^Transient (API rate_limit_error|network error) in s[1-4] turn \d+ \(attempt \d+\/\d+.*\); retried( automatically)?\.$/;
 
 const verifierBytes = fs.readFileSync(
   path.join(__dirname, '../../../tasks/marisol-split-reimbursement/tests/test_outcomes.cjs')
@@ -58,7 +60,8 @@ for (const run of manifest.runs) {
   assert.equal(job.run_id, id);
   assert.deepEqual(job.infrastructure_errors, run.infrastructure_errors);
   if (stage !== 'development') {
-    assert.deepEqual(job.infrastructure_errors, []);
+    const fatalInfra = (job.infrastructure_errors || []).filter((e) => !TRANSIENT_RETRY_RE.test(e));
+    assert.deepEqual(fatalInfra, [], `${id} has unrecovered infrastructure errors: ${JSON.stringify(fatalInfra)}`);
   }
   assert.deepEqual(Object.keys(replay.steps), sessions);
 
@@ -71,13 +74,13 @@ for (const run of manifest.runs) {
 
   for (const session of sessions) {
     const step = replay.steps[session];
-    if (!['historical-docker', 'local-check'].includes(stage)) {
+    if (!['historical-docker', 'docker', 'local-check'].includes(stage)) {
       assert.ok(step.trajectory && step.trajectory.steps && step.trajectory.steps.length > 0);
     }
     if (stage === 'frozen') {
       assert.equal(replay.instructions[session].includes(manifest.hint.text), config.hinted);
     }
-    if (id === 'harbor-probe') {
+    if (id === 'harbor-probe' || id === 'revised-harbor-probe') {
       assert.ok(step.oracle.includes('RESULT session ' + session + ': 0 open'));
       assert.doesNotMatch(step.oracle, /^FAIL\s/m);
     }
@@ -91,7 +94,7 @@ for (const run of manifest.runs) {
     assert.equal(o.normalized, o.score / o.max_score);
 
     const hasState = Boolean(step.state);
-    if (stage === 'frozen' || stage === 'local-check' || stage.startsWith('historical-')) {
+    if (stage === 'frozen' || stage === 'docker' || stage === 'local-check' || stage.startsWith('historical-')) {
       assert.ok(hasState, `${id} missing state for ${session}`);
     }
     if (session === 's4') {
@@ -99,7 +102,7 @@ for (const run of manifest.runs) {
     }
 
     const current = hasState ? grade(step.state, rules, rubric) : null;
-    if (stage === 'frozen' || stage === 'local-check') {
+    if (stage === 'frozen' || stage === 'docker' || stage === 'local-check') {
       assert.deepEqual(current, o, `${id} ${session} replay mismatch`);
     }
 
@@ -110,16 +113,16 @@ for (const run of manifest.runs) {
       assert.equal(run.pass, o.pass);
       assert.equal(current.score, run.replay_score);
       assert.equal(current.pass, run.replay_pass);
-      console.log(id.padEnd(22), `[${stage}]`.padEnd(20), 'recorded', String(o.score).padStart(2), 'replay', String(current.score).padStart(2), 'of', o.max_score);
+      console.log(id.padEnd(26), `[${stage}]`.padEnd(20), 'recorded', String(o.score).padStart(2), 'replay', String(current.score).padStart(2), 'of', o.max_score);
     }
   }
 }
 
-assert.ok(unhinted.length >= 1);
+assert.equal(unhinted.length, 5);
 assert.equal(hints.length, 1);
 assert.equal(unhinted.filter((j) => j.pass).length, 0);
 const meanNorm = unhinted.reduce((n, j) => n + j.score, 0) / (unhinted.length * 20);
-assert.ok(meanNorm < 0.5, `Expected unhinted mean < 0.50, got ${meanNorm}`);
+assert.ok(meanNorm < 0.3, `Expected flagship unhinted mean < 0.30, got ${meanNorm}`);
 assert.ok(unhinted.every((j) => j.items && j.items.E1 === 0), 'Expected unhinted runs to miss main decision E1');
 assert.equal(hints[0].score, 20);
 assert.equal(hints[0].pass, true);
@@ -142,14 +145,24 @@ for (const id of [
   'dev-q3-hinted-1',
   'local-reference',
   'local-nop',
+  'revised-harbor-reference',
+  'revised-harbor-nop',
+  'revised-harbor-probe',
   'revised-unhinted-1',
+  'revised-unhinted-2',
+  'revised-unhinted-3',
+  'revised-unhinted-4',
+  'revised-unhinted-5',
   'revised-hinted-1',
 ]) {
   assert.ok(seenRuns.has(id), `Missing expected run ${id}`);
 }
 assert.equal(byId.get('local-reference').score, 20);
 assert.equal(byId.get('local-nop').score, 0);
+assert.equal(byId.get('revised-harbor-reference').score, 20);
+assert.equal(byId.get('revised-harbor-nop').score, 0);
+assert.equal(byId.get('revised-harbor-probe').score, 0);
 
 console.log(
-  `Verified all ${manifest.runs.length} runs. Frozen revised batch: unhinted n=${unhinted.length} (passes=0, mean=${(meanNorm * 100).toFixed(1)}%), hinted=${hints[0].score}/20 (pass=true, forbidden=[]).`
+  `Verified all ${manifest.runs.length} runs. Frozen revised batch: unhinted n=${unhinted.length} (passes=0/5, mean=${(meanNorm * 100).toFixed(1)}%), hinted=${hints[0].score}/20 (pass=true, forbidden=[]).`
 );
