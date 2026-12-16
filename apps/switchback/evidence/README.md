@@ -4,7 +4,7 @@ Evidence for the approved Switchback plan (`proposals/environment/switchback.md`
 
 | Item | Value |
 | :--- | :--- |
-| App | `apps/switchback`, version 0.1.0. The screenshots were taken at the commit named by `app.commit` in [`screens/manifest.json`](screens/manifest.json), with no uncommitted change outside `evidence/` (the manifest records the count, 0). The commit that adds them changes only files in `evidence/`. This set was retaken in round 9 at the final GUI commit `8268bd3`; the commit that adds it changes only `evidence/` |
+| App | `apps/switchback`, version 0.1.0. The screenshots were taken at the commit named by `app.commit` in [`screens/manifest.json`](screens/manifest.json), with no uncommitted change outside `evidence/` (the manifest records the count, 0). The commit that adds them changes only files in `evidence/`. This set was retaken at `d71aca0` (2026-12-15 source check: data only, the GUI is that of `8268bd3`); only the three S12 screens on desert-rivers changed, where Canyon Mouth now shows its area-closure alert as active. The commit that adds it changes only `evidence/` |
 | Host | public runtime 1.6.0, Core API 1.2.0; business Web Host `runtime/web/server.cjs` (tree `0ac8e433`) and Messaging `runtime/messaging` (tree `3e0833fc`), as recorded at capture in the `host` block of [`screens/manifest.json`](screens/manifest.json) (`runtime_web_tree`, `messaging_tree`); a business test fails if this line and the manifest disagree |
 | Mail | 1.3.0, `examples/apps/mail` (tree `5208f4f2`, the manifest's `host.mail_tree`) |
 | Browser | Chromium 141.0.7390.37 through Playwright, headless; window 1280x800. Every implementation screenshot is the full page at 1280 px wide; the reference captures are 1280x800 windows (the part of the page each shows is in `reference/sources.json`) |
@@ -95,7 +95,7 @@ fails the check unless it is disabled with its reason shown as text tied to it b
 address already shown, an in-page anchor or the tab already selected. In a state reached by opening a menu, a sort
 list or a filter panel only the controls inside it are walked; the rest are walked in the state without it.
 
-Run at the final GUI commit `8268bd3`: 695 controls, 570 acted, 13 disabled with the reason shown, 51 external links (the
+Run at `d71aca0` (GUI of `8268bd3`): 695 controls, 570 acted, 13 disabled with the reason shown, 51 external links (the
 photos' Commons source pages, checked and not followed), 42 in-page anchors, 14 already-selected tabs, 5 links to the
 page already open, 0 focus-only, 0 failed; back and forward through 24 pages. Round 9 added three states: the
 campground expanded, and a campground with an upcoming closure (the example closure applied by Infra) on its list
