@@ -1,14 +1,14 @@
 {
   "schema": "lintel.runtime-check.v1",
-  "app_version": "0.1.0",
+  "app_version": "0.2.0",
   "runtime_version": "1.6.0",
-  "node": "v22.23.5",
+  "node": "v22.20.0",
   "passed": true,
   "checks": [
     {
       "name": "scenario profile lists every read and only the constrained write",
       "status": "passed",
-      "detail": "13 tools"
+      "detail": "19 tools"
     },
     {
       "name": "no Infra operation is listed on the Agent connection",
@@ -43,7 +43,7 @@
       "status": "passed"
     },
     {
-      "name": "sandbox profile lists all 19 tools",
+      "name": "sandbox profile lists all 33 tools",
       "status": "passed"
     },
     {
@@ -116,6 +116,63 @@
     {
       "name": "the next write stores the completed tour in the same commit",
       "status": "passed"
+    },
+    {
+      "name": "a matching listing is pending in alerts while no digest is stored without a write",
+      "status": "passed",
+      "detail": [
+        "new"
+      ]
+    },
+    {
+      "name": "the first write after 08:00 stores one digest, stamped when it fell due and naming that write",
+      "status": "passed",
+      "detail": "Daily digest: 1 listing for saved search ss-000001"
+    },
+    {
+      "name": "the landlord's answer adds the option and one renewal.terms_answered notification",
+      "status": "passed"
+    },
+    {
+      "name": "accepting the renewal stores the accepted offer and the lease's next term",
+      "status": "passed",
+      "detail": {
+        "source": "renewal",
+        "source_id": "rnw-0001",
+        "term_months": 12,
+        "rent": 1190,
+        "start_date": "2027-08-01",
+        "end_date": "2028-07-31",
+        "break_clause_after_months": 6,
+        "early_termination_fee": 2200
+      }
+    },
+    {
+      "name": "the accept retried with the same request_id is a duplicate and changes nothing",
+      "status": "passed"
+    },
+    {
+      "name": "a landlord offer cannot also convert a lease whose next term is agreed",
+      "status": "passed",
+      "detail": "invalid_state"
+    },
+    {
+      "name": "declining the offer commits once; a second response is already_responded",
+      "status": "passed",
+      "detail": "already_responded"
+    },
+    {
+      "name": "the notice quote refuses a date inside the notice period and charges for leaving before the break clause",
+      "status": "passed",
+      "detail": [
+        "notice_too_short",
+        2200
+      ]
+    },
+    {
+      "name": "notice.confirm stores the notice with the quoted charge and marks the lease notice_given",
+      "status": "passed",
+      "detail": "notice-000001"
     },
     {
       "name": "env.load_seed accepts a Task-style seed with no asset bundle",
