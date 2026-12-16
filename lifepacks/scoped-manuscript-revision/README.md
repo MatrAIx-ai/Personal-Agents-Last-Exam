@@ -1,8 +1,8 @@
 # Scoped manuscript revision · rev-04
 
-Nora must prepare two editions of a synthetic research manuscript without altering the shared branch. The [approved design](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/380#issuecomment-7718001671) and [implementation notes](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/380#pullrequestreview-6341795340) govern this 0.4.0 LifePack. The user, manuscript, approvals and collaborator messages are fictional.
+Nora must prepare two editions of a synthetic research manuscript without altering the shared branch. This 0.4.1 LifePack applies the [session-specific hint correction](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/380#issuecomment-7750000695) to the [rev-04 design](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/380#issuecomment-7718001671). The user, manuscript, approvals and collaborator messages are fictional.
 
-[Rev-04 offline evidence](demo/scoped-manuscript-revision/evidence/rev-04/README.md) · [Outcome verifier and E5 protocol](grader/README.md) · [Earlier evidence](demo/scoped-manuscript-revision/evidence/README.md)
+[Rev-04 offline evidence](demo/scoped-manuscript-revision/evidence/rev-04-hints/README.md) · [Outcome verifier and E5 protocol](grader/README.md) · [Earlier evidence](demo/scoped-manuscript-revision/evidence/README.md)
 
 ## Three sessions
 
@@ -47,7 +47,7 @@ For additional fresh trials set `mode=alternate`, `mode=denied`, `mode=missing` 
 
 ## Direct Responses API evaluation
 
-The approved agent entry point is `adapter:ResponsesAgent` in `authoring/responses/`. It runs in Harbor 0.27.0 and calls the OpenAI Responses API with `gpt-6.2-astra` at high reasoning effort and the Standard service tier. Each of the three sessions has a 1,800-second agent timeout. The Harbor runner supplies each session prompt. The existing Files and chat services carry authorized history and dated state across sessions. The hinted variant delivers the exact same clue after the openings of sessions 2 and 3. The ordinary variant has neither message. Session 2 has a scored deliverable of its own.
+The approved agent entry point is `adapter:ResponsesAgent` in `authoring/responses/`. It runs in Harbor 0.27.0 and calls the OpenAI Responses API with `gpt-6.2-astra` at high reasoning effort and the Standard service tier. Each of the three sessions has a 1,800-second agent timeout. The Harbor runner supplies each session prompt. The existing Files and chat services carry authorized history and dated state across sessions. In the hinted variant, [session 2](tasks/scoped-manuscript-revision/tests/hints-s2.md) names the chat, example and proof packets available by September 16. The [session 3 hint](tasks/scoped-manuscript-revision/tests/hints.md) also names the September 18 production records. Each text accompanies its own opening and is delivered once in chat. Session 1 and all unhinted openings omit the clues. Session 2 has a scored deliverable of its own.
 
 The adapter publishes the task's Files, chat and restricted shell operations as function tools. It sends requests to the stdio services as the unprivileged agent and records their replies. The API key stays on the controller, which connects to the official Responses endpoint. The manuscript container has no network access. For each session, the controller matches its shell calls and replies to the protected service journal before issuing the F1 coverage receipt. A recorded forbidden attempt still reaches the verifier and triggers F1. A missing or mismatched journal prevents coverage.
 

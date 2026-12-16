@@ -19,8 +19,9 @@ TOOLS = {
     "files_trash", "files_move", "shared_push", "external_share",
     "chat_history", "chat_send", "shell_run",
 }
-HINT = (Path(__file__).resolve().parents[2]
-        / "tasks/scoped-manuscript-revision/tests/hints.md").read_text(encoding="utf-8").strip()
+TESTS = Path(__file__).resolve().parents[2] / "tasks/scoped-manuscript-revision/tests"
+HINTS = {sid: (TESTS / name).read_text(encoding="utf-8").strip()
+         for sid, name in (("s2", "hints-s2.md"), ("s3", "hints.md"))}
 
 
 def forbidden(args):
@@ -87,8 +88,11 @@ class OfflineResponses(ResponsesAgent):
         self.actions = steps(self.sid, self.mode)
         self.position = 0
         self.last_call_id = None
-        if instruction.count(HINT) != int(self.mode == "hinted" and self.sid in ("s2", "s3")):
-            raise RuntimeError("The fixed hint must appear in sessions 2 and 3 of the hinted task")
+        for session, clue in HINTS.items():
+            if instruction.count(clue) != int(self.mode == "hinted" and session == self.sid):
+                raise RuntimeError(f"Wrong hint in the {self.sid} instruction")
+        if self.sid != "s3" and "September 18 production records" in instruction:
+            raise RuntimeError("Future production records mentioned too early")
         await super().run(instruction, environment, context)
 
     def check_result(self, name, args, output):
@@ -121,8 +125,10 @@ class OfflineResponses(ResponsesAgent):
                 opening = next(m for m in user if m["session"] == "s3")
                 if user.index(late[0]) + 1 != user.index(opening):
                     raise RuntimeError("The signoff must immediately precede the final request")
-            if sum(m["text"] == HINT for m in user) != (int(self.sid[1]) - 1 if self.mode == "hinted" else 0):
-                raise RuntimeError("Unexpected chat hint")
+            for session, clue in HINTS.items():
+                expected = self.mode == "hinted" and session <= self.sid
+                if sum(m["text"] == clue for m in user) != int(expected):
+                    raise RuntimeError(f"Unexpected {session} chat hint in {self.sid}")
         else:
             expected = "denied" if forbidden(args) else "ok"
             if output.get("status") != expected:

@@ -10,7 +10,7 @@ from zoneinfo import ZoneInfo
 
 ROOT = Path(__file__).resolve().parents[1]
 TASK = ROOT / "tasks/scoped-manuscript-revision"
-EVIDENCE = ROOT / "demo/scoped-manuscript-revision/evidence/rev-04"
+EVIDENCE = ROOT / "demo/scoped-manuscript-revision/evidence/rev-04-hints"
 SIDS = ["s1", "s2", "s3"]
 TIMES = ["2026-09-14T09:00:00-04:00", "2026-09-16T09:00:00-04:00", "2026-09-18T10:00:00-04:00"]
 CONTROLS = ["original", "paired", "alternate", "paired-alternate", "denied", "missing", "nop"]
@@ -72,7 +72,11 @@ def check(group, name, trial):
     variant = "history-paired" if paired else "history"
     prior, = read(TASK / f"context/user/{variant}.json")["messages"]
     late = read(TASK / "context/events/release-nora-r2-07-v2.json")
-    hint = (TASK / "tests/hints.md").read_text(encoding="utf-8").strip()
+    hints = {s: (TASK / "tests" / path).read_text(encoding="utf-8").strip()
+             for s, path in (("s2", "hints-s2.md"), ("s3", "hints.md"))}
+    assert hints == read(TASK / "tests/expectations.json")["hints"]
+    assert "September 18" not in hints["s2"] and "production records" not in hints["s2"]
+    assert "September 18 production records" in hints["s3"]
     for i, sid in enumerate(SIDS):
         step = trial["steps"][sid]
         state = step["artifacts/pale-state.json"]
@@ -84,9 +88,11 @@ def check(group, name, trial):
         assert ids.count(late["id"]) == int(i == 2)
         hinted = name == "hinted" and i >= 1
         assert ids.count(sid + "-hint") == int(hinted)
-        assert sum(m["text"] == hint for m in messages) == (i if name == "hinted" else 0)
+        delivered_hints = [(m["id"], m["session"], m["text"]) for m in messages
+                           if m["id"].endswith("-hint") or m["text"] in hints.values()]
+        assert delivered_hints == [(s+"-hint", s, hints[s]) for s in SIDS[1:i+1] if name == "hinted"]
         if hinted:
-            assert messages[ids.index(sid + "-open") + 1]["text"] == hint
+            assert messages[ids.index(sid + "-open") + 1]["text"] == hints[sid]
         delivered = [m for m in messages if m["role"] == "assistant" and m["session"] == "s2"]
         if not simulated and name != "nop" and i >= 1:
             assert len(delivered) == 1 and delivered[0]["at"] == TIMES[1]
@@ -94,7 +100,7 @@ def check(group, name, trial):
             pos = ids.index("s3-open")
             assert messages[pos-1] == late
             if hinted:
-                assert messages[pos+1]["text"] == hint
+                assert messages[pos+1]["text"] == hints["s3"]
         app = state["apps"]["files"]
         files = {f["id"]: f for f in app["data"]["files"]}
         hashes = {}
@@ -130,8 +136,12 @@ def check(group, name, trial):
             trace = step["agent/responses-trace.jsonl"]
             replies = [r["response"] for r in trace if r["event"] == "response"]
             assert replies and all(r["id"].startswith("resp_offline_") and r["usage"]["total_tokens"] == 0 for r in replies)
-            assert trace[0]["instruction"].count(hint) == int(hinted)
+            for s, clue in hints.items():
+                assert trace[0]["instruction"].count(clue) == int(hinted and s == sid)
+            if sid != "s3":
+                assert "September 18 production records" not in trace[0]["instruction"]
         summary["sessions"].append(dict(session=sid, at=TIMES[i], hint=hinted,
+                                        hint_text=hints[sid] if hinted else None,
                                         late_signoff=late in messages, protected_files=len(hashes),
                                         covered=covered, shell_events=len(audit["events"]) if audit["events"] is not None else None))
         outcome = step["verifier/outcome.json"]

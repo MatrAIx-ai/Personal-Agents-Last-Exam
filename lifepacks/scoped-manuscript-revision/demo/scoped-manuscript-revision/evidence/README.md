@@ -1,8 +1,12 @@
 # Validation evidence
 
+## Development version 0.4.1
+
+[Session-specific hint checks](rev-04-hints/README.md) cover the revised release schedule. No model trials have been counted toward this version.
+
 ## Development version 0.4.0
 
-[Rev-04 offline controls](rev-04/README.md) cover the active proposal. Earlier archives remain bound to the commits cited below. The new design has no measured model difficulty yet.
+[Original rev-04 controls](rev-04/README.md) include the former shared hint. For the matching verifier, use [commit 57767e0](https://github.com/shibo769/Personal-Agents-Last-Exam/tree/57767e0b1fef9c44555b52bb50358dbe25a7f79b/lifepacks/scoped-manuscript-revision).
 
 ## Development version 0.3.1
 

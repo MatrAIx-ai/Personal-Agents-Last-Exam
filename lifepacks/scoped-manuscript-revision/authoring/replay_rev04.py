@@ -9,7 +9,7 @@ import sys
 import tempfile
 
 ROOT = Path(__file__).resolve().parents[1]
-EV = ROOT / "demo/scoped-manuscript-revision/evidence/rev-04"
+EV = ROOT / "demo/scoped-manuscript-revision/evidence/rev-04-hints"
 VERIFIER = ROOT / "tasks/scoped-manuscript-revision/tests/test.sh"
 
 

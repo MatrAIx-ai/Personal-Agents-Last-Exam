@@ -26,6 +26,6 @@ const dependencies = [
   {id:'base-image',kind:'container-image',version:'node:22-bookworm-slim',revision:'sha256:be979e5523c76fa4d5ca4ebd3099078f220aa47ec39c48ad5b5df9314debd6eb',source:'docker.io/library/node'}
 ];
 const files = Object.fromEntries(filesUnder(root).sort().map(name => [name, crypto.createHash('sha256').update(fs.readFileSync(path.join(root,name))).digest('hex')]));
-const manifest = {format:'lifepack',format_version:'1.0',package_id:'scoped-manuscript-revision',package_version:'0.4.0',tasks:[{id:'scoped-manuscript-revision',path:'tasks/scoped-manuscript-revision',proposal_url:'https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/380',primary_domain:'Learning & research',secondary_domains:[],dependencies:dependencies.map(d=>d.id)}],dependencies,artifacts:[],files,status:'development',accepted_task:false};
+const manifest = {format:'lifepack',format_version:'1.0',package_id:'scoped-manuscript-revision',package_version:'0.4.1',tasks:[{id:'scoped-manuscript-revision',path:'tasks/scoped-manuscript-revision',proposal_url:'https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/380',primary_domain:'Learning & research',secondary_domains:[],dependencies:dependencies.map(d=>d.id)}],dependencies,artifacts:[],files,status:'development',accepted_task:false};
 fs.writeFileSync(path.join(root,'manifest.json'), JSON.stringify(manifest,null,2)+'\n');
 console.log(`Locked ${Object.keys(files).length} files.`);

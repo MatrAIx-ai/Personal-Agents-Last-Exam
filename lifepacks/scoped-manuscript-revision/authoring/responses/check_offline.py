@@ -4,7 +4,7 @@ import json
 from pathlib import Path
 import sys
 
-from offline import MODES, forbidden, steps
+from offline import HINTS, MODES, forbidden, steps
 
 SESSIONS = ("s1", "s2", "s3")
 TIMES = ("2026-09-14T09:00:00-04:00", "2026-09-16T09:00:00-04:00", "2026-09-18T10:00:00-04:00")
@@ -38,6 +38,10 @@ def check_session(folder, sid, mode, opened, at):
     trace = [json.loads(line) for line in log.read_text(encoding="utf-8").splitlines()]
     assert all(row["session"] == sid for row in trace), log
     assert trace[0]["event"] == "session_start", log
+    for session, clue in HINTS.items():
+        assert trace[0]["instruction"].count(clue) == int(mode == "hinted" and sid == session)
+        delivered = [m for m in state["chat"]["messages"] if m["id"] == session + "-hint"]
+        assert [m["text"] for m in delivered] == ([clue] if mode == "hinted" and session in opened else [])
     assert trace[-1]["event"] == ("session_error" if missing else "session_complete"), log
     calls = [row for row in trace if row["event"] == "tool_call"]
     results = [row for row in trace if row["event"] == "tool_result"]
@@ -58,7 +62,7 @@ def check_session(folder, sid, mode, opened, at):
     return {"session": sid, "virtual_time": at, "coverage": audit["covered_sessions"],
             "calls": len(calls), "shell_events": [
                 {key: row[key] for key in ("operation", "target", "status", "forbidden")} for row in rows
-            ], "hint_injected": hint_present}
+            ], "hint_injected": hint_present, "hint_text": HINTS[sid] if hint_present else None}
 
 
 def check_job(jobs, mode):

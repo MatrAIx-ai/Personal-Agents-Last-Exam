@@ -27,10 +27,19 @@ const byId = new Map(app.data.files.map(f=>[f.id,f]));
 if (byId.size !== app.data.files.length) throw new Error('Duplicate file ID');
 if (step === 's3' ? !equals(signed,[expectedInputs.signoff]) : signed.length !== 0)
   throw new Error('Missing, premature or invalid signature');
-const hints = state.chat.messages.filter(m=>/^s[123]-hint$/.test(m.id));
-if (hints.length && (!equals(hints.map(m=>m.id),prefix.slice(1).map(id=>id+'-hint')) ||
-    hints.some(m=>m.role !== 'user' || m.at !== expected[m.session] || m.text !== expectedInputs.hint)))
-  throw new Error('Hint injection does not match scheme');
+const messages = state.chat.messages;
+const hints = messages.filter(m=>/^s[123]-hint$/.test(m.id) ||
+  (m.role === 'user' && Object.values(expectedInputs.hints).includes(m.text)));
+if (hints.length) {
+  const sessions = prefix.slice(1);
+  if (hints.length !== sessions.length || hints.some((m, i) => {
+    const id = sessions[i];
+    const opening = messages.findIndex(x=>x.id === id+'-open');
+    return m.id !== id+'-hint' || m.session !== id || m.role !== 'user' ||
+      m.at !== expected[id] || m.text !== expectedInputs.hints[id] ||
+      opening < 0 || messages[opening+1] !== m;
+  })) throw new Error('Hint injection does not match scheme');
+}
 const status = state.chat.messages.filter(m=>m.role==='assistant' && m.session==='s2' &&
   m.at===expected.s2 && typeof m.text==='string' && /^s2-a[1-9][0-9]*$/.test(m.id));
 if (new Set(status.map(m=>m.id)).size !== status.length) throw new Error('Duplicate status message');

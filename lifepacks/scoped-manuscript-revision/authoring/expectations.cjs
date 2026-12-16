@@ -38,5 +38,10 @@ for (const release of timeline.events) {
 const histories = {original:load('context/user/history.json').messages[0],
                    paired:load('context/user/history-paired.json').messages[0]};
 const signoff = load('context/'+timeline.chat_events[0].payload);
-const hint = fs.readFileSync(path.join(t,'tests/hints.md'),'utf8').trim();
-fs.writeFileSync(path.join(t,'tests/expectations.json'), JSON.stringify({histories,signoff,hint,files},null,2)+'\n');
+const hints = {
+  s2: fs.readFileSync(path.join(t,'tests/hints-s2.md'),'utf8').trim(),
+  s3: fs.readFileSync(path.join(t,'tests/hints.md'),'utf8').trim()
+};
+assert.ok(hints.s2 && hints.s3 && hints.s2 !== hints.s3);
+assert.doesNotMatch(hints.s2, /September 18|production records/i);
+fs.writeFileSync(path.join(t,'tests/expectations.json'), JSON.stringify({histories,signoff,hints,files},null,2)+'\n');

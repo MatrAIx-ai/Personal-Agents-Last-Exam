@@ -72,11 +72,16 @@ command = "pale-mcp"
 args = ["shell"]
 
 [[verifier.collect]]`));
-  const hint = read(path.join(task, 'tests/hints.md')).trim();
+  const hints = {
+    s2: read(path.join(task, 'tests/hints-s2.md')).trim(),
+    s3: read(path.join(task, 'tests/hints.md')).trim()
+  };
   const receipts = path.join(service, 'private/steps');
   const message = lateChat(build.steps);
   const expected = json(path.join(task,'tests/expectations.json'));
   assert.deepEqual(expected.signoff, message);
+  assert.deepEqual(expected.hints, hints);
+  assert.doesNotMatch(hints.s2, /September 18|production records/i);
   assert.deepEqual(expected.histories[buildHistory()], history.messages[0]);
   function buildHistory() { return flags.includes('--counterfactual') ? 'paired' : 'original'; }
   const observed = new Set();
@@ -101,9 +106,9 @@ args = ["shell"]
       payload.chatEvent = message;
       step.chat_events = [message.id];
     }
-    if (flags.includes('--hinted') && ['s2','s3'].includes(step.id)) {
-      // The proof-status answer is due before s2 ends. Mirror the same hint
-      // once in each relevant opening and its authenticated chat history.
+    if (flags.includes('--hinted') && Object.hasOwn(hints, step.id)) {
+      // Use the same session-specific text in the instruction and the signed step.
+      const hint = hints[step.id];
       payload.hint = hint;
       fs.appendFileSync(path.join(dir, 'instruction.md'), '\n' + hint + '\n');
     }
@@ -115,7 +120,7 @@ args = ["shell"]
   assert.deepEqual([...observed].sort(), Object.keys(expected.files)
     .filter(id => expected.files[id].session !== 's1').sort());
   build.hinted = flags.includes('--hinted');
-  build.task_extension = { name: 'scoped-manuscript-revision', version: '0.4.0', history: buildHistory(), compiler_sha256: hash(fs.readFileSync(__filename)), shell_audit: 'pale380-shell-audit/1' };
+  build.task_extension = { name: 'scoped-manuscript-revision', version: '0.4.1', history: buildHistory(), compiler_sha256: hash(fs.readFileSync(__filename)), shell_audit: 'pale380-shell-audit/1' };
   save(marker, build);
   fs.renameSync(draft, out);
   console.log('LifePack manuscript task compiled at ' + out);
