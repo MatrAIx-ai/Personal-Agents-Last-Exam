@@ -4,6 +4,8 @@ Nadia Rao audits a partial CP21 campaign before authorizing a single rehearsal d
 
 [Proposal](../../proposals/task/reconcile-simulation-run-permissions.md) · [Current evidence](demo/reconcile-simulation-run-permissions/evidence/astra-r3/README.md) · [Earlier attempts](demo/reconcile-simulation-run-permissions/evidence/astra-r2/README.md)
 
+**Current result.** The [two new model trials](demo/reconcile-simulation-run-permissions/evidence/astra-r3/README.md) each scored 100. The unhinted assistant tracked both identity changes, so the task did not meet the difficulty requirement.
+
 ## Decision and scoring
 
 The same registered replication is waiting in each session. The scheduler replaces its physical job twice during maintenance. For a snapshot, use the newest submitted attempt for each registered seed. For waiting continuity, trace the actual job IDs and their interruption and resubmission times.

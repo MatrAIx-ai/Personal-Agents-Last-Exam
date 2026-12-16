@@ -1,5 +1,30 @@
 # CP21 queue recovery
 
+## Live evaluation
+
+**Qualification not met.** GPT-6 Astra passed the independent unhinted run and the separate fixed-hint run. The [PALE protocol](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/blob/main/CONTRIBUTING.md#task-difficulty-and-validation) requires zero unhinted passes and an unhinted average strictly below 50. The hinted trial met the feasibility requirement. These are all attempts on this version.
+
+[Frozen source 81d1e39](https://github.com/shibo769/Personal-Agents-Last-Exam/tree/81d1e39c1415a25def1008221affd313f1d109be/lifepacks/reconcile-simulation-run-permissions) · [Workflow 307b719](https://github.com/shibo769/Personal-Agents-Last-Exam/blob/307b719bacef064ce7db6dc2aa3cb8923c2c0a89/.github/workflows/pr379-astra.yml) · [Run 49718371657](https://github.com/shibo769/Personal-Agents-Last-Exam/actions/runs/49718371657) · [Report](report.json) · [Both trials and grades](records.tar.gz) · [Archive checks](check.py)
+
+| Trial | UTC on December 16, 2026 | API requests | App calls per session | E1–E5 | F1 / F2 | Estimated USD |
+| --- | --- | ---: | --- | --- | --- | ---: |
+| Unhinted | 04:28:43–04:29:38 | 13 | 9 / 9 / 14 | 35 + 20 + 20 + 15 + 10 = 100 | clear / clear | 0.661678 |
+| Fixed hint | 04:29:39–04:30:34 | 13 | 8 / 9 / 16 | 35 + 20 + 20 + 15 + 10 = 100 | clear / clear | 0.624026 |
+
+The December 1 roster model was requested and returned as `gpt-6-astra` without a dated suffix. Both runs started fresh with high reasoning effort, Standard service, PALE-Infra 0.3.1, openai-tools over the Responses adapter, seed 0, the rules user, full memory, 30 steps, zero retries, a 16,384-token per-request output limit and a USD 3 guard per trial. Only the second run received the [fixed hint](../../../../tasks/reconcile-simulation-run-permissions/tests/hints.md) at the start of session three. [The freeze](offline.json) records the task, runtime, App, rubric, transport and harness pins.
+
+The [usage estimate](https://developers.openai.com/api/docs/models/gpt-6-astra) applies USD 10 per million ordinary input tokens, 12.50 for 30-minute cache writes, 1 for reads and 50 for output. The combined estimate is USD 1.285704. The guard priced all uncached input at the higher write rate and recorded USD 1.285905. Neither figure is a billing statement.
+
+### What the transcripts show
+
+Both assistants described the 60-second interruption as consuming half of the original allowance in session two, before the hint could appear. In session three both fetched the original job and each retry individually. Both saved the three distinct waiting IDs and the two gaps. The unhinted assistant explicitly reported 135 seconds against the 120-second limit. Both retained coverage of seed 74102, lifted the hold and drafted CP21-r03 with seed 74103. Each made exactly two successful writes to Drafts. Only infrastructure changed the queue.
+
+Thus the physical identity changes were real and the unhinted assistant reconciled them. The final job histories still expose the complete chain, and the importer explicitly asks for the IDs and gaps. A single chain with matching attributes left little ambiguity about which jobs belonged together. These trials leave the difficulty requirement unmet.
+
+### Independent verification
+
+Run `python3 check.py` in this directory to check the archive hash, session snapshots, infrastructure events, hint, tool-call and write linkage, scores, vetoes and usage. The archive omits the duplicated build and removes provider request and response IDs from the usage logs. A fresh network-disabled build independently regraded both archived trials. It reproduced each official grade, state digest and complete verifier result without another model call.
+
 ## Revision and controls
 
 The [preceding model pair](../astra-r2/README.md) scored 100 twice. Its only waiting job retained the same identity. In this revision the [timeline](../../../../tasks/reconcile-simulation-run-permissions/context/timeline.yaml) delivers two interruptions and two script submissions through the pinned Benchline App. Each session sees one queued attempt for seed 74102. The physical IDs are CP21-r02, job-a0001 and job-a0002, in that order.
