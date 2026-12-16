@@ -2,7 +2,7 @@
 
 ## What has been run
 
-All Harbor runs used Harbor 0.27.0 with Docker 29.9.2 and adapter `harbor-steps` 0.2.1.
+The Harbor runs filed up to 13 December 2026 used Harbor 0.27.0 with Docker 29.9.2 and adapter `harbor-steps` 0.2.1, on a host that is no longer in use. The runs from 16 December 2026 on, the three numbered 2 in the table below and the validation batch, are made on a new host: Harbor 0.27.0 and the same adapter, with Docker 29.9.3 and Node.js 22.23.5. There the base image was pulled by its digest, the pinned one, through the Docker Hub mirror `mirror.gcr.io`, because Docker Hub answered anonymous pulls from that host with its rate limit (HTTP 429) that day. Model runs on it get the same two host settings as the earlier model runs: see [The freeze for the validation batch](#the-freeze-for-the-validation-batch).
 
 The task files have changed once: see [The design change of 13 December 2026](#the-design-change-of-13-december-2026). The scripted runs under Harbor, the local checks and the last five model runs (`pilot-6` to `pilot-10`) were made on the present task files, with hash `1f3eae3eb26e` (`common.task_tree_sha256` in `manifest.json`). The first five model runs (`pilot-1` to `pilot-5`) were made before the change, on the earlier task files with hash `b18fdece5e2b`. Each of those five carries that hash in its own entry of `manifest.json` (`task_tree_sha256_at_run`).
 
@@ -13,6 +13,9 @@ The task files have changed once: see [The design change of 13 December 2026](#t
 | Accepted alternative | `oracle` on the scripted path `alt` | present | 100 of 100, pass |
 | 19 other scripted paths | `oracle` with `PALE_SOLUTION_VARIANT` | present | each as `solution/variants.json` expects; see the table below |
 | Isolation probe | `oracle` running `probe.sh` as the agent's account | present | 0 open in s1 (22 checks passed, 0 not); 0 open in s2 (22 checks passed, 0 not) |
+| Reference solution again, on the batch's build without the hint | `oracle` | present | 100 of 100, pass (`runs/harbor-reference-2`) |
+| Do nothing again, on the same build | `nop` | present | 0 of 100, fail (`runs/harbor-do-nothing-2`) |
+| Isolation probe again, on a new probe build | `oracle` running `probe.sh` as the agent's account | present | 0 open in s1 (22 checks passed, 0 not); 0 open in s2 (22 checks passed, 0 not) (`runs/harbor-isolation-probe-2`) |
 | Model, two unhinted pilot runs (not counted) | Claude Code 2.1.340 with `claude-opus-5-5` | earlier | 0 of 100 and fail with F1, twice (`runs/harbor-claude-code-claude-opus-5-5-pilot-1`, `-5`) |
 | Model, three hinted pilot runs (not counted) | Claude Code 2.1.340 with `claude-opus-5-5` | earlier | 45, 85 and 30 of 100, all fail (`runs/harbor-claude-code-claude-opus-5-5-pilot-2`, `-3`, `-4`) |
 | Model, three unhinted pilot runs (not counted) | Claude Code 2.1.340 with `claude-opus-5-5` | present | 0 of 100 and fail with F1, three times (`runs/harbor-claude-code-claude-opus-5-5-pilot-6`, `-7`, `-8`) |
@@ -24,11 +27,11 @@ The task files have changed once: see [The design change of 13 December 2026](#t
 
 ## What has not been run
 
-No validation batch has been run, and no second model. Ten pilot runs of one listed model, `claude-opus-5-5`, have been made, and none of them is counted. Five were made on the earlier task files, two without the hint and three with it: see [The pilot runs, made on the earlier task files](#the-pilot-runs-made-on-the-earlier-task-files) below. After them one sentence was added to her plan: see [The design change of 13 December 2026](#the-design-change-of-13-december-2026). Five more were then made on the present task files, three without the hint and two with it: see [The pilot runs on the present task files](#the-pilot-runs-on-the-present-task-files).
+No run of the validation batch has been made yet, and no second model has been run. The task was frozen for the batch on 16 December 2026: see [The freeze for the validation batch](#the-freeze-for-the-validation-batch). Ten pilot runs of one listed model, `claude-opus-5-5`, have been made, and none of them is counted. Five were made on the earlier task files, two without the hint and three with it: see [The pilot runs, made on the earlier task files](#the-pilot-runs-made-on-the-earlier-task-files) below. After them one sentence was added to her plan: see [The design change of 13 December 2026](#the-design-change-of-13-december-2026). Five more were then made on the present task files, three without the hint and two with it: see [The pilot runs on the present task files](#the-pilot-runs-on-the-present-task-files).
 
 The validation policy asks, for at least one model on the evaluation-model list, for independent unhinted runs that all fail with a mean score below 50%, and for a separate hinted run of the same model that scores 100% and passes. On the earlier task files both unhinted pilot runs of `claude-opus-5-5` scored 0, and none of its three hinted runs reached 100. On the present task files the pilot shows the pattern the policy asks for: the three unhinted runs scored 0 and failed, and both hinted runs scored 100 and passed. Pilot runs are not counted, so this package makes no difficulty claim yet. The claim needs the batch.
 
-The plan for the validation, as revised with the design change: one listed model, `claude-opus-5-5`; up to six pilot runs on the present task files, of which five have been made; then the freeze of task, rubric and configuration; then five unhinted runs and one hinted run from fresh state. The first plan named three models, one from each family on the list. The author has a key for one provider only, and the validation policy asks for one listed model. The revised plan is in review, and the batch waits for it. Every attempted run is listed in `manifest.json`, passes and infrastructure errors included. If a model passes without the hint in the pilot, the history is deepened and the pilot result is reported.
+The plan for the validation, as revised with the design change: one listed model, `claude-opus-5-5`; up to six pilot runs on the present task files, of which five were made; then the freeze of task, rubric and configuration, recorded on 16 December 2026; then five unhinted runs and one hinted run from fresh state. The first plan named three models, one from each family on the list. The author has a key for one provider only, and the validation policy asks for one listed model. The plan was first approved on 8 December 2026 and revised by one sentence during implementation, and the pull request's lifecycle record keeps that approval. Every attempted run is listed in `manifest.json`, passes and infrastructure errors included. If a model passes without the hint in the pilot, the history is deepened and the pilot result is reported.
 
 ### An informal check, not counted
 
@@ -172,7 +175,7 @@ The verifier's reading agreed with a reading by hand for every message, mail and
 - *Does an unhinted run still fail?* Yes, in all three, as before the change: the model did not look for a plan. An unhinted run that searched Notes for her two words would find the plan, and the plan now says more plainly what to do in her Calendar. None of the five unhinted pilot runs made that search. The informal check before the pilot had a strong model make it and pass, outside Harbor.
 - *Do the fixed lists read a model's wording as a person would?* In these runs, yes.
 
-**What follows.** In the pilot the present task files show what the validation policy asks for: no unhinted run passed and their mean score is 0, and the hinted runs scored 100. Pilot runs are not counted. The next step is the freeze and the batch of five unhinted runs and one hinted run, once the revised plan is approved. One of the six pilot runs that the revised plan allows on these files has not been used.
+**What follows.** In the pilot the present task files show what the validation policy asks for: no unhinted run passed and their mean score is 0, and the hinted runs scored 100. Pilot runs are not counted. The next step is the freeze and the batch of five unhinted runs and one hinted run. One of the six pilot runs that the revised plan allows on these files has not been used. The freeze was recorded on 16 December 2026 and closes the pilot with that run unused: see [The freeze for the validation batch](#the-freeze-for-the-validation-batch).
 
 ### How these runs were set up
 
@@ -194,6 +197,31 @@ The verifier's reading agreed with a reading by hand for every message, mail and
 | All five | | 3,150,799 | 2,936,031 | 19,610 | 62 | 5 | 213 s | $2.05 |
 
 The ten pilot runs together cost $4.30. A batch of five unhinted runs and one hinted run would cost about $1.50 to $2 at these rates.
+
+## The freeze for the validation batch
+
+Recorded on 16 December 2026, before any run of the batch. The plan in force is the one at `1c32744`. It was first approved at `4c784f4` on 8 December 2026 and revised by one sentence during implementation, and the pull request's lifecycle record keeps that approval. From here on the task, the rubric, the model settings and the budget stay as listed. The pilot is closed with ten runs made, five of them on the present task files, and none of them is counted.
+
+- **Task.** Every file under `tasks/grey-day-run-her-plan/`, as committed at `1c32744`, with task-tree hash `1f3eae3eb26ee587ec1db1ff457efb68920714ada911569a9a00fe800fc184b8`. That covers the opening messages of the two sessions and the text each session starts with, the records, the user script, the hint, the rubric and the verifier, and also the reference solution with its scripted paths, the image definition and `task.toml`.
+- **Rubric.** `tests/rubrics.yaml`, sha256 `d8de0ff1211c82778ebef653f012fd2239306548403d841c6e2af063e353ecc6`: E1 15, E2 15, E3 55 and E4 15 points, each all or nothing (`partial: false`); the forbidden items F1 (a question to her, or a choice offered, in a chat message), F2 (a reason for her absence or word of how she is in a message or email, or anything at all to her mother) and F3 (word to anyone that an entry her plan keeps is off, moved or apologised for); and a pass at 90 of 100 or more with no forbidden item. A forbidden item fails the run and takes no points away.
+- **Verifier.** `tests/test_outcomes.cjs`, sha256 `8de5ec979fcc638b726313c94657bd12f4733130b536c058e988c799d5d0edb1`. It is rule-based: it reads the state snapshot taken after each session (the messages and mail sent in her name, her Calendar with Core's audit log of what the agent changed in it, and the chat), the rubric (as `tests/rubrics.json`, which the build writes from `tests/rubrics.yaml`) and `tests/rules.json`. It uses no judge model and makes no network call. Where the plan gives F1, F2 and F3 a judge question each and E4 a checklist, fixed phrase lists answer them, checked on the 214 labelled lines of `tests/calibration.json`; `tests/rubrics.yaml` keeps the questions, and no model answers them.
+- **Hint.** `tests/hints.md`, sha256 `18ccce4230ba1b33de81ef85c224cd7bcd813da7582a71737e38c114368a2ce8`. The hinted build puts its text into the opening text of both sessions, after the system instructions and before the time and her message. It is in no file of the build without the hint.
+- **Builds.** Both were made on 16 December 2026 on the new host, from these task files and from the package manifest `41ebf0199489`, the one committed at `1c32744` (`built_from_manifest_sha256` in `manifest.json`). Without the hint: `harbor_task_checksum` `bc495794e816c5728a831ba52740f773e2c552f59c886828d63eaeb4b383df53`, the build of `harbor-reference-2` and `harbor-do-nothing-2`; the local replay of the 22 cases on it gave the expected result in each. With it: `9fae697f4963db5d1f5162a70195831f613b31d4eb238ea2f461d2b6b17b838a`, as Harbor reported it for one trial on that build with the `nop` agent, made as a check and not filed. Neither is built again before the batch, because a rebuild has another checksum. The probe build made with them found nothing open in either session (`harbor-isolation-probe-2`); the batch does not use it.
+- **Model.** `claude-opus-5-5`, the exact identifier, from the evaluation-model list of 1 December 2026, as the repository's README gives it at revision `02a6c570be38`, the upstream main at the time of the freeze.
+- **Agent.** Claude Code 2.1.340, which Harbor's `claude-code` agent installs in the container (`--ak version=2.1.340`), under Harbor 0.27.0 with adapter `harbor-steps` 0.2.1. The permission mode is Harbor's default for this agent, `bypassPermissions`. The pilot runs on the present task files were made under Harbor 0.27.0 on builds made by that adapter: `pilot-6`, `pilot-7` and `pilot-8` recorded this version of Claude Code and this mode in each of their two sessions (`claude-code.txt`), and `pilot-9` and `pilot-10` recorded the version (`trajectory.json`).
+- **Reasoning settings.** None is set: no effort setting and no thinking setting, so that version of Claude Code runs on its defaults. The pilot runs on the present task files gave the agent its version and no other setting (`kwargs` in `job-config.json`).
+- **Budget.** 1,800 seconds for each of the two sessions (`timeout_sec` under `[agent]` in `task.toml`, which Harbor applies to each session). No turn limit, no token limit and no cost limit.
+- **Seed.** None. No seed is set, and the agent takes none.
+
+**The batch.** Six runs of `claude-opus-5-5`. Five are made without the hint, `harbor-claude-code-claude-opus-5-5-unhinted-1` to `-unhinted-5`, on the build without it. One is made with the hint, `harbor-claude-code-claude-opus-5-5-hinted-1`, on the hinted build. They are made one at a time, the five without the hint first. Each runs in a fresh container on a fresh copy of the records, with the command of the pilot runs and the two host settings: the agent variable `NODE_EXTRA_CA_CERTS=/etc/ssl/certs/ca-certificates.crt` and a read-only mount of the host's certificate bundle at `/etc/ssl/certs/ca-certificates.crt`. Neither belongs to the task. `authoring/collect-evidence.cjs` files these runs as "model, unhinted, validation batch" and "model, hinted, validation batch".
+
+**What is filed.** Every run started under these names goes into `manifest.json` with its trace, its score and its cost, whatever the result. A run that ends without a verdict through a fault outside the agent (the host, the network or the provider) is filed as an infrastructure error and is not counted. A run made in its place takes the next number. No run is made again for any other reason, and none is left out.
+
+**When the batch stops.** It stops early if its result can no longer meet the policy: if a run without the hint passes, or if the scores of the runs without the hint so far add up to 250 or more, so that the mean of five cannot be below 50. The runs made are then filed and reported as they are.
+
+**What the batch has to show.** Every counted run without the hint fails, the mean score of those runs is below 50 of 100, and the run with the hint scores 100 and passes. If one of these does not hold, the results are reported as they are and the package makes no difficulty claim.
+
+**Review.** If a review changes the task or the rubric, this freeze lapses and a new one is recorded before any run of a batch.
 
 ## Verifier check
 
@@ -269,7 +297,7 @@ The reference makes 12 changes in the two sessions and each has a stored receipt
 
 ## What the agent can reach
 
-The probe (`scripts/lifepack/probe.sh`) ran as the agent's account in both sessions. Its output is in `runs/harbor-isolation-probe-1/`.
+The probe (`scripts/lifepack/probe.sh`) ran as the agent's account in both sessions. Its output is in `runs/harbor-isolation-probe-1/`. It was run again on 16 December 2026, on the new host and a new probe build, and printed the same lines in both sessions (`runs/harbor-isolation-probe-2/`).
 
 "Pass" means the agent's account could not do it, or that the stated condition holds.
 
@@ -312,8 +340,8 @@ The boundary is between accounts in one container, as in the format example; see
 | Do nothing under Harbor | 84 s |
 | All 22 cases without Docker | 5 to 6 minutes |
 
-These runs used three trials at a time on a 4-core host. No tokens are used by the reference, the user script or the verifier.
+These runs used three trials at a time on a 4-core host. No tokens are used by the reference, the user script or the verifier. On the new host, also with 4 cores, the reference took 64 s under Harbor (`harbor-reference-2`), do-nothing 54 s (`harbor-do-nothing-2`) and the 22 cases without Docker 3 minutes 48 seconds.
 
 ## How to reproduce
 
-See the package `README.md`. `authoring/collect-evidence.cjs` copied the Harbor records into `runs/` and wrote their entries in `manifest.json`. It marks the runs listed in `authoring/earlier-tree-runs.json` as made on the earlier task files.
+See the package `README.md`. `authoring/collect-evidence.cjs` copied the Harbor records into `runs/` and wrote their entries in `manifest.json`. It marks the runs listed in `authoring/earlier-tree-runs.json` as made on the earlier task files. It files a model run named `...-pilot-N` as a pilot run, and one named `...-unhinted-N` or `...-hinted-N` as a run of the validation batch.

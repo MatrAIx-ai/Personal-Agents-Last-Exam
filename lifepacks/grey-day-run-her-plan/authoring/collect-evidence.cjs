@@ -11,7 +11,8 @@
 //                  harbor-do-nothing-N           agent nop
 //                  harbor-isolation-probe-N      a --probe build
 //                  harbor-path-VARIANT-N         a scripted path of solution/variants.json (PALE_SOLUTION_VARIANT)
-//                  harbor-AGENT-MODEL-pilot-N | -unhinted-N | -hinted-N     a model run
+//                  harbor-AGENT-MODEL-pilot-N | -unhinted-N | -hinted-N     a model run: a pilot run, or a run of the
+//                                                                            validation batch without or with the hint
 //   --task-tree  only print the hash of the task's files, as recorded in the evidence manifest
 //
 // Kept per run: Harbor's job and trial config and result, the trial log, and for every session the verifier's
@@ -96,7 +97,7 @@ function kindOf(runId) {
     if (!variants[m[1]]) throw new Error(`${runId}: no scripted path "${m[1]}" in solution/variants.json`);
     return { type: m[1] === 'alt' ? 'accepted alternative (scripted path alt)' : `grader-validation (scripted path ${m[1]})`, variant: m[1], keepState: m[1] === 'alt', expect: variants[m[1]].expect, what: variants[m[1]].what };
   }
-  if ((m = /^harbor-.+-(pilot|unhinted|hinted)-\d+$/.exec(runId))) return { type: `model, ${m[1] === 'pilot' ? 'unhinted pilot (not counted)' : m[1]}`, model: true, keepState: true, hinted: m[1] === 'hinted' };
+  if ((m = /^harbor-.+-(pilot|unhinted|hinted)-\d+$/.exec(runId))) return { type: `model, ${m[1] === 'pilot' ? 'unhinted pilot (not counted)' : `${m[1]}, validation batch`}`, model: true, keepState: true, hinted: m[1] === 'hinted' };
   throw new Error(`${runId}: the run ID does not follow the naming in this script's header`);
 }
 

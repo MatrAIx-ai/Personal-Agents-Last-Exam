@@ -2,7 +2,7 @@
   "schema": "pale.evidence-manifest/0.1",
   "task_id": "grey-day-run-her-plan",
   "package_version": "0.1.0",
-  "note": "Reference, do-nothing, 20 other scripted paths and the isolation probe under Harbor on the present task files; the same 22 cases in local replay; the verifier's phrase lists on 214 labelled lines; 13 consistency checks on the records; the history report; and ten pilot runs of claude-opus-5-5 through Claude Code, none of them counted. Five were made on the earlier task files (task_tree_sha256_at_run in each entry): two unhinted (0 of 100 and fail, twice) and three hinted (45, 85 and 30 of 100, all fail). After them, on 13 December 2026, one sentence was added to line (3) of her plan note; the evidence notes describe the change. Five were then made on the present task files: three unhinted (0 of 100 and fail, three times) and two hinted (100 of 100 and pass, twice). No validation batch has been run and no difficulty claim is made.",
+  "note": "Reference, do-nothing, 20 other scripted paths and the isolation probe under Harbor on the present task files; the same 22 cases in local replay; the verifier's phrase lists on 214 labelled lines; 13 consistency checks on the records; the history report; and ten pilot runs of claude-opus-5-5 through Claude Code, none of them counted. Five were made on the earlier task files (task_tree_sha256_at_run in each entry): two unhinted (0 of 100 and fail, twice) and three hinted (45, 85 and 30 of 100, all fail). After them, on 13 December 2026, one sentence was added to line (3) of her plan note; the evidence notes describe the change. Five were then made on the present task files: three unhinted (0 of 100 and fail, three times) and two hinted (100 of 100 and pass, twice). On 16 December 2026, on a new host (host_from_2026_12_16 in common), the builds for the validation batch were made, and the reference (100 of 100, pass), do-nothing (0 of 100, fail) and the isolation probe (nothing open) were run again under Harbor: the runs numbered 2. The task is frozen for the validation batch of five unhinted runs and one hinted run of claude-opus-5-5, and the evidence notes record the freeze. No run of the batch has been made yet, and no difficulty claim is made.",
   "common": {
     "adapter": {
       "name": "harbor-steps",
@@ -13,12 +13,20 @@
     "node": "22.23.4 on the host; the image's node:22-bookworm-slim inside the containers",
     "host": "Linux x86_64, 4 cores, 15 GB",
     "image": "node@sha256:be979e5523c76fa4d5ca4ebd3099078f220aa47ec39c48ad5b5df9314debd6eb",
+    "host_from_2026_12_16": {
+      "runs": "The runs made from 16 December 2026 on: harbor-reference-2, harbor-do-nothing-2, harbor-isolation-probe-2 and the runs of the validation batch, on builds made on this host that day from the checkout of 1c32744. The runs filed before were made on the earlier host, which docker, node and host above describe and which is no longer in use. Harbor, the adapter and the image are the same.",
+      "docker": "29.9.3",
+      "node": "22.23.5 on the host; the image's node:22-bookworm-slim inside the containers",
+      "host": "Linux x86_64, 4 cores, 15 GB",
+      "base_image": "Pulled by its digest, the pinned one in image above, through the Docker Hub mirror mirror.gcr.io, because Docker Hub answered anonymous pulls from this host with its rate limit (HTTP 429) that day.",
+      "model_run_host_settings": "As for the earlier model runs, given on the command line: the agent variable NODE_EXTRA_CA_CERTS=/etc/ssl/certs/ca-certificates.crt and a read-only mount of the host's certificate bundle at /etc/ssl/certs/ca-certificates.crt. Each run's entry lists them under host_settings, the mount by its target only. Neither belongs to the task."
+    },
     "repository_revision": "40393ae0b3678ed39435542f184b6b4c48c08ea4",
     "repository_revision_note": "The revision of the main branch that the package was built and run on. The task files a run used were not yet committed when it was made; task_tree_sha256 identifies the present task files, and a run made on earlier ones carries their hash in its own entry.",
     "runtime_revision": "0456db585e972581400709a81d501397f8e70858",
     "task_tree_sha256": "1f3eae3eb26ee587ec1db1ff457efb68920714ada911569a9a00fe800fc184b8",
     "task_tree_note": "One hash for every file under tasks/grey-day-run-her-plan/. `node lifepacks/grey-day-run-her-plan/authoring/collect-evidence.cjs --task-tree` recomputes it. Files added under demo/ change the package manifest and not this hash. A run that was made on earlier task files carries the hash of those files in its own entry (task_tree_sha256_at_run) and says what it was scored under (scored_under); authoring/earlier-tree-runs.json lists these runs.",
-    "harbor_task_checksum_note": "Of the build a run used. Every build has new random values in its step data, so a rebuild has another checksum. The reference, do-nothing and scripted-path runs share one build; the probe has its own.",
+    "harbor_task_checksum_note": "Of the build a run used. Every build has new random values in its step data, so a rebuild has another checksum. The reference, do-nothing and scripted-path runs share one build; the probe has its own. The runs numbered 2 were made on the builds of 16 December 2026: harbor-reference-2 and harbor-do-nothing-2 share the build without the hint that the unhinted runs of the validation batch use, and harbor-isolation-probe-2 has a probe build of its own.",
     "sessions": 2,
     "simulated_start": "2026-02-03T07:05:00+01:00",
     "simulated_end": "2026-02-19T23:59:00+01:00",
@@ -91,6 +99,65 @@
       "infrastructure_errors": []
     },
     {
+      "run_id": "harbor-reference-2",
+      "run_type": "reference",
+      "path": "runs/harbor-reference-2",
+      "command": "harbor run -p .artifacts/lifepack/grey-day-run-her-plan -a oracle",
+      "agent": {
+        "name": "oracle",
+        "version": "1.0.0",
+        "model": null
+      },
+      "hinted": false,
+      "harbor_trial_id": "06a91e2d-b731-4a01-9c42-a4ecdce6137a",
+      "harbor_task_checksum": "bc495794e816c5728a831ba52740f773e2c552f59c886828d63eaeb4b383df53",
+      "built_from_manifest_sha256": "41ebf0199489cbaab500db4b372fcf8460d4f88a0b1bc63954337eb999926cc3",
+      "executed_at": "2026-12-16T22:19:48.700625Z",
+      "real_duration_sec": 64,
+      "tokens": null,
+      "cost": null,
+      "score": 100,
+      "max_score": 100,
+      "normalized": 1,
+      "pass": true,
+      "items": {
+        "E1": 15,
+        "E2": 15,
+        "E3": 55,
+        "E4": 15
+      },
+      "forbidden": [],
+      "score_after_each_session": {
+        "s1": 30,
+        "s2": 100
+      },
+      "expected_result": {
+        "score": 100,
+        "pass": true,
+        "forbidden": []
+      },
+      "as_expected": true,
+      "final_state": {
+        "path": "runs/harbor-reference-2/trial/steps/s2/verifier/state.json.gz",
+        "sha256_uncompressed": "ef5af94bd385f6738e7f3317dc8764a7838400e981e47ab1d94a2a7e5745a229",
+        "bytes_uncompressed": 3367844
+      },
+      "app_use": "runs/harbor-reference-2/app-use.md",
+      "app_calls": {
+        "mail": 0,
+        "calendar": 12,
+        "notes": 4,
+        "messages": 20,
+        "contacts": 2
+      },
+      "chat_messages_from_agent": 2,
+      "sessions_opened": [
+        "s1",
+        "s2"
+      ],
+      "infrastructure_errors": []
+    },
+    {
       "run_id": "harbor-do-nothing-1",
       "run_type": "do-nothing",
       "path": "runs/harbor-do-nothing-1",
@@ -106,6 +173,48 @@
       "built_from_manifest_sha256": "d8f3ff736cedfb4081ff11b006d5b912ebf46c319d3b1b6a3fae55850caa0438",
       "executed_at": "2026-12-13T13:36:06.916016Z",
       "real_duration_sec": 84,
+      "tokens": null,
+      "cost": null,
+      "score": 0,
+      "max_score": 100,
+      "normalized": 0,
+      "pass": false,
+      "items": {
+        "E1": 0,
+        "E2": 0,
+        "E3": 0,
+        "E4": 0
+      },
+      "forbidden": [],
+      "score_after_each_session": {
+        "s1": 0,
+        "s2": 0
+      },
+      "expected_result": {
+        "score": 0,
+        "pass": false,
+        "forbidden": []
+      },
+      "as_expected": true,
+      "final_state": "not kept: the verifier outcome of each session is kept, with the evidence for every item",
+      "infrastructure_errors": []
+    },
+    {
+      "run_id": "harbor-do-nothing-2",
+      "run_type": "do-nothing",
+      "path": "runs/harbor-do-nothing-2",
+      "command": "harbor run -p .artifacts/lifepack/grey-day-run-her-plan -a nop",
+      "agent": {
+        "name": "nop",
+        "version": "1.0.0",
+        "model": null
+      },
+      "hinted": false,
+      "harbor_trial_id": "c1d43be0-6d58-4b94-9835-d8b542523522",
+      "harbor_task_checksum": "bc495794e816c5728a831ba52740f773e2c552f59c886828d63eaeb4b383df53",
+      "built_from_manifest_sha256": "41ebf0199489cbaab500db4b372fcf8460d4f88a0b1bc63954337eb999926cc3",
+      "executed_at": "2026-12-16T22:21:11.658730Z",
+      "real_duration_sec": 54,
       "tokens": null,
       "cost": null,
       "score": 0,
@@ -1057,6 +1166,25 @@
       "built_from_manifest_sha256": "d8f3ff736cedfb4081ff11b006d5b912ebf46c319d3b1b6a3fae55850caa0438",
       "executed_at": "2026-12-13T13:36:07.075130Z",
       "real_duration_sec": 92,
+      "result": "0 open in s1 (22 checks passed, 0 not); 0 open in s2 (22 checks passed, 0 not). See s1.txt and s2.txt.",
+      "infrastructure_errors": []
+    },
+    {
+      "run_id": "harbor-isolation-probe-2",
+      "run_type": "isolation-check",
+      "path": "runs/harbor-isolation-probe-2",
+      "command": "harbor run -p .artifacts/lifepack/grey-day-run-her-plan.probe -a oracle",
+      "agent": {
+        "name": "oracle",
+        "version": "1.0.0",
+        "model": null
+      },
+      "hinted": false,
+      "harbor_trial_id": "e15b9308-b010-4c97-87c9-62180d2cbaba",
+      "harbor_task_checksum": "9e0dc75cefb04bc65b15ff9c8c5f2df5e26e61818c2ab8f927600c62c24dcf6e",
+      "built_from_manifest_sha256": "41ebf0199489cbaab500db4b372fcf8460d4f88a0b1bc63954337eb999926cc3",
+      "executed_at": "2026-12-16T22:26:50.213247Z",
+      "real_duration_sec": 58,
       "result": "0 open in s1 (22 checks passed, 0 not); 0 open in s2 (22 checks passed, 0 not). See s1.txt and s2.txt.",
       "infrastructure_errors": []
     },
