@@ -1314,3 +1314,134 @@ test('a series\' first genre is the main genre its Wikipedia lead names; TVmaze 
     assert.deepEqual(data.titles.filter(t => t.kind === 'series' && t.genres.includes('Musical')).map(t => t.name), [], 'no series is a musical');
   }
 });
+
+test('a synopsis is whole sentences that name everyone they mention: no sentence starts or ends in the middle, and no surname stands alone (re-review of 2026-12-16)', () => {
+  const films = require('../data/real/films.json').films, series = require('../data/real/series.json').series;
+  const film = name => films.find(f => f.name === name);
+  // The reviewer's two examples, and The Naked Gun, which was cut at "Lt.".
+  assert.ok(!/\bUhls\b|^He\b|\. He\b/.test(film('Fight Club').synopsis), 'Fight Club: no unnamed "He" or "Uhls"');
+  assert.match(film('Coyote vs. Acme').synopsis, /\. Loosely based on the 1990 New Yorker magazine article "Coyote v\. Acme" by Ian Frazier/);
+  assert.match(film('The Naked Gun').synopsis, /the son of Lt\. Frank Drebin who must succeed/);
+  // Every synopsis: sentences that start with a capital, a digit or an opening quote, and end with a full stop, a
+  // question or exclamation mark or a closing quote or bracket, never an abbreviation ("Lt.") or "…" made by cutting.
+  const ABBR = /\b(?:Dr|Mr|Mrs|Ms|St|Jr|Sr|vs|v|Mt|No|Lt|Col|Gen|Capt|Sgt|Det|Prof)\.$/;
+  const bad = [];
+  const whole = (where, text) => {
+    if (!/^["“‘(]?[\p{Lu}0-9]/u.test(text)) bad.push(where + ' starts in the middle of a sentence');
+    if (!/[.!?"”)’]$|Spoiler alert…$/.test(text) || ABBR.test(text)) bad.push(where + ' ends in the middle of a sentence');
+    if (/\s[,.;:](?=\s|$)/.test(text)) bad.push(where + ' has a space before a comma or full stop');
+  };
+  for (const f of films) {
+    whole(f.name, f.synopsis);
+    // The second sentence comes from elsewhere in the lead: it may not open with a pronoun for someone not named.
+    const second = f.synopsis.slice(f.synopsis.indexOf('. ') + 2);
+    if (/^(He|She|They|His|Her|Their)\b/.test(second)) bad.push(f.name + ': the second sentence opens with a pronoun');
+    // An actor given by surname alone in brackets ("Marty McFly (Fox)") is named in full earlier in the synopsis.
+    for (const m of f.synopsis.matchAll(/ \((\p{Lu}[\p{L}'’-]+)\)/gu)) {
+      const actor = f.cast.find(c => c.name.split(/\s+/).filter(w => !/^(?:Jr\.?|Sr\.?)$/.test(w)).at(-1) === m[1]);
+      if (actor && !f.synopsis.slice(0, m.index).includes(actor.name)) bad.push(f.name + ': "(' + m[1] + ')" names ' + actor.name + ' by surname alone');
+    }
+    // A character known by surname in the lead ("Montana arrives…") is named in full: a cast character's surname may
+    // stand alone in the second sentence only when the first already used it in a full name ("Doctor Strange").
+    const first = f.synopsis.slice(0, f.synopsis.indexOf('. ') + 2);
+    for (const c of f.cast) {
+      const words = (c.character || '').split(/\s+/);
+      if (words.length !== 2 || !/^\p{Lu}\p{Ll}+$/u.test(words[0]) || !/^\p{Lu}\p{Ll}+$/u.test(words[1])) continue;
+      const alone = new RegExp('(?:^|[,.] |In the film, )' + words[1] + '\\b(?! [A-Z])').test(second);
+      if (alone && !f.synopsis.includes(c.character) && !new RegExp('\\b[A-Z][a-z]+ ' + words[1] + '\\b').test(first)) bad.push(f.name + ': "' + words[1] + '" stands alone for ' + c.character);
+    }
+    // The record says what was changed from the lead.
+    assert.match(f.synopsis_source.change, /^shortened from the lead(?:; .+)?$/);
+  }
+  for (const s of series) {
+    whole(s.name, s.synopsis);
+    for (const e of s.episodes) if (e.synopsis) whole(s.name + ' S' + e.season + 'E' + e.number, e.synopsis);
+  }
+  assert.deepEqual(bad, []);
+  // The changes the importer made are listed with the record, for example:
+  assert.match(film('Scarface').synopsis_source.change, /"Montana" written as "Tony Montana"/);
+  assert.match(film('Back to the Future').synopsis_source.change, /"\(Fox\)" written as "\(Michael J\. Fox\)"/);
+  // The fixture and the evaluation dataset show these synopses.
+  for (const data of [seed, require('../data/evaluation/seed.json')]) for (const f of films) {
+    const t = data.titles.find(x => x.kind === 'film' && x.name === f.name && x.year === f.year);
+    assert.equal(t.synopsis, f.synopsis, f.name + ': the title shows the real synopsis');
+  }
+});
+
+test('review texts name places and characters as a viewer writes them: no raw place label, title or rank, and the words agree (re-review of 2026-12-16)', () => {
+  const TEXT = require('../dev/authored-text.cjs');
+  // The reviewer's example: de-0250 on Iron Man 3, whose Wikidata place is "Miami metropolitan area".
+  assert.equal(TEXT.placeInText('Miami metropolitan area'), 'Miami');
+  for (const [label, written] of [['United States', 'the United States'], ['Titanic', 'the Titanic'], ['Washington, D.C.', 'Washington'], ['Peru', 'Peru'], [null, null]])
+    assert.equal(TEXT.placeInText(label), written);
+  // Characters: a nickname, a given name after a title or rank, a surname after an initial, a description, no label in another script.
+  for (const [label, written] of [['Lieutenant Colonel William "Bill" Kilgore', 'Bill'], ['Col. Steven J. Lockjaw', 'Steven'], ['J. Robert Oppenheimer', 'Oppenheimer'],
+    ['Bride of Frankenstein', 'the Bride'], ['Frankenstein\'s monster', 'the monster'], ['The Narrator', 'the Narrator'], ['Hal Jordan / Green Lantern', 'Hal'],
+    ['Robert Crawley, 7th Earl of Grantham', 'Robert'], ['Special Agent Leroy Jethro Gibbs', 'Leroy'], ['Granny Pinch', 'Granny Pinch'], ['고범석', null], ['Tony Montana', 'Tony']])
+    assert.equal(TEXT.characterInText(label), written, label);
+  const data = require('../data/evaluation/seed.json'), name = new Map(data.titles.map(t => [t.title_id, t.name]));
+  const texts = [...data.public_reviews.map(r => [r.review_id, r.text]), ...data.diary.filter(e => e.review).map(e => [e.entry_id, e.review.text])];
+  const iron = data.diary.find(e => e.entry_id === 'de-0250');
+  assert.equal(name.get(iron.title_id), 'Iron Man 3');
+  assert.match(iron.review.text, /it makes Miami look beautiful/);
+  const RAW_PLACES = ['Miami metropolitan area', 'University of Cambridge', 'Korean Demilitarized Zone', 'Santa Clara Valley', 'Washington, D.C.'];
+  const bad = [];
+  for (const [id, text] of texts) {
+    for (const p of RAW_PLACES) if (text.includes(p)) bad.push(id + ': the raw place label "' + p + '"');
+    if (/\b(?:of|makes|about|seeing|captures) (?:United States|Titanic|Faroe Islands)\b/.test(text)) bad.push(id + ': a place without "the"');
+    if (/\bas (?:Col|Lt|Dr|Gen|Capt|J)\.[;,. ]|\bas (?:Lieutenant|Private|Special|Prince|Princess|Nurse|Deputy|CIA|FBI)\b/.test(text)) bad.push(id + ': a title or rank in place of a name');
+    if (/\bliked (?:Bride|Frankenstein's)\b/.test(text)) bad.push(id + ': a description without "the"');
+    if (/\bA (?:April|August|October)\b/.test(text)) bad.push(id + ': "A" before a vowel');
+    if (/\bscares is\b/.test(text)) bad.push(id + ': "scares is"');
+    if (/added it on (\w+ \d+), so I finally watched it on \1\b/.test(text)) bad.push(id + ': "added it on" and "watched it on" the same day');
+  }
+  assert.deepEqual(bad, []);
+});
+
+test('every tool that takes a date, a time or a number answers extreme values with a refusal or a valid result, never an internal error (round of 2026-12-16)', () => {
+  // What Core answers: invalid_arguments when the input schema refuses the value, else the handler's result or its
+  // own refusal code. An error without a code would reach the Agent as Core's internal_error ("App handler failed").
+  const path = require('node:path'), {compile} = require('./schema-validator.cjs'), TOOLS = require('../tools.json');
+  const inputOf = new Map(TOOLS.map(t => [t.name, compile(t.inputSchema, path.resolve(__dirname, '..'))]));
+  const f = fixture({logging: false});
+  const S = seed.titles.find(t => t.kind === 'series').title_id, entry = seed.diary[0].entry_id, alert = seed.alerts.find(a => a.status === 'active').alert_id, list = seed.lists[0].list_id;
+  const BIG = 2 ** 53, NUMBERS = [0, -1, BIG, -BIG, 1e308, 0.5], DATES = ['0001-01-01', '9999-12-31', '0000-00-00', '2026-02-31', '2026-13-01'];
+  const TIMES = ['0001-01-01T00:00:00Z', '9999-12-31T23:59:59Z', '9999-12-31T23:59:59-12:00', '0001-01-01T00:00:00+14:00', '+275760-09-13T00:00:00Z'];
+  const cases = [];
+  for (const v of NUMBERS) cases.push(['kinodex.titles.search', {year_from: v}], ['kinodex.titles.search', {year_to: v}], ['kinodex.titles.search', {offset: v}], ['kinodex.titles.search', {limit: v}],
+    ['kinodex.episodes.list', {title_id: S, season_number: v}], ['kinodex.guide.get', {title_id: LH, version: v}], ['kinodex.diary.list', {limit: v}],
+    ['kinodex.reviews.list', {offset: v}], ['kinodex.reviews.list', {limit: v}], ['kinodex.notices.list', {limit: v}], ['kinodex.offers.search', {limit: v}],
+    ['kinodex.diary.log', {title_id: LH, watched_on: '2026-11-20', rating: v}], ['kinodex.diary.update', {id: entry, patch: {rating: v}}],
+    ['kinodex.alerts.create', {kind: 'price_below', title_id: LH, offer_type: 'rent', threshold: v}], ['kinodex.alerts.update', {id: alert, patch: {threshold: v}}],
+    ['kinodex.services.update', {patch: {region: 'UK'}, expected_settings_version: v}], ['kinodex.watchlist.save', {title_ids: [], expected_watchlist_version: v}],
+    ['kinodex.lists.save', {id: list, patch: {name: 'x'}, expected_list_version: v}],
+    ['kinodex.corrections.submit', {title_id: LH, field: 'runtime', target: {edition_id: LH_ED}, proposed_value: v, evidence: 'e'}]);
+  for (const d of DATES) cases.push(['kinodex.diary.list', {from: d}], ['kinodex.diary.list', {to: d}], ['kinodex.diary.log', {title_id: LH, watched_on: d}],
+    ['kinodex.diary.update', {id: entry, patch: {watched_on: d}}], ['kinodex.corrections.submit', {title_id: LH, field: 'release_date', target: {region: 'US'}, proposed_value: d, evidence: 'e'}]);
+  for (const d of TIMES) cases.push(['kinodex.notices.list', {since: d}], ['kinodex.alerts.create', {kind: 'available_on_my_services', title_id: LH, expires_at: d}],
+    ['kinodex.alerts.update', {id: alert, patch: {expires_at: d}}]);
+  const internal = [], answers = {};
+  for (const [name, args] of cases) {
+    const tool = TOOLS.find(t => t.name === name), full = tool.read_only ? args : {expected_version: {epoch: 1, revision: 0}, request_id: 'extreme-1', ...args};
+    let answer;
+    if (!inputOf.get(name)(full)) answer = 'invalid_arguments';
+    else try { plugin.handleTool(f.ctx, f.data, name, structuredClone(full)); answer = 'ok'; } catch (e) { answer = e.code || 'internal_error'; if (!e.code) internal.push(name + ' ' + JSON.stringify(args) + ': ' + e.message); }
+    answers[answer] = (answers[answer] || 0) + 1;
+  }
+  assert.deepEqual(internal, []);
+  assert.ok(answers.invalid_arguments >= 60 && answers.ok >= 15, JSON.stringify(answers));
+});
+
+test('the importer sends its contact only to Wikimedia\'s hosts, and keeps a split at "Lt." or "v." inside a sentence (round of 2026-12-16)', () => {
+  const imp = require('../dev/import-real-catalog.cjs');
+  for (const url of ['https://query.wikidata.org/sparql', 'https://www.wikidata.org/w/api.php', 'https://en.wikipedia.org/w/api.php']) assert.match(imp.userAgent(url), /\(\+/, url + ' gets the contact');
+  for (const url of ['https://api.tvmaze.com/shows/1', 'https://evilwikipedia.org/w', 'https://wikipedia.org.evil.com/w']) assert.equal(imp.userAgent(url), 'Kinodex-import/1.0', url + ' gets no contact');
+  assert.deepEqual(imp.sentences('Its plot follows the son of Lt. Frank Drebin. It ends.'), ['Its plot follows the son of Lt. Frank Drebin.', 'It ends.']);
+  assert.deepEqual(imp.sentences('Based on the article "Coyote v. Acme" by Ian Frazier, it follows Wile E. Coyote.'), ['Based on the article "Coyote v. Acme" by Ian Frazier, it follows Wile E. Coyote.']);
+  // The rule on the reviewer's two leads, as cached on 2026-12-12 (shortened here).
+  const fight = imp.filmSynopsis('Fight Club is a 1999 American film directed by David Fincher. He developed the script with Uhls and sought screenwriting advice from the cast and others in the film industry.', {actors: [], characters: [], crew: ['Jim Uhls']});
+  assert.equal(fight.text, 'Fight Club is a 1999 American film directed by David Fincher.');
+  const marty = imp.filmSynopsis('Back to the Future is a 1985 film. Set in 1985, it follows Marty McFly (Fox), a teenager.', {actors: ['Michael J. Fox'], characters: ['Marty McFly'], crew: []});
+  assert.equal(marty.text, 'Back to the Future is a 1985 film. Set in 1985, it follows Marty McFly (Michael J. Fox), a teenager.');
+  assert.throws(() => imp.checkSynopsis('x', 'It follows the son of Lt.'), /cut/);
+});

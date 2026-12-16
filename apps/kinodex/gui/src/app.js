@@ -26,11 +26,13 @@ const ALERT_KIND = {available_on_my_services: 'When it is on my services', price
 const FIELD_LABEL = {runtime: 'Runtime of a version', release_date: 'Release date', certification: 'Certification', credit: 'Cast or crew credit', guide_item: 'Parents guide item'};
 const REASON = {seed: 'First published', published_update: 'Published update', correction_approved: 'Correction approved'};
 const root = document.querySelector('#app');
-let csrf = '', tools = new Set(), account = null, people = [], services = [];
-// The version observed by the read that rendered the current page. Writes send it unchanged, so a change made
-// elsewhere in the meantime (by the assistant, a catalog event or time passing) is reported as a conflict.
-let pageVersion = null, busy = false;
-const pending = new Map(); // unchanged write -> request ID, so a retry after a lost response cannot repeat it
+let csrf = '', tools = new Set(), account = null, accountVersion = null, people = [], services = [], sessionExpired = false;
+// The version observed by the earliest read of the render that drew the current page (paint(), below). Writes send it
+// unchanged, so a change made elsewhere in the meantime (by the assistant, a catalog event or time passing) is reported
+// as a conflict. `latest` is the newest version any answer carried.
+let pageVersion = null, latest = null, busy = false;
+const sameVersion = (a, b) => !!a && !!b && a.epoch === b.epoch && a.revision === b.revision;
+const pending = new Map(); // unchanged write -> request ID, so a retry after a lost or busy response cannot repeat it
 // Per-page choices that are not records: filters, revealed spoilers, an unsaved reorder or list being edited.
 const ui = {revealed: new Set(), guideSpoilers: new Set(), allSynopses: new Set()};
 
@@ -246,6 +248,7 @@ const CSS2 = `
 .filters{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px 12px;padding:14px 16px;margin:10px 0;background:#fff;border:1px solid var(--line);border-radius:12px}
 .filters .field{font-size:12px}
 .filters .form-actions{grid-column:1/-1;margin-top:0}
+.filters .inline-error{grid-column:1/-1;margin-top:0}
 .pager{display:flex;gap:10px;align-items:center;justify-content:center;margin-top:14px}
 .poster-grid{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:18px 16px}
 .poster-grid a{display:flex;flex-direction:column;gap:7px;text-decoration:none;color:var(--ink)}
@@ -350,6 +353,21 @@ a:has(> .poster){text-decoration:none}
 .entry h2 a{color:var(--ink);text-decoration:none}
 form .sec-head{margin-top:22px}
 .credits-table td:first-child{width:40%}
+.kx-loading{display:flex;flex-direction:column;align-items:center;gap:12px;padding:56px 16px 72px;color:var(--muted)}
+.kx-loading p{margin:0;font-weight:600}
+.kx-spinner{width:30px;height:30px;border-radius:50%;border:3px solid var(--indigo-soft);border-top-color:var(--indigo);animation:kx-spin .8s linear infinite}
+@keyframes kx-spin{to{transform:rotate(360deg)}}
+.kx-skel{display:flex;flex-direction:column;gap:10px;width:min(560px,100%)}
+.kx-skel i{display:block;height:14px;border-radius:7px;background:#e3e4ec}
+.kx-skel i:nth-child(2){width:82%}.kx-skel i:nth-child(3){width:64%}
+#app[aria-busy=true] #page:not(:has([data-loading])){opacity:.5;transition:opacity .15s;pointer-events:none}
+#status[data-state=loading]::before,#status[data-state=saving]::before{content:"";display:inline-block;width:9px;height:9px;margin-right:7px;border-radius:50%;border:2px solid #c9c8ef;border-top-color:var(--indigo);vertical-align:-1px;animation:kx-spin .8s linear infinite}
+#status[data-state=changed],#status[data-state=sync]{color:var(--amber)}
+#status[data-state=expired],#status[data-state=busy]{color:var(--red)}
+#page:focus{outline:none}
+[data-page-note] p{margin:0}
+[data-page-note],.title-l,.inline-error{overflow-wrap:anywhere}
+@media (prefers-reduced-motion:reduce){.kx-spinner,#status::before{animation:none}}
 @media (max-width:980px){
 .hero{grid-template-columns:120px minmax(0,1fr)}
 .hero-side{max-width:none}
@@ -598,20 +616,66 @@ const sevEl = s => el('span', {class: 'sev', 'data-sev': s}, el('i'), el('i'), e
 const epCode = e => 'S' + e.season_number + '.E' + e.number;
 
 // ---------- Host connection ----------
-async function request(url, method = 'GET', value) {
+// While another MCP client (an assistant reading back to back) holds Core's file lock, Core gives up waiting after 2.5 s
+// (runtime/core/mcp.cjs) and the Host answers for it (runtime/web/server.cjs): 400 with Core's
+// {"code":-32001,"message":"App is locked; …"} or "MCP request timed out", 400 "Tool discovery failed" on /api/tools,
+// or 403 "Business operation not permitted" on /api/call when its own tools/list failed. None of these ran the tool.
+// Each is "busy" here, and the page never shows the Host's or Core's words for it. A 403 for a tool this page did not
+// discover, and 403 "Invalid request token", are refusals, not busy answers, and are never asked again.
+const LOCKED = /App is locked|MCP request timed out|-32001/;
+function hostBusy(url, status, text, name) {
+  if (url === '/api/tools') return status === 400 && (/Tool discovery failed/.test(text) || LOCKED.test(text));
+  if (url !== '/api/call' || !tools.has(name)) return false;
+  return status === 400 ? LOCKED.test(text) : status === 403 && text === 'Business operation not permitted';
+}
+const coded = (code, detail = '') => Object.assign(Error(MESSAGES[code] || MESSAGES.http), {code, detail});
+// The background check's read carries X-Kinodex-Check, so a test or a person reading the network can tell it from a
+// page's own reads (the Host ignores the header).
+async function request(url, method = 'GET', value, {background = false} = {}) {
   let r;
   try {
-    r = await fetch(url, {method, headers: method === 'POST' ? {'Content-Type': 'application/json', 'X-Pale-CSRF': csrf} : {},
+    r = await fetch(url, {method, headers: method === 'POST' ? {'Content-Type': 'application/json', 'X-Pale-CSRF': csrf, ...(background ? {'X-Kinodex-Check': 'background'} : {})} : {},
       ...(method === 'POST' ? {body: JSON.stringify(value)} : {})});
-  } catch { throw Object.assign(Error('The connection to Kinodex dropped before it answered.'), {code: 'connection_lost'}); }
+  } catch { throw coded('connection_lost'); }
   const out = await r.json().catch(() => ({}));
-  if (!r.ok) throw Object.assign(Error(out.error || 'Request failed'), {code: 'http_' + r.status});
+  const text = String(out.error || '');
+  if (!r.ok && hostBusy(url, r.status, text, value?.name)) throw coded('busy', text);
+  // A 401 ("Access link required") means this page's session is not the Host's: a restarted Host makes a new access link
+  // and a new session cookie at every start (runtime/web/server.cjs answers 401 before it checks the request token). Only
+  // that new link opens a session again, so nothing is asked again, the background check stops, and the page says so.
+  if (r.status === 401) { sessionExpired = true; throw coded('access_link', text); }
+  // A 403 "Invalid request token": the session's token no longer matches; only a reload opens a new session.
+  if (r.status === 403 && url === '/api/call' && text === 'Invalid request token') { sessionExpired = true; throw coded('session_expired', text); }
+  if (r.status === 403 && url === '/api/call' && text === 'Business operation not permitted') throw coded('not_available', text);
+  if (!r.ok) throw Object.assign(coded('http', text), {code: 'http_' + r.status});
+  if (out.version) latest = out.version;
   return out;
 }
-// Plain wording for each Kinodex and Core refusal; explain() adds the specifics Kinodex reports.
+// A read or the tool list that met a busy Host is asked again after about 0.4, 0.9, 1.8 and 3.5 s, each up to a quarter
+// longer at random (6.6 to 8.3 s in all, never in step with another client); then the page says Kinodex is busy. A write
+// is sent once: a busy answer keeps its request ID, so trying again resends the same request (write(), below).
+const RETRY_MS = [400, 900, 1800, 3500];
+const pause = attempt => new Promise(done => setTimeout(done, RETRY_MS[attempt] * (1 + Math.random() / 4)));
+async function patiently(send) {
+  for (let attempt = 0; ; attempt++) {
+    try { return await send(); }
+    catch (error) { if (error.code !== 'busy' || attempt >= RETRY_MS.length) throw error; await pause(attempt); }
+  }
+}
+// Plain wording for each Kinodex, Core and Host answer; explain() adds the specifics Kinodex reports. A code not listed
+// here gets the generic `refused` sentence, never Core's or the Host's own words.
 const MESSAGES = {
-  stale_version: 'Something changed since this page was loaded (in another window, by the assistant, a catalog update or time passing). Refresh, then try again.',
+  stale_version: 'Something changed since this page was loaded (in another window, by the assistant, a catalog update or time passing). The page now shows the current state: check it, then try again.',
   connection_lost: 'The connection dropped before Kinodex answered. Try again: the same request is resent, so it cannot be applied twice.',
+  busy: 'Kinodex is busy right now. Try again in a moment.',
+  busy_write: 'Kinodex is busy right now and did not answer in time. Try again: the same request is resent, so it cannot be applied twice.',
+  session_expired: 'Your session has expired. Reload the page to continue.',
+  access_link: 'This page\'s access link is no longer valid. Open the link the Host printed.',
+  not_available: 'That action is not available in this run.',
+  http: 'Kinodex could not answer that request. Try again in a moment.',
+  refused: 'Kinodex could not do that just now. Try again in a moment.',
+  sync_failed: 'Kinodex could not check this page for changes. It checks again every few seconds.',
+  changed: 'Something changed elsewhere since this page was loaded. The page shows it as soon as you finish here.',
   not_found: 'Kinodex has no such record.',
   invalid_date: 'That date is not allowed.',
   invalid_rating: 'Ratings go in half stars, from ½ to 5.',
@@ -622,28 +686,81 @@ const MESSAGES = {
   already_submitted: 'You already have an open correction for this. Wait for its decision, or amend it if more information is asked for.',
   already_decided: 'This correction has already been decided or withdrawn.',
   no_change: 'Nothing would change: that is already the current value.',
-  object_version_conflict: 'This list or setting changed since you opened it. Refresh, then try again.',
+  object_version_conflict: 'This list or setting changed since you opened it. The page now shows the current state: check it, then try again.',
   idempotency_conflict: 'This request was already used for a different change. Refresh, then try again.',
   invalid_arguments: 'Some fields are missing or not valid.',
   permission_denied: 'This account can read Kinodex but cannot make changes.'
 };
-const DETAIL = new Set(['not_found', 'invalid_date', 'invalid_threshold', 'already_true', 'invalid_arguments', 'not_active', 'already_submitted', 'already_decided']);
+// What Kinodex reported is added to these (explain(), below); never to invalid_arguments, whose detail is Core's.
+const DETAIL = new Set(['not_found', 'invalid_date', 'invalid_threshold', 'already_true', 'not_active', 'already_submitted', 'already_decided']);
+const WRITES = new Set([T.updateServices, T.saveWatchlist, T.log, T.updateEntry, T.deleteEntry, T.createList, T.saveList, T.deleteList, T.createAlert, T.updateAlert,
+  T.deleteAlert, T.submit, T.amend, T.withdraw]);
 async function call(name, args = {}) {
-  const r = await request('/api/call', 'POST', {name, arguments: args});
-  if (!['ok', 'committed', 'ready'].includes(r.status)) throw Object.assign(Error(MESSAGES[r.status] || r.message || r.status), {code: r.status, detail: r.message});
+  const send = () => request('/api/call', 'POST', {name, arguments: args});
+  let r;
+  if (!WRITES.has(name)) r = await patiently(send);
+  else try { r = await send(); } catch (error) { throw error.code === 'busy' ? Object.assign(Error(MESSAGES.busy_write), {code: 'busy', detail: error.detail}) : error; }
+  if (!['ok', 'committed', 'ready'].includes(r.status)) throw Object.assign(Error(MESSAGES[r.status] || MESSAGES.refused), {code: r.status, detail: r.message || ''});
+  // The earliest read of a render gives the page its version (paint(), below).
+  if (!WRITES.has(name) && rendering && rendering.ticket === ticket && !rendering.version && r.version) rendering.version = r.version;
   return r;
 }
+// The route's own record read (the title, person, diary entry or list the address names). Its not_found or
+// invalid_arguments, while the page is being opened, means the address names nothing: refresh() shows Not found.
+const own = promise => promise.catch(error => { throw Object.assign(error, {own: true}); });
+// Any other read of a page: one refused for what it asked leaves its part of the page out, and the page says so in place
+// and on the status line (refresh(), below); the page stands. A busy Host, a lost connection or an expired session still
+// go to the page as a whole.
+const PAGE_WIDE = ['busy', 'connection_lost', 'session_expired', 'access_link'];
+function part(promise, fallback, what) {
+  const at = rendering;
+  return promise.catch(error => {
+    if (PAGE_WIDE.includes(error.code) || /^http_/.test(error.code || '')) throw error;
+    if (at) at.missed.push(what);
+    return fallback;
+  });
+}
+// An address value shown back in a note, cut short so a long one cannot push the page sideways.
+const echo = v => (String(v).length > 40 ? String(v).slice(0, 37) + '…' : String(v));
 const can = name => tools.has(name);
 const writable = () => [T.log, T.saveWatchlist, T.createList, T.createAlert, T.submit, T.updateServices].some(can);
 
 // ---------- routing: #/<view>/<arg>/<arg> (the Host refuses query strings) ----------
+// An address whose escapes do not decode (#/title/%E0%A4%A) is no page: route() marks it `bad`, and refresh() shows Not
+// found for it, as for an unknown view (#/nonsense, #/constructor), a view given more parts than it takes, or a missing or
+// malformed record ID (#/title/, #/list/, the tools' own ID pattern). The other parts are page choices (search words, a
+// season, a guide version, a year) that the view checks against the tools' schemas before its read; one it cannot use
+// gives the page with a note, never Not found.
 function route() {
-  const [view, ...args] = location.hash.replace(/^#\/?/, '').split('/').map(decodeURIComponent);
-  return {view: view || 'titles', args};
+  let parts;
+  try { parts = location.hash.replace(/^#\/?/, '').split('/').map(decodeURIComponent); } catch { parts = null; }
+  if (!parts) return {view: '', args: [], bad: true};
+  while (parts.length > 1 && parts.at(-1) === '') parts.pop();
+  const [view, ...args] = parts;
+  return {view: view || 'titles', args, bad: false};
 }
+// How many parts after the view each view takes, and the parts after a title's ID.
+const TAKES = {titles: 1, title: 4, person: 1, watch: 1, watchlist: 1, diary: 1, entry: 2, log: 2, reviews: 1, lists: 0, list: 2, alerts: 0, corrections: 0,
+  notices: 0, account: 0, credits: 1};
+const TITLE_TAKES = {'': 1, credits: 2, guide: 3, episodes: 4, edit: 3};
+const RECORD_ID = /^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$/;
+function noPage(r) {
+  if (r.bad || !Object.hasOwn(VIEWS, r.view) || r.args.length > TAKES[r.view]) return true;
+  const [a, b] = r.args;
+  if (['title', 'person', 'entry', 'log', 'list'].includes(r.view) && !(a && RECORD_ID.test(a))) return true;
+  if (r.view === 'title' && (!Object.hasOwn(TITLE_TAKES, b || '') || r.args.length > TITLE_TAKES[b || ''])) return true;
+  if (r.view === 'watchlist' && a && a !== 'edit') return true;
+  if (['entry', 'list'].includes(r.view) && b && b !== 'edit') return true;
+  if (r.view === 'list' && a === 'new' && b) return true;
+  if (['log', 'credits'].includes(r.view) && (r.view === 'log' ? b : a) && !RECORD_ID.test(r.view === 'log' ? b : a)) return true;
+  return false;
+}
+const notFound = () => Object.assign(Error(MESSAGES.not_found), {code: 'not_found', own: true});
+// The tools' limits on words a person types or an address carries (tools.json: titles.search and offers.search take at
+// most 200 characters; a list name 120; evidence 2,000).
+const SEARCH_MAX = 200;
 const hashOf = (...xs) => '#/' + xs.filter(x => x != null && x !== '').map(encodeURIComponent).join('/');
 let scrollNext = true;
-window.addEventListener('hashchange', () => { scrollNext = true; refresh(); });
 // A real link (it can be opened in a new tab); a plain click on the current route refreshes it.
 function link(path, attrs = {}, ...children) {
   const href = hashOf(...path), {onclick: own, ...rest} = attrs;
@@ -664,18 +781,19 @@ async function navigate(path) {
 // ---------- layout: header (mark, search, account, Refresh), sections, status, then the page ----------
 const status = el('p', {role: 'status', 'aria-live': 'polite', id: 'status'}, 'Connecting…');
 const nav = el('nav', {class: 'kx-nav', 'aria-label': 'Kinodex sections'});
-const searchBox = el('input', {type: 'search', name: 'query', placeholder: 'Search films and series', 'aria-label': 'Search titles'});
+// The search box takes what titles.search takes: at most 200 characters (its schema's maxLength).
+const searchBox = el('input', {type: 'search', name: 'query', maxlength: String(SEARCH_MAX), placeholder: 'Search films and series', 'aria-label': 'Search titles'});
 const searchForm = el('form', {class: 'kx-search', role: 'search', onsubmit: e => { e.preventDefault(); ui.titles = {}; const h = hashOf('titles', searchBox.value.trim()); if (location.hash === h) refresh(); else location.hash = h; }},
   el('span', {class: 'lens', 'aria-hidden': 'true'}), searchBox);
 const who = link(['account'], {class: 'kx-account', 'data-account': ''});
-const page = el('main', {class: 'page', id: 'page'});
-const paint = (...xs) => page.replaceChildren(...xs.flat().filter(x => x != null && x !== false));
+const page = el('main', {class: 'page', id: 'page', tabindex: '-1'});
 const dialog = el('dialog', {'aria-labelledby': 'dialog-title'});
 const header = el('header', {class: 'kx-header'},
   el('div', {class: 'kx-top'},
     link(['titles'], {class: 'kx-brand', 'aria-label': 'Kinodex home'}, el('span', {class: 'kx-mark', 'aria-hidden': 'true'}), el('h1', {}, 'Kinodex')),
     searchForm, who,
-    el('button', {type: 'button', class: 'kx-refresh', 'data-action': 'refresh', onclick: () => { ui.order = null; ui.listEdit = null; refresh(); }}, '↻ Refresh')),
+    // Refresh reads everything again, the tool list and the account included, and starts an open editor again.
+    el('button', {type: 'button', class: 'kx-refresh', 'data-action': 'refresh', onclick: () => { ui.order = null; ui.listEdit = null; refresh({full: true}); }}, '↻ Refresh')),
   nav);
 const footer = el('footer', {class: 'kx-foot'}, 'Titles, episodes, cast and crew from Wikidata, Wikipedia (CC BY-SA 4.0) and TVmaze (CC BY-SA 4.0). Pictures from Wikimedia Commons. ',
   link(['credits'], {'data-action': 'picture-credits'}, 'Credits'));
@@ -686,7 +804,8 @@ const SECTION_OF = {title: 'titles', person: 'titles', entry: 'diary', log: 'dia
 function renderHeader(r) {
   const current = SECTION_OF[r.view] || r.view;
   nav.replaceChildren(...SECTIONS.map(([view, text]) => link([view], {'aria-current': view === current ? 'page' : false}, text)));
-  const owner = people.find(p => p.owner) || {name: account.owner_person_id};
+  if (!account) return;
+  const owner = people.find(p => p.owner) || {name: 'Your account'};
   who.replaceChildren(el('div', {class: 'who'}, el('strong', {}, owner.name),
     el('small', {}, account.region + ' · ' + (account.service_ids.map(serviceName).join(', ') || 'no services'))),
   el('span', {class: 'avatar-dot', 'aria-hidden': 'true'}, initials(owner.name)));
@@ -695,22 +814,125 @@ function renderHeader(r) {
   if (on && nav.scrollWidth > nav.clientWidth) nav.scrollLeft += on.getBoundingClientRect().left - nav.getBoundingClientRect().left - (nav.clientWidth - on.offsetWidth) / 2;
 }
 
-function say(text) { status.textContent = text; delete status.dataset.error; delete status.dataset.code; }
-function fail(error, box) {
-  status.textContent = scrub(error.message); status.dataset.error = 'true'; status.dataset.code = error.code || 'error';
-  if (box) { box.textContent = scrub(error.message); box.dataset.code = error.code || 'error'; box.title = scrub(error.detail); }
+// ---------- status line, tab title, loading ----------
+// #status[data-state] says what the line holds: "fresh" ("Up to date.", said only right after the page's data was read,
+// by a render or by the background check), "loading", "saving", "changed" (a change made elsewhere waits until the person
+// finishes a form or dialog), "sync" (two background checks in a row failed), "expired", "busy", "message" (a
+// confirmation), "none" (a page that shows no data, such as Not found) or "error" (a refusal, with data-error and data-code).
+function sayState(state, text, code) {
+  status.textContent = text; status.dataset.state = state;
+  delete status.dataset.error;
+  if (code) status.dataset.code = code; else delete status.dataset.code;
 }
+const say = text => sayState('message', text);
+const fresh = () => sayState('fresh', 'Up to date.');
+const current = () => (['not-found', 'access', 'busy', 'error'].includes(root.dataset.view) ? sayState('none', '') : fresh());
+function fail(error, box) {
+  sayState('error', scrub(error.message), error.code || 'error');
+  status.dataset.error = 'true';
+  if (box) { box.textContent = scrub(error.message); box.dataset.code = error.code || 'error'; }
+}
+// While a read runs the page is marked busy and its write buttons are off. A page that stays (a filter, Show more, the
+// same address again) is dimmed under "Loading…"; a page change shows a loading panel in its place (placeholder()), so
+// the old page never stands under the new address (CSS: #app[aria-busy=true]).
 function loading(on) {
   root.setAttribute('aria-busy', String(on));
   for (const b of page.querySelectorAll('[data-write]')) b.disabled = on || b.hasAttribute('data-off');
 }
+// The tab title follows the page: "<item or page> · Kinodex".
+const setTitle = text => { document.title = text ? text + ' · Kinodex' : 'Kinodex'; };
+const placeholder = () => el('div', {class: 'kx-loading', 'data-loading': ''}, el('span', {class: 'kx-spinner', 'aria-hidden': 'true'}), el('p', {}, 'Loading…'),
+  el('div', {class: 'kx-skel', 'aria-hidden': 'true'}, el('i'), el('i'), el('i')));
+// Views draw through paint(r, …): only the render that is still current may replace the page, and only then does the page
+// take that render's version.
+let ticket = 0, rendering = null;
+function paint(r, ...xs) {
+  if (r.ticket !== ticket) return false;
+  page.replaceChildren(...xs.flat(Infinity).filter(x => x != null && x !== false));
+  pageVersion = r.version || latest;
+  return true;
+}
+
+// ---------- focus, dialogs and panels ----------
+// A selector that finds the same control again after the page is drawn anew (by a write, the background check or a
+// refusal): its action, name or link, inside the record it belongs to.
+const cssEscape = v => globalThis.CSS.escape(v);
+const RECORD_ATTRS = ['data-alert-id', 'data-correction-id', 'data-entry-id', 'data-list-id', 'data-offer-id', 'data-review-id', 'data-episode-id', 'data-title-id'];
+function focusKey(node) {
+  if (!node || node === document.body || !root.contains(node) || node.closest('dialog')) return null;
+  const own = ['data-action', 'data-filter', 'data-source', 'data-season', 'data-field'].find(a => node.hasAttribute(a));
+  let sel = own ? node.tagName.toLowerCase() + '[' + own + '="' + cssEscape(node.getAttribute(own)) + '"]'
+    : node.tagName === 'A' && node.getAttribute('href') ? 'a[href="' + cssEscape(node.getAttribute('href')) + '"]'
+    : node.name ? node.tagName.toLowerCase() + '[name="' + cssEscape(node.name) + '"]' + (['checkbox', 'radio'].includes(node.type) ? '[value="' + cssEscape(node.value) + '"]' : '')
+    : node.tagName === 'SUMMARY' && node.parentElement?.dataset.panel ? 'details[data-panel="' + cssEscape(node.parentElement.dataset.panel) + '"] > summary' : null;
+  if (!sel) return null;
+  const holder = node.parentElement?.closest(RECORD_ATTRS.map(a => '[' + a + ']').join(','));
+  if (holder) { const a = RECORD_ATTRS.find(x => holder.hasAttribute(x)); sel = '[' + a + '="' + cssEscape(holder.getAttribute(a)) + '"] ' + sel; }
+  return sel;
+}
+const refocus = key => { const n = key && root.querySelector(key); if (n && !n.disabled) { n.focus({preventScroll: true}); return document.activeElement === n; } return false; };
+// What a person had open or typed on the page, kept when the same address is drawn anew: open panels (<details>), and the
+// values of form fields when the page draws itself anew (the background check, or the re-read after a stale refusal).
+// A redraw the person asked for (Refresh, Clear, Apply) shows what was read, not what was typed before.
+function keepView({fields: keepFields = false} = {}) {
+  const open = [...page.querySelectorAll('details[open]')].map(d => d.dataset.panel || d.querySelector(':scope > summary')?.textContent);
+  const fields = keepFields ? [...page.querySelectorAll('input[name], select[name], textarea[name]')].map(n => ({key: focusKey(n), type: n.type, value: n.value, checked: n.checked})) : [];
+  return () => {
+    for (const d of page.querySelectorAll('details')) if (open.includes(d.dataset.panel || d.querySelector(':scope > summary')?.textContent)) d.open = true;
+    for (const f of fields) {
+      const n = f.key && root.querySelector(f.key);
+      if (!n) continue;
+      if (['checkbox', 'radio'].includes(n.type)) n.checked = f.checked; else if (n.value !== f.value) { n.value = f.value; n.dispatchEvent(new Event('change')); }
+    }
+  };
+}
+// A summary says whether its panel is open (aria-expanded), and Escape closes an open panel, giving its summary the focus.
+const markPanels = () => { for (const s of page.querySelectorAll('details > summary')) s.setAttribute('aria-expanded', String(s.parentElement.open)); };
+document.addEventListener('toggle', e => { const s = e.target.querySelector?.(':scope > summary'); if (s) s.setAttribute('aria-expanded', String(e.target.open)); }, true);
+document.addEventListener('keydown', e => {
+  if (e.key !== 'Escape' || dialog.open || e.defaultPrevented) return;
+  const open = document.activeElement?.closest?.('details[open]');
+  if (open && page.contains(open)) { e.preventDefault(); open.open = false; open.querySelector(':scope > summary')?.focus(); }
+});
+// The control that opened a dialog: marked aria-expanded while the dialog is open, and given the focus back when it
+// closes, or its counterpart on the page drawn anew after a write. A route change (browser Back) closes an open dialog
+// first (hashchange, below): a dialog never outlives its page, and never writes from another page.
+let lastClicked = null, opener = null, dialogGone = false, dialogHash = '', pendingFocus = null;
+root.addEventListener('click', e => { lastClicked = e.target.closest('button, a, summary, [role=button]'); }, true);
+function showDialog() {
+  dialogGone = false; dialogHash = location.hash;
+  const from = document.activeElement && document.activeElement !== document.body ? document.activeElement : lastClicked;
+  opener = from ? {node: from, key: focusKey(from)} : null;
+  if (from?.hasAttribute('aria-haspopup')) from.setAttribute('aria-expanded', 'true');
+  dialog.showModal();
+}
+dialog.addEventListener('close', () => {
+  const was = opener;
+  opener = null;
+  if (!was) return;
+  if (was.node.isConnected) was.node.setAttribute('aria-expanded', 'false');
+  if (dialogGone) return;
+  setTimeout(() => {
+    if (was.node.isConnected && !was.node.disabled) { was.node.focus({preventScroll: true}); return; }
+    if (document.activeElement && document.activeElement !== document.body && root.contains(document.activeElement)) return;
+    if (!refocus(was.key)) page.focus({preventScroll: true});
+  });
+});
+// The attributes of a button that opens a dialog.
+const opens = {'aria-haspopup': 'dialog', 'aria-expanded': 'false'};
 // Adds what Kinodex reported to the plain wording: today's date for a future watch, the offer that already matches.
 function explain(error) {
   const d = error.detail || '';
   let text = error.message;
   if (error.code === 'invalid_date') {
     const m = /\((\d{4}-\d{2}-\d{2})\) is after today \((\d{4}-\d{2}-\d{2}) in (.+?)\)/.exec(d);
-    text = m ? 'A watch date cannot be in the future: ' + day(m[1]) + ' is after today, ' + day(m[2]) + '.' : text + ' ' + d;
+    // Kinodex's other date refusals (a watch before the release or the episode, an alert's end in the past) in words:
+    // never a field name or an ISO date.
+    const before = /before (.+?)'s earliest release \((\d{4}-\d{2}-\d{2})\)/.exec(d), aired = /before the episode aired \((\d{4}-\d{2}-\d{2})\)/.exec(d);
+    text = m ? 'A watch date cannot be in the future: ' + day(m[1]) + ' is after today, ' + day(m[2]) + '.'
+      : before ? 'A watch date cannot be before ' + before[1] + ' came out, on ' + day(before[2]) + '.'
+      : aired ? 'A watch date cannot be before the episode aired, on ' + day(aired[1]) + '.'
+      : /expires_at/.test(d) ? 'The end day must be after today.' : 'That date is not allowed: choose another day.';
   } else if (error.code === 'already_true') {
     const m = /offer \S+ \(([^,]+), (subscription|rent|buy|free_with_ads), ([A-Z]{2})(.*?)\) matches now/.exec(d);
     if (m) {
@@ -721,33 +943,42 @@ function explain(error) {
   } else if (DETAIL.has(error.code) && d) text += ' ' + d;
   return Object.assign(Error(text), {code: error.code, detail: d});
 }
-// One write: the version from the read that rendered the page (or the form's own base version), and a request
-// ID kept only after a lost response.
+// One write: the version from the read that rendered the page (or the form's own base version), and a request ID kept
+// only after a lost or busy answer (Kinodex may have committed it), so the retry is the same request and cannot apply
+// twice; any other answer clears it. The status line says "Saving…" while it runs, and the page it moves to says
+// "Loading…" until its data is read; then the line confirms the write. A write refused as stale reads the page again,
+// so it shows the current state (a record deleted elsewhere disappears), and closes a dialog built from the old record;
+// an editor (`stale`) keeps the person's unsaved changes and says how to start again.
 async function write(tool, args, {done, then, box, version, stale} = {}) {
   if (busy) return null;
   const full = {...args, expected_version: version || pageVersion}, signature = tool + JSON.stringify(full);
   if (!pending.has(signature)) pending.set(signature, 'web-' + crypto.randomUUID());
-  busy = true; loading(true);
+  // After the write, the focus goes back to the control that made it, or to the summary of the panel it was made in.
+  const panel = document.activeElement?.closest?.('details');
+  busy = true; pendingFocus = focusKey(panel && page.contains(panel) ? panel.querySelector(':scope > summary') : document.activeElement) || opener?.key || null; loading(true);
+  sayState('saving', 'Saving…');
   const locked = [...document.querySelectorAll('button[data-write]:not(:disabled)')]; for (const b of locked) b.disabled = true;
   if (box) { box.textContent = ''; delete box.dataset.code; }
   try {
     const result = await call(tool, {...full, request_id: pending.get(signature)});
     pending.delete(signature);
     if (then) await then(result); else await refresh({keepStatus: true});
-    say(typeof done === 'function' ? done(result) : done || 'Saved.');
+    if (!sessionExpired) say(typeof done === 'function' ? done(result) : done || 'Saved.');
     return result;
   } catch (error) {
-    // A lost response keeps its request ID: the retry is the same request, so Kinodex cannot apply it twice.
-    if (error.code === 'connection_lost') fail(Object.assign(Error(MESSAGES.connection_lost), {code: error.code}), box);
-    else {
-      pending.delete(signature);
-      const conflict = stale && ['stale_version', 'object_version_conflict'].includes(error.code);
-      fail(conflict ? Object.assign(Error(stale), {code: error.code, detail: error.detail}) : explain(error), box);
+    if (!['connection_lost', 'busy'].includes(error.code)) pending.delete(signature);
+    if (error.code === 'access_link') { linkView(); return null; }
+    const conflict = ['stale_version', 'object_version_conflict'].includes(error.code);
+    if (conflict && !stale) {
+      if (dialog.open) dialog.close();
+      await refresh({keepStatus: true, keepFields: true});
     }
+    fail(conflict && stale ? Object.assign(Error(stale), {code: error.code}) : explain(error), box);
     return null;
   } finally { busy = false; loading(false); for (const b of locked) if (b.isConnected) b.disabled = false; }
 }
-// A confirmation that can be cancelled; resolves true only for the confirming button.
+// A confirmation that can be cancelled; resolves true only for the confirming button. A confirmation closed by a route
+// change answers nothing: its page is gone, so neither the action nor its "kept" message runs.
 function confirmDialog({title, text, ok, okClass = 'danger'}) {
   return new Promise(resolve => {
     dialog.replaceChildren(el('form', {method: 'dialog'},
@@ -755,13 +986,35 @@ function confirmDialog({title, text, ok, okClass = 'danger'}) {
       el('div', {class: 'form-actions'},
         el('button', {type: 'submit', value: 'cancel', 'data-action': 'dialog-cancel'}, 'Cancel'),
         el('button', {type: 'submit', value: 'ok', class: okClass, 'data-action': 'dialog-ok'}, ok))));
-    dialog.onclose = () => resolve(dialog.returnValue === 'ok');
+    dialog.onclose = () => { if (!dialogGone) resolve(dialog.returnValue === 'ok' && location.hash === dialogHash); };
     dialog.returnValue = '';
-    dialog.showModal();
+    showDialog();
   });
 }
 const button = (text, attrs, onclick) => el('button', {type: 'button', 'data-write': '', ...attrs, onclick}, text);
 const field = (text, control, attrs = {}) => el('label', {class: 'field', ...attrs}, el('span', {}, text), control);
+// A required field says so in its label, and an empty one gets the form's own message: the forms are novalidate, so the
+// browser's bubble never shows in its place.
+const needed = (text, control, message, attrs) => { control.setAttribute('aria-required', 'true'); control.dataset.required = message; return field(text + ' (required)', control, attrs); };
+function missing(form, box) {
+  const n = [...form.querySelectorAll('[data-required]')].find(x => !x.disabled && !x.closest('[hidden]') && !String(x.value).trim());
+  if (!n) return false;
+  box.textContent = n.dataset.required; box.dataset.code = 'required'; n.focus();
+  return true;
+}
+// A price or a day outside what the field takes (its min and max) gets the form's own message before anything is sent.
+function badPrice(input, box) {
+  if (input.closest('[hidden]') || input.value === '') return false;
+  const v = Number(input.value);
+  if (Number.isFinite(v) && v >= Number(input.min) && v <= Number(input.max)) return false;
+  box.textContent = 'Enter a price from ' + input.min + ' to ' + Number(input.max).toLocaleString('en-US') + '.'; box.dataset.code = 'required'; input.focus();
+  return true;
+}
+function badDay(input, box) {
+  if (!input.value || ((!input.min || input.value >= input.min) && (!input.max || input.value <= input.max))) return false;
+  box.textContent = 'Choose a day from ' + day(input.min, {dow: false}) + ' to ' + day(input.max, {dow: false}) + '.'; box.dataset.code = 'required'; input.focus();
+  return true;
+}
 const checkbox = (text, attrs) => el('label', {class: 'check'}, el('input', {type: 'checkbox', ...attrs}), text);
 const select = (name, options, value) => {
   const s = el('select', {name}, ...options.map(([v, t]) => el('option', {value: v}, t)));
@@ -770,6 +1023,9 @@ const select = (name, options, value) => {
 };
 const errorBox = () => el('div', {class: 'inline-error', role: 'alert'});
 const empty = (title, text) => el('div', {class: 'empty', 'data-empty': ''}, el('h3', {}, title), el('p', {}, text));
+// The page's own note on an address value it could not use (a search too long, a season or year it does not have), shown
+// in place; the rest of the page is drawn as usual.
+const pageNote = notes => notes.length ? el('div', {class: 'banner info', role: 'note', 'data-page-note': ''}, el('p', {}, ...notes.flatMap((t, i) => [i ? ' ' : '', t]))) : null;
 const crumbs = (...items) => el('nav', {class: 'crumbs', 'aria-label': 'Breadcrumb'},
   ...items.flatMap((x, i) => [i ? el('span', {class: 'sep', 'aria-hidden': 'true'}, '/') : null,
     x.path ? link(x.path, {}, x.text) : el('span', {'aria-current': 'page'}, x.text)]));
@@ -794,10 +1050,17 @@ const readOnlyNote = () => writable() ? null : el('div', {class: 'banner info', 
 const RATINGS = [['', 'No rating'], ...[0.5, 1, 1.5, 2, 2.5, 3, 3.5, 4, 4.5, 5].map(r => [String(r), starText(r) + '  (' + r + ')'])];
 const yearOf = t => t.kind === 'series' ? t.year + '–' : String(t.year);
 // The catalog's year and kind for every listed title: the diary and lists name titles without them.
+// Read once per version: it changes only when something changed elsewhere (a catalog event), and Refresh reads it again.
+let catalogCache = null;
 async function catalog() {
-  const first = await call(T.search, {limit: 100});
-  const rest = first.total > 100 ? await Promise.all(Array.from({length: Math.ceil((first.total - 100) / 100)}, (_, i) => call(T.search, {limit: 100, offset: 100 * (i + 1)}))) : [];
-  return new Map([first, ...rest].flatMap(x => x.titles).map(t => [t.title_id, t]));
+  if (catalogCache && sameVersion(catalogCache.version, latest)) return catalogCache.map;
+  return part((async () => {
+    const first = await call(T.search, {limit: 100});
+    const rest = first.total > 100 ? await Promise.all(Array.from({length: Math.ceil((first.total - 100) / 100)}, (_, i) => call(T.search, {limit: 100, offset: 100 * (i + 1)}))) : [];
+    const map = new Map([first, ...rest].flatMap(x => x.titles).map(t => [t.title_id, t]));
+    catalogCache = {version: first.version, map};
+    return map;
+  })(), new Map(), 'the years and genres of the catalog');
 }
 
 // ---------- offers: JustWatch's rows on the title page and tiles in search, the person's own services marked ----------
@@ -942,13 +1205,17 @@ async function readReviews(args) {
 }
 
 // A write page opened directly (a deep link or a reload) in a run whose policy allows reads only.
-function readOnlyPage(title, back) {
-  paint(el('h2', {class: 'title-l'}, title), readOnlyNote(), el('p', {class: 'section'}, link(back, {class: 'btn'}, 'Back')));
+function readOnlyPage(r, title, back) {
+  r.title = title;
+  paint(r, el('h2', {class: 'title-l'}, title), readOnlyNote(), el('p', {class: 'section'}, link(back, {class: 'btn'}, 'Back')));
 }
 
 // ---------- Titles: search and browse ----------
 async function showTitles(r) {
-  const query = r.args[0] || '', f = ui.titles ||= {};
+  const f = ui.titles ||= {}, notes = [];
+  // Words from the address: blank words are no search, and words longer than titles.search takes are not sent.
+  let query = (r.args[0] || '').trim();
+  if (query.length > SEARCH_MAX) { notes.push('A search is at most ' + SEARCH_MAX + ' characters, so those words were left out. Search again with fewer words.'); query = ''; }
   searchBox.value = query;
   const args = {limit: 25, offset: f.offset || 0};
   if (query) args.query = query;
@@ -957,21 +1224,30 @@ async function showTitles(r) {
   if (f.on_watchlist) args.on_watchlist = true;
   const [result, all] = await Promise.all([call(T.search, args), catalog()]);
   const genres = [...new Set([...all.values()].flatMap(t => t.genres))].sort();
-  const form = el('form', {class: 'filters', 'aria-label': 'Title filters', onsubmit: e => {
-    e.preventDefault(); const v = Object.fromEntries(new FormData(form)); ui.titles = {...v, on_watchlist: !!v.on_watchlist, offset: 0}; refresh();
+  // Years as titles.search takes them: whole years from 1900 to 2100, the first not after the last. Anything else gets the
+  // form's own message and no search.
+  const yearBox = errorBox();
+  const form = el('form', {class: 'filters', novalidate: '', 'aria-label': 'Title filters', onsubmit: e => {
+    e.preventDefault(); const v = Object.fromEntries(new FormData(form));
+    const bad = ['year_from', 'year_to'].find(k => v[k] !== '' && !(/^\d{4}$/.test(v[k]) && +v[k] >= 1900 && +v[k] <= 2100));
+    if (bad || (v.year_from && v.year_to && +v.year_from > +v.year_to)) {
+      yearBox.textContent = bad ? 'Enter a year from 1900 to 2100.' : 'The first year comes before the last.'; yearBox.dataset.code = 'required';
+      form.querySelector('[name=' + (bad || 'year_from') + ']').focus(); return;
+    }
+    ui.titles = {...v, on_watchlist: !!v.on_watchlist, offset: 0}; refresh();
   }},
     field('Type', select('kind', [['', 'Films and series'], ['film', 'Films'], ['series', 'Series']], f.kind)),
     field('Genre', select('genre', [['', 'Any genre'], ...genres.map(g => [g, g])], f.genre)),
     field('Released from', el('input', {name: 'year_from', type: 'number', min: 1900, max: 2100, value: f.year_from || ''})),
     field('Released to', el('input', {name: 'year_to', type: 'number', min: 1900, max: 2100, value: f.year_to || ''})),
     el('label', {class: 'check'}, el('input', {type: 'checkbox', name: 'on_watchlist', value: '1', checked: f.on_watchlist || false}), 'On my watchlist'),
-    el('div', {class: 'form-actions'}, el('button', {type: 'submit', class: 'primary'}, 'Apply'),
-      el('button', {type: 'button', onclick: () => { ui.titles = {}; refresh(); }}, 'Clear')));
+    el('div', {class: 'form-actions'}, el('button', {type: 'submit', class: 'primary', 'data-action': 'apply-filters'}, 'Apply'),
+      el('button', {type: 'button', 'data-action': 'clear-filters', onclick: () => { ui.titles = {}; refresh(); }}, 'Clear')), yearBox);
   const from = args.offset + 1, to = args.offset + result.titles.length;
   const page_ = d => { ui.titles = {...f, offset: Math.max(0, (f.offset || 0) + d)}; refresh(); };
-  paint(
+  paint(r,
     el('h2', {class: 'title-l'}, query ? 'Results for “' + query + '”' : 'Browse titles'),
-    form,
+    pageNote(notes), form,
     el('p', {class: 'muted', 'data-count': result.total}, result.total ? plural(result.total, 'title') + ' · ' + from + '–' + to : ''),
     result.titles.length ? el('ol', {class: 'card title-list', start: from}, ...result.titles.map((t, i) => el('li', {class: 'title-row', 'data-title-id': t.title_id},
       link(['title', t.title_id], {'aria-label': t.name}, poster(t, 'sm')),
@@ -986,19 +1262,22 @@ async function showTitles(r) {
 // ---------- Title page (IMDb), with JustWatch's where to watch and Letterboxd's reviews and ratings ----------
 async function showTitle(r) {
   const [id, sub] = r.args;
-  if (sub === 'credits') return showCredits(id);
-  if (sub === 'guide') return showGuide(id, r.args[2]);
-  if (sub === 'episodes') return showEpisodes(id, r.args[2], r.args[3]);
-  if (sub === 'edit') return showEdit(id, r.args[2]);
-  const {title: t} = await call(T.title, {title_id: id, hide_spoilers: true});
+  if (sub === 'credits') return showCredits(r, id);
+  if (sub === 'guide') return showGuide(r, id, r.args[2]);
+  if (sub === 'episodes') return showEpisodes(r, id, r.args[2], r.args[3]);
+  if (sub === 'edit') return showEdit(r, id, r.args[2]);
+  const {title: t} = await own(call(T.title, {title_id: id, hide_spoilers: true}));
+  r.title = t.name + ' (' + yearOf(t) + ')';
+  // The title's own read succeeded, so the page stands: another read refused for what it asked leaves its part out (part()).
   const [credits, fo, reviews, diary, wl, alerts, corrections] = await Promise.all([
-    call(T.credits, {title_id: id}).then(x => x.credits), call(T.forTitle, {title_id: id}), readReviews({title_id: id, limit: 50}),
-    call(T.diary, {title_id: id, limit: 100}).then(x => x.entries), call(T.watchlist),
-    can(T.alerts) ? call(T.alerts, {title_id: id}).then(x => x.alerts) : [], call(T.corrections, {title_id: id}).then(x => x.corrections)]);
+    part(call(T.credits, {title_id: id}).then(x => x.credits), [], 'the cast and crew'), part(call(T.forTitle, {title_id: id}), null, 'where to watch'),
+    part(readReviews({title_id: id, limit: 50}), Object.assign([], {total: 0}), 'the reviews'), part(call(T.diary, {title_id: id, limit: 100}).then(x => x.entries), [], 'your diary'),
+    part(call(T.watchlist), null, 'your watchlist'), can(T.alerts) ? part(call(T.alerts, {title_id: id}).then(x => x.alerts), [], 'your alerts') : [],
+    part(call(T.corrections, {title_id: id}).then(x => x.corrections), [], 'your corrections')]);
   const byRole = role => credits.filter(c => c.role === role);
   const peopleLinks = xs => xs.map(c => link(['person', c.person_id], {'data-person-id': c.person_id}, c.person_name));
-  const onList = wl.items.some(x => x.title_id === id), last = diary[0];
-  const ids = wl.items.map(x => x.title_id);
+  const onList = !!wl && wl.items.some(x => x.title_id === id), last = diary[0];
+  const ids = wl ? wl.items.map(x => x.title_id) : [];
   const main = t.editions[0];
   const toggleWatchlist = async () => {
     if (onList) {
@@ -1010,7 +1289,7 @@ async function showTitle(r) {
   const withheld = cats.reduce((n, [, , c]) => n + c.withheld_items, 0);
   const sum = ratingSummary(reviews), entries = new Map(diary.map(e => [e.entry_id, e]));
   const stars3 = byRole('actor').slice(0, 3);
-  paint(
+  paint(r,
     crumbs({text: 'Titles', path: ['titles']}, {text: t.name}),
     // IMDb: the name and the line under it across the top, the ratings at the top right.
     el('div', {class: 'title-top', 'data-title-id': t.title_id},
@@ -1035,15 +1314,15 @@ async function showTitle(r) {
               one === 'Star' ? link(['title', id, 'credits'], {class: 'row-chevron', 'data-action': 'all-credits', 'aria-label': 'All cast & crew', title: 'All cast & crew'}, '›') : null)))),
       // IMDb's right-hand column: where it streams, then the person's own actions.
       el('div', {class: 'hero-side'},
-        streamingTiles(fo),
-        can(T.saveWatchlist) ? button(onList ? '✓ On your watchlist' : '+ Add to watchlist', {class: 'btn ' + (onList ? 'on-list' : 'primary'), 'data-action': onList ? 'unwatchlist' : 'watchlist'}, toggleWatchlist) : null,
+        fo ? streamingTiles(fo) : null,
+        can(T.saveWatchlist) && wl ? button(onList ? '✓ On your watchlist' : '+ Add to watchlist', {class: 'btn ' + (onList ? 'on-list' : 'primary'), 'data-action': onList ? 'unwatchlist' : 'watchlist', ...(onList ? opens : {})}, toggleWatchlist) : null,
         can(T.log) ? link(['log', id], {class: 'btn', 'data-action': 'log'}, last ? '◉ Log again' : '◉ Log a watch') : null,
-        can(T.saveList) ? button('Add to a list', {class: 'btn', 'data-action': 'add-to-list'}, () => listDialog(t)) : null,
-        el('p', {class: 'counts'}, el('strong', {}, String(reviews.length)), ' reviews', el('span', {class: 'dot'}, ' · '), el('strong', {}, String(diary.length)), diary.length === 1 ? ' diary entry' : ' diary entries'))),
+        can(T.saveList) ? button('Add to a list', {class: 'btn', 'data-action': 'add-to-list', ...opens}, () => listDialog(t)) : null,
+        el('p', {class: 'counts'}, el('strong', {}, String(reviews.length)), reviews.length === 1 ? ' review' : ' reviews', el('span', {class: 'dot'}, ' · '), el('strong', {}, String(diary.length)), diary.length === 1 ? ' diary entry' : ' diary entries'))),
     readOnlyNote(),
     el('div', {class: 'cols'},
       el('div', {},
-        watchSection(fo, t),
+        fo ? watchSection(fo, t) : null,
         t.kind === 'series' ? el('section', {class: 'section', 'data-episodes': ''},
           head('Episodes', link(['title', id, 'episodes', 1], {}, plural(t.seasons.reduce((n, s) => n + s.episode_count, 0), 'episode') + ' ›')),
           el('div', {class: 'chips'}, ...t.seasons.map(s => link(['title', id, 'episodes', s.season_number], {class: 'chip', 'data-season': s.season_number}, s.name + ' · ' + s.episode_count))),
@@ -1077,20 +1356,23 @@ async function showTitle(r) {
         el('section', {class: 'card pad alert-box', 'data-alert-box': ''}, el('h3', {}, 'Alerts'),
           alerts.filter(a => a.status !== 'deleted').length ? el('div', {}, ...alerts.filter(a => a.status !== 'deleted').map(a => el('div', {class: 'alert-row', 'data-alert-id': a.alert_id, 'data-status': a.status},
             alertStatus(a), el('span', {}, alertText(a))))) : el('p', {class: 'muted'}, 'No alerts for this title.'),
-          can(T.createAlert) ? alertForm(t, fo) : null),
+          can(T.createAlert) && fo ? alertForm(t, fo) : null),
         ratingsCard(sum))));
 }
 
 function alertForm(t, fo) {
   const box = errorBox();
   const kind = select('kind', Object.entries(ALERT_KIND).filter(([k]) => k !== 'new_season' || t.kind === 'series'), 'available_on_my_services');
-  const offerType = select('offer_type', [['rent', 'Rent'], ['buy', 'Buy']]), threshold = el('input', {name: 'threshold', type: 'number', min: 0, step: '0.01', placeholder: '2.99'});
-  const expires = el('input', {name: 'expires', type: 'date'});
-  const priceFields = el('div', {class: 'form'}, field('Price type', offerType), field('Below (' + (account.region === 'UK' ? '£' : account.region === 'CA' ? 'CA$' : '$') + ')', threshold));
+  // A price from 0.01 to 10,000, and an end day from today: what alerts.create accepts as a price and a future time.
+  const offerType = select('offer_type', [['rent', 'Rent'], ['buy', 'Buy']]), threshold = el('input', {name: 'threshold', type: 'number', min: '0.01', max: '10000', step: '0.01', placeholder: '2.99'});
+  const today = parts(fo.as_of)?.date;
+  const expires = el('input', {name: 'expires', type: 'date', ...(today ? {min: today} : {}), max: '2099-12-31'});
+  const priceFields = el('div', {class: 'form'}, field('Price type', offerType), needed('Below (' + (account.region === 'UK' ? '£' : account.region === 'CA' ? 'CA$' : '$') + ')', threshold, 'Enter the price to watch for.'));
   const sync = () => { priceFields.hidden = kind.value !== 'price_below'; };
   kind.addEventListener('change', sync); sync();
-  return el('form', {class: 'section', 'aria-label': 'Set an alert', 'data-alert-form': '', onsubmit: e => {
+  return el('form', {class: 'section', novalidate: '', 'aria-label': 'Set an alert', 'data-alert-form': '', onsubmit: e => {
     e.preventDefault();
+    if (missing(e.currentTarget, box) || badPrice(threshold, box) || badDay(expires, box)) return;
     const args = {kind: kind.value, title_id: t.title_id};
     if (kind.value === 'price_below') { args.offer_type = offerType.value; args.threshold = Number(threshold.value); }
     if (expires.value) args.expires_at = zoned(expires.value, '23:59', fo.as_of);
@@ -1109,8 +1391,15 @@ function alertText(a) {
 }
 
 async function listDialog(t) {
-  const lists = (await call(T.lists)).lists;
-  const full = await Promise.all(lists.map(l => call(T.list, {list_id: l.list_id}).then(x => x.list)));
+  const at = location.hash, from = document.activeElement;
+  let lists, full;
+  try {
+    lists = (await call(T.lists)).lists;
+    full = await Promise.all(lists.map(l => call(T.list, {list_id: l.list_id}).then(x => x.list)));
+  } catch (error) { if (error.code === 'access_link') linkView(); else fail(explain(error)); return; }
+  // The lists are read first: if the page changed meanwhile, the chooser is not opened over another page.
+  if (location.hash !== at || dialog.open) return;
+  if (from?.isConnected) from.focus({preventScroll: true});
   const add = l => { dialog.close(); write(T.saveList, {id: l.list_id, patch: {title_ids: [...l.items.map(x => x.title_id), t.title_id]}, expected_list_version: l.list_version}, {done: 'Added to “' + l.name + '”.'}); };
   dialog.replaceChildren(el('div', {},
     el('button', {type: 'button', class: 'close-x', 'aria-label': 'Close', onclick: () => dialog.close()}, '×'),
@@ -1123,13 +1412,14 @@ async function listDialog(t) {
     })),
     link(['list', 'new'], {class: 'linkish', onclick: () => dialog.close()}, 'Start a new list')));
   dialog.onclose = null;
-  dialog.showModal();
+  showDialog();
 }
 
 // ---------- Full credits ----------
-async function showCredits(id) {
-  const [{title: t}, {credits}] = await Promise.all([call(T.title, {title_id: id, hide_spoilers: true}), call(T.credits, {title_id: id})]);
-  paint(crumbs({text: 'Titles', path: ['titles']}, {text: t.name, path: ['title', id]}, {text: 'Full cast & crew'}),
+async function showCredits(r, id) {
+  const [{title: t}, {credits}] = await own(Promise.all([call(T.title, {title_id: id, hide_spoilers: true}), call(T.credits, {title_id: id})]));
+  r.title = 'Full cast & crew: ' + t.name + ' (' + yearOf(t) + ')';
+  paint(r, crumbs({text: 'Titles', path: ['titles']}, {text: t.name, path: ['title', id]}, {text: 'Full cast & crew'}),
     ...subPage(t, 'credits', 'Full cast & crew',
     ...ROLES.map(([role, heading]) => {
       const xs = credits.filter(c => c.role === role);
@@ -1142,10 +1432,11 @@ async function showCredits(id) {
 
 // ---------- People: a filmography from the credits ----------
 async function showPerson(r) {
-  const {person, credits} = await call(T.person, {person_id: r.args[0]});
+  const {person, credits} = await own(call(T.person, {person_id: r.args[0]}));
+  r.title = person.name;
   // Each title once, by the person's best billing on it (IMDb's Known for).
   const known = credits.slice().sort((a, b) => a.billing_order - b.billing_order || b.year - a.year).filter((c, i, all) => all.findIndex(x => x.title_id === c.title_id) === i).slice(0, 4);
-  paint(crumbs({text: 'Titles', path: ['titles']}, {text: person.name}),
+  paint(r, crumbs({text: 'Titles', path: ['titles']}, {text: person.name}),
     el('div', {class: 'person-hero', 'data-person-id': person.person_id}, face(person.person_id, person.name),
       el('div', {}, el('h2', {class: 'title-xl'}, person.name), el('p', {class: 'muted'}, [...new Set(credits.map(c => ROLES.find(x => x[0] === c.role)?.[2] || label(c.role)))].join(' · ')))),
     el('section', {class: 'section'}, head('Known for'), el('div', {class: 'known'}, ...known.map(c => link(['title', c.title_id], {class: 'card'}, poster(c, 'sm'),
@@ -1160,17 +1451,27 @@ async function showPerson(r) {
 
 // ---------- Parents guide (IMDb): the certification line, a summary, each category with its severity bar, then
 // a separate Spoilers section that stays closed until the person opens it ----------
-async function showGuide(id, version) {
-  const show = ui.guideSpoilers.has(id);
-  const [{title: t}, {guide: g}] = await Promise.all([call(T.title, {title_id: id, hide_spoilers: true}),
-    call(T.guide, {title_id: id, hide_spoilers: !show, ...(version ? {version: Number(version)} : {})})]);
+// The address may name a guide version (#/title/<id>/guide/2). One that is not a whole number from 1 to 1000 (guide.get's
+// schema), or that this guide does not have, shows the current version with a note.
+async function showGuide(r, id, version) {
+  const show = ui.guideSpoilers.has(id), notes = [];
+  let v = null;
+  if (version !== undefined) {
+    if (/^[1-9]\d{0,3}$/.test(version) && Number(version) <= 1000) v = Number(version);
+    else notes.push('There is no guide version “' + echo(version) + '”, so this is the current version.');
+  }
+  const read = n => call(T.guide, {title_id: id, hide_spoilers: !show, ...(n ? {version: n} : {})});
+  const [{title: t}, asked] = await own(Promise.all([call(T.title, {title_id: id, hide_spoilers: true}), read(v).catch(e => { if (v && e.code === 'not_found') return null; throw e; })]));
+  let g = asked?.guide;
+  if (!g) { g = (await read(null)).guide; notes.push('This guide has no version ' + v + ', so this is the current version.'); }
+  r.title = 'Parents guide: ' + t.name + ' (' + yearOf(t) + ')';
   const spoilerItems = CATEGORIES.flatMap(([k, text]) => g.categories[k].items.filter(i => i.spoiler).map(i => ({...i, category: text})));
   const withheld = CATEGORIES.reduce((n, [k]) => n + g.categories[k].withheld_items, 0);
   const toggle = on => { if (on) ui.guideSpoilers.add(id); else ui.guideSpoilers.delete(id); refresh(); };
   const here = t.releases.find(x => x.region === account.region) || t.releases[0], elsewhere = t.releases.filter(x => x !== here);
   const worst = CATEGORIES.map(([k, text]) => [text, g.categories[k].severity]).filter(([, s]) => s === 'moderate' || s === 'severe');
-  paint(crumbs({text: 'Titles', path: ['titles']}, {text: t.name, path: ['title', id]}, {text: 'Parents guide'}),
-    ...subPage(t, 'guide', 'Parents guide',
+  paint(r, crumbs({text: 'Titles', path: ['titles']}, {text: t.name, path: ['title', id]}, {text: 'Parents guide'}),
+    ...subPage(t, 'guide', 'Parents guide', pageNote(notes),
     el('p', {class: 'cert-line', 'data-certifications': ''},
       el('span', {class: 'cert-box', 'data-region': here.region, title: 'Certification in ' + here.region}, here.certification),
       el('span', {}, 'Certified ' + here.certification + ' in ' + here.region),
@@ -1198,19 +1499,29 @@ async function showGuide(id, version) {
 }
 
 // ---------- Episodes: by season, synopses after the person's furthest logged episode hidden ----------
-async function showEpisodes(id, season, person) {
-  const all = ui.allSynopses.has(id);
-  const [{title: t}, diary] = await Promise.all([call(T.title, {title_id: id, hide_spoilers: true}), call(T.diary, {title_id: id, limit: 200}).then(x => x.entries)]);
-  if (t.kind !== 'series') throw Object.assign(Error(t.name + ' is a film and has no episodes.'), {code: 'not_found'});
-  const s = Number(season || t.seasons[0]?.season_number || 1);
+// The address may name a season and a person (#/title/<id>/episodes/2/<person>). A season the series does not have, or
+// someone not in the household, gives the first season or the account holder's own view, with a note. A film has no
+// episodes, so its episodes address names nothing (Not found).
+async function showEpisodes(r, id, season, person) {
+  const all = ui.allSynopses.has(id), notes = [];
+  const [{title: t}, diary] = await Promise.all([own(call(T.title, {title_id: id, hide_spoilers: true})), part(call(T.diary, {title_id: id, limit: 200}).then(x => x.entries), [], 'what you have watched')]);
+  if (t.kind !== 'series') throw notFound();
+  r.title = 'Episodes: ' + t.name + ' (' + yearOf(t) + ')';
+  const seasons = t.seasons.map(x => x.season_number);
+  let s = seasons[0] || 1;
+  if (season !== undefined) {
+    if (/^\d{1,3}$/.test(season) && seasons.includes(Number(season))) s = Number(season);
+    else notes.push(t.name + ' has no season “' + echo(season) + '”, so this is ' + (t.seasons.find(x => x.season_number === s)?.name || 'season ' + s) + '.');
+  }
+  if (person !== undefined && !people.some(p => p.person_id === person)) { notes.push('That person is not in your household, so this is your own view.'); person = undefined; }
   const ep = await call(T.episodes, {title_id: id, season_number: s, hide_spoilers: !all, ...(person ? {as_of_person: person} : {})});
   const watched = new Map(diary.flatMap(e => e.episodes.map(x => [x.episode_id, e])));
   const who_ = person ? personName(person) : 'You';
   const b = ep.spoiler_boundary;
   const pick = select('as_of_person', people.map(p => [p.person_id, p.owner ? p.name + ' (you)' : p.name]), person || people.find(p => p.owner)?.person_id);
   pick.addEventListener('change', () => { location.hash = hashOf('title', id, 'episodes', s, pick.value === people.find(p => p.owner)?.person_id ? null : pick.value); });
-  paint(crumbs({text: 'Titles', path: ['titles']}, {text: t.name, path: ['title', id]}, {text: 'Episodes'}),
-    ...subPage(t, 'episodes', 'Episode list',
+  paint(r, crumbs({text: 'Titles', path: ['titles']}, {text: t.name, path: ['title', id]}, {text: 'Episodes'}),
+    ...subPage(t, 'episodes', 'Episode list', pageNote(notes),
     el('p', {class: 'muted'}, plural(t.seasons.length, 'season') + ' · ' + plural(t.seasons.reduce((n, x) => n + x.episode_count, 0), 'episode')),
     el('div', {class: 'chips', 'aria-label': 'Seasons'}, ...t.seasons.map(x => link(['title', id, 'episodes', x.season_number, person], {class: 'chip', 'aria-current': x.season_number === s ? 'page' : false, 'data-season': x.season_number}, x.name))),
     el('div', {class: 'filters'}, field('Spoiler-safe for', pick),
@@ -1243,8 +1554,9 @@ function valueText(fieldName, v, keysOf) {
 }
 const corrStatus = c => badge({submitted: 'Submitted', needs_info: 'Needs more information', approved: 'Approved', declined: 'Declined', withdrawn: 'Withdrawn'}[c.status] || label(c.status),
   {submitted: 'info', needs_info: 'warn', approved: 'ok', declined: 'bad', withdrawn: false}[c.status]);
-async function showEdit(id, fieldName) {
-  const [{title: t}, {credits}, {guide: g}] = await Promise.all([call(T.title, {title_id: id, hide_spoilers: true}), call(T.credits, {title_id: id}), call(T.guide, {title_id: id, hide_spoilers: true})]);
+async function showEdit(r, id, fieldName) {
+  const [{title: t}, {credits}, {guide: g}] = await own(Promise.all([call(T.title, {title_id: id, hide_spoilers: true}), call(T.credits, {title_id: id}), call(T.guide, {title_id: id, hide_spoilers: true})]));
+  r.title = 'Suggest an edit: ' + t.name + ' (' + yearOf(t) + ')';
   const box = errorBox();
   const fields = Object.entries(FIELD_LABEL);
   const items = CATEGORIES.flatMap(([k, text]) => g.categories[k].items.map(i => ({...i, category: text})));
@@ -1259,11 +1571,12 @@ async function showEdit(id, fieldName) {
     }[fieldName];
     const target = select('target', targets.map(([v, text]) => [v, text]));
     const current = el('p', {class: 'muted', 'data-current': ''});
-    const evidence = el('textarea', {name: 'evidence', rows: 3, required: true, placeholder: 'Where did you see the right value? For example: the end credits, the box, the broadcaster’s listing.'});
+    const evidence = el('textarea', {name: 'evidence', rows: 3, maxlength: 2000, placeholder: 'Where did you see the right value? For example: the end credits, the box, the broadcaster’s listing.'});
     let inputs;
-    if (fieldName === 'runtime') inputs = {minutes: el('input', {name: 'proposed', type: 'number', min: 1, max: 1000, required: true})};
-    else if (fieldName === 'release_date') inputs = {date: el('input', {name: 'proposed', type: 'date', required: true})};
-    else if (fieldName === 'certification') inputs = {cert: el('input', {name: 'proposed', required: true, maxlength: 20})};
+    // The limits corrections.submit takes: whole minutes from 1 to 1000, a calendar date, a certificate of at most 20 characters.
+    if (fieldName === 'runtime') inputs = {minutes: el('input', {name: 'proposed', type: 'number', min: 1, max: 1000, step: 1})};
+    else if (fieldName === 'release_date') inputs = {date: el('input', {name: 'proposed', type: 'date', min: '1870-01-01', max: '2100-12-31'})};
+    else if (fieldName === 'certification') inputs = {cert: el('input', {name: 'proposed', maxlength: 20})};
     else if (fieldName === 'credit') inputs = {character: el('input', {name: 'character', maxlength: 120}), billing: el('input', {name: 'billing_order', type: 'number', min: 1, max: 500}),
       role: select('role', ROLES.map(([v, , one]) => [v, one]))};
     else inputs = {text: el('textarea', {name: 'text', rows: 3, maxlength: 500}), spoiler: el('input', {type: 'checkbox', name: 'spoiler'})};
@@ -1277,8 +1590,12 @@ async function showEdit(id, fieldName) {
     };
     target.addEventListener('change', sync);
     if (targets.length) sync();
-    form = el('form', {class: 'card pad section', 'aria-label': 'Suggest an edit', 'data-edit-form': fieldName, onsubmit: e => {
+    form = el('form', {class: 'card pad section', novalidate: '', 'aria-label': 'Suggest an edit', 'data-edit-form': fieldName, onsubmit: e => {
       e.preventDefault();
+      if (missing(e.currentTarget, box) || (fieldName === 'release_date' && badDay(inputs.date, box))) return;
+      if (fieldName === 'runtime' && !/^\d+$/.test(inputs.minutes.value.trim()) || fieldName === 'runtime' && !(Number(inputs.minutes.value) >= 1 && Number(inputs.minutes.value) <= 1000)) {
+        box.textContent = 'Enter the runtime in whole minutes, from 1 to 1000.'; box.dataset.code = 'required'; inputs.minutes.focus(); return;
+      }
       const c = cur(), args = {title_id: id, field: fieldName, evidence: evidence.value.trim()};
       args.target = {runtime: {edition_id: target.value}, release_date: {region: target.value}, certification: {region: target.value}, credit: {credit_id: target.value}, guide_item: {item_id: target.value}}[fieldName];
       if (fieldName === 'runtime') args.proposed_value = Number(inputs.minutes.value);
@@ -1299,15 +1616,15 @@ async function showEdit(id, fieldName) {
       write(T.submit, args, {box, then: () => navigate(['corrections']), done: r => 'Correction submitted: ' + FIELD_LABEL[fieldName] + ' of ' + t.name + ', ' + valueText(fieldName, r.correction.proposed_value) + '. Kinodex will decide it.'});
     }},
     field(fieldName === 'runtime' ? 'Which version' : fieldName === 'credit' ? 'Which credit' : fieldName === 'guide_item' ? 'Which item' : 'Which region', target, {class: 'field full'}), current,
-    fieldName === 'runtime' ? field('Correct runtime (minutes)', inputs.minutes) : fieldName === 'release_date' ? field('Correct release date', inputs.date)
-      : fieldName === 'certification' ? field('Correct certification', inputs.cert)
+    fieldName === 'runtime' ? needed('Correct runtime (minutes)', inputs.minutes, 'Enter the correct runtime in minutes.') : fieldName === 'release_date' ? needed('Correct release date', inputs.date, 'Enter the correct release date.')
+      : fieldName === 'certification' ? needed('Correct certification', inputs.cert, 'Enter the correct certification.')
       : fieldName === 'credit' ? el('div', {class: 'form'}, field('Character', inputs.character), field('Billing order', inputs.billing), field('Role', inputs.role))
       : el('div', {}, field('Correct text', inputs.text), el('label', {class: 'check'}, inputs.spoiler, 'This item is a spoiler')),
-    field('Evidence', evidence, {class: 'field full'}),
+    needed('Evidence', evidence, 'Say where you saw the right value: the evidence is required.', {class: 'field full'}),
     el('div', {class: 'form-actions'}, el('button', {type: 'submit', class: 'primary', 'data-write': '', 'data-action': 'submit-correction'}, 'Submit'), link(['title', id], {class: 'btn'}, 'Cancel')), box);
     if (!targets.length) form = empty('Nothing to correct here', 'This title has no ' + FIELD_LABEL[fieldName].toLowerCase() + ' records to correct.');
   }
-  paint(crumbs({text: 'Titles', path: ['titles']}, {text: t.name, path: ['title', id]}, {text: 'Suggest an edit'}),
+  paint(r, crumbs({text: 'Titles', path: ['titles']}, {text: t.name, path: ['title', id]}, {text: 'Suggest an edit'}),
     el('h2', {class: 'title-l'}, 'Suggest an edit'), el('p', {class: 'muted'}, t.name + ' (' + yearOf(t) + ')'),
     readOnlyNote(),
     can(T.submit) ? [el('h4', {class: 'section'}, 'What would you like to correct?'),
@@ -1318,7 +1635,9 @@ async function showEdit(id, fieldName) {
 
 // ---------- Where to watch (JustWatch search): offers by Stream, Free, Rent and Buy, and Notify me ----------
 async function showWatch(r) {
-  const query = r.args[0] || '', f = ui.watch ||= {mine: true, watchlist: true, leaving: false, types: []};
+  const f = ui.watch ||= {mine: true, watchlist: true, leaving: false, types: []}, notes = [];
+  let query = (r.args[0] || '').trim();
+  if (query.length > SEARCH_MAX) { notes.push('A search is at most ' + SEARCH_MAX + ' characters, so those words were left out. Search again with fewer words.'); query = ''; }
   const wl = await call(T.watchlist);
   const args = {limit: 500};
   // offers.search ignores a query when title_ids is given, so with "My watchlist" on, the words narrow the watchlist here.
@@ -1331,7 +1650,7 @@ async function showWatch(r) {
   if (f.types.length) args.types = f.types;
   if (f.leaving) args.availability = ['leaving_soon'];
   const [result, cat, alerts] = await Promise.all([f.watchlist && !args.title_ids.length ? {results: [], total: 0, as_of: null, region: account.region} : call(T.offers, args),
-    catalog(), call(T.alerts, {status: 'active'}).then(x => x.alerts)]);
+    catalog(), part(call(T.alerts, {status: 'active'}).then(x => x.alerts), [], 'your alerts')]);
   const waiting = new Set(alerts.filter(a => a.kind === 'available_on_my_services').map(a => a.title_id));
   const pos = new Map(wl.items.map(x => [x.title_id, x.position]));
   const rows = result.results.filter(x => x.offers.length || !(f.leaving || f.types.length)).sort((a, b) => f.watchlist ? pos.get(a.title_id) - pos.get(b.title_id) : 0);
@@ -1340,7 +1659,7 @@ async function showWatch(r) {
   const toggle = (k, v) => { ui.watchShown = 50; ui.watch = {...f, [k]: v}; refresh(); };
   const typeChip = (type, text) => el('button', {type: 'button', class: 'chip', 'aria-pressed': String(f.types.includes(type)), 'data-filter': type,
     onclick: () => toggle('types', f.types.includes(type) ? f.types.filter(x => x !== type) : [...f.types, type])}, text);
-  const q = el('input', {type: 'search', name: 'q', value: query, placeholder: 'Title', 'aria-label': 'Search where to watch'});
+  const q = el('input', {type: 'search', name: 'q', value: query, maxlength: String(SEARCH_MAX), placeholder: 'Title', 'aria-label': 'Search where to watch'});
   // JustWatch: when a title does not stream on the person's services, say so and offer to tell them when it does.
   const notify = x => {
     if (['available', 'leaving_soon'].includes(x.my_subscriptions?.status)) return null;
@@ -1364,8 +1683,9 @@ async function showWatch(r) {
           el('div', {class: 'wgroup-head'}, text), el('div', {class: 'wtiles'}, ...xs.map(offerTile)))))] : null,
         notify(x)));
   };
-  paint(
+  paint(r,
     el('h2', {class: 'title-l'}, query ? 'Search results for: ' + query : 'Where to watch'),
+    pageNote(notes),
     el('p', {class: 'muted', 'data-as-of': result.as_of || ''}, 'Streaming, rental and purchase offers in ' + account.region + (result.as_of ? ' · as of ' + when(result.as_of) : '') + '. Your services: ' + (account.service_ids.map(serviceName).join(', ') || 'none') + '.'),
     el('form', {class: 'inline-search', role: 'search', onsubmit: e => { e.preventDefault(); ui.watchShown = 50; const h = hashOf('watch', q.value.trim()); if (location.hash === h) refresh(); else location.hash = h; }}, q,
       el('button', {type: 'submit', class: 'primary'}, 'Search')),
@@ -1388,7 +1708,7 @@ async function showWatch(r) {
 function filterBar(state, controls, extra) {
   return el('div', {class: 'lb-bar', 'aria-label': 'Filter and sort'}, extra || null, ...controls.map(([name, text, options]) => {
     const s = select(name, options, state[name] || '');
-    s.addEventListener('change', () => { state[name] = s.value; refresh({keepStatus: true}); });
+    s.addEventListener('change', () => { state[name] = s.value; refresh(); });
     return el('label', {}, text, s);
   }));
 }
@@ -1403,15 +1723,15 @@ function arrange(items, f, status) {
 }
 // ---------- Watchlist: the count, filters and sort above a poster grid; actions and help at the side (Letterboxd) ----------
 async function showWatchlist(r) {
-  if (r.args[0] === 'edit') return showWatchlistEdit();
+  if (r.args[0] === 'edit') return showWatchlistEdit(r);
   ui.order = null;
   const wl = await call(T.watchlist), f = ui.watchlistView || (ui.watchlistView = {});
-  const on = wl.items.length ? (await call(T.offers, {title_ids: wl.items.map(x => x.title_id), on_my_services: true})).results : [];
+  const on = wl.items.length ? (await part(call(T.offers, {title_ids: wl.items.map(x => x.title_id), on_my_services: true}), {results: []}, 'where your watchlist streams')).results : [];
   const status = new Map(on.map(x => [x.title_id, x.my_subscriptions?.status]));
   const shown = arrange(wl.items, f, status);
-  const words = el('input', {type: 'search', name: 'add_title', placeholder: 'Search title…', 'aria-label': 'Search for a title to add'});
+  const words = el('input', {type: 'search', name: 'add_title', maxlength: String(SEARCH_MAX), placeholder: 'Search title…', 'aria-label': 'Search for a title to add'});
   // As on Letterboxd's own watchlist: one centred column, the filters over the poster grid, no side panel.
-  paint(el('div', {class: 'lb-narrow'}, el('h2', {class: 'title-l'}, 'Watchlist'), readOnlyNote(),
+  paint(r, el('div', {class: 'lb-narrow'}, el('h2', {class: 'title-l'}, 'Watchlist'), readOnlyNote(),
     el('div', {class: 'lb-head-row'},
       el('p', {class: 'meta-line lb-head'}, el('span', {'data-count': wl.items.length}, 'You want to see ' + plural(wl.items.length, 'title'))),
       el('div', {class: 'side-actions'},
@@ -1431,16 +1751,17 @@ async function showWatchlist(r) {
       el('h4', {class: 'side-head'}, 'Add a title'),
       el('form', {class: 'lb-search', onsubmit: e => { e.preventDefault(); if (words.value.trim()) navigate(['titles', words.value.trim()]); }}, words))));
 }
-async function showWatchlistEdit() {
-  if (!can(T.saveWatchlist)) return readOnlyPage('Edit watchlist order', ['watchlist']);
+async function showWatchlistEdit(r) {
+  if (!can(T.saveWatchlist)) return readOnlyPage(r, 'Edit watchlist order', ['watchlist']);
   if (!ui.order) {
     const wl = await call(T.watchlist);
-    ui.order = {base: pageVersion, wv: wl.watchlist_version, original: wl.items.map(x => x.title_id), items: wl.items.map(x => ({title_id: x.title_id, name: x.name}))};
+    ui.order = {base: wl.version, wv: wl.watchlist_version, original: wl.items.map(x => x.title_id), items: wl.items.map(x => ({title_id: x.title_id, name: x.name}))};
   }
   const o = ui.order, box = errorBox();
-  const move = (i, j) => { const xs = o.items.slice(), [x] = xs.splice(i, 1); xs.splice(j, 0, x); o.items = xs; refresh({keepStatus: true}); };
+  // Moving or removing a title redraws the editor from what it holds; nothing is read or saved until "Save order".
+  const move = (i, j) => { const xs = o.items.slice(), [x] = xs.splice(i, 1); xs.splice(j, 0, x); o.items = xs; refresh({local: true}); };
   const changed = o.items.map(x => x.title_id).join() !== o.original.join();
-  paint(crumbs({text: 'Watchlist', path: ['watchlist']}, {text: 'Edit order'}),
+  paint(r, crumbs({text: 'Watchlist', path: ['watchlist']}, {text: 'Edit order'}),
     el('h2', {class: 'title-l'}, 'Edit watchlist order'),
     el('p', {class: 'muted'}, 'Move titles up or down, then save once.'),
     el('ol', {class: 'card reorder', 'data-reorder': ''}, ...o.items.map((x, i) => el('li', {'data-title-id': x.title_id},
@@ -1449,7 +1770,7 @@ async function showWatchlistEdit() {
         el('button', {type: 'button', 'data-action': 'top', disabled: i === 0, 'aria-label': 'Move ' + x.name + ' to the top', onclick: () => move(i, 0)}, '⤒ Top'),
         el('button', {type: 'button', 'data-action': 'up', disabled: i === 0, 'aria-label': 'Move ' + x.name + ' up', onclick: () => move(i, i - 1)}, '↑'),
         el('button', {type: 'button', 'data-action': 'down', disabled: i === o.items.length - 1, 'aria-label': 'Move ' + x.name + ' down', onclick: () => move(i, i + 1)}, '↓'),
-        el('button', {type: 'button', 'data-action': 'remove', 'aria-label': 'Remove ' + x.name, onclick: () => { o.items = o.items.filter((_, k) => k !== i); refresh({keepStatus: true}); }}, 'Remove'))))),
+        el('button', {type: 'button', 'data-action': 'remove', 'aria-label': 'Remove ' + x.name, onclick: () => { o.items = o.items.filter((_, k) => k !== i); refresh({local: true}); }}, 'Remove'))))),
     el('div', {class: 'form-actions'},
       button('Save order', {class: 'primary', 'data-action': 'save-order', ...(changed ? {} : {disabled: true, 'data-off': ''})}, () =>
         write(T.saveWatchlist, {title_ids: o.items.map(x => x.title_id), expected_watchlist_version: o.wv}, {box, version: o.base,
@@ -1462,7 +1783,9 @@ async function showWatchlistEdit() {
 async function showDiary(r) {
   const [all, cat] = await Promise.all([call(T.diary, {limit: 500, ...(ui.diaryWith ? {with_person: ui.diaryWith} : {})}), catalog()]);
   const years = [...new Set(all.entries.map(e => e.watched_on.slice(0, 4)))];
+  // A year from the address that the diary does not have shows its latest year, with a note.
   const year = years.includes(r.args[0]) ? r.args[0] : years[0];
+  const notes = r.args[0] !== undefined && year !== r.args[0] ? ['Your diary has no entries in “' + echo(r.args[0]) + '”' + (year ? ', so this is ' + year + '.' : '.')] : [];
   const entries = all.entries.filter(e => e.watched_on.startsWith(year || ''));
   const withPick = select('with', [['', 'Everyone'], ...people.filter(p => !p.owner).map(p => [p.person_id, 'With ' + p.name])], ui.diaryWith || '');
   withPick.addEventListener('change', () => { ui.diaryWith = withPick.value || null; refresh(); });
@@ -1482,7 +1805,7 @@ async function showDiary(r) {
       el('td', {class: 'c-rev'}, e.review ? link(['entry', e.entry_id], {class: 'icon on', title: e.review.contains_spoilers ? 'Review (contains spoilers)' : 'Review', 'aria-label': 'Review', 'data-review': ''}, '≡') : ''),
       el('td', {class: 'c-edit'}, can(T.updateEntry) ? link(['entry', e.entry_id, 'edit'], {class: 'icon', title: 'Edit', 'aria-label': 'Edit ' + e.title_name}, '✎') : ''));
   });
-  paint(el('h2', {class: 'title-l'}, 'Diary'),
+  paint(r, el('h2', {class: 'title-l'}, 'Diary'), pageNote(notes),
     el('p', {class: 'muted'}, 'Everything you have logged, most recently watched first.'),
     el('div', {class: 'year-tabs'}, ...years.map(y => link(['diary', y], {class: 'chip', 'aria-current': y === year ? 'page' : false}, y)), withPick),
     readOnlyNote(),
@@ -1496,8 +1819,9 @@ async function entryById(id) {
   return e;
 }
 async function showEntry(r) {
-  if (r.args[1] === 'edit') return showLogForm({entryId: r.args[0]});
-  const e = await entryById(r.args[0]);
+  if (r.args[1] === 'edit') return showLogForm(r, {entryId: r.args[0]});
+  const e = await own(entryById(r.args[0]));
+  r.title = 'Diary entry: ' + e.title_name;
   const {title: t} = await call(T.title, {title_id: e.title_id, hide_spoilers: true});
   const ed = t.editions.find(x => x.edition_id === e.edition_id);
   const rv = e.review && {review_id: e.entry_id, source: 'mine', rating: e.rating, contains_spoilers: e.review.contains_spoilers, text: e.review.text, visibility: e.review.visibility, posted_at: e.updated_at, title_id: e.title_id, title_name: e.title_name};
@@ -1508,7 +1832,7 @@ async function showEntry(r) {
     write(T.deleteEntry, {id: e.entry_id}, {then: () => navigate(['diary', e.watched_on.slice(0, 4)]),
       done: res => 'Diary entry deleted.' + ((res.removed?.rating != null || res.removed?.review) ? ' Removed with it: ' + [res.removed.rating != null ? 'rating ' + starText(res.removed.rating) : null, res.removed.review ? 'the review' : null].filter(Boolean).join(' and ') + '.' : '')});
   };
-  paint(crumbs({text: 'Diary', path: ['diary', e.watched_on.slice(0, 4)]}, {text: e.title_name}),
+  paint(r, crumbs({text: 'Diary', path: ['diary', e.watched_on.slice(0, 4)]}, {text: e.title_name}),
     el('div', {class: 'entry', 'data-entry-id': e.entry_id},
       link(['title', e.title_id], {'aria-label': e.title_name}, poster(t, 'lg')),
       el('div', {},
@@ -1524,18 +1848,22 @@ async function showEntry(r) {
         rv ? el('div', {class: 'section'}, reviewEl(rv, {entry: e})) : el('p', {class: 'muted section'}, 'No review.'),
         el('div', {class: 'form-actions section'},
           can(T.updateEntry) ? link(['entry', e.entry_id, 'edit'], {class: 'btn', 'data-action': 'edit-entry'}, 'Edit') : null,
-          can(T.deleteEntry) ? button('Delete', {class: 'btn danger', 'data-action': 'delete-entry'}, del) : null))));
+          can(T.deleteEntry) ? button('Delete', {class: 'btn danger', 'data-action': 'delete-entry', ...opens}, del) : null))));
 }
 
 // ---------- Log a watch, or edit an entry ----------
-async function showLogForm({titleId, episodeId, entryId}) {
-  if (!can(entryId ? T.updateEntry : T.log)) return readOnlyPage(entryId ? 'Edit diary entry' : 'Log a watch', entryId ? ['entry', entryId] : ['title', titleId]);
-  const entry = entryId ? await entryById(entryId) : null;
+async function showLogForm(r, {titleId, episodeId, entryId}) {
+  if (!can(entryId ? T.updateEntry : T.log)) return readOnlyPage(r, entryId ? 'Edit diary entry' : 'Log a watch', entryId ? ['entry', entryId] : ['title', titleId]);
+  const entry = entryId ? await own(entryById(entryId)) : null;
   const id = entry ? entry.title_id : titleId;
-  const [{title: t}, history, fo] = await Promise.all([call(T.title, {title_id: id, hide_spoilers: true}), call(T.diary, {title_id: id, limit: 100}).then(x => x.entries), call(T.forTitle, {title_id: id, region: account.region})]);
+  const [{title: t}, history, fo] = await Promise.all([own(call(T.title, {title_id: id, hide_spoilers: true})), part(call(T.diary, {title_id: id, limit: 100}).then(x => x.entries), [], 'when you logged it before'),
+    part(call(T.forTitle, {title_id: id, region: account.region}), {as_of: null}, 'today\'s date')]);
+  r.title = (entry ? 'Edit diary entry: ' : 'Log a watch: ') + t.name;
   const box = errorBox(), before = history.filter(e => e.entry_id !== entryId);
   const today = parts(fo.as_of)?.date || '';
-  const date = el('input', {type: 'date', name: 'watched_on', required: true, value: entry ? entry.watched_on : today});
+  // A watch date the tools accept: not after today, and not before the title's first release.
+  const firstRelease = t.releases.map(x => x.date).sort()[0];
+  const date = el('input', {type: 'date', name: 'watched_on', value: entry ? entry.watched_on : today, ...(today ? {max: today} : {}), ...(firstRelease ? {min: firstRelease} : {})});
   const rewatch = el('input', {type: 'checkbox', name: 'rewatch', checked: entry ? entry.rewatch : before.length > 0 && t.kind === 'film'});
   const edition = t.editions.length > 1 || entry?.edition_id ? select('edition_id', [['', 'Not recorded'], ...t.editions.map(e => [e.edition_id, e.label + ' · ' + runtime(e.runtime_minutes)])], entry ? entry.edition_id || '' : '') : null;
   const withBoxes = people.filter(p => !p.owner).map(p => el('input', {type: 'checkbox', name: 'with', value: p.person_id, checked: entry ? entry.watched_with.includes(p.person_id) : false}));
@@ -1546,6 +1874,9 @@ async function showLogForm({titleId, episodeId, entryId}) {
   const epBoxes = t.kind === 'series' && !entry ? t.episodes.map(e => el('label', {class: 'check'}, el('input', {type: 'checkbox', name: 'episode', value: e.episode_id, checked: e.episode_id === episodeId}), epCode(e) + ' ∙ ' + e.name)) : [];
   const submit = e => {
     e.preventDefault();
+    if (missing(e.currentTarget, box)) return;
+    // A day before the title came out gets the form's own message; a day after today is Kinodex's to refuse (it names today).
+    if (date.min && date.value < date.min) { box.textContent = 'A watch date cannot be before ' + t.name + ' came out, on ' + day(date.min) + '.'; box.dataset.code = 'required'; date.focus(); return; }
     const withIds = withBoxes.filter(x => x.checked).map(x => x.value);
     const review = text.value.trim() ? {text: text.value.trim(), contains_spoilers: spoilers.checked, visibility: visibility.value} : null;
     const r = rating.value === '' ? null : Number(rating.value);
@@ -1571,14 +1902,14 @@ async function showLogForm({titleId, episodeId, entryId}) {
   // Letterboxd's "I watched…" dialog, as a page: watched-on date and rewatch, then the review, then who it was
   // watched with (where Letterboxd has tags), the rating, and Save. Kinodex keeps no tags or likes.
   const back = entry ? ['entry', entry.entry_id] : ['title', id];
-  paint(crumbs(entry ? {text: 'Diary', path: ['diary', entry.watched_on.slice(0, 4)]} : {text: t.name, path: ['title', id]}, {text: entry ? 'Edit entry' : 'Log a watch'}),
-    el('form', {class: 'log-dialog', 'aria-label': entry ? 'Edit diary entry' : 'Log a watch', 'data-log-form': id, onsubmit: submit},
+  paint(r, crumbs(entry ? {text: 'Diary', path: ['diary', entry.watched_on.slice(0, 4)]} : {text: t.name, path: ['title', id]}, {text: entry ? 'Edit entry' : 'Log a watch'}),
+    el('form', {class: 'log-dialog', novalidate: '', 'aria-label': entry ? 'Edit diary entry' : 'Log a watch', 'data-log-form': id, onsubmit: submit},
       el('div', {class: 'log-head'}, el('h2', {}, entry ? 'Edit diary entry' : 'I watched…'), link(back, {class: 'log-close', 'aria-label': 'Close without saving'}, '×')),
       el('div', {class: 'log-body'}, poster(t, 'lg'),
         el('div', {class: 'log-main'},
           el('h3', {}, t.name, ' ', el('small', {class: 'muted'}, yearOf(t))),
           before.length ? el('p', {class: 'muted', 'data-logged-before': before.length}, 'You logged it before: ' + before.slice(0, 3).map(x => day(x.watched_on, {dow: false}) + (x.episodes.length ? ' (' + x.episodes.map(epCode).join(', ') + ')' : '')).join('; ') + (before.length > 3 ? '…' : '') + '.') : null,
-          el('div', {class: 'log-row'}, field('Watched on', date), el('label', {class: 'check'}, rewatch, 'I’ve watched this before'), edition ? field('Version', edition) : null),
+          el('div', {class: 'log-row'}, needed('Watched on', date, 'Enter the day you watched it.'), el('label', {class: 'check'}, rewatch, 'I’ve watched this before'), edition ? field('Version', edition) : null),
           epBoxes.length ? el('div', {class: 'field full', 'data-episode-pick': ''}, el('span', {}, 'Episodes'), el('div', {class: 'check-row'}, ...epBoxes)) : null,
           field('Review', text, {class: 'field full'}),
           el('div', {class: 'log-row'}, el('label', {class: 'check'}, spoilers, 'Contains spoilers'), field('Who can see the review', visibility)),
@@ -1591,16 +1922,17 @@ async function showLogForm({titleId, episodeId, entryId}) {
 
 // ---------- Reviews ----------
 async function showReviews(r) {
-  const source = ['mine', 'public'].includes(r.args[0]) ? r.args[0] : 'all';
+  const source = ['mine', 'public', 'all'].includes(r.args[0]) ? r.args[0] : 'all';
+  const notes = r.args[0] !== undefined && source !== r.args[0] ? ['There is no “' + echo(r.args[0]) + '” list of reviews, so these are all of them.'] : [];
   const pages = (ui.reviewPages ||= {})[source] || 1;
   const [first, ...more] = await Promise.all(Array.from({length: pages}, (_, i) => readReviews({source, limit: 50, offset: 50 * i})));
   const reviews = [first, ...more].flat(), total = first.total;
-  const [cat, diary, mineTotal] = await Promise.all([catalog(), source === 'public' ? [] : call(T.diary, {limit: 500}).then(x => x.entries),
-    source === 'mine' ? total : call(T.reviews, {source: 'mine', limit: 1, hide_spoilers: true}).then(x => x.total)]);
+  const [cat, diary, mineTotal] = await Promise.all([catalog(), source === 'public' ? [] : part(call(T.diary, {limit: 500}).then(x => x.entries), [], 'your diary'),
+    source === 'mine' ? total : part(call(T.reviews, {source: 'mine', limit: 1, hide_spoilers: true}).then(x => x.total), 0, 'the count of your reviews')]);
   const entries = new Map(diary.map(e => [e.entry_id, e]));
   const spoilerN = reviews.filter(r => r.contains_spoilers).length;
   // Letterboxd's reviews page keeps the list left and the numbers about it in a column at the right.
-  paint(el('h2', {class: 'title-l'}, 'Reviews'),
+  paint(r, el('h2', {class: 'title-l'}, 'Reviews'), pageNote(notes),
     el('div', {class: 'lb-layout'},
       el('div', {},
         el('div', {class: 'chips'}, ...[['all', 'All'], ['mine', 'Yours'], ['public', 'From others']].map(([k, text]) => link(['reviews', k], {class: 'chip', 'aria-current': k === source ? 'page' : false, 'data-source': k}, text))),
@@ -1617,10 +1949,11 @@ async function showReviews(r) {
 }
 
 // ---------- Lists ----------
-async function showLists() {
+async function showLists(r) {
   const {lists} = await call(T.lists);
-  const full = await Promise.all(lists.map(l => call(T.list, {list_id: l.list_id}).then(x => x.list)));
-  paint(el('h2', {class: 'title-l'}, 'Lists'),
+  // A list whose titles cannot be read is shown with its name, count and description, and plain blocks for its posters.
+  const full = await Promise.all(lists.map(l => part(call(T.list, {list_id: l.list_id}).then(x => x.list), {...l, items: Array.from({length: l.count}, () => ({}))}, 'some lists\' posters')));
+  paint(r, el('h2', {class: 'title-l'}, 'Lists'),
     el('p', {class: 'meta-line'}, el('span', {class: 'muted'}, plural(lists.length, 'list')), can(T.createList) ? link(['list', 'new'], {class: 'btn primary', 'data-action': 'new-list'}, 'Start a new list') : null),
     readOnlyNote(),
     lists.length ? el('div', {class: 'section'}, ...full.map(l => link(['list', l.list_id], {class: 'card list-card', 'data-list-id': l.list_id},
@@ -1631,8 +1964,9 @@ async function showLists() {
 }
 async function showList(r) {
   const [id, mode] = r.args;
-  if (id === 'new' || mode === 'edit') return showListEdit(id);
-  const [{list: l}, {entries}] = await Promise.all([call(T.list, {list_id: id}), call(T.diary, {limit: 500})]);
+  if (id === 'new' || mode === 'edit') return showListEdit(r, id);
+  const [{list: l}, {entries}] = await Promise.all([own(call(T.list, {list_id: id})), part(call(T.diary, {limit: 500}), {entries: []}, 'what you have watched of it')]);
+  r.title = l.name;
   const f = ui.listView || (ui.listView = {}), seen = new Set(entries.map(e => e.title_id)), watched = l.items.filter(x => seen.has(x.title_id)).length;
   const shown = arrange(l.items, f, new Map());
   const del = async () => {
@@ -1642,7 +1976,7 @@ async function showList(r) {
   // Letterboxd's list page: owner, then updated time with filters and sort, the name and description, a ranked grid;
   // actions and what the person has watched of it at the side.
   const VISIBILITY = {private: 'Only you can see this list.', friends: 'Your friends can see this list.', public: 'Anyone can see this list.'};
-  paint(crumbs({text: 'Lists', path: ['lists']}, {text: l.name}),
+  paint(r, crumbs({text: 'Lists', path: ['lists']}, {text: l.name}),
     el('div', {class: 'lb-layout'},
       el('div', {},
         el('p', {class: 'meta-line lb-owner'}, el('span', {}, 'List by ', el('strong', {}, people.find(p => p.owner)?.name || 'you')), el('span', {class: 'dot'}, '·'), badge(label(l.visibility))),
@@ -1658,30 +1992,32 @@ async function showList(r) {
       el('aside', {class: 'lb-side', 'aria-label': 'List actions'},
         can(T.saveList) || can(T.deleteList) ? el('div', {class: 'side-actions'},
           can(T.saveList) ? link(['list', id, 'edit'], {'data-action': 'edit-list'}, 'Edit list') : null,
-          can(T.deleteList) ? button('Delete list', {class: 'danger', 'data-action': 'delete-list'}, del) : null) : null,
+          can(T.deleteList) ? button('Delete list', {class: 'danger', 'data-action': 'delete-list', ...opens}, del) : null) : null,
         el('div', {class: 'side-stat', 'data-list-watched': watched}, el('span', {}, 'You’ve watched', el('br'), watched + ' of ' + l.items.length),
           el('strong', {}, (l.items.length ? Math.round(watched / l.items.length * 100) : 0) + '%')),
         el('h4', {class: 'side-head'}, 'Who can see it'), el('p', {class: 'muted'}, VISIBILITY[l.visibility] || label(l.visibility)))));
 }
-async function showListEdit(id) {
+async function showListEdit(r, id) {
   const isNew = id === 'new';
-  if (!can(isNew ? T.createList : T.saveList)) return readOnlyPage(isNew ? 'New list' : 'Edit list', isNew ? ['lists'] : ['list', id]);
+  if (!can(isNew ? T.createList : T.saveList)) return readOnlyPage(r, isNew ? 'New list' : 'Edit list', isNew ? ['lists'] : ['list', id]);
   if (!ui.listEdit || ui.listEdit.id !== id) {
     if (isNew) ui.listEdit = {id, name: '', description: '', visibility: 'private', items: [], original: null, query: ''};
     else {
-      const {list: l} = await call(T.list, {list_id: id});
-      ui.listEdit = {id, base: pageVersion, lv: l.list_version, name: l.name, description: l.description, visibility: l.visibility, items: l.items.map(x => ({title_id: x.title_id, name: x.name})),
+      const read = await own(call(T.list, {list_id: id})), l = read.list;
+      ui.listEdit = {id, base: read.version, lv: l.list_version, name: l.name, description: l.description, visibility: l.visibility, items: l.items.map(x => ({title_id: x.title_id, name: x.name})),
         original: {name: l.name, description: l.description, visibility: l.visibility, ids: l.items.map(x => x.title_id)}, query: ''};
     }
   }
   const s = ui.listEdit, box = errorBox();
+  r.title = isNew ? 'New list' : 'Edit list: ' + s.original.name;
   const found = s.query ? (await call(T.search, {query: s.query, limit: 8})).titles : [];
-  const rerender = () => refresh({keepStatus: true});
+  // Editing redraws the editor from what it holds; only "Find" reads (titles.search).
+  const rerender = () => refresh({local: true});
   const move = (i, j) => { const xs = s.items.slice(), [x] = xs.splice(i, 1); xs.splice(j, 0, x); s.items = xs; rerender(); };
-  const name = el('input', {name: 'name', required: true, maxlength: 120, value: s.name}); name.addEventListener('input', () => { s.name = name.value; });
+  const name = el('input', {name: 'name', maxlength: 120, value: s.name}); name.addEventListener('input', () => { s.name = name.value; });
   const desc = el('textarea', {name: 'description', rows: 3, maxlength: 1000}); desc.value = s.description; desc.addEventListener('input', () => { s.description = desc.value; });
   const vis = select('visibility', [['private', 'Private'], ['friends', 'Friends'], ['public', 'Public']], s.visibility); vis.addEventListener('change', () => { s.visibility = vis.value; });
-  const q = el('input', {type: 'search', name: 'add', value: s.query, placeholder: 'Find a title to add', 'aria-label': 'Find a title to add'});
+  const q = el('input', {type: 'search', name: 'add', value: s.query, maxlength: String(SEARCH_MAX), placeholder: 'Find a title to add', 'aria-label': 'Find a title to add'});
   const save = () => {
     const ids = s.items.map(x => x.title_id);
     if (isNew) return write(T.createList, {name: s.name.trim(), description: s.description.trim(), visibility: s.visibility, title_ids: ids}, {box,
@@ -1696,10 +2032,10 @@ async function showListEdit(id) {
       stale: 'This list changed since you started editing it. Refresh to start again from the saved list; your unsaved changes are discarded.',
       then: async () => { ui.listEdit = null; await navigate(['list', id]); }, done: res => 'List saved.'});
   };
-  paint(crumbs({text: 'Lists', path: ['lists']}, isNew ? {text: 'New list'} : {text: s.original.name, path: ['list', id]}, ...(isNew ? [] : [{text: 'Edit'}])),
+  paint(r, crumbs({text: 'Lists', path: ['lists']}, isNew ? {text: 'New list'} : {text: s.original.name, path: ['list', id]}, ...(isNew ? [] : [{text: 'Edit'}])),
     el('h2', {class: 'title-l'}, isNew ? 'New list' : 'Edit list'),
-    el('form', {class: 'card pad', 'data-list-form': id, onsubmit: e => { e.preventDefault(); save(); }},
-      el('div', {class: 'form'}, field('Name', name), field('Who can see it', vis), field('Description', desc, {class: 'field full'})),
+    el('form', {class: 'card pad', novalidate: '', 'data-list-form': id, onsubmit: e => { e.preventDefault(); if (!missing(e.currentTarget, box)) save(); }},
+      el('div', {class: 'form'}, needed('Name', name, 'Give the list a name.'), field('Who can see it', vis), field('Description', desc, {class: 'field full'})),
       el('h4', {class: 'section'}, plural(s.items.length, 'title')),
       s.items.length ? el('ol', {class: 'reorder', 'data-reorder': ''}, ...s.items.map((x, i) => el('li', {'data-title-id': x.title_id},
         el('span', {class: 'n'}, i + 1), poster(x, 'xs'), el('span', {}, x.name),
@@ -1707,7 +2043,7 @@ async function showListEdit(id) {
           el('button', {type: 'button', 'data-action': 'up', disabled: i === 0, 'aria-label': 'Move ' + x.name + ' up', onclick: () => move(i, i - 1)}, '↑'),
           el('button', {type: 'button', 'data-action': 'down', disabled: i === s.items.length - 1, 'aria-label': 'Move ' + x.name + ' down', onclick: () => move(i, i + 1)}, '↓'),
           el('button', {type: 'button', 'data-action': 'remove', 'aria-label': 'Remove ' + x.name, onclick: () => { s.items = s.items.filter((_, k) => k !== i); rerender(); }}, 'Remove'))))) : el('p', {class: 'muted'}, 'No titles yet.'),
-      el('div', {class: 'section'}, el('div', {class: 'inline-search'}, q, el('button', {type: 'button', 'data-action': 'find', onclick: () => { s.query = q.value.trim(); rerender(); }}, 'Find')),
+      el('div', {class: 'section'}, el('div', {class: 'inline-search'}, q, el('button', {type: 'button', 'data-action': 'find', onclick: () => { s.query = q.value.trim(); refresh(); }}, 'Find')),
         found.length ? el('div', {class: 'pick', 'data-found': ''}, ...found.map(t => el('div', {'data-title-id': t.title_id}, poster(t, 'xs'), el('span', {}, t.name + ' (' + yearOf(t) + ')'),
           s.items.some(x => x.title_id === t.title_id) ? el('small', {class: 'muted'}, 'On the list') : el('button', {type: 'button', 'data-action': 'add', onclick: () => { s.items = [...s.items, {title_id: t.title_id, name: t.name}]; rerender(); }}, 'Add')))) :
           s.query ? el('p', {class: 'muted'}, 'No titles match “' + s.query + '”.') : null),
@@ -1716,24 +2052,26 @@ async function showListEdit(id) {
 }
 
 // ---------- Alerts ----------
-async function showAlerts() {
-  const [{alerts}, {as_of}] = await Promise.all([call(T.alerts), call(T.offers, {limit: 1})]);
+async function showAlerts(r) {
+  const [{alerts}, {as_of}] = await Promise.all([call(T.alerts), part(call(T.offers, {limit: 1}), {as_of: null}, 'today\'s date for the end days')]);
   const groups = [['active', 'Active'], ['triggered', 'Triggered'], ['expired', 'Expired'], ['deleted', 'Deleted']];
   const card = a => {
     const box = errorBox(), tr = a.trigger;
     let edit = null;
     if (a.status === 'active' && can(T.updateAlert)) {
-      const th = a.kind === 'price_below' ? el('input', {name: 'threshold', type: 'number', step: '0.01', min: 0, value: a.threshold}) : null;
-      const ex = el('input', {name: 'expires', type: 'date', value: a.expires_at ? localDate(a.expires_at) : ''});
-      edit = el('details', {class: 'amend'}, el('summary', {'data-action': 'edit-alert'}, 'Change'),
-        el('form', {class: 'form', onsubmit: e => {
+      const th = a.kind === 'price_below' ? el('input', {name: 'threshold', type: 'number', step: '0.01', min: '0.01', max: '10000', value: a.threshold}) : null;
+      const today = parts(as_of)?.date;
+      const ex = el('input', {name: 'expires', type: 'date', value: a.expires_at ? localDate(a.expires_at) : '', ...(today ? {min: today} : {}), max: '2099-12-31'});
+      edit = el('details', {class: 'amend', 'data-panel': 'alert-' + a.alert_id}, el('summary', {'data-action': 'edit-alert', 'aria-expanded': 'false'}, 'Change'),
+        el('form', {class: 'form', novalidate: '', onsubmit: e => {
           e.preventDefault();
+          if (missing(e.currentTarget, box) || (th && badPrice(th, box)) || badDay(ex, box)) return;
           const patch = {};
           if (th && Number(th.value) !== a.threshold) patch.threshold = Number(th.value);
           if (ex.value !== localDate(a.expires_at)) patch.expires_at = ex.value ? zoned(ex.value, '23:59', as_of) : null;
           if (!Object.keys(patch).length) { box.textContent = 'No changes to save.'; return; }
           write(T.updateAlert, {id: a.alert_id, patch}, {box, done: 'Alert updated.'});
-        }}, th ? field('Below', th) : null, field('Stop watching after', ex),
+        }}, th ? needed('Below', th, 'Enter the price to watch for.') : null, field('Stop watching after (optional)', ex),
         el('div', {class: 'form-actions full'}, el('button', {type: 'submit', class: 'primary', 'data-write': '', 'data-action': 'save-alert'}, 'Save'))));
     }
     const del = async () => {
@@ -1748,9 +2086,9 @@ async function showAlerts() {
         el('p', {}, tr.offer ? serviceName(tr.offer.service_id) + ' · ' + label(tr.offer.type) + ' · ' + tr.offer.region + (tr.offer.price != null ? ' · ' + money(tr.offer.price, tr.offer.currency) : '') + ' · from ' + when(tr.offer.available_from)
           : tr.season_number ? 'Season ' + tr.season_number + ' was added.' : ''),
         el('small', {class: 'muted'}, tr.cause === 'services.update' ? 'Because you changed your services or region.' : 'Because of a catalog update.')) : null,
-      edit, a.status === 'active' && can(T.deleteAlert) ? el('div', {class: 'form-actions'}, button('Delete', {class: 'btn danger', 'data-action': 'delete-alert'}, del)) : null, box);
+      edit, a.status === 'active' && can(T.deleteAlert) ? el('div', {class: 'form-actions'}, button('Delete', {class: 'btn danger', 'data-action': 'delete-alert', ...opens}, del)) : null, box);
   };
-  paint(el('h2', {class: 'title-l'}, 'Alerts'),
+  paint(r, el('h2', {class: 'title-l'}, 'Alerts'),
     el('p', {class: 'muted'}, 'Kinodex tells you when a title comes to your services, a price drops or a new season is added. Set alerts from a title page.'),
     readOnlyNote(),
     alerts.length ? groups.map(([s, text]) => {
@@ -1763,12 +2101,12 @@ async function showAlerts() {
 }
 
 // ---------- Corrections ----------
-async function showCorrections() {
+async function showCorrections(r) {
   const {corrections} = await call(T.corrections);
-  const titles = new Map(await Promise.all([...new Set(corrections.filter(c => c.field === 'runtime' || c.field === 'credit').map(c => c.title_id))].map(async id => {
-    const [{title}, {credits}] = await Promise.all([call(T.title, {title_id: id, hide_spoilers: true}), call(T.credits, {title_id: id})]);
-    return [id, {title, credits}];
-  })));
+  // Each runtime or credit correction names its version or person from the title's own records; a title whose records
+  // cannot be read leaves that name out ("Main version", "a credit"), and the page says so.
+  const titles = new Map(await Promise.all([...new Set(corrections.filter(c => c.field === 'runtime' || c.field === 'credit').map(c => c.title_id))].map(async id =>
+    [id, await part(Promise.all([call(T.title, {title_id: id, hide_spoilers: true}), call(T.credits, {title_id: id})]).then(([{title}, {credits}]) => ({title, credits})), null, 'some corrections\' versions and credits')])));
   const target = c => {
     const x = titles.get(c.title_id);
     if (c.field === 'runtime') return (x?.title.editions.find(e => e.edition_id === c.target.edition_id)?.label || 'Main') + ' version';
@@ -1781,18 +2119,22 @@ async function showCorrections() {
     const open = c.status === 'submitted' || c.status === 'needs_info';
     let amend = null;
     if (c.status === 'needs_info' && can(T.amend)) {
-      const ev = el('textarea', {name: 'evidence', rows: 3}); ev.value = c.evidence;
-      const pv = c.field === 'runtime' ? el('input', {type: 'number', name: 'proposed', min: 1, value: c.proposed_value}) : c.field === 'release_date' ? el('input', {type: 'date', name: 'proposed', value: c.proposed_value})
-        : c.field === 'certification' ? el('input', {name: 'proposed', value: c.proposed_value}) : null;
-      amend = el('form', {class: 'amend form', 'data-amend-form': c.correction_id, onsubmit: e => {
+      const ev = el('textarea', {name: 'evidence', rows: 3, maxlength: 2000}); ev.value = c.evidence;
+      const pv = c.field === 'runtime' ? el('input', {type: 'number', name: 'proposed', min: 1, max: 1000, step: 1, value: c.proposed_value}) : c.field === 'release_date' ? el('input', {type: 'date', name: 'proposed', min: '1870-01-01', max: '2100-12-31', value: c.proposed_value})
+        : c.field === 'certification' ? el('input', {name: 'proposed', maxlength: 20, value: c.proposed_value}) : null;
+      amend = el('form', {class: 'amend form', novalidate: '', 'data-amend-form': c.correction_id, onsubmit: e => {
         e.preventDefault();
+        if (missing(e.currentTarget, box) || (pv?.type === 'date' && badDay(pv, box))) return;
+        if (pv?.type === 'number' && !(/^\d+$/.test(pv.value.trim()) && +pv.value >= 1 && +pv.value <= 1000)) {
+          box.textContent = 'Enter the runtime in whole minutes, from 1 to 1000.'; box.dataset.code = 'required'; pv.focus(); return;
+        }
         const patch = {};
         if (ev.value.trim() !== c.evidence) patch.evidence = ev.value.trim();
         if (pv) { const v = c.field === 'runtime' ? Number(pv.value) : pv.value.trim(); if (v !== c.proposed_value) patch.proposed_value = v; }
         if (!Object.keys(patch).length) { box.textContent = 'Change the evidence or the proposed value first.'; return; }
         write(T.amend, {id: c.correction_id, patch}, {box, done: 'Correction amended and sent back for a decision.'});
       }}, el('p', {class: 'full'}, el('strong', {}, 'Kinodex asked for more information. '), 'You can amend this correction once.'),
-      pv ? field('Proposed value', pv) : null, field('Evidence', ev, {class: 'field full'}),
+      pv ? needed('Proposed value', pv, 'Enter the value you propose.') : null, needed('Evidence', ev, 'Say where you saw the right value: the evidence is required.', {class: 'field full'}),
       el('div', {class: 'form-actions full'}, el('button', {type: 'submit', class: 'primary', 'data-write': '', 'data-action': 'amend'}, 'Amend and resubmit')));
     }
     const withdraw = async () => {
@@ -1805,10 +2147,10 @@ async function showCorrections() {
       el('p', {class: 'change'}, el('span', {class: 'from', 'data-current': ''}, valueText(c.field, c.current_value, c.proposed_value)), el('span', {'aria-hidden': 'true'}, '→'), el('strong', {'data-proposed': ''}, valueText(c.field, c.proposed_value))),
       el('p', {}, el('span', {class: 'muted'}, 'Evidence: '), c.evidence),
       ...c.decisions.map(d => el('div', {class: 'decision', 'data-decision': d.decision}, el('strong', {}, label(d.decision) + ' · ' + when(d.decided_at)), d.note ? el('p', {}, d.note) : null)),
-      amend, open && can(T.withdraw) ? el('div', {class: 'form-actions'}, button('Withdraw', {class: 'btn danger', 'data-action': 'withdraw'}, withdraw)) : null, box);
+      amend, open && can(T.withdraw) ? el('div', {class: 'form-actions'}, button('Withdraw', {class: 'btn danger', 'data-action': 'withdraw', ...opens}, withdraw)) : null, box);
   };
   const openOnes = corrections.filter(c => c.status === 'submitted' || c.status === 'needs_info'), decided = corrections.filter(c => !openOnes.includes(c));
-  paint(el('h2', {class: 'title-l'}, 'Your corrections'),
+  paint(r, el('h2', {class: 'title-l'}, 'Your corrections'),
     el('p', {class: 'muted'}, 'Edits you suggested, with Kinodex’s decision and note. Suggest an edit from any title page.'),
     readOnlyNote(),
     corrections.length ? [el('section', {class: 'section', 'data-group': 'open'}, head('Open (' + openOnes.length + ')'), openOnes.length ? openOnes.map(card) : el('p', {class: 'muted'}, 'Nothing waiting for a decision.')),
@@ -1817,10 +2159,10 @@ async function showCorrections() {
 }
 
 // ---------- Notices ----------
-async function showNotices() {
+async function showNotices(r) {
   const {notices} = await call(T.notices, {limit: 200});
   const KIND = {alert_triggered: ['Alert', 'ok'], correction_decided: ['Correction', 'info'], guide_updated: ['Parents guide', 'warn']};
-  paint(el('h2', {class: 'title-l'}, 'Notices'),
+  paint(r, el('h2', {class: 'title-l'}, 'Notices'),
     el('p', {class: 'muted'}, 'Alerts that fired, decisions on your corrections and parents guide updates for titles on your watchlist, newest first.'),
     notices.length ? el('div', {class: 'card pad section'}, ...notices.map(n => el('article', {class: 'notice', 'data-notice-id': n.notice_id, 'data-kind': n.kind},
       el('div', {class: 'meta-line'}, badge(...(KIND[n.kind] || [label(n.kind)])), timeEl(n.at)), el('p', {}, n.text),
@@ -1830,7 +2172,10 @@ async function showNotices() {
 }
 
 // ---------- Account: region and services ----------
-async function showAccount() {
+async function showAccount(r) {
+  // The account page reads the account itself: the settings version it saves against, and the household's counts.
+  setAccount(await call(T.account));
+  renderHeader(r);
   const box = errorBox();
   const regions = [...new Set(services.flatMap(s => s.regions))];
   const region = select('region', regions.map(x => [x, x]), account.region);
@@ -1848,7 +2193,7 @@ async function showAccount() {
       then: async res => { fired = await Promise.all(res.triggered_alerts.map(x => call(T.title, {title_id: x.title_id}).then(y => y.title.name))); await refresh({keepStatus: true}); },
       done: res => 'Saved: ' + res.service_ids.map(serviceName).join(', ') + ' in ' + (patch.region || account.region) + '.' + (fired.length ? ' ' + plural(fired.length, 'alert') + ' fired because of this change: ' + fired.join(', ') + '.' : '')});
   };
-  paint(el('h2', {class: 'title-l'}, 'Account'),
+  paint(r, el('h2', {class: 'title-l'}, 'Account'),
     el('p', {class: 'muted', 'data-settings-version': account.settings_version}, (people.find(p => p.owner)?.name || 'Your account') + ', updated ' + when(account.updated_at)),
     readOnlyNote(),
     el('form', {class: 'section', 'data-services-form': '', onsubmit: save},
@@ -1861,7 +2206,7 @@ async function showAccount() {
 }
 
 const VIEWS = {titles: showTitles, title: showTitle, person: showPerson, watch: showWatch, watchlist: showWatchlist, diary: showDiary, entry: showEntry,
-  log: r => showLogForm({titleId: r.args[0], episodeId: r.args[1]}), reviews: showReviews, lists: showLists, list: showList, alerts: showAlerts,
+  log: r => showLogForm(r, {titleId: r.args[0], episodeId: r.args[1]}), reviews: showReviews, lists: showLists, list: showList, alerts: showAlerts,
   corrections: showCorrections, notices: showNotices, account: showAccount, credits: showPictureCredits};
 
 // ---------- Picture credits: every photograph with its Commons page, author and licence ----------
@@ -1870,14 +2215,14 @@ async function showPictureCredits(r) {
   const [credits, cat] = await Promise.all([fetch('/img/credits.json').then(r => r.ok ? r.json() : {pictures: {}}).catch(() => ({pictures: {}})), catalog()]);
   const rows = Object.entries(pictures).map(([id, [file, alt]]) => ({id, file, alt, t: cat.get(id), c: credits.pictures?.[file]})).filter(x => x.c)
     .sort((a, b) => (a.t?.name || a.id).localeCompare(b.t?.name || b.id));
-  paint(crumbs({text: 'Titles', path: ['titles']}, {text: 'Picture credits'}),
+  paint(r, crumbs({text: 'Titles', path: ['titles']}, {text: 'Picture credits'}),
     el('h2', {class: 'title-l'}, 'Picture credits'),
     el('p', {class: 'muted'}, 'Kinodex has no posters, because posters are copyrighted. Each title shows a photograph from Wikimedia Commons: the title\'s own picture on Wikidata, or a portrait of one of its actors (the highest-billed with a free photograph not used for another title), or else of its director or, for a series, a writer or producer; never a film still or a frame of a video. Every photograph keeps its own licence; the App code is MIT.'),
     el('p', {class: 'muted', 'data-data-credits': ''}, 'Catalog data: film facts from Wikidata (CC0); film synopses adapted from English Wikipedia (CC BY-SA 4.0); series, episodes and their summaries from TVmaze (CC BY-SA 4.0), shortened.'),
     el('p', {class: 'muted', 'data-credit-count': String(rows.length)}, plural(rows.length, 'photograph')),
     el('ul', {class: 'credit-list', 'data-credits': ''}, ...rows.map(x => el('li', {'data-picture': x.file, class: x.id === target ? 'credit-target' : null, id: x.id === target ? 'credit-target' : null},
       el('img', {src: '/img/' + x.file, alt: x.alt, width: 360, height: 540, loading: 'lazy', decoding: 'async'}),
-      el('div', {}, el('h4', {}, x.t ? link(['title', x.id], {}, x.t.name) : x.id),
+      el('div', {}, el('h4', {}, x.t ? link(['title', x.id], {}, x.t.name) : caption(x.id) || 'A title'),
         el('p', {}, x.c.subject + '. ', el('a', {href: x.c.source_url, target: '_blank', rel: 'noopener'}, x.c.title)),
         el('p', {}, 'By ' + x.c.author + ' · ', x.c.license_url ? el('a', {href: x.c.license_url, target: '_blank', rel: 'noopener'}, x.c.license) : x.c.license, ' · Wikimedia Commons'))))));
   // The Credit link on a title page arrives as #/credits/<title id>: the list stays whole, and that title's entry is marked and scrolled to.
@@ -1886,47 +2231,211 @@ async function showPictureCredits(r) {
 }
 
 // ---------- refresh ----------
-// data-renders counts completed renders and data-rendered names the route shown, so tests and assistive tools
-// can tell when a navigation or write has finished.
-let ticket = 0, renders = 0;
-function rendered() {
-  root.dataset.rendered = location.hash; root.dataset.renders = String(++renders);
-  if (scrollNext) { scrollNext = false; window.scrollTo(0, 0); }
-}
-async function refresh({keepStatus = false} = {}) {
-  const mine = ++ticket, r = route();
-  loading(true);
+// data-renders counts completed renders and data-rendered names the route shown, so tests and assistive tools can tell
+// when a navigation or write has finished. A quiet render (the background check's, below) draws the same address anew in
+// place: it does not count as a render, scroll, dim the page or change the status line's message; #app[data-syncs]
+// counts it. A local render (an editor moving a title) redraws from what the page holds and reads nothing.
+// The tool list and the services are read once per session, and the account once and again whenever an answer shows a
+// newer version (the background check reads it every 3 s); Refresh reads all three again. A page change reads only the
+// page's own data.
+let renders = 0, syncs = 0, refreshing = 0, started = false;
+const setAccount = acc => { account = acc.account; people = acc.people; accountVersion = acc.version; zone = acc.account.time_zone || null; };
+// Kinodex's own words for a record it has no such record of ("That title does not exist in Kinodex."), never Core's.
+const notFoundPage = error => [el('h2', {class: 'title-l'}, 'Not found'),
+  el('div', {'data-not-found': ''}, empty('Nothing here', 'Kinodex has no such page, title, person or record.' + (error.code === 'not_found' && error.detail ? ' ' + scrub(error.detail) : '')
+    + ' Check the link, or search for the title.')),
+  el('p', {class: 'section'}, link(['titles'], {class: 'btn primary', 'data-action': 'go-titles'}, 'Browse titles'))];
+async function refresh({keepStatus = false, quiet = false, full = false, local = false, keepFields = false} = {}) {
+  const mine = ++ticket, r = route(), same = root.dataset.rendered === location.hash && !['access', 'busy', 'error'].includes(root.dataset.view);
+  r.ticket = mine; r.version = null; r.missed = []; rendering = r;
+  const keyBefore = pendingFocus || focusKey(document.activeElement), restore = same && !local ? keepView({fields: quiet || keepFields}) : null;
+  pendingFocus = null;
+  if (!quiet && !local) {
+    // A page change: a loading panel in place of the old page, and "Loading…" (also after a write, which then confirms).
+    if (!same) { page.replaceChildren(placeholder()); setTitle('Loading…'); sayState('loading', 'Loading…'); }
+    else if (!keepStatus) sayState('loading', 'Loading…');
+    loading(true);
+  }
+  refreshing++;
   try {
-    tools = new Set((await request('/api/tools')).tools.map(t => t.name));
-    const [acc, svc] = await Promise.all([call(T.account), call(T.services)]);
+    if (full || !tools.size) tools = new Set((await patiently(() => request('/api/tools'))).tools.map(t => t.name));
+    if (full || !account || (latest && !sameVersion(latest, accountVersion))) setAccount(await call(T.account));
+    if (full || !services.length) services = (await call(T.services)).services;
+    if (full) catalogCache = null;
     if (mine !== ticket) return;
-    account = acc.account; people = acc.people; pageVersion = acc.version; services = svc.services; zone = acc.account.time_zone || null;
-    renderHeader(r);
-    root.dataset.view = VIEWS[r.view] ? r.view : 'not-found';
+    const known = !noPage(r);
+    renderHeader(known ? r : {view: ''});
     if (r.view !== 'titles') searchBox.value = '';
-    try { await (VIEWS[r.view] || (() => { throw Object.assign(Error(MESSAGES.not_found), {code: 'not_found', detail: 'There is no page at #/' + r.view + '.'}); }))(r); }
-    catch (error) {
-      if (error.code !== 'not_found') throw error;
+    try {
+      if (!known) throw notFound();
+      await VIEWS[r.view](r);
       if (mine !== ticket) return;
-      paint(el('h2', {class: 'title-l'}, 'Not found'), el('div', {'data-not-found': ''}, empty('Nothing here', scrub(error.message + (error.detail ? ' ' + error.detail : '')) + ' Check the link, or search for the title.')),
-        el('p', {class: 'section'}, link(['titles'], {class: 'btn primary'}, 'Browse titles')));
+      if (r.missed.length) { r.partial = 'Part of this page could not be read just now (' + [...new Set(r.missed)].join(', ') + '). Refresh to try again.'; page.prepend(pageNote([r.partial])); }
+      root.dataset.view = r.view;
+      setTitle(r.title || page.querySelector('h2')?.textContent.trim() || '');
+    } catch (error) {
+      // Not found: the address names nothing, or its record is gone (not_found from the route's own read), or, while the
+      // page is being opened, its own read is refused for what the address gave (invalid_arguments). On a page already
+      // standing, any other refusal leaves the page as drawn (below).
+      if (!(error.own && (error.code === 'not_found' || (error.code === 'invalid_arguments' && !same)))) throw error;
+      if (!paint(r, notFoundPage(error))) return;
+      root.dataset.view = 'not-found';
+      renderHeader({view: ''});
+      setTitle('Not found');
     }
     if (mine !== ticket) return;
-    if (!keepStatus) say('Up to date.');
-    rendered();
-  } catch (error) { if (mine === ticket) fail(error); }
-  finally { if (mine === ticket) loading(false); }
+    markPanels();
+    if (restore) restore();
+    // The control that had the focus is found again; if it is gone (the record changed), the page itself takes the focus.
+    const lost = !document.activeElement || document.activeElement === document.body || !document.activeElement.isConnected;
+    if (keyBefore && lost && !refocus(keyBefore) && !dialog.open) page.focus({preventScroll: true});
+    root.dataset.rendered = location.hash;
+    if (quiet) {
+      // Read and drawn anew: a line that said a change was waiting, that a check failed, or that confirmed an earlier
+      // action now says "Up to date."; a refusal stays until the person's next action.
+      if (r.partial) sayState('message', r.partial, 'partial'); else if (['changed', 'sync', 'fresh', 'message'].includes(status.dataset.state)) current();
+      root.dataset.syncs = String(++syncs);
+      return;
+    }
+    // A page drawn without a part it could not read says so, not "Up to date.".
+    if (!keepStatus && !local) { if (r.partial) sayState('message', r.partial, 'partial'); else current(); }
+    root.dataset.renders = String(++renders);
+    if (scrollNext) { scrollNext = false; window.scrollTo(0, 0); }
+  } catch (error) {
+    if (mine !== ticket) return;
+    if (quiet) throw error;
+    if (error.code === 'access_link') { linkView(); return; }
+    // A page already standing stays as drawn, with the reason on the status line; a page being opened is replaced by a
+    // calm page that says why, so the old page never stays under the new address.
+    if (same && !['session_expired'].includes(error.code)) {
+      fail(error.code === 'busy' ? Object.assign(Error(MESSAGES.busy), {code: 'busy'}) : error);
+      root.dataset.renders = String(++renders);
+    } else if (error.code === 'busy') busyView(r); else failedView(r, error);
+  } finally { refreshing--; if (mine === ticket && !quiet && !local) loading(false); }
+}
+// The Host stayed busy past the retries: a calm page in place of this one, with Try again, never the Host's words.
+function busyView(r) {
+  renderHeader(account ? r : {view: ''});
+  page.replaceChildren(el('div', {'data-busy': ''}, empty('Kinodex is busy right now', 'Kinodex is answering other requests and could not load this page in time. Nothing was changed.')),
+    el('p', {class: 'section'}, el('button', {type: 'button', class: 'btn primary', 'data-action': 'try-again', onclick: () => refresh()}, 'Try again')));
+  setTitle('Busy');
+  sayState('busy', MESSAGES.busy, 'busy');
+  root.dataset.view = 'busy'; root.dataset.rendered = location.hash; root.dataset.renders = String(++renders);
+}
+// Any other failure while a page opens replaces it too: the reason in plain words and Try again, Reload when the session
+// has expired, or a way to Titles when the read was refused for what it asked (it would be refused again).
+function failedView(r, error) {
+  renderHeader(account ? r : {view: ''});
+  const action = error.code === 'session_expired' ? el('button', {type: 'button', class: 'btn primary', 'data-action': 'reload', onclick: () => location.reload()}, 'Reload the page')
+    : error.code === 'invalid_arguments' ? link(['titles'], {class: 'btn primary', 'data-action': 'go-titles'}, 'Browse titles')
+    : el('button', {type: 'button', class: 'btn primary', 'data-action': 'try-again', onclick: () => refresh({full: true})}, 'Try again');
+  page.replaceChildren(el('div', {'data-load-error': error.code || 'error'}, empty('This page could not load', scrub(error.message))), el('p', {class: 'section'}, action));
+  setTitle('Page could not load');
+  fail(error);
+  root.dataset.view = 'error'; root.dataset.rendered = location.hash; root.dataset.renders = String(++renders);
+}
+// The access link no longer opens a session (the Host was restarted): a calm page that says what to do, with no Try
+// again or Reload, which cannot help; the background check has stopped. Putting the new link in the address recovers.
+function linkView() {
+  sessionExpired = true;
+  if (dialog.open) { dialogGone = true; dialog.close(); }
+  renderHeader({view: ''});
+  page.replaceChildren(el('div', {'data-access': ''}, empty('This page\'s access link is no longer valid',
+    'Open the link the Host printed when it started (it ends in “#access=…”): paste it into this tab\'s address bar, or open it in a new tab.')));
+  setTitle('Access link needed');
+  sayState('expired', MESSAGES.access_link, 'access_link');
+  root.dataset.view = 'access'; root.dataset.rendered = location.hash; root.dataset.renders = String(++renders);
+  root.setAttribute('aria-busy', 'false');
+}
+// Exchanges an access link for a session and reads everything again. The token leaves the address either way; a link the
+// Host refuses (an older one) keeps the calm page, or, on a page whose session still works, changes nothing but the line.
+const accessToken = () => new URLSearchParams(location.hash.slice(1)).get('access');
+async function openSession(token) {
+  history.replaceState(null, '', location.pathname + '#/titles');
+  try { ({csrf} = await request('/session', 'POST', {token})); }
+  catch (error) {
+    if (started && !sessionExpired && error.code === 'http_403') {
+      fail(Object.assign(Error('That access link is no longer valid; this page keeps its session.'), {code: 'link_refused'}));
+      await refresh({keepStatus: true});
+      return;
+    }
+    if (['access_link', 'http_403'].includes(error.code) || !started) linkView(); else fail(error);
+    return;
+  }
+  sessionExpired = false; syncFailures = 0; started = true; tools = new Set(); account = null; services = []; catalogCache = null;
+  scrollNext = true;
+  await refresh({full: true});
 }
 
-// ---------- start ----------
-(async () => {
+// ---------- the shared state, kept current ----------
+// Every 3 s, and when the window gets the focus back, the page reads the account's version (one read of
+// kinodex.account.get, not asked again when the Host is busy, and never /api/tools). When anything changed elsewhere (the
+// assistant, another window, a catalog event, the clock), it draws the current page anew in place, reading only that
+// page's own data and keeping what the person has open or typed; a record deleted elsewhere then disappears. It waits
+// while a write or a page change runs, a dialog is open, a field has the focus, a form holds entries or an editor is
+// open, so it never wipes what the person is doing; the status line then says a change is waiting. It pauses while the
+// tab is hidden. Two failed checks in a row say so on the status line (one is not shown). An expired session stops the
+// checks until the page is reloaded, and an access link the Host no longer knows (it was restarted) stops them until the
+// new link is opened.
+const POLL_MS = 3000;
+let polling = false, syncFailures = 0;
+const editing = () => { const r = route(); return (r.view === 'watchlist' && r.args[0] === 'edit') || (r.view === 'list' && (r.args[0] === 'new' || r.args[1] === 'edit')); };
+function idle() {
+  const a = document.activeElement;
+  return !busy && !refreshing && !document.hidden && !dialog.open && !editing() && !page.querySelector('form[data-dirty]')
+    && !(a && root.contains(a) && (a.tagName === 'TEXTAREA' || a.tagName === 'SELECT' || (a.tagName === 'INPUT' && !['button', 'submit', 'checkbox', 'radio'].includes(a.type))));
+}
+page.addEventListener('input', e => e.target.closest?.('form')?.setAttribute('data-dirty', ''));
+function expired() {
+  sayState('expired', MESSAGES.session_expired, 'session_expired');
+  status.append(' ', el('button', {type: 'button', class: 'linkish', 'data-action': 'reload', onclick: () => location.reload()}, 'Reload'));
+}
+async function poll() {
+  // The busy, error and access pages wait for the person: the check does not draw a page over them.
+  if (!started || sessionExpired || polling || refreshing || busy || document.hidden || !pageVersion || ['busy', 'error', 'access'].includes(root.dataset.view)) return;
+  polling = true;
   try {
-    const token = new URLSearchParams(location.hash.slice(1)).get('access');
-    if (token) {
-      ({csrf} = await request('/session', 'POST', {token}));
-      history.replaceState(null, '', location.pathname + '#/titles');
-    } else ({csrf} = await request('/session'));
-    await loadPictures();
-    await refresh();
-  } catch (error) { fail(error); }
+    const out = await request('/api/call', 'POST', {name: T.account, arguments: {}}, {background: true});
+    if (out.status !== 'ok') throw Object.assign(Error(MESSAGES.sync_failed), {code: out.status});
+    syncFailures = 0;
+    if (sameVersion(out.version, pageVersion)) { if (['sync', 'changed'].includes(status.dataset.state)) current(); return; }
+    if (!idle()) { if (['fresh', 'sync', 'none'].includes(status.dataset.state)) sayState('changed', MESSAGES.changed, 'changed'); return; }
+    setAccount(out);
+    await refresh({quiet: true});
+  } catch (error) {
+    if (error.code === 'session_expired') { expired(); return; }
+    if (error.code === 'access_link') { linkView(); return; }
+    if (++syncFailures >= 2 && ['fresh', 'changed', 'sync', 'none'].includes(status.dataset.state)) sayState('sync', MESSAGES.sync_failed, 'sync_failed');
+  } finally { polling = false; }
+}
+setInterval(poll, POLL_MS);
+window.addEventListener('focus', () => poll());
+document.addEventListener('visibilitychange', () => { if (!document.hidden) poll(); });
+
+// ---------- start ----------
+// The session (and its CSRF token) is read before the first route is drawn, so the next click after a malformed address
+// works. An access link (#access=<token>) opens a session whenever it is put in the address, also in a tab already open
+// (after a Host restart, the new link pasted into the same tab). A route change (browser Back) closes an open dialog
+// first; a confirmation so closed answers nothing.
+window.addEventListener('hashchange', () => {
+  if (accessToken()) { openSession(accessToken()); return; }
+  if (dialog.open) { dialogGone = true; dialog.close(); }
+  scrollNext = true;
+  if (started) refresh();
+});
+(async () => {
+  await loadPictures();
+  if (accessToken()) { await openSession(accessToken()); return; }
+  try { ({csrf} = await request('/session')); }
+  catch (error) {
+    if (error.code === 'access_link') { linkView(); return; }
+    root.setAttribute('aria-busy', 'false');
+    page.replaceChildren(el('div', {'data-load-error': 'session'}, empty('Kinodex could not start', 'The page could not open a session. Reload the page to try again.')),
+      el('p', {class: 'section'}, el('button', {type: 'button', class: 'btn primary', 'data-action': 'reload', onclick: () => location.reload()}, 'Reload the page')));
+    setTitle('Page could not load');
+    fail(Object.assign(Error('The page could not open a session. Reload the page to try again.'), {code: error.code || 'session'}));
+    return;
+  }
+  started = true;
+  await refresh();
 })();

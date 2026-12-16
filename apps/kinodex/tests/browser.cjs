@@ -9,6 +9,9 @@
 // then `npx playwright install chromium`). Not part of `npm test`, which needs no install.
 // Usage, from the repository root: node apps/kinodex/tests/browser.cjs [--out DIR] [--port FIRST_PORT] [--channel chrome]
 // --channel chrome runs installed Google Chrome instead of Playwright's bundled Chromium; the report names the one that ran.
+// The default --out is apps/kinodex/evidence/ (report.json and the screenshots). The report names the code hash
+// (dev/code-hash.cjs: the package without its evidence/ folder, which holds this report) and the commit of that code; its
+// "clean tree" means the package outside evidence/ is unchanged from that commit.
 const assert = require('node:assert/strict');
 const fs = require('node:fs'), path = require('node:path'), {execFileSync} = require('node:child_process');
 const {chromium} = require('playwright');
@@ -17,11 +20,11 @@ const {startKinodex} = require('../examples/web.cjs');
 const pkg = path.resolve(__dirname, '..'), repo = path.resolve(pkg, '../..');
 const runtime = process.env.PALE_RUNTIME_ROOT ? path.resolve(process.env.PALE_RUNTIME_ROOT) : path.join(repo, 'runtime');
 const {Client} = require(path.join(runtime, 'client.cjs'));
-const {digestTree} = require(path.join(runtime, 'verify.cjs'));
+const {codeDigest} = require('../dev/code-hash.cjs');
 const outIndex = process.argv.indexOf('--out');
 const portIndex = process.argv.indexOf('--port'), portBase = portIndex > 0 ? Number(process.argv[portIndex + 1]) : 0;   // each Host takes the next port from here; 0 lets the system choose
 const channelIndex = process.argv.indexOf('--channel'), channel = channelIndex > 0 ? process.argv[channelIndex + 1] : null;
-const out = path.resolve(outIndex > 0 ? process.argv[outIndex + 1] : path.join(repo, '.artifacts/kinodex-web'));
+const out = path.resolve(outIndex > 0 ? process.argv[outIndex + 1] : path.join(pkg, 'evidence'));
 const json = file => JSON.parse(fs.readFileSync(path.join(pkg, file), 'utf8'));
 const data = file => json('data/evaluation/' + file);
 const SCENARIO = json('examples/scenario.json');
@@ -72,13 +75,14 @@ const git = args => { try { return execFileSync('git', ['-C', pkg, ...args], {en
 
 (async () => {
   fs.mkdirSync(out, {recursive: true});
-  for (const f of fs.readdirSync(out)) if (/\.png$/.test(f)) fs.rmSync(path.join(out, f));
+  // Only the step screenshots of an earlier run are removed (w1-01.jpg …); evidence/'s other files stay.
+  for (const f of fs.readdirSync(out)) if (/^[a-z]+\d*-\d{2}\.(png|jpg)$/.test(f)) fs.rmSync(path.join(out, f));
   const browser = await chromium.launch(channel ? {channel, headless: true} : {headless: true});
   const pwVersion = require('playwright/package.json').version;
   const browserName = channel === 'chrome' ? 'Google Chrome ' + browser.version() : channel ? channel + ' ' + browser.version() : 'Chromium ' + browser.version() + ' (Playwright ' + pwVersion + ')';
   const report = {
-    schema: 'kinodex.browser-acceptance.v1', app_id: 'kinodex', package_sha256: digestTree(pkg),
-    package_commit: git(['log', '-1', '--format=%H', '--', '.']), package_tree_clean: git(['status', '--porcelain', '--', '.']) === '',
+    schema: 'kinodex.browser-acceptance.v1', app_id: 'kinodex', code_sha256: codeDigest(pkg),
+    code_commit: git(['log', '-1', '--format=%H', '--', '.', ':(exclude)evidence']), code_tree_clean: git(['status', '--porcelain', '--', '.', ':(exclude)evidence']) === '',
     node: process.version, playwright: pwVersion, browser: browserName, browser_channel: channel || 'bundled chromium',
     viewports: {desktop: DESKTOP, phone: PHONE}, browser_timezone: TIMEZONE, dataset_clock: data('clock.json').initial_time,
     accounts: {dana: data('seed.json').account_id, ines: json('examples/task-data/seed.json').account_id}, started_at: new Date().toISOString(),
@@ -94,7 +98,9 @@ const git = args => { try { return execFileSync('git', ['-C', pkg, ...args], {en
   // alert-5, corr-4, notice-7). Prefixes that also start English words (co-star, de-aged) need a digit.
   const ID_PATTERN = /\b(?:tt|pp|person|ed|ep|gi|ls|cr|nt|rv)-[a-z0-9][a-z0-9-]*\b|\b(?:co|de|al|of|diary|list|alert|corr|notice)-\d[a-z0-9-]*\b|\bkinodex-[a-z]+\b/g;
   const ZONES = {'America/Los_Angeles': /^(PST|PDT)$/, 'Europe/London': /^(GMT|BST)$/};
-  report.text_scan = {pages: 0, ids: [], utc: [], unzoned: []};
+  // A count and its noun agree ("1 review", never "1 reviews"; round of 2026-12-16).
+  const PLURAL = /\b1 (?:reviews|titles|entries|diary entries|seasons|episodes|lists|alerts|photographs|spoilers|items|public reviews|minutes|years|services|people|corrections|notices)\b/g;
+  report.text_scan = {pages: 0, ids: [], utc: [], unzoned: [], plural: []};
   async function readable(page) {
     return page.evaluate(() => document.body.innerText + '\n' + [...document.querySelectorAll('input,textarea,select,[placeholder],[title],[aria-label]')].map(x => [
       ['checkbox', 'radio', 'hidden'].includes(x.type) || x.tagName === 'SELECT' ? '' : x.value, x.placeholder, x.getAttribute('title'), x.getAttribute('aria-label'),
@@ -106,12 +112,13 @@ const git = args => { try { return execFileSync('git', ['-C', pkg, ...args], {en
     for (const m of body.match(ID_PATTERN) || []) report.text_scan.ids.push(where + ': ' + m);
     for (const m of body.match(/\bUTC\b|\d{2}:\d{2}(?::\d{2})?Z\b/g) || []) report.text_scan.utc.push(where + ': ' + m);
     for (const m of body.matchAll(/\b\d{1,2}:\d{2} (?:AM|PM)(?: ([A-Z]{2,4}[+-]?\d*))?/g)) if (!ZONES[zone].test(m[1] || '')) report.text_scan.unzoned.push(where + ': ' + m[0]);
+    for (const m of body.match(PLURAL) || []) report.text_scan.plural.push(where + ': ' + m);
   }
   async function step(page, action, expected, observe, {shot = true, full = false} = {}) {
     const observed = await observe();
     await scan(page, seq.id + ' step ' + (seq.steps.length + 1));
-    const n = seq.steps.length + 1, file = seq.id + '-' + String(n).padStart(2, '0') + '.png';
-    if (shot) await page.screenshot({path: path.join(out, file), fullPage: full});
+    const n = seq.steps.length + 1, file = seq.id + '-' + String(n).padStart(2, '0') + '.jpg';
+    if (shot) await page.screenshot({path: path.join(out, file), fullPage: full, type: 'jpeg', quality: 80});
     seq.steps.push({n, action, expected, observed, screenshot: shot ? file : null, url_route: new URL(page.url()).hash || '#/'});
   }
   async function host(run, opts = {}) {
@@ -786,28 +793,46 @@ const git = args => { try { return execFileSync('git', ['-C', pkg, ...args], {en
       });
     }
 
-    // ---------- S1: stale page after an independent update ----------
-    sequence('s1', 'Stale page after an independent update', null);
-    await step(page, 'Open ' + TM.name + ' (not on the watchlist).', '"Add to watchlist" is offered.', async () => {
-      await route(page, '#/title/' + MARROW);
-      return await text(page, '[data-action=watchlist]');
+    // ---------- S1: changes made elsewhere: the page shows them by itself, and a stale write is refused ----------
+    // The page reads the account's version every 3 s and draws itself anew when anything changed (gui/src/app.js, "the
+    // shared state, kept current"); while a field has the focus it waits, and a write sent meanwhile is refused as stale.
+    sequence('s1', 'Changes made elsewhere: the open page shows them by itself; a write on a stale page is refused', null);
+    const syncs = pg => pg.getAttribute('#app', 'data-syncs').then(x => Number(x || 0));
+    const stateOf = pg => pg.getAttribute('#status', 'data-state');
+    await step(page, 'Open ' + TL.name + '; note "Your diary".', 'The title page with Dana\'s diary entries for it.', async () => {
+      await route(page, '#/title/' + LH);
+      return (await page.locator('[data-your-diary] [data-entry-id]').count()) + ' diary entries';
     }, {shot: false});
-    await step(page, 'A separate Agent MCP session logs ' + TL.name + ', watched Dec 5 with Jules and Mira.', 'The open page does not change by itself.', async () => {
+    await step(page, 'A separate Agent MCP session logs ' + TL.name + ', watched Dec 5 with Jules and Mira. Wait, without clicking.', 'Within 10 s the open page shows the new entry by itself (the background check), still under "Up to date.", without a page change.', async () => {
+      const before = await page.locator('[data-your-diary] [data-entry-id]').count(), n = await renders(page), s0 = await syncs(page), t0 = Date.now();
       const r = await a.write('kinodex.diary.log', {title_id: LH, watched_on: '2026-12-05', watched_with: [JULES, MIRA], rating: 3.5});
       check('S1 the independent write commits', r.status === 'committed');
-      return 'MCP diary.log ' + r.status + ', entry ' + r.id + ', version ' + JSON.stringify(r.version);
-    }, {shot: false});
-    await step(page, 'On the open page click "+ Add to watchlist".', 'Kinodex refuses the stale version; the page says so and saves nothing.', async () => {
+      await page.waitForFunction(k => document.querySelectorAll('[data-your-diary] [data-entry-id]').length > k, before, {timeout: 10000});
+      const took = Date.now() - t0;
+      check('S1 the open page shows the entry logged elsewhere within 10 s, by a quiet redraw: no page change, the status line says "Up to date."',
+        (await syncs(page)) > s0 && (await renders(page)) === n && (await status(page)) === 'Up to date.');
+      return 'MCP diary.log ' + r.status + '; the page showed it after ' + (took / 1000).toFixed(1) + ' s with no click';
+    });
+    await step(page, 'Open ' + TM.name + ' (not on the watchlist) and put the focus in the alert form\'s "Tell me" field. A separate Agent MCP session logs ' + TQ.name + '.', 'The page does not redraw under the person; the status line says a change made elsewhere is waiting.', async () => {
+      await route(page, '#/title/' + MARROW);
+      const n = await renders(page);
+      await page.focus('[data-alert-form] select[name=kind]');
+      const r = await a.write('kinodex.diary.log', {title_id: QUIET, watched_on: '2026-12-06', rating: 4});
+      await page.waitForFunction(() => document.querySelector('#status').dataset.state === 'changed', null, {timeout: 10000});
+      check('S1 with a field focused the page waits and says a change is waiting', r.status === 'committed' && (await renders(page)) === n && /Something changed elsewhere/.test(await status(page)));
+      return 'Status "' + await status(page) + '"';
+    });
+    await step(page, 'Click "+ Add to watchlist".', 'Kinodex refuses the stale version and nothing is saved; the page reads its data again and says so.', async () => {
       const wv = (await a.agent.call('kinodex.watchlist.get')).watchlist_version;
       await page.click('[data-action=watchlist]'); await refused(page, 'stale_version');
       check('S1 the stale save is refused and the watchlist is unchanged', (await a.agent.call('kinodex.watchlist.get')).watchlist_version === wv);
+      check('S1 the refusal says the page now shows the current state', /The page now shows the current state/.test(await status(page)));
       return 'Status "' + await status(page) + '"';
     });
-    await step(page, 'Click "Refresh", then "+ Add to watchlist".', 'Saved on the current version.', async () => {
-      await click(page, '[data-action=refresh]');
+    await step(page, 'Click "+ Add to watchlist" again.', 'Saved on the current version, with no Refresh needed.', async () => {
       await click(page, '[data-action=watchlist]'); await statusIs(page, 'Added to your watchlist');
       const w = await a.agent.call('kinodex.watchlist.get');
-      check('S1 after Refresh the save commits', w.items.at(-1).title_id === MARROW && w.watchlist_version === 3);
+      check('S1 after the stale refusal the page\'s next save commits', w.items.at(-1).title_id === MARROW && w.watchlist_version === 3);
       return await status(page) + ' MCP watchlist version ' + w.watchlist_version;
     });
 
@@ -1086,6 +1111,544 @@ const git = args => { try { return execFileSync('git', ['-C', pkg, ...args], {en
       return await text(pp, 'h2') + ': ' + (await text(pp, '[data-not-found]'));
     });
 
+    // ---------- G: the GUI checks of the round of 2026-12-16: addresses, address values, extreme values, tab titles, loading,
+    // stale records, dialogs and panels, required fields and plurals ----------
+    sequence('g1', 'Addresses, address values, tab titles, loading, stale records, panels, forms and plurals (round of 2026-12-16)', null);
+    const g = await open(a);
+    g.expected.push(/Failed to load resource: the server responded with a status of (400|401|403)/);
+    const look = pg => pg.evaluate(() => ({view: document.querySelector('#app').dataset.view, title: document.title, status: document.querySelector('#status').textContent,
+      state: document.querySelector('#status').dataset.state || '', code: document.querySelector('#status').dataset.code || '', h2: document.querySelector('#page h2')?.textContent || '',
+      note: document.querySelector('[data-page-note]')?.textContent || '', wide: document.documentElement.scrollWidth > innerWidth, loading: !!document.querySelector('[data-loading]')}));
+    const RAW_WORDS = /App handler failed|internal_error|MCP request|Business operation|Invalid request token|Tool discovery|Access link required|must be|-32001|"code"/;
+    const plant = async (pg, when, answer) => pg.route('**/api/call', async r => {
+      let body = {}; try { body = r.request().postDataJSON() || {}; } catch { /* not JSON */ }
+      const bg = !!r.request().headers()['x-kinodex-check'];
+      if (when(body, bg)) return r.fulfill({status: answer.status || 200, contentType: 'application/json', body: JSON.stringify(answer.body)});
+      return r.continue();
+    });
+    const MALFORMED = ['title', 'person', 'entry', 'list', 'log', 'credits', 'titles', 'watch', 'diary', 'reviews', 'watchlist', 'search'].map(v => '#/' + v + '/%E0%A4%A').concat(['#/%E0%A4%A']);
+    await step(g, 'Open a malformed address (a broken percent escape) for every view that takes an ID or words: ' + MALFORMED.join(', ') + '. After each, click "Diary".',
+      '"Not found" each time, under the tab title "Not found · Kinodex", with nothing on the status line; never an error or the page before. The click after it opens Diary.', async () => {
+      for (const h of MALFORMED) {
+        await route(g, '#/lists');
+        await route(g, h);
+        const x = await look(g);
+        check('G1 ' + h + ' shows Not found under its own tab title, with an empty status line', x.view === 'not-found' && x.h2 === 'Not found' && x.title === 'Not found · Kinodex' && x.status === '' && !x.wide);
+        await nav(g, 'Diary');
+        check('G1 after ' + h + ' the next click works (Diary)', (await look(g)).view === 'diary');
+      }
+      return MALFORMED.length + ' addresses: Not found each time, and Diary after each';
+    });
+    await step(g, 'Open #/title/%E0%A4%A directly in a new page load, then click "Lists".', 'The session is read first, the page says Not found, and the next click opens Lists.', async () => {
+      const origin = new URL(a.accessUrl).origin;
+      await g.goto('about:blank'); await g.goto(origin + '/#/title/%E0%A4%A'); await after(g, 0);
+      const x = await look(g);
+      await nav(g, 'Lists');
+      check('G1 a malformed address opened in a new page load shows Not found, and the next click works', x.view === 'not-found' && x.title === 'Not found · Kinodex' && (await look(g)).view === 'lists');
+      return x.h2 + ', then ' + (await look(g)).h2;
+    });
+    const EMPTY = ['#/title/', '#/person/', '#/entry/', '#/list/', '#/log/', '#/nonsense', '#/constructor', '#/__proto__', '#/title/' + LH + '/nonsense', '#/title/' + LH + '/credits/x',
+      '#/watchlist/nonsense', '#/entry/de-0001/nonsense', '#/list/new/edit', '#/diary/2026/extra', '#/title/bad id'];
+    await step(g, 'Open addresses that name no page: ' + EMPTY.join(', ') + '; then an empty search (#/titles/%20%20) and a search of spaces typed in the box.',
+      'Not found for each address; an empty search shows Browse titles, never "Results for “”" with everything.', async () => {
+      for (const h of EMPTY) { await route(g, h); const x = await look(g); check('G2 ' + h + ' shows Not found', x.view === 'not-found' && x.title === 'Not found · Kinodex'); }
+      await route(g, '#/titles/%20%20');
+      const spaces = await look(g);
+      await g.fill('.kx-search input', '   '); await act(g, () => g.press('.kx-search input', 'Enter'));
+      const typed = await look(g);
+      check('G2 an empty search is no search: Browse titles, by address and by typing spaces', spaces.h2 === 'Browse titles' && typed.h2 === 'Browse titles' && !/Results for/.test(spaces.h2 + typed.h2));
+      return EMPTY.length + ' addresses: Not found; empty searches: "' + spaces.h2 + '"';
+    });
+    await step(g, 'Type 201 characters into each search box (the header, Where to watch, the watchlist\'s "Add a title", the list editor\'s "Find a title to add") and search; then search for "' + WORD(TL) + '".',
+      'Each box holds 200 characters, its tool\'s limit (titles.search and offers.search take at most 200); the search runs and the page stays; a normal search right after works.', async () => {
+      const out = [];
+      for (const [where, hash, sel, submit] of [['header', '#/titles', '.kx-search input', null], ['Where to watch', '#/watch', 'input[name=q]', null],
+        ['watchlist', '#/watchlist', 'input[name=add_title]', null], ['list editor', '#/list/new', 'input[name=add]', '[data-action=find]']]) {
+        await route(g, hash);
+        await g.fill(sel, ''); await g.click(sel); await g.keyboard.type('a'.repeat(201), {delay: 0});
+        const held = (await g.inputValue(sel)).length, cap = await g.getAttribute(sel, 'maxlength');
+        await act(g, () => submit ? g.click(submit) : g.press(sel, 'Enter'));
+        const x = await look(g);
+        // A normal search: Where to watch (My watchlist on) narrows the watchlist, so it searches a watchlist title.
+        const target = where === 'list editor' || where === 'Where to watch' ? sel : '.kx-search input', want = where === 'Where to watch' ? TC : TL;
+        if (where === 'watchlist') await route(g, '#/titles');
+        await g.fill(target, WORD(want)); await act(g, () => submit && where === 'list editor' ? g.click(submit) : g.press(target, 'Enter'));
+        const found = await g.locator('#page').innerText();
+        check('G2b ' + where + ': the box holds 200 characters, the search runs without an error, and a normal search after it finds ' + want.name,
+          cap === '200' && held === 200 && !['error', 'not-found', 'busy'].includes(x.view) && x.state !== 'error' && found.includes(want.name));
+        out.push(where + ' ' + held);
+      }
+      return out.join('; ');
+    });
+    const ADDRESS_VALUES = [['#/titles/' + 'x'.repeat(201), /at most 200 characters/], ['#/watch/' + 'y'.repeat(201), /at most 200 characters/], ['#/title/' + LH + '/guide/99', /no version 99/],
+      ['#/title/' + LH + '/guide/abc', /no guide version “abc”/], ['#/title/' + LH + '/guide/1001', /no guide version “1001”/], ['#/title/' + LH + '/guide/0', /no guide version “0”/],
+      ['#/title/' + HL + '/episodes/9', /has no season “9”/], ['#/title/' + HL + '/episodes/' + 2 ** 53, /has no season/], ['#/title/' + HL + '/episodes/-1', /has no season/],
+      ['#/title/' + HL + '/episodes/1/nobody', /not in your household/], ['#/diary/1999', /no entries in “1999”/], ['#/diary/9999', /no entries in “9999”/],
+      ['#/diary/0001', /no entries in “0001”/], ['#/reviews/nobody', /no “nobody” list of reviews/]];
+    await step(g, 'Open addresses whose values a tool would refuse or that name nothing: ' + ADDRESS_VALUES.map(([h]) => h.length > 60 ? h.slice(0, 40) + '…(' + h.length + ' characters)' : h).join(', ') + '.',
+      'Each page is drawn with a note in place saying what it could not use; the status line says "Up to date."; no read is refused.', async () => {
+      for (const [h, re] of ADDRESS_VALUES) {
+        await route(g, h); const x = await look(g);
+        check('G2b ' + (h.length > 60 ? h.slice(0, 40) + '…' : h) + ' shows its page with a note', !['error', 'not-found', 'busy'].includes(x.view) && re.test(x.note) && x.status === 'Up to date.');
+      }
+      return ADDRESS_VALUES.length + ' addresses, each its page with a note';
+    });
+    await step(g, 'On Reviews ("All"), let reviews.list refuse the next page (a planted invalid_arguments answer) and click "Show 50 more"; then let it answer and click again.',
+      'The reviews stay on the page; the status line says the details were not valid, in Kinodex\'s words; the next click shows the next page.', async () => {
+      await route(g, '#/reviews/all');
+      const shown = await g.locator('[data-review-list] [data-review-id]').count();
+      await plant(g, b => b.name === 'kinodex.reviews.list' && b.arguments?.offset > 0, {body: {status: 'invalid_arguments', message: 'offset must be <= 5000'}});
+      await click(g, '[data-action=show-more]');
+      const x = await look(g), stayed = await g.locator('[data-review-list] [data-review-id]').count();
+      await g.unroute('**/api/call');
+      await click(g, '[data-action=show-more]');
+      const more = await g.locator('[data-review-list] [data-review-id]').count();
+      check('G2d a refused "Show more" on a standing page leaves the page as drawn with a calm message, and the next click works',
+        x.view === 'reviews' && stayed === shown && x.code === 'invalid_arguments' && !RAW_WORDS.test(x.status) && more > shown);
+      return shown + ' reviews; refused: "' + x.status + '"; then ' + more;
+    });
+    await step(g, 'On ' + TL.name + ', let its own read be refused (planted) and click "Refresh"; then let it answer and click "Refresh".',
+      'The title page stands with the reason on the status line (a page already standing is never replaced); Refresh then reads it again.', async () => {
+      await route(g, '#/title/' + LH);
+      await plant(g, b => b.name === 'kinodex.titles.get', {body: {status: 'invalid_arguments', message: 'title_id must match pattern'}});
+      await click(g, '[data-action=refresh]');
+      const x = await look(g);
+      await g.unroute('**/api/call');
+      await click(g, '[data-action=refresh]');
+      check('G2d a refused own read on a standing page leaves it standing, and Refresh then works', x.view === 'title' && x.h2 === TL.name && x.code === 'invalid_arguments' && !RAW_WORDS.test(x.status) && (await look(g)).status === 'Up to date.');
+      return '"' + x.status + '", then "' + (await look(g)).status + '"';
+    });
+    await step(g, 'Open ' + TL.name + ' while kinodex.offers.for_title is refused (planted); then let it answer and click "Refresh".',
+      'The title page opens without its Where to watch part, with a note in its place and on the status line, never an error page; Refresh then shows the whole page.', async () => {
+      await route(g, '#/titles');
+      await plant(g, b => b.name === 'kinodex.offers.for_title', {body: {status: 'invalid_arguments', message: 'region must be one of'}});
+      await route(g, '#/title/' + LH);
+      const x = await look(g), watch = await g.locator('[data-watch-box]').count();
+      await g.unroute('**/api/call');
+      await click(g, '[data-action=refresh]');
+      check('G2b a refused part of a page being opened leaves the page standing with a note', x.view === 'title' && /could not be read just now \(where to watch\)/.test(x.note) && x.code === 'partial' && watch === 0 && !RAW_WORDS.test(x.status + x.note));
+      check('G2b after Refresh the whole title page is back', (await g.locator('[data-watch-box]').count()) === 1 && (await look(g)).status === 'Up to date.');
+      return '"' + x.note + '"';
+    });
+    await step(g, 'Open the list "' + (await a.agent.call('kinodex.lists.get', {list_id: 'ls-01'})).list.name + '" while its diary read is refused (planted); then let it answer and click "Refresh".',
+      'The list stands with its titles and a note that what Dana has watched of it could not be read, never an error page; Refresh shows the whole page.', async () => {
+      await route(g, '#/lists');
+      await plant(g, b => b.name === 'kinodex.diary.list', {body: {status: 'invalid_arguments', message: 'limit must be <= 500'}});
+      await route(g, '#/list/ls-01');
+      const x = await look(g), items = await g.locator('[data-list-items] li').count();
+      await g.unroute('**/api/call');
+      await click(g, '[data-action=refresh]');
+      check('G2b a list whose diary read is refused stands with its titles and a note', x.view === 'list' && items > 0 && /could not be read just now \(what you have watched of it\)/.test(x.note) && x.code === 'partial' && !RAW_WORDS.test(x.note + x.status));
+      check('G2b after Refresh the list says "Up to date."', (await look(g)).status === 'Up to date.' && !(await look(g)).note);
+      return '"' + x.note + '"; ' + items + ' titles';
+    });
+    const EXTREMES = [['kinodex.titles.search', {year_from: 2 ** 53}], ['kinodex.titles.search', {year_to: -1}], ['kinodex.titles.search', {offset: 2 ** 53}], ['kinodex.guide.get', {title_id: LH, version: 0}],
+      ['kinodex.guide.get', {title_id: LH, version: 2 ** 53}], ['kinodex.episodes.list', {title_id: HL, season_number: 2 ** 53}], ['kinodex.diary.list', {from: '9999-12-31'}], ['kinodex.diary.list', {to: '0001-01-01'}],
+      ['kinodex.diary.list', {from: '2026-02-31'}], ['kinodex.notices.list', {since: '9999-12-31T23:59:59Z'}], ['kinodex.notices.list', {since: '0001-01-01T00:00:00Z'}], ['kinodex.reviews.list', {offset: 2 ** 53}],
+      ['kinodex.offers.search', {limit: 0}]];
+    const EXTREME_WRITES = [['kinodex.diary.log', {title_id: LH, watched_on: '9999-12-31'}], ['kinodex.diary.log', {title_id: LH, watched_on: '0001-01-01'}], ['kinodex.diary.log', {title_id: LH, watched_on: '2026-11-20', rating: 2 ** 53}],
+      ['kinodex.alerts.create', {kind: 'available_on_my_services', title_id: LH, expires_at: '0001-01-01T00:00:00Z'}], ['kinodex.alerts.create', {kind: 'price_below', title_id: LH, offer_type: 'rent', threshold: -1}],
+      ['kinodex.corrections.submit', {title_id: LH, field: 'runtime', target: {edition_id: TL.editions[0].edition_id}, proposed_value: 2 ** 53, evidence: 'x'}]];
+    await step(g, 'Over Agent MCP, send extreme dates and numbers to every tool that takes one (' + (EXTREMES.length + EXTREME_WRITES.length) + ' calls: years and offsets of 2^53, versions 0 and 2^53, 0001-01-01, 9999-12-31, 2026-02-31, ratings of 2^53, negative prices). In the page, look at the date and number fields.',
+      'Each answer is a refusal or a valid result, never internal_error; every date picker and number field carries the limits the tools take.', async () => {
+      const answers = [];
+      // A refusal comes back as the tool's status; Core's own refusal of an input (its schema) as an MCP error. Neither may be
+      // internal_error ("App handler failed").
+      const answer = async send => { try { return (await send()).status || 'ok'; } catch (e) { return /internal_error|App handler failed/.test(e.message) ? 'internal_error' : 'refused by Core (' + (/-32602|invalid/i.test(e.message) ? 'invalid input' : 'error') + ')'; } };
+      for (const [name, args] of EXTREMES) answers.push(await answer(() => a.agent.call(name, args)));
+      for (const [name, args] of EXTREME_WRITES) answers.push(await answer(() => a.write(name, args)));
+      check('G2c no extreme value gets internal_error over MCP, and none is stored (' + [...new Set(answers)].join(', ') + ')', !answers.includes('internal_error') && !answers.includes('committed'));
+      const today = await a.agent.call('kinodex.offers.for_title', {title_id: LH}).then(x => x.as_of.slice(0, 10));
+      await route(g, '#/log/' + LH);
+      const logDate = await g.evaluate(() => { const d = document.querySelector('input[name=watched_on]'); return {min: d.min, max: d.max}; });
+      await route(g, '#/title/' + COPPER);
+      const alert = await g.evaluate(() => ({expires: [document.querySelector('[data-alert-form] input[name=expires]').min, document.querySelector('[data-alert-form] input[name=expires]').max],
+        price: [document.querySelector('[data-alert-form] input[name=threshold]').min, document.querySelector('[data-alert-form] input[name=threshold]').max]}));
+      await route(g, '#/titles');
+      const years = await g.evaluate(() => [...document.querySelectorAll('.filters input[type=number]')].map(x => [x.min, x.max]));
+      await route(g, '#/title/' + LH + '/edit/release_date');
+      const release = await g.evaluate(() => { const d = document.querySelector('[data-edit-form] input[name=proposed]'); return [d.min, d.max]; });
+      check('G2c the date pickers and number fields carry the tools\' limits: watch date up to today, alert end from today, years 1900–2100, prices 0.01–10,000, release dates 1870–2100',
+        logDate.max && logDate.max <= today && logDate.min === TL.releases.map(x => x.date).sort()[0] && alert.expires[0] && alert.expires[1] === '2099-12-31' && alert.price[0] === '0.01' && alert.price[1] === '10000'
+        && years.every(([mn, mx]) => mn === '1900' && mx === '2100') && release[0] === '1870-01-01' && release[1] === '2100-12-31');
+      return 'MCP answers: ' + [...new Set(answers)].join(', ') + '; watch date ' + logDate.min + '…' + logDate.max + '; alert end from ' + alert.expires[0];
+    });
+    await step(g, 'Type years outside 1900–2100 into the Titles filters, and a price of 99999 into an alert; press Apply and Set alert.',
+      'The page\'s own message for each; nothing is sent.', async () => {
+      await route(g, '#/titles');
+      let sent = 0; const count = r => { if (/titles\.search|alerts\.create/.test(r.postData() || '')) sent++; };
+      g.on('request', count);
+      await g.fill('.filters input[name=year_from]', '99999'); await g.click('[data-action=apply-filters]');
+      const yearMsg = await text(g, '.filters .inline-error');
+      await g.fill('.filters input[name=year_from]', '2020'); await g.fill('.filters input[name=year_to]', '2000'); await g.click('[data-action=apply-filters]');
+      const orderMsg = await text(g, '.filters .inline-error');
+      await route(g, '#/title/' + COPPER);
+      sent = 0;
+      await g.selectOption('[data-alert-form] select[name=kind]', 'price_below'); await g.fill('[data-alert-form] input[name=threshold]', '99999'); await g.click('[data-action=create-alert]');
+      const priceMsg = await text(g, '[data-alert-form] .inline-error');
+      g.off('request', count);
+      check('G2c out-of-range years and prices get the page\'s own message and send nothing', /from 1900 to 2100/.test(yearMsg) && /comes before/.test(orderMsg) && /from 0\.01 to 10,000/.test(priceMsg) && sent === 0);
+      return '"' + yearMsg + '"; "' + orderMsg + '"; "' + priceMsg + '"';
+    });
+    await step(g, 'Type days outside what each date field takes: 0001-01-01 as a watch date, 9999-12-31 as a corrected release date, 0001-01-01 as an alert\'s end; press Save, Submit and Set alert.',
+      'The form\'s own message for each, in words, with no ISO date or field name; nothing is sent.', async () => {
+      let sent = 0; const count = r => { if (/diary\.log|corrections\.submit|alerts\.create/.test(r.postData() || '')) sent++; };
+      g.on('request', count);
+      const msgs = [];
+      await route(g, '#/log/' + LH); await g.fill('input[name=watched_on]', '0001-01-01'); await g.click('[data-action=save-log]'); msgs.push(await text(g, '.log-foot .inline-error'));
+      await route(g, '#/title/' + LH + '/edit/release_date'); await g.fill('[data-edit-form] input[name=proposed]', '9999-12-31'); await g.fill('[data-edit-form] textarea[name=evidence]', 'The box.');
+      await g.click('[data-action=submit-correction]'); msgs.push(await text(g, '[data-edit-form] .inline-error'));
+      await route(g, '#/title/' + COPPER); await g.fill('[data-alert-form] input[name=expires]', '0001-01-01'); await g.click('[data-action=create-alert]'); msgs.push(await text(g, '[data-alert-form] .inline-error'));
+      g.off('request', count);
+      check('G2c days outside a field\'s range get the form\'s own words, with no ISO date or field name, and nothing is sent',
+        /cannot be before .+ came out/.test(msgs[0]) && /Choose a day from/.test(msgs[1]) && /Choose a day from/.test(msgs[2]) && msgs.every(x => !/\d{4}-\d{2}-\d{2}|watched_on|expires_at|proposed_value/.test(x)) && sent === 0);
+      return msgs.map(x => '"' + x + '"').join('; ');
+    });
+    await step(g, 'On Titles choose Series and press Apply, then press Clear; in the list editor of "' + (await a.agent.call('kinodex.lists.get', {list_id: 'ls-01'})).list.name + '" type a new name, then press Refresh.',
+      'Clear shows the form reset and every title; Refresh starts the editor again from the saved name. A redraw the person asks for shows what was read, not what was typed before.', async () => {
+      await route(g, '#/titles');
+      await g.selectOption('.filters select[name=kind]', 'series'); await click(g, '[data-action=apply-filters]');
+      const series = Number(await g.getAttribute('[data-count]', 'data-count'));
+      await click(g, '[data-action=clear-filters]');
+      const kind = await g.inputValue('.filters select[name=kind]'), all = Number(await g.getAttribute('[data-count]', 'data-count'));
+      await route(g, '#/list/ls-01/edit');
+      const saved = await g.inputValue('input[name=name]');
+      await g.fill('input[name=name]', 'Typed but not saved'); await click(g, '[data-action=refresh]');
+      const afterRefresh = await g.inputValue('input[name=name]');
+      check('G Clear resets the filter form and lists every title; Refresh starts the editor from the saved name', kind === '' && all > series && afterRefresh === saved);
+      await route(g, '#/lists');
+      return 'Series ' + series + ', after Clear ' + all + ' with Type "' + (kind || 'Films and series') + '"; the editor shows "' + afterRefresh + '" after Refresh';
+    });
+    const listName = (await a.agent.call('kinodex.lists.get', {list_id: 'ls-01'})).list.name, someEntry = (await a.agent.call('kinodex.diary.list', {limit: 1})).entries[0];
+    const starName = SEED.people.find(p => p.person_id === STAR).name;
+    const TITLES = [['#/titles', 'Browse titles'], ['#/title/' + LH, TL.name + ' (' + TL.year + ')'], ['#/title/' + LH + '/credits', 'Full cast & crew: ' + TL.name + ' (' + TL.year + ')'],
+      ['#/title/' + LH + '/guide', 'Parents guide: ' + TL.name + ' (' + TL.year + ')'], ['#/title/' + HL + '/episodes/1', 'Episodes: ' + TH.name + ' (' + TH.year + '–)'],
+      ['#/title/' + LH + '/edit', 'Suggest an edit: ' + TL.name + ' (' + TL.year + ')'], ['#/person/' + STAR, starName], ['#/watch', 'Where to watch'], ['#/watchlist', 'Watchlist'],
+      ['#/watchlist/edit', 'Edit watchlist order'], ['#/diary', 'Diary'], ['#/entry/' + someEntry.entry_id, 'Diary entry: ' + someEntry.title_name], ['#/log/' + LH, 'Log a watch: ' + TL.name],
+      ['#/reviews', 'Reviews'], ['#/lists', 'Lists'], ['#/list/ls-01', listName], ['#/list/new', 'New list'], ['#/list/ls-01/edit', 'Edit list: ' + listName], ['#/alerts', 'Alerts'],
+      ['#/corrections', 'Your corrections'], ['#/notices', 'Notices'], ['#/account', 'Account'], ['#/credits', 'Picture credits'], ['#/nonsense', 'Not found']];
+    await step(g, 'Open every kind of page in turn: ' + TITLES.map(([h]) => h).join(', ') + '.', 'Each sets its own tab title, "<page or item> · Kinodex"; none keeps the title of the page before.', async () => {
+      let previous = '';
+      for (const [h, want] of TITLES) {
+        await route(g, h); const x = await look(g);
+        check('G3 ' + h + ' has the tab title "' + want + ' · Kinodex"', x.title === want + ' · Kinodex' && x.title !== previous);
+        previous = x.title;
+      }
+      return TITLES.length + ' pages, ' + TITLES.length + ' titles, e.g. "' + TITLES[1][1] + ' · Kinodex"';
+    });
+    await step(g, 'On Titles, hold the title page\'s reads for 1.5 s and click a title.', 'While it reads: a loading panel in place of the old page, "Loading…" on the status line and as the tab title, never the old page with "Up to date."; then the title page.', async () => {
+      await route(g, '#/titles');
+      await g.route('**/api/call', async r => { let b = {}; try { b = r.request().postDataJSON() || {}; } catch { /* not JSON */ } if (b.name === 'kinodex.titles.get') await new Promise(x => setTimeout(x, 1500)); await r.continue(); });
+      const n = await renders(g), name = await text(g, '.title-row h3 a');
+      await g.click('.title-row h3 a');
+      await g.waitForSelector('[data-loading]');
+      const during = {...await look(g), oldRows: await g.locator('.title-row').count()};
+      await after(g, n);
+      await g.unroute('**/api/call');
+      const done = await look(g);
+      check('G4 a page change shows a loading panel and "Loading…" while it reads, never the old page or "Up to date."', during.loading && during.status === 'Loading…' && during.title === 'Loading… · Kinodex' && during.oldRows === 0);
+      check('G4 then the title page says "Up to date."', done.view === 'title' && done.h2 === name && done.status === 'Up to date.');
+      return 'During: "' + during.status + '", tab "' + during.title + '"; then ' + done.h2;
+    });
+    await step(g, 'Hold titles.search for 1.5 s and press "Apply" on the Titles filters.', 'The page stays, dimmed, with "Loading…" while it reads; then the filtered list and "Up to date."', async () => {
+      await route(g, '#/titles');
+      await g.route('**/api/call', async r => { let b = {}; try { b = r.request().postDataJSON() || {}; } catch { /* not JSON */ } if (b.name === 'kinodex.titles.search') await new Promise(x => setTimeout(x, 1500)); await r.continue(); });
+      await g.selectOption('.filters select[name=kind]', 'series');
+      const n = await renders(g);
+      await g.click('[data-action=apply-filters]');
+      await g.waitForFunction(() => document.querySelector('#status').dataset.state === 'loading' && Number(getComputedStyle(document.querySelector('#page')).opacity) < 1);
+      const during = await g.evaluate(() => ({opacity: Number(getComputedStyle(document.querySelector('#page')).opacity), status: document.querySelector('#status').textContent}));
+      await after(g, n);
+      await g.unroute('**/api/call');
+      await g.selectOption('.filters select[name=kind]', ''); await click(g, '[data-action=apply-filters]');
+      check('G4 a change within the same page dims it under "Loading…" while it reads', during.opacity < 1 && during.status === 'Loading…' && (await look(g)).status === 'Up to date.');
+      return 'Opacity ' + during.opacity + ' with "' + during.status + '"';
+    });
+    await step(g, 'Walk 12 pages (Titles, a title, Where to watch, Watchlist, Diary, Reviews, Lists, Alerts, Notices, Corrections, a series\' episodes, a person) and count the page\'s own reads.',
+      'No page change reads the tool list, the services or the account again; the catalog is read at most once.', async () => {
+      // Start from another page: the same address again is the Refresh button, which reads everything again on purpose.
+      await route(g, '#/lists');
+      const seen = [];
+      const note = r => { const u = new URL(r.url()); if (!u.pathname.startsWith('/api/')) return; let n = ''; try { n = r.postDataJSON()?.name || ''; } catch { /* GET */ } seen.push({path: u.pathname, name: n, bg: !!r.headers()['x-kinodex-check'], body: r.postData() || ''}); };
+      g.on('request', note);
+      for (const h of ['#/titles', '#/title/' + LH, '#/watch', '#/watchlist', '#/diary', '#/reviews', '#/lists', '#/alerts', '#/notices', '#/corrections', '#/title/' + HL + '/episodes/1', '#/person/' + STAR]) await route(g, h);
+      g.off('request', note);
+      const own = seen.filter(x => !x.bg), toolList = own.filter(x => x.path === '/api/tools').length, acc = own.filter(x => x.name === 'kinodex.account.get').length,
+        svc = own.filter(x => x.name === 'kinodex.services.list').length, cat = own.filter(x => x.name === 'kinodex.titles.search' && /"limit":100/.test(x.body) && !/"query"/.test(x.body)).length;
+      check('G4 12 page changes read the tool list 0 times, the account 0 times and the services 0 times; the catalog at most once (seen: tool list ' + toolList + ', account ' + acc + ', services ' + svc + ', catalog pages ' + cat + ')',
+        toolList === 0 && acc === 0 && svc === 0 && cat <= 3);
+      return own.length + ' page reads; tool list ' + toolList + ', account ' + acc + ', services ' + svc + ', catalog pages ' + cat + '; background checks ' + seen.filter(x => x.bg).length;
+    });
+    await step(g, 'Start a new list "Loading check", add ' + TS.name + ', and click "Create list"; record the status line while it saves and moves.',
+      '"Saving…", then "Loading…" while the list page loads, never "Up to date." over the loading panel; then "List “Loading check” created."', async () => {
+      await route(g, '#/list/new');
+      await g.fill('input[name=name]', 'Loading check'); await g.fill('input[name=add]', WORD(TS)); await click(g, '[data-action=find]');
+      await click(g, '[data-found] [data-title-id="' + SALT + '"] [data-action=add]');
+      await g.evaluate(() => { window.__states = []; const s = document.querySelector('#status'); new MutationObserver(() => window.__states.push([s.dataset.state || '', s.textContent, !!document.querySelector('[data-loading]')])).observe(document.querySelector('#app'), {subtree: true, childList: true, characterData: true, attributes: true}); });
+      await click(g, '[data-action=save-list]'); await statusIs(g, 'created');
+      const states = await g.evaluate(() => window.__states);
+      check('G4 after Create the status line says "Saving…" and then "Loading…", never "Up to date." over the loading panel',
+        states.some(x => x[0] === 'saving') && states.some(x => x[0] === 'loading' && x[2]) && !states.some(x => x[0] === 'fresh' && x[2]) && /List “Loading check” created/.test(await status(g)));
+      return [...new Set(states.map(x => x[1]))].join(' → ');
+    });
+    await step(g, 'With the new list open, a separate Agent MCP session deletes it. Wait, without clicking; then click Lists, press Back, and open the address again.', 'Within 10 s the page says "Not found" by itself: the list is gone. Back to that address and opening it again both say Not found.', async () => {
+      const id = decodeURIComponent(new URL(g.url()).hash.split('/')[2]), s0 = await syncs(g), t0 = Date.now();
+      const r = await a.write('kinodex.lists.delete', {id});
+      await g.waitForFunction(() => document.querySelector('#app').dataset.view === 'not-found', null, {timeout: 10000});
+      const took = Date.now() - t0;
+      check('G5 a list deleted elsewhere disappears from its open page within 10 s, with no click', r.status === 'committed' && (await syncs(g)) > s0 && (await look(g)).title === 'Not found · Kinodex');
+      // Back to that address, and opening it again, both work and say Not found.
+      await nav(g, 'Lists'); const n = await renders(g); await g.goBack(); await after(g, n);
+      const back = await look(g);
+      await route(g, '#/list/' + id); const again = await look(g);
+      check('G5 Back to the deleted list\'s address and opening it again both show Not found', back.view === 'not-found' && again.view === 'not-found');
+      return 'Deleted over MCP; the page showed Not found after ' + (took / 1000).toFixed(1) + ' s; Back and opening it again: Not found';
+    });
+    // Two active new-season alerts made over MCP: one for the stale Delete, one for the Change panel below.
+    const activeIds = new Set((await a.agent.call('kinodex.alerts.list', {status: 'active'})).alerts.map(x => x.title_id)), made = [];
+    for (const t of SEED.titles.filter(x => x.kind === 'series' && !activeIds.has(x.title_id))) {
+      if (made.length === 2) break;
+      const r = await a.write('kinodex.alerts.create', {kind: 'new_season', title_id: t.title_id});
+      if (r.status === 'committed') made.push({id: r.alert?.alert_id || r.id, name: t.name});
+    }
+    await step(g, 'Open Alerts and click "Delete" on ' + made[0].name + '\'s new-season alert; while the dialog is open a separate Agent MCP session deletes that alert; then confirm.',
+      'While the dialog is open the status line says a change is waiting; the stale Delete is refused, the page reads again and shows the alert as deleted, and the dialog is closed.', async () => {
+      const id = made[0].id;
+      await route(g, '#/alerts');
+      await g.click('[data-alert-id="' + id + '"] [data-action=delete-alert]');
+      await g.waitForSelector('dialog[open]');
+      const r = await a.write('kinodex.alerts.delete', {id});
+      await g.waitForFunction(() => document.querySelector('#status').dataset.state === 'changed', null, {timeout: 10000});
+      const waiting = await status(g);
+      await g.click('dialog [data-action=dialog-ok]'); await refused(g, 'stale_version');
+      const shown = await g.getAttribute('[data-alert-id="' + id + '"]', 'data-status');
+      check('G5 a stale Delete is refused and the page then shows the current state (the alert deleted elsewhere)', r.status === 'committed' && /Something changed elsewhere/.test(waiting)
+        && shown === 'deleted' && !(await g.locator('dialog[open]').count()) && /The page now shows the current state/.test(await status(g)));
+      return 'Waiting: "' + waiting + '"; refused: "' + await status(g) + '"; the alert shows as ' + shown;
+    });
+    const OPENERS = [['#/title/' + LH, '[data-action=add-to-list]', 'Add to a list'], ['#/title/' + COPPER, '[data-action=unwatchlist]', 'Remove from your watchlist'],
+      ['#/entry/' + someEntry.entry_id, '[data-action=delete-entry]', 'Delete this diary entry'], ['#/list/ls-01', '[data-action=delete-list]', 'Delete “' + listName + '”']];
+    await step(g, 'Open each dialog (Add to a list, Remove from your watchlist, Delete a diary entry, Delete a list) and press Escape; open the alert\'s "Change" panel and the title\'s "Other regions" and press Escape.',
+      'Each opener says aria-expanded "true" while open and "false" after; Escape closes it; the focus is back on the opener.', async () => {
+      // A dialog's close event and a panel's toggle event come a moment after Escape or a click, so each state is awaited.
+      const expanded = (sel, v) => g.waitForFunction(([x, y]) => document.querySelector(x)?.getAttribute('aria-expanded') === y, [sel, v], {timeout: 3000}).then(() => v, () => 'not ' + v);
+      const out = [];
+      for (const [h, sel, heading] of OPENERS) {
+        await route(g, h);
+        const before = await g.getAttribute(sel, 'aria-expanded');
+        await g.click(sel); await g.waitForSelector('dialog[open]');
+        const open = await g.getAttribute(sel, 'aria-expanded'), title = await text(g, 'dialog h2');
+        await g.keyboard.press('Escape'); await g.waitForFunction(() => !document.querySelector('dialog[open]'));
+        await g.waitForFunction(s => document.activeElement === document.querySelector(s), sel, {timeout: 3000}).catch(() => {});
+        const focus = await g.evaluate(s => document.activeElement === document.querySelector(s), sel);
+        const closedAttr = await expanded(sel, 'false'), active = await g.evaluate(() => document.activeElement?.outerHTML.slice(0, 60));
+        check('G6 ' + heading + ': aria-expanded false → true → false, Escape closes, focus back on the opener (seen ' + [before, open, closedAttr, focus ? 'focus on opener' : 'focus on ' + active, title].join(', ') + ')',
+          before === 'false' && open === 'true' && closedAttr === 'false' && focus && title.startsWith(heading.slice(0, 12)));
+        out.push(heading);
+      }
+      await route(g, '#/alerts');
+      const alertId = made[1].id;
+      const summary = '[data-alert-id="' + alertId + '"] summary[data-action=edit-alert]';
+      const was = await g.getAttribute(summary, 'aria-expanded');
+      await g.click(summary); const opened = await expanded(summary, 'true');
+      await g.focus('[data-alert-id="' + alertId + '"] input[name=expires]'); await g.keyboard.press('Escape');
+      const closed = await expanded(summary, 'false'), back = await g.evaluate(s => document.activeElement === document.querySelector(s), summary);
+      check('G6 the alert\'s "Change" panel: aria-expanded false → true → false; Escape closes it and gives its summary the focus', was === 'false' && opened === 'true' && closed === 'false' && back);
+      await g.click(summary); await g.fill('[data-alert-id="' + alertId + '"] input[name=expires]', '2027-06-30'); await click(g, '[data-alert-id="' + alertId + '"] [data-action=save-alert]');
+      await statusIs(g, 'Alert updated');
+      check('G6 after "Save" in the Change panel the focus is back on its summary', await g.evaluate(s => document.activeElement === document.querySelector(s), summary));
+      await route(g, '#/title/' + LH);
+      const regions = '[data-watch-box] details.other-regions > summary';
+      if (await g.locator(regions).count()) {
+        await g.click(regions); const o = await expanded(regions, 'true'); await g.keyboard.press('Escape');
+        check('G6 "Other regions": open, then Escape closes it with the focus on its summary', o === 'true' && (await expanded(regions, 'false')) === 'false' && await g.evaluate(s => document.activeElement === document.querySelector(s), regions));
+      }
+      return out.join(', ') + '; the Change panel and Other regions';
+    });
+    await step(g, 'On "' + listName + '" click "Delete list", then press the browser\'s Back.', 'Back closes the dialog and moves to the page before; nothing is deleted.', async () => {
+      await route(g, '#/lists'); await route(g, '#/list/ls-01');
+      await g.click('[data-action=delete-list]'); await g.waitForSelector('dialog[open]');
+      const n = await renders(g); await g.goBack(); await after(g, n);
+      const lists = (await a.agent.call('kinodex.lists.list')).lists.map(l => l.list_id);
+      check('G6 Back closes an open dialog, and the list is not deleted', !(await g.locator('dialog[open]').count()) && (await look(g)).view === 'lists' && lists.includes('ls-01'));
+      return 'Dialog closed; on ' + (await look(g)).h2 + '; ls-01 still exists';
+    });
+    await step(g, 'Leave each required field empty and submit: the log form\'s date, a new list\'s name, a runtime correction\'s value and evidence, and a price alert\'s price.',
+      'Each label says "(required)", and each empty field gets the page\'s own message, with nothing sent.', async () => {
+      let sent = 0; const count = r => { if (/diary\.log|lists\.create|corrections\.submit|alerts\.create/.test(r.postData() || '')) sent++; };
+      g.on('request', count);
+      const msgs = [];
+      await route(g, '#/log/' + LH); await g.fill('input[name=watched_on]', ''); await g.click('[data-action=save-log]'); msgs.push(await text(g, '.log-foot .inline-error'));
+      const logLabel = await g.locator('label:has(input[name=watched_on]) > span').innerText();
+      await route(g, '#/list/new'); await g.click('[data-action=save-list]'); msgs.push(await text(g, '[data-list-form] .inline-error'));
+      await route(g, '#/title/' + LH + '/edit/runtime'); await g.click('[data-action=submit-correction]'); msgs.push(await text(g, '[data-edit-form] .inline-error'));
+      await g.fill('[data-edit-form] input[name=proposed]', '150'); await g.click('[data-action=submit-correction]'); msgs.push(await text(g, '[data-edit-form] .inline-error'));
+      await route(g, '#/title/' + COPPER); await g.selectOption('[data-alert-form] select[name=kind]', 'price_below'); await g.click('[data-action=create-alert]'); msgs.push(await text(g, '[data-alert-form] .inline-error'));
+      g.off('request', count);
+      check('G7 each required field says "(required)" and an empty one gets the page\'s own message; nothing is sent',
+        /\(required\)/.test(logLabel) && /Enter the day you watched it/.test(msgs[0]) && /Give the list a name/.test(msgs[1]) && /Enter the correct runtime/.test(msgs[2]) && /evidence is required/.test(msgs[3]) && /Enter the price to watch for/.test(msgs[4]) && sent === 0);
+      return msgs.map(x => '"' + x + '"').join('; ');
+    });
+    await step(g, 'At 390×844, open the states of this round: Not found, notes that echo long address values (a 300-character diary year, review list and guide version), a 200-character search, a title page with a part it could not read, and the busy page.',
+      'Each fits the phone screen: no page scrolls sideways; each has its own tab title. The Picture credits link shows at 390, 800 and 1360 px.', async () => {
+      const gp = await open(a, PHONE);
+      gp.expected.push(/Failed to load resource: the server responded with a status of (400|401|403)/);
+      const widths = [];
+      const measure = async label => { const x = await look(gp); widths.push(label + ' ' + await gp.evaluate(() => document.documentElement.scrollWidth)); check('G at 390 px ' + label + ' fits the screen (' + x.title + ')', !x.wide && / · Kinodex$/.test(x.title)); };
+      for (const [h, label] of [['#/title/%E0%A4%A', 'Not found'], ['#/diary/' + 'z'.repeat(300), 'a long diary year'], ['#/reviews/' + 'q'.repeat(300), 'a long review list'],
+        ['#/title/' + LH + '/guide/' + '9'.repeat(300), 'a long guide version'], ['#/titles/' + 'a'.repeat(200), 'a 200-character search']]) { await route(gp, h); await measure(label); }
+      await plant(gp, b => b.name === 'kinodex.offers.for_title', {body: {status: 'invalid_arguments', message: 'x'}});
+      await route(gp, '#/title/' + LH); await measure('a title page with a part not read');
+      await gp.unroute('**/api/call');
+      await plant(gp, (b, bg) => !bg && b.name === 'kinodex.notices.list', {status: 403, body: {error: 'Business operation not permitted'}});
+      await route(gp, '#/notices'); await measure('the busy page');
+      await gp.unroute('**/api/call');
+      // The Picture credits link in the footer at 390, 800 and 1360 px.
+      const credits = [];
+      for (const w of [390, 800, 1360]) { await gp.setViewportSize({width: w, height: 900}); credits.push(w + ' px ' + (await gp.locator('[data-action=picture-credits]').isVisible() ? 'shown' : 'missing')); }
+      check('G the Picture credits link shows at 390, 800 and 1360 px', credits.every(x => x.endsWith('shown')));
+      widths.push('credits link: ' + credits.join(', '));
+      return widths.join('; ');
+    });
+    const oneReview = SEED.titles.find(t => SEED.public_reviews.filter(x => x.title_id === t.title_id).length + SEED.diary.filter(e => e.title_id === t.title_id && e.review).length === 1 && t.name === 'Coyote vs. Acme')
+      || SEED.titles.find(t => SEED.public_reviews.filter(x => x.title_id === t.title_id).length === 1 && !SEED.diary.some(e => e.title_id === t.title_id && e.review));
+    await step(g, 'Open ' + oneReview.name + ', which has one review.', 'The counts say "1 review", not "1 reviews".', async () => {
+      await route(g, '#/title/' + oneReview.title_id);
+      const counts = await text(g, '.counts');
+      check('G8 one review is "1 review"', /\b1 review\b/.test(counts) && !/\b1 reviews\b/.test(counts));
+      return counts;
+    });
+
+    // ---------- B: the busy lock: reads asked again quietly, a calm busy page, writes resent with their request ID ----------
+    sequence('b1', 'A busy Host: reads asked again quietly, a calm page when it stays busy, refusals that are not busy', null);
+    const busy403 = {status: 403, body: {error: 'Business operation not permitted'}}, lock400 = {status: 400, body: {error: '{"code":-32001,"message":"App is locked; try again"}'}};
+    await step(g, 'Let the Host answer the first two reads of the next page "busy" (403 Business operation not permitted, and Core\'s lock 400), and the tool list "Tool discovery failed" once; open Notices and click "Refresh".',
+      'Each read is asked again after a short pause and the pages load as usual: "Up to date.", nothing of the Host\'s words on screen.', async () => {
+      await route(g, '#/titles');
+      let n403 = 0, n400 = 0, tools400 = 0;
+      await g.route('**/api/call', async r => { let b = {}; try { b = r.request().postDataJSON() || {}; } catch { /* not JSON */ }
+        if (b.name === 'kinodex.notices.list' && n403 < 1) { n403++; return r.fulfill({status: 403, contentType: 'application/json', body: JSON.stringify(busy403.body)}); }
+        if (b.name === 'kinodex.notices.list' && n400 < 1) { n400++; return r.fulfill({status: 400, contentType: 'application/json', body: JSON.stringify(lock400.body)}); }
+        return r.continue(); });
+      await g.route('**/api/tools', async r => { if (tools400 < 1) { tools400++; return r.fulfill({status: 400, contentType: 'application/json', body: JSON.stringify({error: 'Tool discovery failed'})}); } return r.continue(); });
+      await route(g, '#/notices');
+      const first = await look(g);
+      await click(g, '[data-action=refresh]');
+      const second = await look(g);
+      await g.unroute('**/api/call'); await g.unroute('**/api/tools');
+      check('B busy answers on a read and on the tool list are asked again quietly; the pages load', n403 === 1 && n400 === 1 && tools400 === 1 && first.view === 'notices' && first.status === 'Up to date.'
+        && second.view === 'notices' && second.status === 'Up to date.' && !RAW_WORDS.test(await g.locator('body').innerText()));
+      return 'Notices loaded after 1 × 403 and 1 × 400; Refresh after 1 × "Tool discovery failed"';
+    });
+    await step(g, 'Let the Host stay busy for every read of the next page (each answered 403), and open Alerts; then let it answer and click "Try again".',
+      'After about 7 s of quiet retries a calm "Kinodex is busy right now" page under the tab title "Busy · Kinodex", with Try again, never the Host\'s words; Try again then opens Alerts.', async () => {
+      await plant(g, (b, bg) => !bg && b.name === 'kinodex.alerts.list', busy403);
+      await route(g, '#/alerts');
+      const x = await look(g), words = await g.locator('#page').innerText();
+      await g.unroute('**/api/call');
+      await click(g, '[data-action=try-again]');
+      check('B a Host that stays busy gives a calm busy page with Try again, and Try again works', x.view === 'busy' && x.title === 'Busy · Kinodex' && /Kinodex is busy right now/.test(words) && !RAW_WORDS.test(words + x.status) && (await look(g)).view === 'alerts');
+      return '"' + words.split('\n')[0] + '"; then ' + (await look(g)).h2;
+    });
+    await step(g, 'On a new list "Busy check" with ' + TS.name + ', let the Host answer the save "busy" once, then click "Create list" again.',
+      'The first answer says Kinodex is busy and that trying again resends the same request; the second sends the same request ID; one list is created.', async () => {
+      await route(g, '#/list/new'); await g.fill('input[name=name]', 'Busy check'); await g.fill('input[name=add]', WORD(TS)); await click(g, '[data-action=find]');
+      await click(g, '[data-found] [data-title-id="' + SALT + '"] [data-action=add]');
+      const ids = []; let once = 0;
+      await g.route('**/api/call', async r => { let b = {}; try { b = r.request().postDataJSON() || {}; } catch { /* not JSON */ }
+        if (b.name === 'kinodex.lists.create') { ids.push(b.arguments.request_id); if (!once++) return r.fulfill({status: 403, contentType: 'application/json', body: JSON.stringify(busy403.body)}); }
+        return r.continue(); });
+      await g.click('[data-action=save-list]'); await refused(g, 'busy');
+      const said = await status(g);
+      await click(g, '[data-action=save-list]'); await statusIs(g, 'created');
+      await g.unroute('**/api/call');
+      const made = (await a.agent.call('kinodex.lists.list')).lists.filter(l => l.name === 'Busy check');
+      check('B a write that met a busy Host is resent with the same request ID and applied once', ids.length === 2 && ids[0] === ids[1] && made.length === 1 && /same request is resent/.test(said));
+      for (const l of made) await a.write('kinodex.lists.delete', {id: l.list_id});
+      return '"' + said + '"; request IDs ' + ids.join(' = ') + '; ' + made.length + ' list';
+    });
+    await step(g, 'Let the background check meet a busy Host twice in a row, then answer again.', 'One failed check shows nothing; after two the status line says the page could not check for changes; the next good check says "Up to date." again.', async () => {
+      await route(g, '#/notices');
+      let n = 0;
+      await g.route('**/api/call', async r => { if (r.request().headers()['x-kinodex-check'] && n < 2) { n++; return r.fulfill({status: 403, contentType: 'application/json', body: JSON.stringify(busy403.body)}); } return r.continue(); });
+      await g.waitForFunction(() => true); await g.waitForTimeout(100);
+      const t0 = Date.now(); while (n < 1 && Date.now() - t0 < 8000) await g.waitForTimeout(100);
+      const afterOne = await look(g);
+      await g.waitForFunction(() => document.querySelector('#status').dataset.state === 'sync', null, {timeout: 10000});
+      const afterTwo = await look(g);
+      await g.waitForFunction(() => document.querySelector('#status').dataset.state === 'fresh', null, {timeout: 10000});
+      await g.unroute('**/api/call');
+      check('B the background warning shows only after two failed checks in a row, and goes when a check succeeds', afterOne.status === 'Up to date.' && /could not check this page for changes/.test(afterTwo.status) && !RAW_WORDS.test(afterTwo.status));
+      return '"' + afterOne.status + '" → "' + afterTwo.status + '" → "' + (await look(g)).status + '"';
+    });
+    await step(g, 'Let the Host answer a read with 403 "Invalid request token" (a session that no longer matches), then wait 7 s.',
+      'Not asked again: the page says the session has expired, with Reload, and the background check stops; Reload opens a working page.', async () => {
+      await route(g, '#/notices');
+      let sent = 0;
+      await g.route('**/api/call', async r => { sent++; return r.fulfill({status: 403, contentType: 'application/json', body: JSON.stringify({error: 'Invalid request token'})}); });
+      await g.waitForFunction(() => document.querySelector('#status').dataset.state === 'expired', null, {timeout: 10000});
+      const x = await look(g), at = sent, reloadShown = await g.locator('#status [data-action=reload]').count();
+      await g.waitForTimeout(7000);
+      const later = sent;
+      await g.unroute('**/api/call');
+      await g.reload(); await after(g, 0);
+      check('B "Invalid request token" is never asked again: the session-expired line with Reload, and no further checks', x.code === 'session_expired' && /Your session has expired/.test(x.status) && at === 1 && later === at
+        && reloadShown === 1 && (await look(g)).status === 'Up to date.');
+      return '"' + x.status + '"; ' + at + ' request, ' + (later - at) + ' more in 7 s; after Reload "' + (await look(g)).status + '"';
+    });
+
+    // ---------- R: a real Host restart ----------
+    sequence('r1', 'A real Host restart: the page stops its checks and asks for the new access link, which works in the same tab', null);
+    const restartRun = 'browser-kinodex-restart';
+    let rh = await startKinodex({run: restartRun, ...(portBase ? {port: portBase + hosts.length} : {})});
+    rh.account = 'dana'; hosts.push(rh);
+    const rp = await open(rh);
+    rp.expected.push(/Failed to load resource: the server responded with a status of (401|403)/, /ERR_CONNECTION_REFUSED|Failed to load resource: net::/, /^\/session$/);
+    const rlog = [];
+    rp.on('response', r => { const u = new URL(r.url()); if (/^\/(api|session)/.test(u.pathname)) rlog.push({t: Date.now(), path: u.pathname, status: r.status()}); });
+    await step(rp, 'Open Lists on a Host, then stop the Host and start it again on the same port and state folder (it prints a new access link).',
+      'At the next check (within 3 s) the Host answers 401; the page says its access link is no longer valid, under "Access link needed · Kinodex", with no Try again or Reload.', async () => {
+      await route(rp, '#/lists');
+      await rp.evaluate(() => { window.__marker = 'before restart'; });
+      const port = Number(new URL(rh.accessUrl).port), oldLink = rh.accessUrl, stateDir = rh.stateDir;
+      await rh.close(); hosts.splice(hosts.indexOf(rh), 1);
+      rh = await startKinodex({run: restartRun, stateDir, port}); rh.account = 'dana'; hosts.push(rh); rh.oldLink = oldLink;
+      await rp.waitForFunction(() => document.querySelector('#app').dataset.view === 'access', null, {timeout: 15000});
+      const x = await look(rp);
+      await rp.setViewportSize(PHONE); const narrow = await look(rp); await rp.setViewportSize(DESKTOP);
+      check('R the calm access-link page fits a 390 px screen', !narrow.wide);
+      check('R after a real restart the page shows the calm access-link page with no Try again or Reload', x.title === 'Access link needed · Kinodex' && /access link is no longer valid/.test(x.status)
+        && rlog.some(l => l.status === 401) && (await rp.locator('#page button').count()) === 0 && rh.accessUrl !== oldLink && rh.loaded === false);
+      return '"' + x.status + '"; the new link differs from the old one; the run kept its state';
+    });
+    await step(rp, 'Wait 10 s, then click "Notices".', 'No request at all while waiting (the checks stopped); the click sends one request, answered 401, and the calm page stays.', async () => {
+      const n0 = rlog.length; await rp.waitForTimeout(10000); const n1 = rlog.length;
+      await rp.click('.kx-nav a:text-is("Notices")'); await rp.waitForTimeout(1500);
+      const n2 = rlog.length;
+      check('R the checks stopped (0 requests in 10 s) and a click sends one request and keeps the calm page', n1 === n0 && n2 - n1 === 1 && rlog.at(-1).status === 401 && (await look(rp)).view === 'access');
+      return (n1 - n0) + ' requests in 10 s; ' + (n2 - n1) + ' after the click (' + rlog.at(-1).status + ')';
+    });
+    await step(rp, 'Reload the page, then paste the old access link into the same tab.', 'Reload: the session read gives 401 and the same calm page. The old link is refused (403) and the calm page stays; the link leaves the address.', async () => {
+      await rp.reload(); await after(rp, 0);
+      const reloaded = await look(rp);
+      await rp.evaluate(() => { window.__marker = 'same document'; });
+      const n0 = rlog.length;
+      await rp.goto(rh.oldLink); await rp.waitForFunction(() => !location.hash.includes('access='));
+      await rp.waitForTimeout(500);
+      check('R after a reload and with the old link the page stays calm; the old link is refused and leaves the address', reloaded.view === 'access' && rlog.slice(n0).some(l => l.path === '/session' && l.status === 403)
+        && (await look(rp)).view === 'access' && !(await rp.url()).includes('access='));
+      return 'Reload: ' + reloaded.title + '; old link: /session ' + rlog.slice(n0).map(l => l.status).join(', ');
+    });
+    await step(rp, 'Paste the new access link into the same tab, then wait 7 s and click "Lists".', 'The new session opens Titles in the same document (no reload); the checks resume; Lists opens.', async () => {
+      await rp.goto(rh.accessUrl); await rp.waitForFunction(() => document.querySelector('#app').dataset.view === 'titles', null, {timeout: 20000});
+      const same = await rp.evaluate(() => window.__marker), n0 = rlog.length;
+      await rp.waitForTimeout(7000);
+      const checks = rlog.slice(n0).filter(l => l.path === '/api/call' && l.status === 200).length;
+      await nav(rp, 'Lists');
+      check('R the new link recovers the same tab without a reload, the checks resume, and the next click works', same === 'same document' && checks >= 1 && (await look(rp)).view === 'lists' && (await look(rp)).status === 'Up to date.');
+      return 'Titles in the same document; ' + checks + ' checks in 7 s; then ' + (await look(rp)).h2;
+    });
+
     // ---------- M: small screen ----------
     sequence('m1', 'Small-screen pass', null);
     const phone = await open(a, PHONE);
@@ -1102,6 +1665,7 @@ const git = args => { try { return execFileSync('git', ['-C', pkg, ...args], {en
     check('No unexpected console errors, CSP warnings or page errors', unexpected.length === 0);
     check('Across ' + report.text_scan.pages + ' pages: no Kinodex ID in visible text, fields, labels or tooltips', report.text_scan.ids.length === 0);
     check('Across ' + report.text_scan.pages + ' pages: no UTC or "Z" time, and every time carries the account\'s zone abbreviation', report.text_scan.utc.length === 0 && report.text_scan.unzoned.length === 0);
+    check('Across ' + report.text_scan.pages + ' pages: every count agrees with its noun ("1 review", never "1 reviews")', report.text_scan.plural.length === 0);
     report.passed = true;
   } catch (e) {
     report.error = e.stack || String(e);

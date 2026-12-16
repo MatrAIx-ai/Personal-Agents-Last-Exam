@@ -113,7 +113,8 @@ const free = t => !reserved.has(t.title_id) && !usedForAccount.has(t.title_id) &
 
 // What a reviewer can say about a real title: where it is set (Wikidata's narrative location), when Wikidata gives one.
 // Reviews never give a plot point, so there is no subject or ending to draw on.
-const FACTS = new Map(seed.titles.map(t => [t.title_id, {place: realOf.get(t.title_id).place || null, role: realOf.get(t.title_id).role || null}]));
+// The place is written as a viewer says it (TEXT.placeInText: "Miami", not Wikidata's "Miami metropolitan area").
+const FACTS = new Map(seed.titles.map(t => [t.title_id, {place: TEXT.placeInText(realOf.get(t.title_id).place || null), role: realOf.get(t.title_id).role || null}]));
 const facts = t => FACTS.get(t.title_id);
 const byRole = role => seed.titles.find(t => FACTS.get(t.title_id).role === role);
 const isDoc = t => t.genres.includes('Documentary');
@@ -215,9 +216,13 @@ function opener(t, iso) {
   const ok = {any: true, weekday: wd >= 1 && wd <= 5, weekend: wd === 0 || wd === 6, summer: month >= 4 && month <= 10, winter: month <= 3 || month >= 11, family,
     cinema: t.kind === 'film' && since <= 60, premiere: t.kind === 'film' && since <= 13, opening: t.kind === 'film' && since <= 3,
     series_premiere: t.kind === 'series' && since <= 13, arrival: !!arrival, old: age >= 8, yesterday: back === 1};
+  // "An April 3 watch", not "A April 3 watch".
   const fill = s => s.replace('{day}', dayName(w)).replace('{md}', md(w)).replace('{service}', arrival ? serviceName(arrival.o.service_id) : '')
-    .replace('{arrived}', arrival ? md(arrival.from) : '').replace('{Age}', cap(String(age))).replace('{age}', String(age)).replace('{year}', String(t.year)).replace('{noun}', noun);
-  const options = TEXT.OPENERS.filter(([, text, cond]) => ok[cond] && !(/a few days after the premiere/.test(text) && since < 2) && !(/after it arrived there/.test(text) && !(arrival && w > arrival.from)))
+    .replace('{arrived}', arrival ? md(arrival.from) : '').replace('{Age}', cap(String(age))).replace('{age}', String(age)).replace('{year}', String(t.year)).replace('{noun}', noun)
+    .replace(/\bA (?=(?:April|August|October)\b)/g, 'An ');
+  // "added it on March 4, so I finally watched it on March 4" says nothing: that opening needs a watch on a later day.
+  const options = TEXT.OPENERS.filter(([, text, cond]) => ok[cond] && !(/a few days after the premiere/.test(text) && since < 2) && !(/after it arrived there/.test(text) && !(arrival && w > arrival.from))
+    && !(/\{arrived\}, so I finally/.test(text) && !(arrival && w > arrival.from)))
     .map(([when, text]) => ({when, source: 'open:' + text, text: fill(text)}));
   const h = holiday(w);
   if (h) options.push({when: h[0], source: 'holiday:' + h[1].replace(/\d+/g, '#'), text: h[1]});
@@ -226,15 +231,18 @@ function opener(t, iso) {
 const band = r => (r >= 4.5 ? 'great' : r >= 3.5 ? 'good' : r >= 2.5 ? 'mixed' : r >= 1.5 ? 'poor' : 'bad');
 // The billed leads and crew a review can name; a character only when the source gives one.
 function people(t) {
-  const [lead, second] = cast(t.title_id), doc = isDoc(t), who = (p, own) => (!p ? null : doc ? given(p.name) : own ? given(own) : null);
+  // A character as a reviewer names one (TEXT.characterInText: "Bill" for Lieutenant Colonel William "Bill" Kilgore).
+  const [lead, second] = cast(t.title_id), doc = isDoc(t), who = (p, own) => (!p ? null : doc ? given(p.name) : own ? TEXT.characterInText(own) : null);
   return {L: lead?.name || null, C: who(lead, lead?.character), S: second?.name || null, C2: who(second, second?.character),
     D: crew(t.title_id, 'director')[0] || null, W: crew(t.title_id, 'writer')[0] || null, M: crew(t.title_id, 'composer')[0] || null, P: crew(t.title_id, 'cinematographer')[0] || null};
 }
+// A sentence that starts with an inserted name written in lower case ("the Bride and …") gets its capital.
+const sentenceCase = text => text.replace(/(^|[.!?;]\s+)(\p{Ll})/gu, (m, a, b) => a + (a.includes(';') ? b : b.toUpperCase()));
 function fillIn(text, t) {
   const f = facts(t), p = people(t), runtime = t.editions[0].runtime_minutes;
-  return text.replace(/\{L\}/g, p.L).replace(/\{C2\}/g, p.C2).replace(/\{C\}/g, p.C).replace(/\{S\}/g, p.S).replace(/\{D\}/g, p.D).replace(/\{place\}/g, f.place)
+  return sentenceCase(text.replace(/\{L\}/g, p.L).replace(/\{C2\}/g, p.C2).replace(/\{C\}/g, p.C).replace(/\{S\}/g, p.S).replace(/\{D\}/g, p.D).replace(/\{place\}/g, f.place)
     .replace(/\{it\}/g, t.kind === 'film' ? 'film' : 'show').replace(/\{g\}/g, genreNoun(t)).replace(/\{runtime\}/g, String(runtime))
-    .replace(/\{len\}/g, t.kind === 'film' ? runtime + ' minutes' : runtime + '-minute episodes');
+    .replace(/\{len\}/g, t.kind === 'film' ? runtime + ' minutes' : runtime + '-minute episodes'));
 }
 // A documentary's people play themselves, so nothing is said about how someone plays a part.
 // A series' running time is per episode, so sentences that weigh one total length are for films.
@@ -261,7 +269,7 @@ function extras(t, rating, iso) {
     add('guide-flag', `Worth knowing that the parental guide flags ${CATEGORY_WORD[name]} as ${SEVERITY_WORD[x.severity]}.`);
     add('guide-kids', `Not one for younger children: ${CATEGORY_WORD[name]} is rated ${SEVERITY_WORD[x.severity]}.`);
     if (item) add('guide-heads-up', `Heads-up for parents: ${lc}.`);
-    add('guide-earned', `The ${SEVERITY_WORD[x.severity]} ${CATEGORY_SHORT[name]} is earned, not gratuitous.`);
+    add('guide-earned', `The ${SEVERITY_WORD[x.severity]} ${CATEGORY_SHORT[name]} ${CATEGORY_SHORT[name] === 'scares' ? 'are' : 'is'} earned, not gratuitous.`);
   } else {
     const mild = Object.entries(guide.categories).filter(([, x]) => x.severity === 'mild').map(([name]) => name);
     if (mild.length) {

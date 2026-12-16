@@ -14,9 +14,12 @@ Kinodex's code is MIT-licensed. The real catalog in `data/real/`, and the record
 
 - **Film synopses** are adapted from the English Wikipedia articles named in `data/real/films.json` (each with its revision),
   by Wikipedia's contributors, under CC BY-SA 4.0 (<https://creativecommons.org/licenses/by-sa/4.0/>). Change made:
-  shortened to the lead's first sentence and, where there is one, its first sentence about the story.
+  shortened to the lead's first sentence and, where there is one, its first sentence about the story (never one about the
+  film's making, release or ending); a person the lead names there by surname alone is named in full, from the film's
+  Wikidata cast and crew, and one spelling mistake is corrected. Each record lists its changes in `synopsis_source.change`.
 - **Series summaries and episode summaries** come from TVmaze (<https://www.tvmaze.com/>), each series' page named in
-  `data/real/series.json`, under CC BY-SA 4.0. Change made: shortened to their first sentences; HTML removed. An episode
+  `data/real/series.json`, under CC BY-SA 4.0. Change made: shortened to their first whole sentences; HTML removed; a final
+  full stop added to the one summary without one. An episode
   TVmaze gives no summary for says which episode it is.
 - **Wikidata** facts are CC0 and need no attribution; each film's Wikidata revision is still named.
 

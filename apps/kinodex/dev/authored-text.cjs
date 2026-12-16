@@ -159,4 +159,43 @@ const MIRA_LINES = {scary: ['Too scary for Mira in places.', 'Mira hid behind a 
 const JULES_LINES = ['Jules liked it more than I did.', 'Jules fell asleep before the end.', 'Jules wants to see it again.', 'Jules guessed the ending early.', 'Jules cried, and denied it.',
   'Jules thought it was too long.', 'Jules has not stopped quoting it.'];
 
-module.exports = {AUTHORS, OPENERS, VERDICTS, SPOILERS, COMPANIONS, DIARY_VERDICTS, REWATCH_LINES, MIRA_LINES, JULES_LINES};
+// ---- How a review names what it inserts. {place} is Wikidata's narrative location, whose label is not always the
+// words a viewer writes ("makes Miami metropolitan area look beautiful"): these places are written as a viewer says
+// them, with "the" where English needs it; every other label is a short place name already. Washington, D.C. is
+// written "Washington" so that a sentence ending in {place} does not end in "D.C.." (Twilight's "Washington" is the
+// state). ----
+const PLACE_IN_TEXT = {'Miami metropolitan area': 'Miami', 'United States': 'the United States', 'University of Cambridge': 'Cambridge',
+  'Korean Demilitarized Zone': 'the Korean Demilitarized Zone', 'Faroe Islands': 'the Faroe Islands', 'Santa Clara Valley': 'the Santa Clara Valley',
+  'Washington, D.C.': 'Washington', Washington: 'Washington State', Titanic: 'the Titanic', 'Ancient Greece': 'ancient Greece'};
+const placeInText = label => label == null ? null : PLACE_IN_TEXT[label] || label;
+// {C} and {C2}, a character as a reviewer names one, from the credit's character label: the nickname in quotes
+// ("Robby", "Carmy"); else the given name after any title or rank ("Lieutenant Colonel", "Special Agent", "Dr.", "Col."),
+// or the surname when the given name is an initial (J. Robert Oppenheimer, C.W. Wagner); only the part before " / "
+// (Hal Jordan / Green Lantern) or a comma (Robert Crawley, 7th Earl of Grantham) counts. A label that describes rather
+// than names is written as a viewer would ("Bride of Frankenstein" is "the Bride", "Frankenstein's monster" is "the
+// monster", "The Narrator" is "the Narrator"); a label that is not in Latin script gives none, so a sentence that needs
+// it is not used. A title such as "Granny Pinch" stays whole.
+const TITLE = /^(?:(?:Lieutenant Colonel|Private First Class|Special Agent|Case Officer|CIA|FBI|Dr\.|Mr\.|Mrs\.|Ms\.|Col\.|Lt\.|Gen\.|Capt\.|Maj\.|Sgt\.|Prof\.|DI|DS|Detective|Inspector|Captain|Lieutenant|Colonel|General|Major|Private|Commander|Coxswain|Sheriff|Deputy|Marshal|Judge|Reverend|Father|Sister|Lady|Lord|Sir|Prince|Princess|King|Queen|Professor|Coach|Ranger|Agent|Skipper|Officer|Commissioner|Corporal|Nurse|Sensei)\s+)+/;
+// Character labels that are a description in one word.
+const DESCRIBED = {Terminator: 'the Terminator'};
+const FAMILY_TITLE = /^(Granny|Grandpa|Grandad|Gran|Nan|Nanny|Uncle|Aunt|Old|Big|Mrs\.|Mr\.)$/;
+function characterInText(label) {
+  if (!label) return null;
+  const name = label.split(' / ')[0].split(',')[0].trim();
+  if (!/^[\p{Script=Latin}\p{N}\s.'’"“”„‘«»-]+$/u.test(name)) return null;
+  const nick = /["“„]([\p{L}'’-]+)["”“]/u.exec(name);
+  if (nick) return nick[1];
+  const of = /^(?:The\s+)?(\p{Lu}[\p{L}'’-]*)\s+of\s+/u.exec(name);
+  if (of) return 'the ' + of[1];
+  const own = /^\S+['’]s\s+(\p{Ll}[\p{L}-]*)$/u.exec(name);
+  if (own) return 'the ' + own[1];
+  if (/^The\s/.test(name)) return 'the ' + name.slice(4);
+  if (DESCRIBED[name]) return DESCRIBED[name];
+  const w = name.split(/\s+/);
+  if (w.length === 2 && FAMILY_TITLE.test(w[0])) return name;
+  const rest = name.replace(TITLE, '').split(/\s+/).filter(Boolean);
+  if (!rest.length) return null;
+  return /\.$/.test(rest[0]) && rest.length > 1 ? rest.at(-1) : rest[0];
+}
+
+module.exports = {AUTHORS, OPENERS, VERDICTS, SPOILERS, COMPANIONS, DIARY_VERDICTS, REWATCH_LINES, MIRA_LINES, JULES_LINES, placeInText, characterInText};

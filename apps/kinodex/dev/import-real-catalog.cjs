@@ -10,12 +10,15 @@
 // Every record names its source (a permanent link: Wikidata revision, Wikipedia oldid, TVmaze show page).
 // Which films and series are taken is decided here (ROLE_FILMS, SERIES and the rules in chooseFilms), so a rerun on
 // the same cached answers writes the same bytes. Raw answers are cached under KINODEX_RAW (never committed); the
-// User-Agent contact comes from KINODEX_CONTACT. Usage, from the package directory (needs the network on first run):
+// User-Agent contact comes from KINODEX_CONTACT and is sent to Wikimedia's hosts only (Wikidata, Wikipedia); TVmaze gets a
+// User-Agent without a contact. Usage, from the package directory (needs the network on first run):
 //   KINODEX_RAW=<dir> KINODEX_CONTACT=<url> node dev/import-real-catalog.cjs
 const fs = require('node:fs'), path = require('node:path'), crypto = require('node:crypto');
 const pkg = path.resolve(__dirname, '..');
 const RAW = process.env.KINODEX_RAW || path.join(require('node:os').tmpdir(), 'kinodex-real');
-const UA = 'Kinodex-import/1.0 (+' + (process.env.KINODEX_CONTACT || 'https://example.org') + ')';
+const UA = 'Kinodex-import/1.0 (+' + (process.env.KINODEX_CONTACT || 'https://example.org') + ')', PLAIN_UA = 'Kinodex-import/1.0';
+// The contact goes only to Wikimedia's own hosts (wikidata.org, wikipedia.org and their subdomains).
+const userAgent = url => (/(^|\.)(wikidata|wikipedia|wikimedia)\.org$/i.test(new URL(url).hostname) ? UA : PLAIN_UA);
 const QUERIED_ON = '2026-12-12';
 const WINDOW = ['2025-01-01', '2026-12-31'];
 
@@ -28,7 +31,7 @@ async function cached(kind, key, url, init = {}) {
   fs.mkdirSync(path.dirname(file), {recursive: true});
   for (let attempt = 0; attempt < 6; attempt++) {
     const wait = 1000 - (Date.now() - last); if (wait > 0) await sleep(wait); last = Date.now(); // at most one request a second
-    const res = await fetch(url, {...init, headers: {'User-Agent': UA, Accept: 'application/json', ...(init.headers || {})}});
+    const res = await fetch(url, {...init, headers: {'User-Agent': userAgent(url), Accept: 'application/json', ...(init.headers || {})}});
     if (res.status === 429 || res.status >= 500) { await sleep(3000 * (attempt + 1)); continue; }
     if (!res.ok) throw Error(kind + ' answered ' + res.status + ' for ' + key);
     const body = await res.json();
@@ -145,13 +148,16 @@ const CAST_MAX = 8;
 
 // ---------- text ----------
 const clean = s => s.replace(/<[^>]+>/g, ' ').replace(/&amp;/g, '&').replace(/&quot;/g, '"').replace(/&#39;|&rsquo;/g, '’').replace(/&nbsp;/g, ' ')
-  .replace(/\s+/g, ' ').trim();
-// Sentences of a plain text; keeps "Dr." and initials inside a sentence.
+  .replace(/\s+/g, ' ').replace(/ ([,.;:!?])(?=\s|$)/g, '$1').trim();
+// (TVmaze's summaries are HTML: a tag becomes a space, and a space so left before a comma or full stop, as in
+// "<i>Win or Lose</i>,", is taken out.)
+// Sentences of a plain text; keeps "Dr.", "Lt.", "v." and initials inside a sentence.
+const ABBREVIATION = /(?:\b[A-Z]|\b(?:Dr|Mr|Mrs|Ms|St|Jr|Sr|vs|v|Mt|No|Vol|Inc|Ltd|Co|U\.S|D\.C|Lt|Col|Gen|Capt|Sgt|Cpl|Maj|Adm|Det|Prof|Rev|Gov|Sen|Rep|Hon|Fr))\.$/;
 // Splits after . ! or ? followed by a capital, then rejoins pieces that end in an initial or a short title.
 const sentences = text => {
   const out = [];
   for (const piece of text.replace(/\s+/g, ' ').trim().split(/(?<=[.!?]["\u201d)]?)\s+(?=["\u201c(]?[A-Z0-9])/)) {
-    if (out.length && /(?:\b[A-Z]|\b(?:Dr|Mr|Mrs|Ms|St|Jr|Sr|vs|Mt|No|Vol|Inc|Ltd|Co|U\.S|D\.C))\.$/.test(out[out.length - 1])) out[out.length - 1] += ' ' + piece;
+    if (out.length && ABBREVIATION.test(out[out.length - 1])) out[out.length - 1] += ' ' + piece;
     else out.push(piece);
   }
   return out.filter(Boolean);
@@ -159,15 +165,88 @@ const sentences = text => {
 const shorten = (text, max) => {
   let out = '';
   for (const s of sentences(text)) { if ((out + ' ' + s).trim().length > max) break; out = (out + ' ' + s).trim(); }
-  return out || (text.length > max ? text.slice(0, text.lastIndexOf(' ', max - 1)) + '…' : text);
+  // A first sentence longer than the limit is kept whole up to twice the limit, rather than cut in the middle.
+  const first = sentences(text)[0] || '';
+  return out || (first.length <= 2 * max ? first : text.slice(0, text.lastIndexOf(' ', max - 1)) + '…');
 };
-const PLOT_CUE = /\b(follows|centers on|centres on|tells the story|story of|chronicles|depicts|revolves around|in which|set in|focuses on|in the film)\b|\bstars?\b[^.]*\bas\b[^.]*\bwho\b/i;
-// A film's synopsis: the lead's first sentence (what the film is), then its first sentence about the story if any.
-function filmSynopsis(extract) {
+// A sentence of the lead about the story: it says what the film follows or is about. "In the film, …" counts only at the
+// start of a sentence: "in the film industry" or "their roles in the film" is about the making of the film.
+const PLOT_CUE = /\b(follows|centers on|centres on|tells the story|story of|chronicles|depicts|revolves around|in which|set in|focuses on)\b|^In the film\b|\bstars?\b[^.]*\bas\b[^.]*\bwho\b/i;
+// Never a story sentence: the film's money, prizes, making or release, or the cast's preparation; nor one that gives away
+// the film's climax, twist or ending. The second list is matched in lower case only, so "Jack Twist" is a name and
+// "career-ending" is not an ending.
+const NOT_PLOT = /\b(grossed|box office|premiered|received|nominat|award|review|approached|studio|rights|development|filming|principal photography|announced|release|prepar|script|screenplay|research|casting)/i;
+const SPOILER = /\b(climax|twist|(?<!-)ending|finale|reveal)/;
+// A sentence that opens with a pronoun for a person ("He developed the script…") refers to someone the synopsis has not named.
+const PRONOUN_START = /^["“(]?(He|She|They|His|Her|Their|Him|Them)\b/;
+// Wikipedia names a person in full once and then by surname alone: "Marty McFly (Fox)", "Montana arrives in Miami". A
+// synopsis keeps only two sentences of the lead, so the first mention it keeps may be such a surname. That surname is then
+// written as the person's full name, from the film's own Wikidata statements: an actor's surname in brackets from its
+// cast, a bare surname from its characters, then its crew. A full name here is two or more capitalised words, not a
+// description ("The Narrator", "Bride of Frankenstein"). A surname is left as it is when the synopsis has already used it
+// inside a full name ("Doctor Strange", "the James Bond series"); when it is part of a longer name or introduces one
+// (the word before it is capitalised, or the word after it unless it is a possessive: "Tyrell Corporation", "Captain John
+// Miller", "Clark (Chiwetel Ejiofor)");
+// or when an article comes before it ("an Amazon princess"). A word in brackets that is no actor's surname ("Prince Adam
+// (He-Man)") is kept. Returns the text and each change, which the record lists (synopsis_source.change).
+const SUFFIX = /^(?:Jr\.?|Sr\.?|II|III|IV)$/;
+const surnameOf = full => full.trim().split(/\s+/).filter(w => !SUFFIX.test(w)).at(-1);
+const escapeRe = s => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+const NAME_PART = "\\p{Lu}[\\p{L}'’.-]*";
+const namedBefore = (word, text) => new RegExp(NAME_PART + '(?:\\s+' + NAME_PART + ')*\\s+' + escapeRe(word) + '(?![\\p{L}])', 'u').test(text);
+const fullName = n => !!n && /^\p{Lu}[\p{L}'’.-]*(?:\s+(?:\p{Lu}[\p{L}'’.-]*|de|del|della|der|di|da|van|von|bin|al|le|la))+$/u.test(n.trim()) && !/^(?:The|A|An)\s/.test(n.trim());
+function nameInFull(first, plot, {actors, characters, crew}) {
+  const changes = [], find = list => word => list.find(n => fullName(n) && surnameOf(n) === word);
+  const actor = find(actors), person = word => find(characters)(word) || find(crew)(word);
+  // "(Surname)" after a character: the actor who plays the part.
+  const bracketed = plot.replace(/ \((\p{Lu}[\p{L}'’-]+)\)/gu, (m, word, at, whole) => {
+    const name = !namedBefore(word, first + ' ' + whole.slice(0, at)) && actor(word);
+    if (!name) return m;
+    changes.push('"(' + word + ')" written as "(' + name + ')"');
+    return ' (' + name + ')';
+  });
+  // A bare surname.
+  let out = '', at = 0;
+  for (const m of bracketed.matchAll(/(?<![\p{L}'’.-])(\p{Lu}[\p{L}'’-]*?)(?:['’]s)?(?![\p{L}'’-])/gu)) {
+    const word = m[1], before = bracketed.slice(0, m.index), after = bracketed.slice(m.index + m[0].length);
+    // After a possessive ("Tolkien's The Return of the King") a capitalised word starts another name.
+    const possessive = m[0] !== word;
+    const inName = /\p{Lu}[\p{L}'’.-]*["”’]?\s+["“]?$/u.test(before) || (!possessive && /^["”]?\s+["“(]?\p{Lu}/u.test(after));
+    const article = /\b(?:a|an|the)\s+$/i.test(before);
+    const name = !inName && !article && !namedBefore(word, first + ' ' + out + before.slice(at)) && person(word);
+    if (!name) continue;
+    changes.push('"' + word + '" written as "' + name + '"');
+    out += before.slice(at) + name; at = m.index + word.length;
+  }
+  return {text: out + bracketed.slice(at), changes};
+}
+// A film's synopsis: the lead's first sentence (what the film is), then its first sentence about the story if any: one
+// the cues mark as about the story, that is not about the film's making, release or ending, and that does not open with a
+// pronoun for a person. People the lead names there by surname alone are named in full (nameInFull).
+// Spelling mistakes found in the leads when every synopsis was read (2026-12-16), corrected and listed as a change.
+const SPELLING = {fufill: 'fulfill'};
+function filmSynopsis(extract, people) {
   const paras = extract.split(/\n+/).map(p => p.trim()).filter(Boolean), all = sentences(paras.join(' '));
   if (!all.length) return null;
-  const plot = all.slice(1).find(s => PLOT_CUE.test(s) && !/\b(grossed|box office|premiered|received|nominat|award|review|approached|studio|rights|development|filming|principal photography|announced|release)/i.test(s));
-  return shorten(plot ? all[0] + ' ' + plot : all[0], 600);
+  const plot = all.slice(1).find(s => PLOT_CUE.test(s) && !NOT_PLOT.test(s) && !SPOILER.test(s) && !PRONOUN_START.test(s));
+  const named = plot ? nameInFull(all[0], plot, people) : null, both = named && all[0] + ' ' + named.text;
+  const out = both && both.length <= 600 ? {text: both, changes: named.changes} : {text: shorten(all[0], 600), changes: []};
+  for (const [wrong, right] of Object.entries(SPELLING)) if (new RegExp('\\b' + wrong + '\\b').test(out.text)) {
+    out.text = out.text.replace(new RegExp('\\b' + wrong + '\\b', 'g'), right); out.changes.push('the spelling "' + wrong + '" corrected to "' + right + '"');
+  }
+  return out;
+}
+// What every synopsis must be: whole sentences, each starting with a capital, a digit or an opening quote or bracket,
+// and the last not cut at an abbreviation or mid-word. A film's synopsis joins two sentences from different places in the
+// lead, so its second may not open with a pronoun for a person (a summary from TVmaze is its first sentences, in order).
+function checkSynopsis(where, text, {joined = false} = {}) {
+  const all = sentences(text), problems = [];
+  for (const [i, s] of all.entries()) {
+    if (!/^["“‘(]?[\p{Lu}0-9]/u.test(s)) problems.push('a sentence starts mid-sentence: ' + s.slice(0, 60));
+    if (joined && i && PRONOUN_START.test(s)) problems.push('a sentence opens with a pronoun: ' + s.slice(0, 60));
+  }
+  if (!/[.!?"”)’…]$/.test(text) || ABBREVIATION.test(text)) problems.push('the last sentence is cut: …' + text.slice(-40));
+  if (problems.length) throw Error('Synopsis of ' + where + ': ' + problems.join('; '));
 }
 
 // ---------- genres ----------
@@ -405,14 +484,21 @@ async function main() {
       if (name && !/^Q\d+$/.test(name)) crew.push({wikidata: st.mainsnak.datavalue.value.id, name, role});
     }
     const place = itemIds(e, 'P840').map(x => label(labels, x)).filter(Boolean)[0] || null;
-    const synopsis = filmSynopsis(f.p.extract);
-    if (!synopsis) throw Error('No synopsis for ' + f.name);
+    // Everyone the film's Wikidata statements name (all of its cast and crew, not only those kept), to name in full a
+    // person the synopsis gives by surname alone.
+    const people = {actors: castSt.map(c => c.name), characters: castSt.map(c => c.character),
+      crew: Object.keys(CREW).flatMap(p => claimValues(e, p).map(st => label(labels, st.mainsnak.datavalue.value.id)))};
+    const written = filmSynopsis(f.p.extract, people);
+    if (!written) throw Error('No synopsis for ' + f.name);
+    const synopsis = written.text;
+    checkSynopsis(f.name, synopsis, {joined: true});
     const editions = [{label: 'Theatrical', runtime_minutes: f.runtime, from: f.rtFrom}];
     // A festival screening or premiere the infobox gives before the US release (not a release; Kinodex does not list it).
     const fest = releaseDates(f.p.wikitext).filter(x => FESTIVAL.test(x.place) && x.date < f.us).sort((a, b) => a.date.localeCompare(b.date))[0];
     const premiere = fest ? {date: fest.date, place: fest.place.replace(/\s+/g, ' ').trim()} : null;
     films.push({wikidata: f.id, name: f.name, year: Number(f.us.slice(0, 4)), role, genres, genres_from: genresFrom, releases, editions, place, premiere, synopsis, cast, crew,
-      sources: {wikidata: wdUrl, wikipedia: wpUrl}, synopsis_source: {url: wpUrl, licence: 'CC BY-SA 4.0', change: 'shortened from the lead'}});
+      sources: {wikidata: wdUrl, wikipedia: wpUrl}, synopsis_source: {url: wpUrl, licence: 'CC BY-SA 4.0',
+        change: ['shortened from the lead', ...written.changes].join('; ')}});
   }
   // Second editions (EDITIONS): the extended cut's runtime is read from the article's text.
   for (const f of films) {
@@ -460,15 +546,23 @@ async function main() {
     }
     const summary = shorten(clean(s.summary || ''), 600);
     if (!summary) throw Error('No summary for ' + s.name);
+    checkSynopsis(s.name, summary);
+    // An episode's summary, shortened; one that TVmaze ends without a full stop gets one.
+    const episodeText = x => {
+      if (!x.summary) return null;
+      const text = shorten(clean(x.summary), 300).replace(/([^.!?"”)’…])$/, '$1.');
+      checkSynopsis(s.name + ' S' + x.season + 'E' + x.number, text);
+      return text;
+    };
     const showUrl = 'https://www.tvmaze.com/shows/' + s.id;
     series.push({tvmaze: s.id, name: s.name, role, ...(batch ? {batch} : {}), premiered: s.premiered, ended: s.ended, network: (s.network || s.webChannel || {}).name || null,
       genres, genres_from: genresFrom, runtime_minutes: runtime, synopsis: summary, cast, crew,
       episodes: eps.map(x => ({season: x.season, number: x.number, name: x.name, air_date: x.airdate, runtime_minutes: x.runtime || null,
-        synopsis: x.summary ? shorten(clean(x.summary), 300) : null})),
+        synopsis: episodeText(x)})),
       later_episodes: (s._embedded.episodes || []).filter(x => x.type === 'regular' && x.airdate && x.airdate > WINDOW[1]).slice(0, 2)
         .map(x => ({season: x.season, number: x.number, name: x.name, air_date: x.airdate, runtime_minutes: x.runtime || null})),
       sources: {tvmaze: showUrl, tvmaze_updated: new Date(s.updated * 1000).toISOString().replace(/\.000Z$/, 'Z')},
-      licence: 'CC BY-SA 4.0 (TVmaze; summaries shortened)'});
+      licence: 'CC BY-SA 4.0 (TVmaze; summaries shortened, and a full stop added where one was missing)'});
   }
   const out = (file, value) => fs.writeFileSync(path.join(pkg, 'data/real', file), JSON.stringify(value, null, 1) + '\n');
   fs.mkdirSync(path.join(pkg, 'data/real'), {recursive: true});
@@ -479,4 +573,6 @@ async function main() {
     rule: 'Thirty-six series chosen by hand: the scenario roles, then series with episodes in every month of 2025-26, more for the summer months; then eleven more (batch 2, added 2026-12-12) that premiered from September 2024 on, for the months with the fewest real dated records. Every regular episode aired by 31 December 2026. Genres: as for films, with TVmaze in Wikidata\'s place: every genre the first sentence of the series\' English Wikipedia lead names, the one its description ends on first (Animation too when TVmaze types the series so); then every genre TVmaze lists, with no cap (TVmaze lists at most three, in one fixed order for every series, not an order of importance), but Science fiction and Fantasy not together unless the lead names both; with no article or no genre in the lead, TVmaze\'s genres in TVmaze\'s order. TVmaze\'s tags for a setting or subject (Medical, Legal, Sports, Music, Food) name no genre; Espionage reads as Thriller and Supernatural as Fantasy. genres_from gives the lead description and article, TVmaze\'s genres and type, and the genres TVmaze added.', series});
   console.log('films', films.length, 'series', series.length, 'episodes', series.reduce((n, s) => n + s.episodes.length, 0), 'checks', checks.length);
 }
-main().catch(e => { console.error(e); process.exit(1); });
+// The rules the business tests check without the network: the synopsis rule and the User-Agent per host.
+module.exports = {filmSynopsis, checkSynopsis, sentences, userAgent};
+if (require.main === module) main().catch(e => { console.error(e); process.exit(1); });
