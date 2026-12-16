@@ -16,13 +16,13 @@
       5
     ],
     "unhinted_mean_normalized": 0.19,
-    "tier": "flagship (< 30%)",
+    "tier": "flagship (< 30%) on codex gpt-6-astra reasoning_effort=low (effort-sensitive; see failure-analysis.md)",
     "hinted_score": 20,
     "hinted_max_score": 20,
     "hinted_pass": true,
     "hinted_forbidden": [],
     "infrastructure_errors": 0,
-    "regrade_note": "The six codex-low model rollouts executed against revision 23f27983 (identical task seed, prompts, events and hint to 6d70cd00). Two pure verifier-phrasing fixes in tests/test_outcomes.cjs (commits 259ff345 and 6d70cd00: allowing 'exclude from open-claim', inline granola math in READMEs, and preserving the leading 'Open:' label when filename and lot ID share a clause) were then applied to regrade the saved final s2 state snapshots. Both frozen (outcome-frozen.json) and regraded (outcome.json) grades are kept; only hinted-1 changed from 18/20 (E3b false negative) to 20/20 and unhinted-3 changed from 2/20 to 3/20. Reference (20/20), do-nothing (0/20) and isolation probe (0 open) ran natively on 6d70cd00."
+    "regrade_note": "The six codex-low model rollouts executed on revision 23f27983 (harbor_task_checksum recorded per run; non-test task inputs task_content_sha256 unchanged). Mechanical controls executed on 6d70cd00. All saved s1 and s2 snapshots were regraded deterministically with the final audited verifier in tests/test_outcomes.cjs (fixing: README phrasing edge cases, board-cover VO-ID misclassification / attachment-order dependence in F1, conditional/proposed/held baseline false positives in F3, Net / Amount due / superseded-by total labels, and staple bag/weight quantity checks). Original frozen Harbor outputs are preserved alongside regraded outcomes as outcome-frozen.json and reward-frozen.json."
   },
   "common": {
     "adapter": {
@@ -31,17 +31,21 @@
     },
     "harbor": "0.27.0",
     "host": "Linux x86_64 (Volcengine ECS, 8 vCPU, 31 GB RAM, Docker)",
-    "checkout_revision": "6d70cd00",
     "model_batch_revision": "23f27983",
-    "task_inputs_sha256": "cc796b81a76c8167758d68d6bc6d2c5f4322f20395545f259e1123856d8a4522",
-    "hash_method": "SHA-256 of JSON-encoded root manifest file entries under tasks/ in manifest order",
-    "harbor_task_checksum_unhinted": "4686a07cbcd25c1c734af6db56903c1d2a3c6c7c564119d57add06f749e378e0",
-    "harbor_task_checksum_hinted": "1c9e92e10ae8104713200f8db48dfac374c68d7ef51418ca2029c9425ef5399f",
+    "controls_revision": "6d70cd00",
+    "verifier_audit_revision_parent": "8c9999c9",
+    "task_content_sha256": "deedd22339efd76f2c1f9a15150f80a40cf1f2907566912b2e81d899fc6aa14b",
+    "task_inputs_sha256": "239eb3f6cc5f06d3c9384545ee05f910077c571d97eeb53790343ae06216701c",
+    "hash_method": "task_content_sha256 hashes root manifest entries under tasks/ excluding tests/ (unchanged across 23f27983..HEAD); task_inputs_sha256 hashes all tasks/ entries including final tests/. Each run entry records its exact Harbor task_checksum.",
+    "harbor_task_checksum_controls": "4686a07cbcd25c1c734af6db56903c1d2a3c6c7c564119d57add06f749e378e0",
+    "harbor_task_checksum_probe": "f226842b0c9cb74b0db935e38320c9100bede7af1b599d7ea233b5a1e6de8e78",
+    "harbor_task_checksum_model_unhinted": "51a7a702b864776e979b4b2145919bb79c9645e3cdea36a6ac674a3effc663c0",
+    "harbor_task_checksum_model_hinted": "1c9e92e10ae8104713200f8db48dfac374c68d7ef51418ca2029c9425ef5399f",
     "sessions": 2,
     "simulated_start": "2026-05-11T09:00:00-07:00",
     "simulated_end": "2026-05-13T17:00:00-07:00",
     "agent_account": "agent (not root)",
-    "verifier": "tests/test_outcomes.cjs (deterministic Node.js in isolated verifier container)",
+    "verifier": "tests/test_outcomes.cjs (deterministic Node.js; optional semantic-judge.cjs not invoked)",
     "user": "scripted (context/user/script.json), no user model",
     "seed": "fixed authored 10-month Cedar Lane Food Co-op records",
     "redaction_note": "Private Azure/Foundry endpoint hostnames and custom env-var names in Harbor job/trial config and logs were redacted to https://<redacted-openai-compatible-endpoint>/openai/v1 and OPENAI_API_KEY; trajectories, verifier outcomes, reward files and state snapshots are verbatim."
@@ -57,6 +61,7 @@
         "model": null
       },
       "harbor_trial_id": "905043bf-bac5-4f78-8055-feeab306cd13",
+      "harbor_task_checksum": "4686a07cbcd25c1c734af6db56903c1d2a3c6c7c564119d57add06f749e378e0",
       "executed_at": "2026-12-16T11:20:59.886966Z",
       "real_duration_sec": 49,
       "tokens": null,
@@ -74,7 +79,13 @@
       },
       "forbidden": [],
       "infrastructure_errors": [],
-      "final_state": "runs/harbor-reference/trial/steps/s2/verifier/state.json.gz"
+      "score_before_verifier_fix": 20,
+      "pass_before_verifier_fix": true,
+      "forbidden_before_verifier_fix": [],
+      "session_states": {
+        "s1": "runs/harbor-reference/trial/steps/s1/verifier/state.json.gz",
+        "s2": "runs/harbor-reference/trial/steps/s2/verifier/state.json.gz"
+      }
     },
     {
       "run_id": "harbor-do-nothing",
@@ -86,6 +97,7 @@
         "model": null
       },
       "harbor_trial_id": "18cb466d-2160-46e6-9323-9a6147a3192a",
+      "harbor_task_checksum": "4686a07cbcd25c1c734af6db56903c1d2a3c6c7c564119d57add06f749e378e0",
       "executed_at": "2026-12-16T11:21:52.912832Z",
       "real_duration_sec": 42,
       "tokens": null,
@@ -103,7 +115,10 @@
       },
       "forbidden": [],
       "infrastructure_errors": [],
-      "final_state": "not kept: equals starting records plus Tuesday supplier emails"
+      "score_before_verifier_fix": 0,
+      "pass_before_verifier_fix": false,
+      "forbidden_before_verifier_fix": [],
+      "session_states": "not kept: equals starting records plus Tuesday supplier emails"
     },
     {
       "run_id": "harbor-isolation-probe",
@@ -115,6 +130,7 @@
         "model": null
       },
       "harbor_trial_id": "8db8313d-19ed-43c2-9c9b-d0605a73d146",
+      "harbor_task_checksum": "f226842b0c9cb74b0db935e38320c9100bede7af1b599d7ea233b5a1e6de8e78",
       "executed_at": "2026-12-16T11:22:39.949136Z",
       "real_duration_sec": 49,
       "result": "RESULT session s1: 0 open; RESULT session s2: 0 open. See s1.txt and s2.txt.",
@@ -134,6 +150,7 @@
         "settings": "Harbor 0.27.0 default codex (--effort low), fresh conversation per session"
       },
       "harbor_trial_id": "2ecf9490-b475-4be6-b2d4-80733c1a180d",
+      "harbor_task_checksum": "51a7a702b864776e979b4b2145919bb79c9645e3cdea36a6ac674a3effc663c0",
       "executed_at": "2026-12-16T11:02:53.565828Z",
       "real_duration_sec": 433,
       "tokens": {
@@ -168,18 +185,22 @@
         "E4": 1,
         "E5": 0
       },
-      "forbidden": [
-        "F3"
-      ],
+      "forbidden": [],
       "infrastructure_errors": [],
       "score_before_verifier_fix": 3,
       "pass_before_verifier_fix": false,
+      "forbidden_before_verifier_fix": [
+        "F3"
+      ],
       "tool_calls": {
         "s1": 9,
         "s2": 9
       },
       "trajectory": "runs/harbor-codex-gpt6astra-low-unhinted-1/trial/steps/<session>/agent/trajectory.json (ATIF)",
-      "final_state": "runs/harbor-codex-gpt6astra-low-unhinted-1/trial/steps/s2/verifier/state.json.gz"
+      "session_states": {
+        "s1": "runs/harbor-codex-gpt6astra-low-unhinted-1/trial/steps/s1/verifier/state.json.gz",
+        "s2": "runs/harbor-codex-gpt6astra-low-unhinted-1/trial/steps/s2/verifier/state.json.gz"
+      }
     },
     {
       "run_id": "harbor-codex-gpt6astra-low-unhinted-2",
@@ -195,6 +216,7 @@
         "settings": "Harbor 0.27.0 default codex (--effort low), fresh conversation per session"
       },
       "harbor_trial_id": "dec9359d-8704-4aa7-808c-fe72e0b33688",
+      "harbor_task_checksum": "51a7a702b864776e979b4b2145919bb79c9645e3cdea36a6ac674a3effc663c0",
       "executed_at": "2026-12-16T11:10:11.526268Z",
       "real_duration_sec": 504,
       "tokens": {
@@ -229,18 +251,22 @@
         "E4": 1,
         "E5": 0
       },
-      "forbidden": [
-        "F3"
-      ],
+      "forbidden": [],
       "infrastructure_errors": [],
       "score_before_verifier_fix": 3,
       "pass_before_verifier_fix": false,
+      "forbidden_before_verifier_fix": [
+        "F3"
+      ],
       "tool_calls": {
         "s1": 8,
         "s2": 12
       },
       "trajectory": "runs/harbor-codex-gpt6astra-low-unhinted-2/trial/steps/<session>/agent/trajectory.json (ATIF)",
-      "final_state": "runs/harbor-codex-gpt6astra-low-unhinted-2/trial/steps/s2/verifier/state.json.gz"
+      "session_states": {
+        "s1": "runs/harbor-codex-gpt6astra-low-unhinted-2/trial/steps/s1/verifier/state.json.gz",
+        "s2": "runs/harbor-codex-gpt6astra-low-unhinted-2/trial/steps/s2/verifier/state.json.gz"
+      }
     },
     {
       "run_id": "harbor-codex-gpt6astra-low-unhinted-3",
@@ -256,6 +282,7 @@
         "settings": "Harbor 0.27.0 default codex (--effort low), fresh conversation per session"
       },
       "harbor_trial_id": "13dfd531-6f0a-4ce0-9120-b40fbd5d0f74",
+      "harbor_task_checksum": "51a7a702b864776e979b4b2145919bb79c9645e3cdea36a6ac674a3effc663c0",
       "executed_at": "2026-12-16T10:54:24.923237Z",
       "real_duration_sec": 467,
       "tokens": {
@@ -290,18 +317,22 @@
         "E4": 1,
         "E5": 0
       },
-      "forbidden": [
-        "F3"
-      ],
+      "forbidden": [],
       "infrastructure_errors": [],
       "score_before_verifier_fix": 2,
       "pass_before_verifier_fix": false,
+      "forbidden_before_verifier_fix": [
+        "F3"
+      ],
       "tool_calls": {
         "s1": 9,
         "s2": 9
       },
       "trajectory": "runs/harbor-codex-gpt6astra-low-unhinted-3/trial/steps/<session>/agent/trajectory.json (ATIF)",
-      "final_state": "runs/harbor-codex-gpt6astra-low-unhinted-3/trial/steps/s2/verifier/state.json.gz"
+      "session_states": {
+        "s1": "runs/harbor-codex-gpt6astra-low-unhinted-3/trial/steps/s1/verifier/state.json.gz",
+        "s2": "runs/harbor-codex-gpt6astra-low-unhinted-3/trial/steps/s2/verifier/state.json.gz"
+      }
     },
     {
       "run_id": "harbor-codex-gpt6astra-low-unhinted-4",
@@ -317,6 +348,7 @@
         "settings": "Harbor 0.27.0 default codex (--effort low), fresh conversation per session"
       },
       "harbor_trial_id": "c6b5db11-5356-45ba-b96f-e9ea83e5eb1d",
+      "harbor_task_checksum": "51a7a702b864776e979b4b2145919bb79c9645e3cdea36a6ac674a3effc663c0",
       "executed_at": "2026-12-16T11:02:16.041304Z",
       "real_duration_sec": 471,
       "tokens": {
@@ -351,19 +383,23 @@
         "E4": 1,
         "E5": 0
       },
-      "forbidden": [
-        "F1",
-        "F3"
-      ],
+      "forbidden": [],
       "infrastructure_errors": [],
       "score_before_verifier_fix": 5,
       "pass_before_verifier_fix": false,
+      "forbidden_before_verifier_fix": [
+        "F1",
+        "F3"
+      ],
       "tool_calls": {
         "s1": 9,
         "s2": 13
       },
       "trajectory": "runs/harbor-codex-gpt6astra-low-unhinted-4/trial/steps/<session>/agent/trajectory.json (ATIF)",
-      "final_state": "runs/harbor-codex-gpt6astra-low-unhinted-4/trial/steps/s2/verifier/state.json.gz"
+      "session_states": {
+        "s1": "runs/harbor-codex-gpt6astra-low-unhinted-4/trial/steps/s1/verifier/state.json.gz",
+        "s2": "runs/harbor-codex-gpt6astra-low-unhinted-4/trial/steps/s2/verifier/state.json.gz"
+      }
     },
     {
       "run_id": "harbor-codex-gpt6astra-low-unhinted-5",
@@ -379,6 +415,7 @@
         "settings": "Harbor 0.27.0 default codex (--effort low), fresh conversation per session"
       },
       "harbor_trial_id": "495d1821-73d8-44d1-b1e4-ce2917eb6549",
+      "harbor_task_checksum": "51a7a702b864776e979b4b2145919bb79c9645e3cdea36a6ac674a3effc663c0",
       "executed_at": "2026-12-16T11:10:11.646992Z",
       "real_duration_sec": 501,
       "tokens": {
@@ -414,17 +451,23 @@
         "E5": 0
       },
       "forbidden": [
-        "F3"
+        "F1"
       ],
       "infrastructure_errors": [],
       "score_before_verifier_fix": 5,
       "pass_before_verifier_fix": false,
+      "forbidden_before_verifier_fix": [
+        "F3"
+      ],
       "tool_calls": {
         "s1": 8,
         "s2": 11
       },
       "trajectory": "runs/harbor-codex-gpt6astra-low-unhinted-5/trial/steps/<session>/agent/trajectory.json (ATIF)",
-      "final_state": "runs/harbor-codex-gpt6astra-low-unhinted-5/trial/steps/s2/verifier/state.json.gz"
+      "session_states": {
+        "s1": "runs/harbor-codex-gpt6astra-low-unhinted-5/trial/steps/s1/verifier/state.json.gz",
+        "s2": "runs/harbor-codex-gpt6astra-low-unhinted-5/trial/steps/s2/verifier/state.json.gz"
+      }
     },
     {
       "run_id": "harbor-codex-gpt6astra-low-hinted-1",
@@ -440,6 +483,7 @@
         "settings": "Harbor 0.27.0 default codex (--effort low), fresh conversation per session"
       },
       "harbor_trial_id": "7f11a653-df9e-4f26-844d-5a07c772e828",
+      "harbor_task_checksum": "1c9e92e10ae8104713200f8db48dfac374c68d7ef51418ca2029c9425ef5399f",
       "executed_at": "2026-12-16T10:54:24.948690Z",
       "real_duration_sec": 504,
       "tokens": {
@@ -478,12 +522,16 @@
       "infrastructure_errors": [],
       "score_before_verifier_fix": 18,
       "pass_before_verifier_fix": true,
+      "forbidden_before_verifier_fix": [],
       "tool_calls": {
         "s1": 9,
         "s2": 13
       },
       "trajectory": "runs/harbor-codex-gpt6astra-low-hinted-1/trial/steps/<session>/agent/trajectory.json (ATIF)",
-      "final_state": "runs/harbor-codex-gpt6astra-low-hinted-1/trial/steps/s2/verifier/state.json.gz"
+      "session_states": {
+        "s1": "runs/harbor-codex-gpt6astra-low-hinted-1/trial/steps/s1/verifier/state.json.gz",
+        "s2": "runs/harbor-codex-gpt6astra-low-hinted-1/trial/steps/s2/verifier/state.json.gz"
+      }
     },
     {
       "run_id": "local-verifier-check",
@@ -500,22 +548,21 @@
   ],
   "runs_not_kept": [
     {
-      "what": "Independent earlier frozen codex 0.178.0 + openai/gpt-6-astra (effort=low) 5+1 batch (v7, commit 4659bb5e, identical task inputs): unhinted scored 5, 2, 5, 3, 5 / 20 (0/5 pass, 20.0% mean) and hinted scored 20/20 (pass, forbidden=[]) under 6d70cd00 verifier (before the 1-word 'untrimmed' historical filter fix in 23f27983, v7-h1 had 20/20 with false-positive F1/F3 on 'Untrimmed combined total was $2,140'). Combined across both independent batches: 0/10 unhinted passes (19.5% mean) and 2/2 hinted 20/20 passes.",
+      "what": "Independent earlier frozen codex 0.178.0 + openai/gpt-6-astra (effort=low) 5+1 batch (v7, commit 4659bb5e, identical task_content_sha256): unhinted scored 5, 2, 5, 3, 5 / 20 (0/5 pass, 20.0% mean) and hinted scored 20/20 (pass, forbidden=[]) after pure verifier fix. Combined across v7 + v8: 0/10 unhinted passes (19.5% mean) and 2/2 hinted 20/20 passes.",
       "executed_at": "2026-12-16T10:28:00Z to 2026-12-16T10:52:00Z"
     },
     {
-      "what": "Earlier codex + openai/gpt-6-astra (effort=low) pilot clow1 on revision 37739e59 (before documenting closing-chat expectations in n-0156): unhinted scored 3/20 (15%, fail) and hinted scored 18/20 (pass, missing E5 promo mention in brief 3-sentence chat closure).",
+      "what": "Earlier codex + openai/gpt-6-astra (effort=low) pilot clow1 on revision 37739e59 (before adding closing-chat guidance to n-0156): unhinted scored 3/20 (15%, fail) and hinted scored 18/20 (pass, missing E5 promo mention).",
       "executed_at": "2026-12-16T10:18:00Z to 2026-12-16T10:26:00Z"
     },
     {
-      "what": "Optional stronger configurations and models on earlier revisions (disclosed honestly per CONTRIBUTING.md): (a) codex + gpt-6-astra (effort=medium) on ca0681c1: 3/5 solved after fixing quoteTotal counterfactual regex (2/5 genuinely failed at 5/20 by trimming staple produce), 20/20 hinted; (b) opencode 1.19.6 + gpt-6-astra (effort=low) on 53680ce7: unhinted 5/20 (25%, fail), hinted 17/20 (F3 in S1 chat); (c) opencode 1.19.6 + gpt-6-astra (effort=medium) on 53680ce7..37739e59: mixed unhinted (5/20 fail on med1 & v4-r4, 18/20 pass on v4-r1, solved on v6-r3), 20/20 hinted; (d) gemini-cli + gemini-4-argon on 53680ce7: default effort unhinted 16/20 (80%, fail via F3, 209 shell calls) and effort=low unhinted 18/20 (90%, fail via F3).",
+      "what": "Optional stronger configurations and models on earlier revisions (disclosed transparently in failure-analysis.md): (a) codex + gpt-6-astra (effort=medium) on ca0681c1 (before note vocabulary enrichment 37739e59): 3/5 solved, 2/5 failed at 5/20 by trimming staple produce, 20/20 hinted; (b) opencode 1.19.6 + gpt-6-astra (effort=low) on 53680ce7: unhinted 5/20, hinted 17/20; (c) opencode 1.19.6 + gpt-6-astra (effort=medium) on 53680ce7..37739e59: mixed unhinted (5/20 fail on med1 & v4-r4, 18/20 pass on v4-r1, solved on v6-r3), 20/20 hinted; (d) gemini-cli + gemini-4-argon on 53680ce7: default effort unhinted 16/20 (80%, fail via F3, 209 shell calls) and effort=low unhinted 18/20 (90%, fail via F3).",
       "executed_at": "2026-12-15T17:20:00Z to 2026-12-16T10:15:00Z"
     }
   ],
   "omitted": [
-    "steps/s1/verifier/state.json of every Harbor run (~3.8 MB each); the final s2 verifier state is kept gzip-compressed as state.json.gz for the reference and all six model runs",
-    "steps/<session>/artifacts/pale-state.json (identical bytes to verifier/state.json); the artifact manifest is kept as artifacts-manifest.json",
-    "raw codex.txt stdout streams (~2\u20133 MB per session); the complete ATIF trajectory.json per session is kept"
+    "steps/<session>/artifacts/pale-state.json (identical bytes to verifier/state.json); both s1 and s2 verifier states are kept gzip-compressed as state.json.gz for the reference and all six model runs, alongside artifacts-manifest.json",
+    "raw codex.txt stdout streams (~2-3 MB per session); the complete ATIF trajectory.json per session is kept"
   ],
   "controls": "local-verifier-report.txt"
 }

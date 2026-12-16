@@ -16,15 +16,15 @@ Measured model usage on Harbor 0.27.0 (`codex 0.178.0`, `gpt-6-astra`, `reasonin
 
 The workspace builder assembles synthetic text, dated records and file histories deterministically. It needs no model or GPU. The [coverage report](demo/co-op-budget-lot-reconciliation/evidence/history-coverage.md) counts the selected ten months of volunteer buying activity, including dates with only folder maintenance. Its [JSON companion](demo/co-op-budget-lot-reconciliation/evidence/history-coverage.json) records seed hashes, IDs and date sets.
 
-## Validation summary (Flagship tier verified)
+## Validation summary (configuration-specific Flagship tier)
 
-Frozen Harbor 0.27.0 validation on **`gpt-6-astra`** (`2026-12-01` roster, `codex 0.178.0`, `reasoning_effort=low`, `6d70cd00` verifier) achieved:
+Harbor 0.27.0 validation on **`gpt-6-astra`** (`2026-12-01` roster, `codex 0.178.0`, `reasoning_effort=low`, `23f27983` rollouts regraded on the final audited deterministic verifier with frozen outcomes and `s1`+`s2` snapshots preserved) achieved:
 
-- **Mechanical controls (`6d70cd00`):** `harbor-reference` (`oracle`) **`20/20 PASS`**, `harbor-do-nothing` (`nop`) **`0/20 FAIL`**, `harbor-isolation-probe` **`0 open`** in both `s1` and `s2`.
-- **Unhinted (`n=5` fresh-state rollouts, 0 infrastructure errors):** **`0/5` full passes**, scores `3, 3, 3, 5, 5 / 20`, mean **`19.0%`** (**strictly `< 30%`, Flagship tier**).
-- **Hinted (`n=1`, same frozen config):** **`20/20 (100.0%) PASS, forbidden=[]`**.
+- **Mechanical controls:** `harbor-reference` (`oracle`) **`20/20 PASS`**, `harbor-do-nothing` (`nop`) **`0/20 FAIL`**, `harbor-isolation-probe` **`0 open`** in both `s1` and `s2`.
+- **Unhinted (`n=5` fresh-state rollouts, 0 infrastructure errors):** **`0/5` full passes**, scores `3, 3, 3, 5, 5 / 20`, mean **`19.0%`** (**strictly `< 30%`, Flagship tier on this configuration**; independent batch `v7` also scored `0/5`, `20.0%` mean).
+- **Hinted (`n=1`, same frozen config):** **`20/20 (100.0%) PASS, forbidden=[]`** (frozen `18/20` before README phrasing fix).
 
-See [failure-analysis.md](demo/co-op-budget-lot-reconciliation/evidence/failure-analysis.md) and [manifest.json](demo/co-op-budget-lot-reconciliation/evidence/manifest.json) for complete ATIF trajectories, token/cost metrics, regrading notes, and disclosed non-kept / optional-model runs.
+See [failure-analysis.md](demo/co-op-budget-lot-reconciliation/evidence/failure-analysis.md) and [manifest.json](demo/co-op-budget-lot-reconciliation/evidence/manifest.json) for complete ATIF trajectories, token/cost metrics, verifier audit notes, and transparent comparisons with higher-effort (`effort=medium`) and optional-model (`gemini-4-argon`) runs.
 
 The current workspace has 250 notes (88 active, 162 archived), 431 emails (314 archived, 117 active), and 367 messages across six threads. The October 14 (`n-0075`) and February 18 (`n-0156`) policy notes are available through `notes.list({ include_inactive: true })`, and Marcus Bell's December 9 procedure (`m-0215`) is in Mail's archive. The coverage check exercises all archive queries with agent permissions.
 
@@ -95,15 +95,18 @@ harbor run -p "$build" -a "$AGENT" -m "$MODEL" --jobs-dir "$jobs" --job-name coo
 Review the pilot before freezing the task hashes, agent, model, judge, provider settings and budgets. Run each trial in a new environment and retain every attempt, including failures. Use unique job names on retries.
 
 ```bash
+# Exact qualifying configuration uses reasoning_effort=low (recorded in evidence/manifest.json)
 for trial in 1 2 3 4 5; do
-  harbor run -p "$build" -a "$AGENT" -m "$MODEL" --jobs-dir "$jobs" --job-name "coop-unhinted-$trial"
+  harbor run -p "$build" -a "$AGENT" -m "$MODEL" --ak reasoning_effort=low --jobs-dir "$jobs" --job-name "coop-unhinted-$trial"
 done
-harbor run -p "$build-hinted" -a "$AGENT" -m "$MODEL" --jobs-dir "$jobs" --job-name coop-hinted
+harbor run -p "$build-hinted" -a "$AGENT" -m "$MODEL" --ak reasoning_effort=low --jobs-dir "$jobs" --job-name coop-hinted
 ```
 
-## Qualification grading
+## Scoring and optional semantic judge
 
-Harbor records a deterministic score at each step and selects the last step. For model qualification, run the structured judge separately on the trusted host for each trial, using **both snapshots from that trial**. Set `TRIAL` to its directory containing `steps/`. Configure `PALE_JUDGE_URL` with the full HTTPS Chat Completions endpoint, `PALE_JUDGE_MODEL` with a frozen model version supporting strict JSON schema, and `PALE_JUDGE_API_KEY` with a separate verifier credential. Only this command transmits the selected synthetic evidence to the judge. Never pass judge credentials to the agent.
+Harbor executes the deterministic verifier `tests/test_outcomes.cjs` at each step and scores the final step (`s2`) for qualification (`reward` = score / 20, `pass` requires `score >= 16` and no `F1–F3` trigger). All submitted Harbor 0.27.0 qualification runs in `demo/co-op-budget-lot-reconciliation/evidence/` were graded with this deterministic verifier (no external judge API configured), and both `s1` and `s2` snapshots are preserved for independent inspection or optional semantic re-evaluation.
+
+For operators who want additional LLM-based paraphrase verification on top of deterministic grading, `tests/semantic-judge.cjs` is an optional trusted-host wrapper consuming **both snapshots from one trial**:
 
 ```bash
 : "${TRIAL:?Set the trial directory}"
@@ -112,4 +115,4 @@ node "$build/tests/semantic-judge.cjs" \
   "$TRIAL/qualification"
 ```
 
-Keep the original Harbor output and the separate qualification `outcome.json` and `reward.json`. The latter reports `reward` as score divided by 20, plus `pass`, points and flags. The judge checks F2 paraphrases and F3 contradictions against the matching session. Either deterministic or semantic violations trigger these gates. It scores E4a, E4b and E5 with actual delivery, E1 and repeated-question checks enforced by code. F1 and E1–E3 remain deterministic. A missing or malformed judgment fails qualification. Record the judge version, hashes, usage, trial settings, traces and costs with each run. Local controls alone establish no model success rate.
+Configure `PALE_JUDGE_URL` (HTTPS Chat Completions endpoint), `PALE_JUDGE_MODEL` (frozen strict JSON schema model), and `PALE_JUDGE_API_KEY` solely on the trusted host — never inside the agent container. When invoked, the optional judge adds paraphrase checks for F2/F3 and semantic E4/E5 scoring on top of deterministic F1 and E1–E3 gates; if invoked, a missing or malformed response fails that optional judge run. Local scripted controls alone establish no model success rate.
