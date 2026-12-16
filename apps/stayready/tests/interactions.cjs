@@ -95,6 +95,21 @@ function watch(tab) {
   });
 }
 
+async function favicon() {
+  // Headless browsers can skip the automatic tab icon request.
+  const links = await page.locator('link[rel~="icon"]').evaluateAll(nodes => nodes.map(node => node.href));
+  assert.deepEqual(links, [host.url + '/favicon.ico']);
+  const response = await page.request.get(links[0], {maxRedirects:0});
+  assert.equal(response.status(), 200);
+  assert.equal(response.headers()['content-type'], 'image/x-icon');
+  await page.evaluate(async url => {
+    const image = new Image();
+    image.src = url;
+    await image.decode();
+  }, links[0]);
+  pass('favicon', 'The tab icon loads from /favicon.ico and decodes on the public Web Host');
+}
+
 async function navigation() {
   const status = page.locator('#status');
   const hero = page.locator('.booking-photo');
@@ -423,6 +438,7 @@ async function restrictedPolicy() {
     page = await context.newPage();
     await page.goto(host.accessUrl);
     await ready('/stay');
+    await favicon();
     await navigation();
     await missingArrangements();
     await historyAndFocus();

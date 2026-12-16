@@ -61,7 +61,7 @@ for (const engine of ['firefox', 'webkit']) {
   assert.deepEqual(extra.inputs, interactions.inputs, engine + ' inputs');
   assert.deepEqual(extra.checks, interactions.checks, engine + ' checks');
 }
-for (const item of [...Array.from({length:13}, (_, i) => i + 1), 'policy', 'identity', 'missing-arrangement', 'activity-actions']) {
+for (const item of [...Array.from({length:13}, (_, i) => i + 1), 'policy', 'identity', 'missing-arrangement', 'activity-actions', 'favicon']) {
   assert(interactions.checks.some(check => check.item === item && check.passed), 'Missing interaction check ' + item);
 }
 for (const frame of interactions.screenshots) assert(outputPaths.has('interactions/' + frame.file), frame.file);
