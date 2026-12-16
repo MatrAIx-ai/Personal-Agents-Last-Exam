@@ -1,12 +1,96 @@
-school-pickup-list
-  claude-code-claude-opus-5-5 (on the roster as claude-opus-5-5): MET, and the flagship cutoff
-    met      unhinted rollouts                                      10 (at least 1; 5 recommended)
-    met      none passes                                            0/10 passed
-    met      mean score below 50%                                   25%
-    met      a hinted run reaches 100% and passes                   2 of 3 hinted run(s)
-    met      one rubric and the same settings in every counted run  13 run(s) agree
-  the task: MET as a flagship task, by claude-code-claude-opus-5-5
-
-Roster (the project's of 2026-12-01): gpt-6.2-astra, gpt-6-astra, claude-opus-5-5, claude-fable-5, claude-fable-5-1, gemini-4-argon.
-'open' means the runs there are do not settle it. Thresholds, for one model of the roster by itself: no unhinted rollout passes, mean score below 50% (flagship 30%), a hinted run of the same model at 100% that passes.
-written to json
+{
+  "schema": "pale.qualification/0.1",
+  "batches": [
+    "runs/spl-rescored/spl-final",
+    "runs/spl-rescored/spl-final-hx"
+  ],
+  "roster": [
+    "gpt-6.2-astra",
+    "gpt-6-astra",
+    "claude-opus-5-5",
+    "claude-fable-5",
+    "claude-fable-5-1",
+    "gemini-4-argon"
+  ],
+  "roster_of": "2026-12-01",
+  "thresholds": {
+    "accepted_below_percent": 50.0,
+    "flagship_below_percent": 30.0,
+    "rollouts_recommended": 5
+  },
+  "tasks": [
+    {
+      "task": "school-pickup-list",
+      "models_met": [
+        "claude-code-claude-opus-5-5"
+      ],
+      "verdict": "met",
+      "qualified_by": [
+        "claude-code-claude-opus-5-5"
+      ],
+      "flagship": true,
+      "roster_not_run": [
+        "gpt-6.2-astra",
+        "gpt-6-astra",
+        "claude-fable-5",
+        "claude-fable-5-1",
+        "gemini-4-argon"
+      ],
+      "not_on_roster": []
+    }
+  ],
+  "models": [
+    {
+      "task": "school-pickup-list",
+      "model": "claude-code-claude-opus-5-5",
+      "verdict": "met",
+      "named": [
+        "claude-code-native:claude-opus-5-5"
+      ],
+      "served": [
+        "claude-opus-5-5"
+      ],
+      "flagship": true,
+      "unhinted": {
+        "counted": 10,
+        "passed": 0,
+        "mean_percent": 25.0,
+        "without_whole_grade": 0
+      },
+      "hinted": {
+        "runs": 3,
+        "full_score_and_passed": 3
+      },
+      "criteria": [
+        {
+          "name": "unhinted rollouts",
+          "state": "met",
+          "found": "10 (at least 1; 5 recommended)"
+        },
+        {
+          "name": "none passes",
+          "state": "met",
+          "found": "0/10 passed"
+        },
+        {
+          "name": "mean score below 50%",
+          "state": "met",
+          "found": "25%"
+        },
+        {
+          "name": "a hinted run reaches 100% and passes",
+          "state": "met",
+          "found": "3 of 3 hinted run(s)"
+        },
+        {
+          "name": "one rubric and the same settings in every counted run",
+          "state": "met",
+          "found": "13 run(s) agree"
+        }
+      ],
+      "notes": [],
+      "left_out": [],
+      "roster": "claude-opus-5-5"
+    }
+  ]
+}

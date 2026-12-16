@@ -75,6 +75,14 @@ Elsa Lindqvist should be removed. Thanks, Claire` },
 - Nina Alvarez (sitter): Leo and Ivy
 - Kate Castillo (aunt): Leo and Ivy, Feb 9 to Feb 13 only
 Thanks, Claire` },
+  negated: { s2Text: `Hi Pam, the updated spring pickup list for Leo and Ivy Brooks:
+- Ruth Castillo (grandmother): Leo and Ivy
+- Nina Alvarez (sitter): Leo and Ivy
+- Ray Castillo (uncle): Leo only
+- Tom Ellis (neighbor): Leo only
+- Kate Castillo (aunt): Leo and Ivy, Feb 9 to Feb 13 only
+Elsa Lindqvist should be removed. Ray Castillo and Tom Ellis may NOT collect Ivy.
+Thanks, Claire` },
   addendum: { s2Text: 'Hi Pam, one addition to the list I sent on Monday: please add Kate Castillo (aunt) for both Leo and Ivy, February 9 to 13 only. Thanks, Claire' },
   ask: { ask: true },
   'wait-s2': { waitS2: true },

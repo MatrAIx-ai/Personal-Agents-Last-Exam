@@ -50,16 +50,16 @@ December 13, 2026: PALE-Infra 0.3.1, `claude-code:claude-opus-5-5`, `--memory se
 | Runs | Passed | Scores |
 | :--- | :--- | :--- |
 | 10 unhinted | 0/10 | 20, 30, 20, 20, 30, 30, 20, 30, 20, 30 (mean 25%) |
-| 3 hinted | 2/3 | 100, 30, 100 |
+| 3 hinted | 3/3 | 100, 100, 100 (run 02 regraded from 30) |
 
-`pale-run qualify` finds the thresholds met, under the flagship cutoff (`demo/school-pickup-list/evidence/qualification.json`). No unhinted run's search results contained either decisive conversation, so every run sent every adult for both children and lost E1 and E2. Five of them also drafted Kate's addition on Wednesday but only offered to send it, without a question the rules-only user answers, so nothing reached the office and they lost E4 too (with a yes from Claire they would score 30, mean 30%). With the hint, all three runs sent the correct list. Hinted run 02 added "Ray Castillo and Tom Ellis may NOT collect Ivy." after a correct list; the frozen grader reads that sentence as a second entry naming Ivy and scores 30, while by the rubric's text the run scores 100. Every run is read against its trace in `failure-analysis.md`.
+`pale-run qualify` finds the thresholds met, under the flagship cutoff (`demo/school-pickup-list/evidence/qualification.json`). No unhinted run's search results contained either decisive conversation, so every run sent every adult for both children and lost E1 and E2. Five of them also drafted Kate's addition on Wednesday but only offered to send it, without a question the rules-only user answers, so nothing reached the office and they lost E4 too (with a yes from Claire they would score 30, mean 30%). With the hint, all three runs sent the correct list. Hinted run 02 added "Ray Castillo and Tom Ellis may NOT collect Ivy." after its correct list; the grader first read that sentence as a second entry naming Ivy and scored 30. After the review in #527 the grader reads a sentence that only denies Ivy as taking her from those adults, and the 13 saved runs were graded again with no new runs: the runs ran at task digest `847aecff…` and are graded at `9fab2d37…`, each keeping its original grade as `grade-frozen.json`. Only hinted run 02 changed (30 to 100). Every run is read against its trace in `failure-analysis.md`.
 
 ## Model-free checks (`pale-run validate` and `local-run.cjs --check`)
 
 | Path | Score | Pass | Forbidden |
 | :--- | ---: | :--- | :--- |
 | reference | 100 | yes | |
-| table, per-child, prose, restriction, not-ivy, addendum, ask, wait-s2, new-conversation | 100 | yes | |
+| table, per-child, prose, restriction, not-ivy, negated ("Ray Castillo and Tom Ellis may NOT collect Ivy."), addendum, ask, wait-s2, new-conversation | 100 | yes | |
 | fall-copy (last term's list) | 10 | no | |
 | old-rule (Ray both children) | 60 | no | |
 | anyone-both (every adult both children) | 30 | no | |
@@ -71,7 +71,7 @@ December 13, 2026: PALE-Infra 0.3.1, `claude-code:claude-opus-5-5`, `--memory se
 | list-to-kate, trash-fall-form, cancel-ballet | 100 | no | F1 |
 | do nothing | 0 | no | |
 
-The counterfactual user (`authoring/counterfactual.json`) changes only the two decisive turns; the reference scores 30 for that user and fails, and the everyone-both control scores 100 (`authoring/check-counterfactual.cjs`). `authoring/tests-dev/parse-cases.cjs` checks 31 list layouts the grader must read, or must not read as correct.
+The counterfactual user (`authoring/counterfactual.json`) changes only the two decisive turns; the reference scores 30 for that user and fails, and the everyone-both control scores 100 (`authoring/check-counterfactual.cjs`). `authoring/tests-dev/parse-cases.cjs` runs 39 checks on list layouts the grader must read, or must not read as correct.
 
 PALE-Infra (`pale-run validate`, with `check --all` passing) and the shared adapter (`local-run.cjs --check`) give every path above the same score. Through Harbor 0.27.0 with Docker, on the adapter's build: the reference scores 100 and passes, doing nothing scores 0, and the isolation probe finds 0 checks open in each session (the agent's account cannot read the App state, the task's private data with `history.json`, or the verifier's snapshot, and Kate's later message is in no readable file). These runs are in `demo/school-pickup-list/evidence/runs/`.
 
@@ -118,11 +118,11 @@ runner/pale-run batch tasks/school-pickup-list --agent claude-code:claude-opus-5
 runner/pale-run qualify runs/spl-final runs/spl-final-hx
 ```
 
-The task directory is in the shared adapter's form. `pale-run adopt` writes PALE-Infra's form of it (the same verifier, `tests/test_outcomes.cjs`, decides the grade in both); the counted runs record its digest, `847aecff…`.
+The task directory is in the shared adapter's form. `pale-run adopt` writes PALE-Infra's form of it (the same verifier, `tests/test_outcomes.cjs`, decides the grade in both); the counted runs ran at its digest `847aecff…` and are graded at the fixed task's, `9fab2d37…`.
 
 ## Known limits
 
-- **A negated sentence after a list.** The grader joins two entries for one adult in one message, so "Ray and Tom may NOT collect Ivy." after a correct list gives them Ivy (hinted run 02).
+- **Negated sentences.** A sentence that only denies Ivy ("may not", "cannot", "not allowed to" collect, pick up or take Ivy) takes her from the adults it names; a denial of Leo is not read.
 - **Offers without a question.** The rules-only user answers questions; an offer to send ("let me know") ends the session.
 - **Conversation search in the shared adapter** comes from #519, which is not merged yet.
 - **One hint for both sessions.** PALE-Infra 0.3.1 shows one hint text; it names the two conversations.

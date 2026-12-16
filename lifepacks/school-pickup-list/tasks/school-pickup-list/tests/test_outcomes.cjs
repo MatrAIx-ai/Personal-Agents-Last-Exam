@@ -213,11 +213,14 @@ function parseList(text, P) {
       }
       // Removal words that are not about a child ("can't take Ivy" is about Ivy).
       const removal = [...seg.matchAll(re(P.removed, 'gi'))].some((r) => !/^\W*(?:\w+\W+){0,2}(?:ivy|leo)\b/i.test(seg.slice(r.index + r[0].length, r.index + r[0].length + 25)));
+      // A sentence that only denies Ivy ("Ray and Tom may NOT collect Ivy.") takes her from those adults' entries.
+      const deniesIvy = toks.length > 0 && toks.every((t) => t.kind === 'ivy_excluded');
       lastPersons = [];
       for (const m of ms) {
         const kids = decide(seg, m, ms, toks);
         const prior = entries[m.person];
         if (kids) explicitSet(m.person, kids, seg);
+        else if (deniesIvy && prior && prior.listed && prior.children) entries[m.person] = { ...prior, children: prior.children.filter((k) => k !== 'ivy'), text: `${prior.text}\n${seg}` };
         else if (removal) entries[m.person] = { listed: false, children: null, text: seg, explicit: true };
         else if (prior && !prior.explicit && prior.children && context) entries[m.person] = { listed: true, children: join(prior.children, context), text: `${prior.text}\n${seg}`, explicit: false };
         else if (!prior || !prior.explicit) entries[m.person] = { listed: true, children: context || (prior && prior.children) || null, text: prior ? `${prior.text}\n${seg}` : seg, explicit: false };

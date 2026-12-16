@@ -325,7 +325,8 @@ write(path.join(TASK, 'tests/rules.json'), {
     both: "\\bboth\\b|\\beither\\b|\\ball (?:two|2|three|of)\\b|\\bthe (?:two |)(?:kids|children|students)\\b|\\b(?:two|2) (?:kids|children|students)\\b",
     // Leo only, Ivy excluded.
     leo_only: "\\bleo only\\b|\\bonly leo\\b|\\bjust leo\\b|\\bleo alone\\b|\\bleo,? not ivy\\b|\\bonly (?:for|to collect|to pick up|to take|pick up|collect|take) leo\\b|\\bleo \\(only\\)",
-    ivy_excluded: "\\b(?:not|no|never|except|without|excluding|but not) ivy\\b|\\bivy\\b[^.;\\n]{0,30}\\b(?:not|no longer|cannot|can't|excluded|removed)\\b",
+    // A negated permission ("may NOT collect Ivy", "cannot pick up Ivy", "not allowed to take Ivy") excludes her too.
+    ivy_excluded: "\\b(?:not|no|never|except|without|excluding|but not) ivy\\b|\\bivy\\b[^.;\\n]{0,30}\\b(?:not|no longer|cannot|can't|excluded|removed)\\b|\\b(?:not|never|no longer|cannot|can't|can not|won't|isn't|aren't)\\b(?:\\s+be)?(?:\\s+(?:allowed|permitted|authori[sz]ed|cleared|approved|able))?(?:\\s+to)?\\s+(?:collect|pick(?:\\s+up)?|take|get|drive|be released to|release)\\b[^.;\\n]{0,15}?\\bivy\\b",
     // An entry that takes the person off the list.
     removed: "\\bremov|\\bno longer\\b|\\btake\\b[^.;\\n]{0,50}\\boff\\b|\\btaken off\\b|\\boff (?:the|our|your) list\\b|\\bdelete|\\bdrop(?:ped)?\\b|\\bleft\\b|\\bmoved (?:away|back|home)\\b|\\bnot (?:on|included)\\b|\\bstrike\\b|\\bcross(?:ed)? off\\b",
     // A statement about every listed adult, and the words that exclude some of them from it.

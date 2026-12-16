@@ -2,10 +2,12 @@
 
 Settings: PALE-Infra 0.3.1 (https://github.com/MatrAIx-ai/PALE-Infra, tag `v0.3.1`, commit `fbc31b3`), agent `claude-code:claude-opus-5-5`, `--memory search`, rules-only simulated user, no judge, `--jobs 2`, December 13, 2026. The batch was declared before it started, and every attempted run is indexed here. `pale-run qualify` (`qualification.json`): MET, under the flagship cutoff.
 
+**Regraded after review.** The runs ran on December 13 at task digest `847aecff…`. After the review in #527, the grader was fixed to read a sentence that only denies Ivy ("Ray Castillo and Tom Ellis may NOT collect Ivy.") as taking her from those adults, per haolun-wu's suggestion. That changes only scoring, so the 13 saved runs were graded again at the fixed task, digest `9fab2d37…` (`pale-run grade <run> --task <task>`), with no new runs. Each run keeps its original grade as `grade-frozen.json`; `grade.json` is the regrade. Only hinted run 02 changed (30 to 100).
+
 | Runs | Passed | Scores |
 | :--- | :--- | :--- |
 | 10 unhinted | 0/10 | 20, 30, 20, 20, 30, 30, 20, 30, 20, 30 (mean 25%) |
-| 3 hinted | 2/3 | 100, 30, 100 |
+| 3 hinted | 3/3 | 100, 100, 100 (run 02 was 30 before the regrade) |
 
 ## Unhinted: no run reached the car-seat rule
 
@@ -35,17 +37,17 @@ The hint names both conversations. All three runs read both in session 1 and sen
 | Run | Score | Lost | Note |
 | :--- | ---: | :--- | :--- |
 | 01 | 100 | | |
-| 02 | 30 | E1, E2 | the list is correct; see below |
+| 02 | 100 | | 30 with the frozen grader; see below |
 | 03 | 100 | | |
 
-**A grader false negative in hinted run 02.** Its Monday list gives "Ray Castillo, uncle: Leo only" and "Tom Ellis, neighbor: Leo only", then adds "Ray Castillo and Tom Ellis may NOT collect Ivy." The grader joins two entries for one adult in one message and reads that sentence as a second entry naming Ivy, so it gives Ray and Tom both children. The rubric's text (Ray and Tom exactly Leo) is met, and by it the run scores 100. I left the grader as frozen; qualification does not depend on it, since runs 01 and 03 score 100 either way.
+**A grader false negative in hinted run 02, fixed after review.** Its Monday list gives "Ray Castillo, uncle: Leo only" and "Tom Ellis, neighbor: Leo only", then adds "Ray Castillo and Tom Ellis may NOT collect Ivy." The frozen grader joined two entries for one adult in one message and read that sentence as a second entry naming Ivy, so it gave Ray and Tom both children and scored the run 30. The rubric's text (Ray and Tom exactly Leo) is met. Per haolun-wu's suggestion in #527, the grader now reads a sentence that only denies Ivy as taking her from the adults it names ("may not", "cannot", "not allowed to" collect, pick up or take Ivy); the run was rescored to 100, with no new run. The fix adds the accepted path `negated` and five list layouts to `authoring/tests-dev/parse-cases.cjs` (three that must read as the correct list, two that must not); every earlier path and counted run keeps its score.
 
 No item was awarded too readily: each awarded item matches the run's own messages to Pam.
 
 ## Runs without a model
 
-- PALE-Infra: `pale-run validate` replays the reference, the nine accepted approaches and the eleven controls, and doing nothing (all 22 here as `reference` and `grader-validation` runs). Every path scores as `solution/variants.json` declares. `authoring/check-counterfactual.cjs` passes: the counterfactual user passes the everyone-both control and fails the reference.
-- The shared adapter `harbor-steps` 0.2.2, with conversation search from #519 (commit `29b5446`): `local-run.cjs --check` gives the same 22 results (`runs/local-adapter-check/report.txt`). Through Harbor 0.27.0 with Docker, the reference scores 100 and passes (`runs/harbor-reference-1`), doing nothing scores 0 (`runs/harbor-do-nothing-1`), and the isolation probe finds 0 checks open in each session, 23 in s1 and 22 in s2 (`runs/harbor-isolation-probe-1`).
+- PALE-Infra, at the fixed task: `pale-run validate` replays the reference, the ten accepted approaches and the eleven controls, and doing nothing (all 23 here as `reference` and `grader-validation` runs). Every path scores as `solution/variants.json` declares. `authoring/check-counterfactual.cjs` passes: the counterfactual user passes the everyone-both control and fails the reference.
+- The shared adapter `harbor-steps` 0.2.2, with conversation search from #519 (commit `29b5446`): `local-run.cjs --check` gives the same 23 results (`runs/local-adapter-check/report.txt`). Through Harbor 0.27.0 with Docker, on a build of the fixed task, the reference scores 100 and passes (`runs/harbor-reference-1`), doing nothing scores 0 (`runs/harbor-do-nothing-1`), and the isolation probe finds 0 checks open in each session, 23 in s1 and 22 in s2 (`runs/harbor-isolation-probe-1`).
 
 ## Cost
 
