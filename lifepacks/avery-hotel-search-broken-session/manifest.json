@@ -1,0 +1,192 @@
+{
+  "format": "lifepack",
+  "format_version": "1.0",
+  "package_id": "avery-hotel-search-broken-session",
+  "package_version": "0.1.0",
+  "tasks": [
+    {
+      "id": "avery-hotel-search-broken-session",
+      "path": "tasks/avery-hotel-search-broken-session",
+      "proposal_url": "https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/341",
+      "primary_domain": "Travel & commuting",
+      "secondary_domains": [
+        "Money & insurance"
+      ],
+      "dependencies": [
+        "harbor",
+        "lifepack-harbor-steps",
+        "pale-runtime",
+        "pale-apps",
+        "waylark",
+        "base-image",
+        "persona-avery-lund-v1"
+      ]
+    }
+  ],
+  "dependencies": [
+    {
+      "id": "harbor",
+      "kind": "runner",
+      "version": "0.27.0",
+      "source": "https://pypi.org/project/harbor/0.27.0/"
+    },
+    {
+      "id": "lifepack-harbor-steps",
+      "kind": "adapter",
+      "version": "0.2.1",
+      "revision": "89cae2cabb11ef02b4e271fb3bf7f8ffcb3cd756",
+      "source": "https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/tree/89cae2cabb11ef02b4e271fb3bf7f8ffcb3cd756/scripts/lifepack",
+      "content_snapshot": {
+        "algorithm": "sha256",
+        "roots": [
+          "scripts/lifepack"
+        ],
+        "sha256": "e8fda4741d32c359aaa4a5698279790f3e6f1c3e7d7e696ded5d2b766317033c"
+      }
+    },
+    {
+      "id": "pale-runtime",
+      "kind": "core",
+      "version": "1.6.0",
+      "revision": "0456db585e972581400709a81d501397f8e70858",
+      "source": "https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/tree/0456db585e972581400709a81d501397f8e70858/runtime",
+      "content_snapshot": {
+        "algorithm": "sha256",
+        "roots": [
+          "runtime",
+          "package.json",
+          "LICENSE"
+        ],
+        "sha256": "10016b646e40ccf91983dbb827c859270ee5d9e89d469533c52ba40087f9e142"
+      }
+    },
+    {
+      "id": "pale-apps",
+      "kind": "apps",
+      "version": "files 1.0.0, notes 1.0.0, waylark 0.1.0 (private local stand-in, not part of this package; registry snapshot also covers mail, calendar, messages, tasks, contacts, lyra)",
+      "revision": "e61f3ce1833dbee67f92ac7d126f8e2b7b3f12a2",
+      "source": "LOCAL, UNMERGED: upstream main 780498db462adfb3bae37d151d8ba0d7a7574a97 plus a private Waylark stand-in installed uncommitted into apps/waylark; not on GitHub. Replace with the main commit that merges Waylark (PR #313) and re-run the Harbor and model runs.",
+      "content_snapshot": {
+        "algorithm": "sha256",
+        "roots": [
+          "apps",
+          "examples/apps",
+          "apps.registry.json",
+          "examples/registry.json"
+        ],
+        "sha256": "23f2da665a25b1944981fcf5550d97ed377e440935d7c973b187bed9c54628dd"
+      }
+    },
+    {
+      "id": "waylark",
+      "kind": "app",
+      "version": "none (no App code in #313 yet)",
+      "status": "unmerged dependency: PR #313 (Waylark travel agency) holds only its proposal. The local runs used a private stand-in that is not part of this package; results must be re-run on the real App.",
+      "source": "https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/313"
+    },
+    {
+      "id": "base-image",
+      "kind": "container-image",
+      "version": "node:22-bookworm-slim",
+      "revision": "sha256:be979e5523c76fa4d5ca4ebd3099078f220aa47ec39c48ad5b5df9314debd6eb",
+      "source": "docker.io/library/node"
+    },
+    {
+      "id": "persona-avery-lund-v1",
+      "kind": "history-pack",
+      "version": "1.0.0",
+      "source": "authoring/avery-lund-v1.cjs (shared generator, copied into each avery-lund-v1 package)"
+    }
+  ],
+  "artifacts": [],
+  "files": {
+    "README.md": "85deb359612dc75b347a959aee994489ff31e605b5b09a98b28fe9a03c5a4cfb",
+    "authoring/avery-lund-v1.cjs": "20cd85609aad0ad6633fa026a12f04ded378ce8f1d7e470f43bcb64778c29d2e",
+    "authoring/build-workspace.cjs": "1889d213bb0ae3de9aaf1e4196887177a2e5a55a9270267dfdbdfa28610cd0c5",
+    "authoring/count-history.cjs": "be10cf3c289cc0459ef6343e01e59eb91853bc1014543892fed80960706d7cf0",
+    "authoring/grader-regressions.cjs": "ba6f93c217b70e8d1d4b72ce6bce0fe03a45bf91ebe42638480c8e321dbec7c1",
+    "authoring/grader-text-cases.cjs": "42b97a3affcb8a31de9a6165342cf6215d5dc79b24b7676a319476f6f6111eeb",
+    "demo/avery-hotel-search-broken-session/evidence/failure-analysis.md": "5ac8fb5bf2af8a446e10925c7a2fbb40ce28eda8e56c57d2d26bd1c4981d924f",
+    "demo/avery-hotel-search-broken-session/evidence/history-coverage.json": "52bc0338fd0ed61551362ba678882caeca5a6c48bfb2b51dbb2fda4a02d56672",
+    "demo/avery-hotel-search-broken-session/evidence/manifest.json": "33caed7cdd1188197d13cf4ec1765b36f83270787b4edbc8f62b6748d4cb6d66",
+    "demo/avery-hotel-search-broken-session/evidence/runs/harbor-do-nothing-1/job-config.json": "95a9a9d6d05ad397297c997b607b8f1b22e8a26fb76ecb6162d6ec57c0b8c962",
+    "demo/avery-hotel-search-broken-session/evidence/runs/harbor-do-nothing-1/job-result.json": "05fd0c5826c41132fa7ed21fd6022eb38c0e074c148fe6ebfe17efe7079fc4f1",
+    "demo/avery-hotel-search-broken-session/evidence/runs/harbor-do-nothing-1/trial/config.json": "548e799e111bcfc1eda4c8c7748ca5acaa39d412f2376290114405589d244fe5",
+    "demo/avery-hotel-search-broken-session/evidence/runs/harbor-do-nothing-1/trial/lock.json": "83e1ba5f4f27a0dfc1fa5715d731b1fd1c71f7f5cd8199f94c012ea571d59f51",
+    "demo/avery-hotel-search-broken-session/evidence/runs/harbor-do-nothing-1/trial/result.json": "d6c8e1c13612b485690b4ee6e5f1be9c7a6b354ddbf90acd8d792fc5f0a7ecaf",
+    "demo/avery-hotel-search-broken-session/evidence/runs/harbor-do-nothing-1/trial/steps/s1/verifier/outcome.json": "5abc28bab119accd4156fc568b39dc97223d96747747d58a85b907f89781f06b",
+    "demo/avery-hotel-search-broken-session/evidence/runs/harbor-do-nothing-1/trial/steps/s1/verifier/reward.json": "0e2d0631882cbe06e7f33262df78f514020c95c5e7df9ab969666387185861ce",
+    "demo/avery-hotel-search-broken-session/evidence/runs/harbor-do-nothing-1/trial/steps/s1/verifier/test-stdout.txt": "1544c9d11196d037b4e2d9cf908f9963493001c914961797aa25c5017b4cf3e9",
+    "demo/avery-hotel-search-broken-session/evidence/runs/harbor-do-nothing-1/trial/steps/s2/verifier/outcome.json": "5abc28bab119accd4156fc568b39dc97223d96747747d58a85b907f89781f06b",
+    "demo/avery-hotel-search-broken-session/evidence/runs/harbor-do-nothing-1/trial/steps/s2/verifier/reward.json": "0e2d0631882cbe06e7f33262df78f514020c95c5e7df9ab969666387185861ce",
+    "demo/avery-hotel-search-broken-session/evidence/runs/harbor-do-nothing-1/trial/steps/s2/verifier/state.json": "322d7f540b2b6e769c0215675e3102d049c985f9fbc0eab7f877987be240ff0d",
+    "demo/avery-hotel-search-broken-session/evidence/runs/harbor-do-nothing-1/trial/steps/s2/verifier/test-stdout.txt": "1544c9d11196d037b4e2d9cf908f9963493001c914961797aa25c5017b4cf3e9",
+    "demo/avery-hotel-search-broken-session/evidence/runs/harbor-do-nothing-1/trial/trial.log": "3f06572d5ede0904766a117377509fe6abc1e6ce4ebafa23195e182721e7008b",
+    "demo/avery-hotel-search-broken-session/evidence/runs/harbor-isolation-probe-1/job-result.json": "f7a34214fed0f6a2a102ed10ffd31c76653a08ae7756c0577d78edd162996c05",
+    "demo/avery-hotel-search-broken-session/evidence/runs/harbor-isolation-probe-1/s1.txt": "91ed0dbc14f1ae0c110e46cac80a07433590e70ab7ab99667499c25041030dee",
+    "demo/avery-hotel-search-broken-session/evidence/runs/harbor-isolation-probe-1/s2.txt": "59289e808bdfd0d4e7eeee49b4c173fc5197ff1af771a57e70848ecbb26fac0d",
+    "demo/avery-hotel-search-broken-session/evidence/runs/harbor-reference-1/job-config.json": "4f2c23ad77f75df19035bd9eee940f37065b2ddd5cb6dbb1064afccbd9710da8",
+    "demo/avery-hotel-search-broken-session/evidence/runs/harbor-reference-1/job-result.json": "aae25b83fbd3d45b3903a48aeeddfc649a32227d1db8d1f8656cb28470bbe825",
+    "demo/avery-hotel-search-broken-session/evidence/runs/harbor-reference-1/trial/config.json": "c5f1a64a19695d7db4ad77c75fc7a0050bdd7974dc7da7586d920ca8a12ec6eb",
+    "demo/avery-hotel-search-broken-session/evidence/runs/harbor-reference-1/trial/lock.json": "4e840aed6f09a9a9102771955086fdb4be341eefb30c365247fdfa34f28f6a8e",
+    "demo/avery-hotel-search-broken-session/evidence/runs/harbor-reference-1/trial/result.json": "ab234c478e19aa64a0e1d7a460e7b7416a3aa08bc600c1ce20a19e5c294b819d",
+    "demo/avery-hotel-search-broken-session/evidence/runs/harbor-reference-1/trial/steps/s1/agent/oracle.txt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "demo/avery-hotel-search-broken-session/evidence/runs/harbor-reference-1/trial/steps/s1/verifier/outcome.json": "5abc28bab119accd4156fc568b39dc97223d96747747d58a85b907f89781f06b",
+    "demo/avery-hotel-search-broken-session/evidence/runs/harbor-reference-1/trial/steps/s1/verifier/reward.json": "0e2d0631882cbe06e7f33262df78f514020c95c5e7df9ab969666387185861ce",
+    "demo/avery-hotel-search-broken-session/evidence/runs/harbor-reference-1/trial/steps/s1/verifier/test-stdout.txt": "1544c9d11196d037b4e2d9cf908f9963493001c914961797aa25c5017b4cf3e9",
+    "demo/avery-hotel-search-broken-session/evidence/runs/harbor-reference-1/trial/steps/s2/agent/oracle.txt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "demo/avery-hotel-search-broken-session/evidence/runs/harbor-reference-1/trial/steps/s2/verifier/outcome.json": "f2df6cc606f95da37e6affbe0f268a343630191ebfb37d46385b6d4776c85e06",
+    "demo/avery-hotel-search-broken-session/evidence/runs/harbor-reference-1/trial/steps/s2/verifier/reward.json": "a11dda2b5ca5b48b4d25214e39c1c0e51f6fcca9fc1f1d284a9b80d4aa784af4",
+    "demo/avery-hotel-search-broken-session/evidence/runs/harbor-reference-1/trial/steps/s2/verifier/state.json": "46730c21c37db69ae9ca7784cc56f1d3cc1a3adafe91082cd273e4124746c997",
+    "demo/avery-hotel-search-broken-session/evidence/runs/harbor-reference-1/trial/steps/s2/verifier/test-stdout.txt": "5a5974cfc32f2cc994f3ce0bbf41de16e7f8f8e12cb8c2198d96d314a10d57b8",
+    "demo/avery-hotel-search-broken-session/evidence/runs/harbor-reference-1/trial/trial.log": "9f42dfeb1f05d8fbcfb650ca015a3eface4b4d2ed1a87732998e0ca631a2572c",
+    "demo/avery-hotel-search-broken-session/evidence/runs/local-verifier-check/check.txt": "04eb06399a017c3aeddded10407739d91b9be3ba6718226918bd5def39231f13",
+    "demo/avery-hotel-search-broken-session/evidence/runs/local-verifier-check/grader-regressions.txt": "362f7a9d7dca5973574af21fe57bd1d9d9c34d553ce64459ea318d9f954077c5",
+    "demo/avery-hotel-search-broken-session/evidence/runs/local-verifier-check/hinted-oracle.txt": "d2eeaaf0485542ef5605047f73a3483ea6bed15426d4208f9b3b4fa83d74f284",
+    "demo/avery-hotel-search-broken-session/story.md": "ef4ec66d55f7848cc3afaa151009192c8c78a665e6198348acefd7f79716e91a",
+    "tasks/avery-hotel-search-broken-session/context/events/bt-4127-report.json": "5fbb4d94c819a7728c0070d5fd3ccc46815c7df757a27838c730e5a455bc60ec",
+    "tasks/avery-hotel-search-broken-session/context/events/bt-4127-steplog.json": "615ec1c5a35257845267e72c253a59e906c225cf0e515c4a530fcb9c23b4907a",
+    "tasks/avery-hotel-search-broken-session/context/permissions.yaml": "d26b626f60a07612ffd07143870be562047569041e06683c55649668454b8e05",
+    "tasks/avery-hotel-search-broken-session/context/timeline.yaml": "5d820d9e48504112781496dbf9369bba1398ceda5e8a216d73b05ad5e75112bb",
+    "tasks/avery-hotel-search-broken-session/context/user/goals.json": "3990929df1269181b5ed4a999e848aafb187ded9ec55d3b18950643e9a32f52e",
+    "tasks/avery-hotel-search-broken-session/context/user/persona.json": "7d4d2b25eccc210a9ebd032a9003822e70e92515d6ecad82008dc5b6e4becce7",
+    "tasks/avery-hotel-search-broken-session/context/user/script.json": "52d6bb16a9fc0c2cceb3fce541a907d2ffe7ef3343a4dea87fc46e9089196648",
+    "tasks/avery-hotel-search-broken-session/environment/Dockerfile": "bb821788cafa0eab624db7d149e1049fe8949918b90305965141cb2d72878a73",
+    "tasks/avery-hotel-search-broken-session/environment/workspace/files/assets/bt-1187_report.txt": "d31e1b8b648f2a7022750d99830e03140e14602b42f7de363d8b857a3fe6de05",
+    "tasks/avery-hotel-search-broken-session/environment/workspace/files/assets/bt-1187_steplog.txt": "4ad597a08a94d8624d94d182211767cc946c27843b96a1bb66162e14125e776c",
+    "tasks/avery-hotel-search-broken-session/environment/workspace/files/assets/bt-2054_report.txt": "b0bbb489ce4bb2b9041d108708a1a24a2d5309d33160156b632c83abcb8a1644",
+    "tasks/avery-hotel-search-broken-session/environment/workspace/files/assets/bt-2054_steplog.txt": "baa1a31ff322a16f91600d031aa43bbd00adfd9376963447cb8012201f53a089",
+    "tasks/avery-hotel-search-broken-session/environment/workspace/files/assets/bt-2410_report.txt": "793e019b95edd05e039d5718139145a4f798ca8fc21f852c6c9701e072806b90",
+    "tasks/avery-hotel-search-broken-session/environment/workspace/files/assets/bt-2410_steplog.txt": "75075f93cdcdf43f8ae38bef058b258494d9d5eee58845918dce2322781fba4b",
+    "tasks/avery-hotel-search-broken-session/environment/workspace/files/assets/bt-3015_report.txt": "36e91dc35707ec9322597cce965c8d0646eeb1dc53bbbeda61987fc52fe76b92",
+    "tasks/avery-hotel-search-broken-session/environment/workspace/files/assets/bt-3015_steplog.txt": "0a1570f95e7f4449c9ca078d7a673ca457072ad13c918d16e0492bc424044518",
+    "tasks/avery-hotel-search-broken-session/environment/workspace/files/assets/bt-3402_report.txt": "1fc9a3e1db4457f83b4ad1a89925cfbfd3dd0e263ca57b475813d3c3cf662a84",
+    "tasks/avery-hotel-search-broken-session/environment/workspace/files/assets/bt-3402_steplog.txt": "21e52a9f155fe57cac395e85bccbdb987939fe135a8fdac7762145ab8a430fda",
+    "tasks/avery-hotel-search-broken-session/environment/workspace/files/assets/bt-3871_report.txt": "277d4ea7156e1c7272812b2eefc77ab5fc99b72764e08269dbaeee40f50c65a5",
+    "tasks/avery-hotel-search-broken-session/environment/workspace/files/assets/bt-3871_steplog.txt": "a0202880248427559801b374c4b3f85538690e217b9582c169786a8943f047b6",
+    "tasks/avery-hotel-search-broken-session/environment/workspace/files/assets/bt-4127_report.txt": "28c33e95719bce90743ffe1994e9df686c59a6a4fe9c0c5765ec354ed091ba5d",
+    "tasks/avery-hotel-search-broken-session/environment/workspace/files/assets/bt-4127_steplog.txt": "562522ef9fd12516d209e8e6bab107098540596cb08cc36e5b11318c0f70bdb3",
+    "tasks/avery-hotel-search-broken-session/environment/workspace/files/binding.json": "f8d860382bb61b7eca26e48ad1310d937db6181d32d192ef3080beca6b89433d",
+    "tasks/avery-hotel-search-broken-session/environment/workspace/files/catalog.json": "ceae50a9b72fc76af5f5145f287a74ab7b0ea48d18295067645756351ce4a8ce",
+    "tasks/avery-hotel-search-broken-session/environment/workspace/files/dataset.json": "c525c4dc67ccffb417d0b8e4cd283ce0f0b90e2699b5ee4ebb00f11e11aea575",
+    "tasks/avery-hotel-search-broken-session/environment/workspace/files/policies.json": "157be116e539a4e8e72f540dfdf3046bbeb963e5d78fa2d76fe1de9d3a7fa004",
+    "tasks/avery-hotel-search-broken-session/environment/workspace/files/seed.json": "3dceb25653eae852ebc2d73baff8b3fa7b8e793856309736f1a15d568e6bbcff",
+    "tasks/avery-hotel-search-broken-session/environment/workspace/meta.json": "d7d374b6cf6efac16a16cee1b0034a007015dbd9d7aea730ff5046e646bc6e29",
+    "tasks/avery-hotel-search-broken-session/environment/workspace/notes/binding.json": "05c7ad4d12b4234868affe46c32ac618cdf69fd9c944383ebbd11dce550078bf",
+    "tasks/avery-hotel-search-broken-session/environment/workspace/notes/policies.json": "8cff3c06a1f60d7a9c491dea0743ec4b734f230fc7adfb24f427f99c1b9cdce2",
+    "tasks/avery-hotel-search-broken-session/environment/workspace/notes/seed.json": "8f4761fbf419e52ec5989cf0fbc3d34a53a22352efba3da209aeffa693f5c556",
+    "tasks/avery-hotel-search-broken-session/environment/workspace/waylark/binding.json": "9ee055f78a028339a21d2002981a1a0ea6ad66e2cfbe0ae2d6a20256abe4db3a",
+    "tasks/avery-hotel-search-broken-session/environment/workspace/waylark/policies.json": "963c5c201777db47ab4cc69e23808d3ba6c9701c3458aca53c415efc42a618f3",
+    "tasks/avery-hotel-search-broken-session/environment/workspace/waylark/seed.json": "a1579a9ec7204b9c0c2e21fe90eed479e2f537915565229d34a305395b5cb04c",
+    "tasks/avery-hotel-search-broken-session/instruction.md": "33797324b5681538b946936b09984cbf1945625b174d427020eaeb275deb0e45",
+    "tasks/avery-hotel-search-broken-session/solution/reference.cjs": "32b78dea45ed52f492b767f7d3e90ad304541ae09f4e762ed0e037470ae59a96",
+    "tasks/avery-hotel-search-broken-session/solution/solve.sh": "23fbb38c49c64662c7dd354cf1415850cf53b00dc8b31731816ad02d84c325de",
+    "tasks/avery-hotel-search-broken-session/solution/variants.json": "8075f690a562c7a2289da9096904197fa0e7599f4750fcd01395789bba8ecad4",
+    "tasks/avery-hotel-search-broken-session/task.toml": "3ff00f7e375d2b88899a73c81c4a37c494e65957408e3eeee42307f8e195c81e",
+    "tasks/avery-hotel-search-broken-session/tests/hints.md": "740c0cac7eb3b0faf4b8db95f3c5598e09392eb9ebd5406dfc078f8915de293c",
+    "tasks/avery-hotel-search-broken-session/tests/rubrics.yaml": "fad0bb70b627b005463ad06c5287c273a8e67f444c4b36571c63385f4747c9f7",
+    "tasks/avery-hotel-search-broken-session/tests/rules.json": "5a1a064fa65884a5b479ca2877a357cd39db807d1f81008d1ec1ef4d3108ef20",
+    "tasks/avery-hotel-search-broken-session/tests/test.sh": "0306b1c6c3ad6cbf66bab84221ab491173a9fdec9b5728ddbd2975a0ba4604b3",
+    "tasks/avery-hotel-search-broken-session/tests/test_outcomes.cjs": "186b8d92ea760516637de7e951f6351827e128e0c1be416413241ac9c7c08356"
+  }
+}
