@@ -330,9 +330,10 @@ const portrait = (person, size = 30) => chip(person, person.name, size, person.p
 
 // ---------- Host connection ----------
 // The Host's own words never reach the page: they are kept as `detail` (the busy-lock test below reads them) and the
-// page shows its own sentence. A 401, or a 403 "Invalid request token", means the session has ended (the Host was
-// restarted, or the page was opened without its access link): it is never sent again, and the background check stops
-// until the page is reloaded, since every further check would be refused too.
+// page shows its own sentence. A 401 ("Access link required", runtime/web/server.cjs, checked before the request token)
+// means the access link is no longer valid: the Host was restarted, with a new link and cookie. A 403 "Invalid request
+// token" means the session's token no longer matches, which a reload mends. Neither is ever sent again, and the
+// background check stops (sessionExpired) until the page is reloaded or a new access link is opened in the tab.
 let sessionExpired = false;
 async function request(url, method = 'GET', value) {
   let r;
@@ -343,10 +344,8 @@ async function request(url, method = 'GET', value) {
   const out = await r.json().catch(() => ({}));
   if (r.ok) return out;
   const detail = String(out.error || '');
-  if (r.status === 401 || (r.status === 403 && detail === 'Invalid request token')) {
-    sessionExpired = true;
-    throw Object.assign(Error(MESSAGES.session_expired), {code: 'session_expired', detail});
-  }
+  if (r.status === 401) { sessionExpired = true; throw Object.assign(Error(MESSAGES.link_invalid), {code: 'link_invalid', detail}); }
+  if (r.status === 403 && detail === 'Invalid request token') { sessionExpired = true; throw Object.assign(Error(MESSAGES.session_expired), {code: 'session_expired', detail}); }
   throw Object.assign(Error(MESSAGES.request_failed), {code: 'http_' + r.status, detail});
 }
 // Plain wording for every refusal Tallyhorn can give.
@@ -376,6 +375,7 @@ const MESSAGES = {
   check_failed: 'Could not check Tallyhorn for changes just now, so this page may be out of date. Trying again in a few seconds.',
   busy: 'Tallyhorn was busy with other requests and did not answer. Try again.',
   session_expired: 'Your Tallyhorn session has ended, so this page cannot read or save anything. Reload the page; if it still does not open, open Tallyhorn again from its access link.',
+  link_invalid: 'This page\'s access link is no longer valid. Open the link the Host printed.',
   not_available: 'That is not available to this account.',
   request_failed: 'Tallyhorn could not answer that request just now. Try again.',
   changed_elsewhere: 'Something changed elsewhere since this page was shown. What you have chosen here is kept; save it to check it against the current state, or choose Refresh to see the changes.'
@@ -487,8 +487,8 @@ function route() {
   const [view = '', ...args] = location.hash.replace(/^#\/?/, '').split('/').map(decode);
   while (args.length && args[args.length - 1] === '') args.pop();
   const name = view || 'scores', shape = Object.prototype.hasOwnProperty.call(ROUTE_ARGS, name) ? ROUTE_ARGS[name] : null;
-  const complete = shape && args.length <= shape[0] && args.slice(0, shape[1] || 0).length === (shape[1] || 0) && args.slice(0, shape[1] || 0).every(a => a.trim())
-    && !(name === 'trades' && args[0] === 'offer' && !(args[1] || '').trim());
+  const complete = shape && args.length <= shape[0] && args.slice(0, shape[1] || 0).length === (shape[1] || 0) && args.slice(0, shape[1] || 0).every(a => ID_RE.test(a))
+    && !(name === 'standings' && args[0] && !ID_RE.test(args[0])) && !(name === 'trades' && args[0] === 'offer' && !ID_RE.test(args[1] || ''));
   return {view: !malformed && complete ? name : 'not-found', args};
 }
 const hashOf = (...xs) => '#/' + xs.filter(x => x != null && x !== '').map(x => encodeURIComponent(String(x))).join('/');
@@ -497,11 +497,35 @@ const notFound = say => Object.assign(Error(MESSAGES.not_found), {code: 'not_fou
 // A read of a record named in the address: when Tallyhorn finds the name not valid (it is no ID at all) or has no such
 // record, the page is the not-found page, never the App's "Some fields are missing or not valid".
 const byAddress = (promise, say) => promise.catch(e => { throw ['invalid_arguments', 'not_found'].includes(e.code) ? notFound(say) : e; });
+// The tools' pattern for a record's ID, and the longest search words players.search takes (tools.json).
+const ID_RE = /^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$/, QUERY_MAX = 200;
+// Only the record an address names is Not found when it does not exist (the game, team, player, season, alert, claim or
+// offer). Any other value the page takes from the address (a date, a week, a page number, a player list, a sort column,
+// a region, a trade partner, search words) is checked against the tool's schema and the league before it is read; a
+// value the page cannot use leaves the page standing, with a sentence saying what it shows instead.
+const addressNote = text => el('p', {class: 'banner', 'data-address-note': '', role: 'status'}, text);
+const quoted = v => { const t = String(v); return '“' + (t.length > 24 ? t.slice(0, 24) + '…' : t) + '”'; };
+// A part of a page that has reads of its own (a rail, Where to watch beside a game, the standings' points columns, the
+// trade form): when those reads fail, the part says so and the rest of the page stands, and the status line says the
+// page is not complete. An ended session or access link still ends the page.
+const ENDS_PAGE = ['session_expired', 'link_invalid'];
+let partsMissing = 0;
+const softPart = (promise, fallback) => promise.catch(e => { if (ENDS_PAGE.includes(e.code)) throw e; partsMissing++; return fallback(e); });
+const unread = (what, attrs = {}) => el('p', {class: 'muted', 'data-part-missing': '', ...attrs}, what + ' could not be read just now. Refresh to read again.');
+const railMissing = () => el('aside', {class: 'rail', 'aria-label': 'Your teams and notices'}, unread('Your teams and recent notices', {'data-part-missing': 'rail'}));
 // A page's tab title, "<the record or page> · Tallyhorn": a record's page gives its name (a game, a team, a player);
 // every other page is named by its section (see refresh).
 const titled = (title, content) => Object.assign(content, {title});
 let scrollNext = true;
-window.addEventListener('hashchange', () => { scrollNext = true; refresh({nav: true}); });
+// A change of address closes any dialog first (browser Back included), so no dialog can write after its page has gone.
+// An access link pasted into the tab (#access=<token>) changes only the hash, as after a Host restart: it opens a new
+// session in place.
+window.addEventListener('hashchange', async () => {
+  if (dialog.open) dialog.close();
+  const token = new URLSearchParams(location.hash.slice(1)).get('access');
+  if (token) { if (await openSession(token)) refresh(); return; }
+  scrollNext = true; refresh({nav: true});
+});
 function link(path, attrs, ...children) {
   const href = hashOf(...path);
   return el('a', {href, ...attrs, onclick: e => {
@@ -762,14 +786,15 @@ async function rail(rows) {
       el('p', {}, noticeText(n.summary)))) : [el('p', {class: 'muted'}, 'No notices yet.')]),
     link(['notices'], {}, 'All notices ›'));
 }
+// A date from the address that is no calendar day (2026-02-31): the current day, with a sentence saying so.
+const dayNote = asked => asked && !realDay(asked) ? addressNote(quoted(asked) + ' is not a calendar day, so this shows ' + day(today) + ', the current day.') : null;
 async function showScores(r) {
-  if (r.args[0] && !realDay(r.args[0])) throw Object.assign(Error(MESSAGES.not_found), {code: 'not_found', say: r.args[0] + ' is not a date.'});
-  const date = ymd(r.args[0]) ? r.args[0] : today, leagueRead = call(T.league);
+  const note = dayNote(r.args[0]), date = r.args[0] && !note ? r.args[0] : today, leagueRead = call(T.league);
   // Each game card shows both teams' records as of that game, from the game read itself.
-  const [{items: games, total}, side] = await Promise.all([list(T.games, {date}, 'games'), leagueRead.then(x => rail(x.standings.teams))]);
+  const [{items: games, total}, side] = await Promise.all([list(T.games, {date}, 'games'), softPart(leagueRead.then(x => rail(x.standings.teams)), railMissing)]);
   const picker = el('input', {type: 'date', name: 'date', value: date, 'aria-label': 'Choose a date', onchange: e => { if (ymd(e.target.value)) location.hash = hashOf('scores', e.target.value); }});
   return paint(el('div', {class: 'with-rail'}, el('div', {},
-    el('h2', {class: 'title'}, 'Scores'),
+    el('h2', {class: 'title'}, 'Scores'), note,
     el('div', {class: 'datebar'}, link(['scores', addDays(date, -1)], {class: 'btn', 'data-action': 'prev-day', 'aria-label': 'Previous day'}, '‹'),
       el('span', {class: 'day', 'data-day': date}, day(date)), link(['scores', addDays(date, 1)], {class: 'btn', 'data-action': 'next-day', 'aria-label': 'Next day'}, '›'), picker,
       el('span', {class: 'muted'}, 'Times in ' + zoneName(account.time_zone))), dayStrip('scores', date),
@@ -779,8 +804,7 @@ async function showScores(r) {
 
 // ---------- Where to watch for a date: the day's games by start time with their channels (ESPN's Where to Watch) ----------
 async function showWatch(r) {
-  if (r.args[0] && !realDay(r.args[0])) throw Object.assign(Error(MESSAGES.not_found), {code: 'not_found', say: r.args[0] + ' is not a date.'});
-  const date = ymd(r.args[0]) ? r.args[0] : today;
+  const note = dayNote(r.args[0]), date = r.args[0] && !note ? r.args[0] : today;
   // One where-to-watch read for the whole day (the same calendar day in the account's zone), then a single-game read
   // only for a game it did not return.
   const [{items: games, total}, day] = await Promise.all([list(T.games, {date}, 'games'), call(T.watch, {from_date: date, to_date: date})]);
@@ -792,7 +816,7 @@ async function showWatch(r) {
     w ? el('div', {class: 'row'}, ...w.available.map(c => el('span', {class: 'badge', 'data-held': String(c.services.some(s => s.held))}, c.channel_name + (c.services.some(s => s.held) ? ' · you have it' : ''))),
       ...w.blacked_out.map(c => el('span', {class: 'badge', 'data-status': 'postponed'}, c.channel_name + ' · blacked out'))) : null,
     w ? el('p', {class: 'verdict', 'data-watch-verdict': '', 'data-ok': String(w.watchable_with_held_services)}, w.watchable_with_held_services ? 'Your services can show it.' : 'None of your services can show it.') : null);
-  return paint(el('h2', {class: 'title'}, 'Where to watch'),
+  return paint(el('h2', {class: 'title'}, 'Where to watch'), note,
     el('p', {class: 'muted'}, 'Every game of the day in ' + account.region.name + ', with the channels that carry it and whether your services can show it. Times in ' + zoneName(account.time_zone) + '.'),
     dayStrip('watch', date), games.length < total ? showing(1, games.length, total, 'game') : null,
     games.length ? games.map((g, i) => row(g, options[i])) : empty('No games', 'No games are scheduled on ' + day(date) + '.'));
@@ -815,8 +839,10 @@ function boxTable(team, side) {
         el('tr', {class: 'totals'}, el('th', {}, 'Team'), ...BOX_COLS.map(([k]) => el('th', {class: 'num'}, String(side.totals[k]))), el('th', {class: 'num'}, shoot(side.totals, 'fg_made', 'fg_attempted')),
           el('th', {class: 'num'}, shoot(side.totals, 'three_made', 'three_attempted')), el('th', {class: 'num'}, shoot(side.totals, 'ft_made', 'ft_attempted')))))));
 }
-async function watchPanel(g, regionId) {
-  const [{regions}, watch] = await Promise.all([call(T.services), call(T.watch, {game_id: g.game_id, ...(regionId ? {region_id: regionId} : {})})]);
+async function watchPanel(g, asked) {
+  // A region from the address that is not one of Tallyhorn's: the account's region, with a sentence saying so.
+  const {regions} = await call(T.services), regionId = asked && regions.some(x => x.region_id === asked) ? asked : null;
+  const watch = await call(T.watch, {game_id: g.game_id, ...(regionId ? {region_id: regionId} : {})});
   const w = watch.games[0], here = watch.region;
   const pick = select('region', regions.map(x => [x.region_id, x.name + (x.region_id === account.region.region_id ? ' (your region)' : '')]), here.region_id, {'aria-label': 'Region'});
   handle(pick, 'change', () => navigate(['game', g.game_id, pick.value === account.region.region_id ? null : pick.value]));
@@ -833,6 +859,7 @@ async function watchPanel(g, regionId) {
     w.options === 'ended' ? 'This game has ended. Where to watch lists live broadcasts only.' : w.options === 'postponed' ? 'This game is postponed; it has no broadcasts until it is rescheduled.'
       : w.watchable_with_held_services ? 'Your services can show this game in ' + here.name + '.' : 'None of your services can show this game in ' + here.name + '.');
   return el('section', {class: 'card pad', 'data-watch': ''}, el('div', {class: 'spread'}, el('h3', {}, 'Where to watch'), field('Region', pick)),
+    asked && !regionId ? addressNote('That region is not one of Tallyhorn\'s, so this shows ' + account.region.name + ', your region.') : null,
     verdict, ...rows, here.region_id !== account.region.region_id ? el('p', {class: 'muted'}, 'Answered for ' + here.name + '; your account stays in ' + account.region.name + '.') : null);
 }
 // The score by period, as ESPN's game page shows it above the box score.
@@ -851,10 +878,11 @@ async function showGame(r) {
   // 21, 2025 (ET)"), since in a zone far from it the game's own date, above, can be the next day. A play-in or playoff
   // game's rail shows its regular season's table, as the postseason has no standings of its own.
   const regular = g.season_id.replace(/-post$/, '');
-  const leagueZone = g.status === 'final' ? (await call(T.league, {season_id: regular})).league.time_zone : null;
-  const asOf = leagueZone ? leagueDay(leagueZone, g.starts_at) : null;
-  const railRec = await records(regular, asOf);
-  const railTitle = asOf ? 'Standings as of ' + day(asOf, {dow: false}) + ' (' + zoneName(leagueZone, 'shortGeneric') + ')' : 'Standings now';
+  const [railPart, watchPart] = await Promise.all([softPart((async () => {
+    const leagueZone = g.status === 'final' ? (await call(T.league, {season_id: regular})).league.time_zone : null;
+    const asOf = leagueZone ? leagueDay(leagueZone, g.starts_at) : null;
+    return {railRec: await records(regular, asOf), title: asOf ? 'Standings as of ' + day(asOf, {dow: false}) + ' (' + zoneName(leagueZone, 'shortGeneric') + ')' : 'Standings now'};
+  })(), () => null), softPart(watchPanel(g, r.args[1]), () => el('section', {class: 'card pad', 'data-watch': ''}, el('h3', {}, 'Where to watch'), unread('Where to watch', {'data-part-missing': 'watch'})))]);
   const shown = g.score && !g.result_withheld;
   const show = g.result_withheld && can(T.markSeen) ? button('Show result', {class: 'primary', 'data-action': 'show-result'}, () =>
     write(T.markSeen, {id: g.game_id}, {done: 'Marked as seen. The result is shown.'})) : null;
@@ -875,8 +903,8 @@ async function showGame(r) {
       el('div', {class: 'stack'}, shown && g.status === 'final' && g.line_score ? lineScore(g) : null,
         shown && g.box_score ? el('div', {class: 'boxes stack'}, boxTable(g.away_team, g.box_score.away), boxTable(g.home_team, g.box_score.home))
           : el('section', {class: 'card pad', 'data-no-box': ''}, el('h3', {}, 'Box score'), el('p', {class: 'muted'}, noBox))),
-      el('aside', {class: 'rail', 'aria-label': 'Where to watch and game information'}, await watchPanel(g, r.args[1]), info,
-        g.result_withheld ? null : railStandings(railRec.rows, [g.home_team.team_id, g.away_team.team_id], railTitle)))));
+      el('aside', {class: 'rail', 'aria-label': 'Where to watch and game information'}, watchPart, info,
+        g.result_withheld ? null : railPart ? railStandings(railPart.railRec.rows, [g.home_team.team_id, g.away_team.team_id], railPart.title) : unread('The standings', {'data-part-missing': 'standings'})))));
 }
 
 // ---------- Standings, team and player pages ----------
@@ -902,10 +930,11 @@ const STANDING_SORTS = {team: ['Team', t => t.team.name, 1], w: ['W', t => t.win
   gb: ['GB', t => t.games_behind || 0, 1], ppg: ['PPG', (t, p) => (p && p.n ? p.pf / p.n : -1), -1], opp: ['Opp PPG', (t, p) => (p && p.n ? p.pa / p.n : 1e9), 1],
   diff: ['Diff', (t, p) => (p && p.n ? (p.pf - p.pa) / p.n : -1e9), -1], l10: ['L10', (t, p) => (p ? p.results.slice(-10).filter(x => x === 'W').length : -1), -1]};
 async function showStandings(r) {
-  if (r.args[1] && !Object.prototype.hasOwnProperty.call(STANDING_SORTS, r.args[1])) throw notFound('The standings have no column ' + r.args[1] + ' to sort by.');
+  const sortOk = !r.args[1] || Object.prototype.hasOwnProperty.call(STANDING_SORTS, r.args[1]);
   const {league, standings} = await byAddress(call(T.league, r.args[0] ? {season_id: r.args[0]} : {}));
-  const [{games, cut}, side] = await Promise.all([list(T.games, {season_id: standings.season_id, status: ['final']}, 'games').then(x => ({games: x.items, cut: x.items.length < x.total})), rail(r.args[0] ? null : standings.teams)]);
-  const points = pointsTable(games), sortKey = r.args[1] || null;
+  const [{games, cut, lost}, side] = await Promise.all([softPart(list(T.games, {season_id: standings.season_id, status: ['final']}, 'games').then(x => ({games: x.items, cut: x.items.length < x.total})), () => ({games: [], cut: false, lost: true})),
+    softPart(rail(r.args[0] ? null : standings.teams), railMissing)]);
+  const points = pointsTable(games), sortKey = sortOk ? r.args[1] || null : null;
   const rows = [...standings.teams];
   if (sortKey) {
     const [, value, dir] = STANDING_SORTS[sortKey], v = t => value(t, points.get(t.team.team_id));
@@ -923,6 +952,8 @@ async function showStandings(r) {
   return paint(el('div', {class: 'with-rail'}, el('div', {},
     el('h2', {class: 'title'}, league.name + ' standings'),
     el('div', {class: 'tabs'}, ...league.seasons.map(s => link(['standings', s.season_id], {'aria-current': s.season_id === standings.season_id ? 'page' : false}, s.name))),
+    sortOk ? null : addressNote('The standings have no such column to sort by, so they are in the league\'s order.'),
+    lost ? unread('Points per game, their difference and the last ten', {'data-part-missing': 'points'}) : null,
     left ? el('p', {class: 'banner', 'data-spoiler-note': ''}, 'Records leave out games you have not seen (spoiler mode).') : null,
     cut ? el('p', {class: 'muted', 'data-showing': ''}, 'PPG, Opp PPG, Diff and L10 count the season’s first ' + games.length + ' final games.') : null,
     el('div', {class: 'card scroll', 'data-standings': ''}, el('table', {},
@@ -957,8 +988,8 @@ async function showClub(r) {
   for (const g of played) if (g.score && !g.result_withheld) { g.winner_team_id === team.team_id ? w++ : l++; running.set(g.game_id, w + '-' + l); }
   // The team's injured players with their latest reports, from one players.search read.
   const injured = team.players.filter(p => p.injury_status !== 'active');
-  const [reports, {standings}] = await Promise.all([injured.length ? list(T.search, {team_id: team.team_id}, 'players').then(x => x.items.filter(p => p.injury_status !== 'active')) : [],
-    call(T.league)]);
+  const [reports, leagueRead] = await Promise.all([injured.length ? softPart(list(T.search, {team_id: team.team_id}, 'players').then(x => x.items.filter(p => p.injury_status !== 'active')), () => null) : [],
+    softPart(call(T.league), () => null)]);
   const part = (text, n) => el('tr', {class: 'part'}, el('th', {colspan: '5'}, text + ' (' + n + ')'));
   return titled(team.name, paint(crumbs({text: 'Standings', path: ['standings']}, {text: team.name}),
     el('section', {class: 'card pad row', 'data-team-header': ''}, teamMark(team, 104), el('div', {}, el('h2', {class: 'title'}, team.name),
@@ -974,11 +1005,11 @@ async function showClub(r) {
           el('tbody', {}, ...team.players.map(p => el('tr', {'data-roster-player': p.name}, el('td', {}, el('span', {class: 'teamline'}, avatar(p, 32), playerLink(p))),
             el('td', {class: 'num'}, String(p.jersey_number)), el('td', {}, p.positions.join('/')), el('td', {}, injury(p.injury_status) || el('span', {class: 'muted'}, 'Active')))))))),
       el('aside', {class: 'rail', 'aria-label': 'Injuries and standings'},
-        el('section', {class: 'card rail-item', 'data-team-injuries': ''}, el('strong', {}, 'Injuries'), reports.length ? reports.map(p => el('div', {class: 'notice'},
+        el('section', {class: 'card rail-item', 'data-team-injuries': ''}, el('strong', {}, 'Injuries'), !reports ? unread('The injury reports') : reports.length ? reports.map(p => el('div', {class: 'notice'},
           el('div', {class: 'row'}, avatar(p, 32), playerLink(p), el('span', {class: 'muted'}, p.positions.join('/')), statusBadge(p.injury.status)),
           el('p', {}, p.injury.note || ''), el('small', {}, 'Updated ', timeEl(p.injury.updated_at), p.injury.expected_return ? ' · expected back ' + day(p.injury.expected_return) : '')))
           : el('p', {class: 'muted'}, 'No injuries reported.')),
-        railStandings(standings.teams, [team.team_id])))));
+        leagueRead ? railStandings(leagueRead.standings.teams, [team.team_id]) : unread('The standings', {'data-part-missing': 'standings'})))));
 }
 async function showPlayer(r) {
   const {player: p} = await byAddress(call(T.player, {player_id: r.args[0]})), s = p.season, shoot = (l, m, a) => l[m] + '-' + l[a];
@@ -1014,7 +1045,7 @@ async function showPlayer(r) {
 // every player's status and latest injury update in one call.
 const INJURY_ORDER = {out: 0, doubtful: 1, questionable: 2};
 async function showInjuries() {
-  const [{items, total}, side] = await Promise.all([list(T.search, {}, 'players'), rail()]);
+  const [{items, total}, side] = await Promise.all([list(T.search, {}, 'players'), softPart(rail(), railMissing)]);
   const reports = items.filter(p => p.injury_status !== 'active');
   const byTeam = new Map();
   for (const p of reports) (byTeam.get(p.team.team_id) || byTeam.set(p.team.team_id, {team: p.team, players: []}).get(p.team.team_id)).players.push(p);
@@ -1039,7 +1070,7 @@ const DATE_KINDS = {draft_lottery: 'Draft lottery', draft: 'Draft', free_agency:
   hall_of_fame: 'Hall of Fame', media_day: 'Media day', training_camp: 'Training camp', preseason: 'Preseason', opening_night: 'Opening night', cup: 'NBA Cup',
   trade_deadline: 'Trade deadline', all_star: 'All-Star', play_in: 'Play-in', playoffs: 'Playoffs', finals: 'Finals'};
 async function showCalendar() {
-  const [{items: dates, total}, side] = await Promise.all([list(T.calendar, {}, 'dates'), rail()]);
+  const [{items: dates, total}, side] = await Promise.all([list(T.calendar, {}, 'dates'), softPart(rail(), railMissing)]);
   const months = new Map();
   for (const d of dates) (months.get(d.date.slice(0, 7)) || months.set(d.date.slice(0, 7), []).get(d.date.slice(0, 7))).push(d);
   const monthName = ym => new Intl.DateTimeFormat('en-US', {month: 'long', year: 'numeric', timeZone: 'UTC'}).format(new Date(ym + '-01T12:00:00Z'));
@@ -1164,11 +1195,16 @@ async function showCredits() {
       el('div', {}, el('strong', {}, c.subject), el('br'), el('a', {href: c.source_url, target: '_blank', rel: 'noopener noreferrer'}, c.title), el('br'),
         el('small', {class: 'muted'}, c.author + ' · ', c.license_url ? el('a', {href: c.license_url, target: '_blank', rel: 'noopener noreferrer'}, c.license) : c.license, ' · collected ' + c.collected))))));
 }
+// A page number from the address that is not one of a list's pages: the nearest page, with a sentence saying so.
+const pageNote = (asked, at, count, what) => {
+  if (!asked || String(at) === asked) return null;
+  const last = Math.max(1, Math.ceil(count / PAGE_SIZE));
+  return addressNote(/^[1-9]\d*$/.test(asked) ? 'There ' + (last === 1 ? 'is 1 page' : 'are ' + last + ' pages') + ' of ' + what + ', so this shows page ' + at + '.' : quoted(asked) + ' is not a page number, so this shows page ' + at + '.');
+};
 async function showNotices(r) {
-  if (r.args[0] && !/^[1-9]\d*$/.test(r.args[0])) throw notFound('There is no page ' + r.args[0] + ' of notices.');
-  const {items, total} = await list(T.notices, {}, 'notices'), at = pageOf(r.args[0], items.length), from = (at - 1) * PAGE_SIZE;
+  const {items, total} = await list(T.notices, {}, 'notices'), at = /^[1-9]\d*$/.test(r.args[0] || '') ? pageOf(r.args[0], items.length) : 1, from = (at - 1) * PAGE_SIZE;
   const shown = items.slice(from, from + PAGE_SIZE), pages = pager(n => ['notices', n], at, items.length);
-  return paint(el('h2', {class: 'title'}, 'Notices'),
+  return paint(el('h2', {class: 'title'}, 'Notices'), pageNote(r.args[0], at, items.length, 'notices'),
     el('p', {class: 'muted'}, 'Score alerts, injuries to your players, schedule changes, trade offers and answers, and waiver results, newest first.'),
     shown.length ? [showing(from + 1, from + shown.length, total, 'notice'), el('section', {class: 'card pad', 'data-notices': ''}, ...shown.map(n => el('article', {class: 'notice', 'data-notice': n.kind, 'data-hidden': n.result_withheld ? 'true' : 'false'},
       el('div', {class: 'spread'}, statusBadge(n.result_withheld ? 'cancelled' : 'final', KIND_LABEL[n.kind] || label(n.kind)), timeEl(n.created_at)),
@@ -1195,13 +1231,20 @@ function weekCells(p, points, season) {
     el('td', {class: 'num', 'data-week-points': ''}, points ? avg(points.points) : '–')];
 }
 const fits = (slot, positions) => !SLOT_FITS[slot] || positions.includes(SLOT_FITS[slot]);
+// A fantasy week from the address (#/team/<week>, #/matchup/<week>) must be a whole number among the league's weeks
+// that the tool answers for (its schema takes 1 to 30); otherwise the page shows the current week, with a sentence.
+async function weekOf(asked, fl, tool) {
+  if (!asked) return {week: undefined, note: null};
+  const n = Number(asked), say = shownWeek => addressNote((/^\d+$/.test(asked) ? 'There is no week ' + asked + ' in ' + fl.name : quoted(asked) + ' is not a week number') + ', so this shows week ' + shownWeek + '.');
+  if (!(/^\d+$/.test(asked) && n >= 1 && n <= 30 && fl.weeks.some(w => w.week === n))) return {week: undefined, note: say};
+  try { await call(tool, {week: n}); return {week: n, note: null}; }
+  catch (e) { if (e.code !== 'invalid_arguments') throw e; return {week: undefined, note: say}; }
+}
 async function showTeam(r) {
   if (!account.fantasy_team) return noTeam();
-  const week = r.args[0] ? Number(r.args[0]) : undefined;
-  if (r.args[0] && !(Number.isInteger(week) && week >= 1)) throw Object.assign(Error(MESSAGES.not_found), {code: 'not_found', say: 'There is no fantasy week ' + r.args[0] + '.'});
-  const noWeek = e => { throw e.code === 'invalid_arguments' && week ? Object.assign(Error(MESSAGES.not_found), {code: 'not_found', say: 'There is no fantasy week ' + r.args[0] + '.'}) : e; };
-  const [{lineup}, {fantasy_league: fl}, {matchup}, mine] = await Promise.all([call(T.lineup, week ? {week} : {}).catch(noWeek), call(T.fantasy), call(T.matchup, week ? {week} : {}).catch(noWeek),
-    list(T.search, {fantasy_team_id: account.fantasy_team.fantasy_team_id}, 'players')]);
+  const {fantasy_league: fl} = await call(T.fantasy), {week, note} = await weekOf(r.args[0], fl, T.lineup);
+  const [{lineup}, {matchup}, mine] = await Promise.all([call(T.lineup, week ? {week} : {}),
+    softPart(call(T.matchup, week ? {week} : {}), () => ({matchup: {sides: []}})), softPart(list(T.search, {fantasy_team_id: account.fantasy_team.fantasy_team_id}, 'players'), () => ({items: []}))]);
   // Per player: the season's averages (players.search) and, for a starter, his fantasy points this week (the matchup).
   const season = new Map(mine.items.map(p => [p.player_id, p.season])), own = matchup.sides.find(s => s.own);
   const weekPoints = new Map((own ? own.starters : []).filter(s => s.player_id).map(s => [s.player_id, s]));
@@ -1230,7 +1273,7 @@ async function showTeam(r) {
   const weeks = fl.weeks.filter(w => w.status !== 'upcoming' || w.week === fl.current_week + 1);
   const weekPick = select('week', weeks.map(w => [String(w.week), 'Week ' + w.week + ' (' + day(w.starts_on, {year: false, dow: false}) + ' – ' + day(w.ends_on, {year: false, dow: false}) + ')']), String(lineup.week), {'aria-label': 'Week'});
   handle(weekPick, 'change', () => { location.hash = hashOf('team', weekPick.value); });
-  return paint(el('h2', {class: 'title'}, lineup.fantasy_team.name), readOnlyNote(), preseasonNote(fl),
+  return paint(el('h2', {class: 'title'}, lineup.fantasy_team.name), note ? note(lineup.week) : null, readOnlyNote(), preseasonNote(fl),
     el('div', {class: 'spread'}, el('div', {class: 'row'}, weekPick, statusBadge(lineup.week_status === 'current' ? 'active' : lineup.week_status === 'complete' ? 'final' : 'scheduled', label(lineup.week_status)),
       lineup.carried_from_week ? el('span', {class: 'muted'}, 'Carried from week ' + lineup.carried_from_week) : null),
       el('span', {class: 'muted'}, lineup.saved_at ? ['Saved ', timeEl(lineup.saved_at)] : 'Not saved yet')),
@@ -1245,15 +1288,14 @@ async function showTeam(r) {
 // ---------- Fantasy: matchup ----------
 async function showMatchup(r) {
   if (!account.fantasy_team) return noTeam();
-  const week = r.args[0] ? Number(r.args[0]) : undefined;
-  if (r.args[0] && !(Number.isInteger(week) && week >= 1)) throw Object.assign(Error(MESSAGES.not_found), {code: 'not_found', say: 'There is no matchup week ' + r.args[0] + '.'});
-  const [{matchup: m}, {fantasy_league: fl}] = await Promise.all([call(T.matchup, week ? {week} : {}).catch(e => { throw e.code === 'invalid_arguments' && week ? Object.assign(Error(MESSAGES.not_found), {code: 'not_found', say: 'There is no matchup week ' + week + '.'}) : e; }), call(T.fantasy)]);
+  const {fantasy_league: fl} = await call(T.fantasy), {week, note} = await weekOf(r.args[0], fl, T.matchup);
+  const {matchup: m} = await call(T.matchup, week ? {week} : {});
   const side = s => el('section', {class: 'card pad', 'data-matchup-side': s.own ? 'own' : 'opponent'},
     el('div', {class: 'spread'}, el('h3', {}, s.fantasy_team.name), el('span', {class: 'pts', 'data-points': ''}, avg(s.points))),
     s.hidden_games_left_out ? el('p', {class: 'hidden-score', 'data-spoiler-note': ''}, 'Leaves out ' + plural(s.hidden_games_left_out, 'game') + ' you have not seen.') : null,
     el('table', {}, el('tbody', {}, ...s.starters.map(p => el('tr', {}, el('td', {class: 'slot'}, p.slot), el('td', {}, p.player_id ? el('span', {class: 'teamline'}, avatar(p, 28), link(['player', p.player_id], {class: 'plink'}, p.name)) : el('span', {class: 'muted'}, 'Empty')),
       el('td', {class: 'num'}, p.player_id ? plural(p.games_counted, 'game') : ''), el('td', {class: 'num'}, p.player_id ? avg(p.points) : ''))))));
-  return titled('Matchup, week ' + m.week, paint(el('h2', {class: 'title'}, 'Matchup · week ' + m.week), preseasonNote(fl),
+  return titled('Matchup, week ' + m.week, paint(el('h2', {class: 'title'}, 'Matchup · week ' + m.week), note ? note(m.week) : null, preseasonNote(fl),
     el('div', {class: 'tabs'}, m.week > 1 ? link(['matchup', m.week - 1], {}, '‹ Week ' + (m.week - 1)) : null, link(['matchup', m.week + 1], {}, 'Week ' + (m.week + 1) + ' ›')),
     el('p', {class: 'muted'}, label(m.week_status) + '. Points are the starters’ fantasy points from final games this week.'),
     el('div', {class: 'cols'}, ...m.sides.map(side))));
@@ -1264,14 +1306,20 @@ async function showPlayers(r) {
   if (!account.fantasy_team) return noTeam();
   // #/players/<filter>/<page>/<search words>; the page number always comes before the words. Search words of spaces
   // alone are no search: the page shows the filter's whole list, as with no words.
-  if (r.args[0] && !['free_agent', 'waivers', 'all'].includes(r.args[0])) throw notFound('There is no player list called ' + r.args[0] + '.');
-  const filter = r.args[0] || 'free_agent', numbered = /^\d+$/.test(r.args[1] || '');
+  // A list name the page does not have shows the free agents; search words over the tool's limit are no search; a page
+  // number past the end shows the last page; each with a sentence.
+  const filterOk = !r.args[0] || ['free_agent', 'waivers', 'all'].includes(r.args[0]), filter = filterOk ? r.args[0] || 'free_agent' : 'free_agent', numbered = /^\d+$/.test(r.args[1] || '');
   if (!numbered && r.args.length > 2) throw notFound();
-  const query = ((numbered ? r.args[2] : r.args[1]) || '').trim();
-  const [found, {roster}] = await Promise.all([list(T.search, {...(filter === 'all' ? {} : {fantasy_status: filter}), ...(query ? {query} : {})}, 'players'), call(T.roster)]);
-  const at = pageOf(numbered ? r.args[1] : 1, found.items.length), from = (at - 1) * PAGE_SIZE, shown = found.items.slice(from, from + PAGE_SIZE);
+  const asked = ((numbered ? r.args[2] : r.args[1]) || '').trim(), tooLong = asked.length > QUERY_MAX, query = tooLong ? '' : asked;
+  const listArgs = q => ({...(filter === 'all' ? {} : {fantasy_status: filter}), ...(q ? {query: q} : {})});
+  let refused = false;
+  const [found, {roster}] = await Promise.all([list(T.search, listArgs(query), 'players').catch(e => { if (e.code !== 'invalid_arguments' || !query) throw e; refused = true; return list(T.search, listArgs(''), 'players'); }), call(T.roster)]);
+  const at = numbered ? pageOf(r.args[1], found.items.length) : 1, from = (at - 1) * PAGE_SIZE, shown = found.items.slice(from, from + PAGE_SIZE);
   const box = errorBox(), full = roster.roster_count >= roster.roster_max;
-  const q = el('input', {type: 'search', name: 'query', value: query, placeholder: 'Search players by name', 'aria-label': 'Search players'});
+  const notes = [filterOk ? null : addressNote('There is no such player list, so this shows the free agents.'),
+    tooLong ? addressNote('Search words can be at most ' + QUERY_MAX + ' characters, so this shows the list without them.') : refused ? addressNote('Tallyhorn could not search for those words, so this shows the list without them.') : null,
+    numbered ? pageNote(r.args[1], at, found.items.length, 'players') : null];
+  const q = el('input', {type: 'search', name: 'query', value: query, maxlength: String(QUERY_MAX), placeholder: 'Search players by name', 'aria-label': 'Search players (at most ' + QUERY_MAX + ' characters)'});
   const dropPick = () => select('drop', [['', full ? 'Choose a player to drop…' : 'Drop nobody'], ...roster.players.map(p => [p.player_id, 'Drop ' + p.name])], '', {'aria-label': 'Player to drop'});
   const action = p => {
     if (p.fantasy.status === 'rostered') return el('span', {class: 'muted'}, p.fantasy.fantasy_team_name);
@@ -1282,9 +1330,13 @@ async function showPlayers(r) {
       write(tool, {player_id: p.player_id, ...(drop.value ? {drop_player_id: drop.value} : {})}, {box,
         done: p.fantasy.status === 'waivers' ? 'Claim made for ' + p.name + '. It runs ' + when(p.fantasy.waiver_run_at) + '.' : p.name + ' was added to your roster.'})));
   };
-  return paint(el('h2', {class: 'title'}, 'Players'), readOnlyNote(),
+  return paint(el('h2', {class: 'title'}, 'Players'), ...notes, readOnlyNote(),
     el('div', {class: 'spread'}, el('div', {class: 'tabs'}, ...[['free_agent', 'Free agents'], ['waivers', 'On waivers'], ['all', 'All players']].map(([k, t]) => link(['players', k, 1, query], {'aria-current': k === filter ? 'page' : false}, t))),
-      el('form', {class: 'row', role: 'search', onsubmit: e => { e.preventDefault(); location.hash = hashOf('players', filter, 1, q.value.trim()); }}, q, el('button', {type: 'submit'}, 'Search'))),
+      el('form', {class: 'row', role: 'search', onsubmit: e => {
+        e.preventDefault();
+        if (q.value.trim().length > QUERY_MAX) { box.textContent = 'Search words can be at most ' + QUERY_MAX + ' characters.'; box.dataset.code = 'query_too_long'; q.focus(); return; }
+        location.hash = hashOf('players', filter, 1, q.value.trim());
+      }}, q, el('button', {type: 'submit'}, 'Search'))),
     el('p', {class: 'muted'}, 'Your roster: ' + roster.roster_count + ' of ' + roster.roster_max + ' players.' + (full ? ' Adding or claiming a player needs a drop.' : '')), box,
     // As on ESPN Fantasy, two tables side by side, with equal rows: the players with their status and action, then their season averages.
     shown.length ? [showing(from + 1, from + shown.length, found.total, 'player'), el('div', {class: 'split', 'data-available': filter},
@@ -1337,7 +1389,8 @@ async function showTrades(r) {
   // #/trades/<team> opens the trade form with that team.
   const focus = r.args[0] === 'offer' ? r.args[1] : null;
   if (focus && !offers.some(o => o.offer_id === focus)) throw notFound('There is no such offer.');
-  if (r.args[0] && r.args[0] !== 'offer' && (r.args.length > 1 || !fl.teams.some(t => !t.own && t.fantasy_team_id === r.args[0]))) throw notFound('There is no such team to trade with.');
+  if (r.args[0] && r.args[0] !== 'offer' && r.args.length > 1) throw notFound();
+  const partnerOk = !r.args[0] || r.args[0] === 'offer' || fl.teams.some(t => !t.own && t.fantasy_team_id === r.args[0]);
   const offerCard = o => el('article', {class: 'card offer', 'data-offer': o.direction, 'data-offer-from': o.proposer.name, 'data-status': o.status, 'data-key': o.offer_id,
     ...(o.offer_id === focus ? {'data-focus': '', tabindex: '-1'} : {})},
     el('div', {class: 'spread'}, el('strong', {}, o.direction === 'incoming' ? o.proposer.name + ' offers' : 'Your offer to ' + o.recipient.name), el('span', {class: 'row'}, statusBadge(o.status), el('small', {class: 'muted'}, 'Expires ', timeEl(o.expires_at)))),
@@ -1353,7 +1406,10 @@ async function showTrades(r) {
   let proposeForm = null;
   if (can(T.propose)) {
     const others = fl.teams.filter(t => !t.own), to = r.args[0] !== 'offer' && others.some(t => t.fantasy_team_id === r.args[0]) ? r.args[0] : others[0].fantasy_team_id;
-    const [mine, theirs] = await Promise.all([list(T.search, {fantasy_team_id: account.fantasy_team.fantasy_team_id}, 'players'), list(T.search, {fantasy_team_id: to}, 'players')]);
+    const rosters = await softPart(Promise.all([list(T.search, {fantasy_team_id: account.fantasy_team.fantasy_team_id}, 'players'), list(T.search, {fantasy_team_id: to}, 'players')]), () => null);
+    if (!rosters) proposeForm = el('section', {class: 'card pad', 'data-propose': ''}, el('h3', {}, 'Propose a trade'), unread('The rosters for a trade', {'data-part-missing': 'propose'}));
+    else {
+    const [mine, theirs] = rosters;
     const pickTeam = select('recipient', others.map(t => [t.fantasy_team_id, t.name + ' (' + t.manager_name + ')']), to, {'aria-label': 'Trade with'});
     handle(pickTeam, 'change', () => navigate(['trades', pickTeam.value]));
     // Both rosters side by side, as on ESPN Fantasy's trade screen: each player with his season averages, and a
@@ -1382,8 +1438,9 @@ async function showTrades(r) {
       button('Send offer', {class: 'primary', 'data-action': 'propose'}, () => !checked('give').length && !checked('get').length
         ? (box.textContent = 'Tick at least one player to give or to get first.', box.dataset.code = 'choose_players')
         : write(T.propose, {recipient_team_id: pickTeam.value, give_player_ids: checked('give'), get_player_ids: checked('get')}, {box, done: 'Offer sent.', then: async () => { await refresh({keepStatus: true}); const h = document.querySelector('#your-offers'); h?.after(el('p', {class: 'muted', role: 'status', 'data-offer-sent': ''}, 'Offer sent.')); h?.scrollIntoView({block: 'start'}); if (h) { h.tabIndex = -1; h.focus({preventScroll: true}); } }})));
+    }
   }
-  return paint(el('h2', {class: 'title'}, 'Trades'), readOnlyNote(), box,
+  return paint(el('h2', {class: 'title'}, 'Trades'), partnerOk ? null : addressNote('That fantasy team is not in your league, so the trade form shows another team.'), readOnlyNote(), box,
     el('h3', {}, 'Offers to you'), incoming.length ? incoming.map(offerCard) : el('p', {class: 'muted', 'data-empty': ''}, 'No pending offers.'),
     el('h3', {id: 'your-offers'}, 'Your offers'), outgoing.length ? outgoing.map(offerCard) : el('p', {class: 'muted'}, 'No pending offers of yours.'),
     proposeForm,
@@ -1430,11 +1487,22 @@ function showLoading(r) {
     el('div', {class: 'skeleton', 'aria-hidden': 'true'}, el('i'), el('i'), el('i'), el('i'))));
 }
 // A page that could not be drawn says why in its place: Try again, or, once the session has ended, Reload page.
-const loadFailed = error => el('div', {class: 'empty', 'data-load-failed': '', ...(error.code === 'busy' ? {'data-busy': ''} : {}), ...(error.code === 'session_expired' ? {'data-session-ended': ''} : {})},
-  el('h3', {}, error.code === 'busy' ? 'Tallyhorn is busy right now' : error.code === 'session_expired' ? 'Your session has ended' : 'This page could not be loaded'), el('p', {}, error.message),
-  error.code === 'session_expired' ? el('button', {type: 'button', class: 'primary', 'data-action': 'reload', onclick: () => location.reload()}, 'Reload page')
-    : el('button', {type: 'button', class: 'primary', 'data-action': 'retry', onclick: () => refresh()}, 'Try again'));
-const failedTitle = error => (error.code === 'busy' ? 'Busy' : error.code === 'session_expired' ? 'Session ended' : 'Not loaded') + ' · Tallyhorn';
+// Try again is offered only when trying again can help (a busy or slow Host, a lost connection); a refusal that would be
+// given again the same way offers the way back to Scores instead. An access link that is no longer valid offers nothing:
+// only the link the Host printed opens the page again.
+const RETRY = ['busy', 'timed_out', 'connection_lost', 'request_failed'];
+const loadFailed = error => {
+  const ended = error.code === 'session_expired', invalidLink = error.code === 'link_invalid';
+  return el('div', {class: 'empty', 'data-load-failed': '', ...(error.code === 'busy' ? {'data-busy': ''} : {}), ...(ended ? {'data-session-ended': ''} : {}), ...(invalidLink ? {'data-link-invalid': ''} : {})},
+    el('h3', {}, error.code === 'busy' ? 'Tallyhorn is busy right now' : ended ? 'Your session has ended' : invalidLink ? 'This access link is no longer valid' : 'This page could not be loaded'), el('p', {}, error.message),
+    ended ? el('button', {type: 'button', class: 'primary', 'data-action': 'reload', onclick: () => location.reload()}, 'Reload page')
+      : invalidLink ? null
+      : RETRY.includes(error.code) || /^http_/.test(error.code || '') ? el('button', {type: 'button', class: 'primary', 'data-action': 'retry', onclick: () => refresh()}, 'Try again')
+      : link(['scores'], {class: 'btn primary', 'data-action': 'go-scores'}, 'Go to Scores'));
+};
+const failedTitle = error => (error.code === 'busy' ? 'Busy' : error.code === 'session_expired' ? 'Session ended' : error.code === 'link_invalid' ? 'Link no longer valid' : 'Not loaded') + ' · Tallyhorn';
+// An ended session or access link: the page gives way to the calm view, and the status line says the same.
+function endPage(error) { renderNav(route()); fail(error); page.replaceChildren(loadFailed(error)); document.title = failedTitle(error); }
 // Moving to another page reuses the state version that the last read of the account found (at a page load, after a
 // write, or by the idle check every 3 s) while that read is under FRESH_MS old, so a page change reads neither the
 // account nor the tool list again, and the reads kept for that version (the league, the services, the current day) are
@@ -1456,7 +1524,7 @@ async function refresh({keepStatus = false, background = false, nav = false, acc
     if (!tools.size) tools = new Set((await retrying(() => request('/api/tools'), true)).tools.map(t => t.name));
     const reuse = !given && nav && account && pageVersion && Date.now() - versionReadAt < FRESH_MS;
     const acc = given || (reuse ? null : await send(T.account, {}));
-    readsSent = 0; newerSeen = false;
+    readsSent = 0; newerSeen = false; partsMissing = 0;
     if (mine !== ticket) return;
     if (acc) { account = acc.account; pageVersion = acc.version; versionReadAt = Date.now(); }
     if (ZONE !== account.time_zone) { ZONE = account.time_zone; formats.clear(); }
@@ -1491,6 +1559,9 @@ async function refresh({keepStatus = false, background = false, nav = false, acc
       if (!check || versionKey(check.version) !== versionKey(pageVersion)) return refresh({keepStatus, background, ...(check ? {acc: check} : {})});
       versionReadAt = Date.now();
     }
+    // A redraw by the background check that could not read a part of the page keeps what the page shows, as for a busy
+    // Host: the check counts as failed and the next one tries again.
+    if (background && partsMissing) { pageVersion = shownAt; throw Object.assign(Error(MESSAGES.busy), {code: 'busy'}); }
     page.replaceChildren(...content);
     document.title = (content.title || PAGE_NAMES[r.view] || 'Not found') + ' · Tallyhorn';
     unsent = false;
@@ -1498,7 +1569,8 @@ async function refresh({keepStatus = false, background = false, nav = false, acc
     const focusTarget = page.querySelector('[data-focus]');
     if (focusTarget && scrollNext) { scrollNext = false; focusTarget.scrollIntoView({block: 'center'}); focusTarget.focus({preventScroll: true}); }
     if (focusNext) { const target = page.querySelector(focusNext); focusNext = null; target?.focus(); }
-    if (!keepStatus) say('Up to date.');
+    if (partsMissing) { say('Part of this page could not be read just now. Refresh to read it again.'); status.dataset.code = 'part_missing'; }
+    else if (!keepStatus) say('Up to date.');
     failedChecks = 0;
     rendered();
   } catch (error) {
@@ -1512,7 +1584,7 @@ async function refresh({keepStatus = false, background = false, nav = false, acc
     // page's place with Try again, and the tab title says so; a refresh of a page already shown keeps its content and
     // says so on the status line. When Tallyhorn was only busy, the panel says so calmly rather than that the page could
     // not be loaded; once the session has ended, it offers Reload page instead.
-    if (page.querySelector('[data-loading]') || root.dataset.rendered !== location.hash) { page.replaceChildren(loadFailed(error)); document.title = failedTitle(error); }
+    if (ENDS_PAGE.includes(error.code) || page.querySelector('[data-loading]') || root.dataset.rendered !== location.hash) { page.replaceChildren(loadFailed(error)); document.title = failedTitle(error); }
   } finally { if (mine === ticket) loading(false); }
 }
 
@@ -1551,7 +1623,7 @@ async function checkForChanges() {
     }
     failedChecks = 0;
   } catch (error) {
-    if (error.code === 'session_expired') { fail(error); return; }
+    if (ENDS_PAGE.includes(error.code)) { endPage(error); return; }
     // The check failed even after its retries (or its redraw found Tallyhorn busy). One failed check is not shown: under
     // sustained load Core's lock can stay busy through a whole chain of retries, and the next check usually gets
     // through. After two failed checks in a row the page keeps what it shows, but the status line no longer says it is
@@ -1565,19 +1637,27 @@ setInterval(checkForChanges, IDLE_CHECK_MS);
 window.addEventListener('focus', checkForChanges);
 
 // ---------- start ----------
+// The access link (#access=<token>) opens a session, on a fresh load and when a link is pasted into the tab (see the
+// hashchange listener). A link the Host does not accept (an old one, after a restart) keeps the calm view.
+async function openSession(token) {
+  try { ({csrf} = await request('/session', 'POST', {token})); }
+  catch (error) {
+    sessionExpired = true;
+    endPage(['http_403', 'link_invalid'].includes(error.code) ? Object.assign(Error(MESSAGES.link_invalid), {code: 'link_invalid', detail: error.detail}) : error);
+    return false;
+  }
+  sessionExpired = false; failedChecks = 0; tools = new Set(); kept.clear(); keptAt = null; versionReadAt = 0;
+  history.replaceState(null, '', location.pathname + '#/scores');
+  return true;
+}
 // The session (and its request token) is read before the address is: a malformed or unknown address then shows Not
 // found, and the next click works, since every call carries the token.
 (async () => {
-  try {
-    const token = new URLSearchParams(location.hash.slice(1)).get('access');
-    if (token) {
-      ({csrf} = await request('/session', 'POST', {token}));
-      history.replaceState(null, '', location.pathname + '#/scores');
-    } else ({csrf} = await request('/session'));
-  } catch (error) {
-    if (error.code === 'http_403') Object.assign(error, {code: 'session_expired', message: MESSAGES.session_expired});
-    renderNav(route()); fail(error); page.replaceChildren(loadFailed(error)); document.title = failedTitle(error);
-    return;
+  const token = new URLSearchParams(location.hash.slice(1)).get('access');
+  if (token) { if (!await openSession(token)) return; }
+  else {
+    try { ({csrf} = await request('/session')); }
+    catch (error) { sessionExpired = true; endPage(error); return; }
   }
   await refresh();
 })();

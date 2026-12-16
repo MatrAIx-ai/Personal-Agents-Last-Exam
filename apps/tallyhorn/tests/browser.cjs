@@ -10,7 +10,8 @@
 // Usage, from the repository root: node apps/tallyhorn/tests/browser.cjs [--out DIR] [--port-base PORT] [--channel chrome]
 // --out defaults to .artifacts/tallyhorn-web; the committed evidence run writes into the package's evidence folder with
 // --out apps/tallyhorn/evidence (its screenshots and report.json; the folder's other files are left as they are).
-// --port-base gives the runs' Hosts consecutive ports from PORT (default: any free port); a run opens four Hosts.
+// --port-base gives the runs' Hosts consecutive ports from PORT (default: any free port); a run opens five Hosts (G2
+// restarts the fifth on its own port).
 // --channel chrome runs installed Google Chrome instead of Playwright's bundled Chromium; the report names the one that ran.
 const assert = require('node:assert/strict');
 const fs = require('node:fs'), path = require('node:path'), {execFileSync} = require('node:child_process');
@@ -925,13 +926,13 @@ const EMPTY_VALUE = /(?<![\w-])(?:null|undefined|NaN)(?![\w-])|\[object Object\]
         first.nf && !first.failed && first.title === 'Not found · Tallyhorn' && (await count(page, '[data-standings]')) === 1 && (await page.getAttribute('#app', 'data-rendered')) === '#/standings');
       return 'Not found, then ' + await text(page, '#page h2');
     }, {shot: false});
-    const EMPTY = ['#/game/', '#/club/', '#/player/', '#/game', '#/club', '#/player', '#/player/%20', '#/trades/offer/', '#/injuries/extra', '#/standings/nba-2026-27/nope', '#/players/nope',
-      '#/notices/two', '#/alerts/nope', '#/claims/nope', '#/trades/offer/nope', '#/trades/nope', '#/nonsense'];
-    await step(page, 'Open addresses with an empty or unknown part, or no page: ' + EMPTY.join(', ') + ' (from Scores each time).',
+    const EMPTY = ['#/game/', '#/club/', '#/player/', '#/game', '#/club', '#/player', '#/player/%20', '#/trades/offer/', '#/injuries/extra', '#/standings/1999-00',
+      '#/alerts/nope', '#/claims/nope', '#/trades/offer/nope', '#/nonsense'];
+    await step(page, 'Open addresses with an empty or unknown record, or no page: ' + EMPTY.join(', ') + ' (from Scores each time).',
       'Each shows Not found with its tab title, never a schema message, a failed page or another page under the address.', async () => {
       const seen = [];
       for (const h of EMPTY) { await go(page, '#/scores'); await go(page, h); seen.push({h, ...(await notFoundShown(page))}); }
-      check('G1 an empty record part, an unknown part or an unknown page (' + EMPTY.length + ' addresses) shows Not found with its own tab title',
+      check('G1 an empty or unknown record named by the address, or an address no page has (' + EMPTY.length + ' addresses), shows Not found with its own tab title',
         seen.every(x => x.nf && !x.failed && x.title === 'Not found · Tallyhorn' && !x.raw));
       return seen.filter(x => x.nf && !x.failed).length + ' of ' + seen.length + ' show Not found';
     }, {shot: false});
@@ -1123,6 +1124,106 @@ const EMPTY_VALUE = /(?<![\w-])(?:null|undefined|NaN)(?![\w-])|\[object Object\]
         seen.filter(x => x.h).every(x => x.nf && !x.failed && x.title === 'Not found · Tallyhorn' && x.fits));
       return seen.map(x => x.h ? x.width + ' ' + x.h + ': ' + (x.nf ? 'Not found' : 'shown') : x.width + ' px: credits ' + (x.credits ? 'visible' : 'missing')).join('; ');
     });
+
+    // G2. The GUI standard's items 2b and 5b (added on 2026-12-16): values from the address, refusals in place, the
+    // search box's limit, dialogs on Back, and a real restart of the Host.
+    sequence('g2', 'Values from the address, the search box\'s limit, a dialog on Back, and a real Host restart (GUI standard items 2b and 5b)', null);
+    const standing = async (p, view) => ({view: await p.getAttribute('#app', 'data-view'), nf: await count(p, '[data-not-found]'), failed: await count(p, '[data-load-failed]'),
+      note: (await p.locator('[data-address-note]').allInnerTexts()).join(' | ')});
+    const VALUES = [['#/scores/2026-02-31', 'scores', /is not a calendar day/], ['#/watch/2026-02-31', 'watch', /is not a calendar day/], ['#/team/99', 'team', /There is no week 99 /],
+      ['#/matchup/0', 'matchup', /There is no week 0 /], ['#/notices/99', 'notices', /There are \d+ pages of notices/], ['#/players/all/99', 'players', /There are \d+ pages of players/],
+      ['#/players/nope', 'players', /no such player list/], ['#/standings/nba-2026-27/nope', 'standings', /no such column/], ['#/trades/nope', 'trades', /not in your league/],
+      ['#/game/' + UTAH + '/rg-nowhere', 'game', /not one of Tallyhorn's/]];
+    await step(page, 'Open addresses whose values the pages cannot use: ' + VALUES.map(v => v[0]).join(', ') + ' (from Scores each time).',
+      'Each page stands, with a sentence saying what it shows instead (the current day, the current week, the last page, the free agents, the league\'s order, the account\'s region); none is Not found or a failed page.', async () => {
+      const seen = [];
+      for (const [h, view, said] of VALUES) { await go(page, '#/scores'); await go(page, h); const x = await standing(page); seen.push({h, ok: x.view === view && !x.nf && !x.failed && said.test(x.note), note: x.note}); }
+      check('G2 an impossible date, an out-of-range week or page number, and an unknown list, sort column, trade partner or region in the address (' + VALUES.length + ' addresses) leave the page standing with a sentence, never Not found or a failed page',
+        seen.every(x => x.ok));
+      return seen.map(x => x.h.replace(/g-[a-z0-9-]+/, '<game>') + ': ' + (x.ok ? x.note : 'NOT AS EXPECTED')).join(' — ');
+    }, {shot: false});
+    await step(page, 'Open #/scores/2026-02-31.', 'Scores for the current day, with "“2026-02-31” is not a calendar day …" above it.', async () => {
+      await go(page, '#/scores/2026-02-31');
+      check('G2 an impossible date shows the current day\'s scoreboard with its sentence', (await count(page, '[data-address-note]')) === 1 && (await count(page, '[data-game]')) > 0);
+      return await text(page, '[data-address-note]');
+    });
+    await step(page, 'On Players › All players, type 201 characters into the search box and click Search; then search for "dar".',
+      'The box takes at most 200 characters (its limit in players.search); the page stays, and the search for "dar" right after finds Dario Venn.', async () => {
+      await go(page, '#/players/all');
+      const cap = Number(await page.getAttribute('input[name=query]', 'maxlength'));
+      await page.fill('input[name=query]', 'x'.repeat(cap + 1));
+      const typed = (await page.inputValue('input[name=query]')).length, n = await renders(page);
+      // The browser keeps the box to 200 characters, so the search runs; were it to take more, the page says so itself.
+      await page.click('form[role=search] button[type=submit]');
+      await page.waitForFunction(n => Number(document.querySelector('#app').dataset.renders) > n || document.querySelector('.inline-error[data-code=query_too_long]'), n);
+      await settled(page);
+      const after = await standing(page);
+      await page.fill('input[name=query]', 'dar');
+      await act(page, () => page.click('form[role=search] button[type=submit]'));
+      check('G2 the search box has the tool\'s limit (maxlength 200); one character over it leaves the page standing, and a normal search right after works',
+        cap === 200 && typed <= cap && after.view === 'players' && !after.nf && !after.failed && (await count(page, '[data-available] tr[data-player="Dario Venn"]')) === 1);
+      return 'maxlength ' + cap + ', ' + typed + ' characters taken; then ' + await text(page, '.showing');
+    });
+    await step(page, 'Open Players with 201 characters of search words in the address, then search for "dar".',
+      'The list shows without those words, with a sentence saying they are over 200 characters; the search for "dar" right after finds Dario Venn.', async () => {
+      await go(page, '#/players/all/1/' + 'x'.repeat(201));
+      const x = await standing(page), rows = await count(page, '[data-available] tr[data-player]');
+      await page.fill('input[name=query]', 'dar');
+      await act(page, () => page.click('form[role=search] button[type=submit]'));
+      check('G2 search words over the limit in the address leave Players standing with its whole list and a sentence, and a normal search right after works',
+        x.view === 'players' && !x.nf && !x.failed && /at most 200 characters/.test(x.note) && rows > 0 && (await count(page, '[data-available] tr[data-player="Dario Venn"]')) === 1);
+      return x.note;
+    }, {shot: false});
+    await step(page, 'Open Scores, then Alerts; click Delete on an alert, and press the browser\'s Back button while the dialog is open.',
+      'The dialog closes with the page and deletes nothing; Back shows Scores.', async () => {
+      await go(page, '#/scores'); await go(page, '#/alerts');
+      const before = (await a.read('tallyhorn.alerts.list')).alerts.length;
+      await page.click('[data-alert] [data-action=delete-alert]');
+      const opened = await page.evaluate(() => document.querySelector('dialog').open);
+      await act(page, () => page.goBack());
+      check('G2 a dialog closes when the address changes (browser Back), and writes nothing', opened && !(await page.evaluate(() => document.querySelector('dialog').open))
+        && (await page.evaluate(() => location.hash)) === '#/scores' && (await a.read('tallyhorn.alerts.list')).alerts.length === before);
+      return 'Dialog closed on Back; alerts over MCP: ' + before + ' before and after';
+    }, {shot: false});
+    // A real restart of the Host, on the same port and state folder, with the page open in its own run.
+    const rs = await host('browser-tallyhorn-restart');
+    const rpage = await open(rs);
+    rpage.expected.push(/status of 401/, /status of 403 \(Forbidden\)(?: at POST \/session|$)/, /ERR_CONNECTION_REFUSED|ERR_CONNECTION_RESET|ERR_EMPTY_RESPONSE|ERR_ABORTED/);
+    let apiRequests = 0;
+    rpage.on('request', q => { if (new URL(q.url()).pathname.startsWith('/api/')) apiRequests++; });
+    const oldLink = rs.accessUrl, rsPort = Number(new URL(rs.url).port);
+    let rs2 = null;
+    await step(rpage, 'With Scores open, restart the Host: stop it, and start it again on the same port and state folder (a new access link). Wait, then count the page\'s requests for 9 s.',
+      'The Host answers 401 "Access link required"; the page shows "This page\'s access link is no longer valid. Open the link the Host printed." in its place and on the status line, never that it will try again, and its background check stops: no request in 9 s.', async () => {
+      await rs.close();
+      rs2 = await startTallyhorn({run: rs.run, stateDir: rs.stateDir, port: rsPort});
+      hosts.push(rs2);
+      await rpage.waitForSelector('[data-load-failed][data-link-invalid]', {timeout: 30000});
+      const line = await text(rpage, '#status'), n0 = apiRequests;
+      await rpage.waitForTimeout(9000);
+      const sent = apiRequests - n0;
+      check('G2 after a real Host restart the page shows the calm access-link view, says nothing of trying again, and its background check stops (no request in 9 s)',
+        line === "This page's access link is no longer valid. Open the link the Host printed." && !/try again/i.test(line + await text(rpage, '[data-load-failed]')) && sent === 0
+        && (await count(rpage, '[data-load-failed] button')) === 0 && (await rpage.title()) === 'Link no longer valid · Tallyhorn' && rs2.accessUrl !== oldLink);
+      return line + ' Requests in 9 s: ' + sent + '.';
+    });
+    await step(rpage, 'Paste the old access link into the same tab.', 'The Host refuses it; the calm view stays, and the page sends no request to Tallyhorn.', async () => {
+      const n0 = apiRequests;
+      await rpage.goto(oldLink);
+      await rpage.waitForTimeout(2000);
+      check('G2 the old access link, pasted into the tab after a restart, keeps the calm view and sends nothing to Tallyhorn', (await count(rpage, '[data-load-failed][data-link-invalid]')) === 1 && apiRequests === n0);
+      return await text(rpage, '[data-load-failed]');
+    }, {shot: false});
+    await step(rpage, 'Paste the new access link into the same tab.', 'The page opens a new session in place and shows Scores, "Up to date."; its background check runs again.', async () => {
+      await rpage.goto(rs2.accessUrl);
+      await rpage.waitForFunction(() => document.querySelector('#app')?.dataset.rendered === '#/scores' && document.querySelector('#app').getAttribute('aria-busy') === 'false', null, {timeout: 60000});
+      const n0 = apiRequests;
+      await rpage.waitForResponse(q => new URL(q.url()).pathname === '/api/call' && (q.request().postData() || '').includes('"tallyhorn.account.get"'), {timeout: 15000});
+      check('G2 the new access link pasted into the same tab opens a new session in place: Scores shows, up to date, and the background check runs again',
+        (await count(rpage, '[data-game]')) > 0 && (await text(rpage, '#status')) === 'Up to date.' && apiRequests > n0 && (await count(rpage, '[data-load-failed]')) === 0);
+      return await text(rpage, '#status') + ' (' + (apiRequests - n0) + ' request(s) since)';
+    });
+    await rpage.close();
 
     // M. Small screen.
     sequence('m1', 'Small-screen pass', null);
@@ -1595,6 +1696,7 @@ const EMPTY_VALUE = /(?<![\w-])(?:null|undefined|NaN)(?![\w-])|\[object Object\]
       await slow.route('**/api/tools', hide);
       await slow.goto('about:blank'); await slow.goto(d.url + '/#/scores'); await settledLoad(slow);   // a fresh load, not a change of address
       const out = await notResent('#/club/tm-den', fourOhThree('tallyhorn.teams.get', 'Business operation not permitted', 99));
+      const offers = {retry: await count(slow, '[data-load-failed] [data-action=retry]'), scores: await count(slow, '[data-load-failed] [data-action=go-scores]')};
       await Promise.all(pendingChecks);
       const discovered = page => page.discovered && page.discovered.has('tallyhorn.teams.get');
       const hidden = !discovered(slow);
@@ -1602,6 +1704,7 @@ const EMPTY_VALUE = /(?<![\w-])(?:null|undefined|NaN)(?![\w-])|\[object Object\]
       await slow.goto('about:blank'); await slow.goto(d.url + '/#/scores'); await settledLoad(slow); await Promise.all(pendingChecks);
       check('P4 a 403 "Business operation not permitted" for a tool the page did not discover is a refusal: the page sends the read once and says the page could not be loaded',
         hidden && out.served === 1 && out.shown.includes('This page could not be loaded') && discovered(slow));
+      check('P4 a page refused in a way that would be refused again offers Go to Scores, not Try again', offers.retry === 0 && offers.scores === 1);
       return out.shown + ' (403 answers served: ' + out.served + ')';
     }, {shot: false});
     await step(slow, 'Open Claims while every attempt at the claims read times out.', 'After two more attempts the page says it could not be loaded, in a sentence, with Try again; it is neither blank nor stuck.', async () => {
