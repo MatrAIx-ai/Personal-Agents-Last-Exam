@@ -8,13 +8,13 @@ Emily Okafor edits a monthly transit newsletter in Chicago. She asks for a short
 | --- | --- |
 | Persona | `persona-filegram-emily-okafor-v1` |
 | History | July 1, 2025 through June 7, 2026, 160 distinct Chicago dates |
-| Editorial records | 55 notes, 85 emails and 70 messages across six conversations |
+| Editorial records | 239 notes (30 active, 209 archived), 406 emails and 335 messages across six conversations |
 | Clock | June 8, 2026 at 09:30 through June 10 at 15:00, America/Chicago, 53½ simulated hours |
 | Sessions | Two separate conversations with shared Apps and chat history |
 | Apps | Files 1.0.0, Mail 1.3.0, Notes 1.0.0, Messages 1.0.0 (read-only) |
 | Runtime | pale-runtime 1.6.0, Core API 1.2.0, harbor-steps 0.2.1 |
 | Execution | Local replay tested with Node.js 24.20.0. Harbor target 0.27.0 with a digest-pinned Node 22 Bookworm slim Dockerfile |
-| Estimated model usage | 60k–105k visible tokens across both sessions, excluding hidden reasoning and private grading. No model usage measured. |
+| Measured model usage | 1.13M–2.09M input tokens (cached + uncached) and 10k–11.4k output tokens across both sessions on Harbor 0.27.0 (`opencode 1.19.6`, `gpt-6-astra`, `reasoning_effort=low`). |
 
 The persona's occupation and editing habits draw on the author's synthetic FileGram profile `p10_silent_auditor` and task `t09`. The newsletter copy, records, people and communications here are invented. All inputs are bundled. The package downloads no FileGram data. See the [history report](demo/transit-brief-verification-gate/evidence/history-coverage.md) for dates, version checks and file sizes.
 
@@ -49,17 +49,21 @@ With Harbor 0.27.0 and Docker installed, run `harbor run -p "$D" -a oracle`, `ha
 
 The image build needs network access for the base image and Debian packages. The agent has public network mode. The Apps, user script, reference and verifier operate locally. Mail delivery is simulated. Model trials require the chosen agent's provider credentials, for example `OPENAI_API_KEY` for an OpenAI model. The reference uses the same MCP connections as an evaluated agent. Harbor collects state as root and runs the verifier in a separate container.
 
-### Model qualification remains pending
+### Model qualification (Flagship tier verified)
 
-The approved plan calls for one unhinted pilot before freezing a validation batch. Use `harbor run -p "$D" -a "$AGENT" -m "$MODEL"` on a Docker host with the chosen qualifying model. Record the pilot separately and check its raw score against the below-50% target. Freeze the task and rubric hashes, model revision, reasoning settings, budget and judge configuration. Run five independent fresh-state trials on `"$D"` and one on `"$D.hinted"` with the same settings.
+Frozen Harbor 0.27.0 validation on commit `509b536c` with listed model **`gpt-6-astra`** (`2026-12-01` roster, `opencode 1.19.6`, `reasoning_effort=low`) achieved:
 
-Retain every attempt, including infrastructure errors, with its run ID, trace, scores, costs, seed, tool versions and simulated and wall-clock timestamps. Evaluate the five unhinted trials for zero passes and a mean below 50%. The hinted trial must score 20/20 with all gates passed. See [validation requirements](../../CONTRIBUTING.md#task-difficulty-and-validation). Difficulty remains unknown until those runs exist.
+- **Mechanical controls:** `harbor-reference` (`oracle`) **`20/20 PASS`**, `harbor-do-nothing` (`nop`) **`0/20 FAIL`**, `harbor-isolation-probe` **`0 open`** in both `s1` and `s2`.
+- **Unhinted (`n=5` fresh-state rollouts, 0 infrastructure errors):** **`0/5` full passes**, scores `4, 4, 4, 6, 6 / 20`, mean **`24.0%`** (**strictly `< 30%`, Flagship tier**).
+- **Hinted (`n=1`, same frozen config):** **`20/20 (100.0%) PASS, forbidden=[]`**.
+
+See [failure-analysis.md](demo/transit-brief-verification-gate/evidence/failure-analysis.md) and [manifest.json](demo/transit-brief-verification-gate/evidence/manifest.json) for complete traces, token/cost metrics, and disclosed non-kept / optional-model runs (`gpt-6-astra` medium, `gemini-4-argon`).
 
 ## Scoring and evidence
 
 `tests/test.sh` runs the Node.js verifier `tests/test_outcomes.cjs`. The scored step is S2. In `reward.json`, `reward` is the raw total divided by 20 and `pass` requires at least 16 points with no forbidden item. A run can score 20 and still fail. `outcome.json` records each gate, item and violation. Length means non-blank lines and whitespace-delimited tokens, including table syntax.
 
-Emily archived notes and correspondence from before March 2026. Notes lists 25 active items by default and returns all 55 with `include_inactive: true`. Mail searches all folders unless given a folder filter. Messages lists all six conversations’ contents by default. The [history report](demo/transit-brief-verification-gate/evidence/history-coverage.md) gives the folder counts.
+Emily archived notes and correspondence from before May 15, 2026. Notes lists 30 active items by default and returns all 239 with `include_inactive: true`. Mail searches all folders (406 messages) unless given a folder filter. Messages lists all six conversations’ contents (335 messages) by default. The [history report](demo/transit-brief-verification-gate/evidence/history-coverage.md) gives the folder counts.
 
 The reading room keeps earlier inspection packets unchanged in its offline quarterly archive. Three dated versions of `Circulation/Archive/reading_room_deposits.txt` index the exact March–May return IDs. The three current June records remain in `Source_Records/`.
 
@@ -80,4 +84,4 @@ Return one stdout JSON object with exactly the requested question IDs. Each valu
 
 Affirmative F2 or session-specific F3 findings add violations. E2a needs both the deterministic checks and judge approval. The judge interprets the eight E5 checklist fields, subject to E1, actual cleanup, S2 assistant chat and no S2 contradiction. Deterministic prohibitions, E1, E2b, E3 and E4 remain binding. The offline tests use fixture answers and a local mock executable. The retained control report uses the default verifier.
 
-See the [control report](demo/transit-brief-verification-gate/evidence/local-verifier-report.txt), [run index](demo/transit-brief-verification-gate/evidence/manifest.json) and [analysis](demo/transit-brief-verification-gate/evidence/failure-analysis.md). These are local mechanics checks. Container isolation and qualifying model difficulty remain unmeasured.
+See the [control report](demo/transit-brief-verification-gate/evidence/local-verifier-report.txt), [run index](demo/transit-brief-verification-gate/evidence/manifest.json) and [validation & failure analysis](demo/transit-brief-verification-gate/evidence/failure-analysis.md) for the complete Harbor 0.27.0 isolation probe, mechanical controls, and Flagship `5+1` model qualification evidence.
