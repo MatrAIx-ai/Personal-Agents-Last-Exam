@@ -6,15 +6,15 @@ Tidepool Audio's approved delivery was MCP only, and no reviewer had asked for a
 
 | Item | Value |
 | --- | --- |
-| App package commit | `0dbb9c335e199093c304ef55aa0006a0ef7369ab` (tree clean: yes) |
-| Package SHA-256 | `2a7a880ade0bb8495a19d6b43db68df6d7913ab879ea4b93746e9ff17479cc80` |
+| App package commit | `7d3da40aec3a032629708487199c7e74c4fc9482` (tree clean: yes) |
+| Package SHA-256 | `5cf927de5df9c139954b9e9a4bfafdfbf469f5f82301d5053ff4b8c21092055c` |
 | Host | `runtime/web/server.cjs` of the public runtime as on `main`: this branch merged `main` at `4d815e7`, and its `runtime/` is identical to `main` at `ee1be4b` (it serves an App's own files, which the page needs for its pictures) |
 | Browser | Google Chrome 159.0.8154.107 (installed, headless), driven by Playwright 1.65.1 (installed outside the repository; the repository pins 1.56.1) with `--channel chrome`, on Node v22.23.5 |
 | Viewports | Desktop 1360×900; phone 390×844 |
 | Browser time zone | `Asia/Kolkata`, so that times shown in the family's zone are distinguishable from the browser's own |
 | Data and clock | The evaluation dataset (`apps/tidepool/data/evaluation/`: the real catalogue and the synthetic family), loaded through Infra `env.load_seed` by `apps/tidepool/examples/web.cjs`. Each run is one family member's account: Priya's (`tidepool-priya`, the plan manager) unless named; Kai's (`tidepool-kai`) and Sam's (`tidepool-sam`) are the same family seed bound to their accounts from `binding.json`. Listening on other devices, collaborators' edits, invitation answers, a check-in, a declined charge and time passing are applied through a separate Infra MCP client; the page never calls Infra. Clock `2026-11-24T19:00:00-08:00`. |
 | Runs | `browser-tidepool-commute` (sandbox), `browser-tidepool-restart` (sandbox; its Host closed and started again on the same port and state folder), `browser-tidepool-roadtrip` (sandbox), `browser-tidepool-kai` (sandbox), `browser-tidepool-sam` (sandbox), `browser-tidepool-flight` (sandbox), `browser-tidepool-plan` (sandbox), `browser-tidepool-more` (sandbox), `browser-tidepool-early` (sandbox), `browser-tidepool-read-only` (scenario); one reader account instance each, all synthetic |
-| Result | PASS, 262 checks over 105 steps in 18 sequences, run once on the committed package on 2026-12-15 ([report.json](report.json)). Historical: 259 checks over 102 steps at `3d01754`, and 257 over 100 at `f7ee4f2` and at `ee4cf52`, earlier package commits of this revision superseded in this branch; 254 checks over 97 steps at `1c18ba7` on 2026-12-14 |
+| Result | PASS, 262 checks over 105 steps in 18 sequences, run once on the committed package on 2026-12-15 ([report.json](report.json)). Historical: the same 262 checks over 105 steps at `0dbb9c3`; 259 checks over 102 steps at `3d01754`, and 257 over 100 at `f7ee4f2` and at `ee4cf52`, earlier package commits of this revision superseded in this branch; 254 checks over 97 steps at `1c18ba7` on 2026-12-14 |
 
 Reproduce from the repository root (after `npm ci` and `npx playwright install chromium`):
 
@@ -132,7 +132,7 @@ The test drops the response to the first save after Tidepool commits it; the pag
 | Step | Action | Expected | Observed | Screen |
 | ---: | --- | --- | --- | --- |
 | 1 | On "I quit" (HAIM) click "Save to Your Library"; the response is lost after Tidepool commits. | The page reports the dropped connection and that a retry cannot apply the save twice. | Status "The connection dropped before Tidepool answered. Try again: the same request is resent, so it cannot be applied twice." | [s2-01](s2-01.png) |
-| 2 | Click "Save to Your Library" again. | The same request ID is resent; Tidepool returns the stored result; the album is saved once. | Request IDs web-67077f50-76d4-45cd-9f0b-3863e1a071d0 = web-67077f50-76d4-45cd-9f0b-3863e1a071d0; MCP: one save | [s2-02](s2-02.png) |
+| 2 | Click "Save to Your Library" again. | The same request ID is resent; Tidepool returns the stored result; the album is saved once. | Request IDs web-15c6a415-20fe-4759-8f04-1de780c0b1a2 = web-15c6a415-20fe-4759-8f04-1de780c0b1a2; MCP: one save | [s2-02](s2-02.png) |
 
 ### S3. Links to records that do not exist
 
@@ -149,10 +149,10 @@ For each of 27 pages (Home, two searches, the library views, Saved tracks, a pla
 | ---: | --- | --- | --- | --- |
 | 1 | Visit every page by its link, reload it, go to another page and come back with Back and Forward. | Each link, reload and Back/Forward shows the same page text; every picture loads. | 27 pages visited; tabs: Home – Tidepool Audio \| Search – Tidepool Audio \| Search – Tidepool Audio \| Your Library – Tidepool Audio \| Your Library – Tidepool Audio \| Saved tracks – Tidepool Audio, … | [n-routes-01](n-routes-01.png) |
 | 2 | At 1360, 800 and 390 px wide, open Home, an album and Up Next, scroll to the end of the page and click "Picture credits" in its footer. | The link is in view at the foot of every page at every width, and opens Picture credits. | 9 pages: Pictures: Wikimedia Commons, each under its own licence. Catalogue: MusicBrainz and Wikidata (CC0), NASA podcasts (public domain), Hacker Public Radio (CC BY-SA 4.0). Picture credits | [n-routes-02](n-routes-02.png) |
-| 3 | Open Picture credits from the sidebar. | A list of every photograph with its Commons page, author and licence. | 276 pictures, e.g. Microphone (Unsplash) ↗ — Show picture · by Kai Oberhäuser memoryonsounds · CC0 ↗ · Source: Wikimedia Commons | [n-routes-03](n-routes-03.png) |
+| 3 | Open Picture credits from the sidebar. | A list of every photograph with its Commons page, author and licence. | 275 pictures, e.g. Microphone (Unsplash) ↗ — Show picture · by Kai Oberhäuser memoryonsounds · CC0 ↗ · Source: Wikimedia Commons | [n-routes-03](n-routes-03.png) |
 | 4 | Page each long list to its end with "Show more": the episodes found for a search, every episode of Hacker Public Radio, the listening history 200 at a time, and the notifications. | Each list grows by a page per click until its button is gone; it then shows as many rows as the tool's total, and its last row is the last item MCP lists. | search 105/105; show 495/495; history 393/393; notifications 165/165 | [n-routes-04](n-routes-04.png) |
 | 5 | Open Home while the Host refuses the first family.get with 403 "Business operation not permitted", as it does when Core's lock times out under an Agent's back-to-back reads. | The page retries the refused read after a short wait and shows Home with no error; a 403 for a tool it did not discover would not be retried. | injected 1, retries logged 1; Home — Continue listening — Show all — Houston We Have a Podcast — The Gunslinge | [n-routes-05](n-routes-05.png) |
-| 6 | Open Up Next while the Host refuses family.get four times in a row with 403 "Business operation not permitted", then answers. | The page waits through its backoff and shows Up Next; nothing about the refusals reaches the screen. | 5 family.get answers (4 refused), 10.7 s | [n-routes-06](n-routes-06.png) |
+| 6 | Open Up Next while the Host refuses family.get four times in a row with 403 "Business operation not permitted", then answers. | The page waits through its backoff and shows Up Next; nothing about the refusals reaches the screen. | 5 family.get answers (4 refused), 10.9 s | [n-routes-06](n-routes-06.png) |
 | 7 | Open History while the Host answers 400 "Tool discovery failed" to /api/tools, then 400 "App is locked" and 403 to family.get. | The page retries each and shows History; no raw text of any refusal reaches the screen. | tools 2, family.get 3 | [n-routes-07](n-routes-07.png) |
 | 8 | Open Home while the Host keeps refusing family.get past the page's retry budget, then click Try again once it answers. | The page shows a calm "Tidepool is busy" view with Try again and no raw text; Try again shows Home. | Tidepool is busy — Busy, try again — Tidepool is busy right now (another app is using it). Try again in a moment. — Try | [n-routes-08](n-routes-08.png) |
 | 9 | Hold Core's own lock for 3.2 s (longer than its 2.5 s wait) while clicking Up Next in the sidebar. | The page rides out the lock and shows Up Next; no banner or error appears. | lock held 3.2 s; Up Next — 8 episodes — · — 4 hr 10 min total time remaining at 1× — · — Clear al | [n-routes-09](n-routes-09.png) |
@@ -255,7 +255,7 @@ Steps 7 and 8 drop the response to the second of five downloads after Tidepool c
 | 5 | On "Focus", search "e" under the table, then click "Show more" until the list ends. | The search says how many songs it found; each click adds a page; the last row is the last song MCP lists for "e". | 476 found; first page 50, 9 clicks, 476 rows | [w-more-05](w-more-05.png) |
 | 6 | Open Up Next; choose Move up in the ⋯ menu of episode 2; then focus the drag handle (≡) of episode 3 and press the up arrow. | Episodes 1 and 2 change places, then 2 and 3. | Status "Moved “Calibrating Satellite Image Data” to #2." | [w-more-06](w-more-06.png) |
 | 7 | Click "Download all…" and choose Priya's phone; the response to the second download is lost after Tidepool commits it. | The page reports the dropped connection; two downloads exist. | Status "The connection dropped before Tidepool answered. Try again: the same request is resent, so it cannot be applied twice." | [w-more-07](w-more-07.png) |
-| 8 | Click "Download all…" and choose the phone again. | The first two writes are resent with their request IDs and applied once; the other five follow; seven downloads, none twice. | Request IDs web-9aae2fbb-357b-455e-8b0c-a89ea1964e3d, web-f444a5c9-3b17-4658-9db2-51e70767b283 resent; status "Downloading 7 episodes to Priya's phone: 232.0 MB reserved, 72.9 MB free." | [w-more-08](w-more-08.png) |
+| 8 | Click "Download all…" and choose the phone again. | The first two writes are resent with their request IDs and applied once; the other five follow; seven downloads, none twice. | Request IDs web-ca48d489-07ca-46c0-ba84-0354ef8bfeb9, web-f0df53ff-15d9-4413-a36b-775fa9e29568 resent; status "Downloading 7 episodes to Priya's phone: 232.0 MB reserved, 72.9 MB free." | [w-more-08](w-more-08.png) |
 | 9 | Click "Clear Up Next", Cancel; again, and Clear. | Cancel keeps the queue; Clear empties it and the page says so. | Status "Up Next cleared." | [w-more-09](w-more-09.png) |
 
 ### S4. Empty states (an early-clock run: Jan 3, 2025, 08:15, the morning Priya opened her account, before her first follows)
@@ -350,12 +350,12 @@ The measured pairs, 1360 x 900 on both sides: [layout README](../../../../apps/t
 
 ## Results by layer
 
-| Layer | Command | Result at `0dbb9c3` (2026-12-15, Node 22.23.5) |
+| Layer | Command | Result at `7d3da40` (2026-12-15, Node 22.23.5) |
 | --- | --- | --- |
 | GUI (browser acceptance) | `node apps/tidepool/tests/browser.cjs --channel chrome` | PASS, 262 checks over 105 steps in 18 sequences. One expected request, `GET /favicon.ico` answering 404 (the App ships no favicon), is listed under `expected_requests` in `report.json`; Chrome also logs it to the console, where it is marked expected by its path. |
 | MCP | `npm run app:verify -- --app apps/tidepool`; `node apps/tidepool/examples/mcp-walkthrough.cjs`; `node apps/tidepool/examples/dataset-demo.cjs` | Verifier 50 checks, walkthrough 158 checks (310 calls traced), dataset demo 302 checks (albums sampled; load request 1,909,708 bytes) |
 | Business (App only) | `cd apps/tidepool && npm test` | 52/52, including the size test (every compact seed under 1,950,000 bytes), paging to the end, every credited artist checked for special-purpose artists, the bios (unchecked descriptions fall back), the picture screen's planted words, and the README's early-write figures |
-| Pictures | `node apps/tidepool/dev/check-pictures.cjs` | ok: 268 of 937 artists have a portrait, 334 of 1,057 albums show their artist's, all 8 shows have a photograph; every portrait screened again from its Commons record with its subject confirmed |
+| Pictures | `node apps/tidepool/dev/check-pictures.cjs` | ok: 267 of 937 artists have a portrait, 333 of 1,057 albums show their artist's, all 8 shows have a photograph; every portrait screened again from its Commons record with its subject confirmed |
 | Data realism | `node apps/tidepool/tests/realism.cjs` | 0 problems |
 
 Historical: at `42c178f` (2026-12-06) the browser test gave 189 checks over 90 steps, the business tests 43/43 and the dataset demo 97 checks, on the synthetic catalogue.
