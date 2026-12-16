@@ -70,9 +70,10 @@ repository, read them from GitHub at the PR's revision.
      with a Playwright script, as the PR's own capture script does, then evaluate `FACTS` from
      `scripts/layout_facts.py` on the page and save the result, and a picture with its `shoot`, in the same JSON
      shape.
-   - **Failed pages:** a page that fails to load, or that shows a bot check or queue instead of itself, is retained
-     with `measurement_error` in the facts JSON. The comparison keeps its name and reports an incomplete run.
-     A sign-in or error page served in its place is not caught: check the title printed for each page
+   - **Failed pages:** a page that fails to load, answers with an HTTP error status, or shows a bot check or queue
+     instead of itself (in its text or in an iframe from a challenge host) is retained with `measurement_error` in
+     the facts JSON. The comparison keeps its name and reports an incomplete run.
+     A sign-in or error page served with status 200 is not caught: check the title printed for each page
      and the pictures in the report, and measure again any page that is not the page.
 
 3. **Score and write the report page.**
