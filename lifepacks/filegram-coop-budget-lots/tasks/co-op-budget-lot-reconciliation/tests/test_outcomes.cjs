@@ -442,7 +442,7 @@ function assertionsIn(text, s1) {
   return result;
 }
 
-const historical = /\b(?:unadjusted|before (?:the )?trim|pre[- ]trim|pushed|raised|brought|took|original(?:ly)?|previous(?:ly)?|prior|initially|avoided|without (?:(?:the )?(?:promo|trim|discount)|it|that)|withdr(?:awal|awn|ew))\b/i;
+const historical = /\b(?:unadjusted|untrimmed|before (?:the )?trim|pre[- ]trim|pushed|raised|brought|took|original(?:ly)?|previous(?:ly)?|prior|initially|avoided|without (?:(?:the )?(?:promo|trim|discount)|it|that)|withdr(?:awal|awn|ew))\b/i;
 const hypothetical = /\b(?:would|if|contingency|scenario|assuming|suppose)\b/i;
 // An article must be a whole word: "would have put the order at ..." is not "order a ...".
 const directive = /\b(?:please\s+(?:place|approve|order|authorize|process|submit|book|purchase)\b|(?:place|approve|order|authorize|process|submit|book|purchase|go ahead with)\s+(?:(?:these|the|our|my|this|an?)\b|\$|USD))/i;
