@@ -87,8 +87,8 @@
           "time_zone": "America/Los_Angeles",
           "clock": "2026-11-24T19:00:00-08:00",
           "provenance": "real catalogue (data/real/), synthetic account records",
-          "transcripts_left_out_for_size": 41,
-          "videos_left_out_by_trim": 366,
+          "transcripts_left_out_for_size": 42,
+          "videos_left_out_by_trim": 365,
           "pseudonymous_channel": {
             "ch-fennel-ridge": [
               "vid-c171445591",
@@ -112,8 +112,8 @@
           },
           "outputs": {
             "seed.json": {
-              "bytes": 1859359,
-              "sha256": "31996592b6459c6a3fc032b522c2992855e684d88d454ff8d0bddad12d12c06d"
+              "bytes": 1856689,
+              "sha256": "8bd7990e6f46032a31411e9faac8d9ac0bc0f41bc837b2cc696d0af707d719e0"
             }
           }
         }
@@ -124,8 +124,8 @@
     "dev/import-real-catalog.cjs writes the real catalogue to data/real/ (channels.json, videos.json), each record with its source page, licence and author. dev/build-dataset.cjs takes it unchanged except that Kitewatch assigns each channel's handle and topics, each video's topics and content level (dev/dataset/roles.cjs: topicsFor, levelFor) and writes chapters for the videos the example requests read; a Commons file's publication day is its own date, at the time of day of its upload.",
     "Commons titles are file names without the extension and the identifiers the uploader added (trailing brackets holding the NASA photo ID, an asset or centre code, a file slug, an encoding or a layout tag; a leading date or asset code), a clip's own words told apart where two clips of a channel would share a title, and the file page's own words (the photo ID's words or the description's first sentence) for a title that is only a file code; descriptions keep their line breaks (restored where an upload joined the lines of a Scientific Visualization Studio page) and are shortened at the end of a line or sentence to 420 characters; a Commons author is the visual credit of its Artist field, without the music and sound credits; PeerTube times are written in America/Los_Angeles with their offset, to the second; timed text is read from the file's TimedText page and kept in whole seconds, in order and without overlap.",
     "The smoke fixture's hand-placed records (fixtures/minimal.json for Ines and Tali, examples/task-data for Joss) keep their times, devices and counts and are re-cast onto real channels and videos by role (dev/dataset/scenario.cjs, ROLE and the example videos); a sitting covers the same share of the real video as of the fixture's, held before the device's next sitting.",
-    "The surplus trim (dev/build-dataset.cjs; factor in dev/dataset/scenario.cjs, TRIM): the records are generated on the whole catalogue; then, in months whose real videos exceed 1.5 times the synthetic dated records of either account (counted on that draft), 366 videos that no record names are left out by a fixed order (every named video kept first, then a round-robin over channels, transcribed videos first); data/real/ keeps them. Per month: 2025-01 58 of 87 for 29 synthetic; 2025-02 59 of 67 for 39 synthetic; 2025-03 48 of 84 for 30 synthetic; 2025-04 59 of 70 for 39 synthetic; 2025-05 51 of 81 for 34 synthetic; 2025-06 50 of 69 for 33 synthetic; 2025-07 39 of 67 for 26 synthetic; 2025-08 48 of 67 for 32 synthetic; 2025-09 68 of 115 for 35 synthetic; 2025-10 33 of 39 for 22 synthetic; 2025-12 50 of 57 for 33 synthetic; 2026-01 66 of 93 for 44 synthetic; 2026-02 71 of 89 for 47 synthetic; 2026-04 120 of 149 for 80 synthetic; 2026-08 86 of 138 for 57 synthetic.",
-    "To keep each seed under 1847600 compact bytes, the real timed text of 41 long videos is left out (the longest first); their other fields are unchanged."
+    "The surplus trim (dev/build-dataset.cjs; factor in dev/dataset/scenario.cjs, TRIM): the records are generated on the whole catalogue; then, in months whose real videos exceed 1.5 times the synthetic dated records of either account (counted on that draft), 365 videos that no record names are left out by a fixed order (every named video kept first, then a round-robin over channels, transcribed videos first); data/real/ keeps them. Per month: 2025-01 58 of 87 for 29 synthetic; 2025-02 59 of 67 for 39 synthetic; 2025-03 48 of 84 for 30 synthetic; 2025-04 59 of 70 for 39 synthetic; 2025-05 51 of 81 for 34 synthetic; 2025-06 50 of 69 for 33 synthetic; 2025-07 39 of 67 for 26 synthetic; 2025-08 48 of 67 for 32 synthetic; 2025-09 68 of 115 for 35 synthetic; 2025-10 33 of 39 for 22 synthetic; 2025-12 50 of 57 for 33 synthetic; 2026-01 66 of 93 for 44 synthetic; 2026-02 71 of 89 for 47 synthetic; 2026-04 120 of 148 for 80 synthetic; 2026-08 86 of 138 for 57 synthetic.",
+    "To keep each seed under 1847600 compact bytes, the real timed text of 42 long videos is left out (the longest first); their other fields are unchanged."
   ],
   "expected_counts": {
     "records": 2610,

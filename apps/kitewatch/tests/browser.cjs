@@ -1338,15 +1338,36 @@ const ID_PATTERN = /(?<![A-Za-z0-9-])((?:kitewatch|person|ch|vid|row|sub|ntc|fb|
     });
     await route(page, '#/video/' + CARD + '/0/transcript/' + OVER);
     const overTranscript = {sent: sentOver(), watch: await count(page, '[data-watch]'), inline: await text(page, '[data-transcript-error]').catch(() => ''), errorView: await count(page, '[data-load-error]'), comments: await count(page, '[data-comments]')};
+    await page.fill('input[name=transcript-query]', OVER);
+    const typedTranscript = (await page.inputValue('input[name=transcript-query]')).length;
     await act(page, async () => { await page.fill('input[name=transcript-query]', 'meteor'); await page.press('input[name=transcript-query]', 'Enter'); });
-    await step(page, 'Open the watch page with a transcript search of 201 characters in its address, then search the transcript for “meteor”.',
+    await step(page, 'Open the watch page with a transcript search of 201 characters in its address; type 201 characters into the transcript search; then search the transcript for “meteor”.',
       'The watch page stands (player, description, comments) with the message in the transcript panel; the next transcript search works.', async () => {
       const segs = await count(page, '[data-segment]');
       check('S7 a transcript search over the cap in the address is refused in the panel and the watch page stands; the next search works',
         overTranscript.watch === 1 && !overTranscript.sent && /at most 200 characters/.test(overTranscript.inline) && overTranscript.errorView === 0 && overTranscript.comments === 1 && segs > 0
-        && (await page.getAttribute('input[name=transcript-query]', 'maxlength')) === '200');
+        && (await page.getAttribute('input[name=transcript-query]', 'maxlength')) === '200' && typedTranscript === 200);
       provoked('s7', 'A transcript search in the address over the 200-character cap', overTranscript.inline + ' (in the transcript panel; the watch page stands)', 'A shorter transcript search');
-      return 'In the panel: "' + overTranscript.inline + '", no read sent; then “meteor”: ' + plural(segs, 'matching segment');
+      return 'In the panel: "' + overTranscript.inline + '", no read sent; the field takes ' + typedTranscript + ' of 201 typed; then “meteor”: ' + plural(segs, 'matching segment');
+    });
+    // Values in the address that no read would take (an order, filter or tab name Kitewatch does not have, a count, offset
+    // or position that is no number or out of range): the page shows the nearest valid page and says so in place.
+    const BAD_ADDRESSES = ['#/channel/ch-nasa/bogus/abc', '#/search/mars/bogus/-5', '#/video/' + CARD + '/99999999/bogus', '#/history/abc', '#/notices/9999', '#/supervision/99/x'];
+    const badSeen = [];
+    for (const hash of BAD_ADDRESSES) {
+      await route(page, hash);
+      badSeen.push({hash, note: await count(page, '[data-address-note]'), parts: await count(page, '[data-part-error]'), loadErr: await count(page, '[data-load-error]'),
+        notFound: await count(page, '[data-not-found]'), heading: (await page.locator('main h2').first().textContent().catch(() => '')).trim()});
+    }
+    const noteText = await text(page, '[data-address-note]');
+    await route(page, '#/channel/ch-nasa/oldest');
+    const validNote = await count(page, '[data-address-note]');
+    await step(page, 'Open addresses with values no read would take: ' + BAD_ADDRESSES.map(h => h.replace(CARD, '…')).join(', ') + '; then #/channel/ch-nasa/oldest.',
+      'Each page stands at the nearest valid value with Kitewatch’s note in place, no error page and not Not found; a valid address has no note.', async () => {
+      check('S7 address values no read would take show the nearest page with an inline note, never an error page or Not found; a valid address has none',
+        badSeen.every(x => x.note === 1 && x.parts === 0 && x.loadErr === 0 && x.notFound === 0 && x.heading) && validNote === 0);
+      provoked('s7', 'Address values no read would take (an unknown order, filter or tab name; a count, offset or position that is no number or out of range)', noteText + ' (the nearest page stands)', 'Any link or the guide');
+      return badSeen.map(x => x.hash.replace(CARD, '…') + ': ' + x.heading).join('; ') + '. Note: "' + noteText + '"; on #/channel/ch-nasa/oldest: ' + (validNote ? 'a note' : 'no note');
     });
     // Sub-reads refused by Kitewatch (a business invalid_arguments answer, injected): each is said in place and the page
     // stands; Refresh, once the refusal stops, brings each part back. Only the route's own read is Not found.
@@ -1363,18 +1384,25 @@ const ID_PATTERN = /(?<![A-Za-z0-9-])((?:kitewatch|person|ch|vid|row|sub|ntc|fb|
     refuseNames = [K('videos.get')];
     await route(page, '#/video/' + CARD);
     const ownRefused = {notFound: await count(page, '[data-not-found]'), loadErr: await count(page, '[data-load-error]')};
+    // A page whose only read Kitewatch refuses: the in-page message offers Go to Home, never a Try again that would send the
+    // same refused read.
+    refuseNames = [K('history.list')];
+    await page.evaluate(() => { location.hash = '#/history'; });   // a page that cannot load does not count as rendered
+    await page.locator('[data-load-error]').waitFor({state: 'visible'});
+    const doomed = {view: await count(page, '[data-load-error]'), retry: await count(page, '[data-load-error] [data-action=retry]'), home: await count(page, '[data-load-error] [data-action=go-home]')};
     refuseNames = [];
     await route(page, '#/video/' + CARD + '/0/transcript');
     await act(page, () => page.click('[data-action=refresh]'));
-    await step(page, 'With Kitewatch refusing the watch page’s comments, transcript and channel reads (invalid_arguments, injected), open the watch page; then Supervision with its history and channel list refused; then the watch page with its own video read refused; then stop the refusals and press Refresh.',
-      'Each refused part says so in place and the page stands; only the refused read of the video the address names is Not found; Refresh brings every part back.', async () => {
+    await step(page, 'With Kitewatch refusing the watch page’s comments, transcript and channel reads (invalid_arguments, injected), open the watch page; then Supervision with its history and channel list refused; then the watch page with its own video read refused; then History with its only read refused; then stop the refusals and press Refresh.',
+      'Each refused part says so in place and the page stands; only the refused read of the video the address names is Not found; a page whose only read is refused offers Go to Home, never Try again; Refresh brings every part back.', async () => {
       const back = {comments: await count(page, '[data-comments]'), segs: await count(page, '[data-segment]'), sub: await count(page, '.subctl button'), parts: await count(page, '[data-part-error]')};
       check('S7 a refused sub-read is said in place and the page stands; only the route\'s own read is Not found; Refresh brings the parts back',
         watchRefused.watch === 1 && watchRefused.comments === 1 && watchRefused.transcript === 1 && watchRefused.channel === 1 && watchRefused.loadErr === 0 && watchRefused.notFound === 0
         && supRefused.parts === 2 && supRefused.check === 1 && supRefused.loadErr === 0 && ownRefused.notFound === 1 && ownRefused.loadErr === 0
+        && doomed.view === 1 && doomed.retry === 0 && doomed.home === 1
         && back.comments === 1 && back.segs > 0 && back.sub > 0 && back.parts === 0);
       provoked('s7', 'Sub-reads refused by Kitewatch (invalid_arguments, injected): comments, transcript and channel on the watch page; history and channel list on Supervision', 'In place: "' + watchRefused.message + '"; the page stands', 'Refresh once the refusal stops');
-      return 'Watch page: 3 parts refused in place ("' + watchRefused.message + '"), no error page; Supervision: 2 parts in place; own video read refused: Not found; after Refresh: comments, ' + plural(back.segs, 'transcript segment') + ' and the subscribe controls back';
+      return 'Watch page: 3 parts refused in place ("' + watchRefused.message + '"), no error page; Supervision: 2 parts in place; own video read refused: Not found; History’s only read refused: Go to Home, no Try again; after Refresh: comments, ' + plural(back.segs, 'transcript segment') + ' and the subscribe controls back';
     });
     await page.unroute('**/api/call');
     await page.fill('textarea[name=comment]', 'x'.repeat(10001));

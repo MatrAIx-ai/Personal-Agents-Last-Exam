@@ -654,6 +654,24 @@ async function restate(path, {top = false} = {}) {
 }
 // A whole number from the address, inside its bounds, or the fallback.
 const argInt = (text, min, max, fallback) => /^\d{1,7}$/.test(text || '') ? Math.min(max, Math.max(min, Number(text))) : fallback;
+// Values from the address that no read would take: a count or offset that is not a number or is out of the page's range,
+// and a filter, order or tab name Kitewatch does not have. Each view reads the nearest valid value (argInt and the name
+// lists in the views), so no read is ever sent with it, and the page says so in place (addressNote, in refresh).
+const ADDRESS_NUMBER = /^\d{1,7}$/;
+function addressProblem(r) {
+  const a = r.args, bad = (x, ok) => x != null && x !== '' && !ok(x), num = (min, max) => x => ADDRESS_NUMBER.test(x) && +x >= min && +x <= max;
+  switch (r.view) {
+    case 'search': return bad(a[1], x => ['all', 'videos', 'channels'].includes(x)) || bad(a[2], num(SEARCH_PAGE, 1000000));
+    case 'channel': return bad(a[1], x => ['latest', 'oldest'].includes(x)) || bad(a[2], num(PAGE, 100000));
+    case 'video': return bad(a[1], x => ADDRESS_NUMBER.test(x)) || bad(a[2], x => ['chapters', 'transcript'].includes(x));
+    case 'history': return bad(a[0], num(PAGE, 100000));
+    case 'notices': return bad(a[0], num(100, 200));
+    case 'supervision': return bad(a[0], num(0, Math.max(0, account.supervised.length - 1))) || bad(a[1], num(PAGE, 100000));
+    case 'credits': return bad(a[0], num(50, 5000));
+  }
+  return false;
+}
+const addressNote = () => el('p', {class: 'inline-error', role: 'status', 'data-address-note': ''}, 'Part of this address isn’t valid, so Kitewatch shows the nearest page it has.');
 
 // ---------- layout: top bar (menu, wordmark, search, account, Refresh), the guide on the left, then the page ----------
 // Messages show only when there is something to say, as a toast at the bottom left, as on YouTube: a confirmation
@@ -1291,6 +1309,7 @@ function playerBar(v, at) {
 async function showVideo(r) {
   const {video: v} = await own(call(T.video, {video_id: r.args[0]}));
   const gone = v.unavailable === 'video_unavailable', at = canSeek(v) ? argInt(r.args[1], 0, v.duration_s, 0) : 0;
+  if (canSeek(v) && ADDRESS_NUMBER.test(r.args[1] || '') && Number(r.args[1]) > v.duration_s) r.fixed = true;   // a position past the end
   const tabArg = ['chapters', 'transcript'].includes(r.args[2]) ? r.args[2] : null;
   watch = {t: at, tab: tabArg, q: tabArg === 'transcript' ? (r.args[3] || '').trim() : ''};
   const state = gone ? 'No longer available' : v.status === 'upcoming' ? 'Premieres ' + when(v.premiere_at) : null;
@@ -1672,6 +1691,7 @@ async function refresh({keepStatus = false, quiet = false, fresh = false} = {}) 
       if (!known) throw notFound('Kitewatch has no such page.');
       if (ID_VIEWS.includes(r.view) && !RECORD_ID.test(r.args[0] || '')) throw notFound(MESSAGES.not_found);
       await VIEWS[r.view](r);
+      if (addressProblem(r) || r.fixed) page.prepend(addressNote());
     }
     catch (error) {
       if (!error.own || !['not_found', 'video_unavailable', 'invalid_arguments'].includes(error.code)) throw error;

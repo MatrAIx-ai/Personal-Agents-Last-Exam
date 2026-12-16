@@ -90,6 +90,9 @@ const EXCLUDED_VIDEOS = {
   'vid-p-cG6sULQLBBxBYVJRvtb7VM': 'the same webinar as vid-p-6V9ukMHyu5Z1C6imRG1DSm (4,153 s), uploaded again by the creator five days later; the catalogue keeps the first',
   // Found when the trim of 2026-12-16 brought both into the seeds with the same poster frame.
   'vid-c191866465': TWICE('vid-c187619918', 'What Do Astronauts Eat In Space, 93 s', 'by NASA the same day under another file name'),
+  // Two camera views of one Orion engine firing whose file names are codes (art002m1200912311, art002m1200912324) and whose
+  // file pages give the same description word for word: no title of their own tells them apart, so the catalogue keeps one.
+  'vid-c192480397': 'another camera view (383 s) of the Orion perigee raise burn of vid-c192479810 (831 s): both file names are codes and both file pages give the same description, so no real title tells them apart; the catalogue keeps the longer',
 };
 // Videos whose own picture and every frame dev/screen-frames.py tried (20%, 40%, 60%) is a title, logo or warning card.
 for (const [id, why] of Object.entries(JSON.parse(fs.readFileSync(path.join(pkg, 'dev/dataset/frame-picks.json'), 'utf8')).dropped))
@@ -297,7 +300,8 @@ const assetKey = title => {
 //   or its start), a centre or asset code (KSC…, MSFC…, MAF…, SVS…, iss072m…, jsc2026m…, art002m…, a long number), a file
 //   slug (one word of eight or more characters with digits, hyphens or underscores, not a year range), an encoding
 //   ("2160p 30fps VP9 LQ-128kbit AAC", "NO AUDIO") and a layout tag ("Horizontal", "Vertical Mode");
-// - a leading date ("2026-04-06 ") or NASA asset code ("AFRC-2025-14521-01 "), and a trailing " - 720p";
+// - a leading date ("2026-04-06 ") or NASA asset code ("AFRC-2025-14521-01 "), a trailing " - 720p", a trailing NASA date code
+//   ("… 251124") and a trailing ESA video ID ("Meet Smile ESA509439");
 // - a spacewalk segment's time range written as a file code ("93-04.30.00.000-05.45.00.000"), shown as its times.
 // Brackets that are part of the title stay: "(Official NASA Trailer)", "(2025)", "(EMRIs)", "(URT-12)", "(Part 2 of 2)".
 // Where that leaves two or more videos of one channel with the same title, a removed bracket that holds a clip's own words
@@ -360,6 +364,8 @@ function displayTitle(fileTitle, pid, description) {
     .replace(/\s+-\s+(?:720p|1080p|4K|2160p|HD)\s*$/i, '')
     // a trailing date code of NASA's file names, YYMMDD ("How To Eat In Space 251124")
     .replace(/\s+(?:2[4-6])(?:0[1-9]|1[0-2])(?:0[1-9]|[12]\d|3[01])$/, '')
+    // a trailing ESA video ID, written without a bracket ("Meet Smile ESA509439")
+    .replace(/\s+ESA\d{6}$/, '')
     .replace(/-(\d\d)\.(\d\d)\.(\d\d)\.\d{3}-(\d\d)\.(\d\d)\.(\d\d)\.\d{3}$/, (_, a, b, c, d, e, f) => ` (${hms(a)}:${b}:${c} to ${hms(d)}:${e}:${f})`)
     .replace(/\s+/g, ' ').trim();
   // A title longer than YouTube allows (100 characters) is often the description's first sentence, cut by Commons' limit on
@@ -611,6 +617,24 @@ async function main() {
     const named = replaced && /^[A-Za-z]{0,4}\d+([A-Z][a-z]{2,})$/.exec(replaced.code)?.[1];
     const label = layout ? layout.text : named || (removed.length ? clipLabel(removed[0].text, v.title) : null);
     if (label) v.title = v.title + ' (' + label + ')';
+  }
+  // DISTINCT: groups that removing the identifiers made collide, whose files differ in real words: each takes those words
+  // from its own file name or file page, never an invented suffix (the reviewer's rule of 2026-12-16). Groups whose files
+  // differ only in NASA's asset ID or a file label ("TL", "BROLL", "v3") keep NASA's one title, as NASA published them.
+  const DISTINCT = {
+    'vid-c187692997': ['HAATS 1', 'file name "… (HAATS 1)"'],
+    'vid-c187689396': ['HAATS Overview', 'file name "… (MAF 20250910 HAATS Overview-notextmusic)"'],
+    'vid-c187786898': ['Break-over', 'file name "… (MAF 20250822 CS3 LOX Break-over Cell A)"'],
+    'vid-c187647867': ['110 to Final', 'file name "… (MAF 20250827 CS3 LOX 110 to Final)"'],
+    'vid-c202811519': ['flight day 6', 'file page: "during flight day 6 of NASA’s Artemis II mission"'],
+    'vid-c202814232': ['flight day 4', 'file page: "During flight day 4 of NASA’s Artemis II mission"'],
+    'vid-c195708335': ['Area6 to VAB', 'file name "… (MAF 20260707 CS4 LOX Area6 to VAB)"'],
+    'vid-c195708752': ['lift to CellF', 'file name "… (MAF 20260710 CS4 LOX lift to CellF)"'],
+    'vid-c199821565': ['Drone', 'file name "… (MAF 20260715 CS4 LH2 451 to A6 Drone)"'],
+  };
+  for (const v of videos) if (DISTINCT[v.video_id]) {
+    v.title = v.title + ' (' + DISTINCT[v.video_id][0] + ')';
+    v.source.title_label_from = DISTINCT[v.video_id][1];
   }
   // A title that replaces a file code says where its words come from.
   for (const v of videos) {
