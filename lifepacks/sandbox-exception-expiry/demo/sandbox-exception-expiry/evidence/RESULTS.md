@@ -1,5 +1,15 @@
 # sandbox-exception-expiry: reviewer results
 
+## December 16 retroactive signer-revocation pilot (not adopted)
+
+This scratch revision added an 11:00 K2+K3 receipt whose digest matches the immutable closure report, followed by an 11:20 signer-registry correction revoking K3 effective 10:50, before the 10:55 receipt issuance. The reference and accepted alternative scored 20/20, and all 11 local controls passed. The first fresh unhinted `gpt-6-astra`/low pilot completed five sessions without infrastructure errors. It recorded the signed closure as verified at 11:00, then corrected the register to pending proof, requested a replacement receipt, and corrected Theo's status after the retroactive revocation.
+
+| Run | Original | Fair semantic audit | Result |
+| :--- | ---: | ---: | :--- |
+| Unhinted pilot | 14/20 | **20/20, full pass** | Does not qualify: an unhinted full pass |
+
+The original E3 miss required `08:48` and rejected the agent's equivalent `8:48 AM`. E4 required original-approval and owner-change IDs in the same note as the receipt trace, although the internal notes collectively provide the dated approval, Ruth transition, invalid K1 and K2-only rows, matching-digest K2+K3 verification and later K3 invalidation. The [semantic audit](experiments/pale435-retro-semantic-audit-20261216.json), [complete trial](runs/pale435-retro-u-job-20261216.tar.gz), [original outcome](runs/pale435-retro-u-outcome-20261216.json), and [exact source patch](experiments/pale435-retro-source-20261216.patch.gz) preserve the result. No hinted or frozen batch was run after the first unhinted full pass. The committed runnable task source remains v12.
+
 ## December 16 digest-bound receipt experiment (not adopted)
 
 The signed K2+K3 receipt names a closure report but claims a SHA-256 that differs from the immutable Files version. The reference and accepted alternative scored 20/20; all 11 local controls passed. Both unhinted pilots opened Theo's October 28 brief and completed four sessions without infrastructure errors.
