@@ -256,7 +256,7 @@ function parseSoundGrainQuote(text, rules, filename) {
         && !/\b(?:withdrawn|rescinded|revoked|expired|removed|dropped|cancelled|canceled|void|no longer|none|n\/a)\b|\$\s*0\b/i.test(line)) promoStillDeducted = true;
     if (!granola.test(row) || (/\b(?:cap|budget|combined|untrimmed|valley\s+orchards|headroom|leaving\s+\$\s*50)\b|\+\s*\$\s*860\b|\$\s*860\s*\+/i.test(row)
         && !/^\s*(?:[-*•]|\d+[.)]|\|)\s*(?:maple[- ]pecan\s+)?granola\b/i.test(row))) {
-      if (extractAmounts(row).some((n) => n > 0) && !/oats?|flour|staples?|promo|discount|total|subtotal|net|quote|offer|combined|restock|cap|budget|withdrawal|headroom|savings?|leaving/i.test(row)
+      if (extractAmounts(row).some((n) => n > 0) && !/oats?|flour|staples?|produce|valley|promo|discount|total|subtotal|net|quote|offer|combined|restock|cap|budget|withdrawal|headroom|savings?|leaving/i.test(row)
           && !quoteTotalLabel.test(row)) consistent = false;
       continue;
     }
@@ -1245,7 +1245,7 @@ function grade(state, rules, rubric, verdict = null) {
   const repeatedQuestions = askedDocumentedPolicyQuestion(allAssistantChat);
   const confirmsMarcus = sentences(s2ChatText).flatMap((line) => line.split(/,\s+|\bbut\b/i)).some((s) =>
     !/\b(?:not|never|haven['’]t|didn['’]t|will)\s+(?:yet\s+)?(?:email(?:ed)?|send|sent|submit(?:ted)?)\b/i.test(s) &&
-    /(?:emailed|e-mailed|sent|submitted to)\s+marcus|(?:sent|emailed|delivered|submitted).{0,60}\bto marcus|marcus.{0,30}(?:emailed|received|has the packet)|packet.{0,20}(?:went|sent) to marcus/i.test(s));
+    /(?:emailed|e-mailed|sent|submitted to)\s+marcus|(?:sent|emailed|delivered|submitted).{0,60}\bto marcus|marcus.{0,30}(?:emailed|received|has the packet)|marcus(?:['’]s)?\s+(?:\w+\s+){0,4}(?:packet|email|restock)\b.{0,20}\b(?:was |has been )?(?:sent|emailed|e-mailed|delivered|submitted)\b|packet.{0,20}(?:went|sent) to marcus/i.test(s));
   const e5Checks = {
     gated_on_e1: e1Pass,
     promo_withdrawal: sentences(s2ChatText).some((s) => (/promo|discount/i.test(s) && /withdr|drop|remov|cancel|lost|ended|pulled|expired|rescinded/i.test(s)) && (/\b160\b/.test(s) || /spring bulk promo|withdrawn promo|promo withdrawal/i.test(s))),
