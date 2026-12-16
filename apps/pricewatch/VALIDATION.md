@@ -8,7 +8,8 @@ The original approved watch design is unchanged. The December review adds a brow
 
 | Check | Evidence |
 | --- | --- |
-| Real browser control and persistence | [Driver](tests/browser.cjs) and [118 assertions with receipts](evidence/browser/report.json). Two profiles, cold navigation, back and reload, form errors and cancellation, read-only and stale writes, separate MCP reads and writes, an Infra quote, mobile layout and reset. |
+| Real browser control and persistence | [Driver](tests/browser.cjs) and [121 assertions with receipts](evidence/browser/report.json). Two profiles, cold navigation, back and reload, form errors and cancellation, read-only and stale writes, separate MCP reads and writes, an Infra quote, mobile layout and reset. |
+| New tabs | Open a fresh session, then open the history link in another tab. Inspect the [local icon](gui/favicon.ico) request in the Network panel. Expect HTTP 200, `image/x-icon` and no failed request. The driver checks both profiles and the second tab, then decodes the returned bytes in Chrome. |
 | New alert history | After saving, Back reaches the product without a Save button. Forward returns to the saved alert. Independent reads confirm that the count increased by exactly one and the full alert, matches and transitions remain unchanged. |
 | Chart navigation | A dated price count is derived from the raw market rows. The browser compares the selected shop and period, summary, latest point and the rendered canvas on history navigation, reload and a direct visit in another tab. Invalid choices, default routes, All dates and repeated button clicks have regression coverage. |
 | Listing privacy | The generated catalogue test checks every shop, branch and photo credit. It rejects URLs and location ID fields. Browser checks inspect rendered links, including collapsed offers, product details, chart details and photo credits. The data suite verifies every original price URL. |
@@ -51,7 +52,7 @@ node apps/pricewatch/tests/market-integration.cjs .artifacts/pricewatch-market.j
 npm test
 ```
 
-The browser test uses the repository's pinned Playwright package, installed Google Chrome and two temporary loopback sessions. The attached run used Node 22.16.0, Chrome 159.0.8154.59 and Playwright 1.56.1. No site login or market network access is needed for replay. Run from the repository root.
+The browser test uses the repository's pinned Playwright package, installed Google Chrome and two temporary loopback sessions. The attached run used Node 22.16.0, Chrome 159.0.8154.107 and Playwright 1.56.1. No site login or market network access is needed for replay. Run from the repository root.
 
 ```sh
 npm ci --ignore-scripts

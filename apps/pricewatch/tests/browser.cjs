@@ -150,9 +150,28 @@ async function exercise(browser, prepared, profile) {
       report.steps.push({profile, route, action, expected, file: dst, viewport: page.viewportSize(),
                          sha256: crypto.createHash('sha256').update(bytes).digest('hex')});
     }
+    // Playwright filters /favicon.ico from intercepted page requests. Read the link in
+    // each tab, request it directly from the Host and decode those bytes in Chromium.
+    async function checkIcon(tab, label) {
+      const url = await tab.evaluate(() => document.querySelector('head link[rel~="icon"]')?.href);
+      assert.equal(url, host.url + '/favicon.ico');
+      const response = await context.request.get(url, {maxRedirects: 0});
+      assert.equal(response.status(), 200);
+      assert.equal(response.headers()['content-type'], 'image/x-icon');
+      const size = await tab.evaluate(async bytes => {
+        const image = new Image();
+        image.src = URL.createObjectURL(new Blob([new Uint8Array(bytes)], {type:'image/x-icon'}));
+        try {
+          await image.decode();
+          return [image.naturalWidth, image.naturalHeight];
+        } finally { URL.revokeObjectURL(image.src); }
+      }, [...await response.body()]);
+      check(label + ' loads a local, decodable 32 × 32 favicon (HTTP 200)', size[0] === 32 && size[1] === 32);
+    }
     // The token is ephemeral and is used only to open a loopback session.
     await page.goto(host.accessUrl);
     await ready(null, 'product-' + product);
+    await checkIcon(page, profile);
     check('Access fragment cleared before ' + profile + ' evidence', !page.url().includes('#access='));
 
     // APIRequestContext shares only this disposable browser context's cookies. No headers,
@@ -420,6 +439,7 @@ async function exercise(browser, prepared, profile) {
     try {
       await other.goto(host.url+'/#/'+yearlyRoute);
       await other.locator('main[data-ready="true"] #graph canvas').waitFor();
+      await checkIcon(other, 'Direct history tab');
       assert.deepEqual(await chartState(other),yearly);
       check('A direct link in a second tab restores the same shop, range, summary and canvas',true);
     } finally { await other.close(); }

@@ -4,9 +4,15 @@
 
 PriceWatch 1.1.0 adds a web interface on the same four MCP tools, historical observations and locally licensed product photos. The [original proposal](../../../proposals/environment/pricewatch.md) and the watch identity rules remain unchanged.
 
+## New tabs and the PriceWatch icon
+
+The [latest review](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/221#issuecomment-7760106751) reported a missing favicon. On `b0b494f` a fresh Chrome tab requested `/favicon.ico` and received HTTP 404. The [page](../gui/index.html) now links to a [32 × 32 icon](../gui/favicon.ico) captured from the app's own arrow mark. The Web Host serves it directly from `gui/` without a session or a redirect.
+
+Open the access link in a fresh browser context, then open `/#/history/3017620422003?shop=carrefour&range=12` in a second tab. Chrome recorded both tabs receiving HTTP 200 and `image/x-icon` with no console errors. Playwright filters favicon requests during interception, so the driver reads the actual link in the sandbox, the second tab and the read-only scenario. It requests that URL through the same browser context and decodes the response in Chrome. Search the [report](browser/report.json) for `favicon` to find all three checks.
+
 ## December 15 follow-up
 
-The [browser run](browser/report.json) records all 118 checks, 25 captures and independent read-backs. The [driver](../tests/browser.cjs) compares list contents as well as the controls. The [catalogue test](../tests/observations.test.cjs) checks all 228 observations.
+The [browser run](browser/report.json) records all 121 checks, 25 captures and independent read-backs. The [driver](../tests/browser.cjs) compares list contents as well as the controls. The [catalogue test](../tests/observations.test.cjs) checks all 228 observations.
 
 | Review request | How to verify |
 | --- | --- |
@@ -27,7 +33,7 @@ The [browser run](browser/report.json) records all 118 checks, 25 captures and i
 
 | Request | What to open | Result |
 | --- | --- | --- |
-| 1. GUI and shared state | [Ordered workflow below](#browser-walkthrough), [browser test](../tests/browser.cjs), [manifest](../app.json) | 118 checks passed and 25 screenshots. Independent Agent read-back, an external edit and a trusted Infra price update all agreed with the browser. |
+| 1. GUI and shared state | [Ordered workflow below](#browser-walkthrough), [browser test](../tests/browser.cjs), [manifest](../app.json) | 121 checks passed and 25 screenshots. Independent Agent read-back, an external edit and a trusted Infra price update all agreed with the browser. |
 | 2. Layout | [PriceSpy comparison with URLs and capture dates](layout/README.md), [scores](layout/layout-compare.txt), [offline report](layout/report/index.html) | Browse 0.96, offers 0.80, history 0.86. All three measured, mean 0.87, above 0.50. Private alert reference screens need sign-in. See [access evidence](layout/sign-in.jpg). The local controls are exercised below. |
 | 3. Majority real | [Extract and public source checks](../data/SOURCES.md), [counting rules](../fixtures/README.md), [source manifest](../contribution/dataset.json) | 236 of 382 default records have public sources. The 228 unmodified dated prices alone exceed half the seed. Private rules and operational records are counted as simulated. |
 | 4. History and gaps | [Month × kind and source](data/monthly.csv), [counts, dates, gaps and hashes](data/coverage.json) | 24 of 24 months contain a tag and an account replay event. 105 dates with prices, 38 dates with scenario records, 116 distinct dates combined. 14 undated catalogue and eligibility rows are counted separately. |
@@ -36,7 +42,7 @@ The [browser run](browser/report.json) records all 118 checks, 25 captures and i
 
 ## Browser walkthrough
 
-The browser driver ran on December 15, 2026 in America/Chicago. It used Chrome 159.0.8154.59, Playwright 1.56.1, Node 22.16.0, public PALE Web Host 1.6.0 and Core API 1.2.0 at [the public base](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/commit/ee1be4bf7f991443a531f49180a6b27f900ba746). The submitted commit and final package digest are recorded on [PR #221](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/221) with this index. The exact `gui/` Git tree is `87ec3518ada70b7932174b219ec760e85c56ee2d`. The controller SHA-256 is `c504b4252ceac541d6a05771a154e1a1e636b97bafc18b53e1c50dceac69d80d`.
+The browser driver ran on December 15, 2026 in America/Chicago. It used Chrome 159.0.8154.107, Playwright 1.56.1, Node 22.16.0, public PALE Web Host 1.6.0 and Core API 1.2.0 at [the public base](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/commit/ee1be4bf7f991443a531f49180a6b27f900ba746). The submitted commit and final package digest are recorded on [PR #221](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/221) with this index. The exact `gui/` Git tree is `e309070081a7beac75c389a893c75bb1655502be`. The controller SHA-256 is `c504b4252ceac541d6a05771a154e1a1e636b97bafc18b53e1c50dceac69d80d`.
 
 Start with the default seed in `browser-sandbox`, account `account-a` at 2026-12-12 12:00 UTC. Desktop is 1280 × 900, mobile 390 × 844. The read-only check uses a separate `browser-scenario` run. The [report](browser/report.json) includes both initial states, all routes, expectations, viewport sizes, screenshot hashes, tool results, revisions and access denials. Screenshots are full-document captures. The 1440 × 1000 layout captures are a separate measurement.
 
