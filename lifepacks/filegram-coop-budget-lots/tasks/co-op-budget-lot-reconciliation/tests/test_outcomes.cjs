@@ -1066,6 +1066,7 @@ function grade(state, rules, rubric, verdict = null) {
     // remaining price in the entry to agree with the filed supplier total.
     const entry = line.replace(/\.(?:md|txt)\b/gi, '').split(/(?<=[.!?])\s+/)[0]
       .replace(/(?:\$|USD)\s*[\d,.]+\s*(?:spring bulk )?(?:promo|discount|over (?:the )?cap|under (?:the )?cap)\b/gi, '')
+      .replace(/\b(?:promo|discount)\s*[:=]?\s*(?:\$|USD)\s*0(?:\.00?)?\b/gi, '')
       .replace(/\b(?:was|from|previously|originally|preliminary|unadjusted|prior|returned to)\s*[:=]?\s*\(?\s*(?:\$|USD)\s*[\d,.]+/gi, '')
       .replace(/[-−](?:\$|USD)\s*[\d,.]+/gi, '')
       .replace(/(?:\$|USD)\s*[\d,.]+\s*=\s*(?:\$|USD)\s*[\d,.]+\s*\+\s*(?:\$|USD)\s*[\d,.]+/gi, (math) => {
@@ -1087,10 +1088,12 @@ function grade(state, rules, rubric, verdict = null) {
     for (let i = index + 1; i < lines.length; i++) {
       const row = lines[i];
       if (/^\s*#|\.(?:md|txt)\b/i.test(row)) break;
-      if (!millPrice.test(row)) continue;
-      const [claim] = row.split(/\s+(?=(?:with|combined|active total|plus|produce)\b)/i, 1);
-      if (!readmeMatchesQuote(claim, total)) return false;
-      priced = true;
+      for (const sent of row.split(/(?<=[.!?])\s+/)) {
+        if (!millPrice.test(sent)) continue;
+        const [claim] = sent.split(/\s+(?=(?:with|combined|active total|plus|produce)\b)/i, 1);
+        if (!readmeMatchesQuote(claim, total)) return false;
+        priced = true;
+      }
     }
     return priced;
   }
