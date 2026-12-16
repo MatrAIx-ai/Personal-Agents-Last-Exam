@@ -372,7 +372,8 @@ function lotClaims(text, index = false) {
         const ids = [...clause.matchAll(/rc[-_ ]?(04(?:15|28))(?!\d)/gi)];
         for (const [i, id] of ids.entries()) {
           if (ids[i + 1]?.[1] === id[1]) continue; // filename and ID on one line
-          const subject = normalizeLotStatus(clause.slice(i ? id.index : 0, ids[i + 1]?.index));
+          const start = (i && ids[i - 1][1] !== id[1]) ? id.index : 0;
+          const subject = normalizeLotStatus(clause.slice(start, ids[i + 1]?.index));
           let open = /\b(?:open|hold|pending|unresolved|unsettled|under (?:lab )?review)\b/i.test(subject);
           let closed = /\b(?:closed|settled|resolved|released|cleared|archived?|trashed|cm[- ]?0415|credit memo issued)\b/i.test(subject);
           if (index && !open && !closed) {
