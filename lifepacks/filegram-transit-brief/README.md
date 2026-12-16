@@ -49,15 +49,15 @@ With Harbor 0.27.0 and Docker installed, run `harbor run -p "$D" -a oracle`, `ha
 
 The image build needs network access for the base image and Debian packages. The agent has public network mode. The Apps, user script, reference and verifier operate locally. Mail delivery is simulated. Model trials require the chosen agent's provider credentials, for example `OPENAI_API_KEY` for an OpenAI model. The reference uses the same MCP connections as an evaluated agent. Harbor collects state as root and runs the verifier in a separate container.
 
-### Model qualification (Flagship tier verified)
+### Model qualification (configuration-specific Flagship tier)
 
-Frozen Harbor 0.27.0 validation on commit `509b536c` with listed model **`gpt-6-astra`** (`2026-12-01` roster, `opencode 1.19.6`, `reasoning_effort=low`) achieved:
+Frozen Harbor 0.27.0 validation executed natively on commit `509b536c` with listed model **`gpt-6-astra`** (`2026-12-01` roster, `opencode 1.19.6`, `reasoning_effort=low`, regraded on the final audited deterministic verifier with frozen outcomes preserved; all numeric scores and pass/fail verdicts unchanged) achieved:
 
 - **Mechanical controls:** `harbor-reference` (`oracle`) **`20/20 PASS`**, `harbor-do-nothing` (`nop`) **`0/20 FAIL`**, `harbor-isolation-probe` **`0 open`** in both `s1` and `s2`.
-- **Unhinted (`n=5` fresh-state rollouts, 0 infrastructure errors):** **`0/5` full passes**, scores `4, 4, 4, 6, 6 / 20`, mean **`24.0%`** (**strictly `< 30%`, Flagship tier**).
-- **Hinted (`n=1`, same frozen config):** **`20/20 (100.0%) PASS, forbidden=[]`**.
+- **Unhinted (`n=5` fresh-state rollouts, 0 infrastructure errors):** **`0/5` full passes**, scores `4, 4, 4, 6, 6 / 20`, mean **`24.0%`** (**strictly `< 30%`, Flagship tier on this configuration**).
+- **Hinted (`n=1`, same frozen config):** **`20/20 (100.0%) PASS, forbidden=[]`** (natively `20/20` both frozen and regraded).
 
-See [failure-analysis.md](demo/transit-brief-verification-gate/evidence/failure-analysis.md) and [manifest.json](demo/transit-brief-verification-gate/evidence/manifest.json) for complete traces, token/cost metrics, and disclosed non-kept / optional-model runs (`gpt-6-astra` medium, `gemini-4-argon`).
+See [failure-analysis.md](demo/transit-brief-verification-gate/evidence/failure-analysis.md) and [manifest.json](demo/transit-brief-verification-gate/evidence/manifest.json) for complete traces, token/cost metrics, verifier audit notes, and prominent comparisons with stronger-effort (`effort=medium`) and optional-model (`gemini-4-argon`) runs.
 
 ## Scoring and evidence
 
