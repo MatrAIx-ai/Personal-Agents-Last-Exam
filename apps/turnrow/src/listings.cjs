@@ -107,10 +107,14 @@ function listingsUpdate(ctx, data, args) {
   // The replaced value is the listing as it was at the clock, after its seeded later history is cut.
   const later = cut(data, now, {listings: [l.listing_id]});
   const stored = data.listings.find(x => x.listing_id === l.listing_id), replaced = structuredClone(stored);
-  // Two edits at the same virtual instant collapse into one history entry.
+  // Two edits at the same virtual instant collapse into one history entry, unless a sale was made from the listing at
+  // that instant: that sale was made at the terms then in effect, which stay in the history, and this edit is added after
+  // them at the same instant (the history's order says which came first; model.cjs checks each sale against it).
   const last = stored.price_history[stored.price_history.length - 1];
-  const entry = {at: instant(last.at) === instant(now) ? last.at : stamp, ...terms, request_id: args.request_id};
-  if (entry.at === last.at) stored.price_history[stored.price_history.length - 1] = entry; else stored.price_history.push(entry);
+  const soldNow = data.sales.some(x => x.listing_id === l.listing_id && instant(x.sold_at) === S.t);
+  const merge = instant(last.at) === S.t && !soldNow;
+  const entry = {at: merge ? last.at : stamp, ...terms, request_id: args.request_id};
+  if (merge) stored.price_history[stored.price_history.length - 1] = entry; else stored.price_history.push(entry);
   restatus(data);
   activity(ctx, data, args, {at: stamp, action: 'turnrow.listings.update', object_type: 'listing', object_id: l.listing_id, replaced});
   log(ctx, 'turnrow.listings.update', {listing_id: l.listing_id, changed_fields: Object.keys(args.patch), ...later});

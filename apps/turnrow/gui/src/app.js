@@ -189,7 +189,7 @@ dialog .tr-field{margin-bottom:12px}
 #main:focus{outline:none}
 #app[aria-busy=true] .tr-main>:not(.tr-loading){opacity:.55;transition:opacity .2s}
 #status[data-state=loading],#status[data-state=saving]{color:var(--tr-teal)}
-#status[data-state=changed],#status[data-state=sync],#status[data-state=expired]{background:#fff6e0;color:var(--tr-warn)}
+#status[data-state=changed],#status[data-state=sync],#status[data-state=expired],#status[data-state=gone]{background:#fff6e0;color:var(--tr-warn)}
 .tr-loading{background:#fff;border:1px solid var(--tr-line);border-radius:12px;padding:22px;margin-top:12px;color:var(--tr-muted)}
 .tr-loading p{display:inline-block;margin:0 0 0 10px;font-weight:650;vertical-align:middle}
 .tr-spinner{display:inline-block;width:18px;height:18px;border:3px solid var(--tr-sea);border-top-color:var(--tr-teal);border-radius:50%;vertical-align:middle;animation:tr-spin .9s linear infinite}
@@ -388,7 +388,13 @@ const MESSAGES = {
   claim_window_closed: 'The claim window for this show has closed.',
   already_true: 'A listing already matches this alert, so no alert was saved.',
   duplicate_alert: 'You already have an active alert with the same terms.',
+  // A write refused as stale: what the status line says depends on what the read after it did (write(), below). Only a
+  // page drawn anew from that read "now shows the current state".
   stale_version: 'Something changed since this page was loaded (in another window, by your assistant or by the market). The page now shows the current state: check it, then try again.',
+  stale_gone: 'Something changed since this page was loaded (in another window, by your assistant or by the market): what this page showed is no longer on Turnrow. Nothing was changed.',
+  stale_kept: 'Something changed since this page was loaded (in another window, by your assistant or by the market), and nothing was changed.',
+  stale_unread: 'Something changed since this page was loaded (in another window, by your assistant or by the market), and nothing was changed. Check the page, then try again.',
+  gone: 'What this page showed is no longer on Turnrow.',
   permission_denied: 'This run can look at Turnrow but cannot change anything.',
   idempotency_conflict: 'That request was already used for something else. Refresh and try again.',
   invalid_arguments: 'Some of the details are missing or not valid.',
@@ -509,8 +515,9 @@ function renderNav(r) {
 // The status line. #status[data-state] says what it holds: "fresh" ("Up to date.", said only right after the page's data
 // was read, by a render or by the background check), "loading", "saving", "changed" (a change elsewhere waits until the
 // person finishes a form or dialog), "sync" (two background checks in a row failed), "expired", "message" (a
-// confirmation) or "error" (a refusal, with data-error and data-code; data-kept when a standing page stayed as drawn
-// after a refused read, which the next good read replaces with "Up to date.").
+// confirmation), "gone" (a standing page's own record no longer exists, so the page became Not found) or "error" (a
+// refusal, with data-error and data-code; data-kept when a standing page stayed as drawn after a refused read, which the
+// next good read replaces with "Up to date.").
 function sayState(state, text, code) {
   status.textContent = text; status.dataset.state = state;
   delete status.dataset.error; delete status.dataset.kept;
@@ -605,6 +612,17 @@ dialog.addEventListener('close', () => {
     if (document.activeElement && document.activeElement !== document.body && root.contains(document.activeElement)) return;
     if (!refocus(was.key)) main.focus({preventScroll: true});
   });
+});
+// A click outside the dialog, on its backdrop, closes it as its Cancel button does, at every width (a phone's whole
+// screen around the dialog is backdrop). Only a press that also started outside counts, so a drag out of a field does not.
+let pressedOutside = false;
+const outside = e => {const r = dialog.getBoundingClientRect(); return e.target === dialog && (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom);};
+dialog.addEventListener('pointerdown', e => {pressedOutside = outside(e);});
+dialog.addEventListener('click', e => {
+  if (!pressedOutside || !outside(e)) return;
+  pressedOutside = false;
+  const cancel = dialog.querySelector('[data-action=dialog-cancel]');
+  if (cancel) cancel.click(); else dialog.close();
 });
 // The attributes of a button that opens a dialog.
 const opens = {'aria-haspopup': 'dialog', 'aria-expanded': 'false'};
@@ -730,8 +748,9 @@ const radios = (name, options, checked) => el('div', {class: 'tr-options', role:
 // expected_version is the version the current page was drawn from. A request ID is reused only after a lost response
 // or a busy Host (which may have timed out after Turnrow committed), so the retry is the same request and cannot apply
 // twice; any answered failure clears it.
-// A write refused as stale reads the page again, so it shows the current state (a record deleted elsewhere disappears),
-// and closes a dialog built from the old record; the status line keeps the refusal.
+// A write refused as stale closes a dialog built from the old record and reads the page again, so a record deleted
+// elsewhere disappears (its page becomes Not found). The status line keeps the refusal and says only what that read
+// really did: the page drawn anew ("now shows the current state"), Not found, or kept as drawn after a refused read.
 async function write(tool, args, {done, quiet = false} = {}) {
   if (busy) return null;
   const signature = tool + JSON.stringify(args) + JSON.stringify(pageVersion);
@@ -742,10 +761,12 @@ async function write(tool, args, {done, quiet = false} = {}) {
     const result = await call(tool, {...args, expected_version: pageVersion, request_id: pending.get(signature)});
     pending.delete(signature);
     // The page is read again under "Saving…". If that read is refused, the page stays as drawn (refresh(), STANDARD 2d)
-    // and the status line says both: what was done, and that the page shows what was read before.
+    // and the status line says both: what was done, and that the page shows what was read before. If the page's own
+    // record is gone by then, the page is Not found and the status line says that too.
     const drawn = await refresh({keepStatus: true});
     if (!quiet) {
       if (drawn === false) {fail(Object.assign(Error(done + ' ' + status.textContent), {code: status.dataset.code || 'error'})); status.dataset.kept = 'true';}
+      else if (drawn === 'gone') sayState('gone', done + ' ' + MESSAGES.gone, 'not_found');
       else say(done);
     }
     return result;
@@ -753,7 +774,13 @@ async function write(tool, args, {done, quiet = false} = {}) {
     if (!['connection_lost', 'busy'].includes(error.code)) pending.delete(signature);
     if (error.code === 'stale_version') {
       if (dialog.open) dialog.close();
-      try {await refresh({keepStatus: true});} catch {/* the page shows what failed */}
+      let drawn;
+      try {drawn = await refresh({keepStatus: true});} catch {/* the page shows what failed */}
+      error.message = drawn === true ? MESSAGES.stale_version : drawn === 'gone' ? MESSAGES.stale_gone
+        : drawn === false ? MESSAGES.stale_kept + ' ' + status.textContent : MESSAGES.stale_unread;
+      fail(error);
+      if (drawn === false) status.dataset.kept = 'true';
+      throw error;
     }
     if (error.code === 'access_link') {if (dialog.open) dialog.close(); linkView(); throw error;}
     fail(error);
@@ -870,7 +897,7 @@ async function showEvent(r) {
   if (r.e && r.e !== 'together') notes.push('That seating choice is not one of the choices, so seats need not be together.');
   if (r.f) {if (/^\d{1,8}$/.test(r.f) && Number(r.f) >= 1 && Number(r.f) <= CAP_CENTS) max = Number(r.f); else notes.push('That price limit is not one Turnrow can use (up to ' + money(CAP_CENTS) + ' per ticket), so every price is shown.');}
   if (r.g && r.g !== 'delivery') notes.push('That sort order is not one of the choices, so the cheapest come first.');
-  const shown = await call(T.show, {show_id: id}), {show} = shown;
+  const shown = await own(call(T.show, {show_id: id})), {show} = shown;
   setVersion(shown);
   r.title = show.title;
   const filters = {show_id: id, quantity, limit: 200, ...(together ? {adjacent_only: true} : {}), ...(max ? {max_all_in_per_ticket_cents: max} : {})};
@@ -1082,7 +1109,7 @@ const zoneLabel = () => parts({timeZoneName: 'long'}, Date.parse('2026-01-15T12:
 
 async function showSell(r) {
   const id = r.a;
-  const shown = await call(T.show, {show_id: id}), {show} = shown;
+  const shown = await own(call(T.show, {show_id: id})), {show} = shown;
   setVersion(shown);
   r.title = 'Sell tickets for ' + show.title;
   const wallet = await call(T.wallet, {show_id: id, status: ['held']});
@@ -1187,13 +1214,17 @@ async function showMap() {
   return showCache.map;
 }
 // An address that names one record (#/sales/<sale>, from a notice's "Open") lists just that record, with a way back to all of
-// them; one that names no such record is Not found, like an unknown event.
+// them; one that names no such record is Not found, like an unknown event. That not_found is the page's own record
+// (`own`): on a standing page too it makes the page Not found (refresh()), so a record removed elsewhere disappears.
 function only(list, key, r) {
   if (!r.a) return list;
   const one = list.filter(x => x[key] === r.a);
-  if (!one.length) throw Object.assign(Error('Turnrow has no such record.'), {code: 'not_found'});
+  if (!one.length) throw Object.assign(Error(MESSAGES.not_found), {code: 'not_found', own: true});
   return one;
 }
+// The read of the record an address names (the event of #/show/<show> and #/sell/<show>): its not_found is marked as
+// the page's own. Every other read on a page (the tickets, the wallet, the venue, a listing) stays unmarked.
+const own = read => read.catch(error => {if (error.code === 'not_found') error.own = true; throw error;});
 const subline = (r, count, noun, tail, view, all) => el('p', {class: 'tr-sub'}, r.a ? [link([view], {'data-action': 'all'}, all), ' · one ' + noun] : plural(count, noun) + tail);
 // An order card, laid out as StubHub lays out an order: the event's picture, title, date and venue and the status on one
 // row; below it what the order holds, what it costs or pays, and what is due, as short sentences instead of rows of labels.
@@ -1547,8 +1578,11 @@ async function readAccount() {
 }
 // A page whose own read succeeded stands under its record: the same address, or another choice on the same record (a
 // filter, "See all", a quantity, a listing). Not found, the busy, error and access pages and the loading panel are no
-// standing page. A refused read of a standing page leaves it as drawn (STANDARD 2d), even when it re-reads the page's own
-// record: only while a page is being opened does a not_found answer for the record its address names make it Not found.
+// standing page. A refused read of a standing page leaves it as drawn (STANDARD 2d), with one exception: when a read of a
+// standing page (the background check, Refresh, the read after a write, refused as stale or not) finds that the page's
+// OWN record no longer exists (Turnrow's not_found for the record its address names, marked `own` by only() and own()),
+// the page becomes Not found, so a record removed elsewhere (by a reset, say) disappears. Every other refusal, another
+// record's not_found included, keeps the page.
 const standingNow = record => record === lastRecord && Object.hasOwn(VIEWS, root.dataset.view || '') && !main.querySelector('[data-loading]');
 const standingText = error => (error.code === 'busy' ? MESSAGES.busy : error.message) + ' The page shows what was read before.';
 // After a refused change of choice on a standing page, the address and the page's controls go back to what the page shows.
@@ -1564,8 +1598,9 @@ function kept(error) {
   status.dataset.kept = 'true';
   root.dataset.standing = String(Number(root.dataset.standing || 0) + 1);
 }
-// Returns true when the page was drawn, false when a standing page was kept after a refused read, and undefined when a
-// later refresh took over or another page (Not found, busy, error, access) replaced it.
+// Returns true when the page was drawn (Not found for an address being opened included), 'gone' when a standing page
+// became Not found because its own record no longer exists, false when a standing page was kept after a refused read,
+// and undefined when a later refresh took over or another page (busy, error, access) replaced it.
 async function refresh({keepStatus = false, scroll = false, quiet = false, full = false} = {}) {
   const mine = ++ticket, r = route(), record = recordOf(r), same = record === lastRecord && root.dataset.rendered === location.hash;
   const standing = standingNow(record), drawnHash = root.dataset.rendered;
@@ -1591,7 +1626,7 @@ async function refresh({keepStatus = false, scroll = false, quiet = false, full 
     renderNav(known ? r : {view: ''});
     if (r.view !== 'explore') searchBox.value = '';
     // An address that is no page (unknown view, extra parts, a malformed or missing ID) is Not found, always.
-    let gone = !known;
+    let gone = !known, lost = false;
     if (known) try {
       await VIEWS[r.view](r);
       if (mine !== ticket) return;
@@ -1600,9 +1635,10 @@ async function refresh({keepStatus = false, scroll = false, quiet = false, full 
       setTitle(r.title || main.querySelector('.tr-page-title')?.textContent.trim() || '');
     } catch (error) {
       // A page that is not standing (being opened, or the Not found page itself, which the background check reads again
-      // after a change elsewhere) shows Not found; a standing page keeps what it shows (below, and poll()).
-      if (error.code !== 'not_found' || standing) throw error;
-      gone = true;
+      // after a change elsewhere) shows Not found. A standing page shows Not found only when its own record is gone
+      // (`lost`); for any other refusal it keeps what it shows (below, and poll()).
+      if (error.code !== 'not_found' || standing && !error.own) throw error;
+      gone = true; lost = standing;
     }
     if (gone) {
       if (!paint(r, el('h2', {class: 'tr-page-title'}, 'Not found'), empty('This page isn’t on Turnrow', 'Turnrow has no such page, event or record. Check the link; an event may not be announced yet.',
@@ -1616,20 +1652,23 @@ async function refresh({keepStatus = false, scroll = false, quiet = false, full 
     // The control that had the focus is found again; if it is gone (the record changed), the page itself takes the focus.
     if (keyBefore && (!document.activeElement || document.activeElement === document.body || !document.activeElement.isConnected) && !refocus(keyBefore) && !dialog.open) main.focus({preventScroll: true});
     root.dataset.rendered = location.hash;
+    // A standing page whose own record is gone says so on the status line (a write's caller adds what it did).
+    const goneNow = () => sayState('gone', MESSAGES.gone, 'not_found');
     if (quiet) {
       // Checked and drawn anew: a status line that said a change was waiting, that a check failed, that confirmed an
-      // earlier action, or that the page was kept after a refused read, is replaced by "Up to date."; any other refusal
-      // stays until the person's next action.
-      if (['changed', 'sync', 'fresh', 'message'].includes(status.dataset.state) || status.dataset.kept) current();
+      // earlier action, that the page's record was gone, or that the page was kept after a refused read, is replaced by
+      // "Up to date." (nothing on the Not found page); any other refusal stays until the person's next action.
+      if (lost) goneNow();
+      else if (['changed', 'sync', 'fresh', 'message', 'gone'].includes(status.dataset.state) || status.dataset.kept) current();
       root.dataset.syncs = String(++syncs);
-      return true;
+      return lost ? 'gone' : true;
     }
-    // Not found shows no data, so the status line claims nothing about it.
-    if (!keepStatus) {if (flash) say(flash); else current();}
+    // Not found for an address being opened shows no data, so the status line claims nothing about it.
+    if (!keepStatus) {if (lost) goneNow(); else if (flash) say(flash); else current();}
     flash = null;
     root.dataset.renders = String(++renders);
     if (scroll) window.scrollTo(0, 0);
-    return true;
+    return lost ? 'gone' : true;
   } catch (error) {
     if (quiet) throw error;
     if (mine !== ticket) return;
@@ -1722,8 +1761,8 @@ async function openSession(token) {
 // (one is not shown); an expired session stops the checks until the page is reloaded, and an access link the Host no
 // longer knows (it was restarted) stops them until the new link is opened.
 const POLL_MS = 3000;
-// unread: the version whose re-read Turnrow refused (the page's record is gone, say): the page stays as drawn and is not
-// read again until something changes again.
+// unread: the version whose re-read Turnrow refused: the page stays as drawn and is not read again until something
+// changes again. (A re-read that finds the page's own record gone is no refusal: refresh() draws Not found.)
 let polling = false, syncFailures = 0, unread = null;
 function idle() {
   const a = document.activeElement;
@@ -1753,9 +1792,10 @@ async function poll() {
   } catch (error) {
     if (error.code === 'session_expired') {expired(); return;}
     if (error.code === 'access_link') {linkView(); return;}
-    // The check itself answered, but Turnrow refused the page's re-read (a record deleted by a reset, say): the page is
-    // standing, so it stays as drawn and says so, never Not found (STANDARD 2d). A busy Host, a dropped connection or the
-    // Host's own error count as a failed check instead.
+    // The check itself answered, but Turnrow refused the page's re-read (invalid_arguments, another record's not_found,
+    // a code the page does not know): the page is standing, so it stays as drawn and says so (STANDARD 2d). Its own
+    // record gone is not refused here: refresh() has drawn Not found. A busy Host, a dropped connection or the Host's own
+    // error count as a failed check instead.
     if (seen && error.code && !['busy', 'connection_lost'].includes(error.code) && !/^http_/.test(error.code)) {unread = seen; kept(error); return;}
     if (++syncFailures >= 2 && ['fresh', 'changed', 'sync', 'none'].includes(status.dataset.state)) sayState('sync', MESSAGES.sync_failed, 'sync_failed');
   } finally {polling = false;}

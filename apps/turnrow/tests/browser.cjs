@@ -1726,26 +1726,96 @@ const event = id => load('examples/events.json').find(e => e.event_id === id);
 
     // D. STANDARD 2d (a refused read on a page already standing stays in place) and A4 (the page a write moves to says
     // "Loading…"), on the same run.
-    sequence('d1', 'Standing pages keep what they show; the page after a write says "Loading…"', null);
-    await step(pageX, 'On the Hertha BSC v SV Darmstadt 98 event page, click "Refresh" while Turnrow answers the event\'s own read (turnrow.shows.get) with not_found.',
-      'The event page stays as drawn (header, chart and tickets) with its tab title; the status line says Turnrow has no such record and that the page shows what was read before. It is never replaced by Not found, which is only for an address being opened.', async () => {
+    sequence('d1', 'Standing pages: a refused read keeps the page, its own record gone shows Not found; the page after a write says "Loading…"', null);
+    // The page's words for STANDARD 2d's exception: a standing page whose own record no longer exists becomes Not found.
+    const GONE = 'What this page showed is no longer on Turnrow.';
+    const STALE_GONE = 'Something changed since this page was loaded (in another window, by your assistant or by the market): what this page showed is no longer on Turnrow. Nothing was changed.';
+    // A real removal: a price alert or a listing is made over MCP, its page is opened alone (#/alerts/<alert> or
+    // #/listings/<listing>, as a notice's "Open" does), and the run is reset over Infra MCP (env.reset), so the record no
+    // longer exists. `how` names the read that finds it gone, each proven to be that read: the background check ('check',
+    // clicking nothing: the page is redrawn quietly, no render counted), Refresh ('refresh': the search box holds the
+    // focus, so the background check only says a change is waiting, then Refresh is clicked), or the read after a stale
+    // write ('stale': Delete or Delist was clicked before the reset, and its dialog, which holds the background check
+    // too, is confirmed after it). With `back`, the browser's Back and opening the address again are tried after.
+    async function goneCase(pg, kind, how, {back = false} = {}) {
+      let id, hash, card, button;
+      if (kind === 'alert') {
+        id = (await x.write('turnrow.alerts.create', {show_id: WP, quantity: 6, max_all_in_per_ticket_cents: 150, adjacent_only: false})).alert.alert_id;
+        hash = '#/alerts/' + id; card = '[data-alert="' + id + '"]'; button = card + ' [data-action=delete-alert]';
+      } else {
+        const held = (await x.agent.call('turnrow.wallet.list', {show_id: WP, status: ['held']})).tickets[0];
+        id = (await x.write('turnrow.listings.create', {ticket_ids: [held.ticket_id], price_per_ticket_cents: 3000, split_rule: 'any', delivery_method: 'mobile_transfer'})).listing.listing_id;
+        hash = '#/listings/' + id; card = '[data-listing="' + id + '"]'; button = card + ' [data-action=delist]';
+      }
+      const exists = async () => kind === 'alert' ? (await x.agent.call('turnrow.alerts.list', {})).alerts.some(a => a.alert_id === id)
+        : (await x.agent.call('turnrow.my_listings.list', {})).listings.some(l => l.listing_id === id);
+      // With `back`, the list of all such records is opened first, so Back has a known page to return to.
+      const list = '#/' + (kind === 'alert' ? 'alerts' : 'listings');
+      if (back) await nav(pg, list);
+      await nav(pg, hash);
+      const before = {card: await pg.locator(card).count(), buttons: await pg.locator(card + ' .tr-actions button').count(), status: await text(pg, '#status'), title: await pg.title()};
+      const r0 = await renders(pg), s0 = Number(await pg.getAttribute('#app', 'data-syncs') || 0);
+      let waiting = null;
+      if (how === 'refresh') await pg.focus('input[name=query]');
+      if (how === 'stale') {await pg.click(button); await dialog(pg);}
+      const t0 = Date.now();
+      await x.world.reset();
+      if (how === 'check') await pg.waitForSelector('#app[data-view=not-found]', {timeout: 8000});
+      else {
+        await pg.waitForSelector('#status[data-state=changed]', {timeout: 8000});
+        waiting = {status: await text(pg, '#status'), card: await pg.locator(card).count(), view: await pg.getAttribute('#app', 'data-view')};
+        if (how === 'refresh') await click(pg, '[data-action=refresh]');
+        else {await pg.click('dialog [data-action=dialog-confirm]'); await refused(pg, 'stale_version');}
+      }
+      const seconds = (Date.now() - t0) / 1000;
+      await settled(pg);
+      const o = {kind, how, seconds, waiting, before, view: await pg.getAttribute('#app', 'data-view'), heading: await text(pg, '.tr-page-title'), title: await pg.title(),
+        status: await text(pg, '#status'), state: await pg.getAttribute('#status', 'data-state'), code: await pg.getAttribute('#status', 'data-code'), card: await pg.locator(card).count(),
+        buttons: await pg.locator('#main .tr-actions button').count(), marked: await pg.locator('.tr-nav [aria-current=page]').count(), dialog: await pg.isVisible('dialog[open]'),
+        width: await pg.evaluate(() => document.documentElement.scrollWidth), renders: (await renders(pg)) - r0, syncs: Number(await pg.getAttribute('#app', 'data-syncs') || 0) - s0, exists: await exists()};
+      if (back) {
+        await act(pg, () => pg.evaluate(() => history.back()));
+        o.back = {hash: new URL(pg.url()).hash, view: await pg.getAttribute('#app', 'data-view')};
+        await nav(pg, hash);
+        o.again = {view: await pg.getAttribute('#app', 'data-view'), title: await pg.title(), status: await text(pg, '#status')};
+      }
+      const view = kind === 'alert' ? 'alerts' : 'listings', width = pg.viewportSize().width;
+      o.ok = before.card === 1 && before.buttons === 2 && before.status === 'Up to date.' && o.view === 'not-found' && o.heading === 'Not found' && o.title === 'Not found · Turnrow' && o.card === 0
+        && o.buttons === 0 && o.marked === 0 && !o.dialog && o.width <= width && !o.exists
+        && (how === 'check' ? o.status === GONE && o.state === 'gone' && o.renders === 0 && o.syncs >= 1 && o.seconds <= 6.5
+          && (!back || o.back.hash === list && o.back.view === view && o.again.view === 'not-found' && o.again.title === 'Not found · Turnrow')
+          : waiting.card === 1 && waiting.view === view && /^Something changed elsewhere/.test(waiting.status) && o.syncs === 0 && o.renders >= 1
+            && (how === 'refresh' ? o.status === GONE && o.state === 'gone' : o.status === STALE_GONE && o.code === 'stale_version'));
+      return o;
+    }
+    const goneSaid = o => o.kind + ' page, ' + {check: 'the background check', refresh: 'Refresh', stale: 'a stale ' + (o.kind === 'alert' ? 'Delete' : 'Delist')}[o.how] + ': '
+      + (o.waiting ? 'waiting "' + o.waiting.status.slice(0, 40) + '…" with the card shown; then ' : '') + o.view + ' after ' + o.seconds.toFixed(1) + ' s, tab "' + o.title + '", status "' + o.status + '"'
+      + (o.back ? '; Back to ' + o.back.view + ', opened again: ' + o.again.view : '') + '; MCP: ' + (o.exists ? 'still there' : 'gone');
+    await step(pageX, 'On the Hertha BSC v SV Darmstadt 98 event page, click "Refresh" while Turnrow answers the tickets read (turnrow.listings.search, another record\'s read) with not_found; then click "Refresh" while it answers the event\'s own read (turnrow.shows.get) with not_found.',
+      'The first Refresh keeps the event page as drawn (header, chart and tickets) with its tab title, and the status line says Turnrow has no such record and that the page shows what was read before: another record\'s not_found never makes the page Not found. The second shows Turnrow\'s Not found page, tab "Not found · Turnrow", no tab marked, and the status line says what the page showed is no longer on Turnrow.', async () => {
       await nav(pageX, '#/show/' + SJ);
       const before = {tickets: await pageX.locator('.tr-ticket').count(), title: await pageX.title()};
-      const used = await answerWith(pageX, 'turnrow.shows.get', {status: 'not_found', message: 'No such show.', applied: false});
+      let used = await answerWith(pageX, 'turnrow.listings.search', {status: 'not_found', message: 'No such listing.', applied: false});
       await click(pageX, '[data-action=refresh]');
-      const during = {view: await pageX.getAttribute('#app', 'data-view'), event: await pageX.locator('.tr-event').count(), chart: await pageX.locator('.tr-chart img').count(), tickets: await pageX.locator('.tr-ticket').count(),
+      const other = {view: await pageX.getAttribute('#app', 'data-view'), event: await pageX.locator('.tr-event').count(), chart: await pageX.locator('.tr-chart img').count(), tickets: await pageX.locator('.tr-ticket').count(),
         title: await pageX.title(), status: await text(pageX, '#status'), kept: await pageX.getAttribute('#status', 'data-kept'), n: used.n};
       await unplant(pageX);
+      used = await answerWith(pageX, 'turnrow.shows.get', {status: 'not_found', message: 'No such show.', applied: false});
+      await click(pageX, '[data-action=refresh]');
+      const during = {view: await pageX.getAttribute('#app', 'data-view'), heading: await text(pageX, '.tr-page-title'), event: await pageX.locator('.tr-event').count(), title: await pageX.title(),
+        status: await text(pageX, '#status'), state: await pageX.getAttribute('#status', 'data-state'), marked: await pageX.locator('.tr-nav [aria-current=page]').count(), n: used.n};
+      await unplant(pageX);
       const show = (await x.agent.call('turnrow.shows.get', {show_id: SJ})).show.title;
-      check('D a refused read of a standing page\'s own record (Refresh) keeps the page as drawn, never Not found', during.view === 'show' && during.event === 1 && during.chart === 1
-        && during.tickets === before.tickets && before.tickets > 0 && during.title === before.title && during.status === 'Turnrow has no such record. The page shows what was read before.' && during.kept === 'true' && during.n === 1
-        && before.title === show + ' · Turnrow', {before, during});
-      return 'View ' + during.view + ', ' + during.tickets + ' tickets, tab "' + during.title + '", status "' + during.status + '"; MCP shows.get: ' + show;
+      check('D another record\'s not_found on a standing page\'s Refresh keeps the page as drawn', other.view === 'show' && other.event === 1 && other.chart === 1 && other.tickets === before.tickets && before.tickets > 0
+        && other.title === before.title && other.status === 'Turnrow has no such record. The page shows what was read before.' && other.kept === 'true' && other.n === 1 && before.title === show + ' · Turnrow', {before, other});
+      check('D a Refresh whose read of the page\'s own record answers not_found shows Not found, with its tab title and a status line that says so (STANDARD 2d)', during.view === 'not-found' && during.heading === 'Not found'
+        && during.event === 0 && during.title === 'Not found · Turnrow' && during.status === GONE && during.state === 'gone' && during.marked === 0 && during.n === 1, {during});
+      return 'Tickets read refused: view ' + other.view + ', ' + other.tickets + ' tickets, tab "' + other.title + '", status "' + other.status + '"; event read refused: ' + during.view + ', tab "' + during.title + '", status "' + during.status + '"; MCP shows.get: ' + show;
     });
     await step(pageX, 'Click "Refresh" again, now that Turnrow answers. Then, on Explore, click the first "See all …" link while Turnrow refuses the search (turnrow.shows.search answers internal_error); then, on the event page, choose "Soonest delivery" while Turnrow refuses the event\'s read the same way; then choose it again.',
-      'The second Refresh reads the event page again: "Up to date.". Each refused page stays as drawn, its address and controls back to what it shows (Explore with its rows at #/explore; the sort back to "Lowest price"), and the status line says Turnrow could not read it and that the page shows what was read before; the second choice works.', async () => {
+      'This Refresh reads the event again: the event page replaces Not found, "Up to date.". Each refused page stays as drawn, its address and controls back to what it shows (Explore with its rows at #/explore; the sort back to "Lowest price"), and the status line says Turnrow could not read it and that the page shows what was read before; the second choice works.', async () => {
       await click(pageX, '[data-action=refresh]');
-      const again = {status: await text(pageX, '#status'), kept: await pageX.getAttribute('#status', 'data-kept')};
+      const again = {status: await text(pageX, '#status'), kept: await pageX.getAttribute('#status', 'data-kept'), view: await pageX.getAttribute('#app', 'data-view')};
       await nav(pageX, '#/explore');
       const rows = await pageX.locator('[data-kind-row]').count(), kind = await pageX.getAttribute('[data-kind-row]', 'data-kind-row');
       await answerWith(pageX, 'turnrow.shows.search', CORE);
@@ -1761,28 +1831,21 @@ const event = id => load('examples/events.json').find(e => e.event_id === id);
       const ok = {hash: new URL(pageX.url()).hash, head: await text(pageX, '.tr-count'), status: await text(pageX, '#status')};
       const n = (await x.agent.call('turnrow.listings.search', {show_id: SJ, quantity: 2, limit: 200})).listings.length;
       const KEPT = 'Turnrow could not read that. The page shows what was read before.';
-      check('D the next Refresh reads the page again; a refused change of choice on a standing page keeps it, with its address and controls as drawn; the next change works', again.status === 'Up to date.' && again.kept === null && ex.hash === '#/explore' && ex.view === 'explore' && ex.rows === rows && rows > 0 && ex.status === KEPT
+      check('D the next Refresh reads the page again; a refused change of choice on a standing page keeps it, with its address and controls as drawn; the next change works', again.status === 'Up to date.' && again.kept === null && again.view === 'show' && ex.hash === '#/explore' && ex.view === 'explore' && ex.rows === rows && rows > 0 && ex.status === KEPT
         && ev.hash === '#/show/' + SJ && ev.sort === 'price' && /cheapest first$/.test(ev.head) && ev.status === KEPT && /^#\/show\/.+delivery$/.test(ok.hash) && /soonest delivery first$/.test(ok.head) && ok.status === 'Up to date.'
         && ok.head.startsWith(n + ' listings'), {again, ex, ev, ok, n});
       return 'Refresh: "' + again.status + '"; Explore: ' + ex.hash + ', ' + ex.rows + ' rows, "' + ex.status + '"; event page: sort ' + ev.sort + ' at ' + ev.hash.replace(SJ, '…') + '; then "' + ok.head + '", "' + ok.status + '"';
     });
-    await step(pageX, 'A price alert is set over MCP; open it alone (#/alerts/<alert>, as a notice\'s "Open" does). Then the run is reset over Infra MCP (env.reset), so the alert no longer exists; wait, clicking nothing.',
-      'Within a few seconds the background check sees the change and the page\'s re-read finds no such alert: the page stays as drawn (the alert card; never Not found), and the status line says Turnrow has no such record and that the page shows what was read before, never "Up to date.". While nothing else changes, it does not read the alerts again.', async () => {
-      const made = (await x.write('turnrow.alerts.create', {show_id: WP, quantity: 3, max_all_in_per_ticket_cents: 150, adjacent_only: false})).alert;
-      await nav(pageX, '#/alerts/' + made.alert_id);
-      const before = {cards: await pageX.locator('[data-alert]').count(), title: await pageX.title()};
-      const t0 = Date.now();
-      await x.world.reset();
-      await pageX.waitForSelector('#status[data-kept=true]', {timeout: 8000});
-      const seconds = (Date.now() - t0) / 1000, mark = pageX.calls.length;
-      const during = {view: await pageX.getAttribute('#app', 'data-view'), card: await pageX.locator('[data-alert="' + made.alert_id + '"]').count(), status: await text(pageX, '#status'), title: await pageX.title()};
+    await step(pageX, 'A price alert is set over MCP; open it alone (#/alerts/<alert>, as a notice\'s "Open" does). Then the run is reset over Infra MCP (env.reset), so the alert no longer exists; wait, clicking nothing, then 7 s more.',
+      'Within one background check the page\'s re-read finds no such alert and Turnrow\'s Not found page replaces the alert card and its Edit and Delete buttons: tab "Not found · Turnrow", no tab marked, and the status line says what the page showed is no longer on Turnrow (STANDARD 2d\'s exception), never "Up to date." or "The page shows what was read before.". While nothing else changes it does not read the alerts again.', async () => {
+      const mark0 = pageX.calls.length;
+      const o = await goneCase(pageX, 'alert', 'check');
+      const mark = pageX.calls.length;
       await pageX.waitForTimeout(7000);
       const later = {alerts: pageX.calls.slice(mark).filter(c => c.tool === 'turnrow.alerts.list').length, checks: pageX.calls.slice(mark).filter(c => c.tool === 'turnrow.account.get').length, status: await text(pageX, '#status')};
-      const gone = !(await x.agent.call('turnrow.alerts.list', {})).alerts.some(a => a.alert_id === made.alert_id);
-      check('D a record removed elsewhere (a real reset) leaves its standing page as drawn with a calm status, never Not found or "Up to date.", and is not read again while nothing changes',
-        before.cards === 1 && during.view === 'alerts' && during.card === 1 && during.status === 'Turnrow has no such record. The page shows what was read before.' && during.title === before.title && seconds <= 6
-        && later.alerts === 0 && later.checks >= 1 && later.status === during.status && gone, {before, during, later, seconds});
-      return 'After the reset (' + seconds.toFixed(1) + ' s): view ' + during.view + ', the alert card still shown, status "' + during.status + '"; in the next 7 s: ' + later.checks + ' background checks, ' + later.alerts + ' alert reads; MCP: the alert is gone';
+      check('D a record removed elsewhere (a real reset) makes its standing page Not found within one background check, with its tab title and a true status line, and it is not read again while nothing changes (STANDARD 2d)', o.ok
+        && later.alerts === 0 && later.checks >= 1 && later.status === GONE && mark > mark0, {o, later});
+      return goneSaid(o) + '; in the next 7 s: ' + later.checks + ' background checks, ' + later.alerts + ' alert reads';
     });
     await step(pageX, 'Open #/show/show-no-such-event (an event Turnrow does not have). A price alert is then set over MCP, so the background check reads the page again; wait, clicking nothing.',
       'The page stays Turnrow\'s Not found page, with nothing on the status line and no tab marked: a page being opened is no standing page, so its read again shows Not found, never "The page shows what was read before.".', async () => {
@@ -1861,13 +1924,13 @@ const event = id => load('examples/events.json').find(e => e.event_id === id);
     });
     await pageX.context().close();
     const phoneD = await open(x, PHONE);
-    await step(phoneD, 'At 390 px: click "Refresh" on the event page while its own read is refused (not_found); on the Sell form, type 0001-01-01 00:00 as "Tickets in hand from" and click "List tickets"; open Payments while its first read answers Core\'s internal_error; delete a price alert set over MCP while the read after the delete answers internal_error.',
-      'Each new state fits the phone width, with its words in full: the kept event page and its status line, the form\'s own message, the calm "This page could not load" page, and the status line that says both what was done and that the page shows what was read before.', async () => {
+    await step(phoneD, 'At 390 px: click "Refresh" on the event page while its own read answers not_found; on the Sell form, type 0001-01-01 00:00 as "Tickets in hand from" and click "List tickets"; open Payments while its first read answers Core\'s internal_error; delete a price alert set over MCP while the read after the delete answers internal_error.',
+      'Each new state fits the phone width, with its words in full: the Not found page that replaces the event page, with its status line, the form\'s own message, the calm "This page could not load" page, and the status line that says both what was done and that the page shows what was read before.', async () => {
       const width = () => phoneD.evaluate(() => document.documentElement.scrollWidth), seen = {};
       await nav(phoneD, '#/show/' + SJ);
       await answerWith(phoneD, 'turnrow.shows.get', {status: 'not_found', message: 'No such show.', applied: false});
       await click(phoneD, '[data-action=refresh]');
-      seen.kept = {status: await text(phoneD, '#status'), view: await phoneD.getAttribute('#app', 'data-view'), width: await width()};
+      seen.gone = {status: await text(phoneD, '#status'), view: await phoneD.getAttribute('#app', 'data-view'), title: await phoneD.title(), width: await width()};
       await unplant(phoneD);
       await nav(phoneD, '#/sell/' + WP);
       await phoneD.check('input[name=ticket] >> nth=0'); await phoneD.fill('input[name=price]', '30'); await phoneD.fill('input[name=in_hand]', '0001-01-01T00:00');
@@ -1887,12 +1950,220 @@ const event = id => load('examples/events.json').find(e => e.event_id === id);
       seen.both = {status: await text(phoneD, '#status'), width: await width()};
       await unplant(phoneD);
       const mcp = (await x.agent.call('turnrow.alerts.list', {show_id: WP})).alerts.find(a => a.alert_id === made.alert_id).status;
-      check('D at 390 px the kept page, the form\'s message, the calm error page and the two-part status line fit the width', Object.values(seen).every(o => o.width <= PHONE.width)
-        && seen.kept.status === 'Turnrow has no such record. The page shows what was read before.' && seen.kept.view === 'show' && seen.form.status === 'Check “Tickets in hand from”: choose a time from Jan 1, 2025 to Dec 31, 9999.'
+      check('D at 390 px the Not found page of a standing page whose own record is gone, the form\'s message, the calm error page and the two-part status line fit the width', Object.values(seen).every(o => o.width <= PHONE.width)
+        && seen.gone.status === GONE && seen.gone.view === 'not-found' && seen.gone.title === 'Not found · Turnrow' && seen.form.status === 'Check “Tickets in hand from”: choose a time from Jan 1, 2025 to Dec 31, 9999.'
         && seen.error.status === 'Turnrow could not read that.' && seen.error.page === 'This page could not load' && seen.both.status === 'Price alert deleted. Turnrow could not read that. The page shows what was read before.' && mcp === 'deleted', seen);
       return Object.entries(seen).map(([k, o]) => k + ': "' + o.status + '" (' + o.width + ' px)').join('; ') + '; MCP: the alert ' + mcp;
     });
+    // STANDARD 2d's exception with real removals (env.reset) on the two pages a person keeps open on one record: a price
+    // alert's and a listing's. Each by the background check, by Refresh and by the read after a stale write, at 390 px
+    // (d1 8 and 9) and 1360 px (d1 10 and 11; the alert's background check is d1 3).
+    const goneSteps = async (pg, kind, hows, extra = '') => step(pg, 'At ' + pg.viewportSize().width + ' px, ' + hows.length + ' times: ' + (kind === 'alert' ? 'a price alert' : 'a listing of one seat')
+      + ' is made over MCP and its page opened alone (' + (kind === 'alert' ? '#/alerts/<alert>' : '#/listings/<listing>') + '), then the run is reset over Infra MCP (env.reset), so it no longer exists. '
+      + hows.map(h => ({check: 'Wait, clicking nothing' + (kind === 'listing' ? ', then use the browser\'s Back and open the address again' : ''), refresh: 'With the focus in the search box (the background check then waits), click "Refresh"',
+        stale: 'Click "' + (kind === 'alert' ? 'Delete' : 'Delist') + '" before the reset and confirm in its dialog after it'}[h])).join('; then ') + '.' + extra,
+      'Each time Turnrow\'s Not found page replaces the ' + (kind === 'alert' ? 'alert' : 'listing') + ' card and its buttons, tab "Not found · Turnrow", no tab marked, fitting the width. The status line is true: after the background check or Refresh it says what the page showed is no longer on Turnrow; after the stale write, that something changed, that what the page showed is no longer on Turnrow and that nothing was changed (never "The page now shows the current state" over a page not drawn anew). Before Refresh or the confirmation the card stays, and the status line says a change is waiting.'
+      + (kind === 'listing' ? ' Back shows the page before; the address opened again shows Not found.' : ''), async () => {
+      const seen = [];
+      for (const how of hows) seen.push(await goneCase(pg, kind, how, {back: kind === 'listing' && how === 'check'}));
+      check('D at ' + pg.viewportSize().width + ' px a ' + kind + ' page whose record is removed elsewhere (env.reset) shows Not found with a true status line, by ' + hows.join(', ') + ' (STANDARD 2d)', seen.every(o => o.ok), seen.filter(o => !o.ok));
+      return seen.map(goneSaid).join('; ');
+    });
+    await goneSteps(phoneD, 'alert', ['check', 'refresh', 'stale']);
+    await goneSteps(phoneD, 'listing', ['check', 'refresh', 'stale']);
     await phoneD.context().close();
+    const deskD = await open(x);
+    await goneSteps(deskD, 'alert', ['refresh', 'stale']);
+    await goneSteps(deskD, 'listing', ['check', 'refresh', 'stale']);
+    // A status line is true after a stale write whose read is refused too: it says nothing was changed and that the page
+    // shows what was read before, never that it now shows the current state; the next check then draws it anew.
+    const STALE_KEPT = 'Something changed since this page was loaded (in another window, by your assistant or by the market), and nothing was changed.';
+    await step(deskD, 'Open Price alerts, with a price alert set over MCP. Click "Delete" on it; while the dialog is open, the separate MCP session deletes that alert; then confirm, while Turnrow refuses the page\'s read after the refusal (turnrow.alerts.list answers internal_error). Then wait, clicking nothing.',
+      'Turnrow refuses the stale delete. The page could not be read again, so it stays as drawn (the card still says Watching) and the status line says so: something changed, nothing was changed, Turnrow could not read that and the page shows what was read before; it never says the page now shows the current state. The next background check draws the page anew: the alert reads Deleted and the status line "Up to date.".', async () => {
+      const made = (await x.write('turnrow.alerts.create', {show_id: WP, quantity: 5, max_all_in_per_ticket_cents: 150, adjacent_only: false})).alert;
+      await nav(deskD, '#/alerts');
+      await deskD.click('[data-alert="' + made.alert_id + '"] [data-action=delete-alert]'); await dialog(deskD);
+      const r = await x.write('turnrow.alerts.delete', {id: made.alert_id});
+      await deskD.waitForSelector('#status[data-state=changed]', {timeout: 8000});
+      const used = await answerWith(deskD, 'turnrow.alerts.list', CORE);
+      await deskD.click('dialog [data-action=dialog-confirm]'); await refused(deskD, 'stale_version');
+      const during = {status: await text(deskD, '#status'), kept: await deskD.getAttribute('#status', 'data-kept'), card: await deskD.getAttribute('[data-alert="' + made.alert_id + '"]', 'data-status'),
+        view: await deskD.getAttribute('#app', 'data-view'), n: used.n};
+      await unplant(deskD);
+      await deskD.waitForSelector('[data-alert="' + made.alert_id + '"][data-status=deleted]', {timeout: 8000});
+      await deskD.waitForSelector('#status[data-state=fresh]', {timeout: 8000});
+      const after = await text(deskD, '#status');
+      check('D a stale write whose read is refused says so truly, never "now shows the current state"; the next check draws the page anew', r.status === 'committed'
+        && during.status === STALE_KEPT + ' Turnrow could not read that. The page shows what was read before.' && !/now shows the current state/.test(during.status) && during.kept === 'true'
+        && during.card === 'active' && during.view === 'alerts' && during.n === 1 && after === 'Up to date.', {during, after});
+      return 'After the stale delete: "' + during.status + '", the card still ' + during.card + '; then the card reads deleted and the status "' + after + '"';
+    });
+    // The other pages that name their own record: a sale, a purchase, a claim, an event and its Sell form. Each record is
+    // made (a sale by an Infra sale.create event; the event by moving the clock past its announcement) and then removed by
+    // env.reset; the background check makes each page Not found.
+    await step(deskD, 'Five times, a page that names one record is opened alone and the run is then reset over Infra MCP (env.reset), clicking nothing: a sale (#/sales/<sale>, a listing sold by an Infra sale.create event), a purchase (#/purchases/<purchase>, bought over MCP), a claim (#/claims/<claim>, filed over MCP on the late Chicago purchase), an event announced after the dataset clock (#/show/<show>, the clock moved over Infra MCP past its announcement) and its Sell form (#/sell/<show>).',
+      'Each page shows its record, then, within one background check of the reset, Turnrow\'s Not found page, tab "Not found · Turnrow", with the status line saying what the page showed is no longer on Turnrow.', async () => {
+      const clock = data('clock.json').initial_time, seen = [];
+      const later = data('seed.json').shows.filter(s => Date.parse(s.announced_at) > Date.parse(clock)).sort((p, q) => Date.parse(p.announced_at) - Date.parse(q.announced_at))[0];
+      const goneBy = async (what, hash, sel) => {
+        await nav(deskD, hash);
+        const before = {shown: await deskD.locator(sel).count(), status: await text(deskD, '#status'), view: await deskD.getAttribute('#app', 'data-view')};
+        const r0 = await renders(deskD), t0 = Date.now();
+        await x.world.reset();
+        await deskD.waitForSelector('#app[data-view=not-found]', {timeout: 8000});
+        await settled(deskD);
+        const o = {what, before, seconds: (Date.now() - t0) / 1000, title: await deskD.title(), status: await text(deskD, '#status'), shown: await deskD.locator(sel).count(), renders: (await renders(deskD)) - r0};
+        o.ok = before.shown >= 1 && before.status === 'Up to date.' && o.title === 'Not found · Turnrow' && o.status === GONE && o.shown === 0 && o.renders === 0 && o.seconds <= 6.5;
+        seen.push(o);
+      };
+      const held = (await x.agent.call('turnrow.wallet.list', {show_id: WP, status: ['held']})).tickets[0];
+      const sold = (await x.write('turnrow.listings.create', {ticket_ids: [held.ticket_id], price_per_ticket_cents: 3000, split_rule: 'any', delivery_method: 'mobile_transfer'})).listing;
+      await x.world.apply({event_id: 'd1-gone-sale', at: clock, operation: 'sale.create', payload: {sale_id: 'sale-d1-gone', quantity: 1,
+        listing_ref: {seller_account_id: data('seed.json').account_id, show_id: WP, seats: sold.seat_ids}, buyer: {label: 'Paul W.', transfer_to: 'buyer-d1@market.turnrow.example'}}});
+      await goneBy('sale', '#/sales/sale-d1-gone', '[data-sale="sale-d1-gone"]');
+      const market = (await x.agent.call('turnrow.listings.search', {show_id: SJ, quantity: 1, limit: 200})).listings.find(l => !l.own);
+      const bought = (await x.write('turnrow.purchases.create', {listing_id: market.listing_id, quantity: 1, max_total_cents: 10000000})).purchase;
+      await goneBy('purchase', '#/purchases/' + bought.purchase_id, '[data-purchase="' + bought.purchase_id + '"]');
+      const filed = (await x.write('turnrow.claims.file', {purchase_id: 'pur-ch-pl7', reason: 'not_delivered', preferred_remedy: 'refund', note: 'The tickets never arrived.'})).claim;
+      await goneBy('claim', '#/claims/' + filed.claim_id, '[data-claim="' + filed.claim_id + '"]');
+      await x.world.advance(later.announced_at);
+      await goneBy('event', '#/show/' + later.show_id, '.tr-event');
+      await x.world.advance(later.announced_at);
+      await goneBy('Sell form', '#/sell/' + later.show_id, '#app[data-view=sell]');
+      check('D a sale, a purchase, a claim, an event and its Sell form removed elsewhere (env.reset) each become Not found within one background check, with a true status line (STANDARD 2d)', seen.length === 5 && seen.every(o => o.ok), seen.filter(o => !o.ok));
+      return seen.map(o => o.what + ': ' + o.before.view + ' → Not found after ' + o.seconds.toFixed(1) + ' s, "' + o.status + '"').join('; ');
+    });
+
+    // L. STANDARD 9b: the same seat listed, taken down and listed again at one unchanged virtual instant (the run's clock
+    // does not move in the page), at 1360 and 390 px.
+    sequence('l1', 'List, take down and list the same seat again at one instant', {product: 'StubHub', page: 'Sell flow, then My listings with "Delist"', url: 'https://www.stubhub.com/sell'});
+    const relist = pg => step(pg, 'At ' + pg.viewportSize().width + ' px, on the Sell form for Ronja Räubertochter, tick the first seat offered, enter €30 and click "List tickets"; on My listings, click "Delist" on it and confirm; then sell the same seat again the same way. The run\'s clock does not move.',
+      'Each listing is saved ("Listed …"), and the delisting too ("Listing taken down; …"); listing the seat again works at the same instant, never "Turnrow could not do that. Nothing was changed.". Over MCP the seat has one active listing and its earlier ones delisted, all made at the same time.', async () => {
+      const said = [];
+      const sell = async seat => {
+        await nav(pg, '#/sell/' + WP);
+        await pg.check('input[name=ticket][value="' + seat + '"]'); await pg.fill('input[name=price]', '30');
+        await pg.click('[data-action=list]');
+        // Listed (My listings with its confirmation), or refused (the form's own message, the Sell form kept).
+        await pg.waitForFunction(() => document.querySelector('#app').getAttribute('aria-busy') === 'false' && (document.querySelector('#app').dataset.view === 'listings' && /^Listed /.test(document.querySelector('#status').textContent)
+          || (document.querySelector('#main [data-form-error]')?.textContent || '') !== ''), null, {timeout: 15000});
+        said.push(await pg.getAttribute('#app', 'data-view') === 'listings' ? await text(pg, '#status') : await text(pg, '#main [data-form-error]'));
+      };
+      await nav(pg, '#/sell/' + WP);
+      const seat = await pg.getAttribute('input[name=ticket] >> nth=0', 'value');
+      const all0 = async () => (await x.agent.call('turnrow.my_listings.list', {show_id: WP})).listings.filter(l => l.seat_ids.includes(seat));
+      const earlier = new Set((await all0()).map(l => l.listing_id));
+      await sell(seat);
+      // The seat's listings made in this step (any made before it are left out).
+      const mine = async () => (await all0()).filter(l => !earlier.has(l.listing_id));
+      const first = (await mine()).find(l => l.status === 'active');
+      await pg.click('[data-listing="' + first.listing_id + '"] [data-action=delist]'); await dialog(pg);
+      await write(pg, 'dialog [data-action=dialog-confirm]', 'Listing taken down; the seats are back in your wallet.');
+      said.push(await text(pg, '#status'));
+      await sell(seat);
+      const all = await mine(), active = all.filter(l => l.status === 'active'), times = new Set(all.map(l => Date.parse(l.created_at)));
+      check('L at ' + pg.viewportSize().width + ' px a seat listed, taken down and listed again at one instant is listed again (STANDARD 9b)', said.length === 3 && /^Listed /.test(said[0]) && /^Listed /.test(said[2])
+        && said[1] === 'Listing taken down; the seats are back in your wallet.' && active.length === 1 && active[0].listing_id !== first.listing_id && all.length === 2 && all.every(l => l === active[0] || l.status === 'delisted')
+        && times.size === 1, {said, all: all.map(l => [l.status, l.created_at])});
+      return said.map(s => '"' + s + '"').join(' → ') + '; MCP: ' + all.length + ' listings of the seat (' + all.map(l => l.status).join(', ') + '), all made at one time';
+    });
+    // A sale event leaves the clock at its time, so the seller's next changes are made at the sale's instant (STANDARD 9b).
+    const said = (pg, done) => pg.waitForFunction(d => document.querySelector('#app').getAttribute('aria-busy') === 'false' && (document.querySelector('#status').textContent.startsWith(d)
+      || document.querySelector('#status').dataset.error === 'true'), done, {timeout: 15000}).then(() => text(pg, '#status'));
+    const partial = pg => step(pg, 'At ' + pg.viewportSize().width + ' px: the run is reset; both Ronja Räubertochter seats of one row are listed over MCP at €30.00 each (any split), and an Infra sale.create event sells one of them at the run\'s clock, which stays there. On the listing\'s own page, click "Edit", change the price to €29.00 and click "Save changes"; then click "Delist" and confirm.',
+      'The card shows 1 seat left. The edit and the delisting are both saved at the sale\'s instant ("Listing updated.", then "Listing taken down; …"), never "Turnrow could not do that. Nothing was changed.". Over MCP the sale keeps the €30.00 it was sold at, and the listing reads delisted at €29.00, its two prices at the same time.', async () => {
+      await x.world.reset();
+      const clock = data('clock.json').initial_time, held = (await x.agent.call('turnrow.wallet.list', {show_id: WP, status: ['held']})).tickets;
+      const made = (await x.write('turnrow.listings.create', {ticket_ids: held.map(k => k.ticket_id), price_per_ticket_cents: 3000, split_rule: 'any', delivery_method: 'mobile_transfer'})).listing;
+      const saleId = 'sale-l1-' + pg.viewportSize().width;
+      await x.world.apply({event_id: saleId, at: clock, operation: 'sale.create', payload: {sale_id: saleId, quantity: 1, listing_ref: {seller_account_id: data('seed.json').account_id, show_id: WP, seats: made.seat_ids},
+        buyer: {label: 'Paul W.', transfer_to: 'buyer-l1@market.turnrow.example'}}});
+      const card = '[data-listing="' + made.listing_id + '"]';
+      await nav(pg, '#/listings/' + made.listing_id);
+      const left = await text(pg, card);
+      await pg.click(card + ' [data-action=edit-listing]'); await dialog(pg);
+      await pg.fill('dialog input[name=price]', '29');
+      await pg.click('dialog [data-action=dialog-submit]');
+      const edited = await said(pg, 'Listing updated.');
+      if (await pg.isVisible('dialog[open]')) await pg.click('dialog [data-action=dialog-cancel]');
+      await pg.click(card + ' [data-action=delist]'); await dialog(pg);
+      await pg.click('dialog [data-action=dialog-confirm]');
+      const delisted = await said(pg, 'Listing taken down;');
+      const now = (await x.agent.call('turnrow.my_listings.list', {show_id: WP})).listings.find(l => l.listing_id === made.listing_id), sold = (await x.agent.call('turnrow.sales.list', {show_id: WP})).sales.find(s => s.sale_id === saleId);
+      check('L at ' + pg.viewportSize().width + ' px after a partial sale, an edit and a delisting at the sale\'s instant are saved (STANDARD 9b)', /1 seat left/.test(left) && edited === 'Listing updated.' && delisted === 'Listing taken down; the seats are back in your wallet.'
+        && sold.price_per_ticket_cents === 3000 && now.status === 'delisted' && now.price_per_ticket_cents === 2900 && same(now.price_history.map(h => [h.at, h.price_per_ticket_cents]), [[sold.sold_at, 3000], [sold.sold_at, 2900]]),
+        {left, edited, delisted, sale: sold.price_per_ticket_cents, now: [now.status, now.price_per_ticket_cents, now.price_history]});
+      return 'Card: "…1 seat left…"; "' + edited + '"; "' + delisted + '"; MCP: the sale at ' + money(sold.price_per_ticket_cents) + ', the listing ' + now.status + ' at ' + money(now.price_per_ticket_cents) + ', prices ' + now.price_history.map(h => money(h.price_per_ticket_cents)).join(' then ') + ' at one time';
+    });
+    await relist(deskD);
+    await partial(deskD);
+    await deskD.context().close();
+    const phoneL = await open(x, PHONE);
+    await relist(phoneL);
+    await partial(phoneL);
+
+    // V. STANDARD 6 at 390 px (dialogs and panels close on Escape and on a click outside) and 4 (a change within one record
+    // that waits on a read shows a visible cue; the tab title changes at once on navigation).
+    sequence('v1', 'Dialogs and panels at 390 px; the cue while a page reads', null);
+    await step(phoneL, 'At 390 px, on the Ronja Räubertochter event page: open "How many tickets?" and press Escape; open it again and click outside it; open "Set price alert", type a maximum and click outside it; open the Seating plan panel and press Escape. On My listings, click "Delist" and click outside its confirmation.',
+      'Each dialog closes, on Escape and on a click outside alike, with its button back to aria-expanded "false" and the focus on it; a closed form saves nothing ("Nothing was changed."), and the closed confirmation keeps the listing ("The listing stays up."). The panel closes on Escape. Nothing is written.', async () => {
+      const seen = {}, outsideClick = () => phoneL.mouse.click(4, 4);
+      const closed = async (sel, how) => ({open: await phoneL.isVisible('dialog[open]'), expanded: await collapsed(phoneL, sel), focus: await focusedOn(phoneL, sel), how});
+      const alertsBefore = (await x.agent.call('turnrow.alerts.list', {show_id: WP})).alerts.length;
+      await nav(phoneL, '#/show/' + WP);
+      await phoneL.click('[data-action=quantity]'); await dialog(phoneL); await phoneL.keyboard.press('Escape');
+      seen.qtyEscape = await closed('[data-action=quantity]', 'Escape');
+      await phoneL.click('[data-action=quantity]'); await dialog(phoneL); await outsideClick();
+      seen.qtyOutside = await closed('[data-action=quantity]', 'outside');
+      await phoneL.click('[data-action=set-alert]'); await dialog(phoneL); await phoneL.fill('dialog input[name=max]', '5'); await outsideClick();
+      seen.alertOutside = {...await closed('[data-action=set-alert]', 'outside'), status: await text(phoneL, '#status')};
+      await phoneL.click('[data-panel=seating] summary'); await phoneL.keyboard.press('Escape');
+      seen.panel = {open: await phoneL.getAttribute('[data-panel=seating]', 'open'), focus: await focusedOn(phoneL, '[data-panel=seating] summary')};
+      const spare = (await x.agent.call('turnrow.wallet.list', {show_id: WP, status: ['held']})).tickets[0];
+      const listing = (await x.write('turnrow.listings.create', {ticket_ids: [spare.ticket_id], price_per_ticket_cents: 3000, split_rule: 'any', delivery_method: 'mobile_transfer'})).listing;
+      await nav(phoneL, '#/listings');
+      const delist = '[data-listing="' + listing.listing_id + '"] [data-action=delist]';
+      await phoneL.click(delist); await dialog(phoneL); await outsideClick();
+      seen.delistOutside = {...await closed(delist, 'outside'), status: await text(phoneL, '#status')};
+      const after = {alerts: (await x.agent.call('turnrow.alerts.list', {show_id: WP})).alerts.length,
+        listing: (await x.agent.call('turnrow.my_listings.list', {show_id: WP})).listings.find(l => l.listing_id === listing.listing_id).status};
+      const shut = o => !o.open && o.expanded && o.focus;
+      check('V at 390 px every dialog closes on Escape and on a click outside, with aria-expanded "false" and the focus back on its button; the panel closes on Escape; nothing is written',
+        shut(seen.qtyEscape) && shut(seen.qtyOutside) && shut(seen.alertOutside) && seen.alertOutside.status === 'Nothing was changed.' && seen.panel.open === null && seen.panel.focus
+        && shut(seen.delistOutside) && seen.delistOutside.status === 'The listing stays up.' && after.alerts === alertsBefore && after.listing === 'active', {seen, after, alertsBefore});
+      return 'How many tickets: closed on Escape and on a click outside; price alert: closed on a click outside, "' + seen.alertOutside.status + '"; Seating plan: closed on Escape; Delist: closed on a click outside, "'
+        + seen.delistOutside.status + '"; MCP: ' + count(after.alerts, 'alert') + ' as before, the listing ' + after.listing;
+    });
+    await phoneL.context().close();
+    const deskV = await open(x);
+    await step(deskV, 'At 1360 px, on the Hertha BSC v SV Darmstadt 98 event page, choose "Soonest delivery" while Turnrow is slow to answer the tickets read (held back until checked); then click the Sales tab while its read is held back the same way.',
+      'While the sort waits, the event page stays with its tab title, dimmed, and the status line says "Loading…"; then the tickets show soonest delivery first and "Up to date.". The Sales tab changes the tab title at once to "Loading… · Turnrow", with the loading panel, before its read answers; then "Sales · Turnrow".', async () => {
+      await nav(deskV, '#/show/' + SJ);
+      const title = await deskV.title(), wait = async gate => {const t0 = Date.now(); while (!gate.held.n && Date.now() - t0 < 8000) await deskV.waitForTimeout(50);};
+      let gate = await holdBack(deskV, 'turnrow.listings.search');
+      await deskV.selectOption('select[name=sort]', 'delivery');
+      await wait(gate);
+      const sorting = {status: await text(deskV, '#status'), state: await deskV.getAttribute('#status', 'data-state'), title: await deskV.title(), busy: await deskV.getAttribute('#app', 'aria-busy'),
+        opacity: await deskV.evaluate(() => getComputedStyle(document.querySelector('#main > .tr-layout')).opacity), held: gate.held.n};
+      gate.release();
+      await deskV.waitForFunction(() => /soonest delivery first$/.test(document.querySelector('.tr-count')?.textContent || '') && document.querySelector('#app').getAttribute('aria-busy') === 'false');
+      await unplant(deskV);
+      const sorted = {head: await text(deskV, '.tr-count'), status: await text(deskV, '#status')};
+      gate = await holdBack(deskV, 'turnrow.sales.list');
+      await deskV.click('.tr-nav [data-tab=sales]');
+      await wait(gate);
+      const moving = {title: await deskV.title(), panel: await deskV.locator('#main [data-loading]').count(), status: await text(deskV, '#status'), held: gate.held.n};
+      gate.release();
+      await deskV.waitForFunction(() => document.querySelector('#app').dataset.view === 'sales' && document.querySelector('#app').getAttribute('aria-busy') === 'false');
+      await unplant(deskV);
+      const landed = {title: await deskV.title(), sales: await deskV.locator('[data-sale]').count(), mcp: (await x.agent.call('turnrow.sales.list', {})).sales.length};
+      check('V a sort that waits on its read dims the page and says "Loading…", keeping the tab title; a tab change sets "Loading… · Turnrow" at once (STANDARD 4)', sorting.held >= 1 && sorting.status === 'Loading…'
+        && sorting.state === 'loading' && sorting.title === title && sorting.busy === 'true' && Number(sorting.opacity) < 1 && sorted.status === 'Up to date.' && moving.held >= 1
+        && moving.title === 'Loading… · Turnrow' && moving.panel === 1 && moving.status === 'Loading…' && landed.title === 'Sales · Turnrow' && landed.sales === landed.mcp, {sorting, sorted, moving, landed});
+      return 'Sort held: "' + sorting.status + '", page opacity ' + sorting.opacity + ', tab "' + sorting.title + '"; then "' + sorted.head + '", "' + sorted.status + '"; Sales held: tab "' + moving.title + '" with the loading panel; then tab "'
+        + landed.title + '", ' + landed.sales + ' sales as MCP returns';
+    });
+    await deskV.context().close();
 
     // M. Small screen.
     sequence('m1', 'Small-screen pass', null);

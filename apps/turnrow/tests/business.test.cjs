@@ -891,6 +891,115 @@ test('T15: one activity row per committed write or applied event, none for a rep
   assert.deepEqual(notices(f).map(n => n.kind), ['sale']);
 });
 
+test('Same instant (STANDARD 9b): list, delist and list a ticket again, sell and cancel then list again, an instant sale at the listing\'s creation, and file, withdraw or have decided and file a claim again, all at one unchanged virtual instant; two listings active at once or two open claims still fail, in either stored order', () => {
+  const ctxOf = f => ({app_id: 'turnrow', role: 'agent', virtual_now: f.ctx.virtual_now, binding: f.ctx.binding});
+  const rejected = (f, mutate, pattern) => {const seed = f.data; mutate(seed); assert.throws(() => plugin.validateSeed(ctxOf(f), seed), {code: 'invalid_seed', message: pattern});};
+  const at = f => f.ctx.virtual_now;
+  // A ticket listed, delisted and listed again, three times over, at the clock (the page's clock does not move).
+  const f = fixture(), first = listSeats9to10(f).receipt.object_id;
+  f.call('turnrow.listings.delist', {id: first});
+  const second = listSeats9to10(f).receipt.object_id;
+  f.call('turnrow.listings.delist', {id: second});
+  const third = listSeats9to10(f).receipt.object_id;
+  const mine = f.call('turnrow.my_listings.list', {}).listings.filter(l => l.ticket_ids.includes(F(9)));
+  assert.deepEqual(mine.map(l => [l.listing_id, l.status]).sort(), [[first, 'delisted'], [second, 'delisted'], [third, 'active']].sort());
+  assert.ok(mine.every(l => l.created_at === at(f)) && new Set([first, second, third]).size === 3);
+  // The order of what was made at one instant decides: both active at once fail, and so does the delisted one stored
+  // after the active one (it would have listed a ticket already listed).
+  const pick = (seed, id) => seed.listings.find(l => l.listing_id === id);
+  rejected(f, s => {Object.assign(pick(s, second), {delisted_at: null, status: 'active'});}, /two active listings/);
+  rejected(f, s => {Object.assign(pick(s, second), {delisted_at: null, status: 'active'}); s.listings.reverse();}, /two active listings/);
+  rejected(f, s => {s.listings.reverse();}, /two active listings/);
+  // A sale at the clock, cancelled by the seller, then the seats listed again.
+  const g = fixture();
+  listSeats9to10(g);
+  g.event({...SALE, at: at(g)});
+  g.call('turnrow.sales.cancel', {id: 'sale-hg-7710'});
+  assert.equal(listSeats9to10(g).listing.status, 'active');
+  // An instant-delivery listing sold at the instant it was made, twice.
+  const h = request(2);
+  h.call('turnrow.listings.create', {ticket_ids: ['tk-bsc-25-10-5', 'tk-bsc-25-10-6'], price_per_ticket_cents: 4800, split_rule: 'any', delivery_method: 'instant'});
+  for (const n of [1, 2]) h.event({event_id: 'bsc-now-' + n, at: at(h), operation: 'sale.create', payload: {sale_id: 'sale-bsc-now-' + n, quantity: 1,
+    listing_ref: {seller_account_id: 'acct-ines', show_id: SJ}, buyer: {label: 'Paul W.', transfer_to: 'buyer' + n + '@market.turnrow.example'}}});
+  assert.deepEqual(h.call('turnrow.sales.list', {show_id: SJ}).sales.map(s => s.status).sort(), ['delivered', 'delivered']);
+  // A claim filed, withdrawn and filed again; then the same purchase's claim decided and another filed, at one instant.
+  const k = request(3), file = () => k.call('turnrow.claims.file', {purchase_id: PUR_GO, reason: 'not_delivered', preferred_remedy: 'refund', note: 'Missing.'}).claim;
+  const c1 = file();
+  k.call('turnrow.claims.withdraw', {id: c1.claim_id});
+  const c2 = file();
+  assert.deepEqual(k.call('turnrow.claims.list', {}).claims.map(c => [c.claim_id, c.status]).sort(), [[c1.claim_id, 'withdrawn'], [c2.claim_id, 'open']].sort());
+  rejected(k, s => {Object.assign(s.claims.find(c => c.claim_id === c1.claim_id), {withdrawn_at: null, status: 'open'});}, /two open claims/);
+  rejected(k, s => {Object.assign(s.claims.find(c => c.claim_id === c1.claim_id), {withdrawn_at: null, status: 'open'}); s.claims.reverse();}, /two open claims/);
+  rejected(k, s => {s.claims.reverse();}, /two open claims/);
+  const d = request(2), bought = buyO2(d).purchase;
+  d.event({...DELIVERY, payload: {...DELIVERY.payload, voided_seat_ids: ['O-2-15']}});
+  d.call('turnrow.claims.file', {purchase_id: bought.purchase_id, reason: 'invalid_tickets', seat_ids: ['O-2-15'], preferred_remedy: 'refund', note: 'Seat 15.'});
+  d.event({event_id: 'bsc-claim-now', at: at(d), operation: 'claim.decision', payload: {claim_ref: {buyer_account_id: 'acct-ines', show_id: SJ}, decision: 'refund', note: 'Refunded.'}});
+  assert.equal(d.call('turnrow.claims.file', {purchase_id: bought.purchase_id, reason: 'invalid_tickets', seat_ids: ['O-2-14'], preferred_remedy: 'refund', note: 'Seat 14 too.'}).claim.status, 'open');
+  // A price alert deleted and set again with the same terms; two purchases from one market listing.
+  const w = request(2), alert = w.call('turnrow.alerts.create', ALERT70).alert;
+  w.call('turnrow.alerts.delete', {id: alert.alert_id});
+  assert.equal(w.call('turnrow.alerts.create', ALERT70).alert.status, 'active');
+  const m = w.call('turnrow.listings.search', {show_id: SJ, quantity: 1, limit: 200}).listings.find(x => !x.own && x.quantity_available >= 2 && x.quantities.includes(1) && x.quantities.includes(x.quantity_available - 1));
+  for (const n of [1, 2]) assert.equal(w.call('turnrow.purchases.create', {listing_id: m.listing_id, quantity: 1, max_total_cents: 1000000}).purchase.quantity, 1, 'purchase ' + n);
+});
+
+test('Same instant after a sale (STANDARD 9b): a sale event leaves the clock at its time, and the seller then delists the rest, changes the price or the split rule, or edits, sells and edits again at that instant; anything stored at an earlier instant still binds the sale', () => {
+  const ctxOf = f => ({app_id: 'turnrow', role: 'agent', virtual_now: f.ctx.virtual_now, binding: f.ctx.binding});
+  const rejected = (f, mutate, pattern) => {const seed = f.data; mutate(seed); assert.throws(() => plugin.validateSeed(ctxOf(f), seed), {code: 'invalid_seed', message: pattern});};
+  const T0 = '2026-12-08T20:10:00+01:00', MID = '2026-12-08T20:30:00+01:00', T1 = '2026-12-08T21:00:00+01:00';
+  const sellAt = (f, id, extra = {}) => f.event({event_id: id, at: T1, operation: 'sale.create', payload: {sale_id: id, quantity: 1, listing_ref: {seller_account_id: 'acct-ines', show_id: SJ},
+    buyer: {label: 'Paul W.', transfer_to: id + '@market.turnrow.example'}, ...extra}});
+  // Two Block 25 seats listed at 20:10, one sold at 21:00; the clock stays at 21:00.
+  const setup = () => {
+    const f = request(2), id = f.call('turnrow.listings.create', {ticket_ids: ['tk-bsc-25-10-5', 'tk-bsc-25-10-6'], price_per_ticket_cents: 4800, split_rule: 'any',
+      delivery_method: 'mobile_transfer'}).receipt.object_id;
+    f.advance(T1);
+    return {f, id, get: () => f.call('turnrow.my_listings.list', {show_id: SJ}).listings.find(l => l.listing_id === id)};
+  };
+  // (a) The rest delisted at the sale's instant.
+  let {f, id, get} = setup();
+  sellAt(f, 'sale-a');
+  assert.equal(f.call('turnrow.listings.delist', {id}).listing.status, 'delisted');
+  assert.deepEqual([sale(f, 'sale-a').status, get().quantity_remaining], ['awaiting_delivery', 1]);
+  // (b) The price changed at the sale's instant: the sale keeps the price it was sold at.
+  ({f, id, get} = setup());
+  sellAt(f, 'sale-b');
+  f.call('turnrow.listings.update', {id, patch: {price_per_ticket_cents: 4500}});
+  assert.deepEqual([get().price_in_effect_cents, sale(f, 'sale-b').price_per_ticket_cents], [4500, 4800]);
+  // Once a sale was made at an instant, each later edit there keeps its own entry; with no sale there, two edits at one
+  // instant still collapse into one entry.
+  f.call('turnrow.listings.update', {id, patch: {price_per_ticket_cents: 4400}});
+  assert.deepEqual(get().price_history.map(h => [h.at, h.price_per_ticket_cents]), [[T0, 4800], [T1, 4500], [T1, 4400]]);
+  ({f, id, get} = setup());
+  for (const price of [4500, 4400]) f.call('turnrow.listings.update', {id, patch: {price_per_ticket_cents: price}});
+  assert.deepEqual(get().price_history.map(h => [h.at, h.price_per_ticket_cents]), [[T0, 4800], [T1, 4400]]);
+  // (c) The split rule changed at the sale's instant.
+  ({f, id, get} = setup());
+  sellAt(f, 'sale-c');
+  assert.equal(f.call('turnrow.listings.update', {id, patch: {split_rule: 'all_together'}}).listing.split_rule, 'all_together');
+  // (d) An edit, a sale, another edit and another sale, all at one instant: each sale at the price then in effect.
+  ({f, id, get} = setup());
+  f.call('turnrow.listings.update', {id, patch: {price_per_ticket_cents: 4700}});
+  sellAt(f, 'sale-d1');
+  f.call('turnrow.listings.update', {id, patch: {price_per_ticket_cents: 4600}});
+  sellAt(f, 'sale-d2');
+  assert.deepEqual(get().price_history.map(h => [h.at, h.price_per_ticket_cents]), [[T0, 4800], [T1, 4700], [T1, 4600]]);
+  assert.deepEqual([sale(f, 'sale-d1').price_per_ticket_cents, sale(f, 'sale-d2').price_per_ticket_cents, get().status], [4700, 4600, 'sold']);
+  // The stored order decides: the two sales stored the other way round fail (the first would come after the second edit).
+  rejected(f, s => {s.sales.reverse();}, /not at the price in effect/);
+  // Anything stored at an earlier instant still binds a sale at 21:00: a delisting, a price, a split rule; and a price
+  // history never goes back in time, nor repeats an instant at which nothing was sold.
+  ({f, id, get} = setup());
+  sellAt(f, 'sale-e');
+  const listing = s => s.listings.find(l => l.listing_id === id), entry = (s, extra) => ({...listing(s).price_history[0], at: MID, request_id: 'later', ...extra});
+  rejected(f, s => {Object.assign(listing(s), {delisted_at: MID, status: 'delisted'});}, /sells from a listing that was delisted then/);
+  rejected(f, s => {listing(s).price_history.push(entry(s, {price_per_ticket_cents: 4500}));}, /not at the price in effect/);
+  rejected(f, s => {listing(s).price_history.push(entry(s, {split_rule: 'all_together'}));}, /breaks the split rule/);
+  rejected(f, s => {listing(s).price_history.push(entry(s, {at: '2026-12-08T19:00:00+01:00'}));}, /in time order/);
+  rejected(f, s => {listing(s).price_history.push(entry(s, {at: T0}));}, /in time order/);
+});
+
 test('Early clock: no tool shows a record dated after the clock, and advancing the clock changes no record', () => {
   // A seed whose sale, delivery and payout all lie after the run clock.
   const later = sold(); later.advance('2026-12-09T19:05:00+01:00');

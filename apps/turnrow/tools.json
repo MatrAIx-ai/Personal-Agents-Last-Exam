@@ -4976,7 +4976,7 @@
   },
   {
     "name": "turnrow.listings.update",
-    "description": "Change an active or paused listing: patch replaces the price, pricing, floor (null removes it), split rule, in_hand_at or expires_at (null removes it). Seats cannot change; delist and list again. Other states return invalid_state; after the cutoff, listing_closed.",
+    "description": "Change an active or paused listing: patch replaces the price, pricing, floor (null removes it), split rule, in_hand_at or expires_at (null removes it). Seats cannot change; delist and list again. Other states return invalid_state; after the cutoff, listing_closed. An in_hand_at later than 2 hours before the start, an expires_at that is not after now, or either outside 2025-01-01 to 9999-12-31 in the account's time zone returns invalid_deadline.",
     "read_only": false,
     "scope": "turnrow.listings.update",
     "resource_target": "current account",
@@ -8304,7 +8304,7 @@
   },
   {
     "name": "turnrow.alerts.update",
-    "description": "Change an active alert's quantity, maximum all-in price, adjacent_only, sections (null for all) or expires_at (null removes it). The new terms are checked as at creation (already_true, duplicate_alert), and nothing changes if they fail. An alert that is not active returns invalid_state.",
+    "description": "Change an active alert's quantity, maximum all-in price, adjacent_only, sections (null for all) or expires_at (null removes it). The new terms are checked as at creation (already_true, duplicate_alert), and nothing changes if they fail. An alert that is not active returns invalid_state. An expires_at that is not after now, or after 9999-12-31 in the account's time zone, returns invalid_deadline.",
     "read_only": false,
     "scope": "turnrow.alerts.update",
     "resource_target": "current account",

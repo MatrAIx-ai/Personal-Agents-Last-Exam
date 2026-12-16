@@ -151,7 +151,18 @@ function validateSeed(ctx, data) {
 
   // Own listings: tickets held for one show, section and row when listed; the show's rules at every edit.
   need(data.payout_method_label !== null || !data.listings.length, 'An account with no payout method cannot have listings.');
-  for (const l of data.listings) {
+  // Listings made at one instant are stored in the order they were made: the write handlers only append, and the clock
+  // rule (supersede.cjs cut) keeps the order. So the state just before a listing was made leaves out that listing, the
+  // listings stored after it at the same instant, and the sales from any of them (a sale is never made before its
+  // listing). A ticket listed, delisted and listed again at one virtual instant is then held each time it is listed,
+  // and two listings active at once on one ticket still fail, in either order.
+  const madeAt = new Map();
+  data.listings.forEach((l, i) => {const k = l.show_id + '|' + instant(l.created_at); if (!madeAt.has(k)) madeAt.set(k, []); madeAt.get(k).push(i);});
+  // A listing's price history moves forward in time. Two entries share an instant only when a sale was made from the
+  // listing at that instant: listings.update then adds the edit after the terms that sale used instead of merging them.
+  const soldAt = new Set(data.sales.map(s => s.listing_id + '|' + instant(s.sold_at)));
+  const forward = (l, p, q) => instant(q.at) > instant(p.at) || instant(q.at) === instant(p.at) && soldAt.has(l.listing_id + '|' + instant(q.at));
+  for (const [i, l] of data.listings.entries()) {
     const label = 'Listing ' + l.listing_id, show = idx.shows.get(l.show_id), tickets = l.ticket_ids.map(id => idx.tickets.get(id));
     need(show, label + ' references an unknown show.');
     need(tickets.every(k => k && k.show_id === l.show_id), label + ' references a ticket that is not in the wallet for its show.');
@@ -159,9 +170,11 @@ function validateSeed(ctx, data) {
     need(places.every(p => p.section_id === places[0].section_id && p.row === places[0].row), label + ' mixes sections or rows.');
     need(show.rules.delivery_methods.includes(l.delivery_method) && (l.delivery_method !== 'instant' || tickets.every(k => k.barcode_held)),
       label + ' uses a delivery method the show does not allow, or instant without a held barcode.');
-    need(same(l.price_history[0].at, l.created_at) && l.price_history.every((p, i) => i === 0 || instant(p.at) > instant(l.price_history[i - 1].at)),
+    need(same(l.price_history[0].at, l.created_at) && l.price_history.every((p, i) => i === 0 || forward(l, l.price_history[i - 1], p)),
       label + ' price history must start at created_at and be in time order.');
-    const before = V.state(forShow(without(data, 'listings', l), l.show_id), l.created_at);
+    const notYet = new Set(madeAt.get(l.show_id + '|' + instant(l.created_at)).filter(j => j >= i).map(j => data.listings[j].listing_id));
+    const prior = {...data, listings: data.listings.filter(x => !notYet.has(x.listing_id)), sales: data.sales.filter(s => !notYet.has(s.listing_id))};
+    const before = V.state(forShow(prior, l.show_id), l.created_at);
     need(showAt(l.show_id, l.created_at)?.listing_open, label + ' was created when its show was not open for listing.');
     for (const k of tickets) {
       const held = before.idx.tickets.get(k.ticket_id);
@@ -182,22 +195,44 @@ function validateSeed(ctx, data) {
 
   // Sales: made from a listing active at sold_at, at the price then in effect, seats allocated lowest-numbered first;
   // amounts, deadlines and the payout follow the rules.
-  const fees = data.fee_schedule;
+  // A sale event leaves the clock at its time, so the seller's next change to the listing (an edit, the delisting) is
+  // often made at the sale's own instant. What was made at one instant is ordered by how it is stored: the listing's
+  // entries at that instant in its price history, and the sales in data.sales. A sale is checked against the listing
+  // after k of its entries at that instant (the terms it was sold at), k never below what an earlier-stored sale at that
+  // instant used; a delisting at that instant came after every sale there (a delisted listing sells nothing). Anything
+  // stored at an earlier instant (a delisting, a price, a split rule) binds every later sale as before.
+  const fees = data.fee_schedule, used = new Map();
+  function saleProblem(s, label, before, l, at, venue) {
+    const o = V.ownState(before, l);
+    if (o.status !== 'active') return label + ' sells from a listing that was ' + o.status + ' then.';
+    if (!P.quantities(o.terms.split_rule, o.remaining.length).includes(s.quantity) || s.ticket_ids.length !== s.quantity) return label + ' breaks the split rule.';
+    const allocated = P.allocate(o.remainingSeats, s.quantity), seats = s.ticket_ids.map(id => idx.tickets.get(id).seat_id).sort(seatOrder);
+    if (JSON.stringify(allocated) !== JSON.stringify(seats)) return label + ' does not take the lowest-numbered seats left.';
+    if (s.price_per_ticket_cents !== o.price) return label + ' is not at the price in effect at the sale.';
+    if (s.delivery_method !== l.delivery_method || !same(s.deliver_by, P.deliverBy(o.terms.in_hand_at, s.sold_at, at.starts_at, venue.time_zone))) {
+      return label + ' has the wrong delivery method or deadline.';
+    }
+    return null;
+  }
   for (const s of data.sales) {
     const label = 'Sale ' + s.sale_id, l = idx.listings.get(s.listing_id);
     need(l && l.show_id === s.show_id, label + ' references an unknown listing.');
     const show = idx.shows.get(s.show_id), venue = idx.venues.get(show.venue_id);
     const before = V.state(forShow(without(data, 'sales', s), s.show_id), s.sold_at), shown = before.idx.listings.get(l.listing_id);
     need(shown, label + ' is dated before its listing.');
-    const o = V.ownState(before, shown), at = showAt(s.show_id, s.sold_at);
-    need(o.status === 'active', label + ' sells from a listing that was ' + o.status + ' then.');
-    need(P.quantities(o.terms.split_rule, o.remaining.length).includes(s.quantity) && s.ticket_ids.length === s.quantity, label + ' breaks the split rule.');
-    const allocated = P.allocate(o.remainingSeats, s.quantity), seats = s.ticket_ids.map(id => idx.tickets.get(id).seat_id).sort(seatOrder);
-    need(JSON.stringify(allocated) === JSON.stringify(seats), label + ' does not take the lowest-numbered seats left.');
-    need(s.price_per_ticket_cents === o.price, label + ' is not at the price in effect at the sale.');
+    const at = showAt(s.show_id, s.sold_at), t = instant(s.sold_at), key = l.listing_id + '|' + t, history = shown.price_history;
+    // The entries made at the sale's instant, after the one the listing was created with, may come before or after it.
+    const firstAt = history.findIndex(h => instant(h.at) === t), fixed = firstAt < 0 ? history.length : Math.max(1, firstAt);
+    const delisted = shown.delisted_at !== null && instant(shown.delisted_at) === t ? null : shown.delisted_at;
+    const sales = before.data.sales.filter(x => x.listing_id === l.listing_id), showThen = before.idx.shows.get(l.show_id);
+    let problem = null;
+    for (let k = used.get(key) ?? 0; k <= history.length - fixed; k++) {
+      const terms = {...shown, price_history: history.slice(0, fixed + k), delisted_at: delisted};
+      problem = saleProblem(s, label, before, {...terms, status: c.listingStatus(terms, sales, showThen)}, at, venue);
+      if (problem === null) {used.set(key, k); break;}
+    }
+    need(problem === null, problem);
     need(s.subtotal_cents === s.price_per_ticket_cents * s.quantity && s.seller_fee_cents === P.sellerFee(fees, s.subtotal_cents), label + ' has wrong amounts.');
-    need(s.delivery_method === l.delivery_method && same(s.deliver_by, P.deliverBy(o.terms.in_hand_at, s.sold_at, at.starts_at, venue.time_zone)),
-      label + ' has the wrong delivery method or deadline.');
     need((s.cancelled_at === null) === (s.cancelled_by === null), label + ' has an inconsistent cancellation.');
     // A show cancellation cancels the sale at the change's time; a seller cancels an undelivered sale before the start.
     if (s.cancelled_by === 'show') need(same(s.cancelled_at, c.timeline(show).cancelled_at), label + ' is cancelled by the show at another time than its cancellation.');
@@ -263,7 +298,9 @@ function validateSeed(ctx, data) {
   }
 
   // Claims: one open claim per purchase at a time, inside the claim window, with decisions that match the purchase.
-  for (const cl of data.claims) {
+  // Claims filed at one instant are stored in the order they were filed (claims.file only appends), so a claim withdrawn
+  // or decided at the instant another is filed came first: the order, not the time alone, says which one was open.
+  for (const [i, cl] of data.claims.entries()) {
     const label = 'Claim ' + cl.claim_id, p = idx.purchases.get(cl.purchase_id);
     need(p, label + ' references an unknown purchase.');
     const show = idx.shows.get(p.show_id), venue = idx.venues.get(show.venue_id), at = showAt(p.show_id, cl.filed_at);
@@ -279,8 +316,10 @@ function validateSeed(ctx, data) {
       label + ' refund does not match its purchase.');
     need(cl.status === c.claimStatus(cl), label + ' status ' + cl.status + ' does not match its history.');
     const end = [cl.decided_at, cl.withdrawn_at, cl.closed_at].find(x => x !== null) ?? null;
-    for (const other of data.claims) {
-      if (other === cl || other.purchase_id !== cl.purchase_id || instant(other.filed_at) < instant(cl.filed_at)) continue;
+    for (const [j, other] of data.claims.entries()) {
+      if (other === cl || other.purchase_id !== cl.purchase_id) continue;
+      const gap = instant(other.filed_at) - instant(cl.filed_at);
+      if (gap < 0 || gap === 0 && j < i) continue;
       need(end !== null && instant(end) <= instant(other.filed_at), 'Purchase ' + p.purchase_id + ' has two open claims at once.');
     }
   }
