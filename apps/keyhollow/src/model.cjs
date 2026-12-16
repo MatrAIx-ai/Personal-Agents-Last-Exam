@@ -123,6 +123,7 @@ function validateSeed(ctx, data) {
     if (!rules.siteName(b.domain) || !time.validDate(b.breach_date) || b.breach_date > time.localDate(b.reported_at, org.time_zone)) {
       bad('Breach ' + b.id + ' needs a .example domain and a breach date no later than its report.');
     }
+    if (!rules.validPublishedTypes(b.exposed, b.exposed_as_published)) bad('Breach ' + b.id + ' needs the published wording of each exposed data type, in the same order.');
   }
   unique(data.emergency, 'emergency arrangement');
   unique(data.emergency.flatMap(a => a.requests), 'emergency request');

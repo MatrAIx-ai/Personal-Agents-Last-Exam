@@ -52,6 +52,13 @@ for (const name of NAMES) test('datasets: ' + name + ' loads, fits the plan and 
   for (const u of seed.items.flatMap(i => i.revisions.map(r => r.values.username)).filter(u => u && u.includes('@'))) assert.match(u, /\.example$/);
 });
 
+// The real-data check looks a label up by record ID alone, across every seed, so no breach ID may repeat between datasets.
+test('datasets: breach IDs are unique across the three datasets, and each keeps its published data types', () => {
+  const breaches = NAMES.flatMap(name => load(name).seed.breaches);
+  assert.equal(new Set(breaches.map(b => b.id)).size, breaches.length);
+  for (const b of breaches) assert.ok(rules.validPublishedTypes(b.exposed, b.exposed_as_published), b.id);
+});
+
 test('datasets: every arrangement status appears across the three datasets', () => {
   const all = new Set(index.datasets.flatMap(d => Object.keys(d.statuses.arrangement)));
   assert.deepEqual([...all].sort(), ['offered', 'ready', 'revoked']);

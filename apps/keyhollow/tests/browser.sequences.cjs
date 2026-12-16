@@ -311,18 +311,19 @@ async function reportsSequence(browser) {
   try {
     await r.redraw(() => r.link('Reports').click());
     await frame(r, seq, {action:'Open "Reports" in the side menu.',
-      expected:'Five tiles count exposed, reused, weak and former-member passwords and breaches needing attention; the exposed list names Cinevault and its breach.',
+      expected:'Five report cards, each opening its own report: exposed, reused and weak passwords, data breaches and passwords known to former members. Exposed passwords reads 1 login found.',
       focus:'.page', limit:20,
       mcp:async () => { const x = await report(); return ['Agent keyhollow.report.get: exposed ' + x.exposed.map(e => e.title).join(', ') + '; reused ' + x.reused.length + ', weak ' + x.weak.length + ', former members ' + x.former_members.length]; }});
     await r.redraw(() => r.page.getByRole('link', {name:/Known to former members/}).click());
-    await frame(r, seq, {action:'Click the tile "Known to former members".',
-      expected:'The list shows each login a former member could still know, with who that is, and the view has an address of its own.',
+    await frame(r, seq, {action:'Click the card "Known to former members".',
+      expected:'The report opens on a page of its own and lists each login a former member could still know, with who that is.',
       focus:'.page > :last-child', limit:8,
       mcp:async () => { const x = await report(); return ['Agent keyhollow.report.get: ' + x.former_members.length + ' logins known to former members', address(r)]; }});
+    await r.redraw(() => r.link('All reports').click());
     await r.redraw(() => r.page.getByRole('link', {name:/Exposed passwords/}).click());
     await r.redraw(() => r.link('Change password').click());
     await r.page.getByLabel('Generate a new password when I save').check();
-    await frame(r, seq, {action:'Go back to "Exposed passwords", click "Change password" for Cinevault and choose "Generate a new password when I save".',
+    await frame(r, seq, {action:'Go back to "All reports", open "Exposed passwords", click "Change password" for Cinevault and choose "Generate a new password when I save".',
       expected:'The edit page of Cinevault opens. Keyhollow, not the page, will create the new password when the form is saved.',
       focus:'.edit-form', limit:16,
       mcp:async () => { const item = (await r.get('keyhollow.item.get', {id:'item-47'})).item; return ['Agent keyhollow.item.get item-47: revision ' + latest(item).number]; }});
@@ -334,7 +335,7 @@ async function reportsSequence(browser) {
         return ['Agent keyhollow.item.get item-47: revision ' + latest(item).number + ', origin ' + latest(item).origin + ', changed ' + latest(item).changed.join(', ')]; }});
     await r.redraw(() => r.link('Reports').click());
     await frame(r, seq, {action:'Open "Reports" again.',
-      expected:'Cinevault is no longer exposed: its password now postdates the breach report, and the breach needs no more attention.',
+      expected:'Exposed passwords reads None found and no data breach needs attention: Cinevault\'s password now postdates the breach report.',
       focus:'.page', limit:20,
       mcp:async () => { const x = await report(); return ['Agent keyhollow.report.get: ' + x.exposed.length + ' exposed passwords, ' + x.breaches.filter(b => !b.resolved).length + ' breaches needing attention']; }});
   } finally { await r.close(); }
@@ -442,7 +443,7 @@ async function phoneSequence(browser) {
       mcp:async () => [await width()]});
     await r.redraw(() => r.link('Reports').tap());
     await frame(r, seq, {action:'Tap "Reports" in the menu.',
-      expected:'The reports open with the tiles in two columns.',
+      expected:'The reports open as one column of report cards.',
       focus:'.page', limit:8,
       mcp:async () => [address(r), await width()]});
     await r.redraw(() => r.link('Vault').tap());

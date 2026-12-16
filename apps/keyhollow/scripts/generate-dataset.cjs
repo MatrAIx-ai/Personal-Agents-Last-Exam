@@ -65,7 +65,7 @@ function drawBreaches(specs) {
       used.add(c.key);
       months.add(month(c));
       return {id:spec.name.slice(0, 2) + '-br-' + (i + 1), key:c.key, site, breach_date:c.breach_date,
-        reported:time.iso(Date.parse(c.added_at), ZONE), exposed:c.exposed, fixLater};
+        reported:time.iso(Date.parse(c.added_at), ZONE), exposed:c.exposed, exposed_as_published:c.exposed_as_published, fixLater};
     }));
   }
   return drawn;
@@ -292,9 +292,9 @@ function build(spec, breaches) {
   }));
 
   // Breaches, and the rotations that follow most of them.
-  breaches.forEach(({id, site, breach_date, reported, exposed, fixLater}) => {
+  breaches.forEach(({id, site, breach_date, reported, exposed, exposed_as_published, fixLater}) => {
     plan(reported, w => event(w, 'keyhollow.breach.reported', {breach_id:id,
-      domain:site + '.example', breach_date, exposed, source_label:'Have I Been Pwned'}));
+      domain:site + '.example', breach_date, exposed, exposed_as_published, source_label:'Have I Been Pwned'}));
     plan(plus(reported, r.int(60 * 24, 60 * 24 * 10)), w => {
       const d = derived(w), b = d.breaches.get(id);
       b.exposed_login_ids.forEach((id, j) => {

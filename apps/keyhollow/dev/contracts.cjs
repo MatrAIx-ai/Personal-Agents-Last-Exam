@@ -19,6 +19,8 @@ const en = (...values) => ({enum:values});
 const cause = {type:'string', pattern:'^(seed|request:[^\\s]+|event:[^\\s]+)$', maxLength:200};
 // A breach's data types are kept as the source publishes them, written in lowercase with underscores.
 const dataTypes = arr({type:'string', pattern:'^[a-z0-9]+(_[a-z0-9]+)*$', maxLength:80}, {minItems:1, maxItems:40, uniqueItems:true});
+// The source's own wording of each type, beside its key and in the same order.
+const publishedTypes = arr(str(1, 80), {minItems:1, maxItems:40});
 const level = en('view', 'edit', 'manage');
 const FIELDS = ['title','tags','favourite','username','password','urls','totp_seed','passkey','cardholder','number','expiry',
   'security_code','note','full_name','date_of_birth','address','document_number'];
@@ -63,7 +65,7 @@ const seed = {
       revoked_at:nul(dt), revoked_reason:nul(en('revoked_by_member', 'item_trashed', 'creator_departed')), cause, revoked_cause:nul(cause)}), {maxItems:10000}),
     link_views:arr(obj({id:kindId('lv'), link_id:kindId('link'), at:dt, viewer_label:str(1, 200), cause}), {maxItems:100000}),
     breaches:arr(obj({id:ID, domain:str(1, 253), breach_date:date, exposed:dataTypes,
-      source_label:str(1, 200), reported_at:dt, cause}), {maxItems:1000}),
+      exposed_as_published:publishedTypes, source_label:str(1, 200), reported_at:dt, cause}), {maxItems:1000}),
     emergency:arr(obj({id:kindId('em'), contact_person_id:ID, waiting_hours:int(1, 8760), vault_ids:arr(kindId('vault'), {minItems:1, uniqueItems:true}),
       status:en('offered', 'ready', 'revoked'), offered_at:dt, ready_at:nul(dt), revoked_at:nul(dt), cause, revoked_cause:nul(cause),
       requests:arr(obj({id:kindId('emr'), requested_at:dt, grant_at:dt, message:nul(str(0, 500)), status:en('pending', 'approved', 'declined'),
@@ -84,7 +86,7 @@ const events = {
   $schema:'https://json-schema.org/draft/2020-12/schema', $id:'urn:pale:keyhollow:events:1',
   oneOf:[
     envelope('keyhollow.breach.reported', obj({breach_id:ID, domain:str(1, 253), breach_date:date,
-      exposed:arr({type:'string'}), source_label:str(1, 200)})),
+      exposed:arr({type:'string'}), exposed_as_published:arr({type:'string'}), source_label:str(1, 200)})),
     envelope('keyhollow.invite.accepted', {oneOf:[obj({kind:{const:'member'}, member_id:ID}), obj({kind:{const:'emergency_contact'}, emergency_id:ID})]}),
     envelope('keyhollow.member.departed', obj({member_id:ID, reason:en('left', 'removed_by_organizer'), by_member_id:ID}, ['member_id', 'reason'])),
     envelope('keyhollow.item.changed_by_member', obj({item_id:ID, member_id:ID, changes:obj({title:str(1, 200), username:str(1, 200),
@@ -197,7 +199,8 @@ const tools = [
   tool('keyhollow.report.get', true, 'Security report over the logins the member can see: weak, reused, breach-exposed and former-member lists with reasons, and every breach with its logins and whether it is resolved.', {},
     {weak:arr(reportRow({reasons:arr({type:'string'})})), reused:arr(reportRow({reuse_count:int(2), reused_with:arr(ID)})),
       exposed:arr(reportRow({breach_ids:arr(ID)})), former_members:arr(reportRow({members:arr(obj({member_id:ID, departed_at:dt}))})),
-      breaches:arr(obj({id:ID, domain:{type:'string'}, breach_date:date, exposed:arr({type:'string'}), source_label:{type:'string'}, reported_at:dt,
+      breaches:arr(obj({id:ID, domain:{type:'string'}, breach_date:date, exposed:arr({type:'string'}),
+        exposed_as_published:arr({type:'string'}), source_label:{type:'string'}, reported_at:dt,
         login_ids:arr(ID), exposed_login_ids:arr(ID), resolved:bool}))}),
   tool('keyhollow.share_link.create', false, 'Create a time-limited link to a copy of an active item\'s current revision. Expiry 1 to 30 days (default 7), view limit 1 to 10, recipient anyone_with_link or one .example email address.',
     {item_id:ID, expiry_days:{type:'integer'}, max_views:{type:'integer'}, recipient:str(1, 320)}, {link}, ['item_id', 'max_views', 'recipient']),

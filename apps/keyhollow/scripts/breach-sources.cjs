@@ -12,7 +12,7 @@
 //     breach page not yet saved as <folder>/hibp-pages/<Name>.mhtml; once all are saved,
 //     writes evidence/data/labels.json and <folder>/parsed.jsonl for collect_stats.py
 const fs = require('node:fs'), path = require('node:path'), crypto = require('node:crypto');
-const time = require('../src/time.cjs');
+const time = require('../src/time.cjs'), rules = require('../src/rules.cjs');
 
 const SOURCE_ID = 'hibp-breaches', ZONE = 'America/New_York', FROM = '2025-01-01', CLOCK = '2026-12-31T18:00:00-05:00';
 const ROOT = path.join(__dirname, '..'), CANDIDATES = path.join(__dirname, 'breach-candidates.json');
@@ -21,8 +21,6 @@ const LIST = 'hibp-list/breaches.json', PAGES = 'hibp-pages';
 const EXCLUDED = ['IsFabricated', 'IsSpamList', 'IsMalware', 'IsStealerLog', 'IsSensitive', 'IsRetired'];
 
 const sha256 = buf => crypto.createHash('sha256').update(buf).digest('hex');
-// "Family members' names" becomes family_members_names: lowercase with underscores, as the App stores it.
-const dataType = s => s.toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_+|_+$/g, '');
 const pagePath = name => PAGES + '/' + name + '.mhtml';
 const word = s => s && s.length >= 3 ? s : null;
 const arg = name => { const i = process.argv.indexOf(name); return i > 0 ? process.argv[i + 1] : undefined; };
@@ -38,7 +36,10 @@ function candidates(raw) {
   const names = {}, out = chosen.map((b, i) => {
     const key = 'c' + String(i + 1).padStart(3, '0');
     names[key] = b.Name;
-    return {key, breach_date:b.BreachDate, added_at:b.AddedDate, exposed:[...new Set(b.DataClasses.map(dataType))]};
+    // "Family members' names" is stored as family_members_names; the first wording of each key is kept beside it.
+    const types = new Map();
+    for (const s of b.DataClasses) if (!types.has(rules.dataTypeKey(s))) types.set(rules.dataTypeKey(s), s);
+    return {key, breach_date:b.BreachDate, added_at:b.AddedDate, exposed:[...types.keys()], exposed_as_published:[...types.values()]};
   });
   fs.writeFileSync(CANDIDATES, JSON.stringify({source_id:SOURCE_ID, list_collected_at:collectedAt, list_sha256:sha256(bytes),
     rule:`Breaches that occurred on or after ${FROM} and were added to the list between ${FROM} and ${CLOCK} (local dates in ${ZONE}), ` +

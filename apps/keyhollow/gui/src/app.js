@@ -16,7 +16,6 @@ const FIELD = {username:'Username', password:'Password', urls:'Websites', totp_s
   passkey:'Passkey', cardholder:'Cardholder name', number:'Card number', expiry:'Expiration', security_code:'Security code', note:'Note',
   full_name:'Full name', date_of_birth:'Date of birth', address:'Address', document_number:'Document number', title:'Name', tags:'Tags',
   favourite:'Favourite'};
-const typeWords = kind => kind.replace(/_/g, ' ');
 const WEAK = {too_short:'Too short', too_few_character_classes:'Too few kinds of characters', common_password:'A commonly used password'};
 const CLASSES = [['lower', 'Lowercase (a–z)'], ['upper', 'Uppercase (A–Z)'], ['digits', 'Numbers (0–9)'], ['symbols', 'Symbols (!#$%&*+=?@^_~)']];
 const TYPE_FIELDS = {login:['username', 'password', 'totp_seed', 'urls'], card:['cardholder', 'number', 'expiry', 'security_code'],
@@ -224,6 +223,7 @@ const ROUTES = [
   [/^\/organization\/members$/, membersPage, 'members'],
   [/^\/organization\/vaults$/, accessPage, 'access'],
   [/^\/reports$/, reportsPage, 'reports'],
+  [/^\/reports\/([a-z-]+)$/, (p, m, rd) => reportPage(m[1], p, rd), 'reports'],
   [/^\/emergency$/, emergencyPage, 'emergency'],
   [/^\/activity$/, activityPage, 'activity']
 ];
@@ -849,18 +849,34 @@ function newVaultDialog(active) {
     }});
 }
 
-// Security report.
-const REPORTS = [['exposed', 'Exposed passwords', 'Passwords in a reported data breach'], ['reused', 'Reused passwords', 'Passwords used for more than one login'],
-  ['weak', 'Weak passwords', 'Passwords that are short, simple or common'], ['former_members', 'Known to former members', 'Passwords someone who left could still know'],
-  ['breaches', 'Data breaches', 'Breaches reported for sites you use']];
+// Security reports. As on the web vault's Reports page, #/reports is a grid of report cards and each card
+// opens its own report; "Known to former members" is Keyhollow's own card.
+const REPORTS = [
+  ['exposed-passwords', 'exposed', 'Exposed passwords', 'Passwords in your vaults that were exposed in a reported data breach. Change them.'],
+  ['reused-passwords', 'reused', 'Reused passwords', 'Passwords used for more than one login. A breach of one site puts the others at risk.'],
+  ['weak-passwords', 'weak', 'Weak passwords', 'Passwords that are short, use few kinds of characters or are easy to guess.'],
+  ['data-breaches', 'breaches', 'Data breaches', 'Breaches reported for the sites your logins use, with what each one exposed.'],
+  ['former-members', 'former_members', 'Known to former members', 'Current passwords that someone who has left the organization could still know.']];
+const reportCount = (report, key) => key === 'breaches' ? report.breaches.filter(b => !b.resolved).length : report[key].length;
 async function reportsPage(params, _, rd) {
+  const report = await rd('keyhollow.report.get');
+  const summary = key => {
+    const n = reportCount(report, key);
+    if (key === 'breaches') return n ? plural(n, 'breach', 'breaches') + (n === 1 ? ' needs' : ' need') + ' attention' : plural(report.breaches.length, 'breach', 'breaches') + ', none need attention';
+    return n ? plural(n, 'login') + ' found' : 'None found';
+  };
+  return {title:'Reports', body:el('div', {class:'page'}, el('p', {class:'muted'}, 'Reports cover the active logins in the vaults you can see, as of ' + fmtDateTime(ctx.now) + '.'),
+    el('div', {class:'report-grid'}, REPORTS.map(([slug, key, label, hint]) => el('a', {href:'#/reports/' + slug, class:'report-card'},
+      el('span', {class:'report-art art-' + key, 'aria-hidden':'true'}),
+      el('span', {class:'report-text'}, el('strong', {}, label), el('span', {class:'muted'}, hint),
+        badge(summary(key), reportCount(report, key) ? 'bad' : 'good'))))))};
+}
+async function reportPage(slug, params, rd) {
+  const entry = REPORTS.find(r => r[0] === slug);
+  if (!entry) return notFound();
+  const [, key, label, hint] = entry;
   const [report, members, items, policy] = await Promise.all([rd('keyhollow.report.get'), rd('keyhollow.members.list'), rd('keyhollow.items.list'), rd('keyhollow.policy.get')]);
   const names = new Map(members.members.map(m => [m.id, m.name])), byId = new Map(items.items.map(i => [i.id, i]));
-  const view = REPORTS.some(r => r[0] === params.get('view')) ? params.get('view') : 'exposed';
-  const count = key => key === 'breaches' ? report.breaches.filter(b => !b.resolved).length : report[key].length;
-  const tiles = el('div', {class:'tiles'}, REPORTS.map(([key, label, hint]) => el('a', {href:'#/reports?view=' + key, class:'tile' + (view === key ? ' on' : ''),
-    'aria-current':view === key ? 'true' : 'false'}, el('span', {class:'tile-count' + (count(key) ? ' warn' : '')}, String(count(key))), el('strong', {}, label),
-    el('small', {}, key === 'breaches' ? plural(report.breaches.length, 'breach', 'breaches') + ' reported, ' + count(key) + ' need attention' : hint))));
   const itemCell = row => {
     const item = byId.get(row.item_id);
     return el('td', {class:'name-cell'}, item ? itemIcon(item) : null, el('div', {}, el('a', {href:'#/item/' + encodeURIComponent(row.item_id), class:'item-link'}, row.title),
@@ -882,16 +898,17 @@ async function reportsPage(params, _, rd) {
     former_members:() => table(['Login', 'Known to', ''], report.former_members.map(r => el('tr', {}, itemCell(r),
       el('td', {}, r.members.map(m => (names.get(m.member_id) || 'A former member') + ', left ' + fmtDate(m.departed_at)).join('; ')), el('td', {class:'row-actions'}, fix(r)))),
       'No current password is known to someone who left.'),
+    // The data types are shown in the wording the breach's source published.
     breaches:() => table(['Site', 'Breach date', 'Reported', 'What was exposed', 'Your logins', 'Status'], report.breaches.slice().sort((a, b) => Date.parse(b.reported_at) - Date.parse(a.reported_at)).map(b => el('tr', {},
       el('td', {class:'name-cell'}, mark(b.domain.replace(/\.example$/, '').split('.').at(-1)), el('div', {}, el('strong', {}, b.domain), el('small', {}, 'Source: ' + b.source_label))),
       el('td', {}, fmtLocalDate(b.breach_date)), el('td', {}, fmtDateTime(b.reported_at)),
-      el('td', {}, capital(listText(b.exposed.map(typeWords)))),
+      el('td', {}, b.exposed_as_published.join(', ')),
       el('td', {}, b.login_ids.length ? b.login_ids.map(id => el('div', {}, el('a', {href:'#/item/' + encodeURIComponent(id), class:'item-link'}, byId.get(id)?.title || 'A login'),
         b.exposed_login_ids.includes(id) ? el('small', {class:'warn-text'}, 'Password exposed') : null)) : el('span', {class:'muted'}, 'None')),
       el('td', {}, b.resolved ? badge('Resolved', 'good') : badge('Needs attention', 'bad')))), 'No breaches have been reported.')
   };
-  return {title:'Reports', body:el('div', {class:'page'}, el('p', {class:'muted'}, 'Reports cover the active logins in the vaults you can see, as of ' + fmtDateTime(ctx.now) + '.'),
-    tiles, card(REPORTS.find(r => r[0] === view)[1], views[view]()))};
+  return {title:label, body:el('div', {class:'page'}, el('a', {href:'#/reports', class:'back-link'}, 'All reports'),
+    el('p', {class:'muted'}, hint + ' As of ' + fmtDateTime(ctx.now) + '.'), card(null, views[key]()))};
 }
 
 // Emergency access.

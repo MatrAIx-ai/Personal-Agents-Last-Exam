@@ -96,6 +96,13 @@ function validDataTypes(list) {
   return Array.isArray(list) && list.length >= 1 && list.length <= 40 && new Set(list).size === list.length &&
     list.every(x => typeof x === 'string' && x.length <= 80 && DATA_TYPE.test(x));
 }
+// "Driver's licenses" is stored as driver_s_licenses, which cannot be turned back into the source's wording,
+// so the published wording is kept beside each key, in the same order.
+const dataTypeKey = s => s.toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_+|_+$/g, '');
+function validPublishedTypes(keys, published) {
+  return Array.isArray(published) && Array.isArray(keys) && published.length === keys.length &&
+    published.every((s, i) => typeof s === 'string' && s.trim() === s && s.length >= 1 && s.length <= 80 && dataTypeKey(s) === keys[i]);
+}
 function breachExposes(breach, login, zone) {
   if (!breach.exposed.includes('passwords') || login.password === null || !breachMatches(breach, login)) return false;
   const set = Date.parse(login.password_set_at);
@@ -209,6 +216,6 @@ function fieldProblem(name, value) {
 }
 
 module.exports = {TYPES, LEVELS, atLeast, characterClasses, COMMON_WORDS, COMMON_PATTERNS, COMMON_PASSWORDS, weakReasons,
-  reuseCounts, siteName, parseHttps, validSite, validEmail, editDistance, isLookalike, matchUrl, breachMatches, validDataTypes, breachExposes,
+  reuseCounts, siteName, parseHttps, validSite, validEmail, editDistance, isLookalike, matchUrl, breachMatches, validDataTypes, dataTypeKey, validPublishedTypes, breachExposes,
   formerMemberKnows, itemStatus, purgeAt, linkStatus, requestStatus, grantAt, CLASS_NAMES, generatePassword,
   base32Decode, hotp, totp, changedFields, fieldProblem};

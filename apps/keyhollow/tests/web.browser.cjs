@@ -40,6 +40,8 @@ const read = file => JSON.parse(fs.readFileSync(path.join(app, file), 'utf8'));
     page.on('console', m => { if (m.type() === 'error' && !/Failed to load resource/.test(m.text())) errors.push(m.text()); });
     const settled = () => page.locator('#app[aria-busy=false]').waitFor();
     const go = async hash => { await page.evaluate(h => { location.hash = h; }, hash); await settled(); };
+    // The page is not busy yet when Save is clicked, so wait for the form to leave for the item page before reading back.
+    const saved = async () => { await page.waitForURL(/#\/item\/[^/?]+$/); await settled(); };
     const dialog = page.locator('dialog[open]');
     const button = (name, scope = page) => scope.getByRole('button', {name, exact:true}).first();
 
@@ -63,13 +65,13 @@ const read = file => JSON.parse(fs.readFileSync(path.join(app, file), 'utf8'));
     }
 
     // Reload, back, forward and a direct visit return the same page.
-    await go('#/reports?view=weak');
+    await go('#/reports/weak-passwords');
     await page.reload(); await settled();
-    record('Reload keeps the page and its view', page.url().endsWith('#/reports?view=weak') && await page.locator('.tile.on').innerText().then(t => t.includes('Weak')));
+    record('Reload keeps the page and its report', page.url().endsWith('#/reports/weak-passwords') && await page.locator('.page-title').innerText().then(t => t.includes('Weak')));
     await page.goBack(); await settled();
     record('Back returns to the previous page', page.url().endsWith('#/activity'));
     await page.goForward(); await settled();
-    record('Forward returns again', page.url().endsWith('#/reports?view=weak'));
+    record('Forward returns again', page.url().endsWith('#/reports/weak-passwords'));
     const direct = await context.newPage();
     await direct.goto(host.url + '/#/organization/members?show=former');
     await direct.locator('#app[aria-busy=false]').waitFor();
@@ -107,14 +109,14 @@ const read = file => JSON.parse(fs.readFileSync(path.join(app, file), 'utf8'));
     record('A stale form shows the conflict and saves nothing', !(await agent.call('keyhollow.item.get', {id:'item-17'})).item.title.includes('Sitter instructions'));
     await button('Reload the latest version').click(); await settled();
     await page.getByLabel('Name', {exact:true}).fill('Sitter instructions');
-    await button('Save').click(); await settled();
+    await button('Save').click(); await saved();
     record('Edit reads back through MCP', (await agent.call('keyhollow.item.get', {id:'item-17'})).item.title === 'Sitter instructions');
 
     // New login with a generated password.
     await go('#/item/new?type=login');
     await page.getByLabel('Name', {exact:true}).fill('Harbor Credit Union');
     await page.getByLabel('Website').first().fill('https://www.harborcu.example/login');
-    await button('Save').click(); await settled();
+    await button('Save').click(); await saved();
     const created = (await data()).items.find(i => i.revisions[0].values.title === 'Harbor Credit Union');
     record('New login saved with a generated password', created && created.revisions[0].origin === 'generated' && page.url().endsWith('#/item/' + created.id));
 
@@ -182,7 +184,7 @@ const read = file => JSON.parse(fs.readFileSync(path.join(app, file), 'utf8'));
     for (const [name, hash] of Object.entries(pairs)) {
       await phone.evaluate(h => { location.hash = h; }, hash); await phoneSettled();
       const fit = await phone.evaluate(() => {
-        const first = document.querySelector('#content').querySelector('.list-pane, .detail-pane, .card, .page > *, .tiles, .empty');
+        const first = document.querySelector('#content').querySelector('.list-pane, .detail-pane, .card, .page > *, .report-grid, .empty');
         return {width:document.documentElement.scrollWidth, view:innerWidth, top:first ? first.getBoundingClientRect().top : Infinity};
       });
       record(name + ' page fits a 390-pixel phone screen', fit.view === 390 && fit.width <= 390);

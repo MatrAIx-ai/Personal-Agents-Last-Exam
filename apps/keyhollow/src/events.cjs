@@ -15,10 +15,14 @@ const HANDLERS = {
     if (!rules.validDataTypes(p.exposed)) {
       fail('invalid_value', 'A breach exposes 1 to 40 distinct data types, each in lowercase with underscores.');
     }
+    if (!rules.validPublishedTypes(p.exposed, p.exposed_as_published)) {
+      fail('invalid_value', 'Each exposed data type needs the wording its source published, in the same order.');
+    }
     if (!time.validDate(p.breach_date) || p.breach_date > time.localDate(at, d.zone)) {
       fail('invalid_value', 'The breach date is a calendar date no later than the report\'s local date.');
     }
-    const breach = {id:p.breach_id, domain:p.domain, breach_date:p.breach_date, exposed:[...p.exposed], source_label:p.source_label, reported_at:at, cause};
+    const breach = {id:p.breach_id, domain:p.domain, breach_date:p.breach_date, exposed:[...p.exposed],
+      exposed_as_published:[...p.exposed_as_published], source_label:p.source_label, reported_at:at, cause};
     data.breaches.push(breach);
     c.activity(data, {at, kind:'breach.reported', object_type:'breach', object_id:breach.id, cause});
     const visible = data.items.filter(i => i.type === 'login' && d.items.get(i.id).visible && d.items.get(i.id).status === 'active' &&

@@ -28,6 +28,7 @@ test('seed: sites and emails stay on .example and card numbers start with 9', ()
   refused(s => { s.links[0].recipient = 'sitter@mail.com'; }, /outside \.example/);
   refused(s => { s.items[2].revisions[0].values.number = '4400275839264735'; }, /starting with 9/);
   refused(s => { s.breaches[0].domain = 'streamly.com'; }, /\.example domain/);
+  refused(s => { s.breaches[0].exposed_as_published = ['Passwords', 'Email addresses']; }, /published wording/);
 });
 
 test('seed: vaults keep an active manager and access entries stay within membership', () => {

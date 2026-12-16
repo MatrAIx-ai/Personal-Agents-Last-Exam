@@ -91,7 +91,7 @@ const READS = {
       if (f.known_to_former_members.length) report.former_members.push({...row, members:f.known_to_former_members});
     }
     for (const b of data.breaches) report.breaches.push({id:b.id, domain:b.domain, breach_date:b.breach_date, exposed:[...b.exposed],
-      source_label:b.source_label, reported_at:b.reported_at, ...copy(d.breaches.get(b.id))});
+      exposed_as_published:[...b.exposed_as_published], source_label:b.source_label, reported_at:b.reported_at, ...copy(d.breaches.get(b.id))});
     return report;
   },
   'keyhollow.share_links.list'(ctx, data, d) {

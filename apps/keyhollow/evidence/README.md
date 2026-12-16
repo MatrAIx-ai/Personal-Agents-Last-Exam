@@ -27,7 +27,7 @@ The plan names ten layout pairs at a 1440 by 900 viewport. The table records the
 | `links` | `#/links` | [share-03](gui/share-03.png) | Not captured yet | Not scored |
 | `members` | `#/organization/members` | [members-02](gui/members-02.png) | Not captured yet | Not scored |
 | `access` | `#/organization/vaults` | [members-04](gui/members-04.png) | Not captured yet | Not scored |
-| `reports` | `#/reports` | [reports-01](gui/reports-01.png) | Not captured yet | Not scored |
+| `reports` | `#/reports` | [reports-01](gui/reports-01.png) | Not captured yet. Limited state on a free account: Bitwarden's help page says most reports need premium and the Data breach report is free, so the capture shows the card grid as a free account sees it. Bitwarden's unsecured websites and inactive two-step login cards have no Keyhollow report, because every saved site is HTTPS and the App keeps no list of sites that offer two-step login; Keyhollow's former-members card has no Bitwarden counterpart. | Not scored |
 | `emergency` | `#/emergency` | [emergency-01](gui/emergency-01.png) | Expected N/A: needs a paid plan | Not scored |
 | `trash` | `#/trash` | [trash-02](gui/trash-02.png) | Not captured yet | Not scored |
 | `activity` | `#/activity` | No sequence frame; taken by the browser run | Expected N/A: event logs need an organization plan | Not scored |

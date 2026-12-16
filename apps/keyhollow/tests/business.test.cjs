@@ -50,8 +50,9 @@ test('package: the smoke fixture is valid and starts in the documented situation
   assert.equal(typeof f.call(cases.write.name, cases.write.args).id, 'string');
 });
 
-test('package: the example scenario is one valid event that changes the data', () => {
-  const f = fixture(), before = f.data;
+test('package: the example scenario is one valid event that changes the default seed', () => {
+  const seed = read(read('app.json').fixtures.seed), binding = read(read('app.json').fixtures.binding);
+  const f = fixture({seed, binding, now:read('fixtures/clock.json').initial_time}), before = f.data;
   f.event(read('examples/scenario.json'));
   assert.notDeepEqual(f.data, before);
 });

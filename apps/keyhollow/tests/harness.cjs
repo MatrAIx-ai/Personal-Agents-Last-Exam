@@ -18,7 +18,7 @@ const output = new Map(tools.map(t => [t.name, compile(t.outputSchema, root)]));
 function fixture({logging = true, seed, binding, now} = {}) {
   let data = structuredClone(seed || require('../fixtures/minimal.json'));
   const logs = [];
-  const ctx = {app_id:app, role:'agent', virtual_now:now || require('../fixtures/clock.json').initial_time,
+  const ctx = {app_id:app, role:'agent', virtual_now:now || require('../fixtures/minimal.clock.json').initial_time,
     binding:structuredClone(binding || require('../fixtures/binding.json'))};
   if (logging) ctx.log = (step, details = {}) => logs.push({step, details:structuredClone(details)});
   function validate(value) {

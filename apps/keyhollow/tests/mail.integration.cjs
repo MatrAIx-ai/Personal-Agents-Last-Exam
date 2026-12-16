@@ -17,8 +17,11 @@ const check = (name, ok) => { assert.ok(ok, name); report.checks.push(name); };
 
 const mailSeed = {account_id:'mail-rina', owner_person_id:'person-rina', address:'rina.okafor@mail.example', messages:[]};
 const mailBinding = {people:[{person_id:'person-rina', name:'Rina Okafor'}], accounts:[{app_id:'mail', account_id:'mail-rina', owner_person_id:'person-rina'}], objects:{}};
+// The default seed is the family dataset; these checks run on the smoke fixture at its own clock.
+const smoke = {data:require('../fixtures/minimal.json'), binding:require('../fixtures/binding.json'), virtual_now:require('../fixtures/minimal.clock.json').initial_time};
 const breach = {event_id:'evt-br-4', at:'2026-03-10T09:15:00-04:00', operation:'keyhollow.breach.reported', payload:{breach_id:'br-4',
-  domain:'shopmart.example', breach_date:'2026-02-28', exposed:['email_addresses', 'passwords'], source_label:'site notice'}};
+  domain:'shopmart.example', breach_date:'2026-02-28', exposed:['email_addresses', 'passwords'], exposed_as_published:['Email addresses', 'Passwords'],
+  source_label:'site notice'}};
 
 // One run: Keyhollow and Mail instances, the breach event, and a router with the given configuration.
 async function setup(dir, run, {config = 'router.config.json', rinaMail = true} = {}) {
@@ -32,6 +35,7 @@ async function setup(dir, run, {config = 'router.config.json', rinaMail = true} 
   const mail = await open('mail', 'agent', run, dir, 'kh-mail-reader', {registry:path.join(root, 'examples/registry.mail.json')});
   const registry = path.join(app, 'registry.local.json');
   const infra = await open('keyhollow', 'infra', run, dir, 'kh-infra', {registry});
+  assert.equal((await infra.call('env.load_seed', {expected_version:(await infra.call('env.snapshot')).version, ...smoke})).status, 'ready');
   const agent = await open('keyhollow', 'agent', run, dir, 'kh-host-reader', {registry});
   assert.equal((await infra.call('env.apply_event', {expected_version:(await infra.call('env.snapshot')).version, event:breach})).status, 'committed');
   const router = await open(null, null, null, null, 'kh-router', {commandArgs:[path.join(root, 'runtime/messaging/service.cjs'),
