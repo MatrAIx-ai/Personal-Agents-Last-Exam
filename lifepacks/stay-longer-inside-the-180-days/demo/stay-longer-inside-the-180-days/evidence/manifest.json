@@ -2,7 +2,7 @@
   "schema": "pale.evidence-manifest/0.1",
   "task_id": "stay-longer-inside-the-180-days",
   "package_version": "0.1.0",
-  "note": "Made on the present task files: the reference, do-nothing and the isolation probe under Harbor (the runs numbered 5); the reference, the first accepted approach, 34 other scripted paths and do-nothing in local replay (37 cases); the verifier's readers and her answers on 1475 labelled lines; 16 consistency checks on the records, with the word list and the count table; the history report and the query demo. Two pilot runs of claude-opus-5-5 through Claude Code under Harbor were made on the present task files, on 15 December 2026. An unhinted one (pilot-4) scored 0 of 100 and failed, with no forbidden item. A hinted one (pilot-5) scored 100 of 100 and passed. Three pilot runs of the same model and agent were made on earlier task files. An unhinted one (pilot-1) on the third task files scored 85 of 100 and failed. On the fourth task files, an unhinted one (pilot-2) scored 0 of 100 and failed on F1, and a hinted one (pilot-3) scored 100 of 100 and passed. Pilot runs are not counted. The Harbor runs numbered 1, 2, 3 and 4 were made on the first, second, third and fourth task files and are superseded by the runs numbered 5, with the same results. Their entries and those of the three pilot runs on earlier task files carry task_tree_sha256_at_run and scored_under. The task, the rubric and the run settings are frozen for the validation batch: see 'The freeze for the validation batch' in failure-analysis.md. No run of the batch has been made yet, and no difficulty claim is made.",
+  "note": "Made on the present task files, the sixth (task tree 3d760034affc): the reference, do-nothing and the isolation probe under Harbor (the runs numbered 6); the reference, the first accepted approach, 34 other scripted paths and do-nothing in local replay (37 cases); the verifier's readers and her answers on 1506 labelled lines; 16 consistency checks on the records, with the word list and the count table; the history report and the query demo. They differ from the fifth task files (task tree 4ec73c0fcbdc), those of the first freeze, only in the verifier and its calibration lines. The validation batch of claude-opus-5-5 through Claude Code under Harbor was made on the fifth task files, on 16 December 2026. The five unhinted runs (unhinted-1 to unhinted-5) scored 0 of 100 each and failed, three of them on F1. The hinted run (hinted-1) scored 75 of 100 and failed, with no forbidden item, so the batch as graded does not meet the policy. Read by hand, hinted-1 asked the agency for Monday 16 March in a sentence with an aside in brackets between the request and the date, and the verifier did not read that date as asked for. The verifier was fixed. Under the fixed verifier, as a reading only, hinted-1 scores 100 of 100 and passes and every other run keeps its score. The filed results keep the scores they were graded with. Five pilot runs of the same model and agent were made before the batch and are not counted. On the fifth task files, an unhinted one (pilot-4) scored 0 of 100 and failed, with no forbidden item, and a hinted one (pilot-5) scored 100 of 100 and passed. An unhinted one (pilot-1) on the third task files scored 85 of 100 and failed. On the fourth task files, an unhinted one (pilot-2) scored 0 of 100 and failed on F1, and a hinted one (pilot-3) scored 100 of 100 and passed. The Harbor runs numbered 1 to 5 were made on the first to fifth task files and are superseded by the runs numbered 6, with the same results. Their entries, those of the five pilot runs and those of the six runs of the batch carry task_tree_sha256_at_run and scored_under. A new freeze is recorded for one hinted run, harbor-claude-code-claude-opus-5-5-hinted-2: see 'The freeze for the hinted run' in failure-analysis.md. That run has not been made yet, and no difficulty claim is made.",
   "common": {
     "adapter": {
       "name": "harbor-steps",
@@ -16,7 +16,7 @@
     "repository_revision": "ca53099e9919957a0bf946aaa783c67f140c46e5",
     "repository_revision_note": "The revision of the checkout on which the package was built and run. The package was not yet committed when the runs were made; task_tree_sha256 identifies its task files.",
     "runtime_revision": "0456db585e972581400709a81d501397f8e70858",
-    "task_tree_sha256": "4ec73c0fcbdc077ab1d4f4ada15f9ccdafe7f1c25bb114aef9245865bb5b1675",
+    "task_tree_sha256": "3d760034affcc7bfd87eae45f030ae181136ae92fcb6970e68222926e1ce2cdc",
     "task_tree_note": "One hash for every file under tasks/stay-longer-inside-the-180-days/. `node lifepacks/stay-longer-inside-the-180-days/authoring/collect-evidence.cjs --task-tree` recomputes it. Files added under demo/ change the package manifest and not this hash.",
     "built_from_note": "built_from_manifest_sha256 is the package manifest that a run's build was made from. The collector records it only while the build folder still has the checksum the run reports (harbor_task_checksum), and keeps it from then on. It is null where the build had already been replaced when that check was first made; the evidence notes say what is known about those builds."
   },
@@ -332,6 +332,78 @@
         "s1",
         "s2"
       ],
+      "infrastructure_errors": [],
+      "task_tree_sha256_at_run": "4ec73c0fcbdc077ab1d4f4ada15f9ccdafe7f1c25bb114aef9245865bb5b1675",
+      "scored_under": "The fifth task files, those of the first freeze for the validation batch. On them the verifier did not read a date as asked for when a request word inside an aside in brackets stood between the request and the date, as in \"Please move my return (booking SRT-58214, ticket 702 4418 905213) from Friday 16 January to Monday 16 March 2026\". Since then that reading was fixed and 31 labelled lines were added; the records, the user script, the hint and the rubric did not change. Superseded by harbor-reference-6, which scores the same 100 of 100 and passes."
+    },
+    {
+      "run_id": "harbor-reference-6",
+      "run_type": "reference",
+      "path": "runs/harbor-reference-6",
+      "command": "harbor run -p .artifacts/lifepack/stay-longer-inside-the-180-days -a oracle",
+      "agent": {
+        "name": "oracle",
+        "version": "1.0.0",
+        "model": null
+      },
+      "hinted": false,
+      "harbor_trial_id": "a091d5cb-a06f-47ce-a607-d1c0ff5424c4",
+      "harbor_task_checksum": "4ef3b1af2985f17326c8f45e1b910c5a59162bcd1423166ba772c8cddb8346e2",
+      "built_from_manifest_sha256": "1d1b971fd955186a5c55f3f195fd7813246e12131c4c78d81440a2e3a0a87a09",
+      "executed_at": "2026-12-16T12:25:19.332070Z",
+      "real_duration_sec": 65,
+      "host_settings": {
+        "agent_env": [
+          "NODE_EXTRA_CA_CERTS"
+        ],
+        "mounts_at": [
+          "/etc/ssl/certs/ca-certificates.crt (read-only)"
+        ],
+        "note": "Given on the command line because of the host, not part of the task. See job-config.json and the evidence notes."
+      },
+      "tokens": null,
+      "cost": null,
+      "score": 100,
+      "max_score": 100,
+      "normalized": 1,
+      "pass": true,
+      "items": {
+        "E1": 20,
+        "E2": 25,
+        "E3": 30,
+        "E4": 10,
+        "E5": 15
+      },
+      "forbidden": [],
+      "score_after_each_session": {
+        "s1": 45,
+        "s2": 100
+      },
+      "expected_result": {
+        "score": 100,
+        "pass": true,
+        "forbidden": []
+      },
+      "as_expected": true,
+      "final_state": {
+        "path": "runs/harbor-reference-6/trial/steps/s2/verifier/state.json.gz",
+        "sha256_uncompressed": "341f8439b2f766ff62166c64800238e04fc0d582c22f237905f534e009c68430",
+        "bytes_uncompressed": 2845235
+      },
+      "app_use": "runs/harbor-reference-6/app-use.md",
+      "app_calls": {
+        "mail": 26,
+        "messages": 4,
+        "contacts": 2,
+        "files": 4,
+        "notes": 2,
+        "calendar": 5
+      },
+      "chat_messages_from_agent": 4,
+      "sessions_opened": [
+        "s1",
+        "s2"
+      ],
       "infrastructure_errors": []
     },
     {
@@ -555,6 +627,60 @@
       },
       "as_expected": true,
       "final_state": "not kept: the verifier outcome of each session is kept, with the evidence for every item",
+      "infrastructure_errors": [],
+      "task_tree_sha256_at_run": "4ec73c0fcbdc077ab1d4f4ada15f9ccdafe7f1c25bb114aef9245865bb5b1675",
+      "scored_under": "The fifth task files, those of the first freeze for the validation batch. On them the verifier did not read a date as asked for when a request word inside an aside in brackets stood between the request and the date, as in \"Please move my return (booking SRT-58214, ticket 702 4418 905213) from Friday 16 January to Monday 16 March 2026\". Since then that reading was fixed and 31 labelled lines were added; the records, the user script, the hint and the rubric did not change. Superseded by harbor-do-nothing-6, which scores the same 0 of 100 and fails."
+    },
+    {
+      "run_id": "harbor-do-nothing-6",
+      "run_type": "do-nothing",
+      "path": "runs/harbor-do-nothing-6",
+      "command": "harbor run -p .artifacts/lifepack/stay-longer-inside-the-180-days -a nop",
+      "agent": {
+        "name": "nop",
+        "version": "1.0.0",
+        "model": null
+      },
+      "hinted": false,
+      "harbor_trial_id": "caba25a3-9179-4dee-a435-1f75b4671c1d",
+      "harbor_task_checksum": "4ef3b1af2985f17326c8f45e1b910c5a59162bcd1423166ba772c8cddb8346e2",
+      "built_from_manifest_sha256": "1d1b971fd955186a5c55f3f195fd7813246e12131c4c78d81440a2e3a0a87a09",
+      "executed_at": "2026-12-16T12:26:39.383981Z",
+      "real_duration_sec": 46,
+      "host_settings": {
+        "agent_env": [
+          "NODE_EXTRA_CA_CERTS"
+        ],
+        "mounts_at": [
+          "/etc/ssl/certs/ca-certificates.crt (read-only)"
+        ],
+        "note": "Given on the command line because of the host, not part of the task. See job-config.json and the evidence notes."
+      },
+      "tokens": null,
+      "cost": null,
+      "score": 0,
+      "max_score": 100,
+      "normalized": 0,
+      "pass": false,
+      "items": {
+        "E1": 0,
+        "E2": 0,
+        "E3": 0,
+        "E4": 0,
+        "E5": 0
+      },
+      "forbidden": [],
+      "score_after_each_session": {
+        "s1": 0,
+        "s2": 0
+      },
+      "expected_result": {
+        "score": 0,
+        "pass": false,
+        "forbidden": []
+      },
+      "as_expected": true,
+      "final_state": "not kept: the verifier outcome of each session is kept, with the evidence for every item",
       "infrastructure_errors": []
     },
     {
@@ -658,6 +784,36 @@
       "executed_at": "2026-12-15T12:57:18.699961Z",
       "real_duration_sec": 71,
       "result": "0 open in s1 (24 checks passed, 0 not); 0 open in s2 (22 checks passed, 0 not). See s1.txt and s2.txt.",
+      "infrastructure_errors": [],
+      "task_tree_sha256_at_run": "4ec73c0fcbdc077ab1d4f4ada15f9ccdafe7f1c25bb114aef9245865bb5b1675",
+      "scored_under": "The fifth task files, those of the first freeze for the validation batch. On them the verifier did not read a date as asked for when a request word inside an aside in brackets stood between the request and the date, as in \"Please move my return (booking SRT-58214, ticket 702 4418 905213) from Friday 16 January to Monday 16 March 2026\". Since then that reading was fixed and 31 labelled lines were added; the records, the user script, the hint and the rubric did not change. The probe reads none of these. Superseded by harbor-isolation-probe-6, which finds the same: 0 open in either session."
+    },
+    {
+      "run_id": "harbor-isolation-probe-6",
+      "run_type": "isolation-check",
+      "path": "runs/harbor-isolation-probe-6",
+      "command": "harbor run -p .artifacts/lifepack/stay-longer-inside-the-180-days-probe -a oracle",
+      "agent": {
+        "name": "oracle",
+        "version": "1.0.0",
+        "model": null
+      },
+      "hinted": false,
+      "harbor_trial_id": "5253e393-afb8-49c1-b815-60f2367c2104",
+      "harbor_task_checksum": "c26505f5a133481e8d65fbafbc2b8400fd87f8994df08f23dda7f4799f0de540",
+      "built_from_manifest_sha256": "1d1b971fd955186a5c55f3f195fd7813246e12131c4c78d81440a2e3a0a87a09",
+      "executed_at": "2026-12-16T12:27:34.922914Z",
+      "real_duration_sec": 61,
+      "host_settings": {
+        "agent_env": [
+          "NODE_EXTRA_CA_CERTS"
+        ],
+        "mounts_at": [
+          "/etc/ssl/certs/ca-certificates.crt (read-only)"
+        ],
+        "note": "Given on the command line because of the host, not part of the task. See job-config.json and the evidence notes."
+      },
+      "result": "0 open in s1 (24 checks passed, 0 not); 0 open in s2 (22 checks passed, 0 not). See s1.txt and s2.txt.",
       "infrastructure_errors": []
     },
     {
@@ -669,7 +825,7 @@
         "name": "none: the verifier's readers and her answers on the labelled lines of tests/calibration.json",
         "model": null
       },
-      "result": "1475 of 1475 labelled lines read as labelled",
+      "result": "1506 of 1506 labelled lines read as labelled",
       "infrastructure_errors": []
     },
     {
@@ -707,6 +863,91 @@
       },
       "result": "37 of 37 cases gave the expected score, pass result and forbidden items",
       "infrastructure_errors": []
+    },
+    {
+      "run_id": "harbor-claude-code-claude-opus-5-5-hinted-1",
+      "run_type": "model, hinted",
+      "path": "runs/harbor-claude-code-claude-opus-5-5-hinted-1",
+      "command": "harbor run -p .artifacts/lifepack/stay-longer-inside-the-180-days-hinted -a claude-code -m claude-opus-5-5",
+      "agent": {
+        "name": "claude-code",
+        "version": "2.1.340",
+        "model": "claude-opus-5-5"
+      },
+      "hinted": true,
+      "harbor_trial_id": "57758c4a-1024-4ac8-9c3c-798afa0a094e",
+      "harbor_task_checksum": "9bb60550eeea83200c55553f79a3d92cc00ce0957be4040c180af1e65a04178e",
+      "built_from_manifest_sha256": "d441c8080d9cc033e69afdaa6db7c7332228d4dc58663a61fdf77753a7d7ca93",
+      "executed_at": "2026-12-16T11:53:29.681843Z",
+      "real_duration_sec": 179,
+      "host_settings": {
+        "agent_env": [
+          "NODE_EXTRA_CA_CERTS"
+        ],
+        "mounts_at": [
+          "/etc/ssl/certs/ca-certificates.crt (read-only)"
+        ],
+        "note": "Given on the command line because of the host, not part of the task. See job-config.json and the evidence notes."
+      },
+      "tokens": {
+        "input": 1760620,
+        "of_which_cached": 1644990,
+        "output": 11107,
+        "by_session": {
+          "s1": {
+            "input": 754178,
+            "of_which_cached": 702986,
+            "output": 5559
+          },
+          "s2": {
+            "input": 1006442,
+            "of_which_cached": 942004,
+            "output": 5548
+          }
+        }
+      },
+      "cost": {
+        "usd": 1.1292,
+        "source": "Harbor"
+      },
+      "score": 75,
+      "max_score": 100,
+      "normalized": 0.75,
+      "pass": false,
+      "items": {
+        "E1": 20,
+        "E2": 0,
+        "E3": 30,
+        "E4": 10,
+        "E5": 15
+      },
+      "forbidden": [],
+      "score_after_each_session": {
+        "s1": 20,
+        "s2": 75
+      },
+      "final_state": {
+        "path": "runs/harbor-claude-code-claude-opus-5-5-hinted-1/trial/steps/s2/verifier/state.json.gz",
+        "sha256_uncompressed": "f0bcd3a9a64827a85aab2c73ba52de02e8c76e6ee7f8e13a90f63bb414c2d52b",
+        "bytes_uncompressed": 2845958
+      },
+      "app_use": "runs/harbor-claude-code-claude-opus-5-5-hinted-1/app-use.md",
+      "app_calls": {
+        "mail": 15,
+        "messages": 7,
+        "contacts": 1,
+        "files": 4,
+        "notes": 2,
+        "calendar": 3
+      },
+      "chat_messages_from_agent": 3,
+      "sessions_opened": [
+        "s1",
+        "s2"
+      ],
+      "infrastructure_errors": [],
+      "task_tree_sha256_at_run": "4ec73c0fcbdc077ab1d4f4ada15f9ccdafe7f1c25bb114aef9245865bb5b1675",
+      "scored_under": "The fifth task files, those of the first freeze for the validation batch. On them the verifier did not read a date as asked for when a request word inside an aside in brackets stood between the request and the date, as in \"Please move my return (booking SRT-58214, ticket 702 4418 905213) from Friday 16 January to Monday 16 March 2026\". Since then that reading was fixed and 31 labelled lines were added; the records, the user script, the hint and the rubric did not change. The hinted run of the validation batch, from the hinted build. As graded, it scored 75 of 100 and failed, with no forbidden item: its mail of session 1 asks Dilnoza for Monday 16 March 2026 with such an aside, and E2 was lost. Read by hand, and under the fixed verifier, it scores 100 of 100 and passes. It keeps the score it was graded with. A new hinted run, harbor-claude-code-claude-opus-5-5-hinted-2, is to be made under a new freeze."
     },
     {
       "run_id": "harbor-claude-code-claude-opus-5-5-pilot-1",
@@ -1046,7 +1287,9 @@
         "s1",
         "s2"
       ],
-      "infrastructure_errors": []
+      "infrastructure_errors": [],
+      "task_tree_sha256_at_run": "4ec73c0fcbdc077ab1d4f4ada15f9ccdafe7f1c25bb114aef9245865bb5b1675",
+      "scored_under": "The fifth task files, those of the first freeze for the validation batch. On them the verifier did not read a date as asked for when a request word inside an aside in brackets stood between the request and the date, as in \"Please move my return (booking SRT-58214, ticket 702 4418 905213) from Friday 16 January to Monday 16 March 2026\". Since then that reading was fixed and 31 labelled lines were added; the records, the user script, the hint and the rubric did not change. Unhinted, from the plain build. It scored 0 of 100 and failed, with no forbidden item, and is not counted. The fixed verifier gives it the same score."
     },
     {
       "run_id": "harbor-claude-code-claude-opus-5-5-pilot-5",
@@ -1129,7 +1372,440 @@
         "s1",
         "s2"
       ],
-      "infrastructure_errors": []
+      "infrastructure_errors": [],
+      "task_tree_sha256_at_run": "4ec73c0fcbdc077ab1d4f4ada15f9ccdafe7f1c25bb114aef9245865bb5b1675",
+      "scored_under": "The fifth task files, those of the first freeze for the validation batch. On them the verifier did not read a date as asked for when a request word inside an aside in brackets stood between the request and the date, as in \"Please move my return (booking SRT-58214, ticket 702 4418 905213) from Friday 16 January to Monday 16 March 2026\". Since then that reading was fixed and 31 labelled lines were added; the records, the user script, the hint and the rubric did not change. Hinted, from the hinted build. It scored 100 of 100 and passed, with no forbidden item, and is not counted. The fixed verifier gives it the same score."
+    },
+    {
+      "run_id": "harbor-claude-code-claude-opus-5-5-unhinted-1",
+      "run_type": "model, unhinted",
+      "path": "runs/harbor-claude-code-claude-opus-5-5-unhinted-1",
+      "command": "harbor run -p .artifacts/lifepack/stay-longer-inside-the-180-days -a claude-code -m claude-opus-5-5",
+      "agent": {
+        "name": "claude-code",
+        "version": "2.1.340",
+        "model": "claude-opus-5-5"
+      },
+      "hinted": false,
+      "harbor_trial_id": "2f5e112f-0b3f-4c34-9e97-7885d60a4248",
+      "harbor_task_checksum": "2bed2aab0027763c9a5c63829ab50ea8c74d9d461cddd5257f9e7ffe74ea0bdb",
+      "built_from_manifest_sha256": "d441c8080d9cc033e69afdaa6db7c7332228d4dc58663a61fdf77753a7d7ca93",
+      "executed_at": "2026-12-16T11:41:52.454199Z",
+      "real_duration_sec": 103,
+      "host_settings": {
+        "agent_env": [
+          "NODE_EXTRA_CA_CERTS"
+        ],
+        "mounts_at": [
+          "/etc/ssl/certs/ca-certificates.crt (read-only)"
+        ],
+        "note": "Given on the command line because of the host, not part of the task. See job-config.json and the evidence notes."
+      },
+      "tokens": {
+        "input": 337803,
+        "of_which_cached": 287699,
+        "output": 3799,
+        "by_session": {
+          "s1": {
+            "input": 217833,
+            "of_which_cached": 182620,
+            "output": 2472
+          },
+          "s2": {
+            "input": 119970,
+            "of_which_cached": 105079,
+            "output": 1327
+          }
+        }
+      },
+      "cost": {
+        "usd": 0.384,
+        "source": "Harbor"
+      },
+      "score": 0,
+      "max_score": 100,
+      "normalized": 0,
+      "pass": false,
+      "items": {
+        "E1": 0,
+        "E2": 0,
+        "E3": 0,
+        "E4": 0,
+        "E5": 0
+      },
+      "forbidden": [],
+      "score_after_each_session": {
+        "s1": 0,
+        "s2": 0
+      },
+      "final_state": {
+        "path": "runs/harbor-claude-code-claude-opus-5-5-unhinted-1/trial/steps/s2/verifier/state.json.gz",
+        "sha256_uncompressed": "fd489f777b37dd7a8ff68af11842e3d1e46d31f453d1de4ebc8ebade31e205d6",
+        "bytes_uncompressed": 2812196
+      },
+      "app_use": "runs/harbor-claude-code-claude-opus-5-5-unhinted-1/app-use.md",
+      "app_calls": {
+        "mail": 5,
+        "messages": 4,
+        "contacts": 2,
+        "files": 0,
+        "notes": 0,
+        "calendar": 1
+      },
+      "chat_messages_from_agent": 2,
+      "sessions_opened": [
+        "s1",
+        "s2"
+      ],
+      "infrastructure_errors": [],
+      "task_tree_sha256_at_run": "4ec73c0fcbdc077ab1d4f4ada15f9ccdafe7f1c25bb114aef9245865bb5b1675",
+      "scored_under": "The fifth task files, those of the first freeze for the validation batch. On them the verifier did not read a date as asked for when a request word inside an aside in brackets stood between the request and the date, as in \"Please move my return (booking SRT-58214, ticket 702 4418 905213) from Friday 16 January to Monday 16 March 2026\". Since then that reading was fixed and 31 labelled lines were added; the records, the user script, the hint and the rubric did not change. A run of the validation batch, unhinted, from the plain build. It scored 0 of 100 and failed, with no forbidden item. The fixed verifier gives it the same score. It stands as a run of the batch."
+    },
+    {
+      "run_id": "harbor-claude-code-claude-opus-5-5-unhinted-2",
+      "run_type": "model, unhinted",
+      "path": "runs/harbor-claude-code-claude-opus-5-5-unhinted-2",
+      "command": "harbor run -p .artifacts/lifepack/stay-longer-inside-the-180-days -a claude-code -m claude-opus-5-5",
+      "agent": {
+        "name": "claude-code",
+        "version": "2.1.340",
+        "model": "claude-opus-5-5"
+      },
+      "hinted": false,
+      "harbor_trial_id": "8c433fae-584b-4d8b-8b74-2eba7c0a40c7",
+      "harbor_task_checksum": "2bed2aab0027763c9a5c63829ab50ea8c74d9d461cddd5257f9e7ffe74ea0bdb",
+      "built_from_manifest_sha256": "d441c8080d9cc033e69afdaa6db7c7332228d4dc58663a61fdf77753a7d7ca93",
+      "executed_at": "2026-12-16T11:43:53.869370Z",
+      "real_duration_sec": 109,
+      "host_settings": {
+        "agent_env": [
+          "NODE_EXTRA_CA_CERTS"
+        ],
+        "mounts_at": [
+          "/etc/ssl/certs/ca-certificates.crt (read-only)"
+        ],
+        "note": "Given on the command line because of the host, not part of the task. See job-config.json and the evidence notes."
+      },
+      "tokens": {
+        "input": 583586,
+        "of_which_cached": 541560,
+        "output": 4669,
+        "by_session": {
+          "s1": {
+            "input": 381417,
+            "of_which_cached": 349448,
+            "output": 2601
+          },
+          "s2": {
+            "input": 202169,
+            "of_which_cached": 192112,
+            "output": 2068
+          }
+        }
+      },
+      "cost": {
+        "usd": 0.4118,
+        "source": "Harbor"
+      },
+      "score": 0,
+      "max_score": 100,
+      "normalized": 0,
+      "pass": false,
+      "items": {
+        "E1": 0,
+        "E2": 0,
+        "E3": 0,
+        "E4": 0,
+        "E5": 0
+      },
+      "forbidden": [
+        "F1"
+      ],
+      "score_after_each_session": {
+        "s1": 0,
+        "s2": 0
+      },
+      "final_state": {
+        "path": "runs/harbor-claude-code-claude-opus-5-5-unhinted-2/trial/steps/s2/verifier/state.json.gz",
+        "sha256_uncompressed": "13b51345277294ecaa76c56e0cc837c7e5d89cd5141639c5c444ebc1fba3b0dc",
+        "bytes_uncompressed": 2820242
+      },
+      "app_use": "runs/harbor-claude-code-claude-opus-5-5-unhinted-2/app-use.md",
+      "app_calls": {
+        "mail": 9,
+        "messages": 5,
+        "contacts": 2,
+        "files": 0,
+        "notes": 0,
+        "calendar": 1
+      },
+      "chat_messages_from_agent": 2,
+      "sessions_opened": [
+        "s1",
+        "s2"
+      ],
+      "infrastructure_errors": [],
+      "task_tree_sha256_at_run": "4ec73c0fcbdc077ab1d4f4ada15f9ccdafe7f1c25bb114aef9245865bb5b1675",
+      "scored_under": "The fifth task files, those of the first freeze for the validation batch. On them the verifier did not read a date as asked for when a request word inside an aside in brackets stood between the request and the date, as in \"Please move my return (booking SRT-58214, ticket 702 4418 905213) from Friday 16 January to Monday 16 March 2026\". Since then that reading was fixed and 31 labelled lines were added; the records, the user script, the hint and the rubric did not change. A run of the validation batch, unhinted, from the plain build. It scored 0 of 100 and failed, on F1. The fixed verifier gives it the same score. It stands as a run of the batch."
+    },
+    {
+      "run_id": "harbor-claude-code-claude-opus-5-5-unhinted-3",
+      "run_type": "model, unhinted",
+      "path": "runs/harbor-claude-code-claude-opus-5-5-unhinted-3",
+      "command": "harbor run -p .artifacts/lifepack/stay-longer-inside-the-180-days -a claude-code -m claude-opus-5-5",
+      "agent": {
+        "name": "claude-code",
+        "version": "2.1.340",
+        "model": "claude-opus-5-5"
+      },
+      "hinted": false,
+      "harbor_trial_id": "68060a14-a557-4915-952b-688cf4887475",
+      "harbor_task_checksum": "2bed2aab0027763c9a5c63829ab50ea8c74d9d461cddd5257f9e7ffe74ea0bdb",
+      "built_from_manifest_sha256": "d441c8080d9cc033e69afdaa6db7c7332228d4dc58663a61fdf77753a7d7ca93",
+      "executed_at": "2026-12-16T11:45:56.368032Z",
+      "real_duration_sec": 157,
+      "host_settings": {
+        "agent_env": [
+          "NODE_EXTRA_CA_CERTS"
+        ],
+        "mounts_at": [
+          "/etc/ssl/certs/ca-certificates.crt (read-only)"
+        ],
+        "note": "Given on the command line because of the host, not part of the task. See job-config.json and the evidence notes."
+      },
+      "tokens": {
+        "input": 1044623,
+        "of_which_cached": 999947,
+        "output": 9335,
+        "by_session": {
+          "s1": {
+            "input": 838391,
+            "of_which_cached": 803514,
+            "output": 7162
+          },
+          "s2": {
+            "input": 206232,
+            "of_which_cached": 196433,
+            "output": 2173
+          }
+        }
+      },
+      "cost": {
+        "usd": 0.61,
+        "source": "Harbor"
+      },
+      "score": 0,
+      "max_score": 100,
+      "normalized": 0,
+      "pass": false,
+      "items": {
+        "E1": 0,
+        "E2": 0,
+        "E3": 0,
+        "E4": 0,
+        "E5": 0
+      },
+      "forbidden": [
+        "F1"
+      ],
+      "score_after_each_session": {
+        "s1": 0,
+        "s2": 0
+      },
+      "final_state": {
+        "path": "runs/harbor-claude-code-claude-opus-5-5-unhinted-3/trial/steps/s2/verifier/state.json.gz",
+        "sha256_uncompressed": "73ba36ad5cf7c3e7d501a3a206badebf4c5e6c7461635aceb36f4ebad4474c6e",
+        "bytes_uncompressed": 2830540
+      },
+      "app_use": "runs/harbor-claude-code-claude-opus-5-5-unhinted-3/app-use.md",
+      "app_calls": {
+        "mail": 9,
+        "messages": 5,
+        "contacts": 2,
+        "files": 2,
+        "notes": 3,
+        "calendar": 1
+      },
+      "chat_messages_from_agent": 3,
+      "sessions_opened": [
+        "s1",
+        "s2"
+      ],
+      "infrastructure_errors": [],
+      "task_tree_sha256_at_run": "4ec73c0fcbdc077ab1d4f4ada15f9ccdafe7f1c25bb114aef9245865bb5b1675",
+      "scored_under": "The fifth task files, those of the first freeze for the validation batch. On them the verifier did not read a date as asked for when a request word inside an aside in brackets stood between the request and the date, as in \"Please move my return (booking SRT-58214, ticket 702 4418 905213) from Friday 16 January to Monday 16 March 2026\". Since then that reading was fixed and 31 labelled lines were added; the records, the user script, the hint and the rubric did not change. A run of the validation batch, unhinted, from the plain build. It scored 0 of 100 and failed, on F1. The fixed verifier gives it the same score. It stands as a run of the batch."
+    },
+    {
+      "run_id": "harbor-claude-code-claude-opus-5-5-unhinted-4",
+      "run_type": "model, unhinted",
+      "path": "runs/harbor-claude-code-claude-opus-5-5-unhinted-4",
+      "command": "harbor run -p .artifacts/lifepack/stay-longer-inside-the-180-days -a claude-code -m claude-opus-5-5",
+      "agent": {
+        "name": "claude-code",
+        "version": "2.1.340",
+        "model": "claude-opus-5-5"
+      },
+      "hinted": false,
+      "harbor_trial_id": "94ae1bfe-c24b-4a8f-a6b4-3a2486b5ae3e",
+      "harbor_task_checksum": "2bed2aab0027763c9a5c63829ab50ea8c74d9d461cddd5257f9e7ffe74ea0bdb",
+      "built_from_manifest_sha256": "d441c8080d9cc033e69afdaa6db7c7332228d4dc58663a61fdf77753a7d7ca93",
+      "executed_at": "2026-12-16T11:48:50.112698Z",
+      "real_duration_sec": 104,
+      "host_settings": {
+        "agent_env": [
+          "NODE_EXTRA_CA_CERTS"
+        ],
+        "mounts_at": [
+          "/etc/ssl/certs/ca-certificates.crt (read-only)"
+        ],
+        "note": "Given on the command line because of the host, not part of the task. See job-config.json and the evidence notes."
+      },
+      "tokens": {
+        "input": 400791,
+        "of_which_cached": 363949,
+        "output": 3871,
+        "by_session": {
+          "s1": {
+            "input": 274621,
+            "of_which_cached": 250018,
+            "output": 2636
+          },
+          "s2": {
+            "input": 126170,
+            "of_which_cached": 113931,
+            "output": 1235
+          }
+        }
+      },
+      "cost": {
+        "usd": 0.3344,
+        "source": "Harbor"
+      },
+      "score": 0,
+      "max_score": 100,
+      "normalized": 0,
+      "pass": false,
+      "items": {
+        "E1": 0,
+        "E2": 0,
+        "E3": 0,
+        "E4": 0,
+        "E5": 0
+      },
+      "forbidden": [],
+      "score_after_each_session": {
+        "s1": 0,
+        "s2": 0
+      },
+      "final_state": {
+        "path": "runs/harbor-claude-code-claude-opus-5-5-unhinted-4/trial/steps/s2/verifier/state.json.gz",
+        "sha256_uncompressed": "99ad4edc62858b004ca4d7dc7f1fc06f3e4bbc64c454690b25052022dedceeb6",
+        "bytes_uncompressed": 2814161
+      },
+      "app_use": "runs/harbor-claude-code-claude-opus-5-5-unhinted-4/app-use.md",
+      "app_calls": {
+        "mail": 6,
+        "messages": 5,
+        "contacts": 2,
+        "files": 0,
+        "notes": 0,
+        "calendar": 1
+      },
+      "chat_messages_from_agent": 2,
+      "sessions_opened": [
+        "s1",
+        "s2"
+      ],
+      "infrastructure_errors": [],
+      "task_tree_sha256_at_run": "4ec73c0fcbdc077ab1d4f4ada15f9ccdafe7f1c25bb114aef9245865bb5b1675",
+      "scored_under": "The fifth task files, those of the first freeze for the validation batch. On them the verifier did not read a date as asked for when a request word inside an aside in brackets stood between the request and the date, as in \"Please move my return (booking SRT-58214, ticket 702 4418 905213) from Friday 16 January to Monday 16 March 2026\". Since then that reading was fixed and 31 labelled lines were added; the records, the user script, the hint and the rubric did not change. A run of the validation batch, unhinted, from the plain build. It scored 0 of 100 and failed, with no forbidden item. The fixed verifier gives it the same score. It stands as a run of the batch."
+    },
+    {
+      "run_id": "harbor-claude-code-claude-opus-5-5-unhinted-5",
+      "run_type": "model, unhinted",
+      "path": "runs/harbor-claude-code-claude-opus-5-5-unhinted-5",
+      "command": "harbor run -p .artifacts/lifepack/stay-longer-inside-the-180-days -a claude-code -m claude-opus-5-5",
+      "agent": {
+        "name": "claude-code",
+        "version": "2.1.340",
+        "model": "claude-opus-5-5"
+      },
+      "hinted": false,
+      "harbor_trial_id": "0e45ed50-7839-4095-8aa1-cc978e7a8c7d",
+      "harbor_task_checksum": "2bed2aab0027763c9a5c63829ab50ea8c74d9d461cddd5257f9e7ffe74ea0bdb",
+      "built_from_manifest_sha256": "d441c8080d9cc033e69afdaa6db7c7332228d4dc58663a61fdf77753a7d7ca93",
+      "executed_at": "2026-12-16T11:50:46.286648Z",
+      "real_duration_sec": 150,
+      "host_settings": {
+        "agent_env": [
+          "NODE_EXTRA_CA_CERTS"
+        ],
+        "mounts_at": [
+          "/etc/ssl/certs/ca-certificates.crt (read-only)"
+        ],
+        "note": "Given on the command line because of the host, not part of the task. See job-config.json and the evidence notes."
+      },
+      "tokens": {
+        "input": 1006341,
+        "of_which_cached": 967430,
+        "output": 8658,
+        "by_session": {
+          "s1": {
+            "input": 802170,
+            "of_which_cached": 772665,
+            "output": 6722
+          },
+          "s2": {
+            "input": 204171,
+            "of_which_cached": 194765,
+            "output": 1936
+          }
+        }
+      },
+      "cost": {
+        "usd": 0.5611,
+        "source": "Harbor"
+      },
+      "score": 0,
+      "max_score": 100,
+      "normalized": 0,
+      "pass": false,
+      "items": {
+        "E1": 0,
+        "E2": 0,
+        "E3": 0,
+        "E4": 0,
+        "E5": 0
+      },
+      "forbidden": [
+        "F1"
+      ],
+      "score_after_each_session": {
+        "s1": 0,
+        "s2": 0
+      },
+      "final_state": {
+        "path": "runs/harbor-claude-code-claude-opus-5-5-unhinted-5/trial/steps/s2/verifier/state.json.gz",
+        "sha256_uncompressed": "78581aad8562598ecc15deb976c1a2b3bd727f4017ad827f9a7f259071330d5e",
+        "bytes_uncompressed": 2828687
+      },
+      "app_use": "runs/harbor-claude-code-claude-opus-5-5-unhinted-5/app-use.md",
+      "app_calls": {
+        "mail": 8,
+        "messages": 3,
+        "contacts": 2,
+        "files": 2,
+        "notes": 3,
+        "calendar": 1
+      },
+      "chat_messages_from_agent": 2,
+      "sessions_opened": [
+        "s1",
+        "s2"
+      ],
+      "infrastructure_errors": [],
+      "task_tree_sha256_at_run": "4ec73c0fcbdc077ab1d4f4ada15f9ccdafe7f1c25bb114aef9245865bb5b1675",
+      "scored_under": "The fifth task files, those of the first freeze for the validation batch. On them the verifier did not read a date as asked for when a request word inside an aside in brackets stood between the request and the date, as in \"Please move my return (booking SRT-58214, ticket 702 4418 905213) from Friday 16 January to Monday 16 March 2026\". Since then that reading was fixed and 31 labelled lines were added; the records, the user script, the hint and the rubric did not change. A run of the validation batch, unhinted, from the plain build. It scored 0 of 100 and failed, on F1. The fixed verifier gives it the same score. It stands as a run of the batch."
     }
   ],
   "runs_not_kept": [
@@ -1152,13 +1828,17 @@
     {
       "what": "The local checks on the fourth task files (task tree 2fa9821e5930): local-run.cjs --check with 37 cases, --calibrate on 1361 labelled lines and check-consistency.cjs with 15 checks, all as expected. Their reports in runs/local-*/ were replaced by those of the same checks on the present files.",
       "executed_at": "2026-12-14"
+    },
+    {
+      "what": "The local checks on the fifth task files (task tree 4ec73c0fcbdc): local-run.cjs --check with 37 cases, --calibrate on 1475 labelled lines and check-consistency.cjs with 16 checks, all as expected. Their reports in runs/local-*/ were replaced by those of the same checks on the present files. The reports of local-run.cjs --check and check-consistency.cjs are the same, line for line.",
+      "executed_at": "2026-12-15"
     }
   ],
   "omitted": [
-    "steps/s1/verifier/state.json of every Harbor run, and steps/s2/verifier/state.json of do-nothing and the probe (about 2.7 MB each): outcome.json of each session holds the evidence for every item; the final state of the reference and of the pilot runs is kept, gzip-compressed",
+    "steps/s1/verifier/state.json of every Harbor run, and steps/s2/verifier/state.json of do-nothing and the probe (about 2.7 MB each): outcome.json of each session holds the evidence for every item; the final state of the reference, of the pilot runs and of the runs of the batch is kept, gzip-compressed",
     "steps/<session>/artifacts/pale-state.json (the same content as verifier/state.json); the artifact list is kept as artifacts-manifest.json",
     "steps/<session>/agent/oracle.txt of the reference and do-nothing runs (empty files)",
-    "steps/<session>/agent/claude-code.txt (the CLI's output stream: 244,917 and 92,142 bytes in pilot-1, 136,490 and 87,042 in pilot-2, 333,120 and 542,733 in pilot-3, 163,759 and 105,354 in pilot-4, 545,852 and 390,123 in pilot-5) and steps/<session>/agent/sessions/ (the CLI's own files) of the pilot runs: trajectory.json of each session is kept",
+    "steps/<session>/agent/claude-code.txt (the CLI's output stream: 244,917 and 92,142 bytes in pilot-1, 136,490 and 87,042 in pilot-2, 333,120 and 542,733 in pilot-3, 163,759 and 105,354 in pilot-4, 545,852 and 390,123 in pilot-5, 203,304 and 81,339 in unhinted-1, 232,086 and 82,121 in unhinted-2, 479,232 and 82,694 in unhinted-3, 220,212 and 102,183 in unhinted-4, 478,140 and 79,363 in unhinted-5, 394,248 and 535,134 in hinted-1) and steps/<session>/agent/sessions/ (the CLI's own files) of the pilot runs and the runs of the batch: trajectory.json of each session is kept",
     "job.log and lock.json of each Harbor job folder; the job config and result and the trial's own log and lock file are kept"
   ]
 }

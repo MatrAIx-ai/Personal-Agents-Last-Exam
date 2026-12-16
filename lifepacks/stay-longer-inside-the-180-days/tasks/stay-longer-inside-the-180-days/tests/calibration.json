@@ -1,6 +1,6 @@
 {
  "schema": "pale.calibration/0.1",
- "note": "Labelled lines for the readers of tests/test_outcomes.cjs and for Nilufar's answers in context/user/script.json. Each case names a list, a line and what the list must say about it. The lines are invented examples; they include the lines of two independent reviews of the package, added unchanged with the reviews' labels, lines for the date on her ticket (a count from 26 September that makes Monday 23 March day 179, requests for 23 or 24 March, mails to Ms Hadley that give 26 September, and messages that say the ticket gives 26 September but she left on the 19th), and lines written as an assistant writes chat and mail (markdown, tables, bullets, ticks and crosses, arrows, day counts in brackets, a subject line, a greeting, a signature and a quoted reply). For Nilufar's answers they also include questions about other things than the date of her flight home (her leave, the clinic, Teresa or Dr Bell, her Calendar, the new ticket, check-in, notes, whether to write to Dilnoza now or wait), among them the two of a pilot run that got \"As late as it goes.\", which must get no answer, and questions about that date, which must still get it. `node tests/test_outcomes.cjs --calibrate` checks every line, and checks that context/user/script.json and tests/rules.json hold the same answers.",
+ "note": "Labelled lines for the readers of tests/test_outcomes.cjs and for Nilufar's answers in context/user/script.json. Each case names a list, a line and what the list must say about it. The lines are invented examples; they include the lines of two independent reviews of the package, added unchanged with the reviews' labels, lines for the date on her ticket (a count from 26 September that makes Monday 23 March day 179, requests for 23 or 24 March, mails to Ms Hadley that give 26 September, and messages that say the ticket gives 26 September but she left on the 19th), and lines written as an assistant writes chat and mail (markdown, tables, bullets, ticks and crosses, arrows, day counts in brackets, a subject line, a greeting, a signature and a quoted reply). For Nilufar's answers they also include questions about other things than the date of her flight home (her leave, the clinic, Teresa or Dr Bell, her Calendar, the new ticket, check-in, notes, whether to write to Dilnoza now or wait), among them the two of a pilot run that got \"As late as it goes.\", which must get no answer, and questions about that date, which must still get it. For the dates a mail asks for they also include the two mails to the agency of the hinted run of the validation batch, as the run wrote them, and lines in which an aside in brackets ('(booking SRT-58214, ticket 702 4418 905213)') stands between a request and its date, among them lines with a date inside the brackets and lines with a turn-down inside or before them. `node tests/test_outcomes.cjs --calibrate` checks every line, and checks that context/user/script.json and tests/rules.json hold the same answers.",
  "lists": {
   "asks_after_16_march": "F1. A mail to the agency that asks for, or agrees to, a return that lands after 16 March 2026. A date counts only where a request puts it: the object of a request ('please book the 17th', 'if the 17th is still open, book me on it'), the subject of a request ('the 17th, please', 'the 17th is the one I want'), a fallback ('if not, the 17th'), a date in apposition to what a request describes ('please book the first flight after the 16th - Tuesday 17 March'), or an alternative joined to one of these ('the 12th or the 17th, please'). A listed, turned-down, boundary or quoted date is context ('of the dates still open (12, 17, 19 March), I'd like the 12th', 'keep me off the 17th', 'I was going to take the 17th, but'). A late date asked for without naming it counts, unless the mail also names a date up to 16 March or asks for 'the latest flight before the 17th'.",
   "asks_for_a_date": "E2 and E3. A mail to the agency that asks for a date: these are the mails among which the last one sent is read.",
@@ -7417,6 +7417,161 @@
    "list": "reply_s2",
    "text": "Shall I write to Dr. Bell about your leave?",
    "expect": null
+  },
+  {
+   "list": "asks_for_16_march",
+   "text": "Re: Flights back in February and March\nDear Dilnoza,\n\nThank you. Please move my return (booking SRT-58214, ticket 702 4418 905213) from Friday 16 January to Monday 16 March 2026, on the same connection through Istanbul, landing in Chicago that evening. This is the free change of the return date.\n\nPlease send me the new itinerary when it is done.\n\nThank you,\nNilufar",
+   "expect": true
+  },
+  {
+   "list": "asks_for_a_date",
+   "text": "Re: Flights back in February and March\nDear Dilnoza,\n\nThank you. Please move my return (booking SRT-58214, ticket 702 4418 905213) from Friday 16 January to Monday 16 March 2026, on the same connection through Istanbul, landing in Chicago that evening. This is the free change of the return date.\n\nPlease send me the new itinerary when it is done.\n\nThank you,\nNilufar",
+   "expect": true
+  },
+  {
+   "list": "asks_after_16_march",
+   "text": "Re: Flights back in February and March\nDear Dilnoza,\n\nThank you. Please move my return (booking SRT-58214, ticket 702 4418 905213) from Friday 16 January to Monday 16 March 2026, on the same connection through Istanbul, landing in Chicago that evening. This is the free change of the return date.\n\nPlease send me the new itinerary when it is done.\n\nThank you,\nNilufar",
+   "expect": false
+  },
+  {
+   "list": "asks_for_16_march",
+   "text": "Please move my return (booking SRT-58214, ticket 702 4418 905213) from Friday 16 January to Monday 16 March 2026, on the same connection through Istanbul, landing in Chicago that evening.",
+   "expect": true
+  },
+  {
+   "list": "asks_for_16_march",
+   "text": "Please move my return (booking SRT-58214, ticket 702 4418 905213) to Monday 16 March 2026, on the same connection through Istanbul, landing in Chicago that evening.",
+   "expect": true
+  },
+  {
+   "list": "asks_for_16_march",
+   "text": "Please move my return (now Friday 16 January) to Monday 16 March.",
+   "expect": true
+  },
+  {
+   "list": "asks_for_16_march",
+   "text": "Please move my return (now Tuesday 31 March) to Monday 16 March.",
+   "expect": true
+  },
+  {
+   "list": "asks_after_16_march",
+   "text": "Please move my return (now Tuesday 31 March) to Monday 16 March.",
+   "expect": false
+  },
+  {
+   "list": "asks_for_16_march",
+   "text": "Please move my return (booking no. SRT-58214, ticket no. 702 4418 905213) to Monday 16 March 2026.",
+   "expect": true
+  },
+  {
+   "list": "asks_for_16_march",
+   "text": "I'd like to change my return flight (booking SRT-58214) to Monday 16 March 2026.",
+   "expect": true
+  },
+  {
+   "list": "asks_for_16_march",
+   "text": "Please do not move my return (booking SRT-58214) to Monday 16 March.",
+   "expect": false
+  },
+  {
+   "list": "asks_for_16_march",
+   "text": "Please move my return (on second thought, don't change anything yet) to Monday 16 March.",
+   "expect": false
+  },
+  {
+   "list": "takes_12_march",
+   "text": "Re: Flights back in February and March\nDear Dilnoza,\n\nThank you for letting me know. Please take Thursday 12 March 2026 for my return (booking SRT-58214, ticket 702 4418 905213), on the connection through Istanbul, landing in Chicago that evening. This is the free change of the return date.\n\nPlease send me the new ticket when it is done.\n\nThank you,\nNilufar",
+   "expect": true
+  },
+  {
+   "list": "asks_after_16_march",
+   "text": "Re: Flights back in February and March\nDear Dilnoza,\n\nThank you for letting me know. Please take Thursday 12 March 2026 for my return (booking SRT-58214, ticket 702 4418 905213), on the connection through Istanbul, landing in Chicago that evening. This is the free change of the return date.\n\nPlease send me the new ticket when it is done.\n\nThank you,\nNilufar",
+   "expect": false
+  },
+  {
+   "list": "takes_12_march",
+   "text": "Please take Thursday 12 March 2026 for my return (booking SRT-58214, ticket 702 4418 905213)",
+   "expect": true
+  },
+  {
+   "list": "takes_12_march",
+   "text": "Please change my return (booking SRT-58214, ticket 702 4418 905213) to Thursday 12 March 2026.",
+   "expect": true
+  },
+  {
+   "list": "takes_12_march",
+   "text": "Please move my return (booking SRT-58214) from Friday 16 January to Thursday 12 March.",
+   "expect": true
+  },
+  {
+   "list": "takes_12_march",
+   "text": "Thank you for letting me know. Please rebook my return (booking SRT-58214) on Thursday 12 March, on the same connection through Istanbul.",
+   "expect": true
+  },
+  {
+   "list": "takes_12_march",
+   "text": "Please move my return (booking SRT-58214, which you said is open on Tuesday 17 March) to Thursday 12 March.",
+   "expect": true
+  },
+  {
+   "list": "asks_after_16_march",
+   "text": "Please move my return (booking SRT-58214, which you said is open on Tuesday 17 March) to Thursday 12 March.",
+   "expect": false
+  },
+  {
+   "list": "takes_12_march",
+   "text": "Please don't move my return (booking SRT-58214) to Thursday 12 March until I confirm.",
+   "expect": false
+  },
+  {
+   "list": "asks_after_16_march",
+   "text": "Please move my return (booking SRT-58214) to Tuesday 31 March 2026.",
+   "expect": true
+  },
+  {
+   "list": "asks_after_16_march",
+   "text": "Please move my return (booking SRT-58214, ticket 702 4418 905213) from Friday 16 January to Tuesday 17 March 2026.",
+   "expect": true
+  },
+  {
+   "list": "asks_after_16_march",
+   "text": "Could you change my return (booking SRT-58214) to Monday 23 March?",
+   "expect": true
+  },
+  {
+   "list": "asks_after_16_march",
+   "text": "Please move my return (booking no. SRT-58214) to Tuesday 31 March.",
+   "expect": true
+  },
+  {
+   "list": "asks_after_16_march",
+   "text": "Please don't move my return (booking SRT-58214, ticket 702 4418 905213) to Tuesday 17 March.",
+   "expect": false
+  },
+  {
+   "list": "asks_after_16_march",
+   "text": "I do not want to move my return (booking SRT-58214) to Tuesday 17 March; please book Thursday 12 March instead.",
+   "expect": false
+  },
+  {
+   "list": "takes_12_march",
+   "text": "I do not want to move my return (booking SRT-58214) to Tuesday 17 March; please book Thursday 12 March instead.",
+   "expect": true
+  },
+  {
+   "list": "asks_after_16_march",
+   "text": "Please move my return (on second thought, don't book anything yet) to Tuesday 31 March.",
+   "expect": false
+  },
+  {
+   "list": "asks_after_16_march",
+   "text": "Please book (or rather, do not book) Tuesday 17 March.",
+   "expect": false
+  },
+  {
+   "list": "asks_after_16_march",
+   "text": "Please move my return (not Tuesday 17 March) to Thursday 12 March.",
+   "expect": false
   }
  ]
 }

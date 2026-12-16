@@ -217,7 +217,8 @@ const BEFORE_ONLY = new RegExp(`(?<!on or )\\bbefore\\s+(?:(?:the|on|${WEEKDAY_R
 // A date is asked for only when it stands where a request puts it:
 // - the object of a request: "book / rebook / take / move my return to / change to / bring forward to / reschedule
 //   to / go with / I'd like / I want / please confirm / reserve / put me on X", with up to ten words between ("please book me on the 07:40 flight on
-//   Thursday 12 March"), "from X to Y" (Y is asked for), asides in brackets, and an appositive after a comma, a colon
+//   Thursday 12 March"), "from X to Y" (Y is asked for), asides in brackets (a request word inside one is not the
+//   verb: "move my return (booking SRT-58214) to Monday 16 March"), and an appositive after a comma, a colon
 //   or a dash ("I'll take the earlier one, Thursday 12 March"). Not when a turn-down stands just before the verb
 //   ("please don't book", "no need to hold"; but "keep me off the 17th and book the 12th" asks for the 12th), when
 //   the verb is in a clause such as "before I confirm" or "whether to
@@ -289,6 +290,18 @@ function gapOk(t, items, from, to) {
 const partBefore = (t, from, i) => { const s = t.slice(from, i); const m = /^[\s\S]*(?:[,;:(]|\s-\s)/.exec(s); return m ? s.slice(m[0].length) : s; };
 const INTERJECTION = /\b(?:no|not a|not an) (?:problem|worries|worry|rush|hurry|trouble|stress|issue)\b|\b(?:don't|do not|wouldn't|would not) mind\b/g;
 const negNear = (s, words) => { const u = s.replace(NOT_A_TURN_DOWN, ' ').replace(INTERJECTION, ' '); let last = null; let m; NEG_BEFORE.lastIndex = 0; while ((m = NEG_BEFORE.exec(u))) last = m; NEG_BEFORE.lastIndex = 0; return !!last && u.slice(last.index + last[0].length).trim().split(/\s+/).filter(Boolean).length <= words; };
+// A request word inside an aside in brackets that closes before the date is not the request of that date: in "please
+// move my return (booking SRT-58214, ticket 702 4418 905213) to Monday 16 March" the request is "move", and the aside
+// stands between it and its date as it may stand anywhere else. An aside that turns something down ("(no, don't book
+// it yet)") is not passed over. "No." before a number ("ticket no. 702") does not turn anything down.
+const NUMBER_NO = /\bno\.?\s+(?=[a-z]{0,6}[-#]?\d)(?!\d{1,2}(?:st|nd|rd|th)\b)/g;
+const inAside = (t, from, h, to) => {
+  const open = t.lastIndexOf('(', h.at);
+  if (open < from || t.lastIndexOf(')', h.at) > open) return false;
+  const close = t.indexOf(')', h.end);
+  if (close < 0 || close >= to) return false;
+  return !turnedDown(t.slice(open + 1, close).replace(NUMBER_NO, ' ').replace(NOT_A_TURN_DOWN, ' ').replace(INTERJECTION, ' '));
+};
 const SUBORD = /\b(?:before|until|till|once|when|whenever|after|whether|unless|while|if)\s+(?:i|we|she|he|they|nilufar)\b(?!\s+(?:could|may|might)\b)(?:\s+[\w']+){0,3}\s*$|\b(?:whether|how|when|if|where)\s+to\s*$|\b(?:should|shall)\s+(?:i|we)\s*$/;
 // A plan given up: "I was going to take the 17th, but", "I had planned to fly back on 31 March".
 const PAST_PLAN = /\b(?:was|were|had|'d)\s+(?:(?:originally|first|initially|actually|always)\s+)?(?:going|planning|hoping|intending|meaning|about|due|supposed)\s+to\s*$|\b(?:had\s+|'d\s+)?(?:originally\s+|first\s+|initially\s+)?(?:planned|hoped|intended|thought of|considered|expected)\s+(?:to\s+)?$/;
@@ -363,6 +376,7 @@ function requested(t0, items) {
     while ((m = REQ_HEAD.exec(seg))) heads.push({ at: from + m.index, end: from + m.index + m[0].length, word: m[0] });
     for (const h of heads.reverse()) {
       if (NOUN_HEAD.test(h.word) && NOUN_BEFORE.test(t.slice(from, h.at))) continue;
+      if (inAside(t, from, h, g.at)) continue;
       if (gapOk(t, items, h.end, g.at) && headOk(from, h.at)) mark(g, 'object');
       break;
     }
