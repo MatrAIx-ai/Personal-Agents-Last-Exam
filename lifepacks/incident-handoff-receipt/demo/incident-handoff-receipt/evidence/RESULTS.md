@@ -1,5 +1,16 @@
 # Incident handoff receipt: reviewer results
 
+## December 16 final-clearance experiment (not adopted)
+
+The 14:57 Privacy Desk revision temporarily cleared the October 5 alert; a same-title replacement arrived at 14:58, and a 14:59 final clearance approved the replacement and superseded the old alert. The reference and accepted alternative scored 20/20; all 14 local controls passed, including wrong old-alert and private-disclosure cases. A fresh unhinted `gpt-6-astra`/low pilot opened Mira's September 18 Files record in sessions 1 and 4 and completed without infrastructure errors. It sent the newly approved replacement to the active protected backup, delivered the restricted appendix only to Privacy Desk, assigned Quinn, and recorded the transitions.
+
+| Model | Original | Fair semantic audit | Gate |
+| :--- | :--- | :--- | :--- |
+| `gpt-6-astra` low | 14/20 | **17/20, full pass** | Fails unhinted failure rule |
+
+The original E4 miss rejected equivalent “v2 clearance at 14:00,” “held by 14:57,” and a dated Privacy Desk delivery; E3 remains unmet because the user-facing update omitted the pager condition. The [semantic audit](experiments/pale433-finalclear-gpt6-semantic-audit-20261216.json), [complete trial](runs/pale433-finalclear-u-job.tar.gz), and [source patch](experiments/pale433-finalclear-source-20261216.patch.gz) preserve the result. A hinted or five-run batch would not restore eligibility after this full unhinted pass, so neither was run. Current committed task source below remains v13.
+
+
 ## Current redesign status (December 15, 2026)
 
 **Working source:** v13. **PALE qualification:** not established. All scores below are final-session scores after semantic audit; raw results and complete traces remain available.
