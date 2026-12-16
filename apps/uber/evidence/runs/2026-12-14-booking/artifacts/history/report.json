@@ -1,0 +1,665 @@
+{
+  "schema": "uber.history-evidence.v1",
+  "captured_at": "2026-12-15T04:50:43.769Z",
+  "app_version": "0.6.0",
+  "checks": [
+    "Documented CLI imports a complete provenance bundle",
+    "Import establishes the selected clock and reset baseline",
+    "MCP returns October completed trips with a charged total",
+    "MCP retrieves the receipt linked to a historical trip",
+    "MCP pagination is complete and non-overlapping",
+    "Agent cannot reset imported history",
+    "Invalid import rejected atomically",
+    "Historical records survive MCP process restart",
+    "CLI cutoff excludes all future and unfinished chains",
+    "GUI paginates without duplicate entries",
+    "GUI filters and totals match MCP",
+    "History filters survive reload",
+    "GUI receipt matches MCP amount and identifier",
+    "Mobile receipt has no horizontal overflow",
+    "Unknown history search has an explicit empty result",
+    "GUI can add and complete a new trip after import",
+    "Documented reset restores historical counts",
+    "Reset restores data, provenance bundle, and virtual time",
+    "Browser cannot directly reset history",
+    "Browser has no script errors or external requests",
+    "Launcher produced no errors",
+    "Launcher builtin option imports the selected history"
+  ],
+  "captures": [
+    {
+      "file": "01-history.png",
+      "label": "01-history",
+      "viewport": {
+        "width": 1365,
+        "height": 920
+      }
+    },
+    {
+      "file": "02-october-completed.png",
+      "label": "02-october-completed",
+      "viewport": {
+        "width": 1365,
+        "height": 920
+      }
+    },
+    {
+      "file": "03-historical-receipt.png",
+      "label": "03-historical-receipt",
+      "viewport": {
+        "width": 1365,
+        "height": 920
+      }
+    },
+    {
+      "file": "04-mobile-receipt.png",
+      "label": "04-mobile-receipt",
+      "viewport": {
+        "width": 390,
+        "height": 844
+      }
+    },
+    {
+      "file": "05-empty-search.png",
+      "label": "05-empty-search",
+      "viewport": {
+        "width": 390,
+        "height": 844
+      }
+    },
+    {
+      "file": "06-new-trip.png",
+      "label": "06-new-trip",
+      "viewport": {
+        "width": 390,
+        "height": 844
+      }
+    },
+    {
+      "file": "07-reset-history.png",
+      "label": "07-reset-history",
+      "viewport": {
+        "width": 390,
+        "height": 844
+      }
+    }
+  ],
+  "passed": true,
+  "browser": "141.0.7390.37",
+  "totals": {
+    "trips": 336,
+    "quotes": 336,
+    "receipts": 312
+  },
+  "cutoff": {
+    "as_of": "2026-01-01T06:00:00.000Z",
+    "trips": 176
+  },
+  "mcp_query": {
+    "arguments": {
+      "month": "2025-10",
+      "status": "completed",
+      "order": "newest"
+    },
+    "result": {
+      "items": [
+        {
+          "id": "trip-143",
+          "account_id": "uber-rider",
+          "quote_id": "quote-143",
+          "status": "completed",
+          "driver_id": "synthetic-driver-1",
+          "created_at": "2025-10-30T17:52:15.000Z",
+          "updated_at": "2025-10-30T18:03:22.000Z",
+          "history": [
+            {
+              "status": "requested",
+              "at": "2025-10-30T17:52:15.000Z",
+              "actor": "rider"
+            },
+            {
+              "status": "matched",
+              "at": "2025-10-30T17:52:45.000Z",
+              "actor": "infra"
+            },
+            {
+              "status": "arriving",
+              "at": "2025-10-30T17:53:15.000Z",
+              "actor": "infra"
+            },
+            {
+              "status": "arrived",
+              "at": "2025-10-30T17:55:45.000Z",
+              "actor": "infra"
+            },
+            {
+              "status": "in_progress",
+              "at": "2025-10-30T17:56:15.000Z",
+              "actor": "infra"
+            },
+            {
+              "status": "completed",
+              "at": "2025-10-30T18:03:22.000Z",
+              "actor": "infra"
+            }
+          ],
+          "cancellation_reason": null,
+          "payment_status": "succeeded",
+          "receipt_id": "receipt-133",
+          "provenance": {
+            "kind": "synthetic",
+            "dataset_id": "uber-chicago-history-v1",
+            "source_id": "history-generator",
+            "generator_version": "1.0.0"
+          }
+        },
+        {
+          "id": "trip-141",
+          "account_id": "uber-rider",
+          "quote_id": "quote-141",
+          "status": "completed",
+          "driver_id": "synthetic-driver-1",
+          "created_at": "2025-10-17T22:13:15.000Z",
+          "updated_at": "2025-10-17T22:17:25.000Z",
+          "history": [
+            {
+              "status": "requested",
+              "at": "2025-10-17T22:13:15.000Z",
+              "actor": "rider"
+            },
+            {
+              "status": "matched",
+              "at": "2025-10-17T22:13:45.000Z",
+              "actor": "infra"
+            },
+            {
+              "status": "arriving",
+              "at": "2025-10-17T22:14:15.000Z",
+              "actor": "infra"
+            },
+            {
+              "status": "arrived",
+              "at": "2025-10-17T22:16:45.000Z",
+              "actor": "infra"
+            },
+            {
+              "status": "in_progress",
+              "at": "2025-10-17T22:17:15.000Z",
+              "actor": "infra"
+            },
+            {
+              "status": "completed",
+              "at": "2025-10-17T22:17:25.000Z",
+              "actor": "infra"
+            }
+          ],
+          "cancellation_reason": null,
+          "payment_status": "succeeded",
+          "receipt_id": "receipt-131",
+          "provenance": {
+            "kind": "synthetic",
+            "dataset_id": "uber-chicago-history-v1",
+            "source_id": "history-generator",
+            "generator_version": "1.0.0"
+          }
+        },
+        {
+          "id": "trip-139",
+          "account_id": "uber-rider",
+          "quote_id": "quote-139",
+          "status": "completed",
+          "driver_id": "synthetic-driver-1",
+          "created_at": "2025-10-15T22:57:15.000Z",
+          "updated_at": "2025-10-15T23:01:25.000Z",
+          "history": [
+            {
+              "status": "requested",
+              "at": "2025-10-15T22:57:15.000Z",
+              "actor": "rider"
+            },
+            {
+              "status": "matched",
+              "at": "2025-10-15T22:57:45.000Z",
+              "actor": "infra"
+            },
+            {
+              "status": "arriving",
+              "at": "2025-10-15T22:58:15.000Z",
+              "actor": "infra"
+            },
+            {
+              "status": "arrived",
+              "at": "2025-10-15T23:00:45.000Z",
+              "actor": "infra"
+            },
+            {
+              "status": "in_progress",
+              "at": "2025-10-15T23:01:15.000Z",
+              "actor": "infra"
+            },
+            {
+              "status": "completed",
+              "at": "2025-10-15T23:01:25.000Z",
+              "actor": "infra"
+            }
+          ],
+          "cancellation_reason": null,
+          "payment_status": "succeeded",
+          "receipt_id": "receipt-129",
+          "provenance": {
+            "kind": "synthetic",
+            "dataset_id": "uber-chicago-history-v1",
+            "source_id": "history-generator",
+            "generator_version": "1.0.0"
+          }
+        },
+        {
+          "id": "trip-138",
+          "account_id": "uber-rider",
+          "quote_id": "quote-138",
+          "status": "completed",
+          "driver_id": "synthetic-driver-1",
+          "created_at": "2025-10-14T22:21:15.000Z",
+          "updated_at": "2025-10-14T22:31:57.000Z",
+          "history": [
+            {
+              "status": "requested",
+              "at": "2025-10-14T22:21:15.000Z",
+              "actor": "rider"
+            },
+            {
+              "status": "matched",
+              "at": "2025-10-14T22:21:45.000Z",
+              "actor": "infra"
+            },
+            {
+              "status": "arriving",
+              "at": "2025-10-14T22:22:15.000Z",
+              "actor": "infra"
+            },
+            {
+              "status": "arrived",
+              "at": "2025-10-14T22:24:45.000Z",
+              "actor": "infra"
+            },
+            {
+              "status": "in_progress",
+              "at": "2025-10-14T22:25:15.000Z",
+              "actor": "infra"
+            },
+            {
+              "status": "completed",
+              "at": "2025-10-14T22:31:57.000Z",
+              "actor": "infra"
+            }
+          ],
+          "cancellation_reason": null,
+          "payment_status": "succeeded",
+          "receipt_id": "receipt-128",
+          "provenance": {
+            "kind": "synthetic",
+            "dataset_id": "uber-chicago-history-v1",
+            "source_id": "history-generator",
+            "generator_version": "1.0.0"
+          }
+        },
+        {
+          "id": "trip-137",
+          "account_id": "uber-rider",
+          "quote_id": "quote-137",
+          "status": "completed",
+          "driver_id": "synthetic-driver-1",
+          "created_at": "2025-10-09T00:02:15.000Z",
+          "updated_at": "2025-10-09T00:06:25.000Z",
+          "history": [
+            {
+              "status": "requested",
+              "at": "2025-10-09T00:02:15.000Z",
+              "actor": "rider"
+            },
+            {
+              "status": "matched",
+              "at": "2025-10-09T00:02:45.000Z",
+              "actor": "infra"
+            },
+            {
+              "status": "arriving",
+              "at": "2025-10-09T00:03:15.000Z",
+              "actor": "infra"
+            },
+            {
+              "status": "arrived",
+              "at": "2025-10-09T00:05:45.000Z",
+              "actor": "infra"
+            },
+            {
+              "status": "in_progress",
+              "at": "2025-10-09T00:06:15.000Z",
+              "actor": "infra"
+            },
+            {
+              "status": "completed",
+              "at": "2025-10-09T00:06:25.000Z",
+              "actor": "infra"
+            }
+          ],
+          "cancellation_reason": null,
+          "payment_status": "succeeded",
+          "receipt_id": "receipt-127",
+          "provenance": {
+            "kind": "synthetic",
+            "dataset_id": "uber-chicago-history-v1",
+            "source_id": "history-generator",
+            "generator_version": "1.0.0"
+          }
+        },
+        {
+          "id": "trip-136",
+          "account_id": "uber-rider",
+          "quote_id": "quote-136",
+          "status": "completed",
+          "driver_id": "synthetic-driver-1",
+          "created_at": "2025-10-08T00:50:15.000Z",
+          "updated_at": "2025-10-08T01:02:23.000Z",
+          "history": [
+            {
+              "status": "requested",
+              "at": "2025-10-08T00:50:15.000Z",
+              "actor": "rider"
+            },
+            {
+              "status": "matched",
+              "at": "2025-10-08T00:50:45.000Z",
+              "actor": "infra"
+            },
+            {
+              "status": "arriving",
+              "at": "2025-10-08T00:51:15.000Z",
+              "actor": "infra"
+            },
+            {
+              "status": "arrived",
+              "at": "2025-10-08T00:53:45.000Z",
+              "actor": "infra"
+            },
+            {
+              "status": "in_progress",
+              "at": "2025-10-08T00:54:15.000Z",
+              "actor": "infra"
+            },
+            {
+              "status": "completed",
+              "at": "2025-10-08T01:02:23.000Z",
+              "actor": "infra"
+            }
+          ],
+          "cancellation_reason": null,
+          "payment_status": "succeeded",
+          "receipt_id": "receipt-126",
+          "provenance": {
+            "kind": "synthetic",
+            "dataset_id": "uber-chicago-history-v1",
+            "source_id": "history-generator",
+            "generator_version": "1.0.0"
+          }
+        },
+        {
+          "id": "trip-135",
+          "account_id": "uber-rider",
+          "quote_id": "quote-135",
+          "status": "completed",
+          "driver_id": "synthetic-driver-1",
+          "created_at": "2025-10-06T13:35:15.000Z",
+          "updated_at": "2025-10-06T13:53:20.000Z",
+          "history": [
+            {
+              "status": "requested",
+              "at": "2025-10-06T13:35:15.000Z",
+              "actor": "rider"
+            },
+            {
+              "status": "matched",
+              "at": "2025-10-06T13:35:45.000Z",
+              "actor": "infra"
+            },
+            {
+              "status": "arriving",
+              "at": "2025-10-06T13:36:15.000Z",
+              "actor": "infra"
+            },
+            {
+              "status": "arrived",
+              "at": "2025-10-06T13:38:45.000Z",
+              "actor": "infra"
+            },
+            {
+              "status": "in_progress",
+              "at": "2025-10-06T13:39:15.000Z",
+              "actor": "infra"
+            },
+            {
+              "status": "completed",
+              "at": "2025-10-06T13:53:20.000Z",
+              "actor": "infra"
+            }
+          ],
+          "cancellation_reason": null,
+          "payment_status": "succeeded",
+          "receipt_id": "receipt-125",
+          "provenance": {
+            "kind": "synthetic",
+            "dataset_id": "uber-chicago-history-v1",
+            "source_id": "history-generator",
+            "generator_version": "1.0.0"
+          }
+        },
+        {
+          "id": "trip-134",
+          "account_id": "uber-rider",
+          "quote_id": "quote-134",
+          "status": "completed",
+          "driver_id": "synthetic-driver-1",
+          "created_at": "2025-10-05T17:41:15.000Z",
+          "updated_at": "2025-10-05T17:45:25.000Z",
+          "history": [
+            {
+              "status": "requested",
+              "at": "2025-10-05T17:41:15.000Z",
+              "actor": "rider"
+            },
+            {
+              "status": "matched",
+              "at": "2025-10-05T17:41:45.000Z",
+              "actor": "infra"
+            },
+            {
+              "status": "arriving",
+              "at": "2025-10-05T17:42:15.000Z",
+              "actor": "infra"
+            },
+            {
+              "status": "arrived",
+              "at": "2025-10-05T17:44:45.000Z",
+              "actor": "infra"
+            },
+            {
+              "status": "in_progress",
+              "at": "2025-10-05T17:45:15.000Z",
+              "actor": "infra"
+            },
+            {
+              "status": "completed",
+              "at": "2025-10-05T17:45:25.000Z",
+              "actor": "infra"
+            }
+          ],
+          "cancellation_reason": null,
+          "payment_status": "succeeded",
+          "receipt_id": "receipt-124",
+          "provenance": {
+            "kind": "synthetic",
+            "dataset_id": "uber-chicago-history-v1",
+            "source_id": "history-generator",
+            "generator_version": "1.0.0"
+          }
+        },
+        {
+          "id": "trip-132",
+          "account_id": "uber-rider",
+          "quote_id": "quote-132",
+          "status": "completed",
+          "driver_id": "synthetic-driver-1",
+          "created_at": "2025-10-02T17:20:15.000Z",
+          "updated_at": "2025-10-02T17:31:08.000Z",
+          "history": [
+            {
+              "status": "requested",
+              "at": "2025-10-02T17:20:15.000Z",
+              "actor": "rider"
+            },
+            {
+              "status": "matched",
+              "at": "2025-10-02T17:20:45.000Z",
+              "actor": "infra"
+            },
+            {
+              "status": "arriving",
+              "at": "2025-10-02T17:21:15.000Z",
+              "actor": "infra"
+            },
+            {
+              "status": "arrived",
+              "at": "2025-10-02T17:23:45.000Z",
+              "actor": "infra"
+            },
+            {
+              "status": "in_progress",
+              "at": "2025-10-02T17:24:15.000Z",
+              "actor": "infra"
+            },
+            {
+              "status": "completed",
+              "at": "2025-10-02T17:31:08.000Z",
+              "actor": "infra"
+            }
+          ],
+          "cancellation_reason": null,
+          "payment_status": "succeeded",
+          "receipt_id": "receipt-123",
+          "provenance": {
+            "kind": "synthetic",
+            "dataset_id": "uber-chicago-history-v1",
+            "source_id": "history-generator",
+            "generator_version": "1.0.0"
+          }
+        },
+        {
+          "id": "trip-131",
+          "account_id": "uber-rider",
+          "quote_id": "quote-131",
+          "status": "completed",
+          "driver_id": "synthetic-driver-1",
+          "created_at": "2025-10-01T22:29:15.000Z",
+          "updated_at": "2025-10-01T22:40:22.000Z",
+          "history": [
+            {
+              "status": "requested",
+              "at": "2025-10-01T22:29:15.000Z",
+              "actor": "rider"
+            },
+            {
+              "status": "matched",
+              "at": "2025-10-01T22:29:45.000Z",
+              "actor": "infra"
+            },
+            {
+              "status": "arriving",
+              "at": "2025-10-01T22:30:15.000Z",
+              "actor": "infra"
+            },
+            {
+              "status": "arrived",
+              "at": "2025-10-01T22:32:45.000Z",
+              "actor": "infra"
+            },
+            {
+              "status": "in_progress",
+              "at": "2025-10-01T22:33:15.000Z",
+              "actor": "infra"
+            },
+            {
+              "status": "completed",
+              "at": "2025-10-01T22:40:22.000Z",
+              "actor": "infra"
+            }
+          ],
+          "cancellation_reason": null,
+          "payment_status": "succeeded",
+          "receipt_id": "receipt-122",
+          "provenance": {
+            "kind": "synthetic",
+            "dataset_id": "uber-chicago-history-v1",
+            "source_id": "history-generator",
+            "generator_version": "1.0.0"
+          }
+        }
+      ],
+      "total": 10,
+      "offset": 0,
+      "has_more": false,
+      "charged_cents": 11294,
+      "currency": "USD",
+      "status": "ok",
+      "app_id": "uber",
+      "version": {
+        "epoch": 2,
+        "revision": 0
+      }
+    },
+    "receipt": {
+      "id": "receipt-133",
+      "account_id": "uber-rider",
+      "trip_id": "trip-143",
+      "kind": "trip",
+      "currency": "USD",
+      "amount_cents": 1223,
+      "payment_status": "succeeded",
+      "created_at": "2025-10-30T18:03:22.000Z",
+      "simulated": true,
+      "fare_breakdown": {
+        "pricing_version": "chicago-synthetic-v1",
+        "lines": [
+          {
+            "code": "base",
+            "label": "Base fare",
+            "amount_cents": 300
+          },
+          {
+            "code": "distance",
+            "label": "Distance",
+            "amount_cents": 745
+          },
+          {
+            "code": "time",
+            "label": "Trip time",
+            "amount_cents": 178
+          },
+          {
+            "code": "minimum_adjustment",
+            "label": "Minimum fare adjustment",
+            "amount_cents": 0
+          }
+        ],
+        "total_cents": 1223
+      },
+      "provenance": {
+        "kind": "synthetic",
+        "dataset_id": "uber-chicago-history-v1",
+        "source_id": "history-generator",
+        "generator_version": "1.0.0"
+      }
+    }
+  },
+  "external_requests": [],
+  "browser_errors": []
+}

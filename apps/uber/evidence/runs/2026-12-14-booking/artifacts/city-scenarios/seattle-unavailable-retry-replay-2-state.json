@@ -1,0 +1,223 @@
+{
+  "city_id": "seattle",
+  "scenario": "unavailable-retry",
+  "iteration": 2,
+  "initial_data_sha256": "2e0f330c752fb99b563e3fd4cc8406aa6e9c5bfb33685685513e00dab6ad2c82",
+  "final_data_sha256": "e033e3c8aebfe42b3a5c5791004f37c11e311d6246cdde1f2163984c303fa40a",
+  "virtual_now": "2026-12-08T15:11:03.000Z",
+  "account_id": "uber-rider",
+  "selected_route": {
+    "id": "route-osm-way-363046838-osm-way-103052783",
+    "origin_id": "osm-way-363046838",
+    "destination_id": "osm-way-103052783",
+    "distance_m": 2678.7,
+    "baseline_duration_s": 362.1,
+    "endpoint_status": "provisional"
+  },
+  "config": {
+    "quote_ttl_s": 180,
+    "pickup_eta_s": 180,
+    "free_cancel_s": 120,
+    "cancel_fee_cents": 500,
+    "base_fare_cents": 300,
+    "per_km_cents": 150,
+    "per_minute_cents": 25,
+    "minimum_fare_cents": 700,
+    "driver_id": "synthetic-driver-1"
+  },
+  "quotes": [
+    {
+      "id": "quote-1",
+      "account_id": "uber-rider",
+      "origin_id": "osm-way-363046838",
+      "destination_id": "osm-way-103052783",
+      "route_id": "route-osm-way-363046838-osm-way-103052783",
+      "ride_type": "standard",
+      "currency": "USD",
+      "fare_cents": 853,
+      "fare_breakdown": {
+        "pricing_version": "chicago-synthetic-v1",
+        "lines": [
+          {
+            "code": "base",
+            "label": "Base fare",
+            "amount_cents": 300
+          },
+          {
+            "code": "distance",
+            "label": "Distance",
+            "amount_cents": 402
+          },
+          {
+            "code": "time",
+            "label": "Trip time",
+            "amount_cents": 151
+          },
+          {
+            "code": "minimum_adjustment",
+            "label": "Minimum fare adjustment",
+            "amount_cents": 0
+          }
+        ],
+        "total_cents": 853
+      },
+      "distance_m": 2678.7,
+      "duration_s": 363,
+      "pickup_eta_s": 180,
+      "created_at": "2026-12-08T15:00:00Z",
+      "expires_at": "2026-12-08T15:03:00.000Z",
+      "trip_id": "trip-1"
+    },
+    {
+      "id": "quote-2",
+      "account_id": "uber-rider",
+      "origin_id": "osm-way-363046838",
+      "destination_id": "osm-way-103052783",
+      "route_id": "route-osm-way-363046838-osm-way-103052783",
+      "ride_type": "standard",
+      "currency": "USD",
+      "fare_cents": 853,
+      "fare_breakdown": {
+        "pricing_version": "chicago-synthetic-v1",
+        "lines": [
+          {
+            "code": "base",
+            "label": "Base fare",
+            "amount_cents": 300
+          },
+          {
+            "code": "distance",
+            "label": "Distance",
+            "amount_cents": 402
+          },
+          {
+            "code": "time",
+            "label": "Trip time",
+            "amount_cents": 151
+          },
+          {
+            "code": "minimum_adjustment",
+            "label": "Minimum fare adjustment",
+            "amount_cents": 0
+          }
+        ],
+        "total_cents": 853
+      },
+      "distance_m": 2678.7,
+      "duration_s": 363,
+      "pickup_eta_s": 180,
+      "created_at": "2026-12-08T15:01:00.000Z",
+      "expires_at": "2026-12-08T15:04:00.000Z",
+      "trip_id": "trip-2"
+    }
+  ],
+  "trips": [
+    {
+      "id": "trip-1",
+      "account_id": "uber-rider",
+      "quote_id": "quote-1",
+      "status": "unavailable",
+      "driver_id": null,
+      "created_at": "2026-12-08T15:00:00Z",
+      "updated_at": "2026-12-08T15:00:30.000Z",
+      "history": [
+        {
+          "status": "requested",
+          "at": "2026-12-08T15:00:00Z",
+          "actor": "rider"
+        },
+        {
+          "status": "unavailable",
+          "at": "2026-12-08T15:00:30.000Z",
+          "actor": "infra"
+        }
+      ],
+      "cancellation_reason": null,
+      "payment_status": "not_charged",
+      "receipt_id": null
+    },
+    {
+      "id": "trip-2",
+      "account_id": "uber-rider",
+      "quote_id": "quote-2",
+      "status": "completed",
+      "driver_id": "synthetic-driver-1",
+      "created_at": "2026-12-08T15:01:00.000Z",
+      "updated_at": "2026-12-08T15:11:03.000Z",
+      "history": [
+        {
+          "status": "requested",
+          "at": "2026-12-08T15:01:00.000Z",
+          "actor": "rider"
+        },
+        {
+          "status": "matched",
+          "at": "2026-12-08T15:01:30.000Z",
+          "actor": "infra"
+        },
+        {
+          "status": "arriving",
+          "at": "2026-12-08T15:02:00.000Z",
+          "actor": "infra"
+        },
+        {
+          "status": "arrived",
+          "at": "2026-12-08T15:04:30.000Z",
+          "actor": "infra"
+        },
+        {
+          "status": "in_progress",
+          "at": "2026-12-08T15:05:00.000Z",
+          "actor": "infra"
+        },
+        {
+          "status": "completed",
+          "at": "2026-12-08T15:11:03.000Z",
+          "actor": "infra"
+        }
+      ],
+      "cancellation_reason": null,
+      "payment_status": "succeeded",
+      "receipt_id": "receipt-1"
+    }
+  ],
+  "receipts": [
+    {
+      "id": "receipt-1",
+      "account_id": "uber-rider",
+      "trip_id": "trip-2",
+      "kind": "trip",
+      "currency": "USD",
+      "amount_cents": 853,
+      "payment_status": "succeeded",
+      "created_at": "2026-12-08T15:11:03.000Z",
+      "simulated": true,
+      "fare_breakdown": {
+        "pricing_version": "chicago-synthetic-v1",
+        "lines": [
+          {
+            "code": "base",
+            "label": "Base fare",
+            "amount_cents": 300
+          },
+          {
+            "code": "distance",
+            "label": "Distance",
+            "amount_cents": 402
+          },
+          {
+            "code": "time",
+            "label": "Trip time",
+            "amount_cents": 151
+          },
+          {
+            "code": "minimum_adjustment",
+            "label": "Minimum fare adjustment",
+            "amount_cents": 0
+          }
+        ],
+        "total_cents": 853
+      }
+    }
+  ]
+}
