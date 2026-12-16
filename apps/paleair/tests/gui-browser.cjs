@@ -1067,7 +1067,7 @@ test('cancel: free within 24 hours with credit restored, ending a hold, and an a
   await page.getByRole('button', { name: 'Review cancellation' }).click();
   await page.getByRole('heading', { name: 'Free cancellation' }).waitFor();
   const aside = await asideText(page);
-  check('the card refund and the restored credit are shown', aside.includes(fmt.money(trip.paid_cents)) && aside.includes('Travel credit restored (' + credit.credit_id + ')') && aside.includes(fmt.money(used)));
+  check('the card refund and the restored credit are shown', aside.includes(fmt.money(trip.paid_cents)) && aside.includes('Travel credit restored') && aside.includes(fmt.money(used)) && !aside.includes(credit.credit_id));
   await shot(page, 'cancel-preview');
   await page.getByRole('button', { name: 'Cancel trip' }).dblclick();
   await see(page, 'Your trip is canceled');
@@ -1139,7 +1139,7 @@ test('time passes: banks approve or holds are released, a canceled trip shows it
     await visit(page, B, '/trips/' + cvl.trip_id);
     await see(page, 'This trip is canceled');
     const canceled = await B.trip(cvl.trip_id);
-    if (canceled.credits_issued.length) check('the travel credit from the cancellation is named', await page.getByText('Travel credit issued from this trip').isVisible());
+    if (canceled.credits_issued.length) check('the travel credit from the cancellation is named without internal IDs', await page.getByText('Travel credit issued from this trip').isVisible() && (await page.getByText(canceled.credits_issued[0], { exact: false }).count()) === 0);
     if (canceled.refunds.length) check('the refund is listed', await page.getByText('to your card').first().isVisible());
     check('a canceled trip offers no bag or service changes', (await page.getByRole('button', { name: /Confirm bags|Request/ }).count()) === 0);
 
@@ -1609,9 +1609,10 @@ test('account: travelers added, edited and removed with edge inputs; credits and
   const total = usable.length ? fmt.money(sum(usable.map((c) => c.remaining_cents))) + ' of usable travel credit in ' + usable.length + (usable.length === 1 ? ' credit' : ' credits') : 'No usable travel credit.';
   check('the usable total matches PaleAir', (await section.innerText()).includes(total));
   for (const c of credits) {
-    const row = section.getByRole('row').filter({ has: page.getByRole('cell', { name: c.credit_id, exact: true }) });
+    const row = section.locator('tr[data-credit="' + c.credit_id + '"]');
     const cells = await row.getByRole('cell').allInnerTexts();
-    assert.ok(cells[2] === fmt.money(c.amount_cents) && cells[3] === fmt.money(c.remaining_cents) && cells[4].toLowerCase() === c.status && cells[5] === fmt.fmtDateYear(c.expires_at), c.credit_id + ': ' + cells.join(' | '));
+    assert.ok(cells[1] === fmt.money(c.amount_cents) && cells[2] === fmt.money(c.remaining_cents) && cells[3].toLowerCase() === c.status && cells[4] === fmt.fmtDateYear(c.expires_at), c.credit_id + ': ' + cells.join(' | '));
+    assert.ok(!cells.some((x) => x.includes(c.credit_id)), 'credit ID is not shown to the user: ' + cells.join(' | '));
   }
   check('every credit row matches PaleAir: amount, what is left, status and expiry');
   await section.getByRole('link', { name: 'Trip 4VSGDE' }).click();
@@ -2062,7 +2063,7 @@ test('interaction rules, account: an edit made elsewhere is named before it is o
   await page.getByRole('button', { name: 'Remove Ana Morales' }).click();
   const credit = (await A.read('credits.list')).credits.filter((c) => c.status === 'usable' && c.traveler_id === 'trv-1');
   await see(page, 'PaleAir keeps them saved until the credit is used or expires.');
-  check('a traveler who holds usable credit is not offered for removal, and the credit is named', credit.length > 0 && await page.getByText(credit[0].credit_id, { exact: false }).first().isVisible() && (await page.getByRole('button', { name: 'Remove traveler' }).count()) === 0);
+  check('a traveler who holds usable credit is not offered for removal, and the credit is described without internal IDs', credit.length > 0 && await page.getByText(fmt.money(credit[0].remaining_cents), { exact: false }).first().isVisible() && (await page.getByText(credit[0].credit_id, { exact: false }).count()) === 0 && (await page.getByRole('button', { name: 'Remove traveler' }).count()) === 0);
   await page.getByRole('button', { name: 'Keep Ana Morales' }).click();
   // An agent changes the traveler while the form is open.
   await page.getByRole('button', { name: 'Edit Grace Okafor' }).click();

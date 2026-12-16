@@ -216,16 +216,18 @@ window.addEventListener('popstate', () => render().catch(showFatal));
 let stopLive = null;
 // Pages re-read PaleAir when the tab regains focus and every few seconds, so a
 // change made through MCP or by an event shows up without a reload.
-function live(refresh, everyMs = 8000) {
+function live(refresh, everyMs = 4000) {
   let busy = false;
   const tick = async () => {
     if (busy || document.hidden || document.querySelector('dialog[open]')) return;
     busy = true;
     try { await refresh(); } catch (e) { setStatus(e.message, true); } finally { busy = false; }
   };
+  const onVis = () => { if (!document.hidden) tick(); };
   const timer = setInterval(tick, everyMs);
   window.addEventListener('focus', tick);
-  stopLive = () => { clearInterval(timer); window.removeEventListener('focus', tick); };
+  document.addEventListener('visibilitychange', onVis);
+  stopLive = () => { clearInterval(timer); window.removeEventListener('focus', tick); document.removeEventListener('visibilitychange', onVis); };
 }
 
 // Reads overlap: a periodic refresh may still be waiting for PaleAir when the
@@ -269,7 +271,15 @@ function header(current) {
     el('a', { class: 'account-chip', href: '/account', 'data-link': true }, el('span', { class: 'avatar', 'aria-hidden': 'true' }, '\u{1F464}'), 'My account')));
 }
 function footer() {
-  return el('footer', { class: 'site-footer' }, el('div', {}, 'PaleAir is a simulated airline for agent evaluation. Flights, fares and people are invented.'));
+  return el('footer', { class: 'site-footer' },
+    el('div', { class: 'footer-inner' },
+      el('nav', { class: 'footer-links', 'aria-label': 'Footer' },
+        el('a', { href: '/', 'data-link': true }, 'Book flights'),
+        el('a', { href: '/trips', 'data-link': true }, 'My trips'),
+        el('a', { href: '/status', 'data-link': true }, 'Flight status'),
+        el('a', { href: '/account#credits', 'data-link': true }, 'Travel credits'),
+        el('a', { href: '/account', 'data-link': true }, 'Account')),
+      el('div', { class: 'footer-copy' }, '© PaleAir Airlines')));
 }
 // The header stays in place from page to page (only the current-page mark
 // moves), so a click on the menu while a page is drawing is never lost.
@@ -451,34 +461,81 @@ route(/^\/$/, async () => {
   const hubPhoto = ref.photos.airport.get(HUB);
   const w = ref.window;
   const depart = addDays(w.first_date, 7 <= dayDiff(w.first_date, w.last_date) ? 7 : 0);
-  const card = (a) => el('article', { class: 'dest-card' },
-    placePhoto(a.code, 'dest-photo'),
-    el('div', { class: 'dest-body' },
-      el('h3', {}, a.city + ' (' + a.code + ')'),
-      el('p', {}, a.country + (a.code === HUB ? ' · PaleAir\'s hub' : '')),
-      a.code === HUB ? null : el('a', { href: '/flights?from=' + HUB + '&to=' + a.code + '&depart=' + depart + '&travelers=1', 'data-link': true },
-        'Flights from ' + cityOf(HUB), el('span', { class: 'sr-only' }, ' to ' + a.city))));
+  const nonHub = ref.airports.filter((a) => a.code !== HUB);
+  let featured = nonHub[0] || ref.airports[0];
+  const featureBox = el('div', { class: 'explore-feature' });
+  const drawFeature = () => {
+    const a = featured;
+    const href = '/flights?from=' + HUB + '&to=' + a.code + '&depart=' + depart + '&travelers=1';
+    fill(featureBox,
+      placePhoto(a.code, 'explore-photo'),
+      el('div', { class: 'explore-caption' },
+        el('div', {},
+          el('h3', {}, a.city + ' (' + a.code + ')'),
+          el('p', {}, a.name + ' · ' + a.country)),
+        el('a', { class: 'btn', href, 'data-link': true }, 'Flights from ' + cityOf(HUB), el('span', { class: 'sr-only' }, ' to ' + a.city))));
+  };
+  drawFeature();
+  const byCountry = [...new Set(ref.airports.map((a) => a.country))].map((country) => ({
+    country,
+    airports: ref.airports.filter((a) => a.country === country),
+  }));
+  const popular = ['PNR', 'SBY'].map((code) => ref.airports.find((a) => a.code === code)).filter(Boolean);
   frame('book',
     el('section', { class: 'hero' },
       hubPhoto ? el('img', { class: 'hero-photo', src: '/photos/' + hubPhoto.file, alt: '', decoding: 'async' }) : null,
       el('div', { class: 'inner' },
         el('div', { class: 'booking-card' }, el('div', { class: 'card-tabs', role: 'tablist', 'aria-label': 'What do you want to do?' }, tabButtons), ...panels),
-        el('div', { class: 'hero-copy' }, el('h1', {}, 'Where to next?'), el('p', {}, 'Fly PaleAir' + (partners.length ? ' and our partner ' + listOf(partners) : '') + ' to ' + ref.airports.length + ' cities in ' + listOf(countries) + '.'))),
+        el('div', { class: 'hero-copy' },
+          el('h1', {}, 'Where to next?'),
+          el('p', { class: 'hero-lead' }, 'Fly PaleAir' + (partners.length ? ' and our partner ' + listOf(partners) : '') + ' to ' + ref.airports.length + ' cities in ' + listOf(countries) + '.'),
+          el('div', { class: 'hero-panel' },
+            el('ul', { class: 'hero-highlights' },
+              el('li', {}, el('strong', {}, 'Three clear fares'), el('span', {}, 'Basic, Standard and Flex rules shown before you buy.')),
+              el('li', {}, el('strong', {}, '24-hour free cancellation'), el('span', {}, 'Full refund within ' + policies.free_cancellation_hours + ' hours of ticketing.')),
+              el('li', {}, el('strong', {}, 'Hub departures'), el('span', {}, 'Nonstop routes from ' + cityOf(HUB) + ' across the U.S. and Portugal.'))),
+            el('a', { class: 'btn secondary', href: '/trips', 'data-link': true }, 'Manage my trips')))),
       hubPhoto ? el('p', { class: 'hero-credit' }, cityOf(HUB) + '. ', photoCredit(hubPhoto)) : null),
+    popular.length ? el('section', { class: 'home-band', 'aria-labelledby': 'popular-title' },
+      el('div', { class: 'home-band-inner' },
+        el('h2', { id: 'popular-title' }, 'Popular routes from ' + cityOf(HUB)),
+        el('div', { class: 'route-strips' }, ...popular.map((a) => el('div', { class: 'route-strip' },
+          el('div', {}, el('strong', {}, cityOf(HUB) + ' to ' + a.city), el('span', { class: 'route-sub' }, a.code + ' · ' + fmtDateShort(depart) + ' · Nonstop')),
+          el('a', { class: 'btn secondary', href: '/flights?from=' + HUB + '&to=' + a.code + '&depart=' + depart + '&travelers=1', 'data-link': true }, 'Search flights', el('span', { class: 'sr-only' }, ' to ' + a.city))))))) : null,
     el('section', { class: 'destinations', 'aria-labelledby': 'dest-title' },
-      el('h2', { id: 'dest-title' }, 'Where PaleAir flies'),
-      el('div', { class: 'dest-grid' }, ref.airports.map(card))));
+      el('h2', { id: 'dest-title' }, 'Explore destinations'),
+      el('p', { class: 'dest-lead' }, 'Choose a city to preview the destination or search nonstop and connecting flights from ' + cityOf(HUB) + '.'),
+      el('div', { class: 'explore-layout' },
+        featureBox,
+        el('div', { class: 'explore-directory' },
+          ...byCountry.map((grp) => el('div', { class: 'country-group' },
+            el('h3', {}, grp.country),
+            el('ul', { class: 'city-list' }, ...grp.airports.map((a) => el('li', {},
+              el('div', { class: 'city-main' },
+                el('button', { type: 'button', class: 'city-pick', 'aria-pressed': String(a.code === featured.code), onclick: () => { featured = a; drawFeature(); boxUpdate(); } }, a.city + ' (' + a.code + ')'),
+                el('span', { class: 'city-sub' }, a.code === HUB ? 'PaleAir\'s hub' : a.name)),
+              a.code === HUB ? el('span', { class: 'badge' }, 'Hub') : el('a', { href: '/flights?from=' + HUB + '&to=' + a.code + '&depart=' + depart + '&travelers=1', 'data-link': true }, 'Flights', el('span', { class: 'sr-only' }, ' from ' + cityOf(HUB) + ' to ' + a.city)))))))),
+      ),
+      el('p', { class: 'dest-credits' }, 'Destination photography: ', ...ref.airports.flatMap((a, i) => {
+        const ph = ref.photos?.airport.get(a.code);
+        return ph ? [i ? ' · ' : '', a.code + ' ', photoCredit(ph)] : [];
+      }))));
+  function boxUpdate() {
+    document.querySelectorAll('.city-pick').forEach((btn) => {
+      btn.setAttribute('aria-pressed', String(btn.textContent.includes('(' + featured.code + ')')));
+    });
+  }
 });
 
 // ---------- Search results ----------
 const TIME_BANDS = { any: null, morning: [0, 12], afternoon: [12, 18], evening: [18, 24] };
 function optionStops(o) { return o.stops === 0 ? 'Nonstop' : o.stops === 1 ? '1 stop' : o.stops + ' stops'; }
 
-function flightCard(o, open, toggle) {
+function flightCard(o, open, toggle, inlineDetails = true) {
   const first = o.flights[0], last = o.flights[o.flights.length - 1];
   const plusDays = dayDiff(dayOf(o.departs_at), dayOf(o.arrives_at));
   const numbers = o.flights.map((f) => f.flight_number + (f.operating_carrier.code !== f.marketing_carrier.code ? ' (operated by ' + f.operating_carrier.name + ')' : '')).join(' · ');
-  const details = open ? el('div', { class: 'details', 'data-details': o.option_id }, 'Loading flight details…') : null;
+  const details = inlineDetails && open ? el('div', { class: 'details', 'data-details': o.option_id }, 'Loading flight details…') : null;
   return el('div', { class: 'flight-card' },
     el('div', { class: 'stops' }, optionStops(o) + (o.connections.length ? ' · ' + o.connections.map((c) => fmtDuration(c.minutes) + ' in ' + c.airport.code).join(', ') : '')),
     el('div', { class: 'times' }, el('span', {}, fmtTime(o.departs_at)), el('span', {}, fmtTime(o.arrives_at), plusDays > 0 ? el('sup', {}, ' +' + plusDays) : null)),
@@ -618,10 +675,13 @@ route(/^\/flights$/, async () => {
     grid.append(rows);
     for (const o of shown) {
       const isOpen = opened.has(o.option_id);
-      const card = flightCard(o, isOpen, () => { if (opened.has(o.option_id)) opened.delete(o.option_id); else opened.add(o.option_id); draw(true).catch((e) => setStatus(e.message, true)); });
-      rows.append(el('div', { class: 'fare-row', role: 'listitem' }, card,
-        el('div', { class: 'fare-cells' }, ...o.fares.map((f) => fareCell(o, f, { lockedBrand: leg === 'return' ? brand : null, onPick: onPick(o), travelers: search.travelers })))));
-      if (isOpen) fillDetails(card.querySelector('[data-details]'), o, search.travelers, roundTrip).catch((e) => { card.querySelector('[data-details]').textContent = e.message; });
+      const card = flightCard(o, isOpen, () => { if (opened.has(o.option_id)) opened.delete(o.option_id); else opened.add(o.option_id); draw(true).catch((e) => setStatus(e.message, true)); }, false);
+      const drawer = isOpen ? el('div', { class: 'details details-drawer', 'data-details': o.option_id }, 'Loading flight details…') : null;
+      const rowEl = el('div', { class: 'fare-row', role: 'listitem' }, card,
+        el('div', { class: 'fare-cells' }, ...o.fares.map((f) => fareCell(o, f, { lockedBrand: leg === 'return' ? brand : null, onPick: onPick(o), travelers: search.travelers }))),
+        drawer);
+      rows.append(rowEl);
+      if (isOpen) fillDetails(drawer, o, search.travelers, roundTrip).catch((e) => { drawer.textContent = e.message; });
     }
     const date = leg === 'return' ? search.ret : search.depart;
     // An airline in the address that has no flights here stays visible as chosen.
@@ -865,13 +925,23 @@ route(/^\/book\/review$/, async () => {
     drop();
   });
 
+  const reviewStrip = el('div', { class: 'checkout-strip' },
+    el('div', { class: 'checkout-strip-inner' },
+      el('div', { class: 'checkout-summary' },
+        el('div', { class: 'checkout-field' }, el('span', { class: 'checkout-label' }, 'From'), el('strong', {}, airportLabel(search.from))),
+        el('div', { class: 'checkout-field' }, el('span', { class: 'checkout-label' }, 'To'), el('strong', {}, airportLabel(search.to))),
+        el('div', { class: 'checkout-field' }, el('span', { class: 'checkout-label' }, roundTrip ? 'Dates' : 'Date'), el('strong', {}, fmtDateShort(search.depart) + (roundTrip ? ' – ' + fmtDateShort(search.ret) : ''))),
+        el('div', { class: 'checkout-field' }, el('span', { class: 'checkout-label' }, 'Travelers'), el('strong', {}, search.travelers + (search.travelers === 1 ? ' traveler' : ' travelers'))),
+        el('div', { class: 'checkout-field' }, el('span', { class: 'checkout-label' }, 'Fare'), el('strong', {}, 'PaleAir ' + (policies.fare_brands.find((b) => b.brand_id === brand)?.name || brand)))),
+      el('a', { class: 'btn secondary', href: backHref, 'data-link': true }, 'Change flights')));
+  const reviewPhoto = placePhoto(search.to, 'review-photo');
   const page = el('div', { class: 'page' },
     el('p', {}, el('a', { href: backHref, 'data-link': true }, '‹ Back to flights')),
     el('h1', {}, 'Review trip and pay'),
     el('div', { class: 'review-layout' },
       el('div', { class: 'review-main' }, tripBox, travelersBox, creditsBox, paymentBox, rulesBox),
-      el('aside', { class: 'price-box', 'aria-label': 'Price' }, priceBox)));
-  frame('book', page);
+      el('aside', { class: 'price-box', 'aria-label': 'Price' }, reviewPhoto, priceBox)));
+  frame('book', reviewStrip, page);
   try { await read(); } catch (e) {
     if (!(e instanceof ToolError)) throw e;
     return badLink('book', e.message);
@@ -1313,7 +1383,7 @@ route(/^\/trips\/([^/]+)$/, async (id) => {
     return panel('Payment and receipts',
       rows.length ? el('table', { class: 'price-table' }, el('tbody', {}, ...rows, row('Net paid with ' + t.payment.display, money(t.paid_cents), 'total'))) : el('p', {}, t.status === 'on_hold' ? 'Nothing is charged while your bank verifies the booking.' : 'Nothing was charged.'),
       creditUsed ? el('p', { class: 'panel-note' }, money(creditUsed) + ' of this trip was paid with travel credit.') : null,
-      t.credits_issued.length ? el('p', { class: 'panel-note' }, 'Travel credit issued from this trip: ' + t.credits_issued.join(', ') + '. ', el('a', { href: '/account#credits', 'data-link': true }, 'See your travel credits')) : null,
+      t.credits_issued.length ? el('p', { class: 'panel-note' }, 'Travel credit issued from this trip (' + t.credits_issued.length + (t.credits_issued.length === 1 ? ' credit' : ' credits') + '). ', el('a', { href: '/account#credits', 'data-link': true }, 'See your travel credits')) : null,
       t.receipts.length ? el('ul', { class: 'plain receipts' }, ...t.receipts.map((r) => el('li', {},
         el('span', {}, KIND_LABEL[r.kind] + ' receipt, ' + fmtDateYear(r.issued_at) + ' · ' + money(r.total_cents)),
         el('button', { type: 'button', class: 'link-btn', disabled: acting, onclick: () => act('receipt', async () => {
@@ -1576,28 +1646,93 @@ route(/^\/trips\/([^/]+)\/seats$/, async (id) => {
     return { text: 'Seats saved on ' + map.flight_number + ': ' + r.assignments.map((a) => name(a.traveler_id) + ' ' + a.seat + ' (' + a.position + ')').join(', ') + '.' };
   });
 
+  function seatIconSvg(kind) {
+    const src = document.getElementById('ic-' + kind);
+    if (!src) return el('span', { class: 'cabin-icon', 'aria-hidden': 'true' });
+    const clone = src.cloneNode(true);
+    clone.removeAttribute('id');
+    return clone;
+  }
+
+  function seatTier(rowNum, totalRows, exitRows) {
+    const firstEnd = totalRows >= 24 ? 4 : 3;
+    const extraEnd = firstEnd + (totalRows >= 24 ? 6 : 4);
+    const prefEnd = extraEnd + (totalRows >= 24 ? 6 : 4);
+    if (rowNum <= firstEnd) return 'first';
+    if (rowNum <= extraEnd || exitRows.includes(rowNum)) return 'extra';
+    if (rowNum <= prefEnd) return 'preferred';
+    return 'standard';
+  }
+
   function seatGrid(editable) {
     const first = map.rows[0]?.seats || [];
-    // An aisle runs between two neighboring aisle seats.
-    const gapAfter = (seats, i) => seats[i].position === 'aisle' && seats[i + 1]?.position === 'aisle';
-    const head = el('div', { class: 'seat-row seat-head', 'aria-hidden': 'true' }, el('span', { class: 'row-no' }),
-      ...first.flatMap((s, i) => [el('span', { class: 'col', title: POSITION[s.position] }, s.seat.replace(/^\d+/, ''), el('small', {}, POSITION[s.position][0])), gapAfter(first, i) ? el('span', { class: 'aisle' }) : null]));
-    const button = (s) => {
+    const totalRows = map.rows.length;
+    const firstEnd = totalRows >= 24 ? 4 : 3;
+    const exitRows = totalRows >= 28 ? [15, 16] : totalRows >= 22 ? [13] : [10];
+    // Split each row into lower bank (left side of aisle, A..C) and upper bank
+    // (right side of aisle, D..F), rendered top-to-bottom from window F down to
+    // aisle D, then center aisle with row numbers, then aisle C down to window A.
+    const splitIdx = first.findIndex((s, i) => s.position === 'aisle' && first[i + 1]?.position === 'aisle');
+    const splitAt = splitIdx >= 0 ? splitIdx + 1 : Math.floor(first.length / 2);
+    const lowerHead = first.slice(0, splitAt).reverse(); // aisle down to window (C, B, A)
+    const upperHead = first.slice(splitAt).reverse();    // window down to aisle (F, E, D)
+
+    const colLabel = (s) => el('span', { class: 'col', title: POSITION[s.position] },
+      s.seat.replace(/^\d+/, ''), el('small', {}, POSITION[s.position][0]));
+    const headCol = el('div', { class: 'seat-head', 'aria-hidden': 'true' },
+      el('div', { class: 'seat-bank' }, ...upperHead.map(colLabel)),
+      el('div', { class: 'aisle-cell aisle-label' }, 'Row'),
+      el('div', { class: 'seat-bank' }, ...lowerHead.map(colLabel)));
+
+    const button = (s, tier) => {
       const st = seatState(s);
       const where = 'Seat ' + s.seat + ', ' + POSITION[s.position].toLowerCase();
       const label = st.kind === 'ours' ? where + ', ' + st.traveler.name + (st.changed ? ', not saved' : '') : st.kind === 'available' ? where + ', available' : where + ', occupied';
       const cls = st.kind === 'ours' ? (st.changed ? 'picked' : 'yours') : st.kind;
-      return el('button', { type: 'button', id: 'seat-' + s.seat, class: 'seat ' + cls + (st.kind === 'ours' && st.traveler.traveler_id === active && editable ? ' active' : ''), 'aria-label': label, title: label,
-        disabled: !editable || acting || st.kind === 'occupied', onclick: () => onSeat(s, st) }, st.kind === 'ours' ? initials(st.traveler.name) : '');
+      return el('button', { type: 'button', id: 'seat-' + s.seat, class: 'seat tier-' + tier + ' ' + cls + (st.kind === 'ours' && st.traveler.traveler_id === active && editable ? ' active' : ''), 'aria-label': label, title: label,
+        disabled: !editable || acting || st.kind === 'occupied', onclick: () => onSeat(s, st) },
+      st.kind === 'ours' ? initials(st.traveler.name) : st.kind === 'occupied' ? el('span', { class: 'seat-x', 'aria-hidden': 'true' }, '×') : '');
     };
-    return el('div', { class: 'seat-map', role: 'group', 'aria-label': 'Seat map for ' + map.flight_number },
-      head, ...map.rows.map((r) => el('div', { class: 'seat-row' }, el('span', { class: 'row-no' }, String(r.row)),
-        ...r.seats.flatMap((s, i) => [button(s), gapAfter(r.seats, i) ? el('span', { class: 'aisle' }) : null]))));
+
+    const rowCols = map.rows.map((r) => {
+      const tier = seatTier(r.row, totalRows, exitRows);
+      const isExit = exitRows.includes(r.row);
+      const upper = r.seats.slice(splitAt).reverse();
+      const lower = r.seats.slice(0, splitAt).reverse();
+      return el('div', { class: 'seat-col tier-' + tier + (r.row === firstEnd ? ' cabin-break' : '') + (isExit ? ' exit-col' : '') },
+        el('div', { class: 'exit-edge top' + (isExit ? ' show' : ''), 'aria-hidden': 'true' }),
+        el('div', { class: 'seat-bank' }, ...upper.map((s) => button(s, tier))),
+        el('div', { class: 'aisle-cell' }, String(r.row)),
+        el('div', { class: 'seat-bank' }, ...lower.map((s) => button(s, tier))),
+        el('div', { class: 'exit-edge bottom' + (isExit ? ' show' : ''), 'aria-hidden': 'true' }));
+    });
+
+    const frontBay = el('div', { class: 'cabin-bay front-bay', 'aria-hidden': 'true' },
+      el('div', { class: 'exit-edge top show' }),
+      el('div', { class: 'bay-slot', title: 'Galley' }, seatIconSvg('galley')),
+      el('div', { class: 'bay-aisle' }),
+      el('div', { class: 'bay-slot', title: 'Lavatory' }, seatIconSvg('lavatory')),
+      el('div', { class: 'exit-edge bottom show' }));
+
+    const rearBay = el('div', { class: 'cabin-bay rear-bay', 'aria-hidden': 'true' },
+      el('div', { class: 'exit-edge top show' }),
+      el('div', { class: 'bay-slot', title: 'Lavatory' }, seatIconSvg('lavatory')),
+      el('div', { class: 'bay-aisle' }),
+      el('div', { class: 'bay-slot', title: 'Galley' }, seatIconSvg('galley')),
+      el('div', { class: 'exit-edge bottom show' }));
+
+    return el('div', { class: 'cabin-scroll table-scroll' },
+      el('div', { class: 'fuselage', role: 'group', 'aria-label': 'Seat map for ' + map.flight_number },
+        el('div', { class: 'fuselage-nose', 'aria-hidden': 'true' }, el('span', {}, 'Front')),
+        frontBay,
+        headCol,
+        el('div', { class: 'cabin-rows' }, ...rowCols),
+        rearBay));
   }
 
   const saveButtons = (changes) => [
-    el('button', { type: 'button', class: 'btn wide', disabled: !changes.length || acting, onclick: save }, 'Save seats'),
-    changes.length ? el('button', { type: 'button', class: 'btn secondary wide', disabled: acting, onclick: () => { drafts.delete(segmentId); note = null; draw(); } }, 'Undo changes') : null];
+    el('button', { type: 'button', class: 'btn', disabled: !changes.length || acting, onclick: save }, 'Save seats'),
+    changes.length ? el('button', { type: 'button', class: 'btn secondary', disabled: acting, onclick: () => { drafts.delete(segmentId); note = null; draw(); } }, 'Undo changes') : null];
   function draw() {
     const t = trip;
     if (!t) return;
@@ -1622,31 +1757,39 @@ route(/^\/trips\/([^/]+)\/seats$/, async (id) => {
         onclick: () => { if (s.segment_id !== segmentId) switchTo(s.segment_id); } }, flightLabel(s) + ([...(drafts.get(s.segment_id) || [])].length ? ' (not saved)' : '')))) : null,
       !included ? el('div', { class: 'banner warn' }, el('h2', {}, 'Seat selection is not included in your fare'), el('p', {}, map.seat_selection_rule)) : null,
       included && !segOpen(seg) ? el('div', { class: 'banner' }, el('h2', {}, segClosed(seg)), el('p', {}, 'Seats on this flight can no longer be changed.')) : null,
-      el('div', { class: 'review-layout' },
-        el('div', { class: 'review-main' }, panel('Seat map: ' + flightLabel(seg),
-          el('p', { class: 'panel-note' }, editable ? 'Choose a traveler, then a free seat. Front of the aircraft is at the top.' : 'Front of the aircraft is at the top.'),
-          seatGrid(editable),
-          // On narrow screens the side box is below a long map: unsaved picks get a bar that stays in view.
-          editable && changes.length ? el('div', { class: 'seat-save-bar' }, el('span', {}, changes.length + (changes.length === 1 ? ' seat' : ' seats') + ' not saved'), saveButtons(changes)) : null,
-          el('ul', { class: 'seat-legend' },
-            el('li', {}, el('span', { class: 'seat available', 'aria-hidden': 'true' }), 'Available'),
-            el('li', {}, el('span', { class: 'seat occupied', 'aria-hidden': 'true' }), 'Occupied'),
-            el('li', {}, el('span', { class: 'seat yours', 'aria-hidden': 'true' }), 'Your seat'),
-            el('li', {}, el('span', { class: 'seat picked', 'aria-hidden': 'true' }), 'Chosen, not saved'),
-            el('li', {}, 'W window · M middle · A aisle')))),
-        el('aside', { class: 'price-box', 'aria-label': 'Travelers and seats' },
-          el('h2', {}, 'Seats on ' + seg.flight_number),
-          el('p', { class: 'panel-note' }, 'Departs ' + fmtWhen(seg.departs_at) + ' · ' + seg.origin.city + ' to ' + seg.destination.city),
-          el('fieldset', { class: 'check-list' }, el('legend', { class: editable ? 'sr-only' : false }, editable ? 'Choosing a seat for' : 'Travelers'),
+      el('div', { class: 'seats-stack' },
+        el('aside', { class: 'panel seat-bar', 'aria-label': 'Travelers and seats' },
+          el('div', { class: 'seat-bar-head' },
+            el('div', {},
+              el('h2', {}, 'Seats on ' + seg.flight_number),
+              el('p', { class: 'panel-note' }, 'Departs ' + fmtWhen(seg.departs_at) + ' · ' + seg.origin.city + ' to ' + seg.destination.city + (map.aircraft ? ' · ' + map.aircraft : ''))),
+            el('div', { class: 'seat-bar-actions' },
+              ...(editable ? saveButtons(changes) : []),
+              el('a', { class: 'btn secondary', href: tripHref(t), 'data-link': true }, 'Back to trip details'))),
+          el('fieldset', { class: 'check-list seat-travelers' }, el('legend', { class: editable ? 'sr-only' : false }, editable ? 'Choosing a seat for' : 'Travelers'),
             ...people.map((p) => {
               const eff = effective(p.traveler_id), cur = current(p.traveler_id), changed = d.has(p.traveler_id);
               return el('label', {}, el('input', { type: 'radio', name: 'seat-for', value: p.traveler_id, checked: editable && p.traveler_id === active, disabled: !editable || acting, onchange: () => { active = p.traveler_id; draw(); } }),
                 el('span', {}, el('strong', {}, p.name), el('small', {}, eff ? 'Seat ' + eff + ' (' + positionOf(eff).toLowerCase() + ')' + (changed ? ', not saved' + (cur ? '; now in ' + cur : '') : '') : 'No seat chosen')));
             })),
-          editable ? el('div', { class: 'seat-actions' }, saveButtons(changes)) : null,
           note ? el('p', { class: note.error ? 'form-error' : 'ok-note', role: note.error ? 'alert' : 'status' }, note.error || note.text) : null,
-          included ? el('p', { class: 'panel-note' }, map.seat_selection_rule + ' Seats are saved for one flight at a time.') : null,
-          el('a', { class: 'btn secondary wide', href: tripHref(t), 'data-link': true }, 'Back to trip details'))));
+          included ? el('p', { class: 'panel-note' }, map.seat_selection_rule + ' Seats are saved for one flight at a time.') : null),
+        panel('Seat map: ' + flightLabel(seg),
+          el('p', { class: 'panel-note' }, editable ? 'Choose a traveler above, then pick a seat. Front of the aircraft is on the left.' : 'Front of the aircraft is on the left.'),
+          seatGrid(editable),
+          el('ul', { class: 'seat-legend' },
+            el('li', {}, el('span', { class: 'seat tier-first available', 'aria-hidden': 'true' }), 'First'),
+            el('li', {}, el('span', { class: 'seat tier-extra available', 'aria-hidden': 'true' }), 'Extra-legroom'),
+            el('li', {}, el('span', { class: 'seat tier-preferred available', 'aria-hidden': 'true' }), 'Preferred'),
+            el('li', {}, el('span', { class: 'seat tier-standard available', 'aria-hidden': 'true' }), 'Standard'),
+            el('li', {}, el('span', { class: 'seat occupied', 'aria-hidden': 'true' }, '×'), 'Unavailable'),
+            el('li', {}, el('span', { class: 'seat yours', 'aria-hidden': 'true' }), 'Your seat'),
+            el('li', {}, el('span', { class: 'seat picked', 'aria-hidden': 'true' }), 'Chosen, not saved')),
+          el('ul', { class: 'seat-legend seat-legend-amenities' },
+            el('li', {}, el('span', { class: 'legend-exit', 'aria-hidden': 'true' }), 'Exit'),
+            el('li', {}, seatIconSvg('lavatory'), 'Lavatory'),
+            el('li', {}, seatIconSvg('galley'), 'Galley'),
+            el('li', {}, 'W window · M middle · A aisle')))));
   }
   await read(true);
   live(() => (acting ? null : read()));
@@ -1826,7 +1969,7 @@ route(/^\/trips\/([^/]+)\/change$/, async (id) => {
         el('div', { class: 'banner ok', role: 'status' }, el('h2', {}, 'Your flight is changed'),
           el('p', {}, done.lost ? 'The connection dropped before PaleAir answered, but the trip history shows the change was made. What was charged is listed under Payment and receipts on the trip.'
             : (done.charged_cents ? money(done.charged_cents) + ' was charged to ' + t.payment.display + '.' : 'Nothing was charged.') +
-            (done.credits_issued.length ? ' ' + money(done.preview.travel_credit_cents) + ' in travel credit was issued (' + done.credits_issued.join(', ') + '), valid for ' + policies.travel_credit_valid_days + ' days.' : ''))),
+            (done.credits_issued.length ? ' ' + money(done.preview.travel_credit_cents) + ' in travel credit was issued for ' + liveTravelers(t).map((x) => x.name).join(' and ') + ' from trip ' + t.record_locator + ', valid for ' + policies.travel_credit_valid_days + ' days.' : ''))),
         el('div', { class: 'review-layout' },
           el('div', { class: 'review-main' }, ...t.slices.map((s) => panel((t.trip_type === 'round_trip' ? (s.slice_index === 0 ? 'Departing: ' : 'Returning: ') : 'Flight: ') + airportLabel(s.origin) + ' to ' + airportLabel(s.destination), ...s.segments.map(segmentLine)))),
           el('aside', { class: 'price-box', 'aria-label': 'Next steps' }, el('h2', {}, 'Next steps'),
@@ -1951,7 +2094,7 @@ route(/^\/trips\/([^/]+)\/cancel$/, async (id) => {
     if (p.mode === 'end_hold') rows.push(row('Charged so far', money(0)), row('Charged after canceling', money(0), 'total'));
     else if (p.mode === 'free_24h') {
       rows.push(row('Refund to ' + p.payment_display, money(p.refund_cents), 'total'));
-      for (const c of p.credits_restored) rows.push(row('Travel credit restored (' + c.credit_id + ')', money(c.amount_cents)));
+      for (const c of p.credits_restored) rows.push(row('Travel credit restored', money(c.amount_cents)));
     } else {
       rows.push(row('Unused flights, ' + n + (n === 1 ? ' traveler' : ' travelers'), money(p.value_per_traveler_cents * n)));
       if (p.fee_per_traveler_cents) rows.push(row('Cancellation fee (' + money(p.fee_per_traveler_cents) + ' × ' + n + ')', money(-p.fee_per_traveler_cents * n)));
@@ -1971,8 +2114,8 @@ route(/^\/trips\/([^/]+)\/cancel$/, async (id) => {
       const got = [];
       if (done.lost) got.push('The connection dropped before PaleAir answered, but the trip history shows it was canceled. Refunds and travel credit are listed on the trip.');
       else if (done.refund) got.push(money(done.refund.amount_cents) + ' will be refunded to ' + t.payment.display + '.');
-      if (done.credits_issued.length) got.push(money(done.preview.travel_credit_cents) + ' in travel credit was issued (' + done.credits_issued.join(', ') + '), valid for ' + policies.travel_credit_valid_days + ' days.');
-      if (!done.lost && done.preview.credits_restored.length) got.push('The travel credit you used was restored: ' + done.preview.credits_restored.map((c) => money(c.amount_cents) + ' (' + c.credit_id + ')').join(', ') + '.');
+      if (done.credits_issued.length) got.push(money(done.preview.travel_credit_cents) + ' in travel credit was issued for ' + liveTravelers(t).map((x) => x.name).join(' and ') + ' from trip ' + t.record_locator + ', valid for ' + policies.travel_credit_valid_days + ' days.');
+      if (!done.lost && done.preview.credits_restored.length) got.push('The travel credit you used was restored: ' + done.preview.credits_restored.map((c) => money(c.amount_cents)).join(', ') + '.');
       if (!done.lost && done.preview.mode === 'end_hold') got.push('Nothing was charged.');
       if (!done.lost && done.preview.mode === 'no_value') got.push('This fare has no refund or credit.');
       fill(box, ...head,
@@ -2099,10 +2242,12 @@ route(/^\/trips\/([^/]+)\/offer$/, async (id) => {
         add({ ...r.flight, aircraft: undefined }, r.fares, true);
       } catch (e) { if (!(e instanceof ToolError)) throw e; }
     }
-    const day = opFlight(o).date || dayOf(seg.departs_at);
-    for (const d of [day, addDays(day, 1)]) {
-      const r = await call('flights.search', { origin: seg.origin.code, destination: seg.destination.code, depart_date: d, travelers: n, max_connections: 0 });
-      for (const x of r.outbound.options) if (x.flights.length === 1) add(x.flights[0], x.fares, false);
+    if (!o.listed_only) {
+      const day = opFlight(o).date || dayOf(seg.departs_at);
+      for (const d of [day, addDays(day, 1)]) {
+        const r = await call('flights.search', { origin: seg.origin.code, destination: seg.destination.code, depart_date: d, travelers: n, max_connections: 0 });
+        for (const x of r.outbound.options) if (x.flights.length === 1) add(x.flights[0], x.fares, false);
+      }
     }
     return [...found.values()].sort((a, b) => (b.suggested - a.suggested) || a.flight.departs_at.localeCompare(b.flight.departs_at));
   }
@@ -2278,7 +2423,7 @@ route(/^\/trips\/([^/]+)\/offer$/, async (id) => {
         : c.kind === 'move' ? ['Your trip now uses ' + name + ', ' + fmtWhen(c.flight.departs_at) + '. Nothing was charged.', 'Seats on the new flight are not chosen yet.']
         : c.kind === 'keep' ? ['You kept the new time. Nothing was charged.']
         : c.kind === 'refund' ? [done.refund ? money(done.refund.amount_cents) + ' will be refunded to ' + t.payment.display + '.' : 'Nothing was left to refund to your card.',
-          credits.length ? 'Travel credit you used was returned as new travel credit (' + credits.join(', ') + ').' : null]
+          credits.length ? 'Travel credit you used was returned as new travel credit.' : null]
         : ['You declined the offer. Your flight is unchanged.'];
       fill(box, ...head,
         el('div', { class: 'banner ok', role: 'status' }, el('h2', {}, c.kind === 'move' ? 'You are on ' + name : c.kind === 'keep' ? 'You kept the new time' : c.kind === 'refund' ? 'Your trip is canceled' : 'You kept your flight'),
@@ -2704,7 +2849,7 @@ route(/^\/account$/, async () => {
           el('button', { type: 'button', class: 'link-btn', disabled: acting, onclick: () => startEdit(x) }, 'Edit', el('span', { class: 'sr-only' }, ' ' + x.first_name + ' ' + x.last_name)),
           el('button', { type: 'button', class: 'link-btn', disabled: acting, onclick: () => { removing = x.traveler_id; editing = null; notes.delete('travelers'); draw(); } }, 'Remove', el('span', { class: 'sr-only' }, ' ' + x.first_name + ' ' + x.last_name))),
         removing === x.traveler_id && heldCredit(x).length ? el('div', { class: 'confirm-row' },
-          el('p', {}, x.first_name + ' ' + x.last_name + ' holds ' + money(heldCredit(x).reduce((n, c) => n + c.remaining_cents, 0)) + ' of usable travel credit (' + heldCredit(x).map((c) => c.credit_id + ', expires ' + fmtDateYear(c.expires_at)).join('; ') + ') that only a booking with them can use. PaleAir keeps them saved until the credit is used or expires.'),
+          el('p', {}, x.first_name + ' ' + x.last_name + ' holds ' + money(heldCredit(x).reduce((n, c) => n + c.remaining_cents, 0)) + ' of usable travel credit (' + heldCredit(x).map((c) => { const st = acct.trips.find((t) => t.trip_id === c.source_trip_id); return money(c.remaining_cents) + (st ? ' from trip ' + st.record_locator : '') + ', expires ' + fmtDateYear(c.expires_at); }).join('; ') + ') that only a booking with them can use. PaleAir keeps them saved until the credit is used or expires.'),
           el('button', { type: 'button', class: 'btn secondary', onclick: () => { removing = null; draw(); } }, 'Keep', el('span', { class: 'sr-only' }, ' ' + x.first_name + ' ' + x.last_name)))
         : removing === x.traveler_id ? el('div', { class: 'confirm-row' },
           el('p', {}, 'Remove ' + x.first_name + ' ' + x.last_name + ' from your saved travelers? Tickets already issued to them are not affected.'),
@@ -2737,10 +2882,10 @@ route(/^\/account$/, async () => {
     return el('section', { class: 'panel', id: 'credits', 'aria-label': 'Travel credits' }, el('h2', {}, 'Travel credits'),
       el('p', {}, usable.length ? money(usable.reduce((n, c) => n + c.remaining_cents, 0)) + ' of usable travel credit in ' + usable.length + (usable.length === 1 ? ' credit' : ' credits') + '. Apply it when you review and pay for a booking.' : 'No usable travel credit.'),
       list.length ? el('div', { class: 'table-scroll' }, el('table', { class: 'mini credit-table' },
-        el('thead', {}, el('tr', {}, ...['Credit', 'Traveler', 'Original', 'Left', 'Status', 'Expires', 'From'].map((h) => el('th', { scope: 'col' }, h)))),
+        el('thead', {}, el('tr', {}, ...['Traveler', 'Original', 'Left', 'Status', 'Expires', 'From'].map((h) => el('th', { scope: 'col' }, h)))),
         el('tbody', {}, ...list.map((c) => {
           const t = tripOf(c.source_trip_id);
-          return el('tr', {}, el('td', {}, c.credit_id), el('td', {}, who(c.traveler_id)), el('td', {}, money(c.amount_cents)), el('td', {}, money(c.remaining_cents)),
+          return el('tr', { 'data-credit': c.credit_id }, el('td', {}, who(c.traveler_id)), el('td', {}, money(c.amount_cents)), el('td', {}, money(c.remaining_cents)),
             el('td', {}, el('span', { class: 'badge ' + (stranded(c) ? 'muted' : CREDIT_TONE[c.status]) }, stranded(c) ? 'Not usable: traveler removed' : c.status === 'usable' ? 'Usable' : c.status === 'used' ? 'Used' : 'Expired')),
             el('td', {}, fmtDateYear(c.expires_at)),
             el('td', {}, t ? el('a', { href: tripHref(t), 'data-link': true }, 'Trip ' + t.record_locator) : c.reason));
