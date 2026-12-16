@@ -52,7 +52,20 @@ This is the fourth build. It delivers every workflow of the proposal, the evalua
       It still checks that a 403 "Invalid request token" and a 403 for a tool the page did not discover are not sent again. Its timed-out background check now expects the line after two failed checks (six attempts), not one.
     - W1 checks the opening-night game page's rail, titled "Standings as of Oct 21, 2025 (ET)", against `league.get` with `as_of`.
   - **One dataset-test mutation scaled:** the notice-text mutation turns game-final notices into injury notices, as the smaller report has fewer injury notices than the rule's limit; the rule is unchanged.
-  - **Commits:** the package and its evidence are committed separately: one package commit, then a docs-only commit under `docs/validation/` with the evidence of one full run on that package.
+  - **Commits:** the package and its evidence are committed separately: one package commit, then a docs-only commit under `docs/validation/` with the evidence of one full run on that package. (The order until 2026-12-16; see that revision.)
+- **The revision of 2026-12-16** answers the re-review of that day and applies the GUI standard that the re-reviews of 2026-12-16 set for every App of their round ([Web page](#web-page) and `gui/README.md` give the details):
+  - **Addresses** (must fix 1): a part after a page name that cannot be decoded (`#/player/%E0%A4%A`, and the same after every page that takes one, `#/search/` included) shows Not found, as `#/player/pl-nobody` does. So do a game, team or player page without its record (`#/game/`, `#/player`), more parts than a page takes, a part that names nothing (a sort column, player list, alert, claim, offer or trade partner, or a notices page that is not a number), and a record name Tallyhorn refuses as not valid: never "Some fields are missing or not valid". The page reads its session before the address. Search words of spaces only are no search.
+  - **Wording** (must fix 2): the delete dialog names an alert as the list does, "Final score alerts for the Miami Heat will stop.", and a close game's margin is in it too; a margin of 1 reads "within 1 point"; the accept dialog speaks of the offer, as the Trades list does ("Accept Bram Okafor's offer?").
+  - **Tab titles:** a game's page by its teams and date, a team's and a player's page by their names, Matchup by its week; Not found, a page that could not be loaded, a busy Host and an ended session each have their own title.
+  - **Status line and reads:** "Loading <page>…" while another page loads, "Checking for changes…" on Refresh, "Saving…" during a write, and "Up to date." only after the page has been read. A page change reuses the state version that the last account read found (under 5 s old) and checks it with the new page's own reads, so it reads neither the tool list nor the account again when nothing changed; the account is read only when every read of the page was a kept one, and the page is read again whenever a read saw another version.
+  - **Records changed elsewhere:** a write refused as stale, or because its record is gone or decided, makes the page read the current state again. The check every 3 s still reads the version while a field has the focus, a choice is not sent or a dialog is open; it does not redraw then, but says on the status line that something changed elsewhere. It pauses while the tab is hidden, never reads the tool list, and stops once the session has ended, until the page is reloaded (as in Kitewatch).
+  - **Refusals in the page's words:** a 401 or a 403 "Invalid request token" says "Your Tallyhorn session has ended…", with Reload page in place of Try again; a 403 for a tool the page did not discover says "That is not available to this account."; any other Host refusal gets a sentence of the page's own. The busy-lock retries are unchanged.
+  - **Panels and forms:** an alert's Edit button carries `aria-expanded`; its panel opens with the focus on its first field, and Edit, Cancel, Escape and Save close it with the focus back on Edit. After a confirmed dialog the focus goes back to the same button of the same record, or to the page heading when the record has gone. Escape closes Past offers on Trades. The close-game margin's label says it is required.
+  - **The dataset demo's timing** ([Demo and performance](#demo-and-performance) below): the App's own work per read is timed in process against 120 ms, and the MCP call time, about nine tenths of which is Core's own work on every call and grows with the machine's load, against 1,000 ms (it was 500 ms) on each read's lowest median over up to three passes after a warm-up call.
+  - **Evidence in the package:** `evidence/` holds the browser test's screenshots and `report.json`, the load check's `load-check.json`, the reference pictures and the layout comparison, indexed by `evidence/README.md` (until this revision all but the layout comparison were in `docs/validation/tallyhorn/evidence/`). A report inside the package cannot state the hash of the package that holds it, so the browser test and the load check name the **code hash**: `runtime/verify.cjs`'s `digestTree` over this package with its top-level `evidence/` left out (`node dev/code-hash.cjs` prints it), with the commit of the code they ran. The verifier's full package hash, evidence included, is recorded only outside the package, in `docs/validation/tallyhorn/`.
+  - **Browser test:** a new sequence, G1, checks every item above at 1360 and 390 px (and the Picture credits link at 390, 800 and 1360 px); P4-SLOW's "Invalid request token" step now expects the ended-session panel and Reload page; screenshots are written as JPEG at quality 70.
+  - **Load check:** `tests/load-check.cjs` opens the page in Chrome beside two MCP clients reading back to back: two idle runs and one navigating run of 120 s each, counting the busy answers and everything that reaches the screen.
+  - **Commits:** a code commit (the package without `evidence/`), then the browser test and load check write into `evidence/`, an evidence commit (`evidence/` only), and one docs commit (`docs/validation/` only).
 
 ## The approval review, point by point
 
@@ -476,10 +489,13 @@ The off-season months (July to September) hold the league calendar's real dates 
 - It prints the timings.
 
 - **`validateSeed`** on the full dataset must take well under the 250 ms asked for: the demo reports its median and maximum over five runs, and `tests/dataset.test.cjs` fails if it takes 1 s.
-- **The App's read handlers** take 15–17 ms each in process, about half of it expanding the compact seed.
+- **The App's read handlers** take about 17 to 31 ms each in process on an unloaded machine, about 17 ms of it expanding the compact seed.
 - **An MCP call** costs more, because on every call Core reads the stored state (holding the data and `initial_data`, both compact). It validates the state against the state and seed schemas, runs `validateSeed`, and deep-copies the state. So an Agent call takes a few hundred milliseconds where the handler takes tens; the cost is Core's per-call work and the App's reads over the whole league and report.
   - The validation report gives every timing of the demo's run on the committed package: `validateSeed`, each read tool's median and 95th percentile, and the machine's load average.
-  - The demo checks each read tool's median over five calls against 500 ms and reports every call's time.
+  - The demo checks each read twice, each time over five calls after one untimed warm-up call:
+    - **its handler in process** (`plugin.handleTool` on a fresh copy of the stored seed, as Core calls it): median under 120 ms. This is the App's own work, so a read that grows slower in Tallyhorn's code (a handler, or the seed's expansion that every call makes) fails it at any load: a 200 ms delay put into one handler fails it;
+    - **its MCP call**, what an assistant waits for: median under 1,000 ms, on its lowest median over up to three passes (a further pass runs only while a read is over the limit). Until 2026-12-16 the limit was 500 ms on one pass, and the reviewer's run beside a browser test failed it; Core's own work is the same for every read (about 315 to 360 ms per call on an unloaded machine) and grows with the machine's load, so 500 ms left too little room.
+  - It reports every call's time and the machine's load average.
   - A slice makes every call cheaper.
 
 ## Web page
@@ -530,7 +546,7 @@ The page follows these references' information and placement only, under Tallyho
 
 The page shows each as an `<img>` with the club's name and "(home arena)" as alt text. They are not per-file entries in `contribution/assets.catalog.json`: the reference profile allows 64 assets, and those are Agent resources (`capabilities.resources: false`), while these pictures belong to the web page only. Instead, the catalog's non-required extension `tallyhorn.gui-pictures` names the collector, checker and folder, with the folder's current count and size.
 
-**Browser test.** `tests/browser.cjs` drives the page with Playwright, in its bundled Chromium (or installed Google Chrome with `--channel chrome`; `report.json` names the browser that ran), with the browser in `Asia/Kolkata`, and writes `report.json` and a screenshot per step. Every workflow step (W1–W5 and the three example requests) is confirmed through a separate Agent MCP client, and every write is read back over MCP; the phone pass, the not-found pages and the route and control sweeps check the page itself. Events and clock moves come from a separate Infra MCP client.
+**Browser test.** `tests/browser.cjs` drives the page with Playwright, in its bundled Chromium (or installed Google Chrome with `--channel chrome`; `report.json` names the browser that ran), with the browser in `Asia/Kolkata`, and writes `report.json` and a JPEG screenshot per step. `report.json` names the code hash it tested (`code_sha256`, from `dev/code-hash.cjs`), the last commit of the package outside `evidence/` and whether the package outside `evidence/` was clean. The committed run is in `evidence/` ([evidence/README.md](evidence/README.md)). Every workflow step (W1–W5 and the three example requests) is confirmed through a separate Agent MCP client, and every write is read back over MCP; the phone pass, the not-found pages and the route and control sweeps check the page itself. Events and clock moves come from a separate Infra MCP client.
 
 It covers:
 - every workflow and the three example requests;
@@ -552,7 +568,8 @@ It covers:
   - opening another page marks its section and shows a loading panel at once, and a page overtaken by a newer navigation is never painted;
   - a slow Host: a read that times out is sent again; when every attempt fails, the page says so in a sentence with Try again, and a fresh load whose every read fails, the tool list included, still shows the section tabs with the requested section marked, at 1360×900 and 390×844;
   - no console error, page error, failed request or HTTP error on any route (requests the browser cancels when the page moves on, such as a picture still loading or the idle re-read during a reload, are counted apart);
-- one ordered core interaction per workflow (W1–W5): the action, its visible result, a reload that shows it persisted, and the MCP read that matches.
+- one ordered core interaction per workflow (W1–W5): the action, its visible result, a reload that shows it persisted, and the MCP read that matches;
+- the GUI standard of 2026-12-16 (G1): malformed, empty and unknown addresses, a fresh load of a malformed address followed by a click, tab titles, the status line while a page loads and the reads a page change makes, an alert deleted elsewhere on an open page, a stale delete, a change made elsewhere while a field has the focus, an ended session, the delete dialog's wording and focus, the edit panel's `aria-expanded`, Escape and focus, the required margin, Escape on Past offers, and the Picture credits link at 390, 800 and 1360 px.
 
 Every page state is scanned for UTC or raw times and for Tallyhorn IDs. It needs the repository's pinned Playwright (1.56.1, root `package.json`) and its Chromium; install them once from the repository root, then run the suite from there. `--port-base` gives the runs' Hosts consecutive ports:
 
@@ -560,6 +577,14 @@ Every page state is scanned for UTC or raw times and for Tallyhorn IDs. It needs
 npm ci                                  # installs the pinned Playwright
 npx playwright install chromium         # its browser
 node apps/tallyhorn/tests/browser.cjs --out <directory> [--port-base <port>] [--channel chrome]
+```
+
+The committed run writes into this package's evidence folder with `--out apps/tallyhorn/evidence` (only its own screenshots and `report.json` are replaced).
+
+**Load check.** `tests/load-check.cjs` starts the page's Host for each run and opens the page in Chrome beside MCP clients on the same run that read back to back, so that Core's lock and the Host's tool list are contended. In the idle runs the page stays on Scores with its background check; in the navigating run it moves to another page every 4 s. It counts every 400 and 403 the page received, the busy answers among them and how many the page asked again with success, and everything that reached the screen (an error on the status line, the busy page, or the Host's or Core's words); it passes when nothing did. Its report names the code hash and commit, as the browser test's does.
+
+```sh
+node apps/tallyhorn/tests/load-check.cjs <port> apps/tallyhorn/evidence/load-check.json --chrome   # 2 MCP clients, 2 idle runs and 1 navigating run of 120 s
 ```
 
 ## Tests
@@ -598,6 +623,7 @@ BALLDONTLIE_RAW=<folder> node dev/import-real-names.cjs    # the real player nam
 node dev/collect-pictures.cjs # the 30 arena photographs from Wikimedia Commons (needs the network and macOS sips)
 npm run web                   # the business web page with the evaluation dataset (add -- --account noa for Noa's run)
 npm run test:browser          # the browser test (needs Playwright; see Web page)
+node dev/code-hash.cjs        # the code hash: digestTree over this package without evidence/
 ```
 
 From the repository root:

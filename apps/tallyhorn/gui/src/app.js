@@ -329,6 +329,11 @@ const portrait = (person, size = 30) => chip(person, person.name, size, person.p
   sheet.insertRule('@media all{' + rules + '}', sheet.cssRules.length); }
 
 // ---------- Host connection ----------
+// The Host's own words never reach the page: they are kept as `detail` (the busy-lock test below reads them) and the
+// page shows its own sentence. A 401, or a 403 "Invalid request token", means the session has ended (the Host was
+// restarted, or the page was opened without its access link): it is never sent again, and the background check stops
+// until the page is reloaded, since every further check would be refused too.
+let sessionExpired = false;
 async function request(url, method = 'GET', value) {
   let r;
   try {
@@ -336,8 +341,13 @@ async function request(url, method = 'GET', value) {
       ...(method === 'POST' ? {body: JSON.stringify(value)} : {})});
   } catch { throw Object.assign(Error('The connection to Tallyhorn dropped before it answered.'), {code: 'connection_lost'}); }
   const out = await r.json().catch(() => ({}));
-  if (!r.ok) throw Object.assign(Error(out.error || 'Request failed'), {code: 'http_' + r.status});
-  return out;
+  if (r.ok) return out;
+  const detail = String(out.error || '');
+  if (r.status === 401 || (r.status === 403 && detail === 'Invalid request token')) {
+    sessionExpired = true;
+    throw Object.assign(Error(MESSAGES.session_expired), {code: 'session_expired', detail});
+  }
+  throw Object.assign(Error(MESSAGES.request_failed), {code: 'http_' + r.status, detail});
 }
 // Plain wording for every refusal Tallyhorn can give.
 const MESSAGES = {
@@ -364,7 +374,11 @@ const MESSAGES = {
   timed_out: 'Tallyhorn took too long to answer. Try again.',
   write_timed_out: 'Tallyhorn took too long to answer. Try again: the same request is sent again, so it cannot be applied twice.',
   check_failed: 'Could not check Tallyhorn for changes just now, so this page may be out of date. Trying again in a few seconds.',
-  busy: 'Tallyhorn was busy with other requests and did not answer. Try again.'
+  busy: 'Tallyhorn was busy with other requests and did not answer. Try again.',
+  session_expired: 'Your Tallyhorn session has ended, so this page cannot read or save anything. Reload the page; if it still does not open, open Tallyhorn again from its access link.',
+  not_available: 'That is not available to this account.',
+  request_failed: 'Tallyhorn could not answer that request just now. Try again.',
+  changed_elsewhere: 'Something changed elsewhere since this page was shown. What you have chosen here is kept; save it to check it against the current state, or choose Refresh to see the changes.'
 };
 // Core works on one call of an App at a time and holds a lock on its state meanwhile, so the page sends its calls one
 // after another rather than letting several wait for the lock. A call refused because the lock was busy (Core: "App is
@@ -381,8 +395,8 @@ const pause = ms => new Promise(done => setTimeout(done, ms));
 // even for a tool the run allows; the tool list itself then fails with HTTP 400 "Tool discovery failed". For a tool the
 // page discovered from /api/tools, and for the tool list, these are the busy lock, so they are sent again like Core's own
 // answer. A 403 for a tool the page did not discover, or "Invalid request token", is a refusal and is not repeated.
-const busyLock = (error, name) => (error.code === 'http_400' && /App is locked|Tool discovery failed/.test(error.message))
-  || (error.code === 'http_403' && /Business operation not permitted/.test(error.message) && !!name && tools.has(name));
+const busyLock = (error, name) => (error.code === 'http_400' && /App is locked|Tool discovery failed/.test(error.detail || ''))
+  || (error.code === 'http_403' && /Business operation not permitted/.test(error.detail || '') && !!name && tools.has(name));
 // Under sustained load (an assistant reading back to back) the lock can stay busy for several attempts in a row, so a
 // read, the tool list included, is sent again up to four times, after about 0.4, 0.9, 1.8 and 3.5 s, each with up to a
 // quarter more at random so that callers who collided do not collide again: 6.6 to 8.3 s of pauses in all. A write is
@@ -399,10 +413,12 @@ async function retrying(go, read, name) {
         if (attempt < pauses.length) { await pause(read ? jitter(pauses[attempt]) : pauses[attempt]); continue; }
         throw Object.assign(Error(MESSAGES.busy), {code: 'busy'});
       }
-      if (error.code === 'http_400' && /MCP request timed out/.test(error.message)) {
+      if (error.code === 'http_400' && /MCP request timed out/.test(error.detail || '')) {
         if (read && attempt < 2) { await pause(500 * (attempt + 1)); continue; }
         throw Object.assign(Error(MESSAGES.timed_out), {code: 'timed_out'});
       }
+      // A 403 for a tool this page did not discover is a refusal, not the busy lock: it is not sent again.
+      if (error.code === 'http_403' && /Business operation not permitted/.test(error.detail || '')) throw Object.assign(Error(MESSAGES.not_available), {code: 'not_available', detail: error.detail});
       throw error;
     }
   }
@@ -424,11 +440,14 @@ function send(name, args) {
 const kept = new Map();
 let keptAt = null;
 const versionKey = v => (v ? v.epoch + '.' + v.revision : '');
+// Since the page's last render began: how many reads were sent (not answered from the kept ones), and whether one of
+// them saw a version other than the page's (see refresh).
+let readsSent = 0, newerSeen = false;
 function call(name, args = {}) {
   if (!READS.has(name)) return send(name, args);
   if (keptAt !== versionKey(pageVersion)) { kept.clear(); keptAt = versionKey(pageVersion); }
   const key = name + JSON.stringify(args);
-  if (!kept.has(key)) kept.set(key, send(name, args).then(r => { if (versionKey(r.version) !== keptAt) kept.delete(key); return r; }, e => { kept.delete(key); throw e; }));
+  if (!kept.has(key)) kept.set(key, send(name, args).then(r => { readsSent++; if (versionKey(r.version) !== keptAt) { kept.delete(key); newerSeen = true; } return r; }, e => { kept.delete(key); throw e; }));
   return kept.get(key);
 }
 // A whole list. Tallyhorn's list tools take a limit but no offset, so a page that lists everything reads at the tool's
@@ -455,16 +474,34 @@ const can = name => tools.has(name);
 const writable = () => [T.setLineup, T.createAlert, T.spoilers, T.markSeen].some(can);
 
 // ---------- routing: #/<view>/<arg>/<arg> (the Host refuses query strings) ----------
+// What each page takes after its name: the most parts, and the parts it cannot do without (the record a game, team or
+// player page shows; an offer after #/trades/offer). An empty last part counts as none (#/alerts/ is #/alerts).
+const ROUTE_ARGS = {scores: [1], watch: [1], game: [2, 1], standings: [2], injuries: [0], calendar: [0], club: [1, 1], player: [1, 1], settings: [0],
+  alerts: [1], notices: [1], credits: [0], team: [1], matchup: [1], players: [3], claims: [1], trades: [2], league: [0]};
 function route() {
-  const decode = x => { try { return decodeURIComponent(x); } catch { return x; } };  // a malformed escape stays as typed
-  const [view, ...args] = location.hash.replace(/^#\/?/, '').split('/').map(decode);
-  // An address with no page of its own (inherited names such as "constructor" included) is the not-found page.
-  const known = Object.prototype.hasOwnProperty.call(VIEWS, view || 'scores');
-  return {view: known ? view || 'scores' : 'not-found', args};
+  // decodeURIComponent throws on a malformed escape (#/player/%E0%A4%A): that address is the not-found page, as is any
+  // address with no page of its own (inherited names such as "constructor" included), one with more parts than its page
+  // takes, and one without the record its page shows (#/game/, #/player).
+  let malformed = false;
+  const decode = x => { try { return decodeURIComponent(x); } catch { malformed = true; return ''; } };
+  const [view = '', ...args] = location.hash.replace(/^#\/?/, '').split('/').map(decode);
+  while (args.length && args[args.length - 1] === '') args.pop();
+  const name = view || 'scores', shape = Object.prototype.hasOwnProperty.call(ROUTE_ARGS, name) ? ROUTE_ARGS[name] : null;
+  const complete = shape && args.length <= shape[0] && args.slice(0, shape[1] || 0).length === (shape[1] || 0) && args.slice(0, shape[1] || 0).every(a => a.trim())
+    && !(name === 'trades' && args[0] === 'offer' && !(args[1] || '').trim());
+  return {view: !malformed && complete ? name : 'not-found', args};
 }
 const hashOf = (...xs) => '#/' + xs.filter(x => x != null && x !== '').map(x => encodeURIComponent(String(x))).join('/');
+// The not-found page, with the page's own sentence when it has one ("There is no fantasy week 0.").
+const notFound = say => Object.assign(Error(MESSAGES.not_found), {code: 'not_found', ...(say ? {say} : {})});
+// A read of a record named in the address: when Tallyhorn finds the name not valid (it is no ID at all) or has no such
+// record, the page is the not-found page, never the App's "Some fields are missing or not valid".
+const byAddress = (promise, say) => promise.catch(e => { throw ['invalid_arguments', 'not_found'].includes(e.code) ? notFound(say) : e; });
+// A page's tab title, "<the record or page> · Tallyhorn": a record's page gives its name (a game, a team, a player);
+// every other page is named by its section (see refresh).
+const titled = (title, content) => Object.assign(content, {title});
 let scrollNext = true;
-window.addEventListener('hashchange', () => { scrollNext = true; refresh(); });
+window.addEventListener('hashchange', () => { scrollNext = true; refresh({nav: true}); });
 function link(path, attrs, ...children) {
   const href = hashOf(...path);
   return el('a', {href, ...attrs, onclick: e => {
@@ -473,10 +510,10 @@ function link(path, attrs, ...children) {
     if (location.hash === href) refresh(); else location.hash = href;
   }}, ...children);
 }
-async function navigate(path) {
+async function navigate(path, {keepStatus = false} = {}) {
   const href = hashOf(...path);
   if (location.hash !== href) { history.pushState(null, '', href); scrollNext = true; }
-  await refresh({keepStatus: true});
+  await refresh({keepStatus, nav: true});
 }
 
 // ---------- layout ----------
@@ -502,6 +539,7 @@ const LEAGUE_SECTIONS = [['scores', 'Scores'], ['watch', 'Where to watch'], ['st
 const FANTASY_SECTIONS = [['team', 'My Team'], ['matchup', 'Matchup'], ['players', 'Players'], ['claims', 'Claims'], ['trades', 'Trades'], ['league', 'Fantasy league']];
 const ACCOUNT_SECTIONS = [['alerts', 'Alerts'], ['notices', 'Notices'], ['settings', 'Settings'], ['credits', 'Picture credits']];
 const SECTION_OF = {game: 'scores', club: 'standings', player: 'players'};
+const PAGE_NAMES = Object.fromEntries([...LEAGUE_SECTIONS, ...FANTASY_SECTIONS, ...ACCOUNT_SECTIONS, ['game', 'Game'], ['club', 'Team'], ['player', 'Player']]);
 // The section tabs need no data: they come from the lists above and the address, with the requested section marked
 // (none for an address Tallyhorn has no page for). So a page whose reads all fail still shows them. The fantasy group
 // shows until the account is known to have no fantasy team.
@@ -509,9 +547,9 @@ function renderNav(r) {
   const current = SECTION_OF[r.view] || r.view, links = list => list.map(([v, t]) => link([v], {'aria-current': v === current ? 'page' : false}, t));
   nav.replaceChildren(...links(LEAGUE_SECTIONS), el('span', {class: 'sep', 'aria-hidden': 'true'}),
     ...(!account || account.fantasy_team ? [...links(FANTASY_SECTIONS), el('span', {class: 'sep', 'aria-hidden': 'true'})] : []), ...links(ACCOUNT_SECTIONS));
-  // The tab title names the page: its section, or the kind of record it shows.
-  const names = Object.fromEntries([...LEAGUE_SECTIONS, ...FANTASY_SECTIONS, ...ACCOUNT_SECTIONS, ['game', 'Game'], ['club', 'Team'], ['player', 'Player']]);
-  document.title = (names[r.view] || 'Not found') + ' · Tallyhorn';
+  // While a page loads, the tab title names it by its section, or the kind of record it shows; once drawn, a record's
+  // page puts the record's own name there (refresh).
+  document.title = (PAGE_NAMES[r.view] || 'Not found') + ' · Tallyhorn';
   const on = nav.querySelector('[aria-current=page]');
   if (on && nav.scrollWidth > nav.clientWidth) nav.scrollLeft += on.getBoundingClientRect().left - nav.getBoundingClientRect().left - (nav.clientWidth - on.offsetWidth) / 2;
 }
@@ -535,11 +573,26 @@ function loading(on) {
 // answered. A lost response is sent again at once with the same request ID (up to twice), so Tallyhorn answers with
 // the stored result and cannot apply it twice; only if every attempt is lost does the page say so, keeping the ID for
 // the next click. A version conflict is shown, then the page reads the current state again.
+// The button that started a write is redrawn with the page; afterwards the focus goes back to the same button of the
+// same record (data-key), else to the record's first control, else (the record has gone, as after Delete or Accept)
+// to the page's heading, never to the page body. A panel that closes says where its focus goes in focusNext.
+let focusNext = null;
+const focusKey = n => { const owner = n?.closest?.('[data-key]'); return owner && page.contains(owner) ? {key: owner.dataset.key, action: n.dataset.action || null} : null; };
+function refocus(was) {
+  if (document.activeElement && document.activeElement !== document.body && document.activeElement.isConnected) return;
+  const owner = was && [...page.querySelectorAll('[data-key]')].find(n => n.dataset.key === was.key);
+  const target = (owner && ((was.action && owner.querySelector('[data-action="' + was.action + '"]:not([disabled])')) || owner.querySelector('button:not([disabled]),a[href],select')))
+    || page.querySelector('h2.title') || page.querySelector('h2, h3');
+  if (!target) return;
+  if (target.matches('h2, h3')) target.tabIndex = -1;
+  target.focus({preventScroll: true});   // the page stays where it is (a write may have scrolled to its result)
+}
 async function write(tool, args, {done, then, box} = {}) {
   if (busy) return null;
-  const full = {...args, expected_version: pageVersion}, signature = tool + JSON.stringify(full);
+  const full = {...args, expected_version: pageVersion}, signature = tool + JSON.stringify(full), was = focusKey(document.activeElement);
   if (!pending.has(signature)) pending.set(signature, 'web-' + crypto.randomUUID());
   busy = true; loading(true);
+  say('Saving…');
   if (box) { box.textContent = ''; delete box.dataset.code; }
   try {
     let result, resent = 0;
@@ -548,16 +601,20 @@ async function write(tool, args, {done, then, box} = {}) {
       catch (error) { if (!['connection_lost', 'timed_out'].includes(error.code) || resent === 2) throw error; resent++; await pause(400); }
     }
     pending.delete(signature);
+    versionReadAt = 0;   // the write moved the state version: the next page reads the account again
     if (then) await then(result); else await refresh({keepStatus: true});
     const text = typeof done === 'function' ? done(result) : done || 'Saved.';
     say(resent ? text + ' (The first response was lost; the same request was sent again, so it was applied once.)' : text);
     status.dataset.resent = String(resent);
+    refocus(was);
     return result;
   } catch (error) {
     if (['connection_lost', 'timed_out'].includes(error.code)) fail(Object.assign(Error(MESSAGES[error.code === 'timed_out' ? 'write_timed_out' : error.code]), {code: error.code}), box);
     else {
       pending.delete(signature); fail(error, box);
-      if (error.code === 'stale_version') { busy = false; await refresh({keepStatus: true}); }
+      // Refused because the state moved on or the record is gone or decided: the page reads the current state again, so
+      // a record deleted elsewhere disappears.
+      if (['stale_version', 'not_found', 'not_pending', 'offer_expired'].includes(error.code)) { busy = false; versionReadAt = 0; await refresh({keepStatus: true}); refocus(was); }
     }
     return null;
   } finally { busy = false; loading(false); }
@@ -574,6 +631,8 @@ function confirmDialog({title, text, ok, okClass = 'danger', dismiss = 'Cancel'}
     dialog.showModal();
   });
 }
+// A disclosure (<details>) closes with Escape from anywhere inside it, and the focus goes back to its summary.
+const closesOnEscape = d => handle(d, 'keydown', e => { if (e.key === 'Escape' && d.open) { e.preventDefault(); d.open = false; d.querySelector('summary').focus(); } });
 const button = (text, attrs, onclick) => el('button', {type: 'button', 'data-write': '', ...attrs, onclick}, text);
 const field = (text, control) => el('label', {class: 'field'}, el('span', {}, text), control);
 const select = (name, options, value, attrs = {}) => {
@@ -785,7 +844,7 @@ function lineScore(g) {
       el('th', {class: 'num'}, String(g.score[s]))))))));
 }
 async function showGame(r) {
-  const id = r.args[0], {game: g} = await call(T.game, {game_id: id});
+  const id = r.args[0], {game: g} = await byAddress(call(T.game, {game_id: id}));
   // The rail shows the season's standings as of the game: for a final, as they stood at the end of its day in the league's
   // time zone (league.get's time_zone, where a team plays at most once a day), so that the rail agrees with the records
   // beside the teams in any account zone; otherwise as they stand now. The title names that zone ("Standings as of Oct
@@ -807,7 +866,7 @@ async function showGame(r) {
   const info = el('section', {class: 'card rail-item', 'data-game-info': ''}, el('strong', {}, 'Game information'),
     el('p', {}, day(localDate(g.starts_at)) + ', ', tipEl(g.starts_at)), el('p', {}, g.venue.name + ', ' + g.venue.city),
     el('p', {class: 'muted'}, 'TV: ' + (g.feeds.map(f => f.channel_name).join(' · ') || 'not televised')));
-  return paint(crumbs({text: 'Scores', path: ['scores', localDate(g.starts_at)]}, {text: g.away_team.name + ' at ' + g.home_team.name}),
+  return titled(g.away_team.name + ' at ' + g.home_team.name + ', ' + day(localDate(g.starts_at), {dow: false}), paint(crumbs({text: 'Scores', path: ['scores', localDate(g.starts_at)]}, {text: g.away_team.name + ' at ' + g.home_team.name}),
     el('section', {class: 'card hero', 'data-game-hero': '', 'data-status': g.status},
       side('away'), el('div', {class: 'mid'}, gameStatus(g), el('div', {class: 'muted'}, day(localDate(g.starts_at))), el('div', {class: 'muted'}, g.venue.name + ', ' + g.venue.city), show),
       side('home')),
@@ -817,7 +876,7 @@ async function showGame(r) {
         shown && g.box_score ? el('div', {class: 'boxes stack'}, boxTable(g.away_team, g.box_score.away), boxTable(g.home_team, g.box_score.home))
           : el('section', {class: 'card pad', 'data-no-box': ''}, el('h3', {}, 'Box score'), el('p', {class: 'muted'}, noBox))),
       el('aside', {class: 'rail', 'aria-label': 'Where to watch and game information'}, await watchPanel(g, r.args[1]), info,
-        g.result_withheld ? null : railStandings(railRec.rows, [g.home_team.team_id, g.away_team.team_id], railTitle))));
+        g.result_withheld ? null : railStandings(railRec.rows, [g.home_team.team_id, g.away_team.team_id], railTitle)))));
 }
 
 // ---------- Standings, team and player pages ----------
@@ -843,9 +902,10 @@ const STANDING_SORTS = {team: ['Team', t => t.team.name, 1], w: ['W', t => t.win
   gb: ['GB', t => t.games_behind || 0, 1], ppg: ['PPG', (t, p) => (p && p.n ? p.pf / p.n : -1), -1], opp: ['Opp PPG', (t, p) => (p && p.n ? p.pa / p.n : 1e9), 1],
   diff: ['Diff', (t, p) => (p && p.n ? (p.pf - p.pa) / p.n : -1e9), -1], l10: ['L10', (t, p) => (p ? p.results.slice(-10).filter(x => x === 'W').length : -1), -1]};
 async function showStandings(r) {
-  const {league, standings} = await call(T.league, r.args[0] ? {season_id: r.args[0]} : {});
+  if (r.args[1] && !Object.prototype.hasOwnProperty.call(STANDING_SORTS, r.args[1])) throw notFound('The standings have no column ' + r.args[1] + ' to sort by.');
+  const {league, standings} = await byAddress(call(T.league, r.args[0] ? {season_id: r.args[0]} : {}));
   const [{games, cut}, side] = await Promise.all([list(T.games, {season_id: standings.season_id, status: ['final']}, 'games').then(x => ({games: x.items, cut: x.items.length < x.total})), rail(r.args[0] ? null : standings.teams)]);
-  const points = pointsTable(games), sortKey = STANDING_SORTS[r.args[1]] ? r.args[1] : null;
+  const points = pointsTable(games), sortKey = r.args[1] || null;
   const rows = [...standings.teams];
   if (sortKey) {
     const [, value, dir] = STANDING_SORTS[sortKey], v = t => value(t, points.get(t.team.team_id));
@@ -889,7 +949,7 @@ function scheduleRow(g, teamId, running) {
 const tvCell = names => el('td', {class: 'hide-sm', 'data-tv': names.length, ...(names.length > 1 ? {title: names.join(' · ')} : {})},
   names[0] || '', names.length > 1 ? el('span', {class: 'muted'}, ' +' + (names.length - 1)) : null);
 async function showClub(r) {
-  const {team} = await call(T.team, {team_id: r.args[0]}), rec = team.record;
+  const {team} = await byAddress(call(T.team, {team_id: r.args[0]})), rec = team.record;
   const upcoming = team.schedule.filter(g => !['final'].includes(g.status)), played = team.schedule.filter(g => g.status === 'final');
   // The record after each game, as ESPN's schedule shows it; games hidden by spoiler mode do not count.
   const running = new Map();
@@ -900,7 +960,7 @@ async function showClub(r) {
   const [reports, {standings}] = await Promise.all([injured.length ? list(T.search, {team_id: team.team_id}, 'players').then(x => x.items.filter(p => p.injury_status !== 'active')) : [],
     call(T.league)]);
   const part = (text, n) => el('tr', {class: 'part'}, el('th', {colspan: '5'}, text + ' (' + n + ')'));
-  return paint(crumbs({text: 'Standings', path: ['standings']}, {text: team.name}),
+  return titled(team.name, paint(crumbs({text: 'Standings', path: ['standings']}, {text: team.name}),
     el('section', {class: 'card pad row', 'data-team-header': ''}, teamMark(team, 104), el('div', {}, el('h2', {class: 'title'}, team.name),
       el('div', {class: 'muted'}, rec.wins + '-' + rec.losses + ' · ' + (rec.streak ? 'Streak ' + rec.streak + ' · ' : '') + team.venue.name + ', ' + team.venue.city + ' · ' + team.regional_channel.name),
       rec.hidden_games_left_out ? el('div', {class: 'hidden-score', 'data-spoiler-note': ''}, 'Record leaves out ' + plural(rec.hidden_games_left_out, 'game') + ' you have not seen.') : null)),
@@ -918,12 +978,12 @@ async function showClub(r) {
           el('div', {class: 'row'}, avatar(p, 32), playerLink(p), el('span', {class: 'muted'}, p.positions.join('/')), statusBadge(p.injury.status)),
           el('p', {}, p.injury.note || ''), el('small', {}, 'Updated ', timeEl(p.injury.updated_at), p.injury.expected_return ? ' · expected back ' + day(p.injury.expected_return) : '')))
           : el('p', {class: 'muted'}, 'No injuries reported.')),
-        railStandings(standings.teams, [team.team_id]))));
+        railStandings(standings.teams, [team.team_id])))));
 }
 async function showPlayer(r) {
-  const {player: p} = await call(T.player, {player_id: r.args[0]}), s = p.season, shoot = (l, m, a) => l[m] + '-' + l[a];
+  const {player: p} = await byAddress(call(T.player, {player_id: r.args[0]})), s = p.season, shoot = (l, m, a) => l[m] + '-' + l[a];
   const fant = p.fantasy.status === 'rostered' ? 'On ' + p.fantasy.fantasy_team_name : p.fantasy.status === 'waivers' ? 'On waivers until ' + when(p.fantasy.waiver_run_at) : 'Free agent';
-  return paint(crumbs({text: p.team.name, path: ['club', p.team.team_id]}, {text: p.name}),
+  return titled(p.name, paint(crumbs({text: p.team.name, path: ['club', p.team.team_id]}, {text: p.name}),
     el('section', {class: 'card pad row', 'data-player-header': ''}, teamMark(p.team, 150),
       el('div', {}, el('div', {class: 'row'}, avatar(p, 30), el('h2', {class: 'title'}, p.name)), el('div', {class: 'muted'}, '#' + p.jersey_number + ' · ' + p.positions.join('/') + ' · ', link(['club', p.team.team_id], {}, p.team.name)),
         el('div', {class: 'row'}, statusBadge(p.injury_status), el('span', {class: 'muted'}, fant)))),
@@ -946,7 +1006,7 @@ async function showPlayer(r) {
         p.injury && p.injury.updated_at ? [el('p', {}, statusBadge(p.injury.status), ' ', p.injury.note || ''), p.injury.expected_return ? el('p', {class: 'muted'}, 'Expected back ' + day(p.injury.expected_return)) : null,
           el('p', {class: 'muted'}, 'Updated ', timeEl(p.injury.updated_at))] : el('p', {class: 'muted'}, 'No injury reported.'),
         // Every earlier update, newest first (the latest is the report above).
-        ...p.injury_history.slice(0, -1).reverse().map(u => el('p', {class: 'muted', 'data-injury-update': ''}, timeEl(u.at), ' · ', label(u.status), u.note ? ': ' + u.note : ''))))));
+        ...p.injury_history.slice(0, -1).reverse().map(u => el('p', {class: 'muted', 'data-injury-update': ''}, timeEl(u.at), ' · ', label(u.status), u.note ? ': ' + u.note : '')))))));
 }
 
 // ---------- Injuries: the league's current injury report, by team (ESPN's NBA injuries page) ----------
@@ -1014,7 +1074,7 @@ async function showSettings() {
   const spoilerTeams = [...new Map([...account.favorite_teams.map(t => [t.team_id, t]), ...account.spoilers.map(s => [s.team.team_id, s.team])]).values()];
   return paint(el('h2', {class: 'title'}, 'Settings'), readOnlyNote(),
     el('div', {class: 'cols'},
-      el('section', {class: 'card pad', 'data-settings': ''},
+      el('section', {class: 'card pad', 'data-settings': '', 'data-key': 'settings'},
         el('div', {class: 'form-row'}, field('Region', region), field('Time zone', zone)),
         el('h3', {}, 'Services you have'), el('div', {class: 'checks', 'data-services': ''}, ...serviceBoxes),
         el('h3', {}, 'Favourite teams'), el('div', {class: 'checks', 'data-favorites': ''}, ...teamBoxes),
@@ -1025,7 +1085,7 @@ async function showSettings() {
         el('p', {class: 'muted'}, 'With spoiler mode on, a team’s scores, results, records and fantasy points from games you have not seen stay hidden everywhere, until you choose Show result on the game.'),
         ...spoilerTeams.map(t => {
           const s = account.spoilers.find(x => x.team.team_id === t.team_id), on = !!s?.enabled;
-          return el('div', {class: 'switch', 'data-spoiler-team': t.name, 'data-on': String(on)},
+          return el('div', {class: 'switch', 'data-spoiler-team': t.name, 'data-on': String(on), 'data-key': t.team_id},
             el('span', {class: 'teamline'}, teamMark(t, 22), el('span', {}, el('strong', {}, t.name), el('br'), el('small', {class: 'muted'}, on ? 'Hiding scores since ' + when(s.since) : 'Scores shown'))),
             can(T.spoilers) ? button(on ? 'Turn off' : 'Turn on', {'data-action': 'toggle-spoiler'}, () => write(T.spoilers, {id: t.team_id, patch: {enabled: !on}},
               {done: 'Spoiler mode ' + (on ? 'off' : 'on') + ' for the ' + t.name + '.'})) : statusBadge(on ? 'active' : 'cancelled', on ? 'On' : 'Off'));
@@ -1037,13 +1097,19 @@ const ALERT_KINDS = [['game_start', 'Game start'], ['close_game', 'Close game'],
 async function showAlerts(r) {
   const [{alerts}, {standings}] = await Promise.all([call(T.alerts), call(T.league)]);
   const teams = standings.teams.map(t => t.team).sort((a, b) => a.name.localeCompare(b.name)), editing = r.args[0];
+  if (editing && !alerts.some(a => a.alert_id === editing)) throw notFound('There is no such alert.');
+  // #/alerts/<alert> opens that alert's edit panel under its Edit button (aria-expanded). Edit again, Cancel, Escape and
+  // Save close it, and the focus goes back to Edit; opening it puts the focus on its first field.
+  const editOf = id => '[data-key="' + id + '"] [data-action=edit-alert]';
+  const close = (a, keepStatus = false) => { focusNext = editOf(a.alert_id); return navigate(['alerts'], {keepStatus}); };
+  if (editing && root.dataset.rendered !== location.hash) focusNext = '#alert-edit-form select[name=kind]';
   const form = (rule, onSave, okText) => {
     const kind = select('kind', ALERT_KINDS, rule?.kind || 'game_final'), team = select('team_id', teams.map(t => [t.team_id, t.name]), rule?.team.team_id || account.favorite_teams[0]?.team_id);
     const margin = el('input', {type: 'number', name: 'margin', min: '1', max: '30', value: rule?.margin ?? 5, 'aria-label': 'Margin in points'});
-    const box = errorBox(), marginField = field('Within (points, 1 to 30)', margin);
+    const box = errorBox(), marginField = field('Within (points, 1 to 30, required)', margin);
     const sync = () => { marginField.hidden = kind.value !== 'close_game'; };
     handle(kind, 'change', sync); sync();
-    return el('div', {class: 'form-row', 'data-alert-form': rule ? 'edit' : 'new'}, field('When', kind), field('Team', team), marginField,
+    return el('div', {class: 'form-row', 'data-alert-form': rule ? 'edit' : 'new', ...(rule ? {} : {'data-key': 'new-alert'})}, field('When', kind), field('Team', team), marginField,
       button(okText, {class: 'primary', 'data-action': rule ? 'save-alert' : 'add-alert'}, () => {
         const n = Number(margin.value);
         if (kind.value === 'close_game' && !(Number.isInteger(n) && n >= 1 && n <= 30)) return fail(Object.assign(Error('The margin must be a whole number of points from 1 to 30.'), {code: 'invalid_arguments'}), box);
@@ -1053,14 +1119,21 @@ async function showAlerts(r) {
   const row = a => {
     // Each separator stays with the part after it, so a narrow row wraps before a "·", never after one.
     const part = (...xs) => el('span', {class: 'alert-part'}, el('span', {'aria-hidden': 'true'}, '·'), ...xs);
-    const text = el('span', {class: 'alert-line'}, el('strong', {}, label(ALERT_KINDS.find(k => k[0] === a.kind)?.[1])), part(teamLine(a.team)), a.margin ? part(el('span', {}, 'within ' + a.margin + ' points')) : null);
-    if (editing === a.alert_id && can(T.updateAlert)) return el('div', {class: 'notice', 'data-alert': a.team.name + ' ' + a.kind}, text,
-      form(a, (v, box) => write(T.updateAlert, {id: a.alert_id, patch: {kind: v.kind, team_id: v.team_id, margin: v.margin}}, {box, done: 'Alert updated.', then: () => navigate(['alerts'])}), 'Save'),
-      link(['alerts'], {class: 'btn'}, 'Cancel'));
-    return el('div', {class: 'notice spread', 'data-alert': a.team.name + ' ' + a.kind}, el('div', {}, text, el('div', {class: 'muted'}, 'Since ', timeEl(a.created_at))),
-      el('div', {class: 'row'}, can(T.updateAlert) ? link(['alerts', a.alert_id], {class: 'btn', 'data-action': 'edit-alert'}, 'Edit') : null,
+    // The alert is named as the list names it: the kind ("Final score"), the team, and the margin of a close game.
+    const kindName = KIND_LABEL[a.kind] || label(a.kind), within = a.margin ? 'within ' + plural(a.margin, 'point') : null;
+    const text = el('span', {class: 'alert-line'}, el('strong', {}, kindName), part(teamLine(a.team)), within ? part(el('span', {}, within)) : null);
+    if (editing === a.alert_id && can(T.updateAlert)) {
+      const panel = form(a, (v, box) => write(T.updateAlert, {id: a.alert_id, patch: {kind: v.kind, team_id: v.team_id, margin: v.margin}}, {box, done: 'Alert updated.', then: () => close(a, true)}), 'Save');
+      panel.id = 'alert-edit-form';
+      handle(panel, 'keydown', e => { if (e.key === 'Escape') { e.preventDefault(); close(a); } });
+      return el('div', {class: 'notice', 'data-alert': a.team.name + ' ' + a.kind, 'data-key': a.alert_id},
+        el('div', {class: 'spread'}, text, el('button', {type: 'button', class: 'btn', 'data-action': 'edit-alert', 'aria-expanded': 'true', 'aria-controls': 'alert-edit-form', onclick: () => close(a)}, 'Edit')),
+        panel, el('p', {}, el('button', {type: 'button', 'data-action': 'cancel-edit', onclick: () => close(a)}, 'Cancel')));
+    }
+    return el('div', {class: 'notice spread', 'data-alert': a.team.name + ' ' + a.kind, 'data-key': a.alert_id}, el('div', {}, text, el('div', {class: 'muted'}, 'Since ', timeEl(a.created_at))),
+      el('div', {class: 'row'}, can(T.updateAlert) ? link(['alerts', a.alert_id], {class: 'btn', 'data-action': 'edit-alert', 'aria-expanded': 'false'}, 'Edit') : null,
         can(T.deleteAlert) ? button('Delete', {class: 'danger', 'data-action': 'delete-alert'}, async () => {
-          if (await confirmDialog({title: 'Delete this alert?', text: label(a.kind) + ' alerts for the ' + a.team.name + ' will stop.', ok: 'Delete'})) write(T.deleteAlert, {id: a.alert_id}, {done: 'Alert deleted.'});
+          if (await confirmDialog({title: 'Delete this alert?', text: kindName + ' alerts for the ' + a.team.name + (within ? ' ' + within : '') + ' will stop.', ok: 'Delete'})) write(T.deleteAlert, {id: a.alert_id}, {done: 'Alert deleted.'});
         }) : null));
   };
   return paint(el('h2', {class: 'title'}, 'Alerts'), readOnlyNote(),
@@ -1091,6 +1164,7 @@ async function showCredits() {
         el('small', {class: 'muted'}, c.author + ' · ', c.license_url ? el('a', {href: c.license_url, target: '_blank', rel: 'noopener noreferrer'}, c.license) : c.license, ' · collected ' + c.collected))))));
 }
 async function showNotices(r) {
+  if (r.args[0] && !/^[1-9]\d*$/.test(r.args[0])) throw notFound('There is no page ' + r.args[0] + ' of notices.');
   const {items, total} = await list(T.notices, {}, 'notices'), at = pageOf(r.args[0], items.length), from = (at - 1) * PAGE_SIZE;
   const shown = items.slice(from, from + PAGE_SIZE), pages = pager(n => ['notices', n], at, items.length);
   return paint(el('h2', {class: 'title'}, 'Notices'),
@@ -1146,7 +1220,7 @@ async function showTeam(r) {
     if (await confirmDialog({title: 'Drop ' + p.name + '?', text: p.name + ' goes on waivers until the next run, and any team can claim him.', ok: 'Drop player'})) write(T.drop, {id: p.player_id}, {box, done: p.name + ' was dropped.'});
   }) : null;
   const lockCell = p => p.locked ? el('span', {class: 'lock', 'data-locked': 'true'}, '🔒 Locked since ', timeEl(p.lock_at)) : p.lock_at ? el('span', {'data-locked': 'false'}, 'Locks ', timeEl(p.lock_at)) : el('span', {class: 'muted', 'data-locked': 'false'}, 'No game left this week');
-  const prow = (p, slot) => el('tr', {'data-slot': slot || 'bench', 'data-player': p ? p.name : ''},
+  const prow = (p, slot) => el('tr', {'data-slot': slot || 'bench', 'data-player': p ? p.name : '', ...(p ? {'data-key': p.player_id} : {})},
     el('td', {class: 'slot'}, slot || 'Bench'),
     el('td', {}, p ? el('span', {class: 'teamline'}, avatar(p, 28), el('span', {}, playerLink(p), el('br'), el('small', {class: 'muted'}, p.positions.join('/') + ' · ' + p.team.abbreviation)), injury(p.injury_status)) : el('span', {class: 'muted'}, 'Empty')),
     ...(p ? weekCells(p, slot ? weekPoints.get(p.player_id) : null, season.get(p.player_id)) : [el('td', {class: 'hide-sm'}), el('td', {class: 'num'}), el('td', {class: 'num'}), el('td', {class: 'num'})]),
@@ -1178,17 +1252,21 @@ async function showMatchup(r) {
     s.hidden_games_left_out ? el('p', {class: 'hidden-score', 'data-spoiler-note': ''}, 'Leaves out ' + plural(s.hidden_games_left_out, 'game') + ' you have not seen.') : null,
     el('table', {}, el('tbody', {}, ...s.starters.map(p => el('tr', {}, el('td', {class: 'slot'}, p.slot), el('td', {}, p.player_id ? el('span', {class: 'teamline'}, avatar(p, 28), link(['player', p.player_id], {class: 'plink'}, p.name)) : el('span', {class: 'muted'}, 'Empty')),
       el('td', {class: 'num'}, p.player_id ? plural(p.games_counted, 'game') : ''), el('td', {class: 'num'}, p.player_id ? avg(p.points) : ''))))));
-  return paint(el('h2', {class: 'title'}, 'Matchup · week ' + m.week), preseasonNote(fl),
+  return titled('Matchup, week ' + m.week, paint(el('h2', {class: 'title'}, 'Matchup · week ' + m.week), preseasonNote(fl),
     el('div', {class: 'tabs'}, m.week > 1 ? link(['matchup', m.week - 1], {}, '‹ Week ' + (m.week - 1)) : null, link(['matchup', m.week + 1], {}, 'Week ' + (m.week + 1) + ' ›')),
     el('p', {class: 'muted'}, label(m.week_status) + '. Points are the starters’ fantasy points from final games this week.'),
-    el('div', {class: 'cols'}, ...m.sides.map(side)));
+    el('div', {class: 'cols'}, ...m.sides.map(side))));
 }
 
 // ---------- Fantasy: available players (add, claim) ----------
 async function showPlayers(r) {
   if (!account.fantasy_team) return noTeam();
-  // #/players/<filter>/<page>/<search words>; the page number always comes before the words.
-  const filter = ['free_agent', 'waivers', 'all'].includes(r.args[0]) ? r.args[0] : 'free_agent', numbered = /^\d+$/.test(r.args[1] || ''), query = (numbered ? r.args[2] : r.args[1]) || '';
+  // #/players/<filter>/<page>/<search words>; the page number always comes before the words. Search words of spaces
+  // alone are no search: the page shows the filter's whole list, as with no words.
+  if (r.args[0] && !['free_agent', 'waivers', 'all'].includes(r.args[0])) throw notFound('There is no player list called ' + r.args[0] + '.');
+  const filter = r.args[0] || 'free_agent', numbered = /^\d+$/.test(r.args[1] || '');
+  if (!numbered && r.args.length > 2) throw notFound();
+  const query = ((numbered ? r.args[2] : r.args[1]) || '').trim();
   const [found, {roster}] = await Promise.all([list(T.search, {...(filter === 'all' ? {} : {fantasy_status: filter}), ...(query ? {query} : {})}, 'players'), call(T.roster)]);
   const at = pageOf(numbered ? r.args[1] : 1, found.items.length), from = (at - 1) * PAGE_SIZE, shown = found.items.slice(from, from + PAGE_SIZE);
   const box = errorBox(), full = roster.roster_count >= roster.roster_max;
@@ -1229,7 +1307,8 @@ async function showClaims(r) {
   const open = claims.filter(c => c.status === 'pending').sort((a, b) => a.run_at.localeCompare(b.run_at) || a.rank - b.rank), past = claims.filter(c => c.status !== 'pending');
   // #/claims/<claim> opens the page on that claim (from a notice): it is marked and scrolled into view.
   const focus = r.args[0] || null, focused = c => (c.claim_id === focus ? {'data-focus': '', tabindex: '-1'} : {});
-  const card = (c, i, list) => el('div', {class: 'notice spread', 'data-claim': c.add_player.name, 'data-rank': c.rank, ...focused(c)},
+  if (focus && !claims.some(c => c.claim_id === focus)) throw notFound('There is no such claim.');
+  const card = (c, i, list) => el('div', {class: 'notice spread', 'data-claim': c.add_player.name, 'data-rank': c.rank, 'data-key': c.claim_id, ...focused(c)},
     el('div', {}, el('span', {class: 'teamline'}, el('strong', {}, '#' + c.rank), avatar(c.add_player, 28), link(['player', c.add_player.player_id], {class: 'plink'}, c.add_player.name)), c.drop_player ? el('span', {class: 'muted'}, ' · drop ' + c.drop_player.name) : null,
       el('div', {class: 'muted'}, 'Runs ', timeEl(c.run_at))),
     el('div', {class: 'row'}, can(T.updateClaim) && i > 0 ? button('Move up', {'data-action': 'claim-up'}, () => write(T.updateClaim, {id: c.claim_id, patch: {rank: c.rank - 1}}, {box, done: 'Claim moved up.'})) : null,
@@ -1254,15 +1333,18 @@ async function showTrades(r) {
   const incoming = offers.filter(o => o.direction === 'incoming' && o.status === 'pending'), outgoing = offers.filter(o => o.direction === 'outgoing' && o.status === 'pending');
   const past = offers.filter(o => o.status !== 'pending');
   // #/trades/offer/<offer> opens the page on that offer (from a notice): it is marked, its section opened and scrolled to.
+  // #/trades/<team> opens the trade form with that team.
   const focus = r.args[0] === 'offer' ? r.args[1] : null;
-  const offerCard = o => el('article', {class: 'card offer', 'data-offer': o.direction, 'data-offer-from': o.proposer.name, 'data-status': o.status,
+  if (focus && !offers.some(o => o.offer_id === focus)) throw notFound('There is no such offer.');
+  if (r.args[0] && r.args[0] !== 'offer' && (r.args.length > 1 || !fl.teams.some(t => !t.own && t.fantasy_team_id === r.args[0]))) throw notFound('There is no such team to trade with.');
+  const offerCard = o => el('article', {class: 'card offer', 'data-offer': o.direction, 'data-offer-from': o.proposer.name, 'data-status': o.status, 'data-key': o.offer_id,
     ...(o.offer_id === focus ? {'data-focus': '', tabindex: '-1'} : {})},
     el('div', {class: 'spread'}, el('strong', {}, o.direction === 'incoming' ? o.proposer.name + ' offers' : 'Your offer to ' + o.recipient.name), el('span', {class: 'row'}, statusBadge(o.status), el('small', {class: 'muted'}, 'Expires ', timeEl(o.expires_at)))),
     o.note ? el('p', {class: 'muted'}, '“' + o.note + '”') : null,
     el('div', {class: 'sides'}, gives(o.direction === 'incoming' ? o.proposer_gives : o.recipient_gives, 'You get'), gives(o.direction === 'incoming' ? o.recipient_gives : o.proposer_gives, 'You give')),
     o.status === 'pending' ? el('div', {class: 'row'},
       o.direction === 'incoming' && can(T.respond) ? [button('Accept', {class: 'primary', 'data-action': 'accept'}, async () => {
-        if (await confirmDialog({title: 'Accept this trade?', text: 'The players change teams at once and go to the other team’s bench.', ok: 'Accept trade', okClass: 'primary'})) write(T.respond, {id: o.offer_id, patch: {response: 'accept'}}, {box, done: 'Trade accepted.'});
+        if (await confirmDialog({title: 'Accept ' + o.proposer.name + '’s offer?', text: 'The players change teams at once and go to the other team’s bench.', ok: 'Accept offer', okClass: 'primary'})) write(T.respond, {id: o.offer_id, patch: {response: 'accept'}}, {box, done: 'Offer accepted. The players have changed teams.'});
       }), button('Reject', {class: 'danger', 'data-action': 'reject'}, () => write(T.respond, {id: o.offer_id, patch: {response: 'reject'}}, {box, done: 'Offer rejected.'}))] : null,
       o.direction === 'outgoing' && can(T.cancelTrade) ? button('Cancel offer', {class: 'danger', 'data-action': 'cancel-offer'}, async () => {
         if (await confirmDialog({title: 'Cancel your offer?', text: 'Your offer to ' + o.recipient.name + ' will be withdrawn.', ok: 'Cancel offer'})) write(T.cancelTrade, {id: o.offer_id}, {box, done: 'Offer cancelled.'});
@@ -1298,13 +1380,13 @@ async function showTrades(r) {
     proposeForm = el('section', {class: 'card pad', 'data-propose': ''}, el('h3', {}, 'Propose a trade'), field('Trade with', pickTeam), proposeBox,
       button('Send offer', {class: 'primary', 'data-action': 'propose'}, () => !checked('give').length && !checked('get').length
         ? (box.textContent = 'Tick at least one player to give or to get first.', box.dataset.code = 'choose_players')
-        : write(T.propose, {recipient_team_id: pickTeam.value, give_player_ids: checked('give'), get_player_ids: checked('get')}, {box, done: 'Offer sent.', then: async () => { await refresh({keepStatus: true}); const h = document.querySelector('#your-offers'); h?.after(el('p', {class: 'muted', role: 'status', 'data-offer-sent': ''}, 'Offer sent.')); h?.scrollIntoView({block: 'start'}); }})));
+        : write(T.propose, {recipient_team_id: pickTeam.value, give_player_ids: checked('give'), get_player_ids: checked('get')}, {box, done: 'Offer sent.', then: async () => { await refresh({keepStatus: true}); const h = document.querySelector('#your-offers'); h?.after(el('p', {class: 'muted', role: 'status', 'data-offer-sent': ''}, 'Offer sent.')); h?.scrollIntoView({block: 'start'}); if (h) { h.tabIndex = -1; h.focus({preventScroll: true}); } }})));
   }
   return paint(el('h2', {class: 'title'}, 'Trades'), readOnlyNote(), box,
     el('h3', {}, 'Offers to you'), incoming.length ? incoming.map(offerCard) : el('p', {class: 'muted', 'data-empty': ''}, 'No pending offers.'),
     el('h3', {id: 'your-offers'}, 'Your offers'), outgoing.length ? outgoing.map(offerCard) : el('p', {class: 'muted'}, 'No pending offers of yours.'),
     proposeForm,
-    el('details', {class: 'card pad', open: past.some(o => o.offer_id === focus) ? '' : false}, el('summary', {}, 'Past offers (' + past.length + ')'), ...past.map(offerCard)));
+    closesOnEscape(el('details', {class: 'card pad', open: past.some(o => o.offer_id === focus) ? '' : false}, el('summary', {}, 'Past offers (' + past.length + ')'), ...past.map(offerCard))));
 }
 
 // ---------- Fantasy: league standings and waiver order ----------
@@ -1346,17 +1428,36 @@ function showLoading(r) {
   page.replaceChildren(el('div', {class: 'loading', 'data-loading': r.view, role: 'status'}, el('span', {class: 'spinner', 'aria-hidden': 'true'}), 'Loading ' + (LOADING[r.view] || 'the page') + '…',
     el('div', {class: 'skeleton', 'aria-hidden': 'true'}, el('i'), el('i'), el('i'), el('i'))));
 }
-async function refresh({keepStatus = false, background = false} = {}) {
+// A page that could not be drawn says why in its place: Try again, or, once the session has ended, Reload page.
+const loadFailed = error => el('div', {class: 'empty', 'data-load-failed': '', ...(error.code === 'busy' ? {'data-busy': ''} : {}), ...(error.code === 'session_expired' ? {'data-session-ended': ''} : {})},
+  el('h3', {}, error.code === 'busy' ? 'Tallyhorn is busy right now' : error.code === 'session_expired' ? 'Your session has ended' : 'This page could not be loaded'), el('p', {}, error.message),
+  error.code === 'session_expired' ? el('button', {type: 'button', class: 'primary', 'data-action': 'reload', onclick: () => location.reload()}, 'Reload page')
+    : el('button', {type: 'button', class: 'primary', 'data-action': 'retry', onclick: () => refresh()}, 'Try again'));
+const failedTitle = error => (error.code === 'busy' ? 'Busy' : error.code === 'session_expired' ? 'Session ended' : 'Not loaded') + ' · Tallyhorn';
+// Moving to another page reuses the state version that the last read of the account found (at a page load, after a
+// write, or by the idle check every 3 s) while that read is under FRESH_MS old, so a page change reads neither the
+// account nor the tool list again, and the reads kept for that version (the league, the services, the current day) are
+// not repeated. The new page is still checked before it is shown: every read it sends reports the version it saw, so
+// when one saw another version (something changed meanwhile) the page is read again from the account; when all its
+// reads were kept ones, the account is read once to check the version. A reload of the same page (Refresh, Try again),
+// a write and a redraw after a change always read the account first.
+const FRESH_MS = 5000;
+let versionReadAt = 0;
+async function refresh({keepStatus = false, background = false, nav = false, acc: given = null} = {}) {
   const mine = ++ticket, r = route(), shownAt = pageVersion;
   if (!account) renderNav(r);   // before any read, so a failed first load still has its tabs
   loading(true);
   showLoading(r);
+  // The status line never says "Up to date." while the page is being read: it says what is loading.
+  if (!keepStatus && !background) say(root.dataset.rendered === location.hash ? 'Checking for changes…' : 'Loading ' + (LOADING[r.view] || 'the page') + '…');
   try {
     // The run's policy decides which tools the page may use; it does not change while the page is open.
     if (!tools.size) tools = new Set((await retrying(() => request('/api/tools'), true)).tools.map(t => t.name));
-    const acc = await send(T.account, {});
+    const reuse = !given && nav && account && pageVersion && Date.now() - versionReadAt < FRESH_MS;
+    const acc = given || (reuse ? null : await send(T.account, {}));
+    readsSent = 0; newerSeen = false;
     if (mine !== ticket) return;
-    account = acc.account; pageVersion = acc.version;
+    if (acc) { account = acc.account; pageVersion = acc.version; versionReadAt = Date.now(); }
     if (ZONE !== account.time_zone) { ZONE = account.time_zone; formats.clear(); }
     renderHeader(r);
     root.dataset.view = VIEWS[r.view] ? r.view : 'not-found';
@@ -1375,19 +1476,27 @@ async function refresh({keepStatus = false, background = false} = {}) {
       }
     }
     if (missing) {
-      document.title = 'Not found · Tallyhorn';
-      content = paint(el('h2', {class: 'title'}, 'Not found'), el('div', {'data-not-found': ''}, empty('Nothing here', !VIEWS[r.view]
+      content = titled('Not found', paint(el('h2', {class: 'title'}, 'Not found'), el('div', {'data-not-found': ''}, empty('Nothing here', !VIEWS[r.view]
         ? 'Tallyhorn has no page at this address. Check the link, or start from Scores.' : typeof missing === 'string' ? missing + ' Check the link, or start from Scores.'
         : 'Tallyhorn has no such game, team or player. Check the link, or start from Scores.')),
-        el('p', {}, link(['scores'], {class: 'btn primary'}, 'Go to Scores')));
+        el('p', {}, link(['scores'], {class: 'btn primary'}, 'Go to Scores'))));
     }
     const shown = await stripGames;
     if (mine !== ticket) return;
+    if (reuse) {
+      // The reused version is checked before the page is shown (see FRESH_MS).
+      const check = newerSeen ? null : readsSent ? {version: pageVersion} : await send(T.account, {});
+      if (mine !== ticket) return;
+      if (!check || versionKey(check.version) !== versionKey(pageVersion)) return refresh({keepStatus, background, ...(check ? {acc: check} : {})});
+      versionReadAt = Date.now();
+    }
     page.replaceChildren(...content);
+    document.title = (content.title || PAGE_NAMES[r.view] || 'Not found') + ' · Tallyhorn';
     unsent = false;
     paintStrip(shown);
     const focusTarget = page.querySelector('[data-focus]');
     if (focusTarget && scrollNext) { scrollNext = false; focusTarget.scrollIntoView({block: 'center'}); focusTarget.focus({preventScroll: true}); }
+    if (focusNext) { const target = page.querySelector(focusNext); focusNext = null; target?.focus(); }
     if (!keepStatus) say('Up to date.');
     failedChecks = 0;
     rendered();
@@ -1399,19 +1508,19 @@ async function refresh({keepStatus = false, background = false} = {}) {
     if (background && error.code === 'busy') { pageVersion = shownAt; throw error; }
     fail(error);
     // On a page that has not rendered this route yet (a navigation, a reload or a direct visit), the failure takes the
-    // page's place with Try again; a refresh of a page already shown keeps its content and says so on the status line.
-    // When Tallyhorn was only busy, the panel says so calmly rather than that the page could not be loaded.
-    if (page.querySelector('[data-loading]') || root.dataset.rendered !== location.hash) page.replaceChildren(el('div', {class: 'empty', 'data-load-failed': '', ...(error.code === 'busy' ? {'data-busy': ''} : {})},
-      el('h3', {}, error.code === 'busy' ? 'Tallyhorn is busy right now' : 'This page could not be loaded'), el('p', {}, error.message),
-      el('button', {type: 'button', class: 'primary', 'data-action': 'retry', onclick: () => refresh()}, 'Try again')));
+    // page's place with Try again, and the tab title says so; a refresh of a page already shown keeps its content and
+    // says so on the status line. When Tallyhorn was only busy, the panel says so calmly rather than that the page could
+    // not be loaded; once the session has ended, it offers Reload page instead.
+    if (page.querySelector('[data-loading]') || root.dataset.rendered !== location.hash) { page.replaceChildren(loadFailed(error)); document.title = failedTitle(error); }
   } finally { if (mine === ticket) loading(false); }
 }
 
 // ---------- shared state, as Lyra keeps it ----------
 // While the page is idle it asks Tallyhorn for the state version every 3 s and when the window regains focus. When the
 // version has moved (the assistant wrote, a game event or injury update arrived, or time passed), it reads again and
-// redraws the page in place. It never interrupts a write, a page load, an open dialog or a field being edited. A browser
-// test can pause it by setting #app[data-auto-refresh=off].
+// redraws the page in place. It never interrupts a write or a page load, and never redraws over an open dialog, a field
+// being edited or a choice not sent yet: then it only says on the status line that something changed. A browser test
+// can pause it by setting #app[data-auto-refresh=off].
 const IDLE_CHECK_MS = 3000;
 let checking = false, unsent = false, failedChecks = 0;
 // A choice made on the page but not sent yet (a ticked box, a picked option, typed words) pauses the idle redraws until
@@ -1419,19 +1528,29 @@ let checking = false, unsent = false, failedChecks = 0;
 page.addEventListener('input', () => { unsent = true; });
 page.addEventListener('change', () => { unsent = true; });
 async function checkForChanges() {
-  if (checking || busy || unsent || !account || root.getAttribute('aria-busy') === 'true' || dialog.open || document.hidden || root.dataset.autoRefresh === 'off') return;
-  const active = document.activeElement;
-  if (active && page.contains(active) && /^(INPUT|SELECT|TEXTAREA)$/.test(active.tagName)) return;
+  // The check reads the account's state version only (the status line's need), never the tool list; it pauses while
+  // the tab is hidden, and stops for good once the session has ended, until the page is reloaded.
+  if (sessionExpired || checking || busy || !account || root.getAttribute('aria-busy') === 'true' || document.hidden || root.dataset.autoRefresh === 'off') return;
+  // A choice not sent yet, a field being edited or an open dialog: the check still reads the version, but does not
+  // redraw; when the version has moved, the status line says so instead of claiming the page is current.
+  const hold = () => { const a = document.activeElement; return unsent || dialog.open || (!!a && page.contains(a) && /^(INPUT|SELECT|TEXTAREA)$/.test(a.tagName)); };
   checking = true;
   try {
     const r = await send(T.account, {});
-    // A good check ends an earlier failed one: the page is known to be current again, once redrawn if the version moved.
-    if (versionKey(r.version) !== versionKey(pageVersion) && !busy && root.getAttribute('aria-busy') !== 'true' && root.dataset.autoRefresh !== 'off') {
-      await refresh({keepStatus: true, background: true});
+    const moved = versionKey(r.version) !== versionKey(pageVersion);
+    if (moved && hold()) {
+      if (!status.dataset.error || status.dataset.code === 'check_failed') { say(MESSAGES.changed_elsewhere); status.dataset.code = 'changed_elsewhere'; }
+    } else if (moved && !busy && root.getAttribute('aria-busy') !== 'true' && root.dataset.autoRefresh !== 'off') {
+      // A good check ends an earlier failed one: the page is known to be current again, once redrawn.
+      await refresh({keepStatus: true, background: true, acc: r});
       if (!status.dataset.error || status.dataset.code === 'check_failed') say('Updated with the latest changes.');
-    } else if (status.dataset.code === 'check_failed') say('Up to date.');
+    } else if (!moved) {
+      versionReadAt = Date.now();
+      if (status.dataset.code === 'check_failed') say('Up to date.');
+    }
     failedChecks = 0;
-  } catch {
+  } catch (error) {
+    if (error.code === 'session_expired') { fail(error); return; }
     // The check failed even after its retries (or its redraw found Tallyhorn busy). One failed check is not shown: under
     // sustained load Core's lock can stay busy through a whole chain of retries, and the next check usually gets
     // through. After two failed checks in a row the page keeps what it shows, but the status line no longer says it is
@@ -1445,14 +1564,19 @@ setInterval(checkForChanges, IDLE_CHECK_MS);
 window.addEventListener('focus', checkForChanges);
 
 // ---------- start ----------
+// The session (and its request token) is read before the address is: a malformed or unknown address then shows Not
+// found, and the next click works, since every call carries the token.
 (async () => {
-  renderNav(route());
   try {
     const token = new URLSearchParams(location.hash.slice(1)).get('access');
     if (token) {
       ({csrf} = await request('/session', 'POST', {token}));
       history.replaceState(null, '', location.pathname + '#/scores');
     } else ({csrf} = await request('/session'));
-    await refresh();
-  } catch (error) { fail(error); }
+  } catch (error) {
+    if (error.code === 'http_403') Object.assign(error, {code: 'session_expired', message: MESSAGES.session_expired});
+    renderNav(route()); fail(error); page.replaceChildren(loadFailed(error)); document.title = failedTitle(error);
+    return;
+  }
+  await refresh();
 })();

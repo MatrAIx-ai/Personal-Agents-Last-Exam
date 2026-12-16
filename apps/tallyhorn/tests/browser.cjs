@@ -4,11 +4,13 @@
 // real controls in Chromium and checks each outcome through a separate Agent MCP client on the same run. Game events,
 // injury updates, waiver runs, other managers' trade offers and answers, and time passing are applied through a
 // separate Infra MCP client, the independent update path; the page itself never calls Infra. Writes an ordered,
-// annotated sequence per workflow, screenshots and report.json.
+// annotated sequence per workflow, screenshots (JPEG, quality 70) and report.json.
 // Needs Playwright (the repository pins playwright 1.56.1 for browser tests; `npm ci` at the repository root, then
 // `npx playwright install chromium`). Not part of `npm test`, which needs no install.
 // Usage, from the repository root: node apps/tallyhorn/tests/browser.cjs [--out DIR] [--port-base PORT] [--channel chrome]
-// --port-base gives the runs' Hosts consecutive ports from PORT (default: any free port).
+// --out defaults to .artifacts/tallyhorn-web; the committed evidence run writes into the package's evidence folder with
+// --out apps/tallyhorn/evidence (its screenshots and report.json; the folder's other files are left as they are).
+// --port-base gives the runs' Hosts consecutive ports from PORT (default: any free port); a run opens four Hosts.
 // --channel chrome runs installed Google Chrome instead of Playwright's bundled Chromium; the report names the one that ran.
 const assert = require('node:assert/strict');
 const fs = require('node:fs'), path = require('node:path'), {execFileSync} = require('node:child_process');
@@ -19,6 +21,7 @@ const pkg = path.resolve(__dirname, '..'), repo = path.resolve(pkg, '../..');
 const runtime = process.env.PALE_RUNTIME_ROOT ? path.resolve(process.env.PALE_RUNTIME_ROOT) : path.join(repo, 'runtime');
 const {Client} = require(path.join(runtime, 'client.cjs'));
 const {digestTree} = require(path.join(runtime, 'verify.cjs'));
+const {digest, codeDigest, EVIDENCE} = require('../dev/code-hash.cjs');
 const outIndex = process.argv.indexOf('--out');
 const out = path.resolve(outIndex > 0 ? process.argv[outIndex + 1] : path.join(repo, '.artifacts/tallyhorn-web'));
 const portIndex = process.argv.indexOf('--port-base');
@@ -57,14 +60,19 @@ const EMPTY_VALUE = /(?<![\w-])(?:null|undefined|NaN)(?![\w-])|\[object Object\]
 
 (async () => {
   fs.mkdirSync(out, {recursive: true});
-  for (const f of fs.readdirSync(out)) if (/\.png$/.test(f)) fs.rmSync(path.join(out, f));
+  // Only this test's own pictures are replaced (each step's <sequence>-<nn>.jpg, and failure.jpg); the reference pictures,
+  // the README and the layout comparison in the evidence folder stay.
+  for (const f of fs.readdirSync(out)) if (/^[a-z0-9]+(?:-[a-z0-9]+)*-\d{2}\.(?:png|jpg)$|^failure\.(?:png|jpg)$/.test(f) && !f.startsWith('reference-')) fs.rmSync(path.join(out, f));
   const browser = await chromium.launch(channel ? {channel, headless: true} : {headless: true});
   const pwVersion = require('playwright/package.json').version;
   // The browser that ran, named from the launch: installed Google Chrome, or Playwright's bundled Chromium.
   const browserName = channel === 'chrome' ? 'Google Chrome ' + browser.version() : channel ? channel + ' ' + browser.version() : 'Chromium ' + browser.version() + ' (Playwright ' + pwVersion + ')';
   const report = {
-    schema: 'tallyhorn.browser-acceptance.v1', app_id: 'tallyhorn', package_sha256: digestTree(pkg),
-    package_commit: git(['log', '-1', '--format=%H', '--', '.']), package_tree_clean: git(['status', '--porcelain', '--', '.']) === '',
+    // The code this run tested: the code hash (dev/code-hash.cjs: digestTree over the package without its evidence/
+    // folder, which this report is written into), the last commit that changed the package outside evidence/, and
+    // whether the package outside evidence/ was clean, so that the hash is that commit's.
+    schema: 'tallyhorn.browser-acceptance.v2', app_id: 'tallyhorn', code_sha256: codeDigest(pkg),
+    code_commit: git(['log', '-1', '--format=%H', '--', '.', ':(exclude)' + EVIDENCE]), code_tree_clean: git(['status', '--porcelain', '--', '.', ':(exclude)' + EVIDENCE]) === '',
     node: process.version, playwright: pwVersion, browser: browserName, browser_channel: channel || 'bundled chromium',
     viewports: {desktop: DESKTOP, phone: PHONE}, browser_timezone: TIMEZONE, dataset_clock: data('clock.json').initial_time,
     accounts: {ines: data('seed.json').account_id, noa: data('noa/seed.json').account_id}, started_at: new Date().toISOString(),
@@ -151,9 +159,9 @@ const EMPTY_VALUE = /(?<![\w-])(?:null|undefined|NaN)(?![\w-])|\[object Object\]
   }
   async function step(page, action, expected, observe, {shot = true} = {}) {
     const observed = await observe();
-    const n = seq.steps.length + 1, file = seq.id + '-' + String(n).padStart(2, '0') + '.png';
+    const n = seq.steps.length + 1, file = seq.id + '-' + String(n).padStart(2, '0') + '.jpg';
     await scan(page, seq.id + '-' + n);
-    if (shot) await page.screenshot({path: path.join(out, file)});
+    if (shot) await page.screenshot({path: path.join(out, file), type: 'jpeg', quality: 70});
     seq.steps.push({n, action, expected, observed, screenshot: shot ? file : null, url_route: new URL(page.url()).hash || '#/'});
   }
   // Core answers a call that finds the App's state lock busy (the page may be reading at that moment) with "App is
@@ -294,6 +302,7 @@ const EMPTY_VALUE = /(?<![\w-])(?:null|undefined|NaN)(?![\w-])|\[object Object\]
     check('The access link opens a session on Scores, with the bound account holder, region and fantasy team in the header',
       /#\/scores$/.test(page.url()) && (await text(page, '.th-account')).includes(acc.owner.name) && (await text(page, '.th-account')).includes(acc.fantasy_team.name));
     const untouched = await shownAccount(a);
+    check('The code hash (dev/code-hash.cjs) walks the package as runtime digestTree does: with nothing left out it gives the same hash', digest(pkg) === digestTree(pkg));
 
     // W1. Scoreboard, game page with the box score, standings, team and player pages.
     sequence('w1', 'Scores, a game page with its box score, standings, a team and a player', REF.scoreboard);
@@ -888,6 +897,224 @@ const EMPTY_VALUE = /(?<![\w-])(?:null|undefined|NaN)(?![\w-])|\[object Object\]
       return await text(page, '[data-empty]');
     });
 
+    // G1. The GUI standard as revised on 2026-12-16 for every App of that round: malformed, empty and unknown addresses,
+    // tab titles, the status line, records changed elsewhere, an ended session, panels, required fields and wording.
+    sequence('g1', 'Addresses, tab titles, the status line, records changed elsewhere, an ended session, panels, required fields and wording (GUI standard of 2026-12-16)', null);
+    const notFoundShown = async p => ({nf: (await count(p, '[data-not-found]')) === 1, failed: await count(p, '[data-load-failed]'), title: await p.title(),
+      raw: /Some fields are missing|URIError|URI malformed|Invalid request token|Business operation/.test(await p.innerText('body'))});
+    const MALFORMED = ['game', 'club', 'player', 'scores', 'watch', 'standings', 'alerts', 'notices', 'team', 'matchup', 'players', 'players/all/1', 'claims', 'trades', 'trades/offer', 'search'];
+    await step(page, 'Open each page that takes a part after its name with a malformed escape there: ' + MALFORMED.map(v => '#/' + v + '/%E0%A4%A').join(', ') + ' (from Scores each time).',
+      'Each shows Not found, with the tab title "Not found · Tallyhorn": never "Some fields are missing or not valid", a script error or the page before.', async () => {
+      const seen = [];
+      for (const v of MALFORMED) { await go(page, '#/scores'); await go(page, '#/' + v + '/%E0%A4%A'); seen.push({v, ...(await notFoundShown(page))}); }
+      check('G1 a malformed escape after any page name (' + MALFORMED.length + ' addresses, #/search/%E0%A4%A included) shows Not found with its own tab title, never the App\'s field message, a script error or the page before',
+        seen.every(x => x.nf && !x.failed && x.title === 'Not found · Tallyhorn' && !x.raw));
+      return seen.filter(x => x.nf && !x.failed).length + ' of ' + seen.length + ' show Not found: ' + await text(page, '[data-not-found]');
+    });
+    await step(page, 'Open #/player/%E0%A4%A as a fresh load of the tab, then click Standings in the section tabs.',
+      'Not found, then Standings: the page reads its session before the address, so the next click works.', async () => {
+      await page.goto('about:blank'); await page.goto(a.url + '/#/player/%E0%A4%A'); await after(page, 0);
+      const first = await notFoundShown(page);
+      await click(page, '.th-nav a[href="#/standings"]');
+      check('G1 a fresh load of a malformed address shows Not found, and the next click opens Standings',
+        first.nf && !first.failed && first.title === 'Not found · Tallyhorn' && (await count(page, '[data-standings]')) === 1 && (await page.getAttribute('#app', 'data-rendered')) === '#/standings');
+      return 'Not found, then ' + await text(page, '#page h2');
+    }, {shot: false});
+    const EMPTY = ['#/game/', '#/club/', '#/player/', '#/game', '#/club', '#/player', '#/player/%20', '#/trades/offer/', '#/injuries/extra', '#/standings/nba-2026-27/nope', '#/players/nope',
+      '#/notices/two', '#/alerts/nope', '#/claims/nope', '#/trades/offer/nope', '#/trades/nope', '#/nonsense'];
+    await step(page, 'Open addresses with an empty or unknown part, or no page: ' + EMPTY.join(', ') + ' (from Scores each time).',
+      'Each shows Not found with its tab title, never a schema message, a failed page or another page under the address.', async () => {
+      const seen = [];
+      for (const h of EMPTY) { await go(page, '#/scores'); await go(page, h); seen.push({h, ...(await notFoundShown(page))}); }
+      check('G1 an empty record part, an unknown part or an unknown page (' + EMPTY.length + ' addresses) shows Not found with its own tab title',
+        seen.every(x => x.nf && !x.failed && x.title === 'Not found · Tallyhorn' && !x.raw));
+      return seen.filter(x => x.nf && !x.failed).length + ' of ' + seen.length + ' show Not found';
+    }, {shot: false});
+    await step(page, 'Open Players with search words of spaces only (#/players/all/1/%20%20).', 'The whole list, as with no search words; the search box is empty.', async () => {
+      await go(page, '#/players/all/1/%20%20');
+      check('G1 search words of spaces only show the list as with no words, never a search for blank words',
+        (await page.inputValue('input[name=query]')) === '' && (await count(page, '[data-available] tr[data-player]')) > 0 && (await count(page, '[data-not-found],[data-load-failed]')) === 0);
+      return await text(page, '.showing');
+    }, {shot: false});
+    await step(page, 'Open a game, a team, a player, My Team, Matchup and Picture credits.',
+      'Each tab title names its page: the game\'s teams and date, the team, the player, or the section, then "· Tallyhorn"; no page keeps the title before it.', async () => {
+      const titles = [];
+      for (const h of ['#/game/' + UTAH, '#/club/tm-por', '#/player/pl-dario-venn', '#/team', '#/matchup', '#/credits']) { await go(page, h); titles.push(await page.title()); }
+      const {game: g} = await a.read('tallyhorn.games.get', {game_id: UTAH});
+      check('G1 a record\'s page names the record in its tab title (a game by its teams and date), and every other page its section',
+        titles[0].startsWith(g.away_team.name + ' at ' + g.home_team.name + ', Dec ') && titles[0].endsWith(', 2026 · Tallyhorn') && titles[1] === 'Portland Trail Blazers · Tallyhorn' && titles[2] === 'Dario Venn · Tallyhorn'
+        && titles[3] === 'My Team · Tallyhorn' && /^Matchup, week \d+ · Tallyhorn$/.test(titles[4]) && titles[5] === 'Picture credits · Tallyhorn' && new Set(titles).size === titles.length);
+      return titles.join(' | ');
+    }, {shot: false});
+    await step(page, 'On Scores, let a background check read the state version, then open Scores for Thursday, Nov 12 (a day not opened before) and watch the status line while the page loads.',
+      'While it loads the status line says "Loading scores…", never "Up to date."; the page change reads neither the tool list nor the account again (the day\'s own read checks the version); "Up to date." once drawn.', async () => {
+      await go(page, '#/scores');
+      await page.waitForResponse(r => new URL(r.url()).pathname === '/api/call' && (r.request().postData() || '').includes('"tallyhorn.account.get"'), {timeout: 15000});
+      await page.evaluate(() => { document.querySelector('#app').dataset.autoRefresh = 'off'; });
+      const from = page.apiCalls.length;
+      await page.evaluate(() => {
+        const s = document.querySelector('#status'), app = document.querySelector('#app'), seen = window.__statusSeen = [];
+        const note = () => seen.push(app.getAttribute('aria-busy') + '|' + s.textContent);
+        window.__statusWatch = new MutationObserver(note);
+        window.__statusWatch.observe(s, {childList: true, characterData: true, subtree: true}); window.__statusWatch.observe(app, {attributes: true, attributeFilter: ['aria-busy']});
+      });
+      await go(page, '#/scores/2026-11-12');
+      const seen = await page.evaluate(() => { window.__statusWatch.disconnect(); return window.__statusSeen; });
+      await page.evaluate(() => { delete document.querySelector('#app').dataset.autoRefresh; });
+      const calls = page.apiCalls.slice(from).map(c => c.name);
+      check('G1 while a page change loads, the status line says what is loading and never "Up to date."; it says "Up to date." once the page is drawn',
+        seen.includes('true|Loading scores…') && !seen.some(x => /^true\|Up to date\./.test(x)) && (await text(page, '#status')) === 'Up to date.');
+      check('G1 a page change right after a check reads neither /api/tools nor the account again, only the new page\'s data', !calls.includes('/api/tools') && !calls.includes('tallyhorn.account.get'));
+      return seen.join(' → ') + '; calls: ' + calls.join(', ');
+    }, {shot: false});
+    // The assistant's alerts for the next steps: a final-score alert for the Miami Heat, and a close-game alert within 1
+    // point for the Utah Jazz.
+    const made = {};
+    for (const [kind, team, margin] of [['game_final', 'tm-mia', null], ['close_game', 'tm-uta', 1]]) {
+      const r = await a.agent.call('tallyhorn.alerts.create', {kind, team_id: team, ...(margin ? {margin} : {}), expected_version: await a.version(), request_id: 'g1-' + kind + '-' + team});
+      assert.equal(r.status, 'committed', JSON.stringify(r)); made[team] = r.receipt.object_id;
+    }
+    const MIA = '[data-alert="Miami Heat game_final"]', UTA = '[data-alert="Utah Jazz close_game"]';
+    await step(page, 'Open Alerts (the assistant has added a Miami Heat final-score alert and a Utah Jazz close-game alert within 1 point). Click Delete on the Miami Heat alert, press Escape, then click Delete again and confirm.',
+      'The list says "within 1 point"; the dialog names the alert as the list does ("Final score alerts for the Miami Heat will stop."); Escape closes it with the focus back on Delete; after Delete the alert is gone and the focus is on the page heading, not lost.', async () => {
+      await go(page, '#/alerts');
+      const utahLine = await text(page, UTA);
+      await page.click(MIA + ' [data-action=delete-alert]');
+      const dialogText = await text(page, 'dialog p');
+      await page.keyboard.press('Escape');
+      const escaped = await page.evaluate(sel => !document.querySelector('dialog').open && document.activeElement === document.querySelector(sel + ' [data-action=delete-alert]'), MIA);
+      await page.click(MIA + ' [data-action=delete-alert]');
+      await act(page, () => page.click('dialog [data-action=dialog-ok]'));
+      await page.waitForFunction(() => document.activeElement && document.activeElement.matches('h2.title'));
+      const left = (await a.read('tallyhorn.alerts.list')).alerts.some(x => x.alert_id === made['tm-mia']);
+      check('G1 a close-game alert within 1 point says "within 1 point"', /within 1 point(?!s)/.test(utahLine));
+      check('G1 the delete dialog names the alert as the list does: "Final score alerts for the Miami Heat will stop."', dialogText === 'Final score alerts for the Miami Heat will stop.');
+      check('G1 Escape closes the delete dialog with the focus back on its Delete button; after a confirmed Delete the focus is on the page heading', escaped && (await count(page, MIA)) === 0 && !left
+        && (await page.evaluate(() => document.activeElement.textContent)) === 'Alerts');
+      return utahLine + '; dialog: ' + dialogText + '; ' + await text(page, '#status');
+    });
+    await step(page, 'Click Edit on the Utah Jazz alert, press Escape; click Edit again, set the margin to 2 and click Save.',
+      'Edit says whether its panel is open (aria-expanded); the panel opens with the focus on its first field; Escape and Save close it with the focus back on Edit; the list then says "within 2 points".', async () => {
+      const before = await page.getAttribute(UTA + ' [data-action=edit-alert]', 'aria-expanded');
+      await click(page, UTA + ' [data-action=edit-alert]');
+      const open = {expanded: await page.getAttribute(UTA + ' [data-action=edit-alert]', 'aria-expanded'), controls: await page.getAttribute(UTA + ' [data-action=edit-alert]', 'aria-controls'),
+        focus: await page.evaluate(() => document.activeElement?.closest('#alert-edit-form') && document.activeElement.name)};
+      await act(page, () => page.keyboard.press('Escape'));
+      const afterEscape = await page.evaluate(sel => location.hash === '#/alerts' && !document.querySelector('#alert-edit-form') && document.activeElement === document.querySelector(sel + ' [data-action=edit-alert]'), UTA);
+      await click(page, UTA + ' [data-action=edit-alert]');
+      await page.fill('#alert-edit-form input[name=margin]', '2');
+      await act(page, () => page.click('#alert-edit-form [data-action=save-alert]'));
+      await page.waitForFunction(sel => document.activeElement === document.querySelector(sel + ' [data-action=edit-alert]'), UTA);
+      const saved = (await a.read('tallyhorn.alerts.list')).alerts.find(x => x.alert_id === made['tm-uta']);
+      check('G1 the alert\'s Edit button carries aria-expanded (false, then true with aria-controls on its panel), and the open panel has the focus on its first field',
+        before === 'false' && open.expanded === 'true' && open.controls === 'alert-edit-form' && open.focus === 'kind');
+      check('G1 Escape closes the edit panel and Save closes it after saving, each with the focus back on that alert\'s Edit button', afterEscape && saved?.margin === 2
+        && (await page.getAttribute(UTA + ' [data-action=edit-alert]', 'aria-expanded')) === 'false' && /within 2 points/.test(await text(page, UTA)));
+      return 'Edit aria-expanded ' + before + ' → ' + open.expanded + '; ' + await text(page, UTA) + '; ' + await text(page, '#status');
+    });
+    await step(page, 'In Add an alert choose Close game, empty the margin and click Add alert.', 'The margin\'s label says it is required, and the page refuses with its own sentence; nothing is added.', async () => {
+      const n = (await a.read('tallyhorn.alerts.list')).alerts.length;
+      await page.selectOption('[data-alert-form=new] select[name=kind]', 'close_game');
+      await page.fill('[data-alert-form=new] input[name=margin]', '');
+      await page.click('[data-alert-form=new] [data-action=add-alert]');
+      const label = await text(page, '[data-alert-form=new] .field:has(input[name=margin]) span'), said = await text(page, '[data-alert-form=new] .inline-error');
+      check('G1 the required margin says so in its label, and an empty margin gets Tallyhorn\'s own message, not only the browser\'s',
+        /required/.test(label) && said === 'The margin must be a whole number of points from 1 to 30.' && (await a.read('tallyhorn.alerts.list')).alerts.length === n);
+      return label + ': ' + said;
+    });
+    await step(page, 'Click Refresh; in Add an alert choose Close game and type 7 in the margin, keeping the focus there; meanwhile the assistant adds a game-start alert for the Miami Heat. Then click Refresh.',
+      'While the field has the focus the page keeps what was typed and does not redraw, but the status line says that something changed elsewhere; Refresh shows the new alert.', async () => {
+      await reload(page);
+      await page.selectOption('[data-alert-form=new] select[name=kind]', 'close_game');
+      await page.fill('[data-alert-form=new] input[name=margin]', '7');
+      const n = await renders(page);
+      const r = await a.agent.call('tallyhorn.alerts.create', {kind: 'game_start', team_id: 'tm-mia', expected_version: await a.version(), request_id: 'g1-game_start-tm-mia'});
+      made.start = r.receipt.object_id;
+      await page.waitForSelector('#status[data-code=changed_elsewhere]', {timeout: 15000});
+      const held = {kept: await page.inputValue('[data-alert-form=new] input[name=margin]'), redrawn: (await renders(page)) > n, shown: await count(page, '[data-alert="Miami Heat game_start"]'), line: await text(page, '#status')};
+      await reload(page);
+      check('G1 a change made elsewhere while a field has the focus is said on the status line, never "Up to date.", and the page keeps what was typed until Refresh',
+        held.kept === '7' && !held.redrawn && held.shown === 0 && /^Something changed elsewhere/.test(held.line) && (await count(page, '[data-alert="Miami Heat game_start"]')) === 1);
+      return held.line + ' Then Refresh: ' + await text(page, '[data-alert="Miami Heat game_start"]');
+    });
+    await step(page, 'Leave Alerts open; the assistant deletes the Utah Jazz alert.', 'Within a few seconds the alert disappears from the open page, which says "Updated with the latest changes."', async () => {
+      await page.evaluate(() => document.activeElement?.blur());
+      const r = await a.agent.call('tallyhorn.alerts.delete', {id: made['tm-uta'], expected_version: await a.version(), request_id: 'g1-delete-tm-uta'});
+      const t0 = Date.now();
+      await page.waitForSelector(UTA, {state: 'detached', timeout: 15000});
+      const s = (Date.now() - t0) / 1000;
+      await page.waitForFunction(() => /^Updated with the latest changes\./.test(document.querySelector('#status').textContent));
+      check('G1 an alert deleted elsewhere leaves the open Alerts page within 8 s by the page\'s own re-read, with "Updated with the latest changes."', r.status === 'committed' && s < 8);
+      return 'Gone after ' + s.toFixed(1) + ' s; ' + await text(page, '#status');
+    });
+    await step(page, 'With the background check paused, the assistant deletes the Miami Heat game-start alert; then click Delete on it in the page and confirm.',
+      'Tallyhorn refuses the stale delete; the page says so, reads the current state again, and the alert deleted elsewhere is gone.', async () => {
+      await page.evaluate(() => { document.querySelector('#app').dataset.autoRefresh = 'off'; });
+      await a.agent.call('tallyhorn.alerts.delete', {id: made.start, expected_version: await a.version(), request_id: 'g1-delete-start'});
+      const n = await renders(page);
+      await page.click('[data-alert="Miami Heat game_start"] [data-action=delete-alert]');
+      await page.click('dialog [data-action=dialog-ok]');
+      await page.waitForFunction(n => Number(document.querySelector('#app').dataset.renders) > n && document.querySelector('#app').getAttribute('aria-busy') === 'false', n);
+      check('G1 after a write refused as stale, the page reads the current state again, so the record deleted elsewhere disappears',
+        (await page.getAttribute('#status', 'data-code')) === 'stale_version' && (await count(page, '[data-alert="Miami Heat game_start"]')) === 0);
+      await page.evaluate(() => { delete document.querySelector('#app').dataset.autoRefresh; });
+      return await text(page, '#status');
+    });
+    await step(page, 'On Trades open "Past offers" and press Escape.', 'The section closes, with the focus on its summary.', async () => {
+      await go(page, '#/trades');
+      await page.click('details > summary');
+      const opened = await page.evaluate(() => document.querySelector('details').open);
+      await page.keyboard.press('Escape');
+      check('G1 Escape closes the Past offers section and leaves the focus on its summary', opened && (await page.evaluate(() => !document.querySelector('details').open && document.activeElement?.tagName === 'SUMMARY')));
+      return await text(page, 'details > summary');
+    }, {shot: false});
+    let expire = null;
+    await step(page, 'The session ends while the page is open: from now on the Host answers every call with 403 "Invalid request token". Wait, then click Standings.',
+      'The background check says in a calm sentence that the session has ended and stops checking; Standings shows "Your session has ended" with Reload page and the tab title "Session ended · Tallyhorn"; never the Host\'s words.', async () => {
+      await go(page, '#/scores');
+      let refused = 0;
+      expire = async route => { refused++; planted.set(route.request(), 'a 403 "Invalid request token" planted by the test'); return route.fulfill({status: 403, contentType: 'application/json', body: JSON.stringify({error: 'Invalid request token'})}); };
+      await page.route('**/api/call', expire);
+      await page.waitForSelector('#status[data-code=session_expired]', {timeout: 15000});
+      const line = await text(page, '#status'), atStop = refused;
+      await page.waitForTimeout(7000);
+      const stopped = refused === atStop;
+      await page.click('.th-nav a[href="#/standings"]');
+      await page.waitForSelector('[data-load-failed][data-session-ended]', {timeout: 30000});
+      const panel = await text(page, '[data-load-failed]'), title = await page.title();
+      check('G1 once the session has ended the page says so calmly (never the Host\'s "Invalid request token") and its background check stops until the page is reloaded',
+        /^Your Tallyhorn session has ended/.test(line) && !/Invalid request token/.test(line + panel) && stopped && atStop === 1);
+      check('G1 a page opened after the session ended shows "Your session has ended" with Reload page and its own tab title',
+        /Your session has ended/.test(panel) && title === 'Session ended · Tallyhorn' && (await count(page, '[data-load-failed] [data-action=reload]')) === 1);
+      return line + ' Then: ' + panel + ' (tab title: ' + title + ')';
+    });
+    await step(page, 'The Host answers again; click Reload page.', 'Standings shows, with its section marked.', async () => {
+      await page.unroute('**/api/call', expire);
+      await Promise.all([page.waitForEvent('domcontentloaded'), page.click('[data-load-failed] [data-action=reload]')]);
+      await page.waitForFunction(() => document.querySelector('#app')?.dataset.rendered === '#/standings' && document.querySelector('#app').getAttribute('aria-busy') === 'false', null, {timeout: 60000});
+      check('G1 after the session ended, Reload page opens the page again', (await count(page, '[data-standings]')) === 1 && (await page.textContent('nav.th-nav [aria-current=page]')) === 'Standings');
+      return await text(page, '#page h2') + '; ' + await text(page, '#status');
+    }, {shot: false});
+    await step(page, 'At 390, 800 and 1360 px wide, open Scores and three addresses that are no page (#/game/%E0%A4%A, #/player/, #/nonsense) at 390 px.',
+      'The Picture credits link is visible at each width; at 390 px each address shows Not found with no sideways scrolling.', async () => {
+      const seen = [];
+      for (const width of [390, 800, 1360]) {
+        await page.setViewportSize({width, height: width === 390 ? 844 : 900});
+        await go(page, '#/scores');
+        const box = await page.locator('[data-footer] a[data-action=credits]').boundingBox();
+        seen.push({width, credits: await page.isVisible('[data-footer] a[data-action=credits]') && !!box && box.x >= 0 && box.x + box.width <= width});
+        if (width === 390) for (const h of ['#/game/%E0%A4%A', '#/player/', '#/nonsense']) {
+          await go(page, h);
+          seen.push({width, h, ...(await notFoundShown(page)), fits: (await page.evaluate(() => document.documentElement.scrollWidth)) <= 390});
+        }
+      }
+      await page.setViewportSize(DESKTOP);
+      check('G1 the Picture credits link is visible at 390, 800 and 1360 px', seen.filter(x => 'credits' in x).every(x => x.credits));
+      check('G1 at 390 px a malformed, an empty and an unknown address each show Not found with its tab title and no sideways scrolling',
+        seen.filter(x => x.h).every(x => x.nf && !x.failed && x.title === 'Not found · Tallyhorn' && x.fits));
+      return seen.map(x => x.h ? x.width + ' ' + x.h + ': ' + (x.nf ? 'Not found' : 'shown') : x.width + ' px: credits ' + (x.credits ? 'visible' : 'missing')).join('; ');
+    });
+
     // M. Small screen.
     sequence('m1', 'Small-screen pass', null);
     const phone = await open(a, PHONE);
@@ -1344,12 +1571,12 @@ const EMPTY_VALUE = /(?<![\w-])(?:null|undefined|NaN)(?![\w-])|\[object Object\]
         && (await text(slow, '#page')).includes('Chicago Bulls'));
       return (await text(slow, '#page')).split(' — ').slice(0, 2).join(' — ');
     }, {shot: false});
-    await step(slow, 'Open the Celtics\' page while the Host answers every read of the team with 403 "Invalid request token"; then it answers again, and click Try again.',
-      'The page does not send the read again: it says the page could not be loaded, with Try again, which then loads the team.', async () => {
+    await step(slow, 'Open the Celtics\' page while the Host answers every read of the team with 403 "Invalid request token"; then it answers again, and click Reload page.',
+      'The page does not send the read again: it says calmly that the session has ended, with Reload page (its background check stops), which then loads the team.', async () => {
       const out = await notResent('#/club/tm-bos', fourOhThree('tallyhorn.teams.get', 'Invalid request token', 99));
-      await act(slow, () => slow.click('[data-action=retry]'));
-      check('P4 a 403 "Invalid request token" is a refusal: the page sends the read once, says the page could not be loaded, and Try again loads it',
-        out.served === 1 && out.shown.includes('This page could not be loaded') && (await count(slow, '[data-load-failed]')) === 0 && (await text(slow, '#page')).includes('Boston Celtics'));
+      await Promise.all([slow.waitForEvent('domcontentloaded'), slow.click('[data-load-failed] [data-action=reload]')]); await settledLoad(slow);
+      check('P4 a 403 "Invalid request token" is a refusal: the page sends the read once, says calmly that the session has ended (never the Host\'s words), and Reload page loads it',
+        out.served === 1 && out.shown.includes('Your session has ended') && !/Invalid request token/.test(out.shown) && (await count(slow, '[data-load-failed]')) === 0 && (await text(slow, '#page')).includes('Boston Celtics'));
       return out.shown + ' (403 answers served: ' + out.served + ')';
     }, {shot: false});
     await step(slow, 'Load the page afresh with a tool list that leaves out the team read; open the Nuggets\' page while the Host answers that read with 403 "Business operation not permitted".',
@@ -1494,12 +1721,12 @@ const EMPTY_VALUE = /(?<![\w-])(?:null|undefined|NaN)(?![\w-])|\[object Object\]
           await slow.waitForSelector('[data-load-failed]', {timeout: 30000});
           const nav = await slow.evaluate(() => { const n = document.querySelector('nav.th-nav'), on = n && n.querySelector('[aria-current=page]'), r = n ? n.getBoundingClientRect() : null;
             return {tabs: n ? n.querySelectorAll('a').length : 0, on: on ? on.textContent : null, inView: !!r && r.height > 0 && r.top >= 0 && r.bottom <= innerHeight, brand: !!document.querySelector('.th-top .th-brand')}; });
-          seen.push({hash, tab, ...nav, shown: await text(slow, '[data-load-failed]')});
+          seen.push({hash, tab, ...nav, shown: await text(slow, '[data-load-failed]'), title: await slow.title()});
         }
         check('P4 at ' + vp.width + '×' + vp.height + ', a fresh load with every read timing out (the tool list included) still shows the top bar and all 15 section tabs, with the requested section marked and none for an unknown address',
           seen.every(x => x.brand && x.inView && x.tabs === 15 && x.on === x.tab));
-        check('P4 at ' + vp.width + '×' + vp.height + ', that load says "This page could not be loaded" in a plain sentence, never the Host\'s "MCP request timed out", with Try again',
-          seen.every(x => x.shown.includes('This page could not be loaded') && x.shown.includes('Tallyhorn took too long to answer.') && !/MCP|tools\//.test(x.shown)));
+        check('P4 at ' + vp.width + '×' + vp.height + ', that load says "This page could not be loaded" in a plain sentence, never the Host\'s "MCP request timed out", with Try again, and its tab title says "Not loaded · Tallyhorn"',
+          seen.every(x => x.shown.includes('This page could not be loaded') && x.shown.includes('Tallyhorn took too long to answer.') && !/MCP|tools\//.test(x.shown) && x.title === 'Not loaded · Tallyhorn'));
         return seen.map(x => x.hash + ': ' + x.tabs + ' tabs, ' + (x.on ? x.on + ' marked' : 'none marked')).join('; ');
       });
     }
@@ -1539,7 +1766,7 @@ const EMPTY_VALUE = /(?<![\w-])(?:null|undefined|NaN)(?![\w-])|\[object Object\]
     if (last) {
       report.failure = await last.evaluate(() => ({route: location.hash, status: document.querySelector('#status')?.textContent, code: document.querySelector('#status')?.dataset.code || null,
         busy: document.querySelector('#app')?.getAttribute('aria-busy'), renders: document.querySelector('#app')?.dataset.renders})).catch(() => null);
-      await last.screenshot({path: path.join(out, 'failure.png')}).catch(() => {});
+      await last.screenshot({path: path.join(out, 'failure.jpg'), type: 'jpeg', quality: 70}).catch(() => {});
     }
   } finally {
     report.finished_at = new Date().toISOString();
