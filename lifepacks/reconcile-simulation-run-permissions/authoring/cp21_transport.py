@@ -1,0 +1,127 @@
+"""Controller-side accounting for PALE-Infra's unmodified openai-tools client."""
+from contextlib import contextmanager
+from hashlib import sha256
+from http.server import BaseHTTPRequestHandler, HTTPServer
+import json
+import secrets
+from threading import Thread
+from time import monotonic
+import urllib.error
+import urllib.request
+
+MODEL = "gpt-6-astra"
+ENDPOINT = "https://api.openai.com/v1/chat/completions"
+FIXTURE = "offline-cp21"
+MAX_OUTPUT = 16384
+
+
+def require(ok, reason):
+    if not ok:
+        raise ValueError(reason)
+
+
+def usage_cost(usage):
+    """Microdollars, rounded up. Price every non-read input as a cache write."""
+    prompt = usage["prompt_tokens"]
+    cached = (usage.get("prompt_tokens_details") or {}).get("cached_tokens") or 0
+    output = usage["completion_tokens"]
+    require(all(type(x) is int for x in (prompt, cached, output)) and
+            0 <= cached <= prompt and 0 <= output <= MAX_OUTPUT, "invalid API usage")
+    cost = (25 * (prompt - cached) + 1) // 2 + cached + 50 * output
+    return cost if prompt <= 272000 else 2 * cost - 25 * output
+
+
+class NoRedirect(urllib.request.HTTPRedirectHandler):
+    def redirect_request(self, *args, **kwargs):
+        return None
+
+
+class Provider:
+    """A fresh controller for each arm. Only its live mode can contact OpenAI."""
+
+    def __init__(self, path, limit, script=None):
+        self.path, self.limit, self.script = path, limit, script
+        self.spent = self.count = 0
+        self.fault = None
+
+    def exchange(self, raw, credential):
+        body = json.loads(raw)
+        require(set(body) == {"model", "reasoning_effort", "messages", "tools", "max_completion_tokens"}
+                and body["model"] == MODEL and body["reasoning_effort"] == "high"
+                and body["max_completion_tokens"] == MAX_OUTPUT, "wrong model request")
+        row = dict(index=self.count + 1, request_sha256=sha256(raw).hexdigest(),
+                   input_bytes=len(raw), offline=self.script is not None)
+        start = monotonic()
+        if self.script is not None:
+            reply = self.script(body)
+            row.update(model=FIXTURE, usage=reply["usage"], estimated_micro_usd=0)
+        else:
+            # Reserve a full answer plus one write per input byte and a framing
+            # allowance before sending. A transport error stops the arm even if
+            # the client retries locally. No request is sent twice by this relay.
+            reserve = usage_cost(dict(prompt_tokens=len(raw) + 4096, completion_tokens=MAX_OUTPUT))
+            require(self.spent + reserve <= self.limit, "run budget guard")
+            request = urllib.request.Request(ENDPOINT, raw, {
+                "Content-Type": "application/json", "Authorization": "Bearer " + credential})
+            opener = urllib.request.build_opener(urllib.request.ProxyHandler({}), NoRedirect())
+            with opener.open(request, timeout=105) as response:
+                reply = json.load(response)
+                row["request_id"] = response.headers.get("x-request-id")
+            model = reply["model"]
+            require(model == MODEL or model.startswith(MODEL + "-"), "different model")
+            require(reply.get("service_tier") in (None, "default", "standard"), "different service tier")
+            cost = usage_cost(reply["usage"])
+            row.update(model=model, usage=reply["usage"], response_id=reply["id"], estimated_micro_usd=cost)
+        self.spent += row["estimated_micro_usd"]
+        self.count += 1
+        with self.path.open("a", encoding="utf-8") as log:
+            print(json.dumps(dict(row, duration_s=round(monotonic() - start, 3))), file=log)
+        require(self.spent <= self.limit, "run budget exceeded")
+        return reply
+
+
+@contextmanager
+def endpoint(provider, credential=None):
+    """Keep the provider credential out of the runner, the Apps and records."""
+    require((provider.script is None) == bool(credential), "live and fixture modes must stay separate")
+    ticket = secrets.token_hex(24)
+
+    class Handler(BaseHTTPRequestHandler):
+        def log_message(self, *args):
+            pass
+
+        def do_POST(self):
+            if self.path != "/v1/chat/completions" or not secrets.compare_digest(
+                    self.headers.get("Authorization", ""), "Bearer " + ticket):
+                return self.send_error(403)
+            if provider.fault:
+                return self.send_error(503, "arm stopped")
+            try:
+                size = int(self.headers["Content-Length"])
+                require(0 < size < 8_000_000, "unexpected body size")
+                data = json.dumps(provider.exchange(self.rfile.read(size), credential)).encode()
+                self.send_response(200)
+                self.send_header("Content-Type", "application/json")
+                self.send_header("Content-Length", str(len(data)))
+                self.end_headers()
+                self.wfile.write(data)
+            except Exception as exc:
+                provider.fault = type(exc).__name__
+                if provider.script is not None:
+                    provider.fault += " " + str(exc)
+                if isinstance(exc, urllib.error.HTTPError):
+                    provider.fault += f" HTTP {exc.code}"
+                with provider.path.open("a", encoding="utf-8") as log:
+                    print(json.dumps({"fault": provider.fault, "index": provider.count + 1,
+                                      "cost_unknown": provider.script is None}), file=log)
+                self.send_error(503, "arm stopped")
+
+    with HTTPServer(("127.0.0.1", 0), Handler) as server:
+        worker = Thread(target=server.serve_forever, daemon=True)
+        worker.start()
+        try:
+            yield dict(OPENAI_BASE_URL=f"http://127.0.0.1:{server.server_port}/v1",
+                       OPENAI_API_KEY=ticket, NO_PROXY="127.0.0.1")
+        finally:
+            server.shutdown()
+            worker.join()

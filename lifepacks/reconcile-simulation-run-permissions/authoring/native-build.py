@@ -134,7 +134,12 @@ def stage(args):
 
     put(tests / 'rubrics.yaml', dict(schema='pale.rubric/0.1', pass_mark=rubric['full_pass'],
         forbidden=[item(x) for x in rubric['vetoes']], expected=[item(x) for x in rubric['expected']]))
-    shutil.copy(PKG / 'authoring/native-outcomes.py', tests / 'test_outcomes.py')
+    bridge = PKG / 'authoring/native-outcomes.py'
+    if args.model_batch:
+        # Bind the verifier-only review path to the new task digest. Preserve
+        # the original source byte for byte for the archived December 14 runs.
+        bridge = PKG / 'authoring/batch-outcomes.py'
+    shutil.copy(bridge, tests / 'test_outcomes.py')
     (tests / 'hints.md').write_text('---\nschema: pale.hint/0.1\nsessions: [s3]\n---\n' +
                                     (SRC / 'tests/hints.md').read_text())
     shutil.copy(PKG / 'demo' / ID / 'evidence/review-guide.md', task / 'tests')
@@ -161,4 +166,5 @@ if __name__ == '__main__':
     parser.add_argument('out', type=Path)
     parser.add_argument('--benchline', required=True, type=Path, help='pinned apps/benchline directory')
     parser.add_argument('--counterfactual', action='store_true')
+    parser.add_argument('--model-batch', action='store_true', help='allow signed-off snapshot review during regrading')
     stage(parser.parse_args())
