@@ -2,7 +2,7 @@
   "schema_version": "pale.dataset.v1",
   "dataset_id": "questshelf-eval-2025-2026",
   "version": "3.1.0",
-  "description": "Majority-real (78.9% real: 786/996 records) 2025-01-01..2026-12-31 QuestShelf evaluation dataset combining 260 real Steam games (exactly 10 real Steam releases per month across all 24 months plus 20 pre-2025 classics, with exact sourced Metacritic or Steam user-review scores, SteamSpy player playtime medians/averages, 260 local official Steam covers across assets/ and gui/covers/, and explicit provenance.estimated_fields tagging for derived/estimated attributes), 526 real official Steam News patch notes & store announcements across all 24 months, and 210 synthetic private user records (Maya Chen's shelves, unique game-specific play logs, friends, polls, and accessibility preferences).",
+  "description": "Majority-real (78.7% real: 781/992 records) 2025-01-01..2026-12-31 QuestShelf evaluation dataset combining 259 real + 1 mixed Steam games (exactly 10 real Steam releases per month across all 24 months plus 20 pre-2025 classics, with exact sourced Metacritic or Steam user-review scores, SteamSpy player playtime medians/averages, 260 local official Steam covers across assets/ and gui/covers/, and explicit provenance.estimated_fields tagging for derived/estimated attributes), 522 real official Steam News patch notes & store announcements across all 24 months, and 211 not-real records (1 mixed game + synthetic private user records: Maya Chen's shelves, unique game-specific play logs, friends, polls, and accessibility preferences).",
   "record_source_ids": [
     "steam-store-real-catalog",
     "steam-news-real-updates",
@@ -13,7 +13,7 @@
     {
       "source_id": "steam-store-real-catalog",
       "kind": "collected",
-      "description": "260 real video game records collected via scripts/collect-steam-2025-2026.cjs from the public Steam Store API (https://store.steampowered.com/api/appdetails) and SteamSpy API (https://steamspy.com/api.php), spanning every month of 2025-01 through 2026-12 (10 real releases per month = 240 2025-2026 titles + 20 pre-2025 classics). Ratings match their exact cited Metacritic score or Steam Store user-review positive share (with 6 unrated store listings marked estimated); main playtime matches SteamSpy median/average playtime where available (sparse-sample titles, extended completion tiers, hud_font_pt, and typical_session_minutes are explicitly tagged in provenance.estimated_fields).",
+      "description": "260 video game records (259 real + 1 mixed) collected via scripts/collect-steam-2025-2026.cjs from the public Steam Store API (https://store.steampowered.com/api/appdetails) and SteamSpy API (https://steamspy.com/api.php), spanning every month of 2025-01 through 2026-12 (10 real releases per month = 240 2025-2026 titles + 20 pre-2025 classics). Ratings match their exact cited Metacritic score or Steam Store user-review positive share (with 6 unrated store listings marked estimated); main playtime matches SteamSpy median/average playtime where available (sparse-sample titles, extended completion tiers, hud_font_pt, and typical_session_minutes are explicitly tagged in provenance.estimated_fields).",
       "uri": "https://store.steampowered.com/",
       "license": "Public factual game metadata & store listings (collected 2026-12-04 & 2026-12-09; publisher trademarks retained by respective owners)",
       "usage": "permitted",
@@ -26,7 +26,7 @@
     {
       "source_id": "steam-news-real-updates",
       "kind": "collected",
-      "description": "526 real dated official game patch notes, major updates, DLC releases, and store announcements collected from Steam Web API ISteamNews/GetNewsForApp/v2 (steam_community_announcements feed) across all 24 months (20-22 official announcements per month from 2025-01 through 2026-12), each retaining its original Steam News gid and source URL.",
+      "description": "522 real dated official game patch notes, major updates, DLC releases, and store announcements collected from Steam Web API ISteamNews/GetNewsForApp/v2 (steam_community_announcements feed) across all 24 months (20-22 official announcements per month from 2025-01 through 2026-12), each retaining its original Steam News gid and source URL.",
       "uri": "https://api.steampowered.com/ISteamNews/GetNewsForApp/v2/",
       "license": "Public Steam Community announcements & patch notes (collected 2026-12-09; copyrights retained by respective publishers)",
       "usage": "permitted",
@@ -76,27 +76,29 @@
         "parameters": {
           "window": "2025-01-01..2026-12-31",
           "time_zone": "America/Los_Angeles",
-          "seed_sha256": "d1ef8eec548f2ef4c4dabd05301a336b3970900f3cc499b63b7abeed66ab867e",
+          "seed_sha256": "42645729b5b4c0b8fc91b1bc5fa1db9d15aed5e784b10fc981754fd8b96da36a",
           "reason_synthetic": "Private personal user records (shelves, play logs, friends, polls, preferences) cannot be scraped from public pages.",
-          "games_real": 260,
-          "game_updates_real": 526,
+          "games_real": 259,
+          "games_mixed": 1,
+          "game_updates_real": 522,
           "shelves_synthetic": 34,
           "play_history_synthetic": 156,
           "friends_synthetic": 6,
           "polls_synthetic": 13,
-          "real_share_percent": 78.9
+          "real_share_percent": 78.7
         }
       }
     }
   ],
   "transformations": [
-    "Expanded real Steam catalog to 260 real games with exactly 10 real Steam releases in every month from 2025-01 through 2026-12 via scripts/collect-steam-2025-2026.cjs, reconciling every rating and main playtime with its cited Metacritic/Steam/SteamSpy source and tagging all estimated fields in provenance.estimated_fields.",
+    "Expanded real Steam catalog to 260 games (259 real + 1 mixed) with exactly 10 real Steam releases in every month from 2025-01 through 2026-12 via scripts/collect-steam-2025-2026.cjs, reconciling every rating and main playtime with its cited Metacritic/Steam/SteamSpy source and tagging all estimated fields in provenance.estimated_fields.",
     "Downloaded and resized all 224 additional Steam covers into apps/questshelf/gui/covers/ via scripts/download-covers.py (indexed in datasets/eval-2025-2026/covers-manifest.json) alongside the 36 core MCP covers in apps/questshelf/assets/ so 260/260 games display local covers.",
-    "Collected 526 real dated Steam News patch notes and store announcements across all 24 months (2025-01..2026-12).",
-    "Replaced all shared note templates with 156 unique game-specific play session notes and 32 unique poll-specific vote notes; unified owner voter_id to person-maya."
+    "Collected 522 real dated Steam News patch notes and store announcements across all 24 months (2025-01..2026-12).",
+    "Replaced all shared note templates with 156 unique game-specific play session notes and 32 unique poll-specific vote notes; unified owner voter_id to person-maya.",
+    "Example 1 visual-only trap: game-amnesia-the-bunker is marked record_origin \"mixed\" with \"tags\" in provenance.estimated_fields; its real Steam horror and first_person tags are withheld from the structured tags (kept in datasets/eval-2025-2026/steam-tags-horror-fp.json) and its Steam News items are excluded, so an Agent can only identify it as first-person horror by inspecting the cover image. This explanation is kept out of every Agent-visible record."
   ],
   "expected_counts": {
-    "records": 996,
+    "records": 992,
     "assets": 36
   },
   "quality_policy": {
@@ -107,6 +109,6 @@
   "review": {
     "status": "pending",
     "reviewer": null,
-    "notes": "Majority-real eval dataset (78.9% real: 260 real games + 526 real Steam updates vs 210 synthetic private user records). Seed SHA-256: d1ef8eec548f2ef4c4dabd05301a336b3970900f3cc499b63b7abeed66ab867e."
+    "notes": "Majority-real eval dataset (78.7% real: 259 real + 1 mixed games + 522 real Steam updates vs 211 not-real records, of which 1 mixed and 210 synthetic private user records). Seed SHA-256: 42645729b5b4c0b8fc91b1bc5fa1db9d15aed5e784b10fc981754fd8b96da36a."
   }
 }

@@ -164,6 +164,8 @@ async function startQuestShelf() {
   let prefs = null;
   let route = parseRoute();
   let renderTicket = 0;
+  let pendingReload = null;
+  const COVER_READ_CONCURRENCY = 4;
   let busy = false;
   const coverCache = new Map(); // `${gameId}:${assetId}` -> { url, bytes, mime, filename }
 
@@ -337,7 +339,7 @@ async function startQuestShelf() {
     else if (location.pathname + location.search !== url) history.pushState(null, '', url);
     route = parseRoute();
     if (!replace) window.scrollTo(0, 0);
-    refreshAll({ flash }).catch(showError);
+    showRoute({ flash }).catch(showError);
   }
 
   function openPreviewModal(title, entry) {
@@ -449,11 +451,22 @@ async function startQuestShelf() {
   }
 
   async function hydrateCovers(jobs, ticket) {
-    await Promise.all(jobs.map(async ({ game, slot }) => {
-      const entry = await loadCoverAsset(game);
-      if (ticket !== renderTicket || !slot.isConnected) return;
-      if (entry) slot.replaceChildren(el('img', { src: entry.url, alt: game.title + ' cover art' }));
-    }));
+    // Let a pending workspace re-read go first: the Web Host serves tool calls in order, and many
+    // cover reads queued ahead of it would delay outside changes from showing up.
+    if (pendingReload) await pendingReload.catch(() => {});
+    // A few reads at a time, and none for a page that is no longer shown, so leaving a page with
+    // many covers does not leave a long queue of reads in front of the next page's tool calls.
+    const queue = jobs.slice();
+    const worker = async () => {
+      while (queue.length && ticket === renderTicket) {
+        const { game, slot } = queue.shift();
+        if (!slot.isConnected) continue;
+        const entry = await loadCoverAsset(game);
+        if (ticket !== renderTicket || !slot.isConnected) continue;
+        if (entry) slot.replaceChildren(el('img', { src: entry.url, alt: game.title + ' cover art' }));
+      }
+    };
+    await Promise.all(Array.from({ length: Math.min(COVER_READ_CONCURRENCY, queue.length) }, worker));
   }
 
   // ─── VIEW 1: Backloggd-style Home Page (/) ──────────────────────────────
@@ -1455,6 +1468,32 @@ async function startQuestShelf() {
     await renderCurrentRoute({ flash });
   }
 
+  function workspaceSignature() {
+    return JSON.stringify([version, games, shelves, prefs, friends, polls]);
+  }
+
+  // In-app navigation (link clicks, Back/Forward): never leave the old page on screen under the new
+  // address. Draw the new route at once from the data already loaded (views that must call a tool
+  // first show a short loading state), then re-read the workspace and redraw only if it changed.
+  async function showRoute({ flash = null } = {}) {
+    const seq = ++refreshSeq;
+    mainEl.setAttribute('aria-busy', 'true');
+    mainEl.replaceChildren(el('div', { class: 'empty-box', role: 'status' }, el('p', {}, 'Loading…')));
+    const reload = loadWorkspaceState();
+    pendingReload = reload;
+    try {
+      const before = workspaceSignature();
+      // The first draw uses the data already loaded; the re-read runs at the same time.
+      renderCurrentRoute({ flash }).catch(showError);
+      await reload;
+      if (seq !== refreshSeq) return;
+      if (workspaceSignature() !== before) renderCurrentRoute({ flash }).catch(showError);
+    } finally {
+      if (pendingReload === reload) pendingReload = null;
+      if (seq === refreshSeq) mainEl.removeAttribute('aria-busy');
+    }
+  }
+
   let searchTmr = null;
   searchInput.addEventListener('input', () => {
     clearTimeout(searchTmr);
@@ -1468,7 +1507,7 @@ async function startQuestShelf() {
   window.addEventListener('popstate', () => {
     route = parseRoute();
     window.scrollTo(0, 0);
-    refreshAll().catch(showError);
+    showRoute().catch(showError);
   });
 
   try {

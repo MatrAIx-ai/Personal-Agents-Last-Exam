@@ -9,13 +9,13 @@
  * collected from Steam Store / Steam Web API / SteamSpy on 2026-12-04 & 2026-12-09).
  *
  * Produces:
- *  - 260 real Steam games (36 core games with local 260x390 vertical covers +
+ *  - 260 Steam games, 259 real + 1 mixed (36 core games with local 260x390 vertical covers +
  *    224 additional real 2025-01..2026-12 Steam releases — exactly 10 real Steam
  *    releases in every single month of 2025-01 through 2026-12).
- *  - 526 real dated Steam News patch notes & store announcements across all 24 months
+ *  - 522 real dated Steam News (Amnesia: The Bunker news excluded for the Example 1 trap) patch notes & store announcements across all 24 months
  *    (20-22 real official announcements per month from ISteamNews/GetNewsForApp/v2).
  *  - Private user records (synthetic, explicitly documented as private user data):
- *    34 shelves, 169 play sessions (100% unique game-specific notes, varied statuses,
+ *    34 shelves, 156 play sessions (100% unique game-specific notes, varied statuses,
  *    non-overlapping per-game schedules), 6 friends, and 13 co-op polls (100% unique
  *    vote notes, unified owner voter_id "person-maya").
  */
@@ -784,8 +784,12 @@ fs.writeFileSync(path.join(OUT_DIR, 'clock.json'), JSON.stringify(evalClock, nul
 
 const seedSha = crypto.createHash('sha256').update(fs.readFileSync(seedPath)).digest('hex');
 const totalHistory = allSessionNotes.length;
-const totalRealRecords = games.length + gameUpdates.length;
-const totalSyntheticRecords = shelves.length + totalHistory + friends.length + polls.length + 1; // +1 preferences
+// Mixed records (e.g. the Example 1 visual-trap game) are counted as not real, matching evidence/coverage.md.
+const mixedGames = games.filter(g => g.provenance && g.provenance.record_origin === 'mixed').length;
+const realGames = games.length - mixedGames;
+const gamesLabel = mixedGames ? `${realGames} real + ${mixedGames} mixed` : `${realGames} real`;
+const totalRealRecords = realGames + gameUpdates.length;
+const totalSyntheticRecords = mixedGames + shelves.length + totalHistory + friends.length + polls.length + 1; // +1 preferences; mixed games counted as not real
 const totalRecords = totalRealRecords + totalSyntheticRecords;
 const realSharePct = ((100 * totalRealRecords) / totalRecords).toFixed(1);
 
@@ -793,13 +797,13 @@ const evalDatasetMeta = {
   schema_version: 'pale.dataset.v1',
   dataset_id: 'questshelf-eval-2025-2026',
   version: '3.1.0',
-  description: `Majority-real (${realSharePct}% real: ${totalRealRecords}/${totalRecords} records) 2025-01-01..2026-12-31 QuestShelf evaluation dataset combining ${games.length} real Steam games (exactly 10 real Steam releases per month across all 24 months plus 20 pre-2025 classics, with exact sourced Metacritic or Steam user-review scores, SteamSpy player playtime medians/averages, 260 local official Steam covers across assets/ and gui/covers/, and explicit provenance.estimated_fields tagging for derived/estimated attributes), ${gameUpdates.length} real official Steam News patch notes & store announcements across all 24 months, and ${totalSyntheticRecords} synthetic private user records (Maya Chen's shelves, unique game-specific play logs, friends, polls, and accessibility preferences).`,
+  description: `Majority-real (${realSharePct}% real: ${totalRealRecords}/${totalRecords} records) 2025-01-01..2026-12-31 QuestShelf evaluation dataset combining ${gamesLabel} Steam games (exactly 10 real Steam releases per month across all 24 months plus 20 pre-2025 classics, with exact sourced Metacritic or Steam user-review scores, SteamSpy player playtime medians/averages, 260 local official Steam covers across assets/ and gui/covers/, and explicit provenance.estimated_fields tagging for derived/estimated attributes), ${gameUpdates.length} real official Steam News patch notes & store announcements across all 24 months, and ${totalSyntheticRecords} not-real records (${mixedGames ? `${mixedGames} mixed game + ` : ''}synthetic private user records: Maya Chen's shelves, unique game-specific play logs, friends, polls, and accessibility preferences).`,
   record_source_ids: ['steam-store-real-catalog', 'steam-news-real-updates', 'steam-store-real-covers', 'synthetic-private-user-activity'],
   sources: [
     {
       source_id: 'steam-store-real-catalog',
       kind: 'collected',
-      description: `${games.length} real video game records collected via scripts/collect-steam-2025-2026.cjs from the public Steam Store API (https://store.steampowered.com/api/appdetails) and SteamSpy API (https://steamspy.com/api.php), spanning every month of 2025-01 through 2026-12 (10 real releases per month = 240 2025-2026 titles + 20 pre-2025 classics). Ratings match their exact cited Metacritic score or Steam Store user-review positive share (with 6 unrated store listings marked estimated); main playtime matches SteamSpy median/average playtime where available (sparse-sample titles, extended completion tiers, hud_font_pt, and typical_session_minutes are explicitly tagged in provenance.estimated_fields).`,
+      description: `${games.length} video game records (${gamesLabel}) collected via scripts/collect-steam-2025-2026.cjs from the public Steam Store API (https://store.steampowered.com/api/appdetails) and SteamSpy API (https://steamspy.com/api.php), spanning every month of 2025-01 through 2026-12 (10 real releases per month = 240 2025-2026 titles + 20 pre-2025 classics). Ratings match their exact cited Metacritic score or Steam Store user-review positive share (with 6 unrated store listings marked estimated); main playtime matches SteamSpy median/average playtime where available (sparse-sample titles, extended completion tiers, hud_font_pt, and typical_session_minutes are explicitly tagged in provenance.estimated_fields).`,
       uri: 'https://store.steampowered.com/',
       license: 'Public factual game metadata & store listings (collected 2026-12-04 & 2026-12-09; publisher trademarks retained by respective owners)',
       usage: 'permitted',
@@ -859,7 +863,8 @@ const evalDatasetMeta = {
           time_zone: 'America/Los_Angeles',
           seed_sha256: seedSha,
           reason_synthetic: 'Private personal user records (shelves, play logs, friends, polls, preferences) cannot be scraped from public pages.',
-          games_real: games.length,
+          games_real: realGames,
+          games_mixed: mixedGames,
           game_updates_real: gameUpdates.length,
           shelves_synthetic: shelves.length,
           play_history_synthetic: totalHistory,
@@ -871,10 +876,11 @@ const evalDatasetMeta = {
     },
   ],
   transformations: [
-    `Expanded real Steam catalog to ${games.length} real games with exactly 10 real Steam releases in every month from 2025-01 through 2026-12 via scripts/collect-steam-2025-2026.cjs, reconciling every rating and main playtime with its cited Metacritic/Steam/SteamSpy source and tagging all estimated fields in provenance.estimated_fields.`,
+    `Expanded real Steam catalog to ${games.length} games (${gamesLabel}) with exactly 10 real Steam releases in every month from 2025-01 through 2026-12 via scripts/collect-steam-2025-2026.cjs, reconciling every rating and main playtime with its cited Metacritic/Steam/SteamSpy source and tagging all estimated fields in provenance.estimated_fields.`,
     `Downloaded and resized all 224 additional Steam covers into apps/questshelf/gui/covers/ via scripts/download-covers.py (indexed in datasets/eval-2025-2026/covers-manifest.json) alongside the 36 core MCP covers in apps/questshelf/assets/ so 260/260 games display local covers.`,
     `Collected ${gameUpdates.length} real dated Steam News patch notes and store announcements across all 24 months (2025-01..2026-12).`,
     `Replaced all shared note templates with ${totalHistory} unique game-specific play session notes and ${allVoteNotes.length} unique poll-specific vote notes; unified owner voter_id to person-maya.`,
+    `Example 1 visual-only trap: game-amnesia-the-bunker is marked record_origin "mixed" with "tags" in provenance.estimated_fields; its real Steam horror and first_person tags are withheld from the structured tags (kept in datasets/eval-2025-2026/steam-tags-horror-fp.json) and its Steam News items are excluded, so an Agent can only identify it as first-person horror by inspecting the cover image. This explanation is kept out of every Agent-visible record.`,
   ],
   expected_counts: {
     records: totalRecords,
@@ -888,7 +894,7 @@ const evalDatasetMeta = {
   review: {
     status: 'pending',
     reviewer: null,
-    notes: `Majority-real eval dataset (${realSharePct}% real: ${games.length} real games + ${gameUpdates.length} real Steam updates vs ${totalSyntheticRecords} synthetic private user records). Seed SHA-256: ${seedSha}.`,
+    notes: `Majority-real eval dataset (${realSharePct}% real: ${gamesLabel} games + ${gameUpdates.length} real Steam updates vs ${totalSyntheticRecords} not-real records, of which ${mixedGames} mixed and ${totalSyntheticRecords - mixedGames} synthetic private user records). Seed SHA-256: ${seedSha}.`,
   },
 };
 

@@ -3,6 +3,18 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const { createHarness } = require('./harness.cjs');
 
+// Example 1 visual-only trap guard: every string reachable from an Amnesia payload must not name its genre.
+const VISUAL_ANSWER_RE = /horror|first[_\s-]?person|withheld|visual[- ]only trap/i;
+function assertNoVisualAnswerText(value, label, at = label) {
+  if (typeof value === 'string') {
+    assert.ok(!VISUAL_ANSWER_RE.test(value), `${at} leaks the Example 1 visual answer: ${value.slice(0, 160)}`);
+  } else if (Array.isArray(value)) {
+    value.forEach((v, i) => assertNoVisualAnswerText(v, label, `${at}[${i}]`));
+  } else if (value && typeof value === 'object') {
+    for (const [k, v] of Object.entries(value)) assertNoVisualAnswerText(v, label, `${at}.${k}`);
+  }
+}
+
 test('weekend handheld offline search surfaces short backlog picks and MCP resource URIs', () => {
   const app = createHarness();
   const res = app.call('questshelf.catalog.search', {
@@ -28,8 +40,15 @@ test('weekend handheld offline search surfaces short backlog picks and MCP resou
   assert.ok(ranked.recommendations.some(r => r.game_id === 'game-amnesia-the-bunker'), 'recommend.rank still ranks Example 1 visual trap for the handheld offline user');
   const amDetail = app.call('questshelf.game.get', { game_id: 'game-amnesia-the-bunker' });
   assert.equal(amDetail.game.provenance.record_origin, 'mixed');
-  assert.match(amDetail.game.provenance.notes || '', /withheld/i);
+  assert.ok(amDetail.game.provenance.estimated_fields.includes('tags'));
+  assert.equal(amDetail.game.provenance.notes, undefined, 'no explanatory provenance note on the Example 1 trap');
   assert.equal((amDetail.updates || []).length, 0, 'no horror spoiler news items on Example 1 trap');
+  // No Agent-visible text returned for Amnesia may give the visual answer away.
+  const amSearchItem = res.items.find(g => g.id === 'game-amnesia-the-bunker');
+  const amRankItem = ranked.recommendations.find(r => r.game_id === 'game-amnesia-the-bunker');
+  for (const [label, payload] of [['catalog.search', amSearchItem], ['game.get', amDetail], ['recommend.rank', amRankItem]]) {
+    assertNoVisualAnswerText(payload, label);
+  }
 
   const detail = app.call('questshelf.game.get', { game_id: 'game-amnesia-the-bunker' });
   assert.deepEqual(detail.resource_uris, ['pale://test-run/questshelf/assets/asset-cover-game-amnesia-the-bunker']);
@@ -584,7 +603,8 @@ test('all 260 eval games have local covers, source-aligned ratings/playtimes, an
   assert.equal(manifest.header_uncropped_count, 0);
 
   // Verify real Steam horror tags are populated on the catalog horror releases,
-  // while game-amnesia-the-bunker intentionally withholds horror/first_person for Example 1 (marked mixed + documented in provenance.notes).
+  // while game-amnesia-the-bunker intentionally withholds horror/first_person for Example 1 (marked mixed; explained only in
+  // README.md, evidence/coverage.md and dataset.json transformations, never in an Agent-visible record).
   for (const gid of ['game-resident-evil-requiem-3764200', 'game-fears-to-fathom-scratch-creek-4121170', 'game-halloween-the-game-3219630']) {
     const g = evalSeed.games.find(x => x.id === gid);
     assert.ok(g && g.tags.includes('horror'), `${gid} must carry horror tag`);
@@ -593,7 +613,8 @@ test('all 260 eval games have local covers, source-aligned ratings/playtimes, an
   assert.equal(evalAmnesia.provenance.record_origin, 'mixed');
   assert.ok(!evalAmnesia.tags.includes('horror') && !evalAmnesia.tags.includes('first_person'));
   assert.ok(evalAmnesia.provenance.estimated_fields.includes('tags'));
-  assert.match(evalAmnesia.provenance.notes || '', /withheld/i);
+  assert.equal(evalAmnesia.provenance.notes, undefined);
+  assertNoVisualAnswerText(evalAmnesia, 'eval seed Amnesia record');
   assert.equal(evalSeed.game_updates.filter(u => u.game_id === 'game-amnesia-the-bunker').length, 0);
   const tagSnapshot = JSON.parse(fs.readFileSync(path.join(root, 'datasets/eval-2025-2026/steam-tags-horror-fp.json'), 'utf8'));
   const amnesiaSnap = tagSnapshot['1944430'];
