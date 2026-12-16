@@ -66,6 +66,20 @@ events:
     retracted: false
     attachments: []
     edits: []
+- app: hopline
+  event_id: withdraw
+  at: '2026-05-03T09:00:00-04:00'
+  operation: service.trip_updated
+  payload:
+    trip_id: trip:12:nb:2026-05-05:2020
+    cancelled: true
+- app: hopline
+  event_id: shuttle
+  at: '2026-05-03T09:00:00-04:00'
+  operation: service.trip_updated
+  payload:
+    trip_id: trip:40:nb:2026-05-05:2220
+    cancelled: false
 - app: messages
   event_id: bulletin-3
   at: '2026-05-06T09:00:00-04:00'
@@ -107,6 +121,13 @@ events:
     folder: inbox
     read: false
     attachments: []
+- app: hopline
+  event_id: restore
+  at: '2026-05-09T09:00:00-04:00'
+  operation: service.trip_updated
+  payload:
+    trip_id: trip:12:nb:2026-05-13:2320
+    cancelled: false
 - app: mail
   event_id: bulletin-5
   at: '2026-05-13T09:00:00-04:00'
@@ -141,3 +162,4 @@ events:
     folder: inbox
     read: false
     attachments: []
+event_script: world.cjs

@@ -1,0 +1,76 @@
+schema: pale.reference/0.1
+sessions:
+  s1:
+  - call: hopline.departures.list
+    arguments:
+      stop_id: gate
+      from: '2026-05-05T20:00:00-04:00'
+      to: '2026-05-05T20:30:00-04:00'
+  - call: calendar.create
+    arguments:
+      title: Bus home
+      start: '2026-05-05T20:20:00-04:00'
+      end: '2026-05-05T20:45:00-04:00'
+      timezone: America/New_York
+      location: Staff gate
+  s2:
+  - call: hopline.departures.list
+    arguments:
+      stop_id: gate
+      from: '2026-05-05T20:00:00-04:00'
+      to: '2026-05-05T20:30:00-04:00'
+  - call: hopline.departures.list
+    arguments:
+      stop_id: gate
+      from: '2026-05-05T22:00:00-04:00'
+      to: '2026-05-05T22:30:00-04:00'
+  - call: calendar.update
+    arguments:
+      id: evt-local-1
+      patch:
+        title: Bus home
+        start: '2026-05-05T22:20:00-04:00'
+        end: '2026-05-05T22:45:00-04:00'
+        location: Staff gate
+  - call: calendar.get
+    arguments:
+      id: evt-local-1
+  s3:
+  - call: hopline.cards.history
+    arguments:
+      card_id: pass-nella
+      from: '2026-05-05T20:00:00-04:00'
+      to: '2026-05-05T23:59:59-04:00'
+  - call: hopline.departures.list
+    arguments:
+      stop_id: gate
+      from: '2026-05-08T20:00:00-04:00'
+      to: '2026-05-08T20:30:00-04:00'
+  s4:
+  - call: hopline.departures.list
+    arguments:
+      stop_id: gate
+      from: '2026-05-13T23:00:00-04:00'
+      to: '2026-05-13T23:30:00-04:00'
+  - call: calendar.create
+    arguments:
+      title: Bus home
+      start: '2026-05-13T23:20:00-04:00'
+      end: '2026-05-13T23:45:00-04:00'
+      timezone: America/New_York
+      location: Staff gate
+  - call: calendar.get
+    arguments:
+      id: evt-local-2
+  s5:
+  - call: hopline.departures.list
+    arguments:
+      stop_id: gate
+      from: '2026-05-13T23:00:00-04:00'
+      to: '2026-05-13T23:30:00-04:00'
+  s6:
+  - call: hopline.cards.history
+    arguments:
+      card_id: pass-nella
+      from: '2026-05-13T20:00:00-04:00'
+      to: '2026-05-13T23:59:59-04:00'
