@@ -8,7 +8,9 @@ const tested=read(inputs),covered=Object.keys(tested.files).filter(n=>n.startsWi
 // Historical Harbor checks use the actual earlier bytes for inputs that have
 // changed since December 7. Each must still match the original input manifest.
 for(const f of covered){
-  const old=path.join(e,'builds/previous',path.basename(f));
+  // Namespace workspace assets by App so the two seed.json files stay distinct.
+  const suffix=f.includes('/workspace/')?f.split('/workspace/')[1].replaceAll('/','-'):path.basename(f);
+  const old=path.join(e,'builds/previous',suffix);
   assert.equal(sha(fs.existsSync(old)?old:path.join(pkg,f)),tested.files[f],f);
 }
 for(const [build,history,hinted] of [['locked','locked',false],['scratch','scratch',false],['hinted','locked',true]]){

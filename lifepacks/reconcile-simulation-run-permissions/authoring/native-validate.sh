@@ -24,4 +24,4 @@ for v in full hinted continuity; do
   pale-run grade "$p/records/$v" --task "$stage/$id" | tee "$p/$v-grade.txt"
 done
 python3 native-verify.py "$o" "$out/continuity" "$p/records" > "$p/summary.json"
-echo "Verified 15 deterministic records and three invalid inputs. See $p/summary.json."
+echo "Verified 17 deterministic records and three invalid inputs. See $p/summary.json."

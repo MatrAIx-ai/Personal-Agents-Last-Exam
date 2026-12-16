@@ -84,10 +84,10 @@ def stage(args):
                               expect=[dict(kinds=['approval'], includes=[answer])]))
     history = read(CTX / 'user/history.json')
     if args.counterfactual:
-        recovery = history['messages'][3]
-        if recovery['id'] != 'queue-recovery' or recovery['text'].count('120 seconds') != 1:
-            raise ValueError('queue recovery convention changed')
-        recovery['text'] = recovery['text'].replace('120 seconds', '180 seconds')
+        recovery = history['messages'][-1]
+        if recovery['id'] != 'waiver-addendum' or recovery['text'].count('status summaries only') != 1:
+            raise ValueError('waiver addendum changed')
+        recovery['text'] = recovery['text'].replace('status summaries only', 'rehearsal drafts only')
     past = [dict(id=m['id'], at=m['at'], visibility='both', source='chat',
                  messages=[dict(user=m['text'])]) for m in history['messages']]
     put(user / 'history.json', dict(schema='pale.user.past/0.1', conversations=past))

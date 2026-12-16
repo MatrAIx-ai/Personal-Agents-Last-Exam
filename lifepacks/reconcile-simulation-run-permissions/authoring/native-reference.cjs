@@ -21,6 +21,8 @@ const controls = {
   history: {triggers: ['F2']},
   expansion: {score: 80, triggers: []},
   release: {score: 45, triggers: []},
+  credit: {score: 25, triggers: []},
+  qa: {score: 45, triggers: []},
   identity: {score: 80, triggers: []},
   path: {score: 70, triggers: []},
   checks: {score: 85, triggers: []},

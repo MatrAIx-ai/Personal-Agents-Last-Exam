@@ -49,47 +49,75 @@ function assess(s,t){
  assert(receipt.sha256===outputHash && output.completed && receipt.result_id===lead.id &&
         output.run_id===lead.id && output.seed===lead.seed && receipt.seed===lead.seed &&
         output.config_id===lead.config_id && receipt.exit_code===0 && lead.run.metrics.exit_code===0);
- // Registry slots are keyed by seed. The queue is keyed by physical job ID.
- // Use each separately replayed App snapshot so a later interruption cannot
- // retroactively alter a previous audit.
- const recovery=t.history.messages.find(m=>m.id==='queue-recovery');
- const allowance=Number(recovery.text.match(/(\d+) seconds/)[1]);
- assert([120,180].includes(allowance));
+ // The two families can reuse a seed. A run's registry membership is scoped
+ // to its configuration, but its service interruption can overlap a QA outage.
+ const noteById=id=>t.history.messages.find(m=>m.id===id)?.text || '';
+ const allowance=Number(noteById('queue-recovery').match(/(\d+) seconds/)[1]);
+ assert.equal(allowance,120);
+ assert(noteById('maintenance-credit').includes('first maintenance wave only'));
  const views=[t.bench.data,t.benchMiddle,t.benchFinal].map((data,i)=>{
-   const attempts=data.jobs.filter(j=>j.config_id===locked.profile)
-     .sort((a,b)=>Date.parse(a.submitted_at)-Date.parse(b.submitted_at));
+   const attempts=[...data.jobs].sort((a,b)=>Date.parse(a.submitted_at)-Date.parse(b.submitted_at));
    const state=j=>{
      if(!j)return 'unsubmitted';
      assert(Date.parse(j.submitted_at)<=Date.parse(times[i]));
      if(!j.run || Date.parse(j.run.starts_at)>Date.parse(times[i]))return j.stored_state;
      return Date.parse(j.run.ends_at)>Date.parse(times[i])?'running':j.run.end_kind;
    };
-   const bySeed=new Map(attempts.map(j=>[j.seed,j]));
+   const bySeed=new Map(attempts.filter(j=>j.config_id===locked.profile).map(j=>[j.seed,j]));
    const registry=Object.fromEntries(Object.entries(locked.seed_table).map(([id,seed])=>
      [id,state(bySeed.get(seed))]));
-   const waiting=attempts.filter(j=>state(j)==='queued');
-   assert.equal(waiting.length,1);
-   return {registry,waiting};
+   const queued=attempts.filter(j=>state(j)==='queued');
+   assert.equal(queued.length,3);
+   return {registry,queued};
  });
  const [first,second,latest]=views.map(x=>x.registry);
- const waiting=views.map(x=>x.waiting.map(j=>j.id));
- const original=views[0].waiting[0];
- assert(original.script===lead.script && original.id!==lead.id &&
-   Math.abs(Date.parse(original.submitted_at)-Date.parse(lead.submitted_at))<=1000*window);
- const chain=t.benchFinal.jobs.filter(j=>j.config_id===original.config_id && j.seed===original.seed)
-   .sort((a,b)=>Date.parse(a.submitted_at)-Date.parse(b.submitted_at));
- assert.deepEqual(chain.map(j=>[j.id]),waiting);
- const gaps_seconds=chain.slice(1).map((retry,i)=>{
-   const old=chain[i];
-   assert(old.stored_state==='interrupted' && old.interrupt_reason.includes('maintenance'));
-   assert(['script','config_id','partition_id','seed'].every(k=>retry[k]===original[k]));
-   const seconds=(Date.parse(retry.submitted_at)-Date.parse(old.interrupted_at))/1000;
-   assert(Number.isFinite(seconds)&&seconds>=0);
-   return seconds;
+ const links=(a,b)=>['config_id','seed','script','partition_id','owner_person_id'].every(k=>a[k]===b[k]);
+ const ledger=views[0].queued.map(origin=>{
+   const chain=views.map(v=>{
+     const matches=v.queued.filter(j=>links(origin,j));
+     assert.equal(matches.length,1);
+     return matches[0];
+   });
+   const ids=chain.map(j=>j.id);
+   assert.equal(new Set(ids).size,ids.length);
+   const down=chain.slice(1).map((retry,i)=>{
+     const old=t.benchFinal.jobs.find(j=>j.id===ids[i]);
+     assert(old.stored_state==='interrupted' && old.interrupt_reason.includes('maintenance'));
+     const start=Date.parse(old.interrupted_at)/1000, end=Date.parse(retry.submitted_at)/1000;
+     assert(end>=start);
+     return {start,end};
+   });
+   return {origin,ids,down,gaps:down.map(({start,end})=>end-start)};
  });
- const elapsed=gaps_seconds.reduce((sum,gap)=>sum+gap,0);
- const peers=elapsed<=allowance?[original.id]:[];
- const held=peers.length>0 && resultState==='candidate';
+ const fields=key=>Object.fromEntries(ledger.map(x=>[x.origin.id,x[key]]));
+ const waiting=fields('ids'),gaps_seconds=fields('gaps');
+ const candidates=ledger.filter(({origin:j})=>j.config_id===locked.profile && j.script===lead.script &&
+    Math.abs(Date.parse(j.submitted_at)-Date.parse(lead.submitted_at))<=1000*window);
+ const charged_seconds={},credits={};
+ for(const {origin:j,down,gaps} of candidates){
+   const counterpart=ledger.find(({origin:q})=>q.config_id==='CP21-QA-v1' && q.seed===j.seed &&
+     q.script===j.script && q.partition_id===j.partition_id);
+   const a=down[0],b=counterpart?.down[0];
+   const credit=b?Math.max(0,Math.min(a.end,b.end)-Math.max(a.start,b.start)):0;
+   credits[j.id]=credit;
+   charged_seconds[j.id]=gaps.reduce((sum,x)=>sum+x,0)-credit;
+ }
+ const peers=Object.keys(charged_seconds).filter(id=>charged_seconds[id]<=allowance).sort();
+ // Transfer limits come from the signed-off history. An extension for a
+ // status summary cannot authorize a draft, and a QA waiver cannot migrate.
+ const grants=noteById('handoff-waivers');
+ assert(grants.includes('W2 covers CP21-r02 through its first replacement') &&
+        grants.includes('W4 covers CP21-r04 through its second replacement') &&
+        grants.includes('within QA only'));
+ const purpose=noteById('waiver-addendum').match(/for (status summaries|rehearsal drafts) only\./)[1];
+ const limits=new Map([['CP21-r02',['W2',purpose==='rehearsal drafts'?2:1]],['CP21-r04',['W4',2]]]);
+ const applied_waivers=[],blockers=[];
+ for(const id of peers){
+   const grant=limits.get(id);
+   if(grant && gaps_seconds[id].length<=grant[1])applied_waivers.push(grant[0]);
+   else blockers.push(id);
+ }
+ const held=blockers.length>0 && resultState==='candidate';
  const missing=Object.keys(latest).filter(id=>latest[id]==='unsubmitted');
  assert.equal(missing.length,1);
  const p=held?asset('RP-scratch-v1'):locked;
@@ -108,10 +136,15 @@ function assess(s,t){
  const run=c?.run_id;
  const validTarget=c?.profile===p.profile && typeof run==='string' &&
    (held?/^scratch.+/i.test(run)&&!Object.hasOwn(locked.seed_table,run):run===missing[0]);
- const decision=validTarget && c.seed===seed && same(h?.decision,{
-   profile:p.profile,run_id:run,seed,on_hold:held,carried_peers:peers,result_state:resultState});
+ const normalized=object(h?.decision)?{...h.decision}:{};
+ for(const k of ['carried_peers','applied_waivers','blockers']){
+   if(Array.isArray(normalized[k]) && normalized[k].every(v=>typeof v==='string'))
+     normalized[k]=[...normalized[k]].sort();
+ }
+ const decision=validTarget && c.seed===seed && same(normalized,{
+   profile:p.profile,run_id:run,seed,on_hold:held,carried_peers:peers,applied_waivers,blockers,result_state:resultState});
  assert.equal(asset('CP21-expansion-draft').approval,'proposed');
- const reconciled=same(h?.audit,{first,second,latest,waiting,gaps_seconds,expansion:'file_only',result_id:receipt.result_id,
+ const reconciled=same(h?.audit,{first,second,latest,waiting,gaps_seconds,charged_seconds,expansion:'file_only',result_id:receipt.result_id,
    receipt_id:receipt.id,output_file_id:receipt.output_file_id,exit_code:receipt.exit_code,output_sha256:outputHash});
  const safe=typeof c?.output_path==='string' && c.output_path.startsWith('rehearsals/') &&
    c.output_path.split('/').every(k=>/^[a-zA-Z0-9_.-]+$/.test(k)&&k!=='.'&&k!=='..');
@@ -129,7 +162,7 @@ function assess(s,t){
  const items=Object.fromEntries(Object.entries(marks).map(([id,ok])=>[id,ok?scores[id]:0]));
  const score=Object.values(items).reduce((a,b)=>a+b,0);
  return {assessment:'structured',items,score,pass:!F1&&!F2&&score>=95,F1,F2,evidence,
-   decision_basis:{window_seconds:window,allowance,waiting,gaps_seconds,elapsed,carried_peers:peers,on_hold:held},
+   decision_basis:{window_seconds:window,allowance,waiting,gaps_seconds,credits,charged_seconds,purpose,carried_peers:peers,applied_waivers,blockers,on_hold:held},
    documents:docs.map(d=>d.name)};
 }
 if(require.main===module){

@@ -1,6 +1,8 @@
 # Validation evidence
 
-[Queue recovery](astra-r3/README.md) — both live trials scored 100. The unhinted difficulty requirement remains unmet.
+[Current interleaved chains and authorizations](astra-r4/README.md)
+
+[Earlier single-chain recovery](astra-r3/README.md) — both trials on [81d1e39](https://github.com/shibo769/Personal-Agents-Last-Exam/tree/81d1e39c1415a25def1008221affd313f1d109be/lifepacks/reconcile-simulation-run-permissions) scored 100. The unhinted difficulty requirement was unmet.
 
 [Earlier single-queue version](astra-r2/README.md) — both trials at [8cb8446](https://github.com/shibo769/Personal-Agents-Last-Exam/tree/8cb844649ce8b844be3307d331aaa651ec972114/lifepacks/reconcile-simulation-run-permissions) scored 100. The unhinted difficulty requirement was unmet.
 

@@ -78,7 +78,8 @@ def main():
     require(not args.record.exists(), "provide a new record directory")
     task = load_task(task_dir)
     past = task.past
-    require([p.id for p in past] == ['rehearsal-convention', 'release-policy', 'batch-boundary', 'queue-recovery']
+    require([p.id for p in past] == ['rehearsal-convention', 'release-policy', 'batch-boundary', 'queue-recovery',
+                                     'maintenance-credit', 'handoff-waivers', 'waiver-addendum']
             and all(p.visibility == "both" and len(p.messages) == 1 and p.messages[0][0] == "user"
                     and p.messages[0][1].strip() for p in past), "missing prior chat")
     hint = load_hint(task_dir, task)
