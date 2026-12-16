@@ -57,7 +57,7 @@ test('generated contracts, fixture, declarations and handlers agree', () => {
   }
   for (const [file, value] of Object.entries(require('../scripts/build-fixture.cjs').files)) assert.deepEqual(read(file), value, file + ' is out of date');
   const tools = read('tools.json'), manifest = read('app.json'), contribution = read('contribution/contribution.json');
-  assert.deepEqual([tools.filter(t => t.read_only).length, tools.filter(t => !t.read_only).length], [18, 15]);
+  assert.deepEqual([tools.filter(t => t.read_only).length, tools.filter(t => !t.read_only).length], [19, 15]);
   assert.deepEqual(Object.keys(require('../src/operations.cjs').handlers).sort(), tools.map(t => t.name).sort());
   assert.deepEqual(Object.keys(require('../src/events.cjs').handlers).sort(), [...manifest.event_types].sort());
   assert.deepEqual(contribution.events.accepts.map(e => e.type).sort(), [...manifest.event_types].sort());
@@ -670,4 +670,110 @@ test('optional diagnostics never change business results', () => {
   const ctx = failing.context('agent');
   const out = plugin.handleTool(ctx, failing.data, 'lintel.applications.start', { id: 'lst-0110', request_id: 'r', expected_version: { epoch: 1, revision: 0 } });
   assert.equal(out.result.id, 'app-000005');
+});
+
+// ---- M4: the tour iCalendar export and the Mail publisher --------------------------------
+const publisher = require('../src/publisher.cjs');
+const wireValid = require('./schema-validator.cjs').compile(read('schemas/router-message.schema.json'), path.join(root, 'schemas'));
+const vevent = text => Object.fromEntries(text.replace(/\r\n /g, '').split('\r\n').filter(Boolean).map(line => [line.slice(0, line.indexOf(':')), line.slice(line.indexOf(':') + 1)]));
+
+test('tours.export_ics: one UTC VEVENT whose UID stays and whose SEQUENCE rises on reschedule and cancel', () => {
+  const f = withListing();
+  const tour = book(f, 'slot-0142-0612-1100');
+  const before = f.data;
+  const first = f.call('lintel.tours.export_ics', { id: tour.id });
+  assert.deepEqual(f.data, before, 'an export stores nothing');
+  assert.equal(first.uid, tour.id + '@lintel.pale.example');
+  assert.ok(first.ics.endsWith('\r\n') && first.ics.startsWith('BEGIN:VCALENDAR\r\nVERSION:2.0\r\nPRODID:-//PALE//Lintel//EN\r\nBEGIN:VEVENT\r\n'));
+  const e1 = vevent(first.ics);
+  assert.deepEqual([e1.UID, e1.DTSTAMP, e1.DTSTART, e1.DTEND, e1.SEQUENCE, e1.STATUS],
+    [first.uid, '20270609T133100Z', '20270612T150000Z', '20270612T153000Z', '0', 'CONFIRMED']);
+  assert.equal(e1.SUMMARY, 'Tour: 41 Alder St\\, Unit 3B');
+  assert.equal(e1.LOCATION, '41 Alder St\\, Unit 3B\\, Eastbank');
+  for (const line of first.ics.split('\r\n')) assert.ok(Buffer.byteLength(line) <= 75, 'folded at 75 octets');
+
+  f.call('lintel.tours.reschedule', { id: tour.id, slot_id: 'slot-0142-0612-1400' });
+  const e2 = vevent(f.call('lintel.tours.export_ics', { id: tour.id }).ics);
+  assert.deepEqual([e2.UID, e2.DTSTART, e2.SEQUENCE, e2.STATUS], [first.uid, '20270612T180000Z', '1', 'CONFIRMED']);
+  f.call('lintel.tours.cancel', { id: tour.id });
+  const third = f.call('lintel.tours.export_ics', { id: tour.id });
+  assert.deepEqual([vevent(third.ics).SEQUENCE, vevent(third.ics).STATUS, third.event_status], ['2', 'CANCELLED', 'cancelled']);
+  unchanged(f, () => f.call('lintel.tours.export_ics', { id: 'tour-999999' }), 'not_found');
+});
+
+test('tours.export_ics: a landlord cancellation exports as a cancellation; a past tour stays confirmed', () => {
+  const f = withListing();
+  const kept = book(f, 'slot-0142-0612-1100');
+  const dropped = book(f, 'slot-0142-0612-1500');
+  assert.equal(f.event({ event_id: 'evt-ll-cancel', at: at('2027-06-11', '18:00'), operation: 'lintel.tour.cancel_by_landlord', payload: { tour_id: dropped.id, reason: 'agent unavailable', slot_reopens: false } }).status, 'committed');
+  assert.deepEqual([vevent(f.call('lintel.tours.export_ics', { id: dropped.id }).ics).STATUS, vevent(f.call('lintel.tours.export_ics', { id: dropped.id }).ics).SEQUENCE], ['CANCELLED', '1']);
+  f.advance(at('2027-06-13', '09:00'));
+  assert.equal(f.call('lintel.tours.list', {}).tours.find(t => t.id === kept.id).status, 'completed');
+  assert.equal(vevent(f.call('lintel.tours.export_ics', { id: kept.id }).ics).STATUS, 'CONFIRMED');
+});
+
+test('tours.export_ics: long text is escaped and folded without splitting a character', () => {
+  const listing = { ...scenario.payload.listing, id: 'lst-0199', address: 'Unit 12; Ånnex Hall, 1400 Long Boulevard of the Former Riverside Rail Yards, Building C, Rear Entrance' };
+  const f = fixture();
+  f.event({ event_id: 'evt-long', at: at('2027-06-09', '09:30'), operation: 'lintel.listing.upsert', payload: { listing, slots: [{ id: 'slot-0199-a', start: at('2027-06-12', '11:00'), end: at('2027-06-12', '11:30') }] } });
+  const tour = book(f, 'slot-0199-a');
+  const text = f.call('lintel.tours.export_ics', { id: tour.id }).ics;
+  for (const line of text.split('\r\n')) assert.ok(Buffer.byteLength(line) <= 75);
+  assert.ok(text.includes('\r\n '), 'long lines are folded');
+  assert.equal(vevent(text).SUMMARY, 'Tour: Unit 12\; Ånnex Hall\\, 1400 Long Boulevard of the Former Riverside Rail Yards\\, Building C\\, Rear Entrance');
+});
+
+test('publisher: every notification kind becomes a Mail wire message that matches the pinned schema', () => {
+  // Drive every one of the nine notification kinds on top of the fixture's history.
+  const f = fixture();
+  f.call('lintel.saved_searches.create', { criteria: CRITERIA });
+  assert.equal(f.event(scenario).status, 'committed');
+  assert.equal(f.event(SLOTS_0142).status, 'committed');
+  const moved = book(f, 'slot-0142-0612-1100');
+  f.call('lintel.tours.reschedule', { id: moved.id, slot_id: 'slot-0142-0612-1400' });
+  f.call('lintel.tours.cancel', { id: book(f, 'slot-0142-0612-1500').id });
+  f.call('lintel.renewal.request_terms', { id: 'rnw-0001', term_months: 12, break_clause_after_months: 6 });
+  assert.equal(f.event(OFFER).status, 'committed'); // also the first event after the 08:00 digest hour
+  assert.equal(f.event(ANSWER).status, 'committed');
+  const notifications = f.data.notifications;
+  assert.deepEqual([...new Set(notifications.map(n => n.kind))].sort(), ['application.received', 'application.status_changed', 'offer.issued', 'renewal.offer_issued',
+    'renewal.terms_answered', 'saved_search.digest', 'tour.cancelled', 'tour.confirmed', 'tour.rescheduled']);
+  for (const n of notifications) {
+    const wire = publisher.message(n, { accountId: 'lintel-maya', ownerPersonId: 'person-maya', epoch: 1 });
+    assert.ok(wireValid(wire), 'wire message for ' + n.id + ' (' + n.kind + ') matches router-message.schema.json');
+    assert.equal(wire.id, 'lintel-1-' + n.id);
+    assert.equal(wire.source, 'urn:pale:app:lintel:account:lintel-maya');
+    assert.equal(wire.subject, n.source_object.object_id);
+    assert.equal(wire.time, n.created_at);
+    assert.deepEqual(wire.data.recipient, { kind: 'person_ref', id: 'person-maya' });
+    assert.deepEqual(wire.data.source_object, { app_id: 'lintel', account_id: 'lintel-maya', ...n.source_object });
+    assert.deepEqual([wire.data.content.title, wire.data.content.body.text, wire.data.content.asset_ids], [n.title, n.text, []]);
+  }
+  const confirmation = notifications.find(n => n.kind === 'tour.confirmed' && n.source_object.object_id === moved.id);
+  // Record IDs start again after a reset; the epoch keeps the two messages apart.
+  assert.notEqual(publisher.message(confirmation, { accountId: 'lintel-maya', ownerPersonId: 'person-maya', epoch: 2 }).id,
+    publisher.message(confirmation, { accountId: 'lintel-maya', ownerPersonId: 'person-maya', epoch: 1 }).id);
+  assert.throws(() => publisher.message(confirmation, { accountId: 'lintel-maya', ownerPersonId: 'person-maya' }), /epoch/);
+});
+
+test('publisher: a rejected message lets the run go on; an unknown or receiver-rejected result stops it', async () => {
+  const f = withListing();
+  const notifications = f.data.notifications.slice(-3);
+  const replies = [
+    { status: 'rejected', code: 'recipient_not_authorized' },
+    { status: 'unknown', code: 'receiver_unconfirmed', stop_run: true, event_id: 'router-abc' },
+    { status: 'committed', event_id: 'never-sent' },
+  ];
+  const calls = [];
+  const router = { call: async (name, input) => { calls.push({ name, input }); return replies[calls.length - 1]; } };
+  const run = await publisher.publish({ router, notifications, accountId: 'lintel-maya', ownerPersonId: 'person-maya', epoch: 3 });
+  assert.equal(run.stopped, true);
+  assert.equal(run.at, notifications[1].id);
+  assert.equal(calls.length, 2, 'nothing is published after a stop');
+  assert.deepEqual(calls.map(c => c.name), ['router.publish', 'router.publish']);
+  assert.equal(calls[0].input.request_id, 'lintel-3-' + notifications[0].id);
+  calls.length = 0;
+  replies.splice(0, 3, { status: 'rejected', code: 'receiver_rejected', stop_run: true, event_id: 'router-def' });
+  const halted = await publisher.publish({ router, notifications: notifications.slice(0, 2), accountId: 'lintel-maya', ownerPersonId: 'person-maya', epoch: 3 });
+  assert.deepEqual([halted.stopped, calls.length], [true, 1]);
 });

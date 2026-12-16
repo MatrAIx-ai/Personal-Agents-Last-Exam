@@ -90,6 +90,13 @@ function walk(seed, steps) {
       default:
         f.advance(iso(now + Math.floor(random() * 86400000 * (random() < 0.1 ? 20 : 1))));
         for (const [name, args] of READS) seen.add(f.call(name, args).status);
+        // The export always agrees with the stored tour: its SEQUENCE and its status.
+        if (data.tours.length) {
+          const tour = pick(data.tours), exported = f.call('lintel.tours.export_ics', { id: tour.id });
+          seen.add(exported.status);
+          if (exported.sequence !== tour.sequence || !exported.ics.includes('\r\nSEQUENCE:' + tour.sequence + '\r\n') ||
+            (exported.event_status === 'cancelled') !== (tour.status === 'cancelled')) throw new Error('seed ' + seed + ', step ' + step + ': export of ' + tour.id + ' disagrees with the tour');
+        }
         continue;
     }
     seen.add(result.status);

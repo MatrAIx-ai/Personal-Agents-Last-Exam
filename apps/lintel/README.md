@@ -2,10 +2,10 @@
 
 Lintel is a resettable rental search and tenancy portal for PALE tasks. It is an invented product: the workflows follow common rental-search and resident-portal conventions (reference: Zillow Rentals), and every listing, landlord, address, price and rule in it is made up.
 
-This is **version 0.2.0**, milestones M1 to M3 of the scope in [`proposals/environment/rental-marketplace.md`](../../proposals/environment/rental-marketplace.md). It covers all eight workflows: search, saved searches, tours, applications, lease reading, renewal, landlord offers and notice to vacate. The remaining work is listed at the end.
+This is **version 0.3.0**, milestones M1 to M4 of the scope in [`proposals/environment/rental-marketplace.md`](../../proposals/environment/rental-marketplace.md). It covers all eight workflows (search, saved searches, tours, applications, lease reading, renewal, landlord offers and notice to vacate), the tour export for Calendar and the publisher side of Mail delivery. The remaining work is listed at the end.
 
-- App `lintel` 0.2.0, Core API 1.2.0, built and checked on public runtime 1.6.0.
-- MCP only. This version has no GUI, no media assets, no external service and no dependency on another App. The Mail and Calendar integrations are deferred and not claimed here; see [Not in this version](#not-in-this-version).
+- App `lintel` 0.3.0, Core API 1.2.0, built and checked on public runtime 1.6.0, with Mail 1.3.0 and Calendar 1.3.0 as integration peers.
+- MCP only. This version has no GUI, no media assets, no external service and no dependency on another App. Mail and Calendar are run-assembly Apps: Lintel declares what it publishes and exports a file, and never calls either one. See [Mail and Calendar](#mail-and-calendar).
 - Node.js 18 or newer. Nothing to install.
 
 ## Run it
@@ -14,7 +14,7 @@ App-only business tests and a walkthrough, from this folder and with nothing els
 
 ```sh
 cd apps/lintel
-npm test          # 31 business tests
+npm test          # 36 business tests
 npm run example   # one scenario event, then a tour booked end to end
 ```
 
@@ -23,6 +23,7 @@ On the public runtime, from the repository root:
 ```sh
 npm run app:verify -- --app apps/lintel --output .artifacts/lintel.json
 node apps/lintel/tests/runtime.check.cjs --output .artifacts/lintel-runtime.json
+node apps/lintel/tests/integration.check.cjs --output .artifacts/lintel-integrations.json
 ```
 
 Start the App yourself (two terminals, same run and state folder):
@@ -39,7 +40,7 @@ Each speaks MCP over stdio. The Agent connection lists Lintel's tools. The Infra
 | Workflow | Tools | Events |
 | :--- | :--- | :--- |
 | Search | `lintel.listings.search`, `lintel.listings.get`, `lintel.policies.get` (reads) | `lintel.listing.upsert`, `lintel.listing.withdraw` |
-| Tours | `lintel.tours.slots`, `lintel.tours.list`, `lintel.tours.book.preview` (reads); `lintel.tours.book.confirm`, `lintel.tours.reschedule`, `lintel.tours.cancel` (writes) | `lintel.tour.slot_take`, `lintel.tour.cancel_by_landlord` |
+| Tours | `lintel.tours.slots`, `lintel.tours.list`, `lintel.tours.book.preview`, `lintel.tours.export_ics` (reads); `lintel.tours.book.confirm`, `lintel.tours.reschedule`, `lintel.tours.cancel` (writes) | `lintel.tour.slot_take`, `lintel.tour.cancel_by_landlord` |
 | Applications | `lintel.applications.list`, `lintel.applications.get`, `lintel.applications.submit.preview`, `lintel.payments.schedule` (reads); `lintel.applications.start`, `lintel.applications.update`, `lintel.applications.submit.confirm`, `lintel.applications.withdraw` (writes) | `lintel.application.set_status` |
 | Lease | `lintel.lease.get` (read) | none |
 | Saved searches | `lintel.saved_searches.list`, `lintel.alerts.list` (reads); `lintel.saved_searches.create`, `lintel.saved_searches.delete` (writes) | `lintel.listing.upsert` feeds their alerts |
@@ -48,7 +49,7 @@ Each speaks MCP over stdio. The Agent connection lists Lintel's tools. The Infra
 | Notice to vacate | `lintel.notice.preview` (read); `lintel.notice.confirm`, `lintel.notice.withdraw` (writes) | none |
 | Notifications | `lintel.notifications.list` (read) | none |
 
-33 tools: 18 reads and 15 writes, and all 8 planned events. Reads return `status: ok` and never change data. Writes take `request_id` and `expected_version` and return `committed` with the new version. A refusal returns its status with `applied: false` and changes nothing.
+34 tools: 19 reads and 15 writes, and all 8 planned events. Reads return `status: ok` and never change data. Writes take `request_id` and `expected_version` and return `committed` with the new version. A refusal returns its status with `applied: false` and changes nothing.
 
 ### Rules worth knowing
 
@@ -77,6 +78,16 @@ Each speaks MCP over stdio. The Agent connection lists Lintel's tools. The Infra
 - `fixtures/policies.json` has the two profiles Core requires. `scenario` allows every read plus `lintel.applications.update`, limited to application `app-000004` (the draft) and its `documents` field. `sandbox` allows every tool.
 - Landlord and agent records can carry a `person_id` or a Contacts ID, and an application document can carry a Files ID, when a Task seeds one. Lintel stores these as references and reads nothing from another App.
 
+## Mail and Calendar
+
+**Calendar.** `lintel.tours.export_ics` returns one tour as an iCalendar file with a single VEVENT. It uses only what Calendar 1.3.0's `calendar.import_ics` accepts: UTC times, `UID`, `DTSTAMP`, `DTSTART`, `DTEND`, `SUMMARY`, `LOCATION`, `SEQUENCE` and `STATUS`, no parameters, CRLF line ends, folded at 75 octets. The UID is `<tour id>@lintel.pale.example` and never changes. `SEQUENCE` is the tour's own counter: 0 when it is booked, plus one for every reschedule and every cancellation, whether the renter or the landlord cancels. A cancelled tour exports with `STATUS:CANCELLED`. `DTSTAMP` is the virtual time of the export. The export is a read and stores nothing. The agent imports the file with Calendar's own tool, so Lintel never writes to Calendar.
+
+**Mail.** `contribution/contribution.json` declares one publish route, `channel.email` (`urn:pale:email-message:2`, payload `urn:pale:email-payload:1`, event type `org.pale.mail.notification.v1`), and no receive routes. `schemas/router-message.schema.json` is a pinned copy of Mail 1.3.0's wire schema; the integration run checks that it is still byte-identical to the Mail package's copy. `src/publisher.cjs` turns a notification record into the wire message: the ID is `lintel-<epoch>-<notification id>`, with the epoch of the Lintel version the record was read at, as Mail's own publisher does, because record IDs start again after a reset. The source is the Lintel account, the subject is the record's object ID, the recipient is the account owner as a `person_ref`, and the title and text are the record's. A trusted runner passes each message to `router.publish`. Lintel stores no delivery status, and the Lintel write and the Mail delivery are separate commits.
+
+`publish()` in the same file is the runner loop: it sends the records in order with one `request_id` per message. A `rejected` result (such as `recipient_not_authorized` when the run grants Lintel no Mail route, or `recipient_unavailable`) leaves Mail unchanged and the loop goes on. A result Messaging marks `stop_run`, meaning `unknown` (`receiver_unconfirmed`) or `receiver_rejected`, stops the loop at that record so the runner can check Mail before it retries the same message.
+
+`tests/integration.check.cjs` (`npm run check:integrations`) starts the real processes from the checkout's `examples/registry.mail.json` and `examples/registry.calendar.json`, or from the files given with `--mail-registry` and `--calendar-registry`. It names no other App's folder.
+
 ## Generated files
 
 `scripts/definitions.cjs` is the single source for record shapes, event payloads and the tool catalog. `npm run build` writes `schemas/seed.schema.json`, `schemas/events.schema.json`, `tools.json` and the fixture from it. A business test fails if any of them is out of date. `schemas/state.schema.json` and the asset, bundle, dataset, quality and resources schemas are the runtime's provided copies. After changing the tool list, run `node runtime/sdk/sync.cjs` from the repository root so `contribution/contribution.json` lists the same operations.
@@ -87,14 +98,16 @@ The delivery evidence index, with the saved reports, is [`evidence/README.md`](e
 
 | Check | Command | Result on runtime 1.6.0 |
 | :--- | :--- | :--- |
-| Business tests, App only | `npm test` | 31 of 31 pass. One success and the refusals for each workflow, every event, time-derived cases, seed validation, the fixture's history, determinism, and seeded random walks over all 33 tools and 8 events that re-check every invariant after each step. |
+| Business tests, App only | `npm test` | 36 of 36 pass. One success and the refusals for each workflow, every event, time-derived cases, seed validation, the fixture's history, determinism, the tour export after confirm, reschedule, renter and landlord cancel, the wire message for all nine notification kinds checked against the pinned schema, the publisher's stop rule, and seeded random walks over all 34 tools and 8 events that re-check every invariant after each step. |
 | Public verifier | `npm run app:verify -- --app apps/lintel` | Passed: package and contracts load, real MCP discovery and read, Agent cannot call Infra operations, history load and rejection, event commit, retry and conflict, reset to baseline. |
 | Lintel on real MCP | `node apps/lintel/tests/runtime.check.cjs` | 42 of 42 pass: policy profiles and constraints, duplicate and stale requests, events, the virtual clock, a saved-search digest stored by the first write after it fell due, a renewal answered by event and accepted, a landlord offer refused and declined, a notice with its charge, a Task-style seed, reset, and two instances in one run. |
+| Mail and Calendar on real MCP | `node apps/lintel/tests/integration.check.cjs` | 13 of 13 pass. Mail 1.3.0 through `router.publish`: committed, one Mail message with the receipt's `event_id` and the same title and text; a retry returns `duplicate: true` and Mail still holds one; an unknown recipient is `recipient_unavailable`; a run with no grant is `recipient_not_authorized` and Mail holds none; Lintel's data and version are the same before and after. Calendar 1.3.0: the confirm, reschedule and cancel exports imported with `calendar.import_ics` leave one event that moves and is then cancelled, and the first export imported again is `stale_event`. |
 
 | Workflow | Business tests (`tests/business.test.cjs`) |
 | :--- | :--- |
 | Search | "search: filters find the listing...", "search: unknown listing is not_found..." |
-| Tours | "tours: preview then confirm...", "tours: a slot another renter took...", "tours: reschedule and cancel...", "tours: once the start has passed...", "tours: the landlord can cancel..." |
+| Tours | "tours: preview then confirm...", "tours: a slot another renter took...", "tours: reschedule and cancel...", "tours: once the start has passed...", "tours: the landlord can cancel...", the three "tours.export_ics:" tests |
+| Mail publisher | "publisher: every notification kind becomes a Mail wire message...", "publisher: a rejected message lets the run go on..." |
 | Applications | "applications: submit charges the fee once...", "applications: missing documents...", "applications: status moves by event...", "listing withdrawal cancels booked tours..." |
 | Lease | "lease: terms, renewal window and rent dates...", "lease: an account with no tenancy..." |
 | Saved searches | "saved searches: a matching listing shows as new...", "saved searches: no digest without a write..." |
@@ -110,15 +123,16 @@ The delivery evidence index, with the saved reports, is [`evidence/README.md`](e
 - A next term records its break clause and early-termination charge (`break_clause_after_months`, `early_termination_fee`), so the notice quote can price leaving inside a renewed term. The proposal's example ("12 months at 1,190 with a break clause after 6 months") needs both.
 - A landlord offer converts the lease to the offered term counted from the lease's start date, and is refused while a renewal's next term is already agreed, so the two never set conflicting terms. One renewal offer and one landlord offer can be open on a lease at a time, and one terms request can wait on a renewal offer at a time.
 - A digest's `cause` is the write or event that stored it, since the digest itself is driven by the clock.
+- The proposal's message ID was `lintel-` plus the notification ID. It is now `lintel-<epoch>-<notification id>`, the form Mail's publisher adopted, so a record ID reused after a reset is a new message rather than a duplicate of the old one.
+- The proposal names the halt for `receiver_rejected` and `unknown`. Messaging marks both with `stop_run`, and the runner loop stops on that flag. `recipient_unavailable` is a plain rejection, so the loop goes on.
+- `lintel.tours.export_ics` returns `uid`, `sequence` and `event_status` next to the file so an agent need not parse it.
 
 ## Not in this version
 
 Planned in the proposal and not implemented yet:
 
-1. Mail integration (M4), deferred: the `messaging.publishes` declaration for Mail's `channel.email`, the outbound adapter that turns a notification record into the wire message, and the integration run against Mail. Nothing in this version claims delivery to Mail.
-2. Calendar integration (M4), deferred: `lintel.tours.export_ics` and the import run against Calendar.
-3. App-owned pages following the `apps/notes` convention and Zillow Rentals' layout, with reference and implemented screenshots, layout scores, ordered workflow sequences and browser tests, as recorded on PR #39.
-4. The evaluation dataset covering 2025-01-01 through 2026-12-31, with its monthly coverage report and provenance, and the full validation report. Per the review of 11 December, listings are to come from real Zillow Rentals pages, anonymised, with the renter's own records synthetic.
+1. App-owned pages following the `apps/notes` convention and Zillow Rentals' layout, with reference and implemented screenshots, layout scores, ordered workflow sequences and browser tests, as recorded on PR #39.
+2. The evaluation dataset covering 2025-01-01 through 2026-12-31, with its monthly coverage report and provenance, and the full validation report. Per the review of 11 December, listings are to come from real Zillow Rentals pages, anonymised, with the renter's own records synthetic.
 
 Also out of scope: real payments, lease signing, joint applications, landlord-facing tools and media assets.
 

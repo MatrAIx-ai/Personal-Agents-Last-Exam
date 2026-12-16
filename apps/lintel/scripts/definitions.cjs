@@ -478,6 +478,8 @@ const TOOLS = [
     BY_ID, { id, slot_id: id }, [], { id, tour: tourView }),
   write('tours.cancel', 'Cancel a confirmed tour before it starts. id is the tour ID. The slot reopens.',
     BY_ID, { id }, [], { id, tour: tourView }),
+  read('tours.export_ics', 'Export one tour as an iCalendar file (one UTC VEVENT) to import with calendar.import_ics. The UID stays the same and SEQUENCE rises on every reschedule and cancellation, so each new export moves or cancels the same calendar event. A cancelled tour exports with STATUS:CANCELLED. id is the tour ID. Changes nothing; Lintel never writes to Calendar.',
+    BY_ID, { id }, [], { id, uid: str(200), sequence: int(0), event_status: oneOfValues('confirmed', 'cancelled'), ics: str(4000) }),
   // Applications
   read('applications.list', 'List this account\'s rental applications with their status.',
     ACCOUNT, {}, [], { applications: list(applicationView) }),

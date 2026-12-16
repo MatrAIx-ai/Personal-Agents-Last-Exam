@@ -6,6 +6,7 @@ const { agentFor, started, openSlots, slotView, tourStatus, tourView } = require
 const { assertSameQuote } = require('./quotes.cjs');
 const notifications = require('./notifications.cjs');
 const { log } = require('./diagnostics.cjs');
+const ics = require('./ics.cjs');
 
 function requireListed(listing) {
   if (listing.status !== 'listed') fail('listing_withdrawn', 'Listing ' + listing.id + ' has been withdrawn.');
@@ -80,6 +81,22 @@ function cancel(ctx, data, args) {
   return { id: tour.id, tour: tourView(ctx, data, tour) };
 }
 
+// Export one tour of this account as an iCalendar event. A read: the stamp is the current
+// virtual time and nothing is stored. A cancelled tour exports as a cancellation; a tour
+// whose start has passed still exports as the confirmed event it was.
+function exportIcs(ctx, data, args) {
+  const tour = find(data.tours, args.id, 'Tour');
+  const slot = find(data.slots, tour.slot_id, 'Tour slot');
+  const listing = find(data.listings, tour.listing_id, 'Listing');
+  const uid = tour.id + '@' + ics.DOMAIN;
+  const cancelled = tour.status === 'cancelled';
+  const text = ics.tourEvent({
+    uid, stamp: ctx.virtual_now, start: slot.start, end: slot.end, summary: 'Tour: ' + listing.address,
+    location: listing.address + ', ' + listing.neighborhood, sequence: tour.sequence, cancelled,
+  });
+  return { id: tour.id, uid, sequence: tour.sequence, event_status: cancelled ? 'cancelled' : 'confirmed', ics: text };
+}
+
 module.exports = {
   tools: {
     'lintel.tours.slots': slots,
@@ -88,5 +105,6 @@ module.exports = {
     'lintel.tours.book.confirm': confirm,
     'lintel.tours.reschedule': reschedule,
     'lintel.tours.cancel': cancel,
+    'lintel.tours.export_ics': exportIcs,
   },
 };
