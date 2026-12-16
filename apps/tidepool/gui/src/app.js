@@ -30,6 +30,8 @@ const REMOVED = {auto_delete: 'deleted automatically after it was played', manua
   member_removed: 'the member left the plan', auto_download_limit: 'replaced by a newer automatic download'};
 const NEEDS = {offline_check_overdue: 'the device has been offline for more than 30 days', payment_grace_expired: 'a payment is overdue'};
 const root = document.querySelector('#app');
+// A button that opens a menu or a chooser in the dialog.
+const POPUP = {'aria-haspopup': 'dialog', 'aria-expanded': 'false'};
 let csrf = '', tools = new Set(), fam = null, me = null;
 // The version observed by the read that rendered the current page. Writes send it unchanged, so a change made
 // elsewhere in the meantime (by the assistant, another device, an event or time passing) is reported as a conflict.
@@ -417,6 +419,15 @@ dialog .close-x{position:absolute;top:12px;right:12px;width:34px;height:34px;bor
 .kv{grid-template-columns:minmax(0,1fr)}
 .kv dd{margin-bottom:6px}
 }
+/* Loading: another page shows placeholders in place of the page before it; the same page dims while it is read again. */
+#app[aria-busy=true] .page>:not([data-loading]){opacity:.55;transition:opacity .2s .15s}
+.loading-view{display:flex;flex-direction:column;gap:12px;padding-top:10px}
+.sk{display:block;height:52px;border-radius:6px;background:linear-gradient(90deg,#ffffff08 0%,#ffffff17 50%,#ffffff08 100%);background-size:200% 100%;animation:sk 1.2s linear infinite}
+.sk.sk-title{height:38px;width:38%;margin-bottom:14px}
+@keyframes sk{from{background-position:200% 0}to{background-position:-200% 0}}
+@media (prefers-reduced-motion:reduce){.sk{animation:none}}
+#status[data-warn=true]{color:var(--sand)}
+.field .req{color:var(--muted);font-weight:400}
 `;
 const sheet = new CSSStyleSheet();
 sheet.replaceSync(CSS);
@@ -581,7 +592,7 @@ async function request(url, method = 'GET', value) {
 // What the page says when Tidepool stays locked by another app past the retry budget.
 const BUSY = 'Tidepool is busy right now (another app is using it). Try again in a moment.';
 const MESSAGES = {
-  stale_version: 'Something changed since this page was loaded (on another device, by your assistant, a family member or time passing). Refresh, then try again.',
+  stale_version: 'Something changed since this page was loaded (on another device, by your assistant, a family member or time passing). The page now shows the current state: check it, then try again.',
   connection_lost: 'The connection dropped before Tidepool answered. Try again: the same request is resent, so it cannot be applied twice.',
   session_expired: 'Your session expired. Reload the page to continue.',
   access_link: 'This page\u2019s access link is no longer valid. Open the link the Host printed.',
@@ -595,7 +606,7 @@ const MESSAGES = {
   already_invited: 'That person already has an open invitation.',
   no_pending_change: 'No plan change is scheduled, so there is nothing to cancel.',
   payment_due: 'A payment is overdue on this plan. Upgrades are paused until it is paid, and after the 7-day grace period so are downloads.',
-  list_version_mismatch: 'This list changed since the page was loaded. Refresh, then try again.',
+  list_version_mismatch: 'This list changed since the page was loaded. The page now shows the current list: check it, then try again.',
   invalid_arguments: 'Tidepool couldn’t accept that: something is missing or not valid.',
   permission_denied: 'This page can read Tidepool but can’t make changes.',
   idempotency_conflict: 'This request was already used for a different change. Try again.',
@@ -640,9 +651,25 @@ const isManager = () => me && fam && me.member_id === fam.manager_member_id;
 const manager = () => fam.members.find(m => m.member_id === fam.manager_member_id);
 
 // ---------- routing: #/<view>/<arg>/<arg> (the Host refuses query strings) ----------
+// An address with a malformed escape (#/artist/%E0%A4%A) is no page: it is marked, never thrown, so the page shows
+// Not found and the next click works.
 function route() {
-  const [view, ...args] = location.hash.replace(/^#\/?/, '').split('/').map(decodeURIComponent);
-  return {view: view || 'home', args};
+  const parts = location.hash.replace(/^#\/?/, '').split('/');
+  try {
+    const [view, ...args] = parts.map(decodeURIComponent);
+    return {view: view || 'home', args};
+  } catch { return {view: parts[0] || 'home', args: [], malformed: true}; }
+}
+// Views that show one record: an address without its ID (#/album/) is no page.
+const ID_VIEWS = ['playlist', 'album', 'artist', 'track', 'show', 'episode', 'member'];
+const LIBRARY_FILTERS = ['all', 'playlists', 'albums', 'podcasts'];
+// Why an address is no page, or null when it names one.
+function noPage(r) {
+  if (r.malformed || !Object.hasOwn(VIEWS, r.view)) return 'Tidepool has no such page.';
+  if (ID_VIEWS.includes(r.view) && !r.args[0]) return 'This link is missing the item it points to.';
+  if (r.view === 'library' && r.args[0] && !LIBRARY_FILTERS.includes(r.args[0])) return 'Tidepool has no such page.';
+  if (r.view === 'search' && r.args[1] && !SEARCH_TYPES.some(x => x[0] === r.args[1])) return 'Tidepool has no such page.';
+  return null;
 }
 const hashOf = (...xs) => '#/' + xs.filter(x => x != null && x !== '').map(encodeURIComponent).join('/');
 let scrollNext = true;
@@ -676,7 +703,7 @@ const searchBox = el('input', {type: 'search', name: 'query', placeholder: 'Sear
 const searchForm = el('form', {class: 'tp-search', role: 'search', onsubmit: e => { e.preventDefault(); location.hash = hashOf('search', searchBox.value.trim()); }},
   el('span', {class: 'lens', 'aria-hidden': 'true'}), searchBox);
 const bell = el('a', {class: 'icon-btn', href: '#/notifications', 'aria-label': 'Notifications', title: 'Notifications', 'data-action': 'notifications'}, '♪');
-const accountBtn = el('button', {type: 'button', class: 'avatar-btn', 'data-action': 'account', 'aria-haspopup': 'dialog', onclick: () => accountDialog()});
+const accountBtn = el('button', {type: 'button', class: 'avatar-btn', 'data-action': 'account', ...POPUP, onclick: () => accountDialog()});
 const page = el('main', {class: 'page', id: 'page'});
 // Every page ends with the credits: the pictures' sources and licences, and the catalogue's sources (Hacker Public Radio's
 // shows are CC BY-SA, so their credit is on every page, beside each episode's host). A link in the page itself, so it is
@@ -695,7 +722,7 @@ root.replaceChildren(el('div', {class: 'tp-shell'},
     el('section', {class: 'tp-panel tp-lib', 'aria-label': 'Your Library'}, libHead, libChips, libList)),
   el('div', {class: 'tp-main'},
     el('div', {class: 'tp-head'}, el('header', {class: 'tp-top'}, searchForm, el('span', {class: 'spacer'}),
-      el('button', {type: 'button', class: 'refresh-btn', 'data-action': 'refresh', onclick: () => refresh()}, '↻ Refresh'), bell, accountBtn),
+      el('button', {type: 'button', class: 'refresh-btn', 'data-action': 'refresh', onclick: () => refresh({force: true})}, '↻ Refresh'), bell, accountBtn),
     status), page, foot)), dialog);
 const NAV = [['home', '⌂', 'Home'], ['search', '⌕', 'Search'], ['library', '▤', 'Your Library', 'nav-library'], null,
   ['upnext', '≡', 'Up Next'], ['downloads', '↓', 'Downloads'], ['history', '◷', 'History'], null, ['family', '◎', 'Family plan'], ['credits', '©', 'Picture credits']];
@@ -740,11 +767,11 @@ function renderLibrary(chips, list, filter, r) {
       el('p', {}, filter === 'podcasts' ? 'Follow a show to see it here.' : 'Create a playlist, save an album or follow a show.'))]));
 }
 
-function say(text) { status.textContent = text; delete status.dataset.error; delete status.dataset.code; }
+function say(text) { status.textContent = text; delete status.dataset.error; delete status.dataset.code; delete status.dataset.warn; delete status.dataset.loading; }
 // Tidepool's own wording of a refusal, when it names no record ID; otherwise nothing.
 const shown = detail => detail && !RECORD_ID.test(detail) ? prose(detail) : '';
 function fail(error, box) {
-  status.textContent = error.message; status.dataset.error = 'true'; status.dataset.code = error.code || 'error';
+  status.textContent = error.message; status.dataset.error = 'true'; status.dataset.code = error.code || 'error'; delete status.dataset.warn; delete status.dataset.loading;
   if (box) { box.textContent = error.message; box.dataset.code = error.code || 'error'; box.title = shown(error.detail); }
 }
 function loading(on) {
@@ -764,10 +791,35 @@ function explain(error, context = {}) {
   if (error.code === 'invalid_arguments' && context.invalid) text = context.invalid;
   return Object.assign(Error(text.trim()), {code: error.code, detail: error.detail});
 }
+// Focus after a re-render: the control that had it (or that opened the dialog the write came from) is drawn again
+// as a new element, so it is found again by what names it and focused, instead of leaving focus on the page body.
+const KEY_ATTRS = ['data-action', 'data-track-menu', 'data-episode-menu', 'data-row-menu', 'data-nav', 'data-lib-item', 'data-lib-filter',
+  'data-search-type', 'data-device', 'data-add', 'data-list', 'data-member', 'name', 'aria-label', 'href'];
+function focusKey(x) {
+  if (!x || x === document.body || !root.contains(x) || dialog.contains(x)) return null;
+  // A two-state button (Follow and Following, Save and Saved) is the same control in both states.
+  if (x.dataset.toggle) return {sel: x.tagName.toLowerCase() + '[data-toggle="' + x.dataset.toggle + '"]', text: '', hash: location.hash};
+  return {sel: x.tagName.toLowerCase() + KEY_ATTRS.filter(a => x.hasAttribute(a)).map(a => '[' + a + '="' + globalThis.CSS.escape(x.getAttribute(a)) + '"]').join(''),
+    text: x.textContent.trim(), hash: location.hash};
+}
+function refocus(key) {
+  const now = document.activeElement;
+  if (!key || key.hash !== location.hash || dialog.open || (now && now !== document.body && now.isConnected && !now.disabled)) return;
+  const all = [...root.querySelectorAll(key.sel)].filter(x => !dialog.contains(x));
+  const x = all.find(e => e.textContent.trim() === key.text) || all[0];
+  if (x) return x.focus({preventScroll: true});
+  // The control is gone (the record it acted on left the page): the page's heading takes the focus, not the body.
+  const h = page.querySelector('h2');
+  if (h) { h.tabIndex = -1; h.focus({preventScroll: true}); }
+}
+// A refusal that means the page is behind (a change elsewhere, a record gone or withdrawn) reads the page again,
+// keeping the refusal's message, so a record deleted elsewhere disappears. A lost response is not read again: its
+// retry must resend the same request with the same version.
+const REREAD = ['stale_version', 'list_version_mismatch', 'not_found', 'unavailable'];
 // One write: the version from the read that rendered the page, and a request ID kept only after a lost response.
 async function write(tool, args, {done, then, box, context} = {}) {
   if (busy) return null;
-  const full = {...args, expected_version: pageVersion}, signature = tool + JSON.stringify(full);
+  const full = {...args, expected_version: pageVersion}, signature = tool + JSON.stringify(full), key = focusKey(document.activeElement);
   if (!pending.has(signature)) pending.set(signature, 'web-' + crypto.randomUUID());
   busy = true; loading(true);
   if (box) { box.textContent = ''; delete box.dataset.code; }
@@ -780,16 +832,20 @@ async function write(tool, args, {done, then, box, context} = {}) {
   } catch (error) {
     // A lost response keeps its request ID: the retry is the same request, so Tidepool cannot apply it twice.
     if (error.code === 'connection_lost') fail(Object.assign(Error(MESSAGES.connection_lost), {code: error.code}), box);
-    else { pending.delete(signature); fail(explain(error, context), box); }
+    else {
+      pending.delete(signature); fail(explain(error, context), box);
+      if (REREAD.includes(error.code)) await refresh({keepStatus: true});
+    }
     return null;
-  } finally { busy = false; loading(false); }
+  } finally { busy = false; loading(false); refocus(key); }
 }
 // Several writes from one control (a clean-up, "download all"): the first sends the version this page read, each
-// later one the version the previous write returned. The first refusal stops the rest and is shown; the page is
-// not refreshed by itself after a conflict. Request IDs are kept until the whole run finishes, so a retry after
-// a lost response replays the writes already made without applying them twice.
+// later one the version the previous write returned. The first refusal stops the rest and is shown; after a refusal
+// that means the page is behind (REREAD) the page is read again, keeping the message. Request IDs are kept until
+// the whole run finishes, so a retry after a lost response replays the writes already made without applying them twice.
 async function writeAll(steps, {done, box} = {}) {
   if (busy || !steps.length) return null;
+  const key = focusKey(document.activeElement);
   busy = true; loading(true);
   if (box) { box.textContent = ''; delete box.dataset.code; }
   let version = pageVersion, made = 0;
@@ -813,10 +869,25 @@ async function writeAll(steps, {done, box} = {}) {
       for (const x of signatures) pending.delete(x);
       const e = explain(error, steps[made]?.context);
       fail(Object.assign(Error((made ? made + ' of ' + steps.length + ' done; then: ' : '') + e.message), {code: e.code, detail: e.detail}), box);
+      if (REREAD.includes(error.code)) await refresh({keepStatus: true});
     }
     return null;
-  } finally { busy = false; loading(false); }
+  } finally { busy = false; loading(false); refocus(key); }
 }
+// Every menu, chooser and confirmation is this one modal dialog: Escape closes it (the browser's own cancel), and the
+// control that opened it is told so (aria-expanded, for a control with aria-haspopup) and gets the focus back when it
+// closes. When the dialog's choice re-renders the page, write() focuses that control again in the new page.
+let opener = null;
+function showDialog() {
+  const x = document.activeElement;
+  if (!dialog.open) opener = x && x !== document.body && root.contains(x) && !dialog.contains(x) ? x : null;
+  if (opener?.hasAttribute('aria-haspopup')) opener.setAttribute('aria-expanded', 'true');
+  dialog.showModal();
+}
+dialog.addEventListener('close', () => {
+  if (opener?.hasAttribute('aria-haspopup')) opener.setAttribute('aria-expanded', 'false');
+  if (opener?.isConnected && (!document.activeElement || document.activeElement === document.body || dialog.contains(document.activeElement))) opener.focus({preventScroll: true});
+});
 // A confirmation that can be cancelled; resolves true only for the confirming button.
 function confirmDialog({title, text, ok, okClass = 'danger', extra}) {
   return new Promise(resolve => {
@@ -827,7 +898,7 @@ function confirmDialog({title, text, ok, okClass = 'danger', extra}) {
         el('button', {type: 'submit', value: 'ok', class: okClass, 'data-action': 'dialog-ok'}, ok))));
     dialog.onclose = () => resolve(dialog.returnValue === 'ok');
     dialog.returnValue = '';
-    dialog.showModal();
+    showDialog();
   });
 }
 function openMenu(title, sub, items) {
@@ -843,7 +914,7 @@ function openMenu(title, sub, items) {
         dialog.close();
       }},
         el('span', {class: 'ico', 'aria-hidden': 'true'}, x.ico || '•'), x.text)))));
-  dialog.showModal();
+  showDialog();
 }
 const button = (text, attrs, onclick) => el('button', {type: 'button', 'data-write': '', ...attrs, onclick}, text);
 const field = (text, control, attrs = {}) => el('label', {class: 'field', ...attrs}, el('span', {}, text), control);
@@ -870,7 +941,7 @@ function chooseDevice(devices, {title, sub, bytes, run}) {
       el('small', {}, (bytes ? 'Needs ' + size(bytes) + ' · ' : '') + (d.offline_check_overdue ? 'Offline too long: connect it to the internet first' : 'Offline check due ' + when(d.offline_check_due_at))))))
       : empty('No device can hold downloads', 'Earbuds and speakers stream only.'),
     el('p', {class: 'muted section'}, 'Earbuds and speakers stream only and hold no downloads.')));
-  dialog.showModal();
+  showDialog();
 }
 function accountDialog() {
   const mgr = manager(), others = fam.members.filter(m => m.status === 'active' && !m.is_you);
@@ -886,7 +957,7 @@ function accountDialog() {
       ...others.map(m => el('div', {'data-member': m.member_id}, avatar(m), el('span', {}, el('strong', {}, m.display_name), el('small', {},
         (m.member_id === mgr?.member_id ? 'Plan manager · ' : '') + 'Signs in to their own Tidepool account'))))),
     el('p', {class: 'muted'}, 'Each family member has their own account, library and history. Switching to another member means opening Tidepool signed in as them.')));
-  dialog.showModal();
+  showDialog();
 }
 // The tracks' albums, for the Album column (playlist tracks carry only the title and artist).
 async function albumsOf(ids) {
@@ -912,7 +983,7 @@ function addToPlaylist(trackId, title, lists) {
       write(T.editTracks, {id: me.member_id, playlist_id: p.playlist_id, operations: [{op: 'add', track_id: trackId}], expected_track_version: p.track_version},
         {done: 'Added “' + title + '” to “' + p.name + '”.', context: {invalid: '“' + title + '” is already in “' + p.name + '”.'}});
     }}, cover(p.playlist_id, p.name, 'playlist'), el('span', {}, el('strong', {}, p.name), el('small', {}, plural(p.track_count, 'track') + ' · ' + (p.your_role === 'owner' ? 'yours' : p.owner_name + '’s'))))))));
-  dialog.showModal();
+  showDialog();
 }
 function editTracks(pl, operations, done, extra = {}) {
   return write(T.editTracks, {id: me.member_id, playlist_id: pl.playlist_id, operations, expected_track_version: pl.track_version}, {done, ...extra});
@@ -972,7 +1043,7 @@ function trackTable(tracks, {playlist, albums, added = false, by = false, album 
     by ? el('td', {class: 'by', 'data-by': t.added_by}, t.added_by_name || memberName(t.added_by)) : null,
     added ? el('td', {class: 'date'}, timeEl(t.added_at || t.saved_at, {time: false})) : null,
     results ? null : el('td', {class: 'dur'}, mmss(t.duration_s ?? a.duration_s)),
-    el('td', {class: 'act'}, el('button', {type: 'button', class: 'menu-btn', 'data-track-menu': t.track_id, 'aria-label': 'More options for ' + t.title,
+    el('td', {class: 'act'}, el('button', {type: 'button', class: 'menu-btn', 'data-track-menu': t.track_id, ...POPUP, 'aria-label': 'More options for ' + t.title,
       onclick: () => trackMenu({...a, ...t, album_id: a.album_id, artist_id: a.artist_id}, {playlist})}, '⋯')));
   });
   return el('table', {class: 'tracks' + (results ? ' results' : '')}, head ? el('thead', {}, head) : null, el('tbody', {}, ...rows));
@@ -1012,7 +1083,8 @@ function continueCards(list, shows) {
 // The filter chips in Spotify's order. Podcasts & Shows lists shows, then their episodes, as Spotify does.
 const SEARCH_TYPES = [['all', 'All', null], ['albums', 'Albums', 'album'], ['podcasts', 'Podcasts & Shows', 'show'], ['artists', 'Artists', 'artist'], ['songs', 'Songs', 'track'], ['episodes', 'Episodes', 'episode']];
 async function showSearch(r) {
-  const [q = '', type = 'all'] = r.args, kind = SEARCH_TYPES.find(x => x[0] === type) || SEARCH_TYPES[0];
+  // Words of spaces only are an empty search: the search page, never "results for “ ”".
+  const q = (r.args[0] || '').trim(), type = r.args[1] || 'all', kind = SEARCH_TYPES.find(x => x[0] === type) || SEARCH_TYPES[0];
   searchBox.value = q;
   if (!q) return paint(el('h2', {class: 'page-title'}, 'Search'), empty('Search Tidepool', 'Find songs, albums, artists, podcasts and episodes: type in the search box above.', 'search'));
   const list = 'search/' + q + '/' + kind[0];
@@ -1137,9 +1209,12 @@ async function showPlaylistForm(id) {
   const collab = el('div', {class: 'choice', 'aria-label': 'Collaborators'}, ...family.map(m => el('label', {},
     el('input', {type: 'checkbox', name: 'collaborators', value: m.member_id, checked: p?.collaborators.includes(m.member_id) ? '' : false}),
     el('span', {}, el('strong', {}, m.display_name), el('small', {}, AGE[m.age_group] + (m.explicit_filter ? ' · explicit filter on: explicit tracks are kept but skipped for them' : ''))))));
-  const form = el('form', {class: 'form', onsubmit: e => {
+  const form = el('form', {class: 'form', novalidate: '', onsubmit: e => {
     e.preventDefault();
     const fd = new FormData(form), values = {name: fd.get('name').trim(), description: fd.get('description').trim(), visibility: fd.get('visibility'), collaborators: fd.getAll('collaborators')};
+    // A required field gets the page's own message, not only the browser's bubble.
+    name.removeAttribute('aria-invalid');
+    if (!values.name) { box.textContent = 'Give the playlist a name.'; box.dataset.code = 'required'; name.setAttribute('aria-invalid', 'true'); name.focus(); return; }
     if (!p) return write(T.createPlaylist, {id: me.member_id, ...values}, {box, then: res => navigate(['playlist', res.playlist_id]), done: 'Created “' + values.name + '”.',
       context: {invalid: values.name ? 'Tidepool couldn’t create that playlist: check the name and collaborators.' : 'Give the playlist a name.'}});
     const patch = {};
@@ -1149,7 +1224,7 @@ async function showPlaylistForm(id) {
     write(T.playlistSettings, {id: me.member_id, playlist_id: p.playlist_id, patch}, {box, then: () => navigate(['playlist', p.playlist_id]), done: 'Saved “' + values.name + '”.',
       context: {owner: 'Only ' + p.owner_name + ', the owner, can change it.', invalid: 'Tidepool couldn’t save that: check the name and collaborators.'}});
   }},
-  field('Name', name, {class: 'field full'}), field('Description', desc, {class: 'field full'}),
+  field(['Name ', el('span', {class: 'req'}, '(required)')], name, {class: 'field full'}), field('Description', desc, {class: 'field full'}),
   el('fieldset', {class: 'full'}, el('span', {class: 'muted'}, 'Who can see it'), visibility),
   el('fieldset', {class: 'full'}, el('span', {class: 'muted'}, 'Collaborators (for a collaborative playlist)'), collab),
   el('div', {class: 'form-actions full'}, el('button', {type: 'submit', class: 'primary', 'data-write': '', 'data-action': p ? 'save-playlist' : 'create-playlist-submit'}, p ? 'Save' : 'Create'),
@@ -1172,10 +1247,10 @@ async function showAlbum(r) {
         a.explicit_tracks ? [el('span', {class: 'dot'}, '·'), plural(a.explicit_tracks, 'explicit track')] : null,
         a.availability === 'removed' ? el('span', {class: 'tag removed'}, 'Unavailable') : null))),
   el('div', {class: 'action-row'},
-    can(saved ? T.unsave : T.save) ? button(saved ? '♥ Saved' : '♡ Save to Your Library', {class: 'pill' + (saved ? ' on' : ''), 'data-action': saved ? 'unsave-album' : 'save-album', 'data-saved': String(saved)},
+    can(saved ? T.unsave : T.save) ? button(saved ? '♥ Saved' : '♡ Save to Your Library', {class: 'pill' + (saved ? ' on' : ''), 'data-action': saved ? 'unsave-album' : 'save-album', 'data-toggle': 'save', 'data-saved': String(saved)},
       () => saveToggle('album', id, a.title, saved)) : null,
     ...mine.map(d => downloadBadge(d, devs.devices)),
-    can(T.download) ? button('↓ Download', {class: 'pill', 'data-action': 'download-album'}, () => chooseDevice(devs.devices, {title: 'Download “' + a.title + '”', sub: plural(a.track_count, 'song') + ' · ' + size(a.bytes), bytes: a.bytes,
+    can(T.download) ? button('↓ Download', {class: 'pill', 'data-action': 'download-album', ...POPUP}, () => chooseDevice(devs.devices, {title: 'Download “' + a.title + '”', sub: plural(a.track_count, 'song') + ' · ' + size(a.bytes), bytes: a.bytes,
       run: d => write(T.download, {id: me.member_id, device_id: d.device_id, item_type: 'album', item_id: id}, {done: res => 'Downloading “' + a.title + '” to ' + d.name + ': queued until ' + when(res.completes_at, {date: false}) + '.', context: {device: d, bytes: a.bytes}})})) : null),
   readOnlyNote(), trackTable(a.tracks.map((t, i) => ({...t, position: i + 1})), {album: false}));
 }
@@ -1205,9 +1280,9 @@ async function showTrack(r) {
         link(['album', t.album_id], {}, t.album_title), el('span', {class: 'dot'}, '·'), mmss(t.duration_s), el('span', {class: 'dot'}, '·'), plural(t.plays || 0, 'play') + ' by you',
         t.filtered ? el('span', {class: 'tag filtered'}, 'Filtered for you') : null, t.availability === 'removed' ? el('span', {class: 'tag removed'}, 'Unavailable') : null))),
   el('div', {class: 'action-row'},
-    can(saved ? T.unsave : T.save) ? button(saved ? '♥ Saved' : '♡ Save', {class: 'pill' + (saved ? ' on' : ''), 'data-action': saved ? 'unsave-track' : 'save-track'}, () => saveToggle('track', t.track_id, t.title, saved)) : null,
-    can(T.editTracks) && lists.length ? button('+ Add to playlist', {class: 'pill', 'data-action': 'add-to-playlist'}, () => addToPlaylist(t.track_id, t.title, lists)) : null,
-    can(T.download) ? button('↓ Download', {class: 'pill', 'data-action': 'download-track'}, () => chooseDevice(devs.devices, {title: 'Download “' + t.title + '”', sub: size(t.bytes), bytes: t.bytes,
+    can(saved ? T.unsave : T.save) ? button(saved ? '♥ Saved' : '♡ Save', {class: 'pill' + (saved ? ' on' : ''), 'data-action': saved ? 'unsave-track' : 'save-track', 'data-toggle': 'save'}, () => saveToggle('track', t.track_id, t.title, saved)) : null,
+    can(T.editTracks) && lists.length ? button('+ Add to playlist', {class: 'pill', 'data-action': 'add-to-playlist', ...POPUP}, () => addToPlaylist(t.track_id, t.title, lists)) : null,
+    can(T.download) ? button('↓ Download', {class: 'pill', 'data-action': 'download-track', ...POPUP}, () => chooseDevice(devs.devices, {title: 'Download “' + t.title + '”', sub: size(t.bytes), bytes: t.bytes,
       run: d => write(T.download, {id: me.member_id, device_id: d.device_id, item_type: 'track', item_id: t.track_id}, {done: res => 'Downloading “' + t.title + '” to ' + d.name + ': queued until ' + when(res.completes_at, {date: false}) + '.', context: {device: d, bytes: t.bytes}})})) : null,
     t.clean_version_id ? link(['track', t.clean_version_id], {class: 'pill', 'data-action': 'clean-version'}, 'Clean version') : null),
   readOnlyNote());
@@ -1238,7 +1313,7 @@ function episodeActions(e, {q, devs, dls}) {
     can(T.setUpnext) && inQueue < 0 ? {text: 'Play Last', action: 'play-last', ico: '⤓', run: () => queueWith(q, [...queueIds(q), e.episode_id], '“' + e.title + '” is last in Up Next.')} : null,
     can(T.setUpnext) && inQueue >= 0 ? {text: 'Remove from Up Next', action: 'unqueue', ico: '≡', run: () => queueWith(q, queueIds(q).filter(x => x !== e.episode_id), 'Removed “' + e.title + '” from Up Next.')} : null,
     '-',
-    can(T.download) ? {text: mine.length ? 'Download to another device…' : 'Download…', action: 'download', ico: '↓', run: () => downloadEpisode(e, devs.devices)} : null,
+    can(T.download) ? {text: mine.length ? 'Download to another device…' : 'Download…', action: 'download', ico: '↓', popup: true, run: () => downloadEpisode(e, devs.devices)} : null,
     can(T.removeDownload) ? mine.map(d => ({text: 'Remove download from ' + (devs.devices.find(x => x.device_id === d.device_id)?.name || d.device_id), action: 'remove-download', ico: '✕', run: () => removeDownload(d, devs.devices)})) : null,
     '-',
     can(T.setProgress) ? {text: played ? 'Mark as Unplayed' : 'Mark as Played', action: played ? 'mark-unplayed' : 'mark-played', ico: '✓',
@@ -1267,10 +1342,11 @@ function episodeRow(e, ctx, art) {
         pos >= 0 ? el('span', {class: 'tag you', 'data-in-queue': pos + 1}, 'In Up Next · #' + (pos + 1)) : null,
         ...mine.map(d => downloadBadge(d, ctx.devs.devices)))),
     art ? cover(e.show_id || art, e.show_title || '', 'show', 'mid') : null,
-    el('div', {class: 'side'}, writable() ? el('button', {type: 'button', class: 'menu-btn', 'data-episode-menu': e.episode_id, 'aria-label': 'More options for ' + e.title,
+    el('div', {class: 'side'}, writable() ? el('button', {type: 'button', class: 'menu-btn', 'data-episode-menu': e.episode_id, ...POPUP, 'aria-label': 'More options for ' + e.title,
       onclick: () => openMenu(e.title, e.show_title + ' · ' + when(e.published_at, {time: false}), episodeActions(e, ctx))}, '⋯') : null));
 }
 const DELETE_DAYS = [null, 1, 2, 3, 7, 14, 30];
+const episodeNotes = new Map();
 async function showShow(r) {
   const [id] = r.args, all = ui.shows[id] === 'all';
   const [eps, {item: info}, dls, devs, q] = await Promise.all([all ? paged(T.episodes, {show_id: id}, 'episodes', 200, 'show/' + id) : call(T.episodes, {show_id: id, limit: 20}), call(T.item, {item_id: id}),
@@ -1278,8 +1354,11 @@ async function showShow(r) {
   const s = eps.show, f = side.follows.find(x => x.show_id === id), ctx = {q, devs, dls}, box = errorBox();
   // The episode list carries no notes; the newest 20 episodes' summaries come from their catalog records (one read
   // each, so "See all" does not read every episode of a long-running show).
-  const notes = new Map((await Promise.all(eps.episodes.slice(0, 20).map(e => call(T.item, {item_id: e.episode_id}).then(x => x.item, () => null)))).filter(Boolean).map(x => [x.episode_id, x.notes]));
-  for (const e of eps.episodes) e.notes = e.notes || notes.get(e.episode_id) || '';
+  // An episode's notes are catalogue text that does not change, so each is read once per page session (a failed read is
+  // not kept): the show page read again (by the 3 s check, or a second visit) reads only its list and state.
+  const want = eps.episodes.slice(0, 20).filter(e => !e.notes && !episodeNotes.has(e.episode_id));
+  for (const x of await Promise.all(want.map(e => call(T.item, {item_id: e.episode_id}).then(r => r.item, () => null)))) if (x) episodeNotes.set(x.episode_id, x.notes || '');
+  for (const e of eps.episodes) e.notes = e.notes || episodeNotes.get(e.episode_id) || '';
   const editable = can(T.followSettings), more = side.follows.filter(x => x.show_id !== id).slice(0, 4);
   const dl = select('auto_download_count', [[0, 'Off'], ...[1, 2, 3, 5, 10].map(n => [n, 'Newest ' + plural(n, 'episode')])], f?.auto_download_count ?? 0);
   const days = [...new Set([...DELETE_DAYS, f?.auto_delete_days ?? null])].sort((a, b) => (a ?? 0) - (b ?? 0));
@@ -1306,18 +1385,18 @@ async function showShow(r) {
         s.availability === 'removed' ? el('span', {class: 'tag removed'}, 'Removed') : null),
       info.description ? el('p', {class: 'desc'}, info.description) : null)),
   el('div', {class: 'action-row'},
-    f ? (can(T.unfollow) ? button('✓ Following', {class: 'pill on', 'data-action': 'unfollow', 'data-following': 'true'}, async () => {
+    f ? (can(T.unfollow) ? button('✓ Following', {class: 'pill on', 'data-action': 'unfollow', 'data-toggle': 'follow', 'data-following': 'true'}, async () => {
       if (await confirmDialog({title: 'Unfollow ' + s.title + '?', text: 'New episodes stop arriving and pending automatic deletions are cancelled. Episodes already downloaded stay on your devices until you remove them.', ok: 'Unfollow'}))
         write(T.unfollow, {id: me.member_id, show_id: id}, {done: 'Unfollowed ' + s.title + '. Its downloads were kept.'});
       else say('You still follow ' + s.title + '.');
     }) : el('span', {class: 'pill on', 'data-following': 'true'}, '✓ Following'))
-      : can(T.follow) ? button('+ Follow', {class: 'pill', 'data-action': 'follow', 'data-following': 'false'}, () => write(T.follow, {id: me.member_id, show_id: id}, {done: 'Following ' + s.title + '.'})) : null,
+      : can(T.follow) ? button('+ Follow', {class: 'pill', 'data-action': 'follow', 'data-toggle': 'follow', 'data-following': 'false'}, () => write(T.follow, {id: me.member_id, show_id: id}, {done: 'Following ' + s.title + '.'})) : null,
     s.latest_episode_id ? link(['episode', s.latest_episode_id], {class: 'pill', 'data-action': 'latest-episode'}, 'Latest episode') : null,
     f ? el('span', {class: 'muted', 'data-followed-at': f.followed_at}, 'Following since ' + when(f.followed_at, {time: false}) + ' · ' + (f.unplayed_count ? f.unplayed_count + ' unplayed' : 'all played')) : null),
   readOnlyNote(),
   el('section', {class: 'section'}, sectionHead('Episodes', el('span', {class: 'muted'}, all || eps.total <= eps.episodes.length ? plural(eps.total, 'episode') + ', newest first' : 'Newest ' + eps.episodes.length + ' of ' + eps.total)),
     eps.episodes.length ? el('div', {class: 'ep-list'}, ...eps.episodes.map(e => episodeRow(e, ctx, id))) : empty('No episodes yet', 'New episodes appear here when they are published.'),
-    !all && eps.total > eps.episodes.length ? el('div', {class: 'form-actions'}, el('button', {type: 'button', 'data-action': 'all-episodes', onclick: () => { ui.shows[id] = 'all'; refresh(); }}, 'See all ' + eps.total + ' episodes')) : null,
+    !all && eps.total > eps.episodes.length ? el('div', {class: 'form-actions'}, el('button', {type: 'button', 'data-action': 'all-episodes', onclick: () => { ui.shows[id] = 'all'; refresh(); }}, 'See all ' + plural(eps.total, 'episode'))) : null,
     all ? showMore('show/' + id, eps.episodes.length, eps.total, 'episodes') : null),
   settings,
   more.length ? el('section', {class: 'section', 'data-section': 'more-shows'}, sectionHead('More shows you follow'), el('div', {class: 'shelf'}, ...more.map(m => link(['show', m.show_id], {class: 'tile', 'data-show-id': m.show_id},
@@ -1355,8 +1434,8 @@ async function showEpisode(r) {
     }}, field('Resume from (min:sec)', input), el('div', {class: 'form-actions'}, el('button', {type: 'submit', 'data-write': '', 'data-action': 'set-position'}, 'Set position'))) : null, box),
   el('div', {class: 'action-row'},
     pos >= 0 ? el('span', {class: 'tag you', 'data-in-queue': pos + 1}, 'In Up Next · #' + (pos + 1)) : null, ...mine.map(d => downloadBadge(d, devs.devices)),
-    ...episodeActions({...e, progress: e.progress}, ctx).filter(x => x !== '-' && !x.path).map(x => button(x.text, {class: 'pill', 'data-action': x.action}, x.run))),
-  e.chapters?.length ? el('details', {class: 'section chapters-box', 'data-section': 'chapters'}, el('summary', {}, 'Chapters', el('span', {class: 'muted'}, ' · ' + e.chapters.length)), el('ol', {class: 'chapters'}, ...e.chapters.map(c => el('li', {}, el('time', {}, mmss(c.start_s)), c.title)))) : null));
+    ...episodeActions({...e, progress: e.progress}, ctx).filter(x => x !== '-' && !x.path).map(x => button(x.text, {class: 'pill', 'data-action': x.action, ...(x.popup ? POPUP : {})}, x.run))),
+  e.chapters?.length ? el('details', {class: 'section chapters-box', 'data-section': 'chapters', 'data-details': 'chapters'}, el('summary', {}, 'Chapters', el('span', {class: 'muted'}, ' · ' + e.chapters.length)), el('ol', {class: 'chapters'}, ...e.chapters.map(c => el('li', {}, el('time', {}, mmss(c.start_s)), c.title)))) : null));
 }
 const replacedText = x => x.state === 'in_progress' ? 'in progress at ' + mmss(x.position_s) : label(x.state).toLowerCase();
 
@@ -1392,8 +1471,8 @@ async function showUpnext() {
           ...dl.map(d => downloadBadge({...d, title: e.title}, devs.devices)))),
       el('span', {class: 'q-when'}, (it.published_at ? when(it.published_at, {time: false, year: false}) + '  ' : '') + (e.state === 'in_progress' ? mmss(e.remaining_s) + ' left' : mins(e.duration_s))),
       el('div', {class: 'acts'},
-        el('button', {type: 'button', class: 'q-btn', 'data-row-menu': '', 'aria-label': 'More for ' + e.title, onclick: () => openMenu(e.title, e.show_title, menuItems)}, '⋯'),
-        writable() && can(T.download) && !dl.length ? button('↓', {class: 'q-btn', 'data-action': 'download', 'aria-label': 'Download ' + e.title}, () => downloadEpisode({...e, bytes: null}, devs.devices)) : el('span', {class: 'q-btn ghost', 'aria-hidden': 'true'}, dl.length ? '✓' : ''),
+        el('button', {type: 'button', class: 'q-btn', 'data-row-menu': '', ...POPUP, 'aria-label': 'More for ' + e.title, onclick: () => openMenu(e.title, e.show_title, menuItems)}, '⋯'),
+        writable() && can(T.download) && !dl.length ? button('↓', {class: 'q-btn', 'data-action': 'download', ...POPUP, 'aria-label': 'Download ' + e.title}, () => downloadEpisode({...e, bytes: null}, devs.devices)) : el('span', {class: 'q-btn ghost', 'aria-hidden': 'true'}, dl.length ? '✓' : ''),
         writable() && can(T.setUpnext) ? button('≡', {class: 'q-btn handle', 'data-action': 'drag', 'aria-label': 'Reorder “' + e.title + '”: drag, or use the up and down arrow keys',
           onkeydown: ev => { if (ev.key === 'ArrowUp' || ev.key === 'ArrowDown') { ev.preventDefault(); moveTo(e, i, i + (ev.key === 'ArrowUp' ? -1 : 1)); } }}, () => {}) : null));
     return row;
@@ -1411,7 +1490,7 @@ async function showUpnext() {
       el('span', {}, plural(q.entries.length, 'episode')), el('span', {class: 'dot'}, '·'), el('span', {}, total(q.total_remaining_s) + ' total time remaining at 1×'),
       writable() && can(T.setUpnext) ? [el('span', {class: 'dot'}, '·'), button('Clear all', {class: 'text-btn', 'data-action': 'clear-queue'}, clearAll)] : null,
       el('span', {class: 'spacer'}),
-      writable() && can(T.download) ? button('↓ Download all…', {class: 'pill', 'data-action': 'download-all'}, downloadAll) : null,
+      writable() && can(T.download) ? button('↓ Download all…', {class: 'pill', 'data-action': 'download-all', ...POPUP}, downloadAll) : null,
       q.updated_at ? el('small', {class: 'muted'}, 'Updated ' + when(q.updated_at)) : null) : null,
     q.entries.length ? el('div', {class: 'queue', 'data-queue': '', 'data-list-version': q.list_version}, ...rows)
       : el('div', {class: 'empty boxed', 'data-empty': 'upnext'}, el('div', {class: 'empty-ico', 'aria-hidden': 'true'}, el('b', {}, '0'), ' ≡'),
@@ -1465,7 +1544,7 @@ async function showDownloads() {
       })) : null, box) : null,
     shown.length ? el('div', {class: 'section', 'data-devices': ''}, ...shown.map(deviceCard)) : empty('No downloads yet', 'Download episodes, albums and songs to listen without a connection.', 'downloads'),
     !active.length && shown.length ? empty('No downloads yet', 'Download episodes, albums and songs to listen without a connection.', 'downloads') : null,
-    removed.length ? el('details', {class: 'section', 'data-removed-downloads': removed.length}, el('summary', {}, 'Removed downloads (' + removed.length + ')'), el('div', {class: 'card'}, ...removed.sort(byTime('removed_at')).map(row))) : null);
+    removed.length ? el('details', {class: 'section', 'data-removed-downloads': removed.length, 'data-details': 'removed-downloads'}, el('summary', {}, 'Removed downloads (' + removed.length + ')'), el('div', {class: 'card'}, ...removed.sort(byTime('removed_at')).map(row))) : null);
 }
 
 // ---------- History: Continue listening, then every session by day ----------
@@ -1588,7 +1667,7 @@ async function showFamily() {
       b.payment_due.grace_expired ? 'The 7-day grace period ended ' + when(b.payment_due.grace_ends_at) + '. Downloads need a check-in and plan upgrades are paused until the payment goes through.'
         : 'Downloads keep working until ' + when(b.payment_due.grace_ends_at) + '. Plan upgrades are paused until the payment goes through.')) : null,
     el('section', {class: 'section', 'data-section': 'members'}, sectionHead('Members', el('span', {class: 'muted', 'data-slots': slots.active_members + '/' + slots.limit},
-      slots.active_members + ' of ' + slots.limit + ' places used' + (slots.open_invitations ? ', ' + plural(slots.open_invitations, 'open invitation') : '') + ' · ' + plural(slots.available, 'place') + ' free'
+      slots.active_members + ' of ' + plural(slots.limit, 'place') + ' used' + (slots.open_invitations ? ', ' + plural(slots.open_invitations, 'open invitation') : '') + ' · ' + plural(slots.available, 'place') + ' free'
         + (s && slots.limit_after_scheduled_change != null ? ' (' + label(s.plan_id) + ', from ' + when(s.effective_at, {time: false}) + ', has ' + slots.limit_after_scheduled_change + ')' : ''))),
     el('p', {class: 'muted', 'data-plan-note': ''}, 'Tidepool ' + fam.plan.name + ' is for up to ' + plural(slots.limit, 'member') + ', including the plan manager. Each member has their own account and signs in with their own details.'),
     el('div', {class: 'card'}, ...active.map(memberRow)),
@@ -1599,13 +1678,14 @@ async function showFamily() {
       people.length ? el('form', {class: 'card', onsubmit: e => {
         e.preventDefault();
         const id = who.value, name = who.selectedOptions[0]?.textContent.replace(/ \(invitation open\)$/, '');
-        if (!id) { box.textContent = 'Choose who to invite.'; return; }
-        write(T.invite, {id, ...(kidFilter.checked ? {explicit_filter: true} : {})}, {box, done: 'Invitation sent to ' + name + '. It holds one of the ' + slots.limit + ' places until it is answered.'});
+        who.removeAttribute('aria-invalid');
+        if (!id) { box.textContent = 'Choose who to invite.'; box.dataset.code = 'required'; who.setAttribute('aria-invalid', 'true'); who.focus(); return; }
+        write(T.invite, {id, ...(kidFilter.checked ? {explicit_filter: true} : {})}, {box, done: 'Invitation sent to ' + name + '. It holds ' + (slots.limit === 1 ? 'the plan’s only place' : 'one of the ' + slots.limit + ' places') + ' until it is answered.'});
       }}, el('p', {class: 'muted'}, 'Invite someone you have invited before, or a former member. An open invitation holds a place until they accept or decline.'),
-      el('div', {class: 'filters'}, field('Person', who), el('label', {class: 'check'}, kidFilter, 'Filter explicit content for them'),
+      el('div', {class: 'filters'}, field(['Person ', el('span', {class: 'req'}, '(required)')], who), el('label', {class: 'check'}, kidFilter, 'Filter explicit content for them'),
         el('div', {class: 'form-actions'}, el('button', {type: 'submit', class: 'primary', 'data-write': '', 'data-action': 'invite'}, 'Send invitation'))), box)
         : el('p', {class: 'muted card', 'data-no-invitees': ''}, 'There is no one to invite from this account yet. People you have invited before and former members are listed here.')) : null,
-    gone.length ? el('details', {class: 'section'}, el('summary', {}, 'Former members (' + gone.length + ')'), el('div', {class: 'card'}, ...gone.map(m => el('div', {class: 'member', 'data-member-id': m.member_id, 'data-status': m.status},
+    gone.length ? el('details', {class: 'section', 'data-details': 'former-members'}, el('summary', {}, 'Former members (' + gone.length + ')'), el('div', {class: 'card'}, ...gone.map(m => el('div', {class: 'member', 'data-member-id': m.member_id, 'data-status': m.status},
       avatar(m, 'big'), el('div', {}, el('h4', {}, m.display_name), el('small', {}, label(m.status))), el('span'))))) : null,
     el('section', {class: 'section', 'data-section': 'devices'}, sectionHead('Your devices'), el('div', {class: 'card'}, ...devs.devices.map(d => el('div', {class: 'row', 'data-device-id': d.device_id},
       el('span', {class: 'pos'}, d.kind === 'phone' ? '▯' : d.kind === 'earbuds' ? '◖' : d.kind === 'car' ? '◫' : '◉'),
@@ -1631,7 +1711,7 @@ async function showMember(r) {
 }
 const PLAN_IDS = ['individual', 'duo', 'family'];
 const BLOCKED = {
-  too_many_members: q => label(q.to_plan_id) + ' allows ' + plural(q.new_limit, 'member') + '. Your family has ' + q.members_counted + ' members and open invitations, so ' + (q.members_counted - q.new_limit) + ' would have to leave first.',
+  too_many_members: q => label(q.to_plan_id) + ' allows ' + plural(q.new_limit, 'member') + '. Your family has ' + plural(q.members_counted, 'member or open invitation', 'members and open invitations') + ', so ' + (q.members_counted - q.new_limit) + ' would have to leave first.',
   payment_due: () => MESSAGES.payment_due, same_plan: () => 'This is your current plan.', already_scheduled: q => 'The change to ' + label(q.to_plan_id) + ' is already scheduled.'
 };
 const planPrice = q => q.next_invoice.lines.find(l => l.kind === 'plan' && l.plan_id === q.to_plan_id)?.amount_cents;
@@ -1649,7 +1729,7 @@ async function showPlan(r) {
       return el('div', {class: 'plan-card', 'data-plan-id': q.to_plan_id, 'data-current': String(current)},
         current ? el('span', {class: 'tag you'}, 'Your plan') : scheduled ? el('span', {class: 'tag'}, 'Starts ' + when(fam.plan.scheduled_change.effective_at, {time: false})) : el('span', {class: 'tag'}, label(q.change)),
         el('span', {class: 'brand-line'}, '◐ Tidepool'), el('h3', {}, label(q.to_plan_id)), price != null ? el('div', {class: 'price'}, money(price) + ' / month') : el('div', {class: 'price muted', 'data-price-blocked': q.blocked_by || ''},
-          q.blocked_by === 'too_many_members' ? 'Not available while your family has ' + q.members_counted + ' members' : 'Not available right now'), el('hr'),
+          q.blocked_by === 'too_many_members' ? 'Not available while your family has ' + plural(q.members_counted, 'member') : 'Not available right now'), el('hr'),
         el('ul', {}, el('li', {}, q.new_limit === 1 ? '1 account' : q.new_limit === 2 ? '2 accounts' : 'Up to ' + q.new_limit + ' accounts, each with its own library and history'),
           el('li', {}, q.new_limit > 1 ? 'An explicit-content filter for each member, set by the plan manager' : 'An explicit-content filter for your account'),
           el('li', {}, 'Downloads to listen offline on your phones, tablet and car')),
@@ -1670,7 +1750,7 @@ async function showPreview(id) {
         el('dt', {}, 'From'), el('dd', {}, 'Tidepool ' + label(q.from_plan_id)),
         el('dt', {}, 'To'), el('dd', {}, 'Tidepool ' + label(q.to_plan_id) + ' · ' + (q.new_limit === 1 ? '1 account' : 'up to ' + q.new_limit + ' accounts')),
         el('dt', {}, 'Starts'), el('dd', {'data-effective': q.effective_at}, (up ? 'Right away: ' : q.change === 'downgrade' ? 'When this billing period ends: ' : '') + when(q.effective_at)),
-        el('dt', {}, 'Members'), el('dd', {}, q.members_counted + ' members and open invitations counted'),
+        el('dt', {}, 'Members'), el('dd', {}, plural(q.members_counted, 'member or open invitation', 'members and open invitations') + ' counted'),
         up ? [el('dt', {}, 'Prorated charge'), el('dd', {'data-proration': q.proration_cents}, money(q.proration_cents) + ' for the rest of this period, added to your next bill')] : null,
         q.change === 'downgrade' ? [el('dt', {}, 'This period'), el('dd', {}, 'You keep ' + label(q.from_plan_id) + ' until then; no credit is given for the rest of the period')] : null,
         q.replaces_scheduled_change ? [el('dt', {}, 'Replaces'), el('dd', {}, 'the change to ' + label(q.replaces_scheduled_change.plan_id) + ' scheduled for ' + when(q.replaces_scheduled_change.effective_at, {time: false}))] : null),
@@ -1710,78 +1790,187 @@ const VIEWS = {home: showHome, search: showSearch, library: showLibrary, saved: 
 
 // ---------- refresh ----------
 // data-renders counts completed renders and data-rendered names the route shown, so tests and assistive tools
-// can tell when a navigation or write has finished.
-let ticket = 0, renders = 0;
+// can tell when a navigation or write has finished. A quiet render (the shared-state check below) re-renders in place:
+// it does not count as a render, scroll, show the loading state or move the focus; #app[data-syncs] counts them.
+let ticket = 0, renders = 0, syncs = 0, refreshing = 0, shownRoute = null;
 // The browser tab names the page: an item page by its title (as Spotify's tab names the album or song), any other page
-// by its section.
+// by its section, and a page that could not be shown (Not found, busy, session ended, could not load) by its heading.
 const TAB = {home: 'Home', search: 'Search', library: 'Your Library', upnext: 'Up Next', downloads: 'Downloads', history: 'History',
   notifications: 'Notifications', family: 'Family plan', plan: 'Plans', credits: 'Picture credits', 'playlist-new': 'New playlist'};
+const STATE_PAGES = '[data-not-found], [data-busy], [data-session-expired], [data-access-link], [data-load-error]';
 function tabTitle(r) {
+  const state = page.querySelector(STATE_PAGES) ? page.querySelector('h2.page-title') : null;
   const named = ['album', 'artist', 'track', 'show', 'episode', 'playlist', 'saved', 'member'].includes(r.view) ? page.querySelector('.hero h2, h2.page-title') : null;
-  const t = page.querySelector('[data-not-found]') ? 'Not found' : (named && named.textContent.trim()) || TAB[r.view] || TAB.home;
+  const t = (state && state.textContent.trim()) || (named && named.textContent.trim()) || TAB[r.view] || TAB.home;
   document.title = t + ' – Tidepool Audio';
 }
-function rendered() {
+function rendered(quiet = false) {
   tabTitle(route());
-  root.dataset.rendered = location.hash; root.dataset.renders = String(++renders);
+  root.dataset.rendered = shownRoute = location.hash;
+  if (quiet) { root.dataset.syncs = String(++syncs); return; }
+  root.dataset.renders = String(++renders);
+  dirty = false;
   if (scrollNext) { scrollNext = false; window.scrollTo(0, 0); }
 }
-async function refresh({keepStatus = false} = {}) {
-  const mine = ++ticket, r = route();
-  loading(true);
+// While another page loads, placeholders stand where it will be, so the page before it never shows under the new
+// address; the status line says so. A same-page read (Refresh, Show more, after a write) dims the page instead.
+const loadingView = () => el('div', {class: 'loading-view', 'data-loading': '', 'aria-hidden': 'true'},
+  el('i', {class: 'sk sk-title'}), ...Array.from({length: 6}, () => el('i', {class: 'sk'})));
+// The pages for an address that is no page, and for a read that failed: each its own heading and tab title.
+function notFoundView(message) {
+  paint(el('h2', {class: 'page-title'}, 'Not found'), el('div', {'data-not-found': ''}, empty('Nothing here', message + ' Check the link, or go back to Home.')),
+    el('p', {class: 'section'}, link(['home'], {class: 'pill'}, 'Go to Home')));
+}
+function stateView(error) {
+  if (error.code === 'busy') {
+    // Out of retries while another app holds Tidepool: a calm page with Try again, never the Host's text.
+    paint(el('h2', {class: 'page-title'}, 'Tidepool is busy'), el('div', {'data-busy': ''}, empty('Busy, try again', BUSY, 'busy')),
+      el('p', {class: 'section'}, el('button', {type: 'button', 'data-action': 'try-again', onclick: () => refresh()}, 'Try again')));
+    say('Busy, try again in a moment.');
+  } else if (error.code === 'access_link') accessLinkView();
+  else if (error.code === 'session_expired') {
+    // The session ended: a calm page with Reload, never the Host's text; nothing is retried.
+    paint(el('h2', {class: 'page-title'}, 'Session expired'), el('div', {'data-session-expired': ''}, empty('Your session expired', 'Reload the page to continue.', 'session')),
+      el('p', {class: 'section'}, el('button', {type: 'button', 'data-action': 'reload', onclick: () => location.reload()}, 'Reload')));
+    say(MESSAGES.session_expired);
+  } else {
+    // Any other failure (a dropped connection, say): the page says it could not load, with Try again, instead of
+    // leaving the page before it under the new address.
+    paint(el('h2', {class: 'page-title'}, 'This page couldn’t load'), el('div', {'data-load-error': error.code || 'error'}, empty('Nothing was changed', error.message, 'load-error')),
+      el('p', {class: 'section'}, el('button', {type: 'button', 'data-action': 'try-again', onclick: () => (csrf ? refresh() : start())}, 'Try again')));
+    fail(error);
+  }
+}
+// The open <details> (chapters, removed downloads, former members) stay open across a quiet render.
+const openDetails = () => [...page.querySelectorAll('details[open][data-details]')].map(d => d.dataset.details);
+// The tools and the sidebar's lists (playlists, library, follows) are read once and again only when Tidepool's
+// version changed (or on Refresh); every page change reads family.get, which is also the version check.
+let sideVersion = null;
+const sameVersion = (a, b) => !!a && !!b && a.epoch === b.epoch && a.revision === b.revision;
+async function refresh({keepStatus = false, quiet = false, force = false} = {}) {
+  const mine = ++ticket, r = route(), moving = location.hash !== shownRoute;
+  const key = quiet ? null : focusKey(document.activeElement), sync = quiet ? {focus: focusKey(document.activeElement), open: openDetails()} : null;
+  refreshing++;
+  if (!quiet) {
+    loading(true);
+    if (!keepStatus) { say('Loading…'); status.dataset.loading = 'true'; }
+    // The tab names the page being opened as soon as it is known (a section), and never keeps the page before it.
+    if (moving) { paint(loadingView()); document.title = (!ID_VIEWS.includes(r.view) && TAB[r.view] && !noPage(r) ? TAB[r.view] + ' – ' : '') + 'Tidepool Audio'; }
+  }
   try {
-    tools = new Set((await discoverTools()).tools.map(t => t.name));
+    if (force || !tools.size) tools = new Set((await discoverTools()).tools.map(t => t.name));
     const f = await call(T.family);
     if (mine !== ticket) return;
-    fam = f; me = f.members.find(m => m.is_you); pageVersion = f.version; homeZone = zoneFrom(f.billing?.period_start);
-    const [p, l, fo] = await Promise.all([call(T.playlists, {id: me.member_id}), call(T.library, {id: me.member_id}), call(T.follows, {id: me.member_id})]);
-    if (mine !== ticket) return;
-    side = {playlists: p.playlists, library: l.items, follows: fo.follows};
+    // pageVersion, which writes send, changes only with the page that shows it (below), never before.
+    fam = f; me = f.members.find(m => m.is_you); homeZone = zoneFrom(f.billing?.period_start);
+    if (force || !sameVersion(f.version, sideVersion)) {
+      const [p, l, fo] = await Promise.all([call(T.playlists, {id: me.member_id}), call(T.library, {id: me.member_id}), call(T.follows, {id: me.member_id})]);
+      if (mine !== ticket) return;
+      side = {playlists: p.playlists, library: l.items, follows: fo.follows}; sideVersion = f.version;
+    }
     await loadPlaylistArt(side.playlists);
+    if (mine !== ticket) return;
+    const missing = noPage(r);
     renderChrome(r);
-    root.dataset.view = VIEWS[r.view] ? r.view : 'home';
-    if (r.view !== 'search') searchBox.value = '';
-    try { await (VIEWS[r.view] || showHome)(r); }
+    root.dataset.view = missing ? 'not-found' : r.view;
+    if (r.view !== 'search' && !quiet) searchBox.value = '';
+    let found = !missing;
+    if (missing) notFoundView(missing);
+    else try { await VIEWS[r.view](r); }
     catch (error) {
-      if (error.code !== 'not_found') throw error;
-      paint(el('h2', {class: 'page-title'}, 'Not found'), el('div', {'data-not-found': ''}, empty('Nothing here', error.message + ' Check the link, or go back to Home.')),
-        el('p', {class: 'section'}, link(['home'], {class: 'pill'}, 'Go to Home')));
+      // A record that is not there, or an ID Tidepool cannot read at all (#/artist/%20), is Not found.
+      if (!(error.code === 'not_found' || (error.code === 'invalid_arguments' && ID_VIEWS.includes(r.view)))) throw error;
+      if (mine !== ticket) return;
+      found = false;
+      notFoundView(error.code === 'not_found' ? error.message : 'Tidepool has no such item.');
     }
     if (mine !== ticket) return;
-    if (!keepStatus) say('Up to date.');
-    rendered();
+    pageVersion = f.version; pollStopped = false;
+    if (quiet) for (const d of page.querySelectorAll('details[data-details]')) if (sync.open.includes(d.dataset.details)) d.open = true;
+    // "Up to date." only after the page has read its data; Not found claims nothing.
+    if (!keepStatus) say(found ? 'Up to date.' : '');
+    else if (status.dataset.loading || status.dataset.code === 'sync_failed' || status.dataset.code === 'changed_elsewhere') say('Up to date.');
+    rendered(quiet);
+    if (quiet) { refocus(sync.focus); syncState(true); } else refocus(key);
   } catch (error) {
     if (mine !== ticket) return;
-    // Out of retries while another app holds Tidepool: a calm page with Try again, never the Host's text.
-    if (error.code === 'busy') {
-      paint(el('h2', {class: 'page-title'}, 'Tidepool is busy'), el('div', {'data-busy': ''}, empty('Busy, try again', BUSY, 'busy')),
-        el('p', {class: 'section'}, el('button', {type: 'button', 'data-action': 'try-again', onclick: () => refresh()}, 'Try again')));
-      say('Busy, try again in a moment.');
-      rendered();
-    } else if (error.code === 'access_link') {
-      accessLinkView();
-      rendered();
-    } else if (error.code === 'session_expired') {
-      // The session ended: a calm page with Reload, never the Host's text; nothing is retried.
-      paint(el('h2', {class: 'page-title'}, 'Session expired'), el('div', {'data-session-expired': ''}, empty('Your session expired', 'Reload the page to continue.', 'session')),
-        el('p', {class: 'section'}, el('button', {type: 'button', 'data-action': 'reload', onclick: () => location.reload()}, 'Reload')));
-      say(MESSAGES.session_expired);
-      rendered();
-    } else fail(error);
+    if (quiet) { if (['session_expired', 'access_link'].includes(error.code)) endSession(error); else syncState(false); return; }
+    if (error.code === 'access_link' || error.code === 'session_expired') pollStopped = true;
+    stateView(error);
+    rendered();
   }
-  finally { if (mine === ticket) loading(false); }
+  finally { refreshing--; if (mine === ticket && !quiet) loading(false); }
 }
 
 // The Host has no session for this browser: a calm page that says to open the access link again, never the Host's text.
 function accessLinkView() {
-  paint(el('h2', {class: 'page-title'}, 'Access link needed'), el('div', {'data-access-link': ''}, empty('This page\u2019s access link is no longer valid', 'Open the link the Host printed to continue.', 'access')));
+  paint(el('h2', {class: 'page-title'}, 'Access link needed'), el('div', {'data-access-link': ''}, empty('This page’s access link is no longer valid', 'Open the link the Host printed to continue.', 'access')));
   say(MESSAGES.access_link);
 }
 
+// ---------- shared state: the page re-reads Tidepool every 3 s ----------
+// Every 3 s, and when the tab comes back into view, the page reads Tidepool's version (family.get). When anything
+// changed elsewhere (the assistant, another device, a family member, an event or the clock), it re-renders in place,
+// so a record deleted elsewhere does not stay on the page while it says "Up to date.". It waits while a write or a
+// read is running, a dialog is open, a field has the focus or a form has unsaved input, and says on the status line
+// that the page will update; it never fights the person's own action or wipes what they are typing. Two failed
+// checks in a row say so on the status line; an ended session (403 "Invalid request token" or 401) stops the checks
+// until a new session opens, and shows the same calm page a click would.
+const POLL_MS = 3000;
+let polling = false, pollStopped = false, syncFailures = 0, dirty = false;
+page.addEventListener('input', e => { if (e.target.closest('form')) dirty = true; });
+function idle() {
+  const a = document.activeElement;
+  return !dialog.open && !dirty && !(a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName));
+}
+function syncState(ok) {
+  if (ok) {
+    syncFailures = 0; root.dataset.sync = 'ok';
+    if (status.dataset.code === 'sync_failed') say('Up to date.');
+    return;
+  }
+  if (++syncFailures < 2) return;
+  root.dataset.sync = 'failed';
+  // An error the person needs to read (a refusal) is not replaced.
+  if (status.dataset.error) return;
+  say('Couldn’t check for changes. Trying again every few seconds.'); status.dataset.code = 'sync_failed'; status.dataset.warn = 'true';
+}
+function endSession(error) {
+  pollStopped = true;
+  if (busy || refreshing) return;
+  stateView(error);
+  rendered();
+}
+async function poll() {
+  if (pollStopped || polling || busy || refreshing || document.hidden || !pageVersion) return;
+  polling = true;
+  try {
+    const {version} = await call(T.family);
+    if (pollStopped) return;
+    syncState(true);
+    if (sameVersion(version, pageVersion) || busy || refreshing) return;
+    if (idle()) await refresh({keepStatus: true, quiet: true});
+    else if (!status.dataset.error) { say('Something changed elsewhere. This page updates when you finish here.'); status.dataset.code = 'changed_elsewhere'; status.dataset.warn = 'true'; }
+  } catch (error) {
+    if (['session_expired', 'access_link'].includes(error.code)) endSession(error); else syncState(false);
+  } finally { polling = false; }
+}
+setInterval(poll, POLL_MS);
+window.addEventListener('focus', poll);
+document.addEventListener('visibilitychange', () => { if (!document.hidden) poll(); });
+// Escape closes an open disclosure (chapters, removed downloads, former members) that has the focus, as it closes the
+// dialog, and the focus returns to its summary.
+document.addEventListener('keydown', e => {
+  if (e.key !== 'Escape' || dialog.open) return;
+  const d = document.activeElement?.closest?.('details[open]');
+  if (d) { e.preventDefault(); d.open = false; d.querySelector('summary')?.focus(); }
+});
+
 // ---------- start ----------
 // The page opens its session from the access link the Host printed (#access=<token>, exchanged once, then dropped from the
-// address), or from the session cookie it already has. It runs when the page loads and again when an access link is pasted
-// into the open tab (after a Host restart, say).
+// address), or from the session cookie it already has, before it reads the address, so the next click works whatever the
+// address held. It runs when the page loads and again when an access link is pasted into the open tab (after a Host
+// restart, say).
 function accessToken() { return new URLSearchParams(location.hash.slice(1)).get('access'); }
 let picturesLoaded = false;
 async function start() {
@@ -1791,8 +1980,10 @@ async function start() {
       ({csrf} = await request('/session', 'POST', {token}));
       history.replaceState(null, '', location.pathname + '#/home');
     } else ({csrf} = await request('/session'));
+    // A new session: the tools and the sidebar are read again, and the shared-state check runs again.
+    tools = new Set(); sideVersion = null; pollStopped = false; syncFailures = 0;
     if (!picturesLoaded) try { pics = await request('/img/index.json'); picturesLoaded = true; } catch { /* covers fall back to plain tiles */ }
     await refresh();
-  } catch (error) { if (error.code === 'access_link') { accessLinkView(); rendered(); } else fail(error); }
+  } catch (error) { if (error.code === 'access_link') { pollStopped = true; accessLinkView(); rendered(); } else { stateView(error); rendered(); } }
 }
 start();

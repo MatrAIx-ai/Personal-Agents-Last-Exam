@@ -51,6 +51,10 @@ Applied the same way to all 14 pairs, the rule labels none qualitative. `plan` a
 
 ## What was changed
 
+On 2026-12-16, in the GUI round of that day (Not found for addresses that are no page, tab titles, a loading state, the page's 3 s re-read of changes made elsewhere, menus, required fields; App README, Web page):
+- **All 14 pairs were measured again** on the changed page, in one run with a freshly started Host, into a scratch file: every fact of every pair is the same as committed, so every score and the average (0.5010) are unchanged. The loading placeholders are gone before a page is measured (`measure.py` waits until the page is no longer busy), and nothing else that changed is in a measured fact.
+- **The `plan` pair's picture was taken again** (`measure.py ... --only plan`, then `slim.sh`, `layout_compare.py` and `finish.py`), because its page now shows "Person (required)" in the invite form. Its facts are unchanged, so `candidate.json` and `layout-compare.txt` are byte-identical; `report/index.html` changes only in its build time. The other pictures show no visible change and were kept.
+
 On 2026-12-15, after an independent audit of the revision of 2026-12-14:
 - **The `playlist` pair is measured again.** The 2026-12-14 entry for `playlist` (content width 1235 px, no picture in the window) did not reproduce. The audit's three re-measures, and this run, read 1277 px and a 4% picture share: the cover's mosaic of three portraits (The Milk Carton Kids, Sabrina Carpenter, Laufey) and the sidebar's playlist mosaics. The shot committed on 2026-12-14 showed music-note glyphs in their place.
 - **The likely cause.** It is not established. The likeliest is the page's own cover loader: at first load it read every sidebar playlist's first songs at once (up to 65 calls queued behind Core's lock) and remembered a failed read as "no pictures" for the session. The loader now reads a few at a time and does not remember a failed read, so the next render asks again (`loadPlaylistArt` in `gui/src/app.js`). This changes when the covers load, not the layout.
