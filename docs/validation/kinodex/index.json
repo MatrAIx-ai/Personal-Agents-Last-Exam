@@ -21,7 +21,7 @@
     "mcp-walkthrough.node18.json",
     "dataset-demo.node22.json",
     "dataset-demo.node18.json",
-    "evidence/report.json"
+    "git show 238068c5:docs/validation/kinodex/evidence/report.json"
   ],
   "tested_node": {
     "18": "v18.20.8",
@@ -266,8 +266,8 @@
         "sequences": 20,
         "passed": true
       },
-      "report": "evidence/report.json",
-      "index": "evidence/README.md"
+      "report": "git show 238068c5:docs/validation/kinodex/evidence/report.json",
+      "index": "git show 238068c5:docs/validation/kinodex/evidence/README.md"
     },
     "realism": {
       "command": "node apps/kinodex/tests/realism.cjs [seed.json]",
@@ -281,14 +281,15 @@
     "coverage.json",
     "dataset-demo.node18.json",
     "dataset-demo.node22.json",
-    "evidence/README.md",
-    "evidence/report.json",
+    "../../../apps/kinodex/evidence/README.md",
+    "../../../apps/kinodex/evidence/report.json",
     "mcp-walkthrough.node18.json",
     "mcp-walkthrough.node22.json",
     "public-runtime.node18.json",
     "public-runtime.node22.json",
     "reference-suite.node18.json",
-    "reference-suite.node22.json"
+    "reference-suite.node22.json",
+    "../../../apps/kinodex/evidence/load-check.json"
   ],
   "report_edits": "In reference-suite.node*.json, report paths inside stage commands were rewritten from a local temporary directory to .artifacts/. No other report was edited.",
   "not_claimed": [
@@ -423,7 +424,7 @@
       "public-runtime.node22.json",
       "mcp-walkthrough.node22.json",
       "dataset-demo.node22.json",
-      "evidence/report.json"
+      "git show 238068c5:docs/validation/kinodex/evidence/report.json"
     ],
     "tested_node": "v22.23.5",
     "browser": "Google Chrome 158.0.8127.108 (Playwright 1.56.1, --channel chrome)",
@@ -556,8 +557,8 @@
       "mcp-walkthrough.node22.json",
       "dataset-demo.node22.json",
       "coverage.json",
-      "evidence/README.md",
-      "evidence/report.json"
+      "git show 238068c5:docs/validation/kinodex/evidence/README.md",
+      "git show 238068c5:docs/validation/kinodex/evidence/report.json"
     ],
     "not_rerun": [
       "Node 18 reports",
@@ -591,7 +592,7 @@
       "public-runtime.node22.json",
       "mcp-walkthrough.node22.json",
       "dataset-demo.node22.json",
-      "evidence/report.json"
+      "git show 238068c5:docs/validation/kinodex/evidence/report.json"
     ],
     "tested_node": "v22.23.5",
     "browser": "Google Chrome 158.0.8127.108 (Playwright 1.56.1, --channel chrome)",
@@ -848,8 +849,8 @@
       "mcp-walkthrough.node22.json",
       "dataset-demo.node22.json",
       "coverage.json",
-      "evidence/README.md",
-      "evidence/report.json"
+      "git show 238068c5:docs/validation/kinodex/evidence/README.md",
+      "git show 238068c5:docs/validation/kinodex/evidence/report.json"
     ],
     "not_rerun": [
       "Node 18 reports",
@@ -960,6 +961,112 @@
       "The Prestige: Fantasy from Wikidata's 'fantasy film' statement; its lead says only 'thriller film'",
       "Doctor Strange, Thor, Superman: no Fantasy or Science fiction (lead 'superhero film'; Wikidata names both)",
       "Twisted Metal (series): TVmaze's Fantasy left out, because its lead says post-apocalyptic (Science fiction)"
+    ]
+  },
+  "evidence_location": "Since 2026-12-16 the GUI evidence is in the package, at apps/kinodex/evidence/ (with layout/). docs/validation/kinodex/evidence/ was removed in the docs commit of that revision; the earlier browser reports and screenshots are in git history (for example `git show 238068c5:docs/validation/kinodex/evidence/report.json`), and the paths of the earlier blocks say so.",
+  "revision_2026_12_16": {
+    "note": "Answer to the re-review of 238068c5 (package 57cab3ee; issuecomment-7760113318, 2026-12-16): 'Small fixes', six must-fixes and no should-fix; with the GUI checks of the round of 2026-12-16 and the GUI evidence moved into the package. Three commits on 238068c5: 71d02b1a (code: apps/kinodex/ without evidence/), a060b60c (evidence: apps/kinodex/evidence/ only) and the docs commit that holds this block. The top-level package fields and the earlier blocks describe earlier packages. Only Node 22 was run.",
+    "commits": {
+      "code": "71d02b1ab13d719e75005430d5678beabc64353a",
+      "evidence": "a060b60c724a4ccd282066283c33563b4f6db19e",
+      "docs": "the commit that adds this block"
+    },
+    "code_sha256": "e369e9a4a08b2cdb4437f1720c12487bd51a0d393f91e644dc21d9126f86fca4",
+    "code_sha256_covers": "apps/kinodex/ without its top-level evidence/ folder, by runtime/verify.cjs digestTree's algorithm (node apps/kinodex/dev/code-hash.cjs); 289 files, 15,664,442 bytes at 71d02b1a (git tree of the whole package there: 422acf42e9030659ff107973fec04c86e0fe57fc)",
+    "code_sha256_named_in": [
+      "../../../apps/kinodex/evidence/report.json",
+      "../../../apps/kinodex/evidence/load-check.json"
+    ],
+    "app_package_commit": "a060b60c724a4ccd282066283c33563b4f6db19e",
+    "app_package_sha256": "455bab695d492f97f1e9e7c736b741f8dfebdc56059e103cafd26289d606cfa7",
+    "app_package_sha256_covers": "apps/kinodex/ with evidence/ included (runtime/verify.cjs digestTree); recorded only outside the package",
+    "app_package_git_tree": "c420518e16aeb539e27c5106127ece5d85155651",
+    "app_package_files": 477,
+    "app_package_bytes": 33522401,
+    "evidence_files": 188,
+    "evidence_bytes": 17857959,
+    "package_hash_agrees_in": [
+      "public-runtime.node22.json",
+      "mcp-walkthrough.node22.json",
+      "dataset-demo.node22.json"
+    ],
+    "tested_node": "v22.23.5",
+    "browser": "Google Chrome 159.0.8154.107 (Playwright 1.65.1 from NODE_PATH; the repository pins 1.56.1; --channel chrome)",
+    "must_fixes": {
+      "1_synopses": "Done. filmSynopsis() splits only at a real sentence end (never after Lt., Col. or v.), takes a story sentence that is not about the making, release, prizes, preparation, twist or ending and does not open with a pronoun for a person, and writes a surname standing alone as the full name from the film's Wikidata cast and crew; synopsis_source.change lists each change; checkSynopsis() checks every synopsis and episode summary. Rebuilt from the 2026-12-12 cache with the network blocked; all 160 film and 47 series synopses read: 35 film synopses, 3 series synopses and 4 episode summaries changed.",
+      "2_malformed_addresses": "Done. route() decodes inside try; noPage() gives Not found for a malformed address, an unknown view (Object.hasOwn), an empty or malformed record ID and extra parts; the session is read before the first route. Browser G1 steps 1-3.",
+      "3_plurals": "Done. '1 review'; the browser test reads every step's page for a count that disagrees with its noun (147 pages, 0 found). Browser G1 step 25.",
+      "4_loading": "Done. A loading panel, 'Loading…' on the status line and as the tab title; a same-page change dims the page; a write says 'Saving…' then 'Loading…'; the tool list and services read once per session, the account again only on a newer version, the catalog once per version. Browser G1 steps 15-18 (12 page changes: 0 reads of the tool list, account or services).",
+      "5_tab_titles": "Done. '<page or item> · Kinodex' on every page, error pages included. Browser G1 step 14 (24 pages).",
+      "6_review_template": "Done. placeInText() and characterInText() in dev/authored-text.cjs; every label-inserting template checked; 18 of 253 review texts changed (6 by the rules: rv-0020, rv-0104, rv-0127, rv-0154, rv-0206, de-0250; 12 by the seeded draw). de-0250: 'it makes Miami look beautiful'."
+    },
+    "checks": {
+      "business": {
+        "tests": 53,
+        "pass": 53,
+        "fail": 0,
+        "also_from_the_package_alone": "53/53 and examples/run.cjs exit 0, with only PATH and LANG"
+      },
+      "verifier": {
+        "checks": 52,
+        "passed": true
+      },
+      "walkthrough": {
+        "checks": 119,
+        "calls": 198,
+        "passed": true
+      },
+      "dataset_demo": {
+        "checks": 36,
+        "failed": 0,
+        "load_request_bytes": 1926114
+      },
+      "realism": "PASS every realism limit",
+      "pictures": "ok: 207 title photographs (7,315,346 bytes), 183 person portraits; no drawn pictures",
+      "coverage": "coverage.json identical to the previous one apart from seed_sha256 (9ed0dfca…) and seed_bytes (1,956,502)",
+      "generators_and_importer": "On a copy of the final package: dev/import-real-catalog.cjs from the 2026-12-12 cache with every network call blocked (964 cache files before and after), then build-contracts, build-fixtures and build-dataset: 0 files differ from the committed package",
+      "browser": {
+        "passed": true,
+        "checks": 410,
+        "steps": 147,
+        "sequences": 25,
+        "unexpected_console": 0,
+        "failed_files": 0,
+        "pages_scanned": 147,
+        "ids": 0,
+        "utc_or_zoneless_times": 0,
+        "plural_errors": 0,
+        "report": "../../../apps/kinodex/evidence/report.json"
+      },
+      "load_check": {
+        "passed": true,
+        "runs": "2 x 120 s (idle, navigating), 2 Agent MCP clients",
+        "page_answers": 160,
+        "background_checks": 69,
+        "tool_list_reads": 0,
+        "busy_answers": 0,
+        "reached_screen": 0,
+        "mcp_reads_ok": 1318,
+        "mcp_reads_locked": 0,
+        "report": "../../../apps/kinodex/evidence/load-check.json"
+      },
+      "layout": "All 14 Kinodex pages measured again on a Host started from 71d02b1a: identical facts; layout_compare.py output byte-identical, average 0.57 over 14 pairs, pass",
+      "merge": "git merge-tree --write-tree 02a6c570 a060b60c: clean (tree be7866274f95b698ef4520df1eba8258a9a02db2); on a scratch copy of that tree the verifier passes 52 checks with package 455bab69… and the business tests pass 53/53. Upstream main changed nothing under apps/kinodex/, runtime/ or docs/validation/kinodex* since the merge base 4d815e7c."
+    },
+    "reports_rerun": [
+      "public-runtime.node22.json",
+      "mcp-walkthrough.node22.json",
+      "dataset-demo.node22.json",
+      "coverage.json",
+      "../../../apps/kinodex/evidence/README.md",
+      "../../../apps/kinodex/evidence/report.json",
+      "../../../apps/kinodex/evidence/load-check.json"
+    ],
+    "not_rerun": [
+      "the Node 18 reports",
+      "base-runtime.json (independent base validator)",
+      "reference-suite.node*.json (repository suite)",
+      "the CI job command"
     ]
   }
 }
