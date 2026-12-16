@@ -14,7 +14,8 @@ function periodIndex(data, t) {
   if (at < instant(anchor)) return 0;
   const a = new Date(anchor), b = new Date(at);
   let k = Math.max(0, (b.getUTCFullYear() - a.getUTCFullYear()) * 12 + b.getUTCMonth() - a.getUTCMonth() - 1);
-  while (instant(periodStart(data, k + 1)) <= at) k++;
+  // A period start written as the last instant of the year 9999 (clamped, see format()) does not move on: stop there.
+  while (instant(periodStart(data, k + 1)) <= at && periodStart(data, k + 1) !== periodStart(data, k)) k++;
   while (k > 0 && instant(periodStart(data, k)) > at) k--;
   return k;
 }

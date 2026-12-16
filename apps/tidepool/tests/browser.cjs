@@ -191,6 +191,20 @@ const git = args => { try { return execFileSync('git', ['-C', pkg, ...args], {en
     await act(page, () => page.click('dialog[open] [data-device="' + device + '"]'));
   }
   const confirmOk = page => act(page, () => page.click('dialog[open] [data-action=dialog-ok]'));
+  // Records the status line together with whether loading placeholders stand, at every change of the page, until the
+  // returned function is called: a page change must say "Loading…" over its placeholders, never "Up to date.".
+  const watchStatus = async page => {
+    await page.evaluate(() => {
+      const log = window.tidepoolStatusLog = [];
+      const sample = () => log.push({status: document.querySelector('#status').textContent, loading: !!document.querySelector('[data-loading]')});
+      window.tidepoolStatusWatch?.disconnect();
+      window.tidepoolStatusWatch = new MutationObserver(sample);
+      window.tidepoolStatusWatch.observe(document.querySelector('#app'), {subtree: true, childList: true, characterData: true});
+      sample();
+    });
+    return () => page.evaluate(() => { window.tidepoolStatusWatch.disconnect(); return window.tidepoolStatusLog; });
+  };
+  const loadedCalmly = log => log.some(x => x.loading && x.status === 'Loading…') && !log.some(x => x.loading && x.status === 'Up to date.');
   const same = (x, y) => JSON.stringify(x) === JSON.stringify(y);
   const text = (page, sel) => page.locator(sel).first().innerText().then(t => t.trim().replace(/\s*\n+\s*/g, ' — '));
   const ids = (page, sel, attr) => page.locator(sel).evaluateAll((xs, a) => xs.map(x => x.getAttribute(a)), attr);
@@ -593,7 +607,8 @@ const git = args => { try { return execFileSync('git', ['-C', pkg, ...args], {en
     });
 
     // Planted refusal chains (the retry standard): what the Host answers while another client holds Core's lock.
-    const RAW = /Business operation not permitted|App is locked|Tool discovery failed|MCP request timed out|-32001|Invalid request token|Access link required|Open the access link printed/;
+    // The Host's and Core's own words, none of which may reach the page.
+    const RAW = /Business operation not permitted|App is locked|Tool discovery failed|MCP request|-32001|Invalid request token|Access link required|Open the access link printed|App handler failed|internal_error|inputSchema|outputSchema/;
     const plant = async (plan) => {
       const used = {tools: 0, call: 0};
       await pageN.route('**/api/tools', async r => { const x = plan.tools?.[used.tools++]; return x ? r.fulfill({status: x[0], contentType: 'application/json', body: JSON.stringify({error: x[1]})}) : r.fallback(); });
@@ -701,7 +716,7 @@ const git = args => { try { return execFileSync('git', ['-C', pkg, ...args], {en
     const screenX = async () => (await text(pageX, '#page')) + ' ' + (await text(pageX, '#status'));
     let secondHost = null;
     await step(pageX, 'Restart the Host (the same port and state folder) and wait, without clicking, in the tab that was already open.',
-      'Within a few seconds the page shows by itself that its access link is no longer valid (its 3 s check met the new Host\'s 401), calmly and under its own tab title, never the Host\'s text; then it stops checking: no request for 7 s.', async () => {
+      'Within a few seconds the page shows by itself that its access link is no longer valid (its 3 s check met the new Host\'s 401), calmly and under its own tab title, never the Host\'s text; then it stops checking: no request for 10 s, even when the tab takes the focus or comes back into view.', async () => {
       pageX.expected = [/status of 401/, /ERR_CONNECTION_REFUSED|Failed to load resource/];
       await pageX.evaluate(() => { window.tidepoolSameTab = true; });
       let refused401 = 0; const on401 = res => { if (res.status() === 401) refused401++; };
@@ -947,11 +962,11 @@ const git = args => { try { return execFileSync('git', ['-C', pkg, ...args], {en
     });
 
     // catalog.search takes at most 200 characters; the playlist's name 100 and its description 300 (tools.json).
-    const refuseOnce = async (tool, match) => {
+    const refuseOnce = async (tool, match, status = 'invalid_arguments', message = 'One of the arguments is not valid.') => {
       let used = 0;
       await pageN.route('**/api/call', async (r, req) => {
         let body = null; try { body = JSON.parse(req.postData() || '{}'); } catch {}
-        if (used === 0 && body?.name === tool && match(body.arguments || {})) { used++; return r.fulfill({status: 200, contentType: 'application/json', body: JSON.stringify({status: 'invalid_arguments', message: 'One of the arguments is not valid.', app_id: 'tidepool'})}); }
+        if (used === 0 && body?.name === tool && match(body.arguments || {})) { used++; return r.fulfill({status: 200, contentType: 'application/json', body: JSON.stringify({status, message, app_id: 'tidepool'})}); }
         return r.fallback();
       });
       return () => used;
@@ -1118,6 +1133,198 @@ const git = args => { try { return execFileSync('git', ['-C', pkg, ...args], {en
       check('A6 Back closes an open confirmation without its action; the page before shows, and nothing is removed', open1 === 0 && back.h2 === 'Home' && !/Nothing was removed/.test(back.status)
         && same((await playlist(a, 'pl-priya-saturdays')).tracks.map(t => t.track_id), before) && open2 === 0 && fwd.h2 === 'Saturday mornings');
       return 'Back: "' + back.title + '", dialog open ' + open1 + '; Forward: "' + fwd.title + '"';
+    });
+    await step(pageN, 'On Create playlist type the name "Rainy day" and click Create; then click "Edit details and sharing", type a description and click Save.',
+      'Each time, while the playlist page loads after the write, placeholders stand and the status line says "Loading…", never the page before it\'s "Up to date."; then it says "Created “Rainy day”." and "Saved “Rainy day”.".', async () => {
+      await route(pageN, '#/playlist-new');
+      await pageN.fill('input[name=name]', 'Rainy day');
+      let stop = await watchStatus(pageN);
+      await click(pageN, '[data-action=create-playlist-submit]'); await statusIs(pageN, 'Created');
+      const createdLog = await stop(), createdStatus = await text(pageN, '#status'), made = await playlistNamed(a, 'Rainy day');
+      await click(pageN, '[data-action=edit-playlist]');
+      await pageN.fill('textarea[name=description]', 'For grey afternoons.');
+      stop = await watchStatus(pageN);
+      await click(pageN, '[data-action=save-playlist]'); await statusIs(pageN, 'Saved');
+      const savedLog = await stop(), savedStatus = await text(pageN, '#status');
+      check('A4 after Create playlist the move to the new playlist says "Loading…" over the placeholders, never "Up to date.", then "Created “Rainy day”."',
+        !!made && loadedCalmly(createdLog) && createdStatus === 'Created “Rainy day”.' && new URL(pageN.url()).hash === '#/playlist/' + made.playlist_id);
+      check('A4 after Save details the move back to the playlist says "Loading…" over the placeholders, never "Up to date.", then "Saved “Rainy day”."',
+        loadedCalmly(savedLog) && savedStatus === 'Saved “Rainy day”.' && (await playlist(a, made.playlist_id)).description === 'For grey afternoons.');
+      const shown = log => [...new Set(log.map(x => (x.loading ? '[placeholders] ' : '') + x.status))].join(' → ');
+      return 'Create: ' + shown(createdLog) + '; Save: ' + shown(savedLog);
+    });
+    const houston = (await a.agent.call('tidepool.shows.get_episodes', {show_id: 'show-fieldnotes', limit: 1})).total;
+    const standingAfter = async (p, action) => {
+      const n = Number(await p.getAttribute('#app', 'data-standing') || 0);
+      await action();
+      await p.waitForFunction(n => Number(document.querySelector('#app').dataset.standing || 0) > n && document.querySelector('#app').getAttribute('aria-busy') === 'false', n);
+    };
+    await step(pageN, 'On Houston We Have a Podcast click "See all ' + houston + ' episodes" while Tidepool refuses that read once (planted invalid_arguments); click it again. Then click Refresh while the show\'s own read is refused once (invalid_arguments); then Refresh while that read answers not_found once.',
+      'The refused "See all" does not turn the show page into Not found: the page stays as it was drawn, the status line says why, and "See all" is offered again; the next click lists every episode. A refused Refresh leaves the page standing too, though it re-reads the show itself. A not_found (the show gone) shows Not found.', async () => {
+      await route(pageN, '#/show/show-fieldnotes');
+      const used = await refuseOnce('tidepool.shows.get_episodes', x => x.show_id === 'show-fieldnotes' && x.limit !== 20);
+      await standingAfter(pageN, () => pageN.click('[data-action=all-episodes]'));
+      const kept = await pageView(pageN), code = await pageN.getAttribute('#status', 'data-code'), rows = await pageN.locator('.ep-list [data-episode-id]').count(), again = await pageN.locator('[data-action=all-episodes]').count();
+      await pageN.unroute('**/api/call');
+      await click(pageN, '[data-action=all-episodes]');
+      const all = await pageN.locator('.ep-list [data-episode-id]').count();
+      check('2d a refused "See all" leaves the standing show page as drawn, never Not found: the status line says why and "See all" is offered again; the next click lists every episode',
+        used() === 1 && kept.notFound === 0 && kept.h2 === 'Houston We Have a Podcast' && kept.title === 'Houston We Have a Podcast – Tidepool Audio' && code === 'invalid_arguments'
+        && /shows what was read before/.test(kept.status) && !RAW.test(kept.status + kept.text) && rows === 20 && again === 1 && all === houston);
+      const own = await refuseOnce('tidepool.catalog.get_item', x => x.item_id === 'show-fieldnotes');
+      await standingAfter(pageN, () => pageN.click('[data-action=refresh]'));
+      const kept2 = await pageView(pageN), rows2 = await pageN.locator('.ep-list [data-episode-id]').count();
+      await pageN.unroute('**/api/call');
+      check('2d a Refresh whose read of the show itself is refused (invalid_arguments) leaves the standing page as drawn', own() === 1 && kept2.notFound === 0 && kept2.h2 === 'Houston We Have a Podcast'
+        && /shows what was read before/.test(kept2.status) && rows2 === houston);
+      const gone = await refuseOnce('tidepool.catalog.get_item', x => x.item_id === 'show-fieldnotes', 'not_found', 'No such show.');
+      await refreshPage(pageN);
+      const missing = await pageView(pageN);
+      await pageN.unroute('**/api/call');
+      check('A5 a not_found for the show\'s own read (the show gone elsewhere) still shows Not found', gone() === 1 && missing.notFound === 1 && missing.title === 'Not found – Tidepool Audio' && missing.status !== 'Up to date.');
+      return 'See all refused: "' + kept.status.slice(0, 80) + '" (' + rows + ' rows kept); then ' + all + ' episodes; Refresh refused: ' + rows2 + ' rows kept; not_found: "' + missing.title + '"';
+    });
+    const CORE_WORDS = /App handler failed|internal_error|MCP request|inputSchema|outputSchema/;
+    await step(pageN, 'Through the page, try extreme values: on an episode type 0, -1, 2^53 (9007199254740992), 99999999:00:00 and 0:00 into "Resume from" and click "Set position"; on History force the page size to 0, -1 and 2^53; on a followed show force "Automatic downloads" to 2^53 and "Remove played downloads" to 0 and click Save; open addresses with a date or a huge number in them.',
+      'Each typed time outside 1 s to 86,400 s gets the page\'s own message and nothing is sent; each forced value is refused by Tidepool (invalid_arguments) and said in place, in the page\'s own words, while the page stays; addresses show the page with a note, or Not found for an ID. Core\'s words ("App handler failed", "internal_error", "MCP request …") never reach the page.', async () => {
+      const reads = apiNames(pageN);
+      await route(pageN, '#/episode/ep-kettletheory-007');
+      const label = await text(pageN, '[data-progress] label.field > span:first-child'), said = [];
+      for (const typed of ['0', '-1', '9007199254740992', '99999999:00:00', '0:00']) {
+        await pageN.fill('[data-progress] input[name=position]', typed); await pageN.click('[data-action=set-position]');
+        await pageN.waitForFunction(() => ['range', 'format'].includes(document.querySelector('[data-progress] .inline-error')?.dataset.code));
+        said.push(typed + ': ' + await text(pageN, '[data-progress] .inline-error'));
+        await pageN.evaluate(() => { const b = document.querySelector('[data-progress] .inline-error'); b.textContent = ''; delete b.dataset.code; });
+      }
+      const ep = await pageView(pageN);
+      check('2c "Resume from" says it is required, and 0, -1, 2^53, 99999999:00:00 and 0:00 each get the page\'s own message; the episode page stays and no position is sent',
+        label === 'Resume from (min:sec) (required)' && said.length === 5 && !said.some(x => CORE_WORDS.test(x)) && /0: Enter a time after 0:00/.test(said[0]) && /past the end of this/.test(said[2]) && /past the end of this/.test(said[3])
+        && /^-1: Enter a time such as/.test(said[1]) && ep.notFound === 0 && !reads.names.includes('tidepool.progress.set'));
+      await nav(pageN, 'history');
+      // The rows History shows as usual (the "Show more" pages an earlier step asked for are kept).
+      const usual = await pageN.locator('[data-session-id]').count(), pages = [];
+      for (const v of ['0', '-1', '9007199254740992']) {
+        await pageN.evaluate(v => { const o = document.querySelector('[aria-label="History filters"] select[name=limit] option'); o.value = v; o.selected = true; }, v);
+        await click(pageN, '[data-action=filter-history]');
+        const h = await pageView(pageN), note = await text(pageN, '[data-code=filter_refused]').catch(() => '');
+        pages.push({v, h2: h.h2, note, rows: await pageN.locator('[data-session-id]').count(), raw: RAW.test(h.text + h.status)});
+      }
+      check('2c a page size forced to 0, -1 or 2^53 is refused by Tidepool and said in place in the page\'s own words; History stays with the whole history', usual >= 50 && pages.every(x => x.h2 === 'History' && /couldn’t accept that/.test(x.note) && x.rows === usual && !x.raw));
+      await route(pageN, '#/show/show-lanternledger');
+      const before = (await a.agent.call('tidepool.follows.list', {id: PRIYA})).follows.find(f => f.show_id === 'show-lanternledger');
+      const saves = [];
+      for (const [name, v] of [['auto_download_count', '9007199254740992'], ['auto_delete_days', '0']]) {
+        await pageN.evaluate(([name, v]) => { const s = document.querySelector('[data-follow-settings] select[name=' + name + ']'); const o = [...s.options].find(x => !x.selected) || s.options[0]; o.value = v; o.selected = true; }, [name, v]);
+        await pageN.click('[data-action=save-follow-settings]'); await refused(pageN, 'invalid_arguments');
+        saves.push(name + '=' + v + ': ' + await text(pageN, '[data-follow-settings] .inline-error'));
+        await route(pageN, '#/show/show-lanternledger');
+      }
+      const after = (await a.agent.call('tidepool.follows.list', {id: PRIYA})).follows.find(f => f.show_id === 'show-lanternledger');
+      check('2c follow settings forced to 2^53 or 0 are refused by Tidepool and said in the form in the page\'s own words; nothing changes', saves.length === 2 && saves.every(x => /couldn’t accept that/.test(x) && !CORE_WORDS.test(x)) && same(before, after));
+      const addresses = [];
+      for (const h of ['#/history/0001-01-01', '#/history/9999-12-31', '#/notifications/9007199254740992', '#/search/HAIM/-1', '#/episode/9999-12-31', '#/upnext/9007199254740992']) {
+        await route(pageN, h);
+        const v = await pageView(pageN), note = await text(pageN, '[data-address-note]').catch(() => '');
+        addresses.push({h, notFound: v.notFound, note: !!note, raw: RAW.test(v.text + v.status), error: await pageN.locator('[data-load-error]').count()});
+      }
+      reads.stop();
+      check('2c addresses holding a date or a huge number show the page with a note, or Not found for an ID; never an error page or Core\'s words',
+        addresses.every(x => !x.raw && x.error === 0 && (x.h === '#/episode/9999-12-31' ? x.notFound === 1 : x.notFound === 0 && x.note)));
+      return said.join(' / ') + '; page size: ' + pages.map(x => x.v + ' "' + x.note.slice(0, 40) + '"').join(', ') + '; ' + saves.join(' / ');
+    });
+    await step(pageN, 'Open Up Next while its read answers Core\'s internal_error ("App handler failed", planted); on History click "Show more" while the next page answers it; on an album click Save while the save answers it; then open Downloads while the Host answers 500 "MCP request failed" once.',
+      'Core\'s and the Host\'s words never reach the page: the page being opened says "This page couldn’t load" with Tidepool couldn’t complete that, and Go to Home (a 500 offers Try again); the standing History page stays as drawn; the album says the save could not be completed. Every message is the page\'s own.', async () => {
+      await route(pageN, '#/home');
+      const coreFail = ['internal_error', 'App handler failed'];
+      let used = await refuseOnce('tidepool.upnext.get', () => true, ...coreFail);
+      await route(pageN, '#/upnext');
+      const opening = await pageView(pageN), home = await pageN.locator('[data-action=go-home]').count();
+      await pageN.unroute('**/api/call');
+      check('Unknown errors: Core\'s internal_error on a page being opened says "This page couldn’t load" in the page\'s own words, with Go to Home', used() === 1 && opening.title === 'This page couldn’t load – Tidepool Audio'
+        && /Tidepool couldn’t complete that, and nothing was changed\./.test(opening.text + opening.status) && !RAW.test(opening.text + opening.status) && home === 1);
+      await nav(pageN, 'history');
+      await pageN.selectOption('[aria-label="History filters"] select[name=limit]', '50'); await click(pageN, '[data-action=filter-history]');
+      const drawn = await pageN.locator('[data-session-id]').count();
+      used = await refuseOnce('tidepool.history.list', x => (x.offset || 0) >= drawn, ...coreFail);
+      await standingAfter(pageN, () => pageN.click('[data-action=show-more]'));
+      const standing = await pageView(pageN), rows = await pageN.locator('[data-session-id]').count();
+      await pageN.unroute('**/api/call');
+      check('Unknown errors: Core\'s internal_error on a standing page leaves it as drawn and says so in the page\'s own words', used() === 1 && standing.h2 === 'History' && rows === drawn && drawn >= 50
+        && /^Tidepool couldn’t complete that, and nothing was changed\. The page shows what was read before\.$/.test(standing.status) && !RAW.test(standing.text + standing.status));
+      const savedAlbums = new Set((await a.agent.call('tidepool.library.list', {id: PRIYA, item_type: 'album'})).items.map(x => x.item_id));
+      const albumId = (await a.agent.call('tidepool.catalog.search', {query: 'HAIM', item_type: 'album', limit: 50})).results.map(x => x.album_id).find(x => !savedAlbums.has(x));
+      await route(pageN, '#/album/' + albumId);
+      used = await refuseOnce('tidepool.library.save', () => true, ...coreFail);
+      await pageN.click('[data-action=save-album]'); await refused(pageN, 'internal_error');
+      const write = await pageView(pageN), tip = await pageN.evaluate(() => [...document.querySelectorAll('[title]')].map(x => x.title).join(' '));
+      await pageN.unroute('**/api/call');
+      check('Unknown errors: Core\'s internal_error on a write is said in the page\'s own words, in no tooltip either, and nothing is saved', used() === 1 && write.status === 'Tidepool couldn’t complete that, and nothing was changed.'
+        && !RAW.test(write.text + write.status + tip) && !(await a.agent.call('tidepool.library.list', {id: PRIYA, item_type: 'album'})).items.some(x => x.item_id === albumId));
+      let host500 = 0;
+      await pageN.route('**/api/call', async (r, req) => {
+        let name = null; try { name = JSON.parse(req.postData() || '{}').name; } catch {}
+        if (name === 'tidepool.downloads.list' && host500++ === 0) return r.fulfill({status: 500, contentType: 'application/json', body: JSON.stringify({error: 'MCP request failed: App handler failed (internal_error)'})});
+        return r.fallback();
+      });
+      pageN.expected = [/status of 500/];
+      await route(pageN, '#/downloads');
+      const h500 = await pageView(pageN), retry = await pageN.locator('[data-action=try-again]').count();
+      await pageN.unroute('**/api/call');
+      await click(pageN, '[data-action=try-again]');
+      pageN.expected = [];
+      const back = await pageView(pageN);
+      check('Unknown errors: a Host 500 with Core\'s words in it says "This page couldn’t load" in the page\'s own words, with Try again, which then shows Downloads', host500 >= 1 && h500.title === 'This page couldn’t load – Tidepool Audio'
+        && !RAW.test(h500.text + h500.status) && retry === 1 && back.h2 === 'Downloads');
+      return 'opening: "' + opening.status + '"; standing: "' + standing.status + '"; write: "' + write.status + '"; Host 500: "' + h500.status + '"';
+    });
+    await step(pageN, 'On NASA\'s Curious Universe click "✓ Following" and press Escape; on Up Next click "Clear all" and press Escape.',
+      'Each button says it opens a dialog and whether it is open (aria-expanded true while the confirmation is open, false after); Escape closes it without its action and the focus is back on the button.', async () => {
+      if (!(await queue(a)).length) { const q = await a.agent.call('tidepool.upnext.get', {id: PRIYA}); await a.write('tidepool.upnext.set', {id: PRIYA, episode_ids: ['ep-kettletheory-007'], expected_list_version: q.list_version}); }
+      const seen = [];
+      for (const [hash, sel] of [['#/show/show-harborhours', '[data-action=unfollow]'], ['#/upnext', '[data-action=clear-queue]']]) {
+        await route(pageN, hash);
+        const closedBefore = await pageN.getAttribute(sel, 'aria-expanded'), popup = await pageN.getAttribute(sel, 'aria-haspopup');
+        await pageN.click(sel); await pageN.waitForSelector('dialog[open] [data-action=dialog-ok]');
+        const open = await pageN.getAttribute(sel, 'aria-expanded');
+        await pageN.keyboard.press('Escape');
+        await pageN.waitForFunction(sel => !document.querySelector('dialog[open]') && document.querySelector(sel)?.getAttribute('aria-expanded') === 'false', sel, {timeout: 2000});
+        seen.push({sel, popup, closedBefore, open, focused: await pageN.evaluate(sel => document.activeElement === document.querySelector(sel), sel)});
+      }
+      const followed = (await a.agent.call('tidepool.follows.list', {id: PRIYA})).follows.some(f => f.show_id === 'show-harborhours'), queued = (await queue(a)).length;
+      check('A6 the Unfollow and Clear all confirmation buttons carry aria-haspopup and aria-expanded (true while open, false after); Escape closes each without its action and the focus returns to the button',
+        seen.every(x => x.popup === 'dialog' && x.closedBefore === 'false' && x.open === 'true' && x.focused) && followed && queued > 0);
+      return seen.map(x => x.sel + ': ' + x.closedBefore + ' → ' + x.open + ' → false').join('; ');
+    });
+    await step(pageN, 'With Home open and idle, a separate Agent MCP session saves an album; the page\'s 3 s check sees the change, and the read that would redraw the page meets the Host\'s 401 (planted, as after a restart). Then paste the access link.',
+      'The page shows the calm access-link page by itself, not the old page with "Up to date.", and stops checking; the pasted link opens Home again.', async () => {
+      await route(pageN, '#/home'); await pageN.click('#page h2');
+      const base = (await a.agent.call('tidepool.family.get')).version;
+      let changed = false, refused401 = 0, later = 0;
+      await pageN.route('**/api/call', async (r, req) => {
+        let name = null; try { name = JSON.parse(req.postData() || '{}').name; } catch {}
+        if (name !== 'tidepool.family.get') return r.fallback();
+        if (changed) { refused401++; return r.fulfill({status: 401, contentType: 'application/json', body: JSON.stringify({error: 'Access link required'})}); }
+        const res = await r.fetch(), body = await res.json();
+        if (body.version && body.version.revision !== base.revision) changed = true;
+        return r.fulfill({response: res, json: body});
+      });
+      pageN.expected = [/status of 401/];
+      const syncs = Number(await pageN.getAttribute('#app', 'data-syncs') || 0);
+      const savedAlbums = new Set((await a.agent.call('tidepool.library.list', {id: PRIYA, item_type: 'album'})).items.map(x => x.item_id));
+      const albumId = (await a.agent.call('tidepool.catalog.search', {query: 'HAIM', item_type: 'album', limit: 50})).results.map(x => x.album_id).find(x => !savedAlbums.has(x));
+      await a.write('tidepool.library.save', {id: PRIYA, item_type: 'album', item_id: albumId});
+      await pageN.waitForSelector('[data-access-link]', {timeout: 15000});
+      const shown = await pageView(pageN);
+      const count = r => { if (new URL(r.url()).pathname.startsWith('/api/')) later++; };
+      pageN.on('request', count); await pageN.waitForTimeout(7000); pageN.off('request', count);
+      await pageN.unroute('**/api/call'); pageN.expected = [];
+      check('The 401 met by the quiet re-read after a change elsewhere shows the calm access-link page (not the old page with "Up to date.") and stops the checks', changed && refused401 === 1 && shown.status !== 'Up to date.'
+        && /access link is no longer valid/.test(shown.text) && shown.title === 'Access link needed – Tidepool Audio' && !RAW.test(shown.text + shown.status) && later === 0
+        && Number(await pageN.getAttribute('#app', 'data-syncs') || 0) === syncs);
+      await act(pageN, () => pageN.goto(a.accessUrl));
+      const home = await pageView(pageN);
+      check('The access link pasted afterwards opens Home again', /Continue listening/.test(home.text) && home.title === 'Home – Tidepool Audio');
+      return '"' + shown.title + '", ' + refused401 + ' answer 401, then ' + later + ' requests in 7 s; after the link: "' + home.title + '"';
     });
 
     // ================= Run B: example 2, the road-trip playlist; then an invitation =================
@@ -1404,9 +1611,13 @@ const git = args => { try { return execFileSync('git', ['-C', pkg, ...args], {en
       const qd = (await pp.agent.call('tidepool.plan.preview_change', {plan_id: 'duo'})).quote;
       check('W5 the preview shows the quote\'s start and next bill', qd.allowed && (await pageP.getAttribute('[data-effective]', 'data-effective')) === qd.effective_at && Number(await pageP.getAttribute('[data-next-invoice]', 'data-next-invoice')) === qd.next_invoice.amount_cents);
       const preview = await text(pageP, '[data-quote]');
+      const stop = await watchStatus(pageP);
       await click(pageP, '[data-action=confirm-plan]');
+      const moved = await stop();
       const f = await family(pp);
       check('W5 the downgrade is scheduled for period end at the quoted price', f.plan.plan_id === 'family' && f.plan.scheduled_change?.plan_id === 'duo' && f.billing.next_invoice.amount_cents === qd.next_invoice.amount_cents && (await pageP.locator('[data-scheduled=duo]').count()) === 1);
+      check('A4 after the plan change is confirmed, the move to Family plan says "Loading…" over the placeholders, never "Up to date.", then the change', loadedCalmly(moved)
+        && /^Tidepool Duo starts /.test(await text(pageP, '#status')) && new URL(pageP.url()).hash === '#/family');
       return 'Preview: ' + preview + ' — then: ' + await text(pageP, '[data-scheduled]');
     });
     await step(pageP, 'Click "Keep Family".', 'The scheduled change is revoked; the next bill is $17.99 again.', async () => {

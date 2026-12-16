@@ -51,6 +51,10 @@ Applied the same way to all 14 pairs, the rule labels none qualitative. `plan` a
 
 ## What was changed
 
+Later on 2026-12-16, after the pre-push audit of that day's GUI round ("Loading…" after a write's move to another page, See all on a standing show page, extreme values, calm wording for unknown refusals, "Resume from (min:sec) (required)", `aria-expanded` on the confirmation buttons):
+- **All 14 pairs were measured again** on the changed page, in one run with a freshly started Host (port 8900), into a scratch file: every fact of every pair is the same as committed, so every score and the average (0.5010; 0.500964 before rounding) are unchanged.
+- **The `episode` pair's picture was taken again** (`measure.py ... --only episode`, then `slim.sh`, `layout_compare.py` and `finish.py`), because its page now shows "(required)" after "Resume from (min:sec)". Its facts are unchanged, so `candidate.json` and `layout-compare.txt` are byte-identical; `report/index.html` changes only in its build time. The other pictures show no visible change and were kept.
+
 On 2026-12-16, in the GUI round of that day (Not found for addresses that are no page, tab titles, a loading state, the page's 3 s re-read of changes made elsewhere, menus, required fields; App README, Web page):
 - **All 14 pairs were measured again** on the changed page, in one run with a freshly started Host, into a scratch file: every fact of every pair is the same as committed, so every score and the average (0.5010) are unchanged. The loading placeholders are gone before a page is measured (`measure.py` waits until the page is no longer busy), and nothing else that changed is in a measured fact.
 - **The `plan` pair's picture was taken again** (`measure.py ... --only plan`, then `slim.sh`, `layout_compare.py` and `finish.py`), because its page now shows "Person (required)" in the invite form. Its facts are unchanged, so `candidate.json` and `layout-compare.txt` are byte-identical; `report/index.html` changes only in its build time. The other pictures show no visible change and were kept.

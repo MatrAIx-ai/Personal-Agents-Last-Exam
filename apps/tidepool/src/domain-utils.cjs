@@ -16,8 +16,12 @@ function offsetOf(ts) {
   const m = /([+-])(\d{2}):(\d{2})$/.exec(ts);
   return m ? (m[1] === '-' ? -1 : 1) * (Number(m[2]) * 60 + Number(m[3])) : 0;
 }
+// A timestamp is written with a four-digit year, as the schemas' date-time requires. A time derived past either end
+// (the billing period after the clock was moved to 9999-12-31 would end in the year 10000) is written as that end:
+// clamped, never a malformed string or a RangeError (Core's "App handler failed").
+const FIRST_MS = Date.parse('0000-01-01T00:00:00.000Z'), LAST_MS = Date.parse('9999-12-31T23:59:59.999Z');
 function format(ms, offsetMin) {
-  const local = new Date(ms + offsetMin * MINUTE).toISOString();
+  const local = new Date(Math.min(LAST_MS, Math.max(FIRST_MS, ms + offsetMin * MINUTE))).toISOString();
   const frac = local.slice(19, 23) === '.000' ? '' : local.slice(19, 23);
   if (offsetMin === 0) return local.slice(0, 19) + frac + 'Z';
   const abs = Math.abs(offsetMin);

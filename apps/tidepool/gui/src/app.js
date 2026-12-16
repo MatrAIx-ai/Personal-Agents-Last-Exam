@@ -30,7 +30,7 @@ const REMOVED = {auto_delete: 'deleted automatically after it was played', manua
   member_removed: 'the member left the plan', auto_download_limit: 'replaced by a newer automatic download'};
 const NEEDS = {offline_check_overdue: 'the device has been offline for more than 30 days', payment_grace_expired: 'a payment is overdue'};
 const root = document.querySelector('#app');
-// A button that opens a menu or a chooser in the dialog.
+// A button that opens a menu, a chooser or a confirmation in the dialog.
 const POPUP = {'aria-haspopup': 'dialog', 'aria-expanded': 'false'};
 let csrf = '', tools = new Set(), fam = null, me = null;
 // The version observed by the read that rendered the current page. Writes send it unchanged, so a change made
@@ -587,7 +587,9 @@ async function request(url, method = 'GET', value) {
   // holds when /session refuses an access link (403): it is an earlier one, from before the Host was restarted.
   if (r.status === 403 && out.error === 'Invalid request token') throw Object.assign(Error(MESSAGES.session_expired), {code: 'session_expired', detail: ''});
   if (r.status === 401 || url === '/session' && r.status === 403) throw Object.assign(Error(MESSAGES.access_link), {code: 'access_link', detail: ''});
-  if (!r.ok) throw Object.assign(Error(out.error || 'Request failed'), {code: 'http_' + r.status});
+  // Any other refusal by the Host is said in the page's own words; the Host's text is kept out of sight (in `detail`,
+  // which only the lock check reads, never the page).
+  if (!r.ok) throw Object.assign(Error(r.status === 403 ? HOST_FORBIDDEN : UNKNOWN), {code: 'http_' + r.status, detail: String(out.error || '')});
   return out;
 }
 // Plain wording for every refusal Tidepool and Core can return; explain() adds what the page knows.
@@ -612,8 +614,16 @@ const MESSAGES = {
   invalid_arguments: 'Tidepool couldn’t accept that: something is missing or not valid.',
   permission_denied: 'This page can read Tidepool but can’t make changes.',
   idempotency_conflict: 'This request was already used for a different change. Try again.',
+  not_collaborator: 'Only the playlist’s owner and its collaborators can change its songs.',
   busy: BUSY
 };
+// A refusal the page has no words for (Core's own, such as internal_error after a handler failed, or one Tidepool may
+// add later) is never shown in the words it came with: Core's words ("App handler failed", "internal_error", "MCP
+// request …") and the Host's never reach the page. Core rolls back a call it could not complete, so nothing changed.
+const UNKNOWN = 'Tidepool couldn’t complete that, and nothing was changed.';
+const HOST_FORBIDDEN = 'Tidepool doesn’t allow this page to do that.';
+// Tidepool's own wording of a refusal is kept (explain() uses it) unless it is Core's.
+const CORE_TEXT = /App handler failed|internal_error|MCP request|inputSchema|outputSchema|request_id|Arguments do not match/i;
 // Core's file lock gives up after 2.5 s while another client (an Agent making back-to-back reads) holds it. The Host
 // then answers 400 "App is locked" (Core's -32001), 400 "MCP request timed out" (its own wait for Core), 400 "Tool
 // discovery failed" (its own tools/list timed out on /api/tools), or 403 "Business operation not permitted" for a tool
@@ -626,8 +636,8 @@ const MESSAGES = {
 // Host was restarted: the page says to open the access link the Host printed). When the budget runs out the page says
 // Tidepool is busy, never the Host's own text.
 const READ_BACKOFF_MS = [400, 900, 1800, 3500], WRITE_BACKOFF_MS = [200, 400, 800, 1600];
-const lockRefusal = (e, name) => (e.code === 'http_400' && /App is locked|-32001|Tool discovery failed|MCP request timed out/.test(e.message))
-  || (e.code === 'http_403' && e.message === 'Business operation not permitted' && !!name && !!tools && tools.has(name));
+const lockRefusal = (e, name) => (e.code === 'http_400' && /App is locked|-32001|Tool discovery failed|MCP request timed out/.test(e.detail || ''))
+  || (e.code === 'http_403' && e.detail === 'Business operation not permitted' && !!name && !!tools && tools.has(name));
 const pause = ms => new Promise(done => setTimeout(done, ms));
 async function retrying(label, attemptFn, refused, schedule) {
   for (let attempt = 0; ; attempt++) {
@@ -644,7 +654,10 @@ async function call(name, args = {}) {
   const write = WRITES.some(k => T[k] === name);
   const r = await retrying(name, () => request('/api/call', 'POST', {name, arguments: args}), e => lockRefusal(e, name), write ? WRITE_BACKOFF_MS : READ_BACKOFF_MS);
   if (/App is locked/.test(r.message || '')) throw Object.assign(Error(BUSY), {code: 'busy', detail: ''});
-  if (!['ok', 'committed', 'ready'].includes(r.status)) throw Object.assign(Error(MESSAGES[r.status] || r.message || r.status), {code: r.status, detail: r.message});
+  if (!['ok', 'committed', 'ready'].includes(r.status)) {
+    const known = Object.hasOwn(MESSAGES, r.status);
+    throw Object.assign(Error(known ? MESSAGES[r.status] : UNKNOWN), {code: String(r.status || 'error'), detail: known && !CORE_TEXT.test(r.message || '') ? r.message : ''});
+  }
   return r;
 }
 const can = name => tools.has(name);
@@ -675,8 +688,9 @@ const ARITY = {home: 0, search: 2, library: 1, saved: 0, playlist: 2, 'playlist-
 // address is said in the page's own words instead of being sent. Counted in UTF-16 units, as the runtime's schema
 // validator and the browser's maxlength count them (a character outside the Basic Multilingual Plane counts two).
 const QUERY_MAX = 200, TOO_LONG = 'A search can be at most ' + QUERY_MAX + ' characters.';
-// The caps of the other text fields, from the same schemas (playlists.create and update_settings).
-const NAME_MAX = 100, DESC_MAX = 300;
+// The caps of the other text fields, from the same schemas (playlists.create and update_settings), and the largest
+// position progress.set takes (86,400 s).
+const NAME_MAX = 100, DESC_MAX = 300, POSITION_MAX = 86400;
 // A text field stops at its tool's limit (maxlength) and, when it gets there, says so in the page's own words in
 // `note` (a typed or pasted text longer than the limit is cut there by the browser).
 function capped(input, max, message, note) {
@@ -823,7 +837,7 @@ function say(text) { status.textContent = text; delete status.dataset.error; del
 const shown = detail => detail && !RECORD_ID.test(detail) ? prose(detail) : '';
 function fail(error, box) {
   status.textContent = error.message; status.dataset.error = 'true'; status.dataset.code = error.code || 'error'; delete status.dataset.warn; delete status.dataset.loading;
-  if (box) { box.textContent = error.message; box.dataset.code = error.code || 'error'; box.title = shown(error.detail); }
+  if (box) { box.textContent = error.message; box.dataset.code = error.code || 'error'; box.title = /^http_/.test(error.code || '') ? '' : shown(error.detail); }
 }
 function loading(on) {
   root.setAttribute('aria-busy', String(on));
@@ -1322,7 +1336,7 @@ async function showAlbum(r) {
         a.explicit_tracks ? [el('span', {class: 'dot'}, '·'), plural(a.explicit_tracks, 'explicit track')] : null,
         a.availability === 'removed' ? el('span', {class: 'tag removed'}, 'Unavailable') : null))),
   el('div', {class: 'action-row'},
-    can(saved ? T.unsave : T.save) ? button(saved ? '♥ Saved' : '♡ Save to Your Library', {class: 'pill' + (saved ? ' on' : ''), 'data-action': saved ? 'unsave-album' : 'save-album', 'data-toggle': 'save', 'data-saved': String(saved)},
+    can(saved ? T.unsave : T.save) ? button(saved ? '♥ Saved' : '♡ Save to Your Library', {class: 'pill' + (saved ? ' on' : ''), 'data-action': saved ? 'unsave-album' : 'save-album', 'data-toggle': 'save', 'data-saved': String(saved), ...(saved ? POPUP : {})},
       () => saveToggle('album', id, a.title, saved)) : null,
     ...mine.map(d => downloadBadge(d, devs.devices)),
     can(T.download) ? button('↓ Download', {class: 'pill', 'data-action': 'download-album', ...POPUP}, () => chooseDevice(devs.devices, {title: 'Download “' + a.title + '”', sub: plural(a.track_count, 'song') + ' · ' + size(a.bytes), bytes: a.bytes,
@@ -1355,7 +1369,7 @@ async function showTrack(r) {
         link(['album', t.album_id], {}, t.album_title), el('span', {class: 'dot'}, '·'), mmss(t.duration_s), el('span', {class: 'dot'}, '·'), plural(t.plays || 0, 'play') + ' by you',
         t.filtered ? el('span', {class: 'tag filtered'}, 'Filtered for you') : null, t.availability === 'removed' ? el('span', {class: 'tag removed'}, 'Unavailable') : null))),
   el('div', {class: 'action-row'},
-    can(saved ? T.unsave : T.save) ? button(saved ? '♥ Saved' : '♡ Save', {class: 'pill' + (saved ? ' on' : ''), 'data-action': saved ? 'unsave-track' : 'save-track', 'data-toggle': 'save'}, () => saveToggle('track', t.track_id, t.title, saved)) : null,
+    can(saved ? T.unsave : T.save) ? button(saved ? '♥ Saved' : '♡ Save', {class: 'pill' + (saved ? ' on' : ''), 'data-action': saved ? 'unsave-track' : 'save-track', 'data-toggle': 'save', ...(saved ? POPUP : {})}, () => saveToggle('track', t.track_id, t.title, saved)) : null,
     can(T.editTracks) && lists.length ? button('+ Add to playlist', {class: 'pill', 'data-action': 'add-to-playlist', ...POPUP}, () => addToPlaylist(t.track_id, t.title, lists)) : null,
     can(T.download) ? button('↓ Download', {class: 'pill', 'data-action': 'download-track', ...POPUP}, () => chooseDevice(devs.devices, {title: 'Download “' + t.title + '”', sub: size(t.bytes), bytes: t.bytes,
       run: d => write(T.download, {id: me.member_id, device_id: d.device_id, item_type: 'track', item_id: t.track_id}, {done: res => 'Downloading “' + t.title + '” to ' + d.name + ': queued until ' + when(res.completes_at, {date: false}) + '.', context: {device: d, bytes: t.bytes}})})) : null,
@@ -1460,7 +1474,7 @@ async function showShow(r) {
         s.availability === 'removed' ? el('span', {class: 'tag removed'}, 'Removed') : null),
       info.description ? el('p', {class: 'desc'}, info.description) : null)),
   el('div', {class: 'action-row'},
-    f ? (can(T.unfollow) ? button('✓ Following', {class: 'pill on', 'data-action': 'unfollow', 'data-toggle': 'follow', 'data-following': 'true'}, async () => {
+    f ? (can(T.unfollow) ? button('✓ Following', {class: 'pill on', 'data-action': 'unfollow', 'data-toggle': 'follow', 'data-following': 'true', ...POPUP}, async () => {
       if (await confirmDialog({title: 'Unfollow ' + s.title + '?', text: 'New episodes stop arriving and pending automatic deletions are cancelled. Episodes already downloaded stay on your devices until you remove them.', ok: 'Unfollow'}))
         write(T.unfollow, {id: me.member_id, show_id: id}, {done: 'Unfollowed ' + s.title + '. Its downloads were kept.'});
       else say('You still follow ' + s.title + '.');
@@ -1505,8 +1519,13 @@ async function showEpisode(r) {
       ev.preventDefault();
       const s = parsePosition(input.value);
       if (s == null) { box.textContent = 'Enter a time such as 31:10, or a number of minutes.'; box.dataset.code = 'format'; return; }
+      // progress.set takes a position from 1 s to its schema's 86,400 s: a time outside that is said in the page's own
+      // words and not sent (0:00, or a number of minutes so large it is past any episode). Within it, Tidepool itself
+      // refuses a position past this episode's end, and the page explains that refusal.
+      if (s < 1) { box.textContent = 'Enter a time after 0:00, such as 31:10.'; box.dataset.code = 'range'; return; }
+      if (s > POSITION_MAX) { box.textContent = 'That position is past the end of this ' + mmss(e.duration_s) + ' episode. Nothing was changed.'; box.dataset.code = 'range'; return; }
       write(T.setProgress, {id: me.member_id, episode_id: id, state: 'in_progress', position_s: s}, {box, context: {typed: input.value.trim()}, done: '“' + e.title + '” set to ' + mmss(s) + ' (' + mmss(e.duration_s - s) + ' left).'});
-    }}, field('Resume from (min:sec)', input), el('div', {class: 'form-actions'}, el('button', {type: 'submit', 'data-write': '', 'data-action': 'set-position'}, 'Set position'))) : null, box),
+    }}, field(['Resume from (min:sec) ', el('span', {class: 'req'}, '(required)')], input), el('div', {class: 'form-actions'}, el('button', {type: 'submit', 'data-write': '', 'data-action': 'set-position'}, 'Set position'))) : null, box),
   el('div', {class: 'action-row'},
     pos >= 0 ? el('span', {class: 'tag you', 'data-in-queue': pos + 1}, 'In Up Next · #' + (pos + 1)) : null, ...mine.map(d => downloadBadge(d, devs.devices)),
     ...episodeActions({...e, progress: e.progress}, ctx).filter(x => x !== '-' && !x.path).map(x => button(x.text, {class: 'pill', 'data-action': x.action, ...(x.popup ? POPUP : {})}, x.run))),
@@ -1563,7 +1582,7 @@ async function showUpnext() {
   paint(el('h2', {class: 'page-title'}, 'Up Next'), readOnlyNote(),
     q.entries.length ? el('div', {class: 'queue-head', 'data-total': q.total_remaining_s},
       el('span', {}, plural(q.entries.length, 'episode')), el('span', {class: 'dot'}, '·'), el('span', {}, total(q.total_remaining_s) + ' total time remaining at 1×'),
-      writable() && can(T.setUpnext) ? [el('span', {class: 'dot'}, '·'), button('Clear all', {class: 'text-btn', 'data-action': 'clear-queue'}, clearAll)] : null,
+      writable() && can(T.setUpnext) ? [el('span', {class: 'dot'}, '·'), button('Clear all', {class: 'text-btn', 'data-action': 'clear-queue', ...POPUP}, clearAll)] : null,
       el('span', {class: 'spacer'}),
       writable() && can(T.download) ? button('↓ Download all…', {class: 'pill', 'data-action': 'download-all', ...POPUP}, downloadAll) : null,
       q.updated_at ? el('small', {class: 'muted'}, 'Updated ' + when(q.updated_at)) : null) : null,
@@ -1586,7 +1605,7 @@ async function showDownloads() {
       el('small', {}, d.context_title + ' · ' + label(d.item_type) + ' · ' + size(d.bytes) + ' · ' + (d.source === 'auto' ? 'automatic download' : 'downloaded by you') + ' ' + when(d.requested_at, {time: false})
         + (d.played ? ' · played' : '') + (d.auto_delete_at ? ' · deletes ' + when(d.auto_delete_at) : '')),
       el('div', {class: 'ep-state'}, d.status === 'removed' ? el('span', {class: 'muted'}, 'Removed ' + when(d.removed_at) + (d.removed_reason ? ': ' + (REMOVED[d.removed_reason] || label(d.removed_reason)) : '')) : downloadBadge(d, devs.devices))),
-    d.status !== 'removed' && can(T.removeDownload) ? el('div', {class: 'acts'}, button(d.status === 'queued' ? 'Cancel' : 'Remove', {'data-action': 'remove-download'}, () => removeDownload(d, devs.devices))) : el('span'));
+    d.status !== 'removed' && can(T.removeDownload) ? el('div', {class: 'acts'}, button(d.status === 'queued' ? 'Cancel' : 'Remove', {'data-action': 'remove-download', ...POPUP}, () => removeDownload(d, devs.devices))) : el('span'));
   const deviceCard = d => {
     const here = active.filter(x => x.device_id === d.device_id);
     return el('section', {class: 'card', 'data-device-id': d.device_id},
@@ -1610,7 +1629,7 @@ async function showDownloads() {
           el('span', {}, el('strong', {}, 'Include shows you follow'), el('small', {}, 'Leave this off to clear only shows you no longer follow')))),
       el('p', {class: 'store-line', 'data-candidates': candidates.length}, el('span', {}, candidates.length ? plural(candidates.length, 'episode') + ' from ' + listText(shows) : 'No played episodes to clear'),
         el('strong', {}, size(candidates.reduce((n, d) => n + d.bytes, 0)))),
-      candidates.length ? el('div', {class: 'form-actions'}, button('Remove ' + plural(candidates.length, 'played episode'), {class: 'primary', 'data-action': 'clean-up'}, async () => {
+      candidates.length ? el('div', {class: 'form-actions'}, button('Remove ' + plural(candidates.length, 'played episode'), {class: 'primary', 'data-action': 'clean-up', ...POPUP}, async () => {
         const freed = candidates.reduce((n, d) => n + d.bytes, 0);
         if (await confirmDialog({title: 'Remove ' + plural(candidates.length, 'played episode') + '?', text: size(freed) + ' is freed on ' + listText([...new Set(candidates.map(d => devName(d.device_id)))]) + '. Progress, Up Next and your follows are not changed.', ok: 'Remove',
           extra: el('ul', {}, ...shows.map(t => el('li', {}, t + ': ' + plural(candidates.filter(d => d.context_title === t).length, 'episode'))))}))
@@ -1734,7 +1753,7 @@ async function showFamily() {
     el('small', {}, AGE[m.age_group] + ' · joined ' + when(m.joined_at, {time: false}) + (m.downloads ? ' · ' + plural(m.downloads.downloaded + m.downloads.queued + m.downloads.needs_check, 'download') + ', ' + size(m.downloads.bytes) : '')),
     el('small', {'data-filter-text': ''}, 'Explicit content: ' + (m.explicit_filter ? 'filtered (kept in shared playlists, skipped for ' + m.display_name + ')' : 'allowed'))),
     el('div', {class: 'acts'}, mgr && can(T.filter) ? filterSwitch(m) : null,
-      mgr && can(T.removeMember) && m.member_id !== fam.manager_member_id ? button('Remove', {class: 'pill danger', 'data-action': 'remove-member'}, () => removeMember(m)) : null));
+      mgr && can(T.removeMember) && m.member_id !== fam.manager_member_id ? button('Remove', {class: 'pill danger', 'data-action': 'remove-member', ...POPUP}, () => removeMember(m)) : null));
   const nextLine = b.next_invoice ? 'Next bill ' + money(b.next_invoice.amount_cents) + ' on ' + when(b.next_invoice.period_start, {time: false}) + (b.next_invoice.plan_id !== fam.plan.plan_id ? ' (Tidepool ' + label(b.next_invoice.plan_id) + ')' : '') : '';
   paint(el('h2', {class: 'page-title'}, 'Family plan'), readOnlyNote(),
     // As Spotify's account overview: "Your plan" with the plan's name, and the plan change beside it.
@@ -1791,7 +1810,7 @@ async function showMember(r) {
       el('p', {class: 'muted'}, m.explicit_filter ? 'Filtered: explicit tracks are marked in search, kept in shared playlists and skipped when ' + m.display_name + ' listens.' : 'Allowed.'),
       m.status === 'active' && can(T.filter) ? el('div', {class: 'action-row'}, filterSwitch(m)) : null),
     mgr && m.status === 'active' && m.member_id !== fam.manager_member_id && can(T.removeMember) ? el('section', {class: 'card section'}, el('h3', {}, 'Remove from the plan'),
-      el('p', {class: 'muted'}, 'If removed: ' + memberImpact(m) + '.'), el('div', {class: 'action-row'}, button('Remove ' + m.display_name, {class: 'pill danger', 'data-action': 'remove-member'}, () => removeMember(m)))) : null);
+      el('p', {class: 'muted'}, 'If removed: ' + memberImpact(m) + '.'), el('div', {class: 'action-row'}, button('Remove ' + m.display_name, {class: 'pill danger', 'data-action': 'remove-member', ...POPUP}, () => removeMember(m)))) : null);
 }
 const PLAN_IDS = ['individual', 'duo', 'family'];
 const BLOCKED = {
@@ -1947,7 +1966,9 @@ async function refresh({keepStatus = false, quiet = false, force = false} = {}) 
   refreshing++;
   if (!quiet) {
     loading(true);
-    if (!keepStatus) { say('Loading…'); status.dataset.loading = 'true'; }
+    // A page change says so, also the move to the page that shows a write's result (navigate(): Create playlist, Save
+    // details, a plan change), whose status line would otherwise keep the page before it's "Up to date.".
+    if (!keepStatus || moving) { say('Loading…'); status.dataset.loading = 'true'; }
     // The tab names the page being opened as soon as it is known (a section), and never keeps the page before it.
     if (moving) { paint(loadingView()); document.title = (!ID_VIEWS.includes(r.view) && TAB[r.view] && !noPage(r) ? TAB[r.view] + ' – ' : '') + 'Tidepool Audio'; }
   }
@@ -1974,7 +1995,11 @@ async function refresh({keepStatus = false, quiet = false, force = false} = {}) 
     catch (error) {
       // Only the read of the record the address names makes the page Not found: Tidepool has no such record, or cannot
       // read the ID at all (#/artist/%20). Any other refusal is shown in place by the view, or as the page's error page.
-      if (!(error.own && ['not_found', 'invalid_arguments'].includes(error.code))) throw error;
+      // invalid_arguments means the ID cannot be read only while the page is being opened: on a page that stands (its own
+      // read succeeded; "See all", Show more, Refresh, the read after a write), the ID was just read, so the refusal is
+      // about the read's other arguments and the page stays as drawn (the catch below). A not_found still means the
+      // record is gone (deleted elsewhere), so it is Not found whenever it comes.
+      if (!(error.own && ['not_found', 'invalid_arguments'].includes(error.code)) || (standing && error.code === 'invalid_arguments')) throw error;
       if (mine !== ticket) return;
       found = false;
       notFoundView(error.code === 'not_found' ? error.message : 'Tidepool has no such item.');
@@ -1984,14 +2009,16 @@ async function refresh({keepStatus = false, quiet = false, force = false} = {}) 
     if (quiet) for (const d of page.querySelectorAll('details[data-details]')) if (sync.open.includes(d.dataset.details)) d.open = true;
     // "Up to date." only after the page has read its data; Not found claims nothing.
     if (!keepStatus) say(found ? 'Up to date.' : '');
-    else if (status.dataset.loading || status.dataset.code === 'sync_failed' || status.dataset.code === 'changed_elsewhere') say('Up to date.');
+    else if (status.dataset.loading || status.dataset.code === 'sync_failed' || status.dataset.code === 'changed_elsewhere') say(found ? 'Up to date.' : '');
     rendered(quiet);
     if (!quiet) lastUi = structuredClone(ui);
     if (quiet) { refocus(sync.focus); syncState(true); } else refocus(key);
     return true;
   } catch (error) {
     if (mine !== ticket) return false;
-    if (quiet) { if (['session_expired', 'access_link'].includes(error.code)) endSession(error); else syncState(false); return false; }
+    // An ended session met by a quiet render is passed on to poll(), which shows the calm page once this read has
+    // finished (endSession() waits while a read runs, and this one is still running here).
+    if (quiet) { if (['session_expired', 'access_link'].includes(error.code)) throw error; syncState(false); return false; }
     if (error.code === 'access_link' || error.code === 'session_expired') { pollStopped = true; stateView(error); rendered(); return false; }
     if (standing) {
       // The page stays as it was drawn, with its choices as they were; the status line says why it was not read again.

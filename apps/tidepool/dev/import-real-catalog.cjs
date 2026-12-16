@@ -11,7 +11,8 @@
 //                  flags, and for Hacker Public Radio each episode's host name (its CC BY-SA credit).
 // Every record keeps its source (MusicBrainz or Wikidata ID, feed GUID hash and permanent link) and licence. Raw answers
 // are cached under TIDEPOOL_RAW (a folder outside the repository, never committed; default <os tmpdir>/tidepool-real) and reused on
-// a rerun, so a rerun on the same cache writes the same bytes. The User-Agent contact comes from TIDEPOOL_CONTACT.
+// a rerun, so a rerun on the same cache writes the same bytes. The User-Agent contact comes from TIDEPOOL_CONTACT and
+// is sent only to the hosts listed in CONTACT_HOSTS (userAgentFor()); every other host gets a generic User-Agent.
 // MusicBrainz is asked at most once every 2.2 s; other hosts once a second. No e-mail address is stored: Hacker Public
 // Radio's feed author field reads "<obfuscated address> (Host name)", and the importer keeps only the name in brackets.
 // Usage, from apps/tidepool:  TIDEPOOL_RAW=<dir> TIDEPOOL_CONTACT=<url> node dev/import-real-catalog.cjs [--only music|podcasts]
@@ -19,8 +20,24 @@ const fs = require('node:fs'), path = require('node:path'), os = require('node:o
 const pkg = path.resolve(__dirname, '..');
 const RAW = process.env.TIDEPOOL_RAW || path.join(os.tmpdir(), 'tidepool-real');
 const CONTACT = process.env.TIDEPOOL_CONTACT;
-if (!CONTACT) { console.error('Set TIDEPOOL_CONTACT to a contact URL (no e-mail address).'); process.exit(2); }
-const UA = 'Tidepool-import/1.0 (+' + CONTACT + ')';
+// The contact URL is named in the User-Agent only to the hosts this importer is approved to name it to: MusicBrainz,
+// Wikimedia (Wikidata and the English Wikipedia) and the podcast feed hosts it reads (NASA's feeds, megaphone.fm, where
+// they redirect, and Hacker Public Radio, whose episode pages are on its feed's host). Any other host, which a feed's
+// episode link or a redirect could name, gets a generic User-Agent with no contact. A redirect is followed one hop at a
+// time (fetchFollowing()), so the host of each hop decides what that hop is sent.
+const CONTACT_HOSTS = new Set(['musicbrainz.org', 'query.wikidata.org', 'www.wikidata.org', 'en.wikipedia.org', 'www.nasa.gov', 'feeds.megaphone.fm', 'hackerpublicradio.org']);
+const GENERIC_UA = 'Tidepool-import/1.0';
+const userAgentFor = (url, contact) => contact && CONTACT_HOSTS.has(new URL(url).hostname.toLowerCase()) ? GENERIC_UA + ' (+' + contact + ')' : GENERIC_UA;
+async function fetchFollowing(url, accept, contact, fetchImpl = fetch, hops = 5) {
+  let current = url;
+  for (let hop = 0; ; hop++) {
+    const res = await fetchImpl(current, {headers: {'User-Agent': userAgentFor(current, contact), Accept: accept}, redirect: 'manual'});
+    const to = [301, 302, 303, 307, 308].includes(res.status) ? res.headers.get('location') : null;
+    if (!to) return {res, final: current};
+    if (hop >= hops) throw Error('too many redirects for ' + url);
+    current = new URL(to, current).href;
+  }
+}
 const READ_ON = '2026-12-14';
 const WINDOW = ['2025-01-01', '2026-12-31'];
 const ONLY = (process.argv.indexOf('--only') > 0 && process.argv[process.argv.indexOf('--only') + 1]) || null;
@@ -42,12 +59,12 @@ async function cached(kind, url, accept = 'application/json') {
   for (let attempt = 0; attempt < 12; attempt++) {
     const wait = gap - (Date.now() - (last.get(host) || 0)); if (wait > 0) await sleep(wait);
     last.set(host, Date.now());
-    let res;
-    try { res = await fetch(url, {headers: {'User-Agent': UA, Accept: accept}}); } catch (e) { await sleep(Math.min(60000, 5000 * (attempt + 1))); continue; }
+    let res, final;
+    try { ({res, final} = await fetchFollowing(url, accept, CONTACT)); } catch (e) { await sleep(Math.min(60000, 5000 * (attempt + 1))); continue; }
     if (res.status === 429 || res.status === 503 || res.status >= 500) { await sleep(Math.min(60000, 5000 * (attempt + 1))); last.set(host, Date.now()); continue; }
     const body = await res.text();
     fs.writeFileSync(base + '.body', body);
-    fs.writeFileSync(base + '.meta.json', JSON.stringify({url, final_url: res.url, status: res.status, content_type: res.headers.get('content-type'),
+    fs.writeFileSync(base + '.meta.json', JSON.stringify({url, final_url: final, status: res.status, content_type: res.headers.get('content-type'),
       bytes: Buffer.byteLength(body), fetched_at: new Date().toISOString()}));
     if (res.status !== 200) throw Error(kind + ' answered ' + res.status + ' for ' + url);
     return body;
@@ -435,7 +452,12 @@ async function podcasts() {
   fs.writeFileSync(path.join(pkg, 'data/real/podcasts.json'), JSON.stringify(out, null, 1) + '\n');
 }
 
-(async () => {
-  if (!ONLY || ONLY === 'podcasts') await podcasts();
-  if (!ONLY || ONLY === 'music') await music();
-})().catch(e => { console.error(e); process.exit(1); });
+// Run as a script; required (by the business tests' User-Agent check), it only exports the User-Agent rule.
+if (require.main === module) {
+  if (!CONTACT || /@|\s/.test(CONTACT)) { console.error('Set TIDEPOOL_CONTACT to a contact URL (no e-mail address).'); process.exit(2); }
+  (async () => {
+    if (!ONLY || ONLY === 'podcasts') await podcasts();
+    if (!ONLY || ONLY === 'music') await music();
+  })().catch(e => { console.error(e); process.exit(1); });
+}
+module.exports = {CONTACT_HOSTS, GENERIC_UA, userAgentFor, fetchFollowing};

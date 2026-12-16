@@ -1720,3 +1720,102 @@ test('the picture screen refuses publicity and press words in every language it 
   assert.ok(keny && rejected[keny.title] && !byRule(keny) && screen.sourceRow(keny, sourceRows).refused, 'Keny Arkana is refused on review, held by its source row');
   assert.ok(credits['r/art-7e35659f.jpg'] && sourceRows['art-7e35659f'].verdict === 'keep', 'The Tallest Man On Earth keeps its portrait');
 });
+
+test('extreme values: every tool that takes a date, time, number or offset answers 0, negatives, 2^53 and years 0001 and 9999 with invalid_arguments, a valid result or a Tidepool refusal, never a handler failure', () => {
+  // Core refuses a value outside the input schema with invalid_arguments before any handler runs; a value inside it reaches
+  // the handler, which must return a result its output schema accepts or refuse with one of Tidepool's codes. A handler that
+  // throws anything else (a RangeError, a TypeError) is Core's internal_error, "App handler failed".
+  const tools = require('../tools.json'), dir = path.resolve(__dirname, '..');
+  const input = new Map(tools.map(t => [t.name, compile(t.inputSchema, dir)])), output = new Map(tools.map(t => [t.name, compile(t.outputSchema, dir)]));
+  const CODES = new Set(['invalid_arguments', 'invalid_position', 'not_found', 'forbidden', 'unavailable', 'list_version_mismatch', 'storage_full', 'payment_due', 'not_collaborator']);
+  const BIG = 2 ** 53, NUMBERS = [0, -1, -BIG, BIG], DATES = ['0001-01-01', '9999-12-31', '0001-01-01T00:00:00Z', '9999-12-31T23:59:59Z', '0001-01-01T00:00:00+14:00', '9999-12-31T23:59:59.999-12:00'];
+  const me = 'mem-priya', v = {epoch: 1, revision: 0};
+  const write = args => ({expected_version: v, request_id: 'x-1', ...args});
+  const set = (o, p, x) => { const c = structuredClone(o); let t = c; const k = p.split('.'); for (const s of k.slice(0, -1)) t = t[s]; t[k.at(-1)] = x; return c; };
+  const MATRIX = [
+    ['tidepool.catalog.search', {query: 'a'}, ['limit', 'offset'], NUMBERS],
+    ['tidepool.shows.get_episodes', {show_id: 'show-fieldnotes'}, ['limit', 'offset'], NUMBERS],
+    ['tidepool.history.list', {id: me}, ['limit', 'offset'], NUMBERS],
+    ['tidepool.history.list', {id: me}, ['since', 'until'], DATES],
+    ['tidepool.notifications.list', {id: me}, ['limit', 'offset'], NUMBERS],
+    ['tidepool.progress.set', write({id: me, episode_id: 'ep-fieldnotes-112', state: 'in_progress', position_s: 60}), ['position_s', 'expected_version.epoch', 'expected_version.revision'], [...NUMBERS, 86400]],
+    ['tidepool.follows.add', write({id: me, show_id: 'show-staticsignal'}), ['auto_download_count', 'auto_delete_days'], NUMBERS],
+    ['tidepool.follows.update_settings', write({id: me, show_id: 'show-fieldnotes', patch: {auto_download_count: 1}}), ['patch.auto_download_count', 'patch.auto_delete_days'], NUMBERS],
+    ['tidepool.upnext.set', write({id: me, episode_ids: [], expected_list_version: 1}), ['expected_list_version'], NUMBERS],
+    ['tidepool.playlists.update_tracks', write({id: me, playlist_id: 'pl-priya-focus', operations: [{op: 'move', track_id: 'tr-lowtide-01', position: 2}]}), ['operations.0.position', 'expected_track_version'], [...NUMBERS, 500]],
+  ];
+  const outcomes = {};
+  for (const [name, base, fields, values] of MATRIX) for (const field of fields) for (const x of values) {
+    const f = fixture({logging: false}), args = set(base, field, x), key = name.replace('tidepool.', '') + ' ' + field + '=' + x;
+    if (!input.get(name)(args)) { outcomes[key] = 'invalid_arguments'; continue; }
+    try {
+      const out = plugin.handleTool(f.ctx, f.data, name, structuredClone(args));
+      const tool = tools.find(t => t.name === name);
+      assert.ok(output.get(name)({...out.result, status: tool.read_only ? 'ok' : 'committed', app_id: 'tidepool', version: v}), key + ': the result matches the output schema');
+      outcomes[key] = tool.read_only ? 'ok' : 'committed';
+    } catch (error) {
+      assert.ok(typeof error.code === 'string' && CODES.has(error.code), key + ': a Tidepool refusal, not a handler failure (' + error.name + ': ' + error.message + ')');
+      outcomes[key] = error.code;
+    }
+  }
+  // Every negative and 2^53 limit or offset, and every date without a time, is refused by the schema; the ends of time are
+  // read as valid ranges (an empty list past either end), and an offset past the end is an empty page.
+  for (const [k, o] of Object.entries(outcomes)) if (/=(-1|-9007199254740992|9007199254740992)$/.test(k) && !/expected_version|expected_list_version|expected_track_version/.test(k)) assert.equal(o, 'invalid_arguments', k);
+  for (const d of ['0001-01-01', '9999-12-31']) for (const p of ['since', 'until']) assert.equal(outcomes['history.list ' + p + '=' + d], 'invalid_arguments');
+  const f = fixture({logging: false}), all = f.call('tidepool.history.list', {id: me, limit: 1}).total;
+  assert.ok(all > 0);
+  assert.equal(f.call('tidepool.history.list', {id: me, since: '0001-01-01T00:00:00Z', limit: 1}).total, all, 'since the year 1: the whole history');
+  assert.equal(f.call('tidepool.history.list', {id: me, until: '0001-01-01T00:00:00Z'}).total, 0, 'until the year 1: an empty list');
+  assert.equal(f.call('tidepool.history.list', {id: me, since: '9999-12-31T23:59:59Z'}).total, 0, 'since the year 9999: an empty list');
+  assert.equal(f.call('tidepool.history.list', {id: me, until: '9999-12-31T23:59:59.999-12:00', limit: 1}).total, all, 'until the year 9999: the whole history');
+  assert.deepEqual(f.call('tidepool.history.list', {id: me, offset: 100000}).sessions, [], 'an offset past the end: an empty page');
+  assert.equal(outcomes['progress.set position_s=0'], 'invalid_position');
+  assert.equal(outcomes['progress.set position_s=86400'], 'invalid_position');
+  assert.equal(outcomes['upnext.set expected_list_version=9007199254740992'], 'list_version_mismatch');
+  assert.equal(outcomes['playlists.update_tracks expected_track_version=9007199254740992'], 'list_version_mismatch');
+  assert.equal(Object.keys(outcomes).length, 89);
+  assert.ok(!Object.values(outcomes).includes('internal_error'));
+  // The clock at the far end: Infra may move it to the last instant a date-time can name (env.advance_time takes any). Every
+  // read then returns a result its output schema accepts: the billing period that would end in the year 10000 ends at
+  // the last instant of 9999 (clamped). Before 2026-12-16 family.get and plan.preview_change threw a RangeError there.
+  const READS = [['tidepool.family.get', {}], ['tidepool.members.list', {}], ['tidepool.catalog.search', {query: 'a'}], ['tidepool.catalog.get_item', {item_id: 'show-fieldnotes'}],
+    ['tidepool.shows.get_episodes', {show_id: 'show-fieldnotes'}], ['tidepool.playlists.get', {id: me, playlist_id: 'pl-priya-focus'}],
+    ...['individual', 'duo', 'family'].map(p => ['tidepool.plan.preview_change', {plan_id: p}]),
+    ...['devices', 'history', 'progress', 'follows', 'upnext', 'downloads', 'library', 'playlists', 'notifications'].map(n => ['tidepool.' + n + (n === 'progress' || n === 'upnext' ? '.get' : '.list'), {id: me}])];
+  assert.equal(new Set(READS.map(r => r[0])).size, tools.filter(t => t.read_only).length, 'every read tool');
+  for (const now of ['9999-12-31T23:59:59Z', '9999-12-31T23:59:59.999-12:00', '9999-12-31T23:59:59+14:00']) {
+    const late = fixture({logging: false, virtual_now: now});
+    for (const [name, args] of READS) late.call(name, args);   // the harness checks each result against the output schema
+    const fam = late.call('tidepool.family.get', {});
+    assert.ok(Date.parse(fam.billing.period_end) >= Date.parse(fam.billing.period_start) && /^9999-12-31T23:59:59\.999/.test(fam.billing.period_end), now + ': the last period ends at the last instant of 9999 (' + fam.billing.period_end + ')');
+    late.call('tidepool.downloads.add', {id: me, device_id: 'dev-priya-phone', item_type: 'episode', item_id: 'ep-fieldnotes-112'});
+  }
+});
+
+test('the importer names its contact URL in the User-Agent only to MusicBrainz, Wikimedia and the feed hosts it reads, and a generic User-Agent elsewhere, hop by hop through redirects', async () => {
+  const {userAgentFor, fetchFollowing, GENERIC_UA} = require('../dev/import-real-catalog.cjs');
+  const contact = 'https://github.com/byshail', named = GENERIC_UA + ' (+' + contact + ')';
+  for (const u of ['https://musicbrainz.org/ws/2/release?release-group=x', 'https://query.wikidata.org/sparql?format=json', 'https://www.wikidata.org/w/api.php', 'https://en.wikipedia.org/w/api.php',
+    'https://www.nasa.gov/feeds/podcasts/curious-universe', 'https://feeds.megaphone.fm/nationalaeronauticsandspaceadministration', 'https://hackerpublicradio.org/eps/hpr4728/index.html', 'https://MusicBrainz.org/ws/2/'])
+    assert.equal(userAgentFor(u, contact), named, u);
+  for (const u of ['https://www.spotify.com/us/premium/', 'https://rss.wbur.org/onpoint/podcast', 'https://www.wbur.org/', 'https://www.archives.gov/robots.txt', 'https://feeds.npr.org/510325/podcast.xml',
+    'https://musicbrainz.org.example.net/', 'https://evil-musicbrainz.org/', 'https://commons.wikimedia.org/w/api.php', 'http://127.0.0.1:8900/'])
+    assert.equal(userAgentFor(u, contact), GENERIC_UA, u);
+  assert.equal(userAgentFor('https://musicbrainz.org/ws/2/', undefined), GENERIC_UA, 'no contact set: the generic User-Agent');
+  // A redirect is followed one hop at a time: each hop's host decides (NASA's feed to megaphone.fm keeps the contact; an
+  // episode link that leads off the feed's host loses it).
+  const seen = [], ROUTES = {'https://www.nasa.gov/feeds/podcasts/x': 'https://feeds.megaphone.fm/y', 'https://hackerpublicradio.org/eps/1': 'https://www.spotify.com/z'};
+  const fake = async (url, init) => {
+    seen.push([new URL(url).hostname, init.headers['User-Agent'], init.redirect]);
+    const to = ROUTES[url];
+    return {status: to ? 302 : 200, headers: {get: k => (k.toLowerCase() === 'location' ? to || null : null)}};
+  };
+  const nasa = await fetchFollowing('https://www.nasa.gov/feeds/podcasts/x', '*/*', contact, fake), hpr = await fetchFollowing('https://hackerpublicradio.org/eps/1', '*/*', contact, fake);
+  assert.deepEqual(seen, [['www.nasa.gov', named, 'manual'], ['feeds.megaphone.fm', named, 'manual'], ['hackerpublicradio.org', named, 'manual'], ['www.spotify.com', GENERIC_UA, 'manual']]);
+  assert.deepEqual([nasa.final, hpr.final], ['https://feeds.megaphone.fm/y', 'https://www.spotify.com/z']);
+  // The picture scripts name the contact only to Wikimedia Commons and Wikidata (their own fetches); nothing else in dev/ fetches.
+  for (const file of fs.readdirSync(path.join(root, 'dev'), {recursive: true}).filter(f => /\.cjs$/.test(f))) {
+    const src = fs.readFileSync(path.join(root, 'dev', file), 'utf8');
+    if (/\bfetch\(|https?\.get\(|https?\.request\(/.test(src)) assert.ok(['import-real-catalog.cjs', 'collect-pictures.cjs', path.join('pictures', 'originals.cjs')].includes(file), file + ' fetches');
+  }
+});

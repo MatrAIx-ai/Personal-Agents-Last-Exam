@@ -446,6 +446,57 @@ async function main() {
     equal('Reset restores the loaded clock', afterReset.virtual_now, loadedPriya.virtual_now);
     ok('Resetting Priya\'s instance leaves Sam\'s instance as it was', (await snap(sam)).data.sessions.some(s => s.session_id === 'ls-2207'));
 
+    // ------------------------------------------------------------ extreme values over MCP (an instance of its own)
+    // Every tool that takes a date, time, number or offset, with 0, a negative number, 2^53 and the years 0001 and 9999.
+    // Core refuses a value outside the input schema with invalid_arguments; a value inside it gets a valid result or one of
+    // Tidepool's refusals. None may be internal_error ("App handler failed").
+    const edge = await instance('extremes', 'tidepool-priya', minimal, binding, writePolicies);
+    const BIG = 2 ** 53, extremes = {};
+    const probe = async (label, name, args, asWrite = false) => {
+      const r = asWrite ? await write(edge, name, args) : await edge.agent.call(name, args);
+      extremes[label] = r.status;
+      return r;
+    };
+    for (const [name, base] of [['tidepool.catalog.search', {query: 'a'}], ['tidepool.shows.get_episodes', {show_id: 'show-fieldnotes'}], ['tidepool.history.list', {id: 'mem-priya'}], ['tidepool.notifications.list', {id: 'mem-priya'}]])
+      for (const k of ['limit', 'offset']) for (const x of [0, -1, BIG]) await probe(name.replace('tidepool.', '') + ' ' + k + '=' + x, name, {...base, [k]: x});
+    for (const k of ['since', 'until']) for (const d of ['0001-01-01', '9999-12-31', '0001-01-01T00:00:00Z', '9999-12-31T23:59:59Z']) await probe('history.list ' + k + '=' + d, 'tidepool.history.list', {id: 'mem-priya', [k]: d});
+    const pastEnd = await probe('history.list offset=100000', 'tidepool.history.list', {id: 'mem-priya', offset: 100000});
+    for (const x of [0, -1, BIG, 86400]) await probe('progress.set position_s=' + x, 'tidepool.progress.set', {id: 'mem-priya', episode_id: 'ep-fieldnotes-112', state: 'in_progress', position_s: x}, true);
+    for (const [k, xs] of [['auto_download_count', [-1, BIG]], ['auto_delete_days', [0, -1, BIG]]]) for (const x of xs) {
+      await probe('follows.add ' + k + '=' + x, 'tidepool.follows.add', {id: 'mem-priya', show_id: 'show-staticsignal', [k]: x}, true);
+      await probe('follows.update_settings ' + k + '=' + x, 'tidepool.follows.update_settings', {id: 'mem-priya', show_id: 'show-fieldnotes', patch: {[k]: x}}, true);
+    }
+    for (const x of [0, -1, BIG]) await probe('upnext.set expected_list_version=' + x, 'tidepool.upnext.set', {id: 'mem-priya', episode_ids: [], expected_list_version: x}, true);
+    for (const x of [0, -1, BIG, 500]) await probe('playlists.update_tracks position=' + x, 'tidepool.playlists.update_tracks', {id: 'mem-priya', playlist_id: 'pl-priya-focus', operations: [{op: 'move', track_id: 'tr-lowtide-01', position: x}]}, true);
+    for (const x of [0, BIG]) await probe('playlists.update_tracks expected_track_version=' + x, 'tidepool.playlists.update_tracks', {id: 'mem-priya', playlist_id: 'pl-priya-focus', operations: [{op: 'move', track_id: 'tr-lowtide-01', position: 2}], expected_track_version: x}, true);
+    for (const [label, v] of [['epoch=0', {epoch: 0, revision: 0}], ['revision=-1', {epoch: 1, revision: -1}], ['epoch=2^53', {epoch: BIG, revision: BIG}]]) {
+      const r = await edge.agent.call('tidepool.library.save', {id: 'mem-priya', item_type: 'track', item_id: 'tr-juno-01', expected_version: v, request_id: 'extremes-version-' + label.replace(/[^a-z0-9]/gi, '')});
+      extremes['library.save expected_version ' + label] = r.status;
+    }
+    // The values inside the schemas and what each gets; every other value probed is outside its tool's schema.
+    const INSIDE = {'catalog.search offset=0': 'ok', 'shows.get_episodes offset=0': 'ok', 'history.list offset=0': 'ok', 'notifications.list offset=0': 'ok',
+      'history.list since=0001-01-01T00:00:00Z': 'ok', 'history.list since=9999-12-31T23:59:59Z': 'ok', 'history.list until=0001-01-01T00:00:00Z': 'ok', 'history.list until=9999-12-31T23:59:59Z': 'ok',
+      'history.list offset=100000': 'ok', 'progress.set position_s=0': 'invalid_position', 'progress.set position_s=86400': 'invalid_position',
+      'upnext.set expected_list_version=9007199254740992': 'list_version_mismatch', 'playlists.update_tracks position=500': 'invalid_position',
+      'playlists.update_tracks expected_track_version=9007199254740992': 'list_version_mismatch', 'library.save expected_version epoch=2^53': 'stale_version'};
+    const outsideSchema = Object.entries(extremes).filter(([k]) => !Object.hasOwn(INSIDE, k));
+    ok('Extreme values over MCP: all 44 values outside a tool\'s schema (0, negative or 2^53 where not allowed; a date without a time) are invalid_arguments', outsideSchema.length === 44 && outsideSchema.every(([, s]) => s === 'invalid_arguments'));
+    equal('Extreme values over MCP: the 15 values inside the schemas get a valid result or a Tidepool or Core refusal (stale_version), never internal_error',
+      Object.fromEntries(Object.entries(extremes).filter(([k]) => Object.hasOwn(INSIDE, k))), INSIDE);
+    equal('An offset past the end is an empty page with the true total', [pastEnd.sessions.length, pastEnd.total > 0], [0, true]);
+    // The clock moved to the last instant of 9999 (Infra's env.advance_time takes any date-time): every read still answers.
+    equal('Infra moves the clock to 9999-12-31T23:59:59Z', (await advance(edge, '9999-12-31T23:59:59Z')).status, 'committed');
+    const late = {};
+    for (const [name, args] of [['tidepool.family.get', {}], ['tidepool.members.list', {}], ['tidepool.catalog.search', {query: 'a'}], ['tidepool.catalog.get_item', {item_id: 'show-fieldnotes'}],
+      ['tidepool.shows.get_episodes', {show_id: 'show-fieldnotes'}], ['tidepool.playlists.get', {id: 'mem-priya', playlist_id: 'pl-priya-focus'}], ['tidepool.plan.preview_change', {plan_id: 'family'}],
+      ...['devices.list', 'history.list', 'progress.get', 'follows.list', 'upnext.get', 'downloads.list', 'library.list', 'playlists.list', 'notifications.list'].map(n => ['tidepool.' + n, {id: 'mem-priya'}])])
+      late[name.replace('tidepool.', '')] = (await edge.agent.call(name, args)).status;
+    late['downloads.add'] = (await write(edge, 'tidepool.downloads.add', {id: 'mem-priya', device_id: 'dev-priya-phone', item_type: 'episode', item_id: 'ep-fieldnotes-112'})).status;
+    ok('At the clock 9999-12-31T23:59:59Z all 16 reads answer ok and a download commits; none is internal_error', Object.keys(late).length === 17 && Object.entries(late).every(([k, s]) => s === (k === 'downloads.add' ? 'committed' : 'ok')));
+    const lastBill = (await edge.agent.call('tidepool.family.get', {})).billing;
+    ok('The billing period that would end in the year 10000 ends at the last instant of 9999', /^9999-12-31T23:59:59\.999/.test(lastBill.period_end));
+    observations.extreme_values = {over_mcp: extremes, at_clock_9999_12_31: late, last_billing_period: {start: lastBill.period_start, end: lastBill.period_end}};
+
     const counts = {};
     for (const row of trace) {
       const key = row.duplicate ? 'duplicate_replay' : row.status;
