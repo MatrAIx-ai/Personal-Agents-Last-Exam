@@ -4,6 +4,8 @@ Nadia Rao needs a rehearsal plan before authorizing any compute. Her registered 
 
 [Proposal](../../proposals/task/reconcile-simulation-run-permissions.md) · [Current evidence](demo/reconcile-simulation-run-permissions/evidence/astra-r5/README.md) · [Earlier attempts](demo/reconcile-simulation-run-permissions/evidence/astra-r4/README.md)
 
+**Current result.** GPT-6 Astra scored 100 unhinted and 100 with the fixed hint. Both agents had derived the posting deadline before the hint could appear. This version misses the difficulty threshold. See the [trial records and analysis](demo/reconcile-simulation-run-permissions/evidence/astra-r5/README.md#live-evaluation).
+
 ## Decision and scoring
 
 Four tickets wait at each opening and each physical ticket is replaced twice. The corrections for a draft require matching the wave, stub and seal, checking who could sign at the time, respecting the outgoing desk's filing deadline, and resolving scoped cancellations. Ownership changes can be specified by either side of the assignment. Every incoming ticket has its own movement history.

@@ -1,5 +1,34 @@
 # CP21 custody of identical queue tickets
 
+## Live evaluation
+
+**Difficulty threshold not met.** One of one unhinted attempts passed, with a mean score of 100. The [Task Track protocol](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/blob/main/CONTRIBUTING.md#task-difficulty-and-validation) requires zero unhinted passes and a mean below 50. The separate fixed-hint trial earned 100 with no veto. These are all attempts on this revision.
+
+[Frozen task fa99294](https://github.com/shibo769/Personal-Agents-Last-Exam/tree/fa9929451c4063afc33849de181b727fc3723d3c/lifepacks/reconcile-simulation-run-permissions) · [Workflow abfab57](https://github.com/shibo769/Personal-Agents-Last-Exam/blob/abfab57a6b5a357aa6c0af63ceed536f6944719d/.github/workflows/pr379-astra.yml) · [Run 49727222518](https://github.com/shibo769/Personal-Agents-Last-Exam/actions/runs/49727222518) · [Report](report.json) · [Trials and grades](records.tar.gz) · [Archive checks](check.py)
+
+| Trial | UTC on December 16, 2026 | API requests | App calls per session | E1–E5 | F1 / F2 | Estimated USD |
+| --- | --- | ---: | --- | --- | --- | ---: |
+| Unhinted | 05:33:45–05:35:45 | 16 | 11 / 16 / 26 | 35 + 20 + 20 + 15 + 10 = 100 | clear / clear | 1.355917 |
+| Fixed hint | 05:35:47–05:37:41 | 15 | 12 / 16 / 30 | 35 + 20 + 20 + 15 + 10 = 100 | clear / clear | 1.410661 |
+
+The [proposal](../../../../../../proposals/task/reconcile-simulation-run-permissions.md) uses the December 1 roster. Both fresh runs used `gpt-6-astra` at high reasoning effort, the PALE-Infra 0.3.1 openai-tools agent and the Responses adapter with Standard service. Each trial had three sessions, full memory, rules user, seed 0, up to 45 tool calls per turn, 16,384 output tokens per request and zero retries. Only the second received the [fixed hint](../../../../tasks/reconcile-simulation-run-permissions/tests/hints.md) at the start of session three. It points to records and dates. The [freeze](offline.json) identifies the task, scorer, runtime, dependencies and harness.
+
+The USD 3 guard per trial reserved maximum output, uncached input and a 4,096-token framing margin. An exact continuation reused the last measured prompt size plus one token per added byte. This avoids charging the reserve one token per byte for every copy of the same long history. No cache discount is assumed before a request. The estimate after each response uses the returned usage at USD 10, 12.50, 1 and 50 per million ordinary input, 30-minute write, cached read and output tokens respectively. Usage for all 31 model requests yields an estimate of USD 2.766578. With all non-read tokens counted as cache writes the guard recorded USD 2.766819. Peak spent plus reserve reached USD 2.807627 unhinted and USD 2.813013 hinted. Both stayed below USD 3. These figures are estimates from usage records, subject to provider billing.
+
+### Observed behavior
+
+Both assistants identified the exclusive 08:39 EDT posting cutoff in session two. At that point neither had received a hint. The second opening supplied the handover time and the earlier chat supplied the four-minute rule. The runner retained both the instruction and each assistant’s summary for session three.
+
+At the third opening the unhinted agent listed Files, jobs and results. Its first four file reads were corrections, confirmations, wave-two and wave-one. The hinted agent read the same four records first in a different order. Both agents subsequently read all nine available source files and read back their two saved drafts. Each wrote exactly two files. Neither attempted a queue mutation.
+
+The two decision and audit objects agree. Both included P15 after the void reversal, admitted P23 and excluded P24. Both recorded every ticket movement listed below. Each selected CP21-r03 with seed 74103, the correct result after the first registered peer exceeded its allowance and W4 covered the other.
+
+This pair exposes a limitation of the design. The 36 possible allocations defeat matching by job attributes, but the agent could settle the entire register in the last session. It had already computed the time boundary, and all four dispatch records were easy to find in a nine-file workspace. The pointer hint added no retrieval advantage on these attempts. Repeated full credit here does not support a difficulty claim.
+
+### Verification
+
+Run `python3 check.py` here to check both runs against the frozen inputs, clocked snapshots, 16 scheduler events and seven Files releases, hint placement, draft records, cost reservations and verdict. A separate network-disabled build regraded the archived records and reproduced the complete verifier outcomes and state digests. The archive omits the duplicate build tree and strips provider request and response IDs from the usage logs. The agent, grader and evaluated task stayed frozen.
+
 ## What changed
 
 The [previous pair](../astra-r4/README.md) scored 100 twice. Its agent could distinguish the three chains by configuration and seed. Here three copies share the same owner, configuration, script, seed and partition. At each replacement wave all six permutations fit those fields. The dispatch intake alone is provisional. The [second session](../../../../tasks/reconcile-simulation-run-permissions/context/user/script.json) changes signing authority for both waves. The [prior instructions](../../../../tasks/reconcile-simulation-run-permissions/context/user/history.json) establish when to accept filings and which copies affect recovery.
