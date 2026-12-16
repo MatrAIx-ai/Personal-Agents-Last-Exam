@@ -7,79 +7,52 @@ This document records the GUI reference comparisons, ordered workflow sequences,
 - **Web Host Command:** `npm run web -- --app health-hub --registry apps/health-hub/registry.json`
 - **Verification Command:** `npm run app:verify -- --app apps/health-hub`
 - **Dataset Count Command:** `node apps/health-hub/scripts/count_records.cjs`
-- **Run / Account:** `web-demo` / `acc_elena_runner` (`person_endurance_01`)
+- **Clock Baseline:** `2026-01-01T08:00:00Z` (`fixtures/clock.json`)
 - **Viewport:** Desktop `1440×900`
 
-## Reference Provenance
+To refresh the ordered workflow screenshots, start the Web Host with a seeded profile and pass its printed access URL to `node apps/health-hub/scripts/capture_evidence.cjs ACCESS_URL`. The script follows the visible UI flows at `1440×900` and writes the PNGs into `01_biometrics` through `04_routines`.
 
-Public watchOS UI reference captures sourced from [interface.watch](https://interface.watch/) on `2026-12-01` (no login wall; no personal data present):
+## Reference Provenance & Reviewed Alternative
 
-- **Apple Vitals:** [`https://interface.watch/applications/apple-vitals`](https://interface.watch/applications/apple-vitals) → [`00_references/apple_vitals/`](00_references/apple_vitals/)
-- **Apple Fitness:** [`https://interface.watch/applications/apple-fitness`](https://interface.watch/applications/apple-fitness) → [`00_references/apple_fitness/`](00_references/apple_fitness/)
-- **Pillow (Sleep):** [`https://interface.watch/applications/pillow`](https://interface.watch/applications/pillow) → [`00_references/pillow/`](00_references/pillow/)
-- **Strava (Workouts):** [`https://interface.watch/applications/strava`](https://interface.watch/applications/strava) → [`00_references/strava/`](00_references/strava/)
+- **Why an alternative web reference is used (`docs/submission-evidence.md:11`):** The approved proposal names **Apple Health** (`apple.com/health`) and **Whoop / Oura** companion platforms. Apple Health and Apple Fitness are native iOS/watchOS apps with no web dashboard, and Whoop / Oura dashboards are mobile-only behind paid subscriptions.
+- **Reviewed Web Alternative — [Runalyze](https://runalyze.com/):** Free web platform tracking **HRV, resting heart rate, sleep, recovery/training load, body weight, workouts, and goals** in a dark-slate/deep-teal (`#012e38` / `#1a1f24`) layout with a `56px` top bar, left icon rail, and `360px` right health-calculations rail. Live session `.mhtml` captures (captured `2026-12-16`, zero personal PII) are stored in [`00_reference/`](00_reference/), covering the Dashboard, Health (`Health`, `Sleep`, `HRV`, `Recovery`, `Weight`, `Health Analysis`), Activities (`Activities`, `Add Activity`, `Search Activity`, `History`), and Goals (`Goals`, `Add Goal`, `Added Goal`, `Trend`, `Progression`, `Plots`).
+- **Routines (`N/A`):** Runalyze does not expose an equivalent draft/active/archived routine-template builder on the free web tier, so Routine Templates remain `N/A` for layout scoring.
 
 ---
 
 ## Delivery Evidence Index
 
-**Layout Measurement:** [layout 0.55 -> pass](layout/report/index.html) ([layout/README.md](layout/README.md))
+**Layout Measurement:** [layout 0.54 -> pass](layout/report/index.html) ([layout/README.md](layout/README.md))
 
-| Workflow / Requirement | Scope | Reference Captures | Implemented Sequence | Layout | Business & MCP Tests | Dataset / Source Mapping | Verdict |
+| Workflow / Requirement | Scope | Reference Captures | Implemented Sequence (`1440×900`) | Layout | Business & MCP Tests | Dataset / Source Mapping | Verdict |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| **1. Biometrics, Recovery & `no_data` Gaps** | Required | [Apple Vitals](00_references/apple_vitals/apple-vitals-screenshot-01.webp), [Pillow](00_references/pillow/pillow-screenshot-01.png), [Strava Dashboard MHTML](00_references/strava/Dashboard%20_%20Strava.mhtml) | [`01_overview.png`](01_biometrics/01_overview.png) → [`02_recovery.png`](01_biometrics/02_recovery.png) → [`03_gap.png`](01_biometrics/03_gap.png) → [`04_invalid.png`](01_biometrics/04_invalid.png) | `0.89` (`overview`; `picture share` `-` vs `20%`: metric cards replace promotional photos) | `tests/business.test.cjs`, `test/gui-browser.test.cjs` | `fixtures/seed.json` (`2025-01-01..2025-12-31`, 2 `no_data` gaps) | **Passed** |
-| **2. Workout Lifecycle (`planned` → `completed` / `skipped`)** | Required | [Apple Fitness](00_references/apple_fitness/apple-fitness-screenshot-01.png), [Strava My Activities MHTML](00_references/strava/My%20Activities%20_%20Strava.mhtml) | [`01_initial.png`](02_workouts/01_initial.png) → [`02_form.png`](02_workouts/02_form.png) → [`03_planned.png`](02_workouts/03_planned.png) → [`04_completed.png`](02_workouts/04_completed.png) | `0.20` (`workouts`; free Strava session had 0 activities so `list row` was `-` on reference) | `tests/business.test.cjs`, `test/gui-browser.test.cjs` | 209 workouts (207 completed + 2 seeded `planned`) | **Passed** |
-| **3. Goals & Habits (`active` → `achieved` / `abandoned`)** | Required | [Apple Fitness](00_references/apple_fitness/apple-fitness-screenshot-02.png) | [`01_initial.png`](03_goals/01_initial.png) → [`02_invalid.png`](03_goals/02_invalid.png) → [`03_planned.png`](03_goals/03_planned.png) → [`04_archived.png`](03_goals/04_archived.png) | `N/A` (Whoop/Oura/Strava goals live behind mobile-only or paid subscription gates) | `tests/business.test.cjs` | Seeded `goal_elena_01` + UI create/achieve | **Passed** |
-| **4. Routine Templates (`draft` → `active` → `archived`)** | Required | [Apple Vitals](00_references/apple_vitals/apple-vitals-screenshot-02.webp) | [`01_initial.png`](04_routines/01_initial.png) → [`02_drafted.png`](04_routines/02_drafted.png) → [`03_activated.png`](04_routines/03_activated.png) → [`04_archived.png`](04_routines/04_archived.png) | `N/A` (Whoop/Oura/Strava training plans live behind mobile-only or paid subscription gates) | `tests/business.test.cjs` | Seeded `rtn_morning_run` + UI draft/activate/archive | **Passed** |
+| **1. Biometrics, Recovery & `no_data` Gaps** | Required | [Runalyze Dashboard](00_reference/Dasboard%20-%20Runalyze.mhtml), [Runalyze Health](00_reference/Health%20-%20RUNALYZE.mhtml) ([Recovery](00_reference/Recovery%20-%20RUNALYZE.mhtml), [Health Analysis](00_reference/Health%20Analysis%20-%20RUNALYZE.mhtml)) | [`01_overview.png`](01_biometrics/01_overview.png) → [`02_health.png`](01_biometrics/02_health.png) → [`03_gap.png`](01_biometrics/03_gap.png) → [`04_invalid.png`](01_biometrics/04_invalid.png) → [`05_trends.png`](01_biometrics/05_trends.png) (metrics, table and separate plots on one Health page) | `0.49` (`overview`), `0.48` (`health`) | `tests/business.test.cjs`, `test/gui-browser.test.cjs` | `fixtures/seed.json` (`2025-01-01..2025-12-31`, 2 `no_data` gaps) | **Passed** |
+| **2. Activity Search & Lifecycle (`planned` → `completed` / `skipped` / `cancelled`)** | Required | [Runalyze Activities](00_reference/Activities%20-%20RUNALYZE.mhtml) ([Activity Add](00_reference/Activity%20Add%20-%20RUNALYZE.mhtml), [Activity Search](00_reference/Activity%20Search%20-%20RUNALYZE.mhtml), [History](00_reference/History%20-%20RUNALYZE.mhtml)) | [`01_initial.png`](02_workouts/01_initial.png) → [`06_actions_menu.png`](02_workouts/06_actions_menu.png) → [`02_form.png`](02_workouts/02_form.png) → [`03_planned.png`](02_workouts/03_planned.png) → [`04_completed.png`](02_workouts/04_completed.png) → [`05_cancelled.png`](02_workouts/05_cancelled.png) (search and metrics combined; row menu and detail retain view, edit, status and delete actions) | `0.49` (`workouts`; populated rows vs. empty reference table) | `tests/business.test.cjs`, `test/gui-browser.test.cjs` | 222 workouts (varied days/times/types + 2 seeded `planned`) | **Passed** |
+| **3. Goals & Habits (`active` → `achieved` / `abandoned` + `stale_version`)** | Required | [Runalyze Goals](00_reference/Goals%20-%20RUNALYZE.mhtml) ([Goal Add](00_reference/Goal%20Add-%20RUNALYZE.mhtml), [Goal Added](00_reference/Goal%20Added%20-%20RUNALYZE.mhtml)) | [`01_initial.png`](03_goals/01_initial.png) → [`06_actions_menu.png`](03_goals/06_actions_menu.png) → [`02_invalid.png`](03_goals/02_invalid.png) → [`03_planned.png`](03_goals/03_planned.png) → [`04_archived.png`](03_goals/04_archived.png) → [`05_stale_version.png`](03_goals/05_stale_version.png) | `0.71` (`goals`) | `tests/business.test.cjs` | Seeded `goal_elena_01` + UI create/achieve/stale conflict | **Passed** |
+| **4. Routine Templates (`draft` → `active` → `archived`)** | Required | `N/A` (no free web routine-template builder in Runalyze/Whoop/Oura) | [`01_initial.png`](04_routines/01_initial.png) → [`05_add_dialog.png`](04_routines/05_add_dialog.png) → [`02_drafted.png`](04_routines/02_drafted.png) → [`06_actions_menu.png`](04_routines/06_actions_menu.png) → [`03_activated.png`](04_routines/03_activated.png) → [`04_archived.png`](04_routines/04_archived.png) | `N/A` | `tests/business.test.cjs` | Seeded `rtn_morning_run` + UI draft/activate/archive | **Passed** |
 
 ---
 
-## Side-by-Side Comparison & Workflow Sequences
+## Reproducible Dataset Count (`scripts/count_records.cjs`, Time Zone: `UTC`)
 
-### 1. Biometrics, Recovery & `no_data` Gaps
+All fixtures are 100% deterministically generated synthetic records (`provenance: "synthetic"`). Synthetic generation is used so the standalone package runs offline with zero external wearable APIs or personal health PII while preserving physiological bounds and explicit `no_data` gaps.
 
-- **Reference vs. Implementation:** Apple Vitals and Pillow present overnight RHR, HRV, and sleep metrics on compact watchOS cards. The `health-hub` web dashboard surfaces the same metrics in a 4-column KPI overview (`Recovery Score`, `Sleep Quality`, `Day Strain`, `Body Weight`) and adds a filterable `Recovery & Sleep` table so `no_data (device_not_worn)` gaps (`2025-10-14`, `2025-10-15`) and invalid date-range rejections (`start_date must not be after end_date.`) are directly inspectable.
-- **Sequence:**
-  1. Initial overview KPIs + upcoming 2026 planned workouts: [`01_biometrics/01_overview.png`](01_biometrics/01_overview.png)
-  2. `Recovery & Sleep` default window: [`01_biometrics/02_recovery.png`](01_biometrics/02_recovery.png)
-  3. Filtered `2025-10-13..2025-10-16` showing amber `no_data (Device Not Worn)` rows: [`01_biometrics/03_gap.png`](01_biometrics/03_gap.png)
-  4. Invalid range (`From > To`) rejected with `#status` error banner: [`01_biometrics/04_invalid.png`](01_biometrics/04_invalid.png)
+### File Summary & SHA-256 Hashes
 
-### 2. Workout Lifecycle
-
-- **Reference vs. Implementation:** Apple Fitness and Strava display completed workout summaries (activity, duration, heart rate). `health-hub` displays the same workout fields in a status-filterable table and adds `Plan Workout` + `Complete` / `Skip` controls matching `health-hub.plan_workout` and `health-hub.update_workout`.
-- **Sequence:**
-  1. Initial seeded workouts (including `wkt_elena_planned_01`, `wkt_elena_planned_02`): [`02_workouts/01_initial.png`](02_workouts/01_initial.png)
-  2. Filled `Plan Workout` form (`cycling`, `2026-01-04T07:30:00Z`, `60 min`): [`02_workouts/02_form.png`](02_workouts/02_form.png)
-  3. Committed `wkt_210` (`Planned`) row: [`02_workouts/03_planned.png`](02_workouts/03_planned.png)
-  4. Transitioned to `Completed`: [`02_workouts/04_completed.png`](02_workouts/04_completed.png)
-
-### 3. Goals & Habits
-
-- **Sequence:**
-  1. Initial active goal (`Weekly mileage >= 45km`): [`03_goals/01_initial.png`](03_goals/01_initial.png)
-  2. Negative target (`-5`) rejected by form constraint: [`03_goals/02_invalid.png`](03_goals/02_invalid.png)
-  3. Created `Sleep >= 8` goal (`Active`): [`03_goals/03_planned.png`](03_goals/03_planned.png)
-  4. Marked `Achieved`: [`03_goals/04_archived.png`](03_goals/04_archived.png)
-
-### 4. Routine Templates
-
-- **Sequence:**
-  1. Initial `Morning Aerobic Run` (`Active`): [`04_routines/01_initial.png`](04_routines/01_initial.png)
-  2. Created `Evening Wind Down` (`Draft`): [`04_routines/02_drafted.png`](04_routines/02_drafted.png)
-  3. Activated (`Active` with `Archive` button): [`04_routines/03_activated.png`](04_routines/03_activated.png)
-  4. Archived (`Archived`): [`04_routines/04_archived.png`](04_routines/04_archived.png)
-
----
-
-## Reproducible Dataset Count (`scripts/count_records.cjs`)
-
-All fixtures are 100% deterministically generated synthetic records (`provenance: "synthetic"`) covering `2025-01-01..2025-12-31` (plus seeded `planned` workouts in `2026-01`):
-
-| Fixture | Provenance | Total Records | Daily Summaries | `no_data` Gaps | Workouts (`planned`) | Goals | Routines | Assets |
+| Fixture | SHA-256 | Provenance | Total Records | Global Distinct Dates | Daily Summaries (`no_data`) | Workouts (`planned`) | Goals | Routines |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| `fixtures/seed.json` (`person_endurance_01`) | `synthetic` | 576 | 365 | 2 | 209 (2) | 1 | 1 | 0 |
-| `person_shiftworker_02.json` | `synthetic` | 525 | 365 | 2 | 158 (1) | 1 | 1 | 0 |
-| `person_deskworker_03.json` | `synthetic` | 524 | 365 | 1 | 157 (1) | 1 | 1 | 0 |
-| `person_rehab_04.json` | `synthetic` | 523 | 365 | 3 | 156 (1) | 1 | 1 | 0 |
-| `person_strength_05.json` | `synthetic` | 575 | 365 | 1 | 208 (1) | 1 | 1 | 0 |
+| `fixtures/seed.json` (`person_endurance_01`) | `b7f9006ba7e466b33d3ac19be1d2a5780ded67d8cb6ae63dfac953cf10ac0a2d` | `synthetic` | 589 | 367 | 365 (2) | 222 (2) | 1 | 1 |
+| `person_endurance_01.json` | `b7f9006ba7e466b33d3ac19be1d2a5780ded67d8cb6ae63dfac953cf10ac0a2d` | `synthetic` | 589 | 367 | 365 (2) | 222 (2) | 1 | 1 |
+| `person_shiftworker_02.json` | — (run `count_records.cjs`) | `synthetic` | 551 | 366 | 365 (2) | 184 (1) | 1 | 1 |
+| `person_deskworker_03.json` | — (run `count_records.cjs`) | `synthetic` | 543 | 366 | 365 (1) | 176 (1) | 1 | 1 |
+| `person_rehab_04.json` | — (run `count_records.cjs`) | `synthetic` | 551 | 366 | 365 (3) | 184 (1) | 1 | 1 |
+| `person_strength_05.json` | — (run `count_records.cjs`) | `synthetic` | 598 | 366 | 365 (1) | 231 (1) | 1 | 1 |
+
+### Monthly Distribution (`fixtures/seed.json`, `UTC`)
+
+Run `node apps/health-hub/scripts/count_records.cjs` for the exact per-month breakdown across `2025-01`..`2025-12` (365 daily summaries, 2 `no_data` gaps in `2025-10`, 220 historical workouts) plus `2026-01` (2 seeded `planned` workouts).
+
+## Remaining Work
+
+- Human review of data realism, provenance, and `N/A` reference justifications for mobile/subscription-gated Whoop/Oura/Apple Health dashboards.
+- Cross-App task integration validation (e.g., Task #117 and Task #52) in the full multi-app assembly.

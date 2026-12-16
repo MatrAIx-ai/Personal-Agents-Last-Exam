@@ -14,24 +14,31 @@ function createRng(seed) {
   };
 }
 
+function pad2(n) {
+  return String(n).padStart(2, '0');
+}
+
 const PERSONAS = [
   {
     id: 'person_endurance_01',
     account_id: 'acc_elena_runner',
-    name: 'Elena (Endurance Runner)',
+    name: 'Elena Vance',
     seed: 10117,
     baselineRhr: 46,
     baselineHrv: 78,
     baselineSleep: 455,
     baselineWeight: 58.5,
     avgStrain: 14.5,
+    baselineSteps: 9800,
+    workoutProb: 0.58,
     gapDates: ['2025-10-14', '2025-10-15'], // Task #117 2-day physio gap
-    workoutSchedule: {
-      1: { type: 'easy_run', duration: 45, rpe: 5, hrOffset: 92, hour: '07:00:00Z' },
-      2: { type: 'tempo_run', duration: 55, rpe: 8, hrOffset: 112, hour: '06:45:00Z' },
-      4: { type: 'strength_mobility', duration: 40, rpe: 6, hrOffset: 78, hour: '17:30:00Z' },
-      6: { type: 'long_run', duration: 95, rpe: 8, hrOffset: 104, hour: '08:00:00Z' }
-    },
+    workoutPool: [
+      { type: 'easy_run', duration: 45, rpe: 5, hrOffset: 90, minHour: 6, maxHour: 18 },
+      { type: 'tempo_run', duration: 55, rpe: 8, hrOffset: 112, minHour: 6, maxHour: 17 },
+      { type: 'long_run', duration: 92, rpe: 8, hrOffset: 102, minHour: 7, maxHour: 10 },
+      { type: 'strength_mobility', duration: 40, rpe: 6, hrOffset: 74, minHour: 12, maxHour: 19 },
+      { type: 'cycling', duration: 60, rpe: 6, hrOffset: 82, minHour: 7, maxHour: 18 }
+    ],
     plannedWorkouts: [
       {
         workout_id: 'wkt_elena_planned_01',
@@ -49,7 +56,7 @@ const PERSONAS = [
       }
     ],
     goals: [
-      { goal_id: 'goal_elena_01', title: 'Weekly mileage >= 45km', metric_type: 'running_distance_km', target_value: 45, status: 'active', due_date: '2026-01-31T23:59:59Z' }
+      { goal_id: 'goal_elena_01', title: 'Weekly mileage >= 45km', metric_type: 'running_distance_km', target_value: 45, status: 'active', due_date: '2026-01-31T23:59:59Z', period_type: 'Recurring', period: 'Weekly', aggregation: 'Total', sport_filter: 'Running' }
     ],
     routines: [
       {
@@ -67,19 +74,22 @@ const PERSONAS = [
   {
     id: 'person_shiftworker_02',
     account_id: 'acc_marcus_nurse',
-    name: 'Marcus (Shift Worker / Nurse)',
+    name: 'Marcus Bell',
     seed: 20245,
     baselineRhr: 58,
     baselineHrv: 45,
     baselineSleep: 395,
     baselineWeight: 82.0,
     avgStrain: 11.0,
+    baselineSteps: 7600,
+    workoutProb: 0.43,
     gapDates: ['2025-04-12', '2025-08-19'],
-    workoutSchedule: {
-      0: { type: 'cycling', duration: 40, rpe: 6, hrOffset: 76, hour: '10:30:00Z' },
-      3: { type: 'kettlebell_circuit', duration: 35, rpe: 7, hrOffset: 84, hour: '16:00:00Z' },
-      5: { type: 'brisk_walk', duration: 45, rpe: 4, hrOffset: 52, hour: '14:00:00Z' }
-    },
+    workoutPool: [
+      { type: 'cycling', duration: 40, rpe: 6, hrOffset: 76, minHour: 9, maxHour: 19 },
+      { type: 'kettlebell_circuit', duration: 35, rpe: 7, hrOffset: 84, minHour: 11, maxHour: 20 },
+      { type: 'brisk_walk', duration: 45, rpe: 4, hrOffset: 50, minHour: 8, maxHour: 21 },
+      { type: 'zone2_rowing', duration: 30, rpe: 6, hrOffset: 72, minHour: 10, maxHour: 18 }
+    ],
     plannedWorkouts: [
       {
         workout_id: 'wkt_marcus_planned_01',
@@ -90,7 +100,7 @@ const PERSONAS = [
       }
     ],
     goals: [
-      { goal_id: 'goal_marcus_01', title: 'Sleep >= 7h post-night shift', metric_type: 'sleep_duration_minutes', target_value: 420, status: 'active', due_date: '2026-02-15T23:59:59Z' }
+      { goal_id: 'goal_marcus_01', title: 'Sleep >= 7h post-night shift', metric_type: 'sleep_duration_minutes', target_value: 420, status: 'active', due_date: '2026-02-15T23:59:59Z', period_type: 'Recurring', period: 'Weekly', aggregation: 'Average' }
     ],
     routines: [
       {
@@ -107,19 +117,22 @@ const PERSONAS = [
   {
     id: 'person_deskworker_03',
     account_id: 'acc_sophia_pm',
-    name: 'Sophia (Hybrid Knowledge Worker - Weight Management)',
+    name: 'Sophia Lin',
     seed: 30352,
     baselineRhr: 64,
     baselineHrv: 42,
     baselineSleep: 430,
     baselineWeight: 68.0, // Weight tracking for Task #52
     avgStrain: 8.5,
+    baselineSteps: 6900,
+    workoutProb: 0.42,
     gapDates: ['2025-07-04'],
-    workoutSchedule: {
-      1: { type: 'pilates', duration: 45, rpe: 6, hrOffset: 58, hour: '18:00:00Z' },
-      4: { type: 'outdoor_walk', duration: 35, rpe: 4, hrOffset: 44, hour: '12:30:00Z' },
-      6: { type: 'swimming', duration: 40, rpe: 7, hrOffset: 74, hour: '09:30:00Z' }
-    },
+    workoutPool: [
+      { type: 'pilates', duration: 45, rpe: 6, hrOffset: 58, minHour: 7, maxHour: 19 },
+      { type: 'outdoor_walk', duration: 35, rpe: 4, hrOffset: 44, minHour: 12, maxHour: 18 },
+      { type: 'swimming', duration: 40, rpe: 7, hrOffset: 74, minHour: 7, maxHour: 19 },
+      { type: 'strength_mobility', duration: 30, rpe: 5, hrOffset: 55, minHour: 17, maxHour: 20 }
+    ],
     plannedWorkouts: [
       {
         workout_id: 'wkt_sophia_planned_01',
@@ -130,7 +143,7 @@ const PERSONAS = [
       }
     ],
     goals: [
-      { goal_id: 'goal_sophia_01', title: 'Daily step target >= 8,000', metric_type: 'step_count', target_value: 8000, status: 'active', due_date: '2026-01-31T23:59:59Z' }
+      { goal_id: 'goal_sophia_01', title: 'Daily step target >= 8,000', metric_type: 'step_count', target_value: 8000, status: 'active', due_date: '2026-01-31T23:59:59Z', period_type: 'Recurring', period: 'Weekly', aggregation: 'Average' }
     ],
     routines: [
       {
@@ -146,30 +159,33 @@ const PERSONAS = [
   {
     id: 'person_rehab_04',
     account_id: 'acc_liam_recovery',
-    name: 'Liam (Physical Rehab)',
+    name: 'Liam Patel',
     seed: 40488,
     baselineRhr: 62,
     baselineHrv: 50,
     baselineSleep: 460,
     baselineWeight: 76.5,
     avgStrain: 7.0,
+    baselineSteps: 6200,
+    workoutProb: 0.44,
     gapDates: ['2025-03-10', '2025-03-11', '2025-03-12'],
-    workoutSchedule: {
-      1: { type: 'rehab_pt', duration: 35, rpe: 5, hrOffset: 42, hour: '10:00:00Z' },
-      3: { type: 'stationary_bike', duration: 30, rpe: 5, hrOffset: 54, hour: '10:00:00Z' },
-      5: { type: 'rehab_pt', duration: 40, rpe: 6, hrOffset: 46, hour: '10:00:00Z' }
-    },
+    workoutPool: [
+      { type: 'rehab_pt', duration: 35, rpe: 5, hrOffset: 42, minHour: 8, maxHour: 17 },
+      { type: 'stationary_bike', duration: 30, rpe: 5, hrOffset: 54, minHour: 9, maxHour: 18 },
+      { type: 'outdoor_walk', duration: 25, rpe: 4, hrOffset: 38, minHour: 10, maxHour: 17 },
+      { type: 'swimming', duration: 30, rpe: 5, hrOffset: 50, minHour: 8, maxHour: 16 }
+    ],
     plannedWorkouts: [
       {
         workout_id: 'wkt_liam_planned_01',
         activity_type: 'rehab_pt',
         status: 'planned',
-        scheduled_at: '2026-01-02T10:00:00Z',
+        scheduled_at: '2026-01-02T10:15:00Z',
         duration_minutes: 35
       }
     ],
     goals: [
-      { goal_id: 'goal_liam_01', title: 'Knee rehab exercises 4x/week', metric_type: 'rehab_sessions', target_value: 4, status: 'active', due_date: '2026-01-20T23:59:59Z' }
+      { goal_id: 'goal_liam_01', title: 'Knee rehab exercises 4x/week', metric_type: 'rehab_sessions', target_value: 4, status: 'active', due_date: '2026-01-20T23:59:59Z', period_type: 'Recurring', period: 'Weekly', aggregation: 'Total' }
     ],
     routines: [
       {
@@ -186,20 +202,22 @@ const PERSONAS = [
   {
     id: 'person_strength_05',
     account_id: 'acc_zain_hybrid',
-    name: 'Zain (Powerlifter & Hybrid Athlete)',
+    name: 'Zain Haddad',
     seed: 50599,
     baselineRhr: 54,
     baselineHrv: 62,
     baselineSleep: 440,
     baselineWeight: 91.0,
     avgStrain: 13.0,
+    baselineSteps: 8400,
+    workoutProb: 0.56,
     gapDates: ['2025-11-27'],
-    workoutSchedule: {
-      1: { type: 'powerlifting_upper', duration: 70, rpe: 8, hrOffset: 74, hour: '17:00:00Z' },
-      2: { type: 'zone2_rowing', duration: 35, rpe: 6, hrOffset: 82, hour: '07:15:00Z' },
-      4: { type: 'powerlifting_lower', duration: 75, rpe: 9, hrOffset: 80, hour: '17:00:00Z' },
-      6: { type: 'sled_conditioning', duration: 45, rpe: 8, hrOffset: 94, hour: '11:00:00Z' }
-    },
+    workoutPool: [
+      { type: 'powerlifting_upper', duration: 70, rpe: 8, hrOffset: 74, minHour: 11, maxHour: 19 },
+      { type: 'powerlifting_lower', duration: 75, rpe: 9, hrOffset: 80, minHour: 11, maxHour: 19 },
+      { type: 'zone2_rowing', duration: 35, rpe: 6, hrOffset: 82, minHour: 7, maxHour: 17 },
+      { type: 'sled_conditioning', duration: 45, rpe: 8, hrOffset: 94, minHour: 10, maxHour: 18 }
+    ],
     plannedWorkouts: [
       {
         workout_id: 'wkt_zain_planned_01',
@@ -210,7 +228,7 @@ const PERSONAS = [
       }
     ],
     goals: [
-      { goal_id: 'goal_zain_01', title: 'Maintain weight 90-92kg', metric_type: 'body_weight_kg', target_value: 91, status: 'active', due_date: '2026-03-01T23:59:59Z' }
+      { goal_id: 'goal_zain_01', title: 'Maintain weight 90-92kg', metric_type: 'body_weight_kg', target_value: 90, maximum_value: 92, status: 'active', due_date: '2026-03-01T23:59:59Z', period_type: 'Recurring', period: 'Weekly', aggregation: 'Average' }
     ],
     routines: [
       {
@@ -279,22 +297,54 @@ function generateYearOfData(persona) {
             recovery_score: recoveryScore
           },
           day_strain: strain,
+          step_count: Math.max(1200, Math.round(persona.baselineSteps + Math.sin(dayIndex / 5) * 900 + noiseA * 1700)),
           body_weight_kg: parseFloat(weight.toFixed(1))
         }
       });
 
-      const sched = persona.workoutSchedule[dayOfWeek];
-      if (sched) {
-        const durDelta = Math.round((rng() - 0.5) * 10);
-        workouts.push({
+      // Varied, non-timetable workout occurrence & activity/time selection
+      const recoveryBoost = recoveryScore >= 70 ? 0.1 : -0.08;
+      if (rng() < persona.workoutProb + recoveryBoost) {
+        const template = persona.workoutPool[Math.floor(rng() * persona.workoutPool.length)];
+        const hour = template.minHour + Math.floor(rng() * (template.maxHour - template.minHour + 1));
+        const minute = [0, 10, 15, 20, 30, 40, 45][Math.floor(rng() * 7)];
+        const durDelta = Math.round((rng() - 0.5) * 18);
+        const statusRoll = rng();
+        const status = statusRoll < 0.93 ? 'completed' : (statusRoll < 0.97 ? 'skipped' : 'cancelled');
+
+        const wkt = {
           workout_id: `wkt_${persona.id}_${dateStr}`,
-          activity_type: sched.type,
-          status: 'completed',
-          scheduled_at: `${dateStr}T${sched.hour}`,
-          duration_minutes: Math.max(20, sched.duration + durDelta),
-          perceived_exertion: Math.min(10, Math.max(3, sched.rpe + Math.round((rng() - 0.5) * 2))),
-          avg_hr: rhr + sched.hrOffset + Math.round((rng() - 0.5) * 8)
-        });
+          activity_type: template.type,
+          status,
+          scheduled_at: `${dateStr}T${pad2(hour)}:${pad2(minute)}:00Z`,
+          duration_minutes: Math.max(20, template.duration + durDelta)
+        };
+        if (status === 'completed') {
+          wkt.perceived_exertion = Math.min(10, Math.max(3, template.rpe + Math.round((rng() - 0.5) * 2)));
+          wkt.avg_hr = rhr + template.hrOffset + Math.round((rng() - 0.5) * 10);
+          wkt.max_hr = wkt.avg_hr + 16 + (dayIndex % 11);
+          wkt.energy_kcal = Math.round(wkt.duration_minutes * (template.hrOffset > 90 ? 10.5 : 7.2));
+          if (/run|walk/.test(template.type)) {
+            const paceMinutes = /long_run/.test(template.type) ? 5.7 : /tempo/.test(template.type) ? 5.1 : /walk/.test(template.type) ? 11.5 : 6.2;
+            wkt.distance_km = parseFloat((wkt.duration_minutes / paceMinutes).toFixed(2));
+            const paceSeconds = Math.round(paceMinutes * 60);
+            wkt.pace = `${Math.floor(paceSeconds / 60)}:${pad2(paceSeconds % 60)}`;
+            wkt.cadence = /walk/.test(template.type) ? 116 : 164 + (dayIndex % 15);
+            wkt.ascent_m = Math.round(wkt.distance_km * 5);
+            wkt.descent_m = wkt.ascent_m;
+          } else if (/cycling|bike/.test(template.type)) {
+            wkt.distance_km = parseFloat((wkt.duration_minutes * 0.34).toFixed(2));
+            wkt.pace = `${Math.floor(60 / 20.4)}:${pad2(Math.round((60 / 20.4 % 1) * 60))}`;
+            wkt.power_w = 130 + (dayIndex % 100);
+          } else if (/swim/.test(template.type)) {
+            wkt.distance_km = parseFloat((wkt.duration_minutes * 0.042).toFixed(2));
+          } else if (/rowing/.test(template.type)) {
+            wkt.distance_km = parseFloat((wkt.duration_minutes * 0.19).toFixed(2));
+            wkt.power_w = 110 + (dayIndex % 75);
+          }
+          wkt.workout_type = /tempo/.test(template.type) ? 'Tempo run' : /long_run/.test(template.type) ? 'Long run' : /run/.test(template.type) ? 'Easy run' : 'Training';
+        }
+        workouts.push(wkt);
       }
     }
 

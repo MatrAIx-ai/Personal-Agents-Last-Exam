@@ -61,7 +61,7 @@ async function main() {
     const toolsRes = await fetch(host.url + '/api/tools', { headers: { Cookie: cookie } });
     assert.equal(toolsRes.status, 200);
     const { tools } = await toolsRes.json();
-    assert.equal(tools.length, 13);
+    assert.equal(tools.length, 14);
 
     const metricsRes = await fetch(host.url + '/api/call', {
       method: 'POST',

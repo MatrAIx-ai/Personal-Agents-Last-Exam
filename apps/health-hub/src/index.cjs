@@ -72,6 +72,9 @@ function handleTool(ctx, data, name, args) {
     case 'health-hub.update_workout':
       result = operations.updateWorkout(data, args);
       break;
+    case 'health-hub.delete_workout':
+      result = operations.deleteWorkout(data, args);
+      break;
     case 'health-hub.list_goals':
       result = operations.listGoals(data, args, ctx);
       break;
@@ -114,7 +117,8 @@ function applyEvent(ctx, data, event) {
       sleep: payload.sleep,
       recovery: payload.recovery,
       day_strain: payload.day_strain,
-      body_weight_kg: payload.body_weight_kg ?? null
+      body_weight_kg: payload.body_weight_kg ?? null,
+      step_count: payload.step_count ?? null
     }
   };
 
