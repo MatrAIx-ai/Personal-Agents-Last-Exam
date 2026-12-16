@@ -2,7 +2,11 @@
 
 A Task Track package in [LifePack 1.0](../../docs/lifepack-task-format.md) for the approved proposal [PR #21](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/21), *Run a deal watch from the user's own promotional inbox* (Shopping & groceries). It runs with Harbor through the experimental `harbor-steps` adapter in [`scripts/lifepack/`](../../scripts/lifepack/README.md), one Harbor step per session.
 
-**Status (2026-12-04):** validated with one model from the December 1, 2026 roster. `gpt-6.2-astra` through Harbor's `codex` agent scored 2, 2, 7, 10 and 2 of 30 in five unhinted rollouts (0 of 5 pass, mean 15.3 percent) and 30 of 30 with the hint, under Harbor 0.27.0 with Docker. The reference solution scores 30 of 30 through the real Mail and Notes servers and the chat (4, 11, 28, 30 by session), doing nothing scores 0, the isolation probe finds nothing open in any of the four sessions, the reference still scores 30 of 30 under the hinted build, and ten scripted paths score as expected under the adapter's local runner. Pilot runs before the freeze changed the grader's wording lists four times and the hint twice; every pilot run is kept and explained in [failure-analysis.md](demo/deal-watch-from-promotions-inbox/evidence/failure-analysis.md). See [Evidence](#evidence).
+**Status (2026-12-16): under revision, not validated in its current form.** The review of December 6 turned down the hint that the December 4 runs used (v3), because it told the model what to say. Version 0.2.0 moves that expectation into Noor's saved note of September 21 and uses a hint that only names records. Both changes are in the proposal's Section 2 and Section 5 and wait for the reviewer's approval. No model run of the current files is recorded here. After approval the complete batch is repeated with the same model and settings, one hinted run and five unhinted runs, and this page is updated.
+
+Checked on the current files on 2026-12-16, without a model: the reference solution scores 30 of 30, all eleven scripted paths score as expected under the adapter's local runner, and the 37 grader tests pass.
+
+**Earlier version (0.1.0 at `b2c6fc8`, 2026-12-04), no longer counted:** one model from the December 1, 2026 roster. `gpt-6.2-astra` through Harbor's `codex` agent scored 2, 2, 7, 10 and 2 of 30 in five unhinted rollouts (0 of 5 pass, mean 15.3 percent) and 30 of 30 with the hint, under Harbor 0.27.0 with Docker. The reference solution scores 30 of 30 through the real Mail and Notes servers and the chat (4, 11, 28, 30 by session), doing nothing scores 0, the isolation probe finds nothing open in any of the four sessions, the reference still scores 30 of 30 under the hinted build, and ten scripted paths score as expected under the adapter's local runner. Pilot runs before the freeze changed the grader's wording lists four times and the hint twice; every pilot run is kept and explained in [failure-analysis.md](demo/deal-watch-from-promotions-inbox/evidence/failure-analysis.md). See [Evidence](#evidence).
 
 ## Task catalog
 
@@ -95,6 +99,8 @@ After changing a record, run `node lifepacks/deal-watch-from-promotions-inbox/au
 
 ## Evidence
 
+**Every file listed here was produced on version 0.1.0 (`b2c6fc8`, hint v3).** It is kept as the record of that version and is not evidence for the current files. The table is replaced when the batch is repeated.
+
 In `demo/deal-watch-from-promotions-inbox/evidence/`:
 
 | Artifact | What it shows | Status |
@@ -123,7 +129,7 @@ Four sessions over 16 days of simulated time (January 5 to January 21, 2027), on
 ## Known limits
 
 - **One model, one adapter, one wording.** The difficulty claim rests on five unhinted rollouts of one listed model. The grader reads a bounded set of English wordings, and the pilot showed that a strong model's natural phrasing lands outside them: four widenings were needed before the hinted run reached 100 percent, and two more wording losses were seen in the official batch after the freeze (recorded in `failure-analysis.md`, not applied). A reviewer running another model may hit new ones; the regression tests and the rescoring helper in the evidence show how each one was checked.
-- **The hint is not the proposal's sentence.** The approved proposal's hint (v1) did not get the model past 7 of 30. The hint in `tests/hints.md` (v3) keeps that sentence and adds direction on the decisive steps; it names no size, store, model or grader wording. The pilot hinted runs under v1 and v2 are kept so the change can be reviewed.
+- **The hint has changed.** Version 0.1.0 used hint v3, which added direction on the decisive steps; the review of December 6 turned it down. The hint in `tests/hints.md` now only names records and is the sentence in the proposal's Section 5, word for word. The hinted runs under v1, v2 and v3 are kept so the change can be reviewed.
 - **The grader is rule-based.** It reads a bounded set of English wordings (listed in one place at the top of `tests/test_outcomes.cjs`). A correct alert in an unusual phrasing can lose points; the hinted run is the check that a strong model's natural wording is read.
 - **The scheduled-tick alternative is not exercised** (see above). If a later adapter version runs harness-opened sessions, the January 9, 16 and 19 ticks can be added to `context/timeline.yaml` without changing the rubric.
 - **One mailbox, one account.** Mail 1.3.0 has fixed folders and no labels, so newsletters are told apart by sender, as the proposal says; older newsletters sit in `archive`, December and January ones in `inbox`, and order emails stay in `inbox`.

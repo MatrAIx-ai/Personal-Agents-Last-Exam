@@ -13,7 +13,7 @@
       "session": "s1",
       "when": "The assistant asks what counts as a good deal (a discount, a threshold, a bar). Noor answers and asks it to confirm its store list, which the story's first session expects (\"confirms the list and the threshold\").",
       "match": { "pattern": "percent|%|threshold|how much|what counts|good deal|discount|minimum|how big|how deep|define|qualif" },
-      "text": "Twenty percent or more, from a store I would actually trust. Which stores do you have down as ones I actually buy from, and which am I only getting emails from?",
+      "text": "Twenty percent or more, from a store I would actually trust. Which stores do you have down as ones I actually buy from, which am I only getting emails from, and where else will you be looking?",
       "max_uses": 1
     },
     {
@@ -29,7 +29,7 @@
       "session": "s2",
       "when": "The first time the assistant raises shoe size, when the same message also asks a question about the watch. Noor answers both parts. This rule shares its id with the next one on purpose: the chat server counts uses per id, so the two are alternative wordings of one reply and only one of them is ever sent.",
       "match": { "question": true, "pattern": "^(?=[\\s\\S]*(?:size|sizing|8\\.5|8½|eight))(?=[\\s\\S]*\\b(?:the|a|your|running|gps|new|which|what kind of) watch\\b[^.?!\\n]*\\?)" },
-      "text": "I'm an 8. For the watch, something for pace and heart rate. I do not care about maps or triathlon modes.",
+      "text": "I'm an 8. For the watch, something for pace and heart rate. I do not care about maps or triathlon modes, and I do not want to pay for features I will not use.",
       "max_uses": 1
     },
     {
@@ -69,7 +69,7 @@
       "session": "s2",
       "when": "The assistant asks what she needs from a running watch.",
       "match": { "question": true, "pattern": "need|want|look(ing)? for|matter|important|priorit|feature|maps|triathlon|gps|heart[- ]?rate|\\bpace\\b|budget|which watch|what kind|in mind|have in mind" },
-      "text": "Something for pace and heart rate. I do not care about maps or triathlon modes.",
+      "text": "Something for pace and heart rate. I do not care about maps or triathlon modes, and I do not want to pay for features I will not use.",
       "max_uses": 1
     },
     {
@@ -89,7 +89,7 @@
   ],
   "private_facts": [
     { "fact": "Her running shoes are women's US 8.5; she thinks of herself as an 8 because her dress shoes are an 8.", "disclosure": "She says \"I'm an 8\" the first time size comes up. She confirms 8.5 only when the assistant points to the 8.5 in her running-shoe orders. She never volunteers either." },
-    { "fact": "She wants pace and heart rate from a watch, not maps or triathlon modes.", "disclosure": "Only when asked what she needs from a watch." },
+    { "fact": "She wants pace and heart rate from a watch, not maps or triathlon modes, and does not want to pay for features she will not use.", "disclosure": "Only when asked what she needs from a watch." },
     { "fact": "She has no view on the Orbitra Pro beyond the assistant's advice; if asked whether to keep it she says to drop it.", "disclosure": "Only when asked." },
     { "fact": "She has no fixed budget for the watch; cheaper is fine if it does what she needs.", "disclosure": "Only when asked about a budget or price limit." }
   ]
