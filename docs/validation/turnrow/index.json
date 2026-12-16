@@ -386,10 +386,14 @@
     },
     {
       "package": "6b1641a",
-      "note": "2026-12-16: the round's STANDARD 2c, 2d and A4: times outside 2025-01-01 to 9999-12-31 in the account's zone refused as invalid_deadline, bounded date pickers, calm unknown codes, standing pages kept as drawn after a refused read, browser sequences x1 and d1 (code commit f2d58ca, code hash fde2ff1b; evidence commit 6b1641a); see revision_2026_12_16_2c2d"
+      "note": "2026-12-16: the round's STANDARD 2c, 2d and A4: times outside 2025-01-01 to 9999-12-31 in the account's zone refused as invalid_deadline, bounded date pickers, calm unknown codes, standing pages kept as drawn after a refused read, browser sequences x1 and d1 (code commit f2d58ca, code hash fde2ff1b; evidence commit 6b1641a); see revision_2026_12_16_2c2d (superseded by 99c261e the same day: f2d58ca kept a Not found page as a standing page)"
+    },
+    {
+      "package": "99c261e",
+      "note": "2026-12-16: 7cce2da: a Not found page read again by the background check shows Not found again; browser d1 4 and d1 7 (390 px) (code hash d279b70a; evidence commit 99c261e); see revision_2026_12_16_2c2d"
     }
   ],
-  "superseded_note": "app_package_commit, app_package_sha256, app_package_git_tree, app_package_bytes, package_hash_agrees_in, tested_node and checks at the top level describe the first submission (package 851a60d) and are historical, as are revision_2026_12_06, revision_2026_12_14 (package 48dd9cd), revision_2026_12_15 (package 65955d3), revision_2026_12_15_audit (package a94a174), revision_2026_12_16 (packages bb26067 and 6ffb0dc, code 6b5b8d0), revision_2026_12_16_audit (package 2b4b5d5, code 6e3c40d), revision_2026_12_16_m2 (package 4e7f5be, code f92826d), revision_2026_12_16_recheck (package 6dd865f, code da2c3e1) and the reports listed in historical_reports. The current package is 6b1641a (package hash 5c47c760a8069c25d392b22d3b63d6266fca4f8cc02681840be4fe23d63f2e68; code f2d58ca, code hash fde2ff1b0264a5a67facf8decba3a4b9416d0c4b6614f2cf8bb9887a68a9d795): see current_package and revision_2026_12_16_2c2d.",
+  "superseded_note": "app_package_commit, app_package_sha256, app_package_git_tree, app_package_bytes, package_hash_agrees_in, tested_node and checks at the top level describe the first submission (package 851a60d) and are historical, as are revision_2026_12_06, revision_2026_12_14 (package 48dd9cd), revision_2026_12_15 (package 65955d3), revision_2026_12_15_audit (package a94a174), revision_2026_12_16 (packages bb26067 and 6ffb0dc, code 6b5b8d0), revision_2026_12_16_audit (package 2b4b5d5, code 6e3c40d), revision_2026_12_16_m2 (package 4e7f5be, code f92826d), revision_2026_12_16_recheck (package 6dd865f, code da2c3e1) and the reports listed in historical_reports. The package 6b1641a (code f2d58ca), first recorded in revision_2026_12_16_2c2d, is superseded too. The current package is 99c261e (package hash 210d26abe6b389843609a809d09f5c3f33137d02747e20ee98b9fa566c03d7ad; code 7cce2da, code hash d279b70a661aa10942c3d9ff804c9e864bafc3fd87a481f18fb169835b6e7c08): see current_package and revision_2026_12_16_2c2d.",
   "revision_2026_12_06": {
     "recorded_at": "2026-12-06",
     "review": "PR #254 review of commit c13d793246666a62b61f8744199df13e549bf253",
@@ -509,10 +513,10 @@
     }
   },
   "current_package": {
-    "commit": "6b1641a06c684f9769839aee93eb85b11c4f73ee",
-    "sha256": "5c47c760a8069c25d392b22d3b63d6266fca4f8cc02681840be4fe23d63f2e68",
-    "code_commit": "f2d58ca0ec08a88f5d8ea4233be359bd85419a07",
-    "code_sha256": "fde2ff1b0264a5a67facf8decba3a4b9416d0c4b6614f2cf8bb9887a68a9d795",
+    "commit": "99c261e244bb98e31624ae503a9538cd8cd9bc17",
+    "sha256": "210d26abe6b389843609a809d09f5c3f33137d02747e20ee98b9fa566c03d7ad",
+    "code_commit": "7cce2daa68bb517755d239e7a76fea1d9bcdb720",
+    "code_sha256": "d279b70a661aa10942c3d9ff804c9e864bafc3fd87a481f18fb169835b6e7c08",
     "see": "revision_2026_12_16_2c2d"
   },
   "historical_reports": {
@@ -1821,14 +1825,16 @@
       "2c_page": "the six date pickers had no min or max; the picker's own last value (275760-09-13 00:00) made instantOf() throw \"Invalid time value\"; a time in the year 0001 was sent and refused as invalid_seed; a code the page did not know offered Try again",
       "2d": "refresh() painted Not found for any not_found (also on the background check and after a write) and the error or busy page for any other refusal, also on Refresh or another choice on the same page",
       "A4": "already held: Buy and List tickets open their next page with \"Loading…\"; Save alert and a delete keep \"Saving…\" until the page is read again",
-      "typo": "the evidence README's load-check row said \"1 busy answers\"; the browser test wrote \"1 price entries\" (W2 4)"
+      "typo": "the evidence README's load-check row said \"1 busy answers\"; the browser test wrote \"1 price entries\" (W2 4)",
+      "regression_of_f2d58ca": "a review before sending found that f2d58ca kept a Not found page as a standing page when the background check read it again after a change elsewhere (\"Turnrow has no such record. The page shows what was read before.\" in red, the Explore tab marked; reproduced in Chrome)"
     },
     "answers": {
       "2c_tools": "domain-utils outsideCalendar(): a listing's in-hand and expiry times and an alert's expiry outside 2025-01-01 to 9999-12-31 23:59:59 in the account's zone are refused as invalid_deadline, never stored",
       "2c_page": "date pickers bounded 2025-01-01 to 9999-12-31 (00:00 to 23:59 for a time); a time outside gets the form's own message and is not sent (wallOk); amounts carry max 100,000 euros; the listing editor sends an expiry only when its field changed; realDate checks as Turnrow does; an unknown code is \"Turnrow could not read that.\" or \"Turnrow could not do that. Nothing was changed.\", with Try again only after a dropped connection or the Host's own error; no Next or Previous buttons exist (Explore reads every page of shows.search itself)",
       "2d": "a refused read of a standing page (Refresh, the read after a write, the background check, another choice on the same page) leaves it as drawn, with its address and controls (keepDrawn), and says why (#status[data-kept]); Not found only while a page is opened; the background check does not read a refused page again until something else changes",
       "A4": "no change; proven by browser d1 5",
-      "typo": "the evidence README written again from the new run; the browser test writes \"1 price entry\" and \"1 busy answer\""
+      "typo": "the evidence README written again from the new run; the browser test writes \"1 price entry\" and \"1 busy answer\"",
+      "regression_of_f2d58ca": "7cce2da: a Not found page is no standing page, so that read shows Not found again (one condition in refresh()); browser d1 4 and d1 7 (the new states at 390 px); the busy page described as for a page being opened"
     },
     "commits": {
       "code": {
@@ -1836,15 +1842,26 @@
         "scope": "apps/turnrow/ without evidence/",
         "code_sha256": "fde2ff1b0264a5a67facf8decba3a4b9416d0c4b6614f2cf8bb9887a68a9d795"
       },
-      "evidence": {
+      "evidence_of_f2d58ca": {
         "commit": "6b1641a06c684f9769839aee93eb85b11c4f73ee",
+        "scope": "apps/turnrow/evidence/ only",
+        "package_sha256": "5c47c760a8069c25d392b22d3b63d6266fca4f8cc02681840be4fe23d63f2e68"
+      },
+      "fix": {
+        "commit": "7cce2daa68bb517755d239e7a76fea1d9bcdb720",
+        "scope": "apps/turnrow/ without evidence/",
+        "code_sha256": "d279b70a661aa10942c3d9ff804c9e864bafc3fd87a481f18fb169835b6e7c08"
+      },
+      "evidence": {
+        "commit": "99c261e244bb98e31624ae503a9538cd8cd9bc17",
         "scope": "apps/turnrow/evidence/ only"
       },
       "docs": {
         "scope": "docs/validation/ only (the commit that records this entry)"
       },
       "superseded_in_this_branch": [
-        "61c63747 docs (the record of revision_2026_12_16_recheck)"
+        "61c63747 docs (the record of revision_2026_12_16_recheck)",
+        "e6630ff0 docs (the first record of this entry, for 6b1641a)"
       ]
     },
     "chain": [
@@ -1864,23 +1881,26 @@
       "61c63747 docs (superseded)",
       "f2d58ca0 code",
       "6b1641a0 evidence",
+      "e6630ff0 docs (superseded)",
+      "7cce2daa code",
+      "99c261e2 evidence",
       "the docs commit that records this entry"
     ],
     "hashes": {
-      "code_sha256": "fde2ff1b0264a5a67facf8decba3a4b9416d0c4b6614f2cf8bb9887a68a9d795",
+      "code_sha256": "d279b70a661aa10942c3d9ff804c9e864bafc3fd87a481f18fb169835b6e7c08",
       "code_sha256_covers": "apps/turnrow/ without its top-level evidence/ folder (node apps/turnrow/dev/code-hash.cjs); named in apps/turnrow/evidence/report.json and load-check.json",
-      "package_sha256": "5c47c760a8069c25d392b22d3b63d6266fca4f8cc02681840be4fe23d63f2e68",
+      "package_sha256": "210d26abe6b389843609a809d09f5c3f33137d02747e20ee98b9fa566c03d7ad",
       "package_sha256_covers": "all of apps/turnrow/, evidence/ included; recorded only outside the package"
     },
-    "app_package_commit": "6b1641a06c684f9769839aee93eb85b11c4f73ee",
-    "app_package_sha256": "5c47c760a8069c25d392b22d3b63d6266fca4f8cc02681840be4fe23d63f2e68",
-    "app_package_git_tree": "45b94b0de1e011c109051ceccdb8c7e1251a2afd",
-    "app_package_files": 336,
-    "app_package_bytes": 42570722,
-    "evidence_files": 162,
-    "evidence_bytes": 33324271,
+    "app_package_commit": "99c261e244bb98e31624ae503a9538cd8cd9bc17",
+    "app_package_sha256": "210d26abe6b389843609a809d09f5c3f33137d02747e20ee98b9fa566c03d7ad",
+    "app_package_git_tree": "5e2cdf6bf46e401c1bd9984612c55caf316ad830",
+    "app_package_files": 338,
+    "app_package_bytes": 42701637,
+    "evidence_files": 164,
+    "evidence_bytes": 33449054,
     "code_files": 174,
-    "code_bytes": 9246451,
+    "code_bytes": 9252583,
     "package_hash_agrees_in": [
       "public-runtime.revision.node22.json",
       "mcp-walkthrough.node22.json",
@@ -1898,7 +1918,7 @@
       "pairs": 4,
       "average": 0.72,
       "measurement": "of 6b5b8d0 (revision_2026_12_16), kept",
-      "checked_on_code": "f2d58ca: the four pages measured again gave the same facts"
+      "checked_on_code": "f2d58ca and 7cce2da: the four pages measured again gave the same facts"
     },
     "load_check": {
       "script": "apps/turnrow/tests/load-check.cjs",
@@ -1907,7 +1927,7 @@
       "browser": "Google Chrome 159.0.8154.107",
       "playwright": "1.56.1",
       "totals": {
-        "page_answers": 186,
+        "page_answers": 185,
         "page_400_403": 0,
         "busy_answers": 0,
         "busy_asked_again_ok": 0,
@@ -1915,10 +1935,10 @@
         "reached_screen": 0,
         "busy_pages": 0,
         "status_errors": 0,
-        "background_checks": 122,
+        "background_checks": 121,
         "background_warnings": 0,
         "raw_text_on_screen": 0,
-        "mcp_reads_ok": 2521,
+        "mcp_reads_ok": 2589,
         "mcp_reads_locked": 0
       },
       "passed": true
@@ -1929,7 +1949,7 @@
         "pass": 52,
         "fail": 0
       },
-      "business_tests_package_alone": "52/52 in a git archive of apps/turnrow at 6b1641a with only PATH and LANG; examples/run.cjs exit 0",
+      "business_tests_package_alone": "52/52 in a git archive of apps/turnrow at 99c261e with only PATH and LANG; examples/run.cjs exit 0",
       "extreme_values_business_test": "every one of the 41 date, date-time, number and offset inputs of the 16 tools that take one (found from tools.json) with 0000-01-01, 0001-01-01, 9999-12-31, date-times at either end, 0, -1, -2^53, 2^53 and 2^53+2: invalid_arguments, a valid result or a documented Turnrow code, never internal_error or invalid_seed",
       "consistency": "exit 0",
       "realism": "exit 0",
@@ -1938,16 +1958,16 @@
       "dataset_demo_node22": 16,
       "check_pictures": "ok, 77 pictures, 4,883,084 bytes",
       "coverage_report": "byte-identical to coverage.json",
-      "offline_rebuild": "git archive of f2d58ca: import-real-events --offline, collect-pictures --offline, build-contracts, build-fixtures and build-dataset leave apps/turnrow/ byte-identical",
-      "merge_with_main": "git merge-tree --write-tree of 6b1641a with upstream main 02a6c570be386b9b0fb52437439313efafc66eb5 (fetched read-only again on 2026-12-16, unchanged; not merged) is clean (merged tree 8c662586168947636322bc6c3f794fcaa828103b); on a scratch copy of the merged tree the verifier passes (49 checks, the same package hash) and the business tests pass 52/52",
+      "offline_rebuild": "git archive of 7cce2da (and before it of f2d58ca): import-real-events --offline, collect-pictures --offline, build-contracts, build-fixtures and build-dataset leave apps/turnrow/ byte-identical",
+      "merge_with_main": "git merge-tree --write-tree of 99c261e with upstream main 02a6c570be386b9b0fb52437439313efafc66eb5 (fetched read-only again on 2026-12-16, unchanged; not merged) is clean (merged tree b4075e109399abec5262db20984c97955aa1335b); on a scratch copy of the merged tree the verifier passes (49 checks, the same package hash) and the business tests pass 52/52",
       "browser": {
         "passed": true,
-        "checks": 214,
-        "steps": 142,
+        "checks": 216,
+        "steps": 144,
         "sequences": 21,
-        "mcp_confirmations": 409,
-        "image_requests": 1209,
-        "page_states_scanned": 142,
+        "mcp_confirmations": 413,
+        "image_requests": 1172,
+        "page_states_scanned": 144,
         "scan_hits": 0,
         "refusals": {
           "planted": 14,
@@ -1957,12 +1977,12 @@
         },
         "new_sequences": {
           "x1": "extreme values over MCP and in the page (6 steps)",
-          "d1": "standing pages and the page after a write (5 steps)"
+          "d1": "standing pages, a Not found page read again, the page after a write, and the new states at 390 px (7 steps)"
         },
         "browser": "Google Chrome 159.0.8154.107",
         "playwright": "1.56.1",
         "node": "v22.23.5",
-        "code_commit": "f2d58ca0ec08a88f5d8ea4233be359bd85419a07",
+        "code_commit": "7cce2daa68bb517755d239e7a76fea1d9bcdb720",
         "code_tree_clean": true,
         "command": "TURNROW_BROWSER_CHANNEL=chrome TURNROW_TEST_PORT_BASE=8920 node apps/turnrow/tests/browser.cjs --out apps/turnrow/evidence",
         "report": "apps/turnrow/evidence/report.json",
@@ -1976,6 +1996,7 @@
       "CI job command and the independent base validator",
       "browser run in Playwright's own Chromium",
       "env-real-data check_real_data.py (needs evidence/data/real-data.json and labels, not shipped)"
-    ]
+    ],
+    "checked_before": "da2c3e1, on a scratch copy of its code: over real MCP (a probe of every such tool) and in Chrome at 1360 and 390 px (a script: the pickers' attributes, the picker's last value, a year-0001 time on the Sell form, a refused Refresh of the event page, an expiry in the year 10000)"
   }
 }
