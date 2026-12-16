@@ -1306,6 +1306,129 @@ const ID_PATTERN = /(?<![A-Za-z0-9-])((?:kitewatch|person|ch|vid|row|sub|ntc|fb|
       return labels.map(l => '“' + l.trim() + '”').join(', ');
     });
 
+    // ---------- S7: refusals in place, input caps, and a real Host restart (the GUI standard's A2b and A5b) ----------
+    sequence('s7', 'Refusals in place, input caps, and a real Host restart', null);
+    const OVER = 'a'.repeat(201);   // one character over the tools' 200-character cap on search words
+    await route(page, '#/home');
+    await page.fill('input[name=query]', OVER);
+    const cappedBox = (await page.inputValue('input[name=query]')).length;
+    await page.evaluate(v => { const i = document.querySelector('input[name=query]'); i.value = v; i.form.requestSubmit(); }, OVER);
+    await page.locator('#toast[data-code=query_too_long]').waitFor({state: 'visible'});
+    const overBox = {hash: await page.evaluate(() => location.hash), feed: await count(page, '[data-feed] [data-video]'), message: await text(page, '#toast-text')};
+    await act(page, async () => { await page.fill('input[name=query]', 'mars'); await page.press('input[name=query]', 'Enter'); });
+    await step(page, 'Type one character over the cap (201) into the search box; then put 201 characters in it and press Search; then search for “mars”.',
+      'The box takes at most 200 characters; over the cap, Kitewatch says so and the page stays; the next search works.', async () => {
+      const results = await count(page, 'main [data-video]');
+      check('S7 the search box takes at most the tools\' 200 characters, says so over the cap, keeps the page, and the next search works',
+        cappedBox === 200 && overBox.hash === '#/home' && overBox.feed > 0 && /at most 200 characters/.test(overBox.message) && results > 0 && (await page.title()) === 'Results for “mars” - Kitewatch');
+      provoked('s7', 'Search words one character over the 200-character cap, submitted from the search box', 'Message "' + overBox.message + '"; Home stays', 'Shorter words: the next search works');
+      return 'Box ' + cappedBox + ' characters; over the cap: "' + overBox.message + '", Home kept its ' + overBox.feed + ' videos; then “mars”: ' + plural(results, 'result');
+    });
+    const sentOver = () => page.calls.some(c => c.sig?.includes(OVER)) || report.requests.some(q => JSON.stringify(q.arguments || {}).includes(OVER));
+    await route(page, '#/search/' + OVER);
+    const overAddress = {sent: sentOver(), inline: await text(page, '[data-search-error]').catch(() => ''), errorView: await count(page, '[data-load-error]'), notFound: await count(page, '[data-not-found]')};
+    await act(page, async () => { await page.fill('input[name=query]', 'meteors'); await page.press('input[name=query]', 'Enter'); });
+    await step(page, 'Open a search address whose words are 201 characters, then search for “meteors” from the box.',
+      'The search page stands with Kitewatch\'s message in place (no read is sent, no error page, not Not found); the next search works.', async () => {
+      const results = await count(page, 'main [data-video]');
+      check('S7 search words over the cap in the address show the search page with an inline message, and the next search works',
+        /at most 200 characters/.test(overAddress.inline) && !overAddress.sent && overAddress.errorView === 0 && overAddress.notFound === 0 && results > 0);
+      provoked('s7', 'A search address whose words are over the 200-character cap', overAddress.inline, 'A shorter search from the box');
+      return 'In place: "' + overAddress.inline + '", no read sent; then “meteors”: ' + plural(results, 'result');
+    });
+    await route(page, '#/video/' + CARD + '/0/transcript/' + OVER);
+    const overTranscript = {sent: sentOver(), watch: await count(page, '[data-watch]'), inline: await text(page, '[data-transcript-error]').catch(() => ''), errorView: await count(page, '[data-load-error]'), comments: await count(page, '[data-comments]')};
+    await act(page, async () => { await page.fill('input[name=transcript-query]', 'meteor'); await page.press('input[name=transcript-query]', 'Enter'); });
+    await step(page, 'Open the watch page with a transcript search of 201 characters in its address, then search the transcript for “meteor”.',
+      'The watch page stands (player, description, comments) with the message in the transcript panel; the next transcript search works.', async () => {
+      const segs = await count(page, '[data-segment]');
+      check('S7 a transcript search over the cap in the address is refused in the panel and the watch page stands; the next search works',
+        overTranscript.watch === 1 && !overTranscript.sent && /at most 200 characters/.test(overTranscript.inline) && overTranscript.errorView === 0 && overTranscript.comments === 1 && segs > 0
+        && (await page.getAttribute('input[name=transcript-query]', 'maxlength')) === '200');
+      provoked('s7', 'A transcript search in the address over the 200-character cap', overTranscript.inline + ' (in the transcript panel; the watch page stands)', 'A shorter transcript search');
+      return 'In the panel: "' + overTranscript.inline + '", no read sent; then “meteor”: ' + plural(segs, 'matching segment');
+    });
+    await page.fill('textarea[name=comment]', 'x'.repeat(10001));
+    const commentLen = (await page.inputValue('textarea[name=comment]')).length;
+    await page.fill('textarea[name=comment]', '');
+    await page.click('[data-action=save]'); await page.waitForSelector('dialog[open] [data-save-dialog]');
+    await page.click('dialog [data-save-dialog] summary'); await page.fill('dialog [data-save-dialog] input[name=name]', 'p'.repeat(151));
+    const nameLen = (await page.inputValue('dialog [data-save-dialog] input[name=name]')).length;
+    const playlistsBefore = (await a.read('playlists.list')).playlists.length;
+    await page.goBack();
+    await page.waitForFunction(() => !document.querySelector('dialog').open, null, {timeout: 5000}).catch(() => {});
+    const dialogOpen = await page.evaluate(() => document.querySelector('dialog').open);
+    await settled(page);
+    await route(page, '#/supervision');
+    const supCaps = await attrs(page, 'input[name=check-query], input[name=as-child]', 'maxlength');
+    const supOver = {};
+    for (const [field, out] of [['check-query', '[data-check-error]'], ['as-child', '[data-child-error]']]) {
+      await page.fill('input[name=' + field + ']', OVER);
+      const typed = (await page.inputValue('input[name=' + field + ']')).length;
+      await page.evaluate(([f, v]) => { const i = document.querySelector('input[name=' + f + ']'); i.value = v; i.form.requestSubmit(); }, [field, OVER]);
+      await page.locator(out).waitFor({state: 'visible'});
+      supOver[field] = {typed, message: await text(page, out), page: await count(page, '[data-check]') + await count(page, '[data-child-search]')};
+    }
+    await page.fill('input[name=check-query]', 'Conversation with the Trustees'); await page.click('[data-action=check]');
+    await page.locator('[data-check-video]').first().waitFor({state: 'visible'});
+    await page.fill('input[name=as-child]', 'yo-yo'); await page.click('[data-action=child-search]');
+    await page.locator('[data-child-result]').first().waitFor({state: 'visible'});
+    const supAfter = {check: await count(page, '[data-check-video]'), child: await count(page, '[data-child-result]')};
+    await step(page, 'Type 10,001 characters into the comment box and 151 into a new playlist’s name in the Save dialog; press Back with the dialog open; on Supervision, put 201 characters in each search field and submit, then check “Conversation with the Trustees” and search “yo-yo” as the child.',
+      'Each field takes at most its cap (10,000; 150; 200); Back closes the dialog and nothing is created; over the cap each Supervision search says so in place and the page stays; the next searches work.', async () => {
+      check('S7 the comment box and the playlist name take at most their caps', commentLen === 10000 && nameLen === 150);
+      check('S7 Back closes an open dialog, so it cannot write after its page is gone', dialogOpen === false && (await a.read('playlists.list')).playlists.length === playlistsBefore);
+      check('S7 the Supervision search fields take at most the tools\' 200 characters, say so over the cap in place, and the next search works',
+        supCaps.length === 2 && supCaps.every(x => x === '200') && Object.values(supOver).every(x => x.typed === 200 && /at most 200 characters/.test(x.message) && x.page === 2)
+        && supAfter.check > 0 && supAfter.child > 0 && !sentOver());
+      return 'Comment ' + commentLen + ', playlist name ' + nameLen + '; after Back the dialog is ' + (dialogOpen ? 'OPEN' : 'closed') + '; Supervision fields take '
+        + supOver['check-query'].typed + ' and ' + supOver['as-child'].typed + ', say "' + supOver['as-child'].message + '" over the cap; then ' + plural(supAfter.check, 'checked video') + ' and ' + plural(supAfter.child, 'result') + ' as the child';
+    });
+    // A real restart: the Host stops and starts again on the same port and state folder, with a new access link. The open
+    // page's next request gets 401 "Access link required"; its background check must stop, and only a new link recovers it.
+    const restartRun = 'browser-kitewatch-restart';
+    const r1 = await startKitewatch({run: restartRun, port: nextPort ? nextPort++ : 0, clock: EXAMPLE_CLOCK});
+    const restartPort = Number(new URL(r1.url).port), restartState = r1.stateDir, oldLink = new URL(r1.accessUrl).hash;
+    report.runs[restartRun] = {account: 'ines', profile: 'sandbox', clock: EXAMPLE_CLOCK, state_dir: path.basename(restartState), restarted: 'the Host was stopped and started again on the same port and state folder'};
+    const rp = await open(r1);
+    rp.expected.push(/status of 401/, /status of 403/, /ERR_CONNECTION_REFUSED/, /ERR_CONNECTION_RESET/, /ERR_EMPTY_RESPONSE/);
+    // Home's pictures on screen are loaded before the Host stops, so the page keeps them while it says its link is old.
+    await rp.waitForFunction(() => [...document.images].filter(i => i.getBoundingClientRect().top < innerHeight).every(i => i.complete && i.naturalWidth > 0), null, {timeout: 15000}).catch(() => {});
+    await r1.close();
+    const r2 = await startKitewatch({run: restartRun, port: restartPort, stateDir: restartState, clock: EXAMPLE_CLOCK});
+    hosts.push(r2);
+    await rp.locator('#toast[data-code=link_invalid]').waitFor({state: 'visible', timeout: 40000});
+    const afterRestart = [];
+    const countCalls = q => { if (/\/api\/(call|tools)$/.test(new URL(q.url()).pathname)) afterRestart.push(Date.now()); };
+    rp.on('request', countCalls);
+    await rp.waitForTimeout(10000);
+    rp.off('request', countCalls);
+    await step(rp, 'With Home open, stop the Host and start it again on the same port and state folder (a new access link), then wait 10 s.',
+      'The page says calmly that its access link is no longer valid, never that it tries again; its background check stops (no request in 10 s).', async () => {
+      const shownText = await text(rp, '#toast-text'), body = await rp.evaluate(() => document.body.innerText);
+      check('S7 after a real Host restart (401) the page says its access link is no longer valid, and its background check sends nothing',
+        /access link is no longer valid/.test(shownText) && afterRestart.length === 0 && !/Access link required|Trying again|tries again/i.test(body) && (await rp.getAttribute('#app', 'data-sync')) === 'stopped');
+      provoked('s7', 'A real Host restart on the same port and state folder: the page\'s session and link are unknown to it (401 "Access link required")', 'Message "' + shownText + '"; 0 requests in the next 10 s', 'Open the new link the Host printed (next steps)');
+      return 'Message "' + shownText + '"; requests in the 10 s after: ' + afterRestart.length;
+    });
+    await rp.evaluate(h => { location.hash = h; }, oldLink);
+    await rp.locator('[data-load-error=link_invalid]').waitFor({state: 'visible', timeout: 20000});
+    await step(rp, 'Paste the old access link into the same tab.', 'The calm view stays: the link is no longer valid, with no Retry.', async () => {
+      const view = await text(rp, '[data-load-error]');
+      check('S7 the old link keeps the calm view with no Retry', /access link is no longer valid/.test(view) && (await count(rp, '[data-load-error] [data-action=retry]')) === 0
+        && (await rp.title()) === 'This page couldn’t load - Kitewatch' && !/Open the access link printed by the Host/.test(await rp.evaluate(() => document.body.innerText)));
+      provoked('s7', 'The old access link pasted after the restart (the Host answers 403 at /session)', view, 'The new link (next step)');
+      return view;
+    });
+    await rp.evaluate(h => { location.hash = h; }, new URL(r2.accessUrl).hash);
+    await rp.waitForFunction(() => !!document.querySelector('[data-feed] [data-video]') && document.querySelector('#app').getAttribute('aria-busy') === 'false', null, {timeout: 30000});
+    await step(rp, 'Paste the new access link the Host printed into the same tab.', 'A new session opens: Home loads, and the link leaves the address.', async () => {
+      const shownFeed = await count(rp, '[data-feed] [data-video]');
+      check('S7 the new link pasted into the same tab opens a new session and Home loads', shownFeed > 0 && (await rp.evaluate(() => location.hash)) === '#/home' && (await count(rp, '[data-load-error]')) === 0);
+      return 'Home shows ' + plural(shownFeed, 'video') + '; address #/home';
+    });
+    await rp.context().close();
+
     // ================= Run B: an early-clock run, for empty states =================
     sequence('s4', 'Empty states (an early-clock run)', null);
     const b = await host('browser-kitewatch-early', {clock: '2025-01-02T12:00:00-08:00'});

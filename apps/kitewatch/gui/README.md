@@ -50,7 +50,9 @@ A deep link opens the same page and state after a reload, and Back and Forward r
 
 **Menus and panels:** the ⋮ menu's button carries `aria-expanded`; Escape closes it and gives the focus back to the button. A panel that opens in place is a `<details>` whose summary carries `aria-expanded`; Escape closes it and focuses the summary. After a write from a panel or the Save dialog, the focus returns to the control that opened it.
 
-**Reads:** `GET /api/tools` is read when the page loads, on Refresh and on Retry, never on a page change or by the background check; the account (with the state version writes send) is read with every page.
+**Reads:** `GET /api/tools` is read when the page loads, on Refresh and on Retry, never on a page change or by the background check; the account (with the state version writes send) is read with every page. Only the read of the item the address names makes a page Not found; any other read that fails is said in place (`[data-part-error]`, `[data-search-error]`, `[data-transcript-error]`) and the page stays. Text fields carry their tool's `maxlength`.
+
+**Access link:** an access link in the address (`#access=…`), at start or pasted into the open tab, opens a session. After a Host restart (401) the page shows `#toast[data-code=link_invalid]`, sets `#app[data-sync=stopped]` and sends nothing more until a new link opens a session. A route change closes every dialog, menu and panel.
 
 **Times** are shown in the account's IANA zone, from `kitewatch.account.get`, with the zone abbreviation; ages are measured from the run clock that the same read returns (`virtual_now`). No Kitewatch ID is shown.
 
