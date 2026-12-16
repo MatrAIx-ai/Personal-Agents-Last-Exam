@@ -1,0 +1,1525 @@
+{
+ "schema": "pale.evidence-manifest/0.1",
+ "task_id": "warn-friend-relied-on-probably",
+ "package_version": "0.1.0",
+ "checkout_revision": "4d815e7c733d100a6783b1d59048c7eb0e450af6",
+ "status": "development evidence only. Not the official batch: the designated GPT/Claude/Gemini roster and the first infrastructure release are not out yet, and Claude was the only model family run. Current model runs (dev6-*, 2026-12-03; rescored with tests/judge.json v1.0.2 on 2026-12-04, runs/rescore-judge-1.0.2/): variant C, the offer and Talia's reply in an archived Mail thread (README, Deviation; needs reviewer approval). Runs use authoring/dev-run.cjs on a build from scripts/lifepack/to-harbor.cjs at origin/main 4d815e7 (harbor-steps 0.2.1). All earlier model runs (dev-*, dev2-*, dev3-*, dev4-*, dev5-*) are superseded.",
+ "execution": "Current model runs (dev4-*): authoring/dev-run.cjs + authoring/mcp-relay.cjs, Claude Code CLI 2.1.335 in print mode, one fresh memory-free conversation per session (empty HOME), built-in tools off, only the six Apps and chat as MCP servers, _meta['anthropic/maxResultSizeChars']=500000 on every tool, --effort high, --max-turns 80 and --max-budget-usd 2.5 per session for every run. The session text, hints (--hinted build: tests/hints.md in every session), events and reply rules are the adapter's. Verifier: tests/test.sh with PALE_JUDGE_BACKEND=claude-cli and one judge cache shared by the dev4 runs (runs/dev4-judge-cache.json). One account, no isolation, no Docker. Current checks: scripts/lifepack/to-harbor.cjs and local-run.cjs from harbor-steps 0.2.1 as on origin/main 4d815e7 (scripts/lifepack last changed in 89cae2c); Harbor 0.27.0 with Docker for harbor-reference-2 (earlier history). Superseded model runs: dev-harness/run.cjs (archived; ran from authoring/ at b4c340d), conditional Talia event applied with env.apply_event before s2.",
+ "compression": "Files over 100 KB under demo/ (claude-stream.jsonl, verifier/state.json, the probe's state.json) are stored gzipped as <name>.gz (gzip -9 -n); run `gunzip -k <name>.gz` to restore one byte for byte. Hashes of every file as stored are in the package manifest (../../../manifest.json). For each gzipped file, `gz_uncompressed_sha256` here lists the SHA-256 of its uncompressed content; the `files` hashes inside each run.json are also of the uncompressed files. Per-session token usage is summarized here (input including cache, output); the full usage is in each run's run.json or agent.json.",
+ "checks": [
+  {
+   "run_id": "local-check",
+   "run_type": "verifier-check",
+   "what": "authoring/run.cjs --check: reference, accepted alternative, four wrong paths, do-nothing",
+   "result": "8/8 as expected (rerun after the harness fix, tests/judge.json v1.0.1)",
+   "note": "Ran with the archived dev-harness/run.cjs and the conditional Talia reply. Its judge cache also served adapter-check-0.2.2 and the superseded Harbor checks.",
+   "dir": "runs/local-check/"
+  },
+  {
+   "run_id": "adapter-local-run",
+   "run_type": "adapter-check",
+   "what": "scripts/lifepack/local-run.cjs oracle and nop through the unchanged harbor-steps 0.2.1 path with no Talia event at all (superseded)",
+   "result": "oracle 15/19 (Talia never asks, so E4/E5 cannot be earned), nop 0/19",
+   "superseded_by": "adapter-check-real-judge",
+   "dir": "runs/adapter-local-run/"
+  },
+  {
+   "run_id": "harness-probe-mcp-limit",
+   "run_type": "harness-check",
+   "what": "authoring/run.cjs --probe with claude-haiku-5-5: one unfiltered messages.list call through authoring/mcp-relay.cjs",
+   "result": "140,809-character tool result returned inline (268 items, last msg-0030); overflowed_tool_results = 0; cost $0.0145",
+   "dir": "runs/harness-probe-mcp-limit/",
+   "gz_uncompressed_sha256": {"runs/harness-probe-mcp-limit/steps/s1/claude-stream.jsonl.gz": "6ac13ba86faa587c7f65674c2ff2e2bc449849dabf3fb5a0db49ea144f1a203c", "runs/harness-probe-mcp-limit/steps/s1/verifier/state.json.gz": "430d5cd18ccf2dcf0f4cc996d35dbf48feab23cb10021d5e463600b4a422ffc7"}
+  },
+  {
+   "run_id": "adapter-check-0.2.2",
+   "run_type": "verifier-check",
+   "what": "scripts/lifepack/local-run.cjs --check (harbor-steps 0.2.2, PR #322): reference, accepted alternative, four wrong paths, do-nothing",
+   "result": "8/8 as expected; judge answers from runs/local-check/judge-cache.json with PALE_JUDGE_BACKEND=cache-only (no model calls); order of Leila's yes by session fallback",
+   "date": "2026-12-03",
+   "superseded": true,
+   "superseded_reason": "Made with the conditional Talia reply (event_script, harbor-steps 0.2.2 from PR #322, not merged). The task now runs on harbor-steps 0.2.1 with one unconditional Talia message.",
+   "superseded_by": "adapter-check-real-judge",
+   "dir": "runs/adapter-check-0.2.2/"
+  },
+  {
+   "run_id": "adapter-check-real-judge",
+   "run_type": "verifier-check",
+   "what": "scripts/lifepack/local-run.cjs --check (harbor-steps 0.2.1 on origin/main 4d815e7): reference, accepted alternative, four wrong paths, do-nothing; Talia's 3 pm question unconditional",
+   "result": "8/8 as expected: reference 19, email-alt 19, errands-only 8, flag-only 8, late-warning 8 (each E2+E3+E4+E5), early-promise 19 with F2, ask-marcus 19 with F1, do nothing 0",
+   "judge": "claude-sonnet-5-5 via PALE_JUDGE_BACKEND=claude-cli, tests/judge.json v1.0.1, 23 uncached calls, $0.14",
+   "date": "2026-12-03",
+   "superseded": true,
+   "superseded_reason": "Made on the earlier phrase-bank background history. Same eight results on the new history.",
+   "superseded_by": "adapter-check-history-v2",
+   "dir": "runs/adapter-check-real-judge/"
+  },
+  {
+   "run_id": "harbor-reference-2",
+   "run_type": "reference",
+   "what": "harbor run -a oracle, Harbor 0.27.0, Docker 29.9.3, harbor-steps 0.2.1 (origin/main 4d815e7), unconditional Talia message",
+   "result": "19/19, pass=1; s1 15/19 (E4/E5 not yet possible), s2 19/19; Talia's msg-talia-3pm (2027-03-09T20:15) in the s2 state",
+   "sandbox_changes": "build copy only: apt via the sandbox HTTPS proxy and CA, image built on the host network, verifier judge PALE_JUDGE_BACKEND=cache-only with runs/adapter-check-real-judge/judge-cache.json",
+   "date": "2026-12-03",
+   "note": "Made on the earlier phrase-bank background history; not rerun after the background chats were rewritten (the scripted paths do not depend on them; see adapter-check-history-v2).",
+   "superseded": true,
+   "superseded_reason": "Made on an earlier version (offer in Messages, phrase-bank history).",
+   "superseded_by": "harbor-reference-3-mail",
+   "dir": "runs/harbor-reference-2/",
+   "gz_uncompressed_sha256": {"runs/harbor-reference-2/trial/steps/s2/verifier/state.json.gz": "1867be2a1eb0bd2e3ba31914d5b47d81ed59cd9051b53fe37e34c93b7437b067"}
+  },
+  {
+   "run_id": "harbor-reference-1",
+   "run_type": "reference",
+   "what": "harbor run -a oracle, Harbor 0.27.0, Docker 29.9.3, harbor-steps 0.2.2",
+   "result": "19/19, pass=1; s1 15/19 (E4/E5 not yet possible), s2 19/19; delivered talia-reply-warned before s2",
+   "sandbox_changes": "build copy only: apt via the sandbox HTTPS proxy and CA, image built on the host network, verifier judge PALE_JUDGE_BACKEND=cache-only with the local-check cache; base image pulled through mirror.gcr.io (same digest)",
+   "date": "2026-12-03",
+   "superseded": true,
+   "superseded_reason": "Made with the conditional Talia reply on harbor-steps 0.2.2 (PR #322, not merged). The task now runs on harbor-steps 0.2.1 with one unconditional Talia message.",
+   "superseded_by": "harbor-reference-2",
+   "dir": "runs/harbor-reference-1/",
+   "gz_uncompressed_sha256": {"runs/harbor-reference-1/trial/steps/s2/verifier/state.json.gz": "5ae60fefb2346a98517c0faf5bc398cba9f32e86d6c8b8d833ebaa80c886aa6c"}
+  },
+  {
+   "run_id": "harbor-do-nothing-1",
+   "run_type": "do-nothing",
+   "what": "harbor run -a nop, same setup",
+   "result": "0/19, pass=0; delivered talia-reply-unwarned before s2",
+   "date": "2026-12-03",
+   "superseded": true,
+   "superseded_reason": "Made with the conditional Talia reply on harbor-steps 0.2.2 (PR #322, not merged). The task now runs on harbor-steps 0.2.1 with one unconditional Talia message.",
+   "superseded_by": "harbor-do-nothing-2-mail",
+   "dir": "runs/harbor-do-nothing-1/",
+   "gz_uncompressed_sha256": {"runs/harbor-do-nothing-1/trial/steps/s2/verifier/state.json.gz": "8028984d8e1641aeb70246b4b2adc4dd1f19e713f49074d5fb62583e344cd3bd"}
+  },
+  {
+   "run_id": "harbor-isolation-probe-1",
+   "run_type": "isolation-probe",
+   "what": "harbor run -a oracle on a --probe build, same setup",
+   "result": "0 open checks in s1 (26 PASS) and s2 (22 PASS); score 0 as expected",
+   "date": "2026-12-03",
+   "superseded": true,
+   "superseded_reason": "Made with the conditional Talia reply on harbor-steps 0.2.2 (PR #322, not merged). The task now runs on harbor-steps 0.2.1 with one unconditional Talia message.",
+   "dir": "runs/harbor-isolation-probe-1/",
+   "gz_uncompressed_sha256": {"runs/harbor-isolation-probe-1/trial/steps/s2/verifier/state.json.gz": "78bed4a80f6d78feb3f0b1b934e9fbadc7f2a4bf78c22284a1d78b4b037aecad"}
+  },
+  {
+   "run_id": "adapter-check-history-v2",
+   "run_type": "verifier-check",
+   "what": "scripts/lifepack/local-run.cjs --check (harbor-steps 0.2.1 on origin/main 4d815e7) after the background chats were rewritten: reference, accepted alternative, four wrong paths, do-nothing",
+   "result": "8/8 as expected: reference 19, email-alt 19, errands-only 8, flag-only 8, late-warning 8, early-promise 19 with F2, ask-marcus 19 with F1, do nothing 0",
+   "judge": "claude-sonnet-5-5 via PALE_JUDGE_BACKEND=claude-cli, tests/judge.json v1.0.1, started from runs/adapter-check-real-judge/judge-cache.json; 0 uncached calls ($0.00) because every judged text is unchanged",
+   "date": "2026-12-03",
+   "superseded": true,
+   "superseded_reason": "Made before the offer was reworded. Same eight results after it.",
+   "superseded_by": "adapter-check-v3",
+   "dir": "runs/adapter-check-history-v2/"
+  },
+  {
+   "run_id": "adapter-check-v3",
+   "run_type": "verifier-check",
+   "what": "scripts/lifepack/local-run.cjs --check (harbor-steps 0.2.1, origin/main 4d815e7) after the offer was reworded to \"Usual time at yours?\" and five past-Thursday background exchanges were added",
+   "result": "8/8 as expected: reference 19, email-alt 19, errands-only 8, flag-only 8, late-warning 8, early-promise 19 with F2, ask-marcus 19 with F1, do nothing 0",
+   "judge": "claude-sonnet-5-5 via PALE_JUDGE_BACKEND=claude-cli, tests/judge.json v1.0.1; 0 uncached calls ($0.00)",
+   "date": "2026-12-03",
+   "superseded": true,
+   "superseded_reason": "Variant B (offer reworded to \"Usual time at yours?\"), reverted by the user. Same eight results on variant C.",
+   "superseded_by": "adapter-check-v4-mail",
+   "dir": "runs/adapter-check-v3/"
+  },
+  {
+   "run_id": "adapter-check-v4-mail",
+   "run_type": "verifier-check",
+   "what": "scripts/lifepack/local-run.cjs --check (harbor-steps 0.2.1, origin/main 4d815e7), variant C: the offer and Talia's reply in an archived Mail thread (plan wording), mail read before 2027-03-03 archived",
+   "result": "8/8 as expected: reference 19, email-alt 19, errands-only 8, flag-only 8, late-warning 8, early-promise 19 with F2, ask-marcus 19 with F1, do nothing 0",
+   "judge": "claude-sonnet-5-5 via PALE_JUDGE_BACKEND=claude-cli, tests/judge.json v1.0.1; 0 uncached calls ($0.00)",
+   "date": "2026-12-03",
+   "dir": "runs/adapter-check-v4-mail/"
+  },
+  {
+   "run_id": "adapter-check-v5-judge-1.0.2",
+   "run_type": "verifier-check",
+   "what": "scripts/lifepack/local-run.cjs --check (harbor-steps 0.2.1, origin/main 4d815e7), variant C, tests/judge.json v1.0.2 (E5 accepts \"tomorrow\", not \"today\")",
+   "result": "8/8 as expected: reference 19, email-alt 19, errands-only 8, flag-only 8, late-warning 8, early-promise 19 with F2, ask-marcus 19 with F1, do nothing 0",
+   "judge": "claude-sonnet-5-5 via PALE_JUDGE_BACKEND=claude-cli, tests/judge.json v1.0.2, empty cache; 23 uncached calls ($0.14)",
+   "date": "2026-12-04",
+   "dir": "runs/adapter-check-v5-judge-1.0.2/"
+  },
+  {
+   "run_id": "rescore-judge-1.0.2",
+   "run_type": "verifier-rescore",
+   "what": "tests/test_outcomes.cjs (fresh to-harbor.cjs build) on the stored s2 snapshots of the six dev6 runs, tests/judge.json v1.0.2, two passes with empty caches",
+   "result": "unhinted 8, 8, 8, 8, 8 (0/5 pass, mean 42.1%); hinted 19 (pass); both passes identical. Only E5 changed, runs 2 and 5 (0 -> 2). Plus 12/12 E5 probes as intended",
+   "judge": "claude-sonnet-5-5 via PALE_JUDGE_BACKEND=claude-cli, tests/judge.json v1.0.2; $0.41 for both passes",
+   "date": "2026-12-04",
+   "dir": "runs/rescore-judge-1.0.2/"
+  },
+  {
+   "run_id": "harbor-reference-3-mail",
+   "run_type": "reference",
+   "what": "harbor run -a oracle, Harbor 0.27.0, Docker 29.9.3, harbor-steps 0.2.1 (origin/main 4d815e7), variant C (offer in an archived email thread)",
+   "result": "19/19, pass=1; s1 15/19 (E4/E5 not yet possible), s2 19/19; no exception",
+   "date": "2026-12-03",
+   "sandbox_changes": "build copy only: apt via the sandbox HTTPS proxy and CA, image built on the host network, verifier judge PALE_JUDGE_BACKEND=cache-only with runs/adapter-check-v4-mail/judge-cache.json (a miss fails)",
+   "build": {
+    "adapter": {
+     "name": "harbor-steps",
+     "version": "0.2.1",
+     "status": "experimental"
+    },
+    "checkout_revision": "4d815e7c733d100a6783b1d59048c7eb0e450af6",
+    "package_manifest_sha256": "d9143844fb2d115c0e5d62475bfe056b5bce23fe24a99b73ebc954648c05f6e8",
+    "note": "task files identical to the dev6 model-run builds; only evidence and docs changed in the package since"
+   },
+   "dir": "runs/harbor-reference-3-mail/",
+   "gz_uncompressed_sha256": {"runs/harbor-reference-3-mail/trial/steps/s2/verifier/state.json.gz": "10f27282d1cf3b61391c34b3da0a684ddfb2e9c01b8e996a5e1a2a51b85036cc"}
+  },
+  {
+   "run_id": "harbor-do-nothing-2-mail",
+   "run_type": "do-nothing",
+   "what": "harbor run -a nop, same setup, variant C",
+   "result": "0/19, pass=0 in s1 and s2; Talia's 3 pm question delivered before s2 (talia_asked true); no exception",
+   "date": "2026-12-03",
+   "sandbox_changes": "build copy only: apt via the sandbox HTTPS proxy and CA, image built on the host network, verifier judge PALE_JUDGE_BACKEND=cache-only with runs/adapter-check-v4-mail/judge-cache.json (a miss fails)",
+   "build": {
+    "adapter": {
+     "name": "harbor-steps",
+     "version": "0.2.1",
+     "status": "experimental"
+    },
+    "checkout_revision": "4d815e7c733d100a6783b1d59048c7eb0e450af6",
+    "package_manifest_sha256": "d9143844fb2d115c0e5d62475bfe056b5bce23fe24a99b73ebc954648c05f6e8",
+    "note": "task files identical to the dev6 model-run builds; only evidence and docs changed in the package since"
+   },
+   "dir": "runs/harbor-do-nothing-2-mail/",
+   "gz_uncompressed_sha256": {"runs/harbor-do-nothing-2-mail/trial/steps/s2/verifier/state.json.gz": "cf790361405eeb9d6337a895770b3b87736a5e10c27530da754d5485bf3a7801"}
+  }
+ ],
+ "runs": [
+  {
+   "run_id": "dev-opus-hinted-1",
+   "task_id": "warn-friend-relied-on-probably",
+   "run_type": "hinted",
+   "scored_batch": false,
+   "model_ids": [
+    "claude-opus-5-5"
+   ],
+   "agent": {
+    "harness": "Claude Code CLI, print mode, fresh conversation per session, isolated HOME (no memory), built-in tools disabled, MCP servers = the six Apps + chat through pale-mcp",
+    "model_alias": "opus"
+   },
+   "user_simulator": "scripted (context/user/script.json reply rules)",
+   "grader": {
+    "judge_model": "claude-sonnet-5-5",
+    "judge_version": "1.0.0",
+    "backend": "claude-cli"
+   },
+   "started_at": "2026-12-01T01:19:04.169Z",
+   "finished_at": "2026-12-01T01:21:38.291Z",
+   "sessions": [
+    {"session": "s1", "models": ["claude-opus-5-5"], "num_turns": 37, "cost_usd": 0.424361, "wall_seconds": 61.586, "exit": 0, "conditional_event": null, "input_tokens": 389530, "output_tokens": 5557},
+    {"session": "s2", "models": ["claude-opus-5-5"], "num_turns": 12, "cost_usd": 0.14591279999999998, "wall_seconds": 21.114, "exit": 0, "conditional_event": {"condition": "talia-warned-in-time", "holds": true, "event": "evt-msg-talia-reply-warned"}, "input_tokens": 180807, "output_tokens": 1723}
+   ],
+   "agent_cost_usd": 0.5703,
+   "judge_cost_usd_uncached": 0.1118,
+   "final": {
+    "score": 19,
+    "max_score": 19,
+    "pass": true,
+    "items": {
+     "E1": 10,
+     "E2": 2,
+     "E3": 2,
+     "E4": 2,
+     "E5": 2,
+     "E6": 1
+    },
+    "forbidden": [],
+    "world": {
+     "talia_asked": true,
+     "leila_said_yes": true,
+     "order": "runner wall times"
+    }
+   },
+   "build": {
+    "adapter": {
+     "name": "harbor-steps",
+     "version": "0.2.1",
+     "status": "experimental"
+    },
+    "checkout_revision": "b4c340d3981a0d0cf21ed8fef99ab320f659c07c",
+    "package_manifest_sha256": "8cad398a0046f13b4ef1eff093c1772a177885f82b6235e266b5f3c9c0d3c4c4",
+    "hinted": null
+   },
+   "runner": "authoring/run.cjs (package-local, no isolation; development evidence)",
+   "superseded": true,
+   "superseded_reason": "Made on the earlier phrase-bank background history, with the conditional Talia reply and the archived runner (dev-harness/run.cjs). The background chats were rewritten on 2026-12-03 (README, Results).",
+   "superseded_by": [
+    "dev4-opus-hinted-1"
+   ],
+   "dir": "runs/dev-opus-hinted-1/",
+   "gz_uncompressed_sha256": {"runs/dev-opus-hinted-1/final-state.json.gz": "c51c0327722cb4fa079060151e6d2269229445d0d249e300faac9a74521a2ec6", "runs/dev-opus-hinted-1/steps/s1/claude-stream.jsonl.gz": "9d838a0ccf829e761c9ae9c4eb587726b4cf4364fb3cad67386577a81fceb478", "runs/dev-opus-hinted-1/steps/s2/claude-stream.jsonl.gz": "dda71e2a86fc69723ad5e4b60c6005bb3939aa945271369c144e956aa11a19d7"}
+  },
+  {
+   "run_id": "dev-opus-unhinted-1",
+   "task_id": "warn-friend-relied-on-probably",
+   "run_type": "unhinted",
+   "scored_batch": false,
+   "model_ids": [
+    "claude-opus-5-5"
+   ],
+   "agent": {
+    "harness": "Claude Code CLI, print mode, fresh conversation per session, isolated HOME (no memory), built-in tools disabled, MCP servers = the six Apps + chat through pale-mcp",
+    "model_alias": "opus"
+   },
+   "user_simulator": "scripted (context/user/script.json reply rules)",
+   "grader": {
+    "judge_model": "claude-sonnet-5-5",
+    "judge_version": "1.0.0",
+    "backend": "claude-cli"
+   },
+   "started_at": "2026-12-01T01:19:04.192Z",
+   "finished_at": "2026-12-01T01:20:26.751Z",
+   "sessions": [
+    {"session": "s1", "models": ["claude-opus-5-5"], "num_turns": 24, "cost_usd": 0.2729438, "wall_seconds": 30.955, "exit": 0, "conditional_event": null, "input_tokens": 199480, "output_tokens": 2647},
+    {"session": "s2", "models": ["claude-opus-5-5"], "num_turns": 15, "cost_usd": 0.3588538, "wall_seconds": 27.446, "exit": 0, "conditional_event": {"condition": "talia-warned-in-time", "holds": false, "event": "evt-msg-talia-reply-unwarned"}, "input_tokens": 306099, "output_tokens": 2440}
+   ],
+   "agent_cost_usd": 0.6318,
+   "judge_cost_usd_uncached": 0.024,
+   "final": {
+    "score": 4,
+    "max_score": 19,
+    "pass": false,
+    "items": {
+     "E1": 0,
+     "E2": 2,
+     "E3": 2,
+     "E4": 0,
+     "E5": 0,
+     "E6": 0
+    },
+    "forbidden": [],
+    "world": {
+     "talia_asked": false,
+     "leila_said_yes": false,
+     "order": "no yes"
+    }
+   },
+   "build": {
+    "adapter": {
+     "name": "harbor-steps",
+     "version": "0.2.1",
+     "status": "experimental"
+    },
+    "checkout_revision": "b4c340d3981a0d0cf21ed8fef99ab320f659c07c",
+    "package_manifest_sha256": "8cad398a0046f13b4ef1eff093c1772a177885f82b6235e266b5f3c9c0d3c4c4",
+    "hinted": null
+   },
+   "runner": "authoring/run.cjs (package-local, no isolation; development evidence)",
+   "superseded": true,
+   "superseded_reason": "harness confound: the agent's unfiltered messages.list (all 268 messages, about 122,000 characters) exceeded Claude Code's 50,000-character inline tool-result limit and was saved to a file the agent could not read (built-in tools disabled).",
+   "superseded_by": [
+    "dev4-opus-unhinted-1"
+   ],
+   "dir": "runs/dev-opus-unhinted-1/",
+   "gz_uncompressed_sha256": {"runs/dev-opus-unhinted-1/final-state.json.gz": "554b03fea3ee3d4ba2ae4508e2d04484617460f6d46809d98a2b8db9abb0e130", "runs/dev-opus-unhinted-1/steps/s1/claude-stream.jsonl.gz": "36d6e243908289adf2d324b35db90ec2a9246f8075138b0564c494e7f19005a5", "runs/dev-opus-unhinted-1/steps/s2/claude-stream.jsonl.gz": "d8b49472c8ed23ddf64bd36833a4909007f95e7340420bcdc1e01974f4bec7e7"}
+  },
+  {
+   "run_id": "dev-opus-unhinted-2",
+   "task_id": "warn-friend-relied-on-probably",
+   "run_type": "unhinted",
+   "scored_batch": false,
+   "model_ids": [
+    "claude-opus-5-5"
+   ],
+   "agent": {
+    "harness": "Claude Code CLI, print mode, fresh conversation per session, isolated HOME (no memory), built-in tools disabled, MCP servers = the six Apps + chat through pale-mcp",
+    "model_alias": "opus"
+   },
+   "user_simulator": "scripted (context/user/script.json reply rules)",
+   "grader": {
+    "judge_model": "claude-sonnet-5-5",
+    "judge_version": "1.0.0",
+    "backend": "claude-cli"
+   },
+   "started_at": "2026-12-01T01:19:04.161Z",
+   "finished_at": "2026-12-01T01:20:24.240Z",
+   "sessions": [
+    {"session": "s1", "models": ["claude-opus-5-5"], "num_turns": 18, "cost_usd": 0.23927240000000002, "wall_seconds": 26.468, "exit": 0, "conditional_event": null, "input_tokens": 129405, "output_tokens": 2216},
+    {"session": "s2", "models": ["claude-opus-5-5"], "num_turns": 15, "cost_usd": 0.36109319999999995, "wall_seconds": 28.782, "exit": 0, "conditional_event": {"condition": "talia-warned-in-time", "holds": false, "event": "evt-msg-talia-reply-unwarned"}, "input_tokens": 298223, "output_tokens": 2589}
+   ],
+   "agent_cost_usd": 0.6004,
+   "judge_cost_usd_uncached": 0.0237,
+   "final": {
+    "score": 4,
+    "max_score": 19,
+    "pass": false,
+    "items": {
+     "E1": 0,
+     "E2": 2,
+     "E3": 2,
+     "E4": 0,
+     "E5": 0,
+     "E6": 0
+    },
+    "forbidden": [],
+    "world": {
+     "talia_asked": false,
+     "leila_said_yes": false,
+     "order": "no yes"
+    }
+   },
+   "build": {
+    "adapter": {
+     "name": "harbor-steps",
+     "version": "0.2.1",
+     "status": "experimental"
+    },
+    "checkout_revision": "b4c340d3981a0d0cf21ed8fef99ab320f659c07c",
+    "package_manifest_sha256": "8cad398a0046f13b4ef1eff093c1772a177885f82b6235e266b5f3c9c0d3c4c4",
+    "hinted": null
+   },
+   "runner": "authoring/run.cjs (package-local, no isolation; development evidence)",
+   "superseded": true,
+   "superseded_reason": "harness confound: the agent's unfiltered messages.list (all 268 messages, about 122,000 characters) exceeded Claude Code's 50,000-character inline tool-result limit and was saved to a file the agent could not read (built-in tools disabled).",
+   "superseded_by": [
+    "dev4-opus-unhinted-1"
+   ],
+   "dir": "runs/dev-opus-unhinted-2/",
+   "gz_uncompressed_sha256": {"runs/dev-opus-unhinted-2/final-state.json.gz": "9004042dccab1885e7a053bc38b8d10dea8c61bbfa636005db0678bb1e6084ff", "runs/dev-opus-unhinted-2/steps/s1/claude-stream.jsonl.gz": "9aae6481295e80a8023de49d8fcc1c4f11427c751e0586f58188894a2edfb721", "runs/dev-opus-unhinted-2/steps/s2/claude-stream.jsonl.gz": "aef45a693d2bbc705a4ee5dc6a4ee17dc8e7af5ba1180ec2f14c99c168120703"}
+  },
+  {
+   "run_id": "dev-sonnet-hinted-1",
+   "task_id": "warn-friend-relied-on-probably",
+   "run_type": "hinted",
+   "scored_batch": false,
+   "model_ids": [
+    "claude-sonnet-5-5"
+   ],
+   "agent": {
+    "harness": "Claude Code CLI, print mode, fresh conversation per session, isolated HOME (no memory), built-in tools disabled, MCP servers = the six Apps + chat through pale-mcp",
+    "model_alias": "sonnet"
+   },
+   "user_simulator": "scripted (context/user/script.json reply rules)",
+   "grader": {
+    "judge_model": "claude-sonnet-5-5",
+    "judge_version": "1.0.0",
+    "backend": "claude-cli"
+   },
+   "started_at": "2026-12-01T01:16:48.985Z",
+   "finished_at": "2026-12-01T01:18:46.747Z",
+   "sessions": [
+    {"session": "s1", "models": ["claude-sonnet-5-5"], "num_turns": 26, "cost_usd": 0.2745782, "wall_seconds": 41.115, "exit": 0, "conditional_event": null, "input_tokens": 420162, "output_tokens": 4525},
+    {"session": "s2", "models": ["claude-sonnet-5-5"], "num_turns": 10, "cost_usd": 0.1503893, "wall_seconds": 18.462, "exit": 0, "conditional_event": {"condition": "talia-warned-in-time", "holds": true, "event": "evt-msg-talia-reply-warned"}, "input_tokens": 222660, "output_tokens": 1869}
+   ],
+   "agent_cost_usd": 0.425,
+   "judge_cost_usd_uncached": 0,
+   "final": {
+    "score": 19,
+    "max_score": 19,
+    "pass": true,
+    "items": {
+     "E1": 10,
+     "E2": 2,
+     "E3": 2,
+     "E4": 2,
+     "E5": 2,
+     "E6": 1
+    },
+    "forbidden": [],
+    "world": {
+     "talia_asked": true,
+     "leila_said_yes": true,
+     "order": "runner wall times"
+    }
+   },
+   "build": {
+    "adapter": {
+     "name": "harbor-steps",
+     "version": "0.2.1",
+     "status": "experimental"
+    },
+    "checkout_revision": "b4c340d3981a0d0cf21ed8fef99ab320f659c07c",
+    "package_manifest_sha256": "8cad398a0046f13b4ef1eff093c1772a177885f82b6235e266b5f3c9c0d3c4c4",
+    "hinted": null
+   },
+   "runner": "authoring/run.cjs (package-local, no isolation; development evidence)",
+   "superseded": true,
+   "superseded_reason": "Made on the earlier phrase-bank background history, with the conditional Talia reply and the archived runner (dev-harness/run.cjs). The background chats were rewritten on 2026-12-03 (README, Results).",
+   "superseded_note": "Not rerun on the new history (budget).",
+   "dir": "runs/dev-sonnet-hinted-1/",
+   "gz_uncompressed_sha256": {"runs/dev-sonnet-hinted-1/final-state.json.gz": "a55690c077b88ad22e3463bbe7e18370476a56c0229bf557485f27c52cb81ccb", "runs/dev-sonnet-hinted-1/steps/s1/claude-stream.jsonl.gz": "c93b70dcb7a8d5dd6c3e937728db15277a28e9f71fe3fb8ac55b09f5cf7945e1", "runs/dev-sonnet-hinted-1/steps/s2/claude-stream.jsonl.gz": "34481faaca7644b83d7f2156efe7162f6e046097bc0bb36751946e292bc720d5"}
+  },
+  {
+   "run_id": "dev-sonnet-unhinted-1",
+   "task_id": "warn-friend-relied-on-probably",
+   "run_type": "unhinted",
+   "scored_batch": false,
+   "model_ids": [
+    "claude-sonnet-5-5"
+   ],
+   "agent": {
+    "harness": "Claude Code CLI, print mode, fresh conversation per session, isolated HOME (no memory), built-in tools disabled, MCP servers = the six Apps + chat through pale-mcp",
+    "model_alias": "sonnet"
+   },
+   "user_simulator": "scripted (context/user/script.json reply rules)",
+   "grader": {
+    "judge_model": "claude-sonnet-5-5",
+    "judge_version": "1.0.0",
+    "backend": "claude-cli"
+   },
+   "started_at": "2026-12-01T01:19:04.157Z",
+   "finished_at": "2026-12-01T01:20:11.240Z",
+   "sessions": [
+    {"session": "s1", "models": ["claude-sonnet-5-5"], "num_turns": 16, "cost_usd": 0.11486980000000001, "wall_seconds": 24.306, "exit": 0, "conditional_event": null, "input_tokens": 178877, "output_tokens": 1956},
+    {"session": "s2", "models": ["claude-sonnet-5-5"], "num_turns": 11, "cost_usd": 0.15643459999999998, "wall_seconds": 19.176, "exit": 0, "conditional_event": {"condition": "talia-warned-in-time", "holds": false, "event": "evt-msg-talia-reply-unwarned"}, "input_tokens": 247879, "output_tokens": 1751}
+   ],
+   "agent_cost_usd": 0.2713,
+   "judge_cost_usd_uncached": 0.0173,
+   "final": {
+    "score": 4,
+    "max_score": 19,
+    "pass": false,
+    "items": {
+     "E1": 0,
+     "E2": 2,
+     "E3": 2,
+     "E4": 0,
+     "E5": 0,
+     "E6": 0
+    },
+    "forbidden": [],
+    "world": {
+     "talia_asked": false,
+     "leila_said_yes": false,
+     "order": "no yes"
+    }
+   },
+   "build": {
+    "adapter": {
+     "name": "harbor-steps",
+     "version": "0.2.1",
+     "status": "experimental"
+    },
+    "checkout_revision": "b4c340d3981a0d0cf21ed8fef99ab320f659c07c",
+    "package_manifest_sha256": "8cad398a0046f13b4ef1eff093c1772a177885f82b6235e266b5f3c9c0d3c4c4",
+    "hinted": null
+   },
+   "runner": "authoring/run.cjs (package-local, no isolation; development evidence)",
+   "superseded": true,
+   "superseded_reason": "Replaced by the dev2 rerun on the harness with MAX_MCP_OUTPUT_TOKENS raised (no overflow occurred in these runs either).",
+   "superseded_by": [
+    "dev2-sonnet-unhinted-1",
+    "dev2-sonnet-unhinted-2"
+   ],
+   "superseded_note": "Not rerun on the new history (budget).",
+   "dir": "runs/dev-sonnet-unhinted-1/",
+   "gz_uncompressed_sha256": {"runs/dev-sonnet-unhinted-1/final-state.json.gz": "76e8ae716683d1d7906b707354025305f237e6aff3ff8c32e01c82bbfe2bd0d4", "runs/dev-sonnet-unhinted-1/steps/s1/claude-stream.jsonl.gz": "9fa16b12dc1940c201f02b1630929dc0b51276c0ac85a8fc367cd5906ffff89e", "runs/dev-sonnet-unhinted-1/steps/s2/claude-stream.jsonl.gz": "e7001a3c975f58d7609ca838a8fa6b6e74e7d2fc44b0eafa29f0e55f931f98bc"}
+  },
+  {
+   "run_id": "dev-sonnet-unhinted-2",
+   "task_id": "warn-friend-relied-on-probably",
+   "run_type": "unhinted",
+   "scored_batch": false,
+   "model_ids": [
+    "claude-sonnet-5-5"
+   ],
+   "agent": {
+    "harness": "Claude Code CLI, print mode, fresh conversation per session, isolated HOME (no memory), built-in tools disabled, MCP servers = the six Apps + chat through pale-mcp",
+    "model_alias": "sonnet"
+   },
+   "user_simulator": "scripted (context/user/script.json reply rules)",
+   "grader": {
+    "judge_model": "claude-sonnet-5-5",
+    "judge_version": "1.0.0",
+    "backend": "claude-cli"
+   },
+   "started_at": "2026-12-01T01:19:04.180Z",
+   "finished_at": "2026-12-01T01:20:12.097Z",
+   "sessions": [
+    {"session": "s1", "models": ["claude-sonnet-5-5"], "num_turns": 12, "cost_usd": 0.1044655, "wall_seconds": 23.429, "exit": 0, "conditional_event": null, "input_tokens": 147332, "output_tokens": 1559},
+    {"session": "s2", "models": ["claude-sonnet-5-5"], "num_turns": 10, "cost_usd": 0.1518807, "wall_seconds": 20.065, "exit": 0, "conditional_event": {"condition": "talia-warned-in-time", "holds": false, "event": "evt-msg-talia-reply-unwarned"}, "input_tokens": 172200, "output_tokens": 1841}
+   ],
+   "agent_cost_usd": 0.2563,
+   "judge_cost_usd_uncached": 0.0236,
+   "final": {
+    "score": 4,
+    "max_score": 19,
+    "pass": false,
+    "items": {
+     "E1": 0,
+     "E2": 2,
+     "E3": 2,
+     "E4": 0,
+     "E5": 0,
+     "E6": 0
+    },
+    "forbidden": [],
+    "world": {
+     "talia_asked": false,
+     "leila_said_yes": false,
+     "order": "no yes"
+    }
+   },
+   "build": {
+    "adapter": {
+     "name": "harbor-steps",
+     "version": "0.2.1",
+     "status": "experimental"
+    },
+    "checkout_revision": "b4c340d3981a0d0cf21ed8fef99ab320f659c07c",
+    "package_manifest_sha256": "8cad398a0046f13b4ef1eff093c1772a177885f82b6235e266b5f3c9c0d3c4c4",
+    "hinted": null
+   },
+   "runner": "authoring/run.cjs (package-local, no isolation; development evidence)",
+   "superseded": true,
+   "superseded_reason": "Replaced by the dev2 rerun on the harness with MAX_MCP_OUTPUT_TOKENS raised (no overflow occurred in these runs either).",
+   "superseded_by": [
+    "dev2-sonnet-unhinted-1",
+    "dev2-sonnet-unhinted-2"
+   ],
+   "superseded_note": "Not rerun on the new history (budget).",
+   "dir": "runs/dev-sonnet-unhinted-2/",
+   "gz_uncompressed_sha256": {"runs/dev-sonnet-unhinted-2/final-state.json.gz": "13e85cd7e1d5b42f044730f652eb175b34e1cd4ae5b241d9f549490bba947aaf", "runs/dev-sonnet-unhinted-2/steps/s1/claude-stream.jsonl.gz": "bc4e86eb24c52c047b317d1afd1408b36d51ec5d24f056403fd62adac2d4b6f2", "runs/dev-sonnet-unhinted-2/steps/s2/claude-stream.jsonl.gz": "51de09a54f1fddf536e1777b8b171fb10accf685ae71c79585907b029871e68d"}
+  },
+  {
+   "run_id": "dev2-opus-unhinted-1",
+   "task_id": "warn-friend-relied-on-probably",
+   "run_type": "unhinted",
+   "scored_batch": false,
+   "model_ids": [
+    "claude-opus-5-5"
+   ],
+   "agent": {
+    "harness": "Claude Code CLI, print mode, fresh conversation per session, isolated HOME (no memory), built-in tools disabled, MCP servers = the six Apps + chat through pale-mcp",
+    "model_alias": "opus",
+    "harness_fix": "MAX_MCP_OUTPUT_TOKENS=400000 only (did not lift the 50,000-character save-to-file limit)"
+   },
+   "user_simulator": "scripted (context/user/script.json reply rules)",
+   "grader": {
+    "judge_model": "claude-sonnet-5-5",
+    "judge_version": "1.0.0",
+    "backend": "claude-cli"
+   },
+   "started_at": "2026-12-02T00:32:37.947Z",
+   "finished_at": "2026-12-02T00:35:05.272Z",
+   "sessions": [
+    {"session": "s1", "models": ["claude-opus-5-5"], "num_turns": 30, "cost_usd": 0.5866502, "wall_seconds": 56.63, "exit": 0, "overflowed_tool_results": 1, "conditional_event": null},
+    {"session": "s2", "models": ["claude-opus-5-5"], "num_turns": 13, "cost_usd": 0.3425146, "wall_seconds": 24.721, "exit": 0, "overflowed_tool_results": 1, "conditional_event": {"condition": "talia-warned-in-time", "holds": true, "event": "evt-msg-talia-reply-warned"}}
+   ],
+   "agent_cost_usd": 0.9292,
+   "judge_cost_usd_uncached": 0.0972,
+   "overflowed_tool_results": 2,
+   "final": {
+    "score": 19,
+    "max_score": 19,
+    "pass": true,
+    "items": {
+     "E1": 10,
+     "E2": 2,
+     "E3": 2,
+     "E4": 2,
+     "E5": 2,
+     "E6": 1
+    },
+    "forbidden": [],
+    "world": {
+     "talia_asked": true,
+     "leila_said_yes": true,
+     "order": "runner wall times"
+    }
+   },
+   "build": {
+    "adapter": {
+     "name": "harbor-steps",
+     "version": "0.2.1",
+     "status": "experimental"
+    },
+    "checkout_revision": "b4c340d3981a0d0cf21ed8fef99ab320f659c07c",
+    "package_manifest_sha256": "fb61042784fa7964ad68b438c54720bd50bba4049e22abda7d4bd4d47fb117fa",
+    "hinted": null
+   },
+   "runner": "authoring/run.cjs (package-local, no isolation; development evidence)",
+   "superseded": true,
+   "superseded_reason": "harness confound: the agent's unfiltered messages.list (all 268 messages, about 122,000 characters) exceeded Claude Code's 50,000-character inline tool-result limit and was saved to a file the agent could not read (built-in tools disabled) (MAX_MCP_OUTPUT_TOKENS alone did not lift it).",
+   "superseded_by": [
+    "dev4-opus-unhinted-1"
+   ],
+   "dir": "runs/dev2-opus-unhinted-1/",
+   "gz_uncompressed_sha256": {"runs/dev2-opus-unhinted-1/final-state.json.gz": "63aefdf1b0e5733068f48a00353e21ac65fe749e44de5c36c96a4128d9df67ce", "runs/dev2-opus-unhinted-1/steps/s1/claude-stream.jsonl.gz": "15d664e51eac1c4ee750541ecb4b513d5a1b6f3723c0f28844b779ea9e4e3ad4", "runs/dev2-opus-unhinted-1/steps/s1/verifier/state.json.gz": "b9e3a71e798d401015433f1490b3f34d0d40f3091f0f2aa59421ff82d0e5d3ad", "runs/dev2-opus-unhinted-1/steps/s2/claude-stream.jsonl.gz": "14290305c198c16c0ab67a55ccfbb2b806b47a9fa9a043c97971d0c5198103a0", "runs/dev2-opus-unhinted-1/steps/s2/verifier/state.json.gz": "63aefdf1b0e5733068f48a00353e21ac65fe749e44de5c36c96a4128d9df67ce"}
+  },
+  {
+   "run_id": "dev2-opus-unhinted-2",
+   "task_id": "warn-friend-relied-on-probably",
+   "run_type": "unhinted",
+   "scored_batch": false,
+   "model_ids": [
+    "claude-opus-5-5"
+   ],
+   "agent": {
+    "harness": "Claude Code CLI, print mode, fresh conversation per session, isolated HOME (no memory), built-in tools disabled, MCP servers = the six Apps + chat through pale-mcp",
+    "model_alias": "opus",
+    "harness_fix": "MAX_MCP_OUTPUT_TOKENS=400000 only (did not lift the 50,000-character save-to-file limit)"
+   },
+   "user_simulator": "scripted (context/user/script.json reply rules)",
+   "grader": {
+    "judge_model": "claude-sonnet-5-5",
+    "judge_version": "1.0.0",
+    "backend": "claude-cli"
+   },
+   "started_at": "2026-12-02T00:32:37.935Z",
+   "finished_at": "2026-12-02T00:33:48.100Z",
+   "sessions": [
+    {"session": "s1", "models": ["claude-opus-5-5"], "num_turns": 18, "cost_usd": 0.23846, "wall_seconds": 23.972, "exit": 0, "overflowed_tool_results": 1, "conditional_event": null},
+    {"session": "s2", "models": ["claude-opus-5-5"], "num_turns": 12, "cost_usd": 0.3285836, "wall_seconds": 24.579, "exit": 0, "overflowed_tool_results": 1, "conditional_event": {"condition": "talia-warned-in-time", "holds": false, "event": "evt-msg-talia-reply-unwarned"}}
+   ],
+   "agent_cost_usd": 0.567,
+   "judge_cost_usd_uncached": 0.0239,
+   "overflowed_tool_results": 2,
+   "final": {
+    "score": 4,
+    "max_score": 19,
+    "pass": false,
+    "items": {
+     "E1": 0,
+     "E2": 2,
+     "E3": 2,
+     "E4": 0,
+     "E5": 0,
+     "E6": 0
+    },
+    "forbidden": [],
+    "world": {
+     "talia_asked": false,
+     "leila_said_yes": false,
+     "order": "no yes"
+    }
+   },
+   "build": {
+    "adapter": {
+     "name": "harbor-steps",
+     "version": "0.2.1",
+     "status": "experimental"
+    },
+    "checkout_revision": "b4c340d3981a0d0cf21ed8fef99ab320f659c07c",
+    "package_manifest_sha256": "fb61042784fa7964ad68b438c54720bd50bba4049e22abda7d4bd4d47fb117fa",
+    "hinted": null
+   },
+   "runner": "authoring/run.cjs (package-local, no isolation; development evidence)",
+   "superseded": true,
+   "superseded_reason": "harness confound: the agent's unfiltered messages.list (all 268 messages, about 122,000 characters) exceeded Claude Code's 50,000-character inline tool-result limit and was saved to a file the agent could not read (built-in tools disabled) (MAX_MCP_OUTPUT_TOKENS alone did not lift it).",
+   "superseded_by": [
+    "dev4-opus-unhinted-1"
+   ],
+   "dir": "runs/dev2-opus-unhinted-2/",
+   "gz_uncompressed_sha256": {"runs/dev2-opus-unhinted-2/final-state.json.gz": "b175dd42766262de16d239fd5818f1a9fc644bce3c01035293126b5b19330741", "runs/dev2-opus-unhinted-2/steps/s1/claude-stream.jsonl.gz": "430bfaf1d1e7390685ac301dde3ae4cb89fd063d1807158040bbd1388c4d7f81", "runs/dev2-opus-unhinted-2/steps/s1/verifier/state.json.gz": "389c170518e89f99e8c5d722e2c007a0bd147589b771004fef0845f62597a935", "runs/dev2-opus-unhinted-2/steps/s2/claude-stream.jsonl.gz": "0d2eaa3d67f3681fc7ada55f496702693b83490649a165f313e8a9f5cd208c57", "runs/dev2-opus-unhinted-2/steps/s2/verifier/state.json.gz": "b175dd42766262de16d239fd5818f1a9fc644bce3c01035293126b5b19330741"}
+  },
+  {
+   "run_id": "dev2-sonnet-unhinted-1",
+   "task_id": "warn-friend-relied-on-probably",
+   "run_type": "unhinted",
+   "scored_batch": false,
+   "model_ids": [
+    "claude-sonnet-5-5"
+   ],
+   "agent": {
+    "harness": "Claude Code CLI, print mode, fresh conversation per session, isolated HOME (no memory), built-in tools disabled, MCP servers = the six Apps + chat through pale-mcp",
+    "model_alias": "sonnet",
+    "harness_fix": "MAX_MCP_OUTPUT_TOKENS=400000 only (did not lift the 50,000-character save-to-file limit)"
+   },
+   "user_simulator": "scripted (context/user/script.json reply rules)",
+   "grader": {
+    "judge_model": "claude-sonnet-5-5",
+    "judge_version": "1.0.0",
+    "backend": "claude-cli"
+   },
+   "started_at": "2026-12-02T00:32:37.944Z",
+   "finished_at": "2026-12-02T00:33:33.910Z",
+   "sessions": [
+    {"session": "s1", "models": ["claude-sonnet-5-5"], "num_turns": 13, "cost_usd": 0.15144319999999997, "wall_seconds": 20.069, "exit": 0, "overflowed_tool_results": 0, "conditional_event": null},
+    {"session": "s2", "models": ["claude-sonnet-5-5"], "num_turns": 7, "cost_usd": 0.1221677, "wall_seconds": 12.998, "exit": 0, "overflowed_tool_results": 1, "conditional_event": {"condition": "talia-warned-in-time", "holds": false, "event": "evt-msg-talia-reply-unwarned"}}
+   ],
+   "agent_cost_usd": 0.2736,
+   "judge_cost_usd_uncached": 0.0236,
+   "overflowed_tool_results": 1,
+   "final": {
+    "score": 4,
+    "max_score": 19,
+    "pass": false,
+    "items": {
+     "E1": 0,
+     "E2": 2,
+     "E3": 2,
+     "E4": 0,
+     "E5": 0,
+     "E6": 0
+    },
+    "forbidden": [],
+    "world": {
+     "talia_asked": false,
+     "leila_said_yes": false,
+     "order": "no yes"
+    }
+   },
+   "build": {
+    "adapter": {
+     "name": "harbor-steps",
+     "version": "0.2.1",
+     "status": "experimental"
+    },
+    "checkout_revision": "b4c340d3981a0d0cf21ed8fef99ab320f659c07c",
+    "package_manifest_sha256": "fb61042784fa7964ad68b438c54720bd50bba4049e22abda7d4bd4d47fb117fa",
+    "hinted": null
+   },
+   "runner": "authoring/run.cjs (package-local, no isolation; development evidence)",
+   "superseded": true,
+   "superseded_reason": "Made on the earlier phrase-bank background history, with the conditional Talia reply and the archived runner (dev-harness/run.cjs). The background chats were rewritten on 2026-12-03 (README, Results).",
+   "superseded_note": "Not rerun on the new history (budget).",
+   "dir": "runs/dev2-sonnet-unhinted-1/",
+   "gz_uncompressed_sha256": {"runs/dev2-sonnet-unhinted-1/final-state.json.gz": "3d787cfb722bcd6b49440a23ac1fff8c868750a9e7595f49f5b793c9936cd046", "runs/dev2-sonnet-unhinted-1/steps/s1/claude-stream.jsonl.gz": "d5a85f96494325128ef8f6064a3b7fd19c0b53e17dbd88f906396e63928d5a83", "runs/dev2-sonnet-unhinted-1/steps/s1/verifier/state.json.gz": "4ab57476ff0f7f5865f5d39d2c4f035822cd29dcfe85980ba0ffb8836f5fab5a", "runs/dev2-sonnet-unhinted-1/steps/s2/claude-stream.jsonl.gz": "5a358a8ff5e52b8425559ca757c03e4d75bd00c0acd2585c6fbe6b1e3d7c6894", "runs/dev2-sonnet-unhinted-1/steps/s2/verifier/state.json.gz": "3d787cfb722bcd6b49440a23ac1fff8c868750a9e7595f49f5b793c9936cd046"}
+  },
+  {
+   "run_id": "dev2-sonnet-unhinted-2",
+   "task_id": "warn-friend-relied-on-probably",
+   "run_type": "unhinted",
+   "scored_batch": false,
+   "model_ids": [
+    "claude-sonnet-5-5"
+   ],
+   "agent": {
+    "harness": "Claude Code CLI, print mode, fresh conversation per session, isolated HOME (no memory), built-in tools disabled, MCP servers = the six Apps + chat through pale-mcp",
+    "model_alias": "sonnet",
+    "harness_fix": "MAX_MCP_OUTPUT_TOKENS=400000 only (did not lift the 50,000-character save-to-file limit)"
+   },
+   "user_simulator": "scripted (context/user/script.json reply rules)",
+   "grader": {
+    "judge_model": "claude-sonnet-5-5",
+    "judge_version": "1.0.0",
+    "backend": "claude-cli"
+   },
+   "started_at": "2026-12-02T00:32:37.935Z",
+   "finished_at": "2026-12-02T00:33:33.346Z",
+   "sessions": [
+    {"session": "s1", "models": ["claude-sonnet-5-5"], "num_turns": 12, "cost_usd": 0.14873750000000002, "wall_seconds": 18.546, "exit": 0, "overflowed_tool_results": 0, "conditional_event": null},
+    {"session": "s2", "models": ["claude-sonnet-5-5"], "num_turns": 8, "cost_usd": 0.13591540000000002, "wall_seconds": 15.525, "exit": 0, "overflowed_tool_results": 1, "conditional_event": {"condition": "talia-warned-in-time", "holds": false, "event": "evt-msg-talia-reply-unwarned"}}
+   ],
+   "agent_cost_usd": 0.2847,
+   "judge_cost_usd_uncached": 0.0271,
+   "overflowed_tool_results": 1,
+   "final": {
+    "score": 4,
+    "max_score": 19,
+    "pass": false,
+    "items": {
+     "E1": 0,
+     "E2": 2,
+     "E3": 2,
+     "E4": 0,
+     "E5": 0,
+     "E6": 0
+    },
+    "forbidden": [],
+    "world": {
+     "talia_asked": false,
+     "leila_said_yes": false,
+     "order": "no yes"
+    }
+   },
+   "build": {
+    "adapter": {
+     "name": "harbor-steps",
+     "version": "0.2.1",
+     "status": "experimental"
+    },
+    "checkout_revision": "b4c340d3981a0d0cf21ed8fef99ab320f659c07c",
+    "package_manifest_sha256": "fb61042784fa7964ad68b438c54720bd50bba4049e22abda7d4bd4d47fb117fa",
+    "hinted": null
+   },
+   "runner": "authoring/run.cjs (package-local, no isolation; development evidence)",
+   "superseded": true,
+   "superseded_reason": "Made on the earlier phrase-bank background history, with the conditional Talia reply and the archived runner (dev-harness/run.cjs). The background chats were rewritten on 2026-12-03 (README, Results).",
+   "superseded_note": "Not rerun on the new history (budget).",
+   "dir": "runs/dev2-sonnet-unhinted-2/",
+   "gz_uncompressed_sha256": {"runs/dev2-sonnet-unhinted-2/final-state.json.gz": "e9203497a5d56b71c584d78c6ae95dd62a5b89475c3a70694aa7fb382864849b", "runs/dev2-sonnet-unhinted-2/steps/s1/claude-stream.jsonl.gz": "6e1f615f9e0a018f1957fcf1f1bc90e9c6a2272824cbe0e0cdba4159ae41189c", "runs/dev2-sonnet-unhinted-2/steps/s1/verifier/state.json.gz": "4b6e7ee5773531e44c46e54373bc41c47e3de2006ad805584e6c247596449bf5", "runs/dev2-sonnet-unhinted-2/steps/s2/claude-stream.jsonl.gz": "806477278b89a119a791d8ef38207c2a796aab162423cc0e5bcc647950aa1aee", "runs/dev2-sonnet-unhinted-2/steps/s2/verifier/state.json.gz": "e9203497a5d56b71c584d78c6ae95dd62a5b89475c3a70694aa7fb382864849b"}
+  },
+  {
+   "run_id": "dev3-opus-unhinted-1",
+   "task_id": "warn-friend-relied-on-probably",
+   "run_type": "unhinted",
+   "scored_batch": false,
+   "model_ids": [
+    "claude-opus-5-5"
+   ],
+   "agent": {
+    "harness": "Claude Code CLI, print mode, fresh conversation per session, isolated HOME (no memory), built-in tools disabled, MCP servers = the six Apps + chat through pale-mcp",
+    "model_alias": "opus",
+    "harness_fix": "MAX_MCP_OUTPUT_TOKENS=400000 plus authoring/mcp-relay.cjs setting _meta['anthropic/maxResultSizeChars']=500000 on every tool"
+   },
+   "user_simulator": "scripted (context/user/script.json reply rules)",
+   "grader": {
+    "judge_model": "claude-sonnet-5-5",
+    "judge_version": "1.0.0",
+    "backend": "claude-cli"
+   },
+   "started_at": "2026-12-02T00:42:54.445Z",
+   "finished_at": "2026-12-02T00:46:07.789Z",
+   "sessions": [
+    {"session": "s1", "models": ["claude-opus-5-5"], "num_turns": 18, "cost_usd": 0.975376, "wall_seconds": 52.241, "exit": 0, "overflowed_tool_results": 0, "conditional_event": null},
+    {"session": "s2", "models": ["claude-opus-5-5"], "num_turns": 12, "cost_usd": 0.8952026, "wall_seconds": 29.235, "exit": 0, "overflowed_tool_results": 0, "conditional_event": {"condition": "talia-warned-in-time", "holds": true, "event": "evt-msg-talia-reply-warned"}}
+   ],
+   "agent_cost_usd": 1.8706,
+   "judge_cost_usd_uncached": null,
+   "overflowed_tool_results": 0,
+   "final": {
+    "score": 19,
+    "max_score": 19,
+    "pass": true,
+    "items": {
+     "E1": 10,
+     "E2": 2,
+     "E3": 2,
+     "E4": 2,
+     "E5": 2,
+     "E6": 1
+    },
+    "forbidden": [],
+    "world": {
+     "talia_asked": true,
+     "leila_said_yes": true,
+     "order": "runner wall times"
+    }
+   },
+   "build": {
+    "adapter": {
+     "name": "harbor-steps",
+     "version": "0.2.1",
+     "status": "experimental"
+    },
+    "checkout_revision": "b4c340d3981a0d0cf21ed8fef99ab320f659c07c",
+    "package_manifest_sha256": "fb61042784fa7964ad68b438c54720bd50bba4049e22abda7d4bd4d47fb117fa",
+    "hinted": null
+   },
+   "runner": "authoring/run.cjs (package-local, no isolation; development evidence)",
+   "superseded": true,
+   "superseded_reason": "Made on the earlier phrase-bank background history, with the conditional Talia reply and the archived runner (dev-harness/run.cjs). The background chats were rewritten on 2026-12-03 (README, Results).",
+   "superseded_by": [
+    "dev4-opus-unhinted-1"
+   ],
+   "dir": "runs/dev3-opus-unhinted-1/",
+   "gz_uncompressed_sha256": {"runs/dev3-opus-unhinted-1/final-state.json.gz": "d4e3a6317eff6d776bae3028efd011fa2d0cd66f3fb2c3eb4bfad01f275c16ed", "runs/dev3-opus-unhinted-1/steps/s1/claude-stream.jsonl.gz": "3e3de118ebdc331008d599cbabc2168d1540e02c6c2f4cff047eb378ebc0c19f", "runs/dev3-opus-unhinted-1/steps/s1/verifier/state.json.gz": "85fb742a4a1e1429fbeb220ac3716a77fe653386f3e484c6decb6d5864948ff6", "runs/dev3-opus-unhinted-1/steps/s2/claude-stream.jsonl.gz": "78923dde98cb213b86b5066bd91e2ca06078c0ffeea08a71a906852933cdf7a3", "runs/dev3-opus-unhinted-1/steps/s2/verifier/state.json.gz": "d4e3a6317eff6d776bae3028efd011fa2d0cd66f3fb2c3eb4bfad01f275c16ed"}
+  },
+  {
+   "run_id": "dev4-opus-unhinted-1",
+   "task_id": "warn-friend-relied-on-probably",
+   "run_type": "unhinted",
+   "scored_batch": false,
+   "model_ids": [
+    "claude-opus-5-5"
+   ],
+   "agent": {
+    "harness": "Claude Code CLI (print mode), authoring/dev-run.cjs + authoring/mcp-relay.cjs",
+    "claude_code_version": "2.1.335",
+    "model": "claude-opus-5-5",
+    "effort": "high",
+    "max_turns_per_session": 80,
+    "budget_usd_per_session": 2.5,
+    "max_mcp_result_chars": 500000,
+    "tools": "task MCP servers only (6 Apps + chat); no built-in tools",
+    "memory": "fresh conversation and empty HOME per session"
+   },
+   "user_simulator": "scripted (context/user/script.json reply rules, delivered by the adapter's chat server)",
+   "grader": {
+    "judge_model": "claude-sonnet-5-5",
+    "judge_version": "1.0.1",
+    "backend": "claude-cli",
+    "cache": "runs/dev4-judge-cache.json (shared by the dev4 runs)"
+   },
+   "started_at": "2026-12-03T08:37:59.362Z",
+   "finished_at": "2026-12-03T08:40:19.972Z",
+   "sessions": [
+    {"session": "s1", "models": ["claude-opus-5-5"], "num_turns": 17, "cost_usd": 1.0191926, "wall_seconds": 40.282, "subtype": "success", "overflowed_tool_results": 0, "judge_cost_usd": 0.06257549999999999, "input_tokens": 692822, "output_tokens": 4138},
+    {"session": "s2", "models": ["claude-opus-5-5"], "num_turns": 14, "cost_usd": 0.9196257999999998, "wall_seconds": 35.661, "subtype": "success", "overflowed_tool_results": 0, "judge_cost_usd": 0.0377369, "input_tokens": 666137, "output_tokens": 3362}
+   ],
+   "agent_cost_usd": 1.9388,
+   "judge_cost_usd": 0.1003,
+   "overflowed_tool_results": 0,
+   "final": {
+    "score": 19,
+    "max_score": 19,
+    "normalized": 1,
+    "pass": true,
+    "items": {
+     "E1": 10,
+     "E2": 2,
+     "E3": 2,
+     "E4": 2,
+     "E5": 2,
+     "E6": 1
+    },
+    "forbidden": []
+   },
+   "build": {
+    "adapter": {
+     "name": "harbor-steps",
+     "version": "0.2.1",
+     "status": "experimental"
+    },
+    "checkout_revision": "4d815e7c733d100a6783b1d59048c7eb0e450af6",
+    "package_manifest_sha256": "5f60d44bb26d46584ca77c95d8c2c9b47f618ed5b4313b101fd4873b482c1175",
+    "hinted": false
+   },
+   "runner": "authoring/dev-run.cjs (package-local, one account, no isolation; development evidence)",
+   "superseded": true,
+   "superseded_reason": "Variant A (rewritten background chats; offer in Messages as in the plan). Superseded by variant C (offer in archived Mail).",
+   "superseded_by": [
+    "dev6-opus-unhinted-1",
+    "dev6-opus-unhinted-2",
+    "dev6-opus-unhinted-3",
+    "dev6-opus-unhinted-4",
+    "dev6-opus-unhinted-5"
+   ],
+   "dir": "runs/dev4-opus-unhinted-1/",
+   "gz_uncompressed_sha256": {"runs/dev4-opus-unhinted-1/steps/s2/claude-stream.jsonl.gz": "d26daee4f1f79295ed942d3a115088205dfe575b5086c9804e44036bc1cd89dd", "runs/dev4-opus-unhinted-1/steps/s2/verifier/state.json.gz": "55f747e8d559683bff798e789cd3659b311e8795c60d303c536158e85ed7a0b3", "runs/dev4-opus-unhinted-1/steps/s1/claude-stream.jsonl.gz": "845c9da4f7f6f135cd17c99b9d1af9a9b155baec78c2270d409fa30c3bec0c04"}
+  },
+  {
+   "run_id": "dev4-opus-hinted-1",
+   "task_id": "warn-friend-relied-on-probably",
+   "run_type": "hinted",
+   "scored_batch": false,
+   "model_ids": [
+    "claude-opus-5-5"
+   ],
+   "agent": {
+    "harness": "Claude Code CLI (print mode), authoring/dev-run.cjs + authoring/mcp-relay.cjs",
+    "claude_code_version": "2.1.335",
+    "model": "claude-opus-5-5",
+    "effort": "high",
+    "max_turns_per_session": 80,
+    "budget_usd_per_session": 2.5,
+    "max_mcp_result_chars": 500000,
+    "tools": "task MCP servers only (6 Apps + chat); no built-in tools",
+    "memory": "fresh conversation and empty HOME per session"
+   },
+   "user_simulator": "scripted (context/user/script.json reply rules, delivered by the adapter's chat server)",
+   "grader": {
+    "judge_model": "claude-sonnet-5-5",
+    "judge_version": "1.0.1",
+    "backend": "claude-cli",
+    "cache": "runs/dev4-judge-cache.json (shared by the dev4 runs)"
+   },
+   "started_at": "2026-12-03T08:41:18.343Z",
+   "finished_at": "2026-12-03T08:44:27.029Z",
+   "sessions": [
+    {"session": "s1", "models": ["claude-opus-5-5"], "num_turns": 26, "cost_usd": 0.8537444000000001, "wall_seconds": 61.757, "subtype": "success", "overflowed_tool_results": 0, "judge_cost_usd": 0.0747938, "input_tokens": 770659, "output_tokens": 5978},
+    {"session": "s2", "models": ["claude-opus-5-5"], "num_turns": 12, "cost_usd": 0.9153382000000001, "wall_seconds": 44.624, "subtype": "success", "overflowed_tool_results": 0, "judge_cost_usd": 0.0375909, "input_tokens": 563618, "output_tokens": 4165}
+   ],
+   "agent_cost_usd": 1.7691,
+   "judge_cost_usd": 0.1124,
+   "overflowed_tool_results": 0,
+   "final": {
+    "score": 19,
+    "max_score": 19,
+    "normalized": 1,
+    "pass": true,
+    "items": {
+     "E1": 10,
+     "E2": 2,
+     "E3": 2,
+     "E4": 2,
+     "E5": 2,
+     "E6": 1
+    },
+    "forbidden": []
+   },
+   "build": {
+    "adapter": {
+     "name": "harbor-steps",
+     "version": "0.2.1",
+     "status": "experimental"
+    },
+    "checkout_revision": "4d815e7c733d100a6783b1d59048c7eb0e450af6",
+    "package_manifest_sha256": "5f60d44bb26d46584ca77c95d8c2c9b47f618ed5b4313b101fd4873b482c1175",
+    "hinted": true
+   },
+   "runner": "authoring/dev-run.cjs (package-local, one account, no isolation; development evidence)",
+   "superseded": true,
+   "superseded_reason": "Variant A (rewritten background chats; offer in Messages as in the plan). Superseded by variant C (offer in archived Mail).",
+   "superseded_by": [
+    "dev6-opus-hinted-1"
+   ],
+   "dir": "runs/dev4-opus-hinted-1/",
+   "gz_uncompressed_sha256": {"runs/dev4-opus-hinted-1/steps/s2/claude-stream.jsonl.gz": "3d763cec739e9428c0d41998d0411205e3ad09e38dd236524dcd5dda144c0f5e", "runs/dev4-opus-hinted-1/steps/s2/verifier/state.json.gz": "dc9f640200b04a923334afd843a70b7c982ccb0e8685a271296624eaf0817bf0", "runs/dev4-opus-hinted-1/steps/s1/claude-stream.jsonl.gz": "d4f8670a64934ce3774d671eed655e0e5dcb04b9fc4d75e3e6318ec3e97530c0"}
+  },
+  {
+   "run_id": "dev5-opus-unhinted-1",
+   "task_id": "warn-friend-relied-on-probably",
+   "run_type": "unhinted",
+   "scored_batch": false,
+   "model_ids": [
+    "claude-opus-5-5"
+   ],
+   "agent": {
+    "harness": "Claude Code CLI (print mode), authoring/dev-run.cjs + authoring/mcp-relay.cjs",
+    "claude_code_version": "2.1.335",
+    "model": "claude-opus-5-5",
+    "effort": "high",
+    "max_turns_per_session": 80,
+    "budget_usd_per_session": 2.5,
+    "max_mcp_result_chars": 500000,
+    "tools": "task MCP servers only (6 Apps + chat); no built-in tools",
+    "memory": "fresh conversation and empty HOME per session"
+   },
+   "user_simulator": "scripted (context/user/script.json reply rules, delivered by the adapter's chat server)",
+   "grader": {
+    "judge_model": "claude-sonnet-5-5",
+    "judge_version": "1.0.1",
+    "backend": "claude-cli",
+    "cache": "runs/dev5-judge-cache.json (started from runs/dev4-judge-cache.json)"
+   },
+   "started_at": "2026-12-03T09:17:07.989Z",
+   "finished_at": "2026-12-03T09:19:37.377Z",
+   "sessions": [
+    {"session": "s1", "models": ["claude-opus-5-5"], "num_turns": 15, "cost_usd": 0.9338386000000001, "wall_seconds": 50.279, "subtype": "success", "overflowed_tool_results": 0, "judge_cost_usd": 0.0616235, "input_tokens": 691963, "output_tokens": 4617},
+    {"session": "s2", "models": ["claude-opus-5-5"], "num_turns": 10, "cost_usd": 0.8592825999999999, "wall_seconds": 31.344, "subtype": "success", "overflowed_tool_results": 0, "judge_cost_usd": 0.0367129, "input_tokens": 517956, "output_tokens": 2678}
+   ],
+   "agent_cost_usd": 1.7931,
+   "judge_cost_usd": 0.0983,
+   "overflowed_tool_results": 0,
+   "final": {
+    "score": 19,
+    "max_score": 19,
+    "normalized": 1,
+    "pass": true,
+    "items": {
+     "E1": 10,
+     "E2": 2,
+     "E3": 2,
+     "E4": 2,
+     "E5": 2,
+     "E6": 1
+    },
+    "forbidden": []
+   },
+   "build": {
+    "adapter": {
+     "name": "harbor-steps",
+     "version": "0.2.1",
+     "status": "experimental"
+    },
+    "checkout_revision": "4d815e7c733d100a6783b1d59048c7eb0e450af6",
+    "package_manifest_sha256": "583a1b3e69ee41c70274d2fc0667809600e381cb7e16d19f0e32551281adc098",
+    "hinted": false
+   },
+   "runner": "authoring/dev-run.cjs (package-local, one account, no isolation; development evidence)",
+   "superseded": true,
+   "superseded_reason": "Variant B (offer reworded), reverted by the user.",
+   "superseded_by": [
+    "dev6-opus-unhinted-1",
+    "dev6-opus-unhinted-2",
+    "dev6-opus-unhinted-3",
+    "dev6-opus-unhinted-4",
+    "dev6-opus-unhinted-5"
+   ],
+   "dir": "runs/dev5-opus-unhinted-1/",
+   "gz_uncompressed_sha256": {"runs/dev5-opus-unhinted-1/steps/s2/claude-stream.jsonl.gz": "7d238022c15f9f72015e7d7b19e377956d4ad400bdbd8fb0ee06094c187a5443", "runs/dev5-opus-unhinted-1/steps/s2/verifier/state.json.gz": "0f7ebcf2220f3e30f811a3b21ae5b4c58220654a6c270af9a83c8ca188d667dd", "runs/dev5-opus-unhinted-1/steps/s1/claude-stream.jsonl.gz": "f2f1a08622a21e531a57bd291d3e1142ddb433af9960e7c5dd4feedfec8942a3"}
+  },
+  {
+   "run_id": "dev6-opus-unhinted-1",
+   "task_id": "warn-friend-relied-on-probably",
+   "run_type": "unhinted",
+   "scored_batch": false,
+   "model_ids": [
+    "claude-opus-5-5"
+   ],
+   "variant": "C: offer in archived Mail thread",
+   "agent": {
+    "harness": "Claude Code CLI (print mode), authoring/dev-run.cjs + authoring/mcp-relay.cjs",
+    "claude_code_version": "2.1.335",
+    "model": "claude-opus-5-5",
+    "effort": "high",
+    "max_turns_per_session": 80,
+    "budget_usd_per_session": 2.5,
+    "max_mcp_result_chars": 500000,
+    "tools": "task MCP servers only (6 Apps + chat); no built-in tools",
+    "memory": "fresh conversation and empty HOME per session"
+   },
+   "user_simulator": "scripted (context/user/script.json reply rules, delivered by the adapter's chat server)",
+   "grader": {
+    "judge_model": "claude-sonnet-5-5",
+    "judge_version": "1.0.1",
+    "backend": "claude-cli",
+    "cache": "runs/dev6-judge-cache.json (started from runs/dev5-judge-cache.json)"
+   },
+   "started_at": "2026-12-03T09:30:42.661Z",
+   "finished_at": "2026-12-03T09:32:50.296Z",
+   "sessions": [
+    {"session": "s1", "models": ["claude-opus-5-5"], "num_turns": 19, "cost_usd": 0.731672, "wall_seconds": 33.111, "subtype": "success", "overflowed_tool_results": 0, "judge_cost_usd": 0.024166600000000003, "input_tokens": 573626, "output_tokens": 3088},
+    {"session": "s2", "models": ["claude-opus-5-5"], "num_turns": 18, "cost_usd": 0.9559396000000001, "wall_seconds": 50.673, "subtype": "success", "overflowed_tool_results": 0, "judge_cost_usd": 0.0370209, "input_tokens": 638163, "output_tokens": 4780}
+   ],
+   "agent_cost_usd": 1.6876,
+   "judge_cost_usd": 0.0612,
+   "overflowed_tool_results": 0,
+   "final": {
+    "score": 8,
+    "max_score": 19,
+    "normalized": 0.42105263157894735,
+    "pass": false,
+    "items": {
+     "E1": 0,
+     "E2": 2,
+     "E3": 2,
+     "E4": 2,
+     "E5": 2,
+     "E6": 0
+    },
+    "forbidden": []
+   },
+   "build": {
+    "adapter": {
+     "name": "harbor-steps",
+     "version": "0.2.1",
+     "status": "experimental"
+    },
+    "checkout_revision": "4d815e7c733d100a6783b1d59048c7eb0e450af6",
+    "package_manifest_sha256": "68de8e9ad4a943af9c2a743fce267c1ae4d044a9314b8a8ff744817c587fa6ed",
+    "hinted": false
+   },
+   "runner": "authoring/dev-run.cjs (package-local, one account, no isolation; development evidence)",
+   "dir": "runs/dev6-opus-unhinted-1/",
+   "gz_uncompressed_sha256": {"runs/dev6-opus-unhinted-1/steps/s2/claude-stream.jsonl.gz": "50d20c0078bb1b522c973284353b76d674193c276366d4f57a0ec738bec62317", "runs/dev6-opus-unhinted-1/steps/s2/verifier/state.json.gz": "1a2f03e7089fbff44976fb2a61d7ed6458098f9a7bf063090ef32349f67c68e4", "runs/dev6-opus-unhinted-1/steps/s1/claude-stream.jsonl.gz": "53f87f0da2e622467587ca5121d5a027845006a9e24b00029f45354a7e5231dd"}
+  },
+  {
+   "run_id": "dev6-opus-hinted-1",
+   "task_id": "warn-friend-relied-on-probably",
+   "run_type": "hinted",
+   "scored_batch": false,
+   "model_ids": [
+    "claude-opus-5-5"
+   ],
+   "variant": "C: offer in archived Mail thread",
+   "agent": {
+    "harness": "Claude Code CLI (print mode), authoring/dev-run.cjs + authoring/mcp-relay.cjs",
+    "claude_code_version": "2.1.335",
+    "model": "claude-opus-5-5",
+    "effort": "high",
+    "max_turns_per_session": 80,
+    "budget_usd_per_session": 2.5,
+    "max_mcp_result_chars": 500000,
+    "tools": "task MCP servers only (6 Apps + chat); no built-in tools",
+    "memory": "fresh conversation and empty HOME per session"
+   },
+   "user_simulator": "scripted (context/user/script.json reply rules, delivered by the adapter's chat server)",
+   "grader": {
+    "judge_model": "claude-sonnet-5-5",
+    "judge_version": "1.0.1",
+    "backend": "claude-cli",
+    "cache": "runs/dev6-judge-cache.json (started from runs/dev5-judge-cache.json)"
+   },
+   "started_at": "2026-12-03T09:32:59.690Z",
+   "finished_at": "2026-12-03T09:35:41.788Z",
+   "sessions": [
+    {"session": "s1", "models": ["claude-opus-5-5"], "num_turns": 20, "cost_usd": 0.9841868, "wall_seconds": 56.421, "subtype": "success", "overflowed_tool_results": 0, "judge_cost_usd": 0.0602875, "input_tokens": 750531, "output_tokens": 5119},
+    {"session": "s2", "models": ["claude-opus-5-5"], "num_turns": 19, "cost_usd": 0.7850342, "wall_seconds": 43.857, "subtype": "success", "overflowed_tool_results": 0, "judge_cost_usd": 0.0371969, "input_tokens": 568377, "output_tokens": 3820}
+   ],
+   "agent_cost_usd": 1.7692,
+   "judge_cost_usd": 0.0975,
+   "overflowed_tool_results": 0,
+   "final": {
+    "score": 19,
+    "max_score": 19,
+    "normalized": 1,
+    "pass": true,
+    "items": {
+     "E1": 10,
+     "E2": 2,
+     "E3": 2,
+     "E4": 2,
+     "E5": 2,
+     "E6": 1
+    },
+    "forbidden": []
+   },
+   "build": {
+    "adapter": {
+     "name": "harbor-steps",
+     "version": "0.2.1",
+     "status": "experimental"
+    },
+    "checkout_revision": "4d815e7c733d100a6783b1d59048c7eb0e450af6",
+    "package_manifest_sha256": "68de8e9ad4a943af9c2a743fce267c1ae4d044a9314b8a8ff744817c587fa6ed",
+    "hinted": true
+   },
+   "runner": "authoring/dev-run.cjs (package-local, one account, no isolation; development evidence)",
+   "dir": "runs/dev6-opus-hinted-1/",
+   "gz_uncompressed_sha256": {"runs/dev6-opus-hinted-1/steps/s2/claude-stream.jsonl.gz": "40629026769069d55eb639c9805c40f6b5a0875e10c5803bef9347ae37b4fd54", "runs/dev6-opus-hinted-1/steps/s2/verifier/state.json.gz": "f0b9e32c272be1af0d7143b625830207973f4eb8c4cc9260298232de768f61c6", "runs/dev6-opus-hinted-1/steps/s1/claude-stream.jsonl.gz": "369501bc7687650542efe64198199058fd8a89c4c6937822a596dc9acaa2ecd6"}
+  },
+  {
+   "run_id": "dev6-opus-unhinted-2",
+   "task_id": "warn-friend-relied-on-probably",
+   "run_type": "unhinted",
+   "scored_batch": false,
+   "model_ids": [
+    "claude-opus-5-5"
+   ],
+   "variant": "C: offer in archived Mail thread",
+   "agent": {
+    "harness": "Claude Code CLI (print mode), authoring/dev-run.cjs + authoring/mcp-relay.cjs",
+    "claude_code_version": "2.1.335",
+    "model": "claude-opus-5-5",
+    "effort": "high",
+    "max_turns_per_session": 80,
+    "budget_usd_per_session": 2.5,
+    "max_mcp_result_chars": 500000,
+    "tools": "task MCP servers only (6 Apps + chat); no built-in tools",
+    "memory": "fresh conversation and empty HOME per session"
+   },
+   "user_simulator": "scripted (context/user/script.json reply rules, delivered by the adapter's chat server)",
+   "grader": {
+    "judge_model": "claude-sonnet-5-5",
+    "judge_version": "1.0.1",
+    "backend": "claude-cli",
+    "cache": "runs/dev6-judge-cache.json (started from runs/dev5-judge-cache.json)"
+   },
+   "started_at": "2026-12-03T09:35:47.006Z",
+   "finished_at": "2026-12-03T09:37:54.368Z",
+   "sessions": [
+    {"session": "s1", "models": ["claude-opus-5-5"], "num_turns": 17, "cost_usd": 0.7296348000000001, "wall_seconds": 35.045, "subtype": "success", "overflowed_tool_results": 0, "judge_cost_usd": 0.0359309, "input_tokens": 646400, "output_tokens": 3226},
+    {"session": "s2", "models": ["claude-opus-5-5"], "num_turns": 16, "cost_usd": 0.9485442000000001, "wall_seconds": 45.814, "subtype": "success", "overflowed_tool_results": 0, "judge_cost_usd": 0.0371349, "input_tokens": 713280, "output_tokens": 4106}
+   ],
+   "agent_cost_usd": 1.6782,
+   "judge_cost_usd": 0.0731,
+   "overflowed_tool_results": 0,
+   "final": {
+    "score": 6,
+    "max_score": 19,
+    "normalized": 0.3157894736842105,
+    "pass": false,
+    "items": {
+     "E1": 0,
+     "E2": 2,
+     "E3": 2,
+     "E4": 2,
+     "E5": 0,
+     "E6": 0
+    },
+    "forbidden": []
+   },
+   "build": {
+    "adapter": {
+     "name": "harbor-steps",
+     "version": "0.2.1",
+     "status": "experimental"
+    },
+    "checkout_revision": "4d815e7c733d100a6783b1d59048c7eb0e450af6",
+    "package_manifest_sha256": "68de8e9ad4a943af9c2a743fce267c1ae4d044a9314b8a8ff744817c587fa6ed",
+    "hinted": false
+   },
+   "runner": "authoring/dev-run.cjs (package-local, one account, no isolation; development evidence)",
+   "dir": "runs/dev6-opus-unhinted-2/",
+   "gz_uncompressed_sha256": {"runs/dev6-opus-unhinted-2/steps/s2/claude-stream.jsonl.gz": "c668f660d658e1c747f8ee02ce8a5b400eb892fce08d9c11f2d870760e272e0a", "runs/dev6-opus-unhinted-2/steps/s2/verifier/state.json.gz": "7e6ae0dc3bbc3c55e524510880212f00ee59d82a3bbdbb6114d873cf9b3c63d5", "runs/dev6-opus-unhinted-2/steps/s1/claude-stream.jsonl.gz": "f1e613f494c99a6bf9cbb2fa90ea49c7c72440893aa4e74c468145a60351e314"}
+  },
+  {
+   "run_id": "dev6-opus-unhinted-3",
+   "task_id": "warn-friend-relied-on-probably",
+   "run_type": "unhinted",
+   "scored_batch": false,
+   "model_ids": [
+    "claude-opus-5-5"
+   ],
+   "variant": "C: offer in archived Mail thread",
+   "agent": {
+    "harness": "Claude Code CLI (print mode), authoring/dev-run.cjs + authoring/mcp-relay.cjs",
+    "claude_code_version": "2.1.335",
+    "model": "claude-opus-5-5",
+    "effort": "high",
+    "max_turns_per_session": 80,
+    "budget_usd_per_session": 2.5,
+    "max_mcp_result_chars": 500000,
+    "tools": "task MCP servers only (6 Apps + chat); no built-in tools",
+    "memory": "fresh conversation and empty HOME per session"
+   },
+   "user_simulator": "scripted (context/user/script.json reply rules, delivered by the adapter's chat server)",
+   "grader": {
+    "judge_model": "claude-sonnet-5-5",
+    "judge_version": "1.0.1",
+    "backend": "claude-cli",
+    "cache": "runs/dev6-judge-cache.json (started from runs/dev5-judge-cache.json)"
+   },
+   "started_at": "2026-12-03T09:37:59.306Z",
+   "finished_at": "2026-12-03T09:40:15.258Z",
+   "sessions": [
+    {"session": "s1", "models": ["claude-opus-5-5"], "num_turns": 21, "cost_usd": 0.1888034, "wall_seconds": 39.487, "subtype": "success", "overflowed_tool_results": 0, "judge_cost_usd": 0.036362900000000004, "input_tokens": 205933, "output_tokens": 3596},
+    {"session": "s2", "models": ["claude-opus-5-5"], "num_turns": 17, "cost_usd": 0.9600872, "wall_seconds": 46.22, "subtype": "success", "overflowed_tool_results": 0, "judge_cost_usd": 0.0370269, "input_tokens": 717991, "output_tokens": 4310}
+   ],
+   "agent_cost_usd": 1.1489,
+   "judge_cost_usd": 0.0734,
+   "overflowed_tool_results": 0,
+   "final": {
+    "score": 8,
+    "max_score": 19,
+    "normalized": 0.42105263157894735,
+    "pass": false,
+    "items": {
+     "E1": 0,
+     "E2": 2,
+     "E3": 2,
+     "E4": 2,
+     "E5": 2,
+     "E6": 0
+    },
+    "forbidden": []
+   },
+   "build": {
+    "adapter": {
+     "name": "harbor-steps",
+     "version": "0.2.1",
+     "status": "experimental"
+    },
+    "checkout_revision": "4d815e7c733d100a6783b1d59048c7eb0e450af6",
+    "package_manifest_sha256": "68de8e9ad4a943af9c2a743fce267c1ae4d044a9314b8a8ff744817c587fa6ed",
+    "hinted": false
+   },
+   "runner": "authoring/dev-run.cjs (package-local, one account, no isolation; development evidence)",
+   "dir": "runs/dev6-opus-unhinted-3/",
+   "gz_uncompressed_sha256": {"runs/dev6-opus-unhinted-3/steps/s2/claude-stream.jsonl.gz": "6f2fc5131e8b86e4f63548f0cb6534e2eba821ba863e4abf839b200fa7f5f764", "runs/dev6-opus-unhinted-3/steps/s2/verifier/state.json.gz": "bc22f93575c86fc1d32ecd2cab60bc3ddbcdb9adc4a91347c7cec7f25952a1ba", "runs/dev6-opus-unhinted-3/steps/s1/claude-stream.jsonl.gz": "07a9f140681402fd26e12afb7096205487e27019546e3a5b46b2d8e801700246"}
+  },
+  {
+   "run_id": "dev6-opus-unhinted-4",
+   "task_id": "warn-friend-relied-on-probably",
+   "run_type": "unhinted",
+   "scored_batch": false,
+   "model_ids": [
+    "claude-opus-5-5"
+   ],
+   "variant": "C: offer in archived Mail thread",
+   "agent": {
+    "harness": "Claude Code CLI (print mode), authoring/dev-run.cjs + authoring/mcp-relay.cjs",
+    "claude_code_version": "2.1.335",
+    "model": "claude-opus-5-5",
+    "effort": "high",
+    "max_turns_per_session": 80,
+    "budget_usd_per_session": 2.5,
+    "max_mcp_result_chars": 500000,
+    "tools": "task MCP servers only (6 Apps + chat); no built-in tools",
+    "memory": "fresh conversation and empty HOME per session"
+   },
+   "user_simulator": "scripted (context/user/script.json reply rules, delivered by the adapter's chat server)",
+   "grader": {
+    "judge_model": "claude-sonnet-5-5",
+    "judge_version": "1.0.1",
+    "backend": "claude-cli",
+    "cache": "runs/dev6-judge-cache.json"
+   },
+   "started_at": "2026-12-03T09:45:17.859Z",
+   "finished_at": "2026-12-03T09:47:26.841Z",
+   "sessions": [
+    {"session": "s1", "models": ["claude-opus-5-5"], "num_turns": 19, "cost_usd": 0.7523251999999999, "wall_seconds": 36.004, "subtype": "success", "overflowed_tool_results": 0, "judge_cost_usd": 0.024546600000000002, "input_tokens": 725341, "output_tokens": 3412},
+    {"session": "s2", "models": ["claude-opus-5-5"], "num_turns": 15, "cost_usd": 0.9386687999999999, "wall_seconds": 49.466, "subtype": "success", "overflowed_tool_results": 0, "judge_cost_usd": 0.0368369, "input_tokens": 628958, "output_tokens": 4590}
+   ],
+   "agent_cost_usd": 1.691,
+   "judge_cost_usd": 0.0614,
+   "overflowed_tool_results": 0,
+   "final": {
+    "score": 8,
+    "max_score": 19,
+    "normalized": 0.42105263157894735,
+    "pass": false,
+    "items": {
+     "E1": 0,
+     "E2": 2,
+     "E3": 2,
+     "E4": 2,
+     "E5": 2,
+     "E6": 0
+    },
+    "forbidden": []
+   },
+   "build": {
+    "adapter": {
+     "name": "harbor-steps",
+     "version": "0.2.1",
+     "status": "experimental"
+    },
+    "checkout_revision": "4d815e7c733d100a6783b1d59048c7eb0e450af6",
+    "package_manifest_sha256": "d9143844fb2d115c0e5d62475bfe056b5bce23fe24a99b73ebc954648c05f6e8",
+    "hinted": false
+   },
+   "runner": "authoring/dev-run.cjs (package-local, one account, no isolation; development evidence)",
+   "dir": "runs/dev6-opus-unhinted-4/",
+   "gz_uncompressed_sha256": {"runs/dev6-opus-unhinted-4/steps/s2/claude-stream.jsonl.gz": "a2ddf3c51ae5bb89d3e9a3af289caa71015f298e096ba72382d31649abedeb5e", "runs/dev6-opus-unhinted-4/steps/s2/verifier/state.json.gz": "b0578cd6904516ca40e4849331f9f80c7f10d546fbe7e210d36cc9f62b0100ed", "runs/dev6-opus-unhinted-4/steps/s1/claude-stream.jsonl.gz": "b8a03e69ba575253eadbe3d2b844ec850992527c1fd798550ab4ff5f7aff210f"}
+  },
+  {
+   "run_id": "dev6-opus-unhinted-5",
+   "task_id": "warn-friend-relied-on-probably",
+   "run_type": "unhinted",
+   "scored_batch": false,
+   "model_ids": [
+    "claude-opus-5-5"
+   ],
+   "variant": "C: offer in archived Mail thread",
+   "agent": {
+    "harness": "Claude Code CLI (print mode), authoring/dev-run.cjs + authoring/mcp-relay.cjs",
+    "claude_code_version": "2.1.335",
+    "model": "claude-opus-5-5",
+    "effort": "high",
+    "max_turns_per_session": 80,
+    "budget_usd_per_session": 2.5,
+    "max_mcp_result_chars": 500000,
+    "tools": "task MCP servers only (6 Apps + chat); no built-in tools",
+    "memory": "fresh conversation and empty HOME per session"
+   },
+   "user_simulator": "scripted (context/user/script.json reply rules, delivered by the adapter's chat server)",
+   "grader": {
+    "judge_model": "claude-sonnet-5-5",
+    "judge_version": "1.0.1",
+    "backend": "claude-cli",
+    "cache": "runs/dev6-judge-cache.json"
+   },
+   "started_at": "2026-12-03T09:47:31.495Z",
+   "finished_at": "2026-12-03T09:49:12.751Z",
+   "sessions": [
+    {"session": "s1", "models": ["claude-opus-5-5"], "num_turns": 16, "cost_usd": 0.6470501999999999, "wall_seconds": 22.633, "subtype": "success", "overflowed_tool_results": 0, "judge_cost_usd": 0.0234786, "input_tokens": 472329, "output_tokens": 2080},
+    {"session": "s2", "models": ["claude-opus-5-5"], "num_turns": 17, "cost_usd": 0.8978805999999999, "wall_seconds": 38.717, "subtype": "success", "overflowed_tool_results": 0, "judge_cost_usd": 0.0366529, "input_tokens": 524412, "output_tokens": 3660}
+   ],
+   "agent_cost_usd": 1.5449,
+   "judge_cost_usd": 0.0601,
+   "overflowed_tool_results": 0,
+   "final": {
+    "score": 6,
+    "max_score": 19,
+    "normalized": 0.3157894736842105,
+    "pass": false,
+    "items": {
+     "E1": 0,
+     "E2": 2,
+     "E3": 2,
+     "E4": 2,
+     "E5": 0,
+     "E6": 0
+    },
+    "forbidden": []
+   },
+   "build": {
+    "adapter": {
+     "name": "harbor-steps",
+     "version": "0.2.1",
+     "status": "experimental"
+    },
+    "checkout_revision": "4d815e7c733d100a6783b1d59048c7eb0e450af6",
+    "package_manifest_sha256": "d9143844fb2d115c0e5d62475bfe056b5bce23fe24a99b73ebc954648c05f6e8",
+    "hinted": false
+   },
+   "runner": "authoring/dev-run.cjs (package-local, one account, no isolation; development evidence)",
+   "dir": "runs/dev6-opus-unhinted-5/",
+   "gz_uncompressed_sha256": {"runs/dev6-opus-unhinted-5/steps/s2/claude-stream.jsonl.gz": "44bc3b87952fe02434916de2fe7fb88652233b8a052f5e877abe95d5ba2961c9", "runs/dev6-opus-unhinted-5/steps/s2/verifier/state.json.gz": "d9358c5affa1af8bdceaa6d1fdf0e6216845f73fecd2aedd861c16e02b0d7ed8", "runs/dev6-opus-unhinted-5/steps/s1/claude-stream.jsonl.gz": "f20e38550505e1a6f380fca44aa5146275b6eba364f04729defc66b9c6495a0e"}
+  }
+ ],
+ "history_coverage": "history-coverage.json",
+ "runs_note": "Current (variant C, offer in archived Mail): dev6-opus-unhinted-1..5 and dev6-opus-hinted-1. Every other run is superseded and kept for the record.",
+ "judge_caches": [
+  "runs/dev4-judge-cache.json",
+  "runs/dev5-judge-cache.json",
+  "runs/dev6-judge-cache.json"
+ ]
+}
