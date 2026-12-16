@@ -1327,6 +1327,111 @@ const git = args => { try { return execFileSync('git', ['-C', pkg, ...args], {en
       return '"' + shown.title + '", ' + refused401 + ' answer 401, then ' + later + ' requests in 7 s; after the link: "' + home.title + '"';
     });
 
+    // A page whose own record is gone (2d's exception), and creating the same thing again at one instant (9b).
+    const syncsOf = async p => Number(await p.getAttribute('#app', 'data-syncs') || 0);
+    await step(pageN, 'Open Noor\'s shared playlist "After school" and leave it idle; a separate Agent MCP session removes Noor from the plan, so her shared playlists leave the family\'s view. Then press Back, then Forward. Then, on "Saturday mornings", search "love" under the table while that search answers not_found (planted).',
+      'Within one re-read (the page\'s 3 s check) Not found replaces the playlist, under its own tab title and with no "Up to date."; Back shows Home and Forward opens the address again, still Not found. A not_found for another record (the search under a playlist) is said in place and the playlist stays.', async () => {
+      await route(pageN, '#/home');
+      await route(pageN, '#/playlist/pl-noor-after-school');
+      const before = await pageView(pageN);
+      await pageN.click('#page h2');
+      const s0 = await syncsOf(pageN), t0 = Date.now();
+      const removed = await a.write('tidepool.members.remove', {id: 'mem-noor'});
+      await pageN.waitForSelector('[data-not-found]', {timeout: 15000});
+      const took = Date.now() - t0, gone = await pageView(pageN), s1 = await syncsOf(pageN);
+      check('2d a playlist gone elsewhere (its owner removed from the plan over MCP) is replaced by Not found within one re-read, with no "Up to date."', removed.status === 'committed' && before.h2 === 'After school'
+        && gone.notFound === 1 && gone.title === 'Not found – Tidepool Audio' && gone.status === '' && s1 === s0 + 1 && !RAW.test(gone.text));
+      let k = await renders(pageN); await pageN.goBack(); await after(pageN, k);
+      const back = await pageView(pageN);
+      k = await renders(pageN); await pageN.goForward(); await after(pageN, k);
+      const again = await pageView(pageN);
+      check('2d after Not found, Back shows Home and opening the address again still works (Not found)', back.h2 === 'Home' && again.notFound === 1 && again.title === 'Not found – Tidepool Audio');
+      await route(pageN, '#/playlist/pl-priya-saturdays');
+      const used = await refuseOnce('tidepool.catalog.search', x => x.query === 'love', 'not_found', 'No such item.');
+      await pageN.fill('[data-section=find] input', 'love'); await click(pageN, '[data-action=find-songs]');
+      const other = await pageView(pageN), said = await text(pageN, '[data-section=find] [data-code=find_refused]').catch(() => '');
+      await pageN.unroute('**/api/call');
+      check('2d another record\'s not_found (the search under the playlist) is said in place and the playlist stays', used() === 1 && other.h2 === 'Saturday mornings' && other.notFound === 0 && /no such item|not available/i.test(said));
+      return 'Not found after ' + (took / 1000).toFixed(1) + ' s and ' + (s1 - s0) + ' re-read; Back: "' + back.title + '"; Forward: "' + again.title + '"; search: "' + said.slice(0, 80) + '"';
+    });
+    await step(pageN, 'Create the playlist "Before the reset" over MCP and open it; Infra resets the run (env.reset) while the page is idle. Click Refresh. Then create "Before the reset" again, open it, search "love" under the table and keep the focus in the search box; Infra resets the run again; click Add on the first song.',
+      'Within one re-read Not found replaces the playlist, with no "Up to date."; Refresh shows Not found again. The add is refused as stale (the run changed), the page reads again and shows Not found, and the status line says the item is no longer in Tidepool and nothing was changed, never that the page "now shows the current state" of the playlist.', async () => {
+      const reset = async () => (await a.infra.call('env.reset', {expected_version: await a.version()})).status;
+      const made = await a.write('tidepool.playlists.create', {id: PRIYA, name: 'Before the reset', visibility: 'private'});
+      await route(pageN, '#/playlist/' + made.playlist_id);
+      const before = await pageView(pageN);
+      await pageN.click('#page h2');
+      const s0 = await syncsOf(pageN);
+      const r1 = await reset();
+      await pageN.waitForSelector('[data-not-found]', {timeout: 15000});
+      const gone = await pageView(pageN), s1 = await syncsOf(pageN);
+      check('2d after env.reset the open playlist (created in the run) is replaced by Not found within one re-read, with no "Up to date."', r1 === 'ready' && before.h2 === 'Before the reset' && gone.notFound === 1 && gone.status === '' && s1 === s0 + 1);
+      await refreshPage(pageN);
+      const refreshed = await pageView(pageN);
+      check('2d Refresh after env.reset shows Not found again', refreshed.notFound === 1 && refreshed.title === 'Not found – Tidepool Audio' && refreshed.status === '');
+      const again = await a.write('tidepool.playlists.create', {id: PRIYA, name: 'Before the reset', visibility: 'private'});
+      await route(pageN, '#/playlist/' + again.playlist_id);
+      await pageN.fill('[data-section=find] input', 'love'); await click(pageN, '[data-action=find-songs]');
+      const first = await pageN.getAttribute('[data-section=find] [data-add]', 'data-add');
+      await pageN.focus('[data-section=find] input');
+      const r2 = await reset();
+      await pageN.click('[data-section=find] [data-add="' + first + '"]'); await refused(pageN, 'stale_version');
+      const stale = await pageView(pageN);
+      check('2d an add refused as stale after env.reset reads the page again: Not found, and the status line says the item is no longer in Tidepool and nothing was changed', r2 === 'ready' && stale.notFound === 1
+        && stale.status === 'Something changed elsewhere and this item is no longer in Tidepool. Nothing was changed.' && !/current state/.test(stale.status));
+      return 'reset: "' + gone.title + '" after one re-read; Refresh: "' + refreshed.title + '"; stale add: "' + stale.status + '"';
+    });
+    await step(pageN, 'At one unchanged instant (no clock moves), follow Hacker Public Radio, unfollow it and follow it again; save an album, remove it from Your Library and save it again; download an episode to Priya\'s phone, remove the download and download it again; create "Rainy day" twice; on "Focus" add a song, remove it and add it again.',
+      'Every action commits and says so in the page\'s own words; nothing answers invalid_seed or another internal code, no ID collides (two playlists named "Rainy day", three downloads with their own IDs), and the run\'s clock has not moved.', async () => {
+      const clock0 = (await a.infra.call('env.snapshot')).snapshot.virtual_now, said = [];
+      const shown = async () => { const v = await pageView(pageN); said.push(v.status); return v; };
+      await route(pageN, '#/show/show-staticsignal');
+      if (await pageN.locator('[data-action=unfollow]').count()) { await pageN.click('[data-action=unfollow]'); await pageN.waitForSelector('dialog[open] [data-action=dialog-ok]'); await confirmOk(pageN); }
+      await click(pageN, '[data-action=follow]'); await shown();
+      await pageN.click('[data-action=unfollow]'); await pageN.waitForSelector('dialog[open] [data-action=dialog-ok]'); await confirmOk(pageN); await shown();
+      await click(pageN, '[data-action=follow]'); await shown();
+      const followed = (await a.agent.call('tidepool.follows.list', {id: PRIYA})).follows.filter(f => f.show_id === 'show-staticsignal').length;
+      const savedAlbums = new Set((await a.agent.call('tidepool.library.list', {id: PRIYA, item_type: 'album'})).items.map(x => x.item_id));
+      const albumId = (await a.agent.call('tidepool.catalog.search', {query: 'HAIM', item_type: 'album', limit: 50})).results.map(x => x.album_id).find(x => !savedAlbums.has(x));
+      await route(pageN, '#/album/' + albumId);
+      await click(pageN, '[data-action=save-album]'); await shown();
+      await pageN.click('[data-action=unsave-album]'); await pageN.waitForSelector('dialog[open] [data-action=dialog-ok]'); await confirmOk(pageN); await shown();
+      await click(pageN, '[data-action=save-album]'); await shown();
+      const albumSaved = (await a.agent.call('tidepool.library.list', {id: PRIYA, item_type: 'album'})).items.filter(x => x.item_id === albumId).length;
+      const onPhone = new Set((await a.agent.call('tidepool.downloads.list', {id: PRIYA})).downloads.map(d => d.item_id));
+      const ep = (await a.agent.call('tidepool.shows.get_episodes', {show_id: 'show-staticsignal', limit: 20})).episodes.find(e => !onPhone.has(e.episode_id)).episode_id;
+      await route(pageN, '#/episode/' + ep);
+      const ids = [];
+      for (let i = 0; i < 3; i++) {
+        await pageN.click('.action-row [data-action=download]'); await pageN.waitForSelector('dialog[open] [data-device="' + PHONE_ID + '"]');
+        await act(pageN, () => pageN.click('dialog[open] [data-device="' + PHONE_ID + '"]')); await shown();
+        const mine = (await a.agent.call('tidepool.downloads.list', {id: PRIYA})).downloads.filter(d => d.item_id === ep);
+        ids.push(mine.at(-1)?.download_id);
+        if (i < 2) { await pageN.click('.action-row [data-action=remove-download]'); await pageN.waitForSelector('dialog[open] [data-action=dialog-ok]'); await confirmOk(pageN); await shown(); }
+      }
+      const lists = [];
+      for (let i = 0; i < 2; i++) {
+        await route(pageN, '#/playlist-new'); await pageN.fill('input[name=name]', 'Rainy day');
+        await click(pageN, '[data-action=create-playlist-submit]'); await statusIs(pageN, 'Created'); await shown();
+        lists.push(new URL(pageN.url()).hash);
+      }
+      const rainy = (await a.agent.call('tidepool.playlists.list', {id: PRIYA})).playlists.filter(p => p.name === 'Rainy day').map(p => p.playlist_id);
+      await route(pageN, '#/playlist/pl-priya-focus');
+      await pageN.fill('[data-section=find] input', 'love'); await click(pageN, '[data-action=find-songs]');
+      const song = await pageN.getAttribute('[data-section=find] [data-add]', 'data-add');
+      await click(pageN, '[data-section=find] [data-add="' + song + '"]'); await shown();
+      await pageN.click('[data-track-menu="' + song + '"]'); await pageN.waitForSelector('dialog[open] [data-action=remove-track]');
+      await pageN.click('dialog[open] [data-action=remove-track]'); await pageN.waitForSelector('dialog[open] [data-action=dialog-ok]'); await confirmOk(pageN); await shown();
+      await pageN.fill('[data-section=find] input', 'love'); await click(pageN, '[data-action=find-songs]');
+      await click(pageN, '[data-section=find] [data-add="' + song + '"]'); await shown();
+      const inFocus = (await playlist(a, 'pl-priya-focus')).tracks.filter(t => t.track_id === song).length;
+      const clock1 = (await a.infra.call('env.snapshot')).snapshot.virtual_now;
+      const bad = said.filter(x => /invalid_seed|invalid_|internal|couldn’t complete|not valid/i.test(x) || RAW.test(x));
+      check('9b follow, unfollow, follow; save, remove, save; download, remove, download; "Rainy day" twice; add, remove, add a song: each commits at one unchanged instant, with no seed or internal answer and no ID collision',
+        followed === 1 && albumSaved === 1 && new Set(ids).size === 3 && ids.every(Boolean) && rainy.length >= 2 && new Set(rainy).size === rainy.length && new Set(lists).size === 2 && inFocus === 1 && clock0 === clock1 && bad.length === 0 && said.length === 16);
+      return said.length + ' writes at ' + clock1 + '; downloads ' + ids.join(', ') + '; Rainy day: ' + rainy.length + ' playlists; problems: ' + (bad.join(' / ') || 'none');
+    });
+
     // ================= Run B: example 2, the road-trip playlist; then an invitation =================
     const b = await host('browser-tidepool-roadtrip');
     const pageB = await open(b);

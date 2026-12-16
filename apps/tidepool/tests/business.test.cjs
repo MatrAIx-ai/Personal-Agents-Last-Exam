@@ -1819,3 +1819,32 @@ test('the importer names its contact URL in the User-Agent only to MusicBrainz, 
     if (/\bfetch\(|https?\.get\(|https?\.request\(/.test(src)) assert.ok(['import-real-catalog.cjs', 'collect-pictures.cjs', path.join('pictures', 'originals.cjs')].includes(file), file + ' fetches');
   }
 });
+
+test('create, delete and create again at one unchanged instant: every cycle works, IDs never collide, and no answer is a seed or internal code', () => {
+  // The page's sandbox clock does not move, so a person can undo and redo the same thing at one virtual instant. Every
+  // cycle Tidepool offers is run three times over at the fixture's clock; the harness checks the input and output schemas
+  // and validates the whole seed after every call, so an ID collision or an overlapping record would fail here.
+  const me = 'mem-priya', clock = require('../fixtures/clock.json').initial_time;
+  const answer = (f, person, response, n) => f.event({event_id: 'answer-' + person + '-' + n, at: f.ctx.virtual_now, operation: 'family.invite_response', payload: {invitee_person_id: person, response}});
+  const cycles = {
+    'follow, unfollow, follow (a new show)': f => { for (let i = 0; i < 3; i++) { f.call('tidepool.follows.add', {id: me, show_id: 'show-staticsignal'}); f.call('tidepool.follows.remove', {id: me, show_id: 'show-staticsignal'}); } f.call('tidepool.follows.add', {id: me, show_id: 'show-staticsignal'}); return f.call('tidepool.follows.list', {id: me}).follows.filter(x => x.show_id === 'show-staticsignal').length === 1; },
+    'unfollow, follow (a seeded follow)': f => { for (let i = 0; i < 3; i++) { f.call('tidepool.follows.remove', {id: me, show_id: 'show-fieldnotes'}); f.call('tidepool.follows.add', {id: me, show_id: 'show-fieldnotes'}); } return f.call('tidepool.follows.list', {id: me}).follows.some(x => x.show_id === 'show-fieldnotes'); },
+    'save, unsave, save (an album and a song)': f => { for (const [t, id] of [['album', 'alb-juno-1'], ['track', 'tr-juno-01']]) for (let i = 0; i < 3; i++) { f.call('tidepool.library.save', {id: me, item_type: t, item_id: id}); f.call('tidepool.library.unsave', {id: me, item_type: t, item_id: id}); } f.call('tidepool.library.save', {id: me, item_type: 'album', item_id: 'alb-juno-1'}); return f.call('tidepool.library.list', {id: me, item_type: 'album'}).items.some(x => x.item_id === 'alb-juno-1'); },
+    'download, remove, download (the same episode to the same device)': f => { const ids = []; for (let i = 0; i < 3; i++) { const d = f.call('tidepool.downloads.add', {id: me, device_id: 'dev-priya-phone', item_type: 'episode', item_id: 'ep-fieldnotes-112'}); ids.push(d.download_id); if (i < 2) f.call('tidepool.downloads.remove', {id: me, download_id: d.download_id}); } return new Set(ids).size === 3; },
+    'create a playlist with the same name again': f => { const ids = [0, 1, 2].map(() => f.call('tidepool.playlists.create', {id: me, name: 'Rainy day', visibility: 'private'}).playlist_id); return new Set(ids).size === 3 && f.call('tidepool.playlists.list', {id: me}).playlists.filter(p => p.name === 'Rainy day').length === 3; },
+    'add, remove, add a song in a playlist': f => { for (let i = 0; i < 3; i++) { f.call('tidepool.playlists.update_tracks', {id: me, playlist_id: 'pl-priya-focus', operations: [{op: 'add', track_id: 'tr-juno-01'}]}); f.call('tidepool.playlists.update_tracks', {id: me, playlist_id: 'pl-priya-focus', operations: [{op: 'remove', track_id: 'tr-juno-01'}]}); } f.call('tidepool.playlists.update_tracks', {id: me, playlist_id: 'pl-priya-focus', operations: [{op: 'add', track_id: 'tr-juno-01'}]}); return f.call('tidepool.playlists.get', {id: me, playlist_id: 'pl-priya-focus'}).playlist.tracks.filter(t => t.track_id === 'tr-juno-01').length === 1; },
+    'queue, clear, queue (Up Next)': f => { let v = f.call('tidepool.upnext.get', {id: me}).list_version; for (let i = 0; i < 3; i++) { v = f.call('tidepool.upnext.set', {id: me, episode_ids: ['ep-fieldnotes-112'], expected_list_version: v}).list_version; v = f.call('tidepool.upnext.set', {id: me, episode_ids: [], expected_list_version: v}).list_version; } return true; },
+    'played, unplayed, played': f => { for (let i = 0; i < 3; i++) { f.call('tidepool.progress.set', {id: me, episode_id: 'ep-fieldnotes-112', state: 'played'}); f.call('tidepool.progress.set', {id: me, episode_id: 'ep-fieldnotes-112', state: 'unplayed'}); } return true; },
+    'filter on, off, on': f => { for (let i = 0; i < 3; i++) { f.call('tidepool.filters.update', {id: 'mem-kai', patch: {explicit_filter: false}}); f.call('tidepool.filters.update', {id: 'mem-kai', patch: {explicit_filter: true}}); } return true; },
+    'invite, declined, invite again': f => { for (let i = 0; i < 3; i++) { f.call('tidepool.members.invite', {id: 'person-ana'}); answer(f, 'person-ana', 'declined', i); } f.call('tidepool.members.invite', {id: 'person-ana'}); return f.call('tidepool.family.get', {}).invitations.some(x => x.person_id === 'person-ana'); },
+    'invite, accepted, remove, invite again, accepted': f => { for (let i = 0; i < 3; i++) { f.call('tidepool.members.invite', {id: 'person-ana'}); answer(f, 'person-ana', 'accepted', i); f.call('tidepool.members.remove', {id: f.data.members.find(m => m.person_id === 'person-ana').member_id}); } return f.data.members.filter(m => m.person_id === 'person-ana').length === 1; },
+    'schedule a downgrade, revoke it, schedule it again': f => { for (const m of ['mem-kai', 'mem-noor', 'mem-sam']) f.call('tidepool.members.remove', {id: m}); for (let i = 0; i < 3; i++) { f.call('tidepool.plan.confirm_change', {id: me, plan_id: 'duo'}); f.call('tidepool.plan.revoke_change', {id: me}); } return f.call('tidepool.plan.confirm_change', {id: me, plan_id: 'duo'}).change === 'downgrade'; },
+  };
+  for (const [name, run] of Object.entries(cycles)) {
+    const f = fixture({logging: false});
+    let ok;
+    try { ok = run(f); } catch (error) { assert.fail(name + ': ' + (error.code || error.name) + ' ' + error.message); }
+    assert.ok(ok, name);
+    assert.equal(f.ctx.virtual_now, clock, name + ': at one unchanged instant');
+  }
+});

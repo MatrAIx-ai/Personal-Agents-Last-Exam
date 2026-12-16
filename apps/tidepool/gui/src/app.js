@@ -887,6 +887,12 @@ function saved(text, shown) {
 // keeping the refusal's message, so a record deleted elsewhere disappears. A lost response is not read again: its
 // retry must resend the same request with the same version.
 const REREAD = ['stale_version', 'list_version_mismatch', 'not_found', 'unavailable'];
+// When that read finds the page's own record gone (deleted elsewhere, or the run reset by Infra), the page is Not found and
+// the status line says so: "the page now shows the current state: check it, then try again" would not be true of it.
+const GONE = 'Something changed elsewhere and this item is no longer in Tidepool. Nothing was changed.';
+async function reread(error, box) {
+  if (await refresh({keepStatus: true}) && page.querySelector('[data-not-found]')) fail(Object.assign(Error(GONE), {code: error.code}), box);
+}
 // One write: the version from the read that rendered the page, and a request ID kept only after a lost response.
 async function write(tool, args, {done, then, box, context} = {}) {
   if (busy) return null;
@@ -905,7 +911,7 @@ async function write(tool, args, {done, then, box, context} = {}) {
     if (error.code === 'connection_lost') fail(Object.assign(Error(MESSAGES.connection_lost), {code: error.code}), box);
     else {
       pending.delete(signature); fail(explain(error, context), box);
-      if (REREAD.includes(error.code)) await refresh({keepStatus: true});
+      if (REREAD.includes(error.code)) await reread(error, box);
     }
     return null;
   } finally { busy = false; loading(false); refocus(key); }
@@ -939,7 +945,7 @@ async function writeAll(steps, {done, box} = {}) {
       for (const x of signatures) pending.delete(x);
       const e = explain(error, steps[made]?.context);
       fail(Object.assign(Error((made ? made + ' of ' + steps.length + ' done; then: ' : '') + e.message), {code: e.code, detail: e.detail}), box);
-      if (REREAD.includes(error.code)) await refresh({keepStatus: true});
+      if (REREAD.includes(error.code)) await reread(error, box);
     }
     return null;
   } finally { busy = false; loading(false); refocus(key); }
@@ -2009,7 +2015,10 @@ async function refresh({keepStatus = false, quiet = false, force = false} = {}) 
     if (quiet) for (const d of page.querySelectorAll('details[data-details]')) if (sync.open.includes(d.dataset.details)) d.open = true;
     // "Up to date." only after the page has read its data; Not found claims nothing.
     if (!keepStatus) say(found ? 'Up to date.' : '');
-    else if (status.dataset.loading || status.dataset.code === 'sync_failed' || status.dataset.code === 'changed_elsewhere') say(found ? 'Up to date.' : '');
+    // A re-read that finds the page's own record gone (the 3 s check, Refresh, the read after a write) never leaves
+    // "Up to date." or "Something changed elsewhere …" over Not found; a refusal the person needs to read stays.
+    else if (!found) { if (!status.dataset.error) say(''); }
+    else if (status.dataset.loading || status.dataset.code === 'sync_failed' || status.dataset.code === 'changed_elsewhere') say('Up to date.');
     rendered(quiet);
     if (!quiet) lastUi = structuredClone(ui);
     if (quiet) { refocus(sync.focus); syncState(true); } else refocus(key);
