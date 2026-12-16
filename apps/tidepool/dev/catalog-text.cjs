@@ -3,7 +3,7 @@
 // every track title, and every episode's title and notes, written one by one. Nothing here is drawn from a word list
 // or a template. Tracks are keyed by artist and running number (`saltline-07` is `tr-saltline-07`; a clean edit shares
 // its title by rule). Episodes are keyed by show and number; the builders check that every episode they write has an
-// entry and that no entry is left over. Guests and places are invented.
+// entry and that no entry is left over. Guests and places are written for Tidepool.
 
 const TRACKS = {
   // Saltline Arcade: Harbor Lights Out (2024), then Low Ceiling Weather (2026).

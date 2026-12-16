@@ -44,7 +44,7 @@
 // A network run with --live fetches every candidate's categories again before screening (a deletion request may be new)
 // and records that date in dev/pictures/screened.json; a run without it reuses the cache and writes the same files.
 // It also refuses an organisation's own photograph (a government, a city, a presidency, a conference, a cultural association;
-// a US government documentary photograph of a public event is kept) and a picture whose credited author stands in it, and
+// a US government documentary photograph of a public event is kept) and a picture whose credited author appears in it, and
 // never assigns a file kept in screened.json `refused` (refused before, by a rule or on review). Crops are judged by their
 // originals in a second step: run dev/pictures/originals.cjs after this script, then dev/check-pictures.cjs.
 // Usage: node dev/collect-pictures.cjs [--live]   (from apps/tidepool; macOS `sips` converts, resizes and crops)

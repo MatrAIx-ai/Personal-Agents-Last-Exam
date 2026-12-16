@@ -130,7 +130,7 @@ function check(seed, clock, opts = {}) {
   const m = measure(seed);
 
   // 1. Track titles: MusicBrainz's since 2026-12-14 (see REAL_SHOWS above), so no written titles are left to check; the
-  // figures stay in measure(). The rules that held the invented titles to written variety are kept here for a seed whose
+  // figures stay in measure(). The rules that held the authored titles to written variety are kept here for a seed whose
   // catalogue is written (pass {writtenTitles: true}).
   if (opts.writtenTitles) {
     if (m.tracks.distinct_titles !== seed.tracks.filter(t => !seed.tracks.some(x => x.clean_version_id === t.track_id)).length) add('track titles', 'titles repeat across different tracks');

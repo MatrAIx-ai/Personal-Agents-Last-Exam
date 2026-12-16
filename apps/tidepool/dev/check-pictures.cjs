@@ -27,7 +27,7 @@
 // ID, and no artist refused as a whole (its Wikidata item is someone else), is shipped.
 // Who made the picture and what it was cut from (rules of 2026-12-15): an organisation publishing its own photographs (a
 // government, a city, a presidency, a conference, a cultural association; a US government documentary photograph of a
-// public event is kept) is refused; so is a picture whose credited author stands in it. A crop or derivative must have its
+// public event is kept) is refused; so is a picture whose credited author appears in it. A crop or derivative must have its
 // Commons original recorded (dev/pictures/originals.cjs) and is refused when the original was deleted, is in a maintenance
 // category, has another author than the crop credits, says "shot for" a client or is a publicity file, or shows the
 // credited author. An account that claims a portrait as its own work and has a mass deletion request of its uploads must be
@@ -75,7 +75,7 @@ function screens(s, license, names) {
   const i = asInput(s), acc = accountRefusal(s, accounts);
   return [['a frame of a video or a screenshot', frame(i)], ['in a maintenance category', maintenance(i)], ['PR, press, publicity, label, agency, AI or unknown author', words(i)],
     ['of unclear authorship', unclearAuthor(i)], ['the artist\'s own upload or a self-portrait', own(i, names)], ['an organisation\'s own photograph', organisation(i, license)],
-    ['a picture its credited author stands in', authorInFrame(i)], ['judged by its original', originalRefusal(s)],
+    ['a picture its credited author appears in', authorInFrame(i)], ['judged by its original', originalRefusal(s)],
     ['from an account whose own work is doubted', acc && !acc.unreviewed ? acc : null], ['made for a client or an outlet', madeFor(i)],
     ['a crop of a photo outside Commons', externalRefusal(s)]];
 }

@@ -39,6 +39,6 @@ Advisory notes and exceptions:
 - **Plans** stay Tidepool's own: the reviewer allowed either on 2026-12-12, and no source gives the 2025-26 price history behind the invoices.
 - **Four shows** (Kettle Theory, Overtime Almanac, Bedtime Bramble, Loud Library) stay synthetic. No Tier A feed plays this part. Tier A means public domain or CC BY / CC BY-SA: the approved scope uses NASA's three podcasts and Hacker Public Radio, and on 2026-12-14 the feeds read from NOAA, NASA, CDC, NIH, NPS and USGS were too sparse, had stopped in 2025 or are for personal use only. So the show and its episodes stay synthetic.
 - **The family's records** are private by the reviewer's rule (2026-12-12).
-- **Names.** Real artist and host names are kept, as public credits (allowed on 2026-12-12); the family's names are invented.
+- **Names.** Real artist and host names are kept, as public credits (allowed on 2026-12-12); the family's names are written for Tidepool.
 - **Episode text.** Real episodes carry a notes line built from the feed's facts and no chapters (the approved proposal's "chapters and short notes" are not copied from publishers); the synthetic shows keep written notes and chapters.
 - **Coverage.** The full-window coverage and loading evidence is the coverage report (`docs/validation/tidepool/coverage.json`).

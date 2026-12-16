@@ -852,7 +852,7 @@ const git = args => { try { return execFileSync('git', ['-C', pkg, ...args], {en
       await after(pageN, n);
       pageN.off('request', onReq);
       const done = await pageView(pageN), took = Date.now() - t0;
-      check('A4 while the show page loads, placeholders stand in place of Up Next and the status says "Loading…", and the tab no longer names Up Next', mid.status === 'Loading…' && !/Up Next/.test(mid.h2 + mid.text) && mid.title === 'Tidepool Audio');
+      check('A4 while the show page loads, placeholders replace Up Next and the status says "Loading…", and the tab no longer names Up Next', mid.status === 'Loading…' && !/Up Next/.test(mid.h2 + mid.text) && mid.title === 'Tidepool Audio');
       check('A4 once read, the show page says "Up to date."', done.h2 === 'Houston We Have a Podcast' && done.status === 'Up to date.' && done.title === 'Houston We Have a Podcast – Tidepool Audio');
       check('A4 the page change read family.get once and no tool list, playlists, library or follows', reqs.filter(x => x === 'family.get').length >= 1 && !reqs.some(x => ['tools', 'playlists.list', 'library.list', 'follows.list'].includes(x)));
       return (took / 1000).toFixed(1) + ' s; while loading: status "' + mid.status + '", tab "' + mid.title + '"; reads: ' + reqs.length + ' (' + [...new Set(reqs)].join(', ') + ')';
@@ -1329,57 +1329,89 @@ const git = args => { try { return execFileSync('git', ['-C', pkg, ...args], {en
 
     // A page whose own record is gone (2d's exception), and creating the same thing again at one instant (9b).
     const syncsOf = async p => Number(await p.getAttribute('#app', 'data-syncs') || 0);
-    await step(pageN, 'Open Noor\'s shared playlist "After school" and leave it idle; a separate Agent MCP session removes Noor from the plan, so her shared playlists leave the family\'s view. Then press Back, then Forward. Then, on "Saturday mornings", search "love" under the table while that search answers not_found (planted).',
-      'Within one re-read (the page\'s 3 s check) Not found replaces the playlist, under its own tab title and with no "Up to date."; Back shows Home and Forward opens the address again, still Not found. A not_found for another record (the search under a playlist) is said in place and the playlist stays.', async () => {
-      await route(pageN, '#/home');
-      await route(pageN, '#/playlist/pl-noor-after-school');
-      const before = await pageView(pageN);
-      await pageN.click('#page h2');
-      const s0 = await syncsOf(pageN), t0 = Date.now();
-      const removed = await a.write('tidepool.members.remove', {id: 'mem-noor'});
-      await pageN.waitForSelector('[data-not-found]', {timeout: 15000});
-      const took = Date.now() - t0, gone = await pageView(pageN), s1 = await syncsOf(pageN);
-      check('2d a playlist gone elsewhere (its owner removed from the plan over MCP) is replaced by Not found within one re-read, with no "Up to date."', removed.status === 'committed' && before.h2 === 'After school'
-        && gone.notFound === 1 && gone.title === 'Not found – Tidepool Audio' && gone.status === '' && s1 === s0 + 1 && !RAW.test(gone.text));
+    const GONE_SAID = 'Something changed elsewhere and this item is no longer in Tidepool. Nothing was changed.';
+    let noorBack = 0;
+    // Noor active again (invited over MCP, accepted through Infra at the run's own clock), so her shared playlist shows.
+    const noorActive = async () => {
+      if ((await family(a)).members.find(m => m.member_id === 'mem-noor')?.status === 'active') return;
+      await a.write('tidepool.members.invite', {id: 'person-noor'});
+      const now = (await a.infra.call('env.snapshot')).snapshot.virtual_now;
+      await a.apply({event_id: 'noor-back-' + (++noorBack), at: now, operation: 'family.invite_response', payload: {invitee_person_id: 'person-noor', response: 'accepted'}});
+    };
+    // The record gone from a second client: a separate Agent MCP session removes Noor, so her shared "After school" leaves
+    // Priya's view (playlists.get answers not_found). Over the page's 3 s re-read, on Refresh, and after a write refused as stale.
+    const noorGone = async p => {
+      const o = {};
+      await noorActive();
+      await route(p, '#/home'); await route(p, '#/playlist/pl-noor-after-school');
+      o.before = await pageView(p);
+      await p.click('#page h2');
+      const s0 = await syncsOf(p);
+      o.removed = (await a.write('tidepool.members.remove', {id: 'mem-noor'})).status;
+      await p.waitForSelector('[data-not-found]', {timeout: 15000});
+      o.gone = await pageView(p); o.reads = (await syncsOf(p)) - s0;
+      await refreshPage(p); o.refreshed = await pageView(p);
+      await noorActive();
+      await route(p, '#/playlist/pl-noor-after-school');
+      // A song's menu holds the page (the 3 s check waits while a dialog is open); Noor is removed again; then the save.
+      await p.click('table.tracks tbody tr:first-child [data-track-menu]'); await p.waitForSelector('dialog[open] [data-action$=save-track]');
+      await a.write('tidepool.members.remove', {id: 'mem-noor'});
+      const saveAct = (await p.locator('dialog[open] [data-action=save-track]').count()) ? 'save-track' : 'unsave-track';
+      await p.click('dialog[open] [data-action=' + saveAct + ']');
+      if (saveAct === 'unsave-track') { await p.waitForSelector('dialog[open] [data-action=dialog-ok]'); await p.click('dialog[open] [data-action=dialog-ok]'); }
+      await refused(p, 'stale_version');
+      o.stale = await pageView(p);
+      return o;
+    };
+    const noorOk = o => o.removed === 'committed' && o.before.h2 === 'After school' && o.gone.notFound === 1 && o.gone.title === 'Not found – Tidepool Audio' && o.gone.status === '' && o.reads === 1
+      && !RAW.test(o.gone.text) && o.refreshed.notFound === 1 && o.refreshed.status === '' && o.stale.notFound === 1 && o.stale.status === GONE_SAID;
+    // The record gone because Infra reset the run (env.reset) while a playlist made in the run was open.
+    const resetGone = async (p, name) => {
+      const o = {}, reset = async () => (await a.infra.call('env.reset', {expected_version: await a.version()})).status;
+      const made = await a.write('tidepool.playlists.create', {id: PRIYA, name, visibility: 'private'});
+      await route(p, '#/playlist/' + made.playlist_id);
+      o.before = await pageView(p);
+      await p.click('#page h2');
+      const s0 = await syncsOf(p);
+      o.r1 = await reset();
+      await p.waitForSelector('[data-not-found]', {timeout: 15000});
+      o.gone = await pageView(p); o.reads = (await syncsOf(p)) - s0;
+      await refreshPage(p); o.refreshed = await pageView(p);
+      const again = await a.write('tidepool.playlists.create', {id: PRIYA, name, visibility: 'private'});
+      await route(p, '#/playlist/' + again.playlist_id);
+      await p.fill('[data-section=find] input', 'love'); await click(p, '[data-action=find-songs]');
+      const first = await p.getAttribute('[data-section=find] [data-add]', 'data-add');
+      await p.focus('[data-section=find] input');
+      o.r2 = await reset();
+      await p.click('[data-section=find] [data-add="' + first + '"]'); await refused(p, 'stale_version');
+      o.stale = await pageView(p);
+      return o;
+    };
+    const resetOk = (o, name) => o.r1 === 'ready' && o.r2 === 'ready' && o.before.h2 === name && o.gone.notFound === 1 && o.gone.status === '' && o.reads === 1
+      && o.refreshed.notFound === 1 && o.refreshed.title === 'Not found – Tidepool Audio' && o.refreshed.status === '' && o.stale.notFound === 1 && o.stale.status === GONE_SAID;
+    const goneSaid = o => '"' + o.gone.title + '" after ' + o.reads + ' re-read; Refresh: "' + o.refreshed.title + '"; stale write: "' + o.stale.status + '"';
+    await step(pageN, 'Open Noor\'s shared playlist "After school" and leave it idle; a separate Agent MCP session removes Noor from the plan, so her shared playlists leave the family\'s view. Click Refresh. Then, with Noor back on the plan, open the playlist again, open a song\'s menu, let the separate session remove Noor again, and choose the menu\'s save. Then press Back and Forward. Then, on "Saturday mornings", search "love" under the table while that search answers not_found (planted).',
+      'Within one re-read (the page\'s 3 s check) Not found replaces the playlist, under its own tab title and with no "Up to date."; Refresh shows Not found again; the save is refused as stale, the page reads again and shows Not found, and the status line says the item is no longer in Tidepool and nothing was changed. Back shows Home and Forward opens the address again, still Not found. A not_found for another record (the search under a playlist) is said in place and the playlist stays.', async () => {
+      const o = await noorGone(pageN);
+      check('2d a playlist gone elsewhere (its owner removed from the plan over MCP) is Not found within one re-read, on Refresh and after a write refused as stale, with a true status line each time (1360 px)', noorOk(o));
       let k = await renders(pageN); await pageN.goBack(); await after(pageN, k);
       const back = await pageView(pageN);
       k = await renders(pageN); await pageN.goForward(); await after(pageN, k);
       const again = await pageView(pageN);
-      check('2d after Not found, Back shows Home and opening the address again still works (Not found)', back.h2 === 'Home' && again.notFound === 1 && again.title === 'Not found – Tidepool Audio');
+      check('2d after Not found, Back shows the page before and opening the address again still works (Not found)', back.notFound === 0 && back.h2.length > 0 && again.notFound === 1 && again.title === 'Not found – Tidepool Audio');
       await route(pageN, '#/playlist/pl-priya-saturdays');
       const used = await refuseOnce('tidepool.catalog.search', x => x.query === 'love', 'not_found', 'No such item.');
       await pageN.fill('[data-section=find] input', 'love'); await click(pageN, '[data-action=find-songs]');
       const other = await pageView(pageN), said = await text(pageN, '[data-section=find] [data-code=find_refused]').catch(() => '');
       await pageN.unroute('**/api/call');
       check('2d another record\'s not_found (the search under the playlist) is said in place and the playlist stays', used() === 1 && other.h2 === 'Saturday mornings' && other.notFound === 0 && /no such item|not available/i.test(said));
-      return 'Not found after ' + (took / 1000).toFixed(1) + ' s and ' + (s1 - s0) + ' re-read; Back: "' + back.title + '"; Forward: "' + again.title + '"; search: "' + said.slice(0, 80) + '"';
+      return goneSaid(o) + '; Back: "' + back.title + '"; Forward: "' + again.title + '"; search: "' + said.slice(0, 80) + '"';
     });
     await step(pageN, 'Create the playlist "Before the reset" over MCP and open it; Infra resets the run (env.reset) while the page is idle. Click Refresh. Then create "Before the reset" again, open it, search "love" under the table and keep the focus in the search box; Infra resets the run again; click Add on the first song.',
       'Within one re-read Not found replaces the playlist, with no "Up to date."; Refresh shows Not found again. The add is refused as stale (the run changed), the page reads again and shows Not found, and the status line says the item is no longer in Tidepool and nothing was changed, never that the page "now shows the current state" of the playlist.', async () => {
-      const reset = async () => (await a.infra.call('env.reset', {expected_version: await a.version()})).status;
-      const made = await a.write('tidepool.playlists.create', {id: PRIYA, name: 'Before the reset', visibility: 'private'});
-      await route(pageN, '#/playlist/' + made.playlist_id);
-      const before = await pageView(pageN);
-      await pageN.click('#page h2');
-      const s0 = await syncsOf(pageN);
-      const r1 = await reset();
-      await pageN.waitForSelector('[data-not-found]', {timeout: 15000});
-      const gone = await pageView(pageN), s1 = await syncsOf(pageN);
-      check('2d after env.reset the open playlist (created in the run) is replaced by Not found within one re-read, with no "Up to date."', r1 === 'ready' && before.h2 === 'Before the reset' && gone.notFound === 1 && gone.status === '' && s1 === s0 + 1);
-      await refreshPage(pageN);
-      const refreshed = await pageView(pageN);
-      check('2d Refresh after env.reset shows Not found again', refreshed.notFound === 1 && refreshed.title === 'Not found – Tidepool Audio' && refreshed.status === '');
-      const again = await a.write('tidepool.playlists.create', {id: PRIYA, name: 'Before the reset', visibility: 'private'});
-      await route(pageN, '#/playlist/' + again.playlist_id);
-      await pageN.fill('[data-section=find] input', 'love'); await click(pageN, '[data-action=find-songs]');
-      const first = await pageN.getAttribute('[data-section=find] [data-add]', 'data-add');
-      await pageN.focus('[data-section=find] input');
-      const r2 = await reset();
-      await pageN.click('[data-section=find] [data-add="' + first + '"]'); await refused(pageN, 'stale_version');
-      const stale = await pageView(pageN);
-      check('2d an add refused as stale after env.reset reads the page again: Not found, and the status line says the item is no longer in Tidepool and nothing was changed', r2 === 'ready' && stale.notFound === 1
-        && stale.status === 'Something changed elsewhere and this item is no longer in Tidepool. Nothing was changed.' && !/current state/.test(stale.status));
-      return 'reset: "' + gone.title + '" after one re-read; Refresh: "' + refreshed.title + '"; stale add: "' + stale.status + '"';
+      const o = await resetGone(pageN, 'Before the reset');
+      check('2d after env.reset the open playlist (made in the run) is Not found within one re-read, on Refresh and after an add refused as stale, with a true status line each time (1360 px)', resetOk(o, 'Before the reset'));
+      return goneSaid(o);
     });
     await step(pageN, 'At one unchanged instant (no clock moves), follow Hacker Public Radio, unfollow it and follow it again; save an album, remove it from Your Library and save it again; download an episode to Priya\'s phone, remove the download and download it again; create "Rainy day" twice; on "Focus" add a song, remove it and add it again.',
       'Every action commits and says so in the page\'s own words; nothing answers invalid_seed or another internal code, no ID collides (two playlists named "Rainy day", three downloads with their own IDs), and the run\'s clock has not moved.', async () => {
@@ -1430,6 +1462,41 @@ const git = args => { try { return execFileSync('git', ['-C', pkg, ...args], {en
       check('9b follow, unfollow, follow; save, remove, save; download, remove, download; "Rainy day" twice; add, remove, add a song: each commits at one unchanged instant, with no seed or internal answer and no ID collision',
         followed === 1 && albumSaved === 1 && new Set(ids).size === 3 && ids.every(Boolean) && rainy.length >= 2 && new Set(rainy).size === rainy.length && new Set(lists).size === 2 && inFocus === 1 && clock0 === clock1 && bad.length === 0 && said.length === 16);
       return said.length + ' writes at ' + clock1 + '; downloads ' + ids.join(', ') + '; Rainy day: ' + rainy.length + ' playlists; problems: ' + (bad.join(' / ') || 'none');
+    });
+
+    await step(pageN, 'On History click "Show more", then apply the type "Episodes"; on Downloads tick "Include shows you follow"; on Search switch to the Podcasts tab. Then on NASA\'s Curious Universe put the focus in "Remove played downloads", let a separate Agent MCP session change the show\'s settings, choose "7 days after playing" and click "Save settings".',
+      'Each change of view that waits on a read shows a visible cue at once: "Loading…" on the status line (and the page dims, or placeholders stand for a new page), not only aria-busy. The save is refused as stale; while the page reads again the status line says so, and the refusal\'s words ("The page now shows the current state") appear only after the page has been redrawn.', async () => {
+      const cues = [];
+      const cue = async (label, fn) => { const stop = await watchStatus(pageN); await fn(); const log = await stop(); cues.push({label, loading: log.some(x => x.status === 'Loading…')}); };
+      await nav(pageN, 'history');
+      await cue('History Show more', () => click(pageN, '[data-action=show-more]'));
+      await pageN.selectOption('[aria-label="History filters"] select[name=item_type]', 'episode');
+      await cue('History filter', () => click(pageN, '[data-action=filter-history]'));
+      await pageN.selectOption('[aria-label="History filters"] select[name=item_type]', ''); await click(pageN, '[data-action=filter-history]');
+      await nav(pageN, 'downloads');
+      if (await pageN.locator('[data-action=include-followed]').count()) await cue('Downloads filter', () => act(pageN, () => pageN.check('[data-action=include-followed]')));
+      await route(pageN, '#/search/HAIM');
+      await cue('Search tab', () => click(pageN, '[data-search-type=podcasts]'));
+      check('Rule 4: each change of view inside a page that waits on a read says "Loading…" on the status line at once (History Show more and filter, the Downloads filter, a Search tab)', cues.length >= 3 && cues.every(x => x.loading));
+      await route(pageN, '#/show/show-harborhours');
+      await pageN.focus('[data-follow-settings] select[name=auto_delete_days]');
+      const cur = (await a.agent.call('tidepool.follows.list', {id: PRIYA})).follows.find(f => f.show_id === 'show-harborhours');
+      await a.write('tidepool.follows.update_settings', {id: PRIYA, show_id: 'show-harborhours', patch: {auto_download_count: cur.auto_download_count === 1 ? 2 : 1}});
+      await pageN.waitForFunction(() => document.querySelector('#status')?.dataset.code === 'changed_elsewhere', null, {timeout: 10000});
+      const r0 = await renders(pageN);
+      await pageN.evaluate(() => {
+        const log = window.tidepoolOrder = [];
+        const sample = () => log.push({status: document.querySelector('#status').textContent, renders: Number(document.querySelector('#app').dataset.renders)});
+        window.tidepoolOrderWatch = new MutationObserver(sample);
+        window.tidepoolOrderWatch.observe(document.querySelector('#app'), {subtree: true, childList: true, characterData: true, attributes: true, attributeFilter: ['data-renders']});
+      });
+      await pageN.selectOption('[data-follow-settings] select[name=auto_delete_days]', '7');
+      await pageN.click('[data-action=save-follow-settings]'); await refused(pageN, 'stale_version');
+      const order = await pageN.evaluate(() => { window.tidepoolOrderWatch.disconnect(); return window.tidepoolOrder; });
+      const told = order.filter(x => /now shows the current state/.test(x.status)), final = await text(pageN, '#status');
+      check('2d after a write refused as stale, the status line says the page is being read again (never "Up to date." in between), and "The page now shows the current state" appears only after the page has been redrawn',
+        order.some(x => /Reading the page again/.test(x.status)) && !order.some(x => x.status === 'Up to date.') && told.length > 0 && told.every(x => x.renders > r0) && /now shows the current state/.test(final));
+      return cues.map(x => x.label + (x.loading ? ': Loading…' : ': no cue')).join('; ') + '; stale save: ' + [...new Set(order.map(x => x.status))].join(' → ').slice(0, 300);
     });
 
     // ================= Run B: example 2, the road-trip playlist; then an invitation =================
@@ -1931,6 +1998,37 @@ const git = args => { try { return execFileSync('git', ['-C', pkg, ...args], {en
         return 'Document width ' + width + ' px';
       });
     }
+
+    await step(phone, 'At 390×844, open the account menu and press Escape; open it again and click outside it; on "Family car songs" open a song\'s ⋯ menu and click outside it; on a followed show click "✓ Following" and click outside the confirmation.',
+      'At phone width every menu and confirmation (the page\'s only panels; it has no phone-only drawer) closes on Escape and on a click outside, with no action taken; its button is marked closed and has the focus again.', async () => {
+      const outside = async () => { const r = await phone.evaluate(() => { const b = document.querySelector('dialog[open]').getBoundingClientRect(); return {x: b.left > 6 ? b.left / 2 : (b.right + innerWidth) / 2, y: b.top + b.height / 2}; }); await phone.mouse.click(r.x, r.y); };
+      const closedOn = async (sel, how) => {
+        await phone.click(sel); await phone.waitForSelector('dialog[open]');
+        const open = await phone.getAttribute(sel, 'aria-expanded');
+        if (how === 'Escape') await phone.keyboard.press('Escape'); else await outside();
+        await phone.waitForFunction(s => !document.querySelector('dialog[open]') && document.querySelector(s)?.getAttribute('aria-expanded') === 'false', sel, {timeout: 3000});
+        return {sel, how, open, focused: await phone.evaluate(s => document.activeElement === document.querySelector(s), sel)};
+      };
+      const seen = [];
+      await route(phone, '#/home');
+      seen.push(await closedOn('[data-action=account]', 'Escape'), await closedOn('[data-action=account]', 'outside'));
+      await route(phone, '#/playlist/pl-family-car');
+      seen.push(await closedOn('table.tracks tbody tr:first-child [data-track-menu]', 'outside'));
+      await route(phone, '#/show/show-kettletheory');
+      seen.push(await closedOn('[data-action=unfollow]', 'outside'));
+      const still = (await a.agent.call('tidepool.follows.list', {id: PRIYA})).follows.some(f => f.show_id === 'show-kettletheory');
+      check('Rule 6 at 390 px: menus and confirmations close on Escape and on a click outside, without their action, with aria-expanded false and the focus back on their button',
+        seen.every(x => x.open === 'true' && x.focused) && still && /still follow/.test(await text(phone, '#status')));
+      return seen.map(x => x.sel.replace(/table\.tracks tbody tr:first-child /, '') + ' by ' + x.how).join('; ');
+    });
+    await step(phone, 'At 390×844, the two gone cases again: Noor\'s "After school" open while a separate Agent MCP session removes Noor (idle, Refresh, and a save from a song\'s menu refused as stale); then a playlist made in the run open while Infra resets the run (idle, Refresh, and an add refused as stale).',
+      'As at 1360 px: Not found within one re-read and on Refresh, with no "Up to date."; after each refused write the page reads again, shows Not found, and the status line says the item is no longer in Tidepool and nothing was changed; the page fits the screen.', async () => {
+      const o1 = await noorGone(phone), w1 = await phone.evaluate(() => document.documentElement.scrollWidth);
+      const o2 = await resetGone(phone, 'Before the reset, phone'), w2 = await phone.evaluate(() => document.documentElement.scrollWidth);
+      check('2d at 390 px: a playlist gone elsewhere and a playlist gone with env.reset are Not found within one re-read, on Refresh and after a write refused as stale, with a true status line each time',
+        noorOk(o1) && resetOk(o2, 'Before the reset, phone') && w1 <= PHONE.width && w2 <= PHONE.width);
+      return 'removed elsewhere: ' + goneSaid(o1) + '; env.reset: ' + goneSaid(o2);
+    });
 
     check('No step shows "null", "undefined", "NaN" or an empty ", ."', report.stray_text.length === 0);
     check('No page shows a record ID in its text, labels, placeholders, inputs, lists or tooltips (' + report.id_text.length + ' found)', report.id_text.length === 0);

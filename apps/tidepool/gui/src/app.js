@@ -887,11 +887,16 @@ function saved(text, shown) {
 // keeping the refusal's message, so a record deleted elsewhere disappears. A lost response is not read again: its
 // retry must resend the same request with the same version.
 const REREAD = ['stale_version', 'list_version_mismatch', 'not_found', 'unavailable'];
-// When that read finds the page's own record gone (deleted elsewhere, or the run reset by Infra), the page is Not found and
-// the status line says so: "the page now shows the current state: check it, then try again" would not be true of it.
+// The refusal's own words are said only once that read has redrawn the page ("The page now shows the current state"
+// must be true when it appears); while it reads, the status line says so. When the read finds the page's own record gone
+// (deleted elsewhere, or the run reset by Infra), the page is Not found and the status line says that instead. When the
+// read fails, refresh() has put its reason on the status line and the page stays as it was drawn.
 const GONE = 'Something changed elsewhere and this item is no longer in Tidepool. Nothing was changed.';
-async function reread(error, box) {
-  if (await refresh({keepStatus: true}) && page.querySelector('[data-not-found]')) fail(Object.assign(Error(GONE), {code: error.code}), box);
+async function reread(error, shown, box) {
+  // Not marked as loading, so refresh() leaves this line alone and no "Up to date." comes between it and the refusal.
+  say('Something changed elsewhere. Reading the page again…');
+  if (!(await refresh({keepStatus: true}))) return;
+  fail(page.querySelector('[data-not-found]') ? Object.assign(Error(GONE), {code: error.code}) : shown, box);
 }
 // One write: the version from the read that rendered the page, and a request ID kept only after a lost response.
 async function write(tool, args, {done, then, box, context} = {}) {
@@ -910,8 +915,9 @@ async function write(tool, args, {done, then, box, context} = {}) {
     // A lost response keeps its request ID: the retry is the same request, so Tidepool cannot apply it twice.
     if (error.code === 'connection_lost') fail(Object.assign(Error(MESSAGES.connection_lost), {code: error.code}), box);
     else {
-      pending.delete(signature); fail(explain(error, context), box);
-      if (REREAD.includes(error.code)) await reread(error, box);
+      pending.delete(signature);
+      const shown = explain(error, context);
+      if (REREAD.includes(error.code)) await reread(error, shown, box); else fail(shown, box);
     }
     return null;
   } finally { busy = false; loading(false); refocus(key); }
@@ -944,8 +950,8 @@ async function writeAll(steps, {done, box} = {}) {
     else {
       for (const x of signatures) pending.delete(x);
       const e = explain(error, steps[made]?.context);
-      fail(Object.assign(Error((made ? made + ' of ' + steps.length + ' done; then: ' : '') + e.message), {code: e.code, detail: e.detail}), box);
-      if (REREAD.includes(error.code)) await reread(error, box);
+      const shown = Object.assign(Error((made ? made + ' of ' + steps.length + ' done; then: ' : '') + e.message), {code: e.code, detail: e.detail});
+      if (REREAD.includes(error.code)) await reread(error, shown, box); else fail(shown, box);
     }
     return null;
   } finally { busy = false; loading(false); refocus(key); }
@@ -960,6 +966,13 @@ function showDialog() {
   if (opener?.hasAttribute('aria-haspopup')) opener.setAttribute('aria-expanded', 'true');
   dialog.showModal();
 }
+// A click outside the dialog's box (on its backdrop) closes it as Escape does, without its action: a confirmation
+// closed so is cancelled. This holds at every width; the page has no other drawer or panel.
+dialog.addEventListener('click', e => {
+  if (e.target !== dialog) return;
+  const r = dialog.getBoundingClientRect();
+  if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) dialog.close();
+});
 dialog.addEventListener('close', () => {
   if (opener?.hasAttribute('aria-haspopup')) opener.setAttribute('aria-expanded', 'false');
   if (opener?.isConnected && (!document.activeElement || document.activeElement === document.body || dialog.contains(document.activeElement))) opener.focus({preventScroll: true});

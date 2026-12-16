@@ -424,7 +424,7 @@ write('dataset.json', {
   record_source_ids: ['musicbrainz', 'wikidata', 'nasa-podcasts', 'hacker-public-radio', 'authored', 'generated'],
   sources: [...require('./real-sources.cjs').SOURCES, base.sources.find(s => s.source_id === 'authored'), {
     source_id: 'generated', kind: 'synthetic',
-    description: 'Episodes of the four synthetic shows on their release schedules (dev/release-schedule.cjs) with titles and notes written one by one (dev/catalog-text.cjs), and listening sessions, follows, downloads, saves, a playlist, notices and payments drawn by dev/build-dataset.cjs from seeded random streams. Members and people are the fixture\'s; the synthetic shows\' guests and narrators are invented personal names. The real catalogue is in the collected sources.',
+    description: 'Episodes of the four synthetic shows on their release schedules (dev/release-schedule.cjs) with titles and notes written one by one (dev/catalog-text.cjs), and listening sessions, follows, downloads, saves, a playlist, notices and payments drawn by dev/build-dataset.cjs from seeded random streams. Members and people are the fixture\'s; the synthetic shows\' guests and narrators are personal names written for Tidepool. The real catalogue is in the collected sources.',
     uri: null, license: 'MIT', usage: 'permitted', collection: null,
     generation: {method: 'scripted', tool: 'dev/build-dataset.cjs', tool_version: DATASET_VERSION, seed: SEED,
       parameters: {window: WINDOW, time_zone: 'America/Los_Angeles', clock: CLOCK, account_start: ACCOUNT_START, streams: {episodes_and_choices: SEED, times: SEED + 1, charges: SEED + 2},

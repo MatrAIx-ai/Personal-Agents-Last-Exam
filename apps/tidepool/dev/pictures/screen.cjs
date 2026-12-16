@@ -19,7 +19,7 @@ function frame(i) {
   const a = CHANNEL.exec(i.author); if (a) return 'its author is a channel or broadcaster account ("' + i.author + '")';
   return null;
 }
-// Words that refuse a file wherever they stand in its description, credit, author, permission or categories.
+// Words that refuse a file wherever they occur in its description, credit, author, permission or categories.
 // Several languages: Divulgação and divulgación (Portuguese and Spanish publicity), Pressefoto and presse, conferenza stampa,
 // and "shot for" a client; Hebrew public relations; and Japanese, Chinese and Korean public relations, publicity, press and
 // official photographs (CJK_WORDS). Those stand outside the \b group: \b never matches beside a CJK character.
