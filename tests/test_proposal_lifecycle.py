@@ -13,6 +13,7 @@ from scripts import sync_proposals as sync
 HEAD = "a" * 40
 NEXT = "b" * 40
 BLOB = "c" * 40
+NEW_BLOB = "d" * 40
 NOW = datetime(2026, 11, 18, 22, tzinfo=timezone.utc)
 PATH = "proposals/environment/example.md"
 RULES = life.policy()
@@ -215,8 +216,66 @@ class LifecycleTests(unittest.TestCase):
         self.assertTrue(life.approval_valid(accepted(), PATH, BLOB))
         self.assertEqual(gate(accepted(), pr=pr(head={"sha": NEXT}))[0], "pending")
 
-    def test_modified_proposal_invalidates_plan_and_gate(self):
-        self.assertEqual(gate(accepted(), blob="new-proposal-blob")[0], "pending")
+    def test_modified_proposal_preserves_plan_but_needs_current_delivery_review(self):
+        before = approved()
+        self.assertTrue(life.approval_valid(before, PATH, NEW_BLOB))
+        for path, blob in [("proposals/environment/renamed.md", NEW_BLOB), (None, NEW_BLOB), (PATH, None)]:
+            with self.subTest(path=path, blob=blob):
+                self.assertFalse(life.approval_valid(before, path, blob))
+        context = dict(pr=pr(head={"sha": NEXT}), blob=NEW_BLOB, files=files(True))
+        state, _ = apply(before, "start-implementation", "", author=True, comment_id=2, **context)
+        self.assertEqual(state["stage"], "in-progress")
+        state, _ = apply(state, "submit-implementation", NEXT + " https://example.org/new-evidence",
+                         author=True, comment_id=3, **context)
+        self.assertEqual(gate(state, **context)[0], "pending")
+        state, _ = apply(state, "accept-implementation", NEXT + " https://example.org/new-review",
+                         maintainer=True, comment_id=4, **context)
+        for key in ("submission", "acceptance"):
+            self.assertEqual((state[key]["head_sha"], state[key]["proposal_blob_sha"]), (NEXT, NEW_BLOB))
+        self.assertEqual(state["submission"]["evidence"], "https://example.org/new-evidence")
+        self.assertEqual(state["acceptance"]["evidence"], "https://example.org/new-review")
+        for key in ("approval", "first_approved_at", "environment_v1_due_at"):
+            self.assertEqual(state[key], before[key])
+        current_checks = [{**row, "head_sha": NEXT} for row in checks()]
+        self.assertEqual(gate(state, checks=current_checks, **context)[0], "success")
+
+    def test_submission_and_acceptance_both_bind_the_current_proposal_blob(self):
+        for key in ("submission", "acceptance"):
+            state = accepted()
+            state[key]["proposal_blob_sha"] = NEW_BLOB
+            with self.subTest(key=key):
+                self.assertEqual(gate(state)[0], "pending")
+        state = submitted()
+        state["submission"]["proposal_blob_sha"] = NEW_BLOB
+        with self.assertRaisesRegex(ValueError, "Submit implementation"):
+            apply(state, "accept-implementation", HEAD + " https://example.org/run",
+                  maintainer=True, files=files(True), comment_id=4)
+
+    def test_legacy_delivery_records_only_cover_the_original_approved_blob(self):
+        state = accepted()
+        for key in ("submission", "acceptance"):
+            state[key].pop("proposal_blob_sha", None)
+        self.assertEqual(gate(state)[0], "success")
+        self.assertEqual(gate(state, blob=NEW_BLOB)[0], "pending")
+        for key in ("submission", "acceptance"):
+            current = accepted()
+            for record in (current["submission"], current["acceptance"]):
+                record["proposal_blob_sha"] = NEW_BLOB
+            current[key].pop("proposal_blob_sha")
+            with self.subTest(legacy_record=key):
+                self.assertEqual(gate(current, blob=NEW_BLOB)[0], "pending")
+        with self.assertRaisesRegex(ValueError, "Submit implementation"):
+            apply(state, "accept-implementation", HEAD + " https://example.org/run",
+                  blob=NEW_BLOB, maintainer=True, files=files(True), comment_id=4)
+
+    def test_reapproval_after_content_changes_preserves_existing_records(self):
+        before = accepted()
+        after, _ = apply(before, args=NEXT, pr=pr(head={"sha": NEXT}), blob=NEW_BLOB,
+                         now=NOW + timedelta(days=7), comment_id=4)
+        for key in ("approval", "submission", "acceptance", "first_submission",
+                    "first_approved_at", "environment_v1_due_at"):
+            self.assertEqual(after[key], before[key], key)
+        self.assertEqual(gate(after, pr=pr(head={"sha": NEXT}), blob=NEW_BLOB)[0], "pending")
 
     def test_stage_labels_cannot_bypass_missing_approval_record(self):
         labels = [{"name": x} for x in ["plan-approved", "validation", "ready-to-merge"]]
@@ -231,6 +290,20 @@ class LifecycleTests(unittest.TestCase):
                      [{"filename": "docs/plan.md", "previous_filename": PATH, "status": "renamed"}],
                      [{"filename": "apps/example/main.py", "status": "added"}]]:
             self.assertEqual(life.classify(pr(title="Fix docs"), rows, initial())[0], "unknown")
+
+    def test_corrupt_baseline_does_not_authorize_future_edits(self):
+        state = approved()
+        state["approval"]["blob_sha"] = "broken"
+        with self.assertRaisesRegex(ValueError, "Incomplete plan approval"):
+            life.load_state([bot_comment(state)], 123)
+
+    def test_recorded_approval_does_not_allow_multiple_proposal_files(self):
+        rows = files(True) + [{"filename": "proposals/environment/another.md", "status": "added"}]
+        kind, path, issue = life.classify(pr(), rows, approved())
+        self.assertEqual(kind, "unknown")
+        self.assertIn("Exactly one", issue)
+        with self.assertRaises(ValueError):
+            apply(approved(), "start-implementation", "", kind=kind, path=path, files=rows, comment_id=2)
 
     def test_ordinary_maintenance_does_not_need_a_proposal(self):
         rows = [{"filename": "scripts/sync_proposals.py", "status": "modified"}]
@@ -389,6 +462,9 @@ class LifecycleTests(unittest.TestCase):
         self.assertNotIn("acceptance", state)
         self.assertEqual(state["environment_v1_due_at"], approved()["environment_v1_due_at"])
         self.assertEqual(gate(state)[0], "pending")
+        self.assertFalse(life.approval_valid(state, PATH, NEW_BLOB))
+        with self.assertRaisesRegex(ValueError, "approve-plan"):
+            apply(state, "start-implementation", "", blob=NEW_BLOB, comment_id=5)
 
     def test_owner_assignment_survives_submitted_review(self):
         api = Mock(repository="example/repo")
@@ -464,14 +540,19 @@ class LifecycleTests(unittest.TestCase):
         self.assertEqual([c.args[2] for c in writes], [{"labels": ["plan-approved"]}])
         self.assertFalse(any("/merge" in c.args[0] for c in api.request.call_args_list))
 
-    def test_changing_a_proposal_clears_ready_to_merge_label(self):
-        api = Mock(repository="example/repo")
-        runner = life.Lifecycle(api, RULES, NOW)
-        p = pr(labels=[{"name": "ready-to-merge"}, {"name": "plan-approved"}])
-        runner.update_labels({"state": accepted(), "pr": p, "path": PATH, "blob": "different"})
-        deleted = [c.args[0] for c in api.request.call_args_list if len(c.args) > 1 and c.args[1] == "DELETE"]
-        self.assertTrue(any(x.endswith("/ready-to-merge") for x in deleted))
-        self.assertTrue(any(x.endswith("/plan-approved") for x in deleted))
+    def test_old_delivery_labels_return_to_in_progress_without_losing_plan_approval(self):
+        for state in (submitted(), accepted()):
+            for head, blob in ((NEXT, BLOB), (HEAD, NEW_BLOB)):
+                with self.subTest(stage=state["stage"], head=head, blob=blob):
+                    api = Mock(repository="example/repo")
+                    p = pr(head={"sha": head}, labels=[{"name": x} for x in (state["stage"], "plan-approved")])
+                    life.Lifecycle(api, RULES, NOW).update_labels(
+                        {"state": state, "pr": p, "path": PATH, "blob": blob, "issue": ""})
+                    writes = [c for c in api.request.call_args_list if len(c.args) > 1]
+                    deleted = {c.args[0].rsplit("/", 1)[-1] for c in writes if c.args[1] == "DELETE"}
+                    added = {label for c in writes if c.args[1] == "POST" for label in c.args[2]["labels"]}
+                    self.assertEqual(deleted, {state["stage"]})
+                    self.assertEqual(added, {"in-progress"})
 
     def test_comment_edit_does_not_execute_a_command(self):
         api = Mock(repository="example/repo")
