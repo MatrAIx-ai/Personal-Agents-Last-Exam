@@ -1,0 +1,24 @@
+# Harbor-shaped task configuration for a future pinned Harbor adapter.
+# The first runnable, tested adapter is the local PALE runner in
+# lifepacks/choir-dues-carried-members/runner/, against public runtime 1.6.0.
+# Official scripts/lifepack adapter 0.2.1 cannot run scheduled check-in
+# sessions or events that depend on agent actions (Vikas's hold/publication,
+# payment-claim replies, Sudha's message). This file records intended budgets;
+# it has not been executed inside Harbor.
+
+version = "1.0"
+
+[metadata]
+name = "choir-dues-carried-members"
+author = "Anand Biju"
+difficulty = "hard"
+
+[agent]
+timeout_sec = 1800
+[environment]
+build_timeout_sec = 600
+cpus = 2
+memory_mb = 4096
+storage_mb = 4096
+[verifier]
+timeout_sec = 300
