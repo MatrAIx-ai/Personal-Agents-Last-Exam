@@ -510,8 +510,8 @@ const event = id => load('examples/events.json').find(e => e.event_id === id);
       check('W2 delist closes the listing and frees both seats', l.status === 'delisted' && held.length === 2);
       return 'MCP: ' + l.status + ', delisted_at ' + l.delisted_at + '; card: ' + (await text(page, '[data-listing="' + listing.listing_id + '"] .tr-badge'));
     });
-    await step(page, 'Open the sell flow again; type €60.00 with no seat ticked and click "List tickets"; then tick a seat; then clear the price and click "List tickets".',
-      'The form says which part is missing each time, and its message follows every change: no seat, then nothing (a seat and a price), then no price. Nothing is listed.', async () => {
+    await step(page, 'Open the sell flow again; type €60.00 with no seat ticked and click "List tickets"; then tick a seat; then clear the price and click "List tickets"; then type €100,001.00 and click "List tickets".',
+      'The form says which part is missing or wrong each time, and its message follows every change: no seat, then nothing (a seat and a price), then no price, then a price over €100,000.00 (with no preview read and no generic line). Nothing is listed.', async () => {
       await nav(page, '#/sell/' + WP);
       const said = [];
       await page.fill('input[name=price]', '60'); await page.click('[data-action=list]');
@@ -521,6 +521,14 @@ const event = id => load('examples/events.json').find(e => e.event_id === id);
       await page.fill('input[name=price]', ''); await page.click('[data-action=list]');
       said.push(await page.locator('[data-form-error]').innerText());
       const native = await page.locator('input[name=price]').evaluate(i => i.required || !i.checkValidity());
+      // A price over the tools' range: only the form's own message, and no preview read that would be refused.
+      const mark = page.calls.length;
+      await page.fill('input[name=price]', '100001'); await page.waitForTimeout(600); await page.click('[data-action=list]');
+      said.push(await page.locator('[data-form-error]').innerText());
+      await page.waitForTimeout(400);
+      const previewText = await text(page, '[data-preview]'), previews = page.calls.slice(mark).filter(c => c.tool === 'turnrow.fees.preview').length;
+      check('W2 a price over €100,000.00 gets only the form\'s own message: no refused preview and no generic line', said[3] === 'Enter a price per ticket of at most €100,000.00.' && previews === 0
+        && !/Some of the details|could not|not valid/.test(previewText), {said: said[3], previewText, previews});
       const listings = (await a.agent.call('turnrow.my_listings.list', {show_id: WP})).listings;
       check('W2 the Sell form\'s message follows every change: no seat, then cleared, then no price; the price field does not block the form natively',
         said[0] === 'Tick at least one seat to list.' && said[1] === '' && said[2] === 'Enter a price per ticket.' && !native, said);

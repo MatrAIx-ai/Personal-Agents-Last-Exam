@@ -1090,6 +1090,9 @@ async function showSell(r) {
   const update = async () => {
     const a = sellArgs(form);
     if (!a.ticket_ids.length || !a.price_per_ticket_cents) return;
+    // A price outside the tools' range is not sent for a preview, which would be refused: the form's own message (beside
+    // List tickets) is the only one that names it.
+    if (!(a.price_per_ticket_cents >= 100 && a.price_per_ticket_cents <= CAP_CENTS)) {preview.textContent = 'Your payout shows for a price from ' + money(100) + ' to ' + money(CAP_CENTS) + ' per ticket.'; return;}
     try {
       const {quote} = await call(T.preview, {side: 'sell', ticket_ids: a.ticket_ids, price_per_ticket_cents: a.price_per_ticket_cents});
       const paid = quote.paid_per_ticket_cents.reduce((n, x) => n + x, 0) / quote.paid_per_ticket_cents.length;
