@@ -1,6 +1,6 @@
 {
   "schema": "tidepool.v1-evidence-index",
-  "recorded_at": "2026-12-16T04:05:39Z",
+  "recorded_at": "2026-12-16T07:06:24Z",
   "app_id": "tidepool",
   "app_version": "1.0.0",
   "runtime_version": "1.6.0",
@@ -10,9 +10,9 @@
   "proposal_blob_sha": "307acdf79525bccc546e772a7481c11c9301cfaa",
   "proposal_status": "plan approved for implementation by the assigned Track reviewer (/approve-plan for this commit at 2026-11-24T07:05:26Z; the bot recorded it after a repeated command at 2026-11-24T21:56:00Z); the proposal file is unchanged since",
   "public_runtime_base_commit": "a4bce023953061483c41de5a287ba5e43f4a5648",
-  "app_package_commit": "7d3da40aec3a032629708487199c7e74c4fc9482",
-  "app_package_sha256": "5cf927de5df9c139954b9e9a4bfafdfbf469f5f82301d5053ff4b8c21092055c",
-  "app_package_git_tree": "b5650ad937f6ba35ed954175664a94b491374d60",
+  "app_package_commit": "fd15bdaee019b1a8dfcfc98955adda7fbab07b06",
+  "app_package_sha256": "f098ae8a9e13536e71f39f0000dd8638734baec402407eaf81523a923bdf542c",
+  "app_package_git_tree": "838f5495f111bd9cd8a268f46ae57713c57c61b7",
   "package_hash_agrees_in": [
     "public-runtime.node22.json",
     "mcp-walkthrough.node22.json",
@@ -21,7 +21,7 @@
   ],
   "tested_node": {
     "18": "v18.20.8 (reports at f01de08 only; not installed for the 2026-12-06 revision)",
-    "22": "v22.23.5 (reports at 7d3da40, the revision of 2026-12-15); earlier reports are historical"
+    "22": "v22.23.5 (reports at fd15bda, the GUI round of 2026-12-16); earlier reports are historical"
   },
   "tested_os": "Darwin 27.2.0 arm64 (macOS 27.2.1)",
   "interface": {
@@ -44,7 +44,7 @@
         "pass": 52,
         "fail": 0,
         "skipped": 0,
-        "at": "7d3da40"
+        "at": "fd15bda"
       },
       "node18": {
         "tests": 43,
@@ -77,7 +77,7 @@
         "checks": 158,
         "calls": 310,
         "passed": true,
-        "at": "7d3da40"
+        "at": "fd15bda"
       },
       "node18": {
         "checks": 158,
@@ -98,7 +98,8 @@
         "permission_denied": 6,
         "ok": 204,
         "ready": 7,
-        "committed": 68,
+        "committed": 66,
+        "duplicate_replay": 2,
         "idempotency_conflict": 2,
         "not_found": 2,
         "stale_version": 1,
@@ -188,7 +189,7 @@
         "node22": {
           "checks": 302,
           "load_request_bytes": 1909708,
-          "at": "7d3da40",
+          "at": "fd15bda",
           "albums": "sampled at each clock; full counts asserted"
         },
         "node18": {
@@ -586,9 +587,9 @@
       }
     },
     "browser_acceptance": {
-      "command": "node apps/tidepool/tests/browser.cjs --out docs/validation/tidepool/evidence --channel chrome",
-      "browser": "Google Chrome 159.0.8154.107 (installed, headless; Node 22 run at 7d3da40); historical: Google Chrome 158.0.8127.108 at 1c18ba7, Chromium 159.0.8154.6 at 42c178f, Chromium 141.0.7390.37 for the Node 18 run at f01de08",
-      "playwright": "1.65.1 (Node 22 run at 7d3da40); historical: 1.56.1 at 1c18ba7, 1.65.2 at 42c178f, 1.56.1 at f01de08",
+      "command": "node apps/tidepool/tests/browser.cjs --out docs/validation/tidepool/evidence --channel chrome --port 8910",
+      "browser": "Google Chrome 159.0.8154.107 (installed, headless; Node 22 run at fd15bda); historical: the same at 7d3da40, Google Chrome 158.0.8127.108 at 1c18ba7, Chromium 159.0.8154.6 at 42c178f, Chromium 141.0.7390.37 for the Node 18 run at f01de08",
+      "playwright": "1.65.1 (Node 22 runs at fd15bda and 7d3da40); historical: 1.56.1 at 1c18ba7, 1.65.2 at 42c178f, 1.56.1 at f01de08",
       "viewports": {
         "desktop": {
           "width": 1360,
@@ -601,11 +602,11 @@
       },
       "browser_timezone": "Asia/Kolkata",
       "node22": {
-        "checks": 262,
-        "steps": 105,
-        "sequences": 18,
+        "checks": 311,
+        "steps": 119,
+        "sequences": 19,
         "passed": true,
-        "at": "7d3da40"
+        "at": "fd15bda"
       },
       "node18": {
         "checks": 139,
@@ -616,8 +617,15 @@
       },
       "report": "evidence/report.json",
       "index": "evidence/README.md",
-      "expected_requests": "one: GET /favicon.ico answers 404 (the App ships no favicon); the report lists it under expected_requests. Chrome also logs it to the console, 16 times, marked expected by its path; 9 injected lock refusals the page retried; and 12 other expected console errors (lost responses, a refused write, the exhausted retry budget, the expired session, the access link no longer valid and the real Host restart, each named by its step)",
-      "lock_retries": 13
+      "expected_requests": "one: GET /favicon.ico answers 404 (the App ships no favicon); the report lists it under expected_requests. Chrome also logs it to the console, 17 times, marked expected by its path; 9 injected lock refusals the page retried; and 16 other expected console errors (lost responses, a read whose connection was cut, the page's own background checks cut twice, refused writes, the exhausted retry budget, the expired session, the access link no longer valid and the real Host restart, each named by its step); 0 unexpected",
+      "lock_retries": 13,
+      "ports": "8910 to 8919 (--port 8910; the default is 8880)",
+      "node22_historical": {
+        "checks": 262,
+        "steps": 105,
+        "sequences": 18,
+        "at": "7d3da40"
+      }
     }
   },
   "reports": [
@@ -721,21 +729,28 @@
     "pass_mark": 0.5,
     "status": "pass",
     "qualitative": [],
-    "measured_at": "2026-12-15",
+    "measured_at": "2026-12-16",
     "history": [
       "2026-12-06: 0.47 over 12 pairs, incomplete",
       "2026-12-08: 0.51 over 13 pairs, pass",
-      "2026-12-14: 0.5002 over 14 pairs, pass (its playlist entry did not reproduce)"
+      "2026-12-14: 0.5002 over 14 pairs, pass (its playlist entry did not reproduce)",
+      "2026-12-15: 0.5010 over 14 pairs, pass"
     ],
-    "note": "measured on 2026-12-15; the later package commits f7ee4f2, 3d01754, 0dbb9c3 and 7d3da40 change no measured page, so the facts were re-scored on 7d3da40: 0.5010. 13 pairs measure the 2026-12-14 facts, playlist 0.5282 -> 0.5387"
+    "note": "all 14 pairs measured again on 2026-12-16 on the page of fd15bda (the GUI round), in one run with a freshly started Host: every fact of every pair is the same as committed, so every score and the average (0.5010) are unchanged; the plan pair's picture was taken again (measure.py --only plan), because its page now shows \"Person (required)\"; candidate.json and layout-compare.txt are byte-identical, report/index.html changes only in its build time. Earlier: measured on 2026-12-15 and re-scored on 7d3da40"
   },
   "previous_app_package": {
-    "commit": "1c18ba7c71cd0e5f000caf19c8b70b7dbe49e084",
-    "sha256": "8cf85dfeed4fa34aca9a6ea275da1cd01d1907c647a08e417b15ee8ede156346",
-    "git_tree": "5f3c72dfbef611ba7474ab7672ab2d6909933bd3",
-    "note": "the package of 2026-12-14 (historical)"
+    "commit": "7d3da40aec3a032629708487199c7e74c4fc9482",
+    "sha256": "5cf927de5df9c139954b9e9a4bfafdfbf469f5f82301d5053ff4b8c21092055c",
+    "git_tree": "b5650ad937f6ba35ed954175664a94b491374d60",
+    "note": "the package of 2026-12-15, submitted at docs commit 156eeb47 (historical)"
   },
   "earlier_app_packages": [
+    {
+      "commit": "1c18ba7c71cd0e5f000caf19c8b70b7dbe49e084",
+      "sha256": "8cf85dfeed4fa34aca9a6ea275da1cd01d1907c647a08e417b15ee8ede156346",
+      "git_tree": "5f3c72dfbef611ba7474ab7672ab2d6909933bd3",
+      "note": "the package of 2026-12-14 (historical)"
+    },
     {
       "commit": "03d94b97c31a8837a01abee76e22531553690546",
       "sha256": "0490c55d26def62f02e817c666928fed7abf924334172fc408b3b262c05154e0",
@@ -1076,5 +1091,68 @@
       "docs": "47f247d4",
       "note": "crops made in place found by the upload history, after the third audit; superseded by 7d3da40 after its re-check (crops made before the first upload; the widest frame reachable from the Commons page)"
     }
-  ]
+  ],
+  "revision_2026_12_16": {
+    "what": "the GUI round of 2026-12-16 (one package commit fd15bda, proactive: the faults the re-reviews of #226, #253, #254 and #255 found, applied to Tidepool before its review of 156eeb47 starts): A1 malformed addresses show Not found (route() never throws; the session is read first; an access link pasted afterwards still opens a session); A2 empty IDs, an unknown view or filter and an ID Tidepool cannot read show Not found, and an empty or spaces-only search shows the Search page; A3 every page, error pages included, sets its own tab title, and a failed read shows its own page; A4 a page change shows placeholders and \"Loading…\", says \"Up to date.\" only after reading, reads the tool list once per session and the sidebar lists only when the version changed, and episode notes once; A5 a 3 s re-read of Tidepool's version re-renders in place (waiting while a dialog, a focused field or unsaved input is in use), two failed checks warn calmly, an ended session stops it, and a refusal that means the page is behind re-reads the page keeping the message; A6 aria-haspopup and aria-expanded on every menu and chooser button, the focus back on the opener also after a write re-renders it, Escape on an open disclosure; A7 \"Name (required)\" and \"Person (required)\" with the page's own message; A8 counts of one in the singular. No tool, schema, business rule, error code, seed or picture changed",
+    "package": {
+      "commit": "fd15bdaee019b1a8dfcfc98955adda7fbab07b06",
+      "sha256": "f098ae8a9e13536e71f39f0000dd8638734baec402407eaf81523a923bdf542c",
+      "git_tree": "838f5495f111bd9cd8a268f46ae57713c57c61b7"
+    },
+    "business_tests": 52,
+    "verifier_checks": 50,
+    "walkthrough_checks": 158,
+    "walkthrough_calls": 310,
+    "dataset_demo_checks": 302,
+    "dataset_demo_load_request_bytes": 1909708,
+    "browser": {
+      "checks": 311,
+      "steps": 119,
+      "sequences": 19,
+      "unexpected_console": 0,
+      "plural_findings": 0,
+      "new_or_changed_steps": [
+        "s1 2-4: a change made elsewhere shown by the open page within seconds; a stale reorder refused while a menu held the page, then the page read again; the focus back on the episode's menu button",
+        "n-routes: the busy, session-expired and access-link pages' tab titles; a real Host restart: the open page shows the access-link page by itself and stops its checks (no request in 7 s), then History, the earlier link, and the new link, which starts the checks again",
+        "g1216 1-11: malformed addresses, a new tab at one and the access link after one; empty IDs, unknown view and filter, empty searches; a failed read; the loading state and the reads of a page change; a show unfollowed elsewhere with its settings focused, then Save refused as stale and the page read again; a follow made elsewhere shown by itself; two failed background checks; a song's menu, the chained Add to playlist and the account menu; Escape on Chapters; required name and person",
+        "s4 5: a one-member plan in the singular",
+        "m1 11: Not found at 390 px",
+        "every step: no count of one with a plural noun"
+      ]
+    },
+    "layout": {
+      "average": 0.501,
+      "pairs": 14,
+      "facts_changed": 0,
+      "picture_retaken": "plan"
+    },
+    "load_check": {
+      "clients": 2,
+      "seconds_per_run": 120,
+      "runs": [
+        {
+          "mode": "idle (reloaded once at 60 s)",
+          "page_requests": 112,
+          "refusals_met": 1,
+          "retried": 1,
+          "screen_checks": 123,
+          "on_screen": 0,
+          "client_reads": 568,
+          "client_lock_refusals": 2
+        },
+        {
+          "mode": "navigating every 4 s (23 page changes)",
+          "page_requests": 151,
+          "refusals_met": 1,
+          "retried": 1,
+          "screen_checks": 184,
+          "on_screen": 0,
+          "client_reads": 510,
+          "client_lock_refusals": 0
+        }
+      ]
+    },
+    "merge_with_main": "not merged; clean with main at 02a6c570 (git merge-tree --write-tree, tree a699e0c), which changes nothing under apps/tidepool/, docs/validation/ or runtime/ since 4d815e7; on a scratch copy of the merged tree the 52 business tests and the verifier (50 checks, the same package hash) pass",
+    "generators": "build-contracts, build-fixtures, build-dataset, coverage-report --record-kinds, the importer from its cache and dev/pictures/originals.cjs from its cache (network blocked, 0 requests each) leave every committed file byte-identical; the tree stays clean"
+  }
 }
