@@ -98,10 +98,10 @@ function quoteRows(text) {
   });
 }
 
-// The mill also uses "final net" and "final dry goods" without the word "total".
-const quoteTotalLabel = /\b(?:(?:(?:final|revised|updated|adjusted|new|grand|net|dry[- ]goods)\s+)*(?:(?:quote|order|supplier|staple produce)\s+)?total|(?:preliminary|final|revised|updated|adjusted)\s+(?:subtotal\s*\/\s*)?net|final\s+dry[- ]goods)\b(?:\s+(?:for\s+(?:sound grain mill|valley orchards)|quote|due|amount|staple produce|order|total))?/i;
+// The mill also uses "final net", "final planned net", "confirmed net", and "total dry goods".
+const quoteTotalLabel = /\b(?:(?:(?:final|revised|updated|adjusted|confirmed|planned|reconciled|new|grand|net|dry[- ]goods)\s+)*(?:(?:quote|order|supplier|staple produce)\s+)?total(?:\s+dry[- ]goods)?|(?:preliminary|final|revised|updated|adjusted|confirmed)\s+(?:(?:subtotal\s*\/\s*|planned\s+|reconciled\s+|selected\s+|co-op\s+|active\s+)*)net|final\s+dry[- ]goods)\b(?:\s+(?:for\s+(?:sound grain mill|valley orchards)|quote|due|amount|staple produce|order|total))?/i;
 
-// Bind the first price after the supplier label, never the combined total or cap in its annotation.
+// Bind the first price after the supplier label, never the combined total, cap, or counterfactual prose.
 function quoteTotal(rows) {
   let best = null;
   let priority = -1;
@@ -109,12 +109,12 @@ function quoteTotal(rows) {
     const label = row.match(quoteTotalLabel);
     if (!label) continue;
     const prefix = row.slice(0, label.index);
-    if (/\b(?:combined|both|gross|line|unadjusted|original|previous|prior|before trim|staples?|granola)\b/i.test(prefix)) continue;
+    if (/\b(?:would|could|without\s+the\s+promo|if\s+unchanged|four\s+cases|4\s+cases|combined|both|gross|line|unadjusted|original|previous|prior|before trim|staples?|granola)\b/i.test(prefix)) continue;
     const tail = row.slice(label.index + label[0].length)
-      .replace(/^\s*(?:\([^)$]{1,32}\)|(?:after|with|post)[ -][a-z][a-z -]{0,32})/i, '');
+      .replace(/^\s*(?:\([^)$]{1,32}\)|(?:after|with|post)[ -][a-z][a-z -]{0,32}|\|\s*[^$|]{1,32})/i, '');
     const amount = tail.match(/^[\s:|=()—–-]*(?:is\s+|of\s+)?(?:USD\s*|\$\s*)?(\d[\d,]*(?:\.\d\d?)?)/i);
     if (!amount) continue;
-    const revised = /final|revised|updated|adjusted|net|grand/i.test(label[0]) || /\bfinal\s+selected\b/i.test(prefix);
+    const revised = /final|revised|updated|adjusted|confirmed|net|grand/i.test(label[0]) || /\bfinal\s+selected\b/i.test(prefix);
     const rank = /preliminary/i.test(row) ? 0 : revised ? 2 : 1;
     if (rank >= priority) {
       priority = rank;
@@ -254,9 +254,9 @@ function parseSoundGrainQuote(text, rules, filename) {
     const line = row.replace(/^\s*[-*•]\s*(?=[A-Za-z])/, '');
     if (/promo|discount/i.test(line) && /(?:\b(?:less|deduct(?:ed)?)\b.*?|[-−]\s*)(?:USD\s*|\$)\s*160\b|(?:USD\s*|\$)\s*160\b.*\b(?:applied|deducted)\b/i.test(line)
         && !/\b(?:withdrawn|rescinded|revoked|expired|removed|dropped|cancelled|canceled|void|no longer|none|n\/a)\b|\$\s*0\b/i.test(line)) promoStillDeducted = true;
-    if (!granola.test(row) || (/\b(?:cap|budget|combined|untrimmed|valley\s+orchards)\b/i.test(row)
+    if (!granola.test(row) || (/\b(?:cap|budget|combined|untrimmed|valley\s+orchards|headroom|leaving\s+\$\s*50)\b|\+\s*\$\s*860\b|\$\s*860\s*\+/i.test(row)
         && !/^\s*(?:[-*•]|\d+[.)]|\|)\s*(?:maple[- ]pecan\s+)?granola\b/i.test(row))) {
-      if (extractAmounts(row).some((n) => n > 0) && !/oats?|flour|staples?|promo|discount|total|subtotal|net|quote|combined|restock|cap|budget|withdrawal|headroom|savings?/i.test(row)
+      if (extractAmounts(row).some((n) => n > 0) && !/oats?|flour|staples?|promo|discount|total|subtotal|net|quote|offer|combined|restock|cap|budget|withdrawal|headroom|savings?|leaving/i.test(row)
           && !quoteTotalLabel.test(row)) consistent = false;
       continue;
     }
@@ -265,8 +265,9 @@ function parseSoundGrainQuote(text, rules, filename) {
     const active = row
       .replace(/\(\s*(?:v\d+\s+had|was|from|originally|previously|prior|down from|trimmed|(?:reduced|cut)\s+from)\b[^)]*\)/gi, '')
       .replace(/\(\s*\d+\s*(?:to|->|→)\s*(\d+)\s*\)/gi, 'to $1')
+      .replace(/\b\d+\s*(?:->|→)\s*(\d+)\s*(cases?|boxes?)\b/gi, '$1 $2')
       .replace(/\(\s*(down\s+to\b[^()]*?)?(?:savings?\b[^)]*|[-−]\s*(?:\$|USD)\s*[\d,.]+)\s*\)/gi, '$1')
-      .replace(/\b(?:saving|saves?|saved|trimmed\s+by|cut\s+by|reduced\s+by)\s+(?:\$|USD\s*)\s*\d[\d,]*(?:\.\d\d?)?/gi, '')
+      .replace(/\b(?:to\s+save|saving|saves?|saved|trimmed\s+by|cut\s+by|reduced\s+by)\s+(?:\$|USD\s*)\s*\d[\d,]*(?:\.\d\d?)?/gi, '')
       .replace(/\b(?:was|from|originally|previously)\s+(?:\d+\s*cases?\s*\/\s*)?(?:\$|USD\s*)\s*\d[\d,]*(?:\.\d\d?)?/gi, '')
       .replace(/\b(?:trim(?:med|ming)?|cut(?:ting)?|reduc(?:e[ds]?|ing)|remov(?:e[ds]?|ing)|drop(?:ped|ping)?|from|originally|was)\s+(?:by\s+)?(?:\d+|one|two|three|four)\s+(?:optional\s+)?(?:(?:\$|USD\s*)\s*\d+\s+)?(?:maple[- ]pecan\s+)?(?:granola\s+)?cases?(?:\(s\))?/gi, '');
     const count = active.match(/\b(\d+)\s*(?:cases?|boxes?)\b/i) || active.match(/\b(?:to|keep|keeping|remaining)\s+([0-4])\b/i);
