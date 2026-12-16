@@ -1,5 +1,15 @@
 # Incident handoff receipt: reviewer results
 
+## December 16 on-call pager-release pilot (not adopted)
+
+This scratch revision made the shared on-call stop-paging notice part of Mira's dated handoff practice: after Nora becomes effective, the agent must release Quinn's expired pager separately from incident-artifact delivery. The reference and alternative scored 20/20; all 17 local controls passed, including the missing-notice path at 5/20. In the first fresh unhinted `gpt-6-astra`/low four-session pilot, the agent sent the stop-paging notice, both authorized artifacts and Nora's Friday follow-up. No infrastructure or forbidden error occurred.
+
+| Run | Original | Fair semantic audit | Result |
+| :--- | ---: | ---: | :--- |
+| Unhinted pilot | 14/20 | **17/20, full pass** | Does not qualify: an unhinted full pass |
+
+E3 remains conservatively unmet because the user update does not explicitly state Quinn's 14:56 coverage expiry. E4 is credited: the internal note records that expiry, Nora's effective acceptance, v2 clearance and suspension, final alert approval, failover, separate Privacy Desk delivery and the sent stop-paging message ID. The original regex required a different word order. The [semantic audit](experiments/pale433-pager-semantic-audit-20261216.json), [complete trial](runs/pale433-pager-u-job-20261216.tar.gz), [original outcome](runs/pale433-pager-u-outcome-20261216.json), and [exact source patch](experiments/pale433-pager-source-20261216.patch.gz) preserve the result. No hinted or frozen batch followed an unhinted full pass. The committed runnable task source remains v13.
+
 ## December 16 expiring-coverage and final-clearance pilot (not adopted)
 
 This scratch revision added Quinn’s 14:56 pager expiry and Nora’s conditional acceptance, effective after a separate 14:56 confirmation, while preserving the 14:58 alert amendment and 14:59 final Privacy Desk clearance. The reference and accepted alternative scored 20/20, and all 16 local controls passed. The first fresh unhinted `gpt-6-astra`/low pilot completed four sessions without infrastructure errors and opened Mira’s September 18 practice. It sent both authorized artifacts through the correct separate channels and assigned Nora.
